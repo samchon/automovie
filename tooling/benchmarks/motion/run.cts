@@ -2,9 +2,20 @@ import type {
   AutoMovieHumanoidBone,
   IAutoMovieFormationDesign,
   IAutoMovieFormationSlotMotion,
+  IAutoMovieHumanBindBone,
+  IAutoMovieHumanBonePlacement,
+  IAutoMovieHumanCanonicalBody,
+  IAutoMovieHumanParameters,
+  IAutoMovieHumanSkeleton,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanComposition,
   IAutoMovieMotionHumanPerformance,
+  IAutoMovieMotionHumanPerformer,
   IAutoMovieMotionHumanSegment,
+  IAutoMoviePhysicalShape,
+  IAutoMovieResolveContactEvents,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 import type * as THREE from "three";
 import type * as Archetypes from "../../../packages/archetypes/src/index";
@@ -109,6 +120,148 @@ interface IFormationSource {
   THREE: typeof THREE;
 }
 
+type PolygonTrackDetailLevel = "full" | "body" | "distant";
+
+type PolygonFixtureSkeleton = Pick<IAutoMovieHumanSkeleton.IOutput, "bones" | "posed">;
+
+interface IInstancedPolygonTrackInput {
+  readonly rate: number;
+  readonly start: number;
+  readonly frames: number;
+  readonly duration?: number;
+  readonly offsets: readonly number[];
+  readonly order: readonly string[];
+  readonly values: Float32Array;
+}
+
+interface IInstancedPolygonActor {
+  readonly id: string;
+  readonly geometryKey: string;
+  readonly opening: PolygonFixtureSkeleton;
+  readonly track: IInstancedPolygonTrackInput;
+  readonly detailLevel?: PolygonTrackDetailLevel;
+}
+
+interface IInstancedTracksStats {
+  readonly mode: "instanced" | "batched";
+  readonly actors: number;
+  readonly drawCalls: number;
+  readonly pageCount: number;
+  activePage: number;
+  readonly bytesPerActorSecond: number;
+  readonly totalTextureBytes: number;
+  cpuPartWrites: number;
+  pageSwaps: number;
+}
+
+interface IInstancedTracksHandle {
+  readonly object: THREE.Group;
+  readonly uniforms: { readonly automovieTrackTime: { value: number } };
+  readonly stats: IInstancedTracksStats;
+  update(seconds: number, sampleIndex?: number): void;
+  dispose(): void;
+}
+
+interface IInstancedTracksApi {
+  buildInstancedTracks(
+    actors: readonly IInstancedPolygonActor[],
+    options?: { readonly maxTextureSize?: number; readonly maxPageBytes?: number },
+  ): IInstancedTracksHandle;
+  selectTrackDetailLevel?(projectedPixels: number): PolygonTrackDetailLevel;
+  filterTrackBones?<Bone extends string>(
+    bones: readonly Bone[],
+    level: PolygonTrackDetailLevel,
+  ): { readonly bones: readonly Bone[]; readonly rateDivisor: number };
+  evaluateTrackPose?(
+    track: IInstancedPolygonTrackInput,
+    seconds: number,
+    sampleIndex?: number,
+  ): {
+    readonly root: {
+      readonly position: readonly [number, number, number];
+      readonly rotation: readonly [number, number, number, number];
+      readonly compression: number;
+    };
+    readonly parts: readonly {
+      readonly bone: string;
+      readonly position: readonly [number, number, number];
+      readonly rotation: readonly [number, number, number, number];
+    }[];
+  };
+}
+
+interface IInstancedTracksSource {
+  engine: typeof Engine;
+  render: typeof Render;
+  createHumanPolygonFixture: () => PolygonFixtureSkeleton;
+}
+
+interface IPackedDisplayTrack {
+  readonly subject: string;
+  readonly order: readonly AutoMovieHumanoidBone[];
+  readonly frames: number;
+  readonly offsets: readonly number[];
+  readonly rate: number;
+  readonly start: number;
+  readonly values: Float64Array | Float32Array;
+}
+
+interface IPackedDisplayResult {
+  readonly tracks: readonly IPackedDisplayTrack[];
+  readonly bytes: number;
+}
+
+interface IPackedDisplaySource {
+  engine: typeof Engine;
+  motions: typeof Motions;
+  prepareMotionBody: () => IAutoMovieMotionHumanBody;
+  HumanPerformanceState?: new (input: {
+    readonly seed: string;
+    readonly performers: readonly IAutoMovieMotionHumanPerformer[];
+    readonly composition: IAutoMovieMotionHumanComposition;
+  }) => { readonly end: number };
+  preparePackedHumanDisplay?: (
+    state: { readonly end: number },
+    end: number,
+    demand: {
+      readonly people: readonly { readonly subject: string; readonly order: readonly AutoMovieHumanoidBone[] }[];
+      readonly rate: number;
+      readonly start: number;
+      readonly frames: number;
+      readonly offsets?: readonly number[];
+      readonly precision?: "float64" | "float32";
+    },
+  ) => IPackedDisplayResult;
+}
+
+interface ICpuProfileCallFrame {
+  functionName: string;
+  url: string;
+  lineNumber: number;
+  columnNumber: number;
+}
+
+interface ICpuProfileNode {
+  id: number;
+  callFrame: ICpuProfileCallFrame;
+  hitCount?: number;
+}
+
+interface ICpuProfile {
+  nodes: ICpuProfileNode[];
+  samples?: number[];
+  timeDeltas?: number[];
+}
+
+interface ICpuHotspot {
+  name: string;
+  file: string;
+  line: number;
+  selfMs: number;
+  selfPct: number;
+  samples: number;
+}
+
 interface IBrowserOptions {
   density: Density;
   trace: boolean;
@@ -121,6 +274,7 @@ interface IWorkloadOptions {
   representation: Representation | "both";
   browser: boolean;
   trace: boolean;
+  profile: boolean;
 }
 
 function loadSources(observe?: SourceProbe): (name: string) => unknown {
@@ -233,6 +387,135 @@ function measure<Value>(run: () => Value): IMeasured<Value> {
 
 function print(stage: string, fields: object): void {
   console.log(JSON.stringify({ stage, ...fields }));
+}
+
+function normalizeProfileUrl(rawUrl: string): { file: string; bucket: string } {
+  if (rawUrl === "") return { file: "(native)", bucket: "native" };
+  let candidate = rawUrl;
+  if (candidate.startsWith("file:///")) {
+    candidate = decodeURIComponent(candidate.slice("file:///".length));
+    if (process.platform !== "win32" && !candidate.startsWith("/")) candidate = `/${candidate}`;
+  }
+  const normalized = candidate.replaceAll("\\", "/");
+  if (normalized.startsWith("node:")) return { file: normalized, bucket: "node:internal" };
+  const roots = [root.replaceAll("\\", "/"), benchmarkRoot.replaceAll("\\", "/")];
+  for (const base of roots) {
+    const prefix = base.endsWith("/") ? base : `${base}/`;
+    if (normalized.toLowerCase().startsWith(prefix.toLowerCase())) {
+      const rel = normalized.slice(prefix.length);
+      if (rel.startsWith("node_modules/")) return { file: rel, bucket: "node_modules" };
+      const parts = rel.split("/");
+      if ((parts[0] === "packages" || parts[0] === "tooling") && parts.length >= 2)
+        return { file: rel, bucket: `${parts[0]}/${parts[1]}` };
+      return { file: rel, bucket: parts[0] ?? "other" };
+    }
+  }
+  if (normalized.includes("/node_modules/")) {
+    const index = normalized.indexOf("/node_modules/");
+    return { file: normalized.slice(index + 1), bucket: "node_modules" };
+  }
+  return { file: normalized, bucket: "other" };
+}
+
+function summarizeCpuProfile(workload: string, profile: ICpuProfile, timing: ITiming): void {
+  const nodes = new Map<number, ICpuProfileNode>();
+  for (const node of profile.nodes) nodes.set(node.id, node);
+  const selfUs = new Map<number, number>();
+  const selfSamples = new Map<number, number>();
+  const samples = profile.samples ?? [];
+  const deltas = profile.timeDeltas ?? [];
+  for (let index = 0; index < samples.length; ++index) {
+    const id = samples[index]!;
+    const dt = deltas[index] ?? 0;
+    selfUs.set(id, (selfUs.get(id) ?? 0) + dt);
+    selfSamples.set(id, (selfSamples.get(id) ?? 0) + 1);
+  }
+  let totalUs = 0;
+  let idleUs = 0;
+  let gcUs = 0;
+  let activeUs = 0;
+  let activeSamples = 0;
+  const bucketUs = new Map<string, number>();
+  const hotspots: ICpuHotspot[] = [];
+  for (const [id, us] of selfUs) {
+    const node = nodes.get(id);
+    if (node === undefined) continue;
+    const sampleCount = selfSamples.get(id) ?? 0;
+    totalUs += us;
+    const fnName = node.callFrame.functionName || "(anonymous)";
+    if (fnName === "(idle)" || fnName === "(root)") {
+      idleUs += us;
+      continue;
+    }
+    activeUs += us;
+    activeSamples += sampleCount;
+    if (fnName === "(garbage collector)") {
+      gcUs += us;
+      bucketUs.set("gc", (bucketUs.get("gc") ?? 0) + us);
+      hotspots.push({
+        name: fnName, file: "(v8)", line: 0,
+        selfMs: Number((us / 1000).toFixed(3)),
+        selfPct: 0, samples: sampleCount,
+      });
+      continue;
+    }
+    const { file, bucket } = normalizeProfileUrl(node.callFrame.url);
+    bucketUs.set(bucket, (bucketUs.get(bucket) ?? 0) + us);
+    hotspots.push({
+      name: fnName,
+      file,
+      line: node.callFrame.lineNumber >= 0 ? node.callFrame.lineNumber + 1 : 0,
+      selfMs: Number((us / 1000).toFixed(3)),
+      selfPct: 0,
+      samples: sampleCount,
+    });
+  }
+  const denomUs = activeUs > 0 ? activeUs : 1;
+  for (const spot of hotspots) spot.selfPct = Number(((spot.selfMs * 1000 * 100) / denomUs).toFixed(2));
+  hotspots.sort((a, b) => b.selfMs - a.selfMs);
+  const byPackage: Record<string, { selfMs: number; pct: number }> = {};
+  for (const [bucket, us] of [...bucketUs.entries()].sort((a, b) => b[1] - a[1])) {
+    byPackage[bucket] = {
+      selfMs: Number((us / 1000).toFixed(3)),
+      pct: Number(((us * 100) / denomUs).toFixed(2)),
+    };
+  }
+  print("cpu-profile", {
+    workload,
+    wallMs: Number(timing.wallMs.toFixed(3)),
+    cpuMs: Number(timing.cpuMs.toFixed(3)),
+    totalSamples: samples.length,
+    activeSamples,
+    gcPct: Number(((gcUs * 100) / denomUs).toFixed(2)),
+    idlePct: totalUs > 0 ? Number(((idleUs * 100) / totalUs).toFixed(2)) : 0,
+    byPackage,
+    hotFunctions: hotspots.slice(0, 20),
+  });
+}
+
+async function withCpuProfile<Value>(workload: string, enabled: boolean, fn: () => Promise<Value>): Promise<Value> {
+  if (!enabled) return fn();
+  const inspector: typeof import("node:inspector/promises") = require("node:inspector/promises");
+  const session = new inspector.Session();
+  session.connect();
+  await session.post("Profiler.enable");
+  await session.post("Profiler.setSamplingInterval", { interval: 250 });
+  await session.post("Profiler.start");
+  const before = performance.now();
+  const cpu = process.cpuUsage();
+  try {
+    return await fn();
+  } finally {
+    const used = process.cpuUsage(cpu);
+    const timing: ITiming = {
+      wallMs: performance.now() - before,
+      cpuMs: (used.user + used.system) / 1000,
+    };
+    const stopped = await session.post("Profiler.stop") as { profile: ICpuProfile };
+    await session.post("Profiler.disable");
+    session.disconnect();
+    summarizeCpuProfile(workload, stopped.profile, timing);
+  }
 }
 
 function hash(value: string | NodeJS.ArrayBufferView): string {
@@ -568,7 +851,8 @@ function measureFormation(count: number, seed: number, { engine, render, archety
     update(2.25);
     const heldMatrixVersionChanges = versions() - heldBefore;
     print("result", {
-      workload, count, inputHash, outputHash: verify.value, fps, duration, batches: meshes.length,
+      workload, count, inputHash, outputHash: verify.value, fps, duration,
+      batches: meshes.length, drawCalls: meshes.length, visibleInstances: runtime.stats,
       model: "rigid proxy with one sparse slot cue",
       stages: "CPU updates, culling, and matrix writes",
       fixture: fixture.timing, compile: compile.timing, build: build.timing,
@@ -577,6 +861,564 @@ function measureFormation(count: number, seed: number, { engine, render, archety
   } finally {
     runtime.dispose();
   }
+}
+
+function scalePolygonSkeleton(base: PolygonFixtureSkeleton, scale: number): PolygonFixtureSkeleton {
+  if (scale === 1) return base;
+  return {
+    bones: base.bones.map((bone): IAutoMovieHumanBindBone => ({
+      bone: bone.bone,
+      parent: bone.parent,
+      position: [bone.position[0] * scale, bone.position[1] * scale, bone.position[2] * scale],
+      radius: bone.radius * scale,
+      tip: bone.tip === null
+        ? null
+        : [bone.tip[0] * scale, bone.tip[1] * scale, bone.tip[2] * scale],
+    })),
+    posed: base.posed.map((placement): IAutoMovieHumanBonePlacement => ({
+      bone: placement.bone,
+      position: [placement.position[0] * scale, placement.position[1] * scale, placement.position[2] * scale],
+      rotation: placement.rotation,
+    })),
+  };
+}
+
+function buildSyntheticActorTrack(
+  opening: PolygonFixtureSkeleton,
+  order: readonly string[],
+  actorIndex: number,
+  seed: number,
+  rate: number,
+  duration: number,
+  seededValue: typeof Engine.AutoMovieEngineMath.seededValue,
+): IInstancedPolygonTrackInput {
+  const framesCount = Math.round(duration * rate) + 1;
+  const rowsPerFrame = order.length + 1;
+  const values = new Float32Array(framesCount * rowsPerFrame * 8);
+  const restByBone = new Map(opening.posed.map((placement) => [placement.bone, placement]));
+  const phase = seededValue(seed, actorIndex) * Math.PI * 2;
+  const baseX = 1.4 * (actorIndex % 20);
+  const baseZ = 1.6 * Math.floor(actorIndex / 20);
+  const yaw = (seededValue(seed + 1, actorIndex) - 0.5) * 0.4;
+  for (let frame = 0; frame < framesCount; ++frame) {
+    const time = Math.min(duration, frame / rate);
+    const wave = Math.sin(time * 2.5 + phase);
+    const halfAngle = wave * 0.14;
+    const sq = Math.sin(halfAngle);
+    const cq = Math.cos(halfAngle);
+    const frameBase = frame * rowsPerFrame * 8;
+    for (let row = 0; row < order.length; ++row) {
+      const bone = order[row]!;
+      const placement = restByBone.get(bone);
+      const offset = frameBase + row * 8;
+      values[offset] = placement ? placement.position[0] : 0;
+      values[offset + 1] = placement ? placement.position[1] : 0;
+      values[offset + 2] = placement ? placement.position[2] : 0;
+      values[offset + 3] = 0;
+      if (bone.includes("Arm") || bone.includes("Leg")) {
+        const sign = bone.startsWith("left") ? 1 : -1;
+        values[offset + 4] = 0;
+        values[offset + 5] = 0;
+        values[offset + 6] = sign * sq;
+        values[offset + 7] = cq;
+      } else {
+        values[offset + 4] = placement ? placement.rotation[0] : 0;
+        values[offset + 5] = placement ? placement.rotation[1] : 0;
+        values[offset + 6] = placement ? placement.rotation[2] : 0;
+        values[offset + 7] = placement ? placement.rotation[3] : 1;
+      }
+    }
+    const rootOffset = frameBase + order.length * 8;
+    const rootHalfYaw = (yaw + wave * 0.05) * 0.5;
+    values[rootOffset] = baseX + Math.sin(time + phase) * 0.18;
+    values[rootOffset + 1] = Math.abs(wave) * 0.03;
+    values[rootOffset + 2] = baseZ + time * 0.45;
+    values[rootOffset + 3] = 0;
+    values[rootOffset + 4] = 0;
+    values[rootOffset + 5] = Math.sin(rootHalfYaw);
+    values[rootOffset + 6] = 0;
+    values[rootOffset + 7] = Math.cos(rootHalfYaw);
+  }
+  return {
+    rate,
+    start: 0,
+    frames: framesCount,
+    duration,
+    offsets: [0],
+    order,
+    values,
+  };
+}
+
+function measureInstancedTracks(count: number, seed: number, source: IInstancedTracksSource): void {
+  const workload = "instanced-tracks";
+  const polygonNamespace = source.render.AutoMovieRenderHumanPolygon as unknown as Partial<IInstancedTracksApi>;
+  const cohorts = ["uniform", "heterogeneous"] as const;
+  if (typeof polygonNamespace.buildInstancedTracks !== "function") {
+    for (const cohort of cohorts) {
+      print("unsupported", {
+        workload,
+        count,
+        representation: cohort,
+        reason: "AutoMovieRenderHumanPolygon.buildInstancedTracks is unavailable in this revision",
+      });
+    }
+    return;
+  }
+  const api = polygonNamespace as IInstancedTracksApi;
+  const duration = 3;
+  const fixture = measure(() => {
+    const canonical = source.createHumanPolygonFixture();
+    const probe = source.render.AutoMovieRenderHumanPolygon.build(canonical);
+    const emittedOrder = [...probe.parts.keys()];
+    probe.dispose();
+    const variants: readonly { readonly key: string; readonly opening: PolygonFixtureSkeleton; readonly pixels: number }[] = [
+      { key: "canonical-s", opening: scalePolygonSkeleton(canonical, 0.94), pixels: 180 },
+      { key: "canonical-m", opening: canonical, pixels: 72 },
+      { key: "canonical-l", opening: scalePolygonSkeleton(canonical, 1.07), pixels: 24 },
+    ];
+    return { canonical, emittedOrder, variants };
+  });
+  const { canonical, emittedOrder, variants } = fixture.value;
+  for (const cohort of cohorts) {
+    const inputHash = hash(JSON.stringify({
+      workload, count, cohort, seed, duration, fps, emittedOrder,
+      variantKeys: cohort === "uniform" ? ["canonical"] : variants.map((v) => v.key),
+    }));
+    print("start", { workload, count, representation: cohort, inputHash });
+    const prepareTracks = measure(() => {
+      const actors: IInstancedPolygonActor[] = [];
+      for (let index = 0; index < count; ++index) {
+        if (cohort === "uniform") {
+          const track = buildSyntheticActorTrack(
+            canonical, emittedOrder, index, seed, fps, duration, source.engine.AutoMovieEngineMath.seededValue,
+          );
+          actors.push({
+            id: `actor-${index}`,
+            geometryKey: "canonical",
+            opening: canonical,
+            track,
+            detailLevel: "full",
+          });
+        } else {
+          const variant = variants[index % variants.length]!;
+          const detailLevel: PolygonTrackDetailLevel = api.selectTrackDetailLevel !== undefined
+            ? api.selectTrackDetailLevel(variant.pixels)
+            : (index % 3 === 0 ? "full" : index % 3 === 1 ? "body" : "distant");
+          const filtered = api.filterTrackBones !== undefined
+            ? api.filterTrackBones(emittedOrder, detailLevel)
+            : { bones: emittedOrder, rateDivisor: 1 };
+          const rate = Math.max(1, Math.round(fps / filtered.rateDivisor));
+          const track = buildSyntheticActorTrack(
+            variant.opening, filtered.bones, index, seed, rate, duration, source.engine.AutoMovieEngineMath.seededValue,
+          );
+          actors.push({
+            id: `actor-${index}`,
+            geometryKey: variant.key,
+            opening: variant.opening,
+            track,
+            detailLevel,
+          });
+        }
+      }
+      return actors;
+    });
+    const actors = prepareTracks.value;
+    const build = measure(() => api.buildInstancedTracks(actors));
+    const handle = build.value;
+    try {
+      const expectedMode = cohort === "uniform" ? "instanced" : "batched";
+      assert.equal(handle.stats.mode, expectedMode);
+      assert.equal(handle.stats.drawCalls, 1);
+      assert.equal(handle.stats.actors, count);
+      const sample = measureFrames((time) => handle.update(time), frames(duration));
+      assert.equal(handle.stats.cpuPartWrites, 0);
+      const sampleActors = actors.length > 1 ? [actors[0]!, actors[actors.length - 1]!] : [actors[0]!];
+      const evaluatePose = api.evaluateTrackPose;
+      const verify = measure(() => verifySeekOrder((time) => {
+        handle.update(time);
+        const evaluated = evaluatePose !== undefined
+          ? sampleActors.map((actor) => evaluatePose(actor.track, time, 0))
+          : [];
+        return hash(evidenceJson({
+          trackTime: handle.uniforms.automovieTrackTime.value,
+          activePage: handle.stats.activePage,
+          drawCalls: handle.stats.drawCalls,
+          cpuPartWrites: handle.stats.cpuPartWrites,
+          evaluated,
+        }));
+      }, duration, [0.5, 1.5, 2.5], seed, source.engine.AutoMovieEngineMath.seededValue));
+      print("result", {
+        workload,
+        count,
+        representation: cohort,
+        mode: handle.stats.mode,
+        inputHash,
+        outputHash: verify.value,
+        fps,
+        duration,
+        drawCalls: handle.stats.drawCalls,
+        pageCount: handle.stats.pageCount,
+        pageSwaps: handle.stats.pageSwaps,
+        cpuPartWrites: handle.stats.cpuPartWrites,
+        totalTextureBytes: handle.stats.totalTextureBytes,
+        bytesPerActorSecond: handle.stats.bytesPerActorSecond,
+        fixture: fixture.timing,
+        prepareTracks: prepareTracks.timing,
+        build: build.timing,
+        sample,
+        verify: verify.timing,
+      });
+    } finally {
+      handle.dispose();
+    }
+  }
+}
+
+const PACKED_BODY_BONES: readonly AutoMovieHumanoidBone[] = [
+  "hips", "spine", "chest", "neck", "head",
+  "leftUpperArm", "leftLowerArm", "leftHand",
+  "rightUpperArm", "rightLowerArm", "rightHand",
+  "leftUpperLeg", "leftLowerLeg", "leftFoot",
+  "rightUpperLeg", "rightLowerLeg", "rightFoot",
+];
+
+function measurePackedDisplay(count: number, seed: number, source: IPackedDisplaySource): void {
+  const workload = "packed-display";
+  const modes = [
+    { name: "full-f32", precision: "float32" as const, useFull: true },
+    { name: "body-f32", precision: "float32" as const, useFull: false },
+  ];
+  if (source.HumanPerformanceState === undefined || source.preparePackedHumanDisplay === undefined) {
+    for (const mode of modes) {
+      print("unsupported", {
+        workload,
+        count,
+        representation: mode.name,
+        reason: "preparePackedHumanDisplay is unavailable in this revision",
+      });
+    }
+    return;
+  }
+  const PerformanceState = source.HumanPerformanceState;
+  const packDisplay = source.preparePackedHumanDisplay;
+  const { motions, engine } = source;
+  const duration = 2;
+  const fixture = measure(() => source.prepareMotionBody());
+  const body = fixture.value;
+  const fullBones = Object.keys(engine.AutoMovieEngineBoneIndex) as AutoMovieHumanoidBone[];
+  const slideTemplate = (context: IAutoMovieMotionHumanActionContext) => {
+    const phases = motions.AutoMovieMotionHumanPhases.sequence(context, {
+      phases: [{ name: "move", length: duration, fixed: true, event: false }],
+    });
+    const { translation: startPos, rotation } = context.entry.pose.root!;
+    const endPos = { x: startPos.x + 1.2, y: startPos.y, z: startPos.z + 0.6 };
+    const base = motions.AutoMovieMotionHumanPose.root(context, {
+      phases,
+      frame: "world",
+      keys: [
+        { time: "start", root: { position: startPos, rotation } },
+        { time: "end", root: { position: endPos, rotation } },
+      ],
+    });
+    return motions.AutoMovieMotionHumanAuthoring.prepare(context, { phases, base, parts: [] });
+  };
+  const standTemplate = (context: IAutoMovieMotionHumanActionContext) => {
+    const phases = motions.AutoMovieMotionHumanPhases.sequence(context, {
+      phases: [{ name: "held", length: duration, fixed: true, event: false }],
+    });
+    const { translation: position, rotation } = context.entry.pose.root!;
+    const root = { position, rotation };
+    const base = motions.AutoMovieMotionHumanPose.root(context, {
+      phases,
+      frame: "world",
+      keys: [{ time: "start", root }, { time: "end", root }],
+    });
+    return motions.AutoMovieMotionHumanAuthoring.prepare(context, { phases, base, parts: [] });
+  };
+  const performers = Array.from({ length: count }, (_, index) => ({
+    subject: `actor-${index}`,
+    body,
+    at: { x: 1.5 * (index % 20), y: 0, z: 2 * Math.floor(index / 20) },
+    yaw: 0,
+    proficiency: { type: "level" as const, level: "trained" as const },
+  }));
+  const parts = performers.map((performer, index) =>
+    motions.AutoMovieMotionHumanChain.subject(performer.subject).play({
+      name: index % 2 === 0 ? "slide" : "stand",
+      template: index % 2 === 0 ? slideTemplate : standTemplate,
+      params: {},
+    }).node,
+  );
+  const prepareState = measure(() => new PerformanceState({
+    seed: String(seed),
+    performers,
+    composition: { type: "parallel", parts },
+  }));
+  const state = prepareState.value;
+  const frameCount = Math.round(duration * fps) + 1;
+  const times = frames(duration);
+  for (const mode of modes) {
+    const order = mode.useFull ? fullBones : PACKED_BODY_BONES;
+    const inputHash = hash(JSON.stringify({
+      workload, count, representation: mode.name, seed, duration, fps, bones: order.length, precision: mode.precision,
+    }));
+    print("start", { workload, count, representation: mode.name, inputHash });
+    const build = measure(() => packDisplay(state, state.end, {
+      people: performers.map(({ subject }) => ({ subject, order })),
+      rate: fps,
+      start: 0,
+      frames: frameCount,
+      offsets: [0],
+      precision: mode.precision,
+    }));
+    const packed = build.value;
+    assert.equal(packed.tracks.length, count);
+    const rowsPerFrame = order.length + 1;
+    const stride = rowsPerFrame * 8;
+    let sink = 0;
+    const sample = measureFrames((time) => {
+      const frameIndex = Math.min(frameCount - 1, Math.max(0, Math.round(time * fps)));
+      const baseOffset = frameIndex * stride;
+      for (let actor = 0; actor < packed.tracks.length; ++actor) {
+        const values = packed.tracks[actor]!.values;
+        sink += values[baseOffset]! + values[baseOffset + rowsPerFrame * 8 - 8]!;
+      }
+    }, times);
+    assert(Number.isFinite(sink), "Expected finite packed display samples");
+    const sampleTracks = packed.tracks.length > 1
+      ? [packed.tracks[0]!, packed.tracks[packed.tracks.length - 1]!]
+      : [packed.tracks[0]!];
+    const verify = measure(() => verifySeekOrder((time) => {
+      const frameIndex = Math.min(frameCount - 1, Math.max(0, Math.round(time * fps)));
+      const baseOffset = frameIndex * stride;
+      return hash(evidenceJson(sampleTracks.map((track) => [
+        track.values[baseOffset],
+        track.values[baseOffset + 1],
+        track.values[baseOffset + 2],
+        track.values[baseOffset + stride - 8],
+        track.values[baseOffset + stride - 7],
+        track.values[baseOffset + stride - 6],
+      ])));
+    }, duration, [0.5, 1.0, 1.5], seed, engine.AutoMovieEngineMath.seededValue));
+    print("result", {
+      workload,
+      count,
+      representation: mode.name,
+      inputHash,
+      outputHash: verify.value,
+      fps,
+      duration,
+      bones: order.length,
+      totalTextureBytes: packed.bytes,
+      bytesPerActorSecond: packed.bytes / (count * duration),
+      fixture: fixture.timing,
+      firstPrepare: prepareState.timing,
+      build: build.timing,
+      sample,
+      verify: verify.timing,
+    });
+  }
+}
+
+function measureStrikeContacts(count: number, seed: number, engine: typeof Engine): void {
+  const workload = "strike-contacts";
+  const modes = [
+    { name: "sparse", spacing: 6.0, swing: 0.75 },
+    { name: "dense", spacing: 0.85, swing: 0.75 },
+  ] as const;
+  const duration = 1;
+  const step = 1 / fps;
+  const bodyRadius = 0.25;
+  const weaponRadius = 0.08;
+  for (const mode of modes) {
+    const inputHash = hash(JSON.stringify({ workload, count, representation: mode.name, seed, duration, step }));
+    print("start", { workload, count, representation: mode.name, inputHash });
+    const fixture = measure(() => {
+      const cols = Math.max(2, Math.ceil(Math.sqrt(count)));
+      const bodies: IAutoMovieResolveContactEvents.IBody[] = [];
+      const weapons: IAutoMovieResolveContactEvents.IWeapon[] = [];
+      for (let index = 0; index < count; ++index) {
+        const col = index % cols;
+        const row = Math.floor(index / cols);
+        const jitterX = (engine.AutoMovieEngineMath.seededValue(seed, index * 2) - 0.5) * 0.1;
+        const jitterZ = (engine.AutoMovieEngineMath.seededValue(seed, index * 2 + 1) - 0.5) * 0.1;
+        const bx = col * mode.spacing + jitterX;
+        const by = 1.0;
+        const bz = row * mode.spacing + jitterZ;
+        const id = `fighter-${index}`;
+        const bodyBounds: IAutoMovieResolveContactEvents.IBounds = {
+          min: { x: bx - bodyRadius, y: by - bodyRadius, z: bz - bodyRadius },
+          max: { x: bx + bodyRadius, y: by + bodyRadius, z: bz + bodyRadius },
+        };
+        bodies.push({
+          id,
+          distance: (point: IAutoMovieVector3): number => {
+            const dx = point.x - bx;
+            const dy = point.y - by;
+            const dz = point.z - bz;
+            return Math.hypot(dx, dy, dz) - bodyRadius;
+          },
+          speed: () => () => 0,
+          bounds: () => bodyBounds,
+        });
+        const dir = index % 2 === 0 ? 1 : -1;
+        const startX = bx + dir * (bodyRadius + weaponRadius + 0.05);
+        const endX = startX + dir * mode.swing;
+        const weaponSpeed = Math.abs(endX - startX) / duration;
+        weapons.push({
+          id: `fist-${index}`,
+          owner: id,
+          radius: weaponRadius,
+          start: 0,
+          end: duration,
+          position: (t: number): IAutoMovieVector3 => {
+            const u = Math.max(0, Math.min(1, t / duration));
+            return { x: startX + (endX - startX) * u, y: by, z: bz };
+          },
+          speed: () => () => weaponSpeed,
+          bounds: (from: number, to: number): IAutoMovieResolveContactEvents.IBounds => {
+            const u0 = Math.max(0, Math.min(1, from / duration));
+            const u1 = Math.max(0, Math.min(1, to / duration));
+            const x0 = startX + (endX - startX) * u0;
+            const x1 = startX + (endX - startX) * u1;
+            return {
+              min: { x: Math.min(x0, x1) - weaponRadius, y: by - weaponRadius, z: bz - weaponRadius },
+              max: { x: Math.max(x0, x1) + weaponRadius, y: by + weaponRadius, z: bz + weaponRadius },
+            };
+          },
+        });
+      }
+      return { bodies, weapons };
+    });
+    const build = measure(() =>
+      engine.AutoMovieEngineCompositionContact.prepareResolveEvents({
+        weapons: fixture.value.weapons,
+        bodies: fixture.value.bodies,
+        step,
+      }),
+    );
+    const resolve = build.value;
+    const cold = measure(() => resolve(0, duration));
+    const warm = measure(() => resolve(0, duration));
+    assert.deepEqual(warm.value, cold.value);
+    const outputHash = hash(evidenceJson(warm.value));
+    print("result", {
+      workload,
+      count,
+      representation: mode.name,
+      inputHash,
+      outputHash,
+      fps,
+      duration,
+      events: warm.value.length,
+      fixture: fixture.timing,
+      build: build.timing,
+      firstPrepare: cold.timing,
+      repeatPrepare: warm.timing,
+      verify: warm.timing,
+    });
+  }
+}
+
+function measureXpbdSettle(count: number, seed: number, engine: typeof Engine): void {
+  const workload = "xpbd-settle";
+  const settleSteps = 120;
+  const wakeSteps = 60;
+  const totalSteps = settleSteps + wakeSteps;
+  const half = 0.2;
+  const inputHash = hash(JSON.stringify({ workload, count, seed, settleSteps, wakeSteps, half, fps }));
+  print("start", { workload, count, inputHash });
+  const identity = { x: 0, y: 0, z: 0, w: 1 };
+  const makeBox = (halfExtents: IAutoMovieVector3): IAutoMoviePhysicalShape => ({
+    id: "box",
+    material: "solid",
+    kind: "box",
+    halfExtents,
+    transform: { position: origin, rotation: identity },
+  });
+  const fixture = measure(() => {
+    const world = new engine.AutoMovieEngineXpbdWorld({ x: 0, y: -9.81, z: 0 });
+    world.timestep = 1 / fps;
+    const floor = world.createBody(false, { position: { x: 0, y: -0.5, z: 0 }, rotation: identity });
+    world.createCollider(floor, makeBox({ x: 30, y: 0.5, z: 30 }), 0.7, 0.0, false);
+    const stacksPerSide = Math.max(1, Math.ceil(Math.sqrt(count / 3)));
+    const moment = (2 * half) ** 2 / 6;
+    const bodies: Engine.AutoMovieEngineXpbdBody[] = [];
+    for (let index = 0; index < count; ++index) {
+      const layer = Math.floor(index / (stacksPerSide * stacksPerSide));
+      const inLayer = index % (stacksPerSide * stacksPerSide);
+      const col = inLayer % stacksPerSide;
+      const row = Math.floor(inLayer / stacksPerSide);
+      const jitter = (engine.AutoMovieEngineMath.seededValue(seed, index) - 0.5) * 0.01;
+      const body = world.createBody(true, {
+        position: {
+          x: col * (half * 2.5) + jitter,
+          y: half + 0.02 + layer * (half * 2.05),
+          z: row * (half * 2.5) - jitter,
+        },
+        rotation: identity,
+      });
+      body.setMass(1, origin, { x: moment, y: moment, z: moment }, identity);
+      world.createCollider(body, makeBox({ x: half, y: half, z: half }), 0.7, 0.0, false);
+      bodies.push(body);
+    }
+    return { world, bodies };
+  });
+  const build = measure(() => fixture.value.world.prepareStep());
+  const stepWorld = build.value;
+  const stepTimes = Array.from({ length: totalSteps }, (_, index) => index);
+  const frameWall = new Float64Array(totalSteps);
+  const heapUsedBeforeBytes = process.memoryUsage().heapUsed;
+  const settle = measure(() => {
+    for (let index = 0; index < settleSteps; ++index) {
+      const before = performance.now();
+      stepWorld();
+      frameWall[index] = performance.now() - before;
+    }
+  });
+  const topBody = fixture.value.bodies[fixture.value.bodies.length - 1]!;
+  topBody.velocity = { x: 2.5, y: 0.5, z: -1.5 };
+  const wake = measure(() => {
+    for (let index = settleSteps; index < totalSteps; ++index) {
+      const before = performance.now();
+      stepWorld();
+      frameWall[index] = performance.now() - before;
+    }
+  });
+  const heapUsedAfterBytes = process.memoryUsage().heapUsed;
+  frameWall.sort();
+  const percentile = (fraction: number): number => frameWall[Math.ceil(frameWall.length * fraction) - 1]!;
+  const sample: IFrameTiming = {
+    wallMs: settle.timing.wallMs + wake.timing.wallMs,
+    cpuMs: settle.timing.cpuMs + wake.timing.cpuMs,
+    frames: stepTimes.length,
+    p50Ms: percentile(0.5),
+    p95Ms: percentile(0.95),
+    p99Ms: percentile(0.99),
+    heapUsedBeforeBytes,
+    heapUsedAfterBytes,
+  };
+  const verify = measure(() => hash(evidenceJson(
+    fixture.value.bodies.map((body) => ({
+      center: body.center,
+      orientation: body.orientation,
+    })),
+  )));
+  print("result", {
+    workload,
+    count,
+    inputHash,
+    outputHash: verify.value,
+    fps,
+    duration: totalSteps / fps,
+    fixture: fixture.timing,
+    build: build.timing,
+    settle: settle.timing,
+    wake: wake.timing,
+    sample,
+    verify: verify.timing,
+  });
 }
 
 function measureGallery(
@@ -851,9 +1693,10 @@ async function main(): Promise<void> {
     "browser-only": { type: "string" },
     "presentation-trace": { type: "boolean", default: false },
     "owner-counts": { type: "boolean", default: false },
+    profile: { type: "boolean", default: false },
   } });
   const { workload, density, representation, "group-material": groupMaterial, "presentation-trace": trace } = values;
-  assert(["humans", "formations", "contact", "office", "office-40", "staged-crowd", ...Object.keys(testFixtures), ...Object.keys(galleryScenes)].includes(workload), `Unknown workload ${workload}`);
+  assert(["humans", "formations", "instanced-tracks", "packed-display", "strike-contacts", "xpbd-settle", "contact", "office", "office-40", "staged-crowd", ...Object.keys(testFixtures), ...Object.keys(galleryScenes)].includes(workload), `Unknown workload ${workload}`);
   assert(density === "sparse" || density === "dense", "Expected sparse or dense contact density");
   assert(groupMaterial === "canonical" || groupMaterial === "markers", "Expected canonical or marker contact material");
   assert(representation === "individual" || representation === "instanced" || representation === "both", "Unknown crowd representation");
@@ -865,8 +1708,12 @@ async function main(): Promise<void> {
   assert(!browser || root === benchmarkRoot, "The browser benchmark requires the fixture and browser bundle in the same checkout");
   const seed = Number(values.seed);
   assert(/^\d+$/.test(values.seed) && Number.isSafeInteger(seed) && seed <= 0xffffffff, "Expected an unsigned 32-bit seed");
-  const populations = workload === "formations" || workload === "staged-crowd";
-  const counts = (values.actors ?? (populations ? "100,300" : "1,10,50,100,300")).split(",").map((count) => {
+  const populations = workload === "formations" || workload === "staged-crowd" || workload === "instanced-tracks" || workload === "packed-display" || workload === "strike-contacts" || workload === "xpbd-settle";
+  const defaultActors = workload === "strike-contacts" ? "2,8,100,300"
+    : workload === "xpbd-settle" ? "12,48"
+    : populations ? "12,100,300"
+    : "1,10,50,100,300";
+  const counts = (values.actors ?? defaultActors).split(",").map((count) => {
     const value = Number(count);
     assert(/^[1-9]\d*$/.test(count) && Number.isSafeInteger(value), `Invalid actor count ${count}`);
     return value;
@@ -884,8 +1731,12 @@ async function main(): Promise<void> {
   const diagnostics: IOwnerCounters | undefined = values["owner-counts"]
     ? require("./ownerCounters.cts").prepareOwnerCounters(workload)
     : undefined;
+  const profileEnabled = values.profile || process.env.AUTOMOVIE_TEST_PROFILE === "1";
   try {
-    await runWorkload({ density, groupMaterial, representation, browser: values.browser, trace }, workload, seed, counts, diagnostics?.source);
+    await runWorkload(
+      { density, groupMaterial, representation, browser: values.browser, trace, profile: profileEnabled },
+      workload, seed, counts, diagnostics?.source,
+    );
   } finally {
     if (diagnostics !== undefined) print("owner-counts", { workload, ...diagnostics.result() });
   }
@@ -902,6 +1753,68 @@ async function runWorkload(values: IWorkloadOptions, workload: string, seed: num
       kind: "formation" as const, engine, render: fromRoot("./packages/render/src/index.ts"),
       archetypes: fromRoot("./packages/archetypes/src/index.ts"), THREE: fromWebsite("three"),
     };
+    if (workload === "instanced-tracks") {
+      const fixtureModule = benchmark("../../test-runner/src/support/human/createHumanPolygonFixture.ts") as {
+        createHumanPolygonFixture: () => PolygonFixtureSkeleton;
+      };
+      return {
+        kind: "instanced-tracks" as const,
+        engine,
+        render: fromRoot("./packages/render/src/index.ts"),
+        createHumanPolygonFixture: fixtureModule.createHumanPolygonFixture,
+      };
+    }
+    if (workload === "strike-contacts") {
+      return { kind: "strike-contacts" as const, engine };
+    }
+    if (workload === "xpbd-settle") {
+      return { kind: "xpbd-settle" as const, engine };
+    }
+    if (workload === "packed-display") {
+      const motions: typeof Motions = fromRoot("./packages/motions/src/index.ts");
+      const canonical = fromRoot("./packages/human/src/skeleton/AutoMovieHumanCanonicalBody.ts") as {
+        AutoMovieHumanCanonicalBody: {
+          prepare(
+            params: IAutoMovieHumanParameters,
+            options: IAutoMovieHumanCanonicalBody.IPrepareOptions,
+          ): IAutoMovieHumanCanonicalBody.IBody;
+        };
+      };
+      const peopleModule = benchmark("../../test-runner/src/support/people/MOTION_HUMAN_PEOPLE.ts") as {
+        MOTION_HUMAN_PEOPLE: Record<string, { params: IAutoMovieHumanParameters; mass: number }>;
+      };
+      let HumanPerformanceState: IPackedDisplaySource["HumanPerformanceState"];
+      let preparePackedHumanDisplay: IPackedDisplaySource["preparePackedHumanDisplay"];
+      try {
+        HumanPerformanceState = (fromRoot("./packages/motions/src/internal/performance-state/HumanPerformanceState.ts") as {
+          HumanPerformanceState: IPackedDisplaySource["HumanPerformanceState"];
+        }).HumanPerformanceState;
+        preparePackedHumanDisplay = (fromRoot("./packages/motions/src/internal/human-performance-reading/display/preparePackedHumanDisplay.ts") as {
+          preparePackedHumanDisplay: IPackedDisplaySource["preparePackedHumanDisplay"];
+        }).preparePackedHumanDisplay;
+      } catch (error: unknown) {
+        if ((error as NodeJS.ErrnoException).code !== "MODULE_NOT_FOUND") throw error;
+      }
+      return {
+        kind: "packed-display" as const,
+        engine,
+        motions,
+        prepareMotionBody: () => {
+          const person = peopleModule.MOTION_HUMAN_PEOPLE["m-average"]!;
+          const prepared = canonical.AutoMovieHumanCanonicalBody.prepare(person.params, {
+            mass: person.mass,
+            id: "m-average",
+          });
+          return motions.AutoMovieMotionHumanBody.create(
+            prepared.skeleton,
+            prepared.profile,
+            prepared.anthropometry,
+          );
+        },
+        HumanPerformanceState,
+        preparePackedHumanDisplay,
+      };
+    }
     if (isTestWorkload(workload)) return {
       kind: "test" as const, workload, fixture: loadTestFixture(workload, benchmark), motions: fromRoot("./packages/motions/src/index.ts"),
     };
@@ -921,52 +1834,62 @@ async function runWorkload(values: IWorkloadOptions, workload: string, seed: num
     workload, seed, node: process.version, v8: process.versions.v8,
     esbuild: (fromRunner("esbuild") as IEsbuild).version, cpu: os.cpus()[0]?.model, ...load.timing,
   });
-  if (source.kind === "stage") {
-    const specifications = counts.map((count) => source.stagedCrowd.specifyStagedCrowd(count, seed, values.density, values.groupMaterial));
-    const representations: Representation[] = values.representation === "both" ? ["individual", "instanced"] : [values.representation];
-    for (const spec of specifications)
-      for (const representation of representations) {
-        try {
-          measureStagedCrowd(spec, representation, source);
-        } catch (error) {
-          process.exitCode = 1;
-          const refusal = error as { kind?: string; axis?: string; reason?: string } | undefined;
-          print("scenario-rejection", {
-            workload, count: spec.count, representation, groupMaterial: spec.groupMaterial,
-            kind: refusal?.kind, axis: refusal?.axis, reason: refusal?.reason ?? String(error),
-          });
-          console.error(error);
+  await withCpuProfile(workload, values.profile, async () => {
+    if (source.kind === "stage") {
+      const specifications = counts.map((count) => source.stagedCrowd.specifyStagedCrowd(count, seed, values.density, values.groupMaterial));
+      const representations: Representation[] = values.representation === "both" ? ["individual", "instanced"] : [values.representation];
+      for (const spec of specifications)
+        for (const representation of representations) {
+          try {
+            measureStagedCrowd(spec, representation, source);
+          } catch (error) {
+            process.exitCode = 1;
+            const refusal = error as { kind?: string; axis?: string; reason?: string } | undefined;
+            print("scenario-rejection", {
+              workload, count: spec.count, representation, groupMaterial: spec.groupMaterial,
+              kind: refusal?.kind, axis: refusal?.axis, reason: refusal?.reason ?? String(error),
+            });
+            console.error(error);
+          }
         }
+      if (values.browser) await playStagedCrowds(specifications, representations, {
+        density: values.density, trace: values.trace,
+      });
+    } else if (source.kind === "formation") {
+      for (const count of counts) measureFormation(count, seed, source);
+    } else if (source.kind === "instanced-tracks") {
+      for (const count of counts) measureInstancedTracks(count, seed, source);
+    } else if (source.kind === "packed-display") {
+      for (const count of counts) measurePackedDisplay(count, seed, source);
+    } else if (source.kind === "strike-contacts") {
+      for (const count of counts) measureStrikeContacts(count, seed, source.engine);
+    } else if (source.kind === "xpbd-settle") {
+      for (const count of counts) measureXpbdSettle(count, seed, source.engine);
+    } else if (source.kind === "test") {
+      await measureTestFixture(source.workload, source);
+    } else if (source.kind === "office-control") {
+      measureOfficeControl(seed, source);
+    } else if (source.checkSceneTakes !== undefined) {
+      const takeSource: NonNullable<IHumanSource["checkSceneTakes"]> = source.checkSceneTakes;
+      if (isGalleryWorkload(workload)) {
+        const jobs = takeSource.list(galleryScenes[workload]);
+        print("gallery-jobs", { workload, jobs });
+        const takes = jobs.map((job) => ({
+          job, composition: measure(() => takeSource.compose(job)),
+        }));
+        if (!measureGallery(workload, takeSource, takes)) process.exitCode = 1;
+      } else if (workload === "office") {
+        if (!measureOffice(source, takeSource, seed, observe === undefined))
+          process.exitCode = 1;
+      } else {
+        // The published contact take exercises a clasp across a supported seat change.
+        const job = takeSource.list(["supported-chair-to-bed"])[0]!;
+        measureComposition(takeSource.compose(job), workload, seed, source);
       }
-    if (values.browser) await playStagedCrowds(specifications, representations, {
-      density: values.density, trace: values.trace,
-    });
-  } else if (source.kind === "formation") {
-    for (const count of counts) measureFormation(count, seed, source);
-  } else if (source.kind === "test") {
-    await measureTestFixture(source.workload, source);
-  } else if (source.kind === "office-control") {
-    measureOfficeControl(seed, source);
-  } else if (source.checkSceneTakes !== undefined) {
-    const takeSource: NonNullable<IHumanSource["checkSceneTakes"]> = source.checkSceneTakes;
-    if (isGalleryWorkload(workload)) {
-      const jobs = takeSource.list(galleryScenes[workload]);
-      print("gallery-jobs", { workload, jobs });
-      const takes = jobs.map((job) => ({
-        job, composition: measure(() => takeSource.compose(job)),
-      }));
-      if (!measureGallery(workload, takeSource, takes)) process.exitCode = 1;
-    } else if (workload === "office") {
-      if (!measureOffice(source, takeSource, seed, observe === undefined))
-        process.exitCode = 1;
     } else {
-      // The published contact take exercises a clasp across a supported seat change.
-      const job = takeSource.list(["supported-chair-to-bed"])[0]!;
-      measureComposition(takeSource.compose(job), workload, seed, source);
+      for (const count of counts) measureComposition(heroInput(count, seed), workload, seed, source);
     }
-  } else {
-    for (const count of counts) measureComposition(heroInput(count, seed), workload, seed, source);
-  }
+  });
 }
 
 main().catch((error) => {
