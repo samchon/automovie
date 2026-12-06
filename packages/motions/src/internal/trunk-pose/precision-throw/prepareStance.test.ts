@@ -3,7 +3,7 @@ import { motionActionContext } from "../../../../../../tooling/test-runner/src/s
 import { motionHumanBody } from "../../../../../../tooling/test-runner/src/support/human/motionHumanBody";
 import { prepareStance } from "./prepareStance";
 
-const context = motionActionContext(motionHumanBody(), {});
+const context = motionActionContext(motionHumanBody("m-average"), {});
 
 test("lowers only a bowling throw from the floor", () => {
   assert.equal(prepareStance(context, "overhand" as never), undefined);

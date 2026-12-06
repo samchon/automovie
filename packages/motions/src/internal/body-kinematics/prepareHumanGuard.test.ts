@@ -28,7 +28,7 @@ describe("prepareHumanGuard", async () => {
   test("ignores the posture's own arm goals", () => {
     const posture = stance({ x: 0, y: 0, z: 0 }, 0, {});
     const guard = prepareHumanGuard(body, "left");
-    const goal = { point: { x: 5, y: 5, z: 5 } };
+    const goal = { point: { x: 5, y: 5, z: 5 }, bend: { x: 5, y: 4, z: 5 } };
     assert.deepEqual(guard({ ...posture, limbs: { ...posture.limbs, leftArm: goal } }), guard(posture));
   });
 });

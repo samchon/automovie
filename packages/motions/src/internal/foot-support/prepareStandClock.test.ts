@@ -7,7 +7,7 @@ import { STAND_SETTLE } from "../locomotion/STAND_SETTLE";
 import type { IHumanStandSettle } from "./IHumanStandSettle";
 import { prepareStandClock } from "./prepareStandClock";
 
-const context = motionActionContext(motionHumanBody(), {});
+const context = motionActionContext(motionHumanBody("m-average"), {});
 const stand = { from: { x: 0, y: 1, z: 0 }, middle: { x: 0, y: 1, z: 0 } } as IHumanStandSettle;
 const clock = prepareStandClock(context, stand);
 

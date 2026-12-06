@@ -35,7 +35,7 @@ const PROP: IAutoMovieMotionHumanProp = {
 };
 
 function state(prop: IAutoMovieMotionHumanProp): IAutoMovieMotionHumanPerformanceState.IPropState {
-  return { prop, sharedCarry: [], tethered: [], writers: () => [], travel: () => undefined };
+  return { prop, sharedCarry: [], tethered: [], writers: () => [], travel: () => undefined, flights: () => [], frame };
 }
 
 test("reads a still prop's sites bit for bit as their own readers, on one frame read", () => {

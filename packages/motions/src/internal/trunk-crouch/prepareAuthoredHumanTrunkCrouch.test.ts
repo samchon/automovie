@@ -40,7 +40,7 @@ describe("prepareAuthoredHumanTrunkCrouch", async () => {
   });
 
   test("refuses a knee depth with a travel back, which places the hips by the legs alone", () => {
-    assert.equal(refusal({ depth: { degrees: 60 }, pitch: 0, back: 0.05 })?.axis, "back");
+    assert.equal(refusal({ depth: { type: "knee", degrees: 60 }, pitch: 0, back: 0.05 })?.axis, "back");
   });
 
   test("keeps the leg tracks of the planted legs only", () => {
@@ -59,6 +59,6 @@ describe("prepareAuthoredHumanTrunkCrouch", async () => {
   });
 
   test("publishes no plant for a knee depth", () => {
-    assert.deepEqual(crouch({ depth: { degrees: 60 }, pitch: 0 }).contacts, []);
+    assert.deepEqual(crouch({ depth: { type: "knee", degrees: 60 }, pitch: 0 }).contacts, []);
   });
 });

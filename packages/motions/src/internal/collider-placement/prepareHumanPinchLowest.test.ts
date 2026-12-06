@@ -8,7 +8,7 @@ import { prepareHumanPinchLowest } from "./prepareHumanPinchLowest";
 describe("prepareHumanPinchLowest", () => {
   // Each span reports its extent along the direction as [low, high]; the lowest reads only the low end.
   const span = (low: number): HumanPinchShapeSpan =>
-    ((pose: unknown, along: IAutoMovieVector3) => [low + along.y, low + along.y + 1]) as unknown as HumanPinchShapeSpan;
+    ((_pose: unknown, along: IAutoMovieVector3) => [low + along.y, low + along.y + 1]) as unknown as HumanPinchShapeSpan;
   const placed = (lows: number[]): IHumanColliderPlacementPlaced<HumanPinchShapeSpan[]> =>
     ({ pose: {}, prepared: lows.map(span) }) as unknown as IHumanColliderPlacementPlaced<HumanPinchShapeSpan[]>;
 

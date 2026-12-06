@@ -1,4 +1,4 @@
-import type { IAutoMovieMotionTarget } from "@automovie/interface";
+import type { IAutoMovieMotionFrameTarget } from "@automovie/interface";
 
 import { humanFixtureBody } from "../../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
 import { motionActionContext } from "../../../../../tooling/test-runner/src/support/motions/motionActionContext";
@@ -18,7 +18,7 @@ describe("prepareHumanGazeShift", async () => {
   const posture = prepareStandStance(body)({ x: 0, y: 0, z: 0 }, 0, {});
   const read = { shares: HUMAN_GAZE_SHARES, timing: HUMAN_GAZE_TIMING, lag: 0, uses: [] };
   const at = { x: 3, y: 2.5, z: 2 };
-  const target: IAutoMovieMotionTarget = { kind: "point", at };
+  const target: IAutoMovieMotionFrameTarget = { type: "world", transform: { position: at, rotation: { x: 0, y: 0, z: 0, w: 1 } } };
 
   test("splits the measured direction among the eyes, head and trunk and times each from its own amplitude", () => {
     const shift = prepareHumanGazeShift(context, { target }, read)(0, posture);

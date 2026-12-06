@@ -1,4 +1,3 @@
-import assert from "node:assert/strict";
 import type { IAutoMovieMotionEntityPlan, IAutoMovieMotionGround, IAutoMovieMotionPose, IAutoMovieMotionTrajectory, IAutoMovieMotionVehicleDrive, IAutoMovieMotionCycle, IAutoMovieRigidTransform, IAutoMovieVector3, IAutoMovieQuaternion, IAutoMovieVehicle, IAutoMovieArticulatedRig, IAutoMovieEntity, IAutoMovieJoint, IAutoMovieTransform, IAutoMovieVehicleTracked, IAutoMovieMotionVehicle } from "@automovie/interface";
 import { nclose } from "../../../../../../tooling/test-runner/src/support/numeric/nclose";
 import { vehicleEntities } from "../../../../../../tooling/test-runner/src/support/motions/vehicleEntities";

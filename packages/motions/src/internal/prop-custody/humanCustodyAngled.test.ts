@@ -1,3 +1,5 @@
+import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 
 import { humanCustodyAngled } from "./humanCustodyAngled";
@@ -14,11 +16,12 @@ function heightOver(velocity: { x: number; y: number; z: number }, target: { x: 
 
 describe("humanCustodyAngled", () => {
   test("launches at the elevation on a flight through the target", () => {
-    for (const [target, elevation] of [
+    const flights: readonly (readonly [target: IAutoMovieVector3, elevation: number])[] = [
       [{ x: 4, y: 1, z: 0 }, 45],
       [{ x: 3, y: 2.5, z: -4 }, 60],
       [{ x: -2, y: 0, z: 1 }, 10],
-    ] as const) {
+    ];
+    for (const [target, elevation] of flights) {
       const velocity = humanCustodyAngled(ORIGIN, target, elevation, G)!;
       assert.ok(Math.abs(heightOver(velocity, target) - target.y) < 1e-9, `elevation ${elevation}`);
       const pitch: number = (Math.atan2(velocity.y, Math.hypot(velocity.x, velocity.z)) * 180) / Math.PI;

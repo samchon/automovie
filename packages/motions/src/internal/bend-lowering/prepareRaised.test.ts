@@ -11,7 +11,7 @@ describe("prepareRaised", async () => {
   const raise = prepareRaised(body, "left");
   const mtp = prepareHumanFootPoint(body, "left", "mtp")();
   const heel = prepareHumanFootPoint(body, "left", "heel")();
-  const goal = { point: { x: 0.1, y: 0.08, z: 0 }, rotation: HumanFootRotation(15, 0), planted: true };
+  const goal = { point: { x: 0.1, y: 0.08, z: 0 }, bend: { x: 0.1, y: 0.5, z: 0.2 }, rotation: HumanFootRotation(15, 0), planted: true };
 
   test("rocks the foot about its toe joint: the joint stays, the heel rises, the contact moves to the joint", () => {
     const raised = raise(goal, 25);

@@ -1,14 +1,10 @@
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanSupportCarry,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { humanFixtureBody } from "../../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
 import { motionActionContext } from "../../../../../tooling/test-runner/src/support/motions/motionActionContext";
-import { vclose } from "../../../../../tooling/test-runner/src/support/numeric/vclose";
 import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { prepareStandFeet } from "./prepareStandFeet";
 

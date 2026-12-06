@@ -13,7 +13,7 @@ describe("bendPreparePlacedElbows", async () => {
   const shoulder = AutoMovieEngineVector3.add(standing.root, body.rest[AutoMovieEngineBoneIndex.leftUpperArm]!);
   const reach = (offset: { x: number; y: number; z: number }): IAutoMovieMotionHumanPosture => ({
     ...standing,
-    limbs: { ...standing.limbs, leftArm: { point: AutoMovieEngineVector3.add(shoulder, offset), rotation: { x: 0, y: 0, z: 0, w: 1 } } },
+    limbs: { ...standing.limbs, leftArm: { point: AutoMovieEngineVector3.add(shoulder, offset), bend: AutoMovieEngineVector3.add(shoulder, { x: 0, y: -0.3, z: 0 }), rotation: { x: 0, y: 0, z: 0, w: 1 } } },
   });
 
   test("leaves a posture whose arms have no goal", () => {
@@ -24,7 +24,6 @@ describe("bendPreparePlacedElbows", async () => {
   test("places a reachable goal's elbow on its two-bone circle", () => {
     const placed = place(reach({ x: 0.05, y: -0.3, z: 0.25 })).limbs.leftArm!;
     assert.equal(placed.elbow, "placed");
-    assert.ok(placed.bend !== undefined);
     // The elbow lies outward of the shoulder, toward the chest's +X.
     assert.ok(placed.bend.x > shoulder.x - 0.05);
   });

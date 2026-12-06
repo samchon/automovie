@@ -6,7 +6,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import type { IHumanStandSettle } from "./IHumanStandSettle";
 import { prepareRequireStandFloor } from "./prepareRequireStandFloor";
 
-const grounded = motionActionContext(motionHumanBody(), {});
+const grounded = motionActionContext(motionHumanBody("m-average"), {});
 const airborne = {
   ...grounded,
   entry: {

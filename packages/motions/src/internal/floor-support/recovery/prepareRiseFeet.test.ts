@@ -13,10 +13,11 @@ describe("prepareRiseFeet", () => {
     const calls: Record<AutoMovieHumanSide, IAutoMovieVector3>[] = [];
     const legged = ((_root: IAutoMovieVector3, ankles: Record<AutoMovieHumanSide, IAutoMovieVector3>) => {
       calls.push({ left: { ...ankles.left }, right: { ...ankles.right } });
-      return {
-        leftLeg: { target: { kind: "point", at: ankles.left, frame: "world" }, planted: true },
-        rightLeg: { target: { kind: "point", at: ankles.right, frame: "world" }, planted: true },
-      } as IAutoMovieMotionHumanPosture["limbs"];
+      const limbs: IAutoMovieMotionHumanPosture["limbs"] = {
+        leftLeg: { point: ankles.left, bend: { ...ankles.left, y: ankles.left.y + 0.4, z: ankles.left.z + 0.2 }, planted: true },
+        rightLeg: { point: ankles.right, bend: { ...ankles.right, y: ankles.right.y + 0.4, z: ankles.right.z + 0.2 }, planted: true },
+      };
+      return limbs;
     }) as IPrepareRiseFeetProps["legged"];
     return { calls, legged };
   }

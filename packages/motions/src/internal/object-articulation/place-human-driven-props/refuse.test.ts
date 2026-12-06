@@ -8,6 +8,8 @@ import { refuse } from "./refuse";
 const TRACK: IAutoMovieMotionHumanPreparedProp = {
   type: "prop",
   prop: "crank",
+  start: 0,
+  end: 1,
   position: { times: [0], width: 3, degree: 0, coefficients: [0, 0, 0] },
   rotation: { times: [0], width: 4, degree: 0, coefficients: [0, 0, 0, 1] },
 };

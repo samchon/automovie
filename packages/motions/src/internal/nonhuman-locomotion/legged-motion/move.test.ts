@@ -13,8 +13,8 @@ function equals<T>(title: string, actual: T, expected: T): void {
 }
 
 /** Assert a condition, naming the check. */
-function predicate(title: string, condition: boolean): void {
-  assert.ok(condition, title);
+function predicate(title: string, condition: boolean | (() => boolean)): void {
+  assert.ok(typeof condition === "function" ? condition() : condition, title);
 }
 
 /**

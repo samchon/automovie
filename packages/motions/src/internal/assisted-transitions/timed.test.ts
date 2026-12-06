@@ -5,7 +5,7 @@ import { motionHumanBody } from "../../../../../tooling/test-runner/src/support/
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { timed } from "./timed";
 
-const context = motionActionContext(motionHumanBody(), {});
+const context = motionActionContext(motionHumanBody("m-average"), {});
 
 test("lifts, holds and sets down over the carry, the lift defaulting to the take and the hold to two seconds", () => {
   const phases = timed(context, {} as never, 0.5);

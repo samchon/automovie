@@ -1,5 +1,5 @@
 import { AutoMovieEngineBoneIndex, AutoMovieEngineGravity, AutoMovieEngineMotionOscillator, AutoMovieEngineQuaternion, AutoMovieEngineRigidTransform, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanContactWindow, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanPreparedCurve, IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionHumanPropReader, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanContactWindow, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanPreparedCurve, IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionHumanPropReader, IAutoMovieResolvedBone, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_CHANNEL_ORDER } from "../action-channels/HUMAN_CHANNEL_ORDER";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";

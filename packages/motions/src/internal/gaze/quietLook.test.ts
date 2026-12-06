@@ -9,7 +9,7 @@ import { quietLook } from "./quietLook";
 type Instant = "opens" | "decisive";
 
 describe("quietLook", () => {
-  const context = motionActionContext(motionHumanBody(), {}, {});
+  const context = motionActionContext(motionHumanBody("m-average"), {}, {});
   const instants: Record<Instant, number> = { opens: 2, decisive: 3 };
   const phases = { end: 4, time: (instant: Instant): number => instants[instant] } as unknown as IAutoMovieMotionHumanPhases<Instant>;
   const window: IAutoMovieMotionInfluence = { start: 1.9, end: 2.5, rise: 0.2, fall: 0.3, peak: 1 };

@@ -5,7 +5,7 @@ import { prepareHumanTrunkPoseAbout } from "../trunk-pose/prepareHumanTrunkPoseA
 import type { IAuthoredHumanTrunkLean } from "./IAuthoredHumanTrunkLean";
 import { prepareHumanTrunkLeanedPose } from "./prepareHumanTrunkLeanedPose";
 
-const context = motionActionContext(motionHumanBody(), {});
+const context = motionActionContext(motionHumanBody("m-average"), {});
 const pivot = { x: 0, y: 0, z: 0 };
 const posture = context.entry.posture;
 

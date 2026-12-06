@@ -26,10 +26,10 @@ describe("prepareCrawlArmPosture", () => {
     roll: 0,
     joints: { spine: [15, 0, 0] },
     limbs: {
-      leftArm: { target: { kind: "point", at: { x: 0.2, y: 0, z: 0.4 }, frame: "world" } },
-      rightArm: { target: { kind: "point", at: { x: -0.2, y: 0, z: 0.4 }, frame: "world" } },
-      leftLeg: { target: { kind: "point", at: { x: 0.1, y: 0, z: -0.4 }, frame: "world" } },
-    } as IAutoMovieMotionHumanPosture["limbs"],
+      leftArm: { point: { x: 0.2, y: 0, z: 0.4 }, bend: { x: 0.35, y: 0.3, z: 0.2 } },
+      rightArm: { point: { x: -0.2, y: 0, z: 0.4 }, bend: { x: -0.35, y: 0.3, z: 0.2 } },
+      leftLeg: { point: { x: 0.1, y: 0, z: -0.4 }, bend: { x: 0.1, y: 0.1, z: -0.1 } },
+    },
   };
   function near(actual: readonly number[] | undefined, expected: readonly number[], label: string): void {
     assert.ok(actual !== undefined, label);

@@ -13,7 +13,7 @@ import { readPlayedHumanActionEvents } from "./readPlayedHumanActionEvents";
  */
 export function readHumanLayerAction(
   segment: IAutoMovieMotionHumanSegment,
-  placements: IHumanPerformanceState["placements"],
+  placements: Readonly<IHumanPerformanceState["placements"]>,
 ): IAutoMovieMotionHumanLayer.IAction {
   const record: IHumanActionEventPlacement | undefined = placements[segment.entry];
   const entry: IAutoMovieScheduleEntry | undefined =

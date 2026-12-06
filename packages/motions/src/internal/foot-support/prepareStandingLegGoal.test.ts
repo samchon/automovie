@@ -14,7 +14,7 @@ test("plants the ankle and bends the knee a metre ahead of its rest point along 
   assert.equal(goal.point, ankle);
   assert.equal(goal.planted, true);
   assert.deepEqual(goal.contact, contact);
-  assert.ok(qclose(goal.rotation, humanFrameTurn(90), 1e-15));
+  assert.ok(goal.rotation !== undefined && qclose(goal.rotation, humanFrameTurn(90), 1e-15));
   // At yaw 60 the knee's rest offset turns by 60, then the heading of 90 points the bend +X.
   const c: number = Math.cos(Math.PI / 3);
   const s: number = Math.sin(Math.PI / 3);

@@ -4,7 +4,7 @@ import { prepareReadPreparedComponent } from "./prepareReadPreparedComponent";
 test("evaluates a segment's polynomial in its own local time", () => {
   // Segment 0 on [0, 1]: 1 + 2u; segment 1 on [1, 3]: 3 − u + u², u from 1.
   const read = prepareReadPreparedComponent(
-    { times: [0, 1, 3], width: 1, degree: 2, coefficients: [1, 2, 0, 3, -1, 1] },
+    { times: [0, 1, 3], width: 1, degree: 3, coefficients: [1, 2, 0, 0, 3, -1, 1, 0] },
     0,
   );
   assert.equal(read(0, 0.5), 2);

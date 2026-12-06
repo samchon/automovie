@@ -4,7 +4,7 @@ import { motionHumanBody } from "../../../../../tooling/test-runner/src/support/
 import { nclose } from "../../../../../tooling/test-runner/src/support/numeric/nclose";
 import { crossingPort } from "./crossingPort";
 
-const context = motionActionContext(motionHumanBody(), {});
+const context = motionActionContext(motionHumanBody("m-average"), {});
 const elbow = { type: "site", site: "elbowLeft" } as never;
 const { forearm, forearmRadius, handBreadth } = context.body.measure;
 

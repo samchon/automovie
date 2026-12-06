@@ -6,6 +6,7 @@ import { toeDown } from "./toeDown";
 describe("toeDown", (): void => {
   const toe = (rotation: IAutoMovieResolvedBone["worldRotation"]): IAutoMovieResolvedBone => ({
     bone: "leftToes",
+    localRotation: rotation,
     worldPosition: { x: 0, y: 0, z: 0 },
     worldRotation: rotation,
   });

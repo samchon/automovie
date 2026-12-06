@@ -24,11 +24,11 @@ test("hands every read records of its own, so a consumer's edit never reaches th
   const goals = prepareStrikingLegGoals(body, FEET);
   const first = goals();
   first.leftLeg.point.x = 9;
-  first.leftLeg.bend!.y = 9;
+  first.leftLeg.bend.y = 9;
   first.leftLeg.contact!.z = 9;
   const second = goals();
   assert.deepEqual(second.leftLeg.point, FEET.left.ankle);
-  assert.notEqual(second.leftLeg.bend!.y, 9);
+  assert.notEqual(second.leftLeg.bend.y, 9);
   assert.notEqual(second.leftLeg.contact!.z, 9);
   assert.deepEqual(FEET.left.ankle, { x: 0.1, y: 0.08, z: 0 });
 });

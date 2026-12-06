@@ -22,6 +22,7 @@ describe("prepareEnteredPose", async () => {
     rotation: { x: 0, y: Math.sin(Math.PI / 8), z: 0, w: Math.cos(Math.PI / 8) },
   };
   const pose: IAutoMoviePose = {
+    skeleton: body.skeleton.id,
     root: { translation: placed.position, rotation: placed.rotation, scale: { x: 1, y: 1, z: 1 } },
     joints: [
       { bone: "leftLowerLeg", flexion: 40, abduction: 0, twist: 0 },

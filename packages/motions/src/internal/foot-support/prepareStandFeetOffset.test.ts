@@ -1,9 +1,6 @@
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanSupportCarry,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { humanFixtureBody } from "../../../../../tooling/test-runner/src/support/motions/humanFixtureBody";

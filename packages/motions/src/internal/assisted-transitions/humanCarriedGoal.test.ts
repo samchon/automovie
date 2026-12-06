@@ -11,6 +11,7 @@ describe("humanCarriedGoal", () => {
       rotation: { x: 0, y: 0, z: 0, w: 1 },
       elbow: { x: 0.25, y: -0.3, z: 0.1 },
       reference: { upper: [30, 20, 0], lower: [90, 0, 0] },
+      digits: {},
     };
     assert.deepEqual(humanCarriedGoal(carry), {
       point: carry.position,

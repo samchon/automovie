@@ -6,7 +6,7 @@ test("reads flexion, abduction and twist in that order", () => {
 });
 
 test("reads an unset angle and a missing record as clinical zero, keeping a signed zero", () => {
-  assert.deepEqual(humanJointTriple({ bone: "neck", abduction: 7 }), [0, 7, 0]);
+  assert.deepEqual(humanJointTriple({ bone: "neck", flexion: null, abduction: 7, twist: null }), [0, 7, 0]);
   assert.deepEqual(humanJointTriple(undefined), [0, 0, 0]);
-  assert.ok(Object.is(humanJointTriple({ bone: "neck", flexion: -0 })[0], -0));
+  assert.ok(Object.is(humanJointTriple({ bone: "neck", flexion: -0, abduction: null, twist: null })[0], -0));
 });

@@ -53,8 +53,8 @@ describe("duckPrepareDepth", async () => {
     assert.equal(refused?.axis, "edge");
     assert.equal(refused?.value, 0.3);
     const feasible = refused?.feasible;
-    assert.ok(feasible !== undefined && feasible.kind === "range");
-    const lowest: number = (feasible as { minimum: number }).minimum;
+    assert.ok(feasible?.kind === "range" && feasible.minimum !== null);
+    const lowest: number = feasible.minimum;
     assert.ok(lowest > 0.3);
     assert.equal(captureRefusal(AutoMovieMotionHumanRefusal, () => depth(lintel(lowest + 1e-9))), null);
   });

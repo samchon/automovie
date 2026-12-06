@@ -9,15 +9,15 @@ import { supportTrajectoryBearings } from "./supportTrajectoryBearings";
 describe("supportTrajectoryBearings", async () => {
   const body = await humanFixtureBody("m-average");
   const posture = prepareStandStance(body)({ x: 0, y: 0, z: 0 }, 0, {});
-  const contact = (identity: string, part: string): ISupportContactPlaced =>
+  const contact = (identity: number, part: string): ISupportContactPlaced =>
     ({ identity, part }) as unknown as ISupportContactPlaced;
-  const leftFoot = contact("left@floor", "leftFoot");
-  const rightFoot = contact("right@floor", "rightFoot");
-  const hand = contact("hand@rail", "leftHand");
+  const leftFoot = contact(0, "leftFoot");
+  const rightFoot = contact(1, "rightFoot");
+  const hand = contact(2, "leftHand");
   const key = (contacts: ISupportContactPlaced[]): ISupportTrajectoryKey => ({
     posture,
     contacts,
-    place: (placed) => (placed.identity === "left@floor" ? { x: 0.1, y: 0, z: 0 } : { x: -0.1, y: 0, z: 0 }),
+    place: (placed) => (placed.identity === leftFoot.identity ? { x: 0.1, y: 0, z: 0 } : { x: -0.1, y: 0, z: 0 }),
   });
   const everyLevel = { level: () => true } as unknown as ISupportTrajectoryTrajectory;
 
@@ -27,7 +27,7 @@ describe("supportTrajectoryBearings", async () => {
   });
 
   test("writes each level foot at every key, skipping hands and unlevel feet", () => {
-    const leftOnly = { level: (placed: ISupportContactPlaced) => placed.identity === "left@floor" } as unknown as ISupportTrajectoryTrajectory;
+    const leftOnly = { level: (placed: ISupportContactPlaced) => placed.identity === leftFoot.identity } as unknown as ISupportTrajectoryTrajectory;
     const bearings = supportTrajectoryBearings(body, leftOnly, [key([leftFoot, rightFoot, hand]), key([leftFoot])])!;
     assert.deepEqual(bearings.keys.map((writes) => writes.length), [1, 1]);
   });

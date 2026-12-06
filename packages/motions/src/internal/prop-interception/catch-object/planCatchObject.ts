@@ -853,9 +853,7 @@ export function planCatchObject(
           projection,
           evaluation,
         );
-        const goal: IAutoMovieHumanLimbGoal | undefined = own.read(
-          written.limbs,
-        );
+        const goal: IAutoMovieHumanLimbGoal | undefined = written.limbs?.[arm];
         if (goal === undefined) return written;
         const family: IAutoMovieHumanLimbGoal.IPreparedFamily = {
           key,
@@ -863,13 +861,11 @@ export function planCatchObject(
           owner,
           prepare,
           atPrepared: (candidate) =>
-            own.read(
-              candidate(posture, t, read, projection, evaluation).limbs,
-            )!,
+            candidate(posture, t, read, projection, evaluation).limbs?.[arm]!,
         };
         return {
           ...written,
-          limbs: own.write(written.limbs, { ...goal, family }),
+          limbs: { ...written.limbs, [arm]: { ...goal, family } },
         };
       },
     };

@@ -3,7 +3,6 @@ import type {
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanFoot,
-  IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 import type { StrikingLegGoalSide } from "./StrikingLegGoalSide";
 import type { IStrikingLegSeed } from "./IStrikingLegSeed";
@@ -18,7 +17,7 @@ export function prepareStrikingLegGoals(
   body: IAutoMovieMotionHumanBody,
   feet: Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.IPlacement>,
   planted: Record<AutoMovieHumanSide, boolean> = { left: true, right: true },
-): () => Pick<IAutoMovieMotionHumanPosture["limbs"], StrikingLegGoalSide> {
+): () => Record<StrikingLegGoalSide, IAutoMovieHumanLimbGoal> {
   const left: IStrikingLegSeed = prepareStrikingLegSeed(body, "left", feet.left, planted.left);
   const right: IStrikingLegSeed = prepareStrikingLegSeed(body, "right", feet.right, planted.right);
   // Each goal owns its records, as the goals it replaces did.
@@ -31,7 +30,7 @@ export function prepareStrikingLegGoals(
       seed.contact === undefined ? undefined : { ...seed.contact },
     );
   }
-  return (): Pick<IAutoMovieMotionHumanPosture["limbs"], StrikingLegGoalSide> => ({
+  return (): Record<StrikingLegGoalSide, IAutoMovieHumanLimbGoal> => ({
     leftLeg: own(left),
     rightLeg: own(right),
   });

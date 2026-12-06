@@ -30,7 +30,7 @@ describe("span", () => {
     assert.equal(span(short({ axis: "distance" })), undefined);
     assert.equal(span(short({ feasible: null })), undefined);
     assert.equal(
-      span(short({ feasible: { kind: "alternatives", values: [1] } })),
+      span(short({ feasible: { kind: "alternatives", values: ["0.75"] } })),
       undefined,
     );
     assert.equal(

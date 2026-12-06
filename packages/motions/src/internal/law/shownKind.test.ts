@@ -8,7 +8,7 @@ describe("shownKind", () => {
     part: IAutoMovieMotionHumanEntryState.ISupport["part"],
     kind: IAutoMovieMotionHumanEntryState.ISupport["kind"],
   ): IAutoMovieMotionHumanEntryState.ISupport {
-    return { part, kind };
+    return { part, kind, support: { kind: "ground" } };
   }
 
   test("reads a body on no support or on its feet as standing", () => {
@@ -31,14 +31,14 @@ describe("shownKind", () => {
 
   test("reads lying over kneeling and seated over both", () => {
     assert.equal(
-      shownKind([support("leftLowerLeg", "bear"), support("hips", "lie")]),
+      shownKind([support("leftLowerLeg", "bear"), support("back", "lie")]),
       "lying",
     );
     assert.equal(
       shownKind([
-        support("hips", "lie"),
+        support("back", "lie"),
         support("leftLowerLeg", "bear"),
-        support("hips", "seat"),
+        support("seat", "seat"),
       ]),
       "seated",
     );

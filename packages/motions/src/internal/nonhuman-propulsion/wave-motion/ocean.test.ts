@@ -7,8 +7,8 @@ import { assert, describe, test } from "../../../../../../tooling/test-runner/sr
 import { vclose } from "../../../../../../tooling/test-runner/src/support/numeric/vclose";
 
 /** Assert a condition, naming the check. */
-function predicate(title: string, condition: boolean): void {
-  assert.ok(condition, title);
+function predicate(title: string, condition: boolean | (() => boolean)): void {
+  assert.ok(typeof condition === "function" ? condition() : condition, title);
 }
 
 /** Assert deep equality, naming the check. */

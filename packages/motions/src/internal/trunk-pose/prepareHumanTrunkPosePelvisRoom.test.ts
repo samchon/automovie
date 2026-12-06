@@ -24,8 +24,14 @@ describe("prepareHumanTrunkPosePelvisRoom", async () => {
   const feet = (ahead: number, drop: number): IAutoMovieMotionHumanPosture => ({
     ...free,
     limbs: {
-      leftLeg: { point: { x: leftHip.x, y: free.root.y + leftHip.y - drop, z: leftHip.z + ahead } },
-      rightLeg: { point: { x: rightHip.x, y: free.root.y + rightHip.y - drop, z: rightHip.z + ahead } },
+      leftLeg: {
+        point: { x: leftHip.x, y: free.root.y + leftHip.y - drop, z: leftHip.z + ahead },
+        bend: { x: leftHip.x, y: free.root.y + leftHip.y - drop / 2, z: leftHip.z + ahead / 2 + 0.3 },
+      },
+      rightLeg: {
+        point: { x: rightHip.x, y: free.root.y + rightHip.y - drop, z: rightHip.z + ahead },
+        bend: { x: rightHip.x, y: free.root.y + rightHip.y - drop / 2, z: rightHip.z + ahead / 2 + 0.3 },
+      },
     },
   });
 

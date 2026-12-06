@@ -3,7 +3,7 @@ import { motionActionContext } from "../../../../../tooling/test-runner/src/supp
 import { motionHumanBody } from "../../../../../tooling/test-runner/src/support/human/motionHumanBody";
 import { footPattern } from "./footPattern";
 
-const context = motionActionContext(motionHumanBody(), {});
+const context = motionActionContext(motionHumanBody("m-average"), {});
 const width: number = 2 * context.body.measure.shoulderHalfWidth;
 const windows = [{ start: "a", end: "b" }, { start: "b", end: "c" }, { start: "c", end: "d" }] as never;
 

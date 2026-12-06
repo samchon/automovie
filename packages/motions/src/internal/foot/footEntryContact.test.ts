@@ -6,7 +6,7 @@ import { motionHumanBody } from "../../../../../tooling/test-runner/src/support/
 import { entryFootPoint } from "./entryFootPoint";
 import { footEntryContact } from "./footEntryContact";
 
-const context = motionActionContext(motionHumanBody(), {});
+const context = motionActionContext(motionHumanBody("m-average"), {});
 
 test("bears the foot where it stands as the action begins, on its sole or its named point", () => {
   assert.deepEqual(footEntryContact(context, "left", undefined), {

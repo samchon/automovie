@@ -5,7 +5,7 @@ import { prepareHumanFootSockets } from "./prepareHumanFootSockets";
 
 describe("prepareHumanFootSockets", async () => {
   const body = await humanFixtureBody("m-average");
-  const bones = preparePoseBones(body)(body.rest);
+  const bones = preparePoseBones(body)({ skeleton: body.skeleton.id, root: null, joints: [] });
 
   test("lists the heel, ball and toe in order, each further forward on the resting foot", () => {
     for (const side of ["left", "right"] as const) {

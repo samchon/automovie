@@ -6,7 +6,7 @@ import { prepareSide } from "./prepareSide";
 
 describe("prepareSide", async () => {
   const body = await humanFixtureBody("m-average");
-  const bones = preparePoseBones(body)(body.rest);
+  const bones = preparePoseBones(body)({ skeleton: body.skeleton.id, root: null, joints: [] });
   const side = prepareSide(body, "left");
 
   test("keeps the outline points within the bearing band above the lowest", () => {

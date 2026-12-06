@@ -3,7 +3,7 @@ import { motionActionContext } from "../../../../../tooling/test-runner/src/supp
 import { motionHumanBody } from "../../../../../tooling/test-runner/src/support/human/motionHumanBody";
 import { entryFootPoint } from "./entryFootPoint";
 
-const context = motionActionContext(motionHumanBody(), {});
+const context = motionActionContext(motionHumanBody("m-average"), {});
 
 test("reads the entry posture's foot sites: left on +X, the ball ahead of the sole", () => {
   const leftBall = entryFootPoint(context, "left", "ball");

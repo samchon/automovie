@@ -6,7 +6,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { holdingSide } from "./holdingSide";
 
 describe("holdingSide", () => {
-  const body = motionHumanBody();
+  const body = motionHumanBody("m-average");
   const context = motionActionContext(body, {}, { holds: { left: "cup", right: "phone" } });
 
   test("names the hand that holds the prop as the action begins", () => {

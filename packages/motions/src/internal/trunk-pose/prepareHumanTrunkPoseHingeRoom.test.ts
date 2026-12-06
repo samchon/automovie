@@ -20,7 +20,10 @@ describe("prepareHumanTrunkPoseHingeRoom", async () => {
   const planted = (pitch: number): IAutoMovieMotionHumanPosture => ({
     ...free,
     pitch,
-    limbs: { leftLeg: { point: { x: 0.1, y: 0.08, z: 0 } }, rightLeg: { point: { x: -0.1, y: 0.08, z: 0 } } },
+    limbs: {
+      leftLeg: { point: { x: 0.1, y: 0.08, z: 0 }, bend: { x: 0.1, y: 0.5, z: 0.3 } },
+      rightLeg: { point: { x: -0.1, y: 0.08, z: 0 }, bend: { x: -0.1, y: 0.5, z: 0.3 } },
+    },
   });
   const room = prepareHumanTrunkPoseHingeRoom(body);
   const pelvis = prepareHumanTrunkPosePelvisRoom(body);

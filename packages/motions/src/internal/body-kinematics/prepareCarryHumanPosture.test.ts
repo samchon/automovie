@@ -16,7 +16,7 @@ const posture: IAutoMovieMotionHumanPosture = {
   joints: {},
   limbs: {
     leftLeg: { point: { x: 1, y: 0.1, z: 0 }, bend: { x: 1, y: 0.5, z: 0.1 } },
-    rightArm: { point: { x: 0, y: 0, z: 0.3 }, on: "chest" },
+    rightArm: { point: { x: 0, y: 0, z: 0.3 }, bend: { x: 0.2, y: -0.2, z: 0.1 }, on: "chest" },
   },
 };
 const carry = prepareCarryHumanPosture(origin)(posture);

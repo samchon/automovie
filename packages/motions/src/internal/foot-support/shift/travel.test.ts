@@ -19,6 +19,8 @@ describe("travel", (): void => {
           error.axis === "by" &&
           error.value === by &&
           error.feasible?.kind === "range" &&
+          error.feasible.minimum !== null &&
+          error.feasible.maximum !== null &&
           Math.abs(error.feasible.minimum + 0.14) < 1e-15 &&
           Math.abs(error.feasible.maximum - 0.14) < 1e-15,
       );

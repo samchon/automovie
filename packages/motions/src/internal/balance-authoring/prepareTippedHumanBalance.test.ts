@@ -4,7 +4,7 @@ import { motionHumanBody } from "../../../../../tooling/test-runner/src/support/
 import { nclose } from "../../../../../tooling/test-runner/src/support/numeric/nclose";
 import { prepareTippedHumanBalance } from "./prepareTippedHumanBalance";
 
-const context = motionActionContext(motionHumanBody(), {});
+const context = motionActionContext(motionHumanBody("m-average"), {});
 const tip = prepareTippedHumanBalance(context);
 const posture = { root: { x: 0, y: 1, z: 0 }, yaw: 0, pitch: 0, roll: 0, joints: { spine: [2, 0, 1] as const }, limbs: {} };
 

@@ -75,8 +75,9 @@ function reader(
 }
 
 /** Tongs whose jaw stands at 10 at the action offset, 2 s. */
-const TONGS: IAutoMovieMotionHumanPropReader = reader([hinge("jaw", 30)], (t: number) =>
-  t === 2 ? { jaw: 10 } : {},
+const TONGS: IAutoMovieMotionHumanPropReader = reader(
+  [hinge("jaw", 30)],
+  (t: number): Readonly<Record<string, number>> => (t === 2 ? { jaw: 10 } : {}),
 );
 
 test("eases from the state at the action's offset to the target, landing on both ends", () => {

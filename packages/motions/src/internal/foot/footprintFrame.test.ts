@@ -7,7 +7,7 @@ import { qclose } from "../../../../../tooling/test-runner/src/support/numeric/q
 import { entryFootPoint } from "./entryFootPoint";
 import { footprintFrame } from "./footprintFrame";
 
-const context = motionActionContext(motionHumanBody(), {});
+const context = motionActionContext(motionHumanBody("m-average"), {});
 
 test("frames the pattern on the entry ball, turned to the heading", () => {
   const heading = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(30);

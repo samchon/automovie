@@ -7,6 +7,7 @@ import type {
   AutoMovieMotionHumanChannel,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanStep,
   IAutoMovieMotionHumanWalkGait,
   IAutoMovieResolvedBones,

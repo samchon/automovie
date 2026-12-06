@@ -3,7 +3,7 @@ import { motionActionContext } from "../../../../../tooling/test-runner/src/supp
 import { motionHumanBody } from "../../../../../tooling/test-runner/src/support/human/motionHumanBody";
 import { support } from "./support";
 
-const context = motionActionContext(motionHumanBody(), {}, { subject: "dancer" });
+const context = motionActionContext(motionHumanBody("m-average"), {}, { subject: "dancer" });
 
 test("bears on the ground for a world frame", () => {
   assert.deepEqual(support(context, { type: "world", transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } }), { kind: "ground" });

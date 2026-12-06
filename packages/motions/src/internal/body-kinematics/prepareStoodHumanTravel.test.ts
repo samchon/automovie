@@ -3,7 +3,7 @@ import { motionActionContext } from "../../../../../tooling/test-runner/src/supp
 import { motionHumanBody } from "../../../../../tooling/test-runner/src/support/human/motionHumanBody";
 import { prepareStoodHumanTravel } from "./prepareStoodHumanTravel";
 
-const context = motionActionContext(motionHumanBody(), {});
+const context = motionActionContext(motionHumanBody("m-average"), {});
 
 test("enters the next action standing still on both feet planted on the ground, at the given posture", () => {
   const posture = context.entry.posture;

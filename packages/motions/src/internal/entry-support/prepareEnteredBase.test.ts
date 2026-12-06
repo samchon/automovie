@@ -18,6 +18,7 @@ describe("prepareEnteredBase", async () => {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
   const phases = { end: 1.5 } as IAutoMovieMotionHumanBase.IEntered["phases"];
   const pose: IAutoMoviePose = {
+    skeleton: body.skeleton.id,
     root: null,
     joints: [
       { bone: "leftLowerLeg", flexion: 30, abduction: 0, twist: 0 },

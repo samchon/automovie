@@ -8,7 +8,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareReachable } from "./prepareReachable";
 
-const context = motionActionContext(motionHumanBody(), {});
+const context = motionActionContext(motionHumanBody("m-average"), {});
 const hip = preparePoseBones(context.body)(context.entry.pose)[AutoMovieEngineBoneIndex.leftUpperLeg]!.worldPosition;
 const leg: number = AutoMovieEngineVector3.distance(
   context.body.rest[AutoMovieEngineBoneIndex.leftUpperLeg]!,

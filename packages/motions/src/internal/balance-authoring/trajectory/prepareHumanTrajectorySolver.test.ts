@@ -8,6 +8,7 @@ import { humanFixtureBody } from "../../../../../../tooling/test-runner/src/supp
 import { nclose } from "../../../../../../tooling/test-runner/src/support/numeric/nclose";
 import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
 import { prepareHumanBalanceCentre } from "../../balance-reading/prepareHumanBalanceCentre";
+import type { IHumanTrajectorySpan } from "./IHumanTrajectorySpan";
 import { prepareHumanTrajectory } from "./prepareHumanTrajectory";
 import { prepareHumanTrajectorySolver } from "./prepareHumanTrajectorySolver";
 
@@ -48,8 +49,8 @@ describe("prepareHumanTrajectorySolver", async () => {
   /** The centre relaxing to the target with time constant 1 / omega, as hips. */
   const expected = (t: number): number => 0.3 - k + (k - 0.3) * Math.exp(-omega * t);
   const solver = prepareHumanTrajectorySolver(body, 0);
-  /** The props with a posture that logs each timed frame and each hip fit read from it. */
-  const logged = (frames: number[], samples: number[]): IAutoMovieMotionHumanTrajectory.IProps => ({
+  /** The span with a posture that logs each timed frame and each hip fit read from it. */
+  const logged = (frames: number[], samples: number[]): IHumanTrajectorySpan => ({
     ...props,
     posture: (seconds: number) => {
       frames.push(seconds);
