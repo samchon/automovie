@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { AutoMovieMotionHumanRefusal } from "../../../../../packages/motions/src/law/AutoMovieMotionHumanRefusal";
+import { AutoMovieMotionHumanRefusal } from "@automovie/motions";
 import { actingPerformanceState } from "../../../support/motions/actingPerformanceState";
 import { nclose } from "../../../support/numeric/nclose";
 import { reader as humanPerformanceJointReader } from "../../../../../packages/motions/src/internal/authored-motion-timing/human-performance-joint/reader";

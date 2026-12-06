@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { AutoMovieMotionHumanRefusal } from "../../../../../packages/motions/src/law/AutoMovieMotionHumanRefusal";
+import { AutoMovieMotionHumanRefusal } from "@automovie/motions";
 import {
   prepareHumanObjectState,
 } from "../../../../../packages/motions/src/internal/object-articulation/prepareHumanObjectState";

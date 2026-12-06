@@ -1,16 +1,16 @@
-import * as archetypes from "../../../packages/archetypes/src/index";
-import * as cli from "../../../packages/cli/src/index";
-import * as engine from "../../../packages/engine/src/index";
-import * as evidence from "../../../packages/evidence/src/index";
-import * as gallery from "../../../gallery/src/index";
-import * as human from "../../../packages/human/src/index";
-import * as ingest from "../../../packages/ingest/src/index";
-import * as interfaces from "../../../packages/interface/src/index";
-import * as motions from "../../../packages/motions/src/index";
-import * as recovery from "../../../packages/recovery/src/index";
-import * as render from "../../../packages/render/src/index";
-import * as template from "../../../packages/template/src/index";
-import * as viewer from "../../../packages/viewer/src/index";
+import * as archetypes from "@automovie/archetypes";
+import * as engine from "@automovie/engine";
+import * as evidence from "@automovie/evidence";
+import * as gallery from "@automovie/gallery";
+import * as human from "@automovie/human";
+import * as ingest from "@automovie/ingest";
+import * as interfaces from "@automovie/interface";
+import * as motions from "@automovie/motions";
+import * as recovery from "@automovie/recovery";
+import * as render from "@automovie/render";
+import * as template from "@automovie/template";
+import * as viewer from "@automovie/viewer";
+import * as cli from "automovie";
 
 /**
  * Bring every package's public entry into the test program.

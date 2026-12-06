@@ -8,7 +8,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { AutoMovieMotionHumanRefusal } from "../../../../../packages/motions/src/law/AutoMovieMotionHumanRefusal";
+import { AutoMovieMotionHumanRefusal } from "@automovie/motions";
 import { standingPerformanceState } from "../../../support/motions/standingPerformanceState";
 import { resolve as humanPerformanceForcesResolve } from "../../../../../packages/motions/src/internal/performance-state/human-performance-forces/resolve";
 import { prepareAt as humanForcePrepareAt } from "../../../../../packages/motions/src/internal/force-exchange/human-force/prepareAt";
