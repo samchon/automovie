@@ -139,7 +139,31 @@ export function prepareDryKneeSupport(
   const knees: IAutoMovieMotionHumanActionPlan.Read =
     plan.preparePosture?.(CHANNELS) ?? plan.posture;
   const resolve = prepareResolveHumanPosture(context.body);
-  let pair: IHumanPoseBones | undefined;
+  // Windows that overlap in time inspect one posed skeleton for both shins.
+  // Bind that demand once here, only when such an overlap exists, and reuse
+  // its parent frames as ozz LocalToModelJob (744eb9d9) does.
+  const overlapping: boolean = contacts.some(
+    (contact: IContact, index: number): boolean =>
+      contacts
+        .slice(index + 1)
+        .some(
+          (other: IContact): boolean =>
+            other.start < contact.end && contact.start < other.end,
+        ),
+  );
+  const pair: IHumanPoseBones | undefined = overlapping
+    ? preparePoseBones(context.body, ["leftLowerLeg", "rightLowerLeg"])
+    : undefined;
+  // The classifier reads only each bearing side's knee and ankle (#4680).
+  const bearingFrames: ReadonlyMap<AutoMovieHumanSide, IHumanPoseBones> =
+    new Map(
+      [...new Set(contacts.map((contact: IContact) => contact.side))].map(
+        (side: AutoMovieHumanSide): [AutoMovieHumanSide, IHumanPoseBones] => [
+          side,
+          preparePoseBones(context.body, [`${side}LowerLeg`, `${side}Foot`]),
+        ],
+      ),
+    );
   const ease = AutoMovieEngineMotionSampling.prepareMinimumJerk().share;
   const height: (t: number) => number[] = prepareHumanSampledTrajectory({
     start: first - approach,
@@ -162,15 +186,8 @@ export function prepareDryKneeSupport(
       for (let i: number = 0; i < 3; ++i) {
         if (active.length === 0) break;
         const moved: IAutoMovieMotionHumanPosture = translate(raw, offset);
-        // Both bearings inspect one posed skeleton. Reuse their parent frames
-        // in its prepared demand, as ozz LocalToModelJob (744eb9d9) does.
         const place: IHumanPoseBones =
-          active.length === 1
-            ? active[0]!.bones
-            : (pair ??= preparePoseBones(context.body, [
-                "leftLowerLeg",
-                "rightLowerLeg",
-              ]));
+          active.length === 1 || pair === undefined ? active[0]!.bones : pair;
         const bones: IAutoMovieResolvedBones = place(resolve(moved).pose);
         const clearances: number[] = active.flatMap(
           (contact: IContact): number[] => {
@@ -200,7 +217,6 @@ export function prepareDryKneeSupport(
   function posed(t: number): IAutoMovieMotionHumanPosture {
     return translate(knees(t), height(t)[0]!);
   }
-  const bearingFrames: Partial<Record<AutoMovieHumanSide, IHumanPoseBones>> = {};
   const windows: IAutoMovieMotionHumanContactWindow[] = plan.contacts.flatMap(
     (
       window: IAutoMovieMotionHumanContactWindow,
@@ -228,8 +244,7 @@ export function prepareDryKneeSupport(
         }: IHumanMaterialContactInterval): IAutoMovieMotionHumanContactWindow => {
           const kneeBone: AutoMovieHumanoidBone = `${contact.side}LowerLeg`;
           const ankleBone: AutoMovieHumanoidBone = `${contact.side}Foot`;
-          const place: IHumanPoseBones = (bearingFrames[contact.side] ??=
-            preparePoseBones(context.body, [kneeBone, ankleBone]));
+          const place: IHumanPoseBones = bearingFrames.get(contact.side)!;
           const posture: IAutoMovieMotionHumanPosture = posed((start + end) / 2);
           const bones: IAutoMovieResolvedBones = place(resolve(posture).pose);
           const bearing: Measure = contact.sample(bones)!;

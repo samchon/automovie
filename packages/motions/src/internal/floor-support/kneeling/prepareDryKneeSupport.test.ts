@@ -61,6 +61,12 @@ describe("prepareDryKneeSupport", () => {
       (names) => names.join() === "leftLowerLeg,leftFoot",
     ).length;
     assert.equal(classification, 1);
+    // Windows apart in time never bind the bilateral demand.
+    assert.equal(
+      demands.filter((names) => names.join() === "leftLowerLeg,rightLowerLeg")
+        .length,
+      0,
+    );
     assert.equal(reads.full, 0);
     assert.equal(prepared.contacts.length, 2);
     for (const window of prepared.contacts) {
@@ -72,6 +78,62 @@ describe("prepareDryKneeSupport", () => {
     // Sampling the corrected posture prepares nothing further, in any order.
     const prepareCount: number = demands.length;
     for (const t of [1.4, 0.2, 1.4, 0.05, 1.9, 0.2])
+      prepared.posture(t, undefined as never, undefined as never);
+    assert.equal(demands.length, prepareCount);
+    assert.equal(reads.full, 0);
+  });
+
+  test("binds both shins once at prepare when windows overlap, and nothing while sampling", async () => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const { observed, demands, reads } = observe(body);
+    const standing = (y: number): IAutoMovieMotionHumanPosture => ({
+      root: { x: 0, y, z: 0 },
+      yaw: 0,
+      pitch: 0,
+      roll: 0,
+      joints: {},
+      limbs: {},
+    });
+    const shin = preparePoseBones(body, ["leftLowerLeg"]);
+    const floor = prepareHumanMaterialContactFloorBones(body, ["leftLowerLeg"]);
+    const raised = floor(
+      shin(prepareResolveHumanPosture(body)(standing(0)).pose),
+      0,
+    )!.clearance;
+    const posture: IAutoMovieMotionHumanPosture = standing(-raised);
+    const bear = (
+      part: "leftLowerLeg" | "rightLowerLeg",
+      start: number,
+      end: number,
+    ): IAutoMovieMotionHumanContactWindow => ({
+      kind: "bear",
+      part,
+      start,
+      end,
+      support: { kind: "ground" },
+    } as IAutoMovieMotionHumanContactWindow);
+    const plan: IAutoMovieMotionHumanActionPlan = {
+      end: 2,
+      contacts: [bear("leftLowerLeg", 0.1, 0.6), bear("rightLowerLeg", 0.4, 0.8)],
+      posture: (): IAutoMovieMotionHumanPosture => posture,
+    } as unknown as IAutoMovieMotionHumanActionPlan;
+
+    const prepared: IAutoMovieMotionHumanActionPlan = prepareDryKneeSupport(
+      { body: observed, prop: unreachable, offset: 0 },
+      plan,
+    );
+    const count = (joined: string): number =>
+      demands.filter((names) => names.join() === joined).length;
+    assert.equal(count("leftLowerLeg,rightLowerLeg"), 1);
+    assert.equal(count("leftLowerLeg,leftFoot"), 1);
+    assert.equal(count("rightLowerLeg,rightFoot"), 1);
+    assert.equal(reads.full, 0);
+    const regions = prepared.contacts.map((window) => window.region);
+    assert.ok(regions.some((region) => region === "shinLeft" || region === "kneeLeft"));
+    assert.ok(regions.some((region) => region === "shinRight" || region === "kneeRight"));
+
+    const prepareCount: number = demands.length;
+    for (const t of [1.0, 0.5, 0.15, 1.0, 1.7, 0.5])
       prepared.posture(t, undefined as never, undefined as never);
     assert.equal(demands.length, prepareCount);
     assert.equal(reads.full, 0);
