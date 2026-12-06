@@ -1,6 +1,6 @@
 import type { IAutoMovieExternalModelInspection } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { inspectExternalModelBytes } from "./inspectExternalModelBytes";
 
 type Props = IAutoMovieExternalModelInspection.IProps;
@@ -27,6 +27,43 @@ function triangle(changes: Document = {}): Document {
     accessors: [{ bufferView: 0, componentType: 5126, count: 3, type: "VEC3" }],
     ...changes,
   };
+}
+
+/**
+ * The triangle skinned fully to a "Hips" joint, node 1: unsigned-byte joint
+ * indices 0 and FLOAT weights (1, 0, 0, 0) at each vertex, with VRM 1
+ * metadata mapping the hips to the same node.
+ */
+function humanoid(): Document {
+  const payload: Uint8Array = new Uint8Array(96);
+  payload.set(POSITIONS);
+  const weights: Float32Array = new Float32Array(12);
+  for (let vertex: number = 0; vertex < 3; ++vertex) weights[vertex * 4] = 1;
+  payload.set(new Uint8Array(weights.buffer), 48);
+  return triangle({
+    scenes: [{ nodes: [0, 1] }],
+    nodes: [{ mesh: 0, skin: 0 }, { name: "Hips" }],
+    meshes: [{ primitives: [{ attributes: { POSITION: 0, JOINTS_0: 1, WEIGHTS_0: 2 } }] }],
+    skins: [{ joints: [1] }],
+    buffers: [
+      {
+        uri: `data:application/octet-stream;base64,${btoa(String.fromCharCode(...payload))}`,
+        byteLength: payload.length,
+      },
+    ],
+    bufferViews: [
+      { buffer: 0, byteLength: 36 },
+      { buffer: 0, byteOffset: 36, byteLength: 12 },
+      { buffer: 0, byteOffset: 48, byteLength: 48 },
+    ],
+    accessors: [
+      { bufferView: 0, componentType: 5126, count: 3, type: "VEC3" },
+      { bufferView: 1, componentType: 5121, count: 3, type: "VEC4" },
+      { bufferView: 2, componentType: 5126, count: 3, type: "VEC4" },
+    ],
+    extensionsUsed: ["VRMC_vrm"],
+    extensions: { VRMC_vrm: { specVersion: "1.0", humanoid: { humanBones: { hips: { node: 1 } } } } },
+  });
 }
 
 function inspect(document: Document, props: Partial<Props> = {}): IAutoMovieExternalModelInspection {
@@ -88,6 +125,39 @@ describe("inspectExternalModelBytes", (): void => {
     assert.throws(() => inspect(triangle({ scene: 1 })), {
       message: "scene does not resolve inside its declared inventory.",
     });
+    assert.throws(() => inspect(triangle({ scenes: [{ nodes: [3] }] })), {
+      message: "scenes[0].nodes[0] does not resolve inside its declared inventory.",
+    });
+    // Separate scenes may share a root.
+    assert.equal(inspect(triangle({ scenes: [{ nodes: [0] }, { nodes: [0] }], scene: 1 })).counts.nodes, 1);
+  });
+
+  test("refuses a child index outside the node inventory", (): void => {
+    for (const child of [1, -1, 0.5])
+      assert.throws(() => inspect(triangle({ nodes: [{ mesh: 0, children: [child] }] })), {
+        message: "nodes[0].children[0] does not resolve inside its declared inventory.",
+      });
+  });
+
+  test("admits any declared node transform and an empty node forest under the static profile", (): void => {
+    // The motion profile's transform restrictions belong to its node reader alone.
+    for (const node of [
+      { mesh: 0, matrix: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 4, 5, 6, 1] },
+      { mesh: 0, scale: [0, 1, 1] },
+      { mesh: 0, scale: [-1, 1, 1] },
+    ])
+      assert.equal(inspect(triangle({ nodes: [node] })).profile, "gltf-static-v1");
+    assert.equal(inspect(triangle({ nodes: [], scenes: [{}] })).counts.nodes, 0);
+  });
+
+  test("admits a root-less scene and an unselected scene library, but no selected scene without one", (): void => {
+    assert.equal(inspect(triangle({ scenes: [{}] })).counts.nodes, 1);
+    for (const scenes of [undefined, []]) {
+      assert.equal(inspect(triangle({ scene: undefined, scenes })).counts.nodes, 1);
+      assert.throws(() => inspect(triangle({ scene: 0, scenes })), {
+        message: "scene does not resolve inside its declared inventory.",
+      });
+    }
   });
 
   test("refuses malformed buffers, meshes, skins, views and accessors by path", (): void => {
@@ -122,5 +192,15 @@ describe("inspectExternalModelBytes", (): void => {
     assert.throws(() => inspect(triangle(), { profile: "vrm-humanoid-v1" }), {
       message: "Humanoid profiles require at least one mesh node with a complete skin binding.",
     });
+    // A complete VRM humanoid still needs a GLB or VRM container.
+    assert.throws(() => inspect(humanoid(), { profile: "vrm-humanoid-v1" }), {
+      message: 'Profile "vrm-humanoid-v1" requires a GLB/VRM container with VRM or VRMC_vrm metadata.',
+    });
+  });
+
+  test("maps a weighted hips joint by its name under the glTF humanoid profile", (): void => {
+    assert.deepEqual(inspect(humanoid(), { profile: "gltf-humanoid-v1" }).humanoidBones, [
+      { bone: "hips", node: 1, weighted: true },
+    ]);
   });
 });

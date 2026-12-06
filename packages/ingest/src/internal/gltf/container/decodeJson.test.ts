@@ -1,4 +1,4 @@
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
 import { decodeJson } from "./decodeJson";
 
 describe("decodeJson", (): void => {
@@ -13,6 +13,28 @@ describe("decodeJson", (): void => {
     assert.throws(
       () => decodeJson(new TextEncoder().encode('{"é":1,"\\u00e9":2}')),
       /duplicate member "é"/u,
+    );
+  });
+
+  test("refuses a duplicate inside a nested object or an array element", (): void => {
+    for (const text of ['{"extras":{"owner":"left","owner":"right"}}', '{"list":[1,{"k":1,"k":2}]}'])
+      assert.throws(() => decodeJson(new TextEncoder().encode(text)), /duplicate member/u);
+  });
+
+  test("scans nesting far deeper than a call stack would allow", (): void => {
+    const depth: number = 100_000;
+    assert.doesNotThrow(() => decodeJson(new TextEncoder().encode(`{"a":${"[".repeat(depth)}${"]".repeat(depth)}}`)));
+    assert.throws(
+      () => decodeJson(new TextEncoder().encode(`${'{"k":'.repeat(depth)}{"d":1,"d":2}${"}".repeat(depth)}`)),
+      /duplicate member "d"/u,
+    );
+  });
+
+  test("admits the GLB JSON chunk's space padding and refuses NUL padding", (): void => {
+    assert.deepEqual(decodeJson(new TextEncoder().encode('{"a":1}   ')), { a: 1 });
+    assert.throws(
+      () => decodeJson(new TextEncoder().encode('{"a":1}\u0000\u0000\u0000')),
+      { message: /^External model JSON is invalid: /u },
     );
   });
 

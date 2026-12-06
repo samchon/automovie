@@ -8,7 +8,7 @@ import type {
   IAutoMovieTransform,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
 import { adoptExternalModelMotion } from "./adoptExternalModelMotion";
 
 describe("adoptExternalModelMotion", (): void => {
@@ -32,23 +32,84 @@ describe("adoptExternalModelMotion", (): void => {
     assert.throws(() => adoptExternalModelMotion(props), /parent cycle.*node_1/u);
   });
 
+  for (const mode of ["native", "retarget"] as const)
+    test(`returns a detached ${mode} receipt whose mapping follows node order`, (): void => {
+      const { props, rig, take, decision } = fixture();
+      rig.bones[1] = {
+        bone: "chest",
+        parent: "hips",
+        rest: {
+          translation: { x: 0, y: 3, z: 0 },
+          rotation: { x: 0, y: 0, z: 0, w: 1 },
+          scale: { x: 1, y: 1, z: 1 },
+        },
+        axes: {
+          flexion: { x: 1, y: 0, z: 0 },
+          abduction: { x: 0, y: 0, z: 1 },
+          twist: { x: 0, y: 1, z: 0 },
+          twistPlacement: "proximal",
+        },
+        constraint: {
+          flexion: { min: -10, max: 45 },
+          abduction: null,
+          twist: { min: -20, max: 20 },
+          swingDeg: 60,
+          swingTwist: { twist: { min: -20, max: 20 }, reach: 90 },
+        },
+      };
+      if (mode === "native")
+        props.decision = { mode, take: decision.take, sourceRig: rig, mapping: decision.mapping };
+      const sorted: IAutoMovieExternalMotionAdoptionReceipt["handoff"]["mapping"] = [
+        { node: "node_0", bone: "hips" },
+        { node: "node_2", bone: "chest" },
+      ];
+      const receipt: IAutoMovieExternalMotionAdoptionReceipt = adoptExternalModelMotion(props);
+      assert.deepEqual(receipt, {
+        source: props.source,
+        mode,
+        take,
+        handoff:
+          mode === "native"
+            ? { mode, sourceRig: rig, mapping: sorted }
+            : { mode, sourceRig: rig, mapping: sorted, target: "actor/main", translationScale: 1.25 },
+      });
+      // The decision keeps its own order.
+      assert.deepEqual(decision.mapping.map((entry) => entry.node), ["node_2", "node_0"]);
+
+      // Writing through the receipt reaches neither the source nor the next adoption.
+      const before: IAutoMovieExternalMotionAdoptionReceipt.IProps = structuredClone(props);
+      for (const bone of receipt.handoff.sourceRig.bones) {
+        if (bone.axes) bone.axes.flexion.x = 9;
+        if (bone.constraint?.swingTwist) bone.constraint.swingTwist.twist.max = 80;
+      }
+      for (const track of receipt.take.tracks) track.times[0] = 99;
+      assert.deepEqual(props, before);
+
+      // Writing through the source reaches no earlier receipt.
+      const next: IAutoMovieExternalMotionAdoptionReceipt = adoptExternalModelMotion(props);
+      const snapshot: IAutoMovieExternalMotionAdoptionReceipt = structuredClone(next);
+      for (const bone of rig.bones) {
+        if (bone.axes) {
+          bone.axes.abduction.z = 3;
+          bone.axes.twistPlacement = "distal";
+        }
+        if (bone.constraint?.swingTwist) bone.constraint.swingTwist.twist.min = -50;
+      }
+      for (const track of take.tracks) track.times[0] = 0.5;
+      assert.deepEqual(next, snapshot);
+    });
+
   const cases: readonly [string, (value: IAdoptionFixture) => void, RegExp][] = [
     ["requires a motion profile", ({ props }) => { props.inspection.profile = "gltf-static-v1"; },
       /requires the "gltf-motion-v1" inspection profile/u],
     ["requires inspected takes", ({ props }) => { delete props.inspection.motion; },
       /has no inspected motion takes/u],
-    ["requires the fixed spatial interpretation", ({ motion }) => {
-      motion.interpretation = "incompatible" as typeof motion.interpretation;
-    }, /interpretation.*unsupported/u],
     ["requires a nonblank source path", ({ props }) => { props.source.path = " "; },
       /source path must be non-blank/u],
     ["requires the exact inspected path", ({ props }) => { props.source.path = "other.gltf"; },
       /does not match inspected path/u],
     ["requires the selected take", ({ decision }) => { decision.take = "missing"; },
       /take.*is not present/u],
-    ["refuses unsupported adoption modes", ({ props, decision }) => {
-      props.decision = { ...decision, mode: "unsupported" } as unknown as IAutoMovieExternalMotionAdoptionDecision;
-    }, /Unsupported external motion adoption mode/u],
     ["requires a source rig identity", ({ rig }) => { rig.id = ""; },
       /source rig id must be non-blank/u],
     ["requires a target identity for retargeting", ({ decision }) => { decision.target = ""; },

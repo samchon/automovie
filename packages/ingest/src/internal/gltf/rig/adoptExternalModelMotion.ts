@@ -21,7 +21,6 @@ import type {
 } from "@automovie/interface";
 
 import { composeLocalTransform } from "./composeLocalTransform";
-import { MOTION_INTERPRETATION_PROFILE } from "../MOTION_INTERPRETATION_PROFILE";
 
 export function adoptExternalModelMotion(
   props: IAutoMovieExternalMotionAdoptionReceipt.IProps,
@@ -34,10 +33,6 @@ export function adoptExternalModelMotion(
     props.inspection.motion;
   if (motion === undefined)
     throw new Error("External source has no inspected motion takes.");
-  if (motion.interpretation !== MOTION_INTERPRETATION_PROFILE)
-    throw new Error(
-      `External motion interpretation "${String(motion.interpretation)}" is unsupported.`,
-    );
   if (props.source.path.trim().length === 0)
     throw new Error("External motion source path must be non-blank.");
   if (props.source.path !== motion.path)

@@ -20,14 +20,11 @@ export function resampleProductionAudio(
   // kernel down by the same factor, so its DC gain stays one at either rate.
   const scale: number = Math.min(1, to / from) * ROLLOFF;
   const reach: number = Math.ceil(ZERO_CROSSINGS / scale);
-  if (
-    to === 2 * from &&
-    source.length > 2 * reach &&
-    Number.isSafeInteger((length - 1) * from)
-  ) {
-    // At twice the rate, safe integer numerators give exact integer and
-    // half-integer positions. Subtracting a nearby input index preserves those
-    // same offsets, so every output at a phase can share its weights.
+  if (to === 2 * from && source.length > 2 * reach) {
+    // At twice the rate, output `index` sits exactly at input position
+    // `index / 2`, an integer or a half-integer. Subtracting a nearby input
+    // index preserves those same offsets, so every output at a phase can share
+    // its weights.
     const phases: readonly [IResamplePhase, IResamplePhase] = [
       preparePhase(0, reach, scale),
       preparePhase(0.5, reach, scale),
