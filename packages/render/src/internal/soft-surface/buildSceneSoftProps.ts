@@ -7,7 +7,6 @@ import { applyShadowParticipation } from "../environment-lighting/applyShadowPar
 import type { IAutoMovieRenderSceneSoftProps } from "../../scene/IAutoMovieRenderSceneSoftProps";
 import type { IAutoMovieRenderSoftBodyObject } from "../../scene/IAutoMovieRenderSoftBodyObject";
 import type { ISoftPropCordSurface } from "./ISoftPropCordSurface";
-import type { ISoftPropCordTopology } from "./ISoftPropCordTopology";
 import { buildSoftBodyObject } from "./buildSoftBodyObject";
 import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";
 import { softPropCordSurface } from "./softPropCordSurface";

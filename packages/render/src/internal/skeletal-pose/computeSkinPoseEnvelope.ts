@@ -1,6 +1,7 @@
 import * as THREE from "three";
 
 import type { ISkinPose } from "./ISkinPose";
+import { SKIN_ENVELOPE_MINIMUM_ALIGNMENT } from "./SKIN_ENVELOPE_MINIMUM_ALIGNMENT";
 import { SKIN_GPU_RELATIVE_ERROR } from "./SKIN_GPU_RELATIVE_ERROR";
 import { SKIN_JOINT_STRIDE } from "./SKIN_JOINT_STRIDE";
 import type { SkinPoseAttribute } from "./SkinPoseAttribute";

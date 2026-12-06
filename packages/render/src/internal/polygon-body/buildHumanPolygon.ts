@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 import * as THREE from "three";
 
+import type { AutoMovieRenderHumanPolygon } from "../../scene/AutoMovieRenderHumanPolygon";
 import type { IPrimaryFailure } from "../render-modes/IPrimaryFailure";
 import { reportSceneRetirement } from "../scene-assembly/reportSceneRetirement";
 import type { IBuildHumanPolygonOptions } from "./IBuildHumanPolygonOptions";

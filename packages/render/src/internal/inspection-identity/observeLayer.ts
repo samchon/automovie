@@ -1,7 +1,6 @@
 import { AutoMovieEngineCollision } from "@automovie/engine";
 import type { IAutoMovieInspectionDiagnostics, IAutoMovieSceneCollision, IAutoMovieVector3 } from "@automovie/interface";
 import type { AutoMovieRenderInspectionGeometry } from "../../scene/AutoMovieRenderInspectionGeometry";
-import { collectCollisionParts } from "../collision-inspection/collectCollisionParts";
 import { readCollisionAllowance } from "../collision-inspection/readCollisionAllowance";
 import { createCollisionFinding } from "../collision-inspection/createCollisionFinding";
 import type { CollisionSolidResult } from "../collision-inspection/CollisionSolidResult";

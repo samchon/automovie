@@ -5,8 +5,6 @@ import type {
   IAutoMovieCaptureComparison,
   IAutoMovieCaptureCompleteRecord,
   IAutoMovieCaptureDrawing,
-  IAutoMovieCaptureFolder,
-  IAutoMovieCapturePlan,
   IAutoMovieInspectionDiagnostics,
   IAutoMovieInspectionTrail,
   IAutoMovieRasterImage,
