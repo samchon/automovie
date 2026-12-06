@@ -13,7 +13,7 @@ import { prepareReadHumanGrips } from "../../../../../packages/motions/src/inter
 import { standingPerformanceState } from "../../internal/fixtures/standingPerformanceState";
 import { testAffordance } from "../../internal/fixtures/testAffordance";
 import type { IHumanPerformanceState } from "../../../../../packages/motions/src/internal/performance-state/IHumanPerformanceState";
-import { indexHumanPerformanceView } from "../../../support/motions/indexHumanPerformanceView";
+import { indexHumanPerformanceView } from "../../../../../tooling/test-runner/src/support/motions/indexHumanPerformanceView";
 
 /** No offset. */
 const AT: IAutoMovieRigidTransform = {
