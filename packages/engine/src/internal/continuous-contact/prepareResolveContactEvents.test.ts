@@ -495,4 +495,58 @@ describe("prepareResolveContactEvents swept-bounds broadphase and islands (#4774
     assert.ok(bounded.frames < plain.frames, `frames ${bounded.frames} < ${plain.frames}`);
     assert.ok(bounded.reads < plain.reads, `reads ${bounded.reads} < ${plain.reads}`);
   });
+
+  test("executes zero narrowphase distance and frame reads for separated non-overlapping fighters", () => {
+    for (const fighters of [8, 64]) {
+      let frameReads: number = 0;
+      let distanceReads: number = 0;
+      const bodies: IBody[] = [];
+      const weapons: IWeapon[] = [];
+      for (let i: number = 0; i < fighters; ++i) {
+        const cx: number = i * 10;
+        const box: IAutoMovieResolveContactEvents.IBounds = {
+          min: { x: cx - 0.5, y: -0.5, z: -0.5 },
+          max: { x: cx + 0.5, y: 0.5, z: 0.5 },
+        };
+        const dist = (point: IAutoMovieVector3): number => {
+          ++distanceReads;
+          return Math.hypot(point.x - cx, point.y, point.z) - 0.5;
+        };
+        bodies.push({
+          id: `sep-${i}`,
+          distance: dist,
+          at: () => {
+            ++frameReads;
+            return { distance: dist };
+          },
+          bounds: () => box,
+        });
+        weapons.push({
+          id: `sep-${i}-fist`,
+          owner: `sep-${i}`,
+          radius: 0.125,
+          position: (t: number): IAutoMovieVector3 => ({
+            x: cx + 1 + 0.25 * t,
+            y: 0,
+            z: 0,
+          }),
+          bounds: (
+            from: number,
+            to: number,
+          ): IAutoMovieResolveContactEvents.IBounds => ({
+            min: { x: cx + 0.875 + 0.25 * from, y: -0.125, z: -0.125 },
+            max: { x: cx + 1.125 + 0.25 * to, y: 0.125, z: 0.125 },
+          }),
+        });
+      }
+      const events = prepareResolveContactEvents({
+        weapons,
+        bodies,
+        step: 0.0625,
+      })(0, 2);
+      assert.deepEqual(events, []);
+      assert.equal(frameReads, 0, `fighters=${fighters} frameReads`);
+      assert.equal(distanceReads, 0, `fighters=${fighters} distanceReads`);
+    }
+  });
 });

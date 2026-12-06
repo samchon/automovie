@@ -55,4 +55,60 @@ describe("create", () => {
     assert.throws(() => create({ ...part, stations: [1, 1] }), /Full native reader needs an admitted direct scalar source: \[\{"contract":"outline"/);
     assert.throws(() => create({ ...part, fullness: { kind: "girth", girth: part.side.positive } }), /Full native reader needs an admitted direct scalar source: \[\]/);
   });
+
+  test("prepares loft tables once across N=10 vs N=200 shuffled point/jet samples and evaluates axis.at once per pointAt (#4835)", () => {
+    let stationReads: number = 0;
+    let sideReads: number = 0;
+    let axisCalls: number = 0;
+    const observed: IAutoMovieViewPart = {
+      ...part,
+      get stations(): IAutoMovieViewPart["stations"] {
+        ++stationReads;
+        return part.stations;
+      },
+      get side(): IAutoMovieViewPart["side"] {
+        ++sideReads;
+        return part.side;
+      },
+      axis: {
+        ...part.axis,
+        at: (s: number) => {
+          ++axisCalls;
+          return part.axis.at(s);
+        },
+      },
+    };
+    const first: IAutoMovieLoftViewFullSource.IReader = create(observed);
+    const second: IAutoMovieLoftViewFullSource.IReader = create(observed);
+    const preparedStations: number = stationReads;
+    const preparedSides: number = sideReads;
+    assert.ok(preparedStations > 0);
+    assert.ok(preparedSides > 0);
+
+    // Sample point() and jet() across N=10 then N=200 repeated/reversed/shuffled/interleaved queries.
+    for (const samples of [10, 200]) {
+      for (let k: number = 0; k < samples; ++k) {
+        const s: number = ((k * 29) % samples) / Math.max(1, samples - 1);
+        const phi: number = ((k * 53) % samples) * ((2 * Math.PI) / samples);
+        const p1: AutoMovieVector3Tuple = first.point(s, phi);
+        const j2: IAutoMovieSolidSurface.IJet = second.jet(1 - s, -phi);
+        assert.ok(near(p1, Made.oracle(s, phi, 1).p));
+        assert.ok(near(j2.p, Made.oracle(1 - s, -phi, 1).p));
+      }
+    }
+    assert.equal(stationReads, preparedStations);
+    assert.equal(sideReads, preparedSides);
+
+    // pointAt(s) evaluates axis.at(s) once regardless of N=10 vs N=200 phase reads.
+    axisCalls = 0;
+    const ring: (phi: number) => AutoMovieVector3Tuple = first.pointAt(0.5);
+    assert.equal(axisCalls, 1);
+    for (const samples of [10, 200]) {
+      for (let k: number = 0; k < samples; ++k) {
+        const phi: number = ((k * 41) % samples) * ((2 * Math.PI) / samples);
+        assert.ok(near(ring(phi), Made.oracle(0.5, phi, 1).p));
+      }
+    }
+    assert.equal(axisCalls, 1);
+  });
 });

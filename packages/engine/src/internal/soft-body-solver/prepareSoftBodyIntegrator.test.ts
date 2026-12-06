@@ -172,3 +172,57 @@ test("rewinds the latest of interleaved saves bit for bit", () => {
   run.rewind();
   assertSameState(run.read(), unsaved(6));
 });
+
+test("reads domain rest, mass, anchor and solver inputs once during preparation across 10 vs 100 steps (#4838)", () => {
+  const base: IAutoMovieSoftBodyDomain = sheet();
+  let restReads: number = 0;
+  let massReads: number = 0;
+  let anchorReads: number = 0;
+  let solverReads: number = 0;
+  let latticeReads: number = 0;
+  const observed: IAutoMovieSoftBodyDomain = {
+    ...base,
+    get lattice(): IAutoMovieSoftBodyDomain["lattice"] {
+      ++latticeReads;
+      return base.lattice;
+    },
+    get solver(): IAutoMovieSoftBodyDomain["solver"] {
+      ++solverReads;
+      return base.solver;
+    },
+    get rest(): IAutoMovieSoftBodyDomain["rest"] {
+      ++restReads;
+      return base.rest;
+    },
+    get mass(): IAutoMovieSoftBodyDomain["mass"] {
+      ++massReads;
+      return base.mass;
+    },
+    get anchors(): IAutoMovieSoftBodyDomain["anchors"] {
+      ++anchorReads;
+      return base.anchors;
+    },
+  };
+  const begin: ReturnType<typeof prepareSoftBodyIntegrator> =
+    prepareSoftBodyIntegrator(observed, null, undefined);
+  const preparedCounts: readonly number[] = [
+    restReads,
+    massReads,
+    anchorReads,
+    solverReads,
+    latticeReads,
+  ];
+  assert.ok(preparedCounts.every((c: number): boolean => c > 0));
+
+  for (const steps of [10, 100]) {
+    const run: ISoftBodyIntegrator = begin(null);
+    for (let s: number = 0; s < steps; ++s) run.advance(null, null, s % 5 === 0);
+    const state: IAutoMovieSoftBodyState = run.read();
+    assert.equal(state.step, steps);
+    assert.deepEqual(
+      [restReads, massReads, anchorReads, solverReads, latticeReads],
+      preparedCounts,
+      `steps=${steps} must not re-read one-shot domain setup`,
+    );
+  }
+});

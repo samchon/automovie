@@ -213,4 +213,65 @@ describe("prepareXpbdWorldStep", () => {
     assert.deepEqual([contact!.a, contact!.b], [moving, resting]);
     assert.ok(Math.abs(contact!.detected + 0.1) < 1e-12);
   });
+
+  it("executes zero narrowphase checks for separated rigid bodies and scales linearly across disjoint clusters (#4777)", () => {
+    for (const count of [12, 120]) {
+      const world: IScene = scene(ORIGIN, 1 / 960);
+      for (let i: number = 0; i < count; ++i) {
+        const body = world.body(true, { x: i * 4, y: 0, z: 0 });
+        body.setMass(1, ORIGIN, { x: 0.1, y: 0.1, z: 0.1 }, IDENTITY);
+        world.collider(body, box(0.25), 0.5, false);
+      }
+      let filterCalls: number = 0;
+      const { step, contacts } = bind(
+        world,
+        () => {
+          ++filterCalls;
+          return true;
+        },
+        16,
+      );
+      for (let s: number = 0; s < 16; ++s) {
+        step();
+        assert.equal(contacts().length, 0);
+      }
+      assert.equal(filterCalls, 0, `separated B=${count} filterCalls`);
+    }
+
+    function runDisjointClusters(duos: number): { readonly filterCalls: number; readonly contactTotal: number } {
+      const world: IScene = scene(ORIGIN, 1 / 960);
+      for (let k: number = 0; k < duos; ++k) {
+        const cx: number = k * 6;
+        const a = world.body(true, { x: cx, y: 0, z: 0 });
+        const b = world.body(true, { x: cx + 0.45, y: 0, z: 0 });
+        a.setMass(1, ORIGIN, { x: 0.1, y: 0.1, z: 0.1 }, IDENTITY);
+        b.setMass(1, ORIGIN, { x: 0.1, y: 0.1, z: 0.1 }, IDENTITY);
+        world.collider(a, box(0.25), 0.5, false);
+        world.collider(b, box(0.25), 0.5, false);
+      }
+      let filterCalls: number = 0;
+      let contactTotal: number = 0;
+      const { step, contacts } = bind(
+        world,
+        () => {
+          ++filterCalls;
+          return true;
+        },
+        16,
+      );
+      for (let s: number = 0; s < 8; ++s) {
+        step();
+        contactTotal += contacts().length;
+      }
+      return { filterCalls, contactTotal };
+    }
+
+    const small = runDisjointClusters(6);
+    const large = runDisjointClusters(60);
+    assert.ok(small.filterCalls > 0);
+    assert.ok(small.contactTotal > 0);
+    // Exact 10x linear scaling for 10x clusters (never O(B^2) all-pairs).
+    assert.equal(large.filterCalls, 10 * small.filterCalls);
+    assert.equal(large.contactTotal, 10 * small.contactTotal);
+  });
 });

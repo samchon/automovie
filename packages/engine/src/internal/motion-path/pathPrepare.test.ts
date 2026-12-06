@@ -71,4 +71,65 @@ describe("pathPrepare", () => {
     assert.ok(Math.abs(nearest.distance - 8) < 1e-9);
     assert.ok(Math.abs(nearest.gap - 4) < 1e-9);
   });
+
+  test("bakes arc-length tables once across N=10 vs N=200 repeated, reversed, shuffled and interleaved samples", () => {
+    const raw = [
+      { x: 0, y: 0, z: 0 },
+      { x: 1, y: 0, z: 3 },
+      { x: 4, y: 1, z: 4 },
+      { x: 6, y: 0, z: 8 },
+    ];
+    let pointReads: number = 0;
+    let tiltReads: number = 0;
+    const observedPoints = raw.map((pt) => ({
+      get x(): number {
+        ++pointReads;
+        return pt.x;
+      },
+      get y(): number {
+        ++pointReads;
+        return pt.y;
+      },
+      get z(): number {
+        ++pointReads;
+        return pt.z;
+      },
+    }));
+    const rawTilt: number[] = [0, 15, -10, 20];
+    const firstRes = pathPrepare({
+      points: observedPoints,
+      get tilt(): readonly number[] {
+        ++tiltReads;
+        return rawTilt;
+      },
+    });
+    const secondRes = pathPrepare({
+      points: observedPoints,
+      get tilt(): readonly number[] {
+        ++tiltReads;
+        return rawTilt;
+      },
+    });
+    assert.ok(firstRes.success && secondRes.success);
+    const preparedPointReads: number = pointReads;
+    const preparedTiltReads: number = tiltReads;
+    assert.ok(preparedPointReads > 0);
+    assert.equal(preparedTiltReads, 2);
+
+    const first = firstRes.value;
+    const second = secondRes.value;
+    const refMid = first.at(first.length * 0.5).point;
+    for (const samples of [10, 200]) {
+      for (let k: number = 0; k < samples; ++k) {
+        const d: number = (((k * 31) % samples) / samples) * first.length;
+        const a = first.at(d);
+        const b = second.at(first.length - d);
+        assert.ok(Math.abs(Math.hypot(a.tangent.x, a.tangent.y, a.tangent.z) - 1) < 1e-12);
+        assert.ok(Math.abs(Math.hypot(b.tangent.x, b.tangent.y, b.tangent.z) - 1) < 1e-12);
+      }
+    }
+    assert.ok(near(first.at(first.length * 0.5).point, refMid));
+    assert.equal(pointReads, preparedPointReads);
+    assert.equal(tiltReads, preparedTiltReads);
+  });
 });

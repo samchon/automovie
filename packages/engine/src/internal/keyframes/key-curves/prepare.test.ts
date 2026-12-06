@@ -190,6 +190,50 @@ describe("prepare", () => {
     close(curve.segments[0]!.speedBound, 3, 1e-14);
     assert.equal(curve.within({ low: 0, high: 2 }).within, true);
   });
+
+  test("compiles spline keys and tangents once across N=10 vs N=200 shuffled and interleaved samples", () => {
+    let timeReads: number = 0;
+    let valueReads: number = 0;
+    const raw: readonly { readonly time: number; readonly value: number }[] = [
+      { time: 0, value: 0 },
+      { time: 1, value: 2 },
+      { time: 2.5, value: 5 },
+      { time: 4, value: 3 },
+      { time: 6, value: 8 },
+    ];
+    const keys: Curve.IKey[] = raw.map(
+      (entry): Curve.IKey => ({
+        type: "pass",
+        get time(): number {
+          ++timeReads;
+          return entry.time;
+        },
+        get value(): number {
+          ++valueReads;
+          return entry.value;
+        },
+      }),
+    );
+    const first = accept(prepare(keys));
+    const second = accept(prepare(keys));
+    const preparedTimeReads: number = timeReads;
+    const preparedValueReads: number = valueReads;
+    assert.ok(preparedTimeReads > 0);
+    assert.ok(preparedValueReads > 0);
+
+    for (const samples of [10, 200]) {
+      for (let k: number = 0; k < samples; ++k) {
+        const t: number = (((k * 43) % samples) / samples) * 6;
+        const a = first.sample(t);
+        const b = second.sample(6 - t);
+        close(first.at(t), a.value);
+        close(first.rate(t), a.rate);
+        close(second.at(6 - t), b.value);
+      }
+    }
+    assert.equal(timeReads, preparedTimeReads);
+    assert.equal(valueReads, preparedValueReads);
+  });
 });
 
 

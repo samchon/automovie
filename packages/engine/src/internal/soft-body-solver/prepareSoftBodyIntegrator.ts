@@ -158,7 +158,10 @@ export function prepareSoftBodyIntegrator(
   const columns: number = lattice?.lattice.columns ?? 0;
   const rows: number = lattice?.lattice.rows ?? 0;
   const count: number = softBodyParticleCount(domain);
+  const domainId: string = domain.id;
+  const masses: readonly number[] = domain.mass;
   const dt: number = domain.solver.fixedStepDuration;
+  const iterations: number = domain.solver.iterations;
   const aero: IAutoMovieSoftAerodynamics | null = lattice?.aerodynamics ?? null;
   const prepareAerodynamics: ReturnType<
     typeof prepareSoftBodyAerodynamics
@@ -194,7 +197,7 @@ export function prepareSoftBodyIntegrator(
     : new Float64Array(count * SOFT_BODY_NEIGHBOURS.length);
 
   for (let particle: number = 0; particle < count; ++particle)
-    anchoredMass[particle] = 1 / domain.mass[particle];
+    anchoredMass[particle] = 1 / masses[particle]!;
   for (const anchor of domain.anchors) anchoredMass[anchor.particle] = 0;
 
   if (restLength !== null)
@@ -400,7 +403,7 @@ export function prepareSoftBodyIntegrator(
   const movingMass: ISoftBodyMovingMass[] = moving.map(
     (particle: number): ISoftBodyMovingMass => ({
     particle,
-    inverseMass: 1 / domain.mass[particle],
+    inverseMass: 1 / masses[particle]!,
   }));
 
   const gravity: IAutoMovieVector3 = domain.solver.gravity;
@@ -422,7 +425,7 @@ export function prepareSoftBodyIntegrator(
     if (!declaredState) throw undeclaredSoftBodyState(domain, state);
     if (skinned !== null && first === null)
     throw new Error(
-      `soft body "${domain.id}" needs resolved moving boundaries for its skin`,
+      `soft body "${domainId}" needs resolved moving boundaries for its skin`,
     );
 
     const projectSelfContact:
@@ -610,7 +613,7 @@ export function prepareSoftBodyIntegrator(
         Math.abs(predicted[base + 2]) === Infinity
       )
         throw new Error(
-          `soft body "${domain.id}" overflowed binary64 at step ${index + 1}`,
+          `soft body "${domainId}" overflowed binary64 at step ${index + 1}`,
         );
       }
 
@@ -619,7 +622,7 @@ export function prepareSoftBodyIntegrator(
       tetherLambda.fill(0);
       if (posed?.normal !== undefined)
         skinProjection?.placeBackStops(inverseMass, posed.target, posed.normal);
-      for (let sweep: number = 0; sweep < domain.solver.iterations; ++sweep) {
+      for (let sweep: number = 0; sweep < iterations; ++sweep) {
         if (sweepBends !== null) sweepBends(predicted, inverseMass, bendLambda);
         if (compliant !== null)
         compliant.sweep({ predicted, inverseMass, lambda });
@@ -664,7 +667,7 @@ export function prepareSoftBodyIntegrator(
             dy: number,
             dz: number,
           ): void => {
-            const mass: number = domain.mass[particle];
+            const mass: number = masses[particle]!;
             let entry: IAutoMovieSoftBodyObserver.ICapsuleImpulse | undefined =
               reaction.get(id);
             if (entry === undefined) {
@@ -687,7 +690,7 @@ export function prepareSoftBodyIntegrator(
             ry: number,
             rz: number,
           ): void => {
-            const mass: number = domain.mass[particle];
+            const mass: number = masses[particle]!;
             const ix: number = -mass * (dx / dt);
             const iy: number = -mass * (dy / dt);
             const iz: number = -mass * (dz / dt);
@@ -753,7 +756,7 @@ export function prepareSoftBodyIntegrator(
         // next tick.
           if (Math.abs(next) === Infinity || Math.abs(rate) === Infinity)
           throw new Error(
-            `soft body "${domain.id}" overflowed binary64 at step ${index + 1}`,
+            `soft body "${domainId}" overflowed binary64 at step ${index + 1}`,
           );
           velocity[coordinate] = rate;
           position[coordinate] = next;
@@ -812,7 +815,7 @@ export function prepareSoftBodyIntegrator(
     }
 
       return {
-        domain: domain.id,
+        domain: domainId,
         state,
         step: ticks,
         time: ticks * dt,
@@ -832,7 +835,7 @@ export function prepareSoftBodyIntegrator(
     read,
     rewind: (): void => {
       if (!saved)
-        throw new Error(`soft body "${domain.id}" has no previous step saved`);
+        throw new Error(`soft body "${domainId}" has no previous step saved`);
       const previous: ISoftBodyCheckpoint = checkpoint!;
       position.set(previous.position);
       velocity.set(previous.velocity);
