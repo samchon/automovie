@@ -43,7 +43,7 @@ export function createReviewClaims(
   props: IProductionConfigProps,
   layer: AuthoredLayer,
 ): IEvidenceClaim[] {
-  if (constructionStage(props, layer) === "disabled") return [];
+  if (constructionStage(props, layer) !== "evidence") return [];
   const principles: boolean = hasStoryContract(props, "principles/review.md");
   const obligations: boolean = hasStoryContract(props, "obligations/review.md");
   if (!principles && !obligations) return [];

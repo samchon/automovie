@@ -59,12 +59,12 @@ export function createOutlineClaims(
     ];
   }
 
-  const disabled: boolean = props.construction.settings === "disabled";
+  const disabled: boolean = props.construction.settings !== "evidence";
   // The outline's own claims follow `construction.index`, falling back to settings.
   const outlineDisabled: boolean =
     props.construction.index === undefined
       ? disabled
-      : props.construction.index === "disabled";
+      : props.construction.index !== "evidence";
   if (disabled === false || outlineDisabled === false || completeSubmission)
     validateSettingsOutline(props.location);
   return [

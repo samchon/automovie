@@ -43,7 +43,7 @@ export function createLayerClaims(
     props,
     layer,
   );
-  const disabled: boolean = stage === "disabled";
+  const disabled: boolean = stage !== "evidence";
   const files: string[] = createUnitFiles(layer, props.narrativeScope);
 
   // Indexes and invalid paths must enter the same snapshot as the authored H2s.

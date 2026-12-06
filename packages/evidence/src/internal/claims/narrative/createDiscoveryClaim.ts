@@ -47,7 +47,7 @@ export function createDiscoveryClaim(
     .slice(route.indexOf(layer))
     .every(
       (later: AuthoredLayer): boolean =>
-        constructionStage(props, later) === "disabled",
+        constructionStage(props, later) !== "evidence",
     );
   return {
     name: `the ${layer} work-specific contract accounts for its open-world discovery duties`,

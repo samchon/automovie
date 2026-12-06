@@ -38,7 +38,7 @@ export function createInstructionCoverageClaim(
     root: BODY_ROOT,
     files: createUnitFiles(layer, props.narrativeScope),
     symbol: "h2",
-    disabled: stage === "disabled",
+    disabled: stage !== "evidence",
     reference: {
       type: "markdown",
       root: PACKAGE_DOCS_ROOT,

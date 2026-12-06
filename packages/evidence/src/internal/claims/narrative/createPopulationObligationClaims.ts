@@ -29,7 +29,7 @@ export function createPopulationObligationClaims(
   layer: AuthoredLayer,
 ): IEvidenceClaim[] {
   const directory: string = "obligations";
-  const disabled: boolean = constructionStage(props, layer) === "disabled";
+  const disabled: boolean = constructionStage(props, layer) !== "evidence";
 
   // Older trees can omit supplements and earlier layers' own obligations.
   function optional(file: string): boolean {

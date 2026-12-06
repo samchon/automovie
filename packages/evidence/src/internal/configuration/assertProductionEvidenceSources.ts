@@ -29,7 +29,11 @@ export function assertProductionEvidenceSources(
         "Layers outside the production route must stay disabled.",
       );
   }
-  if (props.mode !== "long" && props.construction.index === "evidence")
+  if (
+    props.mode !== "long" &&
+    props.construction.index !== undefined &&
+    props.construction.index !== "disabled"
+  )
     throw new Error("Only long productions author a settings outline.");
   if (props.mode === "asset" && (props.claims?.length ?? 0) > 0)
     throw new Error(
@@ -38,12 +42,15 @@ export function assertProductionEvidenceSources(
   if (
     props.construction.index !== undefined &&
     props.construction.index !== "disabled" &&
-    props.construction.index !== "evidence"
+    props.construction.index !== "evidence" &&
+    props.construction.index !== "complete"
   )
     throw new Error("Unknown outline stage.");
   for (const layer of AUTHORED_LAYERS) {
     const stage: unknown = constructionStage(props, layer);
-    if (stage !== "disabled" && stage !== "evidence")
-      throw new Error("Unknown stage: a layer is disabled or evidence.");
+    if (stage !== "disabled" && stage !== "evidence" && stage !== "complete")
+      throw new Error(
+        "Unknown stage: a layer is disabled, evidence, or complete.",
+      );
   }
 }

@@ -69,7 +69,7 @@ export function createPackagePopulationContract(
         files,
         symbol: "file",
         evidenceFiles: createEvidenceFiles("file", files),
-        disabled: stage === "disabled" || props.inapplicable === true,
+        disabled: stage !== "evidence" || props.inapplicable === true,
         reference: obligation,
       };
     },

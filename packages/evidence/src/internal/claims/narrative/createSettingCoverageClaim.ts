@@ -35,7 +35,7 @@ export function createSettingCoverageClaim(
     root: BODY_ROOT,
     files: createNarrativeUnitFiles({ layer, scope: props.narrativeScope }),
     symbol: "h2",
-    disabled: stage === "disabled",
+    disabled: stage !== "evidence",
     reference,
   };
 }

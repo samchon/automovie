@@ -84,7 +84,7 @@ export function createPackageChecklistClaim(
     files: props.files,
     symbol: props.symbol,
     evidenceFiles: createEvidenceFiles(symbols[0], props.files),
-    disabled: props.stage === "disabled" || props.inapplicable === true,
+    disabled: props.stage !== "evidence" || props.inapplicable === true,
     reference: canonicalDocuments.map(
       (document: string): IEvidenceMarkdownReference => ({
         type: "markdown",
