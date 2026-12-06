@@ -9,7 +9,7 @@ export namespace AutoMovieRenderFilmShading {
   /**
    * Bake a film's irradiance probes: for each grid point of `probes`, draw the
    * static `layer` into six 32-texel cube faces and project them with
-   * `projectIrradianceProbe`.
+   * `AutoMovieEngineFilmShading.projectAutoMovieIrradianceProbe`.
    *
    * Each face is a 90° perspective camera at the probe whose layer mask is
    * `layer` alone, so only the static set and the lights on that layer draw,

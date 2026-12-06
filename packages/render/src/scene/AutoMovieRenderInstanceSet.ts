@@ -21,7 +21,7 @@ export namespace AutoMovieRenderInstanceSet {
    * instance-only variants; loaded prototype materials are borrowed and cloned
    * before whitening.
    *
-   * The Medieval Manor's createManorInstanceConsumer calls this builder during
+   * The Medieval Manor's instance consumer calls this builder during
    * scene assembly and supplies a camera-update route. Its website also bakes
    * supported meshes before mounting; this source connection establishes
    * neither an observed instanced frame nor compiled-shot capture integration.

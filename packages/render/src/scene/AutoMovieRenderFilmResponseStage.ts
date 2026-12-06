@@ -27,13 +27,14 @@ import type { IAutoMovieRenderFilmResponseRenderer } from "./IAutoMovieRenderFil
  *    host set, so `IAutoMovieFilmOptics` alone decides the response; the
  *    scene's background, fog, image lighting and shadows draw as they would to
  *    the canvas;
- * 2. With a glare strength above zero, box-filters a pyramid of the frame as deep
+ * 2. With a glare strength above zero, box-filters a pyramid of the frame as
+ *    deep
  *    as the widest kernel needs and blurs each kernel at the level
  *    `AutoMovieRenderFilmResponseStage.planGlare` gives it, rows then columns;
  * 3. Draws one full-frame quad into the target the host had set (the canvas for
  *    the draw host and the inspector) that applies the glare,
- *    `filmResponseMatrix`, the tone curve, the sRGB encoding and the grade, and
- *    writes the linear frame's depth;
+ *    `AutoMovieEngineFilmResponse.autoMovieFilmResponseMatrix`, the tone curve,
+ *    the sRGB encoding and the grade, and writes the linear frame's depth;
  * 4. Draws the display overlays last over that picture, with the scene's depth
  *    occluding them: every drawn object whose materials all set `toneMapped:
  *    false`, the convention by which inspection colours, marks and witness

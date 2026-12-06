@@ -76,7 +76,8 @@ export interface IAutoMovieRenderFilmProduction<VerdictSource = never> {
   /**
    * Supply physical verdict inputs once per capture or delivery run.
    *
-   * The interactive Viewer omits this read. A confirmed violation blocks delivery.
+   * The interactive Viewer omits this read. A confirmed violation blocks
+   * delivery.
    */
   humanPerformance?: () => VerdictSource;
 
@@ -142,7 +143,7 @@ export interface IAutoMovieRenderFilmProduction<VerdictSource = never> {
   markKinds?: readonly string[];
 
   /**
-   * Optional physical review source: `markFilmProduction` draws its bodies'
+   * Optional physical review source: the film mark draws its bodies'
    * skeleton, its contact forces and, when supplied, its support allocation as
    * `joint`, `bone`, `contact`, `support/allocated` and `support/shortfall`
    * marks.

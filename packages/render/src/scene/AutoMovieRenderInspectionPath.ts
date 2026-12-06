@@ -61,7 +61,7 @@ export namespace AutoMovieRenderInspectionPath {
    * segments of the paths beneath them.
    *
    * ```ts
-   * for (const { path } of listInspectionPaths(scene)) console.log(path);
+   * for (const { path } of AutoMovieRenderInspectionPath.list(scene)) console.log(path);
    * ```
    */
   export function list(
