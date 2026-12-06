@@ -11,14 +11,19 @@ import {
 } from "@automovie/interface";
 
 import { AutoMovieEnginePerformance } from "../../film/AutoMovieEnginePerformance";
+import type { IShotSynthesisTable } from "./IShotSynthesisTable";
 import { leadOf } from "./leadOf";
+import { readShotSynthesis } from "./readShotSynthesis";
+import { synthesizeShotAction } from "./synthesizeShotAction";
 
 /**
  * Solve every gated launch, bake each projectile's flight onto the shot
  * clock, and fold each target's engine-timed recoil into the stage list.
  *
  * Runs before the performance compiles, so an injected recoil rides the same
- * synthesis and range-of-motion gate as an authored `react`. For each job:
+ * synthesis and range-of-motion gate as an authored `react`: each recoil is
+ * synthesized once, as it is scheduled, into the shot's prepared table, where
+ * later leads and the performance read it. For each job:
  *
  * - A `bone` aim with a live resolver leads the bone as it moves. A node aim
  *   whose target carries a `locomote` leads the node's animated base,
@@ -42,13 +47,15 @@ import { leadOf } from "./leadOf";
  *
  * @param context The shot's staged tables and collector.
  * @param plan The action plan; recoils are appended to its stage list.
- * @param synthesize The shot's memoized synthesizer.
+ * @param synthesis The shot's prepared synthesis; each recoil is entered.
+ * @param synthesize The shot's synthesizer, run once per recoil and actor.
  * @param rotations Each staged node's world rotation, by id.
  * @returns The baked flight clips and their events, in job order.
  */
 export function compilePerformShotLaunches(
   context: IAutoMovieEnginePerformShotGateContext,
   plan: IAutoMovieEnginePerformShotActionPlan,
+  synthesis: IShotSynthesisTable,
   synthesize: IAutoMovieActionSynthesizer,
   rotations: ReadonlyMap<string, IAutoMovieQuaternion>,
 ): IAutoMovieCompilePerformShotLaunches.IResult {
@@ -56,6 +63,7 @@ export function compilePerformShotLaunches(
   const clips: IAutoMovieClip[] = [];
   const events: IAutoMovieInteractionEvent[] = [];
   const flights: Map<string, number> = new Map();
+  const motionOf: IAutoMovieActionSynthesizer = readShotSynthesis(synthesis);
   for (const job of plan.launches) {
     const result: IAutoMovieLaunchResult | null = AutoMovieEnginePerformance.compileLaunch(
       {
@@ -63,7 +71,7 @@ export function compilePerformShotLaunches(
         origin: job.origin,
         target: job.target,
         targetNode: job.targetNode,
-        targetAt: leadOf(context, plan, job, synthesize, rotations),
+        targetAt: leadOf(context, plan, job, motionOf, rotations),
       },
     );
     const path: string = `${context.base}[${job.index}].speed`;
@@ -111,6 +119,7 @@ export function compilePerformShotLaunches(
     );
     if (result.react !== null) {
       plan.stageActions.push(result.react);
+      synthesizeShotAction(synthesis, result.react, synthesize);
       plan.stageActionPaths.push(`${context.base}[${job.index}].onHit`);
     }
   }

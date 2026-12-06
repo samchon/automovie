@@ -28,13 +28,13 @@ import { performShotActors } from "./performShotActors";
  * is one `range` violation at the later action's `start`, listing `root`, the
  * shared bones in code-unit order, and `expression`.
  *
- * Synthesis only follows a clean input gate, so the check is skipped for
- * every actor once the collector holds a violation: a malformed request must
- * return its located violations rather than reach a throwing synthesizer.
+ * Each action's carried content is read once from the shot's prepared
+ * synthesis, which only an admitted input reaches. Once the collector holds a
+ * violation, the remaining actors are skipped.
  *
  * @param context The shot's staged tables and collector.
  * @param actions The performing action list; `frame` actions are ignored.
- * @param synthesize The shot's memoized synthesizer, shared with the compile.
+ * @param synthesize The shot's prepared synthesis, shared with the compile.
  */
 export function gatePerformShotRegionOverlaps(
   context: IAutoMovieEnginePerformShotGateContext,
@@ -62,18 +62,6 @@ export function gatePerformShotRegionOverlaps(
             AutoMovieEngineKinematics.actionRegion(entry.action),
         ),
       ).size > 1;
-    const carried: Map<IAutoMovieActionCall, ICarriedContent> = new Map();
-    function contentOf(action: IAutoMovieActionCall): ICarriedContent {
-      const cached: ICarriedContent | undefined = carried.get(action);
-      if (cached !== undefined) return cached;
-      const content: ICarriedContent = carriedContent(
-        synthesize(action, actor),
-        AutoMovieEngineKinematics.actionRegion(action),
-        layered,
-      );
-      carried.set(action, content);
-      return content;
-    }
     const sorted: IAuthoredAction[] = [...list].sort(
       (
         a: { action: IAutoMovieActionCall },
@@ -81,6 +69,14 @@ export function gatePerformShotRegionOverlaps(
       ): number =>
         performShotActionSpan(a.action, duration)[0] -
         performShotActionSpan(b.action, duration)[0],
+    );
+    const contents: ICarriedContent[] = sorted.map(
+      (entry: IAuthoredAction): ICarriedContent =>
+        carriedContent(
+          synthesize(entry.action, actor),
+          AutoMovieEngineKinematics.actionRegion(entry.action),
+          layered,
+        ),
     );
     for (let i: number = 0; i + 1 < sorted.length; ++i) {
       const a: { action: IAutoMovieActionCall; index: number } = sorted[i]!;
@@ -95,8 +91,8 @@ export function gatePerformShotRegionOverlaps(
           duration,
         );
         if (b0 >= a1 - 1e-9) break;
-        const aContent: ICarriedContent = contentOf(a.action);
-        const bContent: ICarriedContent = contentOf(b.action);
+        const aContent: ICarriedContent = contents[i]!;
+        const bContent: ICarriedContent = contents[j]!;
         const shared: string[] = [
           ...(aContent.root && bContent.root ? ["root"] : []),
           ...[...aContent.bones]
