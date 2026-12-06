@@ -1,14 +1,13 @@
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
-import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { cut } from "./cut";
 
 describe("cut", () => {
-  test("lets a task be cut from its relax to its end, inertialized deliberately", () => {
+  test("declares an inertialized interrupt from relax to end with the 0.3 s deliberate blend", () => {
     assert.deepEqual(cut(), {
       window: { start: "relax", end: 1 },
       kind: "inertialize",
       entry: 0,
-      blend: AutoMovieMotionHumanCut.blend("deliberate"),
+      blend: 0.3,
     });
   });
 });

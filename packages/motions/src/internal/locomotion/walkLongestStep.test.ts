@@ -1,13 +1,12 @@
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
-
-import { WALK_CONTACT_FLEXION } from "./WALK_CONTACT_FLEXION";
-import { WALK_REACH_EXTENSION } from "./WALK_REACH_EXTENSION";
+import { nclose } from "../../../../../test/src/support/numeric/nclose";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { walkLongestStep } from "./walkLongestStep";
 
-test("reads the longest step per leg length from the reach and contact angles", () => {
-  // Worked at the constants' own values: each angle's sine, summed.
-  const expected: number =
-    Math.sin((WALK_REACH_EXTENSION * Math.PI) / 180) + Math.sin((WALK_CONTACT_FLEXION * Math.PI) / 180);
-  assert.equal(walkLongestStep(), expected);
-  assert.ok(walkLongestStep() > 0 && walkLongestStep() < 2);
+describe("walkLongestStep", () => {
+  test("sums the sines of the 28-degree hip extension limit and 20-degree contact flexion", () => {
+    // Hip extension 30 deg minus 2 deg ankle margin = 28 deg; Perry & Burnfield initial contact flexion = 20 deg.
+    const expected: number =
+      Math.sin((28 * Math.PI) / 180) + Math.sin((20 * Math.PI) / 180);
+    assert.ok(nclose(walkLongestStep(), expected, 1e-12));
+  });
 });
