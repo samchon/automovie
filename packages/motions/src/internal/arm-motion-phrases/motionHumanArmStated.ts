@@ -1,3 +1,4 @@
+import { AutoMovieEngineMath } from "@automovie/engine";
 import type { IAutoMovieMotionHumanArmPlanned } from "@automovie/interface";
 
 /**
@@ -35,17 +36,13 @@ export function motionHumanArmStated(
 
   // The instant between two samples where the condition starts to hold.
   function crossing(i: number, met: (v: number) => boolean): number {
-    let lo: number = at(i - 1);
-    let hi: number = at(i);
-    while (hi - lo > 1e-12) {
-      // Past the seconds a double tells apart near the bracket the midpoint
-      // is one of its ends, and the bracket is as narrow as it can be.
-      const mid: number = (lo + hi) / 2;
-      if (mid <= lo || mid >= hi) break;
-      if (met(weight(mid))) hi = mid;
-      else lo = mid;
-    }
-    return hi;
+    return AutoMovieEngineMath.bracketedBisection(
+      (t: number): boolean => !met(weight(t)),
+      at(i - 1),
+      at(i),
+      1e-12,
+      "upper",
+    );
   }
   function moved(v: number): boolean {
     return v > 0;
