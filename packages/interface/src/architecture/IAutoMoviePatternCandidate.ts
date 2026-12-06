@@ -3,10 +3,11 @@ import type { IAutoMoviePatternPoint } from "./IAutoMoviePatternPoint";
 /**
  * One module a zone's own program proposes, before any clipping.
  *
- * `generateSurfacePattern` forms the module's four corners by turning `±size /
- * 2` by `rotationDeg` about `center`. It throws on the first candidate whose id
- * is blank or repeated in its zone. It also throws on a size not above zero, or
- * corners beyond the zone's `reach` from the cell origin.
+ * `AutoMovieEngineSurfaceMaterial.generateAutoMovieSurfacePattern` forms the
+ * module's four corners by turning `±size / 2` by `rotationDeg` about `center`.
+ * It throws on the first candidate whose id is blank or repeated in its zone.
+ * It also throws on a size not above zero, or corners beyond the zone's `reach`
+ * from the cell origin.
  */
 export interface IAutoMoviePatternCandidate {
   /** Stable module identity, unique inside its zone. */

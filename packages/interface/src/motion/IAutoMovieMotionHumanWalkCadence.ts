@@ -42,7 +42,7 @@ export namespace IAutoMovieMotionHumanWalkCadence {
   /**
    * The film seconds a walker's heel strikes land at, entrained to a beat
    * track, or null when the walker does not lock. Input strikes of
-   * walkCadence.strikes. The plan's heel strikes, seconds of the plan, in
+   * the cadence's strikes. The plan's heel strikes, seconds of the plan, in
    * order, with the foot of each.
    */
   export type IStrikesStrikes = readonly IStrikesItem[];

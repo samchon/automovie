@@ -4,12 +4,13 @@ import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 /**
  * Where one movable panel stands, in world space, at one operating state.
  *
- * Produced by `builtOpeningPanelPlacements`, one per panel in authored order;
- * without a named state the record's own current state is used, and a state the
- * opening does not declare throws. A state is a configuration, not a moment: a
- * door swinging on screen is a shot motion clip over `node`. The named state is
- * applied to every opening and run that declares it, so an ancestor leaf
- * displaced by that state carries this panel with it.
+ * Produced by `AutoMovieEngineBuiltEnvironment.openingPanelPlacements`, one per
+ * panel in authored order; without a named state the record's own current state
+ * is used, and a state the opening does not declare throws. A state is a
+ * configuration, not a moment: a door swinging on screen is a shot motion clip
+ * over `node`. The named state is applied to every opening and run that
+ * declares it, so an ancestor leaf displaced by that state carries this panel
+ * with it.
  */
 export interface IAutoMovieOpeningPanelPlacement {
   /** Panel id inside its opening. */

@@ -20,7 +20,7 @@ import type { IAutoMovieMotionTarget } from "./IAutoMovieMotionTarget";
  * knees nearly straight, a squat lowers the hips to 0.45 of their height, a
  * semi-squat to 0.75; provisional shares, the postures the lifting literature
  * compares), and the trunk then inclines forward just enough to bring the
- * shoulder within the arm's reach of the target (`bendLower.REACH`, where
+ * shoulder within the arm's reach of the target (where
  * freely reaching people lean in, of the arm's length plus the palm's offset),
  * found by bisection, while the hips move back to keep the body balanced over
  * the feet. The inclination is shared by the lumbopelvic
@@ -28,7 +28,7 @@ import type { IAutoMovieMotionTarget } from "./IAutoMovieMotionTarget";
  * hip flexion at full bending (Esola et al. 1996, Spine 21:71), so the pelvis
  * pitches 0.64 of it, the lumbar spine flexes 0.28 and the thorax 0.08. The
  * legs are solved onto the planted feet, lowering the pelvis where a leg could
- * not reach (`resolveHumanPosture.lower`); a squat, which outruns the ankles'
+ * not reach; a squat, which outruns the ankles'
  * 20 degree dorsiflexion range, lets the heels rise up to 30 degrees, the feet
  * rolling on their balls (provisional). The arm goes onto the palm's goal and
  * the gaze onto the target, and the free hand braces on its own thigh just
@@ -132,8 +132,8 @@ export namespace IAutoMovieMotionHumanBend {
       Partial<Pick<IAutoMovieMotionHumanPosture, "pitch" | "roll" | "joints">>;
 
     /**
-     * The trunk of `body` and `posture`, when one is shared by several requests,
-     * as both arms of one trunk are; absent, it is made from them.
+     * The trunk of `body` and `posture`, when one is shared by several
+     * requests, as both arms of one trunk are; absent, it is made from them.
      */
     trunk?: IAutoMovieMotionHumanBend.ITrunk;
 

@@ -6,7 +6,7 @@ import type { IAutoMovieBeatEndActorState } from "./IAutoMovieBeatEndActorState"
  * `resolveBeatEnd` samples it at the shot end and `compileDefinedShot` returns
  * it as the shot's closing continuity. The next beat blocks against it,
  * `resolveBeatOpening` produces the same shape at `t = 0` so the continuity
- * check can compare the two, and a `getBeatEnd` context request reads it from
+ * check can compare the two, and a beat-end context request reads it from
  * the slate.
  */
 export interface IAutoMovieBeatEndState {

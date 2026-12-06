@@ -33,8 +33,7 @@
  *   composites over the delivered film.
  *
  * The closed union makes an unknown pass name a type error at the authoring
- * surface; render's `AUTOMOVIE_GUIDE_PASSES` carries the matching runtime list
- * for untyped input.
+ * surface; render checks the same list at run time for untyped input.
  */
 export type AutoMovieGuidePass =
   /** Ordinary shaded render. */

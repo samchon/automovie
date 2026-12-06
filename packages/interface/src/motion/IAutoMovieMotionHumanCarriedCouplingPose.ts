@@ -69,7 +69,7 @@ export namespace IAutoMovieMotionHumanCarriedCouplingPose {
   /**
    * A bearer at the origin in the performer's actual standing posture
    * (`stand.posture`), lowered as a squat by the stance's depth with the trunk
-   * inclined by its angle (`bendLower.lower`). The standing alignment, planted
+   * inclined by its angle. The standing alignment, planted
    * feet and minimum knee bend are the same at zero and at every nonzero
    * inclination or depth, so the stance has no finite jump at zero. Input bent
    * of HumanCarriedCouplingPose.stance. The stance: the trunk's forward

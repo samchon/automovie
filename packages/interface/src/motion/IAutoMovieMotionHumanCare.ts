@@ -17,7 +17,7 @@ export namespace IAutoMovieMotionHumanCare {
   /** Where a pulse is felt: the carotid at the neck or the radial at the wrist. */
   export type IPulseSite = "carotid" | "radial";
 
-  /** The parameters of `kneelBeside`. */
+  /** The parameters of kneeling beside a person. */
   export interface IKneelBeside {
     /** The floor point beside the partner the right knee comes down on. */
     at: IAutoMovieMotionTarget;
@@ -41,7 +41,7 @@ export namespace IAutoMovieMotionHumanCare {
     side?: AutoMovieHumanSide;
   }
 
-  /** The parameters of `pressWound`. */
+  /** The parameters of pressing a wound. */
   export interface IPressWound {
     /** The partner's subject. */
     partner: string;

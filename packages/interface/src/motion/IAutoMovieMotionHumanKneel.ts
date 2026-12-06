@@ -6,24 +6,23 @@ import type { IAutoMovieMotionTarget } from "./IAutoMovieMotionTarget";
  * Kneeling from standing: on one knee (half kneel), on both knees upright, or
  * sitting back on the heels, held, then rising the way it went down.
  *
- * The goals are floor points, solved by {@link kneelKeys}. The kneeling leg
- * steps back onto its tucked toes while the hips run a trajectory along the heading
- * that keeps the extrapolated centre of mass between the feet
- * (Hof, Gazendam and Sinke 2005): it goes
- * from where it stands to the middle between the two feet as the foot travels,
- * so the hips trail the foot and arrive after it lands. Through the step the
- * hips ride as high as the less extended leg reaches its foot, the reach going
- * from the standing leg's to `REACH` of its length, a reverse lunge, and the
- * pelvis tips forward by what keeps the leg behind inside the hip's extension
- * range (`kneelKeys.lean`). Then the hips lower until the knee touches the
- * floor straight under its hip joint with the thigh upright, the shin lying
- * back along the floor to the foot. For both knees the front leg then swings
- * back and its knee lands beside the first, and for sitting back the hips turn
- * about the knees toward the heels until the knees flex `kneelKeys.SIT`
- * degrees. Pollard, Porter and Redfern (2011, J Appl Biomech 27:233) give the
- * four kneeling postures. In a half kneel, the raised thigh supports its hand
- * just above the knee. With both knees down, each palm settles on the front of
- * its thigh half a hand length below the hip.
+ * The goals are floor points, solved by the kneel law. The kneeling leg steps
+ * back onto its tucked toes while the hips run a trajectory along the heading
+ * that keeps the extrapolated centre of mass between the feet (Hof, Gazendam
+ * and Sinke 2005): it goes from where it stands to the middle between the two
+ * feet as the foot travels, so the hips trail the foot and arrive after it
+ * lands. Through the step the hips ride as high as the less extended leg
+ * reaches its foot, the reach going from the standing leg's to `REACH` of its
+ * length, a reverse lunge, and the pelvis tips forward by what keeps the leg
+ * behind inside the hip's extension range. Then the hips lower until the knee
+ * touches the floor straight under its hip joint with the thigh upright, the
+ * shin lying back along the floor to the foot. For both knees the front leg
+ * then swings back and its knee lands beside the first, and for sitting back
+ * the hips turn about the knees toward the heels until the knees flex
+ * 145 degrees. Pollard, Porter and Redfern (2011, J Appl Biomech
+ * 27:233) give the four kneeling postures. In a half kneel, the raised thigh
+ * supports its hand just above the knee. With both knees down, each palm
+ * settles on the front of its thigh half a hand length below the hip.
  *
  * Each phase moves on minimum-jerk progress; its length is provisional, scaled
  * by the square root of the hip height (Alexander 1984) and by the manner's

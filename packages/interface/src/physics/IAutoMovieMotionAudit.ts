@@ -16,7 +16,7 @@ export namespace IAutoMovieMotionAudit {
    * The union requires either a physical profile or geometry-only description
    * and excludes supplying both. AutoMovieEngineMotionAudit reads the selected
    * description through motionAuditGeometry; frame body identity comes from the
-   * inherited policy id. admitPhysicalMotionAudit validates the selected
+   * inherited policy id. The admission validates the selected
    * representation before sampling; neither branch makes the audited poses a
    * simulation result. An omitted `type` is read from the supplied member.
    */

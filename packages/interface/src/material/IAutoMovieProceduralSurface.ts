@@ -9,17 +9,17 @@ import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
  *
  * Every kind computes one pattern value `v` within [0, 1] at the sample point.
  * Base colour and roughness interpolate linearly from the first to the second
- * entry of {@link colors} and {@link roughness} by `v`, and the surface height is
- * `v × relief`, which the renderer turns into a normal perturbation (Blinn
+ * entry of {@link colors} and {@link roughness} by `v`, and the surface height
+ * is `v × relief`, which the renderer turns into a normal perturbation (Blinn
  * 1978, "Simulation of wrinkled surfaces", SIGGRAPH). Lattice values come from
  * the PCG3D integer hash of the seed and the cell (Jarzynski and Olano 2020,
  * "Hash functions for GPU rendering", JCGT 9(3)), so the engine's CPU reference
- * `sampleProceduralSurfaceImplementation` and the renderer's fragment shader compute
- * the same values.
+ * the procedural surface sampler and the renderer's fragment shader compute the
+ * same values.
  *
- * Without {@link piece} the sample point is the object-space position in metres,
- * so no UVs are needed; a skinned mesh samples its bind-pose position, and the
- * pattern moves with the skin. With `piece` the sample point is in the
+ * Without {@link piece} the sample point is the object-space position in
+ * metres, so no UVs are needed; a skinned mesh samples its bind-pose position,
+ * and the pattern moves with the skin. With `piece` the sample point is in the
  * surface-pattern sheet's own space, as
  * {@link IAutoMovieProceduralSurface.IPiece} states.
  *
@@ -79,8 +79,8 @@ export interface IAutoMovieProceduralSurface {
 
   /**
    * Present only on the material of one occurrence of a surface pattern laid by
-   * `generateSurfacePattern`: how that piece cuts the sheet. Absent,
-   * the surface samples object space.
+   * `AutoMovieEngineSurfaceMaterial.generateAutoMovieSurfacePattern`: how that
+   * piece cuts the sheet. Absent, the surface samples object space.
    */
   piece?: IAutoMovieProceduralSurface.IPiece;
 }

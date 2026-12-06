@@ -161,10 +161,16 @@ export namespace IAutoMovieMotionHumanPrimitive {
      * A member without it only contributes its carry to the group's solve.
      */
     stage?: {
+      /**
+       * Solve every member's trajectory on `before`, the posture before the
+       * first staged member, given all the members' carries.
+       */
       solve(
         before: Reader,
         members: readonly IAutoMovieMotionHumanArmCarry.ICarry[],
       ): readonly IAutoMovieMotionHumanArmTrajectory.Played[];
+
+      /** Bind this member's played trajectory into its primitive. */
       bind(played: IAutoMovieMotionHumanArmTrajectory.Played): IAutoMovieMotionHumanPrimitive;
     };
   }

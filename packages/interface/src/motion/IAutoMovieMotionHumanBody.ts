@@ -69,12 +69,12 @@ export interface IAutoMovieMotionHumanBody {
   >;
 
   /**
-   * The rig's range-of-motion projection of a whole pose (`AutoMovieEngineKinematics.prepareClampPose`),
-   * built once on this body's rig: every joint of the given pose clamped in
-   * order into a new pose, carrying its one-joint clamp and that clamp's
-   * angle-taking form (`joints`, `values`). Every consumer of the body's
-   * ordinary ROM reads this one; like the FK prerequisites it describes the rig
-   * the body was made from.
+   * The rig's range-of-motion projection of a whole pose
+   * (`AutoMovieEngineKinematics.prepareClampPose`), built once on this body's
+   * rig: every joint of the given pose clamped in order into a new pose,
+   * carrying its one-joint clamp and that clamp's angle-taking form (`joints`,
+   * `values`). Every consumer of the body's ordinary ROM reads this one; like
+   * the FK prerequisites it describes the rig the body was made from.
    */
   projection: IAutoMovieClampPose.IPrepared;
 
@@ -123,15 +123,15 @@ export interface IAutoMovieMotionHumanBody {
   massModel: IAutoMovieResolveCenterOfMass.IModel;
 
   /**
-   * The body's quiet-stance alignment (`standUpright`): its plumb-line trunk,
+   * The body's quiet-stance alignment: its plumb-line trunk,
    * neck and level head and its forward lean, a property of the body solved
    * once when the body is made, from its rig and profile.
    */
   upright: IAutoMovieMotionHumanStandUpright.IAlignment;
 
   /**
-   * The relaxed hanging arms' and hands' clinical angles, degrees
-   * (`standRelaxed`): the least shoulder abduction that leaves the relaxed
+   * The relaxed hanging arms' and hands' clinical angles, degrees:
+   * the least shoulder abduction that leaves the relaxed
    * digits clear of the quiet stance, a property of the body solved once when
    * the body is made, from its rig and profile.
    */
@@ -158,7 +158,7 @@ export interface IAutoMovieMotionHumanBody {
 
   /**
    * Each side's twist of a flat hand's thumb metacarpal that clears the thumb
-   * of the palmar plane, degrees added to the flat shape's (`bendFloorThumb`):
+   * of the palmar plane, degrees added to the flat shape's:
    * a property of the hand's own shape, solved once per side when the body is
    * made, read in a posture at the origin; zero when the flat thumb clears the
    * palm or its joint has no twist range.

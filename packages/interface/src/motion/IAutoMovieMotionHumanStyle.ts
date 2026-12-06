@@ -26,7 +26,7 @@ import type { IAutoMovieMotionHumanStyleInactive } from "./IAutoMovieMotionHuman
  * @example
  *   Reuse this value as `performer.style` in each shot.
  *   ```ts
- *   const rheaStyle: IAutoMovieMotionHumanStyle = {
+ *   const style: IAutoMovieMotionHumanStyle = {
  *   seed: "rhea",
  *   armSwing: 0.7,
  *   effort: { flow: -0.3 },

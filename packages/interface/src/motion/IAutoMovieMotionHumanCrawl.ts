@@ -9,7 +9,7 @@ import type { IAutoMovieMotionManner } from "./IAutoMovieMotionManner";
  *
  * The goals are floor points. The knees rest a shank's radius over the floor
  * under the hip joints with the thighs upright, the shins lying back to feet
- * tucked on their toes (`kneelKeys.tucked`); the palms rest flat with each
+ * tucked on their toes; the palms rest flat with each
  * wrist under its shoulder and the arm at `ARM` of its length, so the trunk's
  * pitch is the one that puts the posed shoulders at that height. The pelvis
  * travels at a constant speed of one stride a cycle, as high as each thigh
@@ -39,7 +39,7 @@ import type { IAutoMovieMotionManner } from "./IAutoMovieMotionManner";
  * The bear crawl is the same gait on the hands and the feet: the knees are held
  * `HOVER` off the floor, so the hips ride that much higher, and each foot, on
  * its ball behind its knee, is planted while its knee is. The inchworm is its
- * own walk (`crawlInchworm`).
+ * own walk.
  *
  * Not yet: the bear crawl's own timing (MacLellan et al. 2012 measured
  * hands-and-feet crawling; the knees' cycle is kept), the belly crawl, turning,

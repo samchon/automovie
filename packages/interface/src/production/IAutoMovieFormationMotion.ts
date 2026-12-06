@@ -22,10 +22,7 @@ export interface IAutoMovieFormationMotion {
    * Profile-owned gait name the unit's members perform during this cue.
    *
    * Omitted, the cue's `action` label is tried as a gait name, and the figure's
-   * first declared gait performs when nothing carries that name. Explicit
-   * validateFormationMotions calls reject an unknown named gait when
-   * the compiled unit has a non-empty repertoire; a unit with no declared
-   * repertoire has no such admission check.
+   * first declared gait performs when nothing carries that name.
    */
   gait?: string;
 

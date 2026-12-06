@@ -32,8 +32,8 @@ export interface IAutoMovieHumanLimbGoal {
    * Choose whether to refuse an unreachable `point`.
    *
    * Use `exact` for a declared contact. A shortfall greater than 1 mm returns a
-   * `reach` refusal on `<limb>.point`, with the shortfall in millimetres.
-   * Use `toward` to stop at maximum reach without refusing. Defaults to `toward`.
+   * `reach` refusal on `<limb>.point`, with the shortfall in millimetres. Use
+   * `toward` to stop at maximum reach without refusing. Defaults to `toward`.
    */
   reach?: "exact" | "toward";
 
@@ -81,7 +81,7 @@ export interface IAutoMovieHumanLimbGoal {
   /**
    * The limb's own solution at one instant of the action the law names (the
    * grasp, the clasp, the placement): the clinical angles of its upper and
-   * lower bones there, as `resolveHumanPosture.reference` reads them. Where the
+   * lower bones there, as the posture reference reads them. Where the
    * goal can be met by more than one arm or leg configuration, the fit keeps
    * the one nearest this reference, so the limb stays on one side of the choice
    * for the whole stroke. It is a constant of the plan, never a previous frame,
@@ -98,8 +98,8 @@ export interface IAutoMovieHumanLimbGoal {
 
   /**
    * The swivel and bend branch the law's own plan places this limb at, at this
-   * second: a trajectory of the limb planned once over the action, a fit at each of
-   * its knots continuing the one before from the limb as the action was
+   * second: a trajectory of the limb planned once over the action, a fit at
+   * each of its knots continuing the one before from the limb as the action was
    * entered, and the trajectory's continuous interpolation between them. Every
    * reader of the goal (the display, the arm planner's base, a law reading its
    * own posture's bones) places the limb there in closed form with no search,
@@ -236,8 +236,8 @@ export namespace IAutoMovieHumanLimbGoal {
    * each from its preferred end toward its other, and the goal each choice of
    * values gives at the same instant. The planner picks one value per axis for
    * the whole hold: every axis at its preferred value where the planner admits
-   * the trajectory there; otherwise, axis by axis in order, the earlier axes kept
-   * and the later at their preferred values, the first admitted value the
+   * the trajectory there; otherwise, axis by axis in order, the earlier axes
+   * kept and the later at their preferred values, the first admitted value the
    * planner reads coarse to fine (a discrete axis's values in their order; a
    * range's far end, then the points halving it, quartering it and so on, each
    * level nearest the preferred value first), refined toward the preferred

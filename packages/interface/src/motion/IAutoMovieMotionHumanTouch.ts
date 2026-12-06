@@ -200,12 +200,12 @@ export namespace IAutoMovieMotionHumanTouch {
 
     /**
      * The hand; when absent, the one whose arm reaches the region with the
-     * least strain, or the hand holding `prop` (`touchSide`).
+     * least strain, or the hand holding `prop`.
      */
     hand?: AutoMovieHumanSide;
 
     /**
-     * Where on the region the first hand lands (`touchSite`): an offset, a
+     * Where on the region the first hand lands: an offset, a
      * place the seed draws, or the place a rule chooses; the region's own point
      * when absent.
      */

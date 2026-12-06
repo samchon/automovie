@@ -8,13 +8,14 @@ export namespace IAutoMovieCompileLaunch {
    * projectile's flight and the struck target's reaction, timed to the
    * engine-computed hit rather than a number the model had to guess.
    *
-   * It {@link solveBallisticLaunch solves the aim} that connects `origin` to
-   * `target` at `action.speed`, {@link projectileTrajectory bakes the flight}
-   * into the projectile node's clip, and, when the launch carries an `onHit`
-   * and strikes a node, schedules that node's `react` at the contact. Pass
-   * `targetAt` to lead a moving target: the aim then solves through
-   * {@link solveMovingLaunch} against where the mover will be when the
-   * projectile arrives, and `target` only names the fallback sightline.
+   * It {@link AutoMovieEngineAir.prepareSolveBallisticLaunch solves the aim}
+   * that connects `origin` to `target` at `action.speed`,
+   * {@link projectileTrajectory bakes the flight} into the projectile node's
+   * clip, and, when the launch carries an `onHit` and strikes a node, schedules
+   * that node's `react` at the contact. Pass `targetAt` to lead a moving
+   * target: the aim then solves through {@link solveMovingLaunch} against where
+   * the mover will be when the projectile arrives, and `target` only names the
+   * fallback sightline.
    *
    * Times differ by output. The clip is flight-local, keyed over `[0, hitTime]`
    * with id `trajectory:<projectile>`, and the caller shifts it by

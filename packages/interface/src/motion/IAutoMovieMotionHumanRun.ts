@@ -24,7 +24,7 @@ import type { IAutoMovieMotionManner } from "./IAutoMovieMotionManner";
  * 1998). The foot lands on its ball with the heel held `FOREFOOT` degrees up,
  * the forefoot strike of sprinters (Novacheck 1998) and of runners who strike
  * without an impact transient (Lieberman et al. 2010, Nature 463:531); the
- * angle is provisional. The pelvis rides the spring-mass stance (`runStance`):
+ * angle is provisional. The pelvis rides the spring-mass stance:
  * highest at contact and toe-off, lowest at mid-stance where the stance knee is
  * most flexed (Blickhan 1989), and a foot in the air asks nothing of it. The
  * swing foot rises 0.15 to 0.35 hip heights as the knee folds in recovery, the

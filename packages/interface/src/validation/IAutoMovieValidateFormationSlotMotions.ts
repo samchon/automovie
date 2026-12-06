@@ -7,11 +7,12 @@ import type { IAutoMovieFormationSlotMotion } from "../production/IAutoMovieForm
  */
 export namespace IAutoMovieValidateFormationSlotMotions {
   /**
-   * Borrowed typed populations for validateFormationSlotMotions. It checks
-   * nonblank unique cue ids, participation in the separately supplied shot
-   * contract, positive intervals inside its duration, unique resident slots,
-   * hero exclusion, bounded offsets/facing and per-slot nonoverlap. It reports
-   * more than 256 cues or 1024 total slot entries without truncating
+   * Borrowed typed populations for
+   * AutoMovieEngineMotionValidation.validateAutoMovieFormationSlotMotions. It
+   * checks nonblank unique cue ids, participation in the separately supplied
+   * shot contract, positive intervals inside its duration, unique resident
+   * slots, hero exclusion, bounded offsets/facing and per-slot nonoverlap. It
+   * reports more than 256 cues or 1024 total slot entries without truncating
    * inspection.
    *
    * Sorting a copied cue array by formation/start/id preserves source arrays.

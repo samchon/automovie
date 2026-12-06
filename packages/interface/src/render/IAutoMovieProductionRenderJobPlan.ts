@@ -10,11 +10,11 @@ import type { IAutoMovieProductionRenderTier } from "./IAutoMovieProductionRende
  * One tier's render plan, containing its output frame ranges and non-video
  * tracks.
  *
- * `planProductionRenderJob` builds it from supplied timeline and runtime
- * inputs. Proxy and final plans share `editFingerprint` and differ in tier,
- * projected frame format, frame count and chunks. Current repository callers
- * are planner tests; a maintained application does not acquire, validate or
- * execute stored plans through this record.
+ * `AutoMovieRenderFilm.planProductionJob` builds it from supplied timeline and
+ * runtime inputs. Proxy and final plans share `editFingerprint` and differ in
+ * tier, projected frame format, frame count and chunks. Current repository
+ * callers are planner tests; a maintained application does not acquire,
+ * validate or execute stored plans through this record.
  */
 export interface IAutoMovieProductionRenderJobPlan {
   /** Plan schema version. */

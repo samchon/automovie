@@ -87,7 +87,7 @@ export namespace IAutoMovieMotionHumanGesture {
   >;
 
   /**
-   * The `armPhrase` parameters a preset fixes: `phrase`, `target`, `mirror`,
+   * The arm phrase parameters a preset fixes: `phrase`, `target`, `mirror`,
    * `offset`, `swing`, `count`, `facing`.
    */
   export type IArmPhrasePhraseTargetMirrorOffsetSwingCountFacingPreset = Pick<
@@ -96,7 +96,7 @@ export namespace IAutoMovieMotionHumanGesture {
   >;
 
   /**
-   * The `armPhrase` parameters a preset fixes: `phrase`, `target`, `mirror`,
+   * The arm phrase parameters a preset fixes: `phrase`, `target`, `mirror`,
    * `offset`, `facing`, `hold`.
    */
   export type IArmPhrasePhraseTargetMirrorOffsetFacingHoldPreset = Pick<
@@ -105,7 +105,7 @@ export namespace IAutoMovieMotionHumanGesture {
   >;
 
   /**
-   * The `armPhrase` parameters a preset fixes: `phrase`, `surface`, `shape`,
+   * The arm phrase parameters a preset fixes: `phrase`, `surface`, `shape`,
    * `hold`.
    */
   export type IArmPhrasePhraseSurfaceShapeHoldPreset = Pick<
@@ -114,7 +114,7 @@ export namespace IAutoMovieMotionHumanGesture {
   >;
 
   /**
-   * The `armPhrase` parameters a preset fixes: `phrase`, `surface`, `shape`,
+   * The arm phrase parameters a preset fixes: `phrase`, `surface`, `shape`,
    * `swing`, `count`.
    */
   export type IArmPhrasePhraseSurfaceShapeSwingCountPreset = Pick<
@@ -123,7 +123,7 @@ export namespace IAutoMovieMotionHumanGesture {
   >;
 
   /**
-   * The `armPhrase` parameters a preset fixes: `phrase`, `surface`, `shape`,
+   * The arm phrase parameters a preset fixes: `phrase`, `surface`, `shape`,
    * `from`.
    */
   export type IArmPhrasePhraseSurfaceShapeFromPreset = Pick<
@@ -132,7 +132,7 @@ export namespace IAutoMovieMotionHumanGesture {
   >;
 
   /**
-   * The `armPhrase` parameters a preset fixes: `phrase`, `target`, `mirror`,
+   * The arm phrase parameters a preset fixes: `phrase`, `target`, `mirror`,
    * `surface`, `shape`, `hold`.
    */
   export type IArmPhrasePhraseTargetMirrorSurfaceShapeHoldPreset = Pick<
@@ -141,7 +141,7 @@ export namespace IAutoMovieMotionHumanGesture {
   >;
 
   /**
-   * The `armPhrase` parameters a preset fixes: `phrase`, `target`, `surface`,
+   * The arm phrase parameters a preset fixes: `phrase`, `target`, `surface`,
    * `shape`, `hold`.
    */
   export type IArmPhrasePhraseTargetSurfaceShapeHoldPreset = Pick<
@@ -150,7 +150,7 @@ export namespace IAutoMovieMotionHumanGesture {
   >;
 
   /**
-   * The `armPhrase` parameters a preset fixes: `phrase`, `target`, `surface`,
+   * The arm phrase parameters a preset fixes: `phrase`, `target`, `surface`,
    * `shape`, `from`.
    */
   export type IArmPhrasePhraseTargetSurfaceShapeFromPreset = Pick<
@@ -159,7 +159,7 @@ export namespace IAutoMovieMotionHumanGesture {
   >;
 
   /**
-   * The `armPhrase` parameters a preset fixes: `phrase`, `target`, `surface`,
+   * The arm phrase parameters a preset fixes: `phrase`, `target`, `surface`,
    * `shape`, `swing`, `count`.
    */
   export type IArmPhrasePhraseTargetSurfaceShapeSwingCountPreset = Pick<
@@ -168,7 +168,7 @@ export namespace IAutoMovieMotionHumanGesture {
   >;
 
   /**
-   * The `armPhrase` parameters a preset fixes: `phrase`, `hand`, `target`,
+   * The arm phrase parameters a preset fixes: `phrase`, `hand`, `target`,
    * `offset`, `swing`, `count`, `facing`.
    */
   export type IArmPhrasePhraseHandTargetOffsetSwingCountFacingPreset = Pick<
@@ -177,7 +177,7 @@ export namespace IAutoMovieMotionHumanGesture {
   >;
 
   /**
-   * The `armPhrase` parameters a preset fixes: `phrase`, `hand`, `target`,
+   * The arm phrase parameters a preset fixes: `phrase`, `hand`, `target`,
    * `offset`, `facing`, `hold`.
    */
   export type IArmPhrasePhraseHandTargetOffsetFacingHoldPreset = Pick<
@@ -186,7 +186,7 @@ export namespace IAutoMovieMotionHumanGesture {
   >;
 
   /**
-   * The `armPhrase` parameters a preset fixes: `phrase`, `hand`, `target`,
+   * The arm phrase parameters a preset fixes: `phrase`, `hand`, `target`,
    * `offset`, `shape`, `facing`, `hold`.
    */
   export type IArmPhrasePhraseHandTargetOffsetShapeFacingHoldPreset = Pick<
@@ -195,7 +195,7 @@ export namespace IAutoMovieMotionHumanGesture {
   >;
 
   /**
-   * The `armPhrase` parameters a preset fixes: `phrase`, `target`, `mirror`,
+   * The arm phrase parameters a preset fixes: `phrase`, `target`, `mirror`,
    * `offset`, `shape`, `facing`, `hold`.
    */
   export type IArmPhrasePhraseTargetMirrorOffsetShapeFacingHoldPreset = Pick<
@@ -204,7 +204,7 @@ export namespace IAutoMovieMotionHumanGesture {
   >;
 
   /**
-   * The `armPhrase` parameters a preset fixes: `phrase`, `target`, `surface`,
+   * The arm phrase parameters a preset fixes: `phrase`, `target`, `surface`,
    * `shape`, `point`, `hold`.
    */
   export type IArmPhrasePhraseTargetSurfaceShapePointHoldPreset = Pick<

@@ -14,11 +14,12 @@ import type { IAutoMovieDrawingStyle } from "./IAutoMovieDrawingStyle";
  * is output; {@link IAutoMovieDesignReference} is separately authored evidence,
  * and neither is automatically read back into building source.
  *
- * `deriveDrawing` validates the design first and throws for an invalid one. Its
- * frame gate then requires origin/direction/up components, direction and up
- * lengths above 1e-9, an up-cross-normal length above 1e-9, positive scale and
- * nonnegative depth/overhead when non-null. Duplicate dimension or annotation
- * ids also throw; canonical output encoding can refuse invalid Unicode text.
+ * `AutoMovieEngineDrawing.deriveAutoMovieDrawing` validates the design first
+ * and throws for an invalid one. Its frame gate then requires
+ * origin/direction/up components, direction and up lengths above 1e-9, an
+ * up-cross-normal length above 1e-9, positive scale and nonnegative
+ * depth/overhead when non-null. Duplicate dimension or annotation ids also
+ * throw; canonical output encoding can refuse invalid Unicode text.
  */
 export interface IAutoMovieDrawingView {
   /** Stable view identity within the production; the drawing repeats it. */

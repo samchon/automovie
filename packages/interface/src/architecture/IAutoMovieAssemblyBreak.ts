@@ -2,9 +2,10 @@
  * One construction role that only one side of a junction declares, so it stops
  * there.
  *
- * Produced by `matchAssemblyJunction`. Role names are compared exactly
- * as authored, and `thickness` sums every layer of the role on the carrying
- * side.
+ * Produced by
+ * `AutoMovieEngineArchitectureAssembly.matchAutoMovieAssemblyJunction`. Role
+ * names are compared exactly as authored, and `thickness` sums every layer of
+ * the role on the carrying side.
  */
 export interface IAutoMovieAssemblyBreak {
   /** The role only one side declares. */

@@ -17,11 +17,12 @@ export namespace IAutoMovieProjectileContinue {
    *
    * Kind separates stick depth in metres, bounce restitution/friction, roll
    * resistance and pass speed loss; coefficients are dimensionless except depth
-   * and optional roll radius. projectileContinue applies the chosen analytical
-   * response using the contact's world normal; it does not select an outcome
-   * from material names or modify the original flight. The producer checks
-   * nonnegative depth/friction/resistance and restitution/loss in [0,1] on
-   * their branch. A supplied bounce-to-roll radius and resistance are both
+   * and optional roll radius.
+   * AutoMovieEnginePhysicalProjectile.prepareContinueFlight applies the chosen
+   * analytical response using the contact's world normal; it does not select an
+   * outcome from material names or modify the original flight. The producer
+   * checks nonnegative depth/friction/resistance and restitution/loss in [0,1]
+   * on their branch. A supplied bounce-to-roll radius and resistance are both
    * admitted before deciding whether rolling is selected.
    */
   export type IOutcome =
@@ -61,13 +62,14 @@ export namespace IAutoMovieProjectileContinue {
    * clock.
    *
    * From and until are seconds since that launch; position/origin are world
-   * metres, velocity m/s and rolling deceleration m/s². projectileContinue
-   * returns a new segment but may retain source gravity, attitude or pose
-   * objects. Its at reader can return borrowed rest positions or held
-   * rotations, so consumers treat nested values as read-only. A rolling segment
-   * omits along-slope gravitational acceleration; until is Infinity only for
-   * nonzero speed with zero deceleration. Optional rotation is absent when the
-   * source has no attitude.
+   * metres, velocity m/s and rolling deceleration m/s².
+   * AutoMovieEnginePhysicalProjectile.prepareContinueFlight returns a new
+   * segment but may retain source gravity, attitude or pose objects. Its at
+   * reader can return borrowed rest positions or held rotations, so consumers
+   * treat nested values as read-only. A rolling segment omits along-slope
+   * gravitational acceleration; until is Infinity only for nonzero speed with
+   * zero deceleration. Optional rotation is absent when the source has no
+   * attitude.
    */
   export type ISegment =
     | IAutoMovieProjectileContinueSegmentFlight

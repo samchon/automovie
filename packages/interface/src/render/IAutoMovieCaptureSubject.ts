@@ -11,9 +11,9 @@ import type { IAutoMovieInspectionDrawable } from "./IAutoMovieInspectionDrawabl
  * It gives the clock, the raster and what can be drawn.
  *
  * A subject is a scene, a set of identity paths and the marks its owner
- * supplies; nothing here names what kind of thing it is. `planCapture` checks a
- * request against it. A view, time, mark kind or sweep the subject cannot give
- * is refused before anything is drawn.
+ * supplies; nothing here names what kind of thing it is.
+ * `AutoMovieRenderCapture.plan` checks a request against it. A view, time, mark
+ * kind or sweep the subject cannot give is refused before anything is drawn.
  */
 export interface IAutoMovieCaptureSubject
   extends IAutoMovieCaptureSubject.IIdentity {

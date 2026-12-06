@@ -27,11 +27,11 @@ export namespace IAutoMovieProjectileFirstContact {
    *
    * Distance is metres before subtracting projectile radius; point is world
    * metres and normal an outward world unit vector. Collider nearest callbacks
-   * produce this reading; projectileFirstContact uses its distance for the
-   * sweep and may return point/normal references in the final hit. The
-   * callback's physical model owns correctness and finite readings; a segment
-   * entering the solid has negative distance, while a capsule radius is
-   * accounted for separately.
+   * produce this reading; AutoMovieEnginePhysicalProjectile.firstContact uses
+   * its distance for the sweep and may return point/normal references in the
+   * final hit. The callback's physical model owns correctness and finite
+   * readings; a segment entering the solid has negative distance, while a
+   * capsule radius is accounted for separately.
    */
   export interface INearest {
     /** Signed distance, metres; negative when the segment enters. */
@@ -59,12 +59,12 @@ export namespace IAutoMovieProjectileFirstContact {
    *
    * Nearest receives world segment endpoints and seconds since the supplied
    * flight's launch; ids must be unique in the searched collider list.
-   * projectileFirstContact invokes these synchronous callbacks repeatedly and
-   * propagates errors; returned hit vectors may borrow the callback's result,
-   * so preserve their contents. An absent or undefined departure certificate
-   * retains ordinary initial-overlap reporting. A certificate is checked by the
-   * shared contact resolver and cannot excuse other colliders or later
-   * reentry.
+   * AutoMovieEnginePhysicalProjectile.firstContact invokes these synchronous
+   * callbacks repeatedly and propagates errors; returned hit vectors may borrow
+   * the callback's result, so preserve their contents. An absent or undefined
+   * departure certificate retains ordinary initial-overlap reporting. A
+   * certificate is checked by the shared contact resolver and cannot excuse
+   * other colliders or later reentry.
    */
   export interface ICollider {
     /** Unique id among the colliders. */
@@ -122,6 +122,7 @@ export namespace IAutoMovieProjectileFirstContact {
 
   /** A departure certificate callback, with optional preparation for a sweep. */
   export interface IDepartureReader {
+    /** Certify the projectile's departure from `contact`, or undefined. */
     (
       projectile: IAutoMovieProjectile,
       options: IOptions,
@@ -141,12 +142,12 @@ export namespace IAutoMovieProjectileFirstContact {
    *
    * Radius is nonnegative metres, thickness positive metres and optional tail a
    * body-local offset in metres requiring projectile attitude.
-   * projectileFirstContact derives the time step from projectile translation
-   * and rotation bounds; departing identifies an already-resolved initial
-   * collider for its departure model. Admission rejects invalid
-   * radius/thickness or a tail without attitude. Colliders thinner than
-   * thickness and opaque unbounded collider motion are not guaranteed
-   * detectable by this finite sweep.
+   * AutoMovieEnginePhysicalProjectile.firstContact derives the time step from
+   * projectile translation and rotation bounds; departing identifies an
+   * already-resolved initial collider for its departure model. Admission
+   * rejects invalid radius/thickness or a tail without attitude. Colliders
+   * thinner than thickness and opaque unbounded collider motion are not
+   * guaranteed detectable by this finite sweep.
    */
   export interface IOptions {
     /**
@@ -174,11 +175,12 @@ export namespace IAutoMovieProjectileFirstContact {
    * Forward search interval on the supplied flight's launch-relative clock.
    *
    * From and to are finite seconds with to strictly greater than from;
-   * projectileFirstContact does not impose a nonnegative lower bound. The
-   * search samples the complete interval through the shared contact resolver
-   * and returns the first detected hit or null. Invalid or zero-length
-   * intervals throw. Step sizing follows the declared projectile extent and
-   * thickness, so a null result is limited by that sweep resolution.
+   * AutoMovieEnginePhysicalProjectile.firstContact does not impose a
+   * nonnegative lower bound. The search samples the complete interval through
+   * the shared contact resolver and returns the first detected hit or null.
+   * Invalid or zero-length intervals throw. Step sizing follows the declared
+   * projectile extent and thickness, so a null result is limited by that sweep
+   * resolution.
    */
   export interface ISpan {
     /** Finite first second relative to this flight's launch. */

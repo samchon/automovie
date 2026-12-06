@@ -63,14 +63,26 @@ export interface IAutoMovieMotionHumanActionPlan {
   /**
    * Constant posture over `[start, end)` in action seconds.
    */
-  still?: { start: number; end: number };
+  still?: {
+    /** First action second, inclusive. */
+    start: number;
+
+    /** Last action second, exclusive. */
+    end: number;
+  };
 
   /**
    * Reusable leg fit over `[start, end)` in action seconds.
    *
    * The root, heading, trunk, and both legs' goals and joints stay constant.
    */
-  legsStill?: { start: number; end: number };
+  legsStill?: {
+    /** First action second, inclusive. */
+    start: number;
+
+    /** Last action second, exclusive. */
+    end: number;
+  };
 
   /**
    * The channels the plan's own movements write, when it is composed of part
@@ -301,7 +313,7 @@ export interface IAutoMovieMotionHumanActionPlan {
    * simultaneous-contact resolution: every active weapon of every person is
    * stopped at its first contact with another person's colliders, in time
    * order, each later weapon seeing the earlier stops
-   * (`resolveContactEvents`).
+   * (`AutoMovieEngineCompositionContact.prepareResolveContactEvents`).
    */
   weapons?: readonly IAutoMovieMotionWeaponPath[];
 

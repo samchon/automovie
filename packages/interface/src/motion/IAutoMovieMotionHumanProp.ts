@@ -60,11 +60,12 @@ export interface IAutoMovieMotionHumanProp {
    * @returns The reader of a film second and of the travel of the prop's
    *   articulations at that second, as the performance holds them
    *   (`AutoMovieMotionHumanPerformance.state`: its tracks and the drives acts
-   *   write), or as a planner reads them (`IAutoMovieMotionHumanPropReader.state`):
-   *   the point and its outward unit normal, world metres; undefined for a
-   *   point that only moves with the prop's frame. An articulation absent from
-   *   the travel keeps the travel the prop's own movement gives it, so an empty
-   *   record reads the part as the prop alone moves it.
+   *   write), or as a planner reads them
+   *   (`IAutoMovieMotionHumanPropReader.state`): the point and its outward unit
+   *   normal, world metres; undefined for a point that only moves with the
+   *   prop's frame. An articulation absent from the travel keeps the travel the
+   *   prop's own movement gives it, so an empty record reads the part as the
+   *   prop alone moves it.
    */
   point?(
     id: string,
@@ -372,6 +373,7 @@ export namespace IAutoMovieMotionHumanProp {
 
   /** An articulation provider and its own narrow projection, when supplied. */
   export interface IArticulate {
+    /** Pose the articulation at the travel `state` of its named joints. */
     (state: Readonly<Record<string, number>>): IPosed;
 
     /** A contact projection that belongs to this provider. */

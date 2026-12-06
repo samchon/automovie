@@ -32,14 +32,14 @@ export interface IAutoMovieMotionHumanLexiconHabitParams {
 
   /**
    * A photograph through a camera's viewfinder, with the camera in hand: the
-   * right hand took it up by its `grip` for this use (`pickUp` with `use: {
-   * tip: "screen", line: "across", at: { region: "noseBridge" } }`), brings its
-   * back to the bridge of the nose as that grasp presents it, and the left hand
-   * takes its `support` end, the device archetype's compact camera
-   * (`AutoMovieArchetypeDevice.create({ kind: "camera" })`) declaring all three.
-   * Without the camera in hand the row is refused: no hand holds the attitude an
-   * implied camera would ask at the eye. The camera's own points replace the
-   * task's implied effector.
+   * right hand took it up by its `grip` for this use (`pickUp` with
+   * `use: { tip: "screen", line: "across", at: { region: "noseBridge" } }`),
+   * brings its back to the bridge of the nose as that grasp presents it, and
+   * the left hand takes its `support` end, the device archetype's compact
+   * camera (`AutoMovieArchetypeDevice.create({ kind: "camera" })`) declaring
+   * all three. Without the camera in hand the row is refused: no hand holds the
+   * attitude an implied camera would ask at the eye. The camera's own points
+   * replace the task's implied effector.
    */
   photograph: Omit<
     IAutoMovieMotionHumanHandToFace.IParams,
@@ -51,7 +51,7 @@ export interface IAutoMovieMotionHumanLexiconHabitParams {
 
   /**
    * A look at a wristwatch: the left wrist raised before the eyes at the
-   * reading distance (`handToFaceSheet.READING`), its back turned to them and
+   * reading distance, its back turned to them and
    * the forearm across the body, the head bowed 20 degrees to it (provisional),
    * held a second and a half (provisional).
    */

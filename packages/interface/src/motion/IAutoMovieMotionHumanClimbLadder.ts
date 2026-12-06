@@ -10,7 +10,7 @@ import type { IAutoMovieMotionManner } from "./IAutoMovieMotionManner";
  *
  * The goals are rungs: the ladder is a prop of the scene, a fixture
  * (`IAutoMovieMotionHumanProp.fixed`) that the hands grip and never carry, and
- * its rungs are its own `rung1` upward (`createLadder`'s affordances), read
+ * its rungs are its own `rung1` upward (the ladder's affordances), read
  * where the ladder stands at the action's start. The rungs' spacing must lie in
  * OSHA 1910.23(b)(2)'s 25 to 36 cm and their line be upright; the climber
  * stands before the ladder, facing it within `FACING` degrees, the toes within

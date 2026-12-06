@@ -22,7 +22,7 @@ export namespace IAutoMovieMotionHumanBathing {
   /** A region one hand scrubs with the other. */
   export type IWashed = "face" | "forearmLeft" | "forearmRight";
 
-  /** The parameters of `intoTub`. */
+  /** The parameters of stepping into a tub. */
   export interface IIntoTub {
     /** The tub's subject, the obstacle stepped over and the floor walked on. */
     tub: string;
@@ -37,7 +37,7 @@ export namespace IAutoMovieMotionHumanBathing {
     face: number;
   }
 
-  /** The parameters of `outOfTub`. */
+  /** The parameters of stepping out of a tub. */
   export interface IOutOfTub {
     /** The tub's subject, the obstacle stepped over from inside. */
     tub: string;
@@ -52,7 +52,7 @@ export namespace IAutoMovieMotionHumanBathing {
     tap: IAutoMovieMotionTarget;
   }
 
-  /** The parameters of `towelDry`. */
+  /** The parameters of towel-drying. */
   export interface ITowelDry {
     /** The towel's subject. */
     towel: string;

@@ -31,7 +31,7 @@ export namespace IAutoMovieMotionHumanRitual {
     | "shoulderLeft"
     | "shoulderRight";
 
-  /** The parameters of `signOfCross`. */
+  /** The parameters of making the sign of the cross. */
   export interface ISignOfCross {
     /** The signing hand; the right when absent. */
     hand?: AutoMovieHumanSide;
@@ -46,7 +46,7 @@ export namespace IAutoMovieMotionHumanRitual {
     cross?: boolean;
   }
 
-  /** The parameters of `kneelingPrayer`. */
+  /** The parameters of a kneeling prayer. */
   export interface IKneelingPrayer {
     /** Seconds kneeling in prayer. */
     hold: number;

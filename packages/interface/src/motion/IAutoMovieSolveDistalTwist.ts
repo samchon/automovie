@@ -18,24 +18,24 @@ export namespace IAutoMovieSolveDistalTwist {
    *
    * The effector reads its rotation as clinical angles in its own Euler
    * convention, and the share it cannot take is that convention's twist. The
-   * mid bone's twist composes last in its own articulation, `A = Abd Flex T(u,
-   * r)`, so the effector's local rotation is `rest^-1 T(u, -r) K` with `K`
-   * fixed by the pose above and the request. The effector's rig twist is
-   * `atan2(P, Q)` of two components of that rotation applied to its flexion
-   * (and, for a distal effector, abduction) axis
-   * (`decomposeJointRotationOnBasis`), and each component of a vector turned
-   * about `u` by `-r` is `alpha + beta cos r + gamma sin r`. Asking the
-   * effector's twist to stand at its clinical zero is therefore one equation `A
-   * + B cos r + C sin r = 0`, solved in closed form: at most two forearm
-   * twists, the circle the hand turns on as the forearm twists crossing the
-   * rotations the wrist's two angles make. Of those inside the forearm's range,
-   * the range's two ends and the start, the one whose effector, clamped to its
-   * own range, shows the request most nearly is taken, and between equals the
-   * one nearest the start: the current twist plus the swing-twist share
-   * (`swingTwist`) of the change from the effector's current rotation to the
-   * requested one. So only the residual beyond the current pose moves, a
-   * request near the current hand rotation moves the forearm little, and a
-   * rotation the two joints can reach together is reached exactly.
+   * mid bone's twist composes last in its own articulation,
+   * `A = Abd Flex T(u, r)`, so the effector's local rotation is
+   * `rest^-1 T(u, -r) K` with `K` fixed by the pose above and the request. The
+   * effector's rig twist is `atan2(P, Q)` of two components of that rotation
+   * applied to its flexion (and, for a distal effector, abduction) axis, and
+   * each component of a vector turned about `u` by `-r` is
+   * `alpha + beta cos r + gamma sin r`. Asking the effector's twist to stand at
+   * its clinical zero is therefore one equation `A + B cos r + C sin r = 0`,
+   * solved in closed form: at most two forearm twists, the circle the hand
+   * turns on as the forearm twists crossing the rotations the wrist's two
+   * angles make. Of those inside the forearm's range, the range's two ends and
+   * the start, the one whose effector, clamped to its own range, shows the
+   * request most nearly is taken, and between equals the one nearest the start:
+   * the current twist plus the swing-twist share (`swingTwist`) of the change
+   * from the effector's current rotation to the requested one. So only the
+   * residual beyond the current pose moves, a request near the current hand
+   * rotation moves the forearm little, and a rotation the two joints can reach
+   * together is reached exactly.
    */
   export type IProps = {
     /**

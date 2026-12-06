@@ -51,8 +51,8 @@ export namespace IAutoMoviePrepareChainConstants {
     /**
      * The fit's rig-only readers (`prepareChainRigConstants`) over this
      * record's skeleton, clinical axes and rest frames, handed by
-     * `placeChainPlant` to each chain it places; a fit of such a chain must
-     * pass those same tables.
+     * `AutoMovieEngineMotionPlanting.preparePlaceChainPlant` to each chain it
+     * places; a fit of such a chain must pass those same tables.
      */
     rig: IAutoMoviePrepareChainRigConstants.IRig;
   }

@@ -27,8 +27,9 @@ import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPostur
  *
  * The grasped width is the affordance's `aperture`, or else the extent along
  * the approach axis of the prop's collider nearest the grip point (the span the
- * closing hand must clear), read from the engine's `physicalShapeSpan`.
- * `HumanPreshape` opens the hand for it on the way.
+ * closing hand must clear), read from the engine's
+ * `AutoMovieEnginePhysics.preparePhysicalShapeSpan`. `HumanPreshape` opens the
+ * hand for it on the way.
  */
 export namespace IAutoMovieMotionHumanGrasp {
   /**
@@ -189,7 +190,7 @@ export namespace IAutoMovieMotionHumanGrasp {
    */
   export interface IReachableRequired {
     /**
-     * Largest accepted score in the caller's measure units. pickUpSearch uses a
+     * Largest accepted score in the caller's measure units. The search uses a
      * dimensionless maximum residual-to-bound ratio and bound 1. Acceptance is
      * prioritised before cost; if no candidate passes, reachable returns the
      * least measured candidate for its caller to reject.

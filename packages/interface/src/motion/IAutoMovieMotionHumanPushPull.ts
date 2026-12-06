@@ -8,7 +8,7 @@ import type { IAutoMovieMotionHumanCustody } from "./IAutoMovieMotionHumanCustod
  * pulled at and not moved at all, the scene where force is shown and nothing
  * moves.
  *
- * The hold is the sled push's (`pushSled`): the hands reach the handles where
+ * The hold is the sled push's: the hands reach the handles where
  * the load stands, close on them and are carried with the chest, so the gripped
  * load goes where the hands go; the push's grasp search, its sink onto bent
  * knees and its refusal of a handle out of reach are its own. What the haul
@@ -21,13 +21,13 @@ import type { IAutoMovieMotionHumanCustody } from "./IAutoMovieMotionHumanCustod
  *   trunk leaning forward.
  *
  * The lean is the measured one for the declared load at the handles' height
- * (`AutoMovieMotionHumanCustody.haulLean`, Lett and McGill 2006), so a heavier load leans the trunk
- * further. The walk is the walk's `slow` pace, about 0.82 m/s at the reference
- * hip ({@link IAutoMovieMotionHumanWalkParams.pace}), whatever the load, its
- * steps shorter than a free walk's; the load's friction does not slow it (not
- * yet modelled). A load that does not move (`moves: false`) is pressed for
- * `seconds` standing in place, the hands bearing on its handles without
- * gripping, so it stays where it stands.
+ * (`AutoMovieMotionHumanCustody.haulLean`, Lett and McGill 2006), so a heavier
+ * load leans the trunk further. The walk is the walk's `slow` pace, about 0.82
+ * m/s at the reference hip ({@link IAutoMovieMotionHumanWalkParams.pace}),
+ * whatever the load, its steps shorter than a free walk's; the load's friction
+ * does not slow it (not yet modelled). A load that does not move (`moves:
+ * false`) is pressed for `seconds` standing in place, the hands bearing on its
+ * handles without gripping, so it stays where it stands.
  *
  * First pass, not yet: walking a tall load corner by corner (the load's own
  * pivot on the floor is not modelled), the breakaway and per-step events, the
@@ -58,10 +58,11 @@ export namespace IAutoMovieMotionHumanPushPull {
     /**
      * The load's declared level (`IAutoMovieMotionHumanCustody.IHaulLean`);
      * `moderate` when absent. It sets the trunk's lean only, not the speed. For
-     * a push (the pull's are in `AutoMovieMotionHumanCustody.haulLean`, a drag's read as a
-     * push's): `light` 45.5 N leans about 7 degrees at the handles' height,
-     * `moderate` 222.5 N about 14 to 17 degrees and `heavy` 400.5 N about 19 to
-     * 25 degrees (Lett and McGill 2006, `AutoMovieMotionHumanCustody.haulLean`).
+     * a push (the pull's are in `AutoMovieMotionHumanCustody.haulLean`, a
+     * drag's read as a push's): `light` 45.5 N leans about 7 degrees at the
+     * handles' height, `moderate` 222.5 N about 14 to 17 degrees and `heavy`
+     * 400.5 N about 19 to 25 degrees (Lett and McGill 2006,
+     * `AutoMovieMotionHumanCustody.haulLean`).
      */
     load?: IAutoMovieMotionHumanCustody.IHaulLean["load"];
 

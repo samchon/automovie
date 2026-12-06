@@ -45,12 +45,12 @@ export interface IAutoMovieMotionHumanFormation {
  * facing, moved by its offset and placed in the formation's frame at that
  * second. A member keeps its slot by its own travel: a cadenced march walks the
  * slot's way (`path`) and lets its step give, a free walk follows the slot by
- * speed matching (`walkStation`).
+ * speed matching.
  */
 export namespace IAutoMovieMotionHumanFormation {
   /**
    * A member's station: the slot it keeps in a formation, read by the walk
-   * family's `station` (`walkStation.resolve`). The walk goes along the slot's
+   * family's `station`. The walk goes along the slot's
    * way from the action's start until the frame comes to rest, or until
    * `until`, which a guide frame must give.
    */
@@ -167,10 +167,10 @@ export namespace IAutoMovieMotionHumanFormation {
     z: number;
 
     /**
-     * A trajectory frame's heading here, degrees, unwrapped along the trajectory, when
-     * it turns otherwise than it moves (a wheel about its pivot,
-     * `manoeuvreWheel`); the way it moves when absent. Not read on a slot's
-     * way.
+     * A trajectory frame's heading here, degrees, unwrapped along the
+     * trajectory, when it turns otherwise than it moves (a wheel about its
+     * pivot, `manoeuvreWheel`); the way it moves when absent. Not read on a
+     * slot's way.
      */
     heading?: number;
   }
