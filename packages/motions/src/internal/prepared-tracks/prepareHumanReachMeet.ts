@@ -44,7 +44,7 @@ import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
 import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
-import { SIDES as HUMAN_HAND_SIDES } from "../hand-placement/human-hand/SIDES";
+import { SIDES as HUMAN_HAND_SIDES } from "../reference-frames/SIDES";
 import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
 import { preparePoint as humanHandPreparePoint } from "../hand-placement/human-hand/preparePoint";
 import { frameBones as humanHandFrameBones } from "../hand-placement/human-hand/frameBones";

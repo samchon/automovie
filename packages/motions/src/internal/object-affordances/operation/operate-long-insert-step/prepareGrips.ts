@@ -1,7 +1,7 @@
 import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
 import { HumanHandShape } from "../../../hand-kinematics/presets/HumanHandShape";
 
-import { SIDES as HUMAN_HAND_SIDES } from "../../../hand-placement/human-hand/SIDES";
+import { SIDES as HUMAN_HAND_SIDES } from "../../../reference-frames/SIDES";
 
 /**
  * The finger joints a posture holds in both hands, for a walk spliced into an
