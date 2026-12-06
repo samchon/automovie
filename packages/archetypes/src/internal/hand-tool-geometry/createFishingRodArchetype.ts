@@ -5,6 +5,7 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
 import { LONG_IMPLEMENT_DRAW_ROD_GRIP } from "./LONG_IMPLEMENT_DRAW_ROD_GRIP";
+import type { ILongImplementDrawPrepareResult } from "./ILongImplementDrawPrepareResult";
 import { prepareLongImplementDraw } from "./prepareLongImplementDraw";
 
 import { AutoMovieArchetypeFishingRod } from "../../props/AutoMovieArchetypeFishingRod";
@@ -20,15 +21,14 @@ export function createFishingRodArchetype(
   const {
     builder,
     d,
-  }: ReturnType<
-    typeof prepareLongImplementDraw<AutoMovieArchetypeFishingRod.Affordance>
-  > = prepareLongImplementDraw<AutoMovieArchetypeFishingRod.Affordance>(
+  }: ILongImplementDrawPrepareResult<"fishingRod", AutoMovieArchetypeFishingRod.Affordance> =
+    prepareLongImplementDraw<"fishingRod", AutoMovieArchetypeFishingRod.Affordance>(
     "fishingRod",
     params,
     seed,
   );
   const length: number = d.length!;
-  const radius: number = d.shaftDiameter! / 2;
+  const radius: number = d.shaftDiameter / 2;
   builder.rod(
     "rod",
     radius,

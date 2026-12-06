@@ -1,13 +1,9 @@
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { TOOL_BANDS } from "./TOOL_BANDS";
 
-import type { HandToolDrawKind } from "./HandToolDrawKind";
-import type { HandToolDrawDimension } from "./HandToolDrawDimension";
+import type { HandToolDrawBands } from "./HandToolDrawBands";
 
 /**
  * Finite applicable hand-tool measurements by kind. Knife shape and mass come
  * from a model row.
  */
-export const HAND_TOOL_DRAW_BANDS: Readonly<
-  Record<HandToolDrawKind, Readonly<Partial<Record<HandToolDrawDimension, IAutoMovieArchetypeBand>>>>
-> = TOOL_BANDS;
+export const HAND_TOOL_DRAW_BANDS: HandToolDrawBands = TOOL_BANDS;

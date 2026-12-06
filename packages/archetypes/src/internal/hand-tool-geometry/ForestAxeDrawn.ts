@@ -1,8 +1,6 @@
-import type { AutoMovieArchetypeLongTool } from "../../props/AutoMovieArchetypeLongTool";
-
 /**
- * A long tool's drawn dimensions.
+ * A forest axe's drawn dimensions, each present.
  */
 export type ForestAxeDrawn = Readonly<
-  Partial<Record<AutoMovieArchetypeLongTool.Dimension, number>>
+  Record<"length" | "edge" | "headLength" | "headMass" | "mass", number>
 >;

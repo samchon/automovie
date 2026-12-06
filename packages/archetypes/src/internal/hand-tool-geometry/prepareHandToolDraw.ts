@@ -2,6 +2,7 @@ import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder"
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 
 import type { HandToolDrawAffordance } from "./HandToolDrawAffordance";
+import type { HandToolDrawBands } from "./HandToolDrawBands";
 import type { HandToolDrawKind } from "./HandToolDrawKind";
 import type { IHandToolDrawModel } from "./IHandToolDrawModel";
 import type { IHandToolDrawParams } from "./IHandToolDrawParams";
@@ -22,14 +23,17 @@ import { HAND_TOOL_DRAW_MODELS } from "./HAND_TOOL_DRAW_MODELS";
  * @throws {AutoMovieArchetypeRefusal} If a model or fixed setting is
  *   inadmissible.
  */
-export function prepareHandToolDraw<Id extends HandToolDrawAffordance>(
-  kind: HandToolDrawKind,
+export function prepareHandToolDraw<
+  Kind extends HandToolDrawKind,
+  Id extends HandToolDrawAffordance,
+>(
+  kind: Kind,
   params: Omit<IHandToolDrawParams, "kind">,
   seed?: number,
-): IHandToolDrawPrepareResult<Id> {
+): IHandToolDrawPrepareResult<Kind, Id> {
   const draw: AutoMovieArchetypeDrawSession<HandToolDrawDimension> =
     new AutoMovieArchetypeDrawSession<HandToolDrawDimension>("tool", HAND_TOOL_DRAW_UNITS, seed, params);
-  const drawn: Partial<Record<HandToolDrawDimension, number>> = draw.dimensions(
+  const drawn: AutoMovieArchetypeDrawSession.Dimensions<HandToolDrawBands[Kind]> = draw.dimensions(
     HAND_TOOL_DRAW_BANDS[kind],
     HAND_TOOL_DRAW_BANDS,
   );
@@ -39,7 +43,7 @@ export function prepareHandToolDraw<Id extends HandToolDrawAffordance>(
     params.model,
     HAND_TOOL_DRAW_MODELS[kind],
   );
-  const d: Partial<Record<HandToolDrawDimension, number>> = {
+  const d: IHandToolDrawPrepareResult<Kind, Id>["d"] = {
     ...drawn,
     ...model.figures,
   };

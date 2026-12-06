@@ -6,6 +6,7 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
 import type { IHandToolDrawParams } from "./IHandToolDrawParams";
 import { handleHandToolDraw } from "./handleHandToolDraw";
+import type { IHandToolDrawPrepareResult } from "./IHandToolDrawPrepareResult";
 import { prepareHandToolDraw } from "./prepareHandToolDraw";
 
 import { AutoMovieArchetypeLadle } from "../../props/AutoMovieArchetypeLadle";
@@ -24,17 +25,16 @@ export function createLadleArchetype(
   const {
     builder,
     d,
-  }: ReturnType<
-    typeof prepareHandToolDraw<AutoMovieArchetypeLadle.Affordance>
-  > = prepareHandToolDraw<AutoMovieArchetypeLadle.Affordance>(
+  }: IHandToolDrawPrepareResult<"ladle", AutoMovieArchetypeLadle.Affordance> =
+    prepareHandToolDraw<"ladle", AutoMovieArchetypeLadle.Affordance>(
     "ladle",
     params,
     seed,
   );
-  const length: number = d.length!;
-  const radius: number = d.gripDiameter! / 2;
+  const length: number = d.length;
+  const radius: number = d.gripDiameter / 2;
 
-  const handle: number = length - d.bowl!;
+  const handle: number = length - d.bowl;
   handleHandToolDraw(builder, handle, radius, {
     steel: true,
     precision: true,
@@ -43,8 +43,8 @@ export function createLadleArchetype(
   // A ladle's bowl beyond its handle, its opening toward +Z.
   builder.ball(
     "bowl",
-    d.bowl! / 2,
-    AutoMovieEngineVector3.create(0, length - d.bowl! / 2, 0),
+    d.bowl / 2,
+    AutoMovieEngineVector3.create(0, length - d.bowl / 2, 0),
     {
       color: "#b9bcc0",
       surface: "steel",
@@ -55,11 +55,11 @@ export function createLadleArchetype(
     kind: "surface",
     direction: "normal",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, length - d.bowl! / 2, d.bowl! / 2),
+      AutoMovieEngineVector3.create(0, length - d.bowl / 2, d.bowl / 2),
       AutoMovieEngineVector3.create(0, 0, 1),
       AutoMovieEngineVector3.create(1, 0, 0),
     ),
     extent: null,
   });
-  return builder.build(d.mass!, { rests: "steel" });
+  return builder.build(d.mass, { rests: "steel" });
 }

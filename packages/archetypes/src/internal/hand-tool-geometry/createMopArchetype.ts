@@ -5,6 +5,7 @@ import type { ILongImplementDrawParams } from "./ILongImplementDrawParams";
 import { LONG_IMPLEMENT_DRAW_HEAD_WIDTH } from "./LONG_IMPLEMENT_DRAW_HEAD_WIDTH";
 import { MOP_PAD } from "./MOP_PAD";
 import { groundToolLongImplementDraw } from "./groundToolLongImplementDraw";
+import type { ILongImplementDrawPrepareResult } from "./ILongImplementDrawPrepareResult";
 import { prepareLongImplementDraw } from "./prepareLongImplementDraw";
 import { AutoMovieArchetypeMop } from "../../props/AutoMovieArchetypeMop";
 
@@ -22,14 +23,13 @@ export function createMopArchetype(
   const {
     builder,
     d,
-  }: ReturnType<
-    typeof prepareLongImplementDraw<AutoMovieArchetypeMop.Affordance>
-  > = prepareLongImplementDraw<AutoMovieArchetypeMop.Affordance>(
+  }: ILongImplementDrawPrepareResult<"mop", AutoMovieArchetypeMop.Affordance> =
+    prepareLongImplementDraw<"mop", AutoMovieArchetypeMop.Affordance>(
     "mop",
     params,
     seed,
   );
-  const radius: number = d.shaftDiameter! / 2;
+  const radius: number = d.shaftDiameter / 2;
 
   groundToolLongImplementDraw(
     builder,
@@ -40,7 +40,7 @@ export function createMopArchetype(
       color: "#c9a24a",
       density: 1,
     },
-    { radius, top: d.length! },
+    { radius, top: d.length },
   );
 
   // An upper hand and a lower hand push in distinct places on one shaft, at
@@ -54,7 +54,7 @@ export function createMopArchetype(
       kind: "handle",
       symmetry: "round",
       frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(0, MOP_PAD + share * (d.length! - MOP_PAD), 0),
+        AutoMovieEngineVector3.create(0, MOP_PAD + share * (d.length - MOP_PAD), 0),
         AutoMovieEngineVector3.create(0, 0, -1),
         AutoMovieEngineVector3.create(0, 1, 0),
       ),
@@ -62,5 +62,5 @@ export function createMopArchetype(
       grip: "power",
       aperture: 2 * radius,
     });
-  return builder.build(d.mass!);
+  return builder.build(d.mass);
 }

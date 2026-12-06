@@ -7,6 +7,7 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { HAND_TOOL_DRAW_BOWL } from "./HAND_TOOL_DRAW_BOWL";
 import type { IHandToolDrawParams } from "./IHandToolDrawParams";
 import { handleHandToolDraw } from "./handleHandToolDraw";
+import type { IHandToolDrawPrepareResult } from "./IHandToolDrawPrepareResult";
 import { prepareHandToolDraw } from "./prepareHandToolDraw";
 
 import { AutoMovieArchetypeSpoon } from "../../props/AutoMovieArchetypeSpoon";
@@ -25,15 +26,14 @@ export function createSpoonArchetype(
   const {
     builder,
     d,
-  }: ReturnType<
-    typeof prepareHandToolDraw<AutoMovieArchetypeSpoon.Affordance>
-  > = prepareHandToolDraw<AutoMovieArchetypeSpoon.Affordance>(
+  }: IHandToolDrawPrepareResult<"spoon", AutoMovieArchetypeSpoon.Affordance> =
+    prepareHandToolDraw<"spoon", AutoMovieArchetypeSpoon.Affordance>(
     "spoon",
     params,
     seed,
   );
-  const length: number = d.length!;
-  const radius: number = d.gripDiameter! / 2;
+  const length: number = d.length;
+  const radius: number = d.gripDiameter / 2;
 
   const handle: number = length - 2 * HAND_TOOL_DRAW_BOWL;
   handleHandToolDraw(builder, handle, radius, {
@@ -61,5 +61,5 @@ export function createSpoonArchetype(
     ),
     extent: null,
   });
-  return builder.build(d.mass!, { rests: "steel" });
+  return builder.build(d.mass, { rests: "steel" });
 }

@@ -1,23 +1,19 @@
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { FIELD_IMPLEMENTS_BANDS } from "./FIELD_IMPLEMENTS_BANDS";
 import { FOREST_AXE_BANDS } from "./FOREST_AXE_BANDS";
 import { THROWERS_BANDS } from "../handheld-accessories/THROWERS_BANDS";
 
 import { LONG_IMPLEMENT_HANDLES_SOURCE } from "./LONG_IMPLEMENT_HANDLES_SOURCE";
 import { LONG_IMPLEMENT_SHOVEL_SOURCE } from "./LONG_IMPLEMENT_SHOVEL_SOURCE";
-import type { LongImplementDrawKind } from "./LongImplementDrawKind";
-import type { LongImplementDrawDimension } from "./LongImplementDrawDimension";
+import type { LongImplementDrawBands } from "./LongImplementDrawBands";
 
 /**
  * The band of each free dimension, by kind; an axe and a handspike have no
  * drawn shaft diameter, a broom, a mop, a shovel, a fishing rod and a field
  * gun's implements no head of their own sizes.
  */
-export const LONG_IMPLEMENT_DRAW_BANDS: Readonly<
-  Record<LongImplementDrawKind, Readonly<Partial<Record<LongImplementDrawDimension, IAutoMovieArchetypeBand>>>>
-> = {
+export const LONG_IMPLEMENT_DRAW_BANDS: LongImplementDrawBands = {
   sling: THROWERS_BANDS.sling,
   atlatl: THROWERS_BANDS.atlatl,
   spongeRammer: FIELD_IMPLEMENTS_BANDS.spongeRammer,

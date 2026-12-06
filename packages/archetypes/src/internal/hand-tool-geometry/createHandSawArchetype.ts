@@ -9,6 +9,7 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { HAND_TOOL_DRAW_BLADE_DEPTH } from "./HAND_TOOL_DRAW_BLADE_DEPTH";
 import { HAND_TOOL_DRAW_GRIP } from "./HAND_TOOL_DRAW_GRIP";
 import type { IHandToolDrawParams } from "./IHandToolDrawParams";
+import type { IHandToolDrawPrepareResult } from "./IHandToolDrawPrepareResult";
 import { prepareHandToolDraw } from "./prepareHandToolDraw";
 
 import { AutoMovieArchetypeHandSaw } from "../../props/AutoMovieArchetypeHandSaw";
@@ -27,17 +28,16 @@ export function createHandSawArchetype(
   const {
     builder,
     d,
-  }: ReturnType<
-    typeof prepareHandToolDraw<AutoMovieArchetypeHandSaw.Affordance>
-  > = prepareHandToolDraw<AutoMovieArchetypeHandSaw.Affordance>(
+  }: IHandToolDrawPrepareResult<"saw", AutoMovieArchetypeHandSaw.Affordance> =
+    prepareHandToolDraw<"saw", AutoMovieArchetypeHandSaw.Affordance>(
     "saw",
     params,
     seed,
   );
-  const length: number = d.length!;
-  const radius: number = d.gripDiameter! / 2;
+  const length: number = d.length;
+  const radius: number = d.gripDiameter / 2;
 
-  const handle: number = length - d.blade!;
+  const handle: number = length - d.blade;
   // A saw's grip runs across its heel, square to the line from the grip to
   // the tooth line's middle (the hang), so the fist thrusts along that line.
   const centre: IAutoMovieVector3 = AutoMovieEngineVector3.create(
@@ -48,7 +48,7 @@ export function createHandSawArchetype(
   const toTeeth: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
     AutoMovieEngineVector3.create(
       0,
-      handle + d.blade! / 2,
+      handle + d.blade / 2,
       HAND_TOOL_DRAW_BLADE_DEPTH / 2,
     ),
     centre,
@@ -86,8 +86,8 @@ export function createHandSawArchetype(
 
   builder.box(
     "blade",
-    AutoMovieEngineVector3.create(0.001, d.blade!, HAND_TOOL_DRAW_BLADE_DEPTH),
-    AutoMovieEngineVector3.create(0, handle + d.blade! / 2, 0),
+    AutoMovieEngineVector3.create(0.001, d.blade, HAND_TOOL_DRAW_BLADE_DEPTH),
+    AutoMovieEngineVector3.create(0, handle + d.blade / 2, 0),
     { color: "#b9bcc0", density: 11 },
   );
   // The heel cheeks close the rigid loop between the grip and the blade root.
@@ -115,14 +115,14 @@ export function createHandSawArchetype(
     frame: AutoMovieArchetypeFrame.facing(
       AutoMovieEngineVector3.create(
         0,
-        handle + d.blade! / 2,
+        handle + d.blade / 2,
         HAND_TOOL_DRAW_BLADE_DEPTH / 2,
       ),
       AutoMovieEngineVector3.create(0, 0, 1),
       AutoMovieEngineVector3.create(0, 1, 0),
     ),
     extent: null,
-    length: d.blade!,
+    length: d.blade,
   });
-  return builder.build(d.mass!);
+  return builder.build(d.mass);
 }

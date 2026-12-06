@@ -1,6 +1,7 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
 import type { ILongImplementDrawParams } from "./ILongImplementDrawParams";
+import type { ILongImplementDrawPrepareResult } from "./ILongImplementDrawPrepareResult";
 import { prepareLongImplementDraw } from "./prepareLongImplementDraw";
 
 import { atlatlThrowers } from "../handheld-accessories/atlatlThrowers";
@@ -21,13 +22,12 @@ export function createStageAtlatlArchetype(
   const {
     builder,
     d,
-  }: ReturnType<
-    typeof prepareLongImplementDraw<AutoMovieArchetypeStageAtlatl.Affordance>
-  > = prepareLongImplementDraw<AutoMovieArchetypeStageAtlatl.Affordance>(
+  }: ILongImplementDrawPrepareResult<"atlatl", AutoMovieArchetypeStageAtlatl.Affordance> =
+    prepareLongImplementDraw<"atlatl", AutoMovieArchetypeStageAtlatl.Affordance>(
     "atlatl",
     params,
     seed,
   );
   atlatlThrowers(builder, d);
-  return builder.build(d.mass!);
+  return builder.build(d.mass);
 }

@@ -1,6 +1,7 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
 import type { ILongImplementDrawParams } from "./ILongImplementDrawParams";
+import type { ILongImplementDrawPrepareResult } from "./ILongImplementDrawPrepareResult";
 import { prepareLongImplementDraw } from "./prepareLongImplementDraw";
 
 import { slingThrowers } from "../handheld-accessories/slingThrowers";
@@ -21,13 +22,12 @@ export function createStageSlingArchetype(
   const {
     builder,
     d,
-  }: ReturnType<
-    typeof prepareLongImplementDraw<AutoMovieArchetypeStageSling.Affordance>
-  > = prepareLongImplementDraw<AutoMovieArchetypeStageSling.Affordance>(
+  }: ILongImplementDrawPrepareResult<"sling", AutoMovieArchetypeStageSling.Affordance> =
+    prepareLongImplementDraw<"sling", AutoMovieArchetypeStageSling.Affordance>(
     "sling",
     params,
     seed,
   );
   slingThrowers(builder, d);
-  return builder.build(d.mass!);
+  return builder.build(d.mass);
 }

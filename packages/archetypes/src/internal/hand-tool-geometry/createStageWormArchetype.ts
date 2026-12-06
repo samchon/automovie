@@ -2,7 +2,8 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
 
 import type { ILongImplementDrawParams } from "./ILongImplementDrawParams";
-import { buildFieldImplement } from "./buildFieldImplement";
+import type { ILongImplementDrawPrepareResult } from "./ILongImplementDrawPrepareResult";
+import { buildWormFieldImplement } from "./buildWormFieldImplement";
 import { prepareLongImplementDraw } from "./prepareLongImplementDraw";
 
 import { AutoMovieArchetypeStageWorm } from "../../props/AutoMovieArchetypeStageWorm";
@@ -21,19 +22,17 @@ export function createStageWormArchetype(
   const {
     builder,
     d,
-  }: ReturnType<
-    typeof prepareLongImplementDraw<AutoMovieArchetypeStageWorm.Affordance>
-  > = prepareLongImplementDraw<AutoMovieArchetypeStageWorm.Affordance>(
-    "worm",
-    params,
-    seed,
-  );
-  buildFieldImplement(
+  }: ILongImplementDrawPrepareResult<"worm", AutoMovieArchetypeStageWorm.Affordance> =
+    prepareLongImplementDraw<"worm", AutoMovieArchetypeStageWorm.Affordance>(
+      "worm",
+      params,
+      seed,
+    );
+  buildWormFieldImplement(
     builder,
-    "worm",
-    d.length!,
-    d.shaftDiameter! / 2,
-    d.mass!,
+    d.length,
+    d.shaftDiameter / 2,
+    d.mass,
   );
-  return builder.build(d.mass!);
+  return builder.build(d.mass);
 }

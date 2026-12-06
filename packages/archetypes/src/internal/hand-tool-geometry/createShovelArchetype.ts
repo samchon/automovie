@@ -8,6 +8,7 @@ import type { ILongImplementDrawParams } from "./ILongImplementDrawParams";
 import { LONG_IMPLEMENT_DRAW_BLADE_WIDTH } from "./LONG_IMPLEMENT_DRAW_BLADE_WIDTH";
 import { LONG_IMPLEMENT_DRAW_D_GRIP } from "./LONG_IMPLEMENT_DRAW_D_GRIP";
 import { groundToolLongImplementDraw } from "./groundToolLongImplementDraw";
+import type { ILongImplementDrawPrepareResult } from "./ILongImplementDrawPrepareResult";
 import { prepareLongImplementDraw } from "./prepareLongImplementDraw";
 
 import { AutoMovieArchetypeShovel } from "../../props/AutoMovieArchetypeShovel";
@@ -26,15 +27,14 @@ export function createShovelArchetype(
   const {
     builder,
     d,
-  }: ReturnType<
-    typeof prepareLongImplementDraw<AutoMovieArchetypeShovel.Affordance>
-  > = prepareLongImplementDraw<AutoMovieArchetypeShovel.Affordance>(
+  }: ILongImplementDrawPrepareResult<"shovel", AutoMovieArchetypeShovel.Affordance> =
+    prepareLongImplementDraw<"shovel", AutoMovieArchetypeShovel.Affordance>(
     "shovel",
     params,
     seed,
   );
-  const radius: number = d.shaftDiameter! / 2;
-  const length: number = d.length!;
+  const radius: number = d.shaftDiameter / 2;
+  const length: number = d.length;
   const top: number = length - 0.1;
 
   groundToolLongImplementDraw(
@@ -83,5 +83,5 @@ export function createShovelArchetype(
     aperture: 2 * radius,
     length: LONG_IMPLEMENT_DRAW_D_GRIP,
   });
-  return builder.build(d.mass!);
+  return builder.build(d.mass);
 }

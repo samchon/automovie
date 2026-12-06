@@ -4,25 +4,26 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
 import type { IThrowersSlingWool } from "./IThrowersSlingWool";
 import type { ThrowersBuilder } from "./ThrowersBuilder";
-import type { ThrowersDrawn } from "./ThrowersDrawn";
+import type { SlingThrowersDrawn } from "./SlingThrowersDrawn";
 import { THROWERS_ESTIMATES } from "./THROWERS_ESTIMATES";
 
 /**
  * Lay a sling: its two cords from the hand down to the pouch, the finger loop
  * and the release knot at the top.
- * Parameter builder: The tool under construction.
- * Parameter d: The tool's dimensions.
+ *
+ * @param builder The tool under construction.
+ * @param d The sling's drawn dimensions.
  */
-export function slingThrowers(builder: ThrowersBuilder, d: ThrowersDrawn): void {
-  const pouch: number = d.pouchLength!;
-  const cord: number = (d.length! - pouch) / 2;
+export function slingThrowers(builder: ThrowersBuilder, d: SlingThrowersDrawn): void {
+  const pouch: number = d.pouchLength;
+  const cord: number = (d.length - pouch) / 2;
   // The hand above the pouch's middle, each cord's read share running straight from a pouch end to it.
   const hand: number = Math.sqrt(cord * cord - (pouch / 2) ** 2);
-  const r: number = d.shaftDiameter! / 2;
+  const r: number = d.shaftDiameter / 2;
   const wool: IThrowersSlingWool = { color: "#a08a6a" };
   builder.box(
     "pouch",
-    AutoMovieEngineVector3.create(d.pouchWidth!, r * 2, pouch),
+    AutoMovieEngineVector3.create(d.pouchWidth, r * 2, pouch),
     AutoMovieEngineVector3.create(0, 0, 0),
     wool,
   );

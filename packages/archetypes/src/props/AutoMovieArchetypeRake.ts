@@ -1,9 +1,9 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 
-import { RAKE_STAGED_SOURCE } from "../internal/hand-tool-geometry/RAKE_STAGED_SOURCE";
+import { RAKE_BANDS } from "../internal/hand-tool-geometry/RAKE_BANDS";
+import { RAKE_UNITS } from "../internal/hand-tool-geometry/RAKE_UNITS";
 import { createRakeArchetype } from "../internal/hand-tool-geometry/createRakeArchetype";
 
 /** Constructs the rake archetype from its recipe. */
@@ -66,32 +66,9 @@ export namespace AutoMovieArchetypeRake {
   /** Units of each dimension. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    length: "m",
-    width: "m",
-    mass: "kg",
-  };
+  > = RAKE_UNITS;
 
   /** Staged bands. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> = {
-    length: AutoMovieArchetypeBand.metres(
-      1.4,
-      1.65,
-      RAKE_STAGED_SOURCE,
-      true,
-    ),
-    width: AutoMovieArchetypeBand.metres(
-      0.3,
-      0.42,
-      RAKE_STAGED_SOURCE,
-      true,
-    ),
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      0.9,
-      1.6,
-      RAKE_STAGED_SOURCE,
-      true,
-    ),
-  };
+  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> =
+    RAKE_BANDS;
 }

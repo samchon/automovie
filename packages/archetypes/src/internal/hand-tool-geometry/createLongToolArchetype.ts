@@ -1,6 +1,16 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
-import { AutoMovieArchetypeLongTool } from "../../props/AutoMovieArchetypeLongTool";
+import type { AutoMovieArchetypeLongTool } from "../../props/AutoMovieArchetypeLongTool";
+import { createBroomArchetype } from "./createBroomArchetype";
+import { createFishingRodArchetype } from "./createFishingRodArchetype";
+import { createForestAxeArchetype } from "./createForestAxeArchetype";
+import { createMopArchetype } from "./createMopArchetype";
+import { createShovelArchetype } from "./createShovelArchetype";
+import { createStageAtlatlArchetype } from "./createStageAtlatlArchetype";
+import { createStageSlingArchetype } from "./createStageSlingArchetype";
+import { createStageSpongeRammerArchetype } from "./createStageSpongeRammerArchetype";
+import { createStageTrailHandspikeArchetype } from "./createStageTrailHandspikeArchetype";
+import { createStageWormArchetype } from "./createStageWormArchetype";
 
 /** Read a saved long implement recipe and call the producer for its kind. */
 export function createLongToolArchetype(
@@ -10,8 +20,27 @@ export function createLongToolArchetype(
   AutoMovieArchetypeLongTool.Affordance,
   AutoMovieArchetypeLongTool.Dimension
 > {
-  const kind: AutoMovieArchetypeLongTool.Kind = params.kind;
-
   // The saved input spans every variant. The selected producer checks its original recipe.
-  return AutoMovieArchetypeLongTool.PRODUCERS[kind](params, seed);
+  switch (params.kind) {
+    case "broom":
+      return createBroomArchetype(params, seed);
+    case "mop":
+      return createMopArchetype(params, seed);
+    case "shovel":
+      return createShovelArchetype(params, seed);
+    case "forestAxe":
+      return createForestAxeArchetype(params, seed);
+    case "fishingRod":
+      return createFishingRodArchetype(params, seed);
+    case "spongeRammer":
+      return createStageSpongeRammerArchetype(params, seed);
+    case "worm":
+      return createStageWormArchetype(params, seed);
+    case "trailHandspike":
+      return createStageTrailHandspikeArchetype(params, seed);
+    case "sling":
+      return createStageSlingArchetype(params, seed);
+    case "atlatl":
+      return createStageAtlatlArchetype(params, seed);
+  }
 }

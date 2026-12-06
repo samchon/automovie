@@ -1,22 +1,23 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
+import type { AtlatlThrowersDrawn } from "./AtlatlThrowersDrawn";
 import type { ThrowersBuilder } from "./ThrowersBuilder";
-import type { ThrowersDrawn } from "./ThrowersDrawn";
 import { THROWERS_ESTIMATES } from "./THROWERS_ESTIMATES";
 
 /**
  * Lay an atlatl: a flat shaft from its butt to its spur end, the handle at
  * the butt and the spur near the far end.
- * Parameter builder: The tool under construction.
- * Parameter d: The tool's dimensions.
+ *
+ * @param builder The tool under construction.
+ * @param d The atlatl's drawn dimensions.
  */
-export function atlatlThrowers(builder: ThrowersBuilder, d: ThrowersDrawn): void {
-  const length: number = d.length!;
-  const grip: number = d.gripSetback!;
+export function atlatlThrowers(builder: ThrowersBuilder, d: AtlatlThrowersDrawn): void {
+  const length: number = d.length;
+  const grip: number = d.gripSetback;
   builder.box(
     "shaft",
-    AutoMovieEngineVector3.create(d.width!, length, THROWERS_ESTIMATES.thickness),
+    AutoMovieEngineVector3.create(d.width, length, THROWERS_ESTIMATES.thickness),
     AutoMovieEngineVector3.create(0, length / 2, 0),
     { color: "#8a6a45" },
   );
@@ -41,7 +42,7 @@ export function atlatlThrowers(builder: ThrowersBuilder, d: ThrowersDrawn): void
     frame: AutoMovieArchetypeFrame.facing(
       AutoMovieEngineVector3.create(
         0,
-        length - d.spurSetback!,
+        length - d.spurSetback,
         THROWERS_ESTIMATES.thickness / 2,
       ),
       AutoMovieEngineVector3.create(0, -1, 0),

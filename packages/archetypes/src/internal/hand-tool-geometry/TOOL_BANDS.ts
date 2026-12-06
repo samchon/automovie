@@ -1,7 +1,6 @@
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
-import type { AutoMovieArchetypeTool } from "../../props/AutoMovieArchetypeTool";
+import type { HandToolDrawBands } from "./HandToolDrawBands";
 import { PRIMING_WIRE } from "./PRIMING_WIRE";
 import { TOOL_FORK_SOURCE } from "./TOOL_FORK_SOURCE";
 import { TOOL_HAMMER_SOURCE } from "./TOOL_HAMMER_SOURCE";
@@ -20,14 +19,7 @@ import { TOOL_SPOON_SOURCE } from "./TOOL_SPOON_SOURCE";
  * kilograms, read only as `createTool.BANDS`; every band names its source, and
  * one not read at its primary source is provisional.
  */
-export const TOOL_BANDS: Readonly<
-  Record<
-    AutoMovieArchetypeTool.Kind,
-    Readonly<
-      Partial<Record<AutoMovieArchetypeTool.Dimension, IAutoMovieArchetypeBand>>
-    >
-  >
-> = {
+export const TOOL_BANDS: HandToolDrawBands = {
   hammer: {
     length: AutoMovieArchetypeBand.metres(
       13 * AutoMovieArchetypeUnits.INCH,

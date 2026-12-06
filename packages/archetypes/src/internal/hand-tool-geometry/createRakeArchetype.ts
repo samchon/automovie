@@ -8,7 +8,9 @@ import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDraw
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
-import { AutoMovieArchetypeRake } from "../../props/AutoMovieArchetypeRake";
+import type { AutoMovieArchetypeRake } from "../../props/AutoMovieArchetypeRake";
+import { RAKE_BANDS } from "./RAKE_BANDS";
+import { RAKE_UNITS } from "./RAKE_UNITS";
 
 /**
  * A garden rake or a hoe: a crosswise head on a long handle, pulled along the
@@ -24,13 +26,12 @@ export function createRakeArchetype(
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeRake.Dimension> =
     new AutoMovieArchetypeDrawSession(
       "rake",
-      AutoMovieArchetypeRake.UNITS,
+      RAKE_UNITS,
       seed,
       params,
     );
-  const d: Record<AutoMovieArchetypeRake.Dimension, number> = draw.dimensions(
-    AutoMovieArchetypeRake.BANDS,
-  );
+  const d: Record<AutoMovieArchetypeRake.Dimension, number> =
+    draw.dimensions(RAKE_BANDS);
   const hoe: boolean = params.kind === "hoe";
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeRake.Affordance,

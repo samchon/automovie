@@ -14,15 +14,16 @@ import type { ForestAxeDrawn } from "./ForestAxeDrawn";
  * the handle's length below the head, weighs the read handle mass: d = sqrt(4
  * m / (pi rho L)); the head and the handle carry their read masses as
  * shares.
- * Parameter builder: The long tool's builder.
- * Parameter d: The drawn dimensions: the length, the edge, the head's length and
- * mass, and the mass.
+ *
+ * @param builder The long tool's builder.
+ * @param d The drawn dimensions: the length, the edge, the head's length and
+ *   mass, and the mass.
  */
 export function buildForestAxe(builder: ForestAxeBuilder, d: ForestAxeDrawn): void {
-  const length: number = d.length!;
-  const edge: number = d.edge!;
-  const head: number = d.headLength!;
-  const handle: number = d.mass! - d.headMass!;
+  const length: number = d.length;
+  const edge: number = d.edge;
+  const head: number = d.headLength;
+  const handle: number = d.mass - d.headMass;
   const shaft: number = Math.sqrt(
     handle / (Math.PI * FOREST_AXE_HICKORY * (length - edge)),
   );
@@ -31,7 +32,7 @@ export function buildForestAxe(builder: ForestAxeBuilder, d: ForestAxeDrawn): vo
     "head",
     AutoMovieEngineVector3.create(FOREST_AXE_HEAD_THICKNESS, edge, head),
     AutoMovieEngineVector3.create(0, edge / 2, head / 2 - shaft),
-    { color: "#6c7076", share: d.headMass! / d.mass! },
+    { color: "#6c7076", share: d.headMass / d.mass },
   );
   builder.affordance({
     id: "face",
@@ -50,7 +51,7 @@ export function buildForestAxe(builder: ForestAxeBuilder, d: ForestAxeDrawn): vo
     shaft,
     AutoMovieEngineVector3.create(0, edge, 0),
     AutoMovieEngineVector3.create(0, length, 0),
-    { color: "#b98d5b", share: handle / d.mass! },
+    { color: "#b98d5b", share: handle / d.mass },
   );
   builder.affordance({
     id: "shaft",

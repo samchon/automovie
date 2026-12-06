@@ -6,6 +6,7 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
 import type { IHandToolDrawParams } from "./IHandToolDrawParams";
 import { handleHandToolDraw } from "./handleHandToolDraw";
+import type { IHandToolDrawPrepareResult } from "./IHandToolDrawPrepareResult";
 import { prepareHandToolDraw } from "./prepareHandToolDraw";
 
 import { AutoMovieArchetypeHammer } from "../../props/AutoMovieArchetypeHammer";
@@ -24,15 +25,14 @@ export function createHammerArchetype(
   const {
     builder,
     d,
-  }: ReturnType<
-    typeof prepareHandToolDraw<AutoMovieArchetypeHammer.Affordance>
-  > = prepareHandToolDraw<AutoMovieArchetypeHammer.Affordance>(
+  }: IHandToolDrawPrepareResult<"hammer", AutoMovieArchetypeHammer.Affordance> =
+    prepareHandToolDraw<"hammer", AutoMovieArchetypeHammer.Affordance>(
     "hammer",
     params,
     seed,
   );
-  const length: number = d.length!;
-  const radius: number = d.gripDiameter! / 2;
+  const length: number = d.length;
+  const radius: number = d.gripDiameter / 2;
 
   const handle: number = length - 0.03;
   handleHandToolDraw(builder, handle, radius, { atButt: true });
@@ -54,5 +54,5 @@ export function createHammerArchetype(
     ),
     extent: null,
   });
-  return builder.build(d.mass!);
+  return builder.build(d.mass);
 }

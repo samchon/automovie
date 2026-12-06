@@ -1,18 +1,13 @@
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
-import type { AutoMovieArchetypeLongTool } from "../../props/AutoMovieArchetypeLongTool";
 import { FOREST_AXE_FOREST_AXE_SHOP_SOURCE } from "./FOREST_AXE_FOREST_AXE_SHOP_SOURCE";
 import { FOREST_AXE_FOREST_AXE_SOURCE } from "./FOREST_AXE_FOREST_AXE_SOURCE";
+import type { LongImplementDrawBands } from "./LongImplementDrawBands";
 
 /**
  * The forest axe's bands; it has no drawn shaft diameter.
  */
-export const FOREST_AXE_BANDS: Readonly<
-  Partial<
-    Record<AutoMovieArchetypeLongTool.Dimension, IAutoMovieArchetypeBand>
-  >
-> = {
+export const FOREST_AXE_BANDS: LongImplementDrawBands["forestAxe"] = {
   length: AutoMovieArchetypeBand.metres(
     25 * AutoMovieArchetypeUnits.INCH,
     0.65,

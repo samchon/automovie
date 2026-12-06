@@ -2,7 +2,8 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
 
 import type { ILongImplementDrawParams } from "./ILongImplementDrawParams";
-import { buildFieldImplement } from "./buildFieldImplement";
+import type { ILongImplementDrawPrepareResult } from "./ILongImplementDrawPrepareResult";
+import { buildTrailHandspikeFieldImplement } from "./buildTrailHandspikeFieldImplement";
 import { prepareLongImplementDraw } from "./prepareLongImplementDraw";
 
 import { AutoMovieArchetypeStageTrailHandspike } from "../../props/AutoMovieArchetypeStageTrailHandspike";
@@ -18,20 +19,12 @@ export function createStageTrailHandspikeArchetype(
   const {
     builder,
     d,
-  }: ReturnType<
-    typeof prepareLongImplementDraw<AutoMovieArchetypeStageTrailHandspike.Affordance>
-  > =
-    prepareLongImplementDraw<AutoMovieArchetypeStageTrailHandspike.Affordance>(
+  }: ILongImplementDrawPrepareResult<"trailHandspike", AutoMovieArchetypeStageTrailHandspike.Affordance> =
+    prepareLongImplementDraw<"trailHandspike", AutoMovieArchetypeStageTrailHandspike.Affordance>(
       "trailHandspike",
       params,
       seed,
     );
-  buildFieldImplement(
-    builder,
-    "trailHandspike",
-    d.length!,
-    d.shaftDiameter! / 2,
-    d.mass!,
-  );
-  return builder.build(d.mass!);
+  buildTrailHandspikeFieldImplement(builder, d.length);
+  return builder.build(d.mass);
 }

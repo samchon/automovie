@@ -3,6 +3,7 @@ import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDraw
 
 import type { ILongImplementDrawModel } from "./ILongImplementDrawModel";
 import type { LongImplementDrawAffordance } from "./LongImplementDrawAffordance";
+import type { LongImplementDrawBands } from "./LongImplementDrawBands";
 import type { LongImplementDrawKind } from "./LongImplementDrawKind";
 import type { ILongImplementDrawParams } from "./ILongImplementDrawParams";
 import type { ILongImplementDrawPrepareResult } from "./ILongImplementDrawPrepareResult";
@@ -14,20 +15,24 @@ import { LONG_IMPLEMENT_DRAW_MODELS } from "./LONG_IMPLEMENT_DRAW_MODELS";
 
 /**
  * Prepare an empty builder and the previously recorded longTool dimensions.
- * Parameter params: Fixed dimensions in metres or kilograms, an optional scene
- * ID, and a model where the saved recipe has one.
- * Parameter seed: The seed that draws the saved dimensions and model, or
- * undefined for the original defaults.
- * Parameter kind: The saved kind whose recipe is used.
- * Returns: The builder and dimensions the named producer reads.
- * When the model or a fixed parameter
- * lies outside its admitted recipe.
+ *
+ * @param params Fixed dimensions in metres or kilograms, an optional scene ID,
+ *   and a model where the saved recipe has one.
+ * @param seed The seed that draws the saved dimensions and model, or undefined
+ *   for the original defaults.
+ * @param kind The saved kind whose recipe is used.
+ * @returns The builder and dimensions the named producer reads.
+ * @throws {AutoMovieArchetypeRefusal} When the model or a fixed parameter lies
+ *   outside its admitted recipe.
  */
-export function prepareLongImplementDraw<Id extends LongImplementDrawAffordance>(
-  kind: LongImplementDrawKind,
+export function prepareLongImplementDraw<
+  Kind extends LongImplementDrawKind,
+  Id extends LongImplementDrawAffordance,
+>(
+  kind: Kind,
   params: Omit<ILongImplementDrawParams, "kind">,
   seed?: number,
-): ILongImplementDrawPrepareResult<Id> {
+): ILongImplementDrawPrepareResult<Kind, Id> {
   const draw: AutoMovieArchetypeDrawSession<LongImplementDrawDimension> =
     new AutoMovieArchetypeDrawSession<LongImplementDrawDimension>(
       "longTool",
@@ -35,7 +40,7 @@ export function prepareLongImplementDraw<Id extends LongImplementDrawAffordance>
       seed,
       params,
     );
-  const drawn: Partial<Record<LongImplementDrawDimension, number>> = draw.dimensions(
+  const drawn: AutoMovieArchetypeDrawSession.Dimensions<LongImplementDrawBands[Kind]> = draw.dimensions(
     LONG_IMPLEMENT_DRAW_BANDS[kind],
     LONG_IMPLEMENT_DRAW_BANDS,
   );
@@ -45,7 +50,7 @@ export function prepareLongImplementDraw<Id extends LongImplementDrawAffordance>
     params.model,
     LONG_IMPLEMENT_DRAW_MODELS[kind],
   );
-  const d: Partial<Record<LongImplementDrawDimension, number>> = {
+  const d: ILongImplementDrawPrepareResult<Kind, Id>["d"] = {
     ...drawn,
     ...model.figures,
   };

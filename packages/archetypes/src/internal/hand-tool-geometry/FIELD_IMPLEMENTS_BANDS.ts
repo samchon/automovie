@@ -1,24 +1,17 @@
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
-import type { AutoMovieArchetypeLongTool } from "../../props/AutoMovieArchetypeLongTool";
 import { FIELD_IMPLEMENTS_HANDSPIKE } from "./FIELD_IMPLEMENTS_HANDSPIKE";
 import { FIELD_IMPLEMENTS_SOURCE } from "./FIELD_IMPLEMENTS_SOURCE";
 import { FIELD_IMPLEMENTS_SPONGE_RAMMER } from "./FIELD_IMPLEMENTS_SPONGE_RAMMER";
 import { FIELD_IMPLEMENTS_WORM } from "./FIELD_IMPLEMENTS_WORM";
+import type { LongImplementDrawBands } from "./LongImplementDrawBands";
 
 /**
  * Each implement's bands: its read length, its staff where it has one, and
  * its weight; a handspike's diameter follows from its read tapers instead.
  */
-export const FIELD_IMPLEMENTS_BANDS: Readonly<
-  Record<
-    "spongeRammer" | "worm" | "trailHandspike",
-    Readonly<
-      Partial<
-        Record<AutoMovieArchetypeLongTool.Dimension, IAutoMovieArchetypeBand>
-      >
-    >
-  >
+export const FIELD_IMPLEMENTS_BANDS: Pick<
+  LongImplementDrawBands,
+  "spongeRammer" | "worm" | "trailHandspike"
 > = {
   spongeRammer: {
     length: AutoMovieArchetypeBand.metres(

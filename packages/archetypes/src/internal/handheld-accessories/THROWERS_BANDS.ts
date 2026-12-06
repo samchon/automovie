@@ -1,7 +1,6 @@
 import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
-import type { AutoMovieArchetypeLongTool } from "../../props/AutoMovieArchetypeLongTool";
 import { THROWERS_BASKETMAKER_SOURCE } from "./THROWERS_BASKETMAKER_SOURCE";
 import { THROWERS_FINNEY_SOURCE } from "./THROWERS_FINNEY_SOURCE";
 import { THROWERS_PETTIGREW_SOURCE } from "./THROWERS_PETTIGREW_SOURCE";
@@ -11,16 +10,20 @@ import { THROWERS_SKOV_SOURCE } from "./THROWERS_SKOV_SOURCE";
  * The bands of a sling and an atlatl, each a read figure or a measured
  * spread, the unread masses estimates.
  */
-export const THROWERS_BANDS: Readonly<
-  Record<
-    "sling" | "atlatl",
-    Readonly<
-      Partial<
-        Record<AutoMovieArchetypeLongTool.Dimension, IAutoMovieArchetypeBand>
-      >
+export const THROWERS_BANDS: Readonly<{
+  sling: Readonly<
+    Record<
+      "length" | "shaftDiameter" | "pouchLength" | "pouchWidth" | "launchSpeed" | "mass",
+      IAutoMovieArchetypeBand
     >
-  >
-> = {
+  >;
+  atlatl: Readonly<
+    Record<
+      "length" | "width" | "spurSetback" | "gripSetback" | "launchSpeed" | "mass",
+      IAutoMovieArchetypeBand
+    >
+  >;
+}> = {
   sling: {
     length: AutoMovieArchetypeBand.metres(1.78, 1.78, THROWERS_FINNEY_SOURCE),
     shaftDiameter: AutoMovieArchetypeBand.metres(
