@@ -35,7 +35,7 @@ describe("varyHumanQuantity", async () => {
       key: "test.scattered",
       novice: 10,
       elite: 10,
-      scatter: { novice: 0.1, elite: 0.1 },
+      scatter: [0.1, 0.1],
       unit: "m",
       source,
     };

@@ -20,7 +20,7 @@ describe("human-trace-path-layout/aperture", async () => {
     affordances: [
       {
         id: "rim",
-        kind: "opening",
+        kind: "aperture",
         frame: { translation: { x: 0, y: 0.2, z: 0 }, rotation: identity, scale: { x: 1, y: 1, z: 1 } },
         extent: null,
         aperture: 0.14,

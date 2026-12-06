@@ -9,9 +9,9 @@ describe("place-human-simulation-colliders/prepareFrame", () => {
     const obstacle: IAutoMovieMotionHumanObstacle = {
       id: "wall",
       footprint: [
-        { x: 0, z: 0 },
-        { x: 1, z: 0 },
-        { x: 1, z: 1 },
+        { x: 0, y: 0, z: 0 },
+        { x: 1, y: 0, z: 0 },
+        { x: 1, y: 0, z: 1 },
       ],
       height: 2,
     };
@@ -26,12 +26,12 @@ describe("place-human-simulation-colliders/prepareFrame", () => {
     const obstacle: IAutoMovieMotionHumanObstacle = {
       id: "cart",
       footprint: [
-        { x: 0, z: 0 },
-        { x: 1, z: 0 },
-        { x: 1, z: 1 },
+        { x: 0, y: 0, z: 0 },
+        { x: 1, y: 0, z: 0 },
+        { x: 1, y: 0, z: 1 },
       ],
       height: 1,
-      motion: (t: number) => ({ position: { x: 2 * t, z: -t }, yaw: 90 * t }),
+      motion: (t: number) => ({ position: { x: 2 * t, y: 0, z: -t }, yaw: 90 * t }),
     };
     const at = prepareFrame(obstacle);
     const frame = at(1);

@@ -64,7 +64,7 @@ describe("prepareHumanSoftBoundaryBones", async () => {
     const anchored: IAutoMovieIndexedSoftCloth = {
       ...DOMAIN,
       anchors: [
-        { particle: 0, binding: { kind: "actor-bone", actor: "actor", bone: "head", offset: { x: 0, y: 0, z: 0 } } },
+        { id: "a0", particle: 0, position: { x: 0, y: 0, z: 0 }, binding: { kind: "actor-bone", actor: "actor", bone: "head", offset: { x: 0, y: 0, z: 0 } } },
       ],
     };
     const bones = prepareHumanSoftBoundaryBones(state, anchored, [], 2, 0.5)("actor");

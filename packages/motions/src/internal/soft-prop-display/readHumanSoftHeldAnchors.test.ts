@@ -33,11 +33,11 @@ describe("readHumanSoftHeldAnchors", () => {
     const domain: IAutoMovieIndexedSoftCloth = {
       ...BASE_DOMAIN,
       anchors: [
-        { particle: 0, binding: { kind: "node", node: "hook", offset: { x: 0, y: 0, z: 0 } } },
-        { particle: 1, binding: { kind: "actor-bone", actor: "a", bone: "head", offset: { x: 0, y: 0, z: 0 } } },
-        { particle: 2, binding: { kind: "actor-bone", actor: "a", bone: "rightHand", offset: { x: 0, y: 0, z: 0 } } },
-        { particle: 3 },
-        { particle: 4, binding: { kind: "actor-bone", actor: "b", bone: "leftHand", offset: { x: 0, y: 0, z: 0 } } },
+        { id: "a0", particle: 0, position: { x: 0, y: 0, z: 0 }, binding: { kind: "node", node: "hook", offset: { x: 0, y: 0, z: 0 } } },
+        { id: "a1", particle: 1, position: { x: 0, y: 0, z: 0 }, binding: { kind: "actor-bone", actor: "a", bone: "head", offset: { x: 0, y: 0, z: 0 } } },
+        { id: "a2", particle: 2, position: { x: 0, y: 0, z: 0 }, binding: { kind: "actor-bone", actor: "a", bone: "rightHand", offset: { x: 0, y: 0, z: 0 } } },
+        { id: "a3", particle: 3, position: { x: 0, y: 0, z: 0 } },
+        { id: "a4", particle: 4, position: { x: 0, y: 0, z: 0 }, binding: { kind: "actor-bone", actor: "b", bone: "leftHand", offset: { x: 0, y: 0, z: 0 } } },
       ],
     };
     assert.deepEqual(readHumanSoftHeldAnchors(domain), [

@@ -14,7 +14,7 @@ describe("prepare-human-trace-timed/sized", async () => {
       context,
       {
         type: "circle",
-        radius: { type: "site", entity: "pot", site: "rim" },
+        radius: { site: { type: "site", entity: "pot", site: "rim" }, measure: "radius" },
         turns: 1,
       },
       1.2,

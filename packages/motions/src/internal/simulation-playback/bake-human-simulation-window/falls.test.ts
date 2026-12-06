@@ -17,7 +17,7 @@ describe("bake-human-simulation-window/falls", async () => {
         ...baseSegment.motion,
         contacts: [
           {
-            part: "hips",
+            part: "back",
             kind: "lie",
             start: 0.5,
             end: 1,

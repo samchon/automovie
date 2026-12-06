@@ -12,13 +12,13 @@ describe("step/limbOf", () => {
     assert.equal(limbOf({ type: "foot", side: "right" }, holds), "rightLeg");
     assert.equal(limbOf({ type: "knee", side: "left" }, holds), "leftLeg");
     assert.equal(limbOf({ type: "shin", side: "right" }, holds), "rightLeg");
-    assert.equal(limbOf({ type: "held", prop: "mug", surface: "grip" }, holds), "leftArm");
-    assert.equal(limbOf({ type: "held", prop: "key", surface: "grip" }, holds), "rightArm");
+    assert.equal(limbOf({ type: "held", prop: "mug", site: "grip" }, holds), "leftArm");
+    assert.equal(limbOf({ type: "held", prop: "key", site: "grip" }, holds), "rightArm");
   });
 
   test("refuses unheld props and trunk/head/worn effectors on the goals axis", () => {
     for (const effector of [
-      { type: "held", prop: "unheld", surface: "grip" } as const,
+      { type: "held", prop: "unheld", site: "grip" } as const,
       { type: "head" } as const,
       { type: "pelvis" } as const,
       { type: "chest" } as const,

@@ -15,7 +15,7 @@ describe("prepareVaryHumanVariationPlace", async () => {
     height: 0.6,
     range: 0.7,
     lateral: 0.3,
-    facing: "forward",
+    facing: "performer",
   };
 
   test("returns the input record unchanged by reference when no variation source is given", () => {

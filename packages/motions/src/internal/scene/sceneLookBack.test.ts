@@ -40,7 +40,7 @@ describe("sceneLookBack", () => {
 
   test("overlays a head-only look over walk or run for a glance", () => {
     for (const kind of ["walk", "run"] as const) {
-      const chain = sceneLookBack(AutoMovieMotionHumanChain.subject("actor"), {
+      const chain: AutoMovieMotionHumanChain = sceneLookBack(AutoMovieMotionHumanChain.subject("actor"), {
         type: "glance",
         target: TARGET,
         travel:

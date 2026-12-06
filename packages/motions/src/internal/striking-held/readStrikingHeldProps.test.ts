@@ -29,13 +29,13 @@ describe("readStrikingHeldProps", async () => {
       held: {
         side: "right",
         prop: "stick",
-        grip: "handle",
+        grip: "power",
         offset: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
       },
     };
     const holds = readStrikingHeldProps(context, heldTool);
     assert.equal(holds.length, 1);
     assert.equal(holds[0]!.prop, "stick");
-    assert.equal(holds[0]!.hand, "right");
+    assert.equal(holds[0]!.side, "right");
   });
 });

@@ -20,6 +20,7 @@ function sphere(id: string, radius: number): IAutoMoviePhysicalShape {
 function placed(slot: number, shape: IAutoMoviePhysicalShape, position: IAutoMovieVector3): ISeatedAnkleCrossShape {
   const pose = { position, rotation: IDENTITY };
   return {
+    bone: "leftUpperLeg",
     slot,
     shape,
     pose,

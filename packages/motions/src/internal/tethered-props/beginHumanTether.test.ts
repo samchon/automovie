@@ -10,7 +10,7 @@ describe("beginHumanTether", async () => {
     fixed: true,
     frame: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
     points: {},
-    tracks: [{ articulation: "crank", sample: (t: number): number => t }],
+    tracks: [{ articulation: "crank", start: 0, travel: (t: number): number => t }],
   };
   const { state } = await standingPerformanceState([tracked]);
 

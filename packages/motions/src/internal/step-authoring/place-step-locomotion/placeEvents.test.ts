@@ -20,7 +20,6 @@ function stage(
 ): IStepLocomotionStage {
   return {
     start,
-    end,
     plan: {
       end: end - start,
       events: [...events],

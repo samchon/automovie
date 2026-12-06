@@ -22,7 +22,7 @@ describe("reachHumanSimulation", async () => {
 
   test("expands the segment bounding box by stature plus coasting margin while keeping the floor at minimum.y", () => {
     // 2 steps at 2 Hz => duration = 1 s; root moves from x=0 to x=1 to x=2 => max speed = 2 m/s.
-    const targets: readonly Record<string, IAutoMovieRigidTransform>[] = [
+    const targets: Record<string, IAutoMovieRigidTransform>[] = [
       { hips: { position: { x: 0, y: 1, z: 0 }, rotation: IDENTITY } },
       { hips: { position: { x: 1, y: 1, z: 0 }, rotation: IDENTITY } },
       { hips: { position: { x: 2, y: 1, z: 0 }, rotation: IDENTITY } },

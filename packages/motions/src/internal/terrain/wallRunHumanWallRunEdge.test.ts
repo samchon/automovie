@@ -20,7 +20,7 @@ describe("wallRunHumanWallRunEdge", async () => {
     affordances: [
       {
         id: "crest",
-        kind: "edge",
+        kind: "ledge",
         frame: { translation: { x: 0, y: 2.2, z: -0.1 }, rotation: identity, scale: { x: 1, y: 1, z: 1 } },
         extent: null,
       },

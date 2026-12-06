@@ -36,7 +36,7 @@ describe("prepareHumanPerformanceSoftBoundary", async () => {
       maxSteps: 4,
     },
     anchors: [
-      { particle: 0, binding: { kind: "node", node: "hook", offset: { x: 0.5, y: 0, z: 0 } } },
+      { id: "a0", particle: 0, position: { x: 0, y: 0, z: 0 }, binding: { kind: "node", node: "hook", offset: { x: 0.5, y: 0, z: 0 } } },
     ],
     states: [],
     colliders: [

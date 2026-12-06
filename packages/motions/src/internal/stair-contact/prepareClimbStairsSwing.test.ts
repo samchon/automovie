@@ -11,6 +11,7 @@ describe("prepareClimbStairsSwing", () => {
   const framed = {
     point: (p: IAutoMovieVector3): IAutoMovieVector3 => p,
     local: (p: IAutoMovieVector3): IAutoMovieVector3 => p,
+    direction: (v: IAutoMovieVector3): IAutoMovieVector3 => v,
   };
 
   test("lifts before advancing forward and clears the stair riser within corner rounding", () => {

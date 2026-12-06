@@ -25,7 +25,10 @@ const CLOTH: IAutoMovieIndexedSoftCloth = {
     referenceSpeed: 1,
     maxSteps: 10,
   },
-  anchors: [{ particle: 0 }, { particle: 1 }],
+  anchors: [
+    { id: "a0", particle: 0, position: { x: 0, y: 1, z: 0 } },
+    { id: "a1", particle: 1, position: { x: 1, y: 1, z: 0 } },
+  ],
   states: [],
   colliders: [],
   wind: null,
@@ -92,7 +95,10 @@ describe("prepareSettlement", async () => {
       place: (k: number) => ({ x: 0, y: 1 + 0.2 * k, z: 0 }),
     });
     const result = settlement.finish(2);
-    assert.deepEqual(result.hands, [{ person: "actor", side: "right" }]);
+    assert.deepEqual(
+      result.hands.map(({ person, side, particle }) => ({ person, side, particle })),
+      [{ person: "actor", side: "right", particle: 0 }],
+    );
     // Particle 0 was moved by the replacing grip to y = 1.4 at step 2.
     assert.ok(Math.abs(result.steps[2]![1]! - 1.4) < 1e-12);
   });

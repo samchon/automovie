@@ -8,7 +8,7 @@ describe("throwing release", async () => {
   const body = await humanFixtureBody("m-average");
 
   test("refuses on affordance/hand when the requested hand holds nothing and no launch prop is given", () => {
-    const context = motionActionContext(body, { hand: "left" });
+    const context = motionActionContext(body, { hand: "left" as const });
     assert.throws(
       () => release(context),
       (error: unknown): boolean =>

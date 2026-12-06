@@ -25,7 +25,7 @@ const DOMAIN: IAutoMovieIndexedSoftCloth = {
     maxSteps: 4,
   },
   anchors: [
-    { particle: 0, binding: { kind: "actor-bone", actor: "actor", bone: "leftHand", offset: { x: 0, y: 0, z: 0 } } },
+    { id: "a0", particle: 0, position: { x: 0, y: 0, z: 0 }, binding: { kind: "actor-bone", actor: "actor", bone: "leftHand", offset: { x: 0, y: 0, z: 0 } } },
   ],
   states: [],
   colliders: [],

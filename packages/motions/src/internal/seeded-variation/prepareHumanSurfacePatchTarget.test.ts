@@ -73,7 +73,7 @@ describe("prepareHumanSurfacePatchTarget", async () => {
   test("resolves a seeded placement into a reproducible offset inside the radius disc", () => {
     const drawn = prepareHumanSurfacePatchTarget(context, {
       of: WORLD_TARGET,
-      placement: { type: "seeded", radius: 0.08, series: "hit-patch" },
+      placement: { type: "draw", radius: 0.08, series: "hit-patch" },
     });
     assert.equal(drawn.type, "surfacePatch");
     if (drawn.type !== "surfacePatch" || drawn.placement.type !== "offset") return;
@@ -81,7 +81,7 @@ describe("prepareHumanSurfacePatchTarget", async () => {
     assert.deepEqual(
       prepareHumanSurfacePatchTarget(context, {
         of: WORLD_TARGET,
-        placement: { type: "seeded", radius: 0.08, series: "hit-patch" },
+        placement: { type: "draw", radius: 0.08, series: "hit-patch" },
       }),
       drawn,
     );

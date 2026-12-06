@@ -8,8 +8,8 @@ describe("humanResolveBend", async () => {
   const upperArm: number = body.measure.upperArm;
 
   test("scales named ARM preset shares by upperArm length and adds extra outward share", () => {
-    const preset = AutoMovieMotionHumanBend.ARM.natural;
-    const base = humanResolveBend(body, "natural");
+    const preset = AutoMovieMotionHumanBend.ARM.hang;
+    const base = humanResolveBend(body, "hang");
     assert.deepEqual(base.shares, preset);
     assert.ok(Math.abs(base.metres.x - preset.out * upperArm) < 1e-12);
     assert.ok(Math.abs(base.metres.y - preset.up * upperArm) < 1e-12);

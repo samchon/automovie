@@ -21,7 +21,7 @@ describe("turnCenter", async () => {
 
   test("returns undefined when face is absent or facing overrides path", () => {
     assert.equal(turnCenter(context, { mode: "walk" }, pathOf(0)), undefined);
-    assert.equal(turnCenter(context, { mode: "walk", face: 90, facing: { yaw: 45 } }, pathOf(0)), undefined);
+    assert.equal(turnCenter(context, { mode: "walk", face: 90, facing: { type: "yaw", yaw: 45 } }, pathOf(0)), undefined);
   });
 
   test("returns ankle middle for a zero-length path or a single waypoint within SITE tolerance", () => {

@@ -20,31 +20,31 @@ describe("prepareHumanTargetGridNearest", async () => {
     const point = {
       x: 1 + HUMAN_TARGET_GRID_LATERALS.outside * m.shoulderHalfWidth,
       y: heightOf("shoulder") * m.stature,
-      z: 2 + HUMAN_TARGET_GRID_DISTANCES.reach * arm,
+      z: 2 + HUMAN_TARGET_GRID_DISTANCES.far * arm,
     };
     assert.deepEqual(leftReader(posture, point), {
       height: "shoulder",
       lateral: "outside",
-      distance: "reach",
+      distance: "far",
     });
     // For the right hand, +X is across the body (opposite lateral sign).
     const rightPlace = rightReader(posture, point);
     assert.equal(rightPlace.height, "shoulder");
-    assert.equal(rightPlace.distance, "reach");
+    assert.equal(rightPlace.distance, "far");
     assert.notEqual(rightPlace.lateral, "outside");
   });
 
   test("rotates world points into a turned posture heading before classifying", () => {
     const reader = prepareHumanTargetGridNearest(body, "left");
-    // Yaw = 90 deg faces +X; a point ahead along +X is at distance 'reach' and lateral 'center'.
+    // Yaw = 90 deg faces +X; a point ahead along +X is at distance 'far' and lateral 'centre'.
     const place = reader(
       { root: { x: 0, y: 0.9, z: 0 }, yaw: 90 },
-      { x: HUMAN_TARGET_GRID_DISTANCES.reach * arm, y: heightOf("waist") * m.stature, z: 0 },
+      { x: HUMAN_TARGET_GRID_DISTANCES.far * arm, y: heightOf("waist") * m.stature, z: 0 },
     );
     assert.deepEqual(place, {
       height: "waist",
-      lateral: "center",
-      distance: "reach",
+      lateral: "centre",
+      distance: "far",
     });
   });
 });

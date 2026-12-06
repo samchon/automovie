@@ -25,7 +25,10 @@ const CLOTH: IAutoMovieIndexedSoftCloth = {
     referenceSpeed: 1,
     maxSteps: 10,
   },
-  anchors: [{ particle: 0 }, { particle: 1 }],
+  anchors: [
+    { id: "a0", particle: 0, position: { x: 0, y: 1, z: 0 } },
+    { id: "a1", particle: 1, position: { x: 1, y: 1, z: 0 } },
+  ],
   states: [],
   colliders: [],
   wind: null,

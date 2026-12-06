@@ -10,6 +10,8 @@ describe("humanSwordThrustRoll", async () => {
 
   test("spans symmetric 0..180 deg with angular resolution yielding 1 mm tip arc at hand length", () => {
     const axis = humanSwordThrustRoll(body);
+    assert.ok("from" in axis);
+    if (!("from" in axis)) return;
     assert.equal(axis.from, 0);
     assert.equal(axis.to, 180);
     assert.equal(axis.unit, "deg");

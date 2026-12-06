@@ -15,10 +15,13 @@ test("lowers only a bowling throw from the floor", () => {
           name: "walk",
           posture: () => context.entry.posture,
           frame: () => ({
-            position: { x: 0, y: 0, z: 0 },
-            rotation: { x: 0, y: 0, z: 0, w: 1 },
+            transform: {
+              position: { x: 0, y: 0, z: 0 },
+              rotation: { x: 0, y: 0, z: 0, w: 1 },
+            },
             velocity: { x: 0, y: 0, z: 0 },
-            angular: { x: 0, y: 0, z: 0 },
+            angularVelocity: { x: 0, y: 0, z: 0 },
+            acceleration: { x: 0, y: 0, z: 0 },
           }),
         },
       },
