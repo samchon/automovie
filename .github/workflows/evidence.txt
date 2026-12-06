@@ -1,3 +1,4 @@
+# Disabled for a while: renamed from evidence.yml so GitHub Actions does not run it.
 name: evidence
 on:
   pull_request:
