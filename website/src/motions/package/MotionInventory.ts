@@ -39,8 +39,6 @@ import { mimedHandToFacePhone } from "../../../../packages/motions/src/internal/
 import { prepareRubEyes } from "../../../../packages/motions/src/internal/face-gestures/prepareRubEyes";
 import { prepareSeatedShift } from "../../../../packages/motions/src/internal/seated-transitions/prepareSeatedShift";
 import { AutoMovieMotionHumanFloor } from "../../../../packages/motions/src/floor/AutoMovieMotionHumanFloor";
-import { getUp } from "../../../../packages/motions/src/internal/floor/getUp";
-import { lieDown } from "../../../../packages/motions/src/internal/floor/lieDown";
 import { logRoll } from "../../../../packages/motions/src/internal/floor/logRoll";
 import { turnOver } from "../../../../packages/motions/src/internal/floor/turnOver";
 import { carryHang } from "../../../../packages/motions/src/internal/prop-custody/carryHang";
@@ -130,7 +128,6 @@ import { release } from "../../../../packages/motions/src/internal/throwing/rele
 import { template as riseTemplate } from "../../../../packages/motions/src/internal/floor-support/recovery/rise/template";
 import { template as climbLadderTemplate } from "../../../../packages/motions/src/internal/action-preparation/climb-ladder/template";
 import { template as martialArtTemplate } from "../../../../packages/motions/src/internal/martial-forms/martial-art/template";
-import { prepare as crawlPrepare } from "../../../../packages/motions/src/internal/floor-support/crawl/crawl/prepare";
 
 /** Package-defined templates available to the website's serialized action IDs. */
 export namespace MotionInventory {
@@ -382,9 +379,9 @@ export namespace MotionInventory {
     action("actions", "give", give, "give"),
     action("actions", "perturb", preparePerturb, "preparePerturb"),
     action("actions", "knockdown", AutoMovieMotionHumanReaction.knockdown, "AutoMovieMotionHumanReaction.knockdown"),
-    action("actions", "lieDown", lieDown, "lieDown"),
-    action("actions", "getUp", getUp, "getUp"),
-    action("actions", "crawl", crawlPrepare, "crawl.prepare"),
+    action("actions", "lieDown", AutoMovieMotionHumanFloor.lieDown, "AutoMovieMotionHumanFloor.lieDown"),
+    action("actions", "getUp", AutoMovieMotionHumanFloor.getUp, "AutoMovieMotionHumanFloor.getUp"),
+    action("actions", "crawl", AutoMovieMotionHumanFloor.crawl, "AutoMovieMotionHumanFloor.crawl"),
     action("upperGesture", "headTilt", AutoMovieMotionHumanEveryday.headTilt, "AutoMovieMotionHumanEveryday.headTilt"),
     action("upperGesture", "gestureWave", AutoMovieMotionHumanEveryday.gesture, "AutoMovieMotionHumanEveryday.gesture", { kind: "wave" }),
     action("upperGesture", "gestureBeckon", AutoMovieMotionHumanEveryday.gesture, "AutoMovieMotionHumanEveryday.gesture", { kind: "beckon" }),
