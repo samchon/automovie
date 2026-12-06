@@ -1,16 +1,18 @@
 import type { IAutoMovieMotionHumanBody } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { HumanLimbVanishedRefusal } from "../limb-chain-placement/HumanLimbVanishedRefusal";
 import type { ITrajectoryHumanElbowPathTrajectory } from "./ITrajectoryHumanElbowPathTrajectory";
 import { trajectoryHumanElbowPathLaid } from "./trajectoryHumanElbowPathLaid";
 
 /** A trajectory of integer knots, each one more than the one before, that fails where asked. */
 function counted(
+  body: IAutoMovieMotionHumanBody,
   fail: (index: number) => Error | undefined,
 ): ITrajectoryHumanElbowPathTrajectory<number> {
   return {
-    body: {} as IAutoMovieMotionHumanBody,
+    body,
     times: [0, 0.5, 1, 1.5],
     instants: [0, 1.5],
     posture: () => {
@@ -36,15 +38,17 @@ function counted(
   };
 }
 
-describe("trajectoryHumanElbowPathLaid", () => {
+describe("trajectoryHumanElbowPathLaid", async () => {
+  const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+
   test("fits each knot continuing the one before", () => {
-    assert.deepEqual(trajectoryHumanElbowPathLaid(counted(() => undefined)), [10, 11, 12, 13]);
+    assert.deepEqual(trajectoryHumanElbowPathLaid(counted(body, () => undefined)), [10, 11, 12, 13]);
   });
 
   test("rethrows a fit's refusal for any cause but a vanished arc", () => {
     const other: Error = new Error("no reach");
     assert.throws(
-      () => trajectoryHumanElbowPathLaid(counted((i: number) => (i === 2 ? other : undefined))),
+      () => trajectoryHumanElbowPathLaid(counted(body, (i: number) => (i === 2 ? other : undefined))),
       (error: unknown): boolean => error === other,
     );
   });
@@ -52,7 +56,7 @@ describe("trajectoryHumanElbowPathLaid", () => {
   test("rethrows a vanished arc at the first knot, which has no arm to plan from", () => {
     const vanished: HumanLimbVanishedRefusal = new HumanLimbVanishedRefusal("leftArm");
     assert.throws(
-      () => trajectoryHumanElbowPathLaid(counted((i: number) => (i === 0 ? vanished : undefined))),
+      () => trajectoryHumanElbowPathLaid(counted(body, (i: number) => (i === 0 ? vanished : undefined))),
       (error: unknown): boolean => error === vanished,
     );
   });

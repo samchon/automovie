@@ -3,8 +3,7 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import assert from "node:assert/strict";
-import { describe, test } from "node:test";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 
 import type { IToolGripPose } from "./IToolGripPose";
 import type { IToolWork } from "./IToolWork";
@@ -70,7 +69,14 @@ interface ISaw {
   target: ReturnType<typeof prepareUseToolTarget>;
 }
 
-const POSTURE = {} as IAutoMovieMotionHumanPosture;
+const POSTURE: IAutoMovieMotionHumanPosture = {
+  root: { x: 0, y: 0, z: 0 },
+  yaw: 0,
+  pitch: 0,
+  roll: 0,
+  joints: {},
+  limbs: {},
+};
 const FORWARD: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
 const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
 

@@ -1,7 +1,7 @@
 import type { IAutoMovieMotionHumanContactWindow } from "@automovie/interface";
 
-import { humanFixtureBody } from "../../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { humanSupportPatchFrame } from "./humanSupportPatchFrame";
 
 describe("humanSupportPatchFrame", async () => {
@@ -16,7 +16,7 @@ describe("humanSupportPatchFrame", async () => {
       kind: "bear",
       start: 0,
       end: 1,
-      support: {} as IAutoMovieMotionHumanContactWindow["support"],
+      support: { kind: "ground" },
       ...(region === undefined ? {} : { region }),
     };
   }

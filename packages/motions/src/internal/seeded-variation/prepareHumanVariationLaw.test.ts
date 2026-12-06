@@ -1,7 +1,7 @@
 import type { IAutoMovieMotionHumanVariation } from "@automovie/interface";
 
-import { motionActionContext } from "../../../../../tooling/test-runner/src/support/motions/motionActionContext";
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { motionActionContext } from "../../../../../test/src/support/motions/motionActionContext";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { prepareHumanVariationLaw } from "./prepareHumanVariationLaw";
 
 const range = (key: string, novice: number, elite: number): IAutoMovieMotionHumanVariation.IRange => ({
@@ -33,10 +33,11 @@ describe("prepareHumanVariationLaw", () => {
     assert.ok(duration(0.4) > duration(0.2));
   });
 
-  test("floors the target width at a point, so a zero width keeps a finite time", () => {
+  test("floors the target width at 10 mm, matching Shannon's form at zero width", () => {
     const fitts = prepareHumanVariationLaw(mechanisms, motionActionContext.skill(0, "s"));
+    const expected: number = 0.2 + 0.15 * Math.log2(0.5 / 0.01 + 1);
     assert.equal(fitts.prepareDuration(0)(0.5), fitts.prepareDuration(1e-9)(0.5));
-    assert.ok(Number.isFinite(fitts.prepareDuration(0)(0.5)));
+    assert.ok(Math.abs(fitts.prepareDuration(0)(0.5) - expected) < 1e-12);
   });
 
   test("reports the intercept and slope it used under their keys", () => {
