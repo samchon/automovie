@@ -8,6 +8,12 @@ export interface ITakeJob {
   request: ITakeRequest;
 
   /**
+   * The identity its caller gave the composition, which the worker that
+   * answers it keeps as the performance it built.
+   */
+  key: string;
+
+  /**
    * The worker that must answer it, as one that built the performance a
    * verdict reads; any when null.
    */

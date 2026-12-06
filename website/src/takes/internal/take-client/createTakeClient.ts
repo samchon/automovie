@@ -15,8 +15,11 @@ import type { ITakeSlot } from "./ITakeSlot";
 /**
  * A take client over a host's workers and a cache of recent results.
  *
- * Requests wait in one queue and run on workers started on demand. Callers of
- * one key share its pending request; a queued request leaves the queue when
+ * Requests wait in one queue and run on workers started on demand. Each caller
+ * names its composition by a key its owner computed once, as Gaffer's
+ * `LRUCache::get` takes the hash its node computed (GafferHQ/gaffer
+ * include/Gaffer/Private/IECorePreview/LRUCache.inl), so the client never
+ * serializes a composition. Callers of one key share its pending request; a queued request leaves the queue when
  * its last waiter leaves. A settled take or refusal enters `recent`, whose
  * cost is the bytes of the take's packed backing buffer, so the page retains
  * a bounded number of bytes and entries. A failed request is never retained,
@@ -41,12 +44,12 @@ export function createTakeClient(
   let next: number = 0;
 
   function take(
+    key: string,
     composition: IPlaygroundComposition,
     fps: number,
     signal?: AbortSignal,
   ): Promise<ITakeResult> {
     if (signal?.aborted === true) return Promise.reject(aborted());
-    const key: string = JSON.stringify([fps, composition]);
     const cached: ITakeResult | undefined = readCostCache(recent, key);
     if (cached !== undefined)
       return follow(key, Promise.resolve(cached), signal);
@@ -54,7 +57,7 @@ export function createTakeClient(
     let entry: ITakePending | undefined = pending.get(key);
     if (entry === undefined) {
       const { job, response }: { job: ITakeJob; response: Promise<ITakeResponse> } =
-        enqueue({ kind: "take", id: next++, composition, fps }, null);
+        enqueue({ kind: "take", id: next++, composition, fps }, null, key);
       const made: ITakePending = {
         job,
         result: response
@@ -91,14 +94,15 @@ export function createTakeClient(
   }
 
   async function verdicts(
+    key: string,
     composition: IPlaygroundComposition,
   ): Promise<IPlaygroundVerdicts> {
-    const key: string = JSON.stringify(composition);
     let builder: ITakeSlot | null = null;
     for (const [slot, built] of builders) if (built === key) builder = slot;
     const answer: ITakeResponse = await enqueue(
       { kind: "verdicts", id: next++, composition },
       builder,
+      key,
     ).response;
     if (answer.kind === "verdicts") return answer.verdicts;
     throw new Error(
@@ -164,6 +168,7 @@ export function createTakeClient(
   function enqueue(
     request: ITakeRequest,
     owner: ITakeSlot | null,
+    key: string,
   ): { job: ITakeJob; response: Promise<ITakeResponse> } {
     let job!: ITakeJob;
     const response: Promise<ITakeResponse> = new Promise(
@@ -171,7 +176,7 @@ export function createTakeClient(
         resolve: (response: ITakeResponse) => void,
         reject: (error: Error) => void,
       ): void => {
-        job = { request, owner, waiting: 0, answer: resolve, fail: reject };
+        job = { request, key, owner, waiting: 0, answer: resolve, fail: reject };
       },
     );
     queue.push(job);
@@ -208,7 +213,7 @@ export function createTakeClient(
           if (job !== null) {
             if (response.kind === job.request.kind) {
               builders.delete(made);
-              builders.set(made, JSON.stringify(job.request.composition));
+              builders.set(made, job.key);
             }
             job.answer(response);
           }

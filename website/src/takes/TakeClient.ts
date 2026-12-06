@@ -56,6 +56,8 @@ export namespace TakeClient {
   /**
    * Compute a composition's take, or read it from this page's cache.
    *
+   * @param key The composition's identity at `fps`, computed once by its
+   *   owner; equal keys name equal compositions.
    * @param composition The composition.
    * @param fps Frames a second of its track.
    * @param signal Aborted when the caller stops waiting. A take a worker
@@ -65,25 +67,28 @@ export namespace TakeClient {
    * @throws {Error} When the worker fails outside the packages' refusals.
    */
   export function take(
+    key: string,
     composition: IPlaygroundComposition,
     fps: number,
     signal?: AbortSignal,
   ): Promise<Result> {
-    return client.take(composition, fps, signal);
+    return client.take(key, composition, fps, signal);
   }
 
   /**
    * Read every physical bound on a composition's performance, on the worker
    * that built it when that worker is still there.
    *
+   * @param key The composition's identity, as `take` was given it.
    * @param composition The composition.
    * @returns The report.
    * @throws {Error} When the packages refuse the composition or the worker
    *   fails.
    */
   export function verdicts(
+    key: string,
     composition: IPlaygroundComposition,
   ): Promise<IPlaygroundVerdicts> {
-    return client.verdicts(composition);
+    return client.verdicts(key, composition);
   }
 }

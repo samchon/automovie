@@ -116,7 +116,7 @@ describe("createTakeClient", () => {
     const client: ITakeClient = createTakeClient(h, recent);
 
     const waiters: Promise<ITakeResult>[] = [0, 1, 2].map(
-      (): Promise<ITakeResult> => client.take(composition("a"), 24),
+      (): Promise<ITakeResult> => client.take("a", composition("a"), 24),
     );
     assert.equal(posts(started), 1);
     answer(started[0], 64);
@@ -125,7 +125,7 @@ describe("createTakeClient", () => {
     assert.equal(first, third);
 
     // A warm revisit asks no worker.
-    assert.equal(await client.take(composition("a"), 24), first);
+    assert.equal(await client.take("a", composition("a"), 24), first);
     assert.equal(posts(started), 1);
     assert.equal(recent.cost, 64);
     assert.equal(recent.entries.size, 1);
@@ -138,7 +138,7 @@ describe("createTakeClient", () => {
     let largest: number = 0;
     let most: number = 0;
     for (let i: number = 0; i < 100; i++) {
-      const pending: Promise<ITakeResult> = client.take(composition(`c${i}`), 24);
+      const pending: Promise<ITakeResult> = client.take(`c${i}`, composition(`c${i}`), 24);
       answer(started[0], 300);
       await pending;
       largest = Math.max(largest, recent.cost);
@@ -149,9 +149,9 @@ describe("createTakeClient", () => {
     assert.equal(most, 3);
     assert.equal(posts(started), 100);
 
-    await client.take(composition("c99"), 24);
+    await client.take("c99", composition("c99"), 24);
     assert.equal(posts(started), 100, "a recent key is warm");
-    const evicted: Promise<ITakeResult> = client.take(composition("c0"), 24);
+    const evicted: Promise<ITakeResult> = client.take("c0", composition("c0"), 24);
     assert.equal(posts(started), 101, "an evicted key is computed again");
     answer(started[0], 300);
     await evicted;
@@ -161,7 +161,7 @@ describe("createTakeClient", () => {
     const { host: h, started } = host(1);
     const recent: ICostCache<ITakeResult> = createCostCache(100, 8);
     const client: ITakeClient = createTakeClient(h, recent);
-    const pending: Promise<ITakeResult> = client.take(composition("big"), 24);
+    const pending: Promise<ITakeResult> = client.take("big", composition("big"), 24);
     answer(started[0], 200);
     const result: ITakeResult = await pending;
     assert.equal(result.kind, "take");
@@ -173,13 +173,13 @@ describe("createTakeClient", () => {
     const { host: h, started } = host(1);
     const recent: ICostCache<ITakeResult> = createCostCache(1000, 1);
     const client: ITakeClient = createTakeClient(h, recent);
-    const first: Promise<ITakeResult> = client.take(composition("held"), 24);
+    const first: Promise<ITakeResult> = client.take("held", composition("held"), 24);
     answer(started[0], 8);
     const held: ITakeResult = await first;
     assert.ok(held.kind === "take");
     held.take.track.values.set([1, 2, 3, 4]);
 
-    const other: Promise<ITakeResult> = client.take(composition("other"), 24);
+    const other: Promise<ITakeResult> = client.take("other", composition("other"), 24);
     answer(started[0], 8);
     await other;
     assert.equal(recent.entries.size, 1);
@@ -190,12 +190,12 @@ describe("createTakeClient", () => {
   test("drops a queued take when its last waiter aborts, and keeps it while one waits", async () => {
     const { host: h, started } = host(1);
     const client: ITakeClient = createTakeClient(h, createCostCache(1024, 8));
-    const busy: Promise<ITakeResult> = client.take(composition("busy"), 24);
+    const busy: Promise<ITakeResult> = client.take("busy", composition("busy"), 24);
 
     const leaving: AbortController = new AbortController();
     const staying: AbortController = new AbortController();
-    const left: Promise<ITakeResult> = client.take(composition("q"), 24, leaving.signal);
-    const stayed: Promise<ITakeResult> = client.take(composition("q"), 24, staying.signal);
+    const left: Promise<ITakeResult> = client.take("q", composition("q"), 24, leaving.signal);
+    const stayed: Promise<ITakeResult> = client.take("q", composition("q"), 24, staying.signal);
     leaving.abort();
     assert.equal((await rejection(left)).name, "AbortError");
 
@@ -207,9 +207,9 @@ describe("createTakeClient", () => {
     assert.equal((await stayed).kind, "take");
 
     // Its last waiter leaving before dispatch drops it from the queue.
-    const busyAgain: Promise<ITakeResult> = client.take(composition("busy2"), 24);
+    const busyAgain: Promise<ITakeResult> = client.take("busy2", composition("busy2"), 24);
     const alone: AbortController = new AbortController();
-    const dropped: Promise<ITakeResult> = client.take(composition("gone"), 24, alone.signal);
+    const dropped: Promise<ITakeResult> = client.take("gone", composition("gone"), 24, alone.signal);
     alone.abort();
     await rejection(dropped);
     answer(started[0], 8);
@@ -217,7 +217,7 @@ describe("createTakeClient", () => {
     assert.equal(posts(started), 3, "the dropped request never reached the worker");
 
     // Asking again queues it afresh.
-    const again: Promise<ITakeResult> = client.take(composition("gone"), 24);
+    const again: Promise<ITakeResult> = client.take("gone", composition("gone"), 24);
     assert.equal(posts(started), 4);
     answer(started[0], 8);
     await again;
@@ -228,14 +228,14 @@ describe("createTakeClient", () => {
     const recent: ICostCache<ITakeResult> = createCostCache(1024, 8);
     const client: ITakeClient = createTakeClient(h, recent);
     const stop: AbortController = new AbortController();
-    const abandoned: Promise<ITakeResult> = client.take(composition("run"), 24, stop.signal);
+    const abandoned: Promise<ITakeResult> = client.take("run", composition("run"), 24, stop.signal);
     assert.equal(posts(started), 1);
     stop.abort();
     await rejection(abandoned);
 
     answer(started[0], 16);
     await settle();
-    const reused: ITakeResult = await client.take(composition("run"), 24);
+    const reused: ITakeResult = await client.take("run", composition("run"), 24);
     assert.equal(reused.kind, "take");
     assert.equal(posts(started), 1);
     assert.equal(recent.cost, 16);
@@ -246,7 +246,7 @@ describe("createTakeClient", () => {
     const client: ITakeClient = createTakeClient(h, createCostCache(1024, 8));
     const stop: AbortController = new AbortController();
     stop.abort();
-    const error: Error = await rejection(client.take(composition("x"), 24, stop.signal));
+    const error: Error = await rejection(client.take("x", composition("x"), 24, stop.signal));
     assert.equal(error.name, "AbortError");
     assert.equal(started.length, 0);
   });
@@ -255,7 +255,7 @@ describe("createTakeClient", () => {
     const { host: h, started } = host(1);
     const recent: ICostCache<ITakeResult> = createCostCache(1024, 8);
     const client: ITakeClient = createTakeClient(h, recent);
-    const pending: Promise<ITakeResult> = client.take(composition("refused"), 24);
+    const pending: Promise<ITakeResult> = client.take("refused", composition("refused"), 24);
     const request: ITakeRequest | undefined = started[0]?.posted[0];
     assert.ok(request !== undefined);
     started[0]?.answer({ kind: "refusal", id: request.id, refusal: REFUSAL });
@@ -263,7 +263,7 @@ describe("createTakeClient", () => {
     assert.deepEqual(result, { kind: "refusal", refusal: REFUSAL });
     assert.equal(recent.entries.size, 1);
     assert.equal(recent.cost, 0);
-    assert.equal(await client.take(composition("refused"), 24), result);
+    assert.equal(await client.take("refused", composition("refused"), 24), result);
     assert.equal(posts(started), 1);
   });
 
@@ -271,14 +271,14 @@ describe("createTakeClient", () => {
     const { host: h, started } = host(1);
     const recent: ICostCache<ITakeResult> = createCostCache(1024, 8);
     const client: ITakeClient = createTakeClient(h, recent);
-    const failing: Promise<ITakeResult> = client.take(composition("f"), 24);
+    const failing: Promise<ITakeResult> = client.take("f", composition("f"), 24);
     started[0]?.fail("worker crashed");
     const error: Error = await rejection(failing);
     assert.equal(error.message, "worker crashed");
     assert.equal(started[0]?.terminated, true);
     assert.equal(recent.entries.size, 0);
 
-    const retried: Promise<ITakeResult> = client.take(composition("f"), 24);
+    const retried: Promise<ITakeResult> = client.take("f", composition("f"), 24);
     assert.equal(started.length, 2, "a new worker starts");
     assert.equal(started[1]?.posted.length, 1);
     answer(started[1], 8);
@@ -288,18 +288,39 @@ describe("createTakeClient", () => {
   test("reads verdicts on the worker that last built the composition", async () => {
     const { host: h, started } = host(2);
     const client: ITakeClient = createTakeClient(h, createCostCache(1024, 8));
-    const a: Promise<ITakeResult> = client.take(composition("a"), 24);
-    const b: Promise<ITakeResult> = client.take(composition("b"), 24);
+    const a: Promise<ITakeResult> = client.take("a", composition("a"), 24);
+    const b: Promise<ITakeResult> = client.take("b", composition("b"), 24);
     answer(started[0], 8);
     answer(started[1], 8);
     await Promise.all([a, b]);
 
-    const verdicts: Promise<unknown> = client.verdicts(composition("b"));
+    const verdicts: Promise<unknown> = client.verdicts("b", composition("b"));
     assert.equal(started[0]?.posted.length, 1);
     assert.equal(started[1]?.posted.length, 2);
     const request: ITakeRequest | undefined = started[1]?.posted[1];
     assert.equal(request?.kind, "verdicts");
     started[1]?.answer({ kind: "error", id: request?.id ?? -1, message: "no bounds" });
     assert.equal((await rejection(verdicts)).message, "no bounds");
+  });
+
+  test("names a composition by its caller's key alone, never by its contents", async () => {
+    const { host: h, started } = host(2);
+    const client: ITakeClient = createTakeClient(h, createCostCache(1024, 8));
+    // One key shares one request whatever composition object it carries.
+    const shared: Promise<ITakeResult>[] = [
+      client.take("scene#0", composition("a"), 24),
+      client.take("scene#0", composition("b"), 24),
+    ];
+    // Equal contents under two keys are two requests.
+    const apart: Promise<ITakeResult> = client.take("scene#1", composition("a"), 24);
+    assert.deepEqual(
+      started.map((worker: IStarted): number => worker.posted.length),
+      [1, 1],
+    );
+    answer(started[0], 8);
+    answer(started[1], 8);
+    const [first, second] = await Promise.all(shared);
+    assert.equal(first, second);
+    assert.notEqual(await apart, first);
   });
 });
