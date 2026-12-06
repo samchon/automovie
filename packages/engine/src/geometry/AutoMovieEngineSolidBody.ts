@@ -47,6 +47,7 @@ export namespace AutoMovieEngineSolidBody {
    * The body as an atlas of its faces, leaving one out (the part of a merge
    * that is already a face).
    *
+   * @param body The body.
    * @param without A face index to leave out, or -1.
    * @returns The atlas and the body index of each atlas face.
    */
@@ -88,6 +89,7 @@ export namespace AutoMovieEngineSolidBody {
   /**
    * Whether a face's end is already trimmed or shared.
    *
+   * @param body The body.
    * @param index The face's index.
    * @param kind The end.
    * @returns Whether one of the face's cycles bounds that end.

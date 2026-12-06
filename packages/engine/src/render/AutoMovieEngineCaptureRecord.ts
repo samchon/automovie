@@ -19,19 +19,38 @@ export namespace AutoMovieEngineCaptureRecord {
     return readOwnedCaptureFiles(value);
   }
 
-  /** Read a stored pick list in original request order. */
+  /**
+   * Read the picks a drawn row records: what lies under each point the capture
+   * request asked, in the request's order.
+   *
+   * @param value A drawn row's parsed `picks` member.
+   * @returns The picks, or null when the value is not an array of picks, each
+   *   with its point, its hits nearest first and the paths it skipped.
+   */
   export function picks(value: unknown): IAutoMovieInspectionPick[] | null {
     return readCapturePicks(value);
   }
 
-  /** Read comparable stored capture rows, including admitted motion trails. */
+  /**
+   * Read a complete round with comparable cells, any valid retained source
+   * trails, and any recorded audit. A legacy row can omit the trails.
+   */
   export function comparison(
     value: unknown,
   ): IAutoMovieCaptureRecord.IComparison | null {
     return readCaptureComparison(value);
   }
 
-  /** Read the retained still addresses and source clock of a complete capture journal. */
+  /**
+   * Read the still addresses and source clock of a complete capture record.
+   *
+   * A legacy journal without sheets or a diagnostic audit still qualifies when
+   * it names its subject and drawn cells. Returns null for a record that is not
+   * complete or lacks a subject name or rows.
+   *
+   * @param value Parsed bytes of a capture record.
+   * @returns The retained stills and source, or null.
+   */
   export function retainedFrames(value: unknown): IRetainedFrames | null {
     return readRetainedCaptureFrames(value);
   }
@@ -109,14 +128,28 @@ export namespace AutoMovieEngineCaptureRecord {
     readonly reason: "missing" | "invalid-frame";
   }
 
-  /** Read the stored root comparison from a complete capture round. */
+  /**
+   * Read a complete capture record for a retained world-root comparison.
+   *
+   * @param value Parsed bytes of a capture record.
+   * @returns The subject clock, rows, files, measured root and played cue, or
+   *   null when the record is not a complete comparable round.
+   */
   export function worldRoot(
     value: unknown,
   ): IAutoMovieRetainedWorldRootComparison.IAdmittedRecord | null {
     return readCaptureWorldRoot(value);
   }
 
-  /** Read diagnostic evidence and its retained still identities from a complete round. */
+  /**
+   * Read diagnostic evidence from a complete round. Older observations can omit
+   * sheet layout and audit counters; they still need usable cell clocks,
+   * coverage, findings, and still identities. Coverage can retain the paths and
+   * static or swept basis the checker supplied. Drawn rows can carry
+   * source-backed motion trail segments with aligned clocks and positions.
+   * Malformed retained trails make the record unreadable. Hash and scope
+   * verification are the consumer's responsibility.
+   */
   export function observe(
     value: unknown,
   ): IAutoMovieCaptureRecord.IObservation {

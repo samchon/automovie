@@ -9,7 +9,7 @@ export class AutoMovieEnginePhysicalCoupledTargetError extends Error {
    *
    * A refusal's detail is appended.
    *
-   * @param fit The failure at one sampled output interval.
+   * @param fit Named failure at one sampled output interval.
    */
   public constructor(
     /** The interval's refusal or unconverged report, without target poses. */

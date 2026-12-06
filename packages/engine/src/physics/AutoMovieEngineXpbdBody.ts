@@ -450,7 +450,8 @@ export class AutoMovieEngineXpbdBody {
   /**
    * Read a kinematic body's position at the next step's end.
    *
-   * @returns A fresh vector, world metres; the current one when none is set.
+   * @returns A fresh vector, world metres; the current position when none is
+   *   set.
    */
   public nextTranslation(): IAutoMovieVector3 {
     return readXpbdBodyNextTranslation(this);

@@ -55,6 +55,7 @@ export namespace AutoMovieEngineLoftFrame {
   /**
    * The normal `v x u` of a frame's basis: up for {@link horizontal}.
    *
+   * @param frame The frame.
    * @returns The normal, of unit length for an orthonormal basis.
    */
   export function normal(
