@@ -7,17 +7,17 @@ import type {
 } from "@automovie/interface";
 import {
   serviceEnvironment,
-} from "../../../../../test/src/support/engine/serviceFixturesInternal/serviceEnvironment";
+} from "../../../../../tooling/test-runner/src/support/engine/serviceFixturesInternal/serviceEnvironment";
 import {
   serviceNetwork,
-} from "../../../../../test/src/support/engine/serviceFixturesInternal/serviceNetwork";
+} from "../../../../../tooling/test-runner/src/support/engine/serviceFixturesInternal/serviceNetwork";
 import {
   withSegment,
-} from "../../../../../test/src/support/engine/serviceFixturesInternal/withSegment";
+} from "../../../../../tooling/test-runner/src/support/engine/serviceFixturesInternal/withSegment";
 import {
   withZone,
-} from "../../../../../test/src/support/engine/serviceFixturesInternal/withZone";
-import { assert, test } from "../../../../../test/src/support/unit";
+} from "../../../../../tooling/test-runner/src/support/engine/serviceFixturesInternal/withZone";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { lowerServiceNetwork } from "./lowerServiceNetwork";
 
 test("lowers each declared run to its own world-space mesh and identity placement", () => {

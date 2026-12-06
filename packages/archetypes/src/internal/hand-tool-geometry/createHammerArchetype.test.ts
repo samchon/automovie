@@ -1,8 +1,8 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type { IAutoMovieAffordance, IAutoMovieVector3 } from "@automovie/interface";
 
-import { archetypeExtent } from "../../../../../test/src/support/archetypes/archetypeExtent";
-import { assert, test } from "../../../../../test/src/support/unit";
+import { archetypeExtent } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeExtent";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { createHammerArchetype } from "./createHammerArchetype";
 
 function near(actual: IAutoMovieVector3, expected: IAutoMovieVector3): void {

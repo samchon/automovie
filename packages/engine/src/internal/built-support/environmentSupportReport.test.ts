@@ -7,8 +7,8 @@ import type {
   IAutoMovieStageSetPiece,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { outwardBoxMesh } from "../../../../../test/src/support/engine/outwardBoxMesh";
-import { assert, test } from "../../../../../test/src/support/unit";
+import { outwardBoxMesh } from "../../../../../tooling/test-runner/src/support/engine/outwardBoxMesh";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { compose } from "../matrix/matrix4/compose";
 import { transformPoint } from "../matrix/matrix4/transformPoint";
 import { identity } from "../rotation/quaternion/identity";

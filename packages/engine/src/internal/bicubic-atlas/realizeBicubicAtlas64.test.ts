@@ -1,6 +1,6 @@
 import type { IAutoMovieBicubicAtlasGeometry as Atlas, IAutoMovieRealizeBicubicAtlas64 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { realizeBicubicAtlas64 } from "./realizeBicubicAtlas64";
 
 /** The unit bicubic plane patch: an affine 4 x 4 control grid over [0, 1]^2. */

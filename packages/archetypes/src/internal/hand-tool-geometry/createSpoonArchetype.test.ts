@@ -1,9 +1,9 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type { IAutoMovieAffordance, IAutoMovieVector3 } from "@automovie/interface";
 
-import { archetypeExtent } from "../../../../../test/src/support/archetypes/archetypeExtent";
-import { assertArchetypeSurfaces } from "../../../../../test/src/support/archetypes/assertArchetypeSurfaces";
-import { assert, test } from "../../../../../test/src/support/unit";
+import { archetypeExtent } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeExtent";
+import { assertArchetypeSurfaces } from "../../../../../tooling/test-runner/src/support/archetypes/assertArchetypeSurfaces";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { HAND_TOOL_DRAW_BOWL } from "./HAND_TOOL_DRAW_BOWL";
 import { createSpoonArchetype } from "./createSpoonArchetype";
 

@@ -1,7 +1,7 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 
-import { vclose } from "../../../../../test/src/support/numeric/vclose";
-import { assert, test } from "../../../../../test/src/support/unit";
+import { vclose } from "../../../../../tooling/test-runner/src/support/numeric/vclose";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { createStageShaftTokenArchetype } from "./createStageShaftTokenArchetype";
 
 function rod(token: ReturnType<typeof createStageShaftTokenArchetype>, id: string): { radius: number; from: number; to: number } {

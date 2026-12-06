@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../../tooling/test-runner/src/support/unit";
 import { sameDirection } from "./sameDirection";
 
 test("accepts a summed component difference below 1e-12 only", () => {

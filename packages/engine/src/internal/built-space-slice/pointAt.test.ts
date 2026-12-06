@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { pointAt } from "./pointAt";
 
 test("walks the line's unit direction and lifts to the cut height", () => {

@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../../tooling/test-runner/src/support/unit";
 import { smoothstep } from "./smoothstep";
 
 test("is the quintic 6x⁵ − 15x⁴ + 10x³ on the unit span", () => {

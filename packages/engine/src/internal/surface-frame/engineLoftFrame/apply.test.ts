@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../../tooling/test-runner/src/support/unit";
 import { apply } from "./apply";
 
 test("applies a matrix row by row to a column vector", () => {

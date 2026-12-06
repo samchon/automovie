@@ -1,5 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
-import { renovationLineage } from "../../../../../test/src/support/engine/renovationLineage";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { renovationLineage } from "../../../../../tooling/test-runner/src/support/engine/renovationLineage";
 
 import { compareDesignVariants } from "./compareDesignVariants";
 import { designLineageCompare } from "./designLineageCompare";

@@ -6,12 +6,12 @@ import type {
 } from "@automovie/interface";
 import {
   canonicalBoxCell,
-} from "../../../../../test/src/support/engine/canonicalBoxCell";
+} from "../../../../../tooling/test-runner/src/support/engine/canonicalBoxCell";
 import {
   canonicalOriginTransform,
-} from "../../../../../test/src/support/engine/canonicalOriginTransform";
-import { vclose } from "../../../../../test/src/support/numeric/vclose";
-import { assert, test } from "../../../../../test/src/support/unit";
+} from "../../../../../tooling/test-runner/src/support/engine/canonicalOriginTransform";
+import { vclose } from "../../../../../tooling/test-runner/src/support/numeric/vclose";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import {
   prepareSpaceObservationStations,
 } from "./prepareSpaceObservationStations";

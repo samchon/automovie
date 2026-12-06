@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { createStageMacePropArchetype } from "./createStageMacePropArchetype";
 
 test("caps the shaft with a ball 11.5% of the height across in radius, its top at the height", (): void => {

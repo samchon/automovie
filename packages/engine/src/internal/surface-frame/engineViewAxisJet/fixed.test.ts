@@ -1,6 +1,6 @@
 import type { IAutoMovieLoftSectionFrame, IAutoMovieViewAxisJet } from "@automovie/interface";
 
-import { assert, test } from "../../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../../tooling/test-runner/src/support/unit";
 import { fixed } from "./fixed";
 
 test("differentiates only the origin and copies its derivatives", () => {

@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { radiusHandgunActions } from "./radiusHandgunActions";
 
 test("runs the sight line one 40 mm cylinder longer than the barrel", (): void => {

@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { subtract } from "./subtract";
 
 test("an uncovered interval is left whole, even with no length", () => {

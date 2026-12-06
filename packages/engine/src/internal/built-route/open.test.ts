@@ -1,5 +1,5 @@
 import type { IAutoMovieBuiltConnector } from "@automovie/interface";
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { open } from "./open";
 
 const connector = (extra: Partial<IAutoMovieBuiltConnector>): IAutoMovieBuiltConnector => ({ id: "c", kind: "passage", from: "a", to: "b", bidirectional: false, route: [], elements: [], ...extra });

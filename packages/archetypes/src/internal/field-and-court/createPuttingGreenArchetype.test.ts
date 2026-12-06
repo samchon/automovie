@@ -1,5 +1,5 @@
-import { archetypeExtent } from "../../../../../test/src/support/archetypes/archetypeExtent";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { archetypeExtent } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeExtent";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { createPuttingGreenArchetype } from "./createPuttingGreenArchetype";
 
 /** Rules of Golf, Definitions, Hole: 4.25 in (108 mm) across and at least 4 in (101.6 mm) deep. */
