@@ -6,7 +6,7 @@ import type {
 
 import { prepareSeatedFlatHand } from "./prepareSeatedFlatHand";
 import type { ISitHand } from "./prepare-sit-hands/ISitHand";
-import { SIDES } from "../bone-symmetry/SIDES";
+import { SIDES } from "../reference-frames/SIDES";
 
 /**
  * Prepare a body's hands, which straighten each one's digits as it travels to its

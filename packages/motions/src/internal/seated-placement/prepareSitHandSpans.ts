@@ -12,7 +12,7 @@ import type { ISpans as ISitHandSpansSpans } from "./sit-hand-spans/ISpans";
 import type { IHand as ISitHandSpansHand } from "./sit-hand-spans/IHand";
 import { prepareProgress } from "./sit-hand-spans/prepareProgress";
 import type { IBraced } from "./prepare-sit-hand-spans/IBraced";
-import { SIDES } from "../bone-symmetry/SIDES";
+import { SIDES } from "../reference-frames/SIDES";
 
 /**
  * Prepare a sit's legs, planned once over it (`trajectoryHumanLegs`: every reader of its
