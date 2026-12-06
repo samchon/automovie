@@ -1,7 +1,7 @@
 import * as THREE from "three";
 
 import { PlaygroundBodies } from "@automovie/gallery";
-import { AutoMovieHumanCanonicalBody } from "@automovie/human";
+import { AutoMovieHumanCanonicalBody } from "@automovie/human/canonical";
 import { AutoMovieRenderHumanPolygon } from "@automovie/render";
 import { AutoMovieViewer } from "@automovie/viewer";
 import { StagedCrowdScenario } from "./StagedCrowdScenario";

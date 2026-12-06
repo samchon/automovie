@@ -7,7 +7,7 @@ import {
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
-import { AutoMovieHumanPhysicalStandingPose } from "@automovie/human";
+import { AutoMovieHumanPhysicalStandingPose } from "@automovie/human/canonical";
 import type {
   IAutoMovieFitHumanPhysicalStandingPoseResultFitted,
   IAutoMovieMotionHumanBody,

@@ -2,7 +2,7 @@ import {
   AutoMovieEnginePhysicalHull,
   AutoMovieEnginePhysicalHullFaces,
 } from "@automovie/engine";
-import { AutoMovieHumanCanonicalSolids } from "@automovie/human";
+import { AutoMovieHumanCanonicalSolids } from "@automovie/human/canonical";
 import type {
   IAutoMovieHumanBindBone,
   IAutoMovieHumanCanonicalSolids,

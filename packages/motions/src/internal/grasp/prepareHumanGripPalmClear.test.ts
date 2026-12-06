@@ -3,7 +3,7 @@ import {
   AutoMovieEnginePhysics,
   AutoMovieEngineRigidTransform,
 } from "@automovie/engine";
-import { AutoMovieHumanCanonicalBody } from "@automovie/human";
+import { AutoMovieHumanCanonicalBody } from "@automovie/human/canonical";
 import type {
   IAutoMovieMotionHumanGrasp,
   IAutoMoviePhysicalShape,

@@ -7,7 +7,7 @@ import {
   AutoMovieHumanBodyAnatomy,
   AutoMovieHumanCanonicalBody,
   AutoMovieHumanFootPrior,
-} from "@automovie/human";
+} from "@automovie/human/canonical";
 import type {
   IAutoMovieHumanBindBone,
   IAutoMovieHumanCanonicalBody,

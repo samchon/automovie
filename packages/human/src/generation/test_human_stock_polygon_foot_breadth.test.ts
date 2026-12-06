@@ -6,7 +6,7 @@ import {
 import {
   AutoMovieHumanCanonicalBody,
   AutoMovieHumanFootPrior,
-} from "@automovie/human";
+} from "@automovie/human/canonical";
 import type {
   IAutoMovieHumanCanonicalBody,
   IAutoMovieHumanParameters,

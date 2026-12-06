@@ -1,4 +1,4 @@
-import { AutoMovieHumanCanonicalBody } from "@automovie/human";
+import { AutoMovieHumanCanonicalBody } from "@automovie/human/canonical";
 import type { IAutoMovieResolveHumanoidRingModules, IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IMotionHumanPerson } from "../../../../../test/src/support/people/IMotionHumanPerson";

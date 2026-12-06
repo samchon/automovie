@@ -1,5 +1,5 @@
 import { AutoMovieEngineKinematics } from "@automovie/engine";
-import { AutoMovieHumanCanonicalBody } from "@automovie/human";
+import { AutoMovieHumanCanonicalBody } from "@automovie/human/canonical";
 import type {
   IAutoMovieBodyMeasure,
   IAutoMovieHumanCanonicalBody,

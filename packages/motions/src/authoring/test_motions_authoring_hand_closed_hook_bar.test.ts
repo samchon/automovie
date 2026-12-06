@@ -1,5 +1,5 @@
 import { AutoMovieArchetypeBasketballHoop } from "@automovie/archetypes";
-import { AutoMovieHumanCanonicalBody } from "@automovie/human";
+import { AutoMovieHumanCanonicalBody } from "@automovie/human/canonical";
 import type {
   IAutoMovieHumanCanonicalBody,
   IAutoMovieMotionHumanActionContext,

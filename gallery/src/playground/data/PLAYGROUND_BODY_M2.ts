@@ -6,7 +6,7 @@ import {
   AutoMovieHumanLowerUnderwear,
   AutoMovieHumanSex,
   AutoMovieHumanUpperUnderwear,
-} from "@automovie/human";
+} from "@automovie/human/typings";
 import type { IAutoMovieHumanParameters } from "@automovie/interface";
 
 /**
