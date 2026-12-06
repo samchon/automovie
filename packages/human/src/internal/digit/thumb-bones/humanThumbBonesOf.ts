@@ -1,7 +1,7 @@
 import { AutoMovieEngineSolidVector, AutoMovieEngineVector3 } from "@automovie/engine";
 
 import { turnHumanDigitTowardPalm } from "../turnHumanDigitTowardPalm";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanArmPrior, IAutoMovieHumanHandDigit, IAutoMovieHumanHandFinger, IAutoMovieHumanHandFrame, IAutoMovieHumanHandJoints, IAutoMovieHumanHandScales, IAutoMovieHumanThumbBones } from "@automovie/interface";
+import type { AutoMovieVector3Tuple, IAutoMovieHumanArmPrior, IAutoMovieHumanHandDigit, IAutoMovieHumanHandFinger, IAutoMovieHumanHandFrame, IAutoMovieHumanHandJoints, IAutoMovieHumanHandPosture, IAutoMovieHumanHandScales, IAutoMovieHumanThumbBones } from "@automovie/interface";
 import { HUMAN_ARM_PRIOR_PRIOR } from "../../arm/arm-prior/HUMAN_ARM_PRIOR_PRIOR";
 import { humanHandDigitBonesOnBones } from "../hand-digit-bones/humanHandDigitBonesOnBones";
 import { humanHandPostureThumbRest } from "../../hand/hand-posture/humanHandPostureThumbRest";
@@ -36,7 +36,7 @@ export function humanThumbBonesOf(
   // Each phalanx follows the bone before it, turned toward the palm by its
   // joint's resting flexion (`AutoMovieHumanHandPosture.thumbRest`), as a
   // finger's phalanges follow theirs.
-  const rest: IOfRest = humanHandPostureThumbRest();
+  const rest: IAutoMovieHumanHandPosture.IThumbRestResult = humanHandPostureThumbRest();
   const d1: AutoMovieVector3Tuple = turnHumanDigitTowardPalm(
     metacarpal,
     frame.palmar,
@@ -62,9 +62,4 @@ export function humanThumbBonesOf(
     hand,
   );
   return { ...out, external: hand.thumb };
-}
-
-interface IOfRest {
-  mcp: number;
-  ip: number;
 }

@@ -8,7 +8,7 @@ import type {
   IAutoMovieHumanHandWrist,
 } from "@automovie/interface";
 
-import { HUMAN_HAND_JOINTS_STYLION } from "../internal/hand/hand-joints/HUMAN_HAND_JOINTS_STYLION";
+import { HUMAN_ARM_BONES_STYLION_WRIST } from "../internal/arm/arm-bones/HUMAN_ARM_BONES_STYLION_WRIST";
 import { humanHandJointsFrameOf } from "../internal/hand/hand-joints/humanHandJointsFrameOf";
 import { humanHandJointsJointsOf } from "../internal/hand/hand-joints/humanHandJointsJointsOf";
 import { humanHandJointsKnuckles } from "../internal/hand/hand-joints/humanHandJointsKnuckles";
@@ -24,7 +24,7 @@ export namespace AutoMovieHumanHandJoints {
    * The wrist centre distal of stylion, mm: de Leva's radiale-stylion
    * offset, the one the forearm shares with the hand at the wrist joint.
    */
-  export const STYLION = HUMAN_HAND_JOINTS_STYLION;
+  export const STYLION = HUMAN_ARM_BONES_STYLION_WRIST;
 
   /**
    * The knuckles and the thumb's base for a hand's scales. Each finger's

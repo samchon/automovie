@@ -1,7 +1,7 @@
 import { AutoMovieEngineSolidVector, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { AutoMovieHumanSex, AutoMovieVector3Tuple, IAutoMovieHumanArmPrior, IAutoMovieHumanHandBones, IAutoMovieHumanHandFrame, IAutoMovieHumanHandMeasures, IAutoMovieLoftContract } from "@automovie/interface";
+import type { AutoMovieHumanSex, AutoMovieVector3Tuple, IAutoMovieHumanArmPrior, IAutoMovieHumanHandBones, IAutoMovieHumanHandFrame, IAutoMovieHumanHandMeasures, IAutoMovieHumanHandPosture, IAutoMovieLoftContract } from "@automovie/interface";
 import { HUMAN_ARM_PRIOR_PRIOR } from "../../arm/arm-prior/HUMAN_ARM_PRIOR_PRIOR";
-import { HUMAN_HAND_JOINTS_STYLION } from "../hand-joints/HUMAN_HAND_JOINTS_STYLION";
+import { HUMAN_ARM_BONES_STYLION_WRIST } from "../../arm/arm-bones/HUMAN_ARM_BONES_STYLION_WRIST";
 import { humanDigitJointsAt } from "../../digit/digit-joints/humanDigitJointsAt";
 import { humanHandBonesCrease } from "./humanHandBonesCrease";
 import { humanHandJointsProximal } from "../hand-joints/humanHandJointsProximal";
@@ -33,7 +33,7 @@ export function humanHandBonesOf(
   if (
     scale <= 0 ||
     given.length <= given.palm ||
-    given.palm <= HUMAN_HAND_JOINTS_STYLION * scale ||
+    given.palm <= HUMAN_ARM_BONES_STYLION_WRIST * scale ||
     given.breadth <= 0 ||
     given.thumb <= 0
   )
@@ -66,7 +66,7 @@ export function humanHandBonesOf(
     -1,
   );
   const terminal: number =
-    given.length - HUMAN_HAND_JOINTS_STYLION * scale;
+    given.length - HUMAN_ARM_BONES_STYLION_WRIST * scale;
   const reach: number = MET3[sex === "female" ? 0 : 1]! * terminal;
   const external: number = (terminal - reach) / (1 + WEB[1]!);
   const third: number = THIRD * reach;
@@ -194,7 +194,7 @@ export function humanHandBonesOf(
     cmc,
     AutoMovieEngineSolidVector.scale(metacarpal, METACARPALS[0]! * third),
   );
-  const rest: IOfRest = humanHandPostureThumbRest();
+  const rest: IAutoMovieHumanHandPosture.IThumbRestResult = humanHandPostureThumbRest();
   const proximal: AutoMovieVector3Tuple = turnHumanDigitTowardPalm(
     metacarpal,
     frame.palmar,
@@ -229,11 +229,6 @@ export function humanHandBonesOf(
       scale,
     ),
   };
-}
-
-interface IOfRest {
-  mcp: number;
-  ip: number;
 }
 
 /**

@@ -1,7 +1,7 @@
 import { AutoMovieEngineSolidVector } from "@automovie/engine";
 import type { AutoMovieVector3Tuple, IAutoMovieHumanArmPrior, IAutoMovieHumanHandDigit, IAutoMovieHumanHandFinger, IAutoMovieHumanHandForm, IAutoMovieHumanHandJoints, IAutoMovieHumanHandScales, IAutoMovieHumanHandWrist } from "@automovie/interface";
 import { HUMAN_ARM_PRIOR_PRIOR } from "../../arm/arm-prior/HUMAN_ARM_PRIOR_PRIOR";
-import { HUMAN_HAND_JOINTS_STYLION } from "../../hand/hand-joints/HUMAN_HAND_JOINTS_STYLION";
+import { HUMAN_ARM_BONES_STYLION_WRIST } from "../../arm/arm-bones/HUMAN_ARM_BONES_STYLION_WRIST";
 import { humanFingerBonesOf } from "../finger-bones/humanFingerBonesOf";
 import { humanHandMapHandPoint } from "../../hand/hand-map/humanHandMapHandPoint";
 import { humanThumbBonesOf } from "../thumb-bones/humanThumbBonesOf";
@@ -28,7 +28,7 @@ export function humanHandFingersDigitsOf(
   }
   const reach3: number =
     measures.length -
-    HUMAN_HAND_JOINTS_STYLION -
+    HUMAN_ARM_BONES_STYLION_WRIST -
     AutoMovieEngineSolidVector.norm(
       AutoMovieEngineSolidVector.sub(joints.mcps[2]!, law.crease),
     );

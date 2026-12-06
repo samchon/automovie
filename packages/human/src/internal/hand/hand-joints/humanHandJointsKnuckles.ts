@@ -1,7 +1,7 @@
 import { AutoMovieEngineSolidVector, AutoMovieEngineVector3 } from "@automovie/engine";
 import type { AutoMovieVector3Tuple, IAutoMovieHumanHandJoints, IAutoMovieHumanHandMeasures } from "@automovie/interface";
 import { HUMAN_ARM_PRIOR_PRIOR } from "../../arm/arm-prior/HUMAN_ARM_PRIOR_PRIOR";
-import { HUMAN_HAND_JOINTS_STYLION } from "./HUMAN_HAND_JOINTS_STYLION";
+import { HUMAN_ARM_BONES_STYLION_WRIST } from "../../arm/arm-bones/HUMAN_ARM_BONES_STYLION_WRIST";
 
 
 /**
@@ -30,7 +30,7 @@ export function humanHandJointsKnuckles(
   ];
   const centre: AutoMovieVector3Tuple = crease;
   const reach: number =
-    hand.palm - HUMAN_HAND_JOINTS_STYLION - WEB_HEIGHT * (hand.length - hand.palm);
+    hand.palm - HUMAN_ARM_BONES_STYLION_WRIST - WEB_HEIGHT * (hand.length - hand.palm);
   const third: number = THIRD_METACARPAL * reach;
   const middle: AutoMovieVector3Tuple = roots[2]!;
   const toward: AutoMovieVector3Tuple = AutoMovieEngineVector3.normalizeTuple(

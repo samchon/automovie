@@ -1,6 +1,6 @@
 import { AutoMovieEngineSolidVector, AutoMovieEngineVector3 } from "@automovie/engine";
 import type { AutoMovieVector3Tuple, IAutoMovieHumanHandFinger, IAutoMovieHumanHandForm, IAutoMovieHumanHandJoints, IAutoMovieHumanHandMeasures, IAutoMovieHumanHandScales, IAutoMovieHumanHandSkinTargets, IAutoMovieHumanHandSolve, IAutoMovieHumanHandWrist, IAutoMovieLoftContract } from "@automovie/interface";
-import { HUMAN_HAND_JOINTS_STYLION } from "../hand-joints/HUMAN_HAND_JOINTS_STYLION";
+import { HUMAN_ARM_BONES_STYLION_WRIST } from "../../arm/arm-bones/HUMAN_ARM_BONES_STYLION_WRIST";
 import { humanHandFingersDigitsOf } from "../../digit/hand-fingers/humanHandFingersDigitsOf";
 import { humanHandJointsJointsOf } from "../hand-joints/humanHandJointsJointsOf";
 import { humanHandMapHandPoint } from "../hand-map/humanHandMapHandPoint";
@@ -45,7 +45,7 @@ export function humanHandSolve<A extends IAutoMovieHumanHandWrist>(
     Math.max(...webs.map((c: Vec3): number => c[0])) - hand.creaseCentre[0];
   const measures: IAutoMovieHumanHandScales = {
     ...given,
-    along: (given.palm - HUMAN_HAND_JOINTS_STYLION) / span,
+    along: (given.palm - HUMAN_ARM_BONES_STYLION_WRIST) / span,
     across: given.breadth / widest,
     through: circumference / girth0,
     wrist: 1,
@@ -67,7 +67,7 @@ export function humanHandSolve<A extends IAutoMovieHumanHandWrist>(
       law.crease,
       AutoMovieEngineSolidVector.scale(
         axis,
-        HUMAN_HAND_JOINTS_STYLION,
+        HUMAN_ARM_BONES_STYLION_WRIST,
       ),
     );
     const palm: number = Math.max(
@@ -96,14 +96,14 @@ export function humanHandSolve<A extends IAutoMovieHumanHandWrist>(
         law.crease,
         AutoMovieEngineSolidVector.scale(
           fore,
-          HUMAN_HAND_JOINTS_STYLION,
+          HUMAN_ARM_BONES_STYLION_WRIST,
         ),
       ),
       AutoMovieEngineSolidVector.scale(fore, -1),
     );
     measures.along *=
-      (given.palm - HUMAN_HAND_JOINTS_STYLION) /
-      (palm - HUMAN_HAND_JOINTS_STYLION);
+      (given.palm - HUMAN_ARM_BONES_STYLION_WRIST) /
+      (palm - HUMAN_ARM_BONES_STYLION_WRIST);
 
     // A knuckle plane that misses the palm leaves the breadth and girth
     // scales where they stand, the inputs' first reading, and is recorded.

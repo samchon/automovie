@@ -1,6 +1,6 @@
 import { AutoMovieEngineSolidVector, AutoMovieEngineVector3 } from "@automovie/engine";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
-import { HUMAN_HAND_JOINTS_STYLION } from "../hand-joints/HUMAN_HAND_JOINTS_STYLION";
+import { HUMAN_ARM_BONES_STYLION_WRIST } from "../../arm/arm-bones/HUMAN_ARM_BONES_STYLION_WRIST";
 
 /**
  * Public stylion-to-crease length on the straightened measuring path,
@@ -24,7 +24,7 @@ export function humanHandBonesCrease(
 ): AutoMovieVector3Tuple {
   const after: number =
     palm -
-    HUMAN_HAND_JOINTS_STYLION * scale -
+    HUMAN_ARM_BONES_STYLION_WRIST * scale -
     AutoMovieEngineSolidVector.norm(
       AutoMovieEngineSolidVector.sub(mcp, wrist),
     );
