@@ -5,7 +5,7 @@ import type {
   IAutoMovieMotionHumanRange,
 } from "@automovie/interface";
 
-import { readHumanRangeLimit } from "../internal/reach-range/readHumanRangeLimit";
+import { prepareHumanRangeLimit } from "../internal/reach-range/prepareHumanRangeLimit";
 import { readHumanLimits } from "../internal/reach-range/readHumanLimits";
 import { prepareHumanLimitsNarrowing } from "../internal/reach-range/prepareHumanLimitsNarrowing";
 
@@ -42,7 +42,7 @@ export namespace AutoMovieMotionHumanLimits {
    *   default range, the axis is locked, or the endpoint is zero.
    */
   export function limit(props: IAutoMovieMotionHumanRange.ILimit): number | null {
-    return readHumanRangeLimit(props);
+    return prepareHumanRangeLimit(props.bone)(props.motion);
   }
 
   /**
