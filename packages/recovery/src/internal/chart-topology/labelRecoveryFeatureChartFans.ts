@@ -6,7 +6,7 @@ import type {
 /**
  * Create stable incident-fan labeling for declared feature edges.
  */
-export function RecoveryFeatureChartCutsFans(
+export function labelRecoveryFeatureChartFans(
   faceWords: (
     triangles: readonly (readonly [number, number, number])[],
     keys: readonly string[],

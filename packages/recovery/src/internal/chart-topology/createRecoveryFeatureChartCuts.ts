@@ -6,7 +6,7 @@ import type {
   IAutoMovieRecoveryFeatureChartCutsSubdivide,
   IAutoMovieRecoveryObservedMeshTopology,
 } from "@automovie/interface";
-import { RecoveryFeatureChartCutsFans } from "../RecoveryFeatureChartCutsFans";
+import { labelRecoveryFeatureChartFans } from "./labelRecoveryFeatureChartFans";
 import { extractRecoveryFeatureChartSeams } from "./extractRecoveryFeatureChartSeams";
 import {
   inspectRecoveryFeatureChartTopology,
@@ -33,9 +33,6 @@ export function createRecoveryFeatureChartCuts(
     new Set(input.occurrenceKeys).size !== count ||
     [...input.physicalKeys, ...input.occurrenceKeys].some(
       (word: string): boolean => !word.length,
-    ) ||
-    input.verticesMm.some(
-      (p: Readonly<AutoMovieVector3Tuple>): boolean => p.length !== 3,
     ) ||
     input.triangleSourceFaces.length !== input.triangles.length ||
     input.triangleSourceFaces.some((id: number): boolean => id < 0)
@@ -82,7 +79,6 @@ export function createRecoveryFeatureChartCuts(
       rows?.length !== 2 ||
       features.has(key) ||
       !feature.sourceEdge ||
-      feature.sourceFaces.length !== 2 ||
       feature.sourceFaces[0] === feature.sourceFaces[1] ||
       feature.angleDegrees <= 0 ||
       feature.angleDegrees > 180
@@ -101,7 +97,7 @@ export function createRecoveryFeatureChartCuts(
       );
     if (pair[0] !== declared[0] || pair[1] !== declared[1])
       fail("a feature does not separate its declared original face pair");
-    const word: string = JSON.stringify(pair),
+    const word: string = `${pair[0]}:${pair[1]}`,
       previous: string | undefined = provenance.get(feature.sourceEdge);
     if (previous !== undefined && previous !== word)
       fail("one original feature edge has conflicting source-face provenance");
@@ -125,7 +121,7 @@ export function createRecoveryFeatureChartCuts(
     keys: readonly string[],
     triangles: readonly (readonly [number, number, number])[],
     cuts: ReadonlyMap<string, Feature>,
-  ) => Map<number, string>[] = RecoveryFeatureChartCutsFans(
+  ) => Map<number, string>[] = labelRecoveryFeatureChartFans(
     faceWords,
     AutoMovieEngineText.compareCodeUnits,
   );
