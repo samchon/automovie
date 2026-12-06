@@ -23,6 +23,23 @@ describe("fitRecoveryHomography", (): void => {
     const line: readonly (readonly [number, number])[] = [[0, 0], [1, 0], [2, 0], [3, 0]];
     assert.throws(() => fitRecoveryHomography(line, line, 1e-8, 96), /rank-degenerate design/u);
   });
+
+  test("recovers a pixel translation and refuses a three-point design", (): void => {
+    const first: [number, number][] = [[0, 0], [100, 0], [100, 100], [0, 100]];
+    const second: [number, number][] = first.map((point: [number, number]): [number, number] => [point[0] + 5, point[1] + 3]);
+    const fitted = fitRecoveryHomography(first, second, 1e-8, 64);
+    const m: number[] = fitted.matrix;
+    const close = (value: number, expected: number): boolean => Math.abs(value - expected) <= 1e-9;
+    assert.ok(close(Math.abs(m[0]!), 1 / Math.sqrt(37)), "unit Frobenius scale");
+    assert.ok(
+      close(m[4]! / m[0]!, 1) && close(m[8]! / m[0]!, 1) && close(m[2]! / m[0]!, 5) && close(m[5]! / m[0]!, 3) &&
+        close(m[1]!, 0) && close(m[3]!, 0) && close(m[6]!, 0) && close(m[7]!, 0),
+      "the matrix is the translation up to scale",
+    );
+    const v: number[] = fitted.inverse;
+    assert.ok(close(v[2]! / v[0]!, -5) && close(v[5]! / v[0]!, -3) && close(v[0]! * m[0]!, 1), "the inverse undoes the shift");
+    assert.throws(() => fitRecoveryHomography(first.slice(0, 3), second.slice(0, 3), 1e-8, 64), /at least four paired points required/u);
+  });
 });
 
 function assertTransfer(matrix: readonly number[], x: number, y: number, u: number, v: number): void {

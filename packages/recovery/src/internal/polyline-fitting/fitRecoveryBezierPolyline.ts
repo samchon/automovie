@@ -314,7 +314,7 @@ function error(
   p: AutoMovieVector3Tuple[],
   u: number[],
   controls: AutoMovieBernsteinPolynomial64,
-): IErrorResult {
+): IFitErrors {
   let sample: number = 0,
     bound: number = 0,
     split: number = Math.floor(p.length / 2);
@@ -395,10 +395,4 @@ interface IFitErrors {
 interface ISolveResult {
   controls: AutoMovieBernsteinPolynomial64;
   fallback: boolean;
-}
-
-interface IErrorResult {
-  sample: number;
-  bound: number;
-  split: number;
 }

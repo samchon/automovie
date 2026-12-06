@@ -38,8 +38,8 @@ export function assertRecoveryImageChart(
   const epsilon: number = 64 * Number.EPSILON * scale;
   return {
     assertRow: (
-      row: IAssertRecoveryImageChartAssertRow,
-      previous?: IAssertRecoveryImageChartAssertRowPrevious,
+      row: IImageChartRow,
+      previous?: IImageChartRow,
     ): void => {
       const r: number = v0 - row.yMm / pitch - 0.5,
         left: number = u0 + row.lowerMm / pitch,
@@ -66,13 +66,8 @@ export function assertRecoveryImageChart(
   };
 }
 
-interface IAssertRecoveryImageChartAssertRow {
-  yMm: number;
-  lowerMm: number;
-  upperMm: number;
-}
-
-interface IAssertRecoveryImageChartAssertRowPrevious {
+/** One occupied pixel row: its station and its cell limits in millimetres. */
+interface IImageChartRow {
   yMm: number;
   lowerMm: number;
   upperMm: number;
