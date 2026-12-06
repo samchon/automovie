@@ -1,0 +1,56 @@
+import type {
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPosture,
+} from "@automovie/interface";
+
+import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
+import { nclose } from "../../../../../test/src/support/numeric/nclose";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { humanArmTrajectoryGrid } from "../arm-trajectory/humanArmTrajectoryGrid";
+import { prepareStandPosture } from "../locomotion/prepareStandPosture";
+import { trajectoryLimbSwivelsSwivels } from "./trajectoryLimbSwivelsSwivels";
+
+describe("trajectoryLimbSwivelsSwivels", async () => {
+  const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+  const stand = prepareStandPosture(body)({ x: 0, y: 0, z: 0 }, 0);
+
+  test("continues prescribed entry swivels across the span, clamps outside seconds, and reuses grid samples without rereading posture", () => {
+    const postureAt = (t: number): IAutoMovieMotionHumanPosture => ({
+      ...stand,
+      root: { ...stand.root, y: stand.root.y - 0.05 * t },
+    });
+    const times = humanArmTrajectoryGrid({
+      start: 0,
+      end: 0.25,
+      ready: 0,
+      relax: 0,
+      knots: [],
+    });
+    const postures = times.map(postureAt);
+
+    let postureReads: number = 0;
+    const reader = trajectoryLimbSwivelsSwivels({
+      body,
+      posture: (t: number): IAutoMovieMotionHumanPosture => {
+        ++postureReads;
+        return postureAt(t);
+      },
+      limbs: ["leftLeg", "rightLeg"],
+      span: { start: 0, end: 0.25 },
+      grid: { times, postures },
+    });
+
+    // All grid knots matched prepared samples, and sampling performs zero preparation reads.
+    assert.equal(postureReads, 0);
+
+    const startSeeds = reader(0);
+    const midSeeds = reader(0.125);
+    const endSeeds = reader(0.25);
+    assert.ok(startSeeds.leftLeg !== undefined && startSeeds.rightLeg !== undefined);
+    assert.deepEqual(reader(-1), startSeeds);
+    assert.deepEqual(reader(2), endSeeds);
+    assert.deepEqual(reader(0.125), midSeeds);
+    assert.ok(nclose(startSeeds.leftLeg.swivel + startSeeds.rightLeg.swivel, 0, 1e-5));
+    assert.equal(postureReads, 0);
+  });
+});

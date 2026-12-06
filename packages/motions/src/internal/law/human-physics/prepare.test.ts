@@ -1,0 +1,77 @@
+import type { IAutoMovieMotionEvent } from "@automovie/interface";
+
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
+import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
+import { prepare } from "./prepare";
+
+const EVENTS: readonly IAutoMovieMotionEvent[] = [
+  { name: "ready", time: 0.4 },
+  { name: "release", time: 1.4 },
+];
+
+describe("prepare", () => {
+  test("resolves authored and law-default balance windows on local events and external anchors", () => {
+    const local = prepare(
+      {
+        balance: {
+          by: "hips",
+          from: { event: "ready" },
+          to: { event: "release" },
+          weight: 0.6,
+          ramp: { in: 0.2, out: 0.2 },
+        },
+      },
+      {},
+      10,
+      { end: 2, events: EVENTS },
+    );
+    assert.deepEqual(local, {
+      by: "hips",
+      start: 0.4,
+      end: 1.4,
+      weight: 0.6,
+      ramp: { in: 0.2, out: 0.2 },
+    });
+
+    const anchored = prepare(
+      {
+        balance: {
+          by: "trunk",
+          from: { of: "lead", event: "cue" },
+          to: { event: "end" },
+          weight: 1,
+          ramp: { in: 0, out: 0 },
+        },
+      },
+      {},
+      3,
+      { end: 2, events: EVENTS },
+      () => 3.5,
+    );
+    assert.deepEqual(anchored, {
+      by: "trunk",
+      start: 0.5,
+      end: 2,
+      weight: 1,
+      ramp: { in: 0, out: 0 },
+    });
+  });
+
+  test("returns null when disabled and refuses a staged physical outcome combined with balance shift", () => {
+    assert.equal(
+      prepare({ balance: false }, { balance: { by: "hips" } }, 0, { end: 2, events: EVENTS }),
+      null,
+    );
+    assert.throws(
+      () =>
+        prepare(
+          { balance: { by: "hips" } },
+          { physical: true },
+          0,
+          { end: 2, events: EVENTS },
+        ),
+      (err: unknown): boolean =>
+        err instanceof AutoMovieMotionHumanRefusal && err.axis === "balance",
+    );
+  });
+});
