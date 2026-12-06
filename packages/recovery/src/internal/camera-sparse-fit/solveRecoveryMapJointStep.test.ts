@@ -31,18 +31,18 @@ describe("solveRecoveryMapJointStep", (): void => {
       const rows: number[][] = [];
       const right: number[] = [];
       for (let point: number = 0; point < design.length; point++)
-        for (let row: number = 0; row < design[point]!.right.length; row++) {
+        for (let row: number = 0; row < design[point].right.length; row++) {
           const values: number[] = new Array<number>(width).fill(0);
-          for (let column: number = 0; column < cameraWidth; column++) values[column] = design[point]!.cameraRows[row]![column]!;
+          for (let column: number = 0; column < cameraWidth; column++) values[column] = design[point].cameraRows[row][column];
           for (let column: number = 0; column < 3; column++)
-            values[cameraWidth + 3 * point + column] = design[point]!.pointRows[row]![column]!;
+            values[cameraWidth + 3 * point + column] = design[point].pointRows[row][column];
           rows.push(values);
-          right.push(design[point]!.right[row]!);
+          right.push(design[point].right[row]);
         }
       const scales: number[] = Array.from({ length: width }, (_: unknown, column: number): number =>
-        rows.reduce((norm: number, row: number[]): number => Math.hypot(norm, row[column]!), 0),
+        rows.reduce((norm: number, row: number[]): number => Math.hypot(norm, row[column]), 0),
       );
-      const normalized: number[][] = rows.map((row: number[]): number[] => row.map((value: number, at: number): number => value / scales[at]!));
+      const normalized: number[][] = rows.map((row: number[]): number[] => row.map((value: number, at: number): number => value / scales[at]));
       if (damping > 0)
         for (let row: number = 0; row < width; row++) {
           normalized.push(Array.from({ length: width }, (_: unknown, column: number): number => (row === column ? Math.sqrt(damping) : 0)));
@@ -56,17 +56,37 @@ describe("solveRecoveryMapJointStep", (): void => {
       const expected: number[] = new Array<number>(width).fill(0);
       for (let component: number = 0; component < width; component++) {
         const coefficient: number =
-          right.reduce((sum: number, value: number, at: number): number => sum + value * factors.leftColumns[component]![at]!, 0) /
-          factors.singularValues[component]!;
+          right.reduce((sum: number, value: number, at: number): number => sum + value * factors.leftColumns[component][at], 0) /
+          factors.singularValues[component];
         for (let column: number = 0; column < width; column++)
-          expected[column]! += (coefficient * factors.rightColumns[component]![column]!) / scales[column]!;
+          expected[column] += (coefficient * factors.rightColumns[component][column]) / scales[column];
       }
       const observed: number[] = [...actual.cameraStep, ...actual.pointSteps.flat()];
       assert.ok(
-        expected.every((value: number, at: number): boolean => Math.abs(value - observed[at]!) <= 1e-7),
+        expected.every((value: number, at: number): boolean => Math.abs(value - observed[at]) <= 1e-7),
         "general-width block and camera QR equal full original solve",
       );
     }
+  });
+
+  test("restores physical increments from a diagonal block in closed form", (): void => {
+    // Each coordinate has one row a·x = r, so x = r / a, and unit damping on
+    // the unit-scaled columns halves every step.
+    const diagonal: Parameters<typeof solveRecoveryMapJointStep>[0] = [
+      {
+        cameraRows: [[0], [0], [0], [5]],
+        pointRows: [[2, 0, 0], [0, 3, 0], [0, 0, 4], [0, 0, 0]],
+        right: [4, 9, 16, 25],
+      },
+    ];
+    const near = (actual: readonly number[], expected: readonly number[]): boolean =>
+      actual.length === expected.length && actual.every((value: number, at: number): boolean => Math.abs(value - expected[at]) <= 1e-12);
+    const undamped = solveRecoveryMapJointStep(diagonal, 1e-8, 0, budget);
+    assert.ok(near(undamped.cameraStep, [5]) && near(undamped.pointSteps[0], [2, 3, 4]), "undamped");
+    assert.equal(undamped.metric, undefined, "no metric unless retained");
+    const damped = solveRecoveryMapJointStep(diagonal, 1e-8, 1, budget, true);
+    assert.ok(near(damped.cameraStep, [2.5]) && near(damped.pointSteps[0], [1, 1.5, 2]), "unit damping");
+    assert.equal(damped.metric?.width, 4, "retained metric width");
   });
 
   test("refuses unobservable or over-budget steps before damping", (): void => {

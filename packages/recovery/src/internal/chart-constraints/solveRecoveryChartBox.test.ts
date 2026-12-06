@@ -1,7 +1,7 @@
 import type { IAutoMovieRecoveryChartBoxSolve } from "@automovie/interface";
-import { nclose } from "../../../../../test/src/support/numeric/nclose";
-import { throwsError } from "../../../../../test/src/features/internal/throwsError";
-import { assert, test } from "../../../../../test/src/support/unit";
+import { nclose } from "../../../../../tooling/test-runner/src/support/numeric/nclose";
+import { throwsError } from "../../../../../tooling/test-runner/src/support/throwsError";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { solveRecoveryChartBox } from "./solveRecoveryChartBox";
 
 type Box = IAutoMovieRecoveryChartBoxSolve.IInput;
@@ -22,7 +22,7 @@ test("attains the identity objective and projected stationarity", (): void => {
   assert.equal(
     minimizer.length === expectedMinimizer.length &&
       minimizer.every((value, at) =>
-        nclose(value, expectedMinimizer[at]!, 0),
+        nclose(value, expectedMinimizer[at], 0),
       ),
     true,
     "identity Gram minimizer",
@@ -59,7 +59,7 @@ test("retains a feasible coupled iterate and reports the unresolved gradient at 
   const limitedBox = solveRecoveryChartBox(coupled);
   assert.equal(
     limitedBox.iterations === 1 &&
-      nclose(limitedBox.values[0]!, 1 / 3) &&
+      nclose(limitedBox.values[0], 1 / 3) &&
       nclose(limitedBox.projectedGradient, 1 / 3) &&
       nclose(limitedBox.objective, -2 / 9),
     true,

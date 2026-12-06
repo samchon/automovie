@@ -21,8 +21,8 @@ describe("solveRecoveryMapDesign", (): void => {
     // in original columns, of norm 20√2 after column scaling.
     for (const damping of [0, 3]) {
       const result = solveRecoveryMapDesign(design, right, chart.minimumRatio, damping, chart.budget);
-      assert.ok(Math.abs(result.step[0]! - 3 / (1 + damping)) <= ORTHOGONAL_ROUNDING, `x at ${damping}`);
-      assert.ok(Math.abs(result.step[1]! - 5 / (1 + damping)) <= ORTHOGONAL_ROUNDING, `y at ${damping}`);
+      assert.ok(Math.abs(result.step[0] - 3 / (1 + damping)) <= ORTHOGONAL_ROUNDING, `x at ${damping}`);
+      assert.ok(Math.abs(result.step[1] - 5 / (1 + damping)) <= ORTHOGONAL_ROUNDING, `y at ${damping}`);
       assert.ok(Math.abs(result.gradient - 20 * Math.SQRT2) <= ORTHOGONAL_ROUNDING, `gradient at ${damping}`);
       assert.ok(Math.abs(result.designRatio - 1) <= ORTHOGONAL_ROUNDING, `ratio at ${damping}`);
     }
@@ -31,6 +31,7 @@ describe("solveRecoveryMapDesign", (): void => {
   test("refuses original collinearity and negative damping", (): void => {
     assert.throws(
       () => solveRecoveryMapDesign([[1, 2], [2, 4]], [1, 2], chart.minimumRatio, 3, chart.budget),
+      /rank-degenerate local design/u,
       "damping cannot repair original collinearity",
     );
     assert.throws(() => solveRecoveryMapDesign(design, right, chart.minimumRatio, -1, chart.budget), "negative damping");

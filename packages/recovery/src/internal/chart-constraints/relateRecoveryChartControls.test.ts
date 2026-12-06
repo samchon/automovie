@@ -1,6 +1,6 @@
 import type { IAutoMovieRecoveryChartControlRelations } from "@automovie/interface";
-import { throwsError } from "../../../../../test/src/features/internal/throwsError";
-import { assert, test } from "../../../../../test/src/support/unit";
+import { throwsError } from "../../../../../tooling/test-runner/src/support/throwsError";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { relateRecoveryChartControls } from "./relateRecoveryChartControls";
 
 type Relations = IAutoMovieRecoveryChartControlRelations.IInput;
@@ -40,7 +40,7 @@ test("eliminates signed and cancelling fixed terms in original registry order", 
     relateRecoveryChartControls({
       ...affine,
       relations: [
-        { id: 2, terms: [...affine.relations[0]!.terms, { id: 1, weight: 1 }] },
+        { id: 2, terms: [...affine.relations[0].terms, { id: 1, weight: 1 }] },
       ],
     }).expressions[2],
     { constant: [2, 4, 6], terms: [] },

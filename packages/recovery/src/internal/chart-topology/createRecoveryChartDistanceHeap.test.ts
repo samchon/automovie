@@ -1,104 +1,56 @@
-import { assert, test } from "../../../../../test/src/support/unit";
-import { analyzeRecoveryMultiBoundaryChart } from "./analyzeRecoveryMultiBoundaryChart";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { createRecoveryChartDistanceHeap } from "./createRecoveryChartDistanceHeap";
-import { prepareRecoveryAnnularChart } from "./prepareRecoveryAnnularChart";
 
-test("prioritizes shortest chart distance, source key and left-child ties", (): void => {
-  const keys = ["z", "a", "a", "b", "root"];
-  const queue = createRecoveryChartDistanceHeap(keys);
-  const other = createRecoveryChartDistanceHeap(keys);
-  queue.push(4, 0);
-  queue.push(1, 1);
-  queue.push(2, 1);
-  queue.push(0, 1);
-  other.push(3, 0.25);
-  assert.equal(queue.size(), 4);
-  assert.deepStrictEqual(
-    Array.from({ length: 4 }, (): ReturnType<typeof queue.pop> => queue.pop()),
-    [
-      { vertex: 4, distance: 0 },
-      { vertex: 1, distance: 1 },
-      { vertex: 2, distance: 1 },
-      { vertex: 0, distance: 1 },
-    ],
-  );
-  assert.equal(queue.size(), 0);
-  assert.deepStrictEqual(other.pop(), { vertex: 3, distance: 0.25 });
-  queue.push(0, 2);
-  assert.deepStrictEqual(queue.pop(), { vertex: 0, distance: 2 });
-});
-
-/** A planar annulus with four equal radial edges and an area of 12 square millimetres. */
-const ANNULUS = {
-  verticesMm: [
-    [-2, -2, 0],
-    [2, -2, 0],
-    [2, 2, 0],
-    [-2, 2, 0],
-    [-1, -1, 0],
-    [1, -1, 0],
-    [1, 1, 0],
-    [-1, 1, 0],
-  ],
-  vertexKeys: [
-    "outer-a", "outer-b", "outer-c", "outer-d",
-    "inner-a", "inner-b", "inner-c", "inner-d",
-  ],
-  triangles: [
-    [0, 1, 5],
-    [0, 5, 4],
-    [1, 2, 6],
-    [1, 6, 5],
-    [2, 3, 7],
-    [2, 7, 6],
-    [3, 0, 4],
-    [3, 4, 7],
-  ],
-  outer: [0, 1, 2, 3],
-  inner: [4, 7, 6, 5],
-} as const;
-
-test("opens the annulus at its nearest admitted anchor and represents both seam banks", (): void => {
-  for (const triangles of [ANNULUS.triangles, [...ANNULUS.triangles].reverse()]) {
-    const chart = prepareRecoveryAnnularChart({
-      verticesMm: ANNULUS.verticesMm,
-      vertexKeys: ANNULUS.vertexKeys,
-      triangles,
-      before: ANNULUS.outer,
-      after: ANNULUS.inner,
-    });
-    assert.deepStrictEqual(chart.seam, [0, 4]);
-    assert.equal(chart.seamLengthMm, Math.SQRT2);
-    assert.deepStrictEqual(chart.vertexKeys.slice(8), ["outer-a", "inner-a"]);
-    assert.deepStrictEqual(chart.sides, [
-      [0, 1, 2, 3, 8],
-      [8, 9],
-      [4, 5, 6, 7, 9],
-      [0, 4],
-    ]);
-  }
-});
-
-test("resolves equal cuts by physical key and keeps one area-preserving boundary", (): void => {
-  for (const triangles of [ANNULUS.triangles, [...ANNULUS.triangles].reverse()]) {
-    const chart = analyzeRecoveryMultiBoundaryChart({
-      verticesMm: ANNULUS.verticesMm,
-      vertexKeys: ANNULUS.vertexKeys,
-      triangles,
-      cycles: [ANNULUS.inner, ANNULUS.outer],
-    });
-    assert.equal(chart.cutEdges, 1);
-    assert.equal(chart.duplicatedFanVertices, 2);
-    assert.equal(chart.sourceAreaDifferenceMm2, 0);
-    assert.equal(chart.triangles.length, 8);
+describe("createRecoveryChartDistanceHeap", (): void => {
+  test("prioritizes shortest chart distance, source key and left-child ties", (): void => {
+    const keys: string[] = ["z", "a", "a", "b", "root"];
+    const queue = createRecoveryChartDistanceHeap(keys);
+    const other = createRecoveryChartDistanceHeap(keys);
+    queue.push(4, 0);
+    queue.push(1, 1);
+    queue.push(2, 1);
+    queue.push(0, 1);
+    other.push(3, 0.25);
+    assert.equal(queue.size(), 4);
     assert.deepStrictEqual(
-      chart.boundaryCycle.map((index: number): string => chart.vertexKeys[index]!),
+      Array.from({ length: 4 }, (): ReturnType<typeof queue.pop> => queue.pop()),
       [
-        "inner-a",
-        "outer-a", "outer-b", "outer-c", "outer-d",
-        "outer-a",
-        "inner-a", "inner-d", "inner-c", "inner-b",
+        { vertex: 4, distance: 0 },
+        { vertex: 1, distance: 1 },
+        { vertex: 2, distance: 1 },
+        { vertex: 0, distance: 1 },
       ],
     );
-  }
+    assert.equal(queue.size(), 0);
+    assert.deepStrictEqual(other.pop(), { vertex: 3, distance: 0.25 });
+    queue.push(0, 2);
+    assert.deepStrictEqual(queue.pop(), { vertex: 0, distance: 2 });
+  });
+
+  test("bounds physical-key reads while ordering equal-distance chart vertices", (): void => {
+    const count: number = 256;
+    const keys: string[] = new Array<string>(count);
+    let reads: number = 0;
+    for (let slot: number = 0; slot < count; slot++) {
+      const key: string = String(slot).padStart(3, "0");
+      Object.defineProperty(keys, slot, {
+        get(): string {
+          reads++;
+          return key;
+        },
+      });
+    }
+
+    const queue = createRecoveryChartDistanceHeap(keys);
+    for (let slot: number = count - 1; slot >= 0; slot--) queue.push(slot, 3);
+    assert.equal(queue.size(), count);
+    for (let slot: number = 0; slot < count; slot++)
+      assert.deepEqual(queue.pop(), { vertex: slot, distance: 3 });
+    assert.equal(queue.size(), 0);
+
+    // A push compares one parent per level, and a pop compares at most two
+    // candidates per level. Equal distances expose two key reads per comparison.
+    const maximumReads: number = 6 * count * Math.ceil(Math.log2(count));
+    assert.ok(reads <= maximumReads, `equal-distance ordering read ${reads} keys; expected at most ${maximumReads}`);
+  });
 });

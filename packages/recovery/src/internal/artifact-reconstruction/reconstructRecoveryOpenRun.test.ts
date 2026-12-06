@@ -42,7 +42,8 @@ describe("reconstructRecoveryOpenRun", (): void => {
 
   test("refuses missing interval and orientation rows", (): void => {
     const { bundle, graph } = twoSavedStations();
-    for (const invalid of [{ ...graph, intervals: [] }, { ...graph, orientations: [[1]] }])
+    const incomplete: IAutoMovieRecoveryOpenContinuation[] = [{ ...graph, intervals: [] }, { ...graph, orientations: [[1]] }];
+    for (const invalid of incomplete)
       assert.throws(
         () => reconstructRecoveryOpenRun(bundle, invalid),
         /complete source-free open-continuation sidecar/u,

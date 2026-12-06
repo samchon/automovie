@@ -1,7 +1,7 @@
 import type { IAutoMovieRecoveryChartFit } from "@automovie/interface";
-import { nclose } from "../../../../../test/src/support/numeric/nclose";
-import { throwsError } from "../../../../../test/src/features/internal/throwsError";
-import { assert, test } from "../../../../../test/src/support/unit";
+import { nclose } from "../../../../../tooling/test-runner/src/support/numeric/nclose";
+import { throwsError } from "../../../../../tooling/test-runner/src/support/throwsError";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { fitRecoveryChart } from "./fitRecoveryChart";
 
 type Fit = IAutoMovieRecoveryChartFit.IInput;
@@ -44,9 +44,9 @@ test("fits fixed and independent controls and identifies one unobserved control"
   assert.equal(
     controls.length === expectedControls.length &&
       controls.every((row, at) =>
-        row.length === expectedControls[at]!.length &&
+        row.length === expectedControls[at].length &&
         row.every((value, column) =>
-          nclose(value, expectedControls[at]![column]!, 0),
+          nclose(value, expectedControls[at][column], 0),
         ),
       ),
     true,

@@ -35,7 +35,8 @@ describe("prepareRecoveryOpenRuns", (): void => {
   test("plans the saved adjacency with its reversal for either interpolation", (): void => {
     const { bundle, graph } = twoSavedStations();
     const edge = { before: { section: 0, arc: 0 }, after: { section: 1, arc: 0 }, pairOrdinal: 0, reverse: true };
-    for (const operator of ["ruled", "quadratic"] as const) {
+    const operators: Parameters<typeof prepareRecoveryOpenRuns>[2][] = ["ruled", "quadratic"];
+    for (const operator of operators) {
       const planned = prepareRecoveryOpenRuns(bundle, graph, operator);
       assert.deepEqual(planned.incoming.get("1:0"), edge);
       assert.deepEqual(planned.outgoing.get("0:0"), edge);
@@ -49,7 +50,8 @@ describe("prepareRecoveryOpenRuns", (): void => {
       () => prepareRecoveryOpenRuns({ ...bundle, policy: { ...bundle.policy, toleranceMm: 0 } }, graph, "ruled"),
       /positive physical approximation budget/u,
     );
-    for (const invalid of [{ ...graph, intervals: [] }, { ...graph, orientations: [[1]] }])
+    const incomplete: IAutoMovieRecoveryOpenContinuation[] = [{ ...graph, intervals: [] }, { ...graph, orientations: [[1]] }];
+    for (const invalid of incomplete)
       assert.throws(
         () => prepareRecoveryOpenRuns(bundle, invalid, "ruled"),
         /complete source-free open-continuation sidecar/u,

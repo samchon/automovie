@@ -82,11 +82,12 @@ describe("spendRecoverySceneWork", (): void => {
       [null, "RecoverySceneBudget", 0],
       "zero effective limit admits only zero work",
     );
-    for (const [fits, iterations] of [
+    const cases: [number, number][] = [
       [-1, 1],
       [1, -1],
       [-1, -1],
-    ] as const) {
+    ];
+    for (const [fits, iterations] of cases) {
       budget.maxJointFits = fits;
       budget.maxRefinementIterations = iterations;
       assert.deepEqual(
@@ -97,5 +98,49 @@ describe("spendRecoverySceneWork", (): void => {
     }
     spendRecoverySceneWork(work, budget, "cameraAttempts", 1);
     assert.equal(work.cameraAttempts, 1, "other categories use their own caps");
+  });
+
+  test("names the exhausted category and leaves the whole ledger intact after refusal", (): void => {
+    const budget: IAutoMovieRecoveryCameraSceneBudget = {
+      maxPixels: 100,
+      maxDescriptorPairs: 100,
+      maxTracks: 10,
+      maxObservations: 20,
+      maxResectionTrials: 4,
+      minimumResectionTrials: 1,
+      maxLocalRefinements: 1,
+      maxRefinementIterations: 3,
+      maxLinearEntries: 100,
+      maxSingularSweeps: 10,
+      maxViews: 4,
+      maxCameraAttempts: 1,
+      maxTotalResectionTrials: 4,
+      maxTriangulations: 3,
+      maxJointFits: 2,
+      maxLinearWork: 50,
+      maxResidentLinearEntries: 100,
+    };
+    const empty: IAutoMovieRecoverySceneWork = {
+      cameraAttempts: 0,
+      resectionTrials: 0,
+      triangulations: 0,
+      triangulationRefusals: 0,
+      jointFits: 0,
+      jointIterationAttempts: 0,
+      linearWork: 0,
+    };
+    const work: IAutoMovieRecoverySceneWork = { ...empty };
+    spendRecoverySceneWork(work, budget, "triangulations", 2);
+    spendRecoverySceneWork(work, budget, "triangulations", 1);
+    assert.deepEqual(work, { ...empty, triangulations: 3 }, "charges add up to the inclusive limit");
+    assert.throws(
+      () => spendRecoverySceneWork(work, budget, "triangulations", 1),
+      { name: "RecoverySceneBudget", message: "camera-scene-budget: triangulations exhausted" },
+    );
+    assert.throws(
+      () => spendRecoverySceneWork(work, budget, "linearWork", -1),
+      { name: "RecoverySceneBudget", message: "camera-scene-budget: linearWork exhausted" },
+    );
+    assert.deepEqual(work, { ...empty, triangulations: 3 }, "refusals change no category");
   });
 });

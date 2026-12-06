@@ -77,13 +77,13 @@ describe("createRecoverySceneSeedReportObserver", (): void => {
     const target: Pick<IAutoMovieRecoveryCameraSceneEstimate, "refusedSeedJoint"> = {};
     const work: IAutoMovieRecoverySceneWork = makeWork();
     const observer = createRecoverySceneSeedReportObserver(target, work, budget);
-    assert.ok(work.linearWork === 32 && target.refusedSeedJoint === undefined, "setup precedes any report or paired observation");
+    assert.deepEqual([work.linearWork, target.refusedSeedJoint], [32, undefined], "setup precedes any report or paired observation");
     observer(24, 48, null);
-    assert.ok(work.linearWork === 96 && target.refusedSeedJoint === undefined, "before-fit prepayment cannot fabricate a completed report");
+    assert.deepEqual([work.linearWork, target.refusedSeedJoint], [96, undefined], "before-fit prepayment cannot fabricate a completed report");
     observer(24, 48, first);
-    assert.ok(target.refusedSeedJoint === first && work.linearWork === 96, "post-fit reference transfer needs no remaining budget");
+    assert.deepEqual([work.linearWork, target.refusedSeedJoint === first], [96, true], "post-fit reference transfer needs no remaining budget");
     assert.equal(caughtName(() => observer(25, 50, first)), "RecoverySceneBudget");
-    assert.ok(target.refusedSeedJoint === first && work.linearWork === 96, "next precharge refusal preserves the earlier completed report");
+    assert.deepEqual([work.linearWork, target.refusedSeedJoint === first], [96, true], "next precharge refusal preserves the earlier completed report");
     assert.equal(before, JSON.stringify({ first, second }));
   });
 
@@ -95,13 +95,11 @@ describe("createRecoverySceneSeedReportObserver", (): void => {
     repeatedObserver(24, 48, null);
     repeatedObserver(24, 48, first);
     repeatedObserver(25, 50, first);
-    assert.ok(repeatedWork.linearWork === 160 && repeated.refusedSeedJoint === first, "a nonnull previous report still enters the before phase");
+    assert.deepEqual([repeatedWork.linearWork, repeated.refusedSeedJoint === first], [160, true], "a nonnull previous report still enters the before phase");
     repeatedObserver(25, 50, second);
-    assert.ok(
-      repeated.refusedSeedJoint === second &&
-        Object.keys(repeated).join(",") === "refusedSeedJoint" &&
-        repeatedWork.linearWork === 160 &&
-        before === JSON.stringify({ first, second }),
+    assert.deepEqual(
+      [repeated.refusedSeedJoint === second, Object.keys(repeated), repeatedWork.linearWork, JSON.stringify({ first, second })],
+      [true, ["refusedSeedJoint"], 160, before],
       "only the latest completed reference transfers without input mutation",
     );
   });
@@ -113,14 +111,11 @@ describe("createRecoverySceneSeedReportObserver", (): void => {
       caughtName(() => createRecoverySceneSeedReportObserver(setupTarget, setupWork, { ...budget, maxLinearWork: 31 })),
       "RecoverySceneBudget",
     );
-    assert.ok(setupWork.linearWork === 0 && setupTarget.refusedSeedJoint === undefined, "failed setup acquires neither report nor consumed work");
+    assert.deepEqual([setupWork.linearWork, setupTarget.refusedSeedJoint], [0, undefined], "failed setup acquires neither report nor consumed work");
     const pairTarget: Pick<IAutoMovieRecoveryCameraSceneEstimate, "refusedSeedJoint"> = {};
     const pairWork: IAutoMovieRecoverySceneWork = makeWork();
     const pairObserver = createRecoverySceneSeedReportObserver(pairTarget, pairWork, { ...budget, maxLinearWork: 95 });
     assert.equal(caughtName(() => pairObserver(24, 48, null)), "RecoverySceneBudget");
-    assert.ok(
-      pairWork.linearWork === 32 && pairTarget.refusedSeedJoint === undefined,
-      "failed first-pair admission leaves only the prepaid setup prefix",
-    );
+    assert.deepEqual([pairWork.linearWork, pairTarget.refusedSeedJoint], [32, undefined], "failed first-pair admission leaves only the prepaid setup prefix");
   });
 });

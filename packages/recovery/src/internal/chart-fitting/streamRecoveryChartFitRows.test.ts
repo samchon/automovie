@@ -1,6 +1,6 @@
 import type { IAutoMovieRecoveryChartFitRows } from "@automovie/interface";
-import { throwsError } from "../../../../../test/src/features/internal/throwsError";
-import { assert, test } from "../../../../../test/src/support/unit";
+import { throwsError } from "../../../../../tooling/test-runner/src/support/throwsError";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { streamRecoveryChartFitRows } from "./streamRecoveryChartFitRows";
 
 test("emits position before physical derivatives and preserves the valid prefix before refusal", (): void => {
@@ -26,11 +26,11 @@ test("emits position before physical derivatives and preserves the valid prefix 
     string,
     NonNullable<Row["physicalJet"]>["directions"][number],
     string,
-  ][] = [["zero operator", { ...tangent.directions[1]!, dv: 0 }, "Nonzero"]];
+  ][] = [["zero operator", { ...tangent.directions[1], dv: 0 }, "Nonzero"]];
   for (const [name, bad, reason] of badDerivatives) {
     const pending = streamRecoveryChartFitRows({
       ...corner,
-      physicalJet: { directions: [tangent.directions[0]!, bad] },
+      physicalJet: { directions: [tangent.directions[0], bad] },
     });
     assert.deepStrictEqual(
       [pending.next().value, pending.next().value],

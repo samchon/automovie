@@ -16,6 +16,29 @@ describe("updateRecoveryRegularization", (): void => {
     assert.ok(close(poor.factor!, 9 / 8) && close(poor.damping, 27 / 8), "poor agreement");
   });
 
+  test("reports the whole accepted update", (): void => {
+    // Agreement at ratio one takes Ceres' reciprocal radius factor of 1/3.
+    assert.deepEqual(updateRecoveryRegularization(12, 10, 10), {
+      supported: true,
+      reason: "accepted-agreement",
+      previousDamping: 12,
+      damping: 4,
+      actualDecrease: 10,
+      predictedDecrease: 10,
+      ratio: 1,
+      factor: 1 / 3,
+    });
+  });
+
+  test("keeps damping for a ratio or product it cannot represent", (): void => {
+    const ratio = updateRecoveryRegularization(3, Number.MAX_VALUE, Number.MIN_VALUE);
+    assert.deepEqual([ratio.supported, ratio.reason, ratio.damping], [false, "ratio-unsupported", 3], "an infinite ratio");
+    const tiny = updateRecoveryRegularization(Number.MIN_VALUE, 1, 1);
+    assert.deepEqual([tiny.supported, tiny.reason, tiny.damping], [false, "damping-unsupported", Number.MIN_VALUE], "an underflowing damping");
+    const rising = updateRecoveryRegularization(3, -1, 1);
+    assert.deepEqual([rising.supported, rising.reason], [false, "decrease-unsupported"], "an actual increase");
+  });
+
   test("retains damping without a prediction and refuses zero damping", (): void => {
     const missing = updateRecoveryRegularization(3, 1, null);
     assert.equal(missing.supported, false, "no prediction");

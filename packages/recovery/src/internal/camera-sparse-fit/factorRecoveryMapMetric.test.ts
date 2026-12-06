@@ -29,6 +29,20 @@ describe("factorRecoveryMapMetric", (): void => {
     }
   });
 
+  test("reports the original block scales and keeps the covector indices", (): void => {
+    const diagonal: Parameters<typeof factorRecoveryMapMetric>[0][number] = {
+      cameraRows: [[0], [0], [0], [5]],
+      pointRows: [[2, 0, 0], [0, 3, 0], [0, 0, 4], [0, 0, 0]],
+      right: [4, 9, 16, 25],
+    };
+    const result = factorRecoveryMapMetric([diagonal], chart.minimumRatio, 0, chart.budget);
+    assert.deepEqual([result.cameraScales, result.pointScales], [[5], [[2, 3, 4]]]);
+    // The physical covector divided by its column scales is (1, 1, 1, 1).
+    const row = result.metric.whiten({ indices: [0, 1, 2, 3], values: [5, 2, 3, 4], offset: 7 });
+    assert.deepEqual([row.indices, row.offset], [[0, 1, 2, 3], 7]);
+    assert.ok(Math.abs(Math.hypot(...row.values) - 2) <= METRIC_ROUNDING, "whitened length");
+  });
+
   test("refuses when point elimination removes all camera evidence", (): void => {
     assert.throws(() => factorRecoveryMapMetric([{ ...block, cameraRows: [[1], [0], [0], [0]] }], chart.minimumRatio, 1, chart.budget));
   });

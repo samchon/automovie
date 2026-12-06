@@ -45,6 +45,8 @@ describe("rebindRecoveryCurveAuthorities", (): void => {
       ],
       patches: [],
       tolerance: 1e-6,
+      maxCells: 64,
+      maxVertices: 1024,
     };
   }
 
@@ -78,14 +80,17 @@ describe("rebindRecoveryCurveAuthorities", (): void => {
     const original: IAutoMovieRecoveryCurveBundle = record(edge);
     const converted: IAutoMovieRecoveryCurveBundle = record(moved);
     rebindRecoveryCurveAuthorities(original, converted);
-    assert.deepEqual(converted.tensorFamilies![0]!.geometry.controls, [
+    const [convertedFamily] = converted.tensorFamilies ?? [];
+    const [originalFamily] = original.tensorFamilies ?? [];
+    assert.ok(convertedFamily !== undefined && originalFamily !== undefined);
+    assert.deepEqual(convertedFamily.geometry.controls, [
       { x: 0, y: 0, z: 0 },
       { x: 1, y: 1, z: 0 },
       { x: 2, y: 1, z: 0 },
       { x: 3, y: 0, z: 0 },
       { x: 9, y: 9, z: 9 },
     ]);
-    assert.deepEqual(original.tensorFamilies![0]!.geometry.controls, geometry(edge).controls);
+    assert.deepEqual(originalFamily.geometry.controls, geometry(edge).controls);
   });
 
   test("refuses a surface that does not share its curve's controls", (): void => {

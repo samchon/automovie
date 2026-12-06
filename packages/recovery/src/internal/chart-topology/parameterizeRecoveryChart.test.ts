@@ -1,7 +1,7 @@
 import type { IAutoMovieRecoveryChartMap } from "@automovie/interface";
-import { nclose } from "../../../../../test/src/support/numeric/nclose";
-import { throwsError } from "../../../../../test/src/features/internal/throwsError";
-import { assert, test } from "../../../../../test/src/support/unit";
+import { nclose } from "../../../../../tooling/test-runner/src/support/numeric/nclose";
+import { throwsError } from "../../../../../tooling/test-runner/src/support/throwsError";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { parameterizeRecoveryChart } from "./parameterizeRecoveryChart";
 
 const square: IAutoMovieRecoveryChartMap.IInput = {
@@ -30,8 +30,8 @@ test("solves a harmonic coordinate pair in original vertex order", (): void => {
   assert.equal(
     harmonic.qualified &&
       harmonic.residual <= square.tolerance &&
-      harmonic.parameters[4]!.every((value) => nclose(value, 2 / 5)) &&
-      harmonic.parameters[5]!.every((value) => nclose(value, 3 / 5)),
+      harmonic.parameters[4].every((value) => nclose(value, 2 / 5)) &&
+      harmonic.parameters[5].every((value) => nclose(value, 3 / 5)),
     true,
     "free UVs solve the coupled original Laplacian",
   );
@@ -130,6 +130,6 @@ test("keeps fixed and free UV ownership when incidence and anchor order change",
   });
   assert.ok(permuted.qualified);
   assert.deepEqual(permuted.failedTriangles, []);
-  assert.ok(permuted.parameters[4]!.every((value) => nclose(value, 2 / 5, 1e-12)));
-  assert.ok(permuted.parameters[5]!.every((value) => nclose(value, 3 / 5, 1e-12)));
+  assert.ok(permuted.parameters[4].every((value) => nclose(value, 2 / 5, 1e-12)));
+  assert.ok(permuted.parameters[5].every((value) => nclose(value, 3 / 5, 1e-12)));
 });
