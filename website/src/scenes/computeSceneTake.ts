@@ -24,7 +24,9 @@ export function computeSceneTake(
     return Promise.reject(
       new Error(`The scene ${scene.id} has no composed take ${take}`),
     );
-  // A scene id and a take index name one composition at the scenes' rate.
+  // A scene id and a take index name one composition at the scenes' rate,
+  // SCENE_FPS. The key names the composition at that rate only: a caller that
+  // takes another rate folds the rate into its key.
   return TakeClient.take(
     `${scene.id}#${take}`,
     SceneTake.apply(scene.composition, chosen),

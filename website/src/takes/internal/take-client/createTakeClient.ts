@@ -19,12 +19,12 @@ import type { ITakeSlot } from "./ITakeSlot";
  * names its composition by a key its owner computed once, as Gaffer's
  * `LRUCache::get` takes the hash its node computed (GafferHQ/gaffer
  * include/Gaffer/Private/IECorePreview/LRUCache.inl), so the client never
- * serializes a composition. Callers of one key share its pending request; a queued request leaves the queue when
- * its last waiter leaves. A settled take or refusal enters `recent`, whose
- * cost is the bytes of the take's packed backing buffer, so the page retains
- * a bounded number of bytes and entries. A failed request is never retained,
- * so a later call retries it. Evicting a result only stops the cache holding
- * it: a view that holds the take keeps it.
+ * serializes a composition. Callers of one key share its pending request; a
+ * queued request leaves the queue when its last waiter leaves. A settled take
+ * or refusal enters `recent`, whose cost is the bytes of the take's packed
+ * backing buffer, so the page retains a bounded number of bytes and entries.
+ * A failed request is never retained, so a later call retries it. Evicting a
+ * result only stops the cache holding it: a view that holds the take keeps it.
  *
  * @param host Where the workers start.
  * @param recent The cache of settled results.
