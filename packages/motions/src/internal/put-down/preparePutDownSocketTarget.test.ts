@@ -62,15 +62,15 @@ describe("preparePutDownSocketTarget", () => {
       context,
       { prop: "shelf", point: "slot" },
     );
-    vclose(direct.position, { x: 1.0, y: 0.9, z: -0.7 }, 1e-9);
-    qclose(direct.rotation, yaw90, 1e-9);
+    assert.ok(vclose(direct.position, { x: 1.0, y: 0.9, z: -0.7 }, 1e-9));
+    assert.ok(qclose(direct.rotation, yaw90, 1e-9));
 
     const viaBase: IAutoMovieRigidTransform = preparePutDownSocketTarget(
       context,
       { prop: "shelf", point: "slot", via: "base" },
     );
-    qclose(viaBase.rotation, yaw90, 1e-9);
-    vclose(viaBase.position, { x: 0.96, y: 0.96, z: -0.7 }, 1e-9);
+    assert.ok(qclose(viaBase.rotation, yaw90, 1e-9));
+    assert.ok(vclose(viaBase.position, { x: 0.96, y: 0.96, z: -0.7 }, 1e-9));
 
     assert.throws(
       (): IAutoMovieRigidTransform =>

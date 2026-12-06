@@ -65,19 +65,14 @@ describe("humanPropSweepColliders.size", () => {
     };
     assert.ok(Math.abs(size(octahedron) - (2 * r) / Math.sqrt(3)) <= 1e-9);
 
-    // Coplanar hull has centroid on its surface (depth = 0), so it is excluded (Infinity).
-    const flatHull: IAutoMoviePhysicalShape = {
+    // An empty hull spans no volume and returns Infinity.
+    const emptyHull: IAutoMoviePhysicalShape = {
       kind: "hull",
-      id: "flat",
+      id: "empty",
       material: "wood",
       transform: ORIGIN,
-      points: [
-        { x: -0.1, y: -0.1, z: 0 },
-        { x: 0.1, y: -0.1, z: 0 },
-        { x: 0.1, y: 0.1, z: 0 },
-        { x: -0.1, y: 0.1, z: 0 },
-      ],
+      points: [],
     };
-    assert.equal(size(flatHull), Infinity);
+    assert.equal(size(emptyHull), Infinity);
   });
 });

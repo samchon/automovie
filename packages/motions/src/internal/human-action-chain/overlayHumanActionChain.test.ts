@@ -1,18 +1,15 @@
-import type { IAutoMovieComposition, IAutoMovieIntent } from "@automovie/interface";
+import type { IAutoMovieComposition } from "@automovie/interface";
 
 import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { overlayHumanActionChain } from "./overlayHumanActionChain";
 
-function intentNode(subject: string, name: string): IAutoMovieComposition {
+function intentNode(subject: string, capability: string): IAutoMovieComposition {
   return {
     type: "intent",
     intent: {
       subject,
-      name,
-      params: {},
-      plan: (() => {
-        throw new Error("unprepared");
-      }) as unknown as IAutoMovieIntent["plan"],
+      capability,
+      parameters: {},
     },
   };
 }
@@ -30,7 +27,8 @@ describe("overlayHumanActionChain", () => {
     if (first.parts[0]?.type !== "parallel") return;
     assert.equal(first.parts[0].parts.length, 2);
     assert.equal(
-      first.parts[0].parts[1]?.type === "intent" && first.parts[0].parts[1].intent.overlay,
+      first.parts[0].parts[1]?.type === "intent" &&
+        first.parts[0].parts[1].intent.parameters?.over,
       true,
     );
 
@@ -43,6 +41,11 @@ describe("overlayHumanActionChain", () => {
     assert.equal(second.parts[0]?.type, "parallel");
     if (second.parts[0]?.type !== "parallel") return;
     assert.equal(second.parts[0].parts.length, 3);
+    assert.equal(
+      second.parts[0].parts[2]?.type === "intent" &&
+        second.parts[0].parts[2].intent.parameters?.over,
+      true,
+    );
   });
 
   test("rejects empty chains and already-synchronized trailing actions", () => {

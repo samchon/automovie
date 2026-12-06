@@ -20,16 +20,16 @@ describe("prepareSolveHumanPathStage", () => {
     const maximal = solve([0, -1], [0, 9], [0, 2]);
     assert.equal(maximal.feasible, true);
     if (maximal.feasible) {
-      assert.ok(Math.abs(maximal.x[1] - 6) <= 1e-9);
-      assert.ok(Math.abs(maximal.x[0] - -4) <= 1e-9);
+      assert.ok(Math.abs(maximal.optvar[1] - 6) <= 1e-9);
+      assert.ok(Math.abs(maximal.optvar[0] - -4) <= 1e-9);
     }
 
     // Minimise +x on x in [0, 9] subject to x + u in [5, 9] with u <= 4 => x >= 1.
     const minimal = solve([0, 1], [0, 9], [5, 9]);
     assert.equal(minimal.feasible, true);
     if (minimal.feasible) {
-      assert.ok(Math.abs(minimal.x[1] - 1) <= 1e-9);
-      assert.ok(Math.abs(minimal.x[0] - 4) <= 1e-9);
+      assert.ok(Math.abs(minimal.optvar[1] - 1) <= 1e-9);
+      assert.ok(Math.abs(minimal.optvar[0] - 4) <= 1e-9);
     }
 
     // x in [7, 9] cannot reach x_next in [0, 1] when u >= -4.

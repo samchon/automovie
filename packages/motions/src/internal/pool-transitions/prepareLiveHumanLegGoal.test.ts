@@ -45,14 +45,16 @@ describe("prepareLiveHumanLegGoal", () => {
       false,
     );
 
-    vclose(plantedGoal.point, flatPlacement.ankle, 1e-12);
+    assert.ok(vclose(plantedGoal.point, flatPlacement.ankle, 1e-12));
     assert.ok(plantedGoal.rotation !== undefined);
-    qclose(plantedGoal.rotation, yawQuat, 1e-12);
-    assert.ok(plantedGoal.joint !== undefined);
+    assert.ok(qclose(plantedGoal.rotation, yawQuat, 1e-12));
+    assert.equal(plantedGoal.planted, true);
+    assert.ok(plantedGoal.contact !== undefined);
 
-    assert.equal(airborneGoal.joint, undefined);
+    assert.equal(airborneGoal.planted, undefined);
+    assert.equal(airborneGoal.contact, undefined);
     assert.ok(airborneGoal.rotation !== undefined);
-    qclose(airborneGoal.rotation, pitchedRotation, 1e-12);
-    vclose(airborneGoal.pole, plantedGoal.pole, 1e-9);
+    assert.ok(qclose(airborneGoal.rotation, pitchedRotation, 1e-12));
+    assert.ok(vclose(airborneGoal.bend, plantedGoal.bend, 1e-9));
   });
 });

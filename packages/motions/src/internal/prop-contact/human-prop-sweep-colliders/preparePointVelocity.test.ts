@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { vclose } from "../../../../../../test/src/support/numeric/vclose";
-import { describe, test } from "../../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { preparePointVelocity } from "./preparePointVelocity";
 
 describe("preparePointVelocity", () => {
@@ -16,10 +16,12 @@ describe("preparePointVelocity", () => {
         rotation: { x: 0, y: 0, z: 0, w: 1 },
       }),
     );
-    vclose(
-      translating({ x: 0.4, y: 1.2, z: -0.3 }, 0.5),
-      { x: 3, y: -1.5, z: 2 },
-      1e-8,
+    assert.ok(
+      vclose(
+        translating({ x: 0.4, y: 1.2, z: -0.3 }, 0.5),
+        { x: 3, y: -1.5, z: 2 },
+        1e-8,
+      ),
     );
 
     const omegaRadPerSec: number = 2;
@@ -35,6 +37,6 @@ describe("preparePointVelocity", () => {
       }),
     );
     const pointAtZero: IAutoMovieVector3 = { x: 1, y: 0.5, z: 0 };
-    vclose(rotating(pointAtZero, 0), { x: 0, y: 0, z: -2 }, 1e-8);
+    assert.ok(vclose(rotating(pointAtZero, 0), { x: 0, y: 0, z: -2 }, 1e-8));
   });
 });

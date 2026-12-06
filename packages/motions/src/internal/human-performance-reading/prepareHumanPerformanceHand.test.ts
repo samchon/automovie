@@ -11,7 +11,7 @@ import type {
 import { standingPerformanceState } from "../../../../../test/src/support/motions/standingPerformanceState";
 import { qclose } from "../../../../../test/src/support/numeric/qclose";
 import { vclose } from "../../../../../test/src/support/numeric/vclose";
-import { describe, test } from "../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { prepareHumanPerformanceBones } from "./prepareHumanPerformanceBones";
 import { prepareHumanPerformanceHand } from "./prepareHumanPerformanceHand";
 
@@ -33,13 +33,13 @@ describe("prepareHumanPerformanceHand", () => {
     for (const t of [0.2, 0.8, 1.6]) {
       const wristBone: IAutoMovieResolvedBone = bones(t)[boneIndex]!;
       const actual: IAutoMovieRigidTransform = rightHand(t);
-      vclose(actual.position, projectSocket(wristBone), 1e-9);
-      qclose(actual.rotation, wristBone.worldRotation, 1e-9);
+      assert.ok(vclose(actual.position, projectSocket(wristBone), 1e-9));
+      assert.ok(qclose(actual.rotation, wristBone.worldRotation, 1e-9));
     }
 
     const atEnd: IAutoMovieRigidTransform = rightHand(state.end);
     const pastEnd: IAutoMovieRigidTransform = rightHand(state.end + 3);
-    vclose(pastEnd.position, atEnd.position, 1e-9);
-    qclose(pastEnd.rotation, atEnd.rotation, 1e-9);
+    assert.ok(vclose(pastEnd.position, atEnd.position, 1e-9));
+    assert.ok(qclose(pastEnd.rotation, atEnd.rotation, 1e-9));
   });
 });

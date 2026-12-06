@@ -46,9 +46,9 @@ describe("prepareHeldAt", () => {
     assert.equal(held.side, "right");
     assert.equal(held.beneath.limb, "rightArm");
     const sampled = held.beneath.goal(0.5);
-    vclose(sampled.point, { x: 0.2, y: 1.15, z: 0.35 }, 1e-12);
-    vclose(sampled.world, { x: 0.2, y: 1.15, z: 0.35 }, 1e-12);
-    qclose(sampled.rotation, { x: 0, y: 0, z: 0, w: 1 }, 1e-12);
+    assert.ok(vclose(sampled.point, { x: 0.2, y: 1.15, z: 0.35 }, 1e-12));
+    assert.ok(vclose(sampled.world, { x: 0.2, y: 1.15, z: 0.35 }, 1e-12));
+    assert.ok(qclose(sampled.rotation, { x: 0, y: 0, z: 0, w: 1 }, 1e-12));
 
     assert.throws(
       (): IHeld => readRight(0.8),

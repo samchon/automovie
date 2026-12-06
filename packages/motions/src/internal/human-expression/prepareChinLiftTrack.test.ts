@@ -1,4 +1,3 @@
-import { AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanGesture,
   IAutoMovieMotionHumanPhases,
@@ -8,6 +7,7 @@ import type {
 import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { motionClock } from "../phase-clock/motionClock";
 import { readAuthoredHumanPhases } from "../phase-clock/readAuthoredHumanPhases";
+import { prepareReadPreparedVector } from "../prepared-track-sampling/prepareReadPreparedVector";
 import { prepareChinLiftTrack } from "./prepareChinLiftTrack";
 
 function gesturePhases(
@@ -47,20 +47,20 @@ describe("prepareChinLiftTrack", () => {
     assert.equal(full.start, 0.2);
     assert.equal(full.end, 1.5);
 
-    const evalHalf = AutoMovieEngineMotionKeyCurve.prepareEvaluate(half.angles);
-    const evalFull = AutoMovieEngineMotionKeyCurve.prepareEvaluate(full.angles);
+    const evalHalf = prepareReadPreparedVector(half.angles);
+    const evalFull = prepareReadPreparedVector(full.angles);
 
-    assert.ok(Math.abs(evalFull(0.2)[0]!) <= 1e-12);
-    assert.ok(Math.abs(evalFull(1.5)[0]!) <= 1e-12);
+    assert.ok(Math.abs(evalFull(0.2).x) <= 1e-12);
+    assert.ok(Math.abs(evalFull(1.5).x) <= 1e-12);
     // Head extension is negative on the flexion/extension axis and scales linearly with extent.
-    const peakFull: number = evalFull(0.6)[0]!;
-    const heldFull: number = evalFull(1.1)[0]!;
-    const peakHalf: number = evalHalf(0.6)[0]!;
+    const peakFull: number = evalFull(0.6).x;
+    const heldFull: number = evalFull(1.1).x;
+    const peakHalf: number = evalHalf(0.6).x;
     assert.ok(peakFull < -10);
     assert.ok(Math.abs(peakFull - heldFull) <= 1e-12);
     assert.ok(Math.abs(peakFull - 2 * peakHalf) <= 1e-12);
-    assert.ok(Math.abs(evalFull(0.85)[1]!) <= 1e-12);
-    assert.ok(Math.abs(evalFull(0.85)[2]!) <= 1e-12);
+    assert.ok(Math.abs(evalFull(0.85).y) <= 1e-12);
+    assert.ok(Math.abs(evalFull(0.85).z) <= 1e-12);
   });
 
   test("returns undefined when instants are disordered or the return window collapses below 1e-12 s", () => {

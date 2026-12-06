@@ -11,8 +11,8 @@ describe("prepareHumanQuadraticSolve", () => {
     // KKT: x0 + y = 2, 4 * x1 + y = 8, x0 + x1 = 3 => y = 0.8, x0 = 1.2, x1 = 1.8.
     const problem: IAutoMovieMotionHumanQuadraticProgram.IProblem = {
       n: 2,
-      band: 0,
-      p: [new Float64Array([1]), new Float64Array([4])],
+      band: 1,
+      p: [new Float64Array([1, 0]), new Float64Array([4])],
       q: new Float64Array([-2, -8]),
       rows: [{ index: [0, 1], coef: [1, 1], l: -Infinity, u: 3 }],
     };

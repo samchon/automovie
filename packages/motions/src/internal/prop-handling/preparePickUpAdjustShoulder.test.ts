@@ -9,7 +9,7 @@ import type {
 import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
 import { motionActionContext } from "../../../../../test/src/support/motions/motionActionContext";
 import { vclose } from "../../../../../test/src/support/numeric/vclose";
-import { describe, test } from "../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { prepareHumanTrunkResolve } from "../trunk-pose/prepareHumanTrunkResolve";
 import { preparePickUpAdjustShoulder } from "./preparePickUpAdjustShoulder";
 
@@ -46,7 +46,7 @@ describe("preparePickUpAdjustShoulder", () => {
         AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(90),
         baseSpan,
       );
-    vclose(turnedSpan, expectedSpan, 1e-9);
+    assert.ok(vclose(turnedSpan, expectedSpan, 1e-9));
 
     const midStanding: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
       AutoMovieEngineVector3.add(leftShoulder(standing), rightShoulder(standing)),
@@ -56,10 +56,12 @@ describe("preparePickUpAdjustShoulder", () => {
       AutoMovieEngineVector3.add(leftShoulder(turned), rightShoulder(turned)),
       0.5,
     );
-    vclose(
-      { x: midTurned.y - midStanding.y, y: 0, z: 0 },
-      { x: shift.y, y: 0, z: 0 },
-      1e-9,
+    assert.ok(
+      vclose(
+        { x: midTurned.y - midStanding.y, y: 0, z: 0 },
+        { x: shift.y, y: 0, z: 0 },
+        1e-9,
+      ),
     );
   });
 });
