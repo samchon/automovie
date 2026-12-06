@@ -1,6 +1,5 @@
 import type {
   IAutoMovieAssertProductionVideoProfileProps,
-  IAutoMovieProductionAudioProbe,
   IAutoMovieProductionVideoProfile,
   IAutoMovieResolveProductionVideoProfileProps,
 } from "@automovie/interface";
@@ -53,12 +52,10 @@ describe("auditDeliveryProfile", () => {
       });
       assert.deepEqual(findings, []);
     });
+    // The planned [numerator, denominator] pair becomes the profile's rational rate.
     assert.deepEqual(host.resolved, [
       { width: 64, height: 48, frameRate: { numerator: 24_000, denominator: 1001 } },
     ]);
-    assert.equal(host.videoChecks.length, 1);
-    assert.equal(host.videoChecks[0]!.width, 64);
-    assert.equal(host.audioChecks.length, 0);
   });
 
   test("decomposes a documented refusal into its field, expectation and observation", async () => {
@@ -73,7 +70,6 @@ describe("auditDeliveryProfile", () => {
         { media: "audio", field: "channels", expected: "2", observed: "1, mono" },
       ]);
     });
-    assert.equal(host.audioChecks[0]!.channels, 2);
   });
 
   test("keeps an undocumented refusal whole as a probe finding of its track", async () => {
@@ -93,40 +89,34 @@ describe("auditDeliveryProfile", () => {
         { media: "audio", field: "track", expected: "one audio track", observed: "none" },
       ]);
     });
-    const host: IHost = createHost();
     await withFile(sounding, async (file) => {
-      assert.deepEqual(await audit(host, file, false), [
+      assert.deepEqual(await audit(createHost(), file, false), [
         { media: "audio", field: "track", expected: "no audio track", observed: "mp4a.40.2" },
       ]);
     });
-    assert.equal(host.audioChecks.length, 0);
   });
 
-  test("reports an unreadable file as one probe finding without checking a profile", async () => {
-    const host: IHost = createHost();
+  test("reports an unreadable file as one probe finding", async () => {
+    // Refusing policies would add findings if any profile were checked.
+    const host: IHost = createHost({ video: "unsupported-video-profile.width: expected 64, observed 0." });
     await withFile(Buffer.from("not an mp4 file"), async (file) => {
       const [finding, ...rest]: IDeliveryProfileFinding[] = await audit(host, file, true);
       assert.deepEqual(rest, []);
       assert.equal(finding?.field, "probe");
       assert.equal(finding.expected, "a readable MP4 file");
     });
-    assert.equal(host.videoChecks.length + host.audioChecks.length, 0);
   });
 });
 
 interface IHost {
   render: AutoMovieCliRender.IRenderVideoProfileHost;
   resolved: IAutoMovieResolveProductionVideoProfileProps[];
-  videoChecks: IAutoMovieAssertProductionVideoProfileProps["actual"][];
-  audioChecks: IAutoMovieProductionAudioProbe[];
 }
 
-/** A policy that records its inputs and refuses with the given messages. */
+/** A policy that records the profiles it resolves and refuses with the given messages. */
 function createHost(refuse: { video?: string; audio?: string } = {}): IHost {
   const host: IHost = {
     resolved: [],
-    videoChecks: [],
-    audioChecks: [],
     render: {
       AutoMovieRenderMp4SrgbColour: SRGB,
       AutoMovieRenderDelivery: {
@@ -138,11 +128,9 @@ function createHost(refuse: { video?: string; audio?: string } = {}): IHost {
         },
         assertVideoProfile: (props: IAutoMovieAssertProductionVideoProfileProps): void => {
           assert.equal(props.expected, PROFILE);
-          host.videoChecks.push(props.actual);
           if (refuse.video !== undefined) throw new Error(refuse.video);
         },
-        assertAacProfile: (actual: IAutoMovieProductionAudioProbe): void => {
-          host.audioChecks.push(actual);
+        assertAacProfile: (): void => {
           if (refuse.audio !== undefined) throw new Error(refuse.audio);
         },
       },

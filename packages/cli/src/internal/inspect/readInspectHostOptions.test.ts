@@ -49,7 +49,8 @@ void test("keeps explicitly owned host values out of the request and names refus
 });
 
 test("Inspector refuses ports outside the inclusive integer bounds", () => {
-  for (const port of ["0", "65536", "0.5", "1.5"])
+  // Argv text that Number would read as a port is still not decimal digits.
+  for (const port of ["0", "65536", "0.5", "1.5", "0x50", "8e1", " 80", "080", "-1"])
     assert.throws(
       () => readInspectHostOptions(new Map([["module", "film.ts"], ["port", port]])),
       /not a whole number from 1 to 65535/u,

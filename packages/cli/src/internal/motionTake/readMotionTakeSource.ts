@@ -11,7 +11,7 @@ import { withProductionImports } from "../production/imports/withProductionImpor
 import type { IAutoMovieCliMotionTakeSource } from "../../motionTake/IAutoMovieCliMotionTakeSource";
 import { assertMotionTakeBindings } from "./assertMotionTakeBindings";
 import { collectMotionTakeFiles } from "./collectMotionTakeFiles";
-import { hashFile } from "../file/hashFile";
+import { hashMotionTakeFile } from "./hashMotionTakeFile";
 import { readMotionTakeInstalledLock } from "./readMotionTakeInstalledLock";
 import { readMotionTakePackageVersion } from "./readMotionTakePackageVersion";
 import { resolveMotionTakePath } from "./resolveMotionTakePath";
@@ -147,7 +147,7 @@ export async function readMotionTakeSource(
   ].sort(AutoMovieEngineText.compareCodeUnits)) {
     const sha256: string =
       measured.get(path) ??
-      (await hashFile(
+      (await hashMotionTakeFile(
         await resolveMotionTakePath(root, path, "read"),
       ));
     files.push({ path, sha256 });

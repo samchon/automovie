@@ -1,5 +1,5 @@
-import { AutoMovieCliCapture } from "../../capture/AutoMovieCliCapture";
 import type { AutoMovieCliReviewTypes } from "../../review/AutoMovieCliReviewTypes";
+import { runCaptureCommand } from "../capture/runCaptureCommand";
 
 /**
  * The capture a picked review mark draws its cell with when the caller supplies
@@ -18,7 +18,7 @@ export function captureReviewPick(
   ): Promise<AutoMovieCliReviewTypes.IPickCaptureRecord> => {
     let output: string = "";
     let written: AutoMovieCliReviewTypes.IPickCaptureRecord | undefined;
-    const status: number = await AutoMovieCliCapture.capture({
+    const status: number = await runCaptureCommand({
       root,
       args,
       env,

@@ -26,6 +26,13 @@ export async function runDeliverySourceAudioDecode(
   thresholds: IAutoMovieDeliveryContentAudit.IThresholds["silence"],
   run: typeof runFfmpeg,
 ): Promise<IAutoMovieDeliveryContentAudit.IStream> {
+  // Render writes the cut as JavaScript's own decimal spelling of a number.
+  if (!/^\d+(?:\.\d+)?(?:e[+-]\d+)?$/u.test(seconds))
+    return {
+      success: false,
+      type: "uncovered",
+      reason: `The encoder's soundtrack duration "${seconds}" is not a decimal number of seconds`,
+    };
   const samples = Math.round(Number(seconds) * SOURCE_SAMPLE_RATE);
   if (samples < 1)
     return {

@@ -6,7 +6,7 @@
  * line, and documents each with the requirement it serves. It reads the
  * `--resume` switch itself, because these options each need a value.
  */
-export const AUTOMOVIE_CAPTURE_OPTIONS: readonly string[] = [
+export const CAPTURE_OPTIONS: readonly string[] = [
   "module",
   "file",
   "props",

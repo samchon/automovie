@@ -3,19 +3,19 @@ import type * as Render from "@automovie/render";
 import { randomUUID } from "node:crypto";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
-import type { AutoMovieFfmpegStaticPath } from "../ffmpeg/AutoMovieFfmpegStaticPath";
+import type { FfmpegStaticPath } from "../ffmpeg/FfmpegStaticPath";
 import { resolveFfmpeg } from "../ffmpeg/resolveFfmpeg";
 import { runFfmpeg } from "../ffmpeg/runFfmpeg";
-import { AutoMovieCliFile } from "../../file/AutoMovieCliFile";
+import { hashFile } from "../file/hashFile";
 import { readErrorCode } from "../file/readErrorCode";
-import { AutoMovieCliProduction } from "../../production/AutoMovieCliProduction";
+import { loadProductionDependency } from "../production/imports/loadProductionDependency";
 import type { AutoMovieCliReviewTypes } from "../../review/AutoMovieCliReviewTypes";
 import type { IAutoMovieCliReviewObservation } from "../../review/IAutoMovieCliReviewObservation";
 import { captureReviewPick } from "./captureReviewPick";
 import { readReviewFileOperation } from "./readReviewFileOperation";
+import { readReviewObservation } from "./readReviewObservation";
 import { sameReviewFile } from "./sameReviewFile";
 import { record } from "./record";
-import { AutoMovieCliReview } from "../../review/AutoMovieCliReview";
 
 /** Read and record a review of a published file. */
 export async function reviewPublishedFile(
@@ -30,7 +30,7 @@ export async function reviewPublishedFile(
   );
 
   if (options.type === "replay") {
-    const previous: IAutoMovieCliReviewObservation = AutoMovieCliReview.readObservation(
+    const previous: IAutoMovieCliReviewObservation = readReviewObservation(
       await json(path.resolve(root, options.mark)),
     );
     const file: string = path.resolve(root, options.file ?? previous.file);
@@ -52,7 +52,7 @@ export async function reviewPublishedFile(
   let previous: IAutoMovieCliReviewObservation | null;
   let note: string;
   if (options.type === "rebind") {
-    previous = AutoMovieCliReview.readObservation(
+    previous = readReviewObservation(
       await json(path.resolve(root, options.mark)),
     );
     note = options.note ?? previous.note;
@@ -110,7 +110,7 @@ export async function reviewPublishedFile(
       out: path.join(out, "pick"),
       capture: props.capture ?? captureReviewPick(root, props.env),
     });
-  AutoMovieCliReview.readObservation(mark);
+  readReviewObservation(mark);
   await fs.mkdir(out, { recursive: true });
   const receipt: string = path.join(out, "review.json");
   const handle: fs.FileHandle = await fs.open(receipt, "wx");
@@ -238,7 +238,7 @@ async function drawPicks(
     module: pick.module,
     props: pick.props,
     record: relative(root, captured.file),
-    sha256: await AutoMovieCliFile.hash(captured.file),
+    sha256: await hashFile(captured.file),
     results,
   };
 }
@@ -279,7 +279,7 @@ async function hashReviewFile(
   previous: IAutoMovieCliReviewObservation | null,
 ): Promise<string> {
   try {
-    return await AutoMovieCliFile.hash(file);
+    return await hashFile(file);
   } catch (cause) {
     if (previous === null || readErrorCode(cause) !== "ENOENT") throw cause;
     throw new Error(
@@ -538,14 +538,14 @@ async function replay(props: IReplayProps): Promise<void> {
       Math.min(frameCount - 1, endFrame),
     ]),
   ];
-  const render: typeof Render = AutoMovieCliProduction.loadModule<typeof Render>(
+  const render: typeof Render = loadProductionDependency<typeof Render>(
     root,
     "@automovie/render",
   );
   const ffmpeg: string = resolveFfmpeg({
     env: props.env,
-    load: (id: "ffmpeg-static"): AutoMovieFfmpegStaticPath =>
-      AutoMovieCliProduction.loadModule<AutoMovieFfmpegStaticPath>(root, id),
+    load: (id: "ffmpeg-static"): FfmpegStaticPath =>
+      loadProductionDependency<FfmpegStaticPath>(root, id),
   });
   await fs.mkdir(out, { recursive: true });
   const directory: string = await fs.mkdtemp(path.join(out, "frames-"));
@@ -558,7 +558,7 @@ async function replay(props: IReplayProps): Promise<void> {
         directory,
       }),
     );
-    if ((await AutoMovieCliFile.hash(file)) !== mark.sha256)
+    if ((await hashFile(file)) !== mark.sha256)
       throw new Error("The reviewed file changed during capture");
     const paths: string[] = frames.map((_: number, index: number): string =>
       path.join(directory, "s" + index.toString().padStart(5, "0") + ".png"),

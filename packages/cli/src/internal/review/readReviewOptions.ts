@@ -1,14 +1,14 @@
 import type { AutoMovieCliReviewTypes } from "../../review/AutoMovieCliReviewTypes";
-import { AutoMovieCliReview } from "../../review/AutoMovieCliReview";
+import { REVIEW_OPTIONS } from "./REVIEW_OPTIONS";
 
 /** Admit a production review operation and its host options. */
 export function readReviewOptions(
   values: ReadonlyMap<string, string>,
 ): AutoMovieCliReviewTypes.Options {
   for (const [key, value] of values) {
-    if (!AutoMovieCliReview.OPTIONS.includes(key))
+    if (!REVIEW_OPTIONS.includes(key))
       throw new Error(
-        `Review takes no option --${key}; it takes ${AutoMovieCliReview.OPTIONS.map((option: string): string => `--${option}`).join(", ")}`,
+        `Review takes no option --${key}; it takes ${REVIEW_OPTIONS.map((option: string): string => `--${option}`).join(", ")}`,
       );
     if (value.trim() === "")
       throw new Error(`Review option --${key} needs a value`);

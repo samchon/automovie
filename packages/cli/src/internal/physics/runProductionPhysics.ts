@@ -14,6 +14,14 @@ export async function runProductionPhysics(
     throw new Error(
       "Usage: automovie physics <input-module.ts> <output.amphys> [maximum-bytes]",
     );
+  // Argv carries the byte budget as decimal digits only.
+  if (
+    limit !== undefined &&
+    (!/^[1-9]\d*$/u.test(limit) || Number(limit) > Number.MAX_SAFE_INTEGER)
+  )
+    throw new Error(
+      `Physics maximum-bytes "${limit}" must be a whole number from 1 to ${Number.MAX_SAFE_INTEGER}`,
+    );
   const directory: string = await realpath(root);
   const entry: string = await realpath(path.resolve(directory, file));
   const producer: IPhysicsProducer =

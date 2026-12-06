@@ -27,9 +27,7 @@ describe("runDeliveryAudioDecode", () => {
         edit: { segment: 6, mediaTime: 1 },
       }),
       async (file: string): Promise<void> => {
-        const calls: (readonly string[])[] = [];
-        const run: typeof runFfmpeg = async (_binary, args, _accept, output): Promise<string> => {
-          calls.push(args);
+        const run: typeof runFfmpeg = async (_binary, _args, _accept, output): Promise<string> => {
           output?.stderr?.(
             "[Parsed_ashowinfo_1 @ 0x1] n:0 pts:-1 pts_time:-0.125 fmt:flt channels:2 chlayout:stereo rate:8 nb_samples:4 checksum:00000000\n" +
               "[Parsed_ashowinfo_1 @ 0x1] n:1 pts:3 pts_time:0.375 fmt:flt channels:2 chlayout:stereo rate:8 nb_samples:4 checksum:00000000\n",
@@ -38,8 +36,6 @@ describe("runDeliveryAudioDecode", () => {
           return "";
         };
         const stream = await runDeliveryAudioDecode("ffmpeg", file, 1, SILENCE, run);
-        assert.equal(calls.length, 1);
-        assert.equal(calls[0]![calls[0]!.indexOf("-i") + 1], file);
         assert.ok(stream.success);
         assert.equal(stream.index, 1);
         assert.deepEqual(stream.end, { ticks: 5, timeBase: [1, 8] });

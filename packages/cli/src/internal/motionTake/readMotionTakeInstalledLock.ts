@@ -2,7 +2,7 @@ import { access } from "node:fs/promises";
 import path from "node:path";
 
 import { readErrorCode } from "../file/readErrorCode";
-import { hashFile } from "../file/hashFile";
+import { hashMotionTakeFile } from "./hashMotionTakeFile";
 
 /**
  * Measure the lockfile at the nearest pnpm workspace boundary, if present.
@@ -24,7 +24,7 @@ export async function readMotionTakeInstalledLock(
         return false;
       });
     if (workspace)
-      return hashFile(path.join(directory, "pnpm-lock.yaml")).catch(
+      return hashMotionTakeFile(path.join(directory, "pnpm-lock.yaml")).catch(
         (error: unknown): undefined => {
           if (readErrorCode(error) !== "ENOENT") throw error;
           return undefined;

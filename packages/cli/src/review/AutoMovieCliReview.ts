@@ -1,5 +1,6 @@
 import type { AutoMovieCliReviewTypes } from "./AutoMovieCliReviewTypes";
 import type { IAutoMovieCliReviewObservation } from "./IAutoMovieCliReviewObservation";
+import { REVIEW_OPTIONS } from "../internal/review/REVIEW_OPTIONS";
 import { readReviewOptions } from "../internal/review/readReviewOptions";
 import { runReviewCommand } from "../internal/review/runReviewCommand";
 import { reviewPublishedFile } from "../internal/review/reviewPublishedFile";
@@ -12,23 +13,7 @@ export namespace AutoMovieCliReview {
    * Command options admitted by `readOptions`, written `--<name>`; the
    * command takes no other.
    */
-  export const OPTIONS: readonly string[] = [
-    "url",
-    "seconds",
-    "out",
-    "file",
-    "mark",
-    "at",
-    "from",
-    "to",
-    "note",
-    "reviewer",
-    "decision",
-    "viewed",
-    "pick",
-    "module",
-    "props",
-  ];
+  export const OPTIONS: readonly string[] = REVIEW_OPTIONS;
 
   /** Admit exactly one Inspector recording or file-bound review request. */
   export function readOptions(

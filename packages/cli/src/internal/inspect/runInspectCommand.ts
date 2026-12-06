@@ -2,19 +2,21 @@ import type { IAutoMovieCapturePlanRequest } from "@automovie/interface";
 import type * as Render from "@automovie/render";
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { AutoMovieCliProduction } from "../../production/AutoMovieCliProduction";
 import type { AutoMovieCliInspectTypes } from "../../inspect/AutoMovieCliInspectTypes";
-import { AutoMovieCliInspect } from "../../inspect/AutoMovieCliInspect";
+import { loadProductionDependency } from "../production/imports/loadProductionDependency";
+import { formatInspectorUrl } from "./formatInspectorUrl";
+import { readInspectHostOptions } from "./readInspectHostOptions";
+import { serveInspectorPage } from "./serveInspectorPage";
 
 /** Serve an Inspector session until the process is interrupted. */
 export async function runInspectCommand(
   props: AutoMovieCliInspectTypes.InspectProps, inspectDirectory: string): Promise<number> {
   const { root } = props;
-  const render: typeof Render = AutoMovieCliProduction.loadModule<typeof Render>(
+  const render: typeof Render = loadProductionDependency<typeof Render>(
     root,
     "@automovie/render",
   );
-  const options: AutoMovieCliInspectTypes.HostOptions = AutoMovieCliInspect.readHostOptions(
+  const options: AutoMovieCliInspectTypes.HostOptions = readInspectHostOptions(
     render.AutoMovieRenderCapture.readArguments(props.args),
   );
   const request: IAutoMovieCapturePlanRequest =
@@ -40,11 +42,11 @@ export async function runInspectCommand(
 
   // Vite's CommonJS entry warns once per load; the command loads it on purpose.
   process.env.VITE_CJS_IGNORE_WARNING = "true";
-  const page: AutoMovieCliInspectTypes.ServedPage = await AutoMovieCliInspect.servePage(
+  const page: AutoMovieCliInspectTypes.ServedPage = await serveInspectorPage(
     {
       root,
       module: options.module,
-      vite: AutoMovieCliProduction.loadModule(root, "vite"),
+      vite: loadProductionDependency(root, "vite"),
       port: options.port,
       props: data,
       captureCommand: [
@@ -56,7 +58,7 @@ export async function runInspectCommand(
     },
   );
   process.stdout.write(
-    `inspect ${options.module}: ${AutoMovieCliInspect.formatUrl(page.url, render.AutoMovieRenderCapture.formatPlanRequest(request))}\nPress Ctrl+C to stop.\n`,
+    `inspect ${options.module}: ${formatInspectorUrl(page.url,render.AutoMovieRenderCapture.formatPlanRequest(request))}\nPress Ctrl+C to stop.\n`,
   );
 
   // Serve until interrupted.

@@ -6,23 +6,24 @@ import { createRequire } from "node:module";
 import * as path from "node:path";
 import { AutoMovieCliCaptureHost } from "../../capture/AutoMovieCliCaptureHost";
 import type { IAutoMovieCliCaptureSessionInput } from "../../capture/IAutoMovieCliCaptureSessionInput";
-import type { AutoMovieFfmpegStaticPath } from "../ffmpeg/AutoMovieFfmpegStaticPath";
+import type { FfmpegStaticPath } from "../ffmpeg/FfmpegStaticPath";
 import { resolveFfmpeg } from "../ffmpeg/resolveFfmpeg";
-import { AutoMovieCliProduction } from "../../production/AutoMovieCliProduction";
+import { loadProductionDependency } from "../production/imports/loadProductionDependency";
+import type { AutoMovieCliRender } from "../../render/AutoMovieCliRender";
 import type { AutoMovieCliRenderTypes } from "../../render/AutoMovieCliRenderTypes";
+import { readRenderOptions } from "./readRenderOptions";
 import { renderVideoImplementation } from "./renderVideoImplementation";
-import { AutoMovieCliRender } from "../../render/AutoMovieCliRender";
 
 /** Run the requested production render with its configured host. */
 export async function runRenderCommand(
   props: AutoMovieCliRenderTypes.RenderProps,
 ): Promise<number> {
   const { root } = props;
-  const render: IProductionRender = AutoMovieCliProduction.loadModule<IProductionRender>(
+  const render: IProductionRender = loadProductionDependency<IProductionRender>(
     root,
     "@automovie/render",
   );
-  const options: AutoMovieCliRenderTypes.Options = AutoMovieCliRender.readOptions(
+  const options: AutoMovieCliRenderTypes.Options = readRenderOptions(
     render.AutoMovieRenderCapture.readArguments(props.args),
   );
 
@@ -49,8 +50,8 @@ export async function runRenderCommand(
         );
   const ffmpeg: string = resolveFfmpeg({
     env: props.env,
-    load: (id: "ffmpeg-static"): AutoMovieFfmpegStaticPath =>
-      AutoMovieCliProduction.loadModule<AutoMovieFfmpegStaticPath>(root, id),
+    load: (id: "ffmpeg-static"): FfmpegStaticPath =>
+      loadProductionDependency<FfmpegStaticPath>(root, id),
   });
   const checkpoint: AutoMovieCliRender.ICheckpoint | undefined =
     options.checkpoint === null

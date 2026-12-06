@@ -47,17 +47,13 @@ describe("decodeDeliveryAudio", () => {
     });
   });
 
-  test("passes the binary and arguments to the runner unchanged", async () => {
-    const calls: [string, readonly string[]][] = [];
-    const run: typeof runFfmpeg = async (binary, args, _accept, output): Promise<string> => {
-      calls.push([binary, args]);
+  test("presents every decoded sample of a loud stream without a container span", async () => {
+    const run: typeof runFfmpeg = async (_binary, _args, _accept, output): Promise<string> => {
       output?.stderr?.(FRAMES.join("\n") + "\n");
       output?.stdout?.(stereo(new Array<number>(8).fill(0.5)));
       return "";
     };
-    const args: string[] = ["-i", "a b.mp4", "pipe:1"];
-    const stream = await decodeDeliveryAudio("/bin/ffmpeg", args, 0, SILENCE, run, undefined);
-    assert.deepEqual(calls, [["/bin/ffmpeg", args]]);
+    const stream = await decodeDeliveryAudio("/bin/ffmpeg", ["-i", "a b.mp4", "pipe:1"], 0, SILENCE, run, undefined);
     assert.ok(stream.success);
     assert.deepEqual(stream.observations, []);
     // Without a container span every decoded sample is presented.

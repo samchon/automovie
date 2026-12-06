@@ -1,5 +1,5 @@
 import * as path from "node:path";
-import { AutoMovieCliScaffold } from "../../scaffold/AutoMovieCliScaffold";
+import { DEFAULT_PROJECT_NAME } from "./DEFAULT_PROJECT_NAME";
 
 /** Derive a package name from a target directory. */
 export function deriveScaffoldProjectName(targetDir: string): string {
@@ -9,7 +9,7 @@ export function deriveScaffoldProjectName(targetDir: string): string {
     .replace(/[^a-z0-9._-]+/g, "-")
     .slice(0, NPM_NAME_LIMIT)
     .replace(/^[-._]+|[-.]+$/g, "");
-  return name.length === 0 ? AutoMovieCliScaffold.DEFAULT_PROJECT_NAME : name;
+  return name.length === 0 ? DEFAULT_PROJECT_NAME : name;
 }
 
 /**

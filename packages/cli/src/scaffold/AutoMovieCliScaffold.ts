@@ -1,6 +1,7 @@
 import { type IAutoMovieTemplateScaffoldProps } from "@automovie/template";
 import type { AutoMovieCommand } from "../command/AutoMovieCommand";
 import type { IAutoMovieCliProjectNameSelection } from "./IAutoMovieCliProjectNameSelection";
+import { DEFAULT_PROJECT_NAME as DEFAULT_SCAFFOLD_PROJECT_NAME } from "../internal/scaffold/DEFAULT_PROJECT_NAME";
 import { deriveScaffoldProjectName } from "../internal/scaffold/deriveScaffoldProjectName";
 import { readScaffoldAddArguments } from "../internal/scaffold/readScaffoldAddArguments";
 import { readScaffoldCreateArguments } from "../internal/scaffold/readScaffoldCreateArguments";
@@ -13,7 +14,7 @@ export namespace AutoMovieCliScaffold {
   /**
    * Prompt default, noninteractive name, and fallback for unusable names.
    */
-  export const DEFAULT_PROJECT_NAME: string = "automovie-examples";
+  export const DEFAULT_PROJECT_NAME: string = DEFAULT_SCAFFOLD_PROJECT_NAME;
 
   /** Derive a package-safe project name from a target directory. */
   export function deriveProjectName(targetDir: string): string {

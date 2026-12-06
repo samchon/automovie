@@ -14,16 +14,21 @@ export function readInspectHostOptions(
     throw new Error(
       "Inspect needs --module <subject module>, the module whose subjects the page offers",
     );
+  // Argv carries the port as decimal digits only.
   const text: string | undefined = taken.get("port");
-  const port: number | null = text === undefined ? null : Number(text);
   if (
-    port !== null &&
-    (!Number.isSafeInteger(port) || port < 1 || port > PORTS)
+    text !== undefined &&
+    (!/^[1-9]\d*$/u.test(text) || Number(text) > PORTS)
   )
     throw new Error(
       `Inspect --port "${text}" is not a whole number from 1 to ${PORTS}`,
     );
-  return { module, port, props: taken.get("props") ?? null, request };
+  return {
+    module,
+    port: text === undefined ? null : Number(text),
+    props: taken.get("props") ?? null,
+    request,
+  };
 }
 
 /**

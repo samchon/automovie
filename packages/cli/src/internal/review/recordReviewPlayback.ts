@@ -1,14 +1,14 @@
 import * as fs from "node:fs/promises";
-import { AutoMovieCliCapture } from "../../capture/AutoMovieCliCapture";
 import type { AutoMovieCliReviewTypes } from "../../review/AutoMovieCliReviewTypes";
+import { planCaptureChromiumLaunch } from "../capture/planCaptureChromiumLaunch";
 
 /** Record an Inspector playback through a browser context. */
 export async function recordReviewPlayback(
   props: AutoMovieCliReviewTypes.PlaybackProps,
 ): Promise<AutoMovieCliReviewTypes.PlaybackRecord> {
   const chromium: IRecordingChromium = props.chromium as IRecordingChromium;
-  const plan: ReturnType<typeof AutoMovieCliCapture.planChromiumLaunch> =
-    AutoMovieCliCapture.planChromiumLaunch("gpu", props.env);
+  const plan: ReturnType<typeof planCaptureChromiumLaunch> =
+    planCaptureChromiumLaunch("gpu", props.env);
   await fs.mkdir(props.out, { recursive: true });
   const browser: IRecordingBrowser = await chromium.launch({
     headless: true,
@@ -22,7 +22,7 @@ export async function recordReviewPlayback(
       : { executablePath: plan.executablePath }),
   });
   try {
-    const viewport: IRecordPlaybackImplementationViewport = {
+    const viewport: IRecordingSize = {
       width: 1280,
       height: 900,
     };
@@ -78,7 +78,7 @@ export async function recordReviewPlayback(
         ),
       );
     }
-    const video: IRecordPlaybackImplementationVideo | null = page.video();
+    const video: IRecordingVideo | null = page.video();
     await context.close();
     if (video === null)
       throw new Error("The browser produced no playback recording");
@@ -131,21 +131,19 @@ interface IRecordingBrowser {
 }
 
 interface IRecordingBrowserNewContextOptions {
-  viewport: IRecordingBrowserNewContextOptionsViewport;
+  viewport: IRecordingSize;
   recordVideo: IRecordingBrowserNewContextOptionsRecordVideo;
 }
 
 interface IRecordingBrowserNewContextOptionsRecordVideo {
   dir: string;
-  size: IRecordingBrowserNewContextOptionsRecordVideoSize;
+  size: IRecordingSize;
 }
 
-interface IRecordingBrowserNewContextOptionsViewport {
-  width: number;
-  height: number;
-}
-
-interface IRecordingBrowserNewContextOptionsRecordVideoSize {
+/**
+ * A viewport or recorded video size, in CSS pixels.
+ */
+interface IRecordingSize {
   width: number;
   height: number;
 }
@@ -173,7 +171,7 @@ interface IRecordingPage {
     options: IRecordingPageLocatorOptions,
   ): IRecordingLocator;
   waitForTimeout(milliseconds: number): Promise<void>;
-  video(): IRecordingPageVideoResult | null;
+  video(): IRecordingVideo | null;
 }
 
 interface IRecordingPageGotoOptions {
@@ -190,7 +188,10 @@ interface IRecordingPageLocatorOptions {
   hasText: RegExp;
 }
 
-interface IRecordingPageVideoResult {
+/**
+ * A page's recorded video, whose file exists once its context closes.
+ */
+interface IRecordingVideo {
   path(): Promise<string>;
 }
 
@@ -204,18 +205,9 @@ interface IRecordingLocator {
   innerText(): Promise<string>;
 }
 
-interface IRecordPlaybackImplementationViewport {
-  width: number;
-  height: number;
-}
-
 interface IRecordPlaybackImplementationReading {
   elapsedSeconds: number;
   text: string;
-}
-
-interface IRecordPlaybackImplementationVideo {
-  path(): Promise<string>;
 }
 
 interface IRecordingLocatorWaitForOptions {

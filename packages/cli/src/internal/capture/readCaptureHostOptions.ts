@@ -2,7 +2,7 @@ import { readPageBackend } from "../page/readPageBackend";
 import { readPageTimeout } from "../page/readPageTimeout";
 import { splitPageHostOptions } from "../page/splitPageHostOptions";
 import type { AutoMovieCliCaptureTypes } from "../../capture/AutoMovieCliCaptureTypes";
-import { AUTOMOVIE_CAPTURE_OPTIONS } from "./AUTOMOVIE_CAPTURE_OPTIONS";
+import { CAPTURE_OPTIONS } from "./CAPTURE_OPTIONS";
 
 /** Admit capture host options and retain the capture request. */
 export function readCaptureHostOptions(
@@ -16,7 +16,7 @@ export function readCaptureHostOptions(
   const rest: Map<string, string> = new Map(values);
   rest.delete("resume");
   const { taken, request }: ReturnType<typeof splitPageHostOptions> =
-    splitPageHostOptions(rest, AUTOMOVIE_CAPTURE_OPTIONS, "Capture");
+    splitPageHostOptions(rest, CAPTURE_OPTIONS, "Capture");
   const module: string | null = taken.get("module") ?? null;
   const file: string | null = taken.get("file") ?? null;
   const out: string | null = taken.get("out") ?? null;

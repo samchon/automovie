@@ -4,6 +4,7 @@ import type { IAutoMovieCliCaptureSessionInput } from "../capture/IAutoMovieCliC
 import type { AutoMovieCliFfmpeg } from "../ffmpeg/AutoMovieCliFfmpeg";
 import type { AutoMovieCliRenderTypes } from "./AutoMovieCliRenderTypes";
 import { renderVideoImplementation } from "../internal/render/renderVideoImplementation";
+import { RENDER_OPTIONS } from "../internal/render/RENDER_OPTIONS";
 import { readRenderOptions } from "../internal/render/readRenderOptions";
 import { runRenderCommand } from "../internal/render/runRenderCommand";
 
@@ -209,16 +210,7 @@ export namespace AutoMovieCliRender {
    * rendered, and `passes`, the control channels drawn beside the film at
    * every frame.
    */
-  export const OPTIONS: readonly string[] = [
-    "module",
-    "props",
-    "out",
-    "backend",
-    "timeout-ms",
-    "background",
-    "checkpoint-dir",
-    "checkpoint-identity",
-  ];
+  export const OPTIONS: readonly string[] = RENDER_OPTIONS;
 
   /** Separate render-owned options from the remaining capture request. */
   export function readOptions(

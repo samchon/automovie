@@ -1,14 +1,15 @@
-import { AutoMovieCliPage } from "../../page/AutoMovieCliPage";
-import { AutoMovieCliProductionPage } from "../../production/AutoMovieCliProductionPage";
 import type { AutoMovieCliInspectTypes } from "../../inspect/AutoMovieCliInspectTypes";
+import { findAvailableLoopbackPort } from "../page/findAvailableLoopbackPort";
+import { planProductionPageViteConfig } from "../page/planProductionPageViteConfig";
+import { writeProductionModulePage } from "../page/writeProductionModulePage";
 
 /** Start the production Inspector and return its cleanup handle. */
 export async function serveInspectorPage(
   props: AutoMovieCliInspectTypes.ServePageProps,
 ): Promise<AutoMovieCliInspectTypes.ServedPage> {
   const vite: IVite = props.vite as IVite;
-  const page: ReturnType<typeof AutoMovieCliProductionPage.writeModulePage> =
-    AutoMovieCliProductionPage.writeModulePage({
+  const page: ReturnType<typeof writeProductionModulePage> =
+    writeProductionModulePage({
       root: props.root,
       module: props.module,
       kind: "inspect",
@@ -18,10 +19,10 @@ export async function serveInspectorPage(
         `import { AutoMovieViewerInspector } from "@automovie/viewer";\nimport { subjects } from ${JSON.stringify(specifier)};\n\nAutoMovieViewerInspector.mountPage({\n  root: document.getElementById("root"),\n  subjects: subjects(${JSON.stringify(props.props ?? null)}),\n  location: window.location,\n  history: window.history,\n  captureCommand: ${JSON.stringify(props.captureCommand)},\n});\n`,
     });
   try {
-    const port: number = props.port ?? (await AutoMovieCliPage.findFreePort());
+    const port: number = props.port ?? (await findAvailableLoopbackPort());
     const server: Awaited<ReturnType<IVite["createServer"]>> =
       await vite.createServer({
-        ...AutoMovieCliProductionPage.planViteConfig(page),
+        ...planProductionPageViteConfig(page),
         server: { host: "127.0.0.1", port, strictPort: true, open: false },
       });
     await server.listen();

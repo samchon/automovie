@@ -1,8 +1,9 @@
+import { AutoMovieEngineText } from "@automovie/engine";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { performance } from "node:perf_hooks";
 import { importProductionModule } from "../production/imports/importProductionModule";
-import { AutoMovieCliTest } from "../../testing/AutoMovieCliTest";
+import { selectProductionTestFiles } from "./selectProductionTestFiles";
 
 /** Load and execute the selected production test exports. */
 export async function runProductionTests(
@@ -33,7 +34,7 @@ export async function runProductionTests(
     throw new Error(
       `No test file named test_*.ts under ${location}. Add a test before running the suite.`,
     );
-  const selected: Set<string> = AutoMovieCliTest.select(
+  const selected: Set<string> = selectProductionTestFiles(
     args,
     files.map((file: string): string => path.basename(file)),
   );
@@ -99,7 +100,7 @@ function listTestFiles(location: string): string[] {
         !name.endsWith(".d.ts")
       );
     })
-    .sort((a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0));
+    .sort(AutoMovieEngineText.compareCodeUnits);
 }
 
 /**

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
-import { AutoMovieCliRender } from "../../render/AutoMovieCliRender";
+import { RENDER_OPTIONS } from "./RENDER_OPTIONS";
 import type { AutoMovieCliRenderTypes } from "../../render/AutoMovieCliRenderTypes";
 import { readRenderOptions } from "./readRenderOptions";
 
@@ -49,7 +49,7 @@ describe("readRenderOptions", () => {
     };
     assert.deepEqual(readRenderOptions(new Map(input)), expected);
     assert.deepEqual(
-      [...AutoMovieCliRender.OPTIONS].sort(),
+      [...RENDER_OPTIONS].sort(),
       input.filter(([option]) => option !== "subject" && option !== "at")
         .map(([option]) => option)
         .sort(),

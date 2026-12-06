@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
-import { AutoMovieCliReview } from "../../review/AutoMovieCliReview";
+import { REVIEW_OPTIONS } from "./REVIEW_OPTIONS";
 import type { AutoMovieCliReviewTypes } from "../../review/AutoMovieCliReviewTypes";
 import { readReviewOptions } from "./readReviewOptions";
 
@@ -90,7 +90,7 @@ describe("readReviewOptions", () => {
       readReviewOptions(new Map([file, at, note]));
     assert.ok(!("pick" in plain) && !("module" in plain) && !("props" in plain));
     assert.deepEqual(
-      [...AutoMovieCliReview.OPTIONS].sort(),
+      [...REVIEW_OPTIONS].sort(),
       [
         "at", "decision", "file", "from", "mark", "module", "note", "out",
         "pick", "props", "reviewer", "seconds", "to", "url", "viewed",

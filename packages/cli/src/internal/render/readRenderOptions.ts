@@ -2,14 +2,14 @@ import { readPageBackend } from "../page/readPageBackend";
 import { readPageTimeout } from "../page/readPageTimeout";
 import { splitPageHostOptions } from "../page/splitPageHostOptions";
 import type { AutoMovieCliRenderTypes } from "../../render/AutoMovieCliRenderTypes";
-import { AutoMovieCliRender } from "../../render/AutoMovieCliRender";
+import { RENDER_OPTIONS } from "./RENDER_OPTIONS";
 
 /** Separate render host options from the production render request. */
 export function readRenderOptions(
   values: ReadonlyMap<string, string>,
 ): AutoMovieCliRenderTypes.Options {
   const { taken, request }: ReturnType<typeof splitPageHostOptions> =
-    splitPageHostOptions(values, AutoMovieCliRender.OPTIONS, "Render");
+    splitPageHostOptions(values, RENDER_OPTIONS, "Render");
   const module: string | undefined = taken.get("module");
   if (module === undefined)
     throw new Error(
