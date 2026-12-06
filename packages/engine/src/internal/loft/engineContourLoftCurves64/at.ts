@@ -1,5 +1,8 @@
 import type { AutoMovieVector3Tuple, IAutoMovieContourLoftCurves64 } from "@automovie/interface";
-import { addContourLoftVector, scaleContourLoftVector, subtractContourLoftVector } from "../AutoMovieContourLoftCurves64Data";
+
+import { add } from "../../curve/engineCurveMath64/add";
+import { scale } from "../../curve/engineCurveMath64/scale";
+import { sub } from "../../curve/engineCurveMath64/sub";
 
 /**
  * Read the point at a phase along a closed polyline, by arc length.
@@ -20,14 +23,8 @@ export function at(
   }
   const width: number = c.cumulative[lo + 1] - c.cumulative[lo];
   const t: number = width > 0 ? (target - c.cumulative[lo]) / width : 0;
-  return addContourLoftVector(
+  return add(
     c.points[lo],
-    scaleContourLoftVector(
-      subtractContourLoftVector(
-        c.points[(lo + 1) % c.points.length],
-        c.points[lo],
-      ),
-      t,
-    ),
+    scale(sub(c.points[(lo + 1) % c.points.length], c.points[lo]), t),
   );
 }
