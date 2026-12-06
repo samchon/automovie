@@ -25,13 +25,14 @@ describe("trialEquineFlight", (): void => {
     };
     const plan = AutoMovieArchetypeTrajectory.plan("horse", trajectory);
     const tempo = horse.dimensions.tempo;
-    assert.ok(tempo !== undefined);
+    const withersHeight = horse.dimensions.withersHeight;
+    assert.ok(tempo !== undefined && withersHeight !== undefined);
     const clock = createQuadrupedRideClock(
       species,
       trajectory,
       plan,
       tempo,
-      horse.dimensions.withersHeight,
+      withersHeight,
     );
     const canter: IQuadrupedStridePlanStride = { gait: "canter", lead: "left" };
     const strides = buildQuadrupedStridePlan(
