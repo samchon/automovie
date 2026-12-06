@@ -4,6 +4,8 @@
 
 Use one `pnpm test:types:watch` process for all local type checking. It checks the test program without emitting files.
 
+When several agents share a checkout, start the watch once as a detached process that outlives every agent turn, and write its output to one log outside the checkout. Each agent reads the log itself. Nobody runs a second checker, relays results or waits for a broadcast.
+
 Never leave the checkout uncompilable. Commit a file only after a watch cycle that started after its last edit reports no error in it.
 
 Report files outside the watched test program as unchecked.

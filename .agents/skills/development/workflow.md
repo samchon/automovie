@@ -3,7 +3,7 @@
 Run each mission in three steps. Finish each step over the whole scope before starting the next.
 
 1. Research the whole scope, including the uses and collisions of each export.
-2. Develop the whole scope, changing each export with its readers.
+2. Develop the whole scope, changing each export with its readers. Run no tests, proofs or measurements in this step.
 3. Check the whole scope in one round under [testing](testing.md).
 
 ## Why one pass

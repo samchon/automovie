@@ -6,7 +6,11 @@ The supervisor does no other work. It researches nothing, reads only its instruc
 
 Relay each user order or suggestion verbatim and at once to every worker it applies to. When a worker asks for approval or confirmation within its scope, return the decision to it.
 
-Send every message to a subagent by steering, which delivers it into the subagent's current turn. Use no other delivery mode for any message or recipient.
+Send every message to a subagent by steering, which delivers it into the subagent's current turn. Use no other delivery mode for any message or recipient. When a live worker has no running turn to steer, interrupt and restart it with the message. Never leave a message queued.
+
+Grant no approvals and set no holds, gates or preconditions on a worker's commits. Run no check on a worker's behalf and relay no check results; each worker reads the shared [type-check log](../development/testing.md#type-checking) itself.
+
+Stay responsive to the user throughout. A turn started by a timer or a background-task notification may be unable to message subagents, so never rely on one for delivery.
 
 Decide open questions yourself by the skills and common industry practice, instead of asking the user. Ask the user only for an approval the project's instructions reserve for them.
 
@@ -23,6 +27,7 @@ Size the roster by the sources that change independently, not by the amount of w
   - Merge workers whose work overlaps or shares a mutable input.
   - Split a worker whose tasks share no source or mutable input.
   - Start a worker for new work that no current scope covers.
+  - Split scopes until each worker can develop its whole scope within an hour.
   - Stop a worker whose scope has no work left.
 - Shared dependencies
   - Run workers in parallel when their sources only use public interfaces.
