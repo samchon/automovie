@@ -1,6 +1,7 @@
 import type { IAutoMovieProfilePoint } from "@automovie/interface";
 
-import { AutoMovieEngineGeometry } from "../../geometry/AutoMovieEngineGeometry";
+import { planarSegmentsMeet } from "../planar-intersection/planarSegmentsMeet";
+import { pointInPlanarRing } from "../planar-intersection/pointInPlanarRing";
 
 /**
  * Does one candidate bridge stay inside the region and meet nothing?
@@ -22,7 +23,7 @@ export function bridgeIsClear(
     if (
       edge !== at &&
       edge !== (at + size - 1) % size &&
-      AutoMovieEngineGeometry.planarSegmentsMeet(
+      planarSegmentsMeet(
         start,
         end,
         points[ring[edge]!]!,
@@ -36,7 +37,7 @@ export function bridgeIsClear(
       if (
         (other !== hole ||
           (edge !== from && edge !== (from + loop.length - 1) % loop.length)) &&
-        AutoMovieEngineGeometry.planarSegmentsMeet(
+        planarSegmentsMeet(
           start,
           end,
           points[loop[edge]!]!,
@@ -50,10 +51,10 @@ export function bridgeIsClear(
     y: (start.y + end.y) / 2,
   };
   return (
-    AutoMovieEngineGeometry.pointInPlanarRing(middle, shapes[0]!) &&
+    pointInPlanarRing(middle, shapes[0]!) &&
     shapes.every(
       (shape: readonly IAutoMovieProfilePoint[], index: number): boolean =>
-        index === 0 || AutoMovieEngineGeometry.pointInPlanarRing(middle, shape) === false,
+        index === 0 || pointInPlanarRing(middle, shape) === false,
     )
   );
 }

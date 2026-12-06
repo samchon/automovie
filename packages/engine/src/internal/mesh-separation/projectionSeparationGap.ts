@@ -1,4 +1,4 @@
-import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
+import { adjacentFloat64 } from "../binary64/binary64Operations/adjacentFloat64";
 
 /** Round a positive interval gap down to a distance bound in metres. */
 export function projectionSeparationGap(
@@ -9,10 +9,10 @@ export function projectionSeparationGap(
   normUpper: number,
 ): number {
   const gap: number = Math.max(
-    AutoMovieEngineMath.adjacentFloat64(leftLow - rightHigh, false),
-    AutoMovieEngineMath.adjacentFloat64(rightLow - leftHigh, false),
+    adjacentFloat64(leftLow - rightHigh, false),
+    adjacentFloat64(rightLow - leftHigh, false),
   );
   return gap > 0
-    ? Math.max(0, AutoMovieEngineMath.adjacentFloat64(gap / normUpper, false))
+    ? Math.max(0, adjacentFloat64(gap / normUpper, false))
     : 0;
 }

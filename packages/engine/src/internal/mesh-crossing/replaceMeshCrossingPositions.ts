@@ -1,6 +1,6 @@
 import { AutoMovieEngineGeometry } from "../../geometry/AutoMovieEngineGeometry";
-import type { IAutoMovieMeshCrossingSnapshot } from "./IAutoMovieMeshCrossingSnapshot";
-import type { IAutoMovieMeshCrossingTriangle } from "./IAutoMovieMeshCrossingTriangle";
+import type { IMeshCrossingSnapshot } from "./IMeshCrossingSnapshot";
+import type { IMeshCrossingTriangle } from "./IMeshCrossingTriangle";
 import { readMeshCrossingTriangles } from "./readMeshCrossingTriangles";
 
 /**
@@ -11,14 +11,14 @@ import { readMeshCrossingTriangles } from "./readMeshCrossingTriangles";
  * usable.
  */
 export function replaceMeshCrossingPositions(
-  source: IAutoMovieMeshCrossingSnapshot,
+  source: IMeshCrossingSnapshot,
   positions: readonly number[],
-): IAutoMovieMeshCrossingSnapshot {
+): IMeshCrossingSnapshot {
   if (positions.length !== source.positionCount)
     throw new Error(
       "Mesh crossing refit needs the original XYZ position cardinality.",
     );
-  const triangles: IAutoMovieMeshCrossingTriangle[] = readMeshCrossingTriangles(
+  const triangles: IMeshCrossingTriangle[] = readMeshCrossingTriangles(
     positions,
     source.indices,
   );
@@ -32,8 +32,8 @@ export function replaceMeshCrossingPositions(
         : AutoMovieEngineGeometry.refitMeshQueryHierarchy(
             source.hierarchy,
             (
-              triangle: IAutoMovieMeshCrossingTriangle,
-            ): IAutoMovieMeshCrossingTriangle => triangles[triangle.ordinal]!,
+              triangle: IMeshCrossingTriangle,
+            ): IMeshCrossingTriangle => triangles[triangle.ordinal]!,
           ),
   };
 }

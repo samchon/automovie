@@ -4,6 +4,7 @@ import type {
   IAutoMoviePhysicsCache,
 } from "@automovie/interface";
 
+import { PHYSICAL_PLAYBACK_RECORD_BYTES } from "./PHYSICAL_PLAYBACK_RECORD_BYTES";
 import { AutoMovieEnginePhysicsCache } from "../../physics/AutoMovieEnginePhysicsCache";
 
 /**
@@ -102,7 +103,7 @@ export async function encodePhysicalPlayback(
     }),
   );
   const offset: number = Math.ceil((8 + metadata.length) / 8) * 8;
-  const length: number = offset + stored * (13 * 8) + 32;
+  const length: number = offset + stored * PHYSICAL_PLAYBACK_RECORD_BYTES + 32;
   if (length > maximumBytes || metadata.length > 0xffffffff)
     throw new Error("Physical playback export byte budget exceeded");
   const bytes: Uint8Array<ArrayBuffer> = new Uint8Array(length);

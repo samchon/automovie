@@ -1,8 +1,9 @@
 import type { IAutoMovieMesh } from "@automovie/interface";
 
 import { AutoMovieEngineGeometry } from "../../geometry/AutoMovieEngineGeometry";
-import type { IAutoMovieMeshCrossingSnapshot } from "./IAutoMovieMeshCrossingSnapshot";
-import type { IAutoMovieMeshCrossingTriangle } from "./IAutoMovieMeshCrossingTriangle";
+import { triangleIndicesOf } from "../mesh-topology/triangleIndicesOf";
+import type { IMeshCrossingSnapshot } from "./IMeshCrossingSnapshot";
+import type { IMeshCrossingTriangle } from "./IMeshCrossingTriangle";
 import { readMeshCrossingTriangles } from "./readMeshCrossingTriangles";
 
 /**
@@ -13,12 +14,12 @@ import { readMeshCrossingTriangles } from "./readMeshCrossingTriangles";
  */
 export function prepareMeshCrossingGeometry(
   mesh: IAutoMovieMesh,
-): IAutoMovieMeshCrossingSnapshot {
-  const indices: readonly number[] = AutoMovieEngineGeometry.triangleIndicesOf(
+): IMeshCrossingSnapshot {
+  const indices: readonly number[] = triangleIndicesOf(
     mesh,
     "Mesh crossings (complete triangle buffers)",
   ).slice();
-  const triangles: IAutoMovieMeshCrossingTriangle[] = readMeshCrossingTriangles(
+  const triangles: IMeshCrossingTriangle[] = readMeshCrossingTriangles(
     mesh.positions,
     indices,
   );

@@ -3,6 +3,7 @@ import type {
   IAutoMoviePhysicalPlayback,
 } from "@automovie/interface";
 
+import { PHYSICAL_PLAYBACK_RECORD_BYTES } from "./PHYSICAL_PLAYBACK_RECORD_BYTES";
 import { AutoMovieEnginePhysicsCache } from "../../physics/AutoMovieEnginePhysicsCache";
 import { admitPhysicalPlaybackMetadata } from "./admitPhysicalPlaybackMetadata";
 
@@ -92,10 +93,10 @@ export async function decodePhysicalPlayback(
     omitted += run.to - run.from;
   }
   const count: number = frames * header.segments.length - omitted;
-  if (offset + count * (13 * 8) + 32 !== bytes.length)
+  if (offset + count * PHYSICAL_PLAYBACK_RECORD_BYTES + 32 !== bytes.length)
     throw new Error("Truncated or oversized physical playback records");
   for (let index: number = 0; index < count; index++) {
-    const cursor: number = offset + index * (13 * 8);
+    const cursor: number = offset + index * PHYSICAL_PLAYBACK_RECORD_BYTES;
     const norm: number = Math.hypot(
       view.getFloat64(cursor + 24, true),
       view.getFloat64(cursor + 32, true),

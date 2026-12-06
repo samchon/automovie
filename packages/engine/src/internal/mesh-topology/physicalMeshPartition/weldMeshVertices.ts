@@ -1,13 +1,7 @@
-import { firstOccurrences } from "./firstOccurrences";
-import { type IAutoMovieWeldMeshVertices } from "@automovie/interface";
-import { AutoMovieEngineMeshWeldGrid } from "../../../constants/AutoMovieEngineMeshWeldGrid";
+import type { IAutoMovieWeldMeshVertices } from "@automovie/interface";
 
-function axisLabel(coordinate: number): string {
-  const rounded: number = Math.round(coordinate * AutoMovieEngineMeshWeldGrid);
-  return Math.abs(rounded) <= Number.MAX_SAFE_INTEGER
-    ? String(rounded || 0)
-    : `=${coordinate}`;
-}
+import { axisLabel } from "./axisLabel";
+import { firstOccurrences } from "./firstOccurrences";
 
 /**
  * Intern finite XYZ tuples in first-occurrence order using nanometre

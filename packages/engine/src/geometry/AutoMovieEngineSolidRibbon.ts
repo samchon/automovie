@@ -1,9 +1,6 @@
-import type {
-  IAutoMovieBlendCrossJet,
-  IAutoMovieSolidSurface,
-} from "@automovie/interface";
+import type { IAutoMovieBlendCrossJet, IAutoMovieSolidSurface } from "@automovie/interface";
 
-import { AutoMovieEngineSolidVector } from "./AutoMovieEngineSolidVector";
+import { solidRibbonOf } from "../internal/solid-join/solidRibbonOf";
 
 /**
  * A surface's 2-jet across a rail: what a blend copies at its edge (rule J4 of
@@ -46,18 +43,6 @@ export namespace AutoMovieEngineSolidRibbon {
     dv: number,
     a: number,
   ): IAutoMovieBlendCrossJet {
-    const j: IAutoMovieSolidSurface.IJet = surface.jet(u, v);
-    return {
-      point: j.p,
-      first: AutoMovieEngineSolidVector.combine([
-        [a * du, j.u],
-        [a * dv, j.v],
-      ]),
-      second: AutoMovieEngineSolidVector.combine([
-        [a * a * du * du, j.uu],
-        [2 * a * a * du * dv, j.uv],
-        [a * a * dv * dv, j.vv],
-      ]),
-    };
+    return solidRibbonOf(surface, u, v, du, dv, a);
   }
 }

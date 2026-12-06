@@ -4,7 +4,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit.ts";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit.ts";
 import { prepareMeshSeparationQuery } from "./prepareMeshSeparationQuery";
 
 describe("mesh separation snapshots", () => {
@@ -50,6 +50,40 @@ describe("mesh separation snapshots", () => {
         );
       }
     }
+  });
+
+  test("reads the caller's connectivity once for any number of snapshots", () => {
+    // 20 triangles over 30 vertices, deformed over 30 snapshots.
+    const plain: number[] = [];
+    for (let at: number = 0; at < 20; ++at)
+      plain.push(at, at + 5, at + 10);
+    let reads: number = 0;
+    const indices: number[] = new Proxy(plain, {
+      get(target: number[], key: string | symbol, receiver: unknown): unknown {
+        if (typeof key === "string" && /^\d+$/.test(key)) ++reads;
+        return Reflect.get(target, key, receiver);
+      },
+    });
+    const snapshot = prepareMeshSeparationQuery(30, indices);
+    // Binding copies the 60 indices once.
+    assert.equal(reads, 60);
+    const point: IAutoMovieVector3 = { x: 0, y: 0, z: -1 };
+    for (let step: number = 0; step < 30; ++step) {
+      const positions: number[] = [];
+      for (let vertex: number = 0; vertex < 30; ++vertex)
+        positions.push(vertex, step * (vertex % 3), 0);
+      // Every triangle lies in z = 0, so the point stands 1 m below.
+      assert.equal(
+        snapshot(positions).separated([point], {
+          clearance: 0.5,
+          budget: { remaining: 100 },
+        }).certified,
+        true,
+      );
+    }
+    // FCL's endReplaceModel keeps the triangles and rebuilds only from the
+    // new vertices; the old route copied and validated them per snapshot.
+    assert.equal(reads, 60);
   });
 
   test("refuses an unbound vertex or a snapshot with different cardinality", () => {

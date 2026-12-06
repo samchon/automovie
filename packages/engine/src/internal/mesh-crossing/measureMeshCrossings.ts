@@ -7,7 +7,7 @@ import type {
 
 import { AutoMovieEngineGeometry } from "../../geometry/AutoMovieEngineGeometry";
 import { coplanarTrianglesOverlap } from "./coplanarTrianglesOverlap";
-import type { IAutoMovieMeshCrossingTriangle } from "./IAutoMovieMeshCrossingTriangle";
+import type { IMeshCrossingTriangle } from "./IMeshCrossingTriangle";
 import { indexMeshCrossingTriangles } from "./indexMeshCrossingTriangles";
 import { trianglesPierce } from "./trianglesPierce";
 
@@ -16,7 +16,7 @@ import { trianglesPierce } from "./trianglesPierce";
  */
 export function measureMeshCrossings(
   hierarchy:
-    | IAutoMovieMeshQueryHierarchy<IAutoMovieMeshCrossingTriangle>
+    | IAutoMovieMeshQueryHierarchy<IMeshCrossingTriangle>
     | undefined,
   cell: number,
   first: IAutoMovieMesh,
@@ -27,22 +27,22 @@ export function measureMeshCrossings(
   const tolerance: number = options?.interiorTolerance ?? 0;
   if (tolerance < 0 || tolerance >= 0.5)
     throw new Error("Mesh crossing interior tolerance needs a [0, 0.5) value.");
-  const ours: IAutoMovieMeshCrossingTriangle[] =
+  const ours: IMeshCrossingTriangle[] =
     indexMeshCrossingTriangles(first);
   if (ours.length === 0 || hierarchy === undefined) return [];
   const acceptTransverse: IAutoMovieMeshCrossingOptions["acceptTransversePoint"] =
     options?.acceptTransversePoint;
   const crossings: IAutoMovieMeshCrossing[] = [];
   for (const triangle of ours) {
-    const candidates: IAutoMovieMeshCrossingTriangle[] =
+    const candidates: IMeshCrossingTriangle[] =
       AutoMovieEngineGeometry.collectSpatialQueryCandidates(
         hierarchy,
         triangle,
         cell,
         "overlap",
       );
-    let pierced: IAutoMovieMeshCrossingTriangle | undefined;
-    let flat: IAutoMovieMeshCrossingTriangle | undefined;
+    let pierced: IMeshCrossingTriangle | undefined;
+    let flat: IMeshCrossingTriangle | undefined;
     for (const candidate of candidates) {
       if (
         trianglesPierce(
@@ -97,7 +97,7 @@ export function measureMeshCrossings(
         flat = candidate;
     }
     if (allPairs) continue;
-    const witness: IAutoMovieMeshCrossingTriangle | undefined = pierced ?? flat;
+    const witness: IMeshCrossingTriangle | undefined = pierced ?? flat;
     if (witness !== undefined)
       crossings.push({
         triangle: triangle.ordinal,

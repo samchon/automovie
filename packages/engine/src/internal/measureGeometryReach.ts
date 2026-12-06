@@ -11,7 +11,8 @@ import {
 } from "@automovie/interface";
 
 import { AutoMovieEngineHumanoidJointAxes } from "../kinematics/AutoMovieEngineHumanoidJointAxes";
-import { AutoMovieEngineKinematics } from "../kinematics/AutoMovieEngineKinematics";
+import { prepareResolvePose } from "./pose-resolution/prepareResolvePose";
+import { prepareReachPose } from "./two-bone-reach/prepareReachPose";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineTransform } from "../math/AutoMovieEngineTransform";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
@@ -73,7 +74,7 @@ export function measureGeometryReach(
     );
 
   const skeleton: IAutoMovieSkeleton = actor.model.skeleton;
-  const rest: IAutoMovieResolvedBone[] = AutoMovieEngineKinematics.prepareResolvePose(
+  const rest: IAutoMovieResolvedBone[] = prepareResolvePose(
     skeleton,
     AutoMovieEngineHumanoidJointAxes,
   )({ skeleton: skeleton.id, root: null, joints: [] });
@@ -162,8 +163,8 @@ function prepareArmReach(
     AutoMovieEngineVector3.subtract(hand.worldPosition, lower.worldPosition),
   );
   if (upperLength < 1e-6 || lowerLength < 1e-6) return (): null => null;
-  const reachPose: ReturnType<typeof AutoMovieEngineKinematics.prepareReachPose> =
-    AutoMovieEngineKinematics.prepareReachPose(skeleton, side);
+  const reachPose: ReturnType<typeof prepareReachPose> =
+    prepareReachPose(skeleton, side);
   return (target: IAutoMovieVector3): IArmReachMeasurement => {
     const targetDistance: number = AutoMovieEngineVector3.length(
       AutoMovieEngineVector3.subtract(target, upper.worldPosition),

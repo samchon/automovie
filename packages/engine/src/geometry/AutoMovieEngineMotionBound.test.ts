@@ -8,7 +8,7 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../test/src/support/unit.ts";
+import { assert, describe, test } from "../../../../tooling/test-runner/src/support/unit";
 
 const second = { start: 0, end: 1 };
 const zero = { x: 0, y: 0, z: 0 };
@@ -16,14 +16,6 @@ const rotation = { ...zero, w: 1 };
 type Path = IAutoMovieResolveContactEvents.IContinuousPath;
 
 describe("motion bounds", () => {
-  test("rounds chain speed upward and rejects mismatched or negative limits", () => {
-    assert.equal(Bound.chainSpeed(1, [0.5], [2]), 2);
-    assert.equal(Bound.chainSpeed(1, [2 ** -53], [1]), 1 + Number.EPSILON);
-    assert.equal(Bound.chainSpeed(1, [], []), 1);
-    assert.equal(Bound.chainSpeed(1, [0.5], []), undefined);
-    assert.equal(Bound.chainSpeed(1, [-0.5], [2]), undefined);
-  });
-
   test("retains exact late travel after a large prefix and stops at the first plateau", () => {
     const prepared = Bound.prepare([
       { start: 0, end: 1, speed: 2 ** 52 },

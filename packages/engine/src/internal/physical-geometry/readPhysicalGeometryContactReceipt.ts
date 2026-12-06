@@ -7,6 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { add } from "../vectors/vector3/add";
+import { AXES } from "../vectors/vector3/AXES";
 import { scale } from "../vectors/vector3/scale";
 
 /**
@@ -58,5 +59,3 @@ export function readPhysicalGeometryContactReceipt(
     compression: Math.max(0, -measured.distance),
   };
 }
-
-const AXES: readonly (keyof IAutoMovieVector3)[] = ["x", "y", "z"];

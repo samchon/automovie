@@ -6,8 +6,8 @@ import type {
 
 import { prepareMeshCrossingGeometry } from "../internal/mesh-crossing/prepareMeshCrossingGeometry";
 import { replaceMeshCrossingPositions } from "../internal/mesh-crossing/replaceMeshCrossingPositions";
-import type { IAutoMovieMeshCrossingSnapshot } from "../internal/mesh-crossing/IAutoMovieMeshCrossingSnapshot";
-import type { IAutoMovieMeshCrossingTriangle } from "../internal/mesh-crossing/IAutoMovieMeshCrossingTriangle";
+import type { IMeshCrossingSnapshot } from "../internal/mesh-crossing/IMeshCrossingSnapshot";
+import type { IMeshCrossingTriangle } from "../internal/mesh-crossing/IMeshCrossingTriangle";
 import { measureMeshCrossings } from "../internal/mesh-crossing/measureMeshCrossings";
 
 /**
@@ -128,7 +128,7 @@ export class AutoMovieEngineMeshCrossingQuery {
   }
 
   /** Fixed target topology, current positions and hierarchy. */
-  readonly #snapshot: IAutoMovieMeshCrossingSnapshot;
+  readonly #snapshot: IMeshCrossingSnapshot;
 
   /** Grid step for deterministic candidate ordering in current coordinates. */
   readonly #cell: number;
@@ -136,15 +136,15 @@ export class AutoMovieEngineMeshCrossingQuery {
   /*
    * Retain the prepared state and derive its candidate ordering grid step.
    */
-  private constructor(snapshot: IAutoMovieMeshCrossingSnapshot) {
+  private constructor(snapshot: IMeshCrossingSnapshot) {
     this.#snapshot = snapshot;
-    const triangles: readonly IAutoMovieMeshCrossingTriangle[] =
+    const triangles: readonly IMeshCrossingTriangle[] =
       snapshot.triangles;
     const span: number =
       triangles.length === 0
         ? 0
         : triangles.reduce(
-            (total: number, triangle: IAutoMovieMeshCrossingTriangle): number =>
+            (total: number, triangle: IMeshCrossingTriangle): number =>
               total +
               Math.max(
                 triangle.high[0]! - triangle.low[0]!,

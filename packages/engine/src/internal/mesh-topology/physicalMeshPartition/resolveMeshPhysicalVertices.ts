@@ -1,15 +1,11 @@
 import { weldMeshVertices } from "./weldMeshVertices";
 import { firstOccurrences } from "./firstOccurrences";
-import {
+import type {
   IAutoMovieMesh,
   IAutoMovieMeshPhysicalVertices,
-  type IAutoMovieResolvedPhysicalVertices,
+  IAutoMovieResolvedPhysicalVertices,
+  IAutoMovieWeldMeshVertices,
 } from "@automovie/interface";
-
-interface IResolveMeshPhysicalVerticesCoordinates {
-  labels: string[];
-  vertices: number[];
-}
 
 /**
  * Resolve actual source-point aliases and current-position legacy vertices.
@@ -47,7 +43,7 @@ export function resolveMeshPhysicalVertices(
       refuse("sources need nonnegative safe integer IDs");
     keys.push(`source:${JSON.stringify([source.domain, source.id])}`);
   }
-  const coordinates: IResolveMeshPhysicalVerticesCoordinates =
+  const coordinates: IAutoMovieWeldMeshVertices.IResult =
     weldMeshVertices(mesh.positions);
   const labels: string[] = [];
   const vertices: number[] = [];

@@ -1,9 +1,20 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { boundProjectionSeparation } from "./boundProjectionSeparation";
 
 describe("boundProjectionSeparation", () => {
+  test("a projection gap is conservative and contact has no positive bound", () => {
+    const origin: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+    const axis: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
+    const above: IAutoMovieVector3 = { x: 35, y: -2, z: 1 };
+    const separated: number = boundProjectionSeparation([origin], [above], axis);
+    assert.ok(separated > 1 - 1e-13 && separated <= 1);
+    assert.equal(boundProjectionSeparation([origin, above], [above], axis), 0);
+    // A zero direction proves nothing.
+    assert.equal(boundProjectionSeparation([origin], [above], origin), 0);
+  });
+
   test("refuses an empty side, an unrepresentable projection and an overflowing enclosure", () => {
     const M: number = Number.MAX_VALUE;
     assert.throws(() => boundProjectionSeparation([], [p(1)], p(1)), /nonempty vertices/);

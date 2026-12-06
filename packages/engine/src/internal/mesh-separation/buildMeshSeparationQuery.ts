@@ -9,6 +9,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AXES } from "../vectors/vector3/AXES";
 import { interpolateTrianglePoint } from "../interpolation/interpolation/interpolateTrianglePoint";
 import { finiteVertex } from "./finiteVertex";
 import type { IPreparedSeparationNode } from "./IPreparedSeparationNode";
@@ -20,16 +21,7 @@ import { buildSeparationHierarchy } from "./buildSeparationHierarchy";
 import { measureProjectionInterval } from "./measureProjectionInterval";
 import { prepareSeparationProjection } from "./prepareSeparationProjection";
 import { projectionSeparationGap } from "./projectionSeparationGap";
-
-/** The order shared by triangle bounds and the pruning projections. */
-const AXES: readonly ("x" | "y" | "z")[] = ["x", "y", "z"];
-
-/** The coordinate directions used for box pruning. */
-const UNIT_AXES: readonly IAutoMovieVector3[] = [
-  { x: 1, y: 0, z: 0 },
-  { x: 0, y: 1, z: 0 },
-  { x: 0, y: 0, z: 1 },
-];
+import { UNIT_AXES } from "./UNIT_AXES";
 
 /**
  * Build the resident snapshot from an admitted triangle run.
@@ -64,10 +56,10 @@ export function buildMeshSeparationQuery(
     // Float32 rounding of a finite binary64 coordinate can overflow.
     if (representation === "float32" && !vertices.every(finiteVertex))
       throw new Error("Mesh separation needs represented resident vertices.");
-    const low: number[] = AXES.map((axis: "x" | "y" | "z"): number =>
+    const low: number[] = AXES.map((axis: keyof IAutoMovieVector3): number =>
       Math.min(vertices[0]![axis], vertices[1]![axis], vertices[2]![axis]),
     );
-    const high: number[] = AXES.map((axis: "x" | "y" | "z"): number =>
+    const high: number[] = AXES.map((axis: keyof IAutoMovieVector3): number =>
       Math.max(vertices[0]![axis], vertices[1]![axis], vertices[2]![axis]),
     );
     triangles.push({

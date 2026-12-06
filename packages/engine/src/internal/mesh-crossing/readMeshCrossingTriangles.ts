@@ -1,4 +1,4 @@
-import type { IAutoMovieMeshCrossingTriangle } from "./IAutoMovieMeshCrossingTriangle";
+import type { IMeshCrossingTriangle } from "./IMeshCrossingTriangle";
 
 /**
  * Copy each indexed triangle's corners with its exact box and centre.
@@ -9,7 +9,7 @@ import type { IAutoMovieMeshCrossingTriangle } from "./IAutoMovieMeshCrossingTri
 export function readMeshCrossingTriangles(
   positions: readonly number[],
   indices: readonly number[],
-): IAutoMovieMeshCrossingTriangle[] {
+): IMeshCrossingTriangle[] {
   function at(vertex: number): number[] {
     return [
       positions[vertex * 3]!,
@@ -17,7 +17,7 @@ export function readMeshCrossingTriangles(
       positions[vertex * 3 + 2]!,
     ];
   }
-  const triangles: IAutoMovieMeshCrossingTriangle[] = [];
+  const triangles: IMeshCrossingTriangle[] = [];
   for (let t: number = 0; t < indices.length; t += 3) {
     const a: number[] = at(indices[t]!);
     const b: number[] = at(indices[t + 1]!);

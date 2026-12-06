@@ -3,7 +3,7 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { AutoMovieEnginePhysics } from "../../physics/AutoMovieEnginePhysics";
+import { preparePhysicalShapeBoundsLowest } from "../physical-bounds/preparePhysicalShapeBoundsLowest";
 import { NativePhysicalGeometryQueries } from "./NativePhysicalGeometryQueries";
 
 /** Bind a floor query while its parent pose remains live. */
@@ -19,7 +19,7 @@ export function preparePhysicalGeometryMinimumY(
     )
   ) {
     try {
-      const read = AutoMovieEnginePhysics.preparePhysicalShapeBoundsLowest(
+      const read = preparePhysicalShapeBoundsLowest(
         shape.shape,
       );
       return (pose) => {

@@ -1,16 +1,16 @@
 import type { IAutoMovieMesh } from "@automovie/interface";
 
-import { AutoMovieEngineGeometry } from "../../geometry/AutoMovieEngineGeometry";
-import type { IAutoMovieMeshCrossingTriangle } from "./IAutoMovieMeshCrossingTriangle";
+import { triangleIndicesOf } from "../mesh-topology/triangleIndicesOf";
+import type { IMeshCrossingTriangle } from "./IMeshCrossingTriangle";
 import { readMeshCrossingTriangles } from "./readMeshCrossingTriangles";
 
 /** Admit and index one current subject without retaining its buffers. */
 export function indexMeshCrossingTriangles(
   mesh: IAutoMovieMesh,
-): IAutoMovieMeshCrossingTriangle[] {
+): IMeshCrossingTriangle[] {
   return readMeshCrossingTriangles(
     mesh.positions,
-    AutoMovieEngineGeometry.triangleIndicesOf(
+    triangleIndicesOf(
       mesh,
       "Mesh crossings (complete triangle buffers)",
     ),

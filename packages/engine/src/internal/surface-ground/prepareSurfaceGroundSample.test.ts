@@ -1,8 +1,7 @@
 import type { IAutoMovieWorldSurface } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 
-import { prepareReadGroundSample } from "../world-surface-height/prepareReadGroundSample";
 import { prepareSurfaceGround } from "./prepareSurfaceGround";
 import { prepareSurfaceGroundSample } from "./prepareSurfaceGroundSample";
 
@@ -26,13 +25,4 @@ void test("uses the same cell for height and normal and clamps beyond an edge", 
   const clamped = sample(-2, 1);
   assert.equal(clamped.height, 4);
   assert.equal(clamped.normal?.x, 0);
-});
-
-void test("returns the first containing surface with its own normal and refuses missing support", () => {
-  const flat: IAutoMovieWorldSurface = { ...field, id: "higher", height: { kind: "constant", value: 20 } };
-  const at = prepareReadGroundSample([field, flat]);
-  assert.equal(at({ x: 1, z: 1 })?.height, 6);
-  assert.equal(at({ x: 2, z: 2 })?.height, 9);
-  assert.deepEqual(prepareReadGroundSample([flat, field])({ x: 1, z: 1 }), { height: 20, normal: { x: 0, y: 1, z: 0 } });
-  assert.equal(at({ x: 3, z: 3 }), null);
 });

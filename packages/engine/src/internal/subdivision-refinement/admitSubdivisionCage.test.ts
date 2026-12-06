@@ -1,0 +1,37 @@
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { admitSubdivisionCage } from "./admitSubdivisionCage";
+
+// Cube cage [-1, 1]^3: vertex i sits at (x, y, z) from bits 0, 1 and 2 of i; quads wind outward.
+const CUBE_POSITIONS: number[] = Array.from({ length: 24 }, (_: unknown, at: number): number => 2 * ((Math.floor(at / 3) >> at % 3) & 1) - 1);
+const CUBE_FACES: number[][] = [[0, 2, 3, 1], [4, 5, 7, 6], [0, 1, 5, 4], [2, 6, 7, 3], [0, 4, 6, 2], [1, 3, 7, 5]];
+
+describe("admitSubdivisionCage", () => {
+  test("copies the cage and gives quads unit-square corners and other faces their corner ordinals", () => {
+    const cage = { positions: [0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0, 2, 0, 0], faces: [[0, 1, 2, 3], [1, 4, 2]] };
+    const level = admitSubdivisionCage(cage);
+    assert.notEqual(level.positions, cage.positions);
+    assert.deepEqual(
+      [level.cage, level.parameterFaces, level.parameterCorners, level.parameterU, level.parameterV, level.uvs],
+      [true, [0, 0, 0, 0, 1, 1, 1], [-1, -1, -1, -1, 0, 1, 2], [0, 1, 1, 0, 0, 0, 0], [0, 0, 1, 1, 0, 0, 0], null],
+    );
+  });
+
+  test("applies each crease to its edge only", () => {
+    const level = admitSubdivisionCage({ positions: CUBE_POSITIONS, faces: CUBE_FACES, creases: [{ from: 1, to: 0, sharpness: 3 }] });
+    assert.deepEqual(level.topology.edgeSharpness, [0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0]);
+  });
+
+  test("refuses malformed positions, faces and creases", () => {
+    const faces: number[][] = CUBE_FACES;
+    const positions: number[] = CUBE_POSITIONS;
+    assert.throws(() => admitSubdivisionCage({ positions: [], faces }), /at least one vertex/);
+    assert.throws(() => admitSubdivisionCage({ positions, faces: [] }), /at least one face/);
+    assert.throws(() => admitSubdivisionCage({ positions, faces: [[0, 1]] }), /face 0 needs at least three corners/);
+    assert.throws(() => admitSubdivisionCage({ positions, faces: [[0, 1, 8]] }), /face 0 corner 2 must index a cage vertex/);
+    assert.throws(() => admitSubdivisionCage({ positions, faces: [[0, 1, 0]] }), /face 0 repeats vertex 0/);
+    assert.throws(() => admitSubdivisionCage({ positions, faces, creases: [{ from: 0, to: 0, sharpness: 1 }] }), /crease 0 must join two cage vertices/);
+    assert.throws(() => admitSubdivisionCage({ positions, faces, creases: [{ from: 0, to: 1, sharpness: 11 }] }), /sharpness must be from 0 to 10/);
+    assert.throws(() => admitSubdivisionCage({ positions, faces, creases: [{ from: 0, to: 1, sharpness: 1 }, { from: 1, to: 0, sharpness: 2 }] }), /crease 1 repeats edge 1-0/);
+    assert.throws(() => admitSubdivisionCage({ positions, faces, creases: [{ from: 0, to: 7, sharpness: 1 }] }), /names no cage edge 0-7/);
+  });
+});

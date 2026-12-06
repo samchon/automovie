@@ -1,6 +1,9 @@
 import type { IAutoMovieSolidIntersection } from "@automovie/interface";
 
-import { AutoMovieEngineSolidIntersectionTrace } from "./AutoMovieEngineSolidIntersectionTrace";
+import { SOLID_INTERSECTION_CLOSING_STEPS } from "../internal/solid-trace/SOLID_INTERSECTION_CLOSING_STEPS";
+import { SOLID_INTERSECTION_WALK_POINTS } from "../internal/solid-trace/SOLID_INTERSECTION_WALK_POINTS";
+import { SOLID_INTERSECTION_WALK_STEPS } from "../internal/solid-trace/SOLID_INTERSECTION_WALK_STEPS";
+import { solidIntersectionTrace } from "../internal/solid-trace/solidIntersectionTrace";
 
 /**
  * The curve where an attached part's surface meets its host's: the
@@ -77,19 +80,14 @@ export namespace AutoMovieEngineSolidIntersection {
   export function trace(
     input: IAutoMovieSolidIntersection.IInput,
   ): IAutoMovieSolidIntersection.IResult {
-    return AutoMovieEngineSolidIntersectionTrace.create(
-      input,
-      WALK_STEPS,
-      WALK_POINTS,
-      CLOSING_STEPS,
-    );
+    return solidIntersectionTrace(input);
   }
 
   /** Steps one walk may take per traced point before it is lost. */
-  export const WALK_STEPS: number = 64;
+  export const WALK_STEPS: number = SOLID_INTERSECTION_WALK_STEPS;
 
   /** Resampled points of the arclength spline per traced point. */
-  export const WALK_POINTS: number = 4;
+  export const WALK_POINTS: number = SOLID_INTERSECTION_WALK_POINTS;
 
   /**
    * The former closing secant walk's trial limit, kept for compatibility.
@@ -97,5 +95,5 @@ export namespace AutoMovieEngineSolidIntersection {
    * @deprecated No replacement: `trace` now closes a loop within its walk
    *   steps, and this value no longer changes its result.
    */
-  export const CLOSING_STEPS: number = 6;
+  export const CLOSING_STEPS: number = SOLID_INTERSECTION_CLOSING_STEPS;
 }

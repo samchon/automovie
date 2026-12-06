@@ -1,5 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
+import { AXES } from "../vectors/vector3/AXES";
 import { adjacentFloat64 } from "../binary64/binary64Operations/adjacentFloat64";
 
 /** Enclose one projection onto a scaled direction using directed rounding. */
@@ -10,7 +11,7 @@ export function measureProjectionInterval(
 ): [number, number] {
   let low: number = 0;
   let high: number = 0;
-  for (const axis of MEASURE_PROJECTION_INTERVALS_AXES) {
+  for (const axis of AXES) {
     const component: number = direction[axis];
     if (component === 0) continue;
     const difference: number = point[axis] - origin[axis];
@@ -30,9 +31,3 @@ export function measureProjectionInterval(
   return [low, high];
 }
 
-/** Read the coordinates in a fixed order for repeatable rounding. */
-const MEASURE_PROJECTION_INTERVALS_AXES: readonly ("x" | "y" | "z")[] = [
-  "x",
-  "y",
-  "z",
-];
