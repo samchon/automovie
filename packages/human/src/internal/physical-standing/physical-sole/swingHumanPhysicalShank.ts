@@ -8,7 +8,8 @@ import { humanPhysicalSoleAnchor } from "./humanPhysicalSoleAnchor";
  * the knee still stands a shank's length from the planted ankle, which the
  * body's drop gives the leg that needed it most; a leg the drop brought
  * nearer bends its knee forward, in the plane of its current bend, by the
- * law of cosines. The shank then turns by its shortest arc to the ankle and
+ * law of cosines; a straight leg, which has no such plane, bends toward its
+ * toes. The shank then turns by its shortest arc to the ankle and
  * the toes ride with the foot. False when the hip cannot reach the ankle.
  */
 export function swingHumanPhysicalShank(
@@ -56,14 +57,23 @@ export function swingHumanPhysicalShank(
       knee,
       hip,
     );
-    const lift: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+    const across = (v: IAutoMovieVector3): IAutoMovieVector3 =>
       AutoMovieEngineVector3.subtract(
-        bend,
-        AutoMovieEngineVector3.scale(
-          axis,
-          AutoMovieEngineVector3.dot(bend, axis),
-        ),
-      ),
+        v,
+        AutoMovieEngineVector3.scale(axis, AutoMovieEngineVector3.dot(v, axis)),
+      );
+    const residual: IAutoMovieVector3 = across(bend);
+    // A straight leg has no current bend plane: its residual is then only the
+    // rounding of this projection, so the knee bends forward, toward the toes.
+    const lift: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+      AutoMovieEngineVector3.length(residual) > BEND_ROUNDING * thigh
+        ? residual
+        : across(
+            AutoMovieEngineVector3.subtract(
+              humanPhysicalSoleAnchor(profile, poses, toes),
+              ankle,
+            ),
+          ),
     );
     const angle: number = Math.acos(
       Math.max(
@@ -173,3 +183,11 @@ export function swingHumanPhysicalShank(
  * Below this gap between a knee's shank reach and the planted ankle, metres, the leg keeps its thigh.
  */
 const REACH_ROUNDOFF: number = 1e-9;
+
+/**
+ * Relative bound on the rounding of a bend's off-axis residual: the axis
+ * normalization, the three-term dot product, the scale and the subtraction
+ * are eight binary64 roundings, gamma_8 = 8u with u = 2^-53 (Higham,
+ * Accuracy and Stability of Numerical Algorithms, 2002, section 3.1).
+ */
+const BEND_ROUNDING: number = 4 * Number.EPSILON;
