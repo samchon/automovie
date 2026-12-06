@@ -1,8 +1,7 @@
 import type { IAutoMovieQuaternion } from "@automovie/interface";
 
-import type { IJointComposer } from "../joint-rotation/IJointComposer";
-import { prepareJointToQuaternionOnBasis } from "../joint-rotation/prepareJointToQuaternionOnBasis";
 import type { IPreparedJointConvention } from "./IPreparedJointConvention";
+import { prepareAdmitPreparedJointInto } from "./prepareAdmitPreparedJointInto";
 
 /** Convert the clinical angles in the prepared basis and compose the rotation. */
 export function prepareAdmitPreparedJoint(
@@ -12,14 +11,25 @@ export function prepareAdmitPreparedJoint(
   abduction: number | null,
   twist: number | null,
 ) => IAutoMovieQuaternion {
-  const compose: IJointComposer =
-    prepareJointToQuaternionOnBasis(
-      convention.basis,
-      convention.frame,
-    );
+  const admitInto: (
+    rows: Float64Array,
+    at: number,
+    flexion: number | null,
+    abduction: number | null,
+    twist: number | null,
+  ) => void = prepareAdmitPreparedJointInto(convention);
+  const scratch: Float64Array = new Float64Array(4);
   return (
     flexion: number | null,
     abduction: number | null,
     twist: number | null,
-  ): IAutoMovieQuaternion => compose({ flexion, abduction, twist });
+  ): IAutoMovieQuaternion => {
+    admitInto(scratch, 0, flexion, abduction, twist);
+    return {
+      x: scratch[0]!,
+      y: scratch[1]!,
+      z: scratch[2]!,
+      w: scratch[3]!,
+    };
+  };
 }

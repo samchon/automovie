@@ -21,7 +21,6 @@ import { createPoseFrames } from "./createPoseFrames";
 import { prepareComposePoseFrames } from "./prepareComposePoseFrames";
 import { preparePoseDemand } from "./preparePoseDemand";
 import { prepareReadPoseFrameBones } from "./prepareReadPoseFrameBones";
-import { prepareWriteArticulation } from "./prepareWriteArticulation";
 import { selectPoseFrameTables } from "./selectPoseFrameTables";
 
 /**
@@ -56,24 +55,30 @@ export function preparePoseTuples(
     selection,
   );
 
-  // Without names every joint is converted, an unreached one too.
-  const discard: IPreparedRigJoint["write"] = prepareWriteArticulation(-1);
   // A hole keeps the unnamed fallback; null marks a pruned named joint.
   const joints: (ITupleJoint | null)[] = rig.joints.map(
     (joint: IPreparedRigJoint): ITupleJoint | null => {
-      if (requested === undefined) return joint;
+      if (requested === undefined)
+        return {
+          admitInto: joint.admitInto,
+          offset: joint.row >= 0 ? 4 * joint.row : -1,
+        };
       if (joint.row < 0) return null;
-      if (selection === undefined) return joint;
+      if (selection === undefined)
+        return {
+          admitInto: joint.admitInto,
+          offset: 4 * joint.row,
+        };
       if (demand.needed![joint.row] !== true) return null;
       return {
-        admit: joint.admit,
-        write: prepareWriteArticulation(selection.slots[joint.row]!),
+        admitInto: joint.admitInto,
+        offset: 4 * selection.slots[joint.row]!,
       };
     },
   );
   const unnamed: ITupleJoint | undefined =
     requested === undefined
-      ? { admit: rig.unnamed.admit, write: discard }
+      ? { admitInto: rig.unnamed.admitInto, offset: -1 }
       : undefined;
 
   const rotation: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
@@ -85,15 +90,23 @@ export function preparePoseTuples(
   ): IAutoMovieSkeletonPoseResolution.ITupleRead => {
     const rows: Float64Array = identities.slice();
     try {
-      for (const [bone, tuple] of Object.entries(tuples)) {
+      for (const bone in tuples) {
+        if (!Object.prototype.hasOwnProperty.call(tuples, bone)) continue;
+        const tuple: readonly [number, number, number] | undefined =
+          tuples[bone as AutoMovieHumanoidBone];
         const index: number | undefined =
           BONE_INDEX[bone as AutoMovieHumanoidBone];
         const bound: ITupleJoint | null | undefined =
           typeof index === "number" ? joints[index] : undefined;
         const joint: ITupleJoint | undefined =
           bound === undefined ? unnamed : (bound ?? undefined);
-        if (joint !== undefined)
-          joint.write(rows, joint.admit(tuple![0], tuple![1], tuple![2]));
+        if (joint !== undefined) {
+          const flexion: number = tuple![0];
+          const abduction: number = tuple![1];
+          const twist: number = tuple![2];
+          if (joint.offset >= 0)
+            joint.admitInto(rows, joint.offset, flexion, abduction, twist);
+        }
       }
     } catch (refusal: unknown) {
       // A joint's refusal is given where its pose is read.

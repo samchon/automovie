@@ -45,33 +45,44 @@ export function prepareResolvePoseBoneDemand(
   const work: IPoseFrames = createPoseFrames(tables.count);
   let workspace: Float64Array | undefined = new Float64Array(4 * tables.count);
 
-  function resolve<T>(
-    pose: IAutoMoviePose,
-    project: (frames: IPoseFrames) => T,
-  ): T {
-    // A nested read needs its own articulations and frames until this read
-    // finishes projecting its result.
-    const into: Float64Array | undefined = workspace;
-    workspace = undefined;
-    try {
-      const articulations: Float64Array = admit(pose.joints, into);
-      const root: IAutoMoviePose["root"] = pose.root;
-      return project(
-        compose(
-          articulations,
-          root?.rotation ?? rotation,
-          root?.translation ?? origin,
-          into === undefined ? undefined : work,
-        ),
-      );
-    } finally {
-      workspace = into;
-    }
-  }
   return {
-    resolve: (pose: IAutoMoviePose): IAutoMovieResolvedBone[] =>
-      resolve(pose, read.list),
-    map: (pose: IAutoMoviePose): IAutoMovieResolvedBones =>
-      resolve(pose, read.map),
+    resolve: (pose: IAutoMoviePose): IAutoMovieResolvedBone[] => {
+      // A nested read needs its own articulations and frames until this read
+      // finishes projecting its result.
+      const into: Float64Array | undefined = workspace;
+      workspace = undefined;
+      try {
+        const articulations: Float64Array = admit(pose.joints, into);
+        const root: IAutoMoviePose["root"] = pose.root;
+        return read.list(
+          compose(
+            articulations,
+            root?.rotation ?? rotation,
+            root?.translation ?? origin,
+            into === undefined ? undefined : work,
+          ),
+        );
+      } finally {
+        workspace = into;
+      }
+    },
+    map: (pose: IAutoMoviePose): IAutoMovieResolvedBones => {
+      const into: Float64Array | undefined = workspace;
+      workspace = undefined;
+      try {
+        const articulations: Float64Array = admit(pose.joints, into);
+        const root: IAutoMoviePose["root"] = pose.root;
+        return read.map(
+          compose(
+            articulations,
+            root?.rotation ?? rotation,
+            root?.translation ?? origin,
+            into === undefined ? undefined : work,
+          ),
+        );
+      } finally {
+        workspace = into;
+      }
+    },
   };
 }

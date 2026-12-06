@@ -1,14 +1,14 @@
 import type { IPreparedRigJoint } from "./IPreparedRigJoint";
 
-/** A tuple joint's admission and its write into the composed slots. */
+/** A tuple joint's admission and its flat offset into the composed slots. */
 export interface IPoseTupleJoint {
   /**
-   * The articulation of its clinical coordinates.
+   * Direct scalar admission of clinical coordinates into a flat row buffer.
    */
-  readonly admit: IPreparedRigJoint["admit"];
+  readonly admitInto: IPreparedRigJoint["admitInto"];
 
   /**
-   * The write of its articulation into its composed slot.
+   * Four-scalar offset into the composed articulation buffer, or -1 if unreached.
    */
-  readonly write: IPreparedRigJoint["write"];
+  readonly offset: number;
 }

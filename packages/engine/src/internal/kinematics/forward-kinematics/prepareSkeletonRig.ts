@@ -2,6 +2,7 @@ import type {
   AutoMovieHumanoidBone,
   IAutoMovieBone,
   IAutoMovieJointAxes,
+  IAutoMovieQuaternion,
   IAutoMovieRestFrame,
   IAutoMovieSkeleton,
   IAutoMovieSkeletonTopology,
@@ -22,7 +23,7 @@ import { copyRestFrame } from "./copyRestFrame";
 import { definedConventionBones } from "./definedConventionBones";
 import type { IPoseFrameNode } from "./IPoseFrameNode";
 import { preparePoseFrameTables } from "./preparePoseFrameTables";
-import { prepareAdmitPreparedJoint } from "./prepareAdmitPreparedJoint";
+import { prepareAdmitPreparedJointInto } from "./prepareAdmitPreparedJointInto";
 import { prepareJointConvention } from "./prepareJointConvention";
 import { prepareWriteArticulation } from "./prepareWriteArticulation";
 
@@ -112,10 +113,26 @@ export function prepareSkeletonRig(
     convention: IPreparedJointConvention,
     row: number,
   ): IPreparedRigJoint {
+    const admitInto: IPreparedRigJoint["admitInto"] =
+      prepareAdmitPreparedJointInto(convention);
+    const scratch: Float64Array = new Float64Array(4);
     return {
       row,
-      admit: prepareAdmitPreparedJoint(convention),
+      admit: (
+        flexion: number | null,
+        abduction: number | null,
+        twist: number | null,
+      ): IAutoMovieQuaternion => {
+        admitInto(scratch, 0, flexion, abduction, twist);
+        return {
+          x: scratch[0]!,
+          y: scratch[1]!,
+          z: scratch[2]!,
+          w: scratch[3]!,
+        };
+      },
       write: prepareWriteArticulation(row),
+      admitInto,
     };
   }
   return {

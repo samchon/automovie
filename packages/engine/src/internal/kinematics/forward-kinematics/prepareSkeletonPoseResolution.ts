@@ -27,8 +27,7 @@ import { preparePoseBones } from "./preparePoseBones";
 import { preparePoseDemand } from "./preparePoseDemand";
 import { preparePoseTuples } from "./preparePoseTuples";
 import { prepareReadPreparedPose } from "./prepareReadPreparedPose";
-import type { IPreparedPoseBoneReaders } from "./IPreparedPoseBoneReaders";
-import { prepareReadPreparedPoseBones } from "./prepareReadPreparedPoseBones";
+import { prepareResolvePoseBoneDemand } from "./prepareResolvePoseBoneDemand";
 import { prepareSkeletonRig } from "./prepareSkeletonRig";
 
 /** Bind one captured rig to its reusable admission and frame readers. */
@@ -45,10 +44,14 @@ export function prepareSkeletonPoseResolution(
     topology,
   );
   const complete: IPreparedPoseDemand = preparePoseDemand(rig);
-  const admitJoints: (joints: readonly IAutoMovieJointPose[]) => Float64Array =
-    prepareAdmitPreparedJoints(rig);
-  const readBones: IPreparedPoseBoneReaders =
-    prepareReadPreparedPoseBones(rig, complete);
+  const admitJoints: (
+    joints: readonly IAutoMovieJointPose[],
+    into?: Float64Array,
+  ) => Float64Array = prepareAdmitPreparedJoints(rig);
+  const wholeDemand: Pick<
+    IAutoMovieSkeletonPoseResolution.IBoneDemand,
+    "resolve" | "map"
+  > = prepareResolvePoseBoneDemand(rig, complete);
   const composeWhole: (
     articulations: Float64Array,
     root: IAutoMoviePose["root"],
@@ -56,12 +59,13 @@ export function prepareSkeletonPoseResolution(
   const readPose: (
     frames: IPoseFrames,
   ) => IPreparedPoseReading = prepareReadPreparedPose(rig);
-  function resolve(pose: IAutoMoviePose): IAutoMovieResolvedBone[] {
-    return readBones.list(admitJoints(pose.joints), pose.root);
-  }
-  function resolveMap(pose: IAutoMoviePose): IAutoMovieResolvedBones {
-    return readBones.map(admitJoints(pose.joints), pose.root);
-  }
+  let articulationsWorkspace: Float64Array | undefined = new Float64Array(
+    4 * rig.tables.count,
+  );
+  const resolve: (pose: IAutoMoviePose) => IAutoMovieResolvedBone[] =
+    wholeDemand.resolve;
+  const resolveMap: (pose: IAutoMoviePose) => IAutoMovieResolvedBones =
+    wholeDemand.map;
   function prepareBones(
     requested: readonly AutoMovieHumanoidBone[],
   ): IAutoMovieSkeletonPoseResolution.IBoneDemand {
@@ -91,13 +95,28 @@ export function prepareSkeletonPoseResolution(
     prepareBones,
     read: (
       pose: IAutoMoviePose,
-    ): IAutoMovieSkeletonPoseResolution.IReading =>
-      readPose(composeWhole(admitJoints(pose.joints), pose.root)),
+    ): IAutoMovieSkeletonPoseResolution.IReading => {
+      const into: Float64Array | undefined = articulationsWorkspace;
+      articulationsWorkspace = undefined;
+      try {
+        return readPose(
+          composeWhole(admitJoints(pose.joints, into), pose.root),
+        );
+      } finally {
+        articulationsWorkspace = into;
+      }
+    },
     resolve,
     resolveMap,
     admits: resolveMap,
     admit: (pose: IAutoMoviePose): void => {
-      admitJoints(pose.joints);
+      const into: Float64Array | undefined = articulationsWorkspace;
+      articulationsWorkspace = undefined;
+      try {
+        admitJoints(pose.joints, into);
+      } finally {
+        articulationsWorkspace = into;
+      }
     },
     rests: resolve,
     demand: prepareBones,

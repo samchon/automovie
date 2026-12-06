@@ -21,25 +21,24 @@ export function prepareAxisAngle(
   const y: number = axis.y;
   const z: number = axis.z;
   const divisor: number = quaternionNormalizationDivisor(x, y, z);
-  const direction: IAutoMovieVector3 = {
-    x: x / divisor,
-    y: y / divisor,
-    z: z / divisor,
-  };
+  const dx: number = x / divisor;
+  const dy: number = y / divisor;
+  const dz: number = z / divisor;
   // Length of an axis already scaled to keep its squares representable.
-  const length: number = Math.sqrt(
-    direction.x * direction.x +
-      direction.y * direction.y +
-      direction.z * direction.z,
-  );
+  const length: number = Math.sqrt(dx * dx + dy * dy + dz * dz);
   if (length === 0) return identity;
+  const ux: number = dx / length;
+  const uy: number = dy / length;
+  const uz: number = dz / length;
+  const halfDegToRad: number = DEG2RAD * 0.5;
   return (angleDeg: number): IAutoMovieQuaternion => {
-    const half: number = (angleDeg * DEG2RAD) / 2;
-    const s: number = Math.sin(half) / length;
+    if (angleDeg === 0) return { x: 0, y: 0, z: 0, w: 1 };
+    const half: number = angleDeg * halfDegToRad;
+    const s: number = Math.sin(half);
     return {
-      x: direction.x * s,
-      y: direction.y * s,
-      z: direction.z * s,
+      x: ux * s,
+      y: uy * s,
+      z: uz * s,
       w: Math.cos(half),
     };
   };

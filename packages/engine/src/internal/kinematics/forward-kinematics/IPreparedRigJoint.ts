@@ -23,4 +23,16 @@ export interface IPreparedRigJoint {
     rows: Float64Array,
     articulation: IAutoMovieQuaternion,
   ) => void;
+
+  /**
+   * Admit clinical coordinates directly into four contiguous scalars at `at`
+   * in `rows` with zero intermediate quaternion allocations.
+   */
+  readonly admitInto: (
+    rows: Float64Array,
+    at: number,
+    flexion: number | null,
+    abduction: number | null,
+    twist: number | null,
+  ) => void;
 }

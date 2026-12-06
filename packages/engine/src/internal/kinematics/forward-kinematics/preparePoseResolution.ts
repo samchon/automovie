@@ -10,19 +10,24 @@ import type {
   IAutoMovieSkeletonTopology,
 } from "@automovie/interface";
 
+import { BONE_COUNT } from "../../skeleton-bones/BONE_COUNT";
 import { BONE_INDEX } from "../../skeleton-bones/BONE_INDEX";
 import { BONE_NAMES } from "../../skeleton-bones/BONE_NAMES";
-import type { IJointComposer } from "../joint-rotation/IJointComposer";
 import { identity } from "../../rotation/quaternion/identity";
 import { ZERO } from "../../vectors/vector3/ZERO";
+import { DEFAULT_JOINT_AXES } from "../joint-axes/DEFAULT_JOINT_AXES";
 import { NO_JOINT_AXES } from "../joint-axes/NO_JOINT_AXES";
+import { normalizeClinicalJointAxes } from "../joint-axes/normalizeClinicalJointAxes";
+import { refusedOnUse } from "../joint-axes/refusedOnUse";
 import { skeletonJointAxes } from "../joint-axes/skeletonJointAxes";
 import type { IPoseCompositionTables } from "./IPoseCompositionTables";
 import type { IPoseFrameNode } from "./IPoseFrameNode";
 import type { IPoseFrames } from "./IPoseFrames";
+import type { IPreparedRigJoint } from "./IPreparedRigJoint";
+import { createIdentityArticulations } from "./createIdentityArticulations";
 import { createPoseFrames } from "./createPoseFrames";
+import { prepareAdmitPreparedJointInto } from "./prepareAdmitPreparedJointInto";
 import { prepareComposePoseFrames } from "./prepareComposePoseFrames";
-import { prepareJointComposer } from "./prepareJointComposer";
 import { preparePoseFrameTables } from "./preparePoseFrameTables";
 
 /**
@@ -60,19 +65,38 @@ export function preparePoseResolution(
 ): (pose: IAutoMoviePose) => IAutoMovieResolvedBone[] {
   const axes: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>> =
     skeletonJointAxes(skeleton, jointAxes);
-  const fallback: IJointComposer =
-    prepareJointComposer(undefined, undefined);
-  const composers: (IJointComposer | undefined)[] =
-    [];
+  function admitterOf(
+    basis: IAutoMovieJointAxes | undefined,
+    frame: IAutoMovieRestFrame | undefined,
+  ): IPreparedRigJoint["admitInto"] {
+    return refusedOnUse<IPreparedRigJoint["admitInto"]>(
+      basis,
+      "jointToQuaternion axes",
+      (): IPreparedRigJoint["admitInto"] => {
+        const effective: IAutoMovieJointAxes = basis ?? DEFAULT_JOINT_AXES;
+        return prepareAdmitPreparedJointInto({
+          axes: effective,
+          basis: normalizeClinicalJointAxes(
+            effective,
+            "jointToQuaternion axes",
+          ),
+          frame,
+        });
+      },
+      (refuse: () => never): IPreparedRigJoint["admitInto"] => refuse,
+    );
+  }
+  const fallback: IPreparedRigJoint["admitInto"] = admitterOf(
+    undefined,
+    undefined,
+  );
+  const admitters: (IPreparedRigJoint["admitInto"] | undefined)[] = [];
   if (axes !== NO_JOINT_AXES || restFrames !== undefined)
     for (const bone of BONE_NAMES) {
       const basis: IAutoMovieJointAxes | undefined = axes[bone];
       const frame: IAutoMovieRestFrame | undefined = restFrames?.[bone];
       if (basis !== undefined || frame !== undefined)
-        composers[BONE_INDEX[bone]] = prepareJointComposer(
-          basis,
-          frame,
-        );
+        admitters[BONE_INDEX[bone]] = admitterOf(basis, frame);
     }
 
   const demand: boolean[] = [];
@@ -116,22 +140,25 @@ export function preparePoseResolution(
   const tables: IPoseCompositionTables = preparePoseFrameTables(nodes);
   const compose: ReturnType<typeof prepareComposePoseFrames> =
     prepareComposePoseFrames(tables);
+  const baseline: Float64Array = createIdentityArticulations(tables.count);
   const articulations: Float64Array = new Float64Array(4 * tables.count);
+  const offsets: Int32Array = new Int32Array(BONE_COUNT).fill(-1);
+  for (let row: number = 0; row < tables.count; ++row)
+    offsets[bones[row]!] = 4 * row;
   const work: IPoseFrames = createPoseFrames(tables.count);
   const rest: IAutoMovieQuaternion = identity();
   return (pose: IAutoMoviePose): IAutoMovieResolvedBone[] => {
-    const articulation: (IAutoMovieQuaternion | undefined)[] = [];
-    for (const joint of pose.joints) {
+    articulations.set(baseline);
+    for (let i: number = 0; i < pose.joints.length; ++i) {
+      const joint: IAutoMoviePose["joints"][number] = pose.joints[i]!;
       const index: number = BONE_INDEX[joint.bone];
-      articulation[index] = (composers[index] ?? fallback)(joint);
-    }
-    for (let row: number = 0; row < tables.count; ++row) {
-      const q: IAutoMovieQuaternion = articulation[bones[row]!] ?? rest;
-      const at: number = 4 * row;
-      articulations[at] = q.x;
-      articulations[at + 1] = q.y;
-      articulations[at + 2] = q.z;
-      articulations[at + 3] = q.w;
+      (admitters[index] ?? fallback)(
+        articulations,
+        offsets[index] ?? -1,
+        joint.flexion,
+        joint.abduction,
+        joint.twist,
+      );
     }
     const { local, rotation, position }: IPoseFrames = compose(
       articulations,

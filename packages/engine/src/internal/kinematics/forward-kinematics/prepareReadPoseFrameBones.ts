@@ -1,10 +1,13 @@
-import type { IAutoMovieResolvedBone, IAutoMovieResolvedBones } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
+} from "@automovie/interface";
 
 import type { IPreparedPoseDemand } from "./IPreparedPoseDemand";
 import type { IPreparedSkeletonRig } from "./IPreparedSkeletonRig";
 import type { IPoseFrameSelection } from "./IPoseFrameSelection";
 import type { IPoseFrames } from "./IPoseFrames";
-import { prepareReadPoseFrameBone } from "./prepareReadPoseFrameBone";
 import type { IPoseFrameReaders } from "./IPoseFrameReaders";
 
 /** Project a frame buffer to the demanded bones as fresh public records. */
@@ -13,22 +16,79 @@ export function prepareReadPoseFrameBones(
   demand: IPreparedPoseDemand,
   selection?: IPoseFrameSelection,
 ): IPoseFrameReaders {
-  const bone: ReturnType<typeof prepareReadPoseFrameBone> =
-    prepareReadPoseFrameBone(selection?.tables.names ?? rig.tables.names);
-  const slots: readonly number[] =
-    selection === undefined
-      ? demand.rows
-      : demand.rows.map((row: number): number => selection.slots[row]!);
-  const indices: readonly number[] = demand.rows.map(
-    (row: number): number => rig.bones[row]!,
-  );
+  const sourceNames: readonly AutoMovieHumanoidBone[] =
+    selection?.tables.names ?? rig.tables.names;
+  const count: number = demand.rows.length;
+  const slots: Int32Array = new Int32Array(count);
+  const indices: Int32Array = new Int32Array(count);
+  const names: AutoMovieHumanoidBone[] = new Array<AutoMovieHumanoidBone>(count);
+  for (let i: number = 0; i < count; ++i) {
+    const row: number = demand.rows[i]!;
+    const slot: number = selection === undefined ? row : selection.slots[row]!;
+    slots[i] = slot;
+    indices[i] = rig.bones[row]!;
+    names[i] = sourceNames[slot]!;
+  }
   return {
-    list: (frames: IPoseFrames): IAutoMovieResolvedBone[] =>
-      slots.map((slot: number): IAutoMovieResolvedBone => bone(frames, slot)),
+    list: (frames: IPoseFrames): IAutoMovieResolvedBone[] => {
+      const { local, rotation, position }: IPoseFrames = frames;
+      const bones: IAutoMovieResolvedBone[] =
+        new Array<IAutoMovieResolvedBone>(count);
+      for (let i: number = 0; i < count; ++i) {
+        const slot: number = slots[i]!;
+        const q: number = 4 * slot;
+        const v: number = 3 * slot;
+        bones[i] = {
+          bone: names[i]!,
+          localRotation: {
+            x: local[q]!,
+            y: local[q + 1]!,
+            z: local[q + 2]!,
+            w: local[q + 3]!,
+          },
+          worldRotation: {
+            x: rotation[q]!,
+            y: rotation[q + 1]!,
+            z: rotation[q + 2]!,
+            w: rotation[q + 3]!,
+          },
+          worldPosition: {
+            x: position[v]!,
+            y: position[v + 1]!,
+            z: position[v + 2]!,
+          },
+        };
+      }
+      return bones;
+    },
     map: (frames: IPoseFrames): IAutoMovieResolvedBones => {
+      const { local, rotation, position }: IPoseFrames = frames;
       const bones: (IAutoMovieResolvedBone | undefined)[] = [];
-      for (let index: number = 0; index < slots.length; ++index)
-        bones[indices[index]!] = bone(frames, slots[index]!);
+      for (let i: number = 0; i < count; ++i) {
+        const slot: number = slots[i]!;
+        const q: number = 4 * slot;
+        const v: number = 3 * slot;
+        bones[indices[i]!] = {
+          bone: names[i]!,
+          localRotation: {
+            x: local[q]!,
+            y: local[q + 1]!,
+            z: local[q + 2]!,
+            w: local[q + 3]!,
+          },
+          worldRotation: {
+            x: rotation[q]!,
+            y: rotation[q + 1]!,
+            z: rotation[q + 2]!,
+            w: rotation[q + 3]!,
+          },
+          worldPosition: {
+            x: position[v]!,
+            y: position[v + 1]!,
+            z: position[v + 2]!,
+          },
+        };
+      }
       return bones;
     },
   };
