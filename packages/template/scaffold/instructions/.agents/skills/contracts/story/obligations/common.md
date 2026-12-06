@@ -1,6 +1,6 @@
 # Common population obligations
 
-Each question compares the complete declared layer population and has exactly one answering body file, through its detached construction evidence. Questions may have different respondents; individual H2 answers cannot replace these comparisons.
+Each question compares the complete declared layer population and has exactly one answering body file, through its detached construction evidence. Questions may have different respondents. Individual H2 answers cannot replace these comparisons.
 
 ## Scope and ownership
 

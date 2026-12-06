@@ -28,7 +28,7 @@ Generate at the model's frame rate, and conform each take to the delivery profil
 | Method | Cost |
 | --- | --- |
 | Interpolation | Invents contact frames. Check consecutive frames there |
-| Speed change | It changes the running time and the pitch of generated sound |
+| Speed change | Changes the running time and the pitch of generated sound |
 | Duplicated or dropped frames | Motion judders |
 
 ### Take matching

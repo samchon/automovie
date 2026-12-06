@@ -5,7 +5,7 @@ description: Keeps a production's scope, workflow, media and assembly.
 
 # Production
 
-| Read | For |
+| Read | To |
 | --- | --- |
 | [Project context](project-context.md) | Record scope, decisions and the delivery profile |
 | [Director](director.md) | Assign work, inspect handoffs and decide acceptance |

@@ -1,6 +1,6 @@
 # Editing
 
-How to change part of an accepted image and keep the rest.
+Change only the targeted part of an accepted image and keep the rest intact.
 
 ## Instruction edits
 

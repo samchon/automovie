@@ -1,6 +1,6 @@
 # Common requirement discovery
 
-The discovery result answers for the entire inspected layer population. Authors write it where the story document layout puts it, from findings and inspected negatives; the scaffold supplies no completed negative.
+The discovery result answers for the entire inspected layer population. Authors write it where the story document layout puts it, from findings and inspected negatives. The scaffold supplies no completed negative.
 
 ## Requirement ownership
 
