@@ -3,7 +3,7 @@ import type { IAutoMovieMotionHumanActionContext, AutoMovieHumanSide, IAutoMovie
 import { holdInfantBasis } from "../holdInfantBasis";
 
 import { refuse as holdInfantRefuse } from "./refuse";
-import { UP } from "./UP";
+import { UP } from "../../reference-frames/UP";
 import { prepareOffset as humanHandPrepareOffset } from "../../hand-placement/human-hand/prepareOffset";
 
 /**

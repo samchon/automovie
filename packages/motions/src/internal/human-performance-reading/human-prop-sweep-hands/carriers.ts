@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionHumanPerformanceState, IAutoMovieMotionHumanProp, IAutoMovieMotionHumanTether } from "@automovie/interface";
+import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
 
 /*
  * The hands a prop's flight sweep reads (`HumanPropSweep`): a collider read
@@ -13,7 +14,7 @@ import type { IAutoMovieMotionHumanPerformanceState, IAutoMovieMotionHumanProp, 
  * line pulls it.
  */
 export function carriers(
-  self: IAutoMovieMotionHumanPerformanceState,
+  self: IHumanPerformanceState,
   prop: IAutoMovieMotionHumanProp,
   grips: readonly IAutoMovieMotionHumanPerformanceState.IGrip[],
   start: number,

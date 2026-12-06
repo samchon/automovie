@@ -64,6 +64,8 @@ import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
 import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
 import { prepareHumanHelmetApproach } from "../apparel/overhead/prepareHumanHelmetApproach";
 import { uprightHumanPropFrame } from "../partner-exchange/uprightHumanPropFrame";
+import { ZERO } from "../reference-frames/ZERO";
+import { ORIGIN as IDENTITY } from "../reference-frames/ORIGIN";
 
 /** Put each acting hand on the same independently driven rigid body. */
 export function prepareCustodyShare<Instant extends string>(
@@ -919,9 +921,3 @@ function bindHand(
   };
 }
 
-/** The prop-local frame used to prepare a grip. */
-const ZERO: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-const IDENTITY: IAutoMovieRigidTransform = {
-  position: ZERO,
-  rotation: { x: 0, y: 0, z: 0, w: 1 },
-};

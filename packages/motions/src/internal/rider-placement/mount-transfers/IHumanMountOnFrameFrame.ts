@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
+import type { Frame2 } from "./IHumanMountOnFrameFrame-operations/Frame2";
 
 /*
  * The pelvis's and the trunk's trajectory in getting onto a high seat
@@ -15,8 +16,3 @@ import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
  * pelvis pitch and the set joints.
  */
 export type IHumanMountOnFrameFrame = Pick<IAutoMovieMotionHumanPosture, Frame2>;
-
-/**
- * The alternatives of `Frame2`'s site.
- */
-type Frame2 = "root" | "yaw" | "pitch" | "roll" | "joints";

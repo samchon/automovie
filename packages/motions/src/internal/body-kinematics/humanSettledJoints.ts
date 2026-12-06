@@ -1,11 +1,9 @@
-import { AutoMovieEngineKinematics } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
-  IAutoMovieAngleRange,
-  IAutoMovieBone,
-  IAutoMovieJointConstraint,
   IAutoMovieSkeleton,
 } from "@automovie/interface";
+import { WRITTEN } from "./human-settled-joints/WRITTEN";
+import { idempotent } from "./human-settled-joints/idempotent";
 
 /**
  * The body's joints whose range clamp gives a record it issued back bit for
@@ -42,33 +40,3 @@ export function humanSettledJoints(
       .map((bone): AutoMovieHumanoidBone => bone.bone)
   );
 }
-
-/**
- * Whether the clamp of a bone's joint gives back a record it issued.
- */
-function idempotent(bone: IAutoMovieBone): boolean {
-  const constraint: IAutoMovieJointConstraint | null = AutoMovieEngineKinematics.getConstraint(
-    bone.bone,
-    bone.constraint ?? null,
-  );
-  if (constraint === null) return true;
-  if (constraint.swingTwist !== undefined && constraint.swingTwist !== null)
-    return false;
-  if (constraint.swingDeg === undefined || constraint.swingDeg === null)
-    return true;
-  return holdsZero(constraint.flexion) && holdsZero(constraint.abduction);
-}
-
-/**
- * Whether an axis's cone anchor is zero (`clampJointRom`'s `nearestNeutral`): a
- * range holding zero, or an immobile axis.
- */
-function holdsZero(range: IAutoMovieAngleRange | null): boolean {
-  return range === null || (range.min <= 0 && range.max >= 0);
-}
-
-/**
- * The bones a resolved posture's later writers set outside the clamp: the
- * digits (the digit fit) and the toes (a foot contact's toe edit).
- */
-const WRITTEN: RegExp = /(Thumb|Index|Middle|Ring|Little|Toes)/u;

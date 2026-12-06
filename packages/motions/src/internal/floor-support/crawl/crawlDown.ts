@@ -48,8 +48,8 @@ import { crawlDownTiming } from "./crawlDownTiming";
 import {
   prepareHumanShapeBlend,
 } from "../../pose-shape-blend/prepareHumanShapeBlend";
-import { prepareHipJoints } from "../../rider-placement/equestrian/prepareHipJoints";
-import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
+import { prepareHipsOf } from "./crawl-down/prepareHipsOf";
+import type { IStatesBack } from "./crawl-down/IStatesBack";
 
 /**
  * Build the way down.
@@ -220,14 +220,13 @@ export function crawlDown(props: ICrawlDownProps): ICrawlDescentInput {
     const shank: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
       AutoMovieEngineVector3.subtract(ankle, knee),
     );
-    let lo: number = 0;
-    let hi: number = m.thigh;
-    while (hi - lo > HUMAN_BALANCE_TOLERANCE) {
-      const mid: number = (lo + hi) / 2;
-      if (flexion(mid) < KNEEL_SIT_FLEXION) lo = mid;
-      else hi = mid;
-    }
-    const deepest: number = lo;
+    const deepest: number = AutoMovieEngineMath.bracketedBisection(
+      (back: number): boolean => flexion(back) < KNEEL_SIT_FLEXION,
+      0,
+      m.thigh,
+      HUMAN_BALANCE_TOLERANCE,
+      "lower",
+    );
 
     // Leaning to the hands: the shoulders as far from the wrists as on
     // the hands, the lean solved to the pitch that moves the shoulders by
@@ -292,14 +291,13 @@ export function crawlDown(props: ICrawlDownProps): ICrawlDescentInput {
         );
       }
       if (lands(deepest)) return deepest;
-      let low: number = 0;
-      let high: number = deepest;
-      while (high - low > HUMAN_BALANCE_TOLERANCE) {
-        const mid: number = (low + high) / 2;
-        if (lands(mid)) low = mid;
-        else high = mid;
-      }
-      return low;
+      return AutoMovieEngineMath.bracketedBisection(
+        lands,
+        0,
+        deepest,
+        HUMAN_BALANCE_TOLERANCE,
+        "lower",
+      );
     }
 
     // The hips sit back as far as the knees can still reach the floor.
@@ -515,25 +513,3 @@ export function crawlDown(props: ICrawlDownProps): ICrawlDescentInput {
     end: s.ends[s.ends.length - 1]!,
   };
 }
-
-/**
- * Prepare the middle of a posture's hip joints, world metres.
- */
-function prepareHipsOf(
-  body: IAutoMovieMotionHumanBody,
-): (posture: IAutoMovieMotionHumanPosture) => IAutoMovieVector3 {
-  const hipJoints = prepareHipJoints(body);
-  return (posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 => {
-    const joints = hipJoints(
-      posture.root,
-      humanPostureHeading(posture),
-      posture.joints.hips,
-    );
-    return AutoMovieEngineVector3.prepareLerp(joints.left, joints.right)(0.5);
-  };
-}
-
-/**
- * The record of `IStatesBack`'s site.
- */
-type IStatesBack = { sat: number; leant: number };

@@ -4,9 +4,21 @@ import type {
   IAutoMovieMotionHumanFoot,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { prepareHumanFootRotation } from "../foot-support/prepareHumanFootRotation";
-import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
+import {
+  prepareHumanFootRotation,
+} from "../foot-support/prepareHumanFootRotation";
+import {
+  prepareHumanFramePoint,
+} from "../reference-frames/prepareHumanFramePoint";
+import {
+  HUMAN_STANCE_LENGTH,
+} from "./prepare-human-stance-feet/HUMAN_STANCE_LENGTH";
+import {
+  HUMAN_STANCE_LEAD_TOE,
+} from "./prepare-human-stance-feet/HUMAN_STANCE_LEAD_TOE";
+import {
+  HUMAN_STANCE_REAR_TOE,
+} from "./prepare-human-stance-feet/HUMAN_STANCE_REAR_TOE";
 
 /**
  * The stance's feet about its middle on the floor: each on its hip's track,
@@ -85,11 +97,3 @@ export function prepareHumanStanceFeet(
  * foot the entry leaves in the air first), each lifted by the clearance; a
  * foot already within 1 cm of its place stays planted.
  */
-/**
- * The stance's length along its line, in shoulder widths.
- */
-const HUMAN_STANCE_LENGTH: number = 1.2;
-
-const HUMAN_STANCE_LEAD_TOE: number = 15;
-
-const HUMAN_STANCE_REAR_TOE: number = 45;

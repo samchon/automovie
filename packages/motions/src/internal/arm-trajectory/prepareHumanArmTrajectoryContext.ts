@@ -27,6 +27,8 @@ import {
   prepareHumanArmTrajectoryWaypoint,
 } from "../../internal/arm-trajectory/kinematics/prepareHumanArmTrajectoryWaypoint";
 import type { IContext as IHumanArmTrajectoryModelContext } from "./human-arm-trajectory-model/IContext";
+import type { IHumanArmHeld } from "./kinematics/IHumanArmHeld";
+import { prepareHumanArmHeld } from "./kinematics/prepareHumanArmHeld";
 import type { ISite as IHumanArmTrajectoryModelSite } from "./human-arm-trajectory-model/ISite";
 
 /**
@@ -116,6 +118,13 @@ export function prepareHumanArmTrajectoryContext(
         ? previous
         : undefined;
     const n: number = problem.times.length;
+    // What each hand holds, prepared once for every frame it rides.
+    const helds: readonly (IHumanArmHeld | undefined)[] = problem.arms.map(
+      (
+        arm: IHumanArmTrajectoryContextProblem["arms"][number],
+      ): IHumanArmHeld | undefined =>
+        arm.held === undefined ? undefined : prepareHumanArmHeld(arm.held),
+    );
     const rest: number[][] = problem.arms.map(
       (
         arm: IHumanArmTrajectoryContextProblem["arms"][number],
@@ -169,6 +178,7 @@ export function prepareHumanArmTrajectoryContext(
                 placed !== undefined && view === placed.base
                   ? placed.bones
                   : undefined,
+                helds[a],
               );
             },
           ),
@@ -224,7 +234,7 @@ export function prepareHumanArmTrajectoryContext(
               ): IAutoMovieMotionHumanArmGeometry.IFrame => {
                 const base: IHumanArmTrajectoryContextProblem["bases"][number] =
                   material.at(t);
-                return framers[a]!(base.arms?.[a] ?? base);
+                return framers[a]!(base.arms?.[a] ?? base, undefined, helds[a]);
               },
             },
           }),

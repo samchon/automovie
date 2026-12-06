@@ -1,6 +1,6 @@
 import type { IJointReach } from "./IJointReach";
 import type { JointAngles } from "./JointAngles";
-import { ZERO } from "./ZERO";
+import { ZERO_TUPLE } from "../reference-frames/ZERO_TUPLE";
 import { SCAN } from "./SCAN";
 import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
 import { HUMAN_MOTION_AUDIT_LIMITS } from "../human-motion-verdict/HUMAN_MOTION_AUDIT_LIMITS";
@@ -43,8 +43,8 @@ export function prepareSamples(
     const toAngles: Readonly<Record<string, JointAngles | undefined>> =
       to.joints;
     for (const { bone, reach } of reached) {
-      const a: JointAngles = fromAngles[bone] ?? ZERO;
-      const b: JointAngles = toAngles[bone] ?? ZERO;
+      const a: JointAngles = fromAngles[bone] ?? ZERO_TUPLE;
+      const b: JointAngles = toAngles[bone] ?? ZERO_TUPLE;
       rate +=
         (((Math.abs(a[0] - b[0]) +
           Math.abs(a[1] - b[1]) +

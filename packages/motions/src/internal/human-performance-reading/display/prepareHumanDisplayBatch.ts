@@ -2,7 +2,6 @@ import { AutoMovieEngineKeyframeSearch, AutoMovieEngineQuaternion } from "@autom
 import type {
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanPerformance,
-  IAutoMovieMotionHumanPerformanceState,
   IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
@@ -35,6 +34,7 @@ import { prepareDisplayPersonSupport } from "./prepareDisplayPersonSupport";
 import { prepareDisplayProp } from "./prepareDisplayProp";
 import { unavailable } from "../unavailable";
 import { worldPoint } from "../worldPoint";
+import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
 
 interface IBoundContact {
   readonly window: PlacedContact;
@@ -53,7 +53,7 @@ interface IDisplaySample {
 
 /** Bind one display demand to stable actor and prop ordinals and sample it by time. */
 export function prepareHumanDisplayBatch(
-  self: IAutoMovieMotionHumanPerformanceState,
+  self: IHumanPerformanceState,
   end: number,
   demand: IAutoMovieMotionHumanPerformance.IDisplayDemand,
   show: (subject: string) => Show | undefined,

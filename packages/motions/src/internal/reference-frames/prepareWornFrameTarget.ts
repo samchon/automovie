@@ -15,7 +15,7 @@ import {
 } from "./prepareFirstHumanBinding";
 import type { IEntityStage } from "./IEntityStage";
 import type { IEntityReader } from "./IEntityReader";
-import { NOWHERE } from "./NOWHERE";
+import { ORIGIN } from "./ORIGIN";
 
 /**
  * Place a prop on the wearer's displayed bone through its authored offset.
@@ -38,7 +38,7 @@ export function prepareWornFrameTarget(
     });
   if (wear === undefined) {
     const read: IEntityReader = {
-      shape: { type: "world", transform: NOWHERE },
+      shape: { type: "world", transform: ORIGIN },
       at: (film: number): never => {
         throw refuse(film);
       },
@@ -64,7 +64,7 @@ export function prepareWornFrameTarget(
     shape:
       site === undefined
         ? bone
-        : { type: "offset", of: bone, transform: NOWHERE },
+        : { type: "offset", of: bone, transform: ORIGIN },
     at: (film: number): IAutoMovieMotionFrameTarget.IEntity => {
       if (
         reader.holderAt?.(film) !== undefined ||

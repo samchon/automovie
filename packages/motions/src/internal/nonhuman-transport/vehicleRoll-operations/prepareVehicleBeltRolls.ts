@@ -7,6 +7,7 @@ import { excess } from "./excess";
 import { prepareDistance } from "./prepareDistance";
 import { prepareIntegral } from "./prepareIntegral";
 import { prepareIntegrals } from "./prepareIntegrals";
+import type { IBeltFactors } from "./prepareVehicleBeltRolls-operations/IBeltFactors";
 
 /** Prepare both belt displacements and their independent covered clocks. */
 export function prepareVehicleBeltRolls(
@@ -68,9 +69,4 @@ export function prepareVehicleBeltRolls(
       covered,
     );
   }
-}
-
-interface IBeltFactors {
-  readonly left: number;
-  readonly right: number;
 }

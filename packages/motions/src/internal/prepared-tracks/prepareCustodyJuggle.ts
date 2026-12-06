@@ -40,6 +40,7 @@ import { portableHumanPropSphere } from "../prop-contact/portableHumanPropSphere
 import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
 import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
 import { prepareRotation } from "../hand-placement/human-hand/prepareRotation";
+import { UP } from "../reference-frames/UP";
 
 /** Bind the periodic schedule to the balls, palms and ballistic releases. */
 export function prepareCustodyJuggle<Instant extends string>(
@@ -332,5 +333,4 @@ function refuse(axis: string, value: unknown, reason: string, fix: string): neve
   });
 }
 
-const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
 const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];

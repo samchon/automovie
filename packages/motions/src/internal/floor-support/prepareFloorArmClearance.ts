@@ -1,142 +1,12 @@
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
-  IAutoMoviePose,
-  IAutoMovieMotionHumanArmClearance,
-  AutoMovieHumanSide,
 } from "@automovie/interface";
-import {
-  prepareResolveHumanPosture,
-} from "../body-kinematics/prepareResolveHumanPosture";
-import {
-  prepareHumanArmClearanceRoom,
-  prepareClearedHumanArm,
-  preparePosedHumanArmClearance,
-} from "../arm-clearance/HumanArmClearance";
-import { ZERO } from "./ZERO";
 import { prepareSamples } from "./prepareSamples";
 import { reaches } from "./reaches";
-
-/**
- * The posture with each arm kept within its allowed room.
- */
-function prepareCleared(
-  body: IAutoMovieMotionHumanBody,
-): (
-  posture: IAutoMovieMotionHumanPosture,
-  allowed: Readonly<Rooms>,
-) => IAutoMovieMotionHumanPosture {
-  const resolve: ReturnType<typeof prepareResolveHumanPosture> =
-    prepareResolveHumanPosture(body);
-  const leftRoom: ReturnType<typeof prepareHumanArmClearanceRoom> =
-    prepareHumanArmClearanceRoom(body, "left");
-  const rightRoom: ReturnType<typeof prepareHumanArmClearanceRoom> =
-    prepareHumanArmClearanceRoom(body, "right");
-  const leftCleared: ReturnType<typeof prepareClearedHumanArm> =
-    prepareClearedHumanArm(body, "left");
-  const rightCleared: ReturnType<typeof prepareClearedHumanArm> =
-    prepareClearedHumanArm(body, "right");
-  const leftPosed: ReturnType<typeof preparePosedHumanArmClearance> =
-    preparePosedHumanArmClearance("left");
-  return (
-    posture: IAutoMovieMotionHumanPosture,
-    allowed: Readonly<Rooms>,
-  ): IAutoMovieMotionHumanPosture => {
-    const pose: IAutoMoviePose = resolve(posture).pose;
-    const leftArm: IAutoMovieMotionHumanArmClearance.IArm = armsOf(pose).left;
-    const left: IAutoMovieMotionHumanArmClearance.IArm | undefined =
-      leftRoom(pose, leftArm) <= allowed.left
-        ? undefined
-        : leftCleared(allowed.left)(pose, leftArm);
-    // The right arm reads the pose the left one was written into.
-    const turned: IAutoMoviePose =
-      left === undefined ? pose : leftPosed(pose, left);
-    const rightArm: IAutoMovieMotionHumanArmClearance.IArm =
-      armsOf(turned).right;
-    const right: IAutoMovieMotionHumanArmClearance.IArm | undefined =
-      rightRoom(turned, rightArm) <= allowed.right
-        ? undefined
-        : rightCleared(allowed.right)(turned, rightArm);
-    return left === undefined && right === undefined
-      ? posture
-      : {
-          ...posture,
-          joints: {
-            ...posture.joints,
-            ...(left === undefined
-              ? {}
-              : { leftUpperArm: left.upper, leftLowerArm: left.lower }),
-            ...(right === undefined
-              ? {}
-              : { rightUpperArm: right.upper, rightLowerArm: right.lower }),
-          },
-        };
-  };
-}
-
-/**
- * The room each arm of a posture lacks, degrees.
- */
-function prepareRooms(
-  body: IAutoMovieMotionHumanBody,
-): (posture: IAutoMovieMotionHumanPosture) => Rooms {
-  const resolve: ReturnType<typeof prepareResolveHumanPosture> =
-    prepareResolveHumanPosture(body);
-  const leftRoom: ReturnType<typeof prepareHumanArmClearanceRoom> =
-    prepareHumanArmClearanceRoom(body, "left");
-  const rightRoom: ReturnType<typeof prepareHumanArmClearanceRoom> =
-    prepareHumanArmClearanceRoom(body, "right");
-  return (posture: IAutoMovieMotionHumanPosture): Rooms => {
-    const pose: IAutoMoviePose = resolve(posture).pose;
-    const { left, right }: IArms = armsOf(pose);
-    return {
-      left: leftRoom(pose, left),
-      right: rightRoom(pose, right),
-    };
-  };
-}
-
-/**
- * Both arms' clinical angles as a resolved pose displays them, in one pass over
- * its joints.
- */
-function armsOf(pose: IAutoMoviePose): IArms {
-  const arms: IArms = {
-    left: { upper: ZERO, lower: ZERO, hand: ZERO },
-    right: { upper: ZERO, lower: ZERO, hand: ZERO },
-  };
-  // A pose lists one joint of each name, so the order of the walk decides
-  // nothing; from the last joint back, of two of a name the first would hold.
-  for (let place: number = pose.joints.length - 1; place >= 0; --place) {
-    const joint: IAutoMoviePose["joints"][number] = pose.joints[place]!;
-    const address: ArmJointAddress | undefined = ARM_JOINTS[joint.bone];
-    if (address === undefined) continue;
-    const [side, part] = address;
-    arms[side][part] = [
-      joint.flexion ?? 0,
-      joint.abduction ?? 0,
-      joint.twist ?? 0,
-    ];
-  }
-  return arms;
-}
-
-/** A displayed arm joint's address in the two clinical arm frames. */
-type ArmJointAddress = readonly [
-  AutoMovieHumanSide,
-  keyof IAutoMovieMotionHumanArmClearance.IArm,
-];
-
-const ARM_JOINTS: Partial<
-  Record<IAutoMoviePose["joints"][number]["bone"], ArmJointAddress>
-> = {
-  leftUpperArm: ["left", "upper"],
-  leftLowerArm: ["left", "lower"],
-  leftHand: ["left", "hand"],
-  rightUpperArm: ["right", "upper"],
-  rightLowerArm: ["right", "lower"],
-  rightHand: ["right", "hand"],
-};
+import type { Rooms } from "./prepare-floor-arm-clearance/Rooms";
+import { prepareRooms } from "./prepare-floor-arm-clearance/prepareRooms";
+import { prepareCleared } from "./prepare-floor-arm-clearance/prepareCleared";
 
 /**
  * Prepare the clearance of one floor law's key-to-key blends.
@@ -196,20 +66,4 @@ export function prepareFloorArmClearance(
         : keyed;
     },
   );
-}
-
-/**
- * Both arms' angles.
- */
-interface IArms {
-  left: IAutoMovieMotionHumanArmClearance.IArm;
-  right: IAutoMovieMotionHumanArmClearance.IArm;
-}
-
-/**
- * Arm rooms by side, degrees.
- */
-interface Rooms {
-  left: number;
-  right: number;
 }

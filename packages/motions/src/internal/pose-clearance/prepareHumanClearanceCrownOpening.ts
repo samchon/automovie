@@ -1,19 +1,16 @@
 import {
+  AutoMovieEngineMath,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineKeyframeSearch,
 } from "@automovie/engine";
 import type {
-  IAutoMovieMotionHumanBody,
-  IAutoMovieVector3,
-  IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieVector3,
 } from "@automovie/interface";
-import { prepareHumanTrunkRegion } from "../trunk-pose/prepareHumanTrunkRegion";
 
-interface ICrownDuckNeed {
-  at: number;
-  ratio: number;
-}
+import { prepareHumanTrunkRegion } from "../trunk-pose/prepareHumanTrunkRegion";
+import type { IHumanClearanceCrownDuckNeed } from "./IHumanClearanceCrownDuckNeed";
+import type { IPrepareHumanClearanceCrownOpeningProps } from "./IPrepareHumanClearanceCrownOpeningProps";
 
 /** Hold each solved duck share across adjacent crown samples. */
 export function prepareHumanClearanceCrownOpening({
@@ -28,22 +25,9 @@ export function prepareHumanClearanceCrownOpening({
   read,
   bow,
   refuse,
-}: {
-  body: IAutoMovieMotionHumanBody;
-  position: IAutoMovieVector3;
-  out: IAutoMovieVector3;
-  top: number;
-  outside: number;
-  end: number;
-  samples: number;
-  lead: number;
-  read: IAutoMovieMotionHumanActionPlan.Read;
-  bow: (
-    posture: IAutoMovieMotionHumanPosture,
-  ) => (ratio: number) => IAutoMovieMotionHumanPosture;
-  refuse: (t: number, excess: number) => never;
-}): (t: number) => number {
-  const { share } = AutoMovieEngineMotionSampling.prepareMinimumJerk();
+}: IPrepareHumanClearanceCrownOpeningProps): (t: number) => number {
+  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
+    AutoMovieEngineMotionSampling.prepareMinimumJerk();
   const crownAt: ReturnType<typeof prepareHumanTrunkRegion> =
     prepareHumanTrunkRegion({ body, region: "crown" });
   const over = (posture: IAutoMovieMotionHumanPosture): number => {
@@ -52,7 +36,7 @@ export function prepareHumanClearanceCrownOpening({
       (crown.x - position.x) * out.x + (crown.z - position.z) * out.z;
     return beyond > outside ? -Infinity : crown.y - top;
   };
-  const needs: ICrownDuckNeed[] = [];
+  const needs: IHumanClearanceCrownDuckNeed[] = [];
   for (let k: number = 0; k <= samples; ++k) {
     const t: number = (k / samples) * end;
     const posture: IAutoMovieMotionHumanPosture = read(t);
@@ -63,14 +47,18 @@ export function prepareHumanClearanceCrownOpening({
     const overAt = (ratio: number): number => over(trial(ratio));
     const excess: number = overAt(1);
     if (excess > 0) refuse(t, excess);
-    let low: number = 0;
-    let high: number = 1;
-    for (let i: number = 0; i < 16; ++i) {
-      const middle: number = (low + high) / 2;
-      if (overAt(middle) > 0) low = middle;
-      else high = middle;
-    }
-    needs.push({ at: t, ratio: high });
+    // The least share that clears, to the sixteen halvings of the share
+    // this search has always kept: the bow is opaque here, so no rate of the
+    // crown per share scales a film tolerance onto it.
+    needs.push({
+      at: t,
+      ratio: AutoMovieEngineMath.bracketedBisection(
+        (ratio: number): boolean => overAt(ratio) > 0,
+        0,
+        1,
+        2 ** -16,
+      ),
+    });
   }
   // Hold each duck through its adjacent samples and ease it over the lead.
   const spacing: number = end / samples;
@@ -84,7 +72,7 @@ export function prepareHumanClearanceCrownOpening({
     const lo: number = firstNeeded(t - radius);
     let most: number = 0;
     for (let i: number = lo; i < needs.length; i++) {
-      const need: ICrownDuckNeed = needs[i]!;
+      const need: IHumanClearanceCrownDuckNeed = needs[i]!;
       if (need.at - t > radius) break;
       most = Math.max(
         most,

@@ -28,7 +28,6 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieResolvedJointAngles,
   IAutoMovieSwivelNear,
-  IAutoMovieSwivelSeed,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { HUMAN_ARM_TRAJECTORY_DEPTH } from "../body-kinematics/HUMAN_ARM_TRAJECTORY_DEPTH";
@@ -46,6 +45,13 @@ import { prepareHumanBendStrain } from "../bend-strain/prepareHumanBendStrain";
 import { prepareHumanBendStrainLeast } from "../bend-strain/prepareHumanBendStrainLeast";
 import { prepareArm as autoMovieMotionHumanAuditTanglePrepareArm } from "../collider-audit/auto-movie-motion-human-audit-tangle/prepareArm";
 import { prepareCentre as autoMovieMotionHumanAuditTangleModelPrepareCentre } from "../body-kinematics/auto-movie-motion-human-audit-tangle-model/prepareCentre";
+import { excess } from "./excess";
+import type { IMid } from "./IMid";
+import type { IWall } from "./IWall";
+import type { IFore } from "./IFore";
+import type { IPlacement } from "./IPlacement";
+import type { ITwist } from "./ITwist";
+import type { IAutoMovieMotionHumanBendSweepResult } from "./IAutoMovieMotionHumanBendSweepResult";
 
 /**
  * Rank candidate elbows on a prepared arm's swivel circle.
@@ -651,104 +657,3 @@ export function prepareHumanBendSweep(
         };
   };
 }
-
-/**
- * Whether a reading of the tangle audit is past its allowance.
- */
-function excess(degrees: number): boolean {
-  return degrees > 0;
-}
-
-/**
- * What a bend branch's candidates share: the lower joint's angles and their
- * overshoot.
- */
-interface IMid {
-  joint: IAutoMovieJointPose;
-  overshoot: number;
-}
-
-/**
- * A trunk or leg part the forearm's twist test reads.
- */
-interface IWall {
-  /**
-   * Its index in the placement.
-   */
-  index: number;
-
-  /**
-   * Its bounding sphere's centre, world metres.
-   */
-  centre: IAutoMovieVector3;
-
-  /**
-   * Its bounding sphere's radius, metres.
-   */
-  radius: number;
-}
-
-/**
- * A forearm part the twist test reads.
- */
-interface IFore {
-  /**
-   * Its index in the placement.
-   */
-  index: number;
-
-  /**
-   * Its bounding sphere's centre where it is placed, world metres.
-   */
-  centre: (part: IAutoMovieMotionHumanColliders.IPlaced) => IAutoMovieVector3;
-
-  /**
-   * Its bounding sphere's radius, metres.
-   */
-  radius: number;
-
-  /**
-   * The trunk and leg parts it is read against.
-   */
-  walls: readonly IWall[];
-}
-
-/**
- * The body with the two segments placed at a candidate.
- */
-interface IPlacement {
-  /**
-   * The two segments' bones.
-   */
-  bones: IAutoMovieResolvedBones;
-
-  /**
-   * Every part.
-   */
-  placed: IAutoMovieMotionHumanColliders.IPlaced[];
-}
-
-/**
- * The forearm's distal twist.
- */
-interface ITwist {
-  /**
-   * The lower joint's rotation.
-   */
-  compose: AutoMovieEngineKinematicsJointRotation.IComposer;
-
-  /**
-   * The lower joint clamped to the rig.
-   */
-  clamp: (joint: IAutoMovieJointPose) => IAutoMovieJointPose;
-
-  /**
-   * The lower joint with the twist a hand rotation gives it.
-   */
-  solve: ReturnType<typeof AutoMovieEngineMotionDistalTwist.prepareSolve>;
-}
-
-type IAutoMovieMotionHumanBendSweepResult = {
-  candidate: IHumanBendSearchCandidate;
-  seed: IAutoMovieSwivelSeed;
-};

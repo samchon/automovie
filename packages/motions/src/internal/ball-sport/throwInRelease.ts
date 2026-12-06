@@ -3,13 +3,20 @@ import type {
   IAutoMovieMotionClock,
   IAutoMovieMotionHumanBallSport,
   IAutoMovieMotionHumanContactWindow,
-  IAutoMovieMotionPropLaunch,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareAimed as throwObjectLaunchPrepareAimed } from "../throwing/throw-object-launch/prepareAimed";
-import { launches as throwObjectLaunchLaunches } from "../throwing/throw-object-launch/launches";
+import {
+  AutoMovieMotionHumanRefusal,
+} from "../../law/AutoMovieMotionHumanRefusal";
+import {
+  prepareAimed as throwObjectLaunchPrepareAimed,
+} from "../throwing/throw-object-launch/prepareAimed";
+import {
+  launches as throwObjectLaunchLaunches,
+} from "../throwing/throw-object-launch/launches";
+import type {
+  IThrowInReleaseResult,
+} from "./throw-in-release/IThrowInReleaseResult";
 
 /** Prepare the soccer throw-in's held ball release. */
 export function throwInRelease(
@@ -59,11 +66,3 @@ export function throwInRelease(
     }),
   };
 }
-
-/**
- * The record of `IThrowInReleaseResult`'s site.
- */
-type IThrowInReleaseResult = {
-  contacts: IAutoMovieMotionHumanContactWindow[];
-  launches: IAutoMovieMotionPropLaunch[];
-};

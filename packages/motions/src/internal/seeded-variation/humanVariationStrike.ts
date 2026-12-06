@@ -1,18 +1,11 @@
 import type { IAutoMovieMotionHumanVariation } from "@automovie/interface";
 
 import { HUMAN_VARIATION_ACROSS } from "./HUMAN_VARIATION_ACROSS";
+import { HUMAN_VARIATION_CENTRE } from "./HUMAN_VARIATION_CENTRE";
 import { HUMAN_VARIATION_DRAW_TRUNCATE } from "./HUMAN_VARIATION_DRAW_TRUNCATE";
 import { HUMAN_VARIATION_SPREADS } from "./HUMAN_VARIATION_SPREADS";
 import { drawTruncatedNormalHumanVariationDisc } from "./drawTruncatedNormalHumanVariationDisc";
 import { humanVariationDrawQuantity } from "./humanVariationDrawQuantity";
-
-/**
- * The tangent offset of no variation: the region's own point.
- */
-const HUMAN_VARIATION_CENTRE: IAutoMovieMotionHumanVariation.ITangent = {
-  up: 0,
-  out: 0,
-};
 
 /**
  * Draw a tangent offset inside the strike's region.

@@ -1,13 +1,8 @@
 import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
-import type {
-  IAutoMovieMotionHumanBilliards,
-  IAutoMovieMotionHumanPrecisionDeck,
-  IAutoMoviePhysicalFrame,
-  IAutoMoviePhysicalSegment,
-  IAutoMoviePhysicalShape,
-  IAutoMovieRigidTransform,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { IAutoMovieMotionHumanBilliards, IAutoMovieMotionHumanPrecisionDeck, IAutoMoviePhysicalFrame, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
+import type { IRolling } from "./readPocketed-operations/IRolling";
+import { plan } from "./readPocketed-operations/plan";
+import { radius } from "./readPocketed-operations/radius";
 
 /**
  * Credit the balls a baked precision shot drops into a pocket or a cup, in the
@@ -79,33 +74,4 @@ export function readPocketed(
     pending = left;
   }
   return out;
-}
-
-/**
- * A ball on the table and its sphere's radius, metres.
- */
-interface IRolling {
-  ball: IAutoMovieMotionHumanPrecisionDeck.IRigid;
-  radius: number;
-}
-
-/**
- * The horizontal distance between two points, metres.
- */
-function plan(a: IAutoMovieVector3, b: IAutoMovieVector3): number {
-  return Math.hypot(a.x - b.x, a.z - b.z);
-}
-
-/**
- * A ball's sphere radius, metres.
- */
-function radius(ball: IAutoMovieMotionHumanPrecisionDeck.IRigid): number {
-  const segment: IAutoMoviePhysicalSegment | undefined =
-    ball.profile.segments[0];
-  const sphere: IAutoMoviePhysicalShape | undefined = segment?.shapes.find(
-    (shape: IAutoMoviePhysicalShape): boolean => shape.kind === "sphere",
-  );
-  if (sphere?.kind !== "sphere")
-    throw new RangeError(`Ball ${ball.id} needs a sphere shape`);
-  return sphere.radius;
 }

@@ -7,7 +7,7 @@ import type {
 import {
   prepareHumanMaterialContactFloor,
 } from "../../material-contact/posture/prepareHumanMaterialContactFloor";
-import { HUMAN_FOOT_BEARING } from "../../foot-support/HUMAN_FOOT_BEARING";
+import { near } from "./prepare-lie-down-contacts/near";
 
 /**
  * The lie's base window from the settled instant: the seat bearing for a seated
@@ -86,13 +86,4 @@ export function prepareLieDownContacts(
         : []),
     ];
   };
-}
-
-/**
- * Whether a material bears.
- */
-function near(
-  data: IAutoMovieMotionHumanContactWindow.IMaterial | undefined,
-): data is IAutoMovieMotionHumanContactWindow.IMaterial {
-  return data !== undefined && Math.abs(data.clearance) <= HUMAN_FOOT_BEARING;
 }

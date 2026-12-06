@@ -9,8 +9,8 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanFootAnkle } from "../foot-support/prepareHumanFootAnkle";
-import { WALK_LEG_ANKLE } from "./WALK_LEG_ANKLE";
 import { WALK_LEG_RISE_REACHED } from "./WALK_LEG_RISE_REACHED";
+import { walkLegHeelRoom } from "./walkLegHeelRoom";
 import { prepareWalkLegLeanBounded } from "./prepareWalkLegLeanBounded";
 import { prepareWalkLegRise } from "./prepareWalkLegRise";
 import { prepareWalkRockerReachBoundary } from "./prepareWalkRockerReachBoundary";
@@ -69,7 +69,7 @@ export function prepareWalkLegHeelRise(
           const shank: number | undefined = lean(hip, at(degrees));
           return shank === undefined
             ? -Infinity
-            : roomValue(shank, degrees, dorsalAt);
+            : walkLegHeelRoom(shank, degrees, dorsalAt);
         },
         pitch,
         (degrees: number): boolean => AutoMovieEngineVector3.distance(at(degrees), hip) > span,
@@ -77,13 +77,4 @@ export function prepareWalkLegHeelRise(
           entry(hip, low, high),
       );
   };
-}
-
-/**
- * The room a planted foot's ankle keeps before its dorsal limit (`dorsal`,
- * less `ANKLE`) at a shank's lean and a pitch, degrees: what `heelRise`
- * keeps.
- */
-function roomValue(lean: number, pitch: number, dorsal: number): number {
-  return -lean + dorsal - WALK_LEG_ANKLE - pitch;
 }

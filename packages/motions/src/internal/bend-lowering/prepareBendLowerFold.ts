@@ -1,5 +1,4 @@
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBendLower,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
@@ -8,6 +7,8 @@ import { prepareBendLowerLower } from "./prepareBendLowerLower";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { preparePose as autoMovieMotionHumanAuditTanglePreparePose } from "../collider-audit/auto-movie-motion-human-audit-tangle/preparePose";
+import { TRUNK } from "./TRUNK";
+import { THIGH } from "./THIGH";
 
 /**
  * How deep a solved key folds the trunk into the thighs, metres beyond the rest
@@ -64,22 +65,3 @@ export function prepareBendLowerFold(
     return deepest;
   };
 }
-
-/**
- * The trunk's segments a lowering folds onto the thighs: those above the
- * pelvis, which shares the hip joints with the thighs and so overlaps them by
- * its build.
- */
-const TRUNK: Readonly<Partial<Record<AutoMovieHumanoidBone, true>>> = {
-  spine: true,
-  chest: true,
-  upperChest: true,
-};
-
-/**
- * Both thighs, the bones whose roots are the hip joints.
- */
-const THIGH: Readonly<Partial<Record<AutoMovieHumanoidBone, true>>> = {
-  leftUpperLeg: true,
-  rightUpperLeg: true,
-};

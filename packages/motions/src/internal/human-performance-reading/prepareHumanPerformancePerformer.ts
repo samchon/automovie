@@ -1,6 +1,5 @@
 import type {
   AutoMovieHumanoidBone,
-  IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanPerformer,
   IAutoMovieMotionHumanPerformerReader,
   IAutoMovieMotionHumanPosture,
@@ -11,10 +10,11 @@ import type { HumanReadRefusalAxis } from "./HumanReadRefusalAxis";
 import { prepareAvailableHumanPerformanceFrame } from "./prepareAvailableHumanPerformanceFrame";
 import { prepareHumanPerformanceFrameRoot } from "./prepareHumanPerformanceFrameRoot";
 import { preparePlacedHumanPerformanceBones } from "./preparePlacedHumanPerformanceBones";
+import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 
 /** A resolved performer and the display every demand on them reads. */
 export function prepareHumanPerformancePerformer(
-  self: IAutoMovieMotionHumanPerformanceState,
+  self: IHumanPerformanceState,
   person: IAutoMovieMotionHumanSegment.IPerson,
   axis: HumanReadRefusalAxis,
   met: number | undefined,

@@ -1,8 +1,5 @@
 import type { AutoMovieEngineViolationCollector } from "@automovie/engine";
-import type {
-  IAutoMovieIndexedSoftCloth,
-  IAutoMovieSoftBodyResolvedAnchor,
-} from "@automovie/interface";
+import type { IPinSchedule } from "./validateClothExchangePins-operations/IPinSchedule";
 
 /** Place pin samples on distinct film keys and check the fixed pin set. */
 export function validateClothExchangePins(
@@ -40,12 +37,4 @@ export function validateClothExchangePins(
     }
   }
   return times;
-}
-
-/** Fixed inputs used to place and check the pin samples. */
-interface IPinSchedule {
-  readonly pins: readonly (readonly IAutoMovieSoftBodyResolvedAnchor[])[];
-  readonly start: number;
-  readonly dt: number;
-  readonly domain: IAutoMovieIndexedSoftCloth;
 }

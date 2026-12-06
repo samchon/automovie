@@ -65,6 +65,7 @@ import { useToolPose } from "./useToolPose";
 import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
 import { quantity as humanSkillQuantity } from "../striking-timing/human-skill/quantity";
 import { normal as humanSkillNormal } from "../striking-timing/human-skill/normal";
+import { DOWN as PALM } from "../reference-frames/DOWN";
 
 /** Prepare a held tool's measured reach, recurring work and return once. */
 export function motionHumanToolCycles(
@@ -477,12 +478,6 @@ export function motionHumanToolCycles(
   }
   return plan;
 }
-
-/**
- * The hand's palm in its own rest axes, the direction `HumanHand.rotation`
- * turns onto the asked palm.
- */
-const PALM: IAutoMovieVector3 = { x: 0, y: -1, z: 0 };
 
 interface IPlanFace {
   point: IAutoMovieVector3;

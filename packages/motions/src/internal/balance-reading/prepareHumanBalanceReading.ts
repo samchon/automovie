@@ -1,11 +1,9 @@
 import { AutoMovieEngineKinematics } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { HUMAN_FOOT_BEARING } from "../foot-support/HUMAN_FOOT_BEARING";
 import type { IHumanPoseBones } from "../body-kinematics/IHumanPoseBones";
 import type { IHumanBalanceReadingPlaced } from "./IHumanBalanceReadingPlaced";
 import type { IHumanBalanceReadingReading } from "./IHumanBalanceReadingReading";
@@ -14,6 +12,7 @@ import { prepareHumanBalanceReadingHeading } from "./prepareHumanBalanceReadingH
 import { prepareHumanBalanceReadingPlacement } from "./prepareHumanBalanceReadingPlacement";
 import { prepareSupportOffset } from "../law/human-physics/prepareSupportOffset";
 import type { SupportOffset as HumanPhysicsSupportOffset } from "../law/human-physics/SupportOffset";
+import { bearing } from "./bearing";
 
 /**
  * A posture's balance, read on one solve of it.
@@ -67,16 +66,4 @@ export function prepareHumanBalanceReading(
         bearing(placed.feet.sockets("right")),
     };
   };
-}
-
-/**
- * Whether a foot's heel socket bears beside its other sole sockets.
- */
-function bearing(
-  sockets: readonly IAutoMovieMotionHumanFoot.ISocket[],
-): boolean {
-  return (
-    sockets[0]!.point.y <=
-    Math.min(sockets[1]!.point.y, sockets[2]!.point.y) + HUMAN_FOOT_BEARING
-  );
 }

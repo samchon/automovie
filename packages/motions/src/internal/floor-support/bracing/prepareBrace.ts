@@ -1,7 +1,5 @@
 import {
   AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineMath,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -10,16 +8,12 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanArmTarget,
   IAutoMovieMotionHumanBalance,
-  IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionTarget,
-  IAutoMovieSolveHalfPlaneProgram,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { prepareHumanArmTargetGoal } from "../../arm-targeting/prepareHumanArmTargetGoal";
-import { prepareHumanBalanceAlong } from "../../balance-reading/prepareHumanBalanceAlong";
 import { prepareHumanBalanceSupport } from "../../balance-reading/prepareHumanBalanceSupport";
 import { prepareHumanTrunkPoseIncline } from "../../trunk-pose/prepareHumanTrunkPoseIncline";
 import { STAND_DROP } from "../../locomotion/STAND_DROP";
@@ -36,6 +30,19 @@ import { prepareGroundedBalance } from "../../balance-reading/prepareGroundedBal
 import type { IScope as IBraceBodyScope } from "./brace-body/IScope";
 import type { BodyAt as BraceBodyBodyAt } from "./brace-body/BodyAt";
 import { contact as humanSupportFrameContact } from "../../carrier-support/human-support-frame/contact";
+import { KNEE } from "./KNEE";
+import { STAGGER } from "./STAGGER";
+import { SWING_SHARE } from "./SWING_SHARE";
+import { LIFT } from "./LIFT";
+import { LEAN } from "./LEAN";
+import { AHEAD } from "./AHEAD";
+import { SPREAD } from "./SPREAD";
+import { RECEIVE } from "./RECEIVE";
+import { ELBOW_OUT } from "./ELBOW_OUT";
+import { braceSupportShift } from "./braceSupportShift";
+import type { IBrace } from "./IBrace";
+import type { FootPart } from "./FootPart";
+import type { IPlanFootAt } from "./IPlanFootAt";
 
 /**
  * Bracing for an expected impact, push or a falling body: the stance widens and
@@ -325,150 +332,3 @@ export function prepareBrace(
       written(held !== undefined && t >= set ? held : bodyAt(t), t),
   };
 }
-
-/**
- * Knee flexion of the set posture, degrees (provisional: a slightly bent
- * ready stance, read from no measured source).
- */
-const KNEE: number = 25;
-
-/**
- * How far the rear foot steps back along the force's line, leg lengths
- * (provisional).
- */
-const STAGGER: number = 0.3;
-
-/**
- * The swing's share of the lead to the set. The everyday lead is 0.5 s,
- * giving a 0.4 s swing (Perry and Burnfield 2010, Gait Analysis, ch. 1;
- * Pachi and Ji 2005, Struct Eng 83(3):36).
- */
-const SWING_SHARE: number = 0.8;
-
-/**
- * The stepping foot's lift at mid-swing, metres (provisional: a shuffle's
- * clearance, read from no measured source).
- */
-const LIFT: number = 0.03;
-
-/**
- * The trunk's inclination into a force from straight ahead, degrees
- * (provisional).
- */
-const LEAN: number = 10;
-
-/**
- * How far ahead of the sternum the palms come up, a share of the arm (upper
- * arm and forearm) (provisional: the elbows bent, not reaching).
- */
-const AHEAD: number = 0.55;
-
-/**
- * How far out from the sternum each palm stands, a share of the half shoulder
- * width (provisional: just inside the shoulders).
- */
-const SPREAD: number = 0.9;
-
-/**
- * How far below the sternum the palms come to receive a falling body, a share
- * of stature (provisional).
- */
-const RECEIVE: number = 0.1;
-
-/**
- * The elbows' outward hint, a share of the upper arm (provisional: read from
- * no measured source).
- */
-const ELBOW_OUT: number = 0.2;
-
-/**
- * Aim the mass centre at the centroid of the set hull while preserving the
- * old directional reaches. Each hull edge moves inward by the greatest
- * outward projection of those reaches. The original hull stays hard if the
- * inset has no feasible point.
- */
-function braceSupportShift(
-  entry: IAutoMovieMotionHumanBalance.ISupport,
-  set: IAutoMovieMotionHumanBalance.ISupport,
-  left: IAutoMovieVector3,
-  back: IAutoMovieVector3,
-  radius: number,
-): IAutoMovieVector3 {
-  const hull: IAutoMovieVector3[] =
-    AutoMovieEngineMath.prepareConvexHull2D()(set.points);
-  if (hull.length < 3) return { x: 0, y: 0, z: 0 };
-  const reaches: IAutoMovieVector3[] = [];
-  for (const direction of [
-    left,
-    AutoMovieEngineVector3.scale(left, -1),
-    back,
-  ]) {
-    const margin: number = prepareHumanBalanceAlong(entry.points, direction)(
-      entry.centre,
-    );
-    if (Number.isFinite(margin) && margin > 0)
-      reaches.push(
-        AutoMovieEngineVector3.scale(
-          direction,
-          margin + AutoMovieEngineFilmTolerance.SLIP,
-        ),
-      );
-  }
-  const boundary: IAutoMovieSolveHalfPlaneProgram.ILine[] = [];
-  const inset: IAutoMovieSolveHalfPlaneProgram.ILine[] = [];
-  let areaTwice: number = 0;
-  let momentX: number = 0;
-  let momentZ: number = 0;
-  for (const [i, start] of hull.entries()) {
-    const end: IAutoMovieVector3 = hull[(i + 1) % hull.length]!;
-    const length: number = Math.hypot(end.x - start.x, end.z - start.z);
-    const x: number = (end.x - start.x) / length;
-    const z: number = (end.z - start.z) / length;
-    const outward: number = Math.max(
-      0,
-      ...reaches.map((reach) => z * reach.x - x * reach.z),
-    );
-    const direction: IAutoMovieSolveHalfPlaneProgram.IPoint = { x, y: z };
-    const point: IAutoMovieSolveHalfPlaneProgram.IPoint = {
-      x: start.x - set.centre.x,
-      y: start.z - set.centre.z,
-    };
-    // Signed triangles about the trial mass centre give the area centroid.
-    const nextX: number = end.x - set.centre.x;
-    const nextZ: number = end.z - set.centre.z;
-    const twice: number = point.x * nextZ - point.y * nextX;
-    areaTwice += twice;
-    momentX += twice * (point.x + nextX);
-    momentZ += twice * (point.y + nextZ);
-    boundary.push({ point, direction });
-    inset.push({
-      point: { x: point.x - z * outward, y: point.y + x * outward },
-      direction,
-    });
-  }
-  if (!(areaTwice > 0)) return { x: 0, y: 0, z: 0 };
-  const { point }: IAutoMovieSolveHalfPlaneProgram.IResult =
-    AutoMovieEngineMath.solveHalfPlaneProgram(
-      [...boundary, ...inset],
-      radius,
-      { x: momentX / (3 * areaTwice), y: momentZ / (3 * areaTwice) },
-      boundary.length,
-    );
-  return { x: point.x, y: 0, z: point.y };
-}
-
-/** The set boundary and end on the command's clock, and the prepared options. */
-interface IBrace {
-  set: number;
-  end: number;
-  kind: IAutoMovieMotionHumanBase.IBrace["kind"];
-  toward: IAutoMovieMotionTarget | undefined;
-  balanceWindow?: IAutoMovieMotionHumanBalance.Window;
-}
-
-type FootPart = "leftFoot" | "rightFoot";
-
-/**
- * The record of `IPlanFootAt`'s site.
- */
-type IPlanFootAt = { ankle: IAutoMovieVector3; planted: boolean };

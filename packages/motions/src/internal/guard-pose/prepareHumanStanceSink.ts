@@ -1,11 +1,13 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import {
+  HUMAN_STANCE_KNEE,
+} from "./prepare-human-stance-sink/HUMAN_STANCE_KNEE";
+import { prepareLeg } from "./prepare-human-stance-sink/prepareLeg";
 
 /**
  * The root's height that flexes both knees `KNEE` degrees over the feet:
@@ -43,36 +45,4 @@ export function prepareHumanStanceSink(
     ankles: Record<AutoMovieHumanSide, IAutoMovieVector3>,
   ): number =>
     Math.min(left(root, yaw, ankles.left), right(root, yaw, ankles.right));
-}
-
-const HUMAN_STANCE_KNEE: number = 32;
-
-/**
- * The root's height at which a leg of a span, its hip joint at rest given,
- * stands on an ankle.
- */
-function prepareLeg(
-  rest: IAutoMovieVector3,
-  span: number,
-): (
-  root: IAutoMovieVector3,
-  yaw: number,
-  ankle: IAutoMovieVector3,
-) => number {
-  return (
-    root: IAutoMovieVector3,
-    yaw: number,
-    ankle: IAutoMovieVector3,
-  ): number => {
-    const hip: IAutoMovieVector3 = prepareHumanFramePoint({
-      origin: { x: root.x, y: 0, z: root.z },
-      yaw,
-    })(rest);
-    const dx: number = hip.x - ankle.x;
-    const dz: number = hip.z - ankle.z;
-    const vertical: number = Math.sqrt(
-      Math.max(0, span * span - dx * dx - dz * dz),
-    );
-    return ankle.y + vertical - hip.y;
-  };
 }

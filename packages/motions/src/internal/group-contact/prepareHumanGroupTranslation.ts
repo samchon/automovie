@@ -7,6 +7,7 @@ import { HUMAN_GROUP_FIXED_TRANSLATION_CELL as FIXED } from "./HUMAN_GROUP_FIXED
 import type { IHumanGroupTranslation as ITranslation } from "./IHumanGroupTranslation";
 import { prepareHumanGroupCurveCells as prepareCurveCells } from "./prepareHumanGroupCurveCells";
 import { prepareReadPreparedVector } from "../prepared-track-sampling/prepareReadPreparedVector";
+import { ZERO } from "../reference-frames/ZERO";
 
 /** Bind the displayed translation and its polynomial cells on film seconds. */
 export function prepareHumanGroupTranslation(
@@ -30,5 +31,3 @@ export function prepareHumanGroupTranslation(
     },
   };
 }
-
-const ZERO: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };

@@ -7,6 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { prepareWardrobeGrip } from "./prepareWardrobeGrip";
+import { ORIGIN } from "../../reference-frames/ORIGIN";
 
 /**
  * Prepare the roll of a rounded grip around the actual hand contact while the
@@ -36,25 +37,17 @@ export function prepareWardrobeGripRoll(
     ratio: number,
     displayed?: IAutoMovieRigidTransform,
   ): IAutoMovieRigidTransform => {
-    if (ratio <= 0) return STILL;
+    if (ratio <= 0) return ORIGIN;
     const turn: IAutoMovieRigidTransform["rotation"] =
       AutoMovieEngineRigidTransform.prepareRelative(
         displayed ?? shown(posture),
       )(desired).rotation;
     return {
-      ...STILL,
+      ...ORIGIN,
       rotation: AutoMovieEngineQuaternion.prepareSlerp(
-        STILL.rotation,
+        ORIGIN.rotation,
         turn,
       )(share(ratio)),
     };
   };
 }
-
-/**
- * Zero displacement before a rounded grip starts to roll.
- */
-const STILL: IAutoMovieRigidTransform = {
-  position: { x: 0, y: 0, z: 0 },
-  rotation: { x: 0, y: 0, z: 0, w: 1 },
-};

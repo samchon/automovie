@@ -10,6 +10,9 @@ import type { IHumanBodyFitRowsStep } from "../IHumanBodyFitRowsStep";
 import type { IHumanFitExteriorPair } from "./IHumanFitExteriorPair";
 import { humanFitExteriorGoal } from "./humanFitExteriorGoal";
 import { prepareHumanJacobianVelocity } from "../../arm-trajectory/kinematics/prepareHumanJacobianVelocity";
+import type {
+  ExteriorStep,
+} from "./prepare-human-fit-exterior-row/ExteriorStep";
 
 /**
  * Keep an ordinary pair clear or aim at the midpoint of a selected contact's
@@ -64,8 +67,3 @@ export function prepareHumanFitExteriorRow(
     };
   };
 }
-
-/**
- * The parts of a fit step that write a row from a measured gap.
- */
-type ExteriorStep = "motions" | "price";

@@ -9,10 +9,24 @@ import type {
 import { testAffordance } from "../../../../../../test/src/features/internal/fixtures/testAffordance";
 import { assert, describe, it } from "../../../../../../test/src/support/unit";
 
+import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
 import { indexSharedCarry } from "./indexSharedCarry";
 
 type IEpisode = IAutoMovieMotionHumanSharedCarry.IPreparedEpisode;
 type IPropState = IAutoMovieMotionHumanPerformanceState.IPropState;
+
+/** The props as placement indexes them, each subject at its slot. */
+function placed(props: IPropState[]): Pick<IHumanPerformanceState, "props" | "index"> {
+  return {
+    props,
+    index: {
+      people: new Map(),
+      props: new Map(props.map(({ prop }, slot: number): [string, number] => [prop.subject, slot])),
+      anchors: new Map(),
+      actions: new Map(),
+    },
+  };
+}
 
 describe("indexSharedCarry", () => {
   it("orders the episodes and retains an independently owned settled prop frame", () => {
@@ -23,7 +37,7 @@ describe("indexSharedCarry", () => {
       return frame(time);
     } };
     const state = propState();
-    indexSharedCarry(input([later, earlier]), [state]);
+    indexSharedCarry(input([later, earlier]), placed([state]));
 
     assert.deepEqual(reads, [2]);
     assert.deepEqual(state.sharedCarry.map(({ start }) => start), [0, 5]);
@@ -38,13 +52,13 @@ describe("indexSharedCarry", () => {
 
   it("rejects a fixed prop and a pair of roles that do not name distinct handles", () => {
     const episode = carry(0);
-    assert.throws(() => indexSharedCarry(input([episode]), [propState(true)]), {
+    assert.throws(() => indexSharedCarry(input([episode]), placed([propState(true)])), {
       axis: "sharedCarry.carton", kind: "parameter",
     });
     const [first, second] = episode.roles;
     assert.throws(() => indexSharedCarry(input([{
       ...episode, roles: [first, { ...second, handle: first.handle }],
-    }]), [propState()]), {
+    }]), placed([propState()])), {
       axis: "sharedCarry.carton", kind: "parameter",
     });
   });
@@ -54,9 +68,9 @@ describe("indexSharedCarry", () => {
     const [first, second] = episode.roles;
     assert.throws(() => indexSharedCarry(input([{
       ...episode, roles: [first, { ...second, end: 1.5 }],
-    }]), [propState()]), { axis: "sharedCarry.carton", kind: "parameter" });
+    }]), placed([propState()])), { axis: "sharedCarry.carton", kind: "parameter" });
 
-    assert.throws(() => indexSharedCarry(input([episode, carry(3)]), [propState()]), {
+    assert.throws(() => indexSharedCarry(input([episode, carry(3)]), placed([propState()])), {
       axis: "sharedCarry.carton", kind: "parameter",
     });
   });

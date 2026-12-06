@@ -1,12 +1,12 @@
-import type { IAutoMovieMotionHumanPerformanceState } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 
 /**
  * Report the available soft props for one that declares none.
  */
 function refuseRigid(
-  state: IAutoMovieMotionHumanPerformanceState,
+  state: IHumanPerformanceState,
   subject: string,
 ): AutoMovieMotionHumanRefusal {
   return new AutoMovieMotionHumanRefusal({

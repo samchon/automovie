@@ -28,6 +28,7 @@ import {
   prepareHumanLungePivotFoot,
 } from "./HumanLungePivot";
 import type { IHumanLungeStanceStance } from "./HumanLungeStance";
+import { UP } from "../../reference-frames/UP";
 
 /**
  * The lunging handler's stance: the horse's bearing from the circle's centre,
@@ -197,11 +198,6 @@ export function prepareHumanLungeStance(
   }
   return { centre, schedule, at: stance };
 }
-
-/**
- * Up.
- */
-const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
 
 /**
  * The turn about up by degrees.

@@ -3,6 +3,7 @@ import type { IAutoMovieMotionHumanQueueAdvance, IAutoMovieVector3 } from "@auto
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IMember as IHumanQueueMarksMember } from "./human-queue-marks/IMember";
 import { half as humanCrowdHalf } from "../gait-admission/human-crowd/half";
+import { HUMAN_QUEUE_LINE_TOLERANCE as LINE_TOLERANCE } from "./HUMAN_QUEUE_LINE_TOLERANCE";
 
 /**
  * Admit a single-file service queue's release (`humanQueueAdvance`): the queue
@@ -109,8 +110,3 @@ export function humanQueueMarks(
   }
   return marks;
 }
-
-/**
- * World-metre tolerance for floating-point projection onto the queue line.
- */
-const LINE_TOLERANCE: number = 1e-8;

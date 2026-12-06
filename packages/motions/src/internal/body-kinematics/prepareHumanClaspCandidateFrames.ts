@@ -14,6 +14,9 @@ import type {
 import type { IHumanPoseBones } from "./IHumanPoseBones";
 import { preparePoseBones } from "./preparePoseBones";
 import { bones as humanClaspClearanceBones } from "../meeting-contacts/human-clasp-clearance/bones";
+import type {
+  IHumanClaspCandidateFramesResult,
+} from "./prepare-human-clasp-candidate-frames/IHumanClaspCandidateFramesResult";
 
 /**
  * The clasp candidates an arm may take, and the displayed frames their
@@ -93,19 +96,3 @@ export function prepareHumanClaspCandidateFrames(
     };
   };
 }
-
-/**
- * The record of `IHumanClaspCandidateFramesResult`'s site.
- */
-type IHumanClaspCandidateFramesResult = {
-  /**
-   * Indices into `reaches` admitted by reach and by the lowest attained
-   * upper-arm band.
-   */
-  indices: number[];
-  /**
-   * Lower arm, hand and digit frames of each admitted fit, world metres, in the
-   * order of `indices`.
-   */
-  bones: IAutoMovieResolvedBones[];
-};

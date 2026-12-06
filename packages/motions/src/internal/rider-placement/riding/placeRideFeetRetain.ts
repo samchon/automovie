@@ -1,23 +1,8 @@
-import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-  type AutoMovieEngineRigidCarrierSample,
-} from "@automovie/engine";
-import type {
-  IAutoMovieAffordance,
-  IAutoMovieHumanLimbGoal,
-  IAutoMovieMotionHumanContactWindow,
-  IAutoMovieMotionHumanContactWindowSocketSelection,
-  IAutoMovieMotionHumanEntryState,
-  IAutoMovieMotionHumanPropReader,
-  IAutoMovieRigidTransform,
-  IAutoMovieTransform,
-  IAutoMovieVector3,
-} from "@automovie/interface";
-import { contactWindowSocket } from "../../law/contactWindowSocket";
+import { AutoMovieEngineQuaternion, AutoMovieEngineRigidTransform, AutoMovieEngineVector3, type AutoMovieEngineRigidCarrierSample } from "@automovie/engine";
+import type { IAutoMovieAffordance, IAutoMovieHumanLimbGoal, IAutoMovieMotionHumanEntryState, IAutoMovieMotionHumanPropReader, IAutoMovieRigidTransform, IAutoMovieTransform, IAutoMovieVector3 } from "@automovie/interface";
 import type { IPlaceRideFeetRetain } from "./IPlaceRideFeetRetain";
 import type { IPlaceRideFeetRetained } from "./IPlaceRideFeetRetained";
+import { retainedSocket } from "./placeRideFeetRetain-operations/retainedSocket";
 
 /**
  * Change frames only when an astride entry actually carries the named
@@ -97,19 +82,4 @@ export function placeRideFeetRetain(input: IPlaceRideFeetRetain): IPlaceRideFeet
       };
     },
   };
-}
-
-/**
- * The foot point a stirrup holds: the ball by name or a point relative to the
- * ankle; any other sole socket is not held.
- */
-function retainedSocket(
-  socket: IAutoMovieMotionHumanContactWindow.Socket | undefined,
-): IPlaceRideFeetRetained["socket"] | undefined {
-  const selected:
-    | IAutoMovieMotionHumanContactWindowSocketSelection
-    | undefined = contactWindowSocket(socket);
-  if (selected === undefined) return undefined;
-  if (selected.type === "point") return selected.point;
-  return selected.name === "ball" ? "ball" : undefined;
 }

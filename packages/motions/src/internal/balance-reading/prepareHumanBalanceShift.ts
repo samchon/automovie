@@ -15,6 +15,7 @@ import { HUMAN_BALANCE_RANGE } from "../balance-authoring/HUMAN_BALANCE_RANGE";
 import { HUMAN_BALANCE_TOLERANCE } from "../balance-authoring/HUMAN_BALANCE_TOLERANCE";
 import type { IHumanBalanceReadingReading } from "./IHumanBalanceReadingReading";
 import { prepareHumanBalanceReading } from "./prepareHumanBalanceReading";
+import type { IShiftFirst } from "./IShiftFirst";
 
 /**
  * The hips' backward shift that puts the whole-body centre of mass over the
@@ -159,8 +160,3 @@ export function prepareHumanBalanceShift(
     return nearest(forward(0).back);
   };
 }
-
-/**
- * The record of `IShiftFirst`'s site.
- */
-type IShiftFirst = { found: boolean; back: number };

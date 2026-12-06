@@ -1,16 +1,17 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieMotionHumanPerformanceState, IAutoMovieInteractionEvent, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieInteractionEvent, IAutoMovieVector3 } from "@automovie/interface";
 import { readHumanPerformanceInstant } from "../../performance-layers/readHumanPerformanceInstant";
 import { readHumanBlastImpulse } from "../readHumanBlastImpulse";
 
 import type { ITargetReaders as IHumanPerformanceHitsTargetReaders } from "./ITargetReaders";
 import type { IPersonResult } from "./IPersonResult";
+import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
 
 /**
  * The blasts' hits.
  */
 export function blasts(
-  self: IAutoMovieMotionHumanPerformanceState,
+  self: IHumanPerformanceState,
   targets: IHumanPerformanceHitsTargetReaders,
 ): IAutoMovieInteractionEvent[] {
   const out: IAutoMovieInteractionEvent[] = [];

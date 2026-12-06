@@ -1,7 +1,7 @@
+import type { AutoMovieHumanSide } from "@automovie/interface";
 import type {
-  AutoMovieHumanSide,
-  IAutoMovieMotionHumanLieDown,
-} from "@automovie/interface";
+  ILieDownRollSidePrepared,
+} from "./lie-down-roll-side/ILieDownRollSidePrepared";
 
 /**
  * The side a lateral lie rolls to: left for `lateralLeft`, right for
@@ -20,18 +20,4 @@ export function lieDownRollSide(
     : position === "lateralRight"
       ? "right"
       : undefined;
-}
-
-/*
- * The `rollSide` of `lieDown.plan`, built from what that plan prepared.
- */
-
-/**
- * What `lieDown.plan` prepared for its `rollSide`.
- */
-interface ILieDownRollSidePrepared {
-  /**
-   * The `position` `lieDown.plan` prepared.
-   */
-  position: IAutoMovieMotionHumanLieDown.Position;
 }

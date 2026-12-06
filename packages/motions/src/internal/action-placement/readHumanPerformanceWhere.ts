@@ -1,11 +1,12 @@
-import type { IAutoMovieIntent, IAutoMovieMotionHumanPerformanceState, IAutoMovieMotionHumanRefusal, IAutoMovieMotionHumanSegment } from "@automovie/interface";
+import type { IAutoMovieIntent, IAutoMovieMotionHumanRefusal, IAutoMovieMotionHumanSegment } from "@automovie/interface";
 
 import { countPlacedHumanActionOccurrences } from "./countPlacedHumanActionOccurrences";
 import { findHumanPerson } from "./findHumanPerson";
+import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 
 /** Number the next occurrence across both primary and riding placements. */
 export function readHumanPerformanceWhere(
-  self: IAutoMovieMotionHumanPerformanceState,
+  self: IHumanPerformanceState,
   intent: IAutoMovieIntent,
 ): IAutoMovieMotionHumanRefusal.IWhere {
   const id: string = intent.anchor ?? intent.capability;

@@ -13,6 +13,7 @@ import type { HumanMeetingIndex } from "./HumanMeetingIndex";
 import { place as humanPerformanceMeetingPlace } from "./place";
 import { prepareSetsOut as humanPerformanceMeetingPrepareSetsOut } from "./prepareSetsOut";
 import { prepareSeated as humanPerformanceMeetingPrepareSeated } from "./prepareSeated";
+import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
 
 /*
  * The action context's meeting reader (`IHumanActionContext.meeting`): one
@@ -38,7 +39,7 @@ import { prepareSeated as humanPerformanceMeetingPrepareSeated } from "./prepare
  * Returns: The reader.
  */
 export function reader(
-  self: IAutoMovieMotionHumanPerformanceState,
+  self: IHumanPerformanceState,
   subject: string,
   body: IAutoMovieMotionHumanBody,
   entry: IAutoMovieMotionHumanEntryState,

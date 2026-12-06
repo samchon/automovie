@@ -4,8 +4,8 @@ import type {
   IAutoMovieRandom,
 } from "@automovie/interface";
 
+import { HUMAN_VARIATION_DRAW_NORMAL } from "./HUMAN_VARIATION_DRAW_NORMAL";
 import { prepareHumanReactionSeconds } from "./prepareHumanReactionSeconds";
-import { prepareHumanVariationDrawNormals } from "./prepareHumanVariationDrawNormals";
 
 /**
  * Prepare a positive reaction time in seconds from one stream.
@@ -20,8 +20,6 @@ export function prepareHumanReactionDraw(
     skill,
     range,
   );
-  const normals: ReturnType<typeof prepareHumanVariationDrawNormals> =
-    prepareHumanVariationDrawNormals(1);
   return (random: IAutoMovieRandom): number =>
-    duration(normals({ random, index: 0 })[0]!);
+    duration(HUMAN_VARIATION_DRAW_NORMAL({ random, index: 0 })[0]!);
 }

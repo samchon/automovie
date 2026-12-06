@@ -18,6 +18,7 @@ import {
   findHumanProp,
 } from "../action-placement";
 import { prepareHumanPropSite } from "../object-articulation/prepareHumanPropSite";
+import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 
 /**
  * A named point of a prop as a world frame at a film second: where the prop
@@ -35,7 +36,7 @@ import { prepareHumanPropSite } from "../object-articulation/prepareHumanPropSit
  * When the prop or its point is unknown.
  */
 export function prepareHumanPerformanceSite(
-  self: IAutoMovieMotionHumanPerformanceState,
+  self: IHumanPerformanceState,
   subject: string,
   id: string,
 ): (t: number) => IAutoMovieRigidTransform {

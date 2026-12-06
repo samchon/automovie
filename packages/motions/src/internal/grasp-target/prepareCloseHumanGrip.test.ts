@@ -197,4 +197,53 @@ describe("prepareCloseHumanGrip", () => {
     // No bar lies on the palm, so no knuckle is ever bound.
     assert.equal(counted.reads(), prepared);
   });
+
+  test("a power grip on a pull loop starts no digit deeper than the shoe's own parts", () => {
+    // The stage shoe's eight parts in its own frame (sole, uppers, toe and
+    // heel walls, the stays and the 26 mm pull bar 4 mm behind the heel
+    // wall), placed as the wardrobe scene's take 2 places it, and the left
+    // wrist its power grip on the pull takes there. The heel wall is a slab
+    // beside the pull, not one held against the palm, so it puts no stop in
+    // the fingers' path around the pull.
+    const turn = (x: number, z: number, w: number) =>
+      AutoMovieEngineQuaternion.normalize({ x, y: 0, z, w });
+    const at = (x: number, y: number, z: number, rotation = turn(0, 0, 1)) => ({
+      position: { x, y, z },
+      rotation,
+    });
+    const box = (id: string, half: IAutoMovieVector3, transform: ReturnType<typeof at>) =>
+      ({ kind: "box", id, material: "leather", transform, halfExtents: half }) as const;
+    const rod = (id: string, radius: number, halfLength: number, transform: ReturnType<typeof at>) =>
+      ({ kind: "capsule", id, material: "leather", transform, radius, halfLength }) as const;
+    const stay = turn(-0.12155, 0, 0.99259);
+    const shapes = [
+      box("sole", { x: 0.0735, y: 0.006, z: 0.182 }, at(0, 0.006, 0)),
+      box("left-upper", { x: 0.006, y: 0.0225, z: 0.182 }, at(0.0675, 0.0345, 0)),
+      box("right-upper", { x: 0.006, y: 0.0225, z: 0.182 }, at(-0.0675, 0.0345, 0)),
+      box("toe", { x: 0.0615, y: 0.0225, z: 0.006 }, at(0, 0.0345, 0.176)),
+      box("heel", { x: 0.0615, y: 0.0225, z: 0.006 }, at(0, 0.0345, -0.176)),
+      rod("left-pull-stay", 0.006, 0.04166, at(0.03, 0.08075, -0.1875, stay)),
+      rod("right-pull-stay", 0.006, 0.04166, at(-0.03, 0.08075, -0.1875, stay)),
+      rod("pull", 0.013, 0.017, at(0, 0.127, -0.199, turn(0, -0.70711, 0.70711))),
+    ];
+    const prop = at(0.43, 0.73, 0.25);
+    const colliders: IAutoMovieCurlChainUntilContact.ICollider[] = shapes.map((shape) => ({
+      shape,
+      frame: prop,
+    }));
+    const wrist: IAutoMovieMotionHumanHand.IWrist = {
+      point: { x: 0.43, y: 0.91386, z: 0.04859 },
+      rotation: AutoMovieEngineQuaternion.normalize({
+        x: -0.2706,
+        y: 0.65328,
+        z: 0.2706,
+        w: -0.65328,
+      }),
+    };
+    const { gaps } = prepareCloseHumanGrip(body, "left", "power")(wrist, colliders);
+    // A digit can start inside a part by no more than the part's own half
+    // thickness, the pull's 13 mm radius the thickest of them.
+    for (const [digit, gap] of Object.entries(gaps))
+      assert.ok((gap ?? 0) >= -0.013, `${digit} starts ${(-1000 * gap!).toFixed(1)} mm inside`);
+  });
 });

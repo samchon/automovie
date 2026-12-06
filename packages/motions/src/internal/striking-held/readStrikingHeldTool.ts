@@ -6,6 +6,7 @@ import type {
 import { motionHumanHeld } from "../compose/motionHumanHeld";
 import { readStrikingHeldFrame } from "./readStrikingHeldFrame";
 import { createBareStrikingTool } from "./createBareStrikingTool";
+import type { OfContext } from "./read-striking-held-tool/OfContext";
 
 /**
  * Read the entered prop in the displayed grip frame. Use the bare hand without
@@ -24,5 +25,3 @@ export function readStrikingHeldTool(
   // The prop as the hand holds it, read by the one owner of that frame.
   return readStrikingHeldFrame(motionHumanHeld(context, side, prop), points);
 }
-
-type OfContext = "body" | "entry" | "prop" | "subject";

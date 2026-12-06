@@ -1,8 +1,6 @@
-import type {
-  IAutoMoviePhysicalShapeBounds,
-  IAutoMoviePhysicalShapeBox,
-} from "@automovie/interface";
+import type { IAutoMoviePhysicalShapeBounds } from "@automovie/interface";
 import type { IPrepareMountSeatSolid } from "./prepareMountSeat";
+import type { PlateShape } from "./IPrepareMountTreadPlate-operations/PlateShape";
 
 /*
  * Material, source pose and the retained local placement.
@@ -19,8 +17,3 @@ export interface IPrepareMountTreadPlate extends IPrepareMountSeatSolid {
   /** Bounds at the admitted pose in the named tread's axes. */
   readonly bounds: IAutoMoviePhysicalShapeBounds.IResult;
 }
-
-/**
- * The physical box whose exposed upper face is the named tread.
- */
-type PlateShape = IAutoMoviePhysicalShapeBox;

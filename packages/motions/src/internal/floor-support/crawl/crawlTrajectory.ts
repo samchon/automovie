@@ -5,7 +5,7 @@ import {
   AutoMovieEngineMotionSampling,
   AutoMovieEngineKeyframeSearch,
 } from "@automovie/engine";
-import type { ICrawlSwing } from "./ICrawlSwing";
+import type { IInterval } from "./crawl-trajectory/IInterval";
 
 /**
  * Prepare every footprint and swing boundary once and return the original
@@ -37,14 +37,4 @@ export function crawlTrajectory(
     const at: IAutoMovieVector3 = interval.line(ease(u));
     return { ...at, y: at.y + 4 * height * u * (1 - u) };
   };
-}
-
-/**
- * A swing's unchanged event seconds.
- */
-interface IInterval extends ICrawlSwing {
-  /**
-   * The line between the swing's two prints, by the ratio of the swing.
-   */
-  line: (ratio: number) => IAutoMovieVector3;
 }

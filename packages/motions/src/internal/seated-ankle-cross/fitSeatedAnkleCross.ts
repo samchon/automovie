@@ -4,7 +4,6 @@ import {
   AutoMovieEngineHumanoidRestFrame,
   AutoMovieEngineKinematics,
   AutoMovieEngineMotionPlanting,
-  AutoMovieEnginePhysics,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -12,7 +11,6 @@ import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   IAutoMovieHingedChainGeometry,
-  IAutoMovieJointPose,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanEntryState,
   IAutoMovieVector3,
@@ -27,9 +25,13 @@ import { prepareSeatedAnkleCrossInterpolation } from "./prepareSeatedAnkleCrossI
 import { prepareSeatedAnkleCrossShapes } from "./prepareSeatedAnkleCrossShapes";
 import { seatedAnkleCrossBoundsGap } from "./seatedAnkleCrossBoundsGap";
 import { SEATED_ANKLE_CROSS_ANGLES } from "./SEATED_ANKLE_CROSS_ANGLES";
-import { SEATED_ANKLE_CROSS_RADIANS_PER_DEGREE } from "./SEATED_ANKLE_CROSS_RADIANS_PER_DEGREE";
+import { RADIANS } from "../angle-units/RADIANS";
 import { SEATED_ANKLE_CROSS_SURFACE_PRECISION } from "./SEATED_ANKLE_CROSS_SURFACE_PRECISION";
 import { fitSeatedAnkleCrossSweep } from "./fitSeatedAnkleCrossSweep";
+import { upperSurface } from "./fit-seated-ankle-cross/upperSurface";
+import type { IReading } from "./fit-seated-ankle-cross/IReading";
+import { angleTravel } from "./fit-seated-ankle-cross/angleTravel";
+import { liftedAbove } from "./fit-seated-ankle-cross/liftedAbove";
 
 /**
  * Fit and certify a seated ankle path over the carrying leg.
@@ -242,8 +244,8 @@ export function fitSeatedAnkleCross(
     ),
     target: { ...seat, y: surface.y + outlineHeight / 2 },
     range: {
-      min: hinge.min * SEATED_ANKLE_CROSS_RADIANS_PER_DEGREE,
-      max: hinge.max * SEATED_ANKLE_CROSS_RADIANS_PER_DEGREE,
+      min: hinge.min * RADIANS,
+      max: hinge.max * RADIANS,
     },
   };
   const swivelOf: ReturnType<
@@ -342,7 +344,7 @@ export function fitSeatedAnkleCross(
   // linear between its two breakpoints, which also need admission.
   function certify(a: ISeatedAnkleCrossLegPose, b: ISeatedAnkleCrossLegPose, stage: number, motion: string): boolean {
     const bound =
-      SEATED_ANKLE_CROSS_RADIANS_PER_DEGREE *
+      RADIANS *
       (hipRadius * angleTravel(a.hip, b.hip) +
         kneeRadius * angleTravel(a.knee, b.knee));
     const between = prepareSeatedAnkleCrossInterpolation(a, b);
@@ -489,100 +491,3 @@ export function fitSeatedAnkleCross(
   }
   return refuse();
 }
-
-function angleTravel(a: IAutoMovieJointPose, b: IAutoMovieJointPose): number {
-  return SEATED_ANKLE_CROSS_ANGLES.reduce(
-    (total, angle) => total + Math.abs((a[angle] ?? 0) - (b[angle] ?? 0)),
-    0,
-  );
-}
-
-function upperSurface(
-  rows: readonly ISeatedAnkleCrossShape[],
-  station: IAutoMovieVector3,
-): IUpperSurfaceResult | undefined {
-  let top: ReturnType<typeof upperSurface>;
-  for (const { pose, shape, bounds } of rows) {
-    const { min, max } = bounds;
-    if (
-      min.x > station.x ||
-      station.x > max.x ||
-      min.z > station.z ||
-      station.z > max.z
-    )
-      continue;
-    const nearest: ReturnType<
-      typeof AutoMovieEnginePhysics.preparePhysicalShapeNearest
-    > = AutoMovieEnginePhysics.preparePhysicalShapeNearest(shape);
-    for (
-      let y = max.y + SEATED_ANKLE_CROSS_SURFACE_PRECISION;
-      y >= min.y;
-    ) {
-      const point = { ...station, y };
-      const result = nearest(pose, point, point);
-      if (result.distance <= SEATED_ANKLE_CROSS_SURFACE_PRECISION) {
-        if (result.normal.y > 0 && (top === undefined || y > top.y))
-          top = { y, normal: result.normal };
-        break;
-      }
-      y -= result.distance;
-    }
-  }
-  return top;
-}
-
-function* liftedAbove(
-  end: ISeatedAnkleCrossLegPose,
-  contactY: number,
-  height: number,
-  admits: (leg: ISeatedAnkleCrossLegPose) => boolean,
-  ankleY: (leg: ISeatedAnkleCrossLegPose) => number,
-): Generator<ISeatedAnkleCrossLegPose> {
-  // Move over the carrying leg with the shin already in its landing
-  // orientation. Try the first half-outline of lift, then the full outline
-  // and the highest in-range point on the same hinge arc. Admit each path
-  // separately with the exact swept bound.
-  const origin = end.hip.flexion ?? 0;
-  for (const sign of [1, -1]) {
-    let highest = contactY;
-    let highestPose: ISeatedAnkleCrossLegPose | undefined;
-    let yielded: ISeatedAnkleCrossLegPose | undefined;
-    let cleared = false;
-    for (
-      let amount = AutoMovieEngineHingedArmSwivel.STEP;
-      amount <= 180;
-      amount += AutoMovieEngineHingedArmSwivel.STEP
-    ) {
-      const over: ISeatedAnkleCrossLegPose = {
-        ...end,
-        hip: { ...end.hip, flexion: origin + sign * amount },
-      };
-      if (!admits(over)) break;
-      const y = ankleY(over);
-      if (y <= highest) break;
-      highest = y;
-      highestPose = over;
-      if (
-        !cleared &&
-        y >= contactY + (yielded === undefined ? height / 2 : height)
-      ) {
-        yielded = over;
-        cleared = y >= contactY + height;
-        yield over;
-      }
-    }
-    if (yielded !== undefined && highestPose !== undefined && highestPose !== yielded)
-      yield highestPose;
-  }
-}
-
-interface IReading {
-  moving: ISeatedAnkleCrossShape[];
-  ankle: IAutoMovieVector3;
-  order: number;
-}
-
-/**
- * The record of `IUpperSurfaceResult`'s site.
- */
-type IUpperSurfaceResult = { y: number; normal: IAutoMovieVector3 };

@@ -3,10 +3,11 @@ import type {
   IAutoMovieMotionHumanProp,
 } from "@automovie/interface";
 import { prepareHumanObjectActiveTravel } from "./prepareHumanObjectActiveTravel";
+import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 
 /** Pose a driven prop only at a time with a travel state. */
 export function prepareDrivenHumanObject(
-  self: IAutoMovieMotionHumanPerformanceState,
+  self: IHumanPerformanceState,
   prop: IAutoMovieMotionHumanProp,
 ): (t: number) => IAutoMovieMotionHumanProp.IPosed | undefined {
   if (prop.articulate === undefined) return (): undefined => undefined;

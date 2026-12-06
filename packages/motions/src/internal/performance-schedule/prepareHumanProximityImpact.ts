@@ -1,7 +1,6 @@
 import { AutoMovieEngineMotionBound } from "@automovie/engine";
 import type {
   IAutoMovieIntent,
-  IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanSegment,
   IAutoMovieMotionInterval,
   IAutoMoviePhysicalShapeSphere,
@@ -13,13 +12,14 @@ import { findHumanPerson } from "../action-placement";
 import { prepareHumanDisplaySpeed } from "../human-performance-reading/display/prepareHumanDisplaySpeed";
 import { prepareRotatingHumanProximityPath } from "./prepareRotatingHumanProximityPath";
 import { REACTION as HUMAN_PERCEPTION_REACTION } from "../law/human-perception/REACTION";
+import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 
 /**
  * Bind proximity for a certified pelvis point against a world point or a
  * placed partner that holds over the perceived window.
  */
 export function prepareHumanProximityImpact(
-  self: IAutoMovieMotionHumanPerformanceState,
+  self: IHumanPerformanceState,
   person: IAutoMovieMotionHumanSegment.IPerson,
   segment: IAutoMovieMotionHumanSegment,
   cut: IAutoMovieIntent.IProximity,

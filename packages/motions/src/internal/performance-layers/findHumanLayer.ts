@@ -1,8 +1,9 @@
 import type { IAutoMovieMotionHumanPerformanceState } from "@automovie/interface";
+import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 
 /** Read the declared layer named by an anchor after its cue list is initialized. */
 export function findHumanLayer(
-  self: Pick<IAutoMovieMotionHumanPerformanceState, "layered">,
+  self: Pick<IHumanPerformanceState, "layered">,
   anchor: string,
 ): IAutoMovieMotionHumanPerformanceState.ILayerState | undefined {
   return self.layered

@@ -63,7 +63,7 @@ export function prepareBaseCrawlDescent<Instant extends string>(
   const start: number = phases.time(props.start);
   const palms: number = phases.time(props.palms);
   const end: number = phases.time(props.end);
-  if (!(0 <= start && start < palms && palms < end && end <= phases.end))
+  if (start < 0 || palms <= start || end <= palms || phases.end < end)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "palms",

@@ -6,6 +6,7 @@ import type {
 
 import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";
 import { prepareHumanFootPlacedHeight } from "./prepareHumanFootPlacedHeight";
+import type { PrepareHumanFootHeightArticulatedPoint } from "./PrepareHumanFootHeightArticulatedPoint";
 
 /**
  * Bind unchanged body/socket geometry once; each actual toe angle creates one
@@ -25,10 +26,3 @@ export function prepareHumanArticulatedFootHeight(
   ): ((foot: IAutoMovieMotionHumanFoot.IPlacement) => number) =>
     prepareHumanFootPlacedHeight(offset(toes));
 }
-
-type PrepareHumanFootHeightArticulatedPoint =
-  | "heel"
-  | "ball"
-  | "toe"
-  | "sole"
-  | "mtp";

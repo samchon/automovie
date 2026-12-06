@@ -38,6 +38,7 @@ import { prepareBaseEntryGrip } from "../grasp/prepareBaseEntryGrip";
 import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
 import { readHumanFrameProp } from "../reference-frames/readHumanFrameProp";
 import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
+import { UP } from "../reference-frames/UP";
 
 /**
  * Prepare continuous support transfers on stationary named overhead holds.
@@ -331,5 +332,4 @@ function firstHand(context: IAutoMovieMotionHumanActionContext, first: IHandhold
 
 }
 
-const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
 const ACROSS: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };

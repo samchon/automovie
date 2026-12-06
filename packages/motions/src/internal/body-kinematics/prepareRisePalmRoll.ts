@@ -19,6 +19,7 @@ import { prepareResolveHumanPosture } from "./prepareResolveHumanPosture";
 import { prepareSeatedPairDepth } from "../seated-placement/prepareSeatedPairDepth";
 import { prepareFrame as humanHandPrepareFrame } from "../hand-placement/human-hand/prepareFrame";
 import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
+import type { IRoll } from "./prepare-rise-palm-roll/IRoll";
 
 /**
  * At seat-off, let a loaded palm turn in its tangent plane where its forearm
@@ -104,27 +105,4 @@ export function prepareRisePalmRoll(
     }
     return { ...posture, limbs };
   };
-}
-
-/**
- * A loaded palm's fixed tangent turn and actual hand-local contact frame.
- */
-interface IRoll {
-  /**
-   * The arm that needs forearm clearance.
-   */
-  limb: `${AutoMovieHumanSide}Arm`;
-  /**
-   * The tangent-plane rotation from fingers toward the projected forearm,
-   * degrees.
-   */
-  angle: number;
-  /**
-   * The material frame that stays on its site when the wrist turns.
-   */
-  palm: IAutoMovieMotionHumanHand.IFrame;
-  /**
-   * The turn about the palm's normal by an angle, degrees.
-   */
-  turn: ReturnType<typeof AutoMovieEngineQuaternion.prepareAxisAngle>;
 }

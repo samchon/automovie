@@ -8,6 +8,9 @@ import type {
 } from "@automovie/interface";
 
 import { humanCarriedCouplingSeatMean } from "./humanCarriedCouplingSeatMean";
+import type {
+  IPlacedSeat,
+} from "./prepare-human-carried-coupling-seat-stand/IPlacedSeat";
 
 /**
  * Where a second bearer stands so its locks carry their borne regions:
@@ -41,13 +44,4 @@ export function prepareHumanCarriedCouplingSeatStand(): (
       ),
     };
   };
-}
-
-/**
- * A lock of the second bearer: its borne region's world point and its palm's
- * place.
- */
-interface IPlacedSeat {
-  placed: IAutoMovieVector3;
-  point: IAutoMovieVector3;
 }

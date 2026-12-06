@@ -1,86 +1,11 @@
-import {
-  AutoMovieEngineKeyframeSearch,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineMotionCycle,
-  AutoMovieEngineMotionProfile,
-} from "@automovie/engine";
-import type {
-  IAutoMovieArticulatedRigReader,
-  IAutoMovieMotionCycle,
-  IAutoMovieMotionEntityPlan,
-  IAutoMovieMotionPose,
-  IAutoMovieMotionProfile,
-  IAutoMovieMotionProp,
-} from "@automovie/interface";
-import { prepareMonotoneInverse } from "../../nonhuman-transport/prepareMonotoneInverse";
-
-/** One planned track and the profile it plans. */
-interface IPlanned {
-  start: number;
-  plan: IAutoMovieMotionProfile.IPlan;
-  profile: IAutoMovieMotionProfile;
-
-  /** A pendulum's period, seconds. */
-  period: number | undefined;
-}
-
-/** Poses read between consecutive track ends. */
-const GRID: number = 32;
-
-/**
- * The second a profile's value has settled for the rig's check: its end, or
- * for a closer that never settles the second `e^-64` of its way is left, and
- * for a pendulum one whole period, after which it repeats.
- */
-function settled(entry: IPlanned): number {
-  const { profile, plan }: IPlanned = entry;
-  if (profile.type === "pendulum") return plan.start + entry.period!;
-  if (profile.type === "damped")
-    return plan.start + 64 / (2 * Math.PI * profile.frequency);
-  return plan.end;
-}
-
-/**
- * The relative tolerance of a join between a link's tracks: the profiles land
- * on their end values to rounding, so a join is exact to a few ulps.
- */
-const JOIN: number = 1e-9;
-
-/**
- * The first second a profile reaches a value, inside the window where it moves
- * one way: its whole move, or a pendulum's first half swing.
- */
-function launch(
-  profile: IAutoMovieMotionProfile,
-  plan: IAutoMovieMotionProfile.IPlan,
-  period: number | undefined,
-  value: number,
-): number {
-  const end: number =
-    profile.type === "pendulum"
-      ? plan.start + period! / 2
-      : profile.type === "damped"
-        ? // e^-64 of the way left: the closer has reached the value or never will.
-          plan.start + 64 / (2 * Math.PI * profile.frequency)
-        : plan.end;
-  const first: number = plan.at(plan.start).value;
-  const last: number = plan.at(end).value;
-  // Measured along the direction the value moves, the profile never falls.
-  const sign: number = last >= first ? 1 : -1;
-  return prepareMonotoneInverse(
-    (t: number): number => sign * plan.at(t).value,
-    plan.start,
-    end,
-  )(sign * value);
-}
-
-/**
- * A moved link and its tracks in time order.
- */
-interface IMoved<Link extends string> {
-  link: Link;
-  list: IPlanned[];
-}
+import { AutoMovieEngineKeyframeSearch, AutoMovieEngineKinematics, AutoMovieEngineMotionCycle, AutoMovieEngineMotionProfile } from "@automovie/engine";
+import type { IAutoMovieArticulatedRigReader, IAutoMovieMotionCycle, IAutoMovieMotionEntityPlan, IAutoMovieMotionPose, IAutoMovieMotionProfile, IAutoMovieMotionProp } from "@automovie/interface";
+import type { IPlanned } from "./articulate-operations/IPlanned";
+import { GRID } from "./articulate-operations/GRID";
+import { settled } from "./articulate-operations/settled";
+import { JOIN } from "./articulate-operations/JOIN";
+import { launch } from "./articulate-operations/launch";
+import type { IMoved } from "./articulate-operations/IMoved";
 
 /**
  * Plan an entity's own joint movements.

@@ -21,6 +21,9 @@ import { prepareHumanBendEnclosureAt } from "../bend-enclosure/prepareHumanBendE
 import { prepareHumanBendEnclosureExcess } from "../bend-enclosure/prepareHumanBendEnclosureExcess";
 import { prepareHumanBendEnclosureMiddle } from "../bend-enclosure/prepareHumanBendEnclosureMiddle";
 import { prepareHumanBendEnclosureOuter } from "../bend-enclosure/prepareHumanBendEnclosureOuter";
+import type { ILifted } from "./ILifted";
+import { NONE } from "./NONE";
+import { prepareLifted } from "./prepareLifted";
 
 /**
  * Prepare the unmade-excess bound of one sweep.
@@ -295,13 +298,6 @@ interface IPointed {
 }
 
 /**
- * The reader of a branch no bound is certified on.
- */
-function NONE(): number {
-  return 0;
-}
-
-/**
  * The largest disagreement of a fitted value with the turn's own the premise
  * admits: rounding of the quaternion products, far below what moves an angle by
  * `SLACK` at `FLOOR`.
@@ -400,22 +396,3 @@ function prepareCharted(
 
 /** An axis's least excess over an enclosed arc. */
 type ICharted = (rig: IHumanBendEnclosureInterval) => number;
-
-/** A rest-relative interval as clinical degrees. */
-type ILifted = (rig: IHumanBendEnclosureInterval) => IHumanBendEnclosureInterval;
-
-/**
- * Prepare a rest-relative interval as clinical degrees, `sign · rig + neutral`,
- * ordered.
- */
-function prepareLifted(frame: IAutoMovieAxisFrame | undefined): ILifted {
-  if (frame === undefined)
-    return (rig: IHumanBendEnclosureInterval): IHumanBendEnclosureInterval =>
-      rig;
-  const { sign, neutral } = frame;
-  return (rig: IHumanBendEnclosureInterval): IHumanBendEnclosureInterval => {
-    const first: number = sign * rig[0] + neutral;
-    const second: number = sign * rig[1] + neutral;
-    return [Math.min(first, second), Math.max(first, second)];
-  };
-}

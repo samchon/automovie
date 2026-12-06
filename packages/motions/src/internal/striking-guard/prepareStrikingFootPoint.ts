@@ -1,12 +1,19 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanFoot,
   IAutoMovieQuaternion,
 } from "@automovie/interface";
-
-import { prepareHumanFootPoint } from "../dance-choreography/prepareHumanFootPoint";
+import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import {
+  prepareHumanFootPoint,
+} from "../dance-choreography/prepareHumanFootPoint";
+import {
+  FOOT_POINT_DEGREES,
+} from "./prepare-striking-foot-point/FOOT_POINT_DEGREES";
+import {
+  liftStrikingFootPoint,
+} from "./prepare-striking-foot-point/liftStrikingFootPoint";
 
 /**
  * A stepping foot pointed in the air: its toes turned down by `POINT` degrees
@@ -48,23 +55,5 @@ export function prepareStrikingFootPoint(
       pitch(FOOT_POINT_DEGREES * bump),
     );
     return liftStrikingFootPoint(placement, pointed, toe);
-  };
-}
-
-const FOOT_POINT_DEGREES: number = 25;
-
-function liftStrikingFootPoint(
-  placement: IAutoMovieMotionHumanFoot.IPlacement,
-  pointed: IAutoMovieQuaternion,
-  toe: (attitude: IAutoMovieQuaternion) => number,
-): IAutoMovieMotionHumanFoot.IPlacement {
-  return {
-    ankle: {
-      ...placement.ankle,
-      y:
-        placement.ankle.y +
-        Math.max(0, toe(placement.rotation) - toe(pointed)),
-    },
-    rotation: pointed,
   };
 }

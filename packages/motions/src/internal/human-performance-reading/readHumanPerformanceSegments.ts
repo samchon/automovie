@@ -1,8 +1,8 @@
 import type {
-  IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanSegment,
 } from "@automovie/interface";
 import { readHumanPerformancePerson } from "./readHumanPerformancePerson";
+import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 
 /**
  * A person's placed actions, in order.
@@ -10,7 +10,7 @@ import { readHumanPerformancePerson } from "./readHumanPerformancePerson";
  * Returns: The segments.
  */
 export function readHumanPerformanceSegments(
-  self: IAutoMovieMotionHumanPerformanceState,
+  self: IHumanPerformanceState,
   subject: string,
 ): readonly IAutoMovieMotionHumanSegment[] {
   return readHumanPerformancePerson(self, subject).segments;

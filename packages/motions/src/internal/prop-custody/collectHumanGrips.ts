@@ -8,6 +8,7 @@ import type {
 
 import type { IHumanPersonGripSources } from "./IHumanPersonGripSources";
 import { readHumanGripSources } from "./readHumanGripSources";
+import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 
 type Grip = IAutoMovieMotionHumanPerformanceState.IGrip;
 
@@ -18,7 +19,7 @@ type Grip = IAutoMovieMotionHumanPerformanceState.IGrip;
  * once for the whole placed cast (`indexHumanGripSources`).
  */
 export function collectHumanGrips(
-  self: Pick<IAutoMovieMotionHumanPerformanceState, "people">,
+  self: Pick<IHumanPerformanceState, "people">,
   subject: string,
   definition: IAutoMovieMotionHumanProp | undefined,
   rebind?: (() => void)[],

@@ -29,6 +29,8 @@ import * as humanFrameScope from "./humanFrameScope";
 import { prepareHumanBeneath } from "./prepareHumanBeneath";
 import { prepareHumanFrame } from "./prepareHumanFrame";
 import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
+import { ORIGIN } from "./ORIGIN";
+import { ZERO } from "./ZERO";
 
 /**
  * Fit a fixed-length hinged pole between its plant and the displayed top grip.
@@ -203,7 +205,7 @@ export function prepareCustodyBend<Instant extends string>(
       ...humanCustodyGrip(side, prop, 0, 1),
       inHand(ratio, shown, shownAt): IAutoMovieRigidTransform {
         const t: number = ratio * phases.end;
-        if (t < start) return IDENTITY;
+        if (t < start) return ORIGIN;
         const time: number = Math.min(end, t);
         const hand: IAutoMovieRigidTransform =
           (t <= end ? shown : shownAt?.(filmEnd)) ?? grip(time);
@@ -267,7 +269,3 @@ function trackTimes(track: IAutoMovieMotionHumanPreparedTrack): readonly number[
       return [track.start, track.end];
   }
 }
-
-const ZERO: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-const IDENTITY: IAutoMovieRigidTransform =
-  { position: ZERO, rotation: AutoMovieEngineQuaternion.identity() };

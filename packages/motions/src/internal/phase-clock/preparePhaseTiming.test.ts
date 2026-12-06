@@ -1,53 +1,162 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import { AutoMovieEngineMotionCycle } from "@automovie/engine";
+import type {
+  IAutoMovieMotionClock,
+  IAutoMovieMotionCycle,
+  IAutoMovieMotionEntityReader,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
+import assert from "node:assert/strict";
+import { test } from "node:test";
 
-import { placePinnedPhaseDurations } from "./placePinnedPhaseDurations";
+import { humanFixtureBody } from "../../../../../test/src/features/internal/fixtures/humanFixtureBody";
+import { motionActionContext } from "../../../../../test/src/features/internal/motionActionContext";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { ORIGIN } from "../reference-frames/ORIGIN";
+import type { IPhaseTimingAxis } from "./IPhaseTimingAxis";
+import type { IPhaseTimingLayout } from "./IPhaseTimingLayout";
+import { motionClock } from "./motionClock";
+import { preparePhaseTiming } from "./preparePhaseTiming";
 
-test("subtracts the accumulated stretched time at each fixed ending", () => {
-  const result = placePinnedPhaseDurations(
-    {
-      spans: [
-        { opening: "start", duration: 0.1 },
-        { opening: "first", index: 0 },
-        { opening: "held", index: 1 },
-        { opening: "last", index: 2 },
-      ],
-      modifiers: { tempo: 1.25, hold: 0.75 },
-      manner: { holds: ["held", "first"], fixed: ["first", "last"] },
-    },
-    [0.3, 0.3, 0.7],
-    new Map([[0, 0.3], [2, 0.7]]),
-  );
-  // The first pin opens at 0.125 s. The hold then adds 0.225 s before the last pin.
-  assert.deepEqual(result, [0.175, 0.3, 0.17499999999999993]);
+/** A still entity `wheel` whose cycle `turn` takes one second from film second 0. */
+const WHEEL: IAutoMovieMotionEntityReader = {
+  entity: "wheel",
+  root: (): IAutoMovieRigidTransform => ORIGIN,
+  link: () => (): IAutoMovieRigidTransform => ORIGIN,
+  site: () => (): IAutoMovieRigidTransform => ORIGIN,
+  segment: () => (): IAutoMovieRigidTransform => ORIGIN,
+  rate: () => () => null,
+  cycle: (): IAutoMovieMotionCycle =>
+    AutoMovieEngineMotionCycle.prepareFromTime({ name: "turn", start: 0, frequency: 1 }),
+  instant: (): undefined => undefined,
+  claims: () => [],
+  restsThrough: (): boolean => false,
+};
+
+const context: IAutoMovieMotionHumanActionContext = {
+  ...motionActionContext(await humanFixtureBody("m-average"), {}),
+  entity: (): IAutoMovieMotionEntityReader => WHEEL,
+};
+
+/** The phases open at the clock's start, then at `b`. */
+const OPENINGS: readonly string[] = ["start", "b"];
+
+/** A clock of two phases opening at `start` and `b`, recording every build. */
+function builder(builds: number[][]): (durations: readonly number[]) => IAutoMovieMotionClock {
+  return (durations: readonly number[]): IAutoMovieMotionClock => {
+    builds.push([...durations]);
+    return motionClock(durations[0]! + durations[1]!, [{ name: "b", time: durations[0]! }]);
+  };
+}
+
+function axes(...lengths: IPhaseTimingAxis["length"][]): IPhaseTimingAxis[] {
+  return lengths.map((length, i: number): IPhaseTimingAxis => ({
+    opening: OPENINGS[i]!,
+    axis: `phases[${i}].length`,
+    length,
+  }));
+}
+
+/** The two phases laid out as they stand, at the occurrence's own speed. */
+const LAYOUT = (): IPhaseTimingLayout => ({
+  spans: [
+    { opening: "start", index: 0 },
+    { opening: "b", index: 1 },
+  ],
+  modifiers: { tempo: 1, hold: 1 },
+  manner: {},
 });
 
-test("keeps coincident openings and zeroes a pin already behind the clock", () => {
-  const result = placePinnedPhaseDurations(
-    {
-      spans: [
-        { opening: "start", duration: 0 },
-        { opening: "lead", index: 0 },
-        { opening: "late", index: 1 },
-        { opening: "later", index: 2 },
-      ],
+test("builds one clock from phases of their own length", () => {
+  const builds: number[][] = [];
+  const { clock, uses } = preparePhaseTiming(context, axes(0.5, 1), builder(builds), LAYOUT);
+  assert.deepEqual(builds, [[0.5, 1]]);
+  assert.equal(clock.time("b"), 0.5);
+  assert.deepEqual(uses, []);
+});
+
+test("places pins against the layout once, when every anchor is a pin", () => {
+  const builds: number[][] = [];
+  preparePhaseTiming(context, axes(1, { type: "at", time: 1.5 }), builder(builds), LAYOUT);
+  // Phase b opens at 1 s and is pinned to end at 1.5 s.
+  assert.deepEqual(builds, [[1, 0.5]]);
+});
+
+test("refuses a pin its phase opens after", () => {
+  assert.throws(
+    (): unknown => preparePhaseTiming(context, axes(2, { type: "at", time: 1.5 }), builder([]), LAYOUT),
+    (error: unknown): boolean =>
+      error instanceof AutoMovieMotionHumanRefusal && error.axis === "phases[1].length",
+  );
+});
+
+test("remeasures a cycle span at the opening the earlier phases give it", () => {
+  const builds: number[][] = [];
+  preparePhaseTiming(
+    context,
+    axes(0.25, { type: "cycle", entity: "wheel", cycle: "turn", start: 0, end: 0.5 }),
+    builder(builds),
+    LAYOUT,
+  );
+  // Provisionally opened at 0 s, the span reads share 0 to 0.5: 0.5 s. Opened
+  // at 0.25 s, it waits for share 0 at 1 s and closes at 1.5 s: 1.25 s.
+  assert.deepEqual(builds, [
+    [0.25, 0.5],
+    [0.25, 1.25],
+  ]);
+});
+
+test("lays twelve chained cycle spans out with two clock builds", () => {
+  // Twelve phases each close the wheel's next half turn: the first opens at
+  // 0 s and lasts 0.5 s, every later one opens at a half turn, waits for the
+  // next whole turn and closes half a turn after it, 1 s. A rebuilt clock per
+  // remeasuring pass would build up to thirteen clocks.
+  const names: readonly string[] = Array.from(
+    { length: 12 },
+    (_: unknown, i: number): string => (i === 0 ? "start" : `p${i}`),
+  );
+  const builds: number[][] = [];
+  const { clock } = preparePhaseTiming(
+    context,
+    names.map(
+      (opening: string, i: number): IPhaseTimingAxis => ({
+        opening,
+        axis: `phases[${i}].length`,
+        length: { type: "cycle", entity: "wheel", cycle: "turn", start: 0, end: 0.5 },
+      }),
+    ),
+    (durations: readonly number[]): IAutoMovieMotionClock => {
+      builds.push([...durations]);
+      let time: number = 0;
+      const instants: { name: string; time: number }[] = [];
+      durations.forEach((duration: number, i: number): void => {
+        if (i !== 0) instants.push({ name: names[i]!, time });
+        time += duration;
+      });
+      return motionClock(time, instants);
+    },
+    (): IPhaseTimingLayout => ({
+      spans: names.map((opening: string, index: number) => ({ opening, index })),
       modifiers: { tempo: 1, hold: 1 },
       manner: {},
-    },
-    [0.75, 0.5, 1.25],
-    new Map([[1, 0.5], [2, 1.25]]),
+    }),
   );
-  assert.deepEqual(result, [0.75, 0, 0.5]);
+  assert.deepEqual(builds, [
+    Array.from({ length: 12 }, (): number => 0.5),
+    Array.from({ length: 12 }, (_: unknown, i: number): number => (i === 0 ? 0.5 : 1)),
+  ]);
+  assert.equal(clock.time("p11"), 10.5);
+  assert.equal(clock.end, 11.5);
 });
 
-test("leaves exceptional provisional arithmetic to the ordinary clock admission", () => {
-  const layout = {
-    spans: [{ opening: "pin", index: 0 }],
-    modifiers: { tempo: 1, hold: 1 },
-    manner: {},
-  };
-  assert.equal(placePinnedPhaseDurations(layout, [0], new Map([[0, 0]])), undefined);
-  assert.equal(
-    placePinnedPhaseDurations(layout, [Infinity], new Map([[0, Infinity]])),
-    undefined,
+test("stops remeasuring once the anchors no longer change", () => {
+  const builds: number[][] = [];
+  preparePhaseTiming(
+    context,
+    axes({ type: "cycle", entity: "wheel", cycle: "turn", start: 0, end: 0.5 }, 1),
+    builder(builds),
+    LAYOUT,
   );
+  // The span opens at 0 s either way.
+  assert.deepEqual(builds, [[0.5, 1]]);
 });

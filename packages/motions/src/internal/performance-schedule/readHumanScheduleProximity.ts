@@ -7,7 +7,6 @@ import {
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieIntent,
-  IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanSegment,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -20,13 +19,14 @@ import {
 import { prepareHumanProximityImpact } from "./prepareHumanProximityImpact";
 import { HUMAN_SCHEDULE_CUT_TOLERANCE } from "./HUMAN_SCHEDULE_CUT_TOLERANCE";
 import type { IHumanScheduleActiveSpan } from "./IHumanScheduleActiveSpan";
+import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 
 /**
  * Find the first reached share using certified display paths or measured
  * 24 Hz brackets. Read the closing endpoint separately when required.
  */
 export function readHumanScheduleProximity(
-  self: IAutoMovieMotionHumanPerformanceState,
+  self: IHumanPerformanceState,
   intent: IAutoMovieIntent,
   placed: IHumanScheduleActiveSpan,
   additionalDisplay: (subject: string) => boolean,

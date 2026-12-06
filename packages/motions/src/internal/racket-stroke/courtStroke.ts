@@ -1,12 +1,7 @@
-import {
-  AutoMovieEngineGravity,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionClock,
-  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanArmPlanned,
   IAutoMovieMotionHumanFoot,
@@ -17,32 +12,57 @@ import type {
   IAutoMovieMotionManner,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { composeMotionHumanAction } from "../phase-clock/composeMotionHumanAction";
+import type { CourtStrokeKind } from "./CourtStrokeKind";
+import type { CourtStrokeOffset } from "./CourtStrokeOffset";
+import type { ICourtStrokeProfile } from "./ICourtStrokeProfile";
+import {
+  AutoMovieEngineGravity,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import {
+  composeMotionHumanAction,
+} from "../phase-clock/composeMotionHumanAction";
 import { humanArmCarryCarried } from "../arm-trajectory/humanArmCarryCarried";
 import { humanBaseStill } from "../stance-preparation/humanBaseStill";
 import { humanPlacedArm } from "../arm-trajectory/humanPlacedArm";
 import { motionClock } from "../phase-clock/motionClock";
 import { motionManner } from "../phase-clock/motionManner";
 import { motionMannerTime } from "../phase-clock/motionMannerTime";
-import { prepareHumanArmAnglesAngles } from "../arm-placement/prepareHumanArmAnglesAngles";
-import { prepareHumanPlacedJoint } from "../martial-forms/prepareHumanPlacedJoint";
-import { prepareHumanPlacedShoulders } from "../body-placement/prepareHumanPlacedShoulders";
-import { prepareLiveHumanLegGoal as prepareHumanLegGoal } from "../pool-transitions/prepareLiveHumanLegGoal";
-import { prepareMotionClock } from "../floor-support/kneeling/prepareMotionClock";
-import { prepareMotionClockThrough } from "../authored-motion-timing/prepareMotionClockThrough";
+import {
+  prepareHumanArmAnglesAngles,
+} from "../arm-placement/prepareHumanArmAnglesAngles";
+import {
+  prepareHumanPlacedJoint,
+} from "../martial-forms/prepareHumanPlacedJoint";
+import {
+  prepareHumanPlacedShoulders,
+} from "../body-placement/prepareHumanPlacedShoulders";
+import {
+  prepareLiveHumanLegGoal as prepareHumanLegGoal,
+} from "../pool-transitions/prepareLiveHumanLegGoal";
+import {
+  prepareMotionClock,
+} from "../floor-support/kneeling/prepareMotionClock";
+import {
+  prepareMotionClockThrough,
+} from "../authored-motion-timing/prepareMotionClockThrough";
 import { prepareHumanFrame } from "../floor-support/crawl/prepareHumanFrame";
-import { prepareLowerHumanPosture } from "../body-kinematics/prepareLowerHumanPosture";
-import { prepareTurnedStrikingBlade } from "../striking-blade/prepareTurnedStrikingBlade";
+import {
+  prepareLowerHumanPosture,
+} from "../body-kinematics/prepareLowerHumanPosture";
+import {
+  prepareTurnedStrikingBlade,
+} from "../striking-blade/prepareTurnedStrikingBlade";
 import { readStrikingHeldGrips } from "../striking-held/readStrikingHeldGrips";
 import { readStrikingHeldProps } from "../striking-held/readStrikingHeldProps";
 import { courtStrokeFeet } from "./courtStrokeFeet";
 import { courtRacketWrist } from "./courtRacketWrist";
 import { readHeldRacket } from "./readHeldRacket";
-import type { CourtStrokeKind } from "./CourtStrokeKind";
-import type { CourtStrokeOffset } from "./CourtStrokeOffset";
-import type { ICourtStrokeProfile } from "./ICourtStrokeProfile";
 import { COURT_STROKE_PROFILES } from "./COURT_STROKE_PROFILES";
+import type { Context } from "./court-stroke/Context";
+import type { IOptions } from "./court-stroke/IOptions";
+import { REFERENCE_STATURE } from "./court-stroke/REFERENCE_STATURE";
+import { RACKET_CONTACT_HALF } from "./court-stroke/RACKET_CONTACT_HALF";
 
 /** Plan a stroke with a held racket or hand, including its footing and contact. */
 export function courtStroke(
@@ -469,40 +489,3 @@ export function courtStroke(
         holds: readStrikingHeldProps(context, tool),
       };
 }
-
-/**
- * The record of `IContext`'s site.
- */
-type IContext = {
-  side?: AutoMovieHumanSide;
-  manner?: IAutoMovieMotionManner;
-};
-
-/**
- * Which registered action inputs the court stroke reads.
- */
-type Context = IAutoMovieMotionHumanActionContext<IContext>;
-
-/**
- * Optional elected working point and held racket for a stroke.
- */
-interface IOptions {
-  /**
-   * Centre of the intended hand contact or racket face, world metres.
-   */
-  readonly contact?: IAutoMovieVector3;
-  /**
-   * Subject held in the hitting hand from a previous pickup.
-   */
-  readonly implement?: string;
-}
-
-/**
- * Reference stature for the profile's film-time values, metres.
- */
-const REFERENCE_STATURE: number = 1.75;
-
-/**
- * Half of the provisional racket contact window, in film seconds.
- */
-const RACKET_CONTACT_HALF: number = 0.018;

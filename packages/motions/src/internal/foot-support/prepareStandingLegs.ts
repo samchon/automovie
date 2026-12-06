@@ -32,12 +32,12 @@ export function prepareStandingLegs(
   root: IAutoMovieVector3,
   feet: Record<AutoMovieHumanSide, IAutoMovieVector3>,
 ) => IAutoMovieMotionHumanPosture["limbs"] {
-  const left: ReturnType<typeof prepareFoot> = prepareFoot(
+  const left: ReturnType<typeof prepareStandingLegGoal> = prepareStandingLegGoal(
     body.rest[AutoMovieEngineBoneIndex.leftLowerLeg]!,
     prepareHumanFootOffset(body, "left", "mtp")(),
     toeOut,
   );
-  const right: ReturnType<typeof prepareFoot> = prepareFoot(
+  const right: ReturnType<typeof prepareStandingLegGoal> = prepareStandingLegGoal(
     body.rest[AutoMovieEngineBoneIndex.rightLowerLeg]!,
     prepareHumanFootOffset(body, "right", "mtp")(),
     -toeOut,
@@ -56,7 +56,7 @@ export function prepareStandingLegs(
  * One side: its knee's rest place and body-local contact, then the heading's
  * rotation, then its goal under a root on an ankle.
  */
-function prepareFoot(
+function prepareStandingLegGoal(
   knee: IAutoMovieVector3,
   contact: IAutoMovieVector3,
   turn: number,

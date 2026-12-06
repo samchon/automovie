@@ -38,17 +38,17 @@ export function preparePairedFloorSupport(
   const vector: ReturnType<typeof prepareHumanFitVariablesVector> =
     prepareHumanFitVariablesVector(HUMAN_FIT_VARIABLES_BODY);
   return (preferred, from, contacts, targets, bearing, merit) => {
-    const placed: readonly IPlaced[] = contacts.map(
-      (contact: IAutoMovieMotionHumanSupport.IContact, i: number): IPlaced => ({
+    const placed: readonly IPlacedContact[] = contacts.map(
+      (contact: IAutoMovieMotionHumanSupport.IContact, i: number): IPlacedContact => ({
         contact,
         target: targets[i]!,
       }),
     );
-    const feet: readonly IPlaced[] = placed.filter(
-      ({ contact }: IPlaced): boolean => contact.part.endsWith("Foot"),
+    const feet: readonly IPlacedContact[] = placed.filter(
+      ({ contact }: IPlacedContact): boolean => contact.part.endsWith("Foot"),
     );
-    const hands: readonly IPlaced[] = placed.filter(
-      ({ contact }: IPlaced): boolean => contact.part.endsWith("Hand"),
+    const hands: readonly IPlacedContact[] = placed.filter(
+      ({ contact }: IPlacedContact): boolean => contact.part.endsWith("Hand"),
     );
     if (
       feet.length !== 2 ||
@@ -57,9 +57,9 @@ export function preparePairedFloorSupport(
       feet[0]!.contact.part === feet[1]!.contact.part ||
       hands[0]!.contact.part === hands[1]!.contact.part ||
       feet.some(
-        ({ contact }: IPlaced): boolean => contact.target !== undefined,
+        ({ contact }: IPlacedContact): boolean => contact.target !== undefined,
       ) ||
-      hands.some(({ contact }: IPlaced): boolean => contact.target !== "on") ||
+      hands.some(({ contact }: IPlacedContact): boolean => contact.target !== "on") ||
       hands[0]!.contact.kind !== hands[1]!.contact.kind ||
       feet[0]!.contact.kind !== feet[1]!.contact.kind
     )
@@ -175,7 +175,7 @@ type Candidate = IAutoMovieMotionHumanPosture | undefined;
 /**
  * A contact and its target.
  */
-interface IPlaced {
+interface IPlacedContact {
   contact: IAutoMovieMotionHumanSupport.IContact;
   target: IAutoMovieMotionHumanBodyFitTypes.ITarget;
 }

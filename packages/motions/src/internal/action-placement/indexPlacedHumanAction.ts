@@ -1,20 +1,17 @@
 import type { IAutoMovieMotionHumanPerformanceState, IAutoMovieMotionHumanSegment } from "@automovie/interface";
 
+import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 import type { IHumanActionIndex } from "./IHumanActionIndex";
-import type { IHumanPerformanceIndex } from "./IHumanPerformanceIndex";
-import { getHumanPerformanceIndex } from "./getHumanPerformanceIndex";
 
 /** Index an admitted action according to placement order and role. */
 export function indexPlacedHumanAction(
-  state: IAutoMovieMotionHumanPerformanceState,
+  state: Pick<IHumanPerformanceState, "index">,
   person: IAutoMovieMotionHumanSegment.IPerson,
   segment: IAutoMovieMotionHumanSegment,
   riding: boolean,
   anchor: IAutoMovieMotionHumanPerformanceState.IPlacedSubject | undefined,
 ): void {
-  const index: IHumanPerformanceIndex | undefined =
-    getHumanPerformanceIndex(state);
-  if (index === undefined) return;
+  const { index } = state;
   let actions: IHumanActionIndex | undefined = index.actions.get(person);
   if (actions === undefined) {
     actions = {

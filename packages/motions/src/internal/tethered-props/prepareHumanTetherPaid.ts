@@ -8,10 +8,11 @@ import {
   prepareBeginHumanTether as prepareBegin,
 } from "./prepareBeginHumanTether";
 import { requireHumanTetherProp as prop } from "./requireHumanTetherProp";
+import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 
 /** Read driver travel after the tether's first active articulation. */
 export function prepareHumanTetherPaid(
-  self: IAutoMovieMotionHumanPerformanceState,
+  self: IHumanPerformanceState,
   length: IAutoMovieMotionHumanTetherDriven,
   tied: IAutoMovieMotionHumanPerformanceState.ITethered | undefined,
   owner: IAutoMovieMotionHumanProp = prop(self, length.articulation.prop),

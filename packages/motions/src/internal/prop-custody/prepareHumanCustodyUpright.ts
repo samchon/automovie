@@ -11,7 +11,7 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { HUMAN_CUSTODY_UP } from "./HUMAN_CUSTODY_UP";
+import { UP as HUMAN_CUSTODY_UP } from "../reference-frames/UP";
 import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
 
 /**

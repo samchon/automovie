@@ -17,6 +17,7 @@ import { preparePredict as strikingAimPreparePredict } from "../striking-target/
 import { STEP as STRIKING_AIM_STEP } from "../striking-target/striking-aim/STEP";
 import { track as strikingAimTrack } from "../striking-target/striking-aim/track";
 import { SHORTEST as STRIKING_AIM_SHORTEST } from "../striking-target/striking-aim/SHORTEST";
+import { ZERO } from "./ZERO";
 
 /** Bind committed aim and its optional delayed observations on action seconds. */
 export function prepareHumanWeaponStrikeTracking(
@@ -42,7 +43,7 @@ export function prepareHumanWeaponStrikeTracking(
         },
       },
       corrections: [],
-      displacement: (): IAutoMovieVector3 => ORIGIN,
+      displacement: (): IAutoMovieVector3 => ZERO,
       variations: [],
     };
 
@@ -57,7 +58,7 @@ export function prepareHumanWeaponStrikeTracking(
       step: STRIKING_AIM_STEP,
       shortest: STRIKING_AIM_SHORTEST,
     },
-    ORIGIN,
+    ZERO,
   );
   return {
     target: {
@@ -66,7 +67,7 @@ export function prepareHumanWeaponStrikeTracking(
     },
     corrections: tracker.units(time).filter(
       ({ displacement }: IAutoMovieSuperposeMinimumJerk.IUnit): boolean =>
-        !AutoMovieEngineVector3.equals(displacement, ORIGIN),
+        !AutoMovieEngineVector3.equals(displacement, ZERO),
     ),
     displacement: (): IAutoMovieVector3 =>
       AutoMovieEngineVector3.subtract(tracker.goal(time), tracker.planned),
@@ -80,5 +81,3 @@ interface ITrackedStrike {
   displacement(): IAutoMovieVector3;
   variations: readonly IAutoMovieMotionHumanVariation.IUse[];
 }
-
-const ORIGIN: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };

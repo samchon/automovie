@@ -1,18 +1,5 @@
-import {
-  AutoMovieEngineHingedArmSwivel,
-  AutoMovieEngineRomTolerance,
-} from "@automovie/engine";
-import type {
-  AutoMovieHumanLimb,
-  AutoMovieHumanSide,
-  IAutoMovieHumanLimbGoal,
-  IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanFoot,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanResolveHumanPosture,
-  IAutoMovieSwivelNear,
-  IAutoMovieSwivelSeed,
-} from "@automovie/interface";
+import { AutoMovieEngineHingedArmSwivel } from "@automovie/engine";
+import type { AutoMovieHumanLimb, AutoMovieHumanSide, IAutoMovieHumanLimbGoal, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanFoot, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanResolveHumanPosture, IAutoMovieSwivelNear, IAutoMovieSwivelSeed } from "@automovie/interface";
 import { HUMAN_ARM_PLANNED_STEP } from "../../arm-pose-planning/HUMAN_ARM_PLANNED_STEP";
 import { HUMAN_FOOT_BEARING } from "../../foot-support/HUMAN_FOOT_BEARING";
 import { prepareHumanFootSockets } from "../../foot-support/prepareHumanFootSockets";
@@ -29,6 +16,7 @@ import { HUMAN_SWUNG_LEG_LEGS } from "./HUMAN_SWUNG_LEG_LEGS";
 import { humanSwungLegBounds } from "./humanSwungLegBounds";
 import type { IHumanSwungLegLegField } from "./IHumanSwungLegLegField";
 import { prepareHumanSwungLegLegField } from "./prepareHumanSwungLegLegField";
+import { HUMAN_SWUNG_LEG_EDGE } from "./humanSwungLegWindow-operations/HUMAN_SWUNG_LEG_EDGE";
 
 /**
  * The keys of a swing whose world trajectory leaves the leg's range. The swing is
@@ -195,15 +183,3 @@ export function humanSwungLegWindow(
       : fits[fits.length - 1]!,
   };
 }
-
-/*
- * The frame grid a swing is scanned on, seconds: the display leg chain's
- * (`AutoMovieMotionHumanArmTrajectory.STEP`).
- */
-
-/**
- * How near a bound a fitted angle reads as pinned there, degrees: a tenth of
- * a degree, ten times the range table's own tolerance (`AutoMovieEngineRomTolerance`), so a
- * fit projected onto a bound is caught.
- */
-const HUMAN_SWUNG_LEG_EDGE: number = 10 * AutoMovieEngineRomTolerance;

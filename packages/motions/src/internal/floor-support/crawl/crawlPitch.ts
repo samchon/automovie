@@ -1,6 +1,5 @@
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMoviePose,
@@ -16,6 +15,8 @@ import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareCrawlRootForHips } from "./prepareCrawlRootForHips";
 import { CRAWL_MAX_TRUNK_PITCH } from "./CRAWL_MAX_TRUNK_PITCH";
 import { findCrawlTrunkPitch } from "./findCrawlTrunkPitch";
+import type { ICrawlPitchResult } from "./crawl-pitch/ICrawlPitchResult";
+import { MEASURED } from "./crawl-pitch/MEASURED";
 
 /**
  * Solve the crawl's trunk pitch with the hip joints at a fixed world point and
@@ -73,18 +74,3 @@ export function crawlPitch(
   });
   return { pitch, bones: at(pitch) };
 }
-
-/**
- * The record of `ICrawlPitchResult`'s site.
- */
-type ICrawlPitchResult = { pitch: number; bones: IAutoMovieResolvedBones };
-
-/**
- * The residual's shoulders and the downstream nominal hip places.
- */
-const MEASURED: readonly AutoMovieHumanoidBone[] = [
-  "leftUpperArm",
-  "rightUpperArm",
-  "leftUpperLeg",
-  "rightUpperLeg",
-];

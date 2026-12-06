@@ -54,6 +54,7 @@ export function prepareHumanArmSeedInstant(
           ...(arm.grasp === undefined ? {} : { grasp: arm.grasp }),
           ...(arm.guess === undefined ? {} : { guess: arm.guess }),
           ...(arm.anchor === undefined ? {} : { anchor: arm.anchor }),
+          ...(arm.held === undefined ? {} : { held: arm.held }),
           sites: around.map(
             (
               j: number,

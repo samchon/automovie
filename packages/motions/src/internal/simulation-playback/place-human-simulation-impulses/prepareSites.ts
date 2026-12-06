@@ -1,20 +1,11 @@
-import {
-  AutoMovieEngineKinematics,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
-import type {
-  AutoMovieHumanoidBone,
-  IAutoMovieMotionHumanForce,
-  IAutoMovieMotionHumanImpulse,
-  IAutoMovieMotionHumanPerformance,
-  IAutoMovieHumanoidSurfaces,
-  IAutoMovieResolvedBone,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { IAutoMovieMotionHumanForce, AutoMovieHumanoidBone } from "@automovie/interface";
 
 import type { IClock } from "./IClock";
 import type { IImpulseSite } from "./IImpulseSite";
+import type { IPerformer } from "./prepare-sites/IPerformer";
+import type { ISites } from "./prepare-sites/ISites";
+import type { IFrameDemands } from "./prepare-sites/IFrameDemands";
+import { bindSite } from "./prepare-sites/bindSite";
 
 /** Bind impulse sites on the fixed grid and group their bone demand by sample. */
 export function prepareSites(
@@ -54,53 +45,4 @@ export function prepareSites(
     bones.add(site.bone);
   }
   return { sites, demands };
-}
-
-/** Resolve the same site bone for row demand and for world-space placement. */
-function bindSite(
-  force: IAutoMovieMotionHumanImpulse,
-  { displayed }: IPerformer,
-  place: number,
-  step: number,
-): IImpulseSite {
-  const { at }: IAutoMovieMotionHumanImpulse = force;
-  if (at.type === "region") {
-    const region: IAutoMovieHumanoidSurfaces.IFrame =
-      displayed.body.surfaces.regions[at.region];
-    const resolve: ReturnType<
-      typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace
-    > =
-      AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(region);
-    return {
-      force,
-      place,
-      step,
-      bone: region.bone,
-      point: (frame: IAutoMovieResolvedBone): IAutoMovieVector3 =>
-        resolve(frame).point,
-    };
-  }
-  return {
-    force,
-    place,
-    step,
-    bone: at.bone,
-    point: (frame: IAutoMovieResolvedBone): IAutoMovieVector3 =>
-      AutoMovieEngineVector3.add(
-        frame.worldPosition,
-        AutoMovieEngineQuaternion.rotateVector(frame.worldRotation, at.point),
-      ),
-  };
-}
-
-interface IPerformer {
-  subject: string;
-  displayed: Pick<IAutoMovieMotionHumanPerformance.IDisplayedPerformer, "body">;
-}
-
-type IFrameDemands = Map<number, Set<AutoMovieHumanoidBone>>;
-
-interface ISites {
-  sites: readonly IImpulseSite[];
-  demands: readonly ReadonlyMap<number, ReadonlySet<AutoMovieHumanoidBone>>[];
 }

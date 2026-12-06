@@ -1,0 +1,72 @@
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPose,
+  IAutoMovieMotionHumanBodyFitTypes,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+  IAutoMovieMotionHumanHand,
+} from "@automovie/interface";
+import { prepareHumanFrame } from "../../reference-frames/prepareHumanFrame";
+import { prepareHumanFootOffset } from "../../jump/prepareHumanFootOffset";
+import {
+  prepareOffset as humanHandPrepareOffset,
+} from "../../hand-placement/human-hand/prepareOffset";
+
+/**
+ * A fit's hold as the body fit's target: the effector's contact point on its
+ * bone, held at the hold frame's origin on every axis the hold does not let
+ * slide; a foot turned to the frame, a hand's surface facing into it.
+ */
+export function fitTarget(
+  context: IAutoMovieMotionHumanActionContext,
+  hold: IAutoMovieMotionHumanPose.IFitHold,
+  hands: IAutoMovieMotionHumanPose.IFit["hands"],
+): IAutoMovieMotionHumanBodyFitTypes.ITarget {
+  const frame: IAutoMovieRigidTransform = prepareHumanFrame(
+    context,
+    hold.target,
+  )().at(0);
+  const slide: readonly ("x" | "y" | "z")[] = hold.slide ?? [];
+  const axes: ("x" | "y" | "z")[] = (["x", "y", "z"] as const).filter(
+    (axis: "x" | "y" | "z"): boolean => !slide.includes(axis),
+  );
+  const origin: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+  const effector: IAutoMovieMotionHumanPose.IFitHold["effector"] = hold.effector;
+  const left: boolean = effector.side === "left";
+  if (effector.type === "foot")
+    return {
+      bone: left ? "leftFoot" : "rightFoot",
+      point: prepareHumanFootOffset(
+        context.body,
+        effector.side,
+        effector.point ?? "sole",
+      )(),
+      frame,
+      goal: origin,
+      axes,
+      rotation: { x: 0, y: 0, z: 0, w: 1 },
+    };
+  if (effector.type === "hand") {
+    const surface: IAutoMovieMotionHumanHand.IFrame = humanHandPrepareOffset(
+      context.body,
+      effector.side,
+      effector.surface ?? "palm",
+      (left ? hands?.left : hands?.right) ?? "relaxed",
+    )();
+    return {
+      bone: left ? "leftHand" : "rightHand",
+      point: surface.point,
+      frame,
+      goal: origin,
+      axes,
+      // The surface's outward normal faces into the frame it presses on.
+      normal: { local: surface.normal, world: { x: 0, y: -1, z: 0 } },
+    };
+  }
+  return {
+    bone: left ? "leftLowerLeg" : "rightLowerLeg",
+    frame,
+    goal: origin,
+    axes,
+  };
+}

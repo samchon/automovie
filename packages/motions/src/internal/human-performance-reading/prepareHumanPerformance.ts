@@ -49,6 +49,7 @@ import { seat as humanPerformanceHoldSeat } from "../human-contact-windows/human
 import { prepareSweep as humanPropFlightPrepareSweep } from "./human-prop-flight/prepareSweep";
 import { preparePlaced as humanPerformanceHoldPreparePlaced } from "../human-contact-windows/human-performance-hold/preparePlaced";
 import { solve as humanPerformanceHitsSolve } from "../human-hit-resolution/human-performance-hits/solve";
+import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 
 /**
  * Prepare a resolved performance, each stage once: each prop's articulation
@@ -66,7 +67,7 @@ import { solve as humanPerformanceHitsSolve } from "../human-hit-resolution/huma
  * Returns: Every hit of the placed performance in time order.
  */
 export function prepareHumanPerformance(
-  self: IAutoMovieMotionHumanPerformanceState,
+  self: IHumanPerformanceState,
 ): readonly IAutoMovieInteractionEvent[] {
   for (const { tethered } of self.props)
     for (const tied of tethered)
@@ -191,7 +192,7 @@ interface IGripSeats {
 
 /** Register the grips of one flight before preparing the next launch. */
 function prepareFlightGripSeats(
-  self: IAutoMovieMotionHumanPerformanceState,
+  self: IHumanPerformanceState,
   subject: string,
   grips: readonly IAutoMovieMotionHumanPerformanceState.IGrip[],
 ): ((flight: IAutoMovieMotionHumanPropFlight.IFlight) => void) | undefined {
@@ -221,7 +222,7 @@ function prepareFlightGripSeats(
 
 /** Place each exact set-down at the socket the receiving grip declares. */
 function placeGripArrivals(
-  self: IAutoMovieMotionHumanPerformanceState,
+  self: IHumanPerformanceState,
   prop: string,
   grips: readonly IAutoMovieMotionHumanPerformanceState.IGrip[],
 ): void {
@@ -244,7 +245,7 @@ function placeGripArrivals(
  * Have each action verify its contacts with other performers on what is
  * displayed.
  */
-function verify(self: IAutoMovieMotionHumanPerformanceState): void {
+function verify(self: IHumanPerformanceState): void {
   for (const person of self.people) {
     const { subject } = person.performer;
     function prepareBones(
@@ -289,7 +290,7 @@ function verify(self: IAutoMovieMotionHumanPerformanceState): void {
  * ends, is a knot of it.
  */
 function prepareHands(
-  self: IAutoMovieMotionHumanPerformanceState,
+  self: IHumanPerformanceState,
   held: readonly (readonly IAutoMovieMotionHumanPerformanceState.IGrip[])[],
 ): readonly boolean[] {
   const spans: IHandSpan[] = [];
@@ -337,7 +338,7 @@ function prepareHands(
  * a later action keeps the independent trajectory.
  */
 function followsDisplayedHand(
-  self: IAutoMovieMotionHumanPerformanceState,
+  self: IHumanPerformanceState,
   person: IAutoMovieMotionHumanSegment.IPerson,
   { side, start, end, grips, props }: IHandSpan,
 ): boolean {
@@ -406,7 +407,7 @@ function followsDisplayedHand(
  * zero fitted rates.
  */
 function prepareHand(
-  self: IAutoMovieMotionHumanPerformanceState,
+  self: IHumanPerformanceState,
   person: IAutoMovieMotionHumanSegment.IPerson,
   span: IHandSpan,
   displayed: boolean,

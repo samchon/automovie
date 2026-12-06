@@ -56,7 +56,7 @@ export function prepareAuthoredHumanTrunkCrouch<Instant extends string>(
     ["depth", typeof props.depth === "number" ? props.depth : 0],
     ["pitch", props.pitch],
   ] as const)
-    if (!(value >= 0))
+    if (value < 0)
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
         axis,

@@ -1,29 +1,12 @@
-import {
-  AutoMovieEngineConvexFracture,
-  AutoMovieEngineMotionBallistic,
-  AutoMovieEnginePhysicalProjectile,
-  type IAutoMovieEngineRefusal,
-} from "@automovie/engine";
-import type {
-  IAutoMovieMotionEntityPlan,
-  IAutoMovieMotionInterval,
-  IAutoMovieMotionPreparationSuccess,
-  IAutoMovieRigidTransform,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import { AutoMovieEngineMotionBallistic, AutoMovieEnginePhysicalProjectile, type IAutoMovieEngineRefusal } from "@automovie/engine";
+import type { IAutoMovieMotionEntityPlan, IAutoMovieMotionInterval, IAutoMovieMotionPreparationSuccess, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
 import type { AutoMovieMotionProp } from "../../../entity/AutoMovieMotionProp";
 import type { IFractureCapture } from "./IFractureCapture";
 import { fractureBottom } from "./fractureBottom";
 import { prepareFractureCapture } from "./prepareFractureCapture";
 import { prepareFractureFloor } from "./prepareFractureFloor";
 import { prepareFractureLeg } from "./prepareFractureLeg";
-
-/** One piece's first contact second and held reference height. */
-interface IFractureLanding {
-  readonly shard: AutoMovieEngineConvexFracture.IShard;
-  readonly time: number;
-  readonly height: number;
-}
+import type { IFractureLanding } from "./fractureSettle-operations/IFractureLanding";
 
 /**
  * Drop the staged pieces from rest and hold each one at its floor contact.

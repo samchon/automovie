@@ -1,8 +1,5 @@
-import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
-import type {
-  IAutoMovieMotionTrajectory,
-  IAutoMovieMotionVehicleDriveFailure,
-} from "@automovie/interface";
+import type { IAutoMovieMotionTrajectory, IAutoMovieMotionVehicleDriveFailure } from "@automovie/interface";
+import { prepareField } from "./admitVehicleForward-operations/prepareField";
 
 /**
  * A reversed stretch under a chain drive: a bicycle freewheels backward, so
@@ -28,23 +25,4 @@ export function admitVehicleForward(
       };
   }
   return null;
-}
-
-/**
- * The trajectory field a distance falls on: the leg whose span holds it, or the
- * samples of a timed trajectory.
- */
-function prepareField(
-  trajectory: IAutoMovieMotionTrajectory.IPlan,
-): (distance: number) => string {
-  if (trajectory.profile === null) return (): string => "trajectory.samples";
-  const spansBy: (distance: number) => number =
-    AutoMovieEngineKeyframeSearch.prepareFirstAfter(
-      trajectory.legSpans.length,
-      (at: number): number => trajectory.legSpans[at]!.from,
-    );
-  return (distance: number): string => {
-    const index: number = Math.max(0, spansBy(distance) - 1);
-    return `trajectory.legs[${index}].reverse`;
-  };
 }

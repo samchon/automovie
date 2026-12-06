@@ -1,5 +1,4 @@
 import {
-  AutoMovieEngineBoneIndex,
   AutoMovieEngineFilmTolerance,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -17,6 +16,8 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { preparePoseBones } from "./preparePoseBones";
 import { prepareResolveHumanPosture } from "./prepareResolveHumanPosture";
 import { prepareFrame as humanHandPrepareFrame } from "../hand-placement/human-hand/prepareFrame";
+import { KNEE } from "./prepare-admit-bend-brace/KNEE";
+import { THIGH } from "./prepare-admit-bend-brace/THIGH";
 
 /**
  * Admit a bend's bracing palm on its thigh at the deepest second. A point-only
@@ -81,19 +82,3 @@ export function prepareAdmitBendBrace(
     return held;
   };
 }
-
-/**
- * The bracing side's knee bone, by the side.
- */
-const KNEE: Readonly<Record<AutoMovieHumanSide, number>> = {
-  left: AutoMovieEngineBoneIndex.leftLowerLeg,
-  right: AutoMovieEngineBoneIndex.rightLowerLeg,
-};
-
-/**
- * The bracing side's thigh bone, by the side.
- */
-const THIGH: Readonly<Record<AutoMovieHumanSide, number>> = {
-  left: AutoMovieEngineBoneIndex.leftUpperLeg,
-  right: AutoMovieEngineBoneIndex.rightUpperLeg,
-};

@@ -29,9 +29,13 @@ import type { ISettling as IEaseHumanArmsSettling } from "../../body-kinematics/
 import { prepareSettling } from "../../body-kinematics/ease-human-arms/prepareSettling";
 import { prepareEased as easeHumanArmsPrepareEased } from "../../body-kinematics/ease-human-arms/prepareEased";
 import { on as easeHumanArmsOn } from "../../body-kinematics/ease-human-arms/on";
+import { SLIDE_RESOLUTION } from "./SLIDE_RESOLUTION";
+import { SOFTEN } from "./SOFTEN";
+import { HANDOVER } from "./HANDOVER";
+import { ZERO_TUPLE } from "../../reference-frames/ZERO_TUPLE";
 
 /**
- * A rise's body at a second (`rise.plan`): the edging forward and the feet
+ * A rise's body at a second (`plan` in `rise/plan.ts`): the edging forward and the feet
  * drawn back while seated, then the seat socket's path forward and up over the
  * drawn feet with the trunk flexing and returning upright, the legs planned
  * once over the rise, the hands resting on the thighs or the armrests and
@@ -379,7 +383,7 @@ export function riseBody(scope: IRiseBodyScope): IRiseBodyBody {
       body,
       (): boolean => true,
       (): undefined => undefined,
-      (bone: AutoMovieHumanoidBone) => hanging[bone] ?? REST,
+      (bone: AutoMovieHumanoidBone) => hanging[bone] ?? ZERO_TUPLE,
     );
   function rose(t: number): IAutoMovieMotionHumanPosture {
     if (t >= released) return risingPosture(t);
@@ -392,35 +396,3 @@ export function riseBody(scope: IRiseBodyScope): IRiseBodyBody {
 
   return { posture: rose, settles };
 }
-
-/**
- * The resolution a palm's reachable slide is found to, metres: a millimetre,
- * the hand's tolerance on its rest.
- */
-const SLIDE_RESOLUTION: number = 0.001;
-
-/**
- * The share of a two-bone chain's length past which its reach is softened: the
- * ratio ozz-animation's two-bone IK sample runs with (`soften_ = .97f`,
- * `samples/two_bone_ik/sample_two_bone_ik.cc` at 744eb9d99f60), the job
- * letting the chain fall behind its target from there so it never snaps flat
- * (`include/ozz/animation/runtime/ik_two_bone_job.h`, `soften`).
- */
-const SOFTEN: number = 0.97;
-
-/**
- * The share of a rise's release, at its end, over which each arm is handed
- * over from its fitted trajectory to the hanging arm: the release's last 30%,
- * where the trajectory's target has come to the hanging hand. Measured on the
- * office take: handed over at 30% or 50% of the release, no hand comes nearer
- * either thigh than before, with the smaller frame-to-frame steps at 30%;
- * handed over across the whole release, the hanging arm (held in the trunk's
- * frame while the trunk is still pitched) carries the hands 33-66 mm into the
- * thighs.
- */
-const HANDOVER: number = 0.3;
-
-/**
- * A joint the hanging arm leaves unwritten.
- */
-const REST: readonly [number, number, number] = [0, 0, 0];

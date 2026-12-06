@@ -13,6 +13,7 @@ import { prepareHumanFootOffset } from "../../jump/prepareHumanFootOffset";
 import { prepareHumanFootPivotPlacement } from "../../foot-support/prepareHumanFootPivotPlacement";
 import { prepareHumanRangeLimit } from "../../reach-range/prepareHumanRangeLimit";
 import type { IKneelFootKey } from "./IKneelFootKey";
+import { HALVINGS } from "./prepare-kneel-trailing-foot/HALVINGS";
 
 /**
  * A planted foot left behind its hip as the other knee comes down ahead of it,
@@ -144,9 +145,3 @@ export function prepareKneelTrailingFoot(
     return raised(hi);
   };
 }
-
-/**
- * Halvings of the heel's rise, from a right angle to below a thousandth of a
- * degree.
- */
-const HALVINGS: number = 17;

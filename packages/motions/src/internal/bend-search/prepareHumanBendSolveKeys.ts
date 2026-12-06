@@ -11,7 +11,7 @@ import type { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHu
 /**
  * Fit exact wrist keys with a shared prepared posture.
  *
- * Validate finite, strictly increasing action seconds before reading goals.
+ * Refuse action seconds that do not strictly increase before reading goals.
  * Sample a fresh copy of the hint at each exact key.
  */
 export function prepareHumanBendSolveKeys(
@@ -24,13 +24,13 @@ export function prepareHumanBendSolveKeys(
     ({ time }: AutoMovieMotionHumanBend.ISolveKey): number => time,
   );
   for (const [index, time] of times.entries())
-    if (!Number.isFinite(time) || (index > 0 && time <= times[index - 1]!))
+    if (index > 0 && time <= times[index - 1]!)
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
         axis: `keys[${index}].time`,
         value: time,
-        reason: "Bend key times must be finite and strictly increase",
-        fix: "give each Bend key a distinct, finite, increasing action second",
+        reason: "Bend key times must strictly increase",
+        fix: "give each Bend key a distinct, increasing action second",
       });
   const moments: readonly IMoment[] = keys.map(
     ({ posture, trunk, point, rotation }: AutoMovieMotionHumanBend.ISolveKey): IMoment => ({

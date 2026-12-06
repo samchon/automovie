@@ -4,7 +4,7 @@ import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRe
 import { AutoMovieMotionHumanFrame } from "../../../authoring/AutoMovieMotionHumanFrame";
 import { prepareHumanBeneath } from "../../reference-frames/prepareHumanBeneath";
 
-import { ZERO as PREPARE_HUMAN_FLIGHT_TETHER_ZERO } from "./ZERO";
+import { ZERO } from "../../reference-frames/ZERO";
 import type { ITether as IPrepareHumanFlightTetherTether } from "./ITether";
 import type { IState as IPrepareHumanFlightTetherState } from "./IState";
 import type { IElastic as IPrepareHumanFlightTetherElastic } from "./IElastic";
@@ -15,7 +15,7 @@ export function prepareTether(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanFlight.IMeasureTether,
   start: number,
-  velocity: IAutoMovieVector3 = PREPARE_HUMAN_FLIGHT_TETHER_ZERO,
+  velocity: IAutoMovieVector3 = ZERO,
 ): IPrepareHumanFlightTetherTether {
   const { above, within } = AutoMovieMotionHumanRefusal.Bound;
   const { length, stiffness } = props;
@@ -96,8 +96,8 @@ export function prepareTether(
         frequency,
         damping,
         state: {
-          value: { ...PREPARE_HUMAN_FLIGHT_TETHER_ZERO, y: state.extension - equilibrium },
-          rate: { ...PREPARE_HUMAN_FLIGHT_TETHER_ZERO, y: state.speed },
+          value: { ...ZERO, y: state.extension - equilibrium },
+          rate: { ...ZERO, y: state.speed },
         },
       });
     const read = (t: number): IPrepareHumanFlightTetherState => {

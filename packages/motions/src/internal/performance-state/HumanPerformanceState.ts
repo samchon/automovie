@@ -71,6 +71,7 @@ import { preparePlaced as humanPerformanceHoldPreparePlaced } from "../human-con
 import { validate as humanPerformanceOverlaysValidate } from "../human-performance-reading/human-performance-overlays/validate";
 import { attach as humanPerformanceBondsAttach } from "../human-performance-reading/human-performance-bonds/attach";
 import { HumanMeetingIndex } from "../human-performance-reading/human-performance-meeting/HumanMeetingIndex";
+import type { IHumanPerformanceState } from "./IHumanPerformanceState";
 
 /**
  * Everything a performance resolves and its readers share: the people with
@@ -83,7 +84,7 @@ import { HumanMeetingIndex } from "../human-performance-reading/human-performanc
  * reading), can share them; nothing outside the performance reads it, and the
  * package does not export it.
  */
-export class HumanPerformanceState {
+export class HumanPerformanceState implements IHumanPerformanceState {
   /**
    * The resolved schedule.
    */
@@ -91,8 +92,7 @@ export class HumanPerformanceState {
 
   /**
    * Where each performer, prop, anchor and action of this state sits, kept in
-   * step with its collections during placement. Views of the state resolve
-   * from their own collections instead (`getHumanPerformanceIndex`).
+   * step with its collections during placement.
    */
   public readonly index: IHumanPerformanceIndex = createHumanPerformanceIndex();
 
@@ -112,7 +112,7 @@ export class HumanPerformanceState {
    */
   public readonly people: readonly IAutoMovieMotionHumanSegment.IPerson[];
 
-  public readonly groupContacts?: IAutoMovieMotionHumanPerformanceState["groupContacts"];
+  public readonly groupContacts?: IHumanPerformanceState["groupContacts"];
 
   /**
    * The props, in the order the performance declares them.
@@ -299,7 +299,7 @@ export class HumanPerformanceState {
     );
     for (const state of this.props)
       state.display = prepareHumanPerformancePropDisplay(this, state);
-    indexSharedCarry(input, this.props);
+    indexSharedCarry(input, this);
     this.performers = [...input.performers];
     this.cues = input.cues ?? {};
     this.obstacles = input.obstacles ?? [];

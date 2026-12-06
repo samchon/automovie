@@ -21,6 +21,9 @@ import {
   AutoMovieEngineQuaternion,
 } from "@automovie/engine";
 import { HumanFootRotation } from "../../foot-support/HumanFootRotation";
+import type {
+  IPrepareRollResult2,
+} from "./prepare-crawl-foot-roll/IPrepareRollResult2";
 
 /**
  * A standing foot rolled onto its toes: the heel rises about the toes' joint,
@@ -85,12 +88,3 @@ export function prepareCrawlFootRoll(
     return { placement, toes, mtp: mtpAt(placement) };
   };
 }
-
-/**
- * The record of `IPrepareRollResult2`'s site.
- */
-type IPrepareRollResult2 = {
-  placement: IAutoMovieMotionHumanFoot.IPlacement;
-  toes: number;
-  mtp: IAutoMovieVector3;
-};

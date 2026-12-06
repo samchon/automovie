@@ -1,5 +1,5 @@
 /*
- * `kneelPhaseTable`'s records.
+ * `kneelPhaseSequence`'s records.
  */
 /**
  * A kneel's phase: its name, length and keys.

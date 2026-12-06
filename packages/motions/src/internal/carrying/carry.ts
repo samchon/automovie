@@ -36,6 +36,7 @@ import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanR
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { loadedWalkPace } from "./loadedWalkPace";
+import { IDENTITY } from "../reference-frames/IDENTITY";
 
 /**
  * Walking to a floor point while carrying a load or pushing a wheeled one: a
@@ -447,7 +448,3 @@ function rootPosition(hold: IHold): IAutoMovieVector3 {
  */
 const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
 
-/**
- * The identity turn.
- */
-const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };

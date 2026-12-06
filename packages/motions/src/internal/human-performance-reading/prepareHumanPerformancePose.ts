@@ -1,12 +1,12 @@
 import type {
-  IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanSegment,
   IAutoMoviePose,
 } from "@automovie/interface";
 import { findHumanPerson } from "../action-placement";
-import { prepareReadSettledHumanPose } from "../frame-composition/prepareReadHumanFrame";
+import { prepareReadSettledHumanPose } from "../frame-composition/prepareReadSettledHumanPose";
 import { prepareHumanPerformancePoseOf } from "./prepareHumanPerformancePoseOf";
 import { prepareMissingHumanPerformanceRead } from "./prepareMissingHumanPerformanceRead";
+import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 
 /**
  * A person's displayed canonical pose at a film second.
@@ -14,7 +14,7 @@ import { prepareMissingHumanPerformanceRead } from "./prepareMissingHumanPerform
  * Returns: The reader of the pose.
  */
 export function prepareHumanPerformancePose(
-  self: IAutoMovieMotionHumanPerformanceState,
+  self: IHumanPerformanceState,
   subject: string,
   settled: boolean = false,
 ): (t: number) => IAutoMoviePose {

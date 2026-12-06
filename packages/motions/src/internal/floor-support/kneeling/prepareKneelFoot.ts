@@ -13,6 +13,9 @@ import {
 } from "../../foot-support/prepareHumanFootPivotPlacement";
 import { prepareHumanLegArc } from "../../limb-chain-placement/prepareHumanLegArc";
 import { AutoMovieEngineMotionSampling } from "@automovie/engine";
+import type {
+  IPrepareKneelFootResult2,
+} from "./prepare-kneel-foot/IPrepareKneelFootResult2";
 
 /**
  * Prepare one foot's trajectory between fixed kneeling keys. A stationary toe joint
@@ -109,12 +112,3 @@ export function prepareKneelFoot(
     };
   };
 }
-
-/**
- * The record of `IPrepareKneelFootResult2`'s site.
- */
-type IPrepareKneelFootResult2 = {
-  placement: IAutoMovieMotionHumanFoot.IPlacement;
-  planted: boolean;
-  toes: number;
-};

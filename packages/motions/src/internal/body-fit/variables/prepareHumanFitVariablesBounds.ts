@@ -1,13 +1,11 @@
-import { AutoMovieEngineDefaultHumanoidRom } from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
-  IAutoMovieAngleRange,
   IAutoMovieMotionHumanJacobian,
   IAutoMovieMotionHumanQuadraticProgram,
 } from "@automovie/interface";
 
 import { humanFitVariablesReach } from "./humanFitVariablesReach";
 import { humanFitVariablesUnit } from "./humanFitVariablesUnit";
+import { range } from "./prepare-human-fit-variables-bounds/range";
 
 /**
  * Each variable's rows for one step, in solved units: within its range and
@@ -54,33 +52,3 @@ export function prepareHumanFitVariablesBounds(
       },
     );
 }
-
-/**
- * A variable's range: unbounded for the root, the table's for a joint, null
- * for an axis the table locks.
- */
-function range(
-  v: IAutoMovieMotionHumanJacobian.IVariable,
-): Readonly<IAutoMovieAngleRange> | null {
-  if (v.kind !== "angle") return UNBOUNDED;
-  const joint: (typeof AutoMovieEngineDefaultHumanoidRom)[AutoMovieHumanoidBone] =
-    AutoMovieEngineDefaultHumanoidRom[v.bone];
-  const span: IAutoMovieAngleRange | null | undefined =
-    joint === undefined
-      ? null
-      : v.axis === 0
-        ? joint.flexion
-        : v.axis === 1
-          ? joint.abduction
-          : joint.twist;
-  return span ?? null;
-}
-
-/**
- * One private read-only interval for root variables; joint intervals remain
- * the current table's own records.
- */
-const UNBOUNDED: Readonly<IAutoMovieAngleRange> = {
-  min: -Infinity,
-  max: Infinity,
-};

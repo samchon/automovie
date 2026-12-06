@@ -1,13 +1,7 @@
-import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   IAutoMovieHumanLimbGoal,
-  IAutoMovieHumanLimbReference,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
@@ -19,25 +13,51 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import {
+  AutoMovieMotionHumanBend,
+} from "../../authoring/AutoMovieMotionHumanBend";
 import { humanHeldGrip } from "../held-prop/humanHeldGrip";
 import { humanHeldHold } from "../held-prop/humanHeldHold";
 import { motionHumanHeld } from "../compose/motionHumanHeld";
-import { prepareMotionClock } from "../floor-support/kneeling/prepareMotionClock";
-import { prepareMotionClockThrough } from "../authored-motion-timing/prepareMotionClockThrough";
-import { prepareResolveHumanTrunk } from "../trunk-pose/prepareResolveHumanTrunk";
+import {
+  prepareMotionClock,
+} from "../floor-support/kneeling/prepareMotionClock";
+import {
+  prepareMotionClockThrough,
+} from "../authored-motion-timing/prepareMotionClockThrough";
+import {
+  prepareResolveHumanTrunk,
+} from "../trunk-pose/prepareResolveHumanTrunk";
 import { HumanHandShape } from "../hand-kinematics/presets/HumanHandShape";
-import { prepareHumanLimbReference } from "../mobility-aids/crutches/prepareHumanLimbReference";
+import {
+  prepareHumanLimbReference,
+} from "../mobility-aids/crutches/prepareHumanLimbReference";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
-import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
-import { prepareStrikingAdvanceBase } from "../striking-travel/prepareStrikingAdvanceBase";
+import {
+  prepareResolveHumanPosture,
+} from "../body-kinematics/prepareResolveHumanPosture";
+import {
+  prepareStrikingAdvanceBase,
+} from "../striking-travel/prepareStrikingAdvanceBase";
 import { prepareStrikingBladePath } from "./prepareStrikingBladePath";
-import { prepareStrikingSupportGoal } from "../striking-held/prepareStrikingSupportGoal";
+import {
+  prepareStrikingSupportGoal,
+} from "../striking-held/prepareStrikingSupportGoal";
 import { prepareTurnedStrikingBlade } from "./prepareTurnedStrikingBlade";
 import { readStrikingHeldProps } from "../striking-held/readStrikingHeldProps";
-import { prepareStrikingHeldGoal } from "../striking-held/prepareStrikingHeldGoal";
+import {
+  prepareStrikingHeldGoal,
+} from "../striking-held/prepareStrikingHeldGoal";
 import { readStrikingHeldGrips } from "../striking-held/readStrikingHeldGrips";
-import { prepareFrame as humanHandPrepareFrame } from "../hand-placement/human-hand/prepareFrame";
+import {
+  prepareFrame as humanHandPrepareFrame,
+} from "../hand-placement/human-hand/prepareFrame";
+import type { IBladeAnchor } from "./plan-striking-blade/IBladeAnchor";
 
 /**
  * Build the stroke on its authored clock, including entry, decisive contact,
@@ -438,16 +458,4 @@ export function planStrikingBlade(
       };
     },
   };
-}
-
-interface IBladeAnchor {
-  /**
-   * The arm's solution at the decisive pose.
-   */
-  reference: IAutoMovieHumanLimbReference;
-
-  /**
-   * The elbow's hint from the shoulder in the chest's frame, metres.
-   */
-  hint: IAutoMovieVector3;
 }

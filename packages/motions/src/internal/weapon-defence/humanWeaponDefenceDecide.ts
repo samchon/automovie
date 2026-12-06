@@ -1,14 +1,23 @@
 import type {
   IAutoMovieMotionHumanDefenceOutcome,
-  IAutoMovieMotionHumanSkill,
   IAutoMovieRandom,
-  IAutoMovieReactionTimeDistribution,
 } from "@automovie/interface";
-
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import {
+  AutoMovieMotionHumanRefusal,
+} from "../../law/AutoMovieMotionHumanRefusal";
 import { humanWeaponDefenceClassify } from "./humanWeaponDefenceClassify";
-import { quantity as humanSkillQuantity } from "../striking-timing/human-skill/quantity";
-import { reaction as humanSkillReaction } from "../striking-timing/human-skill/reaction";
+import {
+  humanWeaponDefenceReactions,
+} from "./human-weapon-defence-decide/humanWeaponDefenceReactions";
+import {
+  humanWeaponDefenceReaction,
+} from "./human-weapon-defence-decide/humanWeaponDefenceReaction";
+import {
+  humanWeaponDefenceAnticipation,
+} from "./human-weapon-defence-decide/humanWeaponDefenceAnticipation";
+import {
+  humanWeaponDefenceBand,
+} from "./human-weapon-defence-decide/humanWeaponDefenceBand";
 
 /**
  * Decide a defence: drawn from the defender's skill, or forced into a band.
@@ -213,82 +222,3 @@ export function humanWeaponDefenceDecide(
  * suffices, the forced outcome is refused with the outcomes plausible timing
  * does reach. An implausible reaction time is never used.
  */
-/**
- * The ex-Gaussian simple reaction law of a skill, seconds: mu 335, sigma 60,
- * tau 40 ms for a novice to 290, 40, 20 ms for an elite on the `reaction`
- * axis (Liu et al. 2018, combat athletes' reaction times).
- */
-function humanWeaponDefenceLaw(
-  skill: IAutoMovieMotionHumanSkill,
-): IAutoMovieReactionTimeDistribution {
-  return {
-    mu: humanSkillQuantity(skill, "reaction", 0.335, 0.29),
-    sigma: humanSkillQuantity(skill, "reaction", 0.06, 0.04),
-    tau: humanSkillQuantity(skill, "reaction", 0.04, 0.02),
-  };
-}
-
-/**
- * The 1 % and 99 % points of a skill's reaction time, seconds: the normal
- * part's 2.326 sigma below the mean, and above it the normal's 2.326 sigma
- * plus the exponential's 99 % point (tau ln 100), a conservative bound of the
- * sum's upper tail.
- */
-function humanWeaponDefenceReactions(
-  skill: IAutoMovieMotionHumanSkill,
-): readonly [number, number] {
-  const r: IAutoMovieReactionTimeDistribution = humanWeaponDefenceLaw(skill);
-  return [
-    r.mu - 2.326 * r.sigma,
-    r.mu + 2.326 * r.sigma + r.tau * Math.log(100),
-  ];
-}
-
-/**
- * One simple reaction time, seconds, drawn from the skill's ex-Gaussian and
- * clamped to its 1 to 99 % band, reading the stream's indices `index` to
- * `index + 2`.
- */
-function humanWeaponDefenceReaction(
-  skill: IAutoMovieMotionHumanSkill,
-  random: IAutoMovieRandom,
-  index: number,
-): number {
-  const draw: number = humanSkillReaction(
-    humanWeaponDefenceLaw(skill),
-    random,
-    index,
-  );
-  const [low, high] = humanWeaponDefenceReactions(skill);
-  return Math.min(high, Math.max(low, draw));
-}
-
-/**
- * The anticipation lead band, seconds: how much earlier than a pure reaction
- * a defender can start by reading the attacker's preparation. Provisional 0
- * to 0.03 s for a novice and 0.08 to 0.15 s for an elite on the
- * `anticipation` axis, after the expert advantage of occlusion and
- * video-response studies (Mori, Ohtani and Imanaka 2002, Hum Mov Sci 21:213);
- * no study located measures the lead in live striking.
- */
-function humanWeaponDefenceAnticipation(
-  skill: IAutoMovieMotionHumanSkill,
-): readonly [number, number] {
-  return [
-    humanSkillQuantity(skill, "anticipation", 0, 0.08),
-    humanSkillQuantity(skill, "anticipation", 0.03, 0.15),
-  ];
-}
-
-/**
- * The margin band an outcome occupies, seconds, before plausibility; open
- * ends are infinite.
- */
-function humanWeaponDefenceBand(
-  outcome: IAutoMovieMotionHumanDefenceOutcome.Outcome,
-  movement: number,
-): readonly [number, number] {
-  if (outcome === "inTime") return [0, Infinity];
-  if (outcome === "late") return [-0.5 * movement, 0];
-  return [-Infinity, -0.5 * movement];
-}

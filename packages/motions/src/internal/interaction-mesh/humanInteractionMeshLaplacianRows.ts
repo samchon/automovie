@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { HumanInteractionMeshLaplacianRow } from "./HumanInteractionMeshLaplacianRow";
+import type { IHumanInteractionMeshLaplacianEntry } from "./IHumanInteractionMeshLaplacianEntry";
 
 /**
  * Build the deformation rows on the reference geometry.
@@ -43,7 +44,7 @@ export function humanInteractionMeshLaplacianRows(
     return [
       { point: i, value: 1 },
       ...kept.map(
-        (j: number, k: number): IRowsResult => ({
+        (j: number, k: number): IHumanInteractionMeshLaplacianEntry => ({
           point: j,
           value: -weights[k]! / sum,
         }),
@@ -51,5 +52,3 @@ export function humanInteractionMeshLaplacianRows(
     ];
   });
 }
-
-type IRowsResult = { point: number; value: number };

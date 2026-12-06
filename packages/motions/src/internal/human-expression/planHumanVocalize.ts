@@ -1,7 +1,6 @@
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPose,
   IAutoMovieMotionHumanPrepared,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
@@ -11,6 +10,8 @@ import { AutoMovieMotionHumanPose } from "../../authoring/AutoMovieMotionHumanPo
 import type { AutoMovieMotionHumanExpression } from "../../everyday/AutoMovieMotionHumanExpression";
 import { VOCAL_RECOVERY } from "./VOCAL_RECOVERY";
 import { RECOVERY_CUTS } from "./RECOVERY_CUTS";
+import type { IHumanVocalEffort as IVocal } from "./IHumanVocalEffort";
+import { VOCAL_EFFORTS as VOCAL } from "./VOCAL_EFFORTS";
 
 /**
  * Open the jaw and recruit the upper body for a scream or a shout.
@@ -60,29 +61,3 @@ export function planHumanVocalize(
     ],
   });
 }
-
-/** A staged vocal effort's fixed timing and peak pose. */
-interface IVocal {
-  rise: number;
-  hold: number;
-  angles: IAutoMovieMotionHumanPose.Angles;
-}
-
-const VOCAL: Readonly<Record<AutoMovieMotionHumanExpression.VocalKind, IVocal>> = {
-  scream: {
-    rise: 0.125,
-    hold: 0.875,
-    angles: {
-      jaw: [29, 0, 0],
-      head: [-10, 0, 0],
-      chest: [-5, 0, 0],
-      leftShoulder: [0, 5, 0],
-      rightShoulder: [0, 5, 0],
-    },
-  },
-  shout: {
-    rise: 0.25,
-    hold: 0.375,
-    angles: { jaw: [18, 0, 0], head: [4, 0, 0], chest: [6, 0, 0] },
-  },
-};

@@ -1,9 +1,17 @@
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanJacobian,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
+import type { IWritten } from "./prepare-human-fit-variables-written/IWritten";
+import type {
+  IWrittenRoot,
+} from "./prepare-human-fit-variables-written/IWrittenRoot";
+import type {
+  IWrittenHeading,
+} from "./prepare-human-fit-variables-written/IWrittenHeading";
+import type { ITurned } from "./prepare-human-fit-variables-written/ITurned";
+import { ZERO_TUPLE } from "../../reference-frames/ZERO_TUPLE";
 
 /**
  * The posture the variables write over another.
@@ -29,7 +37,7 @@ export function prepareHumanFitVariablesWritten(
         if (joint === undefined) {
           const made: ITurned = {
             bone: v.bone,
-            was: posture.joints[v.bone] ?? ZERO_JOINT,
+            was: posture.joints[v.bone] ?? ZERO_TUPLE,
             axes: [{ axis: v.axis, i }],
           };
           turned.push(made);
@@ -58,30 +66,3 @@ export function prepareHumanFitVariablesWritten(
     return { ...posture, root, ...heading, joints, limbs: {} };
   };
 }
-
-/**
- * The existing absent-joint clinical zero, borrowed only while constructing a
- * fresh owned tuple.
- */
-const ZERO_JOINT: readonly [number, number, number] = [0, 0, 0];
-
-/**
- * The axis a variable writes, and the variable's index.
- */
-interface IWritten<Axis> {
-  axis: Axis;
-  i: number;
-}
-
-/**
- * A joint the variables turn, as the posture had it.
- */
-interface ITurned {
-  bone: AutoMovieHumanoidBone;
-  was: readonly [number, number, number];
-  axes: IWritten<0 | 1 | 2>[];
-}
-
-type IWrittenHeading = { yaw: number; pitch: number; roll: number };
-
-type IWrittenRoot = { x: number; y: number; z: number };

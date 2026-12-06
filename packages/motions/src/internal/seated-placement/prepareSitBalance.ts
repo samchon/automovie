@@ -6,11 +6,7 @@ import {
 } from "@automovie/engine";
 import type {
   IAutoMovieMotionClock,
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBalance,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanSit,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -22,6 +18,9 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { prepareHumanSampledTrajectory } from "../posture-curves/sampling/prepareHumanSampledTrajectory";
 import { prepare as humanPhysicsPrepare } from "../law/human-physics/prepare";
 import { prepareWeightAt } from "../law/human-physics/prepareWeightAt";
+import type { ISeatDescent } from "./prepare-sit-balance/ISeatDescent";
+import type { ISeatTrajectory } from "./prepare-sit-balance/ISeatTrajectory";
+import type { Event } from "./prepare-sit-balance/Event";
 
 /**
  * Prepare the backward socket travel that precedes seat contact. The absolute
@@ -169,31 +168,4 @@ export function prepareSitBalance(props: ISeatDescent): ISeatTrajectory {
     return free + weight * (from - free) * (1 - share((t - held) / fall));
   }
   return { clock, window, travel };
-}
-
-type Event = IAutoMovieMotionHumanActionPlan["events"][number];
-
-/**
- * Descent geometry and the seat approach's offset on the action clock.
- */
-interface ISeatDescent {
-  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSit.IParams>;
-  start: IAutoMovieVector3;
-  goal: IAutoMovieVector3;
-  yaw0: number;
-  across: number;
-  contact: number;
-  descent: number;
-  duration: number;
-  prefix: number;
-  lowered(t: number, back: number): IAutoMovieMotionHumanPosture;
-}
-
-/**
- * Seat travel evaluated against the original action-local balance window.
- */
-interface ISeatTrajectory {
-  clock: IAutoMovieMotionClock;
-  window: IAutoMovieMotionHumanBalance.Window;
-  travel: (t: number) => number;
 }

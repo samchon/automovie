@@ -3,10 +3,8 @@ import type {
   IAutoMoviePose,
   IAutoMovieQuaternion,
 } from "@automovie/interface";
-import {
-  prepareMountTread,
-  type IPrepareMountTreadCandidate,
-} from "./prepareMountTread";
+import type { IPrepareMountTreadCandidate } from "./IPrepareMountTreadCandidate";
+import { prepareMountTread } from "./prepareMountTread";
 import type { ITread } from "./ITread";
 
 /**

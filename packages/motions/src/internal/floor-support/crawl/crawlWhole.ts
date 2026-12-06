@@ -1,13 +1,8 @@
 import type { IPreparedCrawl } from "./IPreparedCrawl";
-import type {
-  IAutoMovieMotionHumanPrimitive,
-  IAutoMovieMotionHumanBalance,
-  IAutoMovieMotionHumanPosture,
-} from "@automovie/interface";
+import type { IAutoMovieMotionHumanPrimitive } from "@automovie/interface";
 import { prepareFloorEntryDescent } from "../prepareFloorEntryDescent";
 import { CRAWL_DOWN } from "./CRAWL_DOWN";
-import type { ICrawlDescentInput } from "./ICrawlDescentInput";
-import { prepareWeightAt } from "../../law/human-physics/prepareWeightAt";
+import { prepareDescent } from "./crawl-whole/prepareDescent";
 
 /**
  * The crawl's one primitive over every channel: the way down (`crawlDown`)
@@ -59,18 +54,4 @@ export function crawlWhole(
     end: duration,
     write,
   };
-}
-
-/** The standing entry's descent and stride, with hip balance on its window. */
-function prepareDescent(
-  down: ICrawlDescentInput,
-  downAt: number,
-  window: IAutoMovieMotionHumanBalance.Window,
-  crawl: IPreparedCrawl["crawling"],
-): IAutoMovieMotionHumanPrimitive["write"] {
-  const weight = prepareWeightAt(
-    window?.by === "hips" ? window : null,
-  );
-  return (posture, t): IAutoMovieMotionHumanPosture =>
-    t < downAt ? down.write(posture, t, weight(t)) : crawl(posture, t);
 }

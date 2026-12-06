@@ -2,7 +2,7 @@ import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type { IAutoMovieMotionHumanBody, AutoMovieHumanSide, IAutoMovieMotionHumanPosture, IAutoMovieVector3 } from "@automovie/interface";
 import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
 
-import { FORWARD } from "./FORWARD";
+import { FORWARD } from "../reference-frames/FORWARD";
 
 /**
  * A knee's bend hint: one metre ahead of the knee's rest place along a

@@ -9,6 +9,7 @@ import { given } from "./given";
 import { track } from "./track";
 import { answer } from "./answer";
 import { performers } from "./performers";
+import type { IHumanPerformanceState } from "../IHumanPerformanceState";
 
 /*
  * Plans a performance's entities beside its people, the people leading.
@@ -39,8 +40,8 @@ export function resolve(
   input: IAutoMovieMotionHumanPerformance.IInput,
   place: (
     entities: readonly IAutoMovieMotionHumanPerformanceState.IPlannedEntity[],
-  ) => IAutoMovieMotionHumanPerformanceState,
-): IAutoMovieMotionHumanPerformanceState {
+  ) => IHumanPerformanceState,
+): IHumanPerformanceState {
   const entities: readonly IAutoMovieMotionHumanPerformance.IEntity[] =
     input.entities ?? [];
   if (entities.length === 0) return place([]);
@@ -55,10 +56,10 @@ export function resolve(
   const first: IAutoMovieMotionHumanPerformanceState.IPlannedEntity[] =
     pending(entities, led);
   plan(first, ahead, track([]), []);
-  const state: IAutoMovieMotionHumanPerformanceState = place(first);
+  const state: IHumanPerformanceState = place(first);
   const cues: readonly IGiven[] = given(input, state);
   const tracks: ReturnType<typeof track> = track(cues);
-  const answered: IAutoMovieMotionHumanPerformanceState = ahead.some(
+  const answered: IHumanPerformanceState = ahead.some(
     (index: number): boolean =>
       tracks.has(entities[index]!.id),
   )

@@ -34,7 +34,7 @@ export function timed(
     0,
     "s",
   );
-  if (!(lift + setDown < duration))
+  if (lift + setDown >= duration)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "lift",

@@ -9,6 +9,7 @@ import type { ISupportWindowsKey } from "./ISupportWindowsKey";
 import type { SupportWindowsContextField as ContextField } from "./SupportWindowsContextField";
 import type { SupportWindowsObserve } from "./SupportWindowsObserve";
 import { prepareSupportWindowsBearing } from "./prepareSupportWindowsBearing";
+import type { IOpened } from "./IOpened";
 
 /**
  * Windows on the target's actual support frame.
@@ -79,15 +80,4 @@ export function supportWindows(
     },
   );
   return contacts;
-}
-
-/**
- * A window the keys have opened: its contact, how it bears and its ratios of
- * the sequence.
- */
-interface IOpened {
-  contact: ISupportContactPlaced;
-  borne: Pick<IAutoMovieMotionHumanContactWindow, "part" | "kind" | "support">;
-  start: number;
-  end: number;
 }

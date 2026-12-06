@@ -17,6 +17,7 @@ import type {
 import { humanMaterialContactPerimeter } from "../material-contact/geometry/humanMaterialContactPerimeter";
 import { prepareFirstHumanBinding } from "./prepareFirstHumanBinding";
 import { readHumanFrameProp } from "./readHumanFrameProp";
+import { UP } from "./UP";
 
 /** Test points in the displayed top's own plane and footprint. */
 export function prepareHumanOnTop(
@@ -63,7 +64,6 @@ export function prepareHumanOnTop(
   return (query) => bind()?.(query) ?? false;
 }
 
-const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
 const LEVEL: number = Math.cos(
   (AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE * Math.PI) / 180,
 );

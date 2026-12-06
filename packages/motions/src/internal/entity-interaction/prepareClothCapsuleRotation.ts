@@ -1,17 +1,11 @@
-import {
-  AutoMovieEngineMath,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-  type AutoMovieEngineViolationCollector,
-} from "@automovie/engine";
-import type {
-  IAutoMovieQuaternion,
-  IAutoMovieRigidTransform,
-  IAutoMovieSoftBodyObserver,
-  IAutoMovieVector3,
-} from "@automovie/interface";
-import type { AutoMovieMotionCloth } from "../../entity/AutoMovieMotionCloth";
+import { AutoMovieEngineMath, AutoMovieEngineQuaternion, AutoMovieEngineVector3, type AutoMovieEngineViolationCollector } from "@automovie/engine";
+import type { IAutoMovieQuaternion, IAutoMovieRigidTransform, IAutoMovieSoftBodyObserver, IAutoMovieVector3 } from "@automovie/interface";
 import type { IClothCapsuleAttitude } from "./IClothCapsuleAttitude";
+import type { IRotationSetup } from "./prepareClothCapsuleRotation-operations/IRotationSetup";
+import type { IRotationResponse } from "./prepareClothCapsuleRotation-operations/IRotationResponse";
+import type { IClothCapsuleOrientation } from "./prepareClothCapsuleRotation-operations/IClothCapsuleOrientation";
+import { REVOLUTION } from "./prepareClothCapsuleRotation-operations/REVOLUTION";
+import { largestComponent } from "./prepareClothCapsuleRotation-operations/largestComponent";
 
 /** Prepare the fixed-axis constraint and its contact-driven step response. */
 export function prepareClothCapsuleRotation(
@@ -153,42 +147,4 @@ export function prepareClothCapsuleRotation(
       stepAngle = delta % REVOLUTION;
     },
   };
-}
-
-/** Entry geometry in world axes with the root position as its origin. */
-interface IRotationSetup {
-  readonly option: AutoMovieMotionCloth.IFixedAxisRotation;
-  readonly dt: number;
-  readonly times: readonly number[];
-  readonly initial: IClothCapsuleAttitude;
-  readonly midpoint: IAutoMovieVector3;
-  readonly center: IAutoMovieVector3 | null;
-  readonly clearPlayback: boolean;
-}
-
-/** Prepared attitude advancement and reaction to the current boundary. */
-interface IRotationResponse {
-  readonly clear: IClearRotation | undefined;
-  advance(): IClothCapsuleAttitude;
-  react: NonNullable<IAutoMovieSoftBodyObserver["capsuleSpatialImpulses"]>;
-}
-
-/** The angular phase at a fixed key and its constant-rate playback. */
-interface IClearRotation {
-  readonly pivot: IAutoMovieVector3;
-  angle(): number;
-  pose(origin: IAutoMovieVector3, phase: number, fraction: number): IAutoMovieRigidTransform;
-}
-
-/** The displayed root attitude and its displacement from the translating origin. */
-interface IClothCapsuleOrientation {
-  readonly rotation: IAutoMovieQuaternion;
-  readonly offset: IAutoMovieVector3;
-}
-
-const REVOLUTION: number = 2 * Math.PI;
-
-/** Measure the largest component without overflowing a vector norm. */
-function largestComponent(vector: IAutoMovieVector3): number {
-  return Math.max(Math.abs(vector.x), Math.abs(vector.y), Math.abs(vector.z));
 }

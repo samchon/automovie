@@ -1,28 +1,23 @@
-import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
-  AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
   IAutoMovieHumanoidSurfaces,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanBodyFitTypes,
   IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { HUMAN_FOOT_BEARING } from "../foot-support/HUMAN_FOOT_BEARING";
 import type { IHumanPoseBones } from "./IHumanPoseBones";
-import { prepareHumanFootSockets } from "../foot-support/prepareHumanFootSockets";
 import { preparePoseBones } from "./preparePoseBones";
 import { prepareResolveHumanPosture } from "./prepareResolveHumanPosture";
 import type { ISupportKeyHeelsPlaced } from "../locomotion/ISupportKeyHeelsPlaced";
 import { supportContactOnFloor } from "../support-contacts/supportContactOnFloor";
+import type { IFoot } from "./prepare-support-key-heels/IFoot";
+import { footOf } from "./prepare-support-key-heels/footOf";
+import type { IHeel } from "./prepare-support-key-heels/IHeel";
 
 /**
  * Keep the horizontal heel datum of a foot already on an unnamed floor
@@ -160,58 +155,4 @@ export function prepareSupportKeyHeels(
       };
     });
   };
-}
-
-/**
- * One foot's fixed sole, none where the rig has no heel socket.
- */
-function footOf(
-  body: IAutoMovieMotionHumanBody,
-  side: AutoMovieHumanSide,
-): IFoot | undefined {
-  const sockets: IAutoMovieMotionHumanBody["surfaces"]["sockets"] =
-    body.surfaces.sockets;
-  const left: boolean = side === "left";
-  const frame: IAutoMovieHumanoidSurfaces.IFrame | undefined = left
-    ? sockets.heelLeft
-    : sockets.heelRight;
-  if (frame === undefined) return undefined;
-  return {
-    side,
-    frame,
-    bones: [frame.bone, left ? "leftToes" : "rightToes"],
-    heel: AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
-      frame,
-    ),
-    sole: prepareHumanFootSockets(body, side),
-    ball: left ? sockets.ballLeft : sockets.ballRight,
-    toe: left ? sockets.toeLeft : sockets.toeRight,
-    heelIndex: AutoMovieEngineBoneIndex[frame.bone],
-    toesIndex: left
-      ? AutoMovieEngineBoneIndex.leftToes
-      : AutoMovieEngineBoneIndex.rightToes,
-  };
-}
-
-/**
- * A foot's fixed sole: its side, the rig's heel, ball and toe sockets, and the
- * bones they and the toe datum are read on.
- */
-interface IFoot {
-  side: AutoMovieHumanSide;
-  frame: IAutoMovieHumanoidSurfaces.IFrame;
-  ball: IAutoMovieHumanoidSurfaces.IFrame;
-  toe: IAutoMovieHumanoidSurfaces.IFrame;
-  heel: (bone: IAutoMovieResolvedBone) => IAutoMovieVector3;
-  sole: ReturnType<typeof prepareHumanFootSockets>;
-  bones: readonly AutoMovieHumanoidBone[];
-  heelIndex: number;
-  toesIndex: number;
-}
-
-/**
- * A foot whose sole bears on the floor and the toe datum's world-metre target.
- */
-interface IHeel extends IFoot {
-  target: IAutoMovieVector3;
 }

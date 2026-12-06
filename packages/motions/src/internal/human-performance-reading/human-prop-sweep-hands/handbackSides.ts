@@ -1,7 +1,8 @@
-import type { IAutoMovieMotionHumanPerformanceState, AutoMovieHumanSide } from "@automovie/interface";
+import type { AutoMovieHumanSide } from "@automovie/interface";
 import { collectHumanGrips } from "../../prop-custody/collectHumanGrips";
 
 import type { IHandback as IHumanPropSweepHandback } from "../human-prop-sweep/IHandback";
+import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
 
 /**
  * The handback launcher's hands its fit owns at the launch: the hands that
@@ -9,7 +10,7 @@ import type { IHandback as IHumanPropSweepHandback } from "../human-prop-sweep/I
  * strikes), each side once.
  */
 export function handbackSides(
-  self: IAutoMovieMotionHumanPerformanceState,
+  self: IHumanPerformanceState,
   handback: IHumanPropSweepHandback,
 ): AutoMovieHumanSide[] {
   const sides: AutoMovieHumanSide[] = [...handback.hands];

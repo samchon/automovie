@@ -19,7 +19,7 @@ export function readScaledPhaseLength(
   axis: string,
   length: IAutoMovieMotionHumanPhasesScaled,
 ): number {
-  if (!(length.reference > 0))
+  if (length.reference <= 0)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: `${axis}.reference`,

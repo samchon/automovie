@@ -1,8 +1,8 @@
-import type {
-  IAutoMovieHumanForceSite,
-  IAutoMovieMotionHumanSustainedForce,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { IAutoMovieMotionHumanSustainedForce } from "@automovie/interface";
+
+import { sameSite } from "./same-forces/sameSite";
+import { sameVector } from "./same-forces/sameVector";
+import { valueAt } from "./same-forces/valueAt";
 
 /**
  * Whether two deliveries match force by force: each force's subject, site and
@@ -30,27 +30,4 @@ export function sameForces(
       );
     })
   );
-}
-
-/** The force's value at film second `t`. */
-function valueAt(
-  { force }: IAutoMovieMotionHumanSustainedForce,
-  t: number,
-): IAutoMovieVector3 {
-  return force.type === "rule" ? force.read(t) : force.value;
-}
-
-/** Whether two sites name the same region, or the same point on one bone. */
-function sameSite(
-  a: IAutoMovieHumanForceSite,
-  b: IAutoMovieHumanForceSite,
-): boolean {
-  return a.type === "region"
-    ? b.type === "region" && a.region === b.region
-    : b.type === "bone" && a.bone === b.bone && sameVector(a.point, b.point);
-}
-
-/** Whether two vectors are equal component by component. */
-function sameVector(a: IAutoMovieVector3, b: IAutoMovieVector3): boolean {
-  return a.x === b.x && a.y === b.y && a.z === b.z;
 }

@@ -33,6 +33,7 @@ import {
 import { preparePoseBones } from "./preparePoseBones";
 import { prepareResolveHumanPosture } from "./prepareResolveHumanPosture";
 import { humanCarriedWristCircle } from "../assisted-transitions/humanCarriedWristCircle";
+import type { ITried } from "./prepare-human-carried-grip/ITried";
 
 /**
  * Choose a supporting hand's tangent at its held point in the bearer's anchor.
@@ -280,14 +281,4 @@ export function prepareHumanCarriedGrip(
     }
     return chosen;
   };
-}
-
-/**
- * A tangent tried: its violation, its own world tangent and the hand's radius
- * over it and the tangents tried before it, metres.
- */
-interface ITried {
-  violation: number;
-  tangent: IAutoMovieVector3;
-  radius: number;
 }

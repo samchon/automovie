@@ -35,10 +35,11 @@ import {
 import { prepareHumanDisplaySpeed } from "./display/prepareHumanDisplaySpeed";
 import { prepareStationaryHumanDisplay } from "./display/prepareStationaryHumanDisplay";
 import { hasDirectHumanDisplay } from "./display/hasDirectHumanDisplay";
+import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 
 /** Resolve named cuff pins against the displayed holder and receiving foot. */
 export function prepareHumanPerformanceCuffHandoff(
-  state: IAutoMovieMotionHumanPerformanceState,
+  state: IHumanPerformanceState,
   subject: string,
   domain: IAutoMovieMotionHumanProp.IIndexedSoftCloth,
   request: IAutoMovieMotionHumanProp.ICuffHandoff,

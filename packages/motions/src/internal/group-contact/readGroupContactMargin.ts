@@ -6,7 +6,6 @@ import {
 } from "@automovie/engine";
 import type {
   IAutoMoviePhysicalShapeBounds,
-  IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -18,8 +17,11 @@ import type { IHumanGroupPose } from "./IHumanGroupPose";
 import type { IHumanGroupShape } from "./IHumanGroupShape";
 import type { IHumanGroupShapeRange } from "./IHumanGroupShapeRange";
 import type { IHumanGroupSite } from "./IHumanGroupSite";
+import { NO_EDGES } from "./NO_EDGES";
 import { finiteHumanGroupBounds } from "./finiteHumanGroupBounds";
+import { isOnHumanGroupSurface } from "./isOnHumanGroupSurface";
 import { refuseHumanGroupContact as refuse } from "./refuseHumanGroupContact";
+import { translateHumanGroupBounds } from "./translateHumanGroupBounds";
 
 /** The least remaining allowance for all clearances and active contacts. */
 export function readGroupContactMargin(
@@ -37,7 +39,7 @@ export function readGroupContactMargin(
   let margin: number = Infinity;
   let facing: number = Infinity;
   const material = new Map<IHumanGroupPlacedEdge, number>();
-  const shifted: (IShapeBounds | undefined)[] = [];
+  const shifted: (IAutoMoviePhysicalShapeBounds.IResult | undefined)[] = [];
   const ranges: readonly IHumanGroupShapeRange[] = right.shapes.length < 2 * SHAPES_PER_RANGE
     ? []
     : right.ranges();
@@ -46,7 +48,7 @@ export function readGroupContactMargin(
     : ranges.map(({ start, end, bounds }) => ({
         start,
         end,
-        bounds: bounds === undefined ? undefined : finiteHumanGroupBounds(translateBounds(bounds, offset)),
+        bounds: bounds === undefined ? undefined : finiteHumanGroupBounds(translateHumanGroupBounds(bounds, offset)),
       }));
   const separation: number = edges.length === 0 ? 0 : site;
   for (const x of left.shapes) {
@@ -94,9 +96,9 @@ export function readGroupContactMargin(
   function readRange(x: IHumanGroupShape, start: number, end: number): void {
     for (let i: number = start; i < end; ++i) {
       const y: IHumanGroupShape = right.shapes[i]!;
-      const yBounds: IShapeBounds = offset === undefined
+      const yBounds: IAutoMoviePhysicalShapeBounds.IResult = offset === undefined
         ? y.bounds
-        : shifted[i] ??= translateBounds(y.bounds, offset);
+        : shifted[i] ??= translateHumanGroupBounds(y.bounds, offset);
       const gap: number = axisGap(x.bounds, yBounds);
       const matching: readonly IHumanGroupPlacedEdge[] = gap <= site && edges.length !== 0
         ? edges.filter((edge): boolean => matches(edge, x, y))
@@ -105,8 +107,8 @@ export function readGroupContactMargin(
         margin = Math.min(margin, gap + skin);
         continue;
       }
-      const shapeA: ShapeContact = x.query.prepared ??= AutoMovieEnginePhysics.prepareShapeContact(x.query.shape);
-      const shapeB: ShapeContact = y.query.prepared ??= AutoMovieEnginePhysics.prepareShapeContact(y.query.shape);
+      const shapeA: ReturnType<typeof AutoMovieEnginePhysics.prepareShapeContact> = x.query.prepared ??= AutoMovieEnginePhysics.prepareShapeContact(x.query.shape);
+      const shapeB: ReturnType<typeof AutoMovieEnginePhysics.prepareShapeContact> = y.query.prepared ??= AutoMovieEnginePhysics.prepareShapeContact(y.query.shape);
       const distance = AutoMovieEnginePhysics.readShapePairContact(
         shapeA,
         shapeB,
@@ -135,7 +137,7 @@ export function readGroupContactMargin(
         for (const edge of matching) {
           const p = edge.a.subject === a ? edge.aSite : edge.bSite;
           const q = edge.a.subject === a ? edge.bSite : edge.aSite;
-          if (onSurface(p, x.pose, shapeA) && onSurface(q, y.pose, shapeB))
+          if (isOnHumanGroupSurface(p, x.pose, shapeA) && isOnHumanGroupSurface(q, y.pose, shapeB))
             material.set(edge, Math.max(material.get(edge) ?? 0, site - distance));
         }
     }
@@ -148,24 +150,7 @@ export function readGroupContactMargin(
   }
 }
 
-function translateBounds(bounds: IShapeBounds, offset: IAutoMovieVector3): IShapeBounds {
-  return {
-    min: AutoMovieEngineVector3.add(bounds.min, offset),
-    max: AutoMovieEngineVector3.add(bounds.max, offset),
-  };
-}
-
-function onSurface(
-  site: IHumanGroupSite,
-  pose: IAutoMovieRigidTransform,
-  shape: ShapeContact,
-): boolean {
-  const contact = shape.nearest(pose, site.point, site.point);
-  return Math.abs(contact.distance) <= AutoMovieEngineFilmTolerance.SITE &&
-    AutoMovieEngineVector3.dot(contact.normal, site.normal) > 0;
-}
-
-function axisGap(a: IShapeBounds, b: IShapeBounds): number {
+function axisGap(a: IAutoMoviePhysicalShapeBounds.IResult, b: IAutoMoviePhysicalShapeBounds.IResult): number {
   return Math.max(
     b.min.x - a.max.x,
     a.min.x - b.max.x,
@@ -175,8 +160,3 @@ function axisGap(a: IShapeBounds, b: IShapeBounds): number {
     a.min.z - b.max.z,
   );
 }
-
-type ShapeContact = ReturnType<typeof AutoMovieEnginePhysics.prepareShapeContact>;
-type IShapeBounds = IAutoMoviePhysicalShapeBounds.IResult;
-
-const NO_EDGES: readonly never[] = [];

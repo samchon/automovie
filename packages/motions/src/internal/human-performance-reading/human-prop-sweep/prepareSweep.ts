@@ -14,6 +14,7 @@ import { prepareProp as humanPropSweepPrepareProp } from "./prepareProp";
 import { prepareThinnest } from "../../prop-contact/human-prop-sweep-colliders/prepareThinnest";
 import type { ISpan as IHumanPropSweepSpan } from "./ISpan";
 import { end as humanPropSweepEnd } from "./end";
+import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
 
 /*
  * The one sweep of a flying prop (`HumanPropFlight`): its flight from a film
@@ -77,7 +78,7 @@ import { end as humanPropSweepEnd } from "./end";
  * contact, and it continues to check later entry.
  */
 export function prepareSweep(
-  self: IAutoMovieMotionHumanPerformanceState,
+  self: IHumanPerformanceState,
   prop: IAutoMovieMotionHumanProp,
   launcher: string,
   radius?: number,

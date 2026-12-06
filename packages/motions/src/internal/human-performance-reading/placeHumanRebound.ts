@@ -3,7 +3,6 @@ import {
   AutoMovieEngineRigidTransform,
 } from "@automovie/engine";
 import type {
-  IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionPropLaunch,
   IAutoMovieRigidTransform,
@@ -16,10 +15,11 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import {
   prepareHumanPerformanceHand,
 } from "./prepareHumanPerformanceHand";
+import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 
 /** Fit a planned one-floor rebound between the actual displayed attachments. */
 export function placeHumanRebound(
-  self: IAutoMovieMotionHumanPerformanceState,
+  self: IHumanPerformanceState,
   prop: IAutoMovieMotionHumanProp,
   launch: IAutoMovieMotionPropLaunch,
   aim: IAutoMovieMotionPropLaunch.IRebound,

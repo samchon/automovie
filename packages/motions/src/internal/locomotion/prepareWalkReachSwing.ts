@@ -31,6 +31,10 @@ import { WALK_FOOT_CLEARANCE } from "../walk-foot-contacts/WALK_FOOT_CLEARANCE";
 import { prepareWalkLegAnkleRange } from "./prepareWalkLegAnkleRange";
 import { prepareWalkLegBehind } from "./prepareWalkLegBehind";
 import { prepareWalkReachSwingSaturate } from "./prepareWalkReachSwingSaturate";
+import type { IWalkReachSwingBounds } from "./IWalkReachSwingBounds";
+import type { IWalkReachSwingFoot } from "./IWalkReachSwingFoot";
+import { raiseWalkReachSwingFoot } from "./raiseWalkReachSwingFoot";
+import { searchWalkReachSwingLift } from "./searchWalkReachSwingLift";
 
 /**
  * Prepare one body's swing reach bounds and heel socket for changing feet.
@@ -52,7 +56,7 @@ import { prepareWalkReachSwingSaturate } from "./prepareWalkReachSwingSaturate";
 export function prepareWalkReachSwing(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
-  bounds: IBounds,
+  bounds: IWalkReachSwingBounds,
 ): (
   settled: IWalkSwingPelvis,
   foot: IAutoMovieMotionHumanWalkFoot.IFoot,
@@ -87,7 +91,7 @@ export function prepareWalkReachSwing(
   const thighBack: number = m.thigh * Math.sin(extensionAt);
   const shankSquared: number = m.shank ** 2;
   const sideAt: number = Math.tan((bounds.side * Math.PI) / 180);
-  const { twist, fade }: IBounds = bounds;
+  const { twist, fade }: IWalkReachSwingBounds = bounds;
   const hipOf: (settled: IWalkSwingPelvis) => IAutoMovieVector3 =
     side === "left" ? ({ hips }) => hips.left : ({ hips }) => hips.right;
   const behind: (reach: number) => number =
@@ -277,7 +281,7 @@ export function prepareWalkReachSwing(
       Math.max(0, lowest(foot.placement)),
       WALK_FOOT_CLEARANCE,
     );
-    function placed(lift: number): IPrepareWalkReachSwingPlaced {
+    function placed(lift: number): IWalkReachSwingFoot {
       const at: IAutoMovieVector3 =
         lift === 0 ? ankle : { ...ankle, y: ankle.y + lift };
       const turned: IAutoMovieQuaternion = ankleRange(h, at, own);
@@ -289,12 +293,12 @@ export function prepareWalkReachSwing(
     }
 
     // The lift that puts the ranged foot's lowest point on its target
-    // (search), or the lift prepared for this instant raised by what still
-    // sinks (`raise`).
-    const read: IPrepareWalkReachSwingRead =
+    // (`searchWalkReachSwingLift`), or the lift prepared for this instant
+    // raised by what still sinks (`raiseWalkReachSwingFoot`).
+    const read: IWalkReachSwingFoot =
       given === undefined
-        ? search(placed, target, h.y - ankle.y)
-        : raise(placed(given), target);
+        ? searchWalkReachSwingLift(placed, target, h.y - ankle.y)
+        : raiseWalkReachSwingFoot(placed(given), target);
     const raised: number = read.ankle.y - ankle.y;
     ankle = read.ankle;
     rotation = read.rotation;
@@ -434,121 +438,4 @@ export function prepareWalkReachSwing(
     }
     return { ankle: joined, rotation: turned, toes: foot.toes, lift: raised };
   };
-}
-
-/**
- * How far under the floor, metres, a swinging foot's lowest point may stay once
- * its lift is settled, and the width the lift's bisection stops at: a
- * micrometre, a numeric tolerance far under the toe's 15 mm clearance
- * (`walkFoot.CLEARANCE`).
- */
-const SETTLED: number = 1e-6;
-
-/**
- * The lift that puts a ranged foot's lowest point on its target: lift by each
- * pass's penetration while a pass at least halves it, as fast as a bisection
- * step; a slower pass (a gain over a half, nearing one at a straight leg) hands
- * over to a bisection on the lift, between the last lift and the lift to hip
- * height, where the foot hangs clear of any floor.
- * Parameter placed: The foot at a lift.
- * Parameter target: The lowest point's target height, metres.
- * Parameter ceiling: The lift to hip height, metres.
- * Returns: The foot at the lift found.
- */
-function search(
-  placed: (lift: number) => IPrepareWalkReachSwingRead,
-  target: number,
-  ceiling: number,
-): IPrepareWalkReachSwingRead {
-  let lift: number = 0;
-  let read: IPrepareWalkReachSwingRead = placed(0);
-  while (read.low < target - SETTLED) {
-    const next: IPrepareWalkReachSwingRead = placed(lift + target - read.low);
-    if (
-      next.low >= target - SETTLED ||
-      target - next.low <= (target - read.low) / 2
-    ) {
-      lift += target - read.low;
-      read = next;
-      continue;
-    }
-    let low: number = lift + target - read.low;
-    let high: number = Math.max(low, ceiling);
-    let above: IPrepareWalkReachSwingRead = placed(high);
-    while (high - low > SETTLED) {
-      const middle: number = (low + high) / 2;
-      const probe: IPrepareWalkReachSwingRead = placed(middle);
-      if (probe.low >= target) {
-        high = middle;
-        above = probe;
-      } else if (probe.low >= target - SETTLED) {
-        above = probe;
-        break;
-      } else low = middle;
-    }
-    return raise(above, target);
-  }
-  return read;
-}
-
-/**
- * A ranged foot raised by what its lowest point still sinks under its target,
- * the closed-form last step of search.
- * Parameter read: The foot at a lift.
- * Parameter target: The lowest point's target height, metres.
- * Returns: The foot, its lowest point no lower than the target.
- */
-function raise(
-  read: IPrepareWalkReachSwingRead,
-  target: number,
-): IPrepareWalkReachSwingRead {
-  return read.low >= target - SETTLED
-    ? read
-    : {
-        ...read,
-        ankle: { ...read.ankle, y: read.ankle.y + target - read.low },
-        low: target,
-      };
-}
-
-/**
- * Fixed physical bounds supplied by the walking reach rule's owner.
- */
-interface IBounds {
-  /**
-   * Minimum knee flexion, degrees.
-   */
-  knee: number;
-
-  /**
-   * Maximum thigh extension, degrees.
-   */
-  extension: number;
-
-  /**
-   * Maximum ankle side lean, degrees.
-   */
-  side: number;
-
-  /**
-   * Maximum hip twist, degrees.
-   */
-  twist: number;
-
-  /**
-   * Swing share over which the ranges enter or leave.
-   */
-  fade: number;
-}
-
-interface IPrepareWalkReachSwingRead {
-  ankle: IAutoMovieVector3;
-  rotation: IAutoMovieQuaternion;
-  low: number;
-}
-
-interface IPrepareWalkReachSwingPlaced {
-  ankle: IAutoMovieVector3;
-  rotation: IAutoMovieQuaternion;
-  low: number;
 }

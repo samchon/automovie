@@ -3,7 +3,6 @@ import {
   type AutoMovieEnginePhysicsGjkTypes,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBodyFitTypes,
   IAutoMovieMotionHumanColliders,
   IAutoMoviePhysicalShape,
@@ -14,6 +13,15 @@ import type {
 import type { HumanFitExteriorReader } from "./HumanFitExteriorReader";
 import type { IHumanFitExteriorClearance } from "./IHumanFitExteriorClearance";
 import type { IHumanFitExteriorPair } from "./IHumanFitExteriorPair";
+import type { IObstacle } from "./human-fit-exterior-prepare/IObstacle";
+import type { IHeld } from "./human-fit-exterior-prepare/IHeld";
+import { bindContacts } from "./human-fit-exterior-prepare/bindContacts";
+import type { IMovingShape } from "./human-fit-exterior-prepare/IMovingShape";
+import type { IHeldMember } from "./human-fit-exterior-prepare/IHeldMember";
+import {
+  prepareMeasurePair,
+} from "./human-fit-exterior-prepare/prepareMeasurePair";
+import type { IMovingPair } from "./human-fit-exterior-prepare/IMovingPair";
 
 /**
  * Bind the scene geometry once and query candidate pairs at each pose.
@@ -52,8 +60,23 @@ export function humanFitExteriorPrepare(
         solid: AutoMovieEnginePhysics.preparePhysicalShapeGjkSolid(shape)(pose),
       });
   }
-  const gjk: ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeGjk> =
-    AutoMovieEnginePhysics.preparePhysicalShapeGjk(influence);
+  // The cold query admits both cores at every call. A fixed obstacle's core is
+  // admitted on its first close pair and a moving core once for its pose; the
+  // query itself keeps the cold simplex (Jolt 7f019b7 `GJKClosestPoint.h`
+  // separates fixed support data from the threshold query the same way).
+  const gjk: AutoMovieEnginePhysicsGjkTypes.IAdmittedQueries =
+    AutoMovieEnginePhysics.preparePhysicalShapeGjkAdmitted(influence);
+  const admitted: Map<
+    number,
+    AutoMovieEnginePhysicsGjkTypes.IAdmittedSolid | undefined
+  > = new Map();
+  const admitObstacle = (
+    obstacle: IObstacle,
+  ): AutoMovieEnginePhysicsGjkTypes.IAdmittedSolid | undefined => {
+    if (!admitted.has(obstacle.index))
+      admitted.set(obstacle.index, gjk.admit(obstacle.solid));
+    return admitted.get(obstacle.index);
+  };
   scene.sort(
     (a: IObstacle, b: IObstacle): number => a.bounds.min.x - b.bounds.min.x,
   );
@@ -150,9 +173,11 @@ export function humanFitExteriorPrepare(
 
           // A positive GJK query target lets zero-radius cores find a
           // separator. An uncertified bound reaches the signed query.
-          const solid: AutoMovieEnginePhysicsGjkTypes.ISolid = solidOf(pose);
+          const solid: AutoMovieEnginePhysicsGjkTypes.IAdmittedSolid | undefined =
+            gjk.admit(solidOf(pose));
           for (const { obstacle, measure } of close) {
-            if (gjk(solid, obstacle.solid).lower >= influence) continue;
+            if (gjk.query(solid, admitObstacle(obstacle)).lower >= influence)
+              continue;
             const pair: IHumanFitExteriorPair = measure(pose);
             if (pair.contact.distance >= influence) continue;
             result.push(pair);
@@ -172,184 +197,4 @@ export function humanFitExteriorPrepare(
       return result;
     };
   };
-}
-
-/**
- * Resolve each named part to its actual shapes independently of AABB order.
- */
-function bindContacts(
-  scene: readonly IObstacle[],
-  contacts: readonly IAutoMovieMotionHumanBodyFitTypes.IExteriorContact[],
-): IHeld {
-  const groups: IHeld["groups"] = [];
-  const members: IHeld["members"] = [];
-  for (const declared of contacts) {
-    const names: AutoMovieHumanoidBone[] = (
-      typeof declared.bone === "string" ? [declared.bone] : declared.bone
-    ).filter(
-      (
-        value: AutoMovieHumanoidBone,
-        at: number,
-        list: readonly AutoMovieHumanoidBone[],
-      ): boolean => list.indexOf(value) === at,
-    );
-    if (
-      groups.some(
-        (other: IHeldGroup): boolean =>
-          other.subject === declared.subject &&
-          other.part === declared.part &&
-          other.bones.length === names.length &&
-          [...names].every((bone) => other.bones.includes(bone)),
-      )
-    )
-      continue;
-    const matching: IObstacle[] = scene.filter(
-      (obstacle: IObstacle): boolean =>
-        obstacle.subject === declared.subject &&
-        obstacle.part === declared.part,
-    );
-    if (matching.length === 0)
-      throw new Error(
-        `Exterior contact part ${declared.subject}.${declared.part} has no collider`,
-      );
-    const group: number = groups.length;
-    groups.push({
-      subject: declared.subject,
-      part: declared.part,
-      bones: names,
-    });
-    for (const bone of names)
-      for (const obstacle of matching) {
-        const member: IHeldMember | undefined = members.find(
-          (known: IHeldMember): boolean =>
-            known.bone === bone && known.obstacle === obstacle,
-        );
-        if (member === undefined)
-          members.push({ bone, groups: [group], obstacle });
-        else member.groups.push(group);
-      }
-  }
-  return { groups, members };
-}
-
-/**
- * Read one exact signed witness for both ordinary and designated pairs.
- */
-function prepareMeasurePair(
-  bone: AutoMovieHumanoidBone,
-  shape: IAutoMoviePhysicalShape,
-  s: number,
-  i: number,
-  obstacle: IObstacle,
-  clearance?: number,
-): MeasurePair {
-  const fixed: Omit<IHumanFitExteriorPair, "contact"> = {
-    key: `exterior:${s}:${i}:${obstacle.index}`,
-    segment: s,
-    bone,
-    subject: obstacle.subject,
-    part: obstacle.part,
-    ...(clearance === undefined ? {} : { clearance }),
-  };
-  const contact: ReturnType<typeof AutoMovieEnginePhysics.prepareShapePairContact> =
-    AutoMovieEnginePhysics.prepareShapePairContact(shape, obstacle.shape);
-  return (pose: IAutoMovieRigidTransform): IHumanFitExteriorPair => ({
-    ...fixed,
-    contact: contact(pose, obstacle.pose),
-  });
-}
-
-/**
- * One pair's witness at the moving segment's pose.
- */
-type MeasurePair = (pose: IAutoMovieRigidTransform) => IHumanFitExteriorPair;
-
-/**
- * An ordinary obstacle of one moving shape.
- */
-interface IMovingPair {
-  obstacle: IObstacle;
-  measure: MeasurePair;
-}
-
-/**
- * One moving shape, the contacts it can hold and its ordinary obstacles in the
- * scene's order.
- */
-interface IMovingShape {
-  bounds: ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeBounds>;
-  solid: ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeGjkSolid>;
-  held: { groups: readonly number[]; measure: MeasurePair }[];
-  ordinary: IMovingPair[];
-}
-
-/**
- * A fixed scene shape and the geometry shared by the fit's trial poses.
- */
-interface IObstacle {
-  /**
-   * Stable ordinal of the shape in the supplied scene.
-   */
-  index: number;
-
-  /**
-   * The owning subject in the scene.
-   */
-  subject: string;
-
-  /**
-   * The material part of that subject.
-   */
-  part: string;
-
-  /**
-   * The world frame and its shape.
-   */
-  pose: IAutoMovieRigidTransform;
-
-  /**
-   * The actual physical shape in that frame.
-   */
-  shape: IAutoMoviePhysicalShape;
-
-  /**
-   * World axis bounds for conservative influence filtering.
-   */
-  bounds: IAutoMoviePhysicalShapeBounds.IResult;
-
-  /**
-   * The fixed world core and radius used for GJK.
-   */
-  solid: AutoMovieEnginePhysicsGjkTypes.ISolid;
-}
-
-/**
- * A designated collider, the moving bone that holds it and the groups whose
- * minima it can supply.
- */
-interface IHeldMember {
-  bone: AutoMovieHumanoidBone;
-  groups: number[];
-  obstacle: IObstacle;
-}
-
-/**
- * One prepared group, irrespective of the order the caller named its bones.
- */
-type IHeldGroup = Pick<
-  IAutoMovieMotionHumanBodyFitTypes.IExteriorContact,
-  "subject" | "part"
-> & {
-  /**
-   * Each of the distinct bones allowed to carry the contact.
-   */
-  bones: readonly AutoMovieHumanoidBone[];
-};
-
-/**
- * Contact declarations, one member a moving bone and a material shape.
- */
-interface IHeld {
-  groups: IHeldGroup[];
-  members: IHeldMember[];
 }

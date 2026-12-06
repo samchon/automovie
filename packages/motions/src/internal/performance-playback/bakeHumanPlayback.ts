@@ -1,17 +1,24 @@
 import type {
   IAutoMovieMotionHumanPerformance,
-  IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanSimulationWindow,
   IAutoMoviePerformanceMode,
 } from "@automovie/interface";
 
 import { bakeHumanSimulationWindow } from "../simulation-playback/bakeHumanSimulationWindow";
 import type { IHumanSimulationReading } from "../simulation-playback/IHumanSimulationReading";
+import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 
-/** Append the new bake only after the solver completes its window. */
+/**
+ * Append the new bake only after the solver completes its window.
+ *
+ * The copy shares the placed performance, which depends on the authored input
+ * alone, and differs only in its baked windows: the immutable model and the
+ * per-window data stay apart, as MuJoCo shares one `mjModel` between the
+ * `mjData` states that step it (mujoco/include/mujoco/mjmodel.h, mjdata.h).
+ */
 export async function bakeHumanPlayback<Performance>(
   performance: IAutoMovieMotionHumanPerformance.IView,
-  state: IAutoMovieMotionHumanPerformanceState,
+  state: IHumanPerformanceState,
   input: IAutoMovieMotionHumanPerformance.IInput,
   windows: readonly IHumanSimulationReading[],
   window: IAutoMovieMotionHumanSimulationWindow,
@@ -19,9 +26,10 @@ export async function bakeHumanPlayback<Performance>(
   create: new (
     input: IAutoMovieMotionHumanPerformance.IInput,
     windows: readonly IHumanSimulationReading[],
+    resolved: IHumanPerformanceState,
   ) => Performance,
 ): Promise<Performance> {
   const reading: IHumanSimulationReading =
     await bakeHumanSimulationWindow(performance, state, window, mode);
-  return new create(input, [...windows, reading]);
+  return new create(input, [...windows, reading], state);
 }

@@ -14,7 +14,7 @@ import {
   AutoMovieMotionHumanRefusal,
 } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanContactSeconds } from "../human-contact-windows/humanContactSeconds";
-import { catchObject } from "./catchObject";
+import { planCatchObject } from "./catch-object/planCatchObject";
 import type { ICatchObjectInterception } from "./ICatchObjectInterception";
 import { stageCatchHands } from "./stageCatchHands";
 import type { IPlaced as IHumanBallPlaced } from "../ballStrike/human-ball/IPlaced";
@@ -135,7 +135,7 @@ export function prepareStageCatch(
           : expected,
     };
   }
-  const plan: IAutoMovieMotionHumanCatchObject.IPlan = catchObject.plan(
+  const plan: IAutoMovieMotionHumanCatchObject.IPlan = planCatchObject(
     context,
     interception,
   );

@@ -1,39 +1,49 @@
-import {
-  AutoMovieEngineAir,
-  AutoMovieEngineGravity,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
-  IAutoMovieAffordance,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanRope,
   IAutoMovieMotionHumanRopeSwing,
   IAutoMovieProjectile,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { AutoMovieMotionHumanFrame } from "../../../../authoring/AutoMovieMotionHumanFrame";
-import { AutoMovieMotionHumanPhases } from "../../../../authoring/AutoMovieMotionHumanPhases";
-import { prepareStandPosture } from "../../../locomotion/prepareStandPosture";
-import { prepareHumanShapeBlend } from "../../../pose-shape-blend/prepareHumanShapeBlend";
-import {
-  prepareStuntFallBlend,
-} from "./prepareStuntFallBlend";
-import {
-  prepareStuntFallLiveBlend,
-} from "./prepareStuntFallLiveBlend";
-import { ropeSwingTrajectory } from "../../../rope/ropeSwingTrajectory";
 import type { ILine as IRopeLineLine } from "../../../rope/rope-line/ILine";
+import type {
+  ITrajectory as IRopeSwingTrajectoryTrajectory,
+} from "../../../rope/rope-swing-trajectory/ITrajectory";
+import {
+  AutoMovieEngineAir,
+  AutoMovieEngineGravity,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import {
+  AutoMovieMotionHumanFrame,
+} from "../../../../authoring/AutoMovieMotionHumanFrame";
+import {
+  AutoMovieMotionHumanPhases,
+} from "../../../../authoring/AutoMovieMotionHumanPhases";
+import { prepareStandPosture } from "../../../locomotion/prepareStandPosture";
+import {
+  prepareHumanShapeBlend,
+} from "../../../pose-shape-blend/prepareHumanShapeBlend";
+import { prepareStuntFallBlend } from "./prepareStuntFallBlend";
+import { prepareStuntFallLiveBlend } from "./prepareStuntFallLiveBlend";
+import { ropeSwingTrajectory } from "../../../rope/ropeSwingTrajectory";
 import { read as ropeLineRead } from "../../../rope/rope-line/read";
 import { refusal as ropeLineRefusal } from "../../../rope/rope-line/refusal";
-import type { ITrajectory as IRopeSwingTrajectoryTrajectory } from "../../../rope/rope-swing-trajectory/ITrajectory";
-import { prepareFrozen as gymnasticsFlightPrepareFrozen } from "../../../airborne-motion/gymnastics-flight/prepareFrozen";
+import {
+  prepareFrozen as gymnasticsFlightPrepareFrozen,
+} from "../../../airborne-motion/gymnastics-flight/prepareFrozen";
+import { TOLERANCE } from "./rope-swing/TOLERANCE";
+import { ABSORB } from "./rope-swing/ABSORB";
+import { STEP_OFF } from "./rope-swing/STEP_OFF";
+import { SAMPLES } from "./rope-swing/SAMPLES";
+import { ARM_BONES } from "./rope-swing/ARM_BONES";
+import type { IRelease } from "./rope-swing/IRelease";
+import { perpendicular } from "./rope-swing/perpendicular";
+import { surfaceCentre } from "./rope-swing/surfaceCentre";
 
 /**
  * Swing on an upright rope and let go onto a landing.
@@ -318,107 +328,4 @@ export function ropeSwing(
     posture,
     yields: [],
   };
-}
-
-/**
- * How far the landing may lie from the nearest reachable touchdown, metres
- * (provisional: within a step).
- */
-const TOLERANCE: number = 0.3;
-
-/**
- * Seconds to absorb the landing into the stand (provisional).
- */
-const ABSORB: number = 0.35;
-
-/**
- * Seconds the body takes to swing off the take-off onto the rope (provisional).
- */
-const STEP_OFF: number = 0.3;
-
-/**
- * Release instants searched over the forward half swing.
- */
-const SAMPLES: number = 96;
-
-/**
- * Which joints the first displayed hang solves for the rest of the swing.
- */
-const ARM_BONES: readonly AutoMovieHumanoidBone[] = [
-  "leftShoulder",
-  "leftUpperArm",
-  "leftLowerArm",
-  "leftHand",
-  "rightShoulder",
-  "rightUpperArm",
-  "rightLowerArm",
-  "rightHand",
-];
-
-/**
- * The chosen release.
- */
-interface IRelease {
-  /**
-   * Seconds after the take-off.
-   */
-  release: number;
-
-  /**
-   * Seconds of flight to touchdown.
-   */
-  flight: number;
-
-  /**
-   * The touchdown's horizontal miss of the landing's centre, metres.
-   */
-  miss: number;
-
-  /**
-   * The hips at release, world metres.
-   */
-  from: IAutoMovieVector3;
-
-  /**
-   * Their velocity at release, metres per second.
-   */
-  velocity: IAutoMovieVector3;
-}
-
-/**
- * A horizontal unit vector at right angles to a horizontal direction.
- */
-function perpendicular(direction: IAutoMovieVector3): IAutoMovieVector3 {
-  return { x: direction.z, y: 0, z: -direction.x };
-}
-
-/**
- * The world centre of a fixed prop's surface affordance.
- */
-function surfaceCentre(
-  context: IAutoMovieMotionHumanActionContext,
-  subject: string,
-  id: string,
-): IAutoMovieVector3 {
-  const reader: IAutoMovieMotionHumanPropReader = context.prop(subject);
-  const surface: IAutoMovieAffordance | undefined =
-    reader.prop.affordances?.find(
-      (item: IAutoMovieAffordance): boolean => item.id === id,
-    );
-  if (surface === undefined || reader.prop.motion !== undefined)
-    throw ropeLineRefusal(
-      "surface",
-      id,
-      `${subject} has no fixed surface ${id}`,
-    );
-  return AutoMovieMotionHumanFrame.prepareAt(context, {
-    target: {
-      type: "offset",
-      of: { type: "root", entity: subject },
-      transform: {
-        position: surface.frame.translation,
-        rotation: surface.frame.rotation,
-      },
-    },
-  })(0).position;
 }

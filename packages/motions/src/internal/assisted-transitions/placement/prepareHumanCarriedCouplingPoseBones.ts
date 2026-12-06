@@ -8,28 +8,9 @@ import type {
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
 import { prepareResolveHumanTrunk } from "../../trunk-pose/prepareResolveHumanTrunk";
-
-/*
- * The borne body of a coupled carry placed on its bearer: the carry's key
- * posture, the region places both bodies are read at, the anchor bone the borne
- * body rides, its posture carried by that bone at each instant and the bearer's
- * hold places. `HumanCarriedCoupling` states the coupling these read.
- */
-
-/**
- * The bones `resolveHumanTrunk` places from a posture's root and joints
- * alone.
- */
-const HUMAN_CARRIED_COUPLING_POSE_TRUNK: readonly AutoMovieHumanoidBone[] = [
-  "hips",
-  "spine",
-  "chest",
-  "upperChest",
-  "neck",
-  "head",
-  "leftShoulder",
-  "rightShoulder",
-];
+import {
+  HUMAN_CARRIED_COUPLING_POSE_TRUNK,
+} from "./prepare-human-carried-coupling-pose-bones/HUMAN_CARRIED_COUPLING_POSE_TRUNK";
 
 /**
  * A posture's bones as far as the anchor needs them: the trunk's alone

@@ -1,7 +1,6 @@
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanPlaying,
 } from "@automovie/interface";
 
@@ -9,6 +8,7 @@ import {
   findHumanPerson,
 } from "./index";
 import { readHumanPlaying } from "../instrument-performance/readHumanPlaying";
+import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 
 /**
  * What the performer's next action on a prop demands of the grasp taken
@@ -17,7 +17,7 @@ import { readHumanPlaying } from "../instrument-performance/readHumanPlaying";
  * prepares its goal before the candidate grasp search.
  */
 export function prepareHumanAheadDemands(
-  self: IAutoMovieMotionHumanPerformanceState,
+  self: IHumanPerformanceState,
   context: Pick<
     IAutoMovieMotionHumanActionContext,
     "subject" | "body" | "prop" | "offset"

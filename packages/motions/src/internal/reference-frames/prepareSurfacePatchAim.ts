@@ -22,7 +22,7 @@ import {
 import type { IEntityStage } from "./IEntityStage";
 import type { IEntityBinding } from "./IEntityBinding";
 import type { IEntityReader } from "./IEntityReader";
-import { NOWHERE } from "./NOWHERE";
+import { ORIGIN } from "./ORIGIN";
 
 /**
  * Bind the authored aim on the first read and resolve it on the film clock.
@@ -39,7 +39,7 @@ export function prepareSurfacePatchAim(
   return (binding: IEntityBinding): IEntityReader => {
     const read = prepareHumanFramePosture(context, binding.before);
     return {
-      shape: { type: "world", transform: NOWHERE },
+      shape: { type: "world", transform: ORIGIN },
       at: (film, input) => {
         const aim: IAutoMovieMotionHumanTarget.IPlace = resolve()(
           film,

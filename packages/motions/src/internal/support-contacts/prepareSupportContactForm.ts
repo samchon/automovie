@@ -1,14 +1,7 @@
-import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanSupport,
-  IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -20,7 +13,14 @@ import type { ISupportContactForm } from "./ISupportContactForm";
 import type { SupportContactForm } from "./SupportContactForm";
 import { prepareStandPosture } from "../locomotion/prepareStandPosture";
 import { supportContactOnFloor } from "./supportContactOnFloor";
-import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
+import type { IAimed } from "./IAimed";
+import type { ISide } from "./ISide";
+import { toeDown } from "./toeDown";
+import { prepareHeel } from "./prepareHeel";
+import { prepareFoot } from "./prepareFoot";
+import { prepareTrunk } from "./prepareTrunk";
+import { prepareBone } from "./prepareBone";
+import { prepareHand } from "./prepareHand";
 
 /**
  * Prepare contact forms for one unchanged body operation. Foot normals come
@@ -111,177 +111,4 @@ export function prepareSupportContactForm(
       });
     };
   };
-}
-
-/**
- * Where a contact is aimed: its point, whether that lies on the floor, and the
- * axes the point constrains.
- */
-interface IAimed {
-  point: IAutoMovieVector3;
-  floor: boolean;
-  axes: readonly ("x" | "y" | "z")[];
-}
-
-/**
- * One side's bones, bearing parts and prepared toe normal.
- */
-interface ISide {
-  toes: AutoMovieHumanoidBone;
-  toe: IAutoMovieVector3 | undefined;
-  heel: Region;
-  foot: RegExp;
-  shin: AutoMovieHumanoidBone;
-  shinBearing: RegExp;
-  knee: Region;
-  hand: "leftHand" | "rightHand";
-  handBearing: RegExp;
-}
-
-type Region = IAutoMovieMotionHumanBody["surfaces"]["regions"]["seat"];
-
-/**
- * World down in a toe's local rotation; none for a rig without the toe.
- */
-function toeDown(
-  bone: IAutoMovieResolvedBone | undefined,
-): IAutoMovieVector3 | undefined {
-  return bone === undefined
-    ? undefined
-    : AutoMovieEngineQuaternion.rotateVector(
-        AutoMovieEngineQuaternion.inverse(bone.worldRotation),
-        { x: 0, y: -1, z: 0 },
-      );
-}
-
-/**
- * The canonical heel socket stays on the same datum at the fitted keys and
- * in point-only reads for the retained leg.
- */
-function prepareHeel(
-  heel: Region,
-  outward: IAutoMovieVector3 | undefined,
-): (aimed: IAimed) => ISupportContactForm {
-  const world: IAutoMovieVector3 | undefined =
-    outward === undefined
-      ? undefined
-      : AutoMovieEngineVector3.scale(outward, -1);
-  return ({ point, axes }) => ({
-    target: {
-      bone: heel.bone,
-      point: heel.point,
-      goal: point,
-      axes,
-      ...(world === undefined ? {} : { normal: { local: heel.normal, world } }),
-    },
-  });
-}
-
-/**
- * A foot's form, its sole laid on a named target's normal.
- */
-function prepareFoot(
-  { toes, toe, foot }: ISide,
-  { target }: IAutoMovieMotionHumanSupport.IContact,
-  normals: boolean,
-): (aimed: IAimed) => ISupportContactForm {
-  const outward: IAutoMovieVector3 | undefined =
-    target !== "on" && target?.kind === "point" && target.frame === "world"
-      ? target.normal
-      : undefined;
-  const world: IAutoMovieVector3 =
-    outward === undefined
-      ? { x: 0, y: -1, z: 0 }
-      : AutoMovieEngineVector3.scale(
-          AutoMovieEngineVector3.normalize(outward),
-          -1,
-        );
-  return ({ point, floor, axes }) => ({
-    target: {
-      bone: toes,
-      goal: point,
-      axes,
-      ...(normals
-        ? { normal: { local: { ...toe! }, world: { ...world } } }
-        : {}),
-    },
-    ...(floor ? { bearing: foot } : {}),
-  });
-}
-
-/**
- * A trunk part's form.
- */
-function prepareTrunk(
-  region: Region,
-  bearing: RegExp,
-  normals: boolean,
-): (aimed: IAimed) => ISupportContactForm {
-  return prepareBone("hips", region, bearing, normals);
-}
-
-/**
- * The form of a part that bears by its bone on the floor and by its region
- * above it.
- */
-function prepareBone(
-  bone: AutoMovieHumanoidBone,
-  region: Region,
-  bearing: RegExp,
-  normals: boolean,
-): (aimed: IAimed) => ISupportContactForm {
-  return ({ point, floor, axes }) =>
-    floor
-      ? { target: { bone, goal: point, axes }, bearing }
-      : {
-          target: {
-            bone: region.bone,
-            point: region.point,
-            goal: point,
-            axes,
-            ...(normals
-              ? {
-                  normal: { local: region.normal, world: { x: 0, y: -1, z: 0 } },
-                }
-              : {}),
-          },
-        };
-}
-
-/**
- * A hand's form.
- */
-function prepareHand(
-  body: IAutoMovieMotionHumanBody,
-  side: ISide,
-  c: IAutoMovieMotionHumanSupport.IContact,
-  normals: boolean,
-): (aimed: IAimed) => ISupportContactForm {
-  // A palm-to-palm clasp fixes the exposed palm surface on both bodies.
-  const clasp: boolean =
-    c.target !== "on" &&
-    c.target?.kind === "person" &&
-    (c.target.region === "palmLeft" || c.target.region === "palmRight");
-  const surface: IAutoMovieMotionHumanHand.IFrame = humanHandPrepareOffset(
-    body,
-    side.hand === "leftHand" ? "left" : "right",
-    c.kind === "grip" && !clasp ? "grip" : "palm",
-  )();
-  const bears: boolean = normals && c.kind === "bear";
-  return ({ point, floor, axes }) => ({
-    target: {
-      bone: side.hand,
-      ...(floor ? {} : { point: surface.point }),
-      goal: point,
-      axes,
-      ...(bears
-        ? { normal: { local: surface.normal, world: { x: 0, y: -1, z: 0 } } }
-        : {}),
-      // A grip that states its turn holds the hand at it.
-      ...(c.kind === "grip" && c.rotation !== undefined
-        ? { rotation: c.rotation }
-        : {}),
-    },
-    ...(floor ? { bearing: side.handBearing } : {}),
-  });
 }

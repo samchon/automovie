@@ -1,0 +1,150 @@
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanBearing,
+  IAutoMovieMotionCoupling,
+  IAutoMovieMotionHumanPerformerReader,
+  IAutoMovieMotionHumanBody,
+  AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanCarriedCouplingPose,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanContactWindow,
+} from "@automovie/interface";
+import type { IWindow } from "./IWindow";
+import type { IMembers } from "./IMembers";
+import type { ICoupled } from "./ICoupled";
+import {
+  prepareHumanCarriedCouplingPosePosture,
+} from "../placement/prepareHumanCarriedCouplingPosePosture";
+import { row } from "./row";
+import type { IMember } from "./IMember";
+import type { Shown } from "./Shown";
+import { GROUND } from "./GROUND";
+import { subjectOf } from "./subjectOf";
+import type { CastRole } from "./CastRole";
+import type { Posture } from "./Posture";
+import { prepareDown } from "./prepareDown";
+import type { ILift } from "./ILift";
+import { prepareLift } from "./prepareLift";
+import { prepareHeld } from "./prepareHeld";
+import {
+  prepareReadHumanStance,
+} from "../../foot-support/prepareReadHumanStance";
+import { ALL } from "./ALL";
+
+/**
+ * The borne role's part: the whole body on its bearers over the hold.
+ */
+export function borne(
+  context: IAutoMovieMotionHumanActionContext,
+  props: IAutoMovieMotionHumanBearing.ICouple<string>,
+  coupling: IAutoMovieMotionCoupling,
+  at: IWindow,
+  end: number,
+  members: IMembers,
+): ICoupled {
+  const carried: ReturnType<
+    typeof prepareHumanCarriedCouplingPosePosture
+  > = prepareHumanCarriedCouplingPosePosture(
+    context.body,
+    coupling,
+    row(props.key),
+    members.bearer.body,
+    members.second?.body,
+  );
+  // Each bearer is read only at the bones the coupling names on it: the
+  // first bearer's anchor and every region a borne hand clings to.
+  // The reader takes a bone named twice once.
+  function prepareShown(
+    role: "bearer" | "second",
+    member: IMember | undefined,
+  ): Shown | undefined {
+    const read: IAutoMovieMotionHumanPerformerReader | undefined =
+      member?.reader;
+    if (member === undefined || read === undefined) return undefined;
+    const body: IAutoMovieMotionHumanBody = member.body;
+    const requested: readonly AutoMovieHumanoidBone[] = [
+      ...(role === coupling.bearer ? [coupling.anchor] : []),
+      ...coupling.contacts
+        .filter(
+          (contact: IAutoMovieMotionCoupling.IContact): boolean =>
+            contact.kind === "grip" && contact.on.role === role,
+        )
+        .map(
+          (contact: IAutoMovieMotionCoupling.IContact): AutoMovieHumanoidBone =>
+            body.surfaces.regions[contact.on.region].bone,
+        ),
+    ];
+    const bones: ReturnType<IAutoMovieMotionHumanPerformerReader["prepareBones"]> =
+      read.prepareBones(requested);
+    return (
+      t: number,
+    ): IAutoMovieMotionHumanCarriedCouplingPose.IBearer => ({
+      body,
+      bones: bones(t),
+    });
+  }
+  const first: IAutoMovieMotionHumanPerformerReader = members.bearer.reader!;
+  const bearer: Shown = prepareShown("bearer", members.bearer)!;
+  const second: Shown | undefined = prepareShown("second", members.second);
+  const began: number = context.offset;
+  // The ride at a second: the key pose on the bearers' displayed bones.
+  function ridden(t: number): IAutoMovieMotionHumanPosture {
+    const film: number = began + t;
+    return carried(bearer(film), second?.(film));
+  }
+  const contacts: IAutoMovieMotionHumanContactWindow[] = coupling.contacts.map(
+    (
+      contact: IAutoMovieMotionCoupling.IContact,
+    ): IAutoMovieMotionHumanContactWindow => ({
+      part: contact.part,
+      kind: contact.kind,
+      region: contact.region,
+      start: at.start / end,
+      end: at.end / end,
+      load: contact.load,
+      support:
+        contact.on.role === GROUND
+          ? { kind: "ground" }
+          : {
+              kind: "person",
+              subject: subjectOf(
+                props.partners,
+                contact.on.role as CastRole,
+              ),
+              region: contact.on.region,
+            },
+    }),
+  );
+  const down: Posture | undefined =
+    at.back > at.end
+      ? prepareDown(context, props, at, first, ridden)
+      : undefined;
+  const lift: ILift | undefined =
+    at.reach < at.start
+      ? prepareLift(context, props, coupling, at, first, ridden)
+      : undefined;
+  const held: (t: number) => boolean = prepareHeld(at, end);
+  const stance: Posture = prepareReadHumanStance(context);
+  return {
+    channels: ALL,
+    plan: {
+      end,
+      events: [],
+      contacts,
+      posture: (t: number): IAutoMovieMotionHumanPosture =>
+        !held(t)
+          ? stance(t)
+          : down !== undefined && t >= at.end
+            ? down(t)
+            : lift !== undefined && t < at.start
+              ? lift.posture(t)
+              : ridden(t),
+      ...(lift === undefined ? {} : { defaults: [lift.use] }),
+      // A body laid on the floor ends the act lying, so the next action
+      // enters from the floor.
+      ...(at.back > at.end && props.down?.type === "lie"
+        ? { base: { kind: "lying" } }
+        : {}),
+    },
+  };
+}

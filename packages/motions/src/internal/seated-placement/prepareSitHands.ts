@@ -5,6 +5,8 @@ import type {
 } from "@automovie/interface";
 
 import { prepareSeatedFlatHand } from "./prepareSeatedFlatHand";
+import type { ISitHand } from "./prepare-sit-hands/ISitHand";
+import { SIDES } from "../bone-symmetry/SIDES";
 
 /**
  * Prepare a body's hands, which straighten each one's digits as it travels to its
@@ -42,19 +44,3 @@ export function prepareSitHands(
     return out;
   };
 }
-
-/**
- * One hand and its seated flat shape.
- */
-interface ISitHand {
-  side: AutoMovieHumanSide;
-  flat: (
-    posture: IAutoMovieMotionHumanPosture,
-    ratio: number,
-  ) => IAutoMovieMotionHumanPosture;
-}
-
-/**
- * Both hands, left first.
- */
-const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];

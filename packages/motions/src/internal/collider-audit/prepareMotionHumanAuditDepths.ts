@@ -8,11 +8,12 @@ import type {
   IAutoMoviePhysicalHullFaces,
   IAutoMoviePhysicalShape,
   IAutoMovieQuaternion,
-  IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { HumanColliderBound } from "../collider-placement/bounds/HumanColliderBound";
+import type { IHumanAuditProbeBall } from "./IHumanAuditProbeBall";
+import { prepareHumanAuditShapeDistance } from "./prepareHumanAuditShapeDistance";
 
 /**
  * Prepare one collider segment as the segment other segments' probes are read
@@ -40,8 +41,8 @@ export function prepareMotionHumanAuditDepths(
 ) => Float64Array {
   // Each shape's bounding sphere in the segment's frame: a probe outside it
   // is outside the shape, which then adds no depth.
-  const balls: IProbeBall[] = shapes.map(
-    (shape: IAutoMoviePhysicalShape): IProbeBall => {
+  const balls: IHumanAuditProbeBall[] = shapes.map(
+    (shape: IAutoMoviePhysicalShape): IHumanAuditProbeBall => {
       const ball: IAutoMovieMotionHumanColliders.IBall =
         HumanColliderBound(shape);
       const squared: number = ball.radius * ball.radius;
@@ -77,7 +78,7 @@ export function prepareMotionHumanAuditDepths(
         shape.kind === "hull" ? AutoMovieEnginePhysics.physicalShapeHull(shape).faces : undefined,
     );
   const distances = shapes.map((shape) =>
-    shape.kind === "hull" ? undefined : prepareDistance(shape),
+    shape.kind === "hull" ? undefined : prepareHumanAuditShapeDistance(shape),
   );
   return ({ pose }: IAutoMovieMotionHumanColliders.IPlaced) => {
     const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
@@ -117,7 +118,7 @@ export function prepareMotionHumanAuditDepths(
         let roomy: number = -Infinity;
         for (let s: number = 0; s < shapes.length; s++) {
           const shape: IAutoMoviePhysicalShape = shapes[s]!;
-          const ball: IProbeBall = balls[s]!;
+          const ball: IHumanAuditProbeBall = balls[s]!;
           const bx: number = lx - ball.centre.x;
           const by: number = ly - ball.centre.y;
           const bz: number = lz - ball.centre.z;
@@ -171,36 +172,3 @@ export function prepareMotionHumanAuditDepths(
     };
   };
 }
-
-/** A shape only refuses at the probe that reaches it, after the sphere gate. */
-function prepareDistance(
-  shape: IAutoMoviePhysicalShape,
-): AutoMovieEnginePhysics.ISegmentDistance {
-  try {
-    return AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(shape)(
-      IDENTITY,
-    );
-  } catch (error) {
-    return (): never => {
-      throw error;
-    };
-  }
-}
-
-/**
- * A placed sphere with its certified lower squared distance for outside probes.
- */
-interface IProbeBall extends IAutoMovieMotionHumanColliders.IBall {
-  /**
-   * Infinity where the ordinary square root does not certify the radius.
-   */
-  outsideSquared: number;
-}
-
-/**
- * The identity frame a shape's distance is read in.
- */
-const IDENTITY: IAutoMovieRigidTransform = {
-  position: { x: 0, y: 0, z: 0 },
-  rotation: { x: 0, y: 0, z: 0, w: 1 },
-};

@@ -18,7 +18,7 @@ export function prepareBaseLap<Instant extends string>(
   const { phases, times, partner } = props;
   const seated: number = phases.time(times.seated);
   const hold: number = phases.end - seated;
-  if (!(seated > 0 && hold >= 0))
+  if (seated <= 0 || hold < 0)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "seated",

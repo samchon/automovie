@@ -1,5 +1,6 @@
-import type { IAutoMovieMotionHumanPerformanceState, IAutoMovieMotionHumanSegment } from "@automovie/interface";
+import type { IAutoMovieMotionHumanSegment } from "@automovie/interface";
 import { readHumanPerformancePerson } from "../readHumanPerformancePerson";
+import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
 
 /**
  * The second a partner sets out for its part of a mutual act while that part
@@ -12,7 +13,7 @@ import { readHumanPerformancePerson } from "../readHumanPerformancePerson";
  * all the partner's actions are placed.
  */
 export function prepareSetsOut(
-  self: IAutoMovieMotionHumanPerformanceState,
+  self: IHumanPerformanceState,
   of: string,
 ): (start: number) => number {
   const person: IAutoMovieMotionHumanSegment.IPerson =

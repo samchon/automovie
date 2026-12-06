@@ -1,9 +1,7 @@
 import type { IAutoMovieMotionHumanCarried } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import {
-  HUMAN_CARRIED_COUPLING_PAIRED,
-  HUMAN_CARRIED_COUPLING_OPEN,
-} from "./HumanCarriedCoupling";
+import { HUMAN_CARRIED_COUPLING_PAIRED } from "./HUMAN_CARRIED_COUPLING_PAIRED";
+import { HUMAN_CARRIED_COUPLING_OPEN } from "./HUMAN_CARRIED_COUPLING_OPEN";
 
 /**
  * The other side's carry for a second helper, refused for a carry with none.

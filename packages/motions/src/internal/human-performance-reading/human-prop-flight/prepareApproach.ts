@@ -7,6 +7,7 @@ import type { IApproach as IHumanPropCatchHandsApproach } from "../../prop-inter
 import type { Flights as HumanPropFlightFlights } from "./Flights";
 import { prepareFlights as humanPropFlightPrepareFlights } from "./prepareFlights";
 import { prepareActive as humanPropFlightPrepareActive } from "./prepareActive";
+import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
 
 /*
  * Props that fly: every launch an action publishes
@@ -51,7 +52,7 @@ import { prepareActive as humanPropFlightPrepareActive } from "./prepareActive";
  * launch, the approach, if one flight owns both seconds.
  */
 export function prepareApproach(
-  self: IAutoMovieMotionHumanPerformanceState,
+  self: IHumanPerformanceState,
   subject: string,
   reserved: readonly IHumanPropCatchHandsApproach[] = [],
 ): (

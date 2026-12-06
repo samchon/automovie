@@ -63,6 +63,8 @@ import { prepareAuthoredVoiceKeyStroke } from "../gesture-vocabulary/phrases/pre
 import type { IHumanVoiceStrumTail as IPrepareHumanVoiceStrumHumanVoiceStrumTail } from "../instrument-performance/prepare-human-voice-strum/IHumanVoiceStrumTail";
 import { arrangeHumanVoiceCrossings } from "../gesture-vocabulary/phrases/prepare-human-hand-voice-timing/arrangeHumanVoiceCrossings";
 import { checkHumanVoiceStrum } from "../instrument-performance/prepare-human-voice-strum/checkHumanVoiceStrum";
+import { UP } from "../reference-frames/UP";
+import { FORWARD as ACROSS } from "../reference-frames/FORWARD";
 
 /** Prepare wrist, digit and drive curves for an admitted instrument score. */
 export function prepareHumanHandVoice<Instant extends string>(
@@ -867,6 +869,4 @@ function mean(points: readonly IAutoMovieVector3[]): IAutoMovieVector3 {
   );
 }
 
-const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
-const ACROSS: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
 const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];

@@ -51,6 +51,7 @@ import { hold as humanPerformanceContactsHold } from "../human-contact-windows/h
 import type { IHandover as IPreparePaceHumanMotionHandover } from "./prepare-pace-human-motion/IHandover";
 import { handover as preparePaceHumanMotionHandover } from "./prepare-pace-human-motion/handover";
 import { release as stationarySeatAdmissionRelease } from "../locomotion/stationary-seat-admission/release";
+import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 
 /**
  * The schedule's timing of one intent: its template prepared from the state its
@@ -63,7 +64,7 @@ import { release as stationarySeatAdmissionRelease } from "../locomotion/station
  * it recorded through the state's meeting index.
  */
 export function preparePlaceHumanIntent(
-  self: IAutoMovieMotionHumanPerformanceState,
+  self: IHumanPerformanceState,
   intent: IAutoMovieIntent,
   entries: readonly IAutoMovieScheduleEntry[],
   trial: boolean,
@@ -293,7 +294,7 @@ interface ICarrier {
  * the one that carries the body at its start.
  */
 function prepareCarrier(
-  self: IAutoMovieMotionHumanPerformanceState,
+  self: IHumanPerformanceState,
   person: IAutoMovieMotionHumanSegment.IPerson,
   intent: IAutoMovieIntent,
   before: IAutoMovieScheduleEntry | undefined,
@@ -336,7 +337,7 @@ function prepareCarrier(
  * is placed.
  */
 function prepareLocate(
-  self: IAutoMovieMotionHumanPerformanceState,
+  self: IHumanPerformanceState,
   intent: IAutoMovieIntent,
 ): () => (
   motion: IAutoMovieMotionHumanPrepared,

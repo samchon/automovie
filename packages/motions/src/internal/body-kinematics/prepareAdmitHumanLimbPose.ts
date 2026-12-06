@@ -1,11 +1,11 @@
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
   IAutoMoviePose,
 } from "@automovie/interface";
 
 import type { IHumanPoseBones } from "./IHumanPoseBones";
 import { preparePoseBones } from "./preparePoseBones";
+import { NONE } from "./prepare-admit-human-limb-pose/NONE";
 
 /**
  * Admit a whole pose in order.
@@ -22,9 +22,3 @@ export function prepareAdmitHumanLimbPose(
     admit(pose);
   };
 }
-
-/**
- * No bone demanded: forward kinematics then admits every record and composes no
- * frame.
- */
-const NONE: readonly AutoMovieHumanoidBone[] = [];

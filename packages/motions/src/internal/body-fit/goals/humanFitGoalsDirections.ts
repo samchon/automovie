@@ -3,6 +3,7 @@ import type {
   IAutoMovieMotionHumanFitGoals,
   IAutoMovieVector3,
 } from "@automovie/interface";
+import { CENTRE_AXES } from "./human-fit-goals-directions/CENTRE_AXES";
 
 /**
  * Unit projection directions of a positional centre goal.
@@ -37,9 +38,3 @@ export function humanFitGoalsDirections(
     },
   );
 }
-
-const CENTRE_AXES: readonly IAutoMovieMotionHumanFitGoals.IAxis[] = [
-  { type: "axis", axis: "x" },
-  { type: "axis", axis: "y" },
-  { type: "axis", axis: "z" },
-];

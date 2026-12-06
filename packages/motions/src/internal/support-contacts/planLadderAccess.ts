@@ -50,7 +50,7 @@ import { prepareRung as humanLadderPrepareRung } from "../climbing/human-ladder/
 import { SOLE_MARGIN as PLAN_LADDER_ACCESS_BOUNDS_SOLE_MARGIN } from "../climbing/plan-ladder-access-bounds/SOLE_MARGIN";
 import { LANDING_MARGIN as PLAN_LADDER_ACCESS_BOUNDS_LANDING_MARGIN } from "../climbing/plan-ladder-access-bounds/LANDING_MARGIN";
 import { FLOOR_STANCE as PLAN_LADDER_ACCESS_BOUNDS_FLOOR_STANCE } from "../climbing/plan-ladder-access-bounds/FLOOR_STANCE";
-import { SIDES as PLAN_LADDER_ACCESS_BOUNDS_SIDES } from "../climbing/plan-ladder-access-bounds/SIDES";
+import { SIDES } from "../bone-symmetry/SIDES";
 import { GRIP_HEIGHT as PLAN_LADDER_ACCESS_BOUNDS_GRIP_HEIGHT } from "../climbing/plan-ladder-access-bounds/GRIP_HEIGHT";
 import type { IRail as ILadderAccessRailsRail } from "../climbing/ladder-access-rails/IRail";
 import { SETTLE as PLAN_LADDER_ACCESS_BOUNDS_SETTLE } from "../climbing/plan-ladder-access-bounds/SETTLE";
@@ -59,6 +59,11 @@ import { BEAT as PLAN_LADDER_ACCESS_BOUNDS_BEAT } from "../climbing/plan-ladder-
 import { EDGE_RISE as PLAN_LADDER_ACCESS_BOUNDS_EDGE_RISE } from "../climbing/plan-ladder-access-bounds/EDGE_RISE";
 import { EDGE_BUFFER as PLAN_LADDER_ACCESS_BOUNDS_EDGE_BUFFER } from "../climbing/plan-ladder-access-bounds/EDGE_BUFFER";
 import { GRIP_LOAD as PLAN_LADDER_ACCESS_BOUNDS_GRIP_LOAD } from "../climbing/plan-ladder-access-bounds/GRIP_LOAD";
+import type { ILadderPoint } from "./ILadderPoint";
+import type { ILadderPlacing } from "./ILadderPlacing";
+import type { ILadderStep } from "./ILadderStep";
+import { ladderStances } from "./ladderStances";
+import type { ILadderStanced } from "./ILadderStanced";
 
 /**
  * Connect a fixed rung ladder's floor and upper surface in either direction.
@@ -276,7 +281,7 @@ export function planLadderAccess(
     left: neutral.left.y - ladder.frame.origin.y,
     right: neutral.right.y - ladder.frame.origin.y,
   };
-  for (const side of PLAN_LADDER_ACCESS_BOUNDS_SIDES) {
+  for (const side of SIDES) {
     const sole: number = Math.min(
       ...prepareHumanFootSockets(
         body,
@@ -370,14 +375,14 @@ export function planLadderAccess(
   const railLevel: number = Math.max(ladder.count + 1, grips + expected);
   const ascent: ILadderStep[] = [
     {
-      place: PLAN_LADDER_ACCESS_BOUNDS_SIDES.map(
+      place: SIDES.map(
         (side: AutoMovieHumanSide): ILadderPlacing => feet(side, false),
       ),
       event: "floor",
       duration: PLAN_LADDER_ACCESS_BOUNDS_SETTLE,
       stood: true,
     },
-    ...PLAN_LADDER_ACCESS_BOUNDS_SIDES.map(
+    ...SIDES.map(
       (side: AutoMovieHumanSide): ILadderStep => ({
         place: [hand(side, grips)],
         event: side + "Grip",
@@ -387,7 +392,7 @@ export function planLadderAccess(
       { length: expected },
       (_: unknown, i: number): number => i + 1,
     ).flatMap((n: number): ILadderStep[] =>
-      PLAN_LADDER_ACCESS_BOUNDS_SIDES.flatMap(
+      SIDES.flatMap(
         (side: AutoMovieHumanSide): ILadderStep[] => [
           { place: [hand(side, grips + n)], event: side + "Hand" + n },
           { place: [foot(side, n)], event: side + "Foot" + n },
@@ -395,20 +400,20 @@ export function planLadderAccess(
       ),
     ),
     ...(gripsBy === "rungs" && grips + expected <= ladder.count
-      ? PLAN_LADDER_ACCESS_BOUNDS_SIDES.map(
+      ? SIDES.map(
           (side: AutoMovieHumanSide): ILadderStep => ({
             place: [hand(side, railLevel)],
             event: side + "TopRail",
           }),
         )
       : []),
-    ...PLAN_LADDER_ACCESS_BOUNDS_SIDES.map(
+    ...SIDES.map(
       (side: AutoMovieHumanSide): ILadderStep => ({
         place: [feet(side, true)],
         event: side + "Landing",
       }),
     ),
-    ...PLAN_LADDER_ACCESS_BOUNDS_SIDES.map(
+    ...SIDES.map(
       (side: AutoMovieHumanSide): ILadderStep => ({
         place: [],
         release: side,
@@ -600,92 +605,4 @@ export function planLadderAccess(
     prepare: (): IAutoMovieMotionHumanActionPlan =>
       prepareAccess(plan.prepare?.() ?? plan),
   };
-}
-
-/**
- * A point the route stages on a prop.
- */
-interface ILadderPoint {
-  subject: string;
-  key: string;
-  point: IAutoMovieVector3;
-
-  /**
-   * What a hand's grip on this point holds: a rail or a rung, and the rung's
-   * material if it is one.
-   */
-  grip?: {
-    rail: boolean;
-    rung: IAutoMovieMotionHumanLadder.IRung | undefined;
-  };
-}
-
-/**
- * A contact the route lays, and the point it stages on a prop if it stages one.
- */
-interface ILadderPlacing {
-  contact: IAutoMovieMotionHumanSupport.IContact;
-  staged?: ILadderPoint;
-}
-
-/**
- * One stance of the ascent: the contacts it places, the hand it lets go, and
- * the event and the duration it is held for.
- */
-interface ILadderStep {
-  place: readonly ILadderPlacing[];
-  release?: AutoMovieHumanSide;
-  event: string;
-  duration?: number;
-  stood?: boolean;
-}
-
-/**
- * The stances of the steps in order: each step places its contacts on their
- * limbs and lets its released hand go, and its stance holds every contact
- * placed so far, by limb.
- */
-function ladderStances(steps: readonly ILadderStep[]): ILadderStanced[] {
-  const current: (ILadderPlacing | undefined)[] = [];
-  const stances: ILadderStanced[] = [];
-  for (const step of steps) {
-    for (const placing of step.place)
-      current[
-        AutoMovieEngineBoneIndex[
-          placing.contact.part as IAutoMovieMotionHumanClimbLadder.Limb
-        ]
-      ] = placing;
-    if (step.release !== undefined)
-      current[
-        AutoMovieEngineBoneIndex[
-          step.release === "left" ? "leftHand" : "rightHand"
-        ]
-      ] = undefined;
-    const placings: ILadderPlacing[] = current.filter(
-      (placing: ILadderPlacing | undefined): placing is ILadderPlacing =>
-        placing !== undefined,
-    );
-    stances.push({
-      stance: {
-        contacts: placings.map(
-          (placing: ILadderPlacing): IAutoMovieMotionHumanSupport.IContact =>
-            placing.contact,
-        ),
-        event: step.event,
-        duration: step.duration ?? PLAN_LADDER_ACCESS_BOUNDS_BEAT,
-        ...(step.stood === true ? { prefer: GET_UP_POSES.stood } : {}),
-      },
-      placings,
-    });
-  }
-  return stances;
-}
-
-/**
- * A stance of the route and the placing laid for each of its contacts, in the
- * contacts' order.
- */
-interface ILadderStanced {
-  stance: IAutoMovieMotionHumanSupport.IStance;
-  placings: readonly ILadderPlacing[];
 }

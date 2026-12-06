@@ -9,7 +9,7 @@ export function admitHumanWindow(
   start: number,
   end: number,
 ): void {
-  if (!(end > start))
+  if (end <= start)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis,

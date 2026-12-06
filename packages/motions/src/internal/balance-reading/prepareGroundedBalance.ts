@@ -8,7 +8,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanBalanceSupport } from "./prepareHumanBalanceSupport";
+import type { IHumanBalanceReadingPlaced } from "./IHumanBalanceReadingPlaced";
+import { prepareHumanBalanceReadingPlacement } from "./prepareHumanBalanceReadingPlacement";
 import { humanFrameForward } from "../floor-support/crawl/humanFrameForward";
 import { prepareHumanTrunkBalance } from "../body-kinematics/prepareHumanTrunkBalance";
 import { prepareWeightAt } from "../law/human-physics/prepareWeightAt";
@@ -31,14 +32,22 @@ export function prepareGroundedBalance(
     AutoMovieEngineMath.prepareConvexHull2D();
   const supportOffset: ReturnType<typeof prepareSupportOffset> =
     prepareSupportOffset();
+  // Placed once: the bearing sides vary by the second, and only pick which
+  // soles of the placed feet make the base.
+  const place: (
+    posture: IAutoMovieMotionHumanPosture,
+  ) => IHumanBalanceReadingPlaced = prepareHumanBalanceReadingPlacement(body);
   return (posture, t, _before, projection): IAutoMovieMotionHumanPosture => {
     const weight: number = weightAt(t);
     if (weight === 0 || window === null) return posture;
     const sides: readonly AutoMovieHumanSide[] | undefined = bearing?.(t);
     if (trunk !== undefined) return trunk(posture, weight, projection, sides);
 
-    const support: IAutoMovieMotionHumanBalance.ISupport =
-      prepareHumanBalanceSupport(body, sides)(posture);
+    const placed: IHumanBalanceReadingPlaced = place(posture);
+    const support: IAutoMovieMotionHumanBalance.ISupport = {
+      centre: placed.centre,
+      points: sides === undefined ? placed.base : placed.feet.base(sides),
+    };
     if (sides !== undefined) {
       const hull: IAutoMovieVector3[] = hullOf(support.points);
       if (

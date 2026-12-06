@@ -15,6 +15,7 @@ import { preparePoseBones } from "../preparePoseBones";
 import type { Assessment as HumanLimbPairAssessment } from "./Assessment";
 import type { IFitted as IHumanLimbPairFitted } from "./IFitted";
 import type { IPairArm } from "./IPairArm";
+import type { ISolved } from "./ISolved";
 import { preparePairArm } from "./preparePairArm";
 import type { ISite as IHumanArmTrajectoryModelSite } from "../../arm-trajectory/human-arm-trajectory-model/ISite";
 import type { IContext as IHumanArmTrajectoryModelContext } from "../../arm-trajectory/human-arm-trajectory-model/IContext";
@@ -23,8 +24,14 @@ import type { IOptimised as IHumanArmOptimiserOptimised } from "../../arm-trajec
 import { prepareOptimise } from "../../arm-trajectory/timing/human-arm-optimiser/prepareOptimise";
 
 /**
- * The pair fitted on the representative: independent fits, or the coupled solve
- * where they meet.
+ * The pair fitted as far as either of it and its mirror image gives the same:
+ * the arms' own fits where they are prescribed, apart or clear together;
+ * otherwise the coupled problem of arms that meet, whose solve
+ * (`ISolvedCoupled.finish`) depends on the arms' order.
+ * Parameter body: The body.
+ * Returns: The reader, at the pose before the arms, its legs fitted, each
+ * arm's goal, each arm's nearby fit to continue, whether an assessment
+ * observes the pair, and whether the pose is the caller's own fresh record.
  */
 export function prepareSolved(
   body: IAutoMovieMotionHumanBody,
@@ -32,9 +39,9 @@ export function prepareSolved(
   pose: IAutoMoviePose,
   goals: Readonly<Record<AutoMovieHumanSide, IAutoMovieHumanLimbGoal>>,
   near: Readonly<Partial<Record<AutoMovieHumanSide, IAutoMovieSwivelNear>>>,
-  assess?: HumanLimbPairAssessment,
-  ownedPose?: boolean,
-) => IHumanLimbPairFitted {
+  assessing: boolean,
+  ownedPose: boolean,
+) => ISolved {
   const admit: ReturnType<typeof prepareAdmitHumanLimbPose> =
     prepareAdmitHumanLimbPose(body);
   const leftArm: IPairArm = preparePairArm(body, "left");
@@ -50,9 +57,9 @@ export function prepareSolved(
     pose: IAutoMoviePose,
     goals: Readonly<Record<AutoMovieHumanSide, IAutoMovieHumanLimbGoal>>,
     near: Readonly<Partial<Record<AutoMovieHumanSide, IAutoMovieSwivelNear>>>,
-    assess?: HumanLimbPairAssessment,
-    ownedPose: boolean = false,
-  ): IHumanLimbPairFitted => {
+    assessing: boolean,
+    ownedPose: boolean,
+  ): ISolved => {
     const requested: AutoMovieHumanoidBone[] = [];
     if (goals.left.on !== undefined) requested.push(goals.left.on);
     if (goals.right.on !== undefined && goals.right.on !== goals.left.on)
@@ -114,26 +121,22 @@ export function prepareSolved(
   // hand's goal is the plan's own contact frame at this second, so the arms
   // are decoupled, each its own closed-form fit clear of its obstruction,
   // and the coupled solve never runs per displayed second.
-    if (
-    assess === undefined &&
-    near.left?.prescribed === true &&
-    near.right?.prescribed === true
-  )
-    return {
+    const standing: IHumanLimbPairFitted = {
       pose: both,
       seeds,
       values: { left: own.left.value, right: own.right.value },
     };
+    if (
+      !assessing &&
+      near.left?.prescribed === true &&
+      near.right?.prescribed === true
+    )
+      return { coupled: false, fitted: standing };
 
   // Each arm's forearm against the other arm's segments alone.
     const bones: IAutoMovieResolvedBones = armBones(both);
     const independent: boolean = !leftArm.meets(bones) && !rightArm.meets(bones);
-    if (independent && assess === undefined)
-    return {
-      pose: both,
-      seeds,
-      values: { left: own.left.value, right: own.right.value },
-    };
+    if (independent && !assessing) return { coupled: false, fitted: standing };
 
   // The arms meet: one still configuration of both, drawn to their fits,
   // each hand on its goal, the two arms' probes clear of each other.
@@ -214,86 +217,81 @@ export function prepareSolved(
   // The segment clearance precheck is conservative. Admission by the
   // complete posed two-arm model is sufficient at this static instant.
     const initial: IHumanArmTrajectoryModelEvaluation = evaluate(start);
-    if (independent || initial.worst.value <= HUMAN_ARM_TRAJECTORY_TOLERANCE) {
-      assess?.inspect(initial);
-      return {
-        pose: both,
-        seeds,
-        values: { left: own.left.value, right: own.right.value },
-      };
-    }
-
-  // A free elbow swivel can separate a pair with both hands already on
-  // their sites. Keep one arm fixed, fit the other around its actual
-  // colliders, and require the same two-arm model before using the pose.
-    for (const { side, other, apply, read } of sides) {
-      const fitted: IAutoMovieSeededChainFit = apply(
-        both,
-        goals[side],
-        [other],
-        world[other].point,
-        own[side].seed === null
-          ? near[side]
-          : {
-              ...own[side].seed,
-              tolerance: AutoMovieEngineHingedArmSwivel.RESOLUTION,
-            },
-      );
-      const candidate: number[][][] = start.map(
-        (frames: number[][], a: number): number[][] =>
-          sides[a]!.side === side
-            ? [frames[0]!, encode[a]!(read(fitted.pose)), frames[2]!]
-            : frames,
-      );
-      const checked: IHumanArmTrajectoryModelEvaluation = evaluate(candidate);
-      if (checked.worst.value <= HUMAN_ARM_TRAJECTORY_TOLERANCE) {
-        assess?.inspect(checked);
-        return {
-        pose: fitted.pose,
-        seeds:
-          side === "left"
-            ? { ...seeds, left: fitted.seed }
-            : { ...seeds, right: fitted.seed },
-        values: { left: undefined, right: undefined },
-      };
-      }
-    }
-
-  // A speculative posture which no ordinary direct branch admits is a
-  // rejected proposal. Only the selected candidate needs the general solve.
-    if (assess?.analytic) {
-      assess.inspect(initial);
-      return {
-        pose: both,
-        seeds,
-        values: { left: own.left.value, right: own.right.value },
-      };
-    }
-
-    const result: IHumanArmOptimiserOptimised =
-    prepareOptimise(context)(start);
-    assess?.inspect(result.evaluation);
-    const out: IAutoMoviePose = sides.reduce(
-      (posed: IAutoMoviePose, arm: IPairArm, a: number): IAutoMoviePose =>
-        arm.posed(
-          posed,
-          prepareDecodeHumanArm(context.setups[a]!)(result.x[a]![1]!),
-        ),
-      pose,
-    );
-
-  // Each arm's seed is the swivel and branch the coupled solve left it at,
-  // the one free parameter of an arm on its goal (Tolani, Goswami and Badler
-  // 2000, §3.2.4), so a placement prescribed at it, or between two such
-  // solves, reproduces the pair's clear configuration in closed form and
-  // needs this solve again only where it does not stay clear.
+    if (independent || initial.worst.value <= HUMAN_ARM_TRAJECTORY_TOLERANCE)
+      return { coupled: false, fitted: standing, reading: initial };
     return {
-      pose: out,
-      seeds: {
-        left: leftArm.seed(out) ?? seeds.left,
-        right: rightArm.seed(out) ?? seeds.right,
+      coupled: true,
+      problem,
+      finish: (assess?: HumanLimbPairAssessment): IHumanLimbPairFitted => {
+      // A free elbow swivel can separate a pair with both hands already on
+      // their sites. Keep one arm fixed, fit the other around its actual
+      // colliders, and require the same two-arm model before using the pose.
+        for (const { side, other, apply, read } of sides) {
+          const fitted: IAutoMovieSeededChainFit = apply(
+            both,
+            goals[side],
+            [other],
+            world[other].point,
+            own[side].seed === null
+              ? near[side]
+              : {
+                  ...own[side].seed,
+                  tolerance: AutoMovieEngineHingedArmSwivel.RESOLUTION,
+                },
+          );
+          const candidate: number[][][] = start.map(
+            (frames: number[][], a: number): number[][] =>
+              sides[a]!.side === side
+                ? [frames[0]!, encode[a]!(read(fitted.pose)), frames[2]!]
+                : frames,
+          );
+          const checked: IHumanArmTrajectoryModelEvaluation = evaluate(candidate);
+          if (checked.worst.value <= HUMAN_ARM_TRAJECTORY_TOLERANCE) {
+            assess?.inspect(checked);
+            return {
+            pose: fitted.pose,
+            seeds:
+              side === "left"
+                ? { ...seeds, left: fitted.seed }
+                : { ...seeds, right: fitted.seed },
+            values: { left: undefined, right: undefined },
+          };
+          }
+        }
+
+      // A speculative posture which no ordinary direct branch admits is a
+      // rejected proposal. Only the selected candidate needs the general solve.
+        if (assess?.analytic) {
+          assess.inspect(initial);
+          return standing;
+        }
+
+        const result: IHumanArmOptimiserOptimised =
+        prepareOptimise(context)(start);
+        assess?.inspect(result.evaluation);
+        const out: IAutoMoviePose = sides.reduce(
+          (posed: IAutoMoviePose, arm: IPairArm, a: number): IAutoMoviePose =>
+            arm.posed(
+              posed,
+              prepareDecodeHumanArm(context.setups[a]!)(result.x[a]![1]!),
+            ),
+          pose,
+        );
+
+      // Each arm's seed is the swivel and branch the coupled solve left it at,
+      // the one free parameter of an arm on its goal (Tolani, Goswami and Badler
+      // 2000, §3.2.4), so a placement prescribed at it, or between two such
+      // solves, reproduces the pair's clear configuration in closed form and
+      // needs this solve again only where it does not stay clear.
+        return {
+          pose: out,
+          seeds: {
+            left: leftArm.seed(out) ?? seeds.left,
+            right: rightArm.seed(out) ?? seeds.right,
+          },
+          values: { left: undefined, right: undefined },
+        };
       },
-      values: { left: undefined, right: undefined },
     };
   };
 }

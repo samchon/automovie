@@ -1,5 +1,6 @@
 import type { IKneelFootKey } from "./IKneelFootKey";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { STILL } from "./is-kneel-foot-still/STILL";
 
 /**
  * Whether a foot keeps its floor point from one key to the next.
@@ -14,9 +15,3 @@ export function isKneelFootStill(from: IKneelFootKey, to: IKneelFootKey): boolea
     ) <= STILL
   );
 }
-
-/**
- * How far a toe joint may move between keys and still stand, metres: a
- * staying foot differs by round-off, a step by centimetres.
- */
-const STILL: number = 1e-4;

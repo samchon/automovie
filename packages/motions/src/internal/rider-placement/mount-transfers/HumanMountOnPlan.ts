@@ -1,28 +1,5 @@
-import {
-  AutoMovieEngineMath,
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
-import type {
-  AutoMovieHumanSide,
-  IAutoMovieHumanLimbGoal,
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionPlan,
-  IAutoMovieMotionHumanBase,
-  IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanContactWindow,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanPropReader,
-  IAutoMovieMotionHumanSeated,
-  IAutoMovieMotionHumanSit,
-  IAutoMovieMotionPropDrive,
-  IAutoMovieRigidTransform,
-  IAutoMovieSwivelSeed,
-  IAutoMovieVector3,
-} from "@automovie/interface";
-
+import { AutoMovieEngineMath, AutoMovieEngineMotionSampling, AutoMovieEngineQuaternion, AutoMovieEngineRigidTransform, AutoMovieEngineVector3 } from "@automovie/engine";
+import type { AutoMovieHumanSide, IAutoMovieHumanLimbGoal, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanActionPlan, IAutoMovieMotionHumanBase, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanContactWindow, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanPropReader, IAutoMovieMotionHumanSeated, IAutoMovieMotionPropDrive, IAutoMovieRigidTransform, IAutoMovieSwivelSeed, IAutoMovieVector3 } from "@automovie/interface";
 import type { TrajectoryHumanLegsSeeded } from "./TrajectoryHumanLegsSeeded";
 import { motionManner } from "../../phase-clock/motionManner";
 import { prepareHumanTrunkPosePelvisPitch } from "../../trunk-posture/prepareHumanTrunkPosePelvisPitch";
@@ -38,49 +15,21 @@ import { prepareHipJoints } from "../equestrian/prepareHipJoints";
 import { prepareHumanFrameLocal } from "../../reference-frames/prepareHumanFrameLocal";
 import { prepareHumanFramePoint } from "../../reference-frames/prepareHumanFramePoint";
 import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
-import {
-  HUMAN_MOUNT_HOP,
-  HUMAN_MOUNT_SETTLE,
-  humanMountGrounded,
-  type IHumanMountFoot,
-  humanMountHeld,
-  HUMAN_MOUNT_ON,
-  HUMAN_MOUNT_SWING_REACH,
-  HUMAN_MOUNT_TOE_ROLL,
-  HUMAN_MOUNT_OVER,
-  prepareHumanMountLeg,
-} from "./HumanMount";
+import { HUMAN_MOUNT_HOP, HUMAN_MOUNT_SETTLE, humanMountGrounded, type IHumanMountFoot, humanMountHeld, HUMAN_MOUNT_ON, HUMAN_MOUNT_SWING_REACH, HUMAN_MOUNT_TOE_ROLL, HUMAN_MOUNT_OVER, prepareHumanMountLeg } from "./HumanMount";
 import { type IHumanMountFlightFlown } from "./HumanMountFlight";
-import {
-  type IHumanMountOnFrameFinal,
-  type IHumanMountOnFrameFrame,
-  humanMountOnFrameCrossing,
-} from "./HumanMountOnFrame";
+import { type IHumanMountOnFrameFinal, type IHumanMountOnFrameFrame, humanMountOnFrameCrossing } from "./HumanMountOnFrame";
 import { HumanMountOnTrajectories } from "./HumanMountOnTrajectories";
 import { HumanMountPlace, type IHumanMountPlacePlace } from "./HumanMountPlace";
-import {
-  prepareHumanMountPushRoll,
-  type IHumanMountPushRoll,
-  prepareHumanMountPushTwist,
-  prepareHumanMountPushSquared,
-  prepareHumanMountPushTip,
-} from "./HumanMountPush";
-import {
-  type IHumanSwungLegSwing,
-  type IHumanSwungLegKeys,
-  humanSwungLegAnchored,
-  prepareHumanSwungLegAt,
-} from "./HumanSwungLeg";
+import { prepareHumanMountPushRoll, type IHumanMountPushRoll, prepareHumanMountPushTwist, prepareHumanMountPushSquared, prepareHumanMountPushTip } from "./HumanMountPush";
+import { type IHumanSwungLegSwing, type IHumanSwungLegKeys, humanSwungLegAnchored, prepareHumanSwungLegAt } from "./HumanSwungLeg";
 import type { IPrepareCoupledMountKey } from "./IPrepareCoupledMountKey";
 import { prepareHumanMountFlight } from "./prepareHumanMountFlight";
 import { prepareHumanMountOnFrame } from "./prepareHumanMountOnFrame";
 import { prepareHumanMountTrack } from "./prepareHumanMountTrack";
-import {
-  prepareMountHang,
-  type IPrepareMountHangResult,
-  type IPrepareMountHangHung,
-  preparePrepareMountHangDrive,
-} from "./prepareMountHang";
+import { prepareMountHang } from "./prepareMountHang";
+import type { IPrepareMountHangResult } from "./IPrepareMountHangResult";
+import type { IPrepareMountHangHung } from "./IPrepareMountHangHung";
+import { preparePrepareMountHangDrive } from "./preparePrepareMountHangDrive";
 import { prepareMountMaterialSeat, prepareMountMaterialSeatContext } from "./prepareMountMaterialSeat";
 import { prepareMountTransfer, preparePrepareMountTransferRestrict } from "./prepareMountTransfer";
 import { prepareSocket as seatedPrepareSocket } from "../../seated-placement/seated/prepareSocket";
@@ -88,6 +37,9 @@ import { point as seatedPoint } from "../../seated-placement/seated/point";
 import { ratio as seatedRatio } from "../../seated-placement/seated-2/ratio";
 import type { Pose as SitCarriedPose } from "../../action-preparation/sit-carried/Pose";
 import { prepare as sitCarriedPrepare } from "../../action-preparation/sit-carried/prepare";
+import { admitContactTime } from "./HumanMountOnPlan-operations/admitContactTime";
+import type { PlanPart } from "./HumanMountOnPlan-operations/PlanPart";
+import type { IPlanContext } from "./HumanMountOnPlan-operations/IPlanContext";
 
 /**
  * Plan getting onto a seat.
@@ -970,15 +922,26 @@ export function HumanMountOnPlan(
     },
   };
 
-  // Each hanging iron swings out as its foot comes into it, over that foot's
-  // flight, and holds once the foot is in it.
+  // Each leather holds the length set for this rider over the whole mount, as
+  // a rider sets it before mounting. Each hanging iron swings out as its foot
+  // comes into it, over that foot's flight, and holds once the foot is in it.
   const hung: IPrepareMountHangHung | undefined = seating?.value;
   const drives: IAutoMovieMotionPropDrive[] =
     hung === undefined || material === undefined
       ? []
       : (["left", "right"] as const).flatMap(
-          (side: AutoMovieHumanSide): IAutoMovieMotionPropDrive[] =>
-            hung.irons[side].map(
+          (side: AutoMovieHumanSide): IAutoMovieMotionPropDrive[] => [
+            ...hung.leathers[side].map(
+              (articulation: string): IAutoMovieMotionPropDrive =>
+                preparePrepareMountHangDrive(
+                  material.subject,
+                  articulation,
+                  [0, 0],
+                  duration,
+                  [hung.state[articulation]!, hung.state[articulation]!],
+                ),
+            ),
+            ...hung.irons[side].map(
               (articulation: string): IAutoMovieMotionPropDrive =>
                 preparePrepareMountHangDrive(
                   material.subject,
@@ -988,6 +951,7 @@ export function HumanMountOnPlan(
                   [0, hung.state[articulation]!],
                 ),
             ),
+          ],
         );
 
   // The swung legs and the hands are laid as trajectories over the climb (`HumanMountOnTrajectories`).
@@ -1007,30 +971,3 @@ export function HumanMountOnPlan(
     ? planned
     : { ...planned, drives: [...(planned.drives ?? []), ...drives] };
 }
-
-/** A requested event must agree with the fitted support transition. */
-function admitContactTime(
-  axis: "commit" | "seatContact",
-  proposed: number | undefined,
-  fitted: number,
-): void {
-  if (proposed === undefined || Math.abs(proposed - fitted) <= 1e-9) return;
-  throw new AutoMovieMotionHumanRefusal({
-    kind: "parameter",
-    axis,
-    value: proposed,
-    feasible: { kind: "range", minimum: fitted, maximum: fitted, unit: "s" },
-    reason: `the fitted mount reaches ${axis} at ${fitted.toFixed(3)} s`,
-    fix: "use the fitted mount event or omit its explicit assertion",
-  });
-}
-
-/**
- * The alternatives of `PlanPart`'s site.
- */
-type PlanPart = "leftFoot" | "rightFoot";
-
-/**
- * The sit parameters the climb uses.
- */
-type IPlanContext = Pick<IAutoMovieMotionHumanSit.IParams, "hold" | "manner">;

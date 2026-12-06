@@ -1,6 +1,5 @@
 import type {
   IAutoMovieMotionHumanPerformance,
-  IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanSegment,
 } from "@automovie/interface";
 
@@ -9,10 +8,11 @@ import {
 } from "../human-performance-reading/readHumanPerformancePerson";
 import type { IHumanSimulationReading } from "../simulation-playback/IHumanSimulationReading";
 import { prepareHumanPlaybackBoneDemand } from "./prepareHumanPlaybackBoneDemand";
+import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 
 /** Bind demand readers to a declared performer; refuse an unknown subject now. */
 export function prepareHumanDisplayedPerformer(
-  state: IAutoMovieMotionHumanPerformanceState,
+  state: IHumanPerformanceState,
   windows: readonly IHumanSimulationReading[],
   subject: string,
 ): IAutoMovieMotionHumanPerformance.IDisplayedPerformer {

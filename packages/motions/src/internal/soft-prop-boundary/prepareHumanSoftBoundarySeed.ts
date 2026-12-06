@@ -1,6 +1,5 @@
 import type {
   IAutoMovieMotionHumanObject,
-  IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanProp,
   IAutoMovieRigidTransform,
   IAutoMovieSoftAnchorBinding,
@@ -16,10 +15,11 @@ import { findHumanProp } from "../action-placement";
 import {
   placeHumanSoftBoundaryAnchor as place,
 } from "./placeHumanSoftBoundaryAnchor";
+import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 
 /** Seed the first placed cord and keep its subsequent model spans for replay. */
 export function prepareHumanSoftBoundarySeed(
-  state: IAutoMovieMotionHumanPerformanceState,
+  state: IHumanPerformanceState,
   domain: IAutoMovieMotionHumanProp.ISoftDomain,
   span: IAutoMovieMotionHumanProp.ISoftSpan | undefined,
   count: number,
@@ -70,7 +70,7 @@ type IHumanSoftBoundarySeedResult = {
  * posed model read.
  */
 function prepareHumanSoftPlacedSpan(
-  state: IAutoMovieMotionHumanPerformanceState,
+  state: IHumanPerformanceState,
   domain: IAutoMovieSoftBodyDomain,
   binding: IAutoMovieMotionHumanProp.ISoftSpan,
 ): (t: number) => IAutoMovieMotionHumanObject.ISpanEnds {

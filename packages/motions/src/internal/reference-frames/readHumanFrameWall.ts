@@ -27,8 +27,8 @@ import {
 import { frameHumanSurface } from "./frameHumanSurface";
 import { prepareExternalHumanFrame } from "./prepareExternalHumanFrame";
 import { readHumanFrameProp } from "./readHumanFrameProp";
+import { UP } from "./UP";
 
-const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
 const REFINEMENT_SINE: number = Math.sin(
   (AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE * Math.PI) / 180,
 );

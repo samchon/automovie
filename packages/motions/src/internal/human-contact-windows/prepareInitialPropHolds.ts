@@ -2,7 +2,7 @@ import {
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
-import type { AutoMovieGripKind, IAutoMovieAffordance, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanGrasp, IAutoMovieMotionHumanGrip, IAutoMovieMotionHumanHand, IAutoMovieMotionHumanProp, IAutoMovieQuaternion, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
+import type { AutoMovieGripKind, IAutoMovieAffordance, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanGrasp, IAutoMovieMotionHumanGrip, IAutoMovieMotionHumanHand, IAutoMovieMotionHumanProp, IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
 
 import { HumanGraspTarget } from "../grasp-target/HumanGraspTarget";
 import { prepareCloseHumanGrip } from "../grasp-target/prepareCloseHumanGrip";
@@ -10,6 +10,7 @@ import { prepareHumanGraspHand } from "../grasp-target/prepareHumanGraspHand";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IHeld as IPrepareInitialPropHoldsHeld } from "./prepare-initial-prop-holds/IHeld";
 import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
+import { ORIGIN } from "../reference-frames/ORIGIN";
 
 /**
  * The props a performer holds from the film's start
@@ -136,11 +137,3 @@ export function prepareInitialPropHolds(
   }
   return out;
 }
-
-/**
- * The prop's own frame at the world's origin.
- */
-const ORIGIN: IAutoMovieRigidTransform = {
-  position: { x: 0, y: 0, z: 0 },
-  rotation: { x: 0, y: 0, z: 0, w: 1 },
-};

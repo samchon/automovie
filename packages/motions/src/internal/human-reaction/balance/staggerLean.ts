@@ -1,11 +1,23 @@
-import { AutoMovieEngineMotionSampling, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import { humanTimingSeconds } from "./humanTimingSeconds";
 import { WALK_REACH_EXTENSION } from "../../locomotion/WALK_REACH_EXTENSION";
-import { prepareHumanFramePoint } from "../../reference-frames/prepareHumanFramePoint";
+import {
+  prepareHumanFramePoint,
+} from "../../reference-frames/prepareHumanFramePoint";
 import { STAGGER_REACTION } from "./stagger-bounds/STAGGER_REACTION";
 import { STAGGER_TRANSFER } from "./stagger-bounds/STAGGER_TRANSFER";
 import { STAGGER_PENDULUM } from "./stagger-bounds/STAGGER_PENDULUM";
+import type { IStaggerLeanTrunk } from "./stagger-lean/IStaggerLeanTrunk";
+import type { IStaggerLeanResult2 } from "./stagger-lean/IStaggerLeanResult2";
+import type { StaggerLeanBendEntry } from "./stagger-lean/StaggerLeanBendEntry";
+import type { IStaggerLeanWalk } from "./stagger-lean/IStaggerLeanWalk";
 
 /**
  * A stagger's trunk and the root that carries it.
@@ -102,31 +114,3 @@ export function staggerLean(
     };
   };
 }
-
-/**
- * The record of `IStaggerLeanTrunk`'s site.
- */
-type IStaggerLeanTrunk = { pitch: number; roll: number };
-
-/**
- * The record of `IStaggerLeanResult2`'s site.
- */
-type IStaggerLeanResult2 = {
-  trunk: IStaggerLeanTrunk;
-  root: IAutoMovieVector3;
-  ease: number;
-};
-
-/**
- * The alternatives of `StaggerLeanBendEntry`'s site.
- */
-type StaggerLeanBendEntry = "pitch" | "roll";
-
-/**
- * The record of `IStaggerLeanWalk`'s site.
- */
-type IStaggerLeanWalk = {
-  trajectory: (t: number) => IAutoMovieVector3;
-  extrapolated: (t: number) => IAutoMovieVector3;
-  centre: IAutoMovieVector3;
-};

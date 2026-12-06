@@ -36,13 +36,14 @@ import { reader as humanPerformanceJointReader } from "../authored-motion-timing
 import { cast as humanPerformanceMeetingCast } from "../human-performance-reading/human-performance-meeting/cast";
 import { plays as humanPerformanceMeetingPlays } from "../human-performance-reading/human-performance-meeting/plays";
 import type { HumanMeetingIndex } from "../human-performance-reading/human-performance-meeting/HumanMeetingIndex";
+import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 
 /**
  * What one placed intent prepares from: its performer's entry state and the
  * performance's readers, each a closure over data alone.
  */
 export function prepareHumanContext(
-  self: IAutoMovieMotionHumanPerformanceState,
+  self: IHumanPerformanceState,
   props: IPrepareHumanContextProps,
 ): IPrepareHumanContextResult {
   const { intent, person, playing, params, entry, previous, over } = props;
@@ -264,7 +265,7 @@ function prepareCarrierBones(
  * none.
  */
 function settleHumanContext(
-  self: IAutoMovieMotionHumanPerformanceState,
+  self: IHumanPerformanceState,
   meetings: HumanMeetingIndex,
   context: IAutoMovieMotionHumanActionContext,
 ): IAutoMovieMotionHumanActionContext {
@@ -339,7 +340,7 @@ type Partner = NonNullable<
  * placed pose is read held; none for any other.
  */
 function waiting(
-  self: IAutoMovieMotionHumanPerformanceState,
+  self: IHumanPerformanceState,
   subject: string,
 ): readonly (number | undefined)[] {
   return self.people.map(
@@ -382,7 +383,7 @@ function beneath(
  * other entity as the engine's frame reader takes it.
  */
 function prepareEntity(
-  self: IAutoMovieMotionHumanPerformanceState,
+  self: IHumanPerformanceState,
   playing: IAutoMovieMotionHumanPlaying,
   context: IAutoMovieMotionHumanActionContext,
 ): (id: string) => IAutoMovieMotionEntityReader {

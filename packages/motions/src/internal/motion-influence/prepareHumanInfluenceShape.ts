@@ -63,10 +63,10 @@ export function prepareHumanInfluenceShape<Instant extends string>(
       const after: IHumanInfluenceShapeKey = keys[i + 1]!;
       const h0: number = key.time - before.time;
       const h1: number = after.time - key.time;
-      if (!(h0 > 0 && h1 > 0)) return 0;
+      if (h0 <= 0 || h1 <= 0) return 0;
       const d0: number = (key.value - before.value) / h0;
       const d1: number = (after.value - key.value) / h1;
-      if (!(d0 * d1 > 0)) return 0;
+      if (d0 * d1 <= 0) return 0;
       const w0: number = 2 * h1 + h0;
       const w1: number = h1 + 2 * h0;
       return (w0 + w1) / (w0 / d0 + w1 / d1);

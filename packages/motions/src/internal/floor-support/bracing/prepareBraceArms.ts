@@ -1,19 +1,16 @@
 import { AutoMovieEngineMotionSampling } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
-  IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanArmAngles,
   IAutoMovieMotionHumanArmTrajectory,
-  IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
 import { prepareHumanArmAnglesAngles } from "../../arm-placement/prepareHumanArmAnglesAngles";
-import { prepareBraceHandTargets } from "../../body-kinematics/prepareBraceHandTargets";
 import { prepareWritten as gestureHandsPrepareWritten } from "../../gesture-vocabulary/phrases/gesture-hands/prepareWritten";
 import { planned as gestureHandsPlanned } from "../../gesture-vocabulary/phrases/gesture-hands/planned";
 import type { IPrior as IGestureHandsPrior } from "../../gesture-vocabulary/phrases/gesture-hands/IPrior";
-import type { BodyAt as BraceBodyBodyAt } from "./brace-body/BodyAt";
+import type { IBraceArms } from "./prepare-brace-arms/IBraceArms";
 
 /** Prepare the arms rising from entry to the set goals and holding there. */
 export function prepareBraceArms(
@@ -54,25 +51,4 @@ export function prepareBraceArms(
     );
 
   return gestureHandsPrepareWritten(["left", "right"], arms);
-}
-
-/** The fixed stages of a brace's arm trajectory. */
-interface IBraceArms {
-  /**
-   * The action's context.
-   */
-  context: IAutoMovieMotionHumanActionContext;
-
-  /**
-   * The body.
-   */
-  body: IAutoMovieMotionHumanBody;
-
-  /** The end and set key on the action's clock. */
-  end: number;
-  set: number;
-
-  /** The posture before and the targets for the arm fit. */
-  bodyAt: BraceBodyBodyAt;
-  requests: ReturnType<typeof prepareBraceHandTargets>;
 }

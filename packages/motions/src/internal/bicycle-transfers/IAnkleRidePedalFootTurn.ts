@@ -1,4 +1,5 @@
 import type { IAutoMovieHumanLimbGoal } from "@automovie/interface";
+import type { Placement } from "./IAnkleRidePedalFootTurn-operations/Placement";
 
 /**
  * How a pedalling foot turns and where its ankle then lies.
@@ -38,8 +39,3 @@ export interface IAnkleRidePedalFootTurn {
    */
   reach: number;
 }
-
-/**
- * The alternatives of `Placement`'s site.
- */
-type Placement = "point" | "rotation" | "contact";

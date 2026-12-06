@@ -1,27 +1,20 @@
-import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEnginePhysics,
-} from "@automovie/engine";
-import type {
-  AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
-  IAutoMovieBone,
-  IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanContactWindow,
-  IAutoMovieMotionHumanPerformance,
-  IAutoMovieMotionHumanSegment,
-  IAutoMoviePhysicalProfile,
-  IAutoMoviePhysicalSegment,
-  IAutoMovieRigidTransform,
-} from "@automovie/interface";
+import type { IAutoMovieMotionHumanPerformance, IAutoMovieMotionHumanContactWindow, AutoMovieHumanoidBone } from "@automovie/interface";
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { personContactSupport } from "../law/personContactSupport";
 import type { IHumanSimulationMember } from "./IHumanSimulationMember";
 import type { IClock as IBindHumanSimulationGripsClock } from "./bind-human-simulation-grips/IClock";
 import type { IGrip as IBindHumanSimulationGripsGrip } from "./bind-human-simulation-grips/IGrip";
-import { places as placeHumanSimulationImpulsesPlaces } from "./place-human-simulation-impulses/places";
-import { prepareCarrier as placeHumanSimulationImpulsesPrepareCarrier } from "./place-human-simulation-impulses/prepareCarrier";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { personContactSupport } from "../law/personContactSupport";
+import type { IGripping } from "./bind-human-simulation-grips/IGripping";
+import { prepareGripping } from "./bind-human-simulation-grips/prepareGripping";
+import { steps } from "./bind-human-simulation-grips/steps";
+import type { IArm } from "./bind-human-simulation-grips/IArm";
+import { LEFT } from "./bind-human-simulation-grips/LEFT";
+import { RIGHT } from "./bind-human-simulation-grips/RIGHT";
+import { nearest } from "./bind-human-simulation-grips/nearest";
+import { colliders } from "./bind-human-simulation-grips/colliders";
+import { rides } from "./bind-human-simulation-grips/rides";
 
 /**
  * The grips one simulated performer holds on another inside a window, each as
@@ -121,155 +114,3 @@ export function bindHumanSimulationGrips(
       }
   return grips;
 }
-
-/**
- * The first step of a contact window inside the window's grid and the step
- * after its last; the two meet when it holds at none.
- */
-function steps(
-  segment: IAutoMovieMotionHumanSegment,
-  window: IAutoMovieMotionHumanContactWindow,
-  clock: IBindHumanSimulationGripsClock,
-): readonly [number, number] {
-  const start: number = Math.max(
-    segment.entryTime,
-    segment.offset + window.start * segment.motion.end,
-  );
-  const end: number = Math.min(
-    segment.end,
-    segment.offset + window.end * segment.motion.end,
-  );
-  const first: number = Math.max(
-    1,
-    Math.ceil((start - clock.start) * clock.rate),
-  );
-  const after: number = Math.min(
-    clock.count + 1,
-    Math.ceil((end - clock.start) * clock.rate),
-  );
-  return [first, after];
-}
-
-/**
- * A performer with their profile's segments by bone.
- */
-function prepareGripping(member: IHumanSimulationMember): IGripping {
-  return {
-    member,
-    places: placeHumanSimulationImpulsesPlaces(member.profile),
-    carrier: placeHumanSimulationImpulsesPrepareCarrier(
-      member.body,
-      member.profile,
-    ),
-  };
-}
-
-/**
- * Whether a bone is another one or lies below it.
- */
-function rides(
-  body: IAutoMovieMotionHumanBody,
-  index: number,
-  root: AutoMovieHumanoidBone,
-): boolean {
-  const { bone, parent }: IAutoMovieBone = body.bones[index]!;
-  return (
-    bone === root ||
-    (parent !== null && rides(body, AutoMovieEngineBoneIndex[parent], root))
-  );
-}
-
-/**
- * The colliders of a performer's segment at a step that `keep` admits by the
- * bone each came from.
- */
-function colliders(
-  { member, places }: IGripping,
-  bone: AutoMovieHumanoidBone,
-  step: number,
-  keep: (rider: number) => boolean,
-): IColliders {
-  const { profile, riders, targets }: IHumanSimulationMember = member;
-  const place: number = places[AutoMovieEngineBoneIndex[bone]]!;
-  const own: readonly number[] = riders[place]!;
-  return {
-    pose: targets[step]![bone]!,
-    shapes: profile.segments[place]!.shapes.filter(
-      (
-        _shape: IAutoMoviePhysicalProfile["segments"][number]["shapes"][number],
-        i: number,
-      ): boolean => keep(own[i]!),
-    ),
-  };
-}
-
-/**
- * The nearest pair of colliders of two segments in their sampled poses.
- */
-function nearest(a: IColliders, b: IColliders): readonly [string, string] {
-  let best: readonly [string, string] = ["", ""];
-  let least: number = Infinity;
-  for (const shapeA of a.shapes)
-    for (const shapeB of b.shapes) {
-      const distance: number = AutoMovieEnginePhysics.preparePhysicalShapePairDistance(
-        shapeA,
-        shapeB,
-      )(a.pose, b.pose);
-      if (distance < least) {
-        least = distance;
-        best = [shapeA.id, shapeB.id];
-      }
-    }
-  return best;
-}
-
-/**
- * A simulated performer, as a grip reads it.
- */
-interface IGripping {
-  /** The performer. */
-  member: IHumanSimulationMember;
-
-  /** By the bone's index, the place of its segment in the profile. */
-  places: readonly (number | undefined)[];
-
-  /** The profile segment that carries a rig bone. */
-  carrier: ReturnType<typeof placeHumanSimulationImpulsesPrepareCarrier>;
-}
-
-/**
- * A segment's colliders in its pose.
- */
-interface IColliders {
-  /** The segment's world frame. */
-  pose: IAutoMovieRigidTransform;
-
-  /** The colliders. */
-  shapes: IAutoMoviePhysicalSegment["shapes"];
-}
-
-/**
- * A gripping arm's bones.
- */
-interface IArm {
-  /** The side. */
-  side: AutoMovieHumanSide;
-
-  /** The upper arm and the forearm. */
-  chain: readonly [AutoMovieHumanoidBone, AutoMovieHumanoidBone];
-
-  /** The hand. */
-  hand: AutoMovieHumanoidBone;
-}
-
-const LEFT: IArm = {
-  side: "left",
-  chain: ["leftUpperArm", "leftLowerArm"],
-  hand: "leftHand",
-};
-
-const RIGHT: IArm = {
-  side: "right",
-  chain: ["rightUpperArm", "rightLowerArm"],
-  hand: "rightHand",
-};

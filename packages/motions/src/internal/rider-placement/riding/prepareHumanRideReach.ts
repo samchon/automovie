@@ -1,16 +1,10 @@
 import { AutoMovieEngineMotionSampling } from "@automovie/engine";
-import type {
-  AutoMovieHumanSide,
-  IAutoMovieMotionHumanActionContext,
-} from "@automovie/interface";
-import {
-  type IHumanRideReachReach,
-  HUMAN_RIDE_REACH_LAG,
-  HUMAN_RIDE_REACH_REACH,
-  HUMAN_RIDE_REACH_FIRST,
-} from "./humanRideReach";
+import type { AutoMovieHumanSide, IAutoMovieMotionHumanActionContext } from "@automovie/interface";
+import { type IHumanRideReachReach, HUMAN_RIDE_REACH_LAG, HUMAN_RIDE_REACH_REACH, HUMAN_RIDE_REACH_FIRST } from "./humanRideReach";
 import { quantity as humanSkillQuantity } from "../../striking-timing/human-skill/quantity";
 import { prepareJitter as humanSkillPrepareJitter } from "../../striking-timing/human-skill/prepareJitter";
+import type { ITrajectory } from "./prepareHumanRideReach-operations/ITrajectory";
+import type { OfContext } from "./prepareHumanRideReach-operations/OfContext";
 
 /**
  * How a rider's hands reach the grips a ride names, within the ride's take:
@@ -90,23 +84,3 @@ export function prepareHumanRideReach(
       ),
   };
 }
-
-/**
- * One hand's trajectory: when it sets off and how long it takes, seconds.
- */
-interface ITrajectory {
-  /**
-   * Seconds into the ride the hand sets off.
-   */
-  start: number;
-
-  /**
-   * The length of the hand's trajectory to its grip, seconds.
-   */
-  span: number;
-}
-
-/**
- * The alternatives of `OfContext`'s site.
- */
-type OfContext = "skill" | "random";

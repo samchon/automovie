@@ -10,7 +10,7 @@ import { prepareHumanWeaponStrikeTracking } from "../reference-frames/prepareHum
 import { trackingRefusal } from "./trackingRefusal";
 import { STRAIGHT } from "./STRAIGHT";
 import { landing } from "./landing";
-import { IDENTITY } from "./IDENTITY";
+import { IDENTITY } from "../reference-frames/IDENTITY";
 
 /**
  * A head strike (`AutoMovieMotionHumanWeapon.strike` with a head effector): the

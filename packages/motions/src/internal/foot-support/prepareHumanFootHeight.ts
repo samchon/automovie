@@ -6,6 +6,7 @@ import type {
 
 import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";
 import { prepareHumanFootPlacedHeight } from "./prepareHumanFootPlacedHeight";
+import type { PrepareHumanFootHeightPoint } from "./PrepareHumanFootHeightPoint";
 
 /**
  * Prepare only the world height of one fixed articulated sole socket.
@@ -26,5 +27,3 @@ export function prepareHumanFootHeight(
     prepareHumanFootOffset(body, side, point)(toes),
   );
 }
-
-type PrepareHumanFootHeightPoint = "heel" | "ball" | "toe" | "sole" | "mtp";

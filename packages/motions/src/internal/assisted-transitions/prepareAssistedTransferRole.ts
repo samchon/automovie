@@ -5,16 +5,12 @@ import {
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidRegion,
-  IAutoMovieAffordance,
-  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionFrameTargetOffset,
-  IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanAssistedTransfer,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
-  IAutoMovieMotionHumanSeated,
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
@@ -30,7 +26,21 @@ import { GET_UP_POSES } from "../../internal/floor-support/recovery/GET_UP_POSES
 import { standQuietKey } from "../locomotion/standQuietKey";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { AutoMovieMotionHumanObject } from "../../perform/AutoMovieMotionHumanObject";
+import { PHASE } from "./prepare-assisted-transfer-role/PHASE";
+import type {
+  TransferInstant,
+} from "./prepare-assisted-transfer-role/TransferInstant";
+import { STEPS } from "./prepare-assisted-transfer-role/STEPS";
+import type { Step } from "./prepare-assisted-transfer-role/Step";
+import { EVENTS } from "./prepare-assisted-transfer-role/EVENTS";
+import type { ISeat } from "./prepare-assisted-transfer-role/ISeat";
+import { seated } from "./prepare-assisted-transfer-role/seated";
+import { refuse } from "./prepare-assisted-transfer-role/refuse";
+import { at } from "./prepare-assisted-transfer-role/at";
+import { SIDES } from "../bone-symmetry/SIDES";
+import { offset } from "./prepare-assisted-transfer-role/offset";
+import { local } from "./prepare-assisted-transfer-role/local";
+import { IDENTITY } from "../reference-frames/IDENTITY";
 
 /**
  * One role of a helped transfer from one seat to another, a chair to a care
@@ -261,219 +271,3 @@ export function prepareAssistedTransferRole(
     yields: ["head"],
   });
 }
-
-/**
- * A named seat of the transfer: its site, its frame at the action's start,
- * the station along its front edge and into it, its heading change from the
- * entry, its front edge point and the seat record the seated actions read.
- */
-interface ISeat {
-  site: IAutoMovieMotionFrameTargetSite;
-  frame: IAutoMovieRigidTransform;
-  along: number;
-  station: number;
-  turn: number;
-  edge: IAutoMovieVector3;
-  seat: IAutoMovieMotionHumanSeated.ISeat;
-}
-
-/**
- * Resolve a named seat on the staged prop: a level, bounded seat below 0.4 of
- * the stature, the station `along` its front edge inside its width and a
- * pelvis's depth into it (half the seat's depth, at most a tenth of the
- * stature).
- */
-function seated(
-  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanAssistedTransfer.IRoleParams>,
-  end: "from" | "to",
-): ISeat {
-  const ref: IAutoMovieMotionHumanAssistedTransfer.ISeatReference =
-    context.params[end];
-  const affordances: IAutoMovieAffordance[] = [
-    ...(context.prop(ref.prop).prop.affordances ?? []),
-  ];
-  const found: IAutoMovieAffordance | undefined = affordances.find(
-    (a: IAutoMovieAffordance): boolean =>
-      a.id === ref.point && a.kind === "seat",
-  );
-  if (
-    found === undefined ||
-    found.depth === undefined ||
-    found.width === undefined
-  )
-    refuse(end, ref.point, "the staged affordance has no bounded seat");
-  const site: IAutoMovieMotionFrameTargetSite = {
-    type: "site",
-    entity: ref.prop,
-    site: ref.point,
-  };
-  const frame: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.prepareAt(
-    context,
-    { target: site },
-  )(0);
-  const up: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    frame.rotation,
-    { x: 0, y: 1, z: 0 },
-  );
-  if (
-    up.y < 0.999 ||
-    frame.position.y <= 0 ||
-    frame.position.y >= context.body.measure.stature * 0.4
-  )
-    refuse(
-      end,
-      ref.point,
-      "the seat is not level and within the admitted grounded transfer height",
-    );
-  const along: number = ref.along ?? 0;
-  if (Math.abs(along) >= found!.width! / 2)
-    refuse(end, along, "the requested seated station lies beyond the edge");
-  const placed: IAutoMovieRigidTransform = context
-    .prop(ref.prop)
-    .frame(context.offset);
-  const record: IAutoMovieMotionHumanSeated.ISeat =
-    AutoMovieMotionHumanObject.prepareSeat(
-      { affordances },
-      ref.point,
-    )(placed);
-  const edge: IAutoMovieVector3 = at(
-    context,
-    offset(site, { x: along, y: 0, z: 0 }),
-  );
-  const heading: number =
-    (Math.atan2(
-      AutoMovieEngineQuaternion.rotateVector(frame.rotation, FORWARD).x,
-      AutoMovieEngineQuaternion.rotateVector(frame.rotation, FORWARD).z,
-    ) *
-      180) /
-    Math.PI;
-  return {
-    site,
-    frame,
-    along,
-    station: Math.min(found!.depth! / 2, context.body.measure.stature * 0.1),
-    turn: ((heading - context.entry.posture.yaw + 540) % 360) - 180,
-    edge,
-    seat: { ...record, at: edge },
-  };
-}
-
-/**
- * A frame target's world point at the action's start.
- */
-function at(
-  context: IAutoMovieMotionHumanActionContext,
-  target: IAutoMovieMotionFrameTarget,
-): IAutoMovieVector3 {
-  return AutoMovieMotionHumanFrame.prepareAt(context, { target })(0).position;
-}
-
-/**
- * A point offset in a site's own frame.
- */
-function offset(
-  site: IAutoMovieMotionFrameTargetSite,
-  position: IAutoMovieVector3,
-): IAutoMovieMotionFrameTargetOffset<IAutoMovieMotionFrameTargetSite> {
-  return {
-    type: "offset",
-    of: site,
-    transform: { position, rotation: IDENTITY },
-  };
-}
-
-/**
- * A world point in a frame, level with its origin.
- */
-function local(
-  frame: IAutoMovieRigidTransform,
-  point: IAutoMovieVector3,
-): IAutoMovieVector3 {
-  const inside: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    AutoMovieEngineQuaternion.inverse(frame.rotation),
-    AutoMovieEngineVector3.subtract(point, frame.position),
-  );
-  return { ...inside, y: 0 };
-}
-
-/**
- * Refuse a seat the transfer cannot use.
- */
-function refuse(axis: string, value: unknown, reason: string): never {
-  throw new AutoMovieMotionHumanRefusal({
-    kind: "affordance",
-    axis,
-    value,
-    reason,
-    fix: "stage a level chair and care seat with named bounded seats, the helped person seated on the first",
-  });
-}
-
-/**
- * The seconds of each contact phase when `duration` is absent, as the
- * transfer's contract states.
- */
-const PHASE: number = 0.55;
-
-/**
- * The transfer's phases, each opening at its own instant.
- */
-const STEPS: readonly Step[] = [
-  "settle",
-  "clasp",
-  "stand",
-  "lead",
-  "follow",
-  "sit",
-  "release",
-];
-
-/**
- * One phase of the transfer.
- */
-type Step =
-  | "settle"
-  | "clasp"
-  | "stand"
-  | "lead"
-  | "follow"
-  | "sit"
-  | "release";
-
-/**
- * The events the transfer's instants carry: each stance's name where it is
- * reached.
- */
-const EVENTS = {
-  clasp: "sourceSupported",
-  stand: "clasped",
-  lead: "standingTogether",
-  follow: "leadingFoot",
-  sit: "destinationFeet",
-  release: "destinationSupported",
-  end: "released",
-} as const;
-
-/**
- * The transfer's instants, by phase and by event.
- */
-type TransferInstant =
-  | Step
-  | "start"
-  | "end"
-  | (typeof EVENTS)[keyof typeof EVENTS];
-
-/**
- * The feet, left first.
- */
-const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
-
-/**
- * The unturned rotation.
- */
-const IDENTITY = { x: 0, y: 0, z: 0, w: 1 } as const;
-
-/**
- * A frame's forward axis.
- */
-const FORWARD: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };

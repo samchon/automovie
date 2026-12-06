@@ -11,6 +11,7 @@ import { preparePoseStand } from "./preparePoseStand";
 import { prepareStandCarry } from "../locomotion/prepareStandCarry";
 import { prepareStandClock } from "./prepareStandClock";
 import { settleStand } from "./settleStand";
+import type { IStandKeys } from "./IStandKeys";
 
 /**
  * Read just the standing keys a caller uses. Sway vanishes at both endpoints,
@@ -40,10 +41,4 @@ export function prepareStandKeys(
         prepareStandCarry(context, stand.on)?.(context.offset + duration),
       ),
   };
-}
-
-interface IStandKeys {
-  supports: IHumanStandSettle["supports"];
-  entry(): IAutoMovieMotionHumanPosture;
-  settled(): IAutoMovieMotionHumanPosture;
 }

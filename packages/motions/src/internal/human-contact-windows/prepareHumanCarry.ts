@@ -1,6 +1,7 @@
 import type { IAutoMovieMotionHumanSegment } from "@automovie/interface";
 import { humanMotionDrives } from "../held-stroke/humanMotionDrives";
 import { FADE as HUMAN_SEGMENT_CLOCK_FADE } from "../action-placement/human-segment-clock/FADE";
+import type { IHumanCarryRider as IRider } from "./IHumanCarryRider";
 
 /**
  * The holds that ride an action at a film second: those an earlier action left
@@ -72,30 +73,4 @@ export function prepareHumanCarry(
     }
     return held;
   };
-}
-
-/**
- * A hold as an action carries it.
- */
-interface IRider {
-  /** The hold. */
-  held: IAutoMovieMotionHumanSegment.IHeld;
-
-  /** The bit for its hand. */
-  side: number;
-
-  /** The hand it blocks for later holds, if it rides a carrier. */
-  blocks: number;
-
-  /** The film second it starts. */
-  start: number;
-
-  /** The film second its carry is captured at. */
-  captured: number;
-
-  /** Whether it rides at the second it is captured at. */
-  opens: boolean;
-
-  /** The film second it stops riding. */
-  end: number;
 }

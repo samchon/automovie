@@ -1,6 +1,7 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
+import type { IHumanInteractionMeshSideGradient } from "./IHumanInteractionMeshSideGradient";
 import type { IHumanInteractionMeshSideSide } from "./IHumanInteractionMeshSideSide";
 import { prepareHumanInteractionMeshSideAt } from "./prepareHumanInteractionMeshSideAt";
 
@@ -13,7 +14,7 @@ import { prepareHumanInteractionMeshSideAt } from "./prepareHumanInteractionMesh
  */
 export function prepareHumanInteractionMeshSideGradient(
   side: IHumanInteractionMeshSideSide,
-): (x: Float64Array) => IGradient {
+): (x: Float64Array) => IHumanInteractionMeshSideGradient {
   const [a, b, c, d] = side.corners.map(prepareHumanInteractionMeshSideAt) as [
     ReturnType<typeof prepareHumanInteractionMeshSideAt>,
     ReturnType<typeof prepareHumanInteractionMeshSideAt>,
@@ -24,7 +25,7 @@ export function prepareHumanInteractionMeshSideGradient(
   const index: readonly number[] = side.corners.flatMap(
     (i: number): number[] => [3 * i, 3 * i + 1, 3 * i + 2],
   );
-  return (x: Float64Array): IGradient => {
+  return (x: Float64Array): IHumanInteractionMeshSideGradient => {
     const origin: IAutoMovieVector3 = a(x);
     const e1: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(b(x), origin);
     const e2: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(c(x), origin);
@@ -45,19 +46,4 @@ export function prepareHumanInteractionMeshSideGradient(
       ]),
     };
   };
-}
-
-/**
- * The indexed gradient of one signed altitude.
- */
-interface IGradient {
-  /**
-   * The affine coordinate index of each entry.
-   */
-  index: readonly number[];
-
-  /**
-   * The derivative of the altitude at each coordinate.
-   */
-  coef: number[];
 }

@@ -1,5 +1,5 @@
 import type { IAutoMovieMotionHumanCarried } from "@automovie/interface";
-import type { Taken } from "./Taken";
+import type { Held } from "./human-carried-coupling-holds/Held";
 
 /**
  * The borne region each bearer hand holds, left hand then right, from the
@@ -50,8 +50,3 @@ export const HUMAN_CARRIED_COUPLING_HOLDS: Readonly<
   collarDrag: ["nape", "nape"],
   ankleDrag: ["calfRight", "calfLeft"],
 };
-
-/**
- * What a bearer's left and right hands take; null for a free hand.
- */
-type Held = readonly [Taken | null, Taken | null];

@@ -22,6 +22,7 @@ import { prepareHumanCollidersPlaced } from "../collider-placement/prepareHumanC
 import { preparePoseBones } from "./preparePoseBones";
 import { prepareResolveHumanPosture } from "./prepareResolveHumanPosture";
 import { prepareFrame as humanHandPrepareFrame } from "../hand-placement/human-hand/prepareFrame";
+import type { ISpan } from "./prepare-bend-floor-thumb/ISpan";
 
 /**
  * The twist a flat hand's thumb metacarpal turns by so the thumb clears the
@@ -111,8 +112,3 @@ export function prepareBendFloorThumb(
           );
   };
 }
-
-/**
- * A shape's span along an axis, from its parent pose.
- */
-type ISpan = ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeSpan>;

@@ -1,19 +1,9 @@
-import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEnginePhysics,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
-import type {
-  AutoMovieHumanoidBone,
-  IAutoMoviePhysicalJoint,
-  IAutoMoviePhysicalProfile,
-  IAutoMoviePhysicalSegment,
-  IAutoMovieQuaternion,
-  IAutoMovieResolvedBone,
-  IAutoMovieResolvedBones,
-  IAutoMovieRigidTransform,
-} from "@automovie/interface";
+import type { IAutoMoviePhysicalProfile, IAutoMovieResolvedBones, IAutoMovieRigidTransform, IAutoMoviePhysicalSegment, IAutoMoviePhysicalJoint, IAutoMovieResolvedBone, IAutoMovieQuaternion } from "@automovie/interface";
+import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+
+import { boneIndex } from "./prepare-admit-human-simulation-targets/boneIndex";
+import type { ILink } from "./prepare-admit-human-simulation-targets/ILink";
+import { linked } from "./prepare-admit-human-simulation-targets/linked";
 
 /**
  * A displayed pose's segment frames as the solver can hold them: every joint's
@@ -94,58 +84,4 @@ export function prepareAdmitHumanSimulationTargets(
     }
     return admitted;
   };
-}
-
-/**
- * The joints below a segment, parent first, each branch to its end.
- */
-function linked(
-  profile: IAutoMoviePhysicalProfile,
-  bone: string,
-): readonly ILink[] {
-  return profile.joints
-    .filter((joint: IAutoMoviePhysicalJoint): boolean => joint.parent === bone)
-    .flatMap((joint: IAutoMoviePhysicalJoint): readonly ILink[] => [
-      {
-        joint,
-        parent: boneIndex(joint.parent),
-        child: boneIndex(joint.child),
-        anchor: AutoMovieEngineQuaternion.inverse(joint.childFrame.rotation),
-        project: AutoMovieEnginePhysics.prepareProjectPhysicalJointRotation(joint),
-        parentPoint: AutoMovieEnginePhysics.preparePhysicalSupportPoint(
-          joint.parentFrame.position,
-        ),
-      },
-      ...linked(profile, joint.child),
-    ]);
-}
-
-/**
- * The index of a segment's bone.
- */
-function boneIndex(bone: string): number {
-  return AutoMovieEngineBoneIndex[bone as AutoMovieHumanoidBone];
-}
-
-/**
- * One joint, its segments by their bones' indices.
- */
-interface ILink {
-  /** The joint. */
-  joint: IAutoMoviePhysicalJoint;
-
-  /** The segment above it. */
-  parent: number;
-
-  /** The segment below it. */
-  child: number;
-
-  /** Its child frame's rotation, inverted. */
-  anchor: IAutoMovieQuaternion;
-
-  /** The joint's rotation projection. */
-  project: ReturnType<typeof AutoMovieEnginePhysics.prepareProjectPhysicalJointRotation>;
-
-  /** The parent frame's anchor point in world space. */
-  parentPoint: ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalSupportPoint>;
 }

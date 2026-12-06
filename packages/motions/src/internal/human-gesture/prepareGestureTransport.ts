@@ -9,6 +9,7 @@ import type {
 } from "@automovie/interface";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareFrame as humanHandPrepareFrame } from "../hand-placement/human-hand/prepareFrame";
+import type { IGestureTransportGoal } from "./IGestureTransportGoal";
 
 /**
  * Measure the farthest entry-to-stroke hand transport while sharing the fixed
@@ -40,8 +41,8 @@ export function prepareGestureTransport(
       side: AutoMovieHumanSide,
     ) => IAutoMovieMotionHumanGestureStroke.IHand,
   ): number => {
-    const goals: IPrepareGestureTransportGoalsResult[] = sides.map(
-      (side: AutoMovieHumanSide): IPrepareGestureTransportGoalsResult => ({
+    const goals: IGestureTransportGoal[] = sides.map(
+      (side: AutoMovieHumanSide): IGestureTransportGoal => ({
         side,
         hand: stroke(side),
       }),
@@ -64,11 +65,3 @@ export function prepareGestureTransport(
     return farthest;
   };
 }
-
-/**
- * The record of `IPrepareGestureTransportGoalsResult`'s site.
- */
-type IPrepareGestureTransportGoalsResult = {
-  side: AutoMovieHumanSide;
-  hand: IAutoMovieMotionHumanGestureStroke.IHand;
-};

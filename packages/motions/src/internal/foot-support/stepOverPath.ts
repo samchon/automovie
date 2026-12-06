@@ -28,6 +28,11 @@ import type { IWindow } from "./step-over-path/IWindow";
 import type { ISwing as IStepOverPathSwingSwing } from "../obstacle-clearance/step-over-path-swing/ISwing";
 import { PUSH as STEP_OVER_PUSH } from "../body-kinematics/step-over/PUSH";
 import type { IOfFootAtResult } from "./step-over-path/IOfFootAtResult";
+import { BEYOND } from "./BEYOND";
+import { HIGH } from "./HIGH";
+import { STRIDE } from "./STRIDE";
+import { LOW } from "./LOW";
+import { RISE } from "./RISE";
 
 /**
  * The footprints, timing and swings of a step over.
@@ -327,33 +332,3 @@ export function stepOverPath(
     );
   }
 }
-
-/**
- * How far beyond the far side the lead heel lands, as a share of the foot's
- * length (provisional, as `stepOver` states).
- */
-const BEYOND: number = 0.1;
-
-/**
- * The highest obstacle a standing step clears, as a share of the hip height
- * (provisional, as `stepOver` states).
- */
-const HIGH: number = 0.55;
-
-/**
- * A step's longest stride as a share of twice the leg's horizontal reach at a
- * hip lowered to `LOW` of its height (provisional).
- */
-const STRIDE: number = 0.95;
-
-/**
- * The hip's height over the stride's widest step, as a share of its standing
- * height (provisional).
- */
-const LOW: number = 0.9;
-
-/**
- * How far into the lead swing the trail heel has risen, as a share of the swing
- * (provisional).
- */
-const RISE: number = 0.4;

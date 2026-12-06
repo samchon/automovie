@@ -15,9 +15,7 @@ import type {
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanMedium,
   IAutoMovieMotionHumanPosture,
-  IAutoMoviePose,
   IAutoMovieQuaternion,
-  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -30,11 +28,14 @@ import { admitDepth as humanMediumWalkAdmitDepth } from "./human-medium-walk/adm
 import { CLEARANCE as HUMAN_MEDIUM_WALK_DATA_CLEARANCE } from "./human-medium-walk-data/CLEARANCE";
 import { ARMS_ABOVE as HUMAN_MEDIUM_WALK_DATA_ARMS_ABOVE } from "./human-medium-walk-data/ARMS_ABOVE";
 import { WADE_LEAN as HUMAN_MEDIUM_WALK_DATA_WADE_LEAN } from "./human-medium-walk-data/WADE_LEAN";
-import { UP as HUMAN_MEDIUM_WALK_DATA_UP } from "./human-medium-walk-data/UP";
 import { EASE as HUMAN_MEDIUM_WALK_DATA_EASE } from "./human-medium-walk-data/EASE";
-import { prepareSum as humanWaterPrepareSum } from "../aquatic-motion/human-water/prepareSum";
+import { UP } from "../reference-frames/UP";
 import { humanMediumTerrainPace } from "./humanMediumTerrainPace";
-import { prepareHumanWadePace } from "./prepareHumanWadePace";
+import type { ISide } from "./human-medium-walk/ISide";
+import { prepareHeldClock } from "./human-medium-walk/prepareHeldClock";
+import { prepareNearestEdge } from "./human-medium-walk/prepareNearestEdge";
+import { prepareSwingShare } from "./human-medium-walk/prepareSwingShare";
+import { wading } from "./human-medium-walk/wading";
 
 /**
  * Walk through a medium or into a wind: the walk (`walk`) at the speed the
@@ -163,7 +164,7 @@ export function HumanMediumWalk(
     HUMAN_MEDIUM_WALK_DATA_WADE_LEAN * AutoMovieEngineQuaternion.DEG2RAD,
   );
   const turnUp: (degrees: number) => IAutoMovieQuaternion =
-    AutoMovieEngineQuaternion.prepareAxisAngle(HUMAN_MEDIUM_WALK_DATA_UP);
+    AutoMovieEngineQuaternion.prepareAxisAngle(UP);
   function prepareSide(
     leg: `${AutoMovieHumanSide}Leg`,
     arm: `${AutoMovieHumanSide}Arm`,
@@ -224,7 +225,7 @@ export function HumanMediumWalk(
         { x: 0, y: 0, z: 1 },
       );
       const left: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
-        HUMAN_MEDIUM_WALK_DATA_UP,
+        UP,
         facing,
       );
       const pelvis: IAutoMovieVector3 = AutoMovieEngineVector3.add(
@@ -353,158 +354,4 @@ export function HumanMediumWalk(
       };
     },
   };
-}
-
-/**
- * The walking speed share in water of a depth, by the wading law
- * (`prepareHumanWadePace`) on the drag the entry pose meets there.
- */
-function wading(
-  body: IAutoMovieMotionHumanBody,
-  pose: IAutoMoviePose,
-  ground: number,
-  depth: number,
-): number {
-  const bones: IAutoMovieResolvedBones = body.poseResolution.resolveMap(pose);
-  return prepareHumanWadePace(body, bones, ground)(
-    AutoMovieEngineVector3.length(
-      humanWaterPrepareSum(body, { surface: ground + depth })(bones, { x: 0, y: 0, z: 1 }).drag,
-    ),
-  );
-}
-
-/**
- * How far through its swing a foot is at a ratio of the walk: 0 while it is
- * planted, rising to 1 at the next plant.
- * Parameter windows: The foot's plants, in order.
- */
-function prepareSwingShare(
-  windows: readonly IAutoMovieMotionHumanContactWindow[],
-): (ratio: number) => number {
-  const swings: ISwing[] = [];
-  for (let k: number = 0; k + 1 < windows.length; ++k) {
-    const start: number = windows[k]!.end;
-    const end: number = windows[k + 1]!.start;
-    swings.push({ start, end, length: end - start });
-  }
-  const swinging: (ratio: number) => ISwing | undefined =
-    AutoMovieEngineKeyframeSearch.prepareFirstContaining(swings);
-  return (ratio: number): number => {
-    const swing: ISwing | undefined = swinging(ratio);
-    return swing === undefined ? 0 : (ratio - swing.start) / swing.length;
-  };
-}
-
-/**
- * How far a ratio of the walk is from the nearest edge of a foot's plants.
- * Parameter windows: The foot's plants.
- * Returns: Infinity for a foot with none.
- */
-function prepareNearestEdge(
-  windows: readonly IAutoMovieMotionHumanContactWindow[],
-): (ratio: number) => number {
-  return (ratio: number): number =>
-    Math.min(
-      ...windows.map(
-        (window: IAutoMovieMotionHumanContactWindow): number =>
-          Math.min(Math.abs(ratio - window.start), Math.abs(ratio - window.end)),
-      ),
-    );
-}
-
-/**
- * The walk's clock held for `hold` seconds at each toe-off.
- * Parameter offs: The walk's toe-offs, ascending, walk seconds.
- * Parameter hold: Seconds the walk waits at each of them.
- * Returns: `walk`, the walk's own second at a film second, the film second
- * inside a pause giving its toe-off; `film`, the film second of a walk second,
- * every pause before it added, and a pause that begins at it too when the walk
- * is leaving.
- */
-function prepareHeldClock(
-  offs: readonly number[],
-  hold: number,
-): {
-  walk: (t: number) => number;
-  film: (t: number, leaving: boolean) => number;
-} {
-  // Each pause with the film seconds it begins and ends at and the pause taken
-  // before it, the holds added one by one.
-  const pauses: IPause[] = [];
-  let paused: number = 0;
-  for (const off of offs) {
-    pauses.push({
-      off,
-      start: off + paused,
-      end: off + paused + hold,
-      before: paused,
-    });
-    paused += hold;
-  }
-  const total: number = paused;
-  const reached: (t: number) => number =
-    AutoMovieEngineKeyframeSearch.prepareFirstAfter(
-      pauses.length,
-      (index: number): number => pauses[index]!.end,
-    );
-  const passed: (t: number) => number =
-    AutoMovieEngineKeyframeSearch.prepareFirstAtOrAfter(
-      pauses.length,
-      (index: number): number => pauses[index]!.off,
-    );
-  const leaving: (t: number) => number =
-    AutoMovieEngineKeyframeSearch.prepareFirstAfter(
-      pauses.length,
-      (index: number): number => pauses[index]!.off,
-    );
-  return {
-    walk: (t: number): number => {
-      const pause: IPause | undefined = pauses[reached(t)];
-      if (pause === undefined) return t - total;
-      return pause.start <= t ? pause.off : t - pause.before;
-    },
-    film: (t: number, leave: boolean): number => {
-      const count: number = (leave ? leaving : passed)(t);
-      return count === 0 ? t : t + (pauses[count - 1]!.before + hold);
-    },
-  };
-}
-
-/**
- * One side of the walk: the keys of its limb and joints, its sign on the body's
- * lateral axis and the offsets of its hip and shoulder from the pelvis, the
- * plants of its foot and, in a medium, how far through its swing the foot is.
- */
-interface ISide {
-  leg: `${AutoMovieHumanSide}Leg`;
-  arm: `${AutoMovieHumanSide}Arm`;
-  upperArm: `${AutoMovieHumanSide}UpperArm`;
-  sign: 1 | -1;
-  hipOffset: number;
-  out: number;
-  planted: (
-    ratio: number,
-  ) => AutoMovieEngineKeyframeSearch.IInterval | undefined;
-  edge: (ratio: number) => number;
-  swing: ((ratio: number) => number) | undefined;
-}
-
-/**
- * A foot's swing between two plants, in ratios of the walk.
- */
-interface ISwing {
-  start: number;
-  end: number;
-  length: number;
-}
-
-/**
- * One pause of the walk's clock: the toe-off it holds, the film seconds it
- * begins and ends at, and the pause taken before it.
- */
-interface IPause {
-  off: number;
-  start: number;
-  end: number;
-  before: number;
 }

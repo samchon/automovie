@@ -1,5 +1,6 @@
 import type { IAutoMovieVector3, AutoMovieHumanSide } from "@automovie/interface";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+import type { IOverResult } from "./prepare-crawl-hips-over-knees/IOverResult";
 
 /**
  * Prepare the hips over two knees: each hip joint a thigh from its knee, at
@@ -54,8 +55,3 @@ export function prepareCrawlHipsOverKnees(
     };
   };
 }
-
-/**
- * The record of `IOverResult`'s site.
- */
-type IOverResult = { point: IAutoMovieVector3; hike: number };

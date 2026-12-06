@@ -4,13 +4,24 @@ import type {
   IAutoMoviePose,
 } from "@automovie/interface";
 
-import { humanLimbOrderKey as key } from "./humanLimbOrderKey";
+import { compareHumanPose } from "../arm-trajectory/mirror-order/compareHumanPose";
+import { compareHumanLimbGoal } from "./compareHumanLimbGoal";
 
 /**
- * Compare the original complete paired-arm key and then its complete image:
- * root, name-sorted clinical joint tuples, left goal, right goal. Complete
- * lowering and whole-array JSON observation preserve getter/toJSON keys, suffix
- * effects and representative choice for arbitrary public input.
+ * A paired-arm problem against its mirror image, in their total order.
+ *
+ * The order is that of the root, the joints sorted by name with each angle
+ * (`compareHumanPose`), the left goal and then the right goal
+ * (`compareHumanLimbGoal`). It reads the records in place and builds no key, so
+ * it stops at the first member that differs. The order reverses when the two
+ * are exchanged, so of a posture and its distinct mirror image exactly one
+ * comes first.
+ * Parameter original: The pose before the arms.
+ * Parameter goals: Its arms' goals.
+ * Parameter image: The other pose.
+ * Parameter reflected: The other pose's goals.
+ * Returns: -1 where the original is first, 1 where the other is, 0 where they
+ *   tie.
  */
 export function compareHumanLimbPair(
   original: IAutoMoviePose,
@@ -18,7 +29,9 @@ export function compareHumanLimbPair(
   image: IAutoMoviePose,
   reflected: Readonly<Record<AutoMovieHumanSide, IAutoMovieHumanLimbGoal>>,
 ): number {
-  const a: string = key(original, goals);
-  const b: string = key(image, reflected);
-  return a <= b ? (a === b ? 0 : -1) : 1;
+  return (
+    compareHumanPose(original, image) ||
+    compareHumanLimbGoal(goals.left, reflected.left) ||
+    compareHumanLimbGoal(goals.right, reflected.right)
+  );
 }

@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanProp,
 } from "@automovie/interface";
 
@@ -8,10 +7,11 @@ import {
   findHumanProp,
 } from "../action-placement";
 import { refuseHumanMissing } from "../human-performance-reading/refuseHumanMissing";
+import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 
 /** Bind articulated state after locating the subject's placed prop. */
 export function prepareHumanPlaybackPropState(
-  state: IAutoMovieMotionHumanPerformanceState,
+  state: IHumanPerformanceState,
   subject: string,
 ): (t: number) => Record<string, number> {
   const prop: IAutoMovieMotionHumanProp | undefined = findHumanProp(

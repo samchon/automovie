@@ -1,5 +1,6 @@
 import type { IAutoMovieMotionHumanPerformanceState, IAutoMovieRigidTransform } from "@automovie/interface";
 import { solveHumanHoldSeat } from "../../assisted-transitions/solveHumanHoldSeat";
+import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
 
 /**
  * The offset a span holds its prop at from its carrier, kept from the span's
@@ -12,7 +13,7 @@ import { solveHumanHoldSeat } from "../../assisted-transitions/solveHumanHoldSea
  * Returns: The prop's frame in the carrier's frame.
  */
 export function seat(
-  self: IAutoMovieMotionHumanPerformanceState,
+  self: IHumanPerformanceState,
   subject: string,
   grips: readonly IAutoMovieMotionHumanPerformanceState.IGrip[],
   w: IAutoMovieMotionHumanPerformanceState.IGrip,

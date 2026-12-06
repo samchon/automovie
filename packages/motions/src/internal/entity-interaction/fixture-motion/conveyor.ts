@@ -1,74 +1,9 @@
-import {
-  AutoMovieEngineMotionConveyor,
-  AutoMovieEngineMotionCycle,
-  AutoMovieEngineRigidTransform,
-} from "@automovie/engine";
-import type {
-  IAutoMovieMotionConveyor,
-  IAutoMovieMotionFixture,
-  IAutoMovieMotionPose,
-  IAutoMovieRigidTransform,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import { AutoMovieEngineMotionConveyor, AutoMovieEngineMotionCycle } from "@automovie/engine";
+import type { IAutoMovieMotionConveyor, IAutoMovieMotionFixture, IAutoMovieMotionPose, IAutoMovieRigidTransform } from "@automovie/interface";
 import { admitFixtureRating, admitFixturePrismaticJoint } from "../fixtureAdmission";
-
-/** A conveyor rail by its name and the reader of its place. */
-interface IRailReader {
-  name: string;
-  read: IAutoMovieMotionFixture.IConveyor["tread"];
-}
-
-/**
- * Prepare the tread at a station of the band.
- * Parameter placement: The fixture's placement.
- * Parameter prepared: The band's prepared frames.
- * Returns: The reader of the tread's place by a station and a second.
- */
-function prepareTread(
-  placement: IAutoMovieRigidTransform,
-  prepared: IAutoMovieMotionConveyor.IPrepared,
-): IAutoMovieMotionFixture.IConveyor["tread"] {
-  const point: ReturnType<typeof AutoMovieEngineRigidTransform.preparePoint> =
-    AutoMovieEngineRigidTransform.preparePoint(placement);
-  return (station: number) => {
-    const frame = prepared.frame(station);
-    return (t: number): IAutoMovieRigidTransform => ({
-      position: point(frame(t).translation),
-      rotation: placement.rotation,
-    });
-  };
-}
-
-/**
- * Prepare the handrail point over the tread at a station.
- * Parameter placement: The fixture's placement.
- * Parameter prepared: The band's prepared frames.
- * Parameter rail: The rail's offset across and height above the tread.
- * Returns: The reader of the rail's place by a station and a second.
- */
-function prepareRail(
-  placement: IAutoMovieRigidTransform,
-  prepared: IAutoMovieMotionConveyor.IPrepared,
-  rail: IAutoMovieMotionFixture.IRail,
-): IAutoMovieMotionFixture.IConveyor["tread"] {
-  const point: ReturnType<typeof AutoMovieEngineRigidTransform.preparePoint> =
-    AutoMovieEngineRigidTransform.preparePoint(placement);
-  const { offset, height }: IAutoMovieMotionFixture.IRail = rail;
-  return (station: number) => {
-    const frame = prepared.frame(station);
-    return (t: number): IAutoMovieRigidTransform => {
-      const under: IAutoMovieVector3 = frame(t).translation;
-      return {
-        position: point({
-          x: under.x + offset,
-          y: under.y + height,
-          z: under.z,
-        }),
-        rotation: placement.rotation,
-      };
-    };
-  };
-}
+import type { IRailReader } from "./conveyor-operations/IRailReader";
+import { prepareTread } from "./conveyor-operations/prepareTread";
+import { prepareRail } from "./conveyor-operations/prepareRail";
 
 /** Run a conveyor at its rated speed. */
 export function conveyor<Link extends string>(

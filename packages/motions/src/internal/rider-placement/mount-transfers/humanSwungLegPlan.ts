@@ -1,16 +1,11 @@
 import { AutoMovieEngineMotionSampling } from "@automovie/engine";
-import type {
-  AutoMovieHumanSide,
-  IAutoMovieMotionHumanActionPlan,
-  IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanPosture,
-} from "@automovie/interface";
+import type { AutoMovieHumanSide, IAutoMovieMotionHumanActionPlan, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPosture } from "@automovie/interface";
 import { prepareHumanMountedPathsWithout } from "../equestrian/HumanMountedPaths";
 import type { IHumanSwungLegSwing } from "./IHumanSwungLegSwing";
 import type { IHumanSwungLegKeys } from "./IHumanSwungLegKeys";
 import { humanSwungLegWindow } from "./humanSwungLegWindow";
 import { prepareHumanSwungLegAt } from "./prepareHumanSwungLegAt";
-import type { IHumanSwungLegJoints } from "./IHumanSwungLegJoints";
+import type { IHumanSwungLegSwinging } from "./humanSwungLegPlan-operations/IHumanSwungLegSwinging";
 
 /**
  * A plan whose swinging legs are keyed in joint space where their world
@@ -82,16 +77,4 @@ export function humanSwungLegPlan(
     preparePosture: (channels) =>
       prepareSwing(plan.preparePosture?.(channels) ?? plan.posture),
   };
-}
-
-/**
- * A swinging leg: its keys, the reader of its joints and the limbs without
- * its goal.
- */
-interface IHumanSwungLegSwinging {
-  keys: IHumanSwungLegKeys;
-  joints: (ratio: number) => IHumanSwungLegJoints;
-  omit: (
-    goals: IAutoMovieMotionHumanPosture["limbs"],
-  ) => IAutoMovieMotionHumanPosture["limbs"];
 }

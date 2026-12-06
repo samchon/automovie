@@ -5,7 +5,7 @@ import { prepareHumanColliderPlacement } from "../collider-placement/prepareHuma
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 
-import { ORIGIN } from "./ORIGIN";
+import { ZERO } from "../reference-frames/ZERO";
 import type { IArm } from "./IArm";
 import { crossedArm } from "./crossedArm";
 import { ALONG } from "./ALONG";
@@ -20,7 +20,7 @@ import { AHEAD } from "./AHEAD";
 import { halve } from "./halve";
 import { FLEXION } from "./FLEXION";
 import { prepareOn } from "./prepareOn";
-import { IDENTITY } from "./IDENTITY";
+import { IDENTITY } from "../reference-frames/IDENTITY";
 
 /**
  * Fold both arms across the chest: where each palm lies on the other upper
@@ -31,7 +31,7 @@ export function bendCrossed(
 ): Readonly<Record<AutoMovieHumanSide, IAutoMovieMotionHumanBend.ICrossedArm>> {
   const body: IAutoMovieMotionHumanBody = context.body;
   const posture: IAutoMovieMotionHumanPosture = prepareStandPosture(body)(
-    ORIGIN,
+    ZERO,
     0,
   );
   const bones: IAutoMovieResolvedBones = preparePoseBones(body)(

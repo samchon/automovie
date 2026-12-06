@@ -24,7 +24,7 @@ import { assert, test } from "../../../../../test/src/support/unit";
 import { prepareFindSettledHumanSegment } from "../action-placement/prepareFindSettledHumanSegment";
 import { composeHumanSegment } from "../part-composition/composeHumanSegment";
 import { prepareProjectedHumanFrame } from "./prepareProjectedHumanFrame";
-import { prepareReadSettledHumanPose } from "./prepareReadHumanFrame";
+import { prepareReadSettledHumanPose } from "./prepareReadSettledHumanPose";
 
 const SIX: readonly AutoMovieHumanoidBone[] = [
   "hips", "head", "leftHand", "rightHand", "leftFoot", "rightFoot",

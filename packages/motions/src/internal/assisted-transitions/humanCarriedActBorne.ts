@@ -7,7 +7,7 @@ import type {
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanBearing } from "../../authoring/AutoMovieMotionHumanBearing";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { humanCarriedCouplingKey } from "./HumanCarriedCoupling";
+import { humanCarriedCouplingKey } from "./humanCarriedCouplingKey";
 import type { Rows } from "./Rows";
 import { paired } from "./paired";
 import type { Instant } from "./Instant";

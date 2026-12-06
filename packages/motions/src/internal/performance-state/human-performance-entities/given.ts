@@ -1,7 +1,8 @@
-import type { IAutoMovieMotionHumanPerformance, IAutoMovieMotionHumanPerformanceState, IAutoMovieMotionHumanPerformer, IAutoMovieMotionHumanProp, IAutoMovieMotionHumanSegment, IAutoMovieMotionHumanAuthoring } from "@automovie/interface";
+import type { IAutoMovieMotionHumanPerformance, IAutoMovieMotionHumanPerformer, IAutoMovieMotionHumanProp, IAutoMovieMotionHumanSegment, IAutoMovieMotionHumanAuthoring } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 
 import type { IGiven } from "./IGiven";
+import type { IHumanPerformanceState } from "../IHumanPerformanceState";
 
 /**
  * The cues the placed actions give, in walk order: each cue at its action's
@@ -10,7 +11,7 @@ import type { IGiven } from "./IGiven";
  */
 export function given(
   input: IAutoMovieMotionHumanPerformance.IInput,
-  state: IAutoMovieMotionHumanPerformanceState,
+  state: IHumanPerformanceState,
 ): readonly IGiven[] {
   const placed: string[] = [
     ...input.performers.map(

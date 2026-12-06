@@ -5,6 +5,12 @@ import {
 import type { IAutoMovieMotionClock } from "@automovie/interface";
 
 import { prepareMotionClock } from "./prepareMotionClock";
+import type {
+  IPrepareKneelClock,
+} from "./prepare-kneel-clock/IPrepareKneelClock";
+import type {
+  IPrepareKneelClockResult,
+} from "./prepare-kneel-clock/IPrepareKneelClockResult";
 
 /**
  * Prepare the kneel's phase-start lookup while retaining the same eased
@@ -56,16 +62,4 @@ export function prepareKneelClock<T extends IPrepareKneelClock>(
       linear,
     };
   };
-}
-
-/**
- * The record of `IPrepareKneelClock`'s site.
- */
-type IPrepareKneelClock = { name: string };
-
-interface IPrepareKneelClockResult<T extends IPrepareKneelClock> {
-  phase: T;
-  index: number;
-  u: number;
-  linear: number;
 }

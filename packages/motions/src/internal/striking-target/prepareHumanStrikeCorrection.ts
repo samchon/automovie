@@ -1,15 +1,23 @@
-import {
-  AutoMovieEngineMotionTrajectory,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanPreparedCurve,
   IAutoMovieSuperposeMinimumJerk,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { polynomialThroughReads } from "../prepared-tracks/polynomialThroughReads";
-import { prepareReadPreparedVector } from "../prepared-track-sampling/prepareReadPreparedVector";
+import {
+  AutoMovieEngineMotionTrajectory,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import { ZERO } from "../reference-frames/ZERO";
+import {
+  polynomialThroughReads,
+} from "../prepared-tracks/polynomialThroughReads";
+import {
+  prepareReadPreparedVector,
+} from "../prepared-track-sampling/prepareReadPreparedVector";
+import type {
+  IStrikeCorrection,
+} from "./prepare-human-strike-correction/IStrikeCorrection";
+import { AXES } from "./prepare-human-strike-correction/AXES";
 
 /** Add the observed submovements to a committed wrist path before playback. */
 export function prepareHumanStrikeCorrection(
@@ -20,7 +28,7 @@ export function prepareHumanStrikeCorrection(
   const total: IAutoMovieVector3 = units.reduce(
     (point, { displacement }): IAutoMovieVector3 =>
       AutoMovieEngineVector3.add(point, displacement),
-    ORIGIN,
+    ZERO,
   );
   const read: ReturnType<typeof AutoMovieEngineMotionTrajectory.prepareSuperposeMinimumJerkPosition> =
     AutoMovieEngineMotionTrajectory.prepareSuperposeMinimumJerkPosition([
@@ -31,7 +39,7 @@ export function prepareHumanStrikeCorrection(
         displacement: AutoMovieEngineVector3.scale(total, -1),
       },
     ]);
-  const at = (t: number): IAutoMovieVector3 => read(ORIGIN, t);
+  const at = (t: number): IAutoMovieVector3 => read(ZERO, t);
   const starts: number[] = units.map(({ start }): number => start);
   return {
     at,
@@ -62,11 +70,3 @@ export function prepareHumanStrikeCorrection(
     },
   };
 }
-
-interface IStrikeCorrection {
-  at(t: number): IAutoMovieVector3;
-  add(curve: IAutoMovieMotionHumanPreparedCurve): IAutoMovieMotionHumanPreparedCurve;
-}
-
-const ORIGIN: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-const AXES: readonly (keyof IAutoMovieVector3)[] = ["x", "y", "z"];

@@ -1,7 +1,6 @@
 import type {
   IAutoMovieMotionHumanMeasureFailure,
   IAutoMovieMotionHumanPerformance,
-  IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionPreparationSuccess,
 } from "@automovie/interface";
 
@@ -10,10 +9,11 @@ import {
 } from "../human-performance-reading/display/prepareHumanPerformanceDisplay";
 import type { IHumanSimulationReading } from "../simulation-playback/IHumanSimulationReading";
 import { prepareShownHumanPlaybackPose } from "./prepareShownHumanPlaybackPose";
+import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 
 /** Bind a display demand with the same baked overlays as individual readers. */
 export function prepareHumanPlaybackFrame(
-  state: IAutoMovieMotionHumanPerformanceState,
+  state: IHumanPerformanceState,
   windows: readonly IHumanSimulationReading[],
   end: number,
   demand: IAutoMovieMotionHumanPerformance.IDisplayDemand,

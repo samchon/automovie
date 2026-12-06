@@ -42,7 +42,11 @@ export function prepareHumanBalancePoise(
   // centre moves smoothly along the family, so it converges superlinearly
   // where bisection needs a solve per halved bracket. It stops at a tenth
   // of a millimetre along the axis, or after a fixed budget, so the result
-  // depends only on the family.
+  // depends only on the family. The stop is on the residual in metres, which
+  // `AutoMovieEngineMath.bracketedRoot` and `bracketedCrossing` cannot state:
+  // they stop on the bracket's width in the share. `AutoMovieEngineIllinois`
+  // stops on the residual but forgets the kept end on a sign change, so it
+  // halves a step later than Dowell and Jarratt's rule this loop follows.
   let fLow: number = first.distance;
   let fHigh: number = last.distance;
   let side: number = 0;

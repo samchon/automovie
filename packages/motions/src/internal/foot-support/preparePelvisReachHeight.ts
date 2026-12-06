@@ -13,6 +13,7 @@ import type {
 import { PELVIS_REACH_STRAIGHT } from "./PELVIS_REACH_STRAIGHT";
 import { humanFrameTurn } from "../reference-frames/humanFrameTurn";
 import { prepareHipJoints } from "../rider-placement/equestrian/prepareHipJoints";
+import { prepareDrop } from "./prepareDrop";
 
 /**
  * The highest the hips may ride over a set of ankles: at most the asked height,
@@ -59,29 +60,5 @@ export function preparePelvisReachHeight(
       hips.y -
       drop(joints.right, ankles.right, drop(joints.left, ankles.left, 0))
     );
-  };
-}
-
-/**
- * How far a leg lowers the hips at least, after the drop already asked.
- */
-function prepareDrop(
-  reach: number,
-): (
-  hip: IAutoMovieVector3,
-  ankle: IAutoMovieVector3 | undefined,
-  asked: number,
-) => number {
-  const square: number = reach * reach;
-  return (
-    hip: IAutoMovieVector3,
-    ankle: IAutoMovieVector3 | undefined,
-    asked: number,
-  ): number => {
-    if (ankle === undefined) return asked;
-    const across: number = Math.hypot(hip.x - ankle.x, hip.z - ankle.z);
-    return across >= reach
-      ? asked
-      : Math.max(asked, hip.y - ankle.y - Math.sqrt(square - across * across));
   };
 }

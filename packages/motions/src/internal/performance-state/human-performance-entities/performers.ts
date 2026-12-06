@@ -1,12 +1,13 @@
-import type { IAutoMovieMotionHumanPerformanceState, IAutoMovieMotionEntityReader, IAutoMovieMotionHumanPerformerReader, IAutoMovieMotionHumanSegment } from "@automovie/interface";
+import type { IAutoMovieMotionEntityReader, IAutoMovieMotionHumanPerformerReader, IAutoMovieMotionHumanSegment } from "@automovie/interface";
 import * as humanFrameScope from "../../reference-frames/humanFrameScope";
 import { HumanPerformancePlacePerformer } from "../../human-performance-reading/HumanPerformancePlacePerformer";
+import type { IHumanPerformanceState } from "../IHumanPerformanceState";
 
 /**
  * The placed people's readers, as an entity that reads a performer sees them.
  */
 export function performers(
-  state: IAutoMovieMotionHumanPerformanceState,
+  state: IHumanPerformanceState,
 ): readonly IAutoMovieMotionEntityReader[] {
   const read: (subject: string) => IAutoMovieMotionHumanPerformerReader =
     HumanPerformancePlacePerformer(

@@ -1,11 +1,11 @@
-import type { IAutoMovieMotionHumanPerformanceState } from "@automovie/interface";
 import type { Person } from "../Person";
 import type { PlacedContact } from "./PlacedContact";
+import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
 
 /** Collect the ordinary and group contact windows on the film's clock. */
 export function prepareDisplayContacts(
   people: readonly Person[],
-  groups: IAutoMovieMotionHumanPerformanceState["groupContacts"],
+  groups: IHumanPerformanceState["groupContacts"],
 ): PlacedContact[] {
   const actions = people.flatMap(({ performer, segments, overlays }) =>
     [...segments, ...overlays].map((segment) => ({

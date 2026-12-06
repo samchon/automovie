@@ -1,22 +1,12 @@
-import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
-import type {
-  AutoMovieHumanSide,
-  IAutoMovieMotionHumanBend,
-  IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieQuaternion,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { AutoMovieHumanSide, IAutoMovieVector3, IAutoMovieMotionHumanBend } from "@automovie/interface";
+import { AutoMovieEngineVector3, AutoMovieEngineQuaternion } from "@automovie/engine";
 
-import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { prepareHumanBendTrunk } from "../bend-search/prepareHumanBendTrunk";
 import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
-import {
-  prepareHumanHandMovingTarget,
-} from "../hand-kinematics/prepareHumanHandMovingTarget";
+import { prepareHumanBendTrunk } from "../bend-search/prepareHumanBendTrunk";
+import { prepareHumanHandMovingTarget } from "../hand-kinematics/prepareHumanHandMovingTarget";
+import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
+import type { ICatchObjectFingers } from "./prepare-catch-object-fingers/ICatchObjectFingers";
+import type { ICatchObjectFingersBest } from "./prepare-catch-object-fingers/ICatchObjectFingersBest";
 
 /**
  * Rank the palm rolls for one catching hand by the displayed arm's strain.
@@ -107,47 +97,3 @@ export function prepareCatchObjectFingers(
     };
   };
 }
-/**
- * The body and ball geometry shared by the candidate rolls of one catching
- * hand.
- */
-interface ICatchObjectFingers {
-  /**
-   * The catcher.
-   */
-  body: IAutoMovieMotionHumanBody;
-
-  /**
-   * The standing pose on which the candidate wrist and elbow are ranked.
-   */
-  standing: IAutoMovieMotionHumanPosture;
-
-  /**
-   * The catcher's heading in degrees, used when upward lies along the palm
-   * normal.
-   */
-  yaw: number;
-
-  /**
-   * The ball's radius in metres.
-   */
-  radius: number;
-
-  /**
-   * Candidate roll angles in degrees, in the law's preference order.
-   */
-  rolls: readonly number[];
-
-  /**
-   * Correct a world palm contact and rotation for a worn glove.
-   */
-  pocketPoint: (
-    point: IAutoMovieVector3,
-    rotation: IAutoMovieQuaternion,
-  ) => IAutoMovieVector3;
-}
-
-/**
- * The record of `ICatchObjectFingersBest`'s site.
- */
-type ICatchObjectFingersBest = { fingers: IAutoMovieVector3; strain: number };

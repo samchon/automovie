@@ -1,8 +1,10 @@
-import { AutoMovieEngineBoneIndex, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { AutoMovieHumanSide, IAutoMovieAffordance, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanProp, IAutoMovieMotionHumanPropReader, IAutoMovieResolvedBones, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieMotionHumanActionContext, AutoMovieHumanSide, IAutoMovieVector3, IAutoMovieMotionHumanPropReader, IAutoMovieMotionHumanProp, IAutoMovieAffordance, IAutoMovieRigidTransform, IAutoMovieResolvedBones } from "@automovie/interface";
+import { AutoMovieEngineVector3, AutoMovieEngineQuaternion, AutoMovieEngineBoneIndex } from "@automovie/engine";
+
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { preparePoint as humanHandPreparePoint } from "../hand-placement/human-hand/preparePoint";
+import type { PocketContext } from "./prepare-catch-glove-pocket/PocketContext";
 
 /*
  * A glove a catching hand wears, as a catch reads it: where its `pocket` stands
@@ -83,8 +85,3 @@ export function prepareCatchGlovePocket(
     AutoMovieEngineVector3.subtract(at, palm),
   );
 }
-
-/**
- * The alternatives of `PocketContext`'s site.
- */
-type PocketContext = "body" | "entry" | "offset" | "prop" | "subject";

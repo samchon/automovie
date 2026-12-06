@@ -1,7 +1,6 @@
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
-  IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanPerformer,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanSegment,
@@ -17,6 +16,8 @@ import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanPerformanceState } from "../performance-state/HumanPerformanceState";
 import { prepareHumanPerformanceCuffHandoff } from "./prepareHumanPerformanceCuffHandoff";
+import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
+import { indexHumanPerformanceView } from "../../../../../test/src/support/motions/indexHumanPerformanceView";
 
 describe("prepareHumanPerformanceCuffHandoff", () => {
   test("shares the two seam observations across four offsets on one hand", async () => {
@@ -164,7 +165,7 @@ async function fixture(turn: boolean = false) {
       },
     };
   }
-  const state: IAutoMovieMotionHumanPerformanceState = {
+  const state: IHumanPerformanceState = indexHumanPerformanceView({
     ...initial,
     end: 2,
     people: [
@@ -172,7 +173,7 @@ async function fixture(turn: boolean = false) {
       instrument(initial.people[1]!, false),
       instrument(initial.people[2]!, true),
     ],
-  };
+  });
   const settle = (anchors: IAutoMovieSoftAnchor[]) => {
     const domain: IAutoMovieMotionHumanProp.IIndexedSoftCloth = {
       type: "indexed-cloth", version: 1, id: "cuff", units: "meter",

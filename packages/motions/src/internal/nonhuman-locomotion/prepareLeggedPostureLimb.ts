@@ -1,19 +1,5 @@
-import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineMotionChain,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
-import type {
-  IAutoMovieArticulatedRig,
-  IAutoMovieEntity,
-  IAutoMovieMotionChain,
-  IAutoMovieMotionLeggedFailure,
-  IAutoMovieMotionPose,
-  IAutoMovieQuaternion,
-  IAutoMovieRigidTransform,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import { AutoMovieEngineFilmTolerance, AutoMovieEngineMotionChain, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import type { IAutoMovieArticulatedRig, IAutoMovieEntity, IAutoMovieMotionChain, IAutoMovieMotionLeggedFailure, IAutoMovieMotionPose, IAutoMovieQuaternion, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
 import type { ILimbKey } from "./ILimbKey";
 import type { IPostureFootKey } from "./IPostureFootKey";
 import type { IPostureLimb } from "./IPostureLimb";
@@ -23,6 +9,8 @@ import { prepareLeggedArticulationClosure } from "./leggedArticulation-operation
 import { readLeggedArticulationSide } from "./leggedArticulation-operations/readLeggedArticulationSide";
 import { LEGGED_POSE_SOLVER } from "./leggedPose-operations/LEGGED_POSE_SOLVER";
 import { refuseLeggedPosture } from "./refuseLeggedPosture";
+import { prepareBend } from "./prepareLeggedPostureLimb-operations/prepareBend";
+import { IDENTITY } from "./prepareLeggedPostureLimb-operations/IDENTITY";
 
 /** Fit every supported limb key before preparing its playback. */
 export function prepareLeggedPostureLimb<
@@ -178,34 +166,3 @@ export function prepareLeggedPostureLimb<
     );
   }
 }
-
-/**
- * Select the raised knee branch when the hind limb folds under the haunches.
- * Ozz Animation's two-bone IK accepts a pole independent of the parent frame
- * (744eb9d, samples/two_bone_ik/sample_two_bone_ik.cc). Pass the pole outward
- * during the transition so it does not cross the sagittal reach line when the
- * standing and seated directions project to opposite sides of that line.
- */
-function prepareBend(
-  neutral: IAutoMovieVector3,
-  side: "left" | "right",
-): PostureBend {
-  const outward: number = side === "left" ? 1 : -1;
-  const departure: number = Math.sin(
-    (AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE * Math.PI) / 180,
-  );
-  return (carrier: IAutoMovieRigidTransform, weight: number): IAutoMovieVector3 | undefined => {
-    if (weight <= 0) return undefined;
-    const standing: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      carrier.rotation,
-      neutral,
-    );
-    return {
-      x: standing.x * (1 - weight) + outward * (Math.sin(Math.PI * weight) + weight * departure),
-      y: standing.y * (1 - weight) + weight,
-      z: standing.z * (1 - weight),
-    };
-  };
-}
-
-const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };

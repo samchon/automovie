@@ -1,5 +1,7 @@
 import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
 import type { IAutoMovieMotionLegged, IAutoMovieMotionTrajectory } from "@automovie/interface";
+import type { ILeggedLeadRegion } from "./leggedLead-operations/ILeggedLeadRegion";
+import { readLeggedLeadRegions } from "./leggedLead-operations/readLeggedLeadRegions";
 
 /**
  * The lead a leaded gait takes where no cue names one: the inside of the turn
@@ -12,10 +14,10 @@ import type { IAutoMovieMotionLegged, IAutoMovieMotionTrajectory } from "@automo
 export function prepareLeggedLead(
   plan: IAutoMovieMotionTrajectory.IPlan,
 ): (distance: number) => IAutoMovieMotionLegged.Lead {
-  const regions: IRegion[] = bends(plan);
+  const regions: ILeggedLeadRegion[] = readLeggedLeadRegions(plan);
   const changes: number[] = regions.map(
-    (region: IRegion, index: number): number => {
-      const before: IRegion | undefined = regions[index - 1];
+    (region: ILeggedLeadRegion, index: number): number => {
+      const before: ILeggedLeadRegion | undefined = regions[index - 1];
       return before === undefined || before.side === region.side
         ? -Infinity
         : (before.to + region.from) / 2;
@@ -37,54 +39,9 @@ export function prepareLeggedLead(
     const next: number = nextBy(distance);
     const holding: number = holdingBy(distance);
     if (holding < next) return regions[holding]!.side;
-    const before: IRegion | undefined = regions[next - 1];
-    const region: IRegion | undefined = regions[next];
+    const before: ILeggedLeadRegion | undefined = regions[next - 1];
+    const region: ILeggedLeadRegion | undefined = regions[next];
     if (region === undefined) return before?.side ?? "left";
     return distance < changes[next]! ? before!.side : region.side;
   };
-}
-
-/**
- * The trajectory's bending stretches in path order, neighbours of one side
- * merged: a turn bends to the side of its angle, and a clothoid to the side
- * of the larger of its end curvature and the curvature it starts from.
- */
-function bends(plan: IAutoMovieMotionTrajectory.IPlan): IRegion[] {
-  // A trajectory of legs: the caller refuses a timed trajectory before reading leads.
-  const legs: readonly IAutoMovieMotionTrajectory.ILeg[] = (
-    plan.trajectory as IAutoMovieMotionTrajectory.ITrajectory
-  ).legs;
-  const regions: IRegion[] = [];
-  let curvature: number = 0;
-  legs.forEach(
-    (leg: IAutoMovieMotionTrajectory.ILeg, index: number): void => {
-      const span: IAutoMovieMotionTrajectory.ILegSpan = plan.legSpans[index]!;
-      let bend: number = 0;
-      if (leg.kind === "turn") {
-        bend = Math.sign(leg.angle);
-        curvature = bend / leg.radius;
-      } else if (leg.kind === "clothoid") {
-        bend = Math.sign(
-          Math.abs(leg.curvature) >= Math.abs(curvature)
-            ? leg.curvature
-            : curvature,
-        );
-        curvature = leg.curvature;
-      } else curvature = 0;
-      if (bend === 0) return;
-      const side: IAutoMovieMotionLegged.Lead = bend > 0 ? "left" : "right";
-      const last: IRegion | undefined = regions[regions.length - 1];
-      if (last !== undefined && last.side === side && last.to >= span.from)
-        last.to = span.from + span.span;
-      else regions.push({ from: span.from, to: span.from + span.span, side });
-    },
-  );
-  return regions;
-}
-
-/** A stretch of the path that bends one way, metres along it. */
-interface IRegion {
-  from: number;
-  to: number;
-  side: IAutoMovieMotionLegged.Lead;
 }

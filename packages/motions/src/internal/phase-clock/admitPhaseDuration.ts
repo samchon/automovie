@@ -2,7 +2,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 
 /** Seconds given for a phase, refused on its axis when negative. */
 export function admitPhaseDuration(axis: string, length: number): number {
-  if (!(length >= 0))
+  if (length < 0)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis,

@@ -1,14 +1,10 @@
 import type {
-  AutoMovieHumanSide,
-  IAutoMovieAffordance,
-  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPose,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanTurnOver,
-  IAutoMovieMotionHumanVariation,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -17,65 +13,12 @@ import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBa
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanPose } from "../../authoring/AutoMovieMotionHumanPose";
-import { LIE_DOWN_POSES } from "../floor-support/recovery/LIE_DOWN_POSES";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-
-/*
- * Turn over while lying. The body turns about its own long axis
- * (`AutoMovieMotionHumanPose.lying`) from the position it lies in to the
- * requested one, a quarter turn at a time, through each side posture between;
- * a turn between the back and the front passes the `via` side. The limbs go
- * from one quarter's posture to the next (`lieDown`'s postures: the arms and
- * the uppermost knee come over first in the side posture, provisional angles),
- * the pelvis keeps its place over the support and the lowest collider rests on
- * the floor or the named surface at every second (`AutoMovieMotionHumanPose.keys`
- * with a support and a pivot). Each quarter turn takes about a second
- * (`QUARTER`, provisional), varied by the performer's skill, style and seed.
- * A body not lying is refused.
- *
- * Events: `turning` at the start, the position turned to (`supine`,
- * `lateralLeft`, `prone` or `lateralRight`) and `settled` when the turn ends.
- */
-
-/**
- * Seconds of each quarter turn, read at the performer's skill and scattered
- * per performer and occurrence (`AutoMovieMotionHumanVariation.quantity`).
- */
-const QUARTER: IAutoMovieMotionHumanVariation.IRange = {
-  key: "turnOver.quarter",
-  novice: 1,
-  elite: 1,
-  unit: "s",
-  source: {
-    type: "provisional",
-    missing:
-      "the duration of a lying adult's quarter turn onto the next side, and its spread across skill and trials",
-  },
-  axis: "timing",
-  scatter: [0.12, 0.05],
-};
-
-/**
- * The named lying positions' turns about the long axis, degrees
- * (`IAutoMovieMotionHumanPose.ILying.turn`).
- */
-const TURNS: Readonly<Record<IAutoMovieMotionHumanTurnOver.Position, number>> =
-  {
-    supine: 0,
-    lateralLeft: 90,
-    prone: 180,
-    lateralRight: -90,
-  };
-
-/**
- * The limb postures at each quarter turn, from the back over the left side.
- */
-const KEYS: readonly IAutoMovieMotionHumanPosture["joints"][] = [
-  LIE_DOWN_POSES.supine.joints,
-  LIE_DOWN_POSES.lateralLeft.joints,
-  LIE_DOWN_POSES.prone.joints,
-  LIE_DOWN_POSES.lateralRight.joints,
-];
+import { toward } from "./turn-over/toward";
+import { TURNS } from "./turn-over/TURNS";
+import { QUARTER } from "./turn-over/QUARTER";
+import { KEYS } from "./turn-over/KEYS";
+import { support } from "./turn-over/support";
 
 /**
  * A turn over's act: the quarter turns' keys over the lying base, resting on
@@ -181,50 +124,4 @@ export function turnOver(
       }),
     ],
   });
-}
-
-/**
- * The turn the body ends at: the named position's turn nearest the current
- * one, a half turn going over the named side.
- */
-function toward(
-  current: number,
-  named: number,
-  via: AutoMovieHumanSide,
-): number {
-  const nearest: number = [-2, -1, 0, 1, 2]
-    .map((k: number): number => named + 360 * k)
-    .reduce((a: number, b: number): number =>
-      Math.abs(b - current) < Math.abs(a - current) - 1e-6 ? b : a,
-    );
-  if (Math.abs(Math.abs(nearest - current) - 180) > 1e-6) return nearest;
-  return via === "left" ? current + 180 : current - 180;
-}
-
-/**
- * The surface the body lies on: the named prop's lying surface, or the floor
- * under the body.
- */
-function support(
-  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanTurnOver>,
-  on: IAutoMovieMotionHumanTurnOver.IOn | undefined,
-): IAutoMovieMotionFrameTarget {
-  if (on === undefined)
-    return { type: "surface", under: context.entry.posture.root };
-  const id: string = on.surface ?? "surface";
-  if (
-    context
-      .prop(on.prop)
-      .prop.affordances?.some(
-        (a: IAutoMovieAffordance): boolean => a.id === id && a.kind === "surface",
-      ) !== true
-  )
-    throw new AutoMovieMotionHumanRefusal({
-      kind: "affordance",
-      axis: "on",
-      value: id,
-      reason: `the prop declares no lying surface named ${id}`,
-      fix: "name the bed's lying surface",
-    });
-  return { type: "site", entity: on.prop, site: id };
 }

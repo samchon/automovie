@@ -1,12 +1,12 @@
 import type {
-  IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanProp,
 } from "@automovie/interface";
 import { prepareHumanObjectState } from "./prepareHumanObjectState";
+import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 
 /** Pose a prop's declared model at its travel state on the film clock. */
 export function prepareHumanObjectPose(
-  self: IAutoMovieMotionHumanPerformanceState,
+  self: IHumanPerformanceState,
   prop: IAutoMovieMotionHumanProp,
 ): (t: number) => IAutoMovieMotionHumanProp.IPosed {
   const state: (t: number) => Record<string, number> = prepareHumanObjectState(

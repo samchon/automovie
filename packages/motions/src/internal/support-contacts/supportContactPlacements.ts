@@ -1,11 +1,9 @@
-import type {
-  IAutoMovieMotionHumanSupport,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { IAutoMovieMotionHumanSupport } from "@automovie/interface";
 
 import type { ISupportContactPlaced } from "./ISupportContactPlaced";
 import type { ISupportContactStance } from "./ISupportContactStance";
 import { limbOf } from "../locomotion/limbOf";
+import { sameTarget } from "./sameTarget";
 
 /**
  * The stances with each contact marked by the stance it was set down in: a
@@ -48,46 +46,4 @@ export function supportContactPlacements(
     out.push({ ...stances[i]!, contacts });
   }
   return out;
-}
-
-function sameTarget(
-  a: IAutoMovieMotionHumanSupport.IContact["target"],
-  b: IAutoMovieMotionHumanSupport.IContact["target"],
-): boolean {
-  if (a === b) return true;
-  if (a === undefined || b === undefined || a === "on" || b === "on")
-    return false;
-  switch (a.kind) {
-    case "person":
-      return (
-        b.kind === a.kind && a.subject === b.subject && a.region === b.region
-      );
-    case "self":
-      return b.kind === a.kind && a.region === b.region;
-    case "prop":
-      return b.kind === a.kind && a.subject === b.subject && a.point === b.point;
-    case "point":
-      return (
-        b.kind === a.kind &&
-        a.frame === b.frame &&
-        sameVector(a.at, b.at) &&
-        sameVector(a.normal, b.normal)
-      );
-    case "none":
-      return b.kind === a.kind && a.line === b.line && a.range === b.range;
-  }
-}
-
-function sameVector(
-  a: IAutoMovieVector3 | undefined,
-  b: IAutoMovieVector3 | undefined,
-): boolean {
-  return (
-    a === b ||
-    (a !== undefined &&
-      b !== undefined &&
-      a.x === b.x &&
-      a.y === b.y &&
-      a.z === b.z)
-  );
 }

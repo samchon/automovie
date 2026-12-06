@@ -1,4 +1,4 @@
-import { type IAutoMovieMotionHumanPerformanceState, type IAutoMovieMotionHumanSegment, type AutoMovieHumanoidBone, type IAutoMovieVector3, IAutoMovieResolvedBones, type AutoMovieHumanoidRegion } from "@automovie/interface";
+import { type IAutoMovieMotionHumanSegment, type AutoMovieHumanoidBone, type IAutoMovieVector3, IAutoMovieResolvedBones, type AutoMovieHumanoidRegion } from "@automovie/interface";
 import { prepareHumanCollidersNearest } from "../../collider-distance/prepareHumanCollidersNearest";
 import { prepareHumanPerformanceBones } from "../../human-performance-reading/prepareHumanPerformanceBones";
 import { readHumanPerformancePerson } from "../../human-performance-reading/readHumanPerformancePerson";
@@ -10,10 +10,11 @@ import { regionFrames as humanPerformanceHitsRegionFrames } from "./regionFrames
 import { prepareNearestRegion } from "./prepareNearestRegion";
 import type { IPersonResult } from "./IPersonResult";
 import type { IContactTarget as IHumanPerformanceHitsContactTarget } from "./IContactTarget";
+import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
 
 /** Prepare only the projections the hit sources request in this solve. */
 export function prepareTargets(
-  self: IAutoMovieMotionHumanPerformanceState,
+  self: IHumanPerformanceState,
 ): IHumanPerformanceHitsTargetReaders {
   const prepared: Map<string, IHumanPerformanceHitsTarget> = new Map();
   function targetOf(subject: string): IHumanPerformanceHitsTarget {

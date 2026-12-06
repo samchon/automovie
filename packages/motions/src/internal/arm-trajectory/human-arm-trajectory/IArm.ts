@@ -1,4 +1,8 @@
-import type { AutoMovieHumanSide, IAutoMovieMotionHumanArmClearance } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanArmClearance,
+  IAutoMovieMotionHumanColliders,
+} from "@automovie/interface";
 
 import type { ISite as IHumanArmTrajectoryModelSite } from "../human-arm-trajectory-model/ISite";
 import type { IRest as IHumanArmTrajectoryModelRest } from "../human-arm-trajectory-model/IRest";
@@ -49,4 +53,12 @@ export interface IArm {
    * (`HumanArmTrajectoryModel.IContext.grasped`).
    */
   grasp?: readonly HumanArmTrajectoryModelSegment[];
+  /**
+   * The object its hand holds over the problem, in the hand's frame: the
+   * offset of the object from the hand, fixed when the grip closed, and the
+   * object's shapes. The hand carries it as one of its own colliders, kept
+   * clear of every segment but the holding hand and its digits; nothing is
+   * held when absent.
+   */
+  held?: IAutoMovieMotionHumanColliders.IFramed;
 }

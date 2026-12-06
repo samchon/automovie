@@ -1,10 +1,10 @@
 import type {
-  IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanSegment,
   IAutoMovieScheduleContext,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 
 /**
  * Place a person a waiting part of an open parallel group holds before a read
@@ -44,7 +44,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
  * read each other.
  */
 export function preparePlaceDemandedHumanPerformer(
-  self: IAutoMovieMotionHumanPerformanceState,
+  self: IHumanPerformanceState,
   person: IAutoMovieMotionHumanSegment.IPerson,
   subject: string,
   axis: DemandAxis,

@@ -1,18 +1,9 @@
-import {
-  AutoMovieEngineEntity,
-  AutoMovieEngineTransform,
-  type AutoMovieEngineMotionWing,
-} from "@automovie/engine";
-import type {
-  IAutoMovieArticulatedRig,
-  IAutoMovieEntity,
-  IAutoMovieJoint,
-  IAutoMovieJointLimitRange,
-  IAutoMovieMotionPose,
-  IAutoMovieMotionPreparationSuccess,
-  IAutoMovieMotionTrajectory,
-} from "@automovie/interface";
+import { AutoMovieEngineEntity, AutoMovieEngineTransform, type AutoMovieEngineMotionWing } from "@automovie/engine";
+import type { IAutoMovieArticulatedRig, IAutoMovieEntity, IAutoMovieJoint, IAutoMovieJointLimitRange, IAutoMovieMotionPose, IAutoMovieMotionPreparationSuccess } from "@automovie/interface";
 import type { AutoMovieMotionBird } from "../../entity/AutoMovieMotionBird";
+import type { IWingDrive } from "./prepareBirdWingJoints-operations/IWingDrive";
+import type { WingTravels } from "./prepareBirdWingJoints-operations/WingTravels";
+import { refuse } from "./prepareBirdWingJoints-operations/refuse";
 
 /**
  * Prepares independent revolute hinges for the bird's wing channels.
@@ -149,29 +140,4 @@ export function prepareBirdWingJoints<Link extends string>(
       return travels;
     },
   };
-}
-
-/** A joint named by the binding and the wing channel it reads. */
-interface IWingDrive<Link extends string> {
-  axis: string;
-  link: Link;
-  channel: "elevation" | "fold";
-  scale: number;
-  minimum: number;
-  maximum: number;
-  shoulder?: Link;
-}
-
-type WingTravels<Link extends string> = (
-  state: AutoMovieEngineMotionWing.IState,
-) => IAutoMovieMotionPose<Link>["travels"];
-
-/** Report the input that prevents the rig from showing the wing law. */
-function refuse(
-  axis: string,
-  value: unknown,
-  fix: string,
-  feasible: IAutoMovieMotionTrajectory.IRange | null = null,
-): AutoMovieMotionBird.IJointRefusal {
-  return { success: false, type: "wing-joint", axis, value, feasible, fix };
 }

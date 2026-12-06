@@ -1,8 +1,3 @@
-import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -12,7 +7,6 @@ import type {
   IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanHeld,
-  IAutoMovieMotionHumanLexiconPrecisionSportParams,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanStrikingHeld,
   IAutoMovieQuaternion,
@@ -21,34 +15,72 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import type { IMotionIntervalPrepared } from "../phase-clock/IMotionIntervalPrepared";
+import type {
+  IMotionIntervalPrepared,
+} from "../phase-clock/IMotionIntervalPrepared";
+import type { IPrecisionStrokeFormsForm } from "./PrecisionStrokeForms";
+import type { IPrecisionStrokeToolStrokeTool } from "./precisionStrokeTool";
+import type { IBall as IHumanBallBall } from "../ballStrike/human-ball/IBall";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import {
+  AutoMovieMotionHumanBend,
+} from "../../authoring/AutoMovieMotionHumanBend";
 import { motionHumanHeld } from "../compose/motionHumanHeld";
-import { prepareHumanArmTargetGoal } from "../arm-targeting/prepareHumanArmTargetGoal";
-import { prepareMotionClock } from "../floor-support/kneeling/prepareMotionClock";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import {
+  prepareHumanArmTargetGoal,
+} from "../arm-targeting/prepareHumanArmTargetGoal";
+import {
+  prepareMotionClock,
+} from "../floor-support/kneeling/prepareMotionClock";
+import {
+  AutoMovieMotionHumanRefusal,
+} from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHandShape } from "../hand-kinematics/presets/HumanHandShape";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
-import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
-import { planStrikingBlade } from "../striking-blade/planStrikingBlade";
-import { prepareStrikingHeldPoint } from "../striking-held/prepareStrikingHeldPoint";
-import { prepareTurnedStrikingBlade } from "../striking-blade/prepareTurnedStrikingBlade";
-import { readStrikingHeldInterrupts } from "../striking-held/readStrikingHeldInterrupts";
 import {
-  type IPrecisionStrokeFormsForm,
+  prepareResolveHumanPosture,
+} from "../body-kinematics/prepareResolveHumanPosture";
+import { planStrikingBlade } from "../striking-blade/planStrikingBlade";
+import {
+  prepareStrikingHeldPoint,
+} from "../striking-held/prepareStrikingHeldPoint";
+import {
+  prepareTurnedStrikingBlade,
+} from "../striking-blade/prepareTurnedStrikingBlade";
+import {
+  readStrikingHeldInterrupts,
+} from "../striking-held/readStrikingHeldInterrupts";
+import {
   precisionStrokeFormsClock,
   precisionStrokeFormsHanded,
   preparePrecisionStrokeFormsSwing,
 } from "./PrecisionStrokeForms";
-import { PRECISION_STROKE_KEYS_FINISH, PRECISION_STROKE_KEYS_COIL } from "./PrecisionStrokeKeys";
-import { precisionStrokeTool, type IPrecisionStrokeToolStrokeTool } from "./precisionStrokeTool";
+import {
+  PRECISION_STROKE_KEYS_FINISH,
+  PRECISION_STROKE_KEYS_COIL,
+} from "./PrecisionStrokeKeys";
+import { precisionStrokeTool } from "./precisionStrokeTool";
 import { prepareAddressPrecisionStroke } from "./prepareAddressPrecisionStroke";
-import { prepareTrajectoryPrecisionStroke } from "./prepareTrajectoryPrecisionStroke";
-import type { IBall as IHumanBallBall } from "../ballStrike/human-ball/IBall";
-import { preparePlaced as humanBallPreparePlaced } from "../ballStrike/human-ball/preparePlaced";
-import { prepareFrame as humanHandPrepareFrame } from "../hand-placement/human-hand/prepareFrame";
+import {
+  prepareTrajectoryPrecisionStroke,
+} from "./prepareTrajectoryPrecisionStroke";
+import {
+  preparePlaced as humanBallPreparePlaced,
+} from "../ballStrike/human-ball/preparePlaced";
+import {
+  prepareFrame as humanHandPrepareFrame,
+} from "../hand-placement/human-hand/prepareFrame";
 import { prepareRotation } from "../hand-placement/human-hand/prepareRotation";
+import type { Stroke } from "./create-precision-sport-stroke/Stroke";
+import { implement } from "./create-precision-sport-stroke/implement";
+import type { ISideBones } from "./create-precision-sport-stroke/ISideBones";
+import { LEFT } from "./create-precision-sport-stroke/LEFT";
+import { RIGHT } from "./create-precision-sport-stroke/RIGHT";
+import { BRIDGE_INCLINE } from "./create-precision-sport-stroke/BRIDGE_INCLINE";
+import { positive } from "./create-precision-sport-stroke/positive";
 
 /**
  * Build one row of the held stroke planner. All rows use a resolved ball
@@ -469,89 +501,4 @@ export function createPrecisionSportStroke<P extends Stroke>(
           );
     },
   };
-}
-
-/**
- * The shared authorship contract. Cue strokes also name a supporting surface.
- */
-type Stroke = IAutoMovieMotionHumanLexiconPrecisionSportParams.IHand &
-  Partial<
-    Pick<IAutoMovieMotionHumanLexiconPrecisionSportParams.IStroke, "tool">
-  > &
-  Partial<
-    Pick<IAutoMovieMotionHumanLexiconPrecisionSportParams.ICue, "bridge">
-  >;
-
-/**
- * The held implement an implement row names; a bare-hand row names none.
- */
-function implement(params: Stroke): string {
-  if (params.tool !== undefined) return params.tool;
-  throw new AutoMovieMotionHumanRefusal({
-    kind: "parameter",
-    axis: "tool",
-    value: params.tool,
-    reason: "an implement stroke needs the implement its hand holds",
-    fix: "name the held implement in tool",
-  });
-}
-
-/**
- * One hand's bones: their names for a pose read, their indices into the read,
- * and the arm goal of the posture's limbs that lies at its side.
- */
-interface ISideBones {
-  hand: "leftHand" | "rightHand";
-  lowerArm: "leftLowerArm" | "rightLowerArm";
-  upperArm: "leftUpperArm" | "rightUpperArm";
-  handIndex: number;
-  lowerArmIndex: number;
-  upperArmIndex: number;
-  goal(
-    limbs: IAutoMovieMotionHumanPosture["limbs"],
-  ): IAutoMovieHumanLimbGoal | undefined;
-  arm(goal: IAutoMovieHumanLimbGoal): IAutoMovieMotionHumanPosture["limbs"];
-}
-
-const LEFT: ISideBones = {
-  hand: "leftHand",
-  lowerArm: "leftLowerArm",
-  upperArm: "leftUpperArm",
-  handIndex: AutoMovieEngineBoneIndex.leftHand,
-  lowerArmIndex: AutoMovieEngineBoneIndex.leftLowerArm,
-  upperArmIndex: AutoMovieEngineBoneIndex.leftUpperArm,
-  goal: (limbs): IAutoMovieHumanLimbGoal | undefined => limbs.leftArm,
-  arm: (goal): IAutoMovieMotionHumanPosture["limbs"] => ({ leftArm: goal }),
-};
-
-const RIGHT: ISideBones = {
-  hand: "rightHand",
-  lowerArm: "rightLowerArm",
-  upperArm: "rightUpperArm",
-  handIndex: AutoMovieEngineBoneIndex.rightHand,
-  lowerArmIndex: AutoMovieEngineBoneIndex.rightLowerArm,
-  upperArmIndex: AutoMovieEngineBoneIndex.rightUpperArm,
-  goal: (limbs): IAutoMovieHumanLimbGoal | undefined => limbs.rightArm,
-  arm: (goal): IAutoMovieMotionHumanPosture["limbs"] => ({ rightArm: goal }),
-};
-
-/**
- * The cue's least lean over the bed while the bridge hand bears on it, degrees;
- * provisional.
- */
-const BRIDGE_INCLINE: number = 27;
-
-/**
- * Positive authored timing and speed, with admission kept at the
- * stroke.
- */
-function positive(axis: string, value: number): number {
-  if (value > 0) return value;
-  throw new AutoMovieMotionHumanRefusal({
-    kind: "parameter",
-    axis,
-    value,
-    reason: `${axis} must be positive`,
-    fix: `give a positive ${axis}`,
-  });
 }

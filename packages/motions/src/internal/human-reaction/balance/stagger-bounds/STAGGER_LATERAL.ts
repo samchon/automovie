@@ -1,3 +1,5 @@
+import type { LATERALEntryItem } from "./stagger-lateral/LATERALEntryItem";
+
 /**
  * Ratios of a sideways push's first step with the unloaded leg.
  *
@@ -15,8 +17,3 @@ export const STAGGER_LATERAL: Readonly<Record<LATERALEntryItem, number>> = {
   footOff: 0.8,
   swing: 1.7,
 };
-
-/**
- * The alternatives of `LATERALEntryItem`'s site.
- */
-type LATERALEntryItem = "footOff" | "swing";

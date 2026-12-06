@@ -21,6 +21,11 @@ import { HumanHandShape } from "../../hand-kinematics/presets/HumanHandShape";
 import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
 import { prepareHumanHandGoal } from "../../hand-kinematics/prepareHumanHandGoal";
 import { prepareHumanCarriedCouplingPoseKey } from "./prepareHumanCarriedCouplingPoseKey";
+import type {
+  ICling,
+} from "./prepare-human-carried-coupling-pose-posture/ICling";
+import { SECOND } from "./prepare-human-carried-coupling-pose-posture/SECOND";
+import { given } from "./prepare-human-carried-coupling-pose-posture/given";
 
 /**
  * Prepare the fixed carried key and actual clinging palm geometry. Each
@@ -151,43 +156,3 @@ export function prepareHumanCarriedCouplingPosePosture(
     return { ...placed, limbs, rotation: { about: root, turn } };
   };
 }
-
-/**
- * The bearer of a role, refused when it is not given.
- */
-function given(
-  found: IAutoMovieMotionHumanCarriedCouplingPose.IBearer | undefined,
-  role: string,
-): IAutoMovieMotionHumanCarriedCouplingPose.IBearer {
-  if (found === undefined)
-    throw new AutoMovieMotionHumanRefusal({
-      kind: "participant",
-      axis: "partner",
-      value: role,
-      reason: `the carry's ${role} is not given`,
-      fix: "name every bearer of the carry",
-    });
-  return found;
-}
-
-/**
- * A clinging hand of one carried plan: the bearer's region it holds and its
- * prepared palm geometry.
- */
-interface ICling {
-  role: string;
-  onSecond: boolean;
-  surface: {
-    index: number;
-    read: ReturnType<
-      typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePointNormal
-    >;
-  } | undefined;
-  left: boolean;
-  palm: ReturnType<typeof prepareHumanHandGoal>;
-}
-
-/**
- * The role of the second bearer.
- */
-const SECOND: string = "second";

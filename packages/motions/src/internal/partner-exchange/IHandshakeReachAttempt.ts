@@ -1,23 +1,7 @@
-import type { IHandshakeOfferMeeting } from "./IHandshakeOfferMeeting";
-import type { IHandshakeReachMiss } from "./IHandshakeReachMiss";
+import type { IHandshakeReachMet } from "./IHandshakeReachMet";
+import type { IHandshakeReachMissed } from "./IHandshakeReachMissed";
 
 /**
  * A meeting tried: met, or missed on a bound.
  */
-export type IHandshakeReachAttempt = IMet | IMissed;
-
-/**
- * A meeting tried and met.
- */
-interface IMet {
-  success: true;
-  meeting: IHandshakeOfferMeeting;
-}
-
-/**
- * A meeting tried and missed on a bound.
- */
-interface IMissed {
-  success: false;
-  miss: IHandshakeReachMiss;
-}
+export type IHandshakeReachAttempt = IHandshakeReachMet | IHandshakeReachMissed;

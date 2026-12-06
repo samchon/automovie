@@ -30,6 +30,14 @@ import { prepareHumanFitPairGap } from "./pairs/prepareHumanFitPairGap";
 import { prepareHumanFitTargetsMisses } from "../fit-targets/prepareHumanFitTargetsMisses";
 import { prepareHumanFitVariablesWritten } from "./variables/prepareHumanFitVariablesWritten";
 import { prepareHumanFloorReading } from "../body-kinematics/prepareHumanFloorReading";
+import type { Of } from "./prepare-human-body-fit-merit/Of";
+import type { IGoal } from "./prepare-human-body-fit-merit/IGoal";
+import type { IAngle } from "./prepare-human-body-fit-merit/IAngle";
+import type { ICentre } from "./prepare-human-body-fit-merit/ICentre";
+import type { IOfSupports } from "./prepare-human-body-fit-merit/IOfSupports";
+import type {
+  IOfReadBearers,
+} from "./prepare-human-body-fit-merit/IOfReadBearers";
 
 /**
  * The merit of a fit.
@@ -296,52 +304,3 @@ export function prepareHumanBodyFitMerit(
       ),
   };
 }
-
-/**
- * A target's misses, whether it is required and bounded, its price against the
- * fit's and its feasibility's tolerance.
- */
-interface IGoal {
-  misses: ReturnType<typeof prepareHumanFitTargetsMisses>;
-  required: boolean;
-  bounded: boolean;
-  weight: number;
-  tolerance: number;
-}
-
-/**
- * An angle's interval and its price against the fit's.
- */
-interface IAngle {
-  low: number;
-  high: number;
-  weight: number;
-}
-
-/**
- * The centre goal's point and the directions it is read along.
- */
-interface ICentre {
-  point: IAutoMovieVector3;
-  axes: readonly IAutoMovieVector3[];
-}
-
-interface IOfReadBearers {
-  points: IAutoMovieVector3[];
-  owners: AutoMovieHumanoidBone[];
-}
-
-interface IOfSupports {
-  points: IAutoMovieVector3[];
-  owners: AutoMovieHumanoidBone[];
-}
-
-type Of =
-  | "body"
-  | "posture"
-  | "variables"
-  | "targets"
-  | "bearing"
-  | "pairs"
-  | "key"
-  | "price";

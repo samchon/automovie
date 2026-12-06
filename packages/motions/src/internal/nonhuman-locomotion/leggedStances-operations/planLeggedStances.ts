@@ -1,19 +1,17 @@
-import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
 import type {
   IAutoMovieGaitTable,
-  IAutoMovieMotionCycle,
-  IAutoMovieMotionEntityPlan,
   IAutoMovieMotionLegged,
   IAutoMovieMotionLeggedFailure,
   IAutoMovieMotionTrajectory,
 } from "@automovie/interface";
 import type { ILeggedStride } from "../leggedStrides-operations/ILeggedStride";
-import { type ILeggedTableReading } from "../leggedTable-operations/ILeggedTableReading";
-import { type ILeggedTableSlot } from "../leggedTable-operations/ILeggedTableSlot";
-import { readLeggedTableSlowest } from "../leggedTable-operations/readLeggedTableSlowest";
-import { readLeggedTablePairs } from "../leggedTable-operations/readLeggedTablePairs";
+import type { ILeggedTableSlot } from "../leggedTable-operations/ILeggedTableSlot";
 import type { ILeggedStancesProps } from "./ILeggedStancesProps";
 import type { ILeggedStancesResult } from "./ILeggedStancesResult";
+import { planLeggedStanceCues } from "./planLeggedStanceCues";
+import { prepareLeggedStanceHalt } from "./prepareLeggedStanceHalt";
+import { prepareLeggedStanceRemaining } from "./prepareLeggedStanceRemaining";
+import { prepareLeggedStanceWhen } from "./prepareLeggedStanceWhen";
 import { prepareLeggedStopLookup } from "./prepareLeggedStopLookup";
 
 /**
@@ -22,7 +20,7 @@ import { prepareLeggedStopLookup } from "./prepareLeggedStopLookup";
 export function planLeggedStances<Gait extends string, Effector extends string>(
   props: ILeggedStancesProps<Gait, Effector>,
 ): ILeggedStancesResult<Effector> | IAutoMovieMotionLeggedFailure {
-  const { reading, strides, trajectory } = props;
+  const { reading, strides, during, trajectory } = props;
   const limbs: readonly IAutoMovieGaitTable.ILimb<Effector, string>[] =
     reading.table.limbs;
   const first: ILeggedStride<Gait> = strides[0]!;
@@ -39,32 +37,13 @@ export function planLeggedStances<Gait extends string, Effector extends string>(
     );
   const stopBetween: (lift: number, touchdown: number) => number | undefined =
     prepareLeggedStopLookup(stops);
-  // Past the end of a trajectory that ends moving, a stride's clock runs on at
-  // its period at the end; past one that stops, it never turns again.
   const finish: number = trajectory.knots[trajectory.knots.length - 1]!;
   const moving: boolean = trajectory.at(finish).speed > 0;
-  const continuations: Map<IAutoMovieMotionCycle.IPlannedDistance, IContinuation> =
-    new Map();
-  function when(stride: ILeggedStride<Gait>, turn: number): number {
-    const { cycle }: ILeggedStride<Gait> = stride;
-    const t: number = cycle.when(turn);
-    if (t !== Infinity || !moving) return t;
-    let continuation: IContinuation | undefined = continuations.get(cycle);
-    if (continuation === undefined) {
-      continuation = {
-        turns: cycle.turns(finish),
-        period: cycle.periodAtEnd(),
-      };
-      continuations.set(cycle, continuation);
-    }
-    return finish + (turn - continuation.turns) * continuation.period;
-  }
-
-  const during: (t: number) => ILeggedStride<Gait> =
-    prepareDuring(strides);
-  const remaining: ReturnType<typeof prepareRemaining<Gait>> =
-    prepareRemaining(during);
-  const halt: (t: number) => number = prepareHalt(reading, during);
+  const when: (stride: ILeggedStride<Gait>, turn: number) => number =
+    prepareLeggedStanceWhen(strides, finish, moving);
+  const remaining: ReturnType<typeof prepareLeggedStanceRemaining<Gait>> =
+    prepareLeggedStanceRemaining(during);
+  const halt: (t: number) => number = prepareLeggedStanceHalt(reading, during);
   const stances: IAutoMovieMotionLegged.IStance<Effector>[] = [];
   // Each stride's touchdown second per limb, for the pairs' cues; undefined where a foot did not land.
   const landed: (number | undefined)[][] = strides.map((): (number | undefined)[] =>
@@ -78,14 +57,13 @@ export function planLeggedStances<Gait extends string, Effector extends string>(
     if (!first.departs) {
       const lift: number =
         first.base + (first.slots[e]!.touchdown + first.slots[e]!.duty - 1);
-      own.push(
-        stance(
-          effector,
-          -1,
-          start,
-          lift >= first.cycle.turns(start) ? first.cycle.when(lift) : start,
-        ),
-      );
+      own.push({
+        effector,
+        count: 0,
+        stride: -1,
+        start,
+        end: lift >= first.cycle.turns(start) ? first.cycle.when(lift) : start,
+      });
     }
     // One stride past the last, on its clock, lands a foot still in the air
     // when the trajectory stops for good.
@@ -116,7 +94,13 @@ export function planLeggedStances<Gait extends string, Effector extends string>(
         const standing: IAutoMovieMotionLegged.IStance<Effector> | undefined =
           own[own.length - 1];
         if (standing === undefined)
-          own.push(stance(effector, stride.index - 1, stride.start, end));
+          own.push({
+            effector,
+            count: 0,
+            stride: stride.index - 1,
+            start: stride.start,
+            end,
+          });
         else standing.end = end;
         if (!early) continue;
       }
@@ -152,14 +136,13 @@ export function planLeggedStances<Gait extends string, Effector extends string>(
           fix: "give the change of gait more strides",
         };
       // A landing at the final halt belongs to the stride it halts in.
-      own.push(
-        stance(
-          effector,
-          Math.min(stride.index, last.index),
-          touchdown,
-          liftoff,
-        ),
-      );
+      own.push({
+        effector,
+        count: 0,
+        stride: Math.min(stride.index, last.index),
+        start: touchdown,
+        end: liftoff,
+      });
       // The landing past a moving end is the swing's goal, not a cue.
       if (moving && touchdown > finish) break;
       if (stride !== after) landed[stride.index]![e] = touchdown;
@@ -181,136 +164,13 @@ export function planLeggedStances<Gait extends string, Effector extends string>(
   );
   return {
     stances,
-    instants: cues(
-      reading,
+    instants: planLeggedStanceCues(
       strides,
+      props.pairs,
       stances,
       landed,
       start,
       moving ? finish : Infinity,
     ),
   };
-}
-
-interface IContinuation {
-  turns: number;
-  period: number;
-}
-
-function stance<Effector extends string>(
-  effector: Effector,
-  stride: number,
-  start: number,
-  end: number,
-): IAutoMovieMotionLegged.IStance<Effector> {
-  return { effector, count: 0, stride, start, end };
-}
-
-/**
- * The strides of swing a foot still had to go when the clock stopped: its
- * touchdown's place in the plan's strides less the clock's at the stop.
- */
-function prepareRemaining<Gait extends string>(
-  during: (t: number) => ILeggedStride<Gait>,
-): (
-  stride: ILeggedStride<Gait>,
-  slot: ILeggedTableSlot,
-  stop: number,
-) => number {
-  return (
-    stride: ILeggedStride<Gait>,
-    slot: ILeggedTableSlot,
-    stop: number,
-  ): number => {
-    const at: ILeggedStride<Gait> = during(stop);
-    const now: number =
-      at.index + (at.cycle.turns(stop) - at.base) / at.span;
-    return Math.max(0, stride.index + slot.touchdown / stride.span - now);
-  };
-}
-
-/** Prepare the slowest stride time of the gait in force at a time. */
-function prepareHalt<Gait extends string, Effector extends string>(
-  reading: ILeggedTableReading<Gait, Effector>,
-  during: (t: number) => ILeggedStride<Gait>,
-): (t: number) => number {
-  return (t: number): number => readLeggedTableSlowest(reading, during(t).gait);
-}
-
-/** Prepare the stride in progress at a time. */
-function prepareDuring<Gait extends string>(
-  strides: readonly ILeggedStride<Gait>[],
-): (t: number) => ILeggedStride<Gait> {
-  const strideBy: (t: number) => number =
-    AutoMovieEngineKeyframeSearch.prepareFirstAfter(
-      strides.length,
-      (index: number): number => strides[index]!.start,
-    );
-  return (t: number): ILeggedStride<Gait> =>
-    strides[Math.max(0, strideBy(t) - 1)]!;
-}
-
-/**
- * The plan's cues in film-second order: each touchdown and lift-off, each
- * pair landing together, and each change of gait or lead where it takes
- * effect. A foot standing at the start gives no touchdown cue, and none is
- * named past the `horizon`, the end of a trajectory that ends moving.
- */
-function cues<Gait extends string, Effector extends string>(
-  reading: ILeggedTableReading<Gait, Effector>,
-  strides: readonly ILeggedStride<Gait>[],
-  stances: readonly IAutoMovieMotionLegged.IStance<Effector>[],
-  landed: readonly (readonly (number | undefined)[])[],
-  start: number,
-  horizon: number,
-): IAutoMovieMotionEntityPlan.IInstant[] {
-  const instants: IAutoMovieMotionEntityPlan.IInstant[] = [];
-  for (const entry of stances) {
-    if (entry.start > start && entry.start <= horizon)
-      instants.push({
-        name: `${entry.effector}On${entry.count}`,
-        time: entry.start,
-      });
-    if (entry.end !== Infinity && entry.end > start && entry.end <= horizon)
-      instants.push({
-        name: `${entry.effector}Off${entry.count}`,
-        time: entry.end,
-      });
-  }
-  const counts = {
-    left: { Diagonal: 0, Lateral: 0 },
-    right: { Diagonal: 0, Lateral: 0 },
-  };
-  for (const stride of strides) {
-    for (const { fore, pair } of readLeggedTablePairs(reading, stride.slots)) {
-      const time: number | undefined = landed[stride.index]![fore];
-      if (time === undefined || time <= start) continue;
-      const type: "Diagonal" | "Lateral" =
-        pair.type === "diagonal" ? "Diagonal" : "Lateral";
-      const count: number = ++counts[pair.side][type];
-      instants.push({
-        name: `${pair.side}${type}On${count}`,
-        time,
-      });
-    }
-    const before: ILeggedStride<Gait> | undefined =
-      strides[stride.index - 1];
-    if (before === undefined) continue;
-    if (before.gait !== stride.gait)
-      instants.push({
-        name: `gait:${before.gait}-${stride.gait}`,
-        time: stride.start,
-      });
-    else if (before.lead !== stride.lead)
-      instants.push({
-        name: `lead:${before.lead}-${stride.lead}`,
-        time: stride.start,
-      });
-  }
-  return instants.sort(
-    (
-      a: IAutoMovieMotionEntityPlan.IInstant,
-      b: IAutoMovieMotionEntityPlan.IInstant,
-    ): number => a.time - b.time,
-  );
 }

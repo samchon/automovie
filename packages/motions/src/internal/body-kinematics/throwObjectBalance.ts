@@ -1,30 +1,18 @@
-import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   IAutoMovieMotionClock,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanArmTarget,
-  IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrimitive,
   IAutoMovieMotionHumanThrowObjectParams,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { prepareHumanArmMoveMove } from "../arm-motion-phrases/prepareHumanArmMoveMove";
 import { prepareHumanArmTargetOrigin } from "../arm-targeting/prepareHumanArmTargetOrigin";
-import { prepareMotionClock } from "../floor-support/kneeling/prepareMotionClock";
-import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
 import { preparePoseBones } from "./preparePoseBones";
-import { prepareResolveHumanPosture } from "./prepareResolveHumanPosture";
-import { prepareRotation } from "../hand-placement/human-hand/prepareRotation";
-import { REACH as THROW_OBJECT_BALANCE_REACH } from "./throw-object-balance/REACH";
-import { DROP as THROW_OBJECT_BALANCE_DROP } from "./throw-object-balance/DROP";
-import { AHEAD as THROW_OBJECT_BALANCE_AHEAD } from "./throw-object-balance/AHEAD";
+import type { OfContext } from "./throw-object-balance/OfContext";
+import { prepareTarget } from "./throw-object-balance/prepareTarget";
+import { prepareWeight } from "./throw-object-balance/prepareWeight";
 
 /**
  * The balance arm's primitive.
@@ -65,72 +53,3 @@ export function throwObjectBalance(
     }),
   ];
 }
-
-/**
- * The balance hand's target under a posture.
- */
-function prepareTarget(
-  body: IAutoMovieMotionHumanActionContext["body"],
-  side: AutoMovieHumanSide,
-): (
-  posture: IAutoMovieMotionHumanPosture,
-) => IAutoMovieMotionHumanArmTarget.ITarget {
-  const arm: number = body.measure.upperArm + body.measure.forearm;
-  const out: number = side === "left" ? 1 : -1;
-  const shoulderBone: AutoMovieHumanoidBone =
-    side === "left" ? "leftUpperArm" : "rightUpperArm";
-  const index: number = AutoMovieEngineBoneIndex[shoulderBone];
-  const resolve = prepareResolveHumanPosture(body);
-  const frames = preparePoseBones(body, [shoulderBone]);
-  const rotation = prepareRotation(side);
-  const reach: IAutoMovieVector3 = {
-    x: out * THROW_OBJECT_BALANCE_REACH * arm,
-    y: -THROW_OBJECT_BALANCE_DROP * arm,
-    z: THROW_OBJECT_BALANCE_AHEAD * arm,
-  };
-  const aside: IAutoMovieVector3 = { x: out, y: 0, z: 0 };
-  const under: IAutoMovieVector3 = { x: 0, y: -0.15 * arm, z: -0.15 * arm };
-  const zero: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-  const down: IAutoMovieVector3 = { x: 0, y: -1, z: 0 };
-  return (
-    posture: IAutoMovieMotionHumanPosture,
-  ): IAutoMovieMotionHumanArmTarget.ITarget => {
-    const shoulder: IAutoMovieVector3 = frames(
-      resolve({ ...posture, limbs: {} }).pose,
-    )[index]!.worldPosition;
-    const point: IAutoMovieVector3 = prepareHumanFramePoint({
-      origin: shoulder,
-      yaw: posture.yaw,
-    })(reach);
-    const direction = prepareHumanFramePoint({
-      origin: zero,
-      yaw: posture.yaw,
-    });
-    return {
-      surface: "palm",
-      shape: "relaxed",
-      point,
-      rotation: rotation({ fingers: direction(aside), palm: down }),
-      // The elbow halfway out, a little below and behind the line.
-      bend: AutoMovieEngineVector3.add(
-        AutoMovieEngineVector3.prepareLerp(shoulder, point)(0.5),
-        direction(under),
-      ),
-    };
-  };
-}
-
-/**
- * The balance hand's weight: in over the windup and out over the recovery.
- */
-function prepareWeight(clock: IAutoMovieMotionClock): (t: number) => number {
-  const rise = prepareMotionClock(clock, "windup", "cocked").linear;
-  const fall = prepareMotionClock(clock, "recover", "end").linear;
-  const jerk = AutoMovieEngineMotionSampling.prepareMinimumJerk().share;
-  return (t: number): number => jerk(rise(t)) * (1 - jerk(fall(t)));
-}
-
-/**
- * The alternatives of `OfContext`'s site.
- */
-type OfContext = "body" | "entry" | "params";

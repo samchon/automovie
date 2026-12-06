@@ -25,10 +25,11 @@ import { prepareHumanDrivenBasePosture } from "./prepareHumanDrivenBasePosture";
 import { prepareReadPreparedRotation } from "../prepared-track-sampling/prepareReadPreparedRotation";
 import { prepareReadPreparedVector } from "../prepared-track-sampling/prepareReadPreparedVector";
 import { refuseHumanMissing } from "../human-performance-reading/refuseHumanMissing";
+import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 
 /** Bind an action's prop tracks before preparing the body's live inputs. */
 export function placeHumanDrivenProps(
-  self: Pick<IAutoMovieMotionHumanPerformanceState, "props">,
+  self: Pick<IHumanPerformanceState, "props" | "index">,
   action: Action,
   previous?: readonly IAutoMovieMotionHumanPreparedTrack[],
 ): void {

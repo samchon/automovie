@@ -35,11 +35,9 @@ import { prepareHumanTrunkPoseLean } from "../../trunk-pose/prepareHumanTrunkPos
 import { joinHumanParts } from "../../part-composition/joinHumanParts";
 import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
 import { prepareHandReach } from "../../body-kinematics/prepareHandReach";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanPosture } from "../../../posture/AutoMovieMotionHumanPosture";
 import { HUMAN_MATERIAL_CONTACT_NORMAL } from "./HUMAN_MATERIAL_CONTACT_NORMAL";
 import { HUMAN_ARM_CLEARANCE_DIGITS } from "../../arm-clearance/HumanArmClearance";
-import { prepareHumanCollidersPlaced } from "../../collider-placement/prepareHumanCollidersPlaced";
 import { prepareHumanMaterialContactBody } from "./prepareHumanMaterialContactBody";
 import { prepareHumanMaterialContactPoint } from "./prepareHumanMaterialContactPoint";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
@@ -53,16 +51,10 @@ import { prepareHumanBeneath } from "../../reference-frames/prepareHumanBeneath"
 import { prepareReadHumanStance } from "../../foot-support/prepareReadHumanStance";
 import { readHumanFrameProp } from "../../reference-frames/readHumanFrameProp";
 import { prepareOffset as humanHandPrepareOffset } from "../../hand-placement/human-hand/prepareOffset";
-
-const LEGS = [
-  "leftLowerLeg",
-  "rightLowerLeg",
-  "leftFoot",
-  "rightFoot",
-] as const;
-const ATTITUDE: number = (AutoMovieEngineFilmTolerance.SITE_ATTITUDE * Math.PI) / 180;
-const UP: IAutoMovieVector3 = HUMAN_MATERIAL_CONTACT_NORMAL;
-const DOWN: IAutoMovieVector3 = { x: 0, y: -1, z: 0 };
+import { LEGS } from "./LEGS";
+import { ATTITUDE } from "./ATTITUDE";
+import { prepareGroundPoint } from "./prepareGroundPoint";
+import { refusal } from "./refusal";
 
 /**
  * Land one palm from the stationary two-knee stance.
@@ -84,7 +76,7 @@ export function prepareBaseKneelPalm<Instant extends string>(
   const { side } = pad;
   const arrival: number = phases.time(pad.arrival);
   const end: number = phases.end;
-  if (!(rested < arrival && arrival < end))
+  if (arrival <= rested || end <= arrival)
     throw refusal("parameter", "palm.arrival", arrival,
       "the palm needs an approach after the second knee and time to bear",
       "put palm.arrival after times.settled and before the end of the phases");
@@ -108,7 +100,7 @@ export function prepareBaseKneelPalm<Instant extends string>(
       "the palm site has no finite receiving face",
       "give the surface a finite outline or positive width and depth");
   const normal: IAutoMovieVector3 =
-    AutoMovieEngineQuaternion.rotateVector(face.frame.rotation, UP);
+    AutoMovieEngineQuaternion.rotateVector(face.frame.rotation, HUMAN_MATERIAL_CONTACT_NORMAL);
   if (normal.y < Math.cos(ATTITUDE) ||
       Math.abs(face.frame.position.y - height) > AutoMovieEngineFilmTolerance.RIGID ||
       face.outline.some((point): boolean => Math.abs(
@@ -354,38 +346,4 @@ export function prepareBaseKneelPalm<Instant extends string>(
       }),
     ]);
   };
-}
-
-/** Find the lowest exterior point from the displayed bones already read. */
-function prepareGroundPoint(
-  body: IAutoMovieMotionHumanActionContext["body"],
-  names: readonly AutoMovieHumanoidBone[],
-): (shown: IAutoMovieResolvedBones) => IAutoMovieVector3 | undefined {
-  const placed = prepareHumanCollidersPlaced(body, names, ({ shapes }) =>
-    shapes.map(AutoMovieEnginePhysics.preparePhysicalShapeSurfaceAnchor),
-  );
-  return (shown): IAutoMovieVector3 | undefined => {
-    let lowest: IAutoMovieVector3 | undefined;
-    for (const { pose, prepared } of placed(shown)) {
-      const direction: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-        AutoMovieEngineQuaternion.inverse(pose.rotation),
-        DOWN,
-      );
-      for (const anchor of prepared) {
-        const { point } = anchor(pose, direction);
-        if (lowest === undefined || point.y < lowest.y) lowest = point;
-      }
-    }
-    return lowest;
-  };
-}
-
-function refusal(
-  kind: "affordance" | "base" | "parameter" | "reach",
-  axis: string,
-  value: unknown,
-  reason: string,
-  fix: string,
-): AutoMovieMotionHumanRefusal {
-  return new AutoMovieMotionHumanRefusal({ kind, axis, value, reason, fix });
 }

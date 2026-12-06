@@ -4,7 +4,6 @@ import type {
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanLayer,
   IAutoMovieMotionHumanPerformanceAim,
-  IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanPerformer,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanProp,
@@ -34,6 +33,7 @@ import { prepareInitialPropHolds } from "../human-contact-windows/prepareInitial
 import type { IHeld as IPrepareInitialPropHoldsHeld } from "../human-contact-windows/prepare-initial-prop-holds/IHeld";
 import { resolve as humanSkillResolve } from "../striking-timing/human-skill/resolve";
 import { stream as humanSkillStream } from "../striking-timing/human-skill/stream";
+import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 
 /**
  * A performer's person as a performance starts resolving it
@@ -50,7 +50,7 @@ import { stream as humanSkillStream } from "../striking-timing/human-skill/strea
  * Returns: The person.
  */
 export function createHumanPerformancePerson(
-  self: IAutoMovieMotionHumanPerformanceState,
+  self: IHumanPerformanceState,
   performer: IAutoMovieMotionHumanPerformer,
   seed: string,
   initiallyHeld: readonly IAutoMovieMotionHumanProp[],

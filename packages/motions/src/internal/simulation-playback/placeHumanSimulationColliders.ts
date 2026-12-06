@@ -25,6 +25,7 @@ import { prepareReadHumanGrips } from "../human-contact-windows/prepareReadHuman
 import type { IClock as IPlaceHumanSimulationCollidersClock } from "./place-human-simulation-colliders/IClock";
 import type { IBox as IPlaceHumanSimulationCollidersBox } from "./place-human-simulation-colliders/IBox";
 import type { IResult as IPlaceHumanSimulationCollidersResult } from "./place-human-simulation-colliders/IResult";
+import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 
 /**
  * The scene's solids a simulated window can strike, as kinematic bodies of the
@@ -52,7 +53,7 @@ import type { IResult as IPlaceHumanSimulationCollidersResult } from "./place-hu
  * convex solid cannot keep its openings open.
  */
 export function placeHumanSimulationColliders(
-  state: IAutoMovieMotionHumanPerformanceState,
+  state: IHumanPerformanceState,
   subjects: readonly string[],
   clock: IPlaceHumanSimulationCollidersClock,
   reach: IPlaceHumanSimulationCollidersBox,
@@ -141,7 +142,7 @@ export function placeHumanSimulationColliders(
  * window.
  */
 function carried(
-  state: IAutoMovieMotionHumanPerformanceState,
+  state: IHumanPerformanceState,
   prop: IAutoMovieMotionHumanProp,
   subjects: readonly string[],
   clock: IPlaceHumanSimulationCollidersClock,

@@ -38,7 +38,7 @@ export function prepareBaseKneelDown<Instant extends string>(
       });
     return prepareBaseKneelRise(context, props, contact, settled);
   }
-  if (!(0 < contact && contact <= settled && settled < phases.end) ||
+  if (contact <= 0 || settled < contact || phases.end <= settled ||
       (knees === "both" && contact === settled))
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",

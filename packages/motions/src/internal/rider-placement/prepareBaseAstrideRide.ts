@@ -1,21 +1,13 @@
-import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+import { AutoMovieEngineBoneIndex, AutoMovieEngineFilmTolerance, AutoMovieEngineKinematics, AutoMovieEngineQuaternion, AutoMovieEngineRigidTransform, AutoMovieEngineVector3 } from "@automovie/engine";
 import type { AutoMovieHumanSide, IAutoMovieAffordance, IAutoMovieHumanoidSurfaces, IAutoMovieMotionFrameTargetSite, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanBase, IAutoMovieMotionHumanPreparedContact, IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionHumanProp, IAutoMovieResolvedBones, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
-
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import {
-  HUMAN_PERFORMANCE_PROP_MATERIAL,
-} from "../material-contact/site/HUMAN_PERFORMANCE_PROP_MATERIAL";
-import type {
-  IHumanPerformancePropMaterialReader,
-} from "../material-contact/site/IHumanPerformancePropMaterialReader";
+import { HUMAN_PERFORMANCE_PROP_MATERIAL } from "../material-contact/site/HUMAN_PERFORMANCE_PROP_MATERIAL";
+import type { IHumanPerformancePropMaterialReader } from "../material-contact/site/IHumanPerformancePropMaterialReader";
 import type { ICarriedEntry as IPrepareBaseAstrideRideCarriedEntry } from "./prepare-base-astride-ride/ICarriedEntry";
+import type { ISite } from "./prepareBaseAstrideRide-operations/ISite";
+import { noRigidSite } from "./prepareBaseAstrideRide-operations/noRigidSite";
+import { UP } from "./prepareBaseAstrideRide-operations/UP";
+import { MIN_OPPOSITION } from "./prepareBaseAstrideRide-operations/MIN_OPPOSITION";
 
 /**
  * Carry one seated pose whose soles already meet pegs on its seat's prop.
@@ -156,24 +148,3 @@ export function prepareBaseAstrideRide(
     };
   }
 }
-
-/** A local material site and its outward surface normal. */
-interface ISite {
-  local: IAutoMovieRigidTransform;
-  normal: IAutoMovieVector3;
-}
-
-function noRigidSite(axis: string, target: IAutoMovieMotionFrameTargetSite): AutoMovieMotionHumanRefusal {
-  return new AutoMovieMotionHumanRefusal({
-    kind: "affordance",
-    axis,
-    value: target,
-    reason: "the named contact is not a fixed site on the seat's rigid prop",
-    fix: "name the seat and both rigid pegs on the same nonarticulating prop",
-  });
-}
-
-const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
-const MIN_OPPOSITION: number = Math.cos(
-  AutoMovieEngineFilmTolerance.SITE_ATTITUDE * Math.PI / 180,
-);

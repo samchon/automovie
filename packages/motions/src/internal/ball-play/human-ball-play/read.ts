@@ -4,6 +4,7 @@ import { prepareReadHumanGrips } from "../../human-contact-windows/prepareReadHu
 import { prepareFlights as humanPropFlightPrepareFlights } from "../../human-performance-reading/human-prop-flight/prepareFlights";
 import { contact as humanBallPlayContact } from "./contact";
 import { start as humanBallPlayStart } from "./start";
+import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
 
 /*
  * Read one ball's play from a placed performance and test it against the gates
@@ -22,7 +23,7 @@ import { start as humanBallPlayStart } from "./start";
  * Returns: The play; empty events for a ball never held or launched.
  */
 export function read(
-  self: IAutoMovieMotionHumanPerformanceState,
+  self: IHumanPerformanceState,
   ball: string,
 ): IAutoMovieMotionHumanBallPlay {
   const events: IAutoMovieMotionHumanBallPlay.IEvent[] = [];

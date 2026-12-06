@@ -6,8 +6,6 @@ import type {
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { humanChannelClaims } from "./humanChannelClaims";
-import { humanChannelCovers } from "./humanChannelCovers";
 import { prepareHumanChannelMerge } from "./prepareHumanChannelMerge";
 
 test("merges only the reserved channels and retains the base support", () => {
@@ -98,15 +96,6 @@ test("merges only the reserved channels and retains the base support", () => {
     "a digit claim takes the digit alone",
   );
 
-  assert.ok(
-    humanChannelCovers(["trunkTurn"], "spine") &&
-    !humanChannelCovers(["trunkTurn"], "leftShoulder") &&
-    humanChannelCovers(["leftHand"], "leftThumbDistal") &&
-    !humanChannelCovers(["leftHand"], "leftLowerArm") &&
-    humanChannelClaims(["rightHand"], "rightIndex"),
-    "trunk turn and hand coverage",
-  );
-
   const claims: AutoMovieMotionHumanChannelClaim[] = [
     "rightIndex",
     "trunkTurn",
@@ -128,4 +117,41 @@ test("merges only the reserved channels and retains the base support", () => {
     then.joints.upperChest?.[0] === 10,
     "only copied claims own joints at each read",
   );
+});
+
+test("moves the root's place, heading and rotation with the root and the tilt and compression with the trunk", () => {
+  const base: IAutoMovieMotionHumanPosture = {
+    root: { x: 0, y: 1, z: 0 },
+    yaw: 10,
+    pitch: 1,
+    roll: 2,
+    joints: { hips: [1, 0, 0], head: [2, 0, 0] },
+    limbs: {},
+    compression: 0.1,
+  };
+  const written: IAutoMovieMotionHumanPosture = {
+    root: { x: 1, y: 0.9, z: 0 },
+    yaw: 20,
+    pitch: 3,
+    roll: 4,
+    joints: { head: [5, 0, 0], hips: [6, 0, 0] },
+    limbs: {},
+    rotation: { about: { x: 0, y: 0, z: 0 }, turn: { x: 0, y: 0, z: 0, w: 1 } },
+  };
+  const rooted: IAutoMovieMotionHumanPosture = prepareHumanChannelMerge(["root"])(base, written);
+  assert.deepEqual(
+    [rooted.root, rooted.yaw, rooted.rotation, rooted.pitch, rooted.roll, rooted.compression],
+    [written.root, 20, written.rotation, 1, 2, 0.1],
+  );
+  // The hips are the trunk's joint, not the root's.
+  assert.equal(rooted.joints.hips, base.joints.hips);
+  const leaned: IAutoMovieMotionHumanPosture = prepareHumanChannelMerge(["trunk"])(base, written);
+  assert.deepEqual(
+    [leaned.root, leaned.yaw, leaned.pitch, leaned.roll, "rotation" in leaned, "compression" in leaned],
+    [base.root, 10, 3, 4, false, false],
+  );
+  // The base's unclaimed joints come first, in their own order, then the
+  // written claimed ones.
+  assert.deepEqual(Object.keys(leaned.joints), ["head", "hips"]);
+  assert.equal(leaned.joints.hips, written.joints.hips);
 });

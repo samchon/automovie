@@ -1,7 +1,3 @@
-import {
-  AutoMovieEnginePhysics,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionClock,
@@ -15,33 +11,62 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPrimitive,
-  IAutoMovieMotionHumanTouchEffector,
   IAutoMovieMotionManner,
-  IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import { composeMotionHumanAction } from "../phase-clock/composeMotionHumanAction";
-import { humanArmPlannedTogether } from "../arm-pose-planning/humanArmPlannedTogether";
+import { AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  AutoMovieMotionHumanPhases,
+} from "../../authoring/AutoMovieMotionHumanPhases";
+import {
+  composeMotionHumanAction,
+} from "../phase-clock/composeMotionHumanAction";
+import {
+  humanArmPlannedTogether,
+} from "../arm-pose-planning/humanArmPlannedTogether";
 import { humanBasePlants } from "../stance-preparation/humanBasePlants";
 import { humanBaseStill } from "../stance-preparation/humanBaseStill";
 import { humanPlacedArm } from "../arm-trajectory/humanPlacedArm";
 import { humanTrunkPoseCrouch } from "../trunk-pose/humanTrunkPoseCrouch";
 import { humanTrunkPoseSway } from "../trunk-pose/humanTrunkPoseSway";
 import { motionManner } from "../phase-clock/motionManner";
-import { prepareHumanArmAnglesAngles } from "../arm-placement/prepareHumanArmAnglesAngles";
+import {
+  prepareHumanArmAnglesAngles,
+} from "../arm-placement/prepareHumanArmAnglesAngles";
 import { prepareHumanPlacedGrid } from "../stretching/prepareHumanPlacedGrid";
-import { prepareHumanPlacedJoint } from "../martial-forms/prepareHumanPlacedJoint";
-import { prepareHumanPlacedShoulders } from "../body-placement/prepareHumanPlacedShoulders";
-import { prepareHumanTouchEffectorLocal } from "../touch-placement/prepareHumanTouchEffectorLocal";
-import { prepareHumanTrunkPosePivot } from "../trunk-pose/prepareHumanTrunkPosePivot";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
-import { AutoMovieMotionHumanCourt } from "../../sport/AutoMovieMotionHumanCourt";
+import {
+  prepareHumanPlacedJoint,
+} from "../martial-forms/prepareHumanPlacedJoint";
+import {
+  prepareHumanPlacedShoulders,
+} from "../body-placement/prepareHumanPlacedShoulders";
+import {
+  prepareHumanTrunkPosePivot,
+} from "../trunk-pose/prepareHumanTrunkPosePivot";
+import {
+  AutoMovieMotionHumanRefusal,
+} from "../../law/AutoMovieMotionHumanRefusal";
+import {
+  prepareHumanFramePoint,
+} from "../reference-frames/prepareHumanFramePoint";
+import {
+  AutoMovieMotionHumanCourt,
+} from "../../sport/AutoMovieMotionHumanCourt";
 import { ballCourt } from "../court-ball/ballCourt";
 import { courtStroke } from "../racket-stroke/courtStroke";
 import { throwInRelease } from "./throwInRelease";
+import { palmExtent } from "./plan-ball-sport/palmExtent";
+import { BOUNCES } from "./plan-ball-sport/BOUNCES";
+import { BEHIND } from "./plan-ball-sport/BEHIND";
+import { ARCH } from "./plan-ball-sport/ARCH";
+import { FLEX } from "./plan-ball-sport/FLEX";
+import { RELEASE } from "./plan-ball-sport/RELEASE";
+import { BALL } from "./plan-ball-sport/BALL";
+import { PLATFORM } from "./plan-ball-sport/PLATFORM";
+import { LIFT } from "./plan-ball-sport/LIFT";
+import { REACH } from "./plan-ball-sport/REACH";
+import { READY } from "./plan-ball-sport/READY";
+import { HOLD } from "./plan-ball-sport/HOLD";
 
 /**
  * Team ball skills. The original stationary dribble, volleyball dig and set,
@@ -493,114 +518,3 @@ export function planBallSport(
         launches: [...(planned.launches ?? []), ...thrown.launches],
       };
 }
-
-/**
- * How far a hand's solid reaches past its palm along the palm's normal,
- * metres: the farthest any collider of the hand lies along that normal from
- * the palm's point, read in the hand's rest frame by the collider's support
- * mapping (`AutoMovieEnginePhysics.preparePhysicalShapeSupport`, Gilbert, Johnson
- * and Keerthi 1988). Two palms laid face to face, each this far from the plane
- * between them, meet solid to solid there; laid on one point, the solids of
- * two hands pass into each other by twice it. Zero for a hand without
- * colliders.
- * Parameter body: The body.
- * Parameter side: The hand.
- * Returns: Metres, not negative.
- */
-function palmExtent(
-  body: IAutoMovieMotionHumanActionContext["body"],
-  side: AutoMovieHumanSide,
-): number {
-  const palm: IAutoMovieMotionHumanTouchEffector.ILocalResult =
-    prepareHumanTouchEffectorLocal(body, side)({
-      surface: "palm",
-      shape: "flat",
-    });
-  let extent: number = 0;
-  for (const segment of body.colliders.segments) {
-    if (segment.bone !== `${side}Hand`) continue;
-    const pose: IAutoMovieRigidTransform = {
-      position: segment.offset,
-      rotation: segment.rotation,
-    };
-    for (const shape of segment.shapes) {
-      const support: ReturnType<
-        typeof AutoMovieEnginePhysics.preparePhysicalShapeSupport
-      > = AutoMovieEnginePhysics.preparePhysicalShapeSupport(shape);
-      extent = Math.max(
-        extent,
-        AutoMovieEngineVector3.dot(
-          AutoMovieEngineVector3.subtract(
-            support(pose, palm.normal),
-            palm.point,
-          ),
-          palm.normal,
-        ),
-      );
-    }
-  }
-  return extent;
-}
-
-/**
- * Dribble bounces per second (provisional).
- */
-const BOUNCES: number = 2;
-
-/**
- * How far behind the head's joint the throw-in's hands are drawn, arm lengths
- * (provisional).
- */
-const BEHIND: number = 0.15;
-
-/**
- * The throw-in's backward arch of the trunk about the hips at `ready`,
- * degrees (provisional).
- */
-const ARCH: number = 10;
-
-/**
- * The throw-in's forward flexion of the trunk about the hips at the release,
- * degrees (provisional).
- */
-const FLEX: number = 15;
-
-/**
- * The rise of the throw-in's hand path, degrees: the distance-best release
- * angle (Linthorne and Everett 2006).
- */
-const RELEASE: number = 30;
-
-/**
- * A football's radius, metres (size 5, 68 to 70 cm around, the Laws of the
- * Game).
- */
-const BALL: number = 0.11;
-
-/**
- * How far below the horizontal the dig's platform points before the contact,
- * degrees (provisional).
- */
-const PLATFORM: number = 40;
-
-/**
- * How far the dig's platform lifts at the contact, degrees (provisional).
- */
-const LIFT: number = 10;
-
-/**
- * The share of the arm's length the hands of a dig or a throw-in's release
- * reach from the shoulders (provisional).
- */
-const REACH: number = 0.9;
-
-/**
- * The set position's entry and the return, seconds (provisional).
- */
-const READY: number = 0.5;
-
-/**
- * How long the ready stance is held when no hold is given, seconds: the
- * racket's ready position's (`AutoMovieMotionHumanRacket`).
- */
-const HOLD: number = 0.6;

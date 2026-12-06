@@ -8,7 +8,7 @@ import assert from "node:assert/strict";
 import { before, describe, test } from "node:test";
 
 import { humanFixtureBody } from "../../../../../test/src/features/internal/fixtures/humanFixtureBody";
-import { stockInfant } from "../../../../../test/src/features/internal/fixtures/stockInfant";
+import { stockInfant } from "../../../../../test/src/support/archetypes/fixtures/stockInfant";
 import { motionActionContext } from "../../../../../test/src/features/internal/motionActionContext";
 import { AutoMovieMotionHumanHandFrame } from "../../authoring/AutoMovieMotionHumanHandFrame";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";

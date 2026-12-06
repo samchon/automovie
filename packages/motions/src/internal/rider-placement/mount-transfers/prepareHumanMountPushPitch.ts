@@ -1,15 +1,9 @@
-import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
-import type {
-  IAutoMovieMotionHumanBody,
-  IAutoMovieQuaternion,
-  IAutoMovieVector3,
-} from "@automovie/interface";
-
+import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import type { IAutoMovieMotionHumanBody, IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
 import type { IHumanMountPushPitch } from "./HumanMountPush";
 import { HumanMountPushSquare } from "./HumanMountPushSquare";
+import type { IPoint } from "./prepareHumanMountPushPitch-operations/IPoint";
+import type { IKneeTurn } from "./prepareHumanMountPushPitch-operations/IKneeTurn";
 
 /**
  * The turn of a foot about a point of its own (its ball), in the knee's plane,
@@ -173,35 +167,4 @@ export function prepareHumanMountPushPitch(
         : -degrees,
   };
   };
-}
-
-/**
- * A point in the knee's plane, metres from the hip along the leg (`x`) and
- * toward the pole (`y`).
- */
-interface IPoint {
-  /**
-   * Along the leg.
-   */
-  x: number;
-
-  /**
-   * Toward the pole.
-   */
-  y: number;
-}
-
-/**
- * One meeting of the knee's two circles (`pitch`).
- */
-interface IKneeTurn {
-  /**
-   * The turn that brings the knee there, radians about the hinge.
-   */
-  angle: number;
-
-  /**
-   * Whether the knee bends toward the pole off the moved leg.
-   */
-  poled: boolean;
 }

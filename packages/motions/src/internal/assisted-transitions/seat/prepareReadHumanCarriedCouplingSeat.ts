@@ -2,7 +2,6 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanCarried,
-  IAutoMovieQuaternion,
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -16,6 +15,7 @@ import { prepareHumanCarriedCouplingPoseKey } from "../placement/prepareHumanCar
 import { prepareHumanCarriedCouplingPoseRegion } from "../placement/prepareHumanCarriedCouplingPoseRegion";
 import { prepareHumanCarriedCouplingPoseStood } from "../placement/prepareHumanCarriedCouplingPoseStood";
 import { prepareHumanCarriedCouplingSeatReach } from "./prepareHumanCarriedCouplingSeatReach";
+import { IDENTITY } from "../../reference-frames/IDENTITY";
 
 /**
  * The key pose placed on the first bearer's locked hands.
@@ -70,8 +70,3 @@ export function prepareReadHumanCarriedCouplingSeat(
     };
   };
 }
-
-/**
- * The identity rotation.
- */
-const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };

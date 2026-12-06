@@ -1,18 +1,10 @@
-import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
-import type {
-  IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanMountRider,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieVector3,
-} from "@automovie/interface";
-import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
+import { AutoMovieEngineVector3 } from "@automovie/engine";
+import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanMountRider, IAutoMovieMotionHumanPosture, IAutoMovieVector3 } from "@automovie/interface";
 import type { IHumanRideHandsMaterialGrip } from "../riding/HumanRideHands";
 import type { IHumanMountRiderWrist } from "./IHumanMountRiderWrist";
 import { HUMAN_MOUNT_RIDER_PALM } from "./HUMAN_MOUNT_RIDER_PALM";
 import { HUMAN_MOUNT_RIDER_CENTRE } from "./HUMAN_MOUNT_RIDER_CENTRE";
+import { forward } from "./prepareHumanMountRiderWrist-operations/forward";
 
 /**
  * Place the wrist by the grip's displayed palm normal and crossbar.
@@ -70,16 +62,4 @@ export function prepareHumanMountRiderWrist(
       fingers,
     };
   };
-}
-
-/**
- * The rider's forward direction when the grip has yet to establish its finger
- * side.
- */
-function forward(posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 {
-  return AutoMovieEngineQuaternion.rotateVector(humanPostureHeading(posture), {
-    x: 0,
-    y: 0,
-    z: 1,
-  });
 }

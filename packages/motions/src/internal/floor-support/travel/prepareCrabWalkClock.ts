@@ -1,5 +1,7 @@
 import type { ICrabWalkRoute } from "./ICrabWalkRoute";
 import type { ICrabWalkClock } from "./ICrabWalkClock";
+import type { ITiming } from "./prepare-crab-walk-clock/ITiming";
+import { HALVINGS } from "./prepare-crab-walk-clock/HALVINGS";
 
 /**
  * The crab walk's clock: whole stride cycles over the travel, the body settling
@@ -36,19 +38,4 @@ export function prepareCrabWalkClock(
       return end;
     },
   };
-}
-
-/**
- * The halvings of a cycle's second: 40 leave 2^-40 of the plan's length.
- */
-const HALVINGS: number = 40;
-
-interface ITiming {
-  settled: number;
-  arrived: number;
-  end: number;
-  /**
-   * The travel's ratio at a time.
-   */
-  ratio: (t: number) => number;
 }

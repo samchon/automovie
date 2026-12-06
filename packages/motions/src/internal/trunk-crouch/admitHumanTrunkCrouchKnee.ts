@@ -9,7 +9,7 @@ export function admitHumanTrunkCrouchKnee(
   props: IAutoMovieMotionHumanTrunk.ICrouch<string>,
   knee: IAutoMovieMotionHumanTrunkKnee,
 ): void {
-  if (!(knee.degrees > 0))
+  if (knee.degrees <= 0)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "depth.degrees",

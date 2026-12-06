@@ -1,30 +1,31 @@
-import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
 import type {
   AutoMovieHumanLimb,
   AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
-  IAutoMovieHumanLimbGoal,
   IAutoMovieHumanLimbReference,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanGrasp,
   IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanResolveHumanPosture,
-  IAutoMoviePose,
-  IAutoMovieResolvedBone,
-  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import type { IHumanPoseBones } from "./IHumanPoseBones";
 import { prepareHumanLimbReference } from "../mobility-aids/crutches/prepareHumanLimbReference";
-import { preparePoseBones } from "./preparePoseBones";
-import { prepareResolveHumanPosture } from "./prepareResolveHumanPosture";
 import type { IHumanGraspPlacement } from "../grasp/IHumanGraspPlacement";
 import { graspPlacement } from "../grasp/graspPlacement";
+import type { IQuery } from "./prepare-human-grasp-search/IQuery";
+import { prepareFit } from "./prepare-human-grasp-search/prepareFit";
+import type { ICandidate } from "./prepare-human-grasp-search/ICandidate";
+import type { IFitted } from "./prepare-human-grasp-search/IFitted";
+import type { IGoal } from "./prepare-human-grasp-search/IGoal";
+import type { IStroke } from "./prepare-human-grasp-search/IStroke";
+import type { IRequired } from "./prepare-human-grasp-search/IRequired";
+import type { IStages } from "./prepare-human-grasp-search/IStages";
+import type { GraspReach } from "./prepare-human-grasp-search/GraspReach";
+import type { IBest } from "./prepare-human-grasp-search/IBest";
+import type {
+  GraspUseReader,
+} from "./prepare-human-grasp-search/GraspUseReader";
+import { reached } from "./prepare-human-grasp-search/reached";
+import type { IPair } from "./prepare-human-grasp-search/IPair";
 
 /**
  * The search of a symmetric grip's turns and tilts by the error the arm's fit
@@ -287,317 +288,4 @@ export function prepareHumanGraspSearch(
       }
     };
   };
-}
-
-/**
- * One key pose fitted, at the key, its reference and whether the whole body is
- * read.
- */
-function prepareFit(
-  body: IAutoMovieMotionHumanBody,
-  side: AutoMovieHumanSide,
-): (
-  key: IAutoMovieMotionHumanGrasp.IKey,
-  reference: IAutoMovieHumanLimbReference | undefined,
-  full: boolean,
-) => IFitted {
-  const left: boolean = side === "left";
-  const upperBone: AutoMovieHumanoidBone = left
-    ? "leftUpperArm"
-    : "rightUpperArm";
-  const lowerBone: AutoMovieHumanoidBone = left
-    ? "leftLowerArm"
-    : "rightLowerArm";
-  const handBone: AutoMovieHumanoidBone = left ? "leftHand" : "rightHand";
-  const chain: readonly AutoMovieHumanoidBone[] = [
-    upperBone,
-    lowerBone,
-    handBone,
-  ];
-  const upperPlace: number = AutoMovieEngineBoneIndex[upperBone];
-  const lowerPlace: number = AutoMovieEngineBoneIndex[lowerBone];
-  const handPlace: number = AutoMovieEngineBoneIndex[handBone];
-  const readArm: IHumanPoseBones = preparePoseBones(body, chain);
-  const readBody: IHumanPoseBones = preparePoseBones(body);
-  const resolveChain: ReturnType<typeof prepareResolveHumanPosture> =
-    prepareResolveHumanPosture(body, chain);
-  const resolveBody: ReturnType<typeof prepareResolveHumanPosture> =
-    prepareResolveHumanPosture(body);
-
-  /**
-   * The hand's characteristic length a rotation's miss is carried over,
-   * millimetres.
-   */
-  const lever: number = 1000 * body.measure.hand;
-
-  // One key pose fitted, its elbow left to the body (`elbow`): the pose and
-  // the error the arm leaves there, in millimetres of the hand: the
-  // position's miss, plus the rotation's miss carried to the hand's length
-  // as an arc (the rotation in radians times the hand's characteristic
-  // length, which makes a pose error dimensionally homogeneous; Angeles,
-  // Fundamentals of Robotic Mechanical Systems, the characteristic length of
-  // a manipulator's Jacobian). The rotation is the fit's own optimal value
-  // where it reports one: the least hand error over the arm's legal
-  // swivels, continuous in the key (Berge's maximum theorem), where a
-  // quantity read at the chosen swivel jumps wherever two swivels trade
-  // places. The elbow's departure from `bend` is measured for the report and
-  // costs nothing.
-  return (
-    key: IAutoMovieMotionHumanGrasp.IKey,
-    reference: IAutoMovieHumanLimbReference | undefined,
-    full: boolean,
-  ): IFitted => {
-    // A key another action asks is fitted as that action fits its pose:
-    // its own goal, on its own arm solution, not the grasp's.
-    const anchored: IAutoMovieHumanLimbReference | undefined =
-      key.reference === false ? undefined : reference;
-    const partial: boolean = !full && key.judge === undefined;
-    const goal: IAutoMovieHumanLimbGoal = {
-      ...(key.goal ?? {
-        point: key.wrist.point,
-        rotation: key.wrist.rotation,
-        bend: key.bend,
-        elbow: "strain",
-      }),
-      ...(anchored === undefined ? {} : { reference: anchored }),
-    };
-    const resolved: IAutoMovieMotionHumanResolveHumanPosture.ISeeded = (
-      partial ? resolveChain : resolveBody
-    )({
-      ...key.posture,
-      limbs: left
-        ? { ...key.posture.limbs, leftArm: goal }
-        : { ...key.posture.limbs, rightArm: goal },
-    });
-    const pose: IAutoMoviePose = resolved.pose;
-    const bones: IAutoMovieResolvedBones = partial
-      ? readArm(pose)
-      : readBody(pose);
-    const hand: IAutoMovieResolvedBone = bones[handPlace]!;
-
-    // The reports: the elbow's departure from the hint and the hand's
-    // rotation error where the solver reports none.
-    const departure: number = departureOf(
-      bones[upperPlace]!.worldPosition,
-      bones[lowerPlace]!.worldPosition,
-      hand.worldPosition,
-      key.bend,
-    );
-    const dot: number = Math.min(
-      1,
-      Math.abs(
-        hand.worldRotation.x * key.wrist.rotation.x +
-          hand.worldRotation.y * key.wrist.rotation.y +
-          hand.worldRotation.z * key.wrist.rotation.z +
-          hand.worldRotation.w * key.wrist.rotation.w,
-      ),
-    );
-    return {
-      pose,
-      shown: { point: hand.worldPosition, rotation: hand.worldRotation },
-      miss:
-        ((((left ? resolved.values.leftArm : resolved.values.rightArm)
-          ?.error ?? angle(dot)) *
-          Math.PI) /
-          180) *
-          lever +
-        1000 *
-          AutoMovieEngineVector3.length(
-            AutoMovieEngineVector3.subtract(
-              hand.worldPosition,
-              key.wrist.point,
-            ),
-          ),
-      departure,
-      judged: key.judge === undefined ? 0 : key.judge(bones),
-    };
-  };
-}
-
-/**
- * A turn and a tilt tried, degrees.
- */
-interface IPair {
-  turn: number;
-  tilt: number;
-}
-
-/**
- * The best candidate so far: its reach, its cost, whether it holds the required
- * measure and that measure.
- */
-interface IBest {
-  reach: IAutoMovieMotionHumanGrasp.IReach | undefined;
-  least: number;
-  held: boolean;
-  nearest: number;
-  use: GraspUseReader | undefined;
-}
-
-/** Keep the use reader only after the search has reached its key. */
-function reached({ reach, use }: IBest): GraspReach {
-  return reach === undefined || use === undefined ? reach! : { ...reach, use };
-}
-
-/**
- * A fitted placement whose grasp error bounds every subsequent stroke.
- */
-interface ICandidate extends IHumanGraspPlacement {
-  grasp: IFitted;
-  floor: number;
-}
-
-/**
- * A query's stroke keys, built lazily from the asked and the displayed grasp
- * wrists.
- */
-type IStroke = (
-  wrist: IAutoMovieMotionHumanHand.IWrist,
-  shown: IAutoMovieMotionHumanHand.IWrist,
-) => Iterable<IAutoMovieMotionHumanGrasp.IKey>;
-
-type GraspUseReader = (
-  shown: IAutoMovieMotionHumanHand.IWrist,
-) => IAutoMovieMotionHumanGrasp.IKey;
-
-interface IStages {
-  before?: IStroke;
-  use?: { read: GraspUseReader | undefined; prepare: () => GraspUseReader };
-}
-
-type GraspReach = IAutoMovieMotionHumanGrasp.IReach & {
-  use?: GraspUseReader;
-};
-
-/**
- * What a grip must hold before its cost counts: a measure and its upper bound,
- * in the caller's unit.
- */
-interface IRequired {
-  /**
-   * Largest accepted value of the measure.
-   */
-  bound: number;
-  /**
-   * The measure of a candidate's per-key errors, judgements and declared
-   * bounds.
-   */
-  measure: (keys: readonly IAutoMovieMotionHumanGrasp.IKeyReading[]) => number;
-}
-
-/**
- * One search: goal of a turn and a tilt, the tilts, the stroke, the turns, the
- * required measure and the admission.
- */
-type IQuery = (
-  goal: IGoal,
-  tilts: readonly number[],
-  stroke: IStroke | undefined,
-  turns: readonly number[],
-  required?: IRequired,
-  admits?: (wrist: IAutoMovieMotionHumanHand.IWrist) => boolean,
-  stages?: IStages,
-) => GraspReach;
-
-type IGoal =
-  | ((turn: number, tilt: number) => IAutoMovieMotionHumanHand.IWrist)
-  | readonly IHumanGraspPlacement[];
-
-/**
- * The displayed result and scalar reports of one key fit.
- */
-interface IFitted {
-  /**
-   * The canonical pose after all coupled limb and digit fits.
-   */
-  pose: IAutoMoviePose;
-
-  /**
-   * The displayed wrist frame, world metres and rest-relative rotation.
-   */
-  shown: IAutoMovieMotionHumanHand.IWrist;
-
-  /**
-   * The wrist's position error plus the hand's rotation error carried as an arc
-   * over the hand's length, millimetres.
-   */
-  miss: number;
-
-  /**
-   * The elbow's turn from the hint about the shoulder-to-wrist line, degrees.
-   */
-  departure: number;
-
-  /**
-   * The key's own judgement, or zero when it declares none.
-   */
-  judged: number;
-}
-
-/**
- * The elbow's turn from the key's hint about the shoulder-to-wrist line,
- * degrees; 0 when either side is degenerate.
- */
-function departureOf(
-  shoulder: IAutoMovieVector3,
-  elbow: IAutoMovieVector3,
-  wrist: IAutoMovieVector3,
-  bend: IAutoMovieVector3,
-): number {
-  const line: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-    wrist,
-    shoulder,
-  );
-  const span: number = AutoMovieEngineVector3.dot(line, line);
-  const shownSide: IAutoMovieVector3 = radial(
-    AutoMovieEngineVector3.subtract(elbow, shoulder),
-    line,
-    span,
-  );
-  const hintSide: IAutoMovieVector3 = radial(
-    AutoMovieEngineVector3.subtract(bend, shoulder),
-    line,
-    span,
-  );
-  const sides: number =
-    AutoMovieEngineVector3.length(shownSide) *
-    AutoMovieEngineVector3.length(hintSide);
-  return sides > 1e-12
-    ? (Math.acos(
-        Math.max(
-          -1,
-          Math.min(1, AutoMovieEngineVector3.dot(shownSide, hintSide) / sides),
-        ),
-      ) *
-        180) /
-        Math.PI
-    : 0;
-}
-
-/**
- * An offset less its part along a line; the offset itself for a line of no
- * length.
- */
-function radial(
-  from: IAutoMovieVector3,
-  line: IAutoMovieVector3,
-  span: number,
-): IAutoMovieVector3 {
-  return span > 0
-    ? AutoMovieEngineVector3.subtract(
-        from,
-        AutoMovieEngineVector3.scale(
-          line,
-          AutoMovieEngineVector3.dot(from, line) / span,
-        ),
-      )
-    : from;
-}
-
-/**
- * The rotation angle, degrees, of a unit quaternion whose absolute dot with the
- * asked one is `dot`.
- */
-function angle(dot: number): number {
-  return (2 * Math.acos(dot) * 180) / Math.PI;
 }

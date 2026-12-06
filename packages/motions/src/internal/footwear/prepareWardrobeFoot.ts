@@ -288,61 +288,106 @@ export function prepareWardrobeFoot(
   let nearestKey: AutoMovieMotionHumanRefusal | undefined;
   let openingRefusal: AutoMovieMotionHumanRefusal | undefined;
   let material: ReturnType<typeof wardrobeFootMaterial> | undefined;
+  let heldArm: ReturnType<typeof prepareWardrobeFootHeldArm> | undefined;
   const presentations = wardrobeFootPresentations(side, hand);
-  let chosen: IWardrobeFootPreparation | undefined;
-  let selected: IWardrobeFootPresentation | undefined;
-  let admittedKeys: number = 0;
-  for (const { footing, presentation } of reachable(presentations))
-    try {
-      const candidate = present(footing);
-      if (
-        chosen === undefined ||
-        (candidate.heelYaw !== undefined && chosen.heelYaw !== undefined
-          ? Math.abs(candidate.heelYaw) < Math.abs(chosen.heelYaw)
-          : candidate.depth < chosen.depth)
-      ) {
-        chosen = candidate;
-        selected = presentation;
+  // Certify the admitted presentations in rank order until one holds, as the
+  // Fallbacks container of MoveIt Task Constructor tries its children in
+  // order until one yields a solution (core/src/container.cpp:Fallbacks,
+  // moveit_task_constructor 8762fae, BSD-3-Clause). Floor presentations are
+  // admitted in reach-reserve order and ranked two at a time; a raised
+  // presentation follows only when none certifies, and the refusal is the
+  // nearest measured miss among them all.
+  const floor = reachable(presentations);
+  for (let next: number = 0; next < floor.length; ) {
+    const pair: {
+      candidate: IWardrobeFootPreparation;
+      presentation: IWardrobeFootPresentation;
+    }[] = [];
+    while (next < floor.length && pair.length < 2) {
+      const { footing, presentation } = floor[next++]!;
+      try {
+        pair.push({ candidate: present(footing), presentation });
+      } catch (error: unknown) {
+        remember(error, true);
       }
-      if (++admittedKeys === 2) break;
-    } catch (error: unknown) {
-      remember(error, true);
     }
-  if (chosen === undefined && hand === side && (fixed || remove)) {
+    if (pair.length === 2 && ranks(pair[1]!.candidate, pair[0]!.candidate))
+      pair.reverse();
+    for (const { candidate, presentation } of pair) {
+      const shown: IWardrobeFootPreparation | undefined =
+        certified(straightened(candidate, presentation)) ??
+        certified(candidate);
+      if (shown !== undefined) return shown;
+    }
+  }
+  if (hand === side && (fixed || remove))
     for (const lean of ["auto", "range"] as const) {
       const raised = presentations.map((presentation) => ({
         ...presentation, lean, raised: true,
       }));
       for (const { footing } of reachable(raised)) {
         if (!footing.raised) continue;
+        let candidate: IWardrobeFootPreparation;
         try {
-          const candidate = present(footing);
-          const show = candidate.certify();
-          return { ...candidate, certify: () => show };
+          candidate = present(footing);
         } catch (error: unknown) {
           remember(error, true);
+          continue;
         }
+        const shown: IWardrobeFootPreparation | undefined = certified(candidate);
+        if (shown !== undefined) return shown;
       }
     }
+  throw (nearestKey ?? nearest ?? openingRefusal)!;
+
+  // Whether one admitted presentation ranks before another: the smaller heel
+  // yaw, or the shallower arm tangle when either has none.
+  function ranks(
+    a: IWardrobeFootPreparation,
+    b: IWardrobeFootPreparation,
+  ): boolean {
+    return a.heelYaw !== undefined && b.heelYaw !== undefined
+      ? Math.abs(a.heelYaw) < Math.abs(b.heelYaw)
+      : a.depth < b.depth;
   }
-  if (chosen === undefined) throw (nearestKey ?? nearest ?? openingRefusal)!;
-  if (
-    selected !== undefined &&
-    chosen.heelYaw !== undefined &&
-    Math.abs(chosen.heelYaw) > AutoMovieEngineRomTolerance
-  ) {
+
+  // The presentation again at its own heel yaw, when that turns the heel less.
+  function straightened(
+    candidate: IWardrobeFootPreparation,
+    presentation: IWardrobeFootPresentation,
+  ): IWardrobeFootPreparation | undefined {
+    if (
+      candidate.heelYaw === undefined ||
+      Math.abs(candidate.heelYaw) <= AutoMovieEngineRomTolerance
+    )
+      return undefined;
     try {
       const corrected = present(
-        checked(passage(selected, chosen.heelYaw)),
+        checked(passage(presentation, candidate.heelYaw)),
         true,
       );
-      if (Math.abs(corrected.heelYaw ?? 0) < Math.abs(chosen.heelYaw))
-        return corrected;
+      return Math.abs(corrected.heelYaw ?? 0) < Math.abs(candidate.heelYaw)
+        ? corrected
+        : undefined;
     } catch (error: unknown) {
       remember(error);
+      return undefined;
     }
   }
-  return chosen;
+
+  // The candidate with its shown plan certified once, or none when it refuses.
+  function certified(
+    candidate: IWardrobeFootPreparation | undefined,
+  ): IWardrobeFootPreparation | undefined {
+    if (candidate === undefined) return undefined;
+    try {
+      const show = candidate.certify();
+      return { ...candidate, certify: () => show };
+    } catch (error: unknown) {
+      remember(error, true);
+      return undefined;
+    }
+  }
 
   function reachable(options: readonly IWardrobeFootPresentation[]): {
     footing: IWardrobeFootPassage;
@@ -403,9 +448,10 @@ export function prepareWardrobeFoot(
       (passage.raised ? prepareWardrobeFootFront(body) : undefined);
     const armRoom = crossBodyArmRoom ??
       (passage.raised ? prepareWardrobeFootArmRoom(body, hand) : undefined);
-    const checkMaterial = passage.raised
-      ? (material ??= wardrobeFootMaterial(context, hand, side, reader.prop))
-      : undefined;
+    // The footwear and the working leg are checked on every passage, on the
+    // floor as well as raised.
+    const checkMaterial: ReturnType<typeof wardrobeFootMaterial> =
+      (material ??= wardrobeFootMaterial(context, hand, side, reader.prop));
     const natural: IAutoMovieMotionHumanActionPlan = passage.plan;
     const raised: number = event(natural, "footRaised");
     const lowering: number = event(natural, "footLowering");
@@ -913,8 +959,12 @@ export function prepareWardrobeFoot(
       rolledOffset === undefined
         ? undefined
         : AutoMovieEngineVector3.scale(forward, -body.measure.upperArm);
-    const fitHeld = corrected || passage.raised
-      ? prepareWardrobeFootHeldArm(body, hand)
+    // Every fixed-attachment key needs a clear held arm, on the floor as well
+    // as raised, as setFromIK admits an IK solution only through its validity
+    // callback (moveit_core/robot_state/src/robot_state.cpp:
+    // RobotState::setFromIK, moveit2 7c7fcaefc, BSD-3-Clause).
+    const fitHeld = corrected || passage.raised || fixedAttachment
+      ? (heldArm ??= prepareWardrobeFootHeldArm(body, hand))
       : undefined;
     let previousHeld: IAutoMovieMotionHumanArmClearance.IArm | undefined;
     let holdSeed: IAutoMovieSwivelSeed | undefined;
@@ -952,7 +1002,7 @@ export function prepareWardrobeFoot(
           gripping(resolve(aimed).pose),
           aimed.limbs[limb]!,
           previousHeld,
-          checkMaterial === undefined ? undefined : (pose) => {
+          (pose) => {
             const bones = readBones(pose);
             return checkMaterial(bones, attached(bones, offset)) === undefined;
           },
@@ -1356,7 +1406,6 @@ export function prepareWardrobeFoot(
       return AutoMovieEngineRigidTransform.prepareCompose(gripFrame(bones))(local);
     }
     function checkShown(source: IAutoMovieMotionHumanActionPlan): void {
-      if (checkMaterial === undefined) return;
       const index: number = AutoMovieEngineBoneIndex[foot];
       const transfer: number = remove ? gripTime : finish;
       const events: number[] = [...new Set([0, ...keys, lowerTime, base.end])]
@@ -1402,12 +1451,9 @@ export function prepareWardrobeFoot(
         const shown = lay(contact);
         samples = undefined;
         supports = undefined;
-        if (checkMaterial !== undefined) {
-          const prepared = prepareShown(shown.prepare?.() ?? shown, contact);
-          checkShown(prepared);
-          return () => prepared;
-        }
-        return () => prepareShown(shown, contact);
+        const prepared = prepareShown(shown.prepare?.() ?? shown, contact);
+        checkShown(prepared);
+        return () => prepared;
       },
     };
   }

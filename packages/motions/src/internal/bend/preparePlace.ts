@@ -5,7 +5,7 @@ import { prepareAlignHumanHandSurface } from "../hand-kinematics/prepareAlignHum
 import type { IArm } from "./IArm";
 import type { IPlace } from "./IPlace";
 import { square } from "./square";
-import { FORWARD } from "./FORWARD";
+import { FORWARD } from "../reference-frames/FORWARD";
 import { ALONG } from "./ALONG";
 import { basis } from "./basis";
 

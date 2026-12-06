@@ -71,4 +71,54 @@ test("labels components once at the change steps and reads no member afterwards"
   for (const step of [2, 1, 2, 0, 3, 1, 2])
     assert.equal(at(step)[0], step === 1 || step === 2 ? "grip:left,right" : undefined);
   assert.equal(reads, 2);
+  // The former reader rebuilt the component and its label at every read:
+  // both subjects at each of the five reads inside the window, which the
+  // bound above refuses.
+  const before: number = reads;
+  for (const step of [2, 1, 2, 0, 3, 1, 2])
+    if (step === 1 || step === 2) members.map(({ subject }) => subject);
+  assert.equal(reads - before, 10);
+});
+
+test("labels every member at every step as the former per-member reader did", () => {
+  const members = [{ subject: "a" }, { subject: "A" }, { subject: "Z" }, { subject: "b" }, { subject: "c" }];
+  const grips: readonly Pick<IGrip, "gripper" | "gripped" | "start" | "end">[] = [
+    { gripper: 0, gripped: 1, start: 0, end: 4 },
+    { gripper: 0, gripped: 1, start: 1, end: 3 },
+    { gripper: 1, gripped: 0, start: 2, end: 6 },
+    { gripper: 1, gripped: 2, start: 3, end: 5 },
+    { gripper: 2, gripped: 1, start: 4, end: 7 },
+    { gripper: 2, gripped: 3, start: 5, end: 9 },
+    { gripper: 3, gripped: 2, start: 5, end: 9 },
+    { gripper: 4, gripped: 3, start: 0, end: 9 },
+    { gripper: 3, gripped: 3, start: 0, end: 9 },
+  ];
+  const releases: readonly number[] = [9, 8, 7, 9, 9];
+  const at = prepareHumanSimulationGripGroups(grips, releases, members);
+  // The reader this replaced, as 07f37e9fbf~1 shipped it: per member and
+  // step, the reciprocal grips active at the step and the member's group.
+  const former = (place: number, step: number): string | undefined => {
+    const holds = ({ gripper, gripped, start, end }: (typeof grips)[number]): boolean =>
+      start <= step && step < end && step < Math.min(releases[gripper]!, releases[gripped]!);
+    const active = grips.filter(
+      (grip) =>
+        holds(grip) &&
+        grips.some(
+          (back) => back.gripper === grip.gripped && back.gripped === grip.gripper && holds(back),
+        ),
+    );
+    const group: number[] = [place];
+    for (let i: number = 0; i < group.length; ++i)
+      for (const { gripper, gripped } of active)
+        if (gripper === group[i] && !group.includes(gripped)) group.push(gripped);
+    return group.length === 1
+      ? undefined
+      : `grip:${group
+          .map((member: number): string => members[member]!.subject)
+          .sort((left, right) => (left < right ? -1 : left > right ? 1 : 0))
+          .join(",")}`;
+  };
+  for (let step: number = -1; step <= 10; ++step)
+    for (const place of members.keys())
+      assert.equal(at(step)[place], former(place, step), `member ${place} at step ${step}`);
 });

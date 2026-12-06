@@ -20,12 +20,26 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareStrikingRegion } from "../striking-body/prepareStrikingRegion";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
+import type { IBaseHangingSwingPlan } from "./IBaseHangingSwingPlan";
 
-function prepareSwing(
+/**
+ * Prepares a hanging pendulum swing once: the hinge the displayed palms define
+ * on one or two stationary grips, the body's mass and moment about it, and the
+ * pendulum profile that releases at the amplitude.
+ *
+ * @param context The action's context; its entry hangs on the grips.
+ * @param props The holds and the amplitude, degrees.
+ * @param end The action's end, seconds, through which the bar must rest.
+ * @returns The prepared swing.
+ * @throws {AutoMovieMotionHumanRefusal} When the entry is not hanging, the
+ *   amplitude reaches a giant, or the palms do not define a stationary
+ *   horizontal hinge.
+ */
+export function prepareBaseHangingSwingPlan(
   context: IAutoMovieMotionHumanActionContext,
   { holds, amplitude }: IAutoMovieMotionHumanBase.IMeasureSwing,
   end: number,
-): IPreparedSwing {
+): IBaseHangingSwingPlan {
   const { body, entry } = context;
   if (entry.base.kind !== "hanging" || (context.beneath?.length ?? 0) !== 0)
     throw new AutoMovieMotionHumanRefusal({
@@ -106,7 +120,7 @@ function prepareSwing(
     );
   const radial: IAutoMovieVector3 = perpendicular(centre);
   const arm: number = AutoMovieEngineVector3.length(radial);
-  if (!(arm > 0)) refuseHolds();
+  if (arm <= 0) refuseHolds();
   let mass: number = 0;
   let moment: number = 0;
   for (const { centerOfMass, inertia, inertiaRotation, mass: weight } of parts) {
@@ -168,13 +182,3 @@ function prepareSwing(
   }
 }
 
-interface IPreparedSwing {
-  measure: IAutoMovieMotionHumanBaseSwung;
-  profile: AutoMovieEngineMotionProfile.IPendulumPlan;
-  pivot: IAutoMovieVector3;
-  axis: IAutoMovieVector3;
-  opening: number;
-  supports: readonly IAutoMovieMotionHumanEntryState.ISupport[];
-}
-
-export { prepareSwing as prepareBaseHangingSwingPlan };

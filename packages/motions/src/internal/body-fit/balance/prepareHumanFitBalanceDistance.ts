@@ -1,4 +1,10 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IDistanceA,
+} from "./prepare-human-fit-balance-distance/IDistanceA";
+import type {
+  IDistanceNormal,
+} from "./prepare-human-fit-balance-distance/IDistanceNormal";
 
 /**
  * A point's signed distance inside one half-plane of a reading's base.
@@ -14,7 +20,3 @@ export function prepareHumanFitBalanceDistance(
   return (point: IAutoMovieVector3): number =>
     normal.x * (point.x - anchor.x) + normal.z * (point.z - anchor.z);
 }
-
-type IDistanceA = { x: number; z: number };
-
-type IDistanceNormal = { x: number; z: number };

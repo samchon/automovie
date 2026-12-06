@@ -4,7 +4,15 @@ import type {
   IAutoMovieMotionHumanStrikingBlade,
 } from "@automovie/interface";
 import { trajectoryArmGoal } from "../arm-placement/trajectoryArmGoal";
-import { preparePrecisionStrokePeak } from "../precision-strokes/preparePrecisionStrokePeak";
+import {
+  preparePrecisionStrokePeak,
+} from "../precision-strokes/preparePrecisionStrokePeak";
+import type {
+  StrikingBladePlan,
+} from "./prepare-traced-striking-blade/StrikingBladePlan";
+import {
+  readStrikingBladeEntryPace,
+} from "./prepare-traced-striking-blade/readStrikingBladeEntryPace";
 
 /** Read the traced arm trajectory, or preserve the fitted plan when a second hand supports the stage prop. */
 export function prepareTracedStrikingBlade(
@@ -37,14 +45,4 @@ export function prepareTracedStrikingBlade(
     span: { start: 0, ready, relax: end, end },
     pace: (): number => fastest,
   });
-}
-
-type StrikingBladePlan = (
-  context: IAutoMovieMotionHumanActionContext,
-  stroke: IAutoMovieMotionHumanStrikingBlade.IStroke,
-  along?: boolean,
-) => IAutoMovieMotionHumanActionPlan;
-
-function readStrikingBladeEntryPace(travel: number, ready: number): number {
-  return ready > 0 ? ((15 / 8) * travel) / ready : 0;
 }

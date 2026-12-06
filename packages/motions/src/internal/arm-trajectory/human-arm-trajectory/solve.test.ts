@@ -10,9 +10,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { armPlannerAuthored } from "../../../../../../test/src/features/internal/armPlanner/armPlannerAuthored";
-import { armPlannerPlayback } from "../../../../../../test/src/features/internal/armPlanner/armPlannerPlayback";
-import { captureRefusal } from "../../../../../../test/src/features/internal/captureRefusal";
+import { armPlannerAuthored } from "../../../../../../test/src/support/motions/armPlanner/armPlannerAuthored";
+import { armPlannerPlayback } from "../../../../../../test/src/support/motions/armPlanner/armPlannerPlayback";
+import { captureRefusal } from "../../../../../../test/src/support/motions/captureRefusal";
 import { humanFixtureBody } from "../../../../../../test/src/features/internal/fixtures/humanFixtureBody";
 import { nclose } from "../../../../../../test/src/features/internal/nclose";
 import { assert, describe, test } from "../../../../../../test/src/support/unit";

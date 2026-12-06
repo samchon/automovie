@@ -1,13 +1,14 @@
 import type {
   AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { SIDES } from "../bone-symmetry/SIDES";
 import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";
+import type { IBearPreparedToesFoot } from "./IBearPreparedToesFoot";
 
 /**
  * Keep the toes of each planted foot that bears on its toe's own socket at the
@@ -25,12 +26,12 @@ export function prepareBearPreparedToes(
   before: IAutoMovieMotionHumanPosture,
   offset: IAutoMovieMotionHumanPosture,
 ) => IAutoMovieMotionHumanPosture {
-  const feet: readonly IFoot[] = SIDES.filter(
+  const feet: readonly IBearPreparedToesFoot[] = SIDES.filter(
     (side: AutoMovieHumanSide): boolean =>
       body.surfaces.sockets[side === "left" ? "toeLeft" : "toeRight"].bone ===
       `${side}Toes`,
   ).map(
-    (side: AutoMovieHumanSide): IFoot => ({
+    (side: AutoMovieHumanSide): IBearPreparedToesFoot => ({
       side,
       leg: `${side}Leg`,
       toes: `${side}Toes`,
@@ -68,25 +69,3 @@ export function prepareBearPreparedToes(
     return { ...offset, joints };
   };
 }
-
-/**
- * A foot whose toe carries its own socket.
- */
-interface IFoot {
-  /** The side. */
-  side: AutoMovieHumanSide;
-
-  /** Its leg. */
-  leg: "leftLeg" | "rightLeg";
-
-  /** Its toes' bone. */
-  toes: Extract<AutoMovieHumanoidBone, "leftToes" | "rightToes">;
-
-  /** Where its toe's socket lies, at the toes' flexion. */
-  offset: ReturnType<typeof prepareHumanFootOffset>;
-}
-
-/**
- * Both sides.
- */
-const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];

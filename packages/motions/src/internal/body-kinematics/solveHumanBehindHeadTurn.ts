@@ -1,5 +1,6 @@
 import {
   AutoMovieEngineBoneIndex,
+  AutoMovieEngineMath,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -114,13 +115,11 @@ export function solveHumanBehindHeadTurn(
       )
     );
   }
-  let lo: number = 0;
-  let hi: number = Math.PI / 2;
-  if (past(lo) <= 0) return lo;
-  for (let i: number = 0; i < 40 && hi - lo > 1e-6; ++i) {
-    const mid: number = (lo + hi) / 2;
-    if (past(mid) > 0) lo = mid;
-    else hi = mid;
-  }
-  return hi;
+  if (past(0) <= 0) return 0;
+  return AutoMovieEngineMath.bracketedBisection(
+    (turn: number): boolean => past(turn) > 0,
+    0,
+    Math.PI / 2,
+    1e-6,
+  );
 }

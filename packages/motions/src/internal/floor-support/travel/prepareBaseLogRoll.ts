@@ -5,7 +5,6 @@ import type {
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPose,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanVariation,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -14,42 +13,10 @@ import { AutoMovieMotionHumanFrame } from "../../../authoring/AutoMovieMotionHum
 import { AutoMovieMotionHumanPhases } from "../../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanPose } from "../../../authoring/AutoMovieMotionHumanPose";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
-import { LIE_DOWN_POSES } from "../recovery/LIE_DOWN_POSES";
-
-/**
- * Seconds of each half turn, read at the performer's skill and scattered per
- * performer and occurrence (`AutoMovieMotionHumanVariation.quantity`).
- */
-const HALF: IAutoMovieMotionHumanVariation.IRange = {
-  key: "logRoll.half",
-  novice: 0.7,
-  elite: 0.7,
-  unit: "s",
-  source: {
-    type: "provisional",
-    missing:
-      "the duration of a lying adult's half log roll, and its spread across skill and trials",
-  },
-  axis: "timing",
-  scatter: [0.12, 0.05],
-};
-
-/**
- * The straight log: legs extended, arms overhead along the long axis,
- * provisional angles, missing: the joint angles of a log roll's straight
- * body.
- */
-const LOG: IAutoMovieMotionHumanPosture["joints"] = {
-  ...LIE_DOWN_POSES.supine.joints,
-  leftUpperLeg: [0, 3, 0],
-  rightUpperLeg: [0, 3, 0],
-  leftLowerLeg: [3, 0, 0],
-  rightLowerLeg: [3, 0, 0],
-  leftUpperArm: [160, 5, 0],
-  rightUpperArm: [160, 5, 0],
-  leftLowerArm: [10, 0, 0],
-  rightLowerArm: [10, 0, 0],
-};
+import { HALF } from "./HALF";
+import { LOG } from "./LOG";
+import { admit } from "./admit";
+import { count } from "./count";
 
 /** Prepare the original floor template's long-axis keys on its occurrence clock. */
 export function prepareBaseLogRoll(
@@ -155,81 +122,4 @@ export function prepareBaseLogRoll(
     ends: context.entry.base,
   };
   return { phases, base, part };
-}
-
-/**
- * The authored destination as one tagged variant: saved vocabulary
- * parameters carry the count or the place without the tag.
- */
-function admit(input: IRawInput): IAutoMovieMotionHumanLogRoll {
-  const { type, halfTurns, to, ...base }: IRawInput = input;
-  if (
-    halfTurns !== undefined &&
-    to === undefined &&
-    (type === undefined || type === "halfTurns")
-  )
-    return { ...base, type: "halfTurns", halfTurns };
-  if (
-    to !== undefined &&
-    halfTurns === undefined &&
-    (type === undefined || type === "to")
-  )
-    return { ...base, type: "to", to };
-  throw new AutoMovieMotionHumanRefusal({
-    kind: "parameter",
-    axis: "halfTurns",
-    value: halfTurns ?? "none",
-    reason:
-      halfTurns !== undefined && to !== undefined
-        ? "a log roll names both a count of half turns and a place"
-        : halfTurns === undefined && to === undefined
-          ? "a log roll names neither a count of half turns and a place"
-          : "the log roll's type disagrees with its destination",
-    fix: "give either the half turns or the place and use its matching type",
-  });
-}
-
-/**
- * The half turns: the count, or as many as bring the pelvis nearest the
- * place, rounded to the end's parity (a half turn flips the back and the
- * front).
- */
-function count(
-  p: IAutoMovieMotionHumanLogRoll,
-  turn: number,
-  step: number,
-  pelvis: IAutoMovieVector3,
-  travel: IAutoMovieVector3,
-): number {
-  if (p.type === "halfTurns") return p.halfTurns;
-  const along: number =
-    (p.to.x - pelvis.x) * travel.x + (p.to.z - pelvis.z) * travel.z;
-  if (!(along > step / 2))
-    throw new AutoMovieMotionHumanRefusal({
-      kind: "reach",
-      axis: "to",
-      value: p.to,
-      reason: `the place lies ${(along * 1000).toFixed(0)} mm toward the side rolled to, less than half a half turn's ${((step / 2) * 1000).toFixed(0)} mm`,
-      fix: "name a place farther along the side rolled toward",
-    });
-  const raw: number = Math.max(1, Math.round(along / step));
-  if (p.end === undefined) return raw;
-  const flips: boolean = (p.end === "supine") !== Math.abs(turn) < 90;
-  if ((raw % 2 === 1) === flips) return raw;
-  return raw - 1 >= 1 &&
-    Math.abs(along - (raw - 1) * step) <= Math.abs(along - (raw + 1) * step)
-    ? raw - 1
-    : raw + 1;
-}
-
-/**
- * The parameters as authored or saved, the destination's tag optional.
- */
-interface IRawInput extends Pick<
-  IAutoMovieMotionHumanLogRoll,
-  "toward" | "end" | "manner"
-> {
-  type?: string;
-  halfTurns?: number;
-  to?: IAutoMovieVector3;
 }

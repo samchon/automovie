@@ -7,6 +7,7 @@ import type {
 
 import type { IOverheadSweep } from "./IOverheadSweep";
 import { clearsOverheadSweep } from "./clearsOverheadSweep";
+import { ZERO } from "../../reference-frames/ZERO";
 
 /** Certify the origin and short rotation arc used by two custody stop keys. */
 export function clearsOverheadOriginSpan(
@@ -28,5 +29,3 @@ export function clearsOverheadOriginSpan(
     minimum,
   );
 }
-
-const ZERO: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };

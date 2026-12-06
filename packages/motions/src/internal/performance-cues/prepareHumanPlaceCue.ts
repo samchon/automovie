@@ -1,15 +1,15 @@
 import type {
-  IAutoMovieMotionHumanPerformanceState,
   IAutoMovieScheduleCue,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 
 /**
  * Bind a cue reader to the performance's live tracks. A missing track offers
  * the known names and locates the refusal at the author's reading parameter.
  */
 export function prepareHumanPlaceCue(
-  self: IAutoMovieMotionHumanPerformanceState,
+  self: IHumanPerformanceState,
   named: (id: string, otherwise: string) => string,
 ): (track: string) => readonly IAutoMovieScheduleCue[] {
   return (track: string): readonly IAutoMovieScheduleCue[] => {

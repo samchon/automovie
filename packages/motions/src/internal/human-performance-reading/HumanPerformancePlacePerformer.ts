@@ -1,6 +1,5 @@
 import type {
   AutoMovieHumanoidBone,
-  IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanPerformerReader,
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
@@ -9,6 +8,7 @@ import {
   prepareHumanPerformancePerformer,
 } from "./prepareHumanPerformancePerformer";
 import { refuseHumanMissing } from "./refuseHumanMissing";
+import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 
 /**
  * The reader of another performer a placed action's context gives
@@ -28,7 +28,7 @@ import { refuseHumanMissing } from "./refuseHumanMissing";
  * When no performer has the subject.
  */
 export function HumanPerformancePlacePerformer(
-  self: IAutoMovieMotionHumanPerformanceState,
+  self: IHumanPerformanceState,
   own: string,
   prepareOwnBones: (
     requested?: readonly AutoMovieHumanoidBone[],

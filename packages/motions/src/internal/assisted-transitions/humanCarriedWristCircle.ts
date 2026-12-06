@@ -1,5 +1,8 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  ICarriedWristCircle,
+} from "./human-carried-wrist-circle/ICarriedWristCircle";
 
 /**
  * The wrist and the shoulder project to two radii in the plane orthogonal to
@@ -43,19 +46,4 @@ export function humanCarriedWristCircle(
         180) /
       Math.PI,
   };
-}
-
-/**
- * The nearest wrist on the circle traced by rotating a palm about its contact
- * normal.
- */
-interface ICarriedWristCircle {
-  /**
-   * Distance from the fixed shoulder to that wrist, metres.
-   */
-  distance: number;
-  /**
-   * Signed turn about the outward normal, degrees.
-   */
-  degrees: number;
 }

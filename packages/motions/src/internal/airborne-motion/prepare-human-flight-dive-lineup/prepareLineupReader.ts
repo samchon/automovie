@@ -13,7 +13,7 @@ import type { ISpan as IPrepareHumanFlightDiveLineupSpan } from "./ISpan";
 import type { PlaceLineup as PrepareHumanFlightDiveLineupPlaceLineup } from "./PlaceLineup";
 import type { IShapeKey as IPrepareHumanFlightDiveLineupShapeKey } from "./IShapeKey";
 import { direct as prepareHumanFlightDiveLineupDirect } from "./direct";
-import { ZERO as PREPARE_HUMAN_FLIGHT_DIVE_LINEUP_ZERO } from "./ZERO";
+import { ZERO } from "../../reference-frames/ZERO";
 import { jointTravel as prepareHumanFlightDiveLineupJointTravel } from "./jointTravel";
 
 /** Bind a measured flight to a preparer of dry line-up parts. */
@@ -74,7 +74,7 @@ export function prepareLineupReader(
           const weight: number = share((t - first.time) * rate);
           const direction: IAutoMovieQuaternion = turn(weight);
           const pose: IAutoMovieMotionHumanPosture = {
-            root: PREPARE_HUMAN_FLIGHT_DIVE_LINEUP_ZERO,
+            root: ZERO,
             ...humanPostureHeadingAngles(direction),
             joints: joints(weight),
             limbs: {},

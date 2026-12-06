@@ -40,7 +40,7 @@ export function prepareHumanReachVariationAimed(
   );
   const distance: number = AutoMovieEngineVector3.length(move);
   const duration: number = props.end - props.start;
-  if (distance < HUMAN_REACH_VARIATION_LEAST || !(duration > 0))
+  if (distance < HUMAN_REACH_VARIATION_LEAST || duration <= 0)
     return {
       progress: AutoMovieEngineMotionSampling.prepareMinimumJerk().share,
       uses: [],

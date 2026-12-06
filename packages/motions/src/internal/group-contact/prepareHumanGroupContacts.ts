@@ -21,6 +21,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { RADIANS } from "../angle-units/RADIANS";
 import { prepareHumanColliderPlacement } from "../collider-placement/prepareHumanColliderPlacement";
 import { prepareHumanPostureRawTranslated } from "../body-kinematics/prepareHumanPostureRawTranslated";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
@@ -34,6 +35,7 @@ import type { IHumanGroupShape as IShape } from "./IHumanGroupShape";
 import type { IHumanGroupShapeQuery as IShapeQuery } from "./IHumanGroupShapeQuery";
 import type { IHumanGroupShapeRange as IShapeRange } from "./IHumanGroupShapeRange";
 import type { IHumanGroupSite as ISite } from "./IHumanGroupSite";
+import { NO_EDGES } from "./NO_EDGES";
 import { indexGroupContactPairs } from "./indexGroupContactPairs";
 import { prepareGroupContactPhases } from "./prepareGroupContactPhases";
 import { prepareGroupContactShapeRanges } from "./prepareGroupContactShapeRanges";
@@ -648,6 +650,5 @@ type ITravelWindow = NonNullable<ReturnType<typeof prepareHumanGroupTravel>>;
 type IArticulation = Extract<ReturnType<typeof prepareHumanGroupArticulation>, { success: true }>;
 type ISpeed = NonNullable<ReturnType<IArticulation["speed"]>>;
 
-const NO_EDGES: readonly never[] = [];
 const ZERO_SPEED: ISpeed = { distance: 0, angle: 0 };
-const ANGULAR_REFINEMENT: number = AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE * (Math.PI / 180);
+const ANGULAR_REFINEMENT: number = AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE * RADIANS;

@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanActionContext } from "@automovie/interface";
 
-import { prepareHumanVariationDrawNormals } from "./prepareHumanVariationDrawNormals";
+import { HUMAN_VARIATION_DRAW_NORMAL } from "./HUMAN_VARIATION_DRAW_NORMAL";
 
 /**
  * The instance's draw of a quantity: a truncated standard normal keyed by the
@@ -11,10 +11,8 @@ export function prepareHumanVariationInstance(
   context: IAutoMovieMotionHumanActionContext,
   key: string,
 ): (index: number) => number {
-  const normals: ReturnType<typeof prepareHumanVariationDrawNormals> =
-    prepareHumanVariationDrawNormals(1);
   return (index: number): number =>
-    normals({
+    HUMAN_VARIATION_DRAW_NORMAL({
       random: context.random(`variation/${key}/${index}`),
       index: 0,
     })[0]!;

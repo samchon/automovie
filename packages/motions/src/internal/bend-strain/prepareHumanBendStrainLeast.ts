@@ -38,9 +38,11 @@ export function prepareHumanBendStrainLeast(
   const halves: IHumanBendStrainHalves = humanBendStrainHalvesOf(
     chain.prepared.upperDomain.constraint,
   );
+  // Without a hanging arm the shoulder strains nothing, so the bound is fixed.
+  const resting: number = Math.min(0, HUMAN_BEND_STRAIN_UNMADE);
   const least: (u: IHumanBendSearchAngles) => number =
     neutral === null
-      ? (): number => Math.min(0, HUMAN_BEND_STRAIN_UNMADE)
+      ? (): number => resting
       : (u: IHumanBendSearchAngles): number =>
           Math.min(
             humanBendStrainShare(u.flexion - neutral.flexion, halves[0]) +

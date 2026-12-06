@@ -15,10 +15,11 @@ import type { HumanTetherPointReader } from "./HumanTetherPointReader";
 import { prepareHumanTetherLength } from "./prepareHumanTetherLength";
 import { prepareHumanTetherPaid } from "./prepareHumanTetherPaid";
 import { prepareHumanTetherPoint } from "./prepareHumanTetherPoint";
+import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 
 /** Apply active tether constraints to rested prop frames in declaration order. */
 export function prepareHumanTetherPull(
-  self: IAutoMovieMotionHumanPerformanceState,
+  self: IHumanPerformanceState,
   state: IAutoMovieMotionHumanPerformanceState.IPropState,
 ): IHumanPreparedTetherPull {
   const { prop: target, tethered: tied }: IAutoMovieMotionHumanPerformanceState.IPropState =
@@ -136,7 +137,7 @@ interface IHumanPreparedTetherPull {
  * they are read.
  */
 function prepareHumanTetherLine(
-  self: IAutoMovieMotionHumanPerformanceState,
+  self: IHumanPerformanceState,
   target: IAutoMovieMotionHumanProp,
   tied: IAutoMovieMotionHumanPerformanceState.ITethered,
   driver: IAutoMovieMotionHumanProp | undefined,
@@ -165,7 +166,7 @@ function prepareHumanTetherLine(
  * never pulls it, and one too short stops it.
  */
 function prepareHumanTetherCarried(
-  self: IAutoMovieMotionHumanPerformanceState,
+  self: IHumanPerformanceState,
   subject: string,
 ): (t: number) => boolean {
   const grips: ReturnType<typeof prepareReadHumanGrips> = prepareReadHumanGrips(

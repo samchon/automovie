@@ -14,7 +14,7 @@ import { prepareHoldInfantSway } from "../prepareHoldInfantSway";
 import { refuse as holdInfantRefuse } from "./refuse";
 import { prepareOffset as humanHandPrepareOffset } from "../../hand-placement/human-hand/prepareOffset";
 import type { ICrook as IHoldInfantCrookCrook } from "../hold-infant-crook/ICrook";
-import { UP } from "./UP";
+import { UP } from "../../reference-frames/UP";
 import type { IInfantPose as IHoldInfantInfantPose } from "./IInfantPose";
 import { SETTLE } from "./SETTLE";
 import { prepareTeat as holdInfantPrepareTeat } from "./prepareTeat";

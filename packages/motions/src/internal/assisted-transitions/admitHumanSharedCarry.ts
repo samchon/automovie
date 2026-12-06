@@ -17,6 +17,7 @@ import {
 import { prepareReadHumanGrips } from "../human-contact-windows/prepareReadHumanGrips";
 import { refuseHumanSharedCarry } from "./refuseHumanSharedCarry";
 import { prepareProp as humanPerformanceHoldPrepareProp } from "../human-contact-windows/human-performance-hold/prepareProp";
+import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 
 /**
  * Admit every declared shared carry against the realized segments and their
@@ -26,7 +27,7 @@ import { prepareProp as humanPerformanceHoldPrepareProp } from "../human-contact
  * closure frame.
  */
 export function admitHumanSharedCarry(
-  self: IAutoMovieMotionHumanPerformanceState,
+  self: IHumanPerformanceState,
 ): void {
   const segments: IAutoMovieMotionHumanSegment[] = [
     ...self.people,
@@ -106,7 +107,7 @@ export function admitHumanSharedCarry(
  * Use the realized segment and its named material grip, not a nominal event.
  */
 function admitRole(
-  self: IAutoMovieMotionHumanPerformanceState,
+  self: IHumanPerformanceState,
   episode: IAutoMovieMotionHumanSharedCarry.IPreparedEpisode,
   role: IAutoMovieMotionHumanSharedCarry.IPreparedRole,
 ): void {

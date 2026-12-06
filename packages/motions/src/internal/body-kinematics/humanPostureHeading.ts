@@ -3,6 +3,12 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieQuaternion,
 } from "@automovie/interface";
+import type {
+  HumanPostureHeadingPosture,
+} from "./human-posture-heading/HumanPostureHeadingPosture";
+import { YAW } from "./human-posture-heading/YAW";
+import { PITCH } from "./human-posture-heading/PITCH";
+import { ROLL } from "./human-posture-heading/ROLL";
 
 /**
  * Compose the existing world-Y yaw, local-X pitch and local-Z roll using three
@@ -22,23 +28,3 @@ export function humanPostureHeading(
     ),
   );
 }
-
-/**
- * Private world-up yaw geometry.
- */
-const YAW: (angleDeg: number) => IAutoMovieQuaternion =
-  AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
-
-/**
- * Private intrinsic left-axis pitch geometry.
- */
-const PITCH: (angleDeg: number) => IAutoMovieQuaternion =
-  AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 });
-
-/**
- * Private intrinsic forward-axis roll geometry.
- */
-const ROLL: (angleDeg: number) => IAutoMovieQuaternion =
-  AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 });
-
-type HumanPostureHeadingPosture = "yaw" | "pitch" | "roll";

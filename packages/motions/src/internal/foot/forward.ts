@@ -4,7 +4,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
  * Refuses a window that does not run forward, on the instant that ends it.
  */
 export function forward(instant: string, start: number, end: number): void {
-  if (!(end > start))
+  if (end <= start)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "to",

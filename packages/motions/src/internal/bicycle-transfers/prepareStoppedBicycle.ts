@@ -1,14 +1,8 @@
-import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
-import type {
-  AutoMovieHumanSide,
-  IAutoMovieRigidTransform,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import type { AutoMovieHumanSide, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
 import { BICYCLE_ORIENTATION_AXES } from "./BICYCLE_ORIENTATION_AXES";
 import { BICYCLE_STOP_TOLERANCE } from "./BICYCLE_STOP_TOLERANCE";
+import type { IHumanBikeTransferLineAxis } from "./prepareStoppedBicycle-operations/IHumanBikeTransferLineAxis";
 
 /**
  * Prepare whether the bicycle still stands as it stopped: its frame's place
@@ -55,12 +49,4 @@ export function prepareStoppedBicycle(
     ) &&
     near(now.left, from.left) &&
     near(now.right, from.right);
-}
-
-/**
- * An axis of the frame and where the stopped frame turns it.
- */
-interface IHumanBikeTransferLineAxis {
-  axis: IAutoMovieVector3;
-  stopped: IAutoMovieVector3;
 }

@@ -4,6 +4,7 @@ import {
 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
+import { HUMAN_INTERACTION_MESH_COMPRESSION as COMPRESSION } from "./HUMAN_INTERACTION_MESH_COMPRESSION";
 import type { IHumanInteractionMeshSideSide } from "./IHumanInteractionMeshSideSide";
 import { humanInteractionMeshSideTriple } from "./humanInteractionMeshSideTriple";
 import { prepareHumanInteractionMeshSideAt } from "./prepareHumanInteractionMeshSideAt";
@@ -86,9 +87,3 @@ export function prepareHumanInteractionMeshSideLimit(
     return fraction;
   };
 }
-
-/**
- * Fraction of an element's current volume it may lose in one feasible step
- * (Li et al. 2020 technical supplement §4).
- */
-const COMPRESSION: number = 0.8;

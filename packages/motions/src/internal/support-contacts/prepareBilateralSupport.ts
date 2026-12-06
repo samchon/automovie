@@ -1,8 +1,4 @@
-import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -11,14 +7,17 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanSupport,
   IAutoMoviePose,
-  IAutoMovieResolvedBone,
-  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { humanFrameForward } from "../floor-support/crawl/humanFrameForward";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { opposite as humanArmMirrorOpposite } from "../arm-trajectory/human-arm-mirror/opposite";
+import type { Seed } from "./Seed";
+import type { Frames } from "./Frames";
+import type { Target } from "./Target";
+import type { Angles } from "./Angles";
+import { prepareError } from "./prepareError";
 
 /**
  * When both hands and feet take homologous, fully placed sites, transfer the
@@ -158,33 +157,5 @@ export function prepareBilateralSupport(
         1 / targets.length,
       ),
     };
-  };
-}
-type Seed = IAutoMovieMotionHumanPosture | undefined;
-type Frames = IAutoMovieResolvedBones;
-type Target = IAutoMovieMotionHumanBodyFitTypes.ITarget;
-
-type Angles = NonNullable<IAutoMovieMotionHumanPosture["joints"]["hips"]>;
-
-/**
- * World displacement of the named material point to its actual goal.
- */
-function prepareError({
-  bone: name,
-  point,
-  goal,
-}: Target): (bones: Frames) => IAutoMovieVector3 {
-  const index: number = AutoMovieEngineBoneIndex[name];
-  return (bones) => {
-    const bone: IAutoMovieResolvedBone = bones[index]!;
-    return AutoMovieEngineVector3.subtract(
-      goal,
-      point === undefined
-        ? bone.worldPosition
-        : AutoMovieEngineVector3.add(
-            bone.worldPosition,
-            AutoMovieEngineQuaternion.rotateVector(bone.worldRotation, point),
-          ),
-    );
   };
 }

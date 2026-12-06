@@ -27,6 +27,7 @@ import { prepareHumanPart } from "./prepareHumanPart";
 import { prepareHumanPlan } from "./prepareHumanPlan";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { pourLipTrajectory } from "./pourLipTrajectory";
+import { UP } from "../reference-frames/UP";
 import { volumes } from "./pour/volumes";
 
 /**
@@ -125,9 +126,6 @@ export function pour(
 
 /** The cosine of the 5 degree tolerance for an upright vessel or opening. */
 const UPRIGHT: number = Math.cos((5 * Math.PI) / 180);
-
-/** World vertical, for the stationary vessel and the gravity cue. */
-const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
 
 /**
  * Admit the authored stages, tilt, gap and volumes.

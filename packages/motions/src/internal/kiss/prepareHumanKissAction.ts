@@ -7,6 +7,7 @@ import type {
   IAutoMovieMotionHumanEffectorGoal,
   AutoMovieHumanSide,
   IAutoMovieMotionHumanMeeting,
+  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
@@ -20,6 +21,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { HUMAN_KISS_INTERRUPTS } from "./HUMAN_KISS_INTERRUPTS";
 import { HUMAN_KISS_HOLD } from "./HUMAN_KISS_HOLD";
 import { HUMAN_KISS_TURN } from "./HUMAN_KISS_TURN";
+import { kissRegionRefusal } from "./kissRegionRefusal";
 
 /**
  * Prepare the kiss's entered base, arm or head track, and phases.
@@ -35,7 +37,8 @@ import { HUMAN_KISS_TURN } from "./HUMAN_KISS_TURN";
  * back over the same transport. When the lean, the spine and the neck leave
  * the mouth short, the knees sink for a region below it or the heels rise for
  * one above it, by the least amount that closes the miss; a region none of
- * these brings the mouth to is refused by the head command.
+ * these brings the mouth to is refused on `region`, with the head command's
+ * miss as its reason.
  *
  * A shared hand kiss (`handRole`) is a meeting (`AutoMovieMotionHumanMeeting`,
  * kind `kissHand`): the presenter's hand comes to the meeting's frame, back up,
@@ -53,8 +56,8 @@ export function prepareHumanKissAction(
  * The kiss's act.
  * Parameter context: The partner, the region, the role, the side and the hold.
  * Returns: The act.
- * As the head command refuses the region, or a hand kiss role names a region
- * other than the back of a hand.
+ * As the head command leaves the region out of reach, refused on `region`, or
+ * a hand kiss role names a region other than the back of a hand.
  */
 function act(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanKiss.IParams>,
@@ -103,23 +106,27 @@ function act(
     target,
     align: "contact",
   };
+  let head: IAutoMovieMotionHumanPreparedPart;
+  try {
+    head = AutoMovieMotionHumanTrunk.head(context, {
+      phases,
+      goal,
+      start: "start",
+      time: "contact",
+      holdEnd: "part",
+      end: "end",
+      lean: true,
+      recourse,
+      ...(turn === 0 ? {} : { turn }),
+    });
+  } catch (error) {
+    throw kissRegionRefusal(error, p.region);
+  }
   return {
     phases,
     base: AutoMovieMotionHumanBase.entered(context, { phases }),
     decisive: "contact",
-    parts: [
-      AutoMovieMotionHumanTrunk.head(context, {
-        phases,
-        goal,
-        start: "start",
-        time: "contact",
-        holdEnd: "part",
-        end: "end",
-        lean: true,
-        recourse,
-        ...(turn === 0 ? {} : { turn }),
-      }),
-    ],
+    parts: [head],
   };
 }
 

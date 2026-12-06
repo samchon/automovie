@@ -1,15 +1,16 @@
-import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type {
   AutoMovieHumanLimb,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanCarryHumanPosture,
   IAutoMovieMotionHumanPosture,
   IAutoMovieQuaternion,
-  IAutoMovieVector3,
 } from "@automovie/interface";
+import { heading } from "./prepare-carry-human-posture/heading";
+import { prepareCarried } from "./prepare-carry-human-posture/prepareCarried";
+import type { IGoal } from "./prepare-carry-human-posture/IGoal";
+import { LIMBS } from "./prepare-carry-human-posture/LIMBS";
+import { prepareGoal } from "./prepare-carry-human-posture/prepareGoal";
 
 /**
  * A posture carried rigidly by a frame that moved: every world point of it (the
@@ -68,100 +69,4 @@ export function prepareCarryHumanPosture(
       };
     };
   };
-}
-
-/**
- * A world point carried by the frame.
- * Parameter point: The point when the frame was at `origin`.
- * Parameter origin: The carrying frame then.
- * Returns: The reader of the point from the frame and its turn since.
- */
-function prepareCarried(
-  point: IAutoMovieVector3,
-  origin: IAutoMovieMotionHumanCarryHumanPosture.IFrame,
-): (
-  frame: IAutoMovieMotionHumanCarryHumanPosture.IFrame,
-  turn: IAutoMovieQuaternion,
-) => IAutoMovieVector3 {
-  const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-    point,
-    origin.position,
-  );
-  return (
-    frame: IAutoMovieMotionHumanCarryHumanPosture.IFrame,
-    turn: IAutoMovieQuaternion,
-  ): IAutoMovieVector3 =>
-    AutoMovieEngineVector3.add(
-      frame.position,
-      AutoMovieEngineQuaternion.rotateVector(turn, offset),
-    );
-}
-
-/**
- * A world goal carried by the frame.
- * Parameter goal: The goal when the frame was at `origin`.
- * Parameter origin: The carrying frame then.
- * Returns: The reader of the goal from the frame and its turn since.
- */
-function prepareGoal(
-  goal: IAutoMovieHumanLimbGoal,
-  origin: IAutoMovieMotionHumanCarryHumanPosture.IFrame,
-): IGoal["carry"] {
-  const point: ReturnType<typeof prepareCarried> = prepareCarried(
-    goal.point,
-    origin,
-  );
-  const bend: ReturnType<typeof prepareCarried> = prepareCarried(
-    goal.bend,
-    origin,
-  );
-  return (
-    frame: IAutoMovieMotionHumanCarryHumanPosture.IFrame,
-    turn: IAutoMovieQuaternion,
-  ): IAutoMovieHumanLimbGoal => ({
-    ...goal,
-    point: point(frame, turn),
-    bend: bend(frame, turn),
-    ...(goal.rotation === undefined
-      ? {}
-      : {
-          rotation: AutoMovieEngineQuaternion.multiply(turn, goal.rotation),
-        }),
-  });
-}
-
-/**
- * A rotation's heading, degrees.
- */
-function heading(rotation: IAutoMovieQuaternion): number {
-  const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    rotation,
-    {
-      x: 0,
-      y: 0,
-      z: 1,
-    },
-  );
-  return (Math.atan2(forward.x, forward.z) * 180) / Math.PI;
-}
-
-/**
- * The limbs, in the order their goals are carried.
- */
-const LIMBS: readonly AutoMovieHumanLimb[] = [
-  "leftLeg",
-  "rightLeg",
-  "leftArm",
-  "rightArm",
-];
-
-/**
- * A limb's goal as the frame carries it.
- */
-interface IGoal {
-  limb: AutoMovieHumanLimb;
-  carry: (
-    frame: IAutoMovieMotionHumanCarryHumanPosture.IFrame,
-    turn: IAutoMovieQuaternion,
-  ) => IAutoMovieHumanLimbGoal;
 }

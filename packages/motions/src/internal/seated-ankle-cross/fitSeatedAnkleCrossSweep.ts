@@ -1,6 +1,5 @@
 import {
   AutoMovieEnginePhysics,
-  AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
@@ -10,7 +9,8 @@ import type {
 
 import type { ISeatedAnkleCrossShape } from "./ISeatedAnkleCrossShape";
 import { prepareSeatedAnkleCrossDistances } from "./prepareSeatedAnkleCrossDistances";
-import { SEATED_ANKLE_CROSS_RADIANS_PER_DEGREE } from "./SEATED_ANKLE_CROSS_RADIANS_PER_DEGREE";
+import { sweepPlane } from "./fit-seated-ankle-cross-sweep/sweepPlane";
+import { projectedGap } from "./fit-seated-ankle-cross-sweep/projectedGap";
 
 /*
  * An axis from a real material witness certifies a pair only when the actual
@@ -69,80 +69,4 @@ export function fitSeatedAnkleCrossSweep(
     if (candidate !== undefined && separation > sweep) return separation;
     return distances[fixed.slot]![moving.slot]!(fixed.pose, moving.pose);
   };
-}
-
-interface ISweepPlane {
-  rotation: ISeatedAnkleCrossShape["pose"]["rotation"];
-  fixedMaximum: number;
-  fixedScale: number;
-}
-
-function sweepPlane(
-  direction: IAutoMovieVector3,
-  fixed: ISeatedAnkleCrossShape,
-  boundsOf: ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeBounds>,
-): ISweepPlane | undefined {
-  const normal = AutoMovieEngineVector3.normalize(direction);
-  if (AutoMovieEngineVector3.length(normal) <= 0) return undefined;
-  const axis = AutoMovieEngineVector3.cross(normal, { x: 0, y: 1, z: 0 });
-  const sine = AutoMovieEngineVector3.length(axis);
-  const rotation =
-    sine > Number.EPSILON
-      ? AutoMovieEngineQuaternion.prepareAxisAngle(axis)(
-          Math.atan2(sine, normal.y) / SEATED_ANKLE_CROSS_RADIANS_PER_DEGREE,
-        )
-      : AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(
-          normal.y >= 0 ? 0 : 180,
-        );
-  const fixedMaximum = boundsOf({
-    position: {
-      x: 0,
-      y: AutoMovieEngineQuaternion.rotateVectorY(rotation, fixed.pose.position),
-      z: 0,
-    },
-    rotation: AutoMovieEngineQuaternion.multiply(rotation, fixed.pose.rotation),
-  }).max.y;
-  return { rotation, fixedMaximum, fixedScale: projectionScale(fixed) };
-}
-
-function projectedGap(
-  plane: ISweepPlane | undefined,
-  moving: ISeatedAnkleCrossShape,
-  lowest: ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeBoundsLowestFromParent>,
-): number {
-  if (plane === undefined) return -Infinity;
-  const movingMinimum = lowest(
-    AutoMovieEngineQuaternion.rotateVectorY(
-      plane.rotation,
-      moving.pose.position,
-    ),
-    AutoMovieEngineQuaternion.multiply(plane.rotation, moving.pose.rotation),
-  );
-  // Both extrema use the same rotated axis. Bound roundoff against the terms
-  // before cancellation, using a 64-operation binary64 error bound for the
-  // quaternion compositions, projections, normalization and subtraction.
-  // Borderline projections go to the original exact pair query.
-  const operations = 64 * Number.EPSILON;
-  const roundoff =
-    (operations / (1 - operations)) *
-    (plane.fixedScale + projectionScale(moving));
-  return movingMinimum - plane.fixedMaximum - roundoff;
-}
-
-function projectionScale(row: ISeatedAnkleCrossShape): number {
-  const { position } = row.pose;
-  const origin = row.shape.transform.position;
-  const { min, max } = row.bounds;
-  return (
-    1 +
-    Math.abs(position.x) +
-    Math.abs(position.y) +
-    Math.abs(position.z) +
-    Math.abs(origin.x) +
-    Math.abs(origin.y) +
-    Math.abs(origin.z) +
-    Math.max(Math.abs(min.x - position.x), Math.abs(max.x - position.x)) +
-    Math.max(Math.abs(min.y - position.y), Math.abs(max.y - position.y)) +
-    Math.max(Math.abs(min.z - position.z), Math.abs(max.z - position.z))
-  );
 }

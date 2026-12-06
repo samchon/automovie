@@ -2,26 +2,52 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanEffectorGoal,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMoviePhysicalShapeSphere,
-  IAutoMovieQuaternion,
 } from "@automovie/interface";
-
-import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanCustody } from "../../authoring/AutoMovieMotionHumanCustody";
-import { AutoMovieMotionHumanEntry } from "../../authoring/AutoMovieMotionHumanEntry";
-import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
-import { AutoMovieMotionHumanHand } from "../../authoring/AutoMovieMotionHumanHand";
-import { AutoMovieMotionHumanLook } from "../../authoring/AutoMovieMotionHumanLook";
-import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
-import { AutoMovieMotionHumanTrunk } from "../../authoring/AutoMovieMotionHumanTrunk";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import type {
+  AutoMovieMotionHumanCourt,
+} from "../../sport/AutoMovieMotionHumanCourt";
+import { SIDES } from "../bone-symmetry/SIDES";
+import { IDENTITY } from "../reference-frames/IDENTITY";
+import {
+  AutoMovieMotionHumanAuthoring,
+} from "../../authoring/AutoMovieMotionHumanAuthoring";
+import {
+  AutoMovieMotionHumanBase,
+} from "../../authoring/AutoMovieMotionHumanBase";
+import {
+  AutoMovieMotionHumanCustody,
+} from "../../authoring/AutoMovieMotionHumanCustody";
+import {
+  AutoMovieMotionHumanEntry,
+} from "../../authoring/AutoMovieMotionHumanEntry";
+import {
+  AutoMovieMotionHumanFrame,
+} from "../../authoring/AutoMovieMotionHumanFrame";
+import {
+  AutoMovieMotionHumanHand,
+} from "../../authoring/AutoMovieMotionHumanHand";
+import {
+  AutoMovieMotionHumanLook,
+} from "../../authoring/AutoMovieMotionHumanLook";
+import {
+  AutoMovieMotionHumanPhases,
+} from "../../authoring/AutoMovieMotionHumanPhases";
+import {
+  AutoMovieMotionHumanReach,
+} from "../../authoring/AutoMovieMotionHumanReach";
+import {
+  AutoMovieMotionHumanTrunk,
+} from "../../authoring/AutoMovieMotionHumanTrunk";
+import {
+  AutoMovieMotionHumanRefusal,
+} from "../../law/AutoMovieMotionHumanRefusal";
 import { COURT_CONTEST_CUTS } from "./COURT_CONTEST_CUTS";
-import type { AutoMovieMotionHumanCourt } from "../../sport/AutoMovieMotionHumanCourt";
+import { chestPassSphere } from "./prepare-court-chest-pass/chestPassSphere";
+import { chestPassGoal } from "./prepare-court-chest-pass/chestPassGoal";
+import type { IChestPassGrip } from "./prepare-court-chest-pass/IChestPassGrip";
 
 /** Prepare a planted chest push and release toward the requested world target. */
 export function prepareCourtChestPass(
@@ -81,7 +107,7 @@ export function prepareCourtChestPass(
     });
   const crouched: IAutoMovieMotionHumanActionContext =
     AutoMovieMotionHumanAuthoring.over(context, [base, crouch]);
-  const arms: IAutoMovieMotionHumanPreparedPart[] = CHEST_PASS_SIDES.map(
+  const arms: IAutoMovieMotionHumanPreparedPart[] = SIDES.map(
     (side: AutoMovieHumanSide): IAutoMovieMotionHumanPreparedPart => {
       const held: boolean = carrying.includes(side);
       if (!held)
@@ -119,7 +145,7 @@ export function prepareCourtChestPass(
   );
   const target: IAutoMovieMotionFrameTarget = {
     type: "world",
-    transform: { position: at, rotation: PASS_IDENTITY },
+    transform: { position: at, rotation: IDENTITY },
   };
   const launch: IAutoMovieMotionHumanPreparedPart =
     AutoMovieMotionHumanCustody.launch(
@@ -143,7 +169,7 @@ export function prepareCourtChestPass(
     parts: [
       crouch,
       ...arms,
-      ...CHEST_PASS_SIDES.map(
+      ...SIDES.map(
         (side: AutoMovieHumanSide): IAutoMovieMotionHumanPreparedPart =>
           AutoMovieMotionHumanHand.shape(context, {
             phases,
@@ -166,105 +192,3 @@ export function prepareCourtChestPass(
     interrupts: COURT_CONTEST_CUTS,
   });
 }
-
-/** The two arms of a chest pass, including the free support arm. */
-const CHEST_PASS_SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
-
-/** Pose keys from the planted chest row in `ballCourtHand.ts` at 4a1f3b0d. */
-const CHEST_PASS_KEYS = {
-  ready: { height: -0.2, forward: 0.31, spread: 0 },
-  stroke: { height: -0.25, forward: 0.76, spread: 0 },
-  strokeEnd: { height: -0.25, forward: 0.84, spread: 0.06 },
-};
-
-/** The heading axes at the displayed shoulders' midpoint. */
-const CHEST_PASS_FRAME: IAutoMovieMotionFrameTarget = {
-  type: "between",
-  a: { type: "place", name: "shoulder", side: "left" },
-  b: { type: "place", name: "shoulder", side: "right" },
-  axes: "root",
-};
-
-/** The neutral facing of the aim and ball-centre frames. */
-const PASS_IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
-
-/** Admit a held sphere whose centre is also a named reach effector. */
-function chestPassSphere(
-  context: IAutoMovieMotionHumanActionContext,
-  subject: string,
-): IAutoMoviePhysicalShapeSphere {
-  if (
-    !AutoMovieMotionHumanFrame.affords(context, {
-      prop: subject,
-      ball: true,
-      sites: ["grip"],
-      time: 0,
-    })
-  )
-    throw unsuitablePassBall(subject);
-  const sphere: IAutoMoviePhysicalShapeSphere | undefined =
-    AutoMovieMotionHumanCustody.rigidSphere(context.prop(subject).prop, "grip");
-  if (sphere === undefined) throw unsuitablePassBall(subject);
-  return sphere;
-}
-
-/** Explain which ball the chest pass can deliver. */
-function unsuitablePassBall(subject: string): AutoMovieMotionHumanRefusal {
-  return new AutoMovieMotionHumanRefusal({
-    kind: "affordance",
-    axis: "prop",
-    value: subject,
-    reason: "the chest pass needs a held, drag-free sphere gripped at its centre",
-    fix: "take hold of a sports ball with a grip site at its collider centre",
-  });
-}
-
-/** Place the ball's centre or a palm on the selected shoulder-relative key. */
-function chestPassGoal(
-  context: IAutoMovieMotionHumanActionContext,
-  side: AutoMovieHumanSide,
-  radius: number,
-  key: keyof typeof CHEST_PASS_KEYS,
-  grip?: IChestPassGrip,
-): IAutoMovieMotionHumanEffectorGoal {
-  const { height, forward, spread } = CHEST_PASS_KEYS[key];
-  const palm: IAutoMovieQuaternion = CHEST_PASS_PALMS[grip?.side ?? side][key === "strokeEnd"
-    ? "follow"
-    : "push"];
-  return {
-    effector:
-      grip === undefined
-        ? { type: "hand", side }
-        : { type: "held", prop: grip.prop, site: "grip" },
-    target: {
-      type: "offset",
-      of: CHEST_PASS_FRAME,
-      transform: {
-        position: AutoMovieMotionHumanFrame.armOffset(
-          context, side, { x: grip === undefined ? spread : 0, y: height, z: forward }, grip === undefined ? radius : 0,
-        ),
-        rotation: grip === undefined ? palm : grip.rotation(palm),
-      },
-    },
-    track: "live",
-  };
-}
-
-/** A shared grip attitude expressed in the lead hand's entered palm axes. */
-interface IChestPassGrip {
-  prop: string;
-  side: AutoMovieHumanSide;
-  rotation: (palm: IAutoMovieQuaternion) => IAutoMovieQuaternion;
-}
-
-/** Keep the palm side-on through release and turn it in the follow-through. */
-const CHEST_PASS_PALMS: Readonly<Record<AutoMovieHumanSide, Readonly<Record<"push" | "follow", IAutoMovieQuaternion>>>> = {
-  left: {
-    push: { x: 0, y: 0, z: Math.SQRT1_2, w: Math.SQRT1_2 },
-    follow: { x: 0.5, y: 0, z: 0.5, w: Math.SQRT1_2 },
-  },
-  right: {
-    push: { x: 0, y: 0, z: -Math.SQRT1_2, w: Math.SQRT1_2 },
-    follow: { x: 0.5, y: 0, z: -0.5, w: Math.SQRT1_2 },
-  },
-};

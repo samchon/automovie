@@ -7,13 +7,17 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import type { IMinimizeHumanBrentMinimum } from "../body-fit/IMinimizeHumanBrentMinimum";
 import { prepareMinimizeHumanBrent } from "../body-fit/prepareMinimizeHumanBrent";
 import type { IHumanTrunkPoseAxis } from "./IHumanTrunkPoseAxis";
 import type { IHumanTrunkPoseWrist } from "./IHumanTrunkPoseWrist";
 import { prepareHumanTrunkPoseAxis } from "./prepareHumanTrunkPoseAxis";
 import { prepareHumanTrunkPoseHingeRoom } from "./prepareHumanTrunkPoseHingeRoom";
 import { prepareHumanTrunkPoseShoulder } from "./prepareHumanTrunkPoseShoulder";
+import type { IInterval } from "./IInterval";
+import { intersect } from "./intersect";
+import { nearestTurn } from "./nearestTurn";
+import { feasibleOffset } from "./feasibleOffset";
+import { OFFSET_RADIANS } from "./OFFSET_RADIANS";
 
 /**
  * All shared hinge intervals, in degrees, with absent wrists leaving the
@@ -136,149 +140,3 @@ export function prepareHumanTrunkPoseHingeRanges(
     };
   };
 }
-
-type IInterval = readonly [number, number];
-
-const TURN: number = 2 * Math.PI;
-
-/** Intersect the admitted hinges with each periodic copy of the wrist's arc. */
-function intersect(
-  admitted: readonly IInterval[],
-  centre: number,
-  half: number,
-): IInterval[] {
-  const from: number = centre - half;
-  const to: number = centre + half;
-  return admitted.flatMap(([low, high]: IInterval): IInterval[] => {
-    const first: number = Math.ceil((low - to) / TURN);
-    const last: number = Math.floor((high - from) / TURN);
-    const intervals: IInterval[] = [];
-    for (let turn: number = first; turn <= last; ++turn)
-      intervals.push([
-        Math.max(low, from + turn * TURN),
-        Math.min(high, to + turn * TURN),
-      ]);
-    return intervals;
-  });
-}
-
-/** The nearest turn in an interval to the goal's periodic centre. */
-function nearestTurn([low, high]: IInterval, centre: number): number {
-  const turn: number = Math.round(((low + high) / 2 - centre) / TURN);
-  return Math.min(high, Math.max(low, centre + turn * TURN));
-}
-
-/**
- * The largest offset, metres, by which a refused goal moved along its
- * approach is reached by some hinge in `admitted` (radians): the carried point
- * at hinge θ is `H + along + across cos θ + (axis × across) sin θ`, and the
- * goal `t + s·a` lies within `reach` of it for `s` up to `−c·a + √((c·a)² −
- * |c|² + reach²)` with `c = t − P(θ)`, a closed form per hinge. The hinges are
- * read on a grid of `OFFSET_GRID` intervals and the best refined by Brent's
- * method (Brent 1973). The approach is the goal's, or the line from the
- * carried point at the nearest hinge toward the goal. Where no hinge's line
- * meets the reach at all, the offset of the line's closest approach to the
- * carried point is returned, which still falls short.
- */
-function feasibleOffset(
-  hip: IHumanTrunkPoseAxis,
-  arm: IArmAbout,
-  goal: IHumanTrunkPoseWrist,
-  reach: number,
-  admitted: IInterval,
-  minimize: ReturnType<typeof prepareMinimizeHumanBrent>,
-): number {
-  const side: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
-    hip.axis,
-    arm.across,
-  );
-  const centre: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-    hip.point,
-    arm.along,
-  );
-  function carried(theta: number): IAutoMovieVector3 {
-    return AutoMovieEngineVector3.add(
-      centre,
-      AutoMovieEngineVector3.add(
-        AutoMovieEngineVector3.scale(arm.across, Math.cos(theta)),
-        AutoMovieEngineVector3.scale(side, Math.sin(theta)),
-      ),
-    );
-  }
-  const d: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-    goal.point,
-    hip.point,
-  );
-  const lo: number = admitted[0];
-  const hi: number = admitted[1];
-  const nearest: number = nearestTurn(
-    admitted,
-    Math.atan2(
-      AutoMovieEngineVector3.dot(d, side),
-      AutoMovieEngineVector3.dot(d, arm.across),
-    ),
-  );
-  const direction: IAutoMovieVector3 =
-    goal.approach ??
-    AutoMovieEngineVector3.normalize(
-      AutoMovieEngineVector3.subtract(goal.point, carried(nearest)),
-    );
-  const square: number = reach * reach;
-  function largest(theta: number): number {
-    const c: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-      goal.point,
-      carried(theta),
-    );
-    const along: number = AutoMovieEngineVector3.dot(c, direction);
-    const disc: number =
-      along * along - AutoMovieEngineVector3.dot(c, c) + square;
-    return disc < 0 ? -Infinity : -along + Math.sqrt(disc);
-  }
-  const step: number = (hi - lo) / OFFSET_GRID;
-  let best: number = 0;
-  let most: number = -Infinity;
-  for (let i: number = 0; i <= OFFSET_GRID; ++i) {
-    const value: number = largest(lo + i * step);
-    if (value > most) {
-      most = value;
-      best = i;
-    }
-  }
-  if (most === -Infinity) {
-    const c: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-      goal.point,
-      carried(nearest),
-    );
-    return -AutoMovieEngineVector3.dot(c, direction);
-  }
-  if (step === 0) return most;
-  const found: IMinimizeHumanBrentMinimum = minimize(
-    (theta: number): number => {
-      const value: number = largest(theta);
-      return value === -Infinity ? -most : -value;
-    },
-    lo + Math.max(0, best - 1) * step,
-    lo + Math.min(OFFSET_GRID, best + 1) * step,
-  );
-  return Math.max(most, -found.value);
-}
-
-/**
- * The carried point's place about the hip axis: its part along the axis,
- * its part across it (both from the axis's point).
- */
-interface IArmAbout {
-  along: IAutoMovieVector3;
-  across: IAutoMovieVector3;
-}
-
-/**
- * How many intervals of the admitted hinges `feasibleOffset` reads before
- * Brent's method refines the best.
- */
-const OFFSET_GRID: number = 32;
-
-/**
- * The hinge tolerance of that refinement, radians: a thousandth of a degree.
- */
-const OFFSET_RADIANS: number = (1e-3 * Math.PI) / 180;

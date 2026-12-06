@@ -1,26 +1,25 @@
-import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineDefaultHumanoidRom,
-  AutoMovieEngineQuaternion,
-} from "@automovie/engine";
-import type {
-  AutoMovieHumanoidBone,
-  IAutoMovieJointConstraint,
-  IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieRigidTransform,
-} from "@automovie/interface";
+import { AutoMovieEngineBoneIndex, AutoMovieEngineDefaultHumanoidRom, AutoMovieEngineQuaternion } from "@automovie/engine";
+import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPosture, IAutoMovieRigidTransform } from "@automovie/interface";
 import { HUMAN_BONES_SHOULDERS } from "../../body-kinematics/HUMAN_BONES_SHOULDERS";
 import type { IHumanPoseBones } from "../../body-kinematics/IHumanPoseBones";
 import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
 import { humanPostureHeadingAngles } from "../../body-kinematics/humanPostureHeadingAngles";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
-import type { IFixedSeatWorkingPosturesFeedback } from "./fixedSeatWorkingPostures";
 import { prepareFixedSeatFootSwing } from "./prepareFixedSeatFootSwing";
 import { prepareFixedSeatTrunk } from "./prepareFixedSeatTrunk";
 import { prepareSocket as seatedPrepareSocket } from "../../seated-placement/seated/prepareSocket";
 import { prepareRoot as seatedPrepareRoot } from "../../seated-placement/seated/prepareRoot";
+import { ZERO } from "./prepareFixedSeatWorkingPostures-operations/ZERO";
+import { prepareWithTrunk } from "./prepareFixedSeatWorkingPostures-operations/prepareWithTrunk";
+import type { Joints } from "./prepareFixedSeatWorkingPostures-operations/Joints";
+import type { Points } from "./prepareFixedSeatWorkingPostures-operations/Points";
+import type { Angles } from "./prepareFixedSeatWorkingPostures-operations/Angles";
+import type { Source } from "./prepareFixedSeatWorkingPostures-operations/Source";
+import type { Feedback } from "./prepareFixedSeatWorkingPostures-operations/Feedback";
+import type { Alternatives } from "./prepareFixedSeatWorkingPostures-operations/Alternatives";
+import type { OptionalDesign } from "./prepareFixedSeatWorkingPostures-operations/OptionalDesign";
+import type { OptionalLimit } from "./prepareFixedSeatWorkingPostures-operations/OptionalLimit";
 
 /**
  * Alternatives to an unsupported pelvic tilt on one working seat. Foot
@@ -144,73 +143,3 @@ export function prepareFixedSeatWorkingPostures(
     };
   };
 }
-
-const ZERO: Angles = [0, 0, 0];
-
-const BONES: readonly AutoMovieHumanoidBone[] = [
-  "spine",
-  "chest",
-  "leftShoulder",
-  "rightShoulder",
-];
-
-/**
- * Prepare the move of only the trunk coordinates that the closed bilateral fit
- * supplied: the fit's angle of each trunk bone. The reader moves a base posture
- * toward them by a ratio.
- */
-function prepareWithTrunk(
-  target: Joints,
-): (
-  base: IAutoMovieMotionHumanPosture,
-  ratio: number,
-) => IAutoMovieMotionHumanPosture {
-  const fits: readonly IFit[] = BONES.map(
-    (bone: AutoMovieHumanoidBone): IFit => ({ bone, fit: target[bone] }),
-  );
-  return (
-    base: IAutoMovieMotionHumanPosture,
-    ratio: number,
-  ): IAutoMovieMotionHumanPosture => {
-    const joints: Joints = { ...base.joints };
-    for (const { bone, fit } of fits) {
-      const a: Angles = base.joints[bone] ?? ZERO;
-      const b: Angles = fit ?? a;
-      joints[bone] = [
-        a[0] + ratio * (b[0] - a[0]),
-        a[1] + ratio * (b[1] - a[1]),
-        a[2] + ratio * (b[2] - a[2]),
-      ];
-    }
-    return { ...base, joints };
-  };
-}
-
-/**
- * One trunk bone and the angle that the fit gives it, if any.
- */
-interface IFit {
-  bone: AutoMovieHumanoidBone;
-  fit: Angles | undefined;
-}
-
-type Joints = IAutoMovieMotionHumanPosture["joints"];
-
-type Points = Parameters<ReturnType<ReturnType<typeof prepareFixedSeatTrunk>>>[0];
-
-type Angles = readonly [number, number, number];
-
-type Source = (degrees: number) => IAutoMovieMotionHumanPosture;
-
-type Feedback = IFixedSeatWorkingPosturesFeedback;
-
-type Alternatives = Generator<IAutoMovieMotionHumanPosture, void, Feedback>;
-
-type Design = (
-  posture: IAutoMovieMotionHumanPosture,
-  frame: IAutoMovieRigidTransform,
-) => Alternatives;
-
-type OptionalDesign = Design | undefined;
-
-type OptionalLimit = IAutoMovieJointConstraint | undefined;

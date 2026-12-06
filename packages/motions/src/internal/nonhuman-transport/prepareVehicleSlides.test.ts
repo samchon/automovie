@@ -1,7 +1,7 @@
 import type { IAutoMovieMotionTrajectory, IAutoMovieMotionVehicleDrive } from "@automovie/interface";
 
 import { assert, describe, test } from "../../../../../test/src/support/unit";
-import { vehicleEntities } from "../../../../../test/src/features/internal/vehicleEntities";
+import { vehicleEntities } from "../../../../../test/src/support/motions/vehicleEntities";
 
 import type { IVehicleRollGridInput } from "./vehicleRoll";
 import { prepareVehicleSlides } from "./prepareVehicleSlides";

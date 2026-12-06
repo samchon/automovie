@@ -1,6 +1,7 @@
 import type { IAutoMovieMotionInfluence } from "@automovie/interface";
 
 import type { IInfluenceKeyTime } from "./IInfluenceKeyTime";
+import { STEP } from "./STEP";
 
 /**
  * The seconds a change under an influence is keyed at: its opening and closing,
@@ -36,10 +37,3 @@ export function influenceKeyTimes(
     ): boolean => i === 0 || key.time > keys[i - 1]!.time,
   );
 }
-
-/**
- * Seconds between the keys that follow something moving: a tenth, the shortest
- * interval a pursuit corrects itself in (Craik 1947's intermittent operator
- * corrects at 0.2 s or more).
- */
-const STEP: number = 0.1;

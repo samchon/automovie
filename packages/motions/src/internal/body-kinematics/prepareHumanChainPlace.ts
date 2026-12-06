@@ -4,7 +4,6 @@ import {
   AutoMovieEngineKinematics,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanLimb,
   AutoMovieHumanoidBone,
   IAutoMovieJointPose,
   IAutoMovieMotionHumanBody,
@@ -23,6 +22,10 @@ import { prepareResolveHumanPosture } from "./prepareResolveHumanPosture";
 import type { IHumanChainPlaced } from "../limb-chain-placement/IHumanChainPlaced";
 import type { IHumanChainPrepared } from "../limb-chain-placement/IHumanChainPrepared";
 import { prepareHumanChainAxesOf } from "../limb-chain-placement/prepareHumanChainAxesOf";
+import { prepareHeld } from "./prepare-human-chain-place/prepareHeld";
+import type { ILink } from "./prepare-human-chain-place/ILink";
+import { REST_JOINT } from "./prepare-human-chain-place/REST_JOINT";
+import { IDENTITY } from "../reference-frames/IDENTITY";
 
 /**
  * A chain's articulations and parent frame on a posture.
@@ -83,40 +86,3 @@ export function prepareHumanChainPlace(
     };
   };
 }
-
-/**
- * A link of the chain: its bone's index, its clinical axes and its rest frame.
- */
-interface ILink {
-  index: number;
-  compose: ReturnType<typeof AutoMovieEngineKinematics.prepareJointToQuaternion>;
-}
-
-/**
- * Whether a posture's limb goals hold a limb.
- */
-function prepareHeld(
-  limb: AutoMovieHumanLimb,
-): (limbs: IAutoMovieMotionHumanPosture["limbs"]) => boolean {
-  switch (limb) {
-    case "leftArm":
-      return ({ leftArm }) => leftArm !== undefined;
-    case "rightArm":
-      return ({ rightArm }) => rightArm !== undefined;
-    case "leftLeg":
-      return ({ leftLeg }) => leftLeg !== undefined;
-    case "rightLeg":
-      return ({ rightLeg }) => rightLeg !== undefined;
-  }
-}
-
-/**
- * A joint at clinical zero.
- */
-const REST_JOINT: Pick<IAutoMovieJointPose, "flexion" | "abduction" | "twist"> =
-  { flexion: 0, abduction: 0, twist: 0 };
-
-/**
- * The identity rotation.
- */
-const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };

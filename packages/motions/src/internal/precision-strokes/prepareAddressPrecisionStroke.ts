@@ -1,7 +1,3 @@
-import {
-  AutoMovieEngineKinematics,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -9,12 +5,26 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { prepareHumanPlacedJoint } from "../martial-forms/prepareHumanPlacedJoint";
-import { prepareHumanPlacedShoulders } from "../body-placement/prepareHumanPlacedShoulders";
-import { prepareHumanTrunkPoseIncline } from "../trunk-pose/prepareHumanTrunkPoseIncline";
+import {
+  AutoMovieEngineKinematics,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import {
+  prepareHumanPlacedJoint,
+} from "../martial-forms/prepareHumanPlacedJoint";
+import {
+  prepareHumanPlacedShoulders,
+} from "../body-placement/prepareHumanPlacedShoulders";
+import {
+  prepareHumanTrunkPoseIncline,
+} from "../trunk-pose/prepareHumanTrunkPoseIncline";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
-import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
+import {
+  prepareResolveHumanPosture,
+} from "../body-kinematics/prepareResolveHumanPosture";
+import { LIMIT } from "./prepare-address-precision-stroke/LIMIT";
+import { ARM } from "./prepare-address-precision-stroke/ARM";
+import { LEG } from "./prepare-address-precision-stroke/LEG";
 
 /**
  * Prepare the address of a ball below the standing hand's reach.
@@ -220,24 +230,3 @@ export function prepareAddressPrecisionStroke(
       hinge * ratio,
     );
 }
-
-/**
- * The deepest address hinge, degrees.
- *
- * Golf address trunk flexion is about 30 to 45 degrees (Hume, Keogh and Reid
- * 2005, Sports Med 35:429); the provisional cap leaves room for shorter
- * implements and lower balls.
- */
-const LIMIT: number = 60;
-
-/**
- * Share of the upper arm and forearm a fitted grip may sit from its shoulder,
- * keeping the elbow off its lock; provisional.
- */
-const ARM: number = 0.95;
-
-/**
- * Share of the thigh and shank a planted leg may span from hip to ankle,
- * keeping the knee off its lock; provisional.
- */
-const LEG: number = 0.98;

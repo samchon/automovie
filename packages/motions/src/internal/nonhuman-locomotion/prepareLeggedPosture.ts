@@ -1,23 +1,5 @@
-import {
-  AutoMovieEngineEntity,
-  AutoMovieEngineMath,
-  AutoMovieEngineMotionGroundFit,
-  AutoMovieEngineMotionKeyCurve,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
-import type {
-  IAutoMovieArticulatedRig,
-  IAutoMovieEffector,
-  IAutoMovieEntity,
-  IAutoMovieMotionEntityPlan,
-  IAutoMovieMotionLegged,
-  IAutoMovieMotionLeggedFailure,
-  IAutoMovieMotionPose,
-  IAutoMovieQuaternion,
-  IAutoMovieRigidTransform,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import { AutoMovieEngineEntity, AutoMovieEngineMath, AutoMovieEngineMotionGroundFit, AutoMovieEngineMotionKeyCurve, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import type { IAutoMovieArticulatedRig, IAutoMovieEffector, IAutoMovieEntity, IAutoMovieMotionEntityPlan, IAutoMovieMotionLegged, IAutoMovieMotionPose, IAutoMovieQuaternion, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
 import type { IPostureFoot } from "./IPostureFoot";
 import type { IPostureFootKey } from "./IPostureFootKey";
 import type { IPostureLimbReader } from "./IPostureLimbReader";
@@ -25,6 +7,11 @@ import type { IPosturePlacedFoot } from "./IPosturePlacedFoot";
 import { prepareLeggedPostureLimb } from "./prepareLeggedPostureLimb";
 import { prepareLeggedPostureLimbCurves } from "./prepareLeggedPostureLimbCurves";
 import { refuseLeggedPosture } from "./refuseLeggedPosture";
+import type { IPostureLink } from "./prepareLeggedPosture-operations/IPostureLink";
+import type { Shake } from "./prepareLeggedPosture-operations/Shake";
+import { prepareShakes } from "./prepareLeggedPosture-operations/prepareShakes";
+import { ORIGIN } from "./prepareLeggedPosture-operations/ORIGIN";
+import { FACE_DOWN } from "./prepareLeggedPosture-operations/FACE_DOWN";
 
 /** Prepare each key and each held contact before returning the pose reader. */
 export function prepareLeggedPosture<
@@ -363,71 +350,3 @@ export function prepareLeggedPosture<
     },
   };
 }
-
-interface IPostureLink<Link extends string> {
-  link: Link;
-  rotation(t: number): IAutoMovieQuaternion;
-}
-
-type Shake<Link extends string> = (
-  t: number,
-  poses: Partial<Record<Link, IAutoMovieQuaternion>>,
-) => void;
-
-/** Prepare bounded axial roll windows on branches outside the supports. */
-function prepareShakes<Link extends string>(
-  windows: readonly IAutoMovieMotionLegged.IPoseShake<Link>[],
-  bones: Partial<Record<Link, IAutoMovieArticulatedRig.IBone<Link>>>,
-  supports: readonly Link[],
-  start: number,
-  end: number,
-): Shake<Link>[] | IAutoMovieMotionLeggedFailure {
-  const readers: Shake<Link>[] = [];
-  const twist: (angle: number) => IAutoMovieQuaternion =
-    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
-  for (const [i, window] of windows.entries()) {
-    if (!(window.start >= start && window.end <= end && window.end > window.start && window.rate > 0))
-      return refuseLeggedPosture(`shakes[${i}]`, window, "Give a positive rate and a nonempty shake window inside the pose.");
-    const links: readonly Link[] = [...window.links];
-    for (const [j, link] of links.entries()) {
-      const joint = bones[link]?.joint;
-      if (
-        joint?.type !== "spherical" ||
-        joint.limit.type !== "free" ||
-        (joint.locked?.length ?? 0) > 0 ||
-        supports.includes(link) ||
-        links.indexOf(link) !== j
-      ) return refuseLeggedPosture(
-        `shakes[${i}].links[${j}]`, link, "Use distinct freely turning links outside the support chains.",
-      );
-    }
-    // Dickerson, Mills and Hu (2012), figure 1b, measures the axial shake as
-    // a periodic angular displacement. The raised-cosine window seals both
-    // edges at zero displacement and zero rate.
-    const from: number = window.start;
-    const to: number = window.end;
-    const scale: number = Math.PI / (to - from);
-    const frequency: number = 2 * Math.PI * window.rate;
-    const amplitude: number = window.amplitude;
-    const lag: number = Math.PI / Math.max(1, links.length);
-    readers.push((t, poses): void => {
-      if (!(from < t && t < to)) return;
-      const elapsed: number = t - from;
-      const weight: number = Math.sin(scale * elapsed) ** 2 * amplitude;
-      const phase: number = frequency * elapsed;
-      for (const [j, link] of links.entries())
-        poses[link] = AutoMovieEngineQuaternion.multiply(
-          poses[link] ?? ORIGIN.rotation,
-          twist(weight * Math.sin(phase - j * lag)),
-        );
-    });
-  }
-  return readers;
-}
-
-const ORIGIN: IAutoMovieRigidTransform = {
-  position: { x: 0, y: 0, z: 0 },
-  rotation: { x: 0, y: 0, z: 0, w: 1 },
-};
-
-const FACE_DOWN: IAutoMovieQuaternion = { x: 0, y: 0, z: 1, w: 0 };

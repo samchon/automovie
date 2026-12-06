@@ -1,5 +1,6 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { PrecisionStrokePoint } from "./PrecisionStrokePoint";
+import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { STEP } from "./prepare-precision-stroke-speed/STEP";
 
 /**
  * Prepare a reader of the greatest observed stroke speed.
@@ -38,9 +39,3 @@ export function preparePrecisionStrokeSpeed(
     return fastest;
   };
 }
-
-/**
- * The step a stroke's hand path is read at, seconds: 240 Hz, ten samples per
- * film frame.
- */
-const STEP: number = 1 / 240;

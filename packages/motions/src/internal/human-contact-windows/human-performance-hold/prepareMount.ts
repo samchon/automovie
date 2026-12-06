@@ -6,12 +6,13 @@ import { prepareGuideHumanSharedCarry } from "../../assisted-transitions/prepare
 import type { MountResult } from "./MountResult";
 import { prepareCustody } from "./prepareCustody";
 import { prepareActive as humanPropFlightPrepareActive } from "../../human-performance-reading/human-prop-flight/prepareActive";
+import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
 
 /**
  * The active mounted carrier, provided no newer flight has taken custody.
  */
 export function prepareMount(
-  self: IAutoMovieMotionHumanPerformanceState,
+  self: IHumanPerformanceState,
   subject: string,
 ): (
   t: number,

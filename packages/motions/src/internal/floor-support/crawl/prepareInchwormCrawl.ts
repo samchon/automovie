@@ -31,6 +31,9 @@ import { prepareInchwormCrawlPose } from "./prepareInchwormCrawlPose";
 import { prepareHumanFrame } from "./prepareHumanFrame";
 import { AutoMovieEngineGravity } from "@automovie/engine";
 import { standQuietKey } from "../../locomotion/standQuietKey";
+import type { IPlanResult } from "./prepare-inchworm-crawl/IPlanResult";
+import type { IWalkStep } from "./prepare-inchworm-crawl/IWalkStep";
+import type { IStep } from "./prepare-inchworm-crawl/IStep";
 
 /**
  * Plan an inchworm.
@@ -251,31 +254,3 @@ export function prepareInchwormCrawl(
     },
   });
 }
-
-/**
- * The limb's step number and the stance it arrives at.
- */
-type IStep = {
-  limb: InchwormLimb;
-  n: number;
-  stance: number;
-};
-
-/**
- * One limb's step of the walk: its count, its length along the heading and
- * the event its stance names.
- */
-type IWalkStep = {
-  limb: InchwormLimb;
-  n: number;
-  length: number;
-  event: string | undefined;
-};
-
-/**
- * The record of `IPlanResult`'s site.
- */
-type IPlanResult = {
-  stances: IAutoMovieMotionHumanSupport.IStance[];
-  steps: IStep[];
-};

@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionHumanJacobian } from "@automovie/interface";
+import { UNIT } from "./human-fit-variables-unit/UNIT";
 
 /**
  * A variable's solved unit.
@@ -8,9 +9,3 @@ import type { IAutoMovieMotionHumanJacobian } from "@automovie/interface";
 export function humanFitVariablesUnit(v: IAutoMovieMotionHumanJacobian.IVariable): number {
   return v.kind === "place" ? UNIT[0] : UNIT[1];
 }
-
-/**
- * The unit a variable is solved in, in its own: a place in centimetres, an
- * angle in degrees.
- */
-const UNIT: readonly [number, number] = [0.01, 1];

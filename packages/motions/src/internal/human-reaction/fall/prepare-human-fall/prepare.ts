@@ -5,7 +5,7 @@ import { AutoMovieMotionHumanFrame } from "../../../../authoring/AutoMovieMotion
 
 import type { IHumanFallPath as IPrepareHumanFallHumanFallPath } from "./IHumanFallPath";
 import type { IState as IPrepareHumanFallState } from "./IState";
-import { ZERO as PREPARE_HUMAN_FALL_ZERO } from "./ZERO";
+import { ZERO } from "../../../reference-frames/ZERO";
 import type { IDescent as IPrepareHumanFallDescent } from "./IDescent";
 import { prepareDescent as prepareHumanFallPrepareDescent } from "./prepareDescent";
 import { crossingLimit as prepareHumanFallCrossingLimit } from "./crossingLimit";
@@ -59,7 +59,7 @@ export function prepare(
   const terminal: number = Math.sqrt(AutoMovieEngineGravity.STANDARD / k);
   const launch: IPrepareHumanFallState = {
     position: { ...origin },
-    velocity: props.velocity === undefined ? PREPARE_HUMAN_FALL_ZERO : { ...props.velocity },
+    velocity: props.velocity === undefined ? ZERO : { ...props.velocity },
   };
   const descent: IPrepareHumanFallDescent = prepareHumanFallPrepareDescent(
     launch,

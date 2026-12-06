@@ -1,6 +1,5 @@
 import type {
   AutoMovieMotionHumanScheduledInstant,
-  IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanScheduledInstantSource,
   IAutoMovieScheduleCue,
   IAutoMovieScheduleEntry,
@@ -18,13 +17,14 @@ import { findHumanAnchor } from "../action-placement";
 import { findHumanLayer } from "./findHumanLayer";
 import { readHumanLayerAnchors } from "./readHumanLayerAnchors";
 import { normalizeHumanScheduledInstant } from "./normalizeHumanScheduledInstant";
+import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 
 /**
  * Resolve a film second or named occurrence. A placed action takes priority
  * over cue tracks and contributes events through its realized cut second.
  */
 export function readHumanPerformanceInstant(
-  self: IAutoMovieMotionHumanPerformanceState,
+  self: IHumanPerformanceState,
   input: AutoMovieMotionHumanScheduledInstant,
   entries?: readonly IAutoMovieScheduleEntry[],
 ): number {

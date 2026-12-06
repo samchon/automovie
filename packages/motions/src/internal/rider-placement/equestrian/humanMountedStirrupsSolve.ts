@@ -1,14 +1,5 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type {
-  AutoMovieHumanSide,
-  IAutoMovieHumanLimbGoal,
-  IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanFoot,
-  IAutoMovieMotionHumanMounted,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieQuaternion,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { AutoMovieHumanSide, IAutoMovieHumanLimbGoal, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanFoot, IAutoMovieMotionHumanMounted, IAutoMovieMotionHumanPosture, IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { humanFrameForward } from "../../floor-support/crawl/humanFrameForward";
 import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
@@ -23,6 +14,7 @@ import { humanMountedStirrupsProfile } from "./humanMountedStirrupsProfile";
 import { HUMAN_MOUNTED_STIRRUPS_CLEAR } from "./HUMAN_MOUNTED_STIRRUPS_CLEAR";
 import { prepareRoot as seatedPrepareRoot } from "../../seated-placement/seated/prepareRoot";
 import { prepareSocket as seatedPrepareSocket } from "../../seated-placement/seated/prepareSocket";
+import type { SolveAttitude } from "./humanMountedStirrupsSolve-operations/SolveAttitude";
 
 /**
  * An out-of-saddle seat: both balls of the feet on their stirrups, the hips
@@ -204,8 +196,3 @@ export function humanMountedStirrupsSolve(
     limbs: { leftLeg: leg("left"), rightLeg: leg("right") },
   };
 }
-
-/**
- * The alternatives of `SolveAttitude`'s site.
- */
-type SolveAttitude = "yaw" | "pitch" | "roll";

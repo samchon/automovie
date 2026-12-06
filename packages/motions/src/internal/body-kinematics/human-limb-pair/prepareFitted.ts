@@ -1,15 +1,16 @@
 import type { IAutoMovieMotionHumanBody, IAutoMoviePose, AutoMovieHumanSide, IAutoMovieHumanLimbGoal, IAutoMovieSwivelNear } from "@automovie/interface";
 import { HumanLimbVanishedRefusal } from "../../limb-chain-placement/HumanLimbVanishedRefusal";
-import { compareHumanLimbPair } from "../../limb-chain-placement/compareHumanLimbPair";
 import { mirrorHumanLimbGoal } from "../../bone-symmetry/mirrorHumanLimbGoal";
-import { prepareCompareHumanLimbPair } from "../../limb-chain-placement/prepareCompareHumanLimbPair";
+import { isHumanArmMirrorLeftFirst } from "../../arm-trajectory/solver/isHumanArmMirrorLeftFirst";
+import { compareHumanLimbPair } from "../../limb-chain-placement/compareHumanLimbPair";
 
 import type { Assessment as HumanLimbPairAssessment } from "./Assessment";
 import type { IFitted as IHumanLimbPairFitted } from "./IFitted";
+import type { ISolved } from "./ISolved";
 import { prepareSolved } from "./prepareSolved";
 import { mirrored as humanArmMirrorMirrored } from "../../arm-trajectory/human-arm-mirror/mirrored";
 
-/*
+/**
  * Two arms with goals fitted as one coupled problem, symmetric in the two arms
  * by construction.
  *
@@ -26,31 +27,30 @@ import { mirrored as humanArmMirrorMirrored } from "../../arm-trajectory/human-a
  * second and each arm its own closed-form fit, so the coupled solve runs only
  * where the trajectory is made.
  *
- * The coupled solve is computed on a canonical representative of the pair and
- * its mirror image: of the posture and its mirror, the one whose inputs
- * serialise first, the other read as its mirror. A posture and its mirror image
- * so solve one problem and give mirror images to the bit, and a posture that is
- * its own mirror image is its own representative.
+ * Each arm's own fit solves it as the right arm in its own side's frame
+ * (`fitHumanLimb`), so a posture and its mirror image give mirror images of
+ * those fits. Only the coupled solve depends on the arms' order: of the posture
+ * and its mirror image, the one first in the inputs' total order
+ * (`compareHumanLimbPair`) is solved and the other read as its mirror, so a
+ * posture and its mirror image give mirror images to the bit. Inputs that tie
+ * are told apart by their coupled problems (`isHumanArmMirrorLeftFirst`), and a
+ * posture that is its own mirror image is its own representative. The image is
+ * built only where the arms meet, and solved only where it comes first or the
+ * inputs tie.
  *
  * Each arm's own fit may continue a nearby one (`IAutoMovieSwivelNear`), and
  * reports the seed it was chosen at; arms solved together report the swivel and
  * branch their coupled configuration sits at, so a placement prescribed there
- * reproduces it in closed form. Either representative solves an arm the same
- * way, as the right arm in its own side's frame (`fitHumanLimb`), so an
- * arm's seed and its `near` are that arm's whichever representative is taken.
- */
-
-/**
- * The pose with both arms fitted.
+ * reproduces it in closed form. An arm's seed and its `near` are that arm's
+ * whichever problem is solved.
+ *
  * Parameter body: The body.
- * Parameter ownedJoints: Whether the binding makes fresh joint records.
  * Returns: The reader, at the pose before the arms, its legs fitted, each
  * arm's goal and each arm's nearby fit to continue, if any, of the pose with
  * both arms fitted, and the seed each arm's own fit was chosen at.
  */
 export function prepareFitted(
   body: IAutoMovieMotionHumanBody,
-  ownedJoints: boolean = false,
 ): (
   pose: IAutoMoviePose,
   goals: Readonly<Record<AutoMovieHumanSide, IAutoMovieHumanLimbGoal>>,
@@ -58,41 +58,65 @@ export function prepareFitted(
   assess?: HumanLimbPairAssessment,
 ) => IHumanLimbPairFitted {
   const solved: ReturnType<typeof prepareSolved> = prepareSolved(body);
-  const compare: typeof compareHumanLimbPair = ownedJoints
-    ? prepareCompareHumanLimbPair(body.skeleton.bones.map(({ bone }) => bone))
-    : compareHumanLimbPair;
   return (
-  pose: IAutoMoviePose,
-  goals: Readonly<Record<AutoMovieHumanSide, IAutoMovieHumanLimbGoal>>,
-  near: Readonly<
-    Partial<Record<AutoMovieHumanSide, IAutoMovieSwivelNear>>
-  > = {},
-  assess?: HumanLimbPairAssessment,
-): IHumanLimbPairFitted => {
-    const mirrored: IAutoMoviePose = humanArmMirrorMirrored({
+    pose: IAutoMoviePose,
+    goals: Readonly<Record<AutoMovieHumanSide, IAutoMovieHumanLimbGoal>>,
+    near: Readonly<
+      Partial<Record<AutoMovieHumanSide, IAutoMovieSwivelNear>>
+    > = {},
+    assess?: HumanLimbPairAssessment,
+  ): IHumanLimbPairFitted => {
+    const own: ISolved = solved(pose, goals, near, assess !== undefined, false);
+    if (own.coupled === false) {
+      if (own.reading !== undefined) assess?.inspect(own.reading);
+      return own.fitted;
+    }
+    // The image's left arm is this pose's right arm, solved alike.
+    const reflected: IAutoMoviePose = humanArmMirrorMirrored({
       pose,
       others: [],
     }).pose;
-    const image: Record<AutoMovieHumanSide, IAutoMovieHumanLimbGoal> = {
+    const mirroredGoals: Record<AutoMovieHumanSide, IAutoMovieHumanLimbGoal> = {
       left: mirrorHumanLimbGoal(goals.right),
       right: mirrorHumanLimbGoal(goals.left),
     };
-  // Whole keys preserve every original getter/toJSON observation and key.
-    if (compare(pose, goals, mirrored, image) <= 0)
-    return solved(pose, goals, near, assess);
-  // The image's left arm is this pose's right arm, solved alike.
+    // A posture first in the inputs' order is its own representative, and its
+    // image is not solved.
+    const order: number = compareHumanLimbPair(
+      pose,
+      goals,
+      reflected,
+      mirroredGoals,
+    );
+    if (order < 0) return own.finish(assess);
+    let image: ISolved;
+    try {
+      image = solved(
+        reflected,
+        mirroredGoals,
+        {
+          ...(near.right === undefined ? {} : { left: near.right }),
+          ...(near.left === undefined ? {} : { right: near.left }),
+        },
+        assess !== undefined,
+        true,
+      );
+    } catch (error) {
+      throw HumanLimbVanishedRefusal.reflected(error);
+    }
+    const coupled: ISolved = image;
+    // An image whose arms stand where this pose's meet is no mirror image of
+    // it to the bit; the pose is solved as it is. Inputs that tie are told
+    // apart by their coupled problems.
+    if (
+      coupled.coupled === false ||
+      (order === 0 &&
+        !isHumanArmMirrorLeftFirst(own.problem, () => coupled.problem))
+    )
+      return own.finish(assess);
     let out: IHumanLimbPairFitted;
     try {
-      out = solved(
-      mirrored,
-      image,
-      {
-        ...(near.right === undefined ? {} : { left: near.right }),
-        ...(near.left === undefined ? {} : { right: near.left }),
-      },
-      assess,
-      ownedJoints,
-    );
+      out = coupled.finish(assess);
     } catch (error) {
       throw HumanLimbVanishedRefusal.reflected(error);
     }

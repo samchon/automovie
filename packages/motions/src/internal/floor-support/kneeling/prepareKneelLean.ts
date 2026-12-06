@@ -5,6 +5,8 @@ import type {
   AutoMovieHumanSide,
 } from "@automovie/interface";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { SPARE } from "./prepare-kneel-lean/SPARE";
+import { ROUND } from "./prepare-kneel-lean/ROUND";
 
 /**
  * The forward tilt of the pelvis that keeps the legs inside the hips'
@@ -75,15 +77,3 @@ export function prepareKneelLean(
     return (most + Math.sqrt(most * most + ROUND * ROUND)) / 2;
   };
 }
-
-/**
- * How far short of the hip's extension range a thigh reaching behind is kept,
- * degrees (provisional).
- */
-const SPARE: number = 5;
-
-/**
- * The width over which `lean`'s corner at zero is rounded, degrees
- * (provisional).
- */
-const ROUND: number = 2;

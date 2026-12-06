@@ -7,19 +7,40 @@ import type {
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
-import { AutoMovieMotionHumanGuard } from "../../authoring/AutoMovieMotionHumanGuard";
-import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
-import { AutoMovieMotionHumanTrunk } from "../../authoring/AutoMovieMotionHumanTrunk";
-import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
-import { AutoMovieMotionHumanWeapon } from "../../authoring/AutoMovieMotionHumanWeapon";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import {
+  AutoMovieMotionHumanAuthoring,
+} from "../../authoring/AutoMovieMotionHumanAuthoring";
+import {
+  AutoMovieMotionHumanBase,
+} from "../../authoring/AutoMovieMotionHumanBase";
+import {
+  AutoMovieMotionHumanFrame,
+} from "../../authoring/AutoMovieMotionHumanFrame";
+import {
+  AutoMovieMotionHumanGuard,
+} from "../../authoring/AutoMovieMotionHumanGuard";
+import {
+  AutoMovieMotionHumanPhases,
+} from "../../authoring/AutoMovieMotionHumanPhases";
+import {
+  AutoMovieMotionHumanReach,
+} from "../../authoring/AutoMovieMotionHumanReach";
+import {
+  AutoMovieMotionHumanTrunk,
+} from "../../authoring/AutoMovieMotionHumanTrunk";
+import {
+  AutoMovieMotionHumanVariation,
+} from "../../authoring/AutoMovieMotionHumanVariation";
+import {
+  AutoMovieMotionHumanWeapon,
+} from "../../authoring/AutoMovieMotionHumanWeapon";
+import {
+  AutoMovieMotionHumanRefusal,
+} from "../../law/AutoMovieMotionHumanRefusal";
 import { STRIKING_RANGES } from "./STRIKING_RANGES";
-
-const KNEE_DELIVERY_SHARE: number = (0.074 + 0.14 * 1.02) / (0.074 + 0.25 * 1.02);
+import {
+  KNEE_DELIVERY_SHARE,
+} from "./prepare-human-strike-knee/KNEE_DELIVERY_SHARE";
 
 /** Prepares a staged knee action against the admitted target. */
 export function prepareHumanStrikeKnee(

@@ -1,6 +1,7 @@
 import type { IAutoMovieScheduleCue } from "@automovie/interface";
 
 import type { IGiven } from "./IGiven";
+import type { ITracks } from "./track/ITracks";
 
 /** Group cues once and give each reader its own ordered track. */
 export function track(cues: readonly IGiven[]): ITracks {
@@ -18,9 +19,4 @@ export function track(cues: readonly IGiven[]): ITracks {
           a.time - b.time || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0),
       ),
   };
-}
-
-interface ITracks {
-  has(subject: string): boolean;
-  read(subject: string): readonly IAutoMovieScheduleCue[];
 }

@@ -1,4 +1,5 @@
 import {
+  AutoMovieEngineSwingTwistBasis,
   AutoMovieEngineBoneIndex,
   AutoMovieEngineBoneNames,
   AutoMovieEnginePhysics,
@@ -21,6 +22,11 @@ import { prepareOmitHumanLimbs } from "../limb-chain-placement/prepareOmitHumanL
 import { preparePoseBones } from "./preparePoseBones";
 import { prepareResolveHumanPosture } from "./prepareResolveHumanPosture";
 import { poseInitialHoldingArm } from "../human-contact-windows/poseInitialHoldingArm";
+import { STEPS } from "./prepare-initial-holding-arm/STEPS";
+import { CLEAR } from "./prepare-initial-holding-arm/CLEAR";
+import type { IPair } from "./prepare-initial-holding-arm/IPair";
+import type { IReading } from "./prepare-initial-holding-arm/IReading";
+import { DOWN } from "../reference-frames/DOWN";
 
 /**
  * The upper arm of an arm that holds a prop from the film's start, its elbow
@@ -169,58 +175,8 @@ export function prepareInitialHoldingArm(
         AutoMovieEngineVector3.subtract(read.contact.pointA, read.shoulder),
       ),
     );
-    if (!(rate > 0)) break;
-    abduction += ((CLEAR - read.contact.distance) / rate) * DEGREES;
+    if (rate <= 0) break;
+    abduction += ((CLEAR - read.contact.distance) / rate) * AutoMovieEngineSwingTwistBasis.DEG;
   }
   return [relaxed[0], abduction, relaxed[2]];
-}
-
-/**
- * The most Newton steps the abduction takes: the distance is nearly linear in
- * it over a few degrees, so one step clears the arm and the next reading
- * confirms it.
- */
-const STEPS: number = 4;
-
-/**
- * The clearance each step aims at past contact, metres: a millimetre, so a
- * step that lands short of the linear estimate still clears.
- */
-const CLEAR: number = 0.001;
-
-/**
- * Degrees in a radian.
- */
-const DEGREES: number = 180 / Math.PI;
-
-/**
- * Straight down, the direction the relaxed arm hangs in.
- */
-const DOWN: IAutoMovieVector3 = { x: 0, y: -1, z: 0 };
-
-/**
- * One reading of the holding arm at an abduction: the forearm's or the hand's
- * nearest contact with the rest of the body, the shoulder and the hips.
- */
-interface IPair {
-  first: number;
-  second: number;
-  contact: ReturnType<typeof AutoMovieEnginePhysics.prepareShapePairContact>;
-}
-
-interface IReading {
-  /**
-   * The nearest contact, the arm's shape first.
-   */
-  contact: IAutoMoviePhysicalShapePairContact;
-
-  /**
-   * The shoulder joint, world metres.
-   */
-  shoulder: IAutoMovieVector3;
-
-  /**
-   * The hips joint, world metres.
-   */
-  hips: IAutoMovieVector3;
 }

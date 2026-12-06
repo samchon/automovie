@@ -26,6 +26,7 @@ import { prepareHumanForceExchangeSite } from "./prepareHumanForceExchangeSite";
 import { prepareHumanForceExchangeStance } from "./prepareHumanForceExchangeStance";
 import { prepareHumanTrunkPoseAbout } from "../trunk-pose/prepareHumanTrunkPoseAbout";
 import { prepareAt as humanForcePrepareAt } from "./human-force/prepareAt";
+import { isHumanForceExchangeSustained as sustained } from "./isHumanForceExchangeSustained";
 
 /**
  * The pulled body's answer from `start` seconds since the action's start.
@@ -296,13 +297,4 @@ export function prepareHumanForceExchangeAnswer(
     move: (posture, t) =>
       draw(posture, drawn(Math.min(broken, t - opened)).offset),
   };
-}
-
-/**
- * Whether a force is a sustained one.
- */
-function sustained(
-  f: IAutoMovieMotionHumanForce,
-): f is IAutoMovieMotionHumanSustainedForce {
-  return f.kind === "sustained";
 }

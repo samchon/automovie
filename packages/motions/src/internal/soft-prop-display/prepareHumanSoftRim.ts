@@ -1,16 +1,16 @@
 import type {
   IAutoMovieMotionHumanPerformanceSoft,
-  IAutoMovieMotionHumanPerformanceState,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { interpolateHumanSoftCoordinate } from "./interpolateHumanSoftCoordinate";
 import { prepareHumanSoftTrajectorySample } from "./prepareHumanSoftTrajectorySample";
 import { readSolvedHumanSoftProp } from "./readSolvedHumanSoftProp";
+import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 
 /** Bind an opening's material vertices to the prepared soft trajectory. */
 export function prepareHumanSoftRim(
-  state: IAutoMovieMotionHumanPerformanceState,
+  state: IHumanPerformanceState,
   subject: string,
   name: string,
 ): (t: number) => IAutoMovieVector3[] {

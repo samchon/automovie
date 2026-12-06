@@ -1,6 +1,7 @@
-import type { IAutoMovieMotionHumanPerformanceState, IAutoMovieMotionFrameTarget, IAutoMovieRigidTransform, IAutoMovieMotionHumanSegment } from "@automovie/interface";
+import type { IAutoMovieMotionFrameTarget, IAutoMovieRigidTransform, IAutoMovieMotionHumanSegment } from "@automovie/interface";
 import { AutoMovieMotionHumanFrame } from "../../../authoring/AutoMovieMotionHumanFrame";
 import { readHumanPerformancePerson } from "../readHumanPerformancePerson";
+import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
 
 /**
  * A bound target's frame as the binding goes on, read as the wearer's played
@@ -10,7 +11,7 @@ import { readHumanPerformancePerson } from "../readHumanPerformancePerson";
  * site is turned.
  */
 export function prepareBound(
-  self: IAutoMovieMotionHumanPerformanceState,
+  self: IHumanPerformanceState,
   wearer: string,
   target: IAutoMovieMotionFrameTarget,
 ): (t: number) => IAutoMovieRigidTransform {

@@ -4,12 +4,13 @@ import { readHumanPerformancePerson } from "../readHumanPerformancePerson";
 import { collectHumanGrips } from "../../prop-custody/collectHumanGrips";
 
 import { prepareCloses as humanPropCatchHandsPrepareCloses } from "../../prop-interception/human-prop-catch-hands/prepareCloses";
+import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
 
 /**
  * Check each staged grip against the completed, still uncached flight list.
  */
 export function prepareAdmitCaptures(
-  self: IAutoMovieMotionHumanPerformanceState,
+  self: IHumanPerformanceState,
   state: IAutoMovieMotionHumanPerformanceState.IPropState,
 ): (flights: readonly IAutoMovieMotionHumanPropFlight.IFlight[]) => void {
   const { prop }: IAutoMovieMotionHumanPerformanceState.IPropState = state;

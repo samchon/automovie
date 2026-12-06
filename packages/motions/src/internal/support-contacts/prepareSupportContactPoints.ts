@@ -19,6 +19,7 @@ import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHum
 import type { ISupportContactPoint } from "./ISupportContactPoint";
 import type { SupportContactForm } from "./SupportContactForm";
 import { prepareSupportContactForm } from "./prepareSupportContactForm";
+import type { ITargetPoint } from "./ITargetPoint";
 
 /**
  * Prepare the exact local contact datums and demanded frames for fixed
@@ -63,13 +64,4 @@ export function prepareSupportContactPoints(
       );
     });
   };
-}
-
-/**
- * A contact's datum on its bone.
- */
-interface ITargetPoint {
-  bone: AutoMovieHumanoidBone;
-  index: number;
-  point: IAutoMovieVector3;
 }

@@ -2,14 +2,12 @@ import type {
   AutoMovieMotionHumanChannel,
   IAutoMovieMotionHumanComposed,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanSegment,
   IAutoMoviePose,
 } from "@automovie/interface";
 
 import type { IHumanFrame } from "../human-performance-reading/IHumanFrame";
 import type { IHumanFramePerson } from "./IHumanFramePerson";
 import { preparePosedHumanFrame } from "./preparePosedHumanFrame";
-import { prepareReadAuthoredHumanDisplay } from "./prepareReadAuthoredHumanDisplay";
 import { prepareReadHumanDisplay } from "./prepareReadHumanDisplay";
 
 /**
@@ -52,21 +50,4 @@ export function prepareReadHumanFrame(
       return { time, posture, pose: posed(posture), fits };
     },
   );
-}
-
-/** Read a settled display, making independent public copies of held poses. */
-export function prepareReadSettledHumanPose(
-  person: IAutoMovieMotionHumanSegment.IPerson,
-): (t: number) => IAutoMoviePose {
-  return prepareReadAuthoredHumanDisplay(person, undefined, (pose) => pose, (pose) => ({
-    ...pose,
-    root: pose.root === null
-      ? null
-      : {
-          translation: { ...pose.root.translation },
-          rotation: { ...pose.root.rotation },
-          scale: { ...pose.root.scale },
-        },
-    joints: pose.joints.map((joint) => ({ ...joint })),
-  }));
 }

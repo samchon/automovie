@@ -1,8 +1,9 @@
-import type { IAutoMovieMotionHumanPerformance, IAutoMovieMotionHumanForce, IAutoMovieMotionHumanPerformanceState, IAutoMovieMotionHumanSustainedForce } from "@automovie/interface";
+import type { IAutoMovieMotionHumanPerformance, IAutoMovieMotionHumanForce, IAutoMovieMotionHumanSustainedForce } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 
 import { exerted as exerted2 } from "./exerted";
 import { sameForces } from "./sameForces";
+import type { IHumanPerformanceState } from "../IHumanPerformanceState";
 
 /*
  * Delivers the forces the people's actions put on one another (a grip's pull,
@@ -31,12 +32,12 @@ export function resolve(
   input: IAutoMovieMotionHumanPerformance.IInput,
   place: (
     exerted: readonly IAutoMovieMotionHumanForce[],
-  ) => IAutoMovieMotionHumanPerformanceState,
-): IAutoMovieMotionHumanPerformanceState {
-  const first: IAutoMovieMotionHumanPerformanceState = place([]);
+  ) => IHumanPerformanceState,
+): IHumanPerformanceState {
+  const first: IHumanPerformanceState = place([]);
   const given: IAutoMovieMotionHumanSustainedForce[] = exerted2(input, first);
   if (given.length === 0) return first;
-  const second: IAutoMovieMotionHumanPerformanceState = place(given);
+  const second: IHumanPerformanceState = place(given);
   if (!sameForces(exerted2(input, second), given))
     throw new AutoMovieMotionHumanRefusal({
       kind: "participant",

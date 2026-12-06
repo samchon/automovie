@@ -7,31 +7,44 @@ import type {
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
-import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
-import { AutoMovieMotionHumanGuard } from "../../authoring/AutoMovieMotionHumanGuard";
-import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
-import { AutoMovieMotionHumanStep } from "../../authoring/AutoMovieMotionHumanStep";
-import { AutoMovieMotionHumanTrunk } from "../../authoring/AutoMovieMotionHumanTrunk";
-import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
-import { AutoMovieMotionHumanWeapon } from "../../authoring/AutoMovieMotionHumanWeapon";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import {
+  AutoMovieMotionHumanAuthoring,
+} from "../../authoring/AutoMovieMotionHumanAuthoring";
+import {
+  AutoMovieMotionHumanBase,
+} from "../../authoring/AutoMovieMotionHumanBase";
+import {
+  AutoMovieMotionHumanCut,
+} from "../../authoring/AutoMovieMotionHumanCut";
+import {
+  AutoMovieMotionHumanFrame,
+} from "../../authoring/AutoMovieMotionHumanFrame";
+import {
+  AutoMovieMotionHumanGuard,
+} from "../../authoring/AutoMovieMotionHumanGuard";
+import {
+  AutoMovieMotionHumanPhases,
+} from "../../authoring/AutoMovieMotionHumanPhases";
+import {
+  AutoMovieMotionHumanReach,
+} from "../../authoring/AutoMovieMotionHumanReach";
+import {
+  AutoMovieMotionHumanStep,
+} from "../../authoring/AutoMovieMotionHumanStep";
+import {
+  AutoMovieMotionHumanTrunk,
+} from "../../authoring/AutoMovieMotionHumanTrunk";
+import {
+  AutoMovieMotionHumanVariation,
+} from "../../authoring/AutoMovieMotionHumanVariation";
+import {
+  AutoMovieMotionHumanWeapon,
+} from "../../authoring/AutoMovieMotionHumanWeapon";
+import {
+  AutoMovieMotionHumanRefusal,
+} from "../../law/AutoMovieMotionHumanRefusal";
 import { STRIKING_RANGES } from "./STRIKING_RANGES";
-
-const CLOSE_TURN: Readonly<Record<
-  IAutoMovieMotionHumanCloseStrike.Technique,
-  Readonly<Record<"lead" | "rear", number>>
->> = {
-  horizontalElbow: { rear: 50, lead: -40 },
-  risingElbow: { rear: 30, lead: -24 },
-  descendingElbow: { rear: 20, lead: -16 },
-  spinningElbow: { rear: 0, lead: 0 },
-  spinningBackfist: { rear: 0, lead: 0 },
-  headbutt: { rear: 0, lead: 0 },
-};
+import { CLOSE_TURN } from "./prepare-human-close-strike/CLOSE_TURN";
 
 /** Prepares the selected close-range staged action and recovery. */
 export function prepareHumanCloseStrike(

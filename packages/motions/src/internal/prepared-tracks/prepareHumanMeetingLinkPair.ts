@@ -49,6 +49,7 @@ import { prepareHumanMeetingLink } from "../meeting-contacts/prepareHumanMeeting
 import { prepareNativeStepFollow } from "../secondary-follow/prepareNativeStepFollow";
 import { prepareStepFollowWindow } from "../secondary-follow/prepareStepFollowWindow";
 import { admitStepGround } from "./prepare-step-footwork/admitStepGround";
+import { ZERO } from "../reference-frames/ZERO";
 
 /** Prepare both gait roots, retaining their world-space foot tracks. */
 export function prepareHumanMeetingLinkPair<Instant extends string>(
@@ -553,4 +554,3 @@ interface IRootCorrection {
 }
 
 const SIDES: readonly ["left", "right"] = ["left", "right"];
-const ZERO: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };

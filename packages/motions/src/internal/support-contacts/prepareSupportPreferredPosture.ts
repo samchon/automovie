@@ -66,18 +66,18 @@ export function prepareSupportPreferredPosture(
       }),
     );
     return (from, place) => {
-      const placed: readonly IPlaced[] = forms.map(
-        ({ contact, form }: IForm): IPlaced => ({ at: place(contact), form }),
+      const placed: readonly IPlacedForm[] = forms.map(
+        ({ contact, form }: IForm): IPlacedForm => ({ at: place(contact), form }),
       );
       const points: readonly (IAutoMovieVector3 | null)[] = placed.map(
-        ({ at }: IPlaced): IAutoMovieVector3 | null => at,
+        ({ at }: IPlacedForm): IAutoMovieVector3 | null => at,
       );
       const anchors: readonly IAutoMovieMotionHumanBodyFitTypes.ITarget[] =
         placed.flatMap(
           ({
             at,
             form,
-          }: IPlaced): IAutoMovieMotionHumanBodyFitTypes.ITarget[] =>
+          }: IPlacedForm): IAutoMovieMotionHumanBodyFitTypes.ITarget[] =>
             at === null ? [] : [form(at).target],
         );
       const shift: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
@@ -127,7 +127,7 @@ interface IForm {
 /**
  * A form and where its contact is placed on a key, null for an unnamed place.
  */
-interface IPlaced {
+interface IPlacedForm {
   at: IAutoMovieVector3 | null;
   form: ReturnType<SupportContactForm>;
 }

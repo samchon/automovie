@@ -8,6 +8,7 @@ import type {
 import type { IHumanFootOffsetBody } from "./IHumanFootOffsetBody";
 import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";
 import { prepareHumanFootRotation } from "./prepareHumanFootRotation";
+import type { PrepareHumanFootAnklePivot } from "./PrepareHumanFootAnklePivot";
 
 /**
  * Prepare the ankle of a foot pivoting about a sole point fixed in the world,
@@ -72,5 +73,3 @@ export function prepareHumanFootAnkle(
     };
   };
 }
-
-type PrepareHumanFootAnklePivot = "heel" | "ball" | "toe" | "sole" | "mtp";

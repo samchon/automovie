@@ -1,16 +1,20 @@
-import { AutoMovieEngineMath, AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanFoot,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { walkLegDorsal } from "../../locomotion/walkLegDorsal";
-import { prepareHumanFootSole } from "../../foot-support/prepareHumanFootSole";
 import type { Distance } from "./Distance";
 import type { IStaggerDorsalFoot } from "./IStaggerDorsalFoot";
 import type { IStaggerDorsalPlant } from "./IStaggerDorsalPlant";
-import { prepareNearestStaggerBearing } from "./stagger-nearest/prepareNearestStaggerBearing";
+import { AutoMovieEngineMath, AutoMovieEngineVector3 } from "@automovie/engine";
+import { walkLegDorsal } from "../../locomotion/walkLegDorsal";
+import { prepareHumanFootSole } from "../../foot-support/prepareHumanFootSole";
+import {
+  prepareNearestStaggerBearing,
+} from "./stagger-nearest/prepareNearestStaggerBearing";
+import type { IStaggerDorsal } from "./prepare-stagger-dorsal/IStaggerDorsal";
+import type { PlantFoot } from "./prepare-stagger-dorsal/PlantFoot";
 
 /**
  * Prepare each planted foot's ankle dorsal limit by its share of the weight.
@@ -76,15 +80,3 @@ export function prepareStaggerDorsal(
     return { left: walkLegDorsal(1 - share), right: walkLegDorsal(share) };
   }
 }
-
-interface IStaggerDorsal {
-  place: Readonly<Record<AutoMovieHumanSide, PlantFoot>>;
-  read: (
-    pressure: IAutoMovieVector3,
-    feet: Readonly<Record<AutoMovieHumanSide, IStaggerDorsalFoot>>,
-  ) => Partial<Record<AutoMovieHumanSide, number>>;
-}
-
-type PlantFoot = (
-  placement: IAutoMovieMotionHumanFoot.IPlacement,
-) => IStaggerDorsalPlant;

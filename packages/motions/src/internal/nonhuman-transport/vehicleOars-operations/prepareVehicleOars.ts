@@ -1,11 +1,8 @@
 import { AutoMovieEngineMotionCycle, AutoMovieEngineMotionSampling } from "@automovie/engine";
-import type {
-  IAutoMovieMotionEntityPlan,
-  IAutoMovieMotionTrajectory,
-  IAutoMovieSpeedProfile,
-  IAutoMovieVehicle,
-} from "@automovie/interface";
+import type { IAutoMovieMotionEntityPlan, IAutoMovieMotionTrajectory, IAutoMovieSpeedProfile, IAutoMovieVehicle } from "@automovie/interface";
 import type { IPreparedVehicleOars } from "./IPreparedVehicleOars";
+import { prepareRhythm } from "./prepareVehicleOars-operations/prepareRhythm";
+import { prepareSlip } from "./prepareVehicleOars-operations/prepareSlip";
 
 /**
  * Prepare oars on a trajectory.
@@ -92,24 +89,4 @@ export function prepareVehicleOars<Link extends string>(
     }),
     instants,
   };
-}
-
-/**
- * Prepare the drive's ratio of a stroke at a stroke rate, the rate held inside
- * the rhythm's measured range.
- */
-function prepareRhythm(
-  table: IAutoMovieVehicle.IRhythm,
-): (rate: number) => number {
-  return (rate: number): number => {
-    const held: number = Math.min(Math.max(rate, table.minimum), table.maximum);
-    return table.slope * held + table.intercept;
-  };
-}
-
-/**
- * Prepare a sweep as a ratio of a slip, held in [0, 1].
- */
-function prepareSlip(slip: number): (angle: number) => number {
-  return (angle: number): number => Math.min(1, Math.max(0, angle / slip));
 }

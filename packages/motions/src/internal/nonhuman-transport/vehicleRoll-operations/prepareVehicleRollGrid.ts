@@ -5,6 +5,7 @@ import type { IPiece } from "./IPiece";
 import type { IPreparedVehicleRollGrid } from "./IPreparedVehicleRollGrid";
 import type { IVehicleRollSample } from "./IVehicleRollSample";
 import { sampleVehicleRollGrid } from "./sampleVehicleRollGrid";
+import { GAUSS } from "./prepareVehicleRollGrid-operations/GAUSS";
 
 /** Prepare the fixed quadrature points before deriving any wheel tracks. */
 export function prepareVehicleRollGrid(
@@ -68,14 +69,3 @@ export function prepareVehicleRollGrid(
     },
   };
 }
-
-/**
- * The 5-point Gauss–Legendre nodes on [−1, 1] and their weights.
- */
-const GAUSS: readonly (readonly [number, number])[] = [
-  [0, 128 / 225],
-  [-Math.sqrt(5 - 2 * Math.sqrt(10 / 7)) / 3, (322 + 13 * Math.sqrt(70)) / 900],
-  [Math.sqrt(5 - 2 * Math.sqrt(10 / 7)) / 3, (322 + 13 * Math.sqrt(70)) / 900],
-  [-Math.sqrt(5 + 2 * Math.sqrt(10 / 7)) / 3, (322 - 13 * Math.sqrt(70)) / 900],
-  [Math.sqrt(5 + 2 * Math.sqrt(10 / 7)) / 3, (322 - 13 * Math.sqrt(70)) / 900],
-];

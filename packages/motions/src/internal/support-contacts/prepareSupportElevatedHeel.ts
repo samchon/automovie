@@ -9,8 +9,6 @@ import {
 import type {
   IAutoMovieHumanoidSurfaces,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanPerformanceAim,
-  IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanSupport,
   IAutoMoviePose,
@@ -33,6 +31,7 @@ import { prepareHumanMaterialContactPoint } from "../material-contact/geometry/p
 import type { ISupportContactPlaced } from "./ISupportContactPlaced";
 import type { ISupportContactStance } from "./ISupportContactStance";
 import { supportContactOnFloor } from "./supportContactOnFloor";
+import type { IElevatedHeel } from "./IElevatedHeel";
 
 /** Bind one retained heel and its fixed receiving face before fitting stances. */
 export function prepareSupportElevatedHeel(
@@ -153,11 +152,4 @@ export function prepareSupportElevatedHeel(
         });
     },
   };
-}
-
-interface IElevatedHeel {
-  identity: number;
-  aim: IAutoMovieMotionHumanPerformanceAim.IResult;
-  /** Check a fitted posture, or the displayed entry when omitted. */
-  check(posture?: IAutoMovieMotionHumanPosture): void;
 }

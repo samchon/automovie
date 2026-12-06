@@ -3,10 +3,11 @@ import type {
   IAutoMovieMotionHumanProp,
 } from "@automovie/interface";
 import { prepareHumanObjectActiveTravel } from "./prepareHumanObjectActiveTravel";
+import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 
 /** Read a prop's latest travel per coupled degree, starting other degrees at rest. */
 export function prepareHumanObjectState(
-  self: IAutoMovieMotionHumanPerformanceState,
+  self: IHumanPerformanceState,
   prop: IAutoMovieMotionHumanProp,
 ): (t: number) => Record<string, number> {
   const travel: IAutoMovieMotionHumanPerformanceState.IPropState["travel"] =

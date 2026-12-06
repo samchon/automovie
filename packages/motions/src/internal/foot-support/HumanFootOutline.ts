@@ -76,13 +76,14 @@ export function HumanFootOutline(
   return out;
 }
 
+/** A side as it is spelled at the end of a socket's name, as in `heelLeft`. */
 type OfReadSide = "Left" | "Right";
 
 /**
  * The horizontal directions a round collider's outline is read along, every
  * 22.5 degrees.
  */
-const ROUND: readonly IAutoMovieVector3[] = Array.from(
+const ROUND_DIRECTIONS: readonly IAutoMovieVector3[] = Array.from(
   { length: 16 },
   (_: unknown, k: number): IAutoMovieVector3 => ({
     x: Math.cos((k * Math.PI) / 8),
@@ -106,12 +107,22 @@ function shapePoints(
 
   const first: IAutoMovieVector3 = solid.points[0]!;
   return shape.kind === "sphere"
-    ? round(first, solid.radius)
-    : [...round(solid.points[1]!, solid.radius), ...round(first, solid.radius)];
+    ? circlePoints(first, solid.radius)
+    : [
+        ...circlePoints(solid.points[1]!, solid.radius),
+        ...circlePoints(first, solid.radius),
+      ];
 }
 
-function round(middle: IAutoMovieVector3, radius: number): IAutoMovieVector3[] {
-  return ROUND.map((axis: IAutoMovieVector3): IAutoMovieVector3 =>
+/**
+ * A sphere's horizontal circle through its middle, read along
+ * `ROUND_DIRECTIONS`, world metres.
+ */
+function circlePoints(
+  middle: IAutoMovieVector3,
+  radius: number,
+): IAutoMovieVector3[] {
+  return ROUND_DIRECTIONS.map((axis: IAutoMovieVector3): IAutoMovieVector3 =>
     AutoMovieEngineVector3.add(
       middle,
       AutoMovieEngineVector3.scale(axis, radius),

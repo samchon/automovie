@@ -1,17 +1,8 @@
-import {
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineMotionTrajectory,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
-import type {
-  IAutoMovieQuaternion,
-  IAutoMovieRigidTransform,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import { AutoMovieEngineMotionSampling, AutoMovieEngineMotionTrajectory, AutoMovieEngineQuaternion, AutoMovieEngineRigidTransform, AutoMovieEngineVector3 } from "@automovie/engine";
+import type { IAutoMovieQuaternion, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
 import type { IHumanMountOffSupportsRead } from "./IHumanMountOffSupportsRead";
 import type { IHumanMountOffSupportsFrame } from "./IHumanMountOffSupportsFrame";
+import { HUMAN_MOUNT_OFF_SUPPORTS_STILL } from "./prepareHumanMountOffSupportsFrame-operations/HUMAN_MOUNT_OFF_SUPPORTS_STILL";
 
 /**
  * Keep a displayed pose in the material's coordinates until release. The
@@ -73,8 +64,3 @@ export function prepareHumanMountOffSupportsFrame(
     at: (t: number): IAutoMovieRigidTransform => t >= release ? end : at(t),
   };
 }
-
-/**
- * A stationary frame has neither linear nor angular motion.
- */
-const HUMAN_MOUNT_OFF_SUPPORTS_STILL: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };

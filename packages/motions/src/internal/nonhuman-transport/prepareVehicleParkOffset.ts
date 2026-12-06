@@ -1,5 +1,6 @@
 import { AutoMovieEngineKeyframeSearch, AutoMovieEngineMotionSampling } from "@automovie/engine";
 import type { IVehiclePark } from "./IVehiclePark";
+import type { IPark } from "./prepareVehicleParkOffset-operations/IPark";
 
 /**
  * The crank's total parking correction at an uncorrected angle. Completed
@@ -30,11 +31,4 @@ export function prepareVehicleParkOffset(
       ? park.after
       : park.before + park.delta * share((angle - park.start) / park.span);
   };
-}
-
-/** A park's ends, length and correction, prepared. */
-interface IPark extends IVehiclePark {
-  before: number;
-  after: number;
-  span: number;
 }

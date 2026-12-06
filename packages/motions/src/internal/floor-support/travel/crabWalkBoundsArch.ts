@@ -1,10 +1,8 @@
 import type { ICrabWalkBoundsBones } from "./ICrabWalkBoundsBones";
-import type {
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieAngleRange,
-} from "@automovie/interface";
+import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
+import { extension } from "./crab-walk-bounds-arch/extension";
 
 /**
  * The trunk's extension shared among its bones by the room each has (its
@@ -41,17 +39,4 @@ export function crabWalkBoundsArch(
         upperChest: [(-degrees * upperChest) / room, 0, 0],
       }
     : {};
-}
-
-/**
- * How far a bone extends, degrees.
- */
-function extension(
-  bone: ICrabWalkBoundsBones["bones"][number],
-): number {
-  const flexion: IAutoMovieAngleRange | null | undefined =
-    bone?.constraint?.flexion;
-  return flexion === null || flexion === undefined
-    ? 0
-    : Math.max(0, -flexion.min);
 }

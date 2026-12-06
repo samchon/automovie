@@ -14,7 +14,6 @@ import type {
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanEntryState,
-  IAutoMovieMotionHumanLieDown,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieQuaternion,
@@ -23,7 +22,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
-import { HUMAN_FOOT_BEARING } from "../../foot-support/HUMAN_FOOT_BEARING";
 import { HUMAN_MATERIAL_CONTACT_NORMAL } from "../../material-contact/geometry/HUMAN_MATERIAL_CONTACT_NORMAL";
 import type { IHumanMaterialContactFace } from "../../material-contact/geometry/IHumanMaterialContactFace";
 import type { IHumanMaterialContactSite } from "../../material-contact/geometry/IHumanMaterialContactSite";
@@ -53,6 +51,13 @@ import { prepareLieOnSurfaceFits } from "./prepareLieOnSurfaceFits";
 import type { ILieOnSurfaceSeatKey } from "./ILieOnSurfaceSeatKey";
 import { prepareLieOnSurfaceSeatKey } from "./prepareLieOnSurfaceSeatKey";
 import { lieOnSurfaceSite } from "./lieOnSurfaceSite";
+import { MARGIN } from "./motion-human-lie-on/MARGIN";
+import { BEHIND } from "./motion-human-lie-on/BEHIND";
+import type { IKey } from "./motion-human-lie-on/IKey";
+import type { IClock } from "./motion-human-lie-on/IClock";
+import type { IStage } from "./motion-human-lie-on/IStage";
+import { first } from "./motion-human-lie-on/first";
+import { near } from "./motion-human-lie-on/near";
 
 /**
  * The base plan of a transition between sitting on a raised surface's long
@@ -514,69 +519,4 @@ export function motionHumanLieOn<Instant extends string>(
     },
     base: rise ? { kind: "seated" } : { kind: "lying" },
   };
-}
-
-/**
- * The room left past the body's head and to either side on the surface,
- * metres: provisional, missing the margin people keep from a bed's edges.
- */
-const MARGIN: number = 0.05;
-
-/**
- * How far behind the seat's edge the hips sit when rising onto it, metres:
- * provisional, missing the seated depth of a person perched on a bed's edge.
- */
-const BEHIND: number = 0.15;
-
-/**
- * Whether a material bears.
- */
-function near(
-  bearing: IAutoMovieMotionHumanContactWindow.IMaterial | undefined,
-): bearing is IAutoMovieMotionHumanContactWindow.IMaterial {
-  return (
-    bearing !== undefined && Math.abs(bearing.clearance) <= HUMAN_FOOT_BEARING
-  );
-}
-
-/**
- * The one value of a reader of one channel.
- */
-function first(
-  read: (ratio: number) => number[],
-): (ratio: number) => number {
-  return (ratio: number): number => read(ratio)[0]!;
-}
-
-/**
- * One stage's clock: where it starts, seconds, and its ratio at a time.
- */
-interface IClock {
-  start: number;
-  ratio: (t: number) => number;
-}
-
-/**
- * One stage of the route: its clock, the root's heights at its two keys,
- * whether it lies at both, whether it leaves from the entry's lying height, and
- * its posture at a ratio.
- */
-interface IStage extends IClock {
-  from: number;
-  to: number;
-  lying: boolean;
-  left: boolean;
-  placed: (ratio: number) => IAutoMovieMotionHumanPosture;
-}
-
-/**
- * One key of the route: the body's tilt and joints, the heading they are
- * written under, the hips joint's world point and whether the body lies on
- * the surface there.
- */
-interface IKey {
-  pose: IAutoMovieMotionHumanLieDown.IPose;
-  yaw: number;
-  hips: IAutoMovieVector3;
-  lying: boolean;
 }

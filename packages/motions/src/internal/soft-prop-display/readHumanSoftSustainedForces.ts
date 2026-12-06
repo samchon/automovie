@@ -1,6 +1,5 @@
 import type {
   IAutoMovieMotionHumanPerformanceSoft,
-  IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanSustainedForce,
 } from "@automovie/interface";
 import { collectHumanGrips } from "../prop-custody/collectHumanGrips";
@@ -9,10 +8,11 @@ import {
 } from "../human-performance-reading/uniqueHumanPerformanceSoftHands";
 import { prepareHumanSoftGripLoad } from "./prepareHumanSoftGripLoad";
 import { readHumanSoftHeldAnchors } from "./readHumanSoftHeldAnchors";
+import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 
 /** Read the solved grip loads in prop and grip order for one-way display coupling. */
 export function readHumanSoftSustainedForces(
-  state: IAutoMovieMotionHumanPerformanceState,
+  state: IHumanPerformanceState,
 ): IAutoMovieMotionHumanSustainedForce[] {
   const out: IAutoMovieMotionHumanSustainedForce[] = [];
   for (const { prop, grips } of state.props) {

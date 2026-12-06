@@ -1,18 +1,7 @@
-import {
-  AutoMovieEngineAir,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
-import type {
-  IAutoMovieAffordance,
-  IAutoMovieMotionHumanProp,
-  IAutoMovieMotionHumanWaterPolo,
-  IAutoMovieMotionPropLaunch,
-  IAutoMovieQuaternion,
-  IAutoMovieRigidTransform,
-  IAutoMovieVector3,
-} from "@automovie/interface";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { AutoMovieEngineAir, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import type { IAutoMovieAffordance, IAutoMovieMotionHumanWaterPolo, IAutoMovieMotionPropLaunch, IAutoMovieQuaternion, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
+import { LEVEL } from "./readGoals-operations/LEVEL";
+import { invalidGoal } from "./readGoals-operations/invalidGoal";
 
 /** The direct goals of one placed ball, in flight order. */
 export function readGoals(
@@ -105,26 +94,4 @@ export function readGoals(
       });
   }
   return cues;
-}
-
-/**
- * Tolerance on the mouth's unit up axis for a level scoring plane, unitless
- * rounding.
- */
-const LEVEL: number = 1e-8;
-
-/**
- * A fixed aperture and a level frame give the rule its scoring plane.
- */
-function invalidGoal(
-  goal: IAutoMovieMotionHumanProp,
-): AutoMovieMotionHumanRefusal {
-  return new AutoMovieMotionHumanRefusal({
-    kind: "affordance",
-    axis: "goal",
-    value: goal.subject,
-    reason:
-      "a goal needs a fixed, upright mouth aperture at the waterline",
-    fix: "bind the goal as a fixed prop with its mouth facing into the field",
-  });
 }

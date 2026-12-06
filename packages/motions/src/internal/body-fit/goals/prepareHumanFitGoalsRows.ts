@@ -11,6 +11,8 @@ import { humanFitGoalsBounds } from "./humanFitGoalsBounds";
 import { humanFitGoalsDirections } from "./humanFitGoalsDirections";
 import { prepareHumanFitBalanceVelocities } from "../balance/prepareHumanFitBalanceVelocities";
 import { prepareHumanFitGoalsSlopes } from "./prepareHumanFitGoalsSlopes";
+import type { Equal } from "./prepare-human-fit-goals-rows/Equal";
+import { hold } from "./prepare-human-fit-goals-rows/hold";
 
 /**
  * The angle and centre equalities, appended using the row owner's builder.
@@ -96,29 +98,3 @@ export function prepareHumanFitGoalsRows(
       );
   };
 }
-
-/**
- * A value computed now, its refusal thrown where the value is read.
- */
-function hold<T>(compute: () => T): () => T {
-  try {
-    const value: T = compute();
-    return (): T => value;
-  } catch (refused) {
-    return (): T => {
-      throw refused;
-    };
-  }
-}
-
-/**
- * The row owner's equality builder.
- */
-type Equal = (
-  key: string,
-  f: (r: IHumanBodyFitRowsReading) => number,
-  goal: number,
-  coef: number[],
-  weight: number,
-  upper?: number,
-) => void;

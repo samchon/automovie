@@ -3,7 +3,6 @@ import type {
   IAutoMovieIntent,
   IAutoMovieIntentTiming,
   IAutoMovieMotionEvent,
-  IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanSegment,
   IAutoMovieScheduleAlignment,
   IAutoMovieScheduleCue,
@@ -17,13 +16,14 @@ import { preparePlaceHumanIntent } from "../action-placement/preparePlaceHumanIn
 import type { IHumanPlacedPrefix } from "../frame-composition/IHumanPlacedPrefix";
 import type { HumanMeetingIndex } from "../human-performance-reading/human-performance-meeting/HumanMeetingIndex";
 import { HUMAN_SCHEDULE_CUT_TOLERANCE } from "./HUMAN_SCHEDULE_CUT_TOLERANCE";
+import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 
 /**
  * Find a start whose planned event reaches the target clock. A bracket only
  * qualifies when its recomputed event meets the schedule tolerance.
  */
 export function prepareHumanScheduleAlignment(
-  self: IAutoMovieMotionHumanPerformanceState,
+  self: IHumanPerformanceState,
   intent: IAutoMovieIntent,
   instant: string,
   context: IAutoMovieScheduleAlignment,
@@ -143,7 +143,7 @@ export function prepareHumanScheduleAlignment(
 
 /** Measure a trial's lead and roll back the mutual timings it recorded. */
 function prepareLead(
-  self: IAutoMovieMotionHumanPerformanceState,
+  self: IHumanPerformanceState,
   intent: IAutoMovieIntent,
   instant: string,
   entries: readonly IAutoMovieScheduleEntry[],

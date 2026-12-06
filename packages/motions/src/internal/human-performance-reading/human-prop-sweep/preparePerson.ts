@@ -1,5 +1,5 @@
 import { AutoMovieEngineBoneIndex, AutoMovieEngineRigidTransform } from "@automovie/engine";
-import type { IAutoMovieMotionHumanPerformanceState, IAutoMovieMotionHumanSegment, IAutoMovieResolvedBones, AutoMovieHumanoidBone, IAutoMovieRigidTransform, IAutoMovieVector3, IAutoMovieProjectileFirstContact, IAutoMovieMotionHumanPropFlight } from "@automovie/interface";
+import type { IAutoMovieMotionHumanSegment, IAutoMovieResolvedBones, AutoMovieHumanoidBone, IAutoMovieRigidTransform, IAutoMovieVector3, IAutoMovieProjectileFirstContact, IAutoMovieMotionHumanPropFlight } from "@automovie/interface";
 import { prepareHumanCollidersDistanceToSegment } from "../../collider-distance/prepareHumanCollidersDistanceToSegment";
 import { prepareHumanCollidersNearest } from "../../collider-distance/prepareHumanCollidersNearest";
 import { prepareHumanPerformanceBones } from "../prepareHumanPerformanceBones";
@@ -16,6 +16,7 @@ import type { Surface as HumanPropSweepCollidersSurface } from "../../prop-conta
 import type { ISurface as IHumanPropSweepCollidersSurface } from "../../prop-contact/human-prop-sweep-colliders/ISurface";
 import { preparePointVelocity } from "../../prop-contact/human-prop-sweep-colliders/preparePointVelocity";
 import { prepareSeparating } from "../../prop-contact/human-prop-sweep-colliders/prepareSeparating";
+import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
 
 /**
  * A person's collider, read on their displayed bones without the hands that
@@ -23,7 +24,7 @@ import { prepareSeparating } from "../../prop-contact/human-prop-sweep-colliders
  * them out of reach.
  */
 export function preparePerson(
-  self: IAutoMovieMotionHumanPerformanceState,
+  self: IHumanPerformanceState,
   person: IAutoMovieMotionHumanSegment.IPerson,
   approaches: readonly IHumanPropCatchHandsApproach[],
   radius: number | undefined,

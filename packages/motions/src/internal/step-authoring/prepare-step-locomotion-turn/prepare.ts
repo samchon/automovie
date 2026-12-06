@@ -5,7 +5,7 @@ import { AutoMovieMotionHumanPosture } from "../../../posture/AutoMovieMotionHum
 import { prepareHumanFootSockets } from "../../foot-support/prepareHumanFootSockets";
 
 import { admitStepMovingOpening } from "./admitStepMovingOpening";
-import { SIDES as PREPARE_STEP_LOCOMOTION_TURN_SIDES } from "./SIDES";
+import { SIDES } from "../../bone-symmetry/SIDES";
 import { fail as prepareStepLocomotionTurnFail } from "./fail";
 import type { IAnchor as IPrepareStepLocomotionTurnAnchor } from "./IAnchor";
 
@@ -31,7 +31,7 @@ export function prepare(
       reason: "the first leg does not continue in the direction of the displayed travel",
       fix: "start along the incoming travel before the corner or enter the turn from rest",
     });
-  const plants: AutoMovieHumanSide[] = PREPARE_STEP_LOCOMOTION_TURN_SIDES.filter(
+  const plants: AutoMovieHumanSide[] = SIDES.filter(
     (side): boolean => entry.feet[side].planted,
   );
   if (plants.length === 0)

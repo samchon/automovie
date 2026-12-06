@@ -1,11 +1,11 @@
 import type { HumanWeaponGirthGirthRadii } from "./HumanWeaponGirthGirthRadii";
-import type { IHumanWeaponGirthLegRadiiBody } from "./IHumanWeaponGirthLegRadiiBody";
+import type {
+  IHumanWeaponGirthLegRadiiBody,
+} from "./IHumanWeaponGirthLegRadiiBody";
+import {
+  FOOT_RADIUS_SHARE,
+} from "./human-weapon-girth-leg-radii/FOOT_RADIUS_SHARE";
 
-/*
- * The girths of a striking limb's capsules: the radii a shown leg's and a shown
- * arm's tapered capsules carry at their joints, and a capsule's radius at a
- * share of its axis.
- */
 /**
  * A shown leg's girths at its joints, metres, as its tapered capsules' radii:
  * the thigh narrows from its own radius at the hip to the shank's at the
@@ -26,9 +26,3 @@ export function humanWeaponGirthLegRadii(
     [foot, foot],
   ];
 }
-
-/**
- * The foot capsule's radius as a share of the ankle height (provisional: half
- * the foot's depth).
- */
-const FOOT_RADIUS_SHARE: number = 0.5;

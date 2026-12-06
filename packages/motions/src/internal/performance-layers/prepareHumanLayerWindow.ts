@@ -2,7 +2,6 @@ import type {
   AutoMovieMotionHumanChannel,
   IAutoMovieMotionHumanLayer,
   IAutoMovieMotionHumanLayerWholeFilm,
-  IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanPreparedTrack,
   IAutoMovieMotionHumanRefusal,
@@ -17,13 +16,14 @@ import { createHumanLayerInstants } from "./createHumanLayerInstants";
 import { readHumanPerformanceInstant } from "./readHumanPerformanceInstant";
 import { FADE as HUMAN_SEGMENT_CLOCK_FADE } from "../action-placement/human-segment-clock/FADE";
 import { stream as humanSkillStream } from "../striking-timing/human-skill/stream";
+import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 
 /**
  * Place a layer and refuse overlap with held channels. A whole-film track
  * reaching the film end remains visible at the terminal sample.
  */
 export function prepareHumanLayerWindow(
-  self: IAutoMovieMotionHumanPerformanceState,
+  self: IHumanPerformanceState,
   person: IAutoMovieMotionHumanSegment.IPerson,
   scheduled:
     | IAutoMovieMotionHumanLayer.IScheduled

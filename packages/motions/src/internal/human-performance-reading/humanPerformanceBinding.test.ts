@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanPerformer,
   IAutoMovieMotionHumanProp,
 } from "@automovie/interface";
@@ -12,11 +11,8 @@ import {
 import { humanFixtureBody } from "../../../../../test/src/features/internal/fixtures/humanFixtureBody";
 import { standingPerformanceState } from "../../../../../test/src/features/internal/fixtures/standingPerformanceState";
 import { assert, test } from "../../../../../test/src/support/unit";
-import {
-  findHumanAnchor,
-  findHumanPerson,
-} from "../action-placement";
 import { solve as humanPerformanceHitsSolve } from "../human-hit-resolution/human-performance-hits/solve";
+import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 
 test("binds each displayed person in constant work and preserves request order", async () => {
   const body = await humanFixtureBody("m-average");
@@ -117,10 +113,10 @@ test("keeps the first prop position and resolves the last declaration", async ()
 
 test("does not prepare human hit geometry when no sources resolve a hit", async () => {
   const { state } = await standingPerformanceState();
-  const person: IAutoMovieMotionHumanPerformanceState["people"][number] = state.people[0]!;
+  const person: IHumanPerformanceState["people"][number] = state.people[0]!;
   const { body } = person.performer;
   let regionReads: number = 0;
-  const withoutSources: IAutoMovieMotionHumanPerformanceState = {
+  const withoutSources: IHumanPerformanceState = {
     ...state,
     people: [
       {
@@ -143,27 +139,4 @@ test("does not prepare human hit geometry when no sources resolve a hit", async 
   };
   assert.deepEqual(humanPerformanceHitsSolve(withoutSources), []);
   assert.equal(regionReads, 0);
-});
-
-test("resolves the collections supplied by a structural performance view", async () => {
-  const { state } = await standingPerformanceState();
-  const person: IAutoMovieMotionHumanPerformanceState["people"][number] = state.people[0]!;
-  const wave: IAutoMovieMotionHumanPerformanceState.IPlacedSubject = {
-    ...person.segments[0]!,
-    id: "wave",
-    subject: "actor",
-  };
-  const latest: typeof wave = { ...wave, offset: 1 };
-  const guest: typeof person = {
-    ...person,
-    performer: { ...person.performer, subject: "guest" },
-  };
-  const view: IAutoMovieMotionHumanPerformanceState = {
-    ...state,
-    anchors: [wave, latest],
-    people: [guest],
-  };
-  assert.equal(findHumanAnchor(view, "wave"), latest);
-  assert.equal(findHumanPerson(view, "guest"), guest);
-  assert.equal(findHumanPerson(view, "actor"), undefined);
 });

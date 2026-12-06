@@ -1,20 +1,12 @@
-import type { IAutoMovieMotionHumanPerformanceState, IAutoMovieMotionHumanSegment } from "@automovie/interface";
+import type { IAutoMovieMotionHumanSegment } from "@automovie/interface";
 
-import type { IHumanPerformanceIndex } from "./IHumanPerformanceIndex";
-import { getHumanPerformanceIndex } from "./getHumanPerformanceIndex";
+import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 
-/** Count primary and riding occurrences visible to one state. */
+/** Count the primary and riding occurrences of an action placed for a person. */
 export function countPlacedHumanActionOccurrences(
-  state: IAutoMovieMotionHumanPerformanceState,
+  state: Pick<IHumanPerformanceState, "index">,
   person: IAutoMovieMotionHumanSegment.IPerson,
   id: string,
 ): number {
-  const index: IHumanPerformanceIndex | undefined =
-    getHumanPerformanceIndex(state);
-  if (index !== undefined)
-    return index.actions.get(person)?.occurrences.get(id) ?? 0;
-  let count: number = 0;
-  for (const segment of person.segments) if (segment.id === id) ++count;
-  for (const overlay of person.overlays) if (overlay.id === id) ++count;
-  return count;
+  return state.index.actions.get(person)?.occurrences.get(id) ?? 0;
 }

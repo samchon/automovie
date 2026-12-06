@@ -9,9 +9,7 @@ import type {
   IAutoMovieMotionLeggedFailure,
   IAutoMovieMotionTrajectory,
 } from "@automovie/interface";
-import { type ILeggedTableReading } from "../leggedTable-operations/ILeggedTableReading";
 import { type ILeggedTableSlot } from "../leggedTable-operations/ILeggedTableSlot";
-import { readLeggedTableRange } from "../leggedTable-operations/readLeggedTableRange";
 import { readLeggedTableStrides } from "../leggedTable-operations/readLeggedTableStrides";
 import { prepareLeggedTableDuties } from "../leggedTable-operations/prepareLeggedTableDuties";
 import { readLeggedTableLead } from "../leggedTable-operations/readLeggedTableLead";
@@ -20,6 +18,13 @@ import { prepareLeggedTableCall } from "../leggedTable-operations/prepareLeggedT
 import type { ILeggedStride } from "./ILeggedStride";
 import type { ILeggedStridesProps } from "./ILeggedStridesProps";
 import { LEGGED_STRIDE_LIMIT } from "./LEGGED_STRIDE_LIMIT";
+import type { ILeggedStrideBlend } from "./ILeggedStrideBlend";
+import type { ILeggedStridePeriods } from "./ILeggedStridePeriods";
+import type { ILeggedStrideReaders } from "./ILeggedStrideReaders";
+import type { ILeggedStrideShift } from "./ILeggedStrideShift";
+import { prepareLeggedStrideAdmit } from "./prepareLeggedStrideAdmit";
+import { prepareLeggedStrideDeparture } from "./prepareLeggedStrideDeparture";
+import { shiftLeggedStride } from "./shiftLeggedStride";
 
 /**
  * Divides the trajectory into gait strides by speed, cue and lead.
@@ -67,20 +72,20 @@ export function planLeggedStrides<Gait extends string, Effector extends string>(
       : gaits.indexOf(reading.table.backward);
   // Each gait's stride clock, departure and footfall row for each lead,
   // prepared once.
-  const readers: IReaders[] = [];
+  const readers: ILeggedStrideReaders[] = [];
   for (const gait of gaits) {
     const duties: ReturnType<typeof prepareLeggedTableDuties> =
       prepareLeggedTableDuties(reading, gait);
-    if (typeof duties !== "function") return duties;
+    if (!duties.success) return duties;
     readers.push({
       clock: clock(gait),
-      departure: prepareDeparture(reading, gait),
+      departure: prepareLeggedStrideDeparture(reading, gait),
       rows: {
-        left: prepareLeggedTableRow(reading, gait, "left", duties),
-        right: prepareLeggedTableRow(reading, gait, "right", duties),
+        left: prepareLeggedTableRow(reading, gait, "left", duties.value),
+        right: prepareLeggedTableRow(reading, gait, "right", duties.value),
       },
       leaded: readLeggedTableLead(reading, gait),
-      admit: prepareAdmit(reading, gait),
+      admit: prepareLeggedStrideAdmit(reading, gait),
     });
   }
   function clock(gait: Gait): IAutoMovieMotionCycle.IPlannedDistance {
@@ -115,7 +120,7 @@ export function planLeggedStrides<Gait extends string, Effector extends string>(
   let cued: boolean = false;
   // The place in the order of the gait the speed last called for.
   let automatic: number = 0;
-  let blend: IBlend | undefined;
+  let blend: ILeggedStrideBlend | undefined;
   let t: number = profile.start;
   for (let n: number = 0; n < LEGGED_STRIDE_LIMIT; ++n) {
     const state: IAutoMovieMotionTrajectory.IState = trajectory.at(t);
@@ -149,7 +154,7 @@ export function planLeggedStrides<Gait extends string, Effector extends string>(
           ? cuePlaces[cue]!
           : called(state.speed, automatic);
     const gait: Gait = gaits[place]!;
-    const prepared: IReaders = readers[place]!;
+    const prepared: ILeggedStrideReaders = readers[place]!;
     // A gait of the table's order is the one the speed calls from next.
     if (place < order.length) automatic = place;
     const lead: IAutoMovieMotionLegged.Lead = prepared.leaded
@@ -177,11 +182,11 @@ export function planLeggedStrides<Gait extends string, Effector extends string>(
       // across the change is timed in seconds, not in either clock's turns.
       const before: number = previous.cycle.period(t);
       const after: number = cycle.period(t);
-      const periods: IPeriods =
+      const periods: ILeggedStridePeriods =
         before !== Infinity && after !== Infinity
           ? { from: before, to: after }
           : { from: 1, to: 1 };
-      const chosen: IShift = shift(
+      const chosen: ILeggedStrideShift = shiftLeggedStride(
         previous.slots,
         target,
         changed,
@@ -312,220 +317,5 @@ export function planLeggedStrides<Gait extends string, Effector extends string>(
     feasible: null,
     reason: `the trajectory takes more than ${LEGGED_STRIDE_LIMIT} strides`,
     fix: "plan a shorter trajectory or a faster one",
-  };
-}
-
-/**
- * How far into its first stride a departure from a stand begins, in turns:
- * so far that the first foot to move lifts at the start. In a symmetrical
- * gait that foot is a fore, the reference fore when it is one, as dressage
- * horses always moved off from the halt with a forelimb (Argue and Clayton,
- * "A preliminary study of transitions between the walk and trot in dressage
- * horses", Acta Anatomica 146:179-182, 1993); in a leaded gait it is the
- * trailing hind, which lands first in the stride, as a horse starts a gallop
- * from a hindlimb (Bertram and Gutmann, "Motions of the running horse and
- * cheetah revisited", J R Soc Interface 6:549-559, 2009).
- */
-function prepareDeparture<Gait extends string, Effector extends string>(
-  reading: ILeggedTableReading<Gait, Effector>,
-  gait: Gait,
-): (slots: readonly ILeggedTableSlot[]) => number {
-  if (!reading.quadruped)
-    return (slots: readonly ILeggedTableSlot[]): number =>
-      slots.reduce(
-        (earliest: number, slot: ILeggedTableSlot): number =>
-          Math.min(earliest, slot.touchdown + slot.duty - 1),
-        Infinity,
-      );
-  const limbs: readonly { pair: string }[] = reading.table.limbs;
-  // The hinds of a leaded gait, whose earliest touchdown moves first, or
-  // the reference fore of a symmetrical one.
-  const hinds: number[] = [];
-  limbs.forEach((limb: { pair: string }, e: number): void => {
-    if (limb.pair === "hind") hinds.push(e);
-  });
-  const leaded: boolean = readLeggedTableLead(reading, gait);
-  const fore: number = limbs.findIndex(
-    (limb: { pair: string }): boolean => limb.pair === "fore",
-  );
-  return (slots: readonly ILeggedTableSlot[]): number => {
-    let first: number = fore;
-    if (leaded) {
-      first = -1;
-      for (const e of hinds)
-        if (first < 0 || slots[e]!.touchdown < slots[first]!.touchdown)
-          first = e;
-    }
-    return slots[first]!.touchdown + slots[first]!.duty - 1;
-  };
-}
-
-/** A gait's stride clock, departure and footfall row for each lead. */
-interface IReaders {
-  clock: IAutoMovieMotionCycle.IPlannedDistance;
-  departure: (slots: readonly ILeggedTableSlot[]) => number;
-  rows: Record<
-    IAutoMovieMotionLegged.Lead,
-    (speed: number) => ILeggedTableSlot[]
-  >;
-  /** Whether the gait is leaded. */
-  leaded: boolean;
-  /** The gait's admission of a stride's state. */
-  admit: (
-    state: IAutoMovieMotionTrajectory.IState,
-    cue: number,
-  ) => IAutoMovieMotionLeggedFailure | null;
-}
-
-/** A change in progress: the feet's old places and their new touchdowns. */
-interface IBlend {
-  start: number;
-  strides: number;
-  from: ILeggedTableSlot[];
-  to: number[];
-}
-
-/** Seconds per turn of the old and the new gait's clocks at a boundary. */
-interface IPeriods {
-  from: number;
-  to: number;
-}
-
-/** The chosen stride shift and each foot's new touchdown. */
-interface IShift {
-  sigma: number;
-  touchdowns: number[];
-}
-
-/**
- * A gait the stride can take at its speed: a speed above the gait's rows is
- * refused, and one below them only while the trajectory speeds up from or slows
- * to a stop, or in the slowest ordered gait or the backward gait, whose
- * stride keeps its length at a slow walk or a slow rein-back.
- */
-function prepareAdmit<Gait extends string, Effector extends string>(
-  reading: ILeggedTableReading<Gait, Effector>,
-  gait: Gait,
-): (
-  state: IAutoMovieMotionTrajectory.IState,
-  cue: number,
-) => IAutoMovieMotionLeggedFailure | null {
-  const range: IAutoMovieMotionLegged.IRange = readLeggedTableRange(
-    reading,
-    gait,
-  );
-  // The slowest ordered gait and the backward gait keep their stride length
-  // at a slow speed.
-  const slow: boolean =
-    gait === reading.table.order[0] || gait === reading.table.backward;
-  return (
-    state: IAutoMovieMotionTrajectory.IState,
-    cue: number,
-  ): IAutoMovieMotionLeggedFailure | null => {
-    const above: boolean = state.speed > range.maximum! * (1 + 1e-9);
-    const below: boolean =
-      state.speed < range.minimum! && state.acceleration === 0 && !slow;
-    if (!above && !below) return null;
-    return {
-      success: false,
-      axis: cue >= 0 ? `cues[${cue}].gait` : "trajectory.speed",
-      value: cue >= 0 ? gait : state.speed,
-      feasible: range,
-      reason: `the ${gait} covers ${range.minimum} to ${range.maximum} m/s at this body, and the trajectory moves at ${state.speed} m/s`,
-      fix:
-        cue >= 0
-          ? "command a gait whose range holds the trajectory's speed there, or change the trajectory's speed"
-          : "slow the trajectory to the table's fastest gait",
-    };
-  };
-}
-
-/**
- * The stride shift `σ` and each foot's new touchdown copy across a change:
- * the shift nearest zero within half a stride that keeps every foot's swing
- * across the change between the two gaits' steady swings, or else the one
- * that strays least from them. A change of lead alone keeps `σ` at 0, and a
- * change a cue times keeps the `forced` shift that ends the old stride at the
- * cue's start, choosing only the touchdown copies.
- */
-function shift(
-  from: readonly ILeggedTableSlot[],
-  to: readonly ILeggedTableSlot[],
-  changed: boolean,
-  forced: number | undefined,
-  periods: IPeriods,
-): IShift {
-  // The swing across the change for a shift and a new touchdown copy,
-  // seconds: from the old lift-off, `touchdown + duty` turns of the old
-  // clock into the old stride, to the new touchdown, `touchdown` turns of
-  // the new clock after the boundary at `1 + sigma` old turns.
-  function swing(e: number, sigma: number, touchdown: number): number {
-    return (
-      touchdown * periods.to -
-      (from[e]!.touchdown + from[e]!.duty - 1 - sigma) * periods.from
-    );
-  }
-  // Each gait's steady swing, seconds: its stride less its stance.
-  function steady(e: number): [number, number] {
-    return [
-      (1 - from[e]!.duty) * periods.from,
-      (1 - to[e]!.duty) * periods.to,
-    ];
-  }
-  function stray(e: number, sigma: number, touchdown: number): number {
-    const [a, b]: [number, number] = steady(e);
-    const value: number = swing(e, sigma, touchdown);
-    return Math.max(0, Math.min(a, b) - value, value - Math.max(a, b));
-  }
-  function best(e: number, sigma: number): number {
-    let chosen: number = to[e]!.touchdown;
-    for (const whole of [-1, 1]) {
-      const copy: number = to[e]!.touchdown + whole;
-      const a: number = stray(e, sigma, copy);
-      const b: number = stray(e, sigma, chosen);
-      if (
-        a < b ||
-        (a === b &&
-          Math.abs(copy - from[e]!.touchdown) <
-            Math.abs(chosen - from[e]!.touchdown))
-      )
-        chosen = copy;
-    }
-    return chosen;
-  }
-  const candidates: number[] = [forced ?? 0];
-  if (changed && forced === undefined)
-    from.forEach((_: ILeggedTableSlot, e: number): void => {
-      for (const whole of [-1, 0, 1]) {
-        // The swing grows by one old period per turn of shift.
-        const natural: number = swing(e, 0, to[e]!.touchdown + whole);
-        for (const bound of steady(e)) {
-          const sigma: number = (bound - natural) / periods.from;
-          if (Math.abs(sigma) <= 0.5) candidates.push(sigma);
-        }
-      }
-    });
-  let sigma: number = 0;
-  let worst: number = Infinity;
-  for (const candidate of candidates) {
-    const value: number = Math.max(
-      ...from.map((_: ILeggedTableSlot, e: number): number =>
-        stray(e, candidate, best(e, candidate)),
-      ),
-    );
-    if (
-      value < worst - 1e-12 ||
-      (Math.abs(value - worst) <= 1e-12 &&
-        Math.abs(candidate) < Math.abs(sigma))
-    ) {
-      worst = value;
-      sigma = candidate;
-    }
-  }
-  return {
-    sigma,
-    touchdowns: from.map((_: ILeggedTableSlot, e: number): number =>
-      best(e, sigma),
-    ),
   };
 }

@@ -22,6 +22,7 @@ import { prepareHipJoints } from "../../rider-placement/equestrian/prepareHipJoi
 import { kneelPlace } from "./kneelPlace";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import { prepareKneelTrailingFoot } from "./prepareKneelTrailingFoot";
+import type { SolveKind } from "./solve-kneel-keys/SolveKind";
 
 /**
  * Solve the key states.
@@ -187,8 +188,3 @@ export function solveKneelKeys(
     ),
   };
 }
-
-/**
- * The alternatives of `SolveKind`'s site.
- */
-type SolveKind = "one" | "both" | "sitBack";

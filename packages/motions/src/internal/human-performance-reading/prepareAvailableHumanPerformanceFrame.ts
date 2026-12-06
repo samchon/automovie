@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanSegment,
 } from "@automovie/interface";
 import {
@@ -9,10 +8,11 @@ import type { IHumanFrame } from "./IHumanFrame";
 import { prepareReadHumanFrame } from "../frame-composition/prepareReadHumanFrame";
 import type { HumanPerformanceFrameReader } from "./HumanPerformanceFrameReader";
 import type { HumanReadRefusalAxis } from "./HumanReadRefusalAxis";
+import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 
 /** The displayed frame after any placement a time read demands. */
 export function prepareAvailableHumanPerformanceFrame(
-  self: IAutoMovieMotionHumanPerformanceState,
+  self: IHumanPerformanceState,
   person: IAutoMovieMotionHumanSegment.IPerson,
   axis?: HumanReadRefusalAxis,
   met?: number,

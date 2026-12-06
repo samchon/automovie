@@ -3,10 +3,10 @@ import type { IAutoMovieMotionHumanPropReader, IAutoMovieMotionFrameTargetSite, 
 
 import { fastenAffordance } from "./fastenAffordance";
 import { fastenSite as prepareHumanFastenGeometryFastenSite } from "./fastenSite";
-import { UP as PREPARE_HUMAN_FASTEN_GEOMETRY_UP } from "./UP";
 import { outward as prepareHumanFastenGeometryOutward } from "./outward";
 import { OPPOSITION as PREPARE_HUMAN_FASTEN_GEOMETRY_OPPOSITION } from "./OPPOSITION";
-import { IDENTITY as IPrepareHumanFastenGeometryDENTITY } from "./IDENTITY";
+import { ORIGIN } from "../../reference-frames/ORIGIN";
+import { UP } from "../../reference-frames/UP";
 
 /** Bind the two named face centres to the same rigid slider-owned box. */
 export function flatButtonIndex(
@@ -25,7 +25,7 @@ export function flatButtonIndex(
     fastenAffordance(axis, target, "both faces must name the same box and ride its slider", "bind both surfaces to the slider's box part");
   const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
     box.transform.rotation,
-    PREPARE_HUMAN_FASTEN_GEOMETRY_UP,
+    UP,
   );
   const plus: boolean = AutoMovieEngineVector3.dot(prepareHumanFastenGeometryOutward(thumb), normal) >= 0;
   const anchor = AutoMovieEnginePhysics.preparePhysicalShapeSurfaceAnchor(
@@ -37,7 +37,7 @@ export function flatButtonIndex(
   ] as const) {
     const out: IAutoMovieVector3 = AutoMovieEngineVector3.scale(normal, sign);
     if (AutoMovieEngineVector3.dot(prepareHumanFastenGeometryOutward(face), out) < PREPARE_HUMAN_FASTEN_GEOMETRY_OPPOSITION ||
-        AutoMovieEngineVector3.distance(face.frame.translation, anchor(IPrepareHumanFastenGeometryDENTITY, out).point) >
+        AutoMovieEngineVector3.distance(face.frame.translation, anchor(ORIGIN, out).point) >
           AutoMovieEngineFilmTolerance.REFINEMENT)
       fastenAffordance(axis, face.id, "the sites must point out from the centres of the two broad faces", "place them on the box's opposite local Y faces");
   }

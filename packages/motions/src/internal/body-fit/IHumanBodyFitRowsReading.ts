@@ -1,8 +1,6 @@
-import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
-
-import type { IHumanFitBalanceReading } from "./balance/IHumanFitBalanceReading";
 import type { IHumanFitGoalsReading } from "./goals/IHumanFitGoalsReading";
 import type { IHumanFloorReadingReading } from "../floor-support/IHumanFloorReadingReading";
+import type { IReading2 } from "./i-human-body-fit-rows-reading/IReading2";
 
 /**
  * A posture's reading for a fit, with its balance when the fit keeps one.
@@ -10,16 +8,3 @@ import type { IHumanFloorReadingReading } from "../floor-support/IHumanFloorRead
 export type IHumanBodyFitRowsReading = IHumanFloorReadingReading &
   IHumanFitGoalsReading &
   IReading2;
-
-interface IReading2 {
-  /**
-   * Exact source clinical posture used for this reading's resolution/FK; kept
-   * unchanged while current Jacobian and final result consume it.
-   */
-  written: IAutoMovieMotionHumanPosture;
-
-  /**
-   * Requested base-of-support reading on these same bones.
-   */
-  balance?: IHumanFitBalanceReading;
-}

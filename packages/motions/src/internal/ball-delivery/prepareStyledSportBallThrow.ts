@@ -7,39 +7,17 @@ import type {
   IAutoMoviePhysicalShapeSphere,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
+import type {
+  AutoMovieMotionHumanThrowing,
+} from "../../sport/AutoMovieMotionHumanThrowing";
+import type { IStyledSportBallThrow } from "./IStyledSportBallThrow";
 import {
   AutoMovieMotionHumanCustody,
   AutoMovieMotionHumanFrame,
 } from "../../authoring";
 import { AutoMovieMotionHumanRefusal } from "../../law";
-import type { AutoMovieMotionHumanThrowing } from "../../sport/AutoMovieMotionHumanThrowing";
-import type { IStyledSportBallThrow } from "./IStyledSportBallThrow";
-
-/** The delivery's displayed wrist landmark and clock. */
-interface IDelivery {
-  /** Wrist relative to the shoulder, in arm lengths. +X points outward. */
-  wrist: IAutoMovieVector3;
-  elevation: number;
-  deliver: number;
-}
-
-// Provisional screen blocking for planted deliveries. The high and low
-// landmarks and the elevation choices follow the existing sports-ball rows.
-// https://github.com/samchon/automovie/issues/3232
-const DELIVERY: Readonly<Record<IStyledSportBallThrow["style"], IDelivery>> = {
-  overarm: {
-    wrist: { x: 0.41, y: 0.25, z: 0.44 },
-    elevation: 20,
-    deliver: 0.65,
-  },
-  underarm: {
-    wrist: { x: 0.27, y: -0.68, z: 0.36 },
-    elevation: 40,
-    deliver: 0.60,
-  },
-  toss: { wrist: { x: 0.23, y: -0.39, z: 0.42 }, elevation: 50, deliver: 0.50 },
-};
+import type { IDelivery } from "./prepare-styled-sport-ball-throw/IDelivery";
+import { DELIVERY } from "./prepare-styled-sport-ball-throw/DELIVERY";
 
 /** Compose a planted sport-ball delivery from a style and an aim point. */
 export function prepareStyledSportBallThrow(

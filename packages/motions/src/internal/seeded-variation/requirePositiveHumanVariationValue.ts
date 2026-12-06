@@ -4,7 +4,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
  * Refuses a duration that is not positive on its axis.
  */
 export function requirePositiveHumanVariationValue(axis: string, value: number): void {
-  if (!(value > 0))
+  if (value <= 0)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis,

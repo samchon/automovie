@@ -5,7 +5,6 @@ import {
   AutoMovieEnginePlanarGeometry,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
-  type IAutoMovieEngineRefusal,
 } from "@automovie/engine";
 import type {
   IAutoMovieArticulatedRig,
@@ -17,6 +16,8 @@ import type {
   IAutoMovieVehicle,
 } from "@automovie/interface";
 import type { AutoMovieMotionVehicle } from "../../entity/AutoMovieMotionVehicle";
+import { UP } from "../reference-frames/UP";
+import { refuseImprintContact } from "./imprint-refusal/refuseImprintContact";
 
 /** Bind each authored section to the placed tyre at its pressing instant. */
 export function prepareVehicleImprint<Link extends string>(
@@ -48,29 +49,30 @@ export function prepareVehicleImprint<Link extends string>(
   let previous: number = plan.start;
   for (const [index, { start, end, wheel, load, outline }] of props.contacts.entries()) {
     const prefix: string = `contacts[${index}]`;
-    if (!(start >= previous && start >= 0 && start < plan.end))
-      return refuse(
+    if (start < previous || start < 0 || start >= plan.end)
+      return refuseImprintContact(
         `${prefix}.start`,
         start,
         "Begin each ordered section inside the drive.",
       );
-    if (!(end > start && end <= plan.end))
-      return refuse(
+    if (end <= start || end > plan.end)
+      return refuseImprintContact(
         `${prefix}.end`,
         end,
         "End each section after its start and within the drive.",
       );
-    if (!(load >= 0))
-      return refuse(`${prefix}.load`, load, "Use a nonnegative normal load.");
+    if (load < 0)
+      return refuseImprintContact(`${prefix}.load`, load, "Use a nonnegative normal load.");
     const joint: IAutoMovieArticulatedRig.IBone<Link>["joint"] | undefined =
       bones.get(wheel)?.joint;
     const radius: number | undefined = wheels.get(wheel);
     if (
-      !(radius !== undefined && radius > 0) ||
+      radius === undefined ||
+      radius <= 0 ||
       (joint?.type !== "continuous" && joint?.type !== "revolute") ||
       !cycles.has(`spin:${wheel}`)
     )
-      return refuse(`${prefix}.wheel`, index, "Name one of this drive's road wheels.");
+      return refuseImprintContact(`${prefix}.wheel`, index, "Name one of this drive's road wheels.");
     if (yielding && load > 0 && !loaded.has(wheel))
       loaded.set(wheel, AutoMovieEngineVector3.normalize(joint.axis));
     previous = start;
@@ -103,8 +105,8 @@ export function prepareVehicleImprint<Link extends string>(
       );
       const length: number = AutoMovieEngineVector3.length(up);
       const prefix: string = `contacts[${index}]`;
-      if (!(length > 0))
-        return refuse(
+      if (length === 0)
+        return refuseImprintContact(
           `${prefix}.wheel`,
           length,
           "Place the wheel on its tread, with its axle off vertical.",
@@ -117,8 +119,8 @@ export function prepareVehicleImprint<Link extends string>(
       const height: number =
         ground.sample?.(tread.x, tread.z).height ?? ground.height(tread.x, tread.z);
       const gap: number = tread.y - height;
-      if (!(Math.abs(gap) <= AutoMovieEngineFilmTolerance.RIGID))
-        return refuse(
+      if (Math.abs(gap) > AutoMovieEngineFilmTolerance.RIGID)
+        return refuseImprintContact(
           `${prefix}.ground`,
           gap,
           "Set the displayed tyre tread on the original road.",
@@ -132,7 +134,7 @@ export function prepareVehicleImprint<Link extends string>(
           })),
         )
       )
-        return refuse(
+        return refuseImprintContact(
           `${prefix}.outline`,
           index,
           "Enclose the displayed tyre tread at the section's start.",
@@ -141,13 +143,3 @@ export function prepareVehicleImprint<Link extends string>(
   }
   return AutoMovieEngineGroundImprint.prepare({ ground, material, contacts });
 }
-
-function refuse(
-  axis: string,
-  value: number,
-  fix: string,
-): IAutoMovieEngineRefusal<"contact"> {
-  return { success: false, type: "contact", axis, value, feasible: null, fix };
-}
-
-const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };

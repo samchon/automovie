@@ -1,5 +1,4 @@
 import {
-  AutoMovieEngineBoneIndex,
   AutoMovieEnginePhysics,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
@@ -22,6 +21,8 @@ import { preparePoseBones } from "./preparePoseBones";
 import { prepareResolveHumanPosture } from "./prepareResolveHumanPosture";
 import { frameBones as humanHandFrameBones } from "../hand-placement/human-hand/frameBones";
 import { prepareFrame as humanHandPrepareFrame } from "../hand-placement/human-hand/prepareFrame";
+import { HAND } from "./prepare-hand-reach/HAND";
+import { HAND_BONE } from "./prepare-hand-reach/HAND_BONE";
 
 /**
  * How far a hand laid at a world rotation reaches past one of its own surfaces
@@ -117,59 +118,3 @@ export function prepareHandReach(
     };
   };
 }
-
-/**
- * A hand's wrist bone, by the side.
- */
-const HAND_BONE: Readonly<Record<AutoMovieHumanSide, number>> = {
-  left: AutoMovieEngineBoneIndex.leftHand,
-  right: AutoMovieEngineBoneIndex.rightHand,
-};
-
-/**
- * The bones of a hand: the wrist and the fifteen bones of the digits, by the
- * side.
- */
-const HAND: Readonly<
-  Record<
-    AutoMovieHumanSide,
-    Readonly<Partial<Record<AutoMovieHumanoidBone, true>>>
-  >
-> = {
-  left: {
-    leftHand: true,
-    leftThumbMetacarpal: true,
-    leftThumbProximal: true,
-    leftThumbDistal: true,
-    leftIndexProximal: true,
-    leftIndexIntermediate: true,
-    leftIndexDistal: true,
-    leftMiddleProximal: true,
-    leftMiddleIntermediate: true,
-    leftMiddleDistal: true,
-    leftRingProximal: true,
-    leftRingIntermediate: true,
-    leftRingDistal: true,
-    leftLittleProximal: true,
-    leftLittleIntermediate: true,
-    leftLittleDistal: true,
-  },
-  right: {
-    rightHand: true,
-    rightThumbMetacarpal: true,
-    rightThumbProximal: true,
-    rightThumbDistal: true,
-    rightIndexProximal: true,
-    rightIndexIntermediate: true,
-    rightIndexDistal: true,
-    rightMiddleProximal: true,
-    rightMiddleIntermediate: true,
-    rightMiddleDistal: true,
-    rightRingProximal: true,
-    rightRingIntermediate: true,
-    rightRingDistal: true,
-    rightLittleProximal: true,
-    rightLittleIntermediate: true,
-    rightLittleDistal: true,
-  },
-};

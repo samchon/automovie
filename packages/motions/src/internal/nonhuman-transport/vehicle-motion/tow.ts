@@ -1,109 +1,13 @@
-import {
-  AutoMovieEngineMotionFrame,
-  AutoMovieEngineMotionTrajectory,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
-import type {
-  IAutoMovieEntity,
-  IAutoMovieIntegrateMotionTrajectory,
-  IAutoMovieJoint,
-  IAutoMovieMotionEntityPlan,
-  IAutoMovieMotionEntityReader,
-  IAutoMovieMotionPose,
-  IAutoMovieMotionVehicleDrive,
-  IAutoMovieMotionVehicleDriveFailure,
-  IAutoMovieQuaternion,
-  IAutoMovieRigidTransform,
-  IAutoMovieVector3,
-  IAutoMovieVehicle,
-} from "@automovie/interface";
-import { admitVehicleLinks, type IVehicleRole } from "../vehicleAdmission";
+import { AutoMovieEngineMotionFrame, AutoMovieEngineMotionTrajectory, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import type { IAutoMovieEntity, IAutoMovieIntegrateMotionTrajectory, IAutoMovieMotionEntityPlan, IAutoMovieMotionEntityReader, IAutoMovieMotionPose, IAutoMovieMotionVehicleDrive, IAutoMovieMotionVehicleDriveFailure, IAutoMovieQuaternion, IAutoMovieRigidTransform, IAutoMovieVector3, IAutoMovieVehicle } from "@automovie/interface";
+import { admitVehicleLinks } from "../vehicleAdmission";
 import { readVehicleWheelRestFrames, prepareVehicleWheelTravel } from "../vehicleWheels";
-
-/** A lever's reach, its turn from rest and the reach's change per unit rise. */
-interface ILift {
-  /** The horizontal distance from the pivot to the coupling, metres. */
-  reach: number;
-
-  /** The turn from rest about the root's `X` that lifts the coupling, radians. */
-  pitch: number;
-
-  /** The reach's change per metre the site rises over the pivot. */
-  climb: number;
-}
-
-/** A wheel and its lateral offset from its axle's centre, metres. */
-interface IWheelOffset<Link extends string> {
-  wheel: IAutoMovieVehicle.IWheel<Link>;
-  offset: number;
-
-  /** Its spin joint's value for an unwrapped angle, degrees. */
-  travel: (degrees: number) => number;
-
-  /** Where its roll stands among the integrated values. */
-  slot: number;
-}
-
-/** The links a towed sheet names, with the joint types their roles take. */
-function roles<Link extends string>(
-  sheet: IAutoMovieVehicle.ITowed<Link>,
-): IVehicleRole<Link>[] {
-  const list: IVehicleRole<Link>[] = sheet.wheels.map(
-    (
-      wheel: IAutoMovieVehicle.IWheel<Link>,
-      i: number,
-    ): IVehicleRole<Link> => ({
-      link: wheel.spin,
-      field: `vehicle.wheels[${i}].spin`,
-      types: TURNING,
-    }),
-  );
-  if (sheet.front !== undefined) {
-    list.push({
-      link: sheet.front.turn,
-      field: "vehicle.front.turn",
-      types: ["revolute"],
-    });
-    if (sheet.front.pitch !== undefined)
-      list.push({
-        link: sheet.front.pitch,
-        field: "vehicle.front.pitch",
-        types: ["revolute"],
-      });
-    sheet.front.wheels.forEach(
-      (wheel: IAutoMovieVehicle.IWheel<Link>, i: number): void => {
-        list.push({
-          link: wheel.spin,
-          field: `vehicle.front.wheels[${i}].spin`,
-          types: TURNING,
-        });
-      },
-    );
-  }
-  return list;
-}
-
-/** A joint's axis; a revolute joint's, `+X` for any other. */
-function axis(joint: IAutoMovieJoint): IAutoMovieVector3 {
-  return joint.type === "revolute" ? joint.axis : { x: 1, y: 0, z: 0 };
-}
-
-/** A refusal at a field. */
-function refuse(
-  axis: string,
-  value: unknown,
-  reason: string,
-  fix: string,
-): IAutoMovieMotionVehicleDriveFailure {
-  return { success: false, axis, value, feasible: null, reason, fix };
-}
-
-/** Joint types a wheel's spin turns on. */
-const TURNING: readonly string[] = ["continuous", "revolute"];
-
-/** Degrees per radian. */
-const DEGREES: number = 180 / Math.PI;
+import type { ILift } from "./tow-operations/ILift";
+import type { IWheelOffset } from "./tow-operations/IWheelOffset";
+import { roles } from "./tow-operations/roles";
+import { axis } from "./tow-operations/axis";
+import { refuse } from "./tow-operations/refuse";
+import { DEGREES } from "./tow-operations/DEGREES";
 
 /**
  * Trail a towed vehicle behind the entity that draws it: a cart behind a

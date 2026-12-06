@@ -1,8 +1,9 @@
 import type { IAutoMovieAffordance } from "@automovie/interface";
 
 /**
- * The swing a tread hangs from: the first independent hinge up the tread's
- * chain of `rides`, past the iron's level, which follows the swing.
+ * The swing a tread hangs from: the topmost independent hinge up the tread's
+ * chain of `rides`. The walk passes the iron's level, a hinge that follows the
+ * swing, and the stirrup leather, a slider, and stops at any other kind.
  * Parameter affordances: The mount's contacts.
  * Parameter tread: The tread's contact id.
  * Returns: The swing hinge, or undefined for a tread that does not hang.
@@ -11,36 +12,18 @@ export function prepareMountHangSwing(
   affordances: readonly IAutoMovieAffordance[],
   tread: string,
 ): IAutoMovieAffordance | undefined {
-  let found: IAutoMovieAffordance | undefined = articulation(
-    affordances,
-    declared(affordances, tread)?.rides,
-  );
-  while (
-    found !== undefined &&
-    (found.follows !== undefined || articulation(affordances, found.rides))
-  )
-    found = articulation(affordances, found.rides);
+  let found: IAutoMovieAffordance | undefined;
+  let id: string | undefined = affordances.find(
+    (a: IAutoMovieAffordance): boolean => a.id === tread,
+  )?.rides;
+  while (id !== undefined) {
+    const carrier: IAutoMovieAffordance | undefined = affordances.find(
+      (a: IAutoMovieAffordance): boolean => a.id === id,
+    );
+    if (carrier?.kind === "hinge") {
+      if (carrier.follows === undefined) found = carrier;
+    } else if (carrier?.kind !== "slider") break;
+    id = carrier.rides;
+  }
   return found;
-}
-
-/**
- * A named hinge, or undefined for any other or missing affordance.
- */
-function articulation(
-  affordances: readonly IAutoMovieAffordance[],
-  id: string | undefined,
-): IAutoMovieAffordance | undefined {
-  const found: IAutoMovieAffordance | undefined =
-    id === undefined ? undefined : declared(affordances, id);
-  return found?.kind === "hinge" ? found : undefined;
-}
-
-/**
- * The affordance first declared under an id.
- */
-function declared(
-  affordances: readonly IAutoMovieAffordance[],
-  id: string,
-): IAutoMovieAffordance | undefined {
-  return affordances.find((a: IAutoMovieAffordance): boolean => a.id === id);
 }

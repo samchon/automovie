@@ -37,7 +37,7 @@ export function prepareAuthoredHumanTrunkBow<Instant extends string>(
     props.phases.influence(props),
   );
   const body: IAutoMovieMotionHumanActionContext["body"] = context.body;
-  if (!(props.angle > 0))
+  if (props.angle <= 0)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "angle",

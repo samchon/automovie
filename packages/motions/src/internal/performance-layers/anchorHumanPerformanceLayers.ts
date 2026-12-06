@@ -10,13 +10,14 @@ import { readHumanPerformanceInstant } from "./readHumanPerformanceInstant";
 import { createHumanLayerInstants } from "./createHumanLayerInstants";
 import { findHumanLayer } from "./findHumanLayer";
 import { readHumanLayerAnchors } from "./readHumanLayerAnchors";
+import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 
 /**
  * Preplace anchors that use film seconds or declared cue tracks. Windows that
  * depend on actions keep empty cue lists until those actions are placed.
  */
 export function anchorHumanPerformanceLayers(
-  self: IAutoMovieMotionHumanPerformanceState,
+  self: IHumanPerformanceState,
 ): readonly IAutoMovieMotionHumanPerformanceState.ILayersOf[] {
   const layered: IAutoMovieMotionHumanPerformanceState.ILayersOf[] = [];
   for (const { subject, layers } of self.layered) {
@@ -56,7 +57,7 @@ export function anchorHumanPerformanceLayers(
 
 /** Read a preplacement boundary from film seconds, declared cues, or its default. */
 function early(
-  self: IAutoMovieMotionHumanPerformanceState,
+  self: IHumanPerformanceState,
   at: AutoMovieMotionHumanScheduledInstant | undefined,
   absent: number | undefined,
 ): number | undefined {

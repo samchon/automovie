@@ -13,6 +13,12 @@ import type {
 } from "@automovie/interface";
 
 import { turnHumanPosture } from "./turnHumanPosture";
+import type {
+  ISelected,
+} from "./prepare-assemble-selected-human-posture/ISelected";
+import type {
+  IDirect,
+} from "./prepare-assemble-selected-human-posture/IDirect";
 
 /** Assemble the root, turned goals and only the joints a track writes. */
 export function prepareAssembleSelectedHumanPosture(
@@ -63,20 +69,4 @@ export function prepareAssembleSelectedHumanPosture(
       ...(base === undefined ? {} : { base }),
     };
   };
-}
-
-interface ISelected extends Omit<
-  IAutoMovieMotionHumanPosture.IAssembled,
-  "pose"
-> {
-  /** The root and clamped direct joints of the selected bones. */
-  pose: IAutoMoviePose;
-}
-
-/**
- * A bone of the body and its index.
- */
-interface IDirect {
-  bone: IAutoMovieBone["bone"];
-  index: number;
 }

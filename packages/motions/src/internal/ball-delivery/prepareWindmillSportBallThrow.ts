@@ -1,7 +1,3 @@
-import {
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionFrameTarget,
@@ -15,7 +11,10 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
+import {
+  AutoMovieEngineRigidTransform,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import {
   AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanBase,
@@ -29,8 +28,14 @@ import {
   AutoMovieMotionHumanReach,
   AutoMovieMotionHumanTrunk,
 } from "../../authoring";
-import { portableHumanPropSphere } from "../prop-contact/portableHumanPropSphere";
+import {
+  portableHumanPropSphere,
+} from "../prop-contact/portableHumanPropSphere";
 import { AutoMovieMotionHumanRefusal } from "../../law";
+import type {
+  IWindmillSportBallThrow,
+} from "./prepare-windmill-sport-ball-throw/IWindmillSportBallThrow";
+import type { Instant } from "./prepare-windmill-sport-ball-throw/Instant";
 
 /**
  * Compose a one-revolution delivery, lead-foot loading and a shallow launch.
@@ -294,28 +299,3 @@ export function prepareWindmillSportBallThrow(
     };
   }
 }
-
-/** A staged windmill delivery of a rigid sports ball from ground support. */
-interface IWindmillSportBallThrow {
-  /** The hand entering with sole custody of the ball. */
-  side: AutoMovieHumanSide;
-  /** The held sports ball. */
-  ball: string;
-  /** Lead-foot travel along the entered heading, metres. */
-  stride: number;
-  /** World point ahead of the pitcher through which the ball's centre passes. */
-  target: IAutoMovieVector3;
-}
-
-type Instant =
-  | "start"
-  | "windup"
-  | "front"
-  | "apex"
-  | "plant"
-  | "drag"
-  | "low"
-  | "release"
-  | "through"
-  | "follow"
-  | "end";

@@ -36,6 +36,7 @@ import { readHumanScheduleProximity } from "./readHumanScheduleProximity";
 import { finish as humanPerformanceOverlaysFinish } from "../human-performance-reading/human-performance-overlays/finish";
 import { cutHolds as humanPerformanceContactsCutHolds } from "../human-contact-windows/human-performance-contacts/cutHolds";
 import { instants as humanHitTrackInstants } from "../human-hit-resolution/human-hit-track/instants";
+import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 
 /**
  * Place a performance on the film clock with scoped timing demand. Report
@@ -46,7 +47,7 @@ import { instants as humanHitTrackInstants } from "../human-hit-resolution/human
  * Returns: The resolved schedule.
  */
 export function resolveHumanPerformanceSchedule(
-  self: IAutoMovieMotionHumanPerformanceState,
+  self: IHumanPerformanceState,
   input: IAutoMovieMotionHumanPerformance.IInput,
   meetings: HumanMeetingIndex,
 ): IAutoMovieSchedule {
@@ -67,13 +68,13 @@ export function resolveHumanPerformanceSchedule(
       // A read of a person whose actions a later part of an open group
       // holds places that part first, through the resolver's demand;
       // the previous timing's demand comes back after a nested one.
-      const outer: IAutoMovieMotionHumanPerformanceState["demand"] =
+      const outer: IHumanPerformanceState["demand"] =
         self.demand;
-      const outerHorizon: IAutoMovieMotionHumanPerformanceState["horizon"] =
+      const outerHorizon: IHumanPerformanceState["horizon"] =
         self.horizon;
-      const outerAnchored: IAutoMovieMotionHumanPerformanceState["demandAnchor"] =
+      const outerAnchored: IHumanPerformanceState["demandAnchor"] =
         self.demandAnchor;
-      const outerMeeting: IAutoMovieMotionHumanPerformanceState["meeting"] =
+      const outerMeeting: IHumanPerformanceState["meeting"] =
         self.meeting;
       self.demand = context.demand;
       self.horizon = context.horizon;
@@ -215,8 +216,8 @@ function prepareAdditionalDisplay(
 
 /** Offer placed layer anchors as cue tracks to the resolver. */
 function cuedLayers(
-  self: IAutoMovieMotionHumanPerformanceState,
-): IAutoMovieMotionHumanPerformanceState["cues"] {
+  self: IHumanPerformanceState,
+): IHumanPerformanceState["cues"] {
   const cues: Record<string, readonly IAutoMovieScheduleCue[]> = {};
   for (const anchor of readHumanLayerAnchors(self, true))
     cues[anchor] = findHumanLayer(self, anchor)!.cues!;

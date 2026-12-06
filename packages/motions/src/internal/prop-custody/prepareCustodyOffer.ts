@@ -17,6 +17,8 @@ import { prepareHumanLevelTrack } from "../prepared-tracks/prepareHumanLevelTrac
 import {
   prepareAlignHumanHandSurface,
 } from "../hand-kinematics/prepareAlignHumanHandSurface";
+import { UP } from "../reference-frames/UP";
+import { FORWARD as AHEAD } from "../reference-frames/FORWARD";
 
 /**
  * Keep the held prop upright, using its actual grip offset to orient the offer
@@ -66,6 +68,3 @@ interface ICustodyOffer {
   level: IAutoMovieMotionHumanPreparedLevel;
 }
 
-const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
-
-const AHEAD: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };

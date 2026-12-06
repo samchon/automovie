@@ -1,4 +1,3 @@
-import { AutoMovieEngineHingedArmSwivel } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
@@ -6,7 +5,6 @@ import type {
   IAutoMovieMotionHumanResolveHumanPosture,
   IAutoMovieResolvedBones,
   IAutoMovieSwivelNear,
-  IAutoMovieSwivelSeed,
 } from "@automovie/interface";
 
 import type { IHumanPoseBones } from "./IHumanPoseBones";
@@ -15,6 +13,12 @@ import { preparePoseBones } from "./preparePoseBones";
 import { prepareResolveHumanPosture } from "./prepareResolveHumanPosture";
 import type { IPrepareSupportHeldFramesHeldFrames } from "../locomotion/IPrepareSupportHeldFramesHeldFrames";
 import type { IPrepareSupportHeldLegsReader } from "../locomotion/IPrepareSupportHeldLegsReader";
+import { LEFT } from "./prepare-support-held-legs/LEFT";
+import { RIGHT } from "./prepare-support-held-legs/RIGHT";
+import type { Seeds } from "./prepare-support-held-legs/Seeds";
+import { near } from "./prepare-support-held-legs/near";
+import type { Between } from "./prepare-support-held-legs/Between";
+import { prepareTurned } from "./prepare-support-held-legs/prepareTurned";
 
 /**
  * A reader of the lowest collider of a support interval's held legs as their
@@ -83,63 +87,4 @@ export function prepareSupportHeldLegs(
       });
     },
   };
-}
-
-/**
- * The limbs' seeds a resolve reports.
- */
-type Seeds = IAutoMovieMotionHumanResolveHumanPosture.ISeeded["seeds"];
-
-/**
- * A leg's bones, whose colliders its floor lift clears.
- */
-const LEFT: readonly AutoMovieHumanoidBone[] = [
-  "leftUpperLeg",
-  "leftLowerLeg",
-  "leftFoot",
-  "leftToes",
-];
-
-const RIGHT: readonly AutoMovieHumanoidBone[] = [
-  "rightUpperLeg",
-  "rightLowerLeg",
-  "rightFoot",
-  "rightToes",
-];
-
-/**
- * The continuation of a leg's seed.
- */
-function near(
-  seed: IAutoMovieSwivelSeed | null | undefined,
-): IAutoMovieSwivelNear | undefined {
-  return seed === null || seed === undefined
-    ? undefined
-    : {
-        branch: seed.branch,
-        swivel: seed.swivel,
-        tolerance: AutoMovieEngineHingedArmSwivel.RESOLUTION,
-      };
-}
-
-/**
- * A leg's swivel the shorter way round on its ends' common branch; a leg whose
- * ends differ in branch, or lack a seed, is swept as before.
- */
-type Between = ((w: number) => IAutoMovieSwivelNear) | undefined;
-
-function prepareTurned(
-  from: IAutoMovieSwivelNear | undefined,
-  to: IAutoMovieSwivelNear | undefined,
-): Between {
-  if (from === undefined || to === undefined || from.branch !== to.branch)
-    return undefined;
-  const { branch, swivel } = from;
-  const turn: number = to.swivel - swivel;
-  const delta: number = turn - 360 * Math.round(turn / 360);
-  return (w: number): IAutoMovieSwivelNear => ({
-    branch,
-    swivel: swivel + w * delta,
-    tolerance: AutoMovieEngineHingedArmSwivel.RESOLUTION,
-  });
 }

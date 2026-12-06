@@ -3,6 +3,9 @@ import type {
   IAutoMovieMotionClock,
   IAutoMovieMotionHumanContactWindow,
 } from "@automovie/interface";
+import type {
+  BasePlantPart,
+} from "./read-striking-advance-plants/BasePlantPart";
 
 /** Read the lead and rear foot support windows on the authored phrase clock. */
 export function readStrikingAdvancePlants(
@@ -34,5 +37,3 @@ export function readStrikingAdvancePlants(
     plant(leadFoot, ratio("stroke"), stay ? 1 : ratio("relax")),
   ];
 }
-
-type BasePlantPart = "leftFoot" | "rightFoot";

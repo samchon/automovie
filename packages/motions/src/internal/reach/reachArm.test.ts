@@ -18,7 +18,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { captureRefusal } from "../../../../../test/src/features/internal/captureRefusal";
+import { captureRefusal } from "../../../../../test/src/support/motions/captureRefusal";
 import { humanFixtureBody } from "../../../../../test/src/features/internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../../../../test/src/features/internal/motionActionContext";
 import { preparedCurve } from "../../../../../test/src/features/internal/prepared/preparedCurve";

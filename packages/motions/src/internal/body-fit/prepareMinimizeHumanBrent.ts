@@ -1,4 +1,6 @@
 import type { IMinimizeHumanBrentMinimum } from "./IMinimizeHumanBrentMinimum";
+import { GOLDEN } from "./prepare-minimize-human-brent/GOLDEN";
+import { ROOT_EPSILON } from "./prepare-minimize-human-brent/ROOT_EPSILON";
 /**
  * The least of a function of one variable on an interval, by Brent's method:
  * golden-section search safeguarding successive parabolic interpolation, the
@@ -102,13 +104,3 @@ export function prepareMinimizeHumanBrent(
     return { at: x, value: fx };
   };
 }
-
-/**
- * The golden section's smaller share, `(3 − √5) / 2`.
- */
-const GOLDEN: number = (3 - Math.sqrt(5)) / 2;
-
-/**
- * The square root of the machine precision, the method's relative tolerance.
- */
-const ROOT_EPSILON: number = Math.sqrt(Number.EPSILON);

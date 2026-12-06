@@ -1,11 +1,7 @@
-import type {
-  AutoMovieHumanSide,
-  IAutoMovieMotionHumanActionPlan,
-  IAutoMovieMotionHumanBody,
-} from "@automovie/interface";
-
+import type { AutoMovieHumanSide, IAutoMovieMotionHumanActionPlan, IAutoMovieMotionHumanBody } from "@automovie/interface";
 import { prepareHumanArmSwing } from "../arm-trajectory/swing/prepareHumanArmSwing";
 import { transformPosture } from "./human-support-carry/transformPosture";
+import { SIDES } from "./prepareSwungArms-operations/SIDES";
 
 /**
  * A plan whose arms, written as joints with no hand goal, swing out by the
@@ -34,8 +30,3 @@ export function prepareSwungArms(
     ...transformPosture(plan, (posture) => swing(posture)),
   };
 }
-
-/**
- * The two arms.
- */
-const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];

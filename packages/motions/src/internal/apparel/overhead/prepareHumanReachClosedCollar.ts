@@ -2,7 +2,6 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanReach,
-  IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
 import { joinHumanParts } from "../../part-composition/joinHumanParts";
@@ -11,6 +10,7 @@ import { AutoMovieMotionHumanCustody } from "../../../authoring/AutoMovieMotionH
 import type { IHumanClosedCollarCourse as ICollarCourse } from "./IHumanClosedCollarCourse";
 import type { IHumanThreadMeasure } from "./IHumanThreadMeasure";
 import { prepareHumanClosedCollarCourse as course } from "../hands/prepareHumanClosedCollarCourse";
+import { ORIGIN } from "../../reference-frames/ORIGIN";
 
 /** Lower a closed rigid collar over a stationary head and wear it at release. */
 export function prepareHumanReachClosedCollar<Instant extends string>(
@@ -24,7 +24,7 @@ export function prepareHumanReachClosedCollar<Instant extends string>(
     AutoMovieMotionHumanCustody.share(context, {
       phases,
       prop: garment,
-      frame: { type: "world", transform: IDENTITY },
+      frame: { type: "world", transform: ORIGIN },
       holders: [{ side: held!.hand, site: held!.site, end: "end" as Instant }],
       path: [
         { time: "start" as Instant, pose: route.entry },
@@ -42,8 +42,3 @@ export function prepareHumanReachClosedCollar<Instant extends string>(
     }),
   ]);
 }
-
-const IDENTITY: IAutoMovieRigidTransform = {
-  position: { x: 0, y: 0, z: 0 },
-  rotation: { x: 0, y: 0, z: 0, w: 1 },
-};

@@ -5,7 +5,6 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanLimb,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanPosture,
   IAutoMovieQuaternion,
@@ -13,6 +12,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { HUMAN_POSTURE_LIMBS as LIMBS } from "../body-kinematics/HUMAN_POSTURE_LIMBS";
 import type { IInput as IPrepareInstancePostureInput } from "./prepare-instance-posture/IInput";
 import type { Reader as PrepareInstancePostureReader } from "./prepare-instance-posture/Reader";
 
@@ -131,13 +131,3 @@ export function prepareInstancePosture<Body extends object>(
     return { ...source, root, yaw: source.yaw + turn, limbs };
   };
 }
-
-/**
- * Limbs whose world goals follow a rigid instance.
- */
-const LIMBS: readonly AutoMovieHumanLimb[] = [
-  "leftArm",
-  "rightArm",
-  "leftLeg",
-  "rightLeg",
-];

@@ -4,16 +4,12 @@ import type {
   IAutoMovieMotionHumanCrawl,
   IAutoMovieVector3,
   AutoMovieHumanSide,
-  IAutoMovieHumanLimbGoal,
-  IAutoMovieMotionHumanFoot,
 } from "@automovie/interface";
 import { prepareCrawlHipsOverKnees } from "./prepareCrawlHipsOverKnees";
 import {
   prepareHumanFramePoint,
 } from "../../reference-frames/prepareHumanFramePoint";
-import type { ICrawlTuckedFoot } from "./ICrawlTuckedFoot";
-import { prepareHumanFootAt } from "./prepareHumanFootAt";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { prepareLeg } from "./crawl-kneeling/prepareLeg";
 
 /**
  * The posture on hands and knees with each limb at a place and the hips' middle
@@ -93,23 +89,5 @@ export function crawlKneeling(
     };
     if (!palms) return legged;
     return laid(legged, { left: at.leftHand, right: at.rightHand });
-  };
-}
-
-/** A tucked foot travels with its knee and keeps its contact geometry. */
-function prepareLeg(
-  tuck: ICrawlTuckedFoot,
-  place: ReturnType<ReturnType<typeof prepareHumanFootAt>>,
-  contact: IAutoMovieVector3,
-): (knee: IAutoMovieVector3) => IAutoMovieHumanLimbGoal {
-  return (knee: IAutoMovieVector3): IAutoMovieHumanLimbGoal => {
-    const placement: IAutoMovieMotionHumanFoot.IPlacement =
-      place(AutoMovieEngineVector3.add(knee, tuck.offset));
-    return {
-      point: placement.ankle,
-      rotation: placement.rotation,
-      bend: knee,
-      contact: { ...contact },
-    };
   };
 }

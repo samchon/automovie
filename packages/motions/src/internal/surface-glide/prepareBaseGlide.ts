@@ -1,37 +1,8 @@
-import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineGravity,
-  AutoMovieEngineMotionPath,
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineMotionTrajectory,
-  AutoMovieEngineMotionVehicle,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3 as Vector,
-} from "@automovie/engine";
-import type {
-  AutoMovieHumanSide,
-  IAutoMovieAffordance,
-  IAutoMovieHumanLimbGoal,
-  IAutoMovieMotionEvent,
-  IAutoMovieMotionFrameSample,
-  IAutoMovieMotionFrameTargetSite,
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanBase,
-  IAutoMovieMotionHumanContactWindow,
-  IAutoMovieMotionHumanFoot,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanPreparedPart,
-  IAutoMovieQuaternion,
-  IAutoMovieRigidTransform,
-  IAutoMovieSpeedProfile,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import { AutoMovieEngineFilmTolerance, AutoMovieEngineGravity, AutoMovieEngineMotionPath, AutoMovieEngineMotionSampling, AutoMovieEngineMotionTrajectory, AutoMovieEngineMotionVehicle, AutoMovieEngineQuaternion, AutoMovieEngineRigidTransform, AutoMovieEngineVector3 as Vector } from "@automovie/engine";
+import type { AutoMovieHumanSide, IAutoMovieAffordance, IAutoMovieHumanLimbGoal, IAutoMovieMotionEvent, IAutoMovieMotionFrameSample, IAutoMovieMotionFrameTargetSite, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanBase, IAutoMovieMotionHumanContactWindow, IAutoMovieMotionHumanFoot, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanPreparedPart, IAutoMovieQuaternion, IAutoMovieRigidTransform, IAutoMovieSpeedProfile, IAutoMovieVector3 } from "@automovie/interface";
 import { SURFACE_GLIDE_BRAKE } from "./SURFACE_GLIDE_BRAKE";
 import { SURFACE_GLIDE_ACQUIRE } from "./SURFACE_GLIDE_ACQUIRE";
-import {
-  prepareLiveHumanLegGoal as prepareHumanLegGoal,
-} from "../pool-transitions/prepareLiveHumanLegGoal";
+import { prepareLiveHumanLegGoal as prepareHumanLegGoal } from "../pool-transitions/prepareLiveHumanLegGoal";
 import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
@@ -40,10 +11,15 @@ import { prepareHipJoints } from "../rider-placement/equestrian/prepareHipJoints
 import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";
 import { prepareExternalHumanFrame } from "../reference-frames/prepareExternalHumanFrame";
 import { contact as humanSupportFrameContact } from "../carrier-support/human-support-frame/contact";
-
-const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
-const FORWARD: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
-const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
+import { UP } from "./prepareBaseGlide-operations/UP";
+import { FORWARD } from "./prepareBaseGlide-operations/FORWARD";
+import { SIDES } from "./prepareBaseGlide-operations/SIDES";
+import { ACROSS } from "./prepareBaseGlide-operations/ACROSS";
+import { midpoint } from "./prepareBaseGlide-operations/midpoint";
+import { placed } from "./prepareBaseGlide-operations/placed";
+import { firstFrame } from "./prepareBaseGlide-operations/firstFrame";
+import { parameter } from "./prepareBaseGlide-operations/parameter";
+import type { IStroke } from "./prepareBaseGlide-operations/IStroke";
 
 /**
  * Prepare the board or bilateral runner stance from the declared contacts.
@@ -470,48 +446,4 @@ export function prepareBaseGlide<Instant extends string>(
       limbs: { leftLeg: goal("left", left), rightLeg: goal("right", right) },
     };
   }
-}
-
-const ACROSS: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };
-
-function midpoint(a: IAutoMovieRigidTransform, b: IAutoMovieRigidTransform): IAutoMovieRigidTransform {
-  return {
-    position: Vector.scale(Vector.add(a.position, b.position), 0.5),
-    rotation: AutoMovieEngineQuaternion.prepareSlerp(a.rotation, b.rotation)(
-      0.5,
-    ),
-  };
-}
-
-function placed(site: IAutoMovieRigidTransform, socket: IAutoMovieVector3): IAutoMovieMotionHumanFoot.IPlacement {
-  return {
-    ankle: Vector.subtract(
-      site.position,
-      AutoMovieEngineQuaternion.rotateVector(site.rotation, socket),
-    ),
-    rotation: site.rotation,
-  };
-}
-
-function firstFrame(sample: AutoMovieEngineMotionPath.ISample): IAutoMovieRigidTransform {
-  return { position: sample.point, rotation: sample.rotation };
-}
-
-function parameter(axis: string, value: unknown, fix: string): AutoMovieMotionHumanRefusal {
-  return new AutoMovieMotionHumanRefusal({
-    kind: "parameter",
-    axis,
-    value,
-    reason: "the glide inputs do not fit its path or clock",
-    fix,
-  });
-}
-
-interface IStroke {
-  side: AutoMovieHumanSide;
-  start: number;
-  middle: number;
-  end: number;
-  outRate: number;
-  returnRate: number;
 }

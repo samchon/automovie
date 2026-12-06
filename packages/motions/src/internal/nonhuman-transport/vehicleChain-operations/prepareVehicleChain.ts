@@ -1,13 +1,5 @@
 import { AutoMovieEngineKeyframeSearch, AutoMovieEngineMotionCycle } from "@automovie/engine";
-import type {
-  IAutoMovieEntity,
-  IAutoMovieJoint,
-  IAutoMovieMotionEntityPlan,
-  IAutoMovieMotionTrajectory,
-  IAutoMovieMotionVehicleDrive,
-  IAutoMovieMotionVehicleDriveFailure,
-  IAutoMovieVehicle,
-} from "@automovie/interface";
+import type { IAutoMovieEntity, IAutoMovieJoint, IAutoMovieMotionEntityPlan, IAutoMovieMotionTrajectory, IAutoMovieMotionVehicleDrive, IAutoMovieMotionVehicleDriveFailure, IAutoMovieVehicle } from "@automovie/interface";
 import type { IVehiclePark } from "../IVehiclePark";
 import type { IVehicleWindow } from "../IVehicleWindow";
 import { findVehicleCrossings } from "../findVehicleCrossings";
@@ -16,13 +8,12 @@ import { mergeVehicleWindows } from "../mergeVehicleWindows";
 import { prepareMonotoneInverse } from "../prepareMonotoneInverse";
 import { prepareVehicleParkOffset } from "../prepareVehicleParkOffset";
 import { readOrderedMonotoneInverses } from "../readOrderedMonotoneInverses";
-import {
-  type IPreparedVehicleRoll,
-  sampleVehicleRollGrid,
-} from "../vehicleRoll";
+import { type IPreparedVehicleRoll, sampleVehicleRollGrid } from "../vehicleRoll";
 import { type IPreparedVehicleWheels, prepareVehicleWheelTravel } from "../vehicleWheels";
 import { wrapVehicleAngle } from "../wrapVehicleAngle";
 import type { IPreparedVehicleChain } from "./IPreparedVehicleChain";
+import type { IStill } from "./prepareVehicleChain-operations/IStill";
+import type { ISegment } from "./prepareVehicleChain-operations/ISegment";
 
 /**
  * Prepare a chain drive.
@@ -263,20 +254,4 @@ export function prepareVehicleChain<Link extends string>(
     }),
     instants,
   };
-}
-
-/** Pedalled roll held in a coast, and the wheel roll from which it resumes. */
-interface IStill extends IVehicleWindow {
-  held: number;
-  endRoll: number;
-}
-
-/** A stretch pedalled in one gear. */
-interface ISegment {
-  start: number;
-  development: number;
-  /** Crank turns at its start. */
-  base: number;
-  /** Pedalled roll at its start. */
-  at: number;
 }

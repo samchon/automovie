@@ -1,7 +1,5 @@
 import {
   AutoMovieEngineAnkleDorsiflexion,
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineKinematics,
   AutoMovieEngineMath,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
@@ -9,8 +7,6 @@ import {
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
-  IAutoMovieHumanoidSurfaces,
-  IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanBodyFitTypes,
   IAutoMovieMotionHumanPosture,
   IAutoMovieResolvedBones,
@@ -27,16 +23,19 @@ import type { ISupportStepFixed } from "./ISupportStepFixed";
 import type { ISupportStepKey } from "../locomotion/ISupportStepKey";
 import type { ISupportStepProps } from "./ISupportStepProps";
 import type { ISupportStepped } from "../locomotion/ISupportStepped";
-import { type ISupportTrajectoryCrossing } from "../locomotion/ISupportTrajectoryCrossing";
 import { SUPPORT_STEP_DORSAL_MARGIN } from "../locomotion/SUPPORT_STEP_DORSAL_MARGIN";
 import { type SupportContactPlace } from "./SupportContactPlace";
 import type { SupportFloorLaid } from "./SupportFloorLaid";
 import { prepareSupportContactPoints } from "./prepareSupportContactPoints";
 import { prepareSupportContactSwing } from "./prepareSupportContactSwing";
 import { prepareSupportTrajectoryFootHeading } from "../body-kinematics/prepareSupportTrajectoryFootHeading";
-import { prepareSupportTrajectoryHeel } from "../locomotion/prepareSupportTrajectoryHeel";
 import { prepareSupportTrajectorySwings } from "./prepareSupportTrajectorySwings";
 import { supportContactOnFloor } from "./supportContactOnFloor";
+import { up } from "./up";
+import { heelTarget } from "./heelTarget";
+import { footOf } from "./footOf";
+import type { IFoot } from "./IFoot";
+import type { ICrossing } from "./ICrossing";
 
 /**
  * The keys of one step: the stepping limbs let go and swing while the rest
@@ -384,81 +383,4 @@ export function prepareSupportStep(
       time: time + props.move / 3,
     };
   };
-}
-
-/**
- * A point a stepping limb's rise up.
- */
-function up(point: IAutoMovieVector3): IAutoMovieVector3 {
-  return AutoMovieEngineVector3.add(point, { x: 0, y: CRAWL_LIFT, z: 0 });
-}
-
-/**
- * A foot's heel raised over a point.
- */
-function heelTarget(
-  foot: IFoot,
-  heel: IAutoMovieVector3,
-  rise: number,
-): IAutoMovieMotionHumanBodyFitTypes.ITarget {
-  return {
-    bone: foot.socket.bone,
-    point: foot.socket.point,
-    goal: { x: heel.x, y: heel.y + rise, z: heel.z },
-    axes: ["x", "y", "z"],
-  };
-}
-
-/**
- * A stepping foot's fixed datums.
- */
-function footOf(
-  body: IAutoMovieMotionHumanBody,
-  side: AutoMovieHumanSide,
-): IFoot {
-  const left: boolean = side === "left";
-  const socket: IAutoMovieHumanoidSurfaces.IFrame = left
-    ? body.surfaces.sockets.heelLeft
-    : body.surfaces.sockets.heelRight;
-  return {
-    socket,
-    heel: AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
-      socket,
-    ),
-    level: prepareSupportTrajectoryHeel(body, left ? "leftFoot" : "rightFoot"),
-    heelIndex: AutoMovieEngineBoneIndex[socket.bone],
-    hipIndex: left
-      ? AutoMovieEngineBoneIndex.leftUpperLeg
-      : AutoMovieEngineBoneIndex.rightUpperLeg,
-    ankleIndex: left
-      ? AutoMovieEngineBoneIndex.leftFoot
-      : AutoMovieEngineBoneIndex.rightFoot,
-  };
-}
-
-/**
- * A stepping foot: its heel socket, the socket's point and its level goal, and
- * the bones its shank is read on.
- */
-interface IFoot {
-  socket: IAutoMovieHumanoidSurfaces.IFrame;
-  heel: ReturnType<
-    typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint
-  >;
-  level: ReturnType<typeof prepareSupportTrajectoryHeel>;
-  heelIndex: number;
-  hipIndex: number;
-  ankleIndex: number;
-}
-
-/**
- * A stepping limb's move: where it leaves and where it sets down, its swing,
- * its foot when it is one, and whether it clears the floor at both ends.
- */
-interface ICrossing extends ISupportTrajectoryCrossing {
-  old: IAutoMovieVector3 | null;
-  onto: IAutoMovieVector3 | null;
-  foot: IFoot | undefined;
-  swing: ReturnType<typeof prepareSupportContactSwing>;
-  cleared: boolean;
 }

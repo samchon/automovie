@@ -1,8 +1,8 @@
 import type {
-  IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanSegment,
 } from "@automovie/interface";
 import { readHumanPerformancePerson } from "./readHumanPerformancePerson";
+import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 
 /**
  * The actions a person performs over their placed actions, in placement
@@ -11,7 +11,7 @@ import { readHumanPerformancePerson } from "./readHumanPerformancePerson";
  * Returns: The overlays.
  */
 export function readHumanPerformanceOverlays(
-  self: IAutoMovieMotionHumanPerformanceState,
+  self: IHumanPerformanceState,
   subject: string,
 ): readonly IAutoMovieMotionHumanSegment.IOverlay[] {
   return readHumanPerformancePerson(self, subject).overlays;

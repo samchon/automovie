@@ -29,10 +29,10 @@ import { prepareHumanArmTargetGoal } from "../arm-targeting/prepareHumanArmTarge
 import { planHumanAction } from "./planHumanAction";
 import { prepareHumanPlan } from "./prepareHumanPlan";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { UP } from "../reference-frames/UP";
 
 /** The source's allowed deviation from its asked up direction, degrees. */
 const TIP_CONE: number = 10;
-const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
 
 /**
  * Prepare the held lip's offset and the recipient's stage placements. During

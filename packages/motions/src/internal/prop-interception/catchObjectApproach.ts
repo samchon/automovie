@@ -1,14 +1,15 @@
-import { AutoMovieEngineGravity, AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanCatchObject, IAutoMovieMotionHumanFrame, IAutoMovieMotionHumanPlacedAction, IAutoMovieMotionHumanThrowObjectLaunch, IAutoMovieVector3 } from "@automovie/interface";
-import { prepareHumanBall } from "../ballStrike/prepareHumanBall";
+import { AutoMovieEngineVector3, AutoMovieEngineGravity } from "@automovie/engine";
+
+import type { ICatchObjectInterception } from "./ICatchObjectInterception";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanFrameLocal } from "../reference-frames/prepareHumanFrameLocal";
-import type { ICatchObjectInterception } from "./ICatchObjectInterception";
 import { CATCH_APPROACH_REACH } from "./CATCH_APPROACH_REACH";
+import { prepareHumanBall } from "../ballStrike/prepareHumanBall";
 import { CATCH_TOSS_HEIGHT } from "./CATCH_TOSS_HEIGHT";
-import { meetFlight } from "./meetFlight";
 import { tossFlight } from "./tossFlight";
-import { preparePath as throwObjectLaunchPreparePath } from "../throwing/throw-object-launch/preparePath";
+import { meetFlight } from "./meetFlight";
+import { prepareCentre } from "./catch-object-approach/prepareCentre";
 
 /**
  * Find where and when the hands meet the partner's launch.
@@ -88,17 +89,4 @@ export function catchObjectApproach(
     },
     before,
   };
-}
-
-/**
- * The ball's centre along the launch's path, at seconds of the catch.
- */
-function prepareCentre(
-  launch: IAutoMovieMotionHumanThrowObjectLaunch.ILaunch,
-  released: number,
-  offset: IAutoMovieVector3,
-): (t: number) => IAutoMovieVector3 {
-  const path = throwObjectLaunchPreparePath(launch);
-  return (t: number): IAutoMovieVector3 =>
-    AutoMovieEngineVector3.add(path(Math.max(0, t - released)), offset);
 }

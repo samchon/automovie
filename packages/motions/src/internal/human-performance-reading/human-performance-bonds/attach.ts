@@ -9,6 +9,7 @@ import type { IBound } from "./IBound";
 import { admit } from "./admit";
 import { layer as layer2 } from "./layer";
 import { FADE as HUMAN_SEGMENT_CLOCK_FADE } from "../../action-placement/human-segment-clock/FADE";
+import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
 
 /*
  * The bindings of a performance: each worn prop whose wear carries a link
@@ -26,7 +27,7 @@ import { FADE as HUMAN_SEGMENT_CLOCK_FADE } from "../../action-placement/human-s
  * When a link names both or neither end, has a bad
  * slack, or binds a bone outside the limbs or two bones of one limb.
  */
-export function attach(self: IAutoMovieMotionHumanPerformanceState): void {
+export function attach(self: IHumanPerformanceState): void {
   for (const person of self.people)
     for (const segment of [...person.segments, ...person.overlays])
       for (const wear of segment.motion.wears) {

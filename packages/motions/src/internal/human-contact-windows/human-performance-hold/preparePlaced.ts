@@ -16,6 +16,7 @@ import { selectHumanCustody } from "../../prop-custody/selectHumanCustody";
 
 import { prepareDeclared } from "./prepareDeclared";
 import { prepareFrame as humanPropFlightPrepareFrame } from "../../human-performance-reading/human-prop-flight/prepareFrame";
+import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
 
 /*
  * A prop's world frame as the grips that hold it carry it: the reader
@@ -44,7 +45,7 @@ import { prepareFrame as humanPropFlightPrepareFrame } from "../../human-perform
  * read so far.
  */
 export function preparePlaced(
-  self: IAutoMovieMotionHumanPerformanceState,
+  self: IHumanPerformanceState,
   subject: string,
 ): (
   t: number,

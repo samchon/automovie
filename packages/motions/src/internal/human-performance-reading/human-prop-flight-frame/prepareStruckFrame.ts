@@ -1,14 +1,15 @@
 import { AutoMovieEngineBoneIndex, AutoMovieEngineRigidTransform } from "@automovie/engine";
-import type { IAutoMovieMotionHumanPerformanceState, IAutoMovieMotionHumanPropFlight, IAutoMovieRigidTransform } from "@automovie/interface";
+import type { IAutoMovieMotionHumanPropFlight, IAutoMovieRigidTransform } from "@automovie/interface";
 import { prepareHumanPerformanceBones } from "../prepareHumanPerformanceBones";
 import { prepareHumanPerformanceProp } from "../prepareHumanPerformanceProp";
+import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
 
 /**
  * The world frame of what a flight struck at a second: a bone's, a prop's, or
  * none for the floor.
  */
 export function prepareStruckFrame(
-  self: IAutoMovieMotionHumanPerformanceState,
+  self: IHumanPerformanceState,
   struck: IAutoMovieMotionHumanPropFlight.IStruck,
 ): (t: number) => IAutoMovieRigidTransform | undefined {
   switch (struck.kind) {

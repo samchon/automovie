@@ -1,11 +1,6 @@
-import {
-  AutoMovieEngineGeometry,
-  AutoMovieEngineMath,
-  AutoMovieEnginePhysics,
-  AutoMovieEngineVector3,
-  type AutoMovieEnginePhysicsGjkTypes,
-} from "@automovie/engine";
+import { AutoMovieEngineGeometry, AutoMovieEngineMath, AutoMovieEnginePhysics, AutoMovieEngineVector3, type AutoMovieEnginePhysicsGjkTypes } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
+import type { Span } from "./mountCastObstruction-operations/Span";
 
 /**
  * Enclose the obstructed part of one finite translation of a fixed convex
@@ -95,8 +90,3 @@ export function mountCastObstruction(
   const to: number = boundary(last, hi, lo);
   return from < to ? [from, to] : undefined;
 }
-
-/**
- * An interval of material-axis translation, metres.
- */
-type Span = readonly [number, number];

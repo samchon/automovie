@@ -15,7 +15,7 @@ import { prepareBearingTrunkBalance } from "../../bracing/prepareBearingTrunkBal
 import { prepareGroundedBalance } from "../../../balance-reading/prepareGroundedBalance";
 import { prepareRiseFeet } from "../prepareRiseFeet";
 import { prepareSeatedRoot } from "../../../seated-placement/prepareSeatedRoot";
-import { rise } from "../rise";
+import { balance as riseBalance } from "./balance";
 import { riseBody } from "../riseBody";
 import { riseSeatOff } from "../riseSeatOff";
 
@@ -112,7 +112,7 @@ export function plan(
     humanPhysicsFixed(
       context.params,
       "perch dismounts require the seat and feet together to support the transfer",
-      rise,
+      { balance: riseBalance },
     );
     return humanMountOffPlan(context, start, r);
   }
@@ -397,7 +397,7 @@ export function plan(
   ];
   const requested: IAutoMovieMotionHumanBalance.Window = humanPhysicsPrepare(
     context.params,
-    rise,
+    { balance: riseBalance },
     context.offset,
     { end: duration, events },
     context.time,

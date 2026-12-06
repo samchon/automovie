@@ -10,6 +10,9 @@ import type { IHumanFitBalanceReading } from "./IHumanFitBalanceReading";
 import type { IHumanFitBalanceRider } from "./IHumanFitBalanceRider";
 import { prepareHumanFitBalanceVelocities } from "./prepareHumanFitBalanceVelocities";
 import { prepareHumanJacobianVelocity } from "../../arm-trajectory/kinematics/prepareHumanJacobianVelocity";
+import type { ISlopes } from "./prepare-human-fit-balance-slopes/ISlopes";
+import type { ISlopesN } from "./prepare-human-fit-balance-slopes/ISlopesN";
+import type { ISlopesT } from "./prepare-human-fit-balance-slopes/ISlopesT";
 
 /**
  * Each edge's row slope: how fast each variable moves the centre inside that
@@ -95,9 +98,3 @@ export function prepareHumanFitBalanceSlopes(
     });
   };
 }
-
-type ISlopesT = { x: number; z: number };
-
-type ISlopesN = { x: number; z: number };
-
-type ISlopes = { x: number; z: number };

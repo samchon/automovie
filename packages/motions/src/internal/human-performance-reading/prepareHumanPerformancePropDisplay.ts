@@ -3,10 +3,11 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 import { prepareHumanTetherPull } from "../tethered-props/prepareHumanTetherPull";
+import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 
 /** Bind a declared prop's frame to the lines that can pull it. */
 export function prepareHumanPerformancePropDisplay(
-  self: IAutoMovieMotionHumanPerformanceState,
+  self: IHumanPerformanceState,
   state: IAutoMovieMotionHumanPerformanceState.IPropState,
 ): IAutoMovieMotionHumanPerformanceState.IPropDisplay {
   const tied: ReturnType<typeof prepareHumanTetherPull> =

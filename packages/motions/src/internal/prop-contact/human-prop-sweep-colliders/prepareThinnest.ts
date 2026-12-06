@@ -1,7 +1,8 @@
-import type { IAutoMovieMotionHumanPerformanceState, IAutoMoviePhysicalShape } from "@automovie/interface";
+import type { IAutoMoviePhysicalShape } from "@automovie/interface";
 
 import { FINGER as HUMAN_PROP_SWEEP_COLLIDERS_FINGER } from "./FINGER";
 import { size as humanPropSweepCollidersSize } from "./size";
+import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
 
 /*
  * The colliders a prop's flight sweep reads (`HumanPropSweep`): how far a prop
@@ -17,7 +18,7 @@ import { size as humanPropSweepCollidersSize } from "./size";
  * fly.
  */
 export function prepareThinnest(
-  self: Pick<IAutoMovieMotionHumanPerformanceState, "people">,
+  self: Pick<IHumanPerformanceState, "people">,
   launcher: string,
 ): (props: readonly IAutoMoviePhysicalShape[]) => number {
   let least: number = Infinity;

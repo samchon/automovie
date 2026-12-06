@@ -15,6 +15,7 @@ import { prepareHumanFitBalanceSlopes } from "./balance/prepareHumanFitBalanceSl
 import { prepareHumanFitBalanceVelocities } from "./balance/prepareHumanFitBalanceVelocities";
 import { prepareHumanFitGoalsRows } from "./goals/prepareHumanFitGoalsRows";
 import { prepareHumanFitTargetsRows } from "../fit-targets/prepareHumanFitTargetsRows";
+import type { Live } from "./prepare-human-body-fit-rows/Live";
 
 /**
  * Build the contact, target and balance rows for a fit step.
@@ -130,8 +131,3 @@ export function prepareHumanBodyFitRows(
     return rows;
   };
 }
-
-/**
- * What a step alone knows of the fit.
- */
-type Live = "at" | "motions" | "price" | "touching";

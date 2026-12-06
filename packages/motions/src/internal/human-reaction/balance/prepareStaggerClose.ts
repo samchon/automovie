@@ -1,25 +1,46 @@
-import { AutoMovieEngineMotionSampling, AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMinimumJerk,
   IAutoMovieMotionHumanFoot,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { humanTimingSeconds } from "./humanTimingSeconds";
 import type { StaggerPendulum } from "./StaggerPendulum";
-import { projectStaggerVectorToFloor } from "./stagger-pendulum/projectStaggerVectorToFloor";
-import { STAGGER_TRANSFER } from "./stagger-bounds/STAGGER_TRANSFER";
-import { STAGGER_STEP_TIME } from "./stagger-bounds/STAGGER_STEP_TIME";
-import { STAGGER_SETTLING_DISTANCE } from "./stagger-bounds/STAGGER_SETTLING_DISTANCE";
-import { STAGGER_TRACKING_SHARE } from "./stagger-bounds/STAGGER_TRACKING_SHARE";
-import { STAGGER_TIME_STEP } from "./stagger-bounds/STAGGER_TIME_STEP";
-import { prepareNearestStaggerBearing } from "./stagger-nearest/prepareNearestStaggerBearing";
-import type { IStaggerRecoveryStep } from "./stagger-recover/IStaggerRecoveryStep";
+import type {
+  IStaggerRecoveryStep,
+} from "./stagger-recover/IStaggerRecoveryStep";
 import type { IStaggerRecovery } from "./stagger-recover/IStaggerRecovery";
-import type { IStaggerRecoveryState } from "./stagger-recover/IStaggerRecoveryState";
+import type {
+  IStaggerRecoveryState,
+} from "./stagger-recover/IStaggerRecoveryState";
 import type {
   IStaggerRecoveryTrajectories,
 } from "./stagger-recover/IStaggerRecoveryTrajectories";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import { humanTimingSeconds } from "./humanTimingSeconds";
+import {
+  projectStaggerVectorToFloor,
+} from "./stagger-pendulum/projectStaggerVectorToFloor";
+import { STAGGER_TRANSFER } from "./stagger-bounds/STAGGER_TRANSFER";
+import { STAGGER_STEP_TIME } from "./stagger-bounds/STAGGER_STEP_TIME";
+import {
+  STAGGER_SETTLING_DISTANCE,
+} from "./stagger-bounds/STAGGER_SETTLING_DISTANCE";
+import {
+  STAGGER_TRACKING_SHARE,
+} from "./stagger-bounds/STAGGER_TRACKING_SHARE";
+import { STAGGER_TIME_STEP } from "./stagger-bounds/STAGGER_TIME_STEP";
+import {
+  prepareNearestStaggerBearing,
+} from "./stagger-nearest/prepareNearestStaggerBearing";
+import {
+  prepareStaggerCloseTrack,
+} from "./prepare-stagger-close/prepareStaggerCloseTrack";
+import {
+  prepareStaggerPredicted,
+} from "./prepare-stagger-close/prepareStaggerPredicted";
 
 /**
  * Prepare to close and settle a caught order.
@@ -344,48 +365,4 @@ export function prepareStaggerClose(
       },
     };
   };
-}
-
-/**
- * Interpolate the close's existing uniform integration grid, holding its last
- * point.
- */
-function prepareStaggerCloseTrack(
-  values: readonly IAutoMovieVector3[],
-  start: number,
-  step: number,
-): (t: number) => IAutoMovieVector3 {
-  const last: number = values.length - 1;
-  const segments: readonly ((u: number) => IAutoMovieVector3)[] = values.map(
-    (value: IAutoMovieVector3, i: number): ((u: number) => IAutoMovieVector3) =>
-      AutoMovieEngineVector3.prepareLerp(value, values[Math.min(last, i + 1)]!),
-  );
-  return (t: number): IAutoMovieVector3 => {
-    const sample: number = Math.min(last, (t - start) / step);
-    const i: number = Math.floor(sample);
-    return segments[i]!(sample - i);
-  };
-}
-
-/**
- * Prepare the extrapolated centre of mass over a swing one foot bears.
- *
- * It runs from the held centre of pressure as `e^(omega t)`.
- *
- * @param held The centre of pressure the weight shift left.
- * @param xi0 The extrapolated centre of mass at the swing's start.
- * @param w The pendulum's frequency, radians per second.
- * @returns The reader of the point at the seconds into the swing.
- */
-function prepareStaggerPredicted(
-  held: IAutoMovieVector3,
-  xi0: IAutoMovieVector3,
-  w: number,
-): (t: number) => IAutoMovieVector3 {
-  const off: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(xi0, held);
-  return (t: number): IAutoMovieVector3 =>
-    AutoMovieEngineVector3.add(
-      held,
-      AutoMovieEngineVector3.scale(off, Math.exp(w * t)),
-    );
 }

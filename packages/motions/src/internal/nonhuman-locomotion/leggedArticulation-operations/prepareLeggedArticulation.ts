@@ -1,14 +1,13 @@
-import {
-  AutoMovieEngineKeyframeSearch,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+import { AutoMovieEngineKeyframeSearch, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
 import type { ILeggedArticulationKey } from "./ILeggedArticulationKey";
 import type { LeggedArticulationGuide } from "./LeggedArticulationGuide";
-import { ZERO } from "./ZERO";
+import { ZERO } from "../../reference-frames/ZERO";
 import { readLeggedArticulationExp } from "./readLeggedArticulationExp";
 import { readLeggedArticulationLog } from "./readLeggedArticulationLog";
+import type { ISegment } from "./prepareLeggedArticulation-operations/ISegment";
+import { hermite } from "./prepareLeggedArticulation-operations/hermite";
+import { inverseRightJacobian } from "./prepareLeggedArticulation-operations/inverseRightJacobian";
 
 export function prepareLeggedArticulation(keys: readonly ILeggedArticulationKey[]): LeggedArticulationGuide {
   const times: readonly number[] = keys.map((key: ILeggedArticulationKey): number => key.time);
@@ -106,64 +105,4 @@ export function prepareLeggedArticulation(keys: readonly ILeggedArticulationKey[
     );
   }
   return at;
-}
-
-/** One polynomial `a + b t + c t^2 + d t^3` of a segment, per component. */
-interface ISegment {
-  a: IAutoMovieVector3;
-  b: IAutoMovieVector3;
-  c: IAutoMovieVector3;
-  d: IAutoMovieVector3;
-}
-
-/** towr's CubicHermitePolynomial::UpdateCoeff for a segment of duration `T`. */
-function hermite(
-  p0: IAutoMovieVector3,
-  v0: IAutoMovieVector3,
-  p1: IAutoMovieVector3,
-  v1: IAutoMovieVector3,
-  T: number,
-): ISegment {
-  function component(key: "x" | "y" | "z"): [number, number, number, number] {
-    return [
-      p0[key],
-      v0[key],
-      -(3 * (p0[key] - p1[key]) + T * (2 * v0[key] + v1[key])) / (T * T),
-      (2 * (p0[key] - p1[key]) + T * (v0[key] + v1[key])) / (T * T * T),
-    ];
-  }
-  const [ax, bx, cx, dx] = component("x");
-  const [ay, by, cy, dy] = component("y");
-  const [az, bz, cz, dz] = component("z");
-  return {
-    a: { x: ax, y: ay, z: az },
-    b: { x: bx, y: by, z: bz },
-    c: { x: cx, y: cy, z: cz },
-    d: { x: dx, y: dy, z: dz },
-  };
-}
-
-/**
- * The inverse right Jacobian of the rotation exponential applied to a vector:
- * the tangent rate at `phi` whose exponential turns with body angular velocity
- * `rate` (J. Sola, J. Deray and D. Atchuthan, "A micro Lie theory for state
- * estimation in robotics", 2018, eq. 145).
- */
-function inverseRightJacobian(
-  phi: IAutoMovieVector3,
-  rate: IAutoMovieVector3,
-): IAutoMovieVector3 {
-  const angle: number = Math.hypot(phi.x, phi.y, phi.z);
-  const once: IAutoMovieVector3 = AutoMovieEngineVector3.cross(phi, rate);
-  const twice: IAutoMovieVector3 = AutoMovieEngineVector3.cross(phi, once);
-  const second: number =
-    angle < 1e-4
-      ? 1 / 12 + (angle * angle) / 720
-      : 1 / (angle * angle) -
-        (1 + Math.cos(angle)) / (2 * angle * Math.sin(angle));
-  return {
-    x: rate.x + once.x / 2 + second * twice.x,
-    y: rate.y + once.y / 2 + second * twice.y,
-    z: rate.z + once.z / 2 + second * twice.z,
-  };
 }

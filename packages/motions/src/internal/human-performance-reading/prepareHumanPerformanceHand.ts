@@ -11,12 +11,13 @@ import { findHumanPerson } from "../action-placement";
 import { prepareReadHumanFrame } from "../frame-composition/prepareReadHumanFrame";
 import { prepareMissingHumanPerformanceRead } from "./prepareMissingHumanPerformanceRead";
 import { preparePlacedHumanPerformanceBones } from "./preparePlacedHumanPerformanceBones";
+import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 
 /**
  * A hand's grip-socket point with the hand bone's world rotation.
  */
 export function prepareHumanPerformanceHand(
-  self: IAutoMovieMotionHumanPerformanceState,
+  self: IHumanPerformanceState,
   subject: string,
   side: AutoMovieHumanSide,
 ): NonNullable<IAutoMovieMotionHumanPerformanceState.IGrip["hand"]> {

@@ -1,5 +1,5 @@
 import { AutoMovieEngineCompositionContact } from "@automovie/engine";
-import type { IAutoMovieMotionHumanPerformanceState, IAutoMovieInteractionEvent, IAutoMovieMotionHumanPreparedWeapon, IAutoMovieResolveContactEvents, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieInteractionEvent, IAutoMovieMotionHumanPreparedWeapon, IAutoMovieResolveContactEvents, IAutoMovieVector3 } from "@automovie/interface";
 import { prepareHumanCollidersDistance } from "../../collider-distance/prepareHumanCollidersDistance";
 import { prepareHumanCollidersDistanceToSegment } from "../../collider-distance/prepareHumanCollidersDistanceToSegment";
 import { prepareHumanPerformanceBones } from "../../human-performance-reading/prepareHumanPerformanceBones";
@@ -9,13 +9,14 @@ import { prepareSweepHumanWeapon } from "../prepareSweepHumanWeapon";
 
 import type { IProvisionalTarget as IHumanHitTrackProvisionalTarget } from "./IProvisionalTarget";
 import { CONTACT as HUMAN_SEGMENT_CLOCK_CONTACT } from "../../action-placement/human-segment-clock/CONTACT";
+import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
 
 /**
  * The melee hits on a person while placing: each placed weapon of another
  * person swept against them alone.
  */
 export function provisional(
-  self: IAutoMovieMotionHumanPerformanceState,
+  self: IHumanPerformanceState,
   on: string,
 ): IAutoMovieInteractionEvent[] {
   const struck = findHumanPerson(self, on);

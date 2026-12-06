@@ -1,7 +1,8 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
-
 import type { IPrecisionStrokeFormsFeed } from "./PrecisionStrokeForms";
 import { PrecisionStrokeFormsAddress } from "./PrecisionStrokeFormsAddress";
+import { horizontal } from "./precision-stroke-forms-feed/horizontal";
+import { ROUNDS } from "./precision-stroke-forms-feed/ROUNDS";
 
 /**
  * Where a ball must be at impact for a striker at a stance to play a row.
@@ -60,21 +61,3 @@ export function PrecisionStrokeFormsFeed(
   }
   return ball;
 }
-
-/**
- * The horizontal unit direction from a point to the shot's target.
- */
-function horizontal(
-  from: IAutoMovieVector3,
-  to: IAutoMovieVector3,
-): IAutoMovieVector3 {
-  const x: number = to.x - from.x;
-  const z: number = to.z - from.z;
-  const length: number = Math.hypot(x, z);
-  return { x: x / length, y: 0, z: z / length };
-}
-
-/**
- * The rounds the shot's direction is re-read from the ball found.
- */
-const ROUNDS: number = 2;

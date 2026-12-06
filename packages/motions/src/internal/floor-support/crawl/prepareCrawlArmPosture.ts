@@ -12,6 +12,10 @@ import {
 import {
   prepareHumanShapeBlend,
 } from "../../pose-shape-blend/prepareHumanShapeBlend";
+import type { IArmJoint } from "./prepare-crawl-arm-posture/IArmJoint";
+import type { IDigits } from "./prepare-crawl-arm-posture/IDigits";
+import type { IDigit } from "./prepare-crawl-arm-posture/IDigit";
+import { writeArms } from "./prepare-crawl-arm-posture/writeArms";
 
 /**
  * Prepare a posture with both arms written by their joints, carried in joint
@@ -94,71 +98,4 @@ export function prepareCrawlArmPosture(
     ratio: number,
   ): IAutoMovieMotionHumanPosture =>
     writeArms(posture, ratio, arms, digits);
-}
-
-/**
- * Fixed clinical pairs use their numerical owner; changing pairs share one
- * synchronous metadata pass.
- */
-function writeArms(
-  posture: IAutoMovieMotionHumanPosture,
-  ratio: number,
-  arms: Record<AutoMovieHumanSide, IArmJoint[]>,
-  digits: Record<AutoMovieHumanSide, IDigits>,
-): IAutoMovieMotionHumanPosture {
-  const joints: IAutoMovieMotionHumanPosture["joints"] = {
-    ...posture.joints,
-  };
-  // Both arms' goals are removed: the joints carry them.
-  const { leftArm: _leftArm, rightArm: _rightArm, ...limbs } = posture.limbs;
-  for (const side of ["left", "right"] as const) {
-    for (const joint of arms[side]) joints[joint.bone] = joint.read(ratio);
-    if (digits[side].blend !== undefined)
-      Object.assign(joints, digits[side].blend(ratio));
-    else {
-      // A digit the held angles leave out starts from the posture's own.
-      const shown: IAutoMovieMotionHumanPosture["joints"] = {};
-      const missing: IAutoMovieMotionHumanPosture["joints"] = {};
-      for (const digit of digits[side].list) {
-        const start: readonly [number, number, number] | undefined =
-          digit.fixed ?? posture.joints[digit.bone];
-        const from: readonly [number, number, number] = start ?? [0, 0, 0];
-        const out = start === undefined ? missing : shown;
-        out[digit.bone] = [
-          from[0] + (digit.to[0] - from[0]) * ratio,
-          from[1] + (digit.to[1] - from[1]) * ratio,
-          from[2] + (digit.to[2] - from[2]) * ratio,
-        ];
-      }
-      Object.assign(joints, shown, missing);
-    }
-  }
-  return { ...posture, joints, limbs };
-}
-
-/**
- * A digit of the flat hand and the finger the held angles give it, if any.
- */
-interface IDigit {
-  bone: AutoMovieHumanoidBone;
-  fixed: readonly [number, number, number] | undefined;
-  to: readonly [number, number, number];
-}
-
-/**
- * A hand's digits in the deterministic order of the flat shape, and the blend
- * to it where every digit is fixed.
- */
-interface IDigits {
-  list: IDigit[];
-  blend: ((ratio: number) => IAutoMovieMotionHumanPosture["joints"]) | undefined;
-}
-
-/**
- * An arm joint and its fixed-endpoint reader, one of six owned by one
- * descent plan.
- */
-interface IArmJoint {
-  bone: AutoMovieHumanoidBone;
-  read: ReturnType<ReturnType<typeof prepareBlendHumanJointBetween>>;
 }

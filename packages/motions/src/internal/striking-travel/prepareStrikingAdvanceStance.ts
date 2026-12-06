@@ -1,4 +1,3 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
@@ -7,11 +6,27 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import { HUMAN_POSTURE_KNEE } from "../body-kinematics/HUMAN_POSTURE_KNEE";
-import { prepareCarryHumanPosture } from "../body-kinematics/prepareCarryHumanPosture";
-import { prepareLowerHumanPosture } from "../body-kinematics/prepareLowerHumanPosture";
-import { prepareLiftedStrikingLegGoals } from "../striking-legs/prepareLiftedStrikingLegGoals";
-import { readStrikingEntryFeet } from "../striking-target/readStrikingEntryFeet";
+import {
+  prepareCarryHumanPosture,
+} from "../body-kinematics/prepareCarryHumanPosture";
+import {
+  prepareLowerHumanPosture,
+} from "../body-kinematics/prepareLowerHumanPosture";
+import {
+  prepareLiftedStrikingLegGoals,
+} from "../striking-legs/prepareLiftedStrikingLegGoals";
+import {
+  readStrikingEntryFeet,
+} from "../striking-target/readStrikingEntryFeet";
+import type {
+  StoodContext,
+} from "./prepare-striking-advance-stance/StoodContext";
+import { CARRY } from "./prepare-striking-advance-stance/CARRY";
 
 /** Prepare the lowered posture and both foot goals at each staged travel sample. */
 export function prepareStrikingAdvanceStance(
@@ -64,7 +79,3 @@ export function prepareStrikingAdvanceStance(
     });
   };
 }
-
-type StoodContext = "body" | "entry";
-
-const CARRY: number = 0.55;

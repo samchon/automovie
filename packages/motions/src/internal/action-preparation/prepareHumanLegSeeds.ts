@@ -453,11 +453,11 @@ function rate(knots: readonly IKnot[], k: number, leg: Leg): IRates {
   const before: IAutoMovieSwivelSeed | undefined = earlier?.seeds[leg];
   const after: IAutoMovieSwivelSeed | undefined = later?.seeds[leg];
   const back: number | undefined =
-    before === undefined || before.branch !== seed.branch || !(h0! > 0)
+    before === undefined || before.branch !== seed.branch || h0! <= 0
       ? undefined
       : AutoMovieEngineMath.shortestDegrees(seed.swivel - before.swivel) / h0!;
   const ahead: number | undefined =
-    after === undefined || after.branch !== seed.branch || !(h1! > 0)
+    after === undefined || after.branch !== seed.branch || h1! <= 0
       ? undefined
       : AutoMovieEngineMath.shortestDegrees(after.swivel - seed.swivel) / h1!;
   return {

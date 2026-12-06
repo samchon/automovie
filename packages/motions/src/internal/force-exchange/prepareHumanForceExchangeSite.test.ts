@@ -7,7 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { assert, test } from "../../../../../test/src/support/unit";
-import { humanFixture } from "../../../../../test/src/features/internal/fixtures/humanFixture";
+import { humanFixture } from "../../../../../test/src/support/human/fixtures/humanFixture";
 import { prepareHumanForceExchangeSite } from "./prepareHumanForceExchangeSite";
 
 /** A half turn about +Y: (x, y, z) goes to (-x, y, -z). */

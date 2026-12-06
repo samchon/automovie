@@ -1,8 +1,8 @@
-import type { IAutoMovieMotionHumanPerformanceState } from "@automovie/interface";
 import { readHumanPerformancePerson } from "../readHumanPerformancePerson";
 import { preparePlaceDemandedHumanPerformer } from "../preparePlaceDemandedHumanPerformer";
 
 import type { IPartner } from "./IPartner";
+import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
 
 /**
  * Place each partner's actions before a mutual act's record is computed, as
@@ -14,7 +14,7 @@ import type { IPartner } from "./IPartner";
  * Parameter others: The partners.
  */
 export function place(
-  self: IAutoMovieMotionHumanPerformanceState,
+  self: IHumanPerformanceState,
   others: readonly IPartner[],
 ): void {
   for (const other of others)

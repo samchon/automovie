@@ -1,31 +1,13 @@
-import {
-  AutoMovieEngineGravity,
-  AutoMovieEngineMotionVehicle,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-} from "@automovie/engine";
-import type {
-  IAutoMovieMotionPose,
-  IAutoMovieMotionSuspension,
-  IAutoMovieMotionTrajectory,
-  IAutoMovieMotionVehicle,
-  IAutoMovieMotionVehicleDrive,
-  IAutoMovieMotionVehicleDriveFailure,
-  IAutoMovieRigidTransform,
-  IAutoMovieTransform,
-  IAutoMovieVector3,
-  IAutoMovieVehicle,
-  IAutoMovieVehicleAckermann,
-} from "@automovie/interface";
+import { AutoMovieEngineMotionVehicle, AutoMovieEngineQuaternion, AutoMovieEngineRigidTransform } from "@automovie/engine";
+import type { IAutoMovieMotionPose, IAutoMovieMotionSuspension, IAutoMovieMotionTrajectory, IAutoMovieMotionVehicle, IAutoMovieMotionVehicleDrive, IAutoMovieMotionVehicleDriveFailure, IAutoMovieRigidTransform, IAutoMovieTransform, IAutoMovieVector3, IAutoMovieVehicle, IAutoMovieVehicleAckermann } from "@automovie/interface";
 import { prepareVehicleSlides } from "./prepareVehicleSlides";
 import { admitVehicleLock, admitVehicleSteps } from "./vehicleAdmission";
-import {
-  type IVehicleRide,
-  type VehicleFittedRide,
-  readVehicleFittedRide,
-  prepareVehicleRideSpring,
-} from "./vehicleRide";
+import { type IVehicleRide, type VehicleFittedRide, readVehicleFittedRide, prepareVehicleRideSpring } from "./vehicleRide";
 import { type IPreparedVehicleWheels, prepareVehicleWheels } from "./vehicleWheels";
+import { prepareLoad } from "./driveAckermann-operations/prepareLoad";
+import { preparePress } from "./driveAckermann-operations/preparePress";
+import type { IAxle } from "./driveAckermann-operations/IAxle";
+import type { IPedal } from "./driveAckermann-operations/IPedal";
 
 /**
  * A car on a trajectory: its steered column and knuckles, rolling wheels, a body
@@ -198,53 +180,4 @@ export function driveAckermann<Link extends string>(
     analytic: fit === null && sprung === null && slides === undefined,
     settles: sprung === null,
   };
-}
-
-/**
- * The road load's deceleration at a speed: `g · rolling + drag · v²` while the
- * vehicle moves (SAE J1263's coast-down model), none at rest or without a
- * stated load.
- */
-function prepareLoad<Link extends string>(
-  vehicle: IAutoMovieVehicleAckermann<Link>,
-): (speed: number) => number {
-  const resistance: IAutoMovieVehicle.IResistance | undefined =
-    vehicle.resistance;
-  if (resistance === undefined) return (): number => 0;
-  // The rolling part is the same at every speed.
-  const rolling: number = AutoMovieEngineGravity.STANDARD * resistance.rolling;
-  return (speed: number): number =>
-    speed === 0 ? 0 : rolling + resistance.drag * speed * speed;
-}
-
-/**
- * A pedal's value for the acceleration it answers: in proportion up to full,
- * or its hold while the vehicle stands still.
- */
-function preparePress<Link extends string>(
-  pedal: IAutoMovieVehicle.IPedal<Link>,
-): (acceleration: number, standing: boolean) => number {
-  return (acceleration: number, standing: boolean): number => {
-    if (standing) return pedal.hold ?? 0;
-    return (
-      pedal.travel * Math.min(1, Math.max(0, acceleration / pedal.acceleration))
-    );
-  };
-}
-
-/**
- * A wheel: its place of contact at rest, the knuckle the lock leaves to its
- * own angle (its link and the vehicle's side) and the strut that takes its
- * residual.
- */
-interface IAxle<Link extends string> {
-  contact: IAutoMovieVector3;
-  knuckle: { link: Link; left: boolean } | undefined;
-  strut: Link | undefined;
-}
-
-/** A pedal's link and its value for an acceleration. */
-interface IPedal<Link extends string> {
-  link: Link;
-  press: (acceleration: number, standing: boolean) => number;
 }

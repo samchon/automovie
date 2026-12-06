@@ -1,14 +1,15 @@
-import type { IAutoMovieMotionHumanPerformanceState, IAutoMovieMotionHumanPropFlight, IAutoMovieMotionPropLaunch, IAutoMovieRigidTransform, IAutoMovieQuaternion, AutoMovieHumanSide } from "@automovie/interface";
+import type { IAutoMovieMotionHumanPropFlight, IAutoMovieMotionPropLaunch, IAutoMovieRigidTransform, IAutoMovieQuaternion, AutoMovieHumanSide } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 
 import { prepareTouches as humanPropCatchHandsPrepareTouches } from "../../prop-interception/human-prop-catch-hands/prepareTouches";
+import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
 
 /**
  * Verify opted-in palm handbacks after placement and collision resolution.
  * Legacy launches use no tagged predecessor.
  */
 export function admitHandbacks(
-  self: IAutoMovieMotionHumanPerformanceState,
+  self: IHumanPerformanceState,
   subject: string,
   flights: readonly IAutoMovieMotionHumanPropFlight.IFlight[],
 ): void {

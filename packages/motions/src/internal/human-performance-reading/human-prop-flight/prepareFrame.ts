@@ -1,6 +1,7 @@
-import type { IAutoMovieMotionHumanPerformanceState, IAutoMovieRigidTransform } from "@automovie/interface";
+import type { IAutoMovieRigidTransform } from "@automovie/interface";
 
 import { prepareActive as humanPropFlightPrepareActive } from "./prepareActive";
+import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
 
 /**
  * A prop's world frame at a film second from its latest flight launched at or
@@ -12,7 +13,7 @@ import { prepareActive as humanPropFlightPrepareActive } from "./prepareActive";
  * overtaken by a later grip, the frame, or undefined.
  */
 export function prepareFrame(
-  self: IAutoMovieMotionHumanPerformanceState,
+  self: IHumanPerformanceState,
   subject: string,
 ): (t: number, since: number) => IAutoMovieRigidTransform | undefined {
   const active: ReturnType<typeof humanPropFlightPrepareActive> = humanPropFlightPrepareActive(

@@ -1,13 +1,13 @@
 import type {
   IAutoMovieMotionHumanMeasureFailure,
   IAutoMovieMotionHumanPerformance,
-  IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanRefusal,
   IAutoMovieMotionPreparationSuccess,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import type { Show } from "./Show";
 import { prepareHumanDisplayBatch } from "./prepareHumanDisplayBatch";
+import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
 
 /*
  * What a performance is read by: a person's pose, posture and bones, a prop's
@@ -16,7 +16,7 @@ import { prepareHumanDisplayBatch } from "./prepareHumanDisplayBatch";
  */
 /** Bind display demands to direct performer, prop and bone ordinals. */
 export function prepareHumanPerformanceDisplay(
-  self: IAutoMovieMotionHumanPerformanceState,
+  self: IHumanPerformanceState,
   end: number,
   demand: IAutoMovieMotionHumanPerformance.IDisplayDemand,
   show: (subject: string) => Show | undefined,

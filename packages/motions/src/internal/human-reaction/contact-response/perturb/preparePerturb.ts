@@ -1,20 +1,15 @@
-import { AutoMovieEngineKinematics, AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
-  IAutoMovieMotionClock,
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanEntryState,
-  IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanForce,
   IAutoMovieMotionHumanImpulse,
-  IAutoMovieMotionHumanLean,
   IAutoMovieMotionHumanPerturb,
-  IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedTrack,
   IAutoMovieMotionHumanStagger,
@@ -26,35 +21,64 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { composeMotionHumanAction } from "../../../phase-clock/composeMotionHumanAction";
-import { humanBaseStill } from "../../../stance-preparation/humanBaseStill";
+import type {
+  IAdmittedStagger,
+} from "../../balance/stagger-recovery/IAdmittedStagger";
+import {
+  AutoMovieEngineKinematics,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
 import { humanTimingSeconds } from "../../balance/humanTimingSeconds";
-import { humanTrunkPoseSway } from "../../../trunk-pose/humanTrunkPoseSway";
-import { motionClock } from "../../../phase-clock/motionClock";
 import { planHumanAction } from "../../../action-preparation/planHumanAction";
 import { prepareHumanPlan } from "../../../action-preparation/prepareHumanPlan";
-import { AutoMovieMotionHumanRefusal } from "../../../../law/AutoMovieMotionHumanRefusal";
-import { prepareHumanFrameLocal } from "../../../reference-frames/prepareHumanFrameLocal";
+import {
+  AutoMovieMotionHumanRefusal,
+} from "../../../../law/AutoMovieMotionHumanRefusal";
+import {
+  prepareHumanFrameLocal,
+} from "../../../reference-frames/prepareHumanFrameLocal";
 import { preparePoseBones } from "../../../body-kinematics/preparePoseBones";
-import { prepareReadHumanFoot } from "../../../foot-support/prepareReadHumanFoot";
-import { prepareStrikingLegGoals } from "../../../striking-legs/prepareStrikingLegGoals";
-import { readStrikingEntryFeet } from "../../../striking-target/readStrikingEntryFeet";
-import { AutoMovieMotionHumanReaction } from "../../../../reaction/AutoMovieMotionHumanReaction";
+import {
+  prepareReadHumanFoot,
+} from "../../../foot-support/prepareReadHumanFoot";
+import {
+  AutoMovieMotionHumanReaction,
+} from "../../../../reaction/AutoMovieMotionHumanReaction";
 import { collapse } from "../../fall/collapse";
-import { STAGGER_FIRST_LANDING } from "../../balance/stagger/STAGGER_FIRST_LANDING";
-import { planRecoveredStagger } from "../../balance/stagger/planRecoveredStagger";
+import {
+  STAGGER_FIRST_LANDING,
+} from "../../balance/stagger/STAGGER_FIRST_LANDING";
+import {
+  planRecoveredStagger,
+} from "../../balance/stagger/planRecoveredStagger";
 import { staggerRecovery } from "../../balance/staggerRecovery";
-import type { IAdmittedStagger } from "../../balance/stagger-recovery/IAdmittedStagger";
 import { PERTURB_ACTION_ACCEPTS } from "./PERTURB_ACTION_ACCEPTS";
 import { PERTURB_ACTION_INTERRUPTS } from "./PERTURB_ACTION_INTERRUPTS";
 import { PERTURB_ACTION_PHYSICAL } from "./PERTURB_ACTION_PHYSICAL";
 import { preparePerturbStepTime } from "./preparePerturbStepTime";
-import { entered as humanSupportFrameEntered } from "../../../carrier-support/human-support-frame/entered";
-import { prepareAt as humanSupportFramePrepareAt } from "../../../carrier-support/human-support-frame/prepareAt";
-import { entry as humanSupportCarryEntry } from "../../../carrier-support/human-support-carry/entry";
-import { prepare as humanForceResponsePrepare } from "../../../grappling/human-force-response/prepare";
-import { prepareOf as humanSupportCarryPrepareOf } from "../../../carrier-support/human-support-carry/prepareOf";
-import { posture as humanSupportCarryPosture } from "../../../carrier-support/human-support-carry/posture";
+import {
+  entered as humanSupportFrameEntered,
+} from "../../../carrier-support/human-support-frame/entered";
+import {
+  prepareAt as humanSupportFramePrepareAt,
+} from "../../../carrier-support/human-support-frame/prepareAt";
+import {
+  entry as humanSupportCarryEntry,
+} from "../../../carrier-support/human-support-carry/entry";
+import {
+  prepare as humanForceResponsePrepare,
+} from "../../../grappling/human-force-response/prepare";
+import {
+  prepareOf as humanSupportCarryPrepareOf,
+} from "../../../carrier-support/human-support-carry/prepareOf";
+import {
+  posture as humanSupportCarryPosture,
+} from "../../../carrier-support/human-support-carry/posture";
+import { absorb } from "./prepare-perturb/absorb";
+import { prepareDecide } from "./prepare-perturb/prepareDecide";
+import type { PlanChosen } from "./prepare-perturb/PlanChosen";
+import type { PlanAsked } from "./prepare-perturb/PlanAsked";
+import { SOCKETS } from "./prepare-perturb/SOCKETS";
 
 /**
  * Plan a perturbation.
@@ -353,188 +377,3 @@ export function preparePerturb(
   }
   return preparedRecovery(absorb(context, outcome, push));
 }
-
-/**
- * The absorb: the hips carried along the push and back over the feet by the
- * critically damped pendulum at the body's frequency, the feet planted.
- * Parameter context: The action's context.
- * Parameter outcome: The engine's outcome, for the centre's velocity after the
- * impulse.
- * Parameter push: The push's horizontal direction, world.
- * Returns: The plan.
- */
-function absorb(
-  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPerturb.IParams>,
-  outcome: IAutoMovieResolveBalanceOutcome.IOutcome,
-  push: IAutoMovieVector3,
-): IAutoMovieMotionHumanActionPlan {
-  const body: IAutoMovieMotionHumanBody = context.body;
-  const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
-  const w0: number =
-    AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassFrequency(
-      AutoMovieEngineKinematics.resolveAutoMovieCenterOfMassPendulum(
-        body.measure.hipHeight,
-      ),
-    );
-  const speed: number = AutoMovieEngineVector3.dot(outcome.velocity, push);
-
-  // Settled to within e^-4 (under 2 %) of the peak: x(t) / x(1 / ω0) =
-  // τ e^(1 - τ) at τ = ω0 t, which falls to e^-4 where τ - ln τ = 5.
-  const duration: number = SETTLED / w0;
-  const clock: IAutoMovieMotionClock = motionClock(duration, [
-    { name: "peak", time: 1 / w0 },
-  ]);
-  const local: IAutoMovieVector3 = prepareHumanFrameLocal({
-    origin: { x: 0, y: 0, z: 0 },
-    yaw: entry.yaw,
-  })(push);
-  const feet: Record<
-    AutoMovieHumanSide,
-    IAutoMovieMotionHumanFoot.IPlacement
-  > = readStrikingEntryFeet(context.entry);
-  const legsAt: ReturnType<typeof prepareStrikingLegGoals> =
-    prepareStrikingLegGoals(body, feet);
-  const composed: IAutoMovieMotionHumanActionPlan = composeMotionHumanAction({
-    base: humanBaseStill(duration, {
-      root: entry.root,
-      yaw: entry.yaw,
-      pitch: entry.pitch,
-      roll: entry.roll,
-      joints: entry.joints,
-      limbs: {},
-    }),
-    clock,
-    primitives: [
-      humanTrunkPoseSway({
-        body,
-        start: 0,
-        end: duration,
-        angles: (): IAutoMovieMotionHumanLean.IAngles => ({
-          pitch: 0,
-          roll: 0,
-        }),
-        shift: prepareShift(local, speed, w0),
-        legs: legsAt,
-      }),
-
-      // The sway reads the legs for the hips' height only; the legs stand
-      // on the entry's feet through their own channels.
-      {
-        channels: ["leftLeg", "rightLeg"],
-        start: 0,
-        end: duration,
-        write: (
-          posture: IAutoMovieMotionHumanPosture,
-        ): IAutoMovieMotionHumanPosture => ({
-          ...posture,
-          limbs: { ...posture.limbs, ...legsAt() },
-        }),
-      },
-    ],
-  });
-
-  // Both feet stay planted through the absorb.
-  function plant(part: AbsorbPlantPart): IAutoMovieMotionHumanContactWindow {
-    return {
-      part,
-      kind: "plant",
-      start: 0,
-      end: 1,
-      support: { kind: "ground" },
-    };
-  }
-  return {
-    ...composed,
-    contacts: [plant("leftFoot"), plant("rightFoot")],
-    physicalWindow: speed === 0 ? null : { start: 0, end: duration },
-  };
-}
-
-/**
- * Prepare the balance outcome the engine decides from the impulse.
- * Parameter inputs: The body's centre, velocity, mass, the impulse, the
- * pendulum's length, the support, the reach, the margin and the step's swing.
- * Returns: The reader of the outcome by the first step's landing, seconds.
- */
-function prepareDecide(
-  inputs: Omit<IAutoMovieResolveBalanceOutcome.IProps, "first">,
-): (first: number) => IAutoMovieResolveBalanceOutcome.IOutcome {
-  const { centre, velocity, impulse, at, support, ...fixed } = inputs;
-  const decide: ReturnType<
-    typeof AutoMovieEngineKinematics.prepareResolveAutoMovieBalanceOutcome
-  > = AutoMovieEngineKinematics.prepareResolveAutoMovieBalanceOutcome(fixed);
-  return (first: number): IAutoMovieResolveBalanceOutcome.IOutcome =>
-    decide({
-      centre,
-      velocity,
-      impulse,
-      ...(at === undefined ? {} : { at }),
-      support,
-      first,
-    });
-}
-
-/**
- * Prepare the hips' travel along the push at a second: the critically damped
- * pendulum's `speed t e^(-w0 t)`.
- * Parameter local: The push's horizontal direction in the body's frame.
- * Parameter speed: The centre's speed along the push, m/s.
- * Parameter w0: The pendulum's frequency, radians per second.
- * Returns: The reader of the hips' shift, metres.
- */
-function prepareShift(
-  local: IAutoMovieVector3,
-  speed: number,
-  w0: number,
-): (t: number) => IAutoMovieVector3 {
-  return (t: number): IAutoMovieVector3 =>
-    AutoMovieEngineVector3.scale(local, speed * t * Math.exp(-w0 * t));
-}
-
-/**
- * The absorb's settling time in pendulum time constants: the root of τ - ln τ
- * = 5 past the peak at τ = 1, where the critically damped travel τ e^(1 - τ)
- * of the peak has fallen to e^-4. Newton's method on the convex g(τ) = τ - ln
- * τ - 5 from τ = 7, right of the root, decreases monotonically onto it; eight
- * steps reach the double's precision.
- */
-const SETTLED: number = ((): number => {
-  let tau: number = 7;
-  for (let i: number = 0; i < 8; i++)
-    tau -= (tau - Math.log(tau) - 5) / (1 - 1 / tau);
-  return tau;
-})();
-
-/**
- * The alternatives of `AbsorbPlantPart`'s site.
- */
-type AbsorbPlantPart = "leftFoot" | "rightFoot";
-
-/**
- * The alternatives of `PlanChosen`'s site.
- */
-type PlanChosen = "absorb" | "step" | "fall";
-
-/**
- * The alternatives of `PlanAsked`'s site.
- */
-type PlanAsked = "auto" | "absorb" | "step" | "fall";
-
-/**
- * Each side's heel, ball and toe sockets, left then right.
- */
-const SOCKETS: readonly (readonly PlanSocket[])[] = [
-  ["heelLeft", "ballLeft", "toeLeft"],
-  ["heelRight", "ballRight", "toeRight"],
-];
-
-/**
- * The alternatives of `PlanSocket`'s site.
- */
-type PlanSocket =
-  | "heelLeft"
-  | "ballLeft"
-  | "toeLeft"
-  | "heelRight"
-  | "ballRight"
-  | "toeRight";

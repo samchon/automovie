@@ -1,10 +1,11 @@
+import type { IAutoMovieMotionHumanBody, AutoMovieHumanSide, IAutoMovieVector3, IAutoMovieResolvedBones, IAutoMovieResolvedBone } from "@automovie/interface";
 import { AutoMovieEngineBoneIndex, AutoMovieEngineKinematics, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { AutoMovieHumanSide, IAutoMovieMotionHumanBody, IAutoMovieResolvedBone, IAutoMovieResolvedBones, IAutoMovieVector3 } from "@automovie/interface";
-import { HUMAN_ARM_TRAJECTORY_TOUCH } from "../body-kinematics/HUMAN_ARM_TRAJECTORY_TOUCH";
-import { listResolvedBones } from "./listResolvedBones";
-import { prepareHumanCollidersDistance } from "../collider-distance/prepareHumanCollidersDistance";
-import { hasCatchSpherePalmCollider } from "./hasCatchSpherePalmCollider";
+
 import { readCatchSpherePalm } from "./readCatchSpherePalm";
+import { hasCatchSpherePalmCollider } from "./hasCatchSpherePalmCollider";
+import { prepareHumanCollidersDistance } from "../collider-distance/prepareHumanCollidersDistance";
+import { listResolvedBones } from "./listResolvedBones";
+import { CONTACT_PRECISION } from "./prepare-inspect-catch-sphere-hand/CONTACT_PRECISION";
 
 /**
  * Read how directly a fitted palm faces the sphere at contact.
@@ -54,5 +55,3 @@ export function prepareInspectCatchSphereHand(
     return facing;
   };
 }
-
-const CONTACT_PRECISION: number = HUMAN_ARM_TRAJECTORY_TOUCH / 1000;

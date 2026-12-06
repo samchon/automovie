@@ -1,0 +1,24 @@
+import { AutoMovieEngineRigidCarrierSample } from "@automovie/engine";
+import type { IAutoMovieHumanLimbGoal, IAutoMovieQuaternion, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
+import { type IPlaceRideFeetRidePedal } from "../placeRideFeet";
+import type { ILeg } from "./ILeg";
+
+/**
+ * A pedal with the reader of how far its part strayed and the reader of its
+ * ankle.
+ */
+export interface IPedalRide {
+  pedal: IPlaceRideFeetRidePedal;
+  leg: ILeg;
+  ball: IAutoMovieVector3;
+  strayed: (
+    film: number,
+    now: IAutoMovieRigidTransform,
+    sample?: AutoMovieEngineRigidCarrierSample.IRead,
+  ) => IAutoMovieVector3;
+  ankled: (
+    goal: IAutoMovieHumanLimbGoal,
+    hip: IAutoMovieVector3,
+    level: IAutoMovieQuaternion,
+  ) => IAutoMovieHumanLimbGoal;
+}

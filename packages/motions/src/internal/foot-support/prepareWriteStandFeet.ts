@@ -1,15 +1,14 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanSupportCarry,
-  IAutoMovieQuaternion,
 } from "@automovie/interface";
 
 import type { IHumanStandFeet } from "./IHumanStandFeet";
 import { type IStandFootPlacement } from "./IStandFootPlacement";
 import { preparePlaceStandFoot } from "./preparePlaceStandFoot";
 import { prepareStandingLegs } from "./prepareStandingLegs";
+import { turned } from "./turned";
 
 /**
  * Prepare a stance's feet on a body.
@@ -71,16 +70,4 @@ export function prepareWriteStandFeet(
       };
     };
   };
-}
-
-/**
- * A foot's rotation, turned with the support that carries it.
- */
-function turned(
-  rotation: IAutoMovieQuaternion,
-  carry: IAutoMovieMotionHumanSupportCarry.ICarry | undefined,
-): IAutoMovieQuaternion {
-  return carry === undefined
-    ? rotation
-    : AutoMovieEngineQuaternion.multiply(carry.turn, rotation);
 }

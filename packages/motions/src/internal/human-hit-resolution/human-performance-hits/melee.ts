@@ -8,12 +8,13 @@ import type { ITargetReaders as IHumanPerformanceHitsTargetReaders } from "./ITa
 import type { IPersonResult } from "./IPersonResult";
 import { distalMass as humanPerformanceHitsDistalMass } from "./distalMass";
 import { distal as humanPerformanceHitsDistal } from "./distal";
+import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
 
 /**
  * The melee stops.
  */
 export function melee(
-  self: IAutoMovieMotionHumanPerformanceState,
+  self: IHumanPerformanceState,
   targets: IHumanPerformanceHitsTargetReaders,
 ): IAutoMovieInteractionEvent[] {
   return self.strikes.map(

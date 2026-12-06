@@ -1,6 +1,7 @@
 import type { IAutoMovieMotionHumanPerformanceState, IAutoMovieMotionHumanPerformanceHold, IAutoMovieRigidTransform } from "@automovie/interface";
 
 import { prepareDeclared } from "./prepareDeclared";
+import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
 
 /**
  * A prop's world frame at a film second (`HumanPerformanceRead.prepareProp`).
@@ -12,7 +13,7 @@ import { prepareDeclared } from "./prepareDeclared";
  * same film second.
  */
 export function prepareProp(
-  self: IAutoMovieMotionHumanPerformanceState,
+  self: IHumanPerformanceState,
   subject: string,
 ): (
   t: number,

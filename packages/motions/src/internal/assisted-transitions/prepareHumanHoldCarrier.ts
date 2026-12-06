@@ -30,6 +30,7 @@ import {
   findHumanProp,
 } from "../action-placement";
 import { refuseHumanMissing } from "../human-performance-reading/refuseHumanMissing";
+import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 
 /**
  * The carrier of one span: a worn span rides its bone, a mounted one the other
@@ -42,7 +43,7 @@ import { refuseHumanMissing } from "../human-performance-reading/refuseHumanMiss
  * chain that returns to a prop at the same second is refused by the prop's read.
  */
 export function prepareHumanHoldCarrier(
-  self: IAutoMovieMotionHumanPerformanceState,
+  self: IHumanPerformanceState,
   w: IAutoMovieMotionHumanPerformanceState.IGrip,
 ): IHumanHoldCarrier {
   if (w.mount !== undefined) return prepareSocket(self, w.mount);
@@ -78,7 +79,7 @@ export function prepareHumanHoldCarrier(
  * is refused where it is read.
  */
 function prepareSocket(
-  self: IAutoMovieMotionHumanPerformanceState,
+  self: IHumanPerformanceState,
   mount: IAutoMovieMotionHumanPerformanceState.IGripMount,
 ): IHumanHoldCarrier {
   const state: IAutoMovieMotionHumanPerformanceState.IPropState | undefined =

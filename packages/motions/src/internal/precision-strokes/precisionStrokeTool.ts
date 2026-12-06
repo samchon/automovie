@@ -1,25 +1,25 @@
-import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanHeld,
   IAutoMovieMotionHumanStrikingHeld,
   IAutoMoviePose,
-  IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { prepareHumanHeldPoint } from "../held-prop/prepareHumanHeldPoint";
-import { preparePoseBones } from "../body-kinematics/preparePoseBones";
-import { createBareStrikingTool } from "../striking-held/createBareStrikingTool";
-import { readStrikingHeldFrame } from "../striking-held/readStrikingHeldFrame";
-import { measureStrikingFistRadius } from "../striking-contact/measureStrikingFistRadius";
 import type { IPrecisionStrokeFormsForm } from "./PrecisionStrokeForms";
-import type { IPrecisionStrokeToolStrokeTool } from "./IPrecisionStrokeToolStrokeTool";
-import { prepareFrame as humanHandPrepareFrame } from "../hand-placement/human-hand/prepareFrame";
+import type {
+  IPrecisionStrokeToolStrokeTool,
+} from "./IPrecisionStrokeToolStrokeTool";
+import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { prepareHumanHeldPoint } from "../held-prop/prepareHumanHeldPoint";
+import {
+  createBareStrikingTool,
+} from "../striking-held/createBareStrikingTool";
+import { readStrikingHeldFrame } from "../striking-held/readStrikingHeldFrame";
+import {
+  measureStrikingFistRadius,
+} from "../striking-contact/measureStrikingFistRadius";
+import { palm } from "./precision-stroke-tool/palm";
 
 /**
  * What a precision stroke strikes with, read from the implement as the hand
@@ -92,24 +92,3 @@ export function precisionStrokeTool(
           },
   };
 }
-
-/**
- * The palm's normal in the hand bone's frame at the entry pose.
- */
-function palm(
-  body: IAutoMovieMotionHumanBody,
-  side: AutoMovieHumanSide,
-  entry: IAutoMoviePose,
-): IAutoMovieVector3 {
-  const hand: "leftHand" | "rightHand" =
-    side === "left" ? "leftHand" : "rightHand";
-  const bones: IAutoMovieResolvedBones = preparePoseBones(body, [hand])(entry);
-  return AutoMovieEngineQuaternion.rotateVector(
-    AutoMovieEngineQuaternion.inverse(
-      bones[AutoMovieEngineBoneIndex[hand]]!.worldRotation,
-    ),
-    humanHandPrepareFrame(body, side, "palm")(bones).normal,
-  );
-}
-
-export type { IPrecisionStrokeToolStrokeTool } from "./IPrecisionStrokeToolStrokeTool";

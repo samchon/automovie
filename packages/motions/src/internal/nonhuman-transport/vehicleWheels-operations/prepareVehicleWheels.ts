@@ -1,26 +1,13 @@
 import { AutoMovieEngineMotionCycle } from "@automovie/engine";
-import type {
-  IAutoMovieEntity,
-  IAutoMovieMotionCycle,
-  IAutoMovieMotionTrajectory,
-  IAutoMovieVector3,
-  IAutoMovieVehicle,
-} from "@automovie/interface";
-import {
-  type IVehicleRollGridInput,
-  type IVehicleRollSample,
-  type IPreparedVehicleRollGrid,
-  type IPreparedVehicleRoll,
-  type IPreparedVehicleRollDistance,
-  type IPreparedVehicleWheelRolls,
-  prepareVehicleRollGrid,
-  prepareVehicleWheelRoll,
-} from "../vehicleRoll";
+import type { IAutoMovieEntity, IAutoMovieMotionCycle, IAutoMovieMotionTrajectory, IAutoMovieVector3, IAutoMovieVehicle } from "@automovie/interface";
+import { type IVehicleRollGridInput, type IVehicleRollSample, type IPreparedVehicleRollGrid, type IPreparedVehicleRoll, type IPreparedVehicleRollDistance, prepareVehicleRollGrid, prepareVehicleWheelRoll } from "../vehicleRoll";
 import type { IPreparedVehicleWheels } from "./IPreparedVehicleWheels";
 import type { ISpin } from "./ISpin";
 import { prepareVehicleWheelFactor } from "./prepareVehicleWheelFactor";
 import { prepareVehicleWheelTravel } from "./prepareVehicleWheelTravel";
 import { readVehicleWheelRestFrames } from "./readVehicleWheelRestFrames";
+import type { IRolling } from "./prepareVehicleWheels-operations/IRolling";
+import { DEGREES } from "./prepareVehicleWheels-operations/DEGREES";
 
 /**
  * Prepare a vehicle's wheels.
@@ -113,18 +100,3 @@ export function prepareVehicleWheels<Link extends string>(
     ),
   };
 }
-
-/**
- * A wheel's spin link and radius, its joint value for a roll, its signed roll
- * and the path it covers.
- */
-interface IRolling<Link extends string> extends IPreparedVehicleWheelRolls {
-  spin: Link;
-  radius: number;
-  travel: (degrees: number) => number;
-}
-
-/**
- * Degrees per radian.
- */
-const DEGREES: number = 180 / Math.PI;

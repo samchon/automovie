@@ -17,6 +17,7 @@ import { prepareHandGoals } from "../arm-targeting/prepareHandGoals";
 import type { IGesturePlanningScope } from "./IGesturePlanningScope";
 import type { IPreparedGesturePlan } from "./IPreparedGesturePlan";
 import { prepareAdd as gestureJointsPrepareAdd } from "./gesture-joints/prepareAdd";
+import type { IHandRead as IGestureHandsHandRead } from "../gesture-vocabulary/phrases/gesture-hands/IHandRead";
 import type { IPrior as IGestureHandsPrior } from "../gesture-vocabulary/phrases/gesture-hands/IPrior";
 import { planned as gestureHandsPlanned } from "../gesture-vocabulary/phrases/gesture-hands/planned";
 import { prepareWritten as gestureHandsPrepareWritten } from "../gesture-vocabulary/phrases/gesture-hands/prepareWritten";
@@ -127,7 +128,7 @@ export function gesturePlanned(
         );
         continue;
       }
-      const hand: IPlanPriorHand = one.hand.hand(
+      const hand: IGestureHandsHandRead = one.hand.hand(
         posture,
         one.stroke(u, input(posture, t, one.side)),
         envelope,
@@ -244,11 +245,3 @@ export function gesturePlanned(
 
   return planned;
 }
-
-/**
- * The record of `IPlanPriorHand`'s site.
- */
-type IPlanPriorHand = {
-  request: IAutoMovieMotionHumanArmTarget.ISided;
-  fingers: IAutoMovieMotionHumanPosture["joints"];
-};

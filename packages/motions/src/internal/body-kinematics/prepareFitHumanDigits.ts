@@ -16,7 +16,6 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMoviePose,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { readHumanBone } from "./readHumanBone";
@@ -27,6 +26,13 @@ import { prepareCarryHumanDigitGoal } from "../hand-kinematics/prepareCarryHuman
 import { preparePoseBones } from "./preparePoseBones";
 import { prepareSelectHumanDigitGoals } from "../hand-kinematics/prepareSelectHumanDigitGoals";
 import { readHumanDigitBones } from "../hand-kinematics/readHumanDigitBones";
+import { NO_BONES } from "./prepare-fit-human-digits/NO_BONES";
+import type { IDigit } from "./prepare-fit-human-digits/IDigit";
+import type { ISurface } from "./prepare-fit-human-digits/ISurface";
+import type { Fit } from "./prepare-fit-human-digits/Fit";
+import { RATE } from "./prepare-fit-human-digits/RATE";
+import type { Digits } from "./prepare-fit-human-digits/Digits";
+import type { IFittedWorld } from "./prepare-fit-human-digits/IFittedWorld";
 
 /**
  * A posture's digit goals fitted on a pose whose arms are already placed: each
@@ -175,47 +181,3 @@ export function prepareFitHumanDigits(
     return out;
   };
 }
-
-type Digits = NonNullable<IAutoMovieMotionHumanPosture["digits"]>;
-
-type Fit = ReturnType<typeof AutoMovieEngineKinematics.prepareFitDigitToTarget>;
-
-/**
- * A digit's surface brought to a goal: one in free space, eased, or one held
- * on a bone.
- */
-interface ISurface {
-  eased: Fit;
-  held: Fit;
-}
-
-/**
- * A digit: its goal among a posture's, and its two surfaces.
- */
-interface IDigit {
-  goal: (digits: Digits) => IAutoMovieHumanDigitGoal | undefined;
-  tip: ISurface;
-  pad: ISurface;
-}
-
-/**
- * A digit goal's point and facing in the world.
- */
-interface IFittedWorld {
-  point: IAutoMovieVector3;
-  normal?: IAutoMovieVector3;
-}
-
-/**
- * The radial extension rate soft IK is derived for, degrees per metre: 5
- * degrees per millimetre, third acceptance line (`fitDigitToTarget`'s `rate`).
- * The target is eased only near full extension, with the distance traded away
- * left in the residual; a goal on a bone, a contact, is not eased.
- */
-const RATE: number = 5000;
-
-/**
- * Ordered clinical admission with no unobserved output frames or numerical
- * digit solve.
- */
-const NO_BONES: readonly AutoMovieHumanoidBone[] = [];

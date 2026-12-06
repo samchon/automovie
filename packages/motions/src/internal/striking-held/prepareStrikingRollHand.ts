@@ -1,12 +1,19 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanStrikingHeld,
   IAutoMovieMotionHumanStrikingRoll,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareStrikingHandStrain } from "../striking-blade/prepareStrikingHandStrain";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import {
+  AutoMovieMotionHumanRefusal,
+} from "../../law/AutoMovieMotionHumanRefusal";
+import {
+  prepareStrikingHandStrain,
+} from "../striking-blade/prepareStrikingHandStrain";
 import { readStrikingRollHandAside } from "./readStrikingRollHandAside";
 import { prepareStrikingRollHandRun } from "./prepareStrikingRollHandRun";
 import { prepareStrikingRollShoulder } from "./prepareStrikingRollShoulder";
@@ -14,6 +21,15 @@ import { prepareStrikingHeldHand } from "./prepareStrikingHeldHand";
 import { readStrikingRollHandGrid } from "./readStrikingRollHandGrid";
 import { prepareStrikingChosenRoll } from "./prepareStrikingChosenRoll";
 import { STRIKING_ROLL_LIMITS } from "./STRIKING_ROLL_LIMITS";
+import type {
+  IStrikingRollHandCandidate,
+} from "./prepare-striking-roll-hand/IStrikingRollHandCandidate";
+import type {
+  IStrikingRollHandB,
+} from "./prepare-striking-roll-hand/IStrikingRollHandB";
+import type {
+  IStrikingRollHandCandidatesResult,
+} from "./prepare-striking-roll-hand/IStrikingRollHandCandidatesResult";
 
 /**
  * Bind the world axis and cone in degrees, then rank and fit the authored hand
@@ -113,9 +129,3 @@ export function prepareStrikingRollHand(
     });
   };
 }
-
-type IStrikingRollHandCandidate = { values: number[] };
-
-type IStrikingRollHandB = { rank: number };
-
-type IStrikingRollHandCandidatesResult = { values: number[]; rank: number };

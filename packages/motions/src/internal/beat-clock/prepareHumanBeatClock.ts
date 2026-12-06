@@ -64,7 +64,7 @@ export function prepareHumanBeatClock(
     if (k === 0) continue;
     const previous: number = beats[k - 1]!;
     const span: number = time - previous;
-    if (!(span > 0))
+    if (span <= 0)
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
         axis: "beat interval",

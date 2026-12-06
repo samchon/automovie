@@ -6,7 +6,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { armTrajectoryReading } from "../../../../../../test/src/features/internal/armTrajectoryReading";
+import { armTrajectoryReading } from "../../../../../../test/src/support/motions/armTrajectoryReading";
 import { nclose } from "../../../../../../test/src/features/internal/nclose";
 import { assert, test } from "../../../../../../test/src/support/unit";
 import { prepareHumanArmShapeBox } from "../../arm-shape/prepareHumanArmShapeBox";

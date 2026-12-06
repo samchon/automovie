@@ -1,29 +1,26 @@
 import {
-  AutoMovieEngineBoneIndex,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanResolveHumanPosture,
-  IAutoMovieQuaternion,
-  IAutoMovieResolvedBones,
-  IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { preparePoseBones } from "./preparePoseBones";
-import { prepareResolveHumanPosture } from "./prepareResolveHumanPosture";
 import type { IWalkLocomoteSwingPlaces } from "../locomotion/IWalkLocomoteSwingPlaces";
 import type { IWalkLocomoteSwingsSwing } from "../walking-terrain/IWalkLocomoteSwingsSwing";
 import type { IWalkStepFootFlight } from "../walk-step-schedule/IWalkStepFootFlight";
 import type { IWalkSwingSeamsAdjusted } from "../locomotion/IWalkSwingSeamsAdjusted";
 import { WALK_REACH_FADE } from "../locomotion/WALK_REACH_FADE";
 import { WALK_TICK } from "../locomotion/WALK_TICK";
+import type { IReaders } from "./prepare-walk-swing-seams/IReaders";
+import { prepareReaders } from "./prepare-walk-swing-seams/prepareReaders";
+import type { ISeams } from "./prepare-walk-swing-seams/ISeams";
+import { difference } from "./prepare-walk-swing-seams/difference";
+import { extrapolate } from "./prepare-walk-swing-seams/extrapolate";
+import type { IAdjustment } from "./prepare-walk-swing-seams/IAdjustment";
 
 /**
  * The plant fitter can re-aim an ankle and tip its toes to hold the ground.
@@ -115,141 +112,5 @@ export function prepareWalkSwingSeams(
           ? { ...joints, leftToes: toes }
           : { ...joints, rightToes: toes },
     };
-  };
-}
-
-/**
- * A foot as the plant fitter holds it and as its goal alone has it, at a
- * second.
- */
-interface IReaders {
-  planted: (t: number) => IFoot;
-  flying: (t: number) => IFoot;
-}
-
-/**
- * A foot's goal and toes in a posture.
- */
-interface IFields {
-  goal: IAutoMovieHumanLimbGoal;
-  toes: readonly [number, number, number];
-}
-
-/**
- * Prepare one foot's two readings.
- */
-function prepareReaders(
-  body: IAutoMovieMotionHumanBody,
-  side: AutoMovieHumanSide,
-  posture: (t: number) => IAutoMovieMotionHumanPosture,
-): IReaders {
-  const left: boolean = side === "left";
-  const foot: AutoMovieHumanoidBone = left ? "leftFoot" : "rightFoot";
-  const knee: AutoMovieHumanoidBone = left ? "leftLowerLeg" : "rightLowerLeg";
-  const toe: AutoMovieHumanoidBone = left ? "leftToes" : "rightToes";
-  const footAt: number = left
-    ? AutoMovieEngineBoneIndex.leftFoot
-    : AutoMovieEngineBoneIndex.rightFoot;
-  const kneeAt: number = left
-    ? AutoMovieEngineBoneIndex.leftLowerLeg
-    : AutoMovieEngineBoneIndex.rightLowerLeg;
-  const resolve: ReturnType<typeof prepareResolveHumanPosture> =
-    prepareResolveHumanPosture(body, [foot]);
-  const bonesOf: ReturnType<typeof preparePoseBones> = preparePoseBones(body, [
-    foot,
-    knee,
-  ]);
-  const fields: (posture: IAutoMovieMotionHumanPosture) => IFields = left
-    ? ({ limbs, joints }) => ({ goal: limbs.leftLeg!, toes: joints.leftToes! })
-    : ({ limbs, joints }) => ({
-        goal: limbs.rightLeg!,
-        toes: joints.rightToes!,
-      });
-  return {
-    planted: (t: number): IFoot => {
-      const { pose }: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
-        resolve(posture(t));
-      const bones: IAutoMovieResolvedBones = bonesOf(pose);
-      return {
-        ankle: bones[footAt]!.worldPosition,
-        knee: bones[kneeAt]!.worldPosition,
-        rotation: bones[footAt]!.worldRotation,
-        // Limb fitting can move joint records out of skeleton order.
-        toes: pose.joints.find(({ bone }) => bone === toe)?.flexion ?? 0,
-      };
-    },
-    flying: (t: number): IFoot => {
-      const raw: IAutoMovieMotionHumanPosture = posture(t);
-      const { goal, toes }: IFields = fields(raw);
-      return {
-        ankle: goal.point,
-        knee: goal.bend,
-        rotation: goal.rotation!,
-        toes: toes[0],
-      };
-    },
-  };
-}
-
-interface IFoot {
-  ankle: IAutoMovieVector3;
-  knee: IAutoMovieVector3;
-  rotation: IAutoMovieQuaternion;
-  toes: number;
-}
-
-interface IAdjustment {
-  ankle: IAutoMovieVector3;
-  knee: IAutoMovieVector3;
-  turn: (u: number) => IAutoMovieQuaternion;
-  toes: number;
-}
-
-interface ISeams {
-  departure: IAdjustment | undefined;
-  landing: IAdjustment;
-}
-
-/**
- * One tick along the owning phase's existing backward endpoint estimate.
- */
-function extrapolate(last: IFoot, previous: IFoot): IFoot {
-  return {
-    ankle: AutoMovieEngineVector3.add(
-      last.ankle,
-      AutoMovieEngineVector3.subtract(last.ankle, previous.ankle),
-    ),
-    knee: AutoMovieEngineVector3.add(
-      last.knee,
-      AutoMovieEngineVector3.subtract(last.knee, previous.knee),
-    ),
-    rotation: AutoMovieEngineQuaternion.normalize(
-      AutoMovieEngineQuaternion.multiply(
-        AutoMovieEngineQuaternion.multiply(
-          last.rotation,
-          AutoMovieEngineQuaternion.inverse(previous.rotation),
-        ),
-        last.rotation,
-      ),
-    ),
-    toes: 2 * last.toes - previous.toes,
-  };
-}
-
-/**
- * The unconstrained goal's correction at the change of solver.
- */
-function difference(held: IFoot, free: IFoot): IAdjustment {
-  return {
-    ankle: AutoMovieEngineVector3.subtract(held.ankle, free.ankle),
-    knee: AutoMovieEngineVector3.subtract(held.knee, free.knee),
-    turn: AutoMovieEngineQuaternion.prepareSlerp(
-      { x: 0, y: 0, z: 0, w: 1 },
-      AutoMovieEngineQuaternion.multiply(
-        held.rotation,
-        AutoMovieEngineQuaternion.inverse(free.rotation),
-      ),
-    ),
-    toes: held.toes - free.toes,
   };
 }

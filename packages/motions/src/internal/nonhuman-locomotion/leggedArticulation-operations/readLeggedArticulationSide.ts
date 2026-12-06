@@ -6,7 +6,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { STRAIGHT } from "./STRAIGHT";
-import { ZERO } from "./ZERO";
+import { ZERO } from "../../reference-frames/ZERO";
 import { prepareAdvance } from "./prepareAdvance";
 
 /**

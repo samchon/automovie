@@ -15,10 +15,11 @@ import {
   readHumanPerformancePerson,
 } from "../human-performance-reading/readHumanPerformancePerson";
 import type { HumanSoftBoundaryBoneReader } from "./HumanSoftBoundaryBoneReader";
+import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 
 /** Bind each gripping hand's socket and prepared bone read once for all replays. */
 export function prepareHumanSoftGripSockets(
-  state: IAutoMovieMotionHumanPerformanceState,
+  state: IHumanPerformanceState,
   bones: HumanSoftBoundaryBoneReader,
   windows: readonly IAutoMovieMotionHumanPerformanceState.IGrip[],
 ): (person: string, side: AutoMovieHumanSide) => (k: number) => IAutoMovieVector3 {
@@ -35,7 +36,7 @@ export function prepareHumanSoftGripSockets(
  * A hand's grip socket in the world at a step.
  */
 function prepareHumanSoftGripSocket(
-  state: IAutoMovieMotionHumanPerformanceState,
+  state: IHumanPerformanceState,
   bones: HumanSoftBoundaryBoneReader,
   person: string,
   side: AutoMovieHumanSide,

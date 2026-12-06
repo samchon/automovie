@@ -1,4 +1,3 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieHumanLimbGoal,
@@ -9,6 +8,10 @@ import type {
 
 import { HUMAN_POSTURE_LIMBS } from "./HUMAN_POSTURE_LIMBS";
 import { humanLimbChain } from "../limb-chain-placement/humanLimbChain";
+import { lineage } from "./prepare-select-human-posture-goals/lineage";
+import {
+  prepareSimple,
+} from "./prepare-select-human-posture-goals/prepareSimple";
 
 /**
  * Select world limb fits needed by explicit bone observations. All directly
@@ -65,38 +68,4 @@ export function prepareSelectHumanPostureGoals(
     }
     return selected;
   };
-}
-
-/**
- * A bone and every ancestor of it.
- */
-function lineage(
-  body: IAutoMovieMotionHumanBody,
-  bone: AutoMovieHumanoidBone,
-): AutoMovieHumanoidBone[] {
-  const parent: AutoMovieHumanoidBone | null | undefined =
-    body.bones[AutoMovieEngineBoneIndex[bone]]?.parent;
-  return parent === undefined || parent === null
-    ? [bone]
-    : [bone, ...lineage(body, parent)];
-}
-
-/**
- * Admit only the fields whose free-world independence the selector proves.
- */
-function prepareSimple(
-  leg: boolean,
-): (goal: IAutoMovieHumanLimbGoal) => boolean {
-  return (goal: IAutoMovieHumanLimbGoal): boolean =>
-    goal.elbow === undefined &&
-    goal.limits === undefined &&
-    goal.on === undefined &&
-    goal.reference === undefined &&
-    goal.seed === undefined &&
-    goal.clear === undefined &&
-    goal.clearExternal === undefined &&
-    goal.rests === undefined &&
-    goal.restsOwn === undefined &&
-    goal.clearanceOn === undefined &&
-    (leg || (goal.contact === undefined && goal.planted === undefined));
 }

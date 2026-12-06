@@ -1,12 +1,8 @@
-import type {
-  AutoMovieHumanSide,
-  IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanPosture,
-} from "@automovie/interface";
-
+import type { AutoMovieHumanSide, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPosture } from "@automovie/interface";
 import { prepareHandReach } from "../../body-kinematics/prepareHandReach";
 import { prepareSeatedFlatHand } from "../../seated-placement/prepareSeatedFlatHand";
 import { prepareThighSkin } from "../../collider-placement/prepareThighSkin";
+import type { IPalm } from "./prepareSeatedPalms-operations/IPalm";
 
 /**
  * Prepare thigh-local rays and the flat palms' geometry for a seated shift. The
@@ -38,21 +34,4 @@ export function prepareSeatedPalms(
       )(prepareSeatedFlatHand(body, side)(local, 1)),
     };
   }
-}
-
-/**
- * The thigh intersection and hand support function in their own rigid
- * coordinates.
- */
-interface IPalm {
-  /**
-   * Put the fixed skin hit onto a current resolved thigh bone.
-   */
-  readonly skin: ReturnType<typeof prepareThighSkin>;
-
-  /**
-   * Depth of the flat hand past its palm along a world direction at a world
-   * rotation of the hand, metres.
-   */
-  readonly reach: ReturnType<ReturnType<typeof prepareHandReach>>;
 }

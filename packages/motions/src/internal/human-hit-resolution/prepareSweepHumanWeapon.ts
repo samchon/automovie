@@ -5,7 +5,6 @@ import {
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanPreparedWeapon,
   IAutoMovieMotionHumanSegment,
   IAutoMovieResolveContactEvents,
@@ -20,6 +19,7 @@ import {
 } from "../human-performance-reading/prepareHumanPerformanceProp";
 import type { IHumanSweptWeapon } from "./IHumanSweptWeapon";
 import { prepareReadHumanFrame } from "../frame-composition/prepareReadHumanFrame";
+import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 
 /**
  * A prepared weapon as the engine's contact search sweeps it: its capsule on
@@ -30,7 +30,7 @@ import { prepareReadHumanFrame } from "../frame-composition/prepareReadHumanFram
  * motion bound (`tbv_motion_bound_visitor-inl.h`).
  */
 export function prepareSweepHumanWeapon(
-  self: IAutoMovieMotionHumanPerformanceState,
+  self: IHumanPerformanceState,
   person: IAutoMovieMotionHumanSegment.IPerson,
   segment: IAutoMovieMotionHumanSegment,
   weapon: IAutoMovieMotionHumanPreparedWeapon,
@@ -103,7 +103,7 @@ function prepareCarried(
  * A displayed prop's frame.
  */
 function preparePropped(
-  self: IAutoMovieMotionHumanPerformanceState,
+  self: IHumanPerformanceState,
   prop: string,
 ): (t: number) => IAutoMovieRigidTransform {
   return prepareHumanPerformanceProp(self, prop);

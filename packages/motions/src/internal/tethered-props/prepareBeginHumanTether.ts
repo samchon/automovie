@@ -1,11 +1,11 @@
 import type {
-  IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanProp,
 } from "@automovie/interface";
+import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 
 /** The first writer, with fixed prop tracks selected before a live read. */
 function prepareBegin(
-  self: IAutoMovieMotionHumanPerformanceState,
+  self: IHumanPerformanceState,
   owner: IAutoMovieMotionHumanProp,
   articulation: string,
 ): () => number {

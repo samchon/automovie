@@ -1,11 +1,5 @@
 import { AutoMovieEngineDefaultHumanoidRom } from "@automovie/engine";
-
-/**
- * How far short of the hip's flexion range a tilted pelvis stops, degrees
- * (provisional: a margin off the joint's end stop, read from no measured
- * source).
- */
-const HUMAN_TRUNK_POSE_HIP_MARGIN: number = 10;
+import { HUMAN_TRUNK_POSE_HIP_MARGIN } from "./HUMAN_TRUNK_POSE_HIP_MARGIN";
 
 /**
  * The hip flexion a forward-tilted pelvis leaves room for, degrees:

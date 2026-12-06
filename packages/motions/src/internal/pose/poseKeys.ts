@@ -19,7 +19,7 @@ import type { IHumanGoalKey } from "../prepared-tracks/IHumanGoalKey";
 
 import { timed } from "./timed";
 import { unwrapped } from "./unwrapped";
-import { ZERO } from "./ZERO";
+import { ZERO_TUPLE } from "../reference-frames/ZERO_TUPLE";
 import { AutoMovieMotionHumanPose } from "../../authoring/AutoMovieMotionHumanPose";
 import type { IViaPoints } from "./IViaPoints";
 import { prepareViaPoints } from "./prepareViaPoints";
@@ -82,7 +82,7 @@ export function poseKeys<Instant extends string>(
           ? [key.posture.yaw, key.posture.pitch, key.posture.roll]
           : [key.lying.yaw, key.lying.turn, 0]),
         ...bones.flatMap((bone: AutoMovieHumanoidBone): number[] => [
-          ...(key.posture.joints[bone] ?? ZERO),
+          ...(key.posture.joints[bone] ?? ZERO_TUPLE),
         ]),
       ],
     ),

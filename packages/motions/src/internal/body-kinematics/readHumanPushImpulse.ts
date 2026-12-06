@@ -29,7 +29,7 @@ export function readHumanPushImpulse(
   props: IAutoMovieMotionHumanForce.IImpulseProps,
 ): IAutoMovieMotionHumanForceImpulsed | IAutoMovieMotionHumanMeasureFailure {
   const { start, end } = props;
-  if (!(end > start))
+  if (end <= start)
     return {
       success: false,
       kind: "parameter",

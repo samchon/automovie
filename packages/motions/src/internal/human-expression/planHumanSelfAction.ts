@@ -1,5 +1,4 @@
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
@@ -11,6 +10,7 @@ import { AutoMovieMotionHumanRepeat } from "../../authoring/AutoMovieMotionHuman
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { AutoMovieMotionHumanExpression } from "../../everyday/AutoMovieMotionHumanExpression";
 import { RECOVERY_CUTS } from "./RECOVERY_CUTS";
+import { ROLL_BONES } from "./ROLL_BONES";
 
 /**
  * Roll the neck or both shoulders over the entry posture.
@@ -68,11 +68,3 @@ export function planHumanSelfAction(
     ],
   });
 }
-
-/** Joints the pinned self-action roles take through their orbits. */
-const ROLL_BONES: Readonly<
-  Record<AutoMovieMotionHumanExpression.IRoll["kind"], readonly AutoMovieHumanoidBone[]>
-> = {
-  neckRoll: ["neck"],
-  shoulderRoll: ["leftShoulder", "rightShoulder"],
-};

@@ -27,6 +27,7 @@ import { prepareRoot as seatedPrepareRoot } from "../seated-placement/seated/pre
 import { prepareRested as seatedHandsPrepareRested } from "../body-kinematics/seated-hands/prepareRested";
 import { SEATED_REACH as PICK_UP_POSTURE_SEATED_REACH } from "./pick-up-posture/SEATED_REACH";
 import { SEATED_LEAN as PICK_UP_POSTURE_SEATED_LEAN } from "./pick-up-posture/SEATED_LEAN";
+import { ZERO_TUPLE as ZERO } from "../reference-frames/ZERO_TUPLE";
 
 /**
  * A seated body leaned forward until the arm reaches a grip: the trunk inclines
@@ -277,7 +278,3 @@ type ILeanedLeanBodyTilt = {
  */
 type FreeGoal = IAutoMovieHumanLimbGoal | undefined;
 
-/**
- * Unset clinical angles hold their neutral coordinates.
- */
-const ZERO: readonly [number, number, number] = [0, 0, 0];

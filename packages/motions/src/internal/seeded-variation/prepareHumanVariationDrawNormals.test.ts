@@ -3,7 +3,7 @@ import { test } from "node:test";
 
 import {
   motionVariationSource,
-} from "../../../../../test/src/features/internal/motionVariationSource";
+} from "../../../../../test/src/support/motions/motionVariationSource";
 import {
   prepareHumanVariationDrawNormals,
 } from "./prepareHumanVariationDrawNormals";

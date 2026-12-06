@@ -15,6 +15,7 @@ import { forLaunch as humanPropCatchHandsForLaunch } from "../../prop-intercepti
 import { prepareContactOf } from "../human-prop-flight-frame/prepareContactOf";
 import type { IResult as IHumanPropSweepResult } from "../human-prop-sweep/IResult";
 import { legs as humanPropOutcomeLegs } from "../../prop-flight/human-prop-outcome/legs";
+import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
 
 /**
  * Fly one launch to its first contact and on, by the outcome its body's data
@@ -22,7 +23,7 @@ import { legs as humanPropOutcomeLegs } from "../../prop-flight/human-prop-outco
  * being planned's reserved hands, are left out of what it meets.
  */
 export function fly(
-  self: IAutoMovieMotionHumanPerformanceState,
+  self: IHumanPerformanceState,
   prop: IAutoMovieMotionHumanProp,
   grips: readonly IAutoMovieMotionHumanPerformanceState.IGrip[],
   { time, source, launch }: ILaunched,

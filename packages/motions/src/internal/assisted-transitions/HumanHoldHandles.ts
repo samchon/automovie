@@ -12,6 +12,7 @@ import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBa
 import { AutoMovieMotionHumanGrip } from "../../authoring/AutoMovieMotionHumanGrip";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import type { HandlesInstant } from "./HandlesInstant";
 
 /**
  * Keep both of a walker's hands on a moving implement's two handles, as a
@@ -40,7 +41,7 @@ export function HumanHoldHandles(
     duration,
     transition,
   } = context.params;
-  if (!(transition > 0) || !(2 * transition < duration))
+  if (transition <= 0 || 2 * transition >= duration)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "transition",
@@ -93,9 +94,3 @@ export function HumanHoldHandles(
     ),
   });
 }
-
-/**
- * The hold's phase instants: the reach from the start, the hold from `held`,
- * the release from `letGo`.
- */
-type HandlesInstant = "start" | "reach" | "held" | "letGo" | "end";

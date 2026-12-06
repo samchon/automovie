@@ -13,6 +13,7 @@ import type {
 import type { ILongToolStrokeProps } from "./ILongToolStrokeProps";
 import type { ILongToolStrokePose } from "./ILongToolStrokePose";
 import type { ILongToolStroke } from "./ILongToolStroke";
+import { UP } from "../reference-frames/UP";
 
 /** Prepare the timed poses and events of a long-tool stroke. */
 export function prepareLongToolStroke(
@@ -62,11 +63,6 @@ export function prepareLongToolStroke(
   const unknown: never = props.stroke;
   throw new Error(`no long-tool stroke ${String(unknown)}`);
 }
-
-/**
- * The world up.
- */
-const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
 
 /**
  * Seconds of one stroke of each kind: provisional until a measured swing, dig

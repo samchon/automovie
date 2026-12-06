@@ -1,11 +1,10 @@
-import { AutoMovieEngineSchedule } from "@automovie/engine";
 import type { IAutoMovieMotionHumanAuditPartner } from "@automovie/interface";
 
-import type { IEnteringFrame } from "./auto-movie-motion-human-audit-tangle-margin/IEnteringFrame";
-import type { IReading } from "./auto-movie-motion-human-audit-tangle-margin/IReading";
-import { NANOMETRE } from "./auto-movie-motion-human-audit-tangle-margin/NANOMETRE";
 import { prepareEnteringReadings } from "./auto-movie-motion-human-audit-tangle-margin/prepareEnteringReadings";
+import type { IHumanAuditPartnerDirection } from "./IHumanAuditPartnerDirection";
 import type { IHumanAuditPartnerPlaced } from "./IHumanAuditPartnerPlaced";
+import type { IHumanAuditPartnerRecord } from "./IHumanAuditPartnerRecord";
+import { prepareHumanAuditPartnerRecord } from "./prepareHumanAuditPartnerRecord";
 
 /**
  * Keep each body's worst directed overlap of two placed people in pair order.
@@ -28,11 +27,11 @@ export function measureHumanAuditPartnerPair(
   meets: Uint8Array,
 ): IAutoMovieMotionHumanAuditPartner.IResult {
   const pairs: IAutoMovieMotionHumanAuditPartner.IPair[] = [];
-  const directions: IDirection[] = [
+  const directions: IHumanAuditPartnerDirection[] = [
     [one, other],
     [other, one],
   ].map(
-    ([from, to]: IHumanAuditPartnerPlaced[]): IDirection => ({
+    ([from, to]: IHumanAuditPartnerPlaced[]): IHumanAuditPartnerDirection => ({
       from: from!,
       to: to!,
       read: prepareEnteringReadings(from!.model, to!.model),
@@ -42,7 +41,7 @@ export function measureHumanAuditPartnerPair(
   for (let k: number = 0; k < times.length; k++) {
     if (meets[k] === 0) continue;
     for (const direction of directions) {
-      const { from, to, read, records }: IDirection = direction;
+      const { from, to, read, records }: IHumanAuditPartnerDirection = direction;
       for (const { index, base, apart, depth, pair } of read(
         from.frames[k]!,
         to.frames[k]!,
@@ -53,7 +52,7 @@ export function measureHumanAuditPartnerPair(
         // nanometre a depth must pass to be recorded at all, before any); a
         // pair whose bounding spheres were apart is not read before the two
         // travel the gap between them.
-        const record: IPairRecord = (records[index] ??= prepareRecord(
+        const record: IHumanAuditPartnerRecord = (records[index] ??= prepareHumanAuditPartnerRecord(
           direction,
           index,
           times.length,
@@ -99,55 +98,4 @@ export function measureHumanAuditPartnerPair(
           },
     pairs,
   };
-}
-
-/**
- * A directed pair's first record: due now, the nanometre a first depth must
- * pass, and its advance over the grid, whose bound is how far its two
- * segments can have moved.
- */
-function prepareRecord(
-  { from, to }: IDirection,
-  index: number,
-  samples: number,
-): IPairRecord {
-  const i: number = Math.floor(index / to.model.parts.length);
-  const j: number = index % to.model.parts.length;
-  return {
-    due: 0,
-    recorded: NANOMETRE,
-    advance: AutoMovieEngineSchedule.prepareAdvanceGrid(
-      samples - 1,
-      (a: number, b: number): number =>
-        from.travelled[b]![i]! -
-        from.travelled[a]![i]! +
-        (to.travelled[b]![j]! - to.travelled[a]![j]!),
-    ),
-  };
-}
-
-/**
- * One direction of the reading, the first person's probes in the second's
- * segments, with each directed pair's record by its index once read.
- */
-interface IDirection {
-  from: IHumanAuditPartnerPlaced;
-  to: IHumanAuditPartnerPlaced;
-  read: (
-    from: IEnteringFrame,
-    to: IEnteringFrame,
-    due?: (index: number) => boolean,
-  ) => IReading[];
-  records: (IPairRecord | undefined)[];
-}
-
-/**
- * One directed pair's record over the grid: the sample it is next due, the
- * greatest depth it read (or the nanometre a first record must pass) and its
- * advance over the grid.
- */
-interface IPairRecord {
-  due: number;
-  recorded: number;
-  advance: (at: number, margin: number) => number;
 }

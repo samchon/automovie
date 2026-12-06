@@ -4,18 +4,18 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
-  IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanThrowObjectForm,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { prepareHumanElbowPlace } from "./prepareHumanElbowPlace";
 import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
 import { preparePoseBones } from "./preparePoseBones";
 import { prepareResolveHumanPosture } from "./prepareResolveHumanPosture";
 import type { ISwing as IThrowObjectSwingSwing } from "./throw-object-swing/ISwing";
+import { ZERO } from "../reference-frames/ZERO";
+import { AHEAD } from "./throw-object-swing/AHEAD";
+import { prepareElbow } from "./throw-object-swing/prepareElbow";
 
 /**
  * The swing of a ball arm.
@@ -89,7 +89,7 @@ export function throwObjectSwing(
       // line enters, so the side turns continuously to straight ahead as
       // the line nears the axis.
       const ahead: IAutoMovieVector3 = prepareHumanFramePoint({
-        origin: ORIGIN,
+        origin: ZERO,
         yaw: posture.yaw,
       })(AHEAD);
       const behind: number = Math.min(
@@ -126,46 +126,3 @@ export function throwObjectSwing(
     elbow: prepareElbow(body, side, style),
   };
 }
-
-/**
- * The ball arm's elbow, placed for a bowl alone.
- */
-function prepareElbow(
-  body: IAutoMovieMotionHumanBody,
-  side: AutoMovieHumanSide,
-  style: IAutoMovieMotionHumanThrowObjectForm.Style,
-): IThrowObjectSwingSwing["elbow"] {
-  if (style !== "bowling")
-    return (
-      _posture: IAutoMovieMotionHumanPosture,
-      goal: IAutoMovieHumanLimbGoal,
-    ): IAutoMovieHumanLimbGoal => goal;
-  const place = prepareHumanElbowPlace(body, side);
-  return (
-    posture: IAutoMovieMotionHumanPosture,
-    goal: IAutoMovieHumanLimbGoal,
-  ): IAutoMovieHumanLimbGoal => {
-    const right: IAutoMovieVector3 = prepareHumanFramePoint({
-      origin: ORIGIN,
-      yaw: posture.yaw,
-    })(RIGHT);
-    return place(posture, goal, (along: IAutoMovieVector3): IAutoMovieVector3 =>
-      AutoMovieEngineVector3.cross(along, right),
-    );
-  };
-}
-
-/**
- * The origin of a heading's directions.
- */
-const ORIGIN: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-
-/**
- * Straight ahead of the performer.
- */
-const AHEAD: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
-
-/**
- * The performer's right.
- */
-const RIGHT: IAutoMovieVector3 = { x: -1, y: 0, z: 0 };

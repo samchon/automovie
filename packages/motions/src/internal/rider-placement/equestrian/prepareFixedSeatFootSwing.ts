@@ -1,11 +1,9 @@
 import { AutoMovieEngineRomTolerance } from "@automovie/engine";
-import type {
-  IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanPosture,
-} from "@automovie/interface";
-
+import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPosture } from "@automovie/interface";
 import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
 import { prepareFixedSeatGrounded } from "./prepareFixedSeatGrounded";
+import type { PostureAtAngle } from "./prepareFixedSeatFootSwing-operations/PostureAtAngle";
+import type { OptionalAngle } from "./prepareFixedSeatFootSwing-operations/OptionalAngle";
 
 /**
  * Prepare a tilt between neutral and the request with both original floor
@@ -55,7 +53,3 @@ export function prepareFixedSeatFootSwing(
     return near;
   };
 }
-
-type PostureAtAngle = (degrees: number) => IAutoMovieMotionHumanPosture;
-
-type OptionalAngle = number | undefined;

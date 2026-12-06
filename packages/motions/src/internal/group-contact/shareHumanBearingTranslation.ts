@@ -5,7 +5,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HUMAN_BEARING_TRANSLATION_ZERO as ZERO } from "./HUMAN_BEARING_TRANSLATION_ZERO";
+import { ZERO } from "../reference-frames/ZERO";
 
 /** Compare two placed root translations throughout the same film window. */
 export function shareHumanBearingTranslation(

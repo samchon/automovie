@@ -11,6 +11,8 @@ import type { IProps as ISitHandSpansProps } from "./sit-hand-spans/IProps";
 import type { ISpans as ISitHandSpansSpans } from "./sit-hand-spans/ISpans";
 import type { IHand as ISitHandSpansHand } from "./sit-hand-spans/IHand";
 import { prepareProgress } from "./sit-hand-spans/prepareProgress";
+import type { IBraced } from "./prepare-sit-hand-spans/IBraced";
+import { SIDES } from "../bone-symmetry/SIDES";
 
 /**
  * Prepare a sit's legs, planned once over it (`trajectoryHumanLegs`: every reader of its
@@ -85,16 +87,3 @@ export function prepareSitHandSpans(
   const [left, right] = hands as [IBraced, IBraced];
   return { legs, left: prepareHand(left), right: prepareHand(right) };
 }
-
-/**
- * One hand and whether it has an armrest.
- */
-interface IBraced {
-  side: AutoMovieHumanSide;
-  braced: boolean;
-}
-
-/**
- * The two hands, in the order their spans are read.
- */
-const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];

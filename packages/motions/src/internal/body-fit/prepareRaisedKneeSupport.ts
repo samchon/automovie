@@ -6,13 +6,15 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanSupport,
 } from "@automovie/interface";
-
-import { HUMAN_BODY_FIT_TOLERANCE } from "./HUMAN_BODY_FIT_TOLERANCE";
 import { HUMAN_FIT_VARIABLES_BODY } from "./variables/HUMAN_FIT_VARIABLES_BODY";
-import type { IHumanBodyFitMeritEvaluation } from "./IHumanBodyFitMeritEvaluation";
 import type { IHumanBodyFitMeritMerit } from "./IHumanBodyFitMeritMerit";
 import { prepareHumanBodyFitFit } from "./prepareHumanBodyFitFit";
-import { prepareHumanFitVariablesVector } from "./variables/prepareHumanFitVariablesVector";
+import type { Candidate } from "./prepare-raised-knee-support/Candidate";
+import {
+  prepareSupportHeight,
+} from "./prepare-raised-knee-support/prepareSupportHeight";
+import type { ITripod } from "./prepare-raised-knee-support/ITripod";
+import { tripodOf } from "./prepare-raised-knee-support/tripodOf";
 
 /**
  * Construct a diagonal support tripod before closing the remaining hand. The
@@ -108,91 +110,5 @@ export function prepareRaisedKneeSupport(
       bearing,
     }).posture;
     return supportHeight(complete, holding, merit);
-  };
-}
-
-type Candidate = IAutoMovieMotionHumanPosture | undefined;
-
-/**
- * The targets of a stance's knee, feet and hands, the first of each.
- */
-interface ITripod {
-  knee?: IKnee;
-  leftFoot?: IAutoMovieMotionHumanBodyFitTypes.ITarget;
-  rightFoot?: IAutoMovieMotionHumanBodyFitTypes.ITarget;
-  leftHand?: IAutoMovieMotionHumanBodyFitTypes.ITarget;
-  rightHand?: IAutoMovieMotionHumanBodyFitTypes.ITarget;
-}
-
-interface IKnee {
-  left: boolean;
-  target: IAutoMovieMotionHumanBodyFitTypes.ITarget;
-}
-
-/**
- * A stance's targets by its contacts' parts.
- */
-function tripodOf(
-  contacts: readonly IAutoMovieMotionHumanSupport.IContact[],
-  holding: readonly IAutoMovieMotionHumanBodyFitTypes.ITarget[],
-): ITripod {
-  const out: ITripod = {};
-  contacts.forEach(
-    (
-      { part }: IAutoMovieMotionHumanSupport.IContact,
-      i: number,
-    ): void => {
-      const target: IAutoMovieMotionHumanBodyFitTypes.ITarget = holding[i]!;
-      if (part === "leftKnee" || part === "rightKnee")
-        out.knee = out.knee ?? { left: part === "leftKnee", target };
-      else if (part === "leftFoot") out.leftFoot = out.leftFoot ?? target;
-      else if (part === "rightFoot") out.rightFoot = out.rightFoot ?? target;
-      else if (part === "leftHand") out.leftHand = out.leftHand ?? target;
-      else if (part === "rightHand") out.rightHand = out.rightHand ?? target;
-    },
-  );
-  return out;
-}
-
-/**
- * Every world-height row changes by the same signed rigid translation. A common
- * vertical placement preserves angles, self-distances and the identity of the
- * lowest support on each part. Check the complete translated pose.
- */
-function prepareSupportHeight(): (
-  pose: IAutoMovieMotionHumanPosture,
-  targets: readonly IAutoMovieMotionHumanBodyFitTypes.ITarget[],
-  merit: IHumanBodyFitMeritMerit,
-) => Candidate {
-  const vector: ReturnType<typeof prepareHumanFitVariablesVector> =
-    prepareHumanFitVariablesVector(HUMAN_FIT_VARIABLES_BODY);
-  return (pose, targets, merit) => {
-    const reading: IHumanBodyFitMeritEvaluation = merit.evaluate(vector(pose));
-    if (merit.holds(reading.misses)) return pose;
-    const tolerance: number = HUMAN_BODY_FIT_TOLERANCE;
-    let low: number = -Infinity;
-    let high: number = Infinity;
-    for (const h of reading.r.heights) low = Math.max(low, -tolerance - h);
-    for (const i of reading.touching)
-      high = Math.min(high, tolerance - reading.r.heights[i]!);
-    for (const [i, target] of targets.entries()) {
-      if (
-        target.axes !== undefined &&
-        !target.axes.some((axis: "x" | "y" | "z"): boolean => axis === "y")
-      )
-        continue;
-      const dy: number = target.goal.y - reading.r.points[i]!.y;
-      low = Math.max(low, dy - tolerance);
-      high = Math.min(high, dy + tolerance);
-    }
-    if (low > high || (low <= 0 && high >= 0)) return undefined;
-    const y: number = pose.root.y + (low + high) / 2;
-    const moved: IAutoMovieMotionHumanPosture = {
-      ...pose,
-      root: { ...pose.root, y },
-    };
-    return merit.holds(merit.evaluate(vector(moved)).misses)
-      ? moved
-      : undefined;
   };
 }

@@ -17,7 +17,9 @@ import { prepareHumanFootPoint } from "../../dance-choreography/prepareHumanFoot
 import type { IKneelFootKey } from "../kneeling/IKneelFootKey";
 import { prepareKneelTuckedFoot } from "../kneeling/prepareKneelTuckedFoot";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { ICrawlTuckedFoot } from "./ICrawlTuckedFoot";
+import type {
+  IPlantedResult,
+} from "./resolve-planted-crawl-foot/IPlantedResult";
 
 /**
  * The feet a crawl kneels on, and the floor frame that keeps them where the
@@ -100,11 +102,3 @@ export function resolvePlantedCrawlFoot(
     tucks: { left: feet[0]!.tuck, right: feet[1]!.tuck },
   };
 }
-
-/**
- * The record of `IPlantedResult`'s site.
- */
-type IPlantedResult = {
-  frame: IAutoMovieMotionHumanFrame;
-  tucks: Record<AutoMovieHumanSide, ICrawlTuckedFoot>;
-};

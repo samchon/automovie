@@ -6,16 +6,31 @@ import type {
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
-import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
-import { AutoMovieMotionHumanGuard } from "../../authoring/AutoMovieMotionHumanGuard";
-import { AutoMovieMotionHumanHand } from "../../authoring/AutoMovieMotionHumanHand";
-import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-
-const GUARD_FORM: number = 0.6;
+import {
+  AutoMovieMotionHumanAuthoring,
+} from "../../authoring/AutoMovieMotionHumanAuthoring";
+import {
+  AutoMovieMotionHumanBase,
+} from "../../authoring/AutoMovieMotionHumanBase";
+import {
+  AutoMovieMotionHumanCut,
+} from "../../authoring/AutoMovieMotionHumanCut";
+import {
+  AutoMovieMotionHumanFrame,
+} from "../../authoring/AutoMovieMotionHumanFrame";
+import {
+  AutoMovieMotionHumanGuard,
+} from "../../authoring/AutoMovieMotionHumanGuard";
+import {
+  AutoMovieMotionHumanHand,
+} from "../../authoring/AutoMovieMotionHumanHand";
+import {
+  AutoMovieMotionHumanPhases,
+} from "../../authoring/AutoMovieMotionHumanPhases";
+import {
+  AutoMovieMotionHumanRefusal,
+} from "../../law/AutoMovieMotionHumanRefusal";
+import { GUARD_FORM } from "./prepare-human-strike-guard/GUARD_FORM";
 
 /** Takes the stance, then holds its guard through the authored window. */
 export function prepareHumanStrikeGuard(

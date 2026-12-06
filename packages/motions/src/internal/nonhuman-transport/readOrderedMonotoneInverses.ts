@@ -1,11 +1,5 @@
 import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
-
-interface IMonotoneInverseDomain {
-  start: number;
-  end: number;
-  atStart: number;
-  atEnd: number;
-}
+import type { IMonotoneInverseDomain } from "./readOrderedMonotoneInverses-operations/IMonotoneInverseDomain";
 
 /** Locate ascending targets with one probe per shared binary64 bracket. */
 export function readOrderedMonotoneInverses(

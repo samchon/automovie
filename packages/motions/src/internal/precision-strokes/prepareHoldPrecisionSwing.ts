@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionHumanStrikingHeld } from "@automovie/interface";
+import { ROUNDS } from "./prepare-hold-precision-swing/ROUNDS";
 
 /**
  * Prepare a swing's path held where its arm would hit the trunk or overreach.
@@ -31,9 +32,3 @@ export function prepareHoldPrecisionSwing(
   return (ratio: number): IAutoMovieMotionHumanStrikingHeld.IHandFrame =>
     path(Math.min(Math.max(ratio, floor), cap));
 }
-
-/**
- * The bisection rounds that find where a swing's arm meets the trunk or its
- * reach.
- */
-const ROUNDS: number = 40;

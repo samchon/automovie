@@ -128,7 +128,9 @@ function grouped(
         { length: (starts[g + 1] ?? frame.surface.length) - start },
         (_: unknown, i: number): number => HUMAN_ARM_SURFACE_PROBE + start + i,
       ),
-      offset: model.parts[part]!.offset,
+      // A part past the model is an object the hand holds, its probes the
+      // corners of its own shapes, so none lies outside them.
+      offset: part < model.parts.length ? model.parts[part]!.offset : 0,
     };
   });
 }

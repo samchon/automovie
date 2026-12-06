@@ -49,6 +49,15 @@ import { prepareHumanQuadraticInteriorBox } from "../quadratic/prepareHumanQuadr
 import { prepareHumanQuadraticValue } from "../quadratic/prepareHumanQuadraticValue";
 import { prepareHumanSequentialConvexMinimise } from "../sequential-convex/prepareHumanSequentialConvexMinimise";
 import { prepareReadHumanJacobian } from "../arm-trajectory/kinematics/prepareReadHumanJacobian";
+import type { Fixed } from "./prepare-human-body-fit-fit/Fixed";
+import {
+  normalizeBalance,
+} from "./prepare-human-body-fit-fit/normalizeBalance";
+import type { IEvaluation } from "./prepare-human-body-fit-fit/IEvaluation";
+import { NEAR } from "./prepare-human-body-fit-fit/NEAR";
+import {
+  exteriorResidual,
+} from "./prepare-human-body-fit-fit/exteriorResidual";
 
 /**
  * The fit and what it misses by.
@@ -401,55 +410,5 @@ export function prepareHumanBodyFitFit(
     converged: solved.status === "converged" && feasible,
     reason: solved.status,
   };
-  };
-}
-
-/**
- * A collider or a pair farther than this beyond contact is left out of a
- * step's rows, metres: trajopt's contact distance, the largest safety
- * distance plus 0.04 m (`problem_description.cpp` line 549 at commit
- * 8da5bb00b690647318a12fa4f5dd7e6c8a0f501c, BSD-2-Clause; Schulman et al.
- * 2014, section IV-A, `d_check > d_safe`), these rows' safety distance being
- * contact itself.
- */
-const NEAR: number = 0.04;
-
-/**
- * An iterate's reading for the loop (`HumanBodyFitMerit`).
- */
-type IEvaluation = IHumanBodyFitMeritEvaluation & {
-  /**
-   * The active signed exterior gaps of this same pose.
-   */
-  exterior?: readonly IHumanFitExteriorPair[];
-};
-
-/**
- * What every fit of one body's variables shares.
- */
-type Fixed = "body" | "variables" | "self";
-
-// Admit older boolean and untagged bearing selections at the fit boundary.
-function normalizeBalance(
-  balance: IAutoMovieMotionHumanBodyFitTypes.BalanceInput | undefined,
-): IAutoMovieMotionHumanBodyFitTypesBalance | undefined {
-  if (balance === undefined || balance === false) return undefined;
-  if (balance === true) return { type: "feet" };
-  if (balance.type === undefined)
-    return { type: "parts", parts: balance.parts };
-  return balance;
-}
-
-/**
- * Report a signed pair from the fit's already evaluated final pose.
- */
-function exteriorResidual(
-  pair: IHumanFitExteriorPair,
-): IAutoMovieMotionHumanBodyFitTypes.IExteriorResidual {
-  return {
-    separation: pair.contact.distance,
-    bone: pair.bone,
-    subject: pair.subject,
-    part: pair.part,
   };
 }

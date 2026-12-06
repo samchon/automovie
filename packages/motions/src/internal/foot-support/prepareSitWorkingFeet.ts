@@ -6,7 +6,6 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanSit,
@@ -26,6 +25,10 @@ import { prepareLowerHumanPosture } from "../body-kinematics/prepareLowerHumanPo
 import { prepareRoot as seatedPrepareRoot } from "../seated-placement/seated/prepareRoot";
 import { band as sitPlaceBand } from "../vehicle-transfers/sit-place/band";
 import { contact as humanSupportFrameContact } from "../carrier-support/human-support-frame/contact";
+import type { Feet } from "./Feet";
+import type { IStep } from "./IStep";
+import type { AutoMovieFootShift } from "./AutoMovieFootShift";
+import type { IWorkingFeet } from "./IWorkingFeet";
 
 /**
  * A fixed work seat may need a short stance adjustment before lowering. Find
@@ -282,26 +285,4 @@ export function prepareSitWorkingFeet(
       support: humanSupportFrameContact(context, part),
     };
   }
-}
-
-type Feet = Record<AutoMovieHumanSide, IAutoMovieVector3>;
-
-/**
- * One step of the walk onto the working stance: the foot that swings, with its
- * prepared swing.
- */
-interface IStep {
-  side: AutoMovieHumanSide;
-  swing: ReturnType<typeof prepareWalkFootSwing>;
-}
-
-/**
- * Inclusive bounds of a sagittal ankle displacement in metres.
- */
-type AutoMovieFootShift = readonly [number, number];
-
-interface IWorkingFeet {
-  feet: Feet;
-  entry: IAutoMovieMotionHumanPosture;
-  prefix: IAutoMovieMotionHumanActionPlan;
 }

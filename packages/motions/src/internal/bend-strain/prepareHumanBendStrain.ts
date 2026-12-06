@@ -3,7 +3,6 @@ import {
   AutoMovieEngineKinematics,
   AutoMovieEngineMath,
   AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
@@ -12,10 +11,7 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieQuaternion,
   IAutoMovieSwingTwistResult,
-  IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { HUMAN_BEND_STRAIN_RESERVE } from "./HUMAN_BEND_STRAIN_RESERVE";
 import { HUMAN_BEND_STRAIN_UNMADE } from "./HUMAN_BEND_STRAIN_UNMADE";
 import type { IHumanBendChain } from "../bend-search/IHumanBendChain";
 import type { IHumanBendSearchAngles } from "../bend-search/IHumanBendSearchAngles";
@@ -25,6 +21,9 @@ import { humanBendStrainHalf } from "./humanBendStrainHalf";
 import { humanBendStrainHalvesOf } from "./humanBendStrainHalvesOf";
 import { humanBendStrainHandOf } from "./humanBendStrainHandOf";
 import { humanBendStrainShare } from "./humanBendStrainShare";
+import { degrees } from "./degrees";
+import { prepareAbout } from "./prepareAbout";
+import { preparePast } from "./preparePast";
 
 /**
  * Prepare the strain of an elbow place on a prepared chain.
@@ -136,49 +135,3 @@ export function prepareHumanBendStrain(
     };
   };
 }
-
-/**
- * Original shortest normalized quaternion angle from rest, in degrees.
- */
-function degrees(q: IAutoMovieQuaternion): number {
-  return (
-    (AutoMovieEngineQuaternion.angle(AutoMovieEngineQuaternion.normalize(q), AutoMovieEngineQuaternion.identity()) * 180) /
-    Math.PI
-  );
-}
-
-/**
- * Original signed turn about the rig axis, preserving the near-zero branch.
- */
-function prepareAbout(
-  axis: IAutoMovieVector3 | undefined,
-): (q: IAutoMovieQuaternion) => number {
-  if (axis === undefined) return (): number => 0;
-  return (q: IAutoMovieQuaternion): number => {
-    const n: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(q);
-    const sign: number = n.w < 0 ? -1 : 1;
-    const sine: number = Math.hypot(n.x, n.y, n.z);
-    return sine < 1e-9
-      ? 0
-      : ((AutoMovieEngineVector3.dot({ x: n.x, y: n.y, z: n.z }, axis) *
-          sign) /
-          sine) *
-          ((2 * Math.atan2(sine, Math.abs(n.w)) * 180) / Math.PI);
-  };
-}
-
-/**
- * Original degree excess beyond the clinical range's reserved interior.
- */
-function preparePast(
-  range: IPastRange | null | undefined,
-): (value: number) => number {
-  if (range === null || range === undefined) return (): number => 0;
-  const { max }: IPastRange = range;
-  const reserve: number = HUMAN_BEND_STRAIN_RESERVE * (max - range.min);
-  const low: number = range.min + reserve;
-  return (value: number): number =>
-    Math.max(0, low - value, value - max + reserve);
-}
-
-type IPastRange = { min: number; max: number };

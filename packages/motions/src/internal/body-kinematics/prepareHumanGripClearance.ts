@@ -22,6 +22,8 @@ import { HUMAN_GRIP_CLOSING } from "../grasp/HUMAN_GRIP_CLOSING";
 import type { IHumanGripPressed } from "../grasp/IHumanGripPressed";
 import { prepareHumanGripBones } from "../pickup/prepareHumanGripBones";
 import { prepareHumanGripPhalanges } from "./prepareHumanGripPhalanges";
+import type { IGroup } from "./prepare-human-grip-clearance/IGroup";
+import type { IStaged } from "./prepare-human-grip-clearance/IStaged";
 
 /**
  * Prepare a hand's clearance from an object: the least signed distance from
@@ -149,17 +151,4 @@ export function prepareHumanGripClearance(
       return least;
     };
   };
-}
-
-/** A group's phalanges with each one's prepared distance to each shape. */
-interface IStaged extends IGroup {
-  pairs: readonly (readonly ReturnType<
-    typeof AutoMovieEnginePhysics.preparePhysicalShapePairDistance
-  >[])[];
-}
-
-/** Phalanges that sink alike, and how deep. */
-interface IGroup {
-  phalanges: ReturnType<typeof prepareHumanGripPhalanges>;
-  by: number;
 }

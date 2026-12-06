@@ -1,18 +1,16 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type {
-  AutoMovieHumanSide,
-  IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { AutoMovieHumanSide } from "@automovie/interface";
 
 import { prepareHumanFootPivotPlacement } from "../../foot-support/prepareHumanFootPivotPlacement";
 import { prepareHumanFootPoint } from "../../dance-choreography/prepareHumanFootPoint";
 import { prepareHumanBalanceCentre } from "../../balance-reading/prepareHumanBalanceCentre";
 import { prepareHumanTrajectorySolver } from "../../balance-authoring/trajectory/prepareHumanTrajectorySolver";
 import type { IKneelFootKey } from "./IKneelFootKey";
-import type { IKneelKey } from "./IKneelKey";
 import type { KneelWriter } from "./KneelWriter";
+import type { IFixed } from "./prepare-kneel-balance/IFixed";
+import type { IKneelBalance } from "./prepare-kneel-balance/IKneelBalance";
+import type { Solver } from "./prepare-kneel-balance/Solver";
+import type { Trajectory } from "./prepare-kneel-balance/Trajectory";
 
 /**
  * Resolve the fixed heading's initial centre and the middle of the planted
@@ -89,43 +87,4 @@ export function prepareKneelBalance(props: IFixed): IKneelBalance {
           through,
         ),
   };
-}
-
-/**
- * A root offset in metres along the kneeling step.
- */
-type Trajectory = (t: number) => number;
-
-type Solver = (
-  start: number,
-  end: number,
-  startPosition: number,
-  through: number,
-) => Trajectory;
-
-interface IKneelBalance {
-  landing: (write: KneelWriter, end: number) => number;
-  trajectory: (write: KneelWriter) => Solver;
-}
-
-/**
- * The two neighbouring key numbers and the progress between them.
- */
-interface IKeyPair {
-  from: number;
-  to: number;
-}
-
-interface IPhaseReading {
-  phase: IKeyPair;
-  u: number;
-}
-
-interface IFixed {
-  body: IAutoMovieMotionHumanBody;
-  standing: IAutoMovieMotionHumanPosture;
-  forward: IAutoMovieVector3;
-  feet: IKneelKey["feet"];
-  yaw: number;
-  at: (t: number) => IPhaseReading;
 }

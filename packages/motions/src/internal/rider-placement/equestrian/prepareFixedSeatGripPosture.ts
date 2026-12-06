@@ -1,31 +1,19 @@
-import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineDefaultHumanoidRom,
-  AutoMovieEngineHumanoidRestFrame,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
-import type {
-  AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
-  IAutoMovieAngleRange,
-  IAutoMovieAxisFrame,
-  IAutoMovieBone,
-  IAutoMovieJointAxes,
-  IAutoMovieJointConstraint,
-  IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieQuaternion,
-  IAutoMovieResolvedBone,
-  IAutoMovieResolvedBones,
-  IAutoMovieRigidTransform,
-  IAutoMovieVector3,
-} from "@automovie/interface";
-
+import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPosture, IAutoMovieQuaternion, IAutoMovieResolvedBones, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
 import { HUMAN_MOUNT_RIDER_ARM } from "../mount-transfers/HumanMountRider";
+import type { Points } from "./prepareFixedSeatGripPosture-operations/Points";
+import type { Joints } from "./prepareFixedSeatGripPosture-operations/Joints";
+import { RAD } from "./prepareFixedSeatGripPosture-operations/RAD";
+import { SIDES } from "./prepareFixedSeatGripPosture-operations/SIDES";
+import type { OptionalWorking } from "./prepareFixedSeatGripPosture-operations/OptionalWorking";
+import type { OptionalClavicle } from "./prepareFixedSeatGripPosture-operations/OptionalClavicle";
+import type { IClavicle } from "./prepareFixedSeatGripPosture-operations/IClavicle";
+import type { ITarget } from "./prepareFixedSeatGripPosture-operations/ITarget";
+import { maximum } from "./prepareFixedSeatGripPosture-operations/maximum";
+import { tip } from "./prepareFixedSeatGripPosture-operations/tip";
+import { clavicle } from "./prepareFixedSeatGripPosture-operations/clavicle";
 
 /**
  * Choose a common bearing station from both wrist spheres on the actual seat,
@@ -210,165 +198,5 @@ export function prepareFixedSeatGripPosture(
       }
       return joints;
     },
-  };
-}
-type Points = Partial<Record<AutoMovieHumanSide, IAutoMovieVector3>>;
-type Joints = IAutoMovieMotionHumanPosture["joints"];
-type Pair = readonly [number, number];
-type Angles = readonly [number, number, number];
-const RAD: number = Math.PI / 180;
-
-const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
-/**
- * A single bearing station and the scapular assistance needed at each instant.
- */
-interface IWorking {
-  shift: IAutoMovieVector3;
-  joints(degrees: number, ratio: number, wrists: Points): Joints;
-}
-type OptionalWorking = IWorking | undefined;
-type OptionalClavicle = IClavicle | undefined;
-type OptionalBone = IAutoMovieBone | undefined;
-type OptionalFrame = IAutoMovieAxisFrame | undefined;
-type AngleConversion = ReturnType<
-  typeof AutoMovieEngineKinematics.prepareToRigAngle
->;
-type OptionalRange = IAutoMovieAngleRange | null;
-type OptionalConstraint = IAutoMovieJointConstraint | undefined;
-type OptionalAxes = IAutoMovieJointAxes | undefined;
-interface IClavicle {
-  side: AutoMovieHumanSide;
-  bone: AutoMovieHumanoidBone;
-  placed: IAutoMovieResolvedBone;
-  tip: IAutoMovieVector3;
-  length: number;
-  arm: number;
-  sign: number;
-  flex: Pair;
-  abduct: Pair;
-  flexionClinical: AngleConversion;
-  abductionClinical: AngleConversion;
-  entry: Angles;
-  rel: IAutoMovieVector3;
-  start: Pair;
-}
-interface ITarget {
-  arm: IClavicle;
-  parent: IAutoMovieVector3;
-  rotation: IAutoMovieQuaternion;
-  target: IAutoMovieVector3;
-  local: IAutoMovieVector3;
-  best: Pair;
-}
-function range(axis: OptionalRange, rig: AngleConversion): Pair {
-  const a: number = (rig(axis?.min ?? 0) ?? 0) * RAD;
-  const b: number = (rig(axis?.max ?? 0) ?? 0) * RAD;
-  return [Math.min(a, b), Math.max(a, b)];
-}
-/**
- * Maximum of a_cos(t)+b_sin(t) on one clinical interval.
- */
-function maximum(a: number, b: number, limits: Pair): number {
-  const [lo, hi]: Pair = limits;
-  const phase: number = Math.atan2(b, a);
-  if (phase >= lo && phase <= hi) return phase;
-  return a * Math.cos(lo) + b * Math.sin(lo) >=
-    a * Math.cos(hi) + b * Math.sin(hi)
-    ? lo
-    : hi;
-}
-function tip(arm: IClavicle, f: number, a: number): IAutoMovieVector3 {
-  const x: number = arm.tip.x * Math.cos(f) + arm.tip.z * Math.sin(f);
-  return {
-    x: x * Math.cos(a),
-    y: x * Math.sin(a),
-    z: arm.tip.z * Math.cos(f) - arm.tip.x * Math.sin(f),
-  };
-}
-function clavicle(
-  body: IAutoMovieMotionHumanBody,
-  side: AutoMovieHumanSide,
-  bones: IAutoMovieResolvedBones,
-  entry: Joints,
-  bearing: IAutoMovieVector3,
-): OptionalClavicle {
-  const name: "leftShoulder" | "rightShoulder" =
-    side === "left" ? "leftShoulder" : "rightShoulder";
-  const left: boolean = side === "left";
-  const bone: OptionalBone = body.bones[AutoMovieEngineBoneIndex[name]],
-    upper: OptionalBone =
-      body.bones[
-        left
-          ? AutoMovieEngineBoneIndex.leftUpperArm
-          : AutoMovieEngineBoneIndex.rightUpperArm
-      ],
-    elbow: OptionalBone =
-      body.bones[
-        left
-          ? AutoMovieEngineBoneIndex.leftLowerArm
-          : AutoMovieEngineBoneIndex.rightLowerArm
-      ],
-    hand: OptionalBone =
-      body.bones[
-        left
-          ? AutoMovieEngineBoneIndex.leftHand
-          : AutoMovieEngineBoneIndex.rightHand
-      ];
-  const placed: IAutoMovieResolvedBone | undefined =
-    bones[AutoMovieEngineBoneIndex[name]];
-  const limit: OptionalConstraint =
-    bone?.constraint ?? AutoMovieEngineDefaultHumanoidRom[name];
-  const axes: OptionalAxes = body.poseResolution.jointAxes[name];
-  if (
-    !bone ||
-    !placed ||
-    !limit ||
-    !axes ||
-    upper?.parent !== name ||
-    elbow?.parent !== upper.bone ||
-    hand?.parent !== elbow.bone ||
-    limit.twist !== null ||
-    limit.swingTwist !== undefined ||
-    (limit.swingDeg !== undefined && limit.swingDeg !== null) ||
-    axes.flexion.y !== 1 ||
-    axes.abduction.z !== 1 ||
-    upper.rest.translation.y !== 0
-  )
-    return undefined;
-  const v: IAutoMovieVector3 = upper.rest.translation,
-    flexFrame: OptionalFrame = AutoMovieEngineHumanoidRestFrame[name]?.flexion,
-    abductFrame: OptionalFrame =
-      AutoMovieEngineHumanoidRestFrame[name]?.abduction;
-  const flexionRig = AutoMovieEngineKinematics.prepareToRigAngle(flexFrame);
-  const abductionRig = AutoMovieEngineKinematics.prepareToRigAngle(abductFrame);
-  const angles: Angles = entry[name] ?? [0, 0, 0];
-  const flex: Pair = range(limit.flexion, flexionRig),
-    far: number = Math.max(Math.abs(flex[0]), Math.abs(flex[1]));
-  // A fixed sign of the flexed lateral component separates elevation from protraction.
-  if (
-    far >= Math.PI / 2 ||
-    Math.abs(v.x) * Math.cos(far) <= Math.abs(v.z) * Math.sin(far)
-  )
-    return undefined;
-  return {
-    side,
-    bone: name,
-    placed,
-    tip: v,
-    length: AutoMovieEngineVector3.length(v),
-    arm:
-      AutoMovieEngineVector3.length(elbow.rest.translation) +
-      AutoMovieEngineVector3.length(hand.rest.translation),
-    sign: Math.sign(v.x),
-    flex,
-    abduct: range(limit.abduction, abductionRig),
-    flexionClinical: AutoMovieEngineKinematics.prepareToClinicalAngle(flexFrame),
-    abductionClinical: AutoMovieEngineKinematics.prepareToClinicalAngle(abductFrame),
-    entry: angles,
-    rel: AutoMovieEngineVector3.subtract(placed.worldPosition, bearing),
-    start: [
-      (flexionRig(angles[0]) ?? 0) * RAD,
-      (abductionRig(angles[1]) ?? 0) * RAD,
-    ],
   };
 }

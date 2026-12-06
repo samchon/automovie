@@ -1,13 +1,9 @@
 import { AutoMovieEngineKeyframeSearch, AutoMovieEngineMotionVehicle } from "@automovie/engine";
-import type {
-  IAutoMovieMotionTrajectory,
-  IAutoMovieMotionVehicle,
-  IAutoMovieMotionVehicleDrive,
-  IAutoMovieMotionVehicleDriveFailure,
-  IAutoMovieVector3,
-  IAutoMovieVehicleAckermann,
-} from "@automovie/interface";
+import type { IAutoMovieMotionTrajectory, IAutoMovieMotionVehicle, IAutoMovieMotionVehicleDrive, IAutoMovieMotionVehicleDriveFailure, IAutoMovieVector3, IAutoMovieVehicleAckermann } from "@automovie/interface";
 import { type IVehicleRollGridInput, sampleVehicleRollGrid } from "./vehicleRoll";
+import type { IFrame } from "./prepareVehicleSlides-operations/IFrame";
+import type { IWindow } from "./prepareVehicleSlides-operations/IWindow";
+import type { ISlides } from "./prepareVehicleSlides-operations/ISlides";
 
 /** Bind each slide to its trajectory knots and both ends of each entry ramp. */
 export function prepareVehicleSlides<Link extends string>(
@@ -157,28 +153,4 @@ export function prepareVehicleSlides<Link extends string>(
       };
     },
   };
-}
-
-interface IFrame {
-  angle: number;
-  mean: number;
-  left: number;
-  right: number;
-  rolling: number;
-}
-
-interface IWindow {
-  from: number;
-  to: number;
-  locked: boolean;
-  at(distance: number): IFrame;
-}
-
-interface ISlides {
-  knots: readonly number[];
-  frame(distance: number): IFrame | undefined;
-  factor(
-    centre: IAutoMovieVector3,
-    rolling: (state: IVehicleRollGridInput) => number,
-  ): (state: IVehicleRollGridInput) => number;
 }

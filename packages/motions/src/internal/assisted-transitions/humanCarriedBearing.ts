@@ -4,7 +4,7 @@ import type {
   IAutoMovieMotionHumanPrepared,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
-import { humanCarriedActBearing } from "./HumanCarriedAct";
+import { humanCarriedActBearing } from "./humanCarriedActBearing";
 import { HUMAN_CARRIED_CARRIES } from "./HUMAN_CARRIED_CARRIES";
 import { HUMAN_CARRIED_TAKE } from "./HUMAN_CARRIED_TAKE";
 

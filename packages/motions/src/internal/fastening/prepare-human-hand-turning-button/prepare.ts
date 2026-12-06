@@ -9,8 +9,8 @@ import { fastenSite as prepareHumanFastenGeometryFastenSite } from "../prepare-h
 import { admitFaces as prepareHumanHandTurningButtonAdmitFaces } from "./admitFaces";
 import { blocked as prepareHumanHandTurningButtonBlocked } from "./blocked";
 import { X as PREPARE_HUMAN_HAND_TURNING_BUTTON_X } from "./X";
-import { UP as PREPARE_HUMAN_HAND_TURNING_BUTTON_UP } from "./UP";
-import { frameOf as prepareHumanHandTurningButtonFrameOf } from "./frameOf";
+import { UP } from "../../reference-frames/UP";
+import { wardrobeAffordanceFrame } from "../../apparel/hands/wardrobeAffordanceFrame";
 import { certifyOpening as prepareHumanHandTurningButtonCertifyOpening } from "./certifyOpening";
 
 /** Admit the continuous passage of a box on a hinge carried by a slider. */
@@ -117,7 +117,7 @@ export function prepare(
   );
   const axis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
     hinge.frame.rotation,
-    PREPARE_HUMAN_HAND_TURNING_BUTTON_UP,
+    UP,
   );
   const pivot: IAutoMovieVector3 = hinge.frame.translation;
   const rotate: ReturnType<typeof AutoMovieEngineQuaternion.prepareAxisAngle> = AutoMovieEngineQuaternion.prepareAxisAngle(
@@ -144,7 +144,7 @@ export function prepare(
   }
   const world: ReturnType<typeof AutoMovieEngineRigidTransform.prepareCompose> =
     AutoMovieEngineRigidTransform.prepareCompose(reader.frame(film));
-  const material: IAutoMovieRigidTransform = prepareHumanHandTurningButtonFrameOf(thumb);
+  const material: IAutoMovieRigidTransform = wardrobeAffordanceFrame(thumb);
   function frame(share: number): IAutoMovieRigidTransform {
     return AutoMovieEngineRigidTransform.prepareCompose(world(motion(share)))(
       material,
@@ -153,7 +153,7 @@ export function prepare(
   const first: IAutoMovieRigidTransform = frame(0);
   const last: IAutoMovieRigidTransform = frame(1);
   if (AutoMovieEngineVector3.dot(
-    AutoMovieEngineRigidTransform.prepareDirection(first)(PREPARE_HUMAN_HAND_TURNING_BUTTON_UP),
+    AutoMovieEngineRigidTransform.prepareDirection(first)(UP),
     AutoMovieEngineVector3.subtract(wrist, first.position),
   ) <= touch)
     return buttonAffordance(thumb.id, "the thumb face must point toward the approaching hand");
@@ -163,12 +163,12 @@ export function prepare(
   );
   const radius: number = AutoMovieEngineVector3.length(AutoMovieEngineVector3.cross(radial, axis)) +
     AutoMovieEngineVector3.length(box.halfExtents);
-  const localShift: IAutoMovieVector3 = AutoMovieEngineRigidTransform.prepareLocalDirection(prepareHumanHandTurningButtonFrameOf(opening))(
+  const localShift: IAutoMovieVector3 = AutoMovieEngineRigidTransform.prepareLocalDirection(wardrobeAffordanceFrame(opening))(
     AutoMovieEngineVector3.scale(shift, to - from),
   );
   const angularTravel: number = (Math.abs(angleTo - angleFrom) * Math.PI / 180) * radius;
   const inOpening: ReturnType<typeof AutoMovieEngineRigidTransform.prepareRelative> =
-    AutoMovieEngineRigidTransform.prepareRelative(prepareHumanHandTurningButtonFrameOf(opening));
+    AutoMovieEngineRigidTransform.prepareRelative(wardrobeAffordanceFrame(opening));
   const bounds: ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeBounds> =
     AutoMovieEnginePhysics.preparePhysicalShapeBounds(box);
   prepareHumanHandTurningButtonCertifyOpening(

@@ -19,6 +19,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { prepareLayPreparedLimb } from "../prepared-track-sampling/prepareLayPreparedLimb";
 import { AutoMovieMotionHumanContactFreedom } from "../../authoring/AutoMovieMotionHumanContactFreedom";
 import * as humanFrameScope from "../reference-frames/humanFrameScope";
+import { ZERO } from "../reference-frames/ZERO";
 
 /**
  * Admit a fixed grip on the joint-limited pose the evaluator will display.
@@ -121,4 +122,3 @@ interface IGripKey {
   posture: IAutoMovieMotionHumanPosture;
 }
 
-const ZERO: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };

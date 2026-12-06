@@ -1,8 +1,9 @@
 import type { IAutoMovieMotionHumanPerformanceState } from "@automovie/interface";
+import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 
 /** List declared layer anchors in order, optionally restricted to those already placed. */
 export function readHumanLayerAnchors(
-  self: Pick<IAutoMovieMotionHumanPerformanceState, "layered">,
+  self: Pick<IHumanPerformanceState, "layered">,
   placed: boolean = false,
 ): string[] {
   return self.layered.flatMap(

@@ -1,11 +1,11 @@
 import type {
   AutoMovieHumanLimb,
   IAutoMovieMotionHumanPreparedContact,
-  IAutoMovieMotionHumanPreparedCurve,
   IAutoMovieMotionHumanPreparedLimb,
-  IAutoMovieMotionHumanPreparedPosture,
 } from "@automovie/interface";
 
+import { preparedLimbTrack } from "../../../../../test/src/support/motions/preparedLimbTrack";
+import { preparedPostureTrack } from "../../../../../test/src/support/motions/preparedPostureTrack";
 import { assert, describe, it } from "../../../../../test/src/support/unit";
 
 import { releaseHumanContacts } from "./releaseHumanContacts";
@@ -54,13 +54,13 @@ describe("releaseHumanContacts", () => {
     const released = releaseHumanContacts(
       [leftSupport, grip, rightPivot, seat, leftBear, strike],
       [
-        limbTrack("leftLeg", 8, 12),
-        postureTrack(4, 6, ["leftLeg", "rightLeg"]),
-        limbTrack("leftLeg", 4, 10),
-        limbTrack("rightLeg", 0, 2),
-        postureTrack(0, 16, ["leftLeg"], false),
-        limbTrack("rightLeg", 12, 16),
-        postureTrack(0, 16, ["leftArm", "rightArm"]),
+        preparedLimbTrack("leftLeg", 8, 12),
+        preparedPostureTrack(4, 6, ["leftLeg", "rightLeg"]),
+        preparedLimbTrack("leftLeg", 4, 10),
+        preparedLimbTrack("rightLeg", 0, 2),
+        preparedPostureTrack(0, 16, ["leftLeg"], false),
+        preparedLimbTrack("rightLeg", 12, 16),
+        preparedPostureTrack(0, 16, ["leftArm", "rightArm"]),
       ],
       16,
     );
@@ -105,11 +105,11 @@ describe("releaseHumanContacts", () => {
     const released = releaseHumanContacts(
       [leftFoot, rightFoot, leftHand],
       [
-        limbTrack("leftLeg", 0, 0.25),
-        limbTrack("leftLeg", 0.25 + 5e-10, 1 - 5e-10),
-        limbTrack("leftArm", 0.25, 0.5),
-        limbTrack("rightLeg", 0.5, 0.5),
-        limbTrack("rightLeg", 0.75, 0.5),
+        preparedLimbTrack("leftLeg", 0, 0.25),
+        preparedLimbTrack("leftLeg", 0.25 + 5e-10, 1 - 5e-10),
+        preparedLimbTrack("leftArm", 0.25, 0.5),
+        preparedLimbTrack("rightLeg", 0.5, 0.5),
+        preparedLimbTrack("rightLeg", 0.75, 0.5),
       ],
       1,
     );
@@ -131,7 +131,7 @@ describe("releaseHumanContacts", () => {
       part: "seat",
       kind: "seat",
     };
-    const track: IAutoMovieMotionHumanPreparedLimb = limbTrack(
+    const track: IAutoMovieMotionHumanPreparedLimb = preparedLimbTrack(
       "leftLeg",
       0.25,
       0.5,
@@ -165,57 +165,3 @@ describe("releaseHumanContacts", () => {
     assert.equal(channelReads, 1);
   });
 });
-
-function limbTrack(
-  limb: AutoMovieHumanLimb,
-  start: number,
-  end: number,
-): IAutoMovieMotionHumanPreparedLimb {
-  const curve: IAutoMovieMotionHumanPreparedCurve = {
-    times: [start, end],
-    width: 1,
-    degree: 0,
-    coefficients: [0],
-  };
-  return {
-    type: "limb",
-    limb,
-    start,
-    end,
-    position: { ...curve, width: 3, coefficients: [0, 0, 0] },
-    rotation: {
-      ...curve,
-      width: 4,
-      coefficients: [0, 0, 0],
-      origins: [0, 0, 0, 1],
-    },
-    swivel: curve,
-    twist: curve,
-  };
-}
-
-function postureTrack(
-  start: number,
-  end: number,
-  driven: IAutoMovieMotionHumanPreparedPosture["driven"],
-  over: boolean = true,
-): IAutoMovieMotionHumanPreparedPosture {
-  return {
-    type: "posture",
-    name: "overlay",
-    slot: 0,
-    start,
-    end,
-    over,
-    channels: ["leftLeg", "rightLeg", "leftArm", "rightArm"],
-    driven,
-    read: () => ({
-      root: { x: 0, y: 0, z: 0 },
-      yaw: 0,
-      pitch: 0,
-      roll: 0,
-      joints: {},
-      limbs: {},
-    }),
-  };
-}

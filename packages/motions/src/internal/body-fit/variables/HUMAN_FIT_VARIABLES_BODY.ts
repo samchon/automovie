@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_FIT_ANGLES } from "../HUMAN_FIT_ANGLES";
+import type { BODY2 } from "./human-fit-variables-body/BODY2";
 
 /**
  * The whole body's variables, the set a fit moves when none is given: the
@@ -27,5 +28,3 @@ export const HUMAN_FIT_VARIABLES_BODY: readonly IAutoMovieMotionHumanJacobian.IV
     }),
   ),
 ];
-
-type BODY2 = 0 | 1 | 2;

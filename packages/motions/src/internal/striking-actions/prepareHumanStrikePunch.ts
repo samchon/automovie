@@ -10,25 +10,45 @@ import type {
   IAutoMovieMotionHumanPunch,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
-import { AutoMovieMotionHumanFoot } from "../../authoring/AutoMovieMotionHumanFoot";
-import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
-import { AutoMovieMotionHumanGuard } from "../../authoring/AutoMovieMotionHumanGuard";
-import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanStep } from "../../authoring/AutoMovieMotionHumanStep";
-import { AutoMovieMotionHumanTrunk } from "../../authoring/AutoMovieMotionHumanTrunk";
-import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
-import { AutoMovieMotionHumanWeapon } from "../../authoring/AutoMovieMotionHumanWeapon";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import {
+  AutoMovieMotionHumanAuthoring,
+} from "../../authoring/AutoMovieMotionHumanAuthoring";
+import {
+  AutoMovieMotionHumanBase,
+} from "../../authoring/AutoMovieMotionHumanBase";
+import {
+  AutoMovieMotionHumanCut,
+} from "../../authoring/AutoMovieMotionHumanCut";
+import {
+  AutoMovieMotionHumanFoot,
+} from "../../authoring/AutoMovieMotionHumanFoot";
+import {
+  AutoMovieMotionHumanFrame,
+} from "../../authoring/AutoMovieMotionHumanFrame";
+import {
+  AutoMovieMotionHumanGuard,
+} from "../../authoring/AutoMovieMotionHumanGuard";
+import {
+  AutoMovieMotionHumanPhases,
+} from "../../authoring/AutoMovieMotionHumanPhases";
+import {
+  AutoMovieMotionHumanStep,
+} from "../../authoring/AutoMovieMotionHumanStep";
+import {
+  AutoMovieMotionHumanTrunk,
+} from "../../authoring/AutoMovieMotionHumanTrunk";
+import {
+  AutoMovieMotionHumanVariation,
+} from "../../authoring/AutoMovieMotionHumanVariation";
+import {
+  AutoMovieMotionHumanWeapon,
+} from "../../authoring/AutoMovieMotionHumanWeapon";
+import {
+  AutoMovieMotionHumanRefusal,
+} from "../../law/AutoMovieMotionHumanRefusal";
 import { STRIKING_RANGES } from "./STRIKING_RANGES";
 import { STRIKING_STANCE } from "./STRIKING_STANCE";
-
-const PUNCH_TURN: Readonly<Record<IAutoMovieMotionHumanPunch.Hand, number>> = {
-  rear: 2 * STRIKING_STANCE.turn,
-  lead: -STRIKING_STANCE.turn,
-};
+import { PUNCH_TURN } from "./prepare-human-strike-punch/PUNCH_TURN";
 
 /** Prepares a staged punch with its placement and recovery. */
 export function prepareHumanStrikePunch(

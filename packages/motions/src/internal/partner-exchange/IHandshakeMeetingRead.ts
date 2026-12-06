@@ -1,4 +1,4 @@
-import type { IAutoMovieMotionHumanSeatedReach } from "@automovie/interface";
+import type { IHandshakeMeetingLean } from "./IHandshakeMeetingLean";
 import type { IHandshakeOfferMeeting } from "./IHandshakeOfferMeeting";
 
 /**
@@ -15,13 +15,5 @@ export interface IHandshakeMeetingRead {
    * The trunk's forward lean, a share of its seated joints' rooms
    * (`HumanSeatedReach.need`); none standing.
    */
-  lean: IReadLean;
+  lean: IHandshakeMeetingLean;
 }
-
-/**
- * The record of `IReadLean`'s site.
- */
-type IReadLean = {
-  share: number;
-  joints: IAutoMovieMotionHumanSeatedReach.IJoint[];
-};

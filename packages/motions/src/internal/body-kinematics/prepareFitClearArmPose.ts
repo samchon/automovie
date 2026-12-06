@@ -20,6 +20,9 @@ import type { FitClearArmPoseVerdict } from "../arm-pose-planning/FitClearArmPos
 import type { IFitClearArmPoseProps } from "../arm-pose-planning/IFitClearArmPoseProps";
 import type { IFitClearArmPoseReach } from "../arm-pose-planning/IFitClearArmPoseReach";
 import { trajectoryArmGoal } from "../arm-placement/trajectoryArmGoal";
+import type { Live } from "./prepare-fit-clear-arm-pose/Live";
+import { prepareGoal } from "./prepare-fit-clear-arm-pose/prepareGoal";
+import { handOf } from "./prepare-fit-clear-arm-pose/handOf";
 
 /**
  * Whether one posture's arm goals have a clear arm pose, judged by the arm
@@ -132,36 +135,5 @@ export function prepareFitClearArmPose(
       return { success: false, refusal: error };
       throw error;
     }
-  };
-}
-
-/**
- * What a verdict reads live.
- */
-type Live = "posture" | "reach";
-
-/**
- * A side's hand.
- */
-function handOf(side: AutoMovieHumanSide): AutoMovieHumanoidBone {
-  return side === "left" ? "leftHand" : "rightHand";
-}
-
-/**
- * Prepare the goal a posture writes for an arm, refused where it writes none.
- */
-function prepareGoal(
-  side: AutoMovieHumanSide,
-): (posture: IAutoMovieMotionHumanPosture) => IAutoMovieHumanLimbGoal {
-  const left: boolean = side === "left";
-  return ({
-    limbs,
-  }: IAutoMovieMotionHumanPosture): IAutoMovieHumanLimbGoal => {
-    const found: IAutoMovieHumanLimbGoal | undefined = left
-      ? limbs.leftArm
-      : limbs.rightArm;
-    if (found === undefined)
-      throw new Error(`The posture writes no ${side}Arm goal to fit`);
-    return found;
   };
 }

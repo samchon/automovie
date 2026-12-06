@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanSegment,
 } from "@automovie/interface";
 import {
@@ -8,6 +7,7 @@ import {
 import { findHumanPerson } from "../action-placement";
 import type { HumanReadRefusalAxis } from "./HumanReadRefusalAxis";
 import { prepareMissingHumanPerformanceRead } from "./prepareMissingHumanPerformanceRead";
+import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 
 /**
  * The film second a law reads another performer at: the asked one, or, for a
@@ -25,7 +25,7 @@ import { prepareMissingHumanPerformanceRead } from "./prepareMissingHumanPerform
  * known yet.
  */
 export function prepareHumanPerformanceWhen(
-  self: IAutoMovieMotionHumanPerformanceState,
+  self: IHumanPerformanceState,
   subject: string,
   axis: HumanReadRefusalAxis,
   met?: number,

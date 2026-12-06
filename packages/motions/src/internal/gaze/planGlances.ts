@@ -139,7 +139,7 @@ function planTurn(
       ? face
       : away(
           props.eyes,
-          speaking ? aversion(draws.direction(index, drawn)) : "diagonal",
+          speaking ? drawAversion(draws.direction(index, drawn)) : "diagonal",
           draws.side(index, sideAt) < 0.5 ? 1 : -1,
         );
     const next: number =
@@ -163,19 +163,14 @@ function planTurn(
   return { layers, drawn };
 }
 
-/** Where a speaker's look away goes, by a draw in [0, 1). */
-function aversion(draw: number): Aversion {
-  return draw < RIGHT
-    ? "right"
-    : draw < LEFT
-      ? "left"
-      : draw < DOWN
-        ? "down"
-        : draw < DIAGONAL
-          ? "diagonal"
-          : draw < UP
-            ? "up"
-            : "right";
+/**
+ * Where a speaker's look away goes, by a draw in [0, 1): the first aversion
+ * whose summed share passes the draw.
+ */
+function drawAversion(draw: number): Aversion {
+  for (const [direction, upTo] of AVERSION_BOUNDS)
+    if (draw < upTo) return direction;
+  return "right";
 }
 
 /** The point a look away turns to, in the performer's frame. */
@@ -247,14 +242,32 @@ const SPEAKING: IGlanceMeans = { on: 1.82, away: 0.83 };
 const LISTENING: IGlanceMeans = { on: 3.89, away: 0.29 };
 
 /**
- * A speaker's aversions after a look at the face (Table 5): right 0.39, left
- * 0.19, down 0.2, diagonal 0.19 and up 0.03, each the sum up to its own.
+ * A speaker's aversions after a look at the face, each with its share of the
+ * looks away (Acarturk et al. 2021, Table 5), in the order a draw reads them.
  */
-const RIGHT: number = 0.39;
-const LEFT: number = RIGHT + 0.19;
-const DOWN: number = LEFT + 0.2;
-const DIAGONAL: number = DOWN + 0.19;
-const UP: number = DIAGONAL + 0.03;
+const AVERSION_SHARES: readonly (readonly [Aversion, number])[] = [
+  ["right", 0.39],
+  ["left", 0.19],
+  ["down", 0.2],
+  ["diagonal", 0.19],
+  ["up", 0.03],
+];
+
+/**
+ * Each aversion with the shares summed in order up to its own, the bound a
+ * draw stays under, summed once.
+ */
+const AVERSION_BOUNDS: readonly (readonly [Aversion, number])[] =
+  AVERSION_SHARES.reduce(
+    (
+      bounds: (readonly [Aversion, number])[],
+      [direction, share]: readonly [Aversion, number],
+    ): (readonly [Aversion, number])[] => [
+      ...bounds,
+      [direction, (bounds.at(-1)?.[1] ?? 0) + share],
+    ],
+    [],
+  );
 
 /**
  * How far ahead a look-away point lies, metres: the personal gap people

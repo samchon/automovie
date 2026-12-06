@@ -35,6 +35,7 @@ import { humanMotionChannels } from "../action-channels/humanMotionChannels";
 import { prepareReadHumanFrame } from "../frame-composition/prepareReadHumanFrame";
 import { prepareSweepHumanWeapon } from "./prepareSweepHumanWeapon";
 import { CONTACT as HUMAN_SEGMENT_CLOCK_CONTACT } from "../action-placement/human-segment-clock/CONTACT";
+import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 
 /**
  * Where each striking limb first meets another body, and its arrest there as
@@ -45,7 +46,7 @@ import { CONTACT as HUMAN_SEGMENT_CLOCK_CONTACT } from "../action-placement/huma
  * Returns: The contacts, in time order.
  */
 export function arrestHumanStrikes(
-  self: IAutoMovieMotionHumanPerformanceState,
+  self: IHumanPerformanceState,
 ): IAutoMovieMotionHumanPerformanceState.IStrike[] {
   const strikes: readonly IStriking[] = self.people.flatMap(
     (person: IAutoMovieMotionHumanSegment.IPerson): IStriking[] =>

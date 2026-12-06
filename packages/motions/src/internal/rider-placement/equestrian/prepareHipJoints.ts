@@ -1,18 +1,8 @@
-import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineTransform,
-} from "@automovie/engine";
-import type {
-  AutoMovieHumanSide,
-  IAutoMovieMotionHumanBody,
-  IAutoMovieQuaternion,
-  IAutoMovieResolvedBone,
-  IAutoMovieResolvedBones,
-  IAutoMovieVector3,
-} from "@automovie/interface";
-
+import { AutoMovieEngineTransform } from "@automovie/engine";
+import type { AutoMovieHumanSide, IAutoMovieMotionHumanBody, IAutoMovieQuaternion, IAutoMovieResolvedBones, IAutoMovieVector3 } from "@automovie/interface";
 import { HUMAN_BONES_THIGHS } from "../../body-kinematics/HUMAN_BONES_THIGHS";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
+import { prepareHipOf } from "./prepareHipJoints-operations/prepareHipOf";
 
 /**
  * The two hip joints under a root: they depend only on the root, its rotation
@@ -58,23 +48,5 @@ export function prepareHipJoints(
             ],
     });
     return { left: left(bones), right: right(bones) };
-  };
-}
-
-/**
- * One hip's origin.
- * Parameter side: The side.
- * Returns: The reader of the hip joint from posed bones.
- */
-function prepareHipOf(
-  side: AutoMovieHumanSide,
-): (bones: IAutoMovieResolvedBones) => IAutoMovieVector3 {
-  const thigh: "leftUpperLeg" | "rightUpperLeg" = `${side}UpperLeg`;
-  const index: number = AutoMovieEngineBoneIndex[thigh];
-  return (bones: IAutoMovieResolvedBones): IAutoMovieVector3 => {
-    const hip: IAutoMovieResolvedBone | undefined = bones[index];
-    if (hip === undefined)
-      throw new Error(`The rig lacks ${thigh}, so it has no hip joint`);
-    return hip.worldPosition;
   };
 }

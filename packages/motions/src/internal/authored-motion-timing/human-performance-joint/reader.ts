@@ -9,6 +9,7 @@ import type { IJointTimingRecord } from "./IJointTimingRecord";
 import { plays as humanPerformanceMeetingPlays } from "../../human-performance-reading/human-performance-meeting/plays";
 import { place as humanPerformanceMeetingPlace } from "../../human-performance-reading/human-performance-meeting/place";
 import { prepareSetsOut as humanPerformanceMeetingPrepareSetsOut } from "../../human-performance-reading/human-performance-meeting/prepareSetsOut";
+import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
 
 /*
  * The action context's timing reader (`IAutoMovieMotionHumanActionContext.timing`):
@@ -35,7 +36,7 @@ import { prepareSetsOut as humanPerformanceMeetingPrepareSetsOut } from "../../h
  * Returns: The reader.
  */
 export function reader(
-  self: IAutoMovieMotionHumanPerformanceState,
+  self: IHumanPerformanceState,
   subject: string,
   start: number,
 ): NonNullable<IAutoMovieMotionHumanActionContext["timing"]> {

@@ -1,24 +1,5 @@
-import {
-  AutoMovieEngineEntity,
-  AutoMovieEngineMath,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineSoftBody,
-  AutoMovieEngineVector3,
-  AutoMovieEngineViolationCollector,
-} from "@automovie/engine";
-import type {
-  IAutoMovieArticulatedRig,
-  IAutoMovieEntity,
-  IAutoMovieLinkBody,
-  IAutoMovieMotionPreparationSuccess,
-  IAutoMoviePhysicalShape,
-  IAutoMovieRigidTransform,
-  IAutoMovieSoftBodyBoundarySample,
-  IAutoMovieSoftBodyObserver,
-  IAutoMovieSoftBodyState,
-  IAutoMovieValidationFailure,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import { AutoMovieEngineEntity, AutoMovieEngineMath, AutoMovieEngineRigidTransform, AutoMovieEngineSoftBody, AutoMovieEngineVector3, AutoMovieEngineViolationCollector } from "@automovie/engine";
+import type { IAutoMovieArticulatedRig, IAutoMovieEntity, IAutoMovieLinkBody, IAutoMovieMotionPreparationSuccess, IAutoMoviePhysicalShape, IAutoMovieRigidTransform, IAutoMovieSoftBodyBoundarySample, IAutoMovieSoftBodyObserver, IAutoMovieSoftBodyState, IAutoMovieValidationFailure, IAutoMovieVector3 } from "@automovie/interface";
 import type { AutoMovieMotionCloth } from "../../entity/AutoMovieMotionCloth";
 import type { IClothCapsuleAttitude } from "./IClothCapsuleAttitude";
 import type { IClothCapsuleBounds } from "./IClothCapsuleBounds";
@@ -27,6 +8,9 @@ import { prepareClothCapsuleAxisClearance } from "./prepareClothCapsuleAxisClear
 import { prepareClothCapsuleClearance } from "./prepareClothCapsuleClearance";
 import { prepareClothCapsuleRotation } from "./prepareClothCapsuleRotation";
 import { validateClothExchangePins } from "./validateClothExchangePins";
+import type { IBoundsAt } from "./prepareClothCapsuleExchange-operations/IBoundsAt";
+import type { IExchange } from "./prepareClothCapsuleExchange-operations/IExchange";
+import type { IExchangeFrame } from "./prepareClothCapsuleExchange-operations/IExchangeFrame";
 
 /** Integrate the admitted exchange once, retaining only its film-readable states. */
 export function prepareClothCapsuleExchange<Link extends string>(
@@ -396,31 +380,4 @@ export function prepareClothCapsuleExchange<Link extends string>(
       : readAxis!(origin, axis.phase, fraction);
   };
   return { success: true, value: { times, frames, rootAt } };
-}
-
-/** Read the capsule's certified envelope and the particle bounds at a key. */
-type IBoundsAt = (
-  root: IAutoMovieRigidTransform,
-  positions: readonly number[],
-  origin: IAutoMovieVector3,
-) => IClothCapsuleBounds | undefined;
-
-/** Film keys and their synchronized placements. */
-interface IExchange {
-  readonly times: readonly number[];
-  readonly frames: readonly IExchangeFrame[];
-  readonly rootAt: (key: number, t: number) => IAutoMovieRigidTransform;
-}
-
-/** One completed cloth step with its capsule's root placement. */
-interface IExchangeFrame {
-  readonly root: IAutoMovieRigidTransform;
-  readonly axis: IClearAxisKey | undefined;
-  readonly cloth: AutoMovieMotionCloth.ICapsuleExchangeSample;
-}
-
-/** The translating root origin and rotation's bounded angle at a stored key. */
-interface IClearAxisKey {
-  readonly origin: IAutoMovieVector3;
-  readonly phase: number;
 }

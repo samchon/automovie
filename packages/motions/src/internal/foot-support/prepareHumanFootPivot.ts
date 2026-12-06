@@ -12,6 +12,7 @@ import type {
 import type { IHumanFootOffsetBody } from "./IHumanFootOffsetBody";
 import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";
 import { prepareHumanFootRotation } from "./prepareHumanFootRotation";
+import type { PrepareHumanFootPivotPivot } from "./PrepareHumanFootPivotPivot";
 
 /**
  * Prepare rigid sole geometry for repeated pitch trials under one fixed
@@ -65,5 +66,3 @@ export function prepareHumanFootPivot(
     };
   };
 }
-
-type PrepareHumanFootPivotPivot = "heel" | "ball" | "toe" | "sole" | "mtp";

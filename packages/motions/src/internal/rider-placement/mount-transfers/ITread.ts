@@ -2,11 +2,9 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
-import {
-  prepareMountTread,
-  type IPrepareMountTreadCandidate,
-  type IPrepareMountTreadPlate,
-} from "./prepareMountTread";
+import type { IPrepareMountTreadCandidate } from "./IPrepareMountTreadCandidate";
+import type { IPrepareMountTreadPlate } from "./IPrepareMountTreadPlate";
+import type { prepareMountTread } from "./prepareMountTread";
 
 export interface ITread {
   side: AutoMovieHumanSide;

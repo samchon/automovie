@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionHumanJacobian } from "@automovie/interface";
+import { RESOLUTION } from "./human-fit-variables-resolution/RESOLUTION";
 
 /**
  * A variable's resolution.
@@ -10,9 +11,3 @@ export function humanFitVariablesResolution(
 ): number {
   return v.kind === "place" ? RESOLUTION[0] : RESOLUTION[1];
 }
-
-/**
- * A variable's resolution, metres or degrees: a change under it is no change
- * of the posture a film shows.
- */
-const RESOLUTION: readonly [number, number] = [0.002, 0.25];

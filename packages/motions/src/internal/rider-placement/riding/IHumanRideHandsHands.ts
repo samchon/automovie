@@ -1,12 +1,7 @@
 import type { AutoMovieEngineRigidCarrierSample } from "@automovie/engine";
-import type {
-  AutoMovieHumanSide,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieRigidTransform,
-} from "@automovie/interface";
-
-import type { IHumanRideHandsMaterialGrip } from "./IHumanRideHandsMaterialGrip";
+import type { AutoMovieHumanSide, IAutoMovieMotionHumanPosture, IAutoMovieRigidTransform } from "@automovie/interface";
 import type { prepareFixedSeatWorkingPostures } from "../equestrian/prepareFixedSeatWorkingPostures";
+import type { Grips } from "./IHumanRideHandsHands-operations/Grips";
 
 /**
  * The ride's holding hands.
@@ -49,8 +44,3 @@ export interface IHumanRideHandsHands {
     Record<AutoMovieHumanSide, IAutoMovieMotionHumanPosture["joints"]>
   >;
 }
-
-/**
- * Each hand's current, complete support-relative hold.
- */
-type Grips = Partial<Record<AutoMovieHumanSide, IHumanRideHandsMaterialGrip>>;

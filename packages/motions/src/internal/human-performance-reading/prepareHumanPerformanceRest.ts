@@ -8,6 +8,7 @@ import {
   findHumanProp,
 } from "../action-placement";
 import { prepareReadHumanGrips } from "../human-contact-windows/prepareReadHumanGrips";
+import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 
 /**
  * Prove that a prop stays as placed until a film second
@@ -28,7 +29,7 @@ import { prepareReadHumanGrips } from "../human-contact-windows/prepareReadHuman
  * Returns: The reader of whether rest is proven through a film second.
  */
 export function prepareHumanPerformanceRest(
-  self: IAutoMovieMotionHumanPerformanceState,
+  self: IHumanPerformanceState,
   subject: string,
 ): (t: number) => boolean {
   const state: IAutoMovieMotionHumanPerformanceState.IPropState | undefined =

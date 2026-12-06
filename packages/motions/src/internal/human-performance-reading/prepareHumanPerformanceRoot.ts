@@ -1,6 +1,5 @@
 import type {
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanSegment,
 } from "@automovie/interface";
 import { findHumanPerson } from "../action-placement";
@@ -8,6 +7,7 @@ import type { HumanReadRefusalAxis } from "./HumanReadRefusalAxis";
 import { prepareAvailableHumanPerformanceFrame } from "./prepareAvailableHumanPerformanceFrame";
 import { prepareHumanPerformanceFrameRoot } from "./prepareHumanPerformanceFrameRoot";
 import { prepareMissingHumanPerformanceRead } from "./prepareMissingHumanPerformanceRead";
+import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 
 /**
  * Where a person's placed actions put their root at a film second, for a law
@@ -23,7 +23,7 @@ import { prepareMissingHumanPerformanceRead } from "./prepareMissingHumanPerform
  * waited.
  */
 export function prepareHumanPerformanceRoot(
-  self: IAutoMovieMotionHumanPerformanceState,
+  self: IHumanPerformanceState,
   subject: string,
   axis: HumanReadRefusalAxis,
   met?: number,

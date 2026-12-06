@@ -1,3 +1,7 @@
+import type {
+  STEPLENGTHEntryItem,
+} from "./stagger-step-length/STEPLENGTHEntryItem";
+
 /**
  * The longest recovery step by its direction from the heading, in statures:
  * the same steps' lengths, 1.032, 0.664 (0.694 and 0.634) and 0.724 m, over
@@ -9,8 +13,3 @@ export const STAGGER_STEP_LENGTH: Readonly<Record<STEPLENGTHEntryItem, number>> 
   side: 0.664 / 1.74,
   backward: 0.724 / 1.74,
 };
-
-/**
- * The alternatives of `STEPLENGTHEntryItem`'s site.
- */
-type STEPLENGTHEntryItem = "forward" | "side" | "backward";

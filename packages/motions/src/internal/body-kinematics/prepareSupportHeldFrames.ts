@@ -1,5 +1,4 @@
 import {
-  AutoMovieEngineBoneIndex,
   AutoMovieEngineKinematics,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
@@ -7,7 +6,6 @@ import {
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanBodyFitTypes,
   IAutoMovieMotionHumanPosture,
   IAutoMoviePose,
   IAutoMovieResolvedBone,
@@ -24,6 +22,9 @@ import type { PrepareSupportHeldFramesSocket } from "../locomotion/PrepareSuppor
 import type { SupportContactForm } from "../support-contacts/SupportContactForm";
 import { prepareSupportContactForm } from "../support-contacts/prepareSupportContactForm";
 import { prepareSupportLimbSeed } from "../locomotion/prepareSupportLimbSeed";
+import type { SurfacePoint } from "./prepare-support-held-frames/SurfacePoint";
+import type { IHold } from "./prepare-support-held-frames/IHold";
+import { prepareDatum } from "./prepare-support-held-frames/prepareDatum";
 
 /**
  * Read the held joints and contact datums at the two solved support keys.
@@ -161,46 +162,5 @@ export function prepareSupportHeldFrames(
         };
       },
     );
-  };
-}
-
-type SurfacePoint = ReturnType<
-  typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint
->;
-
-/**
- * A held limb and the datum of a contact above the floor.
- */
-interface IHold {
-  held: IPrepareSupportHeldFramesHeld;
-  target: IDatum | undefined;
-}
-
-/**
- * The anatomical datum the key's support fit constrained: its bone and its
- * world place on posed bones.
- */
-interface IDatum {
-  bone: AutoMovieHumanoidBone;
-  world: (bones: IAutoMovieResolvedBones) => IAutoMovieVector3;
-}
-
-function prepareDatum({
-  bone,
-  point,
-}: IAutoMovieMotionHumanBodyFitTypes.ITarget): IDatum {
-  const index: number = AutoMovieEngineBoneIndex[bone];
-  return {
-    bone,
-    world:
-      point === undefined
-        ? (bones) => ({ ...bones[index]!.worldPosition })
-        : (bones) => {
-            const pose: IAutoMovieResolvedBone = bones[index]!;
-            return AutoMovieEngineVector3.add(
-              pose.worldPosition,
-              AutoMovieEngineQuaternion.rotateVector(pose.worldRotation, point),
-            );
-          },
   };
 }

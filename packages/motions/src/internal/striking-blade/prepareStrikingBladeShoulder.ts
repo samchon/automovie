@@ -1,13 +1,22 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanStrikingAdvance,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { prepareResolveHumanTrunk } from "../trunk-pose/prepareResolveHumanTrunk";
-import { prepareStrikingAdvanceStance } from "../striking-travel/prepareStrikingAdvanceStance";
-import { readStrikingAdvanceTravel } from "../striking-travel/readStrikingAdvanceTravel";
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
+import {
+  prepareResolveHumanTrunk,
+} from "../trunk-pose/prepareResolveHumanTrunk";
+import {
+  prepareStrikingAdvanceStance,
+} from "../striking-travel/prepareStrikingAdvanceStance";
+import {
+  readStrikingAdvanceTravel,
+} from "../striking-travel/readStrikingAdvanceTravel";
+import type {
+  ShoulderContext,
+} from "./prepare-striking-blade-shoulder/ShoulderContext";
 
 /**
  * Read the strike-time shoulder in world metres, using the full authored
@@ -30,5 +39,3 @@ export function prepareStrikingBladeShoulder(
       : AutoMovieEngineBoneIndex.rightUpperArm
   ]!.worldPosition;
 }
-
-type ShoulderContext = "body" | "entry";

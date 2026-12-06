@@ -1,14 +1,5 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type {
-  AutoMovieHumanSide,
-  IAutoMovieHumanLimbGoal,
-  IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanFoot,
-  IAutoMovieMotionHumanMounted,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieQuaternion,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { AutoMovieHumanSide, IAutoMovieHumanLimbGoal, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanFoot, IAutoMovieMotionHumanMounted, IAutoMovieMotionHumanPosture, IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { humanFrameTurn } from "../../reference-frames/humanFrameTurn";
 import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
@@ -22,6 +13,7 @@ import { HUMAN_MOUNTED_SEATS_CLEAR } from "./HUMAN_MOUNTED_SEATS_CLEAR";
 import { HUMAN_MOUNTED_SEATS_OUT } from "./HUMAN_MOUNTED_SEATS_OUT";
 import { prepareRoot as seatedPrepareRoot } from "../../seated-placement/seated/prepareRoot";
 import { prepareSocket as seatedPrepareSocket } from "../../seated-placement/seated/prepareSocket";
+import type { AsideAttitude } from "./humanMountedSeatsAside-operations/AsideAttitude";
 
 /**
  * The side-saddle seat: the pelvis turned square to the carrier's front on
@@ -181,8 +173,3 @@ export function humanMountedSeatsAside(
     },
   };
 }
-
-/**
- * The alternatives of `AsideAttitude`'s site.
- */
-type AsideAttitude = "yaw" | "pitch" | "roll";

@@ -1,19 +1,22 @@
 import {
   AutoMovieEngineFilmTolerance,
   AutoMovieEngineKeyframeSearch,
-  AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 import { placeHumanKeys } from "../prepared-tracks/placeHumanKeys";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { type ILeggedArticulationKey } from "./leggedArticulation-operations/ILeggedArticulationKey";
 import { type LeggedArticulationGuide } from "./leggedArticulation-operations/LeggedArticulationGuide";
 import { prepareLeggedArticulation } from "./leggedArticulation-operations/prepareLeggedArticulation";
+import type { ILeggedFittedArticulationFailure } from "./leggedFittedArticulation-operations/ILeggedFittedArticulationFailure";
+import type { ILeggedFittedArticulationGoal } from "./leggedFittedArticulation-operations/ILeggedFittedArticulationGoal";
+import type { ILeggedFittedArticulationKey } from "./leggedFittedArticulation-operations/ILeggedFittedArticulationKey";
+import type { ILeggedFittedArticulationProps } from "./leggedFittedArticulation-operations/ILeggedFittedArticulationProps";
+import type { ILeggedFittedArticulationSuccess } from "./leggedFittedArticulation-operations/ILeggedFittedArticulationSuccess";
+import { readLeggedAttitudeDegrees } from "./leggedFittedArticulation-operations/readLeggedAttitudeDegrees";
 
 /**
  * Fit a limb's joint track against its displayed sole's path.
@@ -23,34 +26,34 @@ import { prepareLeggedArticulation } from "./leggedArticulation-operations/prepa
  * towr/src/nodes_variables_phase_based.cc, BSD-3-Clause).
  */
 export function prepareLeggedFittedArticulation(
-  props: IProps,
-): ISuccess | IFailure {
-  const fits: Map<number, IFitted> = new Map();
+  props: ILeggedFittedArticulationProps,
+): ILeggedFittedArticulationSuccess | ILeggedFittedArticulationFailure {
+  const fits: Map<number, ILeggedFittedArticulationKey> = new Map();
   const { RIGID, SITE_ATTITUDE } = AutoMovieEngineFilmTolerance;
   let guide!: LeggedArticulationGuide;
   try {
     placeHumanKeys({
       times: props.times,
       error(times: readonly number[]): (t: number) => number {
-        const keys: IFitted[] = times.map((time: number): IFitted => {
-          const previous: IFitted | undefined = fits.get(time);
+        const keys: ILeggedFittedArticulationKey[] = times.map((time: number): ILeggedFittedArticulationKey => {
+          const previous: ILeggedFittedArticulationKey | undefined = fits.get(time);
           if (previous !== undefined) return previous;
           const rotations: readonly IAutoMovieQuaternion[] = props.fit(time);
           const frame: IAutoMovieRigidTransform = props.sample(time, rotations);
-          const goal: IGoal = props.goal(time);
+          const goal: ILeggedFittedArticulationGoal = props.goal(time);
           const miss: number = AutoMovieEngineVector3.distance(
             frame.position,
             goal.target,
           );
-          if (!(miss <= RIGID))
+          if (miss > RIGID)
             throw new RangeError(
               `The foot misses its goal by ${miss} m at ${time} s, outside ${RIGID} m.`,
             );
-          const fitted: IFitted = {
+          const fitted: ILeggedFittedArticulationKey = {
             time,
             rate: props.rates.get(time) ?? "both",
             rotations,
-            flat: angle(frame.rotation, goal.rotation) <= SITE_ATTITUDE,
+            flat: readLeggedAttitudeDegrees(frame.rotation, goal.rotation) <= SITE_ATTITUDE,
           };
           fits.set(time, fitted);
           return fitted;
@@ -62,7 +65,7 @@ export function prepareLeggedFittedArticulation(
             (index: number): number => times[index]!,
           );
         return (t: number): number => {
-          const goal: IGoal = props.goal(t);
+          const goal: ILeggedFittedArticulationGoal = props.goal(t);
           let frame: IAutoMovieRigidTransform;
           try {
             frame = props.sample(t, guide(t));
@@ -76,7 +79,7 @@ export function prepareLeggedFittedArticulation(
           // that point. An unattainable sole attitude is not a second target.
           const next: number = firstAfter(t);
           return keys[next - 1]!.flat && keys[next]!.flat
-            ? Math.max(miss, angle(frame.rotation, goal.rotation) / SITE_ATTITUDE)
+            ? Math.max(miss, readLeggedAttitudeDegrees(frame.rotation, goal.rotation) / SITE_ATTITUDE)
             : miss;
         };
       },
@@ -92,36 +95,3 @@ export function prepareLeggedFittedArticulation(
   }
 }
 
-function angle(from: IAutoMovieQuaternion, to: IAutoMovieQuaternion): number {
-  return (AutoMovieEngineQuaternion.angle(from, to) * 180) / Math.PI;
-}
-
-interface IProps {
-  times: readonly number[];
-  rates: ReadonlyMap<number, ILeggedArticulationKey["rate"]>;
-  fit(t: number): readonly IAutoMovieQuaternion[];
-  goal(t: number): IGoal;
-  sample(
-    t: number,
-    rotations: readonly IAutoMovieQuaternion[],
-  ): IAutoMovieRigidTransform;
-}
-
-interface IGoal {
-  target: IAutoMovieVector3;
-  rotation: IAutoMovieQuaternion;
-}
-
-interface IFitted extends ILeggedArticulationKey {
-  flat: boolean;
-}
-
-interface ISuccess {
-  success: true;
-  value: LeggedArticulationGuide;
-}
-
-interface IFailure {
-  success: false;
-  reason: string;
-}

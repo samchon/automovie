@@ -1,20 +1,17 @@
 import {
   AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
   AutoMovieEngineMotionSampling,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
-  IAutoMovieJointPose,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanBodyFitTypes,
   IAutoMovieMotionHumanPosture,
   IAutoMoviePose,
 } from "@automovie/interface";
 
-import { HUMAN_ARM_TRAJECTORY_STEP } from "../arm-trajectory/HUMAN_ARM_TRAJECTORY_STEP";
 import type { ISupportContactPlaced } from "../support-contacts/ISupportContactPlaced";
 import type { ISupportInterval } from "../locomotion/ISupportInterval";
 import type { SupportContactPlace } from "../support-contacts/SupportContactPlace";
@@ -25,6 +22,12 @@ import { joinHumanSampledKnots } from "../posture-curves/joinHumanSampledKnots";
 import { prepareDisplayHumanPosture } from "../body-kinematics/prepareDisplayHumanPosture";
 import { prepareHumanBodyFitFit } from "../body-fit/prepareHumanBodyFitFit";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import type { IHumanPostureCorrection } from "./IHumanPostureCorrection";
+import type { ISupportStationKey } from "./ISupportStationKey";
+import { SUPPORT_STATION_STEP } from "./SUPPORT_STATION_STEP";
+import { SUPPORT_STATION_TOLERANCE } from "./SUPPORT_STATION_TOLERANCE";
+import { packSupportStationPose } from "./packSupportStationPose";
+import { seedHumanPostureCorrection } from "./seedHumanPostureCorrection";
 
 /**
  * Project a stationary support interval onto the points it keeps. Independent
@@ -32,6 +35,12 @@ import { preparePoseBones } from "../body-kinematics/preparePoseBones";
  * Solve every retained station together and lay the solved poses on the
  * film clock. An interval that already holds its stations keeps its ordinary
  * playback, and an adjusted interval reads its prepared joint trajectory.
+ *
+ * One interval binds one set of contacts to one set of material points, so a
+ * missed knot first carries the previous knot's accepted correction onto its
+ * own nominal pose and keeps that seed when it already holds every station;
+ * the soft and required-target fits remain the fallback. A knot that holds its
+ * stations unadjusted clears the carried correction.
  */
 export function prepareSupportStationInterval(
   body: IAutoMovieMotionHumanBody,
@@ -40,8 +49,8 @@ export function prepareSupportStationInterval(
     fixed: (contact: ISupportContactPlaced) => boolean;
   },
 ): (
-  a: IKey,
-  b: IKey,
+  a: ISupportStationKey,
+  b: ISupportStationKey,
   contacts: readonly ISupportContactPlaced[],
   place: SupportContactPlace,
   write: ISupportInterval["write"],
@@ -59,7 +68,7 @@ export function prepareSupportStationInterval(
       ...form(contact)(place(contact)),
       fixed: fixed(contact),
     }));
-    const stations: readonly Target[] = forms.flatMap(({ target, fixed }) =>
+    const stations: readonly IAutoMovieMotionHumanBodyFitTypes.ITarget[] = forms.flatMap(({ target, fixed }) =>
       fixed ? [target] : [],
     );
     const heldBones = preparePoseBones(
@@ -69,12 +78,12 @@ export function prepareSupportStationInterval(
     const bearing: RegExp[] = forms.flatMap(({ bearing }) =>
       bearing === undefined ? [] : [bearing],
     );
-    const holds: Target[] = forms.map(({ target, fixed }) => {
+    const holds: IAutoMovieMotionHumanBodyFitTypes.ITarget[] = forms.map(({ target, fixed }) => {
       if (!fixed) return target;
       const { normal: _normal, rotation: _rotation, ...point } = target;
       return point;
     });
-    const locked: Target[] = holds.map((target, i) =>
+    const locked: IAutoMovieMotionHumanBodyFitTypes.ITarget[] = holds.map((target, i) =>
       forms[i]!.fixed ? { ...target, required: true } : target,
     );
     const span: number = b.time - a.time;
@@ -96,10 +105,10 @@ export function prepareSupportStationInterval(
         );
       }));
     }
-    const first: number = Math.ceil((offset + a.time) / STEP);
-    const last: number = Math.floor((offset + b.time) / STEP);
+    const first: number = Math.ceil((offset + a.time) / SUPPORT_STATION_STEP);
+    const last: number = Math.floor((offset + b.time) / SUPPORT_STATION_STEP);
     const grid: number[] = Array.from({ length: Math.max(0, last - first + 1) },
-      (_, i) => (first + i) * STEP - offset,
+      (_, i) => (first + i) * SUPPORT_STATION_STEP - offset,
     ).filter((time) => time - a.time > HUMAN_SAMPLED_GAP &&
       b.time - time > HUMAN_SAMPLED_GAP,
     );
@@ -113,11 +122,15 @@ export function prepareSupportStationInterval(
       const pose = display(posture);
       return { time, posture, pose, miss: miss(pose) };
     });
-    if (observed.every(({ miss }) => miss <= STATION)) return write;
+    if (observed.every(({ miss }) => miss <= SUPPORT_STATION_TOLERANCE))
+      return write;
+    let carried: IHumanPostureCorrection | undefined;
     const read = joinHumanSampledKnots(observed.map((sample) => {
       const { time, posture, pose } = sample;
-      if (time === a.time || time === b.time || sample.miss <= STATION)
-        return { time, position: packed(bones, posture, pose) };
+      if (time === a.time || time === b.time || sample.miss <= SUPPORT_STATION_TOLERANCE) {
+        carried = undefined;
+        return { time, position: packSupportStationPose(bones, posture, pose) };
+      }
       const preferred = { ...posture, limbs: {} };
       const start: IAutoMovieMotionHumanPosture = {
         ...preferred,
@@ -126,13 +139,22 @@ export function prepareSupportStationInterval(
             [bone, [flexion ?? 0, abduction ?? 0, twist ?? 0] as const],
         )),
       };
+      if (carried !== undefined) {
+        const seeded: IAutoMovieMotionHumanPosture =
+          seedHumanPostureCorrection(start, carried);
+        const held: IAutoMoviePose = display(seeded);
+        if (miss(held) <= SUPPORT_STATION_TOLERANCE) {
+          carried = { from: start, to: seeded };
+          return { time, position: packSupportStationPose(bones, seeded, held) };
+        }
+      }
       const soft = fit({ posture: preferred, start, targets: holds, bearing });
       const result = soft.residuals.every(({ point }, i) =>
-        !forms[i]!.fixed || point <= 1000 * STATION,
+        !forms[i]!.fixed || point <= 1000 * SUPPORT_STATION_TOLERANCE,
       ) ? soft : fit({ posture: preferred, start: soft.posture, targets: locked, bearing });
       const placed = display(result.posture);
       const error: number = miss(placed);
-      if (error > STATION)
+      if (error > SUPPORT_STATION_TOLERANCE)
         throw new AutoMovieMotionHumanRefusal({
           kind: "reach",
           axis: "stances",
@@ -140,7 +162,8 @@ export function prepareSupportStationInterval(
           reason: `the retained material points miss by ${(1000 * error).toFixed(1)} mm at ${time.toFixed(3)} s`,
           fix: "bring the stations closer or change the stances between the holds",
         });
-      return { time, position: packed(bones, result.posture, placed) };
+      carried = { from: start, to: result.posture };
+      return { time, position: packSupportStationPose(bones, result.posture, placed) };
     }));
     return (_w, t) => {
       if (t === a.time || t === b.time) return nominal(t);
@@ -162,30 +185,3 @@ export function prepareSupportStationInterval(
   };
 }
 
-/** A resolved limb can append its fitted joints in a different record order. */
-function packed(
-  bones: readonly AutoMovieHumanoidBone[],
-  posture: IAutoMovieMotionHumanPosture,
-  pose: IAutoMoviePose,
-): number[] {
-  const byBone: Map<AutoMovieHumanoidBone, IAutoMovieJointPose> =
-    new Map(pose.joints.map((joint) => [joint.bone, joint]));
-  return [
-    posture.root.x, posture.root.y, posture.root.z,
-    posture.yaw, posture.pitch, posture.roll,
-    ...bones.flatMap((bone) => {
-      const joint = byBone.get(bone);
-      return [joint?.flexion ?? 0, joint?.abduction ?? 0, joint?.twist ?? 0];
-    }),
-  ];
-}
-
-interface IKey {
-  time: number;
-  posture: IAutoMovieMotionHumanPosture;
-}
-
-type Target = IAutoMovieMotionHumanBodyFitTypes.ITarget;
-
-const STEP: number = HUMAN_ARM_TRAJECTORY_STEP / 2;
-const STATION: number = AutoMovieEngineFilmTolerance.SITE / 2;

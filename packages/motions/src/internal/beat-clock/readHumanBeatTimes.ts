@@ -13,7 +13,7 @@ export function readHumanBeatTimes(
   count: number,
 ): number[] {
   if (source.type === "tempo") {
-    if (!(source.bpm > 0))
+    if (source.bpm <= 0)
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
         axis: "source.bpm",
@@ -40,7 +40,7 @@ export function readHumanBeatTimes(
   const earliest: number = offset - 1e-9;
   const cues: number[] = [];
   for (const cue of context.cue(source.entity)) {
-    if (!(cue.name === event && cue.time >= earliest)) continue;
+    if (cue.name !== event || cue.time < earliest) continue;
     // Keep the Dance clock's allowance for roundoff at the action boundary.
     cues.push(Math.max(0, cue.time - offset));
     if (cues.length === count) break;

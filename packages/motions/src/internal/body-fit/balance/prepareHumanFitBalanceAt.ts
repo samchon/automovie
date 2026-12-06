@@ -1,10 +1,4 @@
-import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
 import type {
-  IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -13,6 +7,10 @@ import type { IHumanFitBalanceBaseThrough } from "./IHumanFitBalanceBaseThrough"
 import type { IHumanFitBalanceReading } from "./IHumanFitBalanceReading";
 import type { IHumanFitBalanceRider } from "./IHumanFitBalanceRider";
 import { prepareHumanFitBalanceDistance } from "./prepareHumanFitBalanceDistance";
+import type { IAtN } from "./prepare-human-fit-balance-at/IAtN";
+import { preparePlaced } from "./prepare-human-fit-balance-at/preparePlaced";
+import type { IAtT } from "./prepare-human-fit-balance-at/IAtT";
+import { direction } from "./prepare-human-fit-balance-at/direction";
 
 /**
  * A half-plane's signed distance of a centre at another posture, its base's
@@ -63,34 +61,3 @@ export function prepareHumanFitBalanceAt(
     return sign * (-t.z * (com.x - p.x) + t.x * (com.z - p.z));
   };
 }
-
-/**
- * A corner riding its bone.
- * Parameter rider: The corner.
- * Returns: The reader of its world point on posed bones.
- */
-function preparePlaced({
-  bone,
-  local,
-}: IHumanFitBalanceRider): (bones: IAutoMovieResolvedBones) => IAutoMovieVector3 {
-  const index: number = AutoMovieEngineBoneIndex[bone];
-  return (bones: IAutoMovieResolvedBones): IAutoMovieVector3 => {
-    const b: IAutoMovieResolvedBone = bones[index]!;
-    return AutoMovieEngineVector3.add(
-      b.worldPosition,
-      AutoMovieEngineQuaternion.rotateVector(b.worldRotation, local),
-    );
-  };
-}
-
-/**
- * The unit direction on the floor from one point to another.
- */
-function direction(p: IAutoMovieVector3, q: IAutoMovieVector3): IAtT {
-  const length: number = Math.hypot(q.x - p.x, q.z - p.z);
-  return { x: (q.x - p.x) / length, z: (q.z - p.z) / length };
-}
-
-type IAtT = { x: number; z: number };
-
-type IAtN = { x: number; z: number };

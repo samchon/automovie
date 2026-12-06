@@ -1,10 +1,11 @@
-import type { IAutoMovieMotionHumanPerformanceState, IAutoMovieMotionPropLaunch } from "@automovie/interface";
+import type { IAutoMovieMotionPropLaunch } from "@automovie/interface";
+import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
 
 /**
  * Whether any action launches a prop.
  */
 export function launched(
-  self: IAutoMovieMotionHumanPerformanceState,
+  self: IHumanPerformanceState,
   subject: string,
 ): boolean {
   for (const person of self.people)

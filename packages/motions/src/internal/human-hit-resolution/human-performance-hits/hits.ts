@@ -1,6 +1,7 @@
-import type { IAutoMovieMotionHumanPerformanceState, IAutoMovieInteractionEvent } from "@automovie/interface";
+import type { IAutoMovieInteractionEvent } from "@automovie/interface";
 
 import { solve as humanPerformanceHitsSolve } from "./solve";
+import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
 
 /*
  * The hit record of a performance: every contact that strikes a person or a
@@ -32,7 +33,7 @@ import { solve as humanPerformanceHitsSolve } from "./solve";
  * Returns: The hits.
  */
 export function hits(
-  self: IAutoMovieMotionHumanPerformanceState,
+  self: IHumanPerformanceState,
   subject?: string,
 ): readonly IAutoMovieInteractionEvent[] {
   // The hits the performance prepared, or, while the schedule is resolved,

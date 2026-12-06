@@ -1,9 +1,10 @@
 import { AutoMovieEngineBoneIndex, AutoMovieEngineVector3, AutoMovieEngineQuaternion } from "@automovie/engine";
-import type { IAutoMovieMotionHumanPerformanceState, AutoMovieHumanSide, IAutoMovieMotionPropLaunch, IAutoMovieRigidTransform, AutoMovieHumanoidBone, IAutoMovieResolvedBone, IAutoMovieVector3 } from "@automovie/interface";
+import type { AutoMovieHumanSide, IAutoMovieMotionPropLaunch, IAutoMovieRigidTransform, AutoMovieHumanoidBone, IAutoMovieResolvedBone, IAutoMovieVector3 } from "@automovie/interface";
 import { HUMAN_ARM_TRAJECTORY_TOUCH } from "../../body-kinematics/HUMAN_ARM_TRAJECTORY_TOUCH";
 import { prepareHumanCollidersDistance } from "../../collider-distance/prepareHumanCollidersDistance";
 import { prepareHumanPerformanceBones } from "../../human-performance-reading/prepareHumanPerformanceBones";
 import { readHumanPerformancePerson } from "../../human-performance-reading/readHumanPerformancePerson";
+import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
 
 /*
  * Assign a spherical prop's receiving hands to its staged capture during their
@@ -16,7 +17,7 @@ import { readHumanPerformancePerson } from "../../human-performance-reading/read
  * Compare the physical hand displayed at the film second to the sphere.
  */
 export function prepareTouches(
-  self: IAutoMovieMotionHumanPerformanceState,
+  self: IHumanPerformanceState,
   subject: string,
   side: AutoMovieHumanSide,
   sphere: NonNullable<IAutoMovieMotionPropLaunch["sphere"]>,

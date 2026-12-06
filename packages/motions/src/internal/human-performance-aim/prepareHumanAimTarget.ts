@@ -9,7 +9,6 @@ import type {
   AutoMovieHumanoidRegion,
   IAutoMovieHumanoidSurfaces,
   IAutoMovieMotionHumanPerformanceAim,
-  IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanSegment,
@@ -35,6 +34,7 @@ import { findHumanProp } from "../action-placement";
 import { refuseHumanMissing } from "../human-performance-reading/refuseHumanMissing";
 import type { HumanAimReader } from "./HumanAimReader";
 import { REACTION as HUMAN_PERCEPTION_REACTION } from "../law/human-perception/REACTION";
+import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 
 /*
  * A target's world point and outward normal at a film second: a person's
@@ -57,7 +57,7 @@ import { REACTION as HUMAN_PERCEPTION_REACTION } from "../law/human-perception/R
  * posture then.
  */
 export function prepareHumanAimTarget(
-  self: IAutoMovieMotionHumanPerformanceState,
+  self: IHumanPerformanceState,
   target: IAutoMovieMotionTarget,
   own: IAutoMovieMotionHumanPerformanceAim.IOwn,
   meetings?: readonly (number | undefined)[],
@@ -100,7 +100,7 @@ export function prepareHumanAimTarget(
  * The aim at another performer's region, or at one's own.
  */
 function preparePersonAim(
-  self: IAutoMovieMotionHumanPerformanceState,
+  self: IHumanPerformanceState,
   target: Extract<IAutoMovieMotionTarget, { kind: "person" }>,
   aimer: IAutoMovieMotionHumanPerformanceAim.IOwn,
   meetings: readonly (number | undefined)[] | undefined,
@@ -217,7 +217,7 @@ function prepareSelfAim(
  * The aim at a prop's point.
  */
 function preparePropAim(
-  self: IAutoMovieMotionHumanPerformanceState,
+  self: IHumanPerformanceState,
   target: Extract<IAutoMovieMotionTarget, { kind: "prop" }>,
   own: IAutoMovieMotionHumanPerformanceAim.IOwn,
 ): HumanAimReader {

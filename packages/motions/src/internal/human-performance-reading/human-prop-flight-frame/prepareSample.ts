@@ -1,15 +1,16 @@
-import type { IAutoMovieMotionHumanPerformanceState, IAutoMovieMotionHumanPropFlight, IAutoMovieRigidTransform, IAutoMovieMotionHumanPropOutcome, IAutoMovieProjectileState } from "@automovie/interface";
+import type { IAutoMovieMotionHumanPropFlight, IAutoMovieRigidTransform, IAutoMovieMotionHumanPropOutcome, IAutoMovieProjectileState } from "@automovie/interface";
 
 import { prepareOriginFrame } from "./prepareOriginFrame";
 import type { ILeg as ILegType } from "./ILeg";
 import { prepareRested as humanPropFlightFramePrepareRested } from "./prepareRested";
 import type { IRested } from "./IRested";
+import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
 
 /**
  * Read the displayed world frame of a flight at film seconds.
  */
 export function prepareSample(
-  self: IAutoMovieMotionHumanPerformanceState,
+  self: IHumanPerformanceState,
   latest: Omit<IAutoMovieMotionHumanPropFlight.IFlight, "frame">,
 ): (t: number) => IAutoMovieRigidTransform {
   const origin: ReturnType<typeof prepareOriginFrame> = prepareOriginFrame(

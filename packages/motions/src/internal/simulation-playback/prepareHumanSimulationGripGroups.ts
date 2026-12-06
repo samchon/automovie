@@ -1,10 +1,9 @@
-import {
-  AutoMovieEngineKeyframeSearch,
-  AutoMovieEngineText,
-} from "@automovie/engine";
+import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
 
 import type { IHumanSimulationMember } from "./IHumanSimulationMember";
 import type { IGrip } from "./bind-human-simulation-grips/IGrip";
+import type { IGripChange } from "./prepare-human-simulation-grip-groups/IGripChange";
+import { labelComponents } from "./prepare-human-simulation-grip-groups/labelComponents";
 
 /** Bind the connected components of mutual grips at their change steps. */
 export function prepareHumanSimulationGripGroups(
@@ -57,37 +56,3 @@ export function prepareHumanSimulationGripGroups(
   }
 }
 
-/** Visit each active reciprocal component once, as Box2D 8c661469's `b2SplitIsland` visits constraint islands. */
-function labelComponents(
-  directed: readonly ReadonlyMap<number, number>[],
-  members: readonly Pick<IHumanSimulationMember, "subject">[],
-): readonly (string | undefined)[] {
-  const visited: Set<number> = new Set();
-  const labels: (string | undefined)[] = [];
-  for (const [member, edges] of directed.entries()) {
-    if (edges.size === 0 || visited.has(member)) continue;
-    const component: number[] = [member];
-    visited.add(member);
-    for (let index: number = 0; index < component.length; ++index) {
-      const current: number = component[index]!;
-      for (const partner of directed[current]!.keys())
-        if (!visited.has(partner) && directed[partner]!.has(current)) {
-          visited.add(partner);
-          component.push(partner);
-        }
-    }
-    if (component.length === 1) continue;
-    const label: string = `grip:${component
-      .map((place: number): string => members[place]!.subject)
-      .sort(AutoMovieEngineText.compareCodeUnits)
-      .join(",")}`;
-    for (const place of component) labels[place] = label;
-  }
-  return labels;
-}
-
-interface IGripChange {
-  gripper: number;
-  gripped: number;
-  delta: 1 | -1;
-}

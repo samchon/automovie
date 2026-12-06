@@ -21,7 +21,7 @@ import { prepareHumanMaterialContactPosture } from "../posture/prepareHumanMater
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
 import type { ISeat as IPrepareSeatedMaterialSeat } from "./prepare-seated-material/ISeat";
-import { SEATED as PREPARE_SEATED_MATERIAL_DATA_SEATED } from "../posture/prepare-seated-material-data/SEATED";
+import { HUMAN_SEATED_MATERIAL_BONES } from "./HUMAN_SEATED_MATERIAL_BONES";
 import { refusal as prepareSeatedMaterialRefusal } from "./prepare-seated-material/refusal";
 
 /**
@@ -47,7 +47,7 @@ export function prepareSeatedMaterial(
     prepareResolveHumanPosture(context.body);
   const placed: IHumanPoseBones = preparePoseBones(
     context.body,
-    PREPARE_SEATED_MATERIAL_DATA_SEATED,
+    HUMAN_SEATED_MATERIAL_BONES,
   );
   const contact = site.prepareContact();
   const pelvis: ReturnType<typeof prepareHumanMaterialContactBody> =

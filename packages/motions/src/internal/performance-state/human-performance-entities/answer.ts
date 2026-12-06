@@ -7,6 +7,7 @@ import { sameTrack } from "./sameTrack";
 import { cued } from "./cued";
 import { given } from "./given";
 import { track } from "./track";
+import type { IHumanPerformanceState } from "../IHumanPerformanceState";
 
 /**
  * The people placed again against the entities planned again on the cues given
@@ -16,14 +17,14 @@ export function answer(
   input: IAutoMovieMotionHumanPerformance.IInput,
   place: (
     entities: readonly IAutoMovieMotionHumanPerformanceState.IPlannedEntity[],
-  ) => IAutoMovieMotionHumanPerformanceState,
+  ) => IHumanPerformanceState,
   entities: readonly IAutoMovieMotionHumanPerformanceState.IPlannedEntity[],
   ahead: readonly number[],
   cues: readonly IGiven[],
   tracks: ReturnType<typeof track>,
-): IAutoMovieMotionHumanPerformanceState {
+): IHumanPerformanceState {
   plan(entities, ahead, tracks, []);
-  const state: IAutoMovieMotionHumanPerformanceState = place(entities);
+  const state: IHumanPerformanceState = place(entities);
   const subjects: readonly string[] = cued(cues);
   const again: readonly IGiven[] = given(input, state);
   const againTracks: ReturnType<typeof track> = track(again);

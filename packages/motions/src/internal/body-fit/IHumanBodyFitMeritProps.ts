@@ -8,6 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanFitPairsPair } from "./pairs/IHumanFitPairsPair";
+import type { Props } from "./i-human-body-fit-merit-props/Props";
 
 /**
  * The merit's inputs.
@@ -58,5 +59,3 @@ export interface IHumanBodyFitMeritProps extends Pick<
    */
   price: number;
 }
-
-type Props = "body" | "posture" | "centre";

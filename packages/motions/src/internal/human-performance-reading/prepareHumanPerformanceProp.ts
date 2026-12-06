@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 import { findHumanProp } from "../action-placement";
 import { prepareProp as humanPerformanceHoldPrepareProp } from "../human-contact-windows/human-performance-hold/prepareProp";
+import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 
 /**
  * A prop's world frame at a film second: its rest frame, or the bone it is
@@ -49,7 +50,7 @@ import { prepareProp as humanPerformanceHoldPrepareProp } from "../human-contact
  * reading the prop and their own bones, for a prop they may carry.
  */
 export function prepareHumanPerformanceProp(
-  self: IAutoMovieMotionHumanPerformanceState,
+  self: IHumanPerformanceState,
   subject: string,
 ): (
   t: number,

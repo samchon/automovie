@@ -41,6 +41,7 @@ import { prepareMount as humanPerformanceHoldPrepareMount } from "../human-conta
 import { prepareHolder as humanPerformanceHoldPrepareHolder } from "../human-contact-windows/human-performance-hold/prepareHolder";
 import { prepareGripClosure } from "../human-contact-windows/human-performance-hold/prepareGripClosure";
 import { prepareWearer as humanPerformanceHoldPrepareWearer } from "../human-contact-windows/human-performance-hold/prepareWearer";
+import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 
 /**
  * The reader of a prop a placed action's context gives
@@ -60,7 +61,7 @@ import { prepareWearer as humanPerformanceHoldPrepareWearer } from "../human-con
  * When no prop has the subject.
  */
 export function HumanPerformancePlaceProp(
-  self: IAutoMovieMotionHumanPerformanceState,
+  self: IHumanPerformanceState,
   own: string,
   laid:
     | ((

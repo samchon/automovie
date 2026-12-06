@@ -10,6 +10,7 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
+import { UP } from "../../reference-frames/UP";
 
 /**
  * The whip hand's grip: at the hips' side and front, its shaft aimed down
@@ -71,11 +72,6 @@ export function prepareHumanLungeHandsWhip(
     };
   };
 }
-
-/**
- * Up.
- */
-const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
 
 /**
  * The whip hand's place and aim, provisional: at the hips' height, a little

@@ -53,7 +53,7 @@ export function footBounce<Instant extends string>(
     ? (end - start) / props.count
     : 1 / props.rate;
   const beats: number = count ?? Math.floor((end - start) / period);
-  if (!(period > 0 && beats >= 1))
+  if (period <= 0 || beats < 1)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: counted ? "count" : "rate",
@@ -110,8 +110,8 @@ export function footBounce<Instant extends string>(
   );
   const maximum: number = heelHeight.at(limit) - heelHeight.cosine;
   if (counted
-    ? !(props.angle > 0 && props.angle <= limit)
-    : !(props.lift > 0 && props.lift <= maximum))
+    ? props.angle <= 0 || limit < props.angle
+    : props.lift <= 0 || maximum < props.lift)
     throw refuseRocker(true);
   const peak: number = counted
     ? props.angle
@@ -147,8 +147,8 @@ export function footBounce<Instant extends string>(
       );
       const flexion: number =
         angle === 0 ? toeFlexion : (correction?.(angle, point, rotated) ?? toeFlexion);
-      if (!(flexion <= (toeRange?.maximum ?? Infinity) &&
-            flexion >= (toeRange?.minimum ?? -Infinity)))
+      if (flexion > (toeRange?.maximum ?? Infinity) ||
+            flexion < (toeRange?.minimum ?? -Infinity))
         throw refuseRocker();
       return {
         goal: {

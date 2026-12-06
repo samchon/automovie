@@ -1,31 +1,14 @@
-import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
-import type {
-  AutoMovieHumanSide,
-  IAutoMovieAffordance,
-  IAutoMovieHumanLimbGoal,
-  IAutoMovieHumanoidSurfaces,
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanProp,
-  IAutoMovieMotionHumanPropReader,
-  IAutoMovieMotionHumanRide,
-  IAutoMovieResolvedBone,
-  IAutoMovieRigidTransform,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import { AutoMovieEngineVector3 } from "@automovie/engine";
+import type { IAutoMovieHumanLimbGoal, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanProp, IAutoMovieMotionHumanPropReader, IAutoMovieMotionHumanRide, IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_FOOT_BEARING } from "../../foot-support/HUMAN_FOOT_BEARING";
-import { prepareHumanFootOffset } from "../../jump/prepareHumanFootOffset";
-import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import type { IPlaceRideFeetSupports } from "./IPlaceRideFeetSupports";
 import type { IPlaceRideFeetRidePedal } from "./IPlaceRideFeetRidePedal";
 import type { IPlaceRideFeetRideFoot } from "./IPlaceRideFeetRideFoot";
 import type { IPlaceRideFeetRetained } from "./IPlaceRideFeetRetained";
 import { placeRideFeetRetain } from "./placeRideFeetRetain";
+import { placeRideFeetPlacedRideFoot } from "./placeRideFeetSupports-operations/placeRideFeetPlacedRideFoot";
+import { enteringBall } from "./placeRideFeetSupports-operations/enteringBall";
 
 /**
  * Distinguish acquired supports from an existing plant or pedal.
@@ -108,79 +91,4 @@ export function placeRideFeetSupports(
     pedals.push({ side, id, began });
   }
   return { pedals, placed, retained };
-}
-
-/**
- * Resolve an explicitly acquired support to its live pedal or tread surface.
- */
-function placeRideFeetPlacedRideFoot(
-  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanRide.IParams>,
-  support: IAutoMovieMotionHumanPropReader,
-  side: AutoMovieHumanSide,
-  id: string,
-  rest: IAutoMovieMotionHumanProp.IPointsEntry,
-): IPlaceRideFeetRideFoot {
-  const contact: IAutoMovieVector3 = prepareHumanFootOffset(
-    context.body,
-    side,
-    "ball",
-  )();
-  const surface: IAutoMovieAffordance | undefined =
-    support.prop.affordances?.find(
-      (item: IAutoMovieAffordance): boolean => item.id === id,
-    );
-  if (
-    surface === undefined ||
-    !["pedal", "bar", "stirrup", "surface"].includes(surface.kind)
-  )
-    throw new AutoMovieMotionHumanRefusal({
-      kind: "affordance",
-      axis: "feet",
-      value: id,
-      feasible: null,
-      reason: id + " is not a material foot support",
-      fix: "name a pedal, tread, stirrup or bearing surface",
-    });
-  const pointAt:
-    | ReturnType<NonNullable<typeof support.prop.point>>
-    | undefined = support.prop.point?.(id);
-  return {
-    side,
-    id,
-    contact,
-    at(t: number): IAutoMovieMotionHumanProp.IPlacedPoint {
-      const point: IAutoMovieMotionHumanProp.IPlacedPoint | undefined =
-        pointAt?.(t, support.state?.(t) ?? {});
-      if (point !== undefined) return point;
-      const frame: IAutoMovieRigidTransform = support.frame(t);
-      return {
-        point: AutoMovieEngineVector3.add(
-          frame.position,
-          AutoMovieEngineQuaternion.rotateVector(frame.rotation, rest.point),
-        ),
-        normal: AutoMovieEngineQuaternion.rotateVector(
-          frame.rotation,
-          rest.normal,
-        ),
-      };
-    },
-  };
-}
-
-/**
- * The ball of a foot as the ride's entry displays it, world metres.
- */
-function enteringBall(
-  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanRide.IParams>,
-  side: AutoMovieHumanSide,
-): IAutoMovieVector3 {
-  const socket: IAutoMovieHumanoidSurfaces.IFrame =
-    context.body.surfaces.sockets[side === "left" ? "ballLeft" : "ballRight"];
-  const bone: IAutoMovieResolvedBone = preparePoseBones(context.body, [socket.bone])(
-    context.entry.pose,
-  )[AutoMovieEngineBoneIndex[socket.bone]]!;
-  return AutoMovieEngineVector3.add(
-    bone.worldPosition,
-    AutoMovieEngineQuaternion.rotateVector(bone.worldRotation, socket.point),
-  );
 }

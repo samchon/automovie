@@ -1,11 +1,12 @@
 import { AutoMovieEngineText } from "@automovie/engine";
-import type { IAutoMovieMotionHumanPerformanceState, IAutoMovieInteractionEvent } from "@automovie/interface";
+import type { IAutoMovieInteractionEvent } from "@automovie/interface";
 
 import type { ITargetReaders as IHumanPerformanceHitsTargetReaders } from "./ITargetReaders";
 import { prepareTargets as humanPerformanceHitsPrepareTargets } from "./prepareTargets";
 import { melee as humanPerformanceHitsMelee } from "./melee";
 import { blasts as humanPerformanceHitsBlasts } from "./blasts";
 import { flights as humanPerformanceHitsFlights } from "./flights";
+import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
 
 /**
  * Every hit of the performance as it is placed now, in time order with ties
@@ -15,7 +16,7 @@ import { flights as humanPerformanceHitsFlights } from "./flights";
  * Returns: The hits.
  */
 export function solve(
-  self: IAutoMovieMotionHumanPerformanceState,
+  self: IHumanPerformanceState,
 ): IAutoMovieInteractionEvent[] {
   const targets: IHumanPerformanceHitsTargetReaders = humanPerformanceHitsPrepareTargets(self);
   return [

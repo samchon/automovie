@@ -1,9 +1,7 @@
-import type {
-  IAutoMovieQuaternion,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IToolGripPose } from "./IToolGripPose";
+import type { IToolBendGoal } from "./prepare-tool-knot-bend/IToolBendGoal";
 
 /**
  * The bend at a cycle knot on the entry trunk.
@@ -12,10 +10,10 @@ import type { IToolGripPose } from "./IToolGripPose";
  * attitude, so its retained bend is consumed when the recomposed wrist goal
  * matches that slope's bit for bit, signed zero included. Every other knot,
  * and any mismatch, solves again.
- * Parameter goalAt: The wrist goal of a grip pose on the entry trunk.
- * Parameter bendOf: The bend solve on the entry trunk.
- * Parameter contact: The winning slope's goal and admitted bend, if retained.
- * Returns: The knot bend, of a knot's grip pose and whether it is the first.
+ * @param goalAt The wrist goal of a grip pose on the entry trunk.
+ * @param bendOf The bend solve on the entry trunk.
+ * @param contact The winning slope's goal and admitted bend, if retained.
+ * @returns The knot bend, of a knot's grip pose and whether it is the first.
  */
 export function prepareToolKnotBend<Goal extends IToolBendGoal>(
   goalAt: (pose: IToolGripPose) => Goal,
@@ -39,10 +37,4 @@ export function prepareToolKnotBend<Goal extends IToolBendGoal>(
       return contact.bend;
     return bendOf(goal);
   };
-}
-
-/** A wrist goal: its place, world metres, and the hand's rotation. */
-interface IToolBendGoal {
-  point: IAutoMovieVector3;
-  rotation: IAutoMovieQuaternion;
 }

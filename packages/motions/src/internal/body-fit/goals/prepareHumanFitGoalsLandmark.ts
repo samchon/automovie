@@ -9,6 +9,7 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
+import type { IPart } from "./prepare-human-fit-goals-landmark/IPart";
 
 /**
  * World mean with the original ordered sums in one owned accumulator; no
@@ -51,13 +52,4 @@ export function prepareHumanFitGoalsLandmark(
     }
     return AutoMovieEngineVector3.scale(sum, share);
   };
-}
-
-/**
- * One point of the landmark, with its bone's place in the posed list.
- */
-interface IPart {
-  index: number;
-  bone: string;
-  point: IAutoMovieVector3 | undefined;
 }

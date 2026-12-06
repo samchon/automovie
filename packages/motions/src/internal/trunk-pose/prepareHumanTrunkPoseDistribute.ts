@@ -1,3 +1,5 @@
+import type { IJoint } from "./IJoint";
+
 /* ------------------------------------------------------------------------
  * Shares over the spinal joints within their ranges
  * ---------------------------------------------------------------------- */
@@ -56,15 +58,4 @@ export function prepareHumanTrunkPoseDistribute(
     }
     return joints.map((joint: IJoint): number => sign * joint.share);
   };
-}
-
-/**
- * One joint of a shared angle: its weight, its room, the share it has taken
- * and whether it still takes more.
- */
-interface IJoint {
-  weight: number;
-  room: number;
-  share: number;
-  open: boolean;
 }

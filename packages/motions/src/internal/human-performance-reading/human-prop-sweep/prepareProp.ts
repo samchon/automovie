@@ -21,12 +21,13 @@ import type { Surface as HumanPropSweepCollidersSurface } from "../../prop-conta
 import type { ISurface as IHumanPropSweepCollidersSurface } from "../../prop-contact/human-prop-sweep-colliders/ISurface";
 import { prepareSeparating } from "../../prop-contact/human-prop-sweep-colliders/prepareSeparating";
 import { until as humanPropSweepHandsUntil } from "../human-prop-sweep-hands/until";
+import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
 
 /**
  * A prop's colliders, one a shape; none while the launcher carries it.
  */
 export function prepareProp(
-  self: IAutoMovieMotionHumanPerformanceState,
+  self: IHumanPerformanceState,
   {
     prop: other,
     grips: prepared,

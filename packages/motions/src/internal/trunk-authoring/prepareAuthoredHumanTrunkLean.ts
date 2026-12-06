@@ -79,7 +79,7 @@ export function prepareAuthoredHumanTrunkLean<Instant extends string>(
       reason: "the lean names no direction, no angle and no goal",
       fix: "give toward and angle, or the goals the lean keeps within reach",
     });
-  if (angle !== undefined && !(angle > 0))
+  if (angle !== undefined && angle <= 0)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "angle",

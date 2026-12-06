@@ -8,6 +8,7 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+import { runDirection } from "./runDirection";
 
 /**
  * A path freedom as the cylinder it is at one `t`, in closed form: the
@@ -62,11 +63,4 @@ export function prepareHumanContactFreedomResolved(
     const frame: IAutoMovieRigidTransform = run(t);
     return resolve(frame.position, runDirection(frame.rotation), contact, hand);
   };
-}
-
-/** The run's +X in world space. */
-function runDirection(rotation: IAutoMovieQuaternion): IAutoMovieVector3 {
-  return AutoMovieEngineVector3.normalize(
-    AutoMovieEngineQuaternion.rotateVector(rotation, { x: 1, y: 0, z: 0 }),
-  );
 }

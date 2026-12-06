@@ -3,10 +3,11 @@ import type {
   IAutoMovieMotionHumanProp,
 } from "@automovie/interface";
 import { findHumanProp } from "../action-placement";
+import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 
 /** Bind the placed prop once and read with its current travel evaluator. */
 export function prepareHumanObjectActiveTravel(
-  self: IAutoMovieMotionHumanPerformanceState,
+  self: IHumanPerformanceState,
   prop: IAutoMovieMotionHumanProp,
 ): IAutoMovieMotionHumanPerformanceState.IPropState["travel"] {
   const state: IAutoMovieMotionHumanPerformanceState.IPropState | undefined =

@@ -3,7 +3,6 @@ import {
   AutoMovieEngineFilmTolerance,
   AutoMovieEngineGroundImprint,
   AutoMovieEnginePlanarGeometry,
-  type IAutoMovieEngineRefusal,
 } from "@automovie/engine";
 import type {
   IAutoMovieEntity,
@@ -13,6 +12,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import type { AutoMovieMotionLegged } from "../../legged/AutoMovieMotionLegged";
+import { refuseImprintContact } from "../nonhuman-transport/imprint-refusal/refuseImprintContact";
 
 /** Bind each selected imprint to its displayed footfall. */
 export function prepareLeggedImprint<
@@ -31,8 +31,14 @@ export function prepareLeggedImprint<
     movement;
   const contacts: AutoMovieEngineGroundImprint.IContact[] = [];
   const yielding: boolean = material.compliance > 0 && material.depth > 0;
+  const reader: IAutoMovieEntity.IPrepared<Link, string> | undefined =
+    yielding &&
+    props.contacts.some(
+      ({ load }: AutoMovieMotionLegged.IImprintContact): boolean => load > 0,
+    )
+      ? AutoMovieEngineEntity.prepare(plan.entity)
+      : undefined;
   let previous: number = -1;
-  let reader: IAutoMovieEntity.IPrepared<Link, string> | undefined;
   let posed: IAutoMovieEntity.IPosed<Link, string> | undefined;
   let time: number | undefined;
   for (const { stance: index, load, outline } of props.contacts) {
@@ -45,15 +51,14 @@ export function prepareLeggedImprint<
       stance.start < plan.start ||
       stance.start >= plan.end
     )
-      return refuse(
+      return refuseImprintContact(
         `${axis}.stance`,
         index,
         "Give distinct stances in index order with touchdown inside the movement.",
       );
     previous = index;
-    if (yielding && load > 0) {
+    if (reader !== undefined && load > 0) {
       if (time !== stance.start) {
-        reader ??= AutoMovieEngineEntity.prepare(plan.entity);
         posed = reader.pose(plan.pose(stance.start));
         time = stance.start;
       }
@@ -62,8 +67,8 @@ export function prepareLeggedImprint<
       const height: number =
         ground.sample?.(sole.x, sole.z).height ?? ground.height(sole.x, sole.z);
       const gap: number = sole.y - height;
-      if (!(Math.abs(gap) <= AutoMovieEngineFilmTolerance.RIGID))
-        return refuse(
+      if (Math.abs(gap) > AutoMovieEngineFilmTolerance.RIGID)
+        return refuseImprintContact(
           `${axis}.ground`,
           gap,
           "Use the movement's original ground.",
@@ -79,7 +84,7 @@ export function prepareLeggedImprint<
           ),
         )
       )
-        return refuse(
+        return refuseImprintContact(
           `${axis}.outline`,
           index,
           "Enclose the displayed sole's contact point at touchdown.",
@@ -93,12 +98,4 @@ export function prepareLeggedImprint<
     });
   }
   return AutoMovieEngineGroundImprint.prepare({ ground, material, contacts });
-}
-
-function refuse(
-  axis: string,
-  value: number,
-  fix: string,
-): IAutoMovieEngineRefusal<"contact"> {
-  return { success: false, type: "contact", axis, value, feasible: null, fix };
 }

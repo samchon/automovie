@@ -45,7 +45,6 @@ import { prepareLieDownHips } from "./prepareLieDownHips";
 import { lieDownKeys } from "./lieDownKeys";
 import { prepareLieDownPelvis } from "./prepareLieDownPelvis";
 import { prepareLieDownPins } from "./prepareLieDownPins";
-import type { LieDownPinsPins } from "./LieDownPinsPins";
 import { prepareLieDownPosedAt } from "./prepareLieDownPosedAt";
 import { LIE_DOWN_POSES } from "./LIE_DOWN_POSES";
 import type { LieDownReleaseRelease } from "./LieDownReleaseRelease";
@@ -53,6 +52,8 @@ import { prepareLieDownRelease } from "./prepareLieDownRelease";
 import { lieDownRollSide } from "./lieDownRollSide";
 import { prepareLieDownShift } from "./prepareLieDownShift";
 import { prepareFrozen as gymnasticsFlightPrepareFrozen } from "../../airborne-motion/gymnastics-flight/prepareFrozen";
+import type { IStanding } from "./motion-human-lie-down/IStanding";
+import type { IStage } from "./motion-human-lie-down/IStage";
 
 /**
  * The base plan of a lie down onto the floor (`AutoMovieMotionHumanBase.lieDown`):
@@ -445,49 +446,4 @@ export function motionHumanLieDown<Instant extends string>(
     // Down on the floor the body lies; a lie that stops sitting up is seated.
     base: sitting ? { kind: "seated" } : { kind: "lying" },
   };
-}
-
-/**
- * One stage of the way down.
- */
-interface IStage {
-  /**
-   * Where the stage starts, seconds.
-   */
-  start: number;
-
-  /**
-   * Its posture trajectory.
-   */
-  read: (t: number) => IAutoMovieMotionHumanPosture;
-}
-
-/**
- * What a standing entry's feet keep through the first stage.
- */
-interface IStanding {
-  /**
-   * The pelvis's place of a posture and its feet's bones.
-   */
-  pelvis: ReturnType<typeof prepareLieDownPelvis>;
-
-  /**
-   * The pelvis where the first stage lands.
-   */
-  landed: IAutoMovieVector3;
-
-  /**
-   * The root's shift of a pelvis.
-   */
-  shift: ReturnType<typeof prepareLieDownShift>;
-
-  /**
-   * The entry's root height over its rest.
-   */
-  offset: number;
-
-  /**
-   * The feet's pins.
-   */
-  plants: LieDownPinsPins;
 }

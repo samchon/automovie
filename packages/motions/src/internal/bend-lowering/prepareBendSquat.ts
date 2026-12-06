@@ -39,6 +39,16 @@ import type { Read as BraceOnThighRead } from "../floor-support/bracing/brace-on
 import { preparePalm as braceOnThighPreparePalm } from "../floor-support/bracing/brace-on-thigh/preparePalm";
 import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
 import type { IBrace as IBraceOnThighBrace } from "../floor-support/bracing/brace-on-thigh/IBrace";
+import { SIDES } from "../bone-symmetry/SIDES";
+import { RADIANS } from "../angle-units/RADIANS";
+import type { Strategy } from "./Strategy";
+import type { Wrist } from "./Wrist";
+import type { Trajectory } from "./Trajectory";
+import type { Angles } from "./Angles";
+import type { ITrial } from "./ITrial";
+import type { IPair } from "./IPair";
+import type { IFoot } from "./IFoot";
+import { prepareKneePlanes } from "./prepareKneePlanes";
 
 /**
  * Recover a supported, unilateral squat when the nominal sagittal trajectory folds
@@ -150,13 +160,13 @@ export function prepareBendSquat(
     origin: standing.root,
     yaw: standing.yaw,
   })(wrist(nominal));
-  const lean: number = Math.atan2(-local.x, -local.y) / RAD;
+  const lean: number = Math.atan2(-local.x, -local.y) / RADIANS;
   const turn: number =
-    (Math.atan2(local.z, Math.abs(local.x)) / RAD) * (side === "left" ? -1 : 1);
+    (Math.atan2(local.z, Math.abs(local.x)) / RADIANS) * (side === "left" ? -1 : 1);
   const initial: Angles = [
     knee,
     strategy === "squat" ? hi[1] : BEND_LOWER_ANKLE,
-    Math.atan2(body.measure.thigh, body.measure.shank) / RAD,
+    Math.atan2(body.measure.thigh, body.measure.shank) / RADIANS,
     lean,
     0,
     hi[5],
@@ -191,8 +201,8 @@ export function prepareBendSquat(
    * coordinates.
    */
   function lowerBody(q: readonly number[]): IAutoMovieMotionHumanPosture {
-    const shank: number = (q[1]! + BEND_LOWER_HEEL[strategy]) * RAD,
-      thigh: number = q[0]! * RAD - shank;
+    const shank: number = (q[1]! + BEND_LOWER_HEEL[strategy]) * RADIANS,
+      thigh: number = q[0]! * RADIANS - shank;
     const centre = prepareHumanFramePoint({
       origin: ankle,
       yaw: standing.yaw,
@@ -307,7 +317,7 @@ export function prepareBendSquat(
     return values.reduce((sum, v) => sum + v * v, 0);
   }
   const positionalResolution: number =
-    body.measure.stature * Math.sin(AutoMovieEngineRomTolerance * RAD);
+    body.measure.stature * Math.sin(AutoMovieEngineRomTolerance * RADIANS);
   while (Math.max(...at.rows.map(Math.abs)) > positionalResolution) {
     const gradients = q.map((_, i) => {
       const moved = q.slice();
@@ -389,10 +399,10 @@ export function prepareBendSquat(
     })(start);
     const flex =
       startShank +
-      ((q[1]! + BEND_LOWER_HEEL[strategy]) * RAD - startShank) * ratio;
+      ((q[1]! + BEND_LOWER_HEEL[strategy]) * RADIANS - startShank) * ratio;
     const thigh =
       startThigh +
-      ((q[0]! - q[1]! - BEND_LOWER_HEEL[strategy]) * RAD - startThigh) * ratio;
+      ((q[0]! - q[1]! - BEND_LOWER_HEEL[strategy]) * RADIANS - startThigh) * ratio;
     const aim = prepareHumanFramePoint({
       origin: currentAnkle,
       yaw: p.yaw,
@@ -425,106 +435,5 @@ export function prepareBendSquat(
         AutoMovieEngineVector3.prepareLerp(hips.left, hips.right)(0.5),
       ),
     });
-  };
-}
-type Strategy = Exclude<keyof typeof BEND_LOWER_KNEE, "stoop">;
-/**
- * The wrist's place in a posture: fixed, or on a carried surface. A trial
- * offers its same-pose displayed bones.
- */
-type Wrist = (
-  posture: IAutoMovieMotionHumanPosture,
-  bones?: IAutoMovieResolvedBones,
-) => IAutoMovieVector3;
-type Trajectory = (
-  posture: IAutoMovieMotionHumanPosture,
-  ratio: number,
-  standing: IAutoMovieMotionHumanPosture,
-) => IAutoMovieMotionHumanPosture;
-
-type Angles = [
-  knee: number,
-  ankle: number,
-  pitch: number,
-  roll: number,
-  spine: number,
-  chest: number,
-  lateral: number,
-  twist: number,
-];
-
-/**
- * A trial's residuals and the lower posture they were read on.
- */
-interface ITrial {
-  /**
-   * The residual rows.
-   */
-  rows: number[];
-
-  /**
-   * The lower posture.
-   */
-  legs: IAutoMovieMotionHumanPosture;
-}
-/**
- * A foot's collisions to refuse: the trunk against its thigh, and its shin
- * against the other thigh.
- */
-interface IPair {
-  side: AutoMovieHumanSide;
-  depth: ReturnType<typeof prepareSeatedPairDepth>;
-  crossed: ReturnType<typeof prepareSeatedPairDepth>;
-}
-
-/**
- * A foot with its collisions, the floor its sockets stand on and the places
- * they are asked to keep.
- */
-interface IFoot extends IPair {
-  ground: number;
-  targets: IAutoMovieVector3[];
-}
-
-const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
-
-const RAD: number = Math.PI / 180;
-
-/**
- * Intersect each two-link knee circle with its foot's sagittal plane.
- */
-function prepareKneePlanes(
-  body: IAutoMovieMotionHumanBody,
-): (original: IAutoMovieMotionHumanPosture) => IAutoMovieMotionHumanPosture {
-  const leg: number = body.measure.shank,
-    thigh: number = body.measure.thigh;
-  const hipsAt: ReturnType<typeof prepareHipJoints> = prepareHipJoints(body);
-  return (
-    original: IAutoMovieMotionHumanPosture,
-  ): IAutoMovieMotionHumanPosture => {
-    const hips = hipsAt(
-      original.root,
-      humanPostureHeading(original),
-      original.joints.hips,
-    );
-    const limbs = { ...original.limbs };
-    for (const side of SIDES) {
-      const goal = limbs[`${side}Leg`]!;
-      const frame = { origin: goal.point, yaw: original.yaw };
-      const hip = prepareHumanFrameLocal(frame)(hips[side]),
-        length = Math.hypot(hip.y, hip.z);
-      if (length === 0) continue;
-      const along =
-        (leg * leg - thigh * thigh + hip.x * hip.x + length * length) /
-        (2 * length);
-      const across = Math.sqrt(Math.max(0, leg * leg - along * along));
-      const knee = prepareHumanFramePoint(frame)({
-        x: 0,
-        y: (along * hip.y - across * hip.z) / length,
-        z: (along * hip.z + across * hip.y) / length,
-      });
-      limbs[`${side}Leg`] = { ...goal, bend: knee };
-    }
-    return { ...original, limbs };
   };
 }

@@ -6,12 +6,13 @@ import { prepareHumanPerformanceBones } from "../../human-performance-reading/pr
 import { readHumanPerformancePerson } from "../../human-performance-reading/readHumanPerformancePerson";
 
 import { prepareTouches as humanPropCatchHandsPrepareTouches } from "./prepareTouches";
+import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
 
 /**
  * Admit a reserved hold only if the actual fitted hand reaches the sphere.
  */
 export function prepareCloses(
-  self: IAutoMovieMotionHumanPerformanceState,
+  self: IHumanPerformanceState,
   grip: IAutoMovieMotionHumanPerformanceState.IGrip,
 ): (frame: IAutoMovieRigidTransform) => boolean {
   const {

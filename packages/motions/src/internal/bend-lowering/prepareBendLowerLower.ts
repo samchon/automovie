@@ -4,21 +4,12 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanSide,
-  IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanTrunk,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { humanFootHeading } from "../foot-support/humanFootHeading";
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
-import { prepareHipJoints } from "../rider-placement/equestrian/prepareHipJoints";
-import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";
-import { prepareHumanFootPivotPlacement } from "../foot-support/prepareHumanFootPivotPlacement";
-import { prepareHumanFootPoint } from "../dance-choreography/prepareHumanFootPoint";
 import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
 import { prepareLowerHumanPosture } from "../body-kinematics/prepareLowerHumanPosture";
 import { BEND_LOWER_HEEL } from "./BEND_LOWER_HEEL";
@@ -26,9 +17,12 @@ import { BEND_LOWER_KNEE } from "./BEND_LOWER_KNEE";
 import type { BendLowerStrategy } from "./BendLowerStrategy";
 import { bendLowerHipDrop } from "./bendLowerHipDrop";
 import { bendLowerRetreat } from "./bendLowerRetreat";
-import { bendLowerStoopReach } from "./bendLowerStoopReach";
 import { prepareHumanTrunkPoseIncline } from "../trunk-pose/prepareHumanTrunkPoseIncline";
 import { prepareHumanTrunkPosePelvisLimit } from "../trunk-pose/prepareHumanTrunkPosePelvisLimit";
+import { listed } from "./listed";
+import { prepareRaised } from "./prepareRaised";
+import { prepareStoop } from "./prepareStoop";
+import { sunk } from "./sunk";
 
 /**
  * Lower a standing posture while keeping the planted feet's goals.
@@ -157,119 +151,4 @@ export function prepareBendLowerLower(
         : placed,
     );
   };
-}
-
-/**
- * A section's angles with its half of the frontal inclination.
- */
-function listed(
-  angles: readonly [number, number, number] | undefined,
-  lateral: number,
-  ratio: number,
-): [number, number, number] {
-  const [pitch, roll, yaw] = angles ?? [0, 0, 0];
-  return [pitch, roll + (lateral * ratio) / 2, yaw];
-}
-
-/**
- * A foot's goal with its heel raised about its toes' joint.
- */
-function prepareRaised(
-  body: IAutoMovieMotionHumanBody,
-  side: AutoMovieHumanSide,
-): (goal: IAutoMovieHumanLimbGoal, heel: number) => IAutoMovieHumanLimbGoal {
-  const joint: ReturnType<ReturnType<typeof prepareHumanFootPoint>> =
-    prepareHumanFootPoint(body, side, "mtp")();
-  const pivot: ReturnType<typeof prepareHumanFootPivotPlacement> =
-    prepareHumanFootPivotPlacement(body, side, {
-      type: "socket",
-      socket: "mtp",
-    });
-  const offset: ReturnType<typeof prepareHumanFootOffset> =
-    prepareHumanFootOffset(body, side, "mtp");
-  return (
-    goal: IAutoMovieHumanLimbGoal,
-    heel: number,
-  ): IAutoMovieHumanLimbGoal => {
-    const rotation: NonNullable<IAutoMovieHumanLimbGoal["rotation"]> =
-      goal.rotation!;
-    const lifted: IAutoMovieMotionHumanFoot.IPlacement = pivot(
-      joint({ ankle: goal.point, rotation }),
-      humanFootHeading(rotation),
-      -heel,
-    );
-    return {
-      ...goal,
-      point: lifted.ankle,
-      rotation: lifted.rotation,
-      contact: offset(),
-    };
-  };
-}
-
-/**
- * How far a stoop sinks its root, metres, -Infinity when no leg asks it: at the
- * least of the two legs, the hip comes down to the distance from its ankle that
- * the standing distance gives at that ratio of the deepest stoop.
- */
-function prepareStoop(
-  body: IAutoMovieMotionHumanBody,
-): (
-  posture: IAutoMovieMotionHumanPosture,
-  placed: IAutoMovieMotionHumanPosture,
-  leftAnkle: IAutoMovieVector3,
-  rightAnkle: IAutoMovieVector3,
-  ratio: number,
-) => number {
-  const deepest: number = bendLowerStoopReach(body);
-  const hipsOf: ReturnType<typeof prepareHipJoints> = prepareHipJoints(body);
-  return (
-    posture: IAutoMovieMotionHumanPosture,
-    placed: IAutoMovieMotionHumanPosture,
-    leftAnkle: IAutoMovieVector3,
-    rightAnkle: IAutoMovieVector3,
-    ratio: number,
-  ): number => {
-    const standing: ReturnType<ReturnType<typeof prepareHipJoints>> = hipsOf(
-      posture.root,
-      humanPostureHeading(posture),
-      posture.joints.hips,
-    );
-    const lowered: ReturnType<ReturnType<typeof prepareHipJoints>> = hipsOf(
-      placed.root,
-      humanPostureHeading(placed),
-      placed.joints.hips,
-    );
-    return Math.min(
-      sunk(standing.left, lowered.left, leftAnkle, deepest, ratio),
-      sunk(standing.right, lowered.right, rightAnkle, deepest, ratio),
-    );
-  };
-}
-
-/**
- * How far one leg of a stoop lets the root sink, metres.
- */
-function sunk(
-  standing: IAutoMovieVector3,
-  lowered: IAutoMovieVector3,
-  ankle: IAutoMovieVector3,
-  deepest: number,
-  ratio: number,
-): number {
-  const start: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-    standing,
-    ankle,
-  );
-  const current: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-    lowered,
-    ankle,
-  );
-  const initial: number = AutoMovieEngineVector3.dot(start, start);
-  const height: number =
-    initial +
-    (deepest - initial) * ratio -
-    current.x * current.x -
-    current.z * current.z;
-  return height < 0 ? -Infinity : current.y - Math.sqrt(height);
 }

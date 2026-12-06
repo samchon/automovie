@@ -1,9 +1,9 @@
 import {
-  AutoMovieEngineMath,
   AutoMovieEngineMotionBound,
 } from "@automovie/engine";
 
 import type { IHumanGroupTranslationCell as ITranslationCell } from "./IHumanGroupTranslationCell";
+import { upperFloat64 as upper } from "./upperFloat64";
 
 function bound(
   left: ITranslationCell,
@@ -36,10 +36,6 @@ function bound(
     total = next;
   }
   return total;
-}
-
-function upper(value: number): number {
-  return value === 0 ? 0 : AutoMovieEngineMath.adjacentFloat64(value, true);
 }
 
 export { bound as boundHumanGroupCurve };

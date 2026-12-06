@@ -1,6 +1,6 @@
 import type { IAutoMovieSwivelArcs } from "@automovie/interface";
 
-import { HUMAN_BEND_ENCLOSURE_DEGREES } from "./HUMAN_BEND_ENCLOSURE_DEGREES";
+import { AutoMovieEngineSwingTwistBasis } from "@automovie/engine";
 
 /**
  * A sinusoid's value at a parameter, degrees.
@@ -14,7 +14,7 @@ export function prepareHumanBendEnclosureAt(
 ): (angle: number) => number {
   const { a, b, c }: IAutoMovieSwivelArcs.ISinusoid = f;
   return (angle: number): number => {
-    const turn: number = angle / HUMAN_BEND_ENCLOSURE_DEGREES;
+    const turn: number = angle / AutoMovieEngineSwingTwistBasis.DEG;
     return a + b * Math.cos(turn) + c * Math.sin(turn);
   };
 }

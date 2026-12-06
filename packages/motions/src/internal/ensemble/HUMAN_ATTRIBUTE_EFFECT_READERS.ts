@@ -1,4 +1,5 @@
 import { HUMAN_ATTRIBUTE_EFFECTS } from "./HUMAN_ATTRIBUTE_EFFECTS";
+import type { IHumanAttributeEffectReaders } from "./IHumanAttributeEffectReaders";
 import { prepareEffect as humanAttributePrepareEffect } from "./human-attribute/prepareEffect";
 
 /**
@@ -19,17 +20,3 @@ export const HUMAN_ATTRIBUTE_EFFECT_READERS: IHumanAttributeEffectReaders = {
     HUMAN_ATTRIBUTE_EFFECTS.morale.fluctuation,
   ),
 };
-
-/**
- * The prepared effects, by the row that names them.
- */
-interface IHumanAttributeEffectReaders {
-  lock: (value: number | undefined, neutral: number) => number;
-  correction: (value: number | undefined, neutral: number) => number;
-  dress: (value: number | undefined, neutral: number) => number;
-  pace: (value: number | undefined, neutral: number) => number;
-  latency: (value: number | undefined, neutral: number) => number;
-  speed: (value: number | undefined, neutral: number) => number;
-  herding: (value: number | undefined, neutral: number) => number;
-  fluctuation: (value: number | undefined, neutral: number) => number;
-}

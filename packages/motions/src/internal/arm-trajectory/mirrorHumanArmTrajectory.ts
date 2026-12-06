@@ -3,6 +3,7 @@ import type { IHumanArmBase } from "../../internal/arm-trajectory/kinematics/IHu
 import { prepareHumanContactFreedomMirrored } from "../../internal/contact-freedom/prepareHumanContactFreedomMirrored";
 import type { IProblem as IHumanArmTrajectoryProblem } from "./human-arm-trajectory/IProblem";
 import { flip as humanArmMirrorFlip } from "./human-arm-mirror/flip";
+import { framed as humanArmMirrorFramed } from "./human-arm-mirror/framed";
 import { mirrored as humanArmMirrorMirrored } from "./human-arm-mirror/mirrored";
 import { opposite as humanArmMirrorOpposite } from "./human-arm-mirror/opposite";
 import type { IArm as IHumanArmTrajectoryArm } from "./human-arm-trajectory/IArm";
@@ -56,6 +57,11 @@ export function mirrorHumanArmTrajectory(
                 }),
               ),
             }),
+        // The held object in the hand's frame, mirrored as the site's contact
+        // is.
+        ...(arm.held === undefined
+          ? {}
+          : { held: humanArmMirrorFramed(arm.held) }),
       }),
     ),
   };

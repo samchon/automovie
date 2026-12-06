@@ -1,9 +1,7 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type {
-  IAutoMovieMotionFrameTargetSite,
-  IAutoMovieMotionFrameTargetSurface,
-  IAutoMovieMotionHumanBase,
-} from "@automovie/interface";
+import type { IAutoMovieMotionHumanBase } from "@automovie/interface";
+
+import { sameHoldAnchor } from "./sameHoldAnchor";
 
 /**
  * Test whether two hold targets name the same place, field by field.
@@ -24,17 +22,8 @@ export function sameHoldTarget(
       a.transform.rotation.y === b.transform.rotation.y &&
       a.transform.rotation.z === b.transform.rotation.z &&
       a.transform.rotation.w === b.transform.rotation.w &&
-      sameAnchor(a.of, b.of)
+      sameHoldAnchor(a.of, b.of)
     );
-  return b.type !== "offset" && sameAnchor(a, b);
+  return b.type !== "offset" && sameHoldAnchor(a, b);
 }
 
-/** Test whether two anchors name the same site or the same surface point. */
-function sameAnchor(
-  a: IAutoMovieMotionFrameTargetSite | IAutoMovieMotionFrameTargetSurface,
-  b: IAutoMovieMotionFrameTargetSite | IAutoMovieMotionFrameTargetSurface,
-): boolean {
-  if (a.type === "site")
-    return b.type === "site" && a.entity === b.entity && a.site === b.site;
-  return b.type === "surface" && AutoMovieEngineVector3.equals(a.under, b.under);
-}

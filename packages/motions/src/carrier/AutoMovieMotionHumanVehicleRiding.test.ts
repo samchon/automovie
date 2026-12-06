@@ -4,7 +4,7 @@ import {
   AutoMovieMotionHumanVehicleRiding,
 } from "@automovie/motions";
 
-import { vehicleAdmissionContext } from "../../../../test/src/features/internal/fixtures/vehicleAdmissionContext";
+import { vehicleAdmissionContext } from "../../../../test/src/support/motions/fixtures/vehicleAdmissionContext";
 import { assert, test } from "../../../../test/src/support/unit";
 
 const handlebars: AutoMovieMotionHumanVehicleRiding.IHandlebarRide = {

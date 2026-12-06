@@ -1,8 +1,8 @@
 import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3, IAutoMovieQuaternion } from "@automovie/interface";
 
-import { UP } from "./UP";
-import { FORWARD } from "./FORWARD";
+import { UP } from "../reference-frames/UP";
+import { FORWARD } from "../reference-frames/FORWARD";
 
 /**
  * The rotation taking +Y to a unit normal and +Z to a unit direction square

@@ -23,6 +23,7 @@ import type { HumanArmSegment } from "../../arm-shape/HumanArmSegment";
 import { type ReadBoundedHumanArmShape, prepareBoundedHumanArmShape } from "../../arm-shape/HumanArmShapes";
 import { HumanColliderCorners } from "../../collider-placement/bounds/HumanColliderCorners";
 import type { IHumanArmBase } from "./IHumanArmBase";
+import type { IHumanArmHeld } from "./IHumanArmHeld";
 import type { IHumanBall } from "../../ball-play/IHumanBall";
 import type { IHumanColliderPlacementPlaced } from "../../collider-placement/IHumanColliderPlacementPlaced";
 import { prepareHumanArmShapeBox } from "../../arm-shape/prepareHumanArmShapeBox";
@@ -42,7 +43,10 @@ import { group as autoMovieMotionHumanAuditTangleModelGroup } from "../../body-k
  * two arms solved together read each other through their own colliders.
  * Returns: The reader of the frame of the arm and solve at a base: the pose and
  * another body's colliders, the arms of the problem left out of what they hold.
- * A caller that already resolved the same owned pose may supply its bones.
+ * A caller that already resolved the same owned pose may supply its bones. An
+ * object the hand holds (`prepareHumanArmHeld`) is one more of the hand's
+ * colliders, its part after every obstacle's, so it is read against every
+ * segment but the arm's own, the holding hand and its digits among them.
  */
 export function prepareHumanArmFrame(
   setup: IAutoMovieMotionHumanArmGeometry.ISetup,
@@ -50,6 +54,7 @@ export function prepareHumanArmFrame(
 ): (
   base: IHumanArmBase,
   resolved?: IAutoMovieResolvedBones,
+  held?: IHumanArmHeld,
 ) => IAutoMovieMotionHumanArmGeometry.IFrame {
   const body: IAutoMovieMotionHumanBody = setup.body;
   const bones: IAutoMovieMotionHumanArmGeometry.ISetup["bones"] = setup.bones;
@@ -166,6 +171,7 @@ export function prepareHumanArmFrame(
   return (
     base: IHumanArmBase,
     resolved: IAutoMovieResolvedBones = posed(base.pose),
+    held?: IHumanArmHeld,
   ): IAutoMovieMotionHumanArmGeometry.IFrame => {
     const parent: IAutoMovieResolvedBone | undefined =
       parentIndex < 0 ? undefined : resolved[parentIndex];
@@ -374,6 +380,33 @@ export function prepareHumanArmFrame(
           });
       },
     );
+
+    // The object the hand holds rides the hand at its offset from the grip,
+    // one more of the hand's colliders and probes, its part after every
+    // obstacle's: no own-body part is related to it, and the holding hand and
+    // its digits, the arm's own, are never read against it.
+    if (held !== undefined) {
+      const part: number = model.parts.length + others.length + externals.length;
+      const by: ICarrier = carriers[2];
+      colliders.push({
+        owner: by.segment,
+        bone: bones.hand,
+        part,
+        pose: held.collider.pose,
+        shapes: held.collider.shapes,
+      });
+      by.far = Math.max(by.far, held.far);
+      held.probes.forEach((point: IAutoMovieVector3, corner: number): void => {
+        surface.push({
+          point,
+          owner: by.segment,
+          bone: bones.hand,
+          segment: part,
+          corner,
+        });
+        by.points.push(point);
+      });
+    }
     const bounds: IAutoMovieMotionHumanArmGeometry.IFrame["bounds"] = {
       upper: sphere(carriers[0].points),
       lower: sphere(carriers[1].points),

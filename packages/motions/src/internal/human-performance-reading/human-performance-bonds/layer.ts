@@ -1,5 +1,5 @@
 import { AutoMovieEngineBoneIndex, AutoMovieEngineRigidTransform } from "@automovie/engine";
-import type { IAutoMovieMotionHumanPerformanceState, IAutoMovieMotionPropWear, IAutoMovieMotionPropWearLink, IAutoMovieMotionHumanLayer, IAutoMovieMotionHumanPreparedPart, IAutoMovieResolvedBones, IAutoMoviePose, IAutoMovieMotionFrameTarget, IAutoMovieRigidTransform, IAutoMovieMotionHumanPreparedLimb } from "@automovie/interface";
+import type { IAutoMovieMotionPropWear, IAutoMovieMotionPropWearLink, IAutoMovieMotionHumanLayer, IAutoMovieMotionHumanPreparedPart, IAutoMovieResolvedBones, IAutoMoviePose, IAutoMovieMotionFrameTarget, IAutoMovieRigidTransform, IAutoMovieMotionHumanPreparedLimb } from "@automovie/interface";
 import { prepareHumanCurve } from "../../prepared-tracks/prepareHumanCurve";
 import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
 import { prepareHumanPerformancePose } from "../prepareHumanPerformancePose";
@@ -14,6 +14,7 @@ import { bone } from "./bone";
 import { carrier } from "./carrier";
 import { prepareBound } from "./prepareBound";
 import { prepareDrawn } from "./prepareDrawn";
+import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
 
 /**
  * A binding as a layer: each bound limb closed on one fixed place in a live
@@ -23,7 +24,7 @@ import { prepareDrawn } from "./prepareDrawn";
  * target is kept at its offset from it, at most the slack long.
  */
 export function layer(
-  self: IAutoMovieMotionHumanPerformanceState,
+  self: IHumanPerformanceState,
   wearer: string,
   wear: IAutoMovieMotionPropWear,
   link: IAutoMovieMotionPropWearLink,

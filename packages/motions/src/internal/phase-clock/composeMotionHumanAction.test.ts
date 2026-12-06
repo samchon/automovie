@@ -11,10 +11,10 @@ import { describe, test } from "node:test";
 import { nclose } from "../../../../../test/src/features/internal/nclose";
 import {
   linearMotionClock,
-} from "../../../../../test/src/features/internal/synthetic/linearMotionClock";
+} from "../../../../../test/src/support/motions/synthetic/linearMotionClock";
 import {
   syntheticHumanPlan,
-} from "../../../../../test/src/features/internal/synthetic/syntheticHumanPlan";
+} from "../../../../../test/src/support/motions/synthetic/syntheticHumanPlan";
 import {
   throwsError,
 } from "../../../../../test/src/features/internal/throwsError";

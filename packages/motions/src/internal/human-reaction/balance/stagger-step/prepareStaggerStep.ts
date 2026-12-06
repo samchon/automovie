@@ -1,22 +1,35 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanFoot,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { humanTimingSeconds } from "../humanTimingSeconds";
-import { prepareHumanFootPoint } from "../../../dance-choreography/prepareHumanFootPoint";
 import type { StaggerPendulum } from "../StaggerPendulum";
-import { projectStaggerVectorToFloor } from "../stagger-pendulum/projectStaggerVectorToFloor";
+import type {
+  IStaggerRecoveryStep,
+} from "../stagger-recover/IStaggerRecoveryStep";
+import type {
+  IStaggerRecoveryState,
+} from "../stagger-recover/IStaggerRecoveryState";
+import type { IStaggerStepResult } from "./IStaggerStepResult";
+import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { humanTimingSeconds } from "../humanTimingSeconds";
+import {
+  prepareHumanFootPoint,
+} from "../../../dance-choreography/prepareHumanFootPoint";
+import {
+  projectStaggerVectorToFloor,
+} from "../stagger-pendulum/projectStaggerVectorToFloor";
 import { STAGGER_REACTION } from "../stagger-bounds/STAGGER_REACTION";
 import { STAGGER_TRANSFER } from "../stagger-bounds/STAGGER_TRANSFER";
 import { STAGGER_STEP_TIME } from "../stagger-bounds/STAGGER_STEP_TIME";
 import { STAGGER_LATERAL } from "../stagger-bounds/STAGGER_LATERAL";
 import { STAGGER_STEP_LENGTH } from "../stagger-bounds/STAGGER_STEP_LENGTH";
-import { STAGGER_ADAPTED_TOLERANCE } from "../stagger-bounds/STAGGER_ADAPTED_TOLERANCE";
-import type { IStaggerRecoveryStep } from "../stagger-recover/IStaggerRecoveryStep";
-import type { IStaggerRecoveryState } from "../stagger-recover/IStaggerRecoveryState";
-import type { IStaggerStepResult } from "./IStaggerStepResult";
+import {
+  STAGGER_ADAPTED_TOLERANCE,
+} from "../stagger-bounds/STAGGER_ADAPTED_TOLERANCE";
+import type {
+  IStaggerStepFootPoints,
+} from "./prepare-stagger-step/IStaggerStepFootPoints";
 
 /**
  * Prepare to take one step on the pendulum.
@@ -287,11 +300,3 @@ export function prepareStaggerStep(
     };
   };
 }
-
-/**
- * One foot's prepared sole points.
- */
-type IStaggerStepFootPoints = Record<
-  "ball" | "heel" | "sole",
-  ReturnType<ReturnType<typeof prepareHumanFootPoint>>
->;

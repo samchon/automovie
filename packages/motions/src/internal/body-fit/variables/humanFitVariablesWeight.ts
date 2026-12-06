@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionHumanJacobian } from "@automovie/interface";
+import { WEIGHT } from "./human-fit-variables-weight/WEIGHT";
 
 /**
  * A variable's weight in the objective.
@@ -12,9 +13,3 @@ export function humanFitVariablesWeight(v: IAutoMovieMotionHumanJacobian.IVariab
       ? WEIGHT[1]
       : WEIGHT[2];
 }
-
-/**
- * A place's weight per square metre, a heading's per square degree and a
- * joint's per square degree.
- */
-const WEIGHT: readonly [number, number, number] = [1e4, 2, 1];

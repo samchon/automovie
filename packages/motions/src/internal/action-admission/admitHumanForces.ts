@@ -16,7 +16,7 @@ export function admitHumanForces(
 ): void {
   part.forces.forEach(
     (force: IAutoMovieMotionHumanForceSustainedInput, j: number): void => {
-      if (!(force.start >= 0 && force.start <= force.end && force.end <= end))
+      if (force.start < 0 || force.start > force.end || force.end > end)
         throw new AutoMovieMotionHumanRefusal({
           kind: "parameter",
           axis: `${name}.forces[${j}]`,

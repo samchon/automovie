@@ -1,14 +1,9 @@
-import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
-import type {
-  IAutoMovieQuaternion,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { IAutoMovieVector3, IAutoMovieQuaternion } from "@automovie/interface";
+import { AutoMovieEngineVector3, AutoMovieEngineQuaternion } from "@automovie/engine";
 
 import type { IHumanPalmOnSphereAxes } from "./IHumanPalmOnSphereAxes";
 import type { IHumanPalmOnSpherePlace } from "./IHumanPalmOnSpherePlace";
+import { defaults } from "./prepare-human-palm-on-sphere-place/defaults";
 
 /**
  * The place moved round the sphere by two turns of its contact direction.
@@ -58,30 +53,5 @@ export function prepareHumanPalmOnSpherePlace(
       facing: AutoMovieEngineVector3.scale(direction, -1),
       forward: AutoMovieEngineQuaternion.rotateVector(turn, at.forward),
     };
-  };
-}
-
-/**
- * The default turns of a contact direction: across the fingers, then along
- * them, each square to the direction.
- */
-function defaults(
-  outward: IAutoMovieVector3,
-  forward: IAutoMovieVector3,
-): IHumanPalmOnSphereAxes {
-  const along: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-    AutoMovieEngineVector3.subtract(
-      forward,
-      AutoMovieEngineVector3.scale(
-        outward,
-        AutoMovieEngineVector3.dot(forward, outward),
-      ),
-    ),
-  );
-  return {
-    first: AutoMovieEngineVector3.normalize(
-      AutoMovieEngineVector3.cross(outward, along),
-    ),
-    second: along,
   };
 }

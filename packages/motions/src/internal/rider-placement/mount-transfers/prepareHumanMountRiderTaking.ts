@@ -1,14 +1,10 @@
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
-import type {
-  AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
-  IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanMountRider,
-  IAutoMovieMotionHumanPosture,
-} from "@automovie/interface";
+import type { AutoMovieHumanSide, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPosture } from "@automovie/interface";
 import { prepareHumanMountRiderFreeHands } from "./prepareHumanMountRiderFreeHands";
 import { prepareHumanMountRiderHeld } from "./prepareHumanMountRiderHeld";
 import type { IHumanMountRiderFree } from "./IHumanMountRiderFree";
+import type { IHumanMountRiderTaking } from "./prepareHumanMountRiderTaking-operations/IHumanMountRiderTaking";
+import { BOTH_HANDS } from "./prepareHumanMountRiderTaking-operations/BOTH_HANDS";
 
 /**
  * Start both acquiring hands from the same unoccupied posture for one query.
@@ -44,20 +40,3 @@ export function prepareHumanMountRiderTaking(
     };
   };
 }
-
-/**
- * Acquire the selected hand using this query's relaxed origin and current
- * grip.
- */
-type IHumanMountRiderTaking = Record<
-  AutoMovieHumanSide,
-  (
-    grip: IAutoMovieMotionHumanMountRider.IHoldGrip,
-    closed: IAutoMovieMotionHumanPosture["joints"],
-  ) => IAutoMovieMotionHumanMountRider.IHoldResult
->;
-
-/**
- * Both free wrists observed from one unoccupied upper-body fit.
- */
-const BOTH_HANDS: readonly AutoMovieHumanoidBone[] = ["leftHand", "rightHand"];

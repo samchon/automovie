@@ -1,23 +1,10 @@
-import {
-  AutoMovieEngineEntity,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineGravity,
-  AutoMovieEnginePhysics,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
-import type {
-  IAutoMovieEntity,
-  IAutoMovieModelPart,
-  IAutoMovieMotionEntityVerdicts,
-  IAutoMovieMotionHumanVerdicts,
-  IAutoMovieMotionPose,
-  IAutoMoviePhysicalShape,
-  IAutoMovieQuaternion,
-  IAutoMovieRigidTransform,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import { AutoMovieEngineEntity, AutoMovieEngineFilmTolerance, AutoMovieEngineGravity, AutoMovieEngineVector3 } from "@automovie/engine";
+import type { IAutoMovieEntity, IAutoMovieModelPart, IAutoMovieMotionEntityVerdicts, IAutoMovieMotionHumanVerdicts, IAutoMovieMotionPose, IAutoMoviePhysicalShape, IAutoMovieVector3 } from "@automovie/interface";
 import { readHumanAuditSampleTimes } from "../motion-audit-timing/readHumanAuditSampleTimes";
+import { prepareLowest } from "./readEntityMotionVerdicts-operations/prepareLowest";
+import { ORIGIN } from "./readEntityMotionVerdicts-operations/ORIGIN";
+import type { ISolid } from "./readEntityMotionVerdicts-operations/ISolid";
+import type { IOver } from "./readEntityMotionVerdicts-operations/IOver";
 
 /** Keep each bound's worst reading while preserving the first violation's slot. */
 export function readEntityMotionVerdicts<Link extends string>(
@@ -278,116 +265,4 @@ export function readEntityMotionVerdicts<Link extends string>(
       (a.check < b.check ? -1 : a.check > b.check ? 1 : 0),
   );
   return { clean: findings.length === 0, findings };
-}
-
-/**
- * A solid's lowest point in the world, following the same carrier as its
- * drawn part. The resting shape is already expressed in the model frame.
- */
-function prepareLowest(
-  part: IAutoMovieModelPart | undefined,
-  shape: IAutoMoviePhysicalShape,
-  rest: IAutoMovieRigidTransform,
-): Lowest {
-  const transform: IAutoMovieModelPart["transform"] | undefined = part?.transform;
-  if (transform === null || transform === undefined) return (): null => null;
-  const unturn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
-    rest.rotation,
-  );
-  const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-    shape.transform.position,
-    rest.position,
-  );
-  const rotation: IAutoMovieQuaternion = { ...shape.transform.rotation };
-  const boundsAt = AutoMovieEnginePhysics.preparePhysicalShapeBoundsFromFrame(
-    shape,
-  );
-  return (world: IAutoMovieRigidTransform): IAutoMovieVector3 => {
-    const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-      world.rotation,
-      unturn,
-    );
-    const bounds: ReturnType<typeof boundsAt> = boundsAt(
-      AutoMovieEngineVector3.add(
-        world.position,
-        AutoMovieEngineQuaternion.rotateVector(turn, offset),
-      ),
-      AutoMovieEngineQuaternion.multiply(turn, rotation),
-    );
-    return {
-      x: (bounds.min.x + bounds.max.x) / 2,
-      y: bounds.min.y,
-      z: (bounds.min.z + bounds.max.z) / 2,
-    };
-  };
-}
-
-/**
- * A solid's lowest point at its carrier's world frame.
- */
-type Lowest = (world: IAutoMovieRigidTransform) => IAutoMovieVector3 | null;
-
-const ORIGIN: IAutoMovieRigidTransform = {
-  position: { x: 0, y: 0, z: 0 },
-  rotation: { x: 0, y: 0, z: 0, w: 1 },
-};
-
-/**
- * A solid as the floor reads it.
- */
-interface ISolid<Link extends string> {
-  /**
-   * Its id, the part's.
-   */
-  id: string;
-
-  /**
-   * The slot of its readings.
-   */
-  slot: number;
-
-  /**
-   * Its part's link, when the rig carries that part.
-   */
-  carrier: Link | undefined;
-
-  /**
-   * Its lowest point.
-   */
-  lowest: Lowest;
-}
-
-/**
- * A reading over its bound.
- */
-interface IOver {
-  /**
-   * The slot of its bound and place.
-   */
-  slot: number;
-
-  /**
-   * The bound.
-   */
-  check: string;
-
-  /**
-   * The place.
-   */
-  where: string;
-
-  /**
-   * The reading.
-   */
-  value: number;
-
-  /**
-   * The bound's limit.
-   */
-  limit: number;
-
-  /**
-   * Its film second.
-   */
-  time: number;
 }

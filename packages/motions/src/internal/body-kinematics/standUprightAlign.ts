@@ -1,6 +1,5 @@
 import {
   AutoMovieEngineBoneIndex,
-  AutoMovieEngineMath,
   AutoMovieEngineQuaternion,
 } from "@automovie/engine";
 import type {
@@ -9,7 +8,6 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanStandUpright,
   IAutoMoviePose,
-  IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
@@ -20,10 +18,13 @@ import { STAND_UPRIGHT_BASE } from "../locomotion/STAND_UPRIGHT_BASE";
 import { STAND_UPRIGHT_COLUMN } from "../locomotion/STAND_UPRIGHT_COLUMN";
 import { STAND_UPRIGHT_EARLY_HIP_AHEAD } from "../locomotion/STAND_UPRIGHT_EARLY_HIP_AHEAD";
 import { STAND_UPRIGHT_HEAD_RANGE } from "../locomotion/STAND_UPRIGHT_HEAD_RANGE";
-import { STAND_UPRIGHT_LOW } from "../locomotion/STAND_UPRIGHT_LOW";
 import { STAND_UPRIGHT_NECK } from "../locomotion/STAND_UPRIGHT_NECK";
 import { STAND_UPRIGHT_TRUNK } from "../locomotion/STAND_UPRIGHT_TRUNK";
 import { WALK_ROOT_REFERENCE_HIP } from "../locomotion/WALK_ROOT_REFERENCE_HIP";
+import { middle } from "./stand-upright-align/middle";
+import { bisect } from "./stand-upright-align/bisect";
+import { ear } from "./stand-upright-align/ear";
+import { minimum } from "./stand-upright-align/minimum";
 
 /**
  * Solve a body's alignment: the plumb-line trunk and neck, the level head,
@@ -112,64 +113,4 @@ export function standUprightAlign(
     STAND_UPRIGHT_EARLY_HIP_AHEAD *
     (body.measure.hipHeight / WALK_ROOT_REFERENCE_HIP);
   return { joints, lean: ahead - (hips - ankles) };
-}
-
-interface IBisectClosed {
-  low: number;
-  high: number;
-}
-
-/**
- * Two joints' middle along z, metres.
- */
-function middle(a: IAutoMovieResolvedBone, b: IAutoMovieResolvedBone): number {
-  return (a.worldPosition.z + b.worldPosition.z) / 2;
-}
-
-/**
- * The head joint, at the atlanto-occipital joint near the ear's height,
- * standing for the ear.
- */
-function ear(map: IAutoMovieResolvedBones): number {
-  return map[AutoMovieEngineBoneIndex.head]!.worldPosition.z;
-}
-
-/**
- * The angle of the pure fixed-body cost's low on [lo, hi] degrees, by Brent's
- * method (`bracketedMinimum`), to within `LOW` of it: Brent's stopping rule
- * places its point within about three tolerances of the low, so the tolerance
- * is a third of that.
- */
-function minimum(
-  cost: (angle: number) => number,
-  lo: number,
-  hi: number,
-): number {
-  return AutoMovieEngineMath.bracketedMinimum(
-    cost,
-    lo,
-    hi,
-    STAND_UPRIGHT_LOW / 3,
-  ).at;
-}
-
-/**
- * The zero of a monotonic residual on [-range, range] degrees, or the end
- * nearer to it when it has none there: the bracket closed to the width 40
- * bisections leave, by false position on the residual and bisection for
- * whatever width that leaves (`bracketedCrossing`), and its middle taken.
- */
-function bisect(residual: (angle: number) => number, range: number): number {
-  const a: number = residual(-range);
-  const b: number = residual(range);
-  if (a * b > 0) return Math.abs(a) < Math.abs(b) ? -range : range;
-  const closed: IBisectClosed = AutoMovieEngineMath.bracketedCrossing({
-    f: residual,
-    past: (value: number): boolean => value * a <= 0,
-    low: -range,
-    high: range,
-    known: { low: a, high: b },
-    tolerance: 2 * range * 2 ** -40,
-  });
-  return (closed.low + closed.high) / 2;
 }

@@ -2,13 +2,14 @@ import type {
   IAutoMovieIntent,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionLaw,
-  IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanPlaying,
 } from "@automovie/interface";
 
 import { standingPerformanceState } from "../../../../../test/src/features/internal/fixtures/standingPerformanceState";
 import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { prepareHumanAheadDemands } from "./prepareHumanAheadDemands";
+import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
+import { indexHumanPerformanceView } from "../../../../../test/src/support/motions/indexHumanPerformanceView";
 
 /** An intent carrying a playing, as a chain stores it. */
 function intent(playing: IAutoMovieMotionHumanPlaying): IAutoMovieIntent {
@@ -55,7 +56,7 @@ describe("prepareHumanAheadDemands", () => {
       params: { weapon: "sword" },
       demands: [forbidden("sword")],
     };
-    const self: IAutoMovieMotionHumanPerformanceState = {
+    const self: IHumanPerformanceState = indexHumanPerformanceView({
       ...state,
       people: [
         {
@@ -68,7 +69,7 @@ describe("prepareHumanAheadDemands", () => {
           ],
         },
       ],
-    };
+    });
     function grip(x: number): IAutoMovieMotionHumanActionLaw.IGrip {
       return {
         prop: "sword",
@@ -106,7 +107,7 @@ describe("prepareHumanAheadDemands", () => {
       name: "carry",
       params: { carried: "shield" },
     };
-    const self: IAutoMovieMotionHumanPerformanceState = {
+    const self: IHumanPerformanceState = indexHumanPerformanceView({
       ...state,
       people: [
         {
@@ -119,7 +120,7 @@ describe("prepareHumanAheadDemands", () => {
           ],
         },
       ],
-    };
+    });
 
     const demands = prepareHumanAheadDemands(self, context, 0);
     assert.equal(demands("sword", "right"), undefined);
@@ -131,7 +132,7 @@ describe("prepareHumanAheadDemands", () => {
     const { state, context } = await standingPerformanceState();
     const stand: IAutoMovieMotionHumanPlaying = state.people[0]!.intended[0]!
       .parameters!.playing as IAutoMovieMotionHumanPlaying;
-    const self: IAutoMovieMotionHumanPerformanceState = {
+    const self: IHumanPerformanceState = indexHumanPerformanceView({
       ...state,
       people: [
         {
@@ -142,7 +143,7 @@ describe("prepareHumanAheadDemands", () => {
           ],
         },
       ],
-    };
+    });
 
     assert.equal(prepareHumanAheadDemands(self, context, 0)("sword", "right"), undefined);
   });

@@ -1,14 +1,15 @@
-import type { IAutoMovieMotionHumanPerformanceState, IAutoMovieInteractionEvent, IAutoMovieMotionHumanPropFlight, IAutoMovieMotionHumanPropOutcome, AutoMovieHumanoidRegion } from "@automovie/interface";
+import type { IAutoMovieInteractionEvent, IAutoMovieMotionHumanPropFlight, IAutoMovieMotionHumanPropOutcome, AutoMovieHumanoidRegion } from "@automovie/interface";
 
 import type { ITargetReaders as IHumanPerformanceHitsTargetReaders } from "./ITargetReaders";
 import { prepareFlights as humanPropFlightPrepareFlights } from "../../human-performance-reading/human-prop-flight/prepareFlights";
+import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
 
 /**
  * Each recorded impact, with the departure from the following leg if one
  * exists.
  */
 export function flights(
-  self: IAutoMovieMotionHumanPerformanceState,
+  self: IHumanPerformanceState,
   targets: IHumanPerformanceHitsTargetReaders,
 ): IAutoMovieInteractionEvent[] {
   const out: IAutoMovieInteractionEvent[] = [];

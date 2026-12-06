@@ -118,3 +118,17 @@ test("rises on the heels to a forehead above what the lean, spine and neck reach
   const { knee, ankle } = legs(context, act);
   assert.ok(Math.abs(knee) < 0.1 && ankle < -10, `knee ${knee}, ankle ${ankle}`);
 });
+
+test("refuses a forehead no lean, sink or rise brings the lips to on the kiss's region", async () => {
+  // A partner 1.3 m ahead: the head command's miss is the kiss's region out of
+  // reach, which the author repairs where the partner stands.
+  await assert.rejects(
+    () => kiss(0, 1.3),
+    (error: unknown): boolean =>
+      error instanceof AutoMovieMotionHumanRefusal &&
+      error.kind === "reach" &&
+      error.axis === "region" &&
+      error.value === "forehead" &&
+      error.reason.includes("the spine and the neck bring the head point no nearer"),
+  );
+});

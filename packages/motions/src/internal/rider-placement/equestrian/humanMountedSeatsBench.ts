@@ -1,18 +1,5 @@
-import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
-import type {
-  AutoMovieHumanSide,
-  IAutoMovieAffordance,
-  IAutoMovieHumanLimbGoal,
-  IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanFoot,
-  IAutoMovieMotionHumanMounted,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieQuaternion,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import type { AutoMovieHumanSide, IAutoMovieAffordance, IAutoMovieHumanLimbGoal, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanFoot, IAutoMovieMotionHumanMounted, IAutoMovieMotionHumanPosture, IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
 import type { IKneelFootKey } from "../../floor-support/kneeling/IKneelFootKey";
 import { prepareKneelTuckedFoot } from "../../floor-support/kneeling/prepareKneelTuckedFoot";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
@@ -24,6 +11,7 @@ import { prepareHumanFootPivotPlacement } from "../../foot-support/prepareHumanF
 import { prepareHumanFootPoint } from "../../dance-choreography/prepareHumanFootPoint";
 import type { IHumanMountedSeatsContext } from "./IHumanMountedSeatsContext";
 import { HUMAN_MOUNTED_SEATS_BENCH } from "./HUMAN_MOUNTED_SEATS_BENCH";
+import type { BenchAttitude } from "./humanMountedSeatsBench-operations/BenchAttitude";
 
 /**
  * The vaulter's bench: both knees a shank's radius over the pad with the
@@ -169,8 +157,3 @@ export function humanMountedSeatsBench(
     limbs: legs,
   };
 }
-
-/**
- * The alternatives of `BenchAttitude`'s site.
- */
-type BenchAttitude = "yaw" | "pitch" | "roll";

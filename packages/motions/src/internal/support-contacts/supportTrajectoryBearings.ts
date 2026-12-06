@@ -13,6 +13,8 @@ import { prepareSupportFootTrajectory } from "../locomotion/prepareSupportFootTr
 import { prepareSupportTrajectoryFootHeading } from "../body-kinematics/prepareSupportTrajectoryFootHeading";
 import { supportContactsByIdentity } from "./supportContactsByIdentity";
 import { supportTrajectorySide as side } from "../locomotion/supportTrajectorySide";
+import type { IPlacedBearing } from "./IPlacedBearing";
+import type { ILevel } from "./ILevel";
 
 /**
  * The flat-foot writers of the trajectory's level feet at every key and over
@@ -93,29 +95,4 @@ export function supportTrajectoryBearings(
       },
     ),
   };
-}
-
-/**
- * A level contact and its flat-foot writer.
- */
-interface IPlacedBearing {
-  /**
-   * The bearing contact.
-   */
-  contact: ISupportContactPlaced;
-
-  /**
-   * Its writer.
-   */
-  write: SupportTrajectoryWrite;
-}
-
-/**
- * A key's level contact, where it is and the heading its first bearing there
- * solved, degrees.
- */
-interface ILevel {
-  contact: ISupportContactPlaced;
-  point: IAutoMovieVector3;
-  heading: number;
 }

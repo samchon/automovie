@@ -1,24 +1,13 @@
-import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineMatrix3,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
-import type {
-  AutoMovieHumanSide,
-  IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanPosture,
-  IAutoMoviePose,
-  IAutoMovieResolvedBones,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import { AutoMovieEngineBoneIndex, AutoMovieEngineVector3 } from "@automovie/engine";
+import type { AutoMovieHumanSide, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPosture, IAutoMoviePose, IAutoMovieResolvedBones, IAutoMovieVector3 } from "@automovie/interface";
 import type { IHumanPoseBones } from "../../body-kinematics/IHumanPoseBones";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
 import { addHumanSpineFlexion } from "./addHumanSpineFlexion";
-import {
-  HUMAN_MOUNT_RIDER_LEAN,
-  HUMAN_MOUNT_RIDER_ARM,
-} from "./HumanMountRider";
+import { HUMAN_MOUNT_RIDER_LEAN, HUMAN_MOUNT_RIDER_ARM } from "./HumanMountRider";
+import type { IHumanMountReachArc } from "./prepareHumanMountReachReach-operations/IHumanMountReachArc";
+import type { IHumanMountReachCircle } from "./prepareHumanMountReachReach-operations/IHumanMountReachCircle";
+import { prepareHumanMountReachCircle } from "./prepareHumanMountReachReach-operations/prepareHumanMountReachCircle";
 
 /*
  * How far a seated rider leans the trunk forward to reach what the hands hold
@@ -229,104 +218,6 @@ export function prepareHumanMountReachReach(
       if (best === least) return span[0];
       if (best === most) return span[1];
       return (best * 180) / Math.PI;
-    };
-  };
-}
-
-/**
- * Squared distance in excess of the hand's reach along the shoulder arc.
- */
-interface IHumanMountReachArc {
-  k: number;
-  cos: number;
-  sin: number;
-}
-
-/**
- * A shoulder's circle under the spine's flexion, `a + b cos θ + c sin θ`,
- * world metres, and the arm's reach, metres.
- */
-interface IHumanMountReachCircle {
-  /**
-   * The circle's centre.
-   */
-  a: IAutoMovieVector3;
-
-  /**
-   * Its cosine radius.
-   */
-  b: IAutoMovieVector3;
-
-  /**
-   * Its sine radius.
-   */
-  c: IAutoMovieVector3;
-
-  /**
-   * The side of the arm.
-   */
-  side: AutoMovieHumanSide;
-
-  /**
-   * The ratio `ARM` of the arm's length, shoulder to wrist.
-   */
-  reach: number;
-}
-
-/**
- * The circle `a + b cos θ + c sin θ` through three points at three angles:
- * per coordinate, the 3 by 3 linear system of the samples, solved by Cramer's
- * rule.
- * Parameter angles: The three angles, radians, distinct.
- * Returns: A reader of the three world-metre points, returning their circle
- * vectors with the fixed matrix rows and denominator shared.
- */
-function prepareHumanMountReachCircle(
-  angles: readonly [number, number, number],
-): (
-  points: readonly [IAutoMovieVector3, IAutoMovieVector3, IAutoMovieVector3],
-) => Omit<IHumanMountReachCircle, "side" | "reach"> {
-  const rows: [number, number, number][] = angles.map(
-    (turn: number): [number, number, number] => [
-      1,
-      Math.cos(turn),
-      Math.sin(turn),
-    ],
-  );
-  const whole: number = AutoMovieEngineMatrix3.determinantOfRows(rows);
-  // One coordinate of the three points: each column of the system replaced by it, over the fixed denominator.
-  const solve = (
-    points: readonly [
-      IAutoMovieVector3,
-      IAutoMovieVector3,
-      IAutoMovieVector3,
-    ],
-    axis: keyof IAutoMovieVector3,
-  ): [number, number, number] =>
-    [0, 1, 2].map(
-      (column: number): number =>
-        AutoMovieEngineMatrix3.determinantOfRows(
-          rows.map((row: [number, number, number], i: number): number[] =>
-            row.map((v: number, j: number): number =>
-              j === column ? points[i]![axis] : v,
-            ),
-          ),
-        ) / whole,
-    ) as [number, number, number];
-  return (
-    points: readonly [
-      IAutoMovieVector3,
-      IAutoMovieVector3,
-      IAutoMovieVector3,
-    ],
-  ): Omit<IHumanMountReachCircle, "side" | "reach"> => {
-    const x: [number, number, number] = solve(points, "x");
-    const y: [number, number, number] = solve(points, "y");
-    const z: [number, number, number] = solve(points, "z");
-    return {
-      a: { x: x[0], y: y[0], z: z[0] },
-      b: { x: x[1], y: y[1], z: z[1] },
-      c: { x: x[2], y: y[2], z: z[2] },
     };
   };
 }

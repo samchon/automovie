@@ -10,7 +10,10 @@ import type { IHumanBalanceReadingPlaced } from "./IHumanBalanceReadingPlaced";
  * Parameter forward: The heading's world direction.
  * Returns: How far the centre lies ahead of the base's middle, metres.
  */
-export function humanBalanceReadingProjected(placed: IHumanBalanceReadingPlaced, forward: IAutoMovieVector3): number {
+export function humanBalanceReadingProjected(
+  placed: Pick<IHumanBalanceReadingPlaced, "base" | "centre">,
+  forward: IAutoMovieVector3,
+): number {
   let rear: number = Infinity;
   let front: number = -Infinity;
   for (const p of placed.base) {

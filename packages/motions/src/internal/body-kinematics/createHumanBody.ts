@@ -10,7 +10,6 @@ import type {
   IAutoMovieBone,
   IAutoMovieHumanBodyAnthropometry,
   IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanPosture,
   IAutoMoviePhysicalProfile,
   IAutoMovieSkeleton,
   IAutoMovieVector3,
@@ -27,6 +26,15 @@ import { humanLimbReads } from "../limb-chain-placement/humanLimbReads";
 import { humanSettledJoints } from "./humanSettledJoints";
 import { prepareHumanBodyChains } from "./prepareHumanBodyChains";
 import { build as autoMovieMotionHumanAuditTangleModelBuild } from "./auto-movie-motion-human-audit-tangle-model/build";
+import type { CreateHumanBody } from "./create-human-body/CreateHumanBody";
+import type {
+  CreateHumanBodySolved,
+} from "./create-human-body/CreateHumanBodySolved";
+import { REST_COLUMN } from "./create-human-body/REST_COLUMN";
+import { UNTANGLED } from "./create-human-body/UNTANGLED";
+import { UNHUNG } from "./create-human-body/UNHUNG";
+import { UNTURNED } from "./create-human-body/UNTURNED";
+import { ORIGIN_POSTURE } from "./create-human-body/ORIGIN_POSTURE";
 
 /** Prepare the body's rig and solve the properties the motion laws share. */
 export function createHumanBody(
@@ -178,72 +186,3 @@ export function createHumanBody(
   };
   return record({ upright, relaxed, tangle, hanging, flatThumb });
 }
-
-/**
- * The alternatives of `CreateHumanBody`'s site.
- */
-type CreateHumanBody = "measure" | "surfaces";
-
-/**
- * The body's fields solved in stages from the records before them.
- */
-type CreateHumanBodySolved =
-  | "upright"
-  | "relaxed"
-  | "tangle"
-  | "hanging"
-  | "flatThumb";
-
-/**
- * The flat thumbs' twists before they are solved. Their own solve
- * (`bendFloorThumb`) reads none.
- */
-const UNTURNED: IAutoMovieMotionHumanBody["flatThumb"] = {
-  left: 0,
-  right: 0,
-};
-
-/**
- * A posture at the origin the flat thumbs are solved in: the thumb's clearance
- * reads only the hand's own frame.
- */
-const ORIGIN_POSTURE: IAutoMovieMotionHumanPosture = {
-  root: { x: 0, y: 0, z: 0 },
-  yaw: 0,
-  pitch: 0,
-  roll: 0,
-  joints: {},
-  limbs: {},
-};
-
-/**
- * The hanging arms before they are solved. Their own solve
- * (`AutoMovieMotionHumanBend.hanging`) reads none.
- */
-const UNHUNG: IAutoMovieMotionHumanBody["hanging"] = {
-  left: null,
-  right: null,
-};
-
-/**
- * The tangle model before it is built: no segment. No solve before the model's
- * own reads a body's tangle model (`AutoMovieMotionHumanAuditTangleModel`).
- */
-const UNTANGLED: IAutoMovieMotionHumanBody["tangle"] = {
-  parts: [],
-  related: [],
-  arms: { left: [], right: [] },
-  rest: [],
-  stance: [],
-  baseline: [],
-};
-
-/**
- * The rig's rest column, unaligned: the trunk, neck and head at their rest
- * angles and no forward lean, the record the quiet-stance alignment is solved
- * from (`standUpright.align`).
- */
-const REST_COLUMN: IAutoMovieMotionHumanBody["upright"] = {
-  joints: {},
-  lean: 0,
-};

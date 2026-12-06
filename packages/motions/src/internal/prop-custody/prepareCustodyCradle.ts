@@ -32,6 +32,9 @@ import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { holdInfantBasis } from "../tasks/holdInfantBasis";
 import { prepareHoldInfantCrook } from "../tasks/prepareHoldInfantCrook";
 import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
+import { UP } from "../reference-frames/UP";
+import { FORWARD } from "../reference-frames/FORWARD";
+import { IDENTITY } from "../reference-frames/IDENTITY";
 
 /**
  * Lay the same cradling forearm as holdInfant under the model's nape.
@@ -281,6 +284,3 @@ function prepareSway(
   };
 }
 
-const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
-const FORWARD: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
-const IDENTITY: IAutoMovieQuaternion = AutoMovieEngineQuaternion.identity();

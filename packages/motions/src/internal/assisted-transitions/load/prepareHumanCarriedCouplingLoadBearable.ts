@@ -6,9 +6,10 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import type { HumanCarriedCouplingLoadBones } from "./HumanCarriedCouplingLoadBones";
-import type { IHumanCarriedCouplingLoadStanding } from "./IHumanCarriedCouplingLoadStanding";
-import { prepareHumanCarriedCouplingLoadStanding } from "./prepareHumanCarriedCouplingLoadStanding";
 import { lean as humanLoadLean } from "../human-load/lean";
+import {
+  prepareHumanCarriedCouplingLoad,
+} from "./prepare-human-carried-coupling-load-bearable/prepareHumanCarriedCouplingLoad";
 
 /*
  * The weight a coupled carry puts on its bearers: the bearing contacts' shares
@@ -56,38 +57,5 @@ export function prepareHumanCarriedCouplingLoadBearable(
       reason: `a borne mass of ${coupling.mass.toFixed(1)} kg ${Math.abs(props.ahead).toFixed(2)} m from a bearer of ${props.mass.toFixed(1)} kg with its centre ${props.height.toFixed(2)} m high has a moment no lean balances`,
       fix: `carry at most ${feasible.toFixed(1)} kg in this carry, or choose a carry that holds the body closer`,
     });
-  };
-}
-
-/**
- * The bearer's load for its lean (`HumanCarriedLean.layer`,
- * `HumanLoad.lean`): its own mass and centre height, and the borne mass with
- * its distance ahead of the bearer's centre along the facing.
- * Parameter bearer: The bearer's body.
- * Parameter coupling: The coupling.
- * Parameter role: The bearer's role.
- * Returns: The reader of the load, the share of the borne mass this bearer's
- * contacts carry, from the actual key bones resolved for this bearer and
- * coupling.
- */
-function prepareHumanCarriedCouplingLoad(
-  bearer: IAutoMovieMotionHumanBody,
-  coupling: IAutoMovieMotionCoupling,
-  role: string,
-): (
-  bones: HumanCarriedCouplingLoadBones,
-) => IAutoMovieMotionHumanLoad.ILeanProps {
-  const { at }: ReturnType<typeof prepareHumanCarriedCouplingLoadStanding> =
-    prepareHumanCarriedCouplingLoadStanding(bearer, coupling, role);
-  return (
-    bones: HumanCarriedCouplingLoadBones,
-  ): IAutoMovieMotionHumanLoad.ILeanProps => {
-    const standing: IHumanCarriedCouplingLoadStanding = at(bones);
-    return {
-      mass: standing.mass,
-      height: standing.own.y,
-      load: standing.load,
-      ahead: standing.borne.z - standing.own.z,
-    };
   };
 }

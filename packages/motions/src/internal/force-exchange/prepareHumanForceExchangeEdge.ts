@@ -1,5 +1,6 @@
 import { AutoMovieEngineMath } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
+import type { IHumanForceExchangeEdge as IEdge } from "./IHumanForceExchangeEdge";
 
 /*
  * The mechanics of a force exchanged through grips, behind
@@ -73,16 +74,4 @@ export function prepareHumanForceExchangeEdge(
     }
     return nearest < Infinity ? nearest : 0;
   };
-}
-
-/**
- * An edge of the hull: its run, its first corner from the centre, and whether
- * the centre lies on its inside.
- */
-interface IEdge {
-  ex: number;
-  ez: number;
-  x: number;
-  z: number;
-  inside: boolean;
 }

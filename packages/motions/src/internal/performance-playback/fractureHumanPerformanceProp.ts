@@ -1,7 +1,6 @@
 import type {
   IAutoMovieInteractionEvent,
   IAutoMovieMotionHumanObject,
-  IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanPropFracture,
 } from "@automovie/interface";
 
@@ -10,6 +9,7 @@ import {
   findHumanProp,
 } from "../action-placement";
 import { prepareHumanPropFracture } from "./prepareHumanPropFracture";
+import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 
 /**
  * Stage a model's replacement at a recorded hit on its placed prop.
@@ -20,7 +20,7 @@ export function fractureHumanPerformanceProp<
   Piece extends IAutoMovieMotionHumanObject.IModel,
 >(
   performance: Pick<AutoMovieMotionHumanPerformance, "hits" | "prop">,
-  state: Pick<IAutoMovieMotionHumanPerformanceState, "props">,
+  state: Pick<IHumanPerformanceState, "props" | "index">,
   request: IAutoMovieMotionHumanPropFracture.IRequest<Piece>,
 ): IAutoMovieMotionHumanPropFracture.IPlan<Piece> | null {
   const placed: boolean = findHumanProp(state, request.subject) !== undefined;

@@ -9,6 +9,7 @@ import type {
 import type { ISeatedAnkleCrossShape } from "./ISeatedAnkleCrossShape";
 import type { ISeatedAnkleCrossShapeReader } from "./ISeatedAnkleCrossShapeReader";
 import { prepareHumanCollidersPlaced } from "../collider-placement/prepareHumanCollidersPlaced";
+import type { ISlot } from "./prepare-seated-ankle-cross-shapes/ISlot";
 
 /**
  * Bind each requested collider before reading its world bounds.
@@ -44,10 +45,4 @@ export function prepareSeatedAnkleCrossShapes(
       ),
     shapes,
   };
-}
-
-/** The stable slot and prepared bounds reader of one collider. */
-interface ISlot {
-  slot: number;
-  bounds: ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeBounds>;
 }

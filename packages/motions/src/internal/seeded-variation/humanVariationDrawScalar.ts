@@ -3,9 +3,9 @@ import type {
   IAutoMovieProficiency,
 } from "@automovie/interface";
 
+import { HUMAN_VARIATION_DRAW_NORMAL } from "./HUMAN_VARIATION_DRAW_NORMAL";
 import { HUMAN_VARIATION_DRAW_TRUNCATE } from "./HUMAN_VARIATION_DRAW_TRUNCATE";
 import { humanVariationDrawQuantity } from "./humanVariationDrawQuantity";
-import { prepareHumanVariationDrawNormals } from "./prepareHumanVariationDrawNormals";
 
 /**
  * Draw a bounded one-component variation in the spread's unit.
@@ -27,12 +27,6 @@ export function humanVariationDrawScalar(
   return (
     Math.min(1, bound / (HUMAN_VARIATION_DRAW_TRUNCATE * sigma)) *
     sigma *
-    NORMALS(source.series(key))[0]!
+    HUMAN_VARIATION_DRAW_NORMAL(source.series(key))[0]!
   );
 }
-
-/**
- * The one normal value of an offset.
- */
-const NORMALS: ReturnType<typeof prepareHumanVariationDrawNormals> =
-  prepareHumanVariationDrawNormals(1);

@@ -1,12 +1,11 @@
-import type {
-  AutoMovieHumanoidBone,
-  IAutoMovieMotionHumanBody,
-} from "@automovie/interface";
+import type { IAutoMovieMotionHumanBody } from "@automovie/interface";
 import { HUMAN_MOUNT_PUSH_DORSAL } from "./HumanMountPush";
 import type { IHumanSwungLegKeys } from "./IHumanSwungLegKeys";
 import type { IHumanSwungLegJoints } from "./IHumanSwungLegJoints";
 import { HUMAN_SWUNG_LEG_LEGS } from "./HUMAN_SWUNG_LEG_LEGS";
 import { humanSwungLegBounds } from "./humanSwungLegBounds";
+import type { IHumanSwungLegBoneKeys } from "./prepareHumanSwungLegAt-operations/IHumanSwungLegBoneKeys";
+import type { AtAngleAxis } from "./prepareHumanSwungLegAt-operations/AtAngleAxis";
 
 /**
  * The leg's joints a share of the way through its window: each angle on the
@@ -76,23 +75,3 @@ export function prepareHumanSwungLegAt(
     return out;
   };
 }
-
-/**
- * A bone's three keys and each axis's bounds, low and high.
- */
-interface IHumanSwungLegBoneKeys {
-  bone: AutoMovieHumanoidBone;
-  first: readonly [number, number, number];
-  last: readonly [number, number, number];
-  peak: readonly [number, number, number];
-  limits: readonly [
-    readonly [number, number],
-    readonly [number, number],
-    readonly [number, number],
-  ];
-}
-
-/**
- * The alternatives of `AtAngleAxis`'s site.
- */
-type AtAngleAxis = 0 | 1 | 2;

@@ -18,11 +18,13 @@ import type { IHumanFootHeadingPitch } from "../foot-support/IHumanFootHeadingPi
 import { humanFootHeadingPitch } from "../foot-support/humanFootHeadingPitch";
 import { prepareHumanFootAnkle } from "../foot-support/prepareHumanFootAnkle";
 import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";
-import { prepareHumanFootPivot } from "../foot-support/prepareHumanFootPivot";
 import { prepareHumanFootPoint } from "../dance-choreography/prepareHumanFootPoint";
 import { prepareHumanFootRotation } from "../foot-support/prepareHumanFootRotation";
 import { prepareHumanFootSole } from "../foot-support/prepareHumanFootSole";
 import type { IWalkReachStance } from "./IWalkReachStance";
+import type { IWalkReachStanceEnd } from "./IWalkReachStanceEnd";
+import type { IWalkReachStanceHandover } from "./IWalkReachStanceHandover";
+import { prepareWalkReachStanceEnd } from "./prepareWalkReachStanceEnd";
 import { WALK_FOOT_STANCE_STRIKE } from "../walk-foot-contacts/WALK_FOOT_STANCE_STRIKE";
 import { WALK_LEG_ANKLE } from "./WALK_LEG_ANKLE";
 import { WALK_LEG_PLANTAR } from "./WALK_LEG_PLANTAR";
@@ -62,8 +64,8 @@ export function prepareWalkReachStance(
   rocker: number,
   dorsal?: number,
 ) => (hip: IAutoMovieVector3, solved?: number) => IWalkReachStance {
-  const heel: IEnd = prepareEnd(body, side, "heel");
-  const ballEnd: IEnd = prepareEnd(body, side, "mtp");
+  const heel: IWalkReachStanceEnd = prepareWalkReachStanceEnd(body, side, "heel");
+  const ballEnd: IWalkReachStanceEnd = prepareWalkReachStanceEnd(body, side, "mtp");
   const toe: ReturnType<typeof prepareHumanFootPoint> = prepareHumanFootPoint(
     body,
     side,
@@ -95,7 +97,7 @@ export function prepareWalkReachStance(
     heading: number,
     rocker: number,
     dorsal: number,
-  ): IHandover {
+  ): IWalkReachStanceHandover {
     const pivot: IAutoMovieVector3 = ballEnd.point()(flatFoot);
     return {
       at: ballEnd.pivot(pivot, heading),
@@ -124,7 +126,7 @@ export function prepareWalkReachStance(
     // resolution of flat (`AutoMovieEngineRomTolerance`) the foot stands on its ball.
     const about: "heel" | "mtp" =
       starting > AutoMovieEngineRomTolerance ? "heel" : "mtp";
-    const end: IEnd = about === "heel" ? heel : ballEnd;
+    const end: IWalkReachStanceEnd = about === "heel" ? heel : ballEnd;
     const pivot: IAutoMovieVector3 = end.point()(initial);
     const at: (degrees: number) => IAutoMovieMotionHumanFoot.IPlacement =
       end.pivot(pivot, heading);
@@ -135,7 +137,7 @@ export function prepareWalkReachStance(
     const bears: boolean =
       (about === "heel" ? heel.point : toe)(foot.toes)(initial).y <
       HUMAN_FOOT_BEARING;
-    const rockerRise: IHandover["rise"] | undefined =
+    const rockerRise: IWalkReachStanceHandover["rise"] | undefined =
       bears && about === "mtp"
         ? heelRise(pivot, heading, rocker, dorsal)
         : undefined;
@@ -161,7 +163,7 @@ export function prepareWalkReachStance(
       1,
       Math.max(0, 1 - starting / WALK_FOOT_STANCE_STRIKE),
     );
-    const ball: IHandover | undefined =
+    const ball: IWalkReachStanceHandover | undefined =
       bears && about === "heel"
         ? handover(at(0), heading, rocker, dorsal)
         : undefined;
@@ -287,12 +289,14 @@ export function prepareWalkReachStance(
       // the foot past the ankle's range, so the border nearer the hip stays on
       // the floor and the far one rises, as a foot set wide of the body bears
       // on its inner border.
-      const across: IAutoMovieVector3 = flat(
-        AutoMovieEngineQuaternion.rotateVector(placement.rotation, {
-          x: 1,
-          y: 0,
-          z: 0,
-        }),
+      const across: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+        AutoMovieEngineVector3.horizontal(
+          AutoMovieEngineQuaternion.rotateVector(placement.rotation, {
+            x: 1,
+            y: 0,
+            z: 0,
+          }),
+        ),
       );
       const aside: number = AutoMovieEngineVector3.dot(
         AutoMovieEngineVector3.subtract(placement.ankle, h),
@@ -329,12 +333,14 @@ export function prepareWalkReachStance(
         }
         const roll: IAutoMovieQuaternion =
           AutoMovieEngineQuaternion.prepareAxisAngle(
-            flat(
-              AutoMovieEngineQuaternion.rotateVector(placement.rotation, {
-                x: 0,
-                y: 0,
-                z: 1,
-              }),
+            AutoMovieEngineVector3.normalize(
+              AutoMovieEngineVector3.horizontal(
+                AutoMovieEngineQuaternion.rotateVector(placement.rotation, {
+                  x: 0,
+                  y: 0,
+                  z: 1,
+                }),
+              ),
             ),
           )(sign * excess);
         placement = {
@@ -365,77 +371,4 @@ export function prepareWalkReachStance(
       };
     };
   };
-}
-
-/**
- * A heel-strike stance's forefoot rocker, prepared on its first hip.
- */
-interface IHandover {
-  /**
-   * The flat foot's ankle, world metres.
-   */
-  flat: IAutoMovieVector3;
-
-  /**
-   * The leg's length, hip to ankle, metres: the reach the flat foot must lie
-   * within.
-   */
-  span: number;
-
-  /**
-   * The foot pitched about its ball, degrees negative heel up.
-   */
-  at: (degrees: number) => IAutoMovieMotionHumanFoot.IPlacement;
-
-  /**
-   * The pitch the heel rises to under a hip from a flat foot.
-   */
-  rise: (hip: IAutoMovieVector3, pitch: number, dorsalAt?: number) => number;
-
-  /**
-   * The ball in the foot's frame, the contact while the heel is up.
-   */
-  contact: IAutoMovieVector3;
-}
-
-/**
- * An end of the sole a foot turns about.
- */
-interface IEnd {
-  /**
-   * Its world place on a placed foot, at a toe flexion.
-   */
-  point: ReturnType<typeof prepareHumanFootPoint>;
-
-  /**
-   * The foot pitched about it.
-   */
-  pivot: ReturnType<typeof prepareHumanFootPivot>;
-
-  /**
-   * Its place in the foot's frame.
-   */
-  offset: IAutoMovieVector3;
-}
-
-/**
- * An end of a foot's sole.
- */
-function prepareEnd(
-  body: IAutoMovieMotionHumanBody,
-  side: AutoMovieHumanSide,
-  end: "heel" | "mtp",
-): IEnd {
-  return {
-    point: prepareHumanFootPoint(body, side, end),
-    pivot: prepareHumanFootPivot(body, side, end),
-    offset: prepareHumanFootOffset(body, side, end)(),
-  };
-}
-
-/**
- * The normalized horizontal direction of a rotated foot axis.
- */
-function flat(v: IAutoMovieVector3): IAutoMovieVector3 {
-  return AutoMovieEngineVector3.normalize({ x: v.x, y: 0, z: v.z });
 }

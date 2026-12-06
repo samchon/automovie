@@ -1,7 +1,6 @@
-import type {
-  IAutoMovieMotionHumanGestureStroke,
-  IAutoMovieMotionHumanTiming,
-} from "@automovie/interface";
+import type { IAutoMovieMotionHumanGestureStroke } from "@automovie/interface";
+
+import type { IGestureStrokeRhythm } from "./IGestureStrokeRhythm";
 
 /**
  * The tables every gesture is read from by its kind: its timing and which hands
@@ -10,11 +9,11 @@ import type {
  */
 export const gestureStrokeTables: {
   RHYTHM: Readonly<
-  Record<IAutoMovieMotionHumanGestureStroke.Kind, IRHYTHMEntryItem>
->;
+    Record<IAutoMovieMotionHumanGestureStroke.Kind, IGestureStrokeRhythm>
+  >;
   HANDS: Readonly<
-  Record<IAutoMovieMotionHumanGestureStroke.Kind, HANDSEntryItem>
->;
+    Record<IAutoMovieMotionHumanGestureStroke.Kind, "one" | "both" | "none">
+  >;
 } = {
   RHYTHM: {
     wave: { cycles: 3, period: "beat" },
@@ -76,17 +75,4 @@ export const gestureStrokeTables: {
     squareShoulders: "none",
     slump: "none",
   },
-};
-
-/**
- * The alternatives of `HANDSEntryItem`'s site.
- */
-type HANDSEntryItem = "one" | "both" | "none";
-
-/**
- * The record of `IRHYTHMEntryItem`'s site.
- */
-type IRHYTHMEntryItem = {
-  cycles: number;
-  period: IAutoMovieMotionHumanTiming.Span;
 };

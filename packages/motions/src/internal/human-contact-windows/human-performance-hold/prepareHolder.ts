@@ -5,6 +5,7 @@ import { prepareGuideHumanSharedCarry } from "../../assisted-transitions/prepare
 
 import { prepareCustody } from "./prepareCustody";
 import { prepareActive as humanPropFlightPrepareActive } from "../../human-performance-reading/human-prop-flight/prepareActive";
+import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
 
 /**
  * The hand holding a prop at a film second, by the same custody the frame is
@@ -16,7 +17,7 @@ import { prepareActive as humanPropFlightPrepareActive } from "../../human-perfo
  * none.
  */
 export function prepareHolder(
-  self: IAutoMovieMotionHumanPerformanceState,
+  self: IHumanPerformanceState,
   subject: string,
 ): (t: number) => IAutoMovieMotionHumanPropReader.IHolder | undefined {
   const state: IAutoMovieMotionHumanPerformanceState.IPropState | undefined =

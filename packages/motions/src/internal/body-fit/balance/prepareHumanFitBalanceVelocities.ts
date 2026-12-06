@@ -13,6 +13,7 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanJacobianVelocity } from "../../arm-trajectory/kinematics/prepareHumanJacobianVelocity";
+import type { ISegment } from "./prepare-human-fit-balance-velocities/ISegment";
 
 /**
  * The mass centre's velocity under each posture variable.
@@ -78,15 +79,4 @@ export function prepareHumanFitBalanceVelocities(
       },
     );
   };
-}
-
-/**
- * A mass segment, its bone's place in the posed list, and its point's velocity
- * under each variable.
- */
-interface ISegment {
-  index: number;
-  point: IAutoMovieVector3;
-  mass: number;
-  velocities: ReturnType<typeof prepareHumanJacobianVelocity>[];
 }

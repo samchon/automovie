@@ -33,6 +33,8 @@ import { kneelFootDeparture } from "./kneelFootDeparture";
 import { kneelFootArrival } from "./kneelFootArrival";
 import { prepareKneelLiftedFoot } from "./prepareKneelLiftedFoot";
 import type { prepareKneelPhases } from "./prepareKneelPhases";
+import type { ITransition } from "./prepare-kneel-write/ITransition";
+import type { IKneelWriteFrame } from "./prepare-kneel-write/IKneelWriteFrame";
 
 /**
  * A kneel's body at a second (`kneel.plan`): while it stands on its feet the
@@ -287,24 +289,4 @@ export function prepareKneelWrite(
 
     return write;
   };
-}
-
-interface IKneelWriteFrame {
-  phase: IKneelPhase;
-  u: number;
-  left: ReturnType<ReturnType<typeof prepareKneelPhases>[number]["feet"]["left"]>;
-  right: ReturnType<ReturnType<typeof prepareKneelPhases>[number]["feet"]["right"]>;
-  leftWeight: number;
-  rightWeight: number;
-  fixed: IAutoMovieVector3 | undefined;
-}
-
-/**
- * A foot's course between two keys: whether it stays, and the shares of the
- * phase at which it lifts off and strikes.
- */
-interface ITransition {
-  still: boolean;
-  lift: number;
-  strike: number;
 }

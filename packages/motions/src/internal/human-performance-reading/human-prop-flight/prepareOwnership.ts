@@ -10,6 +10,7 @@ import type { Handover } from "./Handover";
 import { prepareHandover } from "./prepareHandover";
 import type { IFlightOwnership } from "./IFlightOwnership";
 import type { ILaunched } from "./ILaunched";
+import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
 
 /**
  * Prepare ownership for the synchronous probes of one placement solve.
@@ -20,7 +21,7 @@ import type { ILaunched } from "./ILaunched";
  * sweep only sees its already flown prefix and keeps the exact live reader.
  */
 export function prepareOwnership(
-  self: IAutoMovieMotionHumanPerformanceState,
+  self: IHumanPerformanceState,
   state: IAutoMovieMotionHumanPerformanceState.IPropState,
 ): IHumanPropFlightOwnership | undefined {
   if (

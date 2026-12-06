@@ -1,3 +1,5 @@
+import type { STEPTIMEEntryItem } from "./stagger-step-time/STEPTIMEEntryItem";
+
 /**
  * A recovery step's swing time by its direction from the heading, seconds:
  * the single steps at the threshold of balance recovery forward, sideways
@@ -9,8 +11,3 @@ export const STAGGER_STEP_TIME: Readonly<Record<STEPTIMEEntryItem, number>> = {
   side: 0.1755,
   backward: 0.193,
 };
-
-/**
- * The alternatives of `STEPTIMEEntryItem`'s site.
- */
-type STEPTIMEEntryItem = "forward" | "side" | "backward";

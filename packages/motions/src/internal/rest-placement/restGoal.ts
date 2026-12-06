@@ -4,9 +4,12 @@ import type {
   IAutoMovieMotionHumanBend,
   IAutoMovieMotionHumanEffectorGoal,
   IAutoMovieMotionHumanRest,
-  IAutoMovieQuaternion,
-  IAutoMovieVector3,
 } from "@automovie/interface";
+import { IDENTITY } from "../reference-frames/IDENTITY";
+import { ZERO } from "../reference-frames/ZERO";
+import { TOWARD_X } from "./TOWARD_X";
+import { TOWARD_MINUS_X } from "./TOWARD_MINUS_X";
+import { REVERSED } from "./REVERSED";
 
 /**
  * One hand's rest goal on the performer's own body: the hand surface laid on
@@ -94,7 +97,7 @@ export function restGoal(
         // right fingers forward along the crest is the region's +X, the left's
         // its -X.
         offset: {
-          position: ORIGIN,
+          position: ZERO,
           rotation: side === "right" ? TOWARD_X : TOWARD_MINUS_X,
         },
       };
@@ -115,12 +118,12 @@ export function restGoal(
         ? {
             effector: { type: "hand", side, surface: "handBack" },
             target: { type: "site", site: "lowerBack" },
-            offset: { position: ORIGIN, rotation: TOWARD_MINUS_X },
+            offset: { position: ZERO, rotation: TOWARD_MINUS_X },
           }
         : {
             effector: { type: "hand", side, surface: "handBack" },
             target: { type: "site", site: "palmLeft" },
-            offset: { position: ORIGIN, rotation: REVERSED },
+            offset: { position: ZERO, rotation: REVERSED },
           };
     case "behindHead":
       return {
@@ -148,38 +151,3 @@ export function restGoal(
       };
   }
 }
-
-/**
- * A quarter turn about a contact frame's outward normal (+Y), taking its +Z to
- * +X: laid on that frame, the fingers point along the frame's +X.
- */
-const TOWARD_X: IAutoMovieQuaternion = {
-  x: 0,
-  y: Math.SQRT1_2,
-  z: 0,
-  w: Math.SQRT1_2,
-};
-
-/**
- * A quarter turn about a contact frame's outward normal (+Y), taking its +Z to
- * -X: laid on that frame, the fingers point along the frame's -X.
- */
-const TOWARD_MINUS_X: IAutoMovieQuaternion = {
-  x: 0,
-  y: -Math.SQRT1_2,
-  z: 0,
-  w: Math.SQRT1_2,
-};
-
-/** A half turn on the skin, placing the fingers against the frame's +Z. */
-const REVERSED: IAutoMovieQuaternion = { x: 0, y: 1, z: 0, w: 0 };
-
-/**
- * No turn.
- */
-const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
-
-/**
- * No offset.
- */
-const ORIGIN: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };

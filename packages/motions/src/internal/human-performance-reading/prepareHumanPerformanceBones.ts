@@ -1,6 +1,5 @@
 import type {
   AutoMovieHumanoidBone,
-  IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanSegment,
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
@@ -9,6 +8,7 @@ import type { HumanReadRefusalAxis } from "./HumanReadRefusalAxis";
 import { prepareAvailableHumanPerformanceFrame } from "./prepareAvailableHumanPerformanceFrame";
 import { prepareMissingHumanPerformanceRead } from "./prepareMissingHumanPerformanceRead";
 import { preparePlacedHumanPerformanceBones } from "./preparePlacedHumanPerformanceBones";
+import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 
 /**
  * A person's world bones at a film second.
@@ -22,7 +22,7 @@ import { preparePlacedHumanPerformanceBones } from "./preparePlacedHumanPerforma
  * Returns: The reader of resolved bones by rig bone.
  */
 export function prepareHumanPerformanceBones(
-  self: IAutoMovieMotionHumanPerformanceState,
+  self: IHumanPerformanceState,
   subject: string,
   requested?: readonly AutoMovieHumanoidBone[],
   axis?: HumanReadRefusalAxis,

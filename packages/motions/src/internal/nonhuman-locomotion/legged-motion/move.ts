@@ -7,7 +7,7 @@ import type {
 } from "@automovie/interface";
 import { planLeggedPose } from "../leggedPose-operations/planLeggedPose";
 import { type ILeggedTableReading } from "../leggedTable-operations/ILeggedTableReading";
-import { readLeggedTable } from "../leggedTable-operations/readLeggedTable";
+import { prepareLeggedTableReading } from "../leggedTable-operations/prepareLeggedTableReading";
 import { planFootfalls } from "./planFootfalls";
 
 /**
@@ -114,7 +114,7 @@ export function move<
   props: IAutoMovieMotionLegged.IMove<Gait, Effector, Link, string>,
 ): IAutoMovieMotionLegged.IMoveResult<Gait, Effector, Link> {
   const reading: ILeggedTableReading<Gait, Effector> =
-    readLeggedTable(props);
+    prepareLeggedTableReading(props);
   const planned:
     | IAutoMovieMotionLegged.ISuccess<Gait, Effector>
     | IAutoMovieMotionLeggedFailure = planFootfalls(props, reading);

@@ -1,75 +1,65 @@
 import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
 
 import type { IHumanSoftGripAnchor } from "./IHumanSoftGripAnchor";
-import { selectHumanSoftGripOwners } from "./selectHumanSoftGripOwners";
+import type { IHumanSoftGripOwners } from "./prepare-human-soft-grip-owners/IHumanSoftGripOwners";
 
 /**
- * Read discovered grip owners between authored closes and releases.
+ * Prepare the discovered grip owners between authored closes and releases.
  *
- * The owners change only at a window's start or end, so they are selected once
- * per interval between consecutive bounds, at the interval's first bound, and
- * kept until a time outside it or an added grip overlapping it.
+ * The owners change only at a window's start or end, so each interval between
+ * consecutive bounds holds the owners active at its first bound: each
+ * particle's latest-starting grip, the last declared winning equal starts, in
+ * declaration order. Adding a grip updates only the intervals it covers, once,
+ * as Godot's animation key range reader visits only the crossed keys, and
+ * replaces their lists instead of changing a list already read. Reading looks
+ * the interval up and selects nothing.
  */
 export function prepareHumanSoftGripOwners(
   windows: readonly Pick<IHumanSoftGripAnchor, "start" | "end">[],
 ): IHumanSoftGripOwners {
-  const bounds: number[] = [...new Set(windows.flatMap(({ start, end }) =>
-    start < end ? [start, end] : [],
-  ))].sort((left: number, right: number): number => left - right);
+  // Each interval's first bound; the first interval precedes every bound.
+  const starts: number[] = [
+    -Infinity,
+    ...[
+      ...new Set(
+        windows.flatMap(({ start, end }) => (start < end ? [start, end] : [])),
+      ),
+    ].sort((left: number, right: number): number => left - right),
+  ];
   const firstAfter: (t: number) => number =
     AutoMovieEngineKeyframeSearch.prepareFirstAfter(
-      bounds.length,
-      (index: number): number => bounds[index]!,
+      starts.length,
+      (index: number): number => starts[index]!,
+    );
+  const firstAtOrAfter: (t: number) => number =
+    AutoMovieEngineKeyframeSearch.prepareFirstAtOrAfter(
+      starts.length,
+      (index: number): number => starts[index]!,
     );
   const entries: IHumanSoftGripAnchor[] = [];
-  let epoch: IOwnerEpoch | undefined = {
-    start: -Infinity,
-    end: Infinity,
-    owners: [],
-  };
+  const owners: (readonly IHumanSoftGripAnchor[])[] = starts.map(
+    (): readonly IHumanSoftGripAnchor[] => [],
+  );
   return {
     entries,
     add: (grip: IHumanSoftGripAnchor): void => {
       entries.push(grip);
-      // A close may be discovered after its interval has been read.
-      if (
-        epoch !== undefined &&
-        grip.start < grip.end &&
-        grip.start < epoch.end &&
-        epoch.start < grip.end
-      )
-        epoch = undefined;
+      // The intervals whose first bound the grip holds: start <= bound < end.
+      const last: number = firstAtOrAfter(grip.end);
+      for (let index: number = firstAtOrAfter(grip.start); index < last; ++index) {
+        const held: readonly IHumanSoftGripAnchor[] = owners[index]!;
+        const previous: number = held.findIndex(
+          ({ particle }: IHumanSoftGripAnchor): boolean =>
+            particle === grip.particle,
+        );
+        if (previous !== -1 && grip.start < held[previous]!.start) continue;
+        owners[index] = [
+          ...held.filter((_, place: number): boolean => place !== previous),
+          grip,
+        ];
+      }
     },
-    at: (t: number): readonly IHumanSoftGripAnchor[] => {
-      if (epoch !== undefined && epoch.start <= t && t < epoch.end)
-        return epoch.owners;
-      const next: number = firstAfter(t);
-      const start: number = bounds[next - 1] ?? -Infinity;
-      epoch = {
-        start,
-        end: bounds[next] ?? Infinity,
-        owners: selectHumanSoftGripOwners(entries, start),
-      };
-      return epoch.owners;
-    },
+    at: (t: number): readonly IHumanSoftGripAnchor[] =>
+      owners[firstAfter(t) - 1]!,
   };
-}
-
-/** The grip windows discovered by one settlement. */
-interface IHumanSoftGripOwners {
-  /** Every added grip, in order. */
-  readonly entries: readonly IHumanSoftGripAnchor[];
-
-  /** Add a discovered grip. */
-  add(grip: IHumanSoftGripAnchor): void;
-
-  /** The owners active at a film second. */
-  at(t: number): readonly IHumanSoftGripAnchor[];
-}
-
-/** An interval with an unchanged set of ordered owners. */
-interface IOwnerEpoch {
-  start: number;
-  end: number;
-  owners: readonly IHumanSoftGripAnchor[];
 }

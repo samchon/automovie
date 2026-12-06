@@ -1,7 +1,8 @@
-import type { IAutoMovieMotionHumanPerformance, IAutoMovieMotionHumanPerformanceState, IAutoMovieMotionHumanSustainedForce, IAutoMovieMotionHumanPerformer, IAutoMovieMotionHumanForceSustainedInput } from "@automovie/interface";
+import type { IAutoMovieMotionHumanPerformance, IAutoMovieMotionHumanSustainedForce, IAutoMovieMotionHumanPerformer, IAutoMovieMotionHumanForceSustainedInput } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 
 import { film } from "./film";
+import type { IHumanPerformanceState } from "../IHumanPerformanceState";
 
 /**
  * Every placed action's forces in film seconds, in performer order and then
@@ -10,7 +11,7 @@ import { film } from "./film";
  */
 export function exerted(
   input: IAutoMovieMotionHumanPerformance.IInput,
-  state: IAutoMovieMotionHumanPerformanceState,
+  state: IHumanPerformanceState,
 ): IAutoMovieMotionHumanSustainedForce[] {
   const performers: string[] = input.performers.map(
     (p: IAutoMovieMotionHumanPerformer): string => p.subject,

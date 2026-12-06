@@ -28,6 +28,7 @@ import { prepareRefuseHumanMountCycle } from "../rider-placement/prepareRefuseHu
 import { prepareSelectFixedHumanCustody } from "../prop-custody/prepareSelectFixedHumanCustody";
 import { prepareSelectHumanFlight } from "../prop-custody/prepareSelectHumanFlight";
 import { seatHumanDrivenGrip } from "../object-articulation/seatHumanDrivenGrip";
+import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 
 /**
  * A prop's world frame in stages, once every action is placed.
@@ -46,7 +47,7 @@ import { seatHumanDrivenGrip } from "../object-articulation/seatHumanDrivenGrip"
  * Returns: The placement reader and, for retained drives, its final stage.
  */
 export function prepareHumanPropFrame(
-  self: IAutoMovieMotionHumanPerformanceState,
+  self: IHumanPerformanceState,
   state: IAutoMovieMotionHumanPerformanceState.IPropState,
   grips: readonly IAutoMovieMotionHumanPerformanceState.IGrip[],
   flights: readonly IAutoMovieMotionHumanPropFlight.IFlight[],
@@ -318,7 +319,7 @@ export function prepareHumanPropFrame(
  * One grip's hand and offset at a second of its span.
  */
 function prepareHold(
-  self: IAutoMovieMotionHumanPerformanceState,
+  self: IHumanPerformanceState,
   grip: IAutoMovieMotionHumanPerformanceState.IGrip,
 ): IHold {
   const carrier: IHumanHoldCarrier = prepareHumanHoldCarrier(self, grip);

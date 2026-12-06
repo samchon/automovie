@@ -1,6 +1,5 @@
 import type {
   AutoMovieHumanSide,
-  IAutoMovieHumanLimbGoal,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
@@ -8,6 +7,7 @@ import type {
 
 import { humanPostureHeading } from "./humanPostureHeading";
 import { prepareHipJoints } from "../rider-placement/equestrian/prepareHipJoints";
+import { worldPlant } from "./prepare-lower-human-posture-to-plants/worldPlant";
 
 /**
  * A posture with its root lowered by the greatest drop its world-anchored
@@ -50,16 +50,4 @@ export function prepareLowerHumanPostureToPlants(
       ? posture
       : { ...posture, root: { ...posture.root, y: posture.root.y - drop } };
   };
-}
-
-/**
- * The point of a world-anchored plant, read before hip FK; undefined for a
- * leg with no such plant. A present plant always holds a point.
- */
-function worldPlant(
-  goal: IAutoMovieHumanLimbGoal | undefined,
-): IAutoMovieVector3 | undefined {
-  return goal?.planted === true && goal.on === undefined
-    ? goal.point
-    : undefined;
 }

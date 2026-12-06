@@ -21,7 +21,7 @@ export function footPivot<Instant extends string>(
   // Positive twist is external rotation, the toes turned outward.
   const minimum: number = hip?.minimum ?? -Infinity;
   const maximum: number = hip?.maximum ?? Infinity;
-  if (!(props.yaw >= minimum && props.yaw <= maximum))
+  if (props.yaw < minimum || maximum < props.yaw)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "yaw",

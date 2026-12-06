@@ -27,7 +27,7 @@ export function footRock<Instant extends string>(
       : props.point === "ball"
         ? -ankle.minimum
         : ankle.maximum;
-  if (!(props.angle >= 0 && props.angle <= room))
+  if (props.angle < 0 || room < props.angle)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "angle",
@@ -52,7 +52,7 @@ export function footRock<Instant extends string>(
       : props.phases.time(props.peak);
   const fall: number =
     props.holdEnd === undefined ? peak : props.phases.time(props.holdEnd);
-  if (!(start <= peak && peak <= fall && fall <= end && start < end))
+  if (peak < start || fall < peak || end < fall || end <= start)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: props.holdEnd === undefined ? "peak" : "until",

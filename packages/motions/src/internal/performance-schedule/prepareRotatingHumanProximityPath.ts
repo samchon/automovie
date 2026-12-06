@@ -3,18 +3,16 @@ import type {
   IAutoMovieMotionHumanSegment,
   IAutoMovieMotionInterval,
   IAutoMovieMotionLinearSpeedBound,
-  IAutoMovieQuaternion,
   IAutoMovieResolveContactEventsRigidPath,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { prepareRotatingHumanDisplaySpeed } from "./prepareRotatingHumanDisplaySpeed";
+import { IDENTITY } from "../reference-frames/IDENTITY";
 
 type BindPath = (
   point: (time: number) => IAutoMovieVector3,
 ) => IAutoMovieResolveContactEventsRigidPath;
-
-const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
 
 /**
  * Bind a certified displayed pelvis point as the center of a sphere path.

@@ -1,8 +1,6 @@
-import {
-  AutoMovieEngineRomTolerance,
-  AutoMovieEngineText,
-} from "@automovie/engine";
-import type { IAutoMoviePhysicalContactBinding, IAutoMoviePhysicalProfile, IAutoMoviePhysicalSegment, IAutoMoviePhysicalSimulationInput } from "@automovie/interface";
+import type { IAutoMoviePhysicalSimulationInput, IAutoMoviePhysicalProfile, IAutoMoviePhysicalSegment, IAutoMoviePhysicalContactBinding } from "@automovie/interface";
+import { AutoMovieEngineRomTolerance } from "@automovie/engine";
+
 import type { IProps as IPlanHumanSimulationBodyProps } from "./plan-human-simulation-body/IProps";
 import type { IGrip as IBindHumanSimulationGripsGrip } from "./bind-human-simulation-grips/IGrip";
 import type { IImpulse as IPlanHumanSimulationBodyImpulse } from "./plan-human-simulation-body/IImpulse";
@@ -10,6 +8,9 @@ import type { ISpan as IPlanHumanSimulationBodySpan } from "./plan-human-simulat
 import { ITERATIONS as IPlanHumanSimulationBodyTERATIONS } from "./plan-human-simulation-body/ITERATIONS";
 import { CONTACT_TOLERANCE as PLAN_HUMAN_SIMULATION_BODY_CONTACT_TOLERANCE } from "./plan-human-simulation-body/CONTACT_TOLERANCE";
 import { HANDOFF as PLAN_HUMAN_SIMULATION_BODY_HANDOFF } from "./plan-human-simulation-body/HANDOFF";
+import { prepareClosure } from "./plan-human-simulation-body/prepareClosure";
+import type { IBound } from "./plan-human-simulation-body/IBound";
+import type { IStruck } from "./plan-human-simulation-body/IStruck";
 
 /**
  * One performer of a simulated window as a body of the engine's input: its
@@ -174,86 +175,4 @@ export function planHumanSimulationBody(
     complianceStrength: 1,
     compensateGravity: true,
   };
-}
-
-/**
- * The subtrees below a set of segments, the root excepted, in code-unit order
- * of their bones.
- */
-function prepareClosure(
-  profile: IAutoMoviePhysicalProfile,
-): (places: readonly number[]) => string[] {
-  function place(bone: string): number {
-    return profile.segments.findIndex(
-      (segment: IAutoMoviePhysicalSegment): boolean => segment.bone === bone,
-    );
-  }
-  // The segment above each segment; none for the profile's root.
-  const above: (number | undefined)[] = [];
-  for (const { parent, child } of profile.joints)
-    above[place(child)] = place(parent);
-
-  // A segment and those above it, the root excepted.
-  function chain(i: number): number[] {
-    const parent: number | undefined = above[i];
-    return parent === undefined ? [] : [i, ...chain(parent)];
-  }
-  const ordered: readonly IOrdered[] = profile.segments
-    .map(
-      ({ bone }: IAutoMoviePhysicalSegment, i: number): IOrdered => ({
-        bone,
-        chain: chain(i),
-      }),
-    )
-    .sort((a: IOrdered, b: IOrdered): number =>
-      AutoMovieEngineText.compareCodeUnits(a.bone, b.bone),
-    );
-  return (places: readonly number[]): string[] =>
-    ordered
-      .filter((segment: IOrdered): boolean =>
-        segment.chain.some((i: number): boolean => places.includes(i)),
-      )
-      .map(({ bone }: IOrdered): string => bone);
-}
-
-/**
- * A segment among its profile's in code-unit order.
- */
-interface IOrdered {
-  /** Its bone. */
-  bone: string;
-
-  /** The places of the segment and those above it, the root excepted. */
-  chain: readonly number[];
-}
-
-/**
- * A grip the performer holds.
- */
-interface IBound {
-  /** The grip. */
-  grip: IBindHumanSimulationGripsGrip;
-
-  /** The step its receiver is released at. */
-  release: number;
-
-  /** Its receiver. */
-  partner: string;
-
-  /** Its binding's id. */
-  id: string;
-
-  /** Its chain's segments by their places. */
-  places: readonly number[];
-}
-
-/**
- * An impulse on the performer.
- */
-interface IStruck {
-  /** Its step. */
-  step: number;
-
-  /** The struck segment's place. */
-  place: number;
 }

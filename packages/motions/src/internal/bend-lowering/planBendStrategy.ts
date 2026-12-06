@@ -45,7 +45,7 @@ import { prepareHumanFrameLocal } from "../reference-frames/prepareHumanFrameLoc
 import { prepareLowerHumanPosture } from "../body-kinematics/prepareLowerHumanPosture";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
-import { bend } from "./bend";
+import { balance as bendBalance } from "./bend/balance";
 import { braceOnThigh } from "../floor-support/bracing/braceOnThigh";
 import { prepareAdmitBendBrace } from "../body-kinematics/prepareAdmitBendBrace";
 import { prepareBendFloorHand } from "./prepareBendFloorHand";
@@ -62,6 +62,7 @@ import { prepareWeightAt } from "../law/human-physics/prepareWeightAt";
 import { prepareSupportOffset } from "../law/human-physics/prepareSupportOffset";
 import type { SupportOffset as HumanPhysicsSupportOffset } from "../law/human-physics/SupportOffset";
 import { declared as humanPhysicsDeclared } from "../law/human-physics/declared";
+import type { IAuthoredBend } from "./IAuthoredBend";
 
 /**
  * Fit one complete lowering of a bend: both arm trajectories and the held surface,
@@ -136,7 +137,7 @@ export function planBendStrategy(
   ]);
   const window: IAutoMovieMotionHumanBalance.Window = humanPhysicsPrepare(
     context.params,
-    bend,
+    { balance: bendBalance },
     context.offset,
     { end: duration, events: clock.events() },
     context.time,
@@ -445,9 +446,4 @@ export function planBendStrategy(
     preparePosture: (channels) =>
       withHold(trajectory.preparePosture?.(channels) ?? trajectory.posture),
   };
-}
-
-/** Hand choice for the Base command. The Everyday bend always braces. */
-interface IAuthoredBend {
-  brace: boolean;
 }

@@ -10,6 +10,7 @@ import { AutoMovieMotionHumanPose } from "../../authoring/AutoMovieMotionHumanPo
 import { AutoMovieMotionHumanRepeat } from "../../authoring/AutoMovieMotionHumanRepeat";
 import { VOCAL_RECOVERY } from "./VOCAL_RECOVERY";
 import { RECOVERY_CUTS } from "./RECOVERY_CUTS";
+import { LAUGH_PREPARE } from "./LAUGH_PREPARE";
 
 /**
  * Laugh in six successive pulses of the jaw, chest and shoulders.
@@ -71,5 +72,3 @@ export function planHumanLaugh(
     ],
   });
 }
-
-const LAUGH_PREPARE: number = 0.125;

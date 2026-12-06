@@ -5,10 +5,9 @@ import {
 import type {
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 
-const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
+import { UP } from "../reference-frames/UP";
 
 /** Keep a prop's origin and align its local up with world up. */
 export function uprightHumanPropFrame(

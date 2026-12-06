@@ -1,70 +1,9 @@
 import { AutoMovieEngineKeyframeSearch, AutoMovieEngineMotionSampling } from "@automovie/engine";
-import type {
-  IAutoMovieJoint,
-  IAutoMovieMotionEntityPlan,
-  IAutoMovieMotionFixture,
-  IAutoMovieMotionPose,
-  IAutoMovieRigidTransform,
-} from "@automovie/interface";
-import { admitFixtureRange, admitFixtureRevoluteJoint } from "../fixtureAdmission";
-
-/** One timed swing of the beam, in degrees. */
-interface IRock {
-  start: number;
-  from: number;
-  to: number;
-}
-
-/** Both ground stops must lie inside the beam's admitted rotation. */
-function beamStops<Link extends string>(
-  props: IAutoMovieMotionFixture.ISeesawProps<Link>,
-): IAutoMovieMotionFixture.IFailure | null {
-  const beam: IAutoMovieJoint | undefined = props.entity.rig.bones.find(
-    (bone: (typeof props.entity.rig.bones)[number]): boolean =>
-      bone.bone === props.beam,
-  )?.joint;
-  if (beam?.type !== "revolute")
-    return admitFixtureRevoluteJoint(props.entity, props.beam, "beam");
-  const maximum: number = Math.max(
-    0,
-    Math.min(90, -beam.limit.min, beam.limit.max),
-  );
-  return admitFixtureRange(
-    "limit",
-    props.limit,
-    0,
-    maximum,
-    "degrees",
-    props.limit > 0 && props.limit < 90 && props.limit <= maximum,
-  );
-}
-
-/**
- * A push-off that starts before the previous rock has landed.
- */
-function spaced<Link extends string>(
-  props: IAutoMovieMotionFixture.ISeesawProps<Link>,
-): IAutoMovieMotionFixture.IFailure | null {
-  for (let k: number = 0; k < props.pushes.length; ++k) {
-    const before: number = k === 0 ? props.settle : props.pushes[k - 1]!;
-    const at: number = props.pushes[k]!;
-    if (at >= before + props.rock) continue;
-    return {
-      success: false,
-      axis: `pushes[${k}]`,
-      value: at,
-      feasible: {
-        type: "range",
-        minimum: before + props.rock,
-        maximum: null,
-        unit: "s",
-      },
-      reason: `push-off ${k + 1} at ${at} s starts before the previous rock lands at ${before + props.rock} s`,
-      fix: "space the push-offs at least one rock apart, the first one rock after the release",
-    };
-  }
-  return null;
-}
+import type { IAutoMovieMotionEntityPlan, IAutoMovieMotionFixture, IAutoMovieMotionPose, IAutoMovieRigidTransform } from "@automovie/interface";
+import { admitFixtureRange } from "../fixtureAdmission";
+import type { IRock } from "./seesaw-operations/IRock";
+import { beamStops } from "./seesaw-operations/beamStops";
+import { spaced } from "./seesaw-operations/spaced";
 
 /** Rock a seesaw between its ground stops on a rider's push-off cues. */
 export function seesaw<Link extends string>(

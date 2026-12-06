@@ -7,7 +7,6 @@ import type {
   IAutoMovieMotionHumanObject,
   IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanPerformanceAim,
-  IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanPerformer,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPropFlight,
@@ -64,6 +63,7 @@ import { read as humanBallPlayRead } from "../internal/ball-play/human-ball-play
 import { hits as humanPerformanceHitsHits } from "../internal/human-hit-resolution/human-performance-hits/hits";
 import { FADE as HUMAN_SEGMENT_CLOCK_FADE } from "../internal/action-placement/human-segment-clock/FADE";
 import { STEP as HUMAN_SEGMENT_CLOCK_STEP } from "../internal/action-placement/human-segment-clock/STEP";
+import type { IHumanPerformanceState } from "../internal/performance-state/IHumanPerformanceState";
 
 /**
  * Resolves an authored performance and reads its people and props at film
@@ -96,9 +96,9 @@ export class AutoMovieMotionHumanPerformance
   public readonly performers: readonly IAutoMovieMotionHumanPerformer[];
 
   /** The placed actions and state shared by the playback readers. */
-  private readonly resolved: IAutoMovieMotionHumanPerformanceState;
+  private readonly resolved: IHumanPerformanceState;
 
-  /** The original authored input, resolved anew by a simulated copy. */
+  /** The original authored input, which a simulated copy keeps. */
   private readonly input: IAutoMovieMotionHumanPerformance.IInput;
 
   /** The simulated windows in bake order. */
@@ -110,6 +110,8 @@ export class AutoMovieMotionHumanPerformance
    * @param input The chain seed, the performers, the props and the composition.
    * @param windows The baked windows of the copy `simulate` returns; none when
    *   absent.
+   * @param resolved The placed performance a simulated copy shares with its
+   *   source; resolved from `input` when absent.
    * @throws {AutoMovieMotionHumanRefusal} When placement, cuts, contacts,
    *   constraints or a requested physical flight refuse the performance; or
    *   when its entities cannot be planned beside the people: a repeated or
@@ -127,11 +129,10 @@ export class AutoMovieMotionHumanPerformance
   public constructor(
     input: IAutoMovieMotionHumanPerformance.IInput,
     windows: readonly IHumanSimulationReading[] | undefined = undefined,
+    resolved: IHumanPerformanceState | undefined = undefined,
   ) {
-    const prepared: ReturnType<typeof prepareHumanPlaybackState> =
-      prepareHumanPlaybackState(input, windows);
-    this.windows = prepared.windows;
-    this.resolved = prepared.resolved;
+    this.windows = windows ?? [];
+    this.resolved = resolved ?? prepareHumanPlaybackState(input);
     this.input = input;
     this.schedule = this.resolved.schedule;
     this.end = this.resolved.end;
@@ -336,7 +337,7 @@ export class AutoMovieMotionHumanPerformance
   }
 
   /**
-   * One ball's play (`AutoMovieMotionHumanThrowCatch.BallPlay.read`): its hand
+   * One ball's play (`IAutoMovieMotionHumanBallPlay`): its hand
    * holds, launches and flight contacts in film order, for a sport to credit
    * its result.
    *

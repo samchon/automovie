@@ -23,6 +23,10 @@ import { prepareReadHumanJacobian } from "../arm-trajectory/kinematics/prepareRe
 import { prepareResolveHumanPosture } from "./prepareResolveHumanPosture";
 import type { ISupport as IPrepareHumanTrunkBalanceSupport } from "./prepare-human-trunk-balance/ISupport";
 import { unsupported as humanPhysicsUnsupported } from "../law/human-physics/unsupported";
+import type { Balance } from "./prepare-human-trunk-balance/Balance";
+import { FLEXION } from "./prepare-human-trunk-balance/FLEXION";
+import type { IArc } from "./prepare-human-trunk-balance/IArc";
+import { crossings } from "./prepare-human-trunk-balance/crossings";
 
 /**
  * Tilt a supported trunk only enough to put its centre over its actual foot
@@ -186,75 +190,4 @@ export function prepareHumanTrunkBalance(
       },
     };
   };
-}
-
-/**
- * The clinical turn that tilts the upper body without moving the planted feet.
- */
-const FLEXION: IAutoMovieMotionHumanJacobian.IVariable = {
-  kind: "angle",
-  bone: "spine",
-  axis: 0,
-};
-
-/**
- * Angles in radians where the moving mass centre meets a hull edge's supporting
- * line.
- */
-function* crossings(
-  arc: IArc,
-  hull: readonly IAutoMovieVector3[],
-): Iterable<number> {
-  for (const [index, point] of hull.entries()) {
-    const edge: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-      hull[(index + 1) % hull.length]!,
-      point,
-    );
-    const inward: IAutoMovieVector3 = { x: -edge.z, y: 0, z: edge.x };
-    const a: number = AutoMovieEngineVector3.dot(arc.radial, inward);
-    const b: number = AutoMovieEngineVector3.dot(arc.tangent, inward);
-    const c: number = AutoMovieEngineVector3.dot(
-      AutoMovieEngineVector3.subtract(point, arc.fixed),
-      inward,
-    );
-    const radius: number = Math.hypot(a, b);
-    if (radius === 0 || Math.abs(c) > radius) continue;
-    const phase: number = Math.atan2(b, a);
-    const angle: number = Math.acos(c / radius);
-    for (const solution of [phase - angle, phase + angle])
-      yield (AutoMovieEngineMath.wrapDegrees((solution * 180) / Math.PI) *
-        Math.PI) /
-        180;
-  }
-}
-
-/**
- * A stance can borrow the caller's synchronous FK and ROM metadata.
- */
-type Balance = (
-  posture: IAutoMovieMotionHumanPosture,
-  weight: number,
-  projection?: IAutoMovieMotionHumanPosture.Projection | undefined,
-  sides?: readonly AutoMovieHumanSide[],
-  ratio?: number,
-) => IAutoMovieMotionHumanPosture;
-
-/**
- * A tilted mass centre is a fixed point plus cos and sin terms of the lumbar
- * angle.
- */
-interface IArc {
-  /**
-   * The portion of the centre invariant under rotation, world metres.
-   */
-  fixed: IAutoMovieVector3;
-  /**
-   * The radial term of the impact of the rotated subtree on the total mass
-   * centre.
-   */
-  radial: IAutoMovieVector3;
-  /**
-   * The perpendicular term in the direction of a positive clinical turn.
-   */
-  tangent: IAutoMovieVector3;
 }

@@ -1,23 +1,38 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBallSport,
-  IAutoMovieMotionHumanEffectorGoal,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedPart,
-  IAutoMovieQuaternion,
 } from "@automovie/interface";
-
-import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
-import { AutoMovieMotionHumanLook } from "../../authoring/AutoMovieMotionHumanLook";
-import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
-import { AutoMovieMotionHumanTrunk } from "../../authoring/AutoMovieMotionHumanTrunk";
+import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import {
+  AutoMovieMotionHumanAuthoring,
+} from "../../authoring/AutoMovieMotionHumanAuthoring";
+import {
+  AutoMovieMotionHumanBase,
+} from "../../authoring/AutoMovieMotionHumanBase";
+import {
+  AutoMovieMotionHumanFrame,
+} from "../../authoring/AutoMovieMotionHumanFrame";
+import {
+  AutoMovieMotionHumanLook,
+} from "../../authoring/AutoMovieMotionHumanLook";
+import {
+  AutoMovieMotionHumanPhases,
+} from "../../authoring/AutoMovieMotionHumanPhases";
+import {
+  AutoMovieMotionHumanReach,
+} from "../../authoring/AutoMovieMotionHumanReach";
+import {
+  AutoMovieMotionHumanTrunk,
+} from "../../authoring/AutoMovieMotionHumanTrunk";
 import { COURT_CONTEST_CUTS } from "./COURT_CONTEST_CUTS";
+import type {
+  ContestInstant,
+} from "./prepare-high-hand-contest/ContestInstant";
+import { contestPalm } from "./prepare-high-hand-contest/contestPalm";
 
 /** Raise and settle both palms above a crouched entry stance. */
 export function prepareHighHandContest(
@@ -105,48 +120,4 @@ export function prepareHighHandContest(
     decisive: "stroke",
     interrupts: COURT_CONTEST_CUTS,
   });
-}
-
-/** The planned phases of a planted high-hand contest. */
-type ContestInstant =
-  | "start"
-  | "preparation"
-  | "ready"
-  | "strokeStart"
-  | "stroke"
-  | "strokeEnd"
-  | "relax"
-  | "end";
-
-/** A half turn about the Y–Z bisector maps palm +Y forward and finger +Z up. */
-const CONTEST_PALM: IAutoMovieQuaternion = {
-  x: 0,
-  y: Math.SQRT1_2,
-  z: Math.SQRT1_2,
-  w: 0,
-};
-
-/** Set a palm just outside, above and ahead of its own shoulder. */
-function contestPalm(
-  context: IAutoMovieMotionHumanActionContext,
-  side: AutoMovieHumanSide,
-  height: number,
-  forward: number,
-): IAutoMovieMotionHumanEffectorGoal {
-  return {
-    effector: { type: "hand", side },
-    target: {
-      type: "offset",
-      of: { type: "place", name: "shoulder", side },
-      transform: {
-        position: AutoMovieMotionHumanFrame.armOffset(context, side, {
-          x: 0.1,
-          y: height,
-          z: forward,
-        }),
-        rotation: CONTEST_PALM,
-      },
-    },
-    track: "live",
-  };
 }

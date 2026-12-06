@@ -4,9 +4,9 @@ import type {
 } from "@automovie/interface";
 
 import { type ISupportContactPlaced } from "./ISupportContactPlaced";
-import { type SupportContactPlace } from "./SupportContactPlace";
 import type { SupportFloorLaid } from "./SupportFloorLaid";
 import type { SupportStepLocated } from "./SupportStepLocated";
+import type { SupportStepPreferred } from "./SupportStepPreferred";
 
 /**
  * One step of the support sequence.
@@ -79,11 +79,3 @@ export interface ISupportStepProps {
    */
   move: number;
 }
-
-/**
- * A stance's preferred posture over a key, by its places.
- */
-type SupportStepPreferred = (
-  from: IAutoMovieMotionHumanPosture,
-  place: SupportContactPlace,
-) => IAutoMovieMotionHumanPosture;

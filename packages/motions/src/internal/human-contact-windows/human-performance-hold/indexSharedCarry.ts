@@ -1,13 +1,14 @@
 import type { IAutoMovieMotionHumanPerformance, IAutoMovieMotionHumanPerformanceState, IAutoMovieMotionHumanProp, IAutoMovieRigidTransform, IAutoMovieMotionHumanSharedCarry } from "@automovie/interface";
 import { findHumanProp } from "../../action-placement/index";
 import { refuseHumanSharedCarry } from "../../assisted-transitions/refuseHumanSharedCarry";
+import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
 
 import { prepareCopySharedFrame } from "./prepareCopySharedFrame";
 
 /** Index independent paths before the placed actions read them. */
 export function indexSharedCarry(
   input: IAutoMovieMotionHumanPerformance.IInput,
-  props: readonly IAutoMovieMotionHumanPerformanceState.IPropState[],
+  self: Pick<IHumanPerformanceState, "props" | "index">,
 ): void {
   const cast: readonly string[] = input.performers.map(
     ({ subject }) => subject,
@@ -15,7 +16,7 @@ export function indexSharedCarry(
   const carried: IAutoMovieMotionHumanPerformanceState.IPropState[] = [];
   for (const episode of input.sharedCarry ?? []) {
     const state: IAutoMovieMotionHumanPerformanceState.IPropState | undefined =
-      findHumanProp({ props }, episode.prop);
+      findHumanProp(self, episode.prop);
     const prop: IAutoMovieMotionHumanProp | undefined = state?.prop;
     if (
       state === undefined ||

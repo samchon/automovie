@@ -3,7 +3,6 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
@@ -13,6 +12,7 @@ import type {
 import type { IHumanPoseBones } from "../../body-kinematics/IHumanPoseBones";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
+import { TRAVELLING } from "./crawl-down-timing/TRAVELLING";
 
 /**
  * Time the crawl's support-transfer keys by cumulative limb-joint travel. The
@@ -54,17 +54,3 @@ export function crawlDownTiming(
     (distance: number): number => (sit * distance) / travel[1]!,
   );
 }
-
-/**
- * Preserve the original left-then-right limb reduction order.
- */
-const TRAVELLING: readonly AutoMovieHumanoidBone[] = (
-  ["left", "right"] as const
-).flatMap((side: AutoMovieHumanSide): AutoMovieHumanoidBone[] => [
-  `${side}UpperLeg`,
-  `${side}LowerLeg`,
-  `${side}Foot`,
-  `${side}UpperArm`,
-  `${side}LowerArm`,
-  `${side}Hand`,
-]);

@@ -1,14 +1,5 @@
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
-import type {
-  AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanContactWindowSocketSelection,
-  IAutoMovieMotionHumanEntryState,
-  IAutoMovieResolvedBone,
-  IAutoMovieResolvedBones,
-  IAutoMovieSwivelSeed,
-} from "@automovie/interface";
+import type { AutoMovieHumanSide, AutoMovieHumanoidBone, IAutoMovieMotionHumanContactWindowSocketSelection, IAutoMovieMotionHumanEntryState, IAutoMovieResolvedBone, IAutoMovieResolvedBones, IAutoMovieSwivelSeed } from "@automovie/interface";
 import { contactWindowSocket } from "../../law/contactWindowSocket";
 import { prepareHumanFootOffset } from "../../jump/prepareHumanFootOffset";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
@@ -17,6 +8,7 @@ import type { IHumanMountOffSupportsContactFoot } from "./IHumanMountOffSupports
 import type { IHumanMountOffSupportsFrame } from "./IHumanMountOffSupportsFrame";
 import { prepareHumanMountOffSupportsMaterial } from "./prepareHumanMountOffSupportsMaterial";
 import { prepareHumanMountOffSupportsFoot } from "./prepareHumanMountOffSupportsFoot";
+import type { IHumanMountOffSupportsContext } from "./prepareHumanMountOffSupportsFeet-operations/IHumanMountOffSupportsContext";
 
 /**
  * Prepare a named entry plant from its displayed ankle and knee. The raw
@@ -125,11 +117,3 @@ export function prepareHumanMountOffSupportsFeet(
   }
   return out;
 }
-
-/**
- * The source pose and named material readers of the dismount.
- */
-type IHumanMountOffSupportsContext = Pick<
-  IAutoMovieMotionHumanActionContext,
-  "body" | "entry" | "prop" | "offset"
->;

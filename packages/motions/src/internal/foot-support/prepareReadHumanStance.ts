@@ -3,7 +3,6 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieResolvedBone,
   IAutoMovieSkeletonPoseResolution,
 } from "@automovie/interface";
 
@@ -13,6 +12,7 @@ import {
 import type { IHumanLimbBeneath } from "../reach-placement/IHumanLimbBeneath";
 import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
 import { prepareHumanLimbBeneath } from "../reach-placement/prepareHumanLimbBeneath";
+import { goal } from "./goal";
 
 /**
  * The posture beneath with the feet it stands on as planted leg goals, for a
@@ -58,18 +58,5 @@ export function prepareReadHumanStance(
         ...(rightLeg === undefined ? {} : { rightLeg }),
       },
     };
-  };
-}
-
-/** A foot planted where it stands, its knee where it bends. */
-function goal(
-  foot: IAutoMovieResolvedBone,
-  knee: IAutoMovieResolvedBone,
-): IAutoMovieHumanLimbGoal {
-  return {
-    point: foot.worldPosition,
-    bend: knee.worldPosition,
-    rotation: foot.worldRotation,
-    planted: true,
   };
 }

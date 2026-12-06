@@ -4,7 +4,6 @@ import type {
   IAutoMovieMotionHumanBodyFitTypes,
   IAutoMovieMotionHumanJacobian,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
@@ -31,6 +30,7 @@ import { prepareRaisedKneeSupport } from "../body-fit/prepareRaisedKneeSupport";
 import { prepareSupportContactForm } from "./prepareSupportContactForm";
 import { prepareSupportKeyHeels } from "../body-kinematics/prepareSupportKeyHeels";
 import { prepareSupportSeed } from "../body-kinematics/prepareSupportSeed";
+import type { ContactPoint } from "./ContactPoint";
 
 /**
  * The key posture on a set of contacts, refused where a contact misses.
@@ -265,8 +265,3 @@ export function prepareSupportKeySolved(
     return result.posture;
   };
 }
-
-/**
- * A contact with no authored or previously laid world position yet.
- */
-type ContactPoint = IAutoMovieVector3 | null;

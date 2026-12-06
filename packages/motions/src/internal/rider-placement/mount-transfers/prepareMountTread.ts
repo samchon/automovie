@@ -2,7 +2,6 @@ import {
   AutoMovieEngineBoneIndex,
   AutoMovieEngineKinematics,
   AutoMovieEngineMath,
-  AutoMovieEnginePhysicalPlanarPolygon,
   AutoMovieEnginePhysics,
   AutoMovieEngineQuaternion,
   AutoMovieEngineRigidTransform,
@@ -11,11 +10,11 @@ import {
   type AutoMovieEnginePhysicsGjkTypes,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieHumanoidSurfaces,
   IAutoMovieMotionHumanColliders,
   IAutoMoviePhysicalShape,
   IAutoMoviePhysicalShapeBounds,
+  IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
@@ -24,26 +23,33 @@ import type {
 import { HUMAN_FOOT_BEARING } from "../../foot-support/HUMAN_FOOT_BEARING";
 import { prepareHumanColliderPlacement } from "../../collider-placement/prepareHumanColliderPlacement";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
+import { DOWN } from "../../reference-frames/DOWN";
+import { LEFT } from "../../reference-frames/LEFT";
+import { clearsMountTreadPlaced } from "./clearsMountTreadPlaced";
+import type { IMountTreadCell } from "./IMountTreadCell";
 import { mountCastObstruction } from "./mountCastObstruction";
-import type { IPrepareMountSeatSolid } from "./prepareMountSeat";
 import type { IPrepareMountTreadInput } from "./IPrepareMountTreadInput";
 import type { IPrepareMountTreadCandidate } from "./IPrepareMountTreadCandidate";
+import { readMountFootTurn } from "./readMountFootTurn";
+import { readMountTreadWitness } from "./readMountTreadWitness";
 import type { Span } from "./Span";
-import type { IPrepareMountTreadPlate } from "./IPrepareMountTreadPlate";
 
 /**
  * Prepare supported placements of a posed foot within a named stirrup. Carry
  * its actual foot and toe shapes about its anatomical ball; their relative
- * articulation stays as displayed. Keep the requested rotation and fixed
- * depth, and subtract each iron obstruction from the finite tread width with
- * `mountCastObstruction`'s continuous convex cast. Each surviving interval
- * supplies its midpoint, maximising the margin to its certified boundaries.
- * A supplied abscissa instead checks the exact placed foot once against the
- * finite metal. On both paths a heel below the plane, as a heels-down foot's,
- * clears when it is outside the plate: the interval search casts each cell
- * below the plane against the plate as one more obstruction. Both paths
- * require the actual plate and an actual foot or toe collider to share a
- * positive face patch within the existing `HUMAN_FOOT_BEARING` band.
+ * articulation stays as displayed. Lay the foot's own axes on the tread's,
+ * its long axis along the depth and its lateral axis across the width
+ * (`readMountFootTurn`), whatever toe-out its pose gives its bone, so its
+ * breadth spans the tread; then keep the requested rotation of those axes and
+ * the fixed depth, and subtract each iron obstruction from the finite tread
+ * width with `mountCastObstruction`'s continuous convex cast. Each surviving
+ * interval supplies its midpoint, maximising the margin to its certified
+ * boundaries. A supplied abscissa instead checks the exact placed foot once
+ * against the finite metal. On both paths a heel below the plane, as a
+ * heels-down foot's, clears when it is outside the plate: the interval search
+ * casts each cell below the plane against the plate as one more obstruction.
+ * Both paths require the actual plate and an actual foot or toe collider to
+ * share a positive face patch within the existing `HUMAN_FOOT_BEARING` band.
  * Parameter input: The posed foot and the matched physical parts in tread axes.
  * Returns: The admitted ankle, anatomical ball, paired patch witness and
  * certified iron clearance range for each supported choice.
@@ -67,7 +73,7 @@ export function prepareMountTread(
   )(plate.shape.transform);
   const across: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
     top.rotation,
-    ACROSS,
+    LEFT,
   );
   if (
     Math.abs(bounds.max.y) > precision ||
@@ -89,12 +95,39 @@ export function prepareMountTread(
   ])(pose);
   const foot: IAutoMovieResolvedBone =
     bones[AutoMovieEngineBoneIndex[socket.bone]]!;
-  const reference: IAutoMovieRigidTransform = {
-    position: AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
+  const placed: readonly IAutoMovieMotionHumanColliders.IPlaced[] =
+    prepareHumanColliderPlacement(body)(bones);
+  const ballAt: IAutoMovieVector3 =
+    AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
       socket,
-    )(foot),
+    )(foot);
+  // The turn from the bone's axes to the foot's own, read from the posed
+  // colliders in the bone's frame.
+  const boneRelative = AutoMovieEngineRigidTransform.prepareRelative({
+    position: ballAt,
     rotation: foot.worldRotation,
+  });
+  const turn: IAutoMovieQuaternion | undefined = readMountFootTurn(
+    placed.map((part: IAutoMovieMotionHumanColliders.IPlaced) => ({
+      pose: boneRelative(part.pose),
+      shapes: part.shapes,
+    })),
+  );
+  // The foot's own frame at its ball, and the bone's turn in tread axes.
+  const reference: IAutoMovieRigidTransform = {
+    position: ballAt,
+    rotation:
+      turn === undefined
+        ? foot.worldRotation
+        : AutoMovieEngineQuaternion.multiply(
+            foot.worldRotation,
+            AutoMovieEngineQuaternion.inverse(turn),
+          ),
   };
+  const ankleRotation: IAutoMovieQuaternion =
+    turn === undefined
+      ? rotation
+      : AutoMovieEngineQuaternion.multiply(rotation, turn);
   const x: number | undefined = input.x;
   if (x !== undefined && (x < bounds.min.x || x > bounds.max.x)) return [];
   const ball: IAutoMovieVector3 = {
@@ -105,8 +138,8 @@ export function prepareMountTread(
   const proposed: IAutoMovieRigidTransform = { position: ball, rotation };
   const compose = AutoMovieEngineRigidTransform.prepareCompose(proposed);
   const relative = AutoMovieEngineRigidTransform.prepareRelative(reference);
-  const actors: ICell[] = prepareHumanColliderPlacement(body)(bones).flatMap(
-    (part: IAutoMovieMotionHumanColliders.IPlaced): ICell[] => {
+  const actors: IMountTreadCell[] = placed.flatMap(
+    (part: IAutoMovieMotionHumanColliders.IPlaced): IMountTreadCell[] => {
       const pose: IAutoMovieRigidTransform = compose(relative(part.pose));
       const owner: IAutoMovieRigidTransform = relative(
         AutoMovieEngineRigidTransform.bone(
@@ -114,7 +147,7 @@ export function prepareMountTread(
         ),
       );
       return part.shapes.map(
-        (shape: IAutoMoviePhysicalShape): ICell => ({
+        (shape: IAutoMoviePhysicalShape): IMountTreadCell => ({
           bone: part.bone,
           pose,
           shape,
@@ -134,7 +167,7 @@ export function prepareMountTread(
   );
   if (actors.length === 0) return [];
   const offset: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    rotation,
+    ankleRotation,
     socket.point,
   );
   function placement(
@@ -144,7 +177,7 @@ export function prepareMountTread(
   ): IPrepareMountTreadCandidate[] {
     for (const actor of actors) {
       const witness: AutoMovieEnginePhysicsContactTypes.IPoint | undefined =
-        onPlate(actor, plate, ball, shift, precision);
+        readMountTreadWitness(actor, plate, ball, shift, precision);
       if (witness === undefined) continue;
 
       const owner: IAutoMovieRigidTransform =
@@ -158,7 +191,7 @@ export function prepareMountTread(
           contact: socket.point,
           ankle: {
             position: AutoMovieEngineVector3.subtract(ball, offset),
-            rotation,
+            rotation: ankleRotation,
           },
           anchor: {
             bone: actor.bone,
@@ -174,7 +207,7 @@ export function prepareMountTread(
     return [];
   }
   if (x !== undefined)
-    return clearsPlaced(actors, plate, iron, precision)
+    return clearsMountTreadPlaced(actors, plate, iron, precision)
       ? placement(ball, [x, x], 0)
       : [];
 
@@ -182,7 +215,7 @@ export function prepareMountTread(
   // meets the plate itself only where it overlaps the plate; there the plate
   // is one more obstruction across the tread.
   const below: boolean = actors.some(
-    (actor: ICell): boolean => actor.bounds.min.y < -precision,
+    (actor: IMountTreadCell): boolean => actor.bounds.min.y < -precision,
   );
   let open: Span[] = [[bounds.min.x, bounds.max.x]];
   for (const hardware of below ? [plate, ...iron] : iron) {
@@ -221,7 +254,7 @@ export function prepareMountTread(
       const blocked: Span | undefined = mountCastObstruction(
         actor.solid,
         host,
-        ACROSS,
+        LEFT,
         [from, to],
         precision,
       );
@@ -244,126 +277,3 @@ export function prepareMountTread(
       : [];
   });
 }
-
-/**
- * Translation across the named tread.
- */
-const ACROSS: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };
-
-/**
- * From the riding foot towards the plate.
- */
-const DOWN: IAutoMovieVector3 = { x: 0, y: -1, z: 0 };
-
-/**
- * Exact placed pairs, with native GJK separating the easy ones first.
- */
-function clearsPlaced(
-  actors: readonly ICell[],
-  plate: IPrepareMountTreadPlate,
-  iron: readonly IPrepareMountSeatSolid[],
-  precision: number,
-): boolean {
-  const gjk = AutoMovieEnginePhysics.preparePhysicalShapeGjk(precision);
-  for (const obstacle of [plate, ...iron]) {
-    const other: IAutoMoviePhysicalShapeBounds.IResult =
-      obstacle === plate
-        ? plate.bounds
-        : AutoMovieEnginePhysics.preparePhysicalShapeBounds(obstacle.shape)(
-            obstacle.pose,
-          );
-    const near: ICell[] = actors.filter(
-      ({ bounds }: ICell): boolean =>
-        bounds.max.x > other.min.x &&
-        bounds.min.x < other.max.x &&
-        bounds.max.y > other.min.y &&
-        bounds.min.y < other.max.y &&
-        bounds.max.z > other.min.z &&
-        bounds.min.z < other.max.z,
-    );
-    if (near.length === 0) continue;
-    const host: AutoMovieEnginePhysicsGjkTypes.ISolid =
-      AutoMovieEnginePhysics.preparePhysicalShapeGjkSolid(obstacle.shape)(
-        obstacle.pose,
-      );
-    for (const actor of near) {
-      const gap: AutoMovieEnginePhysicsGjkTypes.IBound = gjk(actor.solid, host);
-      if (gap.lower >= 0) continue;
-      if (
-        gap.upper < -precision ||
-        AutoMovieEnginePhysics.preparePhysicalShapePairDistance(actor.shape, obstacle.shape)(actor.pose, obstacle.pose) < -precision
-      )
-        return false;
-    }
-  }
-  return true;
-}
-
-/**
- * The paired witness nearest the ball in this cell's positive top patch.
- */
-function onPlate(
-  actor: ICell,
-  plate: IPrepareMountTreadPlate,
-  ball: IAutoMovieVector3,
-  shift: number,
-  precision: number,
-): AutoMovieEnginePhysicsContactTypes.IPoint | undefined {
-  const pose: IAutoMovieRigidTransform = {
-    ...actor.pose,
-    position: { ...actor.pose.position, x: actor.pose.position.x + shift },
-  };
-  const patch: AutoMovieEnginePhysicalPlanarPolygon.IPoint[] = [];
-  let selected: AutoMovieEnginePhysicsContactTypes.IPoint | undefined;
-  let nearest: number = Infinity;
-  for (const witness of actor.patch(pose, plate.pose, DOWN)) {
-    const { pointA, pointB } = witness;
-    if (
-      Math.abs(pointB.y) > precision ||
-      AutoMovieEngineVector3.distance(pointA, pointB) > HUMAN_FOOT_BEARING
-    )
-      continue;
-
-    patch.push({ x: pointB.x, y: pointB.z });
-    const delta: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-      pointB,
-      ball,
-    );
-    const squared: number = AutoMovieEngineVector3.dot(delta, delta);
-    if (squared >= nearest) continue;
-    nearest = squared;
-    selected = witness;
-  }
-  return AutoMovieEnginePhysicalPlanarPolygon.area(
-    AutoMovieEnginePhysicalPlanarPolygon.hull(patch),
-  ) > 0
-    ? selected
-    : undefined;
-}
-
-/**
- * A placed profile cell and its actual axis projections.
- */
-interface ICell extends IPrepareMountSeatSolid {
-  /**
-   * The bone the actual cell follows.
-   */
-  bone: AutoMovieHumanoidBone;
-
-  /**
-   * Its bounds in the tread's own frame.
-   */
-  bounds: IAutoMoviePhysicalShapeBounds.IResult;
-
-  owner: IAutoMovieRigidTransform;
-  solid: AutoMovieEnginePhysicsGjkTypes.ISolid;
-  patch: ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeContactManifold>;
-}
-
-export type { IPrepareMountTreadPlate } from "./IPrepareMountTreadPlate";
-
-export type { IPrepareMountTreadInput } from "./IPrepareMountTreadInput";
-
-export type { IPrepareMountTreadCandidate } from "./IPrepareMountTreadCandidate";
-
-export type { IPrepareMountTreadAnchor } from "./IPrepareMountTreadAnchor";

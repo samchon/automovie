@@ -19,6 +19,16 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { HUMAN_CHANNEL_ORDER } from "../action-channels/HUMAN_CHANNEL_ORDER";
 import { humanContactSeconds } from "../human-contact-windows/humanContactSeconds";
 import { prepareHumanChannelMerge } from "../action-channels/prepareHumanChannelMerge";
+import { HUMAN_CHANNEL_MASK_ALL } from "../action-channels/HUMAN_CHANNEL_MASK_ALL";
+import { HUMAN_CHANNEL_MASK_LEGGED } from "../action-channels/HUMAN_CHANNEL_MASK_LEGGED";
+import { humanChannelBit } from "../action-channels/humanChannelBit";
+import { humanChannelMask } from "../action-channels/humanChannelMask";
+import { humanMaskChannels } from "../action-channels/humanMaskChannels";
+import type { IComposedHumanActionPlan } from "./IComposedHumanActionPlan";
+import type { IComposedHumanClaim } from "./IComposedHumanClaim";
+import type { IComposedHumanReads } from "./IComposedHumanReads";
+import { prepareHumanPrimitiveHolds } from "./prepareHumanPrimitiveHolds";
+import { prepareHumanPrimitiveReads } from "./prepareHumanPrimitiveReads";
 
 /**
  * An action composed of part primitives over a base.
@@ -60,9 +70,9 @@ export function composeMotionHumanAction(
   const duration: number = props.clock.end;
   if (Math.abs(props.base.end - duration) > 1e-6)
     throw new Error("A composed action's base lasts as long as its clock");
-  const claims: readonly IClaim[] = props.primitives
-    .map((primitive: IAutoMovieMotionHumanPrimitive, place: number): IClaim => {
-      const claim: number = maskOf(primitive.channels);
+  const claims: readonly IComposedHumanClaim[] = props.primitives
+    .map((primitive: IAutoMovieMotionHumanPrimitive, place: number): IComposedHumanClaim => {
+      const claim: number = humanChannelMask(primitive.channels);
       const channel: number =
         claim === 0 ? Infinity : 31 - Math.clz32(claim & -claim);
       return {
@@ -76,13 +86,13 @@ export function composeMotionHumanAction(
       };
     })
     .sort(
-      (a: IClaim, b: IClaim): number =>
+      (a: IComposedHumanClaim, b: IComposedHumanClaim): number =>
         a.rank - b.rank ||
         a.primitive.start - b.primitive.start ||
         a.place - b.place,
     );
   const primitives: readonly IAutoMovieMotionHumanPrimitive[] = claims.map(
-    ({ primitive }: IClaim): IAutoMovieMotionHumanPrimitive => primitive,
+    ({ primitive }: IComposedHumanClaim): IAutoMovieMotionHumanPrimitive => primitive,
   );
   for (const p of primitives) {
     if (p.channels.length === 0)
@@ -92,14 +102,14 @@ export function composeMotionHumanAction(
         `A primitive on ${p.channels.join(", ")} has a window outside its action`,
       );
   }
-  claims.forEach(({ primitive: a, claim }: IClaim, i: number): void => {
+  claims.forEach(({ primitive: a, claim }: IComposedHumanClaim, i: number): void => {
     for (const { primitive: b, claim: other } of claims.slice(i + 1))
       if (
         (claim & other) !== 0 &&
         Math.min(a.end, b.end) - Math.max(a.start, b.start) > 1e-9
       ) {
         const shared: AutoMovieMotionHumanChannel = a.channels.find(
-          (c: AutoMovieMotionHumanChannel): boolean => (bitOf(c) & other) !== 0,
+          (c: AutoMovieMotionHumanChannel): boolean => (humanChannelBit(c) & other) !== 0,
         )!;
         throw new AutoMovieMotionHumanRefusal({
           kind: "channel",
@@ -200,7 +210,7 @@ export function composeMotionHumanAction(
   interface IWriter {
     primitive: IAutoMovieMotionHumanPrimitive;
     mask: number;
-    reads: IReads;
+    reads: IComposedHumanReads;
     spansAction: boolean;
   }
 
@@ -273,7 +283,7 @@ export function composeMotionHumanAction(
   // root, the trunk and the legs as the base keeps them: still wherever the
   // base keeps its legs still or holds still altogether.
   const legsStill: { start: number; end: number } | undefined = claims.some(
-    ({ claim }: IClaim): boolean => (claim & LEGGED) !== 0,
+    ({ claim }: IComposedHumanClaim): boolean => (claim & HUMAN_CHANNEL_MASK_LEGGED) !== 0,
   )
     ? undefined
     : (base.legsStill ?? base.still);
@@ -314,7 +324,7 @@ export function composeMotionHumanAction(
         }),
     ...(follows.length === 0 ? {} : { follows }),
     ...(legsStill === undefined ? {} : { legsStill }),
-    channels: channelsOf(
+    channels: humanMaskChannels(
       provisional.writers.reduce(
         (sum: number, { mask }: IWriter): number => sum | mask,
         0,
@@ -324,7 +334,11 @@ export function composeMotionHumanAction(
     ...(base.holds === undefined ? {} : { holds: base.holds }),
     // Solved once the performance is placed: the base's own solution, then
     // each primitive's on the posture so far (`IAutoMovieMotionHumanPrimitive.ready`).
-    ...(base.prepare === undefined && !primitives.some(readies)
+    ...(base.prepare === undefined &&
+    // No primitive solves what it reads of other performers once placed.
+    !primitives.some(
+      (p: IAutoMovieMotionHumanPrimitive): boolean => p.ready !== undefined,
+    )
       ? {}
       : {
           prepare: (): IComposedHumanActionPlan => {
@@ -404,7 +418,7 @@ export function composeMotionHumanAction(
     return (
       channels?: readonly AutoMovieMotionHumanChannel[],
     ): IAutoMovieMotionHumanActionPlan.Read => {
-      const demand: number = channels === undefined ? ALL : maskOf(channels);
+      const demand: number = channels === undefined ? HUMAN_CHANNEL_MASK_ALL : humanChannelMask(channels);
       const base: BaseReader = prepareBase(chain.base, chain.writers, demand);
       return (
         t: number,
@@ -446,7 +460,7 @@ export function composeMotionHumanAction(
       projector?: Projection,
       evaluation?: IAutoMovieMotionHumanEvaluation,
     ): IAutoMovieMotionHumanPosture => {
-      const demand: number = channels === undefined ? ALL : maskOf(channels);
+      const demand: number = channels === undefined ? HUMAN_CHANNEL_MASK_ALL : humanChannelMask(channels);
       const time: number = clamped(t);
       const current: Evaluation | undefined = scope.current;
       const active: Evaluation =
@@ -502,12 +516,12 @@ export function composeMotionHumanAction(
       demand: number,
     ): IAutoMovieMotionHumanPosture => {
       const prefixes: Prefixes = current.first;
-      const key: number = full ? ALL : demand;
+      const key: number = full ? HUMAN_CHANNEL_MASK_ALL : demand;
       const completed: IAutoMovieMotionHumanPosture[] =
         prefixes.completed[index] ?? [];
       prefixes.completed[index] = completed;
       const known: IAutoMovieMotionHumanPosture | undefined =
-        completed[key] ?? completed[ALL];
+        completed[key] ?? completed[HUMAN_CHANNEL_MASK_ALL];
       if (known !== undefined) return known;
       const result: IAutoMovieMotionHumanPosture = read(t, current, key);
       completed[key] = result;
@@ -545,7 +559,7 @@ export function composeMotionHumanAction(
     let choices = base.armChoices;
     for (const [i, source] of parts.entries()) {
       const prepareBefore = (): IAutoMovieMotionHumanPrimitive.Reader =>
-        prepareReader(prefix, prepareBase(base, written, ALL), scope, choices);
+        prepareReader(prefix, prepareBase(base, written, HUMAN_CHANNEL_MASK_ALL), scope, choices);
       const arm: IArmSlot | undefined = stagedArms[i];
       let staged: IAutoMovieMotionHumanPrimitive | undefined;
       if (stage === "prepare" && arm !== undefined) {
@@ -564,8 +578,8 @@ export function composeMotionHumanAction(
           : [...primitive.channels, ...primitive.plays];
       const writer: IWriter = {
         primitive,
-        mask: maskOf(channels),
-        reads: prepareReads(primitive.reads),
+        mask: humanChannelMask(channels),
+        reads: prepareHumanPrimitiveReads(primitive.reads),
         spansAction: primitive.start <= 0 && primitive.end >= duration,
       };
       prefix = prepareRemembered(
@@ -680,18 +694,18 @@ export function composeMotionHumanAction(
         if (!writer.spansAction) beneath.add(mask);
         for (const read of writer.reads.options)
           beneath.add((mask & ~writer.mask) | read);
-        beneath.add(ALL);
+        beneath.add(HUMAN_CHANNEL_MASK_ALL);
       }
       possible = beneath;
     }
     const readers: (IAutoMovieMotionHumanActionPlan.Read | undefined)[] = [];
-    readers[ALL] = posture;
+    readers[HUMAN_CHANNEL_MASK_ALL] = posture;
     for (const mask of possible)
-      if (mask !== ALL)
-        readers[mask] = preparePosture.call(source, channelsOf(mask));
+      if (mask !== HUMAN_CHANNEL_MASK_ALL)
+        readers[mask] = preparePosture.call(source, humanMaskChannels(mask));
     // An explicit partial `before` query can introduce a new demand.
     return (mask: number): IAutoMovieMotionHumanActionPlan.Read =>
-      readers[mask] ?? preparePosture.call(source, channelsOf(mask));
+      readers[mask] ?? preparePosture.call(source, humanMaskChannels(mask));
   }
 
   /**
@@ -705,7 +719,7 @@ export function composeMotionHumanAction(
     merge: Merger,
     scope: IEvaluationScope,
   ): Prefix {
-    const holds: (t: number) => boolean = prepareHolds(primitive, duration);
+    const holds: (t: number) => boolean = prepareHumanPrimitiveHolds(primitive, duration);
     const { start, end }: IAutoMovieMotionHumanPrimitive = primitive;
     return (
       t: number,
@@ -745,107 +759,3 @@ export function composeMotionHumanAction(
     };
   }
 }
-
-/** A composition can supply its outgoing posture to another plan. */
-interface IComposedHumanActionPlan extends IAutoMovieMotionHumanActionPlan {
-  prepareOutgoing(): IAutoMovieMotionHumanActionPlan.Read;
-  prepare?(): IComposedHumanActionPlan;
-}
-
-/**
- * A primitive as the composition orders it: its place in the list, the mask of
- * its claimed channels and its rank.
- */
-interface IClaim {
-  primitive: IAutoMovieMotionHumanPrimitive;
-  place: number;
-  claim: number;
-  rank: number;
-}
-
-/**
- * Whether a primitive's window holds a second of an action: the last instant of
- * the action belongs to the windows that end with it, and a window of no length
- * is its instant.
- */
-function prepareHolds(
-  window: Pick<IAutoMovieMotionHumanPrimitive, "start" | "end">,
-  duration: number,
-): (t: number) => boolean {
-  const start: number = window.start;
-  const end: number = window.end;
-  if (end >= duration) return (t: number): boolean => start <= t;
-  if (end <= start) return (t: number): boolean => t === start;
-  return (t: number): boolean => start <= t && t < end;
-}
-
-/**
- * The channel mask a primitive reads at a second of its window.
- */
-function prepareReads(
-  source: IAutoMovieMotionHumanPrimitive["reads"],
-): IReads {
-  if (source === undefined) return { read: (): number => ALL, options: [ALL] };
-  if ("type" in source) {
-    const options: readonly number[] = source.options.map(maskOf);
-    return {
-      read: (t: number): number => options[source.select(t)]!,
-      options,
-    };
-  }
-  const fixed: number = maskOf(source);
-  return { read: (): number => fixed, options: [fixed] };
-}
-
-/**
- * A primitive's prepared prerequisites and its known demand alternatives.
- */
-interface IReads {
-  read: (t: number) => number;
-  options: readonly number[];
-}
-
-/**
- * The mask of channels: nine owned channels fit in one integer, each on the bit
- * of its place in HUMAN_CHANNEL_ORDER.
- */
-function maskOf(channels: readonly AutoMovieMotionHumanChannel[]): number {
-  let result: number = 0;
-  for (const channel of channels) result |= bitOf(channel);
-  return result;
-}
-
-/**
- * A channel's bit, on its place in the order.
- */
-function bitOf(channel: AutoMovieMotionHumanChannel): number {
-  return 1 << HUMAN_CHANNEL_ORDER.indexOf(channel);
-}
-
-/**
- * The channels of a mask, in their order.
- */
-function channelsOf(mask: number): AutoMovieMotionHumanChannel[] {
-  return HUMAN_CHANNEL_ORDER.filter(
-    (_: AutoMovieMotionHumanChannel, place: number): boolean =>
-      (mask & (1 << place)) !== 0,
-  );
-}
-
-/**
- * The mask of every channel.
- */
-const ALL: number = (1 << HUMAN_CHANNEL_ORDER.length) - 1;
-
-/**
- * Whether a primitive solves what it reads of other performers once placed.
- */
-function readies(p: IAutoMovieMotionHumanPrimitive): boolean {
-  return p.ready !== undefined;
-}
-
-/**
- * The mask of the channels that move the root, the trunk or a leg, which a leg
- * fit reads.
- */
-const LEGGED: number = maskOf(["root", "trunk", "leftLeg", "rightLeg"]);

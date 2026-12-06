@@ -1,14 +1,14 @@
-import { UP } from "./UP";
+import { UP } from "../../reference-frames/UP";
 import type {
   IAutoMovieMotionHumanPose,
   IAutoMovieMotionHumanPosture,
   IAutoMovieQuaternion,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import {
   humanPostureHeadingAngles,
 } from "../../body-kinematics/humanPostureHeadingAngles";
+import { LAID } from "./write-lying-orientation/LAID";
 
 /** Set the lying body's heading and long-axis turn, in degrees. */
 export function writeLyingOrientation(
@@ -23,9 +23,3 @@ export function writeLyingOrientation(
     ),
   );
 }
-
-const ACROSS: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };
-
-/** The quarter turn back from standing to supine. */
-const LAID: IAutoMovieQuaternion =
-  AutoMovieEngineQuaternion.prepareAxisAngle(ACROSS)(-90);

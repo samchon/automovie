@@ -1,1 +1,0 @@
-export { humanRomanStanceSpan } from "./humanRomanStanceSpan";

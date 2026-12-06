@@ -23,7 +23,7 @@ export function readHumanAuditTimingFaults(
         out.push(`${whose}: entered at ${span.entryTime} before ${previous.name} ends`);
       const names: string[] = [];
       for (const event of span.plan.events) {
-        if (!(event.time >= 0 && event.time <= D))
+        if (event.time < 0 || event.time > D)
           out.push(`${whose}: event ${event.name} at ${event.time} s`);
         if (names.includes(event.name)) out.push(`${whose}: event ${event.name} twice`);
         if (!names.includes(event.name)) names.push(event.name);

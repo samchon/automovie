@@ -3,10 +3,8 @@ import {
   AutoMovieEngineDefaultHumanoidRom,
   AutoMovieEngineKinematics,
   AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  IAutoMovieJointConstraint,
   IAutoMovieJointPose,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanGaze,
@@ -22,6 +20,9 @@ import { blendGazeJoint } from "./blendGazeJoint";
 import { prepareHumanGazeBones } from "./prepareHumanGazeBones";
 import { prepareHumanGazeDirection } from "./prepareHumanGazeDirection";
 import { prepareSplitHumanGaze } from "./prepareSplitHumanGaze";
+import { prepareEye } from "./prepareEye";
+import type { IEyeAim } from "./IEyeAim";
+import { addGazeTwist } from "./addGazeTwist";
 
 /**
  * The posture with its gaze on a point: trunk and head blended toward their
@@ -195,72 +196,3 @@ export function prepareHumanGazeAim(
     };
   };
 }
-
-/**
- * An eye's aim on a point within its range, in its head's frame.
- */
-function prepareEye(
-  index: number,
-  range: IAutoMovieJointConstraint,
-): (
-  bones: IAutoMovieResolvedBones,
-  headRotation: IAutoMovieQuaternion,
-  point: IAutoMovieVector3,
-  turn: number,
-) => IEyeAim {
-  return (
-    bones: IAutoMovieResolvedBones,
-    headRotation: IAutoMovieQuaternion,
-    point: IAutoMovieVector3,
-    turn: number,
-  ): IEyeAim => {
-    const d: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-      AutoMovieEngineQuaternion.rotateVector(
-        headRotation,
-        AutoMovieEngineVector3.subtract(point, bones[index]!.worldPosition),
-      ),
-    );
-    // A target behind the eye is sought on the side the gaze turns to,
-    // so one crossing straight behind does not swing the eye between its
-    // limits.
-    const seen: number = (Math.atan2(d.x, d.z) * 180) / Math.PI;
-    const toward: number =
-      Math.abs(seen) > 90 && seen * turn < 0
-        ? seen - 360 * Math.sign(seen)
-        : seen;
-    return {
-      yaw: Math.max(range.twist!.min, Math.min(range.twist!.max, toward)),
-      pitch: Math.max(
-        range.flexion!.min,
-        Math.min(
-          range.flexion!.max,
-          (Math.asin(Math.max(-1, Math.min(1, -d.y))) * 180) / Math.PI,
-        ),
-      ),
-    };
-  };
-}
-
-/**
- * An eye's aim, degrees.
- */
-interface IEyeAim {
-  yaw: number;
-  pitch: number;
-}
-
-/**
- * An axial twist added to one joint, keeping its other two angles.
- */
-function addGazeTwist(
-  joint: readonly [number, number, number] | undefined,
-  twist: number,
-): readonly [number, number, number] {
-  const base: readonly [number, number, number] = joint ?? ZERO;
-  return [base[0], base[1], base[2] + twist];
-}
-
-/**
- * The angles of a bone the record holds none for.
- */
-const ZERO: readonly [number, number, number] = [0, 0, 0];

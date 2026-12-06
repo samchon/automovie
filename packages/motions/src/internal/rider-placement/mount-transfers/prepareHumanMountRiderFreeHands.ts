@@ -1,17 +1,10 @@
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
-import type {
-  AutoMovieHumanoidBone,
-  IAutoMovieHumanLimbGoal,
-  IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieResolvedBone,
-  IAutoMovieResolvedBones,
-} from "@automovie/interface";
-
+import type { AutoMovieHumanoidBone, IAutoMovieHumanLimbGoal, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPosture, IAutoMovieResolvedBone, IAutoMovieResolvedBones } from "@automovie/interface";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
 import type { IHumanMountRiderFree } from "./HumanMountRider";
 import { prepareHumanMountedPathsWithout } from "../equestrian/HumanMountedPaths";
+import type { IWrist } from "./prepareHumanMountRiderFreeHands-operations/IWrist";
 
 /**
  * The wrists as the posture shows them, before either grip is assigned: an arm
@@ -109,16 +102,4 @@ export function prepareHumanMountRiderFreeHands(
     }
     return out;
   };
-}
-
-/**
- * A requested wrist: its bone, its side, its index and its elbow's bone.
- */
-interface IWrist {
-  bone: AutoMovieHumanoidBone;
-  left: boolean;
-  index: number;
-  elbow: AutoMovieHumanoidBone;
-  elbowIndex: number;
-  resolve: ReturnType<typeof prepareResolveHumanPosture>;
 }

@@ -4,9 +4,6 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanLimb,
-  AutoMovieHumanoidBone,
-  IAutoMovieHumanLimbGoal,
-  IAutoMovieJointPose,
   IAutoMovieMotionHumanBody,
   IAutoMoviePlantChain,
   IAutoMoviePose,
@@ -22,6 +19,8 @@ import { prepareAdmitHumanLimbPose } from "../../internal/body-kinematics/prepar
 import { prepareHumanLimbRequest } from "../../internal/limb-chain-placement/prepareHumanLimbRequest";
 import { prepareHumanLimbView } from "../../internal/limb-chain-placement/prepareHumanLimbView";
 import { preparePoseBones } from "../../internal/body-kinematics/preparePoseBones";
+import { prepareJoint } from "./prepare-read-human-limb-seed/prepareJoint";
+import { NOWHERE } from "./prepare-read-human-limb-seed/NOWHERE";
 
 /**
  * The swivel and branch of a posed limb.
@@ -73,22 +72,3 @@ export function prepareReadHumanLimbSeed(
     );
   };
 }
-
-/**
- * A bone's last record in a pose, clinical zero where it has none.
- */
-function prepareJoint(
-  bone: AutoMovieHumanoidBone,
-): (joint: IAutoMovieJointPose | undefined) => IAutoMovieJointPose {
-  return (joint: IAutoMovieJointPose | undefined): IAutoMovieJointPose =>
-    joint ?? { bone, flexion: 0, abduction: 0, twist: 0 };
-}
-
-/**
- * A goal that rides no bone, for a reading that has none: only its absent
- * attachment is read.
- */
-const NOWHERE: IAutoMovieHumanLimbGoal = {
-  point: { x: 0, y: 0, z: 0 },
-  bend: { x: 0, y: 0, z: 0 },
-};

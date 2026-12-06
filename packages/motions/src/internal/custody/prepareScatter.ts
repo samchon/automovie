@@ -3,7 +3,7 @@ import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanF
 import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
 
 import type { IScatter } from "./IScatter";
-import { ZERO } from "./ZERO";
+import { ZERO } from "../reference-frames/ZERO";
 import { defaulted } from "./defaulted";
 
 /**

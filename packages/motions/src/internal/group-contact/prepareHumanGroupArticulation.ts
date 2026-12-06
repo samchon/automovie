@@ -1,6 +1,5 @@
 import {
   AutoMovieEngineBoneIndex,
-  AutoMovieEngineMath,
   AutoMovieEngineMotionBound,
   AutoMovieEnginePhysicalRotationVector,
   AutoMovieEngineQuaternion,
@@ -18,8 +17,10 @@ import type {
 } from "@automovie/interface";
 
 import { HumanColliderBound } from "../collider-placement/bounds/HumanColliderBound";
+import type { IHumanGroupCurveRate } from "./IHumanGroupCurveRate";
 import { prepareHumanGroupCurveRate } from "./prepareHumanGroupCurveRate";
 import { prepareReadPreparedComponent } from "../prepared-track-sampling/prepareReadPreparedComponent";
+import { upperFloat64 as upper } from "./upperFloat64";
 
 /**
  * Bound posed material travel from an unweighted world-axis turn and direct
@@ -278,10 +279,6 @@ function length({ x, y, z }: IAutoMovieVector3): number {
   return upper(upper(Math.abs(x) + Math.abs(y)) + Math.abs(z));
 }
 
-function upper(value: number): number {
-  return value === 0 ? 0 : AutoMovieEngineMath.adjacentFloat64(value, true);
-}
-
 const RADIANS_PER_DEGREE: number = upper(Math.PI / 180);
 const WORLD_AXES: readonly WorldAxis[] = [0, 1, 2];
 const RIG_REFUSAL: IArticulationRefusal = {
@@ -316,7 +313,7 @@ interface ISpeed {
 }
 
 interface IAngularWriter {
-  curve: ReturnType<typeof prepareHumanGroupCurveRate>;
+  curve: IHumanGroupCurveRate;
   scale: number;
   lever: number;
 }

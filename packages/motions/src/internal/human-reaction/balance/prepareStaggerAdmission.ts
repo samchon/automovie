@@ -1,9 +1,3 @@
-import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
@@ -13,39 +7,70 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { readHumanBone } from "../../body-kinematics/readHumanBone";
 import type { IWalkFootEnd } from "../../walk-foot-contacts/IWalkFootEnd";
-import type {
-  IWalkLegCapsulesCapsule,
-} from "../../locomotion/IWalkLegCapsulesCapsule";
 import type {
   IWalkLegCapsulesPrepared,
 } from "../../locomotion/IWalkLegCapsulesPrepared";
 import type { IWalkReachGround } from "../../walking-terrain/IWalkReachGround";
+import type { IStaggerDorsalFoot } from "./IStaggerDorsalFoot";
+import type { IStaggerDorsalPlant } from "./IStaggerDorsalPlant";
+import type {
+  IStaggerRecoveryStep,
+} from "./stagger-recover/IStaggerRecoveryStep";
+import type {
+  IStaggerRecoveryFoot,
+} from "./stagger-recover/IStaggerRecoveryFoot";
+import {
+  AutoMovieEngineFilmTolerance,
+  AutoMovieEngineKinematics,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import { readHumanBone } from "../../body-kinematics/readHumanBone";
 import { WALK_REACH_EXTENSION } from "../../locomotion/WALK_REACH_EXTENSION";
-import { prepareWalkLegCapsules } from "../../locomotion/prepareWalkLegCapsules";
+import {
+  prepareWalkLegCapsules,
+} from "../../locomotion/prepareWalkLegCapsules";
 import {
   prepareWalkLegClearanceExcess,
 } from "../../locomotion/prepareWalkLegClearanceExcess";
-import { prepareWalkLegTrailing } from "../../locomotion/prepareWalkLegTrailing";
-import { prepareWalkReachGround } from "../../walking-terrain/prepareWalkReachGround";
-import { prepareWalkReachPelvis } from "../../walking-terrain/prepareWalkReachPelvis";
+import {
+  prepareWalkLegTrailing,
+} from "../../locomotion/prepareWalkLegTrailing";
+import {
+  prepareWalkReachGround,
+} from "../../walking-terrain/prepareWalkReachGround";
+import {
+  prepareWalkReachPelvis,
+} from "../../walking-terrain/prepareWalkReachPelvis";
 import { walkReachPrepareSwing } from "../../locomotion/walkReachPrepareSwing";
 import { humanFootHeading } from "../../foot-support/humanFootHeading";
 import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
-import { prepareFitHumanLegSwivel } from "../../limb-swivel/prepareFitHumanLegSwivel";
-import { preparePlaceHumanLeg } from "../../limb-chain-placement/preparePlaceHumanLeg";
-import { readStrikingEntryFeet } from "../../striking-target/readStrikingEntryFeet";
-import type { IStaggerDorsalFoot } from "./IStaggerDorsalFoot";
-import type { IStaggerDorsalPlant } from "./IStaggerDorsalPlant";
+import {
+  prepareFitHumanLegSwivel,
+} from "../../limb-swivel/prepareFitHumanLegSwivel";
+import {
+  preparePlaceHumanLeg,
+} from "../../limb-chain-placement/preparePlaceHumanLeg";
+import {
+  readStrikingEntryFeet,
+} from "../../striking-target/readStrikingEntryFeet";
 import { prepareStaggerDorsal } from "./prepareStaggerDorsal";
-import { STAGGER_SETTLING_DISTANCE } from "./stagger-bounds/STAGGER_SETTLING_DISTANCE";
+import {
+  STAGGER_SETTLING_DISTANCE,
+} from "./stagger-bounds/STAGGER_SETTLING_DISTANCE";
 import { prepareStaggerKneePole } from "./stagger-knots/prepareStaggerKneePole";
 import { readStaggerStandingFeet } from "./readStaggerStandingFeet";
 import { staggerLean } from "./staggerLean";
-import type { IStaggerRecoveryStep } from "./stagger-recover/IStaggerRecoveryStep";
-import type { IStaggerRecoveryFoot } from "./stagger-recover/IStaggerRecoveryFoot";
-import { prepareStaggerRecoveryFoot } from "./stagger-recover/prepareStaggerRecoveryFoot";
+import {
+  prepareStaggerRecoveryFoot,
+} from "./stagger-recover/prepareStaggerRecoveryFoot";
+import { prepareApart } from "./prepare-stagger-admission/prepareApart";
+import type {
+  StaggerAdmissionBendEntry,
+} from "./prepare-stagger-admission/StaggerAdmissionBendEntry";
+import type {
+  IStaggerAdmissionWalk,
+} from "./prepare-stagger-admission/IStaggerAdmissionWalk";
 
 /**
  * Prepare whether a stagger's legs hold its recovery at the given instants
@@ -306,171 +331,3 @@ export function prepareStaggerAdmission(
     };
   };
 }
-
-/**
- * Prepare whether two planted legs' capsules keep apart.
- *
- * @param poles Each leg's knee hint (`staggerKnots.prepareKneePole`).
- * @param thigh The thigh's length, metres.
- * @param shank The shank's length, metres.
- * @param capsules The bounding capsule of each leg segment, by bone.
- * @returns The reader of whether the capsules of the legs that the ground
- *   carries keep apart.
- */
-function prepareApart(
-  poles: Record<
-    AutoMovieHumanSide,
-    ReturnType<typeof prepareStaggerKneePole>
-  >,
-  thigh: number,
-  shank: number,
-  capsules: IWalkLegCapsulesPrepared["capsules"],
-): (ground: IWalkReachGround, feet: Record<AutoMovieHumanSide, IWalkFootEnd>) => boolean {
-  const thighSquared: number = thigh ** 2;
-  const lengths: number = thighSquared - shank ** 2;
-  const chains: Record<
-    AutoMovieHumanSide,
-    readonly [IWalkLegCapsulesCapsule | undefined, IWalkLegCapsulesCapsule | undefined]
-  > = {
-    left: [
-      capsules[AutoMovieEngineBoneIndex.leftUpperLeg],
-      capsules[AutoMovieEngineBoneIndex.leftLowerLeg],
-    ],
-    right: [
-      capsules[AutoMovieEngineBoneIndex.rightUpperLeg],
-      capsules[AutoMovieEngineBoneIndex.rightLowerLeg],
-    ],
-  };
-  return (ground: IWalkReachGround, feet: Record<AutoMovieHumanSide, IWalkFootEnd>): boolean => {
-    const parts: Record<AutoMovieHumanSide, IPartsItemEntry[]> = {
-      left: [],
-      right: [],
-    };
-    for (const side of ["left", "right"] as const) {
-      const hip: IAutoMovieVector3 = ground.hips[side];
-      const foot: IWalkFootEnd = feet[side];
-      const ankle: IAutoMovieVector3 = foot.ankle;
-      const d: number = Math.max(
-        1e-9,
-        AutoMovieEngineVector3.distance(hip, ankle),
-      );
-      const n: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-        AutoMovieEngineVector3.subtract(ankle, hip),
-        1 / d,
-      );
-      const x: number = Math.min(
-        thigh,
-        Math.max(-thigh, (lengths + d ** 2) / (2 * d)),
-      );
-      const pole: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-        poles[side](ground.root, ground.yaw, humanFootHeading(foot.rotation)),
-        hip,
-      );
-      const off: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-        pole,
-        AutoMovieEngineVector3.scale(n, AutoMovieEngineVector3.dot(pole, n)),
-      );
-      const size: number = AutoMovieEngineVector3.length(off);
-      const knee: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-        AutoMovieEngineVector3.add(hip, AutoMovieEngineVector3.scale(n, x)),
-        size > 1e-9
-          ? AutoMovieEngineVector3.scale(
-              off,
-              Math.sqrt(Math.max(0, thighSquared - x ** 2)) / size,
-            )
-          : { x: 0, y: 0, z: 0 },
-      );
-      const [upper, lower] = chains[side];
-      for (const [capsule, from, to] of [
-        [upper, hip, knee],
-        [lower, knee, ankle],
-      ] as const) {
-        if (capsule === undefined) return false;
-        const dir: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-          AutoMovieEngineVector3.subtract(to, from),
-        );
-        parts[side].push({
-          from: AutoMovieEngineVector3.add(
-            from,
-            AutoMovieEngineVector3.scale(dir, capsule.lo),
-          ),
-          to: AutoMovieEngineVector3.add(
-            from,
-            AutoMovieEngineVector3.scale(dir, capsule.hi),
-          ),
-          radius: capsule.radius,
-        });
-      }
-    }
-    for (const one of parts.left)
-      for (const other of parts.right)
-        if (
-          segment(one.from, one.to, other.from, other.to) <
-          one.radius + other.radius
-        )
-          return false;
-    return true;
-  };
-}
-
-/**
- * The distance between the closest points of two segments (Ericson 2005,
- * section 5.1.9).
- */
-function segment(
-  p: IAutoMovieVector3,
-  q: IAutoMovieVector3,
-  r: IAutoMovieVector3,
-  s: IAutoMovieVector3,
-): number {
-  const d1: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(q, p);
-  const d2: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(s, r);
-  const w: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(p, r);
-  const a: number = AutoMovieEngineVector3.dot(d1, d1);
-  const e: number = AutoMovieEngineVector3.dot(d2, d2);
-  const f: number = AutoMovieEngineVector3.dot(d2, w);
-  const c: number = AutoMovieEngineVector3.dot(d1, w);
-  const b: number = AutoMovieEngineVector3.dot(d1, d2);
-  const denom: number = a * e - b * b;
-  let u: number =
-    a > 1e-12 && denom > 1e-12
-      ? Math.min(1, Math.max(0, (b * f - c * e) / denom))
-      : 0;
-  let v: number = e > 1e-12 ? (b * u + f) / e : 0;
-  if (v < 0) {
-    v = 0;
-    u = a > 1e-12 ? Math.min(1, Math.max(0, -c / a)) : 0;
-  } else if (v > 1) {
-    v = 1;
-    u = a > 1e-12 ? Math.min(1, Math.max(0, (b - c) / a)) : 0;
-  }
-  return AutoMovieEngineVector3.distance(
-    AutoMovieEngineVector3.add(p, AutoMovieEngineVector3.scale(d1, u)),
-    AutoMovieEngineVector3.add(r, AutoMovieEngineVector3.scale(d2, v)),
-  );
-}
-
-/**
- * The record of `IPartsItemEntry`'s site.
- */
-type IPartsItemEntry = {
-  from: IAutoMovieVector3;
-  to: IAutoMovieVector3;
-  radius: number;
-};
-
-/**
- * The alternatives of `StaggerAdmissionBendEntry`'s site.
- */
-type StaggerAdmissionBendEntry = "pitch" | "roll";
-
-/**
- * The record of `IStaggerAdmissionWalk`'s site.
- */
-type IStaggerAdmissionWalk = {
-  steps: readonly IStaggerRecoveryStep[];
-  trajectory: (t: number) => IAutoMovieVector3;
-  pressure: (t: number) => IAutoMovieVector3;
-  extrapolated: (t: number) => IAutoMovieVector3;
-  centre: IAutoMovieVector3;
-};

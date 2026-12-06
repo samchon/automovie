@@ -8,28 +8,41 @@ import type {
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
-import { AutoMovieMotionHumanFlight } from "../../authoring/AutoMovieMotionHumanFlight";
-import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
-import { AutoMovieMotionHumanGuard } from "../../authoring/AutoMovieMotionHumanGuard";
-import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanStep } from "../../authoring/AutoMovieMotionHumanStep";
-import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
-import { AutoMovieMotionHumanWeapon } from "../../authoring/AutoMovieMotionHumanWeapon";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import {
+  AutoMovieMotionHumanAuthoring,
+} from "../../authoring/AutoMovieMotionHumanAuthoring";
+import {
+  AutoMovieMotionHumanBase,
+} from "../../authoring/AutoMovieMotionHumanBase";
+import {
+  AutoMovieMotionHumanCut,
+} from "../../authoring/AutoMovieMotionHumanCut";
+import {
+  AutoMovieMotionHumanFlight,
+} from "../../authoring/AutoMovieMotionHumanFlight";
+import {
+  AutoMovieMotionHumanFrame,
+} from "../../authoring/AutoMovieMotionHumanFrame";
+import {
+  AutoMovieMotionHumanGuard,
+} from "../../authoring/AutoMovieMotionHumanGuard";
+import {
+  AutoMovieMotionHumanPhases,
+} from "../../authoring/AutoMovieMotionHumanPhases";
+import {
+  AutoMovieMotionHumanStep,
+} from "../../authoring/AutoMovieMotionHumanStep";
+import {
+  AutoMovieMotionHumanVariation,
+} from "../../authoring/AutoMovieMotionHumanVariation";
+import {
+  AutoMovieMotionHumanWeapon,
+} from "../../authoring/AutoMovieMotionHumanWeapon";
+import {
+  AutoMovieMotionHumanRefusal,
+} from "../../law/AutoMovieMotionHumanRefusal";
 import { STRIKING_RANGES } from "./STRIKING_RANGES";
-
-const FOOT_TURN: Readonly<Record<IAutoMovieMotionHumanFootStrike.Technique, number>> = {
-  side: 90,
-  back: 180,
-  hook: 0,
-  crescent: 0,
-  axe: 0,
-  stomp: 0,
-  sweep: 0,
-};
+import { FOOT_TURN } from "./prepare-human-foot-strike/FOOT_TURN";
 
 /** Prepares the chosen staged foot action with its contact phase. */
 export function prepareHumanFootStrike(

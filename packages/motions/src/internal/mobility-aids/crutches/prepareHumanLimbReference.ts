@@ -1,13 +1,6 @@
-import type {
-  AutoMovieHumanLimb,
-  AutoMovieHumanoidBone,
-  IAutoMovieHumanLimbReference,
-  IAutoMovieJointPose,
-  IAutoMoviePlantChain,
-  IAutoMoviePose,
-} from "@automovie/interface";
-
+import type { AutoMovieHumanLimb, IAutoMovieHumanLimbReference, IAutoMoviePlantChain, IAutoMoviePose } from "@automovie/interface";
 import { humanLimbChain } from "../../limb-chain-placement/humanLimbChain";
+import { prepareRead } from "./prepareHumanLimbReference-operations/prepareRead";
 
 /**
  * A limb's reference solution read off a pose: the clinical angles of its
@@ -30,18 +23,4 @@ export function prepareHumanLimbReference(
     upper: upper(pose),
     lower: lower(pose),
   });
-}
-
-/**
- * A bone's clinical angles in a pose, clinical zero where it has no record.
- */
-function prepareRead(
-  bone: AutoMovieHumanoidBone,
-): (pose: IAutoMoviePose) => readonly [number, number, number] {
-  return (pose: IAutoMoviePose): readonly [number, number, number] => {
-    const joint: IAutoMovieJointPose | undefined = pose.joints.find(
-      (j: IAutoMovieJointPose): boolean => j.bone === bone,
-    );
-    return [joint?.flexion ?? 0, joint?.abduction ?? 0, joint?.twist ?? 0];
-  };
 }

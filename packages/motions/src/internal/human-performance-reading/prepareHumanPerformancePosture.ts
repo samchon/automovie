@@ -1,6 +1,5 @@
 import type {
   AutoMovieMotionHumanChannel,
-  IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanSegment,
 } from "@automovie/interface";
@@ -9,6 +8,7 @@ import type { HumanPerformanceFrameReader } from "./HumanPerformanceFrameReader"
 import type { HumanReadRefusalAxis } from "./HumanReadRefusalAxis";
 import { prepareAvailableHumanPerformanceFrame } from "./prepareAvailableHumanPerformanceFrame";
 import { prepareMissingHumanPerformanceRead } from "./prepareMissingHumanPerformanceRead";
+import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 
 /**
  * A person's active posture at a film second, before layers: the posture the
@@ -21,7 +21,7 @@ import { prepareMissingHumanPerformanceRead } from "./prepareMissingHumanPerform
  * Returns: The reader of the posture on the channels given, all when absent.
  */
 export function prepareHumanPerformancePosture(
-  self: IAutoMovieMotionHumanPerformanceState,
+  self: IHumanPerformanceState,
   subject: string,
   axis?: HumanReadRefusalAxis,
   met?: number,

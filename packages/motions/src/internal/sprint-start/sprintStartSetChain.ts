@@ -2,6 +2,7 @@ import type { ISprintSetChainPoint } from "./ISprintSetChainPoint";
 
 import type { ISprintSetChainProps } from "./ISprintSetChainProps";
 import type { ISprintSetChain } from "./ISprintSetChain";
+import type { ISprintSetChainMiss } from "./ISprintSetChainMiss";
 
 /**
  * Solve the sagittal support chain of the front leg and the trunk.
@@ -16,15 +17,35 @@ import type { ISprintSetChain } from "./ISprintSetChain";
 export function sprintStartSetChain(
   props: ISprintSetChainProps,
 ): ISprintSetChain | undefined {
+  // A unit direction turned counterclockwise in the plane (toward up from
+  // along) by `angle` radians.
+  function prepareTurn(
+    angle: number,
+  ): (d: ISprintSetChainPoint) => ISprintSetChainPoint {
+    const c: number = Math.cos(angle);
+    const s: number = Math.sin(angle);
+    return (d: ISprintSetChainPoint): ISprintSetChainPoint => ({
+      u: d.u * c - d.v * s,
+      v: d.u * s + d.v * c,
+    });
+  }
+  // The point `length` along a unit direction from `from`.
+  function at(
+    from: ISprintSetChainPoint,
+    d: ISprintSetChainPoint,
+    length: number,
+  ): ISprintSetChainPoint {
+    return { u: from.u + d.u * length, v: from.v + d.v * length };
+  }
   const knee: number = (props.knee * Math.PI) / 180;
   const hip: number = (props.hip * Math.PI) / 180;
-  const raiseKnee = prepareTurn(knee);
-  const lowerKnee = prepareTurn(-knee);
-  const turnHip = prepareTurn(hip);
-  const turnBack = prepareTurn(-hip);
+  const raiseKnee: ReturnType<typeof prepareTurn> = prepareTurn(knee);
+  const lowerKnee: ReturnType<typeof prepareTurn> = prepareTurn(-knee);
+  const turnHip: ReturnType<typeof prepareTurn> = prepareTurn(hip);
+  const turnBack: ReturnType<typeof prepareTurn> = prepareTurn(-hip);
 
   // The chain at an elevation of the shank above the run's heading.
-  function placed(elevation: number): ISprintSetChain & IOfNext {
+  function placed(elevation: number): ISprintSetChainMiss {
     const k: ISprintSetChainPoint = {
       u: props.ankle.u + props.shank * Math.cos(elevation),
       v: props.ankle.v + props.shank * Math.sin(elevation),
@@ -35,10 +56,9 @@ export function sprintStartSetChain(
       u: (props.ankle.u - k.u) / props.shank,
       v: (props.ankle.v - k.v) / props.shank,
     };
-    const h: ISprintSetChainPoint = higher(
-      at(k, raiseKnee(down), props.thigh),
-      at(k, lowerKnee(down), props.thigh),
-    );
+    const raised: ISprintSetChainPoint = at(k, raiseKnee(down), props.thigh);
+    const lowered: ISprintSetChainPoint = at(k, lowerKnee(down), props.thigh);
+    const h: ISprintSetChainPoint = raised.v >= lowered.v ? raised : lowered;
     // The trunk turned from the hip-to-knee direction by the hip's angle,
     // to the side that puts the shoulders ahead.
     const thigh: ISprintSetChainPoint = {
@@ -61,9 +81,9 @@ export function sprintStartSetChain(
 
   // The elevations are bracketed a degree apart.
   const STEP: number = Math.PI / 180;
-  let last: ISprintSetChain & IOfNext = placed(STEP);
+  let last: ISprintSetChainMiss = placed(STEP);
   for (let e: number = 2 * STEP; e < Math.PI / 2; e += STEP) {
-    const next: ISprintSetChain & IOfNext = placed(e);
+    const next: ISprintSetChainMiss = placed(e);
     if (Math.sign(next.miss) !== Math.sign(last.miss)) {
       let low: number = e - STEP;
       let high: number = e;
@@ -86,41 +106,3 @@ export function sprintStartSetChain(
   }
   return best;
 }
-
-/**
- * A unit direction turned counterclockwise in the plane (toward up from along)
- * by `angle` radians.
- */
-function prepareTurn(
-  angle: number,
-): (d: ISprintSetChainPoint) => ISprintSetChainPoint {
-  const c: number = Math.cos(angle);
-  const s: number = Math.sin(angle);
-  return (d) => ({ u: d.u * c - d.v * s, v: d.u * s + d.v * c });
-}
-
-/**
- * The point `length` along a unit direction from `from`.
- */
-function at(
-  from: ISprintSetChainPoint,
-  d: ISprintSetChainPoint,
-  length: number,
-): ISprintSetChainPoint {
-  return { u: from.u + d.u * length, v: from.v + d.v * length };
-}
-
-/**
- * The higher of two points.
- */
-function higher(
-  a: ISprintSetChainPoint,
-  b: ISprintSetChainPoint,
-): ISprintSetChainPoint {
-  return a.v >= b.v ? a : b;
-}
-
-/**
- * The record of `IOfNext`'s site.
- */
-type IOfNext = { miss: number };

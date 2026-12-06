@@ -7,6 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IOverheadSweep } from "./IOverheadSweep";
+import { ORIGIN } from "../../reference-frames/ORIGIN";
 
 /** Bind the stationary shape pairs and the sweep radius about the prop origin. */
 export function prepareHumanOverHeadClearance(
@@ -26,7 +27,7 @@ export function prepareHumanOverHeadClearance(
   );
   const radius: number = Math.max(0, ...shapes.map((shape): number => {
     const { min, max }: IAutoMoviePhysicalShapeBounds.IResult =
-      AutoMovieEnginePhysics.preparePhysicalShapeBounds(shape)(IDENTITY);
+      AutoMovieEnginePhysics.preparePhysicalShapeBounds(shape)(ORIGIN);
     return Math.hypot(
       Math.max(Math.abs(min.x), Math.abs(max.x)),
       Math.max(Math.abs(min.y), Math.abs(max.y)),
@@ -42,8 +43,3 @@ export function prepareHumanOverHeadClearance(
     radius: (): number => radius,
   };
 }
-
-const IDENTITY: IAutoMovieRigidTransform = {
-  position: { x: 0, y: 0, z: 0 },
-  rotation: { x: 0, y: 0, z: 0, w: 1 },
-};

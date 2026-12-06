@@ -5,7 +5,17 @@ import {
   AutoMovieEngineMotionSampling,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
-import type { AutoMovieHumanLimb, AutoMovieHumanSide, AutoMovieMotionHumanChannel, IAutoMovieHumanLimbGoal, IAutoMovieMotionHumanFoot, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanResolveHumanPosture, IAutoMovieQuaternion, IAutoMovieResolvedBones, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  AutoMovieMotionHumanChannel,
+  IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionHumanFoot,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanResolveHumanPosture,
+  IAutoMovieQuaternion,
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { WALK_LEG_ANKLE } from "../locomotion/WALK_LEG_ANKLE";
 import { WALK_LEG_PLANTAR } from "../locomotion/WALK_LEG_PLANTAR";
@@ -14,7 +24,6 @@ import {
 } from "../locomotion/prepareWalkLegAnkleRange";
 import { prepareWalkLegLean } from "../locomotion/prepareWalkLegLean";
 import { HumanFootRotation } from "../foot-support/HumanFootRotation";
-import type { IHumanPoseBones } from "./IHumanPoseBones";
 import { humanFootHeading } from "../foot-support/humanFootHeading";
 import { humanFootHeadingPitch } from "../foot-support/humanFootHeadingPitch";
 import { humanFootPitch } from "../foot-support/humanFootPitch";
@@ -28,6 +37,10 @@ import type { IPrepared as IStepOverSwingPrepared } from "./step-over-swing/IPre
 import type { IPlan as IStepOverPathPlan } from "../foot-support/step-over-path/IPlan";
 import type { Swing as StepOverSwingSwing } from "./step-over-swing/Swing";
 import { LeadClearanceRefusal } from "./step-over-swing/LeadClearanceRefusal";
+import type { ILeg } from "./step-over-swing/ILeg";
+import type { ISwingAttitude } from "./step-over-swing/ISwingAttitude";
+import type { IClearance } from "./step-over-swing/IClearance";
+import { LEAD_CLEARANCE_PASSES } from "./step-over-swing/LEAD_CLEARANCE_PASSES";
 
 /**
  * The free foot during a step over, from the hips lowered to its supports.
@@ -317,39 +330,4 @@ export function stepOverSwing(
       return corrected;
     };
   }
-}
-
-/**
- * The lead ankle and its articulated sole are corrected together at a key.
- * Unlike the three-pass flat-foot rocker, obstacle callbacks also read the
- * changed fore and aft world locations against the kerb ramps. Bound this
- * extra coupling and check the displayed sole against the rigid allowance
- * after the last effective correction.
- */
-const LEAD_CLEARANCE_PASSES: number = 16;
-
-/** A swinging leg's timing and sole observation. */
-interface ILeg {
-  side: AutoMovieHumanSide;
-  start: number;
-  end: number;
-  limb: AutoMovieHumanLimb;
-  landing: (t: number) => number;
-  resolve: ReturnType<typeof prepareResolveHumanPosture>;
-  sockets: ReturnType<typeof prepareHumanFootSockets>;
-  observe: IHumanPoseBones;
-  needed: IStepOverPathPlan["needed"][AutoMovieHumanSide];
-}
-
-/** The ankle attitude and the extension of the articulated toe. */
-interface ISwingAttitude {
-  rotation: IAutoMovieQuaternion;
-  pitch: number;
-  extension: number;
-}
-
-/** Largest displayed sole deficit and its trailing-foot escape along the ramp. */
-interface IClearance {
-  deficit: number;
-  ahead: number;
 }

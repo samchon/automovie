@@ -18,6 +18,7 @@ import type { IHumanFitBalanceRider } from "./IHumanFitBalanceRider";
 import { prepareHumanFitBalanceCentre } from "./prepareHumanFitBalanceCentre";
 import { prepareHumanFitBalanceDistance } from "./prepareHumanFitBalanceDistance";
 import { prepareReadHumanFoot } from "../../foot-support/prepareReadHumanFoot";
+import type { IOf } from "./prepare-human-fit-balance/IOf";
 
 /**
  * The balance of a posed body.
@@ -84,5 +85,3 @@ export function prepareHumanFitBalance(
   };
   };
 }
-
-type IOf = { x: number; z: number };

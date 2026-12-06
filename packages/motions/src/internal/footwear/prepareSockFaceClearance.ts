@@ -16,6 +16,7 @@ import type { ISockFaceProbe } from "./ISockFaceProbe";
 import type { ISockObservedSolid } from "./ISockObservedSolid";
 import type { SockFaceClearance } from "./SockFaceClearance";
 import { sockFaceBoundsGap } from "./sockFaceBoundsGap";
+import { ORIGIN } from "../reference-frames/ORIGIN";
 
 /** Half the film's refinement, the face's padding on each side. */
 const THICKNESS: number = AutoMovieEngineFilmTolerance.REFINEMENT / 2;
@@ -29,12 +30,6 @@ const PADDING_AXES: readonly IAutoMovieVector3[] = [
   { x: 0, y: THICKNESS, z: 0 },
   { x: 0, y: 0, z: THICKNESS },
 ];
-
-/** The identity placement of the swept face's own collider. */
-const IDENTITY: IAutoMovieRigidTransform = {
-  position: { x: 0, y: 0, z: 0 },
-  rotation: { x: 0, y: 0, z: 0, w: 1 },
-};
 
 /**
  * Read exact signed contact between a limb solid and one swept sock face,
@@ -54,7 +49,7 @@ export function prepareSockFaceClearance(
   const position: IAutoMovieVector3 = AutoMovieEngineVector3.mean(endpoints);
   const pose: IAutoMovieRigidTransform = {
     position,
-    rotation: IDENTITY.rotation,
+    rotation: ORIGIN.rotation,
   };
   // Translate and pad the extrema in the exact order used for the vertices.
   // Each component operation is monotone, so this encloses the whole cloud.
@@ -138,7 +133,7 @@ function prepareSweptFace(
       id: "sock-face",
       material: "cloth",
       kind: "hull",
-      transform: IDENTITY,
+      transform: ORIGIN,
       points: hull.vertices,
       hull: { ...hull, buried: 0 },
     });

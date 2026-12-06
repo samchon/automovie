@@ -9,6 +9,8 @@ import { hasDirectHumanDisplay } from "../human-performance-reading/display/hasD
 import { preparePosedHumanFrame } from "./preparePosedHumanFrame";
 import { prepareProjectedHumanFrame } from "./prepareProjectedHumanFrame";
 import { prepareReadHumanDisplay } from "./prepareReadHumanDisplay";
+import type { IDisplayBinding } from "./prepare-read-authored-human-display/IDisplayBinding";
+import type { IHeldDisplay } from "./prepare-read-authored-human-display/IHeldDisplay";
 
 /**
  * Read a settled display through each directly shown action's projected sample,
@@ -87,17 +89,4 @@ export function prepareReadAuthoredHumanDisplay<Sample>(
     binding.held[first === undefined ? 0 : 1] = value;
     return copy(value.sample);
   });
-}
-
-interface IDisplayBinding<Sample> {
-  readonly read: IAutoMovieMotionHumanComposed["read"];
-  readonly representative: IAutoMovieMotionHumanComposed["representative"];
-  readonly sample: (t: number) => Sample;
-  // An action can retain the still opening and its own held endpoint.
-  readonly held: [IHeldDisplay<Sample> | undefined, IHeldDisplay<Sample> | undefined];
-}
-
-interface IHeldDisplay<Sample> {
-  readonly time: number;
-  readonly sample: Sample;
 }

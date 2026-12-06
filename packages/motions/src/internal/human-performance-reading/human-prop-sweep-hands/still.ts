@@ -1,5 +1,6 @@
 import type { IAutoMovieMotionHumanPerformanceState, IAutoMovieMotionHumanProp, IAutoMovieRigidTransform, IAutoMovieMotionHumanTether } from "@automovie/interface";
 import { prepareHumanPerformanceProp } from "../prepareHumanPerformanceProp";
+import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
 
 /**
  * A prop's frame when it stands still over a sweep: nothing moves it by
@@ -8,7 +9,7 @@ import { prepareHumanPerformanceProp } from "../prepareHumanPerformanceProp";
  * it may move.
  */
 export function still(
-  self: IAutoMovieMotionHumanPerformanceState,
+  self: IHumanPerformanceState,
   prop: IAutoMovieMotionHumanProp,
   grips: readonly IAutoMovieMotionHumanPerformanceState.IGrip[],
   start: number,

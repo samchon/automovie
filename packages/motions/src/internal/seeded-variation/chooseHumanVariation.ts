@@ -13,7 +13,7 @@ export function chooseHumanVariation(
   if (
     props.options.length === 0 ||
     props.options.some(
-      (o: IAutoMovieMotionHumanVariation.IOption): boolean => !(o.weight > 0),
+      (o: IAutoMovieMotionHumanVariation.IOption): boolean => o.weight <= 0,
     )
   )
     throw new AutoMovieMotionHumanRefusal({

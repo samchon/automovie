@@ -1,41 +1,8 @@
-import {
-  AutoMovieEngineKeyframeSearch,
-  AutoMovieEngineMotionProfile,
-  AutoMovieEngineMotionSampling,
-} from "@automovie/engine";
-import type {
-  IAutoMovieMotionEntityPlan,
-  IAutoMovieMotionFixture,
-  IAutoMovieMotionPose,
-  IAutoMovieMotionProfile,
-  IAutoMovieRigidTransform,
-} from "@automovie/interface";
-import {
-  admitFixtureRange,
-  admitFixtureLanding,
-  admitFixturePrismaticJoint,
-  admitFixtureSlide,
-} from "../fixtureAdmission";
-
-/** A close or open command on the elevator's clock. */
-interface IDoorMove {
-  start: number;
-  opening: boolean;
-}
-
-/**
- * A door's share of the way from one state to the other over its time, held
- * outside it, on the minimum-jerk profile (Flash and Hogan 1985).
- */
-function prepareDoorShare(
-  duration: number,
-): (start: number, t: number) => number {
-  const {
-    share,
-  }: ReturnType<typeof AutoMovieEngineMotionSampling.prepareMinimumJerk> =
-    AutoMovieEngineMotionSampling.prepareMinimumJerk();
-  return (start: number, t: number): number => share((t - start) / duration);
-}
+import { AutoMovieEngineKeyframeSearch, AutoMovieEngineMotionProfile } from "@automovie/engine";
+import type { IAutoMovieMotionEntityPlan, IAutoMovieMotionFixture, IAutoMovieMotionPose, IAutoMovieMotionProfile, IAutoMovieRigidTransform } from "@automovie/interface";
+import { admitFixtureRange, admitFixtureLanding, admitFixturePrismaticJoint, admitFixtureSlide } from "../fixtureAdmission";
+import type { IDoorMove } from "./elevator-operations/IDoorMove";
+import { prepareDoorShare } from "./elevator-operations/prepareDoorShare";
 
 /** Ride an elevator through its trips. */
 export function elevator<Link extends string>(

@@ -3,9 +3,7 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMoviePose,
 } from "@automovie/interface";
-import {
-  humanPostureHeadingAngles,
-} from "../body-kinematics/humanPostureHeadingAngles";
+import { displayedFrame } from "./read-floor-entry-posture/displayedFrame";
 
 /**
  * The posture the entry displays, written by its joint angles alone: its
@@ -26,26 +24,4 @@ export function readFloorEntryPosture(
       joint.twist ?? 0,
     ];
   return { ...displayedFrame(context), joints, limbs: {} };
-}
-
-/**
- * Read the original displayed root/heading without copying unrelated joints
- * for a reference-only observation.
- */
-function displayedFrame(
-  context: Pick<IAutoMovieMotionHumanActionContext, "entry">,
-): Pick<IAutoMovieMotionHumanPosture, "root" | "yaw" | "pitch" | "roll"> {
-  const pose: IAutoMoviePose = context.entry.pose;
-  const posture: IAutoMovieMotionHumanPosture = context.entry.posture;
-  return pose.root === undefined || pose.root === null
-    ? {
-        root: posture.root,
-        yaw: posture.yaw,
-        pitch: posture.pitch,
-        roll: posture.roll,
-      }
-    : {
-        root: pose.root.translation,
-        ...humanPostureHeadingAngles(pose.root.rotation),
-      };
 }

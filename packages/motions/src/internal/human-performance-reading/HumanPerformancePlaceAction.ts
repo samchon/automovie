@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanPlacedAction,
 } from "@automovie/interface";
 
@@ -7,6 +6,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import {
   findHumanAnchor,
 } from "../action-placement";
+import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 
 /**
  * An action's reader of the anchored actions placed before it
@@ -20,7 +20,7 @@ import {
  * composition.
  */
 export function HumanPerformancePlaceAction(
-  self: IAutoMovieMotionHumanPerformanceState,
+  self: IHumanPerformanceState,
   named: (id: string, otherwise: string) => string,
 ): (anchor: string) => IAutoMovieMotionHumanPlacedAction {
   return (anchor: string): IAutoMovieMotionHumanPlacedAction => {

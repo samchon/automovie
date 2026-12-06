@@ -1,7 +1,3 @@
-import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
 import type {
   AutoMovieHumanLimb,
   AutoMovieHumanSide,
@@ -10,10 +6,11 @@ import type {
   IAutoMovieMotionHumanPreparedWeapon,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
 import type { HumanWeaponGirthGirthRadii } from "./HumanWeaponGirthGirthRadii";
 import { humanWeaponGirthArmRadii } from "./humanWeaponGirthArmRadii";
 import { humanWeaponGirthLegRadii } from "./humanWeaponGirthLegRadii";
+import { rest } from "./human-weapon-segments/rest";
+import { fist } from "./human-weapon-segments/fist";
 
 /**
  * A striking limb's three tapered capsules as prepared weapons, each on its own
@@ -103,32 +100,4 @@ export function humanWeaponSegments(
         body.surfaces.sockets.ballRight.point,
       );
   }
-}
-
-/**
- * Where a bone rests in its parent's frame.
- */
-function rest(
-  body: IAutoMovieMotionHumanBody,
-  bone: AutoMovieHumanoidBone,
-): IAutoMovieVector3 {
-  return body.bones[AutoMovieEngineBoneIndex[bone]]!.rest.translation;
-}
-
-/**
- * A fist's axis end in the hand's frame: one forearm radius behind the knuckles.
- */
-function fist(
-  body: IAutoMovieMotionHumanBody,
-  side: AutoMovieHumanSide,
-): IAutoMovieVector3 {
-  const reach: IAutoMovieVector3 =
-    side === "left"
-      ? body.surfaces.sockets.fistLeft.point
-      : body.surfaces.sockets.fistRight.point;
-  const length: number = AutoMovieEngineVector3.length(reach);
-  return AutoMovieEngineVector3.scale(
-    reach,
-    Math.max(0, length - body.measure.forearmRadius) / Math.max(1e-9, length),
-  );
 }

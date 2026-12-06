@@ -1,6 +1,7 @@
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanArmClearance,
+  IAutoMovieMotionHumanColliders,
 } from "@automovie/interface";
 import type { ISite as IHumanArmTrajectoryModelSite } from "../human-arm-trajectory-model/ISite";
 import type { IRest as IHumanArmTrajectoryModelRest } from "../human-arm-trajectory-model/IRest";
@@ -62,4 +63,10 @@ export type IProblemArmsItem = {
    * objective's (`HumanArmTrajectoryModel.IContext.anchor`); none when absent.
    */
   anchor?: IAutoMovieMotionHumanArmClearance.IArm;
+
+  /**
+   * The object its hand holds over the problem, in the hand's frame
+   * (`HumanArmTrajectory.IArm.held`); nothing is held when absent.
+   */
+  held?: IAutoMovieMotionHumanColliders.IFramed;
 };

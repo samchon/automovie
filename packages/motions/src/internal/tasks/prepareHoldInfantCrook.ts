@@ -9,7 +9,7 @@ import type {
 } from "@automovie/interface";
 import type { Lying as HoldInfantCrookLying } from "./hold-infant-crook/Lying";
 import type { ICrook as IHoldInfantCrookCrook } from "./hold-infant-crook/ICrook";
-import { UP as HOLD_INFANT_CROOK_DATA_UP } from "./hold-infant-crook-data/UP";
+import { UP } from "../reference-frames/UP";
 import { FLEXION as HOLD_INFANT_CROOK_DATA_FLEXION } from "./hold-infant-crook-data/FLEXION";
 import { ACROSS as HOLD_INFANT_CROOK_DATA_ACROSS } from "./hold-infant-crook-data/ACROSS";
 import { RISE as HOLD_INFANT_CROOK_RISE } from "./hold-infant-crook/RISE";
@@ -51,7 +51,7 @@ export function prepareHoldInfantCrook(
     return (degrees * Math.PI) / 180;
   }
   const hangs: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-    HOLD_INFANT_CROOK_DATA_UP,
+    UP,
     -Math.cos(radians(HOLD_INFANT_CROOK_DATA_FLEXION)),
   );
   const flexed: number = Math.sin(radians(HOLD_INFANT_CROOK_DATA_FLEXION));
@@ -60,7 +60,7 @@ export function prepareHoldInfantCrook(
   const ahead: number = Math.sin(radians(HOLD_INFANT_CROOK_DATA_ACROSS));
   const along: number = Math.cos(radians(HOLD_INFANT_CROOK_RISE[hold]));
   const risen: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-    HOLD_INFANT_CROOK_DATA_UP,
+    UP,
     -Math.sin(radians(HOLD_INFANT_CROOK_RISE[hold])),
   );
   const forearm: number = length(lower, wristBone);

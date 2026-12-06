@@ -1,22 +1,36 @@
-import { AutoMovieEngineMath, AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { prepareStaggerPendulumTrajectories } from "../prepareStaggerPendulumTrajectories";
-import { prepareStaggerTransfer } from "../prepareStaggerTransfer";
-import { prepareNearestStaggerBearing } from "../stagger-nearest/prepareNearestStaggerBearing";
-import type { IStaggerPendulumEntry } from "../stagger-pendulum-entry/IStaggerPendulumEntry";
-import type { IStaggerRecoveryPhase } from "../stagger-recover/IStaggerRecoveryPhase";
-import type { IStaggerRecoveryPhaseState } from "../stagger-recover/IStaggerRecoveryPhaseState";
-import type { IStaggerRecoveryState } from "../stagger-recover/IStaggerRecoveryState";
+import type {
+  IStaggerPendulumEntry,
+} from "../stagger-pendulum-entry/IStaggerPendulumEntry";
+import type {
+  IStaggerRecoveryPhase,
+} from "../stagger-recover/IStaggerRecoveryPhase";
+import type {
+  IStaggerRecoveryPhaseState,
+} from "../stagger-recover/IStaggerRecoveryPhaseState";
+import type {
+  IStaggerRecoveryState,
+} from "../stagger-recover/IStaggerRecoveryState";
 import type {
   IStaggerRecoveryTrajectories,
 } from "../stagger-recover/IStaggerRecoveryTrajectories";
 import type { OfEntryItem } from "./OfEntryItem";
 import type { StaggerPendulum } from "../StaggerPendulum";
+import { AutoMovieEngineMath, AutoMovieEngineVector3 } from "@automovie/engine";
+import {
+  prepareStaggerPendulumTrajectories,
+} from "../prepareStaggerPendulumTrajectories";
+import { prepareStaggerTransfer } from "../prepareStaggerTransfer";
+import {
+  prepareNearestStaggerBearing,
+} from "../stagger-nearest/prepareNearestStaggerBearing";
 import { projectStaggerVectorToFloor } from "./projectStaggerVectorToFloor";
+import { FIXED } from "./prepare-stagger-pendulum/FIXED";
+import { PASSES } from "./prepare-stagger-pendulum/PASSES";
 
 /**
  * Prepare one push's pendulum on its entry's fixed geometry.
@@ -267,16 +281,3 @@ export function prepareStaggerPendulum(
     bound,
   };
 }
-
-/**
- * How near, metres, a weight shift's end comes to its fixed point
- * (`transfer`): a nanometre, far under any displayed length.
- */
-const FIXED: number = 1e-9;
-
-/**
- * The most passes of a weight shift's fixed point (`transfer`): at a
- * contraction under 0.3 a pass, 64 passes leave 3e-34 of the first error, so
- * the bound only guards a degenerate span.
- */
-const PASSES: number = 64;

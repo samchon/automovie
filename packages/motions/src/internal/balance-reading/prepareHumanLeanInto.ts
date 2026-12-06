@@ -1,17 +1,5 @@
-import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
-import type {
-  AutoMovieHumanoidBone,
-  IAutoMovieHumanLimbGoal,
-  IAutoMovieMotionClock,
-  IAutoMovieMotionHumanLeanInto,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanPrimitive,
-  IAutoMovieMotionHumanReach,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import { AutoMovieEngineVector3 } from "@automovie/engine";
+import type { IAutoMovieHumanLimbGoal, IAutoMovieMotionClock, IAutoMovieMotionHumanLeanInto, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanPrimitive, IAutoMovieMotionHumanReach, IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareLowerHumanPosture } from "../body-kinematics/prepareLowerHumanPosture";
@@ -21,6 +9,12 @@ import { prepareCheckHumanReach } from "../reach-placement/prepareCheckHumanReac
 import { prepareHumanBalanceOffset } from "./prepareHumanBalanceOffset";
 import { prepareHumanBalanceShift } from "./prepareHumanBalanceShift";
 import { prepareHumanTrunkPoseTip } from "../trunk-pose/prepareHumanTrunkPoseTip";
+import type { ILeanIntoProps } from "./ILeanIntoProps";
+import type { IPreparedUpright } from "./IPreparedUpright";
+import { prepareSameStanding } from "./prepareSameStanding";
+import { samePoint } from "./samePoint";
+import { magnitude } from "./magnitude";
+import type { IPitchReach } from "./IPitchReach";
 
 /*
  * The lean of a standing body into a hand's work that lies beyond its standing
@@ -256,7 +250,7 @@ export function prepareHumanLeanInto(
           magnitude(last),
           magnitude(reach.root),
         );
-      if (!(farthest + allowance < share * reach.length)) return undefined;
+      if (farthest + allowance >= share * reach.length) return undefined;
 
       // The still base borrows its entry posture. Keep the admitted result
       // only while its inputs match, including edits made through that object.
@@ -275,96 +269,4 @@ export function prepareHumanLeanInto(
           : undefined;
     }
   };
-}
-
-/**
- * A displayed wrist can read its action second. A linear wrist additionally
- * declares a posture-independent world translation and its borrowed inputs.
- */
-interface ILeanIntoProps extends IAutoMovieMotionHumanLeanInto.IProps {
-  wrist: (
-    posture: IAutoMovieMotionHumanPosture,
-    ratio: number,
-    t?: number,
-  ) => IAutoMovieVector3;
-  linearWrist?: {
-    readonly origin: IAutoMovieVector3;
-    readonly travel: number | undefined;
-  };
-}
-
-/** Write the prepared unleaned posture while its fixed reach still applies. */
-type IPreparedUpright = (
-  posture: IAutoMovieMotionHumanPosture,
-) => IAutoMovieMotionHumanPosture | undefined;
-
-/** Prepare the values that zero-tip reach and foot lowering read. */
-function prepareSameStanding(
-  body: IAutoMovieMotionHumanLeanInto.IProps["body"],
-  shoulder: "leftUpperArm" | "rightUpperArm",
-  standing: IAutoMovieMotionHumanPosture,
-): (posture: IAutoMovieMotionHumanPosture) => boolean {
-  const { yaw, pitch, roll }: IAutoMovieMotionHumanPosture = standing;
-  const root: IAutoMovieVector3 = { ...standing.root };
-  const left: IAutoMovieVector3 | undefined = plant(standing.limbs.leftLeg);
-  const right: IAutoMovieVector3 | undefined = plant(standing.limbs.rightLeg);
-  const leftPoint: IAutoMovieVector3 | undefined =
-    left === undefined ? undefined : { ...left };
-  const rightPoint: IAutoMovieVector3 | undefined =
-    right === undefined ? undefined : { ...right };
-  const bones = new Set<AutoMovieHumanoidBone>(["hips"]);
-  for (
-    let bone: AutoMovieHumanoidBone | null | undefined = shoulder;
-    bone !== null && bone !== undefined;
-    bone = body.bones[AutoMovieEngineBoneIndex[bone]]?.parent
-  )
-    bones.add(bone);
-  const joints = [...bones].map((bone) => {
-    const angle = standing.joints[bone];
-    return { bone, angle: angle === undefined ? undefined : [...angle] };
-  });
-  return (posture: IAutoMovieMotionHumanPosture): boolean =>
-    posture === standing &&
-    posture.rotation === undefined &&
-    Object.is(posture.yaw, yaw) &&
-    Object.is(posture.pitch, pitch) &&
-    Object.is(posture.roll, roll) &&
-    samePoint(root, posture.root) &&
-    samePoint(leftPoint, plant(posture.limbs.leftLeg)) &&
-    samePoint(rightPoint, plant(posture.limbs.rightLeg)) &&
-    joints.every(({ bone, angle }): boolean => {
-      const current = posture.joints[bone];
-      return angle === undefined || current === undefined
-        ? angle === current
-        : Object.is(angle[0], current[0]) &&
-            Object.is(angle[1], current[1]) &&
-            Object.is(angle[2], current[2]);
-    });
-}
-
-function plant(
-  goal: IAutoMovieHumanLimbGoal | undefined,
-): IAutoMovieVector3 | undefined {
-  return goal?.planted && goal.on === undefined ? goal.point : undefined;
-}
-
-function samePoint(
-  a: IAutoMovieVector3 | undefined,
-  b: IAutoMovieVector3 | undefined,
-): boolean {
-  return a === undefined || b === undefined
-    ? a === b
-    : Object.is(a.x, b.x) && Object.is(a.y, b.y) && Object.is(a.z, b.z);
-}
-
-function magnitude(point: IAutoMovieVector3): number {
-  return Math.max(Math.abs(point.x), Math.abs(point.y), Math.abs(point.z));
-}
-
-/**
- * A trunk pitch, degrees, and how far it leaves the arm short, metres.
- */
-interface IPitchReach {
-  pitch: number;
-  beyond: number;
 }

@@ -8,6 +8,8 @@ import type { IAutoMovieIntegrateMotionTrajectory } from "@automovie/interface";
 import type { IHumanForceExchangeSwing } from "./IHumanForceExchangeSwing";
 import type { IHumanForceExchangeSwingProps } from "./IHumanForceExchangeSwingProps";
 import type { IHumanForceExchangeSwingState } from "./IHumanForceExchangeSwingState";
+import { prepareHumanForceExchangeSwingRate as prepareRate } from "./prepareHumanForceExchangeSwingRate";
+import { prepareHumanForceExchangeSwingAt as prepareAt } from "./prepareHumanForceExchangeSwingAt";
 
 /**
  * A throw's swing over the fulcrum, `I φ'' = M g r sin φ + τ` with `I = I_c
@@ -67,37 +69,4 @@ export function prepareHumanForceExchangeSwing(props: IHumanForceExchangeSwingPr
       return { angle: read[0]!, rate: read[1]! };
     },
   };
-}
-
-/**
- * The rate of the swing's angle and its rate: the pendulum's, and the pull's
- * drive until it ends.
- */
-function prepareRate(
-  k: number,
-  end: number,
-  drive: number,
-): (
-  t: number,
-  x: readonly number[],
-) => IAutoMovieIntegrateMotionTrajectory.IRate {
-  return (
-    t: number,
-    x: readonly number[],
-  ): IAutoMovieIntegrateMotionTrajectory.IRate => ({
-    dx: [x[1]!, k * Math.sin(x[0]!) + (t < end ? drive : 0)],
-  });
-}
-
-/**
- * The state of spans of one length at a second, each span holding the seconds
- * from its start up to the next one's.
- */
-function prepareAt(
-  spans: readonly IAutoMovieIntegrateMotionTrajectory.ITrajectory[],
-  span: number,
-): (t: number) => readonly number[] {
-  const last: number = spans.length - 1;
-  return (t: number): readonly number[] =>
-    spans[Math.min(last, Math.max(0, Math.floor(t / span)))]!.at(t).x;
 }

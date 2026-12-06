@@ -117,9 +117,13 @@ export function prepareLinks(
     const clock: readonly number[] = frames.map((at: number): number =>
       Math.abs(c.times[at]! - c.times[k]!),
     );
+    // A part past the model is an object the hand holds, its probes the
+    // corners of its own shapes, so none lies outside them.
     const certify = audited.map((part: number) =>
       prepareHumanLinkCertificateCertify(
-        c.setups[a]!.body.tangle.parts[part]!.offset,
+        part < c.setups[a]!.body.tangle.parts.length
+          ? c.setups[a]!.body.tangle.parts[part]!.offset
+          : 0,
       ),
     );
   // Where each part of the model lies among the audited ones, -1 for none.

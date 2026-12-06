@@ -5,10 +5,11 @@ import type {
 } from "@automovie/interface";
 import { readHumanPerformanceInstant } from "../performance-layers/readHumanPerformanceInstant";
 import { prepareReadPreparedScalar } from "../prepared-track-sampling/prepareReadPreparedScalar";
+import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 
 /** Collect a prop's placed action and authored writers in start order. */
 export function collectHumanObjectWriters(
-  self: IAutoMovieMotionHumanPerformanceState,
+  self: IHumanPerformanceState,
   prop: IAutoMovieMotionHumanProp,
 ): IAutoMovieMotionHumanPerformanceState.IWriter[] {
   const out: IAutoMovieMotionHumanPerformanceState.IWriter[] = [];

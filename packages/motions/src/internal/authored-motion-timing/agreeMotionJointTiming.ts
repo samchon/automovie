@@ -32,7 +32,7 @@ export function agreeMotionJointTiming(
     // The place in the merged order of this role's last phase.
     let last: number = -1;
     for (const need of role.needs) {
-      if (!Number.isFinite(need.least) || need.least < 0)
+      if (need.least < 0)
         throw new AutoMovieMotionHumanRefusal({
           kind: "parameter",
           axis: "needs",

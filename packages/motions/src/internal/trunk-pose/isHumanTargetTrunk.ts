@@ -1,4 +1,5 @@
 import type { AutoMovieHumanoidBone } from "@automovie/interface";
+import { TRUNK } from "./TRUNK";
 
 /*
  * Where an action is directed: a target resolved to a place, and a place turned
@@ -24,19 +25,3 @@ import type { AutoMovieHumanoidBone } from "@automovie/interface";
 export function isHumanTargetTrunk(bone: AutoMovieHumanoidBone): boolean {
   return TRUNK.has(bone);
 }
-
-const TRUNK: ReadonlySet<AutoMovieHumanoidBone> = new Set<AutoMovieHumanoidBone>(
-  [
-    "hips",
-    "spine",
-    "chest",
-    "upperChest",
-    "neck",
-    "head",
-    "leftEye",
-    "rightEye",
-    "jaw",
-    "leftShoulder",
-    "rightShoulder",
-  ],
-);

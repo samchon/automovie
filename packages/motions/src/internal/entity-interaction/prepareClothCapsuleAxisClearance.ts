@@ -2,6 +2,7 @@ import { AutoMovieEngineMath, AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMoviePhysicalShapeCapsule, IAutoMovieVector3 } from "@automovie/interface";
 import type { IClothCapsuleBounds } from "./IClothCapsuleBounds";
 import { clothBounds } from "./clothBounds";
+import type { IClothCapsuleSweepGeometry } from "./prepareClothCapsuleAxisClearance-operations/IClothCapsuleSweepGeometry";
 
 /** Bind a center-of-mass sphere that covers the capsule at every turn angle. */
 export function prepareClothCapsuleAxisClearance(
@@ -58,12 +59,4 @@ export function prepareClothCapsuleAxisClearance(
       cloth: clothBounds(positions),
     };
   };
-}
-
-/** The initial world-axis offsets from the root origin. */
-interface IClothCapsuleSweepGeometry {
-  readonly pivot: IAutoMovieVector3;
-  readonly a: IAutoMovieVector3;
-  readonly b: IAutoMovieVector3;
-  readonly linkOffset: IAutoMovieVector3;
 }

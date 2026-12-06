@@ -1,10 +1,11 @@
 import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
 import type { IAutoMovieMotionHumanPerformanceState } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 
 /** Refuse overlapping drives and out-of-range travel before installing settled readers. */
 export function prepareHumanObjectSettlement(
-  self: IAutoMovieMotionHumanPerformanceState,
+  self: IHumanPerformanceState,
 ): () => void {
   const settled: IHumanObjectSettlement[] = [];
   for (const state of self.props) {

@@ -1,5 +1,3 @@
-import { KNEEL_BALANCE } from "./KNEEL_BALANCE";
-import { KNEEL_PHASE_SECONDS } from "./KNEEL_PHASE_SECONDS";
 import { KNEEL_FOOT_CLEARANCE } from "./KNEEL_FOOT_CLEARANCE";
 import { KNEEL_LEG_REACH } from "./KNEEL_LEG_REACH";
 import type {
@@ -25,7 +23,7 @@ import { solveKneelKeys } from "./solveKneelKeys";
 import type { IKneelKey } from "./IKneelKey";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IKneelPhase } from "./IKneelPhase";
-import { prepareKneelPhaseTable } from "./prepareKneelPhaseTable";
+import { kneelPhaseSequence } from "./kneelPhaseSequence";
 import { motionMannerTime } from "../../phase-clock/motionMannerTime";
 import { motionClockSequence } from "../../phase-clock/motionClockSequence";
 import { motionClock } from "../../phase-clock/motionClock";
@@ -43,13 +41,12 @@ import {
   composeMotionHumanAction,
 } from "../../phase-clock/composeMotionHumanAction";
 import { prepareDryKneeSupport } from "./prepareDryKneeSupport";
-import type { ILaw as IHumanPhysicsLaw } from "../../law/human-physics/ILaw";
 import { prepare as humanPhysicsPrepare } from "../../law/human-physics/prepare";
 import { prepareWeightAt } from "../../law/human-physics/prepareWeightAt";
 import { declared as humanPhysicsDeclared } from "../../law/human-physics/declared";
-
-/** The balance recommendation for the kneeling plan. */
-const KNEEL_BALANCE_LAW: IHumanPhysicsLaw = { balance: KNEEL_BALANCE };
+import { KNEEL_BALANCE_LAW } from "./KNEEL_BALANCE_LAW";
+import { EASE } from "./EASE";
+import type { IPlanDisplayResult } from "./IPlanDisplayResult";
 
 /**
  * Plan a kneel.
@@ -110,13 +107,14 @@ export function planKneel(
       : kind === "both"
         ? ["secondKnee"]
         : ["seatOnHeels"];
-  const phases: IKneelPhase[] = prepareKneelPhaseTable(
+  const phases: IKneelPhase[] = kneelPhaseSequence(
     m,
     keys.length,
     kind,
     marks,
-    KNEEL_PHASE_SECONDS,
-  )(hold, rise);
+    hold,
+    rise,
+  );
   const display: IAutoMovieMotionClock = motionMannerTime(
     motionClockSequence(
       phases.map(
@@ -398,14 +396,3 @@ export function planKneel(
       : trajectory,
   );
 }
-
-/**
- * Seconds over which a lifted foot's toe-down turn eases in from and out to
- * its plants (provisional, as the medium walk's).
- */
-const EASE: number = 0.1;
-
-/**
- * The record of `IPlanDisplayResult`'s site.
- */
-type IPlanDisplayResult = { name: string; duration: number };

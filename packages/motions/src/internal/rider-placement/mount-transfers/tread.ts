@@ -10,10 +10,8 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 import type { IPrepareMountMaterialSeatContext } from "./prepareMountMaterialSeat";
-import {
-  type IPrepareMountTreadCandidate,
-  type IPrepareMountTreadPlate,
-} from "./prepareMountTread";
+import type { IPrepareMountTreadCandidate } from "./IPrepareMountTreadCandidate";
+import type { IPrepareMountTreadPlate } from "./IPrepareMountTreadPlate";
 import type { ITread } from "./ITread";
 import { footprint } from "./footprint";
 

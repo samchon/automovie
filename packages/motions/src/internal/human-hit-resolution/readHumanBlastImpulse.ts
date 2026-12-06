@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionHumanBlast } from "@automovie/interface";
+import { HUMAN_BLAST_REFERENCE } from "./HUMAN_BLAST_REFERENCE";
 
 /**
  * A blast's impulse at a distance from its centre: a point and an instant from
@@ -21,11 +22,6 @@ export function readHumanBlastImpulse(
   blast: IAutoMovieMotionHumanBlast.IBlast,
   distance: number,
 ): number {
-  const d: number = Math.max(REFERENCE, distance);
-  return blast.impulse * (REFERENCE / d) ** 2;
+  const d: number = Math.max(HUMAN_BLAST_REFERENCE, distance);
+  return blast.impulse * (HUMAN_BLAST_REFERENCE / d) ** 2;
 }
-
-/**
- * The reference distance the impulse is stated at, metres.
- */
-const REFERENCE: number = 1;

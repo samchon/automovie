@@ -39,6 +39,8 @@ import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHum
 import { AutoMovieMotionHumanEntry } from "../../authoring/AutoMovieMotionHumanEntry";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanGrip } from "../../authoring/AutoMovieMotionHumanGrip";
+import { ZERO } from "../reference-frames/ZERO";
+import { ORIGIN as IDENTITY } from "../reference-frames/ORIGIN";
 
 /**
  * Transfer two planted feet through ordered swings. A swing is expressed in
@@ -527,8 +529,3 @@ function siteRefusal(axis: string, side: AutoMovieHumanSide): AutoMovieMotionHum
   });
 }
 
-const ZERO: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-const IDENTITY: IAutoMovieRigidTransform = {
-  position: ZERO,
-  rotation: { x: 0, y: 0, z: 0, w: 1 },
-};

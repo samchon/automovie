@@ -1,6 +1,7 @@
 import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
 import type { IAutoMovieGaitTable, IAutoMovieMotionLeggedFailure } from "@automovie/interface";
 import type { IDuties } from "./IDuties";
+import type { ILeggedTableDutyPoint } from "./ILeggedTableDutyPoint";
 import type { ILeggedTableReading } from "./ILeggedTableReading";
 import { readLeggedTableGait } from "./readLeggedTableGait";
 
@@ -14,10 +15,10 @@ import { readLeggedTableGait } from "./readLeggedTableGait";
 export function prepareLeggedTableDuties<Gait extends string, Effector extends string>(
   reading: ILeggedTableReading<Gait, Effector>,
   name: Gait,
-): IDuties | IAutoMovieMotionLeggedFailure {
+): { success: true; value: IDuties } | IAutoMovieMotionLeggedFailure {
   const rows: readonly IAutoMovieGaitTable.IRow<string>[] =
     readLeggedTableGait(reading, name).rows;
-  const points: IDutyPoint[] = [];
+  const points: ILeggedTableDutyPoint[] = [];
   for (let index: number = 0; index < rows.length; ++index) {
     const row: IAutoMovieGaitTable.IRow<string> = rows[index]!;
     const duties: number[] = [];
@@ -26,7 +27,7 @@ export function prepareLeggedTableDuties<Gait extends string, Effector extends s
         row.stances !== undefined && Object.hasOwn(row.stances, pair)
           ? row.stances[pair]
           : undefined;
-      if (stance !== undefined && !(stance > 0 && stance < row.stride))
+      if (stance !== undefined && (stance <= 0 || stance >= row.stride))
         return {
           success: false,
           axis: `table.gaits.${name}.rows[${index}].stances.${pair}`,
@@ -55,7 +56,7 @@ export function prepareLeggedTableDuties<Gait extends string, Effector extends s
       points.length - 2,
       (index: number): number => points[index + 1]!.speed,
     );
-  return (speed: number): readonly number[] => {
+  const read: IDuties = (speed: number): readonly number[] => {
     const at: number = speed / reading.scale;
     const k: number = pairAt(at);
     const low = points[k]!;
@@ -72,9 +73,5 @@ export function prepareLeggedTableDuties<Gait extends string, Effector extends s
         (1 - ratio) * duty + ratio * high.duties[i]!,
     );
   };
-}
-
-interface IDutyPoint {
-  speed: number;
-  duties: readonly number[];
+  return { success: true, value: read };
 }

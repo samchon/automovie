@@ -1,0 +1,45 @@
+import { AutoMovieEngineVector3 } from "@automovie/engine";
+import type {
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanPosture,
+} from "@automovie/interface";
+
+import { humanFixtureBody } from "../../../../../test/src/features/internal/fixtures/humanFixtureBody";
+import { motionActionContext } from "../../../../../test/src/features/internal/motionActionContext";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { prepareHumanBalanceMargin } from "./prepareHumanBalanceMargin";
+import { prepareHumanBalanceOffset } from "./prepareHumanBalanceOffset";
+import { prepareHumanBalanceReading } from "./prepareHumanBalanceReading";
+
+describe("prepareHumanBalanceReading", async (): Promise<void> => {
+  const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+  const standing: IAutoMovieMotionHumanPosture = motionActionContext(body, {}).entry.posture;
+
+  test("reads a quiet stance as balanced, flat-footed and needing no support move", (): void => {
+    const reading = prepareHumanBalanceReading(body, undefined, undefined, true)(standing);
+    assert.ok(reading.margin > 0);
+    assert.equal(reading.flat, true);
+    assert.equal("candidate" in reading, false);
+  });
+
+  test("agrees with the margin and the offset read alone", (): void => {
+    const read = prepareHumanBalanceReading(body);
+    for (const posture of [standing, { ...standing, yaw: standing.yaw + 50 }]) {
+      const reading = read(posture);
+      assert.ok(Math.abs(reading.margin - prepareHumanBalanceMargin(body)(posture)) < 1e-12);
+      assert.ok(Math.abs(reading.offset - prepareHumanBalanceOffset(body)(posture)) < 1e-12);
+    }
+  });
+
+  test("proposes a support move only when asked and the centre leaves the base", (): void => {
+    const leaning: IAutoMovieMotionHumanPosture = {
+      ...standing,
+      root: AutoMovieEngineVector3.add(standing.root, { x: 0, y: 0, z: 0.35 }),
+    };
+    const unasked = prepareHumanBalanceReading(body)(leaning);
+    assert.ok(unasked.margin < 0);
+    assert.equal("candidate" in unasked, false);
+    const asked = prepareHumanBalanceReading(body, undefined, undefined, true)(leaning);
+    assert.ok(asked.candidate !== undefined && Number.isFinite(asked.candidate));
+  });
+});

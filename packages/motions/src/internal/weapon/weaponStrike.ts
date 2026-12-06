@@ -16,7 +16,7 @@ import { carries } from "./carries";
 import { STRAIGHT } from "./STRAIGHT";
 import { trackingRefusal } from "./trackingRefusal";
 import { landing } from "./landing";
-import { IDENTITY } from "./IDENTITY";
+import { IDENTITY } from "../reference-frames/IDENTITY";
 import { ENDS } from "./ENDS";
 import { weaponOffer } from "./weaponOffer";
 

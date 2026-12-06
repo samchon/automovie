@@ -15,10 +15,11 @@ import type { HumanTetherPointReader } from "./HumanTetherPointReader";
 import { prepareHumanTetherLength } from "./prepareHumanTetherLength";
 import { prepareHumanTetherPaid } from "./prepareHumanTetherPaid";
 import { prepareHumanTetherPoint } from "./prepareHumanTetherPoint";
+import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 
 /** Read the displayed line between its named endpoints with its current paid-out length. */
 export function prepareHumanTetherSpan(
-  self: IAutoMovieMotionHumanPerformanceState,
+  self: IHumanPerformanceState,
   subject: string,
   id: string,
 ): (t: number) => IAutoMovieMotionHumanTether.ISpan {
@@ -73,7 +74,7 @@ export function prepareHumanTetherSpan(
  * The line out at a second.
  */
 function prepareHumanTetherOut(
-  self: IAutoMovieMotionHumanPerformanceState,
+  self: IHumanPerformanceState,
   tether: IAutoMovieMotionHumanTether,
   tied: IAutoMovieMotionHumanPerformanceState.ITethered | undefined,
 ): (t: number) => number {

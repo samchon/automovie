@@ -15,7 +15,7 @@ export function varyHumanCoordination(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanVariation.ICoordination,
 ): IAutoMovieMotionHumanVariation.ICoordinated {
-  if (!(props.segments >= 1 && Number.isInteger(props.segments)))
+  if (props.segments < 1 || !Number.isInteger(props.segments))
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "segments",

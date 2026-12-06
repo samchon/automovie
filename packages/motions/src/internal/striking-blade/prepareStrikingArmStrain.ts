@@ -1,5 +1,14 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieMotionHumanStrikingHeld, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanStrikingHeld,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+import {
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  IStrikingStrainArm,
+} from "./prepare-striking-arm-strain/IStrikingStrainArm";
 
 /** Measure the length mismatch of the shoulder-to-elbow link at a candidate straight-wrist hand frame. */
 export function prepareStrikingArmStrain(
@@ -26,26 +35,4 @@ export function prepareStrikingArmStrain(
       AutoMovieEngineVector3.distance(elbow, shoulder) - arm.upperArm,
     );
   };
-}
-
-interface IStrikingStrainArm {
-  /**
-   * The grip's offset in the hand's frame, metres.
-   */
-  grip: IAutoMovieVector3;
-
-  /**
-   * The fingers' direction in the hand's frame.
-   */
-  fingers: IAutoMovieVector3;
-
-  /**
-   * The forearm, metres.
-   */
-  forearm: number;
-
-  /**
-   * The upper arm, metres.
-   */
-  upperArm: number;
 }

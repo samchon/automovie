@@ -10,6 +10,9 @@ import type {
 
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import { offset as seatedOffset } from "./seated/offset";
+import type {
+  PrepareSeatedRootHeading,
+} from "./prepare-seated-root/PrepareSeatedRootHeading";
 
 /**
  * Prepare a fixed body's seat socket under an unchanged rigid heading: its rest
@@ -31,8 +34,3 @@ export function prepareSeatedRoot(
   return (at: IAutoMovieVector3): IAutoMovieVector3 =>
     AutoMovieEngineVector3.subtract(at, offset);
 }
-
-/**
- * The alternatives of `PrepareSeatedRootHeading`'s site.
- */
-type PrepareSeatedRootHeading = "yaw" | "pitch" | "roll";

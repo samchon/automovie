@@ -1,6 +1,5 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
-  AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -8,6 +7,8 @@ import type {
 import type { IKneelKey } from "./IKneelKey";
 import { prepareKneelFootTurn } from "./prepareKneelFootTurn";
 import { prepareKneelFoot } from "./prepareKneelFoot";
+import type { IPair } from "./prepare-kneel-phases/IPair";
+import type { IPhase } from "./prepare-kneel-phases/IPhase";
 
 /**
  * Prepare the two foot trajectories and fixed root line or seated-back arc for each
@@ -56,35 +57,4 @@ export function prepareKneelPhases(
             : AutoMovieEngineVector3.prepareLerp(from.root, to.root),
     };
   });
-}
-
-/**
- * Fixed key indices for one existing kneeling clock interval.
- */
-interface IPair {
-  /**
-   * The starting key's index.
-   */
-  from: number;
-
-  /**
-   * The destination key's index.
-   */
-  to: number;
-}
-
-/**
- * Body-derived geometry prepared for one kneeling interval.
- */
-interface IPhase {
-  /**
-   * Each foot's unchanged pivot/arc owner.
-   */
-  feet: Record<AutoMovieHumanSide, ReturnType<typeof prepareKneelFoot>>;
-
-  /**
-   * The fixed line or seated-back arc, absent while the dynamic balance trajectory
-   * owns the root.
-   */
-  root?: (ratio: number) => IAutoMovieVector3;
 }

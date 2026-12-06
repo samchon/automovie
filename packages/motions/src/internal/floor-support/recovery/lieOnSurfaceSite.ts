@@ -1,9 +1,9 @@
-import type {
-  IAutoMovieAffordance,
-  IAutoMovieMotionHumanProp,
-} from "@automovie/interface";
+import type { IAutoMovieAffordance } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
+import type {
+  ILieOnSurfaceSiteReader,
+} from "./lie-on-surface-site/ILieOnSurfaceSiteReader";
 
 /**
  * A named affordance of a kind on the prop, or a refusal.
@@ -28,8 +28,4 @@ export function lieOnSurfaceSite(
           : "name the bed's lying surface",
     });
   return found;
-}
-
-interface ILieOnSurfaceSiteReader {
-  prop: Pick<IAutoMovieMotionHumanProp, "affordances">;
 }

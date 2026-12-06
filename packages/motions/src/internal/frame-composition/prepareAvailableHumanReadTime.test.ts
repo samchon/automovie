@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanSegment,
 } from "@automovie/interface";
 
@@ -7,6 +6,7 @@ import { standingPerformanceState } from "../../../../../test/src/features/inter
 import { assert, test } from "../../../../../test/src/support/unit";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareAvailableHumanReadTime } from "./prepareAvailableHumanReadTime";
+import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 
 test("holds a group partner at the last placed end when placement cycles", async () => {
   const { state, person } = await waitingPerformer();
@@ -64,7 +64,7 @@ test("uses the known horizon during resolution and reports the last placed end",
 });
 
 async function waitingPerformer(): Promise<{
-  state: IAutoMovieMotionHumanPerformanceState;
+  state: IHumanPerformanceState;
   person: IAutoMovieMotionHumanSegment.IPerson;
   next: IAutoMovieMotionHumanSegment;
 }> {

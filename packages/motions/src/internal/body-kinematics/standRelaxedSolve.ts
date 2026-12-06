@@ -1,10 +1,9 @@
 import {
-  AutoMovieEngineBoneIndex,
   AutoMovieEngineKinematics,
+  AutoMovieEngineMath,
   AutoMovieEngineRomTolerance,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieAngleRange,
   IAutoMovieClampPose,
   IAutoMovieJointPose,
@@ -17,21 +16,19 @@ import type {
 import { readHumanBone } from "./readHumanBone";
 import { HUMAN_BONES_SHOULDERS } from "./HUMAN_BONES_SHOULDERS";
 import { HumanHandShape } from "../hand-kinematics/presets/HumanHandShape";
-import type {
-  IHumanDigitColliderPlacement,
-} from "../hand-kinematics/IHumanDigitColliderPlacement";
-import type {
-  PlaceHumanDigitColliders,
-} from "../hand-kinematics/PlaceHumanDigitColliders";
 import {
   prepareHumanDigitColliders,
 } from "../hand-kinematics/prepareHumanDigitColliders";
-import { prepareHumanDigitHanging } from "../hand-kinematics/prepareHumanDigitHanging";
 import { preparePoseBones } from "./preparePoseBones";
-import { prepareResolveHumanPosture } from "./prepareResolveHumanPosture";
 import { prepareTestHumanDigitPenetration } from "../hand-kinematics/prepareTestHumanDigitPenetration";
-import { STAND_ELBOW } from "../jump/STAND_ELBOW";
 import { prepareStandStance } from "../foot-support/prepareStandStance";
+import { prepareHanging } from "./stand-relaxed-solve/prepareHanging";
+import {
+  prepareHangingResolved,
+} from "./stand-relaxed-solve/prepareHangingResolved";
+import type { IHangingResolved } from "./stand-relaxed-solve/IHangingResolved";
+import type { IHangingParts } from "./stand-relaxed-solve/IHangingParts";
+import { prepareHangingParts } from "./stand-relaxed-solve/prepareHangingParts";
 
 /**
  * Solve the relaxed hanging arms. The elbow stays at the standing law's
@@ -125,179 +122,18 @@ export function standRelaxedSolve(
     const moved: IAutoMovieResolvedBones = carriedOf(turned);
     return penetrates(moved, [...parts.still, ...parts.placeCarried(moved)]);
   }
-  let lo: number = 0;
-  let hi: number = range.max;
-  if (
-    parts === undefined
-      ? penetrates(first.bones)
-      : penetrates(first.bones, parts.placed)
-  )
-    while (hi - lo > AutoMovieEngineRomTolerance) {
-      const mid: number = (lo + hi) / 2;
-      if (sinks(mid)) lo = mid;
-      else hi = mid;
-    }
-  else hi = lo;
-  return hanging(hi);
-}
-
-/**
- * The relaxed arms' joints at a shoulder abduction: the hands' relaxed shape,
- * the abduction and the standing elbow.
- */
-function prepareHanging(
-  left: IJoints,
-  right: IJoints,
-): (abduction: number) => IJoints {
-  return (abduction: number): IJoints => ({
-    ...left,
-    leftUpperArm: [0, abduction, 0],
-    leftLowerArm: [STAND_ELBOW, 0, 0],
-    ...right,
-    rightUpperArm: [0, abduction, 0],
-    rightLowerArm: [STAND_ELBOW, 0, 0],
-  });
-}
-
-/**
- * The quiet stance with its arms hung at a shoulder abduction, resolved whole,
- * its digits put back to the stated shape, and its bones.
- */
-function prepareHangingResolved(
-  body: IAutoMovieMotionHumanBody,
-  hanging: ReturnType<typeof prepareHanging>,
-  standing: IAutoMovieMotionHumanPosture,
-): (abduction: number) => IHangingResolved {
-  const resolve: ReturnType<typeof prepareResolveHumanPosture> =
-    prepareResolveHumanPosture(body);
-  const bonesOf: ReturnType<typeof preparePoseBones> = preparePoseBones(body);
-  const digits: boolean[] = [];
-  for (const { bone } of body.skeleton.bones)
-    digits[AutoMovieEngineBoneIndex[bone]] = DIGIT.test(bone);
-  return (abduction: number): IHangingResolved => {
-    const joints: IJoints = hanging(abduction);
-    const resolved: IAutoMoviePose = resolve({
-      ...standing,
-      joints: { ...joints, ...standing.joints },
-    }).pose;
-    const pose: IAutoMoviePose = {
-      ...resolved,
-      joints: resolved.joints.map(
-        (j: IAutoMovieJointPose): IAutoMovieJointPose => {
-          const a: readonly [number, number, number] | undefined =
-            joints[j.bone];
-          return a === undefined || !digits[AutoMovieEngineBoneIndex[j.bone]]
-            ? j
-            : { bone: j.bone, flexion: a[0], abduction: a[1], twist: a[2] };
-        },
-      ),
-    };
-    return { pose, bones: bonesOf(pose) };
-  };
-}
-
-/**
- * The first candidate split into the bones the upper arms carry and the rest:
- * the rest's colliders placed once, the carried ones' placement, and the
- * digits' hanging clearance.
- */
-function prepareHangingParts(
-  body: IAutoMovieMotionHumanBody,
-  digits: ReturnType<typeof prepareHumanDigitColliders>,
-): (bones: IAutoMovieResolvedBones) => IHangingParts {
-  const carried: readonly AutoMovieHumanoidBone[] = below(body, [
-    "leftUpperArm",
-    "rightUpperArm",
-  ]);
-  const placeCarried: PlaceHumanDigitColliders = digits(carried);
-  const placeStill: PlaceHumanDigitColliders = digits(
-    [...body.colliders.bones].filter(
-      (bone: AutoMovieHumanoidBone): boolean => !carried.includes(bone),
-    ),
-  );
-  const left: readonly AutoMovieHumanoidBone[] = below(body, ["leftUpperArm"]);
-  const right: readonly AutoMovieHumanoidBone[] = below(body, [
-    "rightUpperArm",
-  ]);
-  const clearanceOf: ReturnType<typeof prepareHumanDigitHanging> =
-    prepareHumanDigitHanging(body, left, right);
-  return (bones: IAutoMovieResolvedBones): IHangingParts => {
-    const still: readonly IHumanDigitColliderPlacement[] = placeStill(bones);
-    const placed: IHumanDigitColliderPlacement[] = [
-      ...still,
-      ...placeCarried(bones),
-    ];
-    return {
-      carried,
-      still,
-      placeCarried,
-      placed,
-      clearance: clearanceOf(bones, placed),
-    };
-  };
-}
-
-/**
- * The given bones and every bone the rig hangs below them.
- */
-function below(
-  body: IAutoMovieMotionHumanBody,
-  roots: readonly AutoMovieHumanoidBone[],
-): readonly AutoMovieHumanoidBone[] {
-  const out: AutoMovieHumanoidBone[] = [];
-  for (const bone of body.skeleton.bones)
-    for (
-      let at: AutoMovieHumanoidBone | null | undefined = bone.bone;
-      at !== null && at !== undefined;
-      at = readHumanBone(body, at)?.parent
+  return hanging(
+    (
+      parts === undefined
+        ? penetrates(first.bones)
+        : penetrates(first.bones, parts.placed)
     )
-      if (roots.includes(at)) {
-        out.push(bone.bone);
-        break;
-      }
-  return out;
-}
-
-/**
- * A digit's bone.
- */
-const DIGIT: RegExp = /(Thumb|Index|Middle|Ring|Little)/;
-
-/**
- * Clinical angles by bone, degrees.
- */
-type IJoints = Partial<
-  Record<AutoMovieHumanoidBone, readonly [number, number, number]>
->;
-
-/**
- * A hanging candidate's shaped pose and its bones.
- */
-interface IHangingResolved {
-  pose: IAutoMoviePose;
-  bones: IAutoMovieResolvedBones;
-}
-
-/**
- * The first candidate's carried and still parts.
- */
-interface IHangingParts {
-  /**
-   * The upper arms and every bone below them.
-   */
-  carried: readonly AutoMovieHumanoidBone[];
-
-  /**
-   * The colliders the upper arms do not carry, placed once.
-   */
-  still: readonly IHumanDigitColliderPlacement[];
-  placeCarried: PlaceHumanDigitColliders;
-
-  /**
-   * Every collider of the first candidate.
-   */
-  placed: IHumanDigitColliderPlacement[];
-  clearance:
-    | ((shoulders: IAutoMovieResolvedBones) => boolean | undefined)
-    | undefined;
+      ? AutoMovieEngineMath.bracketedBisection(
+          sinks,
+          0,
+          range.max,
+          AutoMovieEngineRomTolerance,
+        )
+      : 0,
+  );
 }

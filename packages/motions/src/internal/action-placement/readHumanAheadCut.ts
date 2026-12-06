@@ -1,20 +1,20 @@
 import type {
   IAutoMovieIntent,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanPerformanceState,
 } from "@automovie/interface";
 
 import {
   findHumanPerson,
 } from "./index";
 import { readHumanPlaying } from "../instrument-performance/readHumanPlaying";
+import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 
 /**
  * How the composition cuts an action into the performer's next one, with
  * what that one plants; none when it is not cut at its own event or share.
  */
 export function readHumanAheadCut(
-  self: IAutoMovieMotionHumanPerformanceState,
+  self: IHumanPerformanceState,
   intent: IAutoMovieIntent,
   ordinal: number,
 ): IAutoMovieMotionHumanActionContext.ICut | undefined {

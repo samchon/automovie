@@ -13,6 +13,7 @@ import type {
 
 import type { IHumanPoseBones } from "./IHumanPoseBones";
 import { preparePoseBones } from "./preparePoseBones";
+import type { ICapsule } from "./prepare-human-grip-phalanges/ICapsule";
 
 /*
  * The line of the bar a power grip wraps: of the object's capsule colliders,
@@ -105,14 +106,4 @@ export function prepareHumanGripPhalanges(
     }
     return out;
   };
-}
-
-/**
- * A capsule of a named phalanx: its bone's index, its shape and the overlap it
- * rests with.
- */
-interface ICapsule {
-  index: number;
-  shape: Extract<IAutoMoviePhysicalShape, { kind: "capsule" }>;
-  rest: Pick<IAutoMovieCurlChainUntilContact.ICollider, "restOverlap">;
 }

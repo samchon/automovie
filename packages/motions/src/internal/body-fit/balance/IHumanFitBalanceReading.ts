@@ -2,6 +2,12 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IHumanFitBalanceBaseThrough } from "./IHumanFitBalanceBaseThrough";
 import type { IHumanFitBalanceRider } from "./IHumanFitBalanceRider";
+import type {
+  IReadingAnchorsItem,
+} from "./i-human-fit-balance-reading/IReadingAnchorsItem";
+import type {
+  IReadingNormalsItem,
+} from "./i-human-fit-balance-reading/IReadingNormalsItem";
 
 /**
  * A posed body's balance.
@@ -44,7 +50,3 @@ export interface IHumanFitBalanceReading {
    */
   through?: IHumanFitBalanceBaseThrough[];
 }
-
-type IReadingNormalsItem = { x: number; z: number };
-
-type IReadingAnchorsItem = { x: number; z: number };

@@ -1,111 +1,61 @@
-import { AutoMovieEngineRandom } from "@automovie/engine";
 import type {
-  IAutoMovieMotionClock,
-  IAutoMovieMotionClockInstant,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionManner,
   IAutoMovieRandom,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { nclose } from "../../../../../test/src/features/internal/nclose";
-import { MOTION_MANNER_PRESETS } from "./MOTION_MANNER_PRESETS";
-import { motionClock } from "./motionClock";
+import { humanFixtureBody } from "../../../../../test/src/features/internal/fixtures/humanFixtureBody";
+import { motionActionContext } from "../../../../../test/src/features/internal/motionActionContext";
+import { MOTION_MANNER_NEUTRAL } from "./MOTION_MANNER_NEUTRAL";
 import { motionManner } from "./motionManner";
-import { motionMannerTime } from "./motionMannerTime";
-import { resolve as humanSkillResolve } from "../striking-timing/human-skill/resolve";
 
-test(
-  "derives pace and hold factors from the manner and performer settings",
-  () => {
-    const ROUNDING: number = 1e-12;
+/** A stream that draws the middle of every bound, which offsets nothing. */
+const MIDDLE: IAutoMovieRandom = {
+  seed: "middle",
+  uint32: (): number => 2 ** 31,
+  block: (): [number, number, number, number] => [2 ** 31, 2 ** 31, 2 ** 31, 2 ** 31],
+  float: (): number => 0.5,
+  stream: (): IAutoMovieRandom => MIDDLE,
+};
 
-    const H: number = 1e-6;
+/** An action at a time scale whose streams record their channels. */
+async function context(
+  tempo: number | undefined,
+  channels: string[] = [],
+): Promise<IAutoMovieMotionHumanActionContext> {
+  const base: IAutoMovieMotionHumanActionContext = motionActionContext(
+    await humanFixtureBody("m-average"),
+    {},
+  );
+  return {
+    ...base,
+    tempo,
+    random: (channel: string): IAutoMovieRandom => {
+      channels.push(channel);
+      return MIDDLE;
+    },
+  };
+}
 
-    const DIFFERENCE: number = 1e-6;
+test("leaves an action without a manner or a time scale as it is, drawing nothing", async () => {
+  const channels: string[] = [];
+  assert.equal(motionManner(await context(undefined, channels), undefined), MOTION_MANNER_NEUTRAL);
+  assert.equal(motionManner(await context(1, channels), undefined), MOTION_MANNER_NEUTRAL);
+  assert.deepEqual(channels, []);
+});
 
-    const clock: IAutoMovieMotionClock = motionClock(3, [
-      { name: "lift", time: 1 },
-      { name: "plant", time: 2 },
-    ]);
-    function names(c: IAutoMovieMotionClock): string[] {
-      return c.instants.map((i: IAutoMovieMotionClockInstant): string => i.name);
-    }
+test("draws a manner from the action's manner channel", async () => {
+  const channels: string[] = [];
+  motionManner(await context(undefined, channels), { variation: 1 });
+  assert.deepEqual(channels, ["manner"]);
+});
 
-    const random: IAutoMovieRandom =
-      AutoMovieEngineRandom.createRandom("manner-axes");
-    const context: Parameters<typeof motionManner>[0] = {
-      skill: humanSkillResolve(
-        { type: "level", level: "trained", axes: { timing: 1, path: 0 } },
-        "manner-axes",
-      ),
-      random: (): IAutoMovieRandom => random,
-    };
-
-    const fast: ReturnType<typeof motionManner> = motionManner(context, {
-      pace: 2,
-    });
-    const usual: ReturnType<typeof motionManner> = motionManner(context, {
-      pace: 1,
-    });
-    assert.ok(
-      nclose(fast.tempo, 0.5, ROUNDING) &&
-      nclose(fast.hold, 0.5, ROUNDING) &&
-      nclose(usual.tempo, 1, ROUNDING),
-      "a pace's tempo",
-    );
-
-    const played: IAutoMovieMotionClock = motionMannerTime(clock, fast, {
-      holds: [],
-    });
-    assert.ok(
-      nclose(played.end, 1.5, ROUNDING) &&
-      nclose(played.time("lift"), 0.5, ROUNDING) &&
-      nclose(played.time("plant"), 1, ROUNDING) &&
-      names(played).join() === names(clock).join(),
-      "the instants at half their seconds, in order",
-    );
-
-    function progress(c: IAutoMovieMotionClock, t: number): number {
-      return c.ratio("lift", "plant")(t);
-    }
-    function rate(c: IAutoMovieMotionClock, t: number): number {
-      return (progress(c, t + H) - progress(c, t - H)) / (2 * H);
-    }
-    assert.ok(
-      [1.25, 1.5, 1.75].every(
-        (t: number): boolean =>
-          nclose(progress(played, t / 2), progress(clock, t), ROUNDING) &&
-          nclose(rate(played, t / 2), 2 * rate(clock, t), DIFFERENCE),
-      ),
-      "equal phase and the chain rule",
-    );
-
-    const weary: ReturnType<typeof motionManner> = motionManner(
-      context,
-      MOTION_MANNER_PRESETS.weary,
-    );
-    assert.ok(
-      nclose(weary.tempo, 1.21 / 0.8, ROUNDING) &&
-      nclose(weary.hold, (1.21 / 0.8) * 1.09, ROUNDING) &&
-      names(motionMannerTime(clock, weary)).join() === names(clock).join(),
-      "weary's tempo and hold, its instants kept",
-    );
-
-    const varied: ReturnType<typeof motionManner> = motionManner(context, {
-      variation: 1,
-    });
-    const consistent: ReturnType<typeof motionManner> = motionManner(context, {
-      variation: 1,
-      consistency: 1,
-    });
-    const tempo: number = 1 + 0.05 * (2 * random.float(0) - 1);
-    const extent: number = 2 * random.float(1) - 1;
-    assert.ok(
-      nclose(varied.tempo, tempo, ROUNDING) &&
-      nclose(varied.extent, 1 + 0.2 * extent, ROUNDING) &&
-      nclose(consistent.tempo, tempo, ROUNDING) &&
-      nclose(consistent.extent, 1 + 0.08 * extent, ROUNDING),
-      "timing controls tempo and path controls extent until explicitly overridden",
-    );
-  },
-);
+test("slows the moving spans by the action's time scale and keeps the holds' seconds", async () => {
+  const scaled: IAutoMovieMotionManner.IModifiers = motionManner(await context(2), { pace: 2 });
+  // Pace 2 halves both; the time scale doubles the moving tempo back.
+  assert.deepEqual([scaled.tempo, scaled.hold], [1, 0.5]);
+  const neutral: IAutoMovieMotionManner.IModifiers = motionManner(await context(3), undefined);
+  assert.deepEqual([neutral.tempo, neutral.hold], [3, 1]);
+});

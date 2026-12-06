@@ -12,6 +12,9 @@ import type {
 
 import { prepareHumanFootOffset } from "../../jump/prepareHumanFootOffset";
 import { prepareHumanFootRotation } from "../../foot-support/prepareHumanFootRotation";
+import type {
+  PrepareHumanFootAtPivot,
+} from "./prepare-human-foot-at/PrepareHumanFootAtPivot";
 
 /**
  * Prepare a foot's fixed articulation while its sole contact moves in space.
@@ -54,5 +57,3 @@ export function prepareHumanFootAt(
     });
   };
 }
-
-type PrepareHumanFootAtPivot = "heel" | "ball" | "toe" | "sole" | "mtp";

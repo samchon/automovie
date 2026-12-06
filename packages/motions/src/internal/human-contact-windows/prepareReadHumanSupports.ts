@@ -4,6 +4,8 @@ import type {
   IAutoMovieMotionHumanSegment,
 } from "@automovie/interface";
 
+import type { IHumanSupportWindow as IWindow } from "./IHumanSupportWindow";
+
 /**
  * The contacts an action declares open at a film second, grips and strikes
  * aside; both feet on the ground before any action.
@@ -53,18 +55,4 @@ export function prepareReadHumanSupports(
         }: IWindow): IAutoMovieMotionHumanEntryState.ISupport => contact,
       );
   };
-}
-
-/**
- * A contact and the shares it is open in.
- */
-interface IWindow {
-  /** The share it opens at. */
-  start: number;
-
-  /** The share it closes at. */
-  end: number;
-
-  /** The contact. */
-  contact: IAutoMovieMotionHumanEntryState.ISupport;
 }

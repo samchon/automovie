@@ -1,3 +1,5 @@
+import type { PHASESEntryItem } from "./kneel-phase-seconds/PHASESEntryItem";
+
 /**
  * Seconds of each phase for the reference hip height
  * (`walkRoot.REFERENCE_HIP`), scaled to a body by the square root of its own
@@ -10,8 +12,3 @@ export const KNEEL_PHASE_SECONDS: Readonly<Record<PHASESEntryItem, number>> = {
   second: 0.9,
   sit: 0.8,
 };
-
-/**
- * The alternatives of `PHASESEntryItem`'s site.
- */
-type PHASESEntryItem = "step" | "lower" | "second" | "sit";

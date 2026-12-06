@@ -8,7 +8,6 @@ import {
 } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanPerformance,
-  IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanSimulationWindow,
   IAutoMoviePerformanceMode,
   IAutoMovieMotionHumanPerformer,
@@ -35,6 +34,7 @@ import { HANDOFF as PLAN_HUMAN_SIMULATION_BODY_HANDOFF } from "./plan-human-simu
 import type { IGrip as IBindHumanSimulationGripsGrip } from "./bind-human-simulation-grips/IGrip";
 import type { IBox as IReachHumanSimulationBox } from "./reach-human-simulation/IBox";
 import type { IResult as IPlaceHumanSimulationCollidersResult } from "./place-human-simulation-colliders/IResult";
+import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 
 /**
    * Cached intervals per second: the 120 Hz the window issue fixes, five per 24
@@ -51,7 +51,7 @@ const FLOOR: number = 0;
 /** Admit a film window before sampling targets and preparing its physical solve. */
 export async function bakeHumanSimulationWindow(
   performance: IAutoMovieMotionHumanPerformance.IView,
-  state: IAutoMovieMotionHumanPerformanceState,
+  state: IHumanPerformanceState,
   window: IAutoMovieMotionHumanSimulationWindow,
   mode: IAutoMoviePerformanceMode,
 ): Promise<IHumanSimulationReading> {

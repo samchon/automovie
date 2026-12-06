@@ -45,6 +45,7 @@ import { prepareHumanCarry } from "../human-contact-windows/prepareHumanCarry";
 import { prepareHumanTransition } from "../action-placement/prepareHumanTransition";
 import { preparePosedHumanFrame } from "../frame-composition/preparePosedHumanFrame";
 import { overlays as carryHumanHoldsOverlays } from "../human-contact-windows/carry-human-holds/overlays";
+import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 
 /**
  * Solve every placed action once more and its limb fits once, on the action as
@@ -57,7 +58,7 @@ import { overlays as carryHumanHoldsOverlays } from "../human-contact-windows/ca
  * depend on the cast array.
  */
 export function settleHumanSegments(
-  self: Pick<IAutoMovieMotionHumanPerformanceState, "people" | "props" | "strikes">,
+  self: Pick<IHumanPerformanceState, "people" | "props" | "strikes" | "index">,
 ): void {
   const { people } = self;
   // The contact sweep is complete. Keep its order without scanning unrelated
@@ -109,7 +110,7 @@ interface IPlacedAction {
  * composed without it, carries and overlays included.
  */
 function solve(
-  self: Pick<IAutoMovieMotionHumanPerformanceState, "props">,
+  self: Pick<IHumanPerformanceState, "props" | "index">,
   person: IAutoMovieMotionHumanSegment.IPerson,
   begun: boolean[],
   index: number,

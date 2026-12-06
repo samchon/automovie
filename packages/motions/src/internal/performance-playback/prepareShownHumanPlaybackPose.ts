@@ -1,11 +1,13 @@
-import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
 import type { IAutoMoviePose } from "@automovie/interface";
+import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
 
-import { findHumanSimulatedPerformer } from "../simulation-playback/findHumanSimulatedPerformer";
 import type { IHumanSimulationReading } from "../simulation-playback/IHumanSimulationReading";
+import { findHumanSimulatedPerformer } from "../simulation-playback/findHumanSimulatedPerformer";
 import { prepareHumanSimulationCoverage } from "../simulation-playback/prepareHumanSimulationCoverage";
 import { preparePoseFromHumanSimulation } from "../simulation-playback/preparePoseFromHumanSimulation";
 import { preparePlaybackOrdinals } from "./preparePlaybackOrdinals";
+import type { IShowBakedHumanPose } from "./prepare-shown-human-playback-pose/IShowBakedHumanPose";
+import type { IHumanPlaybackLayer } from "./prepare-shown-human-playback-pose/IHumanPlaybackLayer";
 
 /** Read only the windows active at a film second, in bake order. */
 export function prepareShownHumanPlaybackPose(
@@ -70,14 +72,3 @@ export function prepareShownHumanPlaybackPose(
     return pose;
   };
 }
-
-/** A window bound to its performer and film clock. */
-interface IHumanPlaybackLayer {
-  start: number;
-  end: number;
-  last: boolean;
-  pose: IShowBakedHumanPose;
-}
-
-/** Film seconds and the pose already shown by preceding windows. */
-type IShowBakedHumanPose = (t: number, base: IAutoMoviePose) => IAutoMoviePose;

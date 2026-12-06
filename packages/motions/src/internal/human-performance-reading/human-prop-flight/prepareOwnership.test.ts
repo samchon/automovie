@@ -8,6 +8,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
 import { prepareOwnership } from "./prepareOwnership";
+import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
 
 describe("prepareOwnership", () => {
   test("publishes each launch until a later grip or launch supersedes it, sweeping nothing", () => {
@@ -48,7 +49,7 @@ describe("prepareOwnership", () => {
 });
 
 interface IScene {
-  self: IAutoMovieMotionHumanPerformanceState;
+  self: IHumanPerformanceState;
   state: IAutoMovieMotionHumanPerformanceState.IPropState;
   swept: number[];
 }
@@ -73,7 +74,7 @@ function scene(): IScene {
     resolving: true,
     people: [launcher],
     schedule: { end: 0 },
-  } as unknown as IAutoMovieMotionHumanPerformanceState;
+  } as unknown as IHumanPerformanceState;
   const state = {
     prop: { subject: "ball" },
     grips: [{ subject: "launcher", side: "right", start: GRIP, end: 1 }],

@@ -10,6 +10,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { IWearableSite } from "./prepare-wearable-site/IWearableSite";
 import { prepareWearablePlacement } from "./prepareWearablePlacement";
 
 /**
@@ -26,10 +27,10 @@ export function prepareWearableSite(
   body: IAutoMovieMotionHumanBody,
   prop: IAutoMovieMotionHumanProp,
   region: AutoMovieHumanoidRegion,
-): (posture: IAutoMovieMotionHumanPosture) => IPrepareSiteResult {
+): (posture: IAutoMovieMotionHumanPosture) => IWearableSite {
   const { align, place, trunk }: ReturnType<typeof prepareWearablePlacement> =
     prepareWearablePlacement(body, prop, region);
-  return (posture: IAutoMovieMotionHumanPosture): IPrepareSiteResult => {
+  return (posture: IAutoMovieMotionHumanPosture): IWearableSite => {
     const at: IAutoMovieMotionHumanTrunk.IRegionResult = trunk(posture);
     const aligned: IAutoMovieQuaternion = align(at, posture.yaw);
     function frame(turn: number): IAutoMovieRigidTransform {
@@ -38,11 +39,3 @@ export function prepareWearableSite(
     return { frame, point: (): IAutoMovieVector3 => ({ ...at.point }) };
   };
 }
-
-/**
- * The record of `IPrepareSiteResult`'s site.
- */
-type IPrepareSiteResult = {
-  frame: (turn: number) => IAutoMovieRigidTransform;
-  point: () => IAutoMovieVector3;
-};

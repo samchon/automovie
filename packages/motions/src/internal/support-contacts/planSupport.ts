@@ -9,7 +9,6 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanSupport,
   IAutoMovieMotionTarget,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
@@ -40,6 +39,7 @@ import { standQuietKey } from "../locomotion/standQuietKey";
 import { supportContactPlacements } from "./supportContactPlacements";
 import { supportContactsByIdentity } from "./supportContactsByIdentity";
 import { supportPlan } from "../locomotion/supportPlan";
+import type { Point } from "./Point";
 
 /**
  * Plan a support sequence.
@@ -424,8 +424,3 @@ export function planSupport(
     ? plan
     : { ...plan, events: eventsOf!(plan.events, events) };
 }
-
-/**
- * A support point in world metres, or an unnamed floor place.
- */
-type Point = IAutoMovieVector3 | null;

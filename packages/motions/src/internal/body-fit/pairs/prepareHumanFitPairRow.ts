@@ -11,6 +11,7 @@ import type { IHumanFitPairsGap } from "./IHumanFitPairsGap";
 import type { IHumanFitPairsPair } from "./IHumanFitPairsPair";
 import { prepareHumanFitPairGap } from "./prepareHumanFitPairGap";
 import { prepareHumanJacobianVelocity } from "../../arm-trajectory/kinematics/prepareHumanJacobianVelocity";
+import type { RowStep } from "./prepare-human-fit-pair-row/RowStep";
 
 /**
  * A pair's row of one step: its gap kept at or above minus `band`, in
@@ -78,5 +79,3 @@ export function prepareHumanFitPairRow(
     };
   };
 }
-
-type RowStep = "at" | "motions" | "price";

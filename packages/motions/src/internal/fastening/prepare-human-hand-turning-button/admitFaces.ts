@@ -1,7 +1,7 @@
 import { AutoMovieEngineRigidTransform, AutoMovieEngineQuaternion, AutoMovieEngineFilmTolerance } from "@automovie/engine";
 import type { IAutoMoviePhysicalShapeBox, IAutoMovieAffordance, IAutoMovieVector3 } from "@automovie/interface";
 
-import { UP as PREPARE_HUMAN_HAND_TURNING_BUTTON_UP } from "./UP";
+import { UP } from "../../reference-frames/UP";
 import { buttonAffordance } from "./buttonAffordance";
 
 /** Require the broad face centres in the rest box, with outward normals. */
@@ -22,7 +22,7 @@ export function admitFaces(
   ] as const) {
     const local: IAutoMovieVector3 = point(site.frame.translation);
     const normal: IAutoMovieVector3 = turn(
-      AutoMovieEngineQuaternion.rotateVector(site.frame.rotation, PREPARE_HUMAN_HAND_TURNING_BUTTON_UP),
+      AutoMovieEngineQuaternion.rotateVector(site.frame.rotation, UP),
     );
     if (site.kind !== "surface" || site.rides !== hinge.id || site.follows !== undefined || site.materialPart !== box.id ||
         normal.y * face < 0.99 || Math.hypot(local.x, local.y - face * box.halfExtents.y, local.z) > AutoMovieEngineFilmTolerance.REFINEMENT)

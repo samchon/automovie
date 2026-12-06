@@ -1,7 +1,8 @@
-import type { IAutoMovieMotionInterval } from "@automovie/interface";
+import type { IHumanGroupContactWindow } from "./IHumanGroupContactWindow";
+import { NO_EDGES } from "./NO_EDGES";
 
 /** Advance through successive phase windows in time order. */
-export function prepareGroupContactPhases<Link extends IIndexedContactWindow>(
+export function prepareGroupContactPhases<Link extends IHumanGroupContactWindow>(
   edges: readonly Link[],
 ): (start: number, end: number) => readonly Link[] {
   if (edges.length === 0) return () => NO_EDGES;
@@ -26,9 +27,3 @@ export function prepareGroupContactPhases<Link extends IIndexedContactWindow>(
     return active;
   };
 }
-
-interface IIndexedContactWindow extends IAutoMovieMotionInterval {
-  index: number;
-}
-
-const NO_EDGES: readonly never[] = [];

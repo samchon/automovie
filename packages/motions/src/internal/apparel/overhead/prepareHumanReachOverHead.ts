@@ -3,7 +3,6 @@ import type {
   IAutoMovieMotionHumanPlaceOverHead,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanReach,
-  IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
 import { joinHumanParts } from "../../part-composition/joinHumanParts";
@@ -17,6 +16,7 @@ import { prepareHumanOverHeadBrace } from "../../prepared-track-sampling/prepare
 import { prepareHumanOverHeadRoute as prepareRoute } from "./prepareHumanOverHeadRoute";
 import { prepareHumanReachHelmetCapture } from "./prepareHumanReachHelmetCapture";
 import { prepareHumanReachNeckLoop } from "./prepareHumanReachNeckLoop";
+import { ORIGIN } from "../../reference-frames/ORIGIN";
 
 /** Prepare shell removal or the appropriate overhead placement. */
 export function prepareHumanReachOverHead<Instant extends string>(
@@ -55,7 +55,7 @@ export function prepareHumanReachOverHead<Instant extends string>(
     {
       phases,
       prop: props.prop,
-      frame: { type: "world", transform: IDENTITY },
+      frame: { type: "world", transform: ORIGIN },
       holders: [
         { side: route.side, site: route.hold.id, end: "release" },
         {
@@ -105,7 +105,7 @@ function removeHelmet<Instant extends string>(
     {
       phases: props.phases,
       prop: props.prop,
-      frame: { type: "world", transform: IDENTITY },
+      frame: { type: "world", transform: ORIGIN },
       holders: [
         { side: "left", site: route.brace.id, start: props.times.placed },
         { side: "right", site: route.hold.id, start: props.times.placed },
@@ -126,8 +126,3 @@ function removeHelmet<Instant extends string>(
     ],
   };
 }
-
-const IDENTITY: IAutoMovieRigidTransform = {
-  position: { x: 0, y: 0, z: 0 },
-  rotation: { x: 0, y: 0, z: 0, w: 1 },
-};

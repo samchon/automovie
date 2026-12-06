@@ -9,11 +9,27 @@ import type {
 import {
   prepareHumanTrunkPosePivot,
 } from "../../../trunk-pose/prepareHumanTrunkPosePivot";
-import { HUMAN_POSTURE_KNEE } from "../../../body-kinematics/HUMAN_POSTURE_KNEE";
-import { prepareLowerHumanPosture } from "../../../body-kinematics/prepareLowerHumanPosture";
-import { prepareStrikingLegGoals } from "../../../striking-legs/prepareStrikingLegGoals";
-import { readStrikingEntryFeet } from "../../../striking-target/readStrikingEntryFeet";
-import { STAGGER_REFERENCE_ANGLE } from "../stagger-bounds/STAGGER_REFERENCE_ANGLE";
+import {
+  HUMAN_POSTURE_KNEE,
+} from "../../../body-kinematics/HUMAN_POSTURE_KNEE";
+import {
+  prepareLowerHumanPosture,
+} from "../../../body-kinematics/prepareLowerHumanPosture";
+import {
+  prepareStrikingLegGoals,
+} from "../../../striking-legs/prepareStrikingLegGoals";
+import {
+  readStrikingEntryFeet,
+} from "../../../striking-target/readStrikingEntryFeet";
+import {
+  STAGGER_REFERENCE_ANGLE,
+} from "../stagger-bounds/STAGGER_REFERENCE_ANGLE";
+import type {
+  IBendingShiftMore,
+} from "./prepare-stagger-bend/IBendingShiftMore";
+import type {
+  BendingEntryResult,
+} from "./prepare-stagger-bend/BendingEntryResult";
 
 /**
  * The centre of mass's shift per sine of the trunk's tilt about the hips.
@@ -65,16 +81,3 @@ export function prepareStaggerBend(
     roll: shift({ pitch: 0, roll: STAGGER_REFERENCE_ANGLE }),
   };
 }
-
-/**
- * The record of `IBendingShiftMore`'s site.
- */
-type IBendingShiftMore = {
-  pitch: number;
-  roll: number;
-};
-
-/**
- * The alternatives of `BendingEntryResult`'s site.
- */
-type BendingEntryResult = "pitch" | "roll";

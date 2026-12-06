@@ -7,7 +7,7 @@ export function footBounceDuration(count: ({ count: number; rate: number })["cou
     count,
   );
   const duration: number = beats / rate;
-  if (!(rate > 0 && duration > 0 && duration !== Infinity))
+  if (rate <= 0 || duration <= 0 || duration === Infinity)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "rate",

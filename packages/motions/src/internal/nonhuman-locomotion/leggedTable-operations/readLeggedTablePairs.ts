@@ -1,4 +1,5 @@
-import type { IAutoMovieGaitTable, IAutoMovieMotionLegged } from "@automovie/interface";
+import type { IAutoMovieGaitTable } from "@automovie/interface";
+import type { ILeggedTablePair } from "./ILeggedTablePair";
 import type { ILeggedTableReading } from "./ILeggedTableReading";
 import type { ILeggedTableSlot } from "./ILeggedTableSlot";
 import { LEGGED_TOGETHER } from "./LEGGED_TOGETHER";
@@ -11,14 +12,11 @@ import { wrapLeggedTablePhase } from "./wrapLeggedTablePhase";
 export function readLeggedTablePairs<Gait extends string, Effector extends string>(
   reading: ILeggedTableReading<Gait, Effector>,
   slots: readonly ILeggedTableSlot[],
-): { fore: number; pair: IAutoMovieMotionLegged.IPair<Effector> }[] {
+): ILeggedTablePair<Effector>[] {
   const limbs: readonly IAutoMovieGaitTable.ILimb<Effector, string>[] =
     reading.table.limbs;
   // Each pair with the table's index of its fore limb.
-  const found: {
-    fore: number;
-    pair: IAutoMovieMotionLegged.IPair<Effector>;
-  }[] = [];
+  const found: ILeggedTablePair<Effector>[] = [];
   limbs.forEach(
     (fore: IAutoMovieGaitTable.ILimb<Effector, string>, i: number): void => {
       if (fore.pair !== "fore") return;

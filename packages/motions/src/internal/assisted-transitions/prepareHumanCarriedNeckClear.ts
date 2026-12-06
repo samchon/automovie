@@ -15,6 +15,7 @@ import type {
 import { humanFrameHeading } from "../reference-frames/humanFrameHeading";
 import { prepareHumanColliderPlacementPlace } from "../collider-placement/prepareHumanColliderPlacementPlace";
 import type { IHumanCarriedCouplingFitRead } from "./placement/IHumanCarriedCouplingFitRead";
+import type { IPair } from "./prepare-human-carried-neck-clear/IPair";
 
 /**
  * A carried body's pelvis set back off the bearer's neck. A seat on the yoke
@@ -157,16 +158,4 @@ export function prepareHumanCarriedNeckClear(
       },
     };
   };
-}
-
-/**
- * One shape of the pelvis against one of the neck: their poses and the
- * prepared distance between them.
- */
-interface IPair {
-  pose: IAutoMovieMotionHumanColliders.IPlaced["pose"];
-  other: IAutoMovieMotionHumanColliders.IPlaced["pose"];
-  distance: ReturnType<
-    typeof AutoMovieEnginePhysics.preparePhysicalShapePairDistance
-  >;
 }

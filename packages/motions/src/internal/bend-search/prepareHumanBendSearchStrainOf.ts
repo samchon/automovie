@@ -1,7 +1,4 @@
-import {
-  AutoMovieEngineHumanoidRestFrame,
-  AutoMovieEngineKinematics,
-} from "@automovie/engine";
+import { AutoMovieEngineHumanoidRestFrame } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -15,6 +12,7 @@ import type { IHumanBendSearchAngles } from "./IHumanBendSearchAngles";
 import { prepareHumanBendChain } from "./prepareHumanBendChain";
 import { prepareHumanBendStrain } from "../bend-strain/prepareHumanBendStrain";
 import { prepareHumanBendTrunk } from "./prepareHumanBendTrunk";
+import { prepareUpper } from "./prepareUpper";
 
 /**
  * The strain `search` ranks an elbow place by, read from the rotations of
@@ -72,17 +70,4 @@ export function prepareHumanBendSearchStrainOf(
     ): number =>
       strained(decompose(upper), (): IAutoMovieQuaternion => lowerWorld);
   };
-}
-
-/** Keep a rig chart's refusal at the candidate that first uses it. */
-function prepareUpper(
-  ...props: Parameters<typeof AutoMovieEngineKinematics.prepareDecomposeJointRotation>
-): ReturnType<typeof AutoMovieEngineKinematics.prepareDecomposeJointRotation> {
-  try {
-    return AutoMovieEngineKinematics.prepareDecomposeJointRotation(...props);
-  } catch (refused) {
-    return (): never => {
-      throw refused;
-    };
-  }
 }

@@ -1,5 +1,7 @@
 import type { IAutoMovieMotionHumanContactWindow } from "@automovie/interface";
 import type { IPrepared as IDiveContactsPrepared } from "./dive-contacts/IPrepared";
+import type { PlanContactsPart } from "./dive-contacts/PlanContactsPart";
+import type { PlanContactsPart2 } from "./dive-contacts/PlanContactsPart2";
 
 /**
  * The dive's contact windows: both feet planted through the take-off (on the
@@ -60,13 +62,3 @@ export function diveContacts(
       : []),
   ];
 }
-
-/**
- * The alternatives of `PlanContactsPart`'s site.
- */
-type PlanContactsPart = "leftFoot" | "rightFoot";
-
-/**
- * The alternatives of `PlanContactsPart2`'s site.
- */
-type PlanContactsPart2 = "leftFoot" | "rightFoot";

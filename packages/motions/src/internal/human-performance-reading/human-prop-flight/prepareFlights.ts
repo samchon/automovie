@@ -4,6 +4,7 @@ import { findHumanProp } from "../../action-placement/index";
 import type { Flights as HumanPropFlightFlights } from "./Flights";
 import { prepareSweep as humanPropFlightPrepareSweep } from "./prepareSweep";
 import type { IApproach as IHumanPropCatchHandsApproach } from "../../prop-interception/human-prop-catch-hands/IApproach";
+import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
 
 /**
  * A prop's flights in film order: those the performance prepared once it was
@@ -21,7 +22,7 @@ import type { IApproach as IHumanPropCatchHandsApproach } from "../../prop-inter
  * interception.
  */
 export function prepareFlights(
-  self: IAutoMovieMotionHumanPerformanceState,
+  self: IHumanPerformanceState,
   subject: string,
 ): HumanPropFlightFlights {
   const state: IAutoMovieMotionHumanPerformanceState.IPropState | undefined =

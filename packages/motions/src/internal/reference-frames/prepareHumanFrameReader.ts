@@ -81,7 +81,7 @@ import type { IEntityReader } from "./IEntityReader";
 import { prepareFrameTargetTransform } from "./prepareFrameTargetTransform";
 import { readWorldFrameTarget } from "./readWorldFrameTarget";
 import { prepareStillFrameTarget } from "./prepareStillFrameTarget";
-import { NOWHERE } from "./NOWHERE";
+import { ORIGIN } from "./ORIGIN";
 import { prepareSurfacePatchAim } from "./prepareSurfacePatchAim";
 import { prepareWornFrameTarget } from "./prepareWornFrameTarget";
 import { readHeldFrameTarget } from "./readHeldFrameTarget";
@@ -334,7 +334,7 @@ function preparePlace(
     return (binding: IEntityBinding): IEntityReader => {
       const read = prepareHumanFramePosture(context, binding.before);
       return {
-        shape: { type: "offset", of: { type: "root" }, transform: NOWHERE },
+        shape: { type: "offset", of: { type: "root" }, transform: ORIGIN },
         at: (
           film: number,
           input?: HumanPostureAt,

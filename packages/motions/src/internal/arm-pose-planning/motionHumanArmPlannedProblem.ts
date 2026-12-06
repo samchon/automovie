@@ -271,6 +271,7 @@ export function motionHumanArmPlannedProblem(
             ...(last === undefined ? {} : { end: last }),
             ...(c.rests === undefined ? {} : { rests: c.rests }),
             ...(c.grasp === undefined ? {} : { grasp: c.grasp }),
+            ...(c.held === undefined ? {} : { held: c.held }),
             sites: times.map((t: number) => located(t)),
             ...(guesses === undefined ? {} : { guess: guesses[a]! }),
           };

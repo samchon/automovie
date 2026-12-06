@@ -1,11 +1,11 @@
-import type { IAutoMovieMotionHumanPerformanceState } from "@automovie/interface";
 import { interpolateHumanSoftCoordinate } from "./interpolateHumanSoftCoordinate";
 import { prepareHumanSoftTrajectorySample } from "./prepareHumanSoftTrajectorySample";
 import { readSolvedHumanSoftProp } from "./readSolvedHumanSoftProp";
+import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 
 /** Sample the prepared trajectory by film time, interpolating ordered particle positions. */
 export function prepareHumanSoftParticlePositions(
-  state: IAutoMovieMotionHumanPerformanceState,
+  state: IHumanPerformanceState,
   subject: string,
 ): (t: number) => number[] {
   return prepareHumanSoftTrajectorySample(

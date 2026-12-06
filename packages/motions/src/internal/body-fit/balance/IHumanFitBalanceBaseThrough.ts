@@ -1,3 +1,7 @@
+import type {
+  ThroughKind,
+} from "./i-human-fit-balance-base-through/ThroughKind";
+
 /**
  * Which corners a half-plane passes through: a side of the base (a polygon's
  * edge or a segment's side) the line through `p` and `q`, a cap the line
@@ -20,5 +24,3 @@ export interface IHumanFitBalanceBaseThrough {
    */
   q: number;
 }
-
-type ThroughKind = "side" | "cap" | "point";

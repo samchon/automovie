@@ -5,18 +5,19 @@ import type {
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
-
+import type {
+  AutoMovieMotionHumanDarts,
+} from "../../sport/AutoMovieMotionHumanDarts";
 import {
   AutoMovieMotionHumanAuthoring,
   AutoMovieMotionHumanBase,
   AutoMovieMotionHumanCustody,
-  AutoMovieMotionHumanCut,
   AutoMovieMotionHumanEntry,
   AutoMovieMotionHumanHand,
   AutoMovieMotionHumanPhases,
   AutoMovieMotionHumanPose,
 } from "../../authoring";
-import type { AutoMovieMotionHumanDarts } from "../../sport/AutoMovieMotionHumanDarts";
+import { DARTS_CUTS } from "./prepare-dart-throw/DARTS_CUTS";
 
 /** Prepare the staged dart release from planted footing and the authored arm keys. */
 export function prepareDartThrow(
@@ -94,9 +95,3 @@ export function prepareDartThrow(
     interrupts: DARTS_CUTS,
   });
 }
-
-/** Stand can take over when the throwing arm begins recovery. */
-const DARTS_CUTS: IAutoMovieMotionHumanPrepared["interrupts"] =
-  AutoMovieMotionHumanCut.table({
-    rows: [{ target: "stand", window: "fromRelax", blend: "smooth" }],
-  });

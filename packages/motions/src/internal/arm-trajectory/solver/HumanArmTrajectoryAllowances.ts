@@ -114,6 +114,9 @@ export function HumanArmTrajectoryAllowances(
   ): number {
     const { segment, corner }: IAutoMovieMotionHumanArmGeometry.IFrameProbe =
       frame.surface[probe - HUMAN_ARM_SURFACE_PROBE]!;
+    // An object a hand holds is no part of the model (`prepareHumanArmFrame`):
+    // no reference depth lies between it and any segment.
+    if (segment >= model.parts.length || part >= model.parts.length) return 0;
     return autoMovieMotionHumanAuditTangleModelReference(
       model,
       segment,
@@ -308,7 +311,8 @@ export function HumanArmTrajectoryAllowances(
                 i: number,
               ): void => {
                 out[offset + i] =
-                  (body.part < model.parts.length
+                  (body.part < model.parts.length &&
+                  col.part < model.parts.length
                     ? -autoMovieMotionHumanAuditTangleModelReference(
                         model,
                         body.part,

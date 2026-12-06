@@ -14,11 +14,12 @@ import type {
 
 import { BEND_LOWER_REACH } from "../arm-placement/BEND_LOWER_REACH";
 import type { BendLowerWristAt } from "./BendLowerWristAt";
-import { HUMAN_TRUNK_POSE_HIP_FLEXION } from "../trunk-pose/HUMAN_TRUNK_POSE_HIP_FLEXION";
 import { prepareBendLowerLower } from "./prepareBendLowerLower";
 import { prepareHumanTrunkResolve } from "../trunk-pose/prepareHumanTrunkResolve";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
+import { SCAN } from "./SCAN";
+import { DEEPEST } from "./DEEPEST";
 
 /**
  * The least trunk pitch that brings the shoulder within reach of the target
@@ -135,18 +136,3 @@ export function prepareBendLowerPitch(
     return hi;
   };
 }
-
-/**
- * The step of the inclination scan `pitch` closes the reach on, degrees
- * (provisional: fine enough that the gap, which turns once over the range,
- * cannot close and open again between two steps).
- */
-const SCAN: number = 5;
-
-/**
- * The deepest trunk inclination `pitch` searches, degrees: all the pelvis can
- * tilt before the hip passes its flexion (`HUMAN_TRUNK_POSE_HIP_FLEXION`) plus the 40
- * degrees of lumbar flexion at full forward bending (Esola et al. 1996, Spine
- * 21:71), the most a standing trunk inclines.
- */
-const DEEPEST: number = HUMAN_TRUNK_POSE_HIP_FLEXION + 40;

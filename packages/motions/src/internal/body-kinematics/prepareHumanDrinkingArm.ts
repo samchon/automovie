@@ -13,7 +13,6 @@ import type {
   IAutoMovieMotionHumanDrinkingArm,
   IAutoMovieMotionHumanPosture,
   IAutoMoviePose,
-  IAutoMovieQuaternion,
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -30,6 +29,8 @@ import { prepareDrinkingShoulder } from "../touch-placement/drinking/prepareDrin
 import { prepareHumanArmAnglesAngles } from "../arm-placement/prepareHumanArmAnglesAngles";
 import { prepareHumanTouchArmReference } from "../touch-placement/prepareHumanTouchArmReference";
 import { prepareHumanTouchArmReferenceBoundedReference } from "../touch-placement/prepareHumanTouchArmReferenceBoundedReference";
+import { angle } from "./prepare-human-drinking-arm/angle";
+import { degrees } from "./prepare-human-drinking-arm/degrees";
 
 /**
  * The arm the resolver fits for a goal, read on its displayed bones.
@@ -167,36 +168,4 @@ export function prepareHumanDrinkingArm(
       return arm;
     };
   };
-}
-
-/**
- * How far a reached hand carries the vessel's asked axis, degrees: the asked
- * rotation's axis is the up turned back by it, read again through the reached
- * rotation.
- */
-function angle(
-  reached: IAutoMovieQuaternion,
-  goal: IAutoMovieHumanLimbGoal,
-): number {
-  const asked: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    AutoMovieEngineQuaternion.inverse(
-      AutoMovieEngineQuaternion.normalize(goal.rotation!),
-    ),
-    { x: 0, y: 1, z: 0 },
-  );
-  return degrees(
-    AutoMovieEngineVector3.normalize(
-      AutoMovieEngineQuaternion.rotateVector(
-        AutoMovieEngineQuaternion.normalize(reached),
-        asked,
-      ),
-    ).y,
-  );
-}
-
-/**
- * The angle whose cosine is given, clamped to [-1, 1], degrees.
- */
-function degrees(cosine: number): number {
-  return (Math.acos(Math.min(1, Math.max(-1, cosine))) * 180) / Math.PI;
 }

@@ -1,8 +1,3 @@
-import {
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieHumanLimbGoal,
@@ -12,16 +7,32 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { prepareHumanTrunkPosePivot } from "../../trunk-pose/prepareHumanTrunkPosePivot";
+import type { StaggerFeet } from "./StaggerFeet";
+import type {
+  IStaggerRecoveryStep,
+} from "./stagger-recover/IStaggerRecoveryStep";
+import type { IStaggerRecovery } from "./stagger-recover/IStaggerRecovery";
+import type {
+  IStaggerRecoveryFoot,
+} from "./stagger-recover/IStaggerRecoveryFoot";
+import {
+  AutoMovieEngineMotionSampling,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import {
+  prepareHumanTrunkPosePivot,
+} from "../../trunk-pose/prepareHumanTrunkPosePivot";
 import { walkReachWeight } from "../../locomotion/walkReachWeight";
 import { humanFootHeading } from "../../foot-support/humanFootHeading";
-import { readStrikingEntryFeet } from "../../striking-target/readStrikingEntryFeet";
-import type { StaggerFeet } from "./StaggerFeet";
+import {
+  readStrikingEntryFeet,
+} from "../../striking-target/readStrikingEntryFeet";
 import { prepareStaggerKneePole } from "./stagger-knots/prepareStaggerKneePole";
-import type { IStaggerRecoveryStep } from "./stagger-recover/IStaggerRecoveryStep";
-import type { IStaggerRecovery } from "./stagger-recover/IStaggerRecovery";
-import type { IStaggerRecoveryFoot } from "./stagger-recover/IStaggerRecoveryFoot";
-import { prepareStaggerRecoveryFoot } from "./stagger-recover/prepareStaggerRecoveryFoot";
+import {
+  prepareStaggerRecoveryFoot,
+} from "./stagger-recover/prepareStaggerRecoveryFoot";
+import type { IFrame } from "./prepare-stagger-rocking/IFrame";
 
 /**
  * Prepare the writer of the recovery's feet, knee poles and trunk.
@@ -188,16 +199,4 @@ export function prepareStaggerRocking(
       trunk,
     );
   };
-}
-
-/**
- * The settled recovery and the exact root and phase its legs use for this
- * query.
- */
-interface IFrame {
-  posture: IAutoMovieMotionHumanPosture;
-  solved: ReturnType<StaggerFeet["solve"]>;
-  root: IAutoMovieVector3;
-  t: number;
-  reacting: number;
 }

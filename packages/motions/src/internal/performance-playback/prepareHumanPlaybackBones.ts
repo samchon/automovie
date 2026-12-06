@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanSegment,
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
@@ -12,10 +11,11 @@ import {
   findHumanPerson,
 } from "../action-placement";
 import { prepareHumanPlaybackBoneDemand } from "./prepareHumanPlaybackBoneDemand";
+import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 
 /** Defer a missing subject's refusal until its bones are sampled. */
 export function prepareHumanPlaybackBones(
-  state: IAutoMovieMotionHumanPerformanceState,
+  state: IHumanPerformanceState,
   windows: readonly IHumanSimulationReading[],
   subject: string,
 ): (t: number) => IAutoMovieResolvedBones {

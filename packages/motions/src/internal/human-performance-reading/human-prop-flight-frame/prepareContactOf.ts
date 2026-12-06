@@ -1,17 +1,18 @@
 import { AutoMovieEngineAir, AutoMovieEngineRigidTransform } from "@automovie/engine";
-import type { IAutoMovieMotionHumanPerformanceState, IAutoMovieMotionHumanProp, IAutoMovieMotionPropLaunch, IAutoMovieMotionHumanPropOutcome, IAutoMovieProjectile, IAutoMovieMotionHumanPropFlight, IAutoMovieProjectileState, IAutoMovieRigidTransform } from "@automovie/interface";
+import type { IAutoMovieMotionHumanProp, IAutoMovieMotionPropLaunch, IAutoMovieMotionHumanPropOutcome, IAutoMovieProjectile, IAutoMovieMotionHumanPropFlight, IAutoMovieProjectileState, IAutoMovieRigidTransform } from "@automovie/interface";
 
 import { prepareOriginFrame } from "./prepareOriginFrame";
 import { prepareRest as humanPropOutcomePrepareRest } from "../../prop-flight/human-prop-outcome/prepareRest";
 import { prepareDecide as humanPropOutcomePrepareDecide } from "../../prop-flight/human-prop-outcome/prepareDecide";
 import { prepareStruckFrame } from "./prepareStruckFrame";
+import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
 
 /**
  * Place the contact on the film clock and express the displayed rest relative
  * to what it struck.
  */
 export function prepareContactOf(
-  self: IAutoMovieMotionHumanPerformanceState,
+  self: IHumanPerformanceState,
   prop: IAutoMovieMotionHumanProp,
   sphere: IAutoMovieMotionPropLaunch["sphere"],
 ): (

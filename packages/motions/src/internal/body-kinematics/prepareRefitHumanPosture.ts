@@ -47,7 +47,7 @@ export function prepareRefitHumanPosture(
     route.policy ?? "ordinary";
   const admit = prepareAdmitHumanLimbPose(body);
   const order = prepareOrderHumanLimbs();
-  const fittedPair = humanLimbPairPrepareFitted(body, route.ownedPairJoints);
+  const fittedPair = humanLimbPairPrepareFitted(body);
   const single: IHumanPostureRefit["single"] = {
     leftArm: prepareApplyHumanLimbFit(body, "leftArm", policy),
     rightArm: prepareApplyHumanLimbFit(body, "rightArm", policy),

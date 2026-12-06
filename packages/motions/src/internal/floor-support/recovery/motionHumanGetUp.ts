@@ -1,32 +1,20 @@
-import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBase,
-  IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanLieDown,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanSupport,
-  IAutoMovieMotionTarget,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import {
   AutoMovieMotionHumanRefusal,
 } from "../../../law/AutoMovieMotionHumanRefusal";
-import { HUMAN_BONES_TOES } from "../../body-kinematics/HUMAN_BONES_TOES";
 import {
   humanPostureHeading,
 } from "../../body-kinematics/humanPostureHeading";
-import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
-import {
-  prepareResolveHumanPosture,
-} from "../../body-kinematics/prepareResolveHumanPosture";
 import { planSupport } from "../../support-contacts/planSupport";
 import { standQuietKey } from "../../locomotion/standQuietKey";
 import type { IHumanPlan } from "../../action-preparation/IHumanPlan";
@@ -34,8 +22,15 @@ import { planHumanAction } from "../../action-preparation/planHumanAction";
 import { readFloorEntryPosture } from "../readFloorEntryPosture";
 import { getUpHalfKneelingPose } from "./getUpHalfKneelingPose";
 import { GET_UP_POSES } from "./GET_UP_POSES";
-import { LIE_DOWN_POSES } from "./LIE_DOWN_POSES";
 import { requireFloorRiseEntry } from "./requireFloorRiseEntry";
+import { FORWARD } from "../../reference-frames/FORWARD";
+import type { FootTargets } from "./motion-human-get-up/FootTargets";
+import {
+  prepareSymmetricFeet,
+} from "./motion-human-get-up/prepareSymmetricFeet";
+import { PUSH } from "./motion-human-get-up/PUSH";
+import { BEARS } from "./motion-human-get-up/BEARS";
+import type { Bearing } from "./motion-human-get-up/Bearing";
 
 /**
  * The base plan of a rise from the floor (`AutoMovieMotionHumanBase.getUp`):
@@ -172,128 +167,4 @@ export function motionHumanGetUp<Instant extends string>(
     { ...planned, events: [], base: { kind: "standing" } },
     context,
   );
-}
-
-/**
- * The chest's outward axis in the body's rest frame.
- */
-const FORWARD: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
-
-/**
- * A part a stance bears on: a support part, or the leading foot or trailing
- * knee of a half kneel.
- */
-type Bearing = IAutoMovieMotionHumanSupport.Part | "lead" | "trail";
-
-/**
- * What each stance bears on (VanSant 1988's regions): the seat, the heels and
- * both hands pushing while sitting up, the feet in the squat and standing, the
- * front lying prone, the hands, knees and toes on the hands and knees, and the
- * trailing knee with both feet in the half kneel.
- */
-const BEARS: Readonly<
-  Record<
-    Exclude<IAutoMovieMotionHumanBase.RiseStage, "palmsDown">,
-    readonly Bearing[]
-  >
-> = {
-  sit: ["seat", "leftFoot", "rightFoot", "leftHand", "rightHand"],
-  squat: ["leftFoot", "rightFoot"],
-  prone: ["front"],
-  quadruped: [
-    "leftHand",
-    "rightHand",
-    "leftKnee",
-    "rightKnee",
-    "leftFoot",
-    "rightFoot",
-  ],
-  halfKneel: ["trail", "leftFoot", "rightFoot"],
-  stood: ["leftFoot", "rightFoot"],
-};
-
-/**
- * The prone key with both elbows near right angles as the palms take the
- * press.
- */
-const PUSH: IAutoMovieMotionHumanLieDown.IPose = {
-  ...LIE_DOWN_POSES.prone,
-  joints: {
-    ...LIE_DOWN_POSES.prone.joints,
-    leftLowerArm: [90, 0, 0],
-    rightLowerArm: [90, 0, 0],
-  },
-};
-
-/**
- * The new supports established before the symmetric crouch.
- */
-type FootTargets = Partial<Record<AutoMovieHumanSide, IFootTarget>>;
-
-/**
- * A newly placed foot's fixed world target.
- */
-interface IFootTarget {
-  target: IAutoMovieMotionTarget;
-}
-
-/**
- * Place the feet at the sitting key's centre with the quiet stance's
- * separation; the same two contacts persist through the squat and the stand.
- */
-function prepareSymmetricFeet(
-  body: IAutoMovieMotionHumanBody,
-): (
-  entry: IAutoMovieMotionHumanPosture,
-  stood: IAutoMovieMotionHumanLieDown.IPose,
-) => FootTargets {
-  const resolve: ReturnType<typeof prepareResolveHumanPosture> =
-    prepareResolveHumanPosture(body);
-  const toes: ReturnType<typeof preparePoseBones> = preparePoseBones(
-    body,
-    HUMAN_BONES_TOES,
-  );
-  return (
-    entry: IAutoMovieMotionHumanPosture,
-    stood: IAutoMovieMotionHumanLieDown.IPose,
-  ): FootTargets => {
-    const sitting = toes(
-      resolve({
-        ...entry,
-        ...GET_UP_POSES.sit,
-        limbs: {},
-      }).pose,
-    );
-    const standing = toes(resolve({ ...entry, ...stood, limbs: {} }).pose);
-    const centre = AutoMovieEngineVector3.scale(
-      AutoMovieEngineVector3.add(
-        sitting[AutoMovieEngineBoneIndex.leftToes]!.worldPosition,
-        sitting[AutoMovieEngineBoneIndex.rightToes]!.worldPosition,
-      ),
-      0.5,
-    );
-    const across = AutoMovieEngineVector3.scale(
-      AutoMovieEngineVector3.subtract(
-        standing[AutoMovieEngineBoneIndex.leftToes]!.worldPosition,
-        standing[AutoMovieEngineBoneIndex.rightToes]!.worldPosition,
-      ),
-      0.5,
-    );
-    return {
-      left: {
-        target: {
-          kind: "point",
-          at: { ...AutoMovieEngineVector3.add(centre, across), y: 0 },
-          frame: "world",
-        },
-      },
-      right: {
-        target: {
-          kind: "point",
-          at: { ...AutoMovieEngineVector3.subtract(centre, across), y: 0 },
-          frame: "world",
-        },
-      },
-    };
-  };
 }

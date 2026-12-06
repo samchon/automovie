@@ -1,5 +1,14 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
+import { AutoMovieEngineVector3 } from "@automovie/engine";
+import type {
+  IStaggerTransferParticular,
+} from "./prepare-stagger-transfer/IStaggerTransferParticular";
+import type {
+  IStaggerTransferResult,
+} from "./prepare-stagger-transfer/IStaggerTransferResult";
+import type {
+  IStaggerTransferFrom,
+} from "./prepare-stagger-transfer/IStaggerTransferFrom";
 
 /**
  * Prepare Hof's pendulum over a weight shift in closed form.
@@ -97,30 +106,3 @@ export function prepareStaggerTransfer(
     };
   };
 }
-
-/**
- * The record of `IStaggerTransferParticular`'s site.
- */
-type IStaggerTransferParticular = {
-  x: IAutoMovieVector3;
-  dx: IAutoMovieVector3;
-  p: IAutoMovieVector3;
-};
-
-/**
- * The record of `IStaggerTransferResult`'s site.
- */
-type IStaggerTransferResult = {
-  s: IAutoMovieVector3;
-  v: IAutoMovieVector3;
-  p: IAutoMovieVector3;
-};
-
-/**
- * The record of `IStaggerTransferFrom`'s site.
- */
-type IStaggerTransferFrom = {
-  p: IAutoMovieVector3;
-  s: IAutoMovieVector3;
-  v: IAutoMovieVector3;
-};

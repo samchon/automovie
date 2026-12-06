@@ -10,6 +10,7 @@ import type { Handover } from "./Handover";
 import { prepareHandover } from "./prepareHandover";
 import { fly as humanPropFlightFly } from "./fly";
 import { admitHandbacks as humanPropFlightAdmitHandbacks } from "./admitHandbacks";
+import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
 
 /**
  * Sweep a prop's flights from the placed launches: every launch flown in film
@@ -21,7 +22,7 @@ import { admitHandbacks as humanPropFlightAdmitHandbacks } from "./admitHandback
  * (`prepareFlights`), the flights.
  */
 export function prepareSweep(
-  self: IAutoMovieMotionHumanPerformanceState,
+  self: IHumanPerformanceState,
   state: IAutoMovieMotionHumanPerformanceState.IPropState,
   seat?: (flight: IAutoMovieMotionHumanPropFlight.IFlight) => void,
 ): HumanPropFlightFlights {

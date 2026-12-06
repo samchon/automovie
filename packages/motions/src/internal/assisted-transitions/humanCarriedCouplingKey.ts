@@ -6,6 +6,7 @@ import type { Taken } from "./Taken";
 import { HUMAN_CARRIED_COUPLING_HOLDS } from "./HUMAN_CARRIED_COUPLING_HOLDS";
 import type { Grip } from "./Grip";
 import { HUMAN_CARRIED_COUPLING_NEARER } from "./HUMAN_CARRIED_COUPLING_NEARER";
+import { locks } from "./human-carried-coupling-key/locks";
 
 /**
  * A named carry's key: its row's resting regions, turn, tip, legs and clings,
@@ -67,11 +68,4 @@ export function humanCarriedCouplingKey(
       : {}),
     ...(row.rise === undefined ? {} : { rise: row.rise }),
   };
-}
-
-/**
- * Whether a bearer's hand locks with a wrist, its own or the other bearer's.
- */
-function locks(taken: Taken | null): boolean {
-  return taken !== null && typeof taken !== "string" && taken.at !== undefined;
 }

@@ -17,6 +17,8 @@ import {
 import { prepareHumanRangeLimit } from "../../reach-range/prepareHumanRangeLimit";
 import type { IKneelLiftedFoot } from "./IKneelLiftedFoot";
 import type { KneelFootPivot } from "./KneelFootPivot";
+import { SIDE } from "./prepare-kneel-lifted-foot/SIDE";
+import { MARGIN } from "./prepare-kneel-lifted-foot/MARGIN";
 
 /**
  * A kneel's foot turned toes down by a share of any excess of its ankle's
@@ -178,16 +180,3 @@ export function prepareKneelLiftedFoot(
     };
   };
 }
-
-/**
- * How far off the hip-to-ankle line a bend point must lie to name the knee's
- * side, as a share of that line (provisional: a hundredth).
- */
-const SIDE: number = 0.01;
-
-/**
- * How far short of the unloaded limit the reading keeps a weightless ankle,
- * degrees: the closed-form knee and the fitted one differ by a few degrees
- * where the pelvis turns (provisional, as `unloadedFoot`'s).
- */
-const MARGIN: number = 3;

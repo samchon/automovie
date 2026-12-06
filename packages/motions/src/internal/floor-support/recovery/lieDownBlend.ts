@@ -4,6 +4,9 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanShapeBlend } from "../../pose-shape-blend/prepareHumanShapeBlend";
+import type {
+  ILieDownBlendPrepared,
+} from "./lie-down-blend/ILieDownBlendPrepared";
 
 /**
  * Each key-to-key joint blend of the route (`prepareHumanShapeBlend`), from
@@ -26,18 +29,4 @@ export function lieDownBlend(
       ): ((weight: number) => IAutoMovieMotionHumanPosture["joints"]) =>
         prepareHumanShapeBlend(keys[i]!.joints, key.joints),
     );
-}
-
-/*
- * The `blend` of `lieDown.plan`, built from what that plan prepared.
- */
-
-/**
- * What `lieDown.plan` prepared for its `blend`.
- */
-interface ILieDownBlendPrepared {
-  /**
-   * The `keys` `lieDown.plan` prepared.
-   */
-  keys: IAutoMovieMotionHumanLieDown.IPose[];
 }

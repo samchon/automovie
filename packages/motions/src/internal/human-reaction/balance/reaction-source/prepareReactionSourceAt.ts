@@ -10,9 +10,16 @@ import type {
 import {
   prepareResolveHumanTarget,
 } from "../../../reference-frames/prepareResolveHumanTarget";
-import { prepareStrikingRegion } from "../../../striking-body/prepareStrikingRegion";
-import { prepareStrikingRegionPlacement } from "../../../striking-body/prepareStrikingRegionPlacement";
-import { readStrikingRegionFrame } from "../../../striking-body/readStrikingRegionFrame";
+import {
+  prepareStrikingRegion,
+} from "../../../striking-body/prepareStrikingRegion";
+import {
+  prepareStrikingRegionPlacement,
+} from "../../../striking-body/prepareStrikingRegionPlacement";
+import {
+  readStrikingRegionFrame,
+} from "../../../striking-body/readStrikingRegionFrame";
+import type { AtContext } from "./prepare-reaction-source-at/AtContext";
 
 /**
  * Prepare the place a reaction's source is at a second.
@@ -60,8 +67,3 @@ export function prepareReactionSourceAt(
     solid: true,
   });
 }
-
-/**
- * The alternatives of `AtContext`'s site.
- */
-type AtContext = "prepareAim" | "body" | "performer";

@@ -1,4 +1,10 @@
 import type { IHumanFitBalanceBaseThrough } from "./IHumanFitBalanceBaseThrough";
+import type {
+  IPlanesAnchorsItem,
+} from "./i-human-fit-balance-base-planes/IPlanesAnchorsItem";
+import type {
+  IPlanesNormalsItem,
+} from "./i-human-fit-balance-base-planes/IPlanesNormalsItem";
 
 /**
  * A base's half-planes, in one order: each its anchor, its inward normal and
@@ -20,7 +26,3 @@ export interface IHumanFitBalanceBasePlanes {
    */
   through: IHumanFitBalanceBaseThrough[];
 }
-
-type IPlanesNormalsItem = { x: number; z: number };
-
-type IPlanesAnchorsItem = { x: number; z: number };

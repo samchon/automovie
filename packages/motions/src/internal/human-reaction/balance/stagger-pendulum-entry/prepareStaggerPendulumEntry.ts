@@ -1,19 +1,27 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanFoot,
   IAutoMovieVector3,
 } from "@automovie/interface";
+import type { IStaggerPendulumEntry } from "./IStaggerPendulumEntry";
 import {
   prepareHumanBalanceCentre,
 } from "../../../balance-reading/prepareHumanBalanceCentre";
-import { prepareHumanFootSole } from "../../../foot-support/prepareHumanFootSole";
-import { prepareHumanFramePoint } from "../../../reference-frames/prepareHumanFramePoint";
-import { readStrikingEntryFeet } from "../../../striking-target/readStrikingEntryFeet";
-import { readStaggerPendulumFrequency } from "../stagger-bounds/readStaggerPendulumFrequency";
+import {
+  prepareHumanFootSole,
+} from "../../../foot-support/prepareHumanFootSole";
+import {
+  prepareHumanFramePoint,
+} from "../../../reference-frames/prepareHumanFramePoint";
+import {
+  readStrikingEntryFeet,
+} from "../../../striking-target/readStrikingEntryFeet";
+import {
+  readStaggerPendulumFrequency,
+} from "../stagger-bounds/readStaggerPendulumFrequency";
 import { prepareStaggerBend } from "../stagger-knots/prepareStaggerBend";
-import type { IStaggerPendulumEntry } from "./IStaggerPendulumEntry";
+import { extent } from "./prepare-stagger-pendulum-entry/extent";
 
 /**
  * Prepare the entry geometry a pendulum starts from.
@@ -70,26 +78,4 @@ export function prepareStaggerPendulumEntry(
     soles,
     outlines,
   };
-}
-
-/**
- * Each entry sole's ankle-relative extent along an axis, the larger of the
- * two.
- */
-function extent(
-  outlines: IStaggerPendulumEntry["outlines"],
-  entered: Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.IPlacement>,
-  axis: IAutoMovieVector3,
-): number {
-  return Math.max(
-    ...(["left", "right"] as const).map(
-      (side: AutoMovieHumanSide): number => {
-        const along: number[] = outlines[side].map(
-          (q: IAutoMovieVector3): number =>
-            AutoMovieEngineVector3.dot(AutoMovieEngineVector3.subtract(q, entered[side].ankle), axis),
-        );
-        return Math.max(...along) - Math.min(...along);
-      },
-    ),
-  );
 }

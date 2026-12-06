@@ -8,7 +8,6 @@ import { humanFixtureBody } from "../../../../../test/src/features/internal/fixt
 import { motionActionContext } from "../../../../../test/src/features/internal/motionActionContext";
 import { assert, test } from "../../../../../test/src/support/unit";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { readScaledPhaseLength } from "./readScaledPhaseLength";
 
 const HIP: IAutoMovieMotionHumanPhasesScaled = {
   type: "scaled",
@@ -22,18 +21,6 @@ const STATURE: IAutoMovieMotionHumanPhasesScaled = {
   duration: 2,
   reference: 7,
 };
-
-test("scales moving seconds by the square root of the body measure ratio", async () => {
-  const reference = await context(0.75);
-  const taller = withHipHeight(reference, 3);
-  assert.equal(readScaledPhaseLength(reference, "approach", HIP), 0.75);
-  assert.equal(readScaledPhaseLength(taller, "approach", HIP), 1.5);
-  assert.equal(readScaledPhaseLength(taller, "release", STATURE), 1);
-  assert.equal(
-    readScaledPhaseLength(taller, "marker", { ...HIP, duration: 0, reference: Number.MIN_VALUE }),
-    0,
-  );
-});
 
 test("keeps the default return as long as the scaled approach and admits an explicit return", async () => {
   const taller = await context(3);

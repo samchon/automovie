@@ -3,7 +3,6 @@ import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   AutoMovieHumanoidRegion,
-  IAutoMovieAngleRange,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanCarried,
   IAutoMovieMotionHumanPosture,
@@ -34,6 +33,13 @@ import { prepareHumanCarriedStraddleClear } from "./prepareHumanCarriedStraddleC
 import { prepareHumanTrunkResolve } from "../../trunk-pose/prepareHumanTrunkResolve";
 import { prepareReadHumanCarriedCouplingRigid } from "./prepareReadHumanCarriedCouplingRigid";
 import { prepareResolveHumanTrunk } from "../../trunk-pose/prepareResolveHumanTrunk";
+import { BENT } from "./BENT";
+import type { ICoordinate } from "./ICoordinate";
+import { coordinate } from "./coordinate";
+import { leg } from "./leg";
+import type { IReading } from "./IReading";
+import type { Registered } from "./Registered";
+import type { Grip } from "./Grip";
 
 /**
  * Register the carried region on the bearer at the authored key. If any wrist
@@ -200,7 +206,7 @@ export function prepareReadHumanCarriedCouplingFit(
       let most: number = 0;
       let widest: number = -1;
       g.forEach((gap: number, i: number): void => {
-        if (!(gap > most)) return;
+        if (gap <= most) return;
         most = gap;
         widest = i;
       });
@@ -389,86 +395,3 @@ export function prepareReadHumanCarriedCouplingFit(
     return { ...met.read, mine: trunk(key(met.read.fit.legs)) };
   };
 }
-
-/**
- * The trunk's forward inclination at full forward bending, degrees: about 70
- * of hip flexion and 40 of lumbar flexion (Esola et al. 1996, Spine 21:71,
- * the measure `HUMAN_TRUNK_RHYTHM` shares).
- */
-const BENT: number = 110;
-
-/**
- * A coordinate the fit varies: where it starts, its range, the span its change
- * and the box are measured in, the change's weight and the differences' step.
- */
-interface ICoordinate {
-  start: number;
-  min: number;
-  max: number;
-  span: number;
-  weight: number;
-  step: number;
-}
-
-function coordinate(
-  start: number,
-  min: number,
-  max: number,
-  span: number,
-): ICoordinate {
-  return {
-    start,
-    min,
-    max,
-    span,
-    weight: span > 0 ? 1 / span ** 2 : 0,
-    step: span * Number.EPSILON ** (1 / 3),
-  };
-}
-
-/**
- * A borne leg's coordinate within its joint's range, or fixed where it has none.
- */
-function leg(
-  range: IAutoMovieAngleRange | undefined,
-  start: number,
-): ICoordinate {
-  const { min, max }: IAutoMovieAngleRange = range ?? {
-    min: start,
-    max: start,
-  };
-  return coordinate(start, min, max, max - min);
-}
-
-/**
- * A stance and legs' reading: the change, the summed and the greatest gap
- * past the arms, and each gap, metres.
- */
-interface IReading extends IAutoMovieMotionHumanSequentialConvex.IEvaluation {
-  /**
-   * The registration read at the iterate.
-   */
-  read: IHumanCarriedCouplingFitRead;
-
-  /**
-   * Each grip's gap past its arm, metres.
-   */
-  gaps: number[];
-
-  /**
-   * The place of the greatest gap among them, -1 for none past its arm.
-   */
-  widest: number;
-}
-
-type Registered = ReturnType<typeof prepareReadHumanCarriedCouplingRigid>;
-
-/**
- * A borne region a hand holds, or no grip for that hand.
- */
-type HeldRegion = AutoMovieHumanoidRegion | null;
-
-/**
- * The borne regions held by the bearer's left and right hands.
- */
-type Grip = readonly [HeldRegion, HeldRegion];

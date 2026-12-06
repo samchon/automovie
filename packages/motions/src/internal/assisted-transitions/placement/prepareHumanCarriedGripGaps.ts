@@ -1,23 +1,21 @@
-import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineQuaternion,
-} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
-  AutoMovieHumanoidRegion,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanCarried,
-  IAutoMovieMotionHumanCarriedCouplingPose,
-  IAutoMovieResolvedBone,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { IHumanCarriedCouplingFitRead } from "./IHumanCarriedCouplingFitRead";
 import type { IHumanCarriedGripGapsPlantedContact } from "../IHumanCarriedGripGapsPlantedContact";
-import { prepareHumanCarriedCouplingPoseRegion } from "./prepareHumanCarriedCouplingPoseRegion";
 import { prepareHumanCarriedGripGapsGap } from "../prepareHumanCarriedGripGapsGap";
 import { prepareHumanCarriedStraddleGaps } from "../prepareHumanCarriedStraddleGaps";
+import type { Grip } from "./prepare-human-carried-grip-gaps/Grip";
+import type { Gaps } from "./prepare-human-carried-grip-gaps/Gaps";
+import type { Gap } from "./prepare-human-carried-grip-gaps/Gap";
+import { prepareHand } from "./prepare-human-carried-grip-gaps/prepareHand";
+import { none } from "./prepare-human-carried-grip-gaps/none";
+import {
+  preparePlanted,
+} from "./prepare-human-carried-grip-gaps/preparePlanted";
 
 /**
  * Prepare the fixed palm geometry once for every active hand in the key-pose
@@ -56,67 +54,3 @@ export function prepareHumanCarriedGripGaps(
     ...knees(reading),
   ];
 }
-
-/**
- * Prepare one hand's gap past its arm at the borne region it grips.
- */
-function prepareHand(
-  reach: ReturnType<typeof prepareHumanCarriedGripGapsGap>,
-  surface: IAutoMovieMotionHumanBody["surfaces"]["regions"][AutoMovieHumanoidRegion],
-  fingers: IAutoMovieVector3 | undefined,
-): Gap {
-  const index: number = AutoMovieEngineBoneIndex[surface.bone];
-  const place: ReturnType<
-    typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace
-  > = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
-    surface,
-  );
-  return ({ fit, mine, theirs }: IHumanCarriedCouplingFitRead): number => {
-    const bone: IAutoMovieResolvedBone = mine[index]!;
-    const local: IAutoMovieMotionHumanCarriedCouplingPose.IHold = place(bone);
-    return reach(theirs, {
-      point: fit.place(local.point),
-      normal: AutoMovieEngineQuaternion.rotateVector(fit.turn, local.normal),
-      ...(fingers === undefined
-        ? {}
-        : {
-            forward: AutoMovieEngineQuaternion.rotateVector(
-              fit.turn,
-              AutoMovieEngineQuaternion.rotateVector(
-                bone.worldRotation,
-                fingers,
-              ),
-            ),
-          }),
-    });
-  };
-}
-
-/**
- * Prepare a planted contact's height past its own, above and below.
- */
-function preparePlanted(
-  borne: IAutoMovieMotionHumanBody,
-  planted: IHumanCarriedGripGapsPlantedContact,
-): Gaps {
-  const region: ReturnType<typeof prepareHumanCarriedCouplingPoseRegion> =
-    prepareHumanCarriedCouplingPoseRegion(borne, planted.region);
-  const { height } = planted;
-  return ({ fit, mine }: IHumanCarriedCouplingFitRead): number[] => {
-    const above: number = fit.place(region(mine)).y - height;
-    return [above, -above];
-  };
-}
-
-/** The heights of a reading with no planted contact. */
-function none(): number[] {
-  return [];
-}
-
-type HeldRegion = AutoMovieHumanoidRegion | null;
-
-type Grip = readonly [HeldRegion, HeldRegion];
-
-type Gap = (reading: IHumanCarriedCouplingFitRead) => number;
-
-type Gaps = (reading: IHumanCarriedCouplingFitRead) => number[];

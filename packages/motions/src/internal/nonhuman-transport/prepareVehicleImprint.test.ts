@@ -7,7 +7,7 @@ import {
 import type { IAutoMovieMotionEntityPlan, IAutoMovieMotionGround, IAutoMovieVector3 } from "@automovie/interface";
 
 import { assert, describe, test } from "../../../../../test/src/support/unit";
-import { vehicleEntities } from "../../../../../test/src/features/internal/vehicleEntities";
+import { vehicleEntities } from "../../../../../test/src/support/motions/vehicleEntities";
 
 import type { AutoMovieMotionVehicle } from "../../entity/AutoMovieMotionVehicle";
 import { prepareVehicleImprint } from "./prepareVehicleImprint";

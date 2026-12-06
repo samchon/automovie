@@ -2,10 +2,8 @@ import type { IAutoMovieMotionHumanCut } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
-import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanCutRow } from "./prepareHumanCutRow";
-import { readHumanCutBlendSeconds } from "./readHumanCutBlendSeconds";
 
 const walk: IAutoMovieMotionHumanCut.IRow = {
   target: "walk",
@@ -68,11 +66,11 @@ describe("prepareHumanCutRow", () => {
       });
   });
 
-  test("reads a named blend as its default's seconds", () => {
-    assert.equal(
-      prepareHumanCutRow({ ...walk, blend: "deliberate" }).blend,
-      AutoMovieMotionHumanDefaults.ENTRIES["cut.deliberate"].value,
-    );
+  test("reads a named blend as seconds, a reflex shorter than a deliberate change", () => {
+    const reflex: number | undefined = prepareHumanCutRow({ ...walk, blend: "reflex" }).blend;
+    const deliberate: number | undefined = prepareHumanCutRow({ ...walk, blend: "deliberate" }).blend;
+    assert.ok(reflex !== undefined && deliberate !== undefined);
+    assert.ok(0 < reflex && reflex < deliberate);
   });
 
   test("admits closed share bounds, event names and a zero blend", () => {
@@ -112,26 +110,5 @@ describe("prepareHumanCutRow", () => {
         (): unknown => prepareHumanCutRow(row),
         refuses(axis, minimum, maximum),
       );
-  });
-});
-
-describe("readHumanCutBlendSeconds", () => {
-  test("reads every named blend as its default, slowest last", () => {
-    const names: readonly IAutoMovieMotionHumanCut.Blend[] = [
-      "reflex",
-      "quick",
-      "smooth",
-      "deliberate",
-    ];
-    const seconds: number[] = names.map(readHumanCutBlendSeconds);
-    assert.deepEqual(
-      seconds,
-      names.map(
-        (name: IAutoMovieMotionHumanCut.Blend): unknown =>
-          AutoMovieMotionHumanDefaults.ENTRIES[`cut.${name}`].value,
-      ),
-    );
-    for (let i: number = 1; i < seconds.length; ++i)
-      assert.ok(seconds[i]! > seconds[i - 1]!);
   });
 });

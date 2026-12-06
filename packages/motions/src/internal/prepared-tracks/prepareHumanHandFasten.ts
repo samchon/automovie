@@ -57,6 +57,7 @@ import { prepare as prepareHumanFastenGeometryPrepare } from "../fastening/prepa
 import { fastenAffordance } from "../fastening/prepare-human-fasten-geometry/fastenAffordance";
 import { fixedFastenProp } from "../fastening/prepare-human-fasten-geometry/fixedFastenProp";
 import { fastenSite as prepareHumanFastenGeometryFastenSite } from "../fastening/prepare-human-fasten-geometry/fastenSite";
+import { ZERO } from "../reference-frames/ZERO";
 
 /** Prepare a rigid pinch, its Cartesian stroke and the matching slider drive. */
 export function prepareHumanHandFasten<Instant extends string>(
@@ -402,8 +403,6 @@ function turningStroke(turning: IPrepareHumanHandTurningButtonHumanTurningButton
     indexSite: turning.index.site,
   };
 }
-
-const ZERO: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 
 /** Place the solved pad line on the authored pad line, with the entry roll. */
 function pinchWrist(

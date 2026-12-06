@@ -13,6 +13,7 @@ import type {
 
 import { HUMAN_CARRIED_STRADDLE_KNEES } from "./HUMAN_CARRIED_STRADDLE_KNEES";
 import type { IHumanCarriedCouplingFitRead } from "./placement/IHumanCarriedCouplingFitRead";
+import type { IKnee } from "./prepare-human-carried-straddle-gaps/IKnee";
 
 /**
  * A straddling carry wraps the borne knees outside the bearer's thighs. This
@@ -55,12 +56,4 @@ export function prepareHumanCarriedStraddleGaps(
       );
     });
   };
-}
-
-/**
- * A borne knee: its bone's index and the side of the pelvis it lies on.
- */
-interface IKnee {
-  bone: number;
-  sign: number;
 }

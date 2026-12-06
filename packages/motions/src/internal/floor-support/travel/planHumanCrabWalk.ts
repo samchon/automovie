@@ -34,11 +34,8 @@ import { prepareCrabWalkStep } from "./prepareCrabWalkStep";
 import { planCrabWalkContacts } from "./planCrabWalkContacts";
 import { preparePlace as humanHandPreparePlace } from "../../hand-placement/human-hand/preparePlace";
 import { prepareRotation } from "../../hand-placement/human-hand/prepareRotation";
-
-/**
- * The world's down.
- */
-const DOWN: IAutoMovieVector3 = { x: 0, y: -1, z: 0 };
+import type { ILimb } from "./ILimb";
+import { DOWN } from "../../reference-frames/DOWN";
 
 /**
  * Plan a crab walk.
@@ -60,7 +57,7 @@ export function planHumanCrabWalk<Instant extends string>(
   const start: number = params.phases.time(params.start);
   const settled: number = params.phases.time(params.settled);
   const arrived: number = params.phases.time(params.arrived);
-  if (!(start < settled && settled < arrived))
+  if (settled <= start || arrived <= settled)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "arrived",
@@ -287,32 +284,4 @@ export function planHumanCrabWalk<Instant extends string>(
       return mix(entering(held));
     },
   };
-}
-
-/**
- * One limb of the crawl: its contact part, its diagonal group and where it
- * stands from the pelvis.
- */
-interface ILimb {
-  /**
-   * The contact part at its end.
-   */
-  part: IAutoMovieMotionHumanContactWindow["part"];
-
-  /**
-   * Its phase in the stride cycle: 0 for the right hand and the left foot, one
-   * half for the other pair.
-   */
-  phase: number;
-
-  /**
-   * Its end's stance from the pelvis in the crawl's frame (`+z` the travel),
-   * metres.
-   */
-  stance: IAutoMovieVector3;
-
-  /**
-   * Its middle joint's hint from the end, in the same frame, metres.
-   */
-  bend: IAutoMovieVector3;
 }

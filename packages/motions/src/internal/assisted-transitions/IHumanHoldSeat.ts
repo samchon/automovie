@@ -2,6 +2,7 @@ import type {
   IAutoMovieMotionHumanPerformanceState,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
+import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 
 /**
  * The input of `solveHumanHoldSeat`: one span of a prop's grips and the read
@@ -11,7 +12,7 @@ export interface IHumanHoldSeat {
   /**
    * The performance's state.
    */
-  state: IAutoMovieMotionHumanPerformanceState;
+  state: IHumanPerformanceState;
 
   /**
    * The prop.

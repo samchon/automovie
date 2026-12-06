@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
 
-import { HUMAN_SHAPE_BLEND_ZERO as ZERO } from "./HUMAN_SHAPE_BLEND_ZERO";
+import { ZERO_TUPLE } from "../reference-frames/ZERO_TUPLE";
 import type {
   IHumanShapeBlendOrigin as IOrigin,
 } from "./IHumanShapeBlendOrigin";
@@ -16,13 +16,13 @@ export function prepareHumanShapeBlendTo(
   to: Readonly<IAutoMovieMotionHumanPosture["joints"]>,
 ) => IAutoMovieMotionHumanPosture["joints"] {
   const origins: IOrigin[] = bonesOf(from, targetShape).map((bone): IOrigin => {
-    const a: readonly [number, number, number] = from[bone] ?? ZERO;
+    const a: readonly [number, number, number] = from[bone] ?? ZERO_TUPLE;
     return { bone, origin: [a[0], a[1], a[2]] };
   });
   return (weight, to): IAutoMovieMotionHumanPosture["joints"] => {
     const out: IAutoMovieMotionHumanPosture["joints"] = {};
     for (const { bone, origin } of origins) {
-      const target: readonly [number, number, number] = to[bone] ?? ZERO;
+      const target: readonly [number, number, number] = to[bone] ?? ZERO_TUPLE;
       out[bone] = blend(
         origin,
         target[0] - origin[0],

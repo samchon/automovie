@@ -2,6 +2,9 @@ import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
 } from "@automovie/interface";
+import type {
+  ILieDownFeetBonesPrepared,
+} from "./lie-down-feet-bones/ILieDownFeetBonesPrepared";
 
 /**
  * The bones the feet's reads demand: both feet and shanks and each sole
@@ -28,18 +31,4 @@ export function lieDownFeetBones(
     sockets.toeLeft.bone,
     sockets.toeRight.bone,
   ];
-}
-
-/*
- * The `feetBones` of `lieDown.plan`, built from what that plan prepared.
- */
-
-/**
- * What `lieDown.plan` prepared for its `feetBones`.
- */
-interface ILieDownFeetBonesPrepared {
-  /**
-   * The `body` `lieDown.plan` prepared.
-   */
-  body: IAutoMovieMotionHumanBody;
 }

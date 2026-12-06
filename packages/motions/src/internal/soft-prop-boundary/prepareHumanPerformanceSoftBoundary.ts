@@ -5,7 +5,6 @@ import {
 } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanObject,
-  IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanProp,
   IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
@@ -29,13 +28,14 @@ import type {
 } from "./HumanSoftBoundaryBoneReader";
 import { placeHumanSoftBoundaryAnchor as place } from "./placeHumanSoftBoundaryAnchor";
 import type { prepareHumanPerformanceCuffHandoff } from "../human-performance-reading/prepareHumanPerformanceCuffHandoff";
+import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 
 /**
  * Sample each fixed boundary once. Each integration span supplies its
  * remaining authored anchors and its current grip windows.
  */
 export function prepareHumanPerformanceSoftBoundary(
-  state: IAutoMovieMotionHumanPerformanceState,
+  state: IHumanPerformanceState,
   domain: IAutoMovieMotionHumanProp.ISoftDomain,
   bones: HumanSoftBoundaryBoneReader,
   dt: number,
@@ -157,7 +157,7 @@ export function prepareHumanPerformanceSoftBoundary(
 
 /** An authored moving anchor's world point at each step. */
 function prepareAnchor(
-  state: IAutoMovieMotionHumanPerformanceState,
+  state: IHumanPerformanceState,
   domain: IAutoMovieMotionHumanProp.ISoftDomain,
   bones: HumanSoftBoundaryBoneReader,
   particle: number,

@@ -1,5 +1,7 @@
+import type { IHumanGroupContactLink } from "./IHumanGroupContactLink";
+
 /** Index declared links by unordered cast slots and retain declaration order. */
-export function indexGroupContactPairs<Link extends IGroupContactLink>(
+export function indexGroupContactPairs<Link extends IHumanGroupContactLink>(
   subjects: readonly string[],
   edges: readonly Link[],
 ): readonly ReadonlyMap<number, readonly Link[]>[] {
@@ -17,9 +19,4 @@ export function indexGroupContactPairs<Link extends IGroupContactLink>(
     pair.push(edge);
   }
   return pairs;
-}
-
-interface IGroupContactLink {
-  a: { subject: string };
-  b: { subject: string };
 }

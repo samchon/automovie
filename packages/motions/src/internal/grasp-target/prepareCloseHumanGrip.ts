@@ -89,6 +89,13 @@ export function prepareCloseHumanGrip(
     kind === "power" || kind === "two-hand"
       ? prepareFarFaces(
           rest.worldPosition,
+          AutoMovieEngineVector3.add(
+            rest.worldPosition,
+            AutoMovieEngineQuaternion.rotateVector(
+              rest.worldRotation,
+              humanHandPrepareOffset(body, side, "palm", "flat")().point,
+            ),
+          ),
           Math.max(
             ...rows.flatMap((row: IRow): number[] => [...row.chain.radii]),
           ),
@@ -352,14 +359,22 @@ function written(
  * A slab is a plate: thin across one axis alone. A box no broader than a
  * phalanx across a second axis too (a die, a stick) has no back for the digits
  * to stay on; they pinch or wrap it across its sides, so it gets no stop.
+ * A slab is held against the palm only where the palm's centre lies over its
+ * broad face, inside the face's outline along its thin axis. Another wall of
+ * the object beside the held part (a shoe's heel wall below the pull loop the
+ * hand wraps) is no slab the hand holds, and a stop behind it would stand in
+ * the digits' path around the held part.
  * Parameter wrist: The rest hand's wrist joint.
+ * Parameter palm: The rest hand's palm centre.
  * Parameter radius: The thickest closing phalanx's radius, metres.
  * Parameter hand: The hand's length, metres.
  * Returns: The reader, at the object's colliders in the rest hand's frame, of one
- * stop per box thinner than the phalanx's diameter across exactly one axis.
+ * stop per box thinner than the phalanx's diameter across exactly one axis
+ * whose broad face the palm's centre lies over.
  */
 function prepareFarFaces(
   wrist: IAutoMovieVector3,
+  palm: IAutoMovieVector3,
   radius: number,
   hand: number,
 ): (
@@ -397,6 +412,18 @@ function prepareFarFaces(
           (half.y < radius ? 1 : 0) +
           (half.z < radius ? 1 : 0);
         if (across !== 1) return [];
+        // The palm's centre in the box's own frame: over the broad face when
+        // it lies within the face's outline across both broad axes.
+        const over: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+          AutoMovieEngineQuaternion.inverse(rotation),
+          AutoMovieEngineVector3.subtract(palm, centre),
+        );
+        if (
+          (!thinX && Math.abs(over.x) > half.x) ||
+          (!thinY && Math.abs(over.y) > half.y) ||
+          (!thinZ && Math.abs(over.z) > half.z)
+        )
+          return [];
         const unit: IAutoMovieVector3 = {
           x: thinX ? 1 : 0,
           y: thinY ? 1 : 0,
