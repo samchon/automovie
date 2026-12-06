@@ -1,4 +1,4 @@
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { radicalInverse2 } from "./radicalInverse2";
 
 // Van der Corput base-2 sequence: mirror the index's binary digits about the point.

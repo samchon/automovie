@@ -29,7 +29,7 @@ const bundles: Map<string, readonly IModuleStart[]> = new Map();
 /**
  * Describe one scenario's CPU profile: its wall, CPU and garbage-collection
  * time; the time charged to each package, to the test's fixtures
- * (`test/src/features/internal`), to the test's own file, to the runner, to
+ * (`tooling/test-runner/src/support`), to the test's own file, to the runner, to
  * installed dependencies, to the runtime and to waiting (`idle`, such as on a
  * child process); and its eight hottest functions
  * by self time and by inclusive time, each with its source file. The runner's
@@ -136,9 +136,14 @@ function areaOf(name: string, source: string): string {
   if (name === "(idle)") return "idle";
   const owner: RegExpExecArray | null = /^packages\/([^/]+)\//u.exec(source);
   if (owner !== null) return `packages/${owner[1]}`;
-  if (source.startsWith("test/src/features/internal/")) return "test fixtures";
-  if (source.startsWith("test/src/features/")) return "test case";
-  if (source.startsWith("test/src/")) return "runner";
+  const local: string | undefined =
+    /^(?:tooling\/test-runner|test)\/src\/(.*)$/u.exec(source)?.[1];
+  if (local !== undefined) {
+    if (local.startsWith("support/")) return "test fixtures";
+    if (local.startsWith("features/") || local.startsWith("integration/"))
+      return "test case";
+    return "runner";
+  }
   if (source.startsWith("node_modules/")) return "dependencies";
   return "runtime";
 }
@@ -173,6 +178,7 @@ function sourceOf(url: string, line: number): string {
   }
   const at: number = Math.max(
     posix.lastIndexOf("/packages/"),
+    posix.lastIndexOf("/tooling/test-runner/src/"),
     posix.lastIndexOf("/test/src/"),
   );
   return at === -1 ? posix : posix.slice(at + 1);
@@ -197,7 +203,7 @@ function moduleStarts(file: string): readonly IModuleStart[] {
           starts.push({
             line,
             source: match[1]!.startsWith("src/")
-              ? `test/${match[1]}`
+              ? `tooling/test-runner/${match[1]}`
               : match[1]!,
           });
       });

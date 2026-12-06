@@ -122,7 +122,7 @@ function artifactDestination(value: string): string {
       ? path.join(fs.realpathSync(root), "bin")
       : fs.realpathSync(runs);
   if (contains(generated, destination) || contains(destination, generated))
-    throw new Error("The artifact directory must not overlap test/bin");
+    throw new Error("The artifact directory must not overlap tooling/test-runner/bin");
   try {
     fs.lstatSync(destination);
   } catch (error) {

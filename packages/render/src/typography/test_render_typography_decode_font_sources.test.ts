@@ -40,7 +40,7 @@ export async function test_render_typography_decode_font_sources(): Promise<void
       data: Buffer.from(data).toString("base64"),
       digest: `sha256:${createHash("sha256").update(data).digest("hex")}`,
       origin:
-        "test/src/features/internal/syntheticTrueTypeFont.ts#syntheticTrueTypeFont",
+        "tooling/test-runner/src/support/engine/syntheticTrueTypeFont.ts#syntheticTrueTypeFont",
     };
   }
   async function readAsset(path: string): Promise<Uint8Array> {
