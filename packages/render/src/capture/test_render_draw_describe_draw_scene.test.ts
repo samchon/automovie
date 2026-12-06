@@ -2,7 +2,7 @@ import {
   AutoMovieRenderCapture,
   type IAutoMovieRenderDrawScene,
 } from "@automovie/render";
-import assert from "node:assert/strict";
+import { assert } from "../../../../test/src/support/unit";
 import * as THREE from "three";
 
 import { describeDrawScene } from "../internal/draw-session/describeDrawScene";

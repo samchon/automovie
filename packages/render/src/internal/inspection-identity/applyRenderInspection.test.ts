@@ -1,7 +1,8 @@
-import type { IAutoMovieInspectionLegendEntry, IAutoMovieInspectionRequest } from "@automovie/interface";
+import type { IAutoMovieInspectionLegendEntry, IAutoMovieInspectionRequest, IAutoMovieMark } from "@automovie/interface";
 import * as THREE from "three";
 
 import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { isLineSegments2 } from "../three-kinds/isLineSegments2";
 import { applyRenderInspection } from "./applyRenderInspection";
 import { parseInspectionRequest } from "./parseInspectionRequest";
 
@@ -163,6 +164,53 @@ describe("applyRenderInspection", (): void => {
       assert.equal(scene.getObjectByName("underlay"), undefined);
     } finally {
       bar.dispose();
+    }
+  });
+
+  test("paints flags separately from their recoloured kind as a new mark set is applied", (): void => {
+    const scene: THREE.Scene = new THREE.Scene();
+    const mark = (path: string, flagged: boolean): IAutoMovieMark => ({
+      path,
+      kind: "axis",
+      label: "Axis",
+      color: 0x00ff00,
+      flagged,
+      anchor: null,
+      shape: { type: "segments", points: [0, 0, 0, 0, 1, 0] },
+    });
+    const handle = applyRenderInspection({
+      scene,
+      request: {
+        ...read([]),
+        marks: ["axis"],
+        color: [{ pattern: "axis", color: 0x00ffff }],
+      },
+      marks: [mark("start", false), mark("middle", true), mark("end", false)],
+    });
+    function observedColors(): number[] {
+      const colors: number[] = [];
+      scene.traverse((object: THREE.Object3D): void => {
+        if (!isLineSegments2(object)) return;
+        const from = object.geometry.getAttribute("instanceColorStart");
+        for (let i: number = 0; i < from.count; ++i)
+          colors.push(new THREE.Color().setRGB(from.getX(i), from.getY(i), from.getZ(i)).getHex());
+      });
+      return colors;
+    }
+    try {
+      assert.deepEqual(observedColors(), [0x00ffff, 0xff00ff, 0x00ffff]);
+      assert.deepEqual(handle.legend, [
+        { label: "Axis", color: 0x00ffff, count: 2 },
+        { label: "Axis (flagged)", color: 0xff00ff, count: 1 },
+      ]);
+      handle.update([mark("end", true)]);
+      assert.deepEqual(observedColors(), [0xff00ff]);
+      assert.deepEqual(handle.legend, [{ label: "Axis (flagged)", color: 0xff00ff, count: 1 }]);
+      handle.update([mark("end", false)]);
+      assert.deepEqual(observedColors(), [0x00ffff]);
+      assert.deepEqual(handle.legend, [{ label: "Axis", color: 0x00ffff, count: 1 }]);
+    } finally {
+      handle.restore();
     }
   });
 });

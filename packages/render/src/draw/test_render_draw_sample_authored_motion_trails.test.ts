@@ -8,7 +8,7 @@ import {
   type IAutoMovieRenderDrawScene,
 } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
-import assert from "node:assert/strict";
+import { assert } from "../../../../test/src/support/unit";
 import * as THREE from "three";
 
 import { InspectionScene } from "../../../../test/src/support/render/InspectionScene";

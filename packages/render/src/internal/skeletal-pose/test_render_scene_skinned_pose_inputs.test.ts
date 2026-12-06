@@ -1,4 +1,4 @@
-import assert from "node:assert/strict";
+import { assert } from "../../../../../test/src/support/unit";
 import * as THREE from "three";
 
 import { AutoMovieRenderSkinnedMesh } from "../../scene/AutoMovieRenderSkinnedMesh";

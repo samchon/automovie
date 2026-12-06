@@ -14,7 +14,7 @@ import {
   type IAutoMovieRenderFilmProduction,
   type IAutoMovieRenderInspectionHandle,
 } from "@automovie/render";
-import assert from "node:assert/strict";
+import { assert } from "../../../../test/src/support/unit";
 import {
   BoxGeometry,
   Mesh,

@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 import { AutoMovieRenderCapture } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
-import assert from "node:assert/strict";
+import { assert } from "../../../../test/src/support/unit";
 
 import { nclose } from "../../../../test/src/support/numeric/nclose";
 

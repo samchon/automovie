@@ -225,7 +225,7 @@ describe("buildInstancedFormation sparse matrices", (): void => {
         {
           id: "advance",
           formation: input.formation.id,
-          action: "march",
+          action: "advance",
           start: 0,
           end: 2,
           from: still,

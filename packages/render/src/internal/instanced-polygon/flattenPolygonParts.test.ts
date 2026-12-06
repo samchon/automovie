@@ -1,5 +1,3 @@
-import * as THREE from "three";
-
 import { createHumanPolygonFixture } from "../../../../../test/src/support/human/createHumanPolygonFixture";
 import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { buildHumanPolygon } from "../polygon-body/buildHumanPolygon";

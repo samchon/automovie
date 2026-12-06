@@ -13,7 +13,7 @@ import {
   type IAutoMovieRenderDrawPageRequest,
 } from "@automovie/render";
 import { TestValidator } from "@nestia/e2e";
-import assert from "node:assert/strict";
+import { assert } from "../../../../test/src/support/unit";
 
 import { createCaptureMemory } from "../../../../test/src/support/render/capture/createCaptureMemory";
 import { nrows } from "../../../../test/src/support/render/nrows";

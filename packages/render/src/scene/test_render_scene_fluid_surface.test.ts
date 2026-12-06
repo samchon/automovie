@@ -12,7 +12,7 @@ import {
   type IAutoMovieRenderFluidSprayObject,
   type IAutoMovieRenderFluidSurfaceObject,
 } from "@automovie/render";
-import assert from "node:assert/strict";
+import { assert } from "../../../../test/src/support/unit";
 import * as THREE from "three";
 
 import { fluidDomain } from "../../../../test/src/support/motions/fluidDomain";

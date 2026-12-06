@@ -1,5 +1,5 @@
 import { AutoMovieRenderCapture } from "@automovie/render";
-import assert from "node:assert/strict";
+import { assert } from "../../../../test/src/support/unit";
 
 /**
  * Plan an exact tenth-second review cadence from native indices. Verify both
