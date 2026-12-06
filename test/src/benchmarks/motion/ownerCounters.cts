@@ -19,17 +19,20 @@ interface ICounterReport {
   palmEndpointHash: string | null;
 }
 
-export interface IOwnerCounters {
+/** Source-level probe hooks and summary reader for benchmark owner counters. */
+export type ownerCounters = {
+  /** Instrument a loaded source file when it belongs to an observed owner. */
   source(file: string, text: string): string;
+  /** Return the aggregated probe counts and verification hashes. */
   result(): ICounterReport;
-}
+};
 
 interface IPositionedShape {
   position: { x: number; y: number; z: number };
 }
 
 /** Separately instrument known owners without changing either checkout. */
-function prepareOwnerCounters(workload: string): IOwnerCounters {
+function prepareOwnerCounters(workload: string): ownerCounters {
   const counts: Record<string, number> = {};
   const files: IProbeFile[] = [];
   const stations = new Set<string>();
@@ -91,7 +94,7 @@ function prepareOwnerCounters(workload: string): IOwnerCounters {
     let observed = text;
     if (workload === "office" || workload === "office-40") {
       if (filename === "preparePlaceHumanIntent.ts")
-        observed = observed.replace(/(\n    )composeHumanPerson\(/, '$1__bench.call("placementCompositions", composeHumanPerson, ');
+        observed = observed.replace(/(\n {4})composeHumanPerson\(/, '$1__bench.call("placementCompositions", composeHumanPerson, ');
       if (filename === "composeHumanPerson.ts")
         observed = observed.replace(
           "segment.composed = composeHumanSegment(person, segment);",

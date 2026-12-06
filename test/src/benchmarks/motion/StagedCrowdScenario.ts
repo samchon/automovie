@@ -10,12 +10,12 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import {
+  type IPlaygroundComposition,
   PlaygroundBodies,
   PlaygroundChain,
   SCENES_COMBAT,
   SceneTake,
 } from "@automovie/gallery";
-import type { IPlaygroundComposition } from "@automovie/gallery";
 import type {
   AutoMovieHumanoidBone,
   AutoMovieHumanoidRegion,
@@ -54,14 +54,142 @@ const ORIGIN = { x: 0, y: 0, z: 0 };
 const IDENTITY = { x: 0, y: 0, z: 0, w: 1 };
 const BODY_IDS = ["f1", "m1", "f2", "m2"] as const;
 
-export interface IStagedCrowdSpecification {
-  count: number;
-  seed: number;
-  duration: number;
-  motion: IPlaygroundComposition;
-  groupMaterial: GroupMaterial;
-  groupPeople: readonly (readonly IPlaygroundComposition.IPerformer[])[];
-  formations: readonly IFormation[];
+/** Staged crowd benchmark scenario builders and contact refusal verifier. */
+export namespace StagedCrowdScenario {
+  /** Specification for a staged crowd benchmark run. */
+  export interface IStagedCrowdSpecification {
+    /** Total actor count across featured performers, contact groups, and formations. */
+    count: number;
+    /** Deterministic seed for formation layouts and variation. */
+    seed: number;
+    /** Scenario duration in seconds. */
+    duration: number;
+    /** Featured choreography composition placed in the foreground. */
+    motion: IPlaygroundComposition;
+    /** Contact collider geometry mode for group-contact performers. */
+    groupMaterial: GroupMaterial;
+    /** Contact-coupled performer groups participating alongside the foreground choreography. */
+    groupPeople: readonly (readonly IPlaygroundComposition.IPerformer[])[];
+    /** Background crowd formations instantiated for the run. */
+    formations: readonly IFormation[];
+  }
+
+  /** Build a staged crowd specification for the requested count, seed, density, and collider mode. */
+  export function specifyStagedCrowd(
+    count: number,
+    seed: number,
+    density: Density,
+    groupMaterial: GroupMaterial,
+  ): IStagedCrowdSpecification {
+    if (!Number.isSafeInteger(count) || count < 12)
+      throw new Error("A staged crowd needs at least twelve actors");
+    const duration = 10;
+    const record = SCENES_COMBAT.find(({ id }) => id === "dojo");
+    if (record?.composition === undefined || record.takes.length === 0)
+      throw new Error("The gallery Dojo choreography is unavailable");
+    const source = SceneTake.apply(record.composition, record.takes[0]!);
+    const motion: IPlaygroundComposition = {
+      ...source,
+      performers: source.performers.slice(0, 2).map((person) => ({
+        ...person,
+        x: person.x - 11,
+        actions: person.actions.slice(0, 3),
+      })),
+    };
+    const groupCount = density === "dense" ? 1 : Math.max(1, Math.floor(count / 40));
+    const groupSize = density === "dense" ? Math.min(24, count - 6) : 3;
+    const groupPeople = Array.from(
+      { length: groupCount },
+      (_, group) => contactPeople(groupSize, group),
+    );
+    const background = count - motion.performers.length - groupCount * groupSize;
+    const formations = BODY_IDS.map((body, index) =>
+      formation(body, index, Math.floor((background + 3 - index) / 4), seed),
+    );
+    return { count, seed, duration, motion, groupMaterial, groupPeople, formations };
+  }
+
+  /** Warm canonical bodies and build the contact fixture body for a staged crowd specification. */
+  export function prepareStagedCrowdBodies(input: IStagedCrowdSpecification): IContactBody {
+    const actors = [...input.motion.performers, ...input.groupPeople.flat(), ...input.formations];
+    for (const body of new Set(actors.map((actor) => actor.body))) PlaygroundBodies.get(body);
+    const body = PlaygroundBodies.get("m1").body;
+    return input.groupMaterial === "markers" ? markerBody(body) : canonicalContactBody(body, input.duration);
+  }
+
+  /** Construct the staged crowd performance and performer rosters for the chosen representation. */
+  export function buildStagedCrowdPerformance(
+    input: IStagedCrowdSpecification,
+    representation: Representation,
+    contact: IContactBody,
+  ) {
+    const exact = representation === "individual" ? input.formations.flatMap(({ people }) => people) : [];
+    const groupPeople = input.groupPeople.flat();
+    const people = [...input.motion.performers, ...groupPeople, ...exact];
+    const contactSubjects = new Set(groupPeople.map(({ subject }) => subject));
+    const performers = people.map((person) =>
+      performer(person, contactSubjects.has(person.subject) ? contact.body : PlaygroundBodies.get(person.body).body),
+    );
+    const cast = PlaygroundChain.build(input.motion);
+    const measured = exact.length === 0 ? [] : [PlaygroundChain.build({ ...input.motion, performers: exact, mutuals: [] })];
+    const articulated = input.groupPeople.map((members) => members[1]!.subject);
+    const movingHeads = new Set(articulated);
+    const probes = groupPeople.map((person) =>
+      contactSpan(person, input.duration, undefined, movingHeads.has(person.subject)),
+    );
+    const groups = input.groupPeople.map((members) => groupContacts(members, contact));
+    const performance = new AutoMovieMotionHumanPerformance({
+      seed: input.motion.seed,
+      performers,
+      composition: AutoMovieEngineComposition.parallel(cast, ...probes, ...measured),
+      groupContacts: groups,
+    });
+    return { performance, people, groupPeople, groups, articulated };
+  }
+
+  /** The last member crosses an unlinked actor between two accepted windows. */
+  export function verifyStagedCrowdRefusal(contact: IContactBody, duration: number) {
+    const people = contactPeople(3, 0);
+    const group = groupContacts(people, contact);
+    const displacement = AutoMovieEngineVector3.scale(contact.outerShift, -1);
+    try {
+      new AutoMovieMotionHumanPerformance({
+        seed: "staged-crowd-contact-refusal",
+        performers: people.map((person) => performer(person, contact.body)),
+        composition: AutoMovieEngineComposition.parallel(...people.map((person, index) =>
+          contactSpan(person, duration, index === 2 ? displacement : undefined),
+        )),
+        groupContacts: [{ ...group, contacts: group.contacts.map((edge, index) =>
+          index === 0 ? { ...edge, end: 3 } : { ...edge, start: 6 },
+        ) }],
+      });
+    } catch (error: unknown) {
+      if (error instanceof AutoMovieMotionHumanRefusal && error.axis === "groupContacts[0]" &&
+          error.reason.includes("interpenetrate")) {
+        const value = error.value as { time: number; distance: number };
+        if (value.time > 3 && value.time < 6 && value.distance < -AutoMovieEngineFilmTolerance.SELF)
+          return value;
+      }
+      throw error;
+    }
+    throw new Error("The intrusive native contact sequence was admitted");
+  }
+
+  /** Materialize and build instanced render formations for a staged crowd specification. */
+  export function buildStagedFormations(input: IStagedCrowdSpecification) {
+    return input.formations.map(({ body, design, motions }) => {
+      const models = new Map([
+        [body, backgroundModel(body, body, true)],
+        [`${body}-far`, backgroundModel(`${body}-far`, body, false)],
+      ]);
+      const compiled = AutoMovieEnginePopulationRuntime.materializeCompiledFormation({ formation: design, models });
+      return AutoMovieRenderFormation.buildInstancedFormation({
+        formation: compiled,
+        models: new Map(compiled.lod.map(({ model, runtimeModel }) => [runtimeModel, models.get(model)!])),
+        motions,
+      });
+    });
+  }
 }
 
 interface IContactBody {
@@ -76,40 +204,6 @@ interface IFormation {
   design: IAutoMovieFormationDesign;
   motions: IAutoMovieFormationMotion[];
   people: IPlaygroundComposition.IPerformer[];
-}
-
-export function specifyStagedCrowd(
-  count: number,
-  seed: number,
-  density: Density,
-  groupMaterial: GroupMaterial,
-): IStagedCrowdSpecification {
-  if (!Number.isSafeInteger(count) || count < 12)
-    throw new Error("A staged crowd needs at least twelve actors");
-  const duration = 10;
-  const record = SCENES_COMBAT.find(({ id }) => id === "dojo");
-  if (record?.composition == null || record.takes.length === 0)
-    throw new Error("The gallery Dojo choreography is unavailable");
-  const source = SceneTake.apply(record.composition, record.takes[0]!);
-  const motion: IPlaygroundComposition = {
-    ...source,
-    performers: source.performers.slice(0, 2).map((person) => ({
-      ...person,
-      x: person.x - 11,
-      actions: person.actions.slice(0, 3),
-    })),
-  };
-  const groupCount = density === "dense" ? 1 : Math.max(1, Math.floor(count / 40));
-  const groupSize = density === "dense" ? Math.min(24, count - 6) : 3;
-  const groupPeople = Array.from(
-    { length: groupCount },
-    (_, group) => contactPeople(groupSize, group),
-  );
-  const background = count - motion.performers.length - groupCount * groupSize;
-  const formations = BODY_IDS.map((body, index) =>
-    formation(body, index, Math.floor((background + 3 - index) / 4), seed),
-  );
-  return { count, seed, duration, motion, groupMaterial, groupPeople, formations };
 }
 
 function contactPeople(
@@ -211,42 +305,6 @@ function formation(body: string, index: number, count: number, seed: number): IF
     };
   });
   return { body, design, motions, people };
-}
-
-export function prepareStagedCrowdBodies(input: IStagedCrowdSpecification): IContactBody {
-  const actors = [...input.motion.performers, ...input.groupPeople.flat(), ...input.formations];
-  for (const body of new Set(actors.map((actor) => actor.body))) PlaygroundBodies.get(body);
-  const body = PlaygroundBodies.get("m1").body;
-  return input.groupMaterial === "markers" ? markerBody(body) : canonicalContactBody(body, input.duration);
-}
-
-export function buildStagedCrowdPerformance(
-  input: IStagedCrowdSpecification,
-  representation: Representation,
-  contact: IContactBody,
-) {
-  const exact = representation === "individual" ? input.formations.flatMap(({ people }) => people) : [];
-  const groupPeople = input.groupPeople.flat();
-  const people = [...input.motion.performers, ...groupPeople, ...exact];
-  const contactSubjects = new Set(groupPeople.map(({ subject }) => subject));
-  const performers = people.map((person) =>
-    performer(person, contactSubjects.has(person.subject) ? contact.body : PlaygroundBodies.get(person.body).body),
-  );
-  const cast = PlaygroundChain.build(input.motion);
-  const measured = exact.length === 0 ? [] : [PlaygroundChain.build({ ...input.motion, performers: exact, mutuals: [] })];
-  const articulated = input.groupPeople.map((members) => members[1]!.subject);
-  const movingHeads = new Set(articulated);
-  const probes = groupPeople.map((person) =>
-    contactSpan(person, input.duration, undefined, movingHeads.has(person.subject)),
-  );
-  const groups = input.groupPeople.map((members) => groupContacts(members, contact));
-  const performance = new AutoMovieMotionHumanPerformance({
-    seed: input.motion.seed,
-    performers,
-    composition: AutoMovieEngineComposition.parallel(cast, ...probes, ...measured),
-    groupContacts: groups,
-  });
-  return { performance, people, groupPeople, groups, articulated };
 }
 
 function performer(
@@ -353,6 +411,8 @@ function partOf(bone: AutoMovieHumanoidBone): Endpoint["part"] {
     case "leftUpperLeg": case "rightUpperLeg": case "leftLowerLeg": case "rightLowerLeg":
     case "leftFoot": case "rightFoot": case "head":
       return bone;
+    default:
+      break;
   }
   if (bone === "hips") return "seat";
   if (bone.startsWith("left")) return "leftHand";
@@ -371,34 +431,6 @@ function contactSpan(
     template: probeMotion,
     params: { duration, travel: person.yaw === 0 ? 0.5 : -0.5, invade, nod },
   }).node;
-}
-
-/** The last member crosses an unlinked actor between two accepted windows. */
-export function verifyStagedCrowdRefusal(contact: IContactBody, duration: number) {
-  const people = contactPeople(3, 0);
-  const group = groupContacts(people, contact);
-  const displacement = AutoMovieEngineVector3.scale(contact.outerShift, -1);
-  try {
-    new AutoMovieMotionHumanPerformance({
-      seed: "staged-crowd-contact-refusal",
-      performers: people.map((person) => performer(person, contact.body)),
-      composition: AutoMovieEngineComposition.parallel(...people.map((person, index) =>
-        contactSpan(person, duration, index === 2 ? displacement : undefined),
-      )),
-      groupContacts: [{ ...group, contacts: group.contacts.map((edge, index) =>
-        index === 0 ? { ...edge, end: 3 } : { ...edge, start: 6 },
-      ) }],
-    });
-  } catch (error: unknown) {
-    if (error instanceof AutoMovieMotionHumanRefusal && error.axis === "groupContacts[0]" &&
-        error.reason.includes("interpenetrate")) {
-      const value = error.value as { time: number; distance: number };
-      if (value.time > 3 && value.time < 6 && value.distance < -AutoMovieEngineFilmTolerance.SELF)
-        return value;
-    }
-    throw error;
-  }
-  throw new Error("The intrusive native contact sequence was admitted");
 }
 
 function probeMotion(
@@ -517,19 +549,4 @@ function backgroundModel(id: string, body: string, near: boolean): IAutoMovieMod
     }],
     profiles: [{ id: "cadence", name: "Formation cadence", drivers: [], limits: [], gaits: [walk, { name: "stand", period: 1, limbs: [] }] }],
   };
-}
-
-export function buildStagedFormations(input: IStagedCrowdSpecification) {
-  return input.formations.map(({ body, design, motions }) => {
-    const models = new Map([
-      [body, backgroundModel(body, body, true)],
-      [`${body}-far`, backgroundModel(`${body}-far`, body, false)],
-    ]);
-    const formation = AutoMovieEnginePopulationRuntime.materializeCompiledFormation({ formation: design, models });
-    return AutoMovieRenderFormation.buildInstancedFormation({
-      formation,
-      models: new Map(formation.lod.map(({ model, runtimeModel }) => [runtimeModel, models.get(model)!])),
-      motions,
-    });
-  });
 }

@@ -1,4 +1,4 @@
-import type { Page } from "playwright-core";
+import type { Page } from "playwright";
 
 const prefix = "automovie.stagedCrowd.";
 const displayEvent = "Display::FrameDisplayed";
@@ -35,10 +35,13 @@ interface IPresentationSummary {
   presentationIntervalsMs: { p50Ms: number; p95Ms: number; p99Ms: number } | null;
 }
 
-export interface IPresentationTools {
+/** Browser presentation trace measurement and parser helpers. */
+export type presentation = {
+  /** Trace a Playwright page playback and summarize compositor presentations. */
   measurePresentation: typeof measurePresentation;
+  /** Pair Chromium compositor pipeline reports with Viz display timestamps. */
   reportedPresentation: typeof reportedPresentation;
-}
+};
 
 async function measurePresentation<Playback>(page: Page, play: () => Promise<Playback>) {
   const client = await page.context().newCDPSession(page);
@@ -49,7 +52,9 @@ async function measurePresentation<Playback>(page: Page, play: () => Promise<Pla
           (event.name === "PipelineReporter" || event.name === displayEvent || event.name.startsWith(prefix)))
         events.push(event);
   });
-  const finished = new Promise<{ dataLossOccurred: boolean }>((resolve) => client.once("Tracing.tracingComplete", resolve));
+  const finished = new Promise<{ dataLossOccurred: boolean }>((resolve) => {
+    client.once("Tracing.tracingComplete", resolve);
+  });
   try {
     await client.send("Tracing.start", {
       transferMode: "ReportEvents",
@@ -60,9 +65,16 @@ async function measurePresentation<Playback>(page: Page, play: () => Promise<Pla
     let playback: Playback;
     try {
       playback = await play();
-      await page.evaluate(() => new Promise((resolve) =>
-        requestAnimationFrame(() => requestAnimationFrame(() => resolve(undefined))),
-      ));
+      await page.evaluate(
+        () =>
+          new Promise((resolve) => {
+            requestAnimationFrame(() => {
+              requestAnimationFrame(() => {
+                resolve(undefined);
+              });
+            });
+          }),
+      );
     } finally {
       await client.send("Tracing.end");
       const { dataLossOccurred } = await finished;

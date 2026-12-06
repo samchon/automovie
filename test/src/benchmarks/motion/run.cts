@@ -9,7 +9,6 @@ import type {
   IAutoMovieHumanSkeleton,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanComposition,
   IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanPerformer,
   IAutoMovieMotionHumanSegment,
@@ -29,9 +28,9 @@ import type {
 import type * as Motions from "@automovie/motions";
 import type * as Render from "@automovie/render";
 import type * as THREE from "three";
-import type { IOwnerCounters } from "./ownerCounters.cts";
-import type { IPresentationTools } from "./presentation.cts";
-import type * as StagedCrowd from "./StagedCrowdScenario";
+import type { ownerCounters as IOwnerCounters } from "./ownerCounters.cts";
+import type { presentation as IPresentationTools } from "./presentation.cts";
+import type { StagedCrowdScenario } from "./StagedCrowdScenario";
 
 const assert: typeof import("node:assert/strict") = require("node:assert/strict");
 const { createHash }: typeof import("node:crypto") = require("node:crypto");
@@ -57,9 +56,9 @@ const origin = { x: 0, y: 0, z: 0 };
 const fps = 60;
 
 type SourceProbe = IOwnerCounters["source"];
-type Density = Parameters<typeof StagedCrowd.specifyStagedCrowd>[2];
-type GroupMaterial = Parameters<typeof StagedCrowd.specifyStagedCrowd>[3];
-type Representation = Parameters<typeof StagedCrowd.buildStagedCrowdPerformance>[1];
+type Density = Parameters<typeof StagedCrowdScenario.specifyStagedCrowd>[2];
+type GroupMaterial = Parameters<typeof StagedCrowdScenario.specifyStagedCrowd>[3];
+type Representation = Parameters<typeof StagedCrowdScenario.buildStagedCrowdPerformance>[1];
 type View = "wide" | "moving";
 
 interface ICompilableModule extends NodeJS.Module {
@@ -112,7 +111,7 @@ interface IOfficeControlSource {
 
 interface IStagedSource {
   engine: typeof Engine;
-  stagedCrowd: typeof StagedCrowd;
+  stagedCrowd: typeof StagedCrowdScenario;
   THREE: typeof THREE;
 }
 
@@ -221,7 +220,7 @@ interface IPackedDisplaySource {
   HumanPerformanceState?: new (input: {
     readonly seed: string;
     readonly performers: readonly IAutoMovieMotionHumanPerformer[];
-    readonly composition: IAutoMovieMotionHumanComposition;
+    readonly composition: IAutoMovieMotionHumanPerformance.IInput["composition"];
   }) => { readonly end: number };
   preparePackedHumanDisplay?: (
     state: { readonly end: number },
@@ -1516,7 +1515,7 @@ function measureOffice(
   return !verifyGallery || measureGallery("office", source.gallery, [{ job, composition, inputHash }]);
 }
 
-function measureStagedCrowd(specification: StagedCrowd.IStagedCrowdSpecification, representation: Representation, source: IStagedSource): void {
+function measureStagedCrowd(specification: StagedCrowdScenario.IStagedCrowdSpecification, representation: Representation, source: IStagedSource): void {
   const { engine, stagedCrowd } = source;
   const inputHash = hash(JSON.stringify(specification));
   print("start", { workload: "staged-crowd", count: specification.count, representation, inputHash, groupMaterial: specification.groupMaterial });
@@ -1602,7 +1601,7 @@ function measureStagedCrowd(specification: StagedCrowd.IStagedCrowdSpecification
   }
 }
 
-function verifyStagedFormations(specification: StagedCrowd.IStagedCrowdSpecification, source: IStagedSource, inputHash: string): void {
+function verifyStagedFormations(specification: StagedCrowdScenario.IStagedCrowdSpecification, source: IStagedSource, inputHash: string): void {
   const { stagedCrowd, THREE } = source;
   const built = measure(() => stagedCrowd.buildStagedFormations(specification));
   const camera = new THREE.PerspectiveCamera(45, 16 / 9, 0.1, 150);
@@ -1662,7 +1661,7 @@ interface IPlaybackSummary {
 }
 
 async function playStagedCrowds(
-  specifications: readonly Pick<StagedCrowd.IStagedCrowdSpecification, "count" | "seed" | "groupMaterial">[],
+  specifications: readonly Pick<StagedCrowdScenario.IStagedCrowdSpecification, "count" | "seed" | "groupMaterial">[],
   representations: readonly Representation[],
   { density, trace, onlyView }: IBrowserOptions,
 ): Promise<void> {
@@ -1777,9 +1776,16 @@ async function runWorkload(values: IWorkloadOptions, workload: string, seed: num
   const load = measure(() => {
     const benchmark = loadSources(observe);
     const engine: typeof Engine = fromRoot("./packages/engine/src/index.ts");
-    if (workload === "staged-crowd") return {
-      kind: "stage" as const, engine, stagedCrowd: benchmark("StagedCrowdScenario.ts") as typeof StagedCrowd, THREE: fromRunner("three"),
-    };
+    if (workload === "staged-crowd") {
+      const loaded = benchmark("StagedCrowdScenario.ts") as
+        | { StagedCrowdScenario: typeof StagedCrowdScenario }
+        | typeof StagedCrowdScenario;
+      const stagedCrowd: typeof StagedCrowdScenario =
+        "StagedCrowdScenario" in loaded ? loaded.StagedCrowdScenario : loaded;
+      return {
+        kind: "stage" as const, engine, stagedCrowd, THREE: fromRunner("three"),
+      };
+    }
     if (workload === "formations") return {
       kind: "formation" as const, engine, render: fromRoot("./packages/render/src/index.ts"),
       archetypes: fromRoot("./packages/archetypes/src/index.ts"), THREE: fromRunner("three"),
@@ -1929,7 +1935,7 @@ async function runWorkload(values: IWorkloadOptions, workload: string, seed: num
   });
 }
 
-main().catch((error) => {
+main().catch((error: unknown) => {
   console.error(error);
   process.exitCode = 1;
 });

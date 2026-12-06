@@ -1,3 +1,5 @@
+import type {} from "node:child_process";
+
 const assert: typeof import("node:assert/strict") = require("node:assert/strict");
 const { execFileSync, spawn }: typeof import("node:child_process") = require("node:child_process");
 const fs: typeof import("node:fs") = require("node:fs");
@@ -364,7 +366,8 @@ function compare(workload: Workload, args: readonly string[], trials: readonly I
     }
   let passed = true;
   for (const [key, row] of rows) {
-    const observation = row.base[0] ?? row.head[0]!;
+    const observation: ITrialObservation | undefined = row.base[0] ?? row.head[0];
+    if (observation === undefined) continue;
     const inputStatus = parity(row, "inputHash");
     const outputStatus = parity(row, "outputHash");
     const cueStatus = parity(row, "cueHash");
@@ -620,9 +623,7 @@ async function main(): Promise<void> {
   if (!succeeded) process.exitCode = 1;
 }
 
-main().catch((error) => {
+main().catch((error: unknown) => {
   console.error(error);
   process.exitCode = 1;
 });
-
-export type { IObservation };

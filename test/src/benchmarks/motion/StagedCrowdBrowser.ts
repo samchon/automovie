@@ -4,16 +4,11 @@ import { PlaygroundBodies } from "@automovie/gallery";
 import { AutoMovieHumanCanonicalBody } from "@automovie/human";
 import { AutoMovieRenderHumanPolygon } from "@automovie/render";
 import { AutoMovieViewer } from "@automovie/viewer";
-import {
-  buildStagedCrowdPerformance,
-  buildStagedFormations,
-  prepareStagedCrowdBodies,
-  specifyStagedCrowd,
-} from "./StagedCrowdScenario";
+import { StagedCrowdScenario } from "./StagedCrowdScenario";
 
-type Density = Parameters<typeof specifyStagedCrowd>[2];
-type GroupMaterial = Parameters<typeof specifyStagedCrowd>[3];
-type Representation = Parameters<typeof buildStagedCrowdPerformance>[1];
+type Density = Parameters<typeof StagedCrowdScenario.specifyStagedCrowd>[2];
+type GroupMaterial = Parameters<typeof StagedCrowdScenario.specifyStagedCrowd>[3];
+type Representation = Parameters<typeof StagedCrowdScenario.buildStagedCrowdPerformance>[1];
 type View = "wide" | "moving";
 
 interface IOptions {
@@ -46,11 +41,11 @@ async function play(options: IOptions) {
   scene.add(floor);
 
   const started = performance.now();
-  const spec = specifyStagedCrowd(options.count, options.seed, options.density, options.groupMaterial);
+  const spec = StagedCrowdScenario.specifyStagedCrowd(options.count, options.seed, options.density, options.groupMaterial);
   const frames = Math.round(spec.duration * 60) + 1;
-  const contact = prepareStagedCrowdBodies(spec);
+  const contact = StagedCrowdScenario.prepareStagedCrowdBodies(spec);
   const fixtureReady = performance.now();
-  const { performance: staged, people, groupPeople } = buildStagedCrowdPerformance(spec, options.representation, contact);
+  const { performance: staged, people, groupPeople } = StagedCrowdScenario.buildStagedCrowdPerformance(spec, options.representation, contact);
   const prepared = performance.now();
   const readers = people.map(({ subject, body }) => {
     const display = AutoMovieHumanCanonicalBody.prepareDisplay(PlaygroundBodies.get(body).canonical);
@@ -62,7 +57,7 @@ async function play(options: IOptions) {
     scene.add(reflected);
     return { drawing, read: (time: number) => pose(time), display };
   });
-  const formations = options.representation === "instanced" ? buildStagedFormations(spec) : [];
+  const formations = options.representation === "instanced" ? StagedCrowdScenario.buildStagedFormations(spec) : [];
   for (const formation of formations) scene.add(formation.object);
   const built = performance.now();
 
@@ -100,7 +95,7 @@ async function play(options: IOptions) {
   let frame = 0;
   let handle: AutoMovieViewer.IHandle;
   try {
-    await new Promise<void>((resolve, reject) => {
+    await new Promise<undefined>((resolve, reject) => {
       handle = AutoMovieViewer.mount(canvas, scene, camera, () => {
         try {
           const entered = performance.now();
@@ -203,7 +198,7 @@ async function play(options: IOptions) {
           }
           if (measuring && sample === frames - 1) {
             performance.mark("automovie.stagedCrowd.end");
-            resolve();
+            resolve(undefined);
           }
           return true;
         } catch (error) {
