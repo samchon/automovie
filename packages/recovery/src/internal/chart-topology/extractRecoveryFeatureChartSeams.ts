@@ -46,14 +46,30 @@ export function extractRecoveryFeatureChartSeams(
     vertices: number[];
     edges: string[];
     closed: boolean;
-    word: string;
   };
   const featureAt: Map<number, string[]> = new Map(),
     visited: Set<string> = new Set(),
     arcs: Arc[] = [],
     physicalBoundary: Set<number> = new Set(subdivided.cycles.flat());
-  function vertexWord(id: number): string {
-    return JSON.stringify([physical[id], occurrences[id]]);
+  function compareVertex(a: number, b: number): number {
+    return (
+      lex(physical[a]!, physical[b]!) || lex(occurrences[a]!, occurrences[b]!)
+    );
+  }
+  function isReversedPath(path: readonly number[]): boolean {
+    for (let i: number = 0, j: number = path.length - 1; i < j; ++i, --j) {
+      const order: number = compareVertex(path[j]!, path[i]!);
+      if (order !== 0) return order < 0;
+    }
+    return false;
+  }
+  function compareVertexPath(a: readonly number[], b: readonly number[]): number {
+    const limit: number = Math.min(a.length, b.length);
+    for (let i: number = 0; i < limit; ++i) {
+      const order: number = compareVertex(a[i]!, b[i]!);
+      if (order !== 0) return order;
+    }
+    return a.length - b.length;
   }
   for (const [key, feature] of expanded)
     for (const id of [feature.a, feature.b]) {
@@ -67,14 +83,11 @@ export function extractRecoveryFeatureChartSeams(
     return featureAt.get(id)!.length !== 2 || physicalBoundary.has(id);
   }
   function installArc(path: number[], edges: string[], closed: boolean): void {
-    const forward: string = JSON.stringify(path.map(vertexWord)),
-      reverse: string = JSON.stringify([...path].reverse().map(vertexWord)),
-      reversed: boolean = reverse < forward;
+    const reversed: boolean = isReversedPath(path);
     arcs.push({
       vertices: reversed ? [...path].reverse() : path,
       edges: reversed ? [...edges].reverse() : edges,
       closed,
-      word: reversed ? reverse : forward,
     });
   }
   function walk(first: number, firstEdge: string): void {
@@ -96,7 +109,7 @@ export function extractRecoveryFeatureChartSeams(
               .slice(1, -1)
               .reduce(
                 (best: number, id: number): number =>
-                  lex(vertexWord(id), vertexWord(best)) < 0 ? id : best,
+                  compareVertex(id, best) < 0 ? id : best,
                 path[1]!,
               ),
             at: number = path.indexOf(anchor);
@@ -121,17 +134,12 @@ export function extractRecoveryFeatureChartSeams(
       key = outgoing[0] === key ? outgoing[1]! : outgoing[0]!;
     }
   }
-  const orderedVertices: number[] = [...featureAt.keys()].sort(
-    (a: number, b: number): number => lex(vertexWord(a), vertexWord(b)),
-  );
+  const orderedVertices: number[] = [...featureAt.keys()].sort(compareVertex);
   for (const id of orderedVertices)
     featureAt.get(id)!.sort((a: string, b: string): number => {
       const x: IAutoMovieRecoveryIndexedCrease = expanded.get(a)!,
         y: IAutoMovieRecoveryIndexedCrease = expanded.get(b)!;
-      return lex(
-        vertexWord(x.a === id ? x.b : x.a),
-        vertexWord(y.a === id ? y.b : y.a),
-      );
+      return compareVertex(x.a === id ? x.b : x.a, y.a === id ? y.b : y.a);
     });
   for (const id of orderedVertices)
     if (junction(id))
@@ -139,7 +147,9 @@ export function extractRecoveryFeatureChartSeams(
         if (!visited.has(key)) walk(id, key);
   for (const id of orderedVertices)
     for (const key of featureAt.get(id)!) if (!visited.has(key)) walk(id, key);
-  arcs.sort((a: Arc, b: Arc): number => lex(a.word, b.word));
+  arcs.sort((a: Arc, b: Arc): number =>
+    compareVertexPath(a.vertices, b.vertices),
+  );
   const seams: IAutoMovieRecoveryFeatureChartCuts.IResult["seams"] = [];
   for (const arc of arcs) {
     const banks: [number[], number[]] = [[], []];

@@ -6,6 +6,7 @@ import type {
   IAutoMovieRecoveryChartBoundaryNetwork,
   IAutoMovieRecoveryChartBoundaryNetworkRegistry,
 } from "@automovie/interface";
+import { isReversedRecoveryWord } from "./isReversedRecoveryWord";
 
 /** Bind the augmented chart sides to fitted maximal physical arcs. */
 export function bindRecoveryChartBoundaryNetwork(
@@ -146,8 +147,7 @@ export function bindRecoveryChartBoundaryNetwork(
       throw new Error(
         "A closed boundary arc lacks distinct observed-anchor breaks",
       );
-    if (JSON.stringify([...word].reverse()) < JSON.stringify(word))
-      word.reverse();
+    if (isReversedRecoveryWord(word)) word.reverse();
     let length: number = 0;
     for (let i: number = 0; i + 1 < word.length; i++) {
       const part: number = Math.hypot(

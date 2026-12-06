@@ -75,24 +75,23 @@ export function subdivideRecoveryFeatureChartCuts(
     bits.setBigUint64(0, bits.getBigUint64(0) + 1n);
     return bits.getFloat64(0);
   }
+  function orderedOccurrences(
+    feature: IAutoMovieRecoveryIndexedCrease,
+  ): [string, string] {
+    const first: string = occurrences[feature.a]!;
+    const second: string = occurrences[feature.b]!;
+    return lex(first, second) <= 0 ? [first, second] : [second, first];
+  }
   const orderedCollisions: string[] = [...collisions].sort(
-    (a: string, b: string): number =>
-      lex(
-        JSON.stringify([
-          features.get(a)!.sourceEdge,
-          ...[
-            occurrences[features.get(a)!.a]!,
-            occurrences[features.get(a)!.b]!,
-          ].sort(lex),
-        ]),
-        JSON.stringify([
-          features.get(b)!.sourceEdge,
-          ...[
-            occurrences[features.get(b)!.a]!,
-            occurrences[features.get(b)!.b]!,
-          ].sort(lex),
-        ]),
-      ),
+    (a: string, b: string): number => {
+      const fa: IAutoMovieRecoveryIndexedCrease = features.get(a)!;
+      const fb: IAutoMovieRecoveryIndexedCrease = features.get(b)!;
+      const edgeOrder: number = lex(fa.sourceEdge, fb.sourceEdge);
+      if (edgeOrder !== 0) return edgeOrder;
+      const [a0, a1]: [string, string] = orderedOccurrences(fa);
+      const [b0, b1]: [string, string] = orderedOccurrences(fb);
+      return lex(a0, b0) || lex(a1, b1);
+    },
   );
   for (const word of orderedCollisions) {
     const feature: IAutoMovieRecoveryIndexedCrease = features.get(word)!,

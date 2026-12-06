@@ -174,21 +174,60 @@ export function analyzeRecoveryMultiBoundaryChart(
     for (const vertex of input.cycles[cycle]!) connectedVertices.add(vertex);
     for (const vertex of path) connectedVertices.add(vertex);
   }
-  const faceKeys: string[] = input.triangles.map(
-    (triangle: readonly [number, number, number]): string =>
-      JSON.stringify(
-        triangle
-          .map((vertex: number): string => input.vertexKeys[vertex]!)
-          .sort(AutoMovieEngineText.compareCodeUnits),
-      ),
+  const vertexOrder: number[] = Array.from(
+    { length: count },
+    (_: unknown, i: number): number => i,
+  ).sort((a: number, b: number): number =>
+    AutoMovieEngineText.compareCodeUnits(
+      input.vertexKeys[a]!,
+      input.vertexKeys[b]!,
+    ),
   );
+  const vertexRank: Int32Array = new Int32Array(count);
+  for (let rank: number = 0; rank < count; ++rank)
+    vertexRank[vertexOrder[rank]!] = rank;
+  const faceRanks: Int32Array = new Int32Array(input.triangles.length * 3);
+  for (let face: number = 0; face < input.triangles.length; ++face) {
+    const triangle: readonly [number, number, number] = input.triangles[face]!;
+    let r0: number = vertexRank[triangle[0]]!;
+    let r1: number = vertexRank[triangle[1]]!;
+    let r2: number = vertexRank[triangle[2]]!;
+    if (r0 > r1) {
+      const tmp: number = r0;
+      r0 = r1;
+      r1 = tmp;
+    }
+    if (r1 > r2) {
+      const tmp: number = r1;
+      r1 = r2;
+      r2 = tmp;
+    }
+    if (r0 > r1) {
+      const tmp: number = r0;
+      r0 = r1;
+      r1 = tmp;
+    }
+    const base: number = face * 3;
+    faceRanks[base] = r0;
+    faceRanks[base + 1] = r1;
+    faceRanks[base + 2] = r2;
+  }
+  function compareFaces(a: number, b: number): number {
+    const ia: number = a * 3;
+    const ib: number = b * 3;
+    return (
+      faceRanks[ia]! - faceRanks[ib]! ||
+      faceRanks[ia + 1]! - faceRanks[ib + 1]! ||
+      faceRanks[ia + 2]! - faceRanks[ib + 2]!
+    );
+  }
   const verticesMm: Readonly<AutoMovieVector3Tuple>[] = input.verticesMm.map(
     (p: Readonly<AutoMovieVector3Tuple>): Readonly<AutoMovieVector3Tuple> => [
       ...p,
     ],
   ),
     vertexKeys: string[] = [...input.vertexKeys],
-    fanKeys: string[] = [];
+    fanFaces: number[] = [];
   const remap: Map<number, number>[] = Array.from(
     input.verticesMm,
     (): Map<number, number> => new Map(),
@@ -208,10 +247,7 @@ export function analyzeRecoveryMultiBoundaryChart(
         neighbors.get(rows[1]!.face)!.push(rows[0]!.face);
       }
     }
-    const ordered: number[] = [...source.incident[vertex]!].sort(
-      (a: number, b: number): number =>
-        AutoMovieEngineText.compareCodeUnits(faceKeys[a]!, faceKeys[b]!),
-    );
+    const ordered: number[] = [...source.incident[vertex]!].sort(compareFaces);
     let components: number = 0;
     for (const first of ordered) {
       if (remap[vertex]!.has(first)) continue;
@@ -220,7 +256,7 @@ export function analyzeRecoveryMultiBoundaryChart(
         verticesMm.push([...input.verticesMm[vertex]!]);
         vertexKeys.push(input.vertexKeys[vertex]!);
       }
-      fanKeys[id] = faceKeys[first]!;
+      fanFaces[id] = first;
       const queue: number[] = [first];
       remap[vertex]!.set(first, id);
       for (let i: number = 0; i < queue.length; i++)
@@ -274,7 +310,8 @@ export function analyzeRecoveryMultiBoundaryChart(
     anchor: number = cycle.reduce(
       (best: number, id: number): number =>
         vertexKeys[id]! < vertexKeys[best]! ||
-        (vertexKeys[id] === vertexKeys[best] && fanKeys[id]! < fanKeys[best]!)
+        (vertexKeys[id] === vertexKeys[best] &&
+          compareFaces(fanFaces[id]!, fanFaces[best]!) < 0)
           ? id
           : best,
       cycle[0]!,

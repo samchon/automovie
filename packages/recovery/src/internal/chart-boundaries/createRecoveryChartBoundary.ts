@@ -6,6 +6,7 @@ import type {
   IAutoMovieRecoveryChartBoundary,
 } from "@automovie/interface";
 import { fitRecoveryBezierPolyline } from "../polyline-fitting/fitRecoveryBezierPolyline";
+import { isReversedRecoveryWord } from "./isReversedRecoveryWord";
 
 /** Create a boundary owner for one fit policy in millimetres. */
 export function createRecoveryChartBoundary(
@@ -18,7 +19,28 @@ export function createRecoveryChartBoundary(
     parameters: number[];
     knots: number[];
   };
-  const registry: Map<string, Value> = new Map();
+  interface IBoundaryTrieNode {
+    readonly children: Map<string, IBoundaryTrieNode>;
+    value?: Value;
+  }
+  const root: IBoundaryTrieNode = { children: new Map() };
+  let registrySize: number = 0;
+  function findBoundaryNode(
+    canonical: readonly string[],
+    create: boolean,
+  ): IBoundaryTrieNode | undefined {
+    let node: IBoundaryTrieNode = root;
+    for (const part of canonical) {
+      let next: IBoundaryTrieNode | undefined = node.children.get(part);
+      if (next === undefined) {
+        if (!create) return undefined;
+        next = { children: new Map() };
+        node.children.set(part, next);
+      }
+      node = next;
+    }
+    return node;
+  }
   const corners: Map<string, IRecoveryChartBoundaryCornersEntry> = new Map();
   if (policy.cornerDegrees <= 0 || policy.cornerDegrees >= 180)
     throw new Error(
@@ -36,10 +58,10 @@ export function createRecoveryChartBoundary(
       throw new Error(
         "A complete private boundary word and physical observations are required",
       );
-    const forward: string = JSON.stringify(word),
-      backward: string = JSON.stringify([...word].reverse()),
-      reversed: boolean = backward < forward,
-      key: string = reversed ? backward : forward;
+    const reversed: boolean = isReversedRecoveryWord(word);
+    const canonicalWord: readonly string[] = reversed
+      ? [...word].reverse()
+      : word;
     const points: Readonly<AutoMovieVector3Tuple>[] = reversed
       ? [...pointsMm].reverse()
       : [...pointsMm];
@@ -67,7 +89,7 @@ export function createRecoveryChartBoundary(
       registerCorner(0),
       registerCorner(word.length - 1),
     ];
-    let value: Value | undefined = registry.get(key);
+    let value: Value | undefined = findBoundaryNode(canonicalWord, false)?.value;
     if (
       value &&
       value.points.some(
@@ -105,7 +127,7 @@ export function createRecoveryChartBoundary(
         )
           corners.push(i);
       }
-      const id: string = `boundary.${registry.size}`,
+      const id: string = `boundary.${registrySize}`,
         fit: IAutoMoviePolylineFit = fitRecoveryBezierPolyline(
           {
             name: id,
@@ -151,7 +173,8 @@ export function createRecoveryChartBoundary(
           "The canonical boundary correspondence is not a strict normalized chart",
         );
       value = { id, points, fit, parameters, knots };
-      registry.set(key, value);
+      findBoundaryNode(canonicalWord, true)!.value = value;
+      ++registrySize;
     }
     const knots: number[] = reversed
       ? [...value.knots].reverse().map((x: number): number => 1 - x)
@@ -197,7 +220,7 @@ export function createRecoveryChartBoundary(
       canonicalKnots: [...value.knots],
     };
   };
-  return { get, size: (): number => registry.size };
+  return { get, size: (): number => registrySize };
 }
 
 interface IRecoveryChartBoundaryCornersEntry {
