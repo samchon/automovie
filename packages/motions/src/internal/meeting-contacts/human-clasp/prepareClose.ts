@@ -34,35 +34,45 @@ export function prepareClose(
     : [mine, theirs];
   const requested: readonly AutoMovieHumanoidBone[] =
     humanClaspClearanceBones(side);
-  const collidersOne: ReturnType<typeof prepareColliders> = prepareColliders(
-    one.body,
-  );
+  // The first hand always closes. Only the second subject closes again, on
+  // the first hand closed, so only it prepares that closure (#4683): a
+  // subject that closes first neither builds the second grip nor reads the
+  // first hand's closed colliders, as Ceres scopes a shared evaluation to the
+  // inputs that need it (ceres-solver@70d6efc7c7
+  // `include/ceres/evaluation_callback.h` `PrepareForEvaluation`).
   const collidersTwo: ReturnType<typeof prepareColliders> = prepareColliders(
     two.body,
   );
   const closeOne: ReturnType<typeof prepareCloseHumanGrip> =
     prepareCloseHumanGrip(one.body, side, "power");
+  const readTwo: ReturnType<typeof preparePoseBones> = preparePoseBones(
+    two.body,
+    requested,
+  );
+  if (!swapped)
+    return (choice: IHumanClaspChoice): IAutoMovieMotionHumanPosture["joints"] =>
+      closeOne(
+        choice.mine.shown,
+        collidersTwo(readTwo(choice.theirs.pose)),
+        one.offered,
+      ).joints;
+  const collidersOne: ReturnType<typeof prepareColliders> = prepareColliders(
+    one.body,
+  );
   const closeTwo: ReturnType<typeof prepareCloseHumanGrip> =
     prepareCloseHumanGrip(two.body, side, "power");
   const readOne: ReturnType<typeof preparePoseBones> = preparePoseBones(
     one.body,
     requested,
   );
-  const readTwo: ReturnType<typeof preparePoseBones> = preparePoseBones(
-    two.body,
-    requested,
-  );
   return (choice: IHumanClaspChoice): IAutoMovieMotionHumanPosture["joints"] => {
-    const [a, b]: [
-      IAutoMovieMotionHumanGrasp.IReach,
-      IAutoMovieMotionHumanGrasp.IReach,
-    ] = swapped ? [choice.theirs, choice.mine] : [choice.mine, choice.theirs];
+    const a: IAutoMovieMotionHumanGrasp.IReach = choice.theirs;
+    const b: IAutoMovieMotionHumanGrasp.IReach = choice.mine;
     const first: IAutoMovieMotionHumanPosture["joints"] = closeOne(
       a.shown,
       collidersTwo(readTwo(b.pose)),
       one.offered,
     ).joints;
-    if (!swapped) return first;
     const closed: IAutoMoviePose = {
       ...a.pose,
       joints: [
@@ -84,10 +94,7 @@ export function prepareClose(
         ),
       ],
     };
-    return closeTwo(
-      b.shown,
-      collidersOne(readOne(closed)),
-      two.offered,
-    ).joints;
+    return closeTwo(b.shown, collidersOne(readOne(closed)), two.offered)
+      .joints;
   };
 }
