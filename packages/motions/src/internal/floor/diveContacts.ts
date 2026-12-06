@@ -1,7 +1,6 @@
 import type { IAutoMovieMotionHumanContactWindow } from "@automovie/interface";
 import type { IPrepared as IDiveContactsPrepared } from "./dive-contacts/IPrepared";
 import type { PlanContactsPart } from "./dive-contacts/PlanContactsPart";
-import type { PlanContactsPart2 } from "./dive-contacts/PlanContactsPart2";
 
 /**
  * The dive's contact windows: both feet planted through the take-off (on the
@@ -40,7 +39,7 @@ export function diveContacts(
     // A slide's feet stay on the floor and slide with it, bearing.
     ...(kind === "slide"
       ? (["leftFoot", "rightFoot"] as const).map(
-          (part: PlanContactsPart2): IAutoMovieMotionHumanContactWindow => ({
+          (part: PlanContactsPart): IAutoMovieMotionHumanContactWindow => ({
             part,
             kind: "bear",
             start: ratio(crouch),

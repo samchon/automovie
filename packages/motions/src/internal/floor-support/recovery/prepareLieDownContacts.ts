@@ -7,7 +7,7 @@ import type {
 import {
   prepareHumanMaterialContactFloor,
 } from "../../material-contact/posture/prepareHumanMaterialContactFloor";
-import { near } from "./prepare-lie-down-contacts/near";
+import { isBearingMaterial } from "./isBearingMaterial";
 
 /**
  * The lie's base window from the settled instant: the seat bearing for a seated
@@ -57,7 +57,7 @@ export function prepareLieDownContacts(
     const head: IAutoMovieMotionHumanContactWindow.IMaterial | undefined =
       headFloor(posture, 0);
     return [
-      ...(near(torso)
+      ...(isBearingMaterial(torso)
         ? [
             {
               part:
@@ -71,7 +71,7 @@ export function prepareLieDownContacts(
             },
           ]
         : []),
-      ...(near(head)
+      ...(isBearingMaterial(head)
         ? [
             {
               part: "head" as const,

@@ -30,7 +30,7 @@ import { prepareHumanRangeLimit } from "../../reach-range/prepareHumanRangeLimit
 import { CRAWL_CHAIN_MEASURED } from "./CRAWL_CHAIN_MEASURED";
 import type { ICrawlChain } from "./ICrawlChain";
 import { CRAWL_CHAIN_LEG } from "./CRAWL_CHAIN_LEG";
-import { CRAWL_CHAIN_ARM } from "./CRAWL_CHAIN_ARM";
+import { CRAWL_ARM } from "./CRAWL_ARM";
 import type { ICrawlChainPlanar } from "./ICrawlChainPlanar";
 import type { ICrawlChainLeg } from "./ICrawlChainLeg";
 import { CRAWL_CHAIN_LOWEST } from "./CRAWL_CHAIN_LOWEST";
@@ -92,7 +92,7 @@ export function prepareCrawlChain(
   const t: number = AutoMovieEngineVector3.length(chest);
   const l: number = CRAWL_CHAIN_LEG * (thigh + shank);
   const r: number =
-    CRAWL_CHAIN_ARM * (body.measure.upperArm + body.measure.forearm);
+    CRAWL_ARM * (body.measure.upperArm + body.measure.forearm);
   const wrists: Record<AutoMovieHumanSide, IAutoMovieVector3> =
     findCrawlWristOffsets(body, standing, forward);
   const wv: number = (wrists.left.y + wrists.right.y) / 2;

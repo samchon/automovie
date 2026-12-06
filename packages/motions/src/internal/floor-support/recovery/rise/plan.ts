@@ -7,7 +7,7 @@ import { prepareHumanPostureCorrection } from "../../../walking-terrain/posture-
 import { prepareStandFeet } from "../../../foot-support/prepareStandFeet";
 import { prepareStandRoot } from "../../../locomotion/prepareStandRoot";
 import { prepareStandingLegs } from "../../../foot-support/prepareStandingLegs";
-import { humanMountOffPlan } from "../../../rider-placement/mount-transfers/HumanMountOff";
+import { humanMountOffPlan } from "../../../rider-placement/mount-transfers/humanMountOffPlan";
 import { humanPostureHeading } from "../../../body-kinematics/humanPostureHeading";
 import { prepareHipJoints } from "../../../rider-placement/equestrian/prepareHipJoints";
 import { prepareHumanFramePoint } from "../../../reference-frames/prepareHumanFramePoint";

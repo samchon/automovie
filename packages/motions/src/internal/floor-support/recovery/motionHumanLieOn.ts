@@ -57,7 +57,7 @@ import type { IKey } from "./motion-human-lie-on/IKey";
 import type { IClock } from "./motion-human-lie-on/IClock";
 import type { IStage } from "./motion-human-lie-on/IStage";
 import { first } from "./motion-human-lie-on/first";
-import { near } from "./motion-human-lie-on/near";
+import { isBearingMaterial } from "./isBearingMaterial";
 
 /**
  * The base plan of a transition between sitting on a raised surface's long
@@ -447,7 +447,7 @@ export function motionHumanLieOn<Instant extends string>(
       ? headContact(value, bed)
       : undefined;
     return [
-      ...(near(hull)
+      ...(isBearingMaterial(hull)
         ? [
             {
               part:
@@ -461,7 +461,7 @@ export function motionHumanLieOn<Instant extends string>(
             },
           ]
         : []),
-      ...(near(cap)
+      ...(isBearingMaterial(cap)
         ? [
             {
               part: "head" as const,

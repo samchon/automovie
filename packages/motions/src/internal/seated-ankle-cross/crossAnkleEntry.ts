@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { humanMountGrounded } from "../rider-placement/mount-transfers/HumanMount";
+import { humanMountGrounded } from "../rider-placement/mount-transfers/humanMountGrounded";
 
 /**
  * Admit a chair entry with two grounded feet for an ankle cross.

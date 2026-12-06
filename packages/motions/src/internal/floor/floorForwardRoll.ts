@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanPrepared } from "@automovie/interface";
 
-import { AutoMovieMotionHumanFloor } from "../../floor/AutoMovieMotionHumanFloor";
+import { floorRoll } from "./floorRoll";
 
 /**
  * Crouch, tuck and roll forward, then rise.
@@ -8,5 +8,5 @@ import { AutoMovieMotionHumanFloor } from "../../floor/AutoMovieMotionHumanFloor
 export function floorForwardRoll(
   context: IAutoMovieMotionHumanActionContext,
 ): IAutoMovieMotionHumanPrepared {
-  return AutoMovieMotionHumanFloor.roll({ ...context, params: { direction: "forward" } });
+  return floorRoll({ ...context, params: { direction: "forward" } });
 }

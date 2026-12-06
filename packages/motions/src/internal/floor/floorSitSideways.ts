@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanLieDown, IAutoMovieMotionHumanPrepared } from "@automovie/interface";
 
-import { AutoMovieMotionHumanFloor } from "../../floor/AutoMovieMotionHumanFloor";
+import { floorLieStill } from "./floorLieStill";
 
 /**
  * Sit with both legs folded to one side and hold for three seconds.
@@ -8,7 +8,7 @@ import { AutoMovieMotionHumanFloor } from "../../floor/AutoMovieMotionHumanFloor
 export function floorSitSideways(
   context: IAutoMovieMotionHumanActionContext<Pick<IAutoMovieMotionHumanLieDown.IParams, "manner">>,
 ): IAutoMovieMotionHumanPrepared {
-  return AutoMovieMotionHumanFloor.lieStill({
+  return floorLieStill({
     ...context,
     params: { ...context.params, kind: "sitSide" },
   });

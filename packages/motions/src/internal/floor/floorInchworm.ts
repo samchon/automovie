@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanCrawl, IAutoMovieMotionHumanPrepared } from "@automovie/interface";
 
-import { AutoMovieMotionHumanFloor } from "../../floor/AutoMovieMotionHumanFloor";
+import { floorCrawl } from "./floorCrawl";
 
 /**
  * Walk the hands out and the feet in, then rise to standing.
@@ -8,7 +8,7 @@ import { AutoMovieMotionHumanFloor } from "../../floor/AutoMovieMotionHumanFloor
 export function floorInchworm(
   context: IAutoMovieMotionHumanActionContext<Omit<IAutoMovieMotionHumanCrawl.IParams, "kind">>,
 ): IAutoMovieMotionHumanPrepared {
-  return AutoMovieMotionHumanFloor.crawl({
+  return floorCrawl({
     ...context,
     params: { ...context.params, kind: "inchworm" },
   });

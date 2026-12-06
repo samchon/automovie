@@ -1,4 +1,3 @@
-import { AutoMovieMotionHumanFloor } from "../../floor/AutoMovieMotionHumanFloor";
+import { floorLieDown } from "./floorLieDown";
 
-export const lieDown: typeof AutoMovieMotionHumanFloor.lieDown =
-  AutoMovieMotionHumanFloor.lieDown;
+export const lieDown: typeof floorLieDown = floorLieDown;
