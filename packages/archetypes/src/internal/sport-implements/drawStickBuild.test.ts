@@ -31,7 +31,9 @@ describe("drawStickBuild", (): void => {
 
   test("draws only the dimensions its kind has a band for", (): void => {
     assert.equal(drawStickBuild("fieldHockey", {}, 1).d.reach, undefined);
-    assert.equal(typeof drawStickBuild("iceHockey", {}, 1).d.reach, "number");
+    const reach: number | undefined = drawStickBuild("iceHockey", {}, 1).d.reach;
+    const band = STICK_BUILD_BANDS.iceHockey.reach;
+    assert.ok(reach !== undefined && band !== undefined && reach >= band.minimum && reach <= band.maximum);
   });
 
   test("takes an authored dimension exactly and refuses one outside its band", (): void => {

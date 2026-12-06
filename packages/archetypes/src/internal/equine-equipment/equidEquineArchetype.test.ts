@@ -1,0 +1,41 @@
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+import { AutoMovieArchetypeEquine } from "../../animals/AutoMovieArchetypeEquine";
+import { HORSE_PROFILE } from "../quadruped-anatomy/HORSE_PROFILE";
+import { equidEquineArchetype } from "./equidEquineArchetype";
+
+describe("equidEquineArchetype", (): void => {
+  test("builds a bare horse with mass matching the drawn body mass", (): void => {
+    const draw = new AutoMovieArchetypeDrawSession<AutoMovieArchetypeEquine.Dimension>(
+      "horse",
+      {},
+      13,
+      {},
+    );
+    const bare = equidEquineArchetype(HORSE_PROFILE, { tack: "bare" }, draw);
+    assert.equal(bare.name, HORSE_PROFILE.names.bare);
+    assert.equal(bare.mass, bare.dimensions.mass);
+    assert.ok(bare.affordances.every((a) => a.id !== "seat"));
+  });
+
+  test("adds saddle mass and seat affordance over the bare horse for the same seed", (): void => {
+    const bareDraw = new AutoMovieArchetypeDrawSession<AutoMovieArchetypeEquine.Dimension>(
+      "horse",
+      {},
+      13,
+      {},
+    );
+    const saddleDraw = new AutoMovieArchetypeDrawSession<AutoMovieArchetypeEquine.Dimension>(
+      "horse",
+      {},
+      13,
+      {},
+    );
+    const bare = equidEquineArchetype(HORSE_PROFILE, { tack: "bare" }, bareDraw);
+    const saddled = equidEquineArchetype(HORSE_PROFILE, { tack: "saddle" }, saddleDraw);
+    assert.equal(saddled.name, HORSE_PROFILE.names.saddle);
+    assert.equal(saddled.dimensions.withersHeight, bare.dimensions.withersHeight);
+    assert.ok(saddled.mass > bare.mass);
+    assert.ok(saddled.affordances.some((a) => a.id === "seat"));
+  });
+});
