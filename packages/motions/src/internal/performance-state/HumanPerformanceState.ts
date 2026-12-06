@@ -71,7 +71,9 @@ import { preparePlaced as humanPerformanceHoldPreparePlaced } from "../human-con
 import { validate as humanPerformanceOverlaysValidate } from "../human-performance-reading/human-performance-overlays/validate";
 import { attach as humanPerformanceBondsAttach } from "../human-performance-reading/human-performance-bonds/attach";
 import { HumanMeetingIndex } from "../human-performance-reading/human-performance-meeting/HumanMeetingIndex";
+import type { IHumanPerformanceBuildOptions } from "./IHumanPerformanceBuildOptions";
 import type { IHumanPerformanceState } from "./IHumanPerformanceState";
+import type { IHumanPlacementSession } from "./IHumanPlacementSession";
 
 /**
  * Everything a performance resolves and its readers share: the people with
@@ -112,7 +114,7 @@ export class HumanPerformanceState implements IHumanPerformanceState {
    */
   public readonly people: readonly IAutoMovieMotionHumanSegment.IPerson[];
 
-  public readonly groupContacts?: IHumanPerformanceState["groupContacts"];
+  public groupContacts?: IHumanPerformanceState["groupContacts"];
 
   /**
    * The props, in the order the performance declares them.
@@ -241,22 +243,31 @@ export class HumanPerformanceState implements IHumanPerformanceState {
   public hits: readonly IAutoMovieInteractionEvent[] | undefined;
 
   /**
+   * Scoped placement recording or reuse session active only while resolving.
+   */
+  public placement?: IHumanPlacementSession;
+
+  /**
+   * Deferred finalization (prop settlement, segment settlement, hits, soft
+   * props and group contacts) run once on the winning resolved state.
+   */
+  private settle?: () => void;
+
+  /**
    * Resolve a performance.
    * Parameter input: The chain seed, the performers, the props and the composition.
-   * Parameter flight: The same admitted effective policy captured for this input's
-   * structural key, without rereading input.flight.
-   * Parameter observation: Optional native numeric observer forwarded only during
-   * this physical planning operation; it is never stored in the resulting
-   * state.
    * Parameter entities: The planned entities' readers, by id; none when absent.
    * Parameter exerted: The forces the people's actions put on one another, in
    * film seconds (`HumanPerformanceForces`), after the scene's; none when
    * absent.
+   * Parameter options: Internal provisional/reuse controls for joint cue and
+   * force reconciliation.
    */
   public constructor(
     input: IAutoMovieMotionHumanPerformance.IInput,
     entities: readonly IAutoMovieMotionHumanPerformanceState.IPlannedEntity[] = [],
     exerted: readonly IAutoMovieMotionHumanForce[] = [],
+    options?: IHumanPerformanceBuildOptions,
   ) {
     this.entities = entities;
     const indexed: IHumanPerformanceIndex = this.index;
@@ -357,13 +368,14 @@ export class HumanPerformanceState implements IHumanPerformanceState {
     // Listed before anything is placed, so a law that reads another
     // person's path can tell a finished chain from one still to be placed,
     // and an action can read what its performer does next.
+    const composition: IAutoMovieComposition = input.composition;
     const list = (node: IAutoMovieComposition): void => {
       if (node.type === "at") list(node.part);
       else if (node.type !== "intent") node.parts.forEach(list);
       else if (node.intent.parameters?.over !== true)
         findHumanPerson(this, node.intent.subject)?.intended.push(node.intent);
     };
-    list(input.composition);
+    list(composition);
 
     // Each prop's displayed frame, prepared once the props, their shared
     // carries and the people stand, before anything reads a frame.
@@ -381,7 +393,17 @@ export class HumanPerformanceState implements IHumanPerformanceState {
     // before anything is placed, so actions can be synced to them: they are
     // given to the resolver as one more cue track.
     this.layered = anchorHumanPerformanceLayers(this);
-    this.schedule = resolveHumanPerformanceSchedule(this, input, this.meetingIndex);
+    this.placement = options?.placement;
+    try {
+      this.schedule = resolveHumanPerformanceSchedule(
+        this,
+        input,
+        this.meetingIndex,
+        composition,
+      );
+    } finally {
+      this.placement = undefined;
+    }
     for (const person of this.people) humanPerformanceOverlaysValidate(person);
     // A production's rules (a sport's fouls, a scene's constraints) judge the
     // placed schedule before any contact is resolved: an illegal performance is
@@ -435,21 +457,33 @@ export class HumanPerformanceState implements IHumanPerformanceState {
     }
     for (const person of this.people)
       person.entered = prepareFindSettledHumanSegment(person.segments);
-    for (const state of this.props) state.driven?.admit();
-    // Every action ends where it is placed, so the props' drives are known.
-    const settleWriters: () => void = prepareHumanObjectSettlement(
-      this,
-    );
     this.end = this.schedule.end;
-    admitHumanSharedCarry(this);
-    for (const { prop } of this.props)
-      if (prop.soft !== undefined)
-        HumanPerformanceSoftBudget(prop.subject, prop.soft, this.end);
+    this.settle = (): void => {
+      for (const state of this.props) state.driven?.admit();
+      // Every action ends where it is placed, so the props' drives are known.
+      const settleWriters: () => void = prepareHumanObjectSettlement(this);
+      admitHumanSharedCarry(this);
+      for (const { prop } of this.props)
+        if (prop.soft !== undefined)
+          HumanPerformanceSoftBudget(prop.subject, prop.soft, this.end);
 
-    // Everything is resolved: every record a read evaluates is solved once
-    // here, so every later read is a pure function of its film second.
-    settleWriters();
-    this.hits = prepareHumanPerformance(this);
-    this.groupContacts = placeGroupContacts?.();
+      // Everything is resolved: every record a read evaluates is solved once
+      // here, so every later read is a pure function of its film second.
+      settleWriters();
+      this.hits = prepareHumanPerformance(this);
+      this.groupContacts = placeGroupContacts?.();
+    };
+    if (options?.provisional !== true) this.finalize();
+  }
+
+  /**
+   * Run final prop, segment, hit, soft-body and group-contact settlement once
+   * on the winning state.
+   */
+  public finalize(): void {
+    const run: (() => void) | undefined = this.settle;
+    if (run === undefined) return;
+    this.settle = undefined;
+    run();
   }
 }

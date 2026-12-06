@@ -8,7 +8,9 @@ import type { IGiven } from "./IGiven";
 import { given } from "./given";
 import { track } from "./track";
 import { answer } from "./answer";
+import { dirtyAhead } from "./dirtyAhead";
 import { performers } from "./performers";
+import { replan } from "./replan";
 import type { IHumanPerformanceState } from "../IHumanPerformanceState";
 
 /*
@@ -57,14 +59,20 @@ export function resolve(
     pending(entities, led);
   plan(first, ahead, track([]), []);
   const state: IHumanPerformanceState = place(first);
-  const cues: readonly IGiven[] = given(input, state);
+  const cues: readonly IGiven[] = given(input, state, entities);
   const tracks: ReturnType<typeof track> = track(cues);
-  const answered: IHumanPerformanceState = ahead.some(
-    (index: number): boolean =>
-      tracks.has(entities[index]!.id),
-  )
-    ? answer(input, place, pending(entities, led), ahead, cues, tracks)
-    : state;
+  const dirty: Set<number> = dirtyAhead(entities, ahead, tracks);
+  const answered: IHumanPerformanceState =
+    dirty.size !== 0
+      ? answer(
+          input,
+          place,
+          replan(first, entities, led, ahead, dirty, tracks),
+          [],
+          cues,
+          tracks,
+        )
+      : state;
   // The led entities are planned last, on the placed people; the state's
   // readers gain them, since no person reads them.
   if (after.length !== 0)

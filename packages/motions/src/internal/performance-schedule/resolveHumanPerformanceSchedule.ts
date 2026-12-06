@@ -1,5 +1,5 @@
 import { AutoMovieEngineSchedule } from "@automovie/engine";
-import type { IAutoMovieIntent, IAutoMovieIntentTiming, IAutoMovieMotionHumanPerformance, IAutoMovieMotionHumanPerformanceState, IAutoMovieMotionHumanRefusal, IAutoMovieMotionHumanSegment, IAutoMovieSchedule, IAutoMovieScheduleAlignment, IAutoMovieScheduleContext, IAutoMovieScheduleCue, IAutoMovieScheduleEntry } from "@automovie/interface";
+import type { IAutoMovieComposition, IAutoMovieIntent, IAutoMovieIntentTiming, IAutoMovieMotionHumanPerformance, IAutoMovieMotionHumanPerformanceState, IAutoMovieMotionHumanRefusal, IAutoMovieMotionHumanSegment, IAutoMovieSchedule, IAutoMovieScheduleAlignment, IAutoMovieScheduleContext, IAutoMovieScheduleCue, IAutoMovieScheduleEntry } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { recordPlacedHumanActionEvents } from "../performance-cues/recordPlacedHumanActionEvents";
 import { findAbandonedHumanActionEvent } from "../performance-cues/findAbandonedHumanActionEvent";
@@ -34,6 +34,7 @@ export function resolveHumanPerformanceSchedule(
   self: IHumanPerformanceState,
   input: IAutoMovieMotionHumanPerformance.IInput,
   meetings: HumanMeetingIndex,
+  composition: IAutoMovieComposition = input.composition,
 ): IAutoMovieSchedule {
   const certifiedStops: Map<IAutoMovieIntent, IAutoMovieMotionHumanSegment> =
     new Map();
@@ -42,7 +43,7 @@ export function resolveHumanPerformanceSchedule(
     new Map();
   const additionalDisplay: (subject: string) => boolean =
     prepareAdditionalDisplay(input);
-  const result = AutoMovieEngineSchedule.resolveResult(input.composition, {
+  const result = AutoMovieEngineSchedule.resolveResult(composition, {
     timing: (
       intent: IAutoMovieIntent,
       context: IAutoMovieScheduleContext,
@@ -87,14 +88,17 @@ export function resolveHumanPerformanceSchedule(
     until: (
       intent: IAutoMovieIntent,
       placed: IHumanScheduleActiveSpan,
-    ): number | undefined =>
-      readHumanScheduleProximity(
+    ): number | undefined => {
+      if (self.placement?.recorded !== undefined)
+        self.placement.unrecordedSubjects?.add(intent.subject);
+      return readHumanScheduleProximity(
         self,
         intent,
         placed,
         additionalDisplay,
         certifiedStops,
-      ),
+      );
+    },
     state: (entry: IAutoMovieScheduleEntry): void => {
       const stopped: IAutoMovieMotionHumanSegment | undefined =
         certifiedStops.get(entry.intent);

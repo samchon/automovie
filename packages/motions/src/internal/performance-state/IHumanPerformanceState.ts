@@ -2,6 +2,7 @@ import type { IAutoMovieMotionHumanPerformanceState } from "@automovie/interface
 
 import type { IHumanPerformanceIndex } from "../action-placement/IHumanPerformanceIndex";
 import type { IHumanActionEventPlacement } from "../performance-cues/IHumanActionEventPlacement";
+import type { IHumanPlacementSession } from "./IHumanPlacementSession";
 
 /**
  * A performance state with the index its placement fills, as
@@ -21,4 +22,10 @@ export interface IHumanPerformanceState
    * with layers.
    */
   readonly placements: (IHumanActionEventPlacement | undefined)[];
+
+  /**
+   * Scoped placement recording or reuse session present only while the state is
+   * resolving; cleared before resolution returns.
+   */
+  placement?: IHumanPlacementSession;
 }

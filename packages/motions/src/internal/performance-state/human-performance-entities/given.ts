@@ -12,6 +12,7 @@ import type { IHumanPerformanceState } from "../IHumanPerformanceState";
 export function given(
   input: IAutoMovieMotionHumanPerformance.IInput,
   state: IHumanPerformanceState,
+  entities: readonly IAutoMovieMotionHumanPerformance.IEntity[] = input.entities ?? [],
 ): readonly IGiven[] {
   const placed: string[] = [
     ...input.performers.map(
@@ -20,7 +21,7 @@ export function given(
     ...(input.props ?? []).map(
       (p: IAutoMovieMotionHumanProp): string => p.subject,
     ),
-    ...(input.entities ?? []).map(
+    ...entities.map(
       (e: IAutoMovieMotionHumanPerformance.IEntity): string => e.id,
     ),
   ];

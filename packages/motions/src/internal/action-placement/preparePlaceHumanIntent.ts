@@ -4,6 +4,9 @@ import { BLEND } from "./BLEND";
 import type { HumanMeetingIndex } from "../human-performance-reading/human-performance-meeting/HumanMeetingIndex";
 import type { ICarrier } from "./ICarrier";
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
+import type { IHumanPlacementDependency } from "../performance-state/IHumanPlacementDependency";
+import type { IHumanPlacementSession } from "../performance-state/IHumanPlacementSession";
+import type { IHumanRecordedPlacement } from "../performance-state/IHumanRecordedPlacement";
 import type { IHumanPlacedPrefix } from "../frame-composition/IHumanPlacedPrefix";
 import type { IEntered as IHumanSegmentCutEntered } from "./human-segment-cut/IEntered";
 import type { IResult as IPrepareHumanContextResult } from "../human-performance-aim/prepare-human-context/IResult";
@@ -128,36 +131,158 @@ export function preparePlaceHumanIntent(
     const asked: number | undefined = over
       ? undefined
       : (humanSegmentCutProvisional(entering({}))?.blend ?? BLEND);
-    const guess: IPreparedPlacement = prepared(asked);
-    if (over && guess.motion.overlay !== true)
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "channel",
-        axis: "over",
-        value: name,
-        reason: `${name} moves the whole body, so it cannot be performed over another action`,
-        fix: `perform ${name} as an action of its own`,
-      });
-    const cut: IAutoMovieMotionHumanInterruptRow | undefined = over
-      ? undefined
-      : trial
-        ? humanSegmentCutProvisional(entering(guess.motion))
-        : humanSegmentCutRow(entering(guess.motion));
-    const blend: number | undefined = over ? undefined : (cut?.blend ?? BLEND);
-    function again(): IPreparedPlacement {
-      meetings.truncate(recorded);
-      self.timings.length = timings;
-      return prepared(blend, guess.results);
+    const session: IHumanPlacementSession | undefined = self.placement;
+    const saved: IHumanRecordedPlacement | undefined =
+      !trial && !over ? session?.reuse?.get(intent) : undefined;
+    if (
+      saved !== undefined &&
+      Object.is(saved.start, start) &&
+      saved.previousEntry === previous?.entry &&
+      saved.previousEnd === previous?.end &&
+      saved.asked === asked &&
+      (previous === undefined ||
+        session?.reusedEntries?.has(previous.entry) === true)
+    ) {
+      const reusedCut: IAutoMovieMotionHumanInterruptRow | undefined =
+        humanSegmentCutRow(entering(saved.motion));
+      if (
+        reusedCut?.kind === saved.cut?.kind &&
+        reusedCut?.blend === saved.cut?.blend
+      ) {
+        const truncated: boolean =
+          previous !== undefined && start < previous.end - 1e-9;
+        if (truncated && previous !== undefined) {
+          previous.end = start;
+          self.clipped[previous.entry] = start;
+          humanPerformanceContactsCutHolds(person, previous.entry, start);
+        }
+        const located: ReturnType<typeof locate> = locate();
+        const origin: number = start - saved.entrySecond;
+        const fresh: IPrepareHumanContextResult = prepareHumanContext(self, {
+          intent,
+          person,
+          playing,
+          params,
+          entry: entry(start, saved.blend),
+          start,
+          entries,
+          previous,
+          over: false,
+          meetings,
+        });
+        const rawContext: IAutoMovieMotionHumanActionContext =
+          saved.tempo === undefined
+            ? fresh.context
+            : { ...fresh.context, tempo: saved.tempo };
+        const placedContext: IAutoMovieMotionHumanActionContext = fresh.rebase(
+          rawContext,
+          origin,
+        );
+        const bare: Omit<IAutoMovieMotionHumanSegment, "composed"> = {
+          index: person.segments.length,
+          entry: entries.length,
+          id: intent.anchor ?? name,
+          name,
+          params,
+          context: placedContext,
+          motion: located(saved.motion),
+          offset: origin,
+          entryTime: start,
+          end: start + saved.timing.duration,
+          stops: [],
+          prepare: prepareAgain(
+            fresh.settle,
+            playing,
+            placedContext,
+            saved.motion,
+            located,
+            saved.results,
+          ),
+        };
+        placeHumanDrivenProps(self, bare);
+        const segment: IAutoMovieMotionHumanSegment = Object.assign(bare, {
+          composed: composeHumanSegment(person, bare),
+        });
+        if (previous !== undefined)
+          segment.transition = prepareHumanTransition(
+            person,
+            previous,
+            segment,
+            reusedCut,
+          );
+        humanPerformanceContactsHold(person, segment, false);
+        person.segments.push(segment);
+        const anchor:
+          | IAutoMovieMotionHumanPerformanceState.IPlacedSubject
+          | undefined =
+          intent.anchor === undefined
+            ? undefined
+            : Object.assign(segment, { subject: intent.subject });
+        if (anchor !== undefined) self.anchors.push(anchor);
+        indexPlacedHumanAction(self, person, segment, false, anchor);
+        composeHumanPerson(
+          person,
+          !truncated && previous === person.segments.at(-2),
+          prefixes,
+        );
+        session?.reusedEntries?.add(bare.entry);
+        return saved.timing;
+      }
     }
-    const first: IPreparedPlacement =
-      blend === asked ? guess : again();
-    const firstEntry: number =
-      cut === undefined ? 0 : humanSegmentCutEntry(first.motion, cut);
-    // A cut that enters within the action puts its time zero before the cut, and
-    // the action is prepared again there.
-    const { context, motion, results }: IPreparePaceHumanMotionPaced =
-      firstEntry > 0
-        ? pace(first.rebase(first.context, start - firstEntry), first.results)
-        : first;
+
+    const tracking: IHumanPlacementDependency | undefined =
+      !trial && !over && session?.recorded !== undefined
+        ? {
+            readEntities: new Set<string>(),
+            readPerformers: new Set<string>(),
+            readForces: false,
+            readOpaque: false,
+          }
+        : undefined;
+    if (!trial && over && session?.recorded !== undefined)
+      session.unrecordedSubjects?.add(intent.subject);
+    const priorActive: IHumanPlacementDependency | undefined = session?.active;
+    if (session !== undefined && tracking !== undefined)
+      session.active = tracking;
+    let first: IPreparedPlacement;
+    let cut: IAutoMovieMotionHumanInterruptRow | undefined = undefined;
+    let blend: number | undefined = undefined;
+    let firstEntry: number = 0;
+    let paced: IPreparePaceHumanMotionPaced;
+    try {
+      const guess: IPreparedPlacement = prepared(asked);
+      if (over && guess.motion.overlay !== true)
+        throw new AutoMovieMotionHumanRefusal({
+          kind: "channel",
+          axis: "over",
+          value: name,
+          reason: `${name} moves the whole body, so it cannot be performed over another action`,
+          fix: `perform ${name} as an action of its own`,
+        });
+      cut = over
+        ? undefined
+        : trial
+          ? humanSegmentCutProvisional(entering(guess.motion))
+          : humanSegmentCutRow(entering(guess.motion));
+      blend = over ? undefined : (cut?.blend ?? BLEND);
+      function again(): IPreparedPlacement {
+        meetings.truncate(recorded);
+        self.timings.length = timings;
+        return prepared(blend, guess.results);
+      }
+      first = blend === asked ? guess : again();
+      firstEntry = cut === undefined ? 0 : humanSegmentCutEntry(first.motion, cut);
+      // A cut that enters within the action puts its time zero before the cut, and
+      // the action is prepared again there.
+      paced =
+        firstEntry > 0
+          ? pace(first.rebase(first.context, start - firstEntry), first.results)
+          : first;
+    } finally {
+      if (session !== undefined && tracking !== undefined)
+        session.active = priorActive;
+    }
+    const { context, motion, results }: IPreparePaceHumanMotionPaced = paced;
     admitHumanEvents(name, motion);
     const entrySecond: number =
       motion === first.motion || cut === undefined
@@ -166,6 +291,27 @@ export function preparePlaceHumanIntent(
     const timing: IAutoMovieIntentTiming =
       prepareHumanPlacedTiming(motion)(entrySecond);
     if (trial) return timing;
+    if (tracking !== undefined && session?.recorded !== undefined) {
+      if (session.recorded.has(intent))
+        session.unrecordedSubjects?.add(intent.subject);
+      else
+        session.recorded.set(intent, {
+          intent,
+          subject: intent.subject,
+          start,
+          asked,
+          blend,
+          cut,
+          entrySecond,
+          previousEntry: previous?.entry,
+          previousEnd: previous?.end,
+          motion,
+          timing,
+          tempo: context.tempo,
+          results,
+          dependency: tracking,
+        });
+    }
 
     // An action aligned into its performer's previous one ends that one where
     // it starts, as the cut the motions just allowed.
