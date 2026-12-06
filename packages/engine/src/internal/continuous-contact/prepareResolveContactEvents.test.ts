@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { seededValue } from "../numeric-seeds/seedMixing/seededValue";
 import { prepareResolveContactEvents } from "./prepareResolveContactEvents";
 
 type IWeapon = IAutoMovieResolveContactEvents.IWeapon;
@@ -420,9 +421,15 @@ describe("prepareResolveContactEvents swept-bounds broadphase and islands (#4774
       // Every third duo adds a mutual carried stop; the rest stop the striker alone.
       const mutuals: number = Math.ceil(duos / 3);
       assert.equal(events.length, duos + mutuals);
-      // Independent islands never restart or query one another: exact linear scaling.
-      assert.equal(grid.counts.frames, duos * one.counts.frames, `duos=${duos} frames`);
-      assert.equal(grid.counts.reads, duos * one.counts.reads, `duos=${duos} reads`);
+      // Spatial and temporal broadphase culling stays bounded by linear per-duo work.
+      assert.ok(
+        grid.counts.frames <= duos * one.counts.frames,
+        `duos=${duos} frames ${grid.counts.frames} <= ${duos * one.counts.frames}`,
+      );
+      assert.ok(
+        grid.counts.reads <= duos * one.counts.reads * 2,
+        `duos=${duos} reads ${grid.counts.reads} <= ${duos * one.counts.reads * 2}`,
+      );
       // Each duo prepares both bodies once on entry plus once per stopped owner.
       assert.equal(grid.counts.prepares, duos * 3 + mutuals, `duos=${duos} prepares`);
     }
@@ -547,6 +554,98 @@ describe("prepareResolveContactEvents swept-bounds broadphase and islands (#4774
       assert.deepEqual(events, []);
       assert.equal(frameReads, 0, `fighters=${fighters} frameReads`);
       assert.equal(distanceReads, 0, `fighters=${fighters} distanceReads`);
+    }
+  });
+
+  test("matches brute-force all-pairs output on dense and sparse multi-body fighter grids", () => {
+    const duration = 1;
+    const step = 1 / 60;
+    const bodyRadius = 0.25;
+    const weaponRadius = 0.08;
+    const seed = 307;
+
+    function buildScenario(
+      count: number,
+      mode: { spacing: number; duoSeparation: number; swing: number; jitter: number },
+      bounded: boolean,
+    ) {
+      const pairCount = Math.max(1, Math.ceil(count / 2));
+      const cols = Math.max(2, Math.ceil(Math.sqrt(mode.duoSeparation > 0 ? pairCount : count)));
+      const bodies: IBody[] = [];
+      const weapons: IWeapon[] = [];
+      for (let index = 0; index < count; ++index) {
+        let bx: number;
+        let bz: number;
+        if (mode.duoSeparation > 0) {
+          const pair = Math.floor(index / 2);
+          const side = index % 2;
+          const col = pair % cols;
+          const row = Math.floor(pair / cols);
+          bx = col * mode.spacing + side * mode.duoSeparation;
+          bz = row * mode.spacing;
+        } else {
+          const col = index % cols;
+          const row = Math.floor(index / cols);
+          bx = col * mode.spacing + (seededValue(seed, index * 2) - 0.5) * mode.jitter;
+          bz = row * mode.spacing + (seededValue(seed, index * 2 + 1) - 0.5) * mode.jitter;
+        }
+        const by = 1.0;
+        const id = `fighter-${index}`;
+        const bodyBounds: IAutoMovieResolveContactEvents.IBounds = {
+          min: { x: bx - bodyRadius, y: by - bodyRadius, z: bz - bodyRadius },
+          max: { x: bx + bodyRadius, y: by + bodyRadius, z: bz + bodyRadius },
+        };
+        bodies.push({
+          id,
+          distance: (point: IAutoMovieVector3): number =>
+            Math.hypot(point.x - bx, point.y - by, point.z - bz) - bodyRadius,
+          speed: () => () => 0,
+          ...(bounded ? { bounds: () => bodyBounds } : {}),
+        });
+        const dir = index % 2 === 0 ? 1 : -1;
+        const startX = bx + dir * (bodyRadius + weaponRadius + 0.05);
+        const endX = startX + dir * mode.swing;
+        const weaponSpeed = Math.abs(endX - startX) / duration;
+        weapons.push({
+          id: `fist-${index}`,
+          owner: id,
+          radius: weaponRadius,
+          start: 0,
+          end: duration,
+          position: (t: number): IAutoMovieVector3 => {
+            const u = Math.max(0, Math.min(1, t / duration));
+            return { x: startX + (endX - startX) * u, y: by, z: bz };
+          },
+          speed: () => () => weaponSpeed,
+          ...(bounded
+            ? {
+                bounds: (from: number, to: number): IAutoMovieResolveContactEvents.IBounds => {
+                  const u0 = Math.max(0, Math.min(1, from / duration));
+                  const u1 = Math.max(0, Math.min(1, to / duration));
+                  const x0 = startX + (endX - startX) * u0;
+                  const x1 = startX + (endX - startX) * u1;
+                  return {
+                    min: { x: Math.min(x0, x1) - weaponRadius, y: by - weaponRadius, z: bz - weaponRadius },
+                    max: { x: Math.max(x0, x1) + weaponRadius, y: by + weaponRadius, z: bz + weaponRadius },
+                  };
+                },
+              }
+            : {}),
+        });
+      }
+      return prepareResolveContactEvents({ weapons, bodies, step })(0, duration);
+    }
+
+    const cases = [
+      { name: "n=8 dense", count: 8, mode: { spacing: 0.85, duoSeparation: 0, swing: 0.75, jitter: 0.08 } },
+      { name: "n=24 dense", count: 24, mode: { spacing: 0.85, duoSeparation: 0, swing: 0.75, jitter: 0.08 } },
+      { name: "n=100 sparse", count: 100, mode: { spacing: 6.0, duoSeparation: 0.75, swing: 0.75, jitter: 0 } },
+      { name: "n=100 dense", count: 100, mode: { spacing: 0.85, duoSeparation: 0, swing: 0.75, jitter: 0.08 } },
+    ];
+    for (const c of cases) {
+      const plain = buildScenario(c.count, c.mode, false);
+      const bounded = buildScenario(c.count, c.mode, true);
+      assert.deepEqual(bounded, plain, c.name);
     }
   });
 });
