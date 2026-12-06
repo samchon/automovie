@@ -1,7 +1,7 @@
 import { AutoMovieEngineLoftRelief, AutoMovieEngineNaturalSpline, AutoMovieEnginePlanarHull, AutoMovieEnginePolarSector, AutoMovieEngineSolidVector } from "@automovie/engine";
 import type { AutoMovieVector3Tuple, IAutoMovieHumanArmAxis, IAutoMovieHumanArmTube, IAutoMovieLoftRelief, IAutoMovieNaturalCubicSpline } from "@automovie/interface";
 import type { AutoMovieHumanArmTube } from "../../../generation/AutoMovieHumanArmTube";
-import { normalizeHumanDirection as unit } from "../../kinematics/normalizeHumanDirection";
+import { normalizeHumanDirection as unit } from "../../kinematics/direction/normalizeHumanDirection";
 
 type ITube = AutoMovieHumanArmTube.ITube;
 

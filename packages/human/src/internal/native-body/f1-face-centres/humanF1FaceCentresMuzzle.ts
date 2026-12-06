@@ -4,7 +4,7 @@ import type { AutoMovieVector3Tuple, IAutoMovieHumanSegmentFrame } from "@automo
 import { HUMAN_F1_FACE_PRIORS_LIP_MARGIN_TISSUE_MM } from "../f1-face-priors/HUMAN_F1_FACE_PRIORS_LIP_MARGIN_TISSUE_MM";
 import { humanF1FaceCentresAlong } from "./humanF1FaceCentresAlong";
 import { humanF1FaceCentresFromZX } from "./humanF1FaceCentresFromZX";
-import { normalizeHumanDirection } from "../../kinematics/normalizeHumanDirection";
+import { normalizeHumanDirection } from "../../kinematics/direction/normalizeHumanDirection";
 
 
 /**

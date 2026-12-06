@@ -1,7 +1,7 @@
 import { AutoMovieEngineSolidVector } from "@automovie/engine";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
-import { normalizeHumanDirection } from "../../kinematics/normalizeHumanDirection";
+import { normalizeHumanDirection } from "../../kinematics/direction/normalizeHumanDirection";
 
 /**
  * The nose's dividing surface: the plane through both alar bases (the +Z one given, its twin its reflection in `z = 0`) parallel to the

@@ -1,7 +1,7 @@
 import { AutoMovieEngineEnvelope, AutoMovieEngineSolidVector } from "@automovie/engine";
 import type { AutoMovieVector3Tuple, IAutoMovieHumanArmAxis, IAutoMovieHumanArmBones } from "@automovie/interface";
 
-import { normalizeHumanDirection as unit } from "../../kinematics/normalizeHumanDirection";
+import { normalizeHumanDirection as unit } from "../../kinematics/direction/normalizeHumanDirection";
 
 /**
  * The walk for a side's bones.

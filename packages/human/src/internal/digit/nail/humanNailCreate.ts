@@ -5,7 +5,7 @@ import { humanNailSink } from "./humanNailSink";
 import { humanNailStep } from "./humanNailStep";
 import { humanNailTabled } from "./humanNailTabled";
 
-import { normalizeHumanDirection as unit } from "../../kinematics/normalizeHumanDirection";
+import { normalizeHumanDirection as unit } from "../../kinematics/direction/normalizeHumanDirection";
 
 /**
  * The bed's net spacing over the ramp's half width: a roll is resolved by

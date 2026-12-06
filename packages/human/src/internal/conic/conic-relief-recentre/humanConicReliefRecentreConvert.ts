@@ -6,7 +6,7 @@ import { humanConicReliefRecentreComposed } from "./humanConicReliefRecentreComp
 import { humanConicReliefRecentreLay } from "./humanConicReliefRecentreLay";
 import { humanConicReliefRecentreRows } from "./humanConicReliefRecentreRows";
 
-import { normalizeHumanDirection as unit } from "../../kinematics/normalizeHumanDirection";
+import { normalizeHumanDirection as unit } from "../../kinematics/direction/normalizeHumanDirection";
 
 type INet = AutoMovieHumanConicReliefRecentre.INet;
 

@@ -3,7 +3,7 @@ import type { AutoMovieHumanLandmarkSurface } from "../../../generation/AutoMovi
 import type { HumanLandmarkSurfaceV } from "./HumanLandmarkSurfaceV";
 import type { IHumanLandmarkSurfacePolar } from "./IHumanLandmarkSurfacePolar";
 
-import { normalizeHumanDirection as unit } from "../../kinematics/normalizeHumanDirection";
+import { normalizeHumanDirection as unit } from "../../kinematics/direction/normalizeHumanDirection";
 
 /**
  * Build the surface.

@@ -2,7 +2,7 @@ import { AutoMovieEngineSolidVector } from "@automovie/engine";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import type { AutoMovieHumanF1FaceCentres } from "../../../generation/AutoMovieHumanF1FaceCentres";
 import { humanF1FaceCentresAlong } from "./humanF1FaceCentresAlong";
-import { normalizeHumanDirection } from "../../kinematics/normalizeHumanDirection";
+import { normalizeHumanDirection } from "../../kinematics/direction/normalizeHumanDirection";
 
 
 type IPlane = AutoMovieHumanF1FaceCentres.IPlane;
