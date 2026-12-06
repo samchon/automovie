@@ -545,7 +545,7 @@ export namespace AutoMovieEngineMotionKinematics {
    * the tie toward the reference's side. The weights are provisional, as no
    * source fixes them. Under this continuous cost the cold fit starts in closed
    * form: without a requested rotation at the side term's peak, the pole of
-   * two-bone IK (`hingedChainSide.preparePeak`), which alone answers when no reference
+   * two-bone IK, which alone answers when no reference
    * or obstruction is asked; with one, at the swivel needing the least end-joint
    * articulation (`prepareHingedRotationStart`, or `prepareHingedTwistStart` on a limb whose
    * mid segment twists distally). It searches locally and keeps a legal result

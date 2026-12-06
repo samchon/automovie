@@ -26,7 +26,7 @@ export namespace IAutoMovieEnginePhysicalBalanceTrace {
     z: number;
   }
 
-  /** Steps under way ended as authored motion took an endpoint back (`physicalBalanceHandoff`). */
+  /** Steps under way ended as authored motion took an endpoint back. */
   export interface ICancelled {
     /** The kind. */
     kind: "cancelled";
@@ -36,7 +36,7 @@ export namespace IAutoMovieEnginePhysicalBalanceTrace {
     bones: string[];
   }
 
-  /** The plan's assessment at a substep (`physicalBalancePlan`). */
+  /** The plan's assessment at a substep. */
   export interface IAssess {
     /** The kind. */
     kind: "assess";
@@ -75,7 +75,7 @@ export namespace IAutoMovieEnginePhysicalBalanceTrace {
     viable: boolean;
   }
 
-  /** A lifted limb's swing at a substep (`physicalBalanceSwing`). */
+  /** A lifted limb's swing at a substep. */
   export interface ISwing {
     /** The kind. */
     kind: "swing";
@@ -103,7 +103,7 @@ export namespace IAutoMovieEnginePhysicalBalanceTrace {
     force: IAutoMovieVector3;
   }
 
-  /** The stance's demand on the supports at a substep (`trackPhysicalRoot`). */
+  /** The stance's demand on the supports at a substep. */
   export interface IRoot {
     /** The kind. */
     kind: "root";

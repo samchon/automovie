@@ -80,6 +80,7 @@ export namespace AutoMovieEngineMotionSampling {
 
   /** Select a source-side reader before sampling parent seconds. */
   export interface IBindPlaybackSide {
+    /** Bind the reader of the source second for one sampling `side`. */
     (side: AutoMovieMotionSampleSide): (t: number) => IPlaybackSecond;
   }
 

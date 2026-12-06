@@ -28,7 +28,7 @@ export abstract class AutoMovieEngineSubject<TDesign> {
    * What this subject puts into a shot.
    *
    * Read model groups, the world and population runtimes from the context.
-   * `mergeSubjectContributions` copies the returned arrays.
+   * `AutoMovieEngineSubjects.mergeContributions` copies the returned arrays.
    */
   public abstract render(
     context: IAutoMovieShotBuildContext,

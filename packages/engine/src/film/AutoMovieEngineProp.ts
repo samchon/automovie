@@ -287,9 +287,9 @@ export namespace AutoMovieEngineProp {
    * reported by neither this query nor the validator, because a passage nothing
    * measures cannot be proven blocked and guessing where the hole is would be
    * worse than saying nothing. A model present in the record but without
-   * measurable vertices instead receives builtPlacedPartBoxes' degenerate box
-   * at the staged fill element's world origin; this query preserves that
-   * fallback.
+   * measurable vertices instead receives
+   * AutoMovieEngineBuiltEnvironment.placedPartBoxes' degenerate box at the
+   * staged fill element's world origin; this query preserves that fallback.
    *
    * A connector is swept from its own route: each segment's box widens by half
    * the usable width horizontally and rises by the clear height, which is the
@@ -370,8 +370,8 @@ export namespace AutoMovieEngineProp {
    * prop citing an external appearance keeps its registered deterministic
    * proxy; this engine query does not open imported asset bytes. An explicit
    * footprint states the use volume when the proxy is too crude. If no part
-   * carries a vertex, builtPlacedPartBoxes returns a zero box at the staged
-   * piece's world origin.
+   * carries a vertex, AutoMovieEngineBuiltEnvironment.placedPartBoxes returns a
+   * zero box at the staged piece's world origin.
    *
    * @param props.prop The prop's registry entry.
    * @param props.piece The set piece that stages it.
@@ -394,9 +394,10 @@ export namespace AutoMovieEngineProp {
    *
    * Each of the box's eight corners must lie in some space of the subtree, read
    * through `builtSpaceContainsPoint`, the same per-space rule
-   * `builtEnvironmentContainsPoint` folds. The corners may lie in different
-   * child spaces, and because only corners are tested, a box whose corners are
-   * inside a non-convex space while its middle crosses a notch is accepted.
+   * `AutoMovieEngineBuiltEnvironment.prepareEnvironmentContainsPoint` folds.
+   * The corners may lie in different child spaces, and because only corners are
+   * tested, a box whose corners are inside a non-convex space while its middle
+   * crosses a notch is accepted.
    *
    * A subtree that states no volume at all locates nothing, so it excludes
    * nothing and the answer is `true`: a purely semantic container such as "the
