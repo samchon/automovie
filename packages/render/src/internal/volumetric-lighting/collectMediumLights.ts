@@ -1,5 +1,10 @@
 import * as THREE from "three";
-import { AutoMovieRenderThreeKind } from "../../scene/AutoMovieRenderThreeKind";
+import { isDirectionalLight } from "../three-kinds/isDirectionalLight";
+import { isLight } from "../three-kinds/isLight";
+import { isPointLight } from "../three-kinds/isPointLight";
+import { isRectAreaLight } from "../three-kinds/isRectAreaLight";
+import { isSpotLight } from "../three-kinds/isSpotLight";
+import { isWebGLCubeRenderTarget } from "../three-kinds/isWebGLCubeRenderTarget";
 import type { IMediumLight } from "./IMediumLight";
 import type { IMediumLightShadow } from "./IMediumLightShadow";
 
@@ -29,7 +34,7 @@ export function collectMediumLights(
   scene.updateMatrixWorld();
   const lights: IMediumLight[] = [];
   scene.traverseVisible((object: THREE.Object3D): void => {
-    if (!AutoMovieRenderThreeKind.isLight(object)) return;
+    if (!isLight(object)) return;
     const color: THREE.Vector3 = new THREE.Vector3(
       object.color.r,
       object.color.g,
@@ -49,8 +54,8 @@ export function collectMediumLights(
       shadow: null,
     };
     if (
-      AutoMovieRenderThreeKind.isDirectionalLight(object) ||
-      AutoMovieRenderThreeKind.isSpotLight(object)
+      isDirectionalLight(object) ||
+      isSpotLight(object)
     ) {
       object.target.updateMatrixWorld();
       base.direction
@@ -58,7 +63,7 @@ export function collectMediumLights(
         .sub(position)
         .normalize();
       base.shadow = shadows ? flatShadow(object) : null;
-      if (AutoMovieRenderThreeKind.isDirectionalLight(object))
+      if (isDirectionalLight(object))
         lights.push({ ...base, kind: "directional" });
       else
         lights.push({
@@ -67,14 +72,14 @@ export function collectMediumLights(
           range: object.distance,
           cone: Math.cos(object.angle),
         });
-    } else if (AutoMovieRenderThreeKind.isPointLight(object))
+    } else if (isPointLight(object))
       lights.push({
         ...base,
         kind: "point",
         range: object.distance,
         shadow: shadows ? cubeShadow(object) : null,
       });
-    else if (AutoMovieRenderThreeKind.isRectAreaLight(object)) {
+    else if (isRectAreaLight(object)) {
       const rotation: THREE.Matrix4 = new THREE.Matrix4().extractRotation(
         object.matrixWorld,
       );
@@ -136,7 +141,7 @@ function cubeShadow(
   if (
     map === null ||
     depth === null ||
-    !AutoMovieRenderThreeKind.isWebGLCubeRenderTarget(map) ||
+    !isWebGLCubeRenderTarget(map) ||
     depth.compareFunction === null
   )
     return null;

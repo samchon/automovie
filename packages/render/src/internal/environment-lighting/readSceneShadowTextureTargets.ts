@@ -2,7 +2,9 @@ import { AutoMovieEngineRenderShadow } from "@automovie/engine";
 import type { IAutoMovieRenderTextureTarget, IAutoMovieSceneEnvironment } from "@automovie/interface";
 import * as THREE from "three";
 import { AutoMovieRenderSceneTexture } from "../../scene/AutoMovieRenderSceneTexture";
-import { AutoMovieRenderThreeKind } from "../../scene/AutoMovieRenderThreeKind";
+import { isDirectionalLight } from "../three-kinds/isDirectionalLight";
+import { isPointLight } from "../three-kinds/isPointLight";
+import { isSpotLight } from "../three-kinds/isSpotLight";
 import type { IAutoMovieRenderShadowTextureHost } from "../../scene/IAutoMovieRenderShadowTextureHost";
 import { matchesShadowTextureProfile } from "./matchesShadowTextureProfile";
 import { planShadowTextureTarget } from "./planShadowTextureTarget";
@@ -64,9 +66,9 @@ export function readSceneShadowTextureTargets(
     // A recorded source is a point, directional or spot light, the lights
     // that own a shadow.
     if (
-      !AutoMovieRenderThreeKind.isDirectionalLight(light) &&
-      !AutoMovieRenderThreeKind.isSpotLight(light) &&
-      !AutoMovieRenderThreeKind.isPointLight(light)
+      !isDirectionalLight(light) &&
+      !isSpotLight(light) &&
+      !isPointLight(light)
     )
       continue;
     const shadow:

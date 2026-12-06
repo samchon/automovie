@@ -1,1 +1,1 @@
-export { AutoMovieRenderSkinnedMesh } from "../internal/skeletal-pose/AutoMovieRenderSkinnedMesh";
+export { PosedSkinnedMesh as AutoMovieRenderSkinnedMesh } from "../internal/skeletal-pose/PosedSkinnedMesh";

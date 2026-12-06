@@ -1,5 +1,6 @@
 import * as THREE from "three";
-import { AutoMovieRenderThreeKind } from "../../scene/AutoMovieRenderThreeKind";
+import { isAutoMovieSkinnedMesh } from "../three-kinds/isAutoMovieSkinnedMesh";
+import { isMaterial } from "../three-kinds/isMaterial";
 import type { IAutoMovieRenderMaterialShaderPatch } from "../../scene/IAutoMovieRenderMaterialShaderPatch";
 import "../skeletal-pose/createDualQuaternionSkinningShaderPatch";
 import { readMaterialShaderPatches } from "../material-textures/readMaterialShaderPatches";
@@ -12,7 +13,7 @@ import { supportsStockDisplayedSurface } from "./supportsStockDisplayedSurface";
 export function supportsStockDisplayedMaterial(mesh: THREE.Mesh): boolean {
   const material: THREE.Material | THREE.Material[] = mesh.material;
   return (
-    AutoMovieRenderThreeKind.isMaterial(material) &&
+    isMaterial(material) &&
     supportsStockDisplayedSurface(material) &&
     matchesStockDisplayShader(mesh, material) &&
     mesh.onBeforeRender === THREE.Object3D.prototype.onBeforeRender
@@ -28,7 +29,7 @@ function matchesStockDisplayShader(
   material: THREE.Material,
 ): boolean {
   if (
-    !AutoMovieRenderThreeKind.isAutoMovieSkinnedMesh(mesh) ||
+    !isAutoMovieSkinnedMesh(mesh) ||
     mesh.method === "linear"
   )
     return (

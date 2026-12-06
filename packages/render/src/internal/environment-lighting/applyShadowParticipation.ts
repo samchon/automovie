@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { AutoMovieRenderThreeKind } from "../../scene/AutoMovieRenderThreeKind";
+import { isMesh } from "../three-kinds/isMesh";
 import { AutoMovieRenderSpaceGroupName } from "../../scene/buildSpace";
 
 /**
@@ -96,7 +96,7 @@ export function applyShadowParticipation(root: THREE.Object3D): void {
     // `isMesh` covers `SkinnedMesh` and `InstancedMesh`, which is what makes a
     // compact population of several thousand members participate as one object
     // rather than not at all.
-    if (!AutoMovieRenderThreeKind.isMesh(object)) return;
+    if (!isMesh(object)) return;
     const patch: boolean = ground.has(object);
     // A blended surface (a lantern's glass globe, a flame, a screen's graphic)
     // would cast a fully opaque shadow, because the shadow map ignores

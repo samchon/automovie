@@ -1,7 +1,9 @@
 import type { IAutoMovieLight } from "@automovie/interface";
 import * as THREE from "three";
 import { AutoMovieRenderSceneMotion } from "../../scene/AutoMovieRenderSceneMotion";
-import { AutoMovieRenderThreeKind } from "../../scene/AutoMovieRenderThreeKind";
+import { isPointLight } from "../three-kinds/isPointLight";
+import { isRectAreaLight } from "../three-kinds/isRectAreaLight";
+import { isSpotLight } from "../three-kinds/isSpotLight";
 
 /**
  * Write one {@link IAutoMovieLight}'s value onto the `three.js` light that plays
@@ -37,17 +39,17 @@ export function applySceneLightState(
   AutoMovieRenderSceneMotion.applyTransform(target, light.transform);
   target.color.setRGB(light.color.r, light.color.g, light.color.b);
   target.intensity = light.intensity;
-  if (light.type === "point" && AutoMovieRenderThreeKind.isPointLight(target))
+  if (light.type === "point" && isPointLight(target))
     target.distance = light.range;
   else if (
     light.type === "spot" &&
-    AutoMovieRenderThreeKind.isSpotLight(target)
+    isSpotLight(target)
   ) {
     target.distance = light.range;
     target.angle = (light.coneAngle * Math.PI) / 180;
   } else if (
     light.type === "area" &&
-    AutoMovieRenderThreeKind.isRectAreaLight(target)
+    isRectAreaLight(target)
   ) {
     // Extent carries no channel, so it never changes between frames; it is
     // written here anyway because this is the one place a light's values are

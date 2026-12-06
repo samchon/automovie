@@ -5,7 +5,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import * as THREE from "three";
-import { AutoMovieRenderThreeKind } from "../../scene/AutoMovieRenderThreeKind";
+import { isMesh } from "../three-kinds/isMesh";
 import type { IAutoMovieRenderInspectionDiagnosticOverlay } from "../../scene/IAutoMovieRenderInspectionDiagnosticOverlay";
 import type { IAutoMovieRenderInspectionDiagnosticsProps } from "../../scene/IAutoMovieRenderInspectionDiagnosticsProps";
 import type { IAutoMovieRenderInspectionOverlay } from "../../scene/IAutoMovieRenderInspectionOverlay";
@@ -61,7 +61,7 @@ export function createInspectionDiagnosticOverlay(): IAutoMovieRenderInspectionD
           },
         );
         for (const child of overlay.object.children)
-          if (AutoMovieRenderThreeKind.isMesh(child))
+          if (isMesh(child))
             for (const material of [child.material].flat())
               material.opacity = 0.78;
         kept = { overlay, marks, signature, width: 0, height: 0 };

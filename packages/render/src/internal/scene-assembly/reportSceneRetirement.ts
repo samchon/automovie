@@ -1,5 +1,5 @@
 import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";
-import type { IReportResourceRetirementPrimary } from "./IReportResourceRetirementPrimary";
+import type { IPrimaryFailure } from "../render-modes/IPrimaryFailure";
 
 /**
  * Report completed retirement causes synchronously, without opening another
@@ -12,7 +12,7 @@ import type { IReportResourceRetirementPrimary } from "./IReportResourceRetireme
  */
 export function reportSceneRetirement(
   reporting: readonly (() => void)[],
-  primary?: IReportResourceRetirementPrimary,
+  primary?: IPrimaryFailure,
 ): void {
   try {
     if (primary === undefined) restoreRenderModeState(reporting);

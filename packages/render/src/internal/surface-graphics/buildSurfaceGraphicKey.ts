@@ -8,7 +8,7 @@ import type {
 } from "@automovie/interface";
 import * as THREE from "three";
 
-import { AutoMovieRenderThreeKind } from "../../scene/AutoMovieRenderThreeKind";
+import { isMeshLambertMaterial } from "../three-kinds/isMeshLambertMaterial";
 import { clipSurfaceGraphicGeometry } from "./clipSurfaceGraphicGeometry";
 import { createSurfaceGraphicMaterial } from "./createSurfaceGraphicMaterial";
 import { createSurfaceGraphicQuad } from "./createSurfaceGraphicQuad";
@@ -218,7 +218,7 @@ function mesh(
   const result: GraphicMesh = new THREE.Mesh(geometry, material);
   result.castShadow = false;
   result.receiveShadow =
-    AutoMovieRenderThreeKind.isMeshLambertMaterial(material);
+    isMeshLambertMaterial(material);
   return result;
 }
 

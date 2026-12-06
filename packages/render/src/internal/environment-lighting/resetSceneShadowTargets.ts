@@ -1,5 +1,8 @@
 import * as THREE from "three";
-import { AutoMovieRenderThreeKind } from "../../scene/AutoMovieRenderThreeKind";
+import { isDirectionalLight } from "../three-kinds/isDirectionalLight";
+import { isPointLight } from "../three-kinds/isPointLight";
+import { isSpotLight } from "../three-kinds/isSpotLight";
+import { isWebGLCubeRenderTarget } from "../three-kinds/isWebGLCubeRenderTarget";
 import type { IAutoMovieRenderFramebufferRenderer } from "../../scene/IAutoMovieRenderFramebufferRenderer";
 import type { IAutoMovieRenderShadowRetirementHost } from "../../scene/IAutoMovieRenderShadowRetirementHost";
 import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";
@@ -44,9 +47,9 @@ export function resetSceneShadowTargets(
   scene.traverse((object: THREE.Object3D): void => {
     // The lights that own a shadow: directional, point and spot.
     if (
-      !AutoMovieRenderThreeKind.isDirectionalLight(object) &&
-      !AutoMovieRenderThreeKind.isPointLight(object) &&
-      !AutoMovieRenderThreeKind.isSpotLight(object)
+      !isDirectionalLight(object) &&
+      !isPointLight(object) &&
+      !isSpotLight(object)
     )
       return;
     const shadow: THREE.LightShadow = object.shadow;
@@ -71,7 +74,7 @@ export function resetSceneShadowTargets(
     );
   for (const target of targets) {
     if (
-      AutoMovieRenderThreeKind.isWebGLCubeRenderTarget(target) &&
+      isWebGLCubeRenderTarget(target) &&
       target.depthTexture !== null &&
       target.depthTexture.version !== 0
     ) {

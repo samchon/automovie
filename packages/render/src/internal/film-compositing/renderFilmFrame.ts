@@ -2,10 +2,10 @@ import { AutoMovieEngineProduction } from "@automovie/engine";
 import type { AutoMovieGuidePass } from "@automovie/interface";
 import type * as THREE from "three";
 
-import { AutoMovieRenderFilmResponseStage } from "../../scene/AutoMovieRenderFilmResponseStage";
 import type { IRenderAutoMovieFilmFrameCompositors } from "./IRenderAutoMovieFilmFrameCompositors";
 import { renderCrossDissolveFrames } from "./renderCrossDissolveFrames";
 import { renderFadeToBlackFrame } from "./renderFadeToBlackFrame";
+import { resolveFilmBeautyCompositionImplementation } from "./resolveFilmBeautyCompositionImplementation";
 
 /**
  * Render already sampled film layers through one beauty/guide boundary.
@@ -39,8 +39,8 @@ export function renderFilmFrame<Layer extends { weight: number }>(
   transparent: boolean = false,
 ): void {
   const composition: ReturnType<
-    typeof AutoMovieRenderFilmResponseStage.resolveBeautyComposition<Layer>
-  > = AutoMovieRenderFilmResponseStage.resolveBeautyComposition(layers);
+    typeof resolveFilmBeautyCompositionImplementation<Layer>
+  > = resolveFilmBeautyCompositionImplementation(layers);
   function draw(layer: Omit<Layer, "weight"> & { weight: number }): void {
     prepareLayer?.(layer);
     renderLayer(layer, pass);

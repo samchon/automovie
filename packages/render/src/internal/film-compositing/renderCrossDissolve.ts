@@ -1,6 +1,6 @@
 import * as THREE from "three";
 
-import type { AutoMovieDisplayCompositor } from "./AutoMovieDisplayCompositor";
+import type { IDisplayCompositor } from "./IDisplayCompositor";
 import { renderCrossDissolveFrames } from "./renderCrossDissolveFrames";
 
 /**
@@ -9,7 +9,7 @@ import { renderCrossDissolveFrames } from "./renderCrossDissolveFrames";
  */
 export function renderCrossDissolve(
   renderer: THREE.WebGLRenderer,
-  compositor: AutoMovieDisplayCompositor,
+  compositor: IDisplayCompositor,
   scene: THREE.Scene,
   camera: THREE.Camera,
   poseOutgoing: () => void,

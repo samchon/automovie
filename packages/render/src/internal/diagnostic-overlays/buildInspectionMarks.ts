@@ -3,7 +3,8 @@ import type { IAutoMovieMark } from "@automovie/interface";
 import * as THREE from "three";
 
 import { AutoMovieRenderInspectionOverlay } from "../../scene/AutoMovieRenderInspectionOverlay";
-import { AutoMovieRenderThreeKind } from "../../scene/AutoMovieRenderThreeKind";
+import { isInstancedMesh } from "../three-kinds/isInstancedMesh";
+import { isInterleavedBufferAttribute } from "../three-kinds/isInterleavedBufferAttribute";
 import type { IAutoMovieRenderInspectionMarkSet } from "../../scene/IAutoMovieRenderInspectionMarkSet";
 import type { IAutoMovieRenderInspectionOverlay } from "../../scene/IAutoMovieRenderInspectionOverlay";
 import { createInspectionStrokes } from "./createInspectionStrokes";
@@ -285,7 +286,7 @@ function markChanged(geometry: THREE.BufferGeometry): void {
     geometry.getAttribute(
       geometry.hasAttribute("instanceStart") ? "instanceStart" : "position",
     );
-  if (AutoMovieRenderThreeKind.isInterleavedBufferAttribute(attribute))
+  if (isInterleavedBufferAttribute(attribute))
     attribute.data.needsUpdate = true;
   else attribute.needsUpdate = true;
   geometry.computeBoundingBox();
@@ -307,7 +308,7 @@ function place(
       object.matrix.copy(object.parent.matrixWorld).invert();
     object.updateMatrixWorld(true);
   } else if (
-    AutoMovieRenderThreeKind.isInstancedMesh(anchor) &&
+    isInstancedMesh(anchor) &&
     anchor.count > 0
   ) {
     anchor.getMatrixAt(0, instance);

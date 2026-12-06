@@ -1,7 +1,10 @@
 import * as THREE from "three";
 
 import { AutoMovieRenderMaterial } from "../../scene/AutoMovieRenderMaterial";
-import { AutoMovieRenderThreeKind } from "../../scene/AutoMovieRenderThreeKind";
+import { isMeshLambertMaterial } from "../three-kinds/isMeshLambertMaterial";
+import { isMeshPhongMaterial } from "../three-kinds/isMeshPhongMaterial";
+import { isMeshStandardMaterial } from "../three-kinds/isMeshStandardMaterial";
+import { isMeshToonMaterial } from "../three-kinds/isMeshToonMaterial";
 import type { IAutoMovieRenderMaterialShaderSource } from "../../scene/IAutoMovieRenderMaterialShaderSource";
 
 /**
@@ -36,10 +39,10 @@ export function applyFilmIndirectPatch(
 ): boolean {
   if (
     !(
-      AutoMovieRenderThreeKind.isMeshStandardMaterial(material) ||
-      AutoMovieRenderThreeKind.isMeshLambertMaterial(material) ||
-      AutoMovieRenderThreeKind.isMeshPhongMaterial(material) ||
-      AutoMovieRenderThreeKind.isMeshToonMaterial(material)
+      isMeshStandardMaterial(material) ||
+      isMeshLambertMaterial(material) ||
+      isMeshPhongMaterial(material) ||
+      isMeshToonMaterial(material)
     )
   )
     return false;

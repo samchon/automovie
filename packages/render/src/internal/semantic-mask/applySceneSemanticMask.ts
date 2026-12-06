@@ -3,7 +3,11 @@ import * as THREE from "three";
 import { AutoMovieRenderDualQuaternionSkinning } from "../../scene/AutoMovieRenderDualQuaternionSkinning";
 import { AutoMovieRenderFormationCycle } from "../../scene/AutoMovieRenderFormationCycle";
 import { AutoMovieRenderSceneRenderMode } from "../../scene/AutoMovieRenderSceneRenderMode";
-import { AutoMovieRenderThreeKind } from "../../scene/AutoMovieRenderThreeKind";
+import { isInstancedMesh } from "../three-kinds/isInstancedMesh";
+import { isLine } from "../three-kinds/isLine";
+import { isMesh } from "../three-kinds/isMesh";
+import { isPoints } from "../three-kinds/isPoints";
+import { isSprite } from "../three-kinds/isSprite";
 import type { IAutoMovieRenderFormationCycle } from "../../scene/IAutoMovieRenderFormationCycle";
 import type { IAutoMovieRenderSemanticMaskHandle } from "../../scene/IAutoMovieRenderSemanticMaskHandle";
 import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";
@@ -142,9 +146,9 @@ export function applySceneSemanticMask(
     scene.traverse((object: THREE.Object3D): void => {
       if (!object.visible) return;
       if (
-        AutoMovieRenderThreeKind.isLine(object) ||
-        AutoMovieRenderThreeKind.isPoints(object) ||
-        AutoMovieRenderThreeKind.isSprite(object)
+        isLine(object) ||
+        isPoints(object) ||
+        isSprite(object)
       ) {
         hidden.push(object);
         object.visible = false;
@@ -152,7 +156,7 @@ export function applySceneSemanticMask(
     });
     scene.background = new THREE.Color(0x000000);
     scene.traverse((object: THREE.Object3D): void => {
-      if (!AutoMovieRenderThreeKind.isMesh(object)) return;
+      if (!isMesh(object)) return;
       const mesh: THREE.Mesh = object;
       const entry: IAutoMovieSemanticMaskEntry | undefined = nearest(
         mesh,
@@ -176,7 +180,7 @@ export function applySceneSemanticMask(
         mesh.material = materialOf(entry.color, cycle, dual);
         return;
       }
-      if (!AutoMovieRenderThreeKind.isInstancedMesh(mesh)) {
+      if (!isInstancedMesh(mesh)) {
         mesh.material = materialOf(entry.color, cycle, dual);
         return;
       }

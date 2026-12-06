@@ -1,7 +1,10 @@
 import { AutoMovieEngineGeometry } from "@automovie/engine";
 import * as THREE from "three";
 import { AutoMovieRenderInspectionPath } from "../../scene/AutoMovieRenderInspectionPath";
-import { AutoMovieRenderThreeKind } from "../../scene/AutoMovieRenderThreeKind";
+import { isBatchedMesh } from "../three-kinds/isBatchedMesh";
+import { isInstancedMesh } from "../three-kinds/isInstancedMesh";
+import { isMesh } from "../three-kinds/isMesh";
+import { isSkinnedMesh } from "../three-kinds/isSkinnedMesh";
 import { hasMaterialDisplacement } from "../displayed-geometry/hasMaterialDisplacement";
 import { readDrawnRanges } from "../camera-inspection/readDrawnRanges";
 import type { IDrawnMaterialRange } from "../camera-inspection/IDrawnMaterialRange";
@@ -51,7 +54,7 @@ export function snapshotInspectionSurfaces(
   let triangles: number = 0;
   scene.traverseVisible((object: THREE.Object3D): void => {
     if (
-      !AutoMovieRenderThreeKind.isMesh(object) ||
+      !isMesh(object) ||
       !object.layers.test(camera.layers)
     )
       return;
@@ -83,8 +86,8 @@ export function snapshotInspectionSurfaces(
     if (!admit(world)) return;
     if (
       displaced.length !== 0 ||
-      AutoMovieRenderThreeKind.isInstancedMesh(object) ||
-      AutoMovieRenderThreeKind.isBatchedMesh(object)
+      isInstancedMesh(object) ||
+      isBatchedMesh(object)
     ) {
       skipped.push(path);
       return;
@@ -230,9 +233,9 @@ function prepareAppendVertex(
  */
 function boxOf(mesh: THREE.Mesh): THREE.Box3 | null {
   if (
-    AutoMovieRenderThreeKind.isSkinnedMesh(mesh) ||
-    AutoMovieRenderThreeKind.isInstancedMesh(mesh) ||
-    AutoMovieRenderThreeKind.isBatchedMesh(mesh)
+    isSkinnedMesh(mesh) ||
+    isInstancedMesh(mesh) ||
+    isBatchedMesh(mesh)
   ) {
     mesh.computeBoundingBox();
     return mesh.boundingBox;

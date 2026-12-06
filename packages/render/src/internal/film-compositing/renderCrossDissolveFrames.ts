@@ -1,7 +1,9 @@
 import * as THREE from "three";
 
-import { AutoMovieDisplayCompositor } from "./AutoMovieDisplayCompositor";
+import type { IDisplayCompositor } from "./IDisplayCompositor";
 import { isDisplayBlendWeight } from "./isDisplayBlendWeight";
+import { renderDisplayComposite } from "./renderDisplayComposite";
+import { resizeDisplayCompositor } from "./resizeDisplayCompositor";
 
 /**
  * Combine two independently resolved display frames with complementary byte
@@ -23,7 +25,7 @@ import { isDisplayBlendWeight } from "./isDisplayBlendWeight";
  */
 export function renderCrossDissolveFrames(
   renderer: THREE.WebGLRenderer,
-  compositor: AutoMovieDisplayCompositor,
+  compositor: IDisplayCompositor,
   renderOutgoing: () => void,
   renderIncoming: () => void,
   alpha: number,
@@ -33,6 +35,12 @@ export function renderCrossDissolveFrames(
   const size: THREE.Vector2 = renderer.getDrawingBufferSize(
     new THREE.Vector2(),
   );
-  compositor.resize(size.x, size.y);
-  compositor.render(renderer, renderOutgoing, renderIncoming, alpha);
+  resizeDisplayCompositor(compositor, size.x, size.y);
+  renderDisplayComposite(
+    compositor,
+    renderer,
+    renderOutgoing,
+    renderIncoming,
+    alpha,
+  );
 }

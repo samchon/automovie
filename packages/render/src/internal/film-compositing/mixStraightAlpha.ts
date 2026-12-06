@@ -2,7 +2,7 @@ import { isDisplayBlendWeight } from "./isDisplayBlendWeight";
 
 /**
  * Mix two straight-alpha RGBA byte pixels at a weight, as
- * `AutoMovieDisplayCompositor` mixes a dissolve or a fade, and return the
+ * `renderDisplayComposite` mixes a dissolve or a fade, and return the
  * straight-alpha result in bytes.
  *
  * Each pixel's colour is first associated with its alpha (colour times alpha

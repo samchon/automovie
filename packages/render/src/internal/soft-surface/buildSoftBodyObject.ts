@@ -2,7 +2,8 @@ import type { IAutoMovieSoftBodySurface } from "@automovie/interface";
 import * as THREE from "three";
 
 import { AutoMovieRenderSceneRenderMode } from "../../scene/AutoMovieRenderSceneRenderMode";
-import { AutoMovieRenderThreeKind } from "../../scene/AutoMovieRenderThreeKind";
+import { isBufferAttribute } from "../three-kinds/isBufferAttribute";
+import { isFloat32Array } from "../three-kinds/isFloat32Array";
 import type { IAutoMovieRenderSoftBodyObject } from "../../scene/IAutoMovieRenderSoftBodyObject";
 import type { IBuildSoftBodyObjectProps } from "./IBuildSoftBodyObjectProps";
 import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";
@@ -90,14 +91,14 @@ export function buildSoftBodyObject(
           | THREE.InterleavedBufferAttribute
           | undefined = geometry.getAttribute("uv");
         if (
-          AutoMovieRenderThreeKind.isBufferAttribute(position) &&
-          AutoMovieRenderThreeKind.isFloat32Array(position.array) &&
+          isBufferAttribute(position) &&
+          isFloat32Array(position.array) &&
           position.array.length === surface.mesh.positions.length &&
-          AutoMovieRenderThreeKind.isBufferAttribute(normal) &&
-          AutoMovieRenderThreeKind.isFloat32Array(normal.array) &&
+          isBufferAttribute(normal) &&
+          isFloat32Array(normal.array) &&
           normal.array.length === (surface.mesh.normals ?? []).length &&
-          AutoMovieRenderThreeKind.isBufferAttribute(uv) &&
-          AutoMovieRenderThreeKind.isFloat32Array(uv.array) &&
+          isBufferAttribute(uv) &&
+          isFloat32Array(uv.array) &&
           uv.array.length === (surface.mesh.uvs ?? []).length &&
           previousIndex !== null &&
           previousIndex.array.length === index.array.length &&

@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 import * as THREE from "three";
 import { AutoMovieRenderPicture } from "../../picture/AutoMovieRenderPicture";
-import { AutoMovieRenderThreeKind } from "../../scene/AutoMovieRenderThreeKind";
+import { isPerspectiveCamera } from "../three-kinds/isPerspectiveCamera";
 import type { IPlaceInspectionLabelsProps } from "./IPlaceInspectionLabelsProps";
 
 /**
@@ -45,7 +45,7 @@ export function placeInspectionLabels(
     // The in-range tests are written positively so an anchor without a
     // number fails them and is dropped rather than painted.
     const reason: IAutoMovieInspectionDroppedLabel.Reason | null =
-      AutoMovieRenderThreeKind.isPerspectiveCamera(props.camera) && eye.z >= 0
+      isPerspectiveCamera(props.camera) && eye.z >= 0
         ? "behind-camera"
         : point.z < -1 || point.z > 1
           ? "depth-clipped"

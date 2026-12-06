@@ -2,7 +2,8 @@ import * as THREE from "three";
 
 import { AutoMovieRenderPoseOverlayName } from "../../scene/AutoMovieRenderPoseOverlayName";
 import { AutoMovieRenderSceneRenderMode } from "../../scene/AutoMovieRenderSceneRenderMode";
-import { AutoMovieRenderThreeKind } from "../../scene/AutoMovieRenderThreeKind";
+import { isBone } from "../three-kinds/isBone";
+import { isLine } from "../three-kinds/isLine";
 import type { IAutoMovieRenderModeHandle } from "../../scene/IAutoMovieRenderModeHandle";
 import type { AutoMovieRenderModeMesh } from "./AutoMovieRenderModeMesh";
 import { collectSceneMeshes } from "../scene-assembly/collectSceneMeshes";
@@ -46,10 +47,10 @@ export function applyPoseMode(scene: THREE.Scene): IAutoMovieRenderModeHandle {
   // One two-point segment per bone that has a bone parent, remembered with its two ends.
   const links: IApplyPoseModeLink[] = [];
   scene.traverse((object: THREE.Object3D<THREE.Object3DEventMap>): void => {
-    if (!AutoMovieRenderThreeKind.isBone(object)) return;
+    if (!isBone(object)) return;
     const bone: THREE.Bone = object;
     const parent: THREE.Object3D | null = bone.parent;
-    if (parent === null || !AutoMovieRenderThreeKind.isBone(parent)) return;
+    if (parent === null || !isBone(parent)) return;
     const position: THREE.BufferAttribute = new THREE.BufferAttribute(
       new Float32Array(6),
       3,
@@ -91,7 +92,7 @@ export function applyPoseMode(scene: THREE.Scene): IAutoMovieRenderModeHandle {
             ...overlay.children.map(
               (child: THREE.Object3D): (() => void) =>
                 (): void => {
-                  if (AutoMovieRenderThreeKind.isLine(child))
+                  if (isLine(child))
                     child.geometry.dispose();
                 },
             ),

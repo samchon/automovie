@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { AutoMovieRenderThreeKind } from "../../scene/AutoMovieRenderThreeKind";
+import { isInterleavedBufferAttribute } from "../three-kinds/isInterleavedBufferAttribute";
 
 /**
  * An attribute's version; an interleaved one reports its buffer's.
@@ -7,7 +7,7 @@ import { AutoMovieRenderThreeKind } from "../../scene/AutoMovieRenderThreeKind";
 export function readSkinAttributeVersion(
   attribute: THREE.BufferAttribute | THREE.InterleavedBufferAttribute,
 ): number {
-  return AutoMovieRenderThreeKind.isInterleavedBufferAttribute(attribute)
+  return isInterleavedBufferAttribute(attribute)
     ? attribute.data.version
     : attribute.version;
 }

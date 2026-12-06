@@ -4,7 +4,8 @@ import { AutoMovieRenderDualQuaternionSkinning } from "../../scene/AutoMovieRend
 import { AutoMovieRenderEdgeShellName } from "../../scene/AutoMovieRenderEdgeShellName";
 import { AutoMovieRenderFormationCycle } from "../../scene/AutoMovieRenderFormationCycle";
 import { AutoMovieRenderSceneRenderMode } from "../../scene/AutoMovieRenderSceneRenderMode";
-import { AutoMovieRenderThreeKind } from "../../scene/AutoMovieRenderThreeKind";
+import { isInstancedMesh } from "../three-kinds/isInstancedMesh";
+import { isSkinnedMesh } from "../three-kinds/isSkinnedMesh";
 import type { IAutoMovieRenderFormationCycle } from "../../scene/IAutoMovieRenderFormationCycle";
 import type { IAutoMovieRenderModeHandle } from "../../scene/IAutoMovieRenderModeHandle";
 import type { AutoMovieRenderModeMesh } from "./AutoMovieRenderModeMesh";
@@ -199,8 +200,8 @@ function followEdgeShell(
   }
 
   if (
-    AutoMovieRenderThreeKind.isInstancedMesh(mesh) &&
-    AutoMovieRenderThreeKind.isInstancedMesh(shell)
+    isInstancedMesh(mesh) &&
+    isInstancedMesh(shell)
   ) {
     shell.count = mesh.count;
     if (shell.instanceMatrix.array.length === mesh.instanceMatrix.array.length)
@@ -214,13 +215,13 @@ function followEdgeShell(
   }
 
   if (
-    AutoMovieRenderThreeKind.isSkinnedMesh(mesh) &&
-    AutoMovieRenderThreeKind.isSkinnedMesh(shell)
+    isSkinnedMesh(mesh) &&
+    isSkinnedMesh(shell)
   )
     followEdgeVolumes(mesh, shell);
   if (
-    AutoMovieRenderThreeKind.isInstancedMesh(mesh) &&
-    AutoMovieRenderThreeKind.isInstancedMesh(shell)
+    isInstancedMesh(mesh) &&
+    isInstancedMesh(shell)
   )
     followEdgeVolumes(mesh, shell);
 }

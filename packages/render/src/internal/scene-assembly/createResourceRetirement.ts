@@ -1,4 +1,5 @@
-import { AutoMovieRenderSceneResource } from "../../scene/AutoMovieRenderSceneResource";
+import type { IPrimaryFailure } from "../render-modes/IPrimaryFailure";
+import { reportSceneRetirement } from "./reportSceneRetirement";
 
 /**
  * One owned retirement with one completion, shared by repeated and reentrant
@@ -15,7 +16,7 @@ import { AutoMovieRenderSceneResource } from "../../scene/AutoMovieRenderSceneRe
  */
 export function createResourceRetirement(
   operations: readonly ((() => void) | (() => Promise<void>))[],
-  primary: ICreateResourceRetirementPrimary,
+  primary: IPrimaryFailure,
 ): () => Promise<never>;
 /**
  * Create an idempotent retirement operation without a primary failure.
@@ -28,7 +29,7 @@ export function createResourceRetirement(
  */
 export function createResourceRetirement(
   operations: readonly ((() => void) | (() => Promise<void>))[],
-  primary?: ICreateResourceRetirementPrimaryShape,
+  primary?: IPrimaryFailure,
 ): () => Promise<void> {
   let completion: Promise<void> | undefined;
   return (): Promise<void> => {
@@ -50,16 +51,8 @@ export function createResourceRetirement(
               throw result.reason;
             },
         );
-        AutoMovieRenderSceneResource.reportRetirement(reporting, primary);
+        reportSceneRetirement(reporting, primary);
       });
     return completion;
   };
-}
-
-interface ICreateResourceRetirementPrimary {
-  error: unknown;
-}
-
-interface ICreateResourceRetirementPrimaryShape {
-  error: unknown;
 }

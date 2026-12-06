@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { AutoMovieRenderThreeKind } from "../../scene/AutoMovieRenderThreeKind";
+import { isBufferAttribute } from "../three-kinds/isBufferAttribute";
 
 /**
  * The backing array of a tightly packed, unnormalized attribute of `size`
@@ -9,7 +9,7 @@ export function readPackedSkinAttribute(
   attribute: THREE.BufferAttribute | THREE.InterleavedBufferAttribute,
   size: number,
 ): THREE.TypedArray | null {
-  return AutoMovieRenderThreeKind.isBufferAttribute(attribute) &&
+  return isBufferAttribute(attribute) &&
     !attribute.normalized &&
     attribute.itemSize === size
     ? attribute.array

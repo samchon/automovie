@@ -10,7 +10,7 @@ import {
 } from "three";
 
 import type { AutoMovieRenderInspectionCamera } from "../../scene/AutoMovieRenderInspectionCamera";
-import { AutoMovieRenderThreeKind } from "../../scene/AutoMovieRenderThreeKind";
+import { isAutoMovieSkinnedMesh } from "../three-kinds/isAutoMovieSkinnedMesh";
 import { clipInspectionPolygon } from "./clipInspectionPolygon";
 import { inspectionPlaneRoundingSlack } from "./inspectionPlaneRoundingSlack";
 import { prepareCameraWorldVertices } from "./prepareCameraWorldVertices";
@@ -88,11 +88,11 @@ export function measureCameraNearClip(
   const selected: IMeasureCameraNearClipSelectedItem[] = [];
   let triangles: number = 0;
   for (const mesh of meshes) {
-    if (AutoMovieRenderThreeKind.isAutoMovieSkinnedMesh(mesh))
+    if (isAutoMovieSkinnedMesh(mesh))
       mesh.computeBoundingBox();
     else if (mesh.geometry.boundingBox === null)
       mesh.geometry.computeBoundingBox();
-    const local: Box3 | null = AutoMovieRenderThreeKind.isAutoMovieSkinnedMesh(
+    const local: Box3 | null = isAutoMovieSkinnedMesh(
       mesh,
     )
       ? mesh.boundingBox
@@ -117,7 +117,7 @@ export function measureCameraNearClip(
       Math.hypot(e[1]!, e[5]!, e[9]!),
       Math.hypot(e[2]!, e[6]!, e[10]!),
     );
-    const slack: number = AutoMovieRenderThreeKind.isAutoMovieSkinnedMesh(mesh)
+    const slack: number = isAutoMovieSkinnedMesh(mesh)
       ? mesh.tolerance() * scale
       : 0;
     selected.push({ mesh, ranges, slack });
@@ -134,7 +134,7 @@ export function measureCameraNearClip(
     let readVertex: ReturnType<typeof prepareCameraWorldVertices> | undefined;
     for (const range of ranges) {
       const opaque: boolean =
-        AutoMovieRenderThreeKind.isAutoMovieSkinnedMesh(mesh) ||
+        isAutoMovieSkinnedMesh(mesh) ||
         supportsStockDisplayedSurface(range.material);
       for (let i: number = range.start; i + 2 < range.end; i += 3) {
         for (let k: number = 0; k < 3; ++k) {

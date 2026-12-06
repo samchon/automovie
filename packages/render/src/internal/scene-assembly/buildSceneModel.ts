@@ -12,7 +12,7 @@ import { AutoMovieRenderMaterial } from "../../scene/AutoMovieRenderMaterial";
 import { AutoMovieRenderReliefWeightShading } from "../../scene/AutoMovieRenderReliefWeightShading";
 import { AutoMovieRenderSceneMotion } from "../../scene/AutoMovieRenderSceneMotion";
 import { AutoMovieRenderSceneResource } from "../../scene/AutoMovieRenderSceneResource";
-import { AutoMovieRenderSkinnedMesh } from "../../scene/AutoMovieRenderSkinnedMesh";
+import { PosedSkinnedMesh } from "../skeletal-pose/PosedSkinnedMesh";
 import { AutoMovieRenderThreeKind } from "../../scene/AutoMovieRenderThreeKind";
 import { AutoMovieRenderWearShading } from "../../scene/AutoMovieRenderWearShading";
 import type { IAutoMovieRenderModelObject } from "../../scene/IAutoMovieRenderModelObject";
@@ -36,7 +36,7 @@ import { buildGeometry } from "./buildGeometry";
  * the dual quaternion vertex patch, and its mesh casts shadows through its
  * own patched depth and distance materials, so the shadow deforms like the
  * surface; the mesh is flagged so guide passes patch the materials they swap
- * in. Every skinned part is an {@link AutoMovieRenderSkinnedMesh} of its
+ * in. Every skinned part is an {@link PosedSkinnedMesh} of its
  * skin's method, so bounds, culling, raycasts and vertex queries read the
  * blend the shader draws. Parts with the same ordered joint slots share one
  * skeleton and bone texture within this model; each mesh retains its own bind
@@ -252,7 +252,7 @@ export function buildSceneModel(
           THREE.MeshStandardMaterial,
           THREE.Object3DEventMap
         > = skin !== null
-          ? new AutoMovieRenderSkinnedMesh(geo, mat, skin.method ?? "linear")
+          ? new PosedSkinnedMesh(geo, mat, skin.method ?? "linear")
           : new THREE.Mesh(geo, mat);
         mesh.visible = mat.visible;
         mesh.name = part.name ?? part.id;

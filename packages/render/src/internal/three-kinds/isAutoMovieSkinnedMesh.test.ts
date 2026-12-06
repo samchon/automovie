@@ -1,13 +1,13 @@
 import * as THREE from "three";
 
 import { assert, describe, test } from "../../../../../test/src/support/unit";
-import { AutoMovieRenderSkinnedMesh } from "../skeletal-pose/AutoMovieRenderSkinnedMesh";
+import { PosedSkinnedMesh } from "../skeletal-pose/PosedSkinnedMesh";
 import { isAutoMovieSkinnedMesh } from "./isAutoMovieSkinnedMesh";
 
 describe("isAutoMovieSkinnedMesh", (): void => {
   test("recognizes only this package's skinned mesh, whatever its skinning method", (): void => {
-    assert.equal(isAutoMovieSkinnedMesh(new AutoMovieRenderSkinnedMesh()), true);
-    assert.equal(isAutoMovieSkinnedMesh(new AutoMovieRenderSkinnedMesh(undefined, undefined, "dual-quaternion")), true);
+    assert.equal(isAutoMovieSkinnedMesh(new PosedSkinnedMesh()), true);
+    assert.equal(isAutoMovieSkinnedMesh(new PosedSkinnedMesh(undefined, undefined, "dual-quaternion")), true);
   });
 
   test("rejects three's own skinned mesh and a plain mesh", (): void => {

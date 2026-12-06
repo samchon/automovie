@@ -22,7 +22,15 @@ import {
   type Intersection,
 } from "three";
 
-import { AutoMovieRenderThreeKind } from "../../scene/AutoMovieRenderThreeKind";
+import { isLine } from "../three-kinds/isLine";
+import { isMaterial } from "../three-kinds/isMaterial";
+import { isMesh } from "../three-kinds/isMesh";
+import { isMeshBasicMaterial } from "../three-kinds/isMeshBasicMaterial";
+import { isMeshLambertMaterial } from "../three-kinds/isMeshLambertMaterial";
+import { isMeshPhongMaterial } from "../three-kinds/isMeshPhongMaterial";
+import { isMeshStandardMaterial } from "../three-kinds/isMeshStandardMaterial";
+import { isPoints } from "../three-kinds/isPoints";
+import { isSprite } from "../three-kinds/isSprite";
 import { hasMaterialDisplacement } from "../displayed-geometry/hasMaterialDisplacement";
 
 /**
@@ -51,14 +59,14 @@ export function sampleCameraOcclusion(
     if (triangles > triangleBudget || !object.layers.test(camera.layers))
       return;
     if (
-      !AutoMovieRenderThreeKind.isMesh(object) &&
-      !AutoMovieRenderThreeKind.isLine(object) &&
-      !AutoMovieRenderThreeKind.isPoints(object) &&
-      !AutoMovieRenderThreeKind.isSprite(object)
+      !isMesh(object) &&
+      !isLine(object) &&
+      !isPoints(object) &&
+      !isSprite(object)
     )
       return;
     const onTarget: boolean = targetMeshes.has(object);
-    if (!AutoMovieRenderThreeKind.isMesh(object) || !supportsRay(object)) {
+    if (!isMesh(object) || !supportsRay(object)) {
       if (onTarget) supportedTarget = false;
       else unsupportedBlocker = true;
       return;
@@ -216,11 +224,11 @@ function supportsRay(mesh: Mesh): boolean {
   const material: Material | Material[] = mesh.material;
   if (
     !(
-      AutoMovieRenderThreeKind.isMaterial(material) &&
-      (AutoMovieRenderThreeKind.isMeshBasicMaterial(material) ||
-        AutoMovieRenderThreeKind.isMeshStandardMaterial(material) ||
-        AutoMovieRenderThreeKind.isMeshLambertMaterial(material) ||
-        AutoMovieRenderThreeKind.isMeshPhongMaterial(material))
+      isMaterial(material) &&
+      (isMeshBasicMaterial(material) ||
+        isMeshStandardMaterial(material) ||
+        isMeshLambertMaterial(material) ||
+        isMeshPhongMaterial(material))
     ) ||
     ![
       MeshBasicMaterial,

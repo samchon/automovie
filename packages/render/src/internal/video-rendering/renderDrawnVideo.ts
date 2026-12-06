@@ -17,8 +17,11 @@ import { observeDrawActivity } from "../draw-session/observeDrawActivity";
 import { AutoMovieRenderPicture } from "../../picture/AutoMovieRenderPicture";
 import { AutoMovieRenderInspectionMarks } from "../../scene/AutoMovieRenderInspectionMarks";
 import { AutoMovieRenderScrub } from "../../timing/AutoMovieRenderScrub";
-import { AutoMovieControlChannelWriter } from "../delivery-verification/AutoMovieControlChannelWriter";
+import { createControlChannelWriter } from "../delivery-verification/createControlChannelWriter";
+import { finishControlChannels } from "../delivery-verification/finishControlChannels";
+import type { IControlChannelWriter } from "../delivery-verification/IControlChannelWriter";
 import { planDeliveredCut } from "../delivery-verification/planDeliveredCut";
+import { writeControlChannelFrame } from "../delivery-verification/writeControlChannelFrame";
 import { planVideoEncoding } from "./planVideoEncoding";
 import { planVideoAlphaWrap } from "./planVideoAlphaWrap";
 
@@ -121,10 +124,10 @@ export async function renderDrawnVideo(
   // Control channels are admitted before any frame is drawn.
   const passes: Exclude<AutoMovieGuidePass, "beauty">[] =
     AutoMovieRenderDraw.admitControlPasses(props.controls?.passes ?? []);
-  const channels: AutoMovieControlChannelWriter | undefined =
+  const channels: IControlChannelWriter | undefined =
     props.controls === undefined || passes.length === 0
       ? undefined
-      : new AutoMovieControlChannelWriter({
+      : createControlChannelWriter({
           passes,
           frameDir: props.controls.frameDir,
           write: props.write,
@@ -171,7 +174,13 @@ export async function renderDrawnVideo(
         props.observe,
         { ...clock, stage: "write-frame" },
         async (): Promise<void> => {
-          await channels?.add(index, seconds, pictures.slice(1));
+          if (channels !== undefined)
+            await writeControlChannelFrame(
+              channels,
+              index,
+              seconds,
+              pictures.slice(1),
+            );
           await props.write(
             file,
             await AutoMovieRenderPicture.encodeRasterPng(picture, {
@@ -243,7 +252,7 @@ export async function renderDrawnVideo(
     ...(diagnostics === undefined ? {} : { diagnostics }),
     ...(sound === undefined ? {} : { sound }),
     ...(cut === undefined ? {} : { cut }),
-    ...(channels === undefined ? {} : { controls: channels.finish() }),
+    ...(channels === undefined ? {} : { controls: finishControlChannels(channels) }),
   };
   // A transparent render wraps its PNG files as they are; the opaque film is
   // encoded on the planned vector.

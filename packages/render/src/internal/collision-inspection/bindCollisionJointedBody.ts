@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { AutoMovieRenderThreeKind } from "../../scene/AutoMovieRenderThreeKind";
+import { isMesh } from "../three-kinds/isMesh";
 import { bindCollisionGeometry } from "./bindCollisionGeometry";
 import type { AutoMovieRenderCollisionSource } from "../../scene/AutoMovieRenderCollisionSource";
 import type { IJointedRecord } from "./IJointedRecord";
@@ -47,7 +47,7 @@ export function bindCollisionJointedBody(
     give: body.give,
   };
   for (const part of body.parts)
-    if (AutoMovieRenderThreeKind.isMesh(part))
+    if (isMesh(part))
       bindCollisionGeometry(part.geometry);
   root.userData[JOINTED] = record;
 }

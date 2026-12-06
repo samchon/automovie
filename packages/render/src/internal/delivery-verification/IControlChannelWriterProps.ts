@@ -1,6 +1,6 @@
 import type { AutoMovieGuidePass } from "@automovie/interface";
 
-/** The `props` argument of the constructor. */
+/** The `props` argument of `createControlChannelWriter`. */
 export interface IControlChannelWriterProps {
   /**
    * Admitted control passes, in request order.

@@ -7,7 +7,7 @@ import type {
 } from "@automovie/interface";
 import * as THREE from "three";
 
-import { AutoMovieRenderThreeKind } from "../../scene/AutoMovieRenderThreeKind";
+import { isMesh } from "../three-kinds/isMesh";
 import type { IHumanPolygonSection } from "./IHumanPolygonSection";
 
 /**
@@ -57,7 +57,7 @@ export function buildHumanPolygonParts(
   if (headObject === undefined)
     throw new Error("Polygon drawing requires the head module");
   const head: THREE.Object3D | undefined = headObject.children[0];
-  if (head === undefined || !AutoMovieRenderThreeKind.isMesh(head))
+  if (head === undefined || !isMesh(head))
     throw new Error("Polygon drawing requires the head module's mesh");
   const headMesh: THREE.Mesh = head;
   headMesh.geometry.computeBoundingBox();

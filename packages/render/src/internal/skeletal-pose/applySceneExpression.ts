@@ -4,7 +4,7 @@ import {
 } from "@automovie/engine";
 import type { IAutoMovieExpression, IAutoMovieHumanVisemeWeights } from "@automovie/interface";
 import * as THREE from "three";
-import { AutoMovieRenderThreeKind } from "../../scene/AutoMovieRenderThreeKind";
+import { isMesh } from "../three-kinds/isMesh";
 import type { IAutoMovieRenderModelObject } from "../../scene/IAutoMovieRenderModelObject";
 import { AUTOMOVIE_EXPRESSION_PRESET_CHANNELS } from "./AUTOMOVIE_EXPRESSION_PRESET_CHANNELS";
 import { visemeChannelWeights } from "./visemeChannelWeights";
@@ -103,7 +103,7 @@ function applyMorphTargets(
   weights: ReadonlyMap<string, number>,
 ): void {
   root.traverse((object: THREE.Object3D<THREE.Object3DEventMap>): void => {
-    if (!AutoMovieRenderThreeKind.isMesh(object)) return;
+    if (!isMesh(object)) return;
     const mesh: THREE.Mesh = object;
     if (
       mesh.morphTargetDictionary === undefined ||

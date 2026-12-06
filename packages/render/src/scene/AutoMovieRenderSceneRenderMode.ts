@@ -4,7 +4,7 @@ import type { AutoMovieRenderSceneResource } from "./AutoMovieRenderSceneResourc
 import type { IAutoMovieRenderModeHandle } from "./IAutoMovieRenderModeHandle";
 import { applyRenderMode } from "../internal/render-modes/applyRenderMode";
 import type { IGuardRenderModeRetirementAttempt } from "../internal/render-modes/IGuardRenderModeRetirementAttempt";
-import { restoreState as restoreStateInternal } from "../internal/render-modes/restoreState";
+import { restoreRenderModeState } from "../internal/render-modes/restoreRenderModeState";
 import { guardRenderModeRetirement } from "../internal/render-modes/guardRenderModeRetirement";
 import { restoreSceneRenderModeOnce } from "../internal/render-modes/restoreSceneRenderModeOnce";
 
@@ -44,7 +44,8 @@ export namespace AutoMovieRenderSceneRenderMode {
     return applyRenderMode(scene, mode, options);
   }
   /** Attempt every restoration and throw any collected failures. */
-  export const restoreState: typeof restoreStateInternal = restoreStateInternal;
+  export const restoreState: typeof restoreRenderModeState =
+    restoreRenderModeState;
 
   /** Guard new mode work while a scene mode restoration is active or failed. */
   export function guardRetirement(

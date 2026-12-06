@@ -16,7 +16,11 @@ import type {
 } from "@automovie/interface";
 import * as THREE from "three";
 import { AutoMovieRenderSceneResource } from "../../scene/AutoMovieRenderSceneResource";
-import { AutoMovieRenderThreeKind } from "../../scene/AutoMovieRenderThreeKind";
+import { isMeshBasicMaterial } from "../three-kinds/isMeshBasicMaterial";
+import { isMeshLambertMaterial } from "../three-kinds/isMeshLambertMaterial";
+import { isMeshPhongMaterial } from "../three-kinds/isMeshPhongMaterial";
+import { isMeshStandardMaterial } from "../three-kinds/isMeshStandardMaterial";
+import { isMeshToonMaterial } from "../three-kinds/isMeshToonMaterial";
 import type { IAutoMovieInstancedModelRepresentation } from "./IAutoMovieInstancedModelRepresentation";
 import type { IAutoMovieRenderBuildInstancedInstanceSetProps } from "../../scene/IAutoMovieRenderBuildInstancedInstanceSetProps";
 import type { IAutoMovieRenderFormationCycle } from "../../scene/IAutoMovieRenderFormationCycle";
@@ -664,11 +668,11 @@ function exactPaletteMaterial(
   // flags; any other material has no diffuse channel to neutralize.
   const clone: THREE.Material = borrowed ? material.clone() : material;
   if (
-    AutoMovieRenderThreeKind.isMeshStandardMaterial(clone) ||
-    AutoMovieRenderThreeKind.isMeshBasicMaterial(clone) ||
-    AutoMovieRenderThreeKind.isMeshLambertMaterial(clone) ||
-    AutoMovieRenderThreeKind.isMeshPhongMaterial(clone) ||
-    AutoMovieRenderThreeKind.isMeshToonMaterial(clone)
+    isMeshStandardMaterial(clone) ||
+    isMeshBasicMaterial(clone) ||
+    isMeshLambertMaterial(clone) ||
+    isMeshPhongMaterial(clone) ||
+    isMeshToonMaterial(clone)
   )
     clone.color.set(0xffffff);
   return clone;

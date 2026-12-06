@@ -2,7 +2,8 @@ import { mergeGeometries } from "#three-addon/utils/BufferGeometryUtils";
 import * as THREE from "three";
 
 import { AutoMovieRenderSceneResource } from "../../scene/AutoMovieRenderSceneResource";
-import { AutoMovieRenderThreeKind } from "../../scene/AutoMovieRenderThreeKind";
+import { isMaterial } from "../three-kinds/isMaterial";
+import { isSkinnedMesh } from "../three-kinds/isSkinnedMesh";
 import type { IAutoMovieInstancedGeometry } from "./IAutoMovieInstancedGeometry";
 
 /*
@@ -35,7 +36,7 @@ export function flattenRigidParts(
         >,
         index: number,
       ): void => {
-        if (AutoMovieRenderThreeKind.isSkinnedMesh(mesh))
+        if (isSkinnedMesh(mesh))
           throw new Error(`${owner} has a skinned source mesh.`);
         if (
           Object.values(mesh.geometry.morphAttributes).some(
@@ -48,7 +49,7 @@ export function flattenRigidParts(
           )
         )
           throw new Error(`${owner} has morph-target source geometry.`);
-        if (!AutoMovieRenderThreeKind.isMaterial(mesh.material))
+        if (!isMaterial(mesh.material))
           throw new Error(`${owner} has a multi-material source mesh.`);
         const flattened: THREE.BufferGeometry<
           THREE.NormalBufferAttributes,

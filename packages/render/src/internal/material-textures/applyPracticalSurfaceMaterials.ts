@@ -1,7 +1,8 @@
 import { AutoMovieEnginePractical } from "@automovie/engine";
 import { type IAutoMovieShot } from "@automovie/interface";
 import * as THREE from "three";
-import { AutoMovieRenderThreeKind } from "../../scene/AutoMovieRenderThreeKind";
+import { isMaterial } from "../three-kinds/isMaterial";
+import { isMesh } from "../three-kinds/isMesh";
 import type { IAutoMovieRenderModelObject } from "../../scene/IAutoMovieRenderModelObject";
 
 /**
@@ -45,8 +46,8 @@ export function applyPracticalSurfaceMaterials(
     )?.parts.get(track.part);
     if (
       target === undefined ||
-      !AutoMovieRenderThreeKind.isMesh(target) ||
-      !AutoMovieRenderThreeKind.isMaterial(target.material) ||
+      !isMesh(target) ||
+      !isMaterial(target.material) ||
       assignments.has(target)
     )
       throw new Error(

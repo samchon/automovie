@@ -1,7 +1,9 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import * as THREE from "three";
-import { AutoMovieRenderSkinnedMesh } from "../../scene/AutoMovieRenderSkinnedMesh";
-import { AutoMovieRenderThreeKind } from "../../scene/AutoMovieRenderThreeKind";
+import { PosedSkinnedMesh } from "../skeletal-pose/PosedSkinnedMesh";
+import { isAutoMovieSkinnedMesh } from "../three-kinds/isAutoMovieSkinnedMesh";
+import { isMaterial } from "../three-kinds/isMaterial";
+import { isSkinnedMesh } from "../three-kinds/isSkinnedMesh";
 import { createSurfaceVertexAdapter } from "../scene-assembly/createSurfaceVertexAdapter";
 import { readBufferAttribute } from "../scene-assembly/readBufferAttribute";
 import type { AutoMovieRenderSurfaceAppearance } from "../../scene/AutoMovieRenderSurfaceAppearance";
@@ -114,7 +116,7 @@ export function createSurfaceAppearance(
         adapter,
       });
       surface.mesh.geometry = geometry;
-      surface.mesh.material = AutoMovieRenderThreeKind.isMaterial(
+      surface.mesh.material = isMaterial(
         originalMaterial,
       )
         ? materials[0]!
@@ -140,7 +142,7 @@ export function createSurfaceAppearance(
         position.copyArray(record.positions);
         if (record.moved) {
           position.needsUpdate = true;
-          if (AutoMovieRenderThreeKind.isAutoMovieSkinnedMesh(record.mesh))
+          if (isAutoMovieSkinnedMesh(record.mesh))
             record.mesh.invalidatePose();
         }
         let moved: boolean = false;
@@ -191,10 +193,10 @@ export function createSurfaceAppearance(
           record.geometry.computeVertexNormals();
           record.geometry.computeBoundingSphere();
           record.geometry.computeBoundingBox();
-          if (AutoMovieRenderThreeKind.isAutoMovieSkinnedMesh(record.mesh))
+          if (isAutoMovieSkinnedMesh(record.mesh))
             record.mesh.invalidatePose();
-          else if (AutoMovieRenderThreeKind.isSkinnedMesh(record.mesh))
-            AutoMovieRenderSkinnedMesh.clearBounds(record.mesh);
+          else if (isSkinnedMesh(record.mesh))
+            PosedSkinnedMesh.clearBounds(record.mesh);
         }
         record.moved = moved;
       }

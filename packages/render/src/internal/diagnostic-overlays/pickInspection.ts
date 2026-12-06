@@ -5,7 +5,7 @@ import type {
   IAutoMovieMeshRayHit,
 } from "@automovie/interface";
 import * as THREE from "three";
-import { AutoMovieRenderThreeKind } from "../../scene/AutoMovieRenderThreeKind";
+import { isSkinnedMesh } from "../three-kinds/isSkinnedMesh";
 import { frameInspectionRay } from "./frameInspectionRay";
 import type { IInspectionFrameRay } from "./IInspectionFrameRay";
 import { snapshotInspectionSurfaces } from "../collision-inspection/snapshotInspectionSurfaces";
@@ -128,7 +128,7 @@ function boneAt(
   point: THREE.Vector3,
 ): IAutoMovieInspectionPickHit.IBone | null {
   const mesh: THREE.Mesh = surface.object;
-  if (!AutoMovieRenderThreeKind.isSkinnedMesh(mesh)) return null;
+  if (!isSkinnedMesh(mesh)) return null;
   const indices: THREE.BufferAttribute | THREE.InterleavedBufferAttribute =
     mesh.geometry.getAttribute("skinIndex");
   const weights: THREE.BufferAttribute | THREE.InterleavedBufferAttribute =

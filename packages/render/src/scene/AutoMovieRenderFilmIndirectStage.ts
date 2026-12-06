@@ -1,35 +1,99 @@
 import type { IAutoMovieFilmShading } from "@automovie/interface";
 import type * as THREE from "three";
 
+import { createFilmIndirectStage } from "../internal/film-compositing/createFilmIndirectStage";
+import { disposeFilmIndirectStage } from "../internal/film-compositing/disposeFilmIndirectStage";
+import { drawFilmIndirectStage } from "../internal/film-compositing/drawFilmIndirectStage";
+import type { IFilmIndirectStage } from "../internal/film-compositing/IFilmIndirectStage";
 import type { IAutoMovieRenderFilmIndirectRenderer } from "./IAutoMovieRenderFilmIndirectRenderer";
 
-export { AutoMovieRenderFilmIndirectStage } from "../internal/film-compositing/AutoMovieRenderFilmIndirectStage";
+/**
+ * The indirect light of a directly rendered film's beauty pass: measures what a
+ * film's `shading` asks for at one second and holds it in the uniforms every
+ * lit material of the scene reads while the beauty pass draws.
+ *
+ * `draw` with a shading that has `probes` or `occlusion`:
+ *
+ * 1. Patches every lit material in the scene once with `applyFilmIndirectPatch`;
+ * 2. With `probes`, bakes them with `AutoMovieRenderFilmShading.bakeProbes` unless
+ *    the last bake had the same box, spacing, layer and revision, which by the
+ *    contract's meaning of `revision` is exactly what a new bake would give,
+ *    and stores the bake as a float texture of nine coefficient texels per
+ *    probe;
+ * 3. With `occlusion`, renders a depth and view-space normal prepass of the scene
+ *    through the beauty camera at the beauty raster, background and display
+ *    overlays (`toneMapped: false`, which the response stage draws last) off,
+ *    every object drawn with one double-sided normal material;
+ * 4. Runs the horizon search of `AutoMovieRenderFilmOcclusionShaders` and its 4 ×
+ *    4 blur into a visibility target;
+ * 5. Turns on the patch's terms that were asked for, calls `beauty`, which draws
+ *    the beauty pass (the film response stage), and turns them off again.
+ *
+ * Without shading, or with a shading that asks for nothing, `draw` only calls
+ * `beauty`. The renderer's target, clear policy, the scene's background and
+ * override material are restored before it returns or throws, and the patch is
+ * off outside `beauty`, so structural passes and other draws see the materials
+ * as before. Every occlusion target is filled from this draw's scene and camera
+ * alone, so no occlusion result is reused from an earlier frame. Targets are
+ * made on the first draw that needs them, resized with the raster and released
+ * by `dispose`; the stage keeps the last probe bake only.
+ */
+export class AutoMovieRenderFilmIndirectStage {
+  /** The stage's programs, targets, probe bake and shared uniforms. */
+  private readonly stage_: IFilmIndirectStage;
 
-declare module "../internal/film-compositing/AutoMovieRenderFilmIndirectStage" {
-  namespace AutoMovieRenderFilmIndirectStage {
-    /** Inputs for measuring one second's shading and drawing its beauty pass. */
-    export interface IDrawProps {
-      /** The renderer; its current target receives the beauty pass. */
-      renderer: IAutoMovieRenderFilmIndirectRenderer;
-      /** The scene drawn. */
-      scene: THREE.Scene;
-      /** The beauty camera. */
-      camera: THREE.Camera;
-      /** The film's shading at the second; absent draws plainly. */
-      shading: IAutoMovieFilmShading | undefined;
-      /** Whether the film supplies optics at the second. */
-      optics: boolean;
-      /** The drawn second, which a refusal names. */
-      seconds: number;
-      /** Beauty raster width in pixels. */
-      width: number;
-      /** Beauty raster height in pixels. */
-      height: number;
-      /**
-       * Accumulation sample index of #4078's sub-frame loop; 0 for a single
-       * sample.
-       */
-      sample: number;
-    }
+  /**
+   * Make the stage's programs; no GPU resource is allocated until a draw needs
+   * one.
+   */
+  public constructor() {
+    this.stage_ = createFilmIndirectStage();
+  }
+
+  /**
+   * The uniforms every patched material shares; their values hold only during
+   * `beauty`.
+   */
+  public get uniforms(): Readonly<Record<string, THREE.IUniform>> {
+    return this.stage_.uniforms;
+  }
+
+  /** Measure the shading of one second, then draw the beauty pass with it. */
+  public draw(
+    props: AutoMovieRenderFilmIndirectStage.IDrawProps,
+    beauty: () => void,
+  ): void {
+    drawFilmIndirectStage(this.stage_, props, beauty);
+  }
+
+  /** Release the targets, the probe bake, the programs and the quad. */
+  public dispose(): void {
+    disposeFilmIndirectStage(this.stage_);
+  }
+}
+export namespace AutoMovieRenderFilmIndirectStage {
+  /** Inputs for measuring one second's shading and drawing its beauty pass. */
+  export interface IDrawProps {
+    /** The renderer; its current target receives the beauty pass. */
+    renderer: IAutoMovieRenderFilmIndirectRenderer;
+    /** The scene drawn. */
+    scene: THREE.Scene;
+    /** The beauty camera. */
+    camera: THREE.Camera;
+    /** The film's shading at the second; absent draws plainly. */
+    shading: IAutoMovieFilmShading | undefined;
+    /** Whether the film supplies optics at the second. */
+    optics: boolean;
+    /** The drawn second, which a refusal names. */
+    seconds: number;
+    /** Beauty raster width in pixels. */
+    width: number;
+    /** Beauty raster height in pixels. */
+    height: number;
+    /**
+     * Accumulation sample index of #4078's sub-frame loop; 0 for a single
+     * sample.
+     */
+    sample: number;
   }
 }

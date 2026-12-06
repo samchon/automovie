@@ -10,8 +10,8 @@ import {
   Plane,
   Scene,
 } from "three";
-import { AutoMovieRenderSkinnedMesh } from "../../scene/AutoMovieRenderSkinnedMesh";
-import { AutoMovieRenderThreeKind } from "../../scene/AutoMovieRenderThreeKind";
+import { PosedSkinnedMesh } from "../skeletal-pose/PosedSkinnedMesh";
+import { isAutoMovieSkinnedMesh } from "../three-kinds/isAutoMovieSkinnedMesh";
 import { boundCameraSubject } from "./boundCameraSubject";
 import { crossesFrustumPlane } from "./crossesFrustumPlane";
 import { listCameraSubjectMeshes } from "./listCameraSubjectMeshes";
@@ -37,10 +37,10 @@ function isDisplayed(scene: Scene, target: Object3D): boolean {
 
 /** Keep overridden geometry and skin queries on the live surface path. */
 function hasStockCameraBounds(mesh: Mesh): boolean {
-  const skin: AutoMovieRenderSkinnedMesh | undefined =
-    AutoMovieRenderThreeKind.isAutoMovieSkinnedMesh(mesh) ? mesh : undefined;
+  const skin: PosedSkinnedMesh | undefined =
+    isAutoMovieSkinnedMesh(mesh) ? mesh : undefined;
   const meshPrototype: Mesh =
-    skin === undefined ? Mesh.prototype : AutoMovieRenderSkinnedMesh.prototype;
+    skin === undefined ? Mesh.prototype : PosedSkinnedMesh.prototype;
   if (
     Object.getPrototypeOf(mesh) !== meshPrototype ||
     mesh.getVertexPosition !== meshPrototype.getVertexPosition ||
@@ -55,8 +55,8 @@ function hasStockCameraBounds(mesh: Mesh): boolean {
   return skin === undefined
     ? hasStockCameraAttribute(position)
     : skin.computeBoundingBox ===
-        AutoMovieRenderSkinnedMesh.prototype.computeBoundingBox &&
-        skin.tolerance === AutoMovieRenderSkinnedMesh.prototype.tolerance &&
+        PosedSkinnedMesh.prototype.computeBoundingBox &&
+        skin.tolerance === PosedSkinnedMesh.prototype.tolerance &&
         !skin.geometry.morphAttributes.position?.length &&
         [position, skinIndex, skinWeight].every(hasStockCameraAttribute);
 }

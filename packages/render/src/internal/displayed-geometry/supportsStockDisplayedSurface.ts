@@ -1,5 +1,8 @@
 import * as THREE from "three";
-import { AutoMovieRenderThreeKind } from "../../scene/AutoMovieRenderThreeKind";
+import { isMeshBasicMaterial } from "../three-kinds/isMeshBasicMaterial";
+import { isMeshLambertMaterial } from "../three-kinds/isMeshLambertMaterial";
+import { isMeshPhongMaterial } from "../three-kinds/isMeshPhongMaterial";
+import { isMeshStandardMaterial } from "../three-kinds/isMeshStandardMaterial";
 import "../skeletal-pose/createDualQuaternionSkinningShaderPatch";
 import { hasMaterialDisplacement } from "./hasMaterialDisplacement";
 
@@ -9,10 +12,10 @@ import { hasMaterialDisplacement } from "./hasMaterialDisplacement";
  */
 export function supportsStockDisplayedSurface(material: THREE.Material): boolean {
   return (
-    (AutoMovieRenderThreeKind.isMeshStandardMaterial(material) ||
-      AutoMovieRenderThreeKind.isMeshBasicMaterial(material) ||
-      AutoMovieRenderThreeKind.isMeshLambertMaterial(material) ||
-      AutoMovieRenderThreeKind.isMeshPhongMaterial(material)) &&
+    (isMeshStandardMaterial(material) ||
+      isMeshBasicMaterial(material) ||
+      isMeshLambertMaterial(material) ||
+      isMeshPhongMaterial(material)) &&
     material.visible &&
     !material.transparent &&
     !material.wireframe &&

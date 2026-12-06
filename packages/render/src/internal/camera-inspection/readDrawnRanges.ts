@@ -1,5 +1,5 @@
 import { BufferAttribute, InterleavedBufferAttribute, Material, Mesh } from "three";
-import { AutoMovieRenderThreeKind } from "../../scene/AutoMovieRenderThreeKind";
+import { isMaterial } from "../three-kinds/isMaterial";
 import type { IDrawnMaterialRange } from "./IDrawnMaterialRange";
 
 /**
@@ -21,7 +21,7 @@ export function readDrawnRanges(
   const start: number = Math.max(0, mesh.geometry.drawRange.start);
   const end: number = Math.min(total, start + mesh.geometry.drawRange.count);
   const material: Material | Material[] = mesh.material;
-  if (AutoMovieRenderThreeKind.isMaterial(material))
+  if (isMaterial(material))
     return material.visible && start < end ? [{ start, end, material }] : [];
 
   // Three draws a multi-material mesh only through its groups.

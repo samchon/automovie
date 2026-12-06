@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { AutoMovieRenderThreeKind } from "../../scene/AutoMovieRenderThreeKind";
+import { isBufferAttribute } from "../three-kinds/isBufferAttribute";
 import "../skeletal-pose/createDualQuaternionSkinningShaderPatch";
 import type { IStockBoxGeometry } from "./IStockBoxGeometry";
 import type { IStockBoxReading } from "./IStockBoxReading";
@@ -20,7 +20,7 @@ export function readStockDisplayedBox(geometry: IStockBoxGeometry): IStockBoxRea
   const positions = geometry.getAttribute("position");
   const index: THREE.BufferAttribute | null = geometry.getIndex();
   if (
-    !AutoMovieRenderThreeKind.isBufferAttribute(positions) ||
+    !isBufferAttribute(positions) ||
     !(positions.array instanceof Float32Array) ||
     positions.array.length !== 72 ||
     positions.count !== 24 ||

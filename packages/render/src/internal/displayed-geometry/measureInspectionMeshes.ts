@@ -1,7 +1,8 @@
 import { isObjectVisibleInHierarchy } from "./isObjectVisibleInHierarchy";
 import type { IAutoMovieMeshDefect } from "@automovie/interface";
 import * as THREE from "three";
-import { AutoMovieRenderThreeKind } from "../../scene/AutoMovieRenderThreeKind";
+import { isBatchedMesh } from "../three-kinds/isBatchedMesh";
+import { isMesh } from "../three-kinds/isMesh";
 import type { IAutoMovieRenderInspectionMeasured } from "../../scene/IAutoMovieRenderInspectionMeasured";
 import type { AutoMovieRenderInspectionGeometry } from "../../scene/AutoMovieRenderInspectionGeometry";
 import { measureInspectionEdges } from "./measureInspectionEdges";
@@ -14,8 +15,8 @@ export function measureInspectionMeshes(
   const meshes: IMeasureInspectionMeshesImplementationMesh[] = [];
   for (const { path, object } of props.drawn)
     if (
-      AutoMovieRenderThreeKind.isMesh(object) &&
-      !AutoMovieRenderThreeKind.isBatchedMesh(object) &&
+      isMesh(object) &&
+      !isBatchedMesh(object) &&
       object.geometry.hasAttribute("position") &&
       isObjectVisibleInHierarchy(object)
     )

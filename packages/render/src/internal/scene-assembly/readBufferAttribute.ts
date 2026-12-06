@@ -1,6 +1,6 @@
 import type * as THREE from "three";
 
-import { AutoMovieRenderThreeKind } from "../../scene/AutoMovieRenderThreeKind";
+import { isBufferAttribute } from "../three-kinds/isBufferAttribute";
 
 /**
  * Read a geometry attribute that owns its own array, as positions, normals,
@@ -19,7 +19,7 @@ export function readBufferAttribute(
     geometry.getAttribute(name);
   if (
     attribute === undefined ||
-    !AutoMovieRenderThreeKind.isBufferAttribute(attribute)
+    !isBufferAttribute(attribute)
   )
     throw new Error(
       `Geometry attribute "${name}" must be a buffer attribute owning its array`,

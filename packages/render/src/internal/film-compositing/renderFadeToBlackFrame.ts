@@ -1,7 +1,9 @@
 import * as THREE from "three";
 
-import { AutoMovieDisplayCompositor } from "./AutoMovieDisplayCompositor";
+import type { IDisplayCompositor } from "./IDisplayCompositor";
 import { isDisplayBlendWeight } from "./isDisplayBlendWeight";
+import { renderDisplayComposite } from "./renderDisplayComposite";
+import { resizeDisplayCompositor } from "./resizeDisplayCompositor";
 
 /**
  * Fade one directly resolved display frame over opaque black, or with
@@ -19,7 +21,7 @@ import { isDisplayBlendWeight } from "./isDisplayBlendWeight";
  */
 export function renderFadeToBlackFrame(
   renderer: THREE.WebGLRenderer,
-  compositor: AutoMovieDisplayCompositor,
+  compositor: IDisplayCompositor,
   renderFrame: () => void,
   weight: number,
   transparent: boolean = false,
@@ -29,6 +31,13 @@ export function renderFadeToBlackFrame(
   const size: THREE.Vector2 = renderer.getDrawingBufferSize(
     new THREE.Vector2(),
   );
-  compositor.resize(size.x, size.y);
-  compositor.render(renderer, renderFrame, null, 1 - weight, transparent);
+  resizeDisplayCompositor(compositor, size.x, size.y);
+  renderDisplayComposite(
+    compositor,
+    renderer,
+    renderFrame,
+    null,
+    1 - weight,
+    transparent,
+  );
 }

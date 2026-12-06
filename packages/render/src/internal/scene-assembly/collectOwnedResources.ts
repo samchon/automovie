@@ -1,5 +1,6 @@
 import type * as THREE from "three";
-import { AutoMovieRenderThreeKind } from "../../scene/AutoMovieRenderThreeKind";
+import { isMesh } from "../three-kinds/isMesh";
+import { isSkinnedMesh } from "../three-kinds/isSkinnedMesh";
 
 /**
  * Collect the resources a subtree owner may retire, before any disposal event
@@ -36,9 +37,9 @@ export function collectOwnedResources(
   group.traverse((object: THREE.Object3D<THREE.Object3DEventMap>): void => {
     // A skinned mesh's skeleton owns the bone texture the renderer uploads its
     // bone matrices into; it is retired with the subtree that bound it.
-    if (AutoMovieRenderThreeKind.isSkinnedMesh(object))
+    if (isSkinnedMesh(object))
       skeletons.add(object.skeleton);
-    if (!AutoMovieRenderThreeKind.isMesh(object)) return;
+    if (!isMesh(object)) return;
     const mesh: THREE.Mesh = object;
     geometries.add(mesh.geometry);
     for (const material of [mesh.material].flat()) materials.add(material);

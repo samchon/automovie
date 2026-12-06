@@ -1,13 +1,13 @@
 import * as THREE from "three";
 
 import { assert, describe, test } from "../../../../../test/src/support/unit";
-import { AutoMovieRenderSkinnedMesh } from "../skeletal-pose/AutoMovieRenderSkinnedMesh";
+import { PosedSkinnedMesh } from "../skeletal-pose/PosedSkinnedMesh";
 import { isSkinnedMesh } from "./isSkinnedMesh";
 
 describe("isSkinnedMesh", (): void => {
   test("recognizes three's skinned mesh and this package's subclass", (): void => {
     assert.equal(isSkinnedMesh(new THREE.SkinnedMesh()), true);
-    assert.equal(isSkinnedMesh(new AutoMovieRenderSkinnedMesh()), true);
+    assert.equal(isSkinnedMesh(new PosedSkinnedMesh()), true);
   });
 
   test("rejects a plain or instanced mesh and a bone", (): void => {

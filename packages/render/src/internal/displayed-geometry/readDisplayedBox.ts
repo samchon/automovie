@@ -1,5 +1,6 @@
 import * as THREE from "three";
-import { AutoMovieRenderThreeKind } from "../../scene/AutoMovieRenderThreeKind";
+import { isBufferAttribute } from "../three-kinds/isBufferAttribute";
+import { isFloat32Array } from "../three-kinds/isFloat32Array";
 import "../skeletal-pose/createDualQuaternionSkinningShaderPatch";
 import { BOX_AXES } from "./BOX_AXES";
 
@@ -12,8 +13,8 @@ export function readDisplayedBox(
   const points = geometry.getAttribute("position");
   const indices: THREE.BufferAttribute | null = geometry.getIndex();
   if (
-    !AutoMovieRenderThreeKind.isBufferAttribute(points) ||
-    !AutoMovieRenderThreeKind.isFloat32Array(points.array) ||
+    !isBufferAttribute(points) ||
+    !isFloat32Array(points.array) ||
     points.itemSize !== 3 ||
     points.normalized ||
     indices?.normalized ||

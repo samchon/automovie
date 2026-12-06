@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { AutoMovieRenderThreeKind } from "../../scene/AutoMovieRenderThreeKind";
+import { isInterleavedBufferAttribute } from "../three-kinds/isInterleavedBufferAttribute";
 import type { ICollisionTopology } from "./ICollisionTopology";
 import type { ITopologyInput } from "./ITopologyInput";
 import type { IBoundGeometry } from "./IBoundGeometry";
@@ -22,7 +22,7 @@ export function readCollisionTopology(
   if (positions === undefined) return null;
   const index: THREE.BufferAttribute | null = geometry.getIndex();
   const interleaved: THREE.InterleavedBufferAttribute | undefined =
-    AutoMovieRenderThreeKind.isInterleavedBufferAttribute(positions)
+    isInterleavedBufferAttribute(positions)
       ? positions
       : undefined;
   const input: ITopologyInput = {

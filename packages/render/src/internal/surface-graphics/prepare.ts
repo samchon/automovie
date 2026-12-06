@@ -18,16 +18,19 @@ import type {
 } from "@automovie/interface";
 import * as THREE from "three";
 import { AutoMovieRenderTypography } from "../../typography/AutoMovieRenderTypography";
-import { AutoMovieRenderFilmResponseStage } from "../../scene/AutoMovieRenderFilmResponseStage";
 import { AutoMovieRenderMaterial } from "../../scene/AutoMovieRenderMaterial";
 import { AutoMovieRenderSurfaceGraphicKey } from "../../scene/AutoMovieRenderSurfaceGraphicKey";
-import { AutoMovieRenderThreeKind } from "../../scene/AutoMovieRenderThreeKind";
+import { isPerspectiveCamera } from "../three-kinds/isPerspectiveCamera";
 import type { IAutoMovieRenderFilmResponseRenderer } from "../../scene/IAutoMovieRenderFilmResponseRenderer";
 import type { IAutoMovieRenderMaterialShaderPatch } from "../../scene/IAutoMovieRenderMaterialShaderPatch";
 import type { IAutoMovieRenderMaterialShaderSource } from "../../scene/IAutoMovieRenderMaterialShaderSource";
 import type { IAutoMovieRenderModelObject } from "../../scene/IAutoMovieRenderModelObject";
 import type { IAutoMovieRenderPrepareSurfaceGraphicsProps } from "../../scene/IAutoMovieRenderPrepareSurfaceGraphicsProps";
 import type { IAutoMovieRenderSurfaceGraphicsObject } from "../../scene/IAutoMovieRenderSurfaceGraphicsObject";
+import { createFilmResponseStage } from "../film-compositing/createFilmResponseStage";
+import { disposeFilmResponseStage } from "../film-compositing/disposeFilmResponseStage";
+import { drawFilmResponseStage } from "../film-compositing/drawFilmResponseStage";
+import type { IFilmResponseStage } from "../film-compositing/IFilmResponseStage";
 import { decodeImage } from "../material-textures/decodeImage";
 import { buildSurfaceGraphicKey } from "./buildSurfaceGraphicKey";
 import { createSurfaceGraphicMaterial } from "./createSurfaceGraphicMaterial";
@@ -90,7 +93,7 @@ export async function prepare(
     for (const feed of feeds) {
       feed.target.dispose();
       feed.standIn.dispose();
-      feed.stage?.dispose();
+      if (feed.stage !== null) disposeFilmResponseStage(feed.stage);
     }
   }
 
@@ -311,7 +314,7 @@ export async function prepare(
               `Surface feed camera "${feed.camera}" is not built`,
             );
           const perspective: THREE.PerspectiveCamera | null =
-            AutoMovieRenderThreeKind.isPerspectiveCamera(view) ? view : null;
+            isPerspectiveCamera(view) ? view : null;
           const aspect: number | undefined = perspective?.aspect;
           if (perspective !== null) {
             perspective.aspect = feed.target.width / feed.target.height;
@@ -325,8 +328,8 @@ export async function prepare(
             else {
               // The film's own response, so the screen shows the exposed and
               // graded picture; each feed keeps a stage at its own raster.
-              feed.stage ??= new AutoMovieRenderFilmResponseStage();
-              feed.stage.draw({
+              feed.stage ??= createFilmResponseStage();
+              drawFilmResponseStage(feed.stage, {
                 renderer,
                 scene,
                 camera: view,
@@ -460,7 +463,7 @@ interface IFeed {
   /**
    * The film response stage the feed draws through, made on its first use.
    */
-  stage: AutoMovieRenderFilmResponseStage | null;
+  stage: IFilmResponseStage | null;
 }
 
 /**

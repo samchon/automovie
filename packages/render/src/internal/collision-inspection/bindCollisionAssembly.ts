@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { AutoMovieRenderThreeKind } from "../../scene/AutoMovieRenderThreeKind";
+import { isMesh } from "../three-kinds/isMesh";
 import { readAssemblyContacts } from "./readAssemblyContacts";
 import { bindCollisionGeometry } from "./bindCollisionGeometry";
 import type { AutoMovieRenderCollisionSource } from "../../scene/AutoMovieRenderCollisionSource";
@@ -20,7 +20,7 @@ export function bindCollisionAssembly(
   const built: AutoMovieRenderCollisionSource.IAssemblyBuilt["parts"][number][] = [];
   const members: IBoundAssemblyPart[] = [];
   for (const part of parts) {
-    if (AutoMovieRenderThreeKind.isMesh(part))
+    if (isMesh(part))
       bindCollisionGeometry(part.geometry);
     const placement: THREE.Matrix4 = inverse.clone().multiply(
       part.matrixWorld,

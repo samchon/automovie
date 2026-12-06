@@ -1,6 +1,6 @@
 import type { IAutoMovieSubjectBox } from "@automovie/interface";
 import * as THREE from "three";
-import type { AutoMovieRenderSkinnedMesh } from "../../scene/AutoMovieRenderSkinnedMesh";
+import type { PosedSkinnedMesh } from "../skeletal-pose/PosedSkinnedMesh";
 import "../skeletal-pose/createDualQuaternionSkinningShaderPatch";
 import { finiteAffine } from "./finiteAffine";
 
@@ -9,7 +9,7 @@ import { finiteAffine } from "./finiteAffine";
  * row.
  */
 export function readSkinnedDisplayEnvelope(
-  mesh: AutoMovieRenderSkinnedMesh,
+  mesh: PosedSkinnedMesh,
   admitExact: () => boolean,
 ): IAutoMovieSubjectBox | "budget" | null {
   if (!finiteAffine(mesh.matrixWorld)) return null;

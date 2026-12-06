@@ -1,7 +1,17 @@
 import type { IAutoMovieSemanticMaskBinding, IAutoMovieSemanticMaskEntry } from "@automovie/interface";
 import * as THREE from "three";
 import { AutoMovieRenderSemanticMask } from "../../scene/AutoMovieRenderSemanticMask";
-import { AutoMovieRenderThreeKind } from "../../scene/AutoMovieRenderThreeKind";
+import { isBufferAttribute } from "../three-kinds/isBufferAttribute";
+import { isLine } from "../three-kinds/isLine";
+import { isMaterial } from "../three-kinds/isMaterial";
+import { isMesh } from "../three-kinds/isMesh";
+import { isMeshBasicMaterial } from "../three-kinds/isMeshBasicMaterial";
+import { isMeshLambertMaterial } from "../three-kinds/isMeshLambertMaterial";
+import { isMeshPhongMaterial } from "../three-kinds/isMeshPhongMaterial";
+import { isMeshPhysicalMaterial } from "../three-kinds/isMeshPhysicalMaterial";
+import { isMeshStandardMaterial } from "../three-kinds/isMeshStandardMaterial";
+import { isPoints } from "../three-kinds/isPoints";
+import { isSprite } from "../three-kinds/isSprite";
 import { maskRoots } from "../semantic-mask/maskRoots";
 import { nearest } from "../semantic-mask/nearest";
 import { hasMaterialDisplacement } from "../displayed-geometry/hasMaterialDisplacement";
@@ -131,17 +141,17 @@ export function measureCameraOcclusionPixels(
   let reason: string | undefined;
   scene.traverseVisible((object: THREE.Object3D): void => {
     if (reason !== undefined || !object.layers.test(camera.layers)) return;
-    if (!AutoMovieRenderThreeKind.isMesh(object)) {
+    if (!isMesh(object)) {
       if (
-        AutoMovieRenderThreeKind.isLine(object) ||
-        AutoMovieRenderThreeKind.isPoints(object) ||
-        AutoMovieRenderThreeKind.isSprite(object)
+        isLine(object) ||
+        isPoints(object) ||
+        isSprite(object)
       )
         reason = "unsupported drawable in delivery scene";
       return;
     }
     const material: THREE.Material | THREE.Material[] = object.material;
-    if (AutoMovieRenderThreeKind.isMaterial(material) && !material.visible)
+    if (isMaterial(material) && !material.visible)
       return;
     const position: THREE.BufferAttribute | THREE.InterleavedBufferAttribute =
       object.geometry.getAttribute("position");
@@ -149,8 +159,8 @@ export function measureCameraOcclusionPixels(
       object.constructor !== THREE.Mesh ||
       !nativeRenderCallbacks(object) ||
       object.geometry.morphAttributes.position?.length ||
-      !AutoMovieRenderThreeKind.isBufferAttribute(position) ||
-      !AutoMovieRenderThreeKind.isMaterial(material) ||
+      !isBufferAttribute(position) ||
+      !isMaterial(material) ||
       !nativeOpaqueMaterial(material)
     ) {
       reason = "unsupported opaque coverage in delivery scene";
@@ -291,11 +301,11 @@ function nativeRenderCallbacks(object: THREE.Object3D): boolean {
 function nativeOpaqueMaterial(material: THREE.Material): boolean {
   if (
     !(
-      AutoMovieRenderThreeKind.isMeshBasicMaterial(material) ||
-      AutoMovieRenderThreeKind.isMeshStandardMaterial(material) ||
-      AutoMovieRenderThreeKind.isMeshPhysicalMaterial(material) ||
-      AutoMovieRenderThreeKind.isMeshLambertMaterial(material) ||
-      AutoMovieRenderThreeKind.isMeshPhongMaterial(material)
+      isMeshBasicMaterial(material) ||
+      isMeshStandardMaterial(material) ||
+      isMeshPhysicalMaterial(material) ||
+      isMeshLambertMaterial(material) ||
+      isMeshPhongMaterial(material)
     ) ||
     ![
       THREE.MeshBasicMaterial,
@@ -311,7 +321,7 @@ function nativeOpaqueMaterial(material: THREE.Material): boolean {
     material.onBeforeRender === THREE.Material.prototype.onBeforeRender &&
     material.precision === null &&
     material.side === THREE.FrontSide &&
-    (!AutoMovieRenderThreeKind.isMeshPhysicalMaterial(material) ||
+    (!isMeshPhysicalMaterial(material) ||
       material.transmission === 0) &&
     !material.transparent &&
     material.opacity === 1 &&

@@ -6,7 +6,8 @@ import type {
 import * as THREE from "three";
 import type { IAutoMovieRenderDrawView } from "../../draw/IAutoMovieRenderDrawView";
 import { AutoMovieRenderSubjectViewpoint } from "../../scene/AutoMovieRenderSubjectViewpoint";
-import { AutoMovieRenderThreeKind } from "../../scene/AutoMovieRenderThreeKind";
+import { isOrthographicCamera } from "../three-kinds/isOrthographicCamera";
+import { isPerspectiveCamera } from "../three-kinds/isPerspectiveCamera";
 import type { IAutoMovieRenderViewerSubjectPose } from "../../scene/IAutoMovieRenderViewerSubjectPose";
 import type { IAutoMovieRenderViewerViewpoint } from "../../scene/IAutoMovieRenderViewerViewpoint";
 import { frameViewerSubject } from "./frameViewerSubject";
@@ -86,7 +87,7 @@ function resolveInspectionViewRecord(
     .transformDirection(camera.matrixWorld)
     .normalize();
   const orthographic: boolean =
-    AutoMovieRenderThreeKind.isOrthographicCamera(camera);
+    isOrthographicCamera(camera);
   const projectionIdentity:
     | IAutoMovieInspectionCamera.IProjectionIdentity
     | undefined = observedProjection(camera, raster);
@@ -96,10 +97,10 @@ function resolveInspectionViewRecord(
     position: { x: position.x, y: position.y, z: position.z },
     target: target ?? { x: ahead.x, y: ahead.y, z: ahead.z },
     up: { x: up.x, y: up.y, z: up.z },
-    fovDeg: AutoMovieRenderThreeKind.isPerspectiveCamera(camera)
+    fovDeg: isPerspectiveCamera(camera)
       ? camera.fov
       : null,
-    metresPerPixel: AutoMovieRenderThreeKind.isOrthographicCamera(camera)
+    metresPerPixel: isOrthographicCamera(camera)
       ? (camera.top - camera.bottom) / raster.height
       : null,
     near: camera.near,

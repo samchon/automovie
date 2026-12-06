@@ -1,0 +1,15 @@
+import type { ISkinPose } from "./ISkinPose";
+
+/**
+ * Forget the pose's cache entirely, as a copied mesh must: the skin, the rest
+ * and pose keys, the morphs and the skeleton. The joint table is checked
+ * again at the next query.
+ */
+export function resetSkinPose(pose: ISkinPose): void {
+  pose.skin = null;
+  pose.restPosition = null;
+  pose.posePosition = null;
+  pose.poseMorphs = [];
+  pose.paletteSkeleton = null;
+  pose.palettePending = true;
+}

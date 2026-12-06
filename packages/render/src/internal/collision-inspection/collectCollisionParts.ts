@@ -2,7 +2,8 @@ import type { IAutoMovieSceneCollision } from "@automovie/interface";
 import * as THREE from "three";
 import { AutoMovieRenderCollisionSource } from "../../scene/AutoMovieRenderCollisionSource";
 import { AutoMovieRenderInspectionPath } from "../../scene/AutoMovieRenderInspectionPath";
-import { AutoMovieRenderThreeKind } from "../../scene/AutoMovieRenderThreeKind";
+import { isInstancedMesh } from "../three-kinds/isInstancedMesh";
+import { isMesh } from "../three-kinds/isMesh";
 import { readCollisionCord } from "./readCollisionCord";
 import { readCollisionInstances } from "./readCollisionInstances";
 import { readCollisionMesh } from "./readCollisionMesh";
@@ -87,7 +88,7 @@ export function collectCollisionParts(
       );
       assembly = { groups };
     }
-    if (AutoMovieRenderThreeKind.isMesh(object)) {
+    if (isMesh(object)) {
       const group: IAutoMovieSceneCollision.IGroup | undefined = assembly?.groups.get(
         object,
       );
@@ -123,7 +124,7 @@ export function collectCollisionParts(
     const cord: AutoMovieRenderCollisionSource.ICord | undefined =
       AutoMovieRenderCollisionSource.cord(mesh);
     const instances: THREE.InstancedMesh | undefined =
-      cord === undefined && AutoMovieRenderThreeKind.isInstancedMesh(mesh)
+      cord === undefined && isInstancedMesh(mesh)
         ? mesh
         : undefined;
     const exhausted: boolean = budget.parts !== undefined && budget.parts <= 0;

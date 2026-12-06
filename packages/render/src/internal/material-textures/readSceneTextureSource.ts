@@ -1,6 +1,11 @@
 import type { IAutoMovieRenderTextureSource, IAutoMovieTextureReference } from "@automovie/interface";
 import * as THREE from "three";
-import { AutoMovieRenderThreeKind } from "../../scene/AutoMovieRenderThreeKind";
+import { isCompressedArrayTexture } from "../three-kinds/isCompressedArrayTexture";
+import { isCompressedTexture } from "../three-kinds/isCompressedTexture";
+import { isData3DTexture } from "../three-kinds/isData3DTexture";
+import { isDataArrayTexture } from "../three-kinds/isDataArrayTexture";
+import { isDepthTexture } from "../three-kinds/isDepthTexture";
+import { isFramebufferTexture } from "../three-kinds/isFramebufferTexture";
 import { readEnvironmentColorSpace } from "../environment-lighting/readEnvironmentColorSpace";
 import { readTextureUploadFormat } from "./readTextureUploadFormat";
 
@@ -56,20 +61,20 @@ export function readSceneTextureSource(
   const mipmaps: THREE.Texture["mipmaps"] = texture.mipmaps;
   const manual: boolean = mipmaps.length !== 0;
   const framebuffer: boolean =
-    AutoMovieRenderThreeKind.isFramebufferTexture(texture);
+    isFramebufferTexture(texture);
   const usesManualBase: boolean =
     manual &&
     !framebuffer &&
-    !AutoMovieRenderThreeKind.isDepthTexture(texture) &&
+    !isDepthTexture(texture) &&
     !texture.isRenderTargetTexture;
   const extent: IReadTextureSourceExtent = usesManualBase
     ? (extentOf(mipmaps[0]!) ?? original)
     : original;
   const unsupportedExtent: boolean =
     texture.depth > 1 ||
-    AutoMovieRenderThreeKind.isDataArrayTexture(texture) ||
-    AutoMovieRenderThreeKind.isData3DTexture(texture) ||
-    AutoMovieRenderThreeKind.isCompressedArrayTexture(texture) ||
+    isDataArrayTexture(texture) ||
+    isData3DTexture(texture) ||
+    isCompressedArrayTexture(texture) ||
     texture.isRenderTargetTexture;
   const format: ReturnType<typeof readTextureUploadFormat> = unsupportedExtent
     ? undefined
@@ -164,8 +169,8 @@ export function readSceneTextureSource(
       !manual &&
       !framebuffer &&
       !unsupportedExtent &&
-      !AutoMovieRenderThreeKind.isCompressedTexture(texture) &&
-      !AutoMovieRenderThreeKind.isDepthTexture(texture),
+      !isCompressedTexture(texture) &&
+      !isDepthTexture(texture),
     colorSpace:
       texture.colorSpace === THREE.SRGBColorSpace
         ? "srgb"
@@ -205,9 +210,9 @@ export function readSceneTextureSource(
         texture.premultiplyAlpha,
         texture.unpackAlignment,
         texture.generateMipmaps,
-        AutoMovieRenderThreeKind.isData3DTexture(texture) ||
-        AutoMovieRenderThreeKind.isDataArrayTexture(texture) ||
-        AutoMovieRenderThreeKind.isCompressedArrayTexture(texture)
+        isData3DTexture(texture) ||
+        isDataArrayTexture(texture) ||
+        isCompressedArrayTexture(texture)
           ? texture.wrapR || 0
           : 0,
       ].map((value: unknown): string => (value === null ? "" : String(value))),

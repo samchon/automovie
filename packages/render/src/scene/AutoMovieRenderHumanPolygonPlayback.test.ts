@@ -6,7 +6,7 @@ import type {
 import { AutoMovieRenderHumanPolygon } from "@automovie/render";
 import { Group } from "three";
 
-import { createHumanPolygonFixture } from "../../../../test/src/features/internal/createHumanPolygonFixture";
+import { createHumanPolygonFixture } from "../../../../test/src/support/human/createHumanPolygonFixture";
 import {
   assert,
   describe,

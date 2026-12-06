@@ -1,7 +1,7 @@
 import type { IAutoMovieSampledChannel } from "@automovie/interface";
 import type * as THREE from "three";
 
-import { AutoMovieRenderSkinnedMesh } from "../../scene/AutoMovieRenderSkinnedMesh";
+import { PosedSkinnedMesh } from "./PosedSkinnedMesh";
 import { AutoMovieRenderThreeKind } from "../../scene/AutoMovieRenderThreeKind";
 
 /**
@@ -83,6 +83,6 @@ function applyMorphWeights(object: THREE.Object3D, value: number[]): void {
     if (AutoMovieRenderThreeKind.isAutoMovieSkinnedMesh(child))
       child.invalidatePose();
     else if (AutoMovieRenderThreeKind.isSkinnedMesh(child))
-      AutoMovieRenderSkinnedMesh.clearBounds(child);
+      PosedSkinnedMesh.clearBounds(child);
   });
 }

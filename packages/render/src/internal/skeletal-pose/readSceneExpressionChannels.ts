@@ -3,7 +3,7 @@ import {
   AutoMovieEngineExpressionPresets,
 } from "@automovie/engine";
 import * as THREE from "three";
-import { AutoMovieRenderThreeKind } from "../../scene/AutoMovieRenderThreeKind";
+import { isMesh } from "../three-kinds/isMesh";
 import type { IAutoMovieRenderExpressionReadiness } from "../../scene/IAutoMovieRenderExpressionReadiness";
 import type { IAutoMovieRenderModelObject } from "../../scene/IAutoMovieRenderModelObject";
 
@@ -18,7 +18,7 @@ export function readSceneExpressionChannels(
 ): IAutoMovieRenderExpressionReadiness.IChannels {
   const names: Set<string> = new Set();
   target.object.traverse((object: THREE.Object3D): void => {
-    if (!AutoMovieRenderThreeKind.isMesh(object)) return;
+    if (!isMesh(object)) return;
     for (const name of Object.keys(object.morphTargetDictionary ?? {}))
       names.add(name.toLowerCase());
   });

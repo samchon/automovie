@@ -1,6 +1,6 @@
 import { Box3, Mesh } from "three";
 
-import { AutoMovieRenderThreeKind } from "../../scene/AutoMovieRenderThreeKind";
+import { isAutoMovieSkinnedMesh } from "../three-kinds/isAutoMovieSkinnedMesh";
 
 /**
  * Enclose the current world geometry of a required subject's admitted meshes.
@@ -18,11 +18,11 @@ export function boundCameraSubject(meshes: readonly Mesh[]): Box3 | undefined {
   const combined: Box3 = new Box3();
   const world: Box3 = new Box3();
   for (const mesh of meshes) {
-    if (AutoMovieRenderThreeKind.isAutoMovieSkinnedMesh(mesh))
+    if (isAutoMovieSkinnedMesh(mesh))
       mesh.computeBoundingBox();
     else if (mesh.geometry.boundingBox === null)
       mesh.geometry.computeBoundingBox();
-    const local: Box3 | null = AutoMovieRenderThreeKind.isAutoMovieSkinnedMesh(
+    const local: Box3 | null = isAutoMovieSkinnedMesh(
       mesh,
     )
       ? mesh.boundingBox

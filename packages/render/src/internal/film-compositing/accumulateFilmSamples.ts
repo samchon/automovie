@@ -2,7 +2,7 @@ import { AutoMovieEngineFilmResponse } from "@automovie/engine";
 import type { IAutoMoviePlanFilmSamples } from "@automovie/interface";
 import * as THREE from "three";
 
-import { AutoMovieRenderThreeKind } from "../../scene/AutoMovieRenderThreeKind";
+import { isPerspectiveCamera } from "../three-kinds/isPerspectiveCamera";
 import type { IAutoMovieRenderAccumulateFilmSamplesProps } from "../../draw/IAutoMovieRenderAccumulateFilmSamplesProps";
 
 /**
@@ -46,7 +46,7 @@ export async function accumulateFilmSamples(
     const camera: THREE.Camera =
       sample.eye !== null &&
       focus !== null &&
-      AutoMovieRenderThreeKind.isPerspectiveCamera(base)
+      isPerspectiveCamera(base)
         ? offsetLens(props.scratch, base, sample.eye, focus)
         : base;
     function draw(): void {

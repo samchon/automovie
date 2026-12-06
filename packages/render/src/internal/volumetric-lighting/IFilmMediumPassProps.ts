@@ -2,7 +2,7 @@ import * as THREE from "three";
 import type { AutoMovieRenderFilmAlpha } from "../../scene/AutoMovieRenderFilmAlpha";
 import type { IAutoMovieRenderFilmResponseRenderer } from "../../scene/IAutoMovieRenderFilmResponseRenderer";
 
-/** The `props` argument of `AutoMovieFilmMediumPass.apply`. */
+/** The `props` argument of `applyFilmMediumPass`. */
 export interface IFilmMediumPassProps {
   /**
    * The renderer, whose shadow maps the scene's render just drew.

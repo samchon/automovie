@@ -3,7 +3,9 @@ import type { IAutoMovieLight } from "@automovie/interface";
 import * as THREE from "three";
 
 import { AutoMovieRenderSceneLighting } from "../../scene/AutoMovieRenderSceneLighting";
-import { AutoMovieRenderThreeKind } from "../../scene/AutoMovieRenderThreeKind";
+import { isDirectionalLight } from "../three-kinds/isDirectionalLight";
+import { isPointLight } from "../three-kinds/isPointLight";
+import { isSpotLight } from "../three-kinds/isSpotLight";
 
 /**
  * Build the `three.js` light one staged light plays on, aimed the way the
@@ -76,9 +78,9 @@ function applyShadow(built: THREE.Light, light: IAutoMovieLight): void {
   if (
     light.shadow === undefined ||
     !(
-      AutoMovieRenderThreeKind.isDirectionalLight(built) ||
-      AutoMovieRenderThreeKind.isPointLight(built) ||
-      AutoMovieRenderThreeKind.isSpotLight(built)
+      isDirectionalLight(built) ||
+      isPointLight(built) ||
+      isSpotLight(built)
     )
   )
     return;

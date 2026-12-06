@@ -1,7 +1,7 @@
 import * as THREE from "three";
 
 import type { AutoMovieRenderHumanPolygon } from "../../scene/AutoMovieRenderHumanPolygon";
-import { AutoMovieRenderThreeKind } from "../../scene/AutoMovieRenderThreeKind";
+import { isMesh } from "../three-kinds/isMesh";
 import { readBufferAttribute } from "../scene-assembly/readBufferAttribute";
 
 /**
@@ -16,7 +16,7 @@ export function mountHumanCartoonFace(
 ): void {
   const centreZ: number = (head.min[2] + head.max[2]) / 2;
   for (const child of object.children) {
-    if (!AutoMovieRenderThreeKind.isMesh(child))
+    if (!isMesh(child))
       throw new Error("A cartoon face part must be a mesh");
     const part: THREE.Mesh = child;
     part.updateMatrix();

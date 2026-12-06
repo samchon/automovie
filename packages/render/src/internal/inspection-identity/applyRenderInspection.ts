@@ -13,7 +13,7 @@ import { AutoMovieRenderInspectionMaterial } from "../../scene/AutoMovieRenderIn
 import { AutoMovieRenderInspectionPalette } from "../../scene/AutoMovieRenderInspectionPalette";
 import { AutoMovieRenderInspectionPath } from "../../scene/AutoMovieRenderInspectionPath";
 import { AutoMovieRenderSceneRenderMode } from "../../scene/AutoMovieRenderSceneRenderMode";
-import { AutoMovieRenderThreeKind } from "../../scene/AutoMovieRenderThreeKind";
+import { isMesh } from "../three-kinds/isMesh";
 import type { IAutoMovieRenderApplyInspectionProps } from "../../scene/IAutoMovieRenderApplyInspectionProps";
 import type { IAutoMovieRenderInspectionHandle } from "../../scene/IAutoMovieRenderInspectionHandle";
 import type { IAutoMovieRenderInspectionMarkSet } from "../../scene/IAutoMovieRenderInspectionMarkSet";
@@ -344,7 +344,7 @@ export function applyRenderInspection(
     for (const { path, object } of drawn)
       if (
         !selectsObject(path, object) ||
-        (!request.surface && AutoMovieRenderThreeKind.isMesh(object))
+        (!request.surface && isMesh(object))
       ) {
         masks.set(object, object.layers.mask);
         object.layers.mask = 0;

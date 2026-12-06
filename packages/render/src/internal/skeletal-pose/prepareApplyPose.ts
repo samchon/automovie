@@ -14,7 +14,7 @@ import {
 import type * as THREE from "three";
 
 import { AutoMovieRenderSceneMotion } from "../../scene/AutoMovieRenderSceneMotion";
-import { AutoMovieRenderThreeKind } from "../../scene/AutoMovieRenderThreeKind";
+import { isMesh } from "../three-kinds/isMesh";
 import type { IAutoMovieRenderModelObject } from "../../scene/IAutoMovieRenderModelObject";
 import { morphTargetDriversOf } from "./morphTargetDriversOf";
 
@@ -72,7 +72,7 @@ export function prepareApplyPose(
     const drivers:
       | readonly Pick<IAutoMovieMeshMorphTarget, "name" | "driver">[]
       | null = morphTargetDriversOf(object);
-    if (drivers === null || !AutoMovieRenderThreeKind.isMesh(object)) return;
+    if (drivers === null || !isMesh(object)) return;
     const mesh: THREE.Mesh = object;
     if (
       mesh.morphTargetDictionary === undefined ||

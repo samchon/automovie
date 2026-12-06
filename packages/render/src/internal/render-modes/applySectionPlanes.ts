@@ -1,7 +1,7 @@
 import type { IAutoMovieSectionPlane } from "@automovie/interface";
 import * as THREE from "three";
 
-import { AutoMovieRenderThreeKind } from "../../scene/AutoMovieRenderThreeKind";
+import { isDrawn } from "../three-kinds/isDrawn";
 import type { IAutoMovieRenderApplySectionPlanesProps } from "../../scene/IAutoMovieRenderApplySectionPlanesProps";
 
 /**
@@ -52,7 +52,7 @@ export function applySectionPlanes(
   const assigned: THREE.Plane[] | null = built.length === 0 ? null : built;
   props.root.traverse(
     (object: THREE.Object3D<THREE.Object3DEventMap>): void => {
-      if (!AutoMovieRenderThreeKind.isDrawn(object)) return;
+      if (!isDrawn(object)) return;
       for (const material of [object.material].flat()) {
         if ((material.clippingPlanes?.length ?? 0) !== built.length)
           material.needsUpdate = true;

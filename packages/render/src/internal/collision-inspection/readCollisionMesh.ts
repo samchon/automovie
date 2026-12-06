@@ -5,8 +5,8 @@ import type {
 } from "@automovie/interface";
 import * as THREE from "three";
 import type { AutoMovieRenderInspectionGeometry } from "../../scene/AutoMovieRenderInspectionGeometry";
-import { AutoMovieRenderSkinnedMesh } from "../../scene/AutoMovieRenderSkinnedMesh";
-import { AutoMovieRenderThreeKind } from "../../scene/AutoMovieRenderThreeKind";
+import { PosedSkinnedMesh } from "../skeletal-pose/PosedSkinnedMesh";
+import { isAutoMovieSkinnedMesh } from "../three-kinds/isAutoMovieSkinnedMesh";
 import { readCollisionTopology } from "./readCollisionTopology";
 import { admitCollisionVertices } from "./admitCollisionVertices";
 import type { ICollisionTopology } from "./ICollisionTopology";
@@ -48,8 +48,8 @@ export function readCollisionMesh(
     return withoutGeometry("custom-appearance");
   if (mesh.geometry.morphAttributes.position?.length)
     return withoutGeometry("morph-targets");
-  const skin: AutoMovieRenderSkinnedMesh | undefined =
-    AutoMovieRenderThreeKind.isAutoMovieSkinnedMesh(mesh) ? mesh : undefined;
+  const skin: PosedSkinnedMesh | undefined =
+    isAutoMovieSkinnedMesh(mesh) ? mesh : undefined;
   if (skin === undefined && mesh.constructor !== THREE.Mesh)
     return withoutGeometry("custom-mesh");
   if (skin !== undefined) {
@@ -122,7 +122,7 @@ export function readCollisionMesh(
  * Read a stock skin's drawn surface under the same admission as its exact bound.
  */
 function readSkin(
-  mesh: AutoMovieRenderSkinnedMesh,
+  mesh: PosedSkinnedMesh,
   topology: ICollisionTopology,
   budget: IReadCollisionMeshBudget,
   admitted: boolean,
@@ -138,8 +138,8 @@ function readSkin(
         Math.hypot(e[2]!, e[6]!, e[10]!),
       );
       const vertices: ReturnType<
-        typeof AutoMovieRenderSkinnedMesh.prepareCollisionVertices
-      > = AutoMovieRenderSkinnedMesh.prepareCollisionVertices(mesh);
+        typeof PosedSkinnedMesh.prepareCollisionVertices
+      > = PosedSkinnedMesh.prepareCollisionVertices(mesh);
       const local: (vertex: number, target: THREE.Vector3) => THREE.Vector3 =
         vertices?.read ??
         ((vertex: number, target: THREE.Vector3): THREE.Vector3 =>
@@ -160,7 +160,7 @@ function readSkin(
  * buffers.
  */
 function dominantJoints(
-  mesh: AutoMovieRenderSkinnedMesh,
+  mesh: PosedSkinnedMesh,
 ): ((vertex: number) => string | undefined) | undefined {
   const indices:
     | THREE.BufferAttribute

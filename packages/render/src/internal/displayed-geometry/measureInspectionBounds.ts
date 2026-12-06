@@ -1,5 +1,10 @@
 import * as THREE from "three";
-import { AutoMovieRenderThreeKind } from "../../scene/AutoMovieRenderThreeKind";
+import { isBatchedMesh } from "../three-kinds/isBatchedMesh";
+import { isInstancedMesh } from "../three-kinds/isInstancedMesh";
+import { isLine } from "../three-kinds/isLine";
+import { isLineSegments2 } from "../three-kinds/isLineSegments2";
+import { isMesh } from "../three-kinds/isMesh";
+import { isPoints } from "../three-kinds/isPoints";
 import type { IAutoMovieRenderViewerSubjectBounds } from "../../scene/IAutoMovieRenderViewerSubjectBounds";
 
 /**
@@ -23,7 +28,7 @@ export function measureInspectionBounds(
     if (object.layers.mask === 0) return;
 
     // A screen-space line is a mesh of one widened quad per segment; its segments are its two instanced end attributes.
-    if (AutoMovieRenderThreeKind.isLineSegments2(object)) {
+    if (isLineSegments2(object)) {
       const geometry: THREE.BufferGeometry = object.geometry;
       for (const end of ["instanceStart", "instanceEnd"])
         if (geometry.hasAttribute(end)) {
@@ -36,11 +41,11 @@ export function measureInspectionBounds(
         }
       return;
     }
-    if (AutoMovieRenderThreeKind.isMesh(object)) {
-      if (AutoMovieRenderThreeKind.isBatchedMesh(object)) return;
+    if (isMesh(object)) {
+      if (isBatchedMesh(object)) return;
       if (!object.geometry.hasAttribute("position")) return;
       const count: number = object.geometry.getAttribute("position").count;
-      if (!AutoMovieRenderThreeKind.isInstancedMesh(object)) {
+      if (!isInstancedMesh(object)) {
         for (let i: number = 0; i < count; i++) {
           object.getVertexPosition(i, point);
           include(object.matrixWorld);
@@ -69,8 +74,8 @@ export function measureInspectionBounds(
         }
       }
     } else if (
-      AutoMovieRenderThreeKind.isLine(object) ||
-      AutoMovieRenderThreeKind.isPoints(object)
+      isLine(object) ||
+      isPoints(object)
     ) {
       if (!object.geometry.hasAttribute("position")) return;
       const position: THREE.BufferAttribute | THREE.InterleavedBufferAttribute =

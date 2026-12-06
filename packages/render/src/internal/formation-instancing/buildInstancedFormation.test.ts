@@ -57,24 +57,22 @@ describe("buildInstancedFormation sparse matrices", (): void => {
   test("writes a held exception once per tier through a 240-frame hold and not at all on its replay", (): void => {
     const { runtime, near, far, draw } = prepareFixture();
     try {
-      const writes: [number, number] = [0, 0];
-      countWrites(near, writes, 0);
-      countWrites(far, writes, 1);
       // From 2 s the cue holds its 4 m offset and the base line is unchanged
       // until the column cue at 4 s, so every frame of the hold encodes the
-      // same matrix: the first frame writes it to each tier, the rest write
-      // nothing. Unconditional writes would cost 240 per tier per pass.
+      // same matrix: the first frame writes and flags it once per tier, the
+      // rest flag nothing. Each written slot raises its tier's upload version,
+      // so unconditional writes would cost 240 versions per tier per pass.
       const frames: number[] = Array.from(
         { length: 240 },
         (_, index: number): number => 2 + index / 120,
       );
+      const before: readonly [number, number] = versions(near, far);
       for (const seconds of frames) draw(seconds);
-      assert.deepEqual(writes, [1, 1]);
       const held: readonly [number, number] = versions(near, far);
+      assert.deepEqual([held[0] - before[0], held[1] - before[1]], [1, 1]);
       assert.deepEqual(readSlot(near, 1), [3, 0, 0, 1]);
       for (const seconds of frames) draw(seconds);
       for (const seconds of [...frames].reverse()) draw(seconds);
-      assert.deepEqual(writes, [1, 1]);
       assert.deepEqual(versions(near, far), held);
       assert.deepEqual(readSlot(far, 1), [3, 0, 0, 1]);
     } finally {
@@ -319,18 +317,6 @@ function upload(
   return merged.length === 0
     ? [{ start: 0, count: attribute.array.length }]
     : merged;
-}
-
-function countWrites(
-  mesh: THREE.InstancedMesh,
-  writes: [number, number],
-  tier: 0 | 1,
-): void {
-  const write: THREE.InstancedMesh["setMatrixAt"] = mesh.setMatrixAt.bind(mesh);
-  mesh.setMatrixAt = (index: number, matrix: THREE.Matrix4): void => {
-    ++writes[tier];
-    write(index, matrix);
-  };
 }
 
 function versions(

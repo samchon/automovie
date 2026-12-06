@@ -1,5 +1,8 @@
 import * as THREE from "three";
-import { AutoMovieRenderThreeKind } from "../../scene/AutoMovieRenderThreeKind";
+import { isLine } from "../three-kinds/isLine";
+import { isMesh } from "../three-kinds/isMesh";
+import { isPoints } from "../three-kinds/isPoints";
+import { isSprite } from "../three-kinds/isSprite";
 
 /**
  * Invalidate unique scene materials after the effective shadow enablement or
@@ -15,12 +18,12 @@ export function invalidateShadowPrograms(scene: THREE.Scene): void {
   scene.traverse((object: THREE.Object3D): void => {
     // Every drawable that carries materials: meshes, lines, points, sprites.
     if (
-      AutoMovieRenderThreeKind.isMesh(object) ||
-      AutoMovieRenderThreeKind.isLine(object) ||
-      AutoMovieRenderThreeKind.isPoints(object)
+      isMesh(object) ||
+      isLine(object) ||
+      isPoints(object)
     )
       for (const value of [object.material].flat()) materials.add(value);
-    else if (AutoMovieRenderThreeKind.isSprite(object))
+    else if (isSprite(object))
       materials.add(object.material);
   });
   for (const material of materials) material.needsUpdate = true;

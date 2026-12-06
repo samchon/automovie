@@ -1,6 +1,8 @@
 import type { IAutoMovieRenderTextureTarget } from "@automovie/interface";
 import * as THREE from "three";
-import { AutoMovieRenderThreeKind } from "../../scene/AutoMovieRenderThreeKind";
+import { isData3DTexture } from "../three-kinds/isData3DTexture";
+import { isDataArrayTexture } from "../three-kinds/isDataArrayTexture";
+import { isWebGLCubeRenderTarget } from "../three-kinds/isWebGLCubeRenderTarget";
 import { readTextureUploadFormat } from "./readTextureUploadFormat";
 
 /**
@@ -30,15 +32,15 @@ export function readSceneRenderTarget(
    * allocation identity independently of its texture's Source. No target state,
    * pixels or caller lifetime is changed.
    */
-  const cube: boolean = AutoMovieRenderThreeKind.isWebGLCubeRenderTarget(
+  const cube: boolean = isWebGLCubeRenderTarget(
     target,
   );
   const unsupported: boolean =
     target.depth !== 1 ||
     target.textures.some(
       (texture: THREE.Texture): boolean =>
-        AutoMovieRenderThreeKind.isDataArrayTexture(texture) ||
-        AutoMovieRenderThreeKind.isData3DTexture(texture),
+        isDataArrayTexture(texture) ||
+        isData3DTexture(texture),
     );
   const depth: THREE.DepthTexture | null = target.depthTexture;
   const depthBytesPerTexel: number | null = !target.depthBuffer

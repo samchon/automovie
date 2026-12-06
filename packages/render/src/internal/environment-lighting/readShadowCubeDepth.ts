@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { AutoMovieRenderThreeKind } from "../../scene/AutoMovieRenderThreeKind";
+import { isWebGLRenderTarget } from "../three-kinds/isWebGLRenderTarget";
 import type { IAutoMovieRenderFramebufferContext } from "../../scene/IAutoMovieRenderFramebufferContext";
 import type { IAutoMovieRenderFramebufferRenderer } from "../../scene/IAutoMovieRenderFramebufferRenderer";
 import { captureFramebufferRestore } from "../raster-processing/captureFramebufferRestore";
@@ -22,7 +22,7 @@ export function readShadowCubeDepth(
   renderer: IAutoMovieRenderFramebufferRenderer,
   target: THREE.RenderTarget,
 ): WebGLTexture | null {
-  if (!AutoMovieRenderThreeKind.isWebGLRenderTarget(target))
+  if (!isWebGLRenderTarget(target))
     throw new Error(
       "A retained cube shadow target must be a native WebGL render target.",
     );

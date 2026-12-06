@@ -1,7 +1,7 @@
 import { BufferAttribute, BufferGeometry, Mesh, Vector3 } from "three";
 
-import { AutoMovieRenderSkinnedMesh } from "../../scene/AutoMovieRenderSkinnedMesh";
-import { AutoMovieRenderThreeKind } from "../../scene/AutoMovieRenderThreeKind";
+import { PosedSkinnedMesh } from "../skeletal-pose/PosedSkinnedMesh";
+import { isAutoMovieSkinnedMesh } from "../three-kinds/isAutoMovieSkinnedMesh";
 
 /**
  * Read only touched indices of an admitted stock mesh.
@@ -26,9 +26,9 @@ export function prepareCameraWorldVertices(
     return read;
 
   const skin: ReturnType<
-    typeof AutoMovieRenderSkinnedMesh.prepareCollisionVertices
-  > = AutoMovieRenderThreeKind.isAutoMovieSkinnedMesh(mesh)
-    ? AutoMovieRenderSkinnedMesh.prepareCollisionVertices(mesh)
+    typeof PosedSkinnedMesh.prepareCollisionVertices
+  > = isAutoMovieSkinnedMesh(mesh)
+    ? PosedSkinnedMesh.prepareCollisionVertices(mesh)
     : undefined;
   if (skin === undefined && !hasStockPositions(mesh)) return read;
   const place: ReadWorldVertex =

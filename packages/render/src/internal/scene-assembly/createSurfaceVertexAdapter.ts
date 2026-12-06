@@ -1,7 +1,7 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import * as THREE from "three";
 
-import { AutoMovieRenderThreeKind } from "../../scene/AutoMovieRenderThreeKind";
+import { isSkinnedMesh } from "../three-kinds/isSkinnedMesh";
 
 /**
  * Share one mesh's posed-point queries and inverse skin differential without
@@ -26,7 +26,7 @@ export function createSurfaceVertexAdapter(
       value: IAutoMovieVector3,
     ): IAutoMovieVector3 => {
       point.set(value.x, value.y, value.z);
-      if (AutoMovieRenderThreeKind.isSkinnedMesh(mesh)) {
+      if (isSkinnedMesh(mesh)) {
         // Each fixed-weight linear or dual-quaternion skin is affine in its
         // vertex position. These basis images reuse the mesh's canonical blend.
         mesh.applyBoneTransform(index, origin.set(0, 0, 0));

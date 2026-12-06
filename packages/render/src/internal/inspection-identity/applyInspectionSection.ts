@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { AutoMovieRenderThreeKind } from "../../scene/AutoMovieRenderThreeKind";
+import { isDrawn } from "../three-kinds/isDrawn";
 import { applySectionPlanes } from "../render-modes/applySectionPlanes";
 import type { AutoMovieRenderInspection } from "../../scene/AutoMovieRenderInspection";
 
@@ -16,7 +16,7 @@ export function applyInspectionSection(
     { planes: THREE.Plane[] | null; intersection: boolean }
   >();
   props.scene.traverse((object: THREE.Object3D): void => {
-    if (!AutoMovieRenderThreeKind.isDrawn(object)) return;
+    if (!isDrawn(object)) return;
     for (const one of [object.material].flat())
       if (!clipping.has(one))
         clipping.set(one, {

@@ -4,7 +4,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import * as THREE from "three";
-import { AutoMovieRenderThreeKind } from "../../scene/AutoMovieRenderThreeKind";
+import { isInstancedMesh } from "../three-kinds/isInstancedMesh";
 import type { IMeasureInspectionPathsProps } from "./IMeasureInspectionPathsProps";
 import { measureInspectionBounds } from "./measureInspectionBounds";
 
@@ -41,7 +41,7 @@ export function measureInspectionPaths(
       anchor.updateWorldMatrix(true, false);
       placement.copy(anchor.matrixWorld);
       if (
-        AutoMovieRenderThreeKind.isInstancedMesh(anchor) &&
+        isInstancedMesh(anchor) &&
         anchor.count > 0
       ) {
         const instance: THREE.Matrix4 = new THREE.Matrix4();

@@ -1,5 +1,8 @@
 import * as THREE from "three";
-import { AutoMovieRenderThreeKind } from "../../scene/AutoMovieRenderThreeKind";
+import { isLine } from "../three-kinds/isLine";
+import { isMesh } from "../three-kinds/isMesh";
+import { isPoints } from "../three-kinds/isPoints";
+import { isSprite } from "../three-kinds/isSprite";
 import type { IAutoMovieRenderInspectionPath } from "../../scene/IAutoMovieRenderInspectionPath";
 import { readRenderInspectionPath } from "./readRenderInspectionPath";
 
@@ -22,10 +25,10 @@ export function listRenderInspectionPaths(
   const paths: IAutoMovieRenderInspectionPath[] = [];
   root.traverse((object: THREE.Object3D): void => {
     if (
-      AutoMovieRenderThreeKind.isMesh(object) ||
-      AutoMovieRenderThreeKind.isLine(object) ||
-      AutoMovieRenderThreeKind.isPoints(object) ||
-      AutoMovieRenderThreeKind.isSprite(object)
+      isMesh(object) ||
+      isLine(object) ||
+      isPoints(object) ||
+      isSprite(object)
     )
       paths.push({ path: readRenderInspectionPath({ root, object }), object });
   });

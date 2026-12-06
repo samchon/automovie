@@ -1,3 +1,5 @@
+import type { IPrimaryFailure } from "./IPrimaryFailure";
+
 /**
  * Attempt independent pass-state restorations before reporting any failure. A
  * primary setup failure stays first, and nested restoration aggregates are
@@ -5,14 +7,14 @@
  */
 export function restoreRenderModeState(
   operations: readonly (() => void)[],
-  primary: IRestoreRenderModeStatePrimary,
+  primary: IPrimaryFailure,
 ): never;
 export function restoreRenderModeState(
   operations: readonly (() => void)[],
 ): void;
 export function restoreRenderModeState(
   operations: readonly (() => void)[],
-  primary?: IRestoreRenderModeStatePrimaryShape,
+  primary?: IPrimaryFailure,
 ): void {
   const failures: unknown[] = primary === undefined ? [] : [primary.error];
   function append(error: unknown): void {
@@ -57,10 +59,6 @@ export function restoreRenderModeState(
     );
 }
 
-interface IRestoreRenderModeStatePrimary {
-  error: unknown;
-}
-
 interface IRestoreRenderModeStatePendingItem {
   error: unknown;
   leave: boolean;
@@ -69,8 +67,4 @@ interface IRestoreRenderModeStatePendingItem {
 interface IRestoreRenderModeStateCurrent {
   error: unknown;
   leave: boolean;
-}
-
-interface IRestoreRenderModeStatePrimaryShape {
-  error: unknown;
 }

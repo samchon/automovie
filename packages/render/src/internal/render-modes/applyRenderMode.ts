@@ -9,7 +9,10 @@ import { AutoMovieRenderEdgeWidth } from "../../scene/AutoMovieRenderEdgeWidth";
 import { AutoMovieRenderSceneRenderMode } from "../../scene/AutoMovieRenderSceneRenderMode";
 import { AutoMovieRenderSemanticMask } from "../../scene/AutoMovieRenderSemanticMask";
 import { AutoMovieRenderSurfaceGraphic } from "../../scene/AutoMovieRenderSurfaceGraphic";
-import { AutoMovieRenderThreeKind } from "../../scene/AutoMovieRenderThreeKind";
+import { isLine } from "../three-kinds/isLine";
+import { isMaterial } from "../three-kinds/isMaterial";
+import { isPoints } from "../three-kinds/isPoints";
+import { isSprite } from "../three-kinds/isSprite";
 import type { IAutoMovieRenderModeHandle } from "../../scene/IAutoMovieRenderModeHandle";
 import { applyGraphicsMode } from "../surface-graphics/applyGraphicsMode";
 import { applyDepthMode } from "./applyDepthMode";
@@ -129,7 +132,7 @@ export function applyRenderMode(
               (
                 original: THREE.Material | THREE.Material[],
               ): THREE.Material | THREE.Material[] =>
-                AutoMovieRenderThreeKind.isMaterial(original)
+                isMaterial(original)
                   ? createAlbedoMaterial(original)
                   : original.map(createAlbedoMaterial),
             );
@@ -191,9 +194,9 @@ export function applyRenderMode(
  */
 function isNonMeshRenderable(object: THREE.Object3D): boolean {
   return (
-    AutoMovieRenderThreeKind.isLine(object) ||
-    AutoMovieRenderThreeKind.isPoints(object) ||
-    AutoMovieRenderThreeKind.isSprite(object)
+    isLine(object) ||
+    isPoints(object) ||
+    isSprite(object)
   );
 }
 

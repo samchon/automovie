@@ -1,4 +1,4 @@
-/** The result of `AutoMovieDisplayCompositor.describeTextureResidency`. */
+/** The result of `readDisplayTextureResidency`. */
 export interface IDisplayTextureResidency {
   width: number;
   height: number;

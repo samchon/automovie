@@ -1,10 +1,10 @@
 import type * as THREE from "three";
-import type { IReportResourceRetirementPrimary } from "../internal/scene-assembly/IReportResourceRetirementPrimary";
+import type { IPrimaryFailure } from "../internal/render-modes/IPrimaryFailure";
 import { releaseSceneRenderer } from "../internal/scene-assembly/releaseSceneRenderer";
 import { collectOwnedResources as collectOwnedResourcesInternal } from "../internal/scene-assembly/collectOwnedResources";
 import { createSceneSubtreeRetirement } from "../internal/scene-assembly/createSceneSubtreeRetirement";
 import { constructOwnedSceneResources } from "../internal/scene-assembly/constructOwnedSceneResources";
-import { createRetirement as createRetirementInternal } from "../internal/scene-assembly/createRetirement";
+import { createResourceRetirement } from "../internal/scene-assembly/createResourceRetirement";
 import { reportSceneRetirement } from "../internal/scene-assembly/reportSceneRetirement";
 
 /** Public operations for Auto Movie Scene Resource. */
@@ -65,8 +65,12 @@ export namespace AutoMovieRenderSceneResource {
     return constructOwnedSceneResources(construct);
   }
 
-  /** Shared implementation for the retirement overloads. */
-  export const createRetirement: typeof createRetirementInternal = createRetirementInternal;
+  /**
+   * One owned retirement with one completion, shared by repeated and
+   * reentrant requests; a supplied primary failure stays first.
+   */
+  export const createRetirement: typeof createResourceRetirement =
+    createResourceRetirement;
   /**
    * Report retirement causes synchronously in their settled order.
    *
@@ -75,7 +79,7 @@ export namespace AutoMovieRenderSceneResource {
    */
   export function reportRetirement(
     reporting: readonly (() => void)[],
-    primary?: IReportResourceRetirementPrimary,
+    primary?: IPrimaryFailure,
   ): void {
     reportSceneRetirement(reporting, primary);
   }

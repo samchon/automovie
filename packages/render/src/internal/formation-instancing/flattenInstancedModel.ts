@@ -4,7 +4,8 @@ import * as THREE from "three";
 import { AutoMovieRenderFormationCycle } from "../../scene/AutoMovieRenderFormationCycle";
 import { AutoMovieRenderSceneLayout } from "../../scene/AutoMovieRenderSceneLayout";
 import { AutoMovieRenderSceneResource } from "../../scene/AutoMovieRenderSceneResource";
-import { AutoMovieRenderThreeKind } from "../../scene/AutoMovieRenderThreeKind";
+import { isMesh } from "../three-kinds/isMesh";
+import { isSkinnedMesh } from "../three-kinds/isSkinnedMesh";
 import type { IAutoMovieInstancedGeometry } from "./IAutoMovieInstancedGeometry";
 import type { IAutoMovieInstancedModelRepresentation } from "./IAutoMovieInstancedModelRepresentation";
 import type { IAutoMovieRenderBakeFormationCycleProps } from "../../scene/IAutoMovieRenderBakeFormationCycleProps";
@@ -45,9 +46,9 @@ export function flattenInstancedModel(
     AutoMovieRenderSceneResource.collectOwnedResources(built.object);
   const temporary: Set<THREE.BufferGeometry | THREE.Skeleton> = new Set();
   built.object.traverse((object: THREE.Object3D): void => {
-    if (!AutoMovieRenderThreeKind.isMesh(object)) return;
+    if (!isMesh(object)) return;
     temporary.add(object.geometry);
-    if (AutoMovieRenderThreeKind.isSkinnedMesh(object))
+    if (isSkinnedMesh(object))
       temporary.add(object.skeleton);
   });
   let representation: IAutoMovieInstancedGeometry | undefined;

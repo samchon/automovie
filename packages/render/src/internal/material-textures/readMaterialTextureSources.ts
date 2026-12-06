@@ -3,7 +3,12 @@ import {
   type IAutoMovieRenderTextureResidency,
 } from "@automovie/interface";
 import * as THREE from "three";
-import { AutoMovieRenderThreeKind } from "../../scene/AutoMovieRenderThreeKind";
+import { isDrawn } from "../three-kinds/isDrawn";
+import { isMeshLambertMaterial } from "../three-kinds/isMeshLambertMaterial";
+import { isMeshPhongMaterial } from "../three-kinds/isMeshPhongMaterial";
+import { isMeshStandardMaterial } from "../three-kinds/isMeshStandardMaterial";
+import { isMeshToonMaterial } from "../three-kinds/isMeshToonMaterial";
+import { isRectAreaLight } from "../three-kinds/isRectAreaLight";
 import type { AutoMovieRenderMaterial } from "../../scene/AutoMovieRenderMaterial";
 import { readSceneTextureSource } from "./readSceneTextureSource";
 
@@ -83,16 +88,16 @@ export function readMaterialTextureSources(
   let area: boolean = false;
   let pbr: boolean = false;
   props.scene.traverse((object: THREE.Object3D): void => {
-    if (AutoMovieRenderThreeKind.isRectAreaLight(object)) area = true;
-    if (!AutoMovieRenderThreeKind.isDrawn(object)) return;
+    if (isRectAreaLight(object)) area = true;
+    if (!isDrawn(object)) return;
     for (const material of [object.material].flat()) {
-      if (AutoMovieRenderThreeKind.isMeshStandardMaterial(material)) pbr = true;
+      if (isMeshStandardMaterial(material)) pbr = true;
       observe("subsurface-lut", material.userData.autoMovieSubsurfaceTexture);
       if (
-        (AutoMovieRenderThreeKind.isMeshStandardMaterial(material) ||
-          AutoMovieRenderThreeKind.isMeshPhongMaterial(material) ||
-          AutoMovieRenderThreeKind.isMeshLambertMaterial(material) ||
-          AutoMovieRenderThreeKind.isMeshToonMaterial(material)) &&
+        (isMeshStandardMaterial(material) ||
+          isMeshPhongMaterial(material) ||
+          isMeshLambertMaterial(material) ||
+          isMeshToonMaterial(material)) &&
         material.normalMap === material.userData.autoMovieOverlayFlatNormal
       )
         observe(

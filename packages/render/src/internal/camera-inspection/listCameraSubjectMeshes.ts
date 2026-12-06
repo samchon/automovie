@@ -1,6 +1,11 @@
 import { Camera, Material, Mesh, Object3D } from "three";
 
-import { AutoMovieRenderThreeKind } from "../../scene/AutoMovieRenderThreeKind";
+import { isAutoMovieSkinnedMesh } from "../three-kinds/isAutoMovieSkinnedMesh";
+import { isLine } from "../three-kinds/isLine";
+import { isMesh } from "../three-kinds/isMesh";
+import { isPoints } from "../three-kinds/isPoints";
+import { isShaderMaterial } from "../three-kinds/isShaderMaterial";
+import { isSprite } from "../three-kinds/isSprite";
 import { hasMaterialDisplacement } from "../displayed-geometry/hasMaterialDisplacement";
 import { supportsStockDisplayedMaterial } from "../displayed-geometry/supportsStockDisplayedMaterial";
 
@@ -28,11 +33,11 @@ export function listCameraSubjectMeshes(
   let supported: boolean = true;
   target.traverseVisible((object: Object3D): void => {
     if (!supported || !object.layers.test(camera.layers)) return;
-    if (!AutoMovieRenderThreeKind.isMesh(object)) {
+    if (!isMesh(object)) {
       if (
-        AutoMovieRenderThreeKind.isLine(object) ||
-        AutoMovieRenderThreeKind.isPoints(object) ||
-        AutoMovieRenderThreeKind.isSprite(object)
+        isLine(object) ||
+        isPoints(object) ||
+        isSprite(object)
       )
         supported = false;
       return;
@@ -46,7 +51,7 @@ export function listCameraSubjectMeshes(
     }
 
     // The owned skin's CPU pose matches only its own admitted shader route.
-    if (AutoMovieRenderThreeKind.isAutoMovieSkinnedMesh(object)) {
+    if (isAutoMovieSkinnedMesh(object)) {
       if (supportsStockDisplayedMaterial(object)) meshes.push(object);
       else supported = false;
       return;
@@ -72,7 +77,7 @@ function keepsVertices(input: Material | Material[]): boolean {
   const materials: Material[] = [input].flat();
   return materials.every(
     (material: Material): boolean =>
-      !AutoMovieRenderThreeKind.isShaderMaterial(material) &&
+      !isShaderMaterial(material) &&
       material.onBeforeCompile === Material.prototype.onBeforeCompile &&
       material.onBeforeRender === Material.prototype.onBeforeRender &&
       !hasMaterialDisplacement(material),

@@ -2,7 +2,7 @@ import * as THREE from "three";
 
 import { AutoMovieRenderSceneRenderMode } from "../../scene/AutoMovieRenderSceneRenderMode";
 import { AutoMovieRenderSurfaceGraphicKey } from "../../scene/AutoMovieRenderSurfaceGraphicKey";
-import { AutoMovieRenderThreeKind } from "../../scene/AutoMovieRenderThreeKind";
+import { isMaterial } from "../three-kinds/isMaterial";
 import type { IAutoMovieRenderModeHandle } from "../../scene/IAutoMovieRenderModeHandle";
 import { overrideRenderModeMaterials } from "../render-modes/overrideRenderModeMaterials";
 
@@ -43,7 +43,7 @@ export function applyGraphicsMode(
     (
       original: THREE.Material | THREE.Material[],
     ): THREE.Material | THREE.Material[] =>
-      AutoMovieRenderThreeKind.isMaterial(original)
+      isMaterial(original)
         ? holdOut(original)
         : original.map(holdOut),
     (mesh: THREE.Mesh): boolean => graphics.has(mesh),
