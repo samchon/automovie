@@ -127,6 +127,15 @@ export namespace IAutoMovieResolveContactEvents {
   /** The stops so far: each stopped weapon's contact, in the order they fell. */
   export type IStops = readonly IAutoMovieResolveContactEvents.IEvent[];
 
+  /** Conservative world axis-aligned bounding box, metres. */
+  export interface IBounds {
+    /** World minimum corner, metres. */
+    readonly min: IAutoMovieVector3;
+
+    /** World maximum corner, metres. */
+    readonly max: IAutoMovieVector3;
+  }
+
   /**
    * One body composed at one second under one search's stops: its surface
    * readers at that second, so every weapon read at the same lockstep grid
@@ -315,6 +324,23 @@ export namespace IAutoMovieResolveContactEvents {
     ): IAutoMovieVector3;
 
     /**
+     * Conservative world axis-aligned bounding box enclosing the weapon volume
+     * (including its radius and tail radius) over `[from, to]` under `stops` and
+     * any further stops added at or after `from`. Returning `undefined` or
+     * omitting this method treats the weapon as unbounded.
+     *
+     * @param from Window start, seconds.
+     * @param to Window end, seconds (`from <= to`).
+     * @param stops The stops so far.
+     * @returns Conservative world bounds, or undefined when unbounded.
+     */
+    bounds?(
+      from: number,
+      to: number,
+      stops: IAutoMovieResolveContactEvents.IStops,
+    ): IAutoMovieResolveContactEvents.IBounds | undefined;
+
+    /**
      * Produce the actual endpoints together for this exact second and current
      * stops. When present, replaces position and tail calls for a geometry
      * query; tail presence must agree with the weapon's declared kind. The
@@ -355,6 +381,24 @@ export namespace IAutoMovieResolveContactEvents {
       t: number,
       stops: IAutoMovieResolveContactEvents.IStops,
     ): IAutoMovieResolveContactEvents.IBodyFrame;
+
+    /**
+     * Conservative world axis-aligned bounding box enclosing the body's surface
+     * over `[from, to]` under `stops` and any further stops added at or after
+     * `from`. Returning `undefined` or omitting this method treats the body as
+     * unbounded. When supplied, the body's motion depends only on stops within
+     * its connected contact island.
+     *
+     * @param from Window start, seconds.
+     * @param to Window end, seconds (`from <= to`).
+     * @param stops The stops so far.
+     * @returns Conservative world bounds, or undefined when unbounded.
+     */
+    bounds?(
+      from: number,
+      to: number,
+      stops: IAutoMovieResolveContactEvents.IStops,
+    ): IAutoMovieResolveContactEvents.IBounds | undefined;
 
     /**
      * The body's speed bound on one search's grid (`Speed`), prepared once a
