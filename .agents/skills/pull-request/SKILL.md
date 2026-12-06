@@ -9,7 +9,7 @@ Use this workflow when the user or a delivery mandate authorizes the action. A r
 
 ## Opening a pull request
 
-Create a `<type>/<scope>` branch from `master` in the current checkout and stage only paths you own. Commit as `<type>(<scope>): <imperative lowercase subject>` once [type checking](../development/testing.md#type-checking) clears the staged files. Push the branch and open the pull request against `master`.
+Create a `<type>/<scope>` branch from `master` in the current checkout and stage only paths you own. Commit as `<type>(<scope>): <imperative lowercase subject>` once [type checking](../development/testing/SKILL.md#type-checking) clears the staged files. Push the branch and open the pull request against `master`.
 
 ### Body
 

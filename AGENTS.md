@@ -18,7 +18,8 @@ Keep deliverables and the checkout clean.
 
 - Write code, comments, documents, commits, issues and pull requests in English.
 - Ship one pull request per topic.
-- Write no scratch, log or temporary file; read check output from the console, or from the [shared type-check log](.agents/skills/development/testing.md#type-checking), `type.watch.log`.
+- Write no scratch, log or temporary file.
+- Type-check only with the [test ttsc watch](.agents/skills/development/testing/SKILL.md#type-checking).
 
 Carry the work to completion.
 
@@ -52,7 +53,7 @@ Open the applicable skill and only the pages it routes you to for this task. Bef
 | [human](.agents/skills/human/SKILL.md) | Model or verify human anatomy, the polygon man or its viewer |
 | [issue-campaign](.agents/skills/issue-campaign/SKILL.md) | Run a broad audit or repeated issue-to-PR rounds |
 | [motion](.agents/skills/motion/SKILL.md) | Author or verify motion, its vocabulary, laws or retargeting |
-| [multi-agent](.agents/skills/multi-agent/SKILL.md) | Start, brief or audit authorized subagents that decide on their own |
+| [multi-agent](.agents/skills/multi-agent/SKILL.md) | Start, brief or audit authorized subagents, or work as one |
 | [project](.agents/skills/project/SKILL.md) | Decide scope, package ownership or commands |
 | [prompting](.agents/skills/prompting/SKILL.md) | Write a document, issue or PR, or change `AGENTS.md` or a skill |
 | [pull-request](.agents/skills/pull-request/SKILL.md) | Push, open, update or merge an authorized PR |

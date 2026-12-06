@@ -1,10 +1,10 @@
 # Test program
 
-`@automovie/test-runner` runs package unit suites and repository scenarios. Follow the [testing guidance](../../.agents/skills/development/testing.md#tests) when placing cases and choosing a runner.
+`@automovie/test-runner` runs package unit suites and repository scenarios. Follow the [testing guidance](../../.agents/skills/development/testing/SKILL.md) when placing cases and choosing a runner.
 
 ## Cases
 
-Put independently verifiable unit cases in `<Owner>.test.ts` beside their source. Put [integration checks](../../.agents/skills/development/testing/integration.md) under `src/integration/<workflow>/` as `<behavior>.test.ts`. `src/features/` holds legacy scenarios awaiting migration; add no case there. The scenario runner discovers their `test_*` exports and selects them by name substring. Keep benchmarks, sweeps and coverage tools in `src/benchmarks/`, `src/sweep/` and `src/coverage/`, outside scenario discovery.
+Put independently verifiable unit cases in `<Owner>.test.ts` beside their source. Put [integration checks](../../.agents/skills/development/testing/integration.md) under `src/integration/<workflow>/` as `<behavior>.test.ts`. `src/features/` holds the repository scenarios. The scenario runner discovers their `test_*` exports and selects them by name substring. Keep benchmarks, sweeps and coverage tools in `src/benchmarks/`, `src/sweep/` and `src/coverage/`, outside scenario discovery.
 
 Keep fixtures and adapters that several packages share in `src/support/`. Compare floating-point values with `nclose`, `vclose` or `qclose` from `src/support/numeric/`.
 
@@ -12,7 +12,7 @@ The scenarios and maintained helpers selected in `evidence.config.ts` follow the
 
 ## Runs
 
-Select unit suites with repository-relative paths or `--test-name-pattern` after `pnpm test:unit`. `pnpm test:types:watch` checks both suites without emitting files and writes to the root `type.watch.log`. Use `pnpm test:coverage --root <path>` for coverage, with `--unit <path>` and `--include <term>` for focused unit and scenario input.
+Select unit suites with repository-relative paths or `--test-name-pattern` after `pnpm test:unit`. `pnpm test:types:watch` checks both suites without emitting files. Use `pnpm test:coverage --root <path>` for coverage, with `--unit <path>` and `--include <term>` for focused unit and scenario input.
 
 Run `pnpm test` from a package to scope unit discovery to that package. Pass affected paths from the package or repository root, or select a case with `--test-name-pattern`. A package with compile-only tests reports them without running them.
 

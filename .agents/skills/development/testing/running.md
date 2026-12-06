@@ -10,11 +10,11 @@ Run only the affected cases, from PowerShell. Run the full suite only in CI.
 | --- | --- |
 | Unit suites | `pnpm test:unit <paths>` or `--test-name-pattern <name>` |
 | One package's unit suites | `pnpm test` from the package |
-| Integration checks | `pnpm test:unit tooling/test-runner/src/integration/<workflow>` |
+| Integration checks | `pnpm test:unit <workflow folder>` |
 | Scenarios | `pnpm test:esbuild --include <terms>` |
-| Scenarios reading their source path | `pnpm test --include <terms>` from the root |
+| Source-path scenarios | `pnpm test --include <terms>` from the root |
 
-Each `--include` term matches part of a case ID. A scenario reads its source path through `__dirname` or a computed `require`.
+A workflow folder is `tooling/test-runner/src/integration/<workflow>`. Each `--include` term matches part of a case ID. A source-path scenario reads its source path through `__dirname` or a computed `require`.
 
 Record the selected cases, the behavior they exercise and the results.
 

@@ -8,4 +8,4 @@ Keep `node:` imports out of `src/`. Add each format as an `AutoMovieIngest<Forma
 
 ## Verify
 
-Build test inputs directly from the format specification in unit suites beside their source, named `<owner>.test.ts`. [Testing](../../.agents/skills/development/testing.md)
+Build test inputs directly from the format specification in unit suites beside their source, named `<owner>.test.ts`. [Testing](../../.agents/skills/development/testing/SKILL.md)

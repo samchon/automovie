@@ -8,4 +8,4 @@ Keep all source type-only, with every import inside `src/` and `export type *` i
 
 ## Verify
 
-Run `pnpm --filter @automovie/interface evidence` after adding a contract; it selects the documentation and type checklists. Check changed contracts with the type-check watch and the affected consumers' tests. [Evidence](../../.agents/skills/contracts/SKILL.md) · [Testing](../../.agents/skills/development/testing.md)
+Run `pnpm --filter @automovie/interface evidence` after adding a contract; it selects the documentation and type checklists. Check changed contracts with the type-check watch and the affected consumers' tests. [Evidence](../../.agents/skills/contracts/SKILL.md) · [Testing](../../.agents/skills/development/testing/SKILL.md)

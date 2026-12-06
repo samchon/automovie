@@ -10,4 +10,4 @@ Depend at runtime only on `interface`, `render` and `three`, with the same `thre
 
 ## Verify
 
-Run the affected `test_viewer_` and `test_inspector_` cases. [Visual debugging](../../.agents/skills/visual-debugging/SKILL.md) · [Testing](../../.agents/skills/development/testing.md)
+Run the affected `test_viewer_` and `test_inspector_` cases. [Visual debugging](../../.agents/skills/visual-debugging/SKILL.md) · [Testing](../../.agents/skills/development/testing/SKILL.md)

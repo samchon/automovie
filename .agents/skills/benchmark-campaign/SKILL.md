@@ -17,7 +17,7 @@ git clone https://github.com/samchon/automovie-examples.git examples
 
 Build this checkout, which examples links: install its dependencies and run `pnpm run build`.
 
-On a fresh checkout or after a scaffold change, refresh the workspace from the AutoMovie root under [scaffold distribution](../development/testing.md#scaffold-distribution).
+On a fresh checkout or after a scaffold change, refresh the workspace from the AutoMovie root. Preserve local choices, contracts and repairs in an existing production.
 
 ```powershell
 pnpm automovie create examples --workspace --name automovie-examples --force

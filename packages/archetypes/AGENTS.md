@@ -18,4 +18,4 @@ Add a new producer's stable ID to the website's [ArchetypeRegistry](../../websit
 
 ## Verify
 
-Put each unit suite beside its source as `<owner>.test.ts`. View a producer with `pnpm inspect` or `pnpm capture` from this package. [Visual debugging](../../.agents/skills/visual-debugging/SKILL.md) · [Testing](../../.agents/skills/development/testing.md)
+Put each unit suite beside its source as `<owner>.test.ts`. View a producer with `pnpm inspect` or `pnpm capture` from this package. [Visual debugging](../../.agents/skills/visual-debugging/SKILL.md) · [Testing](../../.agents/skills/development/testing/SKILL.md)

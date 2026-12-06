@@ -10,4 +10,4 @@ Compute a frame's second from its index and rate. [Time](../../.agents/skills/mo
 
 ## Verify
 
-Test reusable behavior with in-memory hosts. Select the affected unit suites with `pnpm test:unit <paths>`. [Visual debugging](../../.agents/skills/visual-debugging/SKILL.md) · [Testing](../../.agents/skills/development/testing.md)
+Test reusable behavior with in-memory hosts. Select the affected unit suites with `pnpm test:unit <paths>`. [Visual debugging](../../.agents/skills/visual-debugging/SKILL.md) · [Testing](../../.agents/skills/development/testing/SKILL.md)

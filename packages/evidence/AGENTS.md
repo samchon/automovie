@@ -10,4 +10,4 @@ Change contract paths here and in the scaffold together. Follow [checklist migra
 
 ## Verify
 
-Select `test_evidence_<case>` cases under [testing](../../.agents/skills/development/testing.md#tests). For a layout change, run `pnpm run evidence` in a [generated project](../../.agents/skills/development/testing.md#scaffold-distribution).
+Select `test_evidence_<case>` cases under [testing](../../.agents/skills/development/testing/running.md). For a layout change, run `pnpm run evidence` in a generated project.

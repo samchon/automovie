@@ -14,4 +14,4 @@ Depend at runtime only on `@automovie/interface`, and keep `three`, React and `n
 
 ## Verify
 
-Put each unit suite beside its source as `<owner>.test.ts` with closed-form expectations, and select the affected paths, as in `pnpm test:unit packages/engine/src/internal/kinematics`. [Primitive testing](../../.agents/skills/motion/primitives/testing.md) · [Testing](../../.agents/skills/development/testing.md)
+Put each unit suite beside its source as `<owner>.test.ts` with closed-form expectations, and select the affected paths, as in `pnpm test:unit packages/engine/src/internal/kinematics`. [Primitive testing](../../.agents/skills/motion/primitives/testing.md) · [Testing](../../.agents/skills/development/testing/SKILL.md)

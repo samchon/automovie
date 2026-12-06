@@ -44,9 +44,13 @@ Tag the public namespace function that returns or registers the action. A privat
 
 Review computed inputs and dynamic paths before asserting delegation.
 
-A template only combines commands, and the unit suites of the internal functions it calls verify every computation. Write no unit test on the public template. Build no whole take or rendered figure to verify it.
+A template only combines primitives and commands, and its primitives' unit tests verify every computation it calls. Verify the template by unit tests on its plan. For representative inputs, assert the primitives and commands it composes, their order, parameters and timing, and its refusals.
 
-Own your templates' tests, legacy tests included, under [legacy tests](primitives/testing.md#legacy-tests).
+A template test asserts no solver property, such as IK accuracy, swivel, curve shape, collision math, release physics or convergence; that test belongs to the primitive. Move any computation the template owns to its own owner, with its own unit test.
+
+Build no whole take or rendered figure in a template test. Scenarios cover the rendered result.
+
+Own your templates' tests under [test ownership](primitives/testing.md#test-ownership).
 
 Check each template on these points under [motion verification](laws/verification.md):
 

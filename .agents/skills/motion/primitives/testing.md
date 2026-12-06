@@ -4,7 +4,7 @@ Primitives carry every responsibility for motion's computation, and the unit sui
 
 ## Unit tests
 
-Write the suites under [unit tests](../../development/testing.md#unit-tests), on typed synthetic or stored inputs. Compute expected values by hand from closed forms or the open-source reference.
+Write the suites under [unit tests](../../development/testing/unit.md), on typed synthetic or stored inputs. Compute expected values by hand from closed forms or the open-source reference.
 
 Test motion on stored prepared bodies, such as polygon men at Human parameters, across the bodies [motion verification](../laws/verification.md#checks-that-can-fail) requires.
 
@@ -12,15 +12,15 @@ Run no simulation in a test or a diagnosis. Build no figure or whole take in a u
 
 Keys fitted apart can take swivels on different admissible arcs. Cover that case: the displayed joint stays within its limits and clear of the body at every frame between the keys.
 
-## Legacy tests
+## Test ownership
 
-Each motion worker owns the tests of its scope, legacy tests included. Migrate them under [migration](../../development/testing.md#migration).
+Each motion worker owns every test in its scope. Rewrite a test that breaks the current rules instead of patching it.
 
 ## Consumers
 
-A primitive change moves the plan of every template that composes it. Run the suites of the internal functions those templates call, and accept the change under [changes that move a plan](../laws/verification.md#changes-that-move-a-plan).
+A primitive change moves the plan of every template that composes it. Run those templates' plan tests, and accept the change under [changes that move a plan](../laws/verification.md#changes-that-move-a-plan).
 
-Give each reader those suites need, such as displayed bones, hand surfaces and colliders, its own internal function and suite.
+Give each reader a template test needs, such as displayed bones, hand surfaces and colliders, a public entry and its own test.
 
 For a reader with a channel demand, verify the requested values against independent expectations. Count reads outside those channels and their dependencies during sampling and require zero.
 
