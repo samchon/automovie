@@ -12,7 +12,7 @@ import { mirrorHumanLimb } from "./mirrorHumanLimb";
 import { mirrorHumanLimbGoal } from "./mirrorHumanLimbGoal";
 import { mirrorHumanPose } from "./mirrorHumanPose";
 import { mirrorHumanSide } from "./mirrorHumanSide";
-import { vclose } from "../../../../../tooling/test-runner/src/support/numeric/vclose";
+import { vclose } from "../../../../../test/src/support/numeric/vclose";
 
 /**
  * `HumanLimbMirror` is a limb's fit seen in the median plane's mirror, so a

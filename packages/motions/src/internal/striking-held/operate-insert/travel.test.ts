@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../../test/src/support/unit";
 import { travel } from "./travel";
 
 test("travels the insert depth in, and back out again when withdrawn", () => {

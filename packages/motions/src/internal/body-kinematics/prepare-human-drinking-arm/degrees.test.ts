@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../../test/src/support/unit";
 import { degrees } from "./degrees";
 
 test("inverts the cosine to degrees at its closed-form angles", () => {

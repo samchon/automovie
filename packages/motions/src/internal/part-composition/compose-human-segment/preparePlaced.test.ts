@@ -5,8 +5,8 @@ import type {
   IAutoMoviePose,
 } from "@automovie/interface";
 
-import { humanFixtureBody } from "../../../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
-import { assert, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { humanFixtureBody } from "../../../../../../test/src/support/motions/humanFixtureBody";
+import { assert, test } from "../../../../../../test/src/support/unit";
 import { AutoMovieMotionHumanBody } from "../../../body/AutoMovieMotionHumanBody";
 import { preparePlaced } from "./preparePlaced";
 

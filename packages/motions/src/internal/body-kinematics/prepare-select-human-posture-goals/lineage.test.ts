@@ -1,7 +1,7 @@
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 
-import { humanFixtureBody } from "../../../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
-import { assert, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { humanFixtureBody } from "../../../../../../test/src/support/motions/humanFixtureBody";
+import { assert, test } from "../../../../../../test/src/support/unit";
 import { lineage } from "./lineage";
 
 test("walks from the bone through each parent link to the rig's root", async () => {

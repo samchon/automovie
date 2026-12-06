@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { addWeightedTrunkSpineAngles } from "./addWeightedTrunkSpineAngles";
 
 test("adds each axis of the turn, scaled by its weight, to the joint's angles", (): void => {

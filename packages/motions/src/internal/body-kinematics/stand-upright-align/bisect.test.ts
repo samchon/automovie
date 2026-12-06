@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../../test/src/support/unit";
 import { bisect } from "./bisect";
 
 test("finds the bracketed crossing of a monotone residual within the range's resolution", () => {

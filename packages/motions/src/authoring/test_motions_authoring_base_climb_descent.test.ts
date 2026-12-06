@@ -27,8 +27,8 @@ import {
 } from "@automovie/motions";
 import { strict as assert } from "node:assert";
 
-import { captureRefusal } from "../../../../tooling/test-runner/src/support/motions/captureRefusal";
-import { humanFixtureBody } from "../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
+import { captureRefusal } from "../../../../test/src/support/motions/captureRefusal";
+import { humanFixtureBody } from "../../../../test/src/support/motions/humanFixtureBody";
 
 /**
  * Descend from the displayed holds of a fixed ladder without an upper landing.

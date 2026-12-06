@@ -10,10 +10,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { indexHumanPerformanceView } from "../../../../../tooling/test-runner/src/support/motions/indexHumanPerformanceView";
-import { preparedMotion } from "../../../../../tooling/test-runner/src/support/motions/preparedMotion";
-import { standingPerformanceState } from "../../../../../tooling/test-runner/src/support/motions/standingPerformanceState";
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { indexHumanPerformanceView } from "../../../../../test/src/support/motions/indexHumanPerformanceView";
+import { preparedMotion } from "../../../../../test/src/support/motions/preparedMotion";
+import { standingPerformanceState } from "../../../../../test/src/support/motions/standingPerformanceState";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { preparePosedHumanFrame } from "../frame-composition/preparePosedHumanFrame";
 import { prepareHumanLimbReference } from "../mobility-aids/crutches/prepareHumanLimbReference";
 import { composeHumanSegment } from "../part-composition/composeHumanSegment";

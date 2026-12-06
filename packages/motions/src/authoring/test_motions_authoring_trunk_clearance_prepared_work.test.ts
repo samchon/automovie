@@ -22,9 +22,9 @@ import {
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { humanFixtureBody } from "../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
-import { motionActionContext } from "../../../../tooling/test-runner/src/support/motions/motionActionContext";
-import { preparedMotion } from "../../../../tooling/test-runner/src/support/motions/preparedMotion";
+import { humanFixtureBody } from "../../../../test/src/support/motions/humanFixtureBody";
+import { motionActionContext } from "../../../../test/src/support/motions/motionActionContext";
+import { preparedMotion } from "../../../../test/src/support/motions/preparedMotion";
 
 /**
  * Fit head contact and clearance at preparation keys.

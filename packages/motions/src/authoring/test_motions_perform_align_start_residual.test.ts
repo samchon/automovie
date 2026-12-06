@@ -15,8 +15,8 @@ import { TestValidator } from "@nestia/e2e";
 import {
   HUMAN_SCHEDULE_CUT_TOLERANCE,
 } from "../internal/performance-schedule/HUMAN_SCHEDULE_CUT_TOLERANCE";
-import { humanFixtureBody } from "../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
-import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
+import { humanFixtureBody } from "../../../../test/src/support/motions/humanFixtureBody";
+import { nclose } from "../../../../test/src/support/numeric/nclose";
 
 /**
  * An action synced by its own named instant uses a plan at the accepted start.

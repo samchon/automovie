@@ -2,7 +2,7 @@ import type { IAutoMovieQuaternion } from "@automovie/interface";
 
 import { liftStrikingFootPoint } from "./liftStrikingFootPoint";
 
-import { assert, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../../test/src/support/unit";
 
 const FLAT: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
 const POINTED: IAutoMovieQuaternion = { x: Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 };

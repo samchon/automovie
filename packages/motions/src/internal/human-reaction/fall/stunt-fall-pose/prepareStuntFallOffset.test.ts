@@ -1,7 +1,7 @@
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 
-import { motionHumanBody } from "../../../../../../../tooling/test-runner/src/support/human/motionHumanBody";
-import { assert, test } from "../../../../../../../tooling/test-runner/src/support/unit";
+import { motionHumanBody } from "../../../../../../../test/src/support/human/motionHumanBody";
+import { assert, test } from "../../../../../../../test/src/support/unit";
 import { preparePoseBones } from "../../../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../../body-kinematics/prepareResolveHumanPosture";
 import { prepareStandPosture } from "../../../locomotion/prepareStandPosture";

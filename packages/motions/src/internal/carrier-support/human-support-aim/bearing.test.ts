@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { bearing } from "./bearing";
 
 const FROM: IAutoMovieVector3 = { x: 1, y: 0.5, z: -2 };

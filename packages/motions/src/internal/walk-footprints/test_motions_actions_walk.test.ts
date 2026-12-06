@@ -61,9 +61,9 @@ import {
   walkTempoStrikes,
 } from "../walk-tempo/walkTempoStrikes";
 import { prepareReadPreparedVector } from "../prepared-track-sampling/prepareReadPreparedVector";
-import { humanFixtureBody } from "../../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
-import { nclose } from "../../../../../tooling/test-runner/src/support/numeric/nclose";
-import { vclose } from "../../../../../tooling/test-runner/src/support/numeric/vclose";
+import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
+import { nclose } from "../../../../../test/src/support/numeric/nclose";
+import { vclose } from "../../../../../test/src/support/numeric/vclose";
 
 namespace part_walk_turn {
   /** Rounding of a few cubic products, degrees. */

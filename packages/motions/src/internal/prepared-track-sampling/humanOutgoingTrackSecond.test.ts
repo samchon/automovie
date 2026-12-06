@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { humanOutgoingTrackSecond } from "./humanOutgoingTrackSecond";
 
 test("reads a track ending at the time just before its end", () => {

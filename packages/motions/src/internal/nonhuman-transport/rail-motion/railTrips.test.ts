@@ -1,7 +1,7 @@
 import { AutoMovieEngineMotionPath } from "@automovie/engine";
 import type { IAutoMovieEntity, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
 
 import type { AutoMovieMotionRail } from "../../../entity/AutoMovieMotionRail";
 import { cableCar } from "./cableCar";

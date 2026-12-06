@@ -1,5 +1,5 @@
 import { STAND_UPRIGHT_LOW } from "../../locomotion/STAND_UPRIGHT_LOW";
-import { assert, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../../test/src/support/unit";
 import { minimum } from "./minimum";
 
 test("locates a bracketed unimodal minimum within the alignment's step", () => {

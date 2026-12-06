@@ -12,8 +12,8 @@ import type {
 import assert from "node:assert/strict";
 import { before, describe, test } from "node:test";
 
-import { humanFixtureBody } from "../../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
-import { motionActionContext } from "../../../../../tooling/test-runner/src/support/motions/motionActionContext";
+import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
+import { motionActionContext } from "../../../../../test/src/support/motions/motionActionContext";
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";

@@ -4,8 +4,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanFixtureBody } from "../../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { offset } from "./seated/offset";
 import { prepareSocket } from "./seated/prepareSocket";
 import { prepareSeatedRoot } from "./prepareSeatedRoot";

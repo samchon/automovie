@@ -1,6 +1,6 @@
 import { hangHoldPart } from "./hangHoldPart";
 
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 
 test("maps each effector and side to its support part", () => {
   for (const side of ["left", "right"] as const) {

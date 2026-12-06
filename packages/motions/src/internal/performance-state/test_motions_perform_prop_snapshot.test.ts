@@ -15,7 +15,7 @@ import {
   prepareHumanPerformancePropSnapshot,
 } from "./prepareHumanPerformancePropSnapshot";
 import { prepareHumanPropSite } from "../object-articulation/prepareHumanPropSite";
-import { testAffordance } from "../../../../../tooling/test-runner/src/support/motions/testAffordance";
+import { testAffordance } from "../../../../../test/src/support/motions/testAffordance";
 
 /** The neutral rotation, exact in binary64. */
 const NEUTRAL: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };

@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../../test/src/support/unit";
 import { LEFT_ARM } from "./LEFT_ARM";
 import { LEFT_LEG } from "./LEFT_LEG";
 import type { Target } from "./Target";

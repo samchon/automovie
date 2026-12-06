@@ -24,11 +24,11 @@ import {
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { drivenCarrierFixture } from "../../../../tooling/test-runner/src/support/motions/fixtures/drivenCarrierFixture";
-import { humanFixtureBody } from "../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
-import { motionActionContext } from "../../../../tooling/test-runner/src/support/motions/motionActionContext";
-import { qclose } from "../../../../tooling/test-runner/src/support/numeric/qclose";
-import { vclose } from "../../../../tooling/test-runner/src/support/numeric/vclose";
+import { drivenCarrierFixture } from "../../../../test/src/support/motions/fixtures/drivenCarrierFixture";
+import { humanFixtureBody } from "../../../../test/src/support/motions/humanFixtureBody";
+import { motionActionContext } from "../../../../test/src/support/motions/motionActionContext";
+import { qclose } from "../../../../test/src/support/numeric/qclose";
+import { vclose } from "../../../../test/src/support/numeric/vclose";
 
 /**
  * Drive a carrier from the same action's moving base root.

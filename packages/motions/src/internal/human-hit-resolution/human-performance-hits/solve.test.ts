@@ -16,9 +16,9 @@ import {
   AutoMovieMotionHumanPhases,
 } from "@automovie/motions";
 
-import { humanFixtureBody } from "../../../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
-import { indexHumanPerformanceView } from "../../../../../../tooling/test-runner/src/support/motions/indexHumanPerformanceView";
-import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { humanFixtureBody } from "../../../../../../test/src/support/motions/humanFixtureBody";
+import { indexHumanPerformanceView } from "../../../../../../test/src/support/motions/indexHumanPerformanceView";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { HumanPerformanceState } from "../../performance-state/HumanPerformanceState";
 import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
 import { solve } from "./solve";

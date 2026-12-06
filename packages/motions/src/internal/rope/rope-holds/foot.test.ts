@@ -3,7 +3,7 @@ import type { IAutoMovieMotionHumanBase } from "@automovie/interface";
 import type { IStep } from "./IStep";
 import { foot } from "./foot";
 
-import { assert, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../../test/src/support/unit";
 
 function hold(type: "hand" | "foot", side: "left" | "right", site: string): IAutoMovieMotionHumanBase.IHold {
   return { effector: { type, side }, target: { type: "site", entity: "rope", site } };

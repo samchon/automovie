@@ -6,8 +6,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanFixtureBody } from "../../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";
 import { diveFootRoll } from "./diveFootRoll";
 

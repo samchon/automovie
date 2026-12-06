@@ -13,9 +13,9 @@ import { TestValidator } from "@nestia/e2e";
 
 import { AutoMovieMotionHumanPhases } from "./AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanTrace } from "./AutoMovieMotionHumanTrace";
-import { captureRefusal } from "../../../../tooling/test-runner/src/support/motions/captureRefusal";
-import { humanFixtureBody } from "../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
-import { motionActionContext } from "../../../../tooling/test-runner/src/support/motions/motionActionContext";
+import { captureRefusal } from "../../../../test/src/support/motions/captureRefusal";
+import { humanFixtureBody } from "../../../../test/src/support/motions/humanFixtureBody";
+import { motionActionContext } from "../../../../test/src/support/motions/motionActionContext";
 import { resolve as humanSkillResolve } from "../internal/striking-timing/human-skill/resolve";
 import { stream as humanSkillStream } from "../internal/striking-timing/human-skill/stream";
 

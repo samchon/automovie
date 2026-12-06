@@ -33,10 +33,10 @@ import {
 } from "@automovie/motions";
 import assert from "node:assert/strict";
 
-import { humanFixtureBody } from "../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
-import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
-import { qclose } from "../../../../tooling/test-runner/src/support/numeric/qclose";
-import { vclose } from "../../../../tooling/test-runner/src/support/numeric/vclose";
+import { humanFixtureBody } from "../../../../test/src/support/motions/humanFixtureBody";
+import { nclose } from "../../../../test/src/support/numeric/nclose";
+import { qclose } from "../../../../test/src/support/numeric/qclose";
+import { vclose } from "../../../../test/src/support/numeric/vclose";
 
 /**
  * A seated wearer threads the full foot into one independently held cloth sock.

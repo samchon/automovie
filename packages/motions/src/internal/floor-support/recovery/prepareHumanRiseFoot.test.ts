@@ -1,8 +1,8 @@
 import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanFoot, IAutoMovieMotionHumanRise } from "@automovie/interface";
 
-import { humanFixtureBody } from "../../../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
-import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { humanFixtureBody } from "../../../../../../test/src/support/motions/humanFixtureBody";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { prepareHumanFootPoint } from "../../dance-choreography/prepareHumanFootPoint";
 import { footAttitude } from "../../foot/footAttitude";
 import { prepareHumanRiseFoot } from "./prepareHumanRiseFoot";

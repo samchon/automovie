@@ -1,7 +1,7 @@
 import { prepareScatter } from "./prepareScatter";
 
-import { motionActionContext } from "../../../../../../tooling/test-runner/src/support/motions/motionActionContext";
-import { assert, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { motionActionContext } from "../../../../../../test/src/support/motions/motionActionContext";
+import { assert, test } from "../../../../../../test/src/support/unit";
 
 test("scatters in proportion to the distance and against the duration", () => {
   const scatter = prepareScatter(motionActionContext.skill(0.5, "unit"));

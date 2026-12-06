@@ -21,10 +21,10 @@ import {
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { humanFixtureBody } from "../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
-import { motionActionContext } from "../../../../tooling/test-runner/src/support/motions/motionActionContext";
-import { qclose } from "../../../../tooling/test-runner/src/support/numeric/qclose";
-import { vclose } from "../../../../tooling/test-runner/src/support/numeric/vclose";
+import { humanFixtureBody } from "../../../../test/src/support/motions/humanFixtureBody";
+import { motionActionContext } from "../../../../test/src/support/motions/motionActionContext";
+import { qclose } from "../../../../test/src/support/numeric/qclose";
+import { vclose } from "../../../../test/src/support/numeric/vclose";
 
 /**
  * Reads a held prop's grip offset and contact window through custody commands.

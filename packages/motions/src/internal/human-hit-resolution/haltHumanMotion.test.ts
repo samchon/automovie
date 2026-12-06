@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanPrepared, IAutoMovieMotionWeaponContact } from "@automovie/interface";
 
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { haltHumanMotion } from "./haltHumanMotion";
 
 const contacts = [{ time: 0.4 }] as unknown as readonly IAutoMovieMotionWeaponContact[];

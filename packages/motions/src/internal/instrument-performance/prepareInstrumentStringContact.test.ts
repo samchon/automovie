@@ -3,8 +3,8 @@ import type { IAutoMovieAffordance } from "@automovie/interface";
 import { prepareInstrumentStringContact } from "./prepareInstrumentStringContact";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { testAffordance } from "../../../../../tooling/test-runner/src/support/motions/testAffordance";
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { testAffordance } from "../../../../../test/src/support/motions/testAffordance";
+import { assert, test } from "../../../../../test/src/support/unit";
 
 const LENGTH: number = 0.65;
 const STRING: IAutoMovieAffordance = testAffordance("string1", "bar", { x: 0, y: 0, z: 0 }, undefined, { length: LENGTH });

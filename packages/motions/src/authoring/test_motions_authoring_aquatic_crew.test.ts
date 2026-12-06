@@ -19,12 +19,12 @@ import {
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { captureRefusal } from "../../../../tooling/test-runner/src/support/motions/captureRefusal";
-import { humanFixtureBody } from "../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
-import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
-import { qclose } from "../../../../tooling/test-runner/src/support/numeric/qclose";
-import { vclose } from "../../../../tooling/test-runner/src/support/numeric/vclose";
-import { vehicleEntities } from "../../../../tooling/test-runner/src/support/motions/vehicleEntities";
+import { captureRefusal } from "../../../../test/src/support/motions/captureRefusal";
+import { humanFixtureBody } from "../../../../test/src/support/motions/humanFixtureBody";
+import { nclose } from "../../../../test/src/support/numeric/nclose";
+import { qclose } from "../../../../test/src/support/numeric/qclose";
+import { vclose } from "../../../../test/src/support/numeric/vclose";
+import { vehicleEntities } from "../../../../test/src/support/motions/vehicleEntities";
 
 /**
  * Binds two named stations to the same placed distance-driven scull stroke.

@@ -1,8 +1,8 @@
 import type { IAutoMovieMotionHumanBody } from "@automovie/interface";
 
-import { humanFixtureBody } from "../../../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
-import { nclose } from "../../../../../../tooling/test-runner/src/support/numeric/nclose";
-import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { humanFixtureBody } from "../../../../../../test/src/support/motions/humanFixtureBody";
+import { nclose } from "../../../../../../test/src/support/numeric/nclose";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
 
 import { POINT_REACH } from "./POINT_REACH";
 import { pointingReach } from "./pointingReach";

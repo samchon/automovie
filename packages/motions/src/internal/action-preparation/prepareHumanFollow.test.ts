@@ -12,9 +12,9 @@ import type {
 import assert from "node:assert/strict";
 import { before, test } from "node:test";
 
-import { humanFixtureBody } from "../../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
-import { motionActionContext } from "../../../../../tooling/test-runner/src/support/motions/motionActionContext";
-import { preparedMotion } from "../../../../../tooling/test-runner/src/support/motions/preparedMotion";
+import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
+import { motionActionContext } from "../../../../../test/src/support/motions/motionActionContext";
+import { preparedMotion } from "../../../../../test/src/support/motions/preparedMotion";
 import { AutoMovieMotionHumanEvaluator } from "../../perform/AutoMovieMotionHumanEvaluator";
 import { AutoMovieMotionHumanPosture } from "../../posture/AutoMovieMotionHumanPosture";
 import { prepareHumanFollow } from "./prepareHumanFollow";

@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanCarried } from "@automovie/interface";
 
-import { assert, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../../test/src/support/unit";
 import { prepareHumanCarriedCouplingPoseKey } from "./prepareHumanCarriedCouplingPoseKey";
 
 const row = { turn: 30, pitch: 10, legs: [80, 90, 5], arms: [[20, 30, 70], null] } as unknown as IAutoMovieMotionHumanCarried.IRow;

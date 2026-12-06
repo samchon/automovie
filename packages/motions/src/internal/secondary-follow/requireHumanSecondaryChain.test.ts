@@ -2,7 +2,7 @@ import type { IAutoMovieBone, IAutoMovieMotionHumanBody } from "@automovie/inter
 import assert from "node:assert/strict";
 import { before, test } from "node:test";
 
-import { humanFixtureBody } from "../../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
+import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { requireHumanSecondaryChain } from "./requireHumanSecondaryChain";
 

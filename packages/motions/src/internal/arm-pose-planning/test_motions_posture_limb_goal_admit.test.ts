@@ -13,7 +13,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { prepareApplyHumanLimbFit } from "../limb-chain-placement/prepareApplyHumanLimbFit";
 import { prepareFitHumanLimb } from "./prepareFitHumanLimb";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
-import { humanFixtureBody } from "../../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
+import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
 
 /**
  * A limb goal that misses a required field, or places the limb by a number that

@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { composeHumanGripRotation } from "./composeHumanGripRotation";
 
 test("composes the hand's rotation before the offset's and renormalizes", () => {

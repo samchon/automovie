@@ -1,8 +1,8 @@
 import { AutoMovieEngineGravity, AutoMovieEngineKinematics } from "@automovie/engine";
 import type { IAutoMovieMotionHumanBody } from "@automovie/interface";
 
-import { motionHumanBody } from "../../../../../../../tooling/test-runner/src/support/human/motionHumanBody";
-import { assert, test } from "../../../../../../../tooling/test-runner/src/support/unit";
+import { motionHumanBody } from "../../../../../../../test/src/support/human/motionHumanBody";
+import { assert, test } from "../../../../../../../test/src/support/unit";
 import { readStaggerPendulumFrequency } from "./readStaggerPendulumFrequency";
 
 test("is the inverted-pendulum frequency sqrt(g / l) of the body's pendulum", () => {

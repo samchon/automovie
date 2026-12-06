@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { prepareHumanJointTrack } from "./prepareHumanJointTrack";
 
 test("keeps the bone and blend and prepares the angles as one vector quintic", () => {

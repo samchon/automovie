@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../../../../test/src/support/unit";
 import { prepareSwungAt } from "./prepareSwungAt";
 
 const step = { start: 1, land: 1.5 } as Parameters<typeof prepareSwungAt>[2];

@@ -18,7 +18,7 @@ import {
 import {
   prepareHumanObjectSettlement,
 } from "./prepareHumanObjectSettlement";
-import { drivenDoorState } from "../../../../../tooling/test-runner/src/support/motions/drivenDoorState";
+import { drivenDoorState } from "../../../../../test/src/support/motions/drivenDoorState";
 
 /**
  * `HumanPerformanceObject` collects a prop's writers, reads its state, poses

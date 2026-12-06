@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanColliders, IAutoMovieVector3 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { pointLinkTip } from "./pointLinkTip";
 
 describe("pointLinkTip", () => {

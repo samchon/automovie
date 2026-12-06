@@ -30,12 +30,12 @@ import {
 import { TestValidator } from "@nestia/e2e";
 import assert from "node:assert/strict";
 
-import { drivenCarrierFixture } from "../../../../tooling/test-runner/src/support/motions/fixtures/drivenCarrierFixture";
-import { humanFixtureBody } from "../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
-import { motionActionContext } from "../../../../tooling/test-runner/src/support/motions/motionActionContext";
-import { preparedMotion } from "../../../../tooling/test-runner/src/support/motions/preparedMotion";
-import { qclose } from "../../../../tooling/test-runner/src/support/numeric/qclose";
-import { vclose } from "../../../../tooling/test-runner/src/support/numeric/vclose";
+import { drivenCarrierFixture } from "../../../../test/src/support/motions/fixtures/drivenCarrierFixture";
+import { humanFixtureBody } from "../../../../test/src/support/motions/humanFixtureBody";
+import { motionActionContext } from "../../../../test/src/support/motions/motionActionContext";
+import { preparedMotion } from "../../../../test/src/support/motions/preparedMotion";
+import { qclose } from "../../../../test/src/support/numeric/qclose";
+import { vclose } from "../../../../test/src/support/numeric/vclose";
 
 /**
  * A hand that closes during a shared path keeps the prop after the path ends.

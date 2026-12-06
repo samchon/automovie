@@ -6,10 +6,10 @@ import type {
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 
-import { motionHumanFrame } from "../../../../tooling/test-runner/src/support/motions/motionHumanFrame";
-import { motionHumanLaw } from "../../../../tooling/test-runner/src/support/motions/motionHumanLaw";
-import { motionHumanLawCovering } from "../../../../tooling/test-runner/src/support/motions/motionHumanLawCovering";
-import { motionHumanRepeat } from "../../../../tooling/test-runner/src/support/motions/motionHumanRepeat";
+import { motionHumanFrame } from "../../../../test/src/support/motions/motionHumanFrame";
+import { motionHumanLaw } from "../../../../test/src/support/motions/motionHumanLaw";
+import { motionHumanLawCovering } from "../../../../test/src/support/motions/motionHumanLawCovering";
+import { motionHumanRepeat } from "../../../../test/src/support/motions/motionHumanRepeat";
 
 /**
  * Repeatability checks admit finite displays, ignore quaternion sign and reject

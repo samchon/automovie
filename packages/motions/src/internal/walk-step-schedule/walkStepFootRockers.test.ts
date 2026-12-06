@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanFoot } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { HumanFootRotation } from "../foot-support/HumanFootRotation";
 import { WALK_FOOT_STANCE_RISE } from "../walk-foot-contacts/WALK_FOOT_STANCE_RISE";
 import type { IWalkStepFootStep } from "./IWalkStepFootStep";

@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanObjectPlacementSelection } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { admitHumanObjectPlacement } from "./admitHumanObjectPlacement";
 
 describe("admitHumanObjectPlacement", () => {

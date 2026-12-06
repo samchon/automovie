@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../../test/src/support/unit";
 import { humanSupportContactsOn } from "./humanSupportContactsOn";
 
 test("bears the part on the support, naming an inset only when it has one", () => {

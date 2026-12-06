@@ -6,8 +6,8 @@ import { AutoMovieMotionHumanRefusal } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
 import { operateLongInsertTrajectory } from "../operateLongInsertTrajectory";
-import { nclose } from "../../../../../../../tooling/test-runner/src/support/numeric/nclose";
-import { vclose } from "../../../../../../../tooling/test-runner/src/support/numeric/vclose";
+import { nclose } from "../../../../../../../test/src/support/numeric/nclose";
+import { vclose } from "../../../../../../../test/src/support/numeric/vclose";
 import type { IProps as IOperateLongInsertTrajectoryProps } from "./IProps";
 import type { IResult as IOperateLongInsertTrajectoryResult } from "./IResult";
 import type { ISegment as IOperateLongInsertTrajectorySegment } from "./ISegment";

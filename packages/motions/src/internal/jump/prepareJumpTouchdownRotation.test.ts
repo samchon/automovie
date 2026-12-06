@@ -1,7 +1,7 @@
 import type { IAutoMovieMotionHumanBody, IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
 
-import { humanFixtureBody } from "../../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_MOTION_AUDIT_LIMITS } from "../human-motion-verdict/HUMAN_MOTION_AUDIT_LIMITS";
 import { prepareJumpLanding } from "./prepareJumpLanding";

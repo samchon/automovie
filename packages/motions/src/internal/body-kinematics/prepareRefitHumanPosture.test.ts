@@ -13,7 +13,7 @@ import type {
   IAutoMovieSwivelSeed,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 
 import {
   prepareStandPosture,
@@ -23,7 +23,7 @@ import { prepareHumanFootSockets } from "../foot-support/prepareHumanFootSockets
 import { preparePoseBones } from "./preparePoseBones";
 import { prepareRefitHumanPosture } from "./prepareRefitHumanPosture";
 import { prepareResolveHumanPosture } from "./prepareResolveHumanPosture";
-import { humanFixtureBody } from "../../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
+import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
 
 /*
  * A leg goal that carries its planned seed keeps the ball of the foot on its

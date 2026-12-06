@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../../../test/src/support/unit";
 import { refusal } from "./refusal";
 
 test("refuses unreachable seat or back material as reach on its axis, with the axis's own reason and fix", () => {

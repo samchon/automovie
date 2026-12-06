@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { graspPlacement } from "./graspPlacement";
 
 test("prefers the grasp nearest the declared one by a hundredth per degree", () => {

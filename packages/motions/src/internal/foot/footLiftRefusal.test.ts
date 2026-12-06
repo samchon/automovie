@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { footLiftRefusal } from "./footLiftRefusal";
 
 test("refuses a heel lift as reach on the lift axis, with the feasible range only when known", () => {

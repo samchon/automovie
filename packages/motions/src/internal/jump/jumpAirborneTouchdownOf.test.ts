@@ -1,6 +1,6 @@
 import type { IAutoMovieHumanPostureRotation } from "@automovie/interface";
 
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { jumpAirborneTouchdownOf } from "./jumpAirborneTouchdownOf";
 
 const ABOUT = { x: 0, y: 1, z: 0 };

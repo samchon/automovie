@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanAuditTiming } from "@automovie/interface";
 
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { readHumanAuditEventTime } from "./readHumanAuditEventTime";
 
 /** A 2 s wave from 1 s with `ready` at a quarter and `relax` at three quarters. */

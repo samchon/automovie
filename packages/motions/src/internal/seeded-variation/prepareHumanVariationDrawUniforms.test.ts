@@ -1,6 +1,6 @@
 import type { IAutoMovieRandom } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { prepareHumanVariationDrawUniforms } from "./prepareHumanVariationDrawUniforms";
 
 /** A random source whose c-th float is fixed. */

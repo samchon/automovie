@@ -6,10 +6,10 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieMotionHumanGrip } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { humanFixtureBody } from "../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
-import { motionActionContext } from "../../../../tooling/test-runner/src/support/motions/motionActionContext";
-import { pickUpBottle } from "../../../../tooling/test-runner/src/support/motions/pickUpBottle";
-import { GripGeometryFixture } from "../../../../tooling/test-runner/src/support/motions/authoring/internal/GripGeometryFixture";
+import { humanFixtureBody } from "../../../../test/src/support/motions/humanFixtureBody";
+import { motionActionContext } from "../../../../test/src/support/motions/motionActionContext";
+import { pickUpBottle } from "../../../../test/src/support/motions/pickUpBottle";
+import { GripGeometryFixture } from "../../../../test/src/support/motions/authoring/internal/GripGeometryFixture";
 
 /**
  * A round capsule uses its closure fit on the actual shaft throughout hold.

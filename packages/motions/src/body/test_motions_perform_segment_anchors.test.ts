@@ -24,11 +24,11 @@ import { settleHumanSegments } from "../internal/limb-swivel/settleHumanSegments
 import { prepareHumanLimbAt } from "../internal/limb-chain-placement/prepareHumanLimbAt";
 import { prepareHumanLimbReference } from "../internal/mobility-aids/crutches/prepareHumanLimbReference";
 import { prepareReadHumanLimbSeed } from "../internal/body-kinematics/prepareReadHumanLimbSeed";
-import { humanFixture } from "../../../../tooling/test-runner/src/support/human/fixtures/humanFixture";
-import { standingPerformanceState } from "../../../../tooling/test-runner/src/support/motions/standingPerformanceState";
-import { indexHumanPerformanceView } from "../../../../tooling/test-runner/src/support/motions/indexHumanPerformanceView";
-import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
-import { preparedMotion } from "../../../../tooling/test-runner/src/support/motions/preparedMotion";
+import { humanFixture } from "../../../../test/src/support/human/fixtures/humanFixture";
+import { standingPerformanceState } from "../../../../test/src/support/motions/standingPerformanceState";
+import { indexHumanPerformanceView } from "../../../../test/src/support/motions/indexHumanPerformanceView";
+import { nclose } from "../../../../test/src/support/numeric/nclose";
+import { preparedMotion } from "../../../../test/src/support/motions/preparedMotion";
 import { FADE as HUMAN_SEGMENT_CLOCK_FADE } from "../internal/action-placement/human-segment-clock/FADE";
 
 /** Film seconds of the two anchors and the switch between the two holds. */

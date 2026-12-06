@@ -2,7 +2,7 @@ import { TestValidator } from "@nestia/e2e";
 
 import type { IMinimizeHumanBrentMinimum } from "./IMinimizeHumanBrentMinimum";
 import { prepareMinimizeHumanBrent } from "./prepareMinimizeHumanBrent";
-import { nclose } from "../../../../../tooling/test-runner/src/support/numeric/nclose";
+import { nclose } from "../../../../../test/src/support/numeric/nclose";
 
 /**
  * `prepareMinimizeHumanBrent` prepares Brent's `localmin` (Brent 1973, ch. 5).

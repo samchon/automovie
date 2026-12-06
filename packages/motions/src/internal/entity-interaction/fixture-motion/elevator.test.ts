@@ -2,7 +2,7 @@ import type { IAutoMovieMotionEntityPlan, IAutoMovieMotionFixture } from "@autom
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
-import { fixtureEntities } from "../../../../../../tooling/test-runner/src/support/motions/fixtureEntities";
+import { fixtureEntities } from "../../../../../../test/src/support/motions/fixtureEntities";
 import { elevator } from "./elevator";
 
 describe("elevator", () => {

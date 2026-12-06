@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { prepareHumanQuadraticSubstitute } from "./prepareHumanQuadraticSubstitute";
 
 test("solves a diagonal factor by dividing by the squared diagonal", () => {

@@ -23,11 +23,11 @@ import {
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { humanFixture } from "../../../../tooling/test-runner/src/support/human/fixtures/humanFixture";
-import { humanFixtureBody } from "../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
-import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
-import { preparedCurve } from "../../../../tooling/test-runner/src/support/motions/preparedCurve";
-import { preparedMotion } from "../../../../tooling/test-runner/src/support/motions/preparedMotion";
+import { humanFixture } from "../../../../test/src/support/human/fixtures/humanFixture";
+import { humanFixtureBody } from "../../../../test/src/support/motions/humanFixtureBody";
+import { nclose } from "../../../../test/src/support/numeric/nclose";
+import { preparedCurve } from "../../../../test/src/support/motions/preparedCurve";
+import { preparedMotion } from "../../../../test/src/support/motions/preparedMotion";
 
 /**
  * `AutoMovieMotionHumanEvaluator.prepareRead` closes limbs on their frames and aims

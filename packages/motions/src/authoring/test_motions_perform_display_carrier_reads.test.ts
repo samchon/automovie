@@ -23,9 +23,9 @@ import {
 } from "@automovie/motions";
 import assert from "node:assert/strict";
 
-import { humanFixtureBody } from "../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
-import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
-import { vclose } from "../../../../tooling/test-runner/src/support/numeric/vclose";
+import { humanFixtureBody } from "../../../../test/src/support/motions/humanFixtureBody";
+import { nclose } from "../../../../test/src/support/numeric/nclose";
+import { vclose } from "../../../../test/src/support/numeric/vclose";
 
 /**
  * One authored pose supplies a display batch and all of its worn props.

@@ -11,8 +11,8 @@ import { planMotionCaptureInstants } from "../../internal/capture/planMotionCapt
 import type { IMotionCaptureCase } from "./IMotionCaptureCase";
 import type { IMotionCaptureProps } from "./IMotionCaptureProps";
 import { planMotionCaptureProps } from "./planMotionCaptureProps";
-import type { IHumanFixture } from "../../../../../tooling/test-runner/src/support/engine/fixtures/IHumanFixture";
-import { humanFixture } from "../../../../../tooling/test-runner/src/support/human/fixtures/humanFixture";
+import type { IHumanFixture } from "../../../../../test/src/support/engine/fixtures/IHumanFixture";
+import { humanFixture } from "../../../../../test/src/support/human/fixtures/humanFixture";
 
 /**
  * The motion capture harness: a case's playback props, its drawn instants and

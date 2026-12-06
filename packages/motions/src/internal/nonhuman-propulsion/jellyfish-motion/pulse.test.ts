@@ -2,12 +2,12 @@ import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type { IAutoMovieMotionFrameSample } from "@automovie/interface";
 import type { AutoMovieMotionJellyfish } from "../../../entity/AutoMovieMotionJellyfish";
 import type { AutoMovieMotionSquid } from "../../../entity/AutoMovieMotionSquid";
-import { nclose } from "../../../../../../tooling/test-runner/src/support/numeric/nclose";
-import { qclose } from "../../../../../../tooling/test-runner/src/support/numeric/qclose";
-import { vclose } from "../../../../../../tooling/test-runner/src/support/numeric/vclose";
+import { nclose } from "../../../../../../test/src/support/numeric/nclose";
+import { qclose } from "../../../../../../test/src/support/numeric/qclose";
+import { vclose } from "../../../../../../test/src/support/numeric/vclose";
 import { pulse as jellyfishPulse } from "./pulse";
 import { jet as squidJet } from "../squid-motion/jet";
-import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
 
 /** Assert a condition, naming the check. */
 function predicate(title: string, condition: boolean): void {

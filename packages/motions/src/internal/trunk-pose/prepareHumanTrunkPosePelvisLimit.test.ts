@@ -1,9 +1,9 @@
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { humanFixtureBody } from "../../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
-import { nclose } from "../../../../../tooling/test-runner/src/support/numeric/nclose";
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
+import { nclose } from "../../../../../test/src/support/numeric/nclose";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { HUMAN_TRUNK_POSE_HIP_FLEXION } from "./HUMAN_TRUNK_POSE_HIP_FLEXION";
 import { prepareHumanTrunkPosePelvisLimit } from "./prepareHumanTrunkPosePelvisLimit";
 

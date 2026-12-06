@@ -14,8 +14,8 @@ import { everydayGestureSwings } from "./everydayGestureSwings";
 import { everydayPostureCaseObstacle } from "./everydayPostureCaseObstacle";
 import { everydayTypeCaseBoard } from "./everydayTypeCaseBoard";
 import { everydayVerdicts } from "./everydayVerdicts";
-import { nclose } from "../../../../../../tooling/test-runner/src/support/numeric/nclose";
-import { vclose } from "../../../../../../tooling/test-runner/src/support/numeric/vclose";
+import { nclose } from "../../../../../../test/src/support/numeric/nclose";
+import { vclose } from "../../../../../../test/src/support/numeric/vclose";
 
 /**
  * The everyday capture families' own staging and verdicts.

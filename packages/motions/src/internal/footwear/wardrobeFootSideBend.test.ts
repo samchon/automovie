@@ -1,4 +1,4 @@
-import { assert, describe, it } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, it } from "../../../../../test/src/support/unit";
 import { WARDROBE_FOOT_BISECTIONS } from "./WARDROBE_FOOT_BISECTIONS";
 import { wardrobeFootSideBend } from "./wardrobeFootSideBend";
 

@@ -1,6 +1,6 @@
 import { prepareMartialArtStanceTurn } from "./prepareMartialArtStanceTurn";
 
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 
 test("scales the opening turn plus the recovering share by the open ratio", () => {
   const turn = prepareMartialArtStanceTurn({ turn: [30, -10] }, "right");

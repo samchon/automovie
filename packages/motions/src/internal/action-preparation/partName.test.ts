@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { partName } from "./partName";
 
 test("names the first part the base and every later one by its index among the parts", () => {

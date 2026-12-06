@@ -10,9 +10,9 @@ import type {
 import { AutoMovieMotionHumanStep } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { humanFixtureBody } from "../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
-import { motionActionContext } from "../../../../tooling/test-runner/src/support/motions/motionActionContext";
-import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
+import { humanFixtureBody } from "../../../../test/src/support/motions/humanFixtureBody";
+import { motionActionContext } from "../../../../test/src/support/motions/motionActionContext";
+import { nclose } from "../../../../test/src/support/numeric/nclose";
 
 /**
  * Called steps close on the first heel strike after the station arrives.

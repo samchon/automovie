@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { assert, test } from "../../../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../../../test/src/support/unit";
 import { prepareStaggerSwingBowNeed } from "./prepareStaggerSwingBowNeed";
 
 /** A 0.1 m by 0.25 m sole outline centred at x, z, long along +z. */

@@ -4,10 +4,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { auditStanceMotion } from "../../../../../tooling/test-runner/src/support/motions/auditStanceMotion";
-import { humanFixtureBody } from "../../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
-import { nclose } from "../../../../../tooling/test-runner/src/support/numeric/nclose";
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { auditStanceMotion } from "../../../../../test/src/support/motions/auditStanceMotion";
+import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
+import { nclose } from "../../../../../test/src/support/numeric/nclose";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { HUMAN_AUDIT_PLANT_SPEED } from "./HUMAN_AUDIT_PLANT_SPEED";
 import { measureHumanAuditFootContact } from "./measureHumanAuditFootContact";
 import { prepareHumanAuditHeldSole } from "./prepareHumanAuditHeldSole";

@@ -19,7 +19,7 @@ import {
 } from "../human-performance-reading/prepareHumanPerformanceBones";
 import { prepareSolveHumanGoals } from "./prepareSolveHumanGoals";
 import { prepareReadHumanLimbSeed } from "../body-kinematics/prepareReadHumanLimbSeed";
-import { standingPerformanceState } from "../../../../../tooling/test-runner/src/support/motions/standingPerformanceState";
+import { standingPerformanceState } from "../../../../../test/src/support/motions/standingPerformanceState";
 
 /**
  * A leg's prepared continuation seed is read only when that leg has a goal.

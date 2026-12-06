@@ -24,9 +24,9 @@ import {
 } from "@automovie/motions";
 import assert from "node:assert/strict";
 
-import { humanFixtureBody } from "../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
-import { stockCourtBall } from "../../../../tooling/test-runner/src/support/motions/stockCourtBall";
-import { vclose } from "../../../../tooling/test-runner/src/support/numeric/vclose";
+import { humanFixtureBody } from "../../../../test/src/support/motions/humanFixtureBody";
+import { stockCourtBall } from "../../../../test/src/support/motions/stockCourtBall";
+import { vclose } from "../../../../test/src/support/numeric/vclose";
 
 /**
  * Carry each rebound endpoint into the next push and aim the last release

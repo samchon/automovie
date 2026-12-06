@@ -7,7 +7,7 @@ import { TestValidator } from "@nestia/e2e";
 import {
   HumanPerformanceSoftBudget,
 } from "./HumanPerformanceSoftBudget";
-import { softPanel } from "../../../../../tooling/test-runner/src/support/engine/softPanel";
+import { softPanel } from "../../../../../test/src/support/engine/softPanel";
 
 /**
  * `HumanPerformanceSoftBudget` counts the native soft steps a film duration

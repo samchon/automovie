@@ -1,4 +1,4 @@
-import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { HUMAN_ARM_CHART_SCALE } from "./HUMAN_ARM_CHART_SCALE";
 import { humanArmSwingRadius } from "./humanArmSwingRadius";
 

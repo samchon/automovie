@@ -1,7 +1,7 @@
 import type { IBranch } from "./IBranch";
 import { limit } from "./limit";
 
-import { assert, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../../test/src/support/unit";
 
 const BRANCH: IBranch = {
   index: 0,

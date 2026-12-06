@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
 
-import { assert, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../../test/src/support/unit";
 import { legsOnly } from "./legsOnly";
 
 test("keeps the present leg goals in order and drops the arms", () => {

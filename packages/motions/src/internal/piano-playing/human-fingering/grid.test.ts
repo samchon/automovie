@@ -1,6 +1,6 @@
 import { grid } from "./grid";
 
-import { assert, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../../test/src/support/unit";
 
 test("fills a 6 by 6 table whose rows are independent", () => {
   const table: number[][] = grid(Infinity);

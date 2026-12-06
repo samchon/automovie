@@ -8,7 +8,7 @@ import type {
 
 import { readHumanGuardFitTimes } from "./readHumanGuardFitTimes";
 
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 
 /** A joint curve over [start, end] keyed at `times`. */
 function joint(bone: AutoMovieHumanoidBone, times: number[], entered?: true): IAutoMovieMotionHumanPreparedJoint {

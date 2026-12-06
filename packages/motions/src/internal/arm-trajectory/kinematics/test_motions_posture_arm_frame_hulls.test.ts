@@ -19,9 +19,9 @@ import {
   prepareHumanArmTrajectoryContext,
 } from "../prepareHumanArmTrajectoryContext";
 import { preparePlaceHumanArm } from "../../arm-placement/preparePlaceHumanArm";
-import { humanFixtureBody } from "../../../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
-import { motionActionContext } from "../../../../../../tooling/test-runner/src/support/motions/motionActionContext";
-import { nclose } from "../../../../../../tooling/test-runner/src/support/numeric/nclose";
+import { humanFixtureBody } from "../../../../../../test/src/support/motions/humanFixtureBody";
+import { motionActionContext } from "../../../../../../test/src/support/motions/motionActionContext";
+import { nclose } from "../../../../../../test/src/support/numeric/nclose";
 import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
 import { prepareDeepest as humanArmTrajectoryPairsPrepareDeepest } from "../human-arm-trajectory-pairs/prepareDeepest";
 

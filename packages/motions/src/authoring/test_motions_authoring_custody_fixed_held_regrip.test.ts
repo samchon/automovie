@@ -25,13 +25,13 @@ import {
 } from "@automovie/motions";
 import assert from "node:assert/strict";
 
-import { captureRefusal } from "../../../../tooling/test-runner/src/support/motions/captureRefusal";
-import { humanFixtureBody } from "../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
-import { testAffordance } from "../../../../tooling/test-runner/src/support/motions/testAffordance";
-import { motionActionContext } from "../../../../tooling/test-runner/src/support/motions/motionActionContext";
-import { preparedMotion } from "../../../../tooling/test-runner/src/support/motions/preparedMotion";
-import { qclose } from "../../../../tooling/test-runner/src/support/numeric/qclose";
-import { vclose } from "../../../../tooling/test-runner/src/support/numeric/vclose";
+import { captureRefusal } from "../../../../test/src/support/motions/captureRefusal";
+import { humanFixtureBody } from "../../../../test/src/support/motions/humanFixtureBody";
+import { testAffordance } from "../../../../test/src/support/motions/testAffordance";
+import { motionActionContext } from "../../../../test/src/support/motions/motionActionContext";
+import { preparedMotion } from "../../../../test/src/support/motions/preparedMotion";
+import { qclose } from "../../../../test/src/support/numeric/qclose";
+import { vclose } from "../../../../test/src/support/numeric/vclose";
 import { ZERO } from "../internal/reference-frames/ZERO";
 import { ORIGIN as IDENTITY } from "../internal/reference-frames/ORIGIN";
 

@@ -1,12 +1,12 @@
 import { AutoMovieEngineFluid } from "@automovie/engine";
 import type { IAutoMovieFluidDomain, IAutoMovieFluidSpray, IAutoMovieFluidSprayParticle, IAutoMovieFluidSpraySample, IAutoMovieFluidState, IAutoMovieFluidSurface } from "@automovie/interface";
 import type { AutoMovieMotionWave } from "../../../entity/AutoMovieMotionWave";
-import { fluidDomain } from "../../../../../../tooling/test-runner/src/support/motions/fluidDomain";
-import { nclose } from "../../../../../../tooling/test-runner/src/support/numeric/nclose";
-import { vclose } from "../../../../../../tooling/test-runner/src/support/numeric/vclose";
+import { fluidDomain } from "../../../../../../test/src/support/motions/fluidDomain";
+import { nclose } from "../../../../../../test/src/support/numeric/nclose";
+import { vclose } from "../../../../../../test/src/support/numeric/vclose";
 import { spray as waveSpray } from "./spray";
-import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
-import { exactArray } from "../../../../../../tooling/test-runner/src/support/motions/exactArray";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
+import { exactArray } from "../../../../../../test/src/support/motions/exactArray";
 
 /** Assert a condition, naming the check. */
 function predicate(title: string, condition: boolean): void {

@@ -4,8 +4,8 @@ import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanStrikingHeld } fro
 import { createBareStrikingTool } from "./createBareStrikingTool";
 
 import { prepareOffset } from "../hand-placement/human-hand/prepareOffset";
-import { humanFixtureBody } from "../../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
+import { assert, test } from "../../../../../test/src/support/unit";
 
 test("strikes with the grip socket itself along the hand's medial axis", async () => {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");

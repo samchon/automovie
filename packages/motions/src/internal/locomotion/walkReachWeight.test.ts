@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanWalkFoot } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { HumanFootRotation } from "../foot-support/HumanFootRotation";
 import { walkReachWeight } from "./walkReachWeight";
 

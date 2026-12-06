@@ -3,11 +3,11 @@ import type {
   IAutoMovieMotionHumanSkill,
   IAutoMovieRandom,
 } from "@automovie/interface";
-import { assert } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert } from "../../../../../../test/src/support/unit";
 
 import { latency as humanResponseLatency } from "./latency";
 import { resolve as humanSkillResolve } from "../../striking-timing/human-skill/resolve";
-import { nclose } from "../../../../../../tooling/test-runner/src/support/numeric/nclose";
+import { nclose } from "../../../../../../test/src/support/numeric/nclose";
 
 /** Binary64 rounding allowance for three distribution terms below one second. */
 const ROUNDING: number = 32 * Number.EPSILON;

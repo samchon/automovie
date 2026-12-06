@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { humanContactFreedomAcross } from "./humanContactFreedomAcross";
 
 function dot(a: IAutoMovieVector3, b: IAutoMovieVector3): number {

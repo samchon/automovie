@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import type { Feet } from "../body-kinematics/dive/Feet";
 import type { Lift } from "../body-kinematics/dive/Lift";
 import { diveCrouched } from "./diveCrouched";

@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanPreparedContact } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import type { IHumanShuffle } from "./IHumanShuffle";
 import type { IHumanShuffleSpan } from "./IHumanShuffleSpan";
 import { plantHumanShuffleFoot } from "./plantHumanShuffleFoot";

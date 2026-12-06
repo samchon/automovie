@@ -4,7 +4,7 @@ import { prepare } from "./prepare";
 import type { IVoiceClock } from "./IVoiceClock";
 
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
-import { assert, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../../test/src/support/unit";
 
 const GUITAR: IAutoMovieMotionHumanHand.IVoiceInstrument = {
   type: "fretted",

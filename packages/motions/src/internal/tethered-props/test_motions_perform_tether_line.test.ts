@@ -3,8 +3,8 @@ import { TestValidator } from "@nestia/e2e";
 
 import { humanTetherCatenary } from "./humanTetherCatenary";
 import { humanTetherReach } from "./humanTetherReach";
-import { nclose } from "../../../../../tooling/test-runner/src/support/numeric/nclose";
-import { vclose } from "../../../../../tooling/test-runner/src/support/numeric/vclose";
+import { nclose } from "../../../../../test/src/support/numeric/nclose";
+import { vclose } from "../../../../../test/src/support/numeric/vclose";
 
 /**
  * A line between props: `humanTetherCatenary` hangs a slack line as its

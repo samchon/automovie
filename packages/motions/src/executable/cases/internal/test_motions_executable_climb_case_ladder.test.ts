@@ -8,7 +8,7 @@ import { TestValidator } from "@nestia/e2e";
 import {
   climbCaseLadder,
 } from "./climbCaseLadder";
-import { vclose } from "../../../../../../tooling/test-runner/src/support/numeric/vclose";
+import { vclose } from "../../../../../../test/src/support/numeric/vclose";
 
 /**
  * `climbCaseLadder` stages a fixed ladder: ten rungs 0.3 m apart (OSHA

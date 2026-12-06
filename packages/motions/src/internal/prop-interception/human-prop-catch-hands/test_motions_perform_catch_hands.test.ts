@@ -12,7 +12,7 @@ import { TestValidator } from "@nestia/e2e";
 import {
   prepareHumanPerformanceBones,
 } from "../../human-performance-reading/prepareHumanPerformanceBones";
-import { standingPerformanceState } from "../../../../../../tooling/test-runner/src/support/motions/standingPerformanceState";
+import { standingPerformanceState } from "../../../../../../test/src/support/motions/standingPerformanceState";
 import type { IApproach as IHumanPropCatchHandsApproach } from "./IApproach";
 import { forLaunch as humanPropCatchHandsForLaunch } from "./forLaunch";
 import { prepareOmit as humanPropCatchHandsPrepareOmit } from "./prepareOmit";

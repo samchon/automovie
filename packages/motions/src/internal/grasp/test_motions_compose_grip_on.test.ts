@@ -18,11 +18,11 @@ import { HumanGraspTarget } from "../grasp-target/HumanGraspTarget";
 import type { IHumanGripOnHeld } from "./IHumanGripOnHeld";
 import { humanContactFreedom } from "../contact-freedom/humanContactFreedom";
 import { prepareHumanGripOnAt } from "./prepareHumanGripOnAt";
-import { humanFixtureBody } from "../../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
-import { testAffordance } from "../../../../../tooling/test-runner/src/support/motions/testAffordance";
-import { nclose } from "../../../../../tooling/test-runner/src/support/numeric/nclose";
-import { throwsError } from "../../../../../tooling/test-runner/src/support/throwsError";
-import { vclose } from "../../../../../tooling/test-runner/src/support/numeric/vclose";
+import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
+import { testAffordance } from "../../../../../test/src/support/motions/testAffordance";
+import { nclose } from "../../../../../test/src/support/numeric/nclose";
+import { throwsError } from "../../../../../test/src/support/throwsError";
+import { vclose } from "../../../../../test/src/support/numeric/vclose";
 
 /**
  * `humanGripOnAt` resolves a hand holding a prop's affordance

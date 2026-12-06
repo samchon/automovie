@@ -2,8 +2,8 @@ import type { IAutoMovieMotionHumanActionContext } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { before, test } from "node:test";
 
-import { humanFixtureBody } from "../../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
-import { motionActionContext } from "../../../../../tooling/test-runner/src/support/motions/motionActionContext";
+import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
+import { motionActionContext } from "../../../../../test/src/support/motions/motionActionContext";
 import { drawHumanVariationDisc } from "./drawHumanVariationDisc";
 
 let context: (seed: string) => IAutoMovieMotionHumanActionContext;

@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanActionContext } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { HumanGaitMiddle } from "./HumanGaitMiddle";
 
 /** A context whose feet stand at the given ankles; nothing else is read. */

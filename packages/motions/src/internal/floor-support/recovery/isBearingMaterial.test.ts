@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanContactWindow } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { HUMAN_FOOT_BEARING } from "../../foot-support/HUMAN_FOOT_BEARING";
 import { isBearingMaterial } from "./isBearingMaterial";
 

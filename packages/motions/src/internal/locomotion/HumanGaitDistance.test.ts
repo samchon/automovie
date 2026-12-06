@@ -4,7 +4,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { HumanGaitDistance } from "./HumanGaitDistance";
 
 /** A walk whose feet stand either side of the origin, to `to` through `via`. */

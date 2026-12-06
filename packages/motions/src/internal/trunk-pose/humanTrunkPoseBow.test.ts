@@ -6,10 +6,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanFixtureBody } from "../../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
-import { vclose } from "../../../../../tooling/test-runner/src/support/numeric/vclose";
-import { throwsError } from "../../../../../tooling/test-runner/src/support/throwsError";
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
+import { vclose } from "../../../../../test/src/support/numeric/vclose";
+import { throwsError } from "../../../../../test/src/support/throwsError";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import { humanTrunkPoseBow } from "./humanTrunkPoseBow";
 

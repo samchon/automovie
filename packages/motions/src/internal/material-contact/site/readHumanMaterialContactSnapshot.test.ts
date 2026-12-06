@@ -3,7 +3,7 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { HUMAN_PERFORMANCE_PROP_MATERIAL } from "./HUMAN_PERFORMANCE_PROP_MATERIAL";
 import type { IHumanPerformancePropMaterialReader } from "./IHumanPerformancePropMaterialReader";
 import type { IHumanPerformancePropSnapshot } from "./IHumanPerformancePropSnapshot";

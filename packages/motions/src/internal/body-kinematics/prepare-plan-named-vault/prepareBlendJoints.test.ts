@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
 
-import { assert, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../../test/src/support/unit";
 import { prepareBlendJoints } from "./prepareBlendJoints";
 
 const posture = { joints: { leftIndexProximal: [10, 0, 0], head: [5, 5, 5] } } as unknown as IAutoMovieMotionHumanPosture;

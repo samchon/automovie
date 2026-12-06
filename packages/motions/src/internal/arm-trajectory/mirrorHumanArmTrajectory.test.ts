@@ -3,8 +3,8 @@ import type {
   IAutoMovieMotionHumanColliders,
 } from "@automovie/interface";
 
-import { humanFixtureBody } from "../../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import type { IArm } from "./human-arm-trajectory/IArm";
 import type { IProblem } from "./human-arm-trajectory/IProblem";
 import { mirrorHumanArmTrajectory } from "./mirrorHumanArmTrajectory";

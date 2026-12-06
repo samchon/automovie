@@ -7,11 +7,11 @@ import { TestValidator } from "@nestia/e2e";
 
 import { motionClock } from "../../phase-clock/motionClock";
 import { prepareMotionClock } from "./prepareMotionClock";
-import { joint } from "../../../../../../tooling/test-runner/src/support/engine/joint";
-import { keyframe } from "../../../../../../tooling/test-runner/src/support/engine/keyframe";
-import { makeMotion } from "../../../../../../tooling/test-runner/src/support/engine/makeMotion";
-import { makePose } from "../../../../../../tooling/test-runner/src/support/engine/makePose";
-import { nclose } from "../../../../../../tooling/test-runner/src/support/numeric/nclose";
+import { joint } from "../../../../../../test/src/support/engine/joint";
+import { keyframe } from "../../../../../../test/src/support/engine/keyframe";
+import { makeMotion } from "../../../../../../test/src/support/engine/makeMotion";
+import { makePose } from "../../../../../../test/src/support/engine/makePose";
+import { nclose } from "../../../../../../test/src/support/numeric/nclose";
 
 /**
  * motionClock, the time law a channel reads: its sample keys, its time

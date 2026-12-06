@@ -1,4 +1,4 @@
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 
 import { INTERACTION_MESH_CONDITIONING_CURVATURE } from "./INTERACTION_MESH_CONDITIONING_CURVATURE";
 import { INTERACTION_MESH_CONDITIONING_DISTANCE } from "./INTERACTION_MESH_CONDITIONING_DISTANCE";

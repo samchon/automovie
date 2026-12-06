@@ -4,10 +4,10 @@ import type {
   IAutoMovieBone,
   IAutoMovieMotionHumanBody,
 } from "@automovie/interface";
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 
 import { humanSettledJoints } from "./humanSettledJoints";
-import { humanFixtureBody } from "../../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
+import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
 
 /*
  * `humanSettledJoints` is the set of joints whose range clamp gives back the

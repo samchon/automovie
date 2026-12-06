@@ -1,7 +1,7 @@
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
-import { captureRefusal } from "../../../../../tooling/test-runner/src/support/motions/captureRefusal";
-import { motionActionContext } from "../../../../../tooling/test-runner/src/support/motions/motionActionContext";
-import { motionHumanBody } from "../../../../../tooling/test-runner/src/support/human/motionHumanBody";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { captureRefusal } from "../../../../../test/src/support/motions/captureRefusal";
+import { motionActionContext } from "../../../../../test/src/support/motions/motionActionContext";
+import { motionHumanBody } from "../../../../../test/src/support/human/motionHumanBody";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { holdingSide } from "./holdingSide";
 

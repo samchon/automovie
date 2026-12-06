@@ -6,8 +6,8 @@ import { TestValidator } from "@nestia/e2e";
 
 import { motionClock } from "./motionClock";
 import { prepareHumanTrunkPoseTwist } from "../trunk-pose/prepareHumanTrunkPoseTwist";
-import { humanFixtureBody } from "../../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
-import { nclose } from "../../../../../tooling/test-runner/src/support/numeric/nclose";
+import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
+import { nclose } from "../../../../../test/src/support/numeric/nclose";
 
 /**
  * Observe a held axial turn with neutral endpoints from an asymmetric held

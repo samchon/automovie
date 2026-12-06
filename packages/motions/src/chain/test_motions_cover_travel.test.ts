@@ -18,8 +18,8 @@ import { TestValidator } from "@nestia/e2e";
 import assert from "node:assert/strict";
 
 import { humanCoverMoveInCover } from "../internal/motion-vocabulary/choreography/HumanCover";
-import { humanFixtureBody } from "../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
-import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
+import { humanFixtureBody } from "../../../../test/src/support/motions/humanFixtureBody";
+import { nclose } from "../../../../test/src/support/numeric/nclose";
 
 /**
  * A fixed wall's own axes determine the sidle and window lanes.

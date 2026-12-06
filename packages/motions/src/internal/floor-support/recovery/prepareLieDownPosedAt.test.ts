@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanLieDown, IAutoMovieMotionHumanPosture, IAutoMovieQuaternion } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
 import { prepareLieDownPosedAt } from "./prepareLieDownPosedAt";
 

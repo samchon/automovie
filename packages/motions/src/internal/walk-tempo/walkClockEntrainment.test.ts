@@ -8,7 +8,7 @@ import type {
   IAutoMovieScheduleCue,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { resolve as humanSkillResolve } from "../striking-timing/human-skill/resolve";
 import type { IWalkTempoClock } from "./IWalkTempoClock";
 import { walkClockEntrainment } from "./walkClockEntrainment";

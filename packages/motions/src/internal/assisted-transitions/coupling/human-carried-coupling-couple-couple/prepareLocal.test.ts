@@ -1,7 +1,7 @@
 import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
 
-import { assert, test } from "../../../../../../../tooling/test-runner/src/support/unit";
-import { vclose } from "../../../../../../../tooling/test-runner/src/support/numeric/vclose";
+import { assert, test } from "../../../../../../../test/src/support/unit";
+import { vclose } from "../../../../../../../test/src/support/numeric/vclose";
 import { prepareLocal } from "./prepareLocal";
 
 test("reads a world point in the frame and back again", () => {

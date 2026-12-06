@@ -25,10 +25,10 @@ import {
 } from "@automovie/motions";
 import { strict as assert } from "node:assert";
 
-import { captureRefusal } from "../../../../tooling/test-runner/src/support/motions/captureRefusal";
-import { humanFixtureBody } from "../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
-import { testAffordance } from "../../../../tooling/test-runner/src/support/motions/testAffordance";
-import { motionActionContext } from "../../../../tooling/test-runner/src/support/motions/motionActionContext";
+import { captureRefusal } from "../../../../test/src/support/motions/captureRefusal";
+import { humanFixtureBody } from "../../../../test/src/support/motions/humanFixtureBody";
+import { testAffordance } from "../../../../test/src/support/motions/testAffordance";
+import { motionActionContext } from "../../../../test/src/support/motions/motionActionContext";
 
 /**
  * A placed crawl on a fixed, level rope retains its material holds as the hands advance.

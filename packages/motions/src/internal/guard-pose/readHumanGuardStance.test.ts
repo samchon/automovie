@@ -4,7 +4,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import { HUMAN_GUARD_LEVEL_TOLERANCE } from "./HUMAN_GUARD_LEVEL_TOLERANCE";
 import { readHumanGuardStance } from "./readHumanGuardStance";
 
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 
 /** A performer facing yaw 0 with the given ankles. */
 function stance(left: IAutoMovieVector3, right: IAutoMovieVector3) {

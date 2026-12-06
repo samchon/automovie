@@ -1,4 +1,4 @@
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import type { IWalkTempoClockStep } from "./IWalkTempoClockStep";
 import { invertWalkTempoStep } from "./invertWalkTempoStep";
 import { WALK_TEMPO_TIME_RESOLUTION } from "./WALK_TEMPO_TIME_RESOLUTION";

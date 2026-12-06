@@ -6,9 +6,9 @@ import type {
 } from "@automovie/interface";
 import { AutoMovieMotionHumanHand } from "@automovie/motions";
 
-import { humanFixtureBody } from "../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
-import { motionActionContext } from "../../../../tooling/test-runner/src/support/motions/motionActionContext";
-import { typingWitness } from "../../../../tooling/test-runner/src/support/motions/authoring/internal/typingWitness";
+import { humanFixtureBody } from "../../../../test/src/support/motions/humanFixtureBody";
+import { motionActionContext } from "../../../../test/src/support/motions/motionActionContext";
+import { typingWitness } from "../../../../test/src/support/motions/authoring/internal/typingWitness";
 
 /**
  * Check each single-handed typing base on the smaller stored body.

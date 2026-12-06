@@ -11,9 +11,9 @@ import {
 import type {
   IMotionCaptureCase,
 } from "../internal/IMotionCaptureCase";
-import { nclose } from "../../../../../tooling/test-runner/src/support/numeric/nclose";
-import { resolvedBones } from "../../../../../tooling/test-runner/src/support/motions/resolvedBones";
-import { throwsError } from "../../../../../tooling/test-runner/src/support/throwsError";
+import { nclose } from "../../../../../test/src/support/numeric/nclose";
+import { resolvedBones } from "../../../../../test/src/support/motions/resolvedBones";
+import { throwsError } from "../../../../../test/src/support/throwsError";
 
 /**
  * The capture families' shared kit: a joint's clinical angle, a bone's drift

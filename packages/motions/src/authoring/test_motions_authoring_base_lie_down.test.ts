@@ -15,9 +15,9 @@ import { AutoMovieMotionHumanBase } from "./AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanPhases } from "./AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanCollidersLowest } from "../internal/collider-placement/bounds/prepareHumanCollidersLowest";
-import { humanFixtureBody } from "../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
-import { motionActionContext } from "../../../../tooling/test-runner/src/support/motions/motionActionContext";
-import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
+import { humanFixtureBody } from "../../../../test/src/support/motions/humanFixtureBody";
+import { motionActionContext } from "../../../../test/src/support/motions/motionActionContext";
+import { nclose } from "../../../../test/src/support/numeric/nclose";
 
 /**
  * The floor transition carries a standing body down through its route's floor

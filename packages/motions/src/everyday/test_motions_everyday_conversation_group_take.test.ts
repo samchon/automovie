@@ -22,11 +22,11 @@ import {
 import { TestValidator } from "@nestia/e2e";
 import { strict as assert } from "node:assert";
 
-import { assertTakeClean } from "../../../../tooling/test-runner/src/support/motions/assertTakeClean";
-import { humanFixtureBody } from "../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
-import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
-import { qclose } from "../../../../tooling/test-runner/src/support/numeric/qclose";
-import { vclose } from "../../../../tooling/test-runner/src/support/numeric/vclose";
+import { assertTakeClean } from "../../../../test/src/support/motions/assertTakeClean";
+import { humanFixtureBody } from "../../../../test/src/support/motions/humanFixtureBody";
+import { nclose } from "../../../../test/src/support/numeric/nclose";
+import { qclose } from "../../../../test/src/support/numeric/qclose";
+import { vclose } from "../../../../test/src/support/numeric/vclose";
 
 /**
  * Authored changes of speaker and addressee direct gaze in a group take.

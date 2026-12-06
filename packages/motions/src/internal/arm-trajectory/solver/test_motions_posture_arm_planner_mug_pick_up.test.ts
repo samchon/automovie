@@ -9,7 +9,7 @@ import {
 import type {
   IAdmittedHumanArmTrajectory,
 } from "./IAdmittedHumanArmTrajectory";
-import { syntheticArmPath } from "../../../../../../tooling/test-runner/src/support/motions/armPlanner/syntheticArmPath";
+import { syntheticArmPath } from "../../../../../../test/src/support/motions/armPlanner/syntheticArmPath";
 
 /**
  * Repairing a carry endpoint keeps the hand's requested attitude at earlier

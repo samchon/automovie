@@ -1,6 +1,6 @@
 import { AutoMovieEngineFilmTolerance } from "@automovie/engine";
 
-import { assert, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../../test/src/support/unit";
 import { nearTabletopEdge } from "./nearTabletopEdge";
 
 test("joins two points within the site tolerance, inclusive, and no farther", () => {

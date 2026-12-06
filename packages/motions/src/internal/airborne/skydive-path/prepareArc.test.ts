@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../../test/src/support/unit";
 import { prepareArc } from "./prepareArc";
 
 test("lays a chord of 2·(v/ω)·sin(ωt/2) on a level turn", () => {

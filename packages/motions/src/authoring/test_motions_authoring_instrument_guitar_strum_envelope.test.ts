@@ -11,10 +11,10 @@ import {
 } from "@automovie/motions";
 import { strict as assert } from "node:assert";
 
-import { captureRefusal } from "../../../../tooling/test-runner/src/support/motions/captureRefusal";
-import { humanFixtureBody } from "../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
-import { vclose } from "../../../../tooling/test-runner/src/support/numeric/vclose";
-import { instrumentGuitarVoiceFixture } from "../../../../tooling/test-runner/src/support/motions/authoring/instrumentGuitarVoiceFixture";
+import { captureRefusal } from "../../../../test/src/support/motions/captureRefusal";
+import { humanFixtureBody } from "../../../../test/src/support/motions/humanFixtureBody";
+import { vclose } from "../../../../test/src/support/numeric/vclose";
+import { instrumentGuitarVoiceFixture } from "../../../../test/src/support/motions/authoring/instrumentGuitarVoiceFixture";
 
 /**
  * Place the visible preparation and follow-through independently of sounding times.

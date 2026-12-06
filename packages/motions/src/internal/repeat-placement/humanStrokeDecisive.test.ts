@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionFrameTarget } from "@automovie/interface";
 
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { humanStrokeDecisive } from "./humanStrokeDecisive";
 
 const clock = { bounds: [0, 1, 3], amplitudes: [1, 1], variations: [] };

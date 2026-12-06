@@ -1,5 +1,5 @@
-import { vclose } from "../../../../../tooling/test-runner/src/support/numeric/vclose";
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { vclose } from "../../../../../test/src/support/numeric/vclose";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { prepareElbowCircle } from "./prepareElbowCircle";
 
 describe("prepareElbowCircle", () => {

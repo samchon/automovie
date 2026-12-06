@@ -7,7 +7,7 @@ import {
   assert,
   describe,
   test,
-} from "../../../../../tooling/test-runner/src/support/unit";
+} from "../../../../../test/src/support/unit";
 import { splitWardrobeFootSpans } from "./splitWardrobeFootSpans";
 
 const SEED: IAutoMovieSwivelSeed = { swivel: 0.25 } as IAutoMovieSwivelSeed;

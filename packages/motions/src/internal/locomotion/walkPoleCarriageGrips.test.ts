@@ -1,6 +1,6 @@
 import type { AutoMovieHumanSide, IAutoMovieMotionHumanContactWindow, IAutoMovieVector3 } from "@automovie/interface";
 
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 
 import type { IWalkPoleFrameHand } from "../pole-vault/IWalkPoleFrameHand";
 import type { IWalkPoleCarriageHold } from "./IWalkPoleCarriageHold";

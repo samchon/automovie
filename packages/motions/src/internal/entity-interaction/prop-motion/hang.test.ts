@@ -1,10 +1,10 @@
 import { AutoMovieEnginePhysics, AutoMovieEngineQuaternion } from "@automovie/engine";
 import type { IAutoMovieMotionHumanSheath, IAutoMoviePhysicalSegment, IAutoMoviePhysicalShape, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
-import type { IHumanFixture } from "../../../../../../tooling/test-runner/src/support/engine/fixtures/IHumanFixture";
-import { humanFixture } from "../../../../../../tooling/test-runner/src/support/human/fixtures/humanFixture";
-import { nclose } from "../../../../../../tooling/test-runner/src/support/numeric/nclose";
+import type { IHumanFixture } from "../../../../../../test/src/support/engine/fixtures/IHumanFixture";
+import { humanFixture } from "../../../../../../test/src/support/human/fixtures/humanFixture";
+import { nclose } from "../../../../../../test/src/support/numeric/nclose";
 import { hang as propHang } from "./hang";
-import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
 
 /** Assert a condition, naming the check. */
 function predicate(title: string, condition: boolean): void {

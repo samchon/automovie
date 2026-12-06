@@ -6,9 +6,9 @@ import { bearingCompress } from "./bearingCompress";
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { humanFixtureBody } from "../../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
-import { motionActionContext } from "../../../../../tooling/test-runner/src/support/motions/motionActionContext";
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
+import { motionActionContext } from "../../../../../test/src/support/motions/motionActionContext";
+import { assert, test } from "../../../../../test/src/support/unit";
 
 const BY = { type: "link", entity: "b", link: "rightHand" } as const;
 

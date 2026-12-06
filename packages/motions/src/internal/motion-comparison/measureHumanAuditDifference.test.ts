@@ -1,7 +1,7 @@
 import type { IAutoMovieMotionHumanAuditMotion } from "@automovie/interface";
 
-import { resolvedBones } from "../../../../../tooling/test-runner/src/support/motions/resolvedBones";
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { resolvedBones } from "../../../../../test/src/support/motions/resolvedBones";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 
 import { measureHumanAuditDifference } from "./measureHumanAuditDifference";
 

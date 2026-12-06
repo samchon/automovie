@@ -2,8 +2,8 @@ import type { IAutoMovieMotionHumanSegment } from "@automovie/interface";
 
 import { prepareStill } from "./prepareStill";
 
-import { standingPerformanceState } from "../../../../../../tooling/test-runner/src/support/motions/standingPerformanceState";
-import { assert, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { standingPerformanceState } from "../../../../../../test/src/support/motions/standingPerformanceState";
+import { assert, test } from "../../../../../../test/src/support/unit";
 
 test("holds a keyed person still only before their first segment's entry", async () => {
   // Two one-second stands over [0, 2], each keying the pose it holds.

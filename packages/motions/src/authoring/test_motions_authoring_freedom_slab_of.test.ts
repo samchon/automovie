@@ -15,9 +15,9 @@ import {
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { humanFixtureBody } from "../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
-import { motionActionContext } from "../../../../tooling/test-runner/src/support/motions/motionActionContext";
-import { vclose } from "../../../../tooling/test-runner/src/support/numeric/vclose";
+import { humanFixtureBody } from "../../../../test/src/support/motions/humanFixtureBody";
+import { motionActionContext } from "../../../../test/src/support/motions/motionActionContext";
+import { vclose } from "../../../../test/src/support/numeric/vclose";
 
 /**
  * Resolve a named slab normal and spin preference in the limb's frame.

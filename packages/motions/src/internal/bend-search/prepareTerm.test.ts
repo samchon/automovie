@@ -1,4 +1,4 @@
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { prepareHumanBendEnclosureMiddle } from "../bend-enclosure/prepareHumanBendEnclosureMiddle";
 import { prepareHumanBendEnclosureOuter } from "../bend-enclosure/prepareHumanBendEnclosureOuter";
 import { humanBendStrainShare } from "../bend-strain/humanBendStrainShare";

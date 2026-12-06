@@ -1,7 +1,7 @@
 import { AutoMovieEnginePhysics, AutoMovieEngineQuaternion } from "@automovie/engine";
 import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import type { ISeatedAnkleCrossShape } from "../ISeatedAnkleCrossShape";
 import type { ISweepPlane } from "./ISweepPlane";
 import { projectionScale } from "./projectionScale";

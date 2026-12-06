@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { jumpPushBent } from "./jumpPushBent";
 
 test("adds the gap to the elbow's flexion alone", () => {

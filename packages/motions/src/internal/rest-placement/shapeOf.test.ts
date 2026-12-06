@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { shapeOf } from "./shapeOf";
 
 test("rests the hand flat on a surface, in a fist under the chin and relaxed under an elbow", () => {

@@ -5,11 +5,11 @@ import type {
   IAutoMovieMotionHumanPlaying,
 } from "@automovie/interface";
 
-import { standingPerformanceState } from "../../../../../tooling/test-runner/src/support/motions/standingPerformanceState";
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { standingPerformanceState } from "../../../../../test/src/support/motions/standingPerformanceState";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { prepareHumanAheadDemands } from "./prepareHumanAheadDemands";
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
-import { indexHumanPerformanceView } from "../../../../../tooling/test-runner/src/support/motions/indexHumanPerformanceView";
+import { indexHumanPerformanceView } from "../../../../../test/src/support/motions/indexHumanPerformanceView";
 
 /** An intent carrying a playing, as a chain stores it. */
 function intent(playing: IAutoMovieMotionHumanPlaying): IAutoMovieIntent {

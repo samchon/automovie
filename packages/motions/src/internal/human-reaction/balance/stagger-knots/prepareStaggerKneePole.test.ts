@@ -1,8 +1,8 @@
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type { IAutoMovieMotionHumanBody, IAutoMovieVector3 } from "@automovie/interface";
 
-import { motionHumanBody } from "../../../../../../../tooling/test-runner/src/support/human/motionHumanBody";
-import { assert, test } from "../../../../../../../tooling/test-runner/src/support/unit";
+import { motionHumanBody } from "../../../../../../../test/src/support/human/motionHumanBody";
+import { assert, test } from "../../../../../../../test/src/support/unit";
 import { prepareStaggerKneePole } from "./prepareStaggerKneePole";
 
 function close(a: IAutoMovieVector3, b: IAutoMovieVector3): boolean {

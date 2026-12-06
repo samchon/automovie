@@ -9,8 +9,8 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { preparedMotion } from "../../../../../tooling/test-runner/src/support/motions/preparedMotion";
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { preparedMotion } from "../../../../../test/src/support/motions/preparedMotion";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { collectHumanGrips } from "./collectHumanGrips";
 import { indexHumanGripSources } from "./indexHumanGripSources";
 

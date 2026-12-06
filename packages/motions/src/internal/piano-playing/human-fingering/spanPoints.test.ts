@@ -1,6 +1,6 @@
 import { spanPoints } from "./spanPoints";
 
-import { assert, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../../test/src/support/unit";
 
 test("scores stretch at two a semitone and large span at one with the thumb", () => {
   // 1-2: MaxComf 8, MaxRel 5. A tenth stretches 2 past comfort and 5 past

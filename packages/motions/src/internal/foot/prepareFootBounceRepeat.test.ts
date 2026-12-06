@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanPreparedCurve } from "@automovie/interface";
 
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { prepareFootBounceRepeat } from "./prepareFootBounceRepeat";
 
 test("repeats one beat's coefficients and origins once per beat over the given times", () => {

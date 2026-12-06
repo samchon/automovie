@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { prepareHumanInfluenceQuintic } from "./prepareHumanInfluenceQuintic";
 
 test("meets both values at the span's ends and rises halfway at its middle with resting ends", () => {

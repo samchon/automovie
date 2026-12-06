@@ -1,7 +1,7 @@
 import type { IAutoMovieMotionHumanContactWindow } from "@automovie/interface";
 
 import type { IHumanMaterialContactPair } from "../material-contact/geometry/IHumanMaterialContactPair";
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { bears } from "./bears";
 
 describe("bears", (): void => {

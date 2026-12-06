@@ -1,4 +1,4 @@
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { frameHumanSurface } from "./frameHumanSurface";
 
 const near = (a: number, b: number): boolean => Math.abs(a - b) <= 1e-12;

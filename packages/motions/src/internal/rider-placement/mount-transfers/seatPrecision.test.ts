@@ -1,4 +1,4 @@
-import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { seatPrecision } from "./seatPrecision";
 
 function bounds(min: [number, number, number], max: [number, number, number]) {

@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { measureStrikingReach } from "./measureStrikingReach";
 
 test("measures the chord of two segments by the law of cosines at the joint's flexion", () => {

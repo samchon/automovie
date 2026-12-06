@@ -16,10 +16,10 @@ import {
 import { TestValidator } from "@nestia/e2e";
 import { strict as assert } from "node:assert";
 
-import { humanFixtureBody } from "../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
-import { motionActionContext } from "../../../../tooling/test-runner/src/support/motions/motionActionContext";
-import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
-import { vclose } from "../../../../tooling/test-runner/src/support/numeric/vclose";
+import { humanFixtureBody } from "../../../../test/src/support/motions/humanFixtureBody";
+import { motionActionContext } from "../../../../test/src/support/motions/motionActionContext";
+import { nclose } from "../../../../test/src/support/numeric/nclose";
+import { vclose } from "../../../../test/src/support/numeric/vclose";
 
 /**
  * Pins the prone route, hold and exit on the public floor template.

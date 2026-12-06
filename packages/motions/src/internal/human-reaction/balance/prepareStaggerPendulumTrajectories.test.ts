@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { assert, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../../test/src/support/unit";
 import { prepareStaggerPendulumTrajectories } from "./prepareStaggerPendulumTrajectories";
 import type { IStaggerRecoveryPhase } from "./stagger-recover/IStaggerRecoveryPhase";
 

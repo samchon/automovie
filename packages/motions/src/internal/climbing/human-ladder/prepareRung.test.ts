@@ -2,7 +2,7 @@ import type { IAutoMovieMotionHumanLadder } from "@automovie/interface";
 
 import { prepareRung } from "./prepareRung";
 
-import { assert, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../../test/src/support/unit";
 
 const LADDER: IAutoMovieMotionHumanLadder.ILadder = {
   frame: { origin: { x: 1, y: 0, z: 2 }, yaw: 0 },

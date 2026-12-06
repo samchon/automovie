@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { loadedWalkPace } from "./loadedWalkPace";
 
 /** Middleton et al. 2022, Table 2: 4.75 km/h up to a fifth, 4.6 km/h at two fifths. */

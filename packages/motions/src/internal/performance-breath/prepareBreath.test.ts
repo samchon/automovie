@@ -1,8 +1,8 @@
 import type { IAutoMovieMotionHumanLayer } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { standingPerformanceState } from "../../../../../tooling/test-runner/src/support/motions/standingPerformanceState";
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { standingPerformanceState } from "../../../../../test/src/support/motions/standingPerformanceState";
+import { assert, test } from "../../../../../test/src/support/unit";
 
 import { prepareBreath } from "./prepareBreath";
 

@@ -1,7 +1,7 @@
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type { IAutoMovieResolvedBones } from "@automovie/interface";
 
-import { assert, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../../test/src/support/unit";
 import { prepareDatum } from "./prepareDatum";
 
 const quarter = { x: 0, y: Math.SQRT1_2, z: 0, w: Math.SQRT1_2 };

@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanPreparedCurve } from "@automovie/interface";
 
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { radiansHumanCurve } from "./radiansHumanCurve";
 
 test("scales every coefficient from degrees to radians and keeps the layout", () => {

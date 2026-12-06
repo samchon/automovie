@@ -1,8 +1,8 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { vclose } from "../../../../../tooling/test-runner/src/support/numeric/vclose";
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { vclose } from "../../../../../test/src/support/numeric/vclose";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { tangent } from "./tangent";
 
 test("runs along the rim right-handed about the axis: axis × inward, of unit length", (): void => {

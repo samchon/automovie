@@ -2,7 +2,7 @@ import {
   assert,
   describe,
   test,
-} from "../../../../../tooling/test-runner/src/support/unit";
+} from "../../../../../test/src/support/unit";
 import { prepareHumanQuadraticConstraintProductRow } from "./prepareHumanQuadraticConstraintProductRow";
 
 const constraints: Parameters<typeof prepareHumanQuadraticConstraintProductRow>[0] = {

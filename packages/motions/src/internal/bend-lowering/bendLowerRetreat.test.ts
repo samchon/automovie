@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanBody } from "@automovie/interface";
 
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { bendLowerRetreat } from "./bendLowerRetreat";
 
 const body = { measure: { thigh: 0.43, shank: 0.43 } } as IAutoMovieMotionHumanBody;

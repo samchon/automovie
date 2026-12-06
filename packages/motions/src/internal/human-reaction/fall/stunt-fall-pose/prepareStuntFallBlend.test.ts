@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
 
-import { assert, test } from "../../../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../../../test/src/support/unit";
 import { prepareStuntFallBlend } from "./prepareStuntFallBlend";
 
 const FROM: IAutoMovieMotionHumanPosture = {

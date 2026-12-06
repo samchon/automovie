@@ -6,7 +6,7 @@ import { HumanPopulationAnchors } from "./HumanPopulationAnchors";
 import { HumanPopulationAudit } from "./HumanPopulationAudit";
 import { f1 } from "./human-parameters/internal/f1";
 import { f2 } from "./human-parameters/internal/f2";
-import { nclose } from "../../../../../tooling/test-runner/src/support/numeric/nclose";
+import { nclose } from "../../../../../test/src/support/numeric/nclose";
 
 /**
  * How far Ramanujan's first approximation may fall from the exact perimeter of

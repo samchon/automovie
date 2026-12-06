@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { magnitude } from "./magnitude";
 
 test("reads a point's largest coordinate size", (): void => {

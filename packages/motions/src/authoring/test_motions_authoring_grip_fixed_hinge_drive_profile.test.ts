@@ -17,12 +17,12 @@ import {
 import assert from "node:assert/strict";
 
 import { prepareReadPreparedScalar } from "../internal/prepared-track-sampling/prepareReadPreparedScalar";
-import { captureRefusal } from "../../../../tooling/test-runner/src/support/motions/captureRefusal";
-import { humanFixtureBody } from "../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
-import { motionActionContext } from "../../../../tooling/test-runner/src/support/motions/motionActionContext";
-import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
-import { GripDriveFixture } from "../../../../tooling/test-runner/src/support/motions/authoring/internal/GripDriveFixture";
-import { GripGeometryFixture } from "../../../../tooling/test-runner/src/support/motions/authoring/internal/GripGeometryFixture";
+import { captureRefusal } from "../../../../test/src/support/motions/captureRefusal";
+import { humanFixtureBody } from "../../../../test/src/support/motions/humanFixtureBody";
+import { motionActionContext } from "../../../../test/src/support/motions/motionActionContext";
+import { nclose } from "../../../../test/src/support/numeric/nclose";
+import { GripDriveFixture } from "../../../../test/src/support/motions/authoring/internal/GripDriveFixture";
+import { GripGeometryFixture } from "../../../../test/src/support/motions/authoring/internal/GripGeometryFixture";
 
 /**
  * Drive a fixed cupboard handle through a profiled swing from a partly open hinge.

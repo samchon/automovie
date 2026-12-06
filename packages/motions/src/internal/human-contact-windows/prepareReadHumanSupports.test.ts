@@ -1,7 +1,7 @@
 import type { IAutoMovieMotionHumanPreparedContact } from "@automovie/interface";
 
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
-import { preparedMotion } from "../../../../../tooling/test-runner/src/support/motions/preparedMotion";
+import { assert, test } from "../../../../../test/src/support/unit";
+import { preparedMotion } from "../../../../../test/src/support/motions/preparedMotion";
 import { prepareReadHumanSupports } from "./prepareReadHumanSupports";
 
 /** A foot planted throughout, a seat bearing from three quarters on, and a grip. */

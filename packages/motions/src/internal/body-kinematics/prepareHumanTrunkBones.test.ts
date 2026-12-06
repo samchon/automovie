@@ -1,7 +1,7 @@
 import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
 
-import { humanFixtureBody } from "../../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { prepareHumanTrunkBones } from "./prepareHumanTrunkBones";
 
 test("reads the asked bones in the asked order, a repeated bone twice, with the hips at the posture's root", async () => {

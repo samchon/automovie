@@ -17,7 +17,7 @@ import { TestValidator } from "@nestia/e2e";
 import {
   createHumanScheduleRefusal,
 } from "../internal/performance-schedule/createHumanScheduleRefusal";
-import { humanFixtureBody } from "../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
+import { humanFixtureBody } from "../../../../test/src/support/motions/humanFixtureBody";
 
 /**
  * `createHumanScheduleRefusal` turns the resolver's error into the refusal that

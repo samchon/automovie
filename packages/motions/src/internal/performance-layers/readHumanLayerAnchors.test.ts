@@ -1,7 +1,7 @@
 import type { IAutoMovieMotionHumanPerformanceState } from "@automovie/interface";
 
 import { prepareBreath } from "../performance-breath/prepareBreath";
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 
 import { readHumanLayerAnchors } from "./readHumanLayerAnchors";
 

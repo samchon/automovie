@@ -1,5 +1,5 @@
 import type { AutoMovieHumanoidBone, IAutoMovieMotionHumanJacobian, IAutoMovieVector3 } from "@automovie/interface";
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import type { IHumanBodyFitRowsReading } from "./IHumanBodyFitRowsReading";
 import { prepareHumanBodyFitRowsLow } from "./prepareHumanBodyFitRowsLow";
 

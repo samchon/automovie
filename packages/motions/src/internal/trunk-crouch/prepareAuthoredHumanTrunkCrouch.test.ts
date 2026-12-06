@@ -6,10 +6,10 @@ import type {
   IAutoMovieMotionHumanTrunk,
 } from "@automovie/interface";
 
-import { humanFixtureBody } from "../../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
-import { motionActionContext } from "../../../../../tooling/test-runner/src/support/motions/motionActionContext";
-import { captureRefusal } from "../../../../../tooling/test-runner/src/support/motions/captureRefusal";
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
+import { motionActionContext } from "../../../../../test/src/support/motions/motionActionContext";
+import { captureRefusal } from "../../../../../test/src/support/motions/captureRefusal";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareAuthoredHumanTrunkCrouch } from "./prepareAuthoredHumanTrunkCrouch";

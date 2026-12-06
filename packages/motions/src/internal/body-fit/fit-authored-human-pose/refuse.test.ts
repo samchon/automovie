@@ -1,7 +1,7 @@
 import type { IAutoMovieMotionHumanBodyFitTypes, IAutoMovieMotionHumanPose } from "@automovie/interface";
 
-import { assert, test } from "../../../../../../tooling/test-runner/src/support/unit";
-import { captureRefusal } from "../../../../../../tooling/test-runner/src/support/motions/captureRefusal";
+import { assert, test } from "../../../../../../test/src/support/unit";
+import { captureRefusal } from "../../../../../../test/src/support/motions/captureRefusal";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { FIT_CENTRE_PER_DEGREE } from "./FIT_CENTRE_PER_DEGREE";
 import { FIT_CONTACT } from "./FIT_CONTACT";

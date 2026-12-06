@@ -3,8 +3,8 @@ import type { IAutoMovieMotionHumanBody } from "@automovie/interface";
 
 import { readStrikingRegionFrame } from "./readStrikingRegionFrame";
 
-import { humanFixtureBody } from "../../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
+import { assert, test } from "../../../../../test/src/support/unit";
 
 test("reads the stored region frame when no tangent offset is asked", async () => {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");

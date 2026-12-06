@@ -2,7 +2,7 @@ import type { IAutoMovieMotionFrameTarget, IAutoMovieMotionFrameTargetSite } fro
 
 import { siteOf } from "./siteOf";
 
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 
 const SEAT: IAutoMovieMotionFrameTargetSite = { type: "site", entity: "chair", site: "seat" };
 const IDENTITY = { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };

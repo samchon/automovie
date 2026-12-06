@@ -4,7 +4,7 @@ import type { IAutoMovieMotionHumanStrikingHeld, IAutoMovieVector3 } from "@auto
 import { prepareStrikingHeldHandOffset } from "./prepareStrikingHeldHandOffset";
 import { prepareStrikingHeldPoint } from "./prepareStrikingHeldPoint";
 
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 
 /** A 0.8 m tool along +Z whose tip lies 0.3 m ahead of the wrist, its edge along +Y. */
 const TOOL: IAutoMovieMotionHumanStrikingHeld.ITool = {

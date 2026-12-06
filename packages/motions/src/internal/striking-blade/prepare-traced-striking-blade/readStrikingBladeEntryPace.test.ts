@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../../test/src/support/unit";
 import { readStrikingBladeEntryPace } from "./readStrikingBladeEntryPace";
 
 test("reads the minimum-jerk peak speed 15/8 of the mean over the ready span", () => {

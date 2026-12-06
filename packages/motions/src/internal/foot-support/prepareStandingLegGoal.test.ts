@@ -1,6 +1,6 @@
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
-import { qclose } from "../../../../../tooling/test-runner/src/support/numeric/qclose";
-import { vclose } from "../../../../../tooling/test-runner/src/support/numeric/vclose";
+import { assert, test } from "../../../../../test/src/support/unit";
+import { qclose } from "../../../../../test/src/support/numeric/qclose";
+import { vclose } from "../../../../../test/src/support/numeric/vclose";
 import { humanFrameTurn } from "../reference-frames/humanFrameTurn";
 import { prepareStandingLegGoal } from "./prepareStandingLegGoal";
 

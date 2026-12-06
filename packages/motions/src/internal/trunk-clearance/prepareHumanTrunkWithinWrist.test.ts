@@ -1,9 +1,9 @@
 import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanBody, IAutoMovieQuaternion } from "@automovie/interface";
 
-import { humanFixtureBody } from "../../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
-import { motionActionContext } from "../../../../../tooling/test-runner/src/support/motions/motionActionContext";
-import { vclose } from "../../../../../tooling/test-runner/src/support/numeric/vclose";
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
+import { motionActionContext } from "../../../../../test/src/support/motions/motionActionContext";
+import { vclose } from "../../../../../test/src/support/numeric/vclose";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { prepareHumanTrunkWithinWrist } from "./prepareHumanTrunkWithinWrist";
 
 describe("prepareHumanTrunkWithinWrist", async () => {

@@ -10,10 +10,10 @@ import { TestValidator } from "@nestia/e2e";
 import { strict as assert } from "node:assert";
 
 import { fitHumanSegment } from "./fitHumanSegment";
-import { standingPerformanceState } from "../../../../../tooling/test-runner/src/support/motions/standingPerformanceState";
-import { motionActionContext } from "../../../../../tooling/test-runner/src/support/motions/motionActionContext";
-import { nclose } from "../../../../../tooling/test-runner/src/support/numeric/nclose";
-import { preparedMotion } from "../../../../../tooling/test-runner/src/support/motions/preparedMotion";
+import { standingPerformanceState } from "../../../../../test/src/support/motions/standingPerformanceState";
+import { motionActionContext } from "../../../../../test/src/support/motions/motionActionContext";
+import { nclose } from "../../../../../test/src/support/numeric/nclose";
+import { preparedMotion } from "../../../../../test/src/support/motions/preparedMotion";
 
 /**
  * Limb preparation leaves a live follower's channels to the follower.

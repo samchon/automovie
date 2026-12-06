@@ -1,5 +1,5 @@
-import { humanFixtureBody } from "../../../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
-import { assert, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { humanFixtureBody } from "../../../../../../test/src/support/motions/humanFixtureBody";
+import { assert, test } from "../../../../../../test/src/support/unit";
 import { below } from "./below";
 
 test("selects each root and every descendant of it, and nothing else", async () => {

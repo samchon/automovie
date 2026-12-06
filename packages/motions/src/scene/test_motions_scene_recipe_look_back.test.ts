@@ -1,4 +1,4 @@
-import { sceneRecipeScenarios } from "../../../../tooling/test-runner/src/support/motions/scene/sceneRecipeScenarios";
+import { sceneRecipeScenarios } from "../../../../test/src/support/motions/scene/sceneRecipeScenarios";
 
 /**
  * Pin the planted look and travelling glance to the same authored cue.

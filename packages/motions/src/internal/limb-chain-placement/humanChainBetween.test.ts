@@ -1,7 +1,7 @@
 import type { IAutoMovieMotionHumanBody } from "@automovie/interface";
 
-import { humanFixtureBody } from "../../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { humanChainBetween } from "./humanChainBetween";
 
 describe("humanChainBetween", async () => {

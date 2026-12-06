@@ -1,4 +1,4 @@
-import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { preparePrepareMountHangDrive } from "./preparePrepareMountHangDrive";
 
 /** The minimum-jerk share, 10u^3 - 15u^4 + 6u^5 (Flash and Hogan 1985). */

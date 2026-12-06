@@ -1,8 +1,8 @@
 import { AutoMovieEngineBoneIndex, AutoMovieEngineQuaternion } from "@automovie/engine";
 import type { IAutoMovieResolvedBone, IAutoMovieResolvedBones } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
-import { vclose } from "../../../../../../tooling/test-runner/src/support/numeric/vclose";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
+import { vclose } from "../../../../../../test/src/support/numeric/vclose";
 import type { IEffector } from "./IEffector";
 import type { ILimb } from "./ILimb";
 import type { Target } from "./Target";

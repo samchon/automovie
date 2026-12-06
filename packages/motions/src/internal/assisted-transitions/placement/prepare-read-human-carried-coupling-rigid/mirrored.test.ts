@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../../../test/src/support/unit";
 import { mirrored } from "./mirrored";
 
 test("lists the two points the offset reaches on either side of the origin, flat", () => {

@@ -2,7 +2,7 @@ import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanColliders } from "
 import assert from "node:assert/strict";
 import { before, test } from "node:test";
 
-import { humanFixtureBody } from "../../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
+import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
 import { humanColliderPlacementMirrored } from "./humanColliderPlacementMirrored";
 import { humanColliderPlacementSided } from "./humanColliderPlacementSided";
 

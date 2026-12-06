@@ -20,8 +20,8 @@ import { strict as assert } from "node:assert";
 
 import { prepareHumanLimbSeeds } from "../internal/action-preparation/prepareHumanLimbSeeds";
 import { prepareHumanPlan } from "../internal/action-preparation/prepareHumanPlan";
-import { humanFixtureBody } from "../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
-import { motionActionContext } from "../../../../tooling/test-runner/src/support/motions/motionActionContext";
+import { humanFixtureBody } from "../../../../test/src/support/motions/humanFixtureBody";
+import { motionActionContext } from "../../../../test/src/support/motions/motionActionContext";
 
 /**
  * Keep both fitted legs on their own joint names when replaying a still window.

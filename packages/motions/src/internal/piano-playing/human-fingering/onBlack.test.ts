@@ -1,6 +1,6 @@
 import { onBlack } from "./onBlack";
 
-import { assert, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../../test/src/support/unit";
 
 test("charges the thumb on black one point plus two per white neighbour (rule 10)", () => {
   assert.equal(onBlack(1, 1, [false, true, false]), 5);

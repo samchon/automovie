@@ -2,7 +2,7 @@ import type { IHold } from "./tree-climb-route/IHold";
 import type { IStance } from "./tree-climb-route/IStance";
 import { treeClimbRouteExpand } from "./treeClimbRouteExpand";
 
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 
 function hold(part: IHold["part"], key: string): IHold {
   return { part, kind: part.endsWith("Hand") ? "grip" : "bear", key, point: { x: 0, y: 0, z: 0 }, normal: { x: 0, y: 1, z: 0 } };

@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { padSockFacePoints } from "./padSockFacePoints";
 import { SOCK_FACE_PADDING } from "./SOCK_FACE_PADDING";
 

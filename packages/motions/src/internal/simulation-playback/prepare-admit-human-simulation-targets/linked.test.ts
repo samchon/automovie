@@ -1,8 +1,8 @@
 import { AutoMovieEngineBoneIndex, AutoMovieEngineQuaternion } from "@automovie/engine";
 import type { AutoMovieHumanoidBone, IAutoMoviePhysicalProfile } from "@automovie/interface";
 
-import { humanFixture } from "../../../../../../tooling/test-runner/src/support/human/fixtures/humanFixture";
-import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { humanFixture } from "../../../../../../test/src/support/human/fixtures/humanFixture";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
 
 import { linked } from "./linked";
 

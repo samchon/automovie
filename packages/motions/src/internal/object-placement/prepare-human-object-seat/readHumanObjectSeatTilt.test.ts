@@ -1,7 +1,7 @@
 import type { IAutoMovieQuaternion } from "@automovie/interface";
 
 import { humanPostureHeadingAngles } from "../../body-kinematics/humanPostureHeadingAngles";
-import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { readHumanObjectSeatTilt } from "./readHumanObjectSeatTilt";
 
 /** A turn of `angle` radians about a unit axis. */

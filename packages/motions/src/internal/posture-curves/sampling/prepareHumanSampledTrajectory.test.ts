@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../../test/src/support/unit";
 
 import { HUMAN_SAMPLED_GAP } from "./HUMAN_SAMPLED_GAP";
 import { prepareHumanSampledTrajectory } from "./prepareHumanSampledTrajectory";

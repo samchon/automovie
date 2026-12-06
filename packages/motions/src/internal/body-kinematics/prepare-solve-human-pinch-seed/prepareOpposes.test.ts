@@ -1,5 +1,5 @@
 import { HUMAN_PINCH_CONTACT } from "../../hand-kinematics/HUMAN_PINCH_CONTACT";
-import { assert, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../../test/src/support/unit";
 import { prepareOpposes } from "./prepareOpposes";
 
 const pads = (thumb: { x: number; y: number; z: number }, index: { x: number; y: number; z: number }) =>

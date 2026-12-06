@@ -4,8 +4,8 @@ import type { IAutoMovieMotionHumanSkill, IAutoMovieRandom } from "@automovie/in
 import { humanWeaponDefenceReaction } from "./humanWeaponDefenceReaction";
 import { humanWeaponDefenceReactions } from "./humanWeaponDefenceReactions";
 
-import { motionActionContext } from "../../../../../../tooling/test-runner/src/support/motions/motionActionContext";
-import { assert, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { motionActionContext } from "../../../../../../test/src/support/motions/motionActionContext";
+import { assert, test } from "../../../../../../test/src/support/unit";
 
 const SKILL: IAutoMovieMotionHumanSkill = motionActionContext.skill(2 / 3, "defence");
 

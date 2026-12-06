@@ -1,7 +1,7 @@
 import { prepareAngle } from "./walk-pole-frame-plant/prepareAngle";
 import { walkPoleFramePlant } from "./walkPoleFramePlant";
 
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 
 const DEG: number = Math.PI / 180;
 

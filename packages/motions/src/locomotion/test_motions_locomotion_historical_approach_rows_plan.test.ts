@@ -1,4 +1,4 @@
-import { historicalLocomotionScenarios } from "../../../../tooling/test-runner/src/support/motions/locomotion/historicalLocomotionScenarios";
+import { historicalLocomotionScenarios } from "../../../../test/src/support/motions/locomotion/historicalLocomotionScenarios";
 
 /**
  * Verify the three historical person-approach presets.

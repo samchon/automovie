@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanActionPlan, IAutoMovieMotionHumanPosture } from "@automovie/interface";
 
-import { assert, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../../test/src/support/unit";
 import { join } from "./join";
 
 const posture = (yaw: number) => ({ root: { x: 0, y: 1, z: 0 }, yaw, pitch: 0, roll: 0, joints: {}, limbs: {} }) as IAutoMovieMotionHumanPosture;

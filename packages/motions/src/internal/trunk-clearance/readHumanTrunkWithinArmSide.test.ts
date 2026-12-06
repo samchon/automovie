@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanEffector } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import type { IHumanTrunkWithinWristGoal } from "./IHumanTrunkWithinWristGoal";
 import { readHumanTrunkWithinArmSide } from "./readHumanTrunkWithinArmSide";
 

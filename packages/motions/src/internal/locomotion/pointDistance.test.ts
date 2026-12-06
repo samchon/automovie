@@ -1,4 +1,4 @@
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { pointDistance } from "./pointDistance";
 
 /** Relative rounding of a scaled square root. */

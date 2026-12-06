@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../../test/src/support/unit";
 import { coordinate } from "./coordinate";
 
 test("weighs a coordinate by its inverse squared span and steps it by the span times the cube root of epsilon", () => {

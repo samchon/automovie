@@ -6,7 +6,7 @@ import type {
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { nclose } from "../../../../../tooling/test-runner/src/support/numeric/nclose";
+import { nclose } from "../../../../../test/src/support/numeric/nclose";
 import { humanJointsPulse } from "./humanJointsPulse";
 import { motionClock } from "../phase-clock/motionClock";
 

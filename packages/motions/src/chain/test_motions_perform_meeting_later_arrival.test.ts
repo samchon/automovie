@@ -11,7 +11,7 @@ import {
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { humanFixtureBody } from "../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
+import { humanFixtureBody } from "../../../../test/src/support/motions/humanFixtureBody";
 
 /**
  * Two partners of a meeting who set out at different seconds meet when the

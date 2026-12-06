@@ -21,8 +21,8 @@ import {
 import { prepareHumanArmJointTrajectoryCarrier } from "./prepareHumanArmJointTrajectoryCarrier";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
-import { humanFixtureBody } from "../../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
-import { nclose } from "../../../../../tooling/test-runner/src/support/numeric/nclose";
+import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
+import { nclose } from "../../../../../test/src/support/numeric/nclose";
 
 /** Rounding of one shared joint-space carry and one quintic, degrees. */
 const ROUNDING: number = 1e-9;

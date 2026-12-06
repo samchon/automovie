@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanActionContext } from "@automovie/interface";
 
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { readHumanPushImpulse } from "./readHumanPushImpulse";
 
 test("refuses a window without positive duration before reading any push", () => {

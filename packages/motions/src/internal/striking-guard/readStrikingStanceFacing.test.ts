@@ -1,7 +1,7 @@
 import { readStrikingStanceFacing } from "./readStrikingStanceFacing";
 import { STRIKING_GUARD_COUNTER_TURN } from "./STRIKING_GUARD_COUNTER_TURN";
 
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 
 test("turns the neck and head back by half the trunk turn about their third axis", () => {
   const joints = readStrikingStanceFacing({ neck: [5, 0, 10], head: [0, 2, -4], spine: [1, 2, 3] }, 40);

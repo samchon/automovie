@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../../test/src/support/unit";
 import { prepareTurn } from "./prepareTurn";
 
 test("turns a plane direction counter-clockwise by the angle", () => {

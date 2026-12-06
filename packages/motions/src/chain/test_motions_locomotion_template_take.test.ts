@@ -9,8 +9,8 @@ import {
   AutoMovieMotionHumanPerformance,
 } from "@automovie/motions";
 
-import { assertTakeClean } from "../../../../tooling/test-runner/src/support/motions/assertTakeClean";
-import { humanFixtureBody } from "../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
+import { assertTakeClean } from "../../../../test/src/support/motions/assertTakeClean";
+import { humanFixtureBody } from "../../../../test/src/support/motions/humanFixtureBody";
 
 /**
  * Audit the public turns over their complete displayed takes.

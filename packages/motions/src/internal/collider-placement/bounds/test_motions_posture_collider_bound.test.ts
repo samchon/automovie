@@ -5,8 +5,8 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 
 import { HumanColliderBound } from "./HumanColliderBound";
-import { nclose } from "../../../../../../tooling/test-runner/src/support/numeric/nclose";
-import { vclose } from "../../../../../../tooling/test-runner/src/support/numeric/vclose";
+import { nclose } from "../../../../../../test/src/support/numeric/nclose";
+import { vclose } from "../../../../../../test/src/support/numeric/vclose";
 
 /** Rounding of a square root, metres. */
 const ROUNDING: number = 1e-12;

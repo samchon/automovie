@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../../../test/src/support/unit";
 import { prepareBlend } from "./prepareBlend";
 
 test("reads the first point at its knot, the second at its own and the midpoint between", () => {

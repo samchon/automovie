@@ -21,12 +21,12 @@ import { TestValidator } from "@nestia/e2e";
 import { AutoMovieMotionHumanDefaults } from "./AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanReach } from "./AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanVariation } from "./AutoMovieMotionHumanVariation";
-import { humanFixtureBody } from "../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
-import { motionActionContext } from "../../../../tooling/test-runner/src/support/motions/motionActionContext";
-import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
-import { observeThrownValue } from "../../../../tooling/test-runner/src/support/motions/observeThrownValue";
-import { preparedMotion } from "../../../../tooling/test-runner/src/support/motions/preparedMotion";
-import { vclose } from "../../../../tooling/test-runner/src/support/numeric/vclose";
+import { humanFixtureBody } from "../../../../test/src/support/motions/humanFixtureBody";
+import { motionActionContext } from "../../../../test/src/support/motions/motionActionContext";
+import { nclose } from "../../../../test/src/support/numeric/nclose";
+import { observeThrownValue } from "../../../../test/src/support/motions/observeThrownValue";
+import { preparedMotion } from "../../../../test/src/support/motions/preparedMotion";
+import { vclose } from "../../../../test/src/support/numeric/vclose";
 
 /**
  * The intercept solve meets a ballistic ball where its path enters a hand's

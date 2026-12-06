@@ -5,10 +5,10 @@ import type {
 import { AutoMovieMotionHumanStandingTransitions } from "@automovie/motions";
 import { strict as assert } from "node:assert";
 
-import { humanFixtureBody } from "../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
-import { motionActionContext } from "../../../../tooling/test-runner/src/support/motions/motionActionContext";
-import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
-import { standingTransitionCueSeconds as second } from "../../../../tooling/test-runner/src/support/motions/everyday/standingTransitionCueSeconds";
+import { humanFixtureBody } from "../../../../test/src/support/motions/humanFixtureBody";
+import { motionActionContext } from "../../../../test/src/support/motions/motionActionContext";
+import { nclose } from "../../../../test/src/support/numeric/nclose";
+import { standingTransitionCueSeconds as second } from "../../../../test/src/support/motions/everyday/standingTransitionCueSeconds";
 
 /**
  * Verify the historical heels-up squat at its lowest cue.

@@ -1,4 +1,4 @@
-import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { readHumanNormalQuantile } from "./readHumanNormalQuantile";
 
 // Standard normal quantiles to 12 digits (Abramowitz and Stegun, Table 26.5;

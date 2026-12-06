@@ -1,16 +1,16 @@
 import { AutoMovieEngineKinematics, AutoMovieEngineQuaternion, AutoMovieEngineEntity } from "@automovie/engine";
 import type { IAutoMovieArticulatedRigReader, IAutoMovieEntity, IAutoMovieMotionCycle, IAutoMovieMotionEntityPlan, IAutoMovieMotionProfile, IAutoMovieMotionProfileBraked, IAutoMovieMotionProfilePendulum, IAutoMovieMotionProp, IAutoMoviePhysicalShape, IAutoMovieTransform, IAutoMovieVector3, IAutoMovieAffordance, IAutoMovieArticulatedRig, IAutoMovieMotionEntityReader, IAutoMovieMotionHumanAquaticCrew, IAutoMovieMotionHumanBody, IAutoMovieMotionTrajectory, IAutoMovieMotionVehicleDrive, IAutoMovieRigidTransform, IAutoMovieSite, IAutoMovieVehicle } from "@automovie/interface";
-import { fixtureEntities } from "../../../../../../tooling/test-runner/src/support/motions/fixtureEntities";
-import { nclose } from "../../../../../../tooling/test-runner/src/support/numeric/nclose";
-import { vclose } from "../../../../../../tooling/test-runner/src/support/numeric/vclose";
+import { fixtureEntities } from "../../../../../../test/src/support/motions/fixtureEntities";
+import { nclose } from "../../../../../../test/src/support/numeric/nclose";
+import { vclose } from "../../../../../../test/src/support/numeric/vclose";
 import { articulate as propArticulate } from "./articulate";
-import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { AutoMovieArchetypeCanoe, AutoMovieArchetypeCanoePaddle, AutoMovieArchetypeDinghy, AutoMovieArchetypeKayak, AutoMovieArchetypeKayakPaddle } from "@automovie/archetypes";
 import { AutoMovieMotionHumanAquaticCrew, AutoMovieMotionHumanRefusal } from "@automovie/motions";
-import { captureRefusal } from "../../../../../../tooling/test-runner/src/support/motions/captureRefusal";
-import { motionHumanBody } from "../../../../../../tooling/test-runner/src/support/human/motionHumanBody";
-import { qclose } from "../../../../../../tooling/test-runner/src/support/numeric/qclose";
-import { vehicleEntities } from "../../../../../../tooling/test-runner/src/support/motions/vehicleEntities";
+import { captureRefusal } from "../../../../../../test/src/support/motions/captureRefusal";
+import { motionHumanBody } from "../../../../../../test/src/support/human/motionHumanBody";
+import { qclose } from "../../../../../../test/src/support/numeric/qclose";
+import { vehicleEntities } from "../../../../../../test/src/support/motions/vehicleEntities";
 import { drive as vehicleDrive } from "../../nonhuman-transport/vehicle-motion/drive";
 
 /** Assert a condition, naming the check. */

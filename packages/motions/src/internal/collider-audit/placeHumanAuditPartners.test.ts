@@ -5,9 +5,9 @@ import type {
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
-import { auditStanceMotion } from "../../../../../tooling/test-runner/src/support/motions/auditStanceMotion";
-import { humanFixtureBody } from "../../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { auditStanceMotion } from "../../../../../test/src/support/motions/auditStanceMotion";
+import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { prepareHumanColliderPlacement } from "../collider-placement/prepareHumanColliderPlacement";
 import { readHumanAuditSampleTimes } from "../motion-audit-timing/readHumanAuditSampleTimes";
 import type { IEnteringFrame } from "./auto-movie-motion-human-audit-tangle-margin/IEnteringFrame";

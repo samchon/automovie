@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanPreparedContact } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
-import { actingPerformanceState } from "../../../../../../tooling/test-runner/src/support/motions/actingPerformanceState";
+import { actingPerformanceState } from "../../../../../../test/src/support/motions/actingPerformanceState";
 import { prepareSeated as humanPerformanceMeetingPrepareSeated } from "./prepareSeated";
 
 /**

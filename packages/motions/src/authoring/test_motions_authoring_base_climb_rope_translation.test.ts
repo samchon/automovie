@@ -21,11 +21,11 @@ import {
 import { strict as assert } from "node:assert";
 
 import { prepareHumanRootTrack } from "../internal/prepared-tracks/prepareHumanRootTrack";
-import { motionActionContext } from "../../../../tooling/test-runner/src/support/motions/motionActionContext";
-import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
-import { preparedMotion } from "../../../../tooling/test-runner/src/support/motions/preparedMotion";
-import { vclose } from "../../../../tooling/test-runner/src/support/numeric/vclose";
-import { ropeFixture } from "../../../../tooling/test-runner/src/support/motions/authoring/ropeFixture";
+import { motionActionContext } from "../../../../test/src/support/motions/motionActionContext";
+import { nclose } from "../../../../test/src/support/numeric/nclose";
+import { preparedMotion } from "../../../../test/src/support/motions/preparedMotion";
+import { vclose } from "../../../../test/src/support/numeric/vclose";
+import { ropeFixture } from "../../../../test/src/support/motions/authoring/ropeFixture";
 
 /**
  * A climber that enters on a translating vertical bar keeps its material support.

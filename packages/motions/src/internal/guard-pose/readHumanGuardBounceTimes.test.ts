@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { readHumanGuardBounceTimes } from "./readHumanGuardBounceTimes";
 
 test("places a bounce every quarter stance cycle strictly inside the span", () => {

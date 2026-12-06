@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../../test/src/support/unit";
 import { on } from "./on";
 
 test("holds only the bones of a settling side's arm and hand", () => {

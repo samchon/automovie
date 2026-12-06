@@ -3,7 +3,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { prepareTurnUp } from "./prepareTurnUp";
 
-import { assert, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../../test/src/support/unit";
 
 const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
 

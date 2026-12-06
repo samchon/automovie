@@ -5,7 +5,7 @@ import type {
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { nclose } from "../../../../../tooling/test-runner/src/support/numeric/nclose";
+import { nclose } from "../../../../../test/src/support/numeric/nclose";
 import { motionHumanArmRetimed } from "./motionHumanArmRetimed";
 
 test("keeps knot shares when retiming and refuses a collapsed span", () => {

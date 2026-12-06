@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { prepareHumanTrunkPoseToward } from "./prepareHumanTrunkPoseToward";
 
 test("moves the ratio's share of the way to the limit its signed direction names", () => {

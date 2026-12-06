@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { humanSideSign } from "./humanSideSign";
 
 test("points +x to the performer's left and -x to the right, mirror images of each other", () => {

@@ -6,8 +6,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
-import { humanFixture } from "../../../../../tooling/test-runner/src/support/human/fixtures/humanFixture";
+import { assert, test } from "../../../../../test/src/support/unit";
+import { humanFixture } from "../../../../../test/src/support/human/fixtures/humanFixture";
 import { prepareHumanForceExchangeSite } from "./prepareHumanForceExchangeSite";
 
 /** A half turn about +Y: (x, y, z) goes to (-x, y, -z). */

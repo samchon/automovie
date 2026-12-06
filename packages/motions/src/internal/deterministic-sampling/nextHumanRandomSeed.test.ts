@@ -1,4 +1,4 @@
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { createHumanRandomSeeds } from "./createHumanRandomSeeds";
 import type { IHumanRandomDrawn } from "./IHumanRandomDrawn";
 import { independentHumanRandomBits } from "./independentHumanRandomBits";

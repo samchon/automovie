@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { originOf } from "./originOf";
 
 test("roots each support part at its bone: toes for feet, shanks for knees, hips for the trunk", () => {

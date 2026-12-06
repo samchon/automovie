@@ -2,7 +2,7 @@ import { TestValidator } from "@nestia/e2e";
 
 import type { IMotionPreparedValue } from "./IMotionPreparedValue";
 import { motionPrepared } from "./motionPrepared";
-import { throwsError } from "../../../../../tooling/test-runner/src/support/throwsError";
+import { throwsError } from "../../../../../test/src/support/throwsError";
 
 /**
  * A plan reads fresh input until preparation succeeds, then shares the

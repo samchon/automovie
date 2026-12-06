@@ -1,8 +1,8 @@
 import type { IAutoMovieMotionHumanCollapse, IAutoMovieMotionTarget, IAutoMovieVector3 } from "@automovie/interface";
 
-import { motionActionContext } from "../../../../../../../tooling/test-runner/src/support/motions/motionActionContext";
-import { motionHumanBody } from "../../../../../../../tooling/test-runner/src/support/human/motionHumanBody";
-import { assert, test } from "../../../../../../../tooling/test-runner/src/support/unit";
+import { motionActionContext } from "../../../../../../../test/src/support/motions/motionActionContext";
+import { motionHumanBody } from "../../../../../../../test/src/support/human/motionHumanBody";
+import { assert, test } from "../../../../../../../test/src/support/unit";
 import { prepareStandPosture } from "../../../locomotion/prepareStandPosture";
 import { away } from "./away";
 

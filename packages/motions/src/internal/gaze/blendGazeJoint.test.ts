@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { blendGazeJoint } from "./blendGazeJoint";
 
 test("moves each angle the weight's share of the way to its target", () => {

@@ -7,7 +7,7 @@ import type {
 import { prepareTransverseCurve } from "./prepareTransverseCurve";
 
 import { AutoMovieMotionHumanRefusal } from "../../../../law/AutoMovieMotionHumanRefusal";
-import { assert, test } from "../../../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../../../test/src/support/unit";
 
 /** Knots every half second. */
 const STEP: number = 0.5;

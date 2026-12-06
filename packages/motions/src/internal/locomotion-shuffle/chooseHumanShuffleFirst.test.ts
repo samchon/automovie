@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanFoot, IAutoMovieVector3 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { IDENTITY } from "../reference-frames/IDENTITY";
 import { ZERO } from "../reference-frames/ZERO";
 import { chooseHumanShuffleFirst } from "./chooseHumanShuffleFirst";

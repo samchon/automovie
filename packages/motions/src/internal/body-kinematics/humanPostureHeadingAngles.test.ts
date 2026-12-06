@@ -1,6 +1,6 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { humanPostureHeadingAngles } from "./humanPostureHeadingAngles";
 
 const axis = (x: number, y: number, z: number) => AutoMovieEngineQuaternion.prepareAxisAngle({ x, y, z });

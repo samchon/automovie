@@ -1,10 +1,10 @@
 import { AutoMovieEngineEntity, AutoMovieEngineFilmTolerance, AutoMovieEngineMotionTrajectoryPlanner } from "@automovie/engine";
 import type { IAutoMovieArticulatedRig, IAutoMovieEntity, IAutoMovieJointSpherical, IAutoMovieMotionTrajectory, IAutoMovieQuaternion, IAutoMovieTransform, IAutoMovieVector3 } from "@automovie/interface";
 import type { AutoMovieMotionBird } from "../../../entity/AutoMovieMotionBird";
-import { nclose } from "../../../../../../tooling/test-runner/src/support/numeric/nclose";
-import { vclose } from "../../../../../../tooling/test-runner/src/support/numeric/vclose";
+import { nclose } from "../../../../../../test/src/support/numeric/nclose";
+import { vclose } from "../../../../../../test/src/support/numeric/vclose";
 import { walk as birdWalk } from "./walk";
-import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
 
 /** Assert a condition, naming the check. */
 function predicate(title: string, condition: boolean): void {

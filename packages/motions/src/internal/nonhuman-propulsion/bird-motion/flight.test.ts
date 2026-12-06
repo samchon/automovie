@@ -1,9 +1,9 @@
 import { AutoMovieEngineEntity } from "@automovie/engine";
 import type { IAutoMovieArticulatedRig, IAutoMovieEntity, IAutoMovieMotionCycle, IAutoMovieMotionEntityPlan, IAutoMovieMotionPose } from "@automovie/interface";
 import type { AutoMovieMotionBird } from "../../../entity/AutoMovieMotionBird";
-import { nclose } from "../../../../../../tooling/test-runner/src/support/numeric/nclose";
+import { nclose } from "../../../../../../test/src/support/numeric/nclose";
 import { flight as birdFlight } from "./flight";
-import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
 
 /** Assert a condition, naming the check. */
 function predicate(title: string, condition: boolean): void {

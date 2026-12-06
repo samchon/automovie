@@ -1,6 +1,6 @@
 import { spans } from "./spans";
 
-import { assert, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../../test/src/support/unit";
 
 test("refuses one finger and intervals outside the practical span", () => {
   assert.equal(spans(2, 2, 0), Infinity);

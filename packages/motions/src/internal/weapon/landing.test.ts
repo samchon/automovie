@@ -3,7 +3,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { landing } from "./landing";
 
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 
 /** Where the strike meets the surface, in the target frame. */
 const TANGENT: IAutoMovieVector3 = { x: 0.1, y: 0, z: 0.2 };

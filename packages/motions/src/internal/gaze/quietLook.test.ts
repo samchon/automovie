@@ -1,8 +1,8 @@
 import type { IAutoMovieMotionHumanLook, IAutoMovieMotionHumanPhases, IAutoMovieMotionInfluence } from "@automovie/interface";
 
-import { motionHumanBody } from "../../../../../tooling/test-runner/src/support/human/motionHumanBody";
-import { motionActionContext } from "../../../../../tooling/test-runner/src/support/motions/motionActionContext";
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { motionHumanBody } from "../../../../../test/src/support/human/motionHumanBody";
+import { motionActionContext } from "../../../../../test/src/support/motions/motionActionContext";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
 import { quietLook } from "./quietLook";
 

@@ -2,8 +2,8 @@ import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanFoot } from "@auto
 
 import { prepareStrikingLegGoals } from "./prepareStrikingLegGoals";
 
-import { humanFixtureBody } from "../../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
+import { assert, test } from "../../../../../test/src/support/unit";
 
 const FEET: Record<"left" | "right", IAutoMovieMotionHumanFoot.IPlacement> = {
   left: { ankle: { x: 0.1, y: 0.08, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },

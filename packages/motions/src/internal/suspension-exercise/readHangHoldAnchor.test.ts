@@ -5,7 +5,7 @@ import type {
 
 import { readHangHoldAnchor } from "./readHangHoldAnchor";
 
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 
 const SITE: IAutoMovieMotionFrameTargetSite = { type: "site", entity: "bars", site: "low" };
 const SURFACE: IAutoMovieMotionFrameTargetSurface = { type: "surface", under: { x: 1, y: 0, z: 2 } };

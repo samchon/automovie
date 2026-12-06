@@ -3,7 +3,7 @@ import type { IAutoMovieRigidTransform } from "@automovie/interface";
 import type { IHangStaged } from "./IHangStaged";
 import { hangStagedAt } from "./hangStagedAt";
 
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 
 const FRAME: IAutoMovieRigidTransform = {
   position: { x: 0, y: 0, z: 0 },

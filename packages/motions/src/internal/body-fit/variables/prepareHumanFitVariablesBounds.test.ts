@@ -1,6 +1,6 @@
 import { AutoMovieEngineDefaultHumanoidRom } from "@automovie/engine";
 import type { IAutoMovieAngleRange } from "@automovie/interface";
-import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { prepareHumanFitVariablesBounds } from "./prepareHumanFitVariablesBounds";
 
 describe("prepareHumanFitVariablesBounds", () => {

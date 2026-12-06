@@ -3,7 +3,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { ropeSwingTrajectory } from "./ropeSwingTrajectory";
 
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 
 const ANCHOR: IAutoMovieVector3 = { x: 1, y: 5, z: -2 };
 const DIRECTION: IAutoMovieVector3 = { x: 0.6, y: 0, z: 0.8 };

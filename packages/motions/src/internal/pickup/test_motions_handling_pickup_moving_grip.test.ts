@@ -7,11 +7,11 @@ import type {
 import { strict as assert } from "node:assert";
 
 import { pickUpMoving } from "./pickUpMoving";
-import { humanFixtureBody } from "../../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
-import { testAffordance } from "../../../../../tooling/test-runner/src/support/motions/testAffordance";
-import { motionActionContext } from "../../../../../tooling/test-runner/src/support/motions/motionActionContext";
-import { nclose } from "../../../../../tooling/test-runner/src/support/numeric/nclose";
-import { pickUpBottle } from "../../../../../tooling/test-runner/src/support/motions/pickUpBottle";
+import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
+import { testAffordance } from "../../../../../test/src/support/motions/testAffordance";
+import { motionActionContext } from "../../../../../test/src/support/motions/motionActionContext";
+import { nclose } from "../../../../../test/src/support/numeric/nclose";
+import { pickUpBottle } from "../../../../../test/src/support/motions/pickUpBottle";
 
 /**
  * An interception retains the grip taken on the moving part.

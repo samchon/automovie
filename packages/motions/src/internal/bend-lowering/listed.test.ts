@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { listed } from "./listed";
 
 test("adds half the weighted frontal inclination to a section's roll, its pitch and yaw kept", () => {

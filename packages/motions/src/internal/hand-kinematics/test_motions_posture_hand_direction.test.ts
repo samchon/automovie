@@ -3,8 +3,8 @@ import { TestValidator } from "@nestia/e2e";
 
 import { prepareHumanHandDirection } from "./prepareHumanHandDirection";
 import { prepareSolveHumanHandDirection } from "./prepareSolveHumanHandDirection";
-import { throwsError } from "../../../../../tooling/test-runner/src/support/throwsError";
-import { vclose } from "../../../../../tooling/test-runner/src/support/numeric/vclose";
+import { throwsError } from "../../../../../test/src/support/throwsError";
+import { vclose } from "../../../../../test/src/support/numeric/vclose";
 
 /**
  * `HumanHandDirection` is a hand's named direction as a world unit vector for a

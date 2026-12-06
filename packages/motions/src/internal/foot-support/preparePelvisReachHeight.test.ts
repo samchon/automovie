@@ -1,9 +1,9 @@
 import { AutoMovieEngineBoneIndex, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
 import type { AutoMovieHumanSide, IAutoMovieMotionHumanBody, IAutoMovieVector3 } from "@automovie/interface";
 
-import { humanFixtureBody } from "../../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
-import { nclose } from "../../../../../tooling/test-runner/src/support/numeric/nclose";
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
+import { nclose } from "../../../../../test/src/support/numeric/nclose";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { humanFrameTurn } from "../reference-frames/humanFrameTurn";
 import { prepareHipJoints } from "../rider-placement/equestrian/prepareHipJoints";
 import { PELVIS_REACH_STRAIGHT } from "./PELVIS_REACH_STRAIGHT";

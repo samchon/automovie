@@ -1,5 +1,5 @@
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
-import { vclose } from "../../../../../tooling/test-runner/src/support/numeric/vclose";
+import { assert, test } from "../../../../../test/src/support/unit";
+import { vclose } from "../../../../../test/src/support/numeric/vclose";
 import { prepareRetainedPoint } from "./prepareRetainedPoint";
 
 test("moves a point without a material straight between its ends by the ratio", () => {

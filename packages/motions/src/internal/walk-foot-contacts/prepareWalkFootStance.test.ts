@@ -5,8 +5,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanFixture } from "../../../../../tooling/test-runner/src/support/human/fixtures/humanFixture";
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { humanFixture } from "../../../../../test/src/support/human/fixtures/humanFixture";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { prepareHumanFootPoint } from "../dance-choreography/prepareHumanFootPoint";
 import { HumanFootRotation } from "../foot-support/HumanFootRotation";
 import type { IHumanFootOffsetBody } from "../foot-support/IHumanFootOffsetBody";

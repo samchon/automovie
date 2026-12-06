@@ -1,8 +1,8 @@
 import { AutoMovieEngineFilmTolerance } from "@automovie/engine";
 import type { IAutoMovieMotionHumanBody } from "@automovie/interface";
 
-import { humanFixtureBody } from "../../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { WALK_STEP_FOOT_PUSH } from "./WALK_STEP_FOOT_PUSH";
 import { preparePlanRunStance } from "./preparePlanRunStance";
 

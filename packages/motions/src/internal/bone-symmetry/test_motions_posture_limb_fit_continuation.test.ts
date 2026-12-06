@@ -21,7 +21,7 @@ import { HumanLimbVanishedRefusal } from "../limb-chain-placement/HumanLimbVanis
 import { mirrorHumanLimbGoal } from "./mirrorHumanLimbGoal";
 import { mirrorHumanPose } from "./mirrorHumanPose";
 import { prepareFitHumanLimb } from "../arm-pose-planning/prepareFitHumanLimb";
-import { humanFixtureBody } from "../../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
+import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
 import { prepareFitted as humanLimbPairPrepareFitted } from "../body-kinematics/human-limb-pair/prepareFitted";
 
 /**

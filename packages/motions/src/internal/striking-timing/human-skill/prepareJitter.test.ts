@@ -2,8 +2,8 @@ import type { IAutoMovieRandom } from "@automovie/interface";
 
 import { prepareJitter } from "./prepareJitter";
 
-import { motionActionContext } from "../../../../../../tooling/test-runner/src/support/motions/motionActionContext";
-import { assert, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { motionActionContext } from "../../../../../../test/src/support/motions/motionActionContext";
+import { assert, test } from "../../../../../../test/src/support/unit";
 
 /** A stream whose Box-Muller pair at index 0 gives exactly `z`. */
 function drawing(z: number): IAutoMovieRandom {

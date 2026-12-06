@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { prepareWithin } from "./prepareWithin";
 
 test("finds the angle itself inside the interval, both ends included", (): void => {

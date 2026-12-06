@@ -2,15 +2,15 @@ import { AutoMovieEngineBoneIndex, AutoMovieEngineFilmTolerance, AutoMovieEngine
 import type { IAutoMovieAffordance, IAutoMovieMotionHumanPrepared, IAutoMovieMotionHumanProp, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
 import type { AutoMovieMotionHumanVehicleCabin } from "../../carrier/AutoMovieMotionHumanVehicleCabin";
 import { AutoMovieMotionHumanPosture, AutoMovieMotionHumanRefusal } from "@automovie/motions";
-import { captureRefusal } from "../../../../../tooling/test-runner/src/support/motions/captureRefusal";
-import { humanFixtureBody } from "../../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
-import { vehicleRiderFixture } from "../../../../../tooling/test-runner/src/support/motions/fixtures/vehicleRiderFixture";
-import { motionActionContext } from "../../../../../tooling/test-runner/src/support/motions/motionActionContext";
-import { nclose } from "../../../../../tooling/test-runner/src/support/numeric/nclose";
-import { vclose } from "../../../../../tooling/test-runner/src/support/numeric/vclose";
+import { captureRefusal } from "../../../../../test/src/support/motions/captureRefusal";
+import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
+import { vehicleRiderFixture } from "../../../../../test/src/support/motions/fixtures/vehicleRiderFixture";
+import { motionActionContext } from "../../../../../test/src/support/motions/motionActionContext";
+import { nclose } from "../../../../../test/src/support/numeric/nclose";
+import { vclose } from "../../../../../test/src/support/numeric/vclose";
 import { vehicleCabinDrive as humanVehicleCabinDrive } from "./vehicleCabinDrive";
 import { vehicleCabinPilot as humanVehicleCabinPilot } from "./vehicleCabinPilot";
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 
 /**
  * Verify a driver or pilot keeps one control while working a separate lever.

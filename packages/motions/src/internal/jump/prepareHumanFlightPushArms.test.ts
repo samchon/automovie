@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
 
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { prepareHumanFlightPushArms } from "./prepareHumanFlightPushArms";
 
 test("preserves all axes except the staged takeoff flexion", () => {

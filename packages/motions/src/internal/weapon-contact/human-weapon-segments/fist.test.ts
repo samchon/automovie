@@ -3,8 +3,8 @@ import type { IAutoMovieMotionHumanBody, IAutoMovieVector3 } from "@automovie/in
 
 import { fist } from "./fist";
 
-import { humanFixtureBody } from "../../../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
-import { assert, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { humanFixtureBody } from "../../../../../../test/src/support/motions/humanFixtureBody";
+import { assert, test } from "../../../../../../test/src/support/unit";
 
 test("pulls each fist socket in toward the hand by the forearm radius", async () => {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");

@@ -1,7 +1,7 @@
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type { IAutoMovieResolvedBone, IAutoMovieResolvedBones } from "@automovie/interface";
 
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { bindHumanWornGripFrame } from "./bindHumanWornGripFrame";
 
 test("reads the worn bone's world pose from its canonical slot as fresh values", () => {

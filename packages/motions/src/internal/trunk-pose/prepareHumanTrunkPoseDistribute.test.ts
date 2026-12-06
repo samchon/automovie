@@ -1,5 +1,5 @@
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
-import { nclose } from "../../../../../tooling/test-runner/src/support/numeric/nclose";
+import { assert, test } from "../../../../../test/src/support/unit";
+import { nclose } from "../../../../../test/src/support/numeric/nclose";
 import { prepareHumanTrunkPoseDistribute } from "./prepareHumanTrunkPoseDistribute";
 
 const distribute = prepareHumanTrunkPoseDistribute([0.5, 0.3, 0.2]);

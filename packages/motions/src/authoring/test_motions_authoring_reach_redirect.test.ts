@@ -13,12 +13,12 @@ import { TestValidator } from "@nestia/e2e";
 import { AutoMovieMotionHumanPhases } from "./AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "./AutoMovieMotionHumanReach";
 import { prepareReadPreparedVector } from "../internal/prepared-track-sampling/prepareReadPreparedVector";
-import { humanFixtureBody } from "../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
-import { motionActionContext } from "../../../../tooling/test-runner/src/support/motions/motionActionContext";
-import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
-import { preparedCurve } from "../../../../tooling/test-runner/src/support/motions/preparedCurve";
-import { preparedMotion } from "../../../../tooling/test-runner/src/support/motions/preparedMotion";
-import { vclose } from "../../../../tooling/test-runner/src/support/numeric/vclose";
+import { humanFixtureBody } from "../../../../test/src/support/motions/humanFixtureBody";
+import { motionActionContext } from "../../../../test/src/support/motions/motionActionContext";
+import { nclose } from "../../../../test/src/support/numeric/nclose";
+import { preparedCurve } from "../../../../test/src/support/motions/preparedCurve";
+import { preparedMotion } from "../../../../test/src/support/motions/preparedMotion";
+import { vclose } from "../../../../test/src/support/numeric/vclose";
 
 /**
  * A redirect adds a minimum-jerk submovement from the old target to the new

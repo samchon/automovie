@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../../test/src/support/unit";
 import { difference } from "./difference";
 
 test("subtracts positions and toe angle, and slerps from identity to the relative turn", () => {

@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { composeHumanHandAlignment } from "./composeHumanHandAlignment";
 
 test("multiplies the world rotation by the inverse rest and renormalizes", () => {

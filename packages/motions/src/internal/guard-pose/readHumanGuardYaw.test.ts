@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { readHumanGuardYaw } from "./readHumanGuardYaw";
 
 test("mirrors a right-side yaw for the left side", () => {

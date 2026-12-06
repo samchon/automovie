@@ -10,8 +10,8 @@ import {
 } from "@automovie/motions";
 import { strict as assert } from "node:assert";
 
-import { humanFixtureBody } from "../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
-import { motionActionContext } from "../../../../tooling/test-runner/src/support/motions/motionActionContext";
+import { humanFixtureBody } from "../../../../test/src/support/motions/humanFixtureBody";
+import { motionActionContext } from "../../../../test/src/support/motions/motionActionContext";
 
 /**
  * Place the immersed swimming template's events on its authored clock.

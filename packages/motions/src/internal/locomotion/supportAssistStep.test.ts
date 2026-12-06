@@ -1,4 +1,4 @@
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { GET_UP_SECONDS } from "../floor-support/recovery/GET_UP_SECONDS";
 import { supportAssistStep } from "./supportAssistStep";
 

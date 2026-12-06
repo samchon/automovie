@@ -1,4 +1,4 @@
-import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { prepareToPlan } from "./prepareToPlan";
 
 /** Plan seconds at film seconds 0, 0.5, 1 and 1.5: a pause in the middle. */

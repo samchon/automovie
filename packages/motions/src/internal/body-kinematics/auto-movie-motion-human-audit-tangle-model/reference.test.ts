@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanAuditTangleModel } from "@automovie/interface";
 
-import { assert, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../../test/src/support/unit";
 import { reference } from "./reference";
 
 test("reads the row-major baseline cell of segment i in segment j", () => {

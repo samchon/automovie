@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanAuditTangleModel, IAutoMovieMotionHumanColliders } from "@automovie/interface";
 
-import { assert, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../../test/src/support/unit";
 import { prepareCentre } from "./prepareCentre";
 
 test("rotates the part's local centre by the placement and adds its position", () => {

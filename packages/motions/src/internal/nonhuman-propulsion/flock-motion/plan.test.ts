@@ -1,12 +1,12 @@
 import { AutoMovieEngineMotionFlight, type AutoMovieEngineMotionCrowd, type IAutoMovieEngineMotionPlan } from "@automovie/engine";
 import type { AutoMovieMotionFlock } from "../../../entity/AutoMovieMotionFlock";
-import { nclose } from "../../../../../../tooling/test-runner/src/support/numeric/nclose";
-import { vclose } from "../../../../../../tooling/test-runner/src/support/numeric/vclose";
+import { nclose } from "../../../../../../test/src/support/numeric/nclose";
+import { vclose } from "../../../../../../test/src/support/numeric/vclose";
 import { birds as flockBirds } from "./birds";
 import { plan as flockPlan } from "./plan";
 import { school as flockSchool } from "./school";
 import { swarm as flockSwarm } from "./swarm";
-import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
 
 /** Assert a condition, naming the check. */
 function predicate(title: string, condition: boolean): void {

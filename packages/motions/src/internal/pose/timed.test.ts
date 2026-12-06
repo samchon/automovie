@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanPhases } from "@automovie/interface";
 
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { motionClock } from "../phase-clock/motionClock";
 import { readAuthoredHumanPhases } from "../phase-clock/readAuthoredHumanPhases";

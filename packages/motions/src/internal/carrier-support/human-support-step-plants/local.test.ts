@@ -1,8 +1,8 @@
 import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { vclose } from "../../../../../../tooling/test-runner/src/support/numeric/vclose";
-import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { vclose } from "../../../../../../test/src/support/numeric/vclose";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import type { ISurface } from "./ISurface";
 import { local } from "./local";
 

@@ -10,14 +10,14 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanFixtureBody } from "../../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanPerformanceState } from "../performance-state/HumanPerformanceState";
 import { prepareHumanPerformanceCuffHandoff } from "./prepareHumanPerformanceCuffHandoff";
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
-import { indexHumanPerformanceView } from "../../../../../tooling/test-runner/src/support/motions/indexHumanPerformanceView";
+import { indexHumanPerformanceView } from "../../../../../test/src/support/motions/indexHumanPerformanceView";
 
 describe("prepareHumanPerformanceCuffHandoff", () => {
   test("shares the two seam observations across four offsets on one hand", async () => {

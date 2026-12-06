@@ -6,8 +6,8 @@ import { exerciseKeyPosed } from "./exerciseKeyPosed";
 import { prepareExerciseKeyFrom } from "./prepareExerciseKeyFrom";
 import { prepareExerciseKeyMean } from "./prepareExerciseKeyMean";
 
-import { humanFixtureBody } from "../../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
+import { assert, test } from "../../../../../test/src/support/unit";
 
 const TOLERANCE: number = 1e-9;
 

@@ -1,6 +1,6 @@
 import type { IAutoMovieJointPose } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { prepareClampHumanArmJoint } from "./prepareClampHumanArmJoint";
 
 /** A skeleton whose elbow bends 0 to 145 degrees and has no other axis. */

@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanContactWindow } from "@automovie/interface";
 
-import { assert, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../../test/src/support/unit";
 
 import type { IClimbStairsPrintsEntry } from "../IClimbStairsPrintsEntry";
 import { footPlants } from "./footPlants";

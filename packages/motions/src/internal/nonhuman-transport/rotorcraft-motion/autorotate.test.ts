@@ -1,10 +1,10 @@
 import type { IAutoMovieMotionEntityPlan } from "@automovie/interface";
 import type { AutoMovieMotionRotorcraft } from "../../../entity/AutoMovieMotionRotorcraft";
-import { fixtureEntities } from "../../../../../../tooling/test-runner/src/support/motions/fixtureEntities";
-import { nclose } from "../../../../../../tooling/test-runner/src/support/numeric/nclose";
-import { vclose } from "../../../../../../tooling/test-runner/src/support/numeric/vclose";
+import { fixtureEntities } from "../../../../../../test/src/support/motions/fixtureEntities";
+import { nclose } from "../../../../../../test/src/support/numeric/nclose";
+import { vclose } from "../../../../../../test/src/support/numeric/vclose";
 import { autorotate as rotorcraftAutorotate } from "./autorotate";
-import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
 
 /** Assert deep equality, naming the check. */
 function equals<T>(title: string, actual: T, expected: T): void {

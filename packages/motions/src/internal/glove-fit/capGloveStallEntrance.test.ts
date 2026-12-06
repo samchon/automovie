@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit.ts";
+import { assert, test } from "../../../../../test/src/support/unit.ts";
 import { capGloveStallEntrance } from "./capGloveStallEntrance";
 
 test("the stall cap fills the rectangular mouth opposite its directed cloth seam", () => {

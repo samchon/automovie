@@ -1,7 +1,7 @@
 import type { IAutoMovieMotionHumanVariation } from "@automovie/interface";
 
-import { motionActionContext } from "../../../../../tooling/test-runner/src/support/motions/motionActionContext";
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { motionActionContext } from "../../../../../test/src/support/motions/motionActionContext";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { HUMAN_VARIATION_MECHANISMS } from "./HUMAN_VARIATION_MECHANISMS";
 import { prepareHumanReactionSeconds } from "./prepareHumanReactionSeconds";
 

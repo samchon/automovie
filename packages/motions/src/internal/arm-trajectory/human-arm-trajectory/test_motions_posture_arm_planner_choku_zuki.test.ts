@@ -10,10 +10,10 @@ import { TestValidator } from "@nestia/e2e";
 import {
   prepareAdmittedHumanArmTrajectory,
 } from "../solver/prepareAdmittedHumanArmTrajectory";
-import { armPlannerAuthored } from "../../../../../../tooling/test-runner/src/support/motions/armPlanner/armPlannerAuthored";
-import { armPlannerPlayback } from "../../../../../../tooling/test-runner/src/support/motions/armPlanner/armPlannerPlayback";
-import { armTrajectoryReading } from "../../../../../../tooling/test-runner/src/support/motions/armTrajectoryReading";
-import { motionHumanBody } from "../../../../../../tooling/test-runner/src/support/human/motionHumanBody";
+import { armPlannerAuthored } from "../../../../../../test/src/support/motions/armPlanner/armPlannerAuthored";
+import { armPlannerPlayback } from "../../../../../../test/src/support/motions/armPlanner/armPlannerPlayback";
+import { armTrajectoryReading } from "../../../../../../test/src/support/motions/armTrajectoryReading";
+import { motionHumanBody } from "../../../../../../test/src/support/human/motionHumanBody";
 import type { IProblem as IHumanArmTrajectoryProblem } from "./IProblem";
 import { solve as humanArmTrajectorySolve } from "./solve";
 

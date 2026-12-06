@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanArmPlanned } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { handover } from "./handover";
 
 describe("handover", () => {

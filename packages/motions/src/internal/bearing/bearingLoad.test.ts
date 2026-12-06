@@ -3,9 +3,9 @@ import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPosture } from "@a
 import { bearingLoad } from "./bearingLoad";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { humanFixtureBody } from "../../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
-import { motionActionContext } from "../../../../../tooling/test-runner/src/support/motions/motionActionContext";
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
+import { motionActionContext } from "../../../../../test/src/support/motions/motionActionContext";
+import { assert, test } from "../../../../../test/src/support/unit";
 
 function refusal(axis: string): (error: unknown) => boolean {
   return (error: unknown): boolean => error instanceof AutoMovieMotionHumanRefusal && error.axis === axis;

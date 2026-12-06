@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { readStrikingRollHandGrid } from "./readStrikingRollHandGrid";
 
 test("samples the untilted axis once around and each 10-degree tilt at eight bearings, twelve turns each", () => {

@@ -1,6 +1,6 @@
 import { limbOf } from "./limbOf";
 
-import { assert, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../../test/src/support/unit";
 
 test("assigns arm, hand and finger bones to their arm, and leg bones to their leg", () => {
   assert.equal(limbOf("leftUpperArm"), "leftArm");

@@ -1,5 +1,5 @@
-import { emittingHumanMersenneTwister } from "../../../../../../tooling/test-runner/src/support/motions/armPlanner/emittingHumanMersenneTwister";
-import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { emittingHumanMersenneTwister } from "../../../../../../test/src/support/motions/armPlanner/emittingHumanMersenneTwister";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import type { IHumanMersenneTwisterDrawn } from "./IHumanMersenneTwisterDrawn";
 import type { IHumanMersenneTwisterState } from "./IHumanMersenneTwisterState";
 import { humanMersenneTwisterCreate } from "./humanMersenneTwisterCreate";

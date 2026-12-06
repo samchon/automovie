@@ -13,9 +13,9 @@ import {
   prepareHumanArmTrajectoryInvalid,
 } from "../solver/prepareHumanArmTrajectoryInvalid";
 import { preparePlaceHumanArm } from "../../arm-placement/preparePlaceHumanArm";
-import { armTrajectoryReading as fixture } from "../../../../../../tooling/test-runner/src/support/motions/armTrajectoryReading";
-import { humanFixtureBody } from "../../../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
-import { nclose } from "../../../../../../tooling/test-runner/src/support/numeric/nclose";
+import { armTrajectoryReading as fixture } from "../../../../../../test/src/support/motions/armTrajectoryReading";
+import { humanFixtureBody } from "../../../../../../test/src/support/motions/humanFixtureBody";
+import { nclose } from "../../../../../../test/src/support/numeric/nclose";
 import type { ISite as IHumanArmTrajectoryModelSite } from "./ISite";
 import type { IContext as IHumanArmTrajectoryModelContext } from "./IContext";
 import type { IEvaluation as IHumanArmTrajectoryModelEvaluation } from "./IEvaluation";

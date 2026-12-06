@@ -2,8 +2,8 @@ import type { IAutoMovieMotionJointTiming } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { before, test } from "node:test";
 
-import { indexHumanPerformanceView } from "../../../../../../tooling/test-runner/src/support/motions/indexHumanPerformanceView";
-import { standingPerformanceState } from "../../../../../../tooling/test-runner/src/support/motions/standingPerformanceState";
+import { indexHumanPerformanceView } from "../../../../../../test/src/support/motions/indexHumanPerformanceView";
+import { standingPerformanceState } from "../../../../../../test/src/support/motions/standingPerformanceState";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
 import { reader } from "./reader";

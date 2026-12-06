@@ -1,4 +1,4 @@
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { WALK_REACH_HEEL_UP } from "./WALK_REACH_HEEL_UP";
 import { WALK_REACH_TWIST } from "./WALK_REACH_TWIST";
 import { walkReachPivot } from "./walkReachPivot";

@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { same } from "./same";
 
 test("compares primitives by identity, telling signed zeros and NaN apart as Object.is does", () => {

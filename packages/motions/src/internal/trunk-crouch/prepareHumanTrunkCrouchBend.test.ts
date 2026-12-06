@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanPosture, IAutoMovieMotionInfluence } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import type { HumanTrunkPoseKneeAtShare } from "../trunk-pose/HumanTrunkPoseKneeAtShare";
 import { prepareHumanTrunkCrouchBend } from "./prepareHumanTrunkCrouchBend";
 

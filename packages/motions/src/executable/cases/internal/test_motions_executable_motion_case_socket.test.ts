@@ -6,9 +6,9 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 
 import { prepareMotionCaseSocket } from "./prepareMotionCaseSocket";
-import { humanFixture } from "../../../../../../tooling/test-runner/src/support/human/fixtures/humanFixture";
-import { resolvedBones } from "../../../../../../tooling/test-runner/src/support/motions/resolvedBones";
-import { vclose } from "../../../../../../tooling/test-runner/src/support/numeric/vclose";
+import { humanFixture } from "../../../../../../test/src/support/human/fixtures/humanFixture";
+import { resolvedBones } from "../../../../../../test/src/support/motions/resolvedBones";
+import { vclose } from "../../../../../../test/src/support/numeric/vclose";
 
 /**
  * `motionCaseSocket` places a body socket on its bone as the performance shows

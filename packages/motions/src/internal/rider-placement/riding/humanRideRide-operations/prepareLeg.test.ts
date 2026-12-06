@@ -1,6 +1,6 @@
 import type { IAutoMovieHumanLimbGoal, IAutoMovieMotionHumanPosture } from "@automovie/interface";
 
-import { assert, describe, it } from "../../../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, it } from "../../../../../../../test/src/support/unit";
 import { prepareLeg } from "./prepareLeg";
 
 const goal = { point: { x: 1, y: 0, z: 0 } } as IAutoMovieHumanLimbGoal;

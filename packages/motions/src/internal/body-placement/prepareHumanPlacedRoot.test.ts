@@ -1,5 +1,5 @@
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
-import { vclose } from "../../../../../tooling/test-runner/src/support/numeric/vclose";
+import { assert, test } from "../../../../../test/src/support/unit";
+import { vclose } from "../../../../../test/src/support/numeric/vclose";
 import { prepareHumanPlacedRoot } from "./prepareHumanPlacedRoot";
 
 const root = prepareHumanPlacedRoot({ x: 0.1, y: 0.4, z: 0.2 });

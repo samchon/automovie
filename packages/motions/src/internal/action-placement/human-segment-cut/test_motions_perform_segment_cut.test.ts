@@ -3,8 +3,8 @@ import type {
   IAutoMovieMotionHumanPreparedCuts,
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
-import { preparedMotion } from "../../../../../../tooling/test-runner/src/support/motions/preparedMotion";
-import { throwsError } from "../../../../../../tooling/test-runner/src/support/throwsError";
+import { preparedMotion } from "../../../../../../test/src/support/motions/preparedMotion";
+import { throwsError } from "../../../../../../test/src/support/throwsError";
 import type { IPrevious as IHumanSegmentCutPrevious } from "./IPrevious";
 import type { IBefore as IHumanSegmentCutBefore } from "./IBefore";
 import { row as humanSegmentCutRow } from "./row";

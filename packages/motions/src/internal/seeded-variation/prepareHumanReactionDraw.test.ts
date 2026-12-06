@@ -1,7 +1,7 @@
 import { AutoMovieEngineRandom } from "@automovie/engine";
 
-import { motionActionContext } from "../../../../../tooling/test-runner/src/support/motions/motionActionContext";
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { motionActionContext } from "../../../../../test/src/support/motions/motionActionContext";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { HUMAN_VARIATION_DRAW_NORMAL } from "./HUMAN_VARIATION_DRAW_NORMAL";
 import { HUMAN_VARIATION_MECHANISMS } from "./HUMAN_VARIATION_MECHANISMS";
 import { prepareHumanReactionDraw } from "./prepareHumanReactionDraw";

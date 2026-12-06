@@ -9,10 +9,10 @@ import type {
 } from "@automovie/interface";
 import { AutoMovieMotionHumanChain } from "@automovie/motions";
 
-import { humanFixtureBody } from "../../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
-import { preparedCurve } from "../../../../../tooling/test-runner/src/support/motions/preparedCurve";
-import { preparedMotion } from "../../../../../tooling/test-runner/src/support/motions/preparedMotion";
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
+import { preparedCurve } from "../../../../../test/src/support/motions/preparedCurve";
+import { preparedMotion } from "../../../../../test/src/support/motions/preparedMotion";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPlaybackState } from "./prepareHumanPlaybackState";
 

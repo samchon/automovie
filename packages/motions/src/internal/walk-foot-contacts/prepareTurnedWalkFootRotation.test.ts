@@ -1,7 +1,7 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type { IAutoMovieQuaternion } from "@automovie/interface";
 
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 
 import { WALK_FOOT_PITCH_ROTATION } from "./WALK_FOOT_PITCH_ROTATION";
 import { levelWalkFootPitch } from "./levelWalkFootPitch";

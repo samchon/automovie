@@ -1,6 +1,6 @@
 import type { IAutoMovieHumanLimbGoal } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { placeHumanArmFamily } from "./placeHumanArmFamily";
 
 function family(key: string, identity?: object): IAutoMovieHumanLimbGoal.IValueFamily {

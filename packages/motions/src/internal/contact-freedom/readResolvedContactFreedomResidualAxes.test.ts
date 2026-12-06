@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionFrameTarget,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanContactFreedomResidual } from "./humanContactFreedomResidual";
 import { readResolvedContactFreedomResidualAxes } from "./readResolvedContactFreedomResidualAxes";

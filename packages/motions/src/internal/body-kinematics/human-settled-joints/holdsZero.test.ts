@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../../test/src/support/unit";
 import { holdsZero } from "./holdsZero";
 
 test("holds zero inside or on a range's bounds and for an immobile axis", () => {

@@ -3,7 +3,7 @@ import type { IAutoMovieAffordance, IAutoMovieRigidTransform } from "@automovie/
 import type { IProp } from "./ladder-access-surface/IProp";
 import { ladderAccessSurface } from "./ladderAccessSurface";
 
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 
 function surface(id: string, kind: IAutoMovieAffordance["kind"], width?: number, depth?: number): IAutoMovieAffordance {
   return {

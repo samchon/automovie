@@ -1,6 +1,6 @@
 import { fingered } from "./fingered";
 
-import { assert, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../../test/src/support/unit";
 
 test("fingers an empty fragment at no cost", () => {
   assert.deepEqual(fingered("right", []), { fingers: [], cost: 0 });

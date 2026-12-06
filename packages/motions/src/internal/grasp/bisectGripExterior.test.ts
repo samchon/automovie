@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { bisectGripExterior } from "./bisectGripExterior";
 
 test("keeps the endpoint outside the solid within 24 halvings of the bracket", () => {

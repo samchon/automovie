@@ -1,6 +1,6 @@
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 
-import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import type { ICrabWalkBoundsBones } from "./ICrabWalkBoundsBones";
 import { crabWalkBoundsArch } from "./crabWalkBoundsArch";

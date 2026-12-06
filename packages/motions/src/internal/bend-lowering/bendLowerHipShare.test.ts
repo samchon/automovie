@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { bendLowerHipShare } from "./bendLowerHipShare";
 
 const body = { measure: { ankleHeight: 0.07, shank: 0.43, thigh: 0.43 } };

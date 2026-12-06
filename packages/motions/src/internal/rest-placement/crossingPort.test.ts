@@ -1,7 +1,7 @@
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
-import { motionActionContext } from "../../../../../tooling/test-runner/src/support/motions/motionActionContext";
-import { motionHumanBody } from "../../../../../tooling/test-runner/src/support/human/motionHumanBody";
-import { nclose } from "../../../../../tooling/test-runner/src/support/numeric/nclose";
+import { assert, test } from "../../../../../test/src/support/unit";
+import { motionActionContext } from "../../../../../test/src/support/motions/motionActionContext";
+import { motionHumanBody } from "../../../../../test/src/support/human/motionHumanBody";
+import { nclose } from "../../../../../test/src/support/numeric/nclose";
 import { crossingPort } from "./crossingPort";
 
 const context = motionActionContext(motionHumanBody("m-average"), {});

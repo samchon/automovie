@@ -8,9 +8,9 @@ import type {
 import { TestValidator } from "@nestia/e2e";
 
 import { composeHumanSegment } from "./composeHumanSegment";
-import { standingPerformanceState } from "../../../../../tooling/test-runner/src/support/motions/standingPerformanceState";
-import { nclose } from "../../../../../tooling/test-runner/src/support/numeric/nclose";
-import { preparedMotion } from "../../../../../tooling/test-runner/src/support/motions/preparedMotion";
+import { standingPerformanceState } from "../../../../../test/src/support/motions/standingPerformanceState";
+import { nclose } from "../../../../../test/src/support/numeric/nclose";
+import { preparedMotion } from "../../../../../test/src/support/motions/preparedMotion";
 
 /**
  * Bind independent writers once and keep all the branches a fade reads.

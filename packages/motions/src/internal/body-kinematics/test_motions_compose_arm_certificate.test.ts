@@ -12,10 +12,10 @@ import { TestValidator } from "@nestia/e2e";
 import { trajectoryArmGoal } from "../arm-placement/trajectoryArmGoal";
 import { preparePoseBones } from "./preparePoseBones";
 import { prepareResolveHumanPosture } from "./prepareResolveHumanPosture";
-import { captureRefusal } from "../../../../../tooling/test-runner/src/support/motions/captureRefusal";
-import { humanFixtureBody } from "../../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
-import { syntheticHumanPlan } from "../../../../../tooling/test-runner/src/support/motions/synthetic/syntheticHumanPlan";
-import { vclose } from "../../../../../tooling/test-runner/src/support/numeric/vclose";
+import { captureRefusal } from "../../../../../test/src/support/motions/captureRefusal";
+import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
+import { syntheticHumanPlan } from "../../../../../test/src/support/motions/synthetic/syntheticHumanPlan";
+import { vclose } from "../../../../../test/src/support/numeric/vclose";
 
 /**
  * A fixed-clock arm route can stop at its laid certificate.

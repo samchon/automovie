@@ -8,9 +8,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { motionHumanBody } from "../../../../../tooling/test-runner/src/support/human/motionHumanBody";
-import { nclose } from "../../../../../tooling/test-runner/src/support/numeric/nclose";
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { motionHumanBody } from "../../../../../test/src/support/human/motionHumanBody";
+import { nclose } from "../../../../../test/src/support/numeric/nclose";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { prepareRotation } from "../hand-placement/human-hand/prepareRotation";
 import { prepareStandPosture } from "../locomotion/prepareStandPosture";

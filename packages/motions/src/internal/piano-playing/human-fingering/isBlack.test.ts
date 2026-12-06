@@ -1,6 +1,6 @@
 import { isBlack } from "./isBlack";
 
-import { assert, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../../test/src/support/unit";
 
 test("marks C#, D#, F#, G# and A# black in every octave", () => {
   const black: readonly number[] = [61, 63, 66, 68, 70, 1, 13, 106];

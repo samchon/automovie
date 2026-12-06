@@ -1,4 +1,4 @@
-import { assert, describe, test } from "../../../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../../../test/src/support/unit";
 import { HumanHandShape } from "../../../hand-kinematics/presets/HumanHandShape";
 import { STACKED } from "./STACKED";
 import { pose } from "./pose";

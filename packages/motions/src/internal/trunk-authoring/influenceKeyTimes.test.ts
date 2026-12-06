@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { influenceKeyTimes } from "./influenceKeyTimes";
 
 test("keys a change that follows nothing at its opening, its ramps' ends and its closing", (): void => {

@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanManoeuvre,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { travelSpeeds } from "./travelSpeeds";
 
 /** Members whose legs are the given hip heights; nothing else is read. */

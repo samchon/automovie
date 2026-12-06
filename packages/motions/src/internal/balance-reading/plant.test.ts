@@ -1,6 +1,6 @@
 import type { IAutoMovieHumanLimbGoal } from "@automovie/interface";
 
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { plant } from "./plant";
 
 test("reads a planted foot's floor point and nothing for a free or carried foot", (): void => {

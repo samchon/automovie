@@ -10,12 +10,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { armPlannerAuthored } from "../../../../../../tooling/test-runner/src/support/motions/armPlanner/armPlannerAuthored";
-import { armPlannerPlayback } from "../../../../../../tooling/test-runner/src/support/motions/armPlanner/armPlannerPlayback";
-import { captureRefusal } from "../../../../../../tooling/test-runner/src/support/motions/captureRefusal";
-import { humanFixtureBody } from "../../../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
-import { nclose } from "../../../../../../tooling/test-runner/src/support/numeric/nclose";
-import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { armPlannerAuthored } from "../../../../../../test/src/support/motions/armPlanner/armPlannerAuthored";
+import { armPlannerPlayback } from "../../../../../../test/src/support/motions/armPlanner/armPlannerPlayback";
+import { captureRefusal } from "../../../../../../test/src/support/motions/captureRefusal";
+import { humanFixtureBody } from "../../../../../../test/src/support/motions/humanFixtureBody";
+import { nclose } from "../../../../../../test/src/support/numeric/nclose";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { prepareEncodeHumanArm } from "../../arm-placement/prepareEncodeHumanArm";
 import { prepareResolveHumanArmChain } from "../../arm-placement/prepareResolveHumanArmChain";

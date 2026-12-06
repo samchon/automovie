@@ -4,7 +4,7 @@ import {
   assert,
   describe,
   test,
-} from "../../../../../tooling/test-runner/src/support/unit";
+} from "../../../../../test/src/support/unit";
 import { prepareWardrobeFootBend } from "./prepareWardrobeFootBend";
 
 type Keys = Parameters<typeof prepareWardrobeFootBend>[0];

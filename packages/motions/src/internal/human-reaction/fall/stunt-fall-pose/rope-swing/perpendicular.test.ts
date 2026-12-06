@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../../../../test/src/support/unit";
 import { perpendicular } from "./perpendicular";
 
 test("turns a horizontal direction a right angle about the vertical, keeping its length", () => {

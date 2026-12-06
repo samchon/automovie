@@ -28,8 +28,8 @@ import { AutoMovieMotionHumanReach } from "./AutoMovieMotionHumanReach";
 import {
   prepareStandPosture,
 } from "../internal/locomotion/prepareStandPosture";
-import { humanFixtureBody } from "../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
-import { motionActionContext } from "../../../../tooling/test-runner/src/support/motions/motionActionContext";
+import { humanFixtureBody } from "../../../../test/src/support/motions/humanFixtureBody";
+import { motionActionContext } from "../../../../test/src/support/motions/motionActionContext";
 import { prepareFrameRead } from "../internal/hand-placement/human-hand/prepareFrameRead";
 
 /**

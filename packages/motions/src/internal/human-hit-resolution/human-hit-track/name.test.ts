@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../../test/src/support/unit";
 import { name } from "./name";
 
 test("names a hit track by its struck subject, and its striker when given", () => {

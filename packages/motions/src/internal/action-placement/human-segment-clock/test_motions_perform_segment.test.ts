@@ -5,9 +5,9 @@ import {
 } from "../../held-stroke/humanMotionDrives";
 import { prepareHumanCarry } from "../../human-contact-windows/prepareHumanCarry";
 import { prepareReadHumanTime } from "../../frame-composition/prepareReadHumanTime";
-import { standingPerformanceState } from "../../../../../../tooling/test-runner/src/support/motions/standingPerformanceState";
-import { preparedMotion } from "../../../../../../tooling/test-runner/src/support/motions/preparedMotion";
-import { throwsError } from "../../../../../../tooling/test-runner/src/support/throwsError";
+import { standingPerformanceState } from "../../../../../../test/src/support/motions/standingPerformanceState";
+import { preparedMotion } from "../../../../../../test/src/support/motions/preparedMotion";
+import { throwsError } from "../../../../../../test/src/support/throwsError";
 import { FADE as HUMAN_SEGMENT_CLOCK_FADE } from "./FADE";
 
 /**

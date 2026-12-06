@@ -14,9 +14,9 @@ import { prepareHumanFootPedalTransfer } from "./prepareHumanFootPedalTransfer";
 import { readHumanFootSocketHeight } from "./readHumanFootSocketHeight";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { humanFixtureBody } from "../../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
-import { motionActionContext } from "../../../../../tooling/test-runner/src/support/motions/motionActionContext";
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
+import { motionActionContext } from "../../../../../test/src/support/motions/motionActionContext";
+import { assert, test } from "../../../../../test/src/support/unit";
 
 const STAGING: IAutoMovieMotionHumanFoot.IPedalStaging = { start: 0, end: 0.5, clearance: 0.04 };
 

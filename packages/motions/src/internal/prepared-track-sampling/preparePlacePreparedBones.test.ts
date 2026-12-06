@@ -7,8 +7,8 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { motionHumanBody } from "../../../../../tooling/test-runner/src/support/human/motionHumanBody";
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { motionHumanBody } from "../../../../../test/src/support/human/motionHumanBody";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { preparePlacePreparedBone } from "./preparePlacePreparedBone";
 import { preparePlacePreparedBones } from "./preparePlacePreparedBones";
 

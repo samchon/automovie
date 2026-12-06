@@ -10,8 +10,8 @@ import {
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { humanFixtureBody } from "../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
-import { preparedMotion } from "../../../../tooling/test-runner/src/support/motions/preparedMotion";
+import { humanFixtureBody } from "../../../../test/src/support/motions/humanFixtureBody";
+import { preparedMotion } from "../../../../test/src/support/motions/preparedMotion";
 
 /**
  * Sampling a prepared action with no holds performs no carry work.

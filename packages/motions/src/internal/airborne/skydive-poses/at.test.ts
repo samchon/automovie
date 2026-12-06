@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanLieDown } from "@automovie/interface";
 
-import { assert, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../../test/src/support/unit";
 import { at } from "./at";
 
 const POSE: IAutoMovieMotionHumanLieDown.IPose = { pitch: -80, roll: 12, joints: { neck: [-20, 0, 0] } };

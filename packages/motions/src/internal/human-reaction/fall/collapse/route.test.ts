@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../../../test/src/support/unit";
 import { route } from "./route";
 
 test("goes onto the seat then the back when falling backward, on either side", () => {

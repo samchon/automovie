@@ -18,7 +18,7 @@ import {
 import { prepareHumanFootOffset } from "../internal/jump/prepareHumanFootOffset";
 import { prepareHumanFootSockets } from "../internal/foot-support/prepareHumanFootSockets";
 import { preparePoseBones } from "../internal/body-kinematics/preparePoseBones";
-import { humanFixtureBody } from "../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
+import { humanFixtureBody } from "../../../../test/src/support/motions/humanFixtureBody";
 
 /**
  * Keep the active distal toe socket on its authored pivot while a completed

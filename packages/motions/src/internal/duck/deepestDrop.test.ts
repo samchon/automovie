@@ -1,7 +1,7 @@
 import type { IAutoMovieMotionHumanBody } from "@automovie/interface";
 
-import { nclose } from "../../../../../tooling/test-runner/src/support/numeric/nclose";
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { nclose } from "../../../../../test/src/support/numeric/nclose";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { HUMAN_TRUNK_POSE_CROUCH_ANKLE } from "../trunk-pose/HUMAN_TRUNK_POSE_CROUCH_ANKLE";
 import { deepestDrop } from "./deepestDrop";
 import { flexion } from "./flexion";

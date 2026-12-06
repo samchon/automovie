@@ -6,9 +6,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { armTrajectoryReading } from "../../../../../../tooling/test-runner/src/support/motions/armTrajectoryReading";
-import { nclose } from "../../../../../../tooling/test-runner/src/support/numeric/nclose";
-import { assert, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { armTrajectoryReading } from "../../../../../../test/src/support/motions/armTrajectoryReading";
+import { nclose } from "../../../../../../test/src/support/numeric/nclose";
+import { assert, test } from "../../../../../../test/src/support/unit";
 import { prepareHumanArmShapeBox } from "../../arm-shape/prepareHumanArmShapeBox";
 import { ZERO } from "../../reference-frames/ZERO";
 import { prepareHumanArmSweepHalfStepCarry } from "../clearance/prepareHumanArmSweepHalfStepCarry";

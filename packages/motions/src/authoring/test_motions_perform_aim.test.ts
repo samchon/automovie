@@ -13,9 +13,9 @@ import { TestValidator } from "@nestia/e2e";
 
 import { prepareHumanPlan } from "../internal/action-preparation/prepareHumanPlan";
 import { prepareHumanAimPerformer } from "../internal/human-performance-aim/prepareHumanAimPerformer";
-import { standingPerformanceState } from "../../../../tooling/test-runner/src/support/motions/standingPerformanceState";
-import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
-import { vclose } from "../../../../tooling/test-runner/src/support/numeric/vclose";
+import { standingPerformanceState } from "../../../../test/src/support/motions/standingPerformanceState";
+import { nclose } from "../../../../test/src/support/numeric/nclose";
+import { vclose } from "../../../../test/src/support/numeric/vclose";
 
 /**
  * Read a moving performer's region through the placed performance's aim API.

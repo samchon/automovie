@@ -1,5 +1,5 @@
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../arm-trajectory/HUMAN_ARM_TRAJECTORY_STEP";
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { humanLegSeedTimes } from "./humanLegSeedTimes";
 
 test("lists one second per frame from 0, the last clamped to the end", () => {

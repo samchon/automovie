@@ -41,11 +41,11 @@ import type { IWardrobeFootPassage } from "./IWardrobeFootPassage";
 import { wardrobeFootPassage } from "./wardrobeFootPassage";
 import { wardrobeFootPresentations } from "./wardrobeFootPresentations";
 import { readWardrobeAffordance } from "../apparel/hands/readWardrobeAffordance";
-import { humanFixtureBody } from "../../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
-import { motionActionContext } from "../../../../../tooling/test-runner/src/support/motions/motionActionContext";
-import { qclose } from "../../../../../tooling/test-runner/src/support/numeric/qclose";
-import { vclose } from "../../../../../tooling/test-runner/src/support/numeric/vclose";
-import { wardrobeTemplatePlanFixtures } from "../../../../../tooling/test-runner/src/support/motions/dressing/wardrobeTemplatePlanFixtures";
+import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
+import { motionActionContext } from "../../../../../test/src/support/motions/motionActionContext";
+import { qclose } from "../../../../../test/src/support/numeric/qclose";
+import { vclose } from "../../../../../test/src/support/numeric/vclose";
+import { wardrobeTemplatePlanFixtures } from "../../../../../test/src/support/motions/dressing/wardrobeTemplatePlanFixtures";
 import { preparePlace as humanHandPreparePlace } from "../hand-placement/human-hand/preparePlace";
 
 /**

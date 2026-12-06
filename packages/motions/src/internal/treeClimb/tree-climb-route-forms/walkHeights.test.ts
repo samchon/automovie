@@ -2,8 +2,8 @@ import type { IAutoMovieMotionHumanBody } from "@automovie/interface";
 
 import { walkHeights } from "./walkHeights";
 
-import { motionHumanBody } from "../../../../../../tooling/test-runner/src/support/human/motionHumanBody";
-import { assert, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { motionHumanBody } from "../../../../../../test/src/support/human/motionHumanBody";
+import { assert, test } from "../../../../../../test/src/support/unit";
 
 test("steps knee-high, at the ankle plus the shank, then hip-high", () => {
   const { measure }: IAutoMovieMotionHumanBody = motionHumanBody("m-average");

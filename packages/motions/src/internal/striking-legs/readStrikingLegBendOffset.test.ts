@@ -1,6 +1,6 @@
 import { readStrikingLegBendOffset } from "./readStrikingLegBendOffset";
 
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 
 const BODY = { measure: { shank: 0.4 } };
 

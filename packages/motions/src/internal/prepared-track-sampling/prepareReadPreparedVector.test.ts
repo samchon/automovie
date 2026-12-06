@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { prepareReadPreparedVector } from "./prepareReadPreparedVector";
 
 test("reads each axis of the segment holding the time, the later one at a shared key", () => {

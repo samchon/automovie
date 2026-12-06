@@ -7,7 +7,7 @@ import {
   assert,
   describe,
   test,
-} from "../../../../../tooling/test-runner/src/support/unit";
+} from "../../../../../test/src/support/unit";
 import type { ISockObservedSolid } from "./ISockObservedSolid";
 import { screenSockInterval } from "./screenSockInterval";
 

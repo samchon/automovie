@@ -10,9 +10,9 @@ import { TestValidator } from "@nestia/e2e";
 
 import { AutoMovieMotionHumanCustody } from "./AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
-import { humanFixtureBody } from "../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
-import { testAffordance } from "../../../../tooling/test-runner/src/support/motions/testAffordance";
-import { motionActionContext } from "../../../../tooling/test-runner/src/support/motions/motionActionContext";
+import { humanFixtureBody } from "../../../../test/src/support/motions/humanFixtureBody";
+import { testAffordance } from "../../../../test/src/support/motions/testAffordance";
+import { motionActionContext } from "../../../../test/src/support/motions/motionActionContext";
 
 /**
  * A tool declaration records the held prop's working point and line for the

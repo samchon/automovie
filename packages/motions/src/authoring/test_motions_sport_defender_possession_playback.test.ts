@@ -24,11 +24,11 @@ import {
 import { TestValidator } from "@nestia/e2e";
 import assert from "node:assert/strict";
 
-import { ballPossessions } from "../../../../tooling/test-runner/src/support/motions/ballPossessions";
-import { humanFixtureBody } from "../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
-import { stockCourtBall } from "../../../../tooling/test-runner/src/support/motions/stockCourtBall";
-import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
-import { vclose } from "../../../../tooling/test-runner/src/support/numeric/vclose";
+import { ballPossessions } from "../../../../test/src/support/motions/ballPossessions";
+import { humanFixtureBody } from "../../../../test/src/support/motions/humanFixtureBody";
+import { stockCourtBall } from "../../../../test/src/support/motions/stockCourtBall";
+import { nclose } from "../../../../test/src/support/numeric/nclose";
+import { vclose } from "../../../../test/src/support/numeric/vclose";
 
 /**
  * A defender's loose ball and completed rebound have distinct played custody.

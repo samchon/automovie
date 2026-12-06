@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../../test/src/support/unit";
 import { predict } from "./predict";
 
 test("extrapolates the last step linearly by the given number of steps", () => {

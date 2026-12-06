@@ -7,8 +7,8 @@ import type {
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { humanFixtureBody } from "../../../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
-import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { humanFixtureBody } from "../../../../../../test/src/support/motions/humanFixtureBody";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import type { IHumanBodyFitRowsReading } from "../IHumanBodyFitRowsReading";
 import { prepareHumanFitGoalsRows } from "./prepareHumanFitGoalsRows";
 import { prepareHumanFitGoalsSlopes } from "./prepareHumanFitGoalsSlopes";

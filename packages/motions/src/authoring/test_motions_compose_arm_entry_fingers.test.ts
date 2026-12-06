@@ -19,10 +19,10 @@ import { humanArmCarryCarried } from "../internal/arm-trajectory/humanArmCarryCa
 import { HumanHandShape } from "../internal/hand-kinematics/presets/HumanHandShape";
 import { preparePoseBones } from "../internal/body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../internal/body-kinematics/prepareResolveHumanPosture";
-import { humanFixtureBody } from "../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
-import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
-import { linearMotionClock } from "../../../../tooling/test-runner/src/support/motions/synthetic/linearMotionClock";
-import { syntheticHumanPlan } from "../../../../tooling/test-runner/src/support/motions/synthetic/syntheticHumanPlan";
+import { humanFixtureBody } from "../../../../test/src/support/motions/humanFixtureBody";
+import { nclose } from "../../../../test/src/support/numeric/nclose";
+import { linearMotionClock } from "../../../../test/src/support/motions/synthetic/linearMotionClock";
+import { syntheticHumanPlan } from "../../../../test/src/support/motions/synthetic/syntheticHumanPlan";
 
 /**
  * A planned arm leaves its rest with the hand the action is entered with: at

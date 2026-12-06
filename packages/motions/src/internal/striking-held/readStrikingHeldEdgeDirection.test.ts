@@ -2,7 +2,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { readStrikingHeldEdgeDirection } from "./readStrikingHeldEdgeDirection";
 
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 
 function close(actual: IAutoMovieVector3, expected: IAutoMovieVector3): void {
   assert.ok(Math.hypot(actual.x - expected.x, actual.y - expected.y, actual.z - expected.z) < 1e-12);

@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../../test/src/support/unit";
 import { prepareJoint } from "./prepareJoint";
 
 test("keeps an existing record and gives a missing one clinical zero for the bound bone", () => {

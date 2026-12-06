@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { prepareSupportWindowsBearing } from "./prepareSupportWindowsBearing";
 
 test("names the performer and the region for a self-support", () => {

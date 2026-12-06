@@ -1,5 +1,5 @@
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
-import { signatureBonesReader } from "../../../../../tooling/test-runner/src/support/motions/signatureBonesReader";
+import { assert, test } from "../../../../../test/src/support/unit";
+import { signatureBonesReader } from "../../../../../test/src/support/motions/signatureBonesReader";
 import { prepareHumanSignatureJoint } from "./prepareHumanSignatureJoint";
 
 test("prepareHumanSignatureJoint follows the joint through film seconds, resolving only when read", () => {

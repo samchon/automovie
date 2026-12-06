@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { prepareHumanFootRelaxLoad } from "./prepareHumanFootRelaxLoad";
 
 test("loads the foot from its start, inclusive, until its end, exclusive", () => {

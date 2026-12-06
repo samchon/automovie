@@ -1,6 +1,6 @@
 import type { IAutoMovieHumanLimbGoal } from "@automovie/interface";
 
-import { assert, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../../test/src/support/unit";
 import { ridesSide } from "./ridesSide";
 
 test("rides a side only when the goal sits on one of that side's bones", () => {

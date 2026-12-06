@@ -6,10 +6,10 @@ import type {
   IAutoMovieMotionHumanBody,
 } from "@automovie/interface";
 
-import { nclose } from "../../../../../tooling/test-runner/src/support/numeric/nclose";
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
-import type { IMotionHumanPerson } from "../../../../../tooling/test-runner/src/support/people/IMotionHumanPerson";
-import { MOTION_HUMAN_PEOPLE } from "../../../../../tooling/test-runner/src/support/people/MOTION_HUMAN_PEOPLE";
+import { nclose } from "../../../../../test/src/support/numeric/nclose";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
+import type { IMotionHumanPerson } from "../../../../../test/src/support/people/IMotionHumanPerson";
+import { MOTION_HUMAN_PEOPLE } from "../../../../../test/src/support/people/MOTION_HUMAN_PEOPLE";
 import { createHumanBody } from "./createHumanBody";
 
 type Hand = NonNullable<NonNullable<IAutoMovieHumanParameters["extremities"]>["hands"]>["left"];

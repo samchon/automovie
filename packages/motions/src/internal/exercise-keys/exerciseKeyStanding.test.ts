@@ -1,7 +1,7 @@
 import { exerciseKeyStanding } from "./exerciseKeyStanding";
 
-import { humanFixtureBody } from "../../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
+import { assert, test } from "../../../../../test/src/support/unit";
 
 test("keys the body's one relaxed record, untilted and unlifted", async () => {
   const body = await humanFixtureBody("m-average");

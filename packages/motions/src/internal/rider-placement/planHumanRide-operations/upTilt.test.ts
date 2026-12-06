@@ -1,6 +1,6 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 
-import { assert, describe, it } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, it } from "../../../../../../test/src/support/unit";
 import { upTilt } from "./upTilt";
 
 const close = (a: number, b: number): boolean => Math.abs(a - b) < 1e-12;

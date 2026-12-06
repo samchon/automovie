@@ -1,6 +1,6 @@
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type { AutoMovieHumanoidBone, IAutoMovieResolvedBone, IAutoMovieVector3 } from "@automovie/interface";
-import { assert, describe, test } from "../../../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../../../test/src/support/unit";
 import { prepareVelocity } from "./prepareVelocity";
 
 function bonesAt(places: Partial<Record<AutoMovieHumanoidBone, IAutoMovieVector3>>): IAutoMovieResolvedBone[] {

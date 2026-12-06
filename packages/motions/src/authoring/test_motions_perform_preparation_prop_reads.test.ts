@@ -15,11 +15,11 @@ import {
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { humanFixtureBody } from "../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
-import { testAffordance } from "../../../../tooling/test-runner/src/support/motions/testAffordance";
-import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
-import { preparedMotion } from "../../../../tooling/test-runner/src/support/motions/preparedMotion";
-import { vclose } from "../../../../tooling/test-runner/src/support/numeric/vclose";
+import { humanFixtureBody } from "../../../../test/src/support/motions/humanFixtureBody";
+import { testAffordance } from "../../../../test/src/support/motions/testAffordance";
+import { nclose } from "../../../../test/src/support/numeric/nclose";
+import { preparedMotion } from "../../../../test/src/support/motions/preparedMotion";
+import { vclose } from "../../../../test/src/support/numeric/vclose";
 
 /**
  * Prepared playback reads held, articulated, and untouched props independently.

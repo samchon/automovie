@@ -5,8 +5,8 @@ import { bindTreeClimbRoute } from "./bindTreeClimbRoute";
 import type { IHold } from "./tree-climb-route/IHold";
 import type { ITree } from "./tree-limbs/ITree";
 
-import { captureRefusal } from "../../../../../tooling/test-runner/src/support/motions/captureRefusal";
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { captureRefusal } from "../../../../../test/src/support/motions/captureRefusal";
+import { assert, test } from "../../../../../test/src/support/unit";
 
 // The branch bears 600 N half its 2 m out, so 600·1/out newtons at `out`.
 const TREE: ITree = {

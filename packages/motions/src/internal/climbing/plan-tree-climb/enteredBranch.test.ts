@@ -7,9 +7,9 @@ import type {
 import { enteredBranch } from "./enteredBranch";
 
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
-import { humanFixtureBody } from "../../../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
-import { motionActionContext } from "../../../../../../tooling/test-runner/src/support/motions/motionActionContext";
-import { assert, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { humanFixtureBody } from "../../../../../../test/src/support/motions/humanFixtureBody";
+import { motionActionContext } from "../../../../../../test/src/support/motions/motionActionContext";
+import { assert, test } from "../../../../../../test/src/support/unit";
 
 function on(subject: string, site: { affordance: string } | { point: string }): IAutoMovieMotionHumanContactWindow.ISupport {
   return { kind: "prop", subject, ...site };

@@ -1,4 +1,4 @@
-import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { createHumanArmExcess } from "./createHumanArmExcess";
 import { noteHumanArmExcess } from "./noteHumanArmExcess";
 import { readHumanArmExcessBucket } from "./readHumanArmExcessBucket";

@@ -1,8 +1,8 @@
 import { AutoMovieEngineHingedArmSwivel } from "@automovie/engine";
 import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
 
-import { humanFixtureBody } from "../../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { prepareWrittenHumanSeeds } from "./prepareWrittenHumanSeeds";
 
 test("writes a prescribed seed only for each goal without a planned seed", async () => {

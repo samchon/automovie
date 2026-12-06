@@ -23,7 +23,7 @@ import { TestValidator } from "@nestia/e2e";
 import {
   flinch,
 } from "../internal/human-reaction/contact-response/flinch";
-import { humanFixtureBody } from "../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
+import { humanFixtureBody } from "../../../../test/src/support/motions/humanFixtureBody";
 
 /**
  * A hand can follow observed prop motion without redirecting its prior reach.

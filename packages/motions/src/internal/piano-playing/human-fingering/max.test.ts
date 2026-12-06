@@ -1,6 +1,6 @@
 import { max } from "./max";
 
-import { assert, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../../test/src/support/unit";
 
 test("reads row f and column g of a span table, fingers counted from 1", () => {
   const table: readonly (readonly number[])[] = [

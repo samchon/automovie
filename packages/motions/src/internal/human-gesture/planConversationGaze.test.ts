@@ -1,8 +1,8 @@
 import type { IAutoMovieMotionHumanGaze } from "@automovie/interface";
 
-import { captureRefusal } from "../../../../../tooling/test-runner/src/support/motions/captureRefusal";
-import { motionActionContext } from "../../../../../tooling/test-runner/src/support/motions/motionActionContext";
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { captureRefusal } from "../../../../../test/src/support/motions/captureRefusal";
+import { motionActionContext } from "../../../../../test/src/support/motions/motionActionContext";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IConversationGazeProps } from "./IConversationGazeProps";

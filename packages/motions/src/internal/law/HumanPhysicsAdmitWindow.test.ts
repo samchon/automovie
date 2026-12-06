@@ -1,4 +1,4 @@
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import type { IShift } from "./human-physics/IShift";
 import { HumanPhysicsAdmitWindow } from "./HumanPhysicsAdmitWindow";
 

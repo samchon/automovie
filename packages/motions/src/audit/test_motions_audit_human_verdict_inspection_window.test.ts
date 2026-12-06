@@ -11,10 +11,10 @@ import {
 import { TestValidator } from "@nestia/e2e";
 
 import { prepareHumanPlan } from "../internal/action-preparation/prepareHumanPlan";
-import { auditStanceMotion } from "../../../../tooling/test-runner/src/support/motions/auditStanceMotion";
-import { humanFixtureBody } from "../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
-import { motionActionContext } from "../../../../tooling/test-runner/src/support/motions/motionActionContext";
-import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
+import { auditStanceMotion } from "../../../../test/src/support/motions/auditStanceMotion";
+import { humanFixtureBody } from "../../../../test/src/support/motions/humanFixtureBody";
+import { motionActionContext } from "../../../../test/src/support/motions/motionActionContext";
+import { nclose } from "../../../../test/src/support/numeric/nclose";
 
 /**
  * A film that opens on its performance after a lead-in is judged on the frames

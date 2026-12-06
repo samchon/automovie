@@ -14,10 +14,10 @@ import {
   prepareHumanPerformanceSite,
 } from "./prepareHumanPerformanceSite";
 import { prepareHumanPropSite } from "../object-articulation/prepareHumanPropSite";
-import { drivenDoorState } from "../../../../../tooling/test-runner/src/support/motions/drivenDoorState";
-import { standingPerformanceState } from "../../../../../tooling/test-runner/src/support/motions/standingPerformanceState";
-import { testAffordance } from "../../../../../tooling/test-runner/src/support/motions/testAffordance";
-import { preparedCurve } from "../../../../../tooling/test-runner/src/support/motions/preparedCurve";
+import { drivenDoorState } from "../../../../../test/src/support/motions/drivenDoorState";
+import { standingPerformanceState } from "../../../../../test/src/support/motions/standingPerformanceState";
+import { testAffordance } from "../../../../../test/src/support/motions/testAffordance";
+import { preparedCurve } from "../../../../../test/src/support/motions/preparedCurve";
 
 /**
  * How far a site may stand from its closed form: a quarter turn of a metre, far

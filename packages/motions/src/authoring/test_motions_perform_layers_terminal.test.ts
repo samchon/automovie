@@ -25,9 +25,9 @@ import { TestValidator } from "@nestia/e2e";
 
 import { prepareHumanJointTrack } from "../internal/prepared-tracks/prepareHumanJointTrack";
 import { prepareHumanPart } from "../internal/action-preparation/prepareHumanPart";
-import { humanFixtureBody } from "../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
-import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
-import { vclose } from "../../../../tooling/test-runner/src/support/numeric/vclose";
+import { humanFixtureBody } from "../../../../test/src/support/motions/humanFixtureBody";
+import { nclose } from "../../../../test/src/support/numeric/nclose";
+import { vclose } from "../../../../test/src/support/numeric/vclose";
 
 /**
  * A whole-film breath holds through the final displayed pose of a stationary

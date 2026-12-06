@@ -1,7 +1,7 @@
 import { prepareInstrumentStringBar } from "./prepareInstrumentStringBar";
 
-import { testAffordance } from "../../../../../tooling/test-runner/src/support/motions/testAffordance";
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { testAffordance } from "../../../../../test/src/support/motions/testAffordance";
+import { assert, test } from "../../../../../test/src/support/unit";
 
 function close(actual: { x: number; y: number; z: number }, expected: { x: number; y: number; z: number }): void {
   for (const axis of ["x", "y", "z"] as const)

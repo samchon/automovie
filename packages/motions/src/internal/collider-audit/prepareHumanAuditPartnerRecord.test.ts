@@ -3,9 +3,9 @@ import type {
   IAutoMovieMotionHumanBody,
 } from "@automovie/interface";
 
-import { auditStanceMotion } from "../../../../../tooling/test-runner/src/support/motions/auditStanceMotion";
-import { humanFixtureBody } from "../../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { auditStanceMotion } from "../../../../../test/src/support/motions/auditStanceMotion";
+import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { readHumanAuditSampleTimes } from "../motion-audit-timing/readHumanAuditSampleTimes";
 import { NANOMETRE } from "./auto-movie-motion-human-audit-tangle-margin/NANOMETRE";
 import type { IHumanAuditPartnerPlaced } from "./IHumanAuditPartnerPlaced";

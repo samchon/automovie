@@ -1,6 +1,6 @@
 import { martialArtGuardSite } from "./martialArtGuardSite";
 
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 
 const MEASURE = { shoulderHalfWidth: 0.2, upperArm: 0.3, forearm: 0.25, chestDepth: 0.24, forearmRadius: 0.04 };
 

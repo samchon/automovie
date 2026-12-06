@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { prepareHumanStrokeSwing } from "./prepareHumanStrokeSwing";
 
 test("prepareHumanStrokeSwing rests at both ends and the turn and is symmetric about it", () => {

@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { prepareHumanAuditFilmTime } from "./prepareHumanAuditFilmTime";
 
 test("maps span seconds onto the film from the span's start", () => {

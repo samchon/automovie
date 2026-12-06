@@ -1,6 +1,6 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { readStrikingRollHandAside } from "./readStrikingRollHandAside";
 
 test("returns a unit vector perpendicular to the axis, from up or, near vertical, from forward", () => {

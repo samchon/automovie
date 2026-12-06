@@ -2,7 +2,7 @@ import type { IAutoMovieMotionHumanEffector, IAutoMovieMotionSlot } from "@autom
 
 import { roleOf } from "./roleOf";
 
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 
 test("names the slot role each bearing part plays", () => {
   const rows: readonly [IAutoMovieMotionHumanEffector, IAutoMovieMotionSlot.Role][] = [

@@ -1,7 +1,7 @@
 import { AutoMovieEngineGravity } from "@automovie/engine";
 
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
-import { nclose } from "../../../../../tooling/test-runner/src/support/numeric/nclose";
+import { assert, test } from "../../../../../test/src/support/unit";
+import { nclose } from "../../../../../test/src/support/numeric/nclose";
 import type { IAuthoredHumanBalanceRead } from "./IAuthoredHumanBalanceRead";
 import { centreAuthoredHumanBalance } from "./centreAuthoredHumanBalance";
 

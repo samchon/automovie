@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { prepareHumanRegripShape } from "./prepareHumanRegripShape";
 
 test("follows the minimum-jerk share and holds its ends outside [0, 1]", () => {

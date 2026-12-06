@@ -5,8 +5,8 @@ import {
   prepareWardrobeFoot,
 } from "../footwear/prepareWardrobeFoot";
 import { prepareHumanColliderPlacement } from "./prepareHumanColliderPlacement";
-import { humanFixtureBody } from "../../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
-import { footwearEntryFixture } from "../../../../../tooling/test-runner/src/support/motions/authoring/footwearEntryFixture";
+import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
+import { footwearEntryFixture } from "../../../../../test/src/support/motions/authoring/footwearEntryFixture";
 
 /**
  * Put the opposite hand on the real held pull while the foot goes into the

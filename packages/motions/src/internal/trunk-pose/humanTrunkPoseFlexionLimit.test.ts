@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { humanTrunkPoseFlexionLimit } from "./humanTrunkPoseFlexionLimit";
 
 test("reads the constraint's flexion maximum, and no room without one", () => {

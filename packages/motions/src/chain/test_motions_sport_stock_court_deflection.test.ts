@@ -10,9 +10,9 @@ import {
 import { TestValidator } from "@nestia/e2e";
 import assert from "node:assert/strict";
 
-import { stockCourtPassFixture } from "../../../../tooling/test-runner/src/support/motions/fixtures/stockCourtPassFixture";
-import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
-import { vclose } from "../../../../tooling/test-runner/src/support/numeric/vclose";
+import { stockCourtPassFixture } from "../../../../test/src/support/motions/fixtures/stockCourtPassFixture";
+import { nclose } from "../../../../test/src/support/numeric/nclose";
+import { vclose } from "../../../../test/src/support/numeric/vclose";
 
 /**
  * A staged catch follows the displayed defender and its reflected flight.

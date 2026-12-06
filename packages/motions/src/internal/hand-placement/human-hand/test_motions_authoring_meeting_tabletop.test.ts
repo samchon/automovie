@@ -30,10 +30,10 @@ import {
 import { strict as assert } from "node:assert";
 import { prepareMotionMeeting } from "../../meeting-timing/prepareMotionMeeting";
 import { prepareHumanColliderPlacementPlace } from "../../collider-placement/prepareHumanColliderPlacementPlace";
-import { captureRefusal } from "../../../../../../tooling/test-runner/src/support/motions/captureRefusal";
-import { humanFixtureBody } from "../../../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
-import { testAffordance } from "../../../../../../tooling/test-runner/src/support/motions/testAffordance";
-import { motionActionContext } from "../../../../../../tooling/test-runner/src/support/motions/motionActionContext";
+import { captureRefusal } from "../../../../../../test/src/support/motions/captureRefusal";
+import { humanFixtureBody } from "../../../../../../test/src/support/motions/humanFixtureBody";
+import { testAffordance } from "../../../../../../test/src/support/motions/testAffordance";
+import { motionActionContext } from "../../../../../../test/src/support/motions/motionActionContext";
 import { prepareFrame as humanHandPrepareFrame } from "./prepareFrame";
 import { prepareReach as humanHandPrepareReach } from "./prepareReach";
 import { open as humanClaspOpen } from "../../meeting-contacts/human-clasp/open";

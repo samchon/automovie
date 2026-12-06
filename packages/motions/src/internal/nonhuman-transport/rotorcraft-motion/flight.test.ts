@@ -1,11 +1,11 @@
 import { AutoMovieEngineMotionRotorcraft } from "@automovie/engine";
 import type { IAutoMovieArticulatedRig, IAutoMovieEntity, IAutoMovieVector3 } from "@automovie/interface";
 import type { AutoMovieMotionRotorcraft } from "../../../entity/AutoMovieMotionRotorcraft";
-import { nclose } from "../../../../../../tooling/test-runner/src/support/numeric/nclose";
-import { qclose } from "../../../../../../tooling/test-runner/src/support/numeric/qclose";
-import { vclose } from "../../../../../../tooling/test-runner/src/support/numeric/vclose";
+import { nclose } from "../../../../../../test/src/support/numeric/nclose";
+import { qclose } from "../../../../../../test/src/support/numeric/qclose";
+import { vclose } from "../../../../../../test/src/support/numeric/vclose";
 import { flight as rotorcraftFlight } from "./flight";
-import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
 
 /** Assert a condition, naming the check. */
 function predicate(title: string, condition: boolean): void {

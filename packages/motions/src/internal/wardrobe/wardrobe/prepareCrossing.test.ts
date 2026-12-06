@@ -4,7 +4,7 @@ import {
   assert,
   describe,
   test,
-} from "../../../../../../tooling/test-runner/src/support/unit";
+} from "../../../../../../test/src/support/unit";
 import type { Path } from "./Path";
 import { prepareCrossing } from "./prepareCrossing";
 

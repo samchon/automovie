@@ -5,8 +5,8 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { standingPerformanceState } from "../../../../../../tooling/test-runner/src/support/motions/standingPerformanceState";
-import { assert, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { standingPerformanceState } from "../../../../../../test/src/support/motions/standingPerformanceState";
+import { assert, test } from "../../../../../../test/src/support/unit";
 import { prepareHumanDisplayBatch } from "./prepareHumanDisplayBatch";
 
 test("keeps authored contact order and reads the closed support at a tied boundary", async () => {

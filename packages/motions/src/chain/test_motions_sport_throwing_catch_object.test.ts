@@ -10,11 +10,11 @@ import {
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { assertTakeClean } from "../../../../tooling/test-runner/src/support/motions/assertTakeClean";
-import { ballPossessions } from "../../../../tooling/test-runner/src/support/motions/ballPossessions";
-import { stockCourtPassFixture } from "../../../../tooling/test-runner/src/support/motions/fixtures/stockCourtPassFixture";
-import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
-import { vclose } from "../../../../tooling/test-runner/src/support/numeric/vclose";
+import { assertTakeClean } from "../../../../test/src/support/motions/assertTakeClean";
+import { ballPossessions } from "../../../../test/src/support/motions/ballPossessions";
+import { stockCourtPassFixture } from "../../../../test/src/support/motions/fixtures/stockCourtPassFixture";
+import { nclose } from "../../../../test/src/support/numeric/nclose";
+import { vclose } from "../../../../test/src/support/numeric/vclose";
 
 /**
  * Catch a staged basketball pass with both palms at its authored flight time.

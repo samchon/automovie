@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanBody } from "@automovie/interface";
 
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { humanHandFrameRegion } from "./humanHandFrameRegion";
 
 const pad = { bone: "leftIndexDistal", point: { x: 0, y: 0.01, z: 0 } };

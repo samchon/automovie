@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { prepareHumanTimingAimed } from "./prepareHumanTimingAimed";
 
 /** McIntosh et al. 2018: −0.30607 + 0.29727 log10(mm) + 0.65 × width. */

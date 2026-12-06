@@ -1,7 +1,7 @@
 import { AutoMovieEngineFilmTolerance } from "@automovie/engine";
 import type { IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { refineHumanLimbSocketContact } from "./refineHumanLimbSocketContact";
 
 const ORIGIN: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };

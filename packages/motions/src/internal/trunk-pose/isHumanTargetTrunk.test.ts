@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { isHumanTargetTrunk } from "./isHumanTargetTrunk";
 
 test("names the axial bones, the eyes, the jaw and the shoulder girdle as the trunk", () => {

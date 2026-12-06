@@ -31,8 +31,8 @@ import {
 } from "@automovie/motions";
 import assert from "node:assert/strict";
 
-import { humanFixtureBody } from "../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
-import { vclose } from "../../../../tooling/test-runner/src/support/numeric/vclose";
+import { humanFixtureBody } from "../../../../test/src/support/motions/humanFixtureBody";
+import { vclose } from "../../../../test/src/support/numeric/vclose";
 
 const rotation = { x: 0, y: 0, z: 0, w: 1 };
 const origin: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };

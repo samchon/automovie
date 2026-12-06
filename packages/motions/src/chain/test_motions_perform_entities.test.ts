@@ -16,11 +16,11 @@ import {
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { captureRefusal } from "../../../../tooling/test-runner/src/support/motions/captureRefusal";
-import { humanFixtureBody } from "../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
-import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
-import { preparedCurve } from "../../../../tooling/test-runner/src/support/motions/preparedCurve";
-import { preparedMotion } from "../../../../tooling/test-runner/src/support/motions/preparedMotion";
+import { captureRefusal } from "../../../../test/src/support/motions/captureRefusal";
+import { humanFixtureBody } from "../../../../test/src/support/motions/humanFixtureBody";
+import { nclose } from "../../../../test/src/support/numeric/nclose";
+import { preparedCurve } from "../../../../test/src/support/motions/preparedCurve";
+import { preparedMotion } from "../../../../test/src/support/motions/preparedMotion";
 
 /**
  * A placed performance orders the plans of entities and people and delivers

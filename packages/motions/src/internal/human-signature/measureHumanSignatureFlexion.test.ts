@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { measureHumanSignatureFlexion } from "./measureHumanSignatureFlexion";
 
 test("measureHumanSignatureFlexion is 0 straight, 90 at a right angle and 180 folded back", () => {

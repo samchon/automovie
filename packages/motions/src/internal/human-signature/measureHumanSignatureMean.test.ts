@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { measureHumanSignatureMean } from "./measureHumanSignatureMean";
 
 test("measureHumanSignatureMean averages a reading over the given instants", () => {

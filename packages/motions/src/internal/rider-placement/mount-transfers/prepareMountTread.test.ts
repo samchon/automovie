@@ -14,8 +14,8 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
-import { humanFixtureBody } from "../../../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
-import { humanFixture } from "../../../../../../tooling/test-runner/src/support/human/fixtures/humanFixture";
+import { humanFixtureBody } from "../../../../../../test/src/support/motions/humanFixtureBody";
+import { humanFixture } from "../../../../../../test/src/support/human/fixtures/humanFixture";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareHumanColliderPlacement } from "../../collider-placement/prepareHumanColliderPlacement";
 import type { IPrepareMountTreadCandidate } from "./IPrepareMountTreadCandidate";

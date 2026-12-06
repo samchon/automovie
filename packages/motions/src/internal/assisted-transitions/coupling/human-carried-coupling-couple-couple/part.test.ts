@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../../../test/src/support/unit";
 import { part } from "./part";
 
 test("names the seat for the hips, the limb segment itself for a limb, and the back for the rest", () => {

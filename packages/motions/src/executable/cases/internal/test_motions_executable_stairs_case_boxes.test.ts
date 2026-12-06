@@ -3,8 +3,8 @@ import { TestValidator } from "@nestia/e2e";
 
 import { stairsCaseBoxes } from "./stairsCaseBoxes";
 import type { IMotionCaptureCase } from "../../internal/IMotionCaptureCase";
-import { nclose } from "../../../../../../tooling/test-runner/src/support/numeric/nclose";
-import { vclose } from "../../../../../../tooling/test-runner/src/support/numeric/vclose";
+import { nclose } from "../../../../../../test/src/support/numeric/nclose";
+import { vclose } from "../../../../../../test/src/support/numeric/vclose";
 
 /**
  * `stairsCaseBoxes` draws a flight's treads as blocks 0.9 m wide from 2 cm

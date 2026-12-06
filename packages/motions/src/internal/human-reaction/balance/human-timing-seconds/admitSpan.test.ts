@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanTiming } from "@automovie/interface";
 
-import { assert, test } from "../../../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../../../test/src/support/unit";
 import { admitSpan } from "./admitSpan";
 
 test("tags each saved span form by the field only it carries", () => {

@@ -15,8 +15,8 @@ import { TestValidator } from "@nestia/e2e";
 import {
   HUMAN_SCHEDULE_CUT_TOLERANCE,
 } from "../internal/performance-schedule/HUMAN_SCHEDULE_CUT_TOLERANCE";
-import { standingPerformanceState } from "../../../../tooling/test-runner/src/support/motions/standingPerformanceState";
-import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
+import { standingPerformanceState } from "../../../../test/src/support/motions/standingPerformanceState";
+import { nclose } from "../../../../test/src/support/numeric/nclose";
 
 /**
  * An action synced by its own instant enters through its performer's lead-in at

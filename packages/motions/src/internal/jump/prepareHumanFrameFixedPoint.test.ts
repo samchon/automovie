@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { prepareHumanFrameFixedPoint } from "./prepareHumanFrameFixedPoint";
 
 test("turns the local point by the heading about up and adds each origin", () => {

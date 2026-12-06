@@ -3,7 +3,7 @@ import type { IHold } from "./IHold";
 import type { IStance } from "./IStance";
 import { sit } from "./sit";
 
-import { assert, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../../test/src/support/unit";
 
 const TREE: ITree = {
   subject: "oak",

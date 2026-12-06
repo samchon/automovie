@@ -2,8 +2,8 @@ import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type { IAutoMovieResolvedBones } from "@automovie/interface";
 import { strict as assert } from "node:assert";
 
-import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
-import { ropeFixture } from "../../../../tooling/test-runner/src/support/motions/authoring/ropeFixture";
+import { nclose } from "../../../../test/src/support/numeric/nclose";
+import { ropeFixture } from "../../../../test/src/support/motions/authoring/ropeFixture";
 
 /**
  * Two hands change vertical stations with a continuous bearing grip.

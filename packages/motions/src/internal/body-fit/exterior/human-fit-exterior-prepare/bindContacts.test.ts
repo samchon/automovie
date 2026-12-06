@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../../../test/src/support/unit";
 import { bindContacts } from "./bindContacts";
 import type { IObstacle } from "./IObstacle";
 

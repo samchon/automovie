@@ -1,6 +1,6 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 
-import { assert, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../../test/src/support/unit";
 import { angle } from "./angle";
 
 const goal = (rotation: { x: number; y: number; z: number; w: number }) => ({ point: { x: 0, y: 0, z: 0 }, bend: { x: 0, y: 0, z: 1 }, rotation });

@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { prepareHumanTrunkPoseAddInclination } from "./prepareHumanTrunkPoseAddInclination";
 
 test("adds the part's share of the spine inclination to the pitch, the roll and yaw kept", () => {

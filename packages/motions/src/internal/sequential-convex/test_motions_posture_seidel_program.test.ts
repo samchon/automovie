@@ -6,7 +6,7 @@ import type { IHumanSeidelInfeasible } from "./IHumanSeidelInfeasible";
 import { prepareEvaluateHumanSeidelRow } from "./prepareEvaluateHumanSeidelRow";
 import { solveHumanSeidel1 } from "./solveHumanSeidel1";
 import { solveHumanSeidel2 } from "./solveHumanSeidel2";
-import { nclose } from "../../../../../tooling/test-runner/src/support/numeric/nclose";
+import { nclose } from "../../../../../test/src/support/numeric/nclose";
 
 /**
  * `HumanSeidelProgram` solves TOPP-RA's small linear programs (Seidel 1991,

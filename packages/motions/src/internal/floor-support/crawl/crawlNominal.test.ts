@@ -1,6 +1,6 @@
 import type { AutoMovieHumanSide, AutoMovieHumanoidBone, IAutoMovieVector3 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { crawlNominal } from "./crawlNominal";
 
 describe("crawlNominal", () => {

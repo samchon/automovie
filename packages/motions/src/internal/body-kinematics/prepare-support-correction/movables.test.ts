@@ -4,7 +4,7 @@ import type {
   IAutoMovieMotionHumanJacobian,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { HUMAN_FIT_VARIABLES_BODY } from "../../body-fit/variables/HUMAN_FIT_VARIABLES_BODY";
 import type { IContact } from "./IContact";
 import type { IPin } from "./IPin";

@@ -1,7 +1,7 @@
 import type { IAutoMovieMotionHumanPreparedProp } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
-import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { refuse } from "./refuse";
 
 /** A held, still prop track. */

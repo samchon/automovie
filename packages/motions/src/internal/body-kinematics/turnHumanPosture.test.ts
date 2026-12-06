@@ -4,13 +4,13 @@ import type {
   IAutoMovieMotionHumanTurnHumanPosture,
   IAutoMovieQuaternion,
 } from "@automovie/interface";
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 
 import {
   turnHumanPosture,
 } from "./turnHumanPosture";
-import { throwsError } from "../../../../../tooling/test-runner/src/support/throwsError";
-import { vclose } from "../../../../../tooling/test-runner/src/support/numeric/vclose";
+import { throwsError } from "../../../../../test/src/support/throwsError";
+import { vclose } from "../../../../../test/src/support/numeric/vclose";
 
 /** Rounding of one quaternion rotation, metres. */
 const ROUNDING: number = 1e-12;

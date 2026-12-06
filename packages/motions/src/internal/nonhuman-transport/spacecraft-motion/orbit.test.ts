@@ -1,15 +1,15 @@
 import type { IAutoMovieEntity, IAutoMovieMotionEntityPlan, IAutoMovieRigidTransform } from "@automovie/interface";
 import type { AutoMovieMotionSpacecraft } from "../../../entity/AutoMovieMotionSpacecraft";
-import { nclose } from "../../../../../../tooling/test-runner/src/support/numeric/nclose";
-import { qclose } from "../../../../../../tooling/test-runner/src/support/numeric/qclose";
-import { vclose } from "../../../../../../tooling/test-runner/src/support/numeric/vclose";
+import { nclose } from "../../../../../../test/src/support/numeric/nclose";
+import { qclose } from "../../../../../../test/src/support/numeric/qclose";
+import { vclose } from "../../../../../../test/src/support/numeric/vclose";
 import { orbit as spacecraftOrbit } from "./orbit";
 import { dock as spacecraftDock } from "./dock";
 import { orbitFromState as spacecraftOrbitFromState } from "./orbitFromState";
 import { land as spacecraftLand } from "./land";
 import { slew as spacecraftSlew } from "./slew";
 import { launch as spacecraftLaunch } from "./launch";
-import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
 
 /** Assert a condition, naming the check. */
 function predicate(title: string, condition: boolean): void {

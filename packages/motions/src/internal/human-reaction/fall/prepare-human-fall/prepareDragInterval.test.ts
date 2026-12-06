@@ -1,6 +1,6 @@
 import { AutoMovieEngineGravity } from "@automovie/engine";
 
-import { assert, test } from "../../../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../../../test/src/support/unit";
 import { prepareDragInterval } from "./prepareDragInterval";
 
 const G: number = AutoMovieEngineGravity.STANDARD;

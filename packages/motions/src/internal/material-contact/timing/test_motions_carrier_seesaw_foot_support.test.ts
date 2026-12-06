@@ -7,7 +7,7 @@ import { TestValidator } from "@nestia/e2e";
 
 import type { IHumanMaterialContactInterval } from "./IHumanMaterialContactInterval";
 import { prepareHumanMaterialContactIntervals } from "./prepareHumanMaterialContactIntervals";
-import { nclose } from "../../../../../../tooling/test-runner/src/support/numeric/nclose";
+import { nclose } from "../../../../../../test/src/support/numeric/nclose";
 
 /**
  * Check independent floor crossing intervals for tilted soles.

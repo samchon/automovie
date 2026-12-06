@@ -1,6 +1,6 @@
 import { AutoMovieEngineHingedArmSwivel } from "@automovie/engine";
 
-import { assert, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../../test/src/support/unit";
 import { near } from "./near";
 
 test("seeks near a seed's branch and swivel at the swivel resolution", () => {

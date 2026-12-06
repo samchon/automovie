@@ -8,10 +8,10 @@ import { TestValidator } from "@nestia/e2e";
 
 import { readHumanPostureRootFrame } from "./readHumanPostureRootFrame";
 import { prepareHumanCarrier } from "./prepareHumanCarrier";
-import { standingPerformanceState } from "../../../../../tooling/test-runner/src/support/motions/standingPerformanceState";
-import { preparedMotion } from "../../../../../tooling/test-runner/src/support/motions/preparedMotion";
-import { qclose } from "../../../../../tooling/test-runner/src/support/numeric/qclose";
-import { vclose } from "../../../../../tooling/test-runner/src/support/numeric/vclose";
+import { standingPerformanceState } from "../../../../../test/src/support/motions/standingPerformanceState";
+import { preparedMotion } from "../../../../../test/src/support/motions/preparedMotion";
+import { qclose } from "../../../../../test/src/support/numeric/qclose";
+import { vclose } from "../../../../../test/src/support/numeric/vclose";
 
 /**
  * An overlay's prepared carrier supplies the carrying action's posture, root

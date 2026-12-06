@@ -1,5 +1,5 @@
-import { meetingMeshKey } from "../../../../../tooling/test-runner/src/support/motions/meetingMeshKey";
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { meetingMeshKey } from "../../../../../test/src/support/motions/meetingMeshKey";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 import { requireHumanMeetingMeshJoint } from "./requireHumanMeetingMeshJoint";

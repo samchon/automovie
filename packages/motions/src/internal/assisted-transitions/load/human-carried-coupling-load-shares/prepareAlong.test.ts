@@ -1,5 +1,5 @@
-import { assert, test } from "../../../../../../../tooling/test-runner/src/support/unit";
-import { nclose } from "../../../../../../../tooling/test-runner/src/support/numeric/nclose";
+import { assert, test } from "../../../../../../../test/src/support/unit";
+import { nclose } from "../../../../../../../test/src/support/numeric/nclose";
 import { prepareAlong } from "./prepareAlong";
 
 test("projects a floor point onto the unit direction at the angle from +X toward +Z", () => {

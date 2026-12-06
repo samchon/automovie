@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { humanInfluenceKeys } from "./humanInfluenceKeys";
 
 test("keeps a full window with no ramps as a bare span", () => {

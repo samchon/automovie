@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { prepareHumanHandFrameWorldPoint } from "./prepareHumanHandFrameWorldPoint";
 
 test("applies the wrist rotation before adding its world position", () => {

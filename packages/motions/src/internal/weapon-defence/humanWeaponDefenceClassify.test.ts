@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { humanWeaponDefenceClassify } from "./humanWeaponDefenceClassify";
 
 test("grades a defence by its margin against half the defending movement", () => {

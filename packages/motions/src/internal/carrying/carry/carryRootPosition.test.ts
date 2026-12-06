@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../../test/src/support/unit";
 import { carryRootPosition } from "./carryRootPosition";
 
 test("reads an offset hold's position in the root frame", () => {

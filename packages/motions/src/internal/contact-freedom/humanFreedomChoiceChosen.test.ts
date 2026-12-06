@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanFreedomChoice } from "@automovie/interface";
 
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { humanFreedomChoiceChosen } from "./humanFreedomChoiceChosen";
 
 const BOUNDED: IAutoMovieMotionHumanFreedomChoice.IFreedom = { kind: "bounded", step: 1, least: -20, greatest: 20 };

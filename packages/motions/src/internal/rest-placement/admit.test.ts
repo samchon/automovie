@@ -1,7 +1,7 @@
 import type { IAutoMovieMotionHumanRest } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { admit } from "./admit";
 
 describe("admit", (): void => {

@@ -5,9 +5,9 @@ import type {
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
-import { motionHumanBody } from "../../../../../../tooling/test-runner/src/support/human/motionHumanBody";
-import { resolvedBones } from "../../../../../../tooling/test-runner/src/support/motions/resolvedBones";
-import { assert, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { motionHumanBody } from "../../../../../../test/src/support/human/motionHumanBody";
+import { resolvedBones } from "../../../../../../test/src/support/motions/resolvedBones";
+import { assert, test } from "../../../../../../test/src/support/unit";
 import { preparePlace } from "./preparePlace";
 
 const body: IAutoMovieMotionHumanBody = motionHumanBody("m-average");

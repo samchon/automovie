@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { readHumanRefusalFacts } from "./readHumanRefusalFacts";
 
 test("readHumanRefusalFacts fills an unnamed place and an absent feasible set", () => {

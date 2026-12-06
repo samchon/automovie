@@ -5,8 +5,8 @@ import {
 import {
   windowHumanArmTrajectoryContext,
 } from "./kinematics/windowHumanArmTrajectoryContext";
-import { syntheticArmPath } from "../../../../../tooling/test-runner/src/support/motions/armPlanner/syntheticArmPath";
-import { nclose } from "../../../../../tooling/test-runner/src/support/numeric/nclose";
+import { syntheticArmPath } from "../../../../../test/src/support/motions/armPlanner/syntheticArmPath";
+import { nclose } from "../../../../../test/src/support/numeric/nclose";
 import type { IArm as IHumanArmTrajectoryArm } from "./human-arm-trajectory/IArm";
 import { prepareHolds as humanArmSeedPrepareHolds } from "./clearance/human-arm-seed/prepareHolds";
 

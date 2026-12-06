@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanWalkGait,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { MOTION_MANNER_PRESETS } from "../phase-clock/MOTION_MANNER_PRESETS";
 import { walkClockWeary } from "./walkClockWeary";
 

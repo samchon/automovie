@@ -1,4 +1,4 @@
-import { terrainScenarios } from "../../../../tooling/test-runner/src/support/motions/terrain/terrainScenarios";
+import { terrainScenarios } from "../../../../test/src/support/motions/terrain/terrainScenarios";
 
 /**
  * Verify the historical support action and its two surface rows.

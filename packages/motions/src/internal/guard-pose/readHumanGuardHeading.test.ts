@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { readHumanGuardHeading } from "./readHumanGuardHeading";
 
 test("reads the ground heading from +z toward +x in degrees", () => {

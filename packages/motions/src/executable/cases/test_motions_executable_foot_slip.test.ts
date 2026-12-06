@@ -4,7 +4,7 @@ import { TestValidator } from "@nestia/e2e";
 import {
   FootSlip,
 } from "./FootSlip";
-import { nclose } from "../../../../../tooling/test-runner/src/support/numeric/nclose";
+import { nclose } from "../../../../../test/src/support/numeric/nclose";
 
 /** A sole's sockets, the ball lowest. */
 const SOLE: IAutoMovieMotionHumanFoot.ISocket[] = [

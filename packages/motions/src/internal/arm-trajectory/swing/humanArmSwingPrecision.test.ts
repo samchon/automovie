@@ -1,6 +1,6 @@
 import { AutoMovieEngineFilmTolerance } from "@automovie/engine";
 
-import { assert, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../../test/src/support/unit";
 import { humanArmSwingPrecision } from "./humanArmSwingPrecision";
 
 test("turns the film's jump tolerance at the fingertip into shoulder degrees", () => {

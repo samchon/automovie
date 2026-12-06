@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanPosture, IAutoMovieVector3 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../../../test/src/support/unit";
 import { forward } from "./forward";
 
 function posture(yaw: number, pitch: number): IAutoMovieMotionHumanPosture {

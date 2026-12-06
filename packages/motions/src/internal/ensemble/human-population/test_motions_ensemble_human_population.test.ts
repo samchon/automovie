@@ -10,10 +10,10 @@ import { AutoMovieMotionHumanRefusal } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
 import { HumanPopulation } from "../HumanPopulation";
-import { humanFixtureBody } from "../../../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
-import { motionActionContext } from "../../../../../../tooling/test-runner/src/support/motions/motionActionContext";
-import { qclose } from "../../../../../../tooling/test-runner/src/support/numeric/qclose";
-import { vclose } from "../../../../../../tooling/test-runner/src/support/numeric/vclose";
+import { humanFixtureBody } from "../../../../../../test/src/support/motions/humanFixtureBody";
+import { motionActionContext } from "../../../../../../test/src/support/motions/motionActionContext";
+import { qclose } from "../../../../../../test/src/support/numeric/qclose";
+import { vclose } from "../../../../../../test/src/support/numeric/vclose";
 import { standing as humanPopulationStanding } from "./standing";
 import { cycle as humanPopulationCycle } from "./cycle";
 import type { ISegment as IHumanPopulationSegment } from "./ISegment";

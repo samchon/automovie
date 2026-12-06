@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import type { IAimed } from "./IAimed";
 import type { Region } from "./Region";
 import { prepareBone } from "./prepareBone";

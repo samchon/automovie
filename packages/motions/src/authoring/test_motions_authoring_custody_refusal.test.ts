@@ -13,8 +13,8 @@ import { TestValidator } from "@nestia/e2e";
 import { AutoMovieMotionHumanCustody } from "./AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanPhases } from "./AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
-import { humanFixtureBody } from "../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
-import { motionActionContext } from "../../../../tooling/test-runner/src/support/motions/motionActionContext";
+import { humanFixtureBody } from "../../../../test/src/support/motions/humanFixtureBody";
+import { motionActionContext } from "../../../../test/src/support/motions/motionActionContext";
 
 /**
  * Each custody command refuses, before it plans any motion, a prop its hand

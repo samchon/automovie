@@ -1,6 +1,6 @@
 import type { IAutoMovieJointConstraint, IAutoMovieMotionHumanLimits } from "@automovie/interface";
 
-import { assert, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../../test/src/support/unit";
 import { narrowed } from "./narrowed";
 
 const limits: IAutoMovieMotionHumanLimits.IJoint = {

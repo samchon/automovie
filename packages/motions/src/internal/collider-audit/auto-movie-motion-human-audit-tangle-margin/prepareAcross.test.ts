@@ -3,7 +3,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import type { Target } from "../../body-kinematics/auto-movie-motion-human-audit-tangle-model/Target";
 import { prepareAcross } from "./prepareAcross";
 

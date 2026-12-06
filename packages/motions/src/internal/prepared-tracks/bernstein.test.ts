@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { bernstein } from "./bernstein";
 
 test("converts a quadratic's power coefficients to its Bernstein control values", () => {

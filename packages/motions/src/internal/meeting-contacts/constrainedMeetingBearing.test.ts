@@ -1,5 +1,5 @@
-import { preparedMotion } from "../../../../../tooling/test-runner/src/support/motions/preparedMotion";
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { preparedMotion } from "../../../../../test/src/support/motions/preparedMotion";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 
 import { constrainedMeetingBearing } from "./constrainedMeetingBearing";
 

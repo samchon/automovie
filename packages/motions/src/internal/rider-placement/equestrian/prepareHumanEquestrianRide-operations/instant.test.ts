@@ -1,7 +1,7 @@
 import type { IAutoMovieScheduleCue } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../../../law/AutoMovieMotionHumanRefusal";
-import { assert, describe, it } from "../../../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, it } from "../../../../../../../test/src/support/unit";
 import type { Context } from "./Context";
 import { instant } from "./instant";
 

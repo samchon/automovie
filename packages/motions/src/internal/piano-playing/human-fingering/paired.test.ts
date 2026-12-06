@@ -1,7 +1,7 @@
 import { isBlack } from "./isBlack";
 import { paired } from "./paired";
 
-import { assert, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../../test/src/support/unit";
 
 function score(f: number, g: number, sign: number, pitches: readonly number[]): number {
   return paired(f, g, 0, sign, pitches, pitches.map(isBlack));

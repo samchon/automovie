@@ -1,6 +1,6 @@
 import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
 
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { prepareHumanGripContactGeometry } from "./prepareHumanGripContactGeometry";
 
 test("places the socket where the offset maps it onto the prop's origin", () => {

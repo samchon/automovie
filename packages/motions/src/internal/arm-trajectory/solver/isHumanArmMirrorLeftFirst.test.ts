@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanArmClearance,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import type { IHumanArmTrajectoryContextProblem } from "../kinematics/IHumanArmTrajectoryContextProblem";
 import { isHumanArmMirrorLeftFirst } from "./isHumanArmMirrorLeftFirst";
 
@@ -84,5 +84,24 @@ describe("isHumanArmMirrorLeftFirst", () => {
       isHumanArmMirrorLeftFirst(problem(["right", "left"]), () => problem(["right", "left"])),
       false,
     );
+  });
+
+  test("does not invoke image when the leading arm side decides", () => {
+    for (const sides of [["left"], ["right"], ["left", "right"]] as const) {
+      let imageCalls: number = 0;
+      const result: boolean = isHumanArmMirrorLeftFirst(problem(sides), () => {
+        ++imageCalls;
+        return problem(["right", "left"]);
+      });
+      assert.equal(imageCalls, 0);
+      assert.equal(result, sides[0] === "left");
+    }
+
+    let pairImageCalls: number = 0;
+    isHumanArmMirrorLeftFirst(problem(["right", "left"], 0.2), () => {
+      ++pairImageCalls;
+      return problem(["right", "left"], 0.1);
+    });
+    assert.equal(pairImageCalls, 1);
   });
 });

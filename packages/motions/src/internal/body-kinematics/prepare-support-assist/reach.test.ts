@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionMeetingRole } from "@automovie/interface";
 
-import { assert, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../../test/src/support/unit";
 import { reach } from "./reach";
 
 test("reads the arm's right-angle reach and its straight limit from the segment lengths", () => {

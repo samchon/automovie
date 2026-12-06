@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanTrunk } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { prepareHumanTrunkHeldLeanAmount } from "./prepareHumanTrunkHeldLeanAmount";
 
 /** The minimum-jerk share s(u) = 10u^3 - 15u^4 + 6u^5 (Flash and Hogan 1985). */

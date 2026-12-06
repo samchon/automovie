@@ -1,8 +1,8 @@
 import type { IAutoMovieMotionHumanProp, IAutoMovieRigidTransform } from "@automovie/interface";
 
-import { softPanel } from "../../../../../tooling/test-runner/src/support/engine/softPanel";
-import { testAffordance } from "../../../../../tooling/test-runner/src/support/motions/testAffordance";
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { softPanel } from "../../../../../test/src/support/engine/softPanel";
+import { testAffordance } from "../../../../../test/src/support/motions/testAffordance";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { validateInitialPropMounts } from "./validateInitialPropMounts";
 

@@ -2,7 +2,7 @@ import type { IAutoMovieMotionHumanExerciseKey } from "@automovie/interface";
 
 import { exerciseKeyMirror } from "./exerciseKeyMirror";
 
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 
 const KEY: IAutoMovieMotionHumanExerciseKey.IKey = {
   pitch: 20,

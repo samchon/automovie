@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { ORIGIN } from "../reference-frames/ORIGIN";
 import { joinHumanParts } from "./joinHumanParts";
 

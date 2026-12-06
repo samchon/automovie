@@ -14,13 +14,13 @@ import { AutoMovieMotionHumanSignature } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
 import { prepareHumanFootSockets } from "../internal/foot-support/prepareHumanFootSockets";
-import { auditStanceMotion } from "../../../../tooling/test-runner/src/support/motions/auditStanceMotion";
-import { humanFixture } from "../../../../tooling/test-runner/src/support/human/fixtures/humanFixture";
-import { humanFixtureBody } from "../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
-import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
-import { resolvedBones } from "../../../../tooling/test-runner/src/support/motions/resolvedBones";
-import { throwsError } from "../../../../tooling/test-runner/src/support/throwsError";
-import { vclose } from "../../../../tooling/test-runner/src/support/numeric/vclose";
+import { auditStanceMotion } from "../../../../test/src/support/motions/auditStanceMotion";
+import { humanFixture } from "../../../../test/src/support/human/fixtures/humanFixture";
+import { humanFixtureBody } from "../../../../test/src/support/motions/humanFixtureBody";
+import { nclose } from "../../../../test/src/support/numeric/nclose";
+import { resolvedBones } from "../../../../test/src/support/motions/resolvedBones";
+import { throwsError } from "../../../../test/src/support/throwsError";
+import { vclose } from "../../../../test/src/support/numeric/vclose";
 
 /** Rounding of a few trigonometric readings, degrees, metres, seconds. */
 const ROUNDING: number = 1e-9;

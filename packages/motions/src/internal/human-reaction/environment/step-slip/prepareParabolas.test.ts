@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanPreparedCurve, IAutoMovieVector3 } from "@automovie/interface";
 
-import { assert, test } from "../../../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../../../test/src/support/unit";
 import { prepareParabolas } from "./prepareParabolas";
 
 // Ascending powers of the segment's own seconds (the prepared-curve contract).

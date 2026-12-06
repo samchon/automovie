@@ -17,7 +17,7 @@ import { prepareHumanFitTargetsMisses } from "./prepareHumanFitTargetsMisses";
 import { prepareHumanFitTargetsResidual } from "./prepareHumanFitTargetsResidual";
 import { prepareHumanFitTargetsRows } from "./prepareHumanFitTargetsRows";
 import { prepareHumanFitTargetsTilt } from "./prepareHumanFitTargetsTilt";
-import { nclose } from "../../../../../tooling/test-runner/src/support/numeric/nclose";
+import { nclose } from "../../../../../test/src/support/numeric/nclose";
 
 /** Rounding of a few products and one quaternion's angle, metres or radians. */
 const ROUNDING: number = 1e-12;

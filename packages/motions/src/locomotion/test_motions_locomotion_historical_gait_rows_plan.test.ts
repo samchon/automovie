@@ -1,4 +1,4 @@
-import { historicalLocomotionScenarios } from "../../../../tooling/test-runner/src/support/motions/locomotion/historicalLocomotionScenarios";
+import { historicalLocomotionScenarios } from "../../../../test/src/support/motions/locomotion/historicalLocomotionScenarios";
 
 /**
  * Preserve the six historical named walking and running rows.

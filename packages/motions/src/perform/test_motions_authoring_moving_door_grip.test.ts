@@ -18,7 +18,7 @@ import {
 import { TestValidator } from "@nestia/e2e";
 
 import { humanTravelLeafOpenDoor } from "../internal/door-traversal/humanTravelLeafOpenDoor";
-import { humanFixtureBody } from "../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
+import { humanFixtureBody } from "../../../../test/src/support/motions/humanFixtureBody";
 
 /**
  * A standing actor holds a stock plate handle through a 9-degree door swing.

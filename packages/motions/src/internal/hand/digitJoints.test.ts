@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { digitJoints } from "./digitJoints";
 
 test("keeps only the shape's joints of the given digit", () => {

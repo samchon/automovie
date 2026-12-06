@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../../test/src/support/unit";
 import { angle } from "./angle";
 
 test("reads a unit quaternion's rotation angle as twice the arccosine of the dot", () => {

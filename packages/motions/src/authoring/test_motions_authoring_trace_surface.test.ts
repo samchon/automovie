@@ -21,10 +21,10 @@ import {
 import { TestValidator } from "@nestia/e2e";
 
 import { humanTracePathTime } from "../internal/trace-timing/humanTracePathTime";
-import { humanFixtureBody } from "../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
-import { motionActionContext } from "../../../../tooling/test-runner/src/support/motions/motionActionContext";
-import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
-import { preparedMotion } from "../../../../tooling/test-runner/src/support/motions/preparedMotion";
+import { humanFixtureBody } from "../../../../test/src/support/motions/humanFixtureBody";
+import { motionActionContext } from "../../../../test/src/support/motions/motionActionContext";
+import { nclose } from "../../../../test/src/support/numeric/nclose";
+import { preparedMotion } from "../../../../test/src/support/motions/preparedMotion";
 
 /** A pen-down stroke, a lift of 6 mm over its middle, and a pen-down stroke. */
 const LIFTED: IAutoMovieVector3[] = [

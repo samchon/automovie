@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { readStrikingTargetLine } from "./readStrikingTargetLine";
 
 test("points along the ground from the root to the target, ignoring height", () => {

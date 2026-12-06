@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { prepareDisplacement } from "./prepareDisplacement";
 
 test("follows the projectile's closed form from its take-off second", () => {

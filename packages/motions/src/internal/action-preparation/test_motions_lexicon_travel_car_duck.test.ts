@@ -22,7 +22,7 @@ import { TestValidator } from "@nestia/e2e";
 import { planHumanAction } from "./planHumanAction";
 import { prepareHumanPlan } from "./prepareHumanPlan";
 import { humanTravelCarGetIn } from "../vehicle-transfers/humanTravelCarGetIn";
-import { humanFixtureBody } from "../../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
+import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
 
 /**
  * A car entry ducks within the trunk's and neck's range, and the reaching hand

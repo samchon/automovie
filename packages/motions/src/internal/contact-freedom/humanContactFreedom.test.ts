@@ -9,9 +9,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanFixtureBody } from "../../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
-import { vclose } from "../../../../../tooling/test-runner/src/support/numeric/vclose";
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
+import { vclose } from "../../../../../test/src/support/numeric/vclose";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { halfBreadth } from "../hand-placement/human-hand/halfBreadth";
 import { HUMAN_CONTACT_HOOK_DIAGONAL } from "../touch-placement/HUMAN_CONTACT_HOOK_DIAGONAL";
 import { humanContactFreedom } from "./humanContactFreedom";

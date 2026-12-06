@@ -14,11 +14,11 @@ import {
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { motionActionContext } from "../../../../tooling/test-runner/src/support/motions/motionActionContext";
-import { motionHumanBody } from "../../../../tooling/test-runner/src/support/human/motionHumanBody";
-import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
-import { syntheticHumanPlan } from "../../../../tooling/test-runner/src/support/motions/synthetic/syntheticHumanPlan";
-import { vclose } from "../../../../tooling/test-runner/src/support/numeric/vclose";
+import { motionActionContext } from "../../../../test/src/support/motions/motionActionContext";
+import { motionHumanBody } from "../../../../test/src/support/human/motionHumanBody";
+import { nclose } from "../../../../test/src/support/numeric/nclose";
+import { syntheticHumanPlan } from "../../../../test/src/support/motions/synthetic/syntheticHumanPlan";
+import { vclose } from "../../../../test/src/support/numeric/vclose";
 
 /**
  * Preserve a closed contact graph when adapting three performers' key pose.

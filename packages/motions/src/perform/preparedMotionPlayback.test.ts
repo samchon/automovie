@@ -10,9 +10,9 @@ import {
   AutoMovieMotionHumanStrike,
 } from "@automovie/motions";
 
-import { humanFixtureBody } from "../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
-import { motionActionContext } from "../../../../tooling/test-runner/src/support/motions/motionActionContext";
-import { assert, test } from "../../../../tooling/test-runner/src/support/unit";
+import { humanFixtureBody } from "../../../../test/src/support/motions/humanFixtureBody";
+import { motionActionContext } from "../../../../test/src/support/motions/motionActionContext";
+import { assert, test } from "../../../../test/src/support/unit";
 
 void test("a prepared foot strike leaves its occurrence unread during playback", async () => {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");

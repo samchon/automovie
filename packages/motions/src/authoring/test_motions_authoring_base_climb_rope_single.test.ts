@@ -2,8 +2,8 @@ import type { IAutoMovieMotionHumanActionContext } from "@automovie/interface";
 import { AutoMovieMotionHumanBase } from "@automovie/motions";
 import { strict as assert } from "node:assert";
 
-import { vclose } from "../../../../tooling/test-runner/src/support/numeric/vclose";
-import { ropeFixture } from "../../../../tooling/test-runner/src/support/motions/authoring/ropeFixture";
+import { vclose } from "../../../../test/src/support/numeric/vclose";
+import { ropeFixture } from "../../../../test/src/support/motions/authoring/ropeFixture";
 
 /**
  * A solo hand changes signed rope stations on a stationary foot lock.

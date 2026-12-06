@@ -1,5 +1,5 @@
-import { assert, test } from "../../../../../../tooling/test-runner/src/support/unit";
-import { captureRefusal } from "../../../../../../tooling/test-runner/src/support/motions/captureRefusal";
+import { assert, test } from "../../../../../../test/src/support/unit";
+import { captureRefusal } from "../../../../../../test/src/support/motions/captureRefusal";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { refuseTabletopCast } from "./refuseTabletopCast";
 

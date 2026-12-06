@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../../../../test/src/support/unit";
 import { prepareShift } from "./prepareShift";
 
 test("starts at rest at the push and peaks at speed / (w0 e) one time constant later", () => {

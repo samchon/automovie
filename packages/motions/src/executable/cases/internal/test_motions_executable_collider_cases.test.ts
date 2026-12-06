@@ -3,7 +3,7 @@ import * as THREE from "three";
 
 import { colliderCaseInside } from "./colliderCaseInside";
 import { colliderCaseNearest } from "./colliderCaseNearest";
-import { nclose } from "../../../../../../tooling/test-runner/src/support/numeric/nclose";
+import { nclose } from "../../../../../../test/src/support/numeric/nclose";
 
 /** A corner of the unit cube. */
 function corner(x: number, y: number, z: number): THREE.Vector3 {

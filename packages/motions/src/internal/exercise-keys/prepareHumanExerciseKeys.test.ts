@@ -2,9 +2,9 @@ import type { IAutoMovieMotionHumanBase } from "@automovie/interface";
 
 import { prepareHumanExerciseKeys } from "./prepareHumanExerciseKeys";
 
-import { humanFixtureBody } from "../../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
-import { motionActionContext } from "../../../../../tooling/test-runner/src/support/motions/motionActionContext";
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
+import { motionActionContext } from "../../../../../test/src/support/motions/motionActionContext";
+import { assert, test } from "../../../../../test/src/support/unit";
 
 test("places each key over the entry root, turned by the entry heading and raised by its lift", async () => {
   const body = await humanFixtureBody("m-average");

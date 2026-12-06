@@ -1,4 +1,4 @@
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { wrapWalkLegLeanAngle } from "./wrapWalkLegLeanAngle";
 
 /** Rounding of a sine and a cosine of a few turns, radians. */

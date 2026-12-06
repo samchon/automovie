@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanBody } from "@automovie/interface";
 
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { preparePoseHumanJoints } from "./preparePoseHumanJoints";
 
 test("writes one rootless record per authored joint with its clinical triple", () => {

@@ -1,7 +1,7 @@
 import { TestValidator } from "@nestia/e2e";
 
 import { countGroupDanceBeats } from "./countGroupDanceBeats";
-import { throwsError } from "../../../../../tooling/test-runner/src/support/throwsError";
+import { throwsError } from "../../../../../test/src/support/throwsError";
 
 /**
  * The `groupDance` law's count (`groupDance.count`): four beats a conga repeat,

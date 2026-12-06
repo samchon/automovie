@@ -3,7 +3,7 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { prepareHumanPropGripOffset } from "./prepareHumanPropGripOffset";
 
 const HALF_TURN: IAutoMovieQuaternion = { x: 0, y: 0, z: 1, w: 0 };

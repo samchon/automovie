@@ -2,7 +2,7 @@ import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 
 import { hangFrictionBone } from "./hangFrictionBone";
 
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 
 test("bears a foot through its toes, a knee through its shin and a hand through itself", () => {
   for (const side of ["left", "right"] as const) {

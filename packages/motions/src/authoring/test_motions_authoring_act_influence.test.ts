@@ -6,11 +6,11 @@ import {
 } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
-import { humanFixtureBody } from "../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
-import { motionActionContext } from "../../../../tooling/test-runner/src/support/motions/motionActionContext";
-import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
-import { preparedCurve } from "../../../../tooling/test-runner/src/support/motions/preparedCurve";
-import { preparedMotion } from "../../../../tooling/test-runner/src/support/motions/preparedMotion";
+import { humanFixtureBody } from "../../../../test/src/support/motions/humanFixtureBody";
+import { motionActionContext } from "../../../../test/src/support/motions/motionActionContext";
+import { nclose } from "../../../../test/src/support/numeric/nclose";
+import { preparedCurve } from "../../../../test/src/support/motions/preparedCurve";
+import { preparedMotion } from "../../../../test/src/support/motions/preparedMotion";
 
 /**
  * A prepared pose addition opens and closes smoothly over a held base.

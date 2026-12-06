@@ -1,6 +1,6 @@
-import { captureRefusal } from "../../../../../../tooling/test-runner/src/support/motions/captureRefusal";
-import { nclose } from "../../../../../../tooling/test-runner/src/support/numeric/nclose";
-import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { captureRefusal } from "../../../../../../test/src/support/motions/captureRefusal";
+import { nclose } from "../../../../../../test/src/support/numeric/nclose";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
 
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { KEY_SECONDS } from "./KEY_SECONDS";

@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { prepareHumanTrackBase } from "./prepareHumanTrackBase";
 
 test("keeps the window and adds no weight curve without weight keys", () => {

@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { readStrikingHeldWristOffset } from "./readStrikingHeldWristOffset";
 
 test("sets the wrist back from the tool's tip along its axis", () => {

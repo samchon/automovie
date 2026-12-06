@@ -1,6 +1,6 @@
 import { prepareLeg } from "./prepareLeg";
 
-import { assert, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../../test/src/support/unit";
 
 /** A hip 0.1 m aside and 0.9 m up from the root, on a 0.85 m leg. */
 const leg = prepareLeg({ x: 0.1, y: 0.9, z: 0 }, 0.85);

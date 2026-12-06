@@ -33,9 +33,9 @@ import { HumanFootRotation } from "../foot-support/HumanFootRotation";
 import type { IHumanFootOffsetBody } from "../foot-support/IHumanFootOffsetBody";
 import { humanFootHeadingPitch } from "../foot-support/humanFootHeadingPitch";
 import { prepareHumanFootPoint } from "../dance-choreography/prepareHumanFootPoint";
-import { humanFixture } from "../../../../../tooling/test-runner/src/support/human/fixtures/humanFixture";
-import { nclose } from "../../../../../tooling/test-runner/src/support/numeric/nclose";
-import { vclose } from "../../../../../tooling/test-runner/src/support/numeric/vclose";
+import { humanFixture } from "../../../../../test/src/support/human/fixtures/humanFixture";
+import { nclose } from "../../../../../test/src/support/numeric/nclose";
+import { vclose } from "../../../../../test/src/support/numeric/vclose";
 
 namespace part_climb_stairs_pelvis {
   /** Rounding of a few minimum-jerk products, metres. */

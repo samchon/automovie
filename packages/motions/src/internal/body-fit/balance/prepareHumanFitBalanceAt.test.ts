@@ -1,6 +1,6 @@
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type { AutoMovieHumanoidBone, IAutoMovieResolvedBone, IAutoMovieVector3 } from "@automovie/interface";
-import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import type { IHumanFitBalanceReading } from "./IHumanFitBalanceReading";
 import { prepareHumanFitBalanceAt } from "./prepareHumanFitBalanceAt";
 

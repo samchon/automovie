@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 import { footCommandContact } from "./footCommandContact";
 
 test("puts the side's foot on its support for the command's span, as shares of the action", () => {

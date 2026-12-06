@@ -10,7 +10,7 @@ import type {
   IAutoMovieMotionHumanSupport,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, test } from "../../../../../test/src/support/unit";
 
 import {
   prepareStandPosture,
@@ -19,8 +19,8 @@ import {
   prepareSupportKeyHeels,
 } from "./prepareSupportKeyHeels";
 import { prepareResolveHumanPosture } from "./prepareResolveHumanPosture";
-import { motionHumanBody } from "../../../../../tooling/test-runner/src/support/human/motionHumanBody";
-import { nclose } from "../../../../../tooling/test-runner/src/support/numeric/nclose";
+import { motionHumanBody } from "../../../../../test/src/support/human/motionHumanBody";
+import { nclose } from "../../../../../test/src/support/numeric/nclose";
 
 /*
  * A foot set down anew under a stated stance posture holds that posture's

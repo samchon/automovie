@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanCrawl, IAutoMovieMotionHumanPosture, IAutoMovieVector3 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { crawlCrawling } from "./crawlCrawling";
 
 describe("crawlCrawling", () => {

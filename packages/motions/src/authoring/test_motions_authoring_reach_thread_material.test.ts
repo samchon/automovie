@@ -30,8 +30,8 @@ import {
 } from "@automovie/motions";
 import assert from "node:assert/strict";
 
-import { humanFixtureBody } from "../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
-import { vclose } from "../../../../tooling/test-runner/src/support/numeric/vclose";
+import { humanFixtureBody } from "../../../../test/src/support/motions/humanFixtureBody";
+import { vclose } from "../../../../test/src/support/numeric/vclose";
 
 /**
  * An independently held opening moves across the sleeve passage's own clock.
