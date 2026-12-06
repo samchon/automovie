@@ -12,16 +12,27 @@ import type {
 } from "@automovie/interface";
 
 import { HUMAN_ARM_CLEARANCE_DIGITS } from "../arm-clearance/HUMAN_ARM_CLEARANCE_DIGITS";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareHumanColliderPlacementPlace } from "../collider-placement/prepareHumanColliderPlacementPlace";
 import type { IMaterialPair } from "./wardrobe-foot-material/IMaterialPair";
 import type { IWardrobeFootMaterialWitness } from "./IWardrobeFootMaterialWitness";
 
-/** Bind the garment and chair solids to the body's displayed material parts. */
+/**
+ * Bind the garment and chair solids to the body's displayed material parts.
+ *
+ * When `entryFootwear` is supplied, any pair that already overlaps deeper than
+ * its film tolerance in the action's immutable entry state keeps that entered
+ * depth as its baseline floor rather than refusing `t = 0`, while every pair
+ * that entered clear keeps strict rigid/self tolerance (MoveIt2 `7c7fcaefc`,
+ * `moveit_core/collision_detection/src/collision_common.cpp:AllowedCollisionMatrix`,
+ * BSD-3-Clause; mirrors `HumanArmClearance.baseline`).
+ */
 export function wardrobeFootMaterial(
   context: IAutoMovieMotionHumanActionContext,
   hand: AutoMovieHumanSide,
   side: AutoMovieHumanSide,
   shoe: IAutoMovieMotionHumanProp,
+  entryFootwear?: IAutoMovieRigidTransform,
 ): (
   bones: IAutoMovieResolvedBones,
   footwear: IAutoMovieRigidTransform,
@@ -71,6 +82,24 @@ export function wardrobeFootMaterial(
   if (chair !== undefined)
     bind(shoeIndex, shoe.subject, shoe.shapes ?? [], chairIndex,
       chair.prop.subject, chair.prop.shapes ?? [], solidDepth);
+
+  if (entryFootwear !== undefined) {
+    const entryBones: IAutoMovieResolvedBones = preparePoseBones(context.body)(
+      context.entry.pose,
+    );
+    const entryFrames: (IAutoMovieRigidTransform | undefined)[] = [];
+    for (const { prepared, pose } of place(entryBones))
+      entryFrames[prepared] = pose;
+    entryFrames[shoeIndex] = entryFootwear;
+    entryFrames[chairIndex] = chairFrame;
+    for (const pair of pairs) {
+      const first: IAutoMovieRigidTransform | undefined = entryFrames[pair.a];
+      const second: IAutoMovieRigidTransform | undefined = entryFrames[pair.b];
+      if (first === undefined || second === undefined) continue;
+      const entryGap: number = pair.read(first, second, -pair.tolerance);
+      if (entryGap < -pair.tolerance) pair.tolerance = -entryGap + 1e-9;
+    }
+  }
 
   return (bones, footwear) => {
     const frames: (IAutoMovieRigidTransform | undefined)[] = [];
