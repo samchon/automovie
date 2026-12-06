@@ -2,12 +2,14 @@ import type {
   IAutoMovieComposition,
   IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionTakeAnchor,
-  IAutoMovieShot,
 } from "@automovie/interface";
 
 import type { AutoMovieCliMotionTake } from "../../motionTake/AutoMovieCliMotionTake";
 import { loadProductionDependency } from "../production/imports/loadProductionDependency";
 import type { IAutoMovieCliMotionTakeSource } from "../../motionTake/IAutoMovieCliMotionTakeSource";
+import { assertMotionTakeDuration } from "./assertMotionTakeDuration";
+import { readMotionTakeHumanInput } from "./readMotionTakeHumanInput";
+import { selectMotionTakePerformance } from "./selectMotionTakePerformance";
 
 /**
  * Prepare the Human owner once for reads on either side of an admitted anchor.
@@ -28,22 +30,12 @@ export function replayMotionTake(
     "@automovie/motions",
   );
   const owner: IAutoMovieCliMotionTakeSource = parent ?? source;
-  const input: IAutoMovieMotionHumanPerformance.IInput | undefined =
-    owner.human[anchor.shot];
-  if (!input || !Object.hasOwn(owner.human, anchor.shot))
-    throw new Error(
-      `take-provider: no Human source registered for shot ${anchor.shot}`,
-    );
-  const authoredDuration: number | undefined = owner.shots.find(
-    (shot: IAutoMovieShot): boolean => shot.id === anchor.shot,
-  )?.duration;
+  const input: IAutoMovieMotionHumanPerformance.IInput =
+    readMotionTakeHumanInput(owner.human, anchor.shot);
   if (source.branch === undefined) {
     const performance: AutoMovieCliMotionTake.IPerformance =
       new motions.AutoMovieMotionHumanPerformance(input);
-    if (performance.end !== authoredDuration)
-      throw new Error(
-        `take-anchor: Human and editorial durations differ for ${anchor.shot}`,
-      );
+    assertMotionTakeDuration(anchor.shot, performance.end, owner.shots);
     return {
       source: performance,
       performanceAt: (): AutoMovieCliMotionTake.IPerformance => performance,
@@ -60,25 +52,14 @@ export function replayMotionTake(
     source.branch.retainedParts,
     source.branch.suffix,
   );
-  const branchDuration: number | undefined = source.shots.find(
-    (shot: IAutoMovieShot): boolean => shot.id === anchor.shot,
-  )?.duration;
-  if (
-    continuation.source.end !== authoredDuration ||
-    continuation.branch.end !== branchDuration
-  )
-    throw new Error(
-      `take-anchor: Human and editorial durations differ for ${anchor.shot}`,
-    );
+  assertMotionTakeDuration(anchor.shot, continuation.source.end, owner.shots);
+  assertMotionTakeDuration(anchor.shot, continuation.branch.end, source.shots);
   return {
     ...continuation,
-    performanceAt: (
-      seconds: number,
-      entry: number = anchor.entry,
-    ): AutoMovieCliMotionTake.IPerformance =>
-      entry < anchor.entry || seconds < continuation.branchStart
-        ? continuation.source
-        : continuation.branch,
+    performanceAt: selectMotionTakePerformance({
+      entry: anchor.entry,
+      ...continuation,
+    }),
   };
 }
 

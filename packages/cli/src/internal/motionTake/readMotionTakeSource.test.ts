@@ -34,6 +34,7 @@ declare global {
 }
 
 type Read = Awaited<ReturnType<typeof readMotionTakeSource>>;
+type Saved = Pick<IAutoMovieMotionTake, "source" | "provenance">;
 
 describe("readMotionTakeSource", () => {
   test("measures the source graph, installed identities and assets, then imports the fixed export", async () => {
@@ -56,7 +57,10 @@ describe("readMotionTakeSource", () => {
           { id: "human:shot1", value: 11 },
         ],
       });
-      assert.equal(read.recipe.bindings[0]!.id, "motions:sway");
+      assert.deepEqual(
+        read.recipe.bindings.map(({ id }) => id),
+        ["motions:sway"],
+      );
     });
   });
 
@@ -75,7 +79,7 @@ describe("readMotionTakeSource", () => {
   test("admits its own saved provenance and refuses a changed file before importing it", async () => {
     await withProduction(async (root: string): Promise<void> => {
       const first: Read = await readMotionTakeSource(root, "src/take.mjs");
-      const saved: IAutoMovieMotionTake = save("src/take.mjs", first);
+      const saved: Saved = save("src/take.mjs", first);
       await readMotionTakeSource(root, "src/take.mjs", saved);
 
       await fs.writeFile(path.join(root, "tsconfig.json"), '{"compilerOptions":{}}');
@@ -93,8 +97,8 @@ describe("readMotionTakeSource", () => {
       await assert.rejects(readMotionTakeSource(root, "src/other.mjs", save("src/take.mjs", first)), {
         message: "take-provenance: independently selected source differs from the saved source",
       });
-      const saved: IAutoMovieMotionTake = save("src/take.mjs", first);
-      (saved.source as { export: string }).export = "createOther";
+      const saved: Saved = save("src/take.mjs", first);
+      saved.source.export = "createOther";
       await assert.rejects(readMotionTakeSource(root, "src/take.mjs", saved), {
         message: "take-provenance: independently selected source differs from the saved source",
       });
@@ -133,11 +137,12 @@ describe("readMotionTakeSource", () => {
   });
 });
 
-function save(module: string, read: Read): IAutoMovieMotionTake {
+/** The part of a saved take the read verifies: its selected source and provenance. */
+function save(module: string, read: Read): Saved {
   return {
     source: { module, export: "createMotionTakeSource" },
     provenance: read.provenance,
-  } as unknown as IAutoMovieMotionTake;
+  };
 }
 
 function sha256(text: string): string {

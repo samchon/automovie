@@ -1,5 +1,3 @@
-import type { IAutoMovieCliMotionTakeSource } from "../../motionTake/IAutoMovieCliMotionTakeSource";
-
 /**
  * Reject callable data in an owner input that has no explicit named binding.
  *
@@ -8,7 +6,13 @@ import type { IAutoMovieCliMotionTakeSource } from "../../motionTake/IAutoMovieC
  * @evidence contracts/development/implementation.md#efficient-algorithms Builds a binding set, then checks the reachable owner data once. The identity sets prevent duplicate walks and make each bound callable lookup constant time. Every rebuilt input has a fresh set of callable values. Visited objects and binding identities are local to the check.
  */
 export function assertMotionTakeBindings(
-  source: IAutoMovieCliMotionTakeSource,
+  source: {
+    readonly bindings: readonly { readonly id: string; readonly value: unknown }[];
+    readonly human: Readonly<
+      Record<string, { readonly performers: readonly { readonly body: unknown }[] }>
+    >;
+    readonly branch?: { readonly suffix: unknown };
+  },
 ): void {
   const bound: Set<unknown> = new Set();
   for (const binding of source.bindings) {
