@@ -1,0 +1,51 @@
+import type { IAutoMovieDrawingCellSection, IAutoMovieDrawingFrame, IAutoMovieDrawingPoint, IAutoMovieHalfSpacePlane } from "@automovie/interface";
+
+import { DRAWING_CELL_BOUND } from "./DRAWING_CELL_BOUND";
+import { DRAWING_EPSILON } from "../drawing-projection/DRAWING_EPSILON";
+import { clipHalfPlane } from "./clipHalfPlane";
+import { dot as dotVector3 } from "../vectors/vector3/dot";
+
+export function drawingCellSection(
+  frame: IAutoMovieDrawingFrame,
+  planes: readonly IAutoMovieHalfSpacePlane[],
+): IAutoMovieDrawingCellSection.IResult {
+  let polygon: IAutoMovieDrawingPoint[] = [
+    {
+      x: -DRAWING_CELL_BOUND,
+      y: -DRAWING_CELL_BOUND,
+    },
+    {
+      x: DRAWING_CELL_BOUND,
+      y: -DRAWING_CELL_BOUND,
+    },
+    { x: DRAWING_CELL_BOUND, y: DRAWING_CELL_BOUND },
+    {
+      x: -DRAWING_CELL_BOUND,
+      y: DRAWING_CELL_BOUND,
+    },
+  ];
+  for (const plane of planes) {
+    const a: number = dotVector3(plane.normal, frame.right);
+    const b: number = dotVector3(plane.normal, frame.up);
+    const c: number =
+      plane.offset - dotVector3(plane.normal, frame.origin);
+    if (
+      Math.abs(a) <= DRAWING_EPSILON &&
+      Math.abs(b) <= DRAWING_EPSILON
+    ) {
+      // The plane is parallel to the page: it either contains the whole
+      // cross-section or removes all of it, and there is no line to clip on.
+      if (c < -DRAWING_EPSILON)
+        return { polygon: [], bounded: true };
+      continue;
+    }
+    polygon = clipHalfPlane(polygon, a, b, c);
+    if (polygon.length === 0) return { polygon: [], bounded: true };
+  }
+  const bounded: boolean = polygon.every(
+    (point: IAutoMovieDrawingPoint): boolean =>
+      Math.abs(point.x) < DRAWING_CELL_BOUND - DRAWING_EPSILON &&
+      Math.abs(point.y) < DRAWING_CELL_BOUND - DRAWING_EPSILON,
+  );
+  return { polygon, bounded };
+}

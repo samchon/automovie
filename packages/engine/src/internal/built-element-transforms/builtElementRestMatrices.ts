@@ -10,8 +10,8 @@ import { AutoMovieEngineMatrix4 } from "../../math/AutoMovieEngineMatrix4";
  * Compute parent-world times child-local TRS in column-major order. Moving
  * parts stay at their authored rest transforms. Missing ids, broken chains
  * and cycles return null so placement can run beside record validation.
- * The first duplicate declaration wins. An unchanged record can reuse its
- * lookup and the matrix arrays memoized on their first read.
+ * The first duplicate declaration wins. Every matrix is resolved once,
+ * parents first, while the lookup is prepared; the lookup only reads them.
  */
 export function builtElementRestMatrices(
   environment: IAutoMovieBuiltEnvironment,
@@ -19,11 +19,11 @@ export function builtElementRestMatrices(
   const byId: Map<string, IAutoMovieBuiltElement> = new Map();
   for (const element of environment.elements)
     if (!byId.has(element.id)) byId.set(element.id, element);
-  const memo: Map<string, number[] | null> = new Map();
+  const table: Map<string, number[] | null> = new Map();
   const visiting: Set<string> = new Set();
-  function read(id: string): number[] | null {
-    const cached: number[] | null | undefined = memo.get(id);
-    if (cached !== undefined) return cached;
+  function resolve(id: string): number[] | null {
+    const resolved: number[] | null | undefined = table.get(id);
+    if (resolved !== undefined) return resolved;
     if (visiting.has(id)) return null;
     const element: IAutoMovieBuiltElement | undefined = byId.get(id);
     if (element === undefined) return null;
@@ -34,7 +34,7 @@ export function builtElementRestMatrices(
       element.transform.scale,
     );
     const parent: number[] | null =
-      element.parent === null ? null : read(element.parent);
+      element.parent === null ? null : resolve(element.parent);
     visiting.delete(id);
     const world: number[] | null =
       element.parent === null
@@ -42,8 +42,9 @@ export function builtElementRestMatrices(
         : parent === null
           ? null
           : AutoMovieEngineMatrix4.multiply(parent, local);
-    memo.set(id, world);
+    table.set(id, world);
     return world;
   }
-  return read;
+  for (const id of byId.keys()) resolve(id);
+  return (id: string): number[] | null => table.get(id) ?? null;
 }

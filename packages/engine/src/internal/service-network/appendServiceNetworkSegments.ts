@@ -1,17 +1,17 @@
-import {
-  type IAutoMovieAppendServiceNetworkSegments,
-  IAutoMovieServiceSegment,
-  IAutoMovieServicePort,
-  IAutoMovieVector3,
+import type {
+  IAutoMovieAppendServiceNetworkSegments,
   IAutoMovieServicePenetration,
+  IAutoMovieServicePort,
+  IAutoMovieServiceSegment,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 import {
   AutoMovieEngineServiceEpsilon,
 } from "../../service/AutoMovieEngineServiceEpsilon";
-import { routeDistanceSquared } from "../service-geometry/routeDistanceSquared";
 import {
   appendServiceCrossings,
 } from "../service-crossings/appendServiceCrossings";
+import { routeDistanceSquared } from "../service-geometry/routeDistanceSquared";
 
 /** Admit each service run against its port endpoints and declared sleeves. */
 export function appendServiceNetworkSegments(

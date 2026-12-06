@@ -1,16 +1,18 @@
-import {
-  IAutoMovieServiceNetwork,
-  type IAutoMovieViolationAppendSink,
-  IAutoMovieServiceSegment,
-  IAutoMovieServiceNode,
+import type {
   IAutoMoviePropBox,
+  IAutoMovieServiceNetwork,
+  IAutoMovieServiceNode,
   IAutoMovieServicePort,
+  IAutoMovieServiceSegment,
+  IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
 import { AutoMovieEngineProp } from "../../film/AutoMovieEngineProp";
-import { serviceSegmentClashes } from "../service-geometry/serviceSegmentClashes";
 import {
   serviceMaintenanceBounds,
 } from "../service-geometry/serviceMaintenanceBounds";
+import {
+  serviceSegmentClashes,
+} from "../service-geometry/serviceSegmentClashes";
 import {
   serviceSegmentSpanBounds,
 } from "../service-geometry/serviceSegmentSpanBounds";

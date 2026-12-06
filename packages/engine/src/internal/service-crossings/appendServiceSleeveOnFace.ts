@@ -1,20 +1,24 @@
-import {
-  type IAutoMovieBuiltEnvironment,
-  IAutoMovieServicePenetration,
-  type IAutoMovieViolationAppendSink,
-  IAutoMovieBuiltBoundary,
+import type {
   IAutoMovieBoundaryFace,
-  IAutoMovieVector3,
-  IAutoMoviePlanarPoint,
+  IAutoMovieBuiltBoundary,
+  IAutoMovieBuiltEnvironment,
   IAutoMovieBuiltOpening,
+  IAutoMoviePlanarPoint,
+  IAutoMovieServicePenetration,
+  IAutoMovieVector3,
+  IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
-import {
-  AutoMovieEnginePlanarGeometry,
-} from "../../architecture/AutoMovieEnginePlanarGeometry";
-import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import {
   AutoMovieEngineServiceEpsilon,
 } from "../../service/AutoMovieEngineServiceEpsilon";
+import { inverse } from "../rotation/quaternion/inverse";
+import { rotateVector } from "../rotation/quaternion/rotateVector";
+import type {
+  IAppendServiceSleeveOnFaceOffset,
+} from "./IAppendServiceSleeveOnFaceOffset";
+import { sleeveCorners } from "./sleeveCorners";
+import { polygonInside } from "../planar-outline/polygonInside";
+import { outlineHull } from "../planar-outline/outlineHull";
 
 /** Check the placement and footprint of a penetration sleeve. */
 export function appendServiceSleeveOnFace(
@@ -37,8 +41,8 @@ export function appendServiceSleeveOnFace(
     y: sleeve.position.y - face.origin.y,
     z: sleeve.position.z - face.origin.z,
   };
-  const local: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    AutoMovieEngineQuaternion.inverse(face.rotation),
+  const local: IAutoMovieVector3 = rotateVector(
+    inverse(face.rotation),
     offset,
   );
   if (Math.abs(local.z) > face.thickness / 2 + AutoMovieEngineServiceEpsilon)
@@ -54,7 +58,7 @@ export function appendServiceSleeveOnFace(
     local,
     sleeve.radius,
   );
-  if (!AutoMovieEnginePlanarGeometry.polygonInside(corners, face.outline))
+  if (!polygonInside(corners, face.outline))
     out.push(
       "type",
       `${path}.position`,
@@ -69,37 +73,11 @@ export function appendServiceSleeveOnFace(
   );
   if (opening === undefined || opening.boundary !== sleeve.boundary) return;
   if (opening.profile === undefined) return;
-  if (!AutoMovieEnginePlanarGeometry.polygonInside(corners, AutoMovieEnginePlanarGeometry.outlineHull(opening.profile)))
+  if (!polygonInside(corners, outlineHull(opening.profile)))
     out.push(
       "type",
       `${path}.opening`,
       `penetration "${sleeve.id}" does not pass through the void of opening "${sleeve.opening}"`,
       sleeve.position,
     );
-}
-
-/**
- * The four corners of the square bounding a sleeve in its face's own frame.
- */
-function sleeveCorners(
-  local: ISleeveCornersLocal,
-  radius: number,
-): IAutoMoviePlanarPoint[] {
-  return [
-    { x: local.x - radius, y: local.y - radius },
-    { x: local.x + radius, y: local.y - radius },
-    { x: local.x + radius, y: local.y + radius },
-    { x: local.x - radius, y: local.y + radius },
-  ];
-}
-
-interface IAppendServiceSleeveOnFaceOffset {
-  x: number;
-  y: number;
-  z: number;
-}
-
-interface ISleeveCornersLocal {
-  x: number;
-  y: number;
 }

@@ -1,7 +1,7 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
+import { BUILT_ROUTE_CLEARANCE_SLACK } from "./BUILT_ROUTE_CLEARANCE_SLACK";
 import type { IBuiltRouteFloor } from "./IBuiltRouteFloor";
 import type { IBuiltRouteFloorEdge } from "./IBuiltRouteFloorEdge";
-import { BUILT_ROUTE_CLEARANCE_SLACK } from "./BUILT_ROUTE_CLEARANCE_SLACK";
 import { allNearbyBuiltRouteFloorEdges } from "./allNearbyBuiltRouteFloorEdges";
 import { holdsBuiltRouteFloorPoint } from "./holdsBuiltRouteFloorPoint";
 

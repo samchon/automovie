@@ -1,12 +1,9 @@
-import assert from "node:assert/strict";
-import { test } from "node:test";
-
 import type {
   IAutoMovieServiceNetwork,
   IAutoMovieServiceNode,
   IAutoMovieServicePort,
 } from "@automovie/interface";
-
+import { assert, test } from "../../../../../test/src/support/unit";
 import { indexServicePorts } from "./indexServicePorts";
 import { portOwners } from "./portOwners";
 import { portRecords } from "./portRecords";

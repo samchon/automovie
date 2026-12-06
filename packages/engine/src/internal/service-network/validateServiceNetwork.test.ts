@@ -1,12 +1,9 @@
-import assert from "node:assert/strict";
-import { test } from "node:test";
-
 import type {
   IAutoMovieBuiltEnvironment,
   IAutoMovieServiceNetwork,
   IAutoMovieServiceNode,
 } from "@automovie/interface";
-
+import { assert, test } from "../../../../../test/src/support/unit";
 import { validateServiceNetwork } from "./validateServiceNetwork";
 
 test("service validation reports only later duplicate declarations in source order", () => {

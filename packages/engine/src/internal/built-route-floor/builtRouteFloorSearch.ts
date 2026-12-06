@@ -1,9 +1,11 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
-
-import type { IBuiltRouteFloor } from "./IBuiltRouteFloor";
-import { isBuiltRouteFloorSweepClear } from "./isBuiltRouteFloorSweepClear";
 import type { IBinaryMinHeap } from "../priority-queue/IBinaryMinHeap";
 import { createBinaryMinHeap } from "../priority-queue/createBinaryMinHeap";
+import type { IBuiltRouteFloor } from "./IBuiltRouteFloor";
+import type { ISearchEntry } from "./ISearchEntry";
+import { horizontalDistance } from "../vectors/vector3/horizontalDistance";
+import { isBuiltRouteFloorSweepClear } from "./isBuiltRouteFloorSweepClear";
+import { prepareCornerDistances } from "./prepareCornerDistances";
 
 /**
  * The shortest clear plan path between two clear points of one floor, or null
@@ -49,7 +51,7 @@ export function builtRouteFloorSearch(
       a.estimate < b.estimate || (a.estimate === b.estimate && a.node < b.node),
   );
   travelled[start] = 0;
-  heap.push({ node: start, estimate: distance(from, to) });
+  heap.push({ node: start, estimate: horizontalDistance(from, to) });
   while (heap.size() > 0) {
     const { node }: ISearchEntry = heap.pop();
     if (closed[node] === true) continue;
@@ -63,13 +65,13 @@ export function builtRouteFloorSearch(
       const fixed: boolean = node < corners && next < corners;
       const length: number = fixed
         ? visibility[Math.max(node, next)]![Math.min(node, next)]!
-        : distance(nodes[node]!, nodes[next]!);
+        : horizontalDistance(nodes[node]!, nodes[next]!);
       const reach: number = travelled[node]! + length;
       if (reach >= travelled[next]!) continue;
       if (!fixed && !isBuiltRouteFloorSweepClear(floor, nodes[node]!, nodes[next]!)) continue;
       travelled[next] = reach;
       back[next] = node;
-      heap.push({ node: next, estimate: reach + distance(nodes[next]!, to) });
+      heap.push({ node: next, estimate: reach + horizontalDistance(nodes[next]!, to) });
     }
   }
   if (back[goal] === -1) return null;
@@ -77,33 +79,4 @@ export function builtRouteFloorSearch(
   for (let node: number = goal; node !== -1; node = back[node]!)
     path.push(nodes[node]!);
   return path.reverse();
-}
-
-/** Prepare each visible corner distance once; blocked pairs stay infinite. */
-function prepareCornerDistances(
-  floor: IBuiltRouteFloor,
-): readonly Float64Array[] {
-  return floor.corners.map((to, index): Float64Array => {
-    const row: Float64Array = new Float64Array(index);
-    for (let prior: number = 0; prior < index; ++prior) {
-      const from: IAutoMovieVector3 = floor.corners[prior]!;
-      row[prior] = isBuiltRouteFloorSweepClear(floor, from, to)
-        ? distance(from, to)
-        : Infinity;
-    }
-    return row;
-  });
-}
-
-/**
- * One heap entry: a node and its travelled-plus-remaining estimate.
- */
-interface ISearchEntry {
-  node: number;
-  estimate: number;
-}
-
-/** Measure horizontal distance in metres. */
-function distance(a: IAutoMovieVector3, b: IAutoMovieVector3): number {
-  return Math.hypot(b.x - a.x, b.z - a.z);
 }

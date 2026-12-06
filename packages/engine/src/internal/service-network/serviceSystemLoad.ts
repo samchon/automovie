@@ -1,7 +1,7 @@
-import {
-  type IAutoMovieServiceSystemLoad,
+import type {
   IAutoMovieServiceNode,
   IAutoMovieServicePort,
+  IAutoMovieServiceSystemLoad,
 } from "@automovie/interface";
 
 /** Sum the inlet or outlet demand counted by the declared system flow. */

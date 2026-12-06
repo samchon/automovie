@@ -1,9 +1,13 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieEngineFootprintEpsilon,
+} from "../../space/AutoMovieEngineFootprintEpsilon";
 import type { IBuiltRouteFloor } from "./IBuiltRouteFloor";
 import type { IBuiltRouteFloorNearest } from "./IBuiltRouteFloorNearest";
-import { AutoMovieEngineFootprintEpsilon } from "../../space/AutoMovieEngineFootprintEpsilon";
 import { isBuiltRouteFloorPointClear } from "./isBuiltRouteFloorPointClear";
-import { readNearestBuiltRouteFloorEdge } from "./readNearestBuiltRouteFloorEdge";
+import {
+  readNearestBuiltRouteFloorEdge,
+} from "./readNearestBuiltRouteFloorEdge";
 
 /**
  * The clear plan point beside a connector stop: the stop itself when the

@@ -1,5 +1,7 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import type { IBuiltRouteFloorGrid } from "./IBuiltRouteFloorGrid";
+import { column } from "./column";
+import { row } from "./row";
 
 /**
  * Visit every grid cell holding a point within `reach` of segment a-b, plus a
@@ -46,20 +48,4 @@ export function visitBuiltRouteFloorGridCells(
     }
   }
   return true;
-}
-
-/** Clamp a world X coordinate to a grid column. */
-function column(grid: IBuiltRouteFloorGrid, x: number): number {
-  return Math.min(
-    grid.columns - 1,
-    Math.max(0, Math.floor((x - grid.x) / grid.size)),
-  );
-}
-
-/** Clamp a world Z coordinate to a grid row. */
-function row(grid: IBuiltRouteFloorGrid, z: number): number {
-  return Math.min(
-    grid.rows - 1,
-    Math.max(0, Math.floor((z - grid.z) / grid.size)),
-  );
 }

@@ -1,38 +1,47 @@
-import {
-  IAutoMovieServiceNetwork,
-  type IAutoMovieBuiltEnvironment,
-  IAutoMovieServiceSegment,
-  type IAutoMovieViolationAppendSink,
-  type IAutoMovieAppendServiceInsideSpace,
-  type IAutoMovieAppendServiceNetworkNodes,
-  type IAutoMovieAppendServiceNetworkSegments,
-  IAutoMovieServicePenetration,
-  type IAutoMovieLowerServiceNetwork,
-  type IAutoMovieSubjectContribution,
-  type IAutoMovieLowerWetZoneDrainage,
+import type {
+  IAutoMovieAppendServiceInsideSpace,
+  IAutoMovieAppendServiceNetworkNodes,
+  IAutoMovieAppendServiceNetworkSegments,
+  IAutoMovieBuiltEnvironment,
   IAutoMovieFluidDomain,
-  IAutoMovieServiceNode,
-  IAutoMovieServicePort,
-  IAutoMovieVector3,
-  type IAutoMovieServiceAnalysisSupport,
-  type IAutoMovieServiceCheckReport,
-  type IAutoMovieServiceEnvelopeObstructions,
+  IAutoMovieLowerServiceNetwork,
+  IAutoMovieLowerWetZoneDrainage,
   IAutoMoviePropBox,
-  type IAutoMovieServiceNetworkSchematic,
-  type IAutoMovieServiceSchematic,
-  type IAutoMovieServiceClash,
-  type IAutoMovieServiceSystemLoad,
-  type IAutoMovieServiceSystemReach,
-  type IAutoMovieValidateServiceNetwork,
+  IAutoMovieServiceAnalysisSupport,
+  IAutoMovieServiceCheckReport,
+  IAutoMovieServiceClash,
+  IAutoMovieServiceEnvelopeObstructions,
+  IAutoMovieServiceNetwork,
+  IAutoMovieServiceNetworkSchematic,
+  IAutoMovieServiceNode,
+  IAutoMovieServicePenetration,
+  IAutoMovieServicePort,
+  IAutoMovieServiceSchematic,
+  IAutoMovieServiceSegment,
+  IAutoMovieServiceSystemLoad,
+  IAutoMovieServiceSystemReach,
+  IAutoMovieSubjectContribution,
+  IAutoMovieValidateServiceNetwork,
+  IAutoMovieValidateWetZones,
   IAutoMovieValidation,
-  type IAutoMovieValidateWetZones,
+  IAutoMovieVector3,
+  IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
 import {
-  portOwners as readPortOwnersInternal,
-} from "../internal/service-network/portOwners";
+  appendServiceCrossings as appendServiceCrossingsImplementation,
+} from "../internal/service-crossings/appendServiceCrossings";
 import {
-  portRecords as readPortRecordsInternal,
-} from "../internal/service-network/portRecords";
+  appendServiceInsideSpace as appendServiceInsideSpaceImplementation,
+} from "../internal/service-crossings/appendServiceInsideSpace";
+import {
+  appendServiceSleeveOnFace as appendServiceSleeveOnFaceImplementation,
+} from "../internal/service-crossings/appendServiceSleeveOnFace";
+import {
+  lowerWetZoneDrainage as lowerWetZoneDrainageImplementation,
+} from "../internal/service-drainage/lowerWetZoneDrainage";
+import {
+  validateWetZones as validateWetZonesImplementation,
+} from "../internal/service-drainage/validateWetZones";
 import {
   routeDistanceSquared as readRouteDistanceSquaredInternal,
 } from "../internal/service-geometry/routeDistanceSquared";
@@ -40,26 +49,20 @@ import {
   routeLength as readRouteLengthInternal,
 } from "../internal/service-geometry/routeLength";
 import {
-  serviceMaintenanceBounds as readServiceMaintenanceBoundsInternal,
-} from "../internal/service-geometry/serviceMaintenanceBounds";
-import {
   serviceEnvelopeObstructions as readServiceEnvelopeObstructionsInternal,
 } from "../internal/service-geometry/serviceEnvelopeObstructions";
+import {
+  serviceMaintenanceBounds as readServiceMaintenanceBoundsInternal,
+} from "../internal/service-geometry/serviceMaintenanceBounds";
 import {
   serviceSegmentBounds as readServiceSegmentBoundsInternal,
 } from "../internal/service-geometry/serviceSegmentBounds";
 import {
-  serviceSegmentSpanBounds as readServiceSegmentSpanBoundsInternal,
-} from "../internal/service-geometry/serviceSegmentSpanBounds";
-import {
   serviceSegmentClashes as readServiceSegmentClashesInternal,
 } from "../internal/service-geometry/serviceSegmentClashes";
 import {
-  appendServiceCrossings as appendServiceCrossingsImplementation,
-} from "../internal/service-crossings/appendServiceCrossings";
-import {
-  appendServiceInsideSpace as appendServiceInsideSpaceImplementation,
-} from "../internal/service-crossings/appendServiceInsideSpace";
+  serviceSegmentSpanBounds as readServiceSegmentSpanBoundsInternal,
+} from "../internal/service-geometry/serviceSegmentSpanBounds";
 import {
   appendServiceNetworkCapacity as appendServiceNetworkCapacityImplementation,
 } from "../internal/service-network/appendServiceNetworkCapacity";
@@ -76,20 +79,14 @@ import {
   appendServiceNetworkSystems as appendServiceNetworkSystemsImplementation,
 } from "../internal/service-network/appendServiceNetworkSystems";
 import {
-  appendServiceSleeveOnFace as appendServiceSleeveOnFaceImplementation,
-} from "../internal/service-crossings/appendServiceSleeveOnFace";
+  portOwners as readPortOwnersInternal,
+} from "../internal/service-network/portOwners";
 import {
-  lowerServiceNetwork as lowerServiceNetworkImplementation,
-} from "../internal/service-staging/lowerServiceNetwork";
-import {
-  lowerWetZoneDrainage as lowerWetZoneDrainageImplementation,
-} from "../internal/service-drainage/lowerWetZoneDrainage";
+  portRecords as readPortRecordsInternal,
+} from "../internal/service-network/portRecords";
 import {
   serviceAnalysisSupport as serviceAnalysisSupportImplementation,
 } from "../internal/service-network/serviceAnalysisSupport";
-import {
-  serviceNetworkSchematic as serviceNetworkSchematicImplementation,
-} from "../internal/service-schematic/serviceNetworkSchematic";
 import {
   serviceSystemLoad as serviceSystemLoadImplementation,
 } from "../internal/service-network/serviceSystemLoad";
@@ -100,8 +97,11 @@ import {
   validateServiceNetwork as validateServiceNetworkImplementation,
 } from "../internal/service-network/validateServiceNetwork";
 import {
-  validateWetZones as validateWetZonesImplementation,
-} from "../internal/service-drainage/validateWetZones";
+  serviceNetworkSchematic as serviceNetworkSchematicImplementation,
+} from "../internal/service-schematic/serviceNetworkSchematic";
+import {
+  lowerServiceNetwork as lowerServiceNetworkImplementation,
+} from "../internal/service-staging/lowerServiceNetwork";
 
 /** Service network admission, lowering and analysis. */
 export namespace AutoMovieEngineService {

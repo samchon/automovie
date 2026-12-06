@@ -1,16 +1,16 @@
-import {
-  IAutoMovieServiceNetwork,
-  type IAutoMovieBuiltEnvironment,
-  IAutoMovieServiceSegment,
-  type IAutoMovieViolationAppendSink,
-  IAutoMovieBuiltSpace,
-  IAutoMovieServicePenetration,
+import type {
   IAutoMovieBuiltBoundary,
+  IAutoMovieBuiltEnvironment,
+  IAutoMovieBuiltSpace,
+  IAutoMovieServiceNetwork,
+  IAutoMovieServicePenetration,
+  IAutoMovieServiceSegment,
   IAutoMovieVector3,
+  IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
 import {
-  AutoMovieEngineBuiltEnvironment,
-} from "../../architecture/AutoMovieEngineBuiltEnvironment";
+  environmentContainsPoint,
+} from "../built-space-volume/environmentContainsPoint";
 
 /** Append the first uncovered logical-space crossing of a run. */
 export function appendServiceCrossings(
@@ -44,7 +44,7 @@ export function appendServiceCrossings(
     return new Set(
       located
         .filter((space: IAutoMovieBuiltSpace): boolean =>
-          AutoMovieEngineBuiltEnvironment.environmentContainsPoint(environment, space.id, point),
+          environmentContainsPoint(environment, space.id, point),
         )
         .map((space: IAutoMovieBuiltSpace): string => space.id),
     );

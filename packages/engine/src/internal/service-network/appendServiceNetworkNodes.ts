@@ -1,5 +1,5 @@
-import {
-  type IAutoMovieAppendServiceNetworkNodes,
+import type {
+  IAutoMovieAppendServiceNetworkNodes,
   IAutoMovieServiceNode,
   IAutoMovieServicePort,
   IAutoMovieServiceSystem,
@@ -7,6 +7,8 @@ import {
 import {
   appendServiceInsideSpace,
 } from "../service-crossings/appendServiceInsideSpace";
+import { DIRECTIONS } from "./DIRECTIONS";
+import { NODE_KINDS } from "./NODE_KINDS";
 
 /** Admit service nodes and their declared ports in order. */
 export function appendServiceNetworkNodes(
@@ -139,25 +141,3 @@ export function appendServiceNetworkNodes(
     });
   });
 }
-
-const DIRECTIONS: readonly ["in", "out", "bidirectional"] = [
-  "in",
-  "out",
-  "bidirectional",
-] as const;
-
-const NODE_KINDS: readonly [
-  "source",
-  "fixture",
-  "equipment",
-  "terminal",
-  "junction",
-  "valve",
-] = [
-  "source",
-  "fixture",
-  "equipment",
-  "terminal",
-  "junction",
-  "valve",
-] as const;

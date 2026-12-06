@@ -1,5 +1,7 @@
-import type { IAutoMovieBuiltSpace, IAutoMovieVector3 } from "@automovie/interface";
-
+import type {
+  IAutoMovieBuiltSpace,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 import { prepareBuiltSpaceContainment } from "./prepareBuiltSpaceContainment";
 
 /**

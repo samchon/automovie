@@ -5,13 +5,19 @@ import type {
   IAutoMovieServicePort,
   IAutoMovieServiceSegment,
 } from "@automovie/interface";
-
-import { serviceEnvironment } from "../../../../../test/src/support/engine/serviceFixturesInternal/serviceEnvironment";
-import { serviceNetwork } from "../../../../../test/src/support/engine/serviceFixturesInternal/serviceNetwork";
-import { withSegment } from "../../../../../test/src/support/engine/serviceFixturesInternal/withSegment";
-import { withZone } from "../../../../../test/src/support/engine/serviceFixturesInternal/withZone";
+import {
+  serviceEnvironment,
+} from "../../../../../test/src/support/engine/serviceFixturesInternal/serviceEnvironment";
+import {
+  serviceNetwork,
+} from "../../../../../test/src/support/engine/serviceFixturesInternal/serviceNetwork";
+import {
+  withSegment,
+} from "../../../../../test/src/support/engine/serviceFixturesInternal/withSegment";
+import {
+  withZone,
+} from "../../../../../test/src/support/engine/serviceFixturesInternal/withZone";
 import { assert, test } from "../../../../../test/src/support/unit";
-import { AutoMovieEngineService } from "../../index";
 import { lowerServiceNetwork } from "./lowerServiceNetwork";
 
 test("lowers each declared run to its own world-space mesh and identity placement", () => {
@@ -46,7 +52,7 @@ test("lowers each declared run to its own world-space mesh and identity placemen
 test("honors the requested polygon sides and rejects nonintegral or open sections", () => {
   const environment = serviceEnvironment();
   const network = plantRoomNetwork();
-  const { models } = AutoMovieEngineService.lowerServiceNetwork({
+  const { models } = lowerServiceNetwork({
     network,
     environment,
     sides: 3,

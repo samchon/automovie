@@ -1,5 +1,7 @@
 import type { IAutoMovieLoftSectionFrame } from "@automovie/interface";
 
+import { AutoMovieEngineSolidVector } from "../../../geometry/AutoMovieEngineSolidVector";
+
 /**
  * Project a world point to planar coordinates of a frame.
  *
@@ -15,13 +17,8 @@ export function local(
     p[1] - frame.origin[1],
     p[2] - frame.origin[2],
   ];
-  return [dot(d, frame.u), dot(d, frame.v)];
-}
-
-/** Take the dot product. */
-function dot(
-  a: readonly [number, number, number],
-  b: readonly [number, number, number],
-): number {
-  return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  return [
+    AutoMovieEngineSolidVector.dot(d, frame.u),
+    AutoMovieEngineSolidVector.dot(d, frame.v),
+  ];
 }

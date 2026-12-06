@@ -1,33 +1,35 @@
-import {
-  type IAutoMovieValidateServiceNetwork,
-  IAutoMovieValidation,
-  type IAutoMovieViolationCollector,
-  IAutoMovieBuiltSpace,
-  IAutoMovieBuiltElement,
+import type {
   IAutoMovieBuiltBoundary,
+  IAutoMovieBuiltElement,
   IAutoMovieBuiltOpening,
-  IAutoMovieServiceSystem,
-  IAutoMovieServicePort,
+  IAutoMovieBuiltSpace,
   IAutoMovieServicePenetration,
+  IAutoMovieServicePort,
+  IAutoMovieServiceSystem,
+  IAutoMovieValidateServiceNetwork,
+  IAutoMovieValidation,
+  IAutoMovieViolationCollector,
   IAutoMovieWetZone,
-  IAutoMovieVector3,
-  type IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
 import {
   AutoMovieEngineViolationCollector,
 } from "../../validation/AutoMovieEngineViolationCollector";
-import { collectDeclaredIds } from "../validation-shared/collectDeclaredIds";
-import { portRecords } from "./portRecords";
-import { appendServiceNetworkSystems } from "./appendServiceNetworkSystems";
-import { appendServiceNetworkNodes } from "./appendServiceNetworkNodes";
-import { appendServiceNetworkSegments } from "./appendServiceNetworkSegments";
 import {
   appendServiceSleeveOnFace,
 } from "../service-crossings/appendServiceSleeveOnFace";
+import { collectDeclaredIds } from "../validation-shared/collectDeclaredIds";
 import { appendServiceNetworkCapacity } from "./appendServiceNetworkCapacity";
 import {
   appendServiceNetworkInterference,
 } from "./appendServiceNetworkInterference";
+import { appendServiceNetworkNodes } from "./appendServiceNetworkNodes";
+import { appendServiceNetworkSegments } from "./appendServiceNetworkSegments";
+import { appendServiceNetworkSystems } from "./appendServiceNetworkSystems";
+import { portRecords } from "./portRecords";
+import { positive } from "./positive";
+import { spatialDistance } from "../built-route/spatialDistance";
+import { coincident } from "./coincident";
+import { nonNegative } from "./nonNegative";
 
 /** Collect the network violations in declaration and validation-phase order. */
 export function validateServiceNetwork(
@@ -143,7 +145,7 @@ export function validateServiceNetwork(
     out,
     positive,
     coincident,
-    distance,
+    distance: spatialDistance,
   });
 
   network.penetrations.forEach(
@@ -204,65 +206,4 @@ export function validateServiceNetwork(
   appendServiceNetworkInterference(network, root, out);
 
   return out.toValidation();
-}
-
-/**
- * Tolerance for a run's end standing on the port it joins, in metres.
- */
-const ENDPOINT_EPSILON: number = 1e-6;
-
-/**
- * Compare a route endpoint with its port using the declared micrometre
- * tolerance, retaining the original measured gap in the finding.
- */
-function coincident(
-  point: IAutoMovieVector3,
-  target: IAutoMovieVector3,
-  path: string,
-  portId: string,
-  out: IAutoMovieViolationAppendSink,
-): void {
-  const gap: number = distance(point, target);
-  if (gap > ENDPOINT_EPSILON)
-    out.push(
-      "range",
-      path,
-      `a run must start and end on the ports it joins, but this end stood ${gap} m from port "${portId}"`,
-      point,
-      gap,
-    );
-}
-
-/**
- * Three-dimensional metre distance with hypot's scaled norm; overflowed
- * endpoint subtraction remains nonfinite.
- */
-function distance(one: IAutoMovieVector3, other: IAutoMovieVector3): number {
-  return Math.hypot(other.x - one.x, other.y - one.y, other.z - one.z);
-}
-
-/**
- * Append the service gate's strict-positive scalar diagnostic.
- */
-function positive(
-  value: number,
-  path: string,
-  label: string,
-  out: IAutoMovieViolationAppendSink,
-): void {
-  if (value <= 0)
-    out.push("range", path, `${label} must be > 0, but was ${value}`, value);
-}
-
-/**
- * Append the service gate's inclusive-zero scalar diagnostic.
- */
-function nonNegative(
-  value: number,
-  path: string,
-  label: string,
-  out: IAutoMovieViolationAppendSink,
-): void {
-  if (value < 0)
-    out.push("range", path, `${label} must be >= 0, but was ${value}`, value);
 }

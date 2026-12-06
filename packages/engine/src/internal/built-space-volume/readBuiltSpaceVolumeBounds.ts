@@ -1,5 +1,9 @@
-import type { IAutoMovieBuiltSpace, IAutoMovieConvexSpaceCell, IAutoMovieSubjectBox, IAutoMovieVector3 } from "@automovie/interface";
-
+import type {
+  IAutoMovieBuiltSpace,
+  IAutoMovieConvexSpaceCell,
+  IAutoMovieSubjectBox,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 import { boundWorldPoints } from "../world-point-bounds/boundWorldPoints";
 import { enumerateConvexCellVertices } from "./enumerateConvexCellVertices";
 

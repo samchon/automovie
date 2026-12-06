@@ -1,13 +1,21 @@
-import {
-  type IAutoMovieOpeningProfile,
-  type IAutoMoviePlanarPoint,
-  type IAutoMoviePolygonBounds,
+import type {
+  IAutoMovieOpeningProfile,
+  IAutoMoviePlanarPoint,
+  IAutoMoviePolygonBounds,
 } from "@automovie/interface";
 
-import { AutoMovieEngineGeometry } from "../geometry/AutoMovieEngineGeometry";
-import { AutoMovieEnginePlanarArea } from "../geometry/AutoMovieEnginePlanarArea";
-import { AutoMovieEnginePlanarEpsilon } from "../geometry/AutoMovieEnginePlanarEpsilon";
-import { ObservationGeometry } from "../internal/built-space-observation/ObservationGeometry";
+import { outlineCentroid as outlineCentroidOwner } from "../internal/planar-outline/outlineCentroid";
+import { outlineHull as outlineHullOwner } from "../internal/planar-outline/outlineHull";
+import { planarSide as planarSideOwner } from "../internal/planar-outline/planarSide";
+import { pointInPolygon as pointInPolygonOwner } from "../internal/planar-outline/pointInPolygon";
+import { pointOnSegment as pointOnSegmentOwner } from "../internal/planar-outline/pointOnSegment";
+import { polygonBounds as polygonBoundsOwner } from "../internal/planar-outline/polygonBounds";
+import { polygonInside as polygonInsideOwner } from "../internal/planar-outline/polygonInside";
+import { polygonIsSimple as polygonIsSimpleOwner } from "../internal/planar-outline/polygonIsSimple";
+import { polygonShortestEdge as polygonShortestEdgeOwner } from "../internal/planar-outline/polygonShortestEdge";
+import { polygonsOverlap as polygonsOverlapOwner } from "../internal/planar-outline/polygonsOverlap";
+import { segmentsCross as segmentsCrossOwner } from "../internal/planar-outline/segmentsCross";
+import { segmentsTouch as segmentsTouchOwner } from "../internal/planar-outline/segmentsTouch";
 
 /** Public operations for Auto Movie Engine Planar Geometry. */
 export namespace AutoMovieEnginePlanarGeometry {
@@ -20,26 +28,7 @@ export namespace AutoMovieEnginePlanarGeometry {
   export function outlineCentroid(
     outline: readonly IAutoMoviePlanarPoint[],
   ): IAutoMoviePlanarPoint {
-    let doubleArea: number = 0;
-    let x: number = 0;
-    let y: number = 0;
-    for (let index: number = 0; index < outline.length; index++) {
-      const from: IAutoMoviePlanarPoint = outline[index]!;
-      const to: IAutoMoviePlanarPoint = outline[(index + 1) % outline.length]!;
-      const cross: number = from.x * to.y - to.x * from.y;
-      doubleArea += cross;
-      x += (from.x + to.x) * cross;
-      y += (from.y + to.y) * cross;
-    }
-    if (Math.abs(doubleArea) > ObservationGeometry.Epsilon)
-      return { x: x / (3 * doubleArea), y: y / (3 * doubleArea) };
-    let sumX: number = 0;
-    let sumY: number = 0;
-    for (const point of outline) {
-      sumX += point.x;
-      sumY += point.y;
-    }
-    return { x: sumX / outline.length, y: sumY / outline.length };
+    return outlineCentroidOwner(outline);
   }
 
   /**
@@ -55,32 +44,7 @@ export namespace AutoMovieEnginePlanarGeometry {
   export function outlineHull(
     profile: IAutoMovieOpeningProfile,
   ): IAutoMoviePlanarPoint[] {
-    const points: IAutoMoviePlanarPoint[] = profile.outline;
-    const winding: number = profile.bulges?.some(
-      (bulge: number): boolean => bulge !== 0,
-    )
-      ? AutoMovieEnginePlanarArea.measureDoubled(points)
-      : 0;
-    const hull: IAutoMoviePlanarPoint[] = [];
-    for (let index: number = 0; index < points.length; ++index) {
-      const from: IAutoMoviePlanarPoint = points[index]!;
-      const to: IAutoMoviePlanarPoint = points[(index + 1) % points.length]!;
-      hull.push(from);
-      const bulge: number = profile.bulges?.[index] ?? 0;
-      if (bulge === 0 || (bulge > 0 && winding > 0) || (bulge < 0 && winding < 0))
-        continue;
-      const dx: number = to.x - from.x;
-      const dy: number = to.y - from.y;
-      const chord: number = Math.hypot(dx, dy);
-      // The sagitta of a bulged edge is half its chord times the bulge, and the
-      // arc leans to the left of the edge's own direction for a positive bulge.
-      const sagitta: number = (chord / 2) * bulge;
-      const offsetX: number = (-dy / chord) * sagitta;
-      const offsetY: number = (dx / chord) * sagitta;
-      hull.push({ x: from.x + offsetX, y: from.y + offsetY });
-      hull.push({ x: to.x + offsetX, y: to.y + offsetY });
-    }
-    return hull;
+    return outlineHullOwner(profile);
   }
 
   /**
@@ -96,15 +60,7 @@ export namespace AutoMovieEnginePlanarGeometry {
     to: IAutoMoviePlanarPoint,
     point: IAutoMoviePlanarPoint,
   ): -1 | 0 | 1 {
-    const cross: number =
-      (to.x - from.x) * (point.y - from.y) - (to.y - from.y) * (point.x - from.x);
-    const scale: number = Math.max(
-      1,
-      Math.abs(to.x - from.x) + Math.abs(to.y - from.y),
-      Math.abs(point.x - from.x) + Math.abs(point.y - from.y),
-    );
-    if (Math.abs(cross) <= AutoMovieEnginePlanarEpsilon * scale) return 0;
-    return cross > 0 ? 1 : -1;
+    return planarSideOwner(from, to, point);
   }
 
   /**
@@ -117,16 +73,7 @@ export namespace AutoMovieEnginePlanarGeometry {
     point: IAutoMoviePlanarPoint,
     polygon: readonly IAutoMoviePlanarPoint[],
   ): boolean {
-    for (let index: number = 0; index < polygon.length; ++index)
-      if (
-        pointOnSegment(
-          point,
-          polygon[index]!,
-          polygon[(index + 1) % polygon.length]!,
-        )
-      )
-        return true;
-    return AutoMovieEngineGeometry.pointInPlanarRing(point, polygon);
+    return pointInPolygonOwner(point, polygon);
   }
 
   /**
@@ -141,13 +88,7 @@ export namespace AutoMovieEnginePlanarGeometry {
     from: IAutoMoviePlanarPoint,
     to: IAutoMoviePlanarPoint,
   ): boolean {
-    return (
-      planarSide(from, to, point) === 0 &&
-      point.x >= Math.min(from.x, to.x) - AutoMovieEnginePlanarEpsilon &&
-      point.x <= Math.max(from.x, to.x) + AutoMovieEnginePlanarEpsilon &&
-      point.y >= Math.min(from.y, to.y) - AutoMovieEnginePlanarEpsilon &&
-      point.y <= Math.max(from.y, to.y) + AutoMovieEnginePlanarEpsilon
-    );
+    return pointOnSegmentOwner(point, from, to);
   }
 
   /**
@@ -158,15 +99,7 @@ export namespace AutoMovieEnginePlanarGeometry {
   export function polygonBounds(
     polygon: readonly IAutoMoviePlanarPoint[],
   ): IAutoMoviePolygonBounds.IResult {
-    const min: IAutoMoviePlanarPoint = { x: Infinity, y: Infinity };
-    const max: IAutoMoviePlanarPoint = { x: -Infinity, y: -Infinity };
-    for (const point of polygon) {
-      if (point.x < min.x) min.x = point.x;
-      if (point.y < min.y) min.y = point.y;
-      if (point.x > max.x) max.x = point.x;
-      if (point.y > max.y) max.y = point.y;
-    }
-    return { min, max };
+    return polygonBoundsOwner(polygon);
   }
 
   /**
@@ -179,54 +112,7 @@ export namespace AutoMovieEnginePlanarGeometry {
     inner: readonly IAutoMoviePlanarPoint[],
     outer: readonly IAutoMoviePlanarPoint[],
   ): boolean {
-    if (
-      inner.some(
-        (point: IAutoMoviePlanarPoint): boolean =>
-          pointInPolygon(point, outer) === false,
-      )
-    )
-      return false;
-    for (let index: number = 0; index < inner.length; ++index) {
-      const from: IAutoMoviePlanarPoint = inner[index]!;
-      const to: IAutoMoviePlanarPoint = inner[(index + 1) % inner.length]!;
-      const axis: "x" | "y" =
-        Math.abs(to.x - from.x) >= Math.abs(to.y - from.y) ? "x" : "y";
-      const delta: number = to[axis] - from[axis];
-      const contacts: number[] = [0, 1];
-      for (let other: number = 0; other < outer.length; ++other) {
-        if (
-          segmentsCross(
-            from,
-            to,
-            outer[other]!,
-            outer[(other + 1) % outer.length]!,
-          )
-        )
-          return false;
-        const point: IAutoMoviePlanarPoint = outer[other]!;
-        if (delta !== 0 && pointOnSegment(point, from, to)) {
-          const parameter: number = (point[axis] - from[axis]) / delta;
-          if (parameter > 0 && parameter < 1) contacts.push(parameter);
-        }
-      }
-      contacts.sort((left: number, right: number): number => left - right);
-      for (let contact: number = 1; contact < contacts.length; ++contact) {
-        if (contacts[contact] === contacts[contact - 1]) continue;
-        const parameter: number =
-          (contacts[contact]! + contacts[contact - 1]!) / 2;
-        if (
-          !pointInPolygon(
-            {
-              x: from.x + parameter * (to.x - from.x),
-              y: from.y + parameter * (to.y - from.y),
-            },
-            outer,
-          )
-        )
-          return false;
-      }
-    }
-    return true;
+    return polygonInsideOwner(inner, outer);
   }
 
   /**
@@ -238,23 +124,7 @@ export namespace AutoMovieEnginePlanarGeometry {
   export function polygonIsSimple(
     polygon: readonly IAutoMoviePlanarPoint[],
   ): boolean {
-    const count: number = polygon.length;
-    for (let left: number = 0; left < count; ++left)
-      for (let right: number = left + 1; right < count; ++right) {
-        const adjacent: boolean =
-          right === left + 1 || (left === 0 && right === count - 1);
-        if (adjacent) continue;
-        if (
-          segmentsTouch(
-            polygon[left]!,
-            polygon[(left + 1) % count]!,
-            polygon[right]!,
-            polygon[(right + 1) % count]!,
-          )
-        )
-          return false;
-      }
-    return true;
+    return polygonIsSimpleOwner(polygon);
   }
 
   /**
@@ -266,16 +136,7 @@ export namespace AutoMovieEnginePlanarGeometry {
   export function polygonShortestEdge(
     polygon: readonly IAutoMoviePlanarPoint[],
   ): number {
-    let shortest: number = Infinity;
-    for (let index: number = 0; index < polygon.length; ++index) {
-      const point: IAutoMoviePlanarPoint = polygon[index]!;
-      const next: IAutoMoviePlanarPoint = polygon[(index + 1) % polygon.length]!;
-      shortest = Math.min(
-        shortest,
-        Math.hypot(next.x - point.x, next.y - point.y),
-      );
-    }
-    return shortest;
+    return polygonShortestEdgeOwner(polygon);
   }
 
   /**
@@ -288,21 +149,7 @@ export namespace AutoMovieEnginePlanarGeometry {
     left: readonly IAutoMoviePlanarPoint[],
     right: readonly IAutoMoviePlanarPoint[],
   ): boolean {
-    for (let index: number = 0; index < left.length; ++index)
-      for (let other: number = 0; other < right.length; ++other)
-        if (
-          segmentsTouch(
-            left[index]!,
-            left[(index + 1) % left.length]!,
-            right[other]!,
-            right[(other + 1) % right.length]!,
-          )
-        )
-          return true;
-    return (
-      pointInPolygon(left[0]!, right) === true ||
-      pointInPolygon(right[0]!, left) === true
-    );
+    return polygonsOverlapOwner(left, right);
   }
 
   /**
@@ -317,18 +164,7 @@ export namespace AutoMovieEnginePlanarGeometry {
     c: IAutoMoviePlanarPoint,
     d: IAutoMoviePlanarPoint,
   ): boolean {
-    const first: number = planarSide(c, d, a);
-    const second: number = planarSide(c, d, b);
-    const third: number = planarSide(a, b, c);
-    const fourth: number = planarSide(a, b, d);
-    return (
-      first !== 0 &&
-      second !== 0 &&
-      third !== 0 &&
-      fourth !== 0 &&
-      first !== second &&
-      third !== fourth
-    );
+    return segmentsCrossOwner(a, b, c, d);
   }
 
   /**
@@ -343,12 +179,6 @@ export namespace AutoMovieEnginePlanarGeometry {
     c: IAutoMoviePlanarPoint,
     d: IAutoMoviePlanarPoint,
   ): boolean {
-    return (
-      segmentsCross(a, b, c, d) ||
-      pointOnSegment(a, c, d) ||
-      pointOnSegment(b, c, d) ||
-      pointOnSegment(c, a, b) ||
-      pointOnSegment(d, a, b)
-    );
+    return segmentsTouchOwner(a, b, c, d);
   }
 }

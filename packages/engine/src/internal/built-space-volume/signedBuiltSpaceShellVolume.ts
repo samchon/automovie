@@ -1,4 +1,7 @@
-import type { IAutoMovieSpaceShell, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieSpaceShell,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /**
  * Measure a closed shell's signed volume in cubic metres.

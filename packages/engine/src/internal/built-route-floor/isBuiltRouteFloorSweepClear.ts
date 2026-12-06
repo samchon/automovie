@@ -1,9 +1,11 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
+import {
+  closestSegmentDistanceSquared,
+} from "../segment-geometry/closestSegmentDistanceSquared/closestSegmentDistanceSquared";
+import { BUILT_ROUTE_CLEARANCE_SLACK } from "./BUILT_ROUTE_CLEARANCE_SLACK";
 import type { IBuiltRouteFloor } from "./IBuiltRouteFloor";
 import type { IBuiltRouteFloorEdge } from "./IBuiltRouteFloorEdge";
-import { BUILT_ROUTE_CLEARANCE_SLACK } from "./BUILT_ROUTE_CLEARANCE_SLACK";
 import { allNearbyBuiltRouteFloorEdges } from "./allNearbyBuiltRouteFloorEdges";
-import { closestSegmentDistanceSquared } from "../segment-geometry/closestSegmentDistanceSquared";
 
 /**
  * Can the disc slide from one clear plan point to another?

@@ -1,7 +1,9 @@
-import type { AutoMovieVector3Tuple, IAutoMovieAxisDirection, IAutoMovieLoftSectionFrame, IAutoMovieNaturalCubicSpline, IAutoMovieViewAxis } from "@automovie/interface";
+import type { AutoMovieVector3Tuple, IAutoMovieLoftSectionFrame, IAutoMovieNaturalCubicSpline, IAutoMovieViewAxis } from "@automovie/interface";
 import { AutoMovieEngineAxisDirection } from "../../../geometry/AutoMovieEngineAxisDirection";
 import { AutoMovieEngineNaturalSpline } from "../../../geometry/AutoMovieEngineNaturalSpline";
 import { AutoMovieEngineSolidVector } from "../../../geometry/AutoMovieEngineSolidVector";
+
+import { projectUnitDirection } from "./projectUnitDirection";
 
 /**
  * Curved axis through knots by natural cubic spline.
@@ -90,17 +92,4 @@ export function minimal(
     };
   }
   return { at };
-}
-
-/** Project a direction to a unit in a tangent's normal plane, scale-safely. */
-function projectUnitDirection(
-  a: AutoMovieVector3Tuple,
-  tangent: AutoMovieVector3Tuple,
-): AutoMovieVector3Tuple {
-  const projected: IAutoMovieAxisDirection.IProjection =
-    AutoMovieEngineAxisDirection.project(a, tangent);
-  return AutoMovieEngineAxisDirection.unit(
-    projected.vector,
-    projected.normalNorm,
-  );
 }

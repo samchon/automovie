@@ -3,9 +3,10 @@ import type {
   IAutoMovieBuiltSpace,
   IAutoMovieConvexSpaceCell,
 } from "@automovie/interface";
-
 import { assert, test } from "../../../../../test/src/support/unit";
-import { prepareEnvironmentContainsPoint } from "./prepareEnvironmentContainsPoint";
+import {
+  prepareEnvironmentContainsPoint,
+} from "./prepareEnvironmentContainsPoint";
 
 /** The box x in [x0, x1], y in [0, 1], z in [0, 1] as one half-space cell. */
 function box(x0: number, x1: number): IAutoMovieConvexSpaceCell {

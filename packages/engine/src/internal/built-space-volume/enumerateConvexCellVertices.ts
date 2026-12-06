@@ -1,7 +1,16 @@
-import type { IAutoMovieConvexSpaceCell, IAutoMovieVector3 } from "@automovie/interface";
-
-import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import { ObservationGeometry } from "../built-space-observation/ObservationGeometry";
+import type {
+  IAutoMovieConvexSpaceCell,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+import { OBSERVATION_EPSILON } from "../built-space-observation/OBSERVATION_EPSILON";
+import { add } from "../vectors/vector3/add";
+import { cross } from "../vectors/vector3/cross";
+import { dot } from "../vectors/vector3/dot";
+import { length } from "../vectors/vector3/length";
+import { scale } from "../vectors/vector3/scale";
+import { subtract } from "../vectors/vector3/subtract";
+import type { IPlane } from "./IPlane";
+import { unitPlane } from "./unitPlane";
 
 /**
  * Enumerate finite convex-cell corners in world metres.
@@ -25,23 +34,23 @@ export function enumerateConvexCellVertices(
         const a: IPlane = planes[i]!;
         const b: IPlane = planes[j]!;
         const c: IPlane = planes[k]!;
-        const bc: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
+        const bc: IAutoMovieVector3 = cross(
           b.normal,
           c.normal,
         );
-        const determinant: number = AutoMovieEngineVector3.dot(a.normal, bc);
-        if (Math.abs(determinant) <= ObservationGeometry.Epsilon) continue;
-        const point: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-          AutoMovieEngineVector3.add(
-            AutoMovieEngineVector3.add(
-              AutoMovieEngineVector3.scale(bc, a.offset),
-              AutoMovieEngineVector3.scale(
-                AutoMovieEngineVector3.cross(c.normal, a.normal),
+        const determinant: number = dot(a.normal, bc);
+        if (Math.abs(determinant) <= OBSERVATION_EPSILON) continue;
+        const point: IAutoMovieVector3 = scale(
+          add(
+            add(
+              scale(bc, a.offset),
+              scale(
+                cross(c.normal, a.normal),
                 b.offset,
               ),
             ),
-            AutoMovieEngineVector3.scale(
-              AutoMovieEngineVector3.cross(a.normal, b.normal),
+            scale(
+              cross(a.normal, b.normal),
               c.offset,
             ),
           ),
@@ -50,47 +59,20 @@ export function enumerateConvexCellVertices(
         if (
           planes.some(
             (plane: IPlane): boolean =>
-              AutoMovieEngineVector3.dot(plane.normal, point) >
-              plane.offset + ObservationGeometry.Epsilon,
+              dot(plane.normal, point) >
+              plane.offset + OBSERVATION_EPSILON,
           )
         )
           continue;
         if (
           vertices.some(
             (known: IAutoMovieVector3): boolean =>
-              AutoMovieEngineVector3.length(AutoMovieEngineVector3.subtract(known, point)) <=
-              ObservationGeometry.Epsilon,
+              length(subtract(known, point)) <=
+              OBSERVATION_EPSILON,
           )
         )
           continue;
         vertices.push(point);
       }
   return vertices;
-}
-
-/**
- * A half-space `dot(normal, point) <= offset`.
- */
-interface IPlane {
-  /**
-   * Outward normal; unit length once read through unitPlane.
-   */
-  normal: IAutoMovieVector3;
-
-  /**
-   * Offset along the normal, scaled with it.
-   */
-  offset: number;
-}
-
-/**
- * Read a plane as a unit normal and its matching offset, or null if degenerate.
- */
-function unitPlane(plane: IPlane): IPlane | null {
-  const length: number = AutoMovieEngineVector3.length(plane.normal);
-  if (length <= ObservationGeometry.Epsilon) return null;
-  return {
-    normal: AutoMovieEngineVector3.scale(plane.normal, 1 / length),
-    offset: plane.offset / length,
-  };
 }

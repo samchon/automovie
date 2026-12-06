@@ -1,18 +1,21 @@
-import {
-  type IAutoMovieValidateWetZones,
-  IAutoMovieValidation,
-  type IAutoMovieViolationCollector,
-  IAutoMovieBuiltSpace,
+import type {
+  AutoMovieWetGrade,
   IAutoMovieBuiltBoundary,
+  IAutoMovieBuiltSpace,
   IAutoMovieServiceNode,
   IAutoMovieServiceSystem,
-  AutoMovieWetGrade,
+  IAutoMovieValidateWetZones,
+  IAutoMovieValidation,
+  IAutoMovieViolationCollector,
   IAutoMovieWetZone,
 } from "@automovie/interface";
 import {
   AutoMovieEngineViolationCollector,
 } from "../../validation/AutoMovieEngineViolationCollector";
+import { GRADE_ORDER } from "./GRADE_ORDER";
 import { SERVICE_WASTE_MEDIUM } from "./SERVICE_WASTE_MEDIUM";
+import { TANKED } from "./TANKED";
+import { citedBoundaries } from "./citedBoundaries";
 import { wastePortsOf } from "./wastePortsOf";
 
 /** Collect drainage and enclosure findings for each declared wet zone. */
@@ -224,68 +227,4 @@ export function validateWetZones(
   });
 
   return out.toValidation();
-}
-
-/**
- * How much water each grade expects, as the order a handover is measured in.
- *
- * The numbers are ordinal only: they say a shower is wetter than a lobby, which
- * is the entire question a threshold answers, and nothing about litres.
- */
-const GRADE_ORDER: Map<string, number> = new Map<string, number>([
-  ["dry", 0],
-  ["damp", 1],
-  ["wet", 2],
-  ["immersed", 3],
-]);
-
-/**
- * Grades whose full waterproofing obligations apply.
- */
-const TANKED: readonly AutoMovieWetGrade[] = ["wet", "immersed"];
-
-/**
- * Resolve cited boundary ids, reporting unknown, duplicated and foreign ones.
- */
-function citedBoundaries(props: ICitedBoundariesProps): Set<string> {
-  const resolved: Set<string> = new Set<string>();
-  props.cited.forEach((id: string, at: number): void => {
-    const where: string = `${props.path}[${at}]`;
-    const boundary: IAutoMovieBuiltBoundary | undefined =
-      props.boundaries.get(id);
-    if (boundary === undefined) {
-      props.out.push(
-        "type",
-        where,
-        `${props.label} "${id}" does not resolve`,
-        id,
-      );
-      return;
-    }
-    if (resolved.has(id))
-      props.out.push(
-        "type",
-        where,
-        `${props.label} "${id}" is declared twice`,
-        id,
-      );
-    resolved.add(id);
-    if (!boundary.spaces.includes(props.zoneSpace))
-      props.out.push(
-        "type",
-        where,
-        `${props.label} "${id}" does not bound zone space "${props.zoneSpace}"`,
-        boundary.spaces,
-      );
-  });
-  return resolved;
-}
-
-interface ICitedBoundariesProps {
-  cited: readonly string[];
-  zoneSpace: string;
-  boundaries: ReadonlyMap<string, IAutoMovieBuiltBoundary>;
-  path: string;
-  label: string;
-  out: IAutoMovieViolationCollector;
 }

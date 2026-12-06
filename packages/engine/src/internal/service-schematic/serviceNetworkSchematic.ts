@@ -1,18 +1,21 @@
-import {
-  type IAutoMovieServiceNetworkSchematic,
-  type IAutoMovieServiceSchematic,
-  IAutoMovieServiceSystem,
+import type {
+  AutoMovieServiceNodeKind,
+  IAutoMovieServiceNetworkSchematic,
   IAutoMovieServiceNode,
   IAutoMovieServicePort,
+  IAutoMovieServiceSchematic,
   IAutoMovieServiceSegment,
+  IAutoMovieServiceSystem,
   IAutoMovieVector3,
-  AutoMovieServiceNodeKind,
 } from "@automovie/interface";
-import { requireSystem } from "../service-network/requireSystem";
-import { portOwners } from "../service-network/portOwners";
 import { routeLength } from "../service-geometry/routeLength";
-import { serviceSystemReach } from "../service-network/serviceSystemReach";
+import { portOwners } from "../service-network/portOwners";
+import { requireSystem } from "../service-network/requireSystem";
 import { serviceSystemLoad } from "../service-network/serviceSystemLoad";
+import { serviceSystemReach } from "../service-network/serviceSystemReach";
+import type {
+  IServiceNetworkSchematicEdge,
+} from "./IServiceNetworkSchematicEdge";
 
 /** Project a service network into plan space with lengths and reach. */
 export function serviceNetworkSchematic(
@@ -99,17 +102,4 @@ export function serviceNetworkSchematic(
       .filter((node: IAutoMovieServiceNode): boolean => !reached.has(node.id))
       .map((node: IAutoMovieServiceNode): string => node.id),
   };
-}
-
-interface IServiceNetworkSchematicEdgePoint {
-  x: number;
-  y: number;
-}
-
-interface IServiceNetworkSchematicEdge {
-  id: string;
-  from: string;
-  to: string;
-  points: IServiceNetworkSchematicEdgePoint[];
-  length: number;
 }

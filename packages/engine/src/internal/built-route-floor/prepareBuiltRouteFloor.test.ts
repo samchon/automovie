@@ -1,8 +1,9 @@
-import type { IAutoMovieSurface, IAutoMovieVector3 } from "@automovie/interface";
-
+import type {
+  IAutoMovieSurface,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 import { assert, test } from "../../../../../test/src/support/unit";
 import { prepareSurfaceGround } from "../surface-ground/prepareSurfaceGround";
-
 import type { IBuiltRouteFloor } from "./IBuiltRouteFloor";
 import { approachBuiltRouteFloorPoint } from "./approachBuiltRouteFloorPoint";
 import { holdsBuiltRouteFloorPoint } from "./holdsBuiltRouteFloorPoint";
@@ -10,7 +11,9 @@ import { isBuiltRouteFloorPointClear } from "./isBuiltRouteFloorPointClear";
 import { isBuiltRouteFloorSweepClear } from "./isBuiltRouteFloorSweepClear";
 import { liftBuiltRouteFloorPoint } from "./liftBuiltRouteFloorPoint";
 import { prepareBuiltRouteFloor } from "./prepareBuiltRouteFloor";
-import { readNearestBuiltRouteFloorEdge } from "./readNearestBuiltRouteFloorEdge";
+import {
+  readNearestBuiltRouteFloorEdge,
+} from "./readNearestBuiltRouteFloorEdge";
 
 /** A point in the floor's horizontal plan. */
 function at(x: number, z: number): IAutoMovieVector3 {

@@ -1,11 +1,12 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
-
 import { assert, test } from "../../../../../test/src/support/unit";
-import { allNearbyBuiltRouteFloorEdges } from "./allNearbyBuiltRouteFloorEdges";
 import type { IBuiltRouteFloor } from "./IBuiltRouteFloor";
 import type { IBuiltRouteFloorEdge } from "./IBuiltRouteFloorEdge";
 import type { IBuiltRouteFloorGrid } from "./IBuiltRouteFloorGrid";
-import { prepareBuiltRouteFloorEdgeGrid } from "./prepareBuiltRouteFloorEdgeGrid";
+import { allNearbyBuiltRouteFloorEdges } from "./allNearbyBuiltRouteFloorEdges";
+import {
+  prepareBuiltRouteFloorEdgeGrid,
+} from "./prepareBuiltRouteFloorEdgeGrid";
 
 const boundary: IAutoMovieVector3[] = [
   at(0, 0), at(4, 0), at(4, 4), at(0, 4),

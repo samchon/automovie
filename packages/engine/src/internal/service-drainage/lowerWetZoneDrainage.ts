@@ -1,12 +1,18 @@
-import {
-  type IAutoMovieLowerWetZoneDrainage,
+import type {
   IAutoMovieFluidDomain,
-  IAutoMovieWetZone,
-  IAutoMovieServiceSystem,
-  IAutoMovieFluidSource,
   IAutoMovieFluidDrain,
+  IAutoMovieFluidSource,
+  IAutoMovieLowerWetZoneDrainage,
   IAutoMovieServiceNode,
+  IAutoMovieServiceSystem,
+  IAutoMovieWetZone,
 } from "@automovie/interface";
+import type { ILowerWetZoneDrainageCell } from "./ILowerWetZoneDrainageCell";
+import type {
+  ILowerWetZoneDrainageCellShape,
+} from "./ILowerWetZoneDrainageCellShape";
+import { cellOf } from "./cellOf";
+import { derivedId } from "./derivedId";
 import { wastePortsOf } from "./wastePortsOf";
 
 /** Append drains and sources to the declared wet-zone fluid domain. */
@@ -89,70 +95,4 @@ export function lowerWetZoneDrainage(
     sources: [...domain.sources, ...sources],
     drains: [...domain.drains, ...drains],
   };
-}
-
-/**
- * Resolve the lattice cell a node stands over, refusing one that stands off it.
- */
-function cellOf(
-  domain: IAutoMovieFluidDomain,
-  node: IAutoMovieServiceNode,
-  zone: string,
-): ICellOfResult {
-  const column: number = Math.floor(
-    (node.position.x - domain.grid.origin.x) / domain.grid.cellX,
-  );
-  const row: number = Math.floor(
-    (node.position.z - domain.grid.origin.z) / domain.grid.cellZ,
-  );
-  if (
-    column < 0 ||
-    row < 0 ||
-    column >= domain.grid.columns ||
-    row >= domain.grid.rows
-  )
-    throw new Error(
-      `wet zone "${zone}" node "${node.id}" stands off the lattice of fluid domain "${domain.id}"`,
-    );
-  return { column, row };
-}
-
-/**
- * Name a derived inflow or outflow, refusing to shadow an authored one.
- */
-function derivedId(
-  zone: string,
-  port: string,
-  domain: IAutoMovieFluidDomain,
-  kind: "source" | "drain",
-): string {
-  const id: string = `${zone}/${port}`;
-  const taken: boolean =
-    kind === "source"
-      ? domain.sources.some(
-          (entry: IAutoMovieFluidSource): boolean => entry.id === id,
-        )
-      : domain.drains.some(
-          (entry: IAutoMovieFluidDrain): boolean => entry.id === id,
-        );
-  if (taken)
-    throw new Error(
-      `fluid domain "${domain.id}" already declares a ${kind} named "${id}"`,
-    );
-  return id;
-}
-
-interface ILowerWetZoneDrainageCell {
-  column: number;
-  row: number;
-}
-
-interface ICellOfResult {
-  column: number;
-  row: number;
-}
-
-interface ILowerWetZoneDrainageCellShape {
-  column: number;
-  row: number;
 }

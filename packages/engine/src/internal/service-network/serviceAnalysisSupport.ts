@@ -1,13 +1,13 @@
-import {
-  type IAutoMovieServiceAnalysisSupport,
-  type IAutoMovieServiceCheckReport,
+import type {
   AutoMovieServiceDiscipline,
-  IAutoMovieServicePenetration,
   IAutoMovieBuiltBoundary,
+  IAutoMovieServiceAnalysisSupport,
+  IAutoMovieServiceCheckReport,
+  IAutoMovieServicePenetration,
 } from "@automovie/interface";
 import {
-  AutoMovieEngineBuiltEnvironment,
-} from "../../architecture/AutoMovieEngineBuiltEnvironment";
+  builtSpaceStatesVolume,
+} from "../built-space-volume/builtSpaceStatesVolume";
 
 /** Report the service checks supported by the supplied declarations. */
 export function serviceAnalysisSupport(
@@ -18,7 +18,7 @@ export function serviceAnalysisSupport(
     if (!disciplines.includes(system.discipline))
       disciplines.push(system.discipline);
   const located: boolean = props.environment.spaces.some(
-    AutoMovieEngineBuiltEnvironment.spaceStatesVolume,
+    builtSpaceStatesVolume,
   );
   // A boundary that does not resolve is faceless too, and naming the boundary
   // the sleeve claimed is more use than naming nothing; the validator reports

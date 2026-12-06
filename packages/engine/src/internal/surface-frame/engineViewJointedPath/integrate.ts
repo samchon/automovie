@@ -1,6 +1,8 @@
 import type { AutoMovieVector3Tuple, IAutoMovieViewJointedPath } from "@automovie/interface";
 import { AutoMovieEngineSolidVector } from "../../../geometry/AutoMovieEngineSolidVector";
 
+import { GAUSS } from "./GAUSS";
+import { PANELS } from "./PANELS";
 import { smoothstep } from "./smoothstep";
 
 /** Integrate one admitted turn's tangent over an arclength from its start. */
@@ -22,24 +24,3 @@ export function integrate(
     }
   return sum;
 }
-
-/**
- * Original ten-point Gauss-Legendre nodes and weights on [-1,1].
- */
-const GAUSS: readonly (readonly [number, number])[] = [
-  [-0.9739065285171717, 0.0666713443086881],
-  [-0.8650633666889845, 0.1494513491505806],
-  [-0.6794095682990244, 0.219086362515982],
-  [-0.4333953941292472, 0.2692667193099963],
-  [-0.1488743389816312, 0.2955242247147529],
-  [0.1488743389816312, 0.2955242247147529],
-  [0.4333953941292472, 0.2692667193099963],
-  [0.6794095682990244, 0.219086362515982],
-  [0.8650633666889845, 0.1494513491505806],
-  [0.9739065285171717, 0.0666713443086881],
-];
-
-/**
- * Original fixed number of displacement quadrature panels.
- */
-const PANELS: number = 8;

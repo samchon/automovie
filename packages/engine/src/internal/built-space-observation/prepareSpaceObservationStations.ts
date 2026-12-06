@@ -3,46 +3,30 @@ import type {
   IAutoMovieBuiltEnvironment,
   IAutoMovieBuiltOpening,
   IAutoMovieBuiltSpace,
-  IAutoMoviePlanarPoint,
   IAutoMovieSpaceObservationStation,
   IAutoMovieSubjectBox,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { AutoMovieEngineBuiltEnvironment } from "../../architecture/AutoMovieEngineBuiltEnvironment";
-import { AutoMovieEngineBuiltEnvironmentWorkflow } from "../../architecture/AutoMovieEngineBuiltEnvironmentWorkflow";
-import { AutoMovieEnginePlanarGeometry } from "../../architecture/AutoMovieEnginePlanarGeometry";
-import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
-import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import { AutoMovieEngineRenderTarget } from "../../render/AutoMovieEngineRenderTarget";
-import { builtSpaceStatesVolume } from "../built-space-volume/builtSpaceStatesVolume";
-import { readBuiltSpaceVolumeBounds } from "../built-space-volume/readBuiltSpaceVolumeBounds";
-import { ObservationGeometry } from "./ObservationGeometry";
+import {
+  builtSpaceStatesVolume,
+} from "../built-space-volume/builtSpaceStatesVolume";
+import {
+  readBuiltSpaceVolumeBounds,
+} from "../built-space-volume/readBuiltSpaceVolumeBounds";
+import { requireBuiltSpace } from "../built-space-volume/requireBuiltSpace";
+import { compareCodeUnits } from "../text-order/compareCodeUnits";
+import { add } from "../vectors/vector3/add";
+import { scale } from "../vectors/vector3/scale";
+import { CENTRE_VIEWS } from "./CENTRE_VIEWS";
+import { CORNER_VIEWS } from "./CORNER_VIEWS";
+import type { IStationPose } from "./IStationPose";
+import { PROBE_METERS } from "./PROBE_METERS";
+import { REACH_FRACTION } from "./REACH_FRACTION";
+import { aim } from "./aim";
+import { interiorCentre } from "./interiorCentre";
 import { observationEye } from "./observationEye";
-
-/**
- * The four outward centre views, along world `-x`, `+x`, `-z` and `+z`.
- */
-const CENTRE_VIEWS: readonly (readonly [string, IAutoMovieVector3])[] = [
-  ["center-x-minus", { x: -1, y: 0, z: 0 }],
-  ["center-x-plus", { x: 1, y: 0, z: 0 }],
-  ["center-z-minus", { x: 0, y: 0, z: -1 }],
-  ["center-z-plus", { x: 0, y: 0, z: 1 }],
-];
-
-/**
- * The four inward corner views, by which box corner each starts from.
- */
-const CORNER_VIEWS: readonly (readonly [
-  string,
-  "min" | "max",
-  "min" | "max",
-])[] = [
-  ["corner-x-minus-z-minus", "min", "min"],
-  ["corner-x-minus-z-plus", "min", "max"],
-  ["corner-x-plus-z-minus", "max", "min"],
-  ["corner-x-plus-z-plus", "max", "max"],
-];
+import { openingCentre } from "./openingCentre";
+import { readingAnchor } from "./readingAnchor";
 
 /**
  * Place an ordered population of observations in one logical space.
@@ -96,7 +80,7 @@ export function prepareSpaceObservationStations(
   spaceId: string,
   options: IAutoMovieSpaceObservationStation.IOptions = {},
 ): IAutoMovieSpaceObservationStation[] {
-  const space: IAutoMovieBuiltSpace = AutoMovieEngineBuiltEnvironmentWorkflow.requireSpace(
+  const space: IAutoMovieBuiltSpace = requireBuiltSpace(
     environment,
     spaceId,
   );
@@ -131,7 +115,7 @@ export function prepareSpaceObservationStations(
       obstacles,
       from,
       to,
-      reach: ObservationGeometry.ReachFraction,
+      reach: REACH_FRACTION,
     });
     return eye === null ? null : aim(eye, to);
   }
@@ -146,14 +130,14 @@ export function prepareSpaceObservationStations(
           ? null
           : aim(
               centre,
-              AutoMovieEngineVector3.add(
+              add(
                 centre,
-                AutoMovieEngineVector3.scale(
+                scale(
                   direction,
                   Math.max(
                     bounds.max.x - bounds.min.x,
                     bounds.max.z - bounds.min.z,
-                    ObservationGeometry.ProbeMeters,
+                    PROBE_METERS,
                   ),
                 ),
               ),
@@ -183,7 +167,7 @@ export function prepareSpaceObservationStations(
     )
     .sort(
       (left: IAutoMovieBuiltOpening, right: IAutoMovieBuiltOpening): number =>
-        AutoMovieEngineRenderTarget.compareAutoMovieRenderIds(left.id, right.id),
+        compareCodeUnits(left.id, right.id),
     );
   for (const opening of openings) {
     const mouth: IAutoMovieVector3 | null =
@@ -201,123 +185,4 @@ export function prepareSpaceObservationStations(
     });
   }
   return stations;
-}
-
-/**
- * A station's aimed pose, or null when it could not be placed.
- */
-type IStationPose = IAutoMovieSpaceObservationStation["pose"];
-
-/**
- * The point every interior station is measured against, at reading height.
- *
- * The eye stands at reading height above the space's own floor, and a space
- * whose stated volume narrows with height can leave that point outside itself,
- * so the interior point it was derived from is kept as the fallback.
- */
-function readingAnchor(
-  space: IAutoMovieBuiltSpace,
-  bounds: IAutoMovieSubjectBox,
-  interior: IAutoMovieVector3,
-): IAutoMovieVector3 {
-  const eye: IAutoMovieVector3 = {
-    ...interior,
-    y:
-      bounds.min.y +
-      Math.min(
-        ObservationGeometry.EyeHeightMeters,
-        (bounds.max.y - bounds.min.y) / 2,
-      ),
-  };
-  return AutoMovieEngineBuiltEnvironment.spaceContainsPoint(space, eye)
-    ? eye
-    : interior;
-}
-
-/**
- * An interior point of the space, or null when none is found.
- */
-function interiorCentre(
-  space: IAutoMovieBuiltSpace,
-  bounds: IAutoMovieSubjectBox,
-): IAutoMovieVector3 | null {
-  const middle: IAutoMovieVector3 = {
-    x: (bounds.min.x + bounds.max.x) / 2,
-    y: (bounds.min.y + bounds.max.y) / 2,
-    z: (bounds.min.z + bounds.max.z) / 2,
-  };
-  if (AutoMovieEngineBuiltEnvironment.spaceContainsPoint(space, middle)) return middle;
-  // Cell means are candidate interiors; numerical enumeration/averaging does
-  // not replace checking the candidate through the space's own predicate.
-  for (const cell of space.cells) {
-    const vertices: IAutoMovieVector3[] = AutoMovieEngineBuiltEnvironment.convexCellVertices(
-      cell,
-    );
-    if (vertices.length === 0) continue;
-    const centre: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-      vertices.reduce(
-        (
-          sum: IAutoMovieVector3,
-          vertex: IAutoMovieVector3,
-        ): IAutoMovieVector3 => AutoMovieEngineVector3.add(sum, vertex),
-        { x: 0, y: 0, z: 0 },
-      ),
-      1 / vertices.length,
-    );
-    if (AutoMovieEngineBuiltEnvironment.spaceContainsPoint(space, centre)) return centre;
-  }
-  return null;
-}
-
-/**
- * Aim one station at a target, or refuse it when the two coincide.
- */
-function aim(
-  position: IAutoMovieVector3,
-  target: IAutoMovieVector3,
-): IStationPose {
-  const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-    target,
-    position,
-  );
-  const length: number = AutoMovieEngineVector3.length(offset);
-  if (length <= ObservationGeometry.Epsilon) return null;
-  return {
-    position,
-    direction: AutoMovieEngineVector3.scale(offset, 1 / length),
-    target,
-  };
-}
-
-/**
- * World centre of one opening's void, or of its host face when uncut, or null
- * when the host boundary states no face to place it on.
- */
-function openingCentre(
-  boundary: IAutoMovieBuiltBoundary,
-  opening: IAutoMovieBuiltOpening,
-): IAutoMovieVector3 | null {
-  const face: IAutoMovieBuiltBoundary["face"] = boundary.face;
-  if (face === undefined) return null;
-  let planar: IAutoMoviePlanarPoint;
-  if (opening.profile === undefined) planar = AutoMovieEnginePlanarGeometry.outlineCentroid(face.outline);
-  else {
-    const box: IOpeningCentreBox = AutoMovieEnginePlanarGeometry.polygonBounds(
-      AutoMovieEnginePlanarGeometry.outlineHull(opening.profile),
-    );
-    planar = { x: (box.min.x + box.max.x) / 2, y: (box.min.y + box.max.y) / 2 };
-  }
-  return AutoMovieEngineVector3.add(
-    face.origin,
-    AutoMovieEngineQuaternion.rotateVector(face.rotation, {
-      x: planar.x,
-      y: planar.y,
-      z: 0,
-    }),
-  );
-}
-
-interface IOpeningCentreBox {
-  min: IAutoMoviePlanarPoint;
-  max: IAutoMoviePlanarPoint;
 }

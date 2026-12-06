@@ -1,4 +1,7 @@
-import type { IAutoMovieSurface, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieSurface,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /**
  * What one floor is prepared from.

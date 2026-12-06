@@ -1,7 +1,5 @@
 import type { IAutoMovieServiceSegment } from "@automovie/interface";
-
 import { assert, test } from "../../../../../test/src/support/unit";
-import { AutoMovieEngineService } from "../../index";
 import { routeLength } from "./routeLength";
 
 test("sums each spatial span through a bend and a repeated point", () => {
@@ -13,7 +11,6 @@ test("sums each spatial span through a bend and a repeated point", () => {
     { x: -1, y: 14, z: 5 },
   ]);
   assert.equal(routeLength(bent), 17);
-  assert.equal(AutoMovieEngineService.routeLength(bent), 17);
 });
 
 test("returns zero when a route contains no pair of points", () => {

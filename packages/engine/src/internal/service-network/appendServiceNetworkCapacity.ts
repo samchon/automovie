@@ -1,9 +1,9 @@
-import {
+import type {
   IAutoMovieServiceNetwork,
-  type IAutoMovieViolationAppendSink,
-  IAutoMovieServiceSystem,
   IAutoMovieServiceNode,
   IAutoMovieServicePort,
+  IAutoMovieServiceSystem,
+  IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
 import { serviceSystemLoad } from "./serviceSystemLoad";
 import { serviceSystemReach } from "./serviceSystemReach";
