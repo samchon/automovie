@@ -15,31 +15,16 @@ import type { ITake } from "../../takes/structures/ITake";
 import { SCENE_REFUSAL } from "../SCENE_REFUSAL";
 import { SceneTrack } from "../SceneTrack";
 import { computeSceneTake } from "../computeSceneTake";
+import { expandSceneTrackBounds } from "../internal/scene-bounds/expandSceneTrackBounds";
+import type { IScenePlaybackFigure } from "../internal/scene-playback/IScenePlaybackFigure";
+import type { IScenePlaybackProp } from "../internal/scene-playback/IScenePlaybackProp";
+import { bindScenePropTargets } from "../internal/scene-playback/bindScenePropTargets";
+import { poseSceneFigures } from "../internal/scene-playback/poseSceneFigures";
+import { poseSceneProps } from "../internal/scene-playback/poseSceneProps";
 import type { IScene } from "../structures/IScene";
 import type { IScenePlayer } from "../structures/IScenePlayer";
 import { SceneArchetype } from "./SceneArchetype";
 import { scenePracticalLight } from "./scenePracticalLight";
-
-/** A polygon drawing and its reusable pose input. */
-interface IFigureDrawing {
-  drawing: AutoMovieRenderHumanPolygon.IDrawing;
-  offset: number;
-  pose: { posed: SceneTrack.IPlacement[] };
-}
-
-/** One drawn prop frame or part and its packed entry. */
-interface IPropBinding {
-  target: THREE.Object3D;
-  offset: number;
-}
-
-/** A prop's moving targets and timed practical lights. */
-interface IPropDrawing {
-  bindings: IPropBinding[];
-
-  /** Each light's setter for a film second. */
-  lights: ((seconds: number) => void)[];
-}
 
 /**
  * Plays a take the take worker computed: the polygon man of every performer,
@@ -116,7 +101,8 @@ export namespace ScenePlayer {
   /** Build the scene of a computed take. */
   function build(record: IScene, take: ITake): IScenePlayer {
     const track: SceneTrack.ITrack = take.track;
-    const { width, offsets, at }: SceneTrack.IReader = SceneTrack.prepare(track);
+    const reader: SceneTrack.IReader = SceneTrack.prepare(track);
+    const { width, offsets }: SceneTrack.IReader = reader;
     if (
       take.duration < 0 ||
       track.fps <= 0 ||
@@ -148,12 +134,12 @@ export namespace ScenePlayer {
     const disposers: (() => void)[] = [];
 
     // Each figure under the matrix that puts Human's own frame in the world.
-    const opening: SceneTrack.Read = at(0);
+    reader.seek(0);
     const reflect: THREE.Matrix4 = new THREE.Matrix4().fromArray(
       take.reflection,
     );
-    const figures: IFigureDrawing[] = take.figures.map(
-      (figure: ITake.IFigure, i: number): IFigureDrawing => {
+    const figures: IScenePlaybackFigure[] = take.figures.map(
+      (figure: ITake.IFigure, i: number): IScenePlaybackFigure => {
         const offset: number = offsets[i]!;
         const posed: SceneTrack.IPlacement[] = track.orders[i]!.map(
           (bone: string, entry: number): SceneTrack.IPlacement => {
@@ -162,7 +148,7 @@ export namespace ScenePlayer {
               position: [0, 0, 0],
               rotation: [0, 0, 0, 1],
             };
-            opening(offset + entry * SceneTrack.STRIDE, placement);
+            reader.read(offset + entry * SceneTrack.STRIDE, placement);
             return placement;
           },
         );
@@ -174,38 +160,31 @@ export namespace ScenePlayer {
         group.add(drawing.object);
         scene.add(group);
         disposers.push((): void => drawing.dispose());
-        return { drawing, offset, pose: { posed } };
+        return { offset, pose: { posed }, drawing };
       },
     );
 
     // Each prop as its archetype, moved by its frame.
     const objects: readonly IPlaygroundComposition.IObject[] =
       record.composition?.objects ?? [];
-    const props: IPropDrawing[] = take.props.map(
-      (subject: string, i: number): IPropDrawing => {
+    const props: IScenePlaybackProp[] = take.props.map(
+      (subject: string, i: number): IScenePlaybackProp => {
         const placed: IPlaygroundComposition.IObject | undefined = objects.find(
           (o: IPlaygroundComposition.IObject): boolean => o.subject === subject,
         );
         const group: THREE.Group = new THREE.Group();
         const order: string[] = track.orders[figures.length + i]!;
         const offset: number = offsets[figures.length + i]!;
-        const bindings: IPropBinding[] = [{ target: group, offset }];
+        let bindings: IScenePlaybackProp["bindings"] = [
+          { target: group, offset },
+        ];
         const lights: ((seconds: number) => void)[] = [];
         if (placed !== undefined) {
           const archetype: SceneArchetype.Model = SceneArchetype.model(placed);
           const model: IAutoMovieRenderModelObject =
             AutoMovieRenderSceneLayout.buildModel(archetype);
           group.add(model.object);
-          for (let entry: number = 1; entry < order.length; entry++) {
-            const target: THREE.Object3D | undefined = model.parts.get(
-              order[entry]!.slice(SceneTrack.PROP_PART.length),
-            );
-            if (target !== undefined)
-              bindings.push({
-                target,
-                offset: offset + entry * SceneTrack.STRIDE,
-              });
-          }
+          bindings = bindScenePropTargets(order, offset, group, model.parts);
           for (const light of record.practicalLights ?? [])
             if (light.prop === subject)
               lights.push(
@@ -220,81 +199,28 @@ export namespace ScenePlayer {
       },
     );
 
+    // One workspace row for every prop entry a seek decodes.
     const propTransform: SceneTrack.ITransform = {
       position: [0, 0, 0],
       rotation: [0, 0, 0, 1],
     };
-    function placeProp(binding: IPropBinding, read: SceneTrack.Read): void {
-      read(binding.offset, propTransform);
-      binding.target.position.fromArray(propTransform.position);
-      binding.target.quaternion.fromArray(propTransform.rotation);
-    }
-    function poseProps(read: SceneTrack.Read, seconds: number): void {
-      for (const { bindings, lights } of props) {
-        placeProp(bindings[0]!, read);
-        for (const setLight of lights) setLight(seconds);
-        for (let i: number = 1; i < bindings.length; i++)
-          placeProp(bindings[i]!, read);
-      }
-    }
     function seek(seconds: number): void {
-      const read: SceneTrack.Read = at(seconds);
-      for (const { drawing, offset, pose } of figures) {
-        for (let i: number = 0; i < pose.posed.length; i++)
-          read(offset + i * SceneTrack.STRIDE, pose.posed[i]!);
-        drawing.setPose(pose);
-      }
-      poseProps(read, seconds);
+      reader.seek(seconds);
+      poseSceneFigures(reader, figures);
+      poseSceneProps(reader, props, seconds, propTransform);
     }
-    poseProps(opening, 0);
+    poseSceneProps(reader, props, 0, propTransform);
 
     // Start with the drawn bodies and props, then include every recorded
     // position. Interpolated positions lie between the recorded endpoints.
     const box: THREE.Box3 = new THREE.Box3().setFromObject(scene);
-    const point: THREE.Vector3 = new THREE.Vector3();
-    const propFrame: THREE.Vector3 = new THREE.Vector3();
-    const propRotation: THREE.Quaternion = new THREE.Quaternion();
-    const values: SceneTrack.Values = track.values;
-    const figureWidth: number = offsets[figures.length] ?? width;
-    for (let base: number = 0; base < values.length; base += width) {
-      for (
-        let offset: number = base;
-        offset < base + figureWidth;
-        offset += SceneTrack.STRIDE
-      )
-        box.expandByPoint(
-          point
-            .fromArray(values, offset)
-            .divideScalar(SceneTrack.POSITION_SCALE)
-            .applyMatrix4(reflect),
-        );
-      for (
-        let group: number = figures.length;
-        group < offsets.length;
-        group++
-      ) {
-        const first: number = base + offsets[group]!;
-        const end: number = base + (offsets[group + 1] ?? width);
-        propFrame
-          .fromArray(values, first)
-          .divideScalar(SceneTrack.POSITION_SCALE);
-        box.expandByPoint(propFrame);
-        if (first + SceneTrack.STRIDE === end) continue;
-        propRotation.fromArray(values, first + 3).normalize();
-        for (
-          let offset: number = first + SceneTrack.STRIDE;
-          offset < end;
-          offset += SceneTrack.STRIDE
-        ) {
-          point
-            .fromArray(values, offset)
-            .divideScalar(SceneTrack.POSITION_SCALE)
-            .applyQuaternion(propRotation)
-            .add(propFrame);
-          box.expandByPoint(point);
-        }
-      }
-    }
+    expandSceneTrackBounds(
+      box,
+      track.values,
+      reader,
+      figures.length,
+      reflect,
+    );
     box.min.y = Math.min(0, box.min.y);
     const centre: THREE.Vector3 = box.getCenter(new THREE.Vector3());
     const floor: THREE.Box3 = box.clone().expandByScalar(1);
