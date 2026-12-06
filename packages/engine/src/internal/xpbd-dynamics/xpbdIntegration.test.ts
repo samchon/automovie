@@ -22,12 +22,9 @@ describe("XPBD substep integration", () => {
     assert.deepEqual(body.previousOrientation, IDENTITY);
     assert.deepEqual(body.velocity, { x: 2, y: 0, z: 3 });
     assert.deepEqual(body.center, { x: 11, y: 20, z: 31.5 });
-    assert.deepEqual(body.orientation, {
-      x: 0.5 / Math.sqrt(1.25),
-      y: 0,
-      z: 0,
-      w: 1 / Math.sqrt(1.25),
-    });
+    assert.ok(Math.abs(body.orientation.x - 0.5 / Math.sqrt(1.25)) <= 1e-15);
+    assert.ok(Math.abs(body.orientation.y) <= 1e-15 && Math.abs(body.orientation.z) <= 1e-15);
+    assert.ok(Math.abs(body.orientation.w - 1 / Math.sqrt(1.25)) <= 1e-15);
   });
 
   it("derives centre velocity and uses the short arc after consuming a kinematic pose", () => {

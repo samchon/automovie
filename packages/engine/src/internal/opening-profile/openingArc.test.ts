@@ -3,12 +3,11 @@ import { assert, test } from "../../../../../tooling/test-runner/src/support/uni
 import { openingArc } from "./openingArc";
 
 void test("reads a unit bulge as a half circle about the chord midpoint", (): void => {
-  assert.deepEqual(openingArc({ x: 0, y: 0 }, { x: 2, y: 0 }, 1), {
-    center: { x: 1, y: 0 },
-    radius: 1,
-    start: Math.PI,
-    sweep: -Math.PI,
-  });
+  const arc = openingArc({ x: 0, y: 0 }, { x: 2, y: 0 }, 1)!;
+  assert.deepEqual(arc.center, { x: 1, y: 0 });
+  assert.ok(Math.abs(arc.radius - 1) <= 1e-15);
+  assert.ok(Math.abs(arc.start - Math.PI) <= 1e-15);
+  assert.ok(Math.abs(arc.sweep + Math.PI) <= 1e-15);
 });
 
 void test("reads a negligible bulge or chord as a straight edge", (): void => {

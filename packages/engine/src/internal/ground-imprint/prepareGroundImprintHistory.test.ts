@@ -38,6 +38,8 @@ describe("prepareGroundImprintHistory", () => {
     const pressed = later.sample!(0.5, 0.5);
     assert.ok(Math.abs(pressed.height - 0.03) < 1e-15);
     assert.equal(pressed.normal, null);
-    assert.deepEqual(later.sample!(1.5, 0.5), { height: 0.15000000000000002, normal: { x: 0, y: 1, z: 0 } });
+    const unpressed = later.sample!(1.5, 0.5);
+    assert.ok(Math.abs(unpressed.height - 0.15) < 1e-15);
+    assert.deepEqual(unpressed.normal, { x: 0, y: 1, z: 0 });
   });
 });

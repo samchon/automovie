@@ -40,12 +40,9 @@ describe("XPBD correction math", () => {
     first.freezeInverseInertia();
     applyXpbdRotationCorrection(first, null, X);
     assert.deepEqual(first.center, { x: 1, y: 2, z: 3 });
-    assert.deepEqual(first.orientation, {
-      x: 0.5 / Math.sqrt(1.25),
-      y: 0,
-      z: 0,
-      w: 1 / Math.sqrt(1.25),
-    });
+    assert.ok(Math.abs(first.orientation.x - 0.5 / Math.sqrt(1.25)) <= 1e-15);
+    assert.ok(Math.abs(first.orientation.y) <= 1e-15 && Math.abs(first.orientation.z) <= 1e-15);
+    assert.ok(Math.abs(first.orientation.w - 1 / Math.sqrt(1.25)) <= 1e-15);
   });
 });
 

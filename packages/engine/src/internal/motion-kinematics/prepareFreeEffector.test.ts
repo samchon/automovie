@@ -1,4 +1,9 @@
-import type { IAutoMovieJointAxes, IAutoMovieQuaternion } from "@automovie/interface";
+import type {
+  IAutoMovieJointAxes,
+  IAutoMoviePreparedChainPlant,
+  IAutoMovieQuaternion,
+  IAutoMovieResolvedBone,
+} from "@automovie/interface";
 
 import { nclose } from "../../../../../tooling/test-runner/src/support/numeric/nclose";
 import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
@@ -11,15 +16,21 @@ const basis: IAutoMovieJointAxes = {
   twist: { x: 0, y: 0, z: 1 },
 };
 const identity: IAutoMovieQuaternion = AutoMovieEngineQuaternion.identity();
+const upperBone: IAutoMovieResolvedBone = {
+  bone: "rightUpperArm",
+  localRotation: identity,
+  worldPosition: { x: 0, y: 0, z: 0 },
+  worldRotation: identity,
+};
 const read = prepareFreeEffector(
   { chain: { upper: "rightUpperArm", lower: "rightLowerArm", effector: "rightHand" } },
-  { basis: () => basis, bone: () => undefined } as never,
+  { basis: () => basis, bone: () => undefined },
 );
-const rested = {
-  upper: { worldRotation: identity },
+const rested: Pick<IAutoMoviePreparedChainPlant, "upper" | "lowerRotation" | "effectorBaseRotation"> = {
+  upper: upperBone,
   lowerRotation: identity,
   effectorBaseRotation: identity,
-} as never;
+};
 
 describe("prepareFreeEffector", () => {
   test("reads the requested rotation itself under a straight chain at rest", () => {
@@ -37,7 +48,11 @@ describe("prepareFreeEffector", () => {
 
   test("removes the end joint's fixed rest rotation", () => {
     const base = AutoMovieEngineQuaternion.prepareAxisAngle(basis.flexion)(15);
-    const turned = { upper: { worldRotation: identity }, lowerRotation: identity, effectorBaseRotation: base } as never;
+    const turned: Pick<IAutoMoviePreparedChainPlant, "upper" | "lowerRotation" | "effectorBaseRotation"> = {
+      upper: upperBone,
+      lowerRotation: identity,
+      effectorBaseRotation: base,
+    };
     const free = read(base, turned)({ upper: identity, lower: identity });
     assert.ok(nclose(free.pose.flexion!, 0, 1e-9));
   });

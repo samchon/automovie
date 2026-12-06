@@ -14,7 +14,14 @@ const segment = (bone: string, mass: number, position = { x: 0, y: 1, z: 0 }): I
   inertiaRotation: IDENTITY,
   shapes: [],
 });
-const profile = (segments: IAutoMoviePhysicalSegment[]) => ({ segments }) as unknown as IAutoMoviePhysicalProfile;
+const profile = (segments: IAutoMoviePhysicalSegment[]): IAutoMoviePhysicalProfile => ({
+  id: "rig",
+  mass: 1,
+  centerOfMass: { x: 0, y: 0, z: 0 },
+  segments,
+  joints: [],
+  materials: [],
+});
 
 describe("massModelFromRest", (): void => {
   test("stores each centre in its rest bone's frame", (): void => {

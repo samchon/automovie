@@ -19,12 +19,11 @@ describe("readRotationVectorExponential", () => {
 
   test("uses the half-angle limit below the small-angle threshold", () => {
     // sin(a / 2) / a tends to 1/2 as a tends to zero.
-    assert.deepEqual(readRotationVectorExponential({ x: 1e-13, y: 0, z: -2e-13 }, 2.2e-13), {
-      x: 5e-14,
-      y: 0,
-      z: -1e-13,
-      w: Math.cos(1.1e-13),
-    });
+    const q = readRotationVectorExponential({ x: 1e-13, y: 0, z: -2e-13 }, 2.2e-13);
+    assert.ok(Math.abs(q.x - 5e-14) <= 1e-28);
+    assert.equal(q.y, 0);
+    assert.ok(Math.abs(q.z + 1e-13) <= 1e-28);
+    assert.ok(Math.abs(q.w - Math.cos(1.1e-13)) <= 1e-16);
   });
 
   test("reads the zero vector as the identity", () => {

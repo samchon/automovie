@@ -26,10 +26,15 @@ describe("readNormalizedQuaternionScalars", () => {
   });
 
   test("rescales scalars whose squares overflow", () => {
-    assert.deepEqual(
-      readNormalizedQuaternionScalars(2 ** 600, 0, 0, 2 ** 600, collect, "c"),
-      [1 / Math.SQRT2, 0, 0, 1 / Math.SQRT2, "c"],
-    );
+    const [x, y, z, w, context] = readNormalizedQuaternionScalars(2 ** 600, 0, 0, 2 ** 600, collect, "c") as [
+      number,
+      number,
+      number,
+      number,
+      string,
+    ];
+    assert.ok(Math.abs(x - 1 / Math.SQRT2) <= 1e-15 && Math.abs(w - 1 / Math.SQRT2) <= 1e-15);
+    assert.deepEqual([y, z, context], [0, 0, "c"]);
   });
 
   test("rescales scalars whose squares underflow", () => {

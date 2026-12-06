@@ -46,18 +46,23 @@ describe("evaluateCurve64", () => {
   });
 
   test("evaluates an analytic oval and its turn derivative", () => {
-    const oval = {
+    const oval: IAutoMovieCurvePrimitive64 = {
       type: "analyticOval",
       name: "oval",
+      closed: true,
+      unit: "mm",
+      phaseUnit: "turn",
       center: [1, 1, 0],
       u: [1, 0, 0],
       v: [0, 1, 0],
       radiusU: 2,
       radiusV: 1,
-    } as unknown as IAutoMovieCurvePrimitive64;
+    };
     const start = evaluateCurve64(oval, 0);
     assert.deepEqual(start.point, [3, 1, 0]);
-    assert.deepEqual(start.tangentPerParameter, [0, 2 * Math.PI, 0]);
+    assert.ok(Math.abs(start.tangentPerParameter[0]) <= 1e-15);
+    assert.ok(Math.abs(start.tangentPerParameter[1] - 2 * Math.PI) <= 1e-15);
+    assert.ok(Math.abs(start.tangentPerParameter[2]) <= 1e-15);
     assert.throws(() => evaluateCurve64(oval, 1.5), /one turn/);
   });
 

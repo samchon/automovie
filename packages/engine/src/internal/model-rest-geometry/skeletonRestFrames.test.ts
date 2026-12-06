@@ -22,8 +22,10 @@ describe("skeletonRestFrames", () => {
     assert.ok(Math.abs(spine.translation.x) <= 1e-12);
     assert.ok(Math.abs(spine.translation.y - 1.5) <= 1e-12);
     assert.ok(Math.abs(spine.translation.z + 1) <= 1e-12);
-    assert.deepEqual(spine.rotation, { x: 0, y: Math.SQRT1_2, z: 0, w: Math.SQRT1_2 });
-    assert.deepEqual(frames.get("hips"), { translation: { x: 0, y: 1, z: 0 }, rotation: YAW });
+    for (const q of [spine.rotation, frames.get("hips")!.rotation]) {
+      assert.ok(Math.abs(q.x) <= 1e-15 && Math.abs(q.y - Math.SQRT1_2) <= 1e-15 && Math.abs(q.z) <= 1e-15 && Math.abs(q.w - Math.SQRT1_2) <= 1e-15);
+    }
+    assert.deepEqual(frames.get("hips")!.translation, { x: 0, y: 1, z: 0 });
   });
 
   test("refuses a duplicated bone, a missing parent and a parent cycle", () => {

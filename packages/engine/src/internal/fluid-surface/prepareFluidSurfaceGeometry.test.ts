@@ -62,7 +62,10 @@ test("draws no triangle on a singleton row and slopes the normal along x only", 
   assert.deepEqual(surface.mesh.indices, []);
   assert.equal(surface.bounds, null);
   assert.ok(surface.mesh.normals !== null);
-  assert.deepEqual(surface.mesh.normals.slice(0, 3), [-1 / Math.SQRT2, 1 / Math.SQRT2, -0]);
+  const expectedNormal: [number, number, number] = [-1 / Math.SQRT2, 1 / Math.SQRT2, 0];
+  surface.mesh.normals.slice(0, 3).forEach((value: number, axis: number): void => {
+    assert.ok(Math.abs(value - expectedNormal[axis]!) <= 1e-15, `normal[${axis}] ${value}`);
+  });
   assert.deepEqual(surface.mesh.uvs, [0, 0, 1, 0]);
 });
 

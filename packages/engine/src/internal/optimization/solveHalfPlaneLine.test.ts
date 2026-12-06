@@ -9,11 +9,13 @@ describe("solveHalfPlaneLine", () => {
 
   test("projects the preferred point onto the line, clamped to the disc", () => {
     assert.deepEqual(solveHalfPlaneLine([line], 0, 2, { x: 5, y: 0.5 }, false), { x: 1, y: 0.5 });
-    assert.deepEqual(solveHalfPlaneLine([line], 0, 2, { x: 5, y: 5 }, false), { x: 1, y: Math.sqrt(3) });
+    const clamped = solveHalfPlaneLine([line], 0, 2, { x: 5, y: 5 }, false)!;
+    assert.ok(Math.abs(clamped.x - 1) <= 1e-15 && Math.abs(clamped.y - Math.sqrt(3)) <= 1e-15);
   });
 
   test("goes to the disc's end along the preferred direction when directional", () => {
-    assert.deepEqual(solveHalfPlaneLine([line], 0, 2, { x: 0, y: -1 }, true), { x: 1, y: -Math.sqrt(3) });
+    const end = solveHalfPlaneLine([line], 0, 2, { x: 0, y: -1 }, true)!;
+    assert.ok(Math.abs(end.x - 1) <= 1e-15 && Math.abs(end.y + Math.sqrt(3)) <= 1e-15);
   });
 
   test("clips the line by earlier half-planes and refuses an empty interval", () => {

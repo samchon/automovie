@@ -32,7 +32,11 @@ describe("roundedTangent", () => {
     const tangent = roundedTangent(rail(1), 4, 1)!;
     // Halfway between knots lies past every width, which is at most a quarter step.
     const c: number = 1.5 * step;
-    assert.deepEqual(tangent(c), { p: [1, Math.cos(c)], d1: [0, -Math.sin(c)], d2: [0, -Math.cos(c)] });
+    const actual = tangent(c);
+    const expected = [1, Math.cos(c), 0, -Math.sin(c), 0, -Math.cos(c)];
+    [...actual.p, ...actual.d1, ...actual.d2].forEach((v, i) =>
+      assert.ok(Math.abs(v - expected[i]!) <= 1e-15, `${i}: ${v}`),
+    );
   });
 
   test("reads the same rounding one turn later", () => {

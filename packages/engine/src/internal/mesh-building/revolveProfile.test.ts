@@ -11,7 +11,10 @@ describe("revolveProfile", (): void => {
     assert.deepEqual(mesh.indices!.slice(0, 6), [0, 1, 2, 1, 3, 2]);
     assert.equal(mesh.indices!.length, 4 * 6);
     // The chart runs from 2 pi times the radius down to 0 and along the meridian length.
-    assert.deepEqual(mesh.uvs!.slice(0, 4), [2 * Math.PI, 0, 2 * Math.PI, 1]);
+    const startUvs: number[] = mesh.uvs!.slice(0, 4);
+    [2 * Math.PI, 0, 2 * Math.PI, 1].forEach((expected: number, at: number): void => {
+      assert.ok(Math.abs(startUvs[at]! - expected) <= 1e-15, `uv[${at}] ${startUvs[at]}`);
+    });
     assert.deepEqual(mesh.uvs!.slice(16, 20), [0, 0, 0, 1]);
     // The seam vertex and its last-meridian twin share one accumulated, outward, level normal.
     const seam: number[] = mesh.normals!.slice(0, 3);

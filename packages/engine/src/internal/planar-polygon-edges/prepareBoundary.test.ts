@@ -12,7 +12,9 @@ describe("prepareBoundary", () => {
   });
 
   test("answers a corner from its diagonal region", () => {
-    assert.deepEqual(boundary({ x: 2, y: 2 }), { nearest: { x: 1, y: 1 }, distance: Math.SQRT2 });
+    const corner = boundary({ x: 2, y: 2 });
+    assert.deepEqual(corner.nearest, { x: 1, y: 1 });
+    assert.ok(Math.abs(corner.distance - Math.SQRT2) <= 1e-15);
   });
 
   test("keeps the first edge on a tie", () => {

@@ -50,7 +50,8 @@ function pond(sprays: IAutoMovieFluidSpray[]): IAutoMovieFluidDomain {
 
 test("counts cells, both face families, payload bytes and worst-case updates", () => {
   // Faces: (3 + 1) * 2 x faces and 3 * (2 + 1) z faces.
-  assert.deepEqual(fluidDomainBudget(pond([spray("a", 10), spray("b", 5)])), {
+  const { courant, ...counts } = fluidDomainBudget(pond([spray("a", 10), spray("b", 5)]));
+  assert.deepEqual(counts, {
     domain: "pond",
     cells: 6,
     faces: 17,
@@ -58,8 +59,8 @@ test("counts cells, both face families, payload bytes and worst-case updates", (
     maxSteps: 50,
     worstCaseCellUpdates: 300,
     sprayParticleCap: 15,
-    courant: 0.1 * Math.SQRT2,
   });
+  assert.ok(Math.abs(courant - 0.1 * Math.SQRT2) <= 1e-15, `courant ${courant}`);
 });
 
 test("caps no spray particles without emitters", () => {

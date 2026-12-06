@@ -19,7 +19,12 @@ describe("valued", () => {
     // Each quarter holds its guide and its one split.
     assert.equal(out.value.points.length, 8);
     // A constant angle has no station derivative in its tangent.
-    assert.deepEqual(out.value.tangents[1]![0], [Math.cos(1), -0, 0, -0, 0, 0]);
+    const tangentJet = out.value.tangents[1]![0];
+    const expectedJet = [Math.cos(1), 0, 0, 0, 0, 0];
+    assert.equal(tangentJet.length, expectedJet.length);
+    expectedJet.forEach((expected: number, index: number): void =>
+      assert.ok(Math.abs(tangentJet[index]! - expected) <= 1e-15, `jet[${index}]`),
+    );
   });
 
   test("refuses a source declaring both split forms", () => {

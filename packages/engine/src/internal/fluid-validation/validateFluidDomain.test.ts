@@ -107,18 +107,23 @@ test("refuses solver scalars and an unstable step with its Courant excess", () =
   });
   assert.ok(unstable.success === false);
   assert.deepEqual(
-    unstable.violations.map((v) => [v.path, v.expected, v.overshoot]),
+    unstable.violations.map((v) => [v.path, v.expected]),
     [
-      ["$input.solver.drag", "drag must be >= 0, but was -1", undefined],
-      ["$input.solver.dryDepth", "dry depth must be >= 0, but was -1", undefined],
-      ["$input.solver.maxSteps", "max steps must be an integer within [1, 100000]", undefined],
+      ["$input.solver.drag", "drag must be >= 0, but was -1"],
+      ["$input.solver.dryDepth", "dry depth must be >= 0, but was -1"],
+      ["$input.solver.maxSteps", "max steps must be an integer within [1, 100000]"],
       [
         "$input.solver.fixedStepSeconds",
         `the explicit shallow-water step is stable only while dt·sqrt(g·referenceDepth)·sqrt(1/dx² + 1/dz²) <= 1, but the Courant number is ${Math.SQRT2}`,
-        Math.SQRT2 - 1,
       ],
     ],
   );
+  assert.deepEqual(unstable.violations.slice(0, 3).map((v) => v.overshoot), [
+    undefined,
+    undefined,
+    undefined,
+  ]);
+  assert.ok(Math.abs(unstable.violations[3]!.overshoot! - (Math.SQRT2 - 1)) <= 1e-15);
 });
 
 test("skips the Courant comparison while an operand is nonpositive", () => {

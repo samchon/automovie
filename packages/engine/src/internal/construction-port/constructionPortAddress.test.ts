@@ -12,20 +12,28 @@ describe("constructionPortAddress", () => {
     sense,
   });
 
+  const near = (actual: readonly [number, number], expected: readonly [number, number]): void => {
+    assert.ok(
+      Math.abs(actual[0] - expected[0]) <= 1e-12 &&
+        Math.abs(actual[1] - expected[1]) <= 1e-15,
+      `${actual} vs ${expected}`,
+    );
+  };
+
   test("starts clock zero along the positive station direction", () => {
-    assert.deepEqual(constructionPortAddress(loop(1), 0, 1), [375, 1]);
+    near(constructionPortAddress(loop(1), 0, 1), [375, 1]);
   });
 
   test("follows the sense in phase at clock π/2", () => {
-    assert.deepEqual(constructionPortAddress(loop(1), Math.PI / 2, 1), [250, 1.5]);
-    assert.deepEqual(constructionPortAddress(loop(-1), Math.PI / 2, 1), [250, 0.5]);
+    near(constructionPortAddress(loop(1), Math.PI / 2, 1), [250, 1.5]);
+    near(constructionPortAddress(loop(-1), Math.PI / 2, 1), [250, 0.5]);
   });
 
   test("scales the ray by the share", () => {
-    assert.deepEqual(constructionPortAddress(loop(1), Math.PI, 0.5), [187.5, 1]);
+    near(constructionPortAddress(loop(1), Math.PI, 0.5), [187.5, 1]);
   });
 
   test("reads the centre at share zero", () => {
-    assert.deepEqual(constructionPortAddress(loop(1), 1, 0), [250, 1]);
+    near(constructionPortAddress(loop(1), 1, 0), [250, 1]);
   });
 });

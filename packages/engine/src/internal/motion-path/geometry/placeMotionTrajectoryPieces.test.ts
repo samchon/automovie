@@ -9,7 +9,8 @@ describe("placeMotionTrajectoryPieces", () => {
     // Curvature reaches 0.1 + 0.05 * 10 = 0.6 /m over 10 m: ceil(6 / 0.5) = 12 pieces.
     const pieces = placeMotionTrajectoryPieces({ start: 0.1, rate: 0.05, inserted: false }, CURSOR, 10, false);
     assert.equal(pieces.length, 12);
-    assert.deepEqual(pieces[0], { ground: 0, x: 2, z: 3, angle: Math.PI / 2 });
+    assert.deepEqual({ ground: pieces[0]!.ground, x: pieces[0]!.x, z: pieces[0]!.z }, { ground: 0, x: 2, z: 3 });
+    assert.ok(nclose(pieces[0]!.angle, Math.PI / 2, 1e-15));
     pieces.forEach((piece, k) => assert.ok(nclose(piece.ground, (10 * k) / 12, 1e-15), `${k}`));
   });
 

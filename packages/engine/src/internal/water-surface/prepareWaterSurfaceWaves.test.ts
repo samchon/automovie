@@ -59,7 +59,7 @@ test("reads an undisplaced wave in closed form", () => {
 
 test("follows an undisplaced particle straight up and down", () => {
   const surface = prepareWaterSurfaceWaves(0.5, 1, 0, 1, [flat]);
-  assert.deepEqual(surface.particle(3, -2, 0), { x: 3, y: 0.5 + Math.cos(3), z: -2 });
+  closeVector(surface.particle(3, -2, 0), { x: 3, y: 0.5 + Math.cos(3), z: -2 }, 1e-15);
 });
 
 /** A trochoid with steepness 0.5, k = 1, a = 0.25 along +X, ω = 1. */

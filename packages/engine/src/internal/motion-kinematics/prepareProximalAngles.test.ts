@@ -38,7 +38,7 @@ describe("prepareProximalAngles", () => {
     const angles = read({
       upper: AutoMovieEngineQuaternion.prepareAxisAngle(axes.abduction)(35),
       lower: AutoMovieEngineQuaternion.prepareAxisAngle(axes.flexion)(70),
-    } as never);
+    });
     assert.equal(angles.upper.bone, "rightUpperArm");
     assert.equal(angles.lower.bone, "rightLowerArm");
     assert.ok(nclose(angles.upper.abduction!, 35, 1e-9) && nclose(angles.upper.flexion!, 0, 1e-9));
@@ -47,7 +47,7 @@ describe("prepareProximalAngles", () => {
 
   test("reads the rest as zero on both joints", () => {
     const identity = AutoMovieEngineQuaternion.identity();
-    const angles = read({ upper: identity, lower: identity } as never);
+    const angles = read({ upper: identity, lower: identity });
     assert.ok(nclose(angles.upper.flexion!, 0, 1e-12) && nclose(angles.lower.flexion!, 0, 1e-12));
   });
 });

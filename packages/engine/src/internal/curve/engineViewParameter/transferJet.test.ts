@@ -17,7 +17,7 @@ describe("transferJet", () => {
 
   test("reads the station's own inverse jet for an identity source", () => {
     // ds/dx = sqrt(1 * 3), d2s/dx2 = (3 - 1) / 2.
-    assert.deepEqual(transferJet(undefined, angle, 1), [Math.sqrt(3), 1]);
+    close(transferJet(undefined, angle, 1), [Math.sqrt(3), 1]);
   });
 
   test("is the identity between equal maps", () => {

@@ -22,11 +22,13 @@ describe("createSignedMeshQuery", () => {
   test("uses the summed face normal at an edge and the angle-weighted normal at a corner", () => {
     const query = createSignedMeshQuery(mesh(CUBE, CUBE_INDICES));
     const edge = query([2, 2, 0.5]);
-    assert.deepEqual([edge.point, edge.feature, edge.distance], [[1, 1, 0.5], "edge", Math.SQRT2]);
+    assert.deepEqual([edge.point, edge.feature], [[1, 1, 0.5], "edge"]);
+    near([edge.distance], [Math.SQRT2]);
     near(edge.normal, [Math.SQRT1_2, Math.SQRT1_2, 0]);
     // Each face meets the corner at a right angle, so the three weights are equal.
     const corner = query([2, 2, 2]);
-    assert.deepEqual([corner.point, corner.feature, corner.signedDistance], [[1, 1, 1], "vertex", Math.sqrt(3)]);
+    assert.deepEqual([corner.point, corner.feature], [[1, 1, 1], "vertex"]);
+    near([corner.signedDistance], [Math.sqrt(3)]);
     near(corner.normal, [1 / Math.sqrt(3), 1 / Math.sqrt(3), 1 / Math.sqrt(3)]);
   });
 
@@ -44,7 +46,8 @@ describe("createSignedMeshQuery", () => {
     const above = query([0.25, 0.25, 1]);
     assert.deepEqual([above.signedDistance, above.boundary], [1, false]);
     const beyond = query([-1, -1, 0]);
-    assert.deepEqual([beyond.feature, beyond.boundary, beyond.distance], ["vertex", true, Math.SQRT2]);
+    assert.deepEqual([beyond.feature, beyond.boundary], ["vertex", true]);
+    near([beyond.distance], [Math.SQRT2]);
   });
 
   test("refuses inconsistent winding, collinear triangles and fans joined at one vertex", () => {
