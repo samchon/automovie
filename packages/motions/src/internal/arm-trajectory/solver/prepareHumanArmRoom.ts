@@ -26,10 +26,13 @@ import { prepareArm as autoMovieMotionHumanAuditTanglePrepareArm } from "../../c
  * the body is posed and placed once.
  *
  * The pose's bones are read once. Each candidate then writes the arm's three
- * joints over the pose as edits of the engine's fixed-source reader, which
- * recomposes only the bones below the shoulder, and only those bones' profile
- * segments are placed again; every other bone and placed segment is the one
- * read at preparation, which no joint of the arm moves.
+ * joints over the pose in a fixed slot layout for the engine's overlay reader
+ * (`preparePoseOverlay`), which binds its edit schedule once per pose and
+ * recomposes only the bones below the shoulder (ozz-animation `744eb9d`,
+ * `src/animation/runtime/local_to_model_job.cc:LocalToModelJob::Run`, MIT).
+ * Only those moved bone slots and their collider placements are updated and
+ * restored per candidate; every other bone and placed segment stays untouched.
+ * Reentrant public getters are isolated before touching the scratch workspace.
  * Parameter body: The body.
  * Parameter side: The arm.
  * Returns: The stage of one pose: the pose, where the trunk, the legs and the
@@ -96,24 +99,35 @@ export function prepareHumanArmRoom(
     read?: IPrepareHumanArmRoomRead,
     threshold?: number,
   ) => {
-    // Which of the arm's three joints the pose carries: only those are written.
-    const carriesUpper: boolean = pose.joints.some((j) => j.bone === upper);
-    const carriesLower: boolean = pose.joints.some((j) => j.bone === lower);
-    const carriesHand: boolean = pose.joints.some((j) => j.bone === hand);
-    const matched = matches(pose);
+    // Which of the arm's three joints the pose carries: only those are written,
+    // in a fixed slot order so `preparePoseOverlay` binds its edit schedule once.
+    const carriedBones: AutoMovieHumanoidBone[] = [];
+    const carriedSlots: (0 | 1 | 2)[] = [];
+    if (pose.joints.some((j: IAutoMovieJointPose): boolean => j.bone === upper)) {
+      carriedBones.push(upper);
+      carriedSlots.push(0);
+    }
+    if (pose.joints.some((j: IAutoMovieJointPose): boolean => j.bone === lower)) {
+      carriedBones.push(lower);
+      carriedSlots.push(1);
+    }
+    if (pose.joints.some((j: IAutoMovieJointPose): boolean => j.bone === hand)) {
+      carriedBones.push(hand);
+      carriedSlots.push(2);
+    }
+    const matched: (arm: IAutoMovieMotionHumanArmClearance.IArm) => boolean =
+      matches(pose);
 
     // The body as the pose puts it, read and placed once.
     const base: IAutoMovieResolvedBones = read?.bones ?? bonesOf(pose);
     const placed: IAutoMovieMotionHumanColliders.IPlaced[] =
       read?.placed ?? placement(base);
-    const overshoot = prepareHumanArmOvershoot(body, side, others, false);
-    const slots: number[] = placed.flatMap(
+    const overshoot: ReturnType<typeof prepareHumanArmOvershoot> =
+      prepareHumanArmOvershoot(body, side, others, false);
+    const slots: readonly number[] = placed.flatMap(
       (segment: IAutoMovieMotionHumanColliders.IPlaced, index: number): number[] =>
         moved.includes(segment.bone) ? [index] : [],
     );
-    const fixed: ReturnType<
-      IAutoMovieMotionHumanBody["poseResolution"]["preparePose"]
-    > = body.poseResolution.preparePose(pose, moved);
     // Only poses in the edited subtree change during the search.
     const forearmRoom: ReturnType<typeof overshoot> | undefined =
       fixedObstacles ? overshoot(obstacles(base, placed)) : undefined;
@@ -137,35 +151,116 @@ export function prepareHumanArmRoom(
       return Math.max(0, forearm, segments);
     }
 
+    // When the pose carries none of the arm's joints, every candidate leaves
+    // the pose unchanged and needs neither an overlay reader nor copies.
+    if (carriedBones.length === 0) return (): number => measure(base, placed);
+
+    const fixed: ReturnType<
+      IAutoMovieMotionHumanBody["poseResolution"]["preparePose"]
+    > = body.poseResolution.preparePose(pose, moved);
+    const movedIndices: readonly number[] = moved
+      .map((bone: AutoMovieHumanoidBone): number => AutoMovieEngineBoneIndex[bone])
+      .filter((index: number): boolean => base[index] !== undefined);
+    const scratchEdits: IAutoMovieJointPose[] = carriedBones.map(
+      (bone: AutoMovieHumanoidBone): IAutoMovieJointPose => ({
+        bone,
+        flexion: 0,
+        abduction: 0,
+        twist: 0,
+      }),
+    );
+    const scratchBones: (IAutoMovieResolvedBone | undefined)[] = base.slice();
+    const scratchPlaced: IAutoMovieMotionHumanColliders.IPlaced[] =
+      placed.slice();
+    let scratchBusy: boolean = false;
+
     return (
       arm: IAutoMovieMotionHumanArmClearance.IArm,
       compareBase?: boolean,
     ): number => {
-      if (compareBase === true && matched(arm)) return measure(base, placed);
-      const edits: IAutoMovieJointPose[] = [
-        ...(carriesUpper ? [record(upper, arm.upper)] : []),
-        ...(carriesLower ? [record(lower, arm.lower)] : []),
-        ...(carriesHand ? [record(hand, arm.hand)] : []),
+      // Snapshot public tuple properties before touching reusable scratch so a
+      // reentrant getter on `arm` runs in full isolation.
+      const upperAngles: readonly [number, number, number] = [
+        arm.upper[0],
+        arm.upper[1],
+        arm.upper[2],
       ];
+      const lowerAngles: readonly [number, number, number] = [
+        arm.lower[0],
+        arm.lower[1],
+        arm.lower[2],
+      ];
+      const handAngles: readonly [number, number, number] = [
+        arm.hand[0],
+        arm.hand[1],
+        arm.hand[2],
+      ];
+      const snapshot: IAutoMovieMotionHumanArmClearance.IArm = {
+        upper: upperAngles,
+        lower: lowerAngles,
+        hand: handAngles,
+      };
+      if (compareBase === true && matched(snapshot))
+        return measure(base, placed);
+      const tuples: readonly (readonly [number, number, number])[] = [
+        upperAngles,
+        lowerAngles,
+        handAngles,
+      ];
+      const ownScratch: boolean = !scratchBusy;
+      if (ownScratch) scratchBusy = true;
+      const edits: IAutoMovieJointPose[] = ownScratch
+        ? scratchEdits
+        : carriedBones.map(
+            (bone: AutoMovieHumanoidBone, i: number): IAutoMovieJointPose =>
+              record(bone, tuples[carriedSlots[i]!]!),
+          );
+      if (ownScratch)
+        for (let i: number = 0; i < carriedSlots.length; ++i) {
+          const angles: readonly [number, number, number] =
+            tuples[carriedSlots[i]!]!;
+          const target: IAutoMovieJointPose = edits[i]!;
+          target.flexion = angles[0];
+          target.abduction = angles[1];
+          target.twist = angles[2];
+        }
+      const bones: (IAutoMovieResolvedBone | undefined)[] = ownScratch
+        ? scratchBones
+        : base.slice();
+      const current: IAutoMovieMotionHumanColliders.IPlaced[] = ownScratch
+        ? scratchPlaced
+        : placed.slice();
+      try {
+        // The whole body's bones in their original order, only the moved
+        // subtree slots replaced.
+        const turned: IAutoMovieResolvedBones = fixed.resolveMap(edits);
+        for (let i: number = 0; i < movedIndices.length; ++i) {
+          const index: number = movedIndices[i]!;
+          const frame: IAutoMovieResolvedBone | undefined = turned[index];
+          if (frame !== undefined) bones[index] = frame;
+        }
 
-      // The whole body's bones in their original order, the subtree's replaced.
-      const turned: IAutoMovieResolvedBones = fixed.resolveMap(edits);
-      const bones: (IAutoMovieResolvedBone | undefined)[] = base.slice();
-      turned.forEach(
-        (frame: IAutoMovieResolvedBone | undefined, index: number): void => {
-          if (frame !== undefined && bones[index] !== undefined)
-            bones[index] = frame;
-        },
-      );
-
-      // The whole body's placed segments in the profile's order, the subtree's replaced.
-      const again: IAutoMovieMotionHumanColliders.IPlaced[] = place(bones);
-      if (again.length !== slots.length)
-        return measure(bones, placement(bones));
-      const current: IAutoMovieMotionHumanColliders.IPlaced[] = placed.slice();
-      for (let index: number = 0; index < slots.length; ++index)
-        current[slots[index]!] = again[index]!;
-      return measure(bones, current);
+        // The whole body's placed segments in the profile's order, only the
+        // subtree's slots replaced.
+        const again: IAutoMovieMotionHumanColliders.IPlaced[] = place(bones);
+        if (again.length !== slots.length)
+          return measure(bones, placement(bones));
+        for (let index: number = 0; index < slots.length; ++index)
+          current[slots[index]!] = again[index]!;
+        return measure(bones, current);
+      } finally {
+        if (ownScratch) {
+          for (let i: number = 0; i < movedIndices.length; ++i) {
+            const index: number = movedIndices[i]!;
+            scratchBones[index] = base[index];
+          }
+          for (let i: number = 0; i < slots.length; ++i) {
+            const slot: number = slots[i]!;
+            scratchPlaced[slot] = placed[slot]!;
+          }
+          scratchBusy = false;
+        }
+      }
     };
   };
 }
