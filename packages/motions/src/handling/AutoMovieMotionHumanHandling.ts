@@ -134,7 +134,7 @@ export namespace AutoMovieMotionHumanHandling {
    * Fitts's law over the hand's distance to the fastener's pinched face, a
    * point target, and the return by that distance alone.
    *
-   * Cases, each a row of `AutoMovieMotionHumanHandlingTable`:
+   * Cases, by the fastener's `type`:
    *
    * - `zip`: `fastener: { type: "zip", pull, articulation, travel? }`, a
    *   pouch's casing as `steady`;

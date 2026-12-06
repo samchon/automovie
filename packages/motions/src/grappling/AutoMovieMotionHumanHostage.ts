@@ -7,7 +7,7 @@ import { hostageHeld } from "../internal/hostage/hostageHeld";
 /**
  * Hostage action templates: a weapon taken from a partner and given up, and a
  * hostage held from behind and walked backward. Each prepares its motion once
- * as data; its descriptor is its row in `AutoMovieMotionHumanHostageTable`.
+ * as data.
  */
 export namespace AutoMovieMotionHumanHostage {
   /**

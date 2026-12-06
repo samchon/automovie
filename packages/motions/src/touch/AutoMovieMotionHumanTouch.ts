@@ -12,7 +12,7 @@ import { prepareHumanHighFive } from "../internal/partner-contact/prepareHumanHi
 
 /**
  * Touch action templates between partners. Each prepares its motion once as
- * data; its descriptor is its row in `AutoMovieMotionHumanTouchTable`.
+ * data.
  */
 export namespace AutoMovieMotionHumanTouch {
   /**

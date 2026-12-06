@@ -11,8 +11,7 @@ import {
 
 /**
  * The reaction templates: what a body does when struck, pushed or brought
- * down. Each returns its prepared motion; its descriptor is its row of
- * `AutoMovieMotionHumanReactionTable`.
+ * down. Each returns its prepared motion.
  */
 export namespace AutoMovieMotionHumanReaction {
   /** A standing performer reacting to an authored loss of balance. */

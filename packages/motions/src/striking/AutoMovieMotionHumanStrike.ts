@@ -26,8 +26,7 @@ import { strikeTaken } from "../internal/strike/strikeTaken";
 
 /**
  * The striking templates: the fighting stance and the strikes thrown from it.
- * Each returns its prepared motion; its descriptor is its row of
- * `AutoMovieMotionHumanStrikeTable`.
+ * Each returns its prepared motion.
  */
 export namespace AutoMovieMotionHumanStrike {
   /**
