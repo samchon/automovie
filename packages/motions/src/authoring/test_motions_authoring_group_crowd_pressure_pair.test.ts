@@ -94,7 +94,8 @@ export async function test_motions_authoring_group_crowd_pressure_pair(): Promis
         nclose(samples[0]!.x, (sign * (breadth - depth)) / 2, 1e-9) &&
         samples.every(
           ({ x, z }, k): boolean =>
-            Number.isFinite(x) &&
+            sign * x >= (breadth - depth) / 2 - 1e-9 &&
+            sign * x <= (breadth - depth) / 2 + 2 &&
             nclose(z, 0, 1e-9) &&
             (k === 0 || sign * (x - samples[k - 1]!.x) > 0),
         ) &&

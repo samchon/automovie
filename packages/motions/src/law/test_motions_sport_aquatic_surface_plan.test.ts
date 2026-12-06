@@ -155,13 +155,19 @@ export async function test_motions_sport_aquatic_surface_plan(): Promise<void> {
     const { bones }: motionActionContext.IDisplay = display(
       read(time, [], undefined, options.posture),
     );
+    const head: IAutoMovieVector3 =
+      bones[AutoMovieEngineBoneIndex.head]!.worldPosition;
     const left: IAutoMovieVector3 =
       bones[AutoMovieEngineBoneIndex.leftUpperLeg]!.worldPosition;
     const right: IAutoMovieVector3 =
       bones[AutoMovieEngineBoneIndex.rightUpperLeg]!.worldPosition;
     TestValidator.predicate(
-      `dog paddle has finite hip heights at ${time} s`,
-      Number.isFinite(left.y) && Number.isFinite(right.y),
+      `dog paddle keeps hips submerged below water while holding the head above 0.8 m at ${time} s`,
+      left.y > 0.2 &&
+        left.y < 0.8 &&
+        right.y > 0.2 &&
+        right.y < 0.8 &&
+        head.y > 0.8,
     );
     TestValidator.predicate(
       `dog paddle holds the horizontal entry location at ${time} s`,
