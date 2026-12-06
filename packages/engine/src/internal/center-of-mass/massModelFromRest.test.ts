@@ -21,6 +21,7 @@ const profile = (segments: IAutoMoviePhysicalSegment[]): IAutoMoviePhysicalProfi
   segments,
   joints: [],
   materials: [],
+  provenance: "synthetic unit fixture",
 });
 
 describe("massModelFromRest", (): void => {

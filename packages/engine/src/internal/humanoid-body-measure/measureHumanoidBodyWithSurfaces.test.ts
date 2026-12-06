@@ -72,7 +72,7 @@ describe("measureHumanoidBodyWithSurfaces", (): void => {
     const moved = shifted(rig);
     const again = measureHumanoidBodyWithSurfaces(moved.skeleton, moved.profile);
     assert.ok(Math.abs(again.measure.stature - baseline.measure.stature) <= 1e-9);
-    assert.ok(Math.abs(again.surfaces.regions.chest.point.z - baseline.surfaces.regions.chest.point.z) <= 1e-9);
+    assert.ok(Math.abs(again.surfaces.regions.sternum.point.z - baseline.surfaces.regions.sternum.point.z) <= 1e-9);
   });
 
   test("reads neutral collider bounds once across both body measure and surface resolution", (): void => {

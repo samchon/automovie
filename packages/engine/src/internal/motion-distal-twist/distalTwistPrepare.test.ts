@@ -17,7 +17,7 @@ describe("distalTwistPrepare", (): void => {
     const prepared = distalTwistPrepare({
       effectorRest: quarterZ,
       effectorBasis: RIGHT_HANDED,
-      effectorFrame: { twist: { zero: -30 } },
+      effectorFrame: { twist: { sign: 1, neutral: -30 } },
     });
 
     const flex = prepared.flexion();
@@ -33,7 +33,7 @@ describe("distalTwistPrepare", (): void => {
     const leftHanded = distalTwistPrepare({
       effectorRest: quarterZ,
       effectorBasis: { ...RIGHT_HANDED, twist: { x: 0, y: 0, z: -1 } },
-      effectorFrame: { twist: { zero: -30 } },
+      effectorFrame: { twist: { sign: 1, neutral: -30 } },
     });
     assert.ok(Math.abs(leftHanded.zero().sine + 0.5) <= 1e-15);
   });

@@ -21,7 +21,7 @@ const limb = (
     { speed: 0, length: 0.4 },
     { speed: 2, length: 0.8 },
   ],
-  reach: { root: "hips", length: 0.9 },
+  reach: { root: "hips", middle: "leftUpperLeg", tip: bone },
   floorPoints: [{ bone, localPoint: { x: 0, y: 0, z: 0 } }],
 });
 
@@ -50,8 +50,8 @@ const baseInput = (overrides: Partial<IAutoMovieStepPlanner.IInput> = {}): IAuto
   reservations: [],
   heading: (): number => 0,
   desired: (t: number): Record<string, IAutoMovieStepPlanner.IPlacement> => ({
-    leftFoot: { point: [t, 0.1], ground: 0, yaw: 0, pitch: 0 },
-    rightFoot: { point: [t, -0.1], ground: 0, yaw: 0, pitch: 0 },
+    leftFoot: { point: [t, 0.1], clearance: 0, yaw: 0, pitch: 0 },
+    rightFoot: { point: [t, -0.1], clearance: 0, yaw: 0, pitch: 0 },
   }),
   ...overrides,
 });
@@ -63,8 +63,8 @@ describe("prepareStepPlannerSchedule", (): void => {
       baseInput({
         maximumStride: 0.2,
         desired: (t: number): Record<string, IAutoMovieStepPlanner.IPlacement> => ({
-          leftFoot: { point: t === 0 ? liveLeft : [2 * t, 0.1], ground: 0, yaw: 0, pitch: 0 },
-          rightFoot: { point: [2 * t, -0.1], ground: 0, yaw: 0, pitch: 0 },
+          leftFoot: { point: t === 0 ? liveLeft : [2 * t, 0.1], clearance: 0, yaw: 0, pitch: 0 },
+          rightFoot: { point: [2 * t, -0.1], clearance: 0, yaw: 0, pitch: 0 },
         }),
       }),
     );

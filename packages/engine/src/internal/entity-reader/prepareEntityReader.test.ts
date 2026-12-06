@@ -73,7 +73,15 @@ describe("prepareEntityReader", (): void => {
       acceleration: { x: 0, y: 0, z: 0 },
       angularVelocity: { x: 0, y: 0, z: 0 },
     }),
-    cycles: [{ name: "swing", phase: (t) => t / 4, count: 1 }],
+    cycles: [
+      {
+        name: "swing",
+        phase: (t: number) => t / 4,
+        count: () => 1,
+        period: () => 4,
+        footfalls: () => [],
+      },
+    ],
     instants: [{ name: "lock", time: 3 }],
   };
 
@@ -91,7 +99,7 @@ describe("prepareEntityReader", (): void => {
 
     assert.deepEqual(reader.rate({ type: "root" })(2)!.velocity, { x: 1, y: 0, z: 0 });
     assert.equal(reader.rate({ type: "link", link: "upper" })(2), null);
-    assert.equal(reader.cycle("swing")?.count, 1);
+    assert.equal(reader.cycle("swing")?.count(2), 1);
     assert.equal(reader.instant("lock"), 3);
     assert.equal(reader.restsThrough(1), true);
     assert.equal(reader.restsThrough(1.1), false);

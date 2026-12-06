@@ -57,6 +57,6 @@ describe("flightAlong", (): void => {
 
     const refused = flightAlong({ plan: laid.plan, bank: 30 });
     assert.equal(refused.success, false);
-    if (!refused.success) assert.equal(refused.kind, "bank");
+    if (!refused.success) assert.equal(refused.type, "bank");
   });
 });

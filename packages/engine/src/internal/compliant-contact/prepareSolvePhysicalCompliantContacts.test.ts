@@ -24,7 +24,7 @@ describe("prepareSolvePhysicalCompliantContacts", (): void => {
     const colB = world.createCollider(bodyB, SPHERE, 0.5, 0, false);
 
     // Step 0 updates broadphase overlaps without moving the bodies when timestep = 1/60 and forces = 0.
-    world.step(1 / 60);
+    world.prepareStep()();
 
     const surfaces = [];
     surfaces[colA.handle] = {
@@ -69,7 +69,7 @@ describe("prepareSolvePhysicalCompliantContacts", (): void => {
 
     const colA = world.createCollider(bodyA, SPHERE, 0, 0, true);
     const colB = world.createCollider(bodyB, SPHERE, 0, 0, true);
-    world.step(1 / 60);
+    world.prepareStep()();
 
     const sameBody = prepareSolvePhysicalCompliantContacts(
       world,

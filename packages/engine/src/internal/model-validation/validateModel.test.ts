@@ -28,7 +28,7 @@ const VALID_MODEL: IAutoMovieModel = {
       name: "Body",
       geometry: {
         type: "primitive",
-        shape: { kind: "box", size: { x: 1, y: 1, z: 1 } },
+        shape: { type: "box", width: 1, height: 1, depth: 1 },
       },
       material: "matte",
       attachedBone: null,

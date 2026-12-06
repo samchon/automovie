@@ -58,6 +58,7 @@ describe("resolveCenterOfMass", (): void => {
       ],
       joints: [],
       materials: [],
+      provenance: "synthetic unit fixture",
     };
     const model = resolveCenterOfMass(skeleton, profile);
     assert.equal(model.mass, 5);

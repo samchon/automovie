@@ -25,6 +25,7 @@ const UPPER_RESOLVED: IAutoMovieResolvedBone = {
 const FIXED = distalTwistPrepare({
   effectorRest: IDENTITY,
   effectorBasis: BASIS,
+  effectorFrame: undefined,
 });
 const ABOUT_Z = prepareAxisAngle(BASIS.twist);
 
@@ -61,7 +62,7 @@ describe("prepareDistalTwistRange", (): void => {
     assert.equal(range.admits(-30), true);
     assert.equal(range.admits(90), false);
     assert.equal(range.admits(180), false);
-    assert.ok(range.breakpoints.length >= 2);
+    assert.ok(range.breaks.length >= 2);
   });
 
   test("returns null when the mid joint lacks a constraint, has immobile twist, or carries a swing-twist gate", (): void => {

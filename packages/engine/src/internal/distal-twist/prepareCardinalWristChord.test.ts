@@ -37,7 +37,7 @@ describe("prepareCardinalWristChord", (): void => {
   test("returns undefined for non-cardinal axes, explicit rotationOrder, or inverted intervals", (): void => {
     assert.equal(
       prepareCardinalWristChord(
-        { ...CARDINAL, rotationOrder: "zyx" },
+        { ...CARDINAL, rotationOrder: "flexion-abduction-twist" },
         { min: -30, max: 30 },
         { min: -20, max: 20 },
       ),

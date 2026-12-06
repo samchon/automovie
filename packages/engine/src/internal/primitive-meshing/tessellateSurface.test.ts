@@ -8,7 +8,7 @@ describe("tessellateSurface", (): void => {
     // A [0, 2] x [0, 2] footprint over a 3 x 3 lattice at spacing 1 m -> 4 clipped cells = 8 triangles, 9 vertices!
     const hill: IAutoMovieSurface = {
       id: "hill",
-      kind: "terrain",
+      kind: "floor",
       polygon: [
         { x: 0, y: 0, z: 0 },
         { x: 2, y: 0, z: 0 },

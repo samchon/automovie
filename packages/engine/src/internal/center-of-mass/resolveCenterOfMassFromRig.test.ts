@@ -54,6 +54,7 @@ const PROFILE: IAutoMoviePhysicalProfile = {
   ],
   joints: [],
   materials: [],
+  provenance: "synthetic unit fixture",
 };
 
 describe("resolveCenterOfMassFromRig", (): void => {

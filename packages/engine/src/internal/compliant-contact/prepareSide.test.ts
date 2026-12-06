@@ -37,8 +37,8 @@ describe("prepareSide", (): void => {
 
   test("falls back to the supplied witness points when features produce an empty patch", (): void => {
     const emptySide = prepareSide(
-      () => ({ vertices: [], planeNormal: null }),
-      () => ({ vertices: [], planeNormal: null }),
+      () => [],
+      () => [],
     );
     const poseA = { position: { x: 1, y: 0, z: 0 }, rotation: IDENTITY };
     const poseB = { position: { x: 3, y: 0, z: 0 }, rotation: IDENTITY };

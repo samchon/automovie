@@ -4,8 +4,8 @@ import type {
 } from "@automovie/interface";
 
 import { assert, describe, test } from "../../../../../test/src/support/unit";
-import { BONE_INDEX } from "../humanoid-rig/BONE_INDEX";
-import { BONE_NAMES } from "../humanoid-rig/BONE_NAMES";
+import { BONE_INDEX } from "../skeleton-bones/BONE_INDEX";
+import { BONE_NAMES } from "../skeleton-bones/BONE_NAMES";
 import { prepareMassModel } from "./prepareMassModel";
 
 const IDENTITY = { x: 0, y: 0, z: 0, w: 1 };

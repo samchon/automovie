@@ -19,7 +19,7 @@ describe("prepareEntityDraw", (): void => {
         {
           id: "leaf",
           name: null,
-          geometry: { type: "primitive", shape: { kind: "box", size: { x: 0.9, y: 2, z: 0.05 } } },
+          geometry: { type: "primitive", shape: { type: "box", width: 0.9, height: 2, depth: 0.05 } },
           material: null,
           attachedBone: null,
           transform: {

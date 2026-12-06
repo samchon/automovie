@@ -43,12 +43,18 @@ describe("singlePhysicalIcpPlannerSupport", () => {
     // Step length 0.3 * (1/3) + 0.025 = 0.125 clamps to the exit upper bound 0.08 m.
     assert.ok(Math.abs(plan.segments.world.finalCmp.x - 0.08) < 1e-12);
     assert.ok(Math.abs(plan.segments.world.finalCmp.z + 0.1) < 1e-12);
-    // Final landing corner lies midway between (0, -0.1) and (0.3, 0.1), i.e. (0.15, 0) at chicken = 0.5;
-    // backward exponential propagation over the 0.3 s exit half-swing shifts x toward 0.08:
-    // 0.08 + exp(-3 * 0.3) * (finalIcp.x - 0.08).
-    const finalIcp = plan.segments.world.finalIcp;
-    const cornerAfterSpline = 0.08 + Math.exp(-3 * 0.2) * (finalIcp.x - 0.08);
-    assert.ok(finalIcp.x > 0.08 && finalIcp.x <= 0.15 + 1e-12);
-    assert.ok(cornerAfterSpline > 0.08 && cornerAfterSpline < finalIcp.x);
+    // Final landing pivot lies midway between (0, -0.1) and (0.3, 0.1), i.e. (0.15, 0) at chicken = 0.5.
+    // Backward propagation over onExit = 0.3 + 0.125 = 0.425 s and forward divergence over
+    // endOfSpline - onInitial = 0.4 - 0.3 = 0.1 s yields the exact spline endpoint:
+    //   end = exit + exp(-omega * (0.425 - 0.1)) * (final - exit).
+    assert.ok(Math.abs(plan.segments.startOfSpline - 0.2) < 1e-12);
+    assert.ok(Math.abs(plan.segments.endOfSpline - 0.4) < 1e-12);
+    const expectedEndX: number = 0.08 + Math.exp(-3 * 0.325) * (0.15 - 0.08);
+    const expectedEndZ: number = -0.1 + Math.exp(-3 * 0.325) * (0 - -0.1);
+    assert.ok(Math.abs(plan.segments.world.end.position.x - expectedEndX) < 1e-12);
+    assert.ok(Math.abs(plan.segments.world.end.position.z - expectedEndZ) < 1e-12);
+    const expectedFinalCornerX: number = 0.08 + Math.exp(-3 * 0.425) * (0.15 - 0.08);
+    const expectedInitialIcpX: number = Math.exp(-3 * 0.3) * expectedFinalCornerX;
+    assert.ok(Math.abs(plan.segments.world.initialIcp.x - expectedInitialIcpX) < 1e-12);
   });
 });

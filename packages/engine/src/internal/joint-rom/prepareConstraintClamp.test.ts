@@ -1,7 +1,8 @@
 import type { IAutoMovieJointConstraint } from "@automovie/interface";
 
 import { assert, describe, test } from "../../../../../test/src/support/unit";
-import { constraintOfClamp } from "./constraintOfClamp";
+import { clampJointToSkeletonOwnsConstraint } from "./clampJointToSkeletonOwnsConstraint";
+import type { IClamp } from "./IClamp";
 import { prepareConstraintClamp } from "./prepareConstraintClamp";
 
 const CONSTRAINT: IAutoMovieJointConstraint = {
@@ -13,12 +14,13 @@ const CONSTRAINT: IAutoMovieJointConstraint = {
 describe("prepareConstraintClamp", (): void => {
   test("reads the rig frame once at preparation for a constrained joint and attaches the owned constraint", (): void => {
     let rigReads = 0;
-    const clamp = prepareConstraintClamp("neck", CONSTRAINT, () => {
+    const clamp: IClamp = prepareConstraintClamp("neck", CONSTRAINT, () => {
       rigReads += 1;
       return undefined;
     });
     assert.equal(rigReads, 1);
-    assert.equal(constraintOfClamp(clamp), CONSTRAINT);
+    assert.equal(clampJointToSkeletonOwnsConstraint(clamp, CONSTRAINT), true);
+    assert.equal(clamp.owned?.constraint, CONSTRAINT);
 
     assert.deepEqual(clamp({ bone: "neck", flexion: 60, abduction: -30, twist: 10 }), {
       bone: "neck",
@@ -32,12 +34,13 @@ describe("prepareConstraintClamp", (): void => {
 
   test("skips reading the rig frame and leaves poses untouched when constraint is null", (): void => {
     let rigReads = 0;
-    const clamp = prepareConstraintClamp("hips", null, () => {
+    const clamp: IClamp = prepareConstraintClamp("hips", null, () => {
       rigReads += 1;
       return undefined;
     });
     assert.equal(rigReads, 0);
-    assert.equal(constraintOfClamp(clamp), null);
+    assert.equal(clamp.owned?.producer, clamp);
+    assert.equal(clamp.owned?.constraint, null);
     const pose = { bone: "hips" as const, flexion: 120, abduction: -90, twist: 75 };
     assert.equal(clamp(pose), pose);
   });

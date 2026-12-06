@@ -18,7 +18,7 @@ describe("readHingeRange", (): void => {
     const range = readHingeRange(
       {
         chain,
-        restFrames: { leftLowerLeg: { flexion: { zero: 10, sign: -1 } } },
+        restFrames: { leftLowerLeg: { flexion: { neutral: 10, sign: -1 } } },
       },
       {
         lowerDomain: {

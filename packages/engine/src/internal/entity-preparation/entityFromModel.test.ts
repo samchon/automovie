@@ -14,9 +14,9 @@ describe("entityFromModel", (): void => {
       skeleton: null,
       materials: [],
       parts: [
-        { id: "frame", name: null, geometry: { type: "primitive", shape: { kind: "box", size: { x: 1, y: 1, z: 1 } } }, material: null, attachedBone: null, transform: null },
-        { id: "crank-arm", name: null, geometry: { type: "primitive", shape: { kind: "box", size: { x: 0.2, y: 0.05, z: 0.05 } } }, material: null, attachedBone: null, transform: null },
-        { id: "pedal-plate", name: null, geometry: { type: "primitive", shape: { kind: "box", size: { x: 0.1, y: 0.02, z: 0.1 } } }, material: null, attachedBone: null, transform: null },
+        { id: "frame", name: null, geometry: { type: "primitive", shape: { type: "box", width: 1, height: 1, depth: 1 } }, material: null, attachedBone: null, transform: null },
+        { id: "crank-arm", name: null, geometry: { type: "primitive", shape: { type: "box", width: 0.2, height: 0.05, depth: 0.05 } }, material: null, attachedBone: null, transform: null },
+        { id: "pedal-plate", name: null, geometry: { type: "primitive", shape: { type: "box", width: 0.1, height: 0.02, depth: 0.1 } }, material: null, attachedBone: null, transform: null },
       ],
       affordances: [
         {

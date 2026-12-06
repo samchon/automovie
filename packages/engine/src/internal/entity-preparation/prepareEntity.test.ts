@@ -40,7 +40,7 @@ describe("prepareEntity", (): void => {
         {
           id: "sole",
           link: "foot",
-          roles: ["foot"],
+          kind: "foot",
           chain: ["hip", "foot"],
           contact: { position: { x: 0, y: -0.2, z: 0 }, rotation: IDENTITY },
         },

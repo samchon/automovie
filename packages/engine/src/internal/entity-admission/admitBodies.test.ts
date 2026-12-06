@@ -1,5 +1,17 @@
+import type { IAutoMovieLinkBody } from "@automovie/interface";
+
 import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { admitBodies } from "./admitBodies";
+
+const makeBody = <Link extends string>(
+  link: Link,
+  parts: string[],
+): IAutoMovieLinkBody<Link> => ({
+  link,
+  body: { mass: 1, centerOfMass: null },
+  shapes: [],
+  parts,
+});
 
 describe("admitBodies", (): void => {
   const links = new Map([
@@ -10,8 +22,8 @@ describe("admitBodies", (): void => {
   test("admits disjoint part sets assigned to distinct known links", (): void => {
     admitBodies(
       [
-        { link: "base", parts: ["chassis", "foot"] },
-        { link: "arm", parts: ["boom"] },
+        makeBody("base", ["chassis", "foot"]),
+        makeBody("arm", ["boom"]),
       ],
       links,
     );
@@ -19,15 +31,15 @@ describe("admitBodies", (): void => {
 
   test("refuses an unknown link, duplicate bodies on one link, and a part shared across links", (): void => {
     assert.throws(
-      (): unknown => admitBodies([{ link: "missing" as "base", parts: ["p"] }], links),
+      (): unknown => admitBodies([makeBody("missing" as "base", ["p"])], links),
       /names no link missing/,
     );
     assert.throws(
       (): unknown =>
         admitBodies(
           [
-            { link: "base", parts: ["a"] },
-            { link: "base", parts: ["b"] },
+            makeBody("base", ["a"]),
+            makeBody("base", ["b"]),
           ],
           links,
         ),
@@ -37,8 +49,8 @@ describe("admitBodies", (): void => {
       (): unknown =>
         admitBodies(
           [
-            { link: "base", parts: ["shared"] },
-            { link: "arm", parts: ["shared"] },
+            makeBody("base", ["shared"]),
+            makeBody("arm", ["shared"]),
           ],
           links,
         ),

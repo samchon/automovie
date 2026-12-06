@@ -41,7 +41,7 @@ describe("prepareChainAlong", (): void => {
         }),
       },
       (t: number): number => 5 + t,
-      { rate: Math.PI / 2, offset: 0 },
+      (distance: number): number => 90 * distance,
       offsets,
       5,
     );
@@ -51,7 +51,9 @@ describe("prepareChainAlong", (): void => {
     assert.equal(frames.length, 2);
     assert.deepEqual(frames[0]!.position, { x: 0, y: 0, z: 6 });
     assert.deepEqual(frames[1]!.position, { x: 0, y: 0, z: 4 });
-    // At distance 4, roll angle = (pi/2)*4 = 2*pi -> half-angle pi -> rotation z=0, w=-1 (unit rotation).
+    // At distance 4, roll angle = 90 * 4 = 360 deg -> half-angle 180 deg -> rotation (0, 0, 0, -1) (unit rotation).
+    assert.ok(Math.abs(frames[1]!.rotation.z) <= 1e-12);
+    assert.ok(Math.abs(Math.abs(frames[1]!.rotation.w) - 1) <= 1e-12);
     assert.ok(Math.abs(Math.hypot(frames[1]!.rotation.x, frames[1]!.rotation.y, frames[1]!.rotation.z, frames[1]!.rotation.w) - 1) <= 1e-12);
 
     // Closed path reduces huge lap counts before subtracting link offsets.

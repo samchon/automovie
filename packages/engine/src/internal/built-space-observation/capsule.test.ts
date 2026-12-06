@@ -13,8 +13,8 @@ describe("capsule", (): void => {
       1,
     )!;
     assert.ok(collinear !== null);
-    assert.ok(Math.abs(collinear.start - 1) <= 1e-12);
-    assert.ok(Math.abs(collinear.end - 6) <= 1e-12);
+    assert.ok(Math.abs(collinear.lo - 1) <= 1e-12);
+    assert.ok(Math.abs(collinear.hi - 6) <= 1e-12);
 
     // Perpendicular crossing across segment (3, 0, -2) -> (3, 0, 2) with radius 0.5 enters at t = 2.5 and exits at t = 3.5!
     const crossing = capsule(
@@ -25,8 +25,8 @@ describe("capsule", (): void => {
       0.5,
     )!;
     assert.ok(crossing !== null);
-    assert.ok(Math.abs(crossing.start - 2.5) <= 1e-12);
-    assert.ok(Math.abs(crossing.end - 3.5) <= 1e-12);
+    assert.ok(Math.abs(crossing.lo - 2.5) <= 1e-12);
+    assert.ok(Math.abs(crossing.hi - 3.5) <= 1e-12);
 
     // Parallel ray 2 m offset from segment with radius 1 never enters the capsule.
     assert.equal(

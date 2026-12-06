@@ -55,7 +55,7 @@ describe("prepareFlight", (): void => {
       legs: [{ type: "climb", length: 10, angle: 0, speed: 50 }],
     });
     assert.equal(tooFast.success, false);
-    if (!tooFast.success) assert.equal(tooFast.kind, "speed");
+    if (!tooFast.success) assert.equal(tooFast.type, "speed");
 
     const overBank = prepareFlight({
       start: START,
@@ -65,6 +65,6 @@ describe("prepareFlight", (): void => {
       legs: [{ type: "turn", radius: 20, angle: 90, speed: 20 }],
     });
     assert.equal(overBank.success, false);
-    if (!overBank.success) assert.equal(overBank.kind, "bank");
+    if (!overBank.success) assert.equal(overBank.type, "bank");
   });
 });

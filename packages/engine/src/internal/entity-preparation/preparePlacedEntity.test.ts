@@ -18,7 +18,7 @@ const SLIDER_PROP: IAutoMovieModel = {
     {
       id: "shell",
       name: null,
-      geometry: { type: "primitive", shape: { kind: "box", size: { x: 1, y: 1, z: 1 } } },
+      geometry: { type: "primitive", shape: { type: "box", width: 1, height: 1, depth: 1 } },
       material: null,
       attachedBone: null,
       transform: null,
@@ -26,7 +26,7 @@ const SLIDER_PROP: IAutoMovieModel = {
     {
       id: "drawer-box",
       name: null,
-      geometry: { type: "primitive", shape: { kind: "box", size: { x: 0.8, y: 0.2, z: 0.5 } } },
+      geometry: { type: "primitive", shape: { type: "box", width: 0.8, height: 0.2, depth: 0.5 } },
       material: null,
       attachedBone: null,
       transform: { translation: { x: 0, y: 0.5, z: 0 }, rotation: IDENTITY, scale: { x: 1, y: 1, z: 1 } },
@@ -63,7 +63,7 @@ describe("preparePlacedEntity, prepareEntity, and prepareEntityDraw", (): void =
     assert.deepEqual(posed.links.drawer.position, { x: 10.3, y: 0.5, z: 0 });
     assert.deepEqual(posed.sites.drawer.position, { x: 10.3, y: 0.5, z: 0 });
 
-    const onlyRoot = prepared.links(["root"])({
+    const onlyRoot = prepared.links!(["root"])({
       root: { position: { x: 2, y: 0, z: 0 }, rotation: IDENTITY },
       links: {},
       travels: { drawer: 0.3 },

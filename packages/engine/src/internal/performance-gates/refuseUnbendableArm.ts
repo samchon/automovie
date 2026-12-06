@@ -11,7 +11,7 @@ import { describeInvalidValue } from "../validation-diagnostics/describeInvalidV
  * Refuse an arm verb asked of a rig whose elbow cannot bend that arm.
  */
 export function refuseUnbendableArm(
-  context: IAutoMovieEnginePerformShotGateContext,
+  context: Pick<IAutoMovieEnginePerformShotGateContext, "skeleton" | "out">,
   side: "left" | "right",
   path: string,
   performers: readonly string[],

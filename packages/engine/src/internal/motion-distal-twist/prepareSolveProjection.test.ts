@@ -38,8 +38,10 @@ describe("prepareSolveProjection", (): void => {
     lower: "leftLowerArm" as const,
     effector: "leftHand" as const,
     lowerBasis: BASIS,
+    lowerFrame: undefined,
     effectorRest: IDENTITY,
     effectorBasis: BASIS,
+    effectorFrame: undefined,
     skeleton: SKELETON,
   };
 

@@ -8,7 +8,7 @@ const IDENTITY = { x: 0, y: 0, z: 0, w: 1 };
 const makeSite = (
   id: "grip" | "seat",
   link: "base" | "arm",
-  affordanceId: string = id,
+  affordanceId: "grip" | "seat" = id,
 ): IAutoMovieSite<"base" | "arm", "grip" | "seat"> => ({
   id,
   link,
@@ -49,8 +49,8 @@ describe("admitSites", (): void => {
       /Site seat repeats/,
     );
     assert.throws(
-      (): unknown => admitSites([makeSite("seat", "base", "wrong")], links),
-      /Site seat carries affordance wrong/,
+      (): unknown => admitSites([makeSite("seat", "base", "grip")], links),
+      /Site seat carries affordance grip/,
     );
   });
 });

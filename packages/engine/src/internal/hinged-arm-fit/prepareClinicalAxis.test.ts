@@ -12,9 +12,9 @@ const BASIS: IAutoMovieJointAxes = {
 describe("prepareClinicalAxis", (): void => {
   test("reads, immutably updates, selects basis directions, and maps clinical/rig angles for each axis", (): void => {
     const frame = {
-      flexion: { zero: 10, sign: -1 as const },
-      abduction: { zero: -5, sign: 1 as const },
-      twist: { zero: 0, sign: 1 as const },
+      flexion: { neutral: 10, sign: -1 as const },
+      abduction: { neutral: -5, sign: 1 as const },
+      twist: { neutral: 0, sign: 1 as const },
     };
     const joint = { bone: "leftUpperArm" as const, flexion: 20, abduction: -15, twist: 30 };
 
@@ -25,8 +25,9 @@ describe("prepareClinicalAxis", (): void => {
     assert.notEqual(movedFlex, joint);
     assert.equal(movedFlex.flexion, 45);
     assert.equal(movedFlex.abduction, -15);
-    // toRig(20) = -1 * (20 - 10) = -10, and toClinical(-10) = 20.
-    assert.equal(flex.toClinical(flex.toRig(20)), 20);
+    // rig(20) = -1 * (20 - 10) = -10, and clinical(-10) = 20.
+    assert.equal(flex.rig(20), -10);
+    assert.equal(flex.clinical(flex.rig(20)!), 20);
 
     const abd = prepareClinicalAxis(frame, "abduction");
     assert.equal(abd.read(joint), -15);
