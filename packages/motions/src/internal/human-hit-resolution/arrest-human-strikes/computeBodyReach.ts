@@ -31,7 +31,7 @@ export function computeBodyReach(body: IAutoMovieMotionHumanBody): number {
       return 0;
     }
     const own: number = AutoMovieEngineVector3.length(
-      bone.restTransform.translation,
+      bone.rest.translation,
     );
     const parentLength: number =
       bone.parent === null

@@ -8,6 +8,7 @@ import type {
 
 import { prepareReadHumanDisplay } from "../../frame-composition/prepareReadHumanDisplay";
 import type { IHumanFramePerson } from "../../frame-composition/IHumanFramePerson";
+import type { IHumanFrameSegment } from "../../frame-composition/IHumanFrameSegment";
 import { encloseCurveRange } from "./encloseCurveRange";
 
 const ROOT_CHANNEL: readonly ["root"] = ["root"];
@@ -45,13 +46,26 @@ export function prepareBodyBounds(
     ready: person.ready,
     segments,
   };
+  const transitions: ReadonlyMap<
+    IHumanFrameSegment,
+    IAutoMovieMotionHumanSegment.ITransition
+  > = new Map(
+    segments.flatMap(
+      (
+        segment: IAutoMovieMotionHumanSegment,
+      ): [IHumanFrameSegment, IAutoMovieMotionHumanSegment.ITransition][] =>
+        segment.transition === undefined
+          ? []
+          : [[segment, segment.transition]],
+    ),
+  );
   const rootAt: (t: number) => IAutoMovieVector3 | undefined =
     prepareReadHumanDisplay<IAutoMovieVector3 | undefined>(
       displayPerson,
       (time, segment): IAutoMovieVector3 | undefined => {
         if (segment === undefined) return person.initial.root;
         const transition: IAutoMovieMotionHumanSegment.ITransition | undefined =
-          segment.transition;
+          transitions.get(segment);
         if (
           transition !== undefined &&
           transition.offset !== undefined &&
