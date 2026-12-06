@@ -1,10 +1,15 @@
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
+  IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanSegment,
   IAutoMoviePose,
+  IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
+  IAutoMovieResolvedBones,
+  IAutoMovieSkeletonPoseResolution,
   IAutoMovieTransform,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { findHumanPersonSlot } from "../../action-placement";
@@ -18,7 +23,6 @@ import type { IPackedHumanDisplayDemand } from "./IPackedHumanDisplayDemand";
 import type { IPackedHumanDisplayTrack } from "./IPackedHumanDisplayTrack";
 import { PACKED_HUMAN_DISPLAY_STRIDE } from "./PACKED_HUMAN_DISPLAY_STRIDE";
 import type { Show } from "./Show";
-import type { IPackedSample } from "./prepare-packed-human-display/IPackedSample";
 
 /**
  * Prepare each demanded performer's display rows once into flat typed arrays
@@ -38,7 +42,7 @@ export function preparePackedHumanDisplay(
   demand: IPackedHumanDisplayDemand,
   show: (subject: string) => Show | undefined = () => undefined,
 ): IPackedHumanDisplay {
-  const { rate, start, frames, duration } = demand;
+  const { rate, start, frames, duration }: IPackedHumanDisplayDemand = demand;
   const offsets: readonly number[] =
     demand.offsets === undefined || demand.offsets.length === 0
       ? [0]
@@ -58,6 +62,34 @@ export function preparePackedHumanDisplay(
   }
   const tracks: IPackedHumanDisplayTrack[] = [];
   let bytes: number = 0;
+  // Share prepared bone readers across performers sharing the same body and
+  // bone order within this single preparation call.
+  const boneResolvers: Map<
+    IAutoMovieMotionHumanBody,
+    Map<string, IHumanPoseBones>
+  > = new Map();
+  const scratchPos: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+  const scratchRot: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
+
+  function resolverFor(
+    body: IAutoMovieMotionHumanBody,
+    order: readonly AutoMovieHumanoidBone[],
+  ): IHumanPoseBones {
+    let byOrder: Map<string, IHumanPoseBones> | undefined =
+      boneResolvers.get(body);
+    if (byOrder === undefined) {
+      byOrder = new Map();
+      boneResolvers.set(body, byOrder);
+    }
+    const key: string = order.join(",");
+    let resolver: IHumanPoseBones | undefined = byOrder.get(key);
+    if (resolver === undefined) {
+      resolver = preparePoseBones(body, order);
+      byOrder.set(key, resolver);
+    }
+    return resolver;
+  }
+
   for (const row of demand.people) {
     const slot: number = findHumanPersonSlot(self, row.subject);
     if (slot < 0)
@@ -70,81 +102,128 @@ export function preparePackedHumanDisplay(
         ),
       );
     const person: IAutoMovieMotionHumanSegment.IPerson = self.people[slot]!;
-    const { body } = person.performer;
+    const { body }: IAutoMovieMotionHumanSegment.IPerson["performer"] =
+      person.performer;
     const order: readonly AutoMovieHumanoidBone[] = [...row.order];
-    const boneIndices: readonly number[] = order.map(
-      (bone: AutoMovieHumanoidBone): number => AutoMovieEngineBoneIndex[bone],
-    );
-    const resolveBones: IHumanPoseBones = preparePoseBones(body, order);
+    const orderLength: number = order.length;
+    const rowsPerSample: number = orderLength + 1;
+    const sampleStride: number = rowsPerSample * PACKED_HUMAN_DISPLAY_STRIDE;
+    const useDirectReading: boolean = orderLength >= 24;
+    const boneIndices: Int32Array = new Int32Array(orderLength);
+    for (let b: number = 0; b < orderLength; ++b)
+      boneIndices[b] = AutoMovieEngineBoneIndex[order[b]!];
+    const resolveBones: IHumanPoseBones | undefined = useDirectReading
+      ? undefined
+      : resolverFor(body, order);
+    const poseResolution: IAutoMovieSkeletonPoseResolution.IRig =
+      body.poseResolution;
+    let readingRows: Int32Array | undefined;
+
+    function packPoseInto(
+      pose: IAutoMoviePose,
+      target: Float64Array | Float32Array,
+      sampleBase: number,
+    ): void {
+      if (useDirectReading) {
+        const reading: IAutoMovieSkeletonPoseResolution.IReading =
+          poseResolution.read(pose);
+        if (readingRows === undefined) {
+          readingRows = new Int32Array(orderLength);
+          for (let b: number = 0; b < orderLength; ++b)
+            readingRows[b] = reading.index(order[b]!);
+        }
+        for (let b: number = 0; b < orderLength; ++b) {
+          const rowIndex: number = readingRows[b]!;
+          if (rowIndex < 0) continue;
+          reading.position(rowIndex, scratchPos);
+          reading.rotation(rowIndex, scratchRot);
+          const base: number = sampleBase + b * PACKED_HUMAN_DISPLAY_STRIDE;
+          target[base] = scratchPos.x;
+          target[base + 1] = scratchPos.y;
+          target[base + 2] = scratchPos.z;
+          target[base + 3] = 0;
+          target[base + 4] = scratchRot.x;
+          target[base + 5] = scratchRot.y;
+          target[base + 6] = scratchRot.z;
+          target[base + 7] = scratchRot.w;
+        }
+      } else {
+        const bones: IAutoMovieResolvedBones = resolveBones!(pose);
+        for (let b: number = 0; b < orderLength; ++b) {
+          const bone: IAutoMovieResolvedBone | undefined =
+            bones[boneIndices[b]!];
+          if (bone === undefined) continue;
+          const base: number = sampleBase + b * PACKED_HUMAN_DISPLAY_STRIDE;
+          target[base] = bone.worldPosition.x;
+          target[base + 1] = bone.worldPosition.y;
+          target[base + 2] = bone.worldPosition.z;
+          target[base + 3] = 0;
+          target[base + 4] = bone.worldRotation.x;
+          target[base + 5] = bone.worldRotation.y;
+          target[base + 6] = bone.worldRotation.z;
+          target[base + 7] = bone.worldRotation.w;
+        }
+      }
+      const rootBase: number =
+        sampleBase + orderLength * PACKED_HUMAN_DISPLAY_STRIDE;
+      const root: IAutoMovieTransform | null = pose.root;
+      const compression: number = pose.compression ?? 0;
+      if (root !== null) {
+        target[rootBase] = root.translation.x;
+        target[rootBase + 1] = root.translation.y;
+        target[rootBase + 2] = root.translation.z;
+        target[rootBase + 3] = compression;
+        target[rootBase + 4] = root.rotation.x;
+        target[rootBase + 5] = root.rotation.y;
+        target[rootBase + 6] = root.rotation.z;
+        target[rootBase + 7] = root.rotation.w;
+      } else {
+        target[rootBase + 3] = compression;
+        target[rootBase + 7] = 1;
+      }
+    }
+
     const apply: Show | undefined = show(row.subject);
-    const readSample: (t: number) => IPackedSample =
-      apply === undefined
-        ? prepareReadAuthoredHumanDisplay<IPackedSample>(
-            person,
-            order,
-            (pose: IAutoMoviePose): IPackedSample => ({
-              root: pose.root,
-              compression: pose.compression ?? 0,
-              bones: resolveBones(pose),
-            }),
-            (sample: IPackedSample): IPackedSample => sample,
-          )
-        : ((): ((t: number) => IPackedSample) => {
-            const readBaked: (t: number) => IAutoMoviePose =
-              prepareReadAuthoredHumanDisplay<IAutoMoviePose>(
-                person,
-                undefined,
-                (pose: IAutoMoviePose): IAutoMoviePose => pose,
-                (pose: IAutoMoviePose): IAutoMoviePose => pose,
-              );
-            return (t: number): IPackedSample => {
-              const pose: IAutoMoviePose = apply(t, readBaked(t));
-              return {
-                root: pose.root,
-                compression: pose.compression ?? 0,
-                bones: resolveBones(pose),
-              };
-            };
-          })();
-    const rowsPerSample: number = order.length + 1;
-    const length: number =
-      totalInstants * rowsPerSample * PACKED_HUMAN_DISPLAY_STRIDE;
+    const length: number = totalInstants * sampleStride;
     const values: Float64Array | Float32Array = float32
       ? new Float32Array(length)
       : new Float64Array(length);
-    for (let sampleIdx: number = 0; sampleIdx < totalInstants; ++sampleIdx) {
-      const sample: IPackedSample = readSample(instants[sampleIdx]!);
-      const sampleBase: number =
-        sampleIdx * rowsPerSample * PACKED_HUMAN_DISPLAY_STRIDE;
-      for (let b: number = 0; b < order.length; ++b) {
-        const bone: IAutoMovieResolvedBone | undefined =
-          sample.bones[boneIndices[b]!];
-        if (bone === undefined) continue;
-        const base: number = sampleBase + b * PACKED_HUMAN_DISPLAY_STRIDE;
-        values[base] = bone.worldPosition.x;
-        values[base + 1] = bone.worldPosition.y;
-        values[base + 2] = bone.worldPosition.z;
-        values[base + 3] = 0;
-        values[base + 4] = bone.worldRotation.x;
-        values[base + 5] = bone.worldRotation.y;
-        values[base + 6] = bone.worldRotation.z;
-        values[base + 7] = bone.worldRotation.w;
+    if (apply === undefined) {
+      const readPacked: (t: number) => Float64Array | Float32Array =
+        prepareReadAuthoredHumanDisplay<Float64Array | Float32Array>(
+          person,
+          order,
+          (pose: IAutoMoviePose): Float64Array | Float32Array => {
+            const packedRow: Float64Array | Float32Array = float32
+              ? new Float32Array(sampleStride)
+              : new Float64Array(sampleStride);
+            packPoseInto(pose, packedRow, 0);
+            return packedRow;
+          },
+          (packedRow: Float64Array | Float32Array): Float64Array | Float32Array =>
+            packedRow,
+        );
+      for (let sampleIdx: number = 0; sampleIdx < totalInstants; ++sampleIdx) {
+        values.set(
+          readPacked(instants[sampleIdx]!),
+          sampleIdx * sampleStride,
+        );
       }
-      const rootBase: number =
-        sampleBase + order.length * PACKED_HUMAN_DISPLAY_STRIDE;
-      const root: IAutoMovieTransform | null = sample.root;
-      if (root !== null) {
-        values[rootBase] = root.translation.x;
-        values[rootBase + 1] = root.translation.y;
-        values[rootBase + 2] = root.translation.z;
-        values[rootBase + 3] = sample.compression;
-        values[rootBase + 4] = root.rotation.x;
-        values[rootBase + 5] = root.rotation.y;
-        values[rootBase + 6] = root.rotation.z;
-        values[rootBase + 7] = root.rotation.w;
-      } else {
-        values[rootBase + 3] = sample.compression;
-        values[rootBase + 7] = 1;
+    } else {
+      const readBaked: (t: number) => IAutoMoviePose =
+        prepareReadAuthoredHumanDisplay<IAutoMoviePose>(
+          person,
+          undefined,
+          (pose: IAutoMoviePose): IAutoMoviePose => pose,
+          (pose: IAutoMoviePose): IAutoMoviePose => pose,
+        );
+      for (let sampleIdx: number = 0; sampleIdx < totalInstants; ++sampleIdx) {
+        const instant: number = instants[sampleIdx]!;
+        packPoseInto(
+          apply(instant, readBaked(instant)),
+          values,
+          sampleIdx * sampleStride,
+        );
       }
     }
     bytes += values.byteLength;

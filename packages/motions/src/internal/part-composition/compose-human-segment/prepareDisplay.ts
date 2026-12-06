@@ -93,8 +93,7 @@ export function prepareDisplay(
   const admitCarry: CarryAdmission = prepareCarryAdmission(body, person.holds);
   const posed: ReturnType<typeof preparePosedHumanFrame> =
     preparePosedHumanFrame(body);
-  const bear: ReturnType<typeof prepareBearPreparedToes> =
-    prepareBearPreparedToes(body);
+  let bear: ReturnType<typeof prepareBearPreparedToes> | undefined;
   const plant: ReturnType<typeof preparePlantPreparedPosture> =
     preparePlantPreparedPosture(body, refit);
   const holding: boolean = person.holds.length !== 0;
@@ -213,43 +212,68 @@ export function prepareDisplay(
             return { posture, fits: { leaf: [], carried: {} } };
           }
           const built: ILaid = laid(t, near, entering);
-          const { carried, contacts } = built;
-          let { posture } = built;
+          const { carried, contacts }: ILaid = built;
+          let { posture }: ILaid = built;
 
           // The fits of the goals displayed, which a later stage's limb is
           // placed at: never swept or refined afresh, so every reader of the
           // second reads one placement. A read that continues another second
           // continues that.
-          const own: readonly IPreparedPostureClosed[] = built.closed.filter(
-            ({ slot }: IPreparedPostureClosed): boolean => slot < slots,
-          );
+          const closedList: readonly IPreparedPostureClosed[] = built.closed;
+          const closedCount: number = closedList.length;
+          let allOwn: boolean = true;
           const shown: Partial<
             Record<AutoMovieHumanLimb, IAutoMovieSwivelSeed | null>
           > = {};
-          for (const closed of built.closed) Object.assign(shown, closed.seeds);
+          for (let i: number = 0; i < closedCount; ++i) {
+            const closed: IPreparedPostureClosed = closedList[i]!;
+            if (closed.slot >= slots) allOwn = false;
+            Object.assign(shown, closed.seeds);
+          }
+          let own: readonly IPreparedPostureClosed[];
+          if (allOwn) {
+            own = closedList;
+          } else {
+            const filtered: IPreparedPostureClosed[] = [];
+            for (let i: number = 0; i < closedCount; ++i) {
+              const closed: IPreparedPostureClosed = closedList[i]!;
+              if (closed.slot < slots) filtered.push(closed);
+            }
+            own = filtered;
+          }
 
           // A carried hand no overlay drives keeps its goal as a planted one,
           // so the transition's offset never moves what it holds.
-          const extra: IAutoMovieMotionHumanPosture["limbs"] = { ...contacts };
-          for (const held of carried) {
-            if (
-              held.carry === undefined ||
-              overlays.some(
-                ({ drives, runs }: IDisplayOverlay): boolean =>
-                  drives[held.side] && runs(t, entering),
-              )
-            )
-              continue;
+          const hasContacts: boolean = !none(contacts);
+          const extra: IAutoMovieMotionHumanPosture["limbs"] = hasContacts
+            ? { ...contacts }
+            : {};
+          let added: boolean = hasContacts;
+          for (let i: number = 0; i < carried.length; ++i) {
+            const held: IAutoMovieMotionHumanSegment.IHeld = carried[i]!;
+            if (held.carry === undefined) continue;
+            let driven: boolean = false;
+            for (let o: number = 0; o < overlays.length; ++o) {
+              const overlay: IDisplayOverlay = overlays[o]!;
+              if (overlay.drives[held.side] && overlay.runs(t, entering)) {
+                driven = true;
+                break;
+              }
+            }
+            if (driven) continue;
             extra[ARM[held.side]] = humanCarriedGoal(held.carry);
+            added = true;
           }
 
           // A stopped weapon's limb holds its contact.
           const stopped: Partial<
             Record<AutoMovieHumanLimb, IAutoMovieSwivelSeed | null>
           > = {};
-          for (const stop of stops) {
+          for (let i: number = 0; i < stops.length; ++i) {
+            const stop: ISegment["stops"][number] = stops[i]!;
             if (t <= stop.time) continue;
             extra[stop.limb] = stop.goal;
+            added = true;
             const fitted: IAutoMovieSeededChainFit = single[stop.limb](
               posed(posture),
               stop.goal,
@@ -262,10 +286,12 @@ export function prepareDisplay(
             stopped[stop.limb] = fitted.seed;
             posture = written(posture, fitted.pose);
           }
-          const plants: IAutoMovieMotionHumanPosture["limbs"] = {
-            ...plantedOf(own),
-            ...extra,
-          };
+          const plants: IAutoMovieMotionHumanPosture["limbs"] =
+            own.length === 0
+              ? extra
+              : added
+                ? { ...plantedOf(own), ...extra }
+                : plantedOf(own);
           if (moved) {
             const before: IAutoMoviePose = posed(posture);
             if (readFootPlant !== undefined)
@@ -288,8 +314,10 @@ export function prepareDisplay(
                 if (goal !== undefined) {
                   extra[limb] = goal;
                   plants[limb] = goal;
+                  added = true;
                 }
               }
+            bear ??= prepareBearPreparedToes(body);
             // The offset pose is clamped first and the planted limbs placed
             // last, so no later step moves a plant.
             posture = plant(
@@ -305,53 +333,90 @@ export function prepareDisplay(
               false,
             ).posture;
           }
-          const from: Pick<IPreparedPostureClosed, "near"> =
+          const plain: boolean =
+            unoverlaid && carried.length === 0 && !added && !moved;
+          let whole: boolean = true;
+          let bare: boolean = true;
+          for (let i: number = 0; i < own.length; ++i) {
+            const closed: IPreparedPostureClosed = own[i]!;
+            if (closed.weight !== 1) whole = false;
+            if (!closed.bare) bare = false;
+          }
+          const plantedNear:
+            | IAutoMovieMotionHumanResolveHumanPosture.INear
+            | undefined =
             near === undefined
-              ? {}
-              : { near: continued(near.fits.planted, near.tolerance) };
-          const whole: boolean = own.every(
-            ({ weight }: IPreparedPostureClosed): boolean => weight === 1,
-          );
-          const added: boolean = !none(extra);
-          const bare: boolean = own.every(
-            (closed: IPreparedPostureClosed): boolean => closed.bare,
-          );
-          const last: ReturnType<typeof plant> = plant(
-            posture,
-            whole
-              ? [
-                  {
+              ? undefined
+              : continued(near.fits.planted, near.tolerance);
+          let closedArg: readonly IPreparedPostureClosed[];
+          if (own.length === 0 && !added && closedCount === 0) {
+            closedArg = [];
+          } else if (whole) {
+            closedArg = [
+              plantedNear === undefined
+                ? {
                     slot: 0,
                     goals: {},
                     plants,
                     seeds: shown,
                     bare,
                     weight: 1,
-                    ...from,
+                  }
+                : {
+                    slot: 0,
+                    goals: {},
+                    plants,
+                    seeds: shown,
+                    bare,
+                    weight: 1,
+                    near: plantedNear,
                   },
-                ]
-              : [
-                  ...own.map(
-                    (closed: IPreparedPostureClosed): IPreparedPostureClosed => ({
+            ];
+          } else {
+            const list: IPreparedPostureClosed[] =
+              new Array<IPreparedPostureClosed>(own.length + 1);
+            for (let i: number = 0; i < own.length; ++i) {
+              const closed: IPreparedPostureClosed = own[i]!;
+              list[i] =
+                plantedNear === undefined
+                  ? {
                       ...closed,
                       plants: omitted(closed.plants, extra),
-                      ...from,
-                    }),
-                  ),
-                  {
+                    }
+                  : {
+                      ...closed,
+                      plants: omitted(closed.plants, extra),
+                      near: plantedNear,
+                    };
+            }
+            list[own.length] =
+              plantedNear === undefined
+                ? {
                     slot: 0,
                     goals: {},
                     plants: extra,
                     seeds: shown,
                     bare,
                     weight: 1,
-                    ...from,
-                  },
-                ],
-            unoverlaid && carried.length === 0 && !added && !moved,
+                  }
+                : {
+                    slot: 0,
+                    goals: {},
+                    plants: extra,
+                    seeds: shown,
+                    bare,
+                    weight: 1,
+                    near: plantedNear,
+                  };
+            closedArg = list;
+          }
+          const last: ReturnType<typeof plant> = plant(
+            posture,
+            closedArg,
+            plain,
           );
           return {
-            posture: write?.(t, last.posture) ?? last.posture,
+            posture: write === undefined ? last.posture : write(t, last.posture),
             fits: {
               ...built.fits,
               contact: built.contact,

@@ -81,29 +81,53 @@ export function prepareLeaf(
       t,
       evaluated.posture,
     );
-    const own: readonly IAutoMovieMotionHumanSegment.IHeld[] = carried.filter(
-      ({ side }: IAutoMovieMotionHumanSegment.IHeld): boolean => free[side],
-    );
+    const closedCount: number = evaluated.closed.length;
+    const leaf: (IAutoMovieMotionHumanComposed.Seeds | undefined)[] = [];
+    for (let i: number = 0; i < closedCount; ++i) {
+      const closed: IPreparedPostureClosed = evaluated.closed[i]!;
+      leaf[closed.slot] = closed.seeds;
+    }
+    if (carried.length === 0)
+      return {
+        posture: laid,
+        closed: evaluated.closed,
+        contacts: {},
+        fits: {
+          leaf,
+          carried: {},
+        },
+      };
+    const own: IAutoMovieMotionHumanSegment.IHeld[] = [];
+    for (let i: number = 0; i < carried.length; ++i) {
+      const held: IAutoMovieMotionHumanSegment.IHeld = carried[i]!;
+      if (free[held.side]) own.push(held);
+    }
+    if (own.length === 0)
+      return {
+        posture: laid,
+        closed: evaluated.closed,
+        contacts: {},
+        fits: {
+          leaf,
+          carried: {},
+        },
+      };
+    const joints: IAutoMovieMotionHumanPosture["joints"] = { ...laid.joints };
+    for (let i: number = 0; i < own.length; ++i) {
+      const { fingers, carry }: IAutoMovieMotionHumanSegment.IHeld = own[i]!;
+      Object.assign(joints, fingers);
+      if (carry?.digits !== undefined) Object.assign(joints, carry.digits);
+    }
     let posture: IAutoMovieMotionHumanPosture = {
       ...laid,
       // A carrying hand keeps the grasp it took hold with.
-      joints: Object.assign(
-        { ...laid.joints },
-        ...own.map(
-          ({
-            fingers,
-            carry,
-          }: IAutoMovieMotionHumanSegment.IHeld): IAutoMovieMotionHumanPosture["joints"] => ({
-            ...fingers,
-            ...carry?.digits,
-          }),
-        ),
-      ),
+      joints,
     };
     const seeds: Partial<
       Record<AutoMovieHumanLimb, IAutoMovieSwivelSeed | null>
     > = {};
-    for (const { side, carry } of own) {
+    for (let i: number = 0; i < own.length; ++i) {
+      const { side, carry }: IAutoMovieMotionHumanSegment.IHeld = own[i]!;
       if (carry === undefined) continue;
       const limb: AutoMovieHumanLimb = ARM[side];
       const fitted: IAutoMovieSeededChainFit = single[limb](
@@ -126,16 +150,7 @@ export function prepareLeaf(
       closed: evaluated.closed,
       contacts: {},
       fits: {
-        leaf: evaluated.closed.reduce<
-          (IAutoMovieMotionHumanComposed.Seeds | undefined)[]
-        >(
-          (
-            list: (IAutoMovieMotionHumanComposed.Seeds | undefined)[],
-            closed: IPreparedPostureClosed,
-          ): (IAutoMovieMotionHumanComposed.Seeds | undefined)[] =>
-            Object.assign([...list], { [closed.slot]: closed.seeds }),
-          [],
-        ),
+        leaf,
         carried: seeds,
       },
     };

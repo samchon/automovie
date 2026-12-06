@@ -23,6 +23,8 @@ export function prepareCarryAdmission(
     carry?: Pick<IAutoMovieMotionHumanSegment.ICarry, "frame">;
   }[],
 ): CarryAdmission {
+  if (holds.length === 0)
+    return (): void => undefined;
   // The distinct frames each hand carries on, then one reader per frame.
   function demanded(
     side: AutoMovieHumanSide,
