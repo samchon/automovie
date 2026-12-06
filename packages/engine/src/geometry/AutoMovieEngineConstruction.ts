@@ -707,16 +707,25 @@ export namespace AutoMovieEngineConstruction {
    * triangulation (Lawson 1977, Software for C1 surface interpolation) and of
    * Guibas and Stolfi's InsertSite (1985, ACM Transactions on Graphics 4(2));
    * de Berg et al. (2008, Computational Geometry, section 9.3) state the same
-   * two cases. The Delaunay property is restored afterwards by the planner's
-   * flips (`legalizeSolidMesh`), not here.
+   * two cases. The Delaunay property in the face's metric is restored
+   * afterwards by the planner's flips (`legalizeSolidMesh`).
    *
    * Each new triangle is a containing triangle's side and the point, so its
-   * orientation is that side's nonzero location sign. When one has no
-   * represented strict centroid, a cavity may absorb adjacent triangles across
-   * unconstrained sides to make a strict fan. If it reaches an authored
-   * constraint, an open boundary or an original point it would remove, the
-   * exact split stands and the planner reads membership from its
-   * constraint-bounded region (regionSolidMesh).
+   * orientation is that side's nonzero location sign. The split is widened to
+   * Bowyer and Watson's cavity (Bowyer 1981, Computing Dirichlet tessellations;
+   * Watson 1981, Computing the n-dimensional Delaunay tessellation): across
+   * each unconstrained side whose neighbour holds the point strictly inside its
+   * circumcircle, and across each side whose fan triangle would have no
+   * represented strict centroid, and the point is joined to the cavity's rim.
+   * A residual grid point can lie on a boundary ear's long diagonal up to the
+   * rounding of its chart, strictly inside by the exact sign; split alone, it
+   * left a triangle of three collinear grid points, and a second such point
+   * across the diagonal made a collinear quadrilateral no flip could open, two
+   * slivers that turned over on the skin (the nose under the -Z nostril). If a
+   * thin split's cavity reaches an authored constraint, an open boundary or an
+   * original point it would remove, the exact split stands and the planner
+   * reads membership from its constraint-bounded region (regionSolidMesh); a
+   * strict split stands wherever its cavity cannot be represented.
    *
    * An exact predicate is consistent only on one fixed set of represented
    * coordinates (Shewchuk 1997, Adaptive precision floating-point arithmetic

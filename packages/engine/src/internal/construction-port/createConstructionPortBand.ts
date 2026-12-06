@@ -20,6 +20,7 @@ import { constructionPortBandScale } from "./constructionPortBandScale";
 import { constructionPortBandSide } from "./constructionPortBandSide";
 import { constructionPortBandSigma } from "./constructionPortBandSigma";
 import { createConstructionPortBandWeigh } from "./createConstructionPortBandWeigh";
+import { crossConstructionPortSpeed } from "./crossConstructionPortSpeed";
 import { periodicConstructionPortField } from "./periodicConstructionPortField";
 import { invertConstructionRailPhase } from "../solid-construction/invertConstructionRailPhase";
 
@@ -71,12 +72,10 @@ export function createConstructionPortBand(
     starts.push((field[k]! * chord) / speed);
     ends.push((field[k]! * chord) / AutoMovieEngineSolidVector.norm(far.u));
   }
-  const ga: IAutoMovieConstructionPortField.IField = periodicConstructionPortField(
-    starts,
-  );
-  const gb: IAutoMovieConstructionPortField.IField = periodicConstructionPortField(
-    ends,
-  );
+  const ga: IAutoMovieConstructionPortField.IField =
+    crossConstructionPortSpeed(starts);
+  const gb: IAutoMovieConstructionPortField.IField =
+    crossConstructionPortSpeed(ends);
   const delta: IAutoMovieConstructionPortField.IField = periodicConstructionPortField(
     childPhases.map(
       (phase: number, k: number): number => phase - sense * clock(k),

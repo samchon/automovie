@@ -166,24 +166,23 @@ export function insertSolidMeshPoints(
     );
     const expanded: IAutoMovieResult<
       IAutoMovieSolidMeshPlan.ITriangle[] | null
-    > | null = thin
-      ? insertSolidMeshPointsCavity(
-          vertices,
-          result,
-          hits,
-          sourceEdges,
-          id,
-          point,
-          period,
-          indexed,
-        )
-      : null;
-    // Only a thin split expands a cavity, and only that expansion can refuse.
-    if (expanded !== null && !expanded.success) return refuse(expanded.reason);
+    > = insertSolidMeshPointsCavity(
+      vertices,
+      result,
+      hits,
+      sourceEdges,
+      id,
+      point,
+      period,
+      indexed,
+    );
+    // Only a thin split needs its cavity, so only a thin split's cavity can refuse; a strict split stands where its Delaunay cavity
+    // cannot be represented.
+    if (!expanded.success && thin) return refuse(expanded.reason);
     // A strict cavity cannot cross a source constraint or erase an original point. Keep
     // the exact split in that case; the planner reads its constraint region for membership.
     result =
-      (expanded === null ? null : expanded.value) ??
+      (expanded.success ? expanded.value : null) ??
       result
         .filter(
           (_: IAutoMovieSolidMeshPlan.ITriangle, index: number): boolean =>

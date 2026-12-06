@@ -418,6 +418,9 @@ export function constructionPortRealize(
         },
       ),
     });
+    if (node.recess === true)
+      for (const cavity of body.faces.slice(snapshot.faces, face))
+        cavity.inverted = cavity.inverted !== true;
     state.faces.set(node.band, face);
     state.chains.set(node.band, published);
     state.chainList.push(published);

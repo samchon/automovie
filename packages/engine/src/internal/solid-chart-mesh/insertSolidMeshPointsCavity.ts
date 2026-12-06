@@ -7,12 +7,14 @@ import type {
 import { AutoMovieEngineSolidMeshConstraints } from "../../geometry/AutoMovieEngineSolidMeshConstraints";
 import type { IInsertSolidMeshPointsBoundary } from "./IInsertSolidMeshPointsBoundary";
 import type { IInsertSolidMeshPointsHit } from "./IInsertSolidMeshPointsHit";
+import { incircleSolidChart } from "./incircleSolidChart";
 import { insertSolidMeshPointsAdmitted } from "./insertSolidMeshPointsAdmitted";
 import { solidMeshTriangleEdgeKey } from "./solidMeshTriangleEdgeKey";
 
 /*
- * Remove only unconstrained neighbours needed for a visible, representable
- * insertion fan.
+ * Bowyer and Watson's cavity of the point within the split: the unconstrained
+ * neighbours whose circumcircles hold it, and those a visible, representable
+ * insertion fan needs. Null where the fan cannot be represented.
  */
 export function insertSolidMeshPointsCavity(
   vertices: ReadonlyMap<number, Readonly<AutoMovieVector2Tuple>>,
@@ -102,16 +104,27 @@ export function insertSolidMeshPointsCavity(
       edge.b,
       edge.last - edge.first,
     );
-    if (
-      boundary.get(identity) !== edge ||
-      insertSolidMeshPointsAdmitted(vertices, edge, point, period, indexed)
-    )
-      continue;
-    if (constraints.has(identity)) return { success: true, value: null };
+    if (boundary.get(identity) !== edge) continue;
+    // A side the point sees bounds the cavity unless the triangle beyond it holds the point in its circumcircle; a side it does not
+    // see must be crossed.
+    const visible: boolean = insertSolidMeshPointsAdmitted(
+      vertices,
+      edge,
+      point,
+      period,
+      indexed,
+    );
+    if (constraints.has(identity)) {
+      if (visible) continue;
+      return { success: true, value: null };
+    }
     const next: number | undefined = adjacency
       .get(identity)
       ?.find((index: number): boolean => !selected.has(index));
-    if (next === undefined) return { success: true, value: null };
+    if (next === undefined) {
+      if (visible) continue;
+      return { success: true, value: null };
+    }
     const triangle: IAutoMovieSolidMeshPlan.ITriangle = triangles[next]!;
     const at: number = triangle.vertices.indexOf(edge.a);
     if (at < 0)
@@ -120,6 +133,19 @@ export function insertSolidMeshPointsCavity(
         reason: "interior cavity neighbour lost its shared original endpoint",
       };
     const lift: number = triangle.lifts[at]! - edge.first;
+    if (visible) {
+      const corners: Readonly<AutoMovieVector2Tuple>[] = triangle.vertices.map(
+        (corner: number, k: number): Readonly<AutoMovieVector2Tuple> => [
+          vertices.get(corner)![0],
+          vertices.get(corner)![1] +
+            (triangle.lifts[k]! - lift) * (period ?? 0),
+        ],
+      );
+      if (
+        incircleSolidChart(corners[0]!, corners[1]!, corners[2]!, point) <= 0
+      )
+        continue;
+    }
     const added: IAutoMovieResult<undefined> = add({
       index: next,
       lift,
