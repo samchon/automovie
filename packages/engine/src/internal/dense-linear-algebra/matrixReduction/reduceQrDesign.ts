@@ -2,7 +2,7 @@ import {
   type IAutoMovieQrDesignBudget,
   type IAutoMovieQrDesignReduction,
 } from "@automovie/interface";
-import { AutoMovieEngineMath } from "../../../math/AutoMovieEngineMath";
+import { overflowsBinary64 } from "../../binary64/overflowsBinary64";
 
 /**
  * Compress least-squares rows into an upper-triangular design by streaming
@@ -47,7 +47,7 @@ export function reduceQrDesign(
       if (b === 0) continue;
       const a: number = upper[column]![column]!;
       const norm: number = Math.hypot(a, b);
-      if (norm <= 0 || AutoMovieEngineMath.overflowsBinary64(norm))
+      if (norm <= 0 || overflowsBinary64(norm))
         throw new Error("qr-design: unrepresentable orthogonal rotation");
       const cosine: number = a / norm;
       const sine: number = b / norm;
@@ -57,8 +57,8 @@ export function reduceQrDesign(
         const retained: number = cosine * first + sine * second;
         const remaining: number = -sine * first + cosine * second;
         if (
-          AutoMovieEngineMath.overflowsBinary64(retained) ||
-          AutoMovieEngineMath.overflowsBinary64(remaining)
+          overflowsBinary64(retained) ||
+          overflowsBinary64(remaining)
         )
           throw new Error("qr-design: unrepresentable transformed cell");
         upper[column]![entry] = retained;
@@ -71,7 +71,7 @@ export function reduceQrDesign(
       orthogonalResidualNorm,
       incoming[width]!,
     );
-    if (AutoMovieEngineMath.overflowsBinary64(orthogonalResidualNorm))
+    if (overflowsBinary64(orthogonalResidualNorm))
       throw new Error("qr-design: unrepresentable orthogonal residual");
   }
   return {

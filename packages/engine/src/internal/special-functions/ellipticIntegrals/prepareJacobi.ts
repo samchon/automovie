@@ -1,9 +1,6 @@
 import { MACHEP } from "./MACHEP";
 import type { AutoMovieEngineEllipticFunctions } from "../../../math/AutoMovieEngineEllipticFunctions";
 
-/** The Jacobian elliptic values at one argument. */
-type IJacobi = AutoMovieEngineEllipticFunctions.IJacobi;
-
 /**
  * Prepare the Jacobian elliptic functions sn, cn, dn and amplitude phi at
  * parameter `m`.
@@ -12,10 +9,10 @@ type IJacobi = AutoMovieEngineEllipticFunctions.IJacobi;
  * returned reader runs only the backward recurrence. Throws for `m` outside [0,
  * 1] or a mean that does not converge in nine terms.
  */
-export function prepareJacobi(m: number): (u: number) => IJacobi {
+export function prepareJacobi(m: number): (u: number) => AutoMovieEngineEllipticFunctions.IJacobi {
   if (m < 0 || m > 1) throw new Error(`ellpj: m ${m} lies outside 0 to 1`);
   if (m < 1e-9)
-    return (u: number): IJacobi => {
+    return (u: number): AutoMovieEngineEllipticFunctions.IJacobi => {
     const t: number = Math.sin(u);
     const b: number = Math.cos(u);
     const ai: number = 0.25 * m * (u - t * b);
@@ -28,7 +25,7 @@ export function prepareJacobi(m: number): (u: number) => IJacobi {
   };
   if (m >= 0.9999999999) {
     const quarter: number = 0.25 * (1 - m);
-    return (u: number): IJacobi => {
+    return (u: number): AutoMovieEngineEllipticFunctions.IJacobi => {
       const b: number = Math.cosh(u);
       const t: number = Math.tanh(u);
       const phi: number = 1 / b;
@@ -69,7 +66,7 @@ export function prepareJacobi(m: number): (u: number) => IJacobi {
   const scale: number = twon * a[terms]!;
 
   // The backward recurrence.
-  return (u: number): IJacobi => {
+  return (u: number): AutoMovieEngineEllipticFunctions.IJacobi => {
     let term: number = terms;
     let phi: number = scale * u;
     let before: number = phi;

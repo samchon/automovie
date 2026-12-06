@@ -3,6 +3,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { readRotatedVector } from "../readRotatedVector";
+import { readRotatedY } from "./readRotatedY";
 
 /** Read only the Y coordinate of a vector rotated by a unit quaternion. */
 export function rotateVectorY(
@@ -15,12 +16,5 @@ export function rotateVectorY(
   const y: number = v.y + q.w * ty + (q.z * tx - q.x * tz);
   return Math.abs(y) < Infinity
     ? y
-    : readRotatedVector(q, v, rotatedY, undefined);
-}
-
-/**
- * Read only Y after recovering an overflowing rotation.
- */
-function rotatedY(_x: number, y: number): number {
-  return y;
+    : readRotatedVector(q, v, readRotatedY, undefined);
 }

@@ -1,4 +1,4 @@
-import { AutoMovieEngineEllipticFunctions } from "../../../math/AutoMovieEngineEllipticFunctions";
+import { firstKind } from "../../special-functions/ellipticIntegrals/firstKind";
 
 /**
  * The greatest curvature, at the middle.
@@ -7,8 +7,5 @@ import { AutoMovieEngineEllipticFunctions } from "../../../math/AutoMovieEngineE
  * Returns: `κ`, per metre.
  */
 export function pinnedElasticaCurvature(m: number, length: number): number {
-  return (
-    (4 * Math.sqrt(m) * AutoMovieEngineEllipticFunctions.firstKind(1 - m)) /
-    length
-  );
+  return (4 * Math.sqrt(m) * firstKind(1 - m)) / length;
 }

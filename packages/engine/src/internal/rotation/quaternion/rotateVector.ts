@@ -2,7 +2,7 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieEngineVector3 } from "../../../math/AutoMovieEngineVector3";
+import { create } from "../../vectors/vector3/create";
 import { readRotatedVector } from "../readRotatedVector";
 
 /**
@@ -16,5 +16,5 @@ export function rotateVector(
   q: IAutoMovieQuaternion,
   v: IAutoMovieVector3,
 ): IAutoMovieVector3 {
-  return readRotatedVector(q, v, AutoMovieEngineVector3.create, undefined);
+  return readRotatedVector(q, v, create, undefined);
 }

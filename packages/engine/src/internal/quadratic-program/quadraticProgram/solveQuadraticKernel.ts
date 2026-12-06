@@ -5,7 +5,7 @@ import {
   type IAutoMovieQuadraticConicProgram,
   type IAutoMovieSolveQuadraticKernel,
 } from "@automovie/interface";
-import { AutoMovieEngineMath } from "../../../math/AutoMovieEngineMath";
+import { equilibrateQuadraticCoefficients } from "../equilibrateQuadraticCoefficients";
 
 /**
  * Solve one admitted interval CSC problem by interior point.
@@ -36,7 +36,7 @@ export function solveQuadraticKernel(
       dual: new Array<number>(input.lower.length).fill(NaN),
     };
   const data: IAutoMovieQuadraticConicProgram =
-    AutoMovieEngineMath.equilibrateQuadraticProgram(
+    equilibrateQuadraticCoefficients(
       createQuadraticConicProgram(input),
     );
   return solveQuadraticInterior(

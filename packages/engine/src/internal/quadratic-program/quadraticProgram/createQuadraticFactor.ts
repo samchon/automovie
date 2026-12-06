@@ -1,6 +1,6 @@
 import type { QuadraticData } from "./QuadraticData";
-import { type IAutoMovieCreateQuadraticFactor } from "@automovie/interface";
-import { AutoMovieEngineMath } from "../../../math/AutoMovieEngineMath";
+import type { IQuadraticFactor } from "../IQuadraticFactor";
+import { prepareKktFactor } from "../prepareKktFactor";
 
 /**
  * Factor `[diag(P), A'; A, -diag(H)]` by sparse LDLᵀ.
@@ -19,8 +19,6 @@ import { AutoMovieEngineMath } from "../../../math/AutoMovieEngineMath";
  * @see {@link
  *   https://github.com/oxfordcontrol/Clarabel.rs/blob/25540f559592068d0c8a80e46ded1b21760212a1/src/solver/implementations/default/settings.rs}
  */
-export function createQuadraticFactor(
-  data: QuadraticData,
-): IAutoMovieCreateQuadraticFactor.IResult {
-  return AutoMovieEngineMath.prepareQuadraticFactor(data)(data);
+export function createQuadraticFactor(data: QuadraticData): IQuadraticFactor {
+  return prepareKktFactor(data)(data);
 }

@@ -2,7 +2,7 @@ import { AutoMovieEngineMath } from "@automovie/engine";
 import type { IAutoMovieCreateQuadraticFactor } from "@automovie/interface";
 
 import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit.ts";
-import { type IQuadraticData } from "./equilibrateQuadraticCoefficients";
+import type { IQuadraticData } from "./IQuadraticData";
 import { prepareKktFactor } from "./prepareKktFactor";
 
 describe("quadratic factor", () => {

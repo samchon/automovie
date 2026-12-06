@@ -3,7 +3,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
+import { normalize } from "../vectors/vector3/normalize";
 
 /**
  * Prepare the twist of `prepareSplitSwingTwist` alone, for a reader that discards the swing (a
@@ -17,7 +17,7 @@ import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 export function prepareSwingTwistProjection(
   axis: IAutoMovieVector3,
 ): (rotation: IAutoMovieQuaternion) => IAutoMovieQuaternion | null {
-  const unit: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(axis);
+  const unit: IAutoMovieVector3 = normalize(axis);
   return (rotation: IAutoMovieQuaternion): IAutoMovieQuaternion | null => {
     const along: number =
       rotation.x * unit.x + rotation.y * unit.y + rotation.z * unit.z;

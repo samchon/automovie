@@ -1,4 +1,6 @@
-import type { IQuadraticData } from "./equilibrateQuadraticCoefficients";
+import type { IDegreeHeap } from "./IDegreeHeap";
+import type { IQuadraticData } from "./IQuadraticData";
+import { repairDegreeHeap } from "./repairDegreeHeap";
 
 /**
  * Deterministic minimum-degree elimination of the sparse symmetric KKT graph.
@@ -79,56 +81,4 @@ export function orderKktPattern(data: IQuadraticData): Int32Array {
     }
   }
   return order;
-}
-
-/** Heap of vertices by live graph degree, then ordinal. */
-interface IDegreeHeap {
-  /** The vertex at each heap position. */
-  heap: number[];
-
-  /** The degree of each vertex. */
-  degrees: Int32Array;
-
-  /** The heap position of each vertex. */
-  positions: Int32Array;
-}
-
-/** Compare live graph degrees, breaking ties by ordinal. */
-function precedesByDegree(degrees: Int32Array, a: number, b: number): boolean {
-  return degrees[a]! < degrees[b]! || (degrees[a] === degrees[b] && a < b);
-}
-
-/**
- * Restore heap order at one key.
- *
- * Construction only descends, since parent heaps do not yet exist.
- */
-function repairDegreeHeap(
-  { heap, degrees, positions }: IDegreeHeap,
-  start: number,
-  rise: boolean,
-): void {
-  let at: number = start;
-  const id: number = heap[at]!;
-  while (rise && at > 0) {
-    const parent: number = (at - 1) >>> 1;
-    if (!precedesByDegree(degrees, id, heap[parent]!)) break;
-    heap[at] = heap[parent]!;
-    positions[heap[at]!] = at;
-    at = parent;
-  }
-  while (2 * at + 1 < heap.length) {
-    let child: number = 2 * at + 1;
-    if (
-      child + 1 < heap.length &&
-      precedesByDegree(degrees, heap[child + 1]!, heap[child]!)
-    )
-      child++;
-    if (!precedesByDegree(degrees, heap[child]!, id)) break;
-    heap[at] = heap[child]!;
-    positions[heap[at]!] = at;
-    at = child;
-  }
-  heap[at] = id;
-  positions[id] = at;
 }

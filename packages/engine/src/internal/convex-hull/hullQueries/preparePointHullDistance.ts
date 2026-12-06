@@ -4,7 +4,7 @@ import {
   IAutoMovieVector3,
   type IAutoMovieHullEdge,
 } from "@automovie/interface";
-import { AutoMovieEngineVector3 } from "../../../math/AutoMovieEngineVector3";
+import { horizontalDistance } from "../../vectors/vector3/horizontalDistance";
 
 /**
  * Prepare a reader of a point's distance to a convex hull on the XZ plane.
@@ -19,7 +19,7 @@ export function preparePointHullDistance(
   if (hull.length === 0) return (): number => Infinity;
   if (hull.length === 1)
     return (point: IAutoMovieVector3): number =>
-      AutoMovieEngineVector3.horizontalDistance(point, hull[0]!);
+      horizontalDistance(point, hull[0]!);
   const inside: (point: IAutoMovieVector3) => boolean =
     preparePointInHull(hull);
   const nearest: (point: IAutoMovieVector3) => IAutoMovieHullEdge =

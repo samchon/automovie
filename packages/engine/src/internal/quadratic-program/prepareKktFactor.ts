@@ -1,13 +1,13 @@
-import { QuadraticFactor } from "./QuadraticFactor";
+import type { IKktEntry } from "./IKktEntry";
+import type { IKktNumericFactor } from "./IKktNumericFactor";
+import type { IKktSolveWorkspace } from "./IKktSolveWorkspace";
+import type { IQuadraticFactor } from "./IQuadraticFactor";
 import type { QuadraticFactorSolve } from "./QuadraticFactorSolve";
 import type { IQuadraticIterationFactor } from "./IQuadraticIterationFactor";
-import type { IAutoMovieCreateQuadraticFactor } from "@automovie/interface";
 import { overflowsBinary64 } from "../binary64/overflowsBinary64";
 import { addCompensatedProduct } from "./addCompensatedProduct";
-import type {
-  IQuadraticData,
-  IQuadraticEdge,
-} from "./equilibrateQuadraticCoefficients";
+import type { IQuadraticData } from "./IQuadraticData";
+import type { IQuadraticEdge } from "./IQuadraticEdge";
 import { orderKktPattern } from "./orderKktPattern";
 
 /**
@@ -21,7 +21,7 @@ import { orderKktPattern } from "./orderKktPattern";
  */
 export function prepareKktFactor(
   data: IQuadraticData,
-): (numeric: IQuadraticData) => IAutoMovieCreateQuadraticFactor.IResult {
+): (numeric: IQuadraticData) => IQuadraticFactor {
   const { n, m } = data;
   const columns: Int32Array = data.columns.slice();
   const rows: Int32Array = data.rows.slice();
@@ -32,7 +32,7 @@ export function prepareKktFactor(
   const order: Int32Array = orderKktPattern(data);
   const inverse: Int32Array = new Int32Array(size);
   for (let at: number = 0; at < size; at++) inverse[order[at]!] = at;
-  const entries: ICreateQuadraticFactorEntryItem[][] = Array.from(
+  const entries: IKktEntry[][] = Array.from(
     { length: size },
     (): { row: number; value: number }[] => [],
   );
@@ -138,13 +138,13 @@ export function prepareKktFactor(
   }
 
   // Factor solves are synchronous and return owned vectors.
-  let solveWorkspace: IQuadraticSolveWorkspace | undefined;
+  let solveWorkspace: IKktSolveWorkspace | undefined;
 
   /**
    * Solve stabilized factors in permuted coordinates.
    */
   function substitute(
-    { lx, pivots }: INumericFactor,
+    { lx, pivots }: IKktNumericFactor,
     rhs: Float64Array,
     target: Float64Array,
     sums: Float64Array,
@@ -174,7 +174,7 @@ export function prepareKktFactor(
    * Residual uses the matrix's true diagonal, never its factor stabilization.
    */
   function residual(
-    { av }: INumericFactor,
+    { av }: IKktNumericFactor,
     rhs: Float64Array,
     x: Float64Array,
     error: Float64Array,
@@ -207,7 +207,7 @@ export function prepareKktFactor(
     }
     return norm;
   }
-  return (numeric: IQuadraticData): IAutoMovieCreateQuadraticFactor.IResult => {
+  return (numeric: IQuadraticData): IQuadraticFactor => {
     const numericEdges: readonly IQuadraticEdge[] = numeric.edges ?? [];
     if (
       numeric.n !== n ||
@@ -230,7 +230,7 @@ export function prepareKktFactor(
     const authored = Float64Array.from(sources, (at) =>
       at < 0 ? numericEdges[~at]!.value : (numeric.values[at] ?? 0),
     );
-    function createNumericFactor(): INumericFactor {
+    function createNumericFactor(): IKktNumericFactor {
       const av: Float64Array = authored.slice();
       let maxPrimalDiagonal: number = 0;
       for (let column: number = 0; column < n; column++) {
@@ -248,7 +248,7 @@ export function prepareKktFactor(
 
     /** Refactor the changed diagonal in existing numeric storage. */
     function refactor(
-      { av, lx, pivots, maxPrimalDiagonal }: INumericFactor,
+      { av, lx, pivots, maxPrimalDiagonal }: IKktNumericFactor,
       h: Float64Array,
       y: Float64Array,
       pivotSum: Float64Array,
@@ -306,7 +306,7 @@ export function prepareKktFactor(
 
     /** Solve and refine against the unregularized matrix. */
     function solveFactor(
-      factor: INumericFactor,
+      factor: IKktNumericFactor,
       rhs: Float64Array,
       destination?: Float64Array,
     ): Float64Array | undefined {
@@ -367,10 +367,10 @@ export function prepareKktFactor(
       return result;
     }
 
-    return new QuadraticFactor(
-      fill,
-      (h: Float64Array): QuadraticFactorSolve | null => {
-        const factor: INumericFactor = createNumericFactor();
+    return {
+      nonzeros: fill,
+      update: (h: Float64Array): QuadraticFactorSolve | null => {
+        const factor: IKktNumericFactor = createNumericFactor();
         return refactor(
           factor,
           h,
@@ -381,11 +381,11 @@ export function prepareKktFactor(
               solveFactor(factor, rhs)
           : null;
       },
-      (): IQuadraticIterationFactor => {
+      prepareIteration: (): IQuadraticIterationFactor => {
         // Clarabel.rs b6aa042, src/qdldl/qdldl.rs: refactor the same
         // numeric storage and solve into the caller's destination.
         // The constant direction stays live through both Newton steps.
-        const factor: INumericFactor = createNumericFactor();
+        const factor: IKktNumericFactor = createNumericFactor();
         const y: Float64Array = new Float64Array(2 * size);
         const pivotSum: Float64Array = new Float64Array(2);
         const constant: Float64Array = new Float64Array(size);
@@ -401,47 +401,6 @@ export function prepareKktFactor(
             solveFactor(factor, rhs, direction),
         };
       },
-    );
+    };
   };
 }
-
-/**
- * The numeric factors of one cone diagonal, with the matrix they factor.
- */
-interface INumericFactor {
-  /**
-   * The entries of the matrix, its true diagonal included.
-   */
-  av: Float64Array;
-
-  /**
-   * The value of each stored factor entry.
-   */
-  lx: Float64Array;
-
-  /**
-   * The diagonal pivots.
-   */
-  pivots: Float64Array;
-
-  /** Largest magnitude among the original Hessian diagonal entries. */
-  maxPrimalDiagonal: number;
-}
-
-/** Reusable buffers for one synchronous KKT solve and its refinement. */
-interface IQuadraticSolveWorkspace {
-  permuted: Float64Array;
-  error: Float64Array;
-  sums: Float64Array;
-  first: Float64Array;
-  second: Float64Array;
-}
-
-interface ICreateQuadraticFactorEntryItem {
-  row: number;
-  value: number;
-}
-
-export type { QuadraticFactorSolve } from "./QuadraticFactorSolve";
-export type { IQuadraticIterationFactor } from "./IQuadraticIterationFactor";
-export { QuadraticFactor } from "./QuadraticFactor";

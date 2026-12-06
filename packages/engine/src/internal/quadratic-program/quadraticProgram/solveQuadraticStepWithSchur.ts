@@ -5,7 +5,7 @@ import {
   type IAutoMovieMeasureQuadraticState,
   type IAutoMovieQuadraticState,
 } from "@automovie/interface";
-import { AutoMovieEngineMath } from "../../../math/AutoMovieEngineMath";
+import { addCompensatedProduct } from "../addCompensatedProduct";
 
 /** Solve the RHS and apply the current iterate's Schur complement. */
 export function solveQuadraticStepWithSchur(
@@ -29,25 +29,25 @@ export function solveQuadraticStepWithSchur(
       if (affine === undefined) offset[row] = state.s[row]!;
       else {
         pair.fill(0);
-        AutoMovieEngineMath.addQuadraticProduct(
+        addCompensatedProduct(
           pair,
           0,
           state.s[row]!,
           state.z[row]!,
         );
-        AutoMovieEngineMath.addQuadraticProduct(
+        addCompensatedProduct(
           pair,
           0,
           damping * affine.s[row]!,
           affine.z[row]!,
         );
-        AutoMovieEngineMath.addQuadraticProduct(pair, 0, -sigma, mu);
+        addCompensatedProduct(pair, 0, -sigma, mu);
         offset[row] = (pair[0]! + pair[1]!) / state.z[row]!;
       }
     }
     pair[0] = offset[row]!;
     pair[1] = 0;
-    AutoMovieEngineMath.addQuadraticProduct(
+    addCompensatedProduct(
       pair,
       0,
       -contraction,
@@ -58,10 +58,10 @@ export function solveQuadraticStepWithSchur(
   const variable: Float64Array | undefined = solve(rhs);
   if (variable === undefined) return undefined;
   pair.fill(0);
-  AutoMovieEngineMath.addQuadraticProduct(pair, 0, state.tau, state.kappa);
-  AutoMovieEngineMath.addQuadraticProduct(pair, 0, -sigma, mu);
+  addCompensatedProduct(pair, 0, state.tau, state.kappa);
+  addCompensatedProduct(pair, 0, -sigma, mu);
   if (affine !== undefined)
-    AutoMovieEngineMath.addQuadraticProduct(
+    addCompensatedProduct(
       pair,
       0,
       damping * affine.tau,
@@ -71,21 +71,21 @@ export function solveQuadraticStepWithSchur(
   const { normalizedHessian, denominator } = prepareSchur();
   const numerator: Float64Array = sum;
   numerator.fill(0);
-  AutoMovieEngineMath.addQuadraticProduct(
+  addCompensatedProduct(
     numerator,
     0,
     contraction,
     reading.rt,
   );
-  AutoMovieEngineMath.addQuadraticProduct(numerator, 0, -rk / state.tau, 1);
+  addCompensatedProduct(numerator, 0, -rk / state.tau, 1);
   for (let column: number = 0; column < data.n; column++) {
-    AutoMovieEngineMath.addQuadraticProduct(
+    addCompensatedProduct(
       numerator,
       0,
       data.q[column]!,
       variable[column]!,
     );
-    AutoMovieEngineMath.addQuadraticProduct(
+    addCompensatedProduct(
       numerator,
       0,
       2 * normalizedHessian[column]!,
@@ -93,7 +93,7 @@ export function solveQuadraticStepWithSchur(
     );
   }
   for (let row: number = 0; row < data.m; row++)
-    AutoMovieEngineMath.addQuadraticProduct(
+    addCompensatedProduct(
       numerator,
       0,
       data.b[row]!,
@@ -102,20 +102,20 @@ export function solveQuadraticStepWithSchur(
   const tau: number = (numerator[0]! + numerator[1]!) / denominator;
   pair[0] = rk;
   pair[1] = 0;
-  AutoMovieEngineMath.addQuadraticProduct(pair, 0, state.kappa, tau);
+  addCompensatedProduct(pair, 0, state.kappa, tau);
   const kappa: number = -(pair[0]! + pair[1]!) / state.tau;
   // All affine components have now been read into the combined RHS.
   const { x, z, s }: IAutoMovieQuadraticState = direction;
   for (let column: number = 0; column < data.n; column++) {
     pair[0] = variable[column]!;
     pair[1] = 0;
-    AutoMovieEngineMath.addQuadraticProduct(pair, 0, tau, constant[column]!);
+    addCompensatedProduct(pair, 0, tau, constant[column]!);
     x[column] = pair[0]! + pair[1]!;
   }
   for (let row: number = 0; row < data.m; row++) {
     pair[0] = variable[data.n + row]!;
     pair[1] = 0;
-    AutoMovieEngineMath.addQuadraticProduct(
+    addCompensatedProduct(
       pair,
       0,
       tau,
@@ -125,7 +125,7 @@ export function solveQuadraticStepWithSchur(
     if (row >= data.equalities) {
       pair[0] = -offset[row]!;
       pair[1] = 0;
-      AutoMovieEngineMath.addQuadraticProduct(
+      addCompensatedProduct(
         pair,
         0,
         -state.s[row]! / state.z[row]!,

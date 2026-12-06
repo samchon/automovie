@@ -1,5 +1,7 @@
 import { IAutoMovieVector3 } from "@automovie/interface";
-import { AutoMovieEngineVector3 } from "../../../math/AutoMovieEngineVector3";
+import { add } from "../../vectors/vector3/add";
+import { create } from "../../vectors/vector3/create";
+import { scale } from "../../vectors/vector3/scale";
 import { adjacentFloat64 } from "../../binary64/binary64Operations";
 
 /**
@@ -40,11 +42,11 @@ export function interpolateTrianglePoint(
       p: IAutoMovieVector3,
       at: number,
     ): IAutoMovieVector3 =>
-      AutoMovieEngineVector3.add(
+      add(
         sum,
-        AutoMovieEngineVector3.scale(p, weights[at]),
+        scale(p, weights[at]),
       ),
-    AutoMovieEngineVector3.create(),
+    create(),
   );
   return point;
 }

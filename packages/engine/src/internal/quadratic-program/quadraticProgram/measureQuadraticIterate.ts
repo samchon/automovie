@@ -7,7 +7,7 @@ import {
   type IAutoMovieMeasureQuadraticState,
   type IAutoMovieQuadraticState,
 } from "@automovie/interface";
-import { AutoMovieEngineMath } from "../../../math/AutoMovieEngineMath";
+import { addCompensatedProduct } from "../addCompensatedProduct";
 
 /** Measure the iterate and write its unnormalized Hessian product. */
 export function measureQuadraticIterate(
@@ -25,13 +25,13 @@ export function measureQuadraticIterate(
     for (let at: number = data.columns[column]!; at < end; at++) {
       const row: number = data.rows[at]!;
       const weight: number = data.values[at]!;
-      AutoMovieEngineMath.addQuadraticProduct(
+      addCompensatedProduct(
         gradient,
         column,
         -weight,
         state.z[row]!,
       );
-      AutoMovieEngineMath.addQuadraticProduct(constraints, row, weight, x);
+      addCompensatedProduct(constraints, row, weight, x);
     }
   }
   roundQuadraticVector(gradient, rx);
@@ -39,13 +39,13 @@ export function measureQuadraticIterate(
   multiplyHessian(data, state.x, px, gradient);
   dots.fill(0);
   for (let column: number = 0; column < data.n; column++) {
-    AutoMovieEngineMath.addQuadraticProduct(
+    addCompensatedProduct(
       dots,
       0,
       data.q[column]!,
       state.x[column]!,
     );
-    AutoMovieEngineMath.addQuadraticProduct(
+    addCompensatedProduct(
       dots,
       3,
       px[column]!,
@@ -53,13 +53,13 @@ export function measureQuadraticIterate(
     );
   }
   for (let row: number = 0; row < data.m; row++) {
-    AutoMovieEngineMath.addQuadraticProduct(
+    addCompensatedProduct(
       dots,
       1,
       data.b[row]!,
       state.z[row]!,
     );
-    AutoMovieEngineMath.addQuadraticProduct(
+    addCompensatedProduct(
       dots,
       2,
       state.s[row]!,
@@ -76,13 +76,13 @@ export function measureQuadraticIterate(
     scaledNorm(rz, data.e, true) / Math.max(1, nx + ns),
   );
   for (let column: number = 0; column < data.n; column++) {
-    AutoMovieEngineMath.addQuadraticProduct(
+    addCompensatedProduct(
       gradient,
       column,
       -data.p[column]!,
       state.x[column]!,
     );
-    AutoMovieEngineMath.addQuadraticProduct(
+    addCompensatedProduct(
       gradient,
       column,
       -data.q[column]!,
@@ -91,7 +91,7 @@ export function measureQuadraticIterate(
     rx[column] = gradient[2 * column]! + gradient[2 * column + 1]!;
   }
   for (let row: number = 0; row < data.m; row++) {
-    AutoMovieEngineMath.addQuadraticProduct(
+    addCompensatedProduct(
       constraints,
       row,
       -data.b[row]!,
@@ -104,33 +104,33 @@ export function measureQuadraticIterate(
   metrics.fill(0);
   for (let part: number = 0; part < 2; part++) {
     const quadratic: number = dots[6 + part]! / state.tau / state.tau / 2;
-    AutoMovieEngineMath.addQuadraticProduct(
+    addCompensatedProduct(
       metrics,
       0,
       dots[part]! / state.tau,
       1,
     );
-    AutoMovieEngineMath.addQuadraticProduct(metrics, 0, quadratic, 1);
-    AutoMovieEngineMath.addQuadraticProduct(
+    addCompensatedProduct(metrics, 0, quadratic, 1);
+    addCompensatedProduct(
       metrics,
       1,
       -dots[2 + part]! / state.tau,
       1,
     );
-    AutoMovieEngineMath.addQuadraticProduct(metrics, 1, -quadratic, 1);
-    AutoMovieEngineMath.addQuadraticProduct(metrics, 2, dots[part]!, 1);
-    AutoMovieEngineMath.addQuadraticProduct(metrics, 2, dots[2 + part]!, 1);
-    AutoMovieEngineMath.addQuadraticProduct(
+    addCompensatedProduct(metrics, 1, -quadratic, 1);
+    addCompensatedProduct(metrics, 2, dots[part]!, 1);
+    addCompensatedProduct(metrics, 2, dots[2 + part]!, 1);
+    addCompensatedProduct(
       metrics,
       2,
       dots[6 + part]! / state.tau,
       1,
     );
   }
-  AutoMovieEngineMath.addQuadraticProduct(metrics, 2, state.kappa, 1);
+  addCompensatedProduct(metrics, 2, state.kappa, 1);
   for (let part: number = 0; part < 2; part++) {
-    AutoMovieEngineMath.addQuadraticProduct(metrics, 3, metrics[part]!, 1);
-    AutoMovieEngineMath.addQuadraticProduct(
+    addCompensatedProduct(metrics, 3, metrics[part]!, 1);
+    addCompensatedProduct(
       metrics,
       3,
       -metrics[2 + part]!,

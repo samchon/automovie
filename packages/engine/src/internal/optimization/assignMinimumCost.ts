@@ -1,17 +1,4 @@
-import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
-
-/**
- * Admit one sum or difference of the potentials.
- *
- * An overflowed reduced cost would re-enter its column forever, so it throws.
- */
-function admitReducedCost(result: number): number {
-  if (AutoMovieEngineMath.overflowsBinary64(result))
-    throw new Error(
-      "assignAutoMovieMinimumCost: the reduced costs overflow binary64",
-    );
-  return result;
-}
+import { admitReducedCost } from "./admitReducedCost";
 
 /**
  * Assign rows to distinct columns at least total cost.

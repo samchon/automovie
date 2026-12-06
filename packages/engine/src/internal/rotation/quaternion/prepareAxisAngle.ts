@@ -26,7 +26,12 @@ export function prepareAxisAngle(
     y: y / divisor,
     z: z / divisor,
   };
-  const length: number = axisLength(direction);
+  // Length of an axis already scaled to keep its squares representable.
+  const length: number = Math.sqrt(
+    direction.x * direction.x +
+      direction.y * direction.y +
+      direction.z * direction.z,
+  );
   if (length === 0) return identity;
   return (angleDeg: number): IAutoMovieQuaternion => {
     const half: number = (angleDeg * DEG2RAD) / 2;
@@ -38,11 +43,4 @@ export function prepareAxisAngle(
       w: Math.cos(half),
     };
   };
-}
-
-/**
- * Length of an axis already scaled to keep its squares representable.
- */
-function axisLength(axis: IAutoMovieVector3): number {
-  return Math.sqrt(axis.x * axis.x + axis.y * axis.y + axis.z * axis.z);
 }

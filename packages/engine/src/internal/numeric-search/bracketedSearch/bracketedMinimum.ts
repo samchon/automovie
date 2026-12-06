@@ -1,14 +1,6 @@
 import type { AutoMovieEngineMath } from "../../../math/AutoMovieEngineMath";
-
-/** The golden section's smaller share, (3 - sqrt 5) / 2. */
-const GOLDEN_SHARE: number = (3 - Math.sqrt(5)) / 2;
-
-/**
- * The relative argument tolerance below which rounding hides curvature.
- *
- * The square root of the binary64 epsilon (Brent 1973).
- */
-const MINIMUM_ARGUMENT_TOLERANCE: number = Math.sqrt(Number.EPSILON);
+import { GOLDEN_SHARE } from "../GOLDEN_SHARE";
+import { MINIMUM_ARGUMENT_TOLERANCE } from "../MINIMUM_ARGUMENT_TOLERANCE";
 
 /**
  * Find where a function of one variable is least on an interval, by Brent's

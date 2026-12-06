@@ -1,4 +1,4 @@
-import { AutoMovieEngineMath } from "../../../math/AutoMovieEngineMath";
+import { overflowsBinary64 } from "../../binary64/overflowsBinary64";
 
 /**
  * Multiply a row-major 3x3 matrix by a column vector.
@@ -20,8 +20,8 @@ export function apply(
       const term: number = matrix[3 * row + at]! * vector[at]!;
       result[row] += term;
       if (
-        AutoMovieEngineMath.overflowsBinary64(term) ||
-        AutoMovieEngineMath.overflowsBinary64(result[row])
+        overflowsBinary64(term) ||
+        overflowsBinary64(result[row])
       )
         throw new Error("matrix3: vector product is not representable");
     }

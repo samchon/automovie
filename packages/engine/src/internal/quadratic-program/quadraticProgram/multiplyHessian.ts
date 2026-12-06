@@ -1,5 +1,5 @@
 import type { QuadraticData } from "./QuadraticData";
-import { AutoMovieEngineMath } from "../../../math/AutoMovieEngineMath";
+import { addCompensatedProduct } from "../addCompensatedProduct";
 
 /** Write P*x and optionally accumulate its negated edges into the residual. */
 export function multiplyHessian(
@@ -18,8 +18,8 @@ export function multiplyHessian(
     product[row] += value * xColumn;
     product[column] += value * xRow;
     if (gradient !== undefined) {
-      AutoMovieEngineMath.addQuadraticProduct(gradient, row, -value, xColumn);
-      AutoMovieEngineMath.addQuadraticProduct(gradient, column, -value, xRow);
+      addCompensatedProduct(gradient, row, -value, xColumn);
+      addCompensatedProduct(gradient, column, -value, xRow);
     }
   }
   return product;

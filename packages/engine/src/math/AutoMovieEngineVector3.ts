@@ -53,7 +53,13 @@ export namespace AutoMovieEngineVector3 {
     return createVector3(x, y, z);
   }
 
-  /** Copy only the vector's three components into a fresh record. */
+  /**
+   * Copy a vector's components into a fresh record, so a later edit of the
+   * source leaves the copy unchanged.
+   *
+   * @param a The vector.
+   * @returns The copy, without the source's further members.
+   */
   export function copy(a: IAutoMovieVector3): IAutoMovieVector3 {
     return copyVector3(a);
   }
@@ -68,12 +74,25 @@ export namespace AutoMovieEngineVector3 {
     return toTupleVector3(a);
   }
 
-  /** Read X at index 0, Y at index 1, and Z otherwise. */
+  /**
+   * Read one component by its axis index.
+   *
+   * @param a The vector.
+   * @param axis 0 for X, 1 for Y; any other index reads Z.
+   * @returns The component.
+   */
   export function component(a: IAutoMovieVector3, axis: number): number {
     return componentVector3(a, axis);
   }
 
-  /** Compare vector components exactly. */
+  /**
+   * Whether two vectors hold the same components, compared exactly; use
+   * {@link distance} for a tolerance.
+   *
+   * @param a The first vector.
+   * @param b The second vector.
+   * @returns Whether every component equals its counterpart.
+   */
   export function equals(a: IAutoMovieVector3, b: IAutoMovieVector3): boolean {
     return equalsVector3(a, b);
   }
@@ -100,7 +119,14 @@ export namespace AutoMovieEngineVector3 {
     return horizontalVector3(a);
   }
 
-  /** Measure distance in the XZ plane in the shared coordinate unit. */
+  /**
+   * Measure the distance between two positions in plan, ignoring their
+   * heights.
+   *
+   * @param a The first position, Y up.
+   * @param b The second position, in the same frame and unit.
+   * @returns The distance in the XZ plane.
+   */
   export function horizontalDistance(
     a: IAutoMovieVector3,
     b: IAutoMovieVector3,
@@ -109,36 +135,52 @@ export namespace AutoMovieEngineVector3 {
   }
 
   /**
-   * Measure a right-handed heading in degrees around +Y from +Z.
+   * Measure a direction's heading over the ground: its turn about +Y from +Z,
+   * right-handed, so +X is 90.
    *
-   * Return a value in `(-180, 180]` , or zero for a vertical direction.
-   * Adapted from three.js `Spherical.setFromCartesianCoords` (MIT).
+   * Port of three.js `Spherical.setFromCartesianCoords`'s theta, in degrees
+   * (MIT, `src/math/Spherical.js`).
+   *
+   * @param a The direction, Y up; its height and length change nothing.
+   * @returns Degrees in (-180, 180]; 0 for a vertical direction.
    */
   export function heading(a: IAutoMovieVector3): number {
     return headingVector3(a);
   }
 
   /**
-   * Measure elevation in degrees above the XZ plane.
+   * Measure a direction's elevation above the ground plane.
    *
-   * Return a value in `[-90, 90]` , or zero for a zero vector. Complement of
-   * the angle from three.js `Spherical.setFromCartesianCoords` (MIT).
+   * Complement of three.js `Spherical.setFromCartesianCoords`'s phi, in
+   * degrees (MIT, `src/math/Spherical.js`).
+   *
+   * @param a The direction, Y up; its length changes nothing.
+   * @returns Degrees in [-90, 90], positive upward; 0 for a zero vector.
    */
   export function elevation(a: IAutoMovieVector3): number {
     return elevationVector3(a);
   }
 
   /**
-   * Read the level unit direction for degrees about +Y from +Z.
+   * Make the level unit direction of a heading, the inverse of `heading`.
    *
-   * Adapted from three.js `Vector3.setFromCylindricalCoords` (MIT).
+   * Port of three.js `Vector3.setFromCylindricalCoords` at radius 1 and
+   * height 0, in degrees (MIT, `src/math/Vector3.js`).
+   *
+   * @param heading Degrees about +Y from +Z.
+   * @returns `(sin heading, 0, cos heading)`.
    */
   export function fromHeading(heading: number): IAutoMovieVector3 {
     return fromHeadingVector3(heading);
   }
 
   /**
-   * List all box corners from minimum to maximum, X outermost and Z innermost.
+   * List the eight corners of an axis-aligned box, X outermost and Z
+   * innermost.
+   *
+   * @param min The box's least corner.
+   * @param max The box's greatest corner.
+   * @returns The corners, from `min` to `max`.
    */
   export function boxCorners(
     min: IAutoMovieVector3,
@@ -184,9 +226,11 @@ export namespace AutoMovieEngineVector3 {
   }
 
   /**
-   * Return a fresh point offset by a direction times scale.
+   * Return a fresh point formed by adding a scaled direction to a base point.
    *
-   * Use compatible frames and units. Multiply before adding each component.
+   * Use compatible frames and offset units. Products are evaluated before the
+   * coordinate sums, with the same binary64 behavior as separately scaling the
+   * direction and adding it.
    */
   export function addScaled(
     a: IAutoMovieVector3,
@@ -220,10 +264,12 @@ export namespace AutoMovieEngineVector3 {
   }
 
   /**
-   * Write the right-handed cross product of two edges sharing an origin.
+   * Write the right-handed cross product of two edges sharing an origin into a
+   * caller-owned vector.
    *
-   * The target may alias the origin or either endpoint. All operands use the
-   * same frame.
+   * Read both endpoint differences before writing. The target can alias the
+   * origin or either endpoint. Edge order determines orientation, and all
+   * operands share a coordinate frame.
    */
   export function crossDifferenceInto(
     target: IAutoMovieVector3,
@@ -235,10 +281,11 @@ export namespace AutoMovieEngineVector3 {
   }
 
   /**
-   * Measure Euclidean length in the coordinate unit.
+   * Measure the Euclidean length of a Cartesian vector in its coordinate unit.
    *
-   * A scaled norm preserves representable extreme results. A true length
-   * beyond the numeric range overflows.
+   * Ordinary magnitudes use the square root of the dot product with itself.
+   * Extreme finite values use a scaled norm to preserve a representable length.
+   * The mathematical length itself can exceed the finite numeric range.
    */
   export function length(a: IAutoMovieVector3): number {
     return lengthVector3(a);
@@ -262,19 +309,25 @@ export namespace AutoMovieEngineVector3 {
   }
 
   /**
-   * Measure Euclidean distance in the shared coordinate unit.
+   * Measure Euclidean distance between two positions in the same frame and
+   * unit.
    *
-   * Component differences or lengths beyond the numeric range can overflow.
+   * Use the same component subtraction and norm as measuring their
+   * displacement. Large component differences or a true length outside the
+   * finite range can produce a nonfinite result.
    */
   export function distance(a: IAutoMovieVector3, b: IAutoMovieVector3): number {
     return distanceVector3(a, b);
   }
 
   /**
-   * Return a unit direction or a fresh zero vector for zero input.
+   * Return a unit vector in the same direction, or a fresh zero vector for a
+   * zero input.
    *
-   * Extreme finite components are rescaled to retain direction when the
-   * original norm underflows or overflows.
+   * For an extreme finite magnitude, divide coordinates by the largest absolute
+   * component before measuring the norm. This retains direction when the
+   * original norm is subnormal or too large to represent. Callers admit
+   * coordinates where their model requires them.
    */
   export function normalize(a: IAutoMovieVector3): IAutoMovieVector3 {
     return normalizeVector3(a);
@@ -293,10 +346,14 @@ export namespace AutoMovieEngineVector3 {
   }
 
   /**
-   * Prepare affine reads from a snapshot of both endpoints.
+   * Snapshot a vector segment and return a function that evaluates its affine
+   * line.
    *
-   * Return fresh vectors and permit extrapolation. Endpoint changes after
-   * preparation have no effect.
+   * Use one Cartesian frame and unit for both endpoints. The evaluator retains
+   * the initial origin and coordinate differences. Later edits to the endpoint
+   * records are invisible. Each call adds the origin to the endpoint difference
+   * multiplied by the ratio, returns a fresh vector and allows extrapolation.
+   * Ordinary binary64 operations apply, including overflow in the difference.
    */
   export function prepareLerp(
     from: IAutoMovieVector3,

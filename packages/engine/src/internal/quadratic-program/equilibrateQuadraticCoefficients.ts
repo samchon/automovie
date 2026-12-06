@@ -89,6 +89,3 @@ export function equilibrateQuadraticCoefficients(
   }
   return data;
 }
-
-export type { IQuadraticEdge } from "./IQuadraticEdge";
-export type { IQuadraticData } from "./IQuadraticData";

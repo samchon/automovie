@@ -1,18 +1,7 @@
-import { IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 
-/** Negative cross-product slack still counted as inside an edge. */
-const HULL_SIDE_TOLERANCE: number = 1e-9;
-
-/** Prepare a point's XZ cross product against the edge from `o` to `a`. */
-function prepareHullSide(
-  o: IAutoMovieVector3,
-  a: IAutoMovieVector3,
-): (b: IAutoMovieVector3) => number {
-  const dx: number = a.x - o.x;
-  const dz: number = a.z - o.z;
-  return (b: IAutoMovieVector3): number =>
-    dx * (b.z - o.z) - dz * (b.x - o.x);
-}
+import { HULL_SIDE_TOLERANCE } from "./HULL_SIDE_TOLERANCE";
+import { prepareHullSide } from "./prepareHullSide";
 
 /**
  * Prepare a test of a point inside or on a counter-clockwise XZ hull.
@@ -33,6 +22,6 @@ export function preparePointInHull(
   return (point: IAutoMovieVector3): boolean =>
     sides.every(
       (side: (point: IAutoMovieVector3) => number): boolean =>
-        !(side(point) < -HULL_SIDE_TOLERANCE),
+        side(point) >= -HULL_SIDE_TOLERANCE,
     );
 }

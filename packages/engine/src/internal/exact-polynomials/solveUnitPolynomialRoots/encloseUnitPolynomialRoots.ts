@@ -13,30 +13,9 @@ import {
   subtractMotionKeyFractions,
   divideMotionKeyFractions,
 } from "../motionKeyFraction";
-
-/**
- * Roots enclosed between two binary64 times.
- *
- * `after` is the polynomial's sign just after the enclosed roots.
- */
-interface IGridRoot {
-  readonly start: number;
-  readonly end: number;
-  readonly count: number;
-  readonly after: number;
-}
-
-/**
- * Signs at the unit interval's ends and the enclosed interior roots.
- *
- * `afterStart` is the sign just after 0.
- */
-interface IGridRoots {
-  readonly atStart: number;
-  readonly afterStart: number;
-  readonly atEnd: number;
-  readonly interior: readonly IGridRoot[];
-}
+import type { IBinary64TimeGrid } from "./IBinary64TimeGrid";
+import type { IGridRoot } from "./IGridRoot";
+import type { IGridRoots } from "./IGridRoots";
 
 /**
  * Enclose every distinct root in (0, 1) between adjacent binary64 times.
@@ -65,7 +44,7 @@ export function encloseUnitPolynomialRoots(
     const low: ISturmPoint = at(MOTION_KEY_ZERO);
     const high: ISturmPoint = at(MOTION_KEY_ONE);
     if (openRootCount(low, high) > 0) {
-      const grid = binary64TimeGrid();
+      const grid: IBinary64TimeGrid = binary64TimeGrid();
       function fraction(t: number): IMotionKeyFraction {
         return divideMotionKeyFractions(subtractMotionKeyFractions(toMotionKeyFraction(t), epoch), duration);
       }

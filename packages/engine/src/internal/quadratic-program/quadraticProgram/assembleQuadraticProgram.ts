@@ -3,15 +3,15 @@ import {
   type IAutoMovieQuadraticRow,
   type IAutoMovieSolveQuadraticProgram,
 } from "@automovie/interface";
-import { AutoMovieEngineQuadraticInfinity } from "../../../constants/AutoMovieEngineQuadraticInfinity";
-import { AutoMovieEngineMath } from "../../../math/AutoMovieEngineMath";
+import { QUADRATIC_INFINITY } from "../QUADRATIC_INFINITY";
+import type { AutoMovieEngineMath } from "../../../math/AutoMovieEngineMath";
 
 /**
  * Admit a sparse-row program and lay its rows out in sparse columns.
  *
  * Column `c` holds its entries from `columns[c]` to `columns[c + 1]` in
  * ascending row order; exact zero weights stay explicit. A null endpoint
- * becomes ±`AutoMovieEngineQuadraticInfinity`. `columns`, `rowIndices`,
+ * becomes ±`QUADRATIC_INFINITY`. `columns`, `rowIndices`,
  * `values`, `lower` and `upper` are new; `diagonal`, `linear` and `initial` are
  * the caller's arrays.
  */
@@ -39,8 +39,8 @@ export function assembleQuadraticProgram(
       rowIndices[at] = i;
       values[at] = row.weights[j]!;
     }
-    lower[i] = row.lower ?? -AutoMovieEngineQuadraticInfinity;
-    upper[i] = row.upper ?? AutoMovieEngineQuadraticInfinity;
+    lower[i] = row.lower ?? -QUADRATIC_INFINITY;
+    upper[i] = row.upper ?? QUADRATIC_INFINITY;
   }
   return {
     diagonal: input.diagonal,

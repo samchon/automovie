@@ -2,20 +2,9 @@ import {
   IAutoMovieVector3,
   type IAutoMovieHullEdge,
 } from "@automovie/interface";
-import { AutoMovieEngineVector3 } from "../../../math/AutoMovieEngineVector3";
+import { horizontalDistance } from "../../vectors/vector3/horizontalDistance";
 import { prepareClosestPointOnSegmentXZ } from "../../segment-geometry/segmentDistanceOperations";
-
-/** One hull edge with its prepared nearest-point reader. */
-interface IPreparedHullEdge {
-  /** The edge's first corner. */
-  start: IAutoMovieVector3;
-
-  /** The edge's second corner. */
-  end: IAutoMovieVector3;
-
-  /** Read the edge point nearest a point on the XZ plane. */
-  closest: (point: Pick<IAutoMovieVector3, "x" | "z">) => IAutoMovieVector3;
-}
+import type { IPreparedHullEdge } from "./IPreparedHullEdge";
 
 /**
  * Prepare a reader of the hull edge nearest a point, its tip-over axis.
@@ -35,7 +24,7 @@ export function prepareNearestHullEdge(
     return (point: IAutoMovieVector3): IAutoMovieHullEdge => ({
       start: hull[0]!,
       end: hull[0]!,
-      distance: AutoMovieEngineVector3.horizontalDistance(point, hull[0]!),
+      distance: horizontalDistance(point, hull[0]!),
     });
   const edges: readonly IPreparedHullEdge[] = hull
     .slice(0, hull.length === 2 ? 1 : hull.length)
@@ -57,7 +46,7 @@ export function prepareNearestHullEdge(
       distance: Infinity,
     };
     for (const { start, end, closest } of edges) {
-      const distance: number = AutoMovieEngineVector3.horizontalDistance(
+      const distance: number = horizontalDistance(
         point,
         closest(point),
       );

@@ -3,8 +3,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
-import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
+import { identity } from "./quaternion/identity";
+import { prepareAxisAngle } from "./quaternion/prepareAxisAngle";
+import { cross } from "../vectors/vector3/cross";
+import { dot } from "../vectors/vector3/dot";
+import { length } from "../vectors/vector3/length";
 
 /**
  * Exact normalized-direction core, shared by ordinary and fixed-source turns,
@@ -16,18 +19,18 @@ export function prepareShortestArcTurn(
   from: IAutoMovieVector3,
 ): (to: IAutoMovieVector3) => IAutoMovieQuaternion {
   const turnAbout: (angleDeg: number) => IAutoMovieQuaternion =
-    AutoMovieEngineQuaternion.prepareAxisAngle(
+    prepareAxisAngle(
       Math.abs(from.x) < 0.9
-        ? AutoMovieEngineVector3.cross(from, { x: 1, y: 0, z: 0 })
-        : AutoMovieEngineVector3.cross(from, { x: 0, y: 1, z: 0 }),
+        ? cross(from, { x: 1, y: 0, z: 0 })
+        : cross(from, { x: 0, y: 1, z: 0 }),
     );
   return (to: IAutoMovieVector3): IAutoMovieQuaternion => {
-    const cross: IAutoMovieVector3 = AutoMovieEngineVector3.cross(from, to);
-    const sin: number = AutoMovieEngineVector3.length(cross);
-    const cos: number = AutoMovieEngineVector3.dot(from, to);
+    const normal: IAutoMovieVector3 = cross(from, to);
+    const sin: number = length(normal);
+    const cos: number = dot(from, to);
     if (sin === 0)
-      return cos >= 0 ? AutoMovieEngineQuaternion.identity() : turnAbout(180);
-    return AutoMovieEngineQuaternion.prepareAxisAngle(cross)(
+      return cos >= 0 ? identity() : turnAbout(180);
+    return prepareAxisAngle(normal)(
       (Math.atan2(sin, cos) * 180) / Math.PI,
     );
   };

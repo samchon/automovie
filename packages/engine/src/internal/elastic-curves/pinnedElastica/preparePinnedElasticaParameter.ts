@@ -1,7 +1,7 @@
 import { pinnedElasticaChord } from "./pinnedElasticaChord";
 import { PINNED_ELASTICA_HIGHEST } from "./PINNED_ELASTICA_HIGHEST";
 import { PINNED_ELASTICA_TOLERANCE } from "./PINNED_ELASTICA_TOLERANCE";
-import { AutoMovieEngineMath } from "../../../math/AutoMovieEngineMath";
+import { bracketedRoot } from "../../numeric-search/bracketedSearch/bracketedRoot";
 
 /**
  * Prepare the parameter of the shape whose chord is a share of its arc, by a
@@ -19,7 +19,7 @@ export function preparePinnedElasticaParameter(): (ratio: number) => number {
       throw new Error(
         `an elastica's chord shortens to ${low} of its arc at most, not ${ratio}`,
       );
-    return AutoMovieEngineMath.bracketedRoot(
+    return bracketedRoot(
       (m: number): number => pinnedElasticaChord(m) - ratio,
       0,
       PINNED_ELASTICA_HIGHEST,

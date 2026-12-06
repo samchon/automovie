@@ -3,28 +3,10 @@ import {
   MOTION_KEY_ZERO,
   MOTION_KEY_ONE,
 } from "./motionKeyFraction";
+import { distinctRoots } from "./distinctRoots";
+import { horner } from "./horner";
 import { encloseUnitPolynomialRoots } from "./solveUnitPolynomialRoots";
-
-/** Evaluate the normalized polynomial at `x` by Horner's rule. */
-function horner(
-  coefficients: readonly number[],
-  degree: number,
-  x: number,
-): number {
-  let value: number = coefficients[degree]!;
-  for (let i: number = degree - 1; i >= 0; i--)
-    value = value * x + coefficients[i]!;
-  return value;
-}
-
-/** Sort `roots` ascending in place and return them without repeats. */
-function distinctRoots(roots: number[]): number[] {
-  roots.sort((a: number, b: number): number => a - b);
-  return roots.filter(
-    (root: number, index: number): boolean =>
-      index === 0 || root !== roots[index - 1],
-  );
-}
+import type { IGridRoots } from "./solveUnitPolynomialRoots/IGridRoots";
 
 /**
  * Find the real roots of a polynomial on [0, 1].
@@ -71,7 +53,7 @@ export function polynomialUnitRoots(input: readonly number[]): number[] {
         cut !== 0 && Math.abs(boundary[i]!) <= signError,
     )
   ) {
-    const exact = encloseUnitPolynomialRoots(
+    const exact: IGridRoots = encloseUnitPolynomialRoots(
       input.slice(0, degree + 1).map(toMotionKeyFraction),
       0,
       1,

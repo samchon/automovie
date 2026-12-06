@@ -1,6 +1,6 @@
 import type { IAutoMoviePhysicalHullFaces, IAutoMovieVector3 } from "@automovie/interface";
 
-import { AutoMovieEngineVector3 } from "../../../math/AutoMovieEngineVector3";
+import { distance } from "../../vectors/vector3/distance";
 import type { IPhysicalHullPlaneFace } from "./IPhysicalHullPlaneFace";
 import type { IPhysicalHullPlaneResult } from "./IPhysicalHullPlaneResult";
 import { physicalHullPlanes } from "./physicalHullPlanes";
@@ -37,7 +37,7 @@ export function buildPhysicalHullFaces(
     for (let j: number = i + 1; j < count; j++)
       extent = Math.max(
         extent,
-        AutoMovieEngineVector3.distance(points[i]!, points[j]!),
+        distance(points[i]!, points[j]!),
       );
   const tolerance: number = 1e-9 * extent;
 

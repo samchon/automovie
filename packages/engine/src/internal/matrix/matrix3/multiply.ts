@@ -1,4 +1,4 @@
-import { AutoMovieEngineMath } from "../../../math/AutoMovieEngineMath";
+import { overflowsBinary64 } from "../../binary64/overflowsBinary64";
 
 /**
  * Multiply two row-major 3x3 matrices.
@@ -20,8 +20,8 @@ export function multiply(
         result[3 * row + column] += term;
         // Products and sums of finite entries can overflow binary64.
         if (
-          AutoMovieEngineMath.overflowsBinary64(term) ||
-          AutoMovieEngineMath.overflowsBinary64(result[3 * row + column]!)
+          overflowsBinary64(term) ||
+          overflowsBinary64(result[3 * row + column]!)
         )
           throw new Error("matrix3: product is not representable");
       }

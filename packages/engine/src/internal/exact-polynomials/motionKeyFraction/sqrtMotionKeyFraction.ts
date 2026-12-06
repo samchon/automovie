@@ -1,5 +1,6 @@
 import type { IMotionKeyFraction } from "./IMotionKeyFraction";
 import { exponent } from "./exponent";
+import { integerSqrt } from "./integerSqrt";
 import { onGrid } from "./onGrid";
 
 /**
@@ -29,19 +30,4 @@ export function sqrtMotionKeyFraction(a: IMotionKeyFraction, direction: -1 | 0 |
       ++mantissa;
   }
   return Number(mantissa) * 2 ** grid;
-}
-
-/**
- * Return the floor of an integer's square root.
- *
- * Newton iteration from an upper power of two.
- */
-function integerSqrt(value: bigint): bigint {
-  if (value <= 1n) return value;
-  let upper: bigint = 1n << BigInt(Math.ceil(value.toString(2).length / 2));
-  for (;;) {
-    const next: bigint = (upper + value / upper) >> 1n;
-    if (next >= upper) return upper;
-    upper = next;
-  }
 }

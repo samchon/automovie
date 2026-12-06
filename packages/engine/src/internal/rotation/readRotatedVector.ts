@@ -44,5 +44,3 @@ export function readRotatedVector<Result, Context>(
   }
   return read(x, y, z, context);
 }
-
-export { recoverVectorRotation } from "./recoverVectorRotation";

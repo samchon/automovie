@@ -2,20 +2,8 @@ import {
   IAutoMovieVector3,
   type IAutoMovieQuaternion,
 } from "@automovie/interface";
-import { AutoMovieEngineQuaternion } from "../../../math/AutoMovieEngineQuaternion";
+import { normalizedBasisRecord } from "./normalizedBasisRecord";
 import { readBasisQuaternion } from "../readBasisQuaternion";
-
-/**
- * Own and normalize the completed basis quaternion in glTF component order.
- */
-function normalizedRecord(
-  x: number,
-  y: number,
-  z: number,
-  w: number,
-): IAutoMovieQuaternion {
-  return AutoMovieEngineQuaternion.normalize({ x, y, z, w });
-}
 
 /**
  * Unit quaternion of the rotation whose columns are the orthonormal vectors
@@ -39,7 +27,7 @@ export function quaternionFromBasis(
     z.x,
     z.y,
     z.z,
-    normalizedRecord,
+    normalizedBasisRecord,
     undefined,
   );
 }

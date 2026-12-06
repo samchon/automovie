@@ -12,7 +12,7 @@ import {
   type IAutoMovieSolveQuadraticKernel,
   type IAutoMovieSolveQuadraticProgram,
 } from "@automovie/interface";
-import { AutoMovieEngineQuadraticInfinity } from "../../../constants/AutoMovieEngineQuadraticInfinity";
+import { QUADRATIC_INFINITY } from "../QUADRATIC_INFINITY";
 import { equilibrateQuadraticCoefficients } from "../equilibrateQuadraticCoefficients";
 
 /**
@@ -67,7 +67,7 @@ export function prepareEqualityQuadraticProgram(
     let normb: number = 0;
     for (let row: number = 0; row < scaled.m; row++) {
       const value: number = bounds[row]!;
-      if (!(Math.abs(value) < AutoMovieEngineQuadraticInfinity))
+      if (!(Math.abs(value) < QUADRATIC_INFINITY))
         throw new Error("Quadratic coefficients must be smaller than 1e30.");
       endpoints[row] = value;
       b[row] = value;

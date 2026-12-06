@@ -1,17 +1,8 @@
 import { type IAutoMovieQuadraticConicProgram } from "@automovie/interface";
-import { AutoMovieEngineQuadraticInfinity } from "../../../constants/AutoMovieEngineQuadraticInfinity";
-import { AutoMovieEngineMath } from "../../../math/AutoMovieEngineMath";
-
-interface ICreateQuadraticConicProgramMappingItem {
-  original: number;
-  sign: number;
-  bound: number;
-}
-
-interface ICreateQuadraticConicProgramEntry {
-  row: number;
-  value: number;
-}
+import { QUADRATIC_INFINITY } from "../QUADRATIC_INFINITY";
+import type { AutoMovieEngineMath } from "../../../math/AutoMovieEngineMath";
+import type { IQuadraticConicEntry } from "./IQuadraticConicEntry";
+import type { IQuadraticConicSide } from "./IQuadraticConicSide";
 
 /**
  * Expand admitted interval CSC into zero and nonnegative cone form.
@@ -25,7 +16,7 @@ export function createQuadraticConicProgram(
 ): IAutoMovieQuadraticConicProgram {
   const n: number = input.diagonal.length;
   const count: number = input.lower.length;
-  const mapping: ICreateQuadraticConicProgramMappingItem[] = [];
+  const mapping: IQuadraticConicSide[] = [];
   const sides: number[][] = Array.from({ length: count }, (): number[] => []);
   for (let row: number = 0; row < count; row++)
     if (input.lower[row] === input.upper[row])
@@ -33,9 +24,9 @@ export function createQuadraticConicProgram(
   const equalities: number = mapping.length;
   for (let row: number = 0; row < count; row++) {
     if (input.lower[row] === input.upper[row]) continue;
-    if (input.upper[row]! < AutoMovieEngineQuadraticInfinity)
+    if (input.upper[row]! < QUADRATIC_INFINITY)
       mapping.push({ original: row, sign: 1, bound: input.upper[row]! });
-    if (input.lower[row]! > -AutoMovieEngineQuadraticInfinity)
+    if (input.lower[row]! > -QUADRATIC_INFINITY)
       mapping.push({ original: row, sign: -1, bound: -input.lower[row]! });
   }
   for (let row: number = 0; row < mapping.length; row++)
@@ -44,7 +35,7 @@ export function createQuadraticConicProgram(
   const rows: number[] = [];
   const values: number[] = [];
   for (let column: number = 0; column < n; column++) {
-    const entries: ICreateQuadraticConicProgramEntry[] = [];
+    const entries: IQuadraticConicEntry[] = [];
     for (
       let at: number = input.columns[column]!;
       at < input.columns[column + 1]!;

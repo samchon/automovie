@@ -1,6 +1,7 @@
 import type { IAutoMoviePhysicalHullFaces, IAutoMovieVector3 } from "@automovie/interface";
 
-import { AutoMovieEngineVector3 } from "../../../math/AutoMovieEngineVector3";
+import { distance } from "../../vectors/vector3/distance";
+import { dot } from "../../vectors/vector3/dot";
 import { physicalHullEdges } from "./physicalHullEdges";
 import { physicalHullFlat } from "./physicalHullFlat";
 
@@ -31,12 +32,12 @@ export function summarizePhysicalHullFaces(
   }
   let radius: number = 0;
   for (const vertex of vertices)
-    radius = Math.max(radius, AutoMovieEngineVector3.distance(vertex, centre));
+    radius = Math.max(radius, distance(vertex, centre));
   let depth: number = faces.length ? Infinity : 0;
   for (const face of faces)
     depth = Math.min(
       depth,
-      face.offset - AutoMovieEngineVector3.dot(face.normal, centre),
+      face.offset - dot(face.normal, centre),
     );
   let buried: number = 0;
   if (faces.length)
@@ -45,7 +46,7 @@ export function summarizePhysicalHullFaces(
       for (const face of faces)
         outermost = Math.max(
           outermost,
-          AutoMovieEngineVector3.dot(face.normal, p) - face.offset,
+          dot(face.normal, p) - face.offset,
         );
       buried = Math.max(buried, -outermost);
     }

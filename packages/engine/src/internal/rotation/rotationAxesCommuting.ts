@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
+import { determinantMatrix3 } from "../matrix/matrixDifferentials/determinantMatrix3";
 
 /**
  * Outside the first chart, only an exact zero cross admits an axial rate. The
@@ -14,7 +14,7 @@ export function rotationAxesCommuting(
 ): boolean {
   try {
     return (
-      AutoMovieEngineMath.determinantMatrix3([
+      determinantMatrix3([
         r.y,
         r.z,
         0,
@@ -25,7 +25,7 @@ export function rotationAxesCommuting(
         0,
         1,
       ]) === 0 &&
-      AutoMovieEngineMath.determinantMatrix3([
+      determinantMatrix3([
         r.z,
         r.x,
         0,
@@ -36,7 +36,7 @@ export function rotationAxesCommuting(
         0,
         1,
       ]) === 0 &&
-      AutoMovieEngineMath.determinantMatrix3([
+      determinantMatrix3([
         r.x,
         r.y,
         0,

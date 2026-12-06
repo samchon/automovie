@@ -3,6 +3,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { readRotatedVector } from "../readRotatedVector";
+import { writeRotatedVector } from "./writeRotatedVector";
 
 /**
  * Rotate a vector into a caller-owned record.
@@ -32,20 +33,5 @@ export function rotateVectorInto(
   v: IAutoMovieVector3,
   out: IAutoMovieVector3,
 ): IAutoMovieVector3 {
-  return readRotatedVector(q, v, writeRotated, out);
-}
-
-/**
- * Write a completed rotation into the caller's record.
- */
-function writeRotated(
-  x: number,
-  y: number,
-  z: number,
-  out: IAutoMovieVector3,
-): IAutoMovieVector3 {
-  out.x = x;
-  out.y = y;
-  out.z = z;
-  return out;
+  return readRotatedVector(q, v, writeRotatedVector, out);
 }

@@ -1,30 +1,8 @@
 import { type IAutoMovieBinary64Dyadic } from "@automovie/interface";
 import { decomposeFiniteBinary64 } from "../../binary64/binary64Operations";
-import { AutoMovieEngineMath } from "../../../math/AutoMovieEngineMath";
-
-/**
- * The six Leibniz terms of a 3x3 determinant: three row-major indices and a
- * sign.
- */
-const DETERMINANT_PRODUCTS: readonly (readonly [
-  number,
-  number,
-  number,
-  number,
-])[] = [
-  [0, 4, 8, 1],
-  [1, 5, 6, 1],
-  [2, 3, 7, 1],
-  [2, 4, 6, -1],
-  [1, 3, 8, -1],
-  [0, 5, 7, -1],
-];
-
-/** One exact determinant term, `integer` times 2^`exponent`. */
-interface IDeterminantMatrix3ExactItem {
-  integer: bigint;
-  exponent: number;
-}
+import { overflowsBinary64 } from "../../binary64/overflowsBinary64";
+import { DETERMINANT_PRODUCTS } from "./DETERMINANT_PRODUCTS";
+import type { IDeterminantMatrix3ExactItem } from "./IDeterminantMatrix3ExactItem";
 
 /**
  * Compute the determinant of a row-major 3x3 matrix with its exact sign.
@@ -111,7 +89,7 @@ export function determinantMatrix3(matrix: readonly number[]): number {
     (power < -1022
       ? leading * 2 ** -1022 * 2 ** (power + 1022)
       : leading * 2 ** power);
-  if (converted === 0 || AutoMovieEngineMath.overflowsBinary64(converted))
+  if (converted === 0 || overflowsBinary64(converted))
     throw new Error(
       "The nonzero determinant magnitude is outside binary64 range",
     );

@@ -1,3 +1,5 @@
+import { ORDINARY_QUATERNION_SQUARED_MAX } from "./ORDINARY_QUATERNION_SQUARED_MAX";
+import { ORDINARY_QUATERNION_SQUARED_MIN } from "./ORDINARY_QUATERNION_SQUARED_MIN";
 import { quaternionNormalizationDivisor } from "./quaternionNormalizationDivisor";
 
 /**
@@ -20,7 +22,7 @@ export function readNormalizedQuaternionScalars<Result, Context>(
   let c: number = z;
   let d: number = w;
   let squared: number = x * x + y * y + z * z + w * w;
-  if (squared < ORDINARY_SQUARED_MIN || squared > ORDINARY_SQUARED_MAX) {
+  if (squared < ORDINARY_QUATERNION_SQUARED_MIN || squared > ORDINARY_QUATERNION_SQUARED_MAX) {
     const divisor: number = quaternionNormalizationDivisor(x, y, z, w);
     if (divisor !== 1) {
       a = x / divisor;
@@ -35,10 +37,3 @@ export function readNormalizedQuaternionScalars<Result, Context>(
   const inv: number = 1 / len;
   return read(a * inv, b * inv, c * inv, d * inv, context);
 }
-
-/**
- * Wide binary64 norm bounds proving the original component gate returns one.
- */
-const ORDINARY_SQUARED_MIN: number = 2 ** -1000;
-
-const ORDINARY_SQUARED_MAX: number = 2 ** 1000;

@@ -6,35 +6,10 @@ import {
   admitQuadraticProgram,
   solveQuadraticProgram,
 } from "./quadraticProgram";
-
-interface ISolveBoundedDisplacementBound {
-  indices: number[];
-  weights: number[];
-  lower: number;
-  upper: number;
-}
-
-interface ISolveBoundedDisplacementProblem {
-  diagonal: readonly number[];
-  linear: number[];
-  rows: IAutoMovieQuadraticRow[];
-  initial: readonly number[];
-}
-
-interface ISolveBoundedDisplacementWorstEntry {
-  index: number;
-  error: number;
-}
-
-interface ISolveBoundedDisplacementPrevious {
-  index: number;
-  error: number;
-}
-
-interface ISolveBoundedDisplacementColumn {
-  id: number;
-  weight: number;
-}
+import type { IBoundedDisplacementBound } from "./boundedDisplacement/IBoundedDisplacementBound";
+import type { IBoundedDisplacementColumn } from "./boundedDisplacement/IBoundedDisplacementColumn";
+import type { IBoundedDisplacementProblem } from "./boundedDisplacement/IBoundedDisplacementProblem";
+import type { IBoundedDisplacementRowError } from "./boundedDisplacement/IBoundedDisplacementRowError";
 
 /**
  * Minimize mass-weighted squared travel within bounds and rows.
@@ -60,7 +35,7 @@ export function solveBoundedDisplacement(
     throw new Error(
       "Displacement needs positive masses and matching upper bounds.",
     );
-  const bounds: ISolveBoundedDisplacementBound[] = Array.from(
+  const bounds: IBoundedDisplacementBound[] = Array.from(
     input.upper,
     (
       upper: number,
@@ -77,7 +52,7 @@ export function solveBoundedDisplacement(
       upper,
     }),
   );
-  const problem: ISolveBoundedDisplacementProblem = {
+  const problem: IBoundedDisplacementProblem = {
     diagonal: input.mass,
     linear: input.mass.map((): number => 0),
     rows: [
@@ -102,7 +77,7 @@ export function solveBoundedDisplacement(
   for (let rounds: number = 0; ; rounds++) {
     let violation: number = 0;
     // Each group's worst row, by the group, and the groups in the order found.
-    const worst: (ISolveBoundedDisplacementWorstEntry | undefined)[] = [];
+    const worst: (IBoundedDisplacementRowError | undefined)[] = [];
     const groups: number[] = [];
     for (let i: number = 0; i < input.constraints.length; i++) {
       const { row, group }: { row: IAutoMovieQuadraticRow; group: number } =
@@ -119,7 +94,7 @@ export function solveBoundedDisplacement(
       );
       violation = Math.max(violation, error);
       if (taken[i]! || error <= input.tolerance) continue;
-      const previous: ISolveBoundedDisplacementPrevious | undefined =
+      const previous: IBoundedDisplacementRowError | undefined =
         worst[group];
       if (previous === undefined) groups.push(group);
       if (previous === undefined || error > previous.error)
@@ -178,7 +153,7 @@ export function solveBoundedDisplacement(
               lower: number | null;
               upper: number | null;
             } => {
-              const columns: ISolveBoundedDisplacementColumn[] = row.indices
+              const columns: IBoundedDisplacementColumn[] = row.indices
                 .map(
                   (
                     id: number,

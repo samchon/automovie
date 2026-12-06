@@ -1,3 +1,5 @@
+import type { IBinary64TimeGrid } from "./IBinary64TimeGrid";
+
 /**
  * Map finite binary64 values to and from bigint indices in numeric order.
  *
@@ -18,10 +20,4 @@ export function binary64TimeGrid(): IBinary64TimeGrid {
       return view.getFloat64(0);
     },
   };
-}
-
-/** Conversions between binary64 values and their grid indices. */
-interface IBinary64TimeGrid {
-  index(t: number): bigint;
-  time(index: bigint): number;
 }

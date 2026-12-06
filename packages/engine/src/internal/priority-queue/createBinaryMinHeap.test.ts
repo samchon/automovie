@@ -1,8 +1,6 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 
 import { createBinaryMinHeap } from "./createBinaryMinHeap";
-import { popBinaryMinHeap } from "./popBinaryMinHeap";
-import { pushBinaryMinHeap } from "./pushBinaryMinHeap";
 
 void test("pops tied routes in node order across insertion orders", () => {
   const first = { distance: 2, node: 1 };
@@ -21,14 +19,15 @@ void test("pops tied routes in node order across insertion orders", () => {
   }
 });
 
-void test("restores the caller's frontier after interleaved inserts and removals", () => {
-  const frontier: number[] = [];
+void test("keeps each queue's entries apart", () => {
   const earlier = (a: number, b: number): boolean => a < b;
-  for (const entry of [8, 4, 6, 1, 9, 5]) pushBinaryMinHeap(frontier, entry, earlier);
-  assert.equal(popBinaryMinHeap(frontier, earlier), 1);
-  pushBinaryMinHeap(frontier, -2, earlier);
-  pushBinaryMinHeap(frontier, 10, earlier);
-  const ordered: number[] = [];
-  while (frontier.length) ordered.push(popBinaryMinHeap(frontier, earlier));
-  assert.deepEqual(ordered, [-2, 4, 5, 6, 8, 9, 10]);
+  const left = createBinaryMinHeap<number>(earlier);
+  const right = createBinaryMinHeap<number>(earlier);
+  left.push(3);
+  right.push(1);
+  left.push(2);
+  assert.equal(left.pop(), 2);
+  assert.equal(right.pop(), 1);
+  assert.equal(left.size(), 1);
+  assert.equal(right.size(), 0);
 });

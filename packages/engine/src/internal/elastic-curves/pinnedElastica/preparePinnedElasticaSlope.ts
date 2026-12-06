@@ -1,4 +1,6 @@
-import { AutoMovieEngineEllipticFunctions } from "../../../math/AutoMovieEngineEllipticFunctions";
+import type { AutoMovieEngineEllipticFunctions } from "../../../math/AutoMovieEngineEllipticFunctions";
+import { firstKind } from "../../special-functions/ellipticIntegrals/firstKind";
+import { prepareJacobi } from "../../special-functions/ellipticIntegrals/prepareJacobi";
 
 /**
  * Prepare the tangent's angle from the chord along the arc.
@@ -10,10 +12,10 @@ export function preparePinnedElasticaSlope(
   m: number,
 ): (ratio: number) => number {
   if (m === 0) return (): number => 0;
-  const K: number = AutoMovieEngineEllipticFunctions.firstKind(1 - m);
+  const K: number = firstKind(1 - m);
   const k: number = Math.sqrt(m);
   const jacobi: (u: number) => AutoMovieEngineEllipticFunctions.IJacobi =
-    AutoMovieEngineEllipticFunctions.prepareJacobi(m);
+    prepareJacobi(m);
   return (ratio: number): number =>
     2 * Math.asin(k * jacobi(K * (1 - 2 * ratio)).sn);
 }

@@ -4,7 +4,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
+import { identity } from "./quaternion/identity";
+import { inverse } from "./quaternion/inverse";
+import { multiply } from "./quaternion/multiply";
+import { normalize } from "./quaternion/normalize";
 import { prepareSwingTwistProjection } from "./prepareSwingTwistProjection";
 
 /**
@@ -36,13 +39,13 @@ export function prepareSplitSwingTwist(
     if (twist === null)
       return {
         swing: { ...rotation },
-        twist: AutoMovieEngineQuaternion.identity(),
+        twist: identity(),
       };
     return {
-      swing: AutoMovieEngineQuaternion.normalize(
-        AutoMovieEngineQuaternion.multiply(
+      swing: normalize(
+        multiply(
           rotation,
-          AutoMovieEngineQuaternion.inverse(twist),
+          inverse(twist),
         ),
       ),
       twist,

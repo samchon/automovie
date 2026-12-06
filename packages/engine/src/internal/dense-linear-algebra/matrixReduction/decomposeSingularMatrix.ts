@@ -2,7 +2,7 @@ import {
   type IAutoMovieSingularDecomposition,
   type IAutoMovieSingularMatrixBudget,
 } from "@automovie/interface";
-import { AutoMovieEngineMath } from "../../../math/AutoMovieEngineMath";
+import { overflowsBinary64 } from "../../binary64/overflowsBinary64";
 
 /**
  * Compute a singular value decomposition by cyclic one-sided Jacobi rotations.
@@ -137,7 +137,7 @@ export function decomposeSingularMatrix(
     (column: number): number => lengths[column]! * scale,
   );
   // Column lengths of finite entries, rescaled, can overflow binary64.
-  if (singularValues.some(AutoMovieEngineMath.overflowsBinary64))
+  if (singularValues.some(overflowsBinary64))
     throw new Error("singular-matrix: singular values are not representable");
   const leftColumns: number[][] = [];
   const rightColumns: number[][] = [];

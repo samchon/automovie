@@ -8,34 +8,7 @@ import {
   type IAutoMovieSolveQuadraticProgram,
 } from "@automovie/interface";
 import { adjacentFloat64 } from "../../binary64/binary64Operations";
-
-/** A row of a quadratic correction's working set. */
-interface IWorkingRow {
-  /**
-   * The place of its group in the groups.
-   */
-  place: number;
-
-  /**
-   * The group whose endpoint it holds.
-   */
-  group: IAutoMovieQuadraticRefinementInterval;
-
-  /**
-   * The endpoint it holds.
-   */
-  bound: number;
-
-  /**
-   * The original row that owns the endpoint.
-   */
-  owner: number;
-
-  /**
-   * Whether its multiplier may have either sign.
-   */
-  free: boolean;
-}
+import type { IQuadraticWorkingRow } from "./IQuadraticWorkingRow";
 
 /**
  * Prepare a correction near an unchanged native primal and signed dual. When
@@ -295,8 +268,8 @@ export function polishQuadraticProgram(
     return result("working-set-native-start-not-practically-feasible");
   }
   // The working rows in the order they entered, and each group's own one.
-  const working: IWorkingRow[] = [];
-  const entered: (IWorkingRow | undefined)[] = groups.map(
+  const working: IQuadraticWorkingRow[] = [];
+  const entered: (IQuadraticWorkingRow | undefined)[] = groups.map(
     (): undefined => undefined,
   );
   let objectiveScale: number = 1;
@@ -328,7 +301,7 @@ export function polishQuadraticProgram(
       if (bound === null) {
         return result("working-set-selected-endpoint-is-unbounded");
       }
-      const row: IWorkingRow = {
+      const row: IQuadraticWorkingRow = {
         place,
         group,
         bound,
@@ -355,18 +328,18 @@ export function polishQuadraticProgram(
   let trialPrimal: number[] = native.primal.slice();
   let trialDual: number[] = native.dual.slice();
   while (iterations < options.maximumRefinements) {
-    activeRows.push(working.map(({ owner }: IWorkingRow): number => owner));
+    activeRows.push(working.map(({ owner }: IQuadraticWorkingRow): number => owner));
     iterations++;
     const solved: IAutoMovieQuadraticWorkingSetStep =
       solveQuadraticWorkingSetStep(
         input.diagonal,
         input.linear,
         working.map(
-          ({ owner }: IWorkingRow): IAutoMovieQuadraticRow =>
+          ({ owner }: IQuadraticWorkingRow): IAutoMovieQuadraticRow =>
             input.rows[owner],
         ),
-        working.map(({ bound }: IWorkingRow): number => bound),
-        working.map(({ free }: IWorkingRow): boolean => free),
+        working.map(({ bound }: IQuadraticWorkingRow): number => bound),
+        working.map(({ free }: IQuadraticWorkingRow): boolean => free),
         trialPrimal,
       );
     workingRanks.push(solved.basis.rank);
@@ -419,7 +392,7 @@ export function polishQuadraticProgram(
     }
 
     let step: number = flat === null ? 1 : Infinity;
-    let blocking: IWorkingRow | null = null;
+    let blocking: IQuadraticWorkingRow | null = null;
     // Working endpoints are enforced by the affine solve; every other endpoint
     // blocks. Every original row independently measures feasibility afterward.
     for (const [place, group] of groups.entries()) {
@@ -514,7 +487,7 @@ export function polishQuadraticProgram(
         }
       }
       if (leaving !== -1) {
-        const left: IWorkingRow = working[leaving];
+        const left: IQuadraticWorkingRow = working[leaving];
         workingChanges.push("leave-wrong-sign:" + left.owner);
         working.splice(leaving, 1);
         entered[left.place] = undefined;

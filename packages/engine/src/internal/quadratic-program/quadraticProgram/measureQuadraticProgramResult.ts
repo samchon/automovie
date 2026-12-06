@@ -3,7 +3,7 @@ import {
   type IAutoMovieSolveQuadraticKernel,
   type IAutoMovieSolveQuadraticProgram,
 } from "@automovie/interface";
-import { AutoMovieEngineMath } from "../../../math/AutoMovieEngineMath";
+import { addCompensatedProduct } from "../addCompensatedProduct";
 
 /**
  * Measure the returned iterate against the unscaled objective and rows.
@@ -19,7 +19,7 @@ export function measureQuadraticProgramResult(
   const gradient: Float64Array = new Float64Array(2 * input.linear.length);
   for (let at: number = 0; at < input.linear.length; at++) {
     gradient[2 * at] = input.linear[at]!;
-    AutoMovieEngineMath.addQuadraticProduct(
+    addCompensatedProduct(
       gradient,
       at,
       input.diagonal[at]!,
@@ -33,13 +33,13 @@ export function measureQuadraticProgramResult(
     value.fill(0);
     for (let j: number = 0; j < row.indices.length; j++) {
       const id: number = row.indices[j]!;
-      AutoMovieEngineMath.addQuadraticProduct(
+      addCompensatedProduct(
         value,
         0,
         row.weights[j]!,
         result.primal[id]!,
       );
-      AutoMovieEngineMath.addQuadraticProduct(
+      addCompensatedProduct(
         gradient,
         id,
         row.weights[j]!,
@@ -51,13 +51,13 @@ export function measureQuadraticProgramResult(
     const upper: number | null = endpoints?.[i] ?? row.upper;
     if (lower !== null) {
       violations[0] = lower;
-      AutoMovieEngineMath.addQuadraticProduct(violations, 0, -value[0]!, 1);
-      AutoMovieEngineMath.addQuadraticProduct(violations, 0, -value[1]!, 1);
+      addCompensatedProduct(violations, 0, -value[0]!, 1);
+      addCompensatedProduct(violations, 0, -value[1]!, 1);
     }
     if (upper !== null) {
       violations[2] = -upper;
-      AutoMovieEngineMath.addQuadraticProduct(violations, 1, value[0]!, 1);
-      AutoMovieEngineMath.addQuadraticProduct(violations, 1, value[1]!, 1);
+      addCompensatedProduct(violations, 1, value[0]!, 1);
+      addCompensatedProduct(violations, 1, value[1]!, 1);
     }
     maximumViolation = Math.max(
       maximumViolation,

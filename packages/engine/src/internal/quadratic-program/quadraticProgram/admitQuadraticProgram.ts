@@ -2,24 +2,8 @@ import {
   type IAutoMovieQuadraticRow,
   type IAutoMovieSolveQuadraticProgram,
 } from "@automovie/interface";
-import { AutoMovieEngineQuadraticInfinity } from "../../../constants/AutoMovieEngineQuadraticInfinity";
-
-/**
- * Require a vector's agreed length and every coefficient below the sentinel.
- */
-function admitQuadraticVector(values: readonly number[], length: number): void {
-  if (values.length !== length)
-    throw new Error("Quadratic vector dimensions must agree.");
-  for (let at: number = 0; at < values.length; at++)
-    admitQuadraticScalar(values[at]!);
-}
-
-/** Return a scalar whose magnitude is strictly below the infinity sentinel. */
-function admitQuadraticScalar(value: number): number {
-  if (Math.abs(value) >= AutoMovieEngineQuadraticInfinity)
-    throw new Error("Quadratic coefficients must be smaller than 1e30.");
-  return value;
-}
+import { admitQuadraticScalar } from "./admitQuadraticScalar";
+import { admitQuadraticVector } from "./admitQuadraticVector";
 
 /**
  * Check a diagonal program's admission rules without building its matrix.

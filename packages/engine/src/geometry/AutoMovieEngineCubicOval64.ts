@@ -1,7 +1,11 @@
 import type { IAutoMovieCubicOval64 } from "@automovie/interface";
 
-import { GAUSS_LEGENDRE_8_NODES } from "../internal/numeric-integration/GAUSS_LEGENDRE_8_NODES";
-import { GAUSS_LEGENDRE_8_WEIGHTS } from "../internal/numeric-integration/GAUSS_LEGENDRE_8_WEIGHTS";
+import { CUBIC_OVAL_ROUNDING } from "../internal/cubic-oval/CUBIC_OVAL_ROUNDING";
+import { measureCubicOvalPerimeter } from "../internal/cubic-oval/measureCubicOvalPerimeter";
+import { measureCubicOvalPerimeterBySimpson } from "../internal/cubic-oval/measureCubicOvalPerimeterBySimpson";
+import { solveCubicOvalAxesBySimpson } from "../internal/cubic-oval/solveCubicOvalAxesBySimpson";
+import { solveCubicOvalDiameter } from "../internal/cubic-oval/solveCubicOvalDiameter";
+import { solveCubicOvalDiameterBySimpson } from "../internal/cubic-oval/solveCubicOvalDiameterBySimpson";
 
 /**
  * Four-quarter affine cubic-oval sizing in consistent caller units. The
@@ -10,32 +14,14 @@ import { GAUSS_LEGENDRE_8_WEIGHTS } from "../internal/numeric-integration/GAUSS_
  */
 export namespace AutoMovieEngineCubicOval64 {
   /** Symmetric quarter-circle cubic handle/radius ratio. */
-  export const rounding: number = (4 / 3) * Math.tan(Math.PI / 8);
+  export const rounding: number = CUBIC_OVAL_ROUNDING;
 
   /**
    * Approximate the perimeter of the affine cubic oval with eight-point
    * Gauss-Legendre quadrature. Negative diameters reject.
    */
   export function perimeter(diameterU: number, diameterV: number): number {
-    if (![diameterU, diameterV].every((v: number): boolean => v >= 0))
-      throw new Error("Nonnegative section diameters required");
-    const a: number = diameterU / 2,
-      b: number = diameterV / 2,
-      k: number = rounding;
-    // Mapping [-1,1] to [0,1] contributes 1/2; four symmetric quarters give the factor two.
-    return (
-      2 *
-      GAUSS_LEGENDRE_8_NODES.reduce(
-        (sum: number, x: number, i: number): number => {
-          const t: number = (x + 1) / 2,
-            s: number = 1 - t;
-          const dx: number = 6 * s * t * (k * a - a) - 3 * t * t * k * a;
-          const dy: number = 3 * s * s * k * b + 6 * s * t * (b - k * b);
-          return sum + GAUSS_LEGENDRE_8_WEIGHTS[i]! * Math.hypot(dx, dy);
-        },
-        0,
-      )
-    );
+    return measureCubicOvalPerimeter(diameterU, diameterV);
   }
 
   /**
@@ -46,19 +32,7 @@ export namespace AutoMovieEngineCubicOval64 {
     circumference: number,
     fixedDiameter: number,
   ): number {
-    if (fixedDiameter <= 0 || circumference <= 2 * fixedDiameter)
-      throw new Error(
-        "Incompatible cubic oval circumference and fixed diameter",
-      );
-    let lo: number = 0,
-      hi: number = circumference / 2;
-    for (let i: number = 0; i < 64; i++) {
-      const mid: number = (lo + hi) / 2;
-      if (perimeter(mid, fixedDiameter) < circumference) lo = mid;
-      else hi = mid;
-    }
-    const result: number = (lo + hi) / 2;
-    return result;
+    return solveCubicOvalDiameter(circumference, fixedDiameter);
   }
 
   /**
@@ -72,23 +46,7 @@ export namespace AutoMovieEngineCubicOval64 {
     depth: number,
     intervals: number = 256,
   ): number {
-    if (breadth <= 0 || depth <= 0 || intervals < 2 || intervals % 2 !== 0)
-      throw new Error(
-        "Positive cubic ellipse dimensions and even quadrature count required",
-      );
-    const a: number = breadth / 2;
-    const b: number = depth / 2;
-    const k: number = (4 * (Math.sqrt(2) - 1)) / 3;
-    let sum: number = 0;
-    for (let i: number = 0; i <= intervals; i++) {
-      const t: number = i / intervals;
-      const dx: number = 3 * (2 * (1 - t) * t * (k * a - a) - t * t * k * a);
-      const dz: number =
-        3 * ((1 - t) ** 2 * k * b + 2 * (1 - t) * t * (b - k * b));
-      sum +=
-        (i === 0 || i === intervals ? 1 : i % 2 ? 4 : 2) * Math.hypot(dx, dz);
-    }
-    return (4 * sum) / (3 * intervals);
+    return measureCubicOvalPerimeterBySimpson(breadth, depth, intervals);
   }
 
   /**
@@ -101,20 +59,7 @@ export namespace AutoMovieEngineCubicOval64 {
     girthMm: number,
     breadthOverDepth: number = 1,
   ): IAutoMovieCubicOval64.IAxesBySimpsonResult {
-    if (girthMm <= 0 || breadthOverDepth <= 0)
-      throw new Error("Positive girth and independent breadth/depth required");
-    // Homogeneity lets the quadrature use a largest diameter of one, so a
-    // representable aspect ratio cannot overflow its derivative accumulation.
-    const breadth: number = breadthOverDepth >= 1 ? 1 : breadthOverDepth;
-    const depth: number = breadthOverDepth >= 1 ? 1 / breadthOverDepth : 1;
-    const scale: number = girthMm / perimeterBySimpson(breadth, depth);
-    const breadthMm: number = breadth * scale;
-    const depthMm: number = depth * scale;
-    if (![breadthMm, depthMm].every((value: number): boolean => value > 0))
-      throw new RangeError(
-        "Cubic oval diameters must be representable positive lengths",
-      );
-    return { breadthMm, depthMm };
+    return solveCubicOvalAxesBySimpson(girthMm, breadthOverDepth);
   }
 
   /**
@@ -127,16 +72,6 @@ export namespace AutoMovieEngineCubicOval64 {
     girthMm: number,
     breadthMm: number,
   ): number {
-    if (breadthMm <= 0 || girthMm <= 2 * breadthMm)
-      throw new Error("Girth must exceed the collapsed section perimeter");
-    let low: number = 0;
-    let high: number = girthMm / 2;
-    for (let i: number = 0; i < 64; i++) {
-      const mid: number = (low + high) / 2;
-      if (mid === low || mid === high) break;
-      if (perimeterBySimpson(breadthMm, mid) < girthMm) low = mid;
-      else high = mid;
-    }
-    return (low + high) / 2;
+    return solveCubicOvalDiameterBySimpson(girthMm, breadthMm);
   }
 }

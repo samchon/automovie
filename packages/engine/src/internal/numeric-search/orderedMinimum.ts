@@ -1,3 +1,7 @@
+import { GOLDEN_SHARE } from "./GOLDEN_SHARE";
+import type { IOrderedMinimumProps } from "./IOrderedMinimumProps";
+import { MINIMUM_ARGUMENT_TOLERANCE } from "./MINIMUM_ARGUMENT_TOLERANCE";
+
 /**
  * Run Brent's minimum search over candidates ranked by a strict order.
  *
@@ -15,7 +19,7 @@ export function orderedMinimum<T>(props: IOrderedMinimumProps<T>): T {
   const limit: number = props.limit ?? 64;
   let a: number = Math.min(props.low, props.high);
   let b: number = Math.max(props.low, props.high);
-  let x: number = a + GOLDEN * (b - a);
+  let x: number = a + GOLDEN_SHARE * (b - a);
   let w: number = x;
   let v: number = x;
   let tx: T = probe(x);
@@ -28,7 +32,7 @@ export function orderedMinimum<T>(props: IOrderedMinimumProps<T>): T {
   let e: number = 0;
   for (let k: number = 1; k < limit; k++) {
     const middle: number = (a + b) / 2;
-    const near: number = EPSILON * Math.abs(x) + tolerance;
+    const near: number = MINIMUM_ARGUMENT_TOLERANCE * Math.abs(x) + tolerance;
     if (Math.abs(x - middle) <= 2 * near - (b - a) / 2) break;
     let parabolic: boolean = false;
     if (Math.abs(e) > near) {
@@ -53,7 +57,7 @@ export function orderedMinimum<T>(props: IOrderedMinimumProps<T>): T {
     }
     if (!parabolic) {
       e = x < middle ? b - x : a - x;
-      d = GOLDEN * e;
+      d = GOLDEN_SHARE * e;
     }
     const u: number =
       Math.abs(d) >= near ? x + d : x + (d > 0 ? near : -near);
@@ -90,37 +94,3 @@ export function orderedMinimum<T>(props: IOrderedMinimumProps<T>): T {
   }
   return tx;
 }
-
-/** The `props` of {@link orderedMinimum}. */
-interface IOrderedMinimumProps<T> {
-  /** The candidate at an argument, read only inside the interval. */
-  probe: (x: number) => T;
-
-  /** Whether `a` is strictly ahead of `b`. */
-  better: (a: T, b: T) => boolean;
-
-  /** The number the parabolic proposal fits through. */
-  value: (candidate: T) => number;
-
-  /** One end of the interval. */
-  low: number;
-
-  /** The other end. */
-  high: number;
-
-  /** The absolute width the best candidate is located to, positive. */
-  tolerance: number;
-
-  /** The most probes, 64 by default. */
-  limit?: number;
-}
-
-/** The golden section's smaller share, (3 - sqrt 5) / 2. */
-const GOLDEN: number = (3 - Math.sqrt(5)) / 2;
-
-/**
- * The relative argument tolerance below which rounding hides curvature.
- *
- * The square root of the binary64 epsilon (Brent 1973).
- */
-const EPSILON: number = Math.sqrt(Number.EPSILON);

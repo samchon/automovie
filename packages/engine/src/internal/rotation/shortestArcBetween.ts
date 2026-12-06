@@ -3,7 +3,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
+import { normalize } from "../vectors/vector3/normalize";
 import { prepareShortestArcTurn } from "./prepareShortestArcTurn";
 
 /**
@@ -30,7 +30,7 @@ export function shortestArcBetween(
   a: IAutoMovieVector3,
   b: IAutoMovieVector3,
 ): IAutoMovieQuaternion {
-  const from: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(a);
-  const to: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(b);
+  const from: IAutoMovieVector3 = normalize(a);
+  const to: IAutoMovieVector3 = normalize(b);
   return prepareShortestArcTurn(from)(to);
 }

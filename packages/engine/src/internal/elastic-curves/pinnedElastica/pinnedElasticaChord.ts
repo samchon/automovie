@@ -1,4 +1,5 @@
-import { AutoMovieEngineEllipticFunctions } from "../../../math/AutoMovieEngineEllipticFunctions";
+import { firstKind } from "../../special-functions/ellipticIntegrals/firstKind";
+import { secondKind } from "../../special-functions/ellipticIntegrals/secondKind";
 
 /*
  * The buckled shape of a slender rod pinned at both ends and pressed along its
@@ -26,8 +27,7 @@ import { AutoMovieEngineEllipticFunctions } from "../../../math/AutoMovieEngineE
  */
 export function pinnedElasticaChord(m: number): number {
   return (
-    (2 * AutoMovieEngineEllipticFunctions.secondKind(m)) /
-      AutoMovieEngineEllipticFunctions.firstKind(1 - m) -
+    (2 * secondKind(m)) / firstKind(1 - m) -
     1
   );
 }

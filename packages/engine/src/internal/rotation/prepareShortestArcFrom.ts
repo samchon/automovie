@@ -3,7 +3,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
+import { normalize } from "../vectors/vector3/normalize";
 import { prepareShortestArcTurn } from "./prepareShortestArcTurn";
 
 /**
@@ -26,7 +26,7 @@ export function prepareShortestArcFrom(
   source: IAutoMovieVector3,
 ): (target: IAutoMovieVector3) => IAutoMovieQuaternion {
   const turn: (to: IAutoMovieVector3) => IAutoMovieQuaternion =
-    prepareShortestArcTurn(AutoMovieEngineVector3.normalize(source));
+    prepareShortestArcTurn(normalize(source));
   return (target: IAutoMovieVector3): IAutoMovieQuaternion =>
-    turn(AutoMovieEngineVector3.normalize(target));
+    turn(normalize(target));
 }

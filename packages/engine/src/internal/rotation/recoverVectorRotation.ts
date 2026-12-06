@@ -4,13 +4,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { create } from "../vectors/vector3/create";
-
-/**
- * For quaternion components bounded by one, the first cross terms are at
- * most 4 times the largest vector component. The final sum is bounded by
- * 1 + 4 + 8 times that component. Sixteen is the first power of two above it.
- */
-const RESCALE: number = 16;
+import { VECTOR_ROTATION_RESCALE } from "./VECTOR_ROTATION_RESCALE";
 
 /**
  * Reapply the homogeneous vector formula with enough range for its maximum
@@ -28,14 +22,14 @@ export function recoverVectorRotation(
     Math.abs(q.w),
   );
   const scaled: IAutoMovieVector3 = {
-    x: v.x / RESCALE,
-    y: v.y / RESCALE,
-    z: v.z / RESCALE,
+    x: v.x / VECTOR_ROTATION_RESCALE,
+    y: v.y / VECTOR_ROTATION_RESCALE,
+    z: v.z / VECTOR_ROTATION_RESCALE,
   };
   const lost: IAutoMovieVector3 = {
-    x: v.x - scaled.x * RESCALE,
-    y: v.y - scaled.y * RESCALE,
-    z: v.z - scaled.z * RESCALE,
+    x: v.x - scaled.x * VECTOR_ROTATION_RESCALE,
+    y: v.y - scaled.y * VECTOR_ROTATION_RESCALE,
+    z: v.z - scaled.z * VECTOR_ROTATION_RESCALE,
   };
   const remainder: number = Math.max(
     Math.abs(lost.x),
@@ -49,7 +43,7 @@ export function recoverVectorRotation(
   // in either input meets neither bound (a non-finite component leaves a NaN
   // remainder), and the declined input keeps the direct formula's result.
   const recovers: boolean =
-    bound <= 1 && remainder <= (RESCALE / 2) * Number.MIN_VALUE;
+    bound <= 1 && remainder <= (VECTOR_ROTATION_RESCALE / 2) * Number.MIN_VALUE;
   if (recovers === false) return null;
 
   const wide: IAutoMovieVector3 = readRotatedVector(
@@ -60,9 +54,9 @@ export function recoverVectorRotation(
   );
   if (remainder === 0)
     return {
-      x: wide.x * RESCALE,
-      y: wide.y * RESCALE,
-      z: wide.z * RESCALE,
+      x: wide.x * VECTOR_ROTATION_RESCALE,
+      y: wide.y * VECTOR_ROTATION_RESCALE,
+      z: wide.z * VECTOR_ROTATION_RESCALE,
     };
 
   const narrow: IAutoMovieVector3 = readRotatedVector(
@@ -72,8 +66,8 @@ export function recoverVectorRotation(
     undefined,
   );
   return {
-    x: wide.x * RESCALE + narrow.x,
-    y: wide.y * RESCALE + narrow.y,
-    z: wide.z * RESCALE + narrow.z,
+    x: wide.x * VECTOR_ROTATION_RESCALE + narrow.x,
+    y: wide.y * VECTOR_ROTATION_RESCALE + narrow.y,
+    z: wide.z * VECTOR_ROTATION_RESCALE + narrow.z,
   };
 }

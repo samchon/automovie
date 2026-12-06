@@ -9,111 +9,21 @@ import type { IQuadraticStepSchur } from "./IQuadraticStepSchur";
 import { prepareQuadraticStepSchur } from "./prepareQuadraticStepSchur";
 import { solveQuadraticStepWithSchur } from "./solveQuadraticStepWithSchur";
 import { createQuadraticDirection } from "./createQuadraticDirection";
+import { advanceQuadraticInterior } from "./advanceQuadraticInterior";
+import type { IQuadraticProgress } from "./IQuadraticProgress";
+import { readQuadraticInteriorConvergence } from "./readQuadraticInteriorConvergence";
+import { readQuadraticInteriorStepLength } from "./readQuadraticInteriorStepLength";
+import { shiftQuadraticInterior } from "./shiftQuadraticInterior";
 import {
   type IAutoMovieCreateQuadraticFactor,
   type IAutoMovieMeasureQuadraticState,
   type IAutoMovieQuadraticState,
   type IAutoMovieSolveQuadraticKernel,
 } from "@automovie/interface";
-import {
-  QuadraticFactor,
-  type IQuadraticIterationFactor,
-  type QuadraticFactorSolve,
-} from "../prepareKktFactor";
-import { AutoMovieEngineMath } from "../../../math/AutoMovieEngineMath";
-
-/** Termination reads only scalar diagnostics when restoring the old iterate. */
-type IQuadraticProgress = Omit<IAutoMovieMeasureQuadraticState.IResult, "rx" | "rz">;
-
-/** Advance an iterate, carrying product error before storing binary64 state. */
-function advanceInterior(
-  values: Float64Array,
-  direction: Float64Array,
-  length: number,
-  pair: Float64Array,
-): void {
-  for (let at: number = 0; at < values.length; at++) {
-    pair[0] = values[at]!;
-    pair[1] = 0;
-    AutoMovieEngineMath.addQuadraticProduct(pair, 0, length, direction[at]!);
-    values[at] = pair[0]! + pair[1]!;
-  }
-}
-
-/** Shift each orthant block in two stages, keeping large values positive. */
-function shiftInterior(values: Float64Array, start: number): void {
-  if (start === values.length) return;
-  let minimum: number = Infinity;
-  let positive: number = 0;
-  for (let at: number = start; at < values.length; at++) {
-    minimum = Math.min(minimum, values[at]!);
-    positive += Math.max(0, values[at]!);
-  }
-  const target: number = Math.max(
-    1,
-    (0.1 * positive) / (values.length - start),
-  );
-  if (minimum <= 0) {
-    for (let at: number = start; at < values.length; at++)
-      values[at] -= minimum;
-    for (let at: number = start; at < values.length; at++) values[at] += target;
-  } else if (minimum < target)
-    for (let at: number = start; at < values.length; at++)
-      values[at] += target - minimum;
-}
-
-/** Largest step up to one keeping scalar and orthant pairs nonnegative. */
-function interiorStepLength(
-  state: IAutoMovieQuadraticState,
-  step: IAutoMovieQuadraticState,
-  equalities: number,
-): number {
-  let length: number = 1;
-  if (step.tau < 0) length = Math.min(length, -state.tau / step.tau);
-  if (step.kappa < 0) length = Math.min(length, -state.kappa / step.kappa);
-  for (let row: number = equalities; row < state.z.length; row++) {
-    if (step.z[row]! < 0)
-      length = Math.min(length, -state.z[row]! / step.z[row]!);
-    if (step.s[row]! < 0)
-      length = Math.min(length, -state.s[row]! / step.s[row]!);
-  }
-  return length;
-}
-
-/**
- * Convergence threshold of an interior reading.
- *
- * Full and reduced thresholds keep feasible optima apart from certificates.
- */
-function interiorConvergence(
-  reading: IQuadraticProgress,
-  reduced: boolean,
-): number {
-  const gap: number = reduced ? 5e-5 : 1e-9;
-  const feas: number = reduced ? 1e-4 : 1e-9;
-  if (
-    reading.ratio <= 1 &&
-    (reading.gap < gap || reading.relativeGap < gap) &&
-    reading.primalResidual < feas &&
-    reading.dualResidual < feas
-  )
-    return reduced ? 4 : 1;
-  if (reading.ratio > (reduced ? 1e7 : 1e9)) {
-    const absolute: number = reduced ? 5e-12 : 1e-8;
-    const relative: number = reduced ? 5e-5 : 1e-8;
-    if (
-      reading.bz < -absolute &&
-      reading.primalInfeasibility < -relative * reading.bz
-    )
-      return reduced ? 5 : 2;
-    if (
-      reading.qx < -absolute &&
-      reading.dualInfeasibility < -relative * reading.qx
-    )
-      return reduced ? 6 : 3;
-  }
-  return 0;
-}
+import type { IQuadraticFactor } from "../IQuadraticFactor";
+import type { IQuadraticIterationFactor } from "../IQuadraticIterationFactor";
+import type { QuadraticFactorSolve } from "../QuadraticFactorSolve";
+import { addCompensatedProduct } from "../addCompensatedProduct";
 
 /**
  * Solve an equilibrated conic program by homogeneous predictor-corrector.
@@ -137,7 +47,7 @@ export function solveQuadraticInterior(
   data: QuadraticData,
   workspace: Float64Array,
   originalCount: number,
-  factor = createQuadraticFactor(data),
+  factor: IAutoMovieCreateQuadraticFactor.IResult | IQuadraticFactor = createQuadraticFactor(data),
   initialSolve?: ReturnType<IAutoMovieCreateQuadraticFactor.IResult["update"]>,
 ): IAutoMovieSolveQuadraticKernel.IResult {
   const state: IAutoMovieQuadraticState = {
@@ -177,8 +87,8 @@ export function solveQuadraticInterior(
   state.z.set(initial.subarray(data.n));
   for (let row: number = data.equalities; row < data.m; row++)
     state.s[row] = -state.z[row]!;
-  shiftInterior(state.s, data.equalities);
-  shiftInterior(state.z, data.equalities);
+  shiftQuadraticInterior(state.s, data.equalities);
+  shiftQuadraticInterior(state.z, data.equalities);
   let iterations: number = 0;
   // Clarabel.rs b6aa042, core/solver.rs keeps residuals, both step buffers
   // and the recovery iterate live for the solve. Public calls own their
@@ -191,7 +101,7 @@ export function solveQuadraticInterior(
   let prior: IQuadraticProgress | undefined;
   let restored: IQuadraticProgress | undefined;
   while (status === 0) {
-    status = interiorConvergence(reading, false);
+    status = readQuadraticInteriorConvergence(reading, false);
     if (status !== 0) break;
     if (
       prior !== undefined &&
@@ -225,7 +135,7 @@ export function solveQuadraticInterior(
     iterations++;
     let solve: QuadraticFactorSolve | null = initialize;
     if (!equalitiesOnly) {
-      if (factor instanceof QuadraticFactor) {
+      if ("prepareIteration" in factor) {
         iterationFactor ??= factor.prepareIteration();
         solve = iterationFactor.refactor(h) ? iterationFactor.solve : null;
       } else solve = factor.update(h);
@@ -269,7 +179,7 @@ export function solveQuadraticInterior(
       status = 9;
       break;
     }
-    const affineLength: number = interiorStepLength(
+    const affineLength: number = readQuadraticInteriorStepLength(
       state,
       affine,
       data.equalities,
@@ -294,7 +204,7 @@ export function solveQuadraticInterior(
       break;
     }
     const length: number =
-      0.99 * interiorStepLength(state, combined, data.equalities);
+      0.99 * readQuadraticInteriorStepLength(state, combined, data.equalities);
     if (length <= 1e-4) {
       status = 10;
       break;
@@ -306,16 +216,16 @@ export function solveQuadraticInterior(
     previous.tau = state.tau;
     previous.kappa = state.kappa;
     prior = reading;
-    advanceInterior(state.x, combined.x, length, applied);
-    advanceInterior(state.s, combined.s, length, applied);
-    advanceInterior(state.z, combined.z, length, applied);
+    advanceQuadraticInterior(state.x, combined.x, length, applied);
+    advanceQuadraticInterior(state.s, combined.s, length, applied);
+    advanceQuadraticInterior(state.z, combined.z, length, applied);
     applied[0] = state.tau;
     applied[1] = 0;
-    AutoMovieEngineMath.addQuadraticProduct(applied, 0, length, combined.tau);
+    addCompensatedProduct(applied, 0, length, combined.tau);
     state.tau = applied[0]! + applied[1]!;
     applied[0] = state.kappa;
     applied[1] = 0;
-    AutoMovieEngineMath.addQuadraticProduct(
+    addCompensatedProduct(
       applied,
       0,
       length,
@@ -326,7 +236,7 @@ export function solveQuadraticInterior(
   }
   const progress: IQuadraticProgress = restored ?? reading;
   if (status === 7 || status === 9 || status === 10)
-    status = interiorConvergence(progress, true) || status;
+    status = readQuadraticInteriorConvergence(progress, true) || status;
   const infeasible: boolean =
     status === 2 || status === 3 || status === 5 || status === 6;
   const divisor: number = infeasible ? state.kappa : state.tau;
@@ -337,7 +247,7 @@ export function solveQuadraticInterior(
   );
   const dualSums: Float64Array = new Float64Array(2 * originalCount);
   for (let row: number = 0; row < data.m; row++)
-    AutoMovieEngineMath.addQuadraticProduct(
+    addCompensatedProduct(
       dualSums,
       data.originalRows[row]!,
       (state.z[row]! * data.e[row]!) / divisor / data.c,

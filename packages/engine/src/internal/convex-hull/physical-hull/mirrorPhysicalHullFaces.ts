@@ -1,6 +1,6 @@
 import type { IAutoMoviePhysicalHullFaces, IAutoMovieVector3 } from "@automovie/interface";
 
-import { AutoMovieEngineVector3 } from "../../../math/AutoMovieEngineVector3";
+import { dot } from "../../vectors/vector3/dot";
 import { preparePhysicalHullLoop } from "./preparePhysicalHullLoop";
 import { summarizePhysicalHullFaces } from "./summarizePhysicalHullFaces";
 
@@ -35,7 +35,7 @@ export function mirrorPhysicalHullFaces(
       };
       const member: boolean[] = points.map(
         (point: IAutoMovieVector3): boolean =>
-          AutoMovieEngineVector3.dot(normal, point) - face.offset >=
+          dot(normal, point) - face.offset >=
           -source.tolerance,
       );
       const loop: number[] = readLoop(member, normal);
