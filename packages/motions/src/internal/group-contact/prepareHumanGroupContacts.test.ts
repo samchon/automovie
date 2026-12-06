@@ -118,6 +118,53 @@ test("bounds relative translation without counting shared velocity", () => {
   assert.ok(travel !== undefined && 1 <= travel && travel < 1 + 1e-12);
 });
 
+test("skips distant partner shape ranges once a closer bounds gap is certified", () => {
+  const axis: string = "groupContacts[0]";
+  const source: IGroupPose = groupPose([sphere("left", 0)]);
+  let farBoundsReads: number = 0;
+  const nearChunk: IGroupShape[] = [
+    sphere("near", 1.5),
+    sphere("near-1", 5),
+    sphere("near-2", 6),
+    sphere("near-3", 7),
+  ];
+  const farChunk: IGroupShape[] = Array.from({ length: 12 }, (_, index) => {
+    const item: IGroupShape = sphere(`far-${index}`, 10 + index);
+    const bounds = item.bounds;
+    return {
+      ...item,
+      get bounds() {
+        ++farBoundsReads;
+        return bounds;
+      },
+    };
+  });
+  const partnerShapes: readonly IGroupShape[] = [...nearChunk, ...farChunk];
+  const ranges = prepareGroupContactShapeRanges(partnerShapes);
+  farBoundsReads = 0;
+  const partner: IGroupPose = {
+    shapes: partnerShapes,
+    site() {
+      throw new Error("This group pair has no declared contact sites");
+    },
+    ranges: () => ranges,
+  };
+  const margin = readGroupContactMargin(
+    axis,
+    "a",
+    source,
+    "b",
+    partner,
+    [],
+    undefined,
+    0,
+  );
+  assert.equal(margin.distance, 0.5 + AutoMovieEngineFilmTolerance.SELF);
+  // All 12 far shapes sit in later 4-shape ranges whose union gap exceeds the
+  // certified margin from chunk 0, so their individual bounds are never read.
+  assert.equal(farBoundsReads, 0);
+});
+
 type IGroupPose = Parameters<typeof readGroupContactMargin>[2];
 type IGroupShape = IGroupPose["shapes"][number];
 

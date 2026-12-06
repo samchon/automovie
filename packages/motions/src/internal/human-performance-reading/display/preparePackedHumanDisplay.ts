@@ -91,12 +91,13 @@ export function preparePackedHumanDisplay(
             (sample: IPackedSample): IPackedSample => sample,
           )
         : ((): ((t: number) => IPackedSample) => {
-            const readBaked = prepareReadAuthoredHumanDisplay<IAutoMoviePose>(
-              person,
-              undefined,
-              (pose: IAutoMoviePose): IAutoMoviePose => pose,
-              (pose: IAutoMoviePose): IAutoMoviePose => pose,
-            );
+            const readBaked: (t: number) => IAutoMoviePose =
+              prepareReadAuthoredHumanDisplay<IAutoMoviePose>(
+                person,
+                undefined,
+                (pose: IAutoMoviePose): IAutoMoviePose => pose,
+                (pose: IAutoMoviePose): IAutoMoviePose => pose,
+              );
             return (t: number): IPackedSample => {
               const pose: IAutoMoviePose = apply(t, readBaked(t));
               return {

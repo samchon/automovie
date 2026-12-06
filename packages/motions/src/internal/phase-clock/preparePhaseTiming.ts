@@ -22,6 +22,10 @@ import { preparePhaseTimingAnchor } from "./preparePhaseTimingAnchor";
  * Authored pins depend on the preceding spans. Cycle readers also observe the
  * provisional openings, so their original iteration remains in order.
  *
+ * Pin prefix accumulation follows OpenTimelineIO's linear child-range layout
+ * (`AcademySoftwareFoundation/OpenTimelineIO`, Apache-2.0,
+ * `src/opentimelineio/track.cpp:206-256`, `Track::range_of_child_at_index`).
+ *
  * @param context The action's context.
  * @param lengths Each phase's length and axis, in order.
  * @param build The clock of the phases' seconds.

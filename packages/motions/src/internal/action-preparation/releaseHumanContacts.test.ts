@@ -6,12 +6,12 @@ import type {
 
 import { preparedLimbTrack } from "../../../../../tooling/test-runner/src/support/motions/preparedLimbTrack";
 import { preparedPostureTrack } from "../../../../../tooling/test-runner/src/support/motions/preparedPostureTrack";
-import { assert, describe, it } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 
 import { releaseHumanContacts } from "./releaseHumanContacts";
 
 describe("releaseHumanContacts", () => {
-  it("cuts each bearing window with its own limb's closures in time order", () => {
+  test("cuts each bearing window with its own limb's closures in time order", () => {
     const leftSupport: IAutoMovieMotionHumanPreparedContact = {
       part: "leftFoot",
       kind: "plant",
@@ -82,7 +82,7 @@ describe("releaseHumanContacts", () => {
     assert.equal(leftBear.start, 0.375);
   });
 
-  it("keeps unrelated windows and drops fully covered or roundoff-sized remainders", () => {
+  test("keeps unrelated windows and drops fully covered or roundoff-sized remainders", () => {
     const leftFoot: IAutoMovieMotionHumanPreparedContact = {
       part: "leftFoot",
       kind: "plant",
@@ -118,7 +118,7 @@ describe("releaseHumanContacts", () => {
     assert.equal(released[0], rightFoot);
   });
 
-  it("prepares closures once per set of bearing windows and only when needed", () => {
+  test("prepares closures once per set of bearing windows and only when needed", () => {
     const plant: IAutoMovieMotionHumanPreparedContact = {
       part: "leftFoot",
       kind: "plant",
