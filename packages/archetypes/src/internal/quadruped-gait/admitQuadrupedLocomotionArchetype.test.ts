@@ -27,9 +27,9 @@ const BACK: AutoMovieArchetypeQuadrupedGait.IGait = {
 const TABLE: AutoMovieArchetypeQuadrupedGait.ITable = {
   limbs: AutoMovieArchetypeQuadrupedGait.LIMBS,
   order: ["walk", "trot"],
-  explicit: ["amble"],
-  backward: "amble",
-  gaits: { walk: WALK, trot: TROT, amble: BACK },
+  explicit: ["reinBack"],
+  backward: "reinBack",
+  gaits: { walk: WALK, trot: TROT, reinBack: BACK },
   reference: 1,
   hysteresis: 0.1,
   follow: { fore: 0.5, hind: 0.25 },
@@ -46,16 +46,16 @@ describe("admitQuadrupedLocomotionArchetype", (): void => {
 
   test("refuses each malformed table on the axis of its fault", (): void => {
     for (const [label, table, axis] of [
-      ["no ordered gait", { ...TABLE, order: [], gaits: { amble: BACK } }, "table.order"],
+      ["no ordered gait", { ...TABLE, order: [], gaits: { reinBack: BACK } }, "table.order"],
       ["a zero reference", { ...TABLE, reference: 0 }, "table.reference"],
       ["a negative hysteresis", { ...TABLE, hysteresis: -0.1 }, "table.hysteresis"],
       ["a follow above one", { ...TABLE, follow: { fore: 1.5, hind: 0 } }, "table.follow.fore"],
       ["limbs out of order", { ...TABLE, limbs: [...TABLE.limbs].reverse() }, "table.limbs"],
-      ["a gait in both lists", { ...TABLE, explicit: ["walk", "amble"] }, "table.explicit"],
-      ["an ordered gait without a table", { ...TABLE, gaits: { walk: WALK, amble: BACK } }, "table.gaits.trot"],
+      ["a gait in both lists", { ...TABLE, explicit: ["walk", "reinBack"] }, "table.explicit"],
+      ["an ordered gait without a table", { ...TABLE, gaits: { walk: WALK, reinBack: BACK } }, "table.gaits.trot"],
       ["a stride not starting at the left fore", { ...TABLE, gaits: { ...TABLE.gaits, walk: { ...WALK, phases: { ...WALK.phases, leftFore: 0.25 } } } }, "table.gaits.walk.phases.leftFore"],
       ["a phase of one", { ...TABLE, gaits: { ...TABLE.gaits, walk: { ...WALK, phases: { ...WALK.phases, rightHind: 1 } } } }, "table.gaits.walk.phases.rightHind"],
-      ["an explicit gait with a change rule", { ...TABLE, gaits: { ...TABLE.gaits, amble: TROT } }, "table.gaits.amble.change"],
+      ["an explicit gait with a change rule", { ...TABLE, gaits: { ...TABLE.gaits, reinBack: TROT } }, "table.gaits.reinBack.change"],
       ["a gait listed nowhere", { ...TABLE, gaits: { ...TABLE.gaits, gallop: TROT } }, "table.gaits"],
       ["an ordered backward gait", { ...TABLE, backward: "walk" }, "table.backward"],
     ] as const)

@@ -1,4 +1,10 @@
-import type { IAutoMovieModel, IAutoMovieTrackedRide, IAutoMovieTransform, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieEnvironmentModule,
+  IAutoMovieModel,
+  IAutoMovieTrackedRide,
+  IAutoMovieTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { coasterCarEnvironmentRideArchetype } from "./coasterCarEnvironmentRideArchetype";
@@ -6,6 +12,18 @@ import { createTrackedPath } from "./createTrackedPath";
 import { createTrackedRide } from "./createTrackedRide";
 
 const IDENTITY: IAutoMovieTransform = { translation: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 }, scale: { x: 1, y: 1, z: 1 } };
+
+/** The ride's occurrence at a frame; it looks up no other item. */
+function context(frame: IAutoMovieTransform): IAutoMovieEnvironmentModule.IContext {
+  return {
+    id: "ride",
+    seed: undefined,
+    frame,
+    anchor: (name: string): IAutoMovieTransform => {
+      throw new Error(`no anchor ${name}`);
+    },
+  };
+}
 
 /** A straight 10 m track along +Z: a 2 s dwell at the start, then the run in 4 s. */
 function ride(overrides: Partial<IAutoMovieTrackedRide> = {}): IAutoMovieTrackedRide {
@@ -28,7 +46,7 @@ function near(actual: IAutoMovieVector3 | undefined, expected: IAutoMovieVector3
 }
 
 test("scopes the car and track under the occurrence and starts the car at the first mark", (): void => {
-  const contribution = createTrackedRide(ride())({ id: "ride", seed: undefined, frame: { ...IDENTITY, translation: { x: 3, y: 0, z: 0 } } });
+  const contribution = createTrackedRide(ride())(context({ ...IDENTITY, translation: { x: 3, y: 0, z: 0 } }));
   assert.deepEqual(contribution.models?.map(({ id }) => id), ["ride/track", "ride/carrier"]);
   near(contribution.set?.find(({ node }) => node === "ride/carrier")?.position, { x: 3, y: 0, z: 0 });
   assert.deepEqual(contribution.props?.map(({ node }) => node), ["ride/carrier"]);
@@ -39,7 +57,7 @@ test("anchors each stop at its boarding threshold and walks one platform beside 
   const car: IAutoMovieModel = coasterCarEnvironmentRideArchetype("car");
   const boarding = car.affordances?.find(({ id }) => id === "boarding");
   assert.ok(boarding !== undefined);
-  const contribution = createTrackedRide(ride())({ id: "ride", seed: undefined, frame: IDENTITY });
+  const contribution = createTrackedRide(ride())(context(IDENTITY));
   near(contribution.anchors?.["stops/start"]?.translation, boarding.frame.translation);
   near(contribution.anchors?.["carrier/boarding"]?.translation, boarding.frame.translation);
   const space = contribution.spaces?.[0];
@@ -61,7 +79,7 @@ test("shares one platform between a closed loop's start and end stops", (): void
       ],
       stops: { start: 0, finish: loop.length },
     }),
-  )({ id: "ride", seed: undefined, frame: IDENTITY });
+  )(context(IDENTITY));
   assert.deepEqual(contribution.spaces?.[0]?.walkable, ["ride/stops/start"]);
   assert.deepEqual(contribution.anchors?.["stops/finish"], contribution.anchors?.["stops/start"]);
 });

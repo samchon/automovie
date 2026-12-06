@@ -1,4 +1,4 @@
-import type { IAutoMovieAffordance, IAutoMovieModelPart, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieModelPart, IAutoMovieVector3 } from "@automovie/interface";
 
 import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";

@@ -3,7 +3,7 @@ import { createStageShaftPropArchetype } from "./createStageShaftPropArchetype";
 
 function ornament(archetype: ReturnType<typeof createStageShaftPropArchetype>, id: string) {
   const part = archetype.parts.find((candidate): boolean => candidate.id === id);
-  if (part?.geometry.type !== "primitive" || part.geometry.shape.type === "box" || part.transform === null) assert.fail(id);
+  if (part?.geometry.type !== "primitive" || part.geometry.shape.type === "box" || part.geometry.shape.type === "plane" || part.transform === null) assert.fail(id);
   return { radius: part.geometry.shape.radius, at: part.transform.translation };
 }
 

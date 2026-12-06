@@ -31,6 +31,7 @@ test("carries only the given affordances", (): void => {
   const floor: IAutoMovieAffordance = {
     id: "floor",
     kind: "surface",
+    extent: null,
     frame: AutoMovieArchetypeFrame.upright({ x: 0, y: 0, z: 0 }),
   };
   assert.deepEqual(isolatedLiftModel(CAR, "lift/cab", [], [floor]).affordances, [floor]);

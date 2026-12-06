@@ -3,8 +3,8 @@ import { nclose } from "../../../../../tooling/test-runner/src/support/numeric/n
 import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { compareEquineJointLimitsArchetype } from "./compareEquineJointLimitsArchetype";
 
-const FORE: string = "10.3389/fvets.2021.752375";
-const GONIOMETRY: string = "10.3415/VCOT-15-11-0182";
+const FORE: AutoMovieArchetypeEquineJointLimits.IStudy["doi"] = "10.3389/fvets.2021.752375";
+const GONIOMETRY: AutoMovieArchetypeEquineJointLimits.IStudy["doi"] = "10.3415/VCOT-15-11-0182";
 
 describe("compareEquineJointLimitsArchetype", (): void => {
   test("places an elbow angle against the Table 3 means in standard deviations", (): void => {

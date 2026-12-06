@@ -1,7 +1,14 @@
 import type { IQuadrupedBodyProfileProps } from "./IQuadrupedBodyProfileProps";
 
 import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import { buildQuadrupedBodyProfile } from "./buildQuadrupedBodyProfile";
+
+/** The lateral inset of a track built at a construction inset. */
+function inset(track: AutoMovieArchetypeQuadrupedBody.ITrack): number {
+  assert.ok("inset" in track, "a track at a construction inset");
+  return track.inset;
+}
 
 /**
  * A 2 m reference whose girth π m is a 0.5 m circular barrel radius.
@@ -82,9 +89,9 @@ describe("buildQuadrupedBodyProfile", (): void => {
 
   test("scales only the lateral inset by the instance height", (): void => {
     // inset = barrel / withers × construction inset × height.
-    assert.equal(buildQuadrupedBodyProfile(props()).track.inset, 0.25);
+    assert.equal(inset(buildQuadrupedBodyProfile(props()).track), 0.25);
     assert.equal(
-      buildQuadrupedBodyProfile(props({ withersHeight: 4 })).track.inset,
+      inset(buildQuadrupedBodyProfile(props({ withersHeight: 4 })).track),
       0.5,
     );
     assert.deepEqual(

@@ -24,6 +24,7 @@ describe("createPoolWaterArchetype", (): void => {
     const geometry = createPoolWaterArchetype({}, 3).parts[0]?.geometry;
     assert(geometry !== undefined && geometry.type === "mesh", "a mesh surface");
     const { positions, indices } = geometry.mesh;
+    assert(indices !== null, "an indexed surface");
     function vertex(index: number) {
       const [x, y, z] = positions.slice(3 * index, 3 * index + 3);
       assert(x !== undefined && y !== undefined && z !== undefined, `vertex ${index}`);

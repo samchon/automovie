@@ -1,6 +1,13 @@
 import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import { buildDogBody } from "./buildDogBody";
 import { DOG_BODY_MEASURES } from "./DOG_BODY_MEASURES";
+
+/** The lateral inset of a track built at a construction inset. */
+function inset(track: AutoMovieArchetypeQuadrupedBody.ITrack): number {
+  assert.ok("inset" in track, "a track at a construction inset");
+  return track.inset;
+}
 
 const COHORTS = ["pet", "show", "sled"] as const;
 
@@ -57,7 +64,7 @@ describe("buildDogBody", (): void => {
       );
       assert.ok(
         Math.abs(
-          body.track.inset -
+          inset(body.track) -
             (m.girth / (2 * Math.PI) - m.chestWidth / 2) / 100,
         ) < 1e-15,
         cohort,

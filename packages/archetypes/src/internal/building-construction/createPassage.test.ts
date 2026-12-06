@@ -33,9 +33,9 @@ function surfaces(contribution: IAutoMovieEnvironmentContribution): IAutoMovieSu
   return (contribution.spaces ?? []).flatMap((space): IAutoMovieSurface[] => space.surfaces);
 }
 
-function near(actual: IAutoMovieVector3 | undefined, x: number, y: number, z: number): void {
+function near(actual: IAutoMovieVector3 | null | undefined, x: number, y: number, z: number): void {
   assert.ok(
-    actual !== undefined && nclose(actual.x, x, 1e-12) && nclose(actual.y, y, 1e-12) && nclose(actual.z, z, 1e-12),
+    actual !== undefined && actual !== null && nclose(actual.x, x, 1e-12) && nclose(actual.y, y, 1e-12) && nclose(actual.z, z, 1e-12),
     `${JSON.stringify(actual)} != ${JSON.stringify({ x, y, z })}`,
   );
 }

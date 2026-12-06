@@ -1,4 +1,5 @@
 import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import type { AutoMovieArchetypeRange } from "../../architecture/AutoMovieArchetypeRange";
 import { createRangeArchetype } from "./createRangeArchetype";
 
 test("draws a 0.6 m cube-fronted range 0.85 to 0.92 m tall", (): void => {
@@ -14,7 +15,8 @@ test("keeps a fixed height and offers its top and four pan landing zones at the 
   const range = createRangeArchetype({ height: 0.9 });
   assert.equal(range.dimensions.height, 0.9);
   assert.equal(range.affordance("top").frame.translation.y, 0.9);
-  for (const zone of ["zone1", "zone2", "zone3", "zone4"]) {
+  const zones: readonly AutoMovieArchetypeRange.Affordance[] = ["zone1", "zone2", "zone3", "zone4"];
+  for (const zone of zones) {
     const landing = range.affordance(zone);
     assert.equal(landing.kind, "stack-top", zone);
     assert.equal(landing.frame.translation.y, 0.9, zone);

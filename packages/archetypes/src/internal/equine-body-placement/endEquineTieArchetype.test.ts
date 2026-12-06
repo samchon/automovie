@@ -8,9 +8,6 @@ describe("endEquineTieArchetype", (): void => {
     carry: 0.75,
     wraps: 3,
     wrap: 0.5,
-    ring: { x: 0, y: 1.2, z: 0.4 },
-    axis: { x: 1, y: 0, z: 0 },
-    radius: 0.04,
   };
 
   test("ends after the carry and every wrap", (): void => {

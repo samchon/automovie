@@ -1,7 +1,14 @@
 import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import { buildOxBody } from "./buildOxBody";
 import { OX_BODY_MEASURES } from "./OX_BODY_MEASURES";
 import { OX_LIMB_SEGMENTS } from "./OX_LIMB_SEGMENTS";
+
+/** The lateral inset of a track built at a construction inset. */
+function inset(track: AutoMovieArchetypeQuadrupedBody.ITrack): number {
+  assert.ok("inset" in track, "a track at a construction inset");
+  return track.inset;
+}
 
 describe("buildOxBody", (): void => {
   test("transfers the FH limb proportions to the Kathani height", (): void => {
@@ -39,7 +46,7 @@ describe("buildOxBody", (): void => {
     const reference = buildOxBody();
     const doubled = buildOxBody(2 * OX_BODY_MEASURES.withers);
     assert.deepEqual(doubled.lengths, reference.lengths);
-    assert.ok(Math.abs(doubled.track.inset - 2 * reference.track.inset) < 1e-15);
+    assert.ok(Math.abs(inset(doubled.track) - 2 * inset(reference.track)) < 1e-15);
     assert.throws((): unknown => buildOxBody(0), RangeError);
   });
 });

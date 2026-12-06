@@ -1,4 +1,4 @@
-import type { IAutoMovieAffordance, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieAffordance } from "@automovie/interface";
 
 import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
@@ -11,16 +11,7 @@ function near(actual: number | undefined, expected: number): void {
   assert.ok(actual !== undefined, `${expected} is stated`);
   assert.ok(Math.abs(actual - expected) < 1e-12, `${actual} is not ${expected}`);
 }
-function nearVector(actual: IAutoMovieVector3, x: number, y: number, z: number): void {
-function nearVector(actual: IAutoMovieVector3, x: number, y: number, z: number): void {
-  near(actual.x, x);
-  near(actual.x, x);
-  near(actual.y, y);
-  near(actual.y, y);
-  near(actual.z, z);
-  near(actual.z, z);
-}
-}
+
 /** The carrier `build` makes from the figures `d`. */
 function built(build: ICartBuild, d: Partial<Record<AutoMovieArchetypeCart.Dimension, number>>) {
   const builder = new AutoMovieArchetypeBuilder<AutoMovieArchetypeCart.Affordance, AutoMovieArchetypeCart.Dimension>({

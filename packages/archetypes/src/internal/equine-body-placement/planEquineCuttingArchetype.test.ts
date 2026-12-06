@@ -8,7 +8,9 @@ import { planEquineCuttingArchetype } from "./planEquineCuttingArchetype";
 describe("planEquineCuttingArchetype", (): void => {
   const horse = AutoMovieArchetypeHorse.create({ tack: "saddle" }, 75);
   const species = speciesQuadrupedArchetype(horse);
-  const withers: number = horse.dimensions.withersHeight;
+  const height: number | undefined = horse.dimensions.withersHeight;
+  assert.ok(height !== undefined, "withers height");
+  const withers: number = height;
   const cut: AutoMovieArchetypeEquineCutting.ICut = { reaction: 0.5, offset: 1, herd: 5 };
   const cow = [
     { time: 0, x: 0, z: 2 },

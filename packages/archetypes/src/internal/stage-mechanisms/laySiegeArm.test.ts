@@ -51,7 +51,7 @@ test("hangs no counterweight on a traction arm and seats the pouch on the long a
   assert.equal(engine.parts.some((part): boolean => part.id === "counterweight"), false);
   assert.equal(engine.affordances.some((affordance): boolean => affordance.id === "counterweight"), false);
   const beam = engine.parts.find((part): boolean => part.id === "arm");
-  if (beam?.geometry.type !== "primitive" || beam.geometry.shape.type === "box" || beam.geometry.shape.type === "sphere") assert.fail("arm");
+  if (beam?.geometry.type !== "primitive" || beam.geometry.shape.type === "box" || beam.geometry.shape.type === "plane" || beam.geometry.shape.type === "sphere") assert.fail("arm");
   assert.deepEqual(engine.affordance("pouch").frame.translation, { x: 0, y: figure(d, "axleHeight") + beam.geometry.shape.radius, z: figure(d, "armLength") });
 });
 

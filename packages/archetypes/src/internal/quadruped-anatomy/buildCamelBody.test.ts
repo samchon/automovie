@@ -1,8 +1,15 @@
 import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import { buildCamelBody } from "./buildCamelBody";
 import { CAMEL_COHORTS_MEASURES } from "./CAMEL_COHORTS_MEASURES";
 import { CAMEL_COHORTS_NAMES } from "./CAMEL_COHORTS_NAMES";
 import { CAMEL_LIMB_SEGMENTS } from "./CAMEL_LIMB_SEGMENTS";
+
+/** The lateral inset of a track built at a construction inset. */
+function inset(track: AutoMovieArchetypeQuadrupedBody.ITrack): number {
+  assert.ok("inset" in track, "a track at a construction inset");
+  return track.inset;
+}
 
 describe("buildCamelBody", (): void => {
   test("keeps the Egyptian limb ratios to the pooled height for every morphotype", (): void => {
@@ -46,6 +53,6 @@ describe("buildCamelBody", (): void => {
       2 * CAMEL_COHORTS_MEASURES["mauritanian-adult-female"].withers,
     );
     assert.deepEqual(doubled.lengths, reference.lengths);
-    assert.ok(Math.abs(doubled.track.inset - 2 * reference.track.inset) < 1e-15);
+    assert.ok(Math.abs(inset(doubled.track) - 2 * inset(reference.track)) < 1e-15);
   });
 });

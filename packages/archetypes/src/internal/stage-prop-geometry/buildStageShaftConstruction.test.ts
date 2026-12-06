@@ -1,4 +1,5 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+import type { IAutoMoviePrimitiveShape } from "@automovie/interface";
 
 import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
@@ -16,6 +17,12 @@ function solid(archetype: ReturnType<typeof prop>, id: string) {
   return { shape: part.geometry.shape, at: part.transform.translation };
 }
 
+/** The radius of a rounded primitive. */
+function radius(shape: IAutoMoviePrimitiveShape, id: string): number {
+  if (shape.type === "box" || shape.type === "plane") assert.fail(id);
+  return shape.radius;
+}
+
 test("stands the shaft to its share of the silhouette's display height unless a height is given", (): void => {
   const pike = prop(undefined, 0.8);
   assert.equal(pike.dimensions.height, 1.95);
@@ -26,8 +33,8 @@ test("stands the shaft to its share of the silhouette's display height unless a 
 });
 
 test("thins the shaft to 3% of a short prop's height, capping it at 2 cm", (): void => {
-  assert.equal(solid(prop(1.2, 0.8), "shaft").shape.radius, 0.02);
-  assert.ok(Math.abs(solid(prop(0.6, 0.8), "shaft").shape.radius - 0.018) <= 1e-17);
+  assert.equal(radius(solid(prop(1.2, 0.8), "shaft").shape, "shaft"), 0.02);
+  assert.ok(Math.abs(radius(solid(prop(0.6, 0.8), "shaft").shape, "shaft") - 0.018) <= 1e-17);
 });
 
 test("holds the grip at the shaft's middle over 22% of the height, at most 14 cm, and weighs 0.2 kg", (): void => {

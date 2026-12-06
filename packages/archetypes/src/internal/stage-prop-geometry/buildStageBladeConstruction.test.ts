@@ -13,7 +13,7 @@ function blade(length: number | undefined, twoHand: boolean, edge?: readonly [nu
 
 function solid(archetype: ReturnType<typeof blade>, id: string) {
   const part = archetype.parts.find((candidate): boolean => candidate.id === id);
-  if (part?.geometry.type !== "primitive" || part.geometry.shape.type === "box" || part.transform === null) assert.fail(id);
+  if (part?.geometry.type !== "primitive" || part.geometry.shape.type === "box" || part.geometry.shape.type === "plane" || part.transform === null) assert.fail(id);
   return { radius: part.geometry.shape.radius, height: "height" in part.geometry.shape ? part.geometry.shape.height : 0, y: part.transform.translation.y };
 }
 

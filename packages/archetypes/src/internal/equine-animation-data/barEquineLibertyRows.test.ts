@@ -9,6 +9,7 @@ describe("barEquineLibertyRows", (): void => {
     id: "cannon",
     name: null,
     material: null,
+    attachedBone: null,
     geometry: shape,
     transform: {
       translation: { x: 0.2, y: 0.5, z: 0.1 },

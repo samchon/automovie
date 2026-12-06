@@ -30,7 +30,7 @@ const PLACEMENT: IAutoMovieTransform = {
 };
 
 function sample(
-  parts: readonly IAutoMovieModelPart[],
+  parts: IAutoMovieModelPart[],
 ): AutoMovieArchetypeRide.ISample<
   AutoMovieArchetypeEquine.Affordance,
   AutoMovieArchetypeEquine.Dimension

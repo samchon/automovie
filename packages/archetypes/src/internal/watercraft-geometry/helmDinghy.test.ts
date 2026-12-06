@@ -1,4 +1,4 @@
-import type { IAutoMovieAffordance, IAutoMovieModelPart, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieAffordance, IAutoMovieVector3 } from "@automovie/interface";
 
 import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
@@ -18,14 +18,6 @@ function nearVector(actual: IAutoMovieVector3, x: number, y: number, z: number):
   near(actual.x, x);
   near(actual.y, y);
   near(actual.z, z);
-}
-
-function part(dinghy: Dinghy, id: string): IAutoMovieModelPart {
-  const found: IAutoMovieModelPart | undefined = dinghy.parts.find(
-    (candidate: IAutoMovieModelPart): boolean => candidate.id === id,
-  );
-  assert.ok(found !== undefined, `${id} is built`);
-  return found;
 }
 
 function builder(): DinghyBuilder {

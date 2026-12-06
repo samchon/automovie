@@ -64,7 +64,7 @@ test("refuses cyclic, repeated, missing, non-cylinder and radiusless lines witho
     ["missing", SOURCE.spans, MOVED.filter((part) => part.id !== "first")],
     ["sphere", SOURCE.spans, sphere],
     ["radiusless", SOURCE.spans.map((span) => ({ ...span, radius: 0 })), MOVED],
-  ] satisfies [string, AutoMovieArchetypeSpan.ISpan[], IAutoMovieModelPart[]][])
+  ] satisfies [string, readonly AutoMovieArchetypeSpan.ISpan[], IAutoMovieModelPart[]][])
     assert.throws(() => laySpanArchetype("line-graph", lines, [...current], []), { name: "AutoMovieArchetypeRefusal" }, name);
   assert.equal(JSON.stringify(MOVED), parts);
   assert.equal(JSON.stringify(SOURCE.spans), spans);

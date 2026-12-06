@@ -70,7 +70,7 @@ test("centres the floor and ceiling slabs half a slab beyond the storey", (): vo
       ["upper/hall/ceiling", "ceiling", "house/upper/hall/ceiling", 3 + 2.6 + 0.1],
     ],
   );
-  const floorSwatch = buildingModel("probe", "probe", { type: "box", width: 1, height: 1, depth: 1 }, BUILDING_FLOOR_COLOR).materials[0]?.baseColor;
+  const floorSwatch = buildingModel("probe", "probe", { type: "primitive", shape: { type: "box", width: 1, height: 1, depth: 1 } }, BUILDING_FLOOR_COLOR).materials[0]?.baseColor;
   assert.deepEqual(target.models[0]?.materials[0]?.baseColor, floorSwatch);
 });
 

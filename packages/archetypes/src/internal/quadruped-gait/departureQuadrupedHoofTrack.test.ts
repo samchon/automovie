@@ -8,7 +8,6 @@ const STANDING: AutoMovieArchetypeTrajectory.IPlan = planArchetypeTrajectoryLegs
   legs: [{ kind: "straight", length: 12 }],
   cruise: 3,
   acceleration: 1,
-  startFromStanding: true,
   endSpeed: 3,
 });
 

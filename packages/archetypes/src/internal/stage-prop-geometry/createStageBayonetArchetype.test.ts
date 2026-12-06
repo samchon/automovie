@@ -7,7 +7,7 @@ const MUSKET = createLongGunArchetype({ kind: "musket", id: "musket" });
 
 function barrel(): number {
   const part = MUSKET.parts.find((candidate): boolean => candidate.id === "barrel");
-  if (part?.geometry.type !== "primitive" || part.geometry.shape.type === "box" || part.geometry.shape.type === "sphere") assert.fail("barrel");
+  if (part?.geometry.type !== "primitive" || part.geometry.shape.type === "box" || part.geometry.shape.type === "plane" || part.geometry.shape.type === "sphere") assert.fail("barrel");
   return part.geometry.shape.radius;
 }
 

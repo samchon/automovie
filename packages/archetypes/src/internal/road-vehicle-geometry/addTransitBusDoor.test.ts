@@ -1,4 +1,4 @@
-import type { IAutoMovieAffordance, IAutoMovieModelPart, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieAffordance } from "@automovie/interface";
 
 import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
@@ -24,19 +24,6 @@ function bus(): TransitBusBuilder {
 function near(actual: number | undefined, expected: number): void {
   assert.ok(actual !== undefined, `${expected} is stated`);
   assert.ok(Math.abs(actual - expected) < 1e-12, `${actual} is not ${expected}`);
-}
-
-/** A box part's size and centre. */
-function box(built: Bus, id: string): { size: IAutoMovieVector3; at: IAutoMovieVector3 } {
-  const part: IAutoMovieModelPart | undefined = built.parts.find(
-    (candidate: IAutoMovieModelPart): boolean => candidate.id === id,
-  );
-  assert.ok(part !== undefined, `${id} is built`);
-  const { geometry, transform } = part;
-  assert.ok(geometry.type === "primitive" && geometry.shape.type === "box", `${id} is a box`);
-  assert.ok(transform !== null, `${id} is placed`);
-  const { width, height, depth } = geometry.shape;
-  return { size: { x: width, y: height, z: depth }, at: transform.translation };
 }
 
 describe("addTransitBusDoor", (): void => {

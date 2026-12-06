@@ -23,6 +23,12 @@ function near(actual: number, expected: number, label: string): void {
   assert.ok(Math.abs(actual - expected) < 1e-9, `${label}: ${actual}`);
 }
 
+/** The length of a leg the split keeps straight. */
+function straight(leg: AutoMovieArchetypeTrajectory.Leg | undefined, label: string): number {
+  assert.ok(leg !== undefined && leg.kind === "straight", label);
+  return leg.length;
+}
+
 describe("splitQuadrupedTimedCues", (): void => {
   test("splits the leg at each cue's distances and names the cued stretches", (): void => {
     const split: IQuadrupedTimedRouteRoute = splitQuadrupedTimedCues(
@@ -40,7 +46,7 @@ describe("splitQuadrupedTimedCues", (): void => {
       [undefined, undefined],
       ["canter", "right"],
     ]);
-    legs.forEach((leg, k: number): void => near(leg.length, 3, `leg ${k}`));
+    legs.forEach((leg, k: number): void => near(straight(leg, `leg ${k}`), 3, `leg ${k}`));
     split.plan.legSpans.forEach((span, k: number): void => {
       near(span.from, 3 * k, `span ${k} from`);
       near(span.span, 3, `span ${k} length`);
@@ -53,7 +59,7 @@ describe("splitQuadrupedTimedCues", (): void => {
   test("keeps one uncued leg without cues", (): void => {
     const split: IQuadrupedTimedRouteRoute = splitQuadrupedTimedCues(ROUTE, [], "horse");
     assert.equal(split.trajectory.legs.length, 1);
-    near(split.trajectory.legs[0]?.length ?? 0, 12, "leg");
+    near(straight(split.trajectory.legs[0], "leg"), 12, "leg");
   });
 
   test("refuses an empty, backward or overlapping cue", (): void => {

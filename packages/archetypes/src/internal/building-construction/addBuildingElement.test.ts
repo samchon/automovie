@@ -30,7 +30,7 @@ function assembly(): IBuildingAssembly {
 
 test("stores the model and places it as an element under the building root", (): void => {
   const target: IBuildingAssembly = assembly();
-  const model = buildingModel("house/ground/wall/a", "wall", { type: "box", width: 1, height: 1, depth: 1 }, "#ffffff");
+  const model = buildingModel("house/ground/wall/a", "wall", { type: "primitive", shape: { type: "box", width: 1, height: 1, depth: 1 } }, "#ffffff");
   const transform = buildingFrame({ x: 1, y: 0, z: 2 });
   addBuildingElement(target, "ground/wall/a", "wall", "ground/hall", transform, model);
   assert.deepEqual(target.environment.models, [model]);
@@ -41,7 +41,7 @@ test("stores the model and places it as an element under the building root", ():
 
 test("keeps a null space for an element outside any room", (): void => {
   const target: IBuildingAssembly = assembly();
-  const model = buildingModel("house/joint", "wall joint", { type: "box", width: 1, height: 1, depth: 1 }, "#ffffff");
+  const model = buildingModel("house/joint", "wall joint", { type: "primitive", shape: { type: "box", width: 1, height: 1, depth: 1 } }, "#ffffff");
   addBuildingElement(target, "joint", "wall joint", null, buildingFrame({ x: 0, y: 0, z: 0 }), model);
   assert.equal(target.environment.elements[0]?.space, null);
 });

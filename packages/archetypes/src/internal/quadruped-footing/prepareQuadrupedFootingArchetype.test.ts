@@ -27,6 +27,7 @@ function ball(y: number): IAutoMovieModelPart {
     id: "ball",
     name: null,
     material: null,
+    attachedBone: null,
     geometry: { type: "primitive", shape: { type: "sphere", radius: 0.1 } },
     transform: { translation: { x: 0, y, z: 0 }, rotation: IDENTITY, scale: { x: 1, y: 1, z: 1 } },
   };

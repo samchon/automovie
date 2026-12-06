@@ -77,7 +77,7 @@ describe("passage", (): void => {
     assert.equal(record?.boundary, WALL);
     assert.equal(record?.fill, null);
     assert.equal(record?.operation, undefined);
-    const xs: number[] = record?.profile.outline.map((p): number => p.x) ?? [];
+    const xs: number[] = record?.profile?.outline.map((p): number => p.x) ?? [];
     assert.ok(nclose(Math.min(...xs), 3.55, 1e-12) && nclose(Math.max(...xs), 4.45, 1e-12), JSON.stringify(xs));
   });
 
@@ -103,7 +103,7 @@ describe("window", (): void => {
     open(target, { id: "view", kind: "window", between: { from: "hall", to: null }, width: 1, height: 1, sill: 0.9 }, false);
     near(target.anchors["ground/view"]?.translation, 3, 0.9, 0);
     assert.equal(target.anchors["ground/view/clear/left"], undefined);
-    const ys: number[] = target.environment.openings[0]?.profile.outline.map((p): number => p.y) ?? [];
+    const ys: number[] = target.environment.openings[0]?.profile?.outline.map((p): number => p.y) ?? [];
     assert.deepEqual([Math.min(...ys), Math.max(...ys)], [0.9, 1.9]);
     assert.deepEqual(target.environment.surfaces, []);
     assert.deepEqual(target.environment.connectors, []);

@@ -26,8 +26,8 @@ test("draws a pot or a vase from its bands, and a bowl or an ashtray whole from 
       rows.push({ name: `${kind} ${dimension}`, minimum: band.minimum, maximum: band.maximum, source: band.source, measure: (seed: number): number => drawVesselConstruction(kind, {}, seed).d[dimension] });
     }
   assert.deepEqual(archetypeBandSweep(rows), []);
-  assert.deepEqual(drawVesselConstruction("bowl", {}).d, VESSEL_MODELS.bowl.ikea365);
-  assert.deepEqual(drawVesselConstruction("ashtray", { model: "harris" }, 4).d, VESSEL_MODELS.ashtray.harris);
+  assert.deepEqual(drawVesselConstruction("bowl", {}).d, VESSEL_MODELS.bowl?.ikea365);
+  assert.deepEqual(drawVesselConstruction("ashtray", { model: "harris" }, 4).d, VESSEL_MODELS.ashtray?.harris);
 });
 
 test("refuses a fixed figure that the chosen model owns", (): void => {

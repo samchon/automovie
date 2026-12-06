@@ -1,9 +1,8 @@
-import type { IAutoMovieAffordance, IAutoMovieModelPart, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieModelPart } from "@automovie/interface";
 
 import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeDoubleScull } from "../../vehicles/AutoMovieArchetypeDoubleScull";
 import type { DoubleScullBuilder } from "./DoubleScullBuilder";
 import { shellDoubleScull } from "./shellDoubleScull";
@@ -13,20 +12,6 @@ type Scull = ReturnType<DoubleScullBuilder["build"]>;
 function near(actual: number | undefined, expected: number): void {
   assert.ok(actual !== undefined, `${expected} is stated`);
   assert.ok(Math.abs(actual - expected) < 1e-12, `${actual} is not ${expected}`);
-}
-
-function nearVector(actual: IAutoMovieVector3, x: number, y: number, z: number): void {
-  near(actual.x, x);
-  near(actual.y, y);
-  near(actual.z, z);
-}
-
-function centre(scull: Scull, id: string): IAutoMovieVector3 {
-  const part: IAutoMovieModelPart | undefined = scull.parts.find(
-    (candidate: IAutoMovieModelPart): boolean => candidate.id === id,
-  );
-  assert.ok(part !== undefined && part.transform !== null, `${id} is placed`);
-  return part.transform.translation;
 }
 
 /** A 9.4 m shell of 0.33 m beam. */

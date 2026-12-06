@@ -10,6 +10,7 @@ function bar(id: string, height: number): IAutoMovieModelPart {
     id,
     name: null,
     material: null,
+    attachedBone: null,
     geometry: { type: "primitive", shape: { type: "capsule", radius: 0.04, height } },
     transform: {
       translation: { x: 0, y: 1, z: -1 },

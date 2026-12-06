@@ -3,7 +3,7 @@ import type { IAutoMovieGeometry } from "@automovie/interface";
 import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { buildingModel } from "./buildingModel";
 
-const BOX: IAutoMovieGeometry = { type: "box", width: 1, height: 2, depth: 3 };
+const BOX: IAutoMovieGeometry = { type: "primitive", shape: { type: "box", width: 1, height: 2, depth: 3 } };
 
 test("wraps the geometry as one solid part with a rough nonmetallic opaque finish", (): void => {
   const model = buildingModel("house/wall", "wall", BOX, "#ffffff");

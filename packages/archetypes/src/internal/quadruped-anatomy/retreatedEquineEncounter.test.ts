@@ -28,19 +28,21 @@ function ride(
   instants: readonly AutoMovieArchetypeRide.IRideInstant[],
 ): AutoMovieArchetypeRide.IRide<Id, D> {
   function at(t: number): AutoMovieArchetypeRide.ISample<Id, D> {
+    const placement: IAutoMovieTransform = {
+      translation: { x: offset + t, y: 0, z: 0 },
+      rotation: { x: 0, y: 0, z: 0, w: 1 },
+      scale: { x: 1, y: 1, z: 1 },
+    };
     return {
       archetype: HORSE,
-      placement: {
-        translation: { x: offset + t, y: 0, z: 0 },
-        rotation: { x: 0, y: 0, z: 0, w: 1 },
-        scale: { x: 1, y: 1, z: 1 },
-      },
+      placement,
       trajectory: {
         distance: 0,
         speed: 0,
         progress: 0,
         curvature: 0,
         reverse: false,
+        placement,
       },
     };
   }

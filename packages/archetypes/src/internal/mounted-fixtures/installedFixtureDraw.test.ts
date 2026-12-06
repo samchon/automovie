@@ -24,7 +24,7 @@ const FAMILY: Readonly<Record<string, Readonly<Partial<Record<Dimension, IAutoMo
 describe("installedFixtureDraw", (): void => {
   test("hands the construction the measured bands and weighs the fixture at the drawn mass", (): void => {
     const seen: Partial<Record<Dimension, number>>[] = [];
-    const fixture = installedFixtureDraw<"top", Dimension>("fixture", "test fixture", UNITS, NARROW, FAMILY, { id: "unit" }, 1, (builder, dimensions): void => {
+    const fixture = installedFixtureDraw<"top", Dimension>("appliance", "test fixture", UNITS, NARROW, FAMILY, { id: "unit" }, 1, (builder, dimensions): void => {
       seen.push(dimensions);
       const width: number = dimensions.width ?? NaN;
       builder.box("body", AutoMovieEngineVector3.create(width, 1, 1), AutoMovieEngineVector3.create(0, 0.5, 0));
@@ -40,7 +40,7 @@ describe("installedFixtureDraw", (): void => {
 
   test("refuses a fixed dimension that only another variant's bands carry", (): void => {
     assert.throws((): unknown =>
-      installedFixtureDraw<"top", Dimension>("fixture", "test fixture", UNITS, NARROW, FAMILY, { depth: 0.3 }, 1, (builder): void => {
+      installedFixtureDraw<"top", Dimension>("appliance", "test fixture", UNITS, NARROW, FAMILY, { depth: 0.3 }, 1, (builder): void => {
         builder.box("body", AutoMovieEngineVector3.create(1, 1, 1), AutoMovieEngineVector3.create(0, 0.5, 0));
       }),
     );

@@ -22,7 +22,7 @@ test("tops the ball at the height and thins the connector to 32% of the shaft", 
   const linked = createStageLinkedPropArchetype({ height: 1.2 });
   function shape(id: string) {
     const part = linked.parts.find((candidate): boolean => candidate.id === id);
-    if (part?.geometry.type !== "primitive" || part.geometry.shape.type === "box" || part.transform === null) assert.fail(id);
+    if (part?.geometry.type !== "primitive" || part.geometry.shape.type === "box" || part.geometry.shape.type === "plane" || part.transform === null) assert.fail(id);
     return { radius: part.geometry.shape.radius, y: part.transform.translation.y };
   }
   const ball = shape("ornament");

@@ -4,7 +4,7 @@ import { vclose } from "../../../../../tooling/test-runner/src/support/numeric/v
 import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { measureEquineGoniometryArchetype } from "./measureEquineGoniometryArchetype";
 
-const GONIOMETRY: string = "10.3415/VCOT-15-11-0182";
+const GONIOMETRY: AutoMovieArchetypeEquineGoniometry.IInput["studyDoi"] = "10.3415/VCOT-15-11-0182";
 
 function input(
   markers: AutoMovieArchetypeEquineGoniometry.IInput["markers"],

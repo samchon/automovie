@@ -60,5 +60,5 @@ describe("reserveFurnishingClearances", (): void => {
 });
 
 function piece(clear: IAutoMovieFurnishingClearance[]): IResolveFurnishingPiecesPiece {
-  return { model: DESK, bounds: BOUNDS, place: { kind: "free", x: 0, z: 0 }, clear };
+  return { model: DESK, bounds: BOUNDS, place: { kind: "at", at: { x: 0, z: 0 } }, clear };
 }

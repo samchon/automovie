@@ -1,8 +1,15 @@
 import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import { buildDeerBody } from "./buildDeerBody";
 import { DEER_COHORTS_MEASURES } from "./DEER_COHORTS_MEASURES";
 import { DEER_COHORTS_NAMES } from "./DEER_COHORTS_NAMES";
 import { DEER_COHORTS_SKELETONS } from "./DEER_COHORTS_SKELETONS";
+
+/** The lateral inset of a track built at a construction inset. */
+function inset(track: AutoMovieArchetypeQuadrupedBody.ITrack): number {
+  assert.ok("inset" in track, "a track at a construction inset");
+  return track.inset;
+}
 
 describe("buildDeerBody", (): void => {
   test("divides the same-sex skeleton by that sex's body height", (): void => {
@@ -47,6 +54,6 @@ describe("buildDeerBody", (): void => {
       "boso-adult-female",
     );
     assert.deepEqual(doubled.lengths, reference.lengths);
-    assert.ok(Math.abs(doubled.track.inset - 2 * reference.track.inset) < 1e-15);
+    assert.ok(Math.abs(inset(doubled.track) - 2 * inset(reference.track)) < 1e-15);
   });
 });

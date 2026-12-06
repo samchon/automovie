@@ -80,7 +80,10 @@ test("takes a fishing rod whole from one Daiwa Ninja X model, the shortest witho
     archetypeModelSweep([
       {
         name: "fishing rod length and mass",
-        models: Object.values(models).map((model): readonly number[] => [model.length, model.mass]),
+        models: Object.values(models).map((model): readonly number[] => {
+          assert(model.length !== undefined && model.mass !== undefined);
+          return [model.length, model.mass];
+        }),
         source: "Daiwa Ninja X Spin specifications",
         measure: (seed: number): readonly number[] => {
           const { d } = prepareLongImplementDraw("fishingRod", {}, seed);

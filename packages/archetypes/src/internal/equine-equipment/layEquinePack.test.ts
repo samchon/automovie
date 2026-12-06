@@ -10,7 +10,9 @@ import { saddleEquinePack } from "./saddleEquinePack";
 describe("layEquinePack", (): void => {
   const horse = AutoMovieArchetypeHorse.create({ tack: "pack" }, 99);
   const rig = rigEquineArchetype(horse.dimensions);
-  const size = saddleEquinePack(horse.dimensions.withersHeight);
+  const withers: number | undefined = horse.dimensions.withersHeight;
+  assert.ok(withers !== undefined, "withers height");
+  const size = saddleEquinePack(withers);
   const r: number = EQUINE_HARNESS_ESTIMATES.strap;
   function part(id: string): IAutoMovieModelPart {
     const found: IAutoMovieModelPart | undefined = horse.parts.find((each: IAutoMovieModelPart): boolean => each.id === id);
