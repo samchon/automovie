@@ -5,7 +5,6 @@ import { HUMAN_HEAD_FEATURES_INSET } from "./HUMAN_HEAD_FEATURES_INSET";
 import { HUMAN_HEAD_PRIOR_PRIOR } from "../head-prior/HUMAN_HEAD_PRIOR_PRIOR";
 import { humanHeadDomeAttempt } from "../head-dome/humanHeadDomeAttempt";
 import { humanHeadFeaturesNames } from "./humanHeadFeaturesNames";
-import { humanHeadFeaturesOrbitTop } from "./humanHeadFeaturesOrbitTop";
 import { humanHeadLipContactCreate } from "../head-lip-contact/humanHeadLipContactCreate";
 import { humanHeadMassPartFrontAt } from "../head-mass-part/humanHeadMassPartFrontAt";
 import { humanHeadMedianProfileProfileAt } from "../head-median-profile/humanHeadMedianProfileProfileAt";
@@ -117,21 +116,14 @@ export function humanHeadFeaturesPrepare(
       humanHeadMedianProfileProfileAt(plan, plan.nasion) -
       face.eyeRecess * k;
     const depth: number = Math.max(HUMAN_HEAD_FEATURES_INSET, front - floor);
-    const top: number = humanHeadFeaturesOrbitTop(
-      mass,
-      plan.eye,
-      z,
-      eye.length / 2,
-      eye.height,
-    );
     return dome(
       `orbit.${side}`,
       "diff",
-      [top + HUMAN_HEAD_FEATURES_INSET, plan.eye, z],
+      [front + HUMAN_HEAD_FEATURES_INSET, plan.eye, z],
       [-1, 0, 0],
       [0, 0, sign],
       [eye.length / 2, eye.height, eye.length / 2, eye.height],
-      top - front + depth + HUMAN_HEAD_FEATURES_INSET,
+      depth + HUMAN_HEAD_FEATURES_INSET,
       2,
       [front, plan.eye, z],
       mass,
