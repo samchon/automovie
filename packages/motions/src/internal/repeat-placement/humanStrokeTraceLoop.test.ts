@@ -16,15 +16,17 @@ describe("humanStrokeTraceLoop", () => {
     const body = await humanFixtureBody("m-average");
     const ctx = motionActionContext(body, {});
 
+    const effector = { type: "hand" as const, side: "right" as const, surface: "palm" as const };
     const openLoop = humanStrokeTraceLoop(ctx, {
       type: "trace",
+      effector,
       frame,
       path: {
-        type: "points",
+        type: "polyline",
         points: [
-          { x: 0, y: 0 },
-          { x: 0.1, y: 0 },
-          { x: 0.1, y: 0.1 },
+          { x: 0, y: 0, z: 0 },
+          { x: 0.1, y: 0, z: 0 },
+          { x: 0.1, y: 0.1, z: 0 },
         ],
       },
     });
@@ -33,6 +35,7 @@ describe("humanStrokeTraceLoop", () => {
 
     const circleLoop = humanStrokeTraceLoop(ctx, {
       type: "trace",
+      effector,
       frame,
       path: { type: "circle", radius: 0.08 },
     });

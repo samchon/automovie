@@ -13,7 +13,7 @@ describe("prepareRangedShuffleToes", () => {
     const body = await humanFixtureBody("m-average");
     const ctx = motionActionContext(body, {});
     const foot = ctx.entry.feet.right;
-    const turnFoot = prepareHumanFootRotation(body, "right", 0);
+    const turnFoot = prepareHumanFootRotation(0, 0);
 
     const nominal = prepareHumanLegTrack(ctx, {
       side: "right",

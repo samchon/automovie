@@ -10,7 +10,7 @@ describe("prepareHumanObjectAffordance", () => {
   function site(id: string, x: number): IAutoMovieAffordance {
     return {
       id,
-      kind: "point",
+      kind: "handle",
       frame: { translation: { x, y: 0, z: 0 }, rotation: identity, scale: { x: 1, y: 1, z: 1 } },
       extent: null,
     };

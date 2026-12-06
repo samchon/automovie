@@ -6,7 +6,7 @@ import { prepareCrutchStairsFlightArrived } from "./prepareCrutchStairsFlightArr
 describe("prepareCrutchStairsFlightArrived", () => {
   test("counts treads passed at step start going up and at step midpoint going down", () => {
     const up = crutchStairsFlightResolve(
-      { count: 2, duration: 2.0, direction: "up" },
+      { left: "crutchL", right: "crutchR", count: 2, duration: 2.0, direction: "up" },
       0.9,
       0.26,
     );
@@ -18,7 +18,7 @@ describe("prepareCrutchStairsFlightArrived", () => {
     assert.equal(upArrived(2.51), 2);
 
     const down = crutchStairsFlightResolve(
-      { count: 2, duration: 2.0, direction: "down" },
+      { left: "crutchL", right: "crutchR", count: 2, duration: 2.0, direction: "down" },
       0.9,
       0.26,
     );

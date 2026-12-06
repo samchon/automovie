@@ -74,7 +74,7 @@ describe("prepareBirdWingJoints", () => {
     assert.equal(fitted.success, true);
     if (!fitted.success) return;
 
-    const travels = fitted.value({ elevation: -30, fold: 0.5 });
+    const travels = fitted.value({ elevation: -30, sweep: 0, pitch: 0, fold: 0.5, heave: 0 });
     assert.ok(nclose(travels.leftShoulder!, -30, 1e-12));
     assert.ok(nclose(travels.rightShoulder!, -30, 1e-12));
     assert.ok(nclose(travels.leftTip!, 25, 1e-12));
@@ -89,6 +89,7 @@ describe("prepareBirdWingJoints", () => {
       area: 0.064,
       frequency: 2,
       amplitude: 60,
+      duty: 0.5,
       shoulders: { left: "leftShoulder", right: "leftShoulder" },
     });
     assert.equal(duplicate.success, false);
@@ -118,6 +119,7 @@ describe("prepareBirdWingJoints", () => {
       area: 0.064,
       frequency: 2,
       amplitude: 80,
+      duty: 0.5,
       shoulders: { left: "leftShoulder", right: "rightShoulder" },
     });
     assert.equal(tooWide.success, false);

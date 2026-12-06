@@ -6,7 +6,7 @@ import { crutchStairsFlightResolve } from "./crutchStairsFlightResolve";
 describe("crutchStairsFlightResolve", () => {
   test("orders crutch moves in the second half of each step going up and the first half going down", () => {
     const up = crutchStairsFlightResolve(
-      { count: 2, duration: 2.0, direction: "up" },
+      { left: "crutchL", right: "crutchR", count: 2, duration: 2.0, direction: "up" },
       0.9,
       0.26,
     );
@@ -18,7 +18,7 @@ describe("crutchStairsFlightResolve", () => {
     ]);
 
     const down = crutchStairsFlightResolve(
-      { count: 2, duration: 2.0, direction: "down" },
+      { left: "crutchL", right: "crutchR", count: 2, duration: 2.0, direction: "down" },
       0.9,
       0.26,
     );
@@ -31,19 +31,19 @@ describe("crutchStairsFlightResolve", () => {
 
   test("refuses excessive risers, short treads, zero counts, and non-positive step times", () => {
     assert.throws(
-      () => crutchStairsFlightResolve({ count: 0 }, 0.9, 0.26),
+      () => crutchStairsFlightResolve({ left: "crutchL", right: "crutchR", count: 0 }, 0.9, 0.26),
       (err: unknown) => err instanceof AutoMovieMotionHumanRefusal && err.axis === "count",
     );
     assert.throws(
-      () => crutchStairsFlightResolve({ count: 2, riser: 0.4 }, 0.9, 0.26),
+      () => crutchStairsFlightResolve({ left: "crutchL", right: "crutchR", count: 2, riser: 0.4 }, 0.9, 0.26),
       (err: unknown) => err instanceof AutoMovieMotionHumanRefusal && err.axis === "riser",
     );
     assert.throws(
-      () => crutchStairsFlightResolve({ count: 2, tread: 0.1 }, 0.9, 0.26),
+      () => crutchStairsFlightResolve({ left: "crutchL", right: "crutchR", count: 2, tread: 0.1 }, 0.9, 0.26),
       (err: unknown) => err instanceof AutoMovieMotionHumanRefusal && err.axis === "tread",
     );
     assert.throws(
-      () => crutchStairsFlightResolve({ count: 2, duration: 0 }, 0.9, 0.26),
+      () => crutchStairsFlightResolve({ left: "crutchL", right: "crutchR", count: 2, duration: 0 }, 0.9, 0.26),
       (err: unknown) => err instanceof AutoMovieMotionHumanRefusal && err.axis === "seconds",
     );
   });

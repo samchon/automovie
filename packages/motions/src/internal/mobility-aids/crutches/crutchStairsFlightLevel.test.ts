@@ -8,7 +8,7 @@ import { crutchStairsFlightResolve } from "./crutchStairsFlightResolve";
 describe("crutchStairsFlightLevel", () => {
   test("places level 0 at the origin and tread k at ON of its tread depth with signed riser height", () => {
     const up = crutchStairsFlightResolve(
-      { count: 3, riser: 0.18, tread: 0.3, start: 0.12, direction: "up" },
+      { left: "crutchL", right: "crutchR", count: 3, riser: 0.18, tread: 0.3, start: 0.12, direction: "up" },
       0.9,
       0.26,
     );
@@ -20,7 +20,7 @@ describe("crutchStairsFlightLevel", () => {
     assert.ok(nclose(second.z, 0.12 + (1 + ON) * 0.3, 1e-12));
 
     const down = crutchStairsFlightResolve(
-      { count: 2, riser: 0.16, tread: 0.28, start: 0.1, direction: "down" },
+      { left: "crutchL", right: "crutchR", count: 2, riser: 0.16, tread: 0.28, start: 0.1, direction: "down" },
       0.9,
       0.26,
     );

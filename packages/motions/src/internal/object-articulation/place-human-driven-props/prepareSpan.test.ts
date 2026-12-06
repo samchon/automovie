@@ -3,6 +3,7 @@ import type { IAutoMovieMotionHumanPreparedProp } from "@automovie/interface";
 
 import { humanFixtureBody } from "../../../../../../test/src/support/motions/humanFixtureBody";
 import { motionActionContext } from "../../../../../../test/src/support/motions/motionActionContext";
+import { preparedMotion } from "../../../../../../test/src/support/motions/preparedMotion";
 import { qclose } from "../../../../../../test/src/support/numeric/qclose";
 import { vclose } from "../../../../../../test/src/support/numeric/vclose";
 import { assert, describe, test } from "../../../../../../test/src/support/unit";
@@ -44,15 +45,9 @@ describe("prepareSpan", () => {
       end: 3.5,
       context,
       motion: {
+        ...preparedMotion.part({ tracks: [baseTrack] }),
         end: 1.5,
-        tracks: [baseTrack],
-        inputs: [],
-        contacts: [],
-        events: [],
-        defaults: [],
-        drives: [],
-        limits: [],
-        pose: () => context.entry.pose,
+        interrupts: {},
       },
     };
 

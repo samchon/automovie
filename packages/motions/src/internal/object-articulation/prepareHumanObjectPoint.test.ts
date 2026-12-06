@@ -20,7 +20,7 @@ describe("prepareHumanObjectPoint", () => {
       affordances: [
         {
           id: "latch",
-          kind: "point",
+          kind: "handle",
           frame: { translation: { x: 0, y: 0.4, z: 0.2 }, rotation: identity, scale: { x: 1, y: 1, z: 1 } },
           extent: null,
         },
@@ -29,7 +29,7 @@ describe("prepareHumanObjectPoint", () => {
         affordances: [
           {
             id: "latch",
-            kind: "point",
+            kind: "handle",
             frame: {
               translation: { x: 0, y: 0.4 + (travel.open ?? 0), z: 0.2 },
               rotation: quarterZ,

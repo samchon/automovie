@@ -13,7 +13,7 @@ describe("prepareCrutchStairsFlightFrameAt", () => {
 
   test("holds entry and landed tread frames around each move and clears the nosing mid-swing", () => {
     const up = crutchStairsFlightResolve(
-      { count: 1, riser: 0.18, tread: 0.3, start: 0.12, duration: 2.0, direction: "up" },
+      { left: "crutchL", right: "crutchR", count: 1, riser: 0.18, tread: 0.3, start: 0.12, duration: 2.0, direction: "up" },
       0.9,
       0.26,
     );

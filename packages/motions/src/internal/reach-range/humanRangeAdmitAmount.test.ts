@@ -6,7 +6,7 @@ import { humanRangeAdmitAmount } from "./humanRangeAdmitAmount";
 
 describe("humanRangeAdmitAmount", () => {
   test("reads a level name as the level form", () => {
-    const level = "comfortable" as const;
+    const level = "light" as const;
     assert.deepEqual(humanRangeAdmitAmount(level), { type: "level", level });
   });
 
@@ -21,8 +21,8 @@ describe("humanRangeAdmitAmount", () => {
 
   test("tells an untagged scaled amount from an explicit one by its level", () => {
     assert.deepEqual(
-      humanRangeAdmitAmount({ level: "maximal", scale: 0.5 }),
-      { type: "scaled", level: "maximal", scale: 0.5 },
+      humanRangeAdmitAmount({ level: "full", scale: 0.5 }),
+      { type: "scaled", level: "full", scale: 0.5 },
     );
     assert.deepEqual(
       humanRangeAdmitAmount({ degrees: 25, source: "cited" }),

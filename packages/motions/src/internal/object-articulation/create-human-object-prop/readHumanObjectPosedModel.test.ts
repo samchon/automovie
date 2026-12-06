@@ -25,19 +25,19 @@ describe("readHumanObjectPosedModel", () => {
       prefix: 0.5,
       affordances: [],
       shapes: () => [box],
-      span(this: { prefix: number }) {
+      span(this: { prefix: number }, _id: string) {
         return {
-          a: { x: -this.prefix, y: 0, z: 0 },
-          b: { x: this.prefix, y: 0, z: 0 },
+          from: { x: -this.prefix, y: 0, z: 0 },
+          to: { x: this.prefix, y: 0, z: 0 },
         };
       },
     };
 
     const posed = readHumanObjectPosedModel(model);
     assert.equal(posed.shapes?.length, 1);
-    assert.deepEqual(posed.span!(), {
-      a: { x: -0.5, y: 0, z: 0 },
-      b: { x: 0.5, y: 0, z: 0 },
+    assert.deepEqual(posed.span!("wire"), {
+      from: { x: -0.5, y: 0, z: 0 },
+      to: { x: 0.5, y: 0, z: 0 },
     });
   });
 });

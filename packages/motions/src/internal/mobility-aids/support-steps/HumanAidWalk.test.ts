@@ -52,7 +52,7 @@ describe("HumanAidWalk", () => {
           material: "wood",
           kind: "capsule",
           radius: 0.015,
-          halfHeight: 0.07,
+          halfLength: 0.07,
           transform: { position: { x: 0, y: wrist.y, z: 0 }, rotation: rodAlongZ },
         },
       ],
@@ -92,9 +92,14 @@ describe("HumanAidWalk", () => {
     );
     assert.ok(plan.posture(plan.end).root.z > baseCtx.entry.posture.root.z + 0.1);
 
+    const floatingStart = {
+      position: { x: wrist.x, y: 0.12, z: wrist.z + 0.14 },
+      rotation: identity,
+    };
     const floatingCane: IAutoMovieMotionHumanProp = {
       ...cane,
-      frame: { position: { x: wrist.x, y: 0.12, z: wrist.z + 0.14 }, rotation: identity },
+      frame: floatingStart,
+      motion: () => floatingStart,
     };
     assert.throws(
       () =>

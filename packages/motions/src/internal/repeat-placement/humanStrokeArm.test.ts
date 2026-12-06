@@ -20,7 +20,7 @@ describe("humanStrokeArm", () => {
         kind: "handshake",
         frame: { origin: { x: 0, y: 0, z: 0.35 }, yaw: 0 },
         contacts: { first: { x: 0, y: 1.0, z: 0 } },
-        instants: { start: 0, ready: 0.2, stroke: 0.4, relax: 1.6, end: 2.0 },
+        instants: { ready: 0.2, stroke: 0.4, relax: 1.6 },
         roles: [{ name: "first", subject: "a" }],
         solid: true,
       },
@@ -28,7 +28,11 @@ describe("humanStrokeArm", () => {
       time: 0.4,
     };
 
-    const baseGoal = { point: { x: -0.2, y: 1.0, z: 0.35 }, rotation: identity };
+    const baseGoal = {
+      point: { x: -0.2, y: 1.0, z: 0.35 },
+      rotation: identity,
+      bend: { x: -0.35, y: 0.9, z: 0.15 },
+    };
     const meetingStroked = humanStrokeArm(ctx, {
       stroke: { type: "meeting", meeting: shared, amplitude: 0.1 },
       effector: { type: "hand", side: "right", surface: "palm" },

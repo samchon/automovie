@@ -26,11 +26,11 @@ describe("prepareHumanAidWalkGripTarget", () => {
       rotation: identity,
     });
 
-    assert.ok(nclose(target.radius, 0.018, 1e-12));
+    assert.ok(target.radius !== undefined && nclose(target.radius, 0.018, 1e-12));
     assert.ok(vclose(target.point, { x: -0.22, y: 0.85, z: 0.16 }, 1e-12));
     // Rotating +Y by -90 deg about +Z yields (+1, 0, 0).
     assert.ok(vclose(target.normal, { x: 1, y: 0, z: 0 }, 1e-12));
-    assert.ok(vclose(target.axis, { x: 0, y: 0, z: 1 }, 1e-12));
+    assert.ok(target.axis !== undefined && vclose(target.axis, { x: 0, y: 0, z: 1 }, 1e-12));
     assert.equal("reinPalm" in target, false);
   });
 });

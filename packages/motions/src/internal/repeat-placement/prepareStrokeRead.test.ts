@@ -6,6 +6,8 @@ import { qclose } from "../../../../../test/src/support/numeric/qclose";
 import { vclose } from "../../../../../test/src/support/numeric/vclose";
 import { assert, describe, test } from "../../../../../test/src/support/unit";
 
+import { local } from "./local";
+import { prepareCarried } from "./prepareCarried";
 import { prepareStrokeRead } from "./prepareStrokeRead";
 
 describe("prepareStrokeRead", () => {
@@ -29,6 +31,8 @@ describe("prepareStrokeRead", () => {
       transform: { position: { x: 0.2, y: 1.2, z: 0.3 }, rotation: identity },
     };
 
+    const bend = { x: -0.35, y: 0.9, z: 0.1 };
+    const baseGoal = { point: { x: -0.2, y: 1.0, z: 0.3 }, rotation: identity, bend };
     const betweenRead = prepareStrokeRead(
       ctx,
       {
@@ -40,10 +44,11 @@ describe("prepareStrokeRead", () => {
         count: 1,
         start: 0,
         end: 1.0,
-        base: () => ({ point: { x: -0.2, y: 1.0, z: 0.3 }, rotation: identity }),
+        base: () => baseGoal,
         reader: (goal) => () => ({
           point: goal.target.type === "world" ? goal.target.transform.position : { x: 0, y: 0, z: 0 },
           rotation: identity,
+          bend,
         }),
       },
       clock,
@@ -74,18 +79,20 @@ describe("prepareStrokeRead", () => {
     const twistRead = prepareStrokeRead(
       ctx,
       {
-        stroke: { type: "twist", angle: 90, axis: { x: 0, y: 0, z: 1 } },
+        stroke: { type: "twist", effector: palm, angle: 90 },
         effector: palm,
         count: 1,
         start: 0,
         end: 1.0,
-        base: () => ({ point: { x: -0.2, y: 1.0, z: 0.3 }, rotation: identity }),
-        reader: () => () => ({ point: { x: -0.2, y: 1.0, z: 0.3 }, rotation: identity }),
+        base: () => baseGoal,
+        reader: () => () => baseGoal,
       },
       clock,
     );
-    const quarterZ = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(90);
+    const carried = prepareCarried(local(ctx, palm, 0))(baseGoal);
+    const twistAxis = AutoMovieEngineQuaternion.rotateVector(carried.rotation, { x: 0, y: 1, z: 0 });
+    const expectedTwist = AutoMovieEngineQuaternion.prepareAxisAngle(twistAxis)(90);
     assert.ok(qclose(twistRead.read(ctx.entry.posture, 0).rotation!, identity, 1e-12));
-    assert.ok(qclose(twistRead.read(ctx.entry.posture, 0.5).rotation!, quarterZ, 1e-6));
+    assert.ok(qclose(twistRead.read(ctx.entry.posture, 0.5).rotation!, expectedTwist, 1e-6));
   });
 });

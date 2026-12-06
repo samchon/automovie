@@ -21,7 +21,7 @@ describe("readHeldRacket", () => {
   ): IAutoMovieAffordance {
     return {
       id,
-      kind: "point",
+      kind: "handle",
       frame: {
         translation: { x: 0, y, z: 0 },
         rotation,

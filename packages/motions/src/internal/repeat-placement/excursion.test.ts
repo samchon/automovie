@@ -16,16 +16,17 @@ describe("excursion", () => {
     const body = await humanFixtureBody("m-average");
     const ctx = motionActionContext(body, {});
 
+    const palm = { type: "hand" as const, side: "right" as const, surface: "palm" as const };
     assert.ok(
       nclose(
         excursion(
           ctx,
           {
             type: "between",
-            from: { target: { type: "world", transform: { position: { x: 0, y: 1, z: 0 }, rotation: identity } } },
-            to: { target: { type: "world", transform: { position: { x: 0.3, y: 1.4, z: 0 }, rotation: identity } } },
+            from: { effector: palm, target: { type: "world", transform: { position: { x: 0, y: 1, z: 0 }, rotation: identity } } },
+            to: { effector: palm, target: { type: "world", transform: { position: { x: 0.3, y: 1.4, z: 0 }, rotation: identity } } },
           },
-          { type: "hand", side: "right", surface: "palm" },
+          palm,
         ),
         0.5,
         1e-12,
@@ -37,10 +38,11 @@ describe("excursion", () => {
         ctx,
         {
           type: "slide",
-          on: { type: "world", transform: { position: { x: 0, y: 1, z: 0 }, rotation: identity } },
+          goal: { type: "world", transform: { position: { x: 0, y: 1, z: 0 }, rotation: identity } },
+          along: { x: 1, y: 0, z: 0 },
           travel: 0.24,
         },
-        { type: "hand", side: "right", surface: "palm" },
+        palm,
       ),
       0.24,
     );
@@ -56,8 +58,13 @@ describe("excursion", () => {
     void palmWorld;
     const arc = excursion(
       ctx,
-      { type: "pivot", about: "elbow", angle: 90 },
-      { type: "hand", side: "right", surface: "palm" },
+      {
+        type: "pivot",
+        goal: { type: "world", transform: { position: { x: 0, y: 1, z: 0.4 }, rotation: identity } },
+        about: "elbow",
+        angle: 90,
+      },
+      palm,
     );
     assert.ok(arc > 0.1 * Math.PI * 0.5 && elbow.y > 0);
 
@@ -65,8 +72,8 @@ describe("excursion", () => {
       () =>
         excursion(
           ctx,
-          { type: "twist", angle: 45 },
-          { type: "hand", side: "right", surface: "palm" },
+          { type: "twist", effector: palm, angle: 45 },
+          palm,
         ),
       (err: unknown) =>
         err instanceof AutoMovieMotionHumanRefusal && err.axis === "stroke",

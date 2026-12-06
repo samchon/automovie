@@ -9,15 +9,16 @@ describe("humanStrokeTraceCycle", () => {
   const identity = { x: 0, y: 0, z: 0, w: 1 };
   const stroke = {
     type: "trace" as const,
+    effector: { type: "hand" as const, side: "right" as const, surface: "palm" as const },
     frame: {
       type: "world" as const,
       transform: { position: { x: 0, y: 1, z: 0.4 }, rotation: identity },
     },
     path: {
-      type: "points" as const,
+      type: "polyline" as const,
       points: [
-        { x: 0, y: 0 },
-        { x: 0.2, y: 0 },
+        { x: 0, y: 0, z: 0 },
+        { x: 0.2, y: 0, z: 0 },
       ],
     },
   };

@@ -16,8 +16,8 @@ describe("stepOverPathSwing", () => {
     const context = motionActionContext(body, {});
     const origin = { x: 0, y: 0, z: 0 };
     const framed = prepareHumanFrame({ origin, yaw: 0 });
-    const leftTurn = prepareHumanFootRotation(body, "left", 0);
-    const rightTurn = prepareHumanFootRotation(body, "right", 0);
+    const leftTurn = prepareHumanFootRotation(0, 0);
+    const rightTurn = prepareHumanFootRotation(0, 0);
     const feet = {
       left: { x: 0.1, y: context.entry.feet.left.ankle.y, z: 0 },
       right: { x: -0.1, y: context.entry.feet.right.ankle.y, z: 0 },
@@ -31,10 +31,8 @@ describe("stepOverPathSwing", () => {
       body,
       obstacle: {
         at: { x: 0, y: 0, z: 0.36 },
-        width: 0.8,
         depth: 0.16,
         height: 0.22,
-        yaw: 0,
       },
       origin,
       framed,

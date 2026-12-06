@@ -16,6 +16,7 @@ describe("prepareStepShuffleLocomotion", () => {
 
     // Facing +Z, +X is to the left foot's side -> left leads!
     const shuffle = prepareStepShuffleLocomotion(ctx, {
+      mode: "walk",
       path: [{ x: midX + 0.4, y: 0, z: midZ }],
       speed: 0.8,
     });
@@ -37,6 +38,7 @@ describe("prepareStepShuffleLocomotion", () => {
     assert.throws(
       () =>
         prepareStepShuffleLocomotion(ctx, {
+          mode: "walk",
           path: [{ x: midX + 0.4, y: 0, z: midZ }],
           lead: "right",
         }),
@@ -48,6 +50,7 @@ describe("prepareStepShuffleLocomotion", () => {
     assert.throws(
       () =>
         prepareStepShuffleLocomotion(ctx, {
+          mode: "walk",
           path: [{ x: midX, y: 0, z: midZ + 0.5 }],
         }),
       (err: unknown) =>

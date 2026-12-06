@@ -1,12 +1,8 @@
-import type {
-  IAutoMovieMotionHumanPerformanceState,
-  IAutoMovieMotionHumanProp,
-} from "@automovie/interface";
+import type { IAutoMovieMotionHumanProp } from "@automovie/interface";
 
 import { assert, describe, test } from "../../../../../test/src/support/unit";
 
-import { createHumanPerformanceIndex } from "../action-placement/createHumanPerformanceIndex";
-import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
+import { HumanPerformanceState } from "../performance-state/HumanPerformanceState";
 import { prepareHumanObjectPose } from "./prepareHumanObjectPose";
 
 describe("prepareHumanObjectPose", () => {
@@ -21,7 +17,7 @@ describe("prepareHumanObjectPose", () => {
         affordances: [
           {
             id: "handle",
-            kind: "point",
+            kind: "handle",
             frame: {
               translation: { x: 0, y: 0.8, z: travel.drawer ?? 0 },
               rotation: identity,
@@ -33,30 +29,12 @@ describe("prepareHumanObjectPose", () => {
         shapes: [],
       }),
     };
-    const propState: IAutoMovieMotionHumanPerformanceState.IPropState = {
-      prop: cabinet,
-      grips: [],
-      flights: [],
-      frame: () => cabinet.frame,
-      travel: (t) => (t < 1 ? undefined : { drawer: 0.3 }),
-    };
-    const index = createHumanPerformanceIndex();
-    index.props.set("cabinet", 0);
-    const self: IHumanPerformanceState = {
-      seed: "unit",
+    const self = new HumanPerformanceState({
       performers: [],
-      props: [propState],
-      composition: { type: "parallel", children: [] },
-      people: [],
-      propStates: [propState],
-      obstacles: [],
-      blasts: [],
-      forces: [],
-      interactions: [],
-      cues: [],
-      index,
-      placements: [],
-    };
+      props: [cabinet],
+      composition: { type: "parallel", parts: [] },
+    });
+    self.props[0]!.travel = (t) => (t < 1 ? undefined : { drawer: 0.3 });
 
     const poseAt = prepareHumanObjectPose(self, cabinet);
     assert.equal(poseAt(0).affordances[0]!.frame.translation.z, 0);

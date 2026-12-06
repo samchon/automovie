@@ -3,8 +3,7 @@ import type { IAutoMovieMotionHumanProp } from "@automovie/interface";
 import { nclose } from "../../../../../test/src/support/numeric/nclose";
 import { assert, describe, test } from "../../../../../test/src/support/unit";
 
-import { createHumanPerformanceIndex } from "../action-placement/createHumanPerformanceIndex";
-import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
+import { HumanPerformanceState } from "../performance-state/HumanPerformanceState";
 import { collectHumanObjectWriters } from "./collectHumanObjectWriters";
 
 describe("collectHumanObjectWriters", () => {
@@ -30,21 +29,11 @@ describe("collectHumanObjectWriters", () => {
         },
       ],
     };
-    const self: IHumanPerformanceState = {
-      seed: "unit",
+    const self = new HumanPerformanceState({
       performers: [],
-      props: [],
-      composition: { type: "parallel", children: [] },
-      people: [],
-      propStates: [],
-      obstacles: [],
-      blasts: [],
-      forces: [],
-      interactions: [],
-      cues: [],
-      index: createHumanPerformanceIndex(),
-      placements: [],
-    };
+      props: [prop],
+      composition: { type: "parallel", parts: [] },
+    });
 
     const writers = collectHumanObjectWriters(self, prop);
     assert.deepEqual(

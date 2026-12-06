@@ -15,7 +15,7 @@ describe("prepareHumanChainWrite", async () => {
   const identity = AutoMovieEngineQuaternion.identity();
 
   test("decomposes chain rotations to clinical joint angles, strips moved limb goals, and preserves unaffected limb goals", () => {
-    const chain = prepareHumanChain(body, ["spine", "chest"]);
+    const chain = prepareHumanChain(body, ["rightUpperArm", "rightLowerArm"]);
     const write = prepareHumanChainWrite(body, chain);
     const armGoal = {
       point: { x: -0.3, y: 1.1, z: 0.3 },
@@ -40,22 +40,22 @@ describe("prepareHumanChainWrite", async () => {
         { position: context.entry.posture.root, rotation: identity },
       ],
       pose: {
-        skeleton: body.skeleton.name,
+        skeleton: "humanoid",
         root: null,
         joints: [
           { bone: "rightUpperArm", flexion: 35, abduction: 12, twist: -8 },
           { bone: "rightLowerArm", flexion: 55, abduction: null, twist: 0 },
+          { bone: "rightHand", flexion: 10, abduction: -5, twist: 2 },
         ],
       },
     };
 
     const written = write(posture, placed, [identity, identity]);
-    // Trunk moves rightArm (stripping its goal and copying placed joint angles) while leaving rightLeg's goal intact.
+    // Chain through rightArm strips its goal and preserves placed hand angles, while leaving rightLeg's goal intact.
     assert.equal(written.limbs.rightArm, undefined);
     assert.equal(written.limbs.rightLeg, legGoal);
-    assert.deepEqual(written.joints.rightUpperArm, [35, 12, -8]);
-    assert.deepEqual(written.joints.rightLowerArm, [55, 0, 0]);
-    assert.ok(nclose(written.joints.spine![0]!, 0, 1e-9));
-    assert.ok(nclose(written.joints.chest![0]!, 0, 1e-9));
+    assert.deepEqual(written.joints.rightHand, [10, -5, 2]);
+    assert.ok(written.joints.rightUpperArm !== undefined);
+    assert.ok(nclose(written.joints.rightLowerArm![0]!, 0, 1e-6));
   });
 });

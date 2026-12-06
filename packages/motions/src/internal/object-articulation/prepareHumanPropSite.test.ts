@@ -1,12 +1,10 @@
-import type {
-  IAutoMovieMotionHumanPerformanceState,
-  IAutoMovieMotionHumanProp,
-} from "@automovie/interface";
+import type { IAutoMovieMotionHumanProp } from "@automovie/interface";
 
 import { vclose } from "../../../../../test/src/support/numeric/vclose";
 import { assert, describe, test } from "../../../../../test/src/support/unit";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { HumanPerformanceState } from "../performance-state/HumanPerformanceState";
 import { prepareHumanPropSite } from "./prepareHumanPropSite";
 
 describe("prepareHumanPropSite", () => {
@@ -20,20 +18,20 @@ describe("prepareHumanPropSite", () => {
       points: {
         seat: { point: { x: 0, y: 0.9, z: -0.2 }, normal: { x: 0, y: 1, z: 0 } },
       },
-      point: (id) =>
+      point: (id) => (t, travel) =>
         id === "pedal"
-          ? (t, travel) => ({
+          ? {
               point: { x: 1.1, y: 0.25 + (travel.crank ?? 0) + 0.01 * t, z: 2.1 },
-            })
+            }
           : undefined,
     };
-    const state: IAutoMovieMotionHumanPerformanceState.IPropState = {
-      prop: bike,
-      grips: [],
-      flights: [],
-      frame: () => worldFrame,
-      travel: () => ({ crank: 0.05 }),
-    };
+    const self = new HumanPerformanceState({
+      performers: [],
+      props: [bike],
+      composition: { type: "parallel", parts: [] },
+    });
+    const state = self.props[0]!;
+    state.travel = () => ({ crank: 0.05 });
 
     const readSeat = prepareHumanPropSite(state, state.frame, "seat");
     assert.ok(vclose(readSeat(0).position, { x: 1, y: 0.9, z: 1.8 }, 1e-12));

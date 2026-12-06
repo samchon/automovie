@@ -7,7 +7,7 @@ import { crutchStairsFlightResolve } from "./crutchStairsFlightResolve";
 describe("crutchStairsFlightProfile", () => {
   test("begins with the entry floor at -Infinity followed by cumulative nosing steps", () => {
     const climb = crutchStairsFlightResolve(
-      { count: 2, riser: 0.15, tread: 0.3, start: 0.1, direction: "up" },
+      { left: "crutchL", right: "crutchR", count: 2, riser: 0.15, tread: 0.3, start: 0.1, direction: "up" },
       0.9,
       0.26,
     );

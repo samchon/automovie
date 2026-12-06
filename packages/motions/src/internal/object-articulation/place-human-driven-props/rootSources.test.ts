@@ -22,7 +22,7 @@ describe("rootSources", () => {
           type: "offset",
           of: { type: "root", entity: "bob" },
           transform: { position: { x: 0, y: 0, z: 0 }, rotation: identity },
-          axes: "local",
+          axes: "of",
         },
         "alice",
       ),
@@ -44,6 +44,6 @@ describe("rootSources", () => {
     );
 
     assert.equal(rootSources({ type: "site", site: "palmRight" }, "alice"), undefined);
-    assert.equal(rootSources({ type: "held", side: "right" }, "alice"), undefined);
+    assert.equal(rootSources({ type: "held", prop: "baton" }, "alice"), undefined);
   });
 });

@@ -15,13 +15,15 @@ describe("prepareCarried", () => {
       rotation: identity,
     });
 
-    const unrotated = carry({ point: { x: 0.2, y: 1.0, z: 0.3 } });
+    const bend = { x: 0, y: 0, z: 0 };
+    const unrotated = carry({ point: { x: 0.2, y: 1.0, z: 0.3 }, bend });
     assert.ok(vclose(unrotated.position, { x: 0.2, y: 1.0, z: 0.42 }, 1e-12));
     assert.ok(qclose(unrotated.rotation, identity, 1e-12));
 
     const rotated = carry({
       point: { x: 0.2, y: 1.0, z: 0.3 },
       rotation: quarterY,
+      bend,
     });
     assert.ok(vclose(rotated.position, { x: 0.32, y: 1.0, z: 0.3 }, 1e-12));
     assert.ok(qclose(rotated.rotation, quarterY, 1e-12));

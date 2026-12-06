@@ -1,12 +1,8 @@
-import type {
-  IAutoMovieMotionHumanPerformanceState,
-  IAutoMovieMotionHumanProp,
-} from "@automovie/interface";
+import type { IAutoMovieMotionHumanProp } from "@automovie/interface";
 
 import { assert, describe, test } from "../../../../../test/src/support/unit";
 
-import { createHumanPerformanceIndex } from "../action-placement/createHumanPerformanceIndex";
-import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
+import { HumanPerformanceState } from "../performance-state/HumanPerformanceState";
 import { prepareHumanObjectState } from "./prepareHumanObjectState";
 
 describe("prepareHumanObjectState", () => {
@@ -18,30 +14,12 @@ describe("prepareHumanObjectState", () => {
       frame: { position: { x: 0, y: 0, z: 0 }, rotation: identity },
       points: {},
     };
-    const propState: IAutoMovieMotionHumanPerformanceState.IPropState = {
-      prop: drawer,
-      grips: [],
-      flights: [],
-      frame: () => drawer.frame,
-      travel: (t) => (t < 1 ? undefined : { slide: 0.25 * (t - 1) }),
-    };
-    const index = createHumanPerformanceIndex();
-    index.props.set("drawer", 0);
-    const self: IHumanPerformanceState = {
-      seed: "unit",
+    const self = new HumanPerformanceState({
       performers: [],
-      props: [propState],
-      composition: { type: "parallel", children: [] },
-      people: [],
-      propStates: [propState],
-      obstacles: [],
-      blasts: [],
-      forces: [],
-      interactions: [],
-      cues: [],
-      index,
-      placements: [],
-    };
+      props: [drawer],
+      composition: { type: "parallel", parts: [] },
+    });
+    self.props[0]!.travel = (t) => (t < 1 ? undefined : { slide: 0.25 * (t - 1) });
 
     const stateAt = prepareHumanObjectState(self, drawer);
     assert.deepEqual(stateAt(0.5), {});

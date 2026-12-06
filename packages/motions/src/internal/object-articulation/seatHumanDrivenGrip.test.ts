@@ -20,8 +20,6 @@ describe("seatHumanDrivenGrip", () => {
     const drive: IAutoMovieMotionHumanPerformanceState.IDrivenPropSpan = {
       start: 0,
       end: 2.0,
-      subject: "a",
-      act: "push",
       frame: (t) => ({
         position: { x: 0.3, y: 1.15, z: 0.2 * t },
         rotation: identity,
@@ -30,7 +28,6 @@ describe("seatHumanDrivenGrip", () => {
     const baseGrip: IAutoMovieMotionHumanPerformanceState.IGrip = {
       subject: "a",
       side: "right",
-      prop: "cart",
       start: 0,
       end: 4.0,
     };

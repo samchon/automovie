@@ -55,7 +55,7 @@ describe("prepareFoldHumanReach", async () => {
       context,
       {
         side: "right",
-        goal: { effector: { type: "forearm", side: "right", share: 0.4 }, target },
+        goal: { effector: { type: "forearm", side: "right", at: 0.4 }, target },
         shape: "flat",
         opening: 0,
         contact: 0.5,

@@ -5,6 +5,7 @@ import { assert, describe, test } from "../../../../../test/src/support/unit";
 
 import { prepareReadPreparedLimbFrame } from "../prepared-track-sampling/prepareReadPreparedLimbFrame";
 import { prepareHumanLegTrack } from "../prepared-tracks/prepareHumanLegTrack";
+import { prepareHumanRootTrack } from "../prepared-tracks/prepareHumanRootTrack";
 import { placeRangedShuffleLeg } from "./placeRangedShuffleLeg";
 
 describe("placeRangedShuffleLeg", () => {
@@ -23,24 +24,26 @@ describe("placeRangedShuffleLeg", () => {
         { type: "stop", time: 0.6, ankle: endAnkle, rotation: foot.rotation },
       ],
     });
-    const root = {
-      type: "root" as const,
+    const root = prepareHumanRootTrack({
       start: 0,
       end: 0.6,
-      position: {
-        times: [0, 0.6],
-        width: 3,
-        degree: 1,
-        coefficients: [0, 0.15, ctx.entry.posture.root.y, 0, 0, 0],
-      },
-      rotation: {
-        times: [0, 0.6],
-        width: 4,
-        degree: 0,
-        coefficients: [0, 0, 0],
-        origins: [0, 0, 0, 1],
-      },
-    };
+      position: [
+        { type: "stop", time: 0, value: ctx.entry.posture.root },
+        {
+          type: "stop",
+          time: 0.6,
+          value: {
+            x: ctx.entry.posture.root.x + 0.15,
+            y: ctx.entry.posture.root.y,
+            z: ctx.entry.posture.root.z,
+          },
+        },
+      ],
+      rotation: [
+        { type: "stop", time: 0, value: { x: 0, y: 0, z: 0, w: 1 } },
+        { type: "stop", time: 0.6, value: { x: 0, y: 0, z: 0, w: 1 } },
+      ],
+    });
 
     const placed = placeRangedShuffleLeg(ctx, root, nominal);
     assert.equal(placed.limb, "leftLeg");

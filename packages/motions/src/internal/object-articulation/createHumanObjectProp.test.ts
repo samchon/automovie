@@ -26,7 +26,7 @@ describe("createHumanObjectProp", () => {
         affordances: [
           {
             id: "handle",
-            kind: "point",
+            kind: "handle",
             frame: { translation: { x: 0.8, y: 1.0, z: 0 }, rotation: quarterZ, scale: { x: 1, y: 1, z: 1 } },
             extent: null,
           },
@@ -36,7 +36,7 @@ describe("createHumanObjectProp", () => {
           affordances: [
             {
               id: "handle",
-              kind: "point",
+              kind: "handle",
               frame: {
                 translation: { x: 0.8, y: 1.0, z: state.swing ?? 0 },
                 rotation: identity,

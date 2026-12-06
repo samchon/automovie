@@ -114,7 +114,7 @@ describe("prepareTrackedShoe", () => {
       path,
       origin,
       links: buildLinks({ x: 0, y: 0, z: 1 }, 3, false),
-      driven: new Set(),
+      driven: new Set<string>(),
     });
     assert.ok("success" in unfixed && !unfixed.success);
 
@@ -124,7 +124,7 @@ describe("prepareTrackedShoe", () => {
       path,
       origin,
       links: buildLinks({ x: 0, y: 1, z: 0 }),
-      driven: new Set(),
+      driven: new Set<string>(),
     });
     assert.ok("success" in collinear && !collinear.success);
 
@@ -134,7 +134,7 @@ describe("prepareTrackedShoe", () => {
       path,
       origin: transform(0.5, 0.1, 0),
       links: buildLinks(),
-      driven: new Set(),
+      driven: new Set<string>(),
     });
     assert.ok("success" in offStation && !offStation.success);
 
@@ -144,7 +144,7 @@ describe("prepareTrackedShoe", () => {
       path,
       origin,
       links: buildLinks({ x: 0, y: 0, z: 1 }, 0.5),
-      driven: new Set(),
+      driven: new Set<string>(),
     });
     assert.ok("success" in shortRange && !shortRange.success);
   });

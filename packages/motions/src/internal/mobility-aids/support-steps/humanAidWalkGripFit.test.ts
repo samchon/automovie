@@ -42,7 +42,7 @@ describe("humanAidWalkGripFit", () => {
       material: "wood",
       kind: "capsule",
       radius: 0.015,
-      halfHeight: 0.07,
+      halfLength: 0.07,
       transform: {
         position: { x: 0, y: wrist.y, z: 0 },
         rotation: rodAlongZ,

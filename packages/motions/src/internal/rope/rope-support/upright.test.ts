@@ -5,6 +5,8 @@ import { motionActionContext } from "../../../../../../test/src/support/motions/
 import { assert, describe, test } from "../../../../../../test/src/support/unit";
 
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
+import { AutoMovieMotionHumanEvaluator } from "../../../perform/AutoMovieMotionHumanEvaluator";
+import { AutoMovieMotionHumanPosture } from "../../../posture/AutoMovieMotionHumanPosture";
 import { upright } from "./upright";
 
 describe("upright", () => {
@@ -68,7 +70,9 @@ describe("upright", () => {
       { at: { x: 0, y: 0, z: -0.35 }, yaw: 0, props: [tallRope] },
     );
     const climbed = upright(climbCtx, climbCtx.params);
-    const endPose = climbed.pose(climbed.end);
+    const endPose = AutoMovieMotionHumanPosture.prepareDisplay(body)(
+      AutoMovieMotionHumanEvaluator.prepareRead(body, climbed)(climbed.end, []),
+    );
 
     const descendCtx = motionActionContext(
       body,

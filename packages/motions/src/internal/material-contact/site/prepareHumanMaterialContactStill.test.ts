@@ -28,7 +28,10 @@ const face = (t: number): IHumanMaterialContactFace => ({
 const site: IHumanMaterialContactSite = {
   support: { kind: "ground" },
   prepareContact: () =>
-    AutoMovieEnginePhysics.preparePhysicalShapeFaceContact(outline),
+    AutoMovieEnginePhysics.preparePhysicalShapeFaceContact(
+      { position: { x: 0, y: 0, z: 0 }, rotation: identity },
+      outline,
+    ),
   at: face,
 };
 const table: IAutoMovieMotionHumanProp = {

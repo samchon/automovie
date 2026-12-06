@@ -26,6 +26,7 @@ describe("prepareCentred", () => {
       (_posture, t) => ({
         point: { x: -0.2 + 0.1 * t, y: 1.0, z: 0.2 },
         rotation: identity,
+        bend: { x: -0.35, y: 0.9, z: 0.1 },
       }),
       aim,
     );

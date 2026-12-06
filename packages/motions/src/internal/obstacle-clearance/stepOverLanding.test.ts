@@ -39,7 +39,8 @@ describe("stepOverLanding", () => {
 
   test("returns floor stride when onto is omitted and pulls over-long strides back onto the named surface", async () => {
     const body = await humanFixtureBody("m-average");
-    const floorCtx = motionActionContext(body, { over: "curb" });
+    const obstacle = { at: { x: 0, y: 0, z: 0.35 }, height: 0.18, depth: 0.1 };
+    const floorCtx = motionActionContext(body, { obstacle });
     assert.deepEqual(
       stepOverLanding(floorCtx, framed, { left: 0.1, right: -0.1 }, 0.45, 0.72),
       { height: 0, z: 0.72 },
@@ -51,7 +52,7 @@ describe("stepOverLanding", () => {
     );
     const surfaceCtx = motionActionContext(
       body,
-      { over: "curb", onto: { prop: "curb", point: "top" } },
+      { obstacle, onto: { prop: "curb", point: "top" } },
       { props: [stepProp(0.8, 0.6, 0.7)] },
     );
     // Surface spans z in [0.4, 1.0]; stride 0.98 is pulled back to 1.0 - reach.
@@ -70,7 +71,10 @@ describe("stepOverLanding", () => {
     const body = await humanFixtureBody("m-average");
     const narrowCtx = motionActionContext(
       body,
-      { over: "curb", onto: { prop: "curb", point: "top" } },
+      {
+        obstacle: { at: { x: 0, y: 0, z: 0.35 }, height: 0.18, depth: 0.1 },
+        onto: { prop: "curb", point: "top" },
+      },
       { props: [stepProp(0.12, 0.6, 0.7)] },
     );
     assert.throws(

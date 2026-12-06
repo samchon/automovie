@@ -16,15 +16,19 @@ describe("checkHumanObjectAdmission", async () => {
     subject: "cabinet",
     fixed: true,
     frame: { position: { x: 0, y: 0, z: 0.6 }, rotation: identity },
-    points: { knob: { x: 0, y: 0.9, z: 0 } },
+    points: {
+      knob: {
+        point: { x: 0, y: 0.9, z: 0 },
+        normal: { x: 0, y: 1, z: 0 },
+      },
+    },
     affordances: [
       {
         id: "door",
         kind: "hinge",
         frame: { translation: { x: 0, y: 0.9, z: 0 }, rotation: identity, scale: { x: 1, y: 1, z: 1 } },
         extent: null,
-        axis: { x: 0, y: 1, z: 0 },
-        range: { min: 0, max: 90 },
+        travel: 90,
       },
     ],
   };

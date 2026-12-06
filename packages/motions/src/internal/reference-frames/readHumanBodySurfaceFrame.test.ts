@@ -11,15 +11,15 @@ describe("readHumanBodySurfaceFrame", async () => {
   const body: IAutoMovieMotionHumanBody = {
     ...base,
     surfaces: {
-      regions: { sternum: region, both: region },
-      sockets: { palm: socket, both: socket },
+      regions: { ...base.surfaces.regions, sternum: region, palmRight: region },
+      sockets: { ...base.surfaces.sockets, gripRight: socket, palmRight: socket },
     },
   };
 
   test("reads a region, then a socket, preferring the region of a shared name", () => {
     assert.equal(readHumanBodySurfaceFrame(body, "sternum"), region);
-    assert.equal(readHumanBodySurfaceFrame(body, "palm"), socket);
-    assert.equal(readHumanBodySurfaceFrame(body, "both"), region);
+    assert.equal(readHumanBodySurfaceFrame(body, "gripRight"), socket);
+    assert.equal(readHumanBodySurfaceFrame(body, "palmRight"), region);
   });
 
   test("throws for a name the body neither marks nor sockets", () => {

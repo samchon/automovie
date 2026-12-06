@@ -51,6 +51,7 @@ describe("motionHumanMeetingKind", async () => {
 
     const alice = roleAt("initiator", "alice", 0, 0);
     const bob = roleAt("responder", "bob", 0.7, 180);
+    assert.ok(kind.surfaces !== undefined);
     const surfaces = kind.surfaces([alice, bob]);
     assert.ok(vclose(surfaces.initiator!.point, surfaces.responder!.point, 1e-12));
     assert.ok(nclose(surfaces.initiator!.point.z, 0.35, 1e-6));
@@ -74,15 +75,16 @@ describe("motionHumanMeetingKind", async () => {
         ],
       },
     );
+    assert.ok(mismatchedShake.surfaces !== undefined);
     assert.throws(
-      () => mismatchedShake.surfaces([alice, bob]),
+      () => mismatchedShake.surfaces!([alice, bob]),
       (err: unknown) =>
         err instanceof AutoMovieMotionHumanRefusal && err.axis === "roles",
     );
 
     // Out-of-reach separation refuses with kind "reach".
     assert.throws(
-      () => kind.surfaces([alice, roleAt("responder", "bob", 3.5, 180)]),
+      () => kind.surfaces!([alice, roleAt("responder", "bob", 3.5, 180)]),
       (err: unknown) =>
         err instanceof AutoMovieMotionHumanRefusal && err.kind === "reach",
     );

@@ -35,8 +35,8 @@ describe("admitHumanDrivenGripKeys", () => {
       limb: "rightArm",
       input: "prop-frame",
       keys: [
-        { time: 0, frame: propFrame, posture: context.entry.posture, type: "stop", goal },
-        { time: 1.0, frame: propFrame, posture: context.entry.posture, type: "stop", goal },
+        { time: 0, frame: propFrame, pose: context.entry.pose, type: "stop", goal },
+        { time: 1.0, frame: propFrame, pose: context.entry.pose, type: "stop", goal },
       ],
       command: "unit",
     });

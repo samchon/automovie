@@ -1,12 +1,8 @@
-import type {
-  IAutoMovieMotionHumanPerformanceState,
-  IAutoMovieMotionHumanProp,
-} from "@automovie/interface";
+import type { IAutoMovieMotionHumanProp } from "@automovie/interface";
 
 import { assert, describe, test } from "../../../../../test/src/support/unit";
 
-import { createHumanPerformanceIndex } from "../action-placement/createHumanPerformanceIndex";
-import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
+import { HumanPerformanceState } from "../performance-state/HumanPerformanceState";
 import { prepareHumanObjectActiveTravel } from "./prepareHumanObjectActiveTravel";
 
 describe("prepareHumanObjectActiveTravel", () => {
@@ -18,34 +14,20 @@ describe("prepareHumanObjectActiveTravel", () => {
       frame: { position: { x: 0, y: 0, z: 0 }, rotation: identity },
       points: {},
     };
-    const index = createHumanPerformanceIndex();
-    const self: IHumanPerformanceState = {
-      seed: "unit",
+    const empty = new HumanPerformanceState({
       performers: [],
       props: [],
-      composition: { type: "parallel", children: [] },
-      people: [],
-      propStates: [],
-      obstacles: [],
-      blasts: [],
-      forces: [],
-      interactions: [],
-      cues: [],
-      index,
-      placements: [],
-    };
+      composition: { type: "parallel", parts: [] },
+    });
 
-    assert.equal(prepareHumanObjectActiveTravel(self, lid)(1.0), undefined);
+    assert.equal(prepareHumanObjectActiveTravel(empty, lid)(1.0), undefined);
 
-    const propState: IAutoMovieMotionHumanPerformanceState.IPropState = {
-      prop: lid,
-      grips: [],
-      flights: [],
-      frame: () => lid.frame,
-      travel: (t) => ({ hinge: 15 * t }),
-    };
-    self.props.push(propState);
-    index.props.set("lid", 0);
-    assert.deepEqual(prepareHumanObjectActiveTravel(self, lid)(2.0), { hinge: 30 });
+    const registered = new HumanPerformanceState({
+      performers: [],
+      props: [lid],
+      composition: { type: "parallel", parts: [] },
+    });
+    registered.props[0]!.travel = (t) => ({ hinge: 15 * t });
+    assert.deepEqual(prepareHumanObjectActiveTravel(registered, lid)(2.0), { hinge: 30 });
   });
 });

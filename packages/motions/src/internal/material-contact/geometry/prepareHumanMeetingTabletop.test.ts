@@ -12,7 +12,8 @@ describe("prepareHumanMeetingTabletop", () => {
   const baseKind: IAutoMovieMotionMeetingKind = {
     name: "armWrestle",
     roles: ["first", "second"],
-    contacts: () => [],
+    contacts: {},
+    timing: () => ({ ready: 0.3, stroke: 0.8, relax: 1.4 }),
   };
 
   test("canonicalizes antipodal clasp quaternions to the same key, opposes palm normals, and refuses unseated participants", async () => {
@@ -20,24 +21,27 @@ describe("prepareHumanMeetingTabletop", () => {
     const ctx = motionActionContext(body, {});
     const roles = [
       {
-        role: "first" as const,
+        name: "first",
         subject: "a",
         side: "right" as const,
-        elbow: { prop: "table", point: "padA" },
       },
       {
-        role: "second" as const,
+        name: "second",
         subject: "b",
         side: "right" as const,
-        elbow: { prop: "table", point: "padB" },
       },
     ];
+    const elbows = {
+      first: { prop: "table", point: "padA" },
+      second: { prop: "table", point: "padB" },
+    };
 
     const posClasp = prepareHumanMeetingTabletop(
       ctx,
       {
         kind: "armWrestle",
         roles,
+        elbows,
         clasp: {
           type: "world",
           transform: {
@@ -53,6 +57,7 @@ describe("prepareHumanMeetingTabletop", () => {
       {
         kind: "armWrestle",
         roles,
+        elbows,
         clasp: {
           type: "world",
           transform: {
@@ -65,7 +70,7 @@ describe("prepareHumanMeetingTabletop", () => {
     );
     assert.equal(posClasp.name, negClasp.name);
 
-    const surfaces = posClasp.surfaces!();
+    const surfaces = posClasp.surfaces!([]);
     assert.ok(
       vclose(
         surfaces.first!.normal,
@@ -78,14 +83,16 @@ describe("prepareHumanMeetingTabletop", () => {
       ),
     );
 
+    const bones = body.poseResolution.resolveMap(ctx.entry.pose);
+    const posture = { root: ctx.entry.posture.root, yaw: ctx.entry.posture.yaw };
     assert.throws(
       () =>
         posClasp.tabletop!(
           [
-            { name: "first", subject: "a", body, seated: false },
-            { name: "second", subject: "b", body, seated: true },
+            { name: "first", subject: "a", body, posture, bones, seated: false },
+            { name: "second", subject: "b", body, posture, bones, seated: true },
           ],
-          { start: 0, ready: 0.3, stroke: 0.8, relax: 1.4, end: 2.0 },
+          { ready: 0.3, stroke: 0.8, relax: 1.4 },
         ),
       (err: unknown) =>
         err instanceof AutoMovieMotionHumanRefusal && err.axis === "roles.first",

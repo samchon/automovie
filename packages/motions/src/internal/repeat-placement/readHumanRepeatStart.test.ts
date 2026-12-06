@@ -48,23 +48,25 @@ describe("readHumanRepeatStart", () => {
     const traceStart = readHumanRepeatStart(ctx, {
       stroke: {
         type: "trace",
+        effector: palm,
         frame: targetA,
         path: {
-          type: "points",
+          type: "polyline",
           points: [
-            { x: 0.05, y: 0.02 },
-            { x: 0.15, y: 0.02 },
+            { x: 0.05, y: 0.02, z: 0 },
+            { x: 0.15, y: 0.02, z: 0 },
           ],
         },
       },
     });
-    assert.equal(traceStart.type, "world");
-    if (traceStart.type === "world") {
-      assert.ok(vclose(traceStart.transform.position, { x: 0.15, y: 1.02, z: 0.3 }, 1e-12));
+    assert.equal(traceStart.type, "offset");
+    if (traceStart.type === "offset") {
+      assert.equal(traceStart.of, targetA);
+      assert.ok(vclose(traceStart.transform.position, { x: 0.05, y: 0.02, z: 0 }, 1e-12));
     }
 
     assert.throws(
-      () => readHumanRepeatStart(ctx, { stroke: { type: "twist", angle: 30 } }),
+      () => readHumanRepeatStart(ctx, { stroke: { type: "twist", effector: palm, angle: 30 } }),
       (err: unknown) =>
         err instanceof AutoMovieMotionHumanRefusal && err.axis === "stroke",
     );

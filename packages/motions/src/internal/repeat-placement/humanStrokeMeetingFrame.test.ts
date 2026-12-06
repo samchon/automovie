@@ -21,7 +21,7 @@ describe("humanStrokeMeetingFrame", () => {
         kind: "handshake",
         frame: { origin: { x: 0, y: 0, z: 0.3 }, yaw: 0 },
         contacts: { first: { x: 0.12, y: 1.04, z: 0.02 } },
-        instants: { start: 0, ready: 0.2, stroke: 0.5, relax: 1.2, end: 1.5 },
+        instants: { ready: 0.2, stroke: 0.5, relax: 1.2 },
         roles: [
           { name: "first", subject: "a" },
           { name: "second", subject: "b" },

@@ -25,6 +25,7 @@ describe("local", () => {
     const recovered = prepareCarried(inHand)({
       point: wrist.position,
       rotation: wrist.rotation,
+      bend: { x: 0, y: 0, z: 0 },
     });
     assert.ok(vclose(recovered.position, expectedWorld.position, 1e-12));
     assert.ok(qclose(recovered.rotation, expectedWorld.rotation, 1e-12));

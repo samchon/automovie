@@ -49,7 +49,7 @@ describe("prepareBaseKneelPalm", () => {
     const props = {
       phases,
       knees: "both" as const,
-      times: { settled: "settled" as const },
+      times: { contact: "lead" as const, settled: "settled" as const },
     };
     const pad = {
       side: "right" as const,
@@ -75,7 +75,7 @@ describe("prepareBaseKneelPalm", () => {
       () =>
         prepareBaseKneelPalm(
           ctx,
-          { ...props, knees: "right" },
+          { ...props, knees: "one" },
           pad,
           1.0,
           supports,

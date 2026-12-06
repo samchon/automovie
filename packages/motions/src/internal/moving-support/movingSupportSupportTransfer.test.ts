@@ -34,7 +34,7 @@ describe("movingSupportSupportTransfer", () => {
     return {
       type: "offset" as const,
       of: { type: "site" as const, entity: "ferry", site: "deck" },
-      axes: "local" as const,
+      axes: "of" as const,
       transform: { position: { x, y: 0, z: 0 }, rotation: identity },
     };
   }

@@ -17,11 +17,16 @@ describe("prepareHumanMaterialContactPosture", () => {
     { x: -1, y: 0, z: 1 },
   ];
   const site: IHumanMaterialContactSite = {
+    support: { kind: "ground" },
     prepareContact: () =>
       AutoMovieEnginePhysics.preparePhysicalShapeFaceContact(
         { position: { x: 0, y: 0, z: 0 }, rotation: identity },
         squareOutline,
       ),
+    at: () => ({
+      frame: { position: { x: 0, y: 0, z: 0 }, rotation: identity },
+      outline: squareOutline,
+    }),
   };
 
   test("measures exterior collider clearance against a posed horizontal face", async () => {

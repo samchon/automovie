@@ -10,6 +10,8 @@ import { nclose } from "../../../../../test/src/support/numeric/nclose";
 import { assert, describe, test } from "../../../../../test/src/support/unit";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { AutoMovieMotionHumanEvaluator } from "../../perform/AutoMovieMotionHumanEvaluator";
+import { AutoMovieMotionHumanPosture } from "../../posture/AutoMovieMotionHumanPosture";
 import { prepareRopeFastSlide } from "./prepareRopeFastSlide";
 import { upright } from "./rope-support/upright";
 
@@ -22,7 +24,7 @@ describe("prepareRopeFastSlide", () => {
       id: "line",
       kind: "bar",
       frame: {
-        translation: { x: 0, y: length / 2, z: 0 },
+        translation: { x: 0, y: length / 2, z: 0.28 },
         rotation: quarterZ,
         scale: { x: 1, y: 1, z: 1 },
       },
@@ -53,19 +55,22 @@ describe("prepareRopeFastSlide", () => {
 
   test("plans a stop-to-stop quintic slide of duration (distance / speed) * (15 / 8) from a 4-point rope lock", async () => {
     const body = await humanFixtureBody("m-average");
-    const rope = ropeProp(6);
+    const rope = ropeProp(3.4);
     const climbCtx = motionActionContext(
       body,
-      { kind: "climb" as const, rope: "rope", line: "line", rise: 1.4 },
-      { at: { x: 0, y: 0, z: -0.35 }, yaw: 0, props: [rope] },
+      { kind: "climb" as const, rope: "rope", line: "line", rise: 0.16 },
+      { at: { x: 0, y: 0, z: 0 }, yaw: 0, props: [rope] },
     );
     const climbed = upright(climbCtx, climbCtx.params);
-    const lockPose = climbed.pose(climbed.end);
+    const display = AutoMovieMotionHumanPosture.prepareDisplay(body);
+    const lockPose = display(
+      AutoMovieMotionHumanEvaluator.prepareRead(body, climbed)(climbed.end, []),
+    );
 
     const lineSupport = {
       kind: "prop" as const,
       subject: "rope",
-      affordance: "line",
+      point: "line",
       carries: false,
     };
     const slideCtx = withRestingRope(
@@ -73,11 +78,11 @@ describe("prepareRopeFastSlide", () => {
         body,
         {
           kind: "descend" as const,
-          style: "fastSlide" as const,
+          style: "fastRope" as const,
           rope: "rope",
           line: "line",
-          distance: 0.4,
-          speed: 1.5,
+          distance: 0.06,
+          speed: 0.4,
         },
         {
           pose: lockPose,
@@ -94,28 +99,29 @@ describe("prepareRopeFastSlide", () => {
     );
 
     const slide = prepareRopeFastSlide(slideCtx, slideCtx.params);
-    assert.ok(nclose(slide.end, (0.4 / 1.5) * (15 / 8), 1e-12));
+    assert.ok(nclose(slide.end, (0.06 / 0.4) * (15 / 8), 1e-12));
     assert.equal(slide.ends?.kind, "hanging");
     assert.deepEqual(
       slide.events.map((e) => e.name),
       ["slide", "stopped"],
     );
-    const startRoot = slide.pose(0).root!;
-    const endRoot = slide.pose(slide.end).root!;
-    assert.ok(nclose(startRoot.translation.y - endRoot.translation.y, 0.4, 1e-6));
+    const readSlide = AutoMovieMotionHumanEvaluator.prepareRead(body, slide);
+    const startRoot = display(readSlide(0, [])).root!;
+    const endRoot = display(readSlide(slide.end, [])).root!;
+    assert.ok(nclose(startRoot.translation.y - endRoot.translation.y, 0.06, 1e-6));
   });
 
   test("refuses standing entry, non-positive distance, moving bar, or floor-piercing slide distance", async () => {
     const body = await humanFixtureBody("m-average");
-    const rope = ropeProp(6);
+    const rope = ropeProp(3.4);
     const standingCtx = motionActionContext(
       body,
       {
         kind: "descend" as const,
-        style: "fastSlide" as const,
+        style: "fastRope" as const,
         rope: "rope",
         line: "line",
-        distance: 0.4,
+        distance: 0.06,
       },
       { props: [rope] },
     );
@@ -127,22 +133,24 @@ describe("prepareRopeFastSlide", () => {
 
     const climbCtx = motionActionContext(
       body,
-      { kind: "climb" as const, rope: "rope", line: "line", rise: 1.0 },
-      { at: { x: 0, y: 0, z: -0.35 }, yaw: 0, props: [rope] },
+      { kind: "climb" as const, rope: "rope", line: "line", rise: 0.16 },
+      { at: { x: 0, y: 0, z: 0 }, yaw: 0, props: [rope] },
     );
     const climbed = upright(climbCtx, climbCtx.params);
-    const lockPose = climbed.pose(climbed.end);
+    const lockPose = AutoMovieMotionHumanPosture.prepareDisplay(body)(
+      AutoMovieMotionHumanEvaluator.prepareRead(body, climbed)(climbed.end, []),
+    );
     const lineSupport = {
       kind: "prop" as const,
       subject: "rope",
-      affordance: "line",
+      point: "line",
       carries: false,
     };
     const baseHanging = motionActionContext(
       body,
       {
         kind: "descend" as const,
-        style: "fastSlide" as const,
+        style: "fastRope" as const,
         rope: "rope",
         line: "line",
         distance: 0,
@@ -168,7 +176,7 @@ describe("prepareRopeFastSlide", () => {
       () =>
         prepareRopeFastSlide(withRestingRope(baseHanging, false), {
           ...baseHanging.params,
-          distance: 0.3,
+          distance: 0.06,
         }),
       (err: unknown) =>
         err instanceof AutoMovieMotionHumanRefusal && err.axis === "line",

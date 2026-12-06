@@ -2,6 +2,7 @@ import type { IAutoMovieMotionHumanPreparedRoot } from "@automovie/interface";
 
 import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
 import { motionActionContext } from "../../../../../test/src/support/motions/motionActionContext";
+import { preparedMotion } from "../../../../../test/src/support/motions/preparedMotion";
 import { vclose } from "../../../../../test/src/support/numeric/vclose";
 import { assert, describe, test } from "../../../../../test/src/support/unit";
 
@@ -30,15 +31,9 @@ describe("prepareHumanDrivenBasePosture", () => {
       },
     };
     const baseMotion = {
+      ...preparedMotion.part({ tracks: [rootTrack] }),
       end: 2.0,
-      tracks: [rootTrack],
-      inputs: [],
-      contacts: [],
-      events: [],
-      defaults: [],
-      drives: [],
-      limits: [],
-      pose: () => context.entry.pose,
+      interrupts: {},
     };
 
     const read = prepareHumanDrivenBasePosture({ context, motion: baseMotion })!;

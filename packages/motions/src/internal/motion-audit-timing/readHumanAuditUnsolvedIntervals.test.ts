@@ -47,7 +47,7 @@ function simulation(
         identity: "test-digest",
         rate: 120,
         end: duration,
-        at: () => ({ time: 0, segments: {} }),
+        at: () => ({ time: 0, bodies: {}, segments: {} }),
         ownershipAt: () => "authored",
       },
       recomputedSteps: 0,

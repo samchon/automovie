@@ -8,7 +8,7 @@ import type {
 
 import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
 import { motionActionContext } from "../../../../../test/src/support/motions/motionActionContext";
-import { syntheticHumanPlan } from "../../../../../test/src/support/motions/synthetic/syntheticHumanPlan";
+import { preparedMotion } from "../../../../../test/src/support/motions/preparedMotion";
 import { nclose } from "../../../../../test/src/support/numeric/nclose";
 import { assert, describe, test } from "../../../../../test/src/support/unit";
 
@@ -16,7 +16,9 @@ import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBa
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { AutoMovieMotionHumanEvaluator } from "../../perform/AutoMovieMotionHumanEvaluator";
 import { AutoMovieMotionHumanObject } from "../../perform/AutoMovieMotionHumanObject";
+import { AutoMovieMotionHumanPosture } from "../../posture/AutoMovieMotionHumanPosture";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { UP } from "../reference-frames/UP";
 import { stagedHangHoldName } from "../suspension-exercise/stagedHangHoldName";
@@ -89,7 +91,11 @@ describe("prepareMonkeyTraverseEntry", () => {
       parts: [],
     });
 
-    const endPose = hangPrepared.pose(hangPrepared.end);
+    const endPosture = AutoMovieMotionHumanEvaluator.prepareRead(body, hangPrepared)(
+      hangPrepared.end,
+      [],
+    );
+    const endPose = AutoMovieMotionHumanPosture.prepareDisplay(body)(endPosture);
     const bones = preparePoseBones(body)(endPose);
     const shownRightHand = AutoMovieMotionHumanObject.prepareGrip(body, { side: "right" })(bones).position;
     const shownLeftHand = AutoMovieMotionHumanObject.prepareGrip(body, { side: "left" })(bones).position;
@@ -166,9 +172,12 @@ describe("prepareMonkeyTraverseEntry", () => {
       },
     );
     const priorMotion = {
-      ...syntheticHumanPlan({ duration: 1.0, posture: baseCtx.entry.posture }),
-      contacts: priorContacts,
-      ends: { kind: "hanging" as const },
+      ...preparedMotion.part({
+        contacts: priorContacts,
+        ends: { kind: "hanging" as const },
+      }),
+      end: 1.0,
+      interrupts: {},
     };
     const contCtx: IAutoMovieMotionHumanActionContext = {
       ...baseCtx,

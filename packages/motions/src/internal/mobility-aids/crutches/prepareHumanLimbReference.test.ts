@@ -7,6 +7,7 @@ import { prepareHumanLimbReference } from "./prepareHumanLimbReference";
 describe("prepareHumanLimbReference", () => {
   test("reads upper and lower clinical angle triples for the selected limb and defaults missing bones to zero", () => {
     const pose: IAutoMoviePose = {
+      skeleton: "humanoid",
       root: null,
       joints: [
         { bone: "rightUpperArm", flexion: 32, abduction: -14, twist: 8 },

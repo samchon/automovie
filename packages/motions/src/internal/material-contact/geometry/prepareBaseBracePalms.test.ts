@@ -79,8 +79,11 @@ describe("prepareBaseBracePalms", () => {
     assert.throws(
       () =>
         prepareBaseBracePalms(ctx, phases, "set", distinctPads, 1.0, {
-          from: "start",
-          to: "end",
+          by: "pelvis",
+          start: 0,
+          end: 2,
+          weight: 1,
+          ramp: { open: 0.2, close: 0.2 },
         }),
       (err: unknown) =>
         err instanceof AutoMovieMotionHumanRefusal && err.axis === "palms",

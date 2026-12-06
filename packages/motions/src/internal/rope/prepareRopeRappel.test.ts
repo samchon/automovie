@@ -8,6 +8,8 @@ import { motionActionContext } from "../../../../../test/src/support/motions/mot
 import { assert, describe, test } from "../../../../../test/src/support/unit";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { AutoMovieMotionHumanEvaluator } from "../../perform/AutoMovieMotionHumanEvaluator";
+import { AutoMovieMotionHumanPosture } from "../../posture/AutoMovieMotionHumanPosture";
 import { prepareRopeRappel } from "./prepareRopeRappel";
 import { upright } from "./rope-support/upright";
 
@@ -46,7 +48,9 @@ describe("prepareRopeRappel", () => {
     );
     const climbed = upright(climbCtx, climbCtx.params);
     const lockTime = climbed.events.find((e) => e.name === "lock")?.time ?? climbed.end;
-    const lockPose = climbed.pose(lockTime);
+    const lockPose = AutoMovieMotionHumanPosture.prepareDisplay(body)(
+      AutoMovieMotionHumanEvaluator.prepareRead(body, climbed)(lockTime, []),
+    );
 
     const lineSupport = {
       kind: "prop" as const,

@@ -1,3 +1,4 @@
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type { IAutoMovieMotionHumanBody } from "@automovie/interface";
 
 import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
@@ -20,7 +21,30 @@ describe("prepareHumanMeetingMesh", async () => {
       },
     ],
   });
-  const key = { body, bones: context.body.poseResolution.resolveMap(context.entry.pose) };
+  const leadBones = context.body.poseResolution.resolveMap(context.entry.pose);
+  const key = { body, bones: leadBones };
+  const leadHand = leadBones[AutoMovieEngineBoneIndex.rightHand]!.worldPosition;
+  const followHand = leadBones[AutoMovieEngineBoneIndex.leftHand]!.worldPosition;
+  const shift = {
+    x: leadHand.x - followHand.x,
+    y: leadHand.y - followHand.y,
+    z: leadHand.z - followHand.z,
+  };
+  const followKey = {
+    body,
+    bones: leadBones.map((bone) =>
+      bone === undefined
+        ? undefined
+        : {
+            ...bone,
+            worldPosition: {
+              x: bone.worldPosition.x + shift.x,
+              y: bone.worldPosition.y + shift.y,
+              z: bone.worldPosition.z + shift.z,
+            },
+          },
+    ),
+  };
 
   function groupMeeting(
     origin: { x: number; y: number; z: number },
@@ -47,7 +71,7 @@ describe("prepareHumanMeetingMesh", async () => {
           { name: "follow", subject: "bob" },
         ],
       ),
-      keys: { lead: key, follow: key },
+      pose: { lead: key, follow: followKey },
       contacts: [
         {
           a: { role: "lead", bone: "rightHand" },
@@ -73,7 +97,7 @@ describe("prepareHumanMeetingMesh", async () => {
           type: "group",
           roles: ["lead", "lead"],
           meeting: groupMeeting({ x: 0, y: 0, z: 0 }, [{ name: "lead", subject: "alice" }]),
-          keys: { lead: key },
+          pose: { lead: key },
           contacts: [],
         }),
       (err: unknown): boolean =>
@@ -91,7 +115,7 @@ describe("prepareHumanMeetingMesh", async () => {
               { name: "follow", subject: "alice" },
             ],
           ),
-          keys: { lead: key, follow: key },
+          pose: { lead: key, follow: followKey },
           contacts: [],
         }),
       (err: unknown): boolean =>
@@ -109,7 +133,7 @@ describe("prepareHumanMeetingMesh", async () => {
               { name: "follow", subject: "bob" },
             ],
           ),
-          keys: { lead: key, follow: key },
+          pose: { lead: key, follow: followKey },
           contacts: [
             {
               a: { role: "lead", bone: "leftHand" },

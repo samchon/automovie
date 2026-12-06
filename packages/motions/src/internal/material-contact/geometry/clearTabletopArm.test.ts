@@ -18,12 +18,20 @@ describe("clearTabletopArm", () => {
 
   function arm(bone: "rightHand" | "rightLowerArm", x: number): ITabletopArm {
     return {
+      support: { position: { x, y: 0, z: 0 }, rotation: identity },
+      palm: {
+        point: { x, y: 0, z: 0 },
+        normal: { x: 0, y: 1, z: 0 },
+        forward: { x: 0, y: 0, z: 1 },
+      },
       hand: "rightHand",
+      pose: { skeleton: "humanoid", root: null, joints: [] },
       segments: [
         {
           bone,
           pose: { position: { x, y: 0, z: 0 }, rotation: identity },
           shapes: [sphere],
+          prepared: undefined,
         },
       ],
     };

@@ -14,7 +14,7 @@ describe("HumanStageProp", () => {
   function pointAffordance(id: string, y: number): IAutoMovieAffordance {
     return {
       id,
-      kind: "point",
+      kind: "handle",
       frame: {
         translation: { x: 0, y, z: 0 },
         rotation: identity,
@@ -39,7 +39,7 @@ describe("HumanStageProp", () => {
     const body = await humanFixtureBody("m-average");
     const context = motionActionContext(
       body,
-      { prop: "wand", beat: "present", mark: "tip", duration: 1.4 },
+      { prop: "wand", beat: "figureEight" as const, mark: "tip", duration: 1.4 },
       {
         props: [wand],
         holds: { right: "wand" },
@@ -60,7 +60,7 @@ describe("HumanStageProp", () => {
         HumanStageProp(
           motionActionContext(
             body,
-            { prop: "wand", beat: "present", mark: "tip", duration: 0 },
+            { prop: "wand", beat: "figureEight" as const, mark: "tip", duration: 0 },
             {
               props: [wand],
               holds: { right: "wand" },
@@ -77,7 +77,7 @@ describe("HumanStageProp", () => {
         HumanStageProp(
           motionActionContext(
             body,
-            { prop: "wand", beat: "present", mark: "tip", support: "pommel" },
+            { prop: "wand", beat: "figureEight" as const, mark: "tip", support: "pommel" },
             {
               props: [wand],
               holds: { right: "wand" },
@@ -94,7 +94,7 @@ describe("HumanStageProp", () => {
         HumanStageProp(
           motionActionContext(
             body,
-            { prop: "wand", beat: "present", mark: "tip" },
+            { prop: "wand", beat: "figureEight" as const, mark: "tip" },
             {
               props: [wand],
               holds: { right: "wand", left: "wand" },

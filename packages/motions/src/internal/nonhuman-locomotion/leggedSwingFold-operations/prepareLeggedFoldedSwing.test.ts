@@ -1,7 +1,6 @@
 import {
   AutoMovieEngineMotionChain,
   AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
   IAutoMovieMotionChain,
