@@ -7,6 +7,8 @@ import type {
   IAutoMovieMotionHumanResolveHumanPosture,
   IAutoMoviePose,
   IAutoMovieSeededChainFit,
+  IAutoMovieSwivelNear,
+  IAutoMovieSwivelSeed,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import type { IHumanPostureRoute } from "./IHumanPostureRoute";
@@ -49,25 +51,20 @@ export function prepareRefitHumanPosture(
   const order: ReturnType<typeof prepareOrderHumanLimbs> =
     prepareOrderHumanLimbs();
   let fittedPair: ReturnType<typeof humanLimbPairPrepareFitted> | undefined;
-  const singleCache: Partial<IHumanPostureRefit["single"]> = {};
   function lazySingle(
     limb: AutoMovieHumanLimb,
-  ): IHumanPostureRefit["single"][AutoMovieHumanLimb] {
+  ): ReturnType<typeof prepareApplyHumanLimbFit> {
+    let fit: ReturnType<typeof prepareApplyHumanLimbFit> | undefined;
     return (
       pose: IAutoMoviePose,
       goal: IAutoMovieHumanLimbGoal,
       placed: readonly AutoMovieHumanSide[],
       rival?: IAutoMovieVector3,
-      near?: IAutoMovieMotionHumanResolveHumanPosture.INear[AutoMovieHumanLimb],
+      near?: IAutoMovieSwivelNear,
       admitted?: boolean,
-      incumbent?: IAutoMovieSeededChainFit,
+      incumbent?: IAutoMovieSwivelSeed,
     ): IAutoMovieSeededChainFit => {
-      let fit: IHumanPostureRefit["single"][AutoMovieHumanLimb] | undefined =
-        singleCache[limb];
-      if (fit === undefined) {
-        fit = prepareApplyHumanLimbFit(body, limb, policy);
-        singleCache[limb] = fit;
-      }
+      fit ??= prepareApplyHumanLimbFit(body, limb, policy);
       return fit(pose, goal, placed, rival, near, admitted, incumbent);
     };
   }
