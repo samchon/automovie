@@ -12,8 +12,9 @@ import { postsGoalBuild } from "./postsGoalBuild";
  * Build a volleyball net: the posts outside the side lines, the net hung from
  * its top at the drawn height with its top band, and an antenna over each side
  * line; `top` is the net's top, a ledge along `X`, and the posts are bars.
- * Parameter builder: The builder to fill.
- * Parameter d: The drawn dimensions.
+ *
+ * @param builder The builder to fill.
+ * @param d The drawn dimensions.
  */
 export function buildVolleyballCourtNet(builder: VolleyballNetBuilder, d: VolleyballNetDrawn): void {
   const top: number = d.height!;

@@ -21,8 +21,9 @@ import { KEYBOARD_CONSTRUCTION_FALL } from "./KEYBOARD_CONSTRUCTION_FALL";
  * black key sits on the line between its two white neighbours, raised the
  * drawn rise above them and shorter. Each key's site is its middle, and each
  * presses down by the drawn dip.
- * Parameter builder: The builder to fill.
- * Parameter d: The drawn dimensions.
+ *
+ * @param builder The builder to fill.
+ * @param d The drawn dimensions.
  */
 export function uprightPianoKeyboardConstruction(builder: UprightPianoKeyboardBuilder, d: UprightPianoKeyboardDrawn): void {
   const height: number = d.height!;

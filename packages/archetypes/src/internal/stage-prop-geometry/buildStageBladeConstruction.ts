@@ -16,17 +16,18 @@ import type { StageBladeConstructionSpan } from "./StageBladeConstructionSpan";
  *
  * The common digital profile has a grip, capped shaft and optional
  * form-specific guard detail.
- * Parameter kind: The selected stored profile label.
- * Parameter twoHand: Whether the contact admits an authored two-hand pose.
- * Parameter decorate: Places any guard and profile-dependent details.
- * Parameter edge: The striking part as shares of the length from the handle's end,
- * for a silhouette that cuts; none for a point weapon.
- * Parameter params: The scene identifier and display length in metres.
- * Parameter seed: Uses the original named draw session to resolve omitted settings.
- * Returns: The digital model and its authored contact frames: the grip, the
- * point and any edge.
- * For inputs the selected catalogue profile
- * cannot use.
+ *
+ * @param kind The selected stored profile label.
+ * @param twoHand Whether the contact admits an authored two-hand pose.
+ * @param decorate Places any guard and profile-dependent details.
+ * @param edge The striking part as shares of the length from the handle's end,
+ *   for a silhouette that cuts; none for a point weapon.
+ * @param params The scene identifier and display length in metres.
+ * @param seed Uses the original named draw session to resolve omitted settings.
+ * @returns The digital model and its authored contact frames: the grip, the
+ *   point and any edge.
+ * @throws {AutoMovieArchetypeRefusal} For inputs the selected catalogue profile
+ *   cannot use.
  */
 export function buildStageBladeConstruction(
   kind: AutoMovieArchetypeStageBladeProp.Kind,

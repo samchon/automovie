@@ -15,8 +15,9 @@ import type { AutoMovieArchetypeInstrument } from "../../music/AutoMovieArchetyp
  * Stick diameter, frog width, grip placement and ribbon section are coarse
  * estimates. The stick is rigid. The hair contacts mark the underside of the
  * ribbon at the frog and tip, with outward normals facing the string.
- * Parameter params: The scene id.
- * Returns: A bow with grip, hairFrog and hairTip affordances.
+ *
+ * @param params The scene id.
+ * @returns A bow with grip, hairFrog and hairTip affordances.
  */
 export function createViolinBow(
   params: AutoMovieArchetypeInstrument.ICreateViolinBowParams = {},

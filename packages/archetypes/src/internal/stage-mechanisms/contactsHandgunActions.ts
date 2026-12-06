@@ -11,12 +11,13 @@ import { HANDGUN_ACTIONS_ESTIMATES } from "./HANDGUN_ACTIONS_ESTIMATES";
  * The contacts the firearm laws read: the `grip` from behind, the `trigger`'s
  * face at its reach, the `sight` at the breech and the `frontSight` its
  * radius ahead, both on the barrel's line, and the `muzzle`.
- * Parameter builder: The handgun under construction.
- * Parameter d: The handgun's dimensions.
- * Parameter bore: The barrel's line's height.
- * Parameter sight: Where the rear sight stands along the gun.
- * Parameter muzzle: Where the muzzle stands along the gun.
- * Parameter mouth: The muzzle's kind.
+ *
+ * @param builder The handgun under construction.
+ * @param d The handgun's dimensions.
+ * @param bore The barrel's line's height.
+ * @param sight Where the rear sight stands along the gun.
+ * @param muzzle Where the muzzle stands along the gun.
+ * @param mouth The muzzle's kind.
  */
 export function contactsHandgunActions(
   builder: HandgunActionsBuilder,

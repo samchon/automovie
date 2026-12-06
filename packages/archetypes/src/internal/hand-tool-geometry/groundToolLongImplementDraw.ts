@@ -9,10 +9,11 @@ import type { ILongImplementDrawGroundShaft } from "./ILongImplementDrawGroundSh
 
 /**
  * Build the head and two-hand shaft of a ground-contact implement.
- * Parameter builder: The implement under construction.
- * Parameter head: The head dimensions in metres, its finish and its relative
- * density.
- * Parameter shaft: The shaft radius and end height, in metres.
+ *
+ * @param builder The implement under construction.
+ * @param head The head dimensions in metres, its finish and its relative
+ *   density.
+ * @param shaft The shaft radius and end height, in metres.
  */
 export function groundToolLongImplementDraw<Contact extends string>(
   builder: AutoMovieArchetypeBuilder<Contact | LongImplementDrawGroundToolBuilt, LongImplementDrawDimension>,

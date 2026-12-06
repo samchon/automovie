@@ -7,12 +7,13 @@ import type { StringedConstructionBuilder } from "./StringedConstructionBuilder"
 /**
  * Lay the strings from the nut to the bridge, each a `bar` named `string<n>`,
  * `string1` on the `-Z` edge.
- * Parameter builder: The builder to fill.
- * Parameter count: How many strings.
- * Parameter nut: The nut's middle, where the strings leave it, metres.
- * Parameter bridge: The bridge's middle, where the strings meet it, metres.
- * Parameter atNut: The outer strings' span at the nut, metres.
- * Parameter atBridge: Their span at the bridge, metres.
+ *
+ * @param builder The builder to fill.
+ * @param count How many strings.
+ * @param nut The nut's middle, where the strings leave it, metres.
+ * @param bridge The bridge's middle, where the strings meet it, metres.
+ * @param atNut The outer strings' span at the nut, metres.
+ * @param atBridge Their span at the bridge, metres.
  */
 export function stringsStringedConstruction(
   builder: StringedConstructionBuilder,

@@ -16,8 +16,9 @@ import { postsGoalBuild } from "./postsGoalBuild";
  * from the posts' height to the centre's, and the net under it; `top` is the
  * net's lowest point at the centre strap, a ledge along `X`, and the posts are
  * bars.
- * Parameter builder: The builder to fill.
- * Parameter d: The drawn dimensions.
+ *
+ * @param builder The builder to fill.
+ * @param d The drawn dimensions.
  */
 export function buildTennisCourtNet(builder: TennisNetBuilder, d: TennisNetDrawn): void {
   const x: number = d.width! / 2 + d.offset!;

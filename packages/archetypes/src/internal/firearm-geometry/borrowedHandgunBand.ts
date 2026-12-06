@@ -4,10 +4,11 @@ import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand
 /**
  * A band of a self-loading pistol's lent to a revolver or a flintlock pistol,
  * whose own was not found, with what was searched.
- * Parameter band: The pistols' band.
- * Parameter what: What is borrowed.
- * Returns: The same range, provisional, labelled with its lender and the
- * search.
+ *
+ * @param band The pistols' band.
+ * @param what What is borrowed.
+ * @returns The same range, provisional, labelled with its lender and the
+ *   search.
  */
 export function borrowedHandgunBand(
   band: IAutoMovieArchetypeBand,

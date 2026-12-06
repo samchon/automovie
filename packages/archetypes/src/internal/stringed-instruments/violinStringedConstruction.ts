@@ -22,8 +22,9 @@ import { stringsStringedConstruction } from "./stringsStringedConstruction";
  * The strings run their 327 mm from the nut, the neck's 138 mm off the body,
  * so the bridge falls 5 mm short of the 194 mm body stop the sheet also
  * gives: the string length wins, as the length the fingers stop.
- * Parameter builder: The builder to fill.
- * Parameter d: The drawn dimensions.
+ *
+ * @param builder The builder to fill.
+ * @param d The drawn dimensions.
  */
 export function violinStringedConstruction(builder: StringedConstructionBuilder, d: StringedConstructionDrawn): void {
   const length: number = d.bodyLength!;

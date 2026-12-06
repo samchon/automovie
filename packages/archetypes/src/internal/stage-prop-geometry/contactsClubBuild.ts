@@ -8,13 +8,14 @@ import { CLUB_BUILD_SWEET } from "./CLUB_BUILD_SWEET";
 
 /**
  * Attach the original grip and facing surface in the built model frame.
- * Parameter builder: The builder that receives the saved prop's contacts.
- * Parameter length: The model's full length along local Y, in metres.
- * Parameter thick: The radius at its scene-contact surface, in metres.
- * Parameter held: The model radius at the grip, in metres.
- * Parameter middle: The grip midpoint along local Y, in metres.
- * Parameter span: The extent of the grip along local Y, in metres.
- * Parameter grip: The grip convention used by the stored prop shape.
+ *
+ * @param builder The builder that receives the saved prop's contacts.
+ * @param length The model's full length along local Y, in metres.
+ * @param thick The radius at its scene-contact surface, in metres.
+ * @param held The model radius at the grip, in metres.
+ * @param middle The grip midpoint along local Y, in metres.
+ * @param span The extent of the grip along local Y, in metres.
+ * @param grip The grip convention used by the stored prop shape.
  */
 export function contactsClubBuild(
   builder: AutoMovieArchetypeBuilder<

@@ -9,10 +9,11 @@ import { BALL_BUILD_TWO_HANDS } from "./BALL_BUILD_TWO_HANDS";
 /**
  * Declare a centre grip and upper contact for a shape whose lowest point lies
  * at the ground origin.
- * Parameter builder: The ball or puck builder that receives the contacts.
- * Parameter diameter: The short diameter in metres. It selects the grip pattern.
- * Parameter high: The model's height from the floor in metres. It sets the grip
- * aperture and top coordinate.
+ *
+ * @param builder The ball or puck builder that receives the contacts.
+ * @param diameter The short diameter in metres. It selects the grip pattern.
+ * @param high The model's height from the floor in metres. It sets the grip
+ *   aperture and top coordinate.
  */
 export function contactsBallBuild(
   builder: AutoMovieArchetypeBuilder<

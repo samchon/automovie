@@ -11,13 +11,14 @@ import { projectileFlight } from "./projectileFlight";
  *
  * The selected prop's sphere, model-space grip and recorded resting material
  * share one radius.
- * Parameter builder: The selected prop builder.
- * Parameter d: Resolved display dimensions in metres and kilograms.
- * Parameter kind: One of the round digital silhouettes.
- * Parameter model: The selected reference model if any.
- * Returns: The digital model and its authored contact frames.
- * For inputs the selected catalogue profile
- * cannot use.
+ *
+ * @param builder The selected prop builder.
+ * @param d Resolved display dimensions in metres and kilograms.
+ * @param kind One of the round digital silhouettes.
+ * @param model The selected reference model if any.
+ * @returns The digital model and its authored contact frames.
+ * @throws {AutoMovieArchetypeRefusal} For inputs the selected catalogue profile
+ *   cannot use.
  */
 export function stageTokenSphere(
   builder: Parameters<StageTokenConstructionBuild>[0],

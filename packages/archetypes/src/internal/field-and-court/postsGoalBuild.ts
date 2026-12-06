@@ -8,12 +8,13 @@ import type { AutoMovieArchetypeGoal } from "../../sport/AutoMovieArchetypeGoal"
 /**
  * Declare both post contacts at the drawn height and original lateral
  * positions.
- * Parameter builder: The goal or net builder that receives both bar contacts.
- * Parameter x: The lateral distance to each post centre, in metres.
- * Parameter height: The graspable height of each post measured from the floor, in
- * metres.
- * Parameter aperture: The post section in metres for a square bar. Omit it for a
- * round post.
+ *
+ * @param builder The goal or net builder that receives both bar contacts.
+ * @param x The lateral distance to each post centre, in metres.
+ * @param height The graspable height of each post measured from the floor, in
+ *   metres.
+ * @param aperture The post section in metres for a square bar. Omit it for a
+ *   round post.
  */
 export function postsGoalBuild(
   builder: AutoMovieArchetypeBuilder<

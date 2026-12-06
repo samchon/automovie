@@ -14,8 +14,9 @@ import type { AutoMovieArchetypeInstrument } from "../../music/AutoMovieArchetyp
  * estimates. `face` is the bead's tangent point on +Z. The grip frame is offset
  * by the same amount, so the line to the face follows the stick and the shaft
  * clears the head when the bead lands.
- * Parameter params: The scene id.
- * Returns: A rigid wooden stick with `grip` and `face` contacts.
+ *
+ * @param params The scene id.
+ * @returns A rigid wooden stick with `grip` and `face` contacts.
  */
 export function createDrumstick(
   params: AutoMovieArchetypeInstrument.ICreateDrumstickParams = {},

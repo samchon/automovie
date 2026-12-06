@@ -14,12 +14,12 @@ import type { ISiegeStructureBox } from "./ISiegeStructureBox";
 /**
  * Construct connected fittings inside the existing authored section
  * envelopes.
- * Parameter builder: Engine with its base/posts/arm and kind's contacts recorded.
- * Parameter d: Existing drawn SI dimensions; no dimension is drawn here.
- * Parameter e: Existing authored post/beam/box and control sizes.
- * Parameter counterweight: Whether the short end carries its existing hanging
- * box.
- * Parameter armRadius: The complete tip assembly's admitted section radius.
+ *
+ * @param builder Engine with its base/posts/arm and kind's contacts recorded.
+ * @param d Existing drawn SI dimensions; no dimension is drawn here.
+ * @param e Existing authored post/beam/box and control sizes.
+ * @param counterweight Whether the short end carries its existing hanging box.
+ * @param armRadius The complete tip assembly's admitted section radius.
  */
 export function laySiegeStructure(
   builder: AutoMovieArchetypeBuilder<

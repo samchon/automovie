@@ -18,9 +18,10 @@ import { CRAFT_TOOL_SIZES } from "./CRAFT_TOOL_SIZES";
  * end of the shaft's radius (`radius`); `stitch` is the flat just behind a
  * knitting needle's tip where a stitch sits, the surface the other needle's tip
  * enters, facing `+Y`.
- * Parameter params: The kind and the optional scene id.
- * Returns: The tool and its contacts, metres.
- * For a kind outside the set.
+ *
+ * @param params The kind and the optional scene id.
+ * @returns The tool and its contacts, metres.
+ * @throws {AutoMovieArchetypeRefusal} For a kind outside the set.
  */
 export function createCraftTool(
   params: AutoMovieArchetypeCraftTool.IParams,

@@ -24,8 +24,9 @@ import { stringsStringedConstruction } from "./stringsStringedConstruction";
  * the nut is wide; `neck` the neck between the nut and the body, gripped by
  * the fretting hand; `body` the soundboard between the neck's end and the
  * saddle, where the strumming hand meets the strings.
- * Parameter builder: The builder to fill.
- * Parameter d: The drawn dimensions.
+ *
+ * @param builder The builder to fill.
+ * @param d The drawn dimensions.
  */
 export function guitarStringedConstruction(builder: StringedConstructionBuilder, d: StringedConstructionDrawn): void {
   const scale: number = d.scale!;

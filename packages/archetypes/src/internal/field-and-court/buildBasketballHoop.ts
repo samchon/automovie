@@ -12,8 +12,9 @@ import { BASKETBALL_HOOP_RING_RODS } from "./BASKETBALL_HOOP_RING_RODS";
  * bracket, the ring's top at the rule's height; `rim` is the ring's front, a
  * bar, `rimLeft` and `rimRight` the bars 45 degrees round from it on `+X` and
  * `-X`, and `board` the backboard's face.
- * Parameter builder: The goal builder to fill with the ring and board.
- * Parameter d: Dimensions in metres drawn from the basketball hoop bands.
+ *
+ * @param builder The goal builder to fill with the ring and board.
+ * @param d Dimensions in metres drawn from the basketball hoop bands.
  */
 export function buildBasketballHoop(
   builder: AutoMovieArchetypeBuilder<

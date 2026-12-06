@@ -10,14 +10,15 @@ import type { StickBuildContactsSymmetry } from "./StickBuildContactsSymmetry";
 /**
  * Declare the two-hand grip and a named playing face from the constructed
  * stick dimensions.
- * Parameter builder: The stick builder that receives the two contacts.
- * Parameter length: The total profile length along local Y, in metres.
- * Parameter head: The height of the head measured from the floor, in metres.
- * Parameter face: A point on the model's local playing face, in metres.
- * Parameter faceWidth: The width of the playing face along X, in metres.
- * Parameter symmetry: The grip symmetry from the shaft's section.
- * Parameter aperture: The measured grasp aperture in metres when the profile
- * gives one.
+ *
+ * @param builder The stick builder that receives the two contacts.
+ * @param length The total profile length along local Y, in metres.
+ * @param head The height of the head measured from the floor, in metres.
+ * @param face A point on the model's local playing face, in metres.
+ * @param faceWidth The width of the playing face along X, in metres.
+ * @param symmetry The grip symmetry from the shaft's section.
+ * @param aperture The measured grasp aperture in metres when the profile gives
+ *   one.
  */
 export function contactsStickBuild(
   builder: AutoMovieArchetypeBuilder<

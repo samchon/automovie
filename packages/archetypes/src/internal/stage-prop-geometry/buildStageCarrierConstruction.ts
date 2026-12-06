@@ -21,13 +21,14 @@ import type { StageCarrierConstructionBuild } from "./StageCarrierConstructionBu
  *
  * Draw the selected fit, mount height and slot count before attaching that
  * carrier's geometry and scene contacts.
- * Parameter kind: The selected carrier form.
- * Parameter build: Adds the selected carrier geometry and wear contacts.
- * Parameter params: The accepted dimensions and choices of the selected carrier.
- * Parameter seed: Uses the original named draw session to resolve omitted settings.
- * Returns: The digital model and its authored contact frames.
- * For inputs the selected catalogue profile
- * cannot use.
+ *
+ * @param kind The selected carrier form.
+ * @param build Adds the selected carrier geometry and wear contacts.
+ * @param params The accepted dimensions and choices of the selected carrier.
+ * @param seed Uses the original named draw session to resolve omitted settings.
+ * @returns The digital model and its authored contact frames.
+ * @throws {AutoMovieArchetypeRefusal} For inputs the selected catalogue profile
+ *   cannot use.
  */
 export function buildStageCarrierConstruction(
   kind: AutoMovieArchetypeHolster.Kind,

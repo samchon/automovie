@@ -7,9 +7,10 @@ import { HANDGUN_ACTIONS_ESTIMATES } from "./HANDGUN_ACTIONS_ESTIMATES";
 /**
  * The trigger's part, its face at the read reach from the backstrap and
  * `ESTIMATES.trigger.drop` below the grip's top.
- * Parameter builder: The handgun under construction.
- * Parameter d: The handgun's dimensions.
- * Parameter grip: The grip's top.
+ *
+ * @param builder The handgun under construction.
+ * @param d The handgun's dimensions.
+ * @param grip The grip's top.
  */
 export function triggerHandgunActions(builder: HandgunActionsBuilder, d: HandgunActionsDrawn, grip: number): void {
   const t: typeof HANDGUN_ACTIONS_ESTIMATES.trigger = HANDGUN_ACTIONS_ESTIMATES.trigger;

@@ -9,9 +9,10 @@ import { HANDGUN_ACTIONS_ESTIMATES } from "./HANDGUN_ACTIONS_ESTIMATES";
  * The contacts of the hand that holds a handgun: the `grip` taken from behind
  * over its whole height, and the `trigger`'s face at its read reach from the
  * backstrap, `ESTIMATES.trigger.drop` below the grip's top.
- * Parameter builder: The handgun under construction.
- * Parameter d: The handgun's dimensions.
- * Parameter grip: The grip's top.
+ *
+ * @param builder The handgun under construction.
+ * @param d The handgun's dimensions.
+ * @param grip The grip's top.
  */
 export function gripHandgunActions(
   builder: HandgunActionsBuilder,

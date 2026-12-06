@@ -10,9 +10,10 @@ import type { StagePeriodGunConstructionDimension } from "./StagePeriodGunConstr
 /**
  * Lay the stock, wrist, fore-stock, barrel and trigger with the shared
  * contacts.
- * Parameter profile: The silhouette's record and proportions.
- * Parameter id: The model's scene id.
- * Returns: The builder, for the caller's lock and its contacts.
+ *
+ * @param profile The silhouette's record and proportions.
+ * @param id The model's scene id.
+ * @returns The builder, for the caller's lock and its contacts.
  */
 export function layStagePeriodGunConstruction<Id extends string>(
   profile: IStagePeriodGunConstructionProfile,

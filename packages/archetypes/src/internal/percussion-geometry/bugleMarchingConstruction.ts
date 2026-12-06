@@ -14,8 +14,9 @@ import { MARCHING_CONSTRUCTION_ESTIMATES } from "./MARCHING_CONSTRUCTION_ESTIMAT
  * `grip` is the upper run's middle, where a hand holds it; `mouthpiece` the
  * mouthpiece's rim, a socket whose `+Y` points back out along `-X` toward the
  * lips.
- * Parameter builder: The builder to fill.
- * Parameter d: The drawn dimensions.
+ *
+ * @param builder The builder to fill.
+ * @param d The drawn dimensions.
  */
 export function bugleMarchingConstruction(builder: MarchingConstructionBuilder, d: MarchingConstructionDrawn): void {
   const length: number = d.length!;

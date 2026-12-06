@@ -7,9 +7,10 @@ import type { IStagePeriodGunConstructionProfile } from "./IStagePeriodGunConstr
 
 /**
  * Finish a silhouette at its profile's mass.
- * Parameter builder: The silhouette with its lock laid.
- * Parameter profile: The silhouette's record and proportions.
- * Returns: The inert model.
+ *
+ * @param builder The silhouette with its lock laid.
+ * @param profile The silhouette's record and proportions.
+ * @returns The inert model.
  */
 export function buildStagePeriodGunConstruction<Id extends string>(
   builder: AutoMovieArchetypeBuilder<StagePeriodGunConstructionContact | Id, StagePeriodGunConstructionDimension>,

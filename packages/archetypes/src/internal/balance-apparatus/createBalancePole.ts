@@ -14,11 +14,12 @@ import { BALANCE_POLE_UNITS } from "./BALANCE_POLE_UNITS";
  * Its middle is at the origin, the pole along `X`. `leftGrip` and `rightGrip`
  * lie `grip` apart about the middle, `+Y` up: the hands take them from above,
  * the left at `+X`.
- * Parameter params: Any dimension the author fixes.
- * Parameter seed: The seed that draws every dimension left free inside its band;
- * absent, each takes the middle of its band.
- * Returns: The pole.
- * For a fixed dimension outside its band.
+ *
+ * @param params Any dimension the author fixes.
+ * @param seed The seed that draws every dimension left free inside its band;
+ *   absent, each takes the middle of its band.
+ * @returns The pole.
+ * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band.
  */
 export function createBalancePole(
   params: AutoMovieArchetypeBalancePole.IParams = {},

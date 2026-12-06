@@ -4,18 +4,18 @@ import { BOW_STRING } from "./BOW_STRING";
 
 /**
  * Each limb's turn against the string's travel: the table a bow's `upperLimb`
- * and `lowerLimb` follow, and what `createBow.limbs` gives.
- * Parameter half: The positive limb-tip height from the grip, half the length
- * nock to nock, metres.
- * Parameter brace: The positive braced-string distance behind the grip,
- * metres.
- * Parameter travel: Nonnegative full string travel, metres, admitting the
- * fixed limb/string triangle.
- * Returns: Rows of string travel, metres, and limb turn, degrees, from brace to
- * full draw; a zero stroke has just the neutral row.
- * For invalid or impossible geometry,
- * unrepresentable intermediate geometry or insufficient binary64 travel
- * resolution.
+ * and `lowerLimb` follow, and what `AutoMovieArchetypeBow.limbs` gives.
+ *
+ * @param half The positive limb-tip height from the grip, half the length nock
+ *   to nock, metres.
+ * @param brace The positive braced-string distance behind the grip, metres.
+ * @param travel Nonnegative full string travel, metres, admitting the fixed
+ *   limb/string triangle.
+ * @returns Rows of string travel, metres, and limb turn, degrees, from brace to
+ *   full draw; a zero stroke has just the neutral row.
+ * @throws {AutoMovieArchetypeRefusal} For invalid or impossible geometry,
+ *   unrepresentable intermediate geometry or insufficient binary64 travel
+ *   resolution.
  */
 export function bowLimbs(
   half: number,

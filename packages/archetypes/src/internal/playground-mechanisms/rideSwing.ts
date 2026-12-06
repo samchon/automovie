@@ -25,12 +25,13 @@ import { X_AXIS } from "./X_AXIS";
  * those turning points, so the seat is still at each turning point and its path
  * stays smooth while the amplitude grows. Half swings without pumping keep
  * their amplitude.
- * Parameter swing: The installed swing frame.
- * Parameter placement: Its world placement.
- * Parameter ride: The start, the pumped half swings and the angle each adds.
- * Returns: The seat's frame and the turning points on the ride's clock.
- * For a hanging length, start angle or
- * increment out of range.
+ *
+ * @param swing The installed swing frame.
+ * @param placement Its world placement.
+ * @param ride The start, the pumped half swings and the angle each adds.
+ * @returns The seat's frame and the turning points on the ride's clock.
+ * @throws {AutoMovieArchetypeRefusal} For a hanging length, start angle or
+ *   increment out of range.
  */
 export function rideSwing(
   swing: AutoMovieArchetype<"ground", AutoMovieArchetypeSwing.Dimension>,

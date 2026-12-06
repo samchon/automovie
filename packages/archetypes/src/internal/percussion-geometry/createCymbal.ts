@@ -15,9 +15,10 @@ import type { AutoMovieArchetypeInstrument } from "../../music/AutoMovieArchetyp
  * (https://usa.yamaha.com/products/musical_instruments/drums/ac_drums/hardware/cymbal_stands/specs.html).
  * The plate thickness, bell and stand proportions and assembly mass are scenic
  * estimates for the rigid prop.
- * Parameter params: The scene id.
- * Returns: The mounted cymbal with the upward-facing `edge` on the rim at local
- * −Z and `bell` at the raised center.
+ *
+ * @param params The scene id.
+ * @returns The mounted cymbal with the upward-facing `edge` on the rim at local
+ *   −Z and `bell` at the raised center.
  */
 export function createCymbal(
   params: AutoMovieArchetypeInstrument.ICreateCymbalParams = {},

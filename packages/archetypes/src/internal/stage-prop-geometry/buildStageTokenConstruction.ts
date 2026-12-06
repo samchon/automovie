@@ -15,14 +15,15 @@ import type { StageTokenConstructionBuild } from "./StageTokenConstructionBuild"
  *
  * The stored model record and original draw session preserve the silhouette's
  * scene identity, size and material.
- * Parameter kind: The historical profile label.
- * Parameter build: The shape builder for the chosen profile, with its resolved
- * dimensions.
- * Parameter params: The model choice, admitted dimensions and scene identifier.
- * Parameter seed: Uses the original named draw session to resolve omitted settings.
- * Returns: The digital model and its authored contact frames.
- * For inputs the selected catalogue profile
- * cannot use.
+ *
+ * @param kind The historical profile label.
+ * @param build The shape builder for the chosen profile, with its resolved
+ *   dimensions.
+ * @param params The model choice, admitted dimensions and scene identifier.
+ * @param seed Uses the original named draw session to resolve omitted settings.
+ * @returns The digital model and its authored contact frames.
+ * @throws {AutoMovieArchetypeRefusal} For inputs the selected catalogue profile
+ *   cannot use.
  */
 export function buildStageTokenConstruction(
   kind: AutoMovieArchetypeProjectile.Kind,

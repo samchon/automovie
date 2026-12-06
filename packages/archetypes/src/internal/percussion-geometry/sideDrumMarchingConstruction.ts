@@ -11,8 +11,9 @@ import type { MarchingConstructionDrawn } from "./MarchingConstructionDrawn";
  * `head` is the batter head on top, the surface the sticks strike; `sling`
  * the hook on the shell's side at its top edge, where a sling or a carrier
  * holds it.
- * Parameter builder: The builder to fill.
- * Parameter d: The drawn dimensions.
+ *
+ * @param builder The builder to fill.
+ * @param d The drawn dimensions.
  */
 export function sideDrumMarchingConstruction(builder: MarchingConstructionBuilder, d: MarchingConstructionDrawn): void {
   const radius: number = d.diameter! / 2;

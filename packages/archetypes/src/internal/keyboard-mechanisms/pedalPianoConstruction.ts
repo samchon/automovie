@@ -9,8 +9,9 @@ import type { PianoPedalBuilder } from "./PianoPedalBuilder";
  * https://data.yamaha.com/files/download/other_assets/4/331094/shta_om_en_YG744A0.pdf
  * and
  * https://usa.yamaha.com/products/musical_instruments/pianos/upright_pianos/u_series/u-series.html.
- * Parameter builder: The instrument builder.
- * Parameter front: The case's front plane along local +Z, metres.
+ *
+ * @param builder The instrument builder.
+ * @param front The case's front plane along local +Z, metres.
  */
 export function pedalPianoConstruction(builder: PianoPedalBuilder, front: number): void {
   const centre: number = front + PIANO_PEDAL_DIMENSIONS.projection;

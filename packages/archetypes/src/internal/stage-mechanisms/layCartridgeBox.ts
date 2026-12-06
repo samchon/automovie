@@ -11,12 +11,13 @@ import { CARTRIDGE_BOX_TINS } from "./CARTRIDGE_BOX_TINS";
  * Lay the cartridge box: the box on its bottom, its back to the wearer, the
  * flap on a hinge along its back top edge, a slot per loose cartridge, and
  * the strap and belt loops at its back.
- * Parameter builder: The holster under construction.
- * Parameter d: The drawn dimensions: the box's length, depth, thickness and the
- * flap's width.
- * Parameter slots: How many cartridge slots to declare.
- * Parameter hang: The frame facing the wearer at a point, which the strap and
- * belt loops take.
+ *
+ * @param builder The holster under construction.
+ * @param d The drawn dimensions: the box's length, depth, thickness and the
+ *   flap's width.
+ * @param slots How many cartridge slots to declare.
+ * @param hang The frame facing the wearer at a point, which the strap and belt
+ *   loops take.
  */
 export function layCartridgeBox(
   builder: AutoMovieArchetypeBuilder<

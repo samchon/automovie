@@ -6,8 +6,9 @@ import { SIEGE_ARM_REST } from "./SIEGE_ARM_REST";
 /**
  * The arm's pendulum about its axle at rest (level): its moment, its mass,
  * its centre of mass's lever and the travel at which it hangs at rest.
- * Parameter d: The engine's dimensions.
- * Returns: The pendulum.
+ *
+ * @param d The engine's dimensions.
+ * @returns The pendulum.
  */
 export function pendulumSiegeArm(d: SiegeArmDrawn): IAutoMovieMotionProfile.IBody {
   const long: number = d.armLength!;

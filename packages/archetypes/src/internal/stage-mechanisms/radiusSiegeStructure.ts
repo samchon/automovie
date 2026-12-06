@@ -10,10 +10,11 @@ import { SIEGE_STRUCTURE_CORD_RADIUS } from "./SIEGE_STRUCTURE_CORD_RADIUS";
 
 /**
  * Design a representable moving section at the complete support boundary.
- * Parameter d: Drawn source dimensions and complete degree travel interval.
- * Parameter e: Existing authored frame/control stock; beam caps the moving
- * diameter.
- * Returns: Admitted moving radius, metres.
+ *
+ * @param d Drawn source dimensions and complete degree travel interval.
+ * @param e Existing authored frame/control stock; beam caps the moving
+ *   diameter.
+ * @returns Admitted moving radius, metres.
  */
 export function radiusSiegeStructure(
   d: Readonly<

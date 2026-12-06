@@ -9,9 +9,10 @@ import { postsGoalBuild } from "./postsGoalBuild";
  * Build two posts and a crossbar around the scoring opening. Field goals and
  * handball use square sections, while ice hockey and lacrosse use pipes. The
  * mouth lies in the goal plane.
- * Parameter builder: The builder to fill.
- * Parameter d: The drawn dimensions.
- * Parameter round: Whether the frame uses pipes.
+ *
+ * @param builder The builder to fill.
+ * @param d The drawn dimensions.
+ * @param round Whether the frame uses pipes.
  */
 export function buildRectangularGoal(builder: FieldGoalBuilder, d: FieldGoalDrawn, round: boolean): void {
   const half: number = d.width! / 2;

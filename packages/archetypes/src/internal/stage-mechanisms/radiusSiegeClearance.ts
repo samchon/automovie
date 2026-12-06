@@ -1,11 +1,12 @@
 /**
  * Select a representable section at the boundary of a monotone support
  * domain.
- * Parameter maximum: Authored positive section cap in metres.
- * Parameter fits: Analytic whole-assembly support predicate, including the
- * zero-radius limit.
- * Returns: A positive finite radius; the caller emits that same construction.
- * If no positive representable section fits.
+ *
+ * @param maximum Authored positive section cap in metres.
+ * @param fits Analytic whole-assembly support predicate, including the
+ *   zero-radius limit.
+ * @returns A positive finite radius; the caller emits that same construction.
+ * @throws {RangeError} If no positive representable section fits.
  */
 export function radiusSiegeClearance(
   maximum: number,

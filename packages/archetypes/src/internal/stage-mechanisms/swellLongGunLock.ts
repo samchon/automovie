@@ -16,8 +16,9 @@ import { LONG_GUN_LOCK_PIPES } from "./LONG_GUN_LOCK_PIPES";
  * distance from the lock to the swell being found (searched: the 1764 Manual
  * Exercise, Museums Victoria ST 21813, American Rifleman;
  * records-firearms-flintlock.md).
- * Parameter d: The gun's dimensions.
- * Returns: The swell's place along `+Z`.
+ *
+ * @param d The gun's dimensions.
+ * @returns The swell's place along `+Z`.
  */
 export function swellLongGunLock(d: LongGunLockDrawn): number {
   const breech: number = d.length! - d.barrel!;

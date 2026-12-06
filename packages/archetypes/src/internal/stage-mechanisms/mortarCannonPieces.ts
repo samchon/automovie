@@ -10,8 +10,9 @@ import { CANNON_PIECES_MORTAR_ELEVATION } from "./CANNON_PIECES_MORTAR_ELEVATION
 
 /**
  * Lay a mortar on its bed, its tube fixed at 45 degrees.
- * Parameter builder: The cannon under construction.
- * Parameter d: The cannon's dimensions.
+ *
+ * @param builder The cannon under construction.
+ * @param d The cannon's dimensions.
  */
 export function mortarCannonPieces(builder: CannonPiecesBuilder, d: CannonPiecesDrawn): void {
   const width: number = d.bedWidth!;

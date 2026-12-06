@@ -15,14 +15,15 @@ import type { StageShaftConstructionDecorate } from "./StageShaftConstructionDec
  *
  * A display height sets the base shape, while the supplied decoration records
  * the visible silhouette and its additional marks.
- * Parameter kind: Catalogue silhouette label.
- * Parameter shaftRatio: Fraction of display height occupied by the shaft.
- * Parameter decorate: Adds the selected silhouette's parts and contacts.
- * Parameter params: An optional scene id and height in metres.
- * Parameter seed: Uses the original named draw session to resolve omitted settings.
- * Returns: The digital model and its authored contact frames.
- * For inputs the selected catalogue profile
- * cannot use.
+ *
+ * @param kind Catalogue silhouette label.
+ * @param shaftRatio Fraction of display height occupied by the shaft.
+ * @param decorate Adds the selected silhouette's parts and contacts.
+ * @param params An optional scene id and height in metres.
+ * @param seed Uses the original named draw session to resolve omitted settings.
+ * @returns The digital model and its authored contact frames.
+ * @throws {AutoMovieArchetypeRefusal} For inputs the selected catalogue profile
+ *   cannot use.
  */
 export function buildStageShaftConstruction(
   kind: AutoMovieArchetypeStageWeaponProp.Kind,

@@ -21,12 +21,13 @@ import { X_AXIS } from "./X_AXIS";
  * half the beam. Each push-off is a rider's legs driving the low end up: the
  * beam turns from that limit to the other one over `swing` seconds on a
  * minimum-jerk profile, so it leaves and reaches each end at rest.
- * Parameter seesaw: The installed seesaw post.
- * Parameter placement: Its world placement.
- * Parameter ride: The push-off seconds and each rock's duration.
- * Returns: The beam's angle, its frame and the low end at each ride second.
- * For push-offs out of order, or closer
- * than one rock.
+ *
+ * @param seesaw The installed seesaw post.
+ * @param placement Its world placement.
+ * @param ride The push-off seconds and each rock's duration.
+ * @returns The beam's angle, its frame and the low end at each ride second.
+ * @throws {AutoMovieArchetypeRefusal} For push-offs out of order, or closer
+ *   than one rock.
  */
 export function rideSeesaw(
   seesaw: AutoMovieArchetype<
