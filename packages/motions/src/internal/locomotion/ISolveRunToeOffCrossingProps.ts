@@ -1,10 +1,11 @@
 /**
- * The toe-off geometry a closed-form push solves.
+ * The toe-off geometry whose crossing a closed form finds.
  *
- * The ankle sits at `(ahead + z cos r - y sin r, height - z sin r - y cos r)`
- * from the hip when the foot turns `r` radians about its ball.
+ * With the foot turned `r` radians about its ball, the ankle lies
+ * `ahead + z cos r - y sin r` ahead of the hip and
+ * `height - z sin r - y cos r` below it.
  */
-export interface ISolveRunToeOffPushProps {
+export interface ISolveRunToeOffCrossingProps {
   /** The trailing ball's offset ahead of the hip, metres. */
   ahead: number;
 
@@ -25,7 +26,4 @@ export interface ISolveRunToeOffPushProps {
 
   /** The push with a shorter reach, degrees. */
   high: number;
-
-  /** The reach at a push, as the caller measures it. */
-  reach: (degrees: number) => number;
 }

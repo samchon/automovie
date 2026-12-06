@@ -15,12 +15,13 @@ import { prepareHumanFootPivot } from "../foot-support/prepareHumanFootPivot";
 import type { IRunStancePlanProps } from "./IRunStancePlanProps";
 import type { IRunStancePlane } from "./IRunStancePlane";
 import type { IRunStanceStance } from "./IRunStanceStance";
+import type { IRunToeOffCrossing } from "./IRunToeOffCrossing";
 import { RUN_STANCE_BRACKET } from "./RUN_STANCE_BRACKET";
 import { RUN_STANCE_CONTACT } from "./RUN_STANCE_CONTACT";
 import { RUN_STANCE_COSINE_ROUNDING } from "./RUN_STANCE_COSINE_ROUNDING";
 import { RUN_STANCE_MIDDLE } from "./RUN_STANCE_MIDDLE";
 import { pointDistance } from "./pointDistance";
-import { solveRunToeOffPush } from "./solveRunToeOffPush";
+import { solveRunToeOffCrossing } from "./solveRunToeOffCrossing";
 import { WALK_FOOT_STANCE_STRIKE } from "../walk-foot-contacts/WALK_FOOT_STANCE_STRIKE";
 import { WALK_LEG_ROCKER } from "./WALK_LEG_ROCKER";
 import { WALK_STEP_FOOT_PUSH } from "./WALK_STEP_FOOT_PUSH";
@@ -88,8 +89,8 @@ export function preparePlanRunStance(
   const aboutHeel: (degrees: number) => IRunStancePlane = prepareAbout(heel);
   const aboutMtp: (degrees: number) => IRunStancePlane = prepareAbout(mtp);
   const contact: number = leg(RUN_STANCE_CONTACT);
-  const middleCosine: number = Math.cos((RUN_STANCE_MIDDLE * Math.PI) / 180);
   const bracket: number = leg(RUN_STANCE_BRACKET);
+  const middleCosine: number = Math.cos((RUN_STANCE_MIDDLE * Math.PI) / 180);
   const rise: ReturnType<typeof prepareWalkLegHeelRise> =
     prepareWalkLegHeelRise(body, "left");
   const pivotOf: ReturnType<typeof prepareHumanFootPivot> =
@@ -128,7 +129,8 @@ export function preparePlanRunStance(
   ) => IAutoMovieMotionHumanFoot.IPlacement = pivotOf(ball, 0);
     // Whether the knee bends past `MIDDLE` at a hip height. The bend falls as
     // its cosine rises, so the cosine is compared with `MIDDLE`'s; only within
-    // the rounding of the inverse cosine is the angle itself compared.
+    // the rounding of the inverse cosine is the angle itself compared, so
+    // every verdict is the angle test's.
     function bent(height: number): boolean {
       const at: IAutoMovieVector3 = { x: hip.x, y: height, z: ankle.z };
       const pitch: number = rocker(at, -props.heels);
@@ -167,31 +169,42 @@ export function preparePlanRunStance(
       const y: number = landing - at.y;
       return Math.hypot(z, y);
     }
-    // The push keeps the leg past its contact length: in closed form where
-    // the bracket holds one crossing, else to the film's angle refinement.
+    // The push keeps the leg past its contact length, to the film's angle
+    // refinement. The search keeps its own midpoints and end; the closed-form
+    // crossing classifies each midpoint outside its rounding band, and only a
+    // midpoint inside the band, or a bracket the closed form cannot settle,
+    // measures the reach.
     const low: number = props.heels;
     const high: number = Math.max(props.heels, WALK_STEP_FOOT_PUSH);
+    function bisected(): number {
+      const crossing: IRunToeOffCrossing | undefined = solveRunToeOffCrossing({
+        ahead: -trail + mtp.z,
+        height: landing - (mtp.y - heel.y),
+        z: -mtp.z,
+        y: -mtp.y,
+        contact,
+        low,
+        high,
+      });
+      function longer(degrees: number): boolean {
+        return crossing !== undefined &&
+          Math.abs(degrees - crossing.root) > crossing.band
+          ? degrees < crossing.root
+          : reach(degrees) > contact;
+      }
+      return AutoMovieEngineMath.bracketedBisection(
+        longer,
+        low,
+        high,
+        AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE,
+        "lower",
+      );
+    }
     const push: number =
       reach(high) >= contact
         ? high
         : reach(low) > contact
-          ? (solveRunToeOffPush({
-              ahead: -trail + mtp.z,
-              height: landing - (mtp.y - heel.y),
-              z: -mtp.z,
-              y: -mtp.y,
-              contact,
-              low,
-              high,
-              reach,
-            }) ??
-            AutoMovieEngineMath.bracketedBisection(
-              (degrees: number): boolean => reach(degrees) > contact,
-              low,
-              high,
-              AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE,
-              "lower",
-            ))
+          ? bisected()
           : low;
     return {
       bob: { mean: mean / l, amplitude: amplitude / l },
