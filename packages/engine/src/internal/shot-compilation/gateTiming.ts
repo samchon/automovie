@@ -48,7 +48,10 @@ export function gateTiming(
         action.duration,
       );
   }
-  if (action.repeat !== undefined && action.repeat < 1)
+  if (
+    action.repeat !== undefined &&
+    (!Number.isInteger(action.repeat) || action.repeat < 1)
+  )
     context.out.push(
       "range",
       `${path}.repeat`,

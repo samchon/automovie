@@ -73,7 +73,7 @@ export function gateCoverage(
       if (
         camera !== undefined &&
         intent.camera !== liveCamera &&
-        first === undefined &&
+        first === index &&
         usable.framed &&
         usable.moved &&
         subject !== null
