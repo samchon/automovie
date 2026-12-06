@@ -89,7 +89,7 @@ function course(
   const partner: IAutoMovieMotionHumanPerformerReader = context.performer(
     props.partner,
   );
-  if (!(inner > partner.body.measure.headRadius))
+  if (inner <= partner.body.measure.headRadius)
     throw new AutoMovieMotionHumanRefusal({
       kind: "affordance",
       axis: "opening",

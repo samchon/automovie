@@ -52,7 +52,7 @@ export function prepare(
     (site: IAutoMovieAffordance): boolean => site.id === hinge.rides,
   );
   if (hinge.kind !== "hinge" || hinge.follows !== undefined || slider?.kind !== "slider" ||
-      slider.rides !== undefined || slider.follows !== undefined || !(slider.travel !== undefined && slider.travel > 0) ||
+      slider.rides !== undefined || slider.follows !== undefined || slider.travel === undefined || slider.travel <= 0 ||
       prop.articulate === undefined || prop.poseAt !== undefined || prop.point !== undefined || prop.held !== undefined ||
       prop.tracks?.length || prop.tethers?.length ||
       prop.affordances?.some((site: IAutoMovieAffordance): boolean => site.follows?.id === hinge.id || site.follows?.id === slider.id))
@@ -61,7 +61,7 @@ export function prepare(
     ? hinge.parts[0]
     : undefined;
   const box = prop.shapes?.find((shape) => shape.id === part);
-  if (box?.kind !== "box" || !(box.halfExtents.y > 0 && box.halfExtents.y < Math.min(box.halfExtents.x, box.halfExtents.z)) ||
+  if (box?.kind !== "box" || box.halfExtents.y <= 0 || box.halfExtents.y >= Math.min(box.halfExtents.x, box.halfExtents.z) ||
       prop.affordances?.some((site: IAutoMovieAffordance): boolean => site.id !== hinge.id && site.parts?.includes(box.id) === true))
     return buttonAffordance(turn.hinge, "the hinge must own one flat box collider");
   prepareHumanHandTurningButtonAdmitFaces(box, hinge, thumb, index);
@@ -72,7 +72,7 @@ export function prepare(
   );
   const { width, height, materialPart }: IAutoMovieAffordance = opening;
   if (fastener.opening.entity !== subject || opening.kind !== "aperture" ||
-      !(width !== undefined && width > 0) || !(height !== undefined && height > 0) ||
+      width === undefined || width <= 0 || height === undefined || height <= 0 ||
       materialPart === undefined || opening.rides !== undefined || opening.follows !== undefined ||
       prop.affordances?.some((site: IAutoMovieAffordance): boolean => site.parts?.includes(materialPart) === true))
     return prepareHumanHandTurningButtonBlocked(opening.id, "the opening needs a stationary rectangular placket aperture on the same prop");

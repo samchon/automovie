@@ -18,7 +18,7 @@ function grownSet<T extends IAutoMovieMotionHumanColliders.IFramed>(
   set: readonly T[],
   by: number,
 ): readonly T[] {
-  if (!(by > 0) || set.length === 0) return set;
+  if (by <= 0 || set.length === 0) return set;
   return set.map(
     (framed: T): T => ({
       ...framed,
@@ -68,7 +68,7 @@ function grown(
       // A hull with no volume (no faces, or its centre on a face) has no
       // inner ball to scale by; its bounding sphere about its centre, grown,
       // stands in.
-      if (!(rho > 1e-9))
+      if (rho <= 1e-9)
         return {
           id: shape.id,
           material: shape.material,

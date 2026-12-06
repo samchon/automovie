@@ -239,7 +239,7 @@ function humanGraspHandClearance(
   target: IHumanGraspFrame,
   wrist: IAutoMovieMotionHumanHand.IWrist,
 ): number {
-  if (!(target.width > 0)) return 0;
+  if (target.width <= 0) return 0;
   const axis: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(target.axis);
   function across(v: IAutoMovieVector3): IAutoMovieVector3 {
     return AutoMovieEngineVector3.addScaled(
@@ -337,7 +337,7 @@ function crossed(
   const half: number = AutoMovieEngineVector3.dot(u, c) / uu;
   const rest: number =
     half * half - (AutoMovieEngineVector3.dot(c, c) - square) / uu;
-  if (!(rest > 0)) return undefined;
+  if (rest <= 0) return undefined;
   const root: number = Math.sqrt(rest);
   return { low: half - root, high: half + root };
 }
@@ -353,7 +353,7 @@ function banded(
 ): ISpan | undefined {
   const edge: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(b, a);
   const length: number = AutoMovieEngineVector3.length(edge);
-  if (!(length > 0)) return undefined;
+  if (length <= 0) return undefined;
   const along: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
     edge,
     1 / length,
@@ -374,7 +374,7 @@ function banded(
   // The projection (u t - a) . along within [0, length].
   let lie: ISpan;
   if (Math.abs(ua) < HUMAN_GRASP_HAND_PARALLEL) {
-    if (!(aa <= 0 && -aa <= length)) return undefined;
+    if (aa > 0 || -aa > length) return undefined;
     lie = { low: -Infinity, high: Infinity };
   } else {
     const first: number = aa / ua;

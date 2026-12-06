@@ -14,8 +14,8 @@ export function flatButtonOpening(
 ): void {
   const axis: string = "fastener.opening";
   const { width, height, materialPart }: IAutoMovieAffordance = opening;
-  if (opening.kind !== "aperture" || !(width !== undefined && width > 0) ||
-      !(height !== undefined && height > 0) || materialPart === undefined ||
+  if (opening.kind !== "aperture" || width === undefined || width <= 0 ||
+      height === undefined || height <= 0 || materialPart === undefined ||
       opening.rides !== undefined || opening.follows !== undefined ||
       reader.prop.affordances?.some((site: IAutoMovieAffordance): boolean => site.parts?.includes(materialPart) === true))
     fastenAffordance(axis, opening.id, "the flat button needs a stationary rectangular aperture on the placket material", "name the placket part and set the aperture's clear width and height");

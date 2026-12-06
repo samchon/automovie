@@ -240,7 +240,7 @@ export function planGrip<Instant extends string>(
         ];
   if (
     braked !== undefined &&
-    (!(braked > closed) || (brake.length === 0 && later[0]?.type !== "goal"))
+    (braked <= closed || (brake.length === 0 && later[0]?.type !== "goal"))
   )
     refuseMovingGrip(braked, "the first stage after closure must finish at a later goal");
   const until: Instant | undefined =

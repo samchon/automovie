@@ -44,7 +44,7 @@ export function pressing<Instant extends string>(
 ): IAutoMovieMotionHumanPreparedPart {
   const start: number = props.phases.time(props.start);
   const down: number = props.phases.time(props.time);
-  if (!(down > start))
+  if (down <= start)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "at",
@@ -53,7 +53,7 @@ export function pressing<Instant extends string>(
       fix: "name an instant for `at` after `from`",
     });
   keys.forEach((key: IAutoMovieMotionHumanHand.IChordKey, i: number): void => {
-    if (!(key.travel > 0))
+    if (key.travel <= 0)
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
         axis: axis === "" ? "travel" : `${axis}[${i}].travel`,

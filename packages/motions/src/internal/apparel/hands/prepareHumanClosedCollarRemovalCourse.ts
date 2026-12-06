@@ -114,7 +114,7 @@ function course(
       high = Math.max(high, max.z);
     }
   }
-  if (!(high > 0)) throw createWardrobeRefusal("opening", opening, "the displayed collar must start below the crown");
+  if (high <= 0) throw createWardrobeRefusal("opening", opening, "the displayed collar must start below the crown");
   const inSocket: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.inverse(
     local,
   );

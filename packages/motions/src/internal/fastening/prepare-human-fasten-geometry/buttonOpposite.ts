@@ -18,11 +18,11 @@ export function buttonOpposite(
   direction: "close" | "open",
 ): IAutoMovieVector3 {
   const axis: string = "fastener.opening";
-  if (opening.kind !== "circular-aperture" || !(opening.radius !== undefined && opening.radius > 0) || opening.rides !== undefined)
+  if (opening.kind !== "circular-aperture" || opening.radius === undefined || opening.radius <= 0 || opening.rides !== undefined)
     fastenAffordance(axis, opening.id, "the button needs a fixed circular aperture with a positive radius", "declare the aperture with +Y toward the hand");
   const sphere: IAutoMoviePhysicalShapeSphere | undefined =
     shape?.kind === "sphere" ? shape : undefined;
-  if (sphere === undefined || !(sphere.radius > 0))
+  if (sphere === undefined || sphere.radius <= 0)
     fastenAffordance("fastener.button", thumb.id, "the slider needs a spherical collider for the button", "bind one spherical button collider to the slider");
   const centre: IAutoMovieVector3 = sphere.transform.position;
   const radial: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(

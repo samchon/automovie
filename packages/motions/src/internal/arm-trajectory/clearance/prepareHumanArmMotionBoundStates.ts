@@ -58,7 +58,7 @@ export function prepareHumanArmMotionBoundStates(
       ranged: state.q.every((v: readonly number[], a: number): boolean =>
         coordinates[a]!(v).every(
           (term: IHumanArmViolation): boolean =>
-            !(term.value > HUMAN_ARM_TRAJECTORY_TOLERANCE),
+            term.value <= HUMAN_ARM_TRAJECTORY_TOLERANCE,
         ),
       ),
     }),

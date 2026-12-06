@@ -198,7 +198,7 @@ function enclosed(
   let upper: number = 0;
   for (const [column, coefficient] of terms) {
     const bound: IInterval | undefined = box[column];
-    if (bound === undefined || !(bound.l <= bound.u)) return false;
+    if (bound === undefined || bound.l > bound.u) return false;
     if (l !== -Infinity)
       lower = outward(
         lower +

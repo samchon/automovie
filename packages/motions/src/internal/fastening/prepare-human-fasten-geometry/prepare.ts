@@ -50,7 +50,8 @@ export function prepare(
     slider?.kind !== "slider" ||
     slider.rides !== undefined ||
     slider.follows !== undefined ||
-    !(slider.travel !== undefined && slider.travel > 0) ||
+    slider.travel === undefined ||
+    slider.travel <= 0 ||
     !(slider.parts?.length) ||
     thumb.rides !== slider.id ||
     thumb.follows !== undefined ||
@@ -146,8 +147,8 @@ export function prepare(
     if (fastener.opposite === undefined) {
       opposite = prepareHumanFastenGeometryButtonOpposite(opening, shape, thumb, initial, localDelta, direction);
     } else {
-      if (shape?.kind !== "box" || !(shape.halfExtents.y > 0 &&
-          shape.halfExtents.y < Math.min(shape.halfExtents.x, shape.halfExtents.z)))
+      if (shape?.kind !== "box" || shape.halfExtents.y <= 0 ||
+          shape.halfExtents.y >= Math.min(shape.halfExtents.x, shape.halfExtents.z))
         fastenAffordance(axis, thumb.id, "the slider needs one flat box for the named button faces", "bind a box that is thinnest along its local Y to the slider");
       const index: IAutoMovieAffordance = flatButtonIndex(
         reader,
