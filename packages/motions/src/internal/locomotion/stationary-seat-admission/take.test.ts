@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanArmTrajectory,
   IAutoMovieMotionHumanBody,
 } from "@automovie/interface";
-import { assert, before, describe, test } from "../../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
 
 import { humanFixtureBody } from "../../../../../../test/src/support/motions/humanFixtureBody";
 import { results } from "../stationary-seat-admission-2/results";
@@ -45,12 +45,8 @@ const prepared = (previous: Results | undefined): IHandover & IAutoMovieMotionHu
   return { ...handover(previous), warm: [], last: [], next: () => ordinal++ };
 };
 
-let body: IAutoMovieMotionHumanBody;
-before(async () => {
-  body = await humanFixtureBody("m-average");
-});
-
-describe("take", () => {
+describe("take", async () => {
+  const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
   test("replays each command's path into the next preparation only for the same body and inputs", () => {
     const first = prepared(undefined);
     const paths: IPath[] = [PATH(false), PATH(true)];

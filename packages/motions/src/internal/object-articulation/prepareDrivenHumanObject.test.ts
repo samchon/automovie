@@ -64,7 +64,8 @@ describe("prepareDrivenHumanObject", () => {
       frame: () => hinged.frame,
       travel: (t) => (t < 2 ? undefined : { yaw: 45 }),
     };
-    index.props.set("gate", propState);
+    self.props.push(propState);
+    index.props.set("gate", 0);
 
     const readDriven = prepareDrivenHumanObject(self, hinged);
     assert.equal(readDriven(1.0), undefined);

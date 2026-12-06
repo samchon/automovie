@@ -3,7 +3,7 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanGait,
 } from "@automovie/interface";
-import { assert, before, describe, test } from "../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 
 import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
 import { motionActionContext } from "../../../../../test/src/support/motions/motionActionContext";
@@ -12,11 +12,8 @@ import { humanGaitMarch } from "./humanGaitMarch";
 /** Four 30-inch paces. */
 const TO = { x: 0, y: 0, z: 3.048 };
 
-describe("humanGaitMarch", () => {
-  let body: IAutoMovieMotionHumanBody;
-  before(async () => {
-    body = await humanFixtureBody("m-average");
-  });
+describe("humanGaitMarch", async () => {
+  const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
 
   test("strikes heels one beat of the regulation's cadence apart", () => {
     for (const [params, beat] of [

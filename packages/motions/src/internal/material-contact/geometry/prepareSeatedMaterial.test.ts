@@ -12,8 +12,8 @@ import { prepareSeatedMaterial } from "./prepareSeatedMaterial";
 
 describe("prepareSeatedMaterial", () => {
   const identity = { x: 0, y: 0, z: 0, w: 1 };
-  const backrestRot = AutoMovieEngineQuaternion.fromAxisAngle({ x: 1, y: 0, z: 0 }, Math.PI / 2);
-  const upsideDown = AutoMovieEngineQuaternion.fromAxisAngle({ x: 1, y: 0, z: 0 }, Math.PI);
+  const backrestRot = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(90);
+  const upsideDown = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(180);
 
   const chair: IAutoMovieMotionHumanProp = {
     subject: "chair",

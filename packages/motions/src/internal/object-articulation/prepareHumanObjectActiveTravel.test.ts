@@ -44,7 +44,8 @@ describe("prepareHumanObjectActiveTravel", () => {
       frame: () => lid.frame,
       travel: (t) => ({ hinge: 15 * t }),
     };
-    index.props.set("lid", propState);
+    self.props.push(propState);
+    index.props.set("lid", 0);
     assert.deepEqual(prepareHumanObjectActiveTravel(self, lid)(2.0), { hinge: 30 });
   });
 });

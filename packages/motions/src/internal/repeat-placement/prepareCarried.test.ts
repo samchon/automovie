@@ -9,7 +9,7 @@ import { prepareCarried } from "./prepareCarried";
 describe("prepareCarried", () => {
   test("composes a hand-local site onto a limb goal's wrist position and rotation (defaulting unset rotation to identity)", () => {
     const identity = { x: 0, y: 0, z: 0, w: 1 };
-    const quarterY = AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, Math.PI / 2);
+    const quarterY = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(90);
     const carry = prepareCarried({
       position: { x: 0, y: 0, z: 0.12 },
       rotation: identity,

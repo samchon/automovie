@@ -51,7 +51,7 @@ describe("courtRacketWrist", () => {
     const recovered = wrist.goal(context.entry.posture, targetWrist, 0, 1);
     const turnedPosture = { ...context.entry.posture, yaw: 90 };
     const recoveredTurned = wrist.goal(turnedPosture, targetWrist, 0, 1);
-    const yawQuarter = AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, Math.PI / 2);
+    const yawQuarter = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(90);
     assert.ok(
       qclose(
         recoveredTurned.rotation!,

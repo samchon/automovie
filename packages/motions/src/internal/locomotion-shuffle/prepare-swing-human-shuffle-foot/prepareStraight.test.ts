@@ -9,8 +9,8 @@ import { prepareStraight } from "./prepareStraight";
 describe("prepareStraight", () => {
   test("linearly interpolates ankle positions and slerps rotations from start to end", () => {
     const identity = { x: 0, y: 0, z: 0, w: 1 };
-    const halfRight = AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, Math.PI / 2);
-    const quarterRight = AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, Math.PI / 4);
+    const halfRight = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(90);
+    const quarterRight = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(45);
 
     const straight = prepareStraight(
       { ankle: { x: 0.1, y: 0.08, z: 0 }, rotation: identity },

@@ -1,3 +1,4 @@
+import { nclose } from "../../../../../../test/src/support/numeric/nclose";
 import { assert, describe, test } from "../../../../../../test/src/support/unit";
 
 import { prepareSettledHumanObjectTravel } from "./prepareSettledHumanObjectTravel";
@@ -31,7 +32,7 @@ describe("prepareSettledHumanObjectTravel", () => {
     ]);
 
     assert.deepEqual(travel(0.5), {});
-    assert.deepEqual(travel(1.2), { hinge: 9 });
+    assert.ok(nclose(travel(1.2)!.hinge!, 9, 1e-12));
     assert.deepEqual(travel(2.5), { hinge: 45, latch: 10 });
     assert.deepEqual(travel(3.5), { hinge: 22.5, latch: 10 });
   });

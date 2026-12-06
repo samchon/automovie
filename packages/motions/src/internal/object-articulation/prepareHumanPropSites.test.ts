@@ -56,13 +56,22 @@ test("reads a still prop's sites bit for bit as their own readers, on one frame 
 });
 
 test("reads a posed prop's sites through their own readers", () => {
+  const lid = {
+    ...PROP.affordances![0]!,
+    id: "lid",
+    frame: { ...PROP.affordances![0]!.frame, translation: { x: 0.1, y: 0.4, z: 0 } },
+  };
   const posed: IAutoMovieMotionHumanProp = {
     ...PROP,
+    affordances: [...PROP.affordances!, lid],
     poseAt: (t: number) => ({
-      affordances: [{ ...PROP.affordances![0]!, frame: { ...PROP.affordances![0]!.frame, translation: { x: t, y: 0, z: 0 } } }],
+      affordances: [
+        { ...PROP.affordances![0]!, frame: { ...PROP.affordances![0]!.frame, translation: { x: t, y: 0, z: 0 } } },
+        { ...lid, frame: { ...lid.frame, translation: { x: 0.1, y: 0.4 + 0.2 * t, z: 0 } } },
+      ],
     }),
   };
-  const ids: readonly string[] = ["handle", "corner"];
+  const ids: readonly string[] = ["handle", "lid"];
   const sites = prepareHumanPropSites(state(posed), frame, ids);
   const own = ids.map((id: string) => prepareHumanPropSite(state(posed), frame, id));
   for (const t of [0.5, 2]) assert.deepEqual(sites(t), own.map((site) => site(t)));

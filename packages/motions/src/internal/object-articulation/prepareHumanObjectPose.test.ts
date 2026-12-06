@@ -41,7 +41,7 @@ describe("prepareHumanObjectPose", () => {
       travel: (t) => (t < 1 ? undefined : { drawer: 0.3 }),
     };
     const index = createHumanPerformanceIndex();
-    index.props.set("cabinet", propState);
+    index.props.set("cabinet", 0);
     const self: IHumanPerformanceState = {
       seed: "unit",
       performers: [],

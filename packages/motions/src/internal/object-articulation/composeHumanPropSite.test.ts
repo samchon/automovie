@@ -8,8 +8,8 @@ import { composeHumanPropSite } from "./composeHumanPropSite";
 
 describe("composeHumanPropSite", () => {
   test("rotates the site's local translation into world coordinates and composes unit rotations", () => {
-    const quarterY = AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 1, z: 0 }, Math.PI / 2);
-    const quarterX = AutoMovieEngineQuaternion.fromAxisAngle({ x: 1, y: 0, z: 0 }, Math.PI / 2);
+    const quarterY = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(90);
+    const quarterX = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(90);
 
     const site = composeHumanPropSite(
       { position: { x: 2, y: 1, z: -3 }, rotation: quarterY },

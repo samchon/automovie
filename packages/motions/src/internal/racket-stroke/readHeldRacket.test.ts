@@ -12,7 +12,7 @@ import { readHeldRacket } from "./readHeldRacket";
 
 describe("readHeldRacket", () => {
   const identity = { x: 0, y: 0, z: 0, w: 1 };
-  const faceTurn = AutoMovieEngineQuaternion.fromAxisAngle({ x: 1, y: 0, z: 0 }, Math.PI / 2);
+  const faceTurn = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(90);
 
   function affordance(
     id: string,

@@ -57,7 +57,7 @@ describe("prepare", () => {
     });
   });
 
-  test("returns null when omitted and refuses a staged physical outcome combined with balance shift", () => {
+  test("returns null when omitted or zero-weighted and refuses reversed event windows", () => {
     assert.equal(
       prepare({}, { balance: { by: "hips" } }, 0, { end: 2, events: EVENTS }),
       null,
@@ -65,13 +65,19 @@ describe("prepare", () => {
     assert.throws(
       () =>
         prepare(
-          { balance: { by: "hips" } },
-          { physical: true },
+          {
+            balance: {
+              by: "hips",
+              from: { event: "release" },
+              to: { event: "ready" },
+            },
+          },
+          {},
           0,
           { end: 2, events: EVENTS },
         ),
       (err: unknown): boolean =>
-        err instanceof AutoMovieMotionHumanRefusal && err.axis === "balance",
+        err instanceof AutoMovieMotionHumanRefusal && err.axis === "balance.to",
     );
   });
 });

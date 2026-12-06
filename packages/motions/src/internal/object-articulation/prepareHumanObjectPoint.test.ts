@@ -8,7 +8,7 @@ import { prepareHumanObjectPoint } from "./prepareHumanObjectPoint";
 
 describe("prepareHumanObjectPoint", () => {
   const identity = { x: 0, y: 0, z: 0, w: 1 };
-  const quarterZ = AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 0, z: 1 }, Math.PI / 2);
+  const quarterZ = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(90);
 
   test("returns undefined for missing points and resolves articulated point translations and rotated normals", () => {
     const lidProp: IAutoMovieMotionHumanProp = {

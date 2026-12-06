@@ -26,7 +26,7 @@ describe("prepareHumanObjectState", () => {
       travel: (t) => (t < 1 ? undefined : { slide: 0.25 * (t - 1) }),
     };
     const index = createHumanPerformanceIndex();
-    index.props.set("drawer", propState);
+    index.props.set("drawer", 0);
     const self: IHumanPerformanceState = {
       seed: "unit",
       performers: [],

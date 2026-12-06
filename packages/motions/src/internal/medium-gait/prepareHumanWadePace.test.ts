@@ -1,6 +1,6 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieMotionHumanBody, IAutoMovieResolvedBones } from "@automovie/interface";
-import { assert, before, describe, test } from "../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 
 import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
 import { motionActionContext } from "../../../../../test/src/support/motions/motionActionContext";
@@ -12,17 +12,16 @@ import { prepareHumanWadePace } from "./prepareHumanWadePace";
 /** The tolerance of a square root of a drag ratio. */
 const ROUNDING: number = 1e-12;
 
-describe("prepareHumanWadePace", () => {
-  let body: IAutoMovieMotionHumanBody;
-  let bones: IAutoMovieResolvedBones;
+describe("prepareHumanWadePace", async () => {
+  const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+  const bones: IAutoMovieResolvedBones = body.poseResolution.resolveMap(
+    motionActionContext(body, {}).entry.pose,
+  );
   // The forward drag a unit forward speed meets at a depth, newtons.
-  let drag: (depth: number) => number;
-  before(async () => {
-    body = await humanFixtureBody("m-average");
-    bones = body.poseResolution.resolveMap(motionActionContext(body, {}).entry.pose);
-    drag = (depth: number): number =>
-      AutoMovieEngineVector3.length(prepareSum(body, { surface: depth })(bones, { x: 0, y: 0, z: 1 }).drag);
-  });
+  const drag = (depth: number): number =>
+    AutoMovieEngineVector3.length(
+      prepareSum(body, { surface: depth })(bones, { x: 0, y: 0, z: 1 }).drag,
+    );
 
   test("walks the measured share at the measured depth and slower in deeper water", () => {
     const pace = prepareHumanWadePace(body, bones, 0);

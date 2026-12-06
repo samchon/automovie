@@ -84,7 +84,7 @@ describe("prepareStrokeRead", () => {
       },
       clock,
     );
-    const quarterZ = AutoMovieEngineQuaternion.fromAxisAngle({ x: 0, y: 0, z: 1 }, Math.PI / 2);
+    const quarterZ = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(90);
     assert.ok(qclose(twistRead.read(ctx.entry.posture, 0).rotation!, identity, 1e-12));
     assert.ok(qclose(twistRead.read(ctx.entry.posture, 0.5).rotation!, quarterZ, 1e-6));
   });

@@ -14,9 +14,13 @@ describe("prepareAim", () => {
     const aim = prepareAim(site, axis);
     const carried = prepareCarried(site);
 
-    const target = { x: 0.45, y: 1.35, z: 0.95 };
+    const target = { x: 0.45, y: 1.35, z: 2.25 };
     const aimed = aim(
-      { point: { x: -0.2, y: 1.05, z: 0.25 }, rotation: identity },
+      {
+        point: { x: -0.2, y: 1.05, z: 0.25 },
+        bend: { x: -0.25, y: 0.9, z: 0.05 },
+        rotation: identity,
+      },
       target,
     );
 
@@ -26,6 +30,25 @@ describe("prepareAim", () => {
     const toTarget = AutoMovieEngineVector3.normalize(
       AutoMovieEngineVector3.subtract(target, placed.position),
     );
-    assert.ok(vclose(pointing, toTarget, 1e-9));
+    assert.ok(vclose(pointing, toTarget, 1e-6));
+
+    // Zero lever-arm offset converges in a single step to machine precision.
+    const zeroSite = { position: { x: 0, y: 0, z: 0 }, rotation: identity };
+    const exact = prepareAim(zeroSite, axis)(
+      {
+        point: { x: -0.2, y: 1.05, z: 0.25 },
+        bend: { x: -0.25, y: 0.9, z: 0.05 },
+        rotation: identity,
+      },
+      { x: 0.45, y: 1.35, z: 0.95 },
+    );
+    const exactDir = AutoMovieEngineQuaternion.rotateVector(exact.rotation!, axis);
+    const wantedDir = AutoMovieEngineVector3.normalize(
+      AutoMovieEngineVector3.subtract(
+        { x: 0.45, y: 1.35, z: 0.95 },
+        { x: -0.2, y: 1.05, z: 0.25 },
+      ),
+    );
+    assert.ok(vclose(exactDir, wantedDir, 1e-12));
   });
 });

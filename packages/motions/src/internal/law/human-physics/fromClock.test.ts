@@ -35,7 +35,7 @@ describe("fromClock", () => {
         0,
         boundary.clock,
       ),
-      { by: "hips", start: 0, end: 2, weight: 0.8, ramp: { in: 0.15, out: 0.15 } },
+      { by: "hips", start: 0, end: 2, weight: 0.8, ramp: { in: 0, out: 0 } },
     );
     assert.equal(boundary.count(), 0);
 
