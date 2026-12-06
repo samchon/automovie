@@ -10,6 +10,7 @@ describe("mirrorHumanPose", () => {
       root: {
         translation: { x: 0.35, y: 0.92, z: -0.4 },
         rotation: { x: 0, y: 0, z: 0, w: 1 },
+        scale: { x: 1, y: 1, z: 1 },
       },
       joints: [
         { bone: "hips", flexion: 12, abduction: 5, twist: -8 },

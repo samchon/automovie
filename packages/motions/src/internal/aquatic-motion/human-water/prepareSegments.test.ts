@@ -38,7 +38,7 @@ describe("prepareSegments", () => {
       joints: [],
     };
     const bones: IAutoMovieResolvedBones =
-      body.poseResolution.prepareBones().map(restPose);
+      body.poseResolution.resolveMap(restPose);
     const totalBuoyancyY: number = segments.reduce((sum: number, seg): number => {
       const centre = seg.centreAt(bones);
       return sum + seg.resolve({ centre, velocity: { x: 0, y: 0, z: 0 } }).buoyancy.y;

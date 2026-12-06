@@ -9,7 +9,6 @@ describe("ballCourtClock", () => {
   test("lays out prepare, zero-length ready, attack, 0.22 s stroke, 0.85 s hold and 0.34 s relax while keeping preparation silent", async () => {
     const body = await humanFixtureBody("m-average");
     const context = motionActionContext<IAutoMovieMotionHumanBallSport.IParams>(body, {
-      sport: "basketball",
       action: "chestPass",
     });
     const phases = ballCourtClock(context, { prepare: 0.4, attack: 0.3 });

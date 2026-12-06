@@ -20,7 +20,7 @@ function rank(
     subject,
     body,
     detail,
-    place: { at: { x, y: 0, z }, heading: 0 },
+    place: { at: { x, y: 0, z }, yaw: 0 },
   };
 }
 

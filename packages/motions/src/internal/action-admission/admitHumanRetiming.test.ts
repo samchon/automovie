@@ -54,24 +54,30 @@ describe("admitHumanRetiming", () => {
       admitHumanRetiming(prepareHumanPart({ launches: [LAUNCH] }), {
         offset: 1.5,
         scale: 1,
+        sourceEnd: 1,
+        targetEnd: 1,
       }),
     );
     assert.doesNotThrow(() =>
       admitHumanRetiming(prepareHumanPart({ holds: [CAUGHT_HOLD] }), {
         offset: -0.5,
         scale: 1,
+        sourceEnd: 1,
+        targetEnd: 1,
       }),
     );
     assert.doesNotThrow(() =>
       admitHumanRetiming(prepareHumanPart({ forces: [CONSTANT_FORCE] }), {
         offset: 2,
         scale: 1.5,
+        sourceEnd: 1,
+        targetEnd: 1.5,
       }),
     );
     assert.doesNotThrow(() =>
       admitHumanRetiming(
         prepareHumanPart({ forces: [FUNCTION_FORCE, RULE_FORCE] }),
-        { offset: 0, scale: 1 },
+        { offset: 0, scale: 1, sourceEnd: 1, targetEnd: 1 },
       ),
     );
   });
@@ -82,7 +88,13 @@ describe("admitHumanRetiming", () => {
       prepareHumanPart({ holds: [CAUGHT_HOLD] }),
     ])
       assert.throws(
-        () => admitHumanRetiming(part, { offset: 0, scale: 1.25 }),
+        () =>
+          admitHumanRetiming(part, {
+            offset: 0,
+            scale: 1.25,
+            sourceEnd: 1,
+            targetEnd: 1.25,
+          }),
         {
           name: "HumanRefusal",
           kind: "rule",
@@ -96,8 +108,8 @@ describe("admitHumanRetiming", () => {
   test("refuses any offset or scale on a function-valued or rule-valued force", () => {
     for (const force of [FUNCTION_FORCE, RULE_FORCE])
       for (const retiming of [
-        { offset: 0.25, scale: 1 },
-        { offset: 0, scale: 0.8 },
+        { offset: 0.25, scale: 1, sourceEnd: 1, targetEnd: 1 },
+        { offset: 0, scale: 0.8, sourceEnd: 1, targetEnd: 0.8 },
       ])
         assert.throws(
           () => admitHumanRetiming(prepareHumanPart({ forces: [force] }), retiming),

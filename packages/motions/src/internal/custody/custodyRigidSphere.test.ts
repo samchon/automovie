@@ -44,7 +44,13 @@ describe("custodyRigidSphere", () => {
     assert.equal(custodyRigidSphere(offCentre, "grip"), undefined);
 
     // Aerodynamic drag rejected when centreSite is requested, allowed when omitted.
-    const withDrag = ballProp({ body: { mass: 0.5, drag: 0.1 } });
+    const withDrag = ballProp({
+      body: {
+        mass: 0.5,
+        centerOfMass: null,
+        drag: { coefficient: 0.47, area: 0.038 },
+      },
+    });
     assert.equal(custodyRigidSphere(withDrag, "grip"), undefined);
     assert.equal(custodyRigidSphere(withDrag, undefined), SPHERE);
   });

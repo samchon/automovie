@@ -21,7 +21,7 @@ describe("danceFootworkCompose", () => {
         {
           time: 0,
           leave: 2,
-          place: { ankle: { x: 0.1, y: 0.08, z: 0 }, rotation: identity, toes: 0 },
+          place: { ankle: { x: 0.1, y: 0.08, z: 0 }, rotation: identity },
           bears: true,
           clearance: 0,
         },
@@ -30,7 +30,7 @@ describe("danceFootworkCompose", () => {
         {
           time: 0,
           leave: 2,
-          place: { ankle: { x: -0.1, y: 0.08, z: 0 }, rotation: identity, toes: 0 },
+          place: { ankle: { x: -0.1, y: 0.08, z: 0 }, rotation: identity },
           bears: true,
           clearance: 0,
         },
@@ -40,7 +40,7 @@ describe("danceFootworkCompose", () => {
       ],
     };
 
-    const plan = danceFootworkCompose(body, entry, trajectory, { kind: "floor" });
+    const plan = danceFootworkCompose(body, entry, trajectory, { kind: "ground" });
     assert.equal(plan.end, 2);
     assert.deepEqual(plan.events, [
       { name: "beat1", time: 0.5 },

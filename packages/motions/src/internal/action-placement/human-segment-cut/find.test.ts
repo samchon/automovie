@@ -8,15 +8,20 @@ import { find } from "./find";
 
 describe("find", () => {
   const rowAny: IAutoMovieMotionHumanInterruptRow = {
+    kind: "inertialize",
+    entry: 0,
     window: { start: 0, end: 1 },
     blend: 0.2,
   };
   const rowSpecific: IAutoMovieMotionHumanInterruptRow = {
+    kind: "inertialize",
+    entry: 0,
     window: { start: 0.25, end: 0.75 },
     blend: 0.1,
   };
   const rowPhase: IAutoMovieMotionHumanInterruptRow = {
     kind: "phase",
+    entry: 0,
     marker: "peak",
     window: { start: 0, end: 1 },
     blend: 0.15,
@@ -59,11 +64,11 @@ describe("find", () => {
     assert.equal(
       find(
         prev,
-        { end: 3, cut: { ratio: 1 } },
+        { end: 3, cut: { ratio: 1, time: 3 } },
         {
           subject: "a",
           previous: prev,
-          before: { end: 3, cut: { ratio: 1 } },
+          before: { end: 3, cut: { ratio: 1, time: 3 } },
           name: "stand",
           family: "stand",
           start: 3.5,

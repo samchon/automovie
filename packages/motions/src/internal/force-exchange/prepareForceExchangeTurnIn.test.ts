@@ -14,7 +14,6 @@ describe("prepareForceExchangeTurnIn", () => {
     })(40);
     const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(startRot);
     const flight: IAutoMovieIntegrateAirborneRotation.IFlight = {
-      duration: 1,
       orientation: (t: number): IAutoMovieQuaternion =>
         AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(40 + 90 * t),
       angularVelocity: () => ({ x: 0, y: (90 * Math.PI) / 180, z: 0 }),

@@ -21,7 +21,11 @@ describe("requireHumanEntryPartner", () => {
     const body: IAutoMovieMotionHumanBody = await BODY;
     const context = motionActionContext(body, {}, { subject: "alice" });
     assert.throws(
-      () => requireHumanEntryPartner(context, { axis: "partner" }),
+      () =>
+        requireHumanEntryPartner(context, {
+          partner: undefined,
+          axis: "partner",
+        }),
       {
         name: "HumanRefusal",
         kind: "participant",

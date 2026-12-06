@@ -9,6 +9,8 @@ describe("prepareHumanGuardStanceRead", () => {
     const entry: IAutoMovieMotionHumanPosture = {
       root: { x: 0, y: 1.0, z: 0 },
       yaw: 10,
+      pitch: 0,
+      roll: 0,
       joints: { neck: [2, 0, 0], head: [0, 0, 0] },
       limbs: {},
     };

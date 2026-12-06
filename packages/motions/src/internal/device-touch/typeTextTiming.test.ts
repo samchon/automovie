@@ -16,7 +16,7 @@ describe("typeTextTiming", () => {
   test("produces strictly increasing key press times and adds pauseAfter duration to the named key without shifting earlier keys", async () => {
     const body: IAutoMovieMotionHumanBody = await BODY;
     const baseParams: IAutoMovieMotionHumanTypeText.IParams = {
-      prop: "phone",
+      keyboard: "keyboard",
       text: "abcd",
     };
     const plain = typeTextTiming(
@@ -56,7 +56,7 @@ describe("typeTextTiming", () => {
         () =>
           typeTextTiming(
             motionActionContext(body, {
-              prop: "phone",
+              keyboard: "keyboard",
               text: "abcd",
               pauseAfter,
             }),

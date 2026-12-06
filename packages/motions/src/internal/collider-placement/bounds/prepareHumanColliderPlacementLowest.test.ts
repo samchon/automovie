@@ -16,7 +16,7 @@ describe("prepareHumanColliderPlacementLowest", () => {
       root: null,
       joints: [],
     };
-    const bones = body.poseResolution.prepareBones().map(pose);
+    const bones = body.poseResolution.resolveMap(pose);
 
     assert.equal(prepareHumanColliderPlacementLowest([])(bones), Infinity);
 

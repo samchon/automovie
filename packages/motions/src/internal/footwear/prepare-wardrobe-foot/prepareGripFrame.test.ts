@@ -148,7 +148,8 @@ describe("prepareGripFrame (#4671)", async () => {
       let shapeReads: number = 0;
       const prop: IAutoMovieMotionHumanPropReader["prop"] = {
         subject: "shoe",
-        kind: "footwear",
+        frame: { position: ZERO, rotation: IDENTITY },
+        points: {},
         get affordances(): readonly IAutoMovieAffordance[] {
           ++affordanceReads;
           return affordances;
@@ -204,7 +205,8 @@ describe("prepareGripFrame (#4671)", async () => {
   test("clears the palm off the heel upper wall and selects the shoulder-facing heel side", () => {
     const prop: IAutoMovieMotionHumanPropReader["prop"] = {
       subject: "shoe",
-      kind: "footwear",
+      frame: { position: ZERO, rotation: IDENTITY },
+      points: {},
       affordances,
       shapes,
     };

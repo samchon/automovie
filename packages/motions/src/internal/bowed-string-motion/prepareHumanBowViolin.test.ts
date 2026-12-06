@@ -9,7 +9,7 @@ import { prepareHumanBowViolin } from "./prepareHumanBowViolin";
 const PARAMS: IAutoMovieMotionHumanBowViolinParams = {
   bow: "bow",
   violin: "violin",
-  string: "A",
+  string: "string1",
   direction: "down",
   duration: 0.8,
 };

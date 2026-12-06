@@ -7,7 +7,7 @@ test("names the presented region, none for a place ahead of the body", () => {
   assert.equal(graspUseRegion({ type: "ahead" }), undefined);
   assert.equal(graspUseRegion("mouth"), "mouth");
   assert.equal(graspUseRegion({ type: "mouth" }), "mouth");
-  assert.equal(graspUseRegion({ type: "region", region: "chest" }), "chest");
+  assert.equal(graspUseRegion({ type: "region", region: "sternum" }), "sternum");
   // An untagged region predates the tag and reads the same.
-  assert.equal(graspUseRegion({ region: "head" }), "head");
+  assert.equal(graspUseRegion({ region: "forehead" }), "forehead");
 });

@@ -30,6 +30,7 @@ describe("prepareHumanArmObservationMoved", () => {
       rest,
       goal: (): IAutoMovieHumanLimbGoal => ({
         point: { x: 0.25, y: 1.0, z: 0.35 },
+        bend: { x: 0.35, y: 0.9, z: 0.1 },
         contact: { x: 0, y: -0.04, z: 0 },
       }),
       weight: (): number => 1,
@@ -46,9 +47,11 @@ describe("prepareHumanArmObservationMoved", () => {
       rest,
       goal: (): IAutoMovieHumanLimbGoal => ({
         point: { x: 0.37, y: 0.95, z: 0.43 },
+        bend: { x: 0.35, y: 0.9, z: 0.1 },
       }),
       perceived: (): IAutoMovieHumanLimbGoal => ({
         point: { x: 0.25, y: 1.0, z: 0.35 },
+        bend: { x: 0.35, y: 0.9, z: 0.1 },
       }),
       weight: (): number => 1,
     };

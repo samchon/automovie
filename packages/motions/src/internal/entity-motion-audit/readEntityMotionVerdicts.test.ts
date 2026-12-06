@@ -45,7 +45,14 @@ function boxEntity(): {
         },
       ],
     },
-    bodies: [{ link: "base", parts: ["hull"], shapes: [shape] }],
+    bodies: [
+      {
+        link: "base",
+        body: { mass: 1, centerOfMass: null },
+        parts: ["hull"],
+        shapes: [shape],
+      },
+    ],
     sites: [],
     slots: [],
     effectors: [
@@ -68,7 +75,7 @@ function boxEntity(): {
         name: null,
         geometry: {
           type: "primitive",
-          primitive: { kind: "sphere", radius: 0.1 },
+          shape: { type: "sphere", radius: 0.1 },
         },
         material: null,
         attachedBone: null,
@@ -99,6 +106,7 @@ describe("readEntityMotionVerdicts", () => {
         entity,
         start: 0,
         end: 1,
+        rate: 24,
         instants: [],
         cycles: [],
         pose: (t: number): IAutoMovieMotionPose<"base"> => ({

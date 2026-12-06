@@ -15,7 +15,14 @@ describe("moved", () => {
     slot: 0,
     start: 0,
     end: 1,
-    read: () => ({ root: { x: 0, y: 1, z: 0 }, yaw: 0, joints: {}, limbs: {} }),
+    read: () => ({
+      root: { x: 0, y: 1, z: 0 },
+      yaw: 0,
+      pitch: 0,
+      roll: 0,
+      joints: {},
+      limbs: {},
+    }),
   };
 
   function motionWith(tracks: IAutoMovieMotionHumanPrepared["tracks"]): IAutoMovieMotionHumanPrepared {

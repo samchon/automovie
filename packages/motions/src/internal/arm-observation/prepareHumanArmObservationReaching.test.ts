@@ -47,7 +47,10 @@ describe("prepareHumanArmObservationReaching", () => {
       ...posture,
       limbs: {
         ...posture.limbs,
-        rightArm: { point: { x: 0.4, y: 1.2, z: 0.4 } },
+        rightArm: {
+          point: { x: 0.4, y: 1.2, z: 0.4 },
+          bend: { x: 0.4, y: 1.0, z: 0.1 },
+        },
       },
     };
     assert.ok(Math.abs(read(postureWithOwnGoal, rest, large) - tLarge) < 1e-9);

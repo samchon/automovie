@@ -32,7 +32,10 @@ describe("prepareBendLowerStance", () => {
 
     assert.equal(restore(reopened), reopened);
 
-    const customLeft = { point: { x: -0.2, y: 0.1, z: 0.1 } };
+    const customLeft = {
+      point: { x: -0.2, y: 0.1, z: 0.1 },
+      bend: { x: -0.2, y: 0.5, z: 0.25 },
+    };
     const partial: IAutoMovieMotionHumanPosture = restore({
       ...entry.posture,
       limbs: { leftLeg: customLeft },

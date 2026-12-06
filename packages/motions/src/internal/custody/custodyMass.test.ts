@@ -17,7 +17,7 @@ describe("custodyMass", () => {
       points: {},
       affordances: [],
       shapes: [],
-      body: { mass: 8 },
+      body: { mass: 8, centerOfMass: null },
     };
     const unweighted: IAutoMovieMotionHumanProp = {
       subject: "cup",

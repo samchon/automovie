@@ -21,6 +21,8 @@ describe("provisional", () => {
     );
 
     const row: IAutoMovieMotionHumanInterruptRow = {
+      kind: "inertialize",
+      entry: 0,
       window: { start: 0.2, end: 0.8 },
       blend: 0.15,
     };

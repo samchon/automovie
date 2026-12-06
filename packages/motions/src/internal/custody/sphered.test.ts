@@ -32,7 +32,7 @@ describe("sphered", () => {
     });
 
     assert.deepEqual(
-      sphered({ ...base, body: { mass: 0.5, restitution: 0.7 } }),
+      sphered({ ...base, body: { mass: 0.5, centerOfMass: null, restitution: 0.7 } }),
       {
         radius: 0.12,
         centre: { x: 0, y: 0.12, z: 0 },
@@ -41,7 +41,10 @@ describe("sphered", () => {
     );
 
     assert.deepEqual(
-      sphered({ ...base, body: { mass: 0.5, restitution: 0.7, friction: 0.3 } }),
+      sphered({
+        ...base,
+        body: { mass: 0.5, centerOfMass: null, restitution: 0.7, friction: 0.3 },
+      }),
       {
         radius: 0.12,
         centre: { x: 0, y: 0.12, z: 0 },

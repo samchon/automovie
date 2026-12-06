@@ -8,10 +8,18 @@ describe("humanArmPhraseSwing", () => {
     const base: IAutoMovieMotionHumanPosture = {
       root: { x: 0, y: 1, z: 0 },
       yaw: 0,
+      pitch: 0,
+      roll: 0,
       joints: { head: [5, 0, 0] },
       limbs: {
-        leftArm: { point: { x: 0.2, y: 1, z: 0.3 } },
-        rightArm: { point: { x: -0.2, y: 1, z: 0.3 } },
+        leftArm: {
+          point: { x: 0.2, y: 1, z: 0.3 },
+          bend: { x: 0.3, y: 0.9, z: 0.1 },
+        },
+        rightArm: {
+          point: { x: -0.2, y: 1, z: 0.3 },
+          bend: { x: -0.3, y: 0.9, z: 0.1 },
+        },
       },
     };
 

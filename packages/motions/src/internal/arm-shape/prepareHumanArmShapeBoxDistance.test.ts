@@ -11,6 +11,7 @@ describe("prepareHumanArmShapeBoxDistance", () => {
   test("returns -Infinity for non-hull shapes and exact signed box distance for translated/rotated hulls", () => {
     const sphereShape: IAutoMovieMotionHumanArmGeometry.IShape = {
       bone: "hips",
+      part: 0,
       pose: { position: { x: 0, y: 0, z: 0 }, rotation: ID },
       shape: {
         id: "s",
@@ -19,7 +20,8 @@ describe("prepareHumanArmShapeBoxDistance", () => {
         radius: 0.1,
         transform: { position: { x: 0, y: 0, z: 0 }, rotation: ID },
       },
-      sphere: { centre: { x: 0, y: 0, z: 0 }, radius: 0.1 },
+      centre: { x: 0, y: 0, z: 0 },
+      radius: 0.1,
     };
     assert.equal(
       prepareHumanArmShapeBoxDistance(sphereShape)({ x: 5, y: 0, z: 0 }),
@@ -29,6 +31,7 @@ describe("prepareHumanArmShapeBoxDistance", () => {
     // Axis-aligned hull spanning [-0.1, 0.1] x [-0.2, 0.2] x [-0.3, 0.3], placed at (1, 0, 0).
     const hullShape: IAutoMovieMotionHumanArmGeometry.IShape = {
       bone: "hips",
+      part: 1,
       pose: { position: { x: 1, y: 0, z: 0 }, rotation: ID },
       shape: {
         id: "h",
@@ -40,7 +43,8 @@ describe("prepareHumanArmShapeBoxDistance", () => {
         ],
         transform: { position: { x: 0, y: 0, z: 0 }, rotation: ID },
       },
-      sphere: { centre: { x: 0, y: 0, z: 0 }, radius: 0.4 },
+      centre: { x: 1, y: 0, z: 0 },
+      radius: 0.4,
     };
     const dist = prepareHumanArmShapeBoxDistance(hullShape);
     // Centre (1, 0, 0): nearest face is x = +-0.1 -> signed distance = -0.1 - 1e-12.

@@ -23,10 +23,15 @@ function member(
   return {
     index,
     subject,
+    role: null,
     body,
-    place: { at: { x, y: 0, z }, heading: 0 },
+    pool: 0,
+    place: { at: { x, y: 0, z }, yaw: 0 },
+    slot: null,
+    detail: "full",
     attributes: {},
     proficiency: { type: "level", level: "trained" },
+    prop: (name: string): string => `${subject}.${name}`,
   };
 }
 

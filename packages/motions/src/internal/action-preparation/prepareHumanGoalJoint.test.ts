@@ -1,7 +1,18 @@
+import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
+
 import { nclose } from "../../../../../test/src/support/numeric/nclose";
 import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { prepareReadPreparedVector } from "../prepared-track-sampling/prepareReadPreparedVector";
 import { prepareHumanGoalJoint } from "./prepareHumanGoalJoint";
+
+const POSTURE: IAutoMovieMotionHumanPosture = {
+  root: { x: 0, y: 1, z: 0 },
+  yaw: 0,
+  pitch: 0,
+  roll: 0,
+  joints: {},
+  limbs: {},
+};
 
 describe("prepareHumanGoalJoint", () => {
   test("extracts the requested bone's clinical angles across keyed poses and zeros absent bones", () => {
@@ -11,6 +22,7 @@ describe("prepareHumanGoalJoint", () => {
         {
           type: "stop",
           time: 0,
+          posture: POSTURE,
           pose: {
             skeleton: "human",
             root: null,
@@ -20,6 +32,7 @@ describe("prepareHumanGoalJoint", () => {
         {
           type: "stop",
           time: 1,
+          posture: POSTURE,
           pose: {
             skeleton: "human",
             root: null,

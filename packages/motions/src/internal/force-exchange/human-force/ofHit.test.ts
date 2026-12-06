@@ -37,13 +37,13 @@ describe("ofHit", () => {
 
   test("preserves explicit impulse and maps region, bone, or default hips site", () => {
     const blast = ofHit(
-      baseHit({ region: "chest", impulse: { x: 0, y: 10, z: 40 } }),
+      baseHit({ region: "sternum", impulse: { x: 0, y: 10, z: 40 } }),
       receiver,
     );
     assert.deepEqual(blast, {
       kind: "impulse",
       subject: "defender",
-      at: { type: "region", region: "chest" },
+      at: { type: "region", region: "sternum" },
       time: 1.5,
       impulse: { x: 0, y: 10, z: 40 },
     });

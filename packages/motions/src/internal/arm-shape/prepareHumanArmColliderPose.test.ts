@@ -24,6 +24,7 @@ describe("prepareHumanArmColliderPose", () => {
     const readLower = prepareHumanArmColliderPose({
       owner: "lower",
       bone: "rightLowerArm",
+      part: 0,
       pose: { position: { x: 0, y: 0, z: 0.2 }, rotation: ID },
       shapes: [],
     });

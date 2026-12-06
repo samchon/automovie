@@ -15,7 +15,7 @@ describe("prepareHumanColliderMinima", () => {
       root: null,
       joints: [],
     };
-    const bones = body.poseResolution.prepareBones().map(pose);
+    const bones = body.poseResolution.resolveMap(pose);
 
     const [whole] = prepareHumanColliderMinima(body)(bones);
     const [feet, head, empty] = prepareHumanColliderMinima(body, [

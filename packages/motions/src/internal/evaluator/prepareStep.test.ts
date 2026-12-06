@@ -71,7 +71,7 @@ describe("prepareStep", () => {
     const out = lay(
       { posture: { ...posture, joints: { ...posture.joints } }, laid: [], closed: [] },
       1,
-      {},
+      [],
       undefined,
     );
     assert.ok(nclose(out.posture.joints.head![0], 20, 1e-9));
