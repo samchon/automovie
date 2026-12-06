@@ -90,7 +90,7 @@ export function test_archetypes_animals_equid_attachment_clock(): void {
         ),
     },
   ];
-  // Each iron hangs on its leather's swing and level hinges.
+  // Each iron hangs on its leather's swing, slider and level joints.
   const saddle: readonly string[] = [
     "seat",
     "pommel",
@@ -99,6 +99,8 @@ export function test_archetypes_animals_equid_attachment_clock(): void {
     "rightStirrup",
     "leftStirrupSwing",
     "rightStirrupSwing",
+    "leftStirrupLeather",
+    "rightStirrupLeather",
     "leftStirrupLevel",
     "rightStirrupLevel",
     "leftRein",

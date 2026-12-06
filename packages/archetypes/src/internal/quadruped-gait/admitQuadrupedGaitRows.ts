@@ -45,7 +45,7 @@ export function admitQuadrupedGaitRows(
       }
       for (const pair of ["fore", "hind"] as const) {
         const stance: number | undefined = row.stances?.[pair];
-        if (stance !== undefined && (stance <= 0 || stance >= row.stride))
+        if (stance !== undefined && !(stance > 0 && stance < row.stride))
           refuseQuadrupedLocomotion(
             `${at}.stances.${pair}`,
             stance,

@@ -25,6 +25,7 @@ describe("admitQuadrupedGaitRows", (): void => {
       ["a spread as long as the stride", [{ ...row, deviation: 1 }], "rows[0]"],
       ["a hind stance as long as the stride", [{ ...row, hindStance: 1 }], "rows[0].hindStance"],
       ["a zero fore contact", [{ ...row, stances: { fore: 0 } }], "rows[0].stances.fore"],
+      ["a NaN fore contact", [{ ...row, stances: { fore: Number.NaN } }], "rows[0].stances.fore"],
       ["a hind contact past the stride", [{ ...row, stances: { hind: 1.5 } }], "rows[0].stances.hind"],
     ] as const)
       assert.throws(

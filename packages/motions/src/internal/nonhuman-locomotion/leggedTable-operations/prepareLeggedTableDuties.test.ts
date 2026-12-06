@@ -87,7 +87,7 @@ describe("prepareLeggedTableDuties", () => {
   });
 
   test("refuses a named stance that leaves no contact or no swing", () => {
-    for (const stance of [0, 1, 1.5]) {
+    for (const stance of [0, 1, 1.5, Number.NaN]) {
       const named = gait([{ speed: 1, stride: 1, deviation: 0, stance: 0.5, stances: { fore: stance } }]);
       const duties = prepareLeggedTableDuties(reading({ walk: named }), "walk");
       assert.ok(!duties.success);

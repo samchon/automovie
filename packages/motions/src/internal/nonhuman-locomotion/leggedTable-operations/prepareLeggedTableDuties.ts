@@ -27,7 +27,7 @@ export function prepareLeggedTableDuties<Gait extends string, Effector extends s
         row.stances !== undefined && Object.hasOwn(row.stances, pair)
           ? row.stances[pair]
           : undefined;
-      if (stance !== undefined && (stance <= 0 || stance >= row.stride))
+      if (stance !== undefined && !(stance > 0 && stance < row.stride))
         return {
           success: false,
           axis: `table.gaits.${name}.rows[${index}].stances.${pair}`,
