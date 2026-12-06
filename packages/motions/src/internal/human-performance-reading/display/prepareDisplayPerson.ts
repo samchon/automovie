@@ -6,6 +6,7 @@ import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import type { IHumanFrame } from "../IHumanFrame";
 import { prepareReadHumanBones } from "../../frame-composition/prepareReadHumanBones";
 import { prepareReadHumanFrame } from "../../frame-composition/prepareReadHumanFrame";
+import { prepareReadSettledHumanPose } from "../../frame-composition/prepareReadSettledHumanPose";
 import type { HumanPerformanceFrameReader } from "../HumanPerformanceFrameReader";
 import type { IPersonDemand } from "./IPersonDemand";
 import type { IPersonSample } from "./IPersonSample";
@@ -71,7 +72,6 @@ export function prepareDisplayPerson(
           body,
           contactSlots.map((index) => AutoMovieEngineBoneNames[index]!),
         );
-  const frame: HumanPerformanceFrameReader = prepareReadHumanFrame(demand.person);
   const carrierBones: IHumanPoseBones[] = [];
   for (const bone of demand.carrierBones ?? [])
     carrierBones[AutoMovieEngineBoneIndex[bone]] = preparePoseBones(body, [bone]);
@@ -95,6 +95,17 @@ export function prepareDisplayPerson(
           contactSlots.map((index) => AutoMovieEngineBoneNames[index]!),
           contactBones,
         );
+  const poseOnly: boolean =
+    !demand.posture && carrierBones.length === 0;
+  const settledPose: ((t: number) => IAutoMoviePose) | undefined =
+    direct === undefined && directContacts === undefined && poseOnly
+      ? prepareReadSettledHumanPose(demand.person)
+      : undefined;
+  const frame: HumanPerformanceFrameReader | undefined =
+    (direct !== undefined && (contactBones === undefined || directContacts !== undefined)) ||
+    settledPose !== undefined
+      ? undefined
+      : prepareReadHumanFrame(demand.person);
   return {
     sample(time: number, contacts: boolean): IPersonSample {
       const resolve: IHumanPoseBones | undefined = contacts
@@ -103,7 +114,15 @@ export function prepareDisplayPerson(
       if (!demand.pose && !demand.posture && resolve === undefined) return {};
       const read = contacts ? directContacts : direct;
       if (read !== undefined) return { bones: read(time) };
-      const sampled: IHumanFrame = frame(time);
+      if (settledPose !== undefined) {
+        const raw: IAutoMoviePose = settledPose(time);
+        const pose: IAutoMoviePose = apply?.(time, raw) ?? raw;
+        return {
+          pose,
+          ...(resolve === undefined ? {} : { bones: resolve(pose) }),
+        };
+      }
+      const sampled: IHumanFrame = frame!(time);
       if (!demand.pose && resolve === undefined) return { frame: sampled };
       const pose: IAutoMoviePose = apply?.(time, sampled.pose) ?? sampled.pose;
       return {
@@ -116,7 +135,7 @@ export function prepareDisplayPerson(
       const resolve: IHumanPoseBones | undefined = carrierBones[bone];
       if (resolve === undefined) return undefined;
       // Props follow the authored pose even while the person displays a bake.
-      const authored: IAutoMoviePose = (sample.frame ??= frame(time)).pose;
+      const authored: IAutoMoviePose = (sample.frame ??= frame!(time)).pose;
       if (authored === sample.pose && sample.bones?.[bone] !== undefined)
         return sample.bones;
       const resolved: IAutoMovieResolvedBones[] = (sample.carrierBones ??= []);
