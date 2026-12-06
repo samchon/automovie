@@ -13,9 +13,14 @@ export function ballisticContact(
   options: Pick<IAutoMovieProjectileFirstContact.IOptions, "thickness">,
 ): AutoMovieEngineMotionBallistic.ISceneHit | null {
   const flight: AutoMovieEngineMotionBallistic.ISceneFlight = input as AutoMovieEngineMotionBallistic.ISceneFlight;
-  const data: ISceneFlightData | undefined = (
-    input as Partial<AutoMovieEngineMotionBallistic.ISceneFlight>
-  )[SCENE_FLIGHT];
+  const data: ISceneFlightData | undefined =
+    input !== null &&
+    typeof input === "object" &&
+    Object.prototype.hasOwnProperty.call(input, SCENE_FLIGHT)
+      ? (input as Partial<AutoMovieEngineMotionBallistic.ISceneFlight>)[
+          SCENE_FLIGHT
+        ]
+      : undefined;
   if (data === undefined)
     throw new TypeError(
       "Ball contact requires a scene-bound prop flight and colliders.",

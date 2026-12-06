@@ -12,9 +12,14 @@ export function ballisticTouch(
   span: (IAutoMovieProjectileFirstContact.ISpan) | undefined,
 ): AutoMovieEngineMotionBallistic.ISceneHit | number | null {
   const flight: AutoMovieEngineMotionBallistic.ISceneFlight = input as AutoMovieEngineMotionBallistic.ISceneFlight;
-  const data: ISceneFlightData | undefined = (
-    input as Partial<AutoMovieEngineMotionBallistic.ISceneFlight>
-  )[SCENE_FLIGHT];
+  const data: ISceneFlightData | undefined =
+    input !== null &&
+    typeof input === "object" &&
+    Object.prototype.hasOwnProperty.call(input, SCENE_FLIGHT)
+      ? (input as Partial<AutoMovieEngineMotionBallistic.ISceneFlight>)[
+          SCENE_FLIGHT
+        ]
+      : undefined;
   const round: IStagedRound | undefined =
     id === undefined ? undefined : data?.colliders.get(id);
   if (data === undefined || round === undefined || span === undefined)

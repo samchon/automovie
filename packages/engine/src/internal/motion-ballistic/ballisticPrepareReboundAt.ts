@@ -10,9 +10,14 @@ import { SCENE_REBOUND } from "./SCENE_REBOUND";
 export function ballisticPrepareReboundAt(
   segment: AutoMovieEngineMotionBallistic.ISceneRebound | IAutoMovieProjectileContinue.ISegment,
 ): (t: number) => IAutoMovieProjectileState {
-  const read: ((t: number) => IAutoMovieProjectileState) | undefined = (
-    segment as Partial<AutoMovieEngineMotionBallistic.ISceneRebound>
-  )[SCENE_REBOUND];
+  const read: ((t: number) => IAutoMovieProjectileState) | undefined =
+    segment !== null &&
+    typeof segment === "object" &&
+    Object.prototype.hasOwnProperty.call(segment, SCENE_REBOUND)
+      ? (segment as Partial<AutoMovieEngineMotionBallistic.ISceneRebound>)[
+          SCENE_REBOUND
+        ]
+      : undefined;
   if (read === undefined)
     throw new TypeError(
       "Ball rebound sampling requires a scene-bound continuation.",

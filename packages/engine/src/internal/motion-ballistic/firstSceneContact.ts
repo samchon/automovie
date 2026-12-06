@@ -23,11 +23,18 @@ export function firstSceneContact(
     );
   if (hit === null || hit.normal === undefined || hit.collider === undefined)
     return null;
-  return Object.freeze<AutoMovieEngineMotionBallistic.ISceneHit>({
-    [SCENE_HIT]: { flight, projectile, duration: data.duration },
-    time: hit.time,
-    point: Object.freeze({ ...hit.point }),
-    normal: Object.freeze({ ...hit.normal }),
-    collider: hit.collider,
-  });
+  return Object.freeze<AutoMovieEngineMotionBallistic.ISceneHit>(
+    Object.defineProperty(
+      {
+        time: hit.time,
+        point: Object.freeze({ ...hit.point }),
+        normal: Object.freeze({ ...hit.normal }),
+        collider: hit.collider,
+      },
+      SCENE_HIT,
+      {
+        value: { flight, projectile, duration: data.duration },
+      },
+    ) as AutoMovieEngineMotionBallistic.ISceneHit,
+  );
 }

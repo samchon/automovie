@@ -15,9 +15,14 @@ export function ballisticAim(
   const speed: number = launchSpeed ?? (input as AutoMovieEngineMotionBallistic.IAim).speed;
   if (speed <= 0)
     return refuseAim("speed", speed, "Supply a positive launch speed.");
-  const data: ISceneFlightData | undefined = (
-    input as Partial<AutoMovieEngineMotionBallistic.ISceneFlight>
-  )[SCENE_FLIGHT];
+  const data: ISceneFlightData | undefined =
+    input !== null &&
+    typeof input === "object" &&
+    Object.prototype.hasOwnProperty.call(input, SCENE_FLIGHT)
+      ? (input as Partial<AutoMovieEngineMotionBallistic.ISceneFlight>)[
+          SCENE_FLIGHT
+        ]
+      : undefined;
   const round: IStagedRound | undefined =
     target === undefined ? undefined : data?.colliders.get(target);
   if (data === undefined || round === undefined)

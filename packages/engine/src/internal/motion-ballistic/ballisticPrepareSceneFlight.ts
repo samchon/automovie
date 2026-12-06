@@ -39,19 +39,26 @@ export function ballisticPrepareSceneFlight(input: AutoMovieEngineMotionBallisti
     launch.model.body?.drag === undefined
       ? undefined
       : { ...launch.model.body.drag, mass: launch.model.body.mass };
-  return Object.freeze<AutoMovieEngineMotionBallistic.ISceneFlight>({
-    [SCENE_FLIGHT]: {
-    projectile: {
-      origin: launch.pose.position,
-      velocity: { ...input.velocity },
-      gravity: { ...input.gravity },
-      attitude: { kind: "fixed", rotation: launch.pose.rotation },
-      ...(drag === undefined ? {} : { drag }),
-    },
-    radius: launch.shape.radius,
-    duration,
-    colliders,
-    },
-    interval: Object.freeze({ ...interval }),
-  });
+  return Object.freeze<AutoMovieEngineMotionBallistic.ISceneFlight>(
+    Object.defineProperty(
+      {
+        interval: Object.freeze({ ...interval }),
+      },
+      SCENE_FLIGHT,
+      {
+        value: {
+          projectile: {
+            origin: launch.pose.position,
+            velocity: { ...input.velocity },
+            gravity: { ...input.gravity },
+            attitude: { kind: "fixed", rotation: launch.pose.rotation },
+            ...(drag === undefined ? {} : { drag }),
+          },
+          radius: launch.shape.radius,
+          duration,
+          colliders,
+        },
+      },
+    ) as AutoMovieEngineMotionBallistic.ISceneFlight,
+  );
 }

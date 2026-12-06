@@ -49,8 +49,9 @@ export function prepareReadMotion<T>(
     const local: number = clipTime(t);
     if (local <= first.time) return endpoint(first, 0);
     if (local >= last.time) return endpoint(last, frames.length - 1);
-    const index: number = segmentOf(local, cursor?.segment);
-    if (cursor !== undefined) cursor.segment = index;
+    const hasCursor: boolean = typeof cursor === "object" && cursor !== null;
+    const index: number = segmentOf(local, hasCursor ? cursor!.segment : undefined);
+    if (hasCursor) cursor!.segment = index;
     return segments[index]!(local);
   };
 }

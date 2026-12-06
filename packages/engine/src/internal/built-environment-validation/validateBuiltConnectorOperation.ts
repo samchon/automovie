@@ -13,6 +13,12 @@ import { validateBuiltTravelMotion } from "./validateBuiltTravelMotion";
 import { elementSubtree } from "../built-topology/elementSubtree";
 import { connectorStops } from "../built-connector/connectorStops";
 
+const CONNECTOR_DRIVES: readonly IAutoMovieConnectorState["drive"][] = [
+  "forward",
+  "reverse",
+  "still",
+];
+
 export function validateBuiltConnectorOperation(
   props: IAutoMovieValidateBuiltConnectorOperation.IProps,
 ): void {
@@ -119,7 +125,14 @@ export function validateBuiltConnectorOperation(
   operation.states.forEach(
     (state: IAutoMovieConnectorState, index: number): void => {
       const statePath: string = `${base}.states[${index}]`;
-      if (state.drive === "reverse" && connector.bidirectional === false)
+      if (!CONNECTOR_DRIVES.includes(state.drive))
+        collector.push(
+          "type",
+          `${statePath}.drive`,
+          `unknown connector drive "${String(state.drive)}"`,
+          state.drive,
+        );
+      else if (state.drive === "reverse" && connector.bidirectional === false)
         collector.push(
           "type",
           `${statePath}.drive`,

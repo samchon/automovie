@@ -270,8 +270,9 @@ export function motionToClip(
         }
       : referenceGrid(motion, sampleRate);
   const times: number[] = grid.times;
+  const samplePose: (t: number) => IAutoMoviePose = prepareSamplePose(motion);
   const samples: IAutoMoviePose[] = times.map(
-    prepareSamplePose(motion),
+    (time: number): IAutoMoviePose => samplePose(time),
   );
   // Each sample's first record of every tracked bone, in the tracked order:
   // a sampled pose's bones resolve where the sample enters.
