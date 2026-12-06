@@ -726,6 +726,21 @@ export namespace IAutoMovieMotionHumanReach {
     particles: (t: number) => readonly number[];
 
     /**
+     * The rest triangle set: the cloth's faces as declared data, three particle
+     * indices per triangle in order, each index into the particle order of
+     * {@link particles}, wound with the outward normal by the right-hand rule.
+     *
+     * It is the topology a triangle model is built over, as the position-based
+     * dynamics `TriangleModel` takes its faces (InteractiveComputerGraphics/
+     * PositionBasedDynamics, `Simulation/TriangleModel.cpp`:
+     * `TriangleModel::initMesh`, whose `indices` are the same index triples). A
+     * consumer reads this field instead of calling an authored function. The
+     * length is a multiple of 3 and every index is below the particle count;
+     * when absent, no face set is declared.
+     */
+    restTriangles?: readonly number[];
+
+    /**
      * The five interior entrance loops, in the indexed cloth's particle order.
      * Each loop is wound along the faces on its finger's side of the opening.
      * The passage keeps all five distal solids in their own stalls from `clear`.
