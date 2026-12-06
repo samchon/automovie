@@ -92,8 +92,9 @@ export function preparePoseTuples(
     try {
       for (const bone in tuples) {
         if (!Object.prototype.hasOwnProperty.call(tuples, bone)) continue;
-        const tuple: readonly [number, number, number] | undefined =
-          tuples[bone as AutoMovieHumanoidBone];
+        const tuple:
+          | readonly [number | null, number | null, number | null]
+          | undefined = tuples[bone as AutoMovieHumanoidBone];
         const index: number | undefined =
           BONE_INDEX[bone as AutoMovieHumanoidBone];
         const bound: ITupleJoint | null | undefined =
@@ -101,9 +102,9 @@ export function preparePoseTuples(
         const joint: ITupleJoint | undefined =
           bound === undefined ? unnamed : (bound ?? undefined);
         if (joint !== undefined) {
-          const flexion: number = tuple![0];
-          const abduction: number = tuple![1];
-          const twist: number = tuple![2];
+          const flexion: number | null = tuple![0];
+          const abduction: number | null = tuple![1];
+          const twist: number | null = tuple![2];
           if (joint.offset >= 0)
             joint.admitInto(rows, joint.offset, flexion, abduction, twist);
         }
