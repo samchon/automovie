@@ -36,18 +36,37 @@ describe("prepareSide", (): void => {
   });
 
   test("falls back to the supplied witness points when features produce an empty patch", (): void => {
+    const poseA = { position: { x: 1, y: 0, z: 0 }, rotation: IDENTITY };
+    const poseB = { position: { x: 3, y: 0, z: 0 }, rotation: IDENTITY };
+    const fallback = [
+      { pointA: { x: 2.1, y: 0, z: 0 }, pointB: { x: 1.9, y: 0, z: 0 } },
+    ];
+
     const emptySide = prepareSide(
       () => [],
       () => [],
     );
-    const poseA = { position: { x: 1, y: 0, z: 0 }, rotation: IDENTITY };
-    const poseB = { position: { x: 3, y: 0, z: 0 }, rotation: IDENTITY };
-    const side = emptySide(poseA, poseB, { x: 1, y: 0, z: 0 }, 1e-6, -0.2, [
-      { pointA: { x: 2.1, y: 0, z: 0 }, pointB: { x: 1.9, y: 0, z: 0 } },
-    ]);
-    assert.equal(side.witnesses.length, 1);
-    assert.ok(Math.abs(side.witnesses[0]!.localA.x - 1.1) <= 1e-12);
-    assert.ok(Math.abs(side.witnesses[0]!.localB.x + 1.1) <= 1e-12);
-    assert.ok(Math.abs(side.witnesses[0]!.difference.x + 0.2) <= 1e-12);
+    const fromEmpty = emptySide(poseA, poseB, { x: 1, y: 0, z: 0 }, 1e-6, -0.2, fallback);
+    assert.equal(fromEmpty.witnesses.length, 1);
+    assert.ok(Math.abs(fromEmpty.witnesses[0]!.localA.x - 1.1) <= 1e-12);
+    assert.ok(Math.abs(fromEmpty.witnesses[0]!.localB.x + 1.1) <= 1e-12);
+    assert.ok(Math.abs(fromEmpty.witnesses[0]!.difference.x + 0.2) <= 1e-12);
+
+    // Crossing edges produce an empty manifold patch from readPhysicalShapeContactManifold.
+    const crossingEdgesSide = prepareSide(
+      () => [
+        { x: 2.1, y: -1, z: 0 },
+        { x: 2.1, y: 1, z: 0 },
+      ],
+      () => [
+        { x: 1.9, y: 0, z: -1 },
+        { x: 1.9, y: 0, z: 1 },
+      ],
+    );
+    const fromCrossing = crossingEdgesSide(poseA, poseB, { x: 1, y: 0, z: 0 }, 1e-6, -0.2, fallback);
+    assert.equal(fromCrossing.witnesses.length, 1);
+    assert.ok(Math.abs(fromCrossing.witnesses[0]!.localA.x - 1.1) <= 1e-12);
+    assert.ok(Math.abs(fromCrossing.witnesses[0]!.localB.x + 1.1) <= 1e-12);
+    assert.ok(Math.abs(fromCrossing.witnesses[0]!.difference.x + 0.2) <= 1e-12);
   });
 });

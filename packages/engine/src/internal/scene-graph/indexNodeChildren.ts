@@ -2,7 +2,7 @@ import type { IAutoMovieNode } from "@automovie/interface";
 
 /** Index nonroot nodes in sibling input order. */
 export function indexNodeChildren(
-  nodes: IAutoMovieNode[],
+  nodes: readonly IAutoMovieNode[],
 ): Map<string, string[]> {
   const map: Map<string, string[]> = new Map<string, string[]>();
   for (const n of nodes)

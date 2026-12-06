@@ -44,16 +44,32 @@ describe("prepareCompliantShape", (): void => {
   });
 
   test("defers malformed-shape preparation errors until the pair actually reads the shape", (): void => {
-    const invalidSphere: IAutoMoviePhysicalShape = {
+    const unknownKind = {
+      kind: "pyramid",
+      id: "bad-kind",
+      material: "wood",
+      transform: ORIGIN,
+    } as unknown as IAutoMoviePhysicalShape;
+    // Construction itself must not throw so an uninvolved collider cannot abort world preparation.
+    const deferredUnknown = prepareCompliantShape(unknownKind, true);
+    assert.equal(deferredUnknown.round, undefined);
+    assert.throws((): unknown => deferredUnknown.convex!(), /Unknown physical shape kind/);
+
+    const malformedRound = {
       kind: "sphere",
       id: "bad-ball",
       material: "rubber",
-      radius: -1,
-      transform: ORIGIN,
-    };
-    // Construction itself must not throw so an uninvolved collider cannot abort world preparation.
-    const deferred = prepareCompliantShape(invalidSphere, true);
-    assert.throws((): unknown => deferred.convex!());
-    assert.throws((): unknown => deferred.round!());
+      radius: 0.5,
+      get transform(): typeof ORIGIN {
+        throw new Error("malformed shape transform");
+      },
+    } as unknown as IAutoMoviePhysicalShape;
+    const deferredBoth = prepareCompliantShape(malformedRound, true);
+    assert.throws((): unknown => deferredBoth.convex!(), /malformed shape transform/);
+    assert.throws((): unknown => deferredBoth.round!(), /malformed shape transform/);
+
+    const deferredRoundOnly = prepareCompliantShape(malformedRound, false);
+    assert.equal(deferredRoundOnly.convex, undefined);
+    assert.throws((): unknown => deferredRoundOnly.round!(), /malformed shape transform/);
   });
 });

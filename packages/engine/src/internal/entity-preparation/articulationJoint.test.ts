@@ -11,7 +11,7 @@ const FRAME = {
 };
 
 describe("articulationJoint and couplingOf", (): void => {
-  test("maps sliders to +X prismatic, buttons/pedals/triggers to -Y prismatic, unbounded wheels to continuous, and bounded hinges to revolute", (): void => {
+  test("maps sliders to +X prismatic, buttons/pedals/triggers to -Y prismatic, unbounded cranks to continuous, and bounded wheels/hinges to revolute", (): void => {
     const slider = articulationJoint({
       id: "drawer",
       kind: "slider",
@@ -35,17 +35,44 @@ describe("articulationJoint and couplingOf", (): void => {
     assert.equal(button.type, "prismatic");
     if (button.type === "prismatic") assert.deepEqual(button.axis, { x: 0, y: -1, z: 0 });
 
+    const crank = articulationJoint({
+      id: "crank",
+      kind: "crank",
+      frame: FRAME,
+      extent: null,
+      follows: { type: "ratio", id: "axle", ratio: 2, reversible: true },
+    } as IAutoMovieAffordance);
+    assert.deepEqual(crank, {
+      type: "continuous",
+      axis: { x: 0, y: 1, z: 0 },
+      coupling: { type: "ratio", leader: "axle", ratio: 2, reversible: true },
+    });
+
     const wheel = articulationJoint({
       id: "wheel",
       kind: "wheel",
       frame: FRAME,
       extent: null,
-      follows: { type: "ratio", id: "axle", ratio: 2, reversible: true },
+      travel: 90,
     } as IAutoMovieAffordance);
     assert.deepEqual(wheel, {
-      type: "continuous",
+      type: "revolute",
       axis: { x: 0, y: 1, z: 0 },
-      coupling: { type: "ratio", leader: "axle", ratio: 2, reversible: true },
+      limit: { type: "range", min: -90, max: 90 },
+    });
+
+    const hinge = articulationJoint({
+      id: "door",
+      kind: "hinge",
+      frame: FRAME,
+      extent: null,
+      travel: 90,
+      reverse: 15,
+    } as IAutoMovieAffordance);
+    assert.deepEqual(hinge, {
+      type: "revolute",
+      axis: { x: 0, y: 1, z: 0 },
+      limit: { type: "range", min: -15, max: 90 },
     });
   });
 

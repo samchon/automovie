@@ -43,6 +43,8 @@ export function prepareAirborneInvariantFlight(
     },
     variations: (t: number): readonly IAutoMovieVector3[] => {
       const span: number = Math.max(t0, Math.min(t1, t)) - t0;
+      if (span === 0)
+        return tangents.map((): IAutoMovieVector3 => ({ x: 0, y: 0, z: 0 }));
       return tangents.map(
         (value: IAutoMovieVector3): IAutoMovieVector3 => ({
           x: span * value.x,

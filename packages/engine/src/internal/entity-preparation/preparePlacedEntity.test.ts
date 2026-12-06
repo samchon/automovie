@@ -84,14 +84,35 @@ describe("preparePlacedEntity, prepareEntity, and prepareEntityDraw", (): void =
 
   test("prepareEntityDraw translates carried model parts in model space while keeping uncarried parts intact", (): void => {
     const prepared = prepareEntity(entity);
-    const draw = prepareEntityDraw(SLIDER_PROP, prepared);
+    const modelWithUncarried: IAutoMovieModel = {
+      ...SLIDER_PROP,
+      parts: [
+        ...SLIDER_PROP.parts,
+        {
+          id: "label-overlay",
+          name: null,
+          geometry: { type: "primitive", shape: { type: "box", width: 0.1, height: 0.1, depth: 0.1 } },
+          material: null,
+          attachedBone: "hips",
+          transform: null,
+        },
+      ],
+    };
+    const draw = prepareEntityDraw(modelWithUncarried, prepared);
     const drawn = draw({
       root: { position: { x: 99, y: 99, z: 99 }, rotation: IDENTITY },
       links: {},
       travels: { drawer: 0.25 },
     });
-    // Root motion is ignored by model-space draw; drawer-box moves +0.25 m along +X to (0.25, 0.5, 0)!
-    assert.equal(drawn.parts[0]!.transform, null);
+    // Root motion is ignored by model-space draw: root-carried shell stays at identity,
+    // drawer-box moves +0.25 m along +X to (0.25, 0.5, 0), and uncarried parts keep their reference.
+    assert.deepEqual(drawn.parts[0]!.transform, {
+      translation: { x: 0, y: 0, z: 0 },
+      rotation: IDENTITY,
+      scale: { x: 1, y: 1, z: 1 },
+    });
     assert.deepEqual(drawn.parts[1]!.transform!.translation, { x: 0.25, y: 0.5, z: 0 });
+    assert.equal(drawn.parts[2], modelWithUncarried.parts[2]);
+    assert.equal(drawn.parts[2]!.transform, null);
   });
 });

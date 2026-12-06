@@ -37,13 +37,16 @@ export function prepareSide(
     separation: number,
     fallback: AutoMovieEnginePhysicsContactTypes.IPoint[],
   ): AutoMovieEnginePhysics.IPhysicalSeparationSide => {
+    const pointsA: readonly IAutoMovieVector3[] = featureA(poseA, normal, band);
+    const pointsB: readonly IAutoMovieVector3[] = featureB(
+      poseB,
+      scale(normal, -1),
+      band,
+    );
     const patch: AutoMovieEnginePhysicsContactTypes.IPoint[] =
-      readPhysicalShapeContactManifold(
-        band,
-        featureA(poseA, normal, band),
-        featureB(poseB, scale(normal, -1), band),
-        normal,
-      );
+      pointsA.length > 0 && pointsB.length > 0
+        ? readPhysicalShapeContactManifold(band, pointsA, pointsB, normal)
+        : [];
     const localA: (point: IAutoMovieVector3) => IAutoMovieVector3 =
       prepareLocal(poseA);
     const localB: (point: IAutoMovieVector3) => IAutoMovieVector3 =

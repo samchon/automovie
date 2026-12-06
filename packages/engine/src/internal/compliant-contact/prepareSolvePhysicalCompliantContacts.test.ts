@@ -70,27 +70,19 @@ describe("prepareSolvePhysicalCompliantContacts", (): void => {
     const colA = world.createCollider(bodyA, SPHERE, 0, 0, true);
     const colB = world.createCollider(bodyB, SPHERE, 0, 0, true);
     world.prepareStep()();
+    assert.equal(world.intersections().length, 1);
 
-    const sameBody = prepareSolvePhysicalCompliantContacts(
-      world,
-      [
-        { body: "same", compliance: 0.01, damping: 0, friction: 0, gain: 1 },
-        { body: "same", compliance: 0.01, damping: 0, friction: 0, gain: 1 },
-      ],
-      0.1,
-    );
+    const sameBodySurfaces = [];
+    sameBodySurfaces[colA.handle] = { body: "same", compliance: 0.01, damping: 0, friction: 0, gain: 1 };
+    sameBodySurfaces[colB.handle] = { body: "same", compliance: 0.01, damping: 0, friction: 0, gain: 1 };
+    const sameBody = prepareSolvePhysicalCompliantContacts(world, sameBodySurfaces, 0.1);
     assert.deepEqual(sameBody(0), []);
 
-    const bothStiff = prepareSolvePhysicalCompliantContacts(
-      world,
-      [
-        { body: "a", compliance: 0, damping: 0, friction: 0, gain: 1 },
-        { body: "b", compliance: 0, damping: 0, friction: 0, gain: 1 },
-      ],
-      0.1,
-    );
+    const bothStiffSurfaces = [];
+    bothStiffSurfaces[colA.handle] = { body: "a", compliance: 0, damping: 0, friction: 0, gain: 1 };
+    bothStiffSurfaces[colB.handle] = { body: "b", compliance: 0, damping: 0, friction: 0, gain: 1 };
+    const bothStiff = prepareSolvePhysicalCompliantContacts(world, bothStiffSurfaces, 0.1);
     assert.deepEqual(bothStiff(0), []);
-    assert.equal(colA.handle, 0);
-    assert.equal(colB.handle, 1);
+    assert.notEqual(colA.handle, colB.handle);
   });
 });

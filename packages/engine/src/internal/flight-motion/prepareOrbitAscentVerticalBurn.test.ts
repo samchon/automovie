@@ -11,7 +11,8 @@ describe("prepareOrbitAscentVerticalBurn", (): void => {
     propellant: 500,
     spent: 500,
     exhaust: 3000,
-    thrust: 15000,
+    // Constant-flow rocket relation: thrust = (propellant / (end - start)) * exhaust = 50 * 3000 = 150000 N.
+    thrust: 150000,
   };
   const initial = { distance: 4, height: 10, ahead: 2, up: 5 };
   const read = prepareOrbitAscentVerticalBurn(burn, initial);

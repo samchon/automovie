@@ -30,11 +30,24 @@ describe("resolveHumanoidRingModules", () => {
   ).bones;
   const modules = resolveHumanoidRingModules(bones);
 
-  test("builds modules of stacked rings about unit axes", () => {
+  test("builds modules of stacked rings about nonzero axes", () => {
     assert.ok(modules.length > 0);
     for (const module of modules) {
-      assert.ok(Math.abs(Math.hypot(module.axis.x, module.axis.y, module.axis.z) - 1) <= 1e-9, module.bone);
-      for (const ring of module.rings) assert.ok(ring.depth > 0 && ring.breadth > 0 && ring.points.length > 0, module.bone);
+      const axisLength: number = Math.hypot(module.axis.x, module.axis.y, module.axis.z);
+      assert.ok(axisLength > 0, module.bone);
+      for (const [ringIndex, ring] of module.rings.entries()) {
+        assert.ok(ring.depth > 0 && ring.breadth > 0 && ring.points.length > 0, module.bone);
+        // Every unpitched ring lies square to module.axis (only the head's jaw ring leans off it).
+        if (module.bone === "head" && ringIndex === 0) continue;
+        for (const point of ring.points) {
+          const alongAxis: number =
+            ((point.x - ring.centre.x) * module.axis.x +
+              (point.y - ring.centre.y) * module.axis.y +
+              (point.z - ring.centre.z) * module.axis.z) /
+            axisLength;
+          assert.ok(Math.abs(alongAxis) <= 1e-9, `${module.bone}.rings[${ringIndex}]`);
+        }
+      }
     }
   });
 

@@ -10,6 +10,7 @@ export function prepareChordArc(
   range: IAutoMovieAngleRange,
   sign: number,
 ): ((x: number, y: number) => number) | undefined {
+  if (!(range.min <= range.max)) return undefined;
   const a: number = sign * range.min * DEG2RAD;
   const b: number = sign * range.max * DEG2RAD;
   const low: number = Math.min(a, b);
