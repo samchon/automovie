@@ -8,23 +8,23 @@ import { runProductionTests } from "./runProductionTests";
 
 /** Run the suite with both output streams captured, times masked. */
 async function run(root: string, args: string[] = []): Promise<{ status: number; stdout: string; stderr: string }> {
-  const out: string[] = [];
-  const err: string[] = [];
-  const stdout = process.stdout.write;
-  const stderr = process.stderr.write;
-  process.stdout.write = ((text: string): boolean => (out.push(text), true)) as typeof process.stdout.write;
-  process.stderr.write = ((text: string): boolean => (err.push(text), true)) as typeof process.stderr.write;
-  try {
-    const status: number = await runProductionTests(root, args);
-    return {
-      status,
-      stdout: out.join("").replace(/\(\d+ ms\)/gu, "(t ms)").replace(/in \d+ ms/gu, "in t ms"),
-      stderr: err.join(""),
-    };
-  } finally {
-    process.stdout.write = stdout;
-    process.stderr.write = stderr;
-  }
+  let stdout: string = "";
+  let stderr: string = "";
+  const status: number = await runProductionTests(
+    root,
+    args,
+    (text: string): void => {
+      stdout += text;
+    },
+    (text: string): void => {
+      stderr += text;
+    },
+  );
+  return {
+    status,
+    stdout: stdout.replace(/\(\d+ ms\)/gu, "(t ms)").replace(/in \d+ ms/gu, "in t ms"),
+    stderr,
+  };
 }
 
 describe("runProductionTests", () => {

@@ -82,10 +82,13 @@ describe("serveInspectorPage", () => {
         props: undefined,
         captureCommand: ["automovie", "capture"],
       });
-      const port: number = configs[0]!.server.port;
-      assert.ok(Number.isInteger(port) && port >= 1 && port <= 65_535);
-      assert.equal(page.url, `http://127.0.0.1:${port}/`);
-      assert.match(fs.readFileSync(path.join(configs[0]!.root, "main.js"), "utf8"), /subjects: subjects\(null\)/u);
+      assert.equal(configs.length, 1);
+      for (const config of configs) {
+        const port: number = config.server.port;
+        assert.ok(Number.isInteger(port) && port >= 1 && port <= 65_535);
+        assert.equal(page.url, `http://127.0.0.1:${port}/`);
+        assert.match(fs.readFileSync(path.join(config.root, "main.js"), "utf8"), /subjects: subjects\(null\)/u);
+      }
       await page.close();
     });
   });
@@ -104,7 +107,7 @@ describe("serveInspectorPage", () => {
         }),
         (error: unknown): boolean => error === failure,
       );
-      assert.equal(fs.existsSync(configs[0]!.root), false);
+      assert.deepEqual(configs.map((config) => fs.existsSync(config.root)), [false]);
     });
   });
 });

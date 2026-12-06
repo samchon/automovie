@@ -12,7 +12,7 @@ type Loaded = Awaited<ReturnType<typeof loadProductionCheckModule>>;
 describe("loadProductionCheckModule", () => {
   test("binds each local source the entry loaded to the bytes Node read, apart from installed packages", async () => {
     await withProduction(async (root: string): Promise<void> => {
-      const files: Record<string, string> = {
+      const files: Record<"src/check.ts" | "src/target.ts" | "src/id.ts", string> = {
         "src/check.ts": 'import { target } from "./target";\nimport { tag } from "dep";\nexport default [target(tag)];\n',
         "src/target.ts": 'import { id } from "./id.ts";\nexport const target = (tag: string) => ({ id: id + tag, checks: [] });\n',
         "src/id.ts": 'export const id: string = "chair";\n',
@@ -23,9 +23,9 @@ describe("loadProductionCheckModule", () => {
 
       const loaded: Loaded = await loadProductionCheckModule(root, "src/check.ts");
       assert.deepEqual(loaded.targets, [{ id: "chair-1", checks: [] }]);
-      const digest = (file: string): [string, string] => [
+      const digest = (file: keyof typeof files): [string, string] => [
         path.join(...file.split("/")),
-        createHash("sha256").update(files[file]!).digest("hex"),
+        createHash("sha256").update(files[file]).digest("hex"),
       ];
       // Sorted by path, the entry's whole local graph.
       assert.deepEqual([...loaded.sources(undefined)], [digest("src/check.ts"), digest("src/id.ts"), digest("src/target.ts")]);

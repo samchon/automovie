@@ -9,6 +9,12 @@ import { selectProductionTestFiles } from "./selectProductionTestFiles";
 export async function runProductionTests(
   root: string,
   args: readonly string[],
+  write: (text: string) => void = (text: string): void => {
+    process.stdout.write(text);
+  },
+  error: (text: string) => void = (text: string): void => {
+    process.stderr.write(text);
+  },
 ): Promise<number> {
   /**
    * Run a production's exported test functions and resolve to the exit code.
@@ -53,7 +59,7 @@ export async function runProductionTests(
     } catch (error) {
       ++executed;
       failures.push({ name: file, error });
-      process.stdout.write(`FAIL ${file} (import)\n`);
+      write(`FAIL ${file} (import)\n`);
       continue;
     }
     for (const [name, value] of Object.entries(exports)) {
@@ -68,7 +74,7 @@ export async function runProductionTests(
         failed = true;
         failures.push({ name, error });
       }
-      process.stdout.write(
+      write(
         `${failed ? "FAIL" : "PASS"} ${name} (${Math.round(performance.now() - begin)} ms)\n`,
       );
     }
@@ -76,11 +82,11 @@ export async function runProductionTests(
   if (executed === 0)
     throw new Error("The selected files exported no test functions.");
 
-  process.stdout.write(
+  write(
     `${executed - failures.length}/${executed} passed in ${Math.round(performance.now() - started)} ms\n`,
   );
   for (const failure of failures)
-    process.stderr.write(`${failure.name}\n${describe(failure.error)}\n`);
+    error(`${failure.name}\n${describe(failure.error)}\n`);
   return failures.length === 0 ? 0 : 1;
 }
 

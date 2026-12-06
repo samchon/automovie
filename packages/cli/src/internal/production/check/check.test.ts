@@ -83,9 +83,9 @@ describe("check", () => {
         write: (text) => out.push(text),
       });
       assert.equal(status, 1);
-      assert.equal(out.length, 1);
-      assert.ok(out[0]!.endsWith("\n"));
-      assert.deepEqual(JSON.parse(out[0]!), {
+      // One write: the whole report and its closing newline.
+      assert.deepEqual(out.map((text) => text.endsWith("\n")), [true]);
+      assert.deepEqual(JSON.parse(out.join("")), {
         targets: ["film"],
         requiredStage: "ship",
         items: [
