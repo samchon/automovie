@@ -20,6 +20,6 @@ Record the selected cases, the behavior they exercise and the results.
 
 ## CI
 
-`build.yml` type-checks and lints the packages as it builds them, then type-checks the test program. `test.yml` checks no types. Its one job runs the bundled scenarios, then the bundled unit suites, and fails when either fails.
+`build.yml` type-checks and lints the packages as it builds them. `test-build.yml` type-checks and lints the test program from package source. `test-run.yml` checks no types. Its `test` job runs the bundled scenarios, then the bundled unit suites, and fails when either fails. `website.yml` alone checks the website and the motion benchmark's runner and staged crowd, which import the site's sources.
 
 Set `AUTOMOVIE_TEST_PROFILE=1` to profile CPU time, garbage collection and hot functions in scenario runs.

@@ -27,14 +27,9 @@ jobs:
         with:
           path: node_modules/.cache/ttsc
           key: ttsc-build-${{ hashFiles('pnpm-lock.yaml') }}
+      # The package builds exclude the test program; the test-build workflow
+      # checks it.
       - run: pnpm run build
-      # The test program holds every unit suite, scenario and benchmark; the
-      # package builds exclude them.
-      - name: Type-check the test program
-        if: ${{ !cancelled() }}
-        run: pnpm --filter @automovie/test-runner build
-        env:
-          NODE_OPTIONS: --max-old-space-size=8192
       # ttsc builds its plugins before it checks a type, so a build that
       # fails still saves them; the next push then skips the minutes a
       # plugin build costs.

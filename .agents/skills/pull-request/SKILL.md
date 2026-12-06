@@ -21,7 +21,7 @@ Write pull requests, issues and comments under the [writing rules](../prompting/
 
 Record later fixes and each [self-review](../review/SKILL.md) round in a `COMMENT` review, with findings attached to the lines they concern.
 
-While the current head's `test.yml` runs, prepare and commit the next batch locally. Push only after that run finishes and its full log is available for review.
+While the current head's `test-run.yml` runs, prepare and commit the next batch locally. Push only after that run finishes and its full log is available for review.
 
 ## Merging
 

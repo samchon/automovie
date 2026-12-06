@@ -1,4 +1,4 @@
-name: test
+name: test-run
 on:
   pull_request:
   push:
@@ -13,8 +13,9 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  # The build workflow checks types and lints. This job only runs the tests,
-  # both from esbuild bundles.
+  # The build and test-build workflows check types and lints. This job only
+  # runs the tests, both from esbuild bundles. It keeps the job name `test`,
+  # the check the master ruleset requires.
   test:
     runs-on: ubuntu-latest
     steps:
