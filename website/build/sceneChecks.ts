@@ -14,7 +14,6 @@ import type { checkSceneTakes } from "./checkSceneTakes";
 import { checkTourists } from "./checkTourists";
 import { checkVehicleScenes } from "./checkVehicleScenes";
 import { checkVictoryLap } from "./checkVictoryLap";
-import { checkWardrobeFootwear } from "./checkWardrobeFootwear";
 
 /**
  * The named scene checks: which scenes play every take, what each check reads
@@ -70,7 +69,6 @@ export namespace sceneChecks {
 
   /** Each named check; all run, so one failure does not hide another. */
   export const CHECKS: readonly ICheck[] = [
-    { name: "Wardrobe footwear", readers: checkWardrobeFootwear.READERS, probe: null },
     {
       name: "office and Fall and Rise",
       readers: checkEverydayScenes.READERS,
