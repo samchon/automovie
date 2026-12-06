@@ -1,4 +1,4 @@
-﻿import {
+import {
   AutoMovieEngineMotionSecondary,
   AutoMovieEngineQuaternion,
 } from "@automovie/engine";
