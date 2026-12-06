@@ -1,7 +1,7 @@
 import { AutoMovieRenderThreeKind } from "@automovie/render";
 import { AutoMovieViewerDisplay } from "@automovie/viewer";
 import { TestValidator } from "../../../../test/src/support/TestValidator";
-import assert from "node:assert/strict";
+import { assert } from "../../../../test/src/support/unit";
 import * as THREE from "three";
 
 import { createViewerCameraState } from "../internal/display/createViewerCameraState";
