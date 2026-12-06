@@ -2,7 +2,7 @@ import type { IAutoMovieInspectionLegendEntry } from "@automovie/interface";
 import type * as THREE from "three";
 
 import type { IAutoMovieViewerInspectorScene } from "../../inspector/IAutoMovieViewerInspectorScene";
-import type { IAutoMovieInspectorLive } from "./IAutoMovieInspectorLive";
+import type { IInspectorLive } from "./IInspectorLive";
 import { placeInspectorLabels } from "./placeInspectorLabels";
 
 /**
@@ -35,7 +35,7 @@ interface IReportInspectorLabelsProps {
   /**
    * The mount's live state, whose `labelled` flag this keeps.
    */
-  now: IAutoMovieInspectorLive;
+  now: IInspectorLive;
 
   /**
    * Where the mount reports.

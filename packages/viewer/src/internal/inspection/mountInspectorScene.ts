@@ -4,10 +4,22 @@ import * as THREE from "three";
 import type { AutoMovieViewerInspectorPlayhead } from "../../inspector/AutoMovieViewerInspectorPlayhead";
 import type { IAutoMovieViewerInspectorScene } from "../../inspector/IAutoMovieViewerInspectorScene";
 import type { IAutoMovieViewerInspectorSceneHost } from "../../inspector/IAutoMovieViewerInspectorSceneHost";
-import { AutoMovieInspectorBeauty } from "./AutoMovieInspectorBeauty";
-import { AutoMovieInspectorDiagnosticLog } from "./AutoMovieInspectorDiagnosticLog";
-import { AutoMovieInspectorTransition } from "./AutoMovieInspectorTransition";
-import type { IAutoMovieInspectorLive } from "./IAutoMovieInspectorLive";
+import type { IInspectorBeauty } from "./IInspectorBeauty";
+import { createInspectorBeauty } from "./createInspectorBeauty";
+import { disposeInspectorBeauty } from "./disposeInspectorBeauty";
+import { drawInspectorBeauty } from "./drawInspectorBeauty";
+import type { IInspectorDiagnosticLog } from "./IInspectorDiagnosticLog";
+import { createInspectorDiagnosticLog } from "./createInspectorDiagnosticLog";
+import { disposeInspectorDiagnosticLog } from "./disposeInspectorDiagnosticLog";
+import { observeInspectorDiagnostics } from "./observeInspectorDiagnostics";
+import type { IInspectorTransition } from "./IInspectorTransition";
+import { createInspectorTransition } from "./createInspectorTransition";
+import { disposeInspectorTransition } from "./disposeInspectorTransition";
+import { finishInspectorTransition } from "./finishInspectorTransition";
+import { isInspectorTransitionByShot } from "./isInspectorTransitionByShot";
+import { overInspectorTransition } from "./overInspectorTransition";
+import { placeInspectorTransition } from "./placeInspectorTransition";
+import type { IInspectorLive } from "./IInspectorLive";
 import { assertInspectorRaster } from "./assertInspectorRaster";
 import { changesObservedScene } from "./changesObservedScene";
 import { firstInspectorSecond } from "./firstInspectorSecond";
@@ -51,7 +63,7 @@ export function mountInspectorScene(
    * update the inspection with the second's marks, resolve the view and render.
    * An inspection that changes the scene's materials or layers is lifted around
    * the seek of a subject with `beforeDraw` or `inspectPlaced` and applied again
-   * after them. Beauty pictures draw through `AutoMovieInspectorBeauty`, the
+   * after them. Beauty pictures draw through `drawInspectorBeauty`, the
    * subject's optics and indirect shading as delivery draws one sample. While a
    * seek is pending no other is started, and the next frame seeks the newest
    * second, so a slow subject drops intermediate seconds instead of queueing
@@ -79,7 +91,7 @@ export function mountInspectorScene(
    * observed span. Its witness cubes are drawn under the beauty shade unless
    * `overlay(false)` hid them; hiding them stops no check and no report.
    *
-   * `AutoMovieInspectorTransition` places the subject, the shown shot last, so
+   * `placeInspectorTransition` places the subject, the shown shot last, so
    * diagnostics, marks, camera and inspection pictures follow it as in the draw
    * page; a plain beauty transition paints and holds its other layers first and
    * composites them by their `playbackLayersAt` weights, under the witness cubes
@@ -96,15 +108,15 @@ export function mountInspectorScene(
    * query, and reported through `picks`.
    */
   const { host, playhead, report } = props;
-  const diagnosticLog: AutoMovieInspectorDiagnosticLog =
-    new AutoMovieInspectorDiagnosticLog(report);
+  const diagnosticLog: IInspectorDiagnosticLog =
+    createInspectorDiagnosticLog(report);
   const witnessCubes: ReturnType<
     typeof AutoMovieRenderInspectionOverlay.createDiagnosticOverlay
   > = AutoMovieRenderInspectionOverlay.createDiagnosticOverlay();
   let disposed: boolean = false;
   let witnesses: boolean = true;
   let wanted: IAutoMovieCapturePlanRequest = props.request;
-  let live: IAutoMovieInspectorLive | undefined;
+  let live: IInspectorLive | undefined;
   let reportedTrails = false;
   let reportedPicks: boolean = false;
 
@@ -158,11 +170,10 @@ export function mountInspectorScene(
         compositor,
       }: IAutoMovieViewerInspectorSceneHost.ICreated = host.createRenderer();
       held.push((): void => renderer.dispose());
-      const beauty: AutoMovieInspectorBeauty = new AutoMovieInspectorBeauty();
-      held.push((): void => beauty.dispose());
-      const transition: AutoMovieInspectorTransition =
-        new AutoMovieInspectorTransition();
-      held.push((): void => transition.dispose());
+      const beauty: IInspectorBeauty = createInspectorBeauty();
+      held.push((): void => disposeInspectorBeauty(beauty));
+      const transition: IInspectorTransition = createInspectorTransition();
+      held.push((): void => disposeInspectorTransition(transition));
 
       // The newest request, or the one that asks for nothing when the scene refuses it.
       let applied: IAutoMovieCapturePlanRequest =
@@ -232,7 +243,7 @@ export function mountInspectorScene(
    * changed, schedule the next.
    */
   function frame(nowMs: number): void {
-    const now: IAutoMovieInspectorLive | undefined = live;
+    const now: IInspectorLive | undefined = live;
     if (disposed || now === undefined) return;
     now.frame = undefined;
     const wall: number =
@@ -254,7 +265,7 @@ export function mountInspectorScene(
    * drawing while a placement is pending.
    */
   function draw(
-    now: IAutoMovieInspectorLive,
+    now: IInspectorLive,
     snapshot: AutoMovieViewerInspectorPlayhead.ISnapshot,
   ): void {
     now.dirty = false;
@@ -306,7 +317,7 @@ export function mountInspectorScene(
             );
       if (bindingTrails && !current()) return [];
       // This last placement restores the actual playhead pose and any transition.
-      await now.transition.place({
+      await placeInspectorTransition(now.transition, {
         name: props.name,
         instance: now.instance,
         request: bindingTrails ? request.inspection : now.applied.inspection,
@@ -330,7 +341,7 @@ export function mountInspectorScene(
    * view.
    */
   function paint(
-    now: IAutoMovieInspectorLive,
+    now: IInspectorLive,
     snapshot: AutoMovieViewerInspectorPlayhead.ISnapshot,
     traced?: IMountInspectorScenePaintTraced,
   ): void {
@@ -342,7 +353,7 @@ export function mountInspectorScene(
           snapshot.seconds,
           "viewer",
           undefined,
-          now.transition.byShot,
+          isInspectorTransitionByShot(now.transition),
         );
       // The subject's render-target work, such as surface feeds, runs once on the placed scene's own materials before any shade applies, as the draw host runs it; only a WebGL renderer has render targets.
       if (now.compositor !== null)
@@ -392,14 +403,14 @@ export function mountInspectorScene(
         return beauty(now, camera, snapshot.seconds);
       }
       // A composited transition takes its witness cubes over the composite, at full strength.
-      const composited: boolean = shaded && now.transition.finish(shown);
+      const composited: boolean = shaded && finishInspectorTransition(now.transition, shown);
       const diagnosticLegend: ReturnType<typeof witnessCubes.render> =
         witnessCubes.render({
-          scene: composited ? now.transition.overlay : instance.scene,
+          scene: composited ? now.transition.displays.overlay : instance.scene,
           diagnostics: witnesses && shaded ? diagnostics : undefined,
           render: (): void => {
             // The beauty shade shows the delivered picture: the subject's optics, through the stage delivery draws with.
-            if (composited) now.transition.over(camera);
+            if (composited) overInspectorTransition(now.transition, camera);
             else if (shaded) shown();
             else now.renderer.render(instance.scene, camera);
           },
@@ -408,7 +419,7 @@ export function mountInspectorScene(
           stroke: now.applied.inspection.stroke,
         });
       if (diagnostics !== undefined) {
-        diagnosticLog.observe(diagnostics, snapshot);
+        observeInspectorDiagnostics(diagnosticLog, diagnostics, snapshot);
         report.diagnostics?.(diagnostics);
       }
       reportInspectorLabels({
@@ -436,7 +447,7 @@ export function mountInspectorScene(
    * The applied view's camera at a placed second.
    */
   function filmCamera(
-    now: IAutoMovieInspectorLive,
+    now: IInspectorLive,
     seconds: number,
     resolveView: typeof AutoMovieRenderInspectionCamera.resolveView =
       now.resolveView,
@@ -455,11 +466,11 @@ export function mountInspectorScene(
    * one sample with.
    */
   function beauty(
-    now: IAutoMovieInspectorLive,
+    now: IInspectorLive,
     camera: THREE.Camera,
     seconds: number,
   ): void {
-    now.beauty.draw({
+    drawInspectorBeauty(now.beauty, {
       renderer: now.renderer,
       instance: now.instance,
       camera,
@@ -481,7 +492,7 @@ export function mountInspectorScene(
    * empty list.
    */
   function pickPoints(
-    now: IAutoMovieInspectorLive,
+    now: IInspectorLive,
     snapshot: AutoMovieViewerInspectorPlayhead.ISnapshot,
     camera: THREE.Camera,
     trailMarks:
@@ -522,7 +533,7 @@ export function mountInspectorScene(
    * it.
    */
   function fail(
-    now: IAutoMovieInspectorLive,
+    now: IInspectorLive,
     snapshot: AutoMovieViewerInspectorPlayhead.ISnapshot,
     error: unknown,
   ): void {
@@ -540,7 +551,7 @@ export function mountInspectorScene(
    * force and report the refusal.
    */
   function installInspection(
-    now: IAutoMovieInspectorLive,
+    now: IInspectorLive,
     request: IAutoMovieCapturePlanRequest,
     seconds: number,
     trailMarks?: ReturnType<typeof AutoMovieRenderInspection.markTrails>,
@@ -576,7 +587,7 @@ export function mountInspectorScene(
       if (disposed || request === wanted) return;
       const previous: IAutoMovieCapturePlanRequest = wanted;
       wanted = request;
-      const now: IAutoMovieInspectorLive | undefined = live;
+      const now: IInspectorLive | undefined = live;
       if (now === undefined) return;
 
       let nextSecond: number;
@@ -634,7 +645,7 @@ export function mountInspectorScene(
     dispose: (): void => {
       if (disposed) return;
       disposed = true;
-      const now: IAutoMovieInspectorLive | undefined = live;
+      const now: IInspectorLive | undefined = live;
       live = undefined;
       if (now === undefined) return;
       releaseInspectorSteps([
@@ -644,11 +655,11 @@ export function mountInspectorScene(
           now.frame = undefined;
         },
         (): void => now.inspection.restore(),
-        (): void => now.transition.dispose(),
-        (): void => now.beauty.dispose(),
+        (): void => disposeInspectorTransition(now.transition),
+        (): void => disposeInspectorBeauty(now.beauty),
         (): void => now.renderer.dispose(),
         (): void => now.instance.dispose(),
-        (): void => diagnosticLog.dispose(),
+        (): void => disposeInspectorDiagnosticLog(diagnosticLog),
         (): void => witnessCubes.dispose(),
       ]);
     },

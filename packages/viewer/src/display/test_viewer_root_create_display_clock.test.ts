@@ -1,7 +1,7 @@
 import { AutoMovieViewerDisplay } from "@automovie/viewer";
 import { TestValidator } from "../../../../test/src/support/TestValidator";
 
-import { nclose } from "../../../../test/src/features/internal/predicates";
+import { nclose } from "../../../../test/src/support/numeric/nclose";
 
 /**
  * Completed time follows a real synchronous producer, rather than an idle RAF.

@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 import { AutoMovieRenderDraw } from "@automovie/render";
 
-import type { IAutoMovieInspectorLive } from "./IAutoMovieInspectorLive";
+import type { IInspectorLive } from "./IInspectorLive";
 import { inspectInspectorRequest } from "./inspectInspectorRequest";
 
 /**
@@ -60,7 +60,7 @@ interface IInstallInspectorRequestProps {
   /**
    * The mount's live state, whose inspection this replaces.
    */
-  now: IAutoMovieInspectorLive;
+  now: IInspectorLive;
 
   /**
    * The request to install.

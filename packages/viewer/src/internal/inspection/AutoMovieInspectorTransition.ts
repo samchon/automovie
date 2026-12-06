@@ -32,7 +32,7 @@ import type * as THREE from "three";
  * other picture is painted by the mount as before and `finish` does nothing.
  *
  * The Viewer paints one sample of each layer with the film's indirect shading,
- * through `AutoMovieInspectorBeauty`, as it does outside transitions, so a
+ * through `drawInspectorBeauty`, as it does outside transitions, so a
  * subject whose optics set `samples` differs from delivery by its shutter and
  * lens, not by its transitions.
  */

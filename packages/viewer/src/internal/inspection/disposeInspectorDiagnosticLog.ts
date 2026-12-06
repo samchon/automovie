@@ -1,0 +1,16 @@
+import type { IInspectorDiagnosticLog } from "./IInspectorDiagnosticLog";
+import { completeInspectorDiagnosticEpisode } from "./completeInspectorDiagnosticEpisode";
+
+/**
+ * Report a diagnostic log's outstanding measured spans when the mount ends and
+ * release all retained state.
+ */
+export function disposeInspectorDiagnosticLog(
+  log: IInspectorDiagnosticLog,
+): void {
+  for (const episode of log.active.values())
+    completeInspectorDiagnosticEpisode(log.report, episode);
+  log.active.clear();
+  log.recent.length = 0;
+  log.previous = undefined;
+}

@@ -1,0 +1,69 @@
+import type { IAutoMoviePlaybackLayer } from "@automovie/interface";
+import type {
+  AutoMovieRenderDraw,
+  AutoMovieRenderTransitionDisplays,
+} from "@automovie/render";
+import type * as THREE from "three";
+
+/**
+ * The inspector's placement of a subject at a painted second and its half of a
+ * film picture inside a transition, so the Viewer paints the frame and keeps
+ * the records the draw page delivers and captures at the same second.
+ *
+ * `placeInspectorTransition` plans the second by
+ * `AutoMovieRenderDraw.planPicture` and places the shot the picture shows most
+ * of last, by `seekShot` when it is a transition's outgoing shot and by `seek`
+ * otherwise, so the mount's diagnostics, marks, camera and every non-film
+ * picture follow that shot. For a plain `beauty` request on a WebGL
+ * compositor, the condition under which the draw page composites, it first
+ * places, paints and holds every other layer of positive weight on its own
+ * entry's clock, the outgoing shot in slot 0 and the live entry in slot 1,
+ * running the subject's `beforeDraw` after each placement. A layer of weight 0
+ * is neither painted nor held; when it is the shown layer, it is still placed
+ * for the frame's records. `finishInspectorTransition`, in the mount's paint
+ * after the shown layer's records, paints the shown layer when it has weight,
+ * holds it, and composites the held layers by their weights through
+ * `AutoMovieRenderTransitionDisplays`; a picture none of whose layers has
+ * weight, a fade's midpoint, is the cleared canvas. The witness cubes then go
+ * to `displays.overlay` and `overInspectorTransition` draws them over the
+ * composite at full strength. Any other picture is painted by the mount as
+ * before and `finishInspectorTransition` does nothing.
+ *
+ * The Viewer paints one sample of each layer with the film's indirect shading,
+ * through `drawInspectorBeauty`, as it does outside transitions, so a subject
+ * whose optics set `samples` differs from delivery by its shutter and lens, not
+ * by its transitions.
+ */
+export interface IInspectorTransition {
+  /**
+   * The held layers of the planned picture and its overlay, the scene a
+   * composited picture's witness cubes are attached to.
+   */
+  readonly displays: Pick<
+    AutoMovieRenderTransitionDisplays,
+    "overlay" | "hold" | "composite" | "over" | "dispose"
+  >;
+
+  /**
+   * The transition picture's drawn layers, slots and weights from
+   * `AutoMovieRenderDraw.composeLayers`, or null outside a composited
+   * transition.
+   */
+  composition: AutoMovieRenderDraw.ILayerComposition | null;
+
+  /**
+   * The shown layer of the planned second, or null outside a transition.
+   */
+  shown: IAutoMoviePlaybackLayer | null;
+
+  /**
+   * The compositor of the picture being painted, or null.
+   */
+  compositor: THREE.WebGLRenderer | null;
+
+  /**
+   * Whether the transition was disposed, after which nothing is painted or
+   * held.
+   */
+  disposed: boolean;
+}

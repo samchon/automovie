@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import * as THREE from "three";
 
 import { createViewerCameraState } from "../internal/display/createViewerCameraState";
-import { nclose } from "../../../../test/src/features/internal/predicates";
+import { nclose } from "../../../../test/src/support/numeric/nclose";
 
 /**
  * Native camera transfer preserves film/view-offset lenses and transforms,

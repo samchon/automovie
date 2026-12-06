@@ -8,14 +8,14 @@ import type * as THREE from "three";
 
 import type { AutoMovieViewerInspectorPlayhead } from "../../inspector/AutoMovieViewerInspectorPlayhead";
 import type { IAutoMovieViewerInspectorSceneHost } from "../../inspector/IAutoMovieViewerInspectorSceneHost";
-import type { AutoMovieInspectorBeauty } from "./AutoMovieInspectorBeauty";
-import type { AutoMovieInspectorTransition } from "./AutoMovieInspectorTransition";
+import type { IInspectorBeauty } from "./IInspectorBeauty";
+import type { IInspectorTransition } from "./IInspectorTransition";
 
 /**
  * What an inspector mount holds once its subject is ready: the subject and the
  * resources drawn with, the inspection in force, and the frame loop's state.
  */
-export interface IAutoMovieInspectorLive {
+export interface IInspectorLive {
   /**
    * The created subject.
    */
@@ -34,12 +34,12 @@ export interface IAutoMovieInspectorLive {
   /**
    * The beauty picture's film stages.
    */
-  beauty: AutoMovieInspectorBeauty;
+  beauty: IInspectorBeauty;
 
   /**
    * A transition's held outgoing shot.
    */
-  transition: AutoMovieInspectorTransition;
+  transition: IInspectorTransition;
 
   /** The camera for the shown picture and its inspection. */
   resolveView: typeof AutoMovieRenderInspectionCamera.resolveView;

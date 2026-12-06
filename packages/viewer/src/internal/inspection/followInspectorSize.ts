@@ -1,5 +1,5 @@
 import type { IAutoMovieViewerInspectorSceneHost } from "../../inspector/IAutoMovieViewerInspectorSceneHost";
-import type { IAutoMovieInspectorLive } from "./IAutoMovieInspectorLive";
+import type { IInspectorLive } from "./IInspectorLive";
 
 /**
  * Follow the host's drawing size: when every side and the pixel ratio are
@@ -9,7 +9,7 @@ import type { IAutoMovieInspectorLive } from "./IAutoMovieInspectorLive";
  * Returns: Whether the size can be drawn at.
  */
 export function followInspectorSize(
-  now: IAutoMovieInspectorLive,
+  now: IInspectorLive,
   size: IAutoMovieViewerInspectorSceneHost.ISize,
 ): boolean {
   const drawable: boolean = [size.width, size.height, size.pixelRatio].every(

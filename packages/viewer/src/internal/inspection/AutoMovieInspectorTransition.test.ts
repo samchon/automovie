@@ -1,6 +1,6 @@
 import type * as THREE from "three";
 
-import { createRecordedFilmSubject } from "../../../../../test/src/features/internal/createRecordedFilmSubject";
+import { createRecordedFilmSubject } from "../../../../../test/src/support/render/createRecordedFilmSubject";
 import { assert, describe, test } from "../../../../../test/src/support/unit";
 
 import { AutoMovieInspectorTransition } from "./AutoMovieInspectorTransition";

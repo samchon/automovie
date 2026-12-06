@@ -1,0 +1,154 @@
+import type { IAutoMovieInspectionDiagnostics } from "@automovie/interface";
+
+import { assert, describe, test } from "../../../../../test/src/support/unit.ts";
+import type { IAutoMovieViewerInspectorScene } from "../../inspector/IAutoMovieViewerInspectorScene";
+import type { IInspectorDiagnosticLog } from "./IInspectorDiagnosticLog";
+import { createInspectorDiagnosticLog } from "./createInspectorDiagnosticLog";
+import { observeInspectorDiagnostics } from "./observeInspectorDiagnostics";
+
+describe("observeInspectorDiagnostics", (): void => {
+  const still = { playing: false, jump: 0 };
+
+  function finding(
+    rank: number,
+    patch: Partial<IAutoMovieInspectionDiagnostics.IFinding> = {},
+  ): IAutoMovieInspectionDiagnostics.IFinding {
+    return {
+      check: "contact",
+      key: "hand",
+      code: "penetration",
+      paths: ["hero/hand"],
+      category: "error",
+      confidence: "confirmed",
+      message: "The hand enters the table.",
+      witness: { rank },
+      ...patch,
+    };
+  }
+
+  function packet(
+    time: IAutoMovieInspectionDiagnostics.ITime,
+    findings: readonly IAutoMovieInspectionDiagnostics.IFinding[],
+    covered: boolean = true,
+  ): IAutoMovieInspectionDiagnostics {
+    return {
+      scope: "film",
+      time,
+      findings,
+      coverage: covered
+        ? [{ check: "contact", key: "hand", required: true, success: true }]
+        : [],
+    };
+  }
+
+  function logged(): {
+    log: IInspectorDiagnosticLog;
+    incidents: IAutoMovieViewerInspectorScene.IIncident[];
+  } {
+    const incidents: IAutoMovieViewerInspectorScene.IIncident[] = [];
+    return {
+      incidents,
+      log: createInspectorDiagnosticLog({
+        diagnosticIncident: (entry) => incidents.push(entry),
+      }),
+    };
+  }
+
+  test("reports only confirmed errors when first seen", (): void => {
+    const { log, incidents } = logged();
+    const time = { filmTime: 1, outputFrame: 30 };
+    observeInspectorDiagnostics(
+      log,
+      packet(time, [
+        finding(1, { confidence: "candidate", key: "foot" }),
+        finding(1, { category: "warning", key: "knee" }),
+        finding(1),
+      ]),
+      still,
+    );
+    assert.deepEqual(incidents, [
+      { kind: "first", observation: { time, finding: finding(1) } },
+    ]);
+    assert.deepEqual([...log.active.keys()], [
+      JSON.stringify(["film", "contact", "hand", "penetration", ["hero/hand"]]),
+    ]);
+  });
+
+  test("ignores a repeat of the previous sample's scope and second", (): void => {
+    const { log, incidents } = logged();
+    observeInspectorDiagnostics(log, packet({ filmTime: 1, outputFrame: 30 }, []), still);
+    observeInspectorDiagnostics(log, packet({ filmTime: 1, outputFrame: 30 }, [finding(1)]), still);
+    assert.deepEqual(incidents, []);
+    assert.equal(log.active.size, 0);
+  });
+
+  test("joins neighboring checked frames and reports the closed span with its worst witness", (): void => {
+    const { log, incidents } = logged();
+    const times = [
+      { filmTime: 1, outputFrame: 30 },
+      { filmTime: 31 / 30, outputFrame: 31 },
+      { filmTime: 32 / 30, outputFrame: 32 },
+    ];
+    observeInspectorDiagnostics(log, packet(times[0]!, [finding(1)]), still);
+    observeInspectorDiagnostics(log, packet(times[1]!, [finding(5)]), still);
+    observeInspectorDiagnostics(log, packet(times[2]!, [finding(3)]), still);
+    assert.equal(incidents.length, 1);
+    observeInspectorDiagnostics(log, packet({ filmTime: 33 / 30, outputFrame: 33 }, []), still);
+    assert.deepEqual(incidents[1], {
+      kind: "episode",
+      basis: "frames",
+      episode: {
+        scope: "film",
+        first: { time: times[0], finding: finding(1) },
+        worst: { time: times[1], finding: finding(5) },
+        last: times[2],
+        samples: 3,
+      },
+      firstSample: times[0],
+    });
+    assert.equal(log.active.size, 0);
+  });
+
+  test("restarts an unchecked run without reporting it again", (): void => {
+    const { log, incidents } = logged();
+    observeInspectorDiagnostics(log, packet({ filmTime: 1, outputFrame: 30 }, [finding(1)], false), still);
+    observeInspectorDiagnostics(log, packet({ filmTime: 31 / 30, outputFrame: 31 }, [finding(1)], false), still);
+    assert.equal(incidents.length, 1);
+    assert.equal([...log.active.values()][0]!.samples, 1);
+  });
+
+  test("reports a finding again on an unlinked paused visit but not on replay", (): void => {
+    const { log, incidents } = logged();
+    observeInspectorDiagnostics(log, packet({ filmTime: 1, outputFrame: 30 }, [finding(1)]), still);
+    observeInspectorDiagnostics(log, packet({ filmTime: 2, outputFrame: 60 }, [finding(1)]), still);
+    assert.equal(incidents.length, 2);
+    observeInspectorDiagnostics(log, packet({ filmTime: 0, outputFrame: 0 }, []), still);
+    observeInspectorDiagnostics(log, packet({ filmTime: 1, outputFrame: 30 }, [finding(1)]), still);
+    assert.equal(incidents.length, 2);
+  });
+
+  test("links playback samples by the playhead's jump", (): void => {
+    const { log, incidents } = logged();
+    const playing = { playing: true, jump: 1 };
+    observeInspectorDiagnostics(log, packet({ filmTime: 1 }, [finding(1)]), playing);
+    observeInspectorDiagnostics(log, packet({ filmTime: 1.5 }, [finding(2)]), playing);
+    observeInspectorDiagnostics(log, packet({ filmTime: 2 }, [finding(1)]), { playing: true, jump: 2 });
+    assert.deepEqual(
+      incidents.map((incident) => incident.kind),
+      ["first", "episode"],
+    );
+    const closed = incidents[1]!;
+    assert.ok(closed.kind === "episode");
+    assert.equal(closed.basis, "playback");
+    assert.equal(closed.episode.samples, 2);
+    assert.equal(log.active.size, 1);
+  });
+
+  test("keeps no state while the report takes no incidents", (): void => {
+    const log: IInspectorDiagnosticLog = createInspectorDiagnosticLog({});
+    observeInspectorDiagnostics(log, packet({ filmTime: 1, outputFrame: 30 }, [finding(1)]), still);
+    assert.equal(log.active.size, 0);
+    assert.equal(log.recent.length, 0);
+    assert.equal(log.previous, undefined);
+  });
+});

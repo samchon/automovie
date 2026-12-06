@@ -15,10 +15,10 @@ import {
 } from "@automovie/viewer";
 import * as THREE from "three";
 
-import { createRecordedFilmSubject } from "../../../../../test/src/features/internal/createRecordedFilmSubject";
-import { filmResponseRendererFields } from "../../../../../test/src/features/internal/filmResponseRendererFields";
-import { InspectorMountRecording } from "../../../../../test/src/features/internal/InspectorMountRecording";
-import { nrows } from "../../../../../test/src/features/internal/nrows";
+import { createRecordedFilmSubject } from "../../../../../test/src/support/render/createRecordedFilmSubject";
+import { filmResponseRendererFields } from "../../../../../test/src/support/viewer/filmResponseRendererFields";
+import { InspectorMountRecording } from "../../../../../test/src/support/viewer/InspectorMountRecording";
+import { nrows } from "../../../../../test/src/support/render/nrows";
 import { nclose } from "../../../../../test/src/support/numeric/nclose";
 import { assert, describe, test } from "../../../../../test/src/support/unit";
 

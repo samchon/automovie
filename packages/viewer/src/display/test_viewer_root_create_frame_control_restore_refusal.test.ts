@@ -3,7 +3,7 @@ import { TestValidator } from "../../../../test/src/support/TestValidator";
 import assert from "node:assert/strict";
 import * as THREE from "three";
 
-import { nclose } from "../../../../test/src/features/internal/predicates";
+import { nclose } from "../../../../test/src/support/numeric/nclose";
 
 /**
  * A failed original restore preserves borrowed camera and mount base.
