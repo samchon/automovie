@@ -15,7 +15,7 @@ describe("renderDrawnVideo", (): void => {
     durationSeconds: 0.5,
     fps: 4,
     width: 2,
-    height: 1,
+    height: 2,
     views: ["film"],
     drawables: [],
     marks: [],
@@ -63,8 +63,11 @@ describe("renderDrawnVideo", (): void => {
               pass: "beauty",
               picture: {
                 width: 2,
-                height: 1,
-                pixels: new Uint8ClampedArray([255, 0, 0, 128, 0, 0, 255, 255]),
+                height: 2,
+                pixels: new Uint8ClampedArray([
+                  255, 0, 0, 128, 0, 0, 255, 255,
+                  0, 255, 0, 255, 255, 255, 0, 128,
+                ]),
               },
             },
           ];

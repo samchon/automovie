@@ -15,13 +15,16 @@ describe("expressionChannelWeights", (): void => {
   });
 
   test("lets an authored blendshape replace a preset channel with its clamped weight", (): void => {
-    const expression = {
+    const expression: IAutoMovieExpression = {
       preset: "happy",
       intensity: 1,
-      blendshapes: [{ channel: "happy", weight: 0.25 }, { channel: "custom", weight: -1 }],
-    } as unknown as IAutoMovieExpression;
-    const weights = expressionChannelWeights(expression);
-    assert.equal(weights.get("happy"), 0.25);
-    assert.equal(weights.get("custom"), 0);
+      blendshapes: [
+        { channel: "mouthSmileLeft", weight: 0.25 },
+        { channel: "jawOpen", weight: -1 },
+      ],
+    };
+    const weights: Map<string, number> = expressionChannelWeights(expression);
+    assert.equal(weights.get("mouthSmileLeft"), 0.25);
+    assert.equal(weights.get("jawOpen"), 0);
   });
 });

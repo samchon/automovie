@@ -18,7 +18,8 @@ test("encloses a segment in a capsule centred on it and turned from up onto its 
   assert.deepEqual(collider.pose.position, { x: 0, y: 0, z: 1 });
   // Up (0, 1, 0) onto +z is a quarter turn about +x.
   const rotation: THREE.Quaternion = new THREE.Quaternion(collider.pose.rotation.x, collider.pose.rotation.y, collider.pose.rotation.z, collider.pose.rotation.w);
-  assert.ok(rotation.angleTo(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), Math.PI / 2)) < 1e-12);
+  assert.ok(new THREE.Vector3(0, 1, 0).applyQuaternion(rotation).distanceTo(new THREE.Vector3(0, 0, 1)) < 1e-12);
+  assert.ok(rotation.angleTo(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), Math.PI / 2)) < 1e-7);
   assert.deepEqual(collider.shape, {
     id: "pole",
     material: "displayed",

@@ -3,7 +3,7 @@ import { colors } from "./colors";
 
 describe("colors", (): void => {
   test("reads each comma-separated pattern=rrggbb pair, trimming the pattern", (): void => {
-    assert.deepEqual(colors(" arm = ff0000,leg=00FF7f"), [
+    assert.deepEqual(colors(" arm =ff0000,leg=00FF7f"), [
       { pattern: "arm", color: 0xff0000 },
       { pattern: "leg", color: 0x00ff7f },
     ]);

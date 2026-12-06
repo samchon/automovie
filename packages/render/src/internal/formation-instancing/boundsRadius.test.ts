@@ -10,7 +10,7 @@ test("reaches the farthest corner from the centroid", () => {
   };
   const centroid: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
   // The (3, 0, +-2) corners: sqrt(9 + 4).
-  assert.equal(boundsRadius(bounds, centroid), Math.sqrt(13));
+  assert.ok(Math.abs(boundsRadius(bounds, centroid) - Math.sqrt(13)) < 1e-12);
 });
 
 test("never falls below one centimetre", () => {

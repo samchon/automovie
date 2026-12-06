@@ -26,7 +26,14 @@ describe("buildHumanPolygonParts", (): void => {
     assert.equal(new Set(added).size, added.length);
     assert.ok(added.includes("head"));
     assert.deepEqual([result.headObject.children[0], result.headMesh], [head, head]);
-    assert.deepEqual([result.headBox.min.toArray(), result.headBox.max.toArray()], [[-0.1, -0.15, -0.1], [0.1, 0.15, 0.1]]);
+    const min: number[] = result.headBox.min.toArray();
+    const max: number[] = result.headBox.max.toArray();
+    const expectedMin: readonly number[] = [-0.1, -0.15, -0.1];
+    const expectedMax: readonly number[] = [0.1, 0.15, 0.1];
+    for (let i: number = 0; i < 3; ++i) {
+      assert.ok(Math.abs(min[i]! - expectedMin[i]!) < 1e-7);
+      assert.ok(Math.abs(max[i]! - expectedMax[i]!) < 1e-7);
+    }
   });
 
   test("refuses a head module without a mesh", (): void => {

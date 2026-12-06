@@ -4,8 +4,18 @@ import { assert, describe, test } from "../../../../../tooling/test-runner/src/s
 import type { IAutoMovieRenderSelectPlacedChecksCustody } from "../../scene/IAutoMovieRenderSelectPlacedChecksCustody";
 import { holderOf } from "./holderOf";
 
-function custody(prop: THREE.Object3D, holders: Record<string, THREE.Object3D>): IAutoMovieRenderSelectPlacedChecksCustody {
-  return { prop, holders } as unknown as IAutoMovieRenderSelectPlacedChecksCustody;
+function custody(
+  prop: THREE.Object3D,
+  holders: Record<string, THREE.Object3D>,
+): IAutoMovieRenderSelectPlacedChecksCustody {
+  return {
+    key: "custody:prop",
+    required: true,
+    path: "custody/prop",
+    prop,
+    holders,
+    schedule: [],
+  };
 }
 
 describe("holderOf", (): void => {

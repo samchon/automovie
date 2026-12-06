@@ -7,7 +7,7 @@ describe("escapeConcatEntry", (): void => {
   });
 
   test("closes the quote, emits an escaped quote and reopens it for each apostrophe", (): void => {
-    assert.equal(escapeConcatEntry("it's.mp4"), "it'\''s.mp4");
-    assert.equal(escapeConcatEntry("''"), "'\'''\''");
+    assert.equal(escapeConcatEntry("it's.mp4"), "it'\\''s.mp4");
+    assert.equal(escapeConcatEntry("''"), "'\\'''\\''");
   });
 });
