@@ -7,11 +7,11 @@ import type {
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
+import { hashFile } from "../file/hashFile";
 import { withProductionImports } from "../production/imports/withProductionImports";
 import type { IAutoMovieCliMotionTakeSource } from "../../motionTake/IAutoMovieCliMotionTakeSource";
 import { assertMotionTakeBindings } from "./assertMotionTakeBindings";
 import { collectMotionTakeFiles } from "./collectMotionTakeFiles";
-import { hashMotionTakeFile } from "./hashMotionTakeFile";
 import { readMotionTakeInstalledLock } from "./readMotionTakeInstalledLock";
 import { readMotionTakePackageVersion } from "./readMotionTakePackageVersion";
 import { resolveMotionTakePath } from "./resolveMotionTakePath";
@@ -27,7 +27,7 @@ import { resolveMotionTakePath } from "./resolveMotionTakePath";
 export async function readMotionTakeSource(
   root: string,
   module: string,
-  saved?: IAutoMovieMotionTake,
+  saved?: Pick<IAutoMovieMotionTake, "source" | "provenance">,
 ): Promise<{
   recipe: IAutoMovieCliMotionTakeSource;
   provenance: IAutoMovieMotionTakeProvenance;
@@ -147,7 +147,7 @@ export async function readMotionTakeSource(
   ].sort(AutoMovieEngineText.compareCodeUnits)) {
     const sha256: string =
       measured.get(path) ??
-      (await hashMotionTakeFile(
+      (await hashFile(
         await resolveMotionTakePath(root, path, "read"),
       ));
     files.push({ path, sha256 });
