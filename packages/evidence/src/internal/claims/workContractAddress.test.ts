@@ -1,6 +1,4 @@
-import assert from "node:assert/strict";
-import { test } from "node:test";
-
+import { assert, test } from "../../../../../test/src/support/unit";
 import { workContractAddress } from "./workContractAddress";
 
 test("canonicalizes a Windows separator before classifying an exact address", (): void => {

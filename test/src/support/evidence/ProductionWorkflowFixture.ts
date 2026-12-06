@@ -33,6 +33,31 @@ export class ProductionWorkflowFixture {
     fs.writeFileSync(target, text, "utf8");
   }
 
+  /** Creates a directory relative to a fixture root. */
+  public static mkdir(root: string, relative: string): void {
+    fs.mkdirSync(path.join(root, relative), { recursive: true });
+  }
+
+  /** Resolves segments relative to a fixture root. */
+  public static join(root: string, ...segments: string[]): string {
+    return path.join(root, ...segments);
+  }
+
+  /** Removes a temporary fixture root created by `create`. */
+  public static remove(root: string): void {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+
+  /** Runs a synchronous callback against a temporary fixture root and removes it afterwards. */
+  public static withRoot<T>(fn: (root: string) => T): T {
+    const root: string = ProductionWorkflowFixture.create();
+    try {
+      return fn(root);
+    } finally {
+      ProductionWorkflowFixture.remove(root);
+    }
+  }
+
   /** Returns disabled narrative options; tests explicitly open their own stages. */
   public static props(
     root: string,

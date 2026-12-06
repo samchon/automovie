@@ -1,12 +1,8 @@
 import type { IEvidenceClaim } from "@wrtnlabs/evidence";
-import assert from "node:assert/strict";
-import { describe, test } from "node:test";
 
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { createPackageChecklistClaim } from "./createPackageChecklistClaim";
 import type { IPackageChecklistClaimProps } from "./IPackageChecklistClaimProps";
-import { verifyWorkContractAddresses } from "./verifyWorkContractAddresses.test";
-
-void test("preserves exact work contract addresses through both claim factories", verifyWorkContractAddresses);
 
 describe("createPackageChecklistClaim", (): void => {
   function claim(
@@ -38,13 +34,23 @@ describe("createPackageChecklistClaim", (): void => {
   });
 
   test("refuses a nonexact or repeated address, an obligation, and the discovery carrier", (): void => {
-    assert.throws(() => claim("work/principles/*.md"), /exact work/);
+    for (const suffix of [
+      "/rule.md",
+      "./rule.md",
+      "a/../rule.md",
+      "a/*.md",
+      "a/[1].md",
+      "a/rule.md#scope",
+      "a/SkiLL.md",
+      "readme.txt",
+    ])
+      assert.throws(() => claim(`work/principles/${suffix}`), /exact work/u);
     assert.throws(
       () => claim(["work/principles/rule.md", "work\\principles\\rule.md"]),
-      /same work document twice/,
+      /same work document twice/u,
     );
-    assert.throws(() => claim("work/obligations/duty.md"), /once per duty/);
-    assert.throws(() => claim("work/discovery/results.md"), /built-in discovery/);
+    assert.throws(() => claim("work/obligations/duty.md"), /once per duty/u);
+    assert.throws(() => claim("work/discovery/results.md"), /built-in discovery/u);
   });
 
   test("keeps selected checklists in declaration order and attaches one checklist per host unit", (): void => {
@@ -71,7 +77,11 @@ describe("createPackageChecklistClaim", (): void => {
     const role: IEvidenceClaim = claim("work/targets/scene.md", {
       symbol: "file", checklist: false, stage: "disabled",
     });
+    const completedRole: IEvidenceClaim = claim("work/targets/scene.md", {
+      symbol: "file", checklist: false, stage: "complete",
+    });
     assert.equal(role.disabled, true);
+    assert.deepEqual(completedRole, role);
     assert.equal(role.symbol, "file");
     assert.deepEqual(role.evidenceFiles, ["docs/evidence/construction/files/screenplay/**/*.md"]);
     assert.deepEqual(role.reference, [{

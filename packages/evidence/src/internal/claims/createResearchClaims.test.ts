@@ -1,6 +1,4 @@
-import assert from "node:assert/strict";
-import { test } from "node:test";
-
+import { assert, test } from "../../../../../test/src/support/unit";
 import { createResearchClaims } from "./createResearchClaims";
 
 test("omits the index and selects detached study evidence against shared principles", (): void => {

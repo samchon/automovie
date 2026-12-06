@@ -1,7 +1,6 @@
 import type { IEvidenceClaim } from "@wrtnlabs/evidence";
-import assert from "node:assert/strict";
-import { test } from "node:test";
 
+import { assert, test } from "../../../../../test/src/support/unit";
 import { createEngineeringClaims } from "./createEngineeringClaims";
 
 test("selects type, function and test checklists from the default skills tree", (): void => {

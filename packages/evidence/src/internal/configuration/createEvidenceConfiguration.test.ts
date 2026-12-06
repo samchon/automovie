@@ -1,9 +1,119 @@
-import assert from "node:assert/strict";
-import { describe, test } from "node:test";
+import type { IEvidenceClaim, IEvidenceConfig } from "@wrtnlabs/evidence";
 
+import { ProductionWorkflowFixture } from "../../../../../test/src/support/evidence/ProductionWorkflowFixture";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { createEvidenceConfiguration } from "./createEvidenceConfiguration";
 
 describe("createEvidenceConfiguration", (): void => {
+  function createProductionRoot(mode: "long" | "short"): string {
+    const root: string = ProductionWorkflowFixture.create();
+    ProductionWorkflowFixture.write(
+      root,
+      "docs/contracts/work/discovery/results.md",
+      "# Results\n",
+    );
+    ProductionWorkflowFixture.write(
+      root,
+      "docs/instructions/001-tone.md",
+      "# Tone\n\n## Voice {#voice}\n",
+    );
+    ProductionWorkflowFixture.write(root, "docs/research/index.md", "# Research\n");
+    ProductionWorkflowFixture.write(
+      root,
+      "docs/research/001-study.md",
+      "# Study\n\n## Finding {#finding}\n",
+    );
+    ProductionWorkflowFixture.write(
+      root,
+      ".agents/skills/contracts/story/principles/review.md",
+      "# Review\n\n## Check {#check}\n",
+    );
+    ProductionWorkflowFixture.write(
+      root,
+      ".agents/skills/contracts/story/obligations/review.md",
+      "# Review obligations\n\n## Verdict {#verdict}\n",
+    );
+    ProductionWorkflowFixture.write(
+      root,
+      ".agents/skills/contracts/story/principles/index.md",
+      "# Index\n\n## Part {#part}\n",
+    );
+    ProductionWorkflowFixture.write(
+      root,
+      ".agents/skills/contracts/story/obligations/index.md",
+      "# Index obligations\n\n## Order {#order}\n",
+    );
+    if (mode === "short") {
+      ProductionWorkflowFixture.write(
+        root,
+        "docs/body/brief/sets/room.md",
+        "# Room\n\n## Table {#table}\n",
+      );
+      ProductionWorkflowFixture.write(
+        root,
+        "docs/body/screenplay/film/001-open.md",
+        "# Open\n\n## Start {#start}\n",
+      );
+      ProductionWorkflowFixture.write(
+        root,
+        "docs/review/draft/brief/sets/room.md",
+        "# Review\n\n## Table {#table}\n",
+      );
+      ProductionWorkflowFixture.write(
+        root,
+        "docs/review/draft/screenplay/film/001-open.md",
+        "# Review\n\n## Start {#start}\n",
+      );
+    } else {
+      ProductionWorkflowFixture.write(
+        root,
+        "docs/body/settings/outline/index.md",
+        "# Outline\n\n## Part 1 {#p1}\n\n### Room {#sets--room}\n",
+      );
+      ProductionWorkflowFixture.write(
+        root,
+        "docs/body/settings/sets/room.md",
+        "# Room\n\n## Table {#table}\n",
+      );
+      ProductionWorkflowFixture.write(
+        root,
+        "docs/body/treatments/001-open.md",
+        "# Open\n\n## Start {#start}\n",
+      );
+      ProductionWorkflowFixture.write(
+        root,
+        "docs/body/scripts/001-part/001-ep.md",
+        "# Ep\n\n## Scene 1 {#s1}\n",
+      );
+      ProductionWorkflowFixture.write(
+        root,
+        "docs/body/screenplay/001-part/001-ep/001-s1.md",
+        "# S1\n\n## Beat {#b1}\n",
+      );
+      ProductionWorkflowFixture.write(
+        root,
+        "docs/review/draft/settings/sets/room.md",
+        "# Review\n\n## Table {#table}\n",
+      );
+    }
+    ProductionWorkflowFixture.write(
+      root,
+      "src/composition/scenes/catalog/case.ts",
+      "export function reviewCase(): void {}\n",
+    );
+    ProductionWorkflowFixture.write(
+      root,
+      "src/composition/films/catalog.ts",
+      "export function catalogFilm(): void {}\n",
+    );
+    ProductionWorkflowFixture.write(
+      root,
+      "docs/acceptance/catalog.md",
+      "# Accepted\n",
+    );
+    return root;
+  }
+
   test("refuses a relative production directory", (): void => {
     for (const location of ["films/scene", "./scene", ""])
       assert.throws(
@@ -11,5 +121,287 @@ describe("createEvidenceConfiguration", (): void => {
         /Evidence location must be an absolute project directory/u,
         location,
       );
+  });
+
+  test("treats complete identically to disabled across narrative, development, and research stages", (): void => {
+    const shortRoot: string = createProductionRoot("short");
+    const longRoot: string = createProductionRoot("long");
+    try {
+      const shortDisabled: IEvidenceConfig = createEvidenceConfiguration({
+        location: shortRoot,
+        narrative: {
+          mode: "short",
+          construction: { brief: "disabled", screenplay: "disabled" },
+        },
+        development: {
+          entities: "disabled",
+          behaviors: "disabled",
+          composition: "disabled",
+          catalog: "disabled",
+        },
+        research: "disabled",
+      });
+      const shortComplete: IEvidenceConfig = createEvidenceConfiguration({
+        location: shortRoot,
+        narrative: {
+          mode: "short",
+          construction: { brief: "complete", screenplay: "complete" },
+        },
+        development: {
+          entities: "complete",
+          behaviors: "complete",
+          composition: "complete",
+          catalog: "complete",
+        },
+        research: "complete",
+      });
+      assert.deepEqual(shortComplete, shortDisabled);
+      assert.equal(
+        shortComplete.claims.some(
+          (claim: IEvidenceClaim): boolean =>
+            claim.name.includes("research") ||
+            claim.name.includes("brief subjects"),
+        ),
+        false,
+      );
+      const withCompleteCatalog: IEvidenceConfig = createEvidenceConfiguration({
+        location: shortRoot,
+        narrative: {
+          mode: "short",
+          construction: { brief: "complete", screenplay: "complete" },
+        },
+        development: {
+          composition: "evidence",
+          catalog: "complete",
+        },
+        research: "complete",
+      });
+      assert.equal(
+        withCompleteCatalog.claims.some(
+          (claim: IEvidenceClaim): boolean => claim.name === "review catalog",
+        ),
+        false,
+      );
+      const withAutoCatalog: IEvidenceConfig = createEvidenceConfiguration({
+        location: shortRoot,
+        narrative: {
+          mode: "short",
+          construction: { brief: "complete", screenplay: "complete" },
+        },
+        development: { composition: "evidence" },
+        research: "complete",
+      });
+      assert.equal(
+        withAutoCatalog.claims.some(
+          (claim: IEvidenceClaim): boolean => claim.name === "review catalog",
+        ),
+        true,
+      );
+      const longDisabled: IEvidenceConfig = createEvidenceConfiguration({
+        location: longRoot,
+        narrative: {
+          mode: "long",
+          construction: {
+            index: "disabled",
+            settings: "disabled",
+            treatments: "disabled",
+            scripts: "disabled",
+            screenplay: "disabled",
+          },
+        },
+      });
+      const longComplete: IEvidenceConfig = createEvidenceConfiguration({
+        location: longRoot,
+        narrative: {
+          mode: "long",
+          construction: {
+            index: "complete",
+            settings: "complete",
+            treatments: "complete",
+            scripts: "complete",
+            screenplay: "complete",
+          },
+        },
+      });
+      assert.deepEqual(longComplete, longDisabled);
+      assert.equal(
+        longComplete.claims.some((claim: IEvidenceClaim): boolean =>
+          claim.name.includes("construction review"),
+        ),
+        false,
+      );
+    } finally {
+      ProductionWorkflowFixture.remove(shortRoot);
+      ProductionWorkflowFixture.remove(longRoot);
+    }
+  });
+
+  test("auto-enables short research, attaches entity-subject claims, and wires narrative mode none", (): void => {
+    const shortRoot: string = createProductionRoot("short");
+    try {
+      const autoShort: IEvidenceConfig = createEvidenceConfiguration({
+        location: shortRoot,
+        narrative: {
+          mode: "short",
+          construction: { brief: "complete", screenplay: "complete" },
+        },
+        development: { entities: "evidence" },
+      });
+      assert.equal(
+        autoShort.claims.some(
+          (claim: IEvidenceClaim): boolean => claim.name === "research studies",
+        ),
+        true,
+      );
+      assert.equal(
+        autoShort.claims.some(
+          (claim: IEvidenceClaim): boolean =>
+            claim.name === "production entities cite brief subjects",
+        ),
+        true,
+      );
+      const fixedNone: IEvidenceConfig = createEvidenceConfiguration({
+        location: shortRoot,
+        narrative: {
+          mode: "none",
+          screenplay: "fixed",
+          claims: [
+            {
+              name: "custom narrative claim",
+              type: "markdown",
+              files: ["docs/body/screenplay/**/*.md"],
+              symbol: "file",
+              reference: {
+                type: "markdown",
+                files: ["docs/instructions/*.md"],
+                symbol: "h2",
+              },
+            },
+          ],
+        },
+        development: { composition: "evidence", catalog: "disabled" },
+      });
+      assert.equal(
+        fixedNone.claims.some(
+          (claim: IEvidenceClaim): boolean =>
+            claim.name === "fixed screenplay sources",
+        ),
+        true,
+      );
+      assert.equal(
+        fixedNone.claims.some(
+          (claim: IEvidenceClaim): boolean =>
+            claim.name === "the code realizes every instruction section",
+        ),
+        true,
+      );
+      assert.equal(
+        fixedNone.claims.some(
+          (claim: IEvidenceClaim): boolean =>
+            claim.name === "custom narrative claim",
+        ),
+        true,
+      );
+    } finally {
+      ProductionWorkflowFixture.remove(shortRoot);
+    }
+  });
+
+  test("keeps earlier complete layer discovery active while a later layer is in evidence", (): void => {
+    const root: string = createProductionRoot("short");
+    try {
+      const handoff: IEvidenceConfig = createEvidenceConfiguration({
+        location: root,
+        narrative: {
+          mode: "short",
+          construction: { brief: "complete", screenplay: "evidence" },
+        },
+        research: "complete",
+      });
+      assert.equal(
+        handoff.claims.find((claim: IEvidenceClaim): boolean =>
+          claim.name.startsWith("brief H2 units"),
+        )?.disabled,
+        true,
+      );
+      assert.equal(
+        handoff.claims.find((claim: IEvidenceClaim): boolean =>
+          claim.name.startsWith("brief construction review"),
+        ),
+        undefined,
+      );
+      assert.equal(
+        handoff.claims.find((claim: IEvidenceClaim): boolean =>
+          claim.name.includes("brief work-specific contract"),
+        )?.disabled,
+        false,
+      );
+      assert.equal(
+        handoff.claims.find((claim: IEvidenceClaim): boolean =>
+          claim.name.startsWith("screenplay H2 units"),
+        )?.disabled,
+        false,
+      );
+
+      const allComplete: IEvidenceConfig = createEvidenceConfiguration({
+        location: root,
+        narrative: {
+          mode: "short",
+          construction: { brief: "complete", screenplay: "complete" },
+        },
+        research: "complete",
+      });
+      assert.equal(
+        allComplete.claims.find((claim: IEvidenceClaim): boolean =>
+          claim.name.includes("brief work-specific contract"),
+        )?.disabled,
+        true,
+      );
+    } finally {
+      ProductionWorkflowFixture.remove(root);
+    }
+  });
+
+  test("refuses complete on out-of-route layers and non-long outline index", (): void => {
+    const shortRoot: string = createProductionRoot("short");
+    const longRoot: string = createProductionRoot("long");
+    try {
+      assert.throws(
+        () =>
+          createEvidenceConfiguration({
+            location: shortRoot,
+            narrative: {
+              mode: "short",
+              construction: { settings: "complete" },
+            },
+          }),
+        /Layers outside the production route must stay disabled/u,
+      );
+      assert.throws(
+        () =>
+          createEvidenceConfiguration({
+            location: shortRoot,
+            narrative: {
+              mode: "short",
+              construction: { index: "complete" },
+            },
+          }),
+        /Only long productions author a settings outline/u,
+      );
+      assert.throws(
+        () =>
+          createEvidenceConfiguration({
+            location: longRoot,
+            narrative: {
+              mode: "long",
+              construction: { brief: "complete" },
+            },
+          }),
+        /Layers outside the production route must stay disabled/u,
+      );
+    } finally {
+      ProductionWorkflowFixture.remove(shortRoot);
+      ProductionWorkflowFixture.remove(longRoot);
+    }
   });
 });

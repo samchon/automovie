@@ -1,7 +1,6 @@
 import type { IEvidenceClaim } from "@wrtnlabs/evidence";
-import assert from "node:assert/strict";
-import { test } from "node:test";
 
+import { assert, test } from "../../../../../test/src/support/unit";
 import { createDevelopmentContractClaims } from "./createDevelopmentContractClaims";
 
 test("selects only configured stages and roots them in the supplied skills tree", (): void => {
@@ -56,4 +55,18 @@ test("changes the evidence unit for a fixed screenplay and checks enabled instru
     symbol: "h2",
     noEvidenceExclude: true,
   });
+});
+
+test("keeps development stages inactive when marked complete", (): void => {
+  assert.deepEqual(
+    createDevelopmentContractClaims({
+      entities: "complete",
+      behaviors: "complete",
+      composition: "complete",
+      catalog: "complete",
+      fixedScreenplay: true,
+      instructions: true,
+    }),
+    [],
+  );
 });
