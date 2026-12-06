@@ -13,6 +13,7 @@ import type {
 
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import { humanPostureHeadingAngles } from "../body-kinematics/humanPostureHeadingAngles";
+import { GIMBAL } from "../body-kinematics/human-posture-heading-angles/GIMBAL";
 import { prepareCarryPreparedFrame } from "./prepareCarryPreparedFrame";
 import { prepareReadPreparedRotation } from "./prepareReadPreparedRotation";
 import { prepareReadPreparedVector } from "./prepareReadPreparedVector";
@@ -41,15 +42,59 @@ export function prepareLayPreparedRoot(
     track.weight === undefined &&
     track.mask === undefined
   ) {
-    const heading: Heading | undefined =
-      track.rotation.degree === 0 && track.rotation.times.length <= 2
-        ? humanPostureHeadingAngles(rotation(track.rotation.times[0]!))
-        : undefined;
-    return (t, _inputs, posture): IAutoMovieMotionHumanPosture => ({
-      ...posture,
-      root: position(t),
-      ...(heading ?? humanPostureHeadingAngles(rotation(t))),
-    });
+    if (track.rotation.degree === 0 && track.rotation.times.length <= 2) {
+      const heading: Heading = humanPostureHeadingAngles(
+        rotation(track.rotation.times[0]!),
+      );
+      const yaw: number = heading.yaw;
+      const pitch: number = heading.pitch;
+      const roll: number = heading.roll;
+      return (t, _inputs, posture): IAutoMovieMotionHumanPosture => ({
+        ...posture,
+        root: position(t),
+        yaw,
+        pitch,
+        roll,
+      });
+    }
+    const degrees: number = 180 / Math.PI;
+    return (t, _inputs, posture): IAutoMovieMotionHumanPosture => {
+      const q: IAutoMovieQuaternion = rotation(t);
+      const qx: number = q.x;
+      const qy: number = q.y;
+      const qz: number = q.z;
+      const qw: number = q.w;
+      const ftx: number = 2 * qy;
+      const fty: number = -2 * qx;
+      const fx: number = qw * ftx - qz * fty;
+      const fy: number = qw * fty + qz * ftx;
+      const fz: number = 1 + qx * fty - qy * ftx;
+      const lty: number = 2 * qz;
+      const ltz: number = -2 * qy;
+      const lx: number = 1 + qy * ltz - qz * lty;
+      const ly: number = qw * lty - qx * ltz;
+      const lz: number = qw * ltz + qx * lty;
+      const pitch: number =
+        -Math.asin(Math.max(-1, Math.min(1, fy))) * degrees;
+      if (Math.hypot(fx, fz) < GIMBAL)
+        return {
+          ...posture,
+          root: position(t),
+          yaw: Math.atan2(-lz, lx) * degrees,
+          pitch,
+          roll: 0,
+        };
+      const utx: number = -2 * qz;
+      const utz: number = 2 * qx;
+      const uy: number = 1 + qz * utx - qx * utz;
+      return {
+        ...posture,
+        root: position(t),
+        yaw: Math.atan2(fx, fz) * degrees,
+        pitch,
+        roll: Math.atan2(ly, uy) * degrees,
+      };
+    };
   }
   const carry: ReturnType<typeof prepareCarryPreparedFrame> =
     prepareCarryPreparedFrame(track.source);

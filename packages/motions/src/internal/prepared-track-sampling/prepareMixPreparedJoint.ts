@@ -20,14 +20,20 @@ export function prepareMixPreparedJoint(
   angles: readonly [number, number, number],
   weight: number,
 ) => readonly [number, number, number] {
-  const blend: ReturnType<ReturnType<typeof prepareBlendHumanJoint>> | undefined =
-    mixes ? prepareBlendHumanJoint(body)(bone) : undefined;
+  if (!mixes)
+    return (
+      _beneath: readonly [number, number, number] | undefined,
+      angles: readonly [number, number, number],
+      _weight: number,
+    ): readonly [number, number, number] => angles;
+  let blend: ReturnType<ReturnType<typeof prepareBlendHumanJoint>> | undefined;
   return (
     beneath: readonly [number, number, number] | undefined,
     angles: readonly [number, number, number],
     weight: number,
   ): readonly [number, number, number] => {
-    if (blend === undefined || weight === 1) return angles;
+    if (weight === 1) return angles;
+    blend ??= prepareBlendHumanJoint(body)(bone);
     const mixed: readonly [number, number, number] = blend(
       beneath ?? [0, 0, 0],
       angles,

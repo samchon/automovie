@@ -4,7 +4,8 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanLimb,
-  IAutoMovieBone,
+  AutoMovieHumanoidBone,
+  IAutoMovieClampPose,
   IAutoMovieJointPose,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
@@ -42,33 +43,58 @@ export function preparePlantPreparedPosture(
   plain: boolean,
 ) => IPlanted {
   const { id, bones }: IAutoMovieMotionHumanBody["skeleton"] = body.skeleton;
+  const boneCount: number = bones.length;
+  const boneNames: AutoMovieHumanoidBone[] =
+    new Array<AutoMovieHumanoidBone>(boneCount);
+  const boneSettled: Uint8Array = new Uint8Array(boneCount);
+  const boneLimbMask: Uint8Array = new Uint8Array(boneCount);
   const joints: IJoint[] = [];
-  for (const { bone } of bones) {
+  for (let i: number = 0; i < boneCount; ++i) {
+    const bone: AutoMovieHumanoidBone = bones[i]!.bone;
     const channel: string = motionHumanChannel(bone);
-    const limb: AutoMovieHumanLimb | undefined = HUMAN_POSTURE_LIMBS.find(
-      (each: AutoMovieHumanLimb): boolean => each === channel,
-    );
+    let limb: AutoMovieHumanLimb | undefined;
+    let mask: number = 0;
+    for (let l: number = 0; l < HUMAN_POSTURE_LIMBS.length; ++l) {
+      if (HUMAN_POSTURE_LIMBS[l] === channel) {
+        limb = HUMAN_POSTURE_LIMBS[l];
+        mask = 1 << l;
+        break;
+      }
+    }
+    const settled: boolean = body.settled.includes(bone);
+    boneNames[i] = bone;
+    boneSettled[i] = settled ? 1 : 0;
+    boneLimbMask[i] = mask;
     joints[AutoMovieEngineBoneIndex[bone]] = {
       limb,
-      settled: body.settled.includes(bone),
+      settled,
       write: prepareMixPreparedJoint(body, bone, limb !== undefined),
     };
   }
+  const projectValues: IAutoMovieClampPose.IJoints["values"] =
+    body.projection.values;
+  const zeroTuple: readonly [number, number, number] = Object.freeze([0, 0, 0]);
   function pose(posture: IAutoMovieMotionHumanPosture): IAutoMoviePose {
+    const poseJoints: IAutoMovieJointPose[] =
+      new Array<IAutoMovieJointPose>(boneCount);
+    for (let i: number = 0; i < boneCount; ++i) {
+      const bone: AutoMovieHumanoidBone = boneNames[i]!;
+      const tuple: readonly [number, number, number] | undefined =
+        posture.joints[bone];
+      poseJoints[i] = {
+        bone,
+        flexion: tuple !== undefined ? tuple[0] : 0,
+        abduction: tuple !== undefined ? tuple[1] : 0,
+        twist: tuple !== undefined ? tuple[2] : 0,
+      };
+    }
     return {
       skeleton: id,
       root: AutoMovieEngineTransform.of(
         posture.root,
         humanPostureHeading(posture),
       ),
-      joints: bones.map(
-        ({ bone }: IAutoMovieBone): IAutoMovieJointPose => ({
-          bone,
-          flexion: posture.joints[bone]?.[0] ?? 0,
-          abduction: posture.joints[bone]?.[1] ?? 0,
-          twist: posture.joints[bone]?.[2] ?? 0,
-        }),
-      ),
+      joints: poseJoints,
     };
   }
   return (
@@ -76,61 +102,83 @@ export function preparePlantPreparedPosture(
     closed: readonly IPreparedPostureClosed[],
     plain: boolean,
   ): IPlanted => {
-    const before: IAutoMoviePose = pose(posture);
-    const clamped: IAutoMoviePose = plain
-      ? {
-          ...before,
-          joints: before.joints.map(
-            (joint: IAutoMovieJointPose): IAutoMovieJointPose =>
-              joints[AutoMovieEngineBoneIndex[joint.bone]]!.settled
-                ? joint
-                : body.projection.joints(joint),
-          ),
-        }
-      : body.projection(before);
     const placed: IAutoMovieMotionHumanPosture["joints"] = {};
-    for (const joint of clamped.joints)
-      placed[joint.bone] = [
-        joint.flexion ?? 0,
-        joint.abduction ?? 0,
-        joint.twist ?? 0,
-      ];
+    let changedLimbMask: number = 0;
+    if (plain) {
+      const sourceJoints: IAutoMovieMotionHumanPosture["joints"] =
+        posture.joints;
+      for (let i: number = 0; i < boneCount; ++i) {
+        const bone: AutoMovieHumanoidBone = boneNames[i]!;
+        const tuple: readonly [number, number, number] | undefined =
+          sourceJoints[bone];
+        if (boneSettled[i] === 1) {
+          placed[bone] = tuple ?? zeroTuple;
+          continue;
+        }
+        const f: number = tuple !== undefined ? tuple[0] : 0;
+        const a: number = tuple !== undefined ? tuple[1] : 0;
+        const tw: number = tuple !== undefined ? tuple[2] : 0;
+        const kept: IAutoMovieJointPose = projectValues(bone, f, a, tw);
+        if (
+          kept.bone === bone &&
+          Object.is(kept.flexion, f) &&
+          Object.is(kept.abduction, a) &&
+          Object.is(kept.twist, tw)
+        ) {
+          placed[bone] = tuple ?? zeroTuple;
+        } else {
+          placed[bone] = [
+            kept.flexion ?? 0,
+            kept.abduction ?? 0,
+            kept.twist ?? 0,
+          ];
+          changedLimbMask |= boneLimbMask[i]!;
+        }
+      }
+    } else {
+      const clamped: IAutoMoviePose = body.projection(pose(posture));
+      for (let i: number = 0; i < clamped.joints.length; ++i) {
+        const joint: IAutoMovieJointPose = clamped.joints[i]!;
+        placed[joint.bone] = [
+          joint.flexion ?? 0,
+          joint.abduction ?? 0,
+          joint.twist ?? 0,
+        ];
+      }
+    }
     const written: IAutoMovieMotionHumanPosture = {
       ...posture,
       joints: placed,
     };
-    let planted: IAutoMovieMotionHumanResolveHumanPosture.ISeeded["seeds"] = {};
-    for (const { plants, seeds, near, bare, weight } of closed) {
-      planted = { ...planted, ...seeds };
+    const planted: IAutoMovieMotionHumanResolveHumanPosture.ISeeded["seeds"] =
+      {};
+    for (let c: number = 0; c < closed.length; ++c) {
+      const { plants, seeds, near, bare, weight }: IPreparedPostureClosed =
+        closed[c]!;
+      Object.assign(planted, seeds);
+      let plantsMask: number = 0;
+      let allSeeded: boolean = true;
+      for (let l: number = 0; l < HUMAN_POSTURE_LIMBS.length; ++l) {
+        const limb: AutoMovieHumanLimb = HUMAN_POSTURE_LIMBS[l]!;
+        if (plants[limb] !== undefined) {
+          plantsMask |= 1 << l;
+          if (seeds[limb] === undefined) allSeeded = false;
+        }
+      }
       if (
-        HUMAN_POSTURE_LIMBS.every(
-          (limb: AutoMovieHumanLimb): boolean => plants[limb] === undefined,
-        ) ||
-        (plain &&
-          bare &&
-          HUMAN_POSTURE_LIMBS.every(
-            (limb: AutoMovieHumanLimb): boolean =>
-              plants[limb] === undefined || seeds[limb] !== undefined,
-          ) &&
-          before.joints.every((was: IAutoMovieJointPose, i: number): boolean => {
-            const now: IAutoMovieJointPose | undefined = clamped.joints[i];
-            const limb: AutoMovieHumanLimb | undefined =
-              joints[AutoMovieEngineBoneIndex[was.bone]]!.limb;
-            return (
-              limb === undefined ||
-              plants[limb] === undefined ||
-              (now?.bone === was.bone &&
-                Object.is(now.flexion, was.flexion) &&
-                Object.is(now.abduction, was.abduction) &&
-                Object.is(now.twist, was.twist))
-            );
-          }))
+        plantsMask === 0 ||
+        (plain && bare && allSeeded && (changedLimbMask & plantsMask) === 0)
       )
         continue;
-      const fitted: IAutoMovieMotionHumanResolveHumanPosture.ISeeded =
-        refit(pose(written), plants, near ?? nearPrepared(seeds));
-      planted = { ...planted, ...fitted.seeds };
-      fitted.pose.joints.forEach((joint: IAutoMovieJointPose): void => {
+      const fitted: IAutoMovieMotionHumanResolveHumanPosture.ISeeded = refit(
+        pose(written),
+        plants,
+        near ?? nearPrepared(seeds),
+      );
+      Object.assign(planted, fitted.seeds);
+      const fittedJoints: readonly IAutoMovieJointPose[] = fitted.pose.joints;
+      for (let j: number = 0; j < fittedJoints.length; ++j) {
+        const joint: IAutoMovieJointPose = fittedJoints[j]!;
         const { limb, write }: IJoint =
           joints[AutoMovieEngineBoneIndex[joint.bone]]!;
         if (limb !== undefined && plants[limb] !== undefined)
@@ -139,7 +187,7 @@ export function preparePlantPreparedPosture(
             [joint.flexion ?? 0, joint.abduction ?? 0, joint.twist ?? 0],
             weight,
           );
-      });
+      }
     }
     return { posture: written, seeds: planted };
   };
