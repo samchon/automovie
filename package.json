@@ -18,7 +18,7 @@
     "test:esbuild": "pnpm --filter @automovie/test esbuild",
     "test:unit": "pnpm --filter @automovie/test unit",
     "test:coverage": "pnpm --filter @automovie/test coverage",
-    "test:types:watch": "pnpm --filter @automovie/test exec ttsc --watch",
+    "test:types:watch": "pnpm --filter @automovie/test exec ttsc --watch > type.watch.log 2>&1",
     "format": "pnpm --filter=./config --filter=./packages/** --filter=./test -r exec ttsc format",
     "evidence": "pnpm --filter=./packages/** --filter=./test --no-bail --no-sort -r evidence",
     "package:latest": "pnpm run build && pnpm --filter=./packages/* -r publish --tag latest --access public",

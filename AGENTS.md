@@ -18,7 +18,7 @@ Keep deliverables and the checkout clean.
 
 - Write code, comments, documents, commits, issues and pull requests in English.
 - Ship one pull request per topic.
-- Write no scratch, log or temporary file; read check output from the console, or from the [shared type-check log](.agents/skills/development/testing.md#type-checking) outside the checkout.
+- Write no scratch, log or temporary file; read check output from the console, or from the [shared type-check log](.agents/skills/development/testing.md#type-checking), `type.watch.log`.
 
 Carry the work to completion.
 
