@@ -1,0 +1,59 @@
+import type { IAutoMoviePhysicalShape } from "@automovie/interface";
+
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
+import { HumanColliderCorners } from "./HumanColliderCorners";
+
+const ORIGIN = {
+  position: { x: 0, y: 0, z: 0 },
+  rotation: { x: 0, y: 0, z: 0, w: 1 },
+} as const;
+
+describe("HumanColliderCorners", () => {
+  test("returns 8 signed box corners, 6 sphere poles/equators, and 14 capsule poles/rings", () => {
+    const box: IAutoMoviePhysicalShape = {
+      id: "b",
+      kind: "box",
+      material: "rigid",
+      halfExtents: { x: 0.1, y: 0.2, z: 0.3 },
+      transform: ORIGIN,
+    };
+    const boxCorners = HumanColliderCorners(box);
+    assert.equal(boxCorners.length, 8);
+    assert.ok(
+      boxCorners.every(
+        (p): boolean =>
+          Math.abs(p.x) === 0.1 && Math.abs(p.y) === 0.2 && Math.abs(p.z) === 0.3,
+      ),
+    );
+    assert.equal(new Set(boxCorners.map((p): string => `${p.x},${p.y},${p.z}`)).size, 8);
+
+    const sphere: IAutoMoviePhysicalShape = {
+      id: "s",
+      kind: "sphere",
+      material: "flesh",
+      radius: 0.05,
+      transform: ORIGIN,
+    };
+    const sphereProbes = HumanColliderCorners(sphere);
+    assert.equal(sphereProbes.length, 6);
+    assert.ok(
+      sphereProbes.every(
+        (p): boolean => Math.abs(Math.hypot(p.x, p.y, p.z) - 0.05) <= 1e-12,
+      ),
+    );
+
+    const capsule: IAutoMoviePhysicalShape = {
+      id: "c",
+      kind: "capsule",
+      material: "flesh",
+      radius: 0.04,
+      halfLength: 0.1,
+      transform: ORIGIN,
+    };
+    const capsuleProbes = HumanColliderCorners(capsule);
+    // 2 poles at y = +-(halfLength + radius) + 3 rings of 4 points each = 14.
+    assert.equal(capsuleProbes.length, 14);
+    assert.equal(Math.max(...capsuleProbes.map((p): number => p.y)), 0.14);
+    assert.equal(Math.min(...capsuleProbes.map((p): number => p.y)), -0.14);
+  });
+});

@@ -1,0 +1,78 @@
+import type { IAutoMovieMotionHumanBody } from "@automovie/interface";
+
+import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
+import { motionActionContext } from "../../../../../test/src/support/motions/motionActionContext";
+import { nclose } from "../../../../../test/src/support/numeric/nclose";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { prepareAuthoredHumanPhaseSequence } from "../phase-clock/prepareAuthoredHumanPhaseSequence";
+import { prepareHumanLookAim } from "./prepareHumanLookAim";
+
+const BODY: Promise<IAutoMovieMotionHumanBody> = humanFixtureBody("m-average");
+
+describe("prepareHumanLookAim", () => {
+  test("refuses a root bone that is not an ancestor of the aimed effector", async () => {
+    const body: IAutoMovieMotionHumanBody = await BODY;
+    const context = motionActionContext(body, {});
+    const phases = prepareAuthoredHumanPhaseSequence(context, {
+      phases: [{ name: "aim", length: 1, fixed: true, event: false }],
+    });
+    assert.throws(
+      () =>
+        prepareHumanLookAim(context, {
+          phases,
+          start: "start",
+          end: "end",
+          root: "leftUpperLeg",
+          effector: { type: "bone", bone: "head" },
+          axis: { x: 0, y: 0, z: 1 },
+          target: {
+            type: "world",
+            transform: {
+              position: { x: 0, y: 1.6, z: 3 },
+              rotation: { x: 0, y: 0, z: 0, w: 1 },
+            },
+          },
+        }),
+      { name: "HumanRefusal", kind: "parameter", axis: "root", value: "leftUpperLeg" },
+    );
+  });
+
+  test("emits a live aim track with monotonically increasing weights for track='live' and static joint tracks for track='still'", async () => {
+    const body: IAutoMovieMotionHumanBody = await BODY;
+    const context = motionActionContext(body, {});
+    const phases = prepareAuthoredHumanPhaseSequence(context, {
+      phases: [{ name: "aim", length: 1, fixed: true, event: false }],
+    });
+    const common = {
+      phases,
+      start: "start" as const,
+      end: "end" as const,
+      root: "neck" as const,
+      effector: { type: "bone" as const, bone: "head" as const },
+      axis: { x: 0, y: 0, z: 1 },
+      target: {
+        type: "world" as const,
+        transform: {
+          position: { x: 0.4, y: 1.6, z: 3 },
+          rotation: { x: 0, y: 0, z: 0, w: 1 },
+        },
+      },
+    };
+
+    const live = prepareHumanLookAim(context, { ...common, track: "live" });
+    assert.equal(live.tracks.length, 1);
+    assert.equal(live.tracks[0]!.type, "aim");
+    assert.equal(live.inputs.length, 1);
+    if (live.tracks[0]!.type === "aim") {
+      // Weights are 1/(n-i): for [neck, head] -> [0.5, 1].
+      assert.equal(live.tracks[0]!.bones.length, 2);
+      assert.ok(nclose(live.tracks[0]!.weights[0]!, 0.5, 1e-12));
+      assert.ok(nclose(live.tracks[0]!.weights[1]!, 1, 1e-12));
+    }
+
+    const still = prepareHumanLookAim(context, { ...common, track: "still" });
+    assert.equal(still.inputs.length, 0);
+    assert.equal(still.tracks.length, 2);
+    assert.ok(still.tracks.every((t): boolean => t.type === "joint"));
+  });
+});
