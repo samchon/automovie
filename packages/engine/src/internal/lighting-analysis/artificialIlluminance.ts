@@ -1,12 +1,11 @@
 import type {
-  IAutoMovieAnalysisLuminaire,
-  IAutoMovieAnalysisSolid,
-  IAutoMovieAnalysisWarning,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import { AutoMovieEngineEnvironment } from "../../analysis/AutoMovieEngineEnvironment";
+import { FITTING_CONTACT_DISTANCE } from "./FITTING_CONTACT_DISTANCE";
+import type { IArtificialIlluminanceProps } from "./IArtificialIlluminanceProps";
+import { isRayObstructed } from "../sky-obstruction/isRayObstructed";
 
 /**
  * Sum the point-light illuminance `I * cos / r^2` of every luminaire that faces
@@ -34,7 +33,7 @@ export function artificialIlluminance(
       props.point,
     );
     const distance: number = AutoMovieEngineVector3.length(offset);
-    if (distance <= EPSILON) {
+    if (distance <= FITTING_CONTACT_DISTANCE) {
       // Reported once per fitting rather than once per sample: the fact is
       // about the luminaire, and a warning repeated per grid cell would bury
       // every other warning the run carries.
@@ -56,7 +55,7 @@ export function artificialIlluminance(
     );
     if (incidence <= 0) continue;
     if (
-      AutoMovieEngineEnvironment.rayObstructed({
+      isRayObstructed({
         origin: props.point,
         direction,
         solids: props.solids,
@@ -67,18 +66,4 @@ export function artificialIlluminance(
     total += (luminaire.intensity * incidence) / (distance * distance);
   }
   return total;
-}
-
-/**
- * Distances this short or shorter put a fitting on the sample point.
- */
-const EPSILON: number = 1e-12;
-
-interface IArtificialIlluminanceProps {
-  point: IAutoMovieVector3;
-  normal: IAutoMovieVector3;
-  luminaires: readonly IAutoMovieAnalysisLuminaire[];
-  solids: readonly IAutoMovieAnalysisSolid[];
-  warnings: IAutoMovieAnalysisWarning[];
-  coincident: Set<string>;
 }

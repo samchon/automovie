@@ -8,7 +8,7 @@ import { AutoMovieEngineUvBytes } from "../../render/AutoMovieEngineUvBytes";
 import type { IAutoMovieMesh, IAutoMovieModel, IAutoMovieRealizeGeometry, IAutoMovieRenderModelCost } from "@automovie/interface";
 
 /**
- * Exact geometry cost of one model, memoized by model id.
+ * Exact geometry cost of one model at one citation tier.
  *
  * Primitives are measured by tessellating them with the engine's own
  * tessellator rather than by a table of formulas: a table would be a second
@@ -20,16 +20,8 @@ import type { IAutoMovieMesh, IAutoMovieModel, IAutoMovieRealizeGeometry, IAutoM
  */
 export function measureRenderModel(
   model: IAutoMovieModel,
-  cache: Map<string, IAutoMovieRenderModelCost>,
-  tier?: "hero" | "near" | "far",
+  tier: "hero" | "near" | "far" | null,
 ): IAutoMovieRenderModelCost {
-  const cached: IAutoMovieRenderModelCost | undefined = cache.get(model.id);
-  if (cached !== undefined) {
-    // A model cited by several level-of-detail tiers, or by both a tier and a
-    // plain scene node, has no single tier to report.
-    if (cached.tier !== (tier ?? null)) cached.tier = null;
-    return cached;
-  }
   let vertices: number = 0;
   let triangles: number = 0;
   let geometryBytes: number = 0;
@@ -63,9 +55,9 @@ export function measureRenderModel(
           (mesh.skin === null ? 0 : AutoMovieEngineSkinBytes)) +
       (mesh.indices === null ? 0 : mesh.indices.length) * AutoMovieEngineIndexBytes;
   }
-  const cost: IAutoMovieRenderModelCost = {
+  return {
     model: model.id,
-    tier: tier ?? null,
+    tier,
     parts: model.parts.length,
     vertices,
     triangles,
@@ -80,6 +72,4 @@ export function measureRenderModel(
         }
       : {}),
   };
-  cache.set(model.id, cost);
-  return cost;
 }

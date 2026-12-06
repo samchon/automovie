@@ -87,4 +87,39 @@ describe("checkCutPropContinuity", (): void => {
       ],
     );
   });
+
+  test("every requirement on one cut shares one preparation per clip list", (): void => {
+    let reads: number = 0;
+    function counted(clips: IAutoMovieClip[]): IAutoMovieClip[] {
+      return clips.map((clip: IAutoMovieClip): IAutoMovieClip => {
+        const { tracks, ...rest } = clip;
+        return Object.defineProperty({ ...rest }, "tracks", {
+          enumerable: true,
+          get: (): IAutoMovieClip["tracks"] => (++reads, tracks),
+        }) as IAutoMovieClip;
+      });
+    }
+    const shots: ReadonlyMap<string, IAutoMovieShot> = new Map([
+      ["a", { ...SHOTS.get("a")!, objectMotions: counted(slide(0, 2)) }],
+      ["b", { ...SHOTS.get("b")!, objectMotions: counted(slide(1.52, 1.52)) }],
+    ]);
+    function readsFor(count: number): number {
+      reads = 0;
+      checkCutPropContinuity(
+        SEQUENCE,
+        Array.from({ length: count }, (): PropContinuityRequirement => ({
+          entry: 1,
+          node: "cup",
+          component: "translation",
+          tolerance: 0.05,
+        })),
+        (id: string): IAutoMovieShot => shots.get(id)!,
+        new AutoMovieEngineViolationCollector(),
+      );
+      return reads;
+    }
+    const once: number = readsFor(1);
+    assert.equal(once > 0, true);
+    assert.equal(readsFor(3), once);
+  });
 });

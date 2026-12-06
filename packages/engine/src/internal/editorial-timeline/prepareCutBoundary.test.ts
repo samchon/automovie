@@ -76,12 +76,10 @@ describe("prepareCutBoundary", (): void => {
     assert.equal(boundary.discontinuities![boundary.places.get(TRANSLATION)!], false);
   });
 
-  test("each second is sampled once per side and shared", (): void => {
+  test("both sides of one second read the same inclusive sample", (): void => {
     const read: CutBoundaryReader = prepareCutBoundary([
       clip("none", [track("translation", [0, 2], "linear")]),
     ]);
-    assert.equal(read(1, false), read(1, false));
-    assert.equal(read(1, true), read(1, true));
-    assert.equal(sample(read(1, true)).channels, sample(read(1, false)).channels);
+    assert.deepEqual(sample(read(1, true)).channels, sample(read(1, false)).channels);
   });
 });

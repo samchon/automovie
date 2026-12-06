@@ -1,7 +1,7 @@
 import type { IAutoMovieSampledChannel } from "@automovie/interface";
 
-import { createSoundPropagationTestInputs } from "../../../../../test/src/support/engine/audio/createSoundPropagationTestInputs";
-import { assert, test } from "../../../../../test/src/support/unit";
+import { createSoundPropagationTestInputs } from "../../../../../tooling/test-runner/src/support/engine/audio/createSoundPropagationTestInputs";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { prepareSampleSoundSubject } from "./prepareSampleSoundSubject";
 
 test("selects a node's rest origin, then reads its authored motion and scale", () => {

@@ -1,5 +1,4 @@
-import type { IRenderInventoryShadowCaster } from "./IRenderInventoryShadowCaster";
-import type { IAutoMovieRenderTextureCost } from "@automovie/interface";
+import type { IAutoMovieRenderTextureCost, IAutoMovieResolveShadowProfile } from "@automovie/interface";
 
 /**
  * The phase's shadow casters and texture closure.
@@ -8,7 +7,7 @@ export interface IMeasureRenderTexturesResult {
 /**
  * Lights that render a shadow map, for the pass phase.
  */
-casters: IRenderInventoryShadowCaster[];
+casters: IAutoMovieResolveShadowProfile.ICaster[];
 
 /**
  * The texture closure rows the report lists.

@@ -1,0 +1,93 @@
+import {
+  IAutoMovieCameraDepthPrecisionReport,
+  type IAutoMovieEvaluateCameraDepthPrecision,
+} from "@automovie/interface";
+
+import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
+
+export function evaluateCameraDepthPrecision(
+  props: IAutoMovieEvaluateCameraDepthPrecision.IProps,
+): IAutoMovieCameraDepthPrecisionReport {
+  const base: Omit<
+    IAutoMovieCameraDepthPrecisionReport,
+    "lowerCode" | "upperCode" | "measuredStepMeters" | "status" | "passed"
+  > = {
+    camera: props.camera,
+    time: props.time,
+    metric: "maximum-adjacent-depth-step",
+    unit: "meters",
+    near: props.near,
+    far: props.far,
+    requiredNear: props.requiredNear,
+    requiredFar: props.requiredFar,
+    minimumDepthBits: props.constraint?.minimumDepthBits ?? null,
+    maximumStepMeters: props.constraint?.maximumStepMeters ?? null,
+  };
+  function unmeasured(
+    status: "invalid" | "outside-clipping-range",
+  ): IAutoMovieCameraDepthPrecisionReport {
+    return {
+      ...base,
+      lowerCode: null,
+      upperCode: null,
+      measuredStepMeters: null,
+      status,
+      passed: false,
+    };
+  }
+  const { near, far, requiredNear, requiredFar, constraint } = props;
+  if (
+    near === null ||
+    far === null ||
+    requiredNear === null ||
+    requiredFar === null ||
+    constraint === null
+  )
+    return unmeasured("invalid");
+  const levels: number = 2 ** constraint.minimumDepthBits - 1;
+  if (
+    props.time < 0 ||
+    near <= 0 ||
+    far <= near ||
+    requiredNear > requiredFar ||
+    !Number.isInteger(constraint.minimumDepthBits) ||
+    constraint.minimumDepthBits <= 0 ||
+    constraint.maximumStepMeters <= 0 ||
+    levels > Number.MAX_SAFE_INTEGER
+  )
+    return unmeasured("invalid");
+  if (requiredNear < near || requiredFar > far)
+    return unmeasured("outside-clipping-range");
+  const reciprocalNear: number = 1 / near;
+  // A near plane this close to zero has a reciprocal past the largest double.
+  if (AutoMovieEngineMath.overflowsBinary64(reciprocalNear))
+    return unmeasured("invalid");
+  const reciprocalSpan: number = reciprocalNear - 1 / far;
+  const normalized: number =
+    (reciprocalNear - 1 / requiredFar) / reciprocalSpan;
+  const upperCode: number = Math.ceil(
+    Math.min(1, Math.max(0, normalized)) * levels,
+  );
+  const lowerCode: number = Math.max(0, upperCode - 1);
+  function depthAtCode(code: number): number {
+    return 1 / (reciprocalNear - (code / levels) * reciprocalSpan);
+  }
+  const upperDepth: number = depthAtCode(upperCode);
+  const lowerDepth: number = depthAtCode(lowerCode);
+  if (
+    AutoMovieEngineMath.overflowsBinary64(upperDepth) ||
+    AutoMovieEngineMath.overflowsBinary64(lowerDepth)
+  )
+    return unmeasured("invalid");
+  const measuredStepMeters: number = upperDepth - lowerDepth;
+  if (measuredStepMeters < 0) return unmeasured("invalid");
+  const passed: boolean = measuredStepMeters <= constraint.maximumStepMeters;
+  return {
+    ...base,
+    lowerCode,
+    upperCode,
+    measuredStepMeters,
+    status: passed ? "satisfied" : "insufficient-precision",
+    passed,
+  };
+}

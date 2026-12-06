@@ -8,8 +8,8 @@ import {
 import { animatedLightProperties } from "../../animation-channels/animatedLightProperties";
 import { parseAnimationLightPointer } from "../../animation-channels/light-pointers/parseAnimationLightPointer";
 import { prepareSampleClip } from "../../keyframes/clip-playback/prepareSampleClip";
-import { AutoMovieEngineText } from "../../../text/AutoMovieEngineText";
 import { applyLightOverride } from "./applyLightOverride";
+import { withArticle } from "../../text-phrasing/withArticle";
 
 /**
  * Apply sampled shot-light channels to staged lights in staging order.
@@ -54,7 +54,7 @@ export function resolveShotLighting(
         animatedLightProperties[target.property];
       if (!property.carries(light.type))
         throw new Error(
-          `light clip "${clip.id}" addresses "${target.property}", which ${AutoMovieEngineText.withArticle(light.type)} light does not carry`,
+          `light clip "${clip.id}" addresses "${target.property}", which ${withArticle(light.type)} light does not carry`,
         );
       const carried: IAutoMovieLightOverride | undefined = overrides.get(
         target.light,

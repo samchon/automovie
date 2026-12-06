@@ -1,13 +1,6 @@
-import type {
-  IAutoMovieConstraintViolation,
-  IAutoMovieMaterial,
-  IAutoMovieModel,
-  IAutoMovieModelPart,
-  IAutoMoviePracticalSurfaceTrack,
-  IAutoMovieSceneNode,
-} from "@automovie/interface";
-
+import type { IAutoMovieConstraintViolation, IAutoMovieMaterial, IAutoMovieModelPart, IAutoMoviePracticalSurfaceTrack, IAutoMovieSceneNode } from "@automovie/interface";
 import { pushViolation } from "../validation-shared/pushViolation";
+import type { PracticalSurfaceModel } from "./PracticalSurfaceModel";
 
 /**
  * Check shot-local practical surface tracks, appending faults under
@@ -150,21 +143,3 @@ export function appendPracticalSurfacesArtifact(
     },
   );
 }
-
-/**
- * Model facts needed to resolve a practical track's target and materials.
- */
-type PracticalSurfaceModel = Pick<
-  IAutoMovieModel,
-  "id" | "origin" | "skeleton"
-> & {
-  /**
-   * The model part ids the scene can target.
-   */
-  parts: readonly Pick<IAutoMovieModelPart, "id">[];
-
-  /**
-   * The material ids each key can select.
-   */
-  materials: readonly Pick<IAutoMovieMaterial, "id">[];
-};

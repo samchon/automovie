@@ -1,7 +1,8 @@
 import { IAutoMovieClip } from "@automovie/interface";
 
-import { AutoMovieEngineCoupling } from "../../film/AutoMovieEngineCoupling";
+import type { AutoMovieEngineFilmTypes } from "../../film/AutoMovieEngineFilmTypes";
 import type { ICoupleContext } from "./ICoupleContext";
+import { compileAttach } from "./compileAttach";
 
 /**
  * Add genuine immutable prerequisites only when the admitted owner explicitly
@@ -9,7 +10,7 @@ import type { ICoupleContext } from "./ICoupleContext";
  */
 export function compilePreparedAttach(
   context: ICoupleContext,
-  input: Parameters<typeof AutoMovieEngineCoupling.compileAttach>[0],
+  input: AutoMovieEngineFilmTypes.ICompileAttachProps,
 ): IAutoMovieClip {
   if (context.prepareRig !== undefined)
     input.poseResolution = context.prepareRig(
@@ -17,5 +18,5 @@ export function compilePreparedAttach(
       input.jointAxes,
       input.restFrames,
     );
-  return AutoMovieEngineCoupling.compileAttach(input);
+  return compileAttach(input);
 }

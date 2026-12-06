@@ -3,7 +3,7 @@ import { measureInventoryFilmStage } from "../internal/render-inventory/measureI
 import { measureInventoryPopulation } from "../internal/render-inventory/measureInventoryPopulation";
 import { measureInventorySimulation } from "../internal/render-inventory/measureInventorySimulation";
 import { measureRenderInventory } from "../internal/render-inventory/measureRenderInventory";
-import { measureRenderModel } from "../internal/render-inventory/measureRenderModel";
+import { memoizeRenderModelCost } from "../internal/render-inventory/memoizeRenderModelCost";
 import type { AutoMovieEngineRenderMeasureTypes } from "./AutoMovieEngineRenderMeasureTypes";
 import type { IAutoMovieMeasureRenderInventory, IAutoMovieMeasureRenderPopulation, IAutoMovieMeasureRenderSimulation, IAutoMovieModel, IAutoMovieRenderInventory, IAutoMovieRenderModelCost, IAutoMovieRenderSubject } from "@automovie/interface";
 
@@ -15,7 +15,7 @@ export namespace AutoMovieEngineRenderMeasure {
     cache: Map<string, IAutoMovieRenderModelCost>,
     tier?: "hero" | "near" | "far",
   ): IAutoMovieRenderModelCost {
-    return measureRenderModel(model, cache, tier);
+    return memoizeRenderModelCost(model, cache, tier ?? null);
   }
 
   /** Measure and attribute the complete subject's render inventory. */

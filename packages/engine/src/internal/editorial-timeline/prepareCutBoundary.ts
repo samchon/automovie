@@ -10,8 +10,8 @@ import type { CutBoundaryReader } from "./CutBoundaryReader";
 import { stepsAt } from "./stepsAt";
 
 /**
- * Prepare one clip list once and read it at shot-local seconds, sharing the
- * inclusive sample by second and the outgoing left-limit check by second.
+ * Prepare one clip list once and read it at shot-local seconds; the outgoing
+ * side adds the left-limit check to its inclusive sample.
  * A preparation throw becomes the fault every read returns.
  */
 export function prepareCutBoundary(
@@ -34,21 +34,14 @@ export function prepareCutBoundary(
         place: places.get(channelKey(track.channel))!,
       })),
     }));
-    const samples: Map<number, CutBoundary> = new Map();
-    const left: Map<number, CutBoundary> = new Map();
     return (time, outgoing): CutBoundary => {
-      let boundary: CutBoundary | undefined = samples.get(time);
-      if (boundary === undefined) {
-        try {
-          boundary = { success: true, places, channels: objects.sample(time) };
-        } catch (error) {
-          boundary = cutBoundaryFault(error);
-        }
-        samples.set(time, boundary);
+      let boundary: CutBoundary;
+      try {
+        boundary = { success: true, places, channels: objects.sample(time) };
+      } catch (error) {
+        boundary = cutBoundaryFault(error);
       }
       if (!outgoing || !boundary.success) return boundary;
-      const known: CutBoundary | undefined = left.get(time);
-      if (known !== undefined) return known;
       // Playback grants authority to the latest first key, breaking ties by
       // later clip order. Only that track can make the inclusive sample unsafe.
       const starts: number[] = objects.keys.map((): number => -Infinity);
@@ -69,9 +62,7 @@ export function prepareCutBoundary(
             (reflected?.reversedFromLeft !== true && stepsAt(track, local));
         }
       }
-      const result: CutBoundary = { ...boundary, discontinuities };
-      left.set(time, result);
-      return result;
+      return { ...boundary, discontinuities };
     };
   } catch (error) {
     const fault: ICutBoundaryFault = cutBoundaryFault(error);

@@ -1,4 +1,5 @@
 import { AutoMovieEngineFilmGlareKernels } from "../../render/AutoMovieEngineFilmGlareKernels";
+import type { IRenderTargetAllocation } from "./IRenderTargetAllocation";
 import { renderDepthTexelBytes } from "./renderDepthTexelBytes";
 import { renderHalfFloatTexelBytes } from "./renderHalfFloatTexelBytes";
 
@@ -20,7 +21,7 @@ import { renderHalfFloatTexelBytes } from "./renderHalfFloatTexelBytes";
 export function measureFilmResponseTargets(
   width: number,
   height: number,
-): IMeasureFilmResponseTargetsResult {
+): IRenderTargetAllocation {
   function levelSize(at: number): number {
     return (
       Math.max(1, Math.ceil(width / 2 ** at)) *
@@ -42,17 +43,4 @@ export function measureFilmResponseTargets(
     targets: 2 + deepest + 2 * levels.length,
     bytes: width * height * (renderHalfFloatTexelBytes + renderDepthTexelBytes) + pyramid + kernels,
   };
-}
-
-
-interface IMeasureFilmResponseTargetsResult {
-  /**
-   * Texture allocations the stage holds.
-   */
-  targets: number;
-
-  /**
-   * Bytes those allocations hold.
-   */
-  bytes: number;
 }

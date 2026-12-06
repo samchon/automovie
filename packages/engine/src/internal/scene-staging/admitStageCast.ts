@@ -1,5 +1,5 @@
+import type { IStageCastMember } from "./IStageCastMember";
 import type {
-  IAutoMovieScript,
   IAutoMovieStageActor,
   IAutoMovieViolationCollector,
 } from "@automovie/interface";
@@ -13,15 +13,15 @@ import { describeInvalidValue } from "../validation-diagnostics/describeInvalidV
  * Diagnostics follow cast declarations, missing placements and actor order.
  */
 export function admitStageCast(
-  declared: readonly CastMember[],
+  declared: readonly IStageCastMember[],
   actors: readonly IAutoMovieStageActor[],
   claim: (id: string, path: string) => void,
   out: IAutoMovieViolationCollector,
-): CastMember[] {
-  const cast: CastMember[] = [];
-  declared.forEach((member: CastMember, index: number): void => {
+): IStageCastMember[] {
+  const cast: IStageCastMember[] = [];
+  declared.forEach((member: IStageCastMember, index: number): void => {
     const existing: number = declared.findIndex(
-      (earlier: CastMember): boolean => earlier.node === member.node,
+      (earlier: IStageCastMember): boolean => earlier.node === member.node,
     );
     if (existing !== index) {
       out.push(
@@ -38,7 +38,7 @@ export function admitStageCast(
   const placed: string[] = actors.map(
     (actor: IAutoMovieStageActor): string => actor.node,
   );
-  declared.forEach((member: CastMember, index: number): void => {
+  declared.forEach((member: IStageCastMember, index: number): void => {
     if (!placed.includes(member.node))
       out.push(
         "type",
@@ -51,7 +51,7 @@ export function admitStageCast(
   actors.forEach((actor: IAutoMovieStageActor, index: number): void => {
     const path: string = `$input.actors[${index}]`;
     claim(actor.node, `${path}.node`);
-    if (!cast.some((member: CastMember): boolean => member.node === actor.node))
+    if (!cast.some((member: IStageCastMember): boolean => member.node === actor.node))
       out.push(
         "type",
         `${path}.node`,
@@ -76,8 +76,3 @@ export function admitStageCast(
   });
   return cast;
 }
-
-/**
- * A script member whose model is resolved by its declared node id.
- */
-type CastMember = IAutoMovieScript["cast"][number];

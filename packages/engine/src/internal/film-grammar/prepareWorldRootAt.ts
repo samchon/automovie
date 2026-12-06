@@ -1,7 +1,7 @@
 import { IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieEngineMotionSampling } from "../../motion/AutoMovieEngineMotionSampling";
-import { AutoMovieEngineBeat } from "../../film/AutoMovieEngineBeat";
+import { foldRoot } from "../beat-snapshot/foldRoot";
 import type { IPerformer } from "./IPerformer";
 
 /**
@@ -14,7 +14,7 @@ export function prepareWorldRootAt(
   const rootAt: ReturnType<typeof AutoMovieEngineMotionSampling.prepareSampleRoot> =
     AutoMovieEngineMotionSampling.prepareSampleRoot(performer.motion);
   return (t: number): IAutoMovieVector3 =>
-    AutoMovieEngineBeat.foldRoot(
+    foldRoot(
       performer.node.transform,
       rootAt(Math.max(0, t - performer.offset)),
     ).translation;

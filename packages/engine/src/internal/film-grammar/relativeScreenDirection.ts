@@ -5,7 +5,7 @@ import {
 } from "@automovie/interface";
 
 import { AutoMovieEngineGrammarEpsilon } from "../../film/AutoMovieEngineGrammarEpsilon";
-import { AutoMovieEngineProjection } from "../../film/AutoMovieEngineProjection";
+import { projectToNdc } from "../camera-projection/projectToNdc";
 import type { IScreenRelation } from "./IScreenRelation";
 import { sign } from "./sign";
 
@@ -19,13 +19,13 @@ export function relativeScreenDirection(
   target: IAutoMovieVector3,
 ): IScreenRelation {
   const halfY: number = Math.tan((camera.fovY * Math.PI) / 360);
-  const from: IAutoMovieProjectToNdc.IResult = AutoMovieEngineProjection.projectToNdc(
+  const from: IAutoMovieProjectToNdc.IResult = projectToNdc(
     camera,
     subject,
     halfY,
     camera.aspect,
   );
-  const to: IAutoMovieProjectToNdc.IResult = AutoMovieEngineProjection.projectToNdc(
+  const to: IAutoMovieProjectToNdc.IResult = projectToNdc(
     camera,
     target,
     halfY,

@@ -1,6 +1,8 @@
 import type { IAutoMovieLoudnessMeter } from "@automovie/interface";
-
-import { AutoMovieEngineSound } from "../../sound/AutoMovieEngineSound";
+import { createLoudnessMeter } from "../loudness-metering/createLoudnessMeter";
+import { DIALOGUE_LEVELLING_RANGE_DB } from "./DIALOGUE_LEVELLING_RANGE_DB";
+import type { ILevelProductionDialogueLineProps } from "./ILevelProductionDialogueLineProps";
+import type { ILevelProductionDialogueLineResult } from "./ILevelProductionDialogueLineResult";
 
 /**
  * Measure one dialogue line as the mixer places it and return the gain that
@@ -21,7 +23,7 @@ import { AutoMovieEngineSound } from "../../sound/AutoMovieEngineSound";
 export function levelProductionDialogueLine(
   props: ILevelProductionDialogueLineProps,
 ): ILevelProductionDialogueLineResult {
-  const meter: IAutoMovieLoudnessMeter = AutoMovieEngineSound.createLoudnessMeter(
+  const meter: IAutoMovieLoudnessMeter = createLoudnessMeter(
     2,
   );
   const placed: Float32Array = new Float32Array(props.samples.length * 2);
@@ -37,41 +39,9 @@ export function levelProductionDialogueLine(
       `Dialogue line "${props.id}" measures below the −70 LUFS absolute gate as placed; it cannot be levelled to ${props.targetLufs} LUFS.`,
     );
   const gainDb: number = props.targetLufs - measured;
-  if (Math.abs(gainDb) > RANGE_DB)
+  if (Math.abs(gainDb) > DIALOGUE_LEVELLING_RANGE_DB)
     throw new Error(
-      `Dialogue line "${props.id}" measures ${measured.toFixed(2)} LUFS as placed and needs ${gainDb.toFixed(2)} dB to reach ${props.targetLufs} LUFS, beyond the ±${RANGE_DB} dB the mix corrects; generate it nearer the target.`,
+      `Dialogue line "${props.id}" measures ${measured.toFixed(2)} LUFS as placed and needs ${gainDb.toFixed(2)} dB to reach ${props.targetLufs} LUFS, beyond the ±${DIALOGUE_LEVELLING_RANGE_DB} dB the mix corrects; generate it nearer the target.`,
     );
   return { measuredLufs: measured, gainDb };
-}
-
-/**
- * Largest correction in dB the mix applies to a line, either way.
- */
-const RANGE_DB: number = 12;
-
-interface ILevelProductionDialogueLineProps {
-  /**
-   * Line id, for refusals.
-   */
-  id: string;
-
-  /**
-   * Mono samples at 48 kHz.
-   */
-  samples: ArrayLike<number>;
-
-  /**
-   * Edge fade the mixer applies to sample `index` of the line.
-   */
-  fade: (index: number) => number;
-
-  /**
-   * Dialogue target in LUFS.
-   */
-  targetLufs: number;
-}
-
-interface ILevelProductionDialogueLineResult {
-  measuredLufs: number;
-  gainDb: number;
 }

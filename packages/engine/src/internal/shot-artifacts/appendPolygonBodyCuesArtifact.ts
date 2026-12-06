@@ -1,9 +1,5 @@
-import type {
-  IAutoMovieBone,
-  IAutoMoviePolygonBodyCue,
-  IAutoMovieSkeleton,
-  IAutoMovieViolationCollector,
-} from "@automovie/interface";
+import type { IAutoMovieBone, IAutoMoviePolygonBodyCue, IAutoMovieSkeleton, IAutoMovieViolationCollector } from "@automovie/interface";
+import type { IAppendPolygonBodyCuesArtifactSceneNode } from "./IAppendPolygonBodyCuesArtifactSceneNode";
 
 /**
  * Append polygon body cue findings under `$input.polygonBodyCues`. Artifact
@@ -127,8 +123,4 @@ export function appendPolygonBodyCuesArtifact(
       }
     }
   }
-}
-
-interface IAppendPolygonBodyCuesArtifactSceneNode {
-  id: string;
 }

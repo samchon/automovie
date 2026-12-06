@@ -11,6 +11,7 @@ import { AutoMovieEngineMotionSampling } from "../../motion/AutoMovieEngineMotio
 import { BOUNDARY_EPSILON } from "./BOUNDARY_EPSILON";
 import type { IClipEnvelope } from "./IClipEnvelope";
 import type { IWeightedPose } from "./IWeightedPose";
+import { prepareClipSample } from "./prepareClipSample";
 
 /**
  * Sample each region clip at the union of its keyframe and boundary times, then
@@ -32,7 +33,7 @@ export function layerClips(id: string, clips: IAutoMovieMotion[]): IAutoMovieMot
       skeleton: clip.skeleton,
       start: clip.keyframes[0]!.time,
       end: clip.keyframes[clip.keyframes.length - 1]!.time,
-      sample: prepareSample(clip),
+      sample: prepareClipSample(clip),
     }),
   );
   const blend = AutoMovieEngineMotionSampling.prepareBlendPoses();
@@ -111,15 +112,4 @@ export function layerClips(id: string, clips: IAutoMovieMotion[]): IAutoMovieMot
     keyframes,
     gaitCycle: cycles.length === 1 ? cycles[0]! : null,
   };
-}
-
-/** Replay admission errors when the envelope first contributes to a key. */
-function prepareSample(clip: IAutoMovieMotion): (t: number) => IAutoMovieMotionSample {
-  try {
-    return AutoMovieEngineMotionSampling.prepareSampleMotion(clip);
-  } catch (error) {
-    return (): never => {
-      throw error;
-    };
-  }
 }

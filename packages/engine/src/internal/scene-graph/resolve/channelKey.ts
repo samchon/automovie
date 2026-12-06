@@ -1,5 +1,6 @@
 import { IAutoMovieChannel } from "@automovie/interface";
 import { admitChannel } from "../../animation-channels/admitChannel";
+import { channelTargetKey } from "./channelTargetKey";
 
 /**
  * Build a canonical sample-map key for an admitted channel.
@@ -9,7 +10,5 @@ import { admitChannel } from "../../animation-channels/admitChannel";
  */
 export function channelKey(channel: IAutoMovieChannel): string {
   admitChannel(channel);
-  return channel.kind === "node"
-    ? `node:${channel.node}:${channel.path}`
-    : `ptr:${channel.pointer}`;
+  return channelTargetKey(channel);
 }

@@ -29,9 +29,11 @@ export function seedRestArticulation(
         easing: AutoMovieEasing;
         bezier: [number, number, number, number] | null;
       } => {
-        const driven: AutoMovieHumanoidBone[] = keyframe.pose.joints.map(
+        const driven: ReadonlySet<AutoMovieHumanoidBone> = new Set(
+          keyframe.pose.joints.map(
             (joint: IAutoMovieJointPose): AutoMovieHumanoidBone => joint.bone,
-          );
+          ),
+        );
         return {
           ...keyframe,
           pose: {
@@ -41,7 +43,7 @@ export function seedRestArticulation(
               ...restPose.joints
                 .filter(
                   (joint: IAutoMovieJointPose): boolean =>
-                    driven.includes(joint.bone) === false,
+                    driven.has(joint.bone) === false,
                 )
                 .map(
                   (

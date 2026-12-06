@@ -1,3 +1,4 @@
+import type { IStageSupportSurface } from "./IStageSupportSurface";
 import type {
   IAutoMoviePreparedSurface,
   IAutoMovieStageSupportWindow,
@@ -23,8 +24,8 @@ export function prepareStageSupport(
   // Each surface a window cites is prepared once, where its id enters.
   const surfaces: readonly IAutoMovieSurface[] =
     staged.scene.space?.surfaces ?? [];
-  const prepared: (ISupportSurface | undefined)[] = surfaces.map(
-    (): ISupportSurface | undefined => undefined,
+  const prepared: (IStageSupportSurface | undefined)[] = surfaces.map(
+    (): IStageSupportSurface | undefined => undefined,
   );
   for (const { windows } of staged.supports)
     for (const window of windows)
@@ -44,10 +45,10 @@ export function prepareStageSupport(
         };
       }
   return staged.supports.map(({ node, windows }): IStageGround => {
-      const scopes: ISupportSurface[][] = windows.map(
-        (window: IAutoMovieStageSupportWindow): ISupportSurface[] =>
+      const scopes: IStageSupportSurface[][] = windows.map(
+        (window: IAutoMovieStageSupportWindow): IStageSupportSurface[] =>
           window.surfaces.map(
-            (id: string): ISupportSurface =>
+            (id: string): IStageSupportSurface =>
               prepared[
                 surfaces.findIndex(
                   (surface: IAutoMovieSurface): boolean => surface.id === id,
@@ -68,7 +69,7 @@ export function prepareStageSupport(
         return Math.max(0, firstAfter(time) - 1);
       }
       const boundaries: number[] = [...windowStarts];
-      scopes.forEach((scope: ISupportSurface[], i: number): void => {
+      scopes.forEach((scope: IStageSupportSurface[], i: number): void => {
         for (const entry of scope) {
           const time: number = entry.start;
           if (
@@ -92,7 +93,7 @@ export function prepareStageSupport(
           time: number,
           point: IAutoMovieVector3,
         ): number | null | undefined => {
-          const scope: ISupportSurface[] = scopes[indexAt(time)]!;
+          const scope: IStageSupportSurface[] = scopes[indexAt(time)]!;
           if (scope.length === 0) return undefined;
           let height: number | null = null;
           let distance: number = Infinity;
@@ -110,14 +111,4 @@ export function prepareStageSupport(
         },
       };
   });
-}
-
-/**
- * One cited surface: when it becomes available, whether it covers a plan point
- * and its ground height there.
- */
-interface ISupportSurface {
-  start: number;
-  contains: (x: number, z: number) => boolean;
-  ground: (x: number, z: number) => number;
 }

@@ -1,11 +1,9 @@
-import type {
-  IAutoMovieCameraClearanceReport,
-  IAutoMovieConstraintViolation,
-} from "@automovie/interface";
-
-import { AutoMovieEngineMotionSampling } from "../../motion/AutoMovieEngineMotionSampling";
-import { AutoMovieEngineValidation } from "../../validation/AutoMovieEngineValidation";
+import type { IAutoMovieCameraClearanceReport, IAutoMovieConstraintViolation } from "@automovie/interface";
+import { prepareWindowSampleTimes } from "../keyframes/motionSampling";
+import { validateRange } from "../validation-diagnostics/validateRange";
+import { validateUniqueBy } from "../validation-diagnostics/validateUniqueBy";
 import { pushViolation } from "../validation-shared/pushViolation";
+import { clearanceIntervalCount } from "./clearanceIntervalCount";
 
 /**
  * Inspect carried camera-clearance status, camera identity and sample-plan
@@ -18,7 +16,7 @@ export function appendCameraClearanceArtifact(
   sceneCameras: ReadonlySet<string> | null,
   violations: IAutoMovieConstraintViolation[],
 ): void {
-  AutoMovieEngineValidation.validateUniqueBy(
+  validateUniqueBy(
     reports.map(
       (
         report: IAutoMovieCameraClearanceReport,
@@ -42,7 +40,7 @@ export function appendCameraClearanceArtifact(
           `clearance camera "${report.camera}" must reference a scene camera`,
           report.camera,
         );
-      AutoMovieEngineValidation.validateRange(
+      validateRange(
         report.sampleRate,
         `${reportPath}.sampleRate`,
         0,
@@ -51,7 +49,7 @@ export function appendCameraClearanceArtifact(
         violations,
         false,
       );
-      AutoMovieEngineValidation.validateRange(
+      validateRange(
         report.intervals,
         `${reportPath}.intervals`,
         0,
@@ -104,7 +102,7 @@ export function appendCameraClearanceArtifact(
           const supplied: Set<number> = new Set(reportedSampleTimes);
           if (
             reportedSampleTimes.length - 1 < expectedIntervals ||
-            AutoMovieEngineMotionSampling.prepareWindowSampleTimes(0, duration, report.sampleRate).some(
+            prepareWindowSampleTimes(0, duration, report.sampleRate).some(
               (time: number): boolean => !supplied.has(time),
             )
           )
@@ -135,18 +133,4 @@ export function appendCameraClearanceArtifact(
         );
     },
   );
-}
-
-/**
- * Count shared-clock intervals without allocating a hostile-sized grid.
- */
-function clearanceIntervalCount(
-  duration: number,
-  sampleRate: number,
-): number | null {
-  const frames: number = Math.max(1, Math.ceil(duration * sampleRate));
-  if (frames > Number.MAX_SAFE_INTEGER) return null;
-  return Math.min(duration, (frames - 1) / sampleRate) === duration
-    ? frames - 1
-    : frames;
 }

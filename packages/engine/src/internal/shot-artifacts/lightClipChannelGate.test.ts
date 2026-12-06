@@ -3,7 +3,7 @@ import type {
   IAutoMovieConstraintViolation,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { lightClipChannelGate } from "./lightClipChannelGate";
 
 function check(

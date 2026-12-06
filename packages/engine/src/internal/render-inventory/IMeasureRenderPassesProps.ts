@@ -1,5 +1,4 @@
-import type { IRenderInventoryShadowCaster } from "./IRenderInventoryShadowCaster";
-import type { IAutoMovieMeasureRenderSimulation, IAutoMovieRenderSubject } from "@automovie/interface";
+import type { IAutoMovieMeasureRenderSimulation, IAutoMovieRenderSubject, IAutoMovieResolveShadowProfile } from "@automovie/interface";
 
 /**
  * The subject, the shadow casters and the opaque counts so far.
@@ -13,7 +12,7 @@ subject: IAutoMovieRenderSubject;
 /**
  * The lights that render a shadow map.
  */
-casters: readonly IRenderInventoryShadowCaster[];
+casters: readonly IAutoMovieResolveShadowProfile.ICaster[];
 
 /**
  * Draw calls every earlier phase counted, the opaque frame.

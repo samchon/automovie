@@ -6,6 +6,12 @@ import type {
   IAutoMovieSampleIrradianceVolume,
   IAutoMovieVector3,
 } from "@automovie/interface";
+import { irradianceGrid as irradianceGridInternal } from "../internal/film-shading/irradianceGrid";
+import { irradianceOf as irradianceOfInternal } from "../internal/film-shading/irradianceOf";
+import { projectIrradianceProbe as projectIrradianceProbeInternal } from "../internal/film-shading/projectIrradianceProbe";
+import { sampleIrradianceVolume as sampleIrradianceVolumeInternal } from "../internal/film-shading/sampleIrradianceVolume";
+import { sliceVisibility as sliceVisibilityInternal } from "../internal/film-shading/sliceVisibility";
+import { sphericalBasis as sphericalBasisInternal } from "../internal/film-shading/sphericalBasis";
 
 /** Public operations for Auto Movie Engine Film Shading. */
 export namespace AutoMovieEngineFilmShading {
@@ -22,29 +28,7 @@ export namespace AutoMovieEngineFilmShading {
   export function autoMovieIrradianceGrid(
     probes: IAutoMovieFilmShading.IProbes,
   ): IIrradianceGrid {
-    function count(low: number, high: number): number {
-      return Math.floor((high - low) / probes.spacing + 1e-9) + 1;
-    }
-    const counts: IAutoMovieIrradianceVolume["counts"] = {
-      x: count(probes.min.x, probes.max.x),
-      y: count(probes.min.y, probes.max.y),
-      z: count(probes.min.z, probes.max.z),
-    };
-    const positions: [number, number, number][] = [];
-    for (let k: number = 0; k < counts.z; ++k)
-      for (let j: number = 0; j < counts.y; ++j)
-        for (let i: number = 0; i < counts.x; ++i)
-          positions.push([
-            probes.min.x + i * probes.spacing,
-            probes.min.y + j * probes.spacing,
-            probes.min.z + k * probes.spacing,
-          ]);
-    return {
-      min: { ...probes.min },
-      spacing: probes.spacing,
-      counts,
-      positions,
-    };
+    return irradianceGridInternal(probes);
   }
 
   /** An irradiance volume's grid and its probe positions. */
@@ -73,17 +57,7 @@ export namespace AutoMovieEngineFilmShading {
     probe: Pick<IAutoMovieIrradianceProbe, "coefficients">,
     normal: IAutoMovieVector3,
   ): [number, number, number] {
-    const length: number = Math.hypot(normal.x, normal.y, normal.z);
-    const basis: number[] = autoMovieSphericalBasis(
-      normal.x / length,
-      normal.y / length,
-      normal.z / length,
-    );
-    const result: [number, number, number] = [0, 0, 0];
-    for (let k: number = 0; k < 9; ++k)
-      for (let c: number = 0; c < 3; ++c)
-        result[c] += probe.coefficients[3 * k + c]! * basis[k]!;
-    return result;
+    return irradianceOfInternal(probe, normal);
   }
 
   /**
@@ -117,13 +91,7 @@ export namespace AutoMovieEngineFilmShading {
     low: number,
     high: number,
   ): number {
-    const n: number = normal;
-    const h0: number = n + Math.max(low - n, -Math.PI / 2);
-    const h1: number = n + Math.min(high - n, Math.PI / 2);
-    function arc(h: number): number {
-      return (Math.cos(n) + 2 * h * Math.sin(n) - Math.cos(2 * h - n)) / 4;
-    }
-    return length * (arc(h0) + arc(h1));
+    return sliceVisibilityInternal(normal, length, low, high);
   }
 
   /**
@@ -141,23 +109,13 @@ export namespace AutoMovieEngineFilmShading {
     y: number,
     z: number,
   ): number[] {
-    return [
-      0.282095,
-      0.488603 * y,
-      0.488603 * z,
-      0.488603 * x,
-      1.092548 * x * y,
-      1.092548 * y * z,
-      0.315392 * (3 * z * z - 1),
-      1.092548 * x * z,
-      0.546274 * (x * x - y * y),
-    ];
+    return sphericalBasisInternal(x, y, z);
   }
 
   /**
    * Bake one irradiance probe from its cube: project the radiance the six faces
    * saw onto order-2 spherical harmonics and convolve them with the clamped
-   * cosine, so `irradianceOf` gives the irradiance in lux of a receiver
+   * cosine, so `AutoMovieEngineFilmShading.autoMovieIrradianceOf` gives the irradiance in lux of a receiver
    * at the probe facing any direction (Ramamoorthi and Hanrahan 2001, "An
    * efficient representation for irradiance environment maps", SIGGRAPH).
    *
@@ -180,58 +138,7 @@ export namespace AutoMovieEngineFilmShading {
   export function projectAutoMovieIrradianceProbe(
     props: IAutoMovieProjectIrradianceProbe.IProps,
   ): IAutoMovieIrradianceProbe {
-    const { size, faces }: IAutoMovieProjectIrradianceProbe.IProps = props;
-    if (size < 1)
-      throw new Error("irradiance probe size must be a positive safe integer");
-    if (faces.length !== 6)
-      throw new Error("an irradiance probe needs six cube faces");
-    const coefficients: number[] = new Array<number>(27).fill(0);
-    let back: number = 0;
-    function area(x: number, y: number): number {
-      return Math.atan2(x * y, Math.sqrt(x * x + y * y + 1));
-    }
-    for (const face of faces) {
-      if (
-        face.radiance.length < 4 * size * size ||
-        face.backFaces.length < size * size
-      )
-        throw new Error("an irradiance probe face is shorter than its size");
-      for (let j: number = 0; j < size; ++j)
-        for (let i: number = 0; i < size; ++i) {
-          const texel: number = j * size + i;
-          if (face.backFaces[texel] !== 0) ++back;
-          const x0: number = (i / size) * 2 - 1;
-          const x1: number = ((i + 1) / size) * 2 - 1;
-          const y0: number = (j / size) * 2 - 1;
-          const y1: number = ((j + 1) / size) * 2 - 1;
-          const solid: number =
-            area(x0, y0) - area(x0, y1) - area(x1, y0) + area(x1, y1);
-          const s: number = (x0 + x1) / 2;
-          const t: number = (y0 + y1) / 2;
-          const dx: number = face.forward.x + s * face.right.x + t * face.up.x;
-          const dy: number = face.forward.y + s * face.right.y + t * face.up.y;
-          const dz: number = face.forward.z + s * face.right.z + t * face.up.z;
-          const length: number = Math.hypot(dx, dy, dz);
-          const basis: number[] = autoMovieSphericalBasis(
-            dx / length,
-            dy / length,
-            dz / length,
-          );
-          for (let k: number = 0; k < 9; ++k) {
-            const weight: number = basis[k]! * solid;
-            coefficients[3 * k] += face.radiance[4 * texel]! * weight;
-            coefficients[3 * k + 1] += face.radiance[4 * texel + 1]! * weight;
-            coefficients[3 * k + 2] += face.radiance[4 * texel + 2]! * weight;
-          }
-        }
-    }
-    return {
-      coefficients: coefficients.map(
-        (value: number, index: number): number =>
-          value * LOBE[Math.floor(index / 3)]!,
-      ),
-      valid: back <= 0.25 * 6 * size * size,
-    };
+    return projectIrradianceProbeInternal(props);
   }
 
   /**
@@ -251,80 +158,6 @@ export namespace AutoMovieEngineFilmShading {
   export function sampleAutoMovieIrradianceVolume(
     props: IAutoMovieSampleIrradianceVolume.IProps,
   ): [number, number, number] {
-    const { volume, point, normal }: IAutoMovieSampleIrradianceVolume.IProps =
-      props;
-    function axis(
-      value: number,
-      origin: number,
-      count: number,
-    ): [number, number, number] {
-      const g: number = Math.max(
-        0,
-        Math.min(count - 1, (value - origin) / volume.spacing),
-      );
-      const low: number = Math.min(Math.floor(g), Math.max(count - 2, 0));
-      return [low, Math.min(low + 1, count - 1), g - low];
-    }
-    const [x0, x1, fx]: [number, number, number] = axis(
-      point.x,
-      volume.min.x,
-      volume.counts.x,
-    );
-    const [y0, y1, fy]: [number, number, number] = axis(
-      point.y,
-      volume.min.y,
-      volume.counts.y,
-    );
-    const [z0, z1, fz]: [number, number, number] = axis(
-      point.z,
-      volume.min.z,
-      volume.counts.z,
-    );
-    const sum: [number, number, number] = [0, 0, 0];
-    let total: number = 0;
-    for (const [i, wx] of [
-      [x0, 1 - fx],
-      [x1, fx],
-    ] as const)
-      for (const [j, wy] of [
-        [y0, 1 - fy],
-        [y1, fy],
-      ] as const)
-        for (const [k, wz] of [
-          [z0, 1 - fz],
-          [z1, fz],
-        ] as const) {
-          const weight: number = wx * wy * wz;
-          const probe: IAutoMovieIrradianceProbe | undefined =
-            volume.probes[i + volume.counts.x * (j + volume.counts.y * k)];
-          if (weight === 0 || probe === undefined || !probe.valid) continue;
-          const e: [number, number, number] = autoMovieIrradianceOf(
-            probe,
-            normal,
-          );
-          sum[0] += weight * e[0];
-          sum[1] += weight * e[1];
-          sum[2] += weight * e[2];
-          total += weight;
-        }
-    return total === 0
-      ? [0, 0, 0]
-      : [sum[0] / total, sum[1] / total, sum[2] / total];
+    return sampleIrradianceVolumeInternal(props);
   }
-
-  /*
-   * Cosine-lobe convolution of bands 0, 1 and 2: π, 2π/3 and π/4 (Ramamoorthi and
-   * Hanrahan 2001, equation 8).
-   */
-  const LOBE: readonly number[] = [
-    Math.PI,
-    (2 * Math.PI) / 3,
-    (2 * Math.PI) / 3,
-    (2 * Math.PI) / 3,
-    Math.PI / 4,
-    Math.PI / 4,
-    Math.PI / 4,
-    Math.PI / 4,
-    Math.PI / 4,
-  ];
 }

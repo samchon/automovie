@@ -1,9 +1,6 @@
-import type {
-  IAutoMovieConstraintViolation,
-  IAutoMovieInteractionEvent,
-} from "@automovie/interface";
-
+import type { IAutoMovieConstraintViolation, IAutoMovieInteractionEvent } from "@automovie/interface";
 import { pushViolation } from "../validation-shared/pushViolation";
+import { EVENT_TIME_EPSILON } from "./EVENT_TIME_EPSILON";
 
 /**
  * Append shot-event findings using the canonical shot-local clock policy.
@@ -43,10 +40,3 @@ export function appendShotEventsArtifact(
       );
   });
 }
-
-/**
- * The slack the shot-local event clock carries at its upper bound, matching
- * `performShot`'s own landing comparison so the two cannot disagree about an
- * event that lands exactly on the shot end.
- */
-const EVENT_TIME_EPSILON: number = 1e-9;

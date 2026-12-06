@@ -3,6 +3,7 @@ import { AutoMovieEngineIndexBytes } from "../../render/AutoMovieEngineIndexByte
 import { AutoMovieEngineNormalBytes } from "../../render/AutoMovieEngineNormalBytes";
 import { AutoMovieEnginePositionBytes } from "../../render/AutoMovieEnginePositionBytes";
 import { measureRenderModel } from "./measureRenderModel";
+import { prepareRenderModelCitations } from "./prepareRenderModelCitations";
 import type { AutoMovieRenderMetric, IAutoMovieCompiledInstancePrototype, IAutoMovieMeasureRenderPopulation, IAutoMovieModel, IAutoMovieRenderModelCost, IAutoMovieRenderOwnerCost, IAutoMovieRenderSubject, IAutoMovieSemanticMaskEntry, IAutoMovieSpace, IAutoMovieTessellation } from "@automovie/interface";
 
 /**
@@ -35,15 +36,16 @@ export function measureInventoryPopulation(
       kind?: NonNullable<IAutoMovieRenderOwnerCost["kind"]>,
     ) => void;
   } = props;
+  // --- every drawn model, measured once at its agreed tier ------------------
+  for (const [id, citation] of prepareRenderModelCitations(subject, model))
+    costs.set(id, measureRenderModel(citation.model, citation.tier));
+
   // --- ordinary scene nodes -------------------------------------------------
   let triangles: number = 0;
   let vertices: number = 0;
   let drawCalls: number = 0;
   for (const node of subject.scene.nodes) {
-    const cost: IAutoMovieRenderModelCost = measureRenderModel(
-      model(node.model, `scene node "${node.id}"`),
-      costs,
-    );
+    const cost: IAutoMovieRenderModelCost = costs.get(node.model)!;
     drawnModels.add(cost.model);
     triangles += cost.triangles;
     vertices += cost.vertices;
@@ -121,20 +123,9 @@ export function measureInventoryPopulation(
     let worstVertices: number = 0;
     let partsPerChunk: number = 0;
     for (const prototype of prototypes) {
-      if (prototype.lod.length === 0)
-        throw new Error(
-          `render inventory cannot measure instance set "${instanceSet.id}": prototype "${prototype.id}" declares no level of detail`,
-        );
       let prototypeParts: number = 0;
       for (const lod of prototype.lod) {
-        const cost: IAutoMovieRenderModelCost = measureRenderModel(
-          model(
-            lod.runtimeModel,
-            `instance set "${instanceSet.id}" prototype "${prototype.id}" LOD "${lod.tier}"`,
-          ),
-          costs,
-          lod.tier,
-        );
+        const cost: IAutoMovieRenderModelCost = costs.get(lod.runtimeModel)!;
         drawnModels.add(cost.model);
         flattenedModels.add(cost.model);
         worstTriangles = Math.max(worstTriangles, cost.triangles);
@@ -171,19 +162,8 @@ export function measureInventoryPopulation(
     let worstTriangles: number = 0;
     let worstVertices: number = 0;
     let worstParts: number = 0;
-    if (formation.lod.length === 0)
-      throw new Error(
-        `render inventory cannot measure formation "${formation.id}": it declares no level of detail`,
-      );
     for (const lod of formation.lod) {
-      const cost: IAutoMovieRenderModelCost = measureRenderModel(
-        model(
-          lod.runtimeModel,
-          `formation "${formation.id}" LOD "${lod.tier}"`,
-        ),
-        costs,
-        lod.tier,
-      );
+      const cost: IAutoMovieRenderModelCost = costs.get(lod.runtimeModel)!;
       drawnModels.add(cost.model);
       flattenedModels.add(cost.model);
       worstTriangles = Math.max(worstTriangles, cost.triangles);

@@ -1,3 +1,4 @@
+import type { IStageSupportAdmission } from "./IStageSupportAdmission";
 import type {
   IAutoMoviePreparedSurface,
   IAutoMovieSpace,
@@ -19,7 +20,7 @@ export function admitStageSupport(
   space: IAutoMovieSpace | undefined,
   out: IAutoMovieViolationCollector,
 ): NonNullable<IAutoMovieStagedSetSuccess["supports"]> {
-  const admitted: Array<IAdmitStageSupportAdmittedItem> = [];
+  const admitted: Array<IStageSupportAdmission> = [];
   if (
     !actors.some(
       (actor: IAutoMovieStageActor): boolean => actor.support !== undefined,
@@ -125,9 +126,4 @@ export function admitStageSupport(
     admitted.push({ node: actor.node, windows });
   });
   return admitted;
-}
-
-interface IAdmitStageSupportAdmittedItem {
-  node: string;
-  windows: readonly IAutoMovieStageSupportWindow[];
 }

@@ -11,7 +11,11 @@ import type { CutBoundary } from "./CutBoundary";
 import type { CutPropCheck } from "./CutPropCheck";
 import type { ICutBoundaryDemand } from "./ICutBoundaryDemand";
 import type { ICutPropCompareCheck } from "./ICutPropCompareCheck";
-import { prepareCutBoundaryLookup } from "./prepareCutBoundaryLookup";
+import type { CutBoundaryReader } from "./CutBoundaryReader";
+import type { ICutBoundaryPlan } from "./ICutBoundaryPlan";
+import type { ICutBoundaryRead } from "./ICutBoundaryRead";
+import { planCutBoundaryReads } from "./planCutBoundaryReads";
+import { prepareCutBoundary } from "./prepareCutBoundary";
 import { propChannelDistance } from "./propChannelDistance";
 import type { PropContinuityRequirement } from "./PropContinuityRequirement";
 import { readCutBoundary } from "./readCutBoundary";
@@ -31,7 +35,6 @@ export function checkCutPropContinuity(
   out: IAutoMovieViolationCollector,
 ): void {
   const checks: CutPropCheck[] = [];
-  const boundaryOf = prepareCutBoundaryLookup();
 
   // Admit each requirement before sampling its boundary.
   // Queue admission findings so they retain their order among comparison findings.
@@ -51,6 +54,20 @@ export function checkCutPropContinuity(
     else checks.push({ type: "compare", path, requirement, demand });
   }
 
+  const compares: ICutPropCompareCheck[] = checks.filter(
+    (check: CutPropCheck): check is ICutPropCompareCheck =>
+      check.type === "compare",
+  );
+  const plan: ICutBoundaryPlan = planCutBoundaryReads(
+    compares.map((check: ICutPropCompareCheck): ICutBoundaryDemand => check.demand),
+  );
+  const readers: CutBoundaryReader[] = plan.sources.map(prepareCutBoundary);
+  const boundaries: CutBoundary[] = plan.reads.map(
+    (read: ICutBoundaryRead): CutBoundary =>
+      readers[read.source]!(read.time, read.outgoing),
+  );
+
+  let compared: number = 0;
   for (const check of checks) {
     if (check.type === "violations") {
       out.items.push(...check.violations);
@@ -59,9 +76,10 @@ export function checkCutPropContinuity(
     const { path, requirement, demand }: ICutPropCompareCheck = check;
     const { entry, node, component, tolerance }: PropContinuityRequirement =
       requirement;
-    const { outgoing, end, incoming, start }: ICutBoundaryDemand = demand;
-    const left: CutBoundary = boundaryOf(outgoing, end, true);
-    const right: CutBoundary = boundaryOf(incoming, start, false);
+    const { end, start }: ICutBoundaryDemand = demand;
+    const left: CutBoundary = boundaries[plan.left[compared]!]!;
+    const right: CutBoundary = boundaries[plan.right[compared]!]!;
+    ++compared;
     const key: string = channelKey({ kind: "node", node, path: component });
     const leftValue: number[] | undefined = readCutBoundary(
       left,

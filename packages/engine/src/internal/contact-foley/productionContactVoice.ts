@@ -1,11 +1,9 @@
-import type {
-  AutoMovieAcousticMaterial,
-  IAutoMovieProductionSoundEvent,
-} from "@automovie/interface";
-
-import { AUTOMOVIE_CONTACT_MODES } from "./AUTOMOVIE_CONTACT_MODES";
+import type { IAutoMovieProductionSoundEvent } from "@automovie/interface";
+import { CONTACT_MODES } from "./CONTACT_MODES";
 import type { IProductionContactMode } from "./IProductionContactMode";
 import type { IProductionContactVoice } from "./IProductionContactVoice";
+import type { IProductionContactVoiceMaterial } from "./IProductionContactVoiceMaterial";
+import type { IProductionContactVoiceParticipant } from "./IProductionContactVoiceParticipant";
 
 /**
  * The modal voice of one contact: every participant's audible modes, the
@@ -28,29 +26,29 @@ export function productionContactVoice(
     contact?.participants ?? [
       {
         material: "soft",
-        sizeMeters: AUTOMOVIE_CONTACT_MODES.referenceSizeMeters,
+        sizeMeters: CONTACT_MODES.referenceSizeMeters,
       },
     ];
   const modes: IProductionContactMode[] = [];
   let burstSeconds: number = 0;
   for (const participant of participants) {
     const row: IProductionContactVoiceMaterial =
-      AUTOMOVIE_CONTACT_MODES.materials[participant.material];
+      CONTACT_MODES.materials[participant.material];
     burstSeconds = Math.max(burstSeconds, row.contactSeconds);
     if (row.kind === "thud") {
       modes.push({ hz: row.hz, decaySeconds: row.decaySeconds, gain: 1 });
       continue;
     }
-    AUTOMOVIE_CONTACT_MODES.beamRoots.forEach(
+    CONTACT_MODES.beamRoots.forEach(
       (root: number, index: number): void => {
         const hz: number =
-          (root * root * row.waveSpeed * AUTOMOVIE_CONTACT_MODES.slenderness) /
+          (root * root * row.waveSpeed * CONTACT_MODES.slenderness) /
           (2 * Math.PI * Math.sqrt(12) * participant.sizeMeters);
-        if (hz < AUTOMOVIE_CONTACT_MODES.audibleHz || hz >= nyquistHz) return;
+        if (hz < CONTACT_MODES.audibleHz || hz >= nyquistHz) return;
         modes.push({
           hz,
           decaySeconds: 1 / (Math.PI * hz * row.lossFactor),
-          gain: AUTOMOVIE_CONTACT_MODES.beamGains[index]!,
+          gain: CONTACT_MODES.beamGains[index]!,
         });
       },
     );
@@ -64,16 +62,8 @@ export function productionContactVoice(
     modes,
     burstSeconds,
     level:
-      (contact?.impactSpeed ?? AUTOMOVIE_CONTACT_MODES.referenceSpeed) /
-      AUTOMOVIE_CONTACT_MODES.referenceSpeed,
+      (contact?.impactSpeed ?? CONTACT_MODES.referenceSpeed) /
+      CONTACT_MODES.referenceSpeed,
     seconds: Math.log(1000) * slowest,
   };
 }
-
-type IProductionContactVoiceParticipant = Pick<
-  IAutoMovieProductionSoundEvent.IContactParticipant,
-  "material" | "sizeMeters"
->;
-
-type IProductionContactVoiceMaterial =
-  (typeof AUTOMOVIE_CONTACT_MODES)["materials"][AutoMovieAcousticMaterial];

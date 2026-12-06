@@ -4,7 +4,7 @@ import {
   type IAutoMovieResolvedCamera,
 } from "@automovie/interface";
 
-import { AutoMovieEngineProjection } from "../../film/AutoMovieEngineProjection";
+import { projectToNdc } from "../camera-projection/projectToNdc";
 import type { INdcPoint } from "../camera-projection/INdcPoint";
 
 /**
@@ -17,7 +17,7 @@ export function inFrame(
   halfY: number,
   aspect: number,
 ): boolean {
-  const projected: INdcPoint = AutoMovieEngineProjection.projectToNdc(
+  const projected: INdcPoint = projectToNdc(
     resolved,
     point,
     halfY,

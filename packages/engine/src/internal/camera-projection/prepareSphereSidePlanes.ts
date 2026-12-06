@@ -1,0 +1,32 @@
+import type {
+  IAutoMovieDeliveryCrop,
+  IAutoMovieDeliveryCropNdc,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import type { ISphereSideScales } from "./ISphereSideScales";
+import { deliveryCropNdc } from "./deliveryCropNdc";
+import { sphereMeetsSidePlanes } from "./sphereMeetsSidePlanes";
+
+export function prepareSphereSidePlanes(
+  halfX: number,
+  halfY: number,
+  authored: IAutoMovieDeliveryCrop | undefined,
+): (local: IAutoMovieVector3, depth: number, radius: number) => boolean {
+  let crop: IAutoMovieDeliveryCropNdc;
+  try {
+    crop = deliveryCropNdc(authored);
+  } catch (error) {
+    return (): never => {
+      throw error;
+    };
+  }
+  const scales: ISphereSideScales = {
+    right: Math.hypot(1, halfX * crop.right),
+    left: Math.hypot(1, halfX * crop.left),
+    top: Math.hypot(1, halfY * crop.top),
+    bottom: Math.hypot(1, halfY * crop.bottom),
+  };
+  return (local, depth, radius): boolean =>
+    sphereMeetsSidePlanes(local, depth, radius, halfX, halfY, crop, scales);
+}

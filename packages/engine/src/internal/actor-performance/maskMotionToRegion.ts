@@ -19,9 +19,9 @@ export function maskMotionToRegion(
   keepRoot: boolean,
   ownsKeyframes: boolean,
 ): IAutoMovieMaskedChannels & { motion: IAutoMovieMotion } {
-  const bones: AutoMovieHumanoidBone[] = [
-    ...AutoMovieEngineKinematics.bodyRegionBones(region),
-  ];
+  const bones: ReadonlySet<AutoMovieHumanoidBone> = new Set(
+    AutoMovieEngineKinematics.bodyRegionBones(region),
+  );
   // Expression is FACE content: joints are made disjoint by the bone filter
   // below, but a synthesizer authoring an expression on a non-face clip (a
   // grimace on a fullBody stagger) used to ride through and overlap an emote
@@ -30,13 +30,14 @@ export function maskMotionToRegion(
   // exemption's disjointness claim true by construction: only the face
   // region's owner speaks for the face.
   const keepExpression: boolean = region === "face";
-  const dropped: AutoMovieHumanoidBone[] = [];
+  const dropped: Set<AutoMovieHumanoidBone> = new Set();
   let droppedRoot: boolean = false;
   let droppedExpression: boolean = false;
   function filterJoints(pose: IAutoMoviePose): IAutoMovieJointPose[] {
     return pose.joints.filter((joint: IAutoMovieJointPose): boolean => {
-      if (bones.includes(joint.bone)) return true;
-      if (!dropped.includes(joint.bone)) dropped.push(joint.bone);
+      const bone: AutoMovieHumanoidBone = joint.bone;
+      if (bones.has(bone)) return true;
+      dropped.add(bone);
       return false;
     });
   }

@@ -1,4 +1,6 @@
-import { readTextureFormatBytes } from "./readTextureFormatBytes";
+import { PROBE_FACE } from "./PROBE_FACE";
+import { PROBE_RENDERS } from "./PROBE_RENDERS";
+import { renderFloatTexelBytes } from "./renderFloatTexelBytes";
 import type { AutoMovieEngineRenderMeasureTypes } from "../../render/AutoMovieEngineRenderMeasureTypes";
 import { measureFilmResponseTargets } from "./measureFilmResponseTargets";
 import { renderDepthTexelBytes } from "./renderDepthTexelBytes";
@@ -107,7 +109,7 @@ export function measureInventoryFilmStage(
       owner: "render-pass:film-samples",
       source: "film.optics.samples",
       targets: 2,
-      bytes: 2 * area * FLOAT,
+      bytes: 2 * area * renderFloatTexelBytes,
       passes: passes(samples - 1, samples + 1),
     });
   const shading: IAutoMovieFilmShading | undefined = film.shading;
@@ -134,7 +136,7 @@ export function measureInventoryFilmStage(
       owner: "render-pass:film-probes",
       source: "film.shading.probes",
       targets: 2,
-      bytes: 6 * PROBE_FACE * PROBE_FACE * (FLOAT + renderDepthTexelBytes) + 9 * count * FLOAT,
+      bytes: 6 * PROBE_FACE * PROBE_FACE * (renderFloatTexelBytes + renderDepthTexelBytes) + 9 * count * renderFloatTexelBytes,
       passes: passes(PROBE_RENDERS * count, 0),
     });
   }
@@ -219,19 +221,3 @@ export function measureInventoryFilmStage(
       : null,
   };
 }
-
-/**
- * Bytes of one RGBA 32-bit float texel.
- */
-const FLOAT: number = readTextureFormatBytes("rgba32f")!;
-
-/**
- * Side of one probe cube face in texels, as the probe bake draws it.
- */
-const PROBE_FACE: number = 32;
-
-/**
- * Scene renders one probe bake makes per probe: six faces of radiance and the
- * same six again with the back-face material.
- */
-const PROBE_RENDERS: number = 12;

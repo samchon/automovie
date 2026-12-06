@@ -1,7 +1,8 @@
-import { AutoMovieEngineRenderMaterial } from "../../render/AutoMovieEngineRenderMaterial";
 import type { AutoMovieEngineRenderMeasureTypes } from "../../render/AutoMovieEngineRenderMeasureTypes";
-import { AutoMovieEngineRenderSemanticMask } from "../../render/AutoMovieEngineRenderSemanticMask";
 import { AutoMovieEngineRenderTarget } from "../../render/AutoMovieEngineRenderTarget";
+import type { IRenderMaterialResolution } from "../render-material/IRenderMaterialResolution";
+import { prepareRenderMaterialTable } from "../render-material/prepareRenderMaterialTable";
+import { resolveRenderMaterialCandidates } from "../render-material/resolveRenderMaterialCandidates";
 import type { IMeasureRenderInventoryPopulation } from "./IMeasureRenderInventoryPopulation";
 import type { IMeasureRenderInventorySimulation } from "./IMeasureRenderInventorySimulation";
 import type { IMeasureRenderPassesResult } from "./IMeasureRenderPassesResult";
@@ -13,6 +14,7 @@ import { measureRenderGeometryBytes } from "./measureRenderGeometryBytes";
 import { measureRenderPasses } from "./measureRenderPasses";
 import { measureRenderTextures } from "./measureRenderTextures";
 import type { AutoMovieRenderMetric, IAutoMovieCompiledInstanceSet, IAutoMovieMaterial, IAutoMovieMeasureRenderInventory, IAutoMovieModel, IAutoMovieRenderAnalysisGap, IAutoMovieRenderInventory, IAutoMovieRenderModelCost, IAutoMovieRenderOwnerCost, IAutoMovieRenderSubject, IAutoMovieRenderTargetSettings, IAutoMovieRenderTotals, IAutoMovieRenderWaterBody, IAutoMovieSemanticMask, IAutoMovieSemanticMaskEntry, IAutoMovieSpace } from "@automovie/interface";
+import { semanticMaskNodeIndex } from "../semantic-mask/semanticMaskNodeIndex";
 
 /**
  * Measure what one frame of a subject commits the renderer to.
@@ -71,7 +73,7 @@ export function measureRenderInventory(
     settings?: IAutoMovieRenderTargetSettings;
   } = props;
   const nodeIndex: Map<string, IAutoMovieSemanticMaskEntry> =
-    AutoMovieEngineRenderSemanticMask.autoMovieSemanticMaskNodeIndex(mask);
+    semanticMaskNodeIndex(mask);
   const byId: Map<string, IAutoMovieModel> = new Map(
     subject.models.map(
       (model: IAutoMovieModel): [string, IAutoMovieModel] => [model.id, model],
@@ -116,6 +118,8 @@ export function measureRenderInventory(
     string,
     IAutoMovieMaterial
   >();
+  const declared: Map<string, IRenderMaterialResolution> =
+    prepareRenderMaterialTable(subject.models);
   let defaultMaterials: number = 0;
   /**
    * Count the material one simulated drawable binds.
@@ -138,20 +142,13 @@ export function measureRenderInventory(
       add(`material:${owner}/default`, source, "materials", 1);
       return;
     }
-    let found: IAutoMovieMaterial | undefined = materials.get(material);
-    if (found === undefined) {
-      try {
-        found = AutoMovieEngineRenderMaterial.resolveMaterial({
-          models: subject.models,
-          material,
-        });
-      } catch (error) {
-        throw new Error(
-          `render inventory cannot measure ${cited}: ${(error as Error).message}`,
-        );
-      }
-      materials.set(material, found);
-    }
+    const resolution: IRenderMaterialResolution =
+      declared.get(material) ?? resolveRenderMaterialCandidates(material, []);
+    if (!resolution.success)
+      throw new Error(
+        `render inventory cannot measure ${cited}: ${resolution.message}`,
+      );
+    materials.set(material, resolution.material);
   }
 
   const population: IMeasureRenderInventoryPopulation = measureInventoryPopulation(

@@ -9,7 +9,7 @@ import { measureTruePeakFrames } from "./measureTruePeakFrames";
  *
  * Each sample frame's peak is the largest absolute value over both channels of
  * the sample and the three 4× interpolants between it and the next (BS.1770-5
- * Annex 2, `AUTOMOVIE_TRUE_PEAK_PHASES`), and its required gain is the ceiling
+ * Annex 2, `TRUE_PEAK_PHASES`), and its required gain is the ceiling
  * over that peak, at most 1. The applied gain is the required gain held at its
  * minimum over the next `lookAheadSeconds`, released toward 1 with time
  * constant `releaseSeconds`, then averaged over the look-ahead. The average of

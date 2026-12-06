@@ -1,0 +1,349 @@
+import { createInteriorAcousticTestInputs } from "../../../../../tooling/test-runner/src/support/engine/audio/createInteriorAcousticTestInputs";
+import { nclose } from "../../../../../tooling/test-runner/src/support/numeric/nclose";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { applyInteriorAcousticResponse } from "./applyInteriorAcousticResponse";
+import { deriveInteriorAcousticResponse } from "./deriveInteriorAcousticResponse";
+import type { IAutoMovieProductionAcousticResponse } from "@automovie/interface";
+import { throwsError } from "../../../../../tooling/test-runner/src/support/throwsError";
+import { test12ValuesClose } from "../../../../../tooling/test-runner/src/support/engine/test12ValuesClose";
+
+describe("applyInteriorAcousticResponse", (): void => {
+  test("material absorption changes the derived T60 and the complete bounded impulse tail on the existing 100 Hz kernel clock", (): void => {
+    const {
+      digest,
+      profile,
+      request,
+    }: ReturnType<typeof createInteriorAcousticTestInputs> =
+      createInteriorAcousticTestInputs();
+
+    const reflective: ReturnType<
+      typeof deriveInteriorAcousticResponse
+    > = deriveInteriorAcousticResponse({
+      sourceSpace: "room-a",
+      listenerSpace: "room-a",
+      inputRevision: digest,
+      request: request(0.2),
+      profile,
+    });
+
+    const absorptive: ReturnType<
+      typeof deriveInteriorAcousticResponse
+    > = deriveInteriorAcousticResponse({
+      sourceSpace: "room-a",
+      listenerSpace: "room-a",
+      inputRevision: digest,
+      request: request(0.8),
+      profile,
+    });
+
+    if (!reflective.success || !absorptive.success)
+      throw new Error("positive material twins unexpectedly lacked responses");
+
+    const reflectivePcm: ReturnType<
+      typeof applyInteriorAcousticResponse
+    > = applyInteriorAcousticResponse({
+      samples: Float32Array.from([1, 0]),
+      channels: 1,
+      sampleRate: 100,
+      response: reflective,
+    });
+
+    const absorptivePcm: ReturnType<
+      typeof applyInteriorAcousticResponse
+    > = applyInteriorAcousticResponse({
+      samples: Float32Array.from([1, 0]),
+      channels: 1,
+      sampleRate: 100,
+      response: absorptive,
+    });
+
+    function tailEnergy(pcm: Float32Array): number {
+      return pcm
+        .slice(1)
+        .reduce(
+          (sum: number, sample: number): number => sum + Math.abs(sample),
+          0,
+        );
+    }
+
+    assert.deepEqual({
+        reflectiveT60: nclose(reflective.reverberationTimeSeconds!, 0.805),
+        absorptiveT60: nclose(absorptive.reverberationTimeSeconds!, 0.20125),
+        ordered:
+          reflective.reverberationTimeSeconds! >
+          absorptive.reverberationTimeSeconds!,
+        longerTail: reflectivePcm.length > absorptivePcm.length,
+        greaterTailEnergy: tailEnergy(reflectivePcm) > tailEnergy(absorptivePcm),
+      }, {
+        reflectiveT60: true,
+        absorptiveT60: true,
+        ordered: true,
+        longerTail: true,
+        greaterTailEnergy: true,
+      }, "material absorption changes both the Sabine result and the audible bounded tail");
+  });
+
+  test("PCM clock, shape and path-specific facts refuse their invalid boundaries while the response basis remains supported", (): void => {
+    const {
+      digest,
+      profile,
+      request,
+    }: ReturnType<typeof createInteriorAcousticTestInputs> =
+      createInteriorAcousticTestInputs();
+
+    const same: ReturnType<
+      typeof deriveInteriorAcousticResponse
+    > = deriveInteriorAcousticResponse({
+      sourceSpace: "room-a",
+      listenerSpace: "room-a",
+      inputRevision: digest,
+      request: request(),
+      profile,
+    });
+
+    const across: ReturnType<
+      typeof deriveInteriorAcousticResponse
+    > = deriveInteriorAcousticResponse({
+      sourceSpace: "room-a",
+      listenerSpace: "room-b",
+      inputRevision: digest,
+      request: request(),
+      profile,
+    });
+
+    const dry: Float32Array = Float32Array.from([1, 0]);
+
+    assert.deepEqual([
+        same.success ? "available" : same.type,
+        across.success ? "available" : across.type,
+      ], ["available", "available"], "both arranged room-response bases are available before invalidating facts");
+
+    const availableSame: Extract<
+      IAutoMovieProductionAcousticResponse,
+      { success: true }
+    > = same as Extract<IAutoMovieProductionAcousticResponse, { success: true }>;
+
+    const availableAcross: Extract<
+      IAutoMovieProductionAcousticResponse,
+      { success: true }
+    > = across as Extract<
+      IAutoMovieProductionAcousticResponse,
+      { success: true }
+    >;
+
+    assert.deepEqual({
+        zeroChannels: throwsError(
+          (): Float32Array =>
+            applyInteriorAcousticResponse({
+              samples: dry,
+              channels: 0,
+              sampleRate: 100,
+              response: availableSame,
+            }),
+          "channels must be positive",
+        ),
+        zeroRate: throwsError(
+          (): Float32Array =>
+            applyInteriorAcousticResponse({
+              samples: dry,
+              channels: 1,
+              sampleRate: 0,
+              response: availableSame,
+            }),
+          "sample rate",
+        ),
+        incompleteFrame: throwsError(
+          (): Float32Array =>
+            applyInteriorAcousticResponse({
+              samples: Float32Array.from([1]),
+              channels: 2,
+              sampleRate: 100,
+              response: availableSame,
+            }),
+          "complete frames",
+        ),
+        emptyPcm: throwsError(
+          (): Float32Array =>
+            applyInteriorAcousticResponse({
+              samples: new Float32Array(),
+              channels: 1,
+              sampleRate: 100,
+              response: availableSame,
+            }),
+          "must not be empty",
+        ),
+        nullTransmission: throwsError(
+          (): Float32Array =>
+            applyInteriorAcousticResponse({
+              samples: dry,
+              channels: 1,
+              sampleRate: 100,
+              response: { ...availableAcross, transmissionGain: null },
+            }),
+          "transmission gain",
+        ),
+        negativeTransmission: throwsError(
+          (): Float32Array =>
+            applyInteriorAcousticResponse({
+              samples: dry,
+              channels: 1,
+              sampleRate: 100,
+              response: { ...availableAcross, transmissionGain: -1 },
+            }),
+          "transmission gain",
+        ),
+        excessTransmission: throwsError(
+          (): Float32Array =>
+            applyInteriorAcousticResponse({
+              samples: dry,
+              channels: 1,
+              sampleRate: 100,
+              response: { ...availableAcross, transmissionGain: 2 },
+            }),
+          "transmission gain",
+        ),
+        nullReverberation: throwsError(
+          (): Float32Array =>
+            applyInteriorAcousticResponse({
+              samples: dry,
+              channels: 1,
+              sampleRate: 100,
+              response: {
+                ...availableSame,
+                reverberationTimeSeconds: null,
+              },
+            }),
+          "reverberation time",
+        ),
+        zeroReverberation: throwsError(
+          (): Float32Array =>
+            applyInteriorAcousticResponse({
+              samples: dry,
+              channels: 1,
+              sampleRate: 100,
+              response: { ...availableSame, reverberationTimeSeconds: 0 },
+            }),
+          "reverberation time",
+        ),
+        nullRatio: throwsError(
+          (): Float32Array =>
+            applyInteriorAcousticResponse({
+              samples: dry,
+              channels: 1,
+              sampleRate: 100,
+              response: { ...availableSame, directToDiffuseRatio: null },
+            }),
+          "direct-to-diffuse ratio",
+        ),
+        zeroRatio: throwsError(
+          (): Float32Array =>
+            applyInteriorAcousticResponse({
+              samples: dry,
+              channels: 1,
+              sampleRate: 100,
+              response: { ...availableSame, directToDiffuseRatio: 0 },
+            }),
+          "direct-to-diffuse ratio",
+        ),
+      }, {
+        zeroChannels: true,
+        zeroRate: true,
+        incompleteFrame: true,
+        emptyPcm: true,
+        nullTransmission: true,
+        negativeTransmission: true,
+        excessTransmission: true,
+        nullReverberation: true,
+        zeroReverberation: true,
+        nullRatio: true,
+        zeroRatio: true,
+      }, "PCM application refuses invalid clocks, shapes, and path-specific facts");
+  });
+
+  test("supported room paths retain an impulse onset and add a delayed tail without changing the caller's dry buffer", (): void => {
+    const {
+      digest,
+      profile,
+      request,
+    }: ReturnType<typeof createInteriorAcousticTestInputs> =
+      createInteriorAcousticTestInputs();
+
+    const same: ReturnType<
+      typeof deriveInteriorAcousticResponse
+    > = deriveInteriorAcousticResponse({
+      sourceSpace: "room-a",
+      listenerSpace: "room-a",
+      inputRevision: digest,
+      request: request(),
+      profile,
+    });
+
+    const across: ReturnType<
+      typeof deriveInteriorAcousticResponse
+    > = deriveInteriorAcousticResponse({
+      sourceSpace: "room-a",
+      listenerSpace: "room-b",
+      inputRevision: digest,
+      request: request(),
+      profile,
+    });
+
+    const outdoor: ReturnType<
+      typeof deriveInteriorAcousticResponse
+    > = deriveInteriorAcousticResponse({
+      sourceSpace: null,
+      listenerSpace: null,
+      inputRevision: digest,
+      request: null,
+      profile,
+    });
+
+    if (!same.success || !across.success)
+      throw new Error("positive acoustic responses unexpectedly unavailable");
+
+    const dry: Float32Array = Float32Array.from([1, 0]);
+
+    const wet: Float32Array = applyInteriorAcousticResponse({
+      samples: dry,
+      channels: 1,
+      sampleRate: 100,
+      response: same,
+    });
+
+    const transmitted: Float32Array =
+      applyInteriorAcousticResponse({
+        samples: dry,
+        channels: 1,
+        sampleRate: 100,
+        response: across,
+      });
+
+    const outdoors: Float32Array =
+      applyInteriorAcousticResponse({
+        samples: dry,
+        channels: 1,
+        sampleRate: 100,
+        response: outdoor,
+      });
+
+    assert.ok(test12ValuesClose(
+        {
+          wetStartsDry: wet[0],
+          wetHasTail:
+            wet.length > dry.length &&
+            wet.slice(1).some((x: number): boolean => x !== 0),
+          transmitted: nclose(transmitted[0]!, 0.1),
+          outdoorBytes: Buffer.from(outdoors.buffer).equals(
+            Buffer.from(dry.buffer),
+          ),
+        },
+        {
+          wetStartsDry: 1,
+          wetHasTail: true,
+          transmitted: true,
+          outdoorBytes: true,
+        },
+      ), "the bounded tier adds a finite tail, transmits across rooms, and copies outdoors");
+    assert.ok(test12ValuesClose(Array.from(dry), [1, 0]), "supported paths retain their borrowed dry samples");
+  });
+});

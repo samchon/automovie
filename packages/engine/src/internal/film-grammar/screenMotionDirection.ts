@@ -5,7 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineGrammarEpsilon } from "../../film/AutoMovieEngineGrammarEpsilon";
-import { AutoMovieEngineProjection } from "../../film/AutoMovieEngineProjection";
+import { projectToNdc } from "../camera-projection/projectToNdc";
 import type { ScreenSign } from "./ScreenSign";
 import { sign } from "./sign";
 
@@ -18,13 +18,13 @@ export function screenMotionDirection(
 ): ScreenSign {
   const startHalfY: number = Math.tan((shot.camera.start.fovY * Math.PI) / 360);
   const endHalfY: number = Math.tan((shot.camera.end.fovY * Math.PI) / 360);
-  const start: IAutoMovieProjectToNdc.IResult = AutoMovieEngineProjection.projectToNdc(
+  const start: IAutoMovieProjectToNdc.IResult = projectToNdc(
     shot.camera.start,
     subject.start,
     startHalfY,
     shot.camera.start.aspect,
   );
-  const end: IAutoMovieProjectToNdc.IResult = AutoMovieEngineProjection.projectToNdc(
+  const end: IAutoMovieProjectToNdc.IResult = projectToNdc(
     shot.camera.end,
     subject.end,
     endHalfY,

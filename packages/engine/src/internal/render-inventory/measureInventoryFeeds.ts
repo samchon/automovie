@@ -1,10 +1,10 @@
-import { readTextureFormatBytes } from "./readTextureFormatBytes";
-import { renderDepthTexelBytes } from "./renderDepthTexelBytes";
+import { FEED_BYTES_PER_PIXEL } from "./FEED_BYTES_PER_PIXEL";
+import type { IRenderTargetAllocation } from "./IRenderTargetAllocation";
 import type { AutoMovieEngineRenderMeasureTypes } from "../../render/AutoMovieEngineRenderMeasureTypes";
-import { AutoMovieEngineRenderTexture } from "../../render/AutoMovieEngineRenderTexture";
 import { measureFilmResponseTargets } from "./measureFilmResponseTargets";
 import { renderHalfFloatTexelBytes } from "./renderHalfFloatTexelBytes";
 import type { IAutoMovieAffordance, IAutoMovieModel, IAutoMovieRenderSubject, IAutoMovieSceneNode, IAutoMovieSurfaceGraphicLayer, IAutoMovieSurfaceGraphicLayerFeed, IAutoMovieSurfaceGraphicTrack } from "@automovie/interface";
+import { surfaceFeedWidth } from "../render-texture/surfaceFeedWidth";
 
 /**
  * Measure the render targets and passes a subject's surface-graphic feed
@@ -88,7 +88,7 @@ export function measureInventoryFeeds(
     let bytes: number = 0;
     let targets: number = 0;
     for (const layer of feeds.flat()) {
-      const width: number = AutoMovieEngineRenderTexture.autoMovieSurfaceFeedWidth(
+      const width: number = surfaceFeedWidth(
         layer,
         faceWidth,
         faceDepth,
@@ -98,7 +98,7 @@ export function measureInventoryFeeds(
       if (subject.film === undefined) continue;
 
       // The feed's own response stage, and its march of a scene medium.
-      const stage: IMeasureRenderFeedsStage = measureFilmResponseTargets(
+      const stage: IRenderTargetAllocation =measureFilmResponseTargets(
         width,
         layer.pixels,
       );
@@ -145,16 +145,4 @@ export function measureInventoryFeeds(
       0,
     ),
   };
-}
-
-/**
- * Bytes one feed render-target pixel holds: four for its RGBA8 colour texture
- * and four for the 24-bit depth renderbuffer three.js gives a
- * `WebGLRenderTarget` by default, stored in a 32-bit word.
- */
-const FEED_BYTES_PER_PIXEL: number = readTextureFormatBytes("rgba8")! + renderDepthTexelBytes;
-
-interface IMeasureRenderFeedsStage {
-  targets: number;
-  bytes: number;
 }

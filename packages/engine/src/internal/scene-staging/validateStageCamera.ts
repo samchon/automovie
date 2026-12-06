@@ -1,3 +1,4 @@
+import { LOOK_DISTANCE_EPSILON } from "./LOOK_DISTANCE_EPSILON";
 import type {
   IAutoMovieStageCamera,
   IAutoMovieVector3,
@@ -94,8 +95,3 @@ export function validateStageCamera(
     AutoMovieEngineStaging.validateCameraClearanceEnvelope(camera.clearance, `${path}.clearance`, out);
   return direction;
 }
-
-/**
- * A camera and its target closer than this, in metres, have no look axis.
- */
-const LOOK_DISTANCE_EPSILON: number = 1e-9;

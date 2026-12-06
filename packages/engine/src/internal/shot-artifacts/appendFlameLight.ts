@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IAppendFlameLightContext } from "./IAppendFlameLightContext";
+import { sameFlameOnInterval } from "./sameFlameOnInterval";
 
 /**
  * Check a bound cue's `light`: an id no other cue names, and with the caller's
@@ -39,7 +40,7 @@ export function appendFlameLight(
     );
   else if (
     binding !== undefined &&
-    JSON.stringify(binding.on ?? null) !== JSON.stringify(cue.on ?? null)
+    !sameFlameOnInterval(binding.on, cue.on)
   )
     collector.push(
       "type",

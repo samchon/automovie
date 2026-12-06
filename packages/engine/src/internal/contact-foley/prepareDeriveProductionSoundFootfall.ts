@@ -10,7 +10,7 @@ import type {
 
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { AutoMovieEngineSpace } from "../../space/AutoMovieEngineSpace";
-import { AUTOMOVIE_CONTACT_MODES } from "./AUTOMOVIE_CONTACT_MODES";
+import { CONTACT_MODES } from "./CONTACT_MODES";
 
 /**
  * The contact of one recorded footfall: the performer's foot striking the
@@ -49,12 +49,12 @@ export function prepareDeriveProductionSoundFootfall(
         {
           subject: footfall.node,
           material: model?.footwear ?? "soft",
-          sizeMeters: AUTOMOVIE_CONTACT_MODES.referenceSizeMeters,
+          sizeMeters: CONTACT_MODES.referenceSizeMeters,
         },
         {
           subject: surface?.id ?? "ground",
           material: surface?.acoustic ?? "soft",
-          sizeMeters: AUTOMOVIE_CONTACT_MODES.referenceSizeMeters,
+          sizeMeters: CONTACT_MODES.referenceSizeMeters,
         },
       ],
       impactSpeed: AutoMovieEngineVector3.length(footfall.velocity),

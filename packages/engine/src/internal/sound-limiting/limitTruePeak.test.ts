@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { limitTruePeak } from "./limitTruePeak";
 
 test("limits a stereo impulse in place without changing its channel balance", () => {

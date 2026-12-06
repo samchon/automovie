@@ -1,27 +1,15 @@
 import {
-  IAutoMovieBeatEndActorState,
-  IAutoMovieBeatEndFootPlant,
   IAutoMovieBeatEndState,
   IAutoMovieClip,
-  IAutoMovieMotion,
-  IAutoMovieMountBinding,
-  IAutoMovieSceneNode,
-  IAutoMovieShot,
   IAutoMovieTransform,
   IAutoMovieVector3,
   type IAutoMovieResolveBeatProps,
-  type IAutoMovieStagedSet,
 } from "@automovie/interface";
 
-import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
-import { AutoMovieEngineSequence } from "../resolve/AutoMovieEngineSequence";
-import type { IAuthoredMotion } from "../internal/beat-snapshot/IAuthoredMotion";
-import type { IBeatSnapshotContext } from "../internal/beat-snapshot/IBeatSnapshotContext";
-import type { IPerformanceEntry } from "../internal/beat-snapshot/IPerformanceEntry";
-import { actorAt } from "../internal/beat-snapshot/actorAt";
+import { foldRoot as foldRootImplementation } from "../internal/beat-snapshot/foldRoot";
+import { prepareBakedTransformFromClipsAt as prepareBakedTransformFromClipsAtImplementation } from "../internal/beat-snapshot/prepareBakedTransformFromClipsAt";
+import { resolveBeatSnapshot as resolveBeatSnapshotImplementation } from "../internal/beat-snapshot/resolveBeatSnapshot";
 import { placeTransformedPoint as placeTransformedPointImplementation } from "../internal/film-shared/placeTransformedPoint";
-import { prepareBakedTransform } from "../internal/film-shared/prepareBakedTransform";
-import { translatedNodes } from "../internal/beat-snapshot/translatedNodes";
 
 /** Resolve a beat's opening, end and snapshot states. */
 export namespace AutoMovieEngineBeat {
@@ -33,7 +21,7 @@ export namespace AutoMovieEngineBeat {
   export function resolveBeatEnd(
     props: IAutoMovieResolveBeatProps,
   ): IAutoMovieBeatEndState {
-    return resolveBeatSnapshot(props, props.shot.duration);
+    return resolveBeatSnapshotImplementation(props, props.shot.duration);
   }
 
   /**
@@ -44,7 +32,7 @@ export namespace AutoMovieEngineBeat {
   export function resolveBeatOpening(
     props: IAutoMovieResolveBeatProps,
   ): IAutoMovieBeatEndState {
-    return resolveBeatSnapshot(props, 0);
+    return resolveBeatSnapshotImplementation(props, 0);
   }
 
   /**
@@ -58,92 +46,7 @@ export namespace AutoMovieEngineBeat {
     props: IAutoMovieResolveBeatProps,
     instant: number,
   ): IAutoMovieBeatEndState {
-    const motionById: Map<string, IAuthoredMotion> =
-      new Map();
-    props.motions.forEach((motion: IAutoMovieMotion, index: number): void => {
-      const existing: IAuthoredMotion | undefined = motionById.get(
-        motion.id,
-      );
-      if (existing !== undefined)
-        throw new Error(
-          `motion "${motion.id}" is duplicated at props.motions[${index}].id; first declared at props.motions[${existing.index}].id`,
-        );
-      motionById.set(motion.id, { motion, index });
-    });
-    const performanceByNode: Map<string, IPerformanceEntry> = new Map();
-    props.shot.performances.forEach(
-      (
-        performance: IAutoMovieShot["performances"][number],
-        index: number,
-      ): void => {
-        const existing: IPerformanceEntry | undefined = performanceByNode.get(
-          performance.node,
-        );
-        if (existing !== undefined)
-          throw new Error(
-            `performance for node "${performance.node}" is duplicated at props.shot.performances[${index}].node; first declared at props.shot.performances[${existing.index}].node`,
-          );
-        performanceByNode.set(performance.node, { performance, index });
-      },
-    );
-    const mountByNode: Map<string, IAutoMovieMountBinding> = new Map();
-    (props.mounts ?? []).forEach(
-      (mount: IAutoMovieStagedSet.IMount, index: number): void => {
-        if (mountByNode.has(mount.node))
-          throw new Error(
-            `mount for node "${mount.node}" is duplicated at props.mounts[${index}].node`,
-          );
-        mountByNode.set(mount.node, mount.binding);
-      },
-    );
-    const plantsByNode: Map<string, readonly IAutoMovieBeatEndFootPlant[]> =
-      new Map();
-    (props.plants ?? []).forEach(
-      (
-        entry: { node: string; plants: readonly IAutoMovieBeatEndFootPlant[] },
-        index: number,
-      ): void => {
-        if (plantsByNode.has(entry.node))
-          throw new Error(
-            `plants for node "${entry.node}" are duplicated at props.plants[${index}].node`,
-          );
-        plantsByNode.set(entry.node, entry.plants);
-      },
-    );
-
-    const objects: AutoMovieEngineSequence.ISampleClipSequence =
-      AutoMovieEngineSequence.prepareSampleClipSequence(
-        props.shot.objectMotions,
-      );
-    const channels: ReturnType<typeof objects.sample> = objects.sample(instant);
-    // Consecutive baked actors with the same velocity window share its sample.
-    let sampledAt: number = instant;
-    let sampledChannels: ReturnType<typeof objects.sample> = channels;
-    const context: IBeatSnapshotContext = {
-      instant,
-      keys: objects.keys,
-      channels,
-      channelsAt: (time: number): ReturnType<typeof objects.sample> => {
-        if (time !== sampledAt) {
-          sampledChannels = objects.sample(time);
-          sampledAt = time;
-        }
-        return sampledChannels;
-      },
-      bakedNodes: translatedNodes(props.shot.objectMotions),
-      motionById,
-      performanceByNode,
-      mountByNode,
-      plantsByNode,
-    };
-    return {
-      beat: props.beat,
-      shot: props.shot.id,
-      actors: props.scene.nodes.map(
-        (node: IAutoMovieSceneNode): IAutoMovieBeatEndActorState =>
-          actorAt(context, node),
-      ),
-    };
+    return resolveBeatSnapshotImplementation(props, instant);
   }
 
   /**
@@ -155,12 +58,7 @@ export namespace AutoMovieEngineBeat {
     base: IAutoMovieTransform,
     root: IAutoMovieTransform | null,
   ): IAutoMovieTransform {
-    if (root === null) return base;
-    return {
-      translation: placeTransformedPoint(base, root.translation),
-      rotation: AutoMovieEngineQuaternion.multiply(base.rotation, root.rotation),
-      scale: base.scale,
-    };
+    return foldRootImplementation(base, root);
   }
 
   /**
@@ -172,11 +70,7 @@ export namespace AutoMovieEngineBeat {
     clips: readonly IAutoMovieClip[],
     node: string,
   ): (t: number) => IAutoMovieTransform | null {
-    const objects: AutoMovieEngineSequence.ISampleClipSequence =
-      AutoMovieEngineSequence.prepareSampleClipSequence(clips);
-    const baked: ReturnType<typeof prepareBakedTransform> =
-      prepareBakedTransform(objects.keys, node);
-    return (t: number): IAutoMovieTransform | null => baked(objects.sample(t));
+    return prepareBakedTransformFromClipsAtImplementation(clips, node);
   }
 
   /**

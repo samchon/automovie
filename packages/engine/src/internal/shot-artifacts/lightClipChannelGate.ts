@@ -6,10 +6,10 @@ import type {
   IAutoMovieLightPointer,
 } from "@automovie/interface";
 
-import { AutoMovieEngineText } from "../../text/AutoMovieEngineText";
 import { animatedLightProperties } from "../animation-channels/animatedLightProperties";
 import { parseAnimationLightPointer } from "../animation-channels/light-pointers/parseAnimationLightPointer";
 import { pushViolation } from "../validation-shared/pushViolation";
+import { withArticle } from "../text-phrasing/withArticle";
 
 /**
  * Create a gate for canonical light pointers and shared property value types,
@@ -71,7 +71,7 @@ export function lightClipChannelGate(
         violations,
         "type",
         `${path}.pointer`,
-        `light clip track addresses "${target.property}", which ${AutoMovieEngineText.withArticle(String(kind))} light does not carry`,
+        `light clip track addresses "${target.property}", which ${withArticle(String(kind))} light does not carry`,
         channel.pointer,
       );
   };

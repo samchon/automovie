@@ -1,18 +1,14 @@
-import type {
-  IAutoMovieCompiledShotSource,
-  IAutoMovieInteractionEvent,
-  IAutoMovieModel,
-  IAutoMovieProductionSoundEvent,
-  IAutoMovieSampledChannel,
-  IAutoMovieShotEventContract,
-  IAutoMovieVector3,
-} from "@automovie/interface";
-
-import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
+import type { IAutoMovieCompiledShotSource, IAutoMovieInteractionEvent, IAutoMovieModel, IAutoMovieProductionSoundEvent, IAutoMovieSampledChannel, IAutoMovieShotEventContract, IAutoMovieVector3 } from "@automovie/interface";
 import type { AutoMovieEngineSequence } from "../../resolve/AutoMovieEngineSequence";
 import type { ISoundSubjectSample } from "../spatial-sound/ISoundSubjectSample";
 import type { prepareSampleSoundSubject } from "../spatial-sound/prepareSampleSoundSubject";
-import { AUTOMOVIE_CONTACT_MODES } from "./AUTOMOVIE_CONTACT_MODES";
+import { create } from "../vectors/vector3/create";
+import { scale } from "../vectors/vector3/scale";
+import { subtract } from "../vectors/vector3/subtract";
+import { closingSpeed } from "./closingSpeed";
+import { CONTACT_MODES } from "./CONTACT_MODES";
+import { recordedImpact } from "./recordedImpact";
+import { VELOCITY_STEP_SECONDS } from "./VELOCITY_STEP_SECONDS";
 
 /**
  * The physical quantities of one contact event: each subject's acoustic class
@@ -76,14 +72,14 @@ export function deriveProductionSoundContact(
       moving ||= sampled;
       velocities.push(
         sampled
-          ? AutoMovieEngineVector3.scale(
-              AutoMovieEngineVector3.subtract(
+          ? scale(
+              subtract(
                 current.centroid,
                 previous.centroid,
               ),
               1 / VELOCITY_STEP_SECONDS,
             )
-          : AutoMovieEngineVector3.create(),
+          : create(),
       );
     }
     const model: IAutoMovieModel | undefined = compiled.models.find(
@@ -95,7 +91,7 @@ export function deriveProductionSoundContact(
       material: model?.acoustic ?? "soft",
       sizeMeters:
         size === null
-          ? AUTOMOVIE_CONTACT_MODES.referenceSizeMeters
+          ? CONTACT_MODES.referenceSizeMeters
           : size * current.scale,
     });
   }
@@ -104,66 +100,6 @@ export function deriveProductionSoundContact(
     participants,
     impactSpeed: moving
       ? closingSpeed(velocities)
-      : AUTOMOVIE_CONTACT_MODES.referenceSpeed,
+      : CONTACT_MODES.referenceSpeed,
   };
-}
-
-/**
- * One millisecond: short against any authored approach, long against the
- * binary64 rounding of shot-local seconds.
- */
-const VELOCITY_STEP_SECONDS: number = 0.001;
-
-/**
- * The shot's interaction event that records this contact's impact: one with a
- * velocity, inside the contract window, whose striker or struck body is a
- * subject, nearest the sampled second and first in shot order on a tie.
- */
-function recordedImpact(
-  compiled: IAutoMovieCompiledShotSource,
-  event: IAutoMovieShotEventContract,
-  time: number,
-): IAutoMovieInteractionEvent | undefined {
-  let best: IAutoMovieInteractionEvent | undefined;
-  for (const candidate of compiled.shot.events ?? []) {
-    if (
-      candidate.velocity === undefined ||
-      candidate.time < event.window.from ||
-      candidate.time > event.window.to
-    )
-      continue;
-    const striker: string | null = candidate.object ?? candidate.actor;
-    if (
-      !event.subjects.some(
-        (subject: string): boolean =>
-          subject === striker || subject === candidate.target,
-      )
-    )
-      continue;
-    if (
-      best === undefined ||
-      Math.abs(candidate.time - time) < Math.abs(best.time - time)
-    )
-      best = candidate;
-  }
-  return best;
-}
-
-/**
- * The largest speed of one participant relative to another, or a lone
- * participant's speed against the still world.
- */
-function closingSpeed(velocities: readonly IAutoMovieVector3[]): number {
-  if (velocities.length === 1)
-    return AutoMovieEngineVector3.length(velocities[0]!);
-  let fastest: number = 0;
-  for (let i: number = 0; i < velocities.length; ++i)
-    for (let j: number = i + 1; j < velocities.length; ++j)
-      fastest = Math.max(
-        fastest,
-        AutoMovieEngineVector3.length(
-          AutoMovieEngineVector3.subtract(velocities[i]!, velocities[j]!),
-        ),
-      );
-  return fastest;
 }

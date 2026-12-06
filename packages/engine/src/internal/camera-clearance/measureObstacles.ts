@@ -6,7 +6,8 @@ import {
 } from "@automovie/interface";
 
 import { AutoMovieEngineModelValidation } from "../../validation/AutoMovieEngineModelValidation";
-import { AutoMovieEngineFraming } from "../../film/AutoMovieEngineFraming";
+import { nodeSubjectBox } from "../shot-framing/nodeSubjectBox";
+import { modelRestExtent } from "../model-rest-geometry/modelRestExtent";
 import type { IMeasureObstaclesProps } from "./IMeasureObstaclesProps";
 import type { IMeasuredObstacle } from "./IMeasuredObstacle";
 import { cameraClearanceDeformationRadius } from "./cameraClearanceDeformationRadius";
@@ -55,7 +56,7 @@ export function measureObstacles(props: IMeasureObstaclesProps): IMeasuredObstac
             `model contract fails at ${first.path}: ${first.expected}`,
           );
         }
-        extent = AutoMovieEngineFraming.computeModelRestExtent(model);
+        extent = modelRestExtent(model);
         if (extent !== null && animated.includes(node.id))
           radius = cameraClearanceDeformationRadius(model, extent);
       } catch (error) {
@@ -80,7 +81,7 @@ export function measureObstacles(props: IMeasureObstaclesProps): IMeasuredObstac
         node,
         bounds: animated.includes(node.id)
           ? null
-          : AutoMovieEngineFraming.nodeSubjectBox(node.transform, extent),
+          : nodeSubjectBox(node.transform, extent),
         radius,
       });
     },

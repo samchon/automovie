@@ -14,9 +14,10 @@ import {
   type IAutoMoviePerformShotFrameJob,
 } from "@automovie/interface";
 
-import { AutoMovieEngineCamera } from "../../film/AutoMovieEngineCamera";
-import { AutoMovieEngineCameraClearance } from "../../film/AutoMovieEngineCameraClearance";
-import { AutoMovieEngineFraming } from "../../film/AutoMovieEngineFraming";
+import { compileCameraClearanceReports } from "../camera-clearance/compileCameraClearanceReports";
+import { compileCameraCoverage } from "./compileCameraCoverage";
+import { compileCameraMove } from "./compileCameraMove";
+import { createPerformShotSubjectFramer } from "../shot-framing/createPerformShotSubjectFramer";
 import { compilePerformShotFocusPull } from "./compilePerformShotFocusPull";
 import { deliveryFrameRate } from "../shot-compilation/deliveryFrameRate";
 import { resolvedPerformShotPoint } from "../shot-framing/resolvedPerformShotPoint";
@@ -80,11 +81,11 @@ export function compilePerformShotCameras(
   const frame: (
     on: IAutoMovieActionTarget,
     start?: number,
-  ) => IAutoMovieFramedSubject = AutoMovieEngineFraming.createPerformShotSubjectFramer(
+  ) => IAutoMovieFramedSubject = createPerformShotSubjectFramer(
     context,
     props,
   );
-  const cameraMotion: IAutoMovieClip | null = AutoMovieEngineCamera.compileCameraMove(
+  const cameraMotion: IAutoMovieClip | null = compileCameraMove(
     {
       clipId: `cam:${props.scope}`,
       camera: hero,
@@ -104,7 +105,7 @@ export function compilePerformShotCameras(
       intent,
       camera,
     }: IAutoMoviePerformShotCoverageJob): IAutoMovieShotCoverage =>
-      AutoMovieEngineCamera.compileCameraCoverage({
+      compileCameraCoverage({
         camera,
         clipId: `cam:${props.scope}:${camera.id}`,
         entries: [
@@ -134,7 +135,7 @@ export function compilePerformShotCameras(
       }),
   );
   const cameraClearance: IAutoMovieShot["cameraClearance"] =
-    AutoMovieEngineCameraClearance.compileCameraClearanceReports({
+    compileCameraClearanceReports({
       scene: context.staged.scene,
       hero: { camera: hero, motion: cameraMotion },
       coverage,

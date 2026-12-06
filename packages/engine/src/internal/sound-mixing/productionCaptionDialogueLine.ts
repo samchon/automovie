@@ -3,8 +3,8 @@ import type {
   IAutoMovieFilmTimeline,
   IAutoMovieProductionDialogueLine,
 } from "@automovie/interface";
+import { speechEndFrame } from "./speechEndFrame";
 
-import { AutoMovieEngineSound } from "../../sound/AutoMovieEngineSound";
 
 /**
  * Lower one caption into a dialogue line: over its speech span when the caption
@@ -36,18 +36,18 @@ export function productionCaptionDialogueLine(
   };
   const samples: number | undefined = props.speechSamples?.get(caption.id);
   if (samples === undefined) return line;
-  const speechEndFrame: number = AutoMovieEngineSound.speechEndFrame(
+  const speechEnd: number = speechEndFrame(
     { ...props.timeline, sampleRate: 48_000 },
     caption.startFrame,
     samples,
   );
-  if (speechEndFrame > props.timeline.totalFrames)
+  if (speechEnd > props.timeline.totalFrames)
     throw new Error(
-      `Dialogue line "${caption.id}" speaks until frame ${speechEndFrame}, past the film's last frame ${props.timeline.totalFrames}.`,
+      `Dialogue line "${caption.id}" speaks until frame ${speechEnd}, past the film's last frame ${props.timeline.totalFrames}.`,
     );
-  if (caption.endFrame < speechEndFrame)
+  if (caption.endFrame < speechEnd)
     throw new Error(
-      `Caption "${caption.id}" ends on frame ${caption.endFrame}, before its speech ends on frame ${speechEndFrame}.`,
+      `Caption "${caption.id}" ends on frame ${caption.endFrame}, before its speech ends on frame ${speechEnd}.`,
     );
-  return { ...line, endFrame: speechEndFrame };
+  return { ...line, endFrame: speechEnd };
 }

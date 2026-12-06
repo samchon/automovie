@@ -1,3 +1,7 @@
+import { gridAxisQuads } from "./gridAxisQuads";
+import type { IRenderSimulationBatch } from "./IRenderSimulationBatch";
+import { measurePrototypeBytes } from "./measurePrototypeBytes";
+import { readStatedPrototypeCost } from "./readStatedPrototypeCost";
 import { AutoMovieEngineFluid } from "../../fluid/AutoMovieEngineFluid";
 import { AutoMovieEngineFlowBytes } from "../../render/AutoMovieEngineFlowBytes";
 import { AutoMovieEngineIndexBytes } from "../../render/AutoMovieEngineIndexBytes";
@@ -7,7 +11,7 @@ import { AutoMovieEngineRenderTarget } from "../../render/AutoMovieEngineRenderT
 import { AutoMovieEngineUvBytes } from "../../render/AutoMovieEngineUvBytes";
 import { AutoMovieEnginePlanting } from "../../soft/AutoMovieEnginePlanting";
 import { AutoMovieEngineSoftBody } from "../../soft/AutoMovieEngineSoftBody";
-import type { AutoMovieRenderMetric, IAutoMovieFluidBudget, IAutoMovieFluidGrid, IAutoMovieMeasureRenderSimulation, IAutoMoviePlantingBudget, IAutoMovieRenderAnalysisGap, IAutoMovieRenderOwnerCost, IAutoMovieRenderPrototypeCost, IAutoMovieRenderSubject, IAutoMovieRenderWaterBody, IAutoMovieSoftBodyBudget } from "@automovie/interface";
+import type { AutoMovieRenderMetric, IAutoMovieFluidBudget, IAutoMovieFluidGrid, IAutoMovieMeasureRenderSimulation, IAutoMoviePlantingBudget, IAutoMovieRenderAnalysisGap, IAutoMovieRenderOwnerCost, IAutoMovieRenderSubject, IAutoMovieRenderWaterBody, IAutoMovieSoftBodyBudget } from "@automovie/interface";
 
 /**
  * Extend prior counts with simulated drawable costs and explicit missing
@@ -171,12 +175,12 @@ export function measureInventorySimulation(
     // per-instance geometry is a renderer fact and not a recipe fact. Stating
     // it is what turns the geometry metrics from unmeasured into measured, and
     // withholding it leaves them unmeasured rather than guessed.
-    const batches: IMeasureRenderSimulationBatch[] = [
+    const batches: IRenderSimulationBatch[] = [
       {
         part: "branch",
         instances: budget.worstCaseBranchInstances,
         material: planting.branchMaterial,
-        cost: statedPrototype(
+        cost: readStatedPrototypeCost(
           planting.branch,
           `planting "${planting.cluster.id}" branch`,
         ),
@@ -185,7 +189,7 @@ export function measureInventorySimulation(
         part: "leaf",
         instances: budget.worstCaseLeafInstances,
         material: planting.leafMaterial,
-        cost: statedPrototype(
+        cost: readStatedPrototypeCost(
           planting.leaf,
           `planting "${planting.cluster.id}" leaf`,
         ),
@@ -216,7 +220,7 @@ export function measureInventorySimulation(
       // The prototype buffers are uploaded once and reused by every instance,
       // which is exactly what makes instancing cheaper than duplication; the
       // per-instance matrices are the caller's stream and are not geometry.
-      plantBytes += prototypeBytes(batch.cost);
+      plantBytes += measurePrototypeBytes(batch.cost);
     }
     drawCalls += plantDraws;
     instanceSlots += plantSlots;
@@ -285,7 +289,7 @@ export function measureInventorySimulation(
     // so the full lattice is the upper bound a budget has to hold against.
     const { columns, rows }: IAutoMovieFluidGrid = body.domain.grid;
     const waterVertices: number = columns * rows;
-    const waterTriangles: number = 2 * quads(columns) * quads(rows);
+    const waterTriangles: number = 2 * gridAxisQuads(columns) * gridAxisQuads(rows);
     const waterDraws: 1 | 0 = waterTriangles === 0 ? 0 : 1;
     const waterBytes: number =
       waterVertices *
@@ -320,61 +324,4 @@ export function measureInventorySimulation(
     unmeasured,
     unsolved,
   };
-}
-
-/**
- * Quads one grid axis of `count` cells spans.
- *
- * A single cell spans none, which is what makes a one-cell-wide pond a line
- * rather than a surface: it draws nothing at all, and inventing a sliver for it
- * would be inventing geometry. The panel beside it needs no such helper because
- * the soft-body domain publishes its own drawn triangle count; the fluid budget
- * states cells and faces but not the surface it draws, so this is derived here
- * from the grid the surface geometry reads.
- */
-function quads(count: number): number {
-  return count > 1 ? count - 1 : 0;
-}
-
-/**
- * Read one stated prototype cost, refusing a value no renderer could hold.
- *
- * A negative vertex count is an authoring or adapter mistake, and
- * multiplying one by ten thousand instances would put a fabricated number into
- * the one report that exists to hold real ones.
- */
-function statedPrototype(
-  cost: IAutoMovieRenderPrototypeCost | null,
-  cited: string,
-): IAutoMovieRenderPrototypeCost | null {
-  if (cost === null) return null;
-  for (const [field, value] of [
-    ["vertices", cost.vertices],
-    ["triangles", cost.triangles],
-  ] as const)
-    if (value < 0)
-      throw new Error(
-        `render inventory cannot measure ${cited} prototype: ${field} must be at or above zero, but was ${value}`,
-      );
-  return cost;
-}
-
-/**
- * Device bytes one instanced prototype's own buffers occupy.
- */
-function prototypeBytes(cost: IAutoMovieRenderPrototypeCost): number {
-  return (
-    cost.vertices *
-      (AutoMovieEnginePositionBytes +
-        AutoMovieEngineNormalBytes +
-        AutoMovieEngineUvBytes) +
-    cost.triangles * 3 * AutoMovieEngineIndexBytes
-  );
-}
-
-interface IMeasureRenderSimulationBatch {
-  part: string;
-  instances: number;
-  material: string | null;
-  cost: IAutoMovieRenderPrototypeCost | null;
 }

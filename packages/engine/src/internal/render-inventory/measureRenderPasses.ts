@@ -1,7 +1,7 @@
 import type { AutoMovieEngineRenderMeasureTypes } from "../../render/AutoMovieEngineRenderMeasureTypes";
 import type { IMeasureRenderPassesProps } from "./IMeasureRenderPassesProps";
 import type { IMeasureRenderPassesResult } from "./IMeasureRenderPassesResult";
-import type { IRenderInventoryShadowCaster } from "./IRenderInventoryShadowCaster";
+import type { IAutoMovieResolveShadowProfile } from "@automovie/interface";
 import { measureInventoryFeeds } from "./measureInventoryFeeds";
 
 /**
@@ -87,12 +87,12 @@ export function measureRenderPasses(
   const feeds: AutoMovieEngineRenderMeasureTypes.IFeedResult =
     measureInventoryFeeds(subject);
   const sceneDraws: number = casters.reduce(
-    (sum: number, caster: IRenderInventoryShadowCaster): number =>
+    (sum: number, caster: IAutoMovieResolveShadowProfile.ICaster): number =>
       sum + opaqueDraws * caster.depthFaces + caster.filterDraws,
     opaqueDraws,
   );
   const sceneTriangles: number = casters.reduce(
-    (sum: number, caster: IRenderInventoryShadowCaster): number =>
+    (sum: number, caster: IAutoMovieResolveShadowProfile.ICaster): number =>
       sum + opaqueTriangles * caster.depthFaces + caster.filterDraws,
     opaqueTriangles,
   );

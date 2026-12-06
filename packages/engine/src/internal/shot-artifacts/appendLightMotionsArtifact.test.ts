@@ -4,7 +4,7 @@ import type {
   IAutoMovieTrack,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { appendLightMotionsArtifact } from "./appendLightMotionsArtifact";
 
 function intensity(values: number[]): IAutoMovieTrack {

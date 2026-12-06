@@ -1,5 +1,9 @@
 import type { IAutoMovieDeliveryContentAudit } from "@automovie/interface";
 
+import { boundary as boundaryImplementation } from "../internal/film-shared/boundary";
+import { isRatio as isRatioImplementation } from "../internal/film-shared/isRatio";
+import { ticksPerFrame as ticksPerFrameImplementation } from "../internal/film-shared/ticksPerFrame";
+
 /** Exact integer ticks for a constant-rate frame grid on a native clock. */
 export namespace AutoMovieEngineFrameClock {
   /**
@@ -13,12 +17,7 @@ export namespace AutoMovieEngineFrameClock {
   export function isRatio(
     value: unknown,
   ): value is IAutoMovieDeliveryContentAudit.Ratio {
-    return (
-      Array.isArray(value) &&
-      value.length === 2 &&
-      positiveInteger(value[0]) &&
-      positiveInteger(value[1])
-    );
+    return isRatioImplementation(value);
   }
 
   /**
@@ -35,13 +34,7 @@ export namespace AutoMovieEngineFrameClock {
     timeBase: IAutoMovieDeliveryContentAudit.Ratio,
     frameRate: IAutoMovieDeliveryContentAudit.Ratio,
   ): number | null {
-    if (!isRatio(timeBase) || !isRatio(frameRate)) return null;
-
-    const numerator: bigint = BigInt(timeBase[1]) * BigInt(frameRate[1]);
-    const denominator: bigint = BigInt(timeBase[0]) * BigInt(frameRate[0]);
-    if (numerator % denominator !== 0n) return null;
-    const step: bigint = numerator / denominator;
-    return step <= BigInt(Number.MAX_SAFE_INTEGER) ? Number(step) : null;
+    return ticksPerFrameImplementation(timeBase, frameRate);
   }
 
   /**
@@ -53,17 +46,6 @@ export namespace AutoMovieEngineFrameClock {
    * @returns The boundary's safe integer tick, or null.
    */
   export function boundary(frame: number, step: number): number | null {
-    if (!Number.isSafeInteger(frame) || frame < 0 || !positiveInteger(step))
-      return null;
-
-    const tick: bigint = BigInt(frame) * BigInt(step);
-    return tick <= BigInt(Number.MAX_SAFE_INTEGER) ? Number(tick) : null;
+    return boundaryImplementation(frame, step);
   }
-}
-
-/*
- * Check a number before using it as a positive integer clock term.
- */
-function positiveInteger(value: unknown): value is number {
-  return typeof value === "number" && Number.isSafeInteger(value) && value > 0;
 }

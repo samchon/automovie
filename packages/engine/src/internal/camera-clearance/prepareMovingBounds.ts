@@ -8,8 +8,8 @@ import {
 } from "@automovie/interface";
 
 import { AutoMovieEngineMotionSampling } from "../../motion/AutoMovieEngineMotionSampling";
+import { foldRoot } from "../beat-snapshot/foldRoot";
 import { AutoMovieEngineResolve } from "../../resolve/AutoMovieEngineResolve";
-import { AutoMovieEngineBeat } from "../../film/AutoMovieEngineBeat";
 import type { IMeasuredObstacle } from "./IMeasuredObstacle";
 
 /**
@@ -51,7 +51,7 @@ export function prepareMovingBounds(
     const base: IAutoMovieTransform =
       rootAt === undefined
         ? node.transform
-        : AutoMovieEngineBeat.foldRoot(node.transform, rootAt(t));
+        : foldRoot(node.transform, rootAt(t));
     const translation: number[] | undefined = sampled[translationAt]?.value;
     const scale: number[] | undefined = sampled[scaleAt]?.value;
     const center: IAutoMovieVector3 =
