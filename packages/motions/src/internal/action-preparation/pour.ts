@@ -41,7 +41,7 @@ import { volumes } from "./pour/volumes";
  *
  * Events: `approachStart`, `tipStart`, `flowStart` (the decisive instant),
  * `flowEnd` and `retreatStart`; `flowStart` and `flowEnd` bound the transfer
- * that `pour.prepareLiquid` accounts for.
+ * that `pour/preparePourLiquid` accounts for.
  */
 export function pour(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanPour.IParams>,
