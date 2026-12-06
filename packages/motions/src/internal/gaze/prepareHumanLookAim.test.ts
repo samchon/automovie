@@ -37,7 +37,7 @@ describe("prepareHumanLookAim", () => {
     );
   });
 
-  test("emits a live aim track with monotonically increasing weights for track='live' and static joint tracks for track='still'", async () => {
+  test("emits a live aim track with monotonically increasing weights for track='live' and static joint tracks for track='frozen'", async () => {
     const body: IAutoMovieMotionHumanBody = await BODY;
     const context = motionActionContext(body, {});
     const phases = prepareAuthoredHumanPhaseSequence(context, {
@@ -72,7 +72,7 @@ describe("prepareHumanLookAim", () => {
       assert.ok(nclose(live.tracks[0]!.chain[1]!.weight, 1, 1e-12));
     }
 
-    const still = prepareHumanLookAim(context, { ...common, track: "still" });
+    const still = prepareHumanLookAim(context, { ...common, track: "frozen" });
     assert.equal(still.inputs.length, 0);
     assert.equal(still.tracks.length, 2);
     assert.ok(still.tracks.every((t): boolean => t.type === "joint"));

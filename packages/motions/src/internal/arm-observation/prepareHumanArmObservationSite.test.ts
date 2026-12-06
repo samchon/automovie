@@ -33,6 +33,7 @@ describe("prepareHumanArmObservationSite", () => {
     })(90);
     const contactGoal: IAutoMovieHumanLimbGoal = {
       point: { x: 0.2, y: 1.0, z: 0.3 },
+      bend: { x: 0.2, y: 0.9, z: 0.1 },
       rotation: rot90Y,
       contact: { x: 0.1, y: 0, z: 0 },
     };
@@ -47,6 +48,7 @@ describe("prepareHumanArmObservationSite", () => {
 
     const touchSite: ISite = toSite(pose, {
       point: { x: 0.2, y: 1.0, z: 0.3 },
+      bend: { x: 0.2, y: 0.9, z: 0.1 },
       touch: true,
     });
     assert.equal(touchSite.disc, 0);
@@ -55,7 +57,10 @@ describe("prepareHumanArmObservationSite", () => {
 
     const defaultDiscSite: ISite = prepareHumanArmObservationSite(body, {
       side: "left",
-    })(pose, { point: { x: -0.2, y: 1.0, z: 0.3 } });
+    })(pose, {
+      point: { x: -0.2, y: 1.0, z: 0.3 },
+      bend: { x: -0.2, y: 0.9, z: 0.1 },
+    });
     assert.equal(defaultDiscSite.disc, AutoMovieEngineFilmTolerance.SELF);
   });
 });

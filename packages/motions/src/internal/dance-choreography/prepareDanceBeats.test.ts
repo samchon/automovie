@@ -68,7 +68,7 @@ describe("prepareDanceBeats", () => {
       context,
       120,
       3,
-      { of: "music", mode: "regular" },
+      { of: "music", mode: "regularized" },
     );
     assert.ok(Math.abs(regular.at(2) - 0.85) <= 1e-12);
     assert.ok(Math.abs(regular.at(3) - 1.5) <= 1e-12);

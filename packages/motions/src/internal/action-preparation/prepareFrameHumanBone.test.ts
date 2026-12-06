@@ -1,5 +1,3 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
-
 import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
 import { motionActionContext } from "../../../../../test/src/support/motions/motionActionContext";
 import { qclose } from "../../../../../test/src/support/numeric/qclose";

@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanBody } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanMartialArt,
+} from "@automovie/interface";
 
 import { humanFixtureBody } from "../../../../../test/src/support/motions/humanFixtureBody";
 import { motionActionContext } from "../../../../../test/src/support/motions/motionActionContext";
@@ -12,13 +15,13 @@ describe("MartialArtStancePhrase", async () => {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
 
   test("authors planted rear foot, stepping lead foot, lowered mid-phrase stance, and clean return to entry", () => {
-    const context = motionActionContext(body, {
-      kind: "karateStanceTransfer" as const,
-      lead: "left" as const,
+    const context = motionActionContext<IAutoMovieMotionHumanMartialArt.IParams>(body, {
+      kind: "karateStanceTransfer",
+      lead: "left",
     });
     const { motion: plan } = preparePaceHumanMotion((paced) =>
       MartialArtStancePhrase(
-        paced,
+        { ...paced, params: context.params },
         "karateStanceTransfer",
         0.8,
         { tempo: paced.tempo ?? 1, hold: 1, extent: 1, curvature: 0, bend: 0, step: 0, swing: 0 },

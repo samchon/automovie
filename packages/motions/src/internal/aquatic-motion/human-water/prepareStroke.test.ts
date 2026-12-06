@@ -17,9 +17,11 @@ describe("prepareStroke", () => {
   test("refuses non-positive stroke duration", async () => {
     const body: IAutoMovieMotionHumanBody = await BODY;
     const solve = prepareStroke(body, { surface: 5 });
-    const rest: IAutoMovieResolvedBones = body.poseResolution
-      .prepareBones()
-      .map({ skeleton: body.skeleton.id, root: null, joints: [] });
+    const rest: IAutoMovieResolvedBones = body.poseResolution.resolveMap({
+      skeleton: body.skeleton.id,
+      root: null,
+      joints: [],
+    });
     for (const duration of [0, -0.5])
       assert.throws(
         () =>
@@ -43,9 +45,7 @@ describe("prepareStroke", () => {
       root: null,
       joints: [],
     };
-    const rest: IAutoMovieResolvedBones = body.poseResolution
-      .prepareBones()
-      .map(pose);
+    const rest: IAutoMovieResolvedBones = body.poseResolution.resolveMap(pose);
 
     const still = solve({
       duration: 1,

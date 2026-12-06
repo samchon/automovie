@@ -44,7 +44,7 @@ describe("danceFootworkFoot", () => {
       },
     ];
 
-    const foot = danceFootworkFoot(body, "left", keys, 2.0, { kind: "floor" });
+    const foot = danceFootworkFoot(body, "left", keys, 2.0, { kind: "ground" });
     const summary = foot.contacts.map((c) => [c.kind, c.start, c.end]);
 
     assert.deepEqual(summary, [

@@ -15,9 +15,9 @@ describe("danceFootworkOver", () => {
 
     function foot(at: (t: number) => IAutoMovieVector3): IDanceFootworkFoot {
       return {
-        placed: (t: number) => ({ ankle: at(t), rotation: identity, toes: 0 }),
+        primitive: { channels: ["leftLeg"], start: 0, end: 2, write: (posture) => posture },
+        placed: (t: number) => ({ ankle: at(t), rotation: identity }),
         contacts: [],
-        events: [],
       };
     }
 

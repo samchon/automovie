@@ -38,7 +38,11 @@ describe("chestPassSphere", () => {
     const draggedBall: IAutoMovieMotionHumanProp = {
       ...goodBall,
       subject: "balloon",
-      body: { mass: 0.05, drag: 0.5 },
+      body: {
+        mass: 0.05,
+        centerOfMass: null,
+        drag: { coefficient: 0.5, area: 0.045 },
+      },
     };
     const context = motionActionContext(
       body,

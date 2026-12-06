@@ -13,7 +13,7 @@ describe("aquaticFloating", () => {
   test("refuses non-immersed entry or an occupied hand before planning", async () => {
     const body: IAutoMovieMotionHumanBody = await BODY;
     const params: Omit<AutoMovieMotionHumanAquatic.ISurfaceInPlace, "kind"> = {
-      water: { surface: 1.5 },
+      water: 1.5,
       cycles: 1,
     };
     assert.throws(
@@ -41,7 +41,7 @@ describe("aquaticFloating", () => {
     const plan = aquaticFloating(
       motionActionContext(
         body,
-        { water: { surface: 1.5 }, cycles: 2 },
+        { water: 1.5, cycles: 2 },
         { base: { kind: "immersed" } },
       ),
     );

@@ -45,7 +45,7 @@ describe("prepareSitBalance", async () => {
     const context = motionActionContext(body, {
       seat: { at: { x: 0, y: 0.45, z: -0.2 }, yaw: 0, depth: 0.45 },
       balance: {
-        by: "step",
+        by: "trunk" as const,
         from: { event: "start" },
         to: { event: "seatContact" },
       },
@@ -67,7 +67,7 @@ describe("prepareSitBalance", async () => {
       (error: unknown): boolean =>
         error instanceof AutoMovieMotionHumanRefusal &&
         error.axis === "balance.by" &&
-        error.value === "step",
+        error.value === "trunk",
     );
   });
 });

@@ -11,7 +11,7 @@ function dartParams(): AutoMovieMotionHumanDarts.IThrow {
   return {
     dart: "dart",
     side: "right",
-    board: { type: "world", transform: { position: { x: 0, y: 1.73, z: 2.37 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } },
+    board: { type: "site", entity: "dartboard", site: "bull" },
     flight: 0.25,
     prepare: 0.4,
     deliver: 0.2,
@@ -40,6 +40,20 @@ describe("prepareDartThrow", () => {
             },
             points: {},
             affordances: [],
+          },
+          {
+            subject: "dartboard",
+            fixed: true,
+            frame: {
+              position: { x: 0, y: 1.73, z: 2.37 },
+              rotation: { x: 0, y: 0, z: 0, w: 1 },
+            },
+            points: {
+              bull: {
+                point: { x: 0, y: 0, z: 0 },
+                normal: { x: 0, y: 0, z: -1 },
+              },
+            },
           },
         ],
       },

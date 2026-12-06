@@ -1,5 +1,6 @@
 import { AutoMovieEngineBoneIndex, AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
+  IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanDisarm,
   IAutoMovieMotionHumanHostageHold,
@@ -217,9 +218,10 @@ describe("AutoMovieMotionHumanHostage", () => {
   test("refuses negative lever durations, unarmed partners, non-anchor references, and unreachable or mistimed holds", async () => {
     const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
     const farContext = motionActionContext(body, {}, { at: { x: 0, y: 0, z: 4 } });
-    const farPartner = {
-      ...preparedMotion.of([]),
+    const farPartner: IAutoMovieMotionHumanActionPlan = {
       end: 3,
+      events: [],
+      contacts: [],
       posture: () => farContext.entry.posture,
     };
 
@@ -250,8 +252,9 @@ describe("AutoMovieMotionHumanHostage", () => {
                   subject: "bob",
                   body,
                   plan: {
-                    ...preparedMotion.of([]),
                     end: 2,
+                    events: [],
+                    contacts: [],
                     posture: () =>
                       motionActionContext(body, {}, { at: { x: -0.25, y: 0, z: 0.52 }, yaw: 180 }).entry.posture,
                   },
