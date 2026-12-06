@@ -9,19 +9,19 @@ import type { HumanTrunkConnectionScalar } from "./HumanTrunkConnectionScalar";
 export function humanTrunkConnectionReplace(
   outline: IAutoMovieViewPart.IOutline,
   ends: IAutoMovieViewOutline.IEnds,
-  site: string,
+  at: number,
   target: HumanTrunkConnectionScalar,
 ): IAutoMovieViewPart.IOutline {
   const preparedResult: IAutoMovieViewOutline.IResult =
     AutoMovieEngineViewOutline.create(outline, ends);
   if (!preparedResult.success) throw new Error(preparedResult.detail);
   const prepared: IAutoMovieViewOutline.IOutline = preparedResult.value;
-  const boundary: IAutoMovieViewPart.IKnot | undefined = prepared.knots.find(
-    (k: IAutoMovieViewPart.IKnot): boolean => k.site === site,
-  );
-  if (boundary === undefined)
+  if (
+    !prepared.knots.some(
+      (k: IAutoMovieViewPart.IKnot): boolean => k.station === at,
+    )
+  )
     throw new Error("Connection is not an existing source partition");
-  const at: number = boundary.station;
   const span: number =
     AutoMovieEngineViewParameter.at(prepared.parameter, prepared.domain[1]) -
     AutoMovieEngineViewParameter.at(prepared.parameter, prepared.domain[0]);

@@ -45,13 +45,6 @@ export function humanNativeProjectionPathPlace(
     direction,
     lambda,
   );
-  if (
-    ![...ends, ...first].every((value: number): boolean => Math.abs(value) !== Infinity) || ends[1]! <= ends[0]!
-  )
-    throw new Error(
-      "Native projection path scale is not representable on its material domain",
-    );
-
   // An outward-rounded bound that lands on an integer N would let the sampler cut each interval into
   // exactly N rows, whose rounded spans exceed span/N by an ulp; the next float keeps it a strict bound.
   const rounded: number = AutoMovieEngineMath.adjacentFloat64(
@@ -61,6 +54,12 @@ export function humanNativeProjectionPathPlace(
   const maximumSpeed: number = Number.isInteger(rounded)
     ? AutoMovieEngineMath.adjacentFloat64(rounded, true)
     : rounded;
+  if (
+    ![...ends, ...first, maximumSpeed].every((value: number): boolean => Math.abs(value) !== Infinity) || ends[1]! <= ends[0]! || maximumSpeed <= 0
+  )
+    throw new Error(
+      "Native projection path scale is not representable on its material domain",
+    );
   const zero: AutoMovieVector3Tuple = [0, 0, 0];
   function placed(station: number): IAutoMovieLoftSectionFrame {
     const frame: IAutoMovieLoftSectionFrame = currentAxis.at(map(station));

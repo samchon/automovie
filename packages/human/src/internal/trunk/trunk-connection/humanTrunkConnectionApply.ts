@@ -54,7 +54,7 @@ export function humanTrunkConnectionApply(
       return humanTrunkConnectionReplace(
         outline,
         ends,
-        "neck",
+        at,
         q < 2 ? jet : [-jet[0], -jet[1], -jet[2]],
       );
     }
@@ -74,7 +74,7 @@ export function humanTrunkConnectionApply(
       origin: {
         ...view.axis.origin,
         x: humanConstructionViewLength(
-          humanTrunkConnectionReplace(oldX, {}, "neck", [
+          humanTrunkConnectionReplace(oldX, {}, at, [
             frame.origin[0],
             first.origin[0],
             second.origin[0],
@@ -87,7 +87,7 @@ export function humanTrunkConnectionApply(
     const common: IAutoMovieViewPart.IOutline = original.fullness.shoulder;
     const shoulders: IAutoMovieViewPart.IQuarters<IAutoMovieViewPart.IOutline> =
       [0, 1, 2, 3].map((q: number): IAutoMovieViewPart.IOutline =>
-        humanTrunkConnectionReplace(common, {}, "neck", inputs.shoulders[q]!),
+        humanTrunkConnectionReplace(common, {}, at, inputs.shoulders[q]!),
       ) as IAutoMovieViewPart.IQuarters<IAutoMovieViewPart.IOutline>;
     const part: IAutoMovieViewPart = {
       ...original,
