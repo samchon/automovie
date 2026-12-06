@@ -48,6 +48,7 @@ describe("otherPhase", () => {
   });
 
   test("throws a view basis refusal", () => {
-    assert.throws(() => otherPhase(span(view), 11), /View source at station 11 mm/);
+    const broken: IAutoMovieLoftViewSource.ISource = { ...view, domain: [10, 0] };
+    assert.throws(() => otherPhase(span(broken), 11), /View source at station 11 mm/);
   });
 });

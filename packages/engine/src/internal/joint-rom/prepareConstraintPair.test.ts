@@ -27,10 +27,19 @@ describe("prepareConstraintPair", () => {
       return undefined;
     });
     assert.equal(reads, 0);
-    prepareConstraintPair("leftUpperArm", { ...BOX, swingTwist: { twist: { min: -30, max: 30 } } }, () => {
-      ++reads;
-      return undefined;
-    });
+    prepareConstraintPair(
+      "leftUpperArm",
+      {
+        flexion: { min: 0, max: 120 },
+        abduction: { min: -20, max: 40 },
+        twist: { min: -30, max: 30 },
+        swingTwist: { twist: { min: -30, max: 30 } },
+      },
+      () => {
+        ++reads;
+        return undefined;
+      },
+    );
     assert.equal(reads, 1);
   });
 });

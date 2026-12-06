@@ -8,7 +8,8 @@ void test("moves the station-0 plane along w = v x u by the station", (): void =
   const u: [number, number, number] = [0, 1, 0];
   const axis: IAutoMovieViewAxis.IAxis = straight([1, 2, 3], u, [1, 0, 0]);
   const frame: IAutoMovieLoftSectionFrame = axis.at(2);
-  assert.deepEqual(frame, { origin: [1, 2, 1], u: [0, 1, 0], v: [1, 0, 0] });
+  // v x u = [1, 0, 0] x [0, 1, 0] = [0, 0, 1], so [1, 2, 3] + 2 * [0, 0, 1] = [1, 2, 5].
+  assert.deepEqual(frame, { origin: [1, 2, 5], u: [0, 1, 0], v: [1, 0, 0] });
   assert.notEqual(frame.u, u);
 });
 

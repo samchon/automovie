@@ -8,6 +8,8 @@ import type {
 import type { IHumanFixture } from "../../../../../test/src/support/engine/fixtures/IHumanFixture";
 import { humanFixture } from "../../../../../test/src/support/human/fixtures/humanFixture";
 import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { resolveHumanoidSurfaces } from "../humanoid-surfaces/resolveHumanoidSurfaces";
+import { measureHumanoidBody } from "./measureHumanoidBody";
 import { measureHumanoidBodyWithSurfaces } from "./measureHumanoidBodyWithSurfaces";
 
 const OFFSET: IAutoMovieVector3 = { x: 0.4, y: 0, z: -0.25 };
@@ -76,27 +78,39 @@ describe("measureHumanoidBodyWithSurfaces", (): void => {
   });
 
   test("reads neutral collider bounds once across both body measure and surface resolution", (): void => {
-    let shapeReads = 0;
-    const countedSegments: IAutoMoviePhysicalSegment[] = rig.profile.segments.map(
-      (segment): IAutoMoviePhysicalSegment => {
-        const clone: IAutoMoviePhysicalSegment = { ...segment };
-        Object.defineProperty(clone, "shapes", {
-          enumerable: true,
-          get(): IAutoMoviePhysicalSegment["shapes"] {
-            shapeReads += 1;
-            return segment.shapes;
-          },
-        });
-        return clone;
-      },
-    );
-    const countedProfile: IAutoMoviePhysicalProfile = {
-      ...rig.profile,
-      segments: countedSegments,
+    const countReads = (): {
+      profile: IAutoMoviePhysicalProfile;
+      reads: () => number;
+    } => {
+      let shapeReads = 0;
+      const segments: IAutoMoviePhysicalSegment[] = rig.profile.segments.map(
+        (segment): IAutoMoviePhysicalSegment => {
+          const clone: IAutoMoviePhysicalSegment = { ...segment };
+          Object.defineProperty(clone, "shapes", {
+            enumerable: true,
+            get(): IAutoMoviePhysicalSegment["shapes"] {
+              shapeReads += 1;
+              return segment.shapes;
+            },
+          });
+          return clone;
+        },
+      );
+      return {
+        profile: { ...rig.profile, segments },
+        reads: () => shapeReads,
+      };
     };
-    measureHumanoidBodyWithSurfaces(rig.skeleton, countedProfile);
-    // prepareHumanoidNeutralBounds scans each segment's shapes once, and resolveHumanoidSurfaces
-    // inspects only the head segment's shapes once for ear rays (never rescanning the full segment list).
-    assert.ok(shapeReads <= rig.profile.segments.length + 2, `shapeReads=${shapeReads} vs segments=${rig.profile.segments.length}`);
+
+    const combinedCounter = countReads();
+    const combined = measureHumanoidBodyWithSurfaces(rig.skeleton, combinedCounter.profile);
+    const separateCounter = countReads();
+    const separate = {
+      measure: measureHumanoidBody(rig.skeleton, separateCounter.profile),
+      surfaces: resolveHumanoidSurfaces(rig.skeleton, separateCounter.profile),
+    };
+    assert.deepEqual(combined, separate);
+    // Sharing prepared neutral bounds avoids rescanning all segment shapes for the second pass.
+    assert.equal(combinedCounter.reads(), separateCounter.reads() - rig.profile.segments.length);
   });
 });

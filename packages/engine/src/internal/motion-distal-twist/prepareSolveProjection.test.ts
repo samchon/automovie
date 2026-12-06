@@ -70,6 +70,16 @@ describe("prepareSolveProjection", (): void => {
 
   test("clamps unreachable twist to the nearest forearm bound and keeps reference continuity inside its basin", (): void => {
     const solve = prepareSolveProjection(body, false);
+    const unconstrainedRef = solve({
+      joint: { bone: "leftLowerArm", flexion: 0, abduction: 0, twist: 10 },
+      effector: { bone: "leftHand", flexion: 0, abduction: 0, twist: 0 },
+      above: IDENTITY,
+      rotation: ABOUT_Z(110),
+    });
+    assert.equal(unconstrainedRef.projection, undefined);
+    assert.ok(Math.abs(unconstrainedRef.joint.twist! - 80) <= 1e-6, `clamped twist ${unconstrainedRef.joint.twist}`);
+
+    // With a reference, the continued solve stops on the TIE (1e-6 rad ~= 5.73e-5 deg) error band boundary.
     const overTwisted = solve({
       joint: { bone: "leftLowerArm", flexion: 0, abduction: 0, twist: 10 },
       effector: { bone: "leftHand", flexion: 0, abduction: 0, twist: 0 },
@@ -78,6 +88,6 @@ describe("prepareSolveProjection", (): void => {
       reference: 75,
     });
     assert.equal(overTwisted.projection, undefined);
-    assert.ok(Math.abs(overTwisted.joint.twist! - 80) <= 1e-6, `clamped twist ${overTwisted.joint.twist}`);
+    assert.ok(Math.abs(overTwisted.joint.twist! - 80) <= 1e-4, `clamped twist ${overTwisted.joint.twist}`);
   });
 });

@@ -1,4 +1,5 @@
 import { assert, describe, test } from "../../../../../../test/src/support/unit";
+import { QUADRATIC_INFINITY } from "../QUADRATIC_INFINITY";
 import { solveQuadraticKernel } from "./solveQuadraticKernel";
 
 describe("solveQuadraticKernel", () => {
@@ -11,7 +12,7 @@ describe("solveQuadraticKernel", () => {
       columns: [0, 1],
       rowIndices: [0],
       values: [1],
-      lower: [-1e20],
+      lower: [-QUADRATIC_INFINITY],
       upper: [1],
     });
     assert.equal(result.status, 1);

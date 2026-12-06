@@ -12,13 +12,13 @@ const CONSTRAINT: IAutoMovieJointConstraint = {
 };
 
 describe("prepareConstraintClamp", (): void => {
-  test("reads the rig frame once at preparation for a constrained joint and attaches the owned constraint", (): void => {
+  test("skips reading the rig frame for ungated constraints, reads once for swing-twist, and attaches the owned constraint", (): void => {
     let rigReads = 0;
     const clamp: IClamp = prepareConstraintClamp("neck", CONSTRAINT, () => {
       rigReads += 1;
       return undefined;
     });
-    assert.equal(rigReads, 1);
+    assert.equal(rigReads, 0);
     assert.equal(clampJointToSkeletonOwnsConstraint(clamp, CONSTRAINT), true);
     assert.equal(clamp.owned?.constraint, CONSTRAINT);
 
@@ -29,7 +29,23 @@ describe("prepareConstraintClamp", (): void => {
       twist: 0,
     });
     clamp({ bone: "neck", flexion: 0, abduction: 0, twist: 0 });
-    assert.equal(rigReads, 1);
+    assert.equal(rigReads, 0);
+
+    const gatedConstraint: IAutoMovieJointConstraint = {
+      flexion: { min: 0, max: 120 },
+      abduction: { min: -20, max: 40 },
+      twist: { min: -30, max: 30 },
+      swingTwist: { twist: { min: -30, max: 30 }, reach: 60 },
+    };
+    let gatedReads = 0;
+    const gated: IClamp = prepareConstraintClamp("leftUpperArm", gatedConstraint, () => {
+      gatedReads += 1;
+      return undefined;
+    });
+    assert.equal(gatedReads, 1);
+    assert.equal(clampJointToSkeletonOwnsConstraint(gated, gatedConstraint), true);
+    gated({ bone: "leftUpperArm", flexion: 0, abduction: 40, twist: 0 });
+    assert.equal(gatedReads, 1);
   });
 
   test("skips reading the rig frame and leaves poses untouched when constraint is null", (): void => {

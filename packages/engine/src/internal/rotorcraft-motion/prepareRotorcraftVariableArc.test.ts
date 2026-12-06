@@ -82,7 +82,8 @@ describe("prepareRotorcraftVariableArc", (): void => {
     );
     assert.equal(offCubic.success, false);
 
-    const cappedRotors = QUAD_ROTORS.map((r) => ({ ...r, speed: 50 }));
+    // Required start speed is 10 * sqrt(g + 3) ~= 35.79 rad/s, so a 33 rad/s cap must be refused.
+    const cappedRotors = QUAD_ROTORS.map((r) => ({ ...r, speed: 33 }));
     const overSpeed = prepareRotorcraftVariableArc(
       {
         mass: 4,

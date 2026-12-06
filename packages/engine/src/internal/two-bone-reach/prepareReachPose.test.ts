@@ -5,6 +5,8 @@ import type {
 } from "@automovie/interface";
 
 import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { HUMANOID_REST_FRAMES } from "../humanoid-rom/HUMANOID_REST_FRAMES";
+import { HUMANOID_JOINT_AXES } from "../kinematics/joint-axes/HUMANOID_JOINT_AXES";
 import { prepareResolvePose } from "../pose-resolution/prepareResolvePose";
 import { prepareReachPose } from "./prepareReachPose";
 
@@ -49,7 +51,7 @@ describe("prepareReachPose", (): void => {
       ["leftUpperArm", "leftLowerArm"],
     );
 
-    const resolved = prepareResolvePose(skeleton)(pose);
+    const resolved = prepareResolvePose(skeleton, HUMANOID_JOINT_AXES, HUMANOID_REST_FRAMES)(pose);
     const hand = resolved.find((entry): boolean => entry.bone === "leftHand")!;
     const distance: number = Math.hypot(
       hand.worldPosition.x - target.x,
@@ -59,9 +61,20 @@ describe("prepareReachPose", (): void => {
     assert.ok(distance <= 1e-4, `hand residual ${distance}`);
   });
 
-  test("returns null beyond reach or when the arm chain is broken", (): void => {
-    const reach = prepareReachPose(armSkeleton(), "left");
-    assert.equal(reach({ x: 5, y: 1.4, z: 0 }), null);
+  test("extends onto the reach shell beyond max reach and returns null for shoulder-coincident target or broken chain", (): void => {
+    const skeleton: IAutoMovieSkeleton = armSkeleton();
+    const reach = prepareReachPose(skeleton, "left");
+    const stretched = reach({ x: 5, y: 1.4, z: 0 });
+    assert.ok(stretched !== null);
+    const resolved = prepareResolvePose(skeleton, HUMANOID_JOINT_AXES, HUMANOID_REST_FRAMES)(stretched);
+    const hand = resolved.find((entry): boolean => entry.bone === "leftHand")!;
+    // Straight arm reaches along +X from shoulder (0.2, 1.4, 0) by 0.3 + 0.25 = 0.55 m to (0.75, 1.4, 0).
+    assert.ok(
+      Math.hypot(hand.worldPosition.x - 0.75, hand.worldPosition.y - 1.4, hand.worldPosition.z) <= 1e-4,
+      JSON.stringify(hand.worldPosition),
+    );
+
+    assert.equal(reach({ x: 0.2, y: 1.4, z: 0 }), null);
 
     const broken = prepareReachPose(armSkeleton("hips"), "left");
     assert.equal(broken({ x: 0.45, y: 1.35, z: 0.25 }), null);

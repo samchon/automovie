@@ -48,6 +48,7 @@ describe("otherJet", () => {
   });
 
   test("throws a view basis refusal", () => {
-    assert.throws(() => otherJet(span(view), 11), /View source at station 11 mm/);
+    const broken: IAutoMovieLoftViewSource.ISource = { ...view, domain: [10, 0] };
+    assert.throws(() => otherJet(span(broken), 11), /View source at station 11 mm/);
   });
 });

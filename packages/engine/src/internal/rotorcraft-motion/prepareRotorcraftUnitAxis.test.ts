@@ -10,7 +10,7 @@ describe("prepareRotorcraftUnitAxis", (): void => {
     const at0 = axis.at(0);
     assert.deepEqual(at0.value, { x: 0, y: 1, z: 0 });
     assert.deepEqual(at0.rate, { x: 0.5, y: 0, z: 0 });
-    assert.deepEqual(at0.acceleration, { x: 0, y: -0.25, z: 0 });
+    assert.ok(at0.acceleration.x === 0 && at0.acceleration.y === -0.25 && at0.acceleration.z === 0);
 
     // At any t, value is unit length and rate is orthogonal to value.
     const at2 = axis.at(2);

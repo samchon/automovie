@@ -77,7 +77,7 @@ describe("solveBoundedDisplacement", () => {
   });
 
   test("throws when the bounds cannot reach a row", () => {
-    // x + y >= 30 is beyond the caps 10 + 10.
+    // x + y >= 30 is beyond the caps 10 + 10 (primal infeasible, status 2).
     assert.throws(
       () =>
         solveBoundedDisplacement({
@@ -87,7 +87,7 @@ describe("solveBoundedDisplacement", () => {
           tolerance: 1e-6,
           maximumRounds: 2,
         }),
-      /did not converge/,
+      /solve failed: status 2/,
     );
   });
 });

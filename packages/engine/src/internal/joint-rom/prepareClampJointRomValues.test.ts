@@ -56,9 +56,10 @@ describe("prepareClampJointRomValues", () => {
 
   test("keeps a pose inside a swing-twist limit and projects one past it", () => {
     const clamp = prepareClampJointRomValues("leftUpperArm", { ...BOX, swingTwist: { twist: { min: -30, max: 30 }, reach: 60 } });
-    const rest: IAutoMovieJointPose = { bone: "leftUpperArm", flexion: 0, abduction: 0, twist: 0 };
-    assert.equal(clamp(0, 0, 0, rest), rest);
-    const projected = clamp(150, 0, 0);
+    // leftUpperArm neutral is abduction = 90 deg, so abduction = 40 deg is 50 deg from neutral (inside reach = 60 and BOX).
+    const inside: IAutoMovieJointPose = { bone: "leftUpperArm", flexion: 0, abduction: 40, twist: 0 };
+    assert.equal(clamp(0, 40, 0, inside), inside);
+    const projected = clamp(150, 40, 0);
     assert.equal(projected.bone, "leftUpperArm");
     assert.ok(projected.flexion !== null && projected.flexion < 150);
   });

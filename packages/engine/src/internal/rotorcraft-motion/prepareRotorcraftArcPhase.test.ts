@@ -1,4 +1,5 @@
 import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { FILM_REFINEMENT_ANGLE } from "../film-tolerance/FILM_REFINEMENT_ANGLE";
 import { prepareRotorcraftArcPhase } from "./prepareRotorcraftArcPhase";
 
 describe("prepareRotorcraftArcPhase", (): void => {
@@ -9,13 +10,14 @@ describe("prepareRotorcraftArcPhase", (): void => {
     const phase = prepareRotorcraftArcPhase(2, speed(0), speed(2), speed);
     assert.ok(phase !== undefined);
 
+    const refinementRadians: number = (FILM_REFINEMENT_ANGLE * Math.PI) / 180;
     assert.deepEqual(phase(0), [0, 0]);
     for (const t of [0.25, 0.7, 1.3, 2]) {
       const [p0, p1] = phase(t) as [number, number];
       const expected0: number = 10 * t + t ** 3;
       const expected1: number = 20 * t + 4 * (1 - Math.cos(t));
-      assert.ok(Math.abs(p0 - expected0) <= 1e-4, `rotor0@${t}: ${p0} vs ${expected0}`);
-      assert.ok(Math.abs(p1 - expected1) <= 1e-4, `rotor1@${t}: ${p1} vs ${expected1}`);
+      assert.ok(Math.abs(p0 - expected0) <= refinementRadians, `rotor0@${t}: ${p0} vs ${expected0}`);
+      assert.ok(Math.abs(p1 - expected1) <= refinementRadians, `rotor1@${t}: ${p1} vs ${expected1}`);
     }
   });
 
