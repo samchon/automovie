@@ -1,9 +1,8 @@
-import type { IAutoMovieInspectionFocus, IAutoMovieMark } from "@automovie/interface";
+import type { IAutoMovieInspectionFocus, IAutoMovieMark, IAutoMovieSubjectBox } from "@automovie/interface";
 import { measureInspectionPaths } from "../displayed-geometry/measureInspectionPaths";
 import type { IAutoMovieRenderViewerSubjectBounds } from "../../scene/IAutoMovieRenderViewerSubjectBounds";
 import { matchInspectionPath } from "./matchInspectionPath";
 import type { AutoMovieRenderInspection } from "../../scene/AutoMovieRenderInspection";
-import type { IAutoMovieSubjectBox } from "@automovie/interface";
 
 /**
  * Measure the world-space box a view's focus frames: the drawn objects and

@@ -1,4 +1,3 @@
-import "@automovie/engine";
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";

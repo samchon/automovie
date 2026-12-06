@@ -4,4 +4,4 @@
  * is two centimetres; scaling changes world thickness and camera projection
  * changes screen line weight.
  */
-export const EDGE_WIDTH: 0.02 = 0.02;
+export const EDGE_WIDTH = 0.02 as const;

@@ -5,4 +5,4 @@
  * the same world point; this constant does not certify identical raster bytes
  * across shots or renderers.
  */
-export const DEPTH_NORMALIZATION_RANGE: 20 = 20;
+export const DEPTH_NORMALIZATION_RANGE = 20 as const;

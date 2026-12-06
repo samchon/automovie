@@ -1,4 +1,4 @@
-import type { IAutoMovieInspectionFocus, IAutoMovieInspectionLabelPlacement, IAutoMovieInspectionLegendEntry, IAutoMovieInspectionRequest, IAutoMovieMark, IAutoMovieMeshDefect } from "@automovie/interface";
+import type { IAutoMovieInspectionFocus, IAutoMovieInspectionKindStyle, IAutoMovieInspectionLabelPlacement, IAutoMovieInspectionLegendEntry, IAutoMovieInspectionRequest, IAutoMovieMark, IAutoMovieMeshDefect } from "@automovie/interface";
 import * as THREE from "three";
 import type { AutoMovieRenderInspectionGeometry } from "../../scene/AutoMovieRenderInspectionGeometry";
 import type { AutoMovieRenderInspectionMaterial } from "../../scene/AutoMovieRenderInspectionMaterial";
@@ -50,7 +50,6 @@ import type { IApplyInspectionReservedItem } from "./IApplyInspectionReservedIte
 import type { IApplyInspectionPaintKindsEntry } from "./IApplyInspectionPaintKindsEntry";
 import type { IApplyInspectionShade } from "./IApplyInspectionShade";
 import type { IBuildInspectionMarksOptions } from "../diagnostic-overlays/IBuildInspectionMarksOptions";
-import type { IAutoMovieInspectionKindStyle } from "@automovie/interface";
 
 /**
  * Turn a built scene into the picture an inspection request asks for, in

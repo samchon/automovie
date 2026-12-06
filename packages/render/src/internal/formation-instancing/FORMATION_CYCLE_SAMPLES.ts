@@ -6,4 +6,4 @@
  * rather than a measured frame-time budget or a numerical error bound for
  * arbitrary authored motion.
  */
-export const FORMATION_CYCLE_SAMPLES: 32 = 32;
+export const FORMATION_CYCLE_SAMPLES = 32 as const;
