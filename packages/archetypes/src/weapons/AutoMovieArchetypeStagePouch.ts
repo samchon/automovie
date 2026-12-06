@@ -42,11 +42,12 @@ export namespace AutoMovieArchetypeStagePouch {
   export type Affordance = AutoMovieArchetypeHolster.Affordance;
 
   /**
-   * The model's scene id and overrides of the pouch's length, thickness, depth,
-   * width and mass.
+   * The model's scene id, its cartridge count from 1 to the box's `SLOTS`
+   * capacity, and overrides of the pouch's length, thickness, depth, width and
+   * mass.
    */
   export type IParams = Pick<
-    AutoMovieArchetypeHolster.IParams,
-    "id" | "length" | "thickness" | "depth" | "width" | "mass"
+    AutoMovieArchetypeHolster.IPouchParams,
+    "id" | "slots" | "length" | "thickness" | "depth" | "width" | "mass"
   >;
 }

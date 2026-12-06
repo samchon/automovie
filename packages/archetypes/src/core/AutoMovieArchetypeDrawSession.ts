@@ -127,7 +127,7 @@ export class AutoMovieArchetypeDrawSession<Dimension extends string> {
     family: Readonly<
       Record<string, Readonly<Partial<Record<string, IAutoMovieArchetypeBand>>>>
     > | undefined = undefined,
-  ): Partial<Record<Dimension, number>> {
+  ): Partial<Record<string, number>> {
     return drawArchetypeDimensions(this.archetype, this.#draw, bands, family);
   }
 

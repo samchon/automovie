@@ -1,6 +1,5 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { AutoMovieArchetypeEquine } from "../../animals/AutoMovieArchetypeEquine";
 import { rigEquineArchetype } from "../quadruped-anatomy/rigEquineArchetype";
 
 import { EQUINE_HARNESS_ENDS } from "./EQUINE_HARNESS_ENDS";

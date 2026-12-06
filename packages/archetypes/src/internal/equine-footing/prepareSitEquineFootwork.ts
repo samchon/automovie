@@ -1,4 +1,3 @@
-import type { AutoMovieArchetypeEquineBank } from "../../animals/AutoMovieArchetypeEquineBank";
 import { preparePitchEquineBankArchetype } from "../equine-body-placement/preparePitchEquineBankArchetype";
 import { preparePitchEquineEdge } from "../equine-body-placement/preparePitchEquineEdge";
 
