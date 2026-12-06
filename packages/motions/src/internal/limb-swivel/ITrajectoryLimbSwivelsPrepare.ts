@@ -5,6 +5,7 @@ import type {
   IAutoMovieSwivelSeed,
 } from "@automovie/interface";
 
+import type { IHumanPostureGrid } from "../action-preparation/IHumanPostureGrid";
 import type { ITrajectoryLimbSwivelsSpan } from "./ITrajectoryLimbSwivelsSpan";
 
 /**
@@ -43,4 +44,11 @@ export interface ITrajectoryLimbSwivelsPrepare {
    * first knot is cold when absent.
    */
   entry?: Readonly<Partial<Record<AutoMovieHumanLimb, IAutoMovieSwivelSeed>>>;
+
+  /**
+   * The plan's postures the caller already read at a grid's seconds. A knot at
+   * one of them reads its sample by index instead of `posture`, and a knot off
+   * the grid reads `posture`. Every knot reads `posture` when absent.
+   */
+  grid?: IHumanPostureGrid;
 }

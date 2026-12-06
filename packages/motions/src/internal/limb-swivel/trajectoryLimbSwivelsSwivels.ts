@@ -320,6 +320,20 @@ export function trajectoryLimbSwivelsSwivels(
     ),
   });
 
+  // Each knot's index among the caller's prepared samples, or -1 off them. One
+  // merge of the two ascending grids lets a knot read its sample by index
+  // (ozz-animation `SamplingJob`: a context filled once and read by index).
+  const samples: readonly number[] = props.grid?.times ?? [];
+  let cursor: number = 0;
+  const sampled: readonly number[] = times.map((time: number): number => {
+    while (cursor < samples.length && samples[cursor]! < time) ++cursor;
+    return samples[cursor] === time ? cursor : -1;
+  });
+  function postureAt(k: number): IAutoMovieMotionHumanPosture {
+    const j: number = sampled[k]!;
+    return j < 0 ? goals(times[k]!) : props.grid!.postures[j]!;
+  }
+
   // Whether each knot of the grid is one of the plan's instants.
   const stops: readonly boolean[] = times.map((time: number): boolean =>
     instants.some((instant: number): boolean => instant === time),
@@ -344,7 +358,7 @@ export function trajectoryLimbSwivelsSwivels(
   // `AutoMovieMotionHumanArmChain` keeps an unchanged instant; a refit would
   // only step the held swivel a resolution away and back.
   function readAt(k: number): IRead {
-    const posture: IAutoMovieMotionHumanPosture = goals(times[k]!);
+    const posture: IAutoMovieMotionHumanPosture = postureAt(k);
     return { posture, input: captureHumanArmFitInput(posture) };
   }
   function laidAt(
@@ -594,7 +608,7 @@ export function trajectoryLimbSwivelsSwivels(
       limb: TrajectoryHumanElbowPathLimb,
     ): IAutoMovieMotionHumanArmAngles.IAngles =>
       (limb === "leftArm" ? leftAngles : rightAngles)(
-        resolve(goals(times[k]!), {
+        resolve(postureAt(k), {
           near: recorded(nearPrescribed(knot.placed, 1)),
         }).pose,
       ),
@@ -609,7 +623,7 @@ export function trajectoryLimbSwivelsSwivels(
       limb: TrajectoryHumanElbowPathLimb,
       arm: IAutoMovieMotionHumanArmTrajectory.IPlayed,
     ): IStrode => {
-      const posture: IAutoMovieMotionHumanPosture = goals(times[k]!);
+      const posture: IAutoMovieMotionHumanPosture = postureAt(k);
       const seed: IAutoMovieSwivelSeed | null = (
         limb === "leftArm" ? leftSeed : rightSeed
       )(posture, arm);
