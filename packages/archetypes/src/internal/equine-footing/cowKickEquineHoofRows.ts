@@ -13,14 +13,15 @@ import { placedEquineStanceSupport } from "./placedEquineStanceSupport";
 import { prepareBlendEquineStanceSupport } from "./prepareBlendEquineStanceSupport";
 import { transferEquineStanceSupport } from "./transferEquineStanceSupport";
 
-import { EQUINE_HOOF_ROWS_LOAD } from "./EQUINE_HOOF_ROWS_LOAD";
+import { EQUINE_COW_KICK } from "./EQUINE_COW_KICK";
+import { EQUINE_STANCE_LOAD } from "./EQUINE_STANCE_LOAD";
 
 /**
  * A cow-kick of one hind hoof at an insect.
- * Parameter body: The prepared solver.
- * Parameter start: The state it starts from.
- * Parameter cue: The cow-kick.
- * Returns: Its plan, returning to the start.
+ * @param body The prepared solver.
+ * @param start The state it starts from.
+ * @param cue The cow-kick.
+ * @returns Its plan, returning to the start.
  */
 export function cowKickEquineHoofRows<Id extends string, D extends string>(
   body: IEquineBodyPosePrepared<Id, D>,
@@ -40,20 +41,20 @@ export function cowKickEquineHoofRows<Id extends string, D extends string>(
   const load: ReturnType<typeof prepareBlendEquineStanceSupport> =
     prepareBlendEquineStanceSupport(start.trunk, loaded);
   const time: number =
-    AutoMovieEngineMotionSampling.prepareMinimumJerkTime()(EQUINE_HOOF_ROWS_LOAD);
+    AutoMovieEngineMotionSampling.prepareMinimumJerkTime()(EQUINE_STANCE_LOAD);
   return {
     cue,
     start,
     end: start,
-    keys: [EQUINE_HOOF_ROWS_LOAD, 1],
+    keys: [EQUINE_STANCE_LOAD, 1],
     events: [
       { label: `${limb}Off`, entry: true, time },
       { label: `${limb}On`, entry: false, time },
     ],
     goal: (share: number): IEquineBodyPoseGoal =>
-      share <= EQUINE_HOOF_ROWS_LOAD
+      share <= EQUINE_STANCE_LOAD
         ? {
-            trunk: load(share / EQUINE_HOOF_ROWS_LOAD),
+            trunk: load(share / EQUINE_STANCE_LOAD),
             limbs: placedEquineStanceSupport(start.anchors),
           }
         : {
@@ -62,16 +63,10 @@ export function cowKickEquineHoofRows<Id extends string, D extends string>(
               ...placedEquineStanceSupport(start.anchors),
               [limb]: foldedEquineStanceSupport(
                 chain,
-                COW_KICK,
-                (share - EQUINE_HOOF_ROWS_LOAD) / (1 - EQUINE_HOOF_ROWS_LOAD),
+                EQUINE_COW_KICK,
+                (share - EQUINE_STANCE_LOAD) / (1 - EQUINE_STANCE_LOAD),
               ),
             },
           },
   };
 }
-
-/**
- * A cow-kick's joint turns, degrees, hip first, negative swinging the hoof
- * forward: an authored pose.
- */
-const COW_KICK: readonly [number, number, number, number] = [-45, 30, -60, 30];

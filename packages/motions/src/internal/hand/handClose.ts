@@ -7,7 +7,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { HumanHandShape } from "../hand-kinematics/presets/HumanHandShape";
 import { humanInfluenceKeys } from "../motion-influence/humanInfluenceKeys";
 
-import { defaulted } from "./defaulted";
+import { defaulted } from "../grip/defaulted";
 import type { ISolids } from "./ISolids";
 import { prepareSolidsAt } from "./prepareSolidsAt";
 import { digitBones } from "./digitBones";

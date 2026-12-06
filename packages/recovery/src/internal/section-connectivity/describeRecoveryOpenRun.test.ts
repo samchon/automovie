@@ -1,5 +1,5 @@
-import { recoveryPrismOracle } from "../../../../../test/src/support/recovery/recoveryPrismOracle";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { recoveryPrismOracle } from "../../../../../tooling/test-runner/src/support/recovery/recoveryPrismOracle";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { describeRecoveryOpenRun } from "./describeRecoveryOpenRun";
 
 describe("describeRecoveryOpenRun", (): void => {

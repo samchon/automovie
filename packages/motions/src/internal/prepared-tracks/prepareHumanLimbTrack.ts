@@ -1,8 +1,5 @@
 import type { AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
-import type {
-  IAutoMovieMotionHumanPreparedLimb,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { IAutoMovieMotionHumanPreparedLimb } from "@automovie/interface";
 
 import type { IHumanLimbKey } from "./IHumanLimbKey";
 import type { IHumanLimbTrackKeys } from "./IHumanLimbTrackKeys";
@@ -12,6 +9,7 @@ import { prepareFitHumanLimbKey } from "./prepareFitHumanLimbKey";
 import { prepareHumanCurve } from "./prepareHumanCurve";
 import { prepareHumanTrackBase } from "./prepareHumanTrackBase";
 import { radiansHumanCurve } from "./radiansHumanCurve";
+import type { IFitted } from "./prepare-human-limb-track/IFitted";
 
 /*
  * Each key fits from its own pose and goal (fitting.md, "Limbs"), or
@@ -129,30 +127,4 @@ export function prepareHumanLimbTrack(
   };
   if (props.pace !== undefined) admitHumanLimbSpeed(track, props.pace);
   return track;
-}
-
-/**
- * A key as the rotation, the swivel and the twist pass through it.
- */
-interface IFitted {
-  /** The position key, with its fitted wrist when it holds a material point. */
-  key: IHumanLimbKey;
-
-  /** Whether they rest there or pass through. */
-  type: "stop" | "pass";
-
-  /** Action seconds. */
-  time: number;
-
-  /** The hand's or foot's rotation. */
-  rotation: IHumanLimbKey["goal"]["rotation"];
-
-  /** The fit's swivel, degrees. */
-  swivel: number;
-
-  /** The fit's twist, degrees. */
-  twist: number;
-
-  /** Fitted clinical wrist angles, degrees. */
-  wristAngles?: IAutoMovieVector3;
 }

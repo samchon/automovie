@@ -1,7 +1,12 @@
 import { type IAutoMovieFitChainToTargetProps, AutoMovieHumanoidBone, type IAutoMovieBone, type IAutoMovieJointRotationDomain, type IAutoMovieJointAxes, type IAutoMovieJointRotationFrame, type IAutoMovieRestFrame, type IAutoMoviePlantChain, type IAutoMovieQuaternion, type IAutoMoviePrepareJointRotationProjection, type IAutoMoviePrepareChainRigConstants, type IAutoMovieJointPose, type AutoMovieClinicalAxis } from "@automovie/interface";
 import { AutoMovieEngineDefaultJointAxes } from "../../kinematics/AutoMovieEngineDefaultJointAxes";
 import { AutoMovieEngineHumanoidJointAxes } from "../../kinematics/AutoMovieEngineHumanoidJointAxes";
-import { AutoMovieEngineKinematics } from "../../kinematics/AutoMovieEngineKinematics";
+import { readJointRomConstraint } from "../joint-rom/readJointRomConstraint";
+import { normalizeClinicalJointAxes } from "../kinematics/joint-axes/normalizeClinicalJointAxes";
+import { skeletonJointAxes } from "../kinematics/joint-axes/skeletonJointAxes";
+import { prepareClampJointToSkeletonResolved } from "../joint-rom/prepareClampJointToSkeletonResolved";
+import { prepareJointRomOvershoot } from "../joint-rom/prepareJointRomOvershoot";
+import { prepareRotatedJointRomScan } from "../joint-rom/prepareRotatedJointRomScan";
 import { AutoMovieEngineKinematicsJointRotation } from "../../kinematics/AutoMovieEngineKinematicsJointRotation";
 import { AutoMovieEngineSwingTwistRange } from "../../kinematics/AutoMovieEngineSwingTwistRange";
 import { prepareHingedArmSpan } from "../hinged-arm-fit/prepareHingedArmSpan";
@@ -42,7 +47,7 @@ export function plantingPrepareChainRigConstants(
         ? fixed.lowerDomain
         : {
             bone,
-            constraint: AutoMovieEngineKinematics.getConstraint(
+            constraint: readJointRomConstraint(
               bone,
               record?.constraint ?? null,
             ),
@@ -52,14 +57,14 @@ export function plantingPrepareChainRigConstants(
     bone: AutoMovieHumanoidBone,
     path: string,
   ): IAutoMovieJointAxes {
-    return AutoMovieEngineKinematics.normalizeJointAxes(
+    return normalizeClinicalJointAxes(
       props.jointAxes?.[bone] ?? AutoMovieEngineDefaultJointAxes,
       path,
     );
   }
   const clampAxes: Partial<
     Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>
-  > = AutoMovieEngineKinematics.skeletonJointAxes(
+  > = skeletonJointAxes(
     props.skeleton,
     AutoMovieEngineHumanoidJointAxes,
   );
@@ -109,16 +114,16 @@ export function plantingPrepareChainRigConstants(
           basis,
           frame,
         ),
-      clamp: AutoMovieEngineKinematics.prepareClampJointToSkeletonResolved(
+      clamp: prepareClampJointToSkeletonResolved(
         bone,
         record,
         (): IAutoMovieJointRotationFrame | undefined => range,
       ),
-      overshoot: AutoMovieEngineKinematics.prepareJointRomOvershoot(
+      overshoot: prepareJointRomOvershoot(
         bone,
         domain.constraint,
       ),
-      rotatedOvershoot: AutoMovieEngineKinematics.prepareRotatedJointRomScan(
+      rotatedOvershoot: prepareRotatedJointRomScan(
         bone,
         domain.constraint,
       ),

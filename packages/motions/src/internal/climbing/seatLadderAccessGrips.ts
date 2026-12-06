@@ -1,37 +1,20 @@
-import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineKeyframeSearch,
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
-import type {
-  AutoMovieHumanLimb,
-  AutoMovieHumanSide,
-  AutoMovieMotionHumanChannel,
-  IAutoMovieHumanLimbGoal,
-  IAutoMovieMotionHumanActionPlan,
-  IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieQuaternion,
-  IAutoMovieResolvedBone,
-  IAutoMovieResolvedBones,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import { AutoMovieEngineKeyframeSearch, AutoMovieEngineMotionSampling, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import type { AutoMovieHumanLimb, AutoMovieHumanSide, AutoMovieMotionHumanChannel, IAutoMovieHumanLimbGoal, IAutoMovieMotionHumanActionPlan, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPosture, IAutoMovieQuaternion, IAutoMovieResolvedBone, IAutoMovieResolvedBones, IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { HUMAN_ARM_TRAJECTORY_STEP } from "../arm-trajectory/HUMAN_ARM_TRAJECTORY_STEP";
 import { prepareHumanArmTargetFromWrist } from "../arm-placement/prepareHumanArmTargetFromWrist";
-import { prepareHangHands } from "../locomotion/prepareHangHands";
+import { HUMAN_ARM_TRAJECTORY_STEP } from "../arm-trajectory/HUMAN_ARM_TRAJECTORY_STEP";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
-import { humanFrameForward } from "../floor-support/crawl/humanFrameForward";
-import {
-  prepareHumanHandTargetFrame,
-} from "../hand-kinematics/prepareHumanHandTargetFrame";
-import { prepareHumanSampledTrajectory } from "../posture-curves/sampling/prepareHumanSampledTrajectory";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
+import { humanFrameForward } from "../floor-support/crawl/humanFrameForward";
+import { prepareHumanHandTargetFrame } from "../hand-kinematics/prepareHumanHandTargetFrame";
+import { prepareOffset } from "../hand-placement/human-hand/prepareOffset";
+import { prepareHangHands } from "../locomotion/prepareHangHands";
+import { prepareHumanSampledTrajectory } from "../posture-curves/sampling/prepareHumanSampledTrajectory";
 import type { ILadderAccessGrip } from "./ILadderAccessGrip";
-import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
+import { ARMS } from "./seat-ladder-access-grips/ARMS";
+import type { ISeat } from "./seat-ladder-access-grips/ISeat";
+import { SEAT } from "./seat-ladder-access-grips/SEAT";
 
 /**
  * Seat each ladder grip of the access route on its staged point throughout its
@@ -79,10 +62,10 @@ export function seatLadderAccessGrips(
     ReturnType<typeof prepareHumanArmTargetFromWrist>
   > = {
     left: prepareHumanArmTargetFromWrist(
-      humanHandPrepareOffset(body, "left", "grip")().point,
+      prepareOffset(body, "left", "grip")().point,
     ),
     right: prepareHumanArmTargetFromWrist(
-      humanHandPrepareOffset(body, "right", "grip")().point,
+      prepareOffset(body, "right", "grip")().point,
     ),
   };
   const bends: Record<
@@ -280,77 +263,4 @@ export function seatLadderAccessGrips(
     };
   }
   return { posture: preparePosture(), preparePosture };
-}
-
-/**
- * Each arm's hand, forearm and upper-arm bones and its limb.
- */
-const ARMS: Record<
-  AutoMovieHumanSide,
-  { hand: number; lower: number; upper: number; limb: AutoMovieHumanLimb }
-> = {
-  left: {
-    hand: AutoMovieEngineBoneIndex.leftHand,
-    lower: AutoMovieEngineBoneIndex.leftLowerArm,
-    upper: AutoMovieEngineBoneIndex.leftUpperArm,
-    limb: "leftArm",
-  },
-  right: {
-    hand: AutoMovieEngineBoneIndex.rightHand,
-    lower: AutoMovieEngineBoneIndex.rightLowerArm,
-    upper: AutoMovieEngineBoneIndex.rightUpperArm,
-    limb: "rightArm",
-  },
-};
-
-/**
- * The longest easing onto or off a grip outside its window, seconds
- * (provisional).
- */
-const SEAT: number = 0.12;
-
-/**
- * A grip with its window and easing in plan seconds.
- */
-interface ISeat {
-  /**
-   * The prepared grip writer of this hand for this rung.
-   */
-  target: ReturnType<ReturnType<ReturnType<typeof prepareHangHands>>>;
-
-  /**
-   * The grip.
-   */
-  grip: ILadderAccessGrip;
-
-  /**
-   * Its window's start, seconds.
-   */
-  start: number;
-
-  /**
-   * Its window's end, seconds.
-   */
-  end: number;
-
-  /**
-   * The easing onto it before the start, seconds.
-   */
-  prepare: number;
-
-  /**
-   * The easing off it after the end, seconds.
-   */
-  leave: number;
-
-  /**
-   * The route's wrist position, wrist rotation and elbow position over the
-   * easing onto the grip (`hand`).
-   */
-  onto: (t: number) => number[];
-
-  /**
-   * The same over the easing off it.
-   */
-  off: (t: number) => number[];
 }

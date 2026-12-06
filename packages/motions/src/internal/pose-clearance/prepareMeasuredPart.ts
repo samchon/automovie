@@ -1,14 +1,11 @@
-import type {
-  IAutoMovieMotionHumanActionContext,
-  AutoMovieHumanoidBone,
-  IAutoMovieMotionHumanClearance,
-  IAutoMovieMotionHumanColliders,
-} from "@automovie/interface";
+import type { IAutoMovieMotionHumanActionContext, AutoMovieHumanoidBone, IAutoMovieMotionHumanClearance, IAutoMovieMotionHumanColliders } from "@automovie/interface";
+
 import { prepareHumanColliderPlacementPlace } from "../collider-placement/prepareHumanColliderPlacementPlace";
 import type { IAgainst } from "./IAgainst";
 import type { IMeasuredPart } from "./IMeasuredPart";
 import type { IMeasuredPlacement } from "./IMeasuredPlacement";
 import { prepareAgainst } from "./prepareAgainst";
+import { prepareMeasuredPartSelectHumanClearanceSubject as selectHumanClearanceSubject } from "./prepareMeasuredPartSelectHumanClearanceSubject";
 
 /**
  * A part measured against subjects on the performer's posed bones.
@@ -74,19 +71,4 @@ export function prepareMeasuredPart(
           ),
     ),
   };
-}
-
-/**
- * The collider segments a request selects, in the body's profile order.
- */
-function selectHumanClearanceSubject(
-  body: IAutoMovieMotionHumanActionContext["body"],
-  bones: readonly AutoMovieHumanoidBone[],
-): readonly IAutoMovieMotionHumanColliders.ISegment[] {
-  return body.colliders.segments.filter(
-    (segment: IAutoMovieMotionHumanColliders.ISegment): boolean =>
-      bones.some(
-        (bone: AutoMovieHumanoidBone): boolean => bone === segment.bone,
-      ),
-  );
 }

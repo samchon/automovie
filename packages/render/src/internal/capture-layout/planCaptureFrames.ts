@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { countEncodedFrames } from "../encoded-timing/countEncodedFrames";
+import { ON_FRAME_GRID } from "./ON_FRAME_GRID";
 
 /**
  * Plan the instants a capture draws, for a drawn scene and for a video file
@@ -76,7 +77,7 @@ export function planCaptureFrames(
           `Capture second ${seconds} lies outside 0-${durationSeconds} s`,
         );
       const nearest: number = Math.round(seconds * fps);
-      if (Math.abs(seconds * fps - nearest) < ON_GRID && nearest < count)
+      if (Math.abs(seconds * fps - nearest) < ON_FRAME_GRID && nearest < count)
         addFrame(nearest);
       else instants.set(`s${seconds}`, { seconds, frame: null });
     }
@@ -150,9 +151,3 @@ export function planCaptureFrames(
     windows,
   };
 }
-
-/**
- * Distance in frames within which a written second counts as lying on a frame,
- * for float error in `seconds × fps`.
- */
-const ON_GRID: number = 1e-6;

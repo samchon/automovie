@@ -1,6 +1,5 @@
 import type {
   IAutoMovieAffordance,
-  IAutoMovieModelPart,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
@@ -12,11 +11,16 @@ import { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
 import { AutoMovieArchetypeCart } from "../../vehicles/AutoMovieArchetypeCart";
 import { AutoMovieArchetypeEquine } from "../../animals/AutoMovieArchetypeEquine";
 import type { AutoMovieArchetypeEquineTeamPlan } from "../../animals/AutoMovieArchetypeEquineTeamPlan";
-import { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchetypeQuadruped";
+import { rigEquineArchetype } from "../quadruped-anatomy/rigEquineArchetype";
+import { speciesQuadrupedArchetype } from "../quadruped-anatomy/speciesQuadrupedArchetype";
+import { rangeQuadrupedGaitArchetype } from "../quadruped-gait/rangeQuadrupedGaitArchetype";
+import { rideQuadruped } from "../quadruped-placement/rideQuadruped";
 import { AutoMovieArchetypeQuadrupedGait } from "../../animals/AutoMovieArchetypeQuadrupedGait";
 import { EQUINE_HARNESS_ENDS } from "./EQUINE_HARNESS_ENDS";
 import { EQUINE_HARNESS_SIDES } from "./EQUINE_HARNESS_SIDES";
+import { EQUINE_TEAM_SAG_POINTS } from "./EQUINE_TEAM_SAG_POINTS";
 import { chestEquineHarness } from "./chestEquineHarness";
+import { partEquineTeamArchetype } from "./partEquineTeamArchetype";
 import { prepareSlackEquineHarness } from "./prepareSlackEquineHarness";
 import { EquineTeamTrajectory } from "../equine-body-placement/EquineTeamTrajectory";
 
@@ -92,7 +96,7 @@ export function createEquineTeamArchetype(
           horse.name,
           "the horse wears no driving harness",
         );
-      return AutoMovieArchetypeEquine.rig(horse.dimensions);
+      return rigEquineArchetype(horse.dimensions);
     },
   );
   const widest: number = Math.max(
@@ -172,7 +176,7 @@ export function createEquineTeamArchetype(
       AutoMovieArchetypeEquine.Affordance,
       AutoMovieArchetypeEquine.Dimension
     > =>
-      AutoMovieArchetypeQuadruped.ride(
+      rideQuadruped(
         horse,
         EquineTeamTrajectory(params, placed[k]!),
         params.gait,
@@ -226,7 +230,10 @@ export function createEquineTeamArchetype(
   const reined: boolean = vehicle.affordances.some(
     (a: IAutoMovieAffordance): boolean => a.id === "leftLineGrip",
   );
-  const sag = prepareSlackEquineHarness(params.sag, SAG_POINTS);
+  const sag = prepareSlackEquineHarness(
+    params.sag,
+    EQUINE_TEAM_SAG_POINTS,
+  );
 
   return {
     duration: head.duration,
@@ -278,7 +285,7 @@ export function createEquineTeamArchetype(
         > = samples[k]!;
         const spread: number = rigs[k]!.draft.x;
         for (const [side, sign] of EQUINE_HARNESS_SIDES) {
-          const from: IAutoMovieVector3 = part(
+          const from: IAutoMovieVector3 = partEquineTeamArchetype(
             sample,
             EQUINE_HARNESS_ENDS.draft[side],
           );
@@ -305,7 +312,7 @@ export function createEquineTeamArchetype(
             id: `pole-strap-${k}`,
             radius: AutoMovieArchetypeCart.TRACE,
             points: [
-              part(
+              partEquineTeamArchetype(
                 sample,
                 EQUINE_HARNESS_ENDS.draft[
                   place.lateral > 0 ? "right" : "left"
@@ -322,7 +329,7 @@ export function createEquineTeamArchetype(
               id: `rein-${k}-${side}`,
               radius: AutoMovieArchetypeCart.LINE / 2,
               points: [
-                part(sample, EQUINE_HARNESS_ENDS.bit[side]),
+                partEquineTeamArchetype(sample, EQUINE_HARNESS_ENDS.bit[side]),
                 AutoMovieArchetypeFrame.compose(
                   carried.placement,
                   carried.archetype.affordance(`${side}LineGrip`).frame,
@@ -395,9 +402,9 @@ export function createEquineTeamArchetype(
     layout.forEach(
       (place: AutoMovieArchetypeEquineTeamPlan.IPlace, k: number): void => {
         const range: ReturnType<
-          typeof AutoMovieArchetypeQuadrupedGait.range
-        > = AutoMovieArchetypeQuadrupedGait.range(
-          AutoMovieArchetypeQuadruped.species(horses[k]!),
+          typeof rangeQuadrupedGaitArchetype
+        > = rangeQuadrupedGaitArchetype(
+          speciesQuadrupedArchetype(horses[k]!),
           params.gait,
           horses[k]!.dimensions.withersHeight!,
         );
@@ -426,25 +433,3 @@ export function createEquineTeamArchetype(
     );
   }
 }
-
-/**
-   * A posed part's world origin.
-   */
-function part(
-  sample: AutoMovieArchetypeRide.ISample<
-    AutoMovieArchetypeEquine.Affordance,
-    AutoMovieArchetypeEquine.Dimension
-  >,
-  id: string,
-): IAutoMovieVector3 {
-  const found: IAutoMovieModelPart = sample.archetype.parts.find(
-    (candidate: IAutoMovieModelPart): boolean => candidate.id === id,
-  )!;
-  return AutoMovieArchetypeFrame.compose(sample.placement, found.transform!)
-    .translation;
-}
-
-/**
- * Points a slack trace is laid through, ends included.
- */
-const SAG_POINTS: number = 9;

@@ -1,10 +1,9 @@
-import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { SALOON_DOOR_DOORS } from "../internal/building-openings/SALOON_DOOR_DOORS";
-import { SALOON_DOOR_GAP } from "../internal/building-openings/SALOON_DOOR_GAP";
+import { SALOON_DOOR_BANDS } from "../internal/building-openings/SALOON_DOOR_BANDS";
+import { SALOON_DOOR_OPENINGS } from "../internal/building-openings/SALOON_DOOR_OPENINGS";
+import { SALOON_DOOR_UNITS } from "../internal/building-openings/SALOON_DOOR_UNITS";
 
 import { createSaloonDoorArchetype } from "../internal/building-openings/createSaloonDoorArchetype";
 
@@ -71,13 +70,7 @@ export namespace AutoMovieArchetypeSaloonDoor {
    */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    opening: "m",
-    height: "m",
-    thickness: "m",
-    gap: "m",
-    mass: "kg",
-  };
+  > = SALOON_DOOR_UNITS;
 
   /** Catalogue clear-width labels `30in`, `32in` and `36in`. */
   export type Opening = "30in" | "32in" | "36in";
@@ -88,11 +81,7 @@ export namespace AutoMovieArchetypeSaloonDoor {
    */
   export const OPENINGS: Readonly<
     Record<Opening, Readonly<Partial<Record<Dimension, number>>>>
-  > = {
-    "30in": { opening: 30 * AutoMovieArchetypeUnits.INCH },
-    "32in": { opening: 32 * AutoMovieArchetypeUnits.INCH },
-    "36in": { opening: 36 * AutoMovieArchetypeUnits.INCH },
-  };
+  > = SALOON_DOOR_OPENINGS;
 
   /** Optional opening size, scene ID and applicable finite leaf measurements. */
   export interface IParams extends Partial<
@@ -111,29 +100,5 @@ export namespace AutoMovieArchetypeSaloonDoor {
    */
   export const BANDS: Readonly<
     Record<Exclude<Dimension, "opening">, IAutoMovieArchetypeBand>
-  > = {
-    height: AutoMovieArchetypeBand.metres(
-      40 * AutoMovieArchetypeUnits.INCH,
-      40 * AutoMovieArchetypeUnits.INCH,
-      SALOON_DOOR_DOORS,
-    ),
-    thickness: AutoMovieArchetypeBand.metres(
-      0.75 * AutoMovieArchetypeUnits.INCH,
-      0.75 * AutoMovieArchetypeUnits.INCH,
-      SALOON_DOOR_DOORS,
-    ),
-    gap: AutoMovieArchetypeBand.metres(
-      18 * AutoMovieArchetypeUnits.INCH,
-      24 * AutoMovieArchetypeUnits.INCH,
-      SALOON_DOOR_GAP,
-      true,
-    ),
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      8,
-      16,
-      AutoMovieArchetypeBand.TYPICAL_MASS,
-      true,
-    ),
-  };
+  > = SALOON_DOOR_BANDS;
 }

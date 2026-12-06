@@ -1,20 +1,20 @@
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
 import type { IArchetypeDispatch } from "./IArchetypeDispatch";
 
-import { AutoMovieArchetypeBunkBed } from "../../furniture/AutoMovieArchetypeBunkBed";
+import { createBunkBedArchetype } from "../bed-geometry/createBunkBedArchetype";
 
-import { AutoMovieArchetypeCrib } from "../../furniture/AutoMovieArchetypeCrib";
+import { createCribArchetype } from "../bed-geometry/createCribArchetype";
 
-import { AutoMovieArchetypeGurney } from "../../furniture/AutoMovieArchetypeGurney";
+import { createGurneyArchetype } from "../bed-geometry/createGurneyArchetype";
 
-import { AutoMovieArchetypeHospitalBed } from "../../furniture/AutoMovieArchetypeHospitalBed";
+import { createHospitalBedArchetype } from "../bed-geometry/createHospitalBedArchetype";
 
-import { AutoMovieArchetypeMattress } from "../../furniture/AutoMovieArchetypeMattress";
+import { createMattressArchetype } from "../bed-geometry/createMattressArchetype";
 
-import { AutoMovieArchetypePlatformBed } from "../../furniture/AutoMovieArchetypePlatformBed";
+import { createPlatformBedArchetype } from "../bed-geometry/createPlatformBedArchetype";
 
-import { AutoMovieArchetypeBed } from "../../furniture/AutoMovieArchetypeBed";
+import type { AutoMovieArchetypeBed } from "../../furniture/AutoMovieArchetypeBed";
 
 /** Replay a stored platform bed, loose mattress, care bed, crib or bunk. */
 export function createBedArchetype(
@@ -41,13 +41,13 @@ export function createBedArchetype(
       >
     >
   > = {
-    single: { build: AutoMovieArchetypePlatformBed.create },
-    double: { build: AutoMovieArchetypePlatformBed.create },
-    mattress: { build: AutoMovieArchetypeMattress.create },
-    hospital: { build: AutoMovieArchetypeHospitalBed.create },
-    gurney: { build: AutoMovieArchetypeGurney.create },
-    crib: { build: AutoMovieArchetypeCrib.create },
-    bunk: { build: AutoMovieArchetypeBunkBed.create },
+    single: { build: createPlatformBedArchetype },
+    double: { build: createPlatformBedArchetype },
+    mattress: { build: createMattressArchetype },
+    hospital: { build: createHospitalBedArchetype },
+    gurney: { build: createGurneyArchetype },
+    crib: { build: createCribArchetype },
+    bunk: { build: createBunkBedArchetype },
   };
   return variants[kind].build(params, seed);
 }

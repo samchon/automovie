@@ -6,13 +6,23 @@ import {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { blendVector } from "../../animation-channels/blendVector";
-import { AutoMovieEngineMath } from "../../../math/AutoMovieEngineMath";
-import { AutoMovieEngineMatrix4 } from "../../../math/AutoMovieEngineMatrix4";
-import { AutoMovieEngineQuaternion } from "../../../math/AutoMovieEngineQuaternion";
-import { AutoMovieEngineVector3 } from "../../../math/AutoMovieEngineVector3";
 import { readWorld } from "./readWorld";
 import { recompose } from "./recompose";
 import { validateInfluence } from "./validateInfluence";
+import { shortestArcBetween } from "../../rotation/shortestArcBetween";
+import { position } from "../../matrix/matrix4";
+import { decompose } from "../../matrix/matrix4";
+import { compose } from "../../matrix/matrix4";
+import { rotateVector } from "../../rotation/quaternion";
+import { prepareAxisAngle } from "../../rotation/quaternion";
+import { prepareSlerp } from "../../rotation/quaternion";
+import { multiply } from "../../rotation/quaternion";
+import { subtract } from "../../vectors/vector3";
+import { length } from "../../vectors/vector3";
+import { normalize } from "../../vectors/vector3";
+import { scale } from "../../vectors/vector3";
+import { cross } from "../../vectors/vector3";
+import { add } from "../../vectors/vector3";
 
 /**
  * Bend a root, mid and tip chain analytically so its tip reaches the goal.
@@ -35,23 +45,23 @@ export function applyTwoBoneIK(
   const rootM: number[] = readWorld(world, rootId, "two-bone IK root");
   const midM: number[] = readWorld(world, midId, "two-bone IK mid");
   const tipM: number[] = readWorld(world, tipId, "two-bone IK tip");
-  const rootP: IAutoMovieVector3 = AutoMovieEngineMatrix4.position(rootM);
-  const midP: IAutoMovieVector3 = AutoMovieEngineMatrix4.position(midM);
-  const tipP: IAutoMovieVector3 = AutoMovieEngineMatrix4.position(tipM);
-  const goalP: IAutoMovieVector3 = AutoMovieEngineMatrix4.position(
+  const rootP: IAutoMovieVector3 = position(rootM);
+  const midP: IAutoMovieVector3 = position(midM);
+  const tipP: IAutoMovieVector3 = position(tipM);
+  const goalP: IAutoMovieVector3 = position(
     readWorld(world, d.goal, "two-bone IK goal"),
   );
 
-  const upper: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+  const upper: IAutoMovieVector3 = subtract(
     midP,
     rootP,
   );
-  const lower: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+  const lower: IAutoMovieVector3 = subtract(
     tipP,
     midP,
   );
-  const l1: number = AutoMovieEngineVector3.length(upper);
-  const l2: number = AutoMovieEngineVector3.length(lower);
+  const l1: number = length(upper);
+  const l2: number = length(lower);
   if (l1 <= 0)
     throw new Error(
       `world driver two-bone IK upper bone length must be > 0, but was ${l1}`,
@@ -61,11 +71,11 @@ export function applyTwoBoneIK(
       `world driver two-bone IK lower bone length must be > 0, but was ${l2}`,
     );
 
-  const toGoal: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+  const toGoal: IAutoMovieVector3 = subtract(
     goalP,
     rootP,
   );
-  const goalLen: number = AutoMovieEngineVector3.length(toGoal);
+  const goalLen: number = length(toGoal);
   const reach: number = clamp(
     goalLen,
     Math.abs(l1 - l2) + 1e-5,
@@ -73,93 +83,93 @@ export function applyTwoBoneIK(
   );
   const dir: IAutoMovieVector3 =
     goalLen < 1e-8
-      ? AutoMovieEngineVector3.normalize(upper)
-      : AutoMovieEngineVector3.scale(toGoal, 1 / goalLen);
+      ? normalize(upper)
+      : scale(toGoal, 1 / goalLen);
 
   // Bend plane: from the pole (when one is wired) else the limb's current bend.
   const poleRef: IAutoMovieVector3 =
     d.pole !== null && d.pole.node !== null
-      ? AutoMovieEngineVector3.subtract(
-          AutoMovieEngineMatrix4.position(
+      ? subtract(
+          position(
             readWorld(world, d.pole.node, "two-bone IK pole"),
           ),
           rootP,
         )
       : upper;
-  let axis: IAutoMovieVector3 = AutoMovieEngineVector3.cross(dir, poleRef);
-  if (AutoMovieEngineVector3.length(axis) < 1e-8) axis = anyPerp(dir);
+  let axis: IAutoMovieVector3 = cross(dir, poleRef);
+  if (length(axis) < 1e-8) axis = anyPerp(dir);
   if (d.pole !== null && d.pole.angle !== 0)
-    axis = AutoMovieEngineQuaternion.rotateVector(
-      AutoMovieEngineQuaternion.prepareAxisAngle(dir)(d.pole.angle),
+    axis = rotateVector(
+      prepareAxisAngle(dir)(d.pole.angle),
       axis,
     );
-  axis = AutoMovieEngineVector3.normalize(axis);
+  axis = normalize(axis);
 
   const cosRoot: number = clamp(
     (l1 * l1 + reach * reach - l2 * l2) / (2 * l1 * reach),
     -1,
     1,
   );
-  const bend: IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareAxisAngle(axis)(
+  const bend: IAutoMovieQuaternion = prepareAxisAngle(axis)(
     (Math.acos(cosRoot) * 180) / Math.PI,
   );
-  const newMid: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+  const newMid: IAutoMovieVector3 = add(
     rootP,
-    AutoMovieEngineVector3.scale(
-      AutoMovieEngineQuaternion.rotateVector(bend, dir),
+    scale(
+      rotateVector(bend, dir),
       l1,
     ),
   );
-  const newTip: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+  const newTip: IAutoMovieVector3 = add(
     rootP,
-    AutoMovieEngineVector3.scale(dir, reach),
+    scale(dir, reach),
   );
 
-  const rootDelta: IAutoMovieQuaternion = AutoMovieEngineMath.rotationBetween(
-    AutoMovieEngineVector3.normalize(upper),
-    AutoMovieEngineVector3.normalize(
-      AutoMovieEngineVector3.subtract(newMid, rootP),
+  const rootDelta: IAutoMovieQuaternion = shortestArcBetween(
+    normalize(upper),
+    normalize(
+      subtract(newMid, rootP),
     ),
   );
-  const midDelta: IAutoMovieQuaternion = AutoMovieEngineMath.rotationBetween(
-    AutoMovieEngineVector3.normalize(lower),
-    AutoMovieEngineVector3.normalize(
-      AutoMovieEngineVector3.subtract(newTip, newMid),
+  const midDelta: IAutoMovieQuaternion = shortestArcBetween(
+    normalize(lower),
+    normalize(
+      subtract(newTip, newMid),
     ),
   );
   const rootDec: IAutoMovieMatrix4.IDecomposeResult =
-    AutoMovieEngineMatrix4.decompose(rootM);
+    decompose(rootM);
   const midDec: IAutoMovieMatrix4.IDecomposeResult =
-    AutoMovieEngineMatrix4.decompose(midM);
+    decompose(midM);
   const tipDec: IAutoMovieMatrix4.IDecomposeResult =
-    AutoMovieEngineMatrix4.decompose(tipM);
+    decompose(tipM);
   const t: number = d.influence;
 
   world.set(
     rootId,
-    AutoMovieEngineMatrix4.compose(
+    compose(
       rootP,
-      AutoMovieEngineQuaternion.prepareSlerp(
+      prepareSlerp(
         rootDec.rotation,
-        AutoMovieEngineQuaternion.multiply(rootDelta, rootDec.rotation),
+        multiply(rootDelta, rootDec.rotation),
       )(t),
       rootDec.scale,
     ),
   );
   world.set(
     midId,
-    AutoMovieEngineMatrix4.compose(
+    compose(
       blendVector(midP, newMid, t),
-      AutoMovieEngineQuaternion.prepareSlerp(
+      prepareSlerp(
         midDec.rotation,
-        AutoMovieEngineQuaternion.multiply(midDelta, midDec.rotation),
+        multiply(midDelta, midDec.rotation),
       )(t),
       midDec.scale,
     ),
   );
   world.set(
     tipId,
-    AutoMovieEngineMatrix4.compose(
+    compose(
       blendVector(tipP, newTip, t),
       tipDec.rotation,
       tipDec.scale,
@@ -176,14 +186,14 @@ function clamp(x: number, lo: number, hi: number): number {
  * Some unit vector perpendicular to `v` (for a straight limb's free bend).
  */
 function anyPerp(v: IAutoMovieVector3): IAutoMovieVector3 {
-  const c: IAutoMovieVector3 = AutoMovieEngineVector3.cross(v, {
+  const c: IAutoMovieVector3 = cross(v, {
     x: 0,
     y: 1,
     z: 0,
   });
-  return AutoMovieEngineVector3.length(c) > 1e-6
-    ? AutoMovieEngineVector3.normalize(c)
-    : AutoMovieEngineVector3.normalize(
-        AutoMovieEngineVector3.cross(v, { x: 1, y: 0, z: 0 }),
+  return length(c) > 1e-6
+    ? normalize(c)
+    : normalize(
+        cross(v, { x: 1, y: 0, z: 0 }),
       );
 }

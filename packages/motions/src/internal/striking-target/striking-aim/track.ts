@@ -1,7 +1,7 @@
 import { AutoMovieEngineVector3, AutoMovieEngineKeyframeSearch } from "@automovie/engine";
 import type { IAutoMovieVector3, IAutoMovieMotionHumanStrikingAim, IAutoMovieSuperposeMinimumJerk } from "@automovie/interface";
 
-import { observations as strikingAimObservations } from "./observations";
+import { observations } from "./observations";
 import { predict } from "./predict";
 
 /*
@@ -44,7 +44,7 @@ export function track(
   timing: IAutoMovieMotionHumanStrikingAim.ITiming,
   offset: IAutoMovieVector3,
 ): IAutoMovieMotionHumanStrikingAim.ITracker {
-  const times: number[] = strikingAimObservations(timing);
+  const times: number[] = observations(timing);
 
   // Every observation's prediction, made once here in observation order:
   // the knots of the corrections the tracker superposes.

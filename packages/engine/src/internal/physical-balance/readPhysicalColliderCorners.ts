@@ -1,10 +1,6 @@
-import type {
-  IAutoMoviePhysicalShape,
-  IAutoMovieRigidTransform,
-  IAutoMovieVector3,
-} from "@automovie/interface";
-
-import { AutoMovieEnginePhysics } from "../../physics/AutoMovieEnginePhysics";
+import type { IAutoMoviePhysicalShape, IAutoMovieVector3 } from "@automovie/interface";
+import { preparePhysicalShapeGjkSolid } from "../physical-shape/gjk/preparePhysicalShapeGjkSolid";
+import { PHYSICAL_COLLIDER_CORNERS_LOCAL } from "./PHYSICAL_COLLIDER_CORNERS_LOCAL";
 
 /**
  * Read a shape's corner vertices in its segment's frame.
@@ -16,12 +12,6 @@ export function readPhysicalColliderCorners(
   shape: IAutoMoviePhysicalShape,
 ): readonly IAutoMovieVector3[] | undefined {
   if (shape.kind === "box" || shape.kind === "hull")
-    return AutoMovieEnginePhysics.preparePhysicalShapeGjkSolid(shape)(LOCAL).points;
+    return preparePhysicalShapeGjkSolid(shape)(PHYSICAL_COLLIDER_CORNERS_LOCAL).points;
   return undefined;
 }
-
-/** The identity pose that reads a shape in its own frame. */
-const LOCAL: IAutoMovieRigidTransform = {
-  position: { x: 0, y: 0, z: 0 },
-  rotation: { x: 0, y: 0, z: 0, w: 1 },
-};

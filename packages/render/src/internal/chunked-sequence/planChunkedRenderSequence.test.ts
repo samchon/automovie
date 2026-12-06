@@ -1,6 +1,6 @@
 import type { IAutoMovieRenderSpec, IAutoMovieSequenceRenderFrame, IAutoMovieSequenceRenderPlan } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { planChunkedRenderSequence } from "./planChunkedRenderSequence";
 
 describe("planChunkedRenderSequence", (): void => {
@@ -34,8 +34,8 @@ describe("planChunkedRenderSequence", (): void => {
       transitionSpans: [],
       frames,
       frameDir: "plan",
-      firstFrame: frames[0]!.path,
-      lastFrame: frames[9]!.path,
+      firstFrame: frames[0]?.path,
+      lastFrame: frames[9]?.path,
       inputPattern: "plan/frame_%05d.png",
       outputPath,
       ffmpegArgs: [],
@@ -53,7 +53,8 @@ describe("planChunkedRenderSequence", (): void => {
         [2, 8, 10, 2, 2, 2.25],
       ],
     );
-    const last = chunked.chunks[2]!;
+    const last = chunked.chunks[2];
+    assert.ok(last !== undefined);
     assert.deepEqual(
       [last.frameDir, last.firstFrame, last.lastFrame, last.inputPattern, last.outputPath],
       ["plan/chunk_2", "plan/chunk_2/frame_00000.png", "plan/chunk_2/frame_00001.png", "plan/chunk_2/frame_%05d.png", "out.v2/it's.chunk_2.mp4"],
@@ -66,7 +67,7 @@ describe("planChunkedRenderSequence", (): void => {
       ],
     );
     // The whole plan's frames are not renumbered in place.
-    assert.equal(whole.frames[8]!.index, 8);
+    assert.equal(whole.frames[8]?.index, 8);
     assert.deepEqual([chunked.chunkCount, chunked.frameCount, chunked.passManifests], [3, 10, undefined]);
   });
 

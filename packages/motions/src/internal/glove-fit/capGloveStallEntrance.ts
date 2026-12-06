@@ -1,9 +1,8 @@
-import { AutoMovieEnginePlanarRegion, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieEnginePlanarRegion } from "@automovie/engine";
 import type { IAutoMoviePlanarPoint, IAutoMovieVector3 } from "@automovie/interface";
 
 import { measureHumanThreadOpening } from "../apparel/overhead/measureHumanThreadOpening";
-
-const vector: typeof AutoMovieEngineVector3 = AutoMovieEngineVector3;
+import { AutoMovieEngineVector3 as vector } from "@automovie/engine";
 
 /** Close a cuff-side entrance with triangles opposite its selected cloth. */
 export function capGloveStallEntrance(seam: readonly number[], points: readonly IAutoMovieVector3[]): number[] {

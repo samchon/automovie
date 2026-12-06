@@ -5,25 +5,25 @@ import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { AutoMovieMotionHumanDefaults } from "../../../authoring/AutoMovieMotionHumanDefaults";
 import { certifyHumanHandSequence } from "../../pose-clearance/certifyHumanHandSequence";
 
-import type { IInstrumentDigit as IPrepareInstrumentDigitFitsInstrumentDigit } from "./IInstrumentDigit";
-import type { IInstrumentDigitFits as IPrepareInstrumentDigitFitsInstrumentDigitFits } from "./IInstrumentDigitFits";
+import type { IInstrumentDigit } from "./IInstrumentDigit";
+import type { IInstrumentDigitFits } from "./IInstrumentDigitFits";
 import { prepareFrameRead } from "../../hand-placement/human-hand/prepareFrameRead";
-import type { Goals as PrepareInstrumentDigitFitsGoals } from "./Goals";
-import type { IDigitMiss as IPrepareInstrumentDigitFitsDigitMiss } from "./IDigitMiss";
+import type { Goals } from "./Goals";
+import type { IDigitMiss } from "./IDigitMiss";
 
 /** Read the actual fitted tip or pad against its requested contact point. */
 export function prepare(
   context: IAutoMovieMotionHumanActionContext,
   side: AutoMovieHumanSide,
-  digits: readonly IPrepareInstrumentDigitFitsInstrumentDigit[],
-): IPrepareInstrumentDigitFitsInstrumentDigitFits {
+  digits: readonly IInstrumentDigit[],
+): IInstrumentDigitFits {
   const point = AutoMovieMotionHumanDefaults.number(context, {
     key: "contact.point",
   });
   const touch = AutoMovieMotionHumanDefaults.number(context, {
     key: "contact.touch",
   });
-  const sensors = digits.map(({ digit, surface }: IPrepareInstrumentDigitFitsInstrumentDigit) => {
+  const sensors = digits.map(({ digit, surface }: IInstrumentDigit) => {
     const prepared = prepareFrameRead(
       context.body,
       side,
@@ -38,7 +38,7 @@ export function prepare(
     };
   });
   const chains: AutoMovieHumanoidBone[][] = digits.map(
-    ({ digit }: IPrepareInstrumentDigitFitsInstrumentDigit): AutoMovieHumanoidBone[] =>
+    ({ digit }: IInstrumentDigit): AutoMovieHumanoidBone[] =>
       AutoMovieEngineKinematics.humanoidDigitBones(digit),
   );
   const unique = chains.filter(
@@ -48,9 +48,9 @@ export function prepare(
   const bones = preparePoseBones(context.body, [...new Set(
     sensors.flatMap((sensor): readonly AutoMovieHumanoidBone[] => sensor.requiredBones()),
   )]);
-  function misses(pose: IAutoMoviePose, goals: PrepareInstrumentDigitFitsGoals): readonly IPrepareInstrumentDigitFitsDigitMiss[] {
+  function misses(pose: IAutoMoviePose, goals: Goals): readonly IDigitMiss[] {
     const placed: IAutoMovieResolvedBones = bones(pose);
-    return sensors.flatMap(({ digit, kind, read }): IPrepareInstrumentDigitFitsDigitMiss[] => {
+    return sensors.flatMap(({ digit, kind, read }): IDigitMiss[] => {
       const goal: IAutoMovieHumanDigitGoal | undefined = goals[digit];
       if (goal === undefined || goal.surface !== kind) return [];
       const delta: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
@@ -72,7 +72,7 @@ export function prepare(
       ));
     },
     misses,
-    preparePointFit(): ReturnType<IPrepareInstrumentDigitFitsInstrumentDigitFits["preparePointFit"]> {
+    preparePointFit(): ReturnType<IInstrumentDigitFits["preparePointFit"]> {
       const { body } = context;
       const suffix: string = side === "left" ? "Left" : "Right";
       const fitters = sensors.map(({ digit, surface, kind }, index: number) => ({
@@ -90,7 +90,7 @@ export function prepare(
       }));
       // Keep the anatomical surface and projected joint ranges. At a playing
       // point the digit can roll or uncouple if facing and curl would miss it.
-      return (pose: IAutoMoviePose, goals: PrepareInstrumentDigitFitsGoals, missed: readonly IPrepareInstrumentDigitFitsDigitMiss[]): IAutoMoviePose => {
+      return (pose: IAutoMoviePose, goals: Goals, missed: readonly IDigitMiss[]): IAutoMoviePose => {
         const edits = new Map<AutoMovieHumanoidBone, IAutoMovieJointPose>();
         for (const { digit } of missed) {
           const goal: IAutoMovieHumanDigitGoal = goals[digit]!;
@@ -107,7 +107,7 @@ export function prepare(
     verify(
       pose: IAutoMoviePose,
       at: number,
-      goals: PrepareInstrumentDigitFitsGoals,
+      goals: Goals,
       axis: (digit: AutoMovieHumanDigit) => string,
     ): void {
       const [miss] = misses(pose, goals);

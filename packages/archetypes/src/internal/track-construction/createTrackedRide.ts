@@ -1,10 +1,4 @@
-import {
-  AutoMovieEngineKeyframeSearch,
-  AutoMovieEngineMath,
-  AutoMovieEngineMotionClip,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+import { AutoMovieEngineMotionClip } from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
   IAutoMovieClip,
@@ -17,11 +11,15 @@ import type {
   IAutoMovieSurface,
   IAutoMovieTrackedRide,
   IAutoMovieTransform,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { composeContactFramesRigidContactFrames } from "../articulated-placement/composeContactFramesRigidContactFrames";
+import { TRACKED_RIDE_LEVEL_TOLERANCE } from "./TRACKED_RIDE_LEVEL_TOLERANCE";
 import { createTrackedRails } from "./createTrackedRails";
+import { createTrackedRidePlatform } from "./createTrackedRidePlatform";
+import { placeTrackedRideDistance } from "./placeTrackedRideDistance";
+import { prepareTrackedRideKeys } from "./prepareTrackedRideKeys";
+import { prepareTrackedRideRailDistance } from "./prepareTrackedRideRailDistance";
 
 /**
  * Place a path, its moving car and its usable waiting platforms as one
@@ -36,12 +34,14 @@ import { createTrackedRails } from "./createTrackedRails";
  * views; its centre lies on the sampled path and its border rails interpolate
  * corresponding cross sections. Named stops are static anchors. The exported
  * carrier-affordance anchors describe the initial pose.
- * Parameter input: Path, rigid car with a named threshold and rider contact, time
- * marks, and named held stops.
- * Returns: An environment module with models, set pieces, prop, support and
- * object clip.
- * On malformed timing, gauge, carrier, threshold or stop positions, or
- * if a threshold is not level and side-aligned in its placed stop frame.
+ *
+ * @param input Path, rigid car with a named threshold and rider contact, time
+ *   marks, and named held stops.
+ * @returns An environment module with models, set pieces, prop, support and
+ *   object clip.
+ * @throws {Error} On malformed timing, gauge, carrier, threshold or stop
+ *   positions, or if a threshold is not level and side-aligned in its placed
+ *   stop frame.
  */
 export function createTrackedRide(
   input: IAutoMovieTrackedRide,
@@ -74,7 +74,7 @@ export function createTrackedRide(
   const stopDistances: Set<number> = new Set<number>();
   for (let i: number = 1; i < schedule.length; ++i)
     if (schedule[i]!.distance === schedule[i - 1]!.distance)
-      stopDistances.add(placeDistance(path, schedule[i]!.distance));
+      stopDistances.add(placeTrackedRideDistance(path, schedule[i]!.distance));
   const stops: [string, number][] = Object.entries(input.stops);
   if (stops.length === 0)
     throw new Error("Tracked ride needs a named boarding stop");
@@ -83,7 +83,7 @@ export function createTrackedRide(
       throw new Error(
         `Tracked ride stop "${name}" must be one nonblank path segment`,
       );
-    if (!stopDistances.has(placeDistance(path, distance)))
+    if (!stopDistances.has(placeTrackedRideDistance(path, distance)))
       throw new Error(
         `Tracked ride stop "${name}" needs a scheduled dwell at ${distance} m`,
       );
@@ -99,11 +99,12 @@ export function createTrackedRide(
     boarding?.kind !== "surface" ||
     boarding.width === undefined ||
     boarding.width <= 0 ||
-    Math.abs(boarding.frame.translation.x) <= LEVEL_TOLERANCE
+    Math.abs(boarding.frame.translation.x) <= TRACKED_RIDE_LEVEL_TOLERANCE
   )
     throw new Error(
       `Tracked ride boarding "${input.boarding}" must be a dimensioned surface on a car side`,
     );
+  const boardingWidth: number = boarding.width;
   if (
     !(car.affordances ?? []).some(
       (contact: IAutoMovieAffordance): boolean =>
@@ -114,12 +115,12 @@ export function createTrackedRide(
   )
     throw new Error("Tracked ride car needs a named seat, handle or bar");
 
-  const samples: IAutoMovieTrackedRide.IMark[] = trackKeys(
+  const samples: IAutoMovieTrackedRide.IMark[] = prepareTrackedRideKeys(
     path.stations,
     schedule,
   );
   const times: number[] = samples.map((key) => key.time);
-  const rail: (t: number) => number = prepareRailDistance(samples);
+  const rail: (t: number) => number = prepareTrackedRideRailDistance(samples);
   const instants: IAutoMovieMotionEntityPlan.IInstant[] = times.map(
     (time, index) => ({ name: `railKey${index + 1}`, time }),
   );
@@ -140,7 +141,7 @@ export function createTrackedRide(
      * Compose the same local path with the occurrence's assigned world frame.
      */
     function at(distance: number): IAutoMovieTransform {
-      return AutoMovieArchetypeFrame.compose(
+      return composeContactFramesRigidContactFrames(
         context.frame,
         path.frame(distance),
       );
@@ -175,7 +176,7 @@ export function createTrackedRide(
       (scopedCar.affordances ?? []).map(
         (contact: IAutoMovieAffordance): [string, IAutoMovieTransform] => [
           `carrier/${contact.id}`,
-          AutoMovieArchetypeFrame.compose(first, contact.frame),
+          composeContactFramesRigidContactFrames(first, contact.frame),
         ],
       ),
     );
@@ -184,21 +185,20 @@ export function createTrackedRide(
       IAutoMovieSurface
     >();
     for (const [name, distance] of stops) {
-      const position: number = placeDistance(path, distance);
+      const position: number = placeTrackedRideDistance(path, distance);
       const root: IAutoMovieTransform = at(position);
-      const threshold: IAutoMovieTransform = AutoMovieArchetypeFrame.compose(
-        root,
-        boarding.frame,
-      );
+      const threshold: IAutoMovieTransform =
+        composeContactFramesRigidContactFrames(root, boarding.frame);
       anchors[`stops/${name}`] = threshold;
       if (!platforms.has(position))
         platforms.set(
           position,
-          createPlatform(
+          createTrackedRidePlatform(
             `${context.id}/stops/${name}`,
             root,
             threshold,
             boarding,
+            boardingWidth,
           ),
         );
     }
@@ -232,153 +232,5 @@ export function createTrackedRide(
       ],
       objectMotions: [clip],
     };
-  };
-}
-/**
- * Lateral and forward axes of the authored threshold.
- */
-const LOCAL_X: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };
-
-const LOCAL_Z: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
-
-/**
- * Match the engine's unit-rotation admission scale when checking boarding
- * frames.
- */
-const LEVEL_TOLERANCE: number = 1e-6;
-
-/**
- * Usable waiting width beside the car, in metres.
- */
-const PLATFORM_WIDTH: number = 1.5;
-
-/**
- * The endpoint of a closed path owns the same platform and anchor as its
- * start.
- */
-function placeDistance(
-  path: IAutoMovieTrackedRide["path"],
-  distance: number,
-): number {
-  return path.closed && distance === path.length ? 0 : distance;
-}
-
-/** Hold the first and last distances and retain each authored key exactly. */
-function prepareRailDistance(
-  keys: readonly IAutoMovieTrackedRide.IMark[],
-): (t: number) => number {
-  const first: (t: number) => number =
-    AutoMovieEngineKeyframeSearch.prepareFirstAtOrAfter(
-      keys.length,
-      (index: number): number => keys[index]!.time,
-    );
-  return (t: number): number => {
-    const index: number = first(t);
-    if (index === keys.length) return keys[index - 1]!.distance;
-    const next: IAutoMovieTrackedRide.IMark = keys[index]!;
-    if (index === 0 || t === next.time) return next.distance;
-    const prior: IAutoMovieTrackedRide.IMark = keys[index - 1]!;
-    const u: number = (t - prior.time) / (next.time - prior.time);
-    return prior.distance + u * (next.distance - prior.distance);
-  };
-}
-
-/**
- * Put one time key at each explicitly authored mark and crossed rail station.
- */
-function trackKeys(
-  stations: readonly number[],
-  schedule: readonly IAutoMovieTrackedRide.IMark[],
-): IAutoMovieTrackedRide.IMark[] {
-  const keys: IAutoMovieTrackedRide.IMark[] = [schedule[0]!];
-  const firstAt: (distance: number) => number =
-    AutoMovieEngineKeyframeSearch.prepareFirstAtOrAfter(
-      stations.length,
-      (index: number): number => stations[index]!,
-    );
-  for (let i: number = 1; i < schedule.length; ++i) {
-    const from: IAutoMovieTrackedRide.IMark = schedule[i - 1]!;
-    const to: IAutoMovieTrackedRide.IMark = schedule[i]!;
-    const low: number = Math.min(from.distance, to.distance);
-    const high: number = Math.max(from.distance, to.distance);
-    if (high > low) {
-      const cuts: number[] = stations
-        .slice(firstAt(low), firstAt(high))
-        .filter((sample: number): boolean => sample > low);
-      if (to.distance < from.distance) cuts.reverse();
-      for (const distance of cuts) {
-        const ratio: number =
-          (distance - from.distance) / (to.distance - from.distance);
-        const time: number =
-          from.time + ratio * (to.time - from.time);
-        if (time <= keys[keys.length - 1]!.time || time >= to.time)
-          throw new Error(
-            `Tracked ride schedule[${i}] interval cannot represent its rail station keys`,
-          );
-        keys.push({ time, distance });
-      }
-    }
-    keys.push(to);
-  }
-  return keys;
-}
-
-/**
- * Place a visible walkable platform directly alongside its level threshold.
- */
-function createPlatform(
-  id: string,
-  root: IAutoMovieTransform,
-  threshold: IAutoMovieTransform,
-  boarding: IAutoMovieAffordance,
-): IAutoMovieSurface {
-  const lateral: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    threshold.rotation,
-    LOCAL_X,
-  );
-  const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    threshold.rotation,
-    LOCAL_Z,
-  );
-  const carSide: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    root.rotation,
-    LOCAL_X,
-  );
-  const alignment: number = AutoMovieEngineVector3.dot(lateral, carSide);
-  if (
-    AutoMovieEngineVector3.cross(lateral, forward).y >= 0 ||
-    Math.abs(lateral.y) > LEVEL_TOLERANCE ||
-    Math.abs(forward.y) > LEVEL_TOLERANCE ||
-    Math.abs(alignment) < 1 - LEVEL_TOLERANCE
-  )
-    throw new Error(
-      `Tracked ride stop "${id}" boarding surface must be level, upward and side-aligned`,
-    );
-
-  const side: number = Math.sign(alignment * boarding.frame.translation.x);
-  const near: number = (side * boarding.width!) / 2;
-  const far: number = near + side * PLATFORM_WIDTH;
-  const halfDepth: number = Math.max(1.5, (boarding.depth ?? 0) / 2);
-  const polygon: IAutoMovieVector3[] = [
-    [near, -halfDepth],
-    [far, -halfDepth],
-    [far, halfDepth],
-    [near, halfDepth],
-  ].map(([x, z]: number[]): IAutoMovieVector3 => {
-    const point: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-      threshold.translation,
-      AutoMovieEngineVector3.add(
-        AutoMovieEngineVector3.scale(lateral, x!),
-        AutoMovieEngineVector3.scale(forward, z!),
-      ),
-    );
-    return { ...point, y: 0 };
-  });
-  return {
-    id,
-    kind: "platform",
-    polygon,
-    height: { kind: "constant", value: threshold.translation.y },
-    color: AutoMovieEngineMath.srgbHexToLinearColor("#b9b4a9"),
   };
 }

@@ -1,7 +1,5 @@
-import type {
-  IAutoMovieContactReceipt,
-  IAutoMoviePhysicalSimulationInput,
-} from "@automovie/interface";
+import type { IAutoMovieContactReceipt, IAutoMoviePhysicalSimulationInput } from "@automovie/interface";
+import type { IPhysicalContactRelease } from "./IPhysicalContactRelease";
 
 /** Bind a body's solver-contact policy and inclusive release window. */
 export function preparePhysicalContactRelease(
@@ -39,12 +37,4 @@ export function preparePhysicalContactRelease(
       );
     },
   };
-}
-
-interface IPhysicalContactRelease {
-  matches: (receipt: IAutoMovieContactReceipt) => boolean;
-  qualifies: (
-    receipt: IAutoMovieContactReceipt,
-    sample: IAutoMovieContactReceipt.ISample | undefined,
-  ) => boolean;
 }

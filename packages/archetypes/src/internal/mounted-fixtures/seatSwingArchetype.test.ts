@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { seatSwingArchetype } from "./seatSwingArchetype";
 
@@ -15,7 +15,7 @@ const DIMENSIONS = { pivot: 2.4, clearance: 0.4, seatWidth: 0.45, seatDepth: 0.1
 
 test("hangs the seat its pivot height less its ground clearance below the pivot", (): void => {
   const seat = seatSwingArchetype({ dimensions: DIMENSIONS });
-  assert.ok(Math.abs(seat.dimensions.length! - 2) <= 1e-12);
+  assert.ok(Math.abs((seat.dimensions.length ?? NaN) - 2) <= 1e-12);
   // The seat contact sits at the middle of its front edge, +Z the way the sitter faces.
   const frame = seat.affordance("seat").frame;
   near(frame.translation, { x: 0, y: -2, z: 0.085 }, "seat");

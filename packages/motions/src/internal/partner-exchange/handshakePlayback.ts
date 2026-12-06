@@ -1,23 +1,13 @@
-import type {
-  AutoMovieHumanSide,
-  IAutoMovieHumanLimbGoal,
-  IAutoMovieHumanLimbReference,
-  IAutoMovieMotionHumanActionPlan,
-  IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanHand,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanPrehension,
-  IAutoMovieQuaternion,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { IHandshakePlaybackTrack } from "./IHandshakePlaybackTrack";
+import type { IHandshakePlaybackResult } from "./IHandshakePlaybackResult";
 import { AutoMovieEngineMotionSampling } from "@automovie/engine";
-import type { preparePrehensionShape } from "../prehension/preparePrehensionShape";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
+import type { IAutoMovieVector3, IAutoMovieQuaternion, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanActionPlan, IAutoMovieHumanLimbGoal } from "@automovie/interface";
 
 /**
  * Sample the reach, held handshake and withdrawal by their actual events.
  */
-export function handshakePlayback(track: ITrack): IHandshakePlaybackResult {
+export function handshakePlayback(track: IHandshakePlaybackTrack): IHandshakePlaybackResult {
   const {
     body,
     side,
@@ -131,33 +121,3 @@ export function handshakePlayback(track: ITrack): IHandshakePlaybackResult {
     },
   };
 }
-
-/**
- * The physical clasp, its three transport windows and the base the hand rides.
- */
-interface ITrack {
-  body: IAutoMovieMotionHumanBody;
-  side: AutoMovieHumanSide;
-  base: IAutoMovieMotionHumanActionPlan;
-  reach: number;
-  shake: number;
-  back: number;
-  duration: number;
-  release: number;
-  clasp: IAutoMovieMotionHumanHand.IWrist;
-  fingers: IAutoMovieMotionHumanPosture["joints"];
-  reference: IAutoMovieHumanLimbReference;
-  out: IAutoMovieMotionHumanPrehension.ITransport;
-  home: IAutoMovieMotionHumanPrehension.ITransport;
-  shapeAt: ReturnType<typeof preparePrehensionShape>;
-  returnShape: ReturnType<typeof preparePrehensionShape>;
-  amplitude: number;
-  frequency: number;
-}
-
-/**
- * The posture reader that selects the handshake transport by time.
- */
-type IHandshakePlaybackResult = {
-  posture: IAutoMovieMotionHumanActionPlan["posture"];
-};

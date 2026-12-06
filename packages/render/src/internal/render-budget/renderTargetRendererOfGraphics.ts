@@ -3,6 +3,8 @@ import type {
   IAutoMovieRenderTargetRenderer,
 } from "@automovie/interface";
 
+import { nonBlankOr } from "./nonBlankOr";
+
 /**
  * Read a capture host's graphics probe as a render-target renderer identity, or
  * `null` when no probe ran.
@@ -20,12 +22,8 @@ export function renderTargetRendererOfGraphics(
   return graphics === null || graphics === undefined
     ? null
     : {
-        api: blankAs(graphics.api, "unknown"),
-        vendor: blankAs(graphics.vendor, "unknown"),
-        device: blankAs(graphics.renderer, "unknown"),
+        api: nonBlankOr(graphics.api, "unknown"),
+        vendor: nonBlankOr(graphics.vendor, "unknown"),
+        device: nonBlankOr(graphics.renderer, "unknown"),
       };
-}
-
-function blankAs(value: string, fallback: string): string {
-  return value.trim().length === 0 ? fallback : value;
 }

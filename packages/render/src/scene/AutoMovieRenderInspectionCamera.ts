@@ -296,6 +296,9 @@ export namespace AutoMovieRenderInspectionCamera {
    * Use the first opaque drawn surface in view-axis depth. Exclude subject
    * roots. Report unreadable instanced, batched or GPU-displaced meshes within
    * the distance.
+   *
+   * @param props The frame, its subjects, the distance and the budget.
+   * @returns The near fraction and each near node, or the budget it exceeded.
    */
   export function measureNearSurface(
     props: AutoMovieRenderInspectionCamera.INearSurfaceProps,
@@ -355,6 +358,9 @@ export namespace AutoMovieRenderInspectionCamera {
    * pixel coverage. A side cut is a warning. Near-surface coverage defaults to
    * half the frame at 1 metre as a warning. An authored limit makes it required.
    * Unreadable meshes make that coverage unsupported.
+   *
+   * @param props The placed sample and the requirements active at its time.
+   * @returns Findings and one coverage row per check and requirement.
    */
   export function observePlaced(
     props: AutoMovieRenderInspectionCamera.IObservePlacedProps,
@@ -367,6 +373,11 @@ export namespace AutoMovieRenderInspectionCamera {
    *
    * Supply the native renderer and a unique semantic root. Refuse when opaque
    * depth ranges overlap and their image order cannot be established.
+   *
+   * @param sample Original placed scene, projection, raster and host mode.
+   * @param target The semantic root of the required drawable.
+   * @returns Measured native pixels or the reason the host could not establish
+   *   them.
    */
   export function measurePlacedPixels(
     sample: IAutoMovieRenderDrawScene.IPlacedSample,
@@ -470,6 +481,10 @@ export namespace AutoMovieRenderInspectionCamera {
    * Check the required subject's drawn surface against the frustum sides.
    *
    * Respect the caller's triangle budget.
+   *
+   * @param props Admitted meshes, the delivery frustum planes and projection,
+   *   and the triangle budget.
+   * @returns The cut, clear, over-budget or unmeasured outcome.
    */
   export function measureFrameEdgeSurface(
     props: IFrameEdgeSurfaceProps,
@@ -508,6 +523,14 @@ export namespace AutoMovieRenderInspectionCamera {
    *
    * Omit stations without a pose. Refuse illegal or duplicate names. Merge the
    * result before production views when their names should take precedence.
+   *
+   * @param environment The composed environment whose buildings and staged set
+   *   are inspected.
+   * @returns The station views by key, for {@link IResolveViewProps.views}.
+   * @throws {Error} Naming the space and station, when a key is not a legal
+   *   inspection view name because the space id holds `@`, `:`, `;`, `,` or
+   *   whitespace, or when two buildings owe one key because they share a space
+   *   id.
    */
   export function stationViews(
     environment: IAutoMovieEnvironment,
@@ -519,6 +542,10 @@ export namespace AutoMovieRenderInspectionCamera {
    * Key raster dimensions, applied camera matrices and layer mask.
    *
    * Return null when no projection identity was recorded.
+   *
+   * @param identity A camera record's `projectionIdentity`, absent for an older
+   *   record.
+   * @returns The canonical key, or null when the record has no identity.
    */
   export function projectionKey(
     identity: IAutoMovieInspectionCamera.IProjectionIdentity | undefined,
@@ -531,6 +558,9 @@ export namespace AutoMovieRenderInspectionCamera {
    *
    * Require a field of view for perspective or a scale for orthographic.
    * Report malformed JSON or camera data.
+   *
+   * @param text A drawn cell's recorded `camera`.
+   * @returns The camera, or the reason the text is not one.
    */
   export function decodeRecorded(
     text: string,
@@ -542,6 +572,11 @@ export namespace AutoMovieRenderInspectionCamera {
    * Key a recorded camera's exact projection.
    *
    * Return null for missing or unreadable camera text or absent projection identity.
+   *
+   * @param camera A drawn cell's recorded `camera`, or null when the row
+   *   records none.
+   * @returns The canonical key, or null when the row records no camera, its
+   *   text is not a camera, or the camera predates its projection identity.
    */
   export function recordedProjectionKey(camera: string | null): string | null {
     return createRecordedInspectionProjectionKey(camera);

@@ -22,7 +22,7 @@ import { readHeldPropRimTurns } from "./readHeldPropRimTurns";
  * As `effector`.
  */
 export function readHumanHeldContactSides(
-  context: Pick<IAutoMovieMotionHumanActionContext, SidesContext>,
+  context: Pick<IAutoMovieMotionHumanActionContext, "body" | "entry" | "prop">,
   row: IAutoMovieMotionHumanHeld.IUse,
   side: AutoMovieHumanSide,
   subject: string,
@@ -40,8 +40,3 @@ export function readHumanHeldContactSides(
       effect(turn),
   );
 }
-
-/**
- * The alternatives of `SidesContext`'s site.
- */
-type SidesContext = "body" | "entry" | "prop";

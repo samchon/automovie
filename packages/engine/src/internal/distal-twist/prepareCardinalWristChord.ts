@@ -5,8 +5,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import type { IAutoMovieEngineMotionWristChord } from "../../motion/IAutoMovieEngineMotionWristChord";
+import { CARDINAL_COMPONENTS } from "./CARDINAL_COMPONENTS";
+import { cardinalCoordinate } from "./cardinalCoordinate";
+import { DOT_ROUNDOFF } from "./DOT_ROUNDOFF";
+import { prepareChordArc } from "./prepareChordArc";
 
 /**
  * Prepare a squared chord lower bound on the local wrist rotation error for
@@ -27,21 +30,21 @@ export function prepareCardinalWristChord(
   abduction: IAutoMovieAngleRange,
 ): IAutoMovieEngineMotionWristChord | undefined {
   if (basis.rotationOrder !== undefined) return undefined;
-  const a: number = cardinal(basis.abduction);
-  const f: number = cardinal(basis.flexion);
-  const t: number = cardinal(basis.twist);
+  const a: number = cardinalCoordinate(basis.abduction);
+  const f: number = cardinalCoordinate(basis.flexion);
+  const t: number = cardinalCoordinate(basis.twist);
   if (a < 0 || f < 0 || t < 0 || a === f || a === t || f === t)
     return undefined;
 
-  const abductionOf: (vector: IAutoMovieVector3) => number = COMPONENTS[a]!;
-  const flexionOf: (vector: IAutoMovieVector3) => number = COMPONENTS[f]!;
-  const crossOf: (vector: IAutoMovieVector3) => number = COMPONENTS[t]!;
+  const abductionOf: (vector: IAutoMovieVector3) => number = CARDINAL_COMPONENTS[a]!;
+  const flexionOf: (vector: IAutoMovieVector3) => number = CARDINAL_COMPONENTS[f]!;
+  const crossOf: (vector: IAutoMovieVector3) => number = CARDINAL_COMPONENTS[t]!;
   const sign: number = (a - f + 3) % 3 === 1 ? 1 : -1;
-  const abd: ((x: number, y: number) => number) | undefined = prepareArc(
+  const abd: ((x: number, y: number) => number) | undefined = prepareChordArc(
     abduction,
     abductionOf(basis.abduction),
   );
-  const flex: ((x: number, y: number) => number) | undefined = prepareArc(
+  const flex: ((x: number, y: number) => number) | undefined = prepareChordArc(
     flexion,
     flexionOf(basis.flexion),
   );
@@ -73,58 +76,4 @@ export function prepareCardinalWristChord(
     // displayed cardinal quaternion products fit within the wider dot guard.
     return 2 * Math.max(0, 1 - Math.min(dotA, dotF) - DOT_ROUNDOFF);
   };
-}
-
-/**
- * The readers of the cardinal coordinates in quaternion-vector order.
- */
-const COMPONENTS: readonly ((vector: IAutoMovieVector3) => number)[] = [
-  (vector: IAutoMovieVector3): number => vector.x,
-  (vector: IAutoMovieVector3): number => vector.y,
-  (vector: IAutoMovieVector3): number => vector.z,
-];
-
-/**
- * Enclose signed sector tests made from rounded endpoint and direction
- * components.
- */
-const SECTOR_ROUNDOFF: number = 32 * Number.EPSILON;
-
-/**
- * Enclose evaluated dot ceilings and the displayed cardinal factor composition.
- */
-const DOT_ROUNDOFF: number = 128 * Number.EPSILON;
-
-/**
- * Read the coordinate of an actual signed cardinal vector, or decline.
- */
-function cardinal(axis: IAutoMovieVector3): number {
-  if (Math.abs(axis.x) === 1 && axis.y === 0 && axis.z === 0) return 0;
-  if (axis.x === 0 && Math.abs(axis.y) === 1 && axis.z === 0) return 1;
-  if (axis.x === 0 && axis.y === 0 && Math.abs(axis.z) === 1) return 2;
-  return -1;
-}
-
-/**
- * The largest dot of a planar direction with any point on a short unit arc.
- */
-function prepareArc(
-  range: IAutoMovieAngleRange,
-  sign: number,
-): ((x: number, y: number) => number) | undefined {
-  const a: number = sign * range.min * AutoMovieEngineQuaternion.DEG2RAD;
-  const b: number = sign * range.max * AutoMovieEngineQuaternion.DEG2RAD;
-  const low: number = Math.min(a, b);
-  const high: number = Math.max(a, b);
-  if (low < -2 * Math.PI || high > 2 * Math.PI || high - low >= Math.PI)
-    return undefined;
-  const lowX: number = Math.cos(low);
-  const lowY: number = Math.sin(low);
-  const highX: number = Math.cos(high);
-  const highY: number = Math.sin(high);
-  return (x: number, y: number): number =>
-    lowX * y - lowY * x >= -SECTOR_ROUNDOFF &&
-    x * highY - y * highX >= -SECTOR_ROUNDOFF
-      ? Math.sqrt(x * x + y * y)
-      : Math.max(x * lowX + y * lowY, x * highX + y * highY);
 }

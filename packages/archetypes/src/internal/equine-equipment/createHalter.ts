@@ -6,6 +6,9 @@ import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder"
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeHalter } from "../../animals/AutoMovieArchetypeHalter";
+import { EQUINE_HALTER_MASS } from "./EQUINE_HALTER_MASS";
+import { EQUINE_HALTER_NOSEBAND } from "./EQUINE_HALTER_NOSEBAND";
+import { EQUINE_HALTER_STRAP } from "./EQUINE_HALTER_STRAP";
 
 /**
  * A halter fitted to one equid's head: a crown loop behind the poll, a noseband
@@ -20,10 +23,10 @@ import type { AutoMovieArchetypeHalter } from "../../animals/AutoMovieArchetypeH
  * smaller), and the fit here is that sizing made exact. `grip` is the crown's
  * top, where a hand carries the halter. Strap width and thickness, the
  * noseband's place and the mass are authored.
- * Parameter head: The head it is fitted to: the head capsule's length from poll to
+ * @param head The head it is fitted to: the head capsule's length from poll to
  * nose and its radius, metres.
- * Parameter params: The model's id.
- * Returns: The halter.
+ * @param params The model's id.
+ * @returns The halter.
  */
 export function createHalter(
   head: AutoMovieArchetypeHalter.IHead,
@@ -42,38 +45,38 @@ export function createHalter(
     name: "halter",
     draw,
   });
-  const a: number = head.radius + STRAP.thickness / 2;
-  const side: number = 2 * a + STRAP.thickness;
+  const a: number = head.radius + EQUINE_HALTER_STRAP.thickness / 2;
+  const side: number = 2 * a + EQUINE_HALTER_STRAP.thickness;
   function loop(name: string, y: number): void {
     for (const sign of [1, -1]) {
       builder.box(
         `${name}-${sign > 0 ? "ventral" : "dorsal"}`,
-        AutoMovieEngineVector3.create(side, STRAP.width, STRAP.thickness),
+        AutoMovieEngineVector3.create(side, EQUINE_HALTER_STRAP.width, EQUINE_HALTER_STRAP.thickness),
         AutoMovieEngineVector3.create(0, y, sign * a),
         { color: "#5a3a22" },
       );
       builder.box(
         `${name}-${sign > 0 ? "left" : "right"}`,
-        AutoMovieEngineVector3.create(STRAP.thickness, STRAP.width, 2 * a),
+        AutoMovieEngineVector3.create(EQUINE_HALTER_STRAP.thickness, EQUINE_HALTER_STRAP.width, 2 * a),
         AutoMovieEngineVector3.create(sign * a, y, 0),
         { color: "#5a3a22" },
       );
     }
   }
-  const nose: number = NOSEBAND * head.length;
+  const nose: number = EQUINE_HALTER_NOSEBAND * head.length;
   loop("crown", 0);
   loop("noseband", nose);
   for (const sign of [1, -1])
     builder.box(
       `cheek-${sign > 0 ? "left" : "right"}`,
-      AutoMovieEngineVector3.create(STRAP.thickness, nose, STRAP.width),
+      AutoMovieEngineVector3.create(EQUINE_HALTER_STRAP.thickness, nose, EQUINE_HALTER_STRAP.width),
       AutoMovieEngineVector3.create(sign * a, nose / 2, 0),
       { color: "#5a3a22" },
     );
   const top: IAutoMovieVector3 = AutoMovieEngineVector3.create(
     0,
     0,
-    -a - STRAP.thickness / 2,
+    -a - EQUINE_HALTER_STRAP.thickness / 2,
   );
   builder.affordance({
     id: "grip",
@@ -86,7 +89,7 @@ export function createHalter(
     ),
     extent: null,
     grip: "power",
-    aperture: STRAP.thickness,
+    aperture: EQUINE_HALTER_STRAP.thickness,
   });
   builder.affordance({
     id: "seat",
@@ -96,30 +99,5 @@ export function createHalter(
     ),
     extent: null,
   });
-  return builder.build(MASS);
-}
-
-/**
- * A halter strap's width and thickness, metres: authored, the halter listings
- * read give strap lengths only.
- */
-const STRAP: Readonly<IStrap> = {
-  width: 0.025,
-  thickness: 0.006,
-};
-
-/**
- * The noseband's place along the head from the poll, a fraction of the head's
- * length: authored.
- */
-const NOSEBAND: number = 0.7;
-
-/**
- * A halter's mass, kilograms: authored, no listing read gives it.
- */
-const MASS: number = 0.4;
-
-interface IStrap {
-  width: number;
-  thickness: number;
+  return builder.build(EQUINE_HALTER_MASS);
 }

@@ -10,9 +10,9 @@ import type { IEquineFootworkSlide } from "./IEquineFootworkSlide";
 /**
  * Blend a hind hoof into an explicitly moving floor contact and retain it
  * through the stop.
- * Parameter slide: Admitted sliding window, if supplied.
- * Parameter neutral: The neutral terminal point in model metres.
- * Returns: Reader of the film second for the current pose and the current
+ * @param slide Admitted sliding window, if supplied.
+ * @param neutral The neutral terminal point in model metres.
+ * @returns Reader of the film second for the current pose and the current
  * gait's candidate foot goal: the foot goal, with the two stance channels
  * blended only inside the authored slide.
  */

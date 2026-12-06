@@ -8,7 +8,11 @@ import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDraw
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
-import { AutoMovieArchetypeTap } from "../../architecture/AutoMovieArchetypeTap";
+import type { AutoMovieArchetypeTap } from "../../architecture/AutoMovieArchetypeTap";
+import { TAP_BANDS } from "./TAP_BANDS";
+import { TAP_SPOUT } from "./TAP_SPOUT";
+import { TAP_TURN } from "./TAP_TURN";
+import { TAP_UNITS } from "./TAP_UNITS";
 
 /** A single-lever mixer tap of a sink or a basin. */
 export function createTapArchetype(
@@ -21,13 +25,12 @@ export function createTapArchetype(
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeTap.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeTap.Dimension>(
       "tap",
-      AutoMovieArchetypeTap.UNITS,
+      TAP_UNITS,
       seed,
       params,
     );
-  const d: Record<AutoMovieArchetypeTap.Dimension, number> = draw.dimensions(
-    AutoMovieArchetypeTap.BANDS,
-  );
+  const d: Record<AutoMovieArchetypeTap.Dimension, number> =
+    draw.dimensions(TAP_BANDS);
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeTap.Affordance,
     AutoMovieArchetypeTap.Dimension
@@ -39,7 +42,7 @@ export function createTapArchetype(
     draw,
   });
   const r: number = d.diameter / 2;
-  const at: number = d.outlet + AutoMovieArchetypeTap.SPOUT / 2;
+  const at: number = d.outlet + TAP_SPOUT / 2;
   builder.rod(
     "body",
     r,
@@ -49,7 +52,7 @@ export function createTapArchetype(
   );
   builder.rod(
     "spout",
-    AutoMovieArchetypeTap.SPOUT / 2,
+    TAP_SPOUT / 2,
     AutoMovieEngineVector3.create(0, at, 0),
     AutoMovieEngineVector3.create(0, at, d.reach),
     {
@@ -75,7 +78,7 @@ export function createTapArchetype(
     extent: null,
     grip: "precision",
     aperture: 0.015,
-    travel: AutoMovieArchetypeTap.TURN,
+    travel: TAP_TURN,
     parts: ["lever"],
   });
   builder.affordance({
@@ -84,8 +87,8 @@ export function createTapArchetype(
     frame: AutoMovieArchetypeFrame.facing(
       AutoMovieEngineVector3.create(
         0,
-        at - AutoMovieArchetypeTap.SPOUT / 2,
-        d.reach - AutoMovieArchetypeTap.SPOUT / 2,
+        at - TAP_SPOUT / 2,
+        d.reach - TAP_SPOUT / 2,
       ),
       AutoMovieEngineVector3.create(0, -1, 0),
       AutoMovieEngineVector3.create(1, 0, 0),

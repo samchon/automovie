@@ -3,7 +3,11 @@ import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeBin } from "../../architecture/AutoMovieArchetypeBin";
+import type { AutoMovieArchetypeBin } from "../../architecture/AutoMovieArchetypeBin";
+import { BIN_MODELS } from "../street-fixtures/BIN_MODELS";
+import { BIN_ESTIMATES as ESTIMATES } from "./BIN_ESTIMATES";
+import { BIN_UNITS } from "./BIN_UNITS";
+import type { IBinModel } from "./IBinModel";
 
 /**
  * A waste container standing on the ground: a two-wheeled bin or a front-load
@@ -19,14 +23,14 @@ export function createBinArchetype(
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeBin.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeBin.Dimension>(
       "bin",
-      AutoMovieArchetypeBin.UNITS,
+      BIN_UNITS,
       seed,
     );
   const kind: AutoMovieArchetypeBin.Kind = params.kind;
-  const model: ICreateModel = draw.model<AutoMovieArchetypeBin.Model>(
+  const model: IBinModel = draw.model<AutoMovieArchetypeBin.Model>(
     "model",
     params.model,
-    AutoMovieArchetypeBin.MODELS[kind],
+    BIN_MODELS[kind],
   );
   const read: Readonly<
     Partial<Record<AutoMovieArchetypeBin.Dimension, number>>
@@ -161,24 +165,4 @@ export function createBinArchetype(
     read.mass!,
     kind === "dumpster" ? { rests: "steel" } : {},
   );
-}
-
-interface ICreateModel {
-  name: AutoMovieArchetypeBin.Model | undefined;
-  figures: Readonly<Partial<Record<AutoMovieArchetypeBin.Dimension, number>>>;
-}
-
-/**
- * The construction sizes no source read gives, metres, each an estimate no act
- * reads and no band declares: `lid`, a dumpster lid's thickness; `bar`, a
- * handle's and a wheel's width.
- */
-const ESTIMATES: Readonly<IEstimates> = {
-  lid: 0.03,
-  bar: 0.03,
-};
-
-interface IEstimates {
-  lid: number;
-  bar: number;
 }

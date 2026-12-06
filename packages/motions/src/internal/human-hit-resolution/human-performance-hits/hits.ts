@@ -1,6 +1,6 @@
 import type { IAutoMovieInteractionEvent } from "@automovie/interface";
 
-import { solve as humanPerformanceHitsSolve } from "./solve";
+import { solve } from "./solve";
 import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
 
 /*
@@ -38,7 +38,7 @@ export function hits(
 ): readonly IAutoMovieInteractionEvent[] {
   // The hits the performance prepared, or, while the schedule is resolved,
   // those the placed performance gives now.
-  const all: readonly IAutoMovieInteractionEvent[] = self.hits ?? humanPerformanceHitsSolve(self);
+  const all: readonly IAutoMovieInteractionEvent[] = self.hits ?? solve(self);
   return subject === undefined
     ? all
     : all.filter(

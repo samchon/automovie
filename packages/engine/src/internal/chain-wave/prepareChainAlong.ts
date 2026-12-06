@@ -11,6 +11,7 @@ import type { AutoMovieEngineMotionPath } from "../../motion/AutoMovieEngineMoti
 import type { IAutoMovieEngineMotionChainAlong } from "../../motion/IAutoMovieEngineMotionChainAlong";
 import type { IChainLinkOffsets as IPrepareChainAlongChainLinkOffsets } from "./prepare-chain-along/IChainLinkOffsets";
 import { carry as bakeMotionPathCarry } from "../motion-path/bake-motion-path/carry";
+import { prepareChainRoll } from "./prepareChainRoll";
 
 /**
  * Read the endpoint samples and carry the leading frame onto each chord.
@@ -28,7 +29,7 @@ export function prepareChainAlong(
 ): IAutoMovieEngineMotionChainAlong.ILaid["at"] {
   const { length: pathLength, closed, at } = path;
   const roll: ((distance: number) => IAutoMovieQuaternion) | undefined =
-    twist === undefined ? undefined : prepareRoll(twist);
+    twist === undefined ? undefined : prepareChainRoll(twist);
   return (t: number): IAutoMovieRigidTransform[] => {
     const distance: number = head(t);
     if (!closed && (distance < length || distance > pathLength))
@@ -71,16 +72,5 @@ export function prepareChainAlong(
         };
       },
     );
-  };
-}
-
-/** Bind the optional station twist to the link's local forward axis. */
-function prepareRoll(
-  twist: (distance: number) => number,
-): (distance: number) => IAutoMovieQuaternion {
-  const turn: (degrees: number) => IAutoMovieQuaternion =
-    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 });
-  return (distance: number): IAutoMovieQuaternion => {
-    return turn(twist(distance));
   };
 }

@@ -1,5 +1,6 @@
 import type { IAutoMovieRenderMaterialShaderPatch } from "../../scene/IAutoMovieRenderMaterialShaderPatch";
 import { dualQuaternionSkinningVertex } from "./dualQuaternionSkinningVertex";
+import type { IVertexShaderSource } from "./IVertexShaderSource";
 
 /**
  * One dual quaternion skinning operation for the material compile hook. It
@@ -9,14 +10,8 @@ import { dualQuaternionSkinningVertex } from "./dualQuaternionSkinningVertex";
 export function createDualQuaternionSkinningShaderPatch(): IAutoMovieRenderMaterialShaderPatch {
   return {
     key: "automovie-dual-quaternion-skinning",
-    apply: (
-      shader: ICreateDualQuaternionSkinningShaderPatchApplyShader,
-    ): void => {
+    apply: (shader: IVertexShaderSource): void => {
       shader.vertexShader = dualQuaternionSkinningVertex(shader.vertexShader);
     },
   };
-}
-
-interface ICreateDualQuaternionSkinningShaderPatchApplyShader {
-  vertexShader: string;
 }

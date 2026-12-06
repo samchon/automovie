@@ -7,9 +7,9 @@ import { QUADRUPED_FOOTING_SIDES } from "./QUADRUPED_FOOTING_SIDES";
 /**
  * Read a placed solid's horizontal extent once, from its lowest surface turned
  * to each world side, and prepare whether it overlaps a footing patch.
- * Parameter lowest: The solid's lowest surface height under a world transform.
- * Parameter world: The solid's world transform.
- * Returns: Whether the solid's extent meets a patch's open X and Z intervals.
+ * @param lowest The solid's lowest surface height under a world transform.
+ * @param world The solid's world transform.
+ * @returns Whether the solid's extent meets a patch's open X and Z intervals.
  */
 export function prepareQuadrupedFootingOverlap(
   lowest: (transform: IAutoMovieTransform) => number,

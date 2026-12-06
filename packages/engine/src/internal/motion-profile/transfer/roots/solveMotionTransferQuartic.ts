@@ -1,4 +1,5 @@
 import { addPositiveMotionTransferRoot } from "./addPositiveMotionTransferRoot";
+import { solveMotionTransferResolvent } from "./solveMotionTransferResolvent";
 
 //! Calculate all roots of the monic quartic equation: x^4 + a*x^3 + b*x^2 + c*x + d = 0
 export function solveMotionTransferQuartic(a: number, b: number, c: number, d: number): number[] {
@@ -31,7 +32,7 @@ export function solveMotionTransferQuartic(a: number, b: number, c: number, d: n
   const c3 = -a * a * d - c * c + 4 * b * d;
 
   const x3: number[] = [];
-  const number_zeroes = solveResolvent(x3, a3, b3, c3);
+  const number_zeroes = solveMotionTransferResolvent(x3, a3, b3, c3);
 
   let y = x3[0];
   // Choosing Y with maximal absolute value.
@@ -91,50 +92,4 @@ export function solveMotionTransferQuartic(a: number, b: number, c: number, d: n
   }
 
   return roots.sort((a, b) => a - b);
-}
-
-// Solve resolvent equation of corresponding Quartic equation
-// The input x must be of length 3
-// Number of zeros are returned
-function solveResolvent(x: number[], a: number, b: number, c: number): number {
-  const cos120 = -0.50;
-  const sin120 = 0.8660254037844386;
-
-  a /= 3;
-  const a2 = a * a;
-  let q = a2 - b / 3;
-  const r = (a * (2 * a2 - b) + c) / 2;
-  const r2 = r * r;
-  const q3 = q * q * q;
-
-  if (r2 < q3) {
-    const qsqrt = Math.sqrt(q);
-    const t = Math.min(Math.max(r / (q * qsqrt), -1.0), 1.0);
-    q = -2 * qsqrt;
-
-    const theta = Math.acos(t) / 3;
-    const ux = Math.cos(theta) * q;
-    const uyi = Math.sin(theta) * q;
-    x[0] = ux - a;
-    x[1] = ux * cos120 - uyi * sin120 - a;
-    x[2] = ux * cos120 + uyi * sin120 - a;
-    return 3;
-
-  } else {
-    let A = -Math.cbrt(Math.abs(r) + Math.sqrt(r2 - q3));
-    if (r < 0.0) {
-      A = -A;
-    }
-    const B = (0.0 === A ? 0.0 : q / A);
-
-    x[0] = (A + B) - a;
-    x[1] = -(A + B) / 2 - a;
-    x[2] = Math.sqrt(3) * (A - B) / 2;
-    if (Math.abs(x[2]) < Number.EPSILON) {
-      x[2] = x[1];
-      return 2;
-    }
-
-    return 1;
-  }
 }

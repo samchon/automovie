@@ -47,13 +47,15 @@ export function prepareSoftBodySurfaceGeometry(
     indices = domain.indices.slice();
   }
   const triangles: [number, number, number][] = [];
-  for (let at = 0; at < indices.length; at += 3)
+  for (let at: number = 0; at < indices.length; at += 3)
     triangles.push([
       indices[at]! * 3,
       indices[at + 1]! * 3,
       indices[at + 2]! * 3,
     ]);
-  const bounded = [...new Set(indices)].map((vertex) => vertex * 3);
+  const bounded: number[] = [...new Set(indices)].map(
+    (vertex: number): number => vertex * 3,
+  );
 
   return (
     state: IAutoMovieSoftBodySurfaceGeometry.IProps["state"],
@@ -63,7 +65,7 @@ export function prepareSoftBodySurfaceGeometry(
       count * 3,
     );
     for (const triangle of triangles) {
-      const [a, b, c] = triangle;
+      const [a, b, c]: [number, number, number] = triangle;
       const ux: number = positions[b] - positions[a];
       const uy: number = positions[b + 1] - positions[a + 1];
       const uz: number = positions[b + 2] - positions[a + 2];

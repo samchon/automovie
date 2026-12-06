@@ -4,8 +4,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { preparePhysicalMotionAnchorPoint } from "./preparePhysicalMotionAnchorPoint";
+import { dot as dotVector3 } from "../vectors/vector3/dot";
+import { length as lengthVector3 } from "../vectors/vector3/length";
+import { subtract as subtractVector3 } from "../vectors/vector3/subtract";
 
 /** Measure an authored goal, distance or bend from prepared displayed-frame witnesses. */
 export function prepareMeasurePhysicalMotionConstraint(
@@ -19,8 +21,8 @@ export function prepareMeasurePhysicalMotionConstraint(
       constraint.point,
     );
     return (states, t): number =>
-      AutoMovieEngineVector3.length(
-        AutoMovieEngineVector3.subtract(point(states), constraint.target(t)),
+      lengthVector3(
+        subtractVector3(point(states), constraint.target(t)),
       );
   }
   const fromPoint: ReturnType<typeof preparePhysicalMotionAnchorPoint> = preparePhysicalMotionAnchorPoint(
@@ -33,10 +35,10 @@ export function prepareMeasurePhysicalMotionConstraint(
     const horizontal: boolean = constraint.horizontal === true;
     return (states): number => {
       const displacement: IAutoMovieVector3 =
-        AutoMovieEngineVector3.subtract(fromPoint(states), toPoint(states));
+        subtractVector3(fromPoint(states), toPoint(states));
       return horizontal
         ? Math.hypot(displacement.x, displacement.z)
-        : AutoMovieEngineVector3.length(displacement);
+        : lengthVector3(displacement);
     };
   }
   const pivotPoint: ReturnType<typeof preparePhysicalMotionAnchorPoint> = preparePhysicalMotionAnchorPoint(
@@ -44,17 +46,17 @@ export function prepareMeasurePhysicalMotionConstraint(
   );
   return (states): number => {
     const pivot: IAutoMovieVector3 = pivotPoint(states);
-    const a: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const a: IAutoMovieVector3 = subtractVector3(
       fromPoint(states),
       pivot,
     );
-    const b: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const b: IAutoMovieVector3 = subtractVector3(
       toPoint(states),
       pivot,
     );
     if (
-    AutoMovieEngineVector3.length(a) <= 0 ||
-    AutoMovieEngineVector3.length(b) <= 0
+    lengthVector3(a) <= 0 ||
+    lengthVector3(b) <= 0
   )
     throw new Error("Degenerate motion audit angle");
     return (
@@ -64,9 +66,9 @@ export function prepareMeasurePhysicalMotionConstraint(
         -1,
         Math.min(
           1,
-          AutoMovieEngineVector3.dot(a, b) /
-            (AutoMovieEngineVector3.length(a) *
-              AutoMovieEngineVector3.length(b)),
+          dotVector3(a, b) /
+            (lengthVector3(a) *
+              lengthVector3(b)),
         ),
       ),
     )

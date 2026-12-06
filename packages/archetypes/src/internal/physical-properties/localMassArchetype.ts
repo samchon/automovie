@@ -6,11 +6,12 @@ import { primitiveMassArchetype } from "./primitiveMassArchetype";
 
 /**
  * Read primitive or explicitly declared convex-cell local mass data.
- * Parameter part: Current local part with unit scale.
- * Parameter cells: Producer-owned cell records, keyed by their part ids.
- * Returns: Local SI solid data, or null for a plane or unsupported geometry.
- * For invalid primitives or changed geometry under a declared
- * cell id.
+ *
+ * @param part Current local part with unit scale.
+ * @param cells Producer-owned cell records, keyed by their part ids.
+ * @returns Local SI solid data, or null for a plane or unsupported geometry.
+ * @throws {Error} For invalid primitives or changed geometry under a declared
+ *   cell id.
  */
 export function localMassArchetype(
   part: IAutoMovieModelPart,

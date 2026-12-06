@@ -1,23 +1,18 @@
 import type {
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionPlan,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanFootStrike,
-  IAutoMovieMotionHumanLexiconParams,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPrepared,
-  IAutoMovieMotionHumanProp,
-  IAutoMovieMotionHumanWorkout,
 } from "@automovie/interface";
 import {
   AutoMovieMotionHumanEvaluator,
   AutoMovieMotionHumanStrike,
 } from "@automovie/motions";
 
-import { humanFixtureBody } from "../../../../test/src/features/internal/fixtures/humanFixtureBody";
-import { motionActionContext } from "../../../../test/src/features/internal/motionActionContext";
-import { assert, test } from "../../../../test/src/support/unit";
-import { humanSportWorkoutChinUp } from "../internal/sports-vocabulary/humanSportWorkoutChinUp";
+import { humanFixtureBody } from "../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
+import { motionActionContext } from "../../../../tooling/test-runner/src/support/motions/motionActionContext";
+import { assert, test } from "../../../../tooling/test-runner/src/support/unit";
 
 void test("a prepared foot strike leaves its occurrence unread during playback", async () => {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
@@ -55,78 +50,6 @@ void test("a prepared foot strike leaves its occurrence unread during playback",
       () => assertReplay(mutant, first, last),
       /fixed occurrence read during playback/u,
     );
-});
-
-void test("a prepared chin-up replays its rise with the fixed bar still admitted", async () => {
-  const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const bar: IAutoMovieMotionHumanProp = {
-    subject: "bar",
-    fixed: true,
-    frame: {
-      position: { x: 0, y: 2.1, z: 0.25 },
-      rotation: { x: 0, y: 0, z: 0, w: 1 },
-    },
-    points: {},
-    affordances: [
-      {
-        id: "bar",
-        kind: "bar",
-        extent: null,
-        frame: {
-          translation: { x: 0, y: 0, z: 0 },
-          rotation: { x: 0, y: 0, z: 0, w: 1 },
-          scale: { x: 1, y: 1, z: 1 },
-        },
-      },
-    ],
-  };
-  const params: IAutoMovieMotionHumanLexiconParams["sportWorkout"]["chinUp"] = {
-    count: 1,
-    on: { prop: "bar", affordance: "bar" },
-  };
-  const resolved: IAutoMovieMotionHumanWorkout.IParams = {
-    ...params,
-    kind: "chinUp",
-  };
-  assert.deepEqual(humanSportWorkoutChinUp.resolve?.(params), resolved);
-  const watched = watchOccurrence(
-    motionActionContext<IAutoMovieMotionHumanWorkout.IParams>(
-      body,
-      resolved,
-      { props: [bar] },
-    ),
-  );
-  const plan: IAutoMovieMotionHumanActionPlan = humanSportWorkoutChinUp.plan(
-    watched.context,
-  );
-  assert.ok(watched.props.includes("bar"));
-  const hang = plan.events.find(({ name }) => name === "hang1");
-  const top = plan.events.find(({ name }) => name === "top1");
-  assert.ok(hang !== undefined && top !== undefined);
-  assert.deepEqual(
-    plan.contacts
-      .filter(({ kind, support }) =>
-        kind === "grip" && support.kind === "prop" && support.subject === "bar",
-      )
-      .map(({ part }) => part),
-    ["leftHand", "rightHand"],
-  );
-  const saved = { ...watched.context };
-  watched.seal();
-  assertReplay(plan.posture, hang.time, top.time);
-  assert.ok(plan.posture(top.time).root.y > plan.posture(hang.time).root.y);
-
-  const comparing = (seconds: number): IAutoMovieMotionHumanPosture => {
-    [saved].find((scene) => {
-      assert.deepEqual(scene, watched.context);
-      return true;
-    });
-    return plan.posture(seconds);
-  };
-  assert.throws(
-    () => assertReplay(comparing, hang.time, top.time),
-    /fixed occurrence read during playback/u,
-  );
 });
 
 /** Let preparation consume the occurrence and reject later rereads. */

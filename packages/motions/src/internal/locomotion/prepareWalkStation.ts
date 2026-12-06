@@ -1,8 +1,4 @@
-import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
-import type {
-  IAutoMovieMotionHumanActionPlan,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { IAutoMovieMotionHumanActionPlan, IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IWalkStationPlan } from "../walk-tempo/IWalkStationPlan";
@@ -16,6 +12,9 @@ import { WALK_STATION_TICKS } from "./WALK_STATION_TICKS";
 import type { WalkStationHorizontalPoint } from "../walk-tempo/WalkStationHorizontalPoint";
 import type { WalkStationHorizontalRoot } from "./WalkStationHorizontalRoot";
 import { prepareWalkPaced } from "../walk-tempo/prepareWalkPaced";
+import type { IPrepareWalkStationStretch as IStretch } from "./IPrepareWalkStationStretch";
+import { prepareWalkStationWay as prepareWay } from "./prepareWalkStationWay";
+import { prepareWalkStationSecondAt as prepareSecondAt } from "./prepareWalkStationSecondAt";
 
 /**
  * A stepping plan walked to keep station on a moving point: a formation's slot,
@@ -148,78 +147,4 @@ export function prepareWalkStation(
     });
   clock[clock.length - 1] = plan.end;
   return prepareWalkPaced(plan, tick, clock);
-}
-
-/**
- * A stretch of a plan's way between two of its sampled seconds.
- */
-interface IStretch {
-  /**
-   * Its first second.
-   */
-  start: number;
-
-  /**
-   * Its last.
-   */
-  end: number;
-
-  /**
-   * The length travelled at its first second, metres.
-   */
-  from: number;
-
-  /**
-   * The length travelled at its last.
-   */
-  to: number;
-
-  /**
-   * Its speed, metres per second.
-   */
-  rate: number;
-}
-
-/**
- * The stretches of a plan's way.
- */
-function prepareWay(
-  duration: number,
-  rootAt: WalkStationHorizontalRoot,
-): readonly IStretch[] {
-  const way: IStretch[] = [];
-  let start: number = 0;
-  let from: number = 0;
-  let root: WalkStationHorizontalPoint = rootAt(0);
-  for (let i: number = 1; i <= WALK_STATION_SAMPLES; ++i) {
-    const end: number = (i / WALK_STATION_SAMPLES) * duration;
-    const now: WalkStationHorizontalPoint = rootAt(end);
-    const to: number = from + Math.hypot(now.x - root.x, now.z - root.z);
-    way.push({ start, end, from, to, rate: (to - from) / (end - start) });
-    root = now;
-    start = end;
-    from = to;
-  }
-  return way;
-}
-
-/**
- * The second at which a plan has travelled a length.
- */
-function prepareSecondAt(
-  way: readonly IStretch[],
-): (length: number) => number {
-  const reached: (length: number) => number =
-    AutoMovieEngineKeyframeSearch.prepareFirstAtOrAfter(
-      way.length - 1,
-      (index: number): number => way[index]!.to,
-    );
-  return (length: number): number => {
-    const { start, end, from, to }: IStretch = way[reached(length)]!;
-    const span: number = to - from;
-    return (
-      start +
-      (span < 1e-12 ? 0 : Math.min(1, (length - from) / span)) * (end - start)
-    );
-  };
 }

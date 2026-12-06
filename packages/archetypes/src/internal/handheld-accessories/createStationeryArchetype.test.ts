@@ -1,6 +1,6 @@
-import { archetypeBandSweep } from "../../../../../test/src/support/archetypes/archetypeBandSweep";
-import { archetypeExtent } from "../../../../../test/src/support/archetypes/archetypeExtent";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { archetypeBandSweep } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeBandSweep";
+import { archetypeExtent } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeExtent";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { createStationeryArchetype } from "./createStationeryArchetype";
 
 type Kind = "clipboard" | "map";
@@ -17,7 +17,7 @@ describe("createStationeryArchetype", (): void => {
           [
             ["clipboard", "Esselte 56055 and 604037", 0.232, 0.349, 0.003, [0.168, 0.19]],
             ["map", "Michelin folded map", 0.11, 0.25, 0.007, [0.089, 0.09]],
-          ] as const
+          ] satisfies [Kind, string, number, number, number, [number, number]][]
         ).flatMap(([kind, source, width, length, thickness, mass]) =>
           (
             [
@@ -26,7 +26,7 @@ describe("createStationeryArchetype", (): void => {
               // The grip's aperture is the slab's thickness, read at the pinch.
               ["thickness", [thickness, thickness], (s: number) => make(kind, s).affordance("grip").aperture ?? 0],
               ["mass", mass, (s: number) => make(kind, s).body.mass],
-            ] as const
+            ] satisfies [string, [number, number], (s: number) => number][]
           ).map(([name, [minimum, maximum], measure]) => ({
             name: `${kind} ${name}`,
             minimum,
@@ -41,7 +41,7 @@ describe("createStationeryArchetype", (): void => {
   });
 
   test("lies flat with its pinch on the far edge and its face on top", (): void => {
-    for (const kind of ["clipboard", "map"] as const)
+    for (const kind of ["clipboard", "map"] satisfies ("clipboard" | "map")[])
       for (const seed of [0, 1, 2]) {
         const slab = make(kind, seed);
         const grip = slab.affordance("grip");

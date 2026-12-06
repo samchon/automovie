@@ -1,6 +1,7 @@
+import type { AutoMovieEngineMotionSampling } from "../../../motion/AutoMovieEngineMotionSampling";
 import type { ClipReader } from "./ClipReader";
+import type { IMirrorClipTime } from "./IMirrorClipTime";
 import { prepareNativeClipReader } from "./prepareNativeClipReader";
-import { AutoMovieEngineMotionSampling } from "../../../motion/AutoMovieEngineMotionSampling";
 
 /** Fold a mirror loop and report the direction immediately before its instant. */
 export function prepareMirrorClipTime(
@@ -19,9 +20,4 @@ export function prepareMirrorClipTime(
       reversedFromLeft: rate !== undefined && rate < 0,
     };
   };
-}
-
-interface IMirrorClipTime {
-  time: number;
-  reversedFromLeft: boolean;
 }

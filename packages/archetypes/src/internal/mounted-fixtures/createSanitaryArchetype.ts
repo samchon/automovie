@@ -1,6 +1,7 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
-import { AutoMovieArchetypeSanitary } from "../../architecture/AutoMovieArchetypeSanitary";
+import type { AutoMovieArchetypeSanitary } from "../../architecture/AutoMovieArchetypeSanitary";
+import { SANITARY_PRODUCERS } from "./SANITARY_PRODUCERS";
 
 /** Read a saved sanitary recipe and call the corresponding fixed producer. */
 export function createSanitaryArchetype(
@@ -11,5 +12,5 @@ export function createSanitaryArchetype(
   AutoMovieArchetypeSanitary.Dimension
 > {
   const kind: AutoMovieArchetypeSanitary.Kind = params.kind;
-  return AutoMovieArchetypeSanitary.PRODUCERS[kind](params, seed);
+  return SANITARY_PRODUCERS[kind](params, seed);
 }

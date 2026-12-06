@@ -1,6 +1,7 @@
 import { IAutoMovieVector3 } from "@automovie/interface";
 
-import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
+import { scale } from "../vectors/vector3/scale";
+import { subtract } from "../vectors/vector3/subtract";
 
 export function velocity(
   poses: readonly (readonly IAutoMovieVector3[])[],
@@ -9,8 +10,8 @@ export function velocity(
   bone: number,
   rate: number,
 ): IAutoMovieVector3 {
-  return AutoMovieEngineVector3.scale(
-    AutoMovieEngineVector3.subtract(poses[frame]![bone]!, poses[prev]![bone]!),
+  return scale(
+    subtract(poses[frame]![bone]!, poses[prev]![bone]!),
     rate,
   );
 }

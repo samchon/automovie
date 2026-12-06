@@ -6,7 +6,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HUMAN_SWORD_GAP } from "./HumanSword";
+import { HUMAN_SWORD_GAP } from "./HUMAN_SWORD_GAP";
 
 /**
  * How far a parry carries a taken blade aside, world metres: square to the

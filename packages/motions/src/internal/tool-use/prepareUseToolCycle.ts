@@ -4,6 +4,7 @@ import type { IPreparedToolCycle } from "./IPreparedToolCycle";
 import type { IToolGripPose } from "./IToolGripPose";
 import { TOOL_RAISE } from "./TOOL_RAISE";
 import { TOOL_TURN } from "./TOOL_TURN";
+import { CYCLE } from "./prepare-use-tool-cycle/CYCLE";
 
 /**
  * A reader of the hand at a ratio of the work, 0 at a contact and periodic in 1: a hammer's
@@ -68,8 +69,3 @@ export function prepareUseToolCycle(
         turn!(TOOL_TURN * amplitude * Math.sin(CYCLE * ratio));
   }
 }
-
-/**
- * One cycle's angle, radians.
- */
-const CYCLE: number = 2 * Math.PI;

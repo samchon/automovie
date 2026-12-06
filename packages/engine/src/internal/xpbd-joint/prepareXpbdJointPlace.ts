@@ -4,7 +4,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieEnginePhysicalRotationVector } from "../../physics/AutoMovieEnginePhysicalRotationVector";
 import type { AutoMovieEngineXpbdBody } from "../../physics/AutoMovieEngineXpbdBody";
 import type { AutoMovieEngineXpbdJoint } from "../../physics/AutoMovieEngineXpbdJoint";
 import { readXpbdJointAnchor } from "./readXpbdJointAnchor";
@@ -16,6 +15,7 @@ import { inverse as inverseQuaternion } from "../rotation/quaternion/inverse";
 import { multiply as multiplyQuaternion } from "../rotation/quaternion/multiply";
 import { normalize as normalizeQuaternion } from "../rotation/quaternion/normalize";
 import { subtract as subtractVector3 } from "../vectors/vector3/subtract";
+import { rotationVectorExp } from "../physical-rotation-vector/rotationVectorExp";
 
 /**
  * Place a joint's child from its parent's present pose by the joint's model at
@@ -61,7 +61,7 @@ export function prepareXpbdJointPlace(
         turn = addScaledVector3(turn, directions[k]!, change);
       });
       relative = multiplyQuaternion(
-        AutoMovieEnginePhysicalRotationVector.exp(turn),
+        rotationVectorExp(turn),
         before.relative,
       );
     }

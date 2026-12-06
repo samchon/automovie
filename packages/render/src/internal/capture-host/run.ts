@@ -12,10 +12,14 @@ import type {
   IAutoMovieRasterImage,
   IAutoMovieRunCaptureProps,
 } from "@automovie/interface";
-import { AutoMovieRenderPicture } from "../../picture/AutoMovieRenderPicture";
-import { AutoMovieRenderRasterSheet } from "../../picture/AutoMovieRenderRasterSheet";
-import { AutoMovieRenderInspectionMarks } from "../../scene/AutoMovieRenderInspectionMarks";
+import { reduceInspectionEpisodes } from "../diagnostic-overlays/reduceInspectionEpisodes";
 import { matchInspectionPath } from "../inspection-identity/matchInspectionPath";
+import { addRasterSheetFrame } from "../raster-processing/addRasterSheetFrame";
+import { createRasterSheet } from "../raster-processing/createRasterSheet";
+import { encodeRasterPng } from "../raster-processing/encodeRasterPng";
+import { hashRasterImage } from "../raster-processing/hashRasterImage";
+import type { IRasterSheet } from "../raster-processing/IRasterSheet";
+import { stampRasterLabel } from "../raster-processing/stampRasterLabel";
 import { markCaptureCell } from "../capture-layout/markCaptureCell";
 import { openCaptureJournal } from "../capture-evidence/openCaptureJournal";
 import type { CaptureJournalDrawnRow } from "../capture-evidence/CaptureJournalDrawnRow";
@@ -23,6 +27,7 @@ import type { ICaptureJournal } from "../capture-evidence/ICaptureJournal";
 import type { ICaptureJournalReuse } from "../capture-evidence/ICaptureJournalReuse";
 import { scaleCaptureLabels } from "../capture-layout/scaleCaptureLabels";
 import { compareRounds } from "./compareRounds";
+import { flushFullCaptureSheet } from "./flushFullCaptureSheet";
 import { formatCapturePlanRequest } from "./formatCapturePlanRequest";
 
 /**
@@ -111,7 +116,7 @@ export async function run(
   const rows: IAutoMovieCaptureCellRecord[] = [];
   const packets: IAutoMovieInspectionDiagnostics[] = [];
   const sheets: string[] = [];
-  let sheet: AutoMovieRenderRasterSheet | null = null;
+  let sheet: IRasterSheet | null = null;
   for (const cell of plan.cells) {
     const place: Pick<IAutoMovieCaptureCellRecord, "sheet" | "row" | "column"> =
       {
@@ -139,7 +144,7 @@ export async function run(
       label: cell.label,
       ...(cell.stage === undefined ? {} : { stage: cell.stage.id }),
     };
-    sheet ??= new AutoMovieRenderRasterSheet(
+    sheet ??= createRasterSheet(
       layout.perSheet,
       layout.columns,
       layout.cell.width,
@@ -157,8 +162,15 @@ export async function run(
       await folder.write(reused.row.file, reused.bytes);
       if (reused.diagnostics !== undefined) packets.push(reused.diagnostics);
       rows.push(reused.row);
-      sheet.add(reused.picture, cell.caption);
-      sheet = await full(sheet, cell, folder, sheets, sheetNames, plan);
+      addRasterSheetFrame(sheet, reused.picture, cell.caption);
+      sheet = await flushFullCaptureSheet(
+        sheet,
+        cell,
+        folder,
+        sheets,
+        sheetNames,
+        plan,
+      );
       continue;
     }
 
@@ -197,26 +209,29 @@ export async function run(
       const cause: string =
         error instanceof Error ? error.message : String(error);
       rows.push({ ...fixed, ...place, success: false, cause });
-      sheet.add(markCaptureCell(layout.cell), `${cell.caption} not drawn`);
-      sheet = await full(sheet, cell, folder, sheets, sheetNames, plan);
+      addRasterSheetFrame(
+        sheet,
+        markCaptureCell(layout.cell),
+        `${cell.caption} not drawn`,
+      );
+      sheet = await flushFullCaptureSheet(
+        sheet,
+        cell,
+        folder,
+        sheets,
+        sheetNames,
+        plan,
+      );
       continue;
     }
     const picture: IAutoMovieRasterImage = drawing.picture;
     for (const label of drawing.labels)
-      AutoMovieRenderPicture.stampRasterLabel(
-        picture,
-        label.text,
-        labelScale,
-        label,
-      );
+      stampRasterLabel(picture, label.text, labelScale, label);
     const file: string = `${cell.name}.png`;
     // The graphics plate keeps its straight alpha as the compositing matte.
-    const bytes: Uint8Array = await AutoMovieRenderPicture.encodeRasterPng(
-      picture,
-      {
-        alpha: cell.pass === "graphics",
-      },
-    );
+    const bytes: Uint8Array = await encodeRasterPng(picture, {
+      alpha: cell.pass === "graphics",
+    });
     await folder.write(file, bytes);
     const patterns: readonly string[] = cell.request.trail;
     const motionTrails: IAutoMovieInspectionTrail[] | undefined =
@@ -234,7 +249,7 @@ export async function run(
       ...place,
       success: true,
       file,
-      hash: AutoMovieRenderPicture.hashRasterImage(picture),
+      hash: hashRasterImage(picture),
       fileSha256: AutoMovieEnginePicture.digestAutoMovieBytes(bytes).slice(
         "sha256:".length,
       ),
@@ -254,15 +269,22 @@ export async function run(
     // The entry follows its still, so a kill between them leaves a still no
     // entry vouches for.
     await journal?.record(cell, row, packet);
-    sheet.add(picture, cell.caption);
-    sheet = await full(sheet, cell, folder, sheets, sheetNames, plan);
+    addRasterSheetFrame(sheet, picture, cell.caption);
+    sheet = await flushFullCaptureSheet(
+        sheet,
+        cell,
+        folder,
+        sheets,
+        sheetNames,
+        plan,
+      );
   }
 
   // The findings, which the comparison diffs, then the comparison, then the record.
   const diagnostics: IAutoMovieInspectionDiagnostics.IAudit | undefined =
     packets.length === 0
       ? undefined
-      : AutoMovieRenderInspectionMarks.reduceEpisodes(
+      : reduceInspectionEpisodes(
           packets.sort(
             (
               left: IAutoMovieInspectionDiagnostics,
@@ -307,27 +329,4 @@ export async function run(
     section: props.section ?? null,
     ...(diagnostics === undefined ? {} : { diagnostics }),
   });
-}
-
-/**
- * Write the sheet when this cell filled it or was the plan's last, and hand
- * back the sheet still being filled.
- */
-async function full(
-  sheet: AutoMovieRenderRasterSheet,
-  cell: IAutoMovieCaptureCell,
-  folder: IAutoMovieCaptureFolder,
-  sheets: string[],
-  names: readonly string[],
-  plan: IAutoMovieCapturePlan,
-): Promise<AutoMovieRenderRasterSheet | null> {
-  const last: boolean = cell.index === plan.cells.length - 1;
-  if ((cell.index + 1) % plan.layout.perSheet !== 0 && !last) return sheet;
-  const name: string = names[sheets.length]!;
-  await folder.write(
-    name,
-    await AutoMovieRenderPicture.encodeRasterPng(sheet.finish()),
-  );
-  sheets.push(name);
-  return null;
 }

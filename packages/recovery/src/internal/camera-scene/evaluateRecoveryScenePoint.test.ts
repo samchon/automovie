@@ -4,9 +4,9 @@ import type {
   IAutoMovieRecoveryScenePointEvaluation,
 } from "@automovie/interface";
 
-import { createRecoveryMapInput } from "../../../../../test/src/support/recovery/createRecoveryMapInput";
-import { recoveryStereoChart as chart } from "../../../../../test/src/support/recovery/recoveryStereoChart";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { createRecoveryMapInput } from "../../../../../tooling/test-runner/src/support/recovery/createRecoveryMapInput";
+import { recoveryStereoChart as chart } from "../../../../../tooling/test-runner/src/support/recovery/recoveryStereoChart";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { evaluateRecoveryScenePoint } from "./evaluateRecoveryScenePoint";
 
 describe("evaluateRecoveryScenePoint", (): void => {

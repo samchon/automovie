@@ -1,5 +1,5 @@
-import type { GuardCarriage as MartialArtStanceFormsGuardCarriage } from "./GuardCarriage";
-import type { IGuard as IMartialArtStanceFormsGuard } from "./IGuard";
+import type { GuardCarriage } from "./GuardCarriage";
+import type { IGuard } from "./IGuard";
 
 /**
  * Held guard sites, provisional readings of the coached guards that
@@ -9,7 +9,7 @@ import type { IGuard as IMartialArtStanceFormsGuard } from "./IGuard";
  * before the solar plexus and the rear fist at the lower chest, which leaves
  * the head open to the reach of kicks the stance is built for.
  */
-export const GUARDS: Record<MartialArtStanceFormsGuardCarriage, IMartialArtStanceFormsGuard> = {
+export const GUARDS: Record<GuardCarriage, IGuard> = {
   highGuard: {
     lead: { inward: 0.55, up: 0.6, forward: 0.45 },
     rear: { inward: 0.7, up: 0.6, forward: 0.36 },

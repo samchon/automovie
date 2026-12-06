@@ -57,3 +57,14 @@ test("retains additive and live-frame intent without claiming world displacement
     assert.ok(Math.abs(middle.z + 2) < 1e-12);
   }
 });
+
+test("holds one rotation key at degree zero about its own origin", () => {
+  const root: IAutoMovieMotionHumanPreparedRoot = prepareHumanRootTrack(
+    rootKeys(4),
+  );
+  assert.equal("input" in root, false);
+  assert.equal("blend" in root, false);
+  assert.equal(root.rotation.degree, 0);
+  assert.ok(root.rotation.coefficients.every((c: number): boolean => Math.abs(c) < 1e-12));
+  assert.deepEqual(root.rotation.origins, [0, 0, 0, 1]);
+});

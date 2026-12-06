@@ -10,6 +10,7 @@ import type {
   IAutoMovieSoftBodyResolvedAnchor,
   IAutoMovieSoftBodyResolvedCapsule,
   IAutoMovieSoftBodyState,
+  IAutoMovieSoftCollider,
   IAutoMovieSoftCompliance,
   IAutoMovieSoftContact,
   IAutoMovieSoftPressure,
@@ -112,6 +113,7 @@ import {
 import type {
   IIndexedSoftClothTopology,
 } from "../soft-body-topology/IIndexedSoftClothTopology";
+import type { ISoftClothEdge } from "../soft-body-topology/ISoftClothEdge";
 import {
   prepareIndexedSoftCloth,
 } from "../soft-body-topology/prepareIndexedSoftCloth";
@@ -126,6 +128,7 @@ import { cross as crossVector3 } from "../vectors/vector3";
 import type { ISoftBodyCheckpoint } from "./ISoftBodyCheckpoint";
 import type { ISoftBodyCompliant } from "./ISoftBodyCompliant";
 import type { ISoftBodyIntegrator } from "./ISoftBodyIntegrator";
+import type { ISoftBodyMovingMass } from "./ISoftBodyMovingMass";
 import type { ISoftBodySkinned } from "./ISoftBodySkinned";
 import type { ISoftBodyTethered } from "./ISoftBodyTethered";
 import {
@@ -134,6 +137,7 @@ import {
 import {
   prepareSoftBodyCompliantSweepSolve,
 } from "./prepareSoftBodyCompliantSweepSolve";
+import { saveSoftBodyCheckpoint } from "./saveSoftBodyCheckpoint";
 import { SOFT_BODY_NO_LOADS } from "./SOFT_BODY_NO_LOADS";
 
 /** Prepare fixed topology and open an independent integration. */
@@ -268,7 +272,7 @@ export function prepareSoftBodyIntegrator(
       ? null
       : prepareSoftBodyTethers(lattice!, tethers);
   function buildTethers(mass: Float64Array<ArrayBufferLike>): ISoftBodyTethered {
-    const { root, length } = tether!(mass);
+    const { root, length }: ISoftBodyTetherState = tether!(mass);
     return { root, project: prepareProjectSoftBodyTethers(root, length) };
   }
   const fixedTethers: ISoftBodyTethered | null =
@@ -289,7 +293,8 @@ export function prepareSoftBodyIntegrator(
       skinSlot![entry.particle] = index;
   let skinned: ISoftBodySkinned | null = null;
   if (skin !== null) {
-    const projection = prepareProjectSoftBodySkin(skin);
+    const projection: ReturnType<typeof prepareProjectSoftBodySkin> =
+      prepareProjectSoftBodySkin(skin);
     skinned = {
       offsets: prepareSoftBodySkinOffsets(domain.rest, skin),
       targets: prepareSoftBodySkinTargets(
@@ -318,7 +323,9 @@ export function prepareSoftBodyIntegrator(
       return prepareIndexedClothSelfContact({
         count,
         triangles: topology.triangles,
-        edges: topology.edges.map(({ vertices }) => vertices),
+        edges: topology.edges.map(
+          ({ vertices }: ISoftClothEdge): [number, number] => vertices,
+        ),
         thickness: contact.thickness,
         friction,
       });
@@ -329,7 +336,8 @@ export function prepareSoftBodyIntegrator(
           radius: contact.thickness,
           friction,
         });
-      return () => project;
+      return (): ReturnType<typeof prepareProjectSoftCordSelfContact> =>
+        project;
     }
     return prepareSoftClothSelfContact({
       columns,
@@ -341,7 +349,10 @@ export function prepareSoftBodyIntegrator(
   const projectContacts: ReturnType<typeof prepareSoftBodyContactProjection> =
     prepareSoftBodyContactProjection(domain.colliders);
   const fixedContacts: SoftBodyContactProjection | undefined =
-    !hasExternalCapsules && domain.colliders.every((collider) => collider.kind !== "body-capsule")
+    !hasExternalCapsules && domain.colliders.every(
+      (collider: IAutoMovieSoftCollider): boolean =>
+        collider.kind !== "body-capsule",
+    )
       ? projectContacts(null)
       : undefined;
   const sweepBends:
@@ -387,7 +398,8 @@ export function prepareSoftBodyIntegrator(
       (anchor: IAutoMovieSoftAnchor): boolean => anchor.binding !== undefined,
     )
     .map((anchor: IAutoMovieSoftAnchor): number => anchor.particle);
-  const movingMass = moving.map((particle) => ({
+  const movingMass: ISoftBodyMovingMass[] = moving.map(
+    (particle: number): ISoftBodyMovingMass => ({
     particle,
     inverseMass: 1 / domain.mass[particle],
   }));
@@ -442,10 +454,12 @@ export function prepareSoftBodyIntegrator(
     );
     const carried: Float64Array<ArrayBuffer> = new Float64Array(count * 3);
     const free: Uint8Array<ArrayBuffer> = new Uint8Array(count);
-    const boundaryAnchors = first === null
+    const boundaryAnchors: (IAutoMovieSoftBodyResolvedAnchor | undefined)[] | null =
+      first === null
       ? null
       : new Array<IAutoMovieSoftBodyResolvedAnchor | undefined>(count);
-    const boundaryReleased = first === null ? null : new Uint8Array(count);
+    const boundaryReleased: Uint8Array<ArrayBuffer> | null =
+      first === null ? null : new Uint8Array(count);
     const skinTargets:
     | ((bones: IAutoMovieResolvedBones) => ISoftBodySkinTargets)
     | null =
@@ -471,6 +485,10 @@ export function prepareSoftBodyIntegrator(
     // advance.
     let checkpoint: ISoftBodyCheckpoint | undefined;
     let saved: boolean = false;
+    const buffers: Pick<
+      ISoftBodyCheckpoint,
+      "position" | "velocity" | "carried" | "inverseMass" | "free"
+    > = { position, velocity, carried, inverseMass, free };
 
     function advance(
     boundary: IAutoMovieSoftBodyBoundarySample | null,
@@ -480,32 +498,18 @@ export function prepareSoftBodyIntegrator(
     // A fixed-step checkpoint holds the integration state, as in MuJoCo's
     // mj_getState/mj_setState (da8449a12f4c, src/engine/engine_support.c).
       if (keepPrevious)
-        if (checkpoint === undefined)
-          checkpoint = {
-            position: position.slice(),
-            velocity: velocity.slice(),
-            carried: carried.slice(),
-            inverseMass: inverseMass.slice(),
-            free: free.slice(),
-            external: Array.from(external),
-            contacts,
-            tethered,
-          };
-        else {
-          checkpoint.position.set(position);
-          checkpoint.velocity.set(velocity);
-          checkpoint.carried.set(carried);
-          checkpoint.inverseMass.set(inverseMass);
-          checkpoint.free.set(free);
-          checkpoint.external.length = 0;
-          for (const particle of external) checkpoint.external.push(particle);
-          checkpoint.contacts = contacts;
-          checkpoint.tethered = tethered;
-        }
+        checkpoint = saveSoftBodyCheckpoint(
+          checkpoint,
+          buffers,
+          external,
+          contacts,
+          tethered,
+        );
       saved = keepPrevious;
       const index: number = ticks;
     // The step's moving anchors by particle, the first where one repeats.
-      const anchors = boundary === null ? null : boundaryAnchors!;
+      const anchors: (IAutoMovieSoftBodyResolvedAnchor | undefined)[] | null =
+        boundary === null ? null : boundaryAnchors!;
       let changed: boolean = false;
       if (boundary !== null && anchors !== null) {
         anchors.fill(undefined);
@@ -518,7 +522,7 @@ export function prepareSoftBodyIntegrator(
           carried[base + 2] = (anchor.position.z - position[base + 2]) / dt;
         }
         applySoftBodyResolvedAnchors(position, boundary.anchors);
-        const released = boundaryReleased!;
+        const released: Uint8Array<ArrayBuffer> = boundaryReleased!;
         released.fill(0);
         for (const particle of boundary.released ?? []) released[particle] = 1;
         for (const { particle, inverseMass: unheldMass } of movingMass) {
@@ -557,9 +561,9 @@ export function prepareSoftBodyIntegrator(
         ? null
         : skinTargets(softBodyBonesByIndex(boundary!.bones!));
       const gust: number = windAcceleration(index * dt);
-      const impulseX = (gravity.x + draught.x * gust) * dt;
-      const impulseY = (gravity.y + draught.y * gust) * dt;
-      const impulseZ = (gravity.z + draught.z * gust) * dt;
+      const impulseX: number = (gravity.x + draught.x * gust) * dt;
+      const impulseY: number = (gravity.y + draught.y * gust) * dt;
+      const impulseZ: number = (gravity.z + draught.z * gust) * dt;
       contacts = 0;
       applyAerodynamics?.(
         index * dt,
@@ -642,7 +646,13 @@ export function prepareSoftBodyIntegrator(
       capsules,
       reaction === null
         ? undefined
-        : (id, particle, dx, dy, dz): void => {
+        : (
+            id: string,
+            particle: number,
+            dx: number,
+            dy: number,
+            dz: number,
+          ): void => {
             const mass: number = domain.mass[particle];
             let entry: IAutoMovieSoftBodyObserver.ICapsuleImpulse | undefined =
               reaction.get(id);
@@ -656,7 +666,16 @@ export function prepareSoftBodyIntegrator(
           },
       spatial === null
         ? undefined
-        : (id, particle, dx, dy, dz, rx, ry, rz): void => {
+        : (
+            id: string,
+            particle: number,
+            dx: number,
+            dy: number,
+            dz: number,
+            rx: number,
+            ry: number,
+            rz: number,
+          ): void => {
             const mass: number = domain.mass[particle];
             const impulse: IAutoMovieVector3 = {
               x: -mass * (dx / dt),

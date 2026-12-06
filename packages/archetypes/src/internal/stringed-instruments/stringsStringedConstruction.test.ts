@@ -1,6 +1,6 @@
 import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import type { AutoMovieArchetypeInstrument } from "../../music/AutoMovieArchetypeInstrument";
@@ -30,7 +30,7 @@ describe("stringsStringedConstruction", (): void => {
   test("spreads the strings evenly across their span at each end, string1 on the -Z edge", (): void => {
     const strings = strung(4, 0.0165, 0.0345);
     for (let k: number = 1; k <= 4; ++k) {
-      const at = strings.affordance(`string${k}` as const).frame.translation;
+      const at = strings.affordance(`string${k}`).frame.translation;
       const share: number = (k - 1) / 3 - 0.5;
       near(at.z, (share * 0.0165 + share * 0.0345) / 2, `string${k} across`);
       near(at.x, (NUT.x + BRIDGE.x) / 2, `string${k} middle`);
@@ -45,7 +45,7 @@ describe("stringsStringedConstruction", (): void => {
       const share: number = (k - 1) / 5 - 0.5;
       const from = AutoMovieEngineVector3.create(NUT.x, NUT.y, share * 0.043);
       const to = AutoMovieEngineVector3.create(BRIDGE.x, BRIDGE.y, share * 0.054);
-      const string = strings.affordance(`string${k}` as const);
+      const string = strings.affordance(`string${k}`);
       assert.equal(string.kind, "bar");
       near(string.length,AutoMovieEngineVector3.distance(from, to), `string${k} length`);
       const along = AutoMovieEngineQuaternion.rotateVector(string.frame.rotation, AutoMovieEngineVector3.create(1, 0, 0));

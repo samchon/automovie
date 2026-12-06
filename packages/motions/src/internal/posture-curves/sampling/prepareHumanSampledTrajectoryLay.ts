@@ -1,24 +1,17 @@
 import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
 
-import type {
-  HumanSampledTrajectoryClockBands as Clock,
-} from "./HumanSampledTrajectoryClockBands";
-import type {
-  IPrepareHumanAdaptiveKnotsKnots,
-} from "../IPrepareHumanAdaptiveKnotsKnots";
-import type {
-  IPrepareHumanSampledTrajectoryKnot,
-} from "../IPrepareHumanSampledTrajectoryKnot";
-import type {
-  IPrepareHumanSampledTrajectoryProps,
-} from "./IPrepareHumanSampledTrajectoryProps";
+import type { HumanSampledTrajectorySpans } from "./HumanSampledTrajectorySpans";
+import type { IPrepareHumanAdaptiveKnotsKnots } from "../IPrepareHumanAdaptiveKnotsKnots";
+import type { IPrepareHumanSampledTrajectoryKnot } from "../IPrepareHumanSampledTrajectoryKnot";
+import type { IPrepareHumanSampledTrajectoryProps } from "./IPrepareHumanSampledTrajectoryProps";
 import { humanSampledKnotLimit } from "./humanSampledKnotLimit";
 import { joinHumanSampledKnots } from "../joinHumanSampledKnots";
 import { prepareHumanAdaptiveKnots } from "../prepareHumanAdaptiveKnots";
+import type { IPrepareHumanSampledTrajectoryLayPiece as IPiece } from "./IPrepareHumanSampledTrajectoryLayPiece";
 
-function lay(
+export function prepareHumanSampledTrajectoryLay(
   props: IPrepareHumanSampledTrajectoryProps,
-  clock: Clock,
+  clock: HumanSampledTrajectorySpans,
   fixed?: readonly (readonly (readonly number[])[])[],
 ): (t: number) => number[] {
   const { start, end }: IPrepareHumanSampledTrajectoryProps = props;
@@ -49,7 +42,7 @@ function lay(
               maxKnots: humanSampledKnotLimit(b - a, props.step),
             });
           previous = placed.values.at(-1)!;
-          const stretch = placed.times.map(
+          const stretch: IPrepareHumanSampledTrajectoryKnot[] = placed.times.map(
             (time: number, k: number): IPrepareHumanSampledTrajectoryKnot => ({
               time,
               position: placed.values[k]!,
@@ -62,7 +55,7 @@ function lay(
   });
   const last: IPiece = pieces[pieces.length - 1]!;
   // A break belongs to the piece it starts, whose first knot is the value there.
-  const find = AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+  const find: (t: number) => number = AutoMovieEngineKeyframeSearch.prepareFirstAfter(
     pieces.length,
     (index: number): number => pieces[index]!.end,
   );
@@ -70,21 +63,4 @@ function lay(
     const within: number = Math.min(end, Math.max(start, t));
     return (pieces[find(within)] ?? last).trajectory(within);
   };
-}
-
-export { lay as prepareHumanSampledTrajectoryLay };
-
-/**
- * One piece of a sampled trajectory, between two of its breaks.
- */
-interface IPiece {
-  /**
-   * The second the piece ends at.
-   */
-  end: number;
-
-  /**
-   * Its trajectory through all its knots.
-   */
-  trajectory: (t: number) => number[];
 }

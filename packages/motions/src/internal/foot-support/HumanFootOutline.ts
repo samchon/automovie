@@ -1,20 +1,7 @@
-import {
-  AutoMovieEngineHumanoidSurfaceRays,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineMath,
-  AutoMovieEnginePhysics,
-  AutoMovieEngineVector3,
-  type AutoMovieEnginePhysicsGjkTypes,
-} from "@automovie/engine";
-import type {
-  AutoMovieHumanSide,
-  IAutoMovieHumanoidSurfaces,
-  IAutoMovieMotionHumanBody,
-  IAutoMoviePhysicalSegment,
-  IAutoMoviePhysicalShape,
-  IAutoMovieRigidTransform,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import { AutoMovieEngineHumanoidSurfaceRays, AutoMovieEngineKinematics, AutoMovieEngineMath } from "@automovie/engine";
+import type { AutoMovieHumanSide, IAutoMovieHumanoidSurfaces, IAutoMovieMotionHumanBody, IAutoMoviePhysicalSegment, IAutoMoviePhysicalShape, IAutoMovieVector3 } from "@automovie/interface";
+import type { OfReadSide } from "./OfReadSide";
+import { shapePoints } from "./shapePoints";
 
 /**
  * A foot's outline on its sole: the corners of the outline of the foot's
@@ -74,58 +61,4 @@ export function HumanFootOutline(
       );
   }
   return out;
-}
-
-/** A side as it is spelled at the end of a socket's name, as in `heelLeft`. */
-type OfReadSide = "Left" | "Right";
-
-/**
- * The horizontal directions a round collider's outline is read along, every
- * 22.5 degrees.
- */
-const ROUND_DIRECTIONS: readonly IAutoMovieVector3[] = Array.from(
-  { length: 16 },
-  (_: unknown, k: number): IAutoMovieVector3 => ({
-    x: Math.cos((k * Math.PI) / 8),
-    y: 0,
-    z: Math.sin((k * Math.PI) / 8),
-  }),
-);
-
-/**
- * Points on a collider placed by its segment's neutral pose, world metres: a
- * hull's vertices, a box's corners, and the horizontal circles of a sphere or a
- * capsule's two end spheres.
- */
-function shapePoints(
-  pose: IAutoMovieRigidTransform,
-  shape: IAutoMoviePhysicalShape,
-): readonly IAutoMovieVector3[] {
-  const solid: AutoMovieEnginePhysicsGjkTypes.ISolid =
-    AutoMovieEnginePhysics.preparePhysicalShapeGjkSolid(shape)(pose);
-  if (shape.kind === "box" || shape.kind === "hull") return solid.points;
-
-  const first: IAutoMovieVector3 = solid.points[0]!;
-  return shape.kind === "sphere"
-    ? circlePoints(first, solid.radius)
-    : [
-        ...circlePoints(solid.points[1]!, solid.radius),
-        ...circlePoints(first, solid.radius),
-      ];
-}
-
-/**
- * A sphere's horizontal circle through its middle, read along
- * `ROUND_DIRECTIONS`, world metres.
- */
-function circlePoints(
-  middle: IAutoMovieVector3,
-  radius: number,
-): IAutoMovieVector3[] {
-  return ROUND_DIRECTIONS.map((axis: IAutoMovieVector3): IAutoMovieVector3 =>
-    AutoMovieEngineVector3.add(
-      middle,
-      AutoMovieEngineVector3.scale(axis, radius),
-    ),
-  );
 }

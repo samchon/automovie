@@ -3,9 +3,10 @@ import { HANDSHAKE_OFFER_EXTENDED } from "./HANDSHAKE_OFFER_EXTENDED";
 /**
  * How far a palm lies from its shoulder with the elbow flexed
  * EXTENDED, the farthest the pump may take it.
- * Parameter upper: The upper arm, metres.
- * Parameter lower: The forearm to the palm, metres.
- * Returns: Metres.
+ *
+ * @param upper The upper arm, metres.
+ * @param lower The forearm to the palm, metres.
+ * @returns Metres.
  */
 export function readHandshakeReach(upper: number, lower: number): number {
   return Math.sqrt(

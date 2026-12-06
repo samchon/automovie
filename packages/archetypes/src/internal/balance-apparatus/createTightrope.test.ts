@@ -1,5 +1,5 @@
-import { archetypeExtent } from "../../../../../test/src/support/archetypes/archetypeExtent";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { archetypeExtent } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeExtent";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import { createTightrope } from "./createTightrope";
 
@@ -19,7 +19,7 @@ describe("createTightrope", (): void => {
 
   test("stands a post on the floor at each end, just outside the wire and above it", (): void => {
     const rope = createTightrope({ span: 10, height: 1.5 }, 2);
-    for (const [part, sign] of [["post-left", 1], ["post-right", -1]] as const) {
+    for (const [part, sign] of [["post-left", 1], ["post-right", -1]] satisfies [string, number][]) {
       near(archetypeExtent(rope, "y", [part]).low, 0, `${part} on the floor`);
       assert(archetypeExtent(rope, "y", [part]).high > 1.5, `${part} above the wire`);
       const x = archetypeExtent(rope, "x", [part]);

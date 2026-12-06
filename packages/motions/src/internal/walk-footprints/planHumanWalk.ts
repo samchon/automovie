@@ -1,32 +1,23 @@
-import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineGravity,
-  AutoMovieEngineMath,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
-import type {
-  AutoMovieHumanSide,
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanEntryState,
-  IAutoMovieMotionHumanGait,
-  IAutoMovieMotionHumanMeasureFailure,
-  IAutoMovieMotionHumanStep,
-  IAutoMovieVector3,
-} from "@automovie/interface";
-
+import { AutoMovieEngineBoneIndex, AutoMovieEngineGravity, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import type { AutoMovieHumanSide, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanMeasureFailure, IAutoMovieMotionHumanStep, IAutoMovieVector3 } from "@automovie/interface";
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
-import { humanPostureHeadingAngles } from "../body-kinematics/humanPostureHeadingAngles";
 import type { IHumanWalkPlan } from "./IHumanWalkPlan";
-import type { IHumanWalkPrint } from "./IHumanWalkPrint";
 import type { IHumanWalkStep } from "./IHumanWalkStep";
 import type { IPlannedWalk } from "./IPlannedWalk";
-import { STAND_TOE_OUT } from "../foot-support/STAND_TOE_OUT";
-import { WALK_REACH_TWIST } from "../locomotion/WALK_REACH_TWIST";
-import { WalkPath } from "./WalkPath";
+import { prepareWalkPath } from "./prepareWalkPath";
+import type { IWalkPath } from "./IWalkPath";
 import { prepareHumanWalkGround } from "../walking-terrain/prepareHumanWalkGround";
-import { prepareWalkHeadingClosing } from "./prepareWalkHeadingClosing";
+import { prepareFacing } from "./plan-human-walk/prepareFacing";
+import { turnCenter } from "./plan-human-walk/turnCenter";
+import { ankleMiddle } from "./plan-human-walk/ankleMiddle";
+import { prepareWay } from "./plan-human-walk/prepareWay";
+import { prepareAnkleAt } from "./plan-human-walk/prepareAnkleAt";
+import { entered } from "./plan-human-walk/entered";
+import { prepareTrailing } from "./plan-human-walk/prepareTrailing";
+import { SWING } from "./plan-human-walk/SWING";
+import { FROUDE } from "./plan-human-walk/FROUDE";
+import { FASTEST } from "./plan-human-walk/FASTEST";
+import { LONGEST } from "./plan-human-walk/LONGEST";
 
 /**
  * Plans whole footfalls along a floor path and ends with the feet side by side.
@@ -56,7 +47,7 @@ export function planHumanWalk(
               : FROUDE.normal) * weight,
         );
   const fastest: number = Math.sqrt(FASTEST * weight);
-  if (!(speed > 0 && speed <= fastest))
+  if (speed <= 0 || speed > fastest)
     return {
       success: false,
       kind: "parameter",
@@ -86,7 +77,7 @@ export function planHumanWalk(
   const terrain: IHumanWalkPlan["ground"] = ground === undefined
     ? undefined
     : { entry: ground.height(floor), height: ground.height };
-  const path: WalkPath = new WalkPath([floor, ...(props.path ?? [floor])]);
+  const path: IWalkPath = prepareWalkPath([floor, ...(props.path ?? [floor])]);
   const count: number =
     path.length === 0
       ? 2 * (props.cycles ?? 1)
@@ -186,203 +177,3 @@ export function planHumanWalk(
     },
   };
 }
-
-/**
- * A travelling turn advances over the final swings as in `walkSteps`: split
- * it into equal shares within the hip twist that a step can carry after
- * toe-out. Both closing prints face the arrival. At heel strike the pelvis
- * takes the turn share midway between the two feet that are bearing.
- */
-function prepareFacing(
-  way: (along: number) => number,
-  face: number | undefined,
-  length: number,
-  count: number,
-  inPlace: boolean,
-): (along: number, footfall: number) => number {
-  if (face === undefined) return way;
-  if (inPlace) return (): number => face;
-  const approach: number = way(length);
-  const turn: number = AutoMovieEngineMath.wrapDegrees(face - approach);
-  const closing: number = prepareWalkHeadingClosing(
-    WALK_REACH_TWIST - STAND_TOE_OUT,
-  )(turn);
-  const before: number = count - 1 - closing;
-  return (along: number, footfall: number): number => {
-    if (footfall >= count - 1) return face;
-    const yaw: number = way(along);
-    if (footfall <= before) return yaw;
-    const from: number = AutoMovieEngineMath.wrapDegrees(yaw - approach);
-    const share: number = (footfall - before) / closing;
-    return approach + from + share * (turn - from);
-  };
-}
-
-/**
- * A direct turn at the entered site keeps its feet centered where they stood.
- * The rig's root and the standing ankles can have different floor origins.
- * Either can identify the site, and the path still owns root place and timing.
- */
-function turnCenter(
-  context: IAutoMovieMotionHumanActionContext,
-  props: IAutoMovieMotionHumanStep.IMeasureLocomote,
-  path: WalkPath,
-): IAutoMovieVector3 | undefined {
-  const { face, facing }: IAutoMovieMotionHumanStep.IMeasureLocomote = props;
-  if (face === undefined || (facing !== undefined && facing !== "path"))
-    return undefined;
-  const { left, right }: IAutoMovieMotionHumanEntryState["feet"] =
-    context.entry.feet;
-  const center: IAutoMovieVector3 = ankleMiddle(left.ankle, right.ankle);
-  if (path.length === 0) return center;
-  if (props.path?.length !== 1) return undefined;
-  const to: IAutoMovieVector3 = props.path[0]!;
-  const site: number = AutoMovieEngineFilmTolerance.SITE;
-  return path.length <= site ||
-    Math.hypot(to.x - center.x, to.z - center.z) <= site
-    ? center
-    : undefined;
-}
-
-/** The midpoint of a pair of ankles projected onto the floor. */
-function ankleMiddle(
-  left: IAutoMovieVector3,
-  right: IAutoMovieVector3,
-): IAutoMovieVector3 {
-  return { x: (left.x + right.x) / 2, y: 0, z: (left.z + right.z) / 2 };
-}
-
-/**
- * The body's heading at a distance along the path, before its arrival.
- */
-function prepareWay(
-  context: IAutoMovieMotionHumanActionContext,
-  facing: IAutoMovieMotionHumanStep.IMeasureLocomote["facing"],
-  path: WalkPath,
-  step: number,
-): (along: number) => number {
-  if (typeof facing === "object" && facing.type === "yaw") {
-    const { yaw } = facing;
-    return (): number => yaw;
-  }
-  if (typeof facing === "object" && facing.type === "world") {
-    const { position } = facing.transform;
-    return (along: number): number => {
-      const toward: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-        position,
-        path.at(along),
-      );
-      return (Math.atan2(toward.x, toward.z) * 180) / Math.PI;
-    };
-  }
-  if (path.length === 0) {
-    const { yaw } = context.entry.posture;
-    return (): number => yaw;
-  }
-  return path.prepareHeading(step / 2);
-}
-
-/**
- * A foot's ankle at a site facing `yaw`. A closing pair is laid across the
- * floor stop, using the rest ankle midpoint as its local origin.
- */
-function prepareAnkleAt(
-  context: IAutoMovieMotionHumanActionContext,
-  side: AutoMovieHumanSide,
-  restCenter: IAutoMovieVector3,
-): (
-  point: IAutoMovieVector3,
-  yaw: number,
-  centered: boolean,
-) => IAutoMovieVector3 {
-  const rest: IAutoMovieVector3 =
-    context.body.rest[
-      side === "left"
-        ? AutoMovieEngineBoneIndex.leftFoot
-        : AutoMovieEngineBoneIndex.rightFoot
-    ]!;
-  const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-    rest,
-    restCenter,
-  );
-  return (point, yaw, centered) =>
-    AutoMovieEngineVector3.add(
-      point,
-      AutoMovieEngineQuaternion.rotateVector(
-        humanPostureHeading({ yaw, pitch: 0, roll: 0 }),
-        centered ? offset : rest,
-      ),
-    );
-}
-
-/**
- * The stance a foot enters in.
- */
-function entered(
-  context: IAutoMovieMotionHumanActionContext,
-  side: AutoMovieHumanSide,
-  ground: boolean,
-): IHumanWalkPrint {
-  const foot: IAutoMovieMotionHumanEntryState.IFoot =
-    side === "left" ? context.entry.feet.left : context.entry.feet.right;
-  return {
-    side,
-    ankle: foot.ankle,
-    yaw: humanPostureHeadingAngles(foot.rotation).yaw,
-    ...(ground ? { rotation: foot.rotation } : {}),
-  };
-}
-
-/**
- * The foot that leads off: the one in the air, else the one farther back along
- * the way, the right when they stand level.
- */
-function prepareTrailing(
-  context: IAutoMovieMotionHumanActionContext,
-): (yaw: number) => AutoMovieHumanSide {
-  const feet: IAutoMovieMotionHumanEntryState["feet"] = context.entry.feet;
-  if (!feet.left.planted) return (): AutoMovieHumanSide => "left";
-  if (!feet.right.planted) return (): AutoMovieHumanSide => "right";
-  const apart: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-    feet.right.ankle,
-    feet.left.ankle,
-  );
-  return (yaw: number): AutoMovieHumanSide => {
-    const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      humanPostureHeading({ yaw, pitch: 0, roll: 0 }),
-      { x: 0, y: 0, z: 1 },
-    );
-    return AutoMovieEngineVector3.dot(apart, forward) > 0 ? "left" : "right";
-  };
-}
-
-/**
- * A swing's share of a step's period: 40 % of the stride's two (Perry and
- * Burnfield).
- */
-const SWING: number = 0.8;
-
-/**
- * Each pace's Froude number: the metabolic minimum of ordinary limbs (PMID
- * 21653821) and the slow and fast outdoor paces of healthy adults, 0.82 and
- * 1.72 m/s at the reference hip of 0.93 m (Murtagh et al. 2021, Sports Med
- * 51:125).
- */
-const FROUDE: Readonly<Record<IAutoMovieMotionHumanGait.WalkPace, number>> = {
-  slow: (0.82 * 0.82) / (AutoMovieEngineGravity.STANDARD * 0.93),
-  normal: 0.25,
-  fast: (1.72 * 1.72) / (AutoMovieEngineGravity.STANDARD * 0.93),
-};
-
-/**
- * The Froude number past which a walk becomes a run (Alexander 1984).
- */
-const FASTEST: number = 0.5;
-
-/**
- * The longest step, hip heights: the trailing thigh at the hip's 30 degrees of
- * extension less a 2 degree margin, the leading one at its 20 degrees of
- * flexion at contact (Perry and Burnfield).
- */
-const LONGEST: number =
-  Math.sin((28 * Math.PI) / 180) + Math.sin((20 * Math.PI) / 180);

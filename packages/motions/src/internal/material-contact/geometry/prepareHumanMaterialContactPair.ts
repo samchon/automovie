@@ -1,24 +1,12 @@
-import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEnginePhysics,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-  type AutoMovieEnginePhysicsGjkTypes,
-} from "@automovie/engine";
-import type {
-  AutoMovieHumanoidBone,
-  IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanColliders,
-  IAutoMovieMotionHumanContactWindow,
-  IAutoMoviePhysicalShapeNearest,
-  IAutoMovieResolvedBone,
-  IAutoMovieResolvedBones,
-  IAutoMovieRigidTransform,
-  IAutoMovieVector3,
-} from "@automovie/interface";
-
+import { AutoMovieEngineBoneIndex, AutoMovieEnginePhysics, AutoMovieEngineQuaternion, AutoMovieEngineVector3, type AutoMovieEnginePhysicsGjkTypes } from "@automovie/engine";
+import type { AutoMovieHumanoidBone, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanColliders, IAutoMovieMotionHumanContactWindow, IAutoMoviePhysicalShapeNearest, IAutoMovieResolvedBone, IAutoMovieResolvedBones, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
 import type { IHumanMaterialContactPair } from "./IHumanMaterialContactPair";
 import { prepareHumanColliderPlacementPlace } from "../../collider-placement/prepareHumanColliderPlacementPlace";
+import type { IMaterialPairDistance } from "./IMaterialPairDistance";
+import type { IMaterialPairShape } from "./IMaterialPairShape";
+import type { IMaterialPairShapeOf } from "./IMaterialPairShapeOf";
+import { isMaterialPairSupported } from "./isMaterialPairSupported";
+import { prepareMaterialPairShape } from "./prepareMaterialPairShape";
 
 /**
  * Bind two body exteriors. Read the nearest actual solids from their
@@ -53,19 +41,19 @@ export function prepareHumanMaterialContactPair(
       (segment: IAutoMovieMotionHumanColliders.ISegment): boolean =>
         segment.bone === other,
     );
-  const ownShapes: IShape[][] = ownSegments.map(({ shapes }) =>
-    shapes.map(prepareShape),
+  const ownShapes: IMaterialPairShape[][] = ownSegments.map(({ shapes }) =>
+    shapes.map(prepareMaterialPairShape),
   );
-  const otherShapes: IShape[][] = otherSegments.map(({ shapes }) =>
-    shapes.map(prepareShape),
+  const otherShapes: IMaterialPairShape[][] = otherSegments.map(({ shapes }) =>
+    shapes.map(prepareMaterialPairShape),
   );
   const first = prepareHumanColliderPlacementPlace(
     ownSegments,
     (segment, at: number) => ({
       shapes: ownShapes[at]!,
       distances: otherSegments.map((other) =>
-        segment.shapes.map((shape: IShapeOf) =>
-          other.shapes.map((target: IShapeOf): IDistance =>
+        segment.shapes.map((shape: IMaterialPairShapeOf) =>
+          other.shapes.map((target: IMaterialPairShapeOf): IMaterialPairDistance =>
             AutoMovieEnginePhysics.preparePhysicalShapePairDistance(
               shape,
               target,
@@ -94,15 +82,15 @@ export function prepareHumanMaterialContactPair(
       for (const y of theirs)
         for (const [p, ours] of x.prepared.shapes.entries())
           for (const [q, target] of y.prepared.shapes.entries()) {
-            const distance: IDistance =
+            const distance: IMaterialPairDistance =
               x.prepared.distances[y.prepared.at]![p]![q]!;
             const gap: number = distance(x.pose, y.pose);
             if (Math.abs(gap) > tolerance || Math.abs(gap) >= best) continue;
-            const ax: AutoMovieEnginePhysicsGjkTypes.Support = supported(
+            const ax: AutoMovieEnginePhysicsGjkTypes.Support = isMaterialPairSupported(
               ours,
               x.pose,
             );
-            const by: AutoMovieEnginePhysicsGjkTypes.Support = supported(
+            const by: AutoMovieEnginePhysicsGjkTypes.Support = isMaterialPairSupported(
               target,
               y.pose,
             );
@@ -135,13 +123,13 @@ export function prepareHumanMaterialContactPair(
             function contact(
               point: IAutoMovieVector3,
               normal: IAutoMovieVector3,
-              supported: AutoMovieHumanoidBone,
+              isMaterialPairSupported: AutoMovieHumanoidBone,
               receiving: IAutoMovieResolvedBone,
             ): IAutoMovieMotionHumanContactWindow.IMaterial {
         const inverse: IAutoMovieRigidTransform["rotation"] =
                 AutoMovieEngineQuaternion.inverse(receiving.worldRotation);
         return {
-          bone: supported,
+          bone: isMaterialPairSupported,
           point: AutoMovieEngineQuaternion.rotateVector(
             inverse,
             AutoMovieEngineVector3.subtract(point, receiving.worldPosition),
@@ -164,42 +152,3 @@ export function prepareHumanMaterialContactPair(
     return pair;
   };
 }
-
-/**
- * A shape's support and nearest-point readers.
- */
-function prepareShape(shape: IShapeOf): IShape {
-  return {
-    support: AutoMovieEnginePhysics.preparePhysicalShapeSupport(shape),
-    nearest: AutoMovieEnginePhysics.preparePhysicalShapeNearest(shape),
-  };
-}
-
-/**
- * A shape's support mapping at a pose.
- */
-function supported(
-  shape: IShape,
-  pose: IAutoMovieRigidTransform,
-): AutoMovieEnginePhysicsGjkTypes.Support {
-  return (direction: IAutoMovieVector3): IAutoMovieVector3 =>
-    shape.support(pose, direction);
-}
-
-/**
- * A shape's prepared readers.
- */
-interface IShape {
-  support: ReturnType<
-    typeof AutoMovieEnginePhysics.preparePhysicalShapeSupport
-  >;
-  nearest: ReturnType<
-    typeof AutoMovieEnginePhysics.preparePhysicalShapeNearest
-  >;
-}
-
-type IShapeOf = IAutoMovieMotionHumanColliders.ISegment["shapes"][number];
-
-type IDistance = ReturnType<
-  typeof AutoMovieEnginePhysics.preparePhysicalShapePairDistance
->;

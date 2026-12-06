@@ -1,25 +1,27 @@
-import type {
-  IAutoMovieQuaternion,
-  IAutoMovieVector3,
-} from "@automovie/interface";
-
-import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
-import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 import type { AutoMovieEngineXpbdBody } from "../../physics/AutoMovieEngineXpbdBody";
-import { AutoMovieEngineXpbdMath } from "../../physics/AutoMovieEngineXpbdMath";
 import type { AutoMovieEngineXpbdWorld } from "../../physics/AutoMovieEngineXpbdWorld";
 import { readXpbdWorldArm } from "../xpbd-world/readXpbdWorldArm";
 import type { IAutoMovieXpbdContactRow } from "./IAutoMovieXpbdContactRow";
 import { prepareCorrectXpbdContactRow } from "./prepareCorrectXpbdContactRow";
 import { preparePairXpbdContactRow } from "./preparePairXpbdContactRow";
-import { ZERO } from "../vectors/vector3/ZERO";
+import { add as addVector3 } from "../vectors/vector3/add";
+import { addScaled as addScaledVector3 } from "../vectors/vector3/addScaled";
+import { dot as dotVector3 } from "../vectors/vector3/dot";
+import { length as lengthVector3 } from "../vectors/vector3/length";
+import { mean as meanVector3 } from "../vectors/vector3/mean";
+import { scale as scaleVector3 } from "../vectors/vector3/scale";
+import { subtract as subtractVector3 } from "../vectors/vector3/subtract";
+import { applyXpbdPositionPair } from "../xpbd-dynamics/applyXpbdPositionPair";
+import { previousSolveXpbdContactPositions } from "./previousSolveXpbdContactPositions";
+import { twistSolveXpbdContactPositions } from "./twistSolveXpbdContactPositions";
 
 /**
  * One position pass over the contacts.
- * Parameter h: The substep, seconds.
- * Parameter allowed: The depth left uncorrected, metres.
- * Parameter frequency: The contact spring's natural frequency, hertz.
- * Returns: One pass over the step's contacts, sensors skipped, with the
+ * @param h The substep, seconds.
+ * @param allowed The depth left uncorrected, metres.
+ * @param frequency The contact spring's natural frequency, hertz.
+ * @returns One pass over the step's contacts, sensors skipped, with the
  * pass's articulated response (`prepareRespondXpbdArticulation`): a jointed
  * body's correction moves its whole tree along its joints' free axes; each
  * body alone when absent.
@@ -47,16 +49,16 @@ export function prepareSolveXpbdContactPositions(
           second,
           contact.localB,
         );
-        const depth: number = -AutoMovieEngineVector3.dot(
-          AutoMovieEngineVector3.subtract(
-            AutoMovieEngineVector3.add(second.center, armB),
-            AutoMovieEngineVector3.add(first.center, armA),
+        const depth: number = -dotVector3(
+          subtractVector3(
+            addVector3(second.center, armB),
+            addVector3(first.center, armA),
           ),
           contact.normal,
         );
         contact.separation = -depth;
         if (depth <= allowed && contact.normalLambda <= 0) continue;
-        const away: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+        const away: IAutoMovieVector3 = scaleVector3(
           contact.normal,
           -1,
         );
@@ -85,13 +87,13 @@ export function prepareSolveXpbdContactPositions(
       if (pressed <= 0) continue;
       const first: AutoMovieEngineXpbdBody = head.a.body;
       const second: AutoMovieEngineXpbdBody = head.b.body;
-      const localA: IAutoMovieVector3 = AutoMovieEngineVector3.mean(
+      const localA: IAutoMovieVector3 = meanVector3(
         patch.map(
           (contact: AutoMovieEngineXpbdWorld.IContact): IAutoMovieVector3 =>
             contact.localA,
         ),
       );
-      const localB: IAutoMovieVector3 = AutoMovieEngineVector3.mean(
+      const localB: IAutoMovieVector3 = meanVector3(
         patch.map(
           (contact: AutoMovieEngineXpbdWorld.IContact): IAutoMovieVector3 =>
             contact.localB,
@@ -106,24 +108,24 @@ export function prepareSolveXpbdContactPositions(
         localB,
       );
 
-      const slip: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-        AutoMovieEngineVector3.subtract(
-          AutoMovieEngineVector3.add(first.center, armA),
-          previous(first, localA),
+      const slip: IAutoMovieVector3 = subtractVector3(
+        subtractVector3(
+          addVector3(first.center, armA),
+          previousSolveXpbdContactPositions(first, localA),
         ),
-        AutoMovieEngineVector3.subtract(
-          AutoMovieEngineVector3.add(second.center, armB),
-          previous(second, localB),
+        subtractVector3(
+          addVector3(second.center, armB),
+          previousSolveXpbdContactPositions(second, localB),
         ),
       );
-      const tangent: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      const tangent: IAutoMovieVector3 = subtractVector3(
         slip,
-        AutoMovieEngineVector3.scale(
+        scaleVector3(
           head.normal,
-          AutoMovieEngineVector3.dot(slip, head.normal),
+          dotVector3(slip, head.normal),
         ),
       );
-      const length: number = AutoMovieEngineVector3.length(tangent);
+      const length: number = lengthVector3(tangent);
       if (length > 0) {
         const back: IAutoMovieVector3 = {
           x: -tangent.x / length,
@@ -142,33 +144,33 @@ export function prepareSolveXpbdContactPositions(
         for (;;) {
           const along: IAutoMovieXpbdContactRow = read();
           if (along.weight <= 0) break;
-          const wanted: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+          const wanted: IAutoMovieVector3 = addVector3(
             head.tangentLambda,
-            AutoMovieEngineVector3.scale(back, length / along.weight),
+            scaleVector3(back, length / along.weight),
           );
-          const size: number = AutoMovieEngineVector3.length(wanted);
+          const size: number = lengthVector3(wanted);
           const next: IAutoMovieVector3 =
             size > bound
-              ? AutoMovieEngineVector3.scale(wanted, bound / size)
+              ? scaleVector3(wanted, bound / size)
               : wanted;
-          const step: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+          const step: IAutoMovieVector3 = subtractVector3(
             next,
             head.tangentLambda,
           );
           // The step along the slip moves the pair as the slip's own row; a
           // part of it off the slip (the cone's projection keeps it along
           // `back` here) moves them rigidly, as before.
-          const amount: number = AutoMovieEngineVector3.dot(step, back);
+          const amount: number = dotVector3(step, back);
           if (along.limit(amount)) continue;
           head.tangentLambda = next;
           along.apply(amount);
-          const rest: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
+          const rest: IAutoMovieVector3 = addScaledVector3(
             step,
             back,
             -amount,
           );
-          if (AutoMovieEngineVector3.length(rest) > 0)
-            AutoMovieEngineXpbdMath.apply(first, second, rest, armA, armB);
+          if (lengthVector3(rest) > 0)
+            applyXpbdPositionPair(first, second, rest, armA, armB);
           break;
         }
       }
@@ -178,7 +180,7 @@ export function prepareSolveXpbdContactPositions(
       // multiplier stays inside the patch's Coulomb limit mu r sum(lambda_n),
       // a zero-compliance XPBD row as the patch friction is.
       if (head.twistRadius > 0)
-        twist(
+        twistSolveXpbdContactPositions(
           trees,
           head,
           armA,
@@ -186,175 +188,5 @@ export function prepareSolveXpbdContactPositions(
           head.friction * head.twistRadius * pressed,
         );
     }
-  };
-}
-
-/**
- * Where a body-frame offset was at the start of the step.
- */
-function previous(
-  body: AutoMovieEngineXpbdBody,
-  offset: IAutoMovieVector3,
-): IAutoMovieVector3 {
-  const rotation: IAutoMovieQuaternion = body.previousOrientation;
-  return AutoMovieEngineVector3.add(
-    body.previousCenter,
-    AutoMovieEngineQuaternion.rotateVector(rotation, offset),
-  );
-}
-
-/**
- * One static torsional friction correction of a patch: the pair's relative
- * turn about the normal since the substep's start, `theta`, is undone by the
- * multiplier change `dlambda = -theta / w` (Mueller et al. 2020, eq. 4 with
- * zero compliance), `w` the row's generalised inverse inertia about the
- * normal, while the accumulated multiplier stays within `bound`. A move
- * that would carry a joint axis onto a bound holds that axis and is solved
- * again, as the patch friction's is.
- */
-function twist(
-  trees: AutoMovieEngineXpbdWorld.IArticulationResponder | undefined,
-  head: AutoMovieEngineXpbdWorld.IContact,
-  armA: IAutoMovieVector3,
-  armB: IAutoMovieVector3,
-  bound: number,
-): void {
-  const first: AutoMovieEngineXpbdBody = head.a.body;
-  const second: AutoMovieEngineXpbdBody = head.b.body;
-  const turned: number = AutoMovieEngineVector3.dot(
-    head.normal,
-    AutoMovieEngineVector3.subtract(turn(first), turn(second)),
-  );
-  if (turned === 0) return;
-  const read: () => IAutoMovieXpbdContactRow = prepareTwistRow(
-    trees,
-    first,
-    second,
-    head.normal,
-    armA,
-    armB,
-  );
-  for (;;) {
-    const row: IAutoMovieXpbdContactRow = read();
-    if (row.weight <= 0) return;
-    const next: number = Math.min(
-      bound,
-      Math.max(-bound, head.twistLambda - turned / row.weight),
-    );
-    const amount: number = next - head.twistLambda;
-    if (row.limit(amount)) continue;
-    head.twistLambda = next;
-    row.apply(amount);
-    return;
-  }
-}
-
-/**
- * A body's turn since the substep's start as a rotation vector, `2 vec(q
- * q_prev^-1)` on the shorter arc, the rotation its derived angular velocity
- * carries (`AutoMovieEngineXpbdIntegration.derive`), radians.
- */
-function turn(body: AutoMovieEngineXpbdBody): IAutoMovieVector3 {
-  const dq: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-    body.orientation,
-    AutoMovieEngineQuaternion.inverse(body.previousOrientation),
-  );
-  const sign: number = dq.w < 0 ? -2 : 2;
-  return { x: sign * dq.x, y: sign * dq.y, z: sign * dq.z };
-}
-
-/**
- * A patch's torsional row: a unit moment about the normal on the first body
- * and its opposite on the second. A jointed body takes it through its tree
- * as a couple, two opposite unit impulses half a metre either side of the
- * patch's centroid across the normal, whose spatial impulse is exactly that
- * moment (`respondXpbdArticulation`, which sums the impulses on one tree);
- * a body no tree answers for turns rigidly by `I^-1` of the moment. The row
- * is read at the trees' axes as they are held then.
- */
-function prepareTwistRow(
-  trees: AutoMovieEngineXpbdWorld.IArticulationResponder | undefined,
-  first: AutoMovieEngineXpbdBody,
-  second: AutoMovieEngineXpbdBody,
-  normal: IAutoMovieVector3,
-  armA: IAutoMovieVector3,
-  armB: IAutoMovieVector3,
-): () => IAutoMovieXpbdContactRow {
-  const seed: IAutoMovieVector3 =
-    Math.abs(normal.x) <= Math.abs(normal.y) &&
-    Math.abs(normal.x) <= Math.abs(normal.z)
-      ? { x: 1, y: 0, z: 0 }
-      : Math.abs(normal.y) <= Math.abs(normal.z)
-        ? { x: 0, y: 1, z: 0 }
-        : { x: 0, y: 0, z: 1 };
-  // (lever, push, normal) is right-handed, so the couple's moment is
-  // 2 (lever / 2) x push = normal.
-  const lever: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-    AutoMovieEngineVector3.cross(seed, normal),
-  );
-  const push: IAutoMovieVector3 = AutoMovieEngineVector3.cross(normal, lever);
-  function couple(
-    body: AutoMovieEngineXpbdBody,
-    arm: IAutoMovieVector3,
-    sign: number,
-  ): AutoMovieEngineXpbdWorld.IPointImpulse[] {
-    return [0.5, -0.5].map((side) => ({
-      body,
-      point: AutoMovieEngineVector3.add(
-        AutoMovieEngineVector3.add(body.center, arm),
-        AutoMovieEngineVector3.scale(lever, side),
-      ),
-      direction: AutoMovieEngineVector3.scale(push, sign * Math.sign(side)),
-    }));
-  }
-  const onFirst: readonly AutoMovieEngineXpbdWorld.IPointImpulse[] = couple(
-    first,
-    armA,
-    1,
-  );
-  const onSecond: readonly AutoMovieEngineXpbdWorld.IPointImpulse[] = couple(
-    second,
-    armB,
-    -1,
-  );
-  return () => {
-    const impulses: AutoMovieEngineXpbdWorld.IPointImpulse[] = [];
-    if (trees?.has(first) === true) impulses.push(...onFirst);
-    if (trees?.has(second) === true) impulses.push(...onSecond);
-    const response: AutoMovieEngineXpbdWorld.IPointResponse | null =
-      impulses.length === 0 ? null : trees!.respond(impulses);
-
-    // A body no tree answers for turns rigidly, as it does alone.
-    const rigidFirst: boolean = response === null || trees?.has(first) !== true;
-    const rigidSecond: boolean =
-      response === null || trees?.has(second) !== true;
-    return {
-      weight:
-        (response?.weight ?? 0) +
-        (rigidFirst ? AutoMovieEngineXpbdMath.weight(first, normal) : 0) +
-        (rigidSecond ? AutoMovieEngineXpbdMath.weight(second, normal) : 0),
-      limit: (scale: number): boolean => response?.limit(scale) === true,
-      apply: (scale: number): void => {
-        response?.apply(scale);
-        const moment: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-          normal,
-          scale,
-        );
-        if (rigidFirst)
-          AutoMovieEngineXpbdMath.displace(
-            first,
-            ZERO,
-            first.frozenInverseInertia(moment),
-          );
-        if (rigidSecond)
-          AutoMovieEngineXpbdMath.displace(
-            second,
-            ZERO,
-            second.frozenInverseInertia(
-              AutoMovieEngineVector3.scale(moment, -1),
-            ),
-          );
-      },
-    };
   };
 }

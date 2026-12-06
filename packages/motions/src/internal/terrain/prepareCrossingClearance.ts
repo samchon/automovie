@@ -1,20 +1,5 @@
 import { AutoMovieEnginePhysics } from "@automovie/engine";
-import type {
-  AutoMovieHumanoidBone,
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionPlan,
-  IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanColliders,
-  IAutoMovieMotionHumanContactWindow,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanPropReader,
-  IAutoMoviePhysicalShape,
-  IAutoMoviePhysicalShapeBounds,
-  IAutoMoviePose,
-  IAutoMovieRigidTransform,
-  IAutoMovieSkeletonPoseResolution,
-} from "@automovie/interface";
-
+import type { AutoMovieHumanoidBone, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanActionPlan, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanColliders, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanPropReader, IAutoMoviePhysicalShape, IAutoMoviePhysicalShapeBounds, IAutoMoviePose, IAutoMovieRigidTransform, IAutoMovieSkeletonPoseResolution } from "@automovie/interface";
 import { AutoMovieMotionHumanSignature } from "../../audit/AutoMovieMotionHumanSignature";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareFitHumanPlants } from "../foot-support/prepareFitHumanPlants";
@@ -23,6 +8,14 @@ import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHum
 import type { IOptions as ICrossingClearanceOptions } from "./crossing-clearance/IOptions";
 import { ROOM as CROSSING_CLEARANCE_DATA_ROOM } from "./crossing-clearance-data/ROOM";
 import { CONTACT as CROSSING_CLEARANCE_DATA_CONTACT } from "./crossing-clearance-data/CONTACT";
+import { overlap } from "./prepare-crossing-clearance/overlap";
+import { prepareBearing } from "./prepare-crossing-clearance/prepareBearing";
+import { first } from "./prepare-crossing-clearance/first";
+import type { IFixtureShape } from "./prepare-crossing-clearance/IFixtureShape";
+import type { IShape } from "./prepare-crossing-clearance/IShape";
+import type { IPair } from "./prepare-crossing-clearance/IPair";
+import type { IFixture } from "./prepare-crossing-clearance/IFixture";
+import type { ICollision } from "./prepare-crossing-clearance/ICollision";
 
 /**
  * Require the fully posed actor to clear named stationary shapes throughout a
@@ -107,14 +100,21 @@ export function prepareCrossingClearance(
           }),
         ),
     );
-  const resolve = prepareResolveHumanPosture(body);
-  const plant = prepareFitHumanPlants(body);
+  const resolve: ReturnType<typeof prepareResolveHumanPosture> = prepareResolveHumanPosture(body);
+  const plant: ReturnType<typeof prepareFitHumanPlants> = prepareFitHumanPlants(body);
   const room: number = options.allowance ?? CROSSING_CLEARANCE_DATA_ROOM;
   return (plan: IAutoMovieMotionHumanActionPlan): void => {
-    const barriers = fixtures.map((fixture: IFixture) => ({
-      fixture,
-      bearing: prepareBearing(plan.contacts, fixture.subject),
-    }));
+    const barriers: readonly {
+      fixture: IFixture;
+      bearing: ReturnType<typeof prepareBearing>;
+    }[] = fixtures.map(
+      (
+        fixture: IFixture,
+      ): { fixture: IFixture; bearing: ReturnType<typeof prepareBearing> } => ({
+        fixture,
+        bearing: prepareBearing(plan.contacts, fixture.subject),
+      }),
+    );
     function deepest(
       t: number,
       before: ICollision | undefined,
@@ -180,178 +180,4 @@ export function prepareCrossingClearance(
         fix: "change the approach, crossing clearance or staging of the supports",
       });
   };
-}
-
-/**
- * Whether two axis-aligned bounds overlap.
- */
-function overlap(
-  a: IAutoMoviePhysicalShapeBounds.IResult,
-  b: IAutoMoviePhysicalShapeBounds.IResult,
-): boolean {
-  return (
-    a.min.x <= b.max.x &&
-    a.max.x >= b.min.x &&
-    a.min.y <= b.max.y &&
-    a.max.y >= b.min.y &&
-    a.min.z <= b.max.z &&
-    a.max.z >= b.min.z
-  );
-}
-
-/**
- * The part of the body a hand or foot bone bears by; none for another bone.
- */
-function partOf(
-  bone: AutoMovieHumanoidBone,
-): IAutoMovieMotionHumanContactWindow["part"] | undefined {
-  const foot: boolean = bone.endsWith("Foot") || bone.endsWith("Toes");
-  const hand: boolean = /Hand$|Thumb|Index|Middle|Ring|Little/.test(bone);
-  if (!foot && !hand) return undefined;
-  return bone.startsWith("left")
-    ? foot
-      ? "leftFoot"
-      : "leftHand"
-    : foot
-      ? "rightFoot"
-      : "rightHand";
-}
-
-/**
- * Whether a hand or foot bone bears on the fixture at a ratio of the action. A
- * window that reaches the action's end holds its last instant.
- */
-function prepareBearing(
-  windows: readonly IAutoMovieMotionHumanContactWindow[],
-  subject: string,
-): (bone: AutoMovieHumanoidBone, ratio: number) => boolean {
-  const borne: IAutoMovieMotionHumanContactWindow[] = windows.filter(
-    ({ support }): boolean =>
-      support.kind === "prop" && support.subject === subject,
-  );
-  return (bone: AutoMovieHumanoidBone, ratio: number): boolean => {
-    const part: IAutoMovieMotionHumanContactWindow["part"] | undefined =
-      partOf(bone);
-    return (
-      part !== undefined &&
-      borne.some(
-        (window): boolean =>
-          window.part === part &&
-          window.start <= ratio &&
-          (ratio < window.end || window.end >= 1),
-      )
-    );
-  };
-}
-
-/**
- * Whether a value is the list's first of its kind.
- */
-function first<T>(value: T, at: number, list: readonly T[]): boolean {
-  return list.indexOf(value) === at;
-}
-
-/**
- * A fixture shape placed in the world with its bounds.
- */
-interface IFixtureShape {
-  /**
-   * The shape in the fixture's frame.
-   */
-  shape: IAutoMoviePhysicalShape;
-
-  /**
-   * Its world bounds.
-   */
-  bounds: IAutoMoviePhysicalShapeBounds.IResult;
-}
-
-/**
- * A body collider shape's prepared readers.
- */
-interface IShape {
-  /**
-   * Its world bounds at a pose.
-   */
-  bounds: (
-    pose: IAutoMovieRigidTransform,
-  ) => IAutoMoviePhysicalShapeBounds.IResult;
-
-  /**
-   * Its distance to each shape of each fixture, in the fixtures' order.
-   */
-  pairs: IPair[];
-}
-
-/**
- * One fixture shape against a body collider shape.
- */
-interface IPair {
-  /**
-   * The fixture's place in the fixtures.
-   */
-  place: number;
-
-  /**
-   * The fixture shape.
-   */
-  barrier: IFixtureShape;
-
-  /**
-   * The signed distance between the two at their poses.
-   */
-  gap: (
-    pose: IAutoMovieRigidTransform,
-    fixture: IAutoMovieRigidTransform,
-  ) => number;
-}
-
-/**
- * A named fixture placed at the action's start.
- */
-interface IFixture {
-  /**
-   * Its subject.
-   */
-  subject: string;
-
-  /**
-   * Its world frame.
-   */
-  pose: IAutoMovieRigidTransform;
-
-  /**
-   * Its shapes.
-   */
-  shapes: IFixtureShape[];
-}
-
-/**
- * The deepest entry of a body segment into a fixture beyond its allowance.
- */
-interface ICollision {
-  /**
-   * The entering bone.
-   */
-  bone: AutoMovieHumanoidBone;
-
-  /**
-   * The fixture entered.
-   */
-  subject: string;
-
-  /**
-   * When, seconds since the action's start.
-   */
-  time: number;
-
-  /**
-   * The signed distance, metres; negative inside.
-   */
-  gap: number;
-
-  /**
-   * The depth beyond the allowance, metres.
-   */
-  excess: number;
 }

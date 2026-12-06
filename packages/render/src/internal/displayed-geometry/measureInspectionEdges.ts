@@ -1,6 +1,6 @@
 import type { IAutoMovieMark } from "@automovie/interface";
 import * as THREE from "three";
-import { AutoMovieRenderInspectionKinds } from "../../scene/AutoMovieRenderInspectionKinds";
+import { INSPECTION_KINDS } from "../inspection-identity/INSPECTION_KINDS";
 import type { IAutoMovieRenderInspectionMeasured } from "../../scene/IAutoMovieRenderInspectionMeasured";
 import type { IMeasureInspectionEdgesProps } from "./IMeasureInspectionEdgesProps";
 
@@ -34,14 +34,24 @@ export function measureInspectionEdges(
   }
   const seen: Set<number> = new Set<number>();
   const ends: number[] = [];
-  for (let k: number = 0; k + 2 < count; k += 3)
-    for (const [a, b] of sides(at(k), at(k + 1), at(k + 2))) {
+  for (let k: number = 0; k + 2 < count; k += 3) {
+    // The triangle's three sides, each as its two welded corners.
+    const x: number = at(k);
+    const y: number = at(k + 1);
+    const z: number = at(k + 2);
+    const triangle: [number, number][] = [
+      [x, y],
+      [y, z],
+      [z, x],
+    ];
+    for (const [a, b] of triangle) {
       if (a === b) continue;
       const key: number = Math.min(a, b) * position.count + Math.max(a, b);
       if (seen.has(key)) continue;
       seen.add(key);
       ends.push(a, b);
     }
+  }
 
   const points: number[] = new Array<number>(ends.length * 3).fill(0);
   const marks: IAutoMovieMark[] = [];
@@ -49,8 +59,8 @@ export function measureInspectionEdges(
     marks.push({
       path: props.path === "" ? "edge" : `${props.path}/edge`,
       kind: "edge",
-      label: AutoMovieRenderInspectionKinds.edge!.label,
-      color: AutoMovieRenderInspectionKinds.edge!.color,
+      label: INSPECTION_KINDS.edge!.label,
+      color: INSPECTION_KINDS.edge!.color,
       shape: { type: "segments", points },
       flagged: false,
       anchor: props.path,
@@ -66,15 +76,4 @@ export function measureInspectionEdges(
   }
   refresh();
   return { anchor: mesh, marks, refresh };
-}
-
-/**
- * The three sides of one triangle, each as its two corner indices.
- */
-function sides(a: number, b: number, c: number): [number, number][] {
-  return [
-    [a, b],
-    [b, c],
-    [c, a],
-  ];
 }

@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import type { AutoMovieArchetypeMaterial } from "../../core/AutoMovieArchetypeMaterial";
 import { frictionMaterialArchetype } from "./frictionMaterialArchetype";
 
@@ -9,7 +9,7 @@ test("reads OpenStax Table 6.1's coefficients in either order of the pair", (): 
     ["concrete", "rubber", 1, 0.7],
     ["steel", "steel", 0.6, 0.3],
     ["ice", "steel", 0.04, 0.02],
-  ] as const) {
+  ] satisfies [AutoMovieArchetypeMaterial.Kind, AutoMovieArchetypeMaterial.Kind, number, number][]) {
     const row: AutoMovieArchetypeMaterial.IFriction = frictionMaterialArchetype(a, b, "sample");
     assert.equal(row.static, statics);
     assert.equal(row.kinetic, kinetic);

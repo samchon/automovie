@@ -9,7 +9,7 @@ import { fixtureDrawSanitary } from "./fixtureDrawSanitary";
 
 import { washbasinSanitaryConstruction } from "../plumbing-fixtures/washbasinSanitaryConstruction";
 
-import { AutoMovieArchetypeWashbasin } from "../../architecture/AutoMovieArchetypeWashbasin";
+import type { AutoMovieArchetypeWashbasin } from "../../architecture/AutoMovieArchetypeWashbasin";
 
 /** A wall-backed washbasin with a rim, tap lever and spout contact. */
 export function createWashbasinArchetype(

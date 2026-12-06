@@ -1,14 +1,6 @@
-import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
-import type {
-  IAutoMovieMotionMeetingRole,
-  IAutoMovieMotionHumanSeatedReach,
-  IAutoMovieVector3,
-  IAutoMovieQuaternion,
-} from "@automovie/interface";
+import { AutoMovieEngineBoneIndex, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import type { IAutoMovieMotionHumanSeatedReach, IAutoMovieMotionMeetingRole, IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
+import type { PrepareLeanRole } from "./prepare-human-seated-reach-lean/PrepareLeanRole";
 
 /**
  * Fixed role/chain geometry for one synchronous search; every share still
@@ -57,8 +49,3 @@ export function prepareHumanSeatedReachLean(
     return moved;
   };
 }
-
-/**
- * The alternatives of `PrepareLeanRole`'s site.
- */
-type PrepareLeanRole = "bones" | "posture";

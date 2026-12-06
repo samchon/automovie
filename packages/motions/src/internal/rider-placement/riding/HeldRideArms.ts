@@ -86,5 +86,3 @@ export function HeldRideArms(
     holds,
   };
 }
-
-export type { IHeldRideArmsKept } from "./IHeldRideArmsKept";

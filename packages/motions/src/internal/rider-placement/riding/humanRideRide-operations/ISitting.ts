@@ -1,6 +1,6 @@
 import type { IAutoMovieHumanLimbGoal } from "@automovie/interface";
-import { prepareAnkleRidePedalFootTurn } from "../../../bicycle-transfers/ankleRidePedalFoot";
-import { type IPlaceRideFeetRidePedal } from "../placeRideFeet";
+import { prepareAnkleRidePedalFootTurn } from "../../../bicycle-transfers/prepareAnkleRidePedalFootTurn";
+import type { IPlaceRideFeetRidePedal } from "../IPlaceRideFeetRidePedal";
 import type { IPedalRide } from "./IPedalRide";
 
 /**

@@ -1,11 +1,12 @@
 import { AutoMovieEngineGeometry } from "@automovie/engine";
 import type { IAutoMovieMaterialWear, IAutoMovieMeasureFeatureEdges } from "@automovie/interface";
 import * as THREE from "three";
-import { AutoMovieRenderMaterial } from "../../scene/AutoMovieRenderMaterial";
-import { AutoMovieRenderProceduralNoiseGlsl } from "../../scene/AutoMovieRenderProceduralNoiseGlsl";
+import { addRenderShaderPatch } from "../material-textures/addRenderShaderPatch";
+import { PROCEDURAL_NOISE_GLSL } from "./PROCEDURAL_NOISE_GLSL";
 import type { IAutoMovieRenderMaterialShaderSource } from "../../scene/IAutoMovieRenderMaterialShaderSource";
 import { readBufferAttribute } from "../scene-assembly/readBufferAttribute";
 import type { IApplyMaterialWearResult } from "./IApplyMaterialWearResult";
+import { WEAR_EDGE_TEXTURE_ROW } from "./WEAR_EDGE_TEXTURE_ROW";
 
 /** Measure feature edges, prepare worn geometry and install its shader patch. */
 export function applyWearShading(
@@ -40,8 +41,10 @@ export function applyWearShading(
     0,
   );
   const texels: number = Math.max(1, 2 * measured.edges.length + lists);
-  const height: number = Math.ceil(texels / ROW);
-  const data: Float32Array = new Float32Array(ROW * height * 4);
+  const height: number = Math.ceil(texels / WEAR_EDGE_TEXTURE_ROW);
+  const data: Float32Array = new Float32Array(
+    WEAR_EDGE_TEXTURE_ROW * height * 4,
+  );
   measured.edges.forEach(
     (edge: IAutoMovieMeasureFeatureEdges.IEdge, index: number): void => {
       data.set([edge.a.x, edge.a.y, edge.a.z, edge.convex ? 1 : 0], 8 * index);
@@ -62,7 +65,7 @@ export function applyWearShading(
   worn.setAttribute("wearList", new THREE.BufferAttribute(list, 2));
   const texture: THREE.DataTexture = new THREE.DataTexture(
     data,
-    ROW,
+    WEAR_EDGE_TEXTURE_ROW,
     height,
     THREE.RGBAFormat,
     THREE.FloatType,
@@ -102,7 +105,7 @@ export function applyWearShading(
       : `smoothstep( 1.0 - ${prefix}Amount, 1.0, clamp( 1.0 - ${distance} / ${prefix}Width, 0.0, 1.0 ) ) * ( 0.5 + 0.5 * autoMovieProceduralFractal( uWearSeed, vWearPoint / ${prefix}Width ) )`;
   }
   material.userData.wear = wear;
-  AutoMovieRenderMaterial.addShaderPatch(material, {
+  addRenderShaderPatch(material, {
     key: `automovie-wear-${wear.edge === undefined ? "" : "e"}${wear.grime === undefined ? "" : "g"}`,
     apply: (shader: IAutoMovieRenderMaterialShaderSource): void => {
       Object.assign(shader.uniforms, uniforms);
@@ -129,7 +132,7 @@ export function applyWearShading(
           "#include <common>",
           [
             "#include <common>",
-            AutoMovieRenderProceduralNoiseGlsl,
+            PROCEDURAL_NOISE_GLSL,
             "uniform highp sampler2D uWearEdges;",
             "uniform uint uWearSeed;",
             "uniform float uWearReach;",
@@ -151,7 +154,7 @@ export function applyWearShading(
             "flat varying vec2 vWearList;",
             "varying vec3 vWearPoint;",
             "vec4 autoMovieWearTexel( int index ) {",
-            `\treturn texelFetch( uWearEdges, ivec2( index % ${ROW}, index / ${ROW} ), 0 );`,
+            `\treturn texelFetch( uWearEdges, ivec2( index % ${WEAR_EDGE_TEXTURE_ROW}, index / ${WEAR_EDGE_TEXTURE_ROW} ), 0 );`,
             "}",
             // Distances to the nearest convex (x) and concave (y) listed edge,
             // capped at the reach, as featureEdgeDistance computes them.
@@ -215,8 +218,3 @@ export function applyWearShading(
   });
   return { geometry: worn, texture };
 }
-
-/**
- * Texels per row of the feature edge texture.
- */
-const ROW: number = 1024;

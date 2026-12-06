@@ -1,6 +1,6 @@
-import { AutoMovieEngineText } from "../../text/AutoMovieEngineText";
-import { AutoMovieEngineModelValidation } from "../../validation/AutoMovieEngineModelValidation";
-import { AutoMovieEngineSupportedMaterialExtensions } from "../../validation/AutoMovieEngineSupportedMaterialExtensions";
+import { SUPPORTED_MATERIAL_EXTENSIONS } from "../model-validation/SUPPORTED_MATERIAL_EXTENSIONS";
+import { isMaterialExtension } from "../model-validation/isMaterialExtension";
+import { compareCodeUnits } from "../text-order/compareCodeUnits";
 
 /**
  * Select material/texture-category names absent from
@@ -14,9 +14,8 @@ export function unsupportedMaterialExtensions(
     ...new Set(
       extensions.filter(
         (name: string): boolean =>
-          AutoMovieEngineModelValidation.isAutoMovieMaterialExtension(name) &&
-          !AutoMovieEngineSupportedMaterialExtensions.has(name),
+          isMaterialExtension(name) && !SUPPORTED_MATERIAL_EXTENSIONS.has(name),
       ),
     ),
-  ].sort(AutoMovieEngineText.compareCodeUnits);
+  ].sort(compareCodeUnits);
 }

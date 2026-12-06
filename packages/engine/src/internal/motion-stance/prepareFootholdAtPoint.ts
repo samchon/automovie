@@ -7,12 +7,14 @@ import type {
 
 import { FILM_RIGID } from "../film-tolerance/FILM_RIGID";
 import { FILM_SITE } from "../film-tolerance/FILM_SITE";
+import { RAD2DEG } from "../rotation/quaternion/RAD2DEG";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import type { AutoMovieEngineMotionFoothold } from "../../motion/AutoMovieEngineMotionFoothold";
 import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefusal";
 import { refuseKernel } from "../motion-validation/refuseKernel";
 import { prepareOnPlane as spatialFramePrepareOnPlane } from "../motion-frame/spatial-frame/prepareOnPlane";
+import type { FitAtPoint } from "./FitAtPoint";
 
 /**
  * Prepare a fixed sole and heading for terrain admission.
@@ -73,7 +75,7 @@ export function prepareFootholdAtPoint(
       direction,
     );
     const demand: number = Math.hypot(normal.x, normal.z) / normal.y;
-    const slope: number = Math.atan(demand) * (180 / Math.PI);
+    const slope: number = Math.atan(demand) * RAD2DEG;
     if (slope > steepest)
       return refuseKernel("slope", "near", slope, "choose a shallower support", {
         maximum: steepest,
@@ -135,8 +137,3 @@ export function prepareFootholdAtPoint(
     };
   }
 }
-
-/** Admit a sole against the terrain at one plan position. */
-type FitAtPoint = (x: number, z: number) =>
-  | IAutoMovieMotionPreparationSuccess<AutoMovieEngineMotionFoothold.IFoothold>
-  | IAutoMovieEngineRefusal<AutoMovieEngineMotionFoothold.RefusalKind>;

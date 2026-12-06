@@ -6,10 +6,10 @@ import type {
   IAutoMoviePropBox,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeRange } from "../../architecture/AutoMovieArchetypeRange";
-import { AutoMovieArchetypeRefrigerator } from "../../architecture/AutoMovieArchetypeRefrigerator";
+import { createRangeArchetype } from "../cabinet-and-appliance/createRangeArchetype";
+import { createRefrigeratorArchetype } from "../cabinet-and-appliance/createRefrigeratorArchetype";
 import { deriveArchetypeSeed } from "../seeded-parameters/deriveArchetypeSeed";
-import { AutoMovieArchetypeTable } from "../../furniture/AutoMovieArchetypeTable";
+import { createTableArchetype } from "../table-geometry/createTableArchetype";
 import type { AutoMovieArchetypeEnvironmentFurnishing } from "../../environments/AutoMovieArchetypeEnvironmentFurnishing";
 import { ROOM_CLEARANCES } from "./ROOM_CLEARANCES";
 import { furnishRoom } from "./furnishRoom";
@@ -29,10 +29,11 @@ import type { IResolveFurnishingPiecesPiece } from "./IResolveFurnishingPiecesPi
  * aisle is refused naming it. No archetype draws a kitchen sink, so the kit has
  * no sink role; a production that needs one adds a coarse form. The figures are
  * a coarse layout rule, not a code compliance claim.
- * Parameter params: The room layout and the number of cooks.
- * Returns: The placed-room module.
- * When the run leaves the room or its work aisle does not fit, naming
- * the role and the work aisle, or when `cooks` is not 1 or 2.
+ *
+ * @param params The room layout and the number of cooks.
+ * @returns The placed-room module.
+ * @throws {Error} When the run leaves the room or its work aisle does not fit,
+ *   naming the role and the work aisle, or when `cooks` is not 1 or 2.
  */
 export function createKitchenKit(
   params: AutoMovieArchetypeEnvironmentFurnishing.IKitchenKitParams,
@@ -47,15 +48,15 @@ export function createKitchenKit(
     function draw(role: string): number | undefined {
       return seed === undefined ? undefined : deriveArchetypeSeed(seed, role);
     }
-    const refrigerator: IAutoMovieModel = AutoMovieArchetypeRefrigerator.create(
+    const refrigerator: IAutoMovieModel = createRefrigeratorArchetype(
       {},
       draw("refrigerator"),
     );
-    const counter: IAutoMovieModel = AutoMovieArchetypeTable.create(
+    const counter: IAutoMovieModel = createTableArchetype(
       { kind: "counter" },
       draw("counter"),
     );
-    const range: IAutoMovieModel = AutoMovieArchetypeRange.create(
+    const range: IAutoMovieModel = createRangeArchetype(
       {},
       draw("range"),
     );

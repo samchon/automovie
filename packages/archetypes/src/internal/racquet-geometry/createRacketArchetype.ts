@@ -6,7 +6,13 @@ import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDraw
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { IRacketMaterial } from "./IRacketMaterial";
 import { buildTennisRacketHead } from "./buildTennisRacketHead";
-import { AutoMovieArchetypeRacket } from "../../sport/AutoMovieArchetypeRacket";
+import { RACKET_BANDS } from "./RACKET_BANDS";
+import { RACKET_HEAD_COLORS } from "./RACKET_HEAD_COLORS";
+import { RACKET_NAMES } from "./RACKET_NAMES";
+import { RACKET_PADEL_RIM_SEGMENTS } from "./RACKET_PADEL_RIM_SEGMENTS";
+import { RACKET_THICKNESS } from "./RACKET_THICKNESS";
+import { RACKET_UNITS } from "./RACKET_UNITS";
+import type { AutoMovieArchetypeRacket } from "../../sport/AutoMovieArchetypeRacket";
 
 /** A tennis, badminton, squash or padel racket, or a table tennis bat. */
 export function createRacketArchetype(
@@ -19,13 +25,13 @@ export function createRacketArchetype(
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeRacket.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeRacket.Dimension>(
       "racket",
-      AutoMovieArchetypeRacket.UNITS,
+      RACKET_UNITS,
       seed,
       params,
     );
   const kind: AutoMovieArchetypeRacket.Kind = params.kind;
   const d: Record<AutoMovieArchetypeRacket.Dimension, number> =
-    draw.dimensions(AutoMovieArchetypeRacket.BANDS[kind]);
+    draw.dimensions(RACKET_BANDS[kind]);
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeRacket.Affordance,
     AutoMovieArchetypeRacket.Dimension
@@ -33,10 +39,10 @@ export function createRacketArchetype(
     material: "composite",
     acoustic: kind === "tableTennis" ? "wood" : "plastic",
     id: params.id,
-    name: AutoMovieArchetypeRacket.NAMES[kind],
+    name: RACKET_NAMES[kind],
     draw,
   });
-  const thick: number = AutoMovieArchetypeRacket.THICKNESS[kind];
+  const thick: number = RACKET_THICKNESS[kind];
   const base: number = d.length - d.headLength;
   builder.rod(
     "handle",
@@ -61,18 +67,13 @@ export function createRacketArchetype(
   const head: ReturnType<typeof AutoMovieEngineVector3.create> =
     AutoMovieEngineVector3.create(0, base + d.headLength / 2, 0);
   const material: IRacketMaterial = {
-    color: AutoMovieArchetypeRacket.HEAD_COLORS[kind],
+    color: RACKET_HEAD_COLORS[kind],
     density: 0.3,
   };
   if (kind === "padel") {
     const contour: ReturnType<typeof AutoMovieEngineVector3.create>[] = [];
-    for (
-      let i: number = 0;
-      i < AutoMovieArchetypeRacket.PADEL_RIM_SEGMENTS;
-      ++i
-    ) {
-      const angle: number =
-        (2 * Math.PI * i) / AutoMovieArchetypeRacket.PADEL_RIM_SEGMENTS;
+    for (let i: number = 0; i < RACKET_PADEL_RIM_SEGMENTS; ++i) {
+      const angle: number = (2 * Math.PI * i) / RACKET_PADEL_RIM_SEGMENTS;
       const x: number = (Math.cos(angle) * d.headWidth) / 2;
       const y: number = (Math.sin(angle) * d.headLength) / 2;
       contour.push(

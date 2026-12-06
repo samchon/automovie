@@ -1,4 +1,4 @@
-import type { IAutoMovieInstancedModelRepresentation } from "./IAutoMovieInstancedModelRepresentation";
+import type { IInstancedModelRepresentation } from "./IInstancedModelRepresentation";
 import type { IAutoMovieRenderModelObject } from "../../scene/IAutoMovieRenderModelObject";
 import { flattenRigidParts } from "./flattenRigidParts";
 import { collectSceneMeshes } from "../scene-assembly/collectSceneMeshes";
@@ -13,7 +13,7 @@ import { collectSceneMeshes } from "../scene-assembly/collectSceneMeshes";
 export function flattenInstancedObject(
   built: IAutoMovieRenderModelObject,
   owner: string = "Loaded instanced runtime model",
-): IAutoMovieInstancedModelRepresentation<null> {
+): IInstancedModelRepresentation<null> {
   built.object.updateMatrixWorld(true);
   return {
     ...flattenRigidParts(collectSceneMeshes(built.object), owner),

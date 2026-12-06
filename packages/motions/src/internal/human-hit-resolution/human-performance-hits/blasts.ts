@@ -3,7 +3,7 @@ import type { IAutoMovieInteractionEvent, IAutoMovieVector3 } from "@automovie/i
 import { readHumanPerformanceInstant } from "../../performance-layers/readHumanPerformanceInstant";
 import { readHumanBlastImpulse } from "../readHumanBlastImpulse";
 
-import type { ITargetReaders as IHumanPerformanceHitsTargetReaders } from "./ITargetReaders";
+import type { ITargetReaders } from "./ITargetReaders";
 import type { IPersonResult } from "./IPersonResult";
 import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
 
@@ -12,7 +12,7 @@ import type { IHumanPerformanceState } from "../../performance-state/IHumanPerfo
  */
 export function blasts(
   self: IHumanPerformanceState,
-  targets: IHumanPerformanceHitsTargetReaders,
+  targets: ITargetReaders,
 ): IAutoMovieInteractionEvent[] {
   const out: IAutoMovieInteractionEvent[] = [];
   for (const blast of self.blasts) {

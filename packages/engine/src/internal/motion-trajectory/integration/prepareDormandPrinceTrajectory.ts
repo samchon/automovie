@@ -3,7 +3,6 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
 import type { IMotionTrajectoryDenseBuilder } from "./IMotionTrajectoryDenseBuilder";
 import type { IMotionTrajectoryDenseResult } from "./IMotionTrajectoryDenseResult";
 import { prepareMotionTrajectoryDense } from "./prepareMotionTrajectoryDense";
@@ -16,6 +15,16 @@ import { prepareDenseMotionTrajectoryRead } from "../sampling/prepareDenseMotion
 import { AutoMovieEngineQuaternion } from "../../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../../math/AutoMovieEngineVector3";
 import { AutoMovieEngineMotionTrajectoryFailure } from "../../../motion/AutoMovieEngineMotionTrajectoryFailure";
+import { DORMAND_PRINCE_NODES } from "./DORMAND_PRINCE_NODES";
+import { DORMAND_PRINCE_COUPLING } from "./DORMAND_PRINCE_COUPLING";
+import { DORMAND_PRINCE_ERROR_WEIGHTS } from "./DORMAND_PRINCE_ERROR_WEIGHTS";
+import { DORMAND_PRINCE_STEP_CONTROL } from "./DORMAND_PRINCE_STEP_CONTROL";
+import { DORMAND_PRINCE_ATTEMPTS } from "./DORMAND_PRINCE_ATTEMPTS";
+import { prepareDormandPrinceSum } from "./prepareDormandPrinceSum";
+import { dormandPrinceErrorRatio } from "./dormandPrinceErrorRatio";
+import type { IDormandPrinceSum } from "./IDormandPrinceSum";
+import type { IDormandPrinceStage } from "./IDormandPrinceStage";
+import type { IDormandPrinceMesh } from "./IDormandPrinceMesh";
 
 /**
  * A trajectory by the Dormand-Prince 5(4) pair under error control: each
@@ -79,7 +88,7 @@ export function prepareDormandPrinceTrajectory(
       rate,
       defect: props.rotationDefect,
     });
-  const mesh: IMesh | undefined =
+  const mesh: IDormandPrinceMesh | undefined =
     props.partition === undefined
       ? undefined
       : {
@@ -88,27 +97,27 @@ export function prepareDormandPrinceTrajectory(
         };
   let h: number = first;
   let rejected: boolean = false;
-  let previous: number = CONTROL.previous;
+  let previous: number = DORMAND_PRINCE_STEP_CONTROL.previous;
   let rejection: AutoMovieEngineMotionTrajectoryFailure["rejection"];
-  const exponent: number = 0.2 - CONTROL.beta * 0.75;
+  const exponent: number = 0.2 - DORMAND_PRINCE_STEP_CONTROL.beta * 0.75;
 
   // Each stage's node, coefficients and weighted sum, entry `i` for stage
   // `i + 1`, and the step's weighted error sum.
-  const stages: readonly IStage[] = A.map(
-    (row: readonly number[], i: number): IStage => ({
-      node: C[i]!,
+  const stages: readonly IDormandPrinceStage[] = DORMAND_PRINCE_COUPLING.map(
+    (row: readonly number[], i: number): IDormandPrinceStage => ({
+      node: DORMAND_PRINCE_NODES[i]!,
       row,
-      sum: prepareSum(row, C[i]!),
+      sum: prepareDormandPrinceSum(row, DORMAND_PRINCE_NODES[i]!),
     }),
   );
-  const errorSum: ISum = prepareSum(E, 0);
+  const errorSum: IDormandPrinceSum = prepareDormandPrinceSum(DORMAND_PRINCE_ERROR_WEIGHTS, 0);
   let attempts: number = 0;
   while (t < t1) {
-    if (attempts > ATTEMPTS)
+    if (attempts > DORMAND_PRINCE_ATTEMPTS)
       throw new Error(
-        `integrateMotionTrajectory: more than ${ATTEMPTS} adaptive steps are needed to reach ${t1} s from ${t} s`,
+        `integrateMotionTrajectory: more than ${DORMAND_PRINCE_ATTEMPTS} adaptive steps are needed to reach ${t1} s from ${t} s`,
       );
-    let last: boolean = t + CONTROL.stretch * h - t1 > 0;
+    let last: boolean = t + DORMAND_PRINCE_STEP_CONTROL.stretch * h - t1 > 0;
     if (last) h = t1 - t;
     if (mesh !== undefined) {
       const end: number = mesh.end(t, last ? t1 : t + h);
@@ -140,7 +149,7 @@ export function prepareDormandPrinceTrajectory(
     let endpointQ: IAutoMovieQuaternion | null = q;
     let r: IAutoMovieVector3 | undefined;
     for (let i: number = 1; i < 7; i++) {
-      const { node, row, sum }: IStage = stages[i]!;
+      const { node, row, sum }: IDormandPrinceStage = stages[i]!;
       const xi: number[] =
         controlled === 0
           ? x
@@ -180,12 +189,12 @@ export function prepareDormandPrinceTrajectory(
       for (let c: number = 0; c < controlled; c++) {
         const e: number =
           h *
-          E.reduce(
+          DORMAND_PRINCE_ERROR_WEIGHTS.reduce(
             (s: number, w: number, j: number): number =>
               s + w * (ks[j]!.dx[c]! - ks[0]!.dx[c]!),
             0,
           );
-        squares += ratio(
+        squares += dormandPrinceErrorRatio(
           e,
           absolute + relative * Math.max(Math.abs(x[c]!), Math.abs(xn[c]!)),
         );
@@ -199,7 +208,7 @@ export function prepareDormandPrinceTrajectory(
         for (let i: number = 0; i < width; i++, c++) {
           const e: number =
             h *
-            E.reduce(
+            DORMAND_PRINCE_ERROR_WEIGHTS.reduce(
               (s: number, w: number, j: number): number =>
                 s + w * (ks[j]!.dx[c]! - ks[0]!.dx[c]!),
               0,
@@ -210,7 +219,7 @@ export function prepareDormandPrinceTrajectory(
         }
         const scale: number =
           Math.sqrt(width) * absolute + relative * Math.max(from, to);
-        blockError = Math.max(blockError, Math.sqrt(ratio(error, scale)));
+        blockError = Math.max(blockError, Math.sqrt(dormandPrinceErrorRatio(error, scale)));
       }
     }
     let rotationSquares: number = 0;
@@ -221,7 +230,7 @@ export function prepareDormandPrinceTrajectory(
       const scale: number =
         absolute + relative * AutoMovieEngineVector3.length(r!);
       rotationSquares =
-        ratio(e.x, scale) + ratio(e.y, scale) + ratio(e.z, scale);
+        dormandPrinceErrorRatio(e.x, scale) + dormandPrinceErrorRatio(e.y, scale) + dormandPrinceErrorRatio(e.z, scale);
     }
     let norm: number =
       blocks === undefined
@@ -288,7 +297,7 @@ export function prepareDormandPrinceTrajectory(
           : undefined,
       };
       const reduced: number =
-        h / Math.min(1 / CONTROL.least, stretched / CONTROL.safety);
+        h / Math.min(1 / DORMAND_PRINCE_STEP_CONTROL.least, stretched / DORMAND_PRINCE_STEP_CONTROL.safety);
       if (mesh !== undefined && !mesh.split(t, reduced))
         throw new AutoMovieEngineMotionTrajectoryFailure(
           t,
@@ -301,14 +310,14 @@ export function prepareDormandPrinceTrajectory(
       continue;
     }
     const shrink: number = Math.max(
-      1 / CONTROL.most,
+      1 / DORMAND_PRINCE_STEP_CONTROL.most,
       Math.min(
-        1 / CONTROL.least,
-        stretched / previous ** CONTROL.beta / CONTROL.safety,
+        1 / DORMAND_PRINCE_STEP_CONTROL.least,
+        stretched / previous ** DORMAND_PRINCE_STEP_CONTROL.beta / DORMAND_PRINCE_STEP_CONTROL.safety,
       ),
     );
     const next: number = rejected ? Math.min(h / shrink, h) : h / shrink;
-    previous = Math.max(norm, CONTROL.previous);
+    previous = Math.max(norm, DORMAND_PRINCE_STEP_CONTROL.previous);
 
     // Accepted: keep the continuous extension and step on from the last stage.
     const k7: IAutoMovieIntegrateMotionTrajectory.IRate = ks[6]!;
@@ -324,162 +333,4 @@ export function prepareDormandPrinceTrajectory(
   }
 
   return prepareDenseMotionTrajectoryRead(t0, t1, first, steps, { x, q });
-}
-
-/**
- * The Dormand-Prince 5(4) pair's nodes, its stages' coefficients (the last
- * row its fifth-order weights, so the last stage is the next step's first)
- * and the difference of its fifth- and fourth-order weights, the step's error
- * estimate (Dormand and Prince 1980, J Comput Appl Math 6:19-26), each read
- * digit by digit from Hairer and Wanner's DOPRI5 code, its subroutine
- * CDOPRI's `c`, `a` and `e`, as the MESA project's port
- * `num/private/mod_dopri5.f` carries it
- * (https://mesastar.org/mesa/num/private/mod_dopri5.f.gcov.html); the
- * coefficients that code leaves out (`a72`, `e2`) are zero.
- */
-const C: readonly number[] = [0, 1 / 5, 3 / 10, 4 / 5, 8 / 9, 1, 1];
-
-/**
- * The stages' coefficients, row `i` for stage `i + 1`.
- */
-const A: readonly (readonly number[])[] = [
-  [],
-  [1 / 5],
-  [3 / 40, 9 / 40],
-  [44 / 45, -56 / 15, 32 / 9],
-  [19372 / 6561, -25360 / 2187, 64448 / 6561, -212 / 729],
-  [9017 / 3168, -355 / 33, 46732 / 5247, 49 / 176, -5103 / 18656],
-  [35 / 384, 0, 500 / 1113, 125 / 192, -2187 / 6784, 11 / 84],
-];
-
-/**
- * The fifth-order weights less the fourth-order ones.
- */
-const E: readonly number[] = [
-  71 / 57600,
-  0,
-  -71 / 16695,
-  71 / 1920,
-  -17253 / 339200,
-  22 / 525,
-  -1 / 40,
-];
-
-/**
- * The step controller, as the same code's DOPCOR defaults and applies it,
- * read there line by line: the safety factor `safe`, the bounds `fac1` and
- * `fac2` on a step's change, the stabilizing exponent `beta` on the last
- * accepted error, the floor `previous` on that error (its `facold`, which
- * also starts there), and the share `stretch` of a step past which the last
- * one is taken to the end at once (its `1.01`).
- */
-const CONTROL: Readonly<IControl> = {
-  safety: 0.9,
-  least: 0.2,
-  most: 10,
-  beta: 0.04,
-  previous: 1e-4,
-  stretch: 1.01,
-};
-
-/**
- * The most step attempts, accepted and rejected together, one integration may
- * take: the same code's default `nmax` (100000, used when its caller passes
- * no maximum), tested as it tests `nstep > nmax` before each attempt. The
- * time-resolution guard alone, `0.1 |h| > |t| ε`, bounds the attempts only by
- * the doubles in the interval: from time zero under a tolerance below the
- * state's roundoff, where every tiny step is accepted, a step `h` repeats
- * until `t` reaches `h / (10 ε)`, about 4.5e14 steps.
- */
-const ATTEMPTS: number = 100000;
-
-/**
- * A weighted sum of rotation-vector rates times a step: `h Σ wⱼ uⱼ`.
- * Parameter weights: The weights, as many as the rates or fewer.
- * Parameter total: The exact mathematical weight sum from the tableau, C_i or
- * zero.
- * Returns: A reader of the sum, undefined without orientation.
- */
-function prepareSum(weights: readonly number[], total: number): ISum {
-  return (
-    us: readonly (IAutoMovieVector3 | undefined)[],
-    h: number,
-  ): IAutoMovieVector3 | undefined => {
-    if (us[0] === undefined) return undefined;
-    const origin: IAutoMovieVector3 = us[0];
-    let x: number = total * origin.x;
-    let y: number = total * origin.y;
-    let z: number = total * origin.z;
-    weights.forEach((w: number, j: number): void => {
-      if (w === 0) return;
-      x += w * (us[j]!.x - origin.x);
-      y += w * (us[j]!.y - origin.y);
-      z += w * (us[j]!.z - origin.z);
-    });
-    return { x: h * x, y: h * y, z: h * z };
-  };
-}
-
-/**
- * One component's squared share of the error norm, zero for no error.
- * Parameter e: The component's error estimate.
- * Parameter scale: Its tolerance.
- * Returns: `(e / scale)²`, zero when `e` is zero.
- */
-function ratio(e: number, scale: number): number {
-  return e === 0 ? 0 : (e / scale) ** 2;
-}
-
-/**
- * A weighted sum of the rates `us` times the step `h`.
- */
-interface ISum {
-  (
-    us: readonly (IAutoMovieVector3 | undefined)[],
-    h: number,
-  ): IAutoMovieVector3 | undefined;
-}
-
-/**
- * One stage of the pair.
- */
-interface IStage {
-  /**
-   * Its node, the share of the step it sits at.
-   */
-  node: number;
-
-  /**
-   * Its coefficients over the earlier stages.
-   */
-  row: readonly number[];
-
-  /**
-   * Its weighted sum of the rotation-vector rates.
-   */
-  sum: ISum;
-}
-
-/**
- * A reusable partition's two operations.
- */
-interface IMesh {
-  /**
-   * An existing interval's exact end, or the proposal, which becomes its end.
-   */
-  end: (start: number, proposed: number) => number;
-
-  /**
-   * Bisect a rejected interval.
-   */
-  split: (start: number, maximumStep?: number) => boolean;
-}
-
-interface IControl {
-  safety: number;
-  least: number;
-  most: number;
-  beta: number;
-  previous: number;
-  stretch: number;
 }

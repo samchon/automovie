@@ -11,14 +11,15 @@ import type { IPrepared as IGestureHandsPrepared } from "./IPrepared";
  * preparation and retraction last at least: a time read off the hand's
  * straight distance alone asks an arm whose fingertips sweep a longer arc to
  * pass the bound on any path.
- * Parameter body: The body.
- * Parameter side: The moving hand.
- * Parameter from: The arm at the transport's other end: the entry's or the
+ *
+ * @param body The body.
+ * @param side The moving hand.
+ * @param from The arm at the transport's other end: the entry's or the
  * rest's.
- * Parameter hand: The hand's prepared geometry.
- * Parameter maximumSpeed: Optional elbow and wrist travel limit in metres per
+ * @param hand The hand's prepared geometry.
+ * @param maximumSpeed Optional elbow and wrist travel limit in metres per
  * second.
- * Returns: For the posture before the arms the arm moves in and the stroke's
+ * @returns For the posture before the arms the arm moves in and the stroke's
  * goal at the transport's stroke end, seconds.
  */
 export function prepareReaching(

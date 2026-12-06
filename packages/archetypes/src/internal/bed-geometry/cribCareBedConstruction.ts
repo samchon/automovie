@@ -16,8 +16,9 @@ import { CARE_BED_CONSTRUCTION_SLAT_GAP } from "./CARE_BED_CONSTRUCTION_SLAT_GAP
  * The support lies the regulation's rail height below the rails' tops, at its
  * lowest setting. `leftRail` and `rightRail` are the long sides' top rails,
  * round bars a hand lifts a child over; `surface` is the mattress's top.
- * Parameter builder: The builder to fill.
- * Parameter d: The drawn dimensions.
+ *
+ * @param builder The builder to fill.
+ * @param d The drawn dimensions.
  */
 export function cribCareBedConstruction(builder: CareBedConstructionBuilder, d: CareBedConstructionDrawn): void {
   const width: number = d.width!;

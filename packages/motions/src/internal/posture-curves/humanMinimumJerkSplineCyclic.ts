@@ -1,4 +1,6 @@
 import type { IHumanMinimumJerkSplineDerivatives } from "./IHumanMinimumJerkSplineDerivatives";
+import { humanMinimumJerkSplineCyclicBlocked as blocked } from "./humanMinimumJerkSplineCyclicBlocked";
+import type { IHumanMinimumJerkSplineCyclicRow as IRow } from "./IHumanMinimumJerkSplineCyclicRow";
 
 /**
  * Each via point's velocity and acceleration on the periodic minimum-jerk
@@ -97,37 +99,4 @@ export function humanMinimumJerkSplineCyclic(
       acceleration: z[2 * k + 1]!,
     }),
   );
-}
-
-/**
- * A row of zeros with each point's block added in turn.
- */
-function blocked(
-  size: number,
-  blocks: readonly (readonly [number, Pair])[],
-): number[] {
-  return Array.from({ length: size }, (_: unknown, column: number): number =>
-    blocks.reduce(
-      (sum: number, [point, block]): number =>
-        column === 2 * point
-          ? sum + block[0]
-          : column === 2 * point + 1
-            ? sum + block[1]
-            : sum,
-      0,
-    ),
-  );
-}
-
-/**
- * A pair of numbers: one block row.
- */
-type Pair = [number, number];
-
-/**
- * One equation, its right side by coordinate.
- */
-interface IRow {
-  coef: number[];
-  right: number[];
 }

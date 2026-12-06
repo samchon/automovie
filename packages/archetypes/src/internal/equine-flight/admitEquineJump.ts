@@ -13,14 +13,14 @@ import { EQUINE_JUMP_DITCH } from "./EQUINE_JUMP_DITCH";
 
 /**
  * Admit a jump or a baulk on its leg.
- * Parameter archetype: The source archetype name.
- * Parameter index: The leg's index.
- * Parameter leg: The leg.
- * Parameter technique: The technique.
- * Parameter plan: The admitted trajectory plan.
- * Parameter footing: The authored footing.
- * Returns: The jump request, or undefined for an admitted baulk.
- * For a leg that is not a level forward
+ * @param archetype The source archetype name.
+ * @param index The leg's index.
+ * @param leg The leg.
+ * @param technique The technique.
+ * @param plan The admitted trajectory plan.
+ * @param footing The authored footing.
+ * @returns The jump request, or undefined for an admitted baulk.
+ * @throws {AutoMovieArchetypeRefusal} For a leg that is not a level forward
  * straight, a jump without obstacles or beyond the FEI's height, spread or
  * ditch width, a negative clearance, or a baulk that does not end at a halt
  * with a pause.

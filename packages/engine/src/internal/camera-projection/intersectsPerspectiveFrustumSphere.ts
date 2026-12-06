@@ -4,17 +4,18 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
-import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { deliveryCropNdc } from "./deliveryCropNdc";
 import { sphereMeetsSidePlanes } from "./sphereMeetsSidePlanes";
+import { rotateVector } from "../rotation/quaternion";
+import { inverse } from "../rotation/quaternion";
+import { subtract } from "../vectors/vector3";
 
 export function intersectsPerspectiveFrustumSphere(
   props: IAutoMovieIntersectsPerspectiveFrustumSphere.IProps,
 ): boolean {
-  const local: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    AutoMovieEngineQuaternion.inverse(props.camera.rotation),
-    AutoMovieEngineVector3.subtract(props.center, props.camera.position),
+  const local: IAutoMovieVector3 = rotateVector(
+    inverse(props.camera.rotation),
+    subtract(props.center, props.camera.position),
   );
   const depth: number = -local.z;
   if (

@@ -1,8 +1,8 @@
 import type { IAutoMovieAffordance } from "@automovie/interface";
 
-import { archetypeBandSweep } from "../../../../../test/src/support/archetypes/archetypeBandSweep";
-import { archetypeExtent } from "../../../../../test/src/support/archetypes/archetypeExtent";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { archetypeBandSweep } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeBandSweep";
+import { archetypeExtent } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeExtent";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { createHighJumpArchetype } from "./createHighJumpArchetype";
 
 type Apparatus = ReturnType<typeof createHighJumpArchetype>;
@@ -38,7 +38,7 @@ describe("createHighJumpArchetype", (): void => {
               },
             ],
             ["bar beyond the zero line", 0, 0.8, `${WA} Figure (c) TR28`, (s: number) => vault(s).affordance("bar").frame.translation.z],
-          ] as const
+          ] satisfies [string, number, number, string, (s: number) => number][]
         ).map(([name, minimum, maximum, source, measure]) => ({
           name,
           minimum,

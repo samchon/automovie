@@ -9,7 +9,7 @@ import { refrigeratorApplianceConstruction } from "./refrigeratorApplianceConstr
 import { installedFixtureDraw } from "../mounted-fixtures/installedFixtureDraw";
 import { fixtureDrawAppliance } from "../mounted-fixtures/fixtureDrawAppliance";
 
-import { AutoMovieArchetypeRefrigerator } from "../../architecture/AutoMovieArchetypeRefrigerator";
+import type { AutoMovieArchetypeRefrigerator } from "../../architecture/AutoMovieArchetypeRefrigerator";
 
 /**
  * A wall-backed fridge-freezer with right-hinged doors, attached handles and

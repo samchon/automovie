@@ -1,6 +1,7 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieArchetypeEquine } from "../../animals/AutoMovieArchetypeEquine";
+import { rigEquineArchetype } from "../quadruped-anatomy/rigEquineArchetype";
 
 import { EQUINE_HARNESS_ENDS } from "./EQUINE_HARNESS_ENDS";
 import { EQUINE_HARNESS_SIDES } from "./EQUINE_HARNESS_SIDES";
@@ -42,7 +43,7 @@ export function linesCartArchetype(
       reason: `the ${cart.name} has no single tree and no driving lines`,
       fix: "draw a cart kind built for a horse in harness",
     });
-  const spread: number = AutoMovieArchetypeEquine.rig(cart.dimensions).draft
+  const spread: number = rigEquineArchetype(cart.dimensions).draft
     .x;
   function ball(part: string): AutoMovieArchetypeSpan.IEnd {
     return {

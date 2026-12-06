@@ -88,7 +88,8 @@ import { createMovingArchetypeCaptureSubject } from "./capture-subjects/createMo
  *
  * This is an inspection list, not a registry: nothing in the package reads it
  * but `subjects.ts`, and a production calls the producers themselves.
- * Returns: The subjects by name.
+ *
+ * @returns The subjects by name.
  */
 export function archetypeCaptureCatalog(): Readonly<
   Record<string, IArchetypeCaptureSubject>

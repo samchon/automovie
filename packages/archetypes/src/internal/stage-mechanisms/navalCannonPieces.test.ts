@@ -1,8 +1,8 @@
 import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieModelPart, IAutoMovieVector3 } from "@automovie/interface";
 
-import { vclose } from "../../../../../test/src/support/numeric/vclose";
-import { assert, test } from "../../../../../test/src/support/unit";
+import { vclose } from "../../../../../tooling/test-runner/src/support/numeric/vclose";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
@@ -51,7 +51,7 @@ function out(gun: Gun, id: AutoMovieArchetypeCannon.Affordance): IAutoMovieVecto
 const GUN: Gun = lay({ length: 2, bore: 0.1, frontWheelDiameter: 0.4, wheelDiameter: 0.36 });
 
 test("stands each truck on the floor at its own radius, at the ends of the trucks' wheelbase", (): void => {
-  for (const [side, sign] of [["left", 1], ["right", -1]] as const) {
+  for (const [side, sign] of [["left", 1], ["right", -1]] satisfies ["left" | "right", number][]) {
     ends(GUN, `truck-fore-${side}`, { x: sign * 0.45, y: 0.2, z: 0.63 }, { x: sign * 0.5, y: 0.2, z: 0.63 });
     ends(GUN, `truck-hind-${side}`, { x: sign * 0.45, y: 0.18, z: -0.63 }, { x: sign * 0.5, y: 0.18, z: -0.63 });
     assert.equal(rod(GUN, `truck-fore-${side}`).radius, 0.2);

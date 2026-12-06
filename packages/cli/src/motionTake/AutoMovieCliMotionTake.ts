@@ -59,6 +59,8 @@ export namespace AutoMovieCliMotionTake {
    * Save and branch publish only after admission. Open trusted source modules,
    * which execute as production code.
    *
+   * @param props Production root, source and artifact paths, and creation mode.
+   * @returns The admitted take and the prepared Human performance reader.
    * @throws On unavailable inputs, changed provenance or unsupported motion.
    */
   export async function open(
@@ -71,6 +73,8 @@ export namespace AutoMovieCliMotionTake {
    * Execute `save`, `open` or `branch`. The `open` result records performer
    * poses at the saved anchor.
    *
+   * @param props Production root and arguments following `motion-take`.
+   * @returns The command's JSON output.
    * @throws On invalid arguments or a failed take operation.
    */
   export async function run(props: {

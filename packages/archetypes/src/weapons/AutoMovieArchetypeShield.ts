@@ -28,6 +28,7 @@ export namespace AutoMovieArchetypeShield {
    * @param seed The seed that picks the model left free and draws every
    *   dimension left free inside its band; absent, the first model and the
    *   middle of each band.
+   * @returns The shield.
    * @throws {AutoMovieArchetypeRefusal} For a model not of the kind, a fixed
    *   dimension outside its band, or one the model gives.
    */

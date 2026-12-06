@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanSkill } from "@automovie/interface";
 
-import { quantity as humanSkillQuantity } from "./quantity";
+import { quantity } from "./quantity";
 
 /**
  * Endpoint scatter of a movement, metres: impulse variability's `k D / T`
@@ -13,7 +13,7 @@ import { quantity as humanSkillQuantity } from "./quantity";
 export function prepareScatter(
   skill: IAutoMovieMotionHumanSkill,
 ): (distance: number, duration: number) => number {
-  const impulse: number = humanSkillQuantity(skill, "path", 0.012, 0.004);
+  const impulse: number = quantity(skill, "path", 0.012, 0.004);
   return (distance: number, duration: number): number =>
     (impulse * distance) / duration;
 }

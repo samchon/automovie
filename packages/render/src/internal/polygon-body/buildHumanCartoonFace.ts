@@ -31,24 +31,6 @@ export function buildHumanCartoonFace(
   expression?: AutoMovieRenderHumanCartoon.IExpression,
   pose?: AutoMovieRenderHumanCartoon.IHeadPose,
 ): IBuildHumanCartoonFaceResult {
-  /**
-   * Build a deliberately exaggerated cartoon face for a posed polygon head. The
-   * caller adds the returned object to the already posed head group once. Bounds
-   * use that group's metres, +X forward, +Y up and +Z anatomical left. Eyes,
-   * brows, nose and mouth are dimensioned marks, not anatomical skin. Supported
-   * units are AU1/2/4/5/6/7/12/15/20/23/24/25/26/27/41/43; named lip fields reuse
-   * those units. Other actions, tongue and visemes are reported as unsupported.
-   * Head orientation stays with the parent; gaze moves pupils and jaw millimetres
-   * move the mouth marks. Marks follow the actual polygon front; the silhouette
-   * limits exaggerated brow and jaw travel. Pose values must already be
-   * admitted by the caller; this drawing applies no second clinical range
-   * limit, including when clamping is disabled.
-   * Parameter head: Actual local bounds of the polygon head, metres.
-   * Parameter expression: Existing public action-unit input; omission means neutral.
-   * Parameter pose: Admitted eye/jaw pose; neck motion is already on the
-   * parent.
-   * Returns: Owned face geometry, explicit unsupported fields and its disposer.
-   */
   const extent: THREE.Vector3 = new THREE.Vector3(...head.max).sub(
     new THREE.Vector3(...head.min),
   );

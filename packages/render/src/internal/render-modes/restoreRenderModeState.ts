@@ -1,3 +1,4 @@
+import type { IFailureVisit } from "./IFailureVisit";
 import type { IPrimaryFailure } from "./IPrimaryFailure";
 
 /**
@@ -19,11 +20,12 @@ export function restoreRenderModeState(
   const failures: unknown[] = primary === undefined ? [] : [primary.error];
   function append(error: unknown): void {
     const active: Set<unknown> = new Set();
-    const pending: IRestoreRenderModeStatePendingItem[] = [
-      { error, leave: false },
-    ];
-    while (pending.length !== 0) {
-      const current: IRestoreRenderModeStateCurrent = pending.pop()!;
+    const pending: IFailureVisit[] = [{ error, leave: false }];
+    for (
+      let current: IFailureVisit | undefined = pending.pop();
+      current !== undefined;
+      current = pending.pop()
+    ) {
       if (current.leave) {
         active.delete(current.error);
         continue;
@@ -57,14 +59,4 @@ export function restoreRenderModeState(
       failures,
       "Render-mode setup or restoration failed.",
     );
-}
-
-interface IRestoreRenderModeStatePendingItem {
-  error: unknown;
-  leave: boolean;
-}
-
-interface IRestoreRenderModeStateCurrent {
-  error: unknown;
-  leave: boolean;
 }

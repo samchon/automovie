@@ -8,7 +8,9 @@ import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDraw
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
-import { AutoMovieArchetypeLoadingTower } from "../../architecture/AutoMovieArchetypeLoadingTower";
+import type { AutoMovieArchetypeLoadingTower } from "../../architecture/AutoMovieArchetypeLoadingTower";
+import { LOADING_TOWER_BANDS } from "./LOADING_TOWER_BANDS";
+import { LOADING_TOWER_UNITS } from "./LOADING_TOWER_UNITS";
 
 /** A fictional timber loading tower with fixed wheel faces and a stage gangway. */
 export function createLoadingTowerArchetype(
@@ -21,12 +23,12 @@ export function createLoadingTowerArchetype(
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeLoadingTower.Dimension> =
     new AutoMovieArchetypeDrawSession(
       "loading tower",
-      AutoMovieArchetypeLoadingTower.UNITS,
+      LOADING_TOWER_UNITS,
       seed,
       params,
     );
   const d: Record<AutoMovieArchetypeLoadingTower.Dimension, number> =
-    draw.dimensions(AutoMovieArchetypeLoadingTower.BANDS);
+    draw.dimensions(LOADING_TOWER_BANDS);
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeLoadingTower.Affordance,
     AutoMovieArchetypeLoadingTower.Dimension

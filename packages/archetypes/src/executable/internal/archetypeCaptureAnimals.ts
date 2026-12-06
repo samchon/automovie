@@ -14,8 +14,9 @@ import { createStillArchetypeCaptureSubject } from "./capture-subjects/createSti
 
 /**
  * Canonical coarse rig poses with their carried tack and contact marks.
- * Returns: Rest, neck-turn and head-turn views of the same seeded horse with
- * riding and harness tack.
+ *
+ * @returns Rest, neck-turn and head-turn views of the same seeded horse with
+ *   riding and harness tack.
  */
 export function archetypeCaptureAnimals(): Readonly<
   Record<string, IArchetypeCaptureSubject>

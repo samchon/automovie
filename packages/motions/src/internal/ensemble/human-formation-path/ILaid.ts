@@ -17,8 +17,9 @@ export interface ILaid {
 
   /**
    * The frame at a film second.
-   * Parameter t: Film seconds.
-   * Returns: Its origin and heading.
+   *
+   * @param t Film seconds.
+   * @returns Its origin and heading.
    */
   at(t: number): ILayResult;
 }

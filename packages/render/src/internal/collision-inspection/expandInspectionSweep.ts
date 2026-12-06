@@ -1,10 +1,7 @@
-import type {
-  IAutoMovieInspectionSweepProps,
-  IAutoMovieInspectionSweepUnit,
-  IAutoMovieVector3,
-} from "@automovie/interface";
-
+import type { IAutoMovieInspectionSweepProps, IAutoMovieInspectionSweepUnit, IAutoMovieVector3 } from "@automovie/interface";
 import { matchInspectionPath } from "../inspection-identity/matchInspectionPath";
+import { COLLISION_AXES } from "./COLLISION_AXES";
+import { corner } from "./corner";
 
 /**
  * Expand a sweep pattern into its units, each with the selection that draws it
@@ -43,7 +40,7 @@ export function expandInspectionSweep(
   if (props.margin < 0)
     throw new Error(`Sweep margin ${props.margin} is negative`);
   for (const object of props.objects)
-    for (const axis of AXES)
+    for (const axis of COLLISION_AXES)
       if (object.min[axis] > object.max[axis])
         throw new Error(
           `Sweep object "${object.path}" has no ordered box along ${axis}`,
@@ -82,7 +79,7 @@ export function expandInspectionSweep(
         .filter(
           (object: (typeof props.objects)[number]): boolean =>
             !inside(object.path) &&
-            AXES.every(
+            COLLISION_AXES.every(
               (axis: "x" | "y" | "z"): boolean =>
                 object.max[axis] >= low[axis] - props.margin &&
                 object.min[axis] <= high[axis] + props.margin,
@@ -92,47 +89,4 @@ export function expandInspectionSweep(
       return { unit, alone: [unit], neighbours };
     },
   );
-}
-
-/**
- * The three axes of a box.
- */
-const AXES: readonly ("x" | "y" | "z")[] = ["x", "y", "z"];
-
-/**
- * The lowest `min` or the highest `max` corner of a set of boxes.
- */
-function corner(
-  boxes: readonly ICornerBox[],
-  side: "min" | "max",
-): IAutoMovieVector3 {
-  const pick: (values: number[]) => number =
-    side === "min"
-      ? (values: number[]): number => Math.min(...values)
-      : (values: number[]): number => Math.max(...values);
-  return {
-    x: pick(
-      boxes.map(
-        (box: { min: IAutoMovieVector3; max: IAutoMovieVector3 }): number =>
-          box[side].x,
-      ),
-    ),
-    y: pick(
-      boxes.map(
-        (box: { min: IAutoMovieVector3; max: IAutoMovieVector3 }): number =>
-          box[side].y,
-      ),
-    ),
-    z: pick(
-      boxes.map(
-        (box: { min: IAutoMovieVector3; max: IAutoMovieVector3 }): number =>
-          box[side].z,
-      ),
-    ),
-  };
-}
-
-interface ICornerBox {
-  min: IAutoMovieVector3;
-  max: IAutoMovieVector3;
 }

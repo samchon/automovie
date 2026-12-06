@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { createDoorArchetype } from "./createDoorArchetype";
 
 const INCH: number = 0.0254;
@@ -9,7 +9,7 @@ test("gives a hinged leaf's clear opening as its width less its thickness, off-c
   for (const [hinge, sign] of [
     ["right", -1],
     ["left", 1],
-  ] as const) {
+  ] satisfies ["left" | "right", number][]) {
     const aperture = createDoorArchetype({
       kind: "hinged",
       hinge,
@@ -18,8 +18,8 @@ test("gives a hinged leaf's clear opening as its width less its thickness, off-c
       nominalThickness: "1-3/4in",
     }).affordance("aperture");
     assert.equal(aperture.kind, "aperture");
-    assert.ok(Math.abs(aperture.width! - (36 - 1.75) * INCH) <= 1e-12, hinge);
-    assert.ok(Math.abs(aperture.height! - 80 * INCH) <= 1e-12, hinge);
+    assert.ok(Math.abs((aperture.width ?? NaN) - (36 - 1.75) * INCH) <= 1e-12, hinge);
+    assert.ok(Math.abs((aperture.height ?? NaN) - 80 * INCH) <= 1e-12, hinge);
     assert.ok(Math.abs(aperture.frame.translation.x - (sign * 1.75 * INCH) / 2) <= 1e-12, hinge);
     assert.equal(aperture.frame.translation.y, 0);
     assert.equal(aperture.frame.translation.z, 0);

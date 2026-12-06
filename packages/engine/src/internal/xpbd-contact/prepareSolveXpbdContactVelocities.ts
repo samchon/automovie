@@ -1,10 +1,17 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import type { AutoMovieEngineXpbdBody } from "../../physics/AutoMovieEngineXpbdBody";
-import { AutoMovieEngineXpbdMath } from "../../physics/AutoMovieEngineXpbdMath";
 import type { AutoMovieEngineXpbdWorld } from "../../physics/AutoMovieEngineXpbdWorld";
 import { readXpbdWorldArm } from "../xpbd-world/readXpbdWorldArm";
+import { add as addVector3 } from "../vectors/vector3/add";
+import { dot as dotVector3 } from "../vectors/vector3/dot";
+import { length as lengthVector3 } from "../vectors/vector3/length";
+import { mean as meanVector3 } from "../vectors/vector3/mean";
+import { scale as scaleVector3 } from "../vectors/vector3/scale";
+import { subtract as subtractVector3 } from "../vectors/vector3/subtract";
+import { readXpbdConstraintWeight } from "../xpbd-dynamics/readXpbdConstraintWeight";
+import { applyXpbdAngularVelocityPair } from "../xpbd-dynamics/applyXpbdAngularVelocityPair";
+import { applyXpbdVelocityPair } from "../xpbd-dynamics/applyXpbdVelocityPair";
 
 /**
  * The velocity pass over the contacts that pressed this step (Mueller, Macklin,
@@ -12,9 +19,9 @@ import { readXpbdWorldArm } from "../xpbd-world/readXpbdWorldArm";
  * patch, along it and about its normal, at most what the cone and the
  * torsional limit leave after the positional friction, and each pressed
  * point's normal velocity set to the restitution of its approach.
- * Parameter h: The substep, seconds.
- * Parameter gravity: The world gravity's magnitude, metres per second squared.
- * Returns: One pass over the step's contacts.
+ * @param h The substep, seconds.
+ * @param gravity The world gravity's magnitude, metres per second squared.
+ * @returns One pass over the step's contacts.
  */
 export function prepareSolveXpbdContactVelocities(
   h: number,
@@ -41,13 +48,13 @@ export function prepareSolveXpbdContactVelocities(
       // Dynamic friction on the patch: an impulse against the centroid's
       // slip, at most what the cone mu * sum(lambda_n) leaves after the
       // positional friction, over h, and at most what stops the slip.
-      const localA: IAutoMovieVector3 = AutoMovieEngineVector3.mean(
+      const localA: IAutoMovieVector3 = meanVector3(
         pressedPoints.map(
           (contact: AutoMovieEngineXpbdWorld.IContact): IAutoMovieVector3 =>
             contact.localA,
         ),
       );
-      const localB: IAutoMovieVector3 = AutoMovieEngineVector3.mean(
+      const localB: IAutoMovieVector3 = meanVector3(
         pressedPoints.map(
           (contact: AutoMovieEngineXpbdWorld.IContact): IAutoMovieVector3 =>
             contact.localB,
@@ -61,20 +68,20 @@ export function prepareSolveXpbdContactVelocities(
         second,
         localB,
       );
-      const v: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-        first.velocityAtPoint(AutoMovieEngineVector3.add(first.center, centreA)),
+      const v: IAutoMovieVector3 = subtractVector3(
+        first.velocityAtPoint(addVector3(first.center, centreA)),
         second.velocityAtPoint(
-          AutoMovieEngineVector3.add(second.center, centreB),
+          addVector3(second.center, centreB),
         ),
       );
-      const vt: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      const vt: IAutoMovieVector3 = subtractVector3(
         v,
-        AutoMovieEngineVector3.scale(
+        scaleVector3(
           head.normal,
-          AutoMovieEngineVector3.dot(v, head.normal),
+          dotVector3(v, head.normal),
         ),
       );
-      const speed: number = AutoMovieEngineVector3.length(vt);
+      const speed: number = lengthVector3(vt);
       if (speed > 0) {
         const direction: IAutoMovieVector3 = {
           x: -vt.x / speed,
@@ -82,25 +89,25 @@ export function prepareSolveXpbdContactVelocities(
           z: -vt.z / speed,
         };
         const weight: number =
-          AutoMovieEngineXpbdMath.weight(first, direction, centreA) +
-          AutoMovieEngineXpbdMath.weight(second, direction, centreB);
+          readXpbdConstraintWeight(first, direction, centreA) +
+          readXpbdConstraintWeight(second, direction, centreB);
         const amount: number = Math.min(
           (head.friction * pressed -
-            AutoMovieEngineVector3.length(head.tangentLambda)) /
+            lengthVector3(head.tangentLambda)) /
             h -
             head.tangentImpulse,
           speed / weight,
         );
         if (weight > 0 && amount > 0) {
           head.tangentImpulse += amount;
-          head.frictionImpulse = AutoMovieEngineVector3.add(
+          head.frictionImpulse = addVector3(
             head.frictionImpulse,
-            AutoMovieEngineVector3.scale(direction, amount),
+            scaleVector3(direction, amount),
           );
-          AutoMovieEngineXpbdMath.impulse(
+          applyXpbdVelocityPair(
             first,
             second,
-            AutoMovieEngineVector3.scale(direction, amount),
+            scaleVector3(direction, amount),
             centreA,
             centreB,
           );
@@ -111,17 +118,17 @@ export function prepareSolveXpbdContactVelocities(
       // the pair's relative spin about the normal, at most what the torsional
       // limit mu r sum(lambda_n) leaves after the static torsional friction,
       // over h, and at most what stops the spin.
-      const spin: number = AutoMovieEngineVector3.dot(
+      const spin: number = dotVector3(
         head.normal,
-        AutoMovieEngineVector3.subtract(
+        subtractVector3(
           first.angularVelocity,
           second.angularVelocity,
         ),
       );
       if (head.twistRadius > 0 && spin !== 0) {
         const weight: number =
-          AutoMovieEngineXpbdMath.weight(first, head.normal) +
-          AutoMovieEngineXpbdMath.weight(second, head.normal);
+          readXpbdConstraintWeight(first, head.normal) +
+          readXpbdConstraintWeight(second, head.normal);
         const amount: number = Math.min(
           (head.friction * head.twistRadius * pressed -
             Math.abs(head.twistLambda)) /
@@ -131,10 +138,10 @@ export function prepareSolveXpbdContactVelocities(
         );
         if (weight > 0 && amount > 0) {
           head.twistImpulse += amount;
-          AutoMovieEngineXpbdMath.spin(
+          applyXpbdAngularVelocityPair(
             first,
             second,
-            AutoMovieEngineVector3.scale(head.normal, -Math.sign(spin) * amount),
+            scaleVector3(head.normal, -Math.sign(spin) * amount),
           );
         }
       }
@@ -155,33 +162,33 @@ export function prepareSolveXpbdContactVelocities(
           contact.approach > resting
             ? contact.restitution * contact.approach
             : 0;
-        const after: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-          first.velocityAtPoint(AutoMovieEngineVector3.add(first.center, armA)),
+        const after: IAutoMovieVector3 = subtractVector3(
+          first.velocityAtPoint(addVector3(first.center, armA)),
           second.velocityAtPoint(
-            AutoMovieEngineVector3.add(second.center, armB),
+            addVector3(second.center, armB),
           ),
         );
-        const away: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+        const away: IAutoMovieVector3 = scaleVector3(
           contact.normal,
           -1,
         );
         const normalWeight: number =
-          AutoMovieEngineXpbdMath.weight(first, away, armA) +
-          AutoMovieEngineXpbdMath.weight(second, away, armB);
+          readXpbdConstraintWeight(first, away, armA) +
+          readXpbdConstraintWeight(second, away, armB);
         if (normalWeight <= 0) continue;
         // A contact only pushes: over the substep its position and velocity
         // impulses together stay nonnegative (Signorini), so the pass may
         // take back at most what the position pass gave.
         const push: number = Math.max(
-          (bounce + AutoMovieEngineVector3.dot(after, contact.normal)) /
+          (bounce + dotVector3(after, contact.normal)) /
             normalWeight,
           -(contact.normalLambda / h + contact.velocityImpulse),
         );
         contact.velocityImpulse += push;
-        AutoMovieEngineXpbdMath.impulse(
+        applyXpbdVelocityPair(
           first,
           second,
-          AutoMovieEngineVector3.scale(away, push),
+          scaleVector3(away, push),
           armA,
           armB,
         );

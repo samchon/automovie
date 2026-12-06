@@ -16,7 +16,7 @@ export function prepareHumanPoseSupportCurve(
 ): IAutoMovieMotionHumanPreparedCurve {
   const times: number[] = [stops[0]!];
   const coefficients: number[] = [];
-  const degree = 5 as const;
+  const degree: 5 = 5;
   for (let i: number = 1; i < stops.length; ++i) {
     const start: number = stops[i - 1]!;
     const end: number = stops[i]!;

@@ -1,7 +1,7 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 
-import { vclose } from "../../../../../test/src/support/numeric/vclose";
-import { assert, test } from "../../../../../test/src/support/unit";
+import { vclose } from "../../../../../tooling/test-runner/src/support/numeric/vclose";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import type { AutoMovieArchetypeProjectile } from "../../weapons/AutoMovieArchetypeProjectile";
@@ -34,5 +34,5 @@ test("rests one sphere of the diameter on the ground and holds it at its centre"
 
 test("pinches a ball, closes one hand on a grenade or stone and takes a round shot in both", (): void => {
   const grips: Record<StageTokenSphereKind, string> = { ball: "precision", grenade: "power", stone: "power", roundShot: "two-hand" };
-  for (const kind of ["ball", "grenade", "stone", "roundShot"] as const) assert.equal(sphere(kind, 0.05, 1).affordance("body").grip, grips[kind], kind);
+  for (const kind of ["ball", "grenade", "stone", "roundShot"] satisfies ("ball" | "grenade" | "stone" | "roundShot")[]) assert.equal(sphere(kind, 0.05, 1).affordance("body").grip, grips[kind], kind);
 });

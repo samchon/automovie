@@ -1,6 +1,6 @@
-import { archetypeBandSweep } from "../../../../../test/src/support/archetypes/archetypeBandSweep";
-import { archetypeExtent } from "../../../../../test/src/support/archetypes/archetypeExtent";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { archetypeBandSweep } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeBandSweep";
+import { archetypeExtent } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeExtent";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import { createShotArchetype } from "./createShotArchetype";
 
@@ -8,13 +8,13 @@ import { createShotArchetype } from "./createShotArchetype";
 const RULE = {
   men: { diameter: [0.11, 0.13], mass: 7.26 },
   women: { diameter: [0.095, 0.11], mass: 4 },
-} as const;
+} satisfies Record<string, { diameter: [number, number]; mass: number }>;
 
 describe("createShotArchetype", (): void => {
   test("draws each shot's diameter across the rule's band, measured on the ball", (): void => {
     assert.deepEqual(
       archetypeBandSweep(
-        (["men", "women"] as const).map((kind) => ({
+        (["men", "women"] satisfies ("men" | "women")[]).map((kind) => ({
           name: `${kind}'s shot diameter`,
           minimum: RULE[kind].diameter[0],
           maximum: RULE[kind].diameter[1],
@@ -27,7 +27,7 @@ describe("createShotArchetype", (): void => {
   });
 
   test("weighs each shot at the rule's admission mass", (): void => {
-    for (const kind of ["men", "women"] as const)
+    for (const kind of ["men", "women"] satisfies ("men" | "women")[])
       for (const seed of [0, 1, 2]) assert.equal(createShotArchetype({ kind }, seed).body.mass, RULE[kind].mass);
     assert.throws((): unknown => createShotArchetype({ kind: "women", mass: 7.26 }, 1), AutoMovieArchetypeRefusal);
   });

@@ -9,6 +9,7 @@ import type {
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
+import type { QuadrupedFramesModel } from "./QuadrupedFramesModel";
 import { QuadrupedRecord } from "./QuadrupedRecord";
 
 /**
@@ -18,14 +19,14 @@ import { QuadrupedRecord } from "./QuadrupedRecord";
 export function prepareQuadrupedFrames(
   source: Pick<AutoMovieArchetype, "parts">,
   bones: readonly AutoMovieArchetypeQuadrupedBody.Bone[],
-): (animal: Model) => readonly IAutoMovieTransform[] {
+): (animal: QuadrupedFramesModel) => readonly IAutoMovieTransform[] {
   const indices: readonly number[] = bones.map(
     (bone: AutoMovieArchetypeQuadrupedBody.Bone): number =>
       source.parts.findIndex(
         (part: IAutoMovieModelPart): boolean => part.id === bone,
       ),
   );
-  return (animal: Model): readonly IAutoMovieTransform[] => {
+  return (animal: QuadrupedFramesModel): readonly IAutoMovieTransform[] => {
     const barrel: AutoMovieArchetypeQuadrupedBody.IBarrel =
       QuadrupedRecord(animal).barrel;
     return bones.map(
@@ -66,5 +67,3 @@ export function prepareQuadrupedFrames(
     );
   };
 }
-
-type Model = Pick<AutoMovieArchetype, "archetype" | "record" | "parts">;

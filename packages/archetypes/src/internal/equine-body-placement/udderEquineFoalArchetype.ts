@@ -6,10 +6,13 @@ import type { IQuadrupedBarrelBar } from "../quadruped-anatomy/IQuadrupedBarrelB
 import { lateralQuadrupedBarrel } from "../quadruped-anatomy/lateralQuadrupedBarrel";
 import { posedQuadrupedBarrel } from "../quadruped-anatomy/posedQuadrupedBarrel";
 import { surfaceQuadrupedBarrel } from "../quadruped-anatomy/surfaceQuadrupedBarrel";
+import { EQUINE_FOAL_UDDER_HANG } from "./EQUINE_FOAL_UDDER_HANG";
+import { EQUINE_FOAL_UDDER_SHARE } from "./EQUINE_FOAL_UDDER_SHARE";
 
 /**
- * The mare's udder in a sample, world metres: `HANG` below the underside of her
- * trunk bar at `UDDER` of it from the rear.
+ * The mare's udder in a sample, world metres: `EQUINE_FOAL_UDDER_HANG` below
+ * the underside of her trunk bar at `EQUINE_FOAL_UDDER_SHARE` of it from the
+ * rear.
  */
 export function udderEquineFoalArchetype<Id extends string, D extends string>(
   mare: AutoMovieArchetypeRide.IPose<Id, D>,
@@ -24,7 +27,7 @@ export function udderEquineFoalArchetype<Id extends string, D extends string>(
   const centre: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
     trunk.from,
     trunk.to,
-  )(UDDER);
+  )(EQUINE_FOAL_UDDER_SHARE);
   const down: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
     AutoMovieEngineVector3.addScaled({ x: 0, y: -1, z: 0 }, axis, axis.y),
   );
@@ -35,18 +38,10 @@ export function udderEquineFoalArchetype<Id extends string, D extends string>(
   ).reach;
   return AutoMovieArchetypeFrame.point(
     mare.placement,
-    AutoMovieEngineVector3.addScaled(centre, down, belly + HANG),
+    AutoMovieEngineVector3.addScaled(
+      centre,
+      down,
+      belly + EQUINE_FOAL_UDDER_HANG,
+    ),
   );
 }
-
-/**
- * The udder's place along the mare's trunk bar from its rear end, a share of
- * the bar: authored.
- */
-const UDDER: number = 0.3;
-
-/**
- * How far the udder hangs below the barrel's underside, metres: authored, the
- * coarse body draws no udder.
- */
-const HANG: number = 0.15;

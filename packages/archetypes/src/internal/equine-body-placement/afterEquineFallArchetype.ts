@@ -12,13 +12,17 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import type { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
-import { AutoMovieArchetypeEquineLiberty } from "../../animals/AutoMovieArchetypeEquineLiberty";
 import type { AutoMovieArchetypeEquineLibertyCue } from "../../animals/AutoMovieArchetypeEquineLibertyCue";
-import { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchetypeQuadruped";
+import type { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchetypeQuadruped";
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
-import { AutoMovieArchetypeQuadrupedLateralRest } from "../../animals/AutoMovieArchetypeQuadrupedLateralRest";
+import type { AutoMovieArchetypeQuadrupedLateralRest } from "../../animals/AutoMovieArchetypeQuadrupedLateralRest";
+import { planQuadrupedLateralRestArchetype } from "../articulated-placement/planQuadrupedLateralRestArchetype";
+import { rideQuadruped } from "../quadruped-placement/rideQuadruped";
 import type { AutoMovieArchetypeQuadrupedLateralRestPlan } from "../../animals/AutoMovieArchetypeQuadrupedLateralRestPlan";
+import { EQUINE_FALL_SPEED } from "./EQUINE_FALL_SPEED";
 import { prepareEquineBlend } from "./prepareEquineBlend";
+import { yawEquineFallArchetype } from "./yawEquineFallArchetype";
+import { restedEquineLibertyArchetype } from "../quadruped-placement/restedEquineLibertyArchetype";
 
 /** Stage a fall over a horse's ride. */
 export function afterEquineFallArchetype<Id extends string, D extends string>(
@@ -59,11 +63,11 @@ export function afterEquineFallArchetype<Id extends string, D extends string>(
   if (cue.from < 0 || cue.from >= ride.duration)
     refuse("from", cue.from, "a fall starts within the ride");
   const speed: number = ride.plan.at(cue.from).speed;
-  if (speed <= 0 || speed > FALL_SPEED)
+  if (speed <= 0 || speed > EQUINE_FALL_SPEED)
     refuse(
       "speed",
       speed,
-      `a fall starts from a moving horse no faster than ${FALL_SPEED} m/s`,
+      `a fall starts from a moving horse no faster than ${EQUINE_FALL_SPEED} m/s`,
     );
   if (cue.slide <= 0)
     refuse("slide", cue.slide, "a fall slides a positive distance");
@@ -78,7 +82,9 @@ export function afterEquineFallArchetype<Id extends string, D extends string>(
   const start: AutoMovieArchetypeRide.ISample<Id, Dimension> = ride.at(
     cue.from,
   );
-  const heading: IAutoMovieQuaternion = yaw(start.placement.rotation);
+  const heading: IAutoMovieQuaternion = yawEquineFallArchetype(
+    start.placement.rotation,
+  );
   const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
     heading,
     {
@@ -95,9 +101,9 @@ export function afterEquineFallArchetype<Id extends string, D extends string>(
   const clip: AutoMovieArchetypeQuadrupedLateralRestPlan.IClip<
     Id,
     Dimension
-  > = AutoMovieArchetypeQuadrupedLateralRest.plan(
+  > = planQuadrupedLateralRestArchetype(
     animal,
-    AutoMovieArchetypeEquineLiberty.rested(animal, ground, cue.rest),
+    restedEquineLibertyArchetype(animal, ground, cue.rest),
     cue.lateral,
   );
   const down: number = clip.events.lateralOn;
@@ -132,7 +138,7 @@ export function afterEquineFallArchetype<Id extends string, D extends string>(
   const away: AutoMovieArchetypeRide.IRide<Id, Dimension> | undefined =
     cue.away === undefined
       ? undefined
-      : AutoMovieArchetypeQuadruped.ride(
+      : rideQuadruped(
           animal,
           {
             start: {
@@ -190,9 +196,9 @@ export function afterEquineFallArchetype<Id extends string, D extends string>(
       trajectory,
     };
   }
-  const instants: Instant[] = [
+  const instants: AutoMovieArchetypeRide.IRideInstant[] = [
     ...ride.instants.filter(
-      (instant: Instant): boolean => instant.time < cue.from,
+      (instant: AutoMovieArchetypeRide.IRideInstant): boolean => instant.time < cue.from,
     ),
     { time: cue.from, label: "fall:start" },
     { time: cue.from + cue.drop, label: "fall:down" },
@@ -200,19 +206,19 @@ export function afterEquineFallArchetype<Id extends string, D extends string>(
     ...Object.entries(clip.events)
       .filter(([, seconds]: [string, number]): boolean => seconds > down)
       .map(
-        ([label, seconds]: [string, number]): Instant => ({
+        ([label, seconds]: [string, number]): AutoMovieArchetypeRide.IRideInstant => ({
           label: `rest:${label}`,
           time: cue.from + stop + seconds - down,
         }),
       ),
-  ].sort((p: Instant, q: Instant): number => p.time - q.time);
+  ].sort((p: AutoMovieArchetypeRide.IRideInstant, q: AutoMovieArchetypeRide.IRideInstant): number => p.time - q.time);
   return {
     plan: ride.plan,
     duration: risen + (away?.duration ?? 0),
     instants: [
       ...instants,
       ...(away?.instants ?? []).map(
-        (instant: Instant): Instant => ({
+        (instant: AutoMovieArchetypeRide.IRideInstant): AutoMovieArchetypeRide.IRideInstant => ({
           ...instant,
           time: instant.time + risen,
         }),
@@ -229,32 +235,3 @@ export function afterEquineFallArchetype<Id extends string, D extends string>(
     },
   };
 }
-
-/**
-   * The turn about the vertical that carries +Z onto a rotation's forward
-   * direction on the floor.
-   */
-function yaw(rotation: IAutoMovieQuaternion): IAutoMovieQuaternion {
-  const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    rotation,
-    {
-      x: 0,
-      y: 0,
-      z: 1,
-    },
-  );
-  return AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(
-    (Math.atan2(forward.x, forward.z) * 180) / Math.PI,
-  );
-}
-
-/**
- * The fastest a trained fall is staged from, metres per second: an authored
- * bound at a canter or slow gallop.
- */
-const FALL_SPEED: number = 7;
-
-/**
- * A named instant of a ride.
- */
-type Instant = AutoMovieArchetypeRide.IRide<string, string>["instants"][number];

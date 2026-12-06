@@ -2,6 +2,7 @@ import type {
   IAutoMovieMotionHumanCoupled,
   IAutoMovieMotionHumanMutual,
 } from "@automovie/interface";
+import type { HumanCoupledSupportWalkRole } from "./HumanCoupledSupportWalkRole";
 
 /**
  * One person walked between two helpers: each helper `bearing` on its side of
@@ -12,14 +13,14 @@ import type {
  */
 export const humanCoupledSupportWalk: IAutoMovieMotionHumanMutual<
   IAutoMovieMotionHumanCoupled.ISupportWalk,
-  SupportWalk
+  HumanCoupledSupportWalkRole
 > = {
   name: "supportWalk",
   roles: ["helper", "second", "helped"],
   act: (
-    role: SupportWalkRole,
+    role: HumanCoupledSupportWalkRole,
     params: IAutoMovieMotionHumanCoupled.ISupportWalk,
-    cast: Readonly<Record<CastEntryItem2, string>>,
+    cast: Readonly<Record<HumanCoupledSupportWalkRole, string>>,
   ): IAutoMovieMotionHumanMutual.IAct => {
     const hold: object =
       params?.duration === undefined ? {} : { hold: params.duration };
@@ -44,18 +45,3 @@ export const humanCoupledSupportWalk: IAutoMovieMotionHumanMutual<
         };
   },
 };
-
-/**
- * The alternatives of `CastEntryItem2`'s site.
- */
-type CastEntryItem2 = "helper" | "second" | "helped";
-
-/**
- * The alternatives of `SupportWalkRole`'s site.
- */
-type SupportWalkRole = "helper" | "second" | "helped";
-
-/**
- * The alternatives of `SupportWalk`'s site.
- */
-type SupportWalk = "helper" | "second" | "helped";

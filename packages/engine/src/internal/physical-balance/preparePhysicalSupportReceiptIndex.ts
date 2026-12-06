@@ -1,4 +1,6 @@
 import type { IAutoMovieContactReceipt } from "@automovie/interface";
+import type { IPhysicalSupportReceiptIndex } from "./IPhysicalSupportReceiptIndex";
+import type { IPhysicalSupportReceiptIndexSupportReceipt } from "./IPhysicalSupportReceiptIndexSupportReceipt";
 
 /**
  * Keep each body's recent floor episodes in receipt order for native tracking.
@@ -13,8 +15,8 @@ export function preparePhysicalSupportReceiptIndex(
   through: number,
   dt: number,
 ): IPhysicalSupportReceiptIndex {
-  const placed: Map<IAutoMovieContactReceipt, ISupportReceipt> = new Map();
-  const recent: Map<string, Set<ISupportReceipt>> = new Map();
+  const placed: Map<IAutoMovieContactReceipt, IPhysicalSupportReceiptIndexSupportReceipt> = new Map();
+  const recent: Map<string, Set<IPhysicalSupportReceiptIndexSupportReceipt>> = new Map();
   for (const body of bodies) recent.set(body, new Set());
 
   function note(
@@ -22,7 +24,7 @@ export function preparePhysicalSupportReceiptIndex(
     ordinal: number,
     time?: number,
   ): void {
-    let entry: ISupportReceipt | undefined = placed.get(receipt);
+    let entry: IPhysicalSupportReceiptIndexSupportReceipt | undefined = placed.get(receipt);
     if (entry === undefined) {
       if (receipt.source !== "solver") return;
       const body: string | undefined =
@@ -31,7 +33,7 @@ export function preparePhysicalSupportReceiptIndex(
           : receipt.b.body === "floor"
             ? receipt.a.body
             : undefined;
-      const queue: Set<ISupportReceipt> | undefined =
+      const queue: Set<IPhysicalSupportReceiptIndexSupportReceipt> | undefined =
         body === undefined ? undefined : recent.get(body);
       if (queue === undefined) return;
       entry = { receipt, ordinal, queue };
@@ -47,9 +49,9 @@ export function preparePhysicalSupportReceiptIndex(
   }
 
   function read(body: string, time: number): readonly IAutoMovieContactReceipt[] {
-    const queue: Set<ISupportReceipt> | undefined = recent.get(body);
+    const queue: Set<IPhysicalSupportReceiptIndexSupportReceipt> | undefined = recent.get(body);
     if (queue === undefined || queue.size === 0) return [];
-    const entries: ISupportReceipt[] = [];
+    const entries: IPhysicalSupportReceiptIndexSupportReceipt[] = [];
     let ordered: boolean = true;
     let previous: number = -1;
     for (const entry of queue) {
@@ -75,15 +77,4 @@ export function preparePhysicalSupportReceiptIndex(
 
   for (const [ordinal, receipt] of prefix.entries()) note(receipt, ordinal, through);
   return { note, read };
-}
-
-interface ISupportReceipt {
-  receipt: IAutoMovieContactReceipt;
-  ordinal: number;
-  queue: Set<ISupportReceipt>;
-}
-
-interface IPhysicalSupportReceiptIndex {
-  note: (receipt: IAutoMovieContactReceipt, ordinal: number) => void;
-  read: (body: string, time: number) => readonly IAutoMovieContactReceipt[];
 }

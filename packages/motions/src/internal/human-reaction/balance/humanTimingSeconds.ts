@@ -43,7 +43,13 @@ export function humanTimingSeconds(input: IAutoMovieMotionHumanTiming.Span): num
       return HUMAN_TIMING_PAUSES[span.pause] * span.scale;
     case "seconds":
       if (span.source.trim() === "")
-        throw new Error("Explicit seconds state their source");
+        throw new AutoMovieMotionHumanRefusal({
+          kind: "parameter",
+          axis: "seconds.source",
+          value: span.source,
+          reason: "explicit seconds state their source",
+          fix: "cite the study or measurement the seconds come from",
+        });
       AutoMovieMotionHumanRefusal.Bound.least("seconds", span.seconds, 0, "s");
       return span.seconds;
   }

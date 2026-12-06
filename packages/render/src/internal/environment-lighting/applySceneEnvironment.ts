@@ -1,7 +1,7 @@
 import type { IAutoMovieSceneEnvironment } from "@automovie/interface";
 import * as THREE from "three";
 import { configureEnvironmentTexture } from "./configureEnvironmentTexture";
-import { readEnvironmentColorSpace } from "./readEnvironmentColorSpace";
+import { environmentColorSpace } from "./environmentColorSpace";
 
 /** A resolved image drives both environment and background with one shared rotation. */
 export function applySceneEnvironment(
@@ -36,19 +36,4 @@ export function applySceneEnvironment(
     0,
   );
   scene.backgroundRotation.copy(scene.environmentRotation);
-}
-
-/**
- * Choose the environment color-space convention from decoded texture storage.
- *
- * Unsigned-byte textures are treated as sRGB; all other component types are
- * treated as linear. The decoder must supply data consistent with that
- * convention. Storage type alone does not establish an image's color profile,
- * transfer function or physical radiance, and this helper inspects none of
- * those properties. Material bindings have their own color-space role.
- */
-function environmentColorSpace(texture: THREE.Texture): THREE.ColorSpace {
-  return readEnvironmentColorSpace(texture) === "srgb"
-    ? THREE.SRGBColorSpace
-    : THREE.LinearSRGBColorSpace;
 }

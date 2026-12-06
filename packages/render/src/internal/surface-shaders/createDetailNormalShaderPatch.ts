@@ -17,7 +17,11 @@ export function createDetailNormalShaderPatch(
   scale: number,
 ): IDetailNormalShaderPatch {
   texture.updateMatrix();
-  const uniforms: ICreateDetailNormalShaderPatchUniforms = {
+  const uniforms: {
+    detailNormalMap: THREE.IUniform<THREE.Texture>;
+    detailNormalScale: THREE.IUniform<number>;
+    detailNormalTransform: THREE.IUniform<THREE.Matrix3>;
+  } = {
     detailNormalMap: { value: texture },
     detailNormalScale: { value: scale },
     detailNormalTransform: { value: texture.matrix.clone() },
@@ -35,22 +39,4 @@ export function createDetailNormalShaderPatch(
       shader.fragmentShader = detailNormalFragment(shader.fragmentShader);
     },
   };
-}
-
-interface ICreateDetailNormalShaderPatchUniformsDetailNormalMap {
-  value: THREE.Texture<unknown, THREE.TextureEventMap>;
-}
-
-interface ICreateDetailNormalShaderPatchUniformsDetailNormalScale {
-  value: number;
-}
-
-interface ICreateDetailNormalShaderPatchUniformsDetailNormalTransform {
-  value: THREE.Matrix3;
-}
-
-interface ICreateDetailNormalShaderPatchUniforms {
-  detailNormalMap: ICreateDetailNormalShaderPatchUniformsDetailNormalMap;
-  detailNormalScale: ICreateDetailNormalShaderPatchUniformsDetailNormalScale;
-  detailNormalTransform: ICreateDetailNormalShaderPatchUniformsDetailNormalTransform;
 }

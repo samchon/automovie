@@ -3,9 +3,10 @@ import { prepareHumanTouchEffectorPad } from "../touch-placement/prepareHumanTou
 
 /**
  * Distance from the material fingertip landmark to its own collision surface.
- * Parameter body: The body whose profile defines the fingertip.
- * Parameter side: The touching hand.
- * Returns: The landmark-to-skin padding, metres.
+ *
+ * @param body The body whose profile defines the fingertip.
+ * @param side The touching hand.
+ * @returns The landmark-to-skin padding, metres.
  */
 export function readGestureTouchPadding(
   body: IAutoMovieMotionHumanBody,

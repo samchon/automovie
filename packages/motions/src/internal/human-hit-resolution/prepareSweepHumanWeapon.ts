@@ -1,10 +1,5 @@
-import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineRigidTransform,
-} from "@automovie/engine";
+import { AutoMovieEngineRigidTransform } from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
-  IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPreparedWeapon,
   IAutoMovieMotionHumanSegment,
   IAutoMovieResolveContactEvents,
@@ -13,11 +8,12 @@ import type {
 } from "@automovie/interface";
 
 import { motionHumanChannel } from "../action-channels/motionHumanChannel";
-import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import {
   prepareHumanPerformanceProp,
 } from "../human-performance-reading/prepareHumanPerformanceProp";
 import type { IHumanSweptWeapon } from "./IHumanSweptWeapon";
+import { FAR } from "./prepare-sweep-human-weapon/FAR";
+import { prepareCarried } from "./prepare-sweep-human-weapon/prepareCarried";
 import { prepareReadHumanFrame } from "../frame-composition/prepareReadHumanFrame";
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 
@@ -44,7 +40,7 @@ export function prepareSweepHumanWeapon(
   const carrier: (t: number) => IAutoMovieRigidTransform =
     weapon.prop === undefined
       ? prepareCarried(body, weapon.bone, prepareReadHumanFrame(person))
-      : preparePropped(self, weapon.prop);
+      : prepareHumanPerformanceProp(self, weapon.prop);
   function axis(t: number): IAutoMovieResolveContactEvents.IWeaponFrame {
     if (t < start || end <= t) return { position: FAR, tail: FAR };
     return carried(t);
@@ -80,36 +76,3 @@ export function prepareSweepHumanWeapon(
         t < start ? undefined : t >= end ? 0 : weapon.speed,
   };
 }
-
-/**
- * A displayed bone's frame.
- */
-function prepareCarried(
-  body: IAutoMovieMotionHumanBody,
-  bone: AutoMovieHumanoidBone,
-  frame: ReturnType<typeof prepareReadHumanFrame>,
-): (t: number) => IAutoMovieRigidTransform {
-  const requested: readonly AutoMovieHumanoidBone[] = [bone];
-  const index: number = AutoMovieEngineBoneIndex[bone];
-  const posed: ReturnType<typeof preparePoseBones> = preparePoseBones(
-    body,
-    requested,
-  );
-  return (t: number): IAutoMovieRigidTransform =>
-    AutoMovieEngineRigidTransform.bone(posed(frame(t).pose)[index]!);
-}
-
-/**
- * A displayed prop's frame.
- */
-function preparePropped(
-  self: IHumanPerformanceState,
-  prop: string,
-): (t: number) => IAutoMovieRigidTransform {
-  return prepareHumanPerformanceProp(self, prop);
-}
-
-/**
- * Where a weapon stands outside its window: beyond every body.
- */
-const FAR: IAutoMovieVector3 = { x: 1e6, y: 1e6, z: 1e6 };

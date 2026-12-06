@@ -7,10 +7,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieEngineKeyframeSearch } from "../../math/AutoMovieEngineKeyframeSearch";
 import { AutoMovieEngineSpace } from "../../space/AutoMovieEngineSpace";
 import { prepareSurfaceGround } from "../surface-ground/prepareSurfaceGround";
 import type { IStageGround } from "./IStageGround";
+import { prepareFirstAfter } from "../keyframes/keyframeSearch";
 
 /**
  * Prepare each cited footprint once for actor-scoped staging and performance
@@ -61,7 +61,7 @@ export function prepareStageSupport(
       );
       // The last window that has started, the first window for an earlier time.
       const firstAfter: (t: number) => number =
-        AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+        prepareFirstAfter(
           windowStarts.length,
           (index: number): number => windowStarts[index]!,
         );

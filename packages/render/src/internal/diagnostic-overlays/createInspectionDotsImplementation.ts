@@ -1,8 +1,8 @@
 import * as THREE from "three";
-
-import { AutoMovieRenderInspectionDepthLead } from "../../scene/AutoMovieRenderInspectionDepthLead";
-import { AutoMovieRenderMaterial } from "../../scene/AutoMovieRenderMaterial";
+import { INSPECTION_DEPTH_LEAD } from "./INSPECTION_DEPTH_LEAD";
+import { addRenderShaderPatch } from "../material-textures/addRenderShaderPatch";
 import type { IAutoMovieRenderMaterialShaderSource } from "../../scene/IAutoMovieRenderMaterialShaderSource";
+import type { IBuildInspectionMarksOptions } from "./IBuildInspectionMarksOptions";
 
 /**
  * Make the points object inspection marks draw their places with: one
@@ -23,7 +23,7 @@ import type { IAutoMovieRenderMaterialShaderSource } from "../../scene/IAutoMovi
 export function createInspectionDotsImplementation(
   positions: Float32Array,
   colors: Float32Array,
-  options: ICreateInspectionDotsImplementationOptions,
+  options: IBuildInspectionMarksOptions,
 ): THREE.Points {
   if (positions.length !== colors.length || positions.length % 3 !== 0)
     throw new Error(
@@ -45,7 +45,7 @@ export function createInspectionDotsImplementation(
     fog: false,
   });
   if (!options.xray)
-    AutoMovieRenderMaterial.addShaderPatch(material, {
+    addRenderShaderPatch(material, {
       key: "automovie-inspection-dot-lead",
       apply: (shader: IAutoMovieRenderMaterialShaderSource): void => {
         // Lead the view-space position toward the eye, then project it again.
@@ -53,7 +53,7 @@ export function createInspectionDotsImplementation(
           "#include <project_vertex>",
           [
             "#include <project_vertex>",
-            `mvPosition.xyz -= ( isOrthographic ? vec3( 0.0, 0.0, -1.0 ) : normalize( mvPosition.xyz ) ) * ${AutoMovieRenderInspectionDepthLead.toFixed(6)};`,
+            `mvPosition.xyz -= ( isOrthographic ? vec3( 0.0, 0.0, -1.0 ) : normalize( mvPosition.xyz ) ) * ${INSPECTION_DEPTH_LEAD.toFixed(6)};`,
             "gl_Position = projectionMatrix * mvPosition;",
           ].join("\n"),
         );
@@ -65,9 +65,4 @@ export function createInspectionDotsImplementation(
   dots.frustumCulled = false;
   if (options.xray) dots.renderOrder = Number.MAX_SAFE_INTEGER;
   return dots;
-}
-
-interface ICreateInspectionDotsImplementationOptions {
-  stroke: number;
-  xray: boolean;
 }

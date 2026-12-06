@@ -7,6 +7,15 @@ import { planeValue } from "./planeValue";
  *
  * Use metres, with local ?Z forward and +Y up. The crop uses NDC. Contact with
  * a frustum face counts.
+ *
+ * @param props.from Segment start in camera-local metres.
+ * @param props.to Segment end in camera-local metres.
+ * @param props.near Near clip depth in metres, in front of the lens.
+ * @param props.far Far clip depth in metres, beyond `near`.
+ * @param props.halfX Horizontal half-field tangent, `tan(fovY / 2) · aspect`.
+ * @param props.halfY Vertical half-field tangent, `tan(fovY / 2)`.
+ * @param props.crop The delivery crop in NDC, from {@link deliveryCropNdc}.
+ * @returns True when some point of the segment lies inside or on the frustum.
  */
 export function localSegmentMeetsPerspectiveFrustum(
   props: IAutoMovieLocalSegmentMeetsPerspectiveFrustum.IProps,

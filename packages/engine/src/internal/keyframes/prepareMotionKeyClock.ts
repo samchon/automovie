@@ -1,5 +1,5 @@
 import type { IAutoMovieMotionPreparationSuccess } from "@automovie/interface";
-import { AutoMovieEngineKeyframeSearch } from "../../math/AutoMovieEngineKeyframeSearch";
+import { prepareSegment } from "./keyframeSearch/prepareSegment";
 import {
   type IMotionKeyFraction,
   toMotionKeyFraction,
@@ -84,7 +84,7 @@ export function prepareMotionKeyClock(
   );
   const segmentOf: ((t: number) => number) | undefined =
     used && end > 0
-      ? AutoMovieEngineKeyframeSearch.prepareSegment(
+      ? prepareSegment(
           times.length,
           (i: number): number => times[i]!,
           "next",

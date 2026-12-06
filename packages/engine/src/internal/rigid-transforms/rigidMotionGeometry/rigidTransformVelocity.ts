@@ -5,10 +5,12 @@ import {
   type IAutoMovieTransform,
   type IAutoMovieViolationCollector,
 } from "@automovie/interface";
-import { ViolationCollector } from "../../validation-diagnostics/ViolationCollector";
-import { AutoMovieEngineQuaternion } from "../../../math/AutoMovieEngineQuaternion";
-import { AutoMovieEngineVector3 } from "../../../math/AutoMovieEngineVector3";
-import { AutoMovieEngineMath } from "../../../math/AutoMovieEngineMath";
+import { overflowsBinary64 } from "../../binary64/overflowsBinary64";
+import { inverse } from "../../rotation/quaternion/inverse";
+import { multiply } from "../../rotation/quaternion/multiply";
+import { normalize } from "../../rotation/quaternion/normalize";
+import { AutoMovieEngineViolationCollector } from "../../validation-diagnostics/AutoMovieEngineViolationCollector";
+import { subtract } from "../../vectors/vector3/subtract";
 
 /**
  * Finite WORLD rigid-frame velocities over a positive interval: translation
@@ -35,7 +37,7 @@ export function rigidTransformVelocity(
     throw new RangeError("Rigid velocity requires positive seconds");
 
   const admission: IAutoMovieViolationCollector =
-    new ViolationCollector();
+    new AutoMovieEngineViolationCollector();
   for (const frame of [previous, current]) {
     admission.unitQuaternion("rotation", frame.rotation, "WORLD rotation");
   }
@@ -45,10 +47,10 @@ export function rigidTransformVelocity(
     );
 
   // Left composition expresses the logarithm about WORLD axes, not old local axes.
-  const relative: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
-    AutoMovieEngineQuaternion.multiply(
+  const relative: IAutoMovieQuaternion = normalize(
+    multiply(
       current.rotation,
-      AutoMovieEngineQuaternion.inverse(previous.rotation),
+      inverse(previous.rotation),
     ),
   );
   if (relative.w === 0)
@@ -63,7 +65,7 @@ export function rigidTransformVelocity(
   };
   const sine: number = Math.hypot(imaginary.x, imaginary.y, imaginary.z);
   const angle: number = 2 * Math.atan2(sine, relative.w * sign);
-  const displacement: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+  const displacement: IAutoMovieVector3 = subtract(
     current.translation,
     previous.translation,
   );
@@ -84,12 +86,12 @@ export function rigidTransformVelocity(
         };
   // The displacement and the quotients by a subnormal interval can overflow.
   if (
-    AutoMovieEngineMath.overflowsBinary64(linear.x) ||
-    AutoMovieEngineMath.overflowsBinary64(linear.y) ||
-    AutoMovieEngineMath.overflowsBinary64(linear.z) ||
-    AutoMovieEngineMath.overflowsBinary64(angular.x) ||
-    AutoMovieEngineMath.overflowsBinary64(angular.y) ||
-    AutoMovieEngineMath.overflowsBinary64(angular.z)
+    overflowsBinary64(linear.x) ||
+    overflowsBinary64(linear.y) ||
+    overflowsBinary64(linear.z) ||
+    overflowsBinary64(angular.x) ||
+    overflowsBinary64(angular.y) ||
+    overflowsBinary64(angular.z)
   )
     throw new RangeError("Rigid velocity arithmetic is not representable");
   return { linear, angular };

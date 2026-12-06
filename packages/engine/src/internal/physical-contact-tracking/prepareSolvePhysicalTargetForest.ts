@@ -1,22 +1,21 @@
-import type {
-  IAutoMoviePhysicalJoint,
-  IAutoMoviePhysicalJointAxis,
-  IAutoMoviePhysicalSegment,
-  IAutoMovieRigidTransform,
-  IAutoMovieSolvePhysicalArticulationTargets,
-  IAutoMovieSolvePhysicalTargetStep,
-} from "@automovie/interface";
-
-import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
-import { AutoMovieEnginePhysics } from "../../physics/AutoMovieEnginePhysics";
+import type { IAutoMoviePhysicalJoint, IAutoMoviePhysicalJointAxis, IAutoMoviePhysicalSegment, IAutoMovieRigidTransform, IAutoMovieSolvePhysicalTargetStep } from "@automovie/interface";
 import { PHYSICAL_TARGET_LIMITS } from "../physical-simulation/PHYSICAL_TARGET_LIMITS";
+import { inverse } from "../rotation/quaternion";
+import { multiply } from "../rotation/quaternion";
+import { solvePhysicalTargetStep } from "../physical-joint-targets/solvePhysicalTargetStep";
+import type { IPhysicalTargetForestInput } from "./IPhysicalTargetForestInput";
+import type { IPhysicalTargetForestResult } from "./IPhysicalTargetForestResult";
+import type { ISolvePhysicalTargetForestCoordinate } from "./ISolvePhysicalTargetForestCoordinate";
+import { admitSolvePhysicalTargetForestResidual } from "./admitSolvePhysicalTargetForestResidual";
+import { prepareSolvePhysicalTargetForestBuild } from "./prepareSolvePhysicalTargetForestBuild";
+import { subtreeSolvePhysicalTargetForest } from "./subtreeSolvePhysicalTargetForest";
 
 /**
  * Prepare the fit of metre residuals across one or more fixed-root articulation
  * trees. The caller supplies admitted topology and globally unique joint and
  * bone names. Coordinates are bounded joint radians. The projected poses keep
  * each pivot.
- * Returns: The fit of one moment's targets, given its residual and
+ * @returns The fit of one moment's targets, given its residual and
  * linearization.
  */
 export function prepareSolvePhysicalTargetForest(
@@ -57,7 +56,7 @@ export function prepareSolvePhysicalTargetForest(
   // order.
   const descendants: string[][] = joints.map(
     (joint: IAutoMoviePhysicalJoint): string[] =>
-      subtree(fixed.joints, joint.child),
+      subtreeSolvePhysicalTargetForest(fixed.joints, joint.child),
   );
   const places: number[][] = joints.map((): number[] => []);
   for (const [index, { at }] of coordinates.entries()) places[at]!.push(index);
@@ -66,7 +65,7 @@ export function prepareSolvePhysicalTargetForest(
     parameters: readonly number[],
     base?: Readonly<Record<string, IAutoMovieRigidTransform>>,
     previous?: readonly number[],
-  ) => Record<string, IAutoMovieRigidTransform> = prepareBuild(
+  ) => Record<string, IAutoMovieRigidTransform> = prepareSolvePhysicalTargetForestBuild(
     joints,
     coordinates,
     places,
@@ -93,14 +92,14 @@ export function prepareSolvePhysicalTargetForest(
       axis: IAutoMoviePhysicalJointAxis;
     }): number => {
       const relative: IAutoMovieRigidTransform["rotation"] =
-        AutoMovieEngineQuaternion.multiply(
-          AutoMovieEngineQuaternion.inverse(
-            AutoMovieEngineQuaternion.multiply(
+        multiply(
+          inverse(
+            multiply(
               input.targets[joint.parent]!.rotation,
               joint.parentFrame.rotation,
             ),
           ),
-          AutoMovieEngineQuaternion.multiply(
+          multiply(
             input.targets[joint.child]!.rotation,
             joint.childFrame.rotation,
           ),
@@ -118,13 +117,13 @@ export function prepareSolvePhysicalTargetForest(
       input,
       values,
     );
-    let errors: number[] = admitResidual(input.measure(targets));
+    let errors: number[] = admitSolvePhysicalTargetForestResidual(input.measure(targets));
   // Residual dimensions remain invariant during every probe.
     const rows: number = errors.length;
     function measure(
     poses: Readonly<Record<string, IAutoMovieRigidTransform>>,
   ): number[] {
-      const result: number[] = admitResidual(input.measure(poses));
+      const result: number[] = admitSolvePhysicalTargetForestResidual(input.measure(poses));
       if (result.length !== rows)
       throw new Error("Invalid articulated target residual budget");
       return result;
@@ -194,7 +193,7 @@ export function prepareSolvePhysicalTargetForest(
         }),
       );
       function solve(columns: number[][]): number[] {
-        return AutoMovieEnginePhysics.solvePhysicalTargetStep({
+        return solvePhysicalTargetStep({
           columns,
           errors,
           coordinates: bounds,
@@ -278,140 +277,4 @@ export function prepareSolvePhysicalTargetForest(
     }
     return { targets, residual: Math.hypot(...errors), iterations };
   };
-}
-
-/**
- * Admit a residual's dimension.
- */
-function admitResidual(residual: number[]): number[] {
-  if (!residual.length || residual.length > PHYSICAL_TARGET_LIMITS.rows)
-    throw new Error("Invalid articulated target residual budget");
-  return residual;
-}
-
-/**
- * A bone and every bone below it, depth first.
- */
-function subtree(
-  joints: readonly IAutoMoviePhysicalJoint[],
-  bone: string,
-): string[] {
-  return [
-    bone,
-    ...joints
-      .filter((joint): boolean => joint.parent === bone)
-      .flatMap((joint): string[] => subtree(joints, joint.child)),
-  ];
-}
-
-/**
- * Prepare the poses of a candidate. They admit the seed once, then own only
- * branches changed from the accepted pose. The shared setter replaces vectors on
- * mutable pose shells, so unchanged accepted branches remain borrowed and
- * untouched.
- */
-function prepareBuild(
-  joints: readonly IAutoMoviePhysicalJoint[],
-  coordinates: readonly ISolvePhysicalTargetForestCoordinate[],
-  places: readonly (readonly number[])[],
-  descendants: readonly string[][],
-): (
-  input: Pick<IPhysicalTargetForestInput, "targets">,
-  parameters: readonly number[],
-  base?: Readonly<Record<string, IAutoMovieRigidTransform>>,
-  previous?: readonly number[],
-) => Record<string, IAutoMovieRigidTransform> {
-  const updates = joints.map((joint, index) => ({
-    project: AutoMovieEnginePhysics.prepareProjectPhysicalJointRotation(joint),
-    set: AutoMovieEnginePhysics.prepareSetPhysicalTargetJointRotation(
-      joint,
-      descendants[index]!,
-    ),
-  }));
-  return (
-    input: Pick<IPhysicalTargetForestInput, "targets">,
-    parameters: readonly number[],
-    base?: Readonly<Record<string, IAutoMovieRigidTransform>>,
-    previous?: readonly number[],
-  ): Record<string, IAutoMovieRigidTransform> => {
-    const changed: boolean[] = joints.map((): boolean => false);
-    for (const [index, { at }] of coordinates.entries())
-      if (previous === undefined || parameters[index] !== previous[index])
-        changed[at] = true;
-    let poses: Record<string, IAutoMovieRigidTransform> = base
-      ? { ...base }
-      : Object.fromEntries(
-          Object.entries(input.targets).map(
-            ([bone, pose]: [string, IAutoMovieRigidTransform]): [
-              string,
-              IAutoMovieRigidTransform,
-            ] => [
-              bone,
-              {
-                position: { ...pose.position },
-                rotation: { ...pose.rotation },
-              },
-            ],
-          ),
-        );
-    if (base)
-      for (const [at, bones] of descendants.entries())
-        if (changed[at])
-          for (const bone of bones) poses[bone] = { ...base[bone]! };
-    for (const [at, update] of updates.entries()) {
-      if (base && !changed[at]) continue;
-      const relative: IAutoMovieRigidTransform["rotation"] = {
-        x: 0,
-        y: 0,
-        z: 0,
-        w: 1,
-      };
-      for (const index of places[at]!)
-        relative[coordinates[index]!.axis.axis] = Math.tan(
-          Math.max(
-            -Math.PI + 1e-12,
-            Math.min(Math.PI - 1e-12, parameters[index]!),
-          ) / 2,
-        );
-      const norm: number = Math.hypot(relative.x, relative.y, relative.z, 1);
-      poses = update.set(
-        poses,
-        update.project({
-          x: relative.x / norm,
-          y: relative.y / norm,
-          z: relative.z / norm,
-          w: 1 / norm,
-        }),
-      );
-    }
-    return poses;
-  };
-}
-
-/**
- * Admitted articulation trees with unique names in the same candidate pose map.
- */
-type IPhysicalTargetForestInput = Omit<
-  IAutoMovieSolvePhysicalArticulationTargets.IInput,
-  "profile"
-> & {
-  readonly segments: readonly Pick<IAutoMoviePhysicalSegment, "bone">[];
-  readonly joints: readonly IAutoMoviePhysicalJoint[];
-};
-
-/**
- * The best finite candidate and its number of attempted bounded updates.
- */
-type IPhysicalTargetForestResult =
-  IAutoMovieSolvePhysicalArticulationTargets.IResult & {
-    readonly iterations: number;
-  };
-
-interface ISolvePhysicalTargetForestCoordinate {
-  /**
-   * The joint's position among the selected joints.
-   */
-  at: number;
-  joint: IAutoMoviePhysicalJoint;
-  axis: IAutoMoviePhysicalJointAxis;
 }

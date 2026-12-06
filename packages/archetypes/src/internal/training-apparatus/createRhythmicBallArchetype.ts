@@ -8,7 +8,11 @@ import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDraw
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
-import { AutoMovieArchetypeRhythmicBall } from "../../gym/AutoMovieArchetypeRhythmicBall";
+import type { AutoMovieArchetypeRhythmicBall } from "../../gym/AutoMovieArchetypeRhythmicBall";
+
+import { RHYTHMIC_BALL_BANDS } from "./RHYTHMIC_BALL_BANDS";
+
+import { RHYTHMIC_BALL_UNITS } from "./RHYTHMIC_BALL_UNITS";
 
 /** A rubber competition ball for rhythmic gymnastics. */
 export function createRhythmicBallArchetype(
@@ -21,12 +25,12 @@ export function createRhythmicBallArchetype(
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeRhythmicBall.Dimension> =
     new AutoMovieArchetypeDrawSession(
       "rhythmicBall",
-      AutoMovieArchetypeRhythmicBall.UNITS,
+      RHYTHMIC_BALL_UNITS,
       seed,
       params,
     );
   const values: Record<AutoMovieArchetypeRhythmicBall.Dimension, number> =
-    draw.dimensions(AutoMovieArchetypeRhythmicBall.BANDS);
+    draw.dimensions(RHYTHMIC_BALL_BANDS);
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeRhythmicBall.Affordance,
     AutoMovieArchetypeRhythmicBall.Dimension

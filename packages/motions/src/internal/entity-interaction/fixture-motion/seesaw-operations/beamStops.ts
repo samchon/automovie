@@ -1,5 +1,6 @@
 import type { IAutoMovieJoint, IAutoMovieMotionFixture } from "@automovie/interface";
-import { admitFixtureRange, admitFixtureRevoluteJoint } from "../../fixtureAdmission";
+import { admitFixtureRange } from "../../fixtureAdmission-operations/admitFixtureRange";
+import { admitFixtureRevoluteJoint } from "../../fixtureAdmission-operations/admitFixtureRevoluteJoint";
 
 /** Both ground stops must lie inside the beam's admitted rotation. */
 export function beamStops<Link extends string>(

@@ -7,8 +7,6 @@ import { profileEquineEarProfiles } from "./profileEquineEarProfiles";
 export function muleEquineEarProfiles(
   sex: "male" | "female",
 ): AutoMovieArchetypeQuadrupedEars.IProfile {
-  if (sex !== "male" && sex !== "female")
-    throw new RangeError("Unknown mule ear-reference sex");
   let height: number = 0;
   let length: number = 0;
   let width: number = 0;

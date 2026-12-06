@@ -1,8 +1,8 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type { IAutoMovieAffordance, IAutoMovieVector3 } from "@automovie/interface";
 
-import { archetypeExtent } from "../../../../../test/src/support/archetypes/archetypeExtent";
-import { assert, test } from "../../../../../test/src/support/unit";
+import { archetypeExtent } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeExtent";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import type { AutoMovieArchetypeLongTool } from "../../props/AutoMovieArchetypeLongTool";
 import { FIELD_IMPLEMENTS_HANDSPIKE } from "./FIELD_IMPLEMENTS_HANDSPIKE";
 import { buildTrailHandspikeFieldImplement } from "./buildTrailHandspikeFieldImplement";
@@ -41,7 +41,7 @@ test("draws the conical foot and the lever at their tapers' mean diameters up th
   for (const [id, low, high, diameter] of [
     ["foot", 0, H.conical, FOOT],
     ["lever", H.conical, H.length, LEVER],
-  ] as const) {
+  ] satisfies [string, number, number, number][]) {
     const y = archetypeExtent(model, "y", [id]);
     close(y.low, low, `${id} low`);
     close(y.high, high, `${id} high`);

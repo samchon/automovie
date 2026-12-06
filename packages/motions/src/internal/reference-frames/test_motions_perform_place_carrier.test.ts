@@ -6,12 +6,12 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import * as humanFrameScope from "./humanFrameScope";
+import { readHumanPostureRootFrame } from "./readHumanPostureRootFrame";
 import { prepareHumanCarrier } from "./prepareHumanCarrier";
-import { standingPerformanceState } from "../../../../../test/src/features/internal/fixtures/standingPerformanceState";
-import { preparedMotion } from "../../../../../test/src/features/internal/prepared/preparedMotion";
-import { qclose } from "../../../../../test/src/features/internal/qclose";
-import { vclose } from "../../../../../test/src/features/internal/vclose";
+import { standingPerformanceState } from "../../../../../tooling/test-runner/src/support/motions/standingPerformanceState";
+import { preparedMotion } from "../../../../../tooling/test-runner/src/support/motions/preparedMotion";
+import { qclose } from "../../../../../tooling/test-runner/src/support/numeric/qclose";
+import { vclose } from "../../../../../tooling/test-runner/src/support/numeric/vclose";
 
 /**
  * An overlay's prepared carrier supplies the carrying action's posture, root
@@ -130,7 +130,7 @@ export async function test_motions_perform_place_carrier(): Promise<void> {
   };
   const turned = prepareHumanCarrier(beneath(() => tumbling), previous)
     .frame(0.5).transform;
-  const expected = humanFrameScope.root(tumbling);
+  const expected = readHumanPostureRootFrame(tumbling);
   TestValidator.predicate(
     "the carrier frame follows the root around the pivot",
     vclose(turned.position, expected.position, 1e-12) &&

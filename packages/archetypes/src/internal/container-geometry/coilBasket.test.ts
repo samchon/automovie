@@ -1,5 +1,5 @@
-import { archetypeExtent } from "../../../../../test/src/support/archetypes/archetypeExtent";
-import { assert, test } from "../../../../../test/src/support/unit";
+import { archetypeExtent } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeExtent";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { coilBasket } from "./coilBasket";
 import { drawScenicContainerConstruction } from "./drawScenicContainerConstruction";
 
@@ -23,7 +23,7 @@ test("stacks the flared foot, the body and the domed lid from the ground to the 
     ["foot", 0, 0.22 * H],
     ["body", 0.22 * H, 0.86 * H],
     ["lid", 0.86 * H, H],
-  ] as const) {
+  ] satisfies [string, number, number][]) {
     const y = archetypeExtent(model, "y", [id]);
     close(y.low, low, `${id} low`);
     close(y.high, high, `${id} high`);

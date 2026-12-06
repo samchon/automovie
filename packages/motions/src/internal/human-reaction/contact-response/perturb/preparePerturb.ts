@@ -57,19 +57,19 @@ import { PERTURB_ACTION_INTERRUPTS } from "./PERTURB_ACTION_INTERRUPTS";
 import { PERTURB_ACTION_PHYSICAL } from "./PERTURB_ACTION_PHYSICAL";
 import { preparePerturbStepTime } from "./preparePerturbStepTime";
 import {
-  entered as humanSupportFrameEntered,
+  entered,
 } from "../../../carrier-support/human-support-frame/entered";
 import {
-  prepareAt as humanSupportFramePrepareAt,
+  prepareAt,
 } from "../../../carrier-support/human-support-frame/prepareAt";
 import {
   entry as humanSupportCarryEntry,
 } from "../../../carrier-support/human-support-carry/entry";
 import {
-  prepare as humanForceResponsePrepare,
+  prepare,
 } from "../../../grappling/human-force-response/prepare";
 import {
-  prepareOf as humanSupportCarryPrepareOf,
+  prepareOf,
 } from "../../../carrier-support/human-support-carry/prepareOf";
 import {
   posture as humanSupportCarryPosture,
@@ -92,12 +92,12 @@ export function preparePerturb(
 ): IAutoMovieMotionHumanPrepared {
   const body: IAutoMovieMotionHumanBody = context.body;
   const material: IAutoMovieMotionHumanContactWindow.ISupport =
-    humanSupportFrameEntered(context);
+    entered(context);
   // A prop-borne entry is read relative to the bearing frame's motion at
   // the onset; ground and partner supports keep the world entry.
   const frame: IAutoMovieMotionHumanSupportFrame.IFrame | undefined =
     material.kind === "prop"
-      ? humanSupportFramePrepareAt(context, material)(context.entry.time)
+      ? prepareAt(context, material)(context.entry.time)
       : undefined;
   const entry: IAutoMovieMotionHumanEntryState =
     frame === undefined
@@ -232,7 +232,7 @@ export function preparePerturb(
     requested === "yield" ||
     requested === "thrown"
   )
-    return finished(humanForceResponsePrepare(context, requested, outcome));
+    return finished(prepare(context, requested, outcome));
   const asked: PlanAsked = requested;
   const chosen: PlanChosen = asked === "auto" ? outcome.outcome : asked;
   if (asked !== "auto" && asked !== outcome.outcome)
@@ -292,8 +292,8 @@ export function preparePerturb(
       : reader.prepareSite?.(material.point);
     const world = (t: number): IAutoMovieRigidTransform =>
       site?.(t) ?? reader.frame(t);
-    const carryAt: ReturnType<typeof humanSupportCarryPrepareOf> =
-      humanSupportCarryPrepareOf(world(context.offset), world);
+    const carryAt: ReturnType<typeof prepareOf> =
+      prepareOf(world(context.offset), world);
     function placed(
       read: IAutoMovieMotionHumanActionPlan.Read,
     ): IAutoMovieMotionHumanActionPlan.Read {

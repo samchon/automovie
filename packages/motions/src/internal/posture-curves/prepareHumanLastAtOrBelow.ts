@@ -12,7 +12,7 @@ export function prepareHumanLastAtOrBelow(
   values: readonly number[],
   last: number,
 ): (x: number) => number {
-  const after = AutoMovieEngineKeyframeSearch.prepareFirstAfter(
+  const after: (t: number) => number = AutoMovieEngineKeyframeSearch.prepareFirstAfter(
     last + 1,
     (index: number): number => values[index]!,
   );

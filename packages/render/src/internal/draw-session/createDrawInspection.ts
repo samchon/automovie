@@ -1,9 +1,6 @@
-import type { IAutoMovieInspectionDiagnostics } from "@automovie/interface";
-
-import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawScene";
-import type { IReuseDrawInspection } from "./IReuseDrawInspection";
 import type { IStoredDrawInspection } from "./IStoredDrawInspection";
 import { observePlacedInspection } from "./observePlacedInspection";
+import type { IDrawInspection } from "./IDrawInspection";
 
 /** Keep one packet across adjacent completed calls on a single draw page. */
 export function createDrawInspection(): {
@@ -36,17 +33,4 @@ export function createDrawInspection(): {
       };
     },
   };
-}
-
-interface IDrawInspection {
-  observe(
-    subject: IAutoMovieRenderDrawScene,
-    seconds: number,
-    mode: IAutoMovieRenderDrawScene.IPlacedSample["mode"],
-    raster: IAutoMovieRenderDrawScene.IPlacedSample["auditRaster"],
-    byShot: boolean,
-    placed: IReuseDrawInspection["placed"],
-    beforeRestore: () => void,
-  ): IAutoMovieInspectionDiagnostics | undefined;
-  complete(): void;
 }

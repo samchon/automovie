@@ -9,7 +9,7 @@ import { washingMachineApplianceConstruction } from "./washingMachineApplianceCo
 import { installedFixtureDraw } from "../mounted-fixtures/installedFixtureDraw";
 import { fixtureDrawAppliance } from "../mounted-fixtures/fixtureDrawAppliance";
 
-import { AutoMovieArchetypeWashingMachine } from "../../architecture/AutoMovieArchetypeWashingMachine";
+import type { AutoMovieArchetypeWashingMachine } from "../../architecture/AutoMovieArchetypeWashingMachine";
 
 /**
  * A front-loading washing machine with a hinged round door, a physically hollow

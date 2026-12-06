@@ -5,15 +5,20 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeCar } from "../../vehicles/AutoMovieArchetypeCar";
 import { CAR_RECIPE_STEER_STEP } from "./CAR_RECIPE_STEER_STEP";
 import { ackermannCarRecipe } from "./ackermannCarRecipe";
+import { CAR_BRIGHT_METAL } from "./CAR_BRIGHT_METAL";
+import { CAR_TYRE_RUBBER } from "./CAR_TYRE_RUBBER";
+import { CAR_WHEEL_SPINS } from "./CAR_WHEEL_SPINS";
 
 import type { ICarBodyLayout } from "./ICarBodyLayout";
+import { UP } from "../world-axes/UP";
 
 /**
  * The road wheels: each on a `knob` that spins it about its axle, the front
  * pair's knobs riding their steering, which follows the steering wheel by its
  * Ackermann angle (`AutoMovieArchetypeCar.ackermann`).
- * Parameter builder: The car under construction.
- * Parameter l: The layout.
+ *
+ * @param builder The car under construction.
+ * @param l The layout.
  */
 export function wheelsCarBody(
   builder: AutoMovieArchetypeBuilder<
@@ -43,13 +48,13 @@ export function wheelsCarBody(
       radius,
       AutoMovieEngineVector3.create(x * (l.half - 0.18), radius, z),
       AutoMovieEngineVector3.create(x * (l.half + 0.02), radius, z),
-      { color: TYRE, surface: "rubber" },
+      { color: CAR_TYRE_RUBBER, surface: "rubber" },
     );
     builder.box(
       `hub-${name}`,
       AutoMovieEngineVector3.create(0.01, radius * 1.6, 0.05),
       AutoMovieEngineVector3.create(x * (l.half + 0.025), radius, z),
-      { color: METAL },
+      { color: CAR_BRIGHT_METAL },
     );
     const steer: "frontLeftWheel" | "frontRightWheel" | null =
       name === "front-left"
@@ -73,7 +78,7 @@ export function wheelsCarBody(
         kind: "wheel",
         frame: AutoMovieArchetypeFrame.facing(
           centre,
-          AutoMovieEngineVector3.create(0, 1, 0),
+          UP,
           AutoMovieEngineVector3.create(0, 0, 1),
         ),
         extent: null,
@@ -97,12 +102,12 @@ export function wheelsCarBody(
       });
     }
     builder.affordance({
-      id: SPIN[name],
+      id: CAR_WHEEL_SPINS[name],
       kind: "knob",
       frame: AutoMovieArchetypeFrame.facing(
         centre,
         AutoMovieEngineVector3.create(1, 0, 0),
-        AutoMovieEngineVector3.create(0, 1, 0),
+        UP,
       ),
       extent: null,
       travel: 360,
@@ -111,28 +116,3 @@ export function wheelsCarBody(
     });
   }
 }
-
-/**
- * A tyre's colour.
- */
-const TYRE: string = "#22262b";
-
-/**
- * Bright metal's colour.
- */
-const METAL: string = "#c9ccd1";
-
-/**
- * Each road wheel's spin knob.
- */
-const SPIN: Readonly<
-  Record<
-    "front-left" | "front-right" | "rear-left" | "rear-right",
-    "frontLeftSpin" | "frontRightSpin" | "rearLeftSpin" | "rearRightSpin"
-  >
-> = {
-  "front-left": "frontLeftSpin",
-  "front-right": "frontRightSpin",
-  "rear-left": "rearLeftSpin",
-  "rear-right": "rearRightSpin",
-};

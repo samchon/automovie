@@ -28,12 +28,13 @@ import { prepareTravelled } from "./prepareTravelled";
 /**
  * A template member's cycle: its displayed poses over one stride from the
  * first heel strike at or after `from`, at `samples` even phases.
- * Parameter performance: The performance the template is performed in.
- * Parameter template: The template's subject.
- * Parameter from: The film second the cycle is sought from.
- * Parameter samples: How many phases; positive.
- * Returns: The cycle.
- * When no stepping action of the template holds a
+ *
+ * @param performance The performance the template is performed in.
+ * @param template The template's subject.
+ * @param from The film second the cycle is sought from.
+ * @param samples How many phases; positive.
+ * @returns The cycle.
+ * @throws {AutoMovieMotionHumanRefusal} When no stepping action of the template holds a
  * whole stride from `from`.
  */
 export function cycle(

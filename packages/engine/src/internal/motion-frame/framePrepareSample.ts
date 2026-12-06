@@ -1,7 +1,8 @@
 import type { IAutoMovieMotionFrameTarget, IAutoMovieMotionFrameSample } from "@automovie/interface";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 
-import { AutoMovieEngineMotionFrame } from "../../motion/AutoMovieEngineMotionFrame";
+import type { AutoMovieEngineMotionFrame } from "../../motion/AutoMovieEngineMotionFrame";
+import { MOTION_TRAJECTORY_INTEGRATION_STEP } from "../motion-trajectory/integration/MOTION_TRAJECTORY_INTEGRATION_STEP";
 import type { IAt } from "./IAt";
 import { prepareFrame } from "./prepareFrame";
 import { prepareDifference } from "./prepareDifference";
@@ -22,7 +23,7 @@ export function framePrepareSample<Input = unknown>(
     | IAt<IAutoMovieMotionFrameTarget.IEntity, Input>,
 ) => IAt<IAutoMovieMotionFrameSample, Input> {
   const plan = prepareFrame(scope, shape);
-  const step: number = AutoMovieEngineMotionFrame.STEP;
+  const step: number = MOTION_TRAJECTORY_INTEGRATION_STEP;
   const difference = prepareDifference(step);
   return (values): IAt<IAutoMovieMotionFrameSample, Input> => {
     if (typeof values === "function")

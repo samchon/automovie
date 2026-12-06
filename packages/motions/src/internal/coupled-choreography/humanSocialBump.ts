@@ -1,20 +1,19 @@
-import type {
-  IAutoMovieMotionHumanMutual,
-  IAutoMovieMotionMeeting,
-} from "@automovie/interface";
+import type { IAutoMovieMotionHumanMutual } from "@automovie/interface";
+import type { IHumanSocialBumpParams } from "./IHumanSocialBumpParams";
+import type { HumanMutualPairRole } from "./HumanMutualPairRole";
 
 /**
  * A fist bump between two people: both perform `fistBump`. With `window`,
  * film seconds, the fists meet no earlier than its `from` and part at its
  * `to` (`motionMeeting.IWindow`).
  */
-export const humanSocialBump: IAutoMovieMotionHumanMutual<IBumpParams, Bump> = {
+export const humanSocialBump: IAutoMovieMotionHumanMutual<IHumanSocialBumpParams, HumanMutualPairRole> = {
   name: "fistBump",
   roles: ["one", "other"],
   act: (
-    role: BumpRole,
-    params: IBumpParams,
-    cast: Readonly<Record<CastEntryItem, string>>,
+    role: HumanMutualPairRole,
+    params: IHumanSocialBumpParams,
+    cast: Readonly<Record<HumanMutualPairRole, string>>,
   ): IAutoMovieMotionHumanMutual.IAct => ({
     name: "fistBump",
     params: {
@@ -23,23 +22,3 @@ export const humanSocialBump: IAutoMovieMotionHumanMutual<IBumpParams, Bump> = {
     },
   }),
 };
-
-/**
- * The alternatives of `CastEntryItem`'s site.
- */
-type CastEntryItem = "one" | "other";
-
-/**
- * The record of `IBumpParams`'s site.
- */
-type IBumpParams = { window?: IAutoMovieMotionMeeting.IWindow };
-
-/**
- * The alternatives of `BumpRole`'s site.
- */
-type BumpRole = "one" | "other";
-
-/**
- * The alternatives of `Bump`'s site.
- */
-type Bump = "one" | "other";

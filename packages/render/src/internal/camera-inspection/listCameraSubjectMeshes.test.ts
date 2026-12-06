@@ -1,6 +1,6 @@
 import * as THREE from "three";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { listCameraSubjectMeshes } from "./listCameraSubjectMeshes";
 
 describe("listCameraSubjectMeshes", (): void => {
@@ -46,11 +46,19 @@ describe("listCameraSubjectMeshes", (): void => {
       ["subclass", (): THREE.Object3D => new THREE.InstancedMesh(new THREE.BoxGeometry(), undefined, 1)],
       [
         "before render hook",
-        (): THREE.Object3D => Object.assign(mesh(), { onBeforeRender: (): void => {} }),
+        (): THREE.Object3D => {
+          const hooked: THREE.Mesh = mesh();
+          hooked.onBeforeRender = (): void => {};
+          return hooked;
+        },
       ],
       [
         "after render hook",
-        (): THREE.Object3D => Object.assign(mesh(), { onAfterRender: (): void => {} }),
+        (): THREE.Object3D => {
+          const hooked: THREE.Mesh = mesh();
+          hooked.onAfterRender = (): void => {};
+          return hooked;
+        },
       ],
       [
         "position morph",
@@ -65,8 +73,11 @@ describe("listCameraSubjectMeshes", (): void => {
       ["shader", (): THREE.Object3D => mesh(new THREE.ShaderMaterial())],
       [
         "compile hook",
-        (): THREE.Object3D =>
-          mesh(Object.assign(new THREE.MeshBasicMaterial(), { onBeforeCompile: (): void => {} })),
+        (): THREE.Object3D => {
+          const material: THREE.MeshBasicMaterial = new THREE.MeshBasicMaterial();
+          material.onBeforeCompile = (): void => {};
+          return mesh(material);
+        },
       ],
       [
         "displacement",

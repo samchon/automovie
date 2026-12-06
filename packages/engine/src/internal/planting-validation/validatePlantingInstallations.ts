@@ -15,13 +15,11 @@ import type {
   IAutoMovieViolationCollector,
 } from "@automovie/interface";
 
-import {
-  AutoMovieEngineBuiltEnvironment,
-} from "../../architecture/AutoMovieEngineBuiltEnvironment";
 import { builtSpaceStatesVolume } from "../built-space-volume/builtSpaceStatesVolume";
+import { prepareEnvironmentContainsPoint } from "../built-space-volume/prepareEnvironmentContainsPoint";
 import { arrangePlantingCluster } from "../planting-arrangement/arrangePlantingCluster";
 import { growPlanting } from "../planting-growth/growPlanting";
-import { ViolationCollector } from "../validation-diagnostics/ViolationCollector";
+import { AutoMovieEngineViolationCollector } from "../validation-diagnostics/AutoMovieEngineViolationCollector";
 import type { IFreeSurfaceAtPoint } from "./IFreeSurfaceAtPoint";
 import { prepareCorners } from "./prepareCorners";
 import { prepareFreeSurfaceAt } from "./prepareFreeSurfaceAt";
@@ -37,7 +35,7 @@ export function validatePlantingInstallations(
   props: IAutoMovieValidatePlantingInstallations.IProps,
 ): IAutoMovieValidation {
   const { environment, installations, clusters, domains }: typeof props = props;
-  const out: IAutoMovieViolationCollector = new ViolationCollector();
+  const out: IAutoMovieViolationCollector = new AutoMovieEngineViolationCollector();
   const root: string = "$input";
 
   domains.forEach((domain: IAutoMoviePlantingDomain, index: number): void => {
@@ -266,8 +264,9 @@ export function validatePlantingInstallations(
       const bounded: boolean =
         space !== undefined &&
         builtSpaceStatesVolume(space);
-      const contains = bounded
-        ? AutoMovieEngineBuiltEnvironment.prepareEnvironmentContainsPoint(
+      const contains: ((point: IAutoMovieVector3) => boolean) | undefined =
+        bounded
+        ? prepareEnvironmentContainsPoint(
             environment,
             installation.space,
           )

@@ -87,6 +87,11 @@ export namespace AutoMovieEngineDrawing {
    *
    * `depth` offsets along local +Z in metres and defaults to zero. Use an
    * admitted unit rotation. The authored +Z supplies the outward direction.
+   *
+   * @param face Boundary face whose rigid frame places the point.
+   * @param point Point in the face's planar outline frame, in metres.
+   * @param depth Offset along the face's local +Z axis in metres, default 0.
+   * @returns World position in metres.
    */
   export function autoMovieBoundaryFacePoint(
     face: IAutoMovieBoundaryFace,
@@ -101,6 +106,10 @@ export namespace AutoMovieEngineDrawing {
    * Place caps at zero and the authored face thickness. Use an admitted simple
    * outline. An n-corner outline yields `2n` side and `2(n - 2)` cap
    * triangles.
+   *
+   * @param face Boundary face giving the rigid frame, outline and thickness.
+   * @returns `2n` side triangles and `2(n - 2)` cap triangles for an `n`-corner
+   *   outline, in world metres.
    */
   export function autoMovieBoundaryShellTriangles(
     face: IAutoMovieBoundaryFace,
@@ -114,6 +123,11 @@ export namespace AutoMovieEngineDrawing {
    * counter-clockwise in unrounded page metres. Reaching the seed square marks
    * the cell unbounded. A bounded empty polygon means the plane misses the
    * cell.
+   *
+   * @param frame Orthonormal page basis of the view.
+   * @param planes The cell's half-spaces; normals need not be unit length.
+   * @returns The section's page corners in metres, counter-clockwise, and
+   *   whether the cell closed it.
    */
   export function autoMovieDrawingCellSection(
     frame: IAutoMovieDrawingFrame,
@@ -126,6 +140,10 @@ export namespace AutoMovieEngineDrawing {
    *
    * Use half-spaces with nonzero normals. Equivalent scaled planes count once.
    * Unbounded or degenerate cells return `null` .
+   *
+   * @param planes The cell's half-spaces `normal . p <= offset`; normals must
+   *   be non-zero, which validation enforces, and need not be unit length.
+   * @returns The cell's volume in cubic metres, or `null`.
    */
   export function autoMovieDrawingCellVolume(
     planes: readonly IAutoMovieHalfSpacePlane[],
@@ -138,6 +156,10 @@ export namespace AutoMovieEngineDrawing {
    * Require a vertex strictly on each side beyond
    * `AutoMovieEngineDrawingEpsilon` . Preserve input order. The caller joins
    * or deduplicates edges if needed.
+   *
+   * @param frame Page basis whose origin and normal define the cut plane.
+   * @param triangles World triangles of one drawable.
+   * @returns One world segment per straddling triangle, in input order.
    */
   export function autoMovieDrawingCutEdges(
     frame: IAutoMovieDrawingFrame,
@@ -150,6 +172,12 @@ export namespace AutoMovieEngineDrawing {
    *
    * Omit `parts` to use the entire model. Triangles follow part order and use
    * the index's prepared model-frame geometry.
+   *
+   * @param design Index of the design the element belongs to.
+   * @param element Element whose world matrix places the model.
+   * @param model The element's environment-owned model.
+   * @param parts Parts to include; every part of the model when omitted.
+   * @returns New world triangles in metres, part by part in the given order.
    */
   export function autoMovieDrawingElementTriangles(
     design: IAutoMovieDrawingDesignIndex,
@@ -165,6 +193,9 @@ export namespace AutoMovieEngineDrawing {
    * Include placed dimension ends and note anchors as well as linework and
    * outlines. Glyphs and stale targets add no extent. Return `null` for an
    * empty sheet.
+   *
+   * @param drawing The drawing's placed content.
+   * @returns The page box in metres, or `null`.
    */
   export function autoMovieDrawingExtent(
     drawing: Pick<
@@ -180,13 +211,21 @@ export namespace AutoMovieEngineDrawing {
    * The normal faces the viewer and the cut passes through the authored
    * origin. A reflected ceiling view reverses page right. Degenerate axes, a
    * nonfinite origin, invalid scale or invalid depth bands throw.
+   *
+   * @param view The authored view.
+   * @returns The page basis with unit `right`, `up` and `normal` axes.
    */
   export function autoMovieDrawingFrame(
     view: IAutoMovieDrawingView,
   ): IAutoMovieDrawingFrame {
     return drawingFrame(view);
   }
-  /** Identify every projection except elevation as a cutting view. */
+  /**
+   * Identify every projection except elevation as a cutting view.
+   *
+   * @param projection The view's projection.
+   * @returns `true` for every projection other than `elevation`.
+   */
   export function autoMovieDrawingHasCut(projection: AutoMovieDrawingProjection): boolean {
     return drawingHasCut(projection);
   }
@@ -195,6 +234,11 @@ export namespace AutoMovieEngineDrawing {
    *
    * An empty filter returns `null` for all spaces. An unknown ID stays in the
    * set for the caller to report.
+   *
+   * @param environment The validated design, whose space parents resolve and
+   *   are acyclic.
+   * @param view The view whose space filter applies.
+   * @returns The included space ids, or `null` when the view does not filter.
    */
   export function autoMovieDrawingIncludedSpaces(
     environment: IAutoMovieBuiltEnvironment,
@@ -208,6 +252,12 @@ export namespace AutoMovieEngineDrawing {
    * A profiled void uses its drafted outline. A fill supplies dimensions only,
    * and an unmeasured opening has null sizes. Use a validated design with a
    * host face for each profiled opening.
+   *
+   * @param design Index of the validated design.
+   * @param frame The view's page basis.
+   * @param opening Opening to mark.
+   * @returns The opening's mark, carrying its identity, basis, outline and
+   *   size.
    */
   export function autoMovieDrawingOpeningMark(
     design: IAutoMovieDrawingDesignIndex,
@@ -222,6 +272,10 @@ export namespace AutoMovieEngineDrawing {
    * Use canonical tessellation and retain authored winding, including finite
    * partial bicubic geometry. Incomplete positions or triangles and invalid
    * indices throw.
+   *
+   * @param model Model owning the part; used for its id in failures.
+   * @param part Part whose geometry and transform are read.
+   * @returns The part's triangles in model-frame metres.
    */
   export function autoMovieDrawingPartTriangles(
     model: IAutoMovieModel,
@@ -234,6 +288,10 @@ export namespace AutoMovieEngineDrawing {
    *
    * Positive distance lies on the viewer's side. Use the page frame's unit
    * normal.
+   *
+   * @param frame Page basis whose origin and unit normal define the plane.
+   * @param point World point in metres.
+   * @returns `(point - origin) . normal`, in metres.
    */
   export function autoMovieDrawingPlaneDistance(
     frame: IAutoMovieDrawingFrame,
@@ -245,6 +303,9 @@ export namespace AutoMovieEngineDrawing {
    * Measure unsigned area of a simple page ring in square metres.
    *
    * Either winding is accepted. Fewer than three corners return zero.
+   *
+   * @param polygon Page corners in metres.
+   * @returns The enclosed area in square metres.
    */
   export function autoMovieDrawingPolygonArea(
     polygon: readonly IAutoMovieDrawingPoint[],
@@ -256,6 +317,9 @@ export namespace AutoMovieEngineDrawing {
    *
    * An empty iterable retains `+Infinity` and `-Infinity` . `NaN` values are
    * skipped.
+   *
+   * @param values Numbers to fold.
+   * @returns The smallest and largest value seen.
    */
   export function autoMovieDrawingRange(
     values: Iterable<number>,
@@ -268,6 +332,10 @@ export namespace AutoMovieEngineDrawing {
    * Weld vertices on the rounded output grid. A shared edge is visible when
    * its faces disagree on facing. Edge-on faces face away, and degenerate
    * triangles are skipped.
+   *
+   * @param frame Page basis whose normal points back at the viewer.
+   * @param triangles World triangles of one drawable, in their source winding.
+   * @returns One world edge per silhouette or border edge, in first-seen order.
    */
   export function autoMovieDrawingSilhouetteEdges(
     frame: IAutoMovieDrawingFrame,
@@ -280,6 +348,9 @@ export namespace AutoMovieEngineDrawing {
    *
    * Shells use their vertices. Cells must be bounded by axis-aligned planes to
    * contribute an exact box. Missing or unsupported geometry returns `null` .
+   *
+   * @param space The validated space.
+   * @returns The declared box in world metres, or `null`.
    */
   export function autoMovieDrawingSpaceBox(
     space: IAutoMovieBuiltSpace,
@@ -292,6 +363,11 @@ export namespace AutoMovieEngineDrawing {
    * Use the original view and positive pen dimensions. One model metre is
    * `1000 / scale` page millimetres. SVG y runs down. Metadata includes stale
    * targets and gaps. The document has no trailing newline.
+   *
+   * @param props.drawing Drawing to serialize.
+   * @param props.view View the drawing was derived from; supplies the pen.
+   * @returns The SVG document, lines separated by `\n`, without a trailing
+   *   newline.
    */
   export function autoMovieDrawingToSvg(props: IAutoMovieDrawingToSvg.IProps): string {
     return drawingToSvg(props);
@@ -302,6 +378,11 @@ export namespace AutoMovieEngineDrawing {
    * A positive bulge bows left. Use admitted bulges in `[-1, 1]` and
    * profile-frame metres. Coincident endpoints or a bulge within
    * `AutoMovieEngineOpeningBulgeEpsilon` return `null` .
+   *
+   * @param from Edge start, in profile-frame metres.
+   * @param to Edge end, in profile-frame metres.
+   * @param bulge The edge's bulge; validation keeps it within `[-1, 1]`.
+   * @returns The arc's circle, start angle and signed sweep, or `null`.
    */
   export function autoMovieOpeningArc(
     from: IAutoMoviePlanarPoint,
@@ -315,6 +396,9 @@ export namespace AutoMovieEngineDrawing {
    *
    * Use its curved profile and round to the drawing grid. Either winding is
    * accepted.
+   *
+   * @param profile Opening profile with its outline and optional bulges.
+   * @returns The void's area in square metres, rounded to the drawing grid.
    */
   export function autoMovieOpeningArea(profile: IAutoMovieOpeningProfile): number {
     return openingArea(profile);
@@ -324,6 +408,9 @@ export namespace AutoMovieEngineDrawing {
    *
    * Output uses host-face metres on the drawing grid. Arc bounds can overstate
    * the extent for a tilted chord.
+   *
+   * @param profile Opening profile with its outline and optional bulges.
+   * @returns Extent along the face's local X (`width`) and Y (`height`).
    */
   export function autoMovieOpeningExtent(
     profile: IAutoMovieOpeningProfile,
@@ -334,6 +421,11 @@ export namespace AutoMovieEngineDrawing {
    * Measure nominal width and height from a nonempty world corner set.
    *
    * Use the greater X or Z span and the Y span, in metres on the drawing grid.
+   *
+   * @param corners World corners in metres, such as a filling element's
+   *   triangle corners or a room box's two extremes.
+   * @returns The wider horizontal span as `width` and the vertical span as
+   *   `height`, in metres.
    */
   export function autoMovieOpeningFillExtent(
     corners: readonly IAutoMovieVector3[],
@@ -345,6 +437,10 @@ export namespace AutoMovieEngineDrawing {
    *
    * Missing bulges are straight. Coincident endpoints can still yield no
    * drawable arc.
+   *
+   * @param profile Opening profile to inspect.
+   * @returns `true` when at least one bulge exceeds the straight-edge
+   *   threshold.
    */
   export function autoMovieOpeningHasArc(profile: IAutoMovieOpeningProfile): boolean {
     return openingHasArc(profile);
@@ -354,6 +450,10 @@ export namespace AutoMovieEngineDrawing {
    *
    * Prefer the authored void. Otherwise report the filling element's world
    * bounds as the fill basis. Unmeasurable openings return `null` .
+   *
+   * @param design Index of the validated design that owns the opening.
+   * @param opening Opening to size.
+   * @returns The basis and the size in metres on the drawing grid, or `null`.
    */
   export function autoMovieOpeningNominalExtent(
     design: IAutoMovieDrawingDesignIndex,
@@ -366,6 +466,9 @@ export namespace AutoMovieEngineDrawing {
    *
    * Subdivide curved edges by the fixed drawing arc step. Measure void area
    * and extent directly from the curved profile.
+   *
+   * @param profile Opening profile with its outline and optional bulges.
+   * @returns The drafted ring, in profile-frame metres.
    */
   export function autoMovieOpeningOutlinePoints(
     profile: IAutoMovieOpeningProfile,
@@ -377,6 +480,10 @@ export namespace AutoMovieEngineDrawing {
    *
    * Keep corners within `AutoMovieEngineDrawingEpsilon` . Preserve the source
    * winding and order.
+   *
+   * @param frame Page basis whose origin and normal define the cut plane.
+   * @param triangles World triangles of one drawable.
+   * @returns The kept triangles, in input order, in world metres.
    */
   export function clipAutoMovieDrawingTriangles(
     frame: IAutoMovieDrawingFrame,
@@ -392,6 +499,12 @@ export namespace AutoMovieEngineDrawing {
    * opening marks. Dimensions and notes retain author order.
    *
    * Hash the canonical JSON of the other fields with SHA-256.
+   *
+   * @param props.environment Design the drawing is taken from.
+   * @param props.view View that decides the cut, the direction, the filters and
+   *   the targets.
+   * @returns The drawing, with sorted lines, regions, openings and gaps and the
+   *   view's own dimension and note order.
    */
   export function deriveAutoMovieDrawing(
     props: IAutoMovieDeriveDrawing.IProps,
@@ -408,6 +521,10 @@ export namespace AutoMovieEngineDrawing {
    *
    * An invalid design throws. Report gaps and hash the canonical JSON of the
    * other fields with SHA-256.
+   *
+   * @param props.environment Design the schedule is derived from.
+   * @param props.subject What to schedule.
+   * @returns The schedule record.
    */
   export function deriveAutoMovieDrawingSchedule(
     props: IAutoMovieDeriveDrawingSchedule.IProps,
@@ -420,6 +537,14 @@ export namespace AutoMovieEngineDrawing {
    * Apply kind and space filters, classify against cut and depth bands, and
    * count unresolved models. Round strokes to the drawing grid, discard
    * zero-length strokes, and merge identical strokes.
+   *
+   * @param props.environment The validated design.
+   * @param props.view The view whose depth bands apply.
+   * @param props.frame The view's resolved page basis.
+   * @param props.design Index of `environment`.
+   * @param props.cut Whether the view's projection cuts.
+   * @param props.drawn Whether a kind and space pass the view's filters.
+   * @returns The sorted lines and the count of undrawable elements.
    */
   export function draftAutoMovieDrawingLines(
     props: IAutoMovieDraftDrawingLines.IProps,
@@ -432,6 +557,10 @@ export namespace AutoMovieEngineDrawing {
    * The caller owns the index for one derivation. Share prepared model-frame
    * triangles for the selected part demand. Unresolved or cyclic parent links
    * violate the design contract.
+   *
+   * @param environment Validated design to index.
+   * @param includes Part demand when the derivation knows which parts it uses.
+   * @returns The index, owned by the caller for one derivation.
    */
   export function indexAutoMovieDrawingDesign(
     environment: IAutoMovieBuiltEnvironment,
@@ -447,6 +576,11 @@ export namespace AutoMovieEngineDrawing {
    * which must be a positive safe integer. An invalid design throws.
    *
    * Hash the canonical JSON of the other fields with SHA-256.
+   *
+   * @param props.environment Design the quantities are measured from.
+   * @param props.maxContributors Owners named per finding; defaults to
+   *   {@link AutoMovieEngineQuantityMaxContributors}.
+   * @returns The quantity report.
    */
   export function measureAutoMovieQuantities(
     props: IAutoMovieMeasureQuantities.IProps,
@@ -457,6 +591,10 @@ export namespace AutoMovieEngineDrawing {
    * Project a world point onto the orthonormal page basis in metres.
    *
    * The output is unrounded and omits depth.
+   *
+   * @param frame Orthonormal page basis of the view.
+   * @param point World point in metres.
+   * @returns The page point in metres.
    */
   export function projectAutoMovieDrawingPoint(
     frame: IAutoMovieDrawingFrame,
@@ -471,6 +609,11 @@ export namespace AutoMovieEngineDrawing {
    * follow triangle order, and a centroid is the mean of welded vertices. A
    * missing or changed feature returns its stale reason and current count when
    * available.
+   *
+   * @param environment The validated design.
+   * @param feature The pinned target.
+   * @param design Index of `environment` to reuse; built from it when omitted.
+   * @returns The resolved world point and direction, or a stale result.
    */
   export function resolveAutoMovieDrawingFeature(
     environment: IAutoMovieBuiltEnvironment,
@@ -484,6 +627,9 @@ export namespace AutoMovieEngineDrawing {
   }
   /**
    * Round page coordinates to the drawing grid and normalize negative zero.
+   *
+   * @param point Page point in metres.
+   * @returns A new page point on the grid.
    */
   export function roundAutoMovieDrawingPoint(
     point: IAutoMovieDrawingPoint,
@@ -494,12 +640,19 @@ export namespace AutoMovieEngineDrawing {
    * Round to `AutoMovieEngineDrawingDecimals` places.
    *
    * Halfway values round toward positive infinity. Negative zero becomes zero.
+   *
+   * @param value Scalar in the drawing's units, usually metres or square
+   *   metres.
+   * @returns The value on the grid, never `-0`.
    */
   export function roundAutoMovieDrawingScalar(value: number): number {
     return roundDrawingScalar(value);
   }
   /**
    * Round world coordinates to the drawing grid and normalize negative zero.
+   *
+   * @param vector World vector or point.
+   * @returns A new vector on the grid.
    */
   export function roundAutoMovieDrawingVector(
     vector: IAutoMovieVector3,
@@ -512,6 +665,12 @@ export namespace AutoMovieEngineDrawing {
    * A space has a finish only when its boundary realizers agree on one. Return
    * ordered regions and diagnostics for shell-defined, unbounded and faceted
    * volumes.
+   *
+   * @param props.environment The validated design.
+   * @param props.frame The cut view's page basis.
+   * @param props.design Index of `environment`.
+   * @param props.spaces Spaces the view includes, or `null` for every space.
+   * @returns The regions and the counts and ids behind the section gaps.
    */
   export function sectionAutoMovieDrawingSpaces(
     props: IAutoMovieSectionDrawingSpaces.IProps,
@@ -523,6 +682,10 @@ export namespace AutoMovieEngineDrawing {
    *
    * Preserve corner and input order. A negative determinant reverses the
    * apparent facing.
+   *
+   * @param matrix Column-major affine matrix of sixteen numbers.
+   * @param triangles Triangles in the matrix's source frame.
+   * @returns New triangles in the matrix's target frame, in input order.
    */
   export function transformAutoMovieDrawingTriangles(
     matrix: readonly number[],
@@ -535,6 +698,10 @@ export namespace AutoMovieEngineDrawing {
    *
    * Accept either winding. A ring with fewer than three corners or without one
    * unambiguous region throws.
+   *
+   * @param polygon Simple ring in a planar frame, either winding.
+   * @returns `n - 2` triples of indices into `polygon`, each wound
+   *   counter-clockwise.
    */
   export function triangulateAutoMoviePolygon(
     polygon: readonly IAutoMoviePlanarPoint[],

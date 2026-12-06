@@ -20,10 +20,10 @@ import type { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchety
  * horse therefore lags or leads its exact place by `(u - u0)^2 / (2 rate)`
  * metres once the change is done, about a millimetre for the speed ratios of a
  * team's turns. With `stop` the last straight brakes to rest at the same rate.
- * Parameter team: The team's trajectory.
- * Parameter place: The horse's place.
- * Returns: The horse's trajectory.
- * When a speed change does not fit inside the leg it
+ * @param team The team's trajectory.
+ * @param place The horse's place.
+ * @returns The horse's trajectory.
+ * @throws {RangeError} When a speed change does not fit inside the leg it
  * enters.
  */
 export function EquineTeamTrajectory(

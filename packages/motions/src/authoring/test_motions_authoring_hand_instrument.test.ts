@@ -37,6 +37,7 @@ import { captureRefusal } from "../../../../test/src/support/motions/captureRefu
 import { humanFixtureBody } from "../../../../test/src/features/internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../../../test/src/features/internal/motionActionContext";
 import { nclose } from "../../../../test/src/features/internal/nclose";
+import { ZERO } from "../internal/reference-frames/ZERO";
 
 /**
  * Check the instrument score, fingering and displayed hand contacts.
@@ -716,7 +717,6 @@ function refusal(call: () => unknown): readonly string[] {
   return error === null ? [] : [error.kind, error.axis];
 }
 
-const ZERO: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
 const WORLD = {
   position: ZERO,

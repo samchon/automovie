@@ -1,10 +1,13 @@
 import {
+  type IAutoMovieWeldMeshVertices,
   IAutoMovieMesh,
   type IAutoMovieResolvedPhysicalVertices,
   type IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
 
-import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
+import { createMeshEdgeKey } from "../mesh-topology/physicalMeshPartition/createMeshEdgeKey";
+import { resolveMeshPhysicalVertices } from "../mesh-topology/physicalMeshPartition/resolveMeshPhysicalVertices";
+import { weldMeshVertices } from "../mesh-topology/physicalMeshPartition/weldMeshVertices";
 
 /**
  * Append shared welded edge-incidence, winding and optional boundary findings.
@@ -18,7 +21,7 @@ export function appendMeshTopology(
   let physical: IAutoMovieResolvedPhysicalVertices | undefined;
   if (mesh.physicalVertices !== undefined) {
     try {
-      physical = AutoMovieEngineMath.resolveMeshPhysicalVertices(mesh);
+      physical = resolveMeshPhysicalVertices(mesh);
     } catch (error: unknown) {
       collector.push(
         "topology",
@@ -41,8 +44,8 @@ export function appendMeshTopology(
   // Legacy coordinates determine welding on every evaluation. Explicit aliases
   // have already agreed on that grid, while separate contact points stay apart.
   // Coordinate-collapsed triangles remain redundant independently of identity.
-  const coordinate: IAppendMeshTopologyCoordinate =
-    AutoMovieEngineMath.weldMeshVertices(mesh.positions);
+  const coordinate: IAutoMovieWeldMeshVertices.IResult =
+    weldMeshVertices(mesh.positions);
   const { labels, vertices }: { labels: string[]; vertices: number[] } =
     physical ?? coordinate;
   interface Direction {
@@ -58,7 +61,7 @@ export function appendMeshTopology(
     reverse?: Direction;
   }
   const edgeKey: (from: number, to: number) => string | number =
-    AutoMovieEngineMath.createMeshEdgeKey(labels.length);
+    createMeshEdgeKey(labels.length);
   const undirected: Map<string | number, Edge> = new Map<
     number | string,
     Edge
@@ -133,9 +136,4 @@ export function appendMeshTopology(
           `a closed mesh has every edge shared by 2 triangles, but the edge (${label(edge)}) is a boundary (open) edge`,
           label(edge),
         );
-}
-
-interface IAppendMeshTopologyCoordinate {
-  labels: string[];
-  vertices: number[];
 }

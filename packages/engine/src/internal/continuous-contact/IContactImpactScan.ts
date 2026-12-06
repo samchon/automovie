@@ -1,3 +1,4 @@
+import type { ContactImpactBodyFrames } from "./ContactImpactBodyFrames";
 import type { IContactImpactScanState } from "./IContactImpactScanState";
 import type { IContactImpactScanStep } from "./IContactImpactScanStep";
 
@@ -19,5 +20,9 @@ export interface IContactImpactScan {
    * it closes, or none when the step is clear. A contact found by a peer
    * can shorten the bracket to its own impact time.
    */
-  advance(state: IContactImpactScanState, limit?: number): IContactImpactScanStep;
+  advance(
+    state: IContactImpactScanState,
+    limit?: number,
+    posed?: ContactImpactBodyFrames,
+  ): IContactImpactScanStep;
 }

@@ -1,6 +1,7 @@
 import type * as THREE from "three";
 import { INSPECTION_IDENTITY_KEY } from "./INSPECTION_IDENTITY_KEY";
 import type { IInspectionIdentities } from "./IInspectionIdentities";
+import { joinInspectionPath } from "./joinInspectionPath";
 
 /**
  * Read the stable identity path of every object at or beneath `root`.
@@ -41,18 +42,11 @@ export function readInspectionIdentities(
       return;
     }
     const id: string | undefined = object.userData[INSPECTION_IDENTITY_KEY];
-    const identity: string = join(parentIdentity, id ?? object.name);
-    const path: string = join(parentName, object.name);
+    const identity: string = joinInspectionPath(parentIdentity, id ?? object.name);
+    const path: string = joinInspectionPath(parentName, object.name);
     objects.set(object, identity);
     names.set(object, path);
     if (identity !== path && !aliases.has(path)) aliases.set(path, identity);
   });
   return { objects, aliases };
-}
-
-/**
- * A parent's path extended by one segment; the root's empty path adds no `/`.
- */
-function join(parent: string, segment: string): string {
-  return parent === "" ? segment : `${parent}/${segment}`;
 }

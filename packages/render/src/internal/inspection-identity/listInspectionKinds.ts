@@ -3,7 +3,7 @@ import type {
   IAutoMovieListInspectionKindsProps,
 } from "@automovie/interface";
 
-import { AutoMovieRenderInspectionKinds } from "../../scene/AutoMovieRenderInspectionKinds";
+import { INSPECTION_KINDS } from "./INSPECTION_KINDS";
 
 /**
  * List the styled kinds for the supplied marks and the measurements available
@@ -35,7 +35,7 @@ export function listInspectionKinds(
         label: mark.label,
         color: mark.color,
       });
-  for (const [kind, entry] of Object.entries(AutoMovieRenderInspectionKinds)) {
+  for (const [kind, entry] of Object.entries(INSPECTION_KINDS)) {
     if (kind === "defect/sliver" && props.request.sliver === null) continue;
     if (kind.startsWith("trail") && props.request.trail.length === 0) continue;
     if (

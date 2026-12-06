@@ -1,5 +1,6 @@
 import type { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchetypeQuadruped";
-import { AutoMovieArchetypeQuadrupedGait } from "../../animals/AutoMovieArchetypeQuadrupedGait";
+import type { AutoMovieArchetypeQuadrupedGait } from "../../animals/AutoMovieArchetypeQuadrupedGait";
+import { rangeQuadrupedGaitArchetype } from "./rangeQuadrupedGaitArchetype";
 
 /**
  * Prepare a collected gait's speed range and its parent gait's range.
@@ -14,22 +15,11 @@ export function prepareCollectedQuadrupedSpeed(
 ): (speed: number) => number {
   const parent: AutoMovieArchetypeQuadrupedGait.Gait | undefined =
     species.table.collected?.[gait];
-  if (parent === undefined) return (speed) => speed;
-  const own: ICollectedQuadrupedSpeedOwn =
-    AutoMovieArchetypeQuadrupedGait.range(species, gait, withers);
-  const from: ICollectedQuadrupedSpeedFrom =
-    AutoMovieArchetypeQuadrupedGait.range(species, parent, withers);
-  return (speed) => speed > own.maximum && speed <= from.maximum
-    ? own.maximum
-    : speed;
-}
-
-interface ICollectedQuadrupedSpeedOwn {
-  minimum: number;
-  maximum: number;
-}
-
-interface ICollectedQuadrupedSpeedFrom {
-  minimum: number;
-  maximum: number;
+  if (parent === undefined) return (speed: number): number => speed;
+  const own: AutoMovieArchetypeQuadrupedGait.IRangeResult =
+    rangeQuadrupedGaitArchetype(species, gait, withers);
+  const from: AutoMovieArchetypeQuadrupedGait.IRangeResult =
+    rangeQuadrupedGaitArchetype(species, parent, withers);
+  return (speed: number): number =>
+    speed > own.maximum && speed <= from.maximum ? own.maximum : speed;
 }

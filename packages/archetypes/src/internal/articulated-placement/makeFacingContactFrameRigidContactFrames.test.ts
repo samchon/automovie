@@ -1,15 +1,15 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { UP as Y } from "../world-axes/UP";
+import { ZERO } from "../world-axes/ZERO";
 import { makeFacingContactFrameRigidContactFrames } from "./makeFacingContactFrameRigidContactFrames";
 
 const ORIGIN: IAutoMovieVector3 = { x: 1, y: 2, z: 3 };
 const UNIT: IAutoMovieVector3 = { x: 1, y: 1, z: 1 };
 const X: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };
-const Y: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
 const Z: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
-const ZERO: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 
 function near(actual: IAutoMovieVector3, expected: IAutoMovieVector3): void {
   assert(
@@ -38,7 +38,7 @@ describe("facing contact frame", (): void => {
   });
 
   test("chooses a perpendicular default and admits a subnormal tangent", (): void => {
-    for (const [normal, along] of [[X, Z], [Y, X]] as const) {
+    for (const [normal, along] of [[X, Z], [Y, X]] satisfies [IAutoMovieVector3, IAutoMovieVector3][]) {
       const frame = makeFacingContactFrameRigidContactFrames(UNIT, ORIGIN, normal);
       near(AutoMovieEngineQuaternion.rotateVector(frame.rotation, X), along);
       near(AutoMovieEngineQuaternion.rotateVector(frame.rotation, Y), normal);
@@ -57,7 +57,7 @@ describe("facing contact frame", (): void => {
       [Z, ZERO],
       [Z, Z],
       [Z, { x: 0, y: 0, z: -2 }],
-    ] as const)
+    ] satisfies [IAutoMovieVector3, IAutoMovieVector3][])
       assert.throws(() => makeFacingContactFrameRigidContactFrames(UNIT, ORIGIN, normal, along));
   });
 });

@@ -1,18 +1,17 @@
 import { AutoMovieEngineMotionBound } from "@automovie/engine";
-import type {
-  IAutoMovieIntent,
-  IAutoMovieMotionHumanSegment,
-  IAutoMovieMotionInterval,
-  IAutoMoviePhysicalShapeSphere,
-  IAutoMovieResolveContactEventsAffinePath,
-  IAutoMovieRigidTransform,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { IAutoMovieIntent, IAutoMovieMotionHumanSegment, IAutoMovieMotionInterval, IAutoMovieVector3 } from "@automovie/interface";
 import { findHumanPerson } from "../action-placement";
 import { prepareHumanDisplaySpeed } from "../human-performance-reading/display/prepareHumanDisplaySpeed";
 import { prepareRotatingHumanProximityPath } from "./prepareRotatingHumanProximityPath";
 import { REACTION as HUMAN_PERCEPTION_REACTION } from "../law/human-perception/REACTION";
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
+
+import type { BindImpact } from "./prepare-human-proximity-impact/BindImpact";
+import type { ImpactResult } from "./prepare-human-proximity-impact/ImpactResult";
+import type { ReadPoint } from "./prepare-human-proximity-impact/ReadPoint";
+import { ORIGIN } from "../reference-frames/ORIGIN";
+import { path } from "./prepare-human-proximity-impact/path";
+import { sphere } from "./prepare-human-proximity-impact/sphere";
 
 /**
  * Bind proximity for a certified pelvis point against a world point or a
@@ -89,43 +88,5 @@ export function prepareHumanProximityImpact(
           velocity === undefined ? maximumBracket : undefined,
         )
       : undefined;
-  };
-}
-
-/** Bind the already selected display readers to the admitted point paths. */
-type BindImpact = (
-  effector: ReadPoint,
-  target: ReadPoint,
-) => ImpactResult | undefined;
-
-type ReadPoint = (time: number) => IAutoMovieVector3;
-
-type ImpactResult = ReturnType<AutoMovieEngineMotionBound.IImpact["first"]>;
-
-const ORIGIN: IAutoMovieRigidTransform = {
-  position: { x: 0, y: 0, z: 0 },
-  rotation: { x: 0, y: 0, z: 0, w: 1 },
-};
-
-function sphere(id: string, radius: number): IAutoMoviePhysicalShapeSphere {
-  return {
-    id,
-    kind: "sphere",
-    material: "proximity",
-    transform: ORIGIN,
-    radius,
-  };
-}
-
-function path(
-  interval: IAutoMovieMotionInterval,
-  position: IAutoMovieVector3,
-  velocity: IAutoMovieVector3,
-): IAutoMovieResolveContactEventsAffinePath {
-  return {
-    type: "affine",
-    interval,
-    origin: { position, rotation: ORIGIN.rotation },
-    velocity,
   };
 }

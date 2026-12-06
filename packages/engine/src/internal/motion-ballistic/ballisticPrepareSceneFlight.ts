@@ -8,7 +8,6 @@ import type { IStagedRoundShape } from "./IStagedRoundShape";
 import { stagedRound } from "./stagedRound";
 import type { IStagedRound } from "./IStagedRound";
 import { SCENE_FLIGHT } from "./SCENE_FLIGHT";
-import { sceneFlights } from "./sceneFlights";
 
 /**
  * Bind a loose staged sphere and the fixed round props it may contact.
@@ -40,11 +39,8 @@ export function ballisticPrepareSceneFlight(input: AutoMovieEngineMotionBallisti
     launch.model.body?.drag === undefined
       ? undefined
       : { ...launch.model.body.drag, mass: launch.model.body.mass };
-  const flight: AutoMovieEngineMotionBallistic.ISceneFlight = Object.freeze<AutoMovieEngineMotionBallistic.ISceneFlight>({
-    [SCENE_FLIGHT]: true,
-    interval: Object.freeze({ ...interval }),
-  });
-  sceneFlights.set(flight, {
+  return Object.freeze<AutoMovieEngineMotionBallistic.ISceneFlight>({
+    [SCENE_FLIGHT]: {
     projectile: {
       origin: launch.pose.position,
       velocity: { ...input.velocity },
@@ -55,6 +51,7 @@ export function ballisticPrepareSceneFlight(input: AutoMovieEngineMotionBallisti
     radius: launch.shape.radius,
     duration,
     colliders,
+    },
+    interval: Object.freeze({ ...interval }),
   });
-  return flight;
 }

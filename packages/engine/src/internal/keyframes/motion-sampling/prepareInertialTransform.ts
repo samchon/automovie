@@ -1,9 +1,11 @@
-import {
+import type {
+  IAutoMovieQuaternion,
   IAutoMovieTransform,
-  type IAutoMovieQuaternion,
-  type IAutoMovieVector3,
+  IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieEngineVector3 } from "../../../math/AutoMovieEngineVector3";
+import { add } from "../../vectors/vector3/add";
+import { scale } from "../../vectors/vector3/scale";
+import { subtract } from "../../vectors/vector3/subtract";
 import { prepareDecay } from "./prepareDecay";
 import { prepareInertialRotation } from "./prepareInertialRotation";
 
@@ -36,28 +38,24 @@ export function prepareInertialTransform(
 ): (t: number, frame: IAutoMovieTransform) => IAutoMovieTransform {
   const [earlier, from] = source;
   const [to, later] = target;
-  const x: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-    from.translation,
-    to.translation,
-  );
-  const v: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-    AutoMovieEngineVector3.subtract(
-      AutoMovieEngineVector3.subtract(from.translation, earlier.translation),
-      AutoMovieEngineVector3.subtract(later.translation, to.translation),
+  const x: IAutoMovieVector3 = subtract(from.translation, to.translation);
+  const v: IAutoMovieVector3 = scale(
+    subtract(
+      subtract(from.translation, earlier.translation),
+      subtract(later.translation, to.translation),
     ),
     1 / step,
   );
   const rotation: (
     t: number,
     rotation: IAutoMovieQuaternion,
-  ) => IAutoMovieQuaternion =
-    prepareInertialRotation(
-      [earlier.rotation, from.rotation],
-      [to.rotation, later.rotation],
-      step,
-      duration,
-      through,
-    );
+  ) => IAutoMovieQuaternion = prepareInertialRotation(
+    [earlier.rotation, from.rotation],
+    [to.rotation, later.rotation],
+    step,
+    duration,
+    through,
+  );
   const decay: (t: number) => IAutoMovieVector3 = prepareDecay(
     x,
     v,
@@ -65,7 +63,7 @@ export function prepareInertialTransform(
     through,
   );
   return (t: number, frame: IAutoMovieTransform): IAutoMovieTransform => ({
-    translation: AutoMovieEngineVector3.add(frame.translation, decay(t)),
+    translation: add(frame.translation, decay(t)),
     rotation: rotation(t, frame.rotation),
     scale: { ...frame.scale },
   });

@@ -6,10 +6,11 @@ import type { StorageConstructionBuilder } from "./StorageConstructionBuilder";
 /**
  * The `push` face on the `+X` side, where a cabinet is pushed when it is
  * moved, and its `top`.
- * Parameter builder: The builder to fill.
- * Parameter width: The cabinet along `X`, metres.
- * Parameter height: Along `Y`, metres.
- * Parameter depth: Along `Z`, metres.
+ *
+ * @param builder The builder to fill.
+ * @param width The cabinet along `X`, metres.
+ * @param height Along `Y`, metres.
+ * @param depth Along `Z`, metres.
  */
 export function facesStorageConstruction(
   builder: StorageConstructionBuilder,

@@ -1,7 +1,7 @@
 import type { IAutoMovieConstraintViolation } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
-import { ViolationCollector } from "../validation-diagnostics/ViolationCollector";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { AutoMovieEngineViolationCollector } from "../validation-diagnostics/AutoMovieEngineViolationCollector";
 import { repath } from "./repath";
 
 const finding: IAutoMovieConstraintViolation = {
@@ -14,7 +14,7 @@ const finding: IAutoMovieConstraintViolation = {
 };
 
 test("copies a failure's violations under the binding's address", () => {
-  const out: ViolationCollector = new ViolationCollector();
+  const out: AutoMovieEngineViolationCollector = new AutoMovieEngineViolationCollector();
   repath(out, "$input.domains[1]", {
     success: false,
     violations: [finding, { ...finding, path: "$input" }],
@@ -26,7 +26,7 @@ test("copies a failure's violations under the binding's address", () => {
 });
 
 test("replaces only the leading root of each path", () => {
-  const out: ViolationCollector = new ViolationCollector();
+  const out: AutoMovieEngineViolationCollector = new AutoMovieEngineViolationCollector();
   repath(out, "$x", {
     success: false,
     violations: [{ ...finding, path: "$input.a.$input" }],
@@ -35,7 +35,7 @@ test("replaces only the leading root of each path", () => {
 });
 
 test("carries nothing from a success, warnings included", () => {
-  const out: ViolationCollector = new ViolationCollector();
+  const out: AutoMovieEngineViolationCollector = new AutoMovieEngineViolationCollector();
   repath(out, "$x", { success: true });
   repath(out, "$x", {
     success: true,

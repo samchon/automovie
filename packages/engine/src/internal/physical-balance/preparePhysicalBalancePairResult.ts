@@ -1,5 +1,5 @@
 import type { IAutoMoviePhysicalBalance, IAutoMoviePhysicalSupportPatch } from "@automovie/interface";
-import { AutoMovieEnginePhysicalBalance } from "../../physics/AutoMovieEnginePhysicalBalance";
+import type { AutoMovieEnginePhysicalBalance } from "../../physics/AutoMovieEnginePhysicalBalance";
 import type { IPhysicalBalanceStepPair } from "./IPhysicalBalanceStepPair";
 
 /** Attach both planned feet to the recovery result. */

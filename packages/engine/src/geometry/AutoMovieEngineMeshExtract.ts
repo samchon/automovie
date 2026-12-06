@@ -53,6 +53,8 @@ export namespace AutoMovieEngineMeshExtract {
    * @param bridge Longest gap between chain ends the outer boundaries close,
    *   millimetres (25 by default: wider than a mouth slit or a nostril,
    *   narrower than a limb).
+   * @param mesh The mesh.
+   * @param frame The frame.
    * @returns One section per station, in the given order.
    */
   export function outline(

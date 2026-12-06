@@ -1,25 +1,22 @@
-import type {
-  IAutoMoviePhysicalHandoff,
-  IAutoMoviePhysicalMaterial,
-  IAutoMoviePhysicalSegment,
-  IAutoMoviePhysicalShape,
-  IAutoMoviePhysicalSimulationInput,
-  IAutoMovieRigidTransform,
-} from "@automovie/interface";
-
-import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
-import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import { AutoMovieEnginePhysicalRotationVector } from "../../physics/AutoMovieEnginePhysicalRotationVector";
-import { AutoMovieEnginePhysics } from "../../physics/AutoMovieEnginePhysics";
+import type { IAutoMoviePhysicalHandoff, IAutoMoviePhysicalMaterial, IAutoMoviePhysicalSegment, IAutoMoviePhysicalShape, IAutoMoviePhysicalSimulationInput, IAutoMovieRigidTransform } from "@automovie/interface";
 import type { AutoMovieEngineXpbdBody } from "../../physics/AutoMovieEngineXpbdBody";
-import type {
-  IAutoMovieEnginePhysicalBinding,
-} from "../../physics/IAutoMovieEnginePhysicalBinding";
+import type { IAutoMovieEnginePhysicalBinding } from "../../physics/IAutoMovieEnginePhysicalBinding";
 import { hasPhysicalHandoff } from "../physical-simulation/hasPhysicalHandoff";
 import { createNativePhysicalGeometryQueries } from "../physical-geometry/createNativePhysicalGeometryQueries";
 import { preparePhysicalGeometryContact } from "../physical-geometry/preparePhysicalGeometryContact";
 import { preparePhysicalGeometryMinimumY } from "../physical-geometry/preparePhysicalGeometryMinimumY";
 import { preparePhysicalGeometryShape } from "../physical-geometry/preparePhysicalGeometryShape";
+import { length as lengthVector3 } from "../vectors/vector3/length";
+import { subtract as subtractVector3 } from "../vectors/vector3/subtract";
+import { inverse as inverseQuaternion } from "../rotation/quaternion/inverse";
+import { multiply as multiplyQuaternion } from "../rotation/quaternion/multiply";
+import { isPhysicalProfilePairExcluded } from "../physical-profile/isPhysicalProfilePairExcluded";
+import { preparePhysicalSupportPoint } from "../physical-shape-reads/preparePhysicalSupportPoint";
+import { prepareProjectPhysicalJointRotation } from "../physical-joint-targets/prepareProjectPhysicalJointRotation";
+import { rotationVectorLog } from "../physical-rotation-vector/rotationVectorLog";
+import type { IAssertPhysicalReturnPathReturnReceiver } from "./IAssertPhysicalReturnPathReturnReceiver";
+import type { IAssertPhysicalReturnPathReturnShape } from "./IAssertPhysicalReturnPathReturnShape";
+import type { IAssertPhysicalReturnPathShapePair } from "./IAssertPhysicalReturnPathShapePair";
 
 /**
  * Reject an obstructed C1 return before advancing native bodies. This checks
@@ -38,21 +35,21 @@ export function prepareAssertPhysicalReturnPath(
   const jointReads = input.bodies.map((body) =>
     body.profile.joints.map((joint) => ({
       joint,
-      parentAnchor: AutoMovieEnginePhysics.preparePhysicalSupportPoint(
+      parentAnchor: preparePhysicalSupportPoint(
         joint.parentFrame.position,
       ),
-      childAnchor: AutoMovieEnginePhysics.preparePhysicalSupportPoint(
+      childAnchor: preparePhysicalSupportPoint(
         joint.childFrame.position,
       ),
-      project: AutoMovieEnginePhysics.prepareProjectPhysicalJointRotation(joint),
+      project: prepareProjectPhysicalJointRotation(joint),
     })),
   );
-  const shapes: readonly IReturnShape[] = input.bodies.flatMap(
-    (body: IAutoMoviePhysicalSimulationInput.IBody, at): IReturnShape[] =>
+  const shapes: readonly IAssertPhysicalReturnPathReturnShape[] = input.bodies.flatMap(
+    (body: IAutoMoviePhysicalSimulationInput.IBody, at): IAssertPhysicalReturnPathReturnShape[] =>
       body.profile.segments.flatMap(
-        (segment: IAutoMoviePhysicalSegment, index): IReturnShape[] =>
+        (segment: IAutoMoviePhysicalSegment, index): IAssertPhysicalReturnPathReturnShape[] =>
           segment.shapes.map(
-            (shape: IAutoMoviePhysicalShape): IReturnShape => {
+            (shape: IAutoMoviePhysicalShape): IAssertPhysicalReturnPathReturnShape => {
               const collider = { body: body.id, bone: segment.bone, shape };
               return {
                 body: at,
@@ -71,20 +68,20 @@ export function prepareAssertPhysicalReturnPath(
   );
   // Keep each returning body's shapes and each shape's receivers in the
   // same profile order as the original checks.
-  const byBody: IShapePair[][] = input.bodies.map(() => []);
+  const byBody: IAssertPhysicalReturnPathShapePair[][] = input.bodies.map(() => []);
   for (const source of shapes)
     byBody[source.body]!.push({
       source,
       receivers: shapes.filter(
-        (receiver: IReturnShape): boolean =>
+        (receiver: IAssertPhysicalReturnPathReturnShape): boolean =>
           source !== receiver &&
           (receiver.body !== source.body ||
-            !AutoMovieEnginePhysics.isPhysicalProfilePairExcluded(
+            !isPhysicalProfilePairExcluded(
               input.bodies[source.body]!.profile,
               source.geometry.collider.bone,
               receiver.geometry.collider.bone,
             )),
-      ).map((receiver): IReturnReceiver => ({
+      ).map((receiver): IAssertPhysicalReturnPathReturnReceiver => ({
         receiver,
         contact: preparePhysicalGeometryContact(
           geometry,
@@ -147,8 +144,8 @@ export function prepareAssertPhysicalReturnPath(
           const fade: number = 2 * ratio ** 3 - 3 * ratio ** 2 + 1;
           const parent: IAutoMovieRigidTransform = poses[at]![link.parent]!;
           const child: IAutoMovieRigidTransform = poses[at]![link.child]!;
-          const distance: number = AutoMovieEngineVector3.length(
-            AutoMovieEngineVector3.subtract(
+          const distance: number = lengthVector3(
+            subtractVector3(
               parentAnchor(parent),
               childAnchor(child),
             ),
@@ -161,8 +158,8 @@ export function prepareAssertPhysicalReturnPath(
             Number.EPSILON *
             Math.max(
               1,
-              AutoMovieEngineVector3.length(parent.position),
-              AutoMovieEngineVector3.length(child.position),
+              lengthVector3(parent.position),
+              lengthVector3(child.position),
             );
 
           // h00 decreases on [0,1]; the remaining maximum of h10 is 4/27 until
@@ -170,8 +167,8 @@ export function prepareAssertPhysicalReturnPath(
           // preserves the measured native entry displacement and velocity
           // without a snap.
           const inherited: number = transitions[link.child]
-            ? AutoMovieEngineVector3.length(transition.position) * fade +
-              AutoMovieEngineVector3.length(transition.velocity) *
+            ? lengthVector3(transition.position) * fade +
+              lengthVector3(transition.velocity) *
                 transition.duration *
                 (ratio < 1 / 3 ? 4 / 27 : ratio * (1 - ratio) ** 2)
             : body.handoffLimits!.maximumLinearError;
@@ -184,23 +181,23 @@ export function prepareAssertPhysicalReturnPath(
               `Physical return violates joint anchor envelope: ${body.id}/${joint.id} at ${t}: ${distance} m`,
             );
           const relative: IAutoMovieRigidTransform["rotation"] =
-            AutoMovieEngineQuaternion.multiply(
-              AutoMovieEngineQuaternion.inverse(
-                AutoMovieEngineQuaternion.multiply(
+            multiplyQuaternion(
+              inverseQuaternion(
+                multiplyQuaternion(
                   parent.rotation,
                   joint.parentFrame.rotation,
                 ),
               ),
-              AutoMovieEngineQuaternion.multiply(
+              multiplyQuaternion(
                 child.rotation,
                 joint.childFrame.rotation,
               ),
             );
-          const error: number = AutoMovieEngineVector3.length(
-            AutoMovieEnginePhysicalRotationVector.log(
-              AutoMovieEngineQuaternion.multiply(
+          const error: number = lengthVector3(
+            rotationVectorLog(
+              multiplyQuaternion(
                 project(relative),
-                AutoMovieEngineQuaternion.inverse(relative),
+                inverseQuaternion(relative),
               ),
             ),
           );
@@ -250,41 +247,4 @@ export function prepareAssertPhysicalReturnPath(
       }
     }
   };
-}
-
-interface IShapePair {
-  source: IReturnShape;
-  receivers: readonly IReturnReceiver[];
-}
-
-interface IReturnReceiver {
-  receiver: IReturnShape;
-  contact: ReturnType<typeof preparePhysicalGeometryContact>;
-}
-
-/**
- * A shape of a film's bodies and its fixed values.
- */
-interface IReturnShape {
-  /**
-   * Its body's index in the film.
-   */
-  body: number;
-
-  /**
-   * Its segment's index in the body.
-   */
-  segment: number;
-
-  /**
-   * Its prepared geometry, without a pose.
-   */
-  geometry: ReturnType<typeof preparePhysicalGeometryShape>;
-
-  minimumY: ReturnType<typeof preparePhysicalGeometryMinimumY>;
-
-  /**
-   * Its material's maximum compression, metres.
-   */
-  compression: number;
 }

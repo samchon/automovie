@@ -27,6 +27,7 @@ import type { ISimulated } from "./ISimulated";
 export function prepareSettlement(
   state: IHumanPerformanceState,
   seed: IAutoMovieMotionHumanProp.ISoftDomain,
+  authored: ReadonlySet<number>,
   bones: HumanSoftBoundaryBoneReader,
   dt: number,
   spans: ReturnType<typeof prepareHumanSoftBoundarySeed>["spans"],
@@ -37,7 +38,6 @@ export function prepareSettlement(
     prepareHumanPerformanceSoftBoundary(state, seed, bones, dt, spans, handoff);
   const grips: ReturnType<typeof prepareHumanSoftGripOwners> =
     prepareHumanSoftGripOwners(windows);
-  let bound: ReturnType<typeof prepareBoundary> | undefined;
   const gripped: Set<number> = new Set();
   const possible: readonly IAutoMovieMotionHumanPerformanceSoft.IHand[] = hands([
     ...windows.map(
@@ -54,15 +54,15 @@ export function prepareSettlement(
   };
   for (const [index, { person, side }] of possible.entries())
     handSlots[side].set(person, index);
-  const authored: ReadonlySet<number> = new Set(
-    seed.anchors.map(({ particle }: IAutoMovieSoftAnchor): number => particle),
-  );
   let domain: IAutoMovieMotionHumanProp.ISoftDomain = seed;
   let held: readonly IAutoMovieMotionHumanPerformanceSoft.IHandAnchor[] =
     readHumanSoftHeldAnchors(domain);
-  let begin:
-    | ReturnType<typeof AutoMovieEngineSoftBody.prepareStepSoftBodyWithBoundaries>
-    | undefined;
+  // The declared anchors bind once per declaration epoch: at preparation and
+  // again only when a grip replaces an authored pin (MuJoCo keeps the model
+  // apart from its saved integration state, engine_support.c mj_getState).
+  let bound: ReturnType<typeof prepareBoundary> = prepareBoundary(domain.anchors);
+  let begin: ReturnType<typeof AutoMovieEngineSoftBody.prepareStepSoftBodyWithBoundaries> =
+    AutoMovieEngineSoftBody.prepareStepSoftBodyWithBoundaries(domain);
   let run: AutoMovieEngineSoftBody.ISoftBodyBoundaryIntegration | undefined;
   let initial: IAutoMovieSoftBodyBoundarySample | undefined;
   const steps: Float64Array[] = [];
@@ -78,8 +78,7 @@ export function prepareSettlement(
   function advance(target: number, keepPrevious: boolean): void {
     if (target < steps.length - 1) restart();
     if (target < steps.length) return;
-    const boundary: ReturnType<typeof prepareBoundary> =
-      (bound ??= prepareBoundary(domain.anchors));
+    const boundary: ReturnType<typeof prepareBoundary> = bound;
     if (initial === undefined) {
       initial = boundary(
         0,
@@ -90,9 +89,7 @@ export function prepareSettlement(
       );
     }
     if (target === 0) return;
-    run ??= (begin ??= AutoMovieEngineSoftBody.prepareStepSoftBodyWithBoundaries(
-      domain,
-    ))(initial);
+    run ??= begin(initial);
     let active: readonly IHumanSoftGripAnchor[] = [];
     const observer: IAutoMovieSoftBodyObserver = {
       step: (
@@ -148,8 +145,8 @@ export function prepareSettlement(
           ),
         };
         held = readHumanSoftHeldAnchors(domain);
-        bound = undefined;
-        begin = undefined;
+        bound = prepareBoundary(domain.anchors);
+        begin = AutoMovieEngineSoftBody.prepareStepSoftBodyWithBoundaries(domain);
         restart();
         return;
       }

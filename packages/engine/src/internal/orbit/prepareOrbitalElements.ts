@@ -3,6 +3,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import type { IOrbitalElements } from "./IOrbitalElements";
+import { standardOrbitalAxes } from "./standardOrbitalAxes";
 import { prepareTrueAnomalyOfEccentric } from "./prepareTrueAnomalyOfEccentric";
 import { prepareTrueAnomalyOfHyperbolic } from "./prepareTrueAnomalyOfHyperbolic";
 
@@ -23,8 +24,8 @@ export function prepareOrbitalElements(
     position: IAutoMovieVector3,
     velocity: IAutoMovieVector3,
   ): IOrbitalElements => {
-    const r: IAutoMovieVector3 = standard(position);
-    const v: IAutoMovieVector3 = standard(velocity);
+    const r: IAutoMovieVector3 = standardOrbitalAxes(position);
+    const v: IAutoMovieVector3 = standardOrbitalAxes(velocity);
     const h: IAutoMovieVector3 = AutoMovieEngineVector3.cross(r, v);
     const n: IAutoMovieVector3 = { x: -h.y, y: h.x, z: 0 };
     const rNorm: number = AutoMovieEngineVector3.length(r);
@@ -98,8 +99,4 @@ export function prepareOrbitalElements(
       nu: AutoMovieEngineMath.positiveModulo(nu + Math.PI, turn) - Math.PI,
     };
   };
-}
-
-function standard(v: IAutoMovieVector3): IAutoMovieVector3 {
-  return { x: v.z, y: v.x, z: v.y };
 }

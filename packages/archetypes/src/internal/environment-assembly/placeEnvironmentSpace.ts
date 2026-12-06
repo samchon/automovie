@@ -1,10 +1,6 @@
-import {
-  AutoMovieEngineProductionValidation,
-  AutoMovieEngineQuaternion,
-} from "@automovie/engine";
+import { AutoMovieEngineProductionValidation } from "@automovie/engine";
 import type {
   IAutoMovieConstraintViolation,
-  IAutoMovieHeightRule,
   IAutoMovieSpace,
   IAutoMovieSurface,
   IAutoMovieTransform,
@@ -13,15 +9,17 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { placeEnvironmentHeight as placeHeight } from "./placeEnvironmentHeight";
 
 /**
  * Place authored support patches in a scoped upright rigid world frame.
- * Parameter id: Scoped occurrence id prefixed to the space and surface ids.
- * Parameter local: A support space in metres in the model frame.
- * Parameter frame: The already admitted rigid world frame.
- * Returns: A world space with the same support and walkability.
- * If the authored space is invalid, the frame is tilted, or a turned
- * lattice would need resampling.
+ *
+ * @param id Scoped occurrence id prefixed to the space and surface ids.
+ * @param local A support space in metres in the model frame.
+ * @param frame The already admitted rigid world frame.
+ * @returns A world space with the same support and walkability.
+ * @throws {Error} If the authored space is invalid, the frame is tilted, or a
+ *   turned lattice would need resampling.
  */
 export function placeEnvironmentSpace(
   id: string,
@@ -90,52 +88,4 @@ export function placeEnvironmentSpace(
     ),
     walkable: local.walkable.map(surfaceId),
   };
-}
-
-/**
- * Re-express a model-local height rule in a world pose that preserves its kind.
- */
-function placeHeight(
-  rule: IAutoMovieHeightRule,
-  frame: IAutoMovieTransform,
-  id: string,
-): IAutoMovieHeightRule {
-  switch (rule.kind) {
-    case "constant":
-      return { kind: "constant", value: rule.value + frame.translation.y };
-    case "plane": {
-      // A yaw rotates the gradient. The transformed local origin supplies its height datum.
-      const slope: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-        frame.rotation,
-        {
-          x: rule.slopeX,
-          y: 0,
-          z: rule.slopeZ,
-        },
-      );
-      return {
-        kind: "plane",
-        originHeight:
-          rule.originHeight +
-          frame.translation.y -
-          slope.x * frame.translation.x -
-          slope.z * frame.translation.z,
-        slopeX: slope.x,
-        slopeZ: slope.z,
-      };
-    }
-    case "heightfield":
-      if (frame.rotation.y !== 0)
-        throw new Error(
-          `${id}.height: place a turned lattice in world coordinates`,
-        );
-      return {
-        ...rule,
-        originX: rule.originX + frame.translation.x,
-        originZ: rule.originZ + frame.translation.z,
-        samples: rule.samples.map(
-          (height: number): number => height + frame.translation.y,
-        ),
-      };
-  }
 }

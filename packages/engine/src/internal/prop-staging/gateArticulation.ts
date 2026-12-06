@@ -6,8 +6,8 @@ import {
   type IAutoMovieViolationCollector,
 } from "@automovie/interface";
 
-import { AutoMovieEngineResolve } from "../../resolve/AutoMovieEngineResolve";
 import type { IDeclaredNode } from "./IDeclaredNode";
+import { profileSemanticKeys } from "../scene-graph/resolve/profileSemanticKeys";
 
 /**
  * Gate the prop's declared joints, and what each of them carries.
@@ -152,7 +152,7 @@ export function gateArticulation(
       );
   }
 
-  for (const key of AutoMovieEngineResolve.profileSemanticKeys(profile))
+  for (const key of profileSemanticKeys(profile))
     if (
       !Object.hasOwn(binding.boneMap, key) ||
       binding.boneMap[key] === undefined

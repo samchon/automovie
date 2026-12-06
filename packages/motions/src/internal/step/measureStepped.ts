@@ -1,5 +1,5 @@
 import { AutoMovieEngineVector3, AutoMovieEngineBoneIndex } from "@automovie/engine";
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanStep, AutoMovieHumanSide } from "@automovie/interface";
+import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanStep, AutoMovieHumanSide, IAutoMovieResolvedBones, IAutoMovieSkeletonPoseResolution } from "@automovie/interface";
 import { AutoMovieMotionHumanPosture } from "../../posture/AutoMovieMotionHumanPosture";
 import type { IStepLocomotion as IPrepareStepLocomotionStepLocomotion } from "../step-authoring/prepare-step-locomotion/IStepLocomotion";
 
@@ -10,11 +10,11 @@ export function measureStepped(
   context: IAutoMovieMotionHumanActionContext,
   stepped: IPrepareStepLocomotionStepLocomotion,
 ): IAutoMovieMotionHumanStep.ILocomoteMeasure {
-  const feet = context.body.poseResolution.prepareBones([
+  const feet: IAutoMovieSkeletonPoseResolution.IBoneDemand = context.body.poseResolution.prepareBones([
     "leftFoot",
     "rightFoot",
   ]);
-  const display = AutoMovieMotionHumanPosture.prepareDisplay(context.body);
+  const display: ReturnType<typeof AutoMovieMotionHumanPosture.prepareDisplay> = AutoMovieMotionHumanPosture.prepareDisplay(context.body);
   const footfalls: IAutoMovieMotionHumanStep.ILocomoteFootfall[] = [];
   for (const { start, plan } of stepped.stages)
     for (const event of plan.events) {
@@ -26,7 +26,7 @@ export function measureStepped(
           ? "right"
           : undefined;
       if (side === undefined) continue;
-      const bones = feet.map(display(plan.posture(event.time)));
+      const bones: IAutoMovieResolvedBones = feet.map(display(plan.posture(event.time)));
       footfalls.push({
         side,
         time: start + event.time,

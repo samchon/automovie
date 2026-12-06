@@ -3,22 +3,7 @@ import {
   AutoMovieEngineRigidTransform,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
-import type {
-  AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
-  IAutoMovieAffordance,
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanArmTarget,
-  IAutoMovieMotionHumanGrip,
-  IAutoMovieMotionHumanHeld,
-  IAutoMovieMotionHumanPerformerReader,
-  IAutoMovieMotionHumanPlaceOverHead,
-  IAutoMovieMotionHumanPropReader,
-  IAutoMoviePhysicalShape,
-  IAutoMovieResolvedBones,
-  IAutoMovieRigidTransform,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { AutoMovieHumanSide, IAutoMovieAffordance, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanGrip, IAutoMovieMotionHumanHeld, IAutoMovieMotionHumanPerformerReader, IAutoMovieMotionHumanPlaceOverHead, IAutoMovieMotionHumanPropReader, IAutoMoviePhysicalShape, IAutoMovieResolvedBones, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
 
 import { motionHumanHeld } from "../../compose/motionHumanHeld";
 import { placeOverHeadHandGap } from "./placeOverHeadHandGap";
@@ -36,13 +21,14 @@ import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRe
 import { prepareHumanCollidersPlaced } from "../../collider-placement/prepareHumanCollidersPlaced";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { requireOtherPerformer } from "../../partner-contact/requireOtherPerformer";
-import { AutoMovieMotionHumanFrame } from "../../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanGrip } from "../../../authoring/AutoMovieMotionHumanGrip";
 import { HUMAN_NECK_LOOP_IDENTITY as IDENTITY } from "./HUMAN_NECK_LOOP_IDENTITY";
 import type { IHumanNeckLoopCourse as ILoopCourse } from "./IHumanNeckLoopCourse";
 import { prepareHumanOverHeadClearance } from "./prepareHumanOverHeadClearance";
-import type { ReadOverheadHandGapTarget } from "./ReadOverheadHandGapTarget";
 import { prepareOffset as humanHandPrepareOffset } from "../../hand-placement/human-hand/prepareOffset";
+import { RECEIVING } from "./prepare-human-neck-loop-course/RECEIVING";
+import { target } from "./prepare-human-neck-loop-course/target";
+import { wrist } from "./prepare-human-neck-loop-course/wrist";
 
 /**
  * Reuse the crown, neck and nape course and both grip witnesses from the
@@ -194,37 +180,5 @@ function course(
     seat: partner.body.surfaces.regions.sternum.bone,
   };
 }
-
-/** Read the wrist already carrying the prop, in world space. */
-function wrist(context: IAutoMovieMotionHumanActionContext, side: AutoMovieHumanSide): IAutoMovieRigidTransform {
-  return AutoMovieMotionHumanFrame.prepareAt(context, {
-    target: { type: "link", link: `${side}Hand` },
-  })(0);
-}
-
-/** Bind the same wrist that the custody track places from a prop frame. */
-function target(local: IAutoMovieRigidTransform): ReadOverheadHandGapTarget {
-  return (frame: IAutoMovieRigidTransform): IAutoMovieMotionHumanArmTarget.ITarget => {
-    const { position, rotation }: IAutoMovieRigidTransform =
-      AutoMovieEngineRigidTransform.prepareCompose(frame)(local);
-    return {
-      surface: "wrist",
-      shape: "relaxed",
-      offset: IDENTITY.position,
-      point: position,
-      rotation,
-      bend: position,
-    };
-  };
-}
-
-const RECEIVING: readonly AutoMovieHumanoidBone[] = [
-  "head",
-  "neck",
-  "chest",
-  "upperChest",
-  "leftShoulder",
-  "rightShoulder",
-];
 
 export { course as prepareHumanNeckLoopCourse };

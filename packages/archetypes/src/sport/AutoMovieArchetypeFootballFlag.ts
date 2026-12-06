@@ -1,6 +1,8 @@
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 
+import { FOOTBALL_FLAG_LENGTH } from "../internal/sport-implements/FOOTBALL_FLAG_LENGTH";
+import { FOOTBALL_FLAG_THICKNESS } from "../internal/sport-implements/FOOTBALL_FLAG_THICKNESS";
+import { FOOTBALL_FLAG_WIDTH } from "../internal/sport-implements/FOOTBALL_FLAG_WIDTH";
 import { createFootballFlagArchetype } from "../internal/sport-implements/createFootballFlagArchetype";
 
 /** Constructs the football flag archetype from its recipe. */
@@ -39,11 +41,11 @@ export namespace AutoMovieArchetypeFootballFlag {
   }
 
   /** The flag's length from its socket, metres: IFAF, 15 to 16 in. */
-  export const LENGTH: number = 15.5 * AutoMovieArchetypeUnits.INCH;
+  export const LENGTH: number = FOOTBALL_FLAG_LENGTH;
 
   /** The flag's width, metres: IFAF, 1.8 to 2.0 in. */
-  export const WIDTH: number = 1.9 * AutoMovieArchetypeUnits.INCH;
+  export const WIDTH: number = FOOTBALL_FLAG_WIDTH;
 
   /** The flag's thickness, metres: IFAF, 0.02 to 0.10 in. */
-  export const THICKNESS: number = 0.06 * AutoMovieArchetypeUnits.INCH;
+  export const THICKNESS: number = FOOTBALL_FLAG_THICKNESS;
 }

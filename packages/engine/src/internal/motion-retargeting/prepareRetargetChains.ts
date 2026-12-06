@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieRigidTransform as Frame,
   IAutoMovieMotionPreparationSuccess,
   IAutoMovieVector3 as Point,
 } from "@automovie/interface";
@@ -10,11 +9,11 @@ import { AutoMovieEngineVector3 as V } from "../../math/AutoMovieEngineVector3";
 import { AutoMovieEngineMotionChain } from "../../motion/AutoMovieEngineMotionChain";
 import type { IAutoMovieEngineMotionRetargetChains as Chains } from "../../motion/IAutoMovieEngineMotionRetargetChains";
 import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefusal";
-
-const identity: Frame = {
-  position: { x: 0, y: 0, z: 0 },
-  rotation: Q.identity(),
-};
+import { IDENTITY_FRAME } from "./IDENTITY_FRAME";
+import type { IRetargetChainSample as Sample } from "./IRetargetChainSample";
+import { refusal } from "./refusal";
+import { topology } from "./topology";
+import { worlds } from "./worlds";
 
 export function prepareRetargetChains(
   props: Chains.IProps,
@@ -256,13 +255,13 @@ export function prepareRetargetChains(
         const stretch = c.chain.stretch
           ? Math.max(1, V.distance(goal, origin) / c.targetLength)
           : 1;
-        const parent = placed[targetParents[root]!] ?? identity;
+        const parent = placed[targetParents[root]!] ?? IDENTITY_FRAME;
         const rootParent = R.prepareCompose(parent)({
           position: V.subtract(
             s.target[root]!.position,
             targetRest[root]!.position,
           ),
-          rotation: identity.rotation,
+          rotation: IDENTITY_FRAME.rotation,
         });
         const result = solve({
           parent: rootParent,
@@ -303,37 +302,4 @@ export function prepareRetargetChains(
       },
     },
   };
-}
-
-function topology(bones: readonly Chains.IBone[]): number[] {
-  return bones.map((bone, i) => {
-    if (bones.findIndex((b) => b.id === bone.id) !== i) return -2;
-    if (bone.parent === null) return -1;
-    const parent = bones.findIndex((b) => b.id === bone.parent);
-    return parent >= 0 && parent < i ? parent : -2;
-  });
-}
-
-function worlds(local: readonly Frame[], parents: number[]): Frame[] {
-  const result: Frame[] = [];
-  for (const [i, frame] of local.entries())
-    result.push(
-      parents[i]! < 0 ? frame : R.prepareCompose(result[parents[i]!]!)(frame),
-    );
-  return result;
-}
-
-function refusal(
-  type: Chains.RefusalKind,
-  axis: string,
-  fix: string,
-): IAutoMovieEngineRefusal<Chains.RefusalKind> {
-  return { success: false, type, axis, value: 0, feasible: null, fix };
-}
-
-interface Sample {
-  time: number;
-  source: readonly Frame[];
-  world: readonly Frame[];
-  target: Frame[];
 }

@@ -2,6 +2,7 @@ import type { IAutoMovieIntegrateMotionTrajectory, IAutoMovieQuaternion } from "
 
 import { prepareMotionTrajectoryPolynomialValue } from "../polynomial/prepareMotionTrajectoryPolynomialValue";
 import { copyMotionTrajectoryQuaternion } from "./copyMotionTrajectoryQuaternion";
+import type { IDenseReader } from "./IDenseReader";
 import type { IMotionTrajectoryDenseStep } from "./IMotionTrajectoryDenseStep";
 import type { IMotionTrajectoryIntervalResult } from "./IMotionTrajectoryIntervalResult";
 import { prepareDenseMotionTrajectoryQuaternion } from "./prepareDenseMotionTrajectoryQuaternion";
@@ -56,10 +57,4 @@ export function prepareDenseMotionTrajectoryRead(
       };
     },
   };
-}
-
-/** Start vector and prepared increment readers of an adaptive step. */
-interface IDenseReader {
-  x: number[];
-  increments: readonly ((u: number) => number)[];
 }

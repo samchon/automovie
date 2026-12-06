@@ -25,11 +25,15 @@ import { solidQuadrupedFootingClip } from "./solidQuadrupedFootingClip";
 import { QuadrupedObstacleShape } from "./QuadrupedObstacleShape";
 import { prepareQuadrupedRestFloor } from "./prepareQuadrupedRestFloor";
 import type { AutoMovieArchetypeQuadrupedFooting } from "../../animals/AutoMovieArchetypeQuadrupedFooting";
+import { UP } from "../world-axes/UP";
 
+import type { IQuadrupedFootingPatch } from "./IQuadrupedFootingPatch";
 import type { IQuadrupedFootingSource } from "./IQuadrupedFootingSource";
 import type { IQuadrupedFootingGeometry } from "./IQuadrupedFootingGeometry";
+import type { IQuadrupedFootingSurface } from "./IQuadrupedFootingSurface";
+import { orderedQuadrupedFootingInterval } from "./orderedQuadrupedFootingInterval";
+import type { QuadrupedFootingSolidCheck } from "./QuadrupedFootingSolidCheck";
 import type { QuadrupedFootingVerify } from "./QuadrupedFootingVerify";
-import type { QuadrupedFootingInterval } from "./QuadrupedFootingInterval";
 
 /** Snapshot the route's requested terrain and make its two independent queries. */
 export function prepareQuadrupedFootingArchetype(
@@ -51,19 +55,16 @@ export function prepareQuadrupedFootingArchetype(
       scene,
     );
   const names: string[] = [];
-  const surfaces: IPrepareSurface[] = planes.map((plane: AutoMovieArchetypeQuadrupedFooting.IPlane) => {
-    const { x, z } = plane;
+  const surfaces: IQuadrupedFootingSurface[] = planes.map((plane: AutoMovieArchetypeQuadrupedFooting.IPlane): IQuadrupedFootingSurface => {
     name(plane.id);
-    if (!interval(x) || !interval(z))
+    if (!orderedQuadrupedFootingInterval(plane.x) || !orderedQuadrupedFootingInterval(plane.z))
       throw refusal("A support plane needs ordered bounds.", plane.id);
     if (
       plane.yield !== undefined &&
-      (!["sand", "mud", "bog", "snow"].includes(plane.yield.material) ||
-        plane.yield.depth < 0 ||
-        plane.yield.source.length <= 0)
+      (plane.yield.depth < 0 || plane.yield.source.length === 0)
     )
       throw refusal(
-        "A yielding plane needs a known material, a nonnegative depth and its source.",
+        "A yielding plane needs a nonnegative depth and its source.",
         plane.id,
       );
     const { normal, frame }: IQuadrupedFootingPlaneFrame = frameQuadrupedFootingPlane(plane);
@@ -123,7 +124,7 @@ export function prepareQuadrupedFootingArchetype(
           return (animal: IQuadrupedFootingGeometry): void => {
             if (animal.parts[index]!.transform === null) throw missingSolid(part.id);
           };
-        const check: SolidCheck = prepareSolid(part, cells);
+        const check: QuadrupedFootingSolidCheck = prepareSolid(part, cells);
         return (animal: IQuadrupedFootingGeometry, placement: IAutoMovieTransform): void => {
           const transform: IAutoMovieTransform | null = animal.parts[index]!.transform;
           if (transform === null) throw missingSolid(part.id);
@@ -162,13 +163,13 @@ export function prepareQuadrupedFootingArchetype(
   function prepareSolid(
     part: IAutoMovieModelPart,
     cells: AutoMovieArchetypeConvexCell.Table | undefined,
-  ): SolidCheck {
+  ): QuadrupedFootingSolidCheck {
     const lowest: ReturnType<typeof prepareQuadrupedRestFloor> =
       prepareQuadrupedRestFloor(part, cells);
     const solid: AutoMovieEnginePhysicsFaceContactTypes.Shape | undefined =
       solidQuadrupedFootingClip(part, cells);
-    const patches: readonly IPatch[] = surfaces.map(
-      ({ plane, frame, clearance }: IPrepareSurface): IPatch => ({
+    const patches: readonly IQuadrupedFootingPatch[] = surfaces.map(
+      ({ plane, frame, clearance }: IQuadrupedFootingSurface): IQuadrupedFootingPatch => ({
         plane,
         frame,
         clearance: clearance(solid),
@@ -270,27 +271,3 @@ export function prepareQuadrupedFootingArchetype(
   }
 }
 
-interface IPrepareSurface {
-  plane: AutoMovieArchetypeQuadrupedFooting.IPlane;
-  normal: IAutoMovieVector3;
-  frame: IAutoMovieTransform;
-  clearance: ReturnType<typeof prepareQuadrupedFootingClip>;
-}
-
-interface IPatch {
-  plane: AutoMovieArchetypeQuadrupedFooting.IPlane;
-  frame: IAutoMovieTransform;
-  clearance: (pose: IAutoMovieRigidTransform) => number;
-  depth: number;
-}
-
-type SolidCheck = (world: IAutoMovieTransform) => void;
-
-const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
-
-/**
- * Admit an explicit half-open world patch interval.
- */
-function interval(span: QuadrupedFootingInterval): boolean {
-  return span[0] < span[1];
-}

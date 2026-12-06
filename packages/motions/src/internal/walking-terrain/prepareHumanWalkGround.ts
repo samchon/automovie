@@ -15,6 +15,9 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { HUMAN_FOOT_SOCKETS } from "../foot-support/HUMAN_FOOT_SOCKETS";
 import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";
 import type { IHumanWalkPrint } from "../walk-footprints/IHumanWalkPrint";
+import { UP } from "../reference-frames/UP";
+import type { IHumanWalkGround } from "./IHumanWalkGround";
+import type { IHumanWalkGroundFoot } from "./IHumanWalkGroundFoot";
 
 /**
  * Bind the walk's sole samples and admit each print against the terrain.
@@ -27,12 +30,12 @@ import type { IHumanWalkPrint } from "../walk-footprints/IHumanWalkPrint";
  * @param ground The terrain to read during preparation.
  * @returns The height and fitted footprint readers.
  * @throws {AutoMovieMotionHumanRefusal} When the entry or a new print cannot
- *   rest on the supplied terrain, or the terrain cannot report a height.
+ *   rest on the supplied terrain.
  */
 export function prepareHumanWalkGround(
   context: IAutoMovieMotionHumanActionContext,
   ground: IAutoMovieMotionGround,
-): IWalkGround {
+): IHumanWalkGround {
   const support: IAutoMovieMotionGround =
     ground.sample === undefined && ground.normal === undefined
       ? {
@@ -46,18 +49,9 @@ export function prepareHumanWalkGround(
         }
       : ground;
   function height({ x, z }: IAutoMovieVector3): number {
-    const y: number = support.height(x, z);
-    if (!Number.isFinite(y))
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "affordance",
-        axis: "ground",
-        value: y,
-        reason: "the terrain gives no finite height under the walk",
-        fix: "provide ground heights along the route and under both soles",
-      });
-    return y;
+    return support.height(x, z);
   }
-  function prepareSide(side: AutoMovieHumanSide): IWalkGroundFoot {
+  function prepareSide(side: AutoMovieHumanSide): IHumanWalkGroundFoot {
     const { body, entry }: IAutoMovieMotionHumanActionContext = context;
     const { ankle, rotation, planted } = entry.feet[side];
     if (!planted)
@@ -127,16 +121,3 @@ export function prepareHumanWalkGround(
   }
   return { height, left: prepareSide("left"), right: prepareSide("right") };
 }
-
-interface IWalkGroundFoot {
-  place(
-    near: IAutoMovieVector3,
-    yaw: number,
-  ): Omit<IHumanWalkPrint, "side" | "yaw">;
-}
-
-interface IWalkGround extends Record<AutoMovieHumanSide, IWalkGroundFoot> {
-  height(point: IAutoMovieVector3): number;
-}
-
-const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };

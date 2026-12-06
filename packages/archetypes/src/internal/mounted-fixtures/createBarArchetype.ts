@@ -8,7 +8,11 @@ import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDraw
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
-import { AutoMovieArchetypeBar } from "../../architecture/AutoMovieArchetypeBar";
+import type { AutoMovieArchetypeBar } from "../../architecture/AutoMovieArchetypeBar";
+import { BAR_BANDS } from "./BAR_BANDS";
+import { BAR_GAP } from "./BAR_GAP";
+import { BAR_UNITS } from "./BAR_UNITS";
+import { BAR_WALLS } from "./BAR_WALLS";
 
 /**
  * A horizontal bar a person holds or hangs from: a high bar on two posts, a
@@ -24,7 +28,7 @@ export function createBarArchetype(
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeBar.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeBar.Dimension>(
       "bar",
-      AutoMovieArchetypeBar.UNITS,
+      BAR_UNITS,
       seed,
       params,
     );
@@ -34,12 +38,12 @@ export function createBarArchetype(
   > = draw.model<AutoMovieArchetypeBar.Wall>(
     "wall",
     params.wall,
-    AutoMovieArchetypeBar.WALLS[kind],
+    BAR_WALLS[kind],
   ).figures;
   const d: Partial<Record<AutoMovieArchetypeBar.Dimension, number>> = {
     ...draw.dimensions(
-      AutoMovieArchetypeBar.BANDS[kind],
-      AutoMovieArchetypeBar.BANDS,
+      BAR_BANDS[kind],
+      BAR_BANDS,
     ),
     ...wall,
   };
@@ -74,7 +78,7 @@ export function createBarArchetype(
         ? AutoMovieEngineVector3.create(
             x,
             y,
-            -AutoMovieArchetypeBar.GAP - radius,
+            -BAR_GAP - radius,
           )
         : AutoMovieEngineVector3.create(x, 0, 0),
       { color: "#55595f" },

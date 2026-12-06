@@ -1,5 +1,6 @@
 import type * as THREE from "three";
 
+import type { AutoMovieRenderFormationCycle } from "../../scene/AutoMovieRenderFormationCycle";
 import type { IFormationTierRepresentation } from "./IFormationTierRepresentation";
 import { selectFormationShadowPalette } from "./selectFormationShadowPalette";
 
@@ -16,7 +17,8 @@ export function bindFormationTierCycle(
 ): void {
   if (representation.cycle !== null)
     mesh.userData.automovieFormationCycle = representation.cycle;
-  const shadows: IBindFormationTierCycleShadows | null = representation.shadows;
+  const shadows: AutoMovieRenderFormationCycle.IShadowMaterials | null =
+    representation.shadows;
   if (shadows === null) return;
   mesh.customDepthMaterial = shadows.depth;
   mesh.customDistanceMaterial = shadows.distance;
@@ -37,14 +39,4 @@ export function bindFormationTierCycle(
       selectFormationShadowPalette(geometry, representation.materials, group),
     );
   };
-}
-
-interface IBindFormationTierCycleShadows {
-  depth: THREE.MeshDepthMaterial;
-  distance: THREE.MeshDistanceMaterial;
-  beforeDraw: (
-    material: THREE.Material,
-    paletteMaterial: THREE.Material,
-  ) => void;
-  dispose: () => void;
 }

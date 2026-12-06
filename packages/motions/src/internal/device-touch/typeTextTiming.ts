@@ -1,15 +1,11 @@
-import type {
-  IAutoMovieMotionEvent,
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanTypeText,
-  IAutoMovieMotionHumanVariation,
-} from "@automovie/interface";
-
+import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanPhases, IAutoMovieMotionHumanTypeText } from "@automovie/interface";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareJitter as humanSkillPrepareJitter } from "../striking-timing/human-skill/prepareJitter";
+import { INTERVAL } from "./type-text-timing/INTERVAL";
+import type { ITypingTiming } from "./type-text-timing/ITypingTiming";
+import { LEAD } from "./type-text-timing/LEAD";
 
 /** Prepare the press instants before building the fingertip trajectories. */
 export function typeTextTiming(
@@ -65,27 +61,3 @@ export function typeTextTiming(
     use,
   };
 }
-
-interface ITypingTiming {
-  duration: number;
-  events: IAutoMovieMotionEvent[];
-  interval: number;
-  times: number[];
-  use: IAutoMovieMotionHumanVariation.IUse;
-}
-
-/** Provisional lead from the entry to the first press, in seconds. */
-const LEAD: number = 0.3;
-
-/** Five characters per word, at the limits of the measured everyday sample. */
-const INTERVAL: IAutoMovieMotionHumanVariation.IRange = {
-  key: "typeText.interval",
-  novice: 60 / (34 * 5),
-  elite: 60 / (79 * 5),
-  unit: "s",
-  axis: "speed",
-  source: {
-    type: "cited",
-    citation: "Feit, Weir and Oulasvirta 2016, How We Type, Figure 3",
-  },
-};

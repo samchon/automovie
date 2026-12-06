@@ -1,18 +1,9 @@
-import type {
-  IAutoMovieFootfallPattern,
-  IAutoMoviePhysicalProfile,
-  IAutoMoviePhysicalSegment,
-  IAutoMoviePhysicalShape,
-  IAutoMovieRigidTransform,
-  IAutoMovieVector3,
-} from "@automovie/interface";
-
+import type { IAutoMovieFootfallPattern, IAutoMoviePhysicalProfile, IAutoMoviePhysicalSegment, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
 import type { AutoMovieEnginePhysicalBalanceTypes } from "../../physics/AutoMovieEnginePhysicalBalanceTypes";
-import { AutoMovieEnginePhysicalStanceBalance } from "../../physics/AutoMovieEnginePhysicalStanceBalance";
-import { AutoMovieEnginePhysics } from "../../physics/AutoMovieEnginePhysics";
-import { preparePhysicalShapeBounds } from "../physical-bounds/preparePhysicalShapeBounds";
 import { collectPhysicalSupportColliders } from "./collectPhysicalSupportColliders";
-import { readPhysicalColliderCorners } from "./readPhysicalColliderCorners";
+import { PHYSICAL_STANCE_BALANCE_LIFT } from "../physical-stance/PHYSICAL_STANCE_BALANCE_LIFT";
+import type { IPhysicalSupportFootprintSegmentOutline } from "./IPhysicalSupportFootprintSegmentOutline";
+import { prepareShapePoints } from "./prepareShapePoints";
 
 /**
  * Prepare the floor-plane outline of a limb's support patch.
@@ -32,12 +23,12 @@ export function preparePhysicalSupportFootprint(
   floor: number,
 ): (poses: AutoMovieEnginePhysicalBalanceTypes.PoseLookup) => IAutoMovieVector3[] {
   const carriers: readonly string[] = limb.contacts ?? [limb.bone];
-  const outlines: ISegmentOutline[] = profile.segments
+  const outlines: IPhysicalSupportFootprintSegmentOutline[] = profile.segments
     .filter((segment: IAutoMoviePhysicalSegment): boolean =>
       carriers.includes(segment.bone),
     )
     .map(
-      (segment: IAutoMoviePhysicalSegment): ISegmentOutline => ({
+      (segment: IAutoMoviePhysicalSegment): IPhysicalSupportFootprintSegmentOutline => ({
         bone: segment.bone,
         shapes: collectPhysicalSupportColliders(segment)
           .map(prepareShapePoints),
@@ -62,7 +53,7 @@ export function preparePhysicalSupportFootprint(
     return points
       .filter(
         (point: IAutoMovieVector3): boolean =>
-          point.y <= lowest + AutoMovieEnginePhysicalStanceBalance.LIFT,
+          point.y <= lowest + PHYSICAL_STANCE_BALANCE_LIFT,
       )
       .map(
         (point: IAutoMovieVector3): IAutoMovieVector3 => ({
@@ -71,41 +62,5 @@ export function preparePhysicalSupportFootprint(
           z: point.z,
         }),
       );
-  };
-}
-
-/** One contact carrier with its colliders' outlines. */
-interface ISegmentOutline {
-  bone: string;
-  shapes: ((pose: IAutoMovieRigidTransform) => IAutoMovieVector3[])[];
-}
-
-/**
- * Prepare a collider's outline: its vertices at a pose, or a rounded shape's
- * bounds' corners, each at the height the outline is taken at.
- */
-function prepareShapePoints(
-  shape: IAutoMoviePhysicalShape,
-): (pose: IAutoMovieRigidTransform) => IAutoMovieVector3[] {
-  const corners: readonly IAutoMovieVector3[] | undefined =
-    readPhysicalColliderCorners(shape);
-  if (corners) {
-    const points = corners.map(
-      AutoMovieEnginePhysics.preparePhysicalSupportPoint,
-    );
-    return (pose: IAutoMovieRigidTransform): IAutoMovieVector3[] =>
-      points.map((read) => read(pose));
-  }
-  const bounds: ReturnType<
-    typeof preparePhysicalShapeBounds
-  > = preparePhysicalShapeBounds(shape);
-  return (pose: IAutoMovieRigidTransform): IAutoMovieVector3[] => {
-    const { min, max } = bounds(pose);
-    return [
-      { x: min.x, y: min.y, z: min.z },
-      { x: min.x, y: min.y, z: max.z },
-      { x: max.x, y: min.y, z: min.z },
-      { x: max.x, y: min.y, z: max.z },
-    ];
   };
 }

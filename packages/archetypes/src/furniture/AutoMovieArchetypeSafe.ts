@@ -1,9 +1,8 @@
-import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { SAFE_AMSEC } from "../internal/storage-mechanisms/SAFE_AMSEC";
+import { SAFE_BANDS } from "../internal/storage-mechanisms/SAFE_BANDS";
+import { SAFE_UNITS } from "../internal/storage-mechanisms/SAFE_UNITS";
 
 import { createSafeArchetype } from "../internal/storage-mechanisms/createSafeArchetype";
 
@@ -55,15 +54,7 @@ export namespace AutoMovieArchetypeSafe {
   /** Metres for body and door geometry, kilograms for body mass. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    height: "m",
-    width: "m",
-    depth: "m",
-    clearHeight: "m",
-    clearWidth: "m",
-    door: "m",
-    mass: "kg",
-  };
+  > = SAFE_UNITS;
 
   /** Optional scene object ID, hinge side and values equal to the model's bands. */
   export interface IParams extends Partial<Record<Dimension, number>> {
@@ -78,42 +69,6 @@ export namespace AutoMovieArchetypeSafe {
    * Fixed outside dimensions, door opening, slab thickness and mass from the
    * BFX6030 catalogue record.
    */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> = {
-    height: AutoMovieArchetypeBand.metres(
-      59.25 * AutoMovieArchetypeUnits.INCH,
-      59.25 * AutoMovieArchetypeUnits.INCH,
-      SAFE_AMSEC,
-    ),
-    width: AutoMovieArchetypeBand.metres(
-      30 * AutoMovieArchetypeUnits.INCH,
-      30 * AutoMovieArchetypeUnits.INCH,
-      SAFE_AMSEC,
-    ),
-    depth: AutoMovieArchetypeBand.metres(
-      26 * AutoMovieArchetypeUnits.INCH,
-      26 * AutoMovieArchetypeUnits.INCH,
-      SAFE_AMSEC,
-    ),
-    clearHeight: AutoMovieArchetypeBand.metres(
-      51.75 * AutoMovieArchetypeUnits.INCH,
-      51.75 * AutoMovieArchetypeUnits.INCH,
-      SAFE_AMSEC,
-    ),
-    clearWidth: AutoMovieArchetypeBand.metres(
-      (22 + 5 / 16) * AutoMovieArchetypeUnits.INCH,
-      (22 + 5 / 16) * AutoMovieArchetypeUnits.INCH,
-      SAFE_AMSEC,
-    ),
-    door: AutoMovieArchetypeBand.metres(
-      4.75 * AutoMovieArchetypeUnits.INCH,
-      4.75 * AutoMovieArchetypeUnits.INCH,
-      SAFE_AMSEC,
-    ),
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      1081 * AutoMovieArchetypeUnits.POUND,
-      1081 * AutoMovieArchetypeUnits.POUND,
-      SAFE_AMSEC,
-    ),
-  };
+  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> =
+    SAFE_BANDS;
 }

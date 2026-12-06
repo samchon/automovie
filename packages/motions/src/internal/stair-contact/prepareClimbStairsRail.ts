@@ -19,7 +19,6 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
 import { AutoMovieMotionHumanSignature } from "../../audit/AutoMovieMotionHumanSignature";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
@@ -38,6 +37,10 @@ import { type IClimbStairsRailLineLine } from "./IClimbStairsRailLineLine";
 import { prepareClimbStairsRailLine } from "./prepareClimbStairsRailLine";
 import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
 import { prepareFrame as humanHandPrepareFrame } from "../hand-placement/human-hand/prepareFrame";
+import { MISS } from "./prepare-climb-stairs-rail/MISS";
+import { LOAD } from "./prepare-climb-stairs-rail/LOAD";
+import { TRANSIT } from "./prepare-climb-stairs-rail/TRANSIT";
+import { TRANSIT_SHARE } from "./prepare-climb-stairs-rail/TRANSIT_SHARE";
 
 /**
  * Carry a stance hand along a fixed rail on the stair's existing clock. The
@@ -268,24 +271,3 @@ export function prepareClimbStairsRail(
   }
   return preparePlan(stairs, subject);
 }
-
-/**
- * Allowed displayed grip residual, in metres.
- */
-const MISS: number = 0.015;
-
-/**
- * Provisional bracing share of the body weight during a rail-assisted flight.
- */
-const LOAD: number = 0.12;
-
-/**
- * The longest reach onto and off the rail, seconds (provisional).
- */
-const TRANSIT: number = 0.4;
-
-/**
- * The reach's largest share of the climb's duration, so the grip bears over at
- * least three fifths of it (provisional).
- */
-const TRANSIT_SHARE: number = 0.2;

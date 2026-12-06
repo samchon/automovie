@@ -1,7 +1,7 @@
 import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanHand, IAutoMovieMotionHumanPropReader, AutoMovieHumanSide, IAutoMovieAffordance } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "../../../../law/AutoMovieMotionHumanRefusal";
 
-import { SIDES as MEASURE_HUMAN_HAND_VOICE_SIDES } from "./SIDES";
+import { SIDES as MEASURE_HUMAN_HAND_VOICE_SIDES } from "../../../reference-frames/SIDES";
 import type { IHumanHandVoice as IMeasureHumanHandVoiceHumanHandVoice } from "./IHumanHandVoice";
 import { refuse as measureHumanHandVoiceRefuse } from "./refuse";
 import { instrumentProp as measureHumanHandVoiceInstrumentProp } from "./instrumentProp";
@@ -70,7 +70,7 @@ export function measure(
       const string: IAutoMovieAffordance | undefined = prop.prop.affordances?.find(
         (affordance: IAutoMovieAffordance): boolean => affordance.id === site,
       );
-      if (string?.length === undefined || !(string.length > 0))
+      if (string?.length === undefined || string.length <= 0)
         measureHumanHandVoiceMissing(instrument.prop, site, "a string needs an affordance with its open length");
     });
   }

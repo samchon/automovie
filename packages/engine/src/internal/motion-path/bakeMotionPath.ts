@@ -3,7 +3,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { FILM_REFINEMENT } from "../film-tolerance/FILM_REFINEMENT";
+import { IDENTITY } from "../motion-chain/IDENTITY";
+import type { ILeafRange } from "./bake-motion-path/ILeafRange";
+import { divideLeafRanges } from "./bake-motion-path/divideLeafRanges";
+import { prepareLeafShare } from "./bake-motion-path/prepareLeafShare";
 import type { IPathCubic as ICatmullRomSegmentPathCubic } from "./catmull-rom-segment/IPathCubic";
 import type { IPathBake as IBakeMotionPathPathBake } from "./bake-motion-path/IPathBake";
 import type { IPreparedCubic as IBakeMotionPathPreparedCubic } from "./bake-motion-path/IPreparedCubic";
@@ -28,12 +31,12 @@ export function bakeMotionPath(
   const cubics: readonly IBakeMotionPathPreparedCubic[] = segments.map(
     bakeMotionPathPrepareCubic,
   );
-  const ranges: IRange[] = cubics.flatMap(
-    (cubic: IBakeMotionPathPreparedCubic, segment: number): IRange[] =>
-      divide(cubic, segment, 0, 1),
+  const ranges: ILeafRange[] = cubics.flatMap(
+    (cubic: IBakeMotionPathPreparedCubic, segment: number): ILeafRange[] =>
+      divideLeafRanges(cubic, segment, 0, 1),
   );
   const starts: number[] = [0];
-  ranges.forEach((range: IRange, i: number): void => {
+  ranges.forEach((range: ILeafRange, i: number): void => {
     starts.push(starts[i]! + range.length);
   });
   const leaves: IBakeMotionPathPathLeaf[] = [];
@@ -65,96 +68,4 @@ export function bakeMotionPath(
     frame = bakeMotionPathCarry(held, start, heading);
   }
   return { cubics, length: starts[ranges.length]!, leaves };
-}
-
-/**
- * A reader of a leaf's `u` at a distance past its start: the cubic Hermite
- * through its ends with their rates by distance.
- */
-function prepareLeafShare(
-  low: number,
-  high: number,
-  lowRate: number,
-  highRate: number,
-  length: number,
-): (distance: number) => number {
-  const a: number = lowRate * length;
-  const b: number = highRate * length;
-  const rise: number = high - low;
-  const second: number = 3 * rise - 2 * a - b;
-  const third: number = a + b - 2 * rise;
-  return (distance: number): number => {
-    const u: number = distance / length;
-    return low + u * (a + u * (second + u * third));
-  };
-}
-
-const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
-
-interface IRange {
-  segment: number;
-  low: number;
-  high: number;
-  length: number;
-}
-
-/**
- * A segment's leaves over a range of its `u`: halved until each half's cubic
- * is within the refinement at the range's quarters, and once more, where an
- * error of fourth order has fallen well below it between them too.
- */
-function divide(
-  cubic: IBakeMotionPathPreparedCubic,
-  segment: number,
-  low: number,
-  high: number,
-): IRange[] {
-  const middle: number = (low + high) / 2;
-  const before: number = cubic.length(low, middle);
-  const after: number = cubic.length(middle, high);
-  if (within(cubic, low, high, before + after))
-    return cubic.straight
-      ? [{ segment, low, high, length: before + after }]
-      : [
-          { segment, low, high: middle, length: before },
-          { segment, low: middle, high, length: after },
-        ];
-  return [
-    ...divide(cubic, segment, low, middle),
-    ...divide(cubic, segment, middle, high),
-  ];
-}
-
-/**
- * Whether a range's quadrature and cubic are within the refinement.
- */
-function within(
-  cubic: IBakeMotionPathPreparedCubic,
-  low: number,
-  high: number,
-  length: number,
-): boolean {
-  if (
-    Math.abs(cubic.length(low, high) - length) >
-    FILM_REFINEMENT
-  )
-    return false;
-  const ratio: (distance: number) => number = prepareLeafShare(
-    low,
-    high,
-    1 / cubic.speed(low),
-    1 / cubic.speed(high),
-    length,
-  );
-  for (const quarter of [0.25, 0.5, 0.75]) {
-    if (
-      !(
-        Math.abs(
-          cubic.length(low, ratio(quarter * length)) - quarter * length,
-        ) <= FILM_REFINEMENT
-      )
-    )
-      return false;
-  }
-  return true;
 }

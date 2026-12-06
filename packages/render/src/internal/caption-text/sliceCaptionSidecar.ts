@@ -1,5 +1,7 @@
 import type { IAutoMovieCaptionEntry, IAutoMovieCaptionSidecar } from "@automovie/interface";
 
+import { firstCaptionSpanEndingAfter } from "./firstCaptionSpanEndingAfter";
+
 /**
  * Clip the sidecar to a half-open frame interval and rebase to frame zero.
  *
@@ -23,10 +25,11 @@ export function sliceCaptionSidecar(
       `frameStart ${frameStart} is at or beyond the sidecar's ${sidecar.frameCount} frames; the render window exceeds caption coverage`,
     );
 
-  const end: number = clampWindowEnd(frameEnd, sidecar.frameCount);
+  // The window's exclusive end, clamped to the sidecar's frame count.
+  const end: number = Math.min(frameEnd, sidecar.frameCount);
   const entries: IAutoMovieCaptionEntry[] = [];
   for (
-    let index: number = firstSpanEndingAfter(sidecar.entries, frameStart);
+    let index: number = firstCaptionSpanEndingAfter(sidecar.entries, frameStart);
     index < sidecar.entries.length && sidecar.entries[index]!.frameStart < end;
     ++index
   ) {
@@ -43,28 +46,4 @@ export function sliceCaptionSidecar(
     frameCount: end - frameStart,
     entries,
   };
-}
-
-/**
- * The window's exclusive end, clamped to the sidecar's frame count.
- */
-function clampWindowEnd(frameEnd: number, frameCount: number): number {
-  return frameEnd < frameCount ? frameEnd : frameCount;
-}
-
-/**
- * Index of the first span whose exclusive end exceeds `frame`, by bisection.
- */
-function firstSpanEndingAfter(
-  entries: readonly IAutoMovieCaptionEntry[],
-  frame: number,
-): number {
-  let low: number = 0;
-  let high: number = entries.length;
-  while (low < high) {
-    const middle: number = (low + high) >>> 1;
-    if (entries[middle]!.frameEnd > frame) high = middle;
-    else low = middle + 1;
-  }
-  return low;
 }

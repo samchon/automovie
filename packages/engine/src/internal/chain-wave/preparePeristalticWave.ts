@@ -4,10 +4,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import type { IAutoMovieEngineMotionChainWave } from "../../motion/IAutoMovieEngineMotionChainWave";
 import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefusal";
+import type { IWaveClock } from "../motion-chain/IWaveClock";
 import { refuseKernel } from "../motion-validation/refuseKernel";
+import { axialFrame } from "./axialFrame";
+import type { IPeristalticLink } from "./IPeristalticLink";
 
 /**
  * Prepares axial shortening in the chain's local frame.
@@ -20,7 +22,7 @@ import { refuseKernel } from "../motion-validation/refuseKernel";
 export function preparePeristalticWave(
   distances: readonly number[],
   strain: number,
-  clock: IPeristalticWaveClock,
+  clock: IWaveClock,
 ):
   | IAutoMovieMotionPreparationSuccess<IAutoMovieEngineMotionChainWave.IPrepared>
   | IAutoMovieEngineRefusal<IAutoMovieEngineMotionChainWave.RefusalKind> {
@@ -40,7 +42,7 @@ export function preparePeristalticWave(
   for (let i: number = 1; i < distances.length; ++i) {
     const start: number = distances[i - 1]!;
     const length: number = distances[i]! - start;
-    if (!(start + length * minimumRatio > start))
+    if (start + length * minimumRatio <= start)
       return refuseKernel(
         "amplitude",
         "strain",
@@ -57,12 +59,6 @@ export function preparePeristalticWave(
   function ratio(phase: number): number {
     return 1 - halfStrain * (1 - Math.cos(phase));
   }
-  function frame(z: number): IAutoMovieRigidTransform {
-    return {
-      position: { x: 0, y: 0, z },
-      rotation: AutoMovieEngineQuaternion.identity(),
-    };
-  }
   return {
     success: true,
     value: {
@@ -70,11 +66,11 @@ export function preparePeristalticWave(
       advance: 0,
       at: (t: number): IAutoMovieRigidTransform[] => {
         const phase: number = clock.temporal(t);
-        const frames: IAutoMovieRigidTransform[] = [frame(0)];
+        const frames: IAutoMovieRigidTransform[] = [axialFrame(0)];
         let z: number = 0;
         for (const link of linksWithSuccessor) {
           z -= link.length * ratio(phase - link.phase);
-          frames.push(frame(z));
+          frames.push(axialFrame(z));
         }
         return frames;
       },
@@ -94,16 +90,4 @@ export function preparePeristalticWave(
       },
     },
   };
-}
-
-interface IPeristalticWaveClock {
-  speed: number;
-  omega: number;
-  spatial: (distance: number) => number;
-  temporal: (t: number) => number;
-}
-
-interface IPeristalticLink {
-  length: number;
-  phase: number;
 }

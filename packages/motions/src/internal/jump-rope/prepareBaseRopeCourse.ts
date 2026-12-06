@@ -36,12 +36,12 @@ import { UP } from "../reference-frames/UP";
 import { FORWARD } from "../reference-frames/FORWARD";
 import { readHumanFrameProp } from "../reference-frames/readHumanFrameProp";
 import { entry as humanSupportCarryEntry } from "../carrier-support/human-support-carry/entry";
-import type { IOn as IRopeHoldsOn } from "../rope/rope-holds/IOn";
+import type { IOn } from "../rope/rope-holds/IOn";
 import { on as ropeHoldsOn } from "../rope/rope-holds/on";
-import type { IStep as IRopeHoldsStep } from "../rope/rope-holds/IStep";
-import type { IClock as IRopeHoldsClock } from "../rope/rope-holds/IClock";
+import type { IStep } from "../rope/rope-holds/IStep";
+import type { IClock } from "../rope/rope-holds/IClock";
 import { clock as ropeHoldsClock } from "../rope/rope-holds/clock";
-import { oneFootAtATime as ropeHoldsOneFootAtATime } from "../rope/rope-holds/oneFootAtATime";
+import { oneFootAtATime } from "../rope/rope-holds/oneFootAtATime";
 
 /** Fit a signed station change in the vertical line's opening frame. */
 export function prepareBaseRopeCourse(
@@ -126,7 +126,7 @@ export function prepareBaseRopeCourse(
       axis,
       (height - position.y) / axis.y,
     );
-  const held: IRopeHoldsOn = ropeHoldsOn(context, entity, site);
+  const held: IOn = ropeHoldsOn(context, entity, site);
   const posed: IAutoMovieResolvedBones = preparePoseBones(body)(entry.pose);
   const arm: number = body.measure.upperArm + body.measure.forearm;
   const step: IAutoMovieMotionHumanDefault.INumbered = AutoMovieMotionHumanDefaults.number(
@@ -225,7 +225,7 @@ export function prepareBaseRopeCourse(
     left: hand("left", heights.left),
     right: hand("right", heights.right),
   };
-  const stops: IRopeHoldsStep[] = [];
+  const stops: IStep[] = [];
   const lockAt = (side: AutoMovieHumanSide, shift: number): IAutoMovieMotionHumanBase.IHold => ({
     effector: { type: "foot", side },
     target: held.at(
@@ -278,9 +278,9 @@ export function prepareBaseRopeCourse(
     add(`hand${stops.length}`, [...holding, ...locked], climbing);
     if (!lockBeforeGrip) shiftLock((paired ? Math.min(heights.left, heights.right) : height) - low);
   }
-  const clock: IRopeHoldsClock = ropeHoldsClock(
+  const clock: IClock = ropeHoldsClock(
     context,
-    ropeHoldsOneFootAtATime(stops),
+    oneFootAtATime(stops),
     undefined,
   );
   const through: boolean = velocity !== undefined || (reader.restsThrough?.(context.offset + (horizon ?? clock.phases.end)) ??

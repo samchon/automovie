@@ -1,5 +1,5 @@
 import type { IAutoMovieVector3, IAutoMovieIntegrateAirborneRotation } from "@automovie/interface";
-import { AutoMovieEngineKinematics } from "../../kinematics/AutoMovieEngineKinematics";
+import type { IPosedBody } from "../body-momentum/IPosedBody";
 import { AutoMovieEngineKeyframeSearch } from "../../math/AutoMovieEngineKeyframeSearch";
 import { preparePhysicalInertiaFactor } from "../physical-inertia/preparePhysicalInertiaFactor";
 import type { IAirborneOwnedInstant } from "../airborne-motion/IAirborneOwnedInstant";
@@ -57,8 +57,8 @@ export function airborneRotationPrepareTabulated(
     (
       t: number,
       uniformIndex?: number,
-    ): AutoMovieEngineKinematics.IPosedBody => {
-      const posed: AutoMovieEngineKinematics.IPosedBody = reduction.pose(
+    ): IPosedBody => {
+      const posed: IPosedBody = reduction.pose(
         shape(t),
       );
       if (uniformCentre !== undefined && uniformIndex !== undefined)

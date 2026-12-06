@@ -1,54 +1,25 @@
-import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineGeometry,
-  AutoMovieEnginePhysics,
-  AutoMovieEnginePlanarGeometry,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
-import type {
-  AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
-  IAutoMovieHumanoidSurfaces,
-  IAutoMovieMeshPhysicalSource,
-  IAutoMovieMeshPiece,
-  IAutoMovieMeshRayCaster,
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanPreparedLimb,
-  IAutoMovieMotionHumanPreparedPart,
-  IAutoMovieMotionHumanProp,
-  IAutoMovieMotionHumanReach,
-  IAutoMoviePropBox,
-  IAutoMovieRigidTransform,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import { AutoMovieEngineFilmTolerance, AutoMovieEnginePlanarGeometry, AutoMovieEngineRigidTransform, AutoMovieEngineSoftBody, AutoMovieEngineVector3 as vector } from "@automovie/engine";
+import type { AutoMovieHumanSide, AutoMovieHumanoidBone, IAutoMovieHumanoidSurfaces, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanPreparedLimb, IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionHumanProp, IAutoMovieMotionHumanReach, IAutoMoviePropBox, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
 
 import { prepareHumanLimbTrack } from "../prepared-tracks/prepareHumanLimbTrack";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareLayPreparedLimb } from "../prepared-track-sampling/prepareLayPreparedLimb";
-import { preparePlacePreparedBone } from "../prepared-track-sampling/preparePlacePreparedBone";
+import { preparePlacePreparedBones } from "../prepared-track-sampling/preparePlacePreparedBones";
 import { frameHumanSurface } from "../reference-frames/frameHumanSurface";
 import { measureHumanThreadOpening } from "../apparel/overhead/measureHumanThreadOpening";
-import type { ISockFaceProbe } from "./ISockFaceProbe";
-import type { ISockObservedSolid } from "./ISockObservedSolid";
-import type { SockFaceClearance } from "./SockFaceClearance";
-import { prepareSockFaceClearance } from "./prepareSockFaceClearance";
-import { sockFaceBoundsGap } from "./sockFaceBoundsGap";
-
-/** The engine's vector operations. */
-const vector: typeof AutoMovieEngineVector3 = AutoMovieEngineVector3;
-
-/** The film's site tolerance, metres. */
-const site: number = AutoMovieEngineFilmTolerance.SITE;
-
-/** The identity placement. */
-const identity: IAutoMovieRigidTransform = {
-  position: { x: 0, y: 0, z: 0 },
-  rotation: { x: 0, y: 0, z: 0, w: 1 },
-};
+import type { ISockProbe } from "./prepare-human-material-sock/ISockProbe";
+import type { ISockSample } from "./prepare-human-material-sock/ISockSample";
+import type { ISockSight } from "./prepare-human-material-sock/ISockSight";
+import type { ISockTarget } from "./prepare-human-material-sock/ISockTarget";
+import type { ISockTimes } from "./prepare-human-material-sock/ISockTimes";
+import { placeSolids } from "./prepare-human-material-sock/placeSolids";
+import { prepareProbes } from "./prepare-human-material-sock/prepareProbes";
+import { prepareSamples } from "./prepare-human-material-sock/prepareSamples";
+import { readSoftClothCuff } from "../soft-prop-boundary/readSoftClothCuff";
+import { refuse } from "./prepare-human-material-sock/refuse";
+import { slotOf } from "./prepare-human-material-sock/slotOf";
+import { slotsOf } from "./prepare-human-material-sock/slotsOf";
+import { verifyPassage } from "./prepare-human-material-sock/verifyPassage";
 
 /**
  * Fit a seated foot along the sole entrance of a separately held cloth sock.
@@ -93,7 +64,9 @@ export function prepareHumanMaterialSock<Instant extends string>(
     domain.colliders.some((collider): boolean =>
       collider.kind === "body-capsule" && collider.actor === context.subject))
     refuse("opening", props.opening, "solve the sock independently of the wearer");
-  const cuff: readonly number[] = readCuff(domain, marker);
+  const cuff: readonly number[] =
+    readSoftClothCuff(AutoMovieEngineSoftBody.measureDomainPieces(domain), marker) ??
+    refuse("opening", marker, "the sock needs one connected chamber with the cuff as its sole opening");
   const samples: ISockSample[] = prepareSamples(
     domain,
     material.sock.particles,
@@ -139,52 +112,55 @@ export function prepareHumanMaterialSock<Instant extends string>(
     const plane: number[] = outline.map(({ z }): number => z);
     first = Math.min(first, ...plane);
     last = Math.max(last, ...plane);
-    if (first < -site || last > site ||
+    if (first < -AutoMovieEngineFilmTolerance.SITE || last > AutoMovieEngineFilmTolerance.SITE ||
         !AutoMovieEnginePlanarGeometry.pointInPolygon({ x: 0, y: 0 }, outline) ||
         !AutoMovieEnginePlanarGeometry.polygonIsSimple(outline))
       refuse("opening", offset + time, "the cuff must stay open across the straight toe passage");
-    if (points.some(({ z }): boolean => z < -site))
+    if (points.some(({ z }): boolean => z < -AutoMovieEngineFilmTolerance.SITE))
       refuse("opening", offset + time, "the sock folds behind the cuff into the approach");
   }
 
-  const home: IAutoMovieRigidTransform = preparePlacePreparedBone(body, `${side}Foot`)(
-    entry.posture,
-  );
-  const { position: ankle, rotation } = home;
   const suffix: "Left" | "Right" = side === "left" ? "Left" : "Right";
-  const readToe: SoleSite = prepareSoleSite(
-    body,
-    body.surfaces.sockets[`toe${suffix}`],
-  );
-  const readHeel: SoleSite = prepareSoleSite(
-    body,
-    body.surfaces.sockets[`heel${suffix}`],
-  );
-  const worldToe: IAutoMovieVector3 = readToe(entry.posture);
-  const worldHeel: IAutoMovieVector3 = readHeel(entry.posture);
+  const toeSite: IAutoMovieHumanoidSurfaces.IFrame = body.surfaces.sockets[`toe${suffix}`];
+  const heelSite: IAutoMovieHumanoidSurfaces.IFrame = body.surfaces.sockets[`heel${suffix}`];
+  // The shin, foot and toes take slots 0 to 2; a sole site on another bone
+  // takes the next. One placement per posture serves every solid and site.
+  const bones: AutoMovieHumanoidBone[] = [`${side}LowerLeg`, `${side}Foot`, `${side}Toes`];
+  const toeSlot: number = slotOf(bones, toeSite.bone);
+  const heelSlot: number = slotOf(bones, heelSite.bone);
+  const place: (posture: IAutoMovieMotionHumanPosture) => IAutoMovieRigidTransform[] =
+    preparePlacePreparedBones(body, bones);
+  const entryFrames: IAutoMovieRigidTransform[] = place(entry.posture);
+  const home: IAutoMovieRigidTransform = entryFrames[1]!;
+  const { position: ankle, rotation } = home;
+  const worldToe: IAutoMovieVector3 = AutoMovieEngineRigidTransform.preparePoint(
+    entryFrames[toeSlot]!,
+  )(toeSite.point);
+  const worldHeel: IAutoMovieVector3 = AutoMovieEngineRigidTransform.preparePoint(
+    entryFrames[heelSlot]!,
+  )(heelSite.point);
   const toe: IAutoMovieVector3 = AutoMovieEngineRigidTransform.prepareLocalPoint(home)(
     worldToe,
   );
   const forward: IAutoMovieVector3 = vector.subtract(worldToe, worldHeel);
-  if (vector.dot(axis, forward) <= site)
+  if (vector.dot(axis, forward) <= AutoMovieEngineFilmTolerance.SITE)
     refuse("opening", props.opening, "stage the sock ahead of the seated toe");
-  const probes: ISockProbe[] = prepareProbes(body, side, relative);
+  const probes: ISockProbe[] = prepareProbes(body, side);
   const foot: ISockProbe[] = probes.filter(
     ({ part }): boolean => part !== "shin",
   );
   if (!["shin", "foot", "toe"].every((part): boolean => probes.some((probe): boolean => probe.part === part)))
     refuse("limb", limb, "supply physical geometry for the foot, articulated toes and shin");
-  const initialFoot: IAutoMoviePropBox[] = foot.map(
-    (probe): IAutoMoviePropBox => probe.read(entry.posture).bounds,
+  const legSlots: number[] = slotsOf(probes);
+  const initialFoot: IAutoMoviePropBox[] = placeSolids(relative, entryFrames, foot, slotsOf(foot)).map(
+    ({ bounds }): IAutoMoviePropBox => bounds,
   );
   const toeOffset: IAutoMovieVector3 = vector.subtract(worldToe, ankle);
   const initialToe: IAutoMovieVector3 = project(worldToe);
-  const rear: number = first - Math.max(...initialFoot.map(({ max }): number => max.z)) + initialToe.z - 2 * site;
-  const inside: number = last - Math.min(...initialFoot.map(({ min }): number => min.z)) + initialToe.z + 2 * site;
+  const rear: number = first - Math.max(...initialFoot.map(({ max }): number => max.z)) + initialToe.z - 2 * AutoMovieEngineFilmTolerance.SITE;
+  const inside: number = last - Math.min(...initialFoot.map(({ min }): number => min.z)) + initialToe.z + 2 * AutoMovieEngineFilmTolerance.SITE;
   const approach: number = initialToe.z > rear ? ready / 2 : 0;
-  const bend: IAutoMovieVector3 = preparePlacePreparedBone(body, `${side}LowerLeg`)(
-    entry.posture,
-  ).position;
+  const bend: IAutoMovieVector3 = entryFrames[0]!.position;
   const targets: ISockTarget[] = [{ cue: "entry", time: 0, point: ankle }];
   if (approach > 0) targets.push({
     cue: "retreat", time: approach, point: vector.addScaled(ankle, axis, rear - initialToe.z),
@@ -226,9 +202,14 @@ export function prepareHumanMaterialSock<Instant extends string>(
     approach,
     first,
     last,
-    readToe,
-    readHeel,
-    project,
+    sight: (posture: IAutoMovieMotionHumanPosture): ISockSight => {
+      const frames: IAutoMovieRigidTransform[] = place(posture);
+      return {
+        front: project(AutoMovieEngineRigidTransform.preparePoint(frames[toeSlot]!)(toeSite.point)),
+        back: project(AutoMovieEngineRigidTransform.preparePoint(frames[heelSlot]!)(heelSite.point)),
+        solids: placeSolids(relative, frames, probes, legSlots),
+      };
+    },
   });
   return prepareHumanPart({
     tracks: [track],
@@ -238,339 +219,3 @@ export function prepareHumanMaterialSock<Instant extends string>(
     ],
   });
 }
-
-/** Read the sole contact from its displayed owner, including toe articulation. */
-function prepareSoleSite(body: IAutoMovieMotionHumanBody, site: IAutoMovieHumanoidSurfaces.IFrame): SoleSite {
-  const place: ReturnType<typeof preparePlacePreparedBone> = preparePlacePreparedBone(
-    body,
-    site.bone,
-  );
-  return (posture: IAutoMovieMotionHumanPosture): IAutoMovieVector3 =>
-    AutoMovieEngineRigidTransform.preparePoint(place(posture))(site.point);
-}
-
-/** The indexed material has one connected, capped chamber and one open edge loop. */
-function readCuff(domain: IAutoMovieMotionHumanProp.IIndexedSoftCloth, marker: number): readonly number[] {
-  const vertices: number[] = domain.mass.map((_, index): number => index);
-  const pieces: IAutoMovieMeshPiece[] = AutoMovieEngineGeometry.measureMeshPieces(
-    {
-      positions: domain.rest,
-      indices: domain.indices,
-      normals: null,
-      uvs: null,
-      skin: null,
-      physicalVertices: {
-        sources: vertices.map(
-          (id): IAutoMovieMeshPhysicalSource => ({ domain: domain.id, id }),
-        ),
-        vertices,
-      },
-    },
-    true,
-  );
-  const loops: number[][] | null | undefined = pieces[0]?.boundaryCycles;
-  const cuff: number[] | undefined = loops?.[0];
-  if (pieces.length !== 1 || loops?.length !== 1 || !cuff?.includes(marker))
-    refuse("opening", marker, "the sock needs one connected chamber with the cuff as its sole opening");
-  return cuff;
-}
-
-/** Read the film keys which bound the material's linear interpolation. */
-function prepareSamples(
-  domain: IAutoMovieMotionHumanProp.IIndexedSoftCloth,
-  read: IAutoMovieMotionHumanReach.IThreadSock["particles"],
-  offset: number,
-  cues: readonly number[],
-): ISockSample[] {
-  const end: number = cues[cues.length - 1]!;
-  const step: number = domain.solver.fixedStepDuration;
-  const times: Set<number> = new Set(cues);
-  for (let k: number = Math.floor(offset / step) + 1; k * step < offset + end; ++k)
-    if (k * step > offset) times.add(k * step - offset);
-  return [...times].sort((a, b): number => a - b).map((time): ISockSample => {
-    const packed: readonly number[] = read(offset + time);
-    return {
-      time,
-      points: domain.mass.map(
-        (_, i): IAutoMovieVector3 => ({
-          x: packed[3 * i]!,
-          y: packed[3 * i + 1]!,
-          z: packed[3 * i + 2]!,
-        }),
-      ),
-    };
-  });
-}
-
-/** Bind each of the body's native shin, foot and toe solids to its posed bone. */
-function prepareProbes(
-  body: IAutoMovieMotionHumanBody,
-  side: AutoMovieHumanSide,
-  relative: ReturnType<typeof AutoMovieEngineRigidTransform.prepareRelative>,
-): ISockProbe[] {
-  return body.colliders.segments.flatMap(({ bone, offset, rotation, shapes }): ISockProbe[] => {
-    if (bone !== `${side}LowerLeg` && bone !== `${side}Foot` && bone !== `${side}Toes`) return [];
-    const posedBone: AutoMovieHumanoidBone = bone as AutoMovieHumanoidBone;
-    const frame: ReturnType<typeof preparePlacePreparedBone> = preparePlacePreparedBone(body, posedBone);
-    const local: IAutoMovieRigidTransform = { position: offset, rotation };
-    const part: ISockProbe["part"] = bone === `${side}LowerLeg` ? "shin" : bone === `${side}Foot` ? "foot" : "toe";
-    return shapes.map((shape): ISockProbe => {
-      const geometry: ShapeContact = AutoMovieEnginePhysics.prepareShapeContact(shape);
-      const interior: IAutoMovieVector3 = AutoMovieEngineRigidTransform.preparePoint(shape.transform)(
-        shape.kind === "hull" ? vector.mean(shape.points) : identity.position,
-      );
-      return {
-        part, bone: posedBone, id: shape.id, geometry,
-        placeSolid: AutoMovieEnginePhysics.preparePhysicalShapeGjkSolid(shape),
-        read(posture: IAutoMovieMotionHumanPosture): IPlacedSolid {
-          const pose: IAutoMovieRigidTransform =
-            AutoMovieEngineRigidTransform.prepareCompose(relative(frame(posture)))(local);
-          return {
-            pose, bounds: geometry.bounds(pose),
-            interior: AutoMovieEngineRigidTransform.preparePoint(pose)(interior),
-          };
-        },
-      };
-    });
-  });
-}
-
-/** Check the displayed limb against the cloth intervals and the capped volume. */
-function verifyPassage(
-  { body, entry, offset }: IAutoMovieMotionHumanActionContext,
-  track: IAutoMovieMotionHumanPreparedLimb,
-  probes: readonly ISockProbe[],
-  samples: readonly ISockSample[],
-  cuff: readonly number[],
-  indices: number[],
-  { ready, opening, clear, approach, first, last, readToe, readHeel, project }: ISockPassage,
-): void {
-  const lay: ReturnType<typeof prepareLayPreparedLimb> = prepareLayPreparedLimb(
-    body,
-    track,
-  );
-  const certify: ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeGjk> =
-    AutoMovieEnginePhysics.preparePhysicalShapeGjk(
-      AutoMovieEngineFilmTolerance.REFINEMENT,
-    );
-  const faces: number[][] = Array.from(
-    { length: indices.length / 3 },
-    (_, index): number[] => indices.slice(index * 3, index * 3 + 3),
-  );
-  // Place the displayed foot at a second and hold it to that second's cue.
-  function observe(time: number): ISockObservation {
-    const posture: IAutoMovieMotionHumanPosture = lay(time, [], entry.posture);
-    const front: IAutoMovieVector3 = project(readToe(posture));
-    const back: IAutoMovieVector3 = project(readHeel(posture));
-    const solids: IPlacedSolid[] = probes.map(({ read }): IPlacedSolid =>
-      read(posture),
-    );
-    if (time === opening && (vector.length(front) > site || back.z >= first))
-      refuse("opening", offset + time, "the displayed toe must reach the cuff before the heel");
-    for (const [index, probe] of probes.entries()) {
-      if (probe.part === "shin") continue;
-      if (time === ready && solids[index]!.bounds.max.z >= first)
-        refuse("opening", offset + time, "align the whole foot outside the cuff at ready");
-      if (time >= clear && (solids[index]!.bounds.min.z <= last || back.z <= last))
-        refuse("opening", offset + time, "the displayed heel and toe must lie fully past the cuff at clear");
-    }
-    return { front, back, solids };
-  }
-  let previous: ISockSample = samples[0]!;
-  let prior: ISockObservation = observe(previous.time);
-  for (const sample of samples) {
-    const next: ISockObservation = sample === previous
-      ? prior
-      : observe(sample.time);
-    const times: number[] = sample === previous
-      ? []
-      : [(previous.time + sample.time) / 2];
-    if (previous.time < approach && approach < sample.time) times.push(approach);
-    const observations: readonly ISockObservation[] = sample === previous
-      ? [next]
-      : [prior, ...times.map(observe), next];
-    const occupied: IAutoMoviePropBox[] = probes.map(
-      (_, index): IAutoMoviePropBox =>
-        join(
-          observations.map(
-            ({ solids }): IAutoMoviePropBox => solids[index]!.bounds,
-          ),
-        ),
-    );
-    for (const [face, triangle] of faces.entries()) {
-      const endpoints: IAutoMovieVector3[] = triangle.flatMap((index): IAutoMovieVector3[] =>
-        [previous.points[index]!, sample.points[index]!]);
-      const sweep: IAutoMoviePropBox = enclose(endpoints);
-      let clearance: SockFaceClearance | undefined;
-      for (const [index, box] of occupied.entries()) {
-        if (sockFaceBoundsGap(sweep, box) >= AutoMovieEngineFilmTolerance.REFINEMENT)
-          continue;
-        const read: SockFaceClearance = (clearance ??=
-          prepareSockFaceClearance(endpoints, sweep, certify));
-        const probe: ISockProbe = probes[index]!;
-        for (const observation of observations) {
-          const limb: IPlacedSolid = observation.solids[index]!;
-          const distance: number | undefined = read(probe, limb);
-          if (distance !== undefined && distance < -AutoMovieEngineFilmTolerance.RIGID)
-            refuse("opening", distance, `sock face ${face} leaves insufficient clearance for ${probe.bone}/${probe.id} at film second ${offset + sample.time}`);
-        }
-      }
-    }
-    if (sample.time >= clear) {
-      const rim: IAutoMovieVector3[] = cuff.map(
-        (index): IAutoMovieVector3 => sample.points[index]!,
-      );
-      const ray: IAutoMovieMeshRayCaster = AutoMovieEngineGeometry.createMeshRayCaster(
-        {
-          positions: sample.points.flatMap(vector.toTuple),
-          indices,
-          normals: null,
-          uvs: null,
-          skin: null,
-        },
-      );
-      // The cuff closes the shell for the membership test. A rearward ray
-      // crosses that cap alone. A forward hit verifies the closed toe end.
-      for (const point of [next.front, next.back, ...next.solids.flatMap(({ interior }, index): IAutoMovieVector3[] =>
-        probes[index]!.part === "shin" ? [] : [interior])]) {
-        const origin: readonly number[] = vector.toTuple(point);
-        if (!AutoMovieEnginePlanarGeometry.pointInPolygon(point, rim) ||
-            ray.blocked(origin, [0, 0, -1], Infinity) ||
-            !ray.blocked(origin, [0, 0, 1], Infinity))
-          refuse("opening", offset + sample.time, "the displayed foot must stay within the sock's closed chamber");
-      }
-    }
-    previous = sample;
-    prior = next;
-  }
-}
-
-/** Bound the endpoint triangles or observed solid boxes in the passage frame. */
-function enclose(points: readonly IAutoMovieVector3[]): IAutoMoviePropBox {
-  return {
-    min: {
-      x: Math.min(...points.map(({ x }): number => x)),
-      y: Math.min(...points.map(({ y }): number => y)),
-      z: Math.min(...points.map(({ z }): number => z)),
-    },
-    max: {
-      x: Math.max(...points.map(({ x }): number => x)),
-      y: Math.max(...points.map(({ y }): number => y)),
-      z: Math.max(...points.map(({ z }): number => z)),
-    },
-  };
-}
-
-/** Bound several boxes in one. */
-function join(boxes: readonly IAutoMoviePropBox[]): IAutoMoviePropBox {
-  return enclose(
-    boxes.flatMap(({ min, max }): IAutoMovieVector3[] => [min, max]),
-  );
-}
-
-/** Refuse a sock passage the staged cloth or cues do not admit. */
-function refuse(axis: string, value: string | number, reason: string): never {
-  throw new AutoMovieMotionHumanRefusal({
-    kind: "affordance",
-    axis,
-    value,
-    reason,
-    fix: "stage a clear sock chamber with a separately held cuff",
-  });
-}
-
-/** The sock passage's cues in action seconds. */
-interface ISockTimes {
-  /** The foot lies whole outside the cuff. */
-  ready: number;
-
-  /** The toe reaches the cuff. */
-  opening: number;
-
-  /** The heel and toe lie past the cuff. */
-  clear: number;
-
-  /** The action ends. */
-  end: number;
-}
-
-/** The cloth's particles at one action second, in the passage frame. */
-interface ISockSample {
-  /** The action second. */
-  time: number;
-
-  /** The particles' positions. */
-  points: IAutoMovieVector3[];
-}
-
-/** One ankle stop or pass of the foot's track. */
-interface ISockTarget {
-  /** The cue the target serves. */
-  cue: "entry" | "retreat" | "ready" | "opening" | "clear";
-
-  /** The action second. */
-  time: number;
-
-  /** The ankle, world metres. */
-  point: IAutoMovieVector3;
-}
-
-/** One native shin, foot or toe solid bound to its posed bone. */
-interface ISockProbe extends ISockFaceProbe {
-  /** The limb part the solid belongs to. */
-  part: "shin" | "foot" | "toe";
-
-  /** The bone carrying the solid. */
-  bone: AutoMovieHumanoidBone;
-
-  /** The solid's collider ID. */
-  id: string;
-
-  /** Place the solid at a posture in the passage frame. */
-  read(posture: IAutoMovieMotionHumanPosture): IPlacedSolid;
-}
-
-/** A placed limb solid with a point inside it. */
-interface IPlacedSolid extends ISockObservedSolid {
-  /** A point inside the solid, passage frame. */
-  interior: IAutoMovieVector3;
-}
-
-/** The displayed foot at one action second, in the passage frame. */
-interface ISockObservation {
-  /** The toe's sole site. */
-  front: IAutoMovieVector3;
-
-  /** The heel's sole site. */
-  back: IAutoMovieVector3;
-
-  /** Every probe's placed solid, in probe order. */
-  solids: IPlacedSolid[];
-}
-
-/** The cues and passage-frame readings the passage check needs. */
-interface ISockPassage extends Pick<ISockTimes, "ready" | "opening" | "clear"> {
-  /** The end of the foot's retreat, or zero without one. */
-  approach: number;
-
-  /** The cuff plane's least depth over the passage. */
-  first: number;
-
-  /** The cuff plane's greatest depth over the passage. */
-  last: number;
-
-  /** Read the toe's sole site, world metres. */
-  readToe: SoleSite;
-
-  /** Read the heel's sole site, world metres. */
-  readHeel: SoleSite;
-
-  /** Carry a world point into the passage frame. */
-  project(point: IAutoMovieVector3): IAutoMovieVector3;
-}
-
-/** Read a sole site at a posture, world metres. */
-type SoleSite = (posture: IAutoMovieMotionHumanPosture) => IAutoMovieVector3;
-
-/** A solid's exact contact geometry. */
-type ShapeContact = ReturnType<typeof AutoMovieEnginePhysics.prepareShapeContact>;

@@ -1,35 +1,13 @@
-import { AutoMovieArchetypeEquineGait } from "../../animals/AutoMovieArchetypeEquineGait";
+import { EQUINE_GAIT_FOLLOW } from "../equine-animation-data/EQUINE_GAIT_FOLLOW";
+import { EQUINE_GAIT_TABLE } from "../equine-animation-data/EQUINE_GAIT_TABLE";
 import { AutoMovieArchetypeQuadrupedGait } from "../../animals/AutoMovieArchetypeQuadrupedGait";
 import { CAMEL_COHORTS_MEASURES } from "../quadruped-anatomy/CAMEL_COHORTS_MEASURES";
 import { CAMEL_COHORTS_DEFAULT } from "../quadruped-anatomy/CAMEL_COHORTS_DEFAULT";
-
-/**
- * Figure 2 supplement 2D, Camelusbactrianus row: observed mean period,
- * seconds.
- */
-const STRIDE: number = 1.7333333333333336;
-
-/**
- * Figure 2 supplement 2C, fore stance percentage divided by 100.
- */
-const FORE_DUTY: number = 0.7194109095774127;
-
-/**
- * Figure 2 supplement 2C, hind stance percentage divided by 100.
- */
-const HIND_DUTY: number = 0.66768111169193;
-
-/**
- * Figure 2 supplement 2B, camera-facing fore onset as a fraction after its
- * ipsilateral hind.
- */
-const FORE_PHASE: number = 14.293928555816956 / 100;
-
-/**
- * Figure 2 supplement 2B, opposite fore onset on the same hind-referenced
- * clock.
- */
-const OPPOSITE_FORE_PHASE: number = 0.6425789503922897;
+import { CAMEL_WALK_FORE_DUTY } from "./CAMEL_WALK_FORE_DUTY";
+import { CAMEL_WALK_FORE_PHASE } from "./CAMEL_WALK_FORE_PHASE";
+import { CAMEL_WALK_HIND_DUTY } from "./CAMEL_WALK_HIND_DUTY";
+import { CAMEL_WALK_OPPOSITE_FORE_PHASE } from "./CAMEL_WALK_OPPOSITE_FORE_PHASE";
+import { CAMEL_WALK_STRIDE } from "./CAMEL_WALK_STRIDE";
 
 /*
  * A provisional dromedary walk from an observed Bactrian walking point.
@@ -68,21 +46,21 @@ export const CAMEL_GAIT_TABLE: AutoMovieArchetypeQuadrupedGait.ITable = {
   order: ["walk"],
   gaits: {
     walk: {
-      ...AutoMovieArchetypeEquineGait.TABLE.gaits.walk!,
+      ...EQUINE_GAIT_TABLE.gaits.walk!,
       nod: { range: 0, timing: "support" },
       phases: {
         leftFore: 0,
-        rightFore: OPPOSITE_FORE_PHASE - FORE_PHASE,
-        leftHind: 1 - FORE_PHASE,
-        rightHind: 0.5 - FORE_PHASE,
+        rightFore: CAMEL_WALK_OPPOSITE_FORE_PHASE - CAMEL_WALK_FORE_PHASE,
+        leftHind: 1 - CAMEL_WALK_FORE_PHASE,
+        rightHind: 0.5 - CAMEL_WALK_FORE_PHASE,
       },
       rows: [
         {
           speed: 1.08,
-          stride: STRIDE,
+          stride: CAMEL_WALK_STRIDE,
           deviation: 0,
-          stance: STRIDE * FORE_DUTY,
-          hindStance: STRIDE * HIND_DUTY,
+          stance: CAMEL_WALK_STRIDE * CAMEL_WALK_FORE_DUTY,
+          hindStance: CAMEL_WALK_STRIDE * CAMEL_WALK_HIND_DUTY,
         },
       ],
     },
@@ -90,5 +68,5 @@ export const CAMEL_GAIT_TABLE: AutoMovieArchetypeQuadrupedGait.ITable = {
   reference: CAMEL_COHORTS_MEASURES[CAMEL_COHORTS_DEFAULT].withers,
   scaling: "absolute",
   hysteresis: 0,
-  follow: AutoMovieArchetypeEquineGait.FOLLOW,
+  follow: EQUINE_GAIT_FOLLOW,
 };

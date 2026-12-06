@@ -1,6 +1,6 @@
-import { archetypeBandSweep } from "../../../../../test/src/support/archetypes/archetypeBandSweep";
-import { archetypeExtent } from "../../../../../test/src/support/archetypes/archetypeExtent";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { archetypeBandSweep } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeBandSweep";
+import { archetypeExtent } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeExtent";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import { createDiscusArchetype } from "./createDiscusArchetype";
 
@@ -8,13 +8,13 @@ import { createDiscusArchetype } from "./createDiscusArchetype";
 const RULE = {
   men: { diameter: [0.219, 0.221], thickness: [0.044, 0.046], mass: 2 },
   women: { diameter: [0.18, 0.182], thickness: [0.037, 0.039], mass: 1 },
-} as const;
+} satisfies Record<string, Record<string, number | [number, number]>>;
 
 describe("createDiscusArchetype", (): void => {
   test("draws each discus's diameter and centre thickness across the rule's bands", (): void => {
     assert.deepEqual(
       archetypeBandSweep(
-        (["men", "women"] as const).flatMap((kind) => [
+        (["men", "women"] satisfies ("men" | "women")[]).flatMap((kind) => [
           {
             name: `${kind}'s discus diameter`,
             minimum: RULE[kind].diameter[0],
@@ -36,7 +36,7 @@ describe("createDiscusArchetype", (): void => {
   });
 
   test("weighs each discus at the rule's admission mass and refuses another", (): void => {
-    for (const kind of ["men", "women"] as const) assert.equal(createDiscusArchetype({ kind }, 3).body.mass, RULE[kind].mass);
+    for (const kind of ["men", "women"] satisfies ("men" | "women")[]) assert.equal(createDiscusArchetype({ kind }, 3).body.mass, RULE[kind].mass);
     assert.throws((): unknown => createDiscusArchetype({ kind: "men", mass: 1 }, 1), AutoMovieArchetypeRefusal);
   });
 

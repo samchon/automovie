@@ -1,10 +1,12 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import type { AutoMovieArchetypeRoundabout } from "../../architecture/AutoMovieArchetypeRoundabout";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { discRoundaboutArchetype } from "./discRoundaboutArchetype";
 
 test("sets four grab bars a quarter turn apart, 0.1 m inboard of the rim and 0.7 m over the deck", (): void => {
   const disc = discRoundaboutArchetype({ dimensions: { radius: 1.5, height: 0.3 } });
-  for (const [k, id] of (["bar0", "bar1", "bar2", "bar3"] as const).entries()) {
+  const ids: readonly AutoMovieArchetypeRoundabout.DiscAffordance[] = ["bar0", "bar1", "bar2", "bar3"];
+  for (const [k, id] of ids.entries()) {
     const bar = disc.affordance(id).frame;
     const angle: number = (k * Math.PI) / 2;
     const { x, y, z } = bar.translation;

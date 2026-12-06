@@ -1,29 +1,23 @@
-import type {
-  AutoMovieHumanSide,
-  IAutoMovieMotionHumanBody,
-  IAutoMovieMotionMeetingKind,
-  IAutoMovieMotionMeetingRole,
-  IAutoMovieMotionMeetingTiming,
-  IAutoMovieResolveMutualGoal,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { IHandshakeMeetingKindProps } from "./IHandshakeMeetingKindProps";
+import type { IAutoMovieMotionMeetingKind, IAutoMovieMotionMeetingRole, IAutoMovieVector3, IAutoMovieMotionMeetingTiming } from "@automovie/interface";
 import { AutoMovieEngineBoneIndex, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IHandshakeOfferMeeting } from "./IHandshakeOfferMeeting";
-import type { IHandshakeOfferSide } from "./IHandshakeOfferSide";
-import { HUMAN_TARGET_DEFAULTS } from "../reference-frames/HUMAN_TARGET_DEFAULTS";
 import { prepareHumanTimingAimed } from "../authored-motion-timing/prepareHumanTimingAimed";
-import { meetHumanSeatedReachGoal } from "../seated-reach/meetHumanSeatedReachGoal";
 import { HANDSHAKE_MEETING_ROLE } from "./HANDSHAKE_MEETING_ROLE";
+import { HUMAN_TARGET_DEFAULTS } from "../reference-frames/HUMAN_TARGET_DEFAULTS";
 import { prepareHandshakeOfferPoint } from "./prepareHandshakeOfferPoint";
+import type { IHandshakeOfferMeeting } from "./IHandshakeOfferMeeting";
+import { meetHumanSeatedReachGoal } from "../seated-reach/meetHumanSeatedReachGoal";
+import type { IHandshakeOfferSide } from "./IHandshakeOfferSide";
 
 /**
  * The meeting kind of a handshake.
- * Parameter props: The shaking hand, the pump's amplitude, the shake's seconds
+ *
+ * @param props The shaking hand, the pump's amplitude, the shake's seconds
  * and the acting arm of a partner for the mutual goal.
- * Returns: The kind: contacts `meet` (the palms' point) and `along` (that
+ * @returns The kind: contacts `meet` (the palms' point) and `along` (that
  * point plus the first ordered partner's finger direction, a unit vector).
  */
-export function createHandshakeMeetingKind(props: IKindProps): IAutoMovieMotionMeetingKind {
+export function createHandshakeMeetingKind(props: IHandshakeMeetingKindProps): IAutoMovieMotionMeetingKind {
   const upperArm: number = AutoMovieEngineBoneIndex[`${props.side}UpperArm`];
   function shoulder(role: IAutoMovieMotionMeetingRole): IAutoMovieVector3 {
     return role.bones[upperArm]!.worldPosition;
@@ -73,15 +67,3 @@ export function createHandshakeMeetingKind(props: IKindProps): IAutoMovieMotionM
     },
   };
 }
-
-/**
- * The record of `IKindProps`'s site.
- */
-type IKindProps = {
-  side: AutoMovieHumanSide;
-  pump: number;
-  shake: number;
-  arm: (
-    body: IAutoMovieMotionHumanBody,
-  ) => (shoulder: IAutoMovieVector3) => IAutoMovieResolveMutualGoal.ISide;
-};

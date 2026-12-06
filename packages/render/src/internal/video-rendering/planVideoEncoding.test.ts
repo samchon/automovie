@@ -3,7 +3,7 @@ import type {
   IAutoMovieRenderSpec,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { planVideoEncoding } from "./planVideoEncoding";
 
 function spec(fps: number, width: number = 64, height: number = 36): IAutoMovieRenderSpec {
@@ -72,22 +72,30 @@ describe("planVideoEncoding", (): void => {
       audio: "voice.wav",
     });
     const inputs: string[] = plan.args.flatMap((arg: string, index: number): string[] =>
-      arg === "-i" ? [plan.args[index + 1]!] : [],
+      arg === "-i" ? plan.args.slice(index + 1, index + 2) : [],
     );
     assert.deepEqual(inputs, ["f/frame_%05d.png", "voice.wav"]);
     const maps: string[] = plan.args.flatMap((arg: string, index: number): string[] =>
-      arg === "-map" ? [plan.args[index + 1]!] : [],
+      arg === "-map" ? plan.args.slice(index + 1, index + 2) : [],
     );
     assert.deepEqual(maps, ["0:v:0", "1:a:0"]);
-    for (const [flag, expected] of [["-af", "apad"], ["-c:a", "aac"], ["-b:a", "192k"], ["-ar", "48000"], ["-ac", "2"]])
-      assert.equal(value(plan.args, flag!), expected, flag);
+    const audio: [flag: string, expected: string][] = [
+      ["-af", "apad"],
+      ["-c:a", "aac"],
+      ["-b:a", "192k"],
+      ["-ar", "48000"],
+      ["-ac", "2"],
+    ];
+    for (const [flag, expected] of audio)
+      assert.equal(value(plan.args, flag), expected, flag);
     assert.equal(plan.args.includes("-an"), false);
     // The duration still cuts the padded soundtrack after the last frame.
     assert.ok(plan.args.indexOf("-t") > plan.args.indexOf("-ac"));
   });
 
   test("refuses a clock that is not a whole number of frames in range", (): void => {
-    for (const [fps, duration] of [[24, 1.01], [24, 0], [0, 1], [-24, 1], [1_000_001, 1]] as const)
+    const clocks: [fps: number, duration: number][] = [[24, 1.01], [24, 0], [0, 1], [-24, 1], [1_000_001, 1]];
+    for (const [fps, duration] of clocks)
       assert.throws(
         () => planVideoEncoding({ spec: spec(fps), durationSeconds: duration, frameDir: "f", outputPath: "o", audio: null }),
         /is not a whole number of frames from 1 to 1000000/,
@@ -101,7 +109,8 @@ describe("planVideoEncoding", (): void => {
   });
 
   test("refuses an odd or empty raster and a blank soundtrack path", (): void => {
-    for (const [width, height] of [[63, 36], [64, 35], [0, 36], [-2, 36]] as const)
+    const rasters: [width: number, height: number][] = [[63, 36], [64, 35], [0, 36], [-2, 36]];
+    for (const [width, height] of rasters)
       assert.throws(
         () => planVideoEncoding({ spec: spec(24, width, height), durationSeconds: 1, frameDir: "f", outputPath: "o", audio: null }),
         new RegExp(`raster of ${width}x${height} is not positive and even`),

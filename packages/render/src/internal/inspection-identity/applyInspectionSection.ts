@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { isDrawn } from "../three-kinds/isDrawn";
 import { applySectionPlanes } from "../render-modes/applySectionPlanes";
 import type { AutoMovieRenderInspection } from "../../scene/AutoMovieRenderInspection";
+import type { IApplyInspectionSectionImplementationClippingEntry } from "./IApplyInspectionSectionImplementationClippingEntry";
 
 /** Cut drawn scene materials and return a restoration callback. */
 export function applyInspectionSection(
@@ -40,9 +41,4 @@ export function applyInspectionSection(
     }
     props.renderer.localClippingEnabled = enabled;
   };
-}
-
-interface IApplyInspectionSectionImplementationClippingEntry {
-  planes: THREE.Plane[] | null;
-  intersection: boolean;
 }

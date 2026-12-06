@@ -10,7 +10,8 @@ import type { IAutoMovieAffordance } from "@automovie/interface";
 export interface IFixtureDrawContactWriter<Id extends string> {
   /**
    * Record an affordance with one of this helper's contact identifiers.
-   * Parameter contact: The frame and fields produced for the stated identifier.
+   *
+   * @param contact The frame and fields produced for the stated identifier.
    */
   affordance(
     contact: IAutoMovieAffordance & {

@@ -6,6 +6,7 @@ import type {
   IAutoMovieMotionHumanGestureStroke,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import type { IHumanTrunkSurface } from "../trunk-pose/IHumanTrunkSurface";
 import { prepareHumanTrunkRegion } from "../trunk-pose/prepareHumanTrunkRegion";
 import type { IGestureStrokeInput } from "./IGestureStrokeInput";
@@ -13,15 +14,19 @@ import { readGestureTouchPadding } from "./readGestureTouchPadding";
 import { prepareOscillation } from "./gesture-signal/prepareOscillation";
 import { prepareRise as gestureSignalPrepareRise } from "./gesture-signal/prepareRise";
 import { prepareRotation } from "../hand-placement/human-hand/prepareRotation";
+import type { TouchKind } from "./gesture-touch/TouchKind";
+import { TOUCH_OUT } from "./gesture-touch/TOUCH_OUT";
+import { regionOf } from "./gesture-touch/regionOf";
 
 /**
  * A self-touch goal: the fingertip on a face region, palm toward the face,
  * fingers up.
- * Parameter kind: The self-touch gesture.
- * Parameter body: The body whose profile defines the fingertip.
- * Parameter side: The hand.
- * Parameter cycles: Stroke cycles.
- * Returns: For the instant's inputs and the stroke share in [0, 1], the goal.
+ *
+ * @param kind The self-touch gesture.
+ * @param body The body whose profile defines the fingertip.
+ * @param side The hand.
+ * @param cycles Stroke cycles.
+ * @returns For the instant's inputs and the stroke share in [0, 1], the goal.
  */
 export function prepareGestureTouch(
   kind: TouchKind,
@@ -80,33 +85,4 @@ export function prepareGestureTouch(
       out: TOUCH_OUT,
     };
   };
-}
-
-/**
- * The alternatives of `TouchKind`'s site.
- */
-type TouchKind = "touchFace" | "pushGlasses" | "scratchHead";
-
-/**
- * The outward elbow hint of a hand touching the face, a share of the upper arm
- * (provisional: read from no measured source).
- */
-const TOUCH_OUT: number = 0.15;
-
-/**
- * The face region a self-touch kind touches: the nose bridge for `pushGlasses`,
- * the hand's temple for `scratchHead`, the asked one otherwise.
- */
-function regionOf(
-  kind: IAutoMovieMotionHumanGestureStroke.Kind,
-  side: AutoMovieHumanSide,
-  asked: AutoMovieHumanoidRegion,
-): AutoMovieHumanoidRegion {
-  return kind === "pushGlasses"
-    ? "noseBridge"
-    : kind === "scratchHead"
-      ? side === "left"
-        ? "templeLeft"
-        : "templeRight"
-      : asked;
 }

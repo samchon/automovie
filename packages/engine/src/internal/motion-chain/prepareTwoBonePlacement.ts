@@ -12,6 +12,9 @@ import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion"
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import type { AutoMovieEngineMotionTwoBone } from "../../motion/AutoMovieEngineMotionTwoBone";
 import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefusal";
+import { lengthRefusal } from "./prepare-two-bone-placement/lengthRefusal";
+import { ROUNDING } from "./prepare-two-bone-placement/ROUNDING";
+import { weighted } from "./prepare-two-bone-placement/weighted";
 
 /**
  * Adapt ozz-animation's ComputeMidJoint, ComputeStartJoint and WeightOutput
@@ -189,38 +192,6 @@ export function prepareTwoBonePlacement(
 
   return { success: true, value: { at } };
 }
-
-/** Normalize the chord from identity to the shortest correction, as ozz does. */
-function weighted(
-  rotation: IAutoMovieQuaternion,
-  weight: number,
-): IAutoMovieQuaternion {
-  if (weight === 1) return rotation;
-  const signed: number = rotation.w < 0 ? -weight : weight;
-  return AutoMovieEngineQuaternion.normalize({
-    x: signed * rotation.x,
-    y: signed * rotation.y,
-    z: signed * rotation.z,
-    w: 1 - weight + signed * rotation.w,
-  });
-}
-
-function lengthRefusal(
-  axis: "mid" | "end",
-  value: number,
-): IAutoMovieEngineRefusal<"length"> {
-  return {
-    success: false,
-    type: "length",
-    axis,
-    value,
-    feasible: null,
-    fix: "Give the bone a positive length.",
-  };
-}
-
-/** Cross products of rotated unit vectors lose a few ulps at parallelism. */
-const ROUNDING: number = 8 * Number.EPSILON;
 
 /*
  * ozz-animation, copyright (c) Guillaume Blanc.

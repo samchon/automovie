@@ -1,7 +1,5 @@
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type {
   IAutoMovieModelPart,
-  IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import type { IAutoMovieArchetypeRecord } from "../../core/IAutoMovieArchetypeRecord";
@@ -9,11 +7,14 @@ import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetyp
 import type { IQuadrupedAttachmentsParent } from "../quadruped-equipment/IQuadrupedAttachmentsParent";
 import type { QuadrupedAttachmentsParent } from "../quadruped-equipment/QuadrupedAttachmentsParent";
 import { readQuadrupedAttachments } from "../quadruped-equipment/readQuadrupedAttachments";
+import { roundoffQuadrupedAttachments } from "../quadruped-equipment/roundoffQuadrupedAttachments";
 import type { IQuadrupedBarrelBar } from "./IQuadrupedBarrelBar";
+import type { IQuadrupedJointsBar } from "./IQuadrupedJointsBar";
+import type { IQuadrupedJointsReadResult } from "./IQuadrupedJointsReadResult";
+import { admitQuadrupedJoints } from "./admitQuadrupedJoints";
+import { barrelQuadrupedJoints } from "./barrelQuadrupedJoints";
 import { findQuadrupedBarrel } from "./findQuadrupedBarrel";
 import { posedQuadrupedBarrel } from "./posedQuadrupedBarrel";
-
-import type { IQuadrupedJointsReadResult } from "./IQuadrupedJointsReadResult";
 
 /**
  * Admit the neutral quadruped bars and read their fixed body connections.
@@ -65,7 +66,8 @@ export function readQuadrupedJoints(animal: {
       ],
     ),
   ];
-  const bars: Map<AutoMovieArchetypeQuadrupedBody.Bone, Bar> = new Map();
+  const bars: Map<AutoMovieArchetypeQuadrupedBody.Bone, IQuadrupedJointsBar> =
+    new Map();
   const barrels: Record<QuadrupedAttachmentsParent, IQuadrupedBarrelBar> = {
     trunk: posedQuadrupedBarrel(animal, "trunk"),
     hindquarters: posedQuadrupedBarrel(animal, "hindquarters"),
@@ -80,11 +82,13 @@ export function readQuadrupedJoints(animal: {
     );
     bars.set(
       bone,
-      published === undefined ? admit(source) : barrel(source, published),
+      published === undefined
+        ? admitQuadrupedJoints(source)
+        : barrelQuadrupedJoints(source, published),
     );
   }
-  const neck: Bar = bar("neck");
-  const head: Bar = bar("head");
+  const neck: IQuadrupedJointsBar = bar("neck");
+  const head: IQuadrupedJointsBar = bar("head");
   closure(
     neck.to,
     head.from,
@@ -117,8 +121,8 @@ export function readQuadrupedJoints(animal: {
   /**
    * Require an already admitted named bar instead of asserting a map cast.
    */
-  function bar(bone: AutoMovieArchetypeQuadrupedBody.Bone): Bar {
-    const found: Bar | undefined = bars.get(bone);
+  function bar(bone: AutoMovieArchetypeQuadrupedBody.Bone): IQuadrupedJointsBar {
+    const found: IQuadrupedJointsBar | undefined = bars.get(bone);
     if (found === undefined)
       throw new RangeError(`Unprepared quadruped bar: ${bone}`);
     return found;
@@ -146,30 +150,33 @@ export function readQuadrupedJoints(animal: {
   function chain(
     limb: AutoMovieArchetypeQuadrupedBody.Limb,
   ): IAutoMovieVector3[] {
-    const links: readonly Bar[] =
-      AutoMovieArchetypeQuadrupedBody.BONES[limb].map(bar);
-    const points: IAutoMovieVector3[] = [{ ...links[0]!.from }];
-    for (let index: number = 0; index < links.length; index++) {
-      const link: Bar = links[index]!;
-      if (index > 0) {
-        const previous: Bar = links[index - 1]!;
+    const bones: readonly AutoMovieArchetypeQuadrupedBody.Bone[] =
+      AutoMovieArchetypeQuadrupedBody.BONES[limb];
+    const origin: IAutoMovieVector3 = bar(
+      AutoMovieArchetypeQuadrupedBody.BONES[limb][0],
+    ).from;
+    const points: IAutoMovieVector3[] = [{ ...origin }];
+    let previous: IQuadrupedJointsBar | undefined = undefined;
+    for (const [index, bone] of bones.entries()) {
+      const link: IQuadrupedJointsBar = bar(bone);
+      if (previous !== undefined)
         closure(
           previous.to,
           link.from,
           Math.max(previous.height, link.height),
           `${limb}/${index}`,
         );
-      }
       if (
-        Math.abs(link.from.x - points[0]!.x) >
-          roundoff(link.from, points[0]!, link.height) ||
-        Math.abs(link.to.x - points[0]!.x) >
-          roundoff(link.to, points[0]!, link.height)
+        Math.abs(link.from.x - origin.x) >
+          roundoffQuadrupedAttachments(link.from, origin, link.height) ||
+        Math.abs(link.to.x - origin.x) >
+          roundoffQuadrupedAttachments(link.to, origin, link.height)
       )
         throw new RangeError(
           `Actual ${limb} bars do not share their neutral sagittal plane`,
         );
       points.push({ ...link.to });
+      previous = link;
     }
     return points;
   }
@@ -188,150 +195,9 @@ export function readQuadrupedJoints(animal: {
       left.y - right.y,
       left.z - right.z,
     );
-    if (gap > roundoff(left, right, length))
+    if (gap > roundoffQuadrupedAttachments(left, right, length))
       throw new RangeError(
         `Actual quadruped junction ${label} has a gap: ${gap} m`,
       );
   }
-}
-
-/**
- * Admit a published barrel's root-local unit rigid frame.
- */
-function barrel(part: IAutoMovieModelPart, posed: IQuadrupedBarrelBar): Bar {
-  if (
-    part.attachedBone !== null ||
-    posed.length <= 0 ||
-    posed.frame.scale.x !== 1 ||
-    posed.frame.scale.y !== 1 ||
-    posed.frame.scale.z !== 1
-  )
-    throw new RangeError(
-      `Quadruped ${part.id} requires a root-local positive axis and a unit-scale transform`,
-    );
-  return {
-    height: posed.length,
-    from: posed.from,
-    to: posed.to,
-    frame: posed.frame,
-  };
-}
-
-/**
- * Admit the positive primitive and root-local unit rigid frame before
- * decoding either endpoint.
- */
-function admit(part: IAutoMovieModelPart): Bar {
-  if (
-    part.geometry.type !== "primitive" ||
-    (part.geometry.shape.type !== "cylinder" &&
-      part.geometry.shape.type !== "capsule") ||
-    part.transform === null ||
-    part.attachedBone !== null
-  )
-    throw new RangeError(
-      `Quadruped ${part.id} must be an actual root-local transformed rigid bar`,
-    );
-  const shape: typeof part.geometry.shape = part.geometry.shape;
-  const frame: IAutoMovieTransform = part.transform;
-  if (
-    shape.height <= 0 ||
-    shape.radius <= 0 ||
-    frame.scale.x !== 1 ||
-    frame.scale.y !== 1 ||
-    frame.scale.z !== 1
-  )
-    throw new RangeError(
-      `Quadruped ${part.id} requires positive dimensions and a unit-scale transform`,
-    );
-  const norm: number = Math.hypot(
-    frame.rotation.x,
-    frame.rotation.y,
-    frame.rotation.z,
-    frame.rotation.w,
-  );
-  if (Math.abs(norm - 1) > 64 * Number.EPSILON)
-    throw new RangeError(`Quadruped ${part.id} requires a unit quaternion`);
-  const offset: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    frame.rotation,
-    {
-      x: 0,
-      y: shape.height / 2,
-      z: 0,
-    },
-  );
-  const from: IAutoMovieVector3 = {
-    x: frame.translation.x - offset.x,
-    y: frame.translation.y - offset.y,
-    z: frame.translation.z - offset.z,
-  };
-  const to: IAutoMovieVector3 = {
-    x: frame.translation.x + offset.x,
-    y: frame.translation.y + offset.y,
-    z: frame.translation.z + offset.z,
-  };
-  const length: number = Math.hypot(
-    to.x - from.x,
-    to.y - from.y,
-    to.z - from.z,
-  );
-  if (length <= 0)
-    throw new RangeError(`Quadruped ${part.id} axis has no length`);
-  return {
-    height: shape.height,
-    from,
-    to,
-    frame: {
-      translation: { ...frame.translation },
-      rotation: { ...frame.rotation },
-      scale: { ...frame.scale },
-    },
-  };
-}
-
-/**
- * Bounded endpoint/rigid-transform arithmetic noise, independent of
- * visible-contact tolerances.
- */
-function roundoff(
-  left: IAutoMovieVector3,
-  right: IAutoMovieVector3,
-  length: number,
-): number {
-  return (
-    64 *
-    Number.EPSILON *
-    Math.max(
-      1,
-      Math.abs(length),
-      Math.abs(left.x),
-      Math.abs(left.y),
-      Math.abs(left.z),
-      Math.abs(right.x),
-      Math.abs(right.y),
-      Math.abs(right.z),
-    )
-  );
-}
-
-/**
- * One admitted rigid bar, with independently owned geometric observations.
- */
-interface Bar {
-  /**
-   * Source cylindrical span, excluding the rounded ends, metres.
-   */
-  height: number;
-  /**
-   * Primitive-centre frame, admitted rigid and copied.
-   */
-  frame: IAutoMovieTransform;
-  /**
-   * Directed upper axis endpoint, source model metres.
-   */
-  from: IAutoMovieVector3;
-  /**
-   * Directed lower axis endpoint, source model metres.
-   */
-  to: IAutoMovieVector3;
 }

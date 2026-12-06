@@ -1,12 +1,12 @@
-import { archetypeExtent } from "../../../../../test/src/support/archetypes/archetypeExtent";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { archetypeExtent } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeExtent";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeWaterPoloGoal } from "../../sport/AutoMovieArchetypeWaterPoloGoal";
 import { buildWaterPoloGoalNet } from "./buildWaterPoloGoalNet";
 
 /** World Aquatics §20.4.2: 3 m wide, 0.90 m high, 0.075 m bars; a 0.55 m film pocket. */
-const D = { width: 3, height: 0.9, bar: 0.075, depth: 0.55, mass: 35 } as const;
+const D = { width: 3, height: 0.9, bar: 0.075, depth: 0.55, mass: 35 };
 
 function net() {
   const builder = new AutoMovieArchetypeBuilder<AutoMovieArchetypeWaterPoloGoal.Affordance, AutoMovieArchetypeWaterPoloGoal.Dimension>({

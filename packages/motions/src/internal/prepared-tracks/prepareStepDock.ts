@@ -6,19 +6,13 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
-  IAutoMovieAffordance,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanEntryState,
   IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPreparedContact,
   IAutoMovieMotionHumanPreparedLimb,
   IAutoMovieMotionHumanPreparedPart,
-  IAutoMovieMotionHumanPreparedTrack,
-  IAutoMovieMotionHumanPropReader,
   IAutoMovieMotionHumanStep,
-  IAutoMovieMotionHumanSupportTransfer,
-  IAutoMovieQuaternion,
   IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
@@ -43,6 +37,15 @@ import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHuman
 import { checkSupportTransferDock } from "../foot-support/checkSupportTransferDock";
 import { admit as prepareStepDockAdmit } from "./prepare-step-dock/admit";
 import { refuse } from "./prepare-step-dock/refuse";
+import type { IDockKey } from "./prepare-step-dock/IDockKey";
+import type { IPreparedDockLeg } from "./prepare-step-dock/IPreparedDockLeg";
+import { FROM_INPUT } from "./prepare-step-dock/FROM_INPUT";
+import { TO_INPUT } from "./prepare-step-dock/TO_INPUT";
+import type { ISurface } from "./prepare-step-dock/ISurface";
+import { surface } from "./prepare-step-dock/surface";
+import { preparePoint } from "./prepare-step-dock/preparePoint";
+import { projection } from "./prepare-step-dock/projection";
+import { prepareContains } from "./prepare-step-dock/prepareContains";
 
 /**
  * Prepare two short steps while the named support rectangles are docked.
@@ -76,14 +79,14 @@ export function prepareStepDock<Instant extends string>(
   const trailOff: number = 0.55 * end;
   const trailOn: number = 0.82 * end;
   const through: number = offset + trailOn;
-  const from: Surface = surface(
+  const from: ISurface = surface(
     context.prop(params.from.prop),
     params.from,
     "from",
     offset,
     through,
   );
-  const to: Surface = surface(
+  const to: ISurface = surface(
     context.prop(params.to.prop),
     params.to,
     "to",
@@ -474,170 +477,4 @@ export function prepareStepDock<Instant extends string>(
           : AutoMovieEngineRigidTransform.preparePoint(deck)(ankle(time)),
     };
   }
-}
-
-/** One preparation key with the two displayed carrier frames. */
-interface IDockKey {
-  time: number;
-  platform: IAutoMovieRigidTransform;
-  deck: IAutoMovieRigidTransform;
-}
-
-/** The prepared stance, swing and ankle reader used to lower the root keys. */
-interface IPreparedDockLeg {
-  tracks: readonly IAutoMovieMotionHumanPreparedTrack[];
-  contacts: readonly IAutoMovieMotionHumanPreparedContact[];
-  ankle(
-    time: number,
-    platform: IAutoMovieRigidTransform,
-    deck: IAutoMovieRigidTransform,
-  ): IAutoMovieVector3;
-}
-
-const FROM_INPUT: string = "dock.from";
-const TO_INPUT: string = "dock.to";
-
-/**
- * The alternatives of `SurfaceAxis`'s site.
- */
-type SurfaceAxis = "from" | "to";
-
-/**
- * A rigid, unarticulated rectangle and its evaluated dock frame.
- */
-interface Surface {
-  /**
-   * The parameter naming this rectangle.
-   */
-  axis: SurfaceAxis;
-  /**
-   * The live prop reader.
-   */
-  frame(seconds: number): IAutoMovieRigidTransform;
-  /**
-   * The prop's baseline frame at the start.
-   */
-  propFrame: IAutoMovieRigidTransform;
-  /**
-   * Whether the prop is proven to stay at that frame through touchdown.
-   */
-  rests: boolean;
-  /**
-   * The surface's start origin in world metres.
-   */
-  origin: IAutoMovieVector3;
-  /**
-   * The surface's start orientation.
-   */
-  rotation: IAutoMovieRigidTransform["rotation"];
-  /**
-   * The rectangle's fixed orientation in its prop.
-   */
-  localRotation: IAutoMovieQuaternion;
-  /**
-   * Half-width along the surface's X axis, metres.
-   */
-  x: number;
-  /**
-   * Half-depth along the surface's Z axis, metres.
-   */
-  z: number;
-}
-/**
- * Read a named level rectangle rigidly attached to its prop.
- */
-function surface(
-  reader: IAutoMovieMotionHumanPropReader,
-  target: IAutoMovieMotionHumanSupportTransfer.ISurface,
-  axis: SurfaceAxis,
-  start: number,
-  through: number,
-): Surface {
-  const found: IAutoMovieAffordance | undefined = reader.prop.affordances?.find(
-    (item: IAutoMovieAffordance): boolean => item.id === target.surface,
-  );
-  if (
-    found === undefined ||
-    found.kind !== "surface" ||
-    found.rides !== undefined ||
-    found.frame.scale.x !== 1 ||
-    found.frame.scale.y !== 1 ||
-    found.frame.scale.z !== 1 ||
-    found.width === undefined ||
-    found.depth === undefined ||
-    found.width <= 0 ||
-    found.depth <= 0
-  )
-    refuse(
-      axis,
-      target,
-      "The named affordance is not a rigid rectangular surface",
-      "Declare an unarticulated surface with positive width and depth",
-    );
-  const propFrame: IAutoMovieRigidTransform = reader.frame(start);
-  const rotation: IAutoMovieRigidTransform["rotation"] =
-    AutoMovieEngineQuaternion.multiply(
-      propFrame.rotation,
-      found.frame.rotation,
-    );
-  return {
-    axis,
-    frame: (seconds: number): IAutoMovieRigidTransform => reader.frame(seconds),
-    propFrame,
-    rests: reader.restsThrough?.(through) ?? false,
-    origin: AutoMovieEngineVector3.add(
-      propFrame.position,
-      AutoMovieEngineQuaternion.rotateVector(
-        propFrame.rotation,
-        found.frame.translation,
-      ),
-    ),
-    rotation,
-    localRotation: found.frame.rotation,
-    x: found.width / 2,
-    z: found.depth / 2,
-  };
-}
-
-/**
- * Place a surface-local metre point in the dock's world frame.
- */
-function preparePoint(
-  s: Surface,
-): (local: IAutoMovieVector3) => IAutoMovieVector3 {
-  return (local: IAutoMovieVector3): IAutoMovieVector3 =>
-    AutoMovieEngineVector3.add(
-      s.origin,
-      AutoMovieEngineQuaternion.rotateVector(s.rotation, local),
-    );
-}
-
-/**
- * Project the rectangle's four corners onto the direction of crossing.
- */
-function projection(s: Surface, direction: IAutoMovieVector3): number[] {
-  const place: (local: IAutoMovieVector3) => IAutoMovieVector3 =
-    preparePoint(s);
-  return [-s.x, s.x].flatMap((x: number): number[] =>
-    [-s.z, s.z].map((z: number): number =>
-      AutoMovieEngineVector3.dot(place({ x, y: 0, z }), direction),
-    ),
-  );
-}
-/**
- * Check a sole point's horizontal membership in the rectangle.
- */
-function prepareContains(
-  s: Surface,
-): (position: IAutoMovieVector3) => boolean {
-  const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
-    s.rotation,
-  );
-  return (position: IAutoMovieVector3): boolean => {
-    const local: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      inverse,
-      AutoMovieEngineVector3.subtract(position, s.origin),
-    );
-    return Math.abs(local.x) <= s.x + 1e-6 && Math.abs(local.z) <= s.z + 1e-6;
-  };
 }

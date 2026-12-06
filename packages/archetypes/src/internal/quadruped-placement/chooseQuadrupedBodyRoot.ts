@@ -8,13 +8,13 @@ import type { IQuadrupedRootRangeRange } from "../quadruped-anatomy/IQuadrupedRo
  * whenever feasible and otherwise chooses its nearest feasible height. Every
  * attachment receives this same root; no limb root or terminal target changes.
  * A representable interior is preferred to a numerical reach tangency.
- * Parameter range: The four-limb/body-floor intersection, metres.
- * Parameter preferred: The gait's soft vertical displacement, metres.
- * Parameter coordinateScale: Maximum coordinate/length magnitude used to form the
+ * @param range The four-limb/body-floor intersection, metres.
+ * @param preferred The gait's soft vertical displacement, metres.
+ * @param coordinateScale Maximum coordinate/length magnitude used to form the
  * intersection, metres.
- * Returns: A finite shared root translation inside the original physical
+ * @returns A finite shared root translation inside the original physical
  * interval.
- * For malformed or unrepresentable planning input.
+ * @throws {RangeError} For malformed or unrepresentable planning input.
  */
 export function chooseQuadrupedBodyRoot(
   range: IQuadrupedRootRangeRange,

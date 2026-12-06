@@ -6,16 +6,16 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { armTrajectoryReading } from "../../../../../../test/src/support/motions/armTrajectoryReading";
-import { nclose } from "../../../../../../test/src/features/internal/nclose";
-import { assert, test } from "../../../../../../test/src/support/unit";
+import { armTrajectoryReading } from "../../../../../../tooling/test-runner/src/support/motions/armTrajectoryReading";
+import { nclose } from "../../../../../../tooling/test-runner/src/support/numeric/nclose";
+import { assert, test } from "../../../../../../tooling/test-runner/src/support/unit";
 import { prepareHumanArmShapeBox } from "../../arm-shape/prepareHumanArmShapeBox";
+import { ZERO } from "../../reference-frames/ZERO";
 import { prepareHumanArmSweepHalfStepCarry } from "../clearance/prepareHumanArmSweepHalfStepCarry";
 import type { IHumanArmTrajectoryLinksLink } from "../kinematics/IHumanArmTrajectoryLinksLink";
 import { prepareHumanArmTrajectoryDeepestStep } from "./prepareHumanArmTrajectoryDeepestStep";
 
 const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
-const ORIGIN: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 const ALLOWANCE: number = 1 / 32;
 
 test("reads a transformed hull near its face and edge and skips a clear chord", () => {
@@ -39,13 +39,13 @@ test("reads a transformed hull near its face and edge and skips a clear chord", 
     hull: AutoMovieEnginePhysics.physicalShapeHull(bare),
   };
   const bounds: IAutoMovieMotionHumanArmGeometry.IFrameBoundsEntry = {
-    centre: ORIGIN,
+    centre: ZERO,
     radius: 0,
   };
   const frame: IAutoMovieMotionHumanArmGeometry.IFrame = {
     reach: { upper: 0, lower: 0, hand: 0 },
-    parent: { position: ORIGIN, rotation: IDENTITY },
-    tip: ORIGIN,
+    parent: { position: ZERO, rotation: IDENTITY },
+    tip: ZERO,
     surface: [],
     bounds: { upper: bounds, lower: bounds, hand: bounds },
     related: [],
@@ -60,7 +60,7 @@ test("reads a transformed hull near its face and edge and skips a clear chord", 
           rotation: { x: 0, y: 0, z: 1, w: 0 },
         },
         shape,
-        centre: world(ORIGIN),
+        centre: world(ZERO),
         radius: Math.hypot(1, 1 / 16, 1 / 16),
         hullBox: prepareHumanArmShapeBox(shape),
       },
@@ -81,7 +81,7 @@ test("reads a transformed hull near its face and edge and skips a clear chord", 
     part: 0,
     owner: "hand",
     probes: [0],
-    centre: world(ORIGIN),
+    centre: world(ZERO),
     radius: 0,
     offset: 0,
     solids: [],

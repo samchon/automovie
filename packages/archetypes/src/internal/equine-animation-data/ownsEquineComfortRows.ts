@@ -19,8 +19,8 @@ import type { AutoMovieArchetypeEquineStanceCue } from "../../animals/AutoMovieA
  */
 /**
  * Whether a stance cue is a comfort row.
- * Parameter cue: The cue.
- * Returns: Whether `plan` owns it.
+ * @param cue The cue.
+ * @returns Whether `plan` owns it.
  */
 export function ownsEquineComfortRows(
   cue: AutoMovieArchetypeEquineStanceCue.Cue,

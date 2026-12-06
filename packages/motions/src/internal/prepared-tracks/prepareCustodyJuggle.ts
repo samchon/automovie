@@ -11,7 +11,6 @@ import type {
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanCustody,
-  IAutoMovieMotionHumanCustodyJuggledBeat,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanPreparedContact,
   IAutoMovieMotionHumanPreparedHold,
@@ -34,13 +33,18 @@ import { prepareLayPreparedLimb } from "../prepared-track-sampling/prepareLayPre
 import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
-import * as humanFrameScope from "../reference-frames/humanFrameScope";
+import { prepareHumanPostureLinkFrame } from "../reference-frames/prepareHumanPostureLinkFrame";
 import { measureCustodyJuggle } from "../prop-custody/measureCustodyJuggle";
 import { portableHumanPropSphere } from "../prop-contact/portableHumanPropSphere";
 import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
 import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
 import { prepareRotation } from "../hand-placement/human-hand/prepareRotation";
 import { UP } from "../reference-frames/UP";
+import type { IHand } from "./prepare-custody-juggle/IHand";
+import type { IBall } from "./prepare-custody-juggle/IBall";
+import type { IBeat } from "./prepare-custody-juggle/IBeat";
+import { refuse } from "./prepare-custody-juggle/refuse";
+import { SIDES } from "../reference-frames/SIDES";
 
 /** Bind the periodic schedule to the balls, palms and ballistic releases. */
 export function prepareCustodyJuggle<Instant extends string>(
@@ -203,7 +207,7 @@ export function prepareCustodyJuggle<Instant extends string>(
   });
 
   function prepareHandRead(side: AutoMovieHumanSide): (t: number) => IAutoMovieRigidTransform {
-    const wrist = humanFrameScope.prepareLink(body, `${side}Hand`);
+    const wrist = prepareHumanPostureLinkFrame(body, `${side}Hand`);
     const keys: IHumanBeneathLimbKey[] = hands[side].keys;
     if (keys.length === 1) return (t) => wrist(beneath(t));
     const track: IAutoMovieMotionHumanPreparedLimb = prepareHumanBeneathLimbTrack(context, {
@@ -292,45 +296,3 @@ export function prepareCustodyJuggle<Instant extends string>(
     };
   }
 }
-
-interface IHand {
-  wrist: IAutoMovieRigidTransform;
-  palm: IAutoMovieVector3;
-  normal: IAutoMovieVector3;
-  release: IAutoMovieVector3;
-  catch: IAutoMovieVector3;
-  bend: IAutoMovieVector3;
-  rotation: IAutoMovieQuaternion;
-  keys: IHumanBeneathLimbKey[];
-  until: number;
-}
-
-interface IBall {
-  name: string;
-  rotation: IAutoMovieQuaternion;
-  sphere: IAutoMovieMotionPropLaunch.ISphere;
-  centreFromWrist: IAutoMovieVector3;
-  heldSince: number;
-  released: boolean;
-  caughtBy?: AutoMovieHumanSide;
-}
-
-/** One booked throw and its catch on the full action clock. */
-interface IBeat {
-  beat: IAutoMovieMotionHumanCustodyJuggledBeat;
-  release: number;
-  caught: number | undefined;
-}
-
-/** Refuse an infeasible input before publishing the schedule. */
-function refuse(axis: string, value: unknown, reason: string, fix: string): never {
-  throw new AutoMovieMotionHumanRefusal({
-    kind: "parameter",
-    axis,
-    value,
-    reason,
-    fix,
-  });
-}
-
-const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];

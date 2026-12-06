@@ -1,22 +1,23 @@
-import { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
+import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
 import type { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchetypeQuadruped";
-import { AutoMovieArchetypeQuadrupedGait } from "../../animals/AutoMovieArchetypeQuadrupedGait";
+import type { AutoMovieArchetypeQuadrupedGait } from "../../animals/AutoMovieArchetypeQuadrupedGait";
 import type { IQuadrupedRideClockHold } from "../quadruped-placement/IQuadrupedRideClockHold";
+import { planArchetypeTrajectoryLegs } from "../trajectory/planArchetypeTrajectoryLegs";
 import type { IQuadrupedTimedCuesCued } from "./IQuadrupedTimedCuesCued";
-import { splitQuadrupedTimedCues } from "./splitQuadrupedTimedCues";
-
 import type { IQuadrupedTimedRouteRoute } from "./IQuadrupedTimedRouteRoute";
+import { rangeQuadrupedGaitArchetype } from "./rangeQuadrupedGaitArchetype";
+import { splitQuadrupedTimedCues } from "./splitQuadrupedTimedCues";
 
 /**
  * Admit a route: plan an authored trajectory, or read a planned one with its
  * halts, restarts and stop ramps.
- * Parameter species: The ride's species and table.
- * Parameter route: The authored trajectory, a planned trajectory, or a planned trajectory
+ * @param species The ride's species and table.
+ * @param route The authored trajectory, a planned trajectory, or a planned trajectory
  * with named-gait cues (`QuadrupedTimedCues`).
- * Parameter withers: The animal's withers height, metres.
- * Parameter gait: The ride's fixed gait, which names every leg naming none.
- * Returns: The plan and its trajectory of legs.
- * As AutoMovieArchetypeTrajectory.plan
+ * @param withers The animal's withers height, metres.
+ * @param gait The ride's fixed gait, which names every leg naming none.
+ * @returns The plan and its trajectory of legs.
+ * @throws {AutoMovieArchetypeRefusal} As AutoMovieArchetypeTrajectory.plan
  * refuses a malformed trajectory.
  */
 export function ofQuadrupedTimedRoute(
@@ -57,7 +58,7 @@ export function ofQuadrupedTimedRoute(
   // Its halts and restarts at zero-speed marks become `stop<k>` and
   // `depart<k>` instants, and its ramps through the slowest gait's least speed
   // set the rate whose vMin^2/(2a) bridge the clock already keeps for a stop.
-  const least: number = AutoMovieArchetypeQuadrupedGait.range(
+  const least: number = rangeQuadrupedGaitArchetype(
     species,
     species.table.order[0]!,
     withers,
@@ -92,18 +93,16 @@ export function ofQuadrupedTimedRoute(
       },
     );
   // The second a plan that begins standing first departs; its start otherwise.
+  const departure: AutoMovieArchetypeTrajectory.IPlan["instants"][number] | undefined =
+    halts.find(
+      (halt: AutoMovieArchetypeTrajectory.IPlan["instants"][number]): boolean =>
+        halt.label.startsWith("depart"),
+    );
   const departs: number =
     route.kind === "plan" &&
     route.at(route.when(0) + 1e-6).speed === 0 &&
-    halts.some(
-      (halt: AutoMovieArchetypeTrajectory.IPlan["instants"][number]): boolean =>
-        halt.label.startsWith("depart"),
-    )
-      ? halts.find(
-          (
-            halt: AutoMovieArchetypeTrajectory.IPlan["instants"][number],
-          ): boolean => halt.label.startsWith("depart"),
-        )!.time
+    departure !== undefined
+      ? departure.time
       : route.kind === "plan"
         ? route.when(0)
         : 0;
@@ -130,7 +129,7 @@ export function ofQuadrupedTimedRoute(
                 }
               : {}),
           }
-      : AutoMovieArchetypeTrajectory.plan(species.archetype, route);
+      : planArchetypeTrajectoryLegs(species.archetype, route);
   const trajectory: AutoMovieArchetypeQuadruped.IRideTrajectory =
     route.kind === "plan"
       ? {

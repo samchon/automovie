@@ -33,6 +33,7 @@ export namespace AutoMovieArchetypeBag {
    * @param seed The seed that picks the model when none is given and draws
    *   every dimension left free inside its band; absent, the first model and
    *   the middle of each band.
+   * @returns The bag.
    * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band,
    *   or a load the kind does not carry.
    */

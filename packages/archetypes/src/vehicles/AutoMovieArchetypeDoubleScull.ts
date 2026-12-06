@@ -1,12 +1,8 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { DOUBLE_SCULL_HULL_SOURCE } from "../internal/watercraft-geometry/DOUBLE_SCULL_HULL_SOURCE";
-import { DOUBLE_SCULL_WEIGHT_SOURCE } from "../internal/watercraft-geometry/DOUBLE_SCULL_WEIGHT_SOURCE";
-import { DOUBLE_SCULL_OARS_SOURCE } from "../internal/watercraft-geometry/DOUBLE_SCULL_OARS_SOURCE";
-import { DOUBLE_SCULL_RIG_SOURCE } from "../internal/watercraft-geometry/DOUBLE_SCULL_RIG_SOURCE";
-
+import { DOUBLE_SCULL_BANDS } from "../internal/watercraft-geometry/DOUBLE_SCULL_BANDS";
+import { DOUBLE_SCULL_UNITS } from "../internal/watercraft-geometry/DOUBLE_SCULL_UNITS";
 import { createDoubleScullArchetype } from "../internal/watercraft-geometry/createDoubleScullArchetype";
 
 /** Constructs the double scull archetype from its recipe. */
@@ -80,34 +76,8 @@ export namespace AutoMovieArchetypeDoubleScull {
   /** Units of the fixed reference dimensions. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    length: "m",
-    beam: "m",
-    oarLength: "m",
-    mass: "kg",
-  };
+  > = DOUBLE_SCULL_UNITS;
   /** Fixed hull and oar dimensions and the mass including four sculls. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> = {
-    length: AutoMovieArchetypeBand.metres(
-      9.4,
-      9.4,
-      DOUBLE_SCULL_HULL_SOURCE,
-    ),
-    beam: AutoMovieArchetypeBand.metres(
-      0.33,
-      0.33,
-      DOUBLE_SCULL_HULL_SOURCE,
-    ),
-    oarLength: AutoMovieArchetypeBand.metres(
-      2.9,
-      2.9,
-      `${DOUBLE_SCULL_OARS_SOURCE}; rigged to ${DOUBLE_SCULL_RIG_SOURCE}`,
-    ),
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      32.64,
-      32.64,
-      `${DOUBLE_SCULL_WEIGHT_SOURCE}; plus four 1.41 kg sculls (${DOUBLE_SCULL_OARS_SOURCE})`,
-    ),
-  };
+  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> =
+    DOUBLE_SCULL_BANDS;
 }

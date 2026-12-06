@@ -1,12 +1,8 @@
-import type {
-  IAutoMoviePhysicalProfile,
-  IAutoMovieRigidTransform,
-} from "@automovie/interface";
-
+import type { IAutoMoviePhysicalProfile, IAutoMovieRigidTransform } from "@automovie/interface";
 import type { AutoMovieEnginePhysicalBalanceTypes } from "../../physics/AutoMovieEnginePhysicalBalanceTypes";
-import type { AutoMovieEngineXpbdBody } from "../../physics/AutoMovieEngineXpbdBody";
 import { indexPhysicalSupportSegments } from "./indexPhysicalSupportSegments";
 import { readPhysicalSupportSegmentPose } from "./readPhysicalSupportSegmentPose";
+import { isPhysicalSupportPoseLookupBodies } from "./isPhysicalSupportPoseLookupBodies";
 
 /**
  * Prepare the bone pose lookup of any support pose source.
@@ -25,18 +21,8 @@ export function preparePhysicalSupportPoseLookup(
     source: AutoMovieEnginePhysicalBalanceTypes.PoseSource,
   ): AutoMovieEnginePhysicalBalanceTypes.PoseLookup => {
     if (typeof source === "function") return source;
-    if (isBodies(source)) return readPhysicalSupportSegmentPose(indices, source);
+    if (isPhysicalSupportPoseLookupBodies(source)) return readPhysicalSupportSegmentPose(indices, source);
     return (bone: string): IAutoMovieRigidTransform | undefined =>
       source[bone];
   };
-}
-
-/** Narrow a non-lookup source to native bodies. */
-function isBodies(
-  source: Exclude<
-    AutoMovieEnginePhysicalBalanceTypes.PoseSource,
-    AutoMovieEnginePhysicalBalanceTypes.PoseLookup
-  >,
-): source is readonly AutoMovieEngineXpbdBody[] {
-  return Array.isArray(source);
 }

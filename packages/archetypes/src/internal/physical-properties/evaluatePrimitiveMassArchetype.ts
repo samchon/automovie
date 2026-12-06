@@ -10,9 +10,10 @@ import { transversePrimitiveMassArchetype } from "./transversePrimitiveMassArche
 
 /**
  * Uniform-solid formulas in the primitive's axes.
- * Parameter shape: The primitive.
- * Returns: Its volume, centroid and central inertia per unit mass, or null for
- * a plane, which bounds no volume.
+ *
+ * @param shape The primitive.
+ * @returns Its volume, centroid and central inertia per unit mass, or null for
+ *   a plane, which bounds no volume.
  */
 export function evaluatePrimitiveMassArchetype(
   shape: IAutoMoviePrimitiveShape,

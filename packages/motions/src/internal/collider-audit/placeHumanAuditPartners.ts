@@ -24,7 +24,11 @@ import type { IHumanAuditPartners } from "./IHumanAuditPartners";
  * another; each segment's travel is kept at every sample.
  *
  * The boxes meet through the engine's broad phase, prepared once for the
- * people and swept at each sample.
+ * people and swept at each sample: the persistent sort-and-sweep of fcl
+ * `broadphase_SSaP-inl.h` (`SSaPCollisionManager::collide`) and bullet3
+ * `btAxisSweep3Internal.h` (`sortMinDown`, `sortMaxUp`). Once per audit:
+ * the readers and the sweep. Per sample: one composed read, one placement
+ * and one box a person, and one sweep.
  *
  * @param motion The motion the people play in.
  * @param people The people.

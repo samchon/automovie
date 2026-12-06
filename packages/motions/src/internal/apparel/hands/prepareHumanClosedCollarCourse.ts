@@ -1,23 +1,5 @@
-import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEnginePhysics,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-  type AutoMovieEnginePhysicsGjkTypes,
-} from "@automovie/engine";
-import type {
-  AutoMovieHumanoidBone,
-  AutoMovieHumanoidRegion,
-  IAutoMovieAffordance,
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanColliders,
-  IAutoMovieMotionHumanPropReader,
-  IAutoMoviePhysicalShape,
-  IAutoMoviePhysicalShapeBounds,
-  IAutoMovieResolvedBones,
-  IAutoMovieRigidTransform,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import { AutoMovieEngineFilmTolerance, AutoMovieEngineRigidTransform, AutoMovieEngineVector3 } from "@automovie/engine";
+import type { AutoMovieHumanoidBone, AutoMovieHumanoidRegion, IAutoMovieAffordance, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanColliders, IAutoMovieMotionHumanPropReader, IAutoMoviePhysicalShape, IAutoMovieResolvedBones, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
 
 import { wardrobeOpeningMidpoint } from "./wardrobeOpeningMidpoint";
 import { createWardrobeRefusal } from "./createWardrobeRefusal";
@@ -28,6 +10,11 @@ import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareStrikingRegion } from "../../striking-body/prepareStrikingRegion";
 import type { HumanThreadInput } from "../overhead/HumanThreadInput";
 import type { IHumanClosedCollarCourse as ICollarCourse } from "../overhead/IHumanClosedCollarCourse";
+import { certifyCourse } from "./prepare-human-closed-collar-course/certifyCourse";
+import { CLOSED_COLLAR_HEAD as HEAD } from "./CLOSED_COLLAR_HEAD";
+import type { IHeadFootprint } from "./prepare-human-closed-collar-course/IHeadFootprint";
+import { readHead } from "./prepare-human-closed-collar-course/readHead";
+import { CLOSED_COLLAR_UPPER as UPPER } from "./CLOSED_COLLAR_UPPER";
 
 /**
  * Clegg et al.'s alignment and traversal split, specialized to rigid axial
@@ -120,74 +107,5 @@ function course(
   if (stage === "prepare") certifyCourse(shapes, colliders, [start, opening, clear], garment);
   return { entry: start, opening, clear };
 }
-
-interface IHeadFootprint {
-  halfWidth: number;
-  halfHeight: number;
-  high: number;
-}
-
-/** Read the aperture-plane footprint and the farthest point along its normal. */
-function readHead(
-  colliders: readonly IAutoMovieMotionHumanColliders.IPlaced[],
-  aperture: IAutoMovieRigidTransform,
-): IHeadFootprint {
-  const relative: (world: IAutoMovieRigidTransform) => IAutoMovieRigidTransform =
-    AutoMovieEngineRigidTransform.prepareRelative(aperture);
-  const out: IHeadFootprint = { halfWidth: 0, halfHeight: 0, high: -Infinity };
-  for (const { bone, shapes, pose } of colliders) {
-    if (bone !== "head") continue;
-    const at: IAutoMovieRigidTransform = relative(pose);
-    for (const shape of shapes) {
-      const { min, max }: IAutoMoviePhysicalShapeBounds.IResult =
-        AutoMovieEnginePhysics.preparePhysicalShapeBounds(shape)(at);
-      out.halfWidth = Math.max(out.halfWidth, -min.x, max.x);
-      out.halfHeight = Math.max(out.halfHeight, -min.y, max.y);
-      out.high = Math.max(out.high, max.z);
-    }
-  }
-  if (out.high === -Infinity)
-    throw createWardrobeRefusal("opening", "head", "the body needs displayed head colliders");
-  return out;
-}
-
-/** The engine's convex cast is exact over a straight span with fixed rotation. */
-function certifyCourse(
-  shapes: readonly IAutoMoviePhysicalShape[],
-  colliders: readonly IAutoMovieMotionHumanColliders.IPlaced[],
-  route: readonly [IAutoMovieRigidTransform, IAutoMovieRigidTransform, IAutoMovieRigidTransform],
-  garment: string,
-): void {
-  const floor: number = -AutoMovieEngineFilmTolerance.RIGID;
-  const gap: ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeGjk> =
-    AutoMovieEnginePhysics.preparePhysicalShapeGjk(floor);
-  const obstacles: readonly AutoMovieEnginePhysicsGjkTypes.ISolid[] =
-    colliders.flatMap(({ pose, shapes }) =>
-      shapes.map((shape) =>
-        AutoMovieEnginePhysics.preparePhysicalShapeGjkSolid(shape)(pose),
-      ),
-    );
-  for (const shape of shapes) {
-    const read: ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeGjkSolid> =
-      AutoMovieEnginePhysics.preparePhysicalShapeGjkSolid(shape);
-    const [a, b, c]: AutoMovieEnginePhysicsGjkTypes.ISolid[] = route.map(read);
-    for (const sweep of [
-      AutoMovieEnginePhysics.physicalShapeGjkCast(a!, b!, 0),
-      AutoMovieEnginePhysics.physicalShapeGjkCast(b!, c!, 0),
-    ])
-      if (obstacles.some((other) => gap(sweep, other).lower < floor))
-        throw createWardrobeRefusal("reach", garment, "the collar rim cannot clear the displayed head or upper torso along the straight route");
-  }
-}
-
-const HEAD: readonly AutoMovieHumanoidBone[] = ["head", "neck"];
-
-const UPPER: readonly AutoMovieHumanoidBone[] = [
-  ...HEAD,
-  "chest",
-  "upperChest",
-  "leftShoulder",
-  "rightShoulder",
-];
 
 export { course as prepareHumanClosedCollarCourse };

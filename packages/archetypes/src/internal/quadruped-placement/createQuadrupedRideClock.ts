@@ -1,11 +1,14 @@
 import type { IAutoMovieGaitTable } from "@automovie/interface";
 import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
 import type { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchetypeQuadruped";
-import { AutoMovieArchetypeQuadrupedGait } from "../../animals/AutoMovieArchetypeQuadrupedGait";
+import type { AutoMovieArchetypeQuadrupedGait } from "../../animals/AutoMovieArchetypeQuadrupedGait";
 import { legIndexQuadrupedRideAdmission } from "./legIndexQuadrupedRideAdmission";
 import { prepareCollectedQuadrupedSpeed } from "../quadruped-gait/prepareCollectedQuadrupedSpeed";
+import { prepareTimingQuadrupedGaitArchetype } from "../quadruped-gait/prepareTimingQuadrupedGaitArchetype";
+import { rangeQuadrupedGaitArchetype } from "../quadruped-gait/rangeQuadrupedGaitArchetype";
 
 import type { IQuadrupedRideClockHold } from "./IQuadrupedRideClockHold";
+import type { IQuadrupedRideClockPause } from "./IQuadrupedRideClockPause";
 import type { IQuadrupedRideClockClock } from "./IQuadrupedRideClockClock";
 import type { IQuadrupedRideClockTimingReader } from "./IQuadrupedRideClockTimingReader";
 
@@ -20,16 +23,16 @@ import type { IQuadrupedRideClockTimingReader } from "./IQuadrupedRideClockTimin
  * the speed is supported by the immediately neighbouring gait across that
  * legacy edge. Declared speed-availability edges do not grant this rule.
  * Genuine zero-speed ramps keep the existing vMin²/(2a) distance bridge.
- * Parameter species: The ride's private selected table and species identity.
- * Parameter trajectory: The authored rates used only for genuine zero-speed ramps.
- * Parameter plan: The already admitted path and clock interval.
- * Parameter tempo: The animal's normalized declared timing-spread coordinate.
- * Parameter withers: The animal's withers height, metres.
- * Parameter holds: Explicit hoof-clock holds, such as a jump's flight and its
+ * @param species The ride's private selected table and species identity.
+ * @param trajectory The authored rates used only for genuine zero-speed ramps.
+ * @param plan The already admitted path and clock interval.
+ * @param tempo The animal's normalized declared timing-spread coordinate.
+ * @param withers The animal's withers height, metres.
+ * @param holds Explicit hoof-clock holds, such as a jump's flight and its
  * approach's stride adjustment, merged with the route pauses.
- * Returns: A prepared continuation reader; requested-speed admission is
+ * @returns A prepared continuation reader; requested-speed admission is
  * unchanged.
- * Through strict timing when no declared
+ * @throws {RangeError} Through strict timing when no declared
  * continuation supports the speed, or timing inputs are malformed.
  */
 export function createQuadrupedRideClock(
@@ -47,7 +50,7 @@ export function createQuadrupedRideClock(
    * Finite stopped windows paired by their original trajectory leg, then the
    * explicit hoof-clock holds.
    */
-  const paused: IPause[] = [];
+  const paused: IQuadrupedRideClockPause[] = [];
   if (
     trajectory.legs.some(
       (leg: AutoMovieArchetypeTrajectory.Leg): boolean => leg.pause !== undefined,
@@ -99,7 +102,7 @@ export function createQuadrupedRideClock(
       moving: 0,
     });
   }
-  paused.sort((a: IPause, b: IPause): number => a.start - b.start);
+  paused.sort((a: IQuadrupedRideClockPause, b: IQuadrupedRideClockPause): number => a.start - b.start);
   let held: number = 0;
   for (const pause of paused) {
     pause.moving = pause.start - held;
@@ -107,11 +110,9 @@ export function createQuadrupedRideClock(
   }
   const order: readonly AutoMovieArchetypeQuadrupedGait.Gait[] =
     species.table.order;
-  const ranges: readonly ICreateRange[] = order.map(
-    (
-      gait: AutoMovieArchetypeQuadrupedGait.Gait,
-    ): { minimum: number; maximum: number } =>
-      AutoMovieArchetypeQuadrupedGait.range(species, gait, withers),
+  const ranges: readonly AutoMovieArchetypeQuadrupedGait.IRangeResult[] = order.map(
+    (gait: AutoMovieArchetypeQuadrupedGait.Gait): AutoMovieArchetypeQuadrupedGait.IRangeResult =>
+      rangeQuadrupedGaitArchetype(species, gait, withers),
   );
   function boundaries(pattern: RegExp): number[] {
     const distances: number[] = [];
@@ -172,9 +173,9 @@ export function createQuadrupedRideClock(
     const index: number = order.indexOf(gait);
     const unsupported: boolean =
         index < 0 && species.table.gaits[gait] === undefined;
-    const limits: ICreateLimits | undefined = ranges[index];
-    const slower: readonly ICreateBeyondItem[] = ranges.slice(0, index);
-    const faster: readonly ICreateBeyondItem[] = ranges.slice(index + 1);
+    const limits: AutoMovieArchetypeQuadrupedGait.IRangeResult | undefined = ranges[index];
+    const slower: readonly AutoMovieArchetypeQuadrupedGait.IRangeResult[] = ranges.slice(0, index);
+    const faster: readonly AutoMovieArchetypeQuadrupedGait.IRangeResult[] = ranges.slice(index + 1);
     const floor: number | undefined = ranges[0]?.minimum ?? limits?.minimum;
     const departureReach: number | undefined =
         limits === undefined || trajectory.acceleration === undefined
@@ -189,18 +190,14 @@ export function createQuadrupedRideClock(
         index < 0 ? undefined : species.table.gaits[gait]?.change;
     const leave: IAutoMovieGaitTable.IChange | undefined =
         next === undefined ? undefined : species.table.gaits[next]?.change;
-    const timing = prepareOrRefuse(() =>
-      AutoMovieArchetypeQuadrupedGait.prepareTiming(
-        species,
-        gait,
-        tempo,
-        withers,
-      ),
+    const timing: (speed: number) => AutoMovieArchetypeQuadrupedGait.ITiming = prepareOrRefuse(
+      (): ((speed: number) => AutoMovieArchetypeQuadrupedGait.ITiming) =>
+        prepareTimingQuadrupedGaitArchetype(species, gait, tempo, withers),
     );
-    const collect = unsupported || limits !== undefined
-      ? undefined
-      : prepareOrRefuse(() =>
-          prepareCollectedQuadrupedSpeed(species, gait, withers),
+    const collect: (speed: number) => number = unsupported || limits !== undefined
+      ? (speed: number): number => speed
+      : prepareOrRefuse(
+          (): ((speed: number) => number) => prepareCollectedQuadrupedSpeed(species, gait, withers),
         );
     return (t: number): AutoMovieArchetypeQuadrupedGait.ITiming => {
       const state: AutoMovieArchetypeTrajectory.IState = at(t);
@@ -209,7 +206,7 @@ export function createQuadrupedRideClock(
       if (unsupported) return timing(state.speed);
 
         // A collected gait entered from its parent's speeds holds its fastest declared clock.
-      if (limits === undefined) return timing(collect!(state.speed));
+      if (limits === undefined) return timing(collect(state.speed));
       let speed: number = state.speed;
       if (speed < limits.minimum) {
         const departing: boolean =
@@ -238,13 +235,13 @@ export function createQuadrupedRideClock(
         const adjacent: number =
             speed < limits.minimum ? index - 1 : index + 1;
           // A stride keeps its gait to its next footfall: a speed that leaves the gait toward any gait beyond, even past the adjacent one within the stride, holds the gait's boundary clock until the next stride takes the gait the speed calls for.
-        const beyond: readonly ICreateBeyondItem[] =
+        const beyond: readonly AutoMovieArchetypeQuadrupedGait.IRangeResult[] =
             speed < limits.minimum ? slower : faster;
-        const neighbour: ICreateNeighbour | undefined =
+        const neighbour: AutoMovieArchetypeQuadrupedGait.IRangeResult | undefined =
             ranges[adjacent] === undefined
               ? undefined
               : beyond.find(
-                  (range: { minimum: number; maximum: number }): boolean =>
+                  (range: AutoMovieArchetypeQuadrupedGait.IRangeResult): boolean =>
                     speed >= range.minimum && speed <= range.maximum,
                 );
         const change: IAutoMovieGaitTable.IChange | undefined =
@@ -261,10 +258,22 @@ export function createQuadrupedRideClock(
       return timing(speed);
     };
   }
-  const timing = Object.fromEntries(
-    (Object.keys(AutoMovieArchetypeQuadrupedGait.BEATS) as AutoMovieArchetypeQuadrupedGait.Gait[])
-      .map((gait) => [gait, prepareGaitClock(gait)]),
-  ) as Record<AutoMovieArchetypeQuadrupedGait.Gait, IQuadrupedRideClockTimingReader>;
+  const timing: Record<AutoMovieArchetypeQuadrupedGait.Gait, IQuadrupedRideClockTimingReader> = {
+    walk: prepareGaitClock("walk"),
+    trot: prepareGaitClock("trot"),
+    tolt: prepareGaitClock("tolt"),
+    pace: prepareGaitClock("pace"),
+    runningWalk: prepareGaitClock("runningWalk"),
+    rack: prepareGaitClock("rack"),
+    foxTrot: prepareGaitClock("foxTrot"),
+    pasoLlano: prepareGaitClock("pasoLlano"),
+    pasoCorto: prepareGaitClock("pasoCorto"),
+    canter: prepareGaitClock("canter"),
+    gallop: prepareGaitClock("gallop"),
+    passage: prepareGaitClock("passage"),
+    piaffe: prepareGaitClock("piaffe"),
+    reinBack: prepareGaitClock("reinBack"),
+  };
   return {
     start,
     end,
@@ -274,46 +283,4 @@ export function createQuadrupedRideClock(
     at,
     timing,
   };
-}
-
-/**
- * One admitted hoof-clock window and its start on the moving clock.
- */
-interface IPause {
-  /**
-   * Film second the window starts.
-   */
-  start: number;
-  /**
-   * Seconds the hoof clock falls behind over it.
-   */
-  duration: number;
-  /**
-   * Film seconds it lasts.
-   */
-  over: number;
-  /**
-   * Its start on the moving clock.
-   */
-  moving: number;
-}
-
-interface ICreateRange {
-  minimum: number;
-  maximum: number;
-}
-
-interface ICreateLimits {
-  minimum: number;
-  maximum: number;
-}
-
-interface ICreateBeyondItem {
-  minimum: number;
-  maximum: number;
-}
-
-interface ICreateNeighbour {
-  minimum: number;
-  maximum: number;
 }

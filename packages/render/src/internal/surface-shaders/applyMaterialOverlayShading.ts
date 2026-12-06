@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { AutoMovieRenderMaterial } from "../../scene/AutoMovieRenderMaterial";
+import { addRenderShaderPatch } from "../material-textures/addRenderShaderPatch";
 import type { IAutoMovieRenderMaterialOverlayShading } from "../../scene/IAutoMovieRenderMaterialOverlayShading";
 import type { IAutoMovieRenderMaterialOverlayShape } from "../../scene/IAutoMovieRenderMaterialOverlayShape";
 import type { IAutoMovieRenderMaterialShaderSource } from "../../scene/IAutoMovieRenderMaterialShaderSource";
@@ -73,7 +73,7 @@ export function applyMaterialOverlayShading(
       normal: overlay.normal !== null,
     }),
   );
-  AutoMovieRenderMaterial.addShaderPatch(material, {
+  addRenderShaderPatch(material, {
     key: `automovie-overlays-${shapes
       .map(
         (shape: IAutoMovieRenderMaterialOverlayShape): string =>

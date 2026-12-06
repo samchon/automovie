@@ -1,5 +1,7 @@
 import * as THREE from "three";
 
+import type { IBaseColorSource } from "./IBaseColorSource";
+
 /**
  * The unlit base-colour material the `albedo` guide pass draws in place of one
  * beauty material.
@@ -51,26 +53,4 @@ export function createAlbedoMaterial(
     fog: false,
     toneMapped: false,
   });
-}
-
-/**
- * The base-colour fields a three.js surface material may carry; each is checked
- * at runtime before use.
- */
-interface IBaseColorSource extends THREE.Material {
-  /**
-   * The linear base-colour factor of a standard, physical, basic, Lambert or
-   * Phong material.
-   */
-  color?: THREE.Color;
-
-  /**
-   * The sRGB base-colour texture multiplied by the factor.
-   */
-  map?: THREE.Texture | null;
-
-  /**
-   * The texture whose green channel scales opacity.
-   */
-  alphaMap?: THREE.Texture | null;
 }

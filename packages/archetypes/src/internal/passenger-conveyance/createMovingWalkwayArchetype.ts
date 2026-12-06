@@ -3,8 +3,12 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeMovingWalkway } from "../../architecture/AutoMovieArchetypeMovingWalkway";
+import type { AutoMovieArchetypeMovingWalkway } from "../../architecture/AutoMovieArchetypeMovingWalkway";
+import { MOVING_WALKWAY_BANDS } from "./MOVING_WALKWAY_BANDS";
+import { MOVING_WALKWAY_RAIL_OFFSET } from "./MOVING_WALKWAY_RAIL_OFFSET";
+import { MOVING_WALKWAY_UNITS } from "./MOVING_WALKWAY_UNITS";
 
+import { MOVING_WALKWAY_LANDING as LANDING } from "./MOVING_WALKWAY_LANDING";
 import { MOVING_WALKWAY_PLATE } from "./MOVING_WALKWAY_PLATE";
 
 /**
@@ -21,7 +25,7 @@ export function createMovingWalkwayArchetype(
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeMovingWalkway.Dimension> =
     new AutoMovieArchetypeDrawSession(
       "movingWalkway",
-      AutoMovieArchetypeMovingWalkway.UNITS,
+      MOVING_WALKWAY_UNITS,
       seed,
       params,
     );
@@ -31,7 +35,7 @@ export function createMovingWalkwayArchetype(
     handrail,
     mass,
   }: Record<AutoMovieArchetypeMovingWalkway.Dimension, number> =
-    draw.dimensions(AutoMovieArchetypeMovingWalkway.BANDS);
+    draw.dimensions(MOVING_WALKWAY_BANDS);
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeMovingWalkway.Affordance,
     AutoMovieArchetypeMovingWalkway.Dimension
@@ -42,7 +46,7 @@ export function createMovingWalkwayArchetype(
     draw,
   });
   const rail: number =
-    width / 2 + AutoMovieArchetypeMovingWalkway.RAIL_OFFSET;
+    width / 2 + MOVING_WALKWAY_RAIL_OFFSET;
   builder.box(
     "entryLanding",
     AutoMovieEngineVector3.create(2 * rail, MOVING_WALKWAY_PLATE, LANDING),
@@ -117,9 +121,3 @@ export function createMovingWalkwayArchetype(
     });
   return builder.build(mass);
 }
-
-/**
- * Depth of each fixed landing plate drawn beyond a comb, metres (provisional
- * construction estimate).
- */
-const LANDING: number = 1;

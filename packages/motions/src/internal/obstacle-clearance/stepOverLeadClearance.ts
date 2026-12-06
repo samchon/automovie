@@ -1,6 +1,7 @@
 import { AutoMovieEngineMotionSampling } from "@automovie/engine";
 
 import { WALK_FOOT_STANCE_RISE } from "../walk-foot-contacts/WALK_FOOT_STANCE_RISE";
+import { STEP_OVER_LEAD_CLEARANCE_MAXIMUM_BIN_REFINEMENTS as MAXIMUM_BIN_REFINEMENTS } from "./STEP_OVER_LEAD_CLEARANCE_MAXIMUM_BIN_REFINEMENTS";
 
 /**
  * Prepare a continuous height allowance for the articulated lead sole.
@@ -97,6 +98,3 @@ export function stepOverLeadClearance(
     return share(Math.min(1, local / fade, (duration - local) / fade));
   }
 }
-
-/** Bound extra height constraints per bin while the outer curve is fitted. */
-const MAXIMUM_BIN_REFINEMENTS: number = 4;

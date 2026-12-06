@@ -2,22 +2,23 @@ import {
   AutoMovieEngineMath,
   AutoMovieEngineMotionSampling,
 } from "@automovie/engine";
-import type {
-  AutoMovieHumanSide,
-  IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanWalkFoot,
-  IAutoMovieQuaternion,
-  IAutoMovieVector3,
-} from "@automovie/interface";
-
+import type { AutoMovieHumanSide, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanWalkFoot, IAutoMovieVector3 } from "@automovie/interface";
 import { type IWalkReachGround } from "./IWalkReachGround";
 import { type IWalkReachPelvis } from "../locomotion/IWalkReachPelvis";
-import { type IWalkReachStance } from "../locomotion/IWalkReachStance";
 import { WALK_LEG_ROCKER } from "../locomotion/WALK_LEG_ROCKER";
 import { WALK_REACH_CLAIM } from "../locomotion/WALK_REACH_CLAIM";
 import { prepareWalkReachShort } from "../locomotion/prepareWalkReachShort";
 import { prepareWalkReachStance } from "../locomotion/prepareWalkReachStance";
-import { walkReachWeight } from "../locomotion/walkReachWeight";
+import type { ISide } from "./prepare-walk-reach-ground/ISide";
+import { sided } from "./prepare-walk-reach-ground/sided";
+import { lowered } from "./prepare-walk-reach-ground/lowered";
+import { claim } from "./prepare-walk-reach-ground/claim";
+import { kept } from "./prepare-walk-reach-ground/kept";
+import { part } from "./prepare-walk-reach-ground/part";
+import { preparePlaced } from "./prepare-walk-reach-ground/preparePlaced";
+import type { IGroundTilt } from "./prepare-walk-reach-ground/IGroundTilt";
+import { FINE } from "./prepare-walk-reach-ground/FINE";
+import { DOUBLINGS } from "./prepare-walk-reach-ground/DOUBLINGS";
 
 /**
  * Settle the pelvis against the stances (`walkReach`): lower the root until
@@ -198,139 +199,3 @@ export function prepareWalkReachGround(
     };
   };
 }
-
-/**
- * One leg as the lowering reads it.
- */
-interface ISide {
-  /**
-   * The hip joint under the unlowered root, world metres.
-   */
-  joint: IAutoMovieVector3;
-
-  /**
-   * Its foot's claim on the pelvis.
-   */
-  weight: number;
-
-  /**
-   * The lowering it claims in place of its stance's, metres.
-   */
-  named: number | undefined;
-
-  /**
-   * Whether its stance takes part in the root solve: a named swing claim, or a
-   * foot with no stance weight, does not read its stance there.
-   */
-  bearing: boolean;
-
-  /**
-   * Its stance under a hip.
-   */
-  stance: (hip: IAutoMovieVector3, solved?: number) => IWalkReachStance;
-
-  /**
-   * Its pitch solved in preparation, degrees.
-   */
-  pitch: number | undefined;
-}
-
-/**
- * One leg from its scheduled foot and its claim.
- */
-function sided(
-  joint: IAutoMovieVector3,
-  foot: IAutoMovieMotionHumanWalkFoot.IScheduled,
-  named: number | undefined,
-  stance: ISide["stance"],
-  pitch: number | undefined,
-): ISide {
-  const weight: number = walkReachWeight(foot);
-  return {
-    joint,
-    weight,
-    named,
-    bearing: named === undefined && weight > 0,
-    stance,
-    pitch,
-  };
-}
-
-/**
- * A leg's hip joint under a lowering, world metres.
- */
-function lowered(
-  { joint }: ISide,
-  drop: number,
-): IAutoMovieVector3 {
-  return { x: joint.x, y: joint.y - drop, z: joint.z };
-}
-
-/**
- * A foot claims its stance's lowering, or `walkReach.CLAIM` under none when it
- * has no share in the lowering being solved.
- */
-function claim(
-  short: (hip: IAutoMovieVector3, ankle: IAutoMovieVector3) => number,
-  side: ISide,
-  shares: boolean,
-  drop: number,
-): number {
-  if (side.named !== undefined) return side.named;
-  if (!shares) return -WALK_REACH_CLAIM;
-  return short(
-    side.joint,
-    side.stance(lowered(side, drop), side.pitch).end.ankle,
-  );
-}
-
-/**
- * Whether a leg shares in each of the lowerings solved: a fading foot's is
- * solved without it and with it.
- */
-function kept({ bearing, weight }: ISide): readonly boolean[] {
-  return bearing && weight < 1 ? [false, true] : [bearing];
-}
-
-/**
- * A leg's factor on the lowering solved with or without its share.
- */
-function part({ bearing, weight }: ISide, shares: boolean): number {
-  return bearing && weight < 1 ? (shares ? weight : 1 - weight) : 1;
-}
-
-/**
- * A leg's stance at the final lowering: a bearing one placed once, any other
- * where it is read.
- */
-function preparePlaced(side: ISide, drop: number): () => IWalkReachStance {
-  const hip: IAutoMovieVector3 = lowered(side, drop);
-  if (!side.bearing)
-    return (): IWalkReachStance => side.stance(hip, side.pitch);
-  const stance: IWalkReachStance = side.stance(hip, side.pitch);
-  return (): IWalkReachStance => stance;
-}
-
-/**
- * A pelvis tilted from upright: its world rotation and the hips it carries.
- */
-type IGroundTilt = {
-  rotation: IAutoMovieQuaternion;
-  hips: Record<AutoMovieHumanSide, IAutoMovieVector3>;
-};
-
-/**
- * The width, metres, to which the root's lowering is solved: a nanometre, under
- * which its error adds less than a micrometre per second to a rate read over a
- * frame.
- */
-const FINE: number = 1e-9;
-
-/**
- * A cap on the doublings of the root's bracket past the first claim, a guard
- * and not a tolerance: claims that do not rise as the hips lower never enter
- * the loop (see `ground`), and 2⁸ = 256 times the first claim bounds the
- * guard's cost; a claim still over its lowering after them takes the bracket's
- * end as its lowering.
- */
-const DOUBLINGS: number = 8;

@@ -8,7 +8,18 @@ import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDraw
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
-import { AutoMovieArchetypeRunnerSled } from "../../sport/AutoMovieArchetypeRunnerSled";
+import type { AutoMovieArchetypeRunnerSled } from "../../sport/AutoMovieArchetypeRunnerSled";
+
+import { RUNNER_SLED_BAR } from "./RUNNER_SLED_BAR";
+import { RUNNER_SLED_DECK } from "./RUNNER_SLED_DECK";
+import { RUNNER_SLED_INSET } from "./RUNNER_SLED_INSET";
+import { RUNNER_SLED_KNEE } from "./RUNNER_SLED_KNEE";
+import { RUNNER_SLED_MODELS } from "./RUNNER_SLED_MODELS";
+import { RUNNER_SLED_NOSE } from "./RUNNER_SLED_NOSE";
+import { RUNNER_SLED_RUNNER } from "./RUNNER_SLED_RUNNER";
+import { RUNNER_SLED_RUNNER_HEIGHT } from "./RUNNER_SLED_RUNNER_HEIGHT";
+import { RUNNER_SLED_SEAT } from "./RUNNER_SLED_SEAT";
+import { RUNNER_SLED_UNITS } from "./RUNNER_SLED_UNITS";
 
 /**
  * A steel-runner sled: a birch deck on two runners, with a steering bar ahead
@@ -19,12 +30,14 @@ export function createRunnerSledArchetype(
   seed?: number,
 ): AutoMovieArchetype<AutoMovieArchetypeRunnerSled.Affordance, AutoMovieArchetypeRunnerSled.Dimension> {
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeRunnerSled.Dimension> =
-    new AutoMovieArchetypeDrawSession<AutoMovieArchetypeRunnerSled.Dimension>("runnerSled", AutoMovieArchetypeRunnerSled.UNITS, seed);
-  const model: AutoMovieArchetypeDrawSession.IModel<AutoMovieArchetypeRunnerSled.Model, AutoMovieArchetypeRunnerSled.Dimension> =
-    draw.model<AutoMovieArchetypeRunnerSled.Model>("model", params.model, AutoMovieArchetypeRunnerSled.MODELS);
-  const length: number = model.figures.length!;
-  const width: number = model.figures.width!;
-  const height: number = model.figures.height!;
+    new AutoMovieArchetypeDrawSession<AutoMovieArchetypeRunnerSled.Dimension>("runnerSled", RUNNER_SLED_UNITS, seed);
+  const model: AutoMovieArchetypeDrawSession.IModelEntry<
+    AutoMovieArchetypeRunnerSled.Model,
+    Readonly<Record<AutoMovieArchetypeRunnerSled.Dimension, number>>
+  > = draw.model("model", params.model, RUNNER_SLED_MODELS);
+  const length: number = model.figures.length;
+  const width: number = model.figures.width;
+  const height: number = model.figures.height;
   const builder: AutoMovieArchetypeBuilder<AutoMovieArchetypeRunnerSled.Affordance, AutoMovieArchetypeRunnerSled.Dimension> =
     new AutoMovieArchetypeBuilder({
       material: "wood",
@@ -33,9 +46,9 @@ export function createRunnerSledArchetype(
       draw,
     });
   const rear: number = -length / 2;
-  const front: number = length / 2 - AutoMovieArchetypeRunnerSled.NOSE;
-  const gauge: number = width / 2 - AutoMovieArchetypeRunnerSled.INSET;
-  const underside: number = height - AutoMovieArchetypeRunnerSled.DECK;
+  const front: number = length / 2 - RUNNER_SLED_NOSE;
+  const gauge: number = width / 2 - RUNNER_SLED_INSET;
+  const underside: number = height - RUNNER_SLED_DECK;
   for (const [side, sign] of [
     ["left", 1],
     ["right", -1],
@@ -43,14 +56,14 @@ export function createRunnerSledArchetype(
     const x: number = sign * gauge;
     builder.box(
       `${side}Runner`,
-      AutoMovieEngineVector3.create(AutoMovieArchetypeRunnerSled.RUNNER, AutoMovieArchetypeRunnerSled.RUNNER_HEIGHT, front - rear),
-      AutoMovieEngineVector3.create(x, AutoMovieArchetypeRunnerSled.RUNNER_HEIGHT / 2, (front + rear) / 2),
+      AutoMovieEngineVector3.create(RUNNER_SLED_RUNNER, RUNNER_SLED_RUNNER_HEIGHT, front - rear),
+      AutoMovieEngineVector3.create(x, RUNNER_SLED_RUNNER_HEIGHT / 2, (front + rear) / 2),
       { color: "#b3261e", surface: "steel" },
     );
     builder.rod(
       `${side}Curl`,
-      AutoMovieArchetypeRunnerSled.RUNNER / 2,
-      AutoMovieEngineVector3.create(x, AutoMovieArchetypeRunnerSled.RUNNER_HEIGHT / 2, front),
+      RUNNER_SLED_RUNNER / 2,
+      AutoMovieEngineVector3.create(x, RUNNER_SLED_RUNNER_HEIGHT / 2, front),
       AutoMovieEngineVector3.create(x, underside, length / 2),
       { color: "#b3261e" },
     );
@@ -58,13 +71,13 @@ export function createRunnerSledArchetype(
       builder.box(
         `${side}Knee${Math.round(share * 100)}`,
         AutoMovieEngineVector3.create(
-          AutoMovieArchetypeRunnerSled.RUNNER,
-          underside - AutoMovieArchetypeRunnerSled.RUNNER_HEIGHT,
-          AutoMovieArchetypeRunnerSled.KNEE,
+          RUNNER_SLED_RUNNER,
+          underside - RUNNER_SLED_RUNNER_HEIGHT,
+          RUNNER_SLED_KNEE,
         ),
         AutoMovieEngineVector3.create(
           x,
-          (AutoMovieArchetypeRunnerSled.RUNNER_HEIGHT + underside) / 2,
+          (RUNNER_SLED_RUNNER_HEIGHT + underside) / 2,
           rear + share * (front - rear),
         ),
         { color: "#b3261e" },
@@ -72,21 +85,21 @@ export function createRunnerSledArchetype(
   }
   builder.box(
     "deck",
-    AutoMovieEngineVector3.create(width, AutoMovieArchetypeRunnerSled.DECK, front - rear),
+    AutoMovieEngineVector3.create(width, RUNNER_SLED_DECK, front - rear),
     AutoMovieEngineVector3.create(
       0,
-      underside + AutoMovieArchetypeRunnerSled.DECK / 2,
+      underside + RUNNER_SLED_DECK / 2,
       (front + rear) / 2,
     ),
     { color: "#d8b98a", surface: "wood" },
   );
   builder.box(
     "steeringBar",
-    AutoMovieEngineVector3.create(width, AutoMovieArchetypeRunnerSled.DECK, AutoMovieArchetypeRunnerSled.BAR),
+    AutoMovieEngineVector3.create(width, RUNNER_SLED_DECK, RUNNER_SLED_BAR),
     AutoMovieEngineVector3.create(
       0,
-      underside + AutoMovieArchetypeRunnerSled.DECK / 2,
-      length / 2 - AutoMovieArchetypeRunnerSled.BAR / 2,
+      underside + RUNNER_SLED_DECK / 2,
+      length / 2 - RUNNER_SLED_BAR / 2,
     ),
     { color: "#d8b98a", surface: "wood" },
   );
@@ -111,10 +124,10 @@ export function createRunnerSledArchetype(
         AutoMovieEngineVector3.create(
           (sign * width) / 2,
           height,
-          rear + AutoMovieArchetypeRunnerSled.SEAT,
+          rear + RUNNER_SLED_SEAT,
         ),
       ),
       extent: null,
     });
-  return builder.build(model.figures.mass!);
+  return builder.build(model.figures.mass);
 }

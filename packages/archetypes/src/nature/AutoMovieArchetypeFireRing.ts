@@ -1,9 +1,9 @@
-import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { FIRE_RING_RING } from "../internal/outdoor-structures/FIRE_RING_RING";
+import { FIRE_RING_BANDS } from "../internal/outdoor-structures/FIRE_RING_BANDS";
+import { FIRE_RING_SEGMENTS } from "../internal/outdoor-structures/FIRE_RING_SEGMENTS";
+import { FIRE_RING_UNITS } from "../internal/outdoor-structures/FIRE_RING_UNITS";
 
 import { createFireRingArchetype } from "../internal/outdoor-structures/createFireRingArchetype";
 
@@ -41,7 +41,7 @@ export namespace AutoMovieArchetypeFireRing {
   export const KINDS: readonly Kind[] = ["campground"];
 
   /** The plates the circle is drawn with: a construction detail no act reads. */
-  export const SEGMENTS: number = 16;
+  export const SEGMENTS: number = FIRE_RING_SEGMENTS;
 
   /**
    * The affordance ids:
@@ -64,12 +64,7 @@ export namespace AutoMovieArchetypeFireRing {
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    diameter: "m",
-    height: "m",
-    wall: "m",
-    mass: "kg",
-  };
+  > = FIRE_RING_UNITS;
 
   /**
    * The parameters: the kind, and any free dimension fixed to a value inside
@@ -86,30 +81,5 @@ export namespace AutoMovieArchetypeFireRing {
   /** The band of each free dimension, by kind. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Record<Dimension, IAutoMovieArchetypeBand>>>
-  > = {
-    campground: {
-      diameter: AutoMovieArchetypeBand.metres(
-        30 * AutoMovieArchetypeUnits.INCH,
-        30 * AutoMovieArchetypeUnits.INCH,
-        `${FIRE_RING_RING}: taking it as the outside is a choice, not a reading, and the rim reads it; the inside reading differs by twice the plate, about 9.5 mm`,
-        true,
-      ),
-      height: AutoMovieArchetypeBand.metres(
-        8 * AutoMovieArchetypeUnits.INCH,
-        8 * AutoMovieArchetypeUnits.INCH,
-        FIRE_RING_RING,
-      ),
-      wall: AutoMovieArchetypeBand.metres(
-        (3 / 16) * AutoMovieArchetypeUnits.INCH,
-        (3 / 16) * AutoMovieArchetypeUnits.INCH,
-        FIRE_RING_RING,
-      ),
-      mass: AutoMovieArchetypeBand.of(
-        "kg",
-        42 * AutoMovieArchetypeUnits.POUND,
-        42 * AutoMovieArchetypeUnits.POUND,
-        FIRE_RING_RING,
-      ),
-    },
-  };
+  > = FIRE_RING_BANDS;
 }

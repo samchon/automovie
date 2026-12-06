@@ -3,9 +3,7 @@ import type {
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
-import {
-  AutoMovieEngineBoneIndex,
-} from "../../kinematics/AutoMovieEngineBoneIndex";
+import { BONE_INDEX } from "../skeleton-bones/BONE_INDEX";
 
 /**
  * One boundary sample's resolved bones by bone index; the boundary admission
@@ -15,6 +13,6 @@ export function softBodyBonesByIndex(
   bones: readonly IAutoMovieResolvedBone[],
 ): IAutoMovieResolvedBones {
   const indexed: (IAutoMovieResolvedBone | undefined)[] = [];
-  for (const bone of bones) indexed[AutoMovieEngineBoneIndex[bone.bone]] = bone;
+  for (const bone of bones) indexed[BONE_INDEX[bone.bone]] = bone;
   return indexed;
 }

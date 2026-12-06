@@ -1,31 +1,35 @@
 import type { IAutoMovieRasterImage } from "@automovie/interface";
 import { crcPngChunk } from "./crcPngChunk";
+import type { IPngChunkWalk } from "./IPngChunkWalk";
+import type { IPngColourType } from "./IPngColourType";
+import { PNG_COLOUR_TYPES } from "./PNG_COLOUR_TYPES";
 import { SIGNATURE } from "./SIGNATURE";
+import { unfilterPngScanlines } from "./unfilterPngScanlines";
+import { walkPngChunks } from "./walkPngChunks";
 
-/** Decode PNG bytes to top-down 8-bit RGBA picture data. */
+/**
+ * Decode a PNG file into the picture record the sheet, the comparison and the
+ * content hash take: 8-bit RGBA rows from the top.
+ *
+ * It reads every non-interlaced PNG the specification allows: grey, RGB,
+ * palette, grey with alpha and RGBA, at every bit depth of each, so a still
+ * this package encoded and a still FFmpeg wrote read alike. A sample of 16 bits
+ * keeps its high byte and a sample under 8 bits is scaled to the full byte.
+ * Alpha comes from an alpha channel when the file has one and is 255 otherwise;
+ * transparency chunks are ignored, because the picture record is opaque and no
+ * consumer reads alpha. The zlib stream is inflated by
+ * `DecompressionStream("deflate")`, a global of Node 22 and every current
+ * browser, so the call is asynchronous and imports no Node built-in.
+ *
+ * It rejects a file that is not a PNG, a cut chunk, a chunk whose CRC
+ * disagrees, a missing header, palette or image data, an interlaced file, an
+ * unknown colour type, bit depth, compression, filter method or row filter,
+ * and image data that does not inflate to the size the header states, each
+ * with the reason; the caller adds the file's name.
+ */
 export async function decodeRasterPng(
   bytes: Uint8Array,
 ): Promise<IAutoMovieRasterImage> {
-  /*
-   * Decode a PNG file into the picture record the sheet, the comparison and the
-   * content hash take: 8-bit RGBA rows from the top.
-   *
-   * It reads every non-interlaced PNG the specification allows: grey, RGB,
-   * palette, grey with alpha and RGBA, at every bit depth of each, so a still
-   * this package encoded and a still FFmpeg wrote read alike. A sample of 16 bits
-   * keeps its high byte and a sample under 8 bits is scaled to the full byte.
-   * Alpha comes from an alpha channel when the file has one and is 255 otherwise;
-   * transparency chunks are ignored, because the picture record is opaque and no
-   * consumer reads alpha. The zlib stream is inflated by
-   * `DecompressionStream("deflate")`, a global of Node 22 and every current
-   * browser, so the call is asynchronous and imports no Node built-in.
-   *
-   * It rejects a file that is not a PNG, a chunk whose CRC disagrees, a missing
-   * header, palette or image data, an interlaced file, an unknown colour type,
-   * bit depth, compression, filter method or row filter, and image data that does
-   * not inflate to the size the header states, each with the reason; the caller
-   * adds the file's name.
-   */
   if (
     bytes.length < 8 ||
     !SIGNATURE.every(
@@ -34,36 +38,21 @@ export async function decodeRasterPng(
   )
     throw new Error("The bytes are not a PNG file");
 
-  // Walk the chunks, checking each CRC.
-  const view: DataView = new DataView(
-    bytes.buffer,
-    bytes.byteOffset,
-    bytes.byteLength,
-  );
+  // Walk the chunks, refusing a cut one and checking each CRC.
+  const walk: IPngChunkWalk = walkPngChunks(bytes);
   let header: Uint8Array | null = null;
   let palette: Uint8Array | null = null;
   const data: Uint8Array[] = [];
-  let ended: boolean = false;
-  for (let at: number = 8; at < bytes.length && !ended; ) {
-    if (at + 12 > bytes.length) throw new Error("A PNG chunk is truncated");
-    const length: number = view.getUint32(at);
-    if (at + 12 + length > bytes.length)
+  for (const chunk of walk.chunks) {
+    if (chunk.crc === null || chunk.data.length !== chunk.length)
       throw new Error("A PNG chunk is truncated");
-    const type: string = String.fromCharCode(
-      ...bytes.subarray(at + 4, at + 8),
-    );
-    const body: Uint8Array = bytes.subarray(at + 8, at + 8 + length);
-    if (
-      crcPngChunk(bytes.subarray(at + 4, at + 8 + length)) !==
-      view.getUint32(at + 8 + length)
-    )
-      throw new Error(`The PNG chunk ${type} fails its CRC`);
-    if (type === "IHDR") header = body;
-    else if (type === "PLTE") palette = body;
-    else if (type === "IDAT") data.push(body);
-    else if (type === "IEND") ended = true;
-    at += 12 + length;
+    if (crcPngChunk(chunk.checked) !== chunk.crc)
+      throw new Error(`The PNG chunk ${chunk.type} fails its CRC`);
+    if (chunk.type === "IHDR") header = chunk.data;
+    else if (chunk.type === "PLTE") palette = chunk.data;
+    else if (chunk.type === "IDAT") data.push(chunk.data);
   }
+  if (walk.rest !== 0) throw new Error("A PNG chunk is truncated");
   if (header === null || header.length !== 13)
     throw new Error("The PNG has no valid IHDR chunk");
   if (data.length === 0) throw new Error("The PNG has no image data");
@@ -78,8 +67,7 @@ export async function decodeRasterPng(
   const height: number = fields.getUint32(4);
   const depth: number = header[8]!;
   const colour: number = header[9]!;
-  const form: IDecodeRasterPngImplementationForm | undefined =
-    COLOUR_TYPES[colour];
+  const form: IPngColourType | undefined = PNG_COLOUR_TYPES[colour];
   if (width === 0 || height === 0)
     throw new Error(`The PNG's size ${width}x${height} is empty`);
   if (form === undefined)
@@ -125,26 +113,8 @@ export async function decodeRasterPng(
       `The PNG's image data holds ${rows.length} bytes where its header asks for ${(stride + 1) * height}`,
     );
 
-  // Undo each row's filter in place; `step` is the bytes of one whole pixel, at least one.
-  const step: number = Math.max(1, (form.channels * depth) / 8);
-  for (let y: number = 0; y < height; y++) {
-    const start: number = y * (stride + 1) + 1;
-    const filter: number = rows[start - 1]!;
-    const above: number = start - (stride + 1);
-    for (let x: number = 0; x < stride; x++) {
-      const left: number = x >= step ? rows[start + x - step]! : 0;
-      const up: number = y > 0 ? rows[above + x]! : 0;
-      const corner: number = y > 0 && x >= step ? rows[above + x - step]! : 0;
-      let predicted: number;
-      if (filter === 0) predicted = 0;
-      else if (filter === 1) predicted = left;
-      else if (filter === 2) predicted = up;
-      else if (filter === 3) predicted = Math.floor((left + up) / 2);
-      else if (filter === 4) predicted = paeth(left, up, corner);
-      else throw new Error(`PNG row ${y} has an unknown filter ${filter}`);
-      rows[start + x] = (rows[start + x]! + predicted) & 0xff;
-    }
-  }
+  // Undo each row's filter in place; a whole pixel is at least one byte.
+  unfilterPngScanlines(rows, stride, Math.max(1, (form.channels * depth) / 8));
 
   // Expand every pixel to 8-bit RGBA.
   const colours: Uint8Array = palette ?? new Uint8Array(0);
@@ -193,40 +163,4 @@ export async function decodeRasterPng(
     }
   }
   return { width, height, pixels };
-}
-
-/**
- * Samples per pixel of each PNG colour type, with the bit depths the
- * specification allows for it.
- */
-const COLOUR_TYPES: Readonly<Record<number, IColourTypesEntry>> = {
-  0: { channels: 1, depths: [1, 2, 4, 8, 16] },
-  2: { channels: 3, depths: [8, 16] },
-  3: { channels: 1, depths: [1, 2, 4, 8] },
-  4: { channels: 2, depths: [8, 16] },
-  6: { channels: 4, depths: [8, 16] },
-};
-
-/**
- * The Paeth predictor of the PNG specification, section 9.4: the neighbour
- * nearest to left + up - corner.
- */
-function paeth(left: number, up: number, corner: number): number {
-  const estimate: number = left + up - corner;
-  const toLeft: number = Math.abs(estimate - left);
-  const toUp: number = Math.abs(estimate - up);
-  const toCorner: number = Math.abs(estimate - corner);
-  if (toLeft <= toUp && toLeft <= toCorner) return left;
-  if (toUp <= toCorner) return up;
-  return corner;
-}
-
-interface IDecodeRasterPngImplementationForm {
-  channels: number;
-  depths: readonly number[];
-}
-
-interface IColourTypesEntry {
-  channels: number;
-  depths: readonly number[];
 }

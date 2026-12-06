@@ -1,7 +1,8 @@
 import { AutoMovieEngineGeometry } from "@automovie/engine";
-import type { IAutoMovieSpace, IAutoMovieSurface, IAutoMovieTessellation } from "@automovie/interface";
+import type { IAutoMovieSpace, IAutoMovieTessellation } from "@automovie/interface";
 import * as THREE from "three";
-import { AutoMovieRenderSpaceGroupName } from "../../scene/AutoMovieRenderSpaceGroupName";
+import { SPACE_GROUP_NAME } from "./SPACE_GROUP_NAME";
+import { writeTessellationGeometry } from "./writeTessellationGeometry";
 
 /**
  * Build the structural ground of a space as one `Mesh` per standable surface,
@@ -15,13 +16,17 @@ import { AutoMovieRenderSpaceGroupName } from "../../scene/AutoMovieRenderSpaceG
  */
 export function buildSceneSpace(space: IAutoMovieSpace): THREE.Group {
   const group: THREE.Group<THREE.Object3DEventMap> = new THREE.Group();
-  group.name = AutoMovieRenderSpaceGroupName;
+  group.name = SPACE_GROUP_NAME;
   for (const surface of space.surfaces) {
-    const geometry: THREE.BufferGeometry<
-      THREE.NormalBufferAttributes,
-      THREE.BufferGeometryEventMap
-    > | null = buildSurfaceGeometry(surface);
-    if (geometry === null) continue;
+    // A footprint that encloses no area tessellates to nothing and draws no
+    // mesh.
+    const tessellation: IAutoMovieTessellation | null =
+      AutoMovieEngineGeometry.tessellateSurface(surface);
+    if (tessellation === null) continue;
+    const geometry: THREE.BufferGeometry = writeTessellationGeometry(
+      new THREE.BufferGeometry(),
+      tessellation,
+    );
     const mesh: THREE.Mesh<
       THREE.BufferGeometry<
         THREE.NormalBufferAttributes,
@@ -47,30 +52,4 @@ export function buildSceneSpace(space: IAutoMovieSpace): THREE.Group {
     group.add(mesh);
   }
   return group;
-}
-
-/**
- * One surface footprint as a triangulated planar patch, or `null` when the
- * footprint encloses no area.
- */
-function buildSurfaceGeometry(
-  surface: IAutoMovieSurface,
-): THREE.BufferGeometry | null {
-  const mesh: IAutoMovieTessellation | null =
-    AutoMovieEngineGeometry.tessellateSurface(surface);
-  if (mesh === null) return null;
-  const geometry: THREE.BufferGeometry<
-    THREE.NormalBufferAttributes,
-    THREE.BufferGeometryEventMap
-  > = new THREE.BufferGeometry();
-  geometry.setAttribute(
-    "position",
-    new THREE.Float32BufferAttribute(mesh.positions, 3),
-  );
-  geometry.setAttribute(
-    "normal",
-    new THREE.Float32BufferAttribute(mesh.normals, 3),
-  );
-  geometry.setIndex(mesh.indices);
-  return geometry;
 }

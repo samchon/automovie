@@ -2,6 +2,8 @@ import * as THREE from "three";
 
 import { blendDualSkinVertex } from "./blendDualSkinVertex";
 import { blendLinearSkinVertex } from "./blendLinearSkinVertex";
+import { EMPTY_SKIN_MORPH_INFLUENCES } from "./EMPTY_SKIN_MORPH_INFLUENCES";
+import { EMPTY_SKIN_MORPH_TARGETS } from "./EMPTY_SKIN_MORPH_TARGETS";
 import { isNonzeroInfluence } from "./isNonzeroInfluence";
 import type { ISkinPose } from "./ISkinPose";
 import type { ISkinPoseMesh } from "./ISkinPoseMesh";
@@ -45,8 +47,9 @@ export function evaluateSkinPose(
   const position: SkinPoseAttribute = geometry.attributes.position!;
   const version: number = readSkinAttributeVersion(position);
   const targets: SkinPoseAttribute[] =
-    geometry.morphAttributes.position ?? EMPTY_TARGETS;
-  const influences: number[] = mesh.morphTargetInfluences ?? EMPTY_INFLUENCES;
+    geometry.morphAttributes.position ?? EMPTY_SKIN_MORPH_TARGETS;
+  const influences: number[] =
+    mesh.morphTargetInfluences ?? EMPTY_SKIN_MORPH_INFLUENCES;
   const morphing: boolean =
     targets.length !== 0 && influences.some(isNonzeroInfluence);
   const relative: boolean = geometry.morphTargetsRelative;
@@ -157,7 +160,3 @@ export function evaluateSkinPose(
 }
 
 const _point: THREE.Vector3 = new THREE.Vector3();
-
-const EMPTY_TARGETS: SkinPoseAttribute[] = [];
-
-const EMPTY_INFLUENCES: number[] = [];

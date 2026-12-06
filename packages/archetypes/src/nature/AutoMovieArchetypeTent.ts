@@ -1,8 +1,9 @@
-import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { TENT_UNHCR } from "../internal/outdoor-structures/TENT_UNHCR";
+import { TENT_BANDS } from "../internal/outdoor-structures/TENT_BANDS";
+import { TENT_SLAB } from "../internal/outdoor-structures/TENT_SLAB";
+import { TENT_UNITS } from "../internal/outdoor-structures/TENT_UNITS";
 
 import { createTentArchetype } from "../internal/outdoor-structures/createTentArchetype";
 
@@ -49,7 +50,7 @@ export namespace AutoMovieArchetypeTent {
    * A roof slab's thickness as a share of the frame's width: a construction
    * detail no act reads.
    */
-  export const SLAB: number = 0.005;
+  export const SLAB: number = TENT_SLAB;
 
   /**
    * The affordance ids:
@@ -93,19 +94,7 @@ export namespace AutoMovieArchetypeTent {
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    width: "m",
-    ridge: "m",
-    centre: "m",
-    wall: "m",
-    base: "m",
-    endWidth: "m",
-    door: "m",
-    doorWidth: "m",
-    innerWidth: "m",
-    innerHeight: "m",
-    mass: "kg",
-  };
+  > = TENT_UNITS;
 
   /**
    * The parameters: the kind, and any free dimension fixed to a value inside
@@ -122,64 +111,5 @@ export namespace AutoMovieArchetypeTent {
   /** The band of each free dimension, by kind. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Record<Dimension, IAutoMovieArchetypeBand>>>
-  > = {
-    reliefFamily: {
-      width: AutoMovieArchetypeBand.metres(
-        4,
-        4,
-        TENT_UNHCR,
-      ),
-      ridge: AutoMovieArchetypeBand.metres(
-        4,
-        4,
-        TENT_UNHCR,
-      ),
-      centre: AutoMovieArchetypeBand.metres(
-        2.2,
-        2.2,
-        TENT_UNHCR,
-      ),
-      wall: AutoMovieArchetypeBand.metres(
-        1.25,
-        1.4,
-        TENT_UNHCR,
-      ),
-      base: AutoMovieArchetypeBand.metres(
-        6.6,
-        6.6,
-        TENT_UNHCR,
-      ),
-      endWidth: AutoMovieArchetypeBand.metres(
-        1.4,
-        1.4,
-        TENT_UNHCR,
-      ),
-      door: AutoMovieArchetypeBand.metres(
-        1.4,
-        1.4,
-        TENT_UNHCR,
-      ),
-      doorWidth: AutoMovieArchetypeBand.metres(
-        1.3,
-        1.3,
-        TENT_UNHCR,
-      ),
-      innerWidth: AutoMovieArchetypeBand.metres(
-        1,
-        1,
-        TENT_UNHCR,
-      ),
-      innerHeight: AutoMovieArchetypeBand.metres(
-        1.75,
-        1.75,
-        TENT_UNHCR,
-      ),
-      mass: AutoMovieArchetypeBand.of(
-        "kg",
-        49,
-        53,
-        TENT_UNHCR,
-      ),
-    },
-  };
+  > = TENT_BANDS;
 }

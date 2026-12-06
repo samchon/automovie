@@ -1,10 +1,12 @@
 import type { IAutoMovieMedium } from "@automovie/interface";
+import type { AutoMovieRenderFilmAlpha } from "../../scene/AutoMovieRenderFilmAlpha";
 import * as THREE from "three";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { buildFilmMediumUniforms } from "./buildFilmMediumUniforms";
 import { FILM_MEDIUM_DITHER_STEP } from "./FILM_MEDIUM_DITHER_STEP";
 import type { IMediumLight } from "./IMediumLight";
+import type { IMediumLightShadow } from "./IMediumLightShadow";
 
 const medium: IAutoMovieMedium = { scattering: 0.25, absorption: 0.5, anisotropy: 0.3 };
 
@@ -14,9 +16,9 @@ function linear(): THREE.WebGLRenderTarget {
   return target;
 }
 
-function light(shadow: boolean): IMediumLight {
+function light(shadow: IMediumLightShadow["kind"] | null): IMediumLight {
   return {
-    kind: "spot",
+    kind: shadow === "point" ? "point" : "spot",
     color: new THREE.Vector3(1, 2, 3),
     position: new THREE.Vector3(4, 5, 6),
     direction: new THREE.Vector3(0, -1, 0),
@@ -24,10 +26,16 @@ function light(shadow: boolean): IMediumLight {
     cone: 0.5,
     across: new THREE.Vector3(1, 0, 0),
     up: new THREE.Vector3(0, 0, 1),
-    shadow: shadow
-      ? { kind: "pcf", map: new THREE.Texture(), matrix: new THREE.Matrix4().makeScale(2, 2, 2), bias: -0.001, near: 0.5, far: 30 }
-      : null,
+    shadow:
+      shadow === null
+        ? null
+        : { kind: shadow, map: new THREE.Texture(), matrix: new THREE.Matrix4().makeScale(2, 2, 2), bias: -0.001, near: 0.5, far: 30 },
   };
+}
+
+/** The value a uniform binds, or undefined when it is not bound. */
+function bound(uniforms: Record<string, THREE.IUniform>, name: string): unknown {
+  return uniforms[name]?.value;
 }
 
 describe("buildFilmMediumUniforms", (): void => {
@@ -37,53 +45,58 @@ describe("buildFilmMediumUniforms", (): void => {
     camera.updateMatrixWorld();
     const target: THREE.WebGLRenderTarget = linear();
     const uniforms: Record<string, THREE.IUniform> = buildFilmMediumUniforms({ camera, linear: target, index: 0 }, medium, []);
-    assert.equal(uniforms.tColor!.value, target.texture);
-    assert.equal(uniforms.tDepth!.value, target.depthTexture);
-    assert.ok(uniforms.uProjectionInverse!.value.equals(camera.projectionMatrixInverse));
-    assert.notEqual(uniforms.uProjectionInverse!.value, camera.projectionMatrixInverse);
-    assert.ok(uniforms.uCameraWorld!.value.equals(camera.matrixWorld));
-    assert.notEqual(uniforms.uCameraWorld!.value, camera.matrixWorld);
-    assert.deepEqual(uniforms.uEye!.value.toArray(), [1, 2, 3]);
-    assert.equal(uniforms.uOrthographic!.value, 0);
-    assert.equal(uniforms.uScattering!.value, 0.25);
-    assert.equal(uniforms.uExtinction!.value, 0.75);
-    assert.equal(uniforms.uAnisotropy!.value, 0.3);
-    assert.equal(uniforms.uShift!.value, 0);
-    assert.equal(uniforms.uMatte!.value, 0);
+    assert.equal(bound(uniforms, "tColor"), target.texture);
+    assert.equal(bound(uniforms, "tDepth"), target.depthTexture);
+    for (const [name, source] of [
+      ["uProjectionInverse", camera.projectionMatrixInverse],
+      ["uCameraWorld", camera.matrixWorld],
+    ] satisfies [string, THREE.Matrix4][]) {
+      const copy: unknown = bound(uniforms, name);
+      assert.ok(copy instanceof THREE.Matrix4 && copy.equals(source) && copy !== source, name);
+    }
+    const eye: unknown = bound(uniforms, "uEye");
+    assert.ok(eye instanceof THREE.Vector3);
+    assert.deepEqual(eye.toArray(), [1, 2, 3]);
+    assert.deepEqual(
+      ["uOrthographic", "uScattering", "uExtinction", "uAnisotropy", "uShift", "uMatte"].map((name: string): unknown => bound(uniforms, name)),
+      [0, 0.25, 0.75, 0.3, 0, 0],
+    );
     assert.equal(Object.keys(uniforms).length, 11);
   });
 
-  test("flags an orthographic camera, shifts the dither by the golden step per sample and mattes only coverage", (): void => {
+  test("flags an orthographic camera, shifts the dither by the golden step per sample and mattes only coverage, not a transparent or opaque picture", (): void => {
     const camera: THREE.OrthographicCamera = new THREE.OrthographicCamera();
-    const at = (index: number, alpha?: "coverage" | "opaque"): Record<string, THREE.IUniform> =>
-      buildFilmMediumUniforms({ camera, linear: linear(), index, ...(alpha === undefined ? {} : { alpha }) }, medium, []);
-    assert.equal(at(0).uOrthographic!.value, 1);
-    assert.equal(at(3).uShift!.value, (3 * FILM_MEDIUM_DITHER_STEP) % 1);
-    assert.ok(at(3).uShift!.value >= 0 && at(3).uShift!.value < 1);
-    assert.equal(at(0, "coverage").uMatte!.value, 1);
-    assert.equal(at(0, "opaque").uMatte!.value, 0);
+    const at = (name: string, index: number, alpha?: AutoMovieRenderFilmAlpha): unknown =>
+      bound(buildFilmMediumUniforms({ camera, linear: linear(), index, ...(alpha === undefined ? {} : { alpha }) }, medium, []), name);
+    assert.equal(at("uOrthographic", 0), 1);
+    const shift: unknown = at("uShift", 3);
+    assert.equal(shift, (3 * FILM_MEDIUM_DITHER_STEP) % 1);
+    assert.ok(typeof shift === "number" && shift >= 0 && shift < 1);
+    assert.deepEqual([at("uMatte", 0, "coverage"), at("uMatte", 0, "transparent")], [1, 0]);
   });
 
-  test("binds every light by index, and a shadow's map, matrix, bias and near-far only when it casts one", (): void => {
-    const [lit, shadowed]: IMediumLight[] = [light(false), light(true)];
+  test("binds every light by index, and a shadow only when it casts one, with what its kind reads", (): void => {
+    const lights: IMediumLight[] = [light(null), light("pcf"), light("point")];
     const uniforms: Record<string, THREE.IUniform> = buildFilmMediumUniforms(
       { camera: new THREE.PerspectiveCamera(), linear: linear(), index: 0 },
       medium,
-      [lit!, shadowed!],
+      lights,
     );
-    for (const [i, source] of [lit!, shadowed!].entries()) {
-      assert.equal(uniforms[`uColor${i}`]!.value, source.color);
-      assert.equal(uniforms[`uPosition${i}`]!.value, source.position);
-      assert.equal(uniforms[`uDirection${i}`]!.value, source.direction);
-      assert.equal(uniforms[`uRange${i}`]!.value, 12);
-      assert.equal(uniforms[`uCone${i}`]!.value, 0.5);
-      assert.equal(uniforms[`uAcross${i}`]!.value, source.across);
-      assert.equal(uniforms[`uUp${i}`]!.value, source.up);
-    }
-    for (const name of ["uShadow0", "uShadowMatrix0", "uBias0", "uNearFar0"]) assert.equal(name in uniforms, false);
-    assert.equal(uniforms.uShadow1!.value, shadowed!.shadow!.map);
-    assert.equal(uniforms.uShadowMatrix1!.value, shadowed!.shadow!.matrix);
-    assert.equal(uniforms.uBias1!.value, -0.001);
-    assert.deepEqual(uniforms.uNearFar1!.value.toArray(), [0.5, 30]);
+    for (const [i, source] of lights.entries())
+      assert.deepEqual(
+        ["uColor", "uPosition", "uDirection", "uRange", "uCone", "uAcross", "uUp"].map((name: string): unknown => bound(uniforms, `${name}${i}`)),
+        [source.color, source.position, source.direction, 12, 0.5, source.across, source.up],
+      );
+    const shadows: string[] = Object.keys(uniforms)
+      .filter((name: string): boolean => /^u(Shadow|ShadowMatrix|Bias|NearFar)\d$/u.test(name))
+      .sort();
+    // A flat shadow reads its projection; a cube shadow, its depth range.
+    assert.deepEqual(shadows, ["uBias1", "uBias2", "uNearFar2", "uShadow1", "uShadow2", "uShadowMatrix1"]);
+    assert.equal(bound(uniforms, "uShadow1"), lights[1]?.shadow?.map);
+    assert.equal(bound(uniforms, "uShadowMatrix1"), lights[1]?.shadow?.matrix);
+    assert.equal(bound(uniforms, "uBias1"), -0.001);
+    const range: unknown = bound(uniforms, "uNearFar2");
+    assert.ok(range instanceof THREE.Vector2);
+    assert.deepEqual(range.toArray(), [0.5, 30]);
   });
 });

@@ -295,16 +295,29 @@ export namespace AutoMovieEngineMotionSampling {
     return samplePoseVelocityRotationVectorImplementation(q);
   }
 
+  /** One clip's caller-owned read position for {@link prepareSampleMotion}. */
+  export interface ISegmentCursor {
+    /** Segment index this clip's sampler last wrote, or 0 for a fresh cursor. */
+    segment: number;
+  }
+
   /**
    * Prepare caller-admitted clinical motion by seconds, using clamped or looping
    * clip time and the outgoing segment's easing. Ordered keyframes and valid
    * pose/easing data are validateMotion's premise. End samples shallowly share
    * frame data; interior samples interpolate joints, roots and expressions,
    * treating unauthored values as neutral.
+   *
+   * The optional cursor carries one clip's read position between calls: an
+   * interior read starts its keyframe search at the cursor's segment, checks
+   * that segment and the next before it bisects, and writes back the segment it
+   * found. Give each clip its own cursor, starting at segment 0; frame-ordered
+   * reads then cost constant time per frame and every read returns the same
+   * sample it would without the cursor.
    */
   export function prepareSampleMotion(
     motion: IAutoMovieMotion,
-  ): (t: number) => IAutoMovieMotionSample {
+  ): (t: number, cursor?: ISegmentCursor) => IAutoMovieMotionSample {
     return prepareSampleMotionImplementation(motion);
   }
 

@@ -1,31 +1,18 @@
-import {
-  AutoMovieEnginePhysicalHullFaces,
-  AutoMovieEnginePhysics,
-  AutoMovieEngineQuaternion,
-} from "@automovie/engine";
-import type {
-  IAutoMovieMotionHumanObstacle,
-  IAutoMovieMotionHumanPerformanceState,
-  IAutoMovieMotionHumanProp,
-  IAutoMoviePhysicalMaterial,
-  IAutoMoviePhysicalProfile,
-  IAutoMoviePhysicalShape,
-  IAutoMoviePhysicalShapeBounds,
-  IAutoMoviePhysicalSimulationInput,
-  IAutoMovieQuaternion,
-  IAutoMovieRigidTransform,
-  IAutoMovieVector3,
-} from "@automovie/interface";
-
+import { AutoMovieEnginePhysicalHullFaces, AutoMovieEngineQuaternion } from "@automovie/engine";
+import type { IAutoMoviePhysicalMaterial, IAutoMoviePhysicalShape, IAutoMoviePhysicalShapeBounds, IAutoMoviePhysicalSimulationInput, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import {
-  prepareHumanPerformanceProp,
-} from "../human-performance-reading/prepareHumanPerformanceProp";
-import { prepareReadHumanGrips } from "../human-contact-windows/prepareReadHumanGrips";
+import { prepareHumanPerformanceProp } from "../human-performance-reading/prepareHumanPerformanceProp";
 import type { IClock as IPlaceHumanSimulationCollidersClock } from "./place-human-simulation-colliders/IClock";
 import type { IBox as IPlaceHumanSimulationCollidersBox } from "./place-human-simulation-colliders/IBox";
 import type { IResult as IPlaceHumanSimulationCollidersResult } from "./place-human-simulation-colliders/IResult";
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
+
+import { bounds } from "./place-human-simulation-colliders/bounds";
+import { carried } from "./place-human-simulation-colliders/carried";
+import { grown } from "./place-human-simulation-colliders/grown";
+import { prepareFrame } from "./place-human-simulation-colliders/prepareFrame";
+import { prepareWithin } from "./place-human-simulation-colliders/prepareWithin";
+import { solid } from "./place-human-simulation-colliders/solid";
 
 /**
  * The scene's solids a simulated window can strike, as kinematic bodies of the
@@ -135,172 +122,4 @@ export function placeHumanSimulationColliders(
     bodies.push(solid(`obstacle:${obstacle.subject}`, frames, prism, material));
   }
   return { bodies, box };
-}
-
-/**
- * Whether a simulated performer grips or wears the prop at some instant of the
- * window.
- */
-function carried(
-  state: IHumanPerformanceState,
-  prop: IAutoMovieMotionHumanProp,
-  subjects: readonly string[],
-  clock: IPlaceHumanSimulationCollidersClock,
-): boolean {
-  if (prop.worn !== undefined && subjects.includes(prop.worn.subject)) return true;
-  const { start }: IPlaceHumanSimulationCollidersClock = clock;
-  const end: number = start + clock.count / clock.rate;
-  return prepareReadHumanGrips(state, prop.subject)().some(
-    (grip: IAutoMovieMotionHumanPerformanceState.IGrip): boolean =>
-      subjects.includes(grip.subject) && grip.start <= end && start <= grip.end,
-  );
-}
-
-/**
- * An obstacle's frame at a film second: its motion's place and heading, or the
- * world frame when it stands still.
- */
-function prepareFrame(
-  obstacle: IAutoMovieMotionHumanObstacle,
-): (t: number) => IAutoMovieRigidTransform {
-  const { motion }: IAutoMovieMotionHumanObstacle = obstacle;
-  if (motion === undefined)
-    return (): IAutoMovieRigidTransform => ({
-      position: { x: 0, y: 0, z: 0 },
-      rotation: AutoMovieEngineQuaternion.identity(),
-    });
-  const turn: (angleDeg: number) => IAutoMovieQuaternion =
-    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
-  return (t: number): IAutoMovieRigidTransform => {
-    const placed: IAutoMovieMotionHumanObstacle.IMotionResult = motion(t);
-
-    // HumanObstacleMotion.footprint turns the own frame by the heading about
-    // +Y, x' = x cos h + z sin h and z' = -x sin h + z cos h: the rotation
-    // by h about +Y, on the floor.
-    return {
-      position: { x: placed.position.x, y: 0, z: placed.position.z },
-      // The yaw is in degrees, the unit the axis-angle reader takes.
-      rotation: turn(placed.yaw),
-    };
-  };
-}
-
-/**
- * Every collider's bounds at every step.
- */
-function bounds(
-  frames: readonly IAutoMovieRigidTransform[],
-  shapes: readonly IAutoMoviePhysicalShape[],
-): readonly IAutoMoviePhysicalShapeBounds.IResult[] {
-  return shapes.flatMap(
-    (
-      shape: IAutoMoviePhysicalShape,
-    ): IAutoMoviePhysicalShapeBounds.IResult[] => {
-      const of: ReturnType<
-        typeof AutoMovieEnginePhysics.preparePhysicalShapeBounds
-      > = AutoMovieEnginePhysics.preparePhysicalShapeBounds(shape);
-      return frames.map(
-        (
-          pose: IAutoMovieRigidTransform,
-        ): IAutoMoviePhysicalShapeBounds.IResult => of(pose),
-      );
-    },
-  );
-}
-
-/**
- * Whether a collider's bounds meet the box.
- */
-function prepareWithin({
-  minimum,
-  maximum,
-}: IPlaceHumanSimulationCollidersBox): (
-  bounds: IAutoMoviePhysicalShapeBounds.IResult,
-) => boolean {
-  return ({ min, max }: IAutoMoviePhysicalShapeBounds.IResult): boolean =>
-    min.x <= maximum.x &&
-    minimum.x <= max.x &&
-    min.y <= maximum.y &&
-    minimum.y <= max.y &&
-    min.z <= maximum.z &&
-    minimum.z <= max.z;
-}
-
-/**
- * The box widened to a collider's bounds.
- */
-function grown(
-  { minimum, maximum }: IPlaceHumanSimulationCollidersBox,
-  { min, max }: IAutoMoviePhysicalShapeBounds.IResult,
-): IPlaceHumanSimulationCollidersBox {
-  return {
-    minimum: {
-      x: Math.min(minimum.x, min.x),
-      y: Math.min(minimum.y, min.y),
-      z: Math.min(minimum.z, min.z),
-    },
-    maximum: {
-      x: Math.max(maximum.x, max.x),
-      y: Math.max(maximum.y, max.y),
-      z: Math.max(maximum.z, max.z),
-    },
-  };
-}
-
-/**
- * One kinematic single-segment body following its frames.
- */
-function solid(
-  id: string,
-  frames: readonly IAutoMovieRigidTransform[],
-  shapes: readonly IAutoMoviePhysicalShape[],
-  material: IAutoMoviePhysicalMaterial,
-): IAutoMoviePhysicalSimulationInput.IBody {
-  const origin: IAutoMovieRigidTransform = {
-    position: { x: 0, y: 0, z: 0 },
-    rotation: AutoMovieEngineQuaternion.identity(),
-  };
-  const profile: IAutoMoviePhysicalProfile = {
-    id,
-    mass: 1,
-    centerOfMass: { x: 0, y: 0, z: 0 },
-    segments: [
-      {
-        bone: "root",
-        mass: 1,
-        neutral: origin,
-        centerOfMass: { x: 0, y: 0, z: 0 },
-        inertia: { x: 1, y: 1, z: 1 },
-        inertiaRotation: AutoMovieEngineQuaternion.identity(),
-        shapes: shapes.map(
-          (shape: IAutoMoviePhysicalShape): IAutoMoviePhysicalShape => ({
-            ...shape,
-            material: material.id,
-          }),
-        ),
-      },
-    ],
-    joints: [],
-    materials: [{ ...material }],
-    provenance:
-      "A scene solid moved kinematically through a simulated window; its unit mass never enters the solve.",
-  };
-  return {
-    id,
-    profile,
-    mode: { kind: "kinematic" },
-    targets: frames.map(
-      (
-        pose: IAutoMovieRigidTransform,
-      ): IAutoMoviePhysicalSimulationInput.ITarget => ({
-        strength: 1,
-        segments: { root: pose },
-      }),
-    ),
-    rootStiffness: 0,
-    rootDamping: 0,
-    maximumRootForce: 0,
-    complianceDuration: 0,
-    complianceStrength: 1,
-  };
 }

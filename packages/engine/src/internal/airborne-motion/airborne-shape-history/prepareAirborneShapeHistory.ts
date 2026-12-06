@@ -2,7 +2,7 @@ import type { IAutoMovieResolvedBones, AutoMovieHumanoidBone, IAutoMovieVector3,
 import { AutoMovieEngineBoneIndex } from "../../../kinematics/AutoMovieEngineBoneIndex";
 import type { AutoMovieEngineKinematics } from "../../../kinematics/AutoMovieEngineKinematics";
 import { AutoMovieEngineVector3 } from "../../../math/AutoMovieEngineVector3";
-import { AirborneShapeInertia } from "../AirborneShapeInertia";
+import { prepareAirborneOwnedInstant } from "../prepareAirborneOwnedInstant";
 import type { IAirborneNativeHistory } from "../IAirborneNativeHistory";
 import type { IAirborneOwnedInstant } from "../IAirborneOwnedInstant";
 
@@ -160,7 +160,7 @@ export function prepareAirborneShapeHistory(
     const angular: IAutoMovieVector3 =
       instantaneous?.angular ??
       relative(t, prepareMomentum(new Map([[t, posed]])));
-    return AirborneShapeInertia(matrix, angular);
+    return prepareAirborneOwnedInstant(matrix, angular);
   };
   return Object.assign(evaluate, { native: true as const });
 }

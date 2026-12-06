@@ -3,8 +3,9 @@ import {
   type IAutoMovieHeightSurface,
 } from "@automovie/interface";
 
-import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { EDGE_ON_TOLERANCE } from "./EDGE_ON_TOLERANCE";
+import { cross } from "../vectors/vector3";
+import { length } from "../vectors/vector3";
 
 /**
  * The plane a transform carries its local XZ plane onto, spelled as the height
@@ -21,11 +22,11 @@ import { EDGE_ON_TOLERANCE } from "./EDGE_ON_TOLERANCE";
  * face states its tilt the same way at whatever size it was staged.
  */
 export function facePlane(matrix: number[]): IAutoMovieHeightSurface | null {
-  const normal: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
+  const normal: IAutoMovieVector3 = cross(
     { x: matrix[0]!, y: matrix[1]!, z: matrix[2]! },
     { x: matrix[8]!, y: matrix[9]!, z: matrix[10]! },
   );
-  if (Math.abs(normal.y) <= EDGE_ON_TOLERANCE * AutoMovieEngineVector3.length(normal))
+  if (Math.abs(normal.y) <= EDGE_ON_TOLERANCE * length(normal))
     return null;
   const slopeX: number = -normal.x / normal.y;
   const slopeZ: number = -normal.z / normal.y;

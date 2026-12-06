@@ -1,19 +1,18 @@
-import type {
-  IAutoMovieContactReceipt,
-  IAutoMoviePhysicalSimulationInput,
-} from "@automovie/interface";
-
+import type { IAutoMovieContactReceipt, IAutoMoviePhysicalSimulationInput } from "@automovie/interface";
 import type { PreparePhysicalReleaseSampler } from "./PreparePhysicalReleaseSampler";
 import { preparePhysicalContactRelease } from "./preparePhysicalContactRelease";
 import { releasePhysicalTrackingTarget } from "./releasePhysicalTrackingTarget";
+import type { IPhysicalReleaseReceiptIndex } from "./IPhysicalReleaseReceiptIndex";
+import type { IPhysicalReleaseReceiptIndexIndexedRelease } from "./IPhysicalReleaseReceiptIndexIndexedRelease";
+import { PHYSICAL_RELEASE_RECEIPT_INDEX_NO_RELEASE } from "./PHYSICAL_RELEASE_RECEIPT_INDEX_NO_RELEASE";
 
 /** Bind ordered solver receipts and retain current-frame qualification until the next frame. */
 export function preparePhysicalReleaseReceiptIndex(
   bodies: readonly IAutoMoviePhysicalSimulationInput.IBody[],
   prefix: readonly IAutoMovieContactReceipt[],
 ): IPhysicalReleaseReceiptIndex | undefined {
-  const entries: Map<string, IIndexedRelease> = new Map();
-  const policies: Map<IAutoMovieContactReceipt, readonly IIndexedRelease[]> =
+  const entries: Map<string, IPhysicalReleaseReceiptIndexIndexedRelease> = new Map();
+  const policies: Map<IAutoMovieContactReceipt, readonly IPhysicalReleaseReceiptIndexIndexedRelease[]> =
     new Map();
   for (const body of bodies) {
     const policy: ReturnType<typeof preparePhysicalContactRelease> =
@@ -30,13 +29,13 @@ export function preparePhysicalReleaseReceiptIndex(
 
   function matches(
     receipt: IAutoMovieContactReceipt,
-  ): readonly IIndexedRelease[] {
-    const found: readonly IIndexedRelease[] | undefined = policies.get(receipt);
+  ): readonly IPhysicalReleaseReceiptIndexIndexedRelease[] {
+    const found: readonly IPhysicalReleaseReceiptIndexIndexedRelease[] | undefined = policies.get(receipt);
     if (found !== undefined) return found;
-    const a: IIndexedRelease | undefined = entries.get(receipt.a.body);
-    const b: IIndexedRelease | undefined = entries.get(receipt.b.body);
-    if (a === undefined && b === undefined) return NO_RELEASE;
-    const active: IIndexedRelease[] = [];
+    const a: IPhysicalReleaseReceiptIndexIndexedRelease | undefined = entries.get(receipt.a.body);
+    const b: IPhysicalReleaseReceiptIndexIndexedRelease | undefined = entries.get(receipt.b.body);
+    if (a === undefined && b === undefined) return PHYSICAL_RELEASE_RECEIPT_INDEX_NO_RELEASE;
+    const active: IPhysicalReleaseReceiptIndexIndexedRelease[] = [];
     if (a?.policy.matches(receipt)) active.push(a);
     if (b !== a && b?.policy.matches(receipt)) active.push(b);
     policies.set(receipt, active);
@@ -61,7 +60,7 @@ export function preparePhysicalReleaseReceiptIndex(
 
   return {
     note(receipt): void {
-      const found: readonly IIndexedRelease[] = matches(receipt);
+      const found: readonly IPhysicalReleaseReceiptIndexIndexedRelease[] = matches(receipt);
       if (found.length === 0) return;
       const tail: IAutoMovieContactReceipt.ISample | undefined =
         receipt.samples?.at(-1);
@@ -83,7 +82,7 @@ export function preparePhysicalReleaseReceiptIndex(
       }
     },
     prepare(body): ReturnType<PreparePhysicalReleaseSampler> {
-      const entry: IIndexedRelease | undefined = entries.get(body);
+      const entry: IPhysicalReleaseReceiptIndexIndexedRelease | undefined = entries.get(body);
       if (entry === undefined) return undefined;
       return (target, _contacts, t, before) => {
         const released: boolean =
@@ -97,18 +96,4 @@ export function preparePhysicalReleaseReceiptIndex(
       };
     },
   };
-}
-
-const NO_RELEASE: readonly IIndexedRelease[] = [];
-
-interface IIndexedRelease {
-  policy: NonNullable<ReturnType<typeof preparePhysicalContactRelease>>;
-  completed: number;
-  pendingTime: number;
-  pending: Set<IAutoMovieContactReceipt>;
-}
-
-interface IPhysicalReleaseReceiptIndex {
-  note: (receipt: IAutoMovieContactReceipt) => void;
-  prepare: PreparePhysicalReleaseSampler;
 }

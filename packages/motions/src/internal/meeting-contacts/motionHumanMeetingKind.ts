@@ -1,27 +1,17 @@
-import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineText,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
-import type {
-  AutoMovieHumanSide,
-  AutoMovieHumanoidRegion,
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanMeeting,
-  IAutoMovieMotionHumanMeetingKindSite,
-  IAutoMovieMotionHumanTarget,
-  IAutoMovieMotionMeetingKind,
-  IAutoMovieMotionMeetingRole,
-  IAutoMovieMotionMeetingTiming,
-  IAutoMovieVector3,
-} from "@automovie/interface";
-
-import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
-import { fitHumanMeetingClasp } from "../collider-placement/fitHumanMeetingClasp";
+import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanMeeting, IAutoMovieMotionMeetingKind, AutoMovieHumanSide, IAutoMovieVector3, IAutoMovieMotionMeetingRole, IAutoMovieMotionHumanTarget, IAutoMovieMotionMeetingTiming } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HUMAN_TARGET_DEFAULTS } from "../reference-frames/HUMAN_TARGET_DEFAULTS";
+import type { IHumanMeetingKindDeclared } from "./IHumanMeetingKindDeclared";
+import { prepareHumanMeetingKindDeclared } from "./prepareHumanMeetingKindDeclared";
+import type { IHumanMeetingKindMet } from "./IHumanMeetingKindMet";
+import type { IHumanMeetingKindPivot } from "./IHumanMeetingKindPivot";
+import { AutoMovieEngineVector3, AutoMovieEngineText } from "@automovie/engine";
+import { humanMeetingKindEdge } from "./humanMeetingKindEdge";
+import { refuseHumanMeetingKind } from "./refuseHumanMeetingKind";
 import { prepareHumanTargetGridHeight } from "../target-grid/prepareHumanTargetGridHeight";
+import { HUMAN_TARGET_DEFAULTS } from "../reference-frames/HUMAN_TARGET_DEFAULTS";
+import { humanMeetingKindNormal } from "./humanMeetingKindNormal";
+import { fitHumanMeetingClasp } from "../collider-placement/fitHumanMeetingClasp";
+import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
 
 /**
  * The meeting a kind's entry (`AutoMovieMotionHumanMeeting.KINDS`) declares,
@@ -82,9 +72,9 @@ export function motionHumanMeetingKind(
         });
     },
   );
-  const declared: readonly IDeclared[] = entry.roles.map(
-    (role: IAutoMovieMotionHumanMeeting.IKindRole): IDeclared =>
-      prepareDeclared(role, sideOf(role.name)),
+  const declared: readonly IHumanMeetingKindDeclared[] = entry.roles.map(
+    (role: IAutoMovieMotionHumanMeeting.IKindRole): IHumanMeetingKindDeclared =>
+      prepareHumanMeetingKindDeclared(role, sideOf(role.name)),
   );
 
   function sideOf(name: string): AutoMovieHumanSide {
@@ -93,17 +83,17 @@ export function motionHumanMeetingKind(
 
   // Where the contact lies, refused beyond a role's reach. A site role is
   // put first, so `a` pivots on its sphere when either does.
-  function place(first: IMet, second: IMet): IAutoMovieVector3 {
+  function place(first: IHumanMeetingKindMet, second: IHumanMeetingKindMet): IAutoMovieVector3 {
     const flipped: boolean = second.declared.site;
-    const a: IMet = flipped ? second : first;
-    const b: IMet = flipped ? first : second;
+    const a: IHumanMeetingKindMet = flipped ? second : first;
+    const b: IHumanMeetingKindMet = flipped ? first : second;
     if (b.declared.site)
       throw new Error(`the ${props.kind} entry declares no hand contact`);
     const ha: number | null = a.declared.band(a.role);
     const hb: number = b.declared.band(b.role)!;
     const h: number = ha === null ? hb : (ha + hb) / 2;
-    const pa: IPivot = a.declared.pivot(a.role);
-    const pb: IPivot = b.declared.pivot(b.role);
+    const pa: IHumanMeetingKindPivot = a.declared.pivot(a.role);
+    const pb: IHumanMeetingKindPivot = b.declared.pivot(b.role);
     const gap: IAutoMovieVector3 = {
       x: pb.point.x - pa.point.x,
       y: 0,
@@ -116,15 +106,15 @@ export function motionHumanMeetingKind(
     const reserve: number = entry.amplitude ?? 0;
     const reachA: number = bent ? pa.radius : pa.radius - reserve;
     const reachB: number = pb.radius - reserve;
-    const ea: number = edge(reachA, dya);
-    const eb: number = edge(reachB, dyb);
+    const ea: number = humanMeetingKindEdge(reachA, dya);
+    const eb: number = humanMeetingKindEdge(reachB, dyb);
     const maximum: number =
       Math.abs(dya) > reachA || Math.abs(dyb) > reachB ? 0 : ea + eb;
     let along: number;
     if (bent) {
       // The site's hips bend it to the band at its sphere's floor radius.
       if (Math.abs(dya) > reachA || ea > L)
-        refuse(props.kind, a.role, L, ea, maximum);
+        refuseHumanMeetingKind(props.kind, a.role, L, ea, maximum);
       along = ea;
     } else if (L < 1e-9) along = 0;
     else {
@@ -144,10 +134,10 @@ export function motionHumanMeetingKind(
       }
       along = Math.min(1, Math.max(0, t)) * L;
       if (Math.hypot(along, dya) > reachA + 1e-12)
-        refuse(props.kind, a.role, L, 0, maximum);
+        refuseHumanMeetingKind(props.kind, a.role, L, 0, maximum);
     }
     if (Math.hypot(L - along, dyb) > reachB + 1e-12)
-      refuse(props.kind, b.role, L, bent ? ea : 0, maximum);
+      refuseHumanMeetingKind(props.kind, b.role, L, bent ? ea : 0, maximum);
     const unit: number = L < 1e-9 ? 0 : along / L;
     return {
       x: pa.point.x + gap.x * unit,
@@ -157,11 +147,11 @@ export function motionHumanMeetingKind(
   }
 
   // A role with what the kind declares of it.
-  function met(role: IAutoMovieMotionMeetingRole): IMet {
+  function met(role: IAutoMovieMotionMeetingRole): IHumanMeetingKindMet {
     return {
       role,
       declared: declared.find(
-        ({ name }: IDeclared): boolean => name === role.name,
+        ({ name }: IHumanMeetingKindDeclared): boolean => name === role.name,
       )!,
     };
   }
@@ -198,8 +188,8 @@ export function motionHumanMeetingKind(
     surfaces: (
       roles: readonly IAutoMovieMotionMeetingRole[],
     ): Record<string, IAutoMovieMotionMeetingKind.ISurface> => {
-      const first: IMet = met(roles[0]!);
-      const second: IMet = met(roles[1]!);
+      const first: IHumanMeetingKindMet = met(roles[0]!);
+      const second: IHumanMeetingKindMet = met(roles[1]!);
       if (props.kind === "backToBack") {
         const a: IAutoMovieVector3 = first.declared.rest(first.role);
         const b: IAutoMovieVector3 = second.declared.rest(second.role);
@@ -208,22 +198,22 @@ export function motionHumanMeetingKind(
         return {
           [first.role.name]: {
             point: { x, y: a.y, z },
-            normal: normal(first, second),
+            normal: humanMeetingKindNormal(first, second),
           },
           [second.role.name]: {
             point: { x, y: b.y, z },
-            normal: normal(second, first),
+            normal: humanMeetingKindNormal(second, first),
           },
         };
       }
       const point: IAutoMovieVector3 = place(first, second);
       const a: IAutoMovieMotionMeetingKind.ISurface = {
         point,
-        normal: normal(first, second),
+        normal: humanMeetingKindNormal(first, second),
       };
       const b: IAutoMovieMotionMeetingKind.ISurface = {
         point,
-        normal: normal(second, first),
+        normal: humanMeetingKindNormal(second, first),
       };
       if (props.kind === "handshake") {
         const sideA: AutoMovieHumanSide = sideOf(first.role.name);
@@ -274,205 +264,4 @@ export function motionHumanMeetingKind(
       return { ready: approach, stroke: approach, relax: approach + dwell };
     },
   };
-}
-
-/**
- * A contact's pivot and its reach about it.
- */
-interface IPivot {
-  /**
-   * The pivot, world metres: the acting shoulder, or the hips for a site.
-   */
-  point: IAutoMovieVector3;
-
-  /**
-   * The contact's distance from the pivot at full reach, metres.
-   */
-  radius: number;
-}
-
-/**
- * What the kind declares of one role, as readers of the role where it stands.
- */
-interface IDeclared {
-  /**
-   * The role's name.
-   */
-  name: string;
-
-  /**
-   * Whether its contact is a site of its body.
-   */
-  site: boolean;
-
-  /**
-   * Its contact's pivot.
-   */
-  pivot: (role: IAutoMovieMotionMeetingRole) => IPivot;
-
-  /**
-   * Its hand's band height, world metres; none for a site.
-   */
-  band: (role: IAutoMovieMotionMeetingRole) => number | null;
-
-  /**
-   * Where its contact starts: its hand at rest, or its site.
-   */
-  rest: (role: IAutoMovieMotionMeetingRole) => IAutoMovieVector3;
-
-  /**
-   * Its contact's outward normal, at the floor direction to its partner.
-   */
-  facing: (forward: IAutoMovieVector3) => IAutoMovieVector3;
-}
-
-/**
- * A role and what the kind declares of it.
- */
-interface IMet {
-  /**
-   * The role.
-   */
-  role: IAutoMovieMotionMeetingRole;
-
-  /**
-   * What the kind declares of it.
-   */
-  declared: IDeclared;
-}
-
-/**
- * The readers of one declared role.
- */
-function prepareDeclared(
-  { name, contact }: IAutoMovieMotionHumanMeeting.IKindRole,
-  side: AutoMovieHumanSide,
-): IDeclared {
-  if (contact.type === "site")
-    return {
-      name,
-      site: true,
-      pivot: (role: IAutoMovieMotionMeetingRole): IPivot => {
-        const hips: IAutoMovieVector3 =
-          role.bones[AutoMovieEngineBoneIndex.hips]!.worldPosition;
-        return {
-          point: hips,
-          radius: AutoMovieEngineVector3.distance(hips, site(role, contact)),
-        };
-      },
-      band: (): null => null,
-      rest: (role: IAutoMovieMotionMeetingRole): IAutoMovieVector3 =>
-        site(role, contact),
-      facing: (forward: IAutoMovieVector3): IAutoMovieVector3 => forward,
-    };
-  const right: boolean = side === "right";
-  const shoulder: number = right
-    ? AutoMovieEngineBoneIndex.rightUpperArm
-    : AutoMovieEngineBoneIndex.leftUpperArm;
-  const hand: number = right
-    ? AutoMovieEngineBoneIndex.rightHand
-    : AutoMovieEngineBoneIndex.leftHand;
-  return {
-    name,
-    site: false,
-    pivot: ({ body, bones }: IAutoMovieMotionMeetingRole): IPivot => ({
-      point: bones[shoulder]!.worldPosition,
-      radius:
-        body.measure.upperArm + body.measure.forearm + body.measure.hand / 2,
-    }),
-    band: ({ body, posture }: IAutoMovieMotionMeetingRole): number =>
-      posture.root.y +
-      prepareHumanTargetGridHeight(body)(contact.height) *
-        body.measure.stature,
-    rest: ({ bones }: IAutoMovieMotionMeetingRole): IAutoMovieVector3 =>
-      bones[hand]!.worldPosition,
-    facing: prepareFacing(contact.facing, right),
-  };
-}
-
-/**
- * A hand contact's outward normal at the floor direction to its partner.
- */
-function prepareFacing(
-  facing: Extract<
-    IAutoMovieMotionHumanMeeting.IKindContact,
-    { type: "hand" }
-  >["facing"],
-  right: boolean,
-): (forward: IAutoMovieVector3) => IAutoMovieVector3 {
-  if (facing === "up") return (): IAutoMovieVector3 => ({ x: 0, y: 1, z: 0 });
-  if (facing === "down")
-    return (): IAutoMovieVector3 => ({ x: 0, y: -1, z: 0 });
-  if (facing === "partner")
-    return (forward: IAutoMovieVector3): IAutoMovieVector3 => forward;
-  return (forward: IAutoMovieVector3): IAutoMovieVector3 => {
-    // The body's left is +X when it faces +Z.
-    const left: IAutoMovieVector3 = { x: forward.z, y: 0, z: -forward.x };
-    return right ? left : AutoMovieEngineVector3.scale(left, -1);
-  };
-}
-
-/**
- * The outward normal of a role's contact, its partner's pivot giving the floor
- * direction it faces.
- */
-function normal(own: IMet, partner: IMet): IAutoMovieVector3 {
-  const from: IAutoMovieVector3 = own.declared.pivot(own.role).point;
-  const other: IAutoMovieVector3 = partner.declared.pivot(partner.role).point;
-  const flat: IAutoMovieVector3 = {
-    x: other.x - from.x,
-    y: 0,
-    z: other.z - from.z,
-  };
-  return own.declared.facing(
-    AutoMovieEngineVector3.length(flat) < 1e-9
-      ? {
-          x: Math.sin((own.role.posture.yaw * Math.PI) / 180),
-          y: 0,
-          z: Math.cos((own.role.posture.yaw * Math.PI) / 180),
-        }
-      : AutoMovieEngineVector3.normalize(flat),
-  );
-}
-
-/**
- * Refuse a contact out of a role's reach.
- */
-function refuse(
-  kind: string,
-  role: IAutoMovieMotionMeetingRole,
-  gap: number,
-  minimum: number,
-  maximum: number,
-): never {
-  throw new AutoMovieMotionHumanRefusal({
-    kind: "reach",
-    axis: "roles",
-    value: gap,
-    feasible: { kind: "range", minimum, maximum, unit: "m" },
-    reason: `the ${kind}'s contact lies out of the reach of ${role.subject} in the role "${role.name}" at a floor gap of ${gap.toFixed(3)} m`,
-    fix: "stand the performers within the floor gap given",
-  });
-}
-
-/**
- * The floor distance from a pivot at which a contact `dy` above it lies at the
- * pivot's full reach; none for a band beyond the reach.
- */
-function edge(radius: number, dy: number): number {
-  return Math.sqrt(Math.max(0, radius * radius - dy * dy));
-}
-
-/**
- * A site role's region at rest, world metres.
- */
-function site(
-  role: IAutoMovieMotionMeetingRole,
-  contact: IAutoMovieMotionHumanMeetingKindSite,
-): IAutoMovieVector3 {
-  const region: IAutoMovieMotionMeetingRole["body"]["surfaces"]["regions"][AutoMovieHumanoidRegion] =
-    role.body.surfaces.regions[contact.region];
-  return AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
-    region,
-  )(role.bones[AutoMovieEngineBoneIndex[region.bone]]!);
 }

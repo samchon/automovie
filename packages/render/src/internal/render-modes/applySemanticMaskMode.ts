@@ -1,7 +1,7 @@
 import type { IAutoMovieSemanticMaskBinding } from "@automovie/interface";
 import * as THREE from "three";
 
-import { AutoMovieRenderSemanticMask } from "../../scene/AutoMovieRenderSemanticMask";
+import { applySceneSemanticMask } from "../semantic-mask/applySceneSemanticMask";
 import type { IAutoMovieRenderModeHandle } from "../../scene/IAutoMovieRenderModeHandle";
 import type { IAutoMovieRenderSemanticMaskHandle } from "../../scene/IAutoMovieRenderSemanticMaskHandle";
 
@@ -17,7 +17,7 @@ export function applySemanticMaskMode(
   binding: IAutoMovieSemanticMaskBinding,
 ): IAutoMovieRenderModeHandle {
   const handle: IAutoMovieRenderSemanticMaskHandle =
-    AutoMovieRenderSemanticMask.apply({
+    applySceneSemanticMask({
       scene,
       design: binding.design,
       mask: binding.mask,

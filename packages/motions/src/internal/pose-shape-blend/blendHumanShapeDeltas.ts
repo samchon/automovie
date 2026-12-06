@@ -1,4 +1,4 @@
-function blend(
+export function blendHumanShapeDeltas(
   a: readonly [number, number, number],
   x: number,
   y: number,
@@ -7,5 +7,3 @@ function blend(
 ): readonly [number, number, number] {
   return [a[0] + x * weight, a[1] + y * weight, a[2] + z * weight];
 }
-
-export { blend as blendHumanShapeDeltas };

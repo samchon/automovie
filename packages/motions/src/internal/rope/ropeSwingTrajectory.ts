@@ -3,7 +3,7 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
-import type { ITrajectory as IRopeSwingTrajectoryTrajectory } from "./rope-swing-trajectory/ITrajectory";
+import type { ITrajectory } from "./rope-swing-trajectory/ITrajectory";
 
 /**
  * Prepare the small-angle pendulum already used by the staged rope swing. The
@@ -16,7 +16,7 @@ export function ropeSwingTrajectory(
   anchor: IAutoMovieVector3,
   direction: IAutoMovieVector3,
   start: IAutoMovieVector3,
-): IRopeSwingTrajectoryTrajectory {
+): ITrajectory {
   const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
     start,
     anchor,

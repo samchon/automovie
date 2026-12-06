@@ -1,5 +1,6 @@
 import { fastenAffordance } from "../prepare-human-fasten-geometry/fastenAffordance";
 
+/** Refuse a button the turning hand has no staged faces to grip. */
 export function buttonAffordance(value: unknown, reason: string): never {
   return fastenAffordance(
     "fastener.button",

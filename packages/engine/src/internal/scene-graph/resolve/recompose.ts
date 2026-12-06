@@ -1,7 +1,8 @@
 import { IAutoMovieTransform } from "@automovie/interface";
-import { AutoMovieEngineMatrix4 } from "../../../math/AutoMovieEngineMatrix4";
 import { readLocal } from "./readLocal";
 import { readWorld } from "./readWorld";
+import { compose } from "../../matrix/matrix4";
+import { multiply } from "../../matrix/matrix4";
 
 /**
  * Rebuild descendants after an ancestor's world matrix changes.
@@ -19,12 +20,12 @@ export function recompose(
   const parentWorld: number[] = readWorld(world, id, "recompose parent");
   for (const child of childrenById.get(id) ?? []) {
     const t: IAutoMovieTransform = readLocal(localById, child);
-    const local: number[] = AutoMovieEngineMatrix4.compose(
+    const local: number[] = compose(
       t.translation,
       t.rotation,
       t.scale,
     );
-    world.set(child, AutoMovieEngineMatrix4.multiply(parentWorld, local));
+    world.set(child, multiply(parentWorld, local));
     recompose(child, world, localById, childrenById);
   }
 }

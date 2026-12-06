@@ -13,7 +13,7 @@ import type {
  * twist, degrees.
  */
 export function prepareClampHumanArmJoint(
-  setup: IAutoMovieMotionHumanArmGeometry.ISetup,
+  setup: Pick<IAutoMovieMotionHumanArmGeometry.ISetup, "clamp">,
   bone: AutoMovieHumanoidBone,
 ): (of: readonly [number, number, number]) => [number, number, number] {
   return (

@@ -28,7 +28,8 @@ export function prepareHumanPostureShort(
   knee: number,
   step?: number,
 ) => (hip: IAutoMovieVector3, ankle: IAutoMovieVector3) => number {
-  const solve = prepareSolveHumanPostureReach(body);
+  const solve: ReturnType<typeof prepareSolveHumanPostureReach> =
+    prepareSolveHumanPostureReach(body);
   return (knee: number, step?: number) =>
     prepareDropHumanPostureReach(solve(knee, step));
 }

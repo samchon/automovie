@@ -7,14 +7,15 @@ import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal"
  * a model is typed by the union of every variant's. The variant that is
  * selected declares its own alternatives; this returns the alternative the
  * value names, typed by them.
- * Parameter archetype: The producer's name.
- * Parameter axis: The parameter's name.
- * Parameter value: The saved value, or undefined when none was given.
- * Parameter alternatives: The variant's own alternatives; none for a variant that
- * has none.
- * Returns: The matching alternative, or undefined when no value was given.
- * When a value is given that is not one of
- * the alternatives.
+ *
+ * @param archetype The producer's name.
+ * @param axis The parameter's name.
+ * @param value The saved value, or undefined when none was given.
+ * @param alternatives The variant's own alternatives; none for a variant that
+ *   has none.
+ * @returns The matching alternative, or undefined when no value was given.
+ * @throws {AutoMovieArchetypeRefusal} When a value is given that is not one of
+ *   the alternatives.
  */
 export function admitVariantOption<Value extends string, Narrow extends Value>(
   archetype: string,

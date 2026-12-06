@@ -16,16 +16,17 @@ import type { IAutoMovieArchetypeRecord } from "../../core/IAutoMovieArchetypeRe
 
 /**
  * Replace posed parts and, when supplied, every declared contact's frame.
- * Parameter rest: The producer's original contact identities, semantics and rest
- * mass data.
- * Parameter parts: Independently posed model parts.
- * Parameter frames: Complete contact-frame bindings, or absent to preserve rest
- * contacts without a material owner. A material site follows its posed part.
- * Parameter reshape: The producer's record at a changed shape and the convex
- * cells it generates, replacing the rest cells of the same part ids; absent for
- * a pose that only moves parts.
- * Returns: New props retaining the producer's closed contact id vocabulary.
- * For incomplete or unknown contact-frame bindings.
+ *
+ * @param rest The producer's original contact identities, semantics and rest
+ *   mass data.
+ * @param parts Independently posed model parts.
+ * @param frames Complete contact-frame bindings, or absent to preserve rest
+ *   contacts without a material owner. A material site follows its posed part.
+ * @param reshape The producer's record at a changed shape and the convex cells
+ *   it generates, replacing the rest cells of the same part ids; absent for a
+ *   pose that only moves parts.
+ * @returns New props retaining the producer's closed contact id vocabulary.
+ * @throws {RangeError} For incomplete or unknown contact-frame bindings.
  */
 export function reposeArchetype<
   Id extends string,

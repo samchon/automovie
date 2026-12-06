@@ -1,5 +1,5 @@
-import { archetypeExtent } from "../../../../../test/src/support/archetypes/archetypeExtent";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { archetypeExtent } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeExtent";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { createLighterArchetype } from "./createLighterArchetype";
 
 describe("createLighterArchetype", (): void => {
@@ -7,7 +7,7 @@ describe("createLighterArchetype", (): void => {
     for (const [model, height, width] of [
       ["J26", 0.082, 0.025],
       ["J25", 0.062, 0.022],
-    ] as const) {
+    ] satisfies ["J26" | "J25", number, number][]) {
       const lighter = createLighterArchetype({ model });
       const y = archetypeExtent(lighter, "y");
       assert.ok(Math.abs(y.low) <= 1e-12 && Math.abs(y.high - height) <= 1e-12, `${model} height`);

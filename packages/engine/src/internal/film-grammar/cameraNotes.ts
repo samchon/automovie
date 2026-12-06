@@ -5,13 +5,15 @@ import {
   type IAutoMovieResolvedCamera,
 } from "@automovie/interface";
 
-import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 import { prepareResolveCameraAt } from "../camera-moves/prepareResolveCameraAt";
-import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import type { ICameraNotesProps } from "./ICameraNotesProps";
 import type { IPerformer } from "./IPerformer";
 import { inFrame } from "./inFrame";
 import { prepareWorldRootAt } from "./prepareWorldRootAt";
+import { roundToThousandths } from "../scalar-arithmetic/scalarArithmetic";
+import { subtract } from "../vectors/vector3";
+import { length } from "../vectors/vector3";
+import { dot } from "../vectors/vector3";
 
 /**
  * The framing and silhouette notes, from one table of cameras and roots.
@@ -41,7 +43,7 @@ export function cameraNotes(props: ICameraNotesProps): IAutoMovieReviewNote[] {
       notes.push({
         beat: props.beat,
         tier: "visual",
-        issue: `subject "${actor.name}" leaves the camera frame at t=${AutoMovieEngineMath.roundToThousandths(props.times[off]!)}s (drifts off-screen or behind the camera)`,
+        issue: `subject "${actor.name}" leaves the camera frame at t=${roundToThousandths(props.times[off]!)}s (drifts off-screen or behind the camera)`,
         suggestion: `keep "${actor.name}" in shot, widen or re-aim camera "${camera.id}", or restage the action within the frame`,
       });
   });
@@ -51,22 +53,22 @@ export function cameraNotes(props: ICameraNotesProps): IAutoMovieReviewNote[] {
       const merge: number = props.times.findIndex(
         (_time: number, t: number): boolean => {
           const lens: IAutoMovieVector3 = cameras[t]!.position;
-          const va: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+          const va: IAutoMovieVector3 = subtract(
             roots[i]![t]!,
             lens,
           );
-          const vb: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+          const vb: IAutoMovieVector3 = subtract(
             roots[j]![t]!,
             lens,
           );
-          const da: number = AutoMovieEngineVector3.length(va);
-          const db: number = AutoMovieEngineVector3.length(vb);
+          const da: number = length(va);
+          const db: number = length(vb);
           // Too close to the lens is the framing metric's concern and makes
           // the angular radius degenerate; do not report it twice.
           if (Math.min(da, db) < camera.near) return false;
           const cos: number = Math.min(
             1,
-            Math.max(-1, AutoMovieEngineVector3.dot(va, vb) / (da * db)),
+            Math.max(-1, dot(va, vb) / (da * db)),
           );
           return (
             Math.acos(cos) <
@@ -81,7 +83,7 @@ export function cameraNotes(props: ICameraNotesProps): IAutoMovieReviewNote[] {
       notes.push({
         beat: props.beat,
         tier: "visual",
-        issue: `subjects "${a}" and "${b}" merge in silhouette at t=${AutoMovieEngineMath.roundToThousandths(props.times[merge]!)}s (they overlap into one blob from this camera)`,
+        issue: `subjects "${a}" and "${b}" merge in silhouette at t=${roundToThousandths(props.times[merge]!)}s (they overlap into one blob from this camera)`,
         suggestion: `separate "${a}" and "${b}" on screen, stagger their depth, re-block, or move the camera off the line that stacks them`,
       });
     }

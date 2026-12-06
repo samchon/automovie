@@ -3,7 +3,7 @@ import type {
   IAutoMovieTransform,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import type { IArticulatedRigBinding } from "./IArticulatedRigBinding";
 import { prepareArticulatedRigBinding } from "./prepareArticulatedRigBinding";
 
@@ -71,6 +71,50 @@ describe("prepareArticulatedRigBinding", () => {
       binding.sheet,
       Array.from({ length: count }, (_, at: number): number => count - 1 - at),
     );
+  });
+  test("refuses names before rests and roots before parents", () => {
+    const scaled: IAutoMovieTransform = { ...REST, scale: { x: 2, y: 1, z: 1 } };
+    const cases: readonly [IAutoMovieArticulatedRig.IBone<string>[], RegExp][] =
+      [
+        [[], /needs bones/],
+        [
+          [row("base", null), { ...row("base", "base"), rest: scaled }],
+          /names must be unique/,
+        ],
+        [
+          [{ ...row("base", null), rest: scaled }, row("base", "base")],
+          /unit scale/,
+        ],
+        [
+          [row("base", null), row("tip", null), row("stray", "missing")],
+          /needs one root/,
+        ],
+        [
+          [row("base", null), row("tip", "missing")],
+          /Missing articulated parent missing/,
+        ],
+        [[row("base", null), row("tip", "tip")], /connected and acyclic/],
+      ];
+    for (const [bones, error] of cases)
+      assert.throws(
+        (): unknown => prepareArticulatedRigBinding({ id: "rig", bones }),
+        error,
+      );
+  });
+
+  test("binds the admitted revision, not later edits of the authored rig", () => {
+    const bones: IAutoMovieArticulatedRig.IBone<string>[] = [
+      row("base", null),
+      row("tip", "base"),
+    ];
+    const binding: IArticulatedRigBinding<string> =
+      prepareArticulatedRigBinding({ id: "rig", bones });
+    bones[1] = row("renamed", "base");
+    bones.push(row("extra", "base"));
+    assert.deepEqual(binding.bones, ["base", "tip"]);
+    assert.equal(binding.places.get("tip"), 1);
+    assert.equal(binding.places.get("renamed"), undefined);
+    assert.equal(binding.ordered.length, 2);
   });
 });
 

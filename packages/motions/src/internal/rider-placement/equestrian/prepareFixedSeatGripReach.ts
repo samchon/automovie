@@ -3,9 +3,9 @@ import type { AutoMovieHumanoidBone, IAutoMovieAffordance, IAutoMovieBone, IAuto
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import type { CurrentSeat } from "./prepareFixedSeatGripReach-operations/CurrentSeat";
 import type { OptionalCheck } from "./prepareFixedSeatGripReach-operations/OptionalCheck";
-import { X } from "./prepareFixedSeatGripReach-operations/X";
-import { Z } from "./prepareFixedSeatGripReach-operations/Z";
-import { RAD } from "./prepareFixedSeatGripReach-operations/RAD";
+import { LEFT } from "../../reference-frames/LEFT";
+import { FORWARD } from "../../reference-frames/FORWARD";
+import { RADIANS } from "../../angle-units/RADIANS";
 import { angle } from "./prepareFixedSeatGripReach-operations/angle";
 import { restTurn } from "./prepareFixedSeatGripReach-operations/restTurn";
 import { trunkTurn } from "./prepareFixedSeatGripReach-operations/trunkTurn";
@@ -137,12 +137,12 @@ export function prepareFixedSeatGripReach(
     ),
   };
   const leftYaw: IAutoMovieVector3 = {
-    x: Math.cos(posture.yaw * RAD),
+    x: Math.cos(posture.yaw * RADIANS),
     y: 0,
-    z: -Math.sin(posture.yaw * RAD),
+    z: -Math.sin(posture.yaw * RADIANS),
   };
   const turn: number =
-    Math.abs(posture.roll * RAD) +
+    Math.abs(posture.roll * RADIANS) +
     restTurn(hips) +
     trunkTurn(body, spine) +
     trunkTurn(body, chest);
@@ -155,10 +155,10 @@ export function prepareFixedSeatGripReach(
   ): (midpoint: IAutoMovieVector3, halfSplit: IAutoMovieVector3) => number {
     const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
       frame.rotation,
-      Z,
+      FORWARD,
     );
     const across: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-      AutoMovieEngineQuaternion.rotateVector(frame.rotation, X),
+      AutoMovieEngineQuaternion.rotateVector(frame.rotation, LEFT),
       -1,
     );
     const separation: number = angle(

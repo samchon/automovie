@@ -20,10 +20,11 @@ import type { IBuildingPlansPlan } from "./IBuildingPlansPlan";
  * separately identified building in a world-upright frame. Room anchors are
  * named `<level>/<room>` and openings `<level>/<opening>`, with their +Z
  * pointing from the first room toward the second or outdoors.
- * Parameter props: Floor plans or an exterior shell.
- * Returns: A reusable environment module.
- * Error for malformed plans, unresolved openings or non-upright
- * placements.
+ *
+ * @param props Floor plans or an exterior shell.
+ * @returns A reusable environment module.
+ * @throws {Error} For malformed plans, unresolved openings or non-upright
+ *   placements.
  */
 export function createBuilding(
   props: AutoMovieArchetypeEnvironment.IBuildingProps,

@@ -5,9 +5,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { archetypeBoxCorners } from "../../../../../test/src/support/archetypes/archetypeBoxCorners";
-import { vclose } from "../../../../../test/src/support/numeric/vclose";
-import { assert, test } from "../../../../../test/src/support/unit";
+import { archetypeBoxCorners } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeBoxCorners";
+import { vclose } from "../../../../../tooling/test-runner/src/support/numeric/vclose";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import type { AutoMovieArchetypeConvexCell } from "../../core/AutoMovieArchetypeConvexCell";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeMass } from "../../core/AutoMovieArchetypeMass";
@@ -16,7 +16,7 @@ import { aboutMassArchetype } from "./aboutMassArchetype";
 import { ofMassArchetype } from "./ofMassArchetype";
 
 const ORIGIN: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-const COMPONENTS = ["xx", "yy", "zz", "xy", "xz", "yz"] as const;
+const COMPONENTS: (keyof AutoMovieArchetypeMass.IInertia)[] = ["xx", "yy", "zz", "xy", "xz", "yz"];
 
 test("centres a box and gives its textbook principal moments", (): void => {
   // m (b^2 + c^2) / 12 for 12 kg over 0.2 by 0.4 by 0.6 m.
@@ -53,13 +53,13 @@ test("builds the centre and tensor from unrounded shares in either part order", 
     [ORIGIN, ORIGIN, { xx: 1 / 3, yy: 1 / 3, zz: 1 / 3, xy: 0, xz: 0, yz: 0 }],
     [{ x: length, y: 0, z: 0 }, { x: 1, y: 0, z: 0 }, { xx: 1 / 3, yy: 4 / 3, zz: 4 / 3, xy: 0, xz: 0, yz: 0 }],
     [{ x: length, y: length, z: length }, { x: 1, y: 1, z: 1 }, { xx: 7 / 3, yy: 7 / 3, zz: 7 / 3, xy: -1, xz: -1, yz: -1 }],
-  ] as const)
+  ] satisfies [IAutoMovieVector3, IAutoMovieVector3, AutoMovieArchetypeMass.IInertia][])
     for (const mass of [2 ** -600, 1])
       for (const reverse of [false, true]) {
         const pair = cubes(1, length, offset, reverse);
         const made = ofMassArchetype(pair, mass, {}, { a: 2 ** 600, b: 1 });
         tensor(made, mass, expected);
-        for (const axis of ["x", "y", "z"] as const)
+        for (const axis of ["x", "y", "z"] satisfies (keyof IAutoMovieVector3)[])
           assert.ok(Math.abs(made.centerOfMass[axis] / 2 ** -300 - centre[axis]) <= 1e-12);
       }
 });
@@ -87,7 +87,7 @@ test("refuses an inexact subnormal implicit weight and keeps exact ones", (): vo
   for (const [factor, relative] of [
     [1, 1],
     [2, 0.5],
-  ] as const) {
+  ] satisfies [number, number][]) {
     const made = ofMassArchetype(distant(factor), 1, { b: relative });
     assert.ok(Math.abs(made.centerOfMass.x / 2 ** -51 - 1) <= 1e-12);
     assert.ok(Math.abs(made.inertia.yy / 2 ** 972 - 1) <= 1e-12);
@@ -185,7 +185,7 @@ test("centres the body on the masses its densities and shares allocate", (): voi
     [{}, {}, 4 / 3],
     [{ slab: 0.5 }, {}, 1],
     [{}, { block: 3, slab: 1 }, 0.5],
-  ] as const)
+  ] satisfies [Record<string, number>, Record<string, number>, number][])
     near(ofMassArchetype([block, slab], 3, densities, shares).centerOfMass, { x, y: 0.5, z: 0 });
 });
 

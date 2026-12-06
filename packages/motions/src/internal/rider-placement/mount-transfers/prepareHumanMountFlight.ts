@@ -13,15 +13,16 @@ import type {
 import { STAND_TOE_OUT } from "../../foot-support/STAND_TOE_OUT";
 import { WALK_LIFT } from "../../locomotion/WALK_LIFT";
 import { humanFrameTurn } from "../../reference-frames/humanFrameTurn";
-import {
-  HUMAN_MOUNT_SWING_REACH,
-  type IHumanMountFoot,
-  prepareHumanMountLeg,
-  prepareHumanMountFlightTravel,
-} from "./HumanMount";
-import type { IHumanMountFlightProps, IHumanMountFlightFlown } from "./HumanMountFlight";
-import { type IHumanMountOnFrameFrame } from "./HumanMountOnFrame";
-import { type IHumanMountPushRoll, prepareHumanMountPushPole } from "./HumanMountPush";
+import { HUMAN_MOUNT_SWING_REACH } from "./HUMAN_MOUNT_SWING_REACH";
+import type { IHumanMountFoot } from "./IHumanMountFoot";
+import { prepareHumanMountLeg } from "./prepareHumanMountLeg";
+import { prepareHumanMountFlightTravel } from "./prepareHumanMountFlightTravel";
+import type { IHumanMountFlightProps } from "./IHumanMountFlightProps";
+import type { IHumanMountFlightFlown } from "./IHumanMountFlightFlown";
+import type { IHumanMountOnFrameFrame } from "./IHumanMountOnFrameFrame";
+import type { IHumanMountPushRoll } from "./IHumanMountPushRoll";
+import { prepareHumanMountPushPole } from "./prepareHumanMountPushPole";
+import { FORWARD } from "../../reference-frames/FORWARD";
 
 /**
  * The flight's reader of each leg.
@@ -88,7 +89,7 @@ export function prepareHumanMountFlight(
       const pelvis: IHumanMountOnFrameFrame = props.frameAt(t);
       const facing: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
         humanFrameTurn(pelvis.yaw),
-        { x: 0, y: 0, z: 1 },
+        FORWARD,
       );
       const hip: IAutoMovieVector3 = hips(pelvis)[side];
       const trajectory = fly(Math.min(1, Math.max(0, share)));

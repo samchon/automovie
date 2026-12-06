@@ -1,9 +1,9 @@
 import { orderedMinimum } from "../numeric-search/orderedMinimum";
 import { HINGED_SWIVEL_GOLDEN } from "../kinematics/hinged-swivel/HINGED_SWIVEL_GOLDEN";
 import { HINGED_SWIVEL_SWEEP_STEP } from "../kinematics/hinged-swivel/HINGED_SWIVEL_SWEEP_STEP";
-import { isHingedSwivelLegal } from "../kinematics/hinged-swivel/isHingedSwivelLegal";
-import { readExactHingedSwivelDeviation } from "../kinematics/hinged-swivel/readExactHingedSwivelDeviation";
 import type { IHingedSwivelScore } from "../kinematics/hinged-swivel/IHingedSwivelScore";
+import { SWIVEL_REFINE_LIMIT } from "./SWIVEL_REFINE_LIMIT";
+import { swivelProposal } from "./swivelProposal";
 
 /**
  * Prepare the refinement of one swivel bracket, `half` either way of `angle` (one step unless a
@@ -40,32 +40,10 @@ export function prepareRefineHingedSwivel<T extends IHingedSwivelScore>(
     orderedMinimum<T>({
       probe,
       better,
-      value: proposal,
+      value: swivelProposal,
       low: angle - half,
       high: angle + half,
       tolerance: width / 4,
-      limit: LIMIT,
+      limit: SWIVEL_REFINE_LIMIT,
     });
 }
-
-/**
- * The value a parabola is fitted through at a candidate.
- */
-function proposal(candidate: IHingedSwivelScore): number {
-  return isHingedSwivelLegal(candidate)
-    ? readExactHingedSwivelDeviation(candidate)
-    : ILLEGAL + candidate.overshoot;
-}
-
-/**
- * Where an illegal candidate's proposal value starts: above any deviation, so
- * a parabola through legal candidates never prefers an illegal one.
- */
-const ILLEGAL: number = 1e9;
-
-/**
- * The most probes of one refinement: Brent takes at most about twice golden
- * section's probes to the same width, and golden section's own count for the
- * deepest tolerance a near fit asks is far below this.
- */
-const LIMIT: number = 200;

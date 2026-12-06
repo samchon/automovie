@@ -1,4 +1,5 @@
-/** Plans fixed-step runs and their snapshot cadence. */
+
+import { physicalStepPlannerPlan } from "../internal/step-planner/physicalStepPlannerPlan";/** Plans fixed-step runs and their snapshot cadence. */
 export namespace AutoMovieEnginePhysicalStepPlanner {
   /**
    * Plan the steps a dynamic run performs and the steps it snapshots.
@@ -11,24 +12,20 @@ export namespace AutoMovieEnginePhysicalStepPlanner {
    * @param start Completed steps the run resumes after; 0 for a fresh run.
    * @param count The film's fixed steps, its duration times its rate.
    * @param every The admitted snapshot cadence in fixed steps.
+   * @param start Completed steps the run resumes after, a snapshot step of the
+   *   previous run; 0 for a fresh run.
+   * @param every The admitted snapshot cadence in fixed steps, a positive safe
+   *   integer (`IAutoMoviePhysicalSimulationInput.IInput.checkpointEvery`).
    * @returns The step count and the snapshot steps, increasing.
+   * @returns The number of steps the run performs and, in increasing order, the
+   *   steps after which it snapshots; none when `start` is `count`.
    */
   export function plan(
     start: number,
     count: number,
     every: number,
   ): IResult {
-    const snapshots: number[] = [];
-
-    // The cadence's first multiple after the resumed step, then one each
-    // cadence up to the film's last step.
-    for (
-      let step: number = (Math.floor(start / every) + 1) * every;
-      step <= count;
-      step += every
-    )
-      snapshots.push(step);
-    return { steps: count - start, snapshots };
+    return physicalStepPlannerPlan(start, count, every);
   }
 
   /** What one dynamic run steps and snapshots. */

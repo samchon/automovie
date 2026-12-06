@@ -27,6 +27,7 @@ import { captureRefusal } from "../../../../test/src/support/motions/captureRefu
 import { humanFixtureBody } from "../../../../test/src/features/internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../../../test/src/features/internal/motionActionContext";
 import { nclose } from "../../../../test/src/features/internal/nclose";
+import { ZERO } from "../internal/reference-frames/ZERO";
 
 /**
  * Check the prepared clocks and root motion of the neutral flight commands.
@@ -431,4 +432,3 @@ function world(position: IAutoMovieVector3): IAutoMovieMotionFrameTargetWorld {
   };
 }
 
-const ZERO: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };

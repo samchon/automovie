@@ -37,7 +37,7 @@ export function prepareRising(
     const across: number = v.x * v.x + v.z * v.z;
     if (across >= gap.reach * gap.reach) return null;
     const lift: number = v.y - Math.sqrt(gap.reach * gap.reach - across);
-    if (!(lift > 0)) return null;
+    if (lift <= 0) return null;
     if (lift + e > lever) return null;
     const degrees: number =
       ((Math.asin((lift + e) / lever) - laid) * 180) / Math.PI;

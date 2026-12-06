@@ -13,12 +13,12 @@ import type { IEquineExpressionPosePart } from "./IEquineExpressionPosePart";
 /**
  * Resolve the source's rest frames and the carrier of each part and contact
  * to their places.
- * Parameter animal: The source animal, whose parts and affordances every
+ * @param animal The source animal, whose parts and affordances every
  * sample keeps in order.
- * Parameter nodding: The ids of the parts that turn with the head.
- * Parameter noddingContacts: The ids of the contacts that turn with the neck.
- * Parameter rest: The source's own bone frames at rest.
- * Returns: The prepared source.
+ * @param nodding The ids of the parts that turn with the head.
+ * @param noddingContacts The ids of the contacts that turn with the neck.
+ * @param rest The source's own bone frames at rest.
+ * @returns The prepared source.
  */
 export function prepareEquineExpressionPose(
   animal: {

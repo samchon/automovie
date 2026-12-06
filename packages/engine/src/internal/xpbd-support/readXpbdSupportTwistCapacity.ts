@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
+import { dot as dotVector3 } from "../vectors/vector3/dot";
 
-import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 
 /** The loaded points' torsional moment capacity per unit friction. */
 export function readXpbdSupportTwistCapacity(
@@ -11,8 +11,8 @@ export function readXpbdSupportTwistCapacity(
   return levers.reduce(
     (sum: number, lever: IAutoMovieVector3, i: number): number =>
       sum +
-      (Math.abs(AutoMovieEngineVector3.dot(lever, tangents[0]!)) +
-        Math.abs(AutoMovieEngineVector3.dot(lever, tangents[1]!))) *
+      (Math.abs(dotVector3(lever, tangents[0]!)) +
+        Math.abs(dotVector3(lever, tangents[1]!))) *
         Math.max(0, normals[i] ?? 0),
     0,
   );

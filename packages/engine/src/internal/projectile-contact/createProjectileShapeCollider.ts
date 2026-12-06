@@ -1,20 +1,5 @@
-import type {
-  IAutoMoviePhysicalShape,
-  IAutoMovieProjectileFirstContact,
-  IAutoMovieProjectileFirstContactShapePose,
-  IAutoMovieProjectileFirstContactCertifiedShapePose,
-  IAutoMovieRigidTransform,
-  IAutoMovieProjectileState,
-  IAutoMovieResolveContactEvents,
-  IAutoMovieVector3,
-  IAutoMoviePhysicalShapeNearest,
-  IAutoMovieProjectileFirstContactContinuousPose,
-} from "@automovie/interface";
-
-import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
-import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import { AutoMovieEngineAir } from "../../physics/AutoMovieEngineAir";
-import { AutoMovieEnginePhysics } from "../../physics/AutoMovieEnginePhysics";
+import type { IAutoMoviePhysicalShape, IAutoMovieProjectileFirstContact, IAutoMovieProjectileFirstContactShapePose, IAutoMovieProjectileFirstContactCertifiedShapePose, IAutoMovieRigidTransform, IAutoMovieProjectileState, IAutoMovieResolveContactEvents, IAutoMovieVector3, IAutoMoviePhysicalShapeNearest } from "@automovie/interface";
+import type { AutoMovieEnginePhysics } from "../../physics/AutoMovieEnginePhysics";
 import { preparePhysicalShapePlacedQuery } from "../physical-shape/query/preparePhysicalShapePlacedQuery";
 import { admitProjectileShapePose } from "./admitProjectileShapePose";
 import type { IFixedRoundCollider } from "./IFixedRoundCollider";
@@ -23,6 +8,10 @@ import { prepareProjectilePlaneDeparture } from "./prepareProjectilePlaneDepartu
 import { prepareProjectileShapeDeparture } from "./prepareProjectileShapeDeparture";
 import { projectileFixedRound } from "./projectileFixedRound";
 import { readProjectileColliderDeparture } from "./readProjectileColliderDeparture";
+import { add } from "../vectors/vector3";
+import { prepareAirProjectile } from "../physical-air/prepareAirProjectile";
+import { rotateVector } from "../rotation/quaternion";
+import { shapeProjectileShapeColliderPose } from "./shapeProjectileShapeColliderPose";
 
 /**
  * An admitted convex collider placed by a fixed frame or by a reading on the
@@ -56,13 +45,13 @@ export function createProjectileShapeCollider(
    * positive-radius sphere on a drag-free flight. The proof only reaches an
    * observed positive clearance for this pair. An opaque reader, or missing
    * continuous bounds, preserves initial contact.
-   * Parameter id: The collider's id.
-   * Parameter shape: The shape, in its parent's frame.
-   * Parameter pose: A fixed parent pose, an opaque pose reader or a continuously
+   * @param id The collider's id.
+   * @param shape The shape, in its parent's frame.
+   * @param pose A fixed parent pose, an opaque pose reader or a continuously
    * bounded pose path in launch seconds.
-   * Returns: The collider.
+   * @returns The collider.
    */
-  const source: IAutoMovieProjectileFirstContactShapePose = shapePose(pose);
+  const source: IAutoMovieProjectileFirstContactShapePose = shapeProjectileShapeColliderPose(pose);
   const motion:
     | IAutoMovieProjectileFirstContactCertifiedShapePose
     | undefined = source.type === "certified" ? source : undefined;
@@ -116,7 +105,7 @@ export function createProjectileShapeCollider(
             departure: readProjectileColliderDeparture((projectile, options) => {
               if (options.departing !== id) return (): undefined => undefined;
               const at: (t: number) => IAutoMovieProjectileState =
-                AutoMovieEngineAir.prepareProjectile(projectile);
+                prepareAirProjectile(projectile);
               return (
                 contact: IAutoMovieResolveContactEvents.IInitialContact,
               ): IAutoMovieResolveContactEvents.IDeparture | undefined => {
@@ -124,9 +113,9 @@ export function createProjectileShapeCollider(
                 const end: IAutoMovieVector3 =
                   options.tail === undefined || state.rotation === undefined
                     ? state.position
-                    : AutoMovieEngineVector3.add(
+                    : add(
                         state.position,
-                        AutoMovieEngineQuaternion.rotateVector(
+                        rotateVector(
                           state.rotation,
                           options.tail,
                         ),
@@ -174,31 +163,4 @@ export function createProjectileShapeCollider(
     });
   }
   return collider;
-}
-
-/**
- * Admit the earlier untagged spellings once at the boundary; the tagged modes
- * pass through. An untagged reader function is the opaque sampled mode, as on
- * master. An untagged continuous pose is recognized by its `at` reader rather
- * than by a `bound` member, so a fixed pose that carries an unrelated
- * `bound: undefined` stays static.
- */
-function shapePose(
-  input: IAutoMovieProjectileFirstContact.IShapePoseInput,
-): IAutoMovieProjectileFirstContactShapePose {
-  if ("type" in input) return input;
-  if (typeof input === "function") return { type: "sampled", at: input };
-  if ("at" in input) {
-    const source: IAutoMovieProjectileFirstContactContinuousPose = input;
-    return {
-      type: "certified",
-      at: (t: number): IAutoMovieRigidTransform => source.at(t),
-      bound: (
-        start: number,
-        end: number,
-      ): IAutoMovieProjectileFirstContact.IMotionBound | undefined =>
-        source.bound(start, end),
-    };
-  }
-  return { type: "static", pose: input };
 }

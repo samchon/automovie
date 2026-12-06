@@ -3,7 +3,7 @@ import type {
   IAutoMovieReactionTimeDistribution,
 } from "@automovie/interface";
 import {
-  quantity as humanSkillQuantity,
+  quantity,
 } from "../../striking-timing/human-skill/quantity";
 
 /**
@@ -15,8 +15,8 @@ export function humanWeaponDefenceLaw(
   skill: IAutoMovieMotionHumanSkill,
 ): IAutoMovieReactionTimeDistribution {
   return {
-    mu: humanSkillQuantity(skill, "reaction", 0.335, 0.29),
-    sigma: humanSkillQuantity(skill, "reaction", 0.06, 0.04),
-    tau: humanSkillQuantity(skill, "reaction", 0.04, 0.02),
+    mu: quantity(skill, "reaction", 0.335, 0.29),
+    sigma: quantity(skill, "reaction", 0.06, 0.04),
+    tau: quantity(skill, "reaction", 0.04, 0.02),
   };
 }

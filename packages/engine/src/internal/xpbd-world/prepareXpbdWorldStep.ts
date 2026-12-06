@@ -1,10 +1,7 @@
-import type { IAutoMovieVector3 } from "@automovie/interface";
-
-import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import type { AutoMovieEngineXpbdBody } from "../../physics/AutoMovieEngineXpbdBody";
 import type { AutoMovieEngineXpbdCollider } from "../../physics/AutoMovieEngineXpbdCollider";
-import { AutoMovieEngineXpbdIntegration } from "../../physics/AutoMovieEngineXpbdIntegration";
 import type { AutoMovieEngineXpbdWorld } from "../../physics/AutoMovieEngineXpbdWorld";
+import { length } from "../vectors/vector3/length";
 import { prepareRespondXpbdArticulation } from "../xpbd-articulation/prepareRespondXpbdArticulation";
 import { prepareXpbdJointMotors } from "../xpbd-joint/prepareXpbdJointMotors";
 import { groupXpbdContactManifolds } from "../xpbd-contact/groupXpbdContactManifolds";
@@ -12,24 +9,11 @@ import { prepareDetectXpbdContacts } from "../xpbd-contact/prepareDetectXpbdCont
 import { prepareXpbdFramePairs } from "../xpbd-contact/prepareXpbdFramePairs";
 import { prepareSolveXpbdContactPositions } from "../xpbd-contact/prepareSolveXpbdContactPositions";
 import { prepareSolveXpbdContactVelocities } from "../xpbd-contact/prepareSolveXpbdContactVelocities";
+import { prepareDeriveXpbdVelocity } from "../xpbd-dynamics/prepareDeriveXpbdVelocity";
+import { preparePredictXpbdBody } from "../xpbd-dynamics/preparePredictXpbdBody";
 import type { IXpbdJointTopology } from "./IXpbdJointTopology";
-
-interface IXpbdWorldStep {
-  readonly timestep: number;
-  readonly gravity: IAutoMovieVector3;
-  readonly allowedError: number;
-  readonly contactFrequency: number;
-  /** Substeps one broad-phase collection is widened to cover. */
-  readonly substeps: number;
-  readonly bodies: readonly AutoMovieEngineXpbdBody[];
-  readonly colliders: readonly AutoMovieEngineXpbdCollider[];
-  readonly filter: AutoMovieEngineXpbdWorld.Filter;
-  readonly topology: () => IXpbdJointTopology;
-  readonly readContacts: () => readonly AutoMovieEngineXpbdWorld.IContact[];
-  readonly writeContacts: (
-    contacts: AutoMovieEngineXpbdWorld.IContact[],
-  ) => void;
-}
+import type { IXpbdWorldStep } from "./IXpbdWorldStep";
+import type { XpbdWorldStepBounds } from "./XpbdWorldStepBounds";
 
 /**
  * Bind the contact, integration and joint kernels of one world substep.
@@ -38,16 +22,25 @@ interface IXpbdWorldStep {
  * stays inside its widened bounds (`prepareXpbdFramePairs`); each substep
  * tests only the collected pairs, which are exactly the pairs a sweep of
  * that substep finds.
+ *
+ * Once every body stands at its predicted pose, each collider's bounds are
+ * read once into a table by creation index, which the `predicted` callback,
+ * the pair collection and detection share. A body the callback makes
+ * dynamic, such as a settled body it wakes and returns to its held pose,
+ * has its colliders' rows read again before detection, as box2d moves only
+ * the proxy of a body whose transform changed (`b2BroadPhase_MoveProxy`,
+ * `src/broad_phase.c:77`, box2d 4f5245d, MIT). Without a callback and without
+ * a dynamic body nothing is read.
  */
 export function prepareXpbdWorldStep(
   world: IXpbdWorldStep,
-): (predicted?: () => void) => void {
+): (predicted?: (boxes: readonly XpbdWorldStepBounds[]) => void) => void {
   const h: number = world.timestep;
   const derive: (body: AutoMovieEngineXpbdBody) => void =
-    AutoMovieEngineXpbdIntegration.prepareDerive(h);
+    prepareDeriveXpbdVelocity(h);
   const predict: (body: AutoMovieEngineXpbdBody) => void =
-    AutoMovieEngineXpbdIntegration.preparePredict(world.gravity, h, derive);
-  const detect: () => AutoMovieEngineXpbdWorld.IContact[] =
+    preparePredictXpbdBody(world.gravity, h, derive);
+  const detect: (boxes: readonly XpbdWorldStepBounds[]) => AutoMovieEngineXpbdWorld.IContact[] =
     prepareDetectXpbdContacts(
       world.filter,
       world.allowedError,
@@ -62,27 +55,42 @@ export function prepareXpbdWorldStep(
   const contactVelocities: ReturnType<typeof prepareSolveXpbdContactVelocities> =
     prepareSolveXpbdContactVelocities(
       h,
-      AutoMovieEngineVector3.length(world.gravity),
+      length(world.gravity),
     );
   const acceleration: number = h ** 4;
   const respond = prepareRespondXpbdArticulation();
   const motors = prepareXpbdJointMotors(h);
+  const read = (): XpbdWorldStepBounds[] =>
+    world.colliders.map(
+      (collider: AutoMovieEngineXpbdCollider): XpbdWorldStepBounds => collider.bounds(),
+    );
+  const anyDynamic = (): boolean =>
+    world.bodies.some((body: AutoMovieEngineXpbdBody): boolean => body.dynamic);
   return (predicted) => {
     for (const body of world.bodies) {
       predict(body);
       if (body.dynamic) body.freezeInverseInertia();
     }
-    predicted?.();
-    if (
-      !world.bodies.some(
-        (body: AutoMovieEngineXpbdBody): boolean => body.dynamic,
-      )
-    ) {
+    let boxes: XpbdWorldStepBounds[] | undefined;
+    if (predicted !== undefined) {
+      boxes = read();
+      const resting: AutoMovieEngineXpbdBody[] = world.bodies.filter(
+        (body: AutoMovieEngineXpbdBody): boolean => !body.dynamic,
+      );
+      predicted(boxes);
+      const woken: Set<AutoMovieEngineXpbdBody> = new Set(
+        resting.filter((body: AutoMovieEngineXpbdBody): boolean => body.dynamic),
+      );
+      if (woken.size !== 0)
+        for (const [index, collider] of world.colliders.entries())
+          if (woken.has(collider.body)) boxes[index] = collider.bounds();
+    }
+    if (!anyDynamic()) {
       world.writeContacts([]);
       for (const body of world.bodies) body.rootTask = undefined;
       return;
     }
-    world.writeContacts(detect());
+    world.writeContacts(detect(boxes ?? read()));
     const dynamic: AutoMovieEngineXpbdBody[] = world.bodies.filter(
       (body: AutoMovieEngineXpbdBody): boolean => body.dynamic,
     );

@@ -1,6 +1,7 @@
 import type { IAutoMovieMotionStride } from "@automovie/interface";
 import { AutoMovieEngineKeyframeSearch } from "../../math/AutoMovieEngineKeyframeSearch";
-import { AutoMovieEngineMotionSampling } from "../../motion/AutoMovieEngineMotionSampling";
+import type { AutoMovieEngineMotionSampling } from "../../motion/AutoMovieEngineMotionSampling";
+import { prepareMinimumJerk } from "../keyframes/motion-sampling/prepareMinimumJerk";
 
 import type { IFrame } from "./IFrame";
 
@@ -13,7 +14,7 @@ export function prepareSample(
   stances: readonly IAutoMovieMotionStride.IStance[],
 ): (t: number) => IAutoMovieMotionStride.IFoot {
   const jerk: AutoMovieEngineMotionSampling.IMinimumJerk =
-    AutoMovieEngineMotionSampling.prepareMinimumJerk();
+    prepareMinimumJerk();
   const { lift }: IFrame = props;
   const feet = stances.map((stance, index) => {
     const next = stances[index + 1];

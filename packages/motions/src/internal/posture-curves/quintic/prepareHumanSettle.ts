@@ -1,25 +1,17 @@
-import {
-  AutoMovieEngineKeyframeSearch,
-  AutoMovieEngineQuaternion,
-} from "@automovie/engine";
-import type {
-  IAutoMovieMotionFrameTarget,
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieQuaternion,
-  IAutoMovieRigidTransform,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
+import type { IAutoMovieMotionFrameTarget, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanPosture, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
 
 import { prepareHumanFrame } from "../../reference-frames/prepareHumanFrame";
 import type { IHumanMinimumJerkSplineDerivatives } from "../IHumanMinimumJerkSplineDerivatives";
 import { humanMinimumJerkSplineDerivatives } from "../humanMinimumJerkSplineDerivatives";
-import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
-import { humanPostureHeadingAngles } from "../../body-kinematics/humanPostureHeadingAngles";
 import { humanQuinticSegmentPrepare } from "./humanQuinticSegmentPrepare";
 import { prepareHumanQuinticSegmentPosition } from "./prepareHumanQuinticSegmentPosition";
 import { prepareMixHumanPosture } from "../../rider-placement/equestrian/prepareMixHumanPosture";
 import type { IHumanSettle } from "../../posture-settle/IHumanSettle";
+import type { IPrepareHumanSettleStop as IStop } from "./IPrepareHumanSettleStop";
+import type { IPrepareHumanSettlePiece as IPiece } from "./IPrepareHumanSettlePiece";
+import { prepareHumanSettleCoordinates as coordinates } from "./prepareHumanSettleCoordinates";
+import { prepareHumanSettleExpressed as prepareExpressed } from "./prepareHumanSettleExpressed";
 
 /**
  * A body settling from a moving posture into one held in a frame that may move.
@@ -117,55 +109,6 @@ export function prepareHumanSettle(
           fade * (leaving.root.z - left.z) +
           weight * (now.root.z - landed.z),
       },
-    };
-  };
-}
-
-/** A point the root passes and its second. */
-interface IStop {
-  time: number;
-  at: number[];
-}
-
-/** The root's curve from a second on, read from the second since it. */
-interface IPiece {
-  time: number;
-  along: (t: number) => number[];
-}
-
-/**
- * A point as the spline's coordinates.
- */
-function coordinates(point: IAutoMovieVector3): number[] {
-  return [point.x, point.y, point.z];
-}
-
-/**
- * Prepare a posture given in a frame, placed in the world: its root carried by
- * the frame, and its heading composed after the frame's rotation in the
- * posture's own yaw-pitch-roll convention (`humanPostureHeading`). Joints
- * and limb goals are body-relative and pass through unchanged.
- */
-function prepareExpressed(
-  posture: IAutoMovieMotionHumanPosture,
-): (frame: IAutoMovieRigidTransform) => IAutoMovieMotionHumanPosture {
-  const heading: IAutoMovieQuaternion = humanPostureHeading(posture);
-  const { root } = posture;
-  return (frame: IAutoMovieRigidTransform): IAutoMovieMotionHumanPosture => {
-    const turned: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      frame.rotation,
-      root,
-    );
-    return {
-      ...posture,
-      root: {
-        x: frame.position.x + turned.x,
-        y: frame.position.y + turned.y,
-        z: frame.position.z + turned.z,
-      },
-      ...humanPostureHeadingAngles(
-        AutoMovieEngineQuaternion.multiply(frame.rotation, heading),
-      ),
     };
   };
 }

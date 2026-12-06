@@ -1,17 +1,13 @@
 import type { IAutoMovieHeightRule } from "@automovie/interface";
 
-import type { prepareTerrainGrades } from "./prepareTerrainGrades";
-
-type ITerrainRouteSegment = ReturnType<
-  typeof prepareTerrainGrades
->["paths"][number]["segments"][number];
+import type { ITerrainGradeSegment } from "./ITerrainGradeSegment";
 
 /**
  * Bounds centerline slope using the derivative of each crossed cell's
  * quadratic along the segment.
  */
 export function measureTerrainRouteGrade(
-  segment: ITerrainRouteSegment,
+  segment: ITerrainGradeSegment,
   rule: IAutoMovieHeightRule,
   height: (x: number, z: number) => number,
 ): number {

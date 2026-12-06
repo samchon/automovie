@@ -34,9 +34,9 @@ export function intersectQuadrupedRootRange(
   floorMinimum: number,
 ): IQuadrupedRootRangeRange {
   const bound: IQuadrupedRootRangeBound = boundsQuadrupedRootRange(constraints, floorMinimum);
-  if (bound.maximum === -Infinity)
+  if (bound.maximum === -Infinity && bound.highest !== undefined)
     throw new RangeError(
-      `The ${bound.highest} horizontal goal exceeds its ${constraints[bound.highest!].reach.maximum} m folded reach`,
+      `The ${bound.highest} horizontal goal exceeds its ${constraints[bound.highest].reach.maximum} m folded reach`,
     );
   if (bound.minimum > bound.maximum)
     throw new RangeError(

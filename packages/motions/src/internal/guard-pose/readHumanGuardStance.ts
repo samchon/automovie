@@ -9,7 +9,12 @@ import { HUMAN_GUARD_LEVEL_TOLERANCE } from "./HUMAN_GUARD_LEVEL_TOLERANCE";
 
 /** Read the leading foot and stance alignment from the entry ankles. */
 export function readHumanGuardStance(
-  context: IAutoMovieMotionHumanActionContext,
+  context: {
+    entry: {
+      posture: Pick<IAutoMovieMotionHumanActionContext["entry"]["posture"], "yaw">;
+      feet: Record<AutoMovieHumanSide, Pick<IAutoMovieMotionHumanActionContext["entry"]["feet"]["left"], "ankle">>;
+    };
+  },
 ): IAutoMovieMotionHumanGuard.IStance {
   const heading: IAutoMovieVector3 = AutoMovieEngineVector3.fromHeading(context.entry.posture.yaw);
   const apart: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(

@@ -42,6 +42,7 @@ import { motionActionContext } from "../../../../test/src/features/internal/moti
 import { nclose } from "../../../../test/src/features/internal/nclose";
 import { qclose } from "../../../../test/src/features/internal/qclose";
 import { vclose } from "../../../../test/src/features/internal/vclose";
+import { ZERO } from "../internal/reference-frames/ZERO";
 
 /**
  * A standalone chin lift keeps the stance and hands off its open foot goals.
@@ -81,7 +82,6 @@ export async function test_motions_everyday_gesture_standalone_chin_lift(): Prom
   checkCollapsed(body);
 }
 
-const ZERO: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 const ORIGIN: number = 0.5;
 const PREFIX_CUT: number = 0.5;
 const EXTENSION: number = -15;

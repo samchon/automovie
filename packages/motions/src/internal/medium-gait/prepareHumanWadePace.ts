@@ -1,7 +1,8 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieMotionHumanBody, IAutoMovieResolvedBones, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieMotionHumanBody, IAutoMovieResolvedBones } from "@automovie/interface";
 
 import { prepareSum } from "../aquatic-motion/human-water/prepareSum";
+import { FORWARD } from "../reference-frames/FORWARD";
 import { WADE_DEPTH } from "./human-medium-walk-data/WADE_DEPTH";
 import { WADE_SHARE } from "./human-medium-walk-data/WADE_SHARE";
 
@@ -30,5 +31,3 @@ export function prepareHumanWadePace(
   );
   return (drag: number): number => (drag === 0 ? 1 : Math.min(1, WADE_SHARE * Math.sqrt(calibration / drag)));
 }
-
-const FORWARD: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };

@@ -220,3 +220,46 @@ describe("prepareResolveContactEvents mutual stops", () => {
     }
   });
 });
+
+describe("prepareResolveContactEvents body frames", () => {
+  test("composes a body once a grid second for every weapon and finds the same stops", () => {
+    // Two fists 0.25 m apart in depth run into the wall x >= 0 together.
+    const weapons: IWeapon[] = [0, 1].map(
+      (i: number): IWeapon => ({
+        id: `a${i}-fist`,
+        owner: `a${i}`,
+        radius: 0.1,
+        position: (t: number): IAutoMovieVector3 => ({ x: -1 + t, y: 0, z: 0.25 * i }),
+      }),
+    );
+    const owners: IBody[] = [wall("a0", -10, -1), wall("a1", -10, -1)];
+    const plain: IAutoMovieResolveContactEvents.IEvent[] = prepareResolveContactEvents({
+      weapons,
+      bodies: [...owners, wall("b", 0, 1)],
+      step: 0.05,
+    })(0, 2);
+    const seconds: number[] = [];
+    let direct: number = 0;
+    const framed: IBody = {
+      id: "b",
+      distance: (point: IAutoMovieVector3): number => {
+        ++direct;
+        return -point.x;
+      },
+      at: (t: number) => {
+        seconds.push(t);
+        return { distance: (point: IAutoMovieVector3): number => -point.x };
+      },
+    };
+    const events: IAutoMovieResolveContactEvents.IEvent[] = prepareResolveContactEvents({
+      weapons,
+      bodies: [...owners, framed],
+      step: 0.05,
+    })(0, 2);
+    assert.deepEqual(events, plain);
+    assert.ok(seconds.length > 0);
+    assert.equal(new Set(seconds).size, seconds.length);
+    // Off-grid reads (the opening read and the bracket) still ask the body.
+    assert.ok(direct > 0);
+  });
+});

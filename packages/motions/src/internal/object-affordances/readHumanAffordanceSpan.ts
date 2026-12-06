@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import type { ISpan } from "./read-human-affordance-span/ISpan";
 
 /** Read distance along a named affordance from its centre in metres. */
 export function readHumanAffordanceSpan(
@@ -36,10 +37,4 @@ export function readHumanAffordanceSpan(
       fix: "name a contact of the prop that has a length, or state the site as an offset",
     });
   return { read, found, distance: share * found.length };
-}
-
-interface ISpan {
-  read: IAutoMovieMotionHumanPropReader;
-  found: IAutoMovieAffordance;
-  distance: number;
 }

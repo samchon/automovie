@@ -26,10 +26,11 @@ import { readHandshakeOfferShape } from "./readHandshakeOfferShape";
  * floor points stand this gap plus both sternum offsets apart therefore meet
  * palm to palm at the fitted meeting point, both upper arms
  * in the offering shape.
- * Parameter a: One partner.
- * Parameter b: The other.
- * Parameter side: The shaking hand of both; `right` when absent.
- * Returns: Metres.
+ *
+ * @param a One partner.
+ * @param b The other.
+ * @param side The shaking hand of both; `right` when absent.
+ * @returns Metres.
  */
 export function readHandshakeGap(
   a: IAutoMovieMotionHumanBody,

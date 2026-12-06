@@ -10,15 +10,16 @@ import { SERVICE_CABINET_BANDS } from "./SERVICE_CABINET_BANDS";
 
 /**
  * Draw the measurements and place the cabinet on the floor.
- * Parameter kind: The fixed profile and model table to draw.
- * Parameter name: Display name before the optional model name.
- * Parameter color: The cabinet finish.
- * Parameter params: The scene identifier, possibly a model choice, and fixed
- * dimensions.
- * Parameter seed: The seed for the unresolved draws.
- * Returns: The cabinet's builder, mass and external dimensions.
- * When a model or dimension does not fit
- * the given profile.
+ *
+ * @param kind The fixed profile and model table to draw.
+ * @param name Display name before the optional model name.
+ * @param color The cabinet finish.
+ * @param params The scene identifier, possibly a model choice, and fixed
+ *   dimensions.
+ * @param seed The seed for the unresolved draws.
+ * @returns The cabinet's builder, mass and external dimensions.
+ * @throws {AutoMovieArchetypeRefusal} When a model or dimension does not fit
+ *   the given profile.
  */
 export function beginServiceCabinet<Id extends string>(
   kind: AutoMovieArchetypeMachine.Kind,

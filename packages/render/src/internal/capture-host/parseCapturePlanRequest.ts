@@ -6,8 +6,27 @@ import type {
   IAutoMovieCaptureSampling,
   IAutoMovieInspectionRequest,
 } from "@automovie/interface";
-import { AutoMovieRenderInspectionRequest } from "../../scene/AutoMovieRenderInspectionRequest";
-import { AutoMovieRenderCapturePlanKeys } from "../../capture/AutoMovieRenderCapturePlanKeys";
+
+import { parseInspectionRequest } from "../inspection-identity/parseInspectionRequest";
+import { parseInspectionView } from "../inspection-identity/parseInspectionView";
+import { boundedCapturePlanNumber } from "./boundedCapturePlanNumber";
+import { CAPTURE_PLAN_DEFAULT_LONGEST } from "./CAPTURE_PLAN_DEFAULT_LONGEST";
+import { CAPTURE_PLAN_DEFAULT_SMALLEST } from "./CAPTURE_PLAN_DEFAULT_SMALLEST";
+import { CAPTURE_PLAN_DEFAULT_THRESHOLD } from "./CAPTURE_PLAN_DEFAULT_THRESHOLD";
+import { CAPTURE_PLAN_DEFAULT_VIEW } from "./CAPTURE_PLAN_DEFAULT_VIEW";
+import { CAPTURE_PLAN_DEFAULT_WINDOW } from "./CAPTURE_PLAN_DEFAULT_WINDOW";
+import { CAPTURE_PLAN_KEYS } from "./CAPTURE_PLAN_KEYS";
+import { CAPTURE_PLAN_KNOWN_KEYS } from "./CAPTURE_PLAN_KNOWN_KEYS";
+import { CAPTURE_PLAN_VIEW_SEPARATOR } from "./CAPTURE_PLAN_VIEW_SEPARATOR";
+import { capturePlanItems } from "./capturePlanItems";
+import { capturePlanRoundName } from "./capturePlanRoundName";
+import { capturePlanShadeOf } from "./capturePlanShadeOf";
+import { distinctCapturePlanItems } from "./distinctCapturePlanItems";
+import { evenCapturePlanSampling } from "./evenCapturePlanSampling";
+import { parseCapturePlanRequestSeconds } from "./parseCapturePlanRequestSeconds";
+import { parseCapturePlanRequestSubject } from "./parseCapturePlanRequestSubject";
+import { refuseCapturePlanValue } from "./refuseCapturePlanValue";
+import { wholeCapturePlanNumber } from "./wholeCapturePlanNumber";
 
 /**
  * Read a capture plan request from named text values, the one reader every
@@ -16,7 +35,7 @@ import { AutoMovieRenderCapturePlanKeys } from "../../capture/AutoMovieRenderCap
  * passes its props as text.
  *
  * A key given without a value reads as the empty string, which turns a switch
- * on. `AutoMovieRenderCapturePlanKeys` lists every key and
+ * on. `CAPTURE_PLAN_KEYS` lists every key and
  * `formatCapturePlanRequest` writes a request back. The inspection keys are
  * read by `parseInspectionRequest`.
  *
@@ -63,9 +82,9 @@ export function parseCapturePlanRequest(
   // Admit every name before reading any value.
   const given: Set<string> = new Set();
   for (const key of source.keys()) {
-    if (!KNOWN.has(key))
+    if (!CAPTURE_PLAN_KNOWN_KEYS.has(key))
       throw new Error(
-        `Capture key "${key}" is not one of ${AutoMovieRenderCapturePlanKeys.join(", ")}`,
+        `Capture key "${key}" is not one of ${CAPTURE_PLAN_KEYS.join(", ")}`,
       );
     if (given.has(key)) throw new Error(`Capture key "${key}" is given twice`);
     given.add(key);
@@ -75,18 +94,20 @@ export function parseCapturePlanRequest(
   }
 
   // The inspection core reads its own keys; passes are its shades.
-  const inspection: IAutoMovieInspectionRequest = AutoMovieRenderInspectionRequest.parseRequest(
-    read,
-  );
+  const inspection: IAutoMovieInspectionRequest = parseInspectionRequest(read);
   if (given.has("passes") && given.has("shade"))
     throw new Error("Capture passes and shade name one thing; give only one");
   const passes: AutoMovieInspectionShade[] = given.has("passes")
-    ? distinct("passes", read("passes")!, items(read("passes")!)).map(
-        (text: string): AutoMovieInspectionShade => shadeOf(text),
+    ? distinctCapturePlanItems(
+        "passes",
+        read("passes")!,
+        capturePlanItems(read("passes")!),
+      ).map(
+        (text: string): AutoMovieInspectionShade => capturePlanShadeOf(text),
       )
     : [inspection.shade];
   if (passes.length === 0)
-    refuse("passes", read("passes")!, "one or more shades");
+    refuseCapturePlanValue("passes", read("passes")!, "one or more shades");
 
   // Seconds: explicit, or an even sampling.
   if (
@@ -99,13 +120,18 @@ export function parseCapturePlanRequest(
         kind: "at",
         seconds: parseCapturePlanRequestSeconds("at", read("at")!, true),
       }
-    : even(read);
+    : evenCapturePlanSampling(read);
   const cue: string | null = read("cue");
-  const entry: number | null = whole("entry", read("entry"), 0);
+  const entry: number | null = wholeCapturePlanNumber(
+    "entry",
+    read("entry"),
+    0,
+  );
   if (cue === null && entry !== null)
     throw new Error("Capture entry requires cue");
   if (cue !== null) {
-    if (cue.trim().length === 0) refuse("cue", cue, "an exact source event id");
+    if (cue.trim().length === 0)
+      refuseCapturePlanValue("cue", cue, "an exact source event id");
     if (
       ["at", "from", "to", "rate", "events"].some((key: string): boolean =>
         given.has(key),
@@ -117,24 +143,24 @@ export function parseCapturePlanRequest(
   // Views, each checked by the view grammar.
   const views: string[] =
     read("views") === null
-      ? [VIEW]
-      : distinct(
+      ? [CAPTURE_PLAN_DEFAULT_VIEW]
+      : distinctCapturePlanItems(
           "views",
           read("views")!,
           read("views")!
-            .split(VIEW_SEPARATOR)
+            .split(CAPTURE_PLAN_VIEW_SEPARATOR)
             .map((view: string): string => view.trim())
             .filter((view: string): boolean => view !== ""),
         );
   if (views.length === 0)
-    refuse(
+    refuseCapturePlanValue(
       "views",
       read("views")!,
-      `view texts separated by ${VIEW_SEPARATOR}`,
+      `view texts separated by ${CAPTURE_PLAN_VIEW_SEPARATOR}`,
     );
   for (const view of views)
     try {
-      AutoMovieRenderInspectionRequest.parseView(view);
+      parseInspectionView(view);
     } catch (error) {
       throw new Error(
         `Capture views "${view}" is not a view: ${error instanceof Error ? error.message : String(error)}`,
@@ -145,7 +171,7 @@ export function parseCapturePlanRequest(
   // Sweep and its margin.
   const sweep: string | null = read("sweep");
   if (sweep !== null && sweep.trim() === "")
-    refuse("sweep", sweep, "a path pattern");
+    refuseCapturePlanValue("sweep", sweep, "a path pattern");
   if (given.has("margin") && sweep === null)
     throw new Error("Capture margin applies only with sweep");
 
@@ -154,20 +180,31 @@ export function parseCapturePlanRequest(
   const stages: AutoMovieCaptureStages | null =
     staging === null || staging === "plain" || staging === "color"
       ? staging
-      : refuse("stages", staging, "plain or color");
+      : refuseCapturePlanValue("stages", staging, "plain or color");
 
   // The reader budget.
-  const longest: number = whole("longest", read("longest"), 1) ?? LONGEST;
-  const smallest: number = whole("smallest", read("smallest"), 1) ?? SMALLEST;
+  const longest: number =
+    wholeCapturePlanNumber("longest", read("longest"), 1) ??
+    CAPTURE_PLAN_DEFAULT_LONGEST;
+  const smallest: number =
+    wholeCapturePlanNumber("smallest", read("smallest"), 1) ??
+    CAPTURE_PLAN_DEFAULT_SMALLEST;
   if (smallest > longest)
-    refuse("smallest", String(smallest), `at most longest (${longest})`);
+    refuseCapturePlanValue(
+      "smallest",
+      String(smallest),
+      `at most longest (${longest})`,
+    );
   const reduction: string = read("reduction") ?? "area";
   if (reduction !== "area" && reduction !== "nearest")
-    refuse("reduction", reduction, "area or nearest");
+    refuseCapturePlanValue("reduction", reduction, "area or nearest");
 
   // Rounds.
-  const round: string | null = roundName("round", read("round"));
-  const compare: string | null = roundName("compare", read("compare"));
+  const round: string | null = capturePlanRoundName("round", read("round"));
+  const compare: string | null = capturePlanRoundName(
+    "compare",
+    read("compare"),
+  );
   if (compare !== null && compare === round)
     throw new Error(
       `Capture round "${round}" cannot be compared against itself`,
@@ -175,22 +212,28 @@ export function parseCapturePlanRequest(
   if (given.has("tolerance") && compare === null)
     throw new Error("Capture tolerance applies only with compare");
   const tolerance: number =
-    bounded("tolerance", read("tolerance"), 0, 255) ?? 0;
+    boundedCapturePlanNumber("tolerance", read("tolerance"), 0, 255) ?? 0;
 
   return {
     subject: parseCapturePlanRequestSubject(read("subject")),
     sampling,
     events:
-      read("events") === null ? [] : parseCapturePlanRequestSeconds("events", read("events")!, false),
+      read("events") === null
+        ? []
+        : parseCapturePlanRequestSeconds("events", read("events")!, false),
     ...(cue === null
       ? {}
       : { cue: { id: cue, ...(entry === null ? {} : { entry }) } }),
-    window: whole("window", read("window"), 0) ?? WINDOW,
-    threshold: bounded("threshold", read("threshold"), 0, 100) ?? THRESHOLD,
+    window:
+      wholeCapturePlanNumber("window", read("window"), 0) ??
+      CAPTURE_PLAN_DEFAULT_WINDOW,
+    threshold:
+      boundedCapturePlanNumber("threshold", read("threshold"), 0, 100) ??
+      CAPTURE_PLAN_DEFAULT_THRESHOLD,
     views,
     passes,
     sweep: sweep === null ? null : sweep.trim(),
-    margin: bounded("margin", read("margin"), 0, Infinity) ?? 0,
+    margin: boundedCapturePlanNumber("margin", read("margin"), 0, Infinity) ?? 0,
     ...(stages === null ? {} : { stages }),
     budget: { longest, smallest, reduction },
     round,
@@ -198,211 +241,4 @@ export function parseCapturePlanRequest(
     tolerance,
     inspection: { ...inspection, shade: passes[0]! },
   };
-}
-
-/**
- * Every key the reader admits, for constant-time lookup.
- */
-const KNOWN: ReadonlySet<string> = new Set(AutoMovieRenderCapturePlanKeys);
-
-/**
- * Stills per second of an even sampling when none is asked: five, the sparser
- * end of the five to ten stills per second
- * `.agents/skills/visual-debugging/capture.md` asks for a moving picture.
- */
-const RATE: number = 5;
-
-/**
- * Frames drawn on each side of an event when none is asked: three, so an event
- * shows seven consecutive frames of the output, the approach, the instant and
- * the release, as `capture.md` asks around every contact, cut and join.
- */
-const WINDOW: number = 3;
-
-/**
- * The scene-cut score when none is asked: 10, the default of FFmpeg's `scdet`
- * filter.
- */
-const THRESHOLD: number = 10;
-
-/**
- * The reader's longest edge when none is asked, in pixels: the size the Claude
- * vision guide downsizes above on older models.
- */
-const LONGEST: number = 1568;
-
-/**
- * The smallest legible cell edge when none is asked, in pixels: the size under
- * which the Claude vision guide reads an image unreliably.
- */
-const SMALLEST: number = 200;
-
-/**
- * The view drawn when none is asked: the subject's own camera, which shows the
- * delivered framing.
- */
-const VIEW: string = "film";
-
-/**
- * Separator of view texts, which may themselves hold commas and colons.
- */
-const VIEW_SEPARATOR: string = ";";
-
-/**
- * A round name: letters, digits, dots, underscores and hyphens, starting with a
- * letter or digit, so it is one folder name.
- */
-const ROUND: RegExp = /^[a-z0-9][a-z0-9._-]*$/iu;
-
-/**
- * A decimal number's grammar: digits with an optional point and exponent.
- */
-const DECIMAL: RegExp = /^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/u;
-
-/**
- * A whole number's grammar: digits with an optional sign.
- */
-const WHOLE: RegExp = /^[+-]?\d+$/u;
-
-/**
- * Throw the refusal of a value: the key, the text and what is accepted.
- */
-function refuse(key: string, text: string, accepted: string): never {
-  throw new Error(`Capture ${key} "${text}" is not ${accepted}`);
-}
-
-/**
- * The trimmed non-empty items of a comma-separated text.
- */
-function items(text: string): string[] {
-  return text
-    .split(",")
-    .map((item: string): string => item.trim())
-    .filter((item: string): boolean => item !== "");
-}
-
-/**
- * The items of a key's text, refusing one given twice.
- */
-function distinct(key: string, text: string, values: string[]): string[] {
-  const seen: Set<string> = new Set();
-  for (const value of values) {
-    if (seen.has(value))
-      throw new Error(`Capture ${key} "${text}" names "${value}" twice`);
-    seen.add(value);
-  }
-  return values;
-}
-
-/**
- * A shade, read by the inspection core so the shade list has one owner.
- */
-function shadeOf(text: string): AutoMovieInspectionShade {
-  try {
-    return AutoMovieRenderInspectionRequest.parseRequest(
-      (key: string): string | undefined => key === "shade" ? text : undefined,
-    ).shade;
-  } catch (error) {
-    throw new Error(
-      `Capture passes "${text}" is not a shade: ${error instanceof Error ? error.message : String(error)}`,
-      { cause: error },
-    );
-  }
-}
-
-/**
- * The number a text spells in `grammar`, or null when it spells none.
- */
-function spelled(text: string, grammar: RegExp): number | null {
-  const trimmed: string = text.trim();
-  return grammar.test(trimmed) ? Number(trimmed) : null;
-}
-
-/**
- * A number in `[minimum, maximum]`, or null when the key is absent.
- */
-function bounded(
-  key: string,
-  text: string | null,
-  minimum: number,
-  maximum: number,
-): number | null {
-  if (text === null) return null;
-  const value: number | null = spelled(text, DECIMAL);
-  if (value === null || value < minimum || value > maximum)
-    refuse(
-      key,
-      text,
-      maximum === Infinity
-        ? `a number of at least ${minimum}`
-        : `a number from ${minimum} to ${maximum}`,
-    );
-  return value;
-}
-
-/**
- * A whole number of at least `minimum`, or null when the key is absent.
- */
-function whole(
-  key: string,
-  text: string | null,
-  minimum: number,
-): number | null {
-  if (text === null) return null;
-  const value: number | null = spelled(text, WHOLE);
-  if (value === null || value < minimum)
-    refuse(key, text, `a whole number of at least ${minimum}`);
-  return value;
-}
-
-/**
- * Seconds separated by commas, each zero or more; at least one when `required`.
- */
-function parseCapturePlanRequestSeconds(key: string, text: string, required: boolean): number[] {
-  const values: number[] = items(text).map((item: string): number => {
-    const value: number | null = spelled(item, DECIMAL);
-    if (value === null || value < 0)
-      refuse(key, text, "seconds of zero or more separated by commas");
-    return value;
-  });
-  if (required && values.length === 0)
-    refuse(key, text, "one or more seconds separated by commas");
-  return values;
-}
-
-/**
- * An even sampling from `from`, `to` and `rate`.
- */
-function even(read: (key: string) => string | null): IAutoMovieCaptureSampling {
-  const from: number = bounded("from", read("from"), 0, Infinity) ?? 0;
-  const to: number | null = bounded("to", read("to"), 0, Infinity);
-  if (to !== null && to <= from)
-    refuse("to", read("to")!, `a second after from (${from})`);
-  const rate: number | null = bounded("rate", read("rate"), 0, Infinity);
-  if (rate !== null && rate <= 0)
-    refuse("rate", read("rate")!, "a positive number of stills per second");
-  return { kind: "even", from, to, rate: rate ?? RATE };
-}
-
-/**
- * A round name, or null when the key is absent.
- */
-function roundName(key: string, text: string | null): string | null {
-  if (text === null) return null;
-  if (!ROUND.test(text))
-    refuse(
-      key,
-      text,
-      "a name of letters, digits, dots, underscores and hyphens",
-    );
-  return text;
-}
-
-/**
- * A subject name, or null when the key is absent.
- */
-function parseCapturePlanRequestSubject(text: string | null): string | null {
-  if (text === null) return null;
-  if (text.trim() === "") refuse("subject", text, "a subject name");
-  return text;
 }

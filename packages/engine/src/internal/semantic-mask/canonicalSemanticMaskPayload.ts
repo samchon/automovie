@@ -1,5 +1,5 @@
 import { IAutoMovieSemanticMask } from "@automovie/interface";
-import { AutoMovieEngineRenderTarget } from "../../render/AutoMovieEngineRenderTarget";
+import { compareCodeUnits } from "../text-order/compareCodeUnits";
 
 export function canonicalSemanticMaskPayload(
   mask: Omit<IAutoMovieSemanticMask, "digest">,
@@ -13,7 +13,7 @@ export function canonicalSemanticMaskPayload(
         (
           left: IAutoMovieSemanticMask["entries"][number],
           right: IAutoMovieSemanticMask["entries"][number],
-        ): number => AutoMovieEngineRenderTarget.compareAutoMovieRenderIds(left.id, right.id),
+        ): number => compareCodeUnits(left.id, right.id),
       )
       .map(
         (
@@ -24,7 +24,7 @@ export function canonicalSemanticMaskPayload(
           label: entry.label,
           color: entry.color,
           owner: entry.owner,
-          nodes: [...entry.nodes].sort(AutoMovieEngineRenderTarget.compareAutoMovieRenderIds),
+          nodes: [...entry.nodes].sort(compareCodeUnits),
           slot:
             entry.slot === null
               ? null
@@ -40,7 +40,7 @@ export function canonicalSemanticMaskPayload(
           left: IAutoMovieSemanticMask["unaddressed"][number],
           right: IAutoMovieSemanticMask["unaddressed"][number],
         ): number =>
-          AutoMovieEngineRenderTarget.compareAutoMovieRenderIds(left.instanceSet, right.instanceSet),
+          compareCodeUnits(left.instanceSet, right.instanceSet),
       )
       .map(
         (

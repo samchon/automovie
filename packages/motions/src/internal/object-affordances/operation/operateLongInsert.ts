@@ -53,7 +53,8 @@ import type { IState as IOperateLongInsertTrajectoryState } from "./operate-long
 import type { IWindow as IOperateLongInsertWindow } from "./operate-long-insert/IWindow";
 import { standing as operateLongInsertStepStanding } from "./operate-long-insert-step/standing";
 import { prepareGrips as operateLongInsertStepPrepareGrips } from "./operate-long-insert-step/prepareGrips";
-import type { ISegment as IOperateLongInsertTrajectorySegment } from "./operate-long-insert-trajectory/ISegment";
+import type { IPlanned } from "./operate-long-insert/IPlanned";
+import type { ITimed } from "./operate-long-insert/ITimed";
 
 /**
  * A staff driven down a bore deeper than one grip reaches, `operate`'s
@@ -564,30 +565,4 @@ export function operateLongInsert(
         : { prepare: () => prepareCustody(prepare.call(source)) }),
     };
   }
-}
-
-/**
- * A segment with its length and, for a step, its walk and the posture the walk
- * ends on.
- */
-interface IPlanned {
-  segment: IOperateLongInsertTrajectorySegment;
-  length: number;
-  walk?: IAutoMovieMotionHumanActionPlan;
-  ended?: IAutoMovieMotionHumanPosture;
-}
-
-/**
- * A planned segment on the clock: where it starts and ends in seconds, its
- * length as the easing reads it, and the differences between its ends.
- */
-interface ITimed extends IPlanned {
-  start: number;
-  end: number;
-  span: number;
-  from: IOperateLongInsertTrajectoryState;
-  dx: number;
-  duA: number;
-  duB: number;
-  dslide: number;
 }

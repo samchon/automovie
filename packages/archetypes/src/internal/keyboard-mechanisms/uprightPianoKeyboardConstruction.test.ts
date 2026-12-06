@@ -1,5 +1,5 @@
-import { archetypeExtent } from "../../../../../test/src/support/archetypes/archetypeExtent";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { archetypeExtent } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeExtent";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import type { AutoMovieArchetypeInstrument } from "../../music/AutoMovieArchetypeInstrument";
@@ -19,7 +19,7 @@ const D = {
   octave: 0.1645,
   dip: 0.01,
   blackRise: 0.012,
-} as const satisfies UprightPianoKeyboardDrawn;
+} satisfies UprightPianoKeyboardDrawn;
 const WHITE: number = D.octave / 7;
 const BACK: number = D.depth - D.keyLength;
 

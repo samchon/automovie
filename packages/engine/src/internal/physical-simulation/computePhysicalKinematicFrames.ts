@@ -6,10 +6,12 @@ import type {
   IAutoMoviePreparePhysicalGeometry,
 } from "@automovie/interface";
 
-import { AutoMovieEnginePhysicalGeometry } from "../../physics/AutoMovieEnginePhysicalGeometry";
-import { AutoMovieEnginePhysics } from "../../physics/AutoMovieEnginePhysics";
+import type { AutoMovieEnginePhysics } from "../../physics/AutoMovieEnginePhysics";
 import type { IAutoMovieEnginePhysicalBinding } from "../../physics/IAutoMovieEnginePhysicalBinding";
 import { yieldPhysicalSimulation } from "./yieldPhysicalSimulation";
+import { createNativePhysicalGeometryQueries } from "../physical-geometry/createNativePhysicalGeometryQueries";
+import { prepareBindPhysicalKinematicFrame } from "../physical-kinematic-frame/prepareBindPhysicalKinematicFrame";
+import { prepareCreatePhysicalKinematicFrame } from "../physical-kinematic-frame/prepareCreatePhysicalKinematicFrame";
 
 /**
  * Compute authored frames and geometric relationships without a dynamics world.
@@ -51,14 +53,14 @@ export async function computePhysicalKinematicFrames(
           target.coupledGroup !== undefined,
       ),
   )
-    ? await AutoMovieEnginePhysicalGeometry.prepare()
+    ? await createNativePhysicalGeometryQueries()
     : undefined;
-  const create = AutoMovieEnginePhysics.prepareCreatePhysicalKinematicFrame(
+  const create = prepareCreatePhysicalKinematicFrame(
     input,
   );
   const bind = geometry === undefined
     ? undefined
-    : AutoMovieEnginePhysics.prepareBindPhysicalKinematicFrame(
+    : prepareBindPhysicalKinematicFrame(
         input,
         geometry,
         profiles,

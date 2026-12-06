@@ -1,11 +1,12 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBugle } from "./AutoMovieArchetypeBugle";
-import { AutoMovieArchetypeGuitar } from "./AutoMovieArchetypeGuitar";
-import { AutoMovieArchetypeSideDrum } from "./AutoMovieArchetypeSideDrum";
-import { AutoMovieArchetypeUprightPiano } from "./AutoMovieArchetypeUprightPiano";
-import { AutoMovieArchetypeViolin } from "./AutoMovieArchetypeViolin";
+import type { AutoMovieArchetypeBugle } from "./AutoMovieArchetypeBugle";
+import type { AutoMovieArchetypeGuitar } from "./AutoMovieArchetypeGuitar";
+import type { AutoMovieArchetypeSideDrum } from "./AutoMovieArchetypeSideDrum";
+import type { AutoMovieArchetypeUprightPiano } from "./AutoMovieArchetypeUprightPiano";
+import type { AutoMovieArchetypeViolin } from "./AutoMovieArchetypeViolin";
 import { INSTRUMENT_BUILD_UNITS } from "../internal/instrument-construction/INSTRUMENT_BUILD_UNITS";
 import { INSTRUMENT_BANDS } from "../internal/instrument-construction/INSTRUMENT_BANDS";
+import { INSTRUMENT_PRODUCERS } from "../internal/instrument-construction/INSTRUMENT_PRODUCERS";
 
 import { createInstrumentArchetype } from "../internal/instrument-construction/createInstrumentArchetype";
 import { createCymbal as createCymbalImplementation } from "../internal/percussion-geometry/createCymbal";
@@ -228,13 +229,7 @@ export namespace AutoMovieArchetypeInstrument {
   }
 
   /** The canonical producer for each saved kind. */
-  export const PRODUCERS: Readonly<IProducers> = {
-    uprightPiano: AutoMovieArchetypeUprightPiano.create,
-    guitar: AutoMovieArchetypeGuitar.create,
-    violin: AutoMovieArchetypeViolin.create,
-    sideDrum: AutoMovieArchetypeSideDrum.create,
-    bugle: AutoMovieArchetypeBugle.create,
-  };
+  export const PRODUCERS: Readonly<IProducers> = INSTRUMENT_PRODUCERS;
 
   /** The parameters of `createCymbal`: only the scene identity. */
   export interface ICreateCymbalParams {

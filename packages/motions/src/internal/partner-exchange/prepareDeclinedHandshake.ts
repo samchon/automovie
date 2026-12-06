@@ -4,15 +4,14 @@ import type {
   IAutoMovieMotionHumanMeeting,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
-  IAutoMovieMotionHumanPreparedCuts,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanMeeting } from "../../authoring/AutoMovieMotionHumanMeeting";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
+import { HANDSHAKE_INTERRUPTS } from "./HANDSHAKE_INTERRUPTS";
 import type { AutoMovieMotionHumanExchange } from "../../handling/AutoMovieMotionHumanExchange";
 
 /** Prepare an open palm offer or the matching stationary decline. */
@@ -69,28 +68,6 @@ export function prepareDeclinedHandshake(
           }),
         ]
       : [],
-    interrupts: HANDSHAKE_CUTS,
+    interrupts: HANDSHAKE_INTERRUPTS,
   });
 }
-
-/** Withdraw an open offer early, or leave once the return starts. */
-const HANDSHAKE_CUTS: IAutoMovieMotionHumanPreparedCuts =
-  AutoMovieMotionHumanCut.table({
-    rows: [
-      {
-        target: "stand",
-        window: { start: 0, end: "ready" },
-        blend: "deliberate",
-      },
-      {
-        target: "stand",
-        window: { start: "relax", end: 1 },
-        blend: "deliberate",
-      },
-      {
-        target: "walk",
-        window: { start: "relax", end: 1 },
-        blend: "deliberate",
-      },
-    ],
-  });

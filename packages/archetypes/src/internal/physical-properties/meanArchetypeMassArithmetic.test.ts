@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { meanArchetypeMassArithmetic } from "./meanArchetypeMassArithmetic";
 
 test("takes the weighted mean of coordinates", (): void => {
@@ -27,6 +27,6 @@ test("refuses mismatched or empty inputs, a negative weight and no positive weig
     [[], []],
     [[1, 2], [1, -1]],
     [[1, 2], [0, 0]],
-  ] as const)
+  ] satisfies [number[], number[]][])
     assert.throws(() => meanArchetypeMassArithmetic(coordinates, weights), Error);
 });

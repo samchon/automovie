@@ -1,32 +1,30 @@
-import type {
-  AutoMoviePathGround,
-  IAutoMovieFollowPathMotion,
-  IAutoMovieKeyframe,
-  IAutoMoviePathFrame,
-  IAutoMoviePathLocomotion,
-  IAutoMovieQuaternion,
-  IAutoMovieVector3,
-} from "@automovie/interface";
-
-import { AutoMovieEngineKeyframeSearch } from "../../../math/AutoMovieEngineKeyframeSearch";
+import type { IAutoMovieFollowPathMotion, IAutoMovieKeyframe, IAutoMoviePathFrame, IAutoMoviePathLocomotion, IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieEngineQuaternion } from "../../../math/AutoMovieEngineQuaternion";
 import { MOTION_ROOT_IDENTITY_ROTATION } from "./MOTION_ROOT_IDENTITY_ROTATION";
 import { MOTION_ROOT_IDENTITY_SCALE } from "./MOTION_ROOT_IDENTITY_SCALE";
 import { MOTION_ROOT_WORLD_UP } from "./MOTION_ROOT_WORLD_UP";
+import { DEG2RAD } from "../../rotation/quaternion/DEG2RAD";
+import { FOLLOW_PATH_TURN_WINDOW } from "./FOLLOW_PATH_TURN_WINDOW";
+import type { IFollowPathSegment } from "./IFollowPathSegment";
+import { buildFollowPathSegments } from "./buildFollowPathSegments";
+import { prepareFollowPathCornerHalfWindows } from "./prepareFollowPathCornerHalfWindows";
+import { prepareFollowPathSegmentIndex } from "./prepareFollowPathSegmentIndex";
+import { prepareFollowPathYaws } from "./prepareFollowPathYaws";
+import { prepareFollowPathGroundHeight } from "./prepareFollowPathGroundHeight";
 
 /** Bake an admitted polyline and its corner turns onto the clip's root. */
 export function prepareFollowPathMotion(
   props: IAutoMovieFollowPathMotion.IProps,
 ): IAutoMoviePathLocomotion {
-  const turnWindow: number = props.turnWindow ?? DEFAULT_TURN_WINDOW;
+  const turnWindow: number = props.turnWindow ?? FOLLOW_PATH_TURN_WINDOW;
   if (props.speed <= 0) throw new Error("path speed must be positive");
   if (props.gait.duration <= 0)
     throw new Error("path gait duration must be positive");
   if (turnWindow < 0)
     throw new Error("path turn window must be non-negative");
 
-  const segments: ISegment[] = buildSegments(props.waypoints);
-  const last: ISegment = segments[segments.length - 1]!;
+  const segments: IFollowPathSegment[] = buildFollowPathSegments(props.waypoints);
+  const last: IFollowPathSegment = segments[segments.length - 1]!;
   const length: number = last.from + last.length;
   const cycles: number = Math.max(
     1,
@@ -38,12 +36,12 @@ export function prepareFollowPathMotion(
   if (duration === Infinity)
     throw new Error("path duration overflows binary64");
   const speed: number = length / duration;
-  const locate: (s: number) => number = prepareSegmentIndex(segments);
-  const yaws: readonly ((s: number) => number)[] = prepareYaws(
+  const locate: (s: number) => number = prepareFollowPathSegmentIndex(segments);
+  const yaws: readonly ((s: number) => number)[] = prepareFollowPathYaws(
     segments,
-    cornerHalfWindows(segments, turnWindow),
+    prepareFollowPathCornerHalfWindows(segments, turnWindow),
   );
-  const groundHeight: (x: number, z: number) => number = prepareGroundHeight(
+  const groundHeight: (x: number, z: number) => number = prepareFollowPathGroundHeight(
     props.ground,
   );
   const yawRotation: (angleDeg: number) => IAutoMovieQuaternion =
@@ -68,7 +66,7 @@ export function prepareFollowPathMotion(
       const time: number = c * props.gait.duration + k.time;
       const s: number = Math.min(length, speed * time);
       const index: number = locate(s);
-      const seg: ISegment = segments[index]!;
+      const seg: IFollowPathSegment = segments[index]!;
       const x: number = seg.x + seg.dirX * (s - seg.from);
       const z: number = seg.z + seg.dirZ * (s - seg.from);
       const y: number = groundHeight(x, z);
@@ -134,178 +132,4 @@ export function prepareFollowPathMotion(
     speed,
     cycles,
   };
-}
-
-const RAD2DEG: number = 180 / Math.PI;
-
-const DEG2RAD: number = Math.PI / 180;
-
-const MIN_SEGMENT: number = 1e-9;
-
-const DEFAULT_TURN_WINDOW: number = 0.5;
-
-/**
- * One straight XZ stretch of the polyline, arc-length addressed.
- */
-interface ISegment {
-  /**
-   * Start of the stretch on the ground plan.
-   */
-  x: number;
-  z: number;
-
-  /**
-   * Unit XZ direction.
-   */
-  dirX: number;
-  dirZ: number;
-
-  /**
-   * Facing of this stretch, degrees about +Y.
-   */
-  yawDeg: number;
-
-  /**
-   * Stretch length, meters.
-   */
-  length: number;
-
-  /**
-   * Cumulative arc length at the stretch start.
-   */
-  from: number;
-}
-
-/**
- * Validate the waypoints and cut them into arc-length-addressed stretches.
- */
-function buildSegments(waypoints: readonly IAutoMovieVector3[]): ISegment[] {
-  if (waypoints.length < 2)
-    throw new Error("path needs at least two waypoints");
-  const segments: ISegment[] = [];
-  let from: number = 0;
-  for (let i: number = 0; i + 1 < waypoints.length; ++i) {
-    const dx: number = waypoints[i + 1]!.x - waypoints[i]!.x;
-    const dz: number = waypoints[i + 1]!.z - waypoints[i]!.z;
-    const stretch: number = Math.hypot(dx, dz);
-    if (stretch <= MIN_SEGMENT)
-      throw new Error(`path waypoints ${i} and ${i + 1} coincide in XZ`);
-    const end: number = from + stretch;
-    if (end <= from)
-      throw new Error(`path stretch ${i} must advance the arc length`);
-    segments.push({
-      x: waypoints[i]!.x,
-      z: waypoints[i]!.z,
-      dirX: dx / stretch,
-      dirZ: dz / stretch,
-      yawDeg: Math.atan2(dx, dz) * RAD2DEG,
-      length: stretch,
-      from,
-    });
-    from = end;
-  }
-  return segments;
-}
-
-/**
- * Half-width of the yaw blend at each corner (indexed by the segment the corner
- * starts): capped so adjacent corners' windows never overlap past a stretch
- * midpoint. Index 0 (the path start) has no corner.
- */
-function cornerHalfWindows(
-  segments: readonly ISegment[],
-  turnWindow: number,
-): number[] {
-  const halves: number[] = [0];
-  for (let i: number = 1; i < segments.length; ++i)
-    halves.push(
-      Math.min(
-        turnWindow / 2,
-        segments[i - 1]!.length / 2,
-        segments[i]!.length / 2,
-      ),
-    );
-  return halves;
-}
-
-/**
- * A reader of the stretch containing arc length `s`; boundaries go to the
- * earlier one.
- */
-function prepareSegmentIndex(
-  segments: readonly ISegment[],
-): (s: number) => number {
-  const last: ISegment = segments[segments.length - 1]!;
-  const length: number = last.from + last.length;
-  const locate: (s: number) => number =
-    AutoMovieEngineKeyframeSearch.prepareSegment(
-      segments.length + 1,
-      (index: number): number =>
-        index === 0
-          ? 0
-          : segments[index - 1]!.from + segments[index - 1]!.length,
-      "previous",
-    );
-  return (s: number): number =>
-    s <= 0 ? 0 : s >= length ? segments.length - 1 : locate(s);
-}
-
-/**
- * Each stretch's reader of the facing at arc length `s`, linearly blended inside
- * a corner window.
- */
-function prepareYaws(
-  segments: readonly ISegment[],
-  halfWindows: readonly number[],
-): readonly ((s: number) => number)[] {
-  const corners: readonly (ICorner | undefined)[] = segments.map(
-    (seg: ISegment, k: number): ICorner | undefined => {
-      const half: number = halfWindows[k]!;
-      if (k === 0 || half <= 0) return undefined;
-      const before: ISegment = segments[k - 1]!;
-      return {
-        half,
-        blend: prepareBlendYaw(before.yawDeg, seg.yawDeg),
-      };
-    },
-  );
-  return segments.map((seg: ISegment, k: number): ((s: number) => number) => {
-    const entry: ICorner | undefined = corners[k];
-    const exit: ICorner | undefined = corners[k + 1];
-    const end: number = seg.from + seg.length;
-    return (s: number): number =>
-      exit !== undefined && s >= end - exit.half
-        ? exit.blend((s - (end - exit.half)) / (2 * exit.half))
-        : entry !== undefined && s < seg.from + entry.half
-          ? entry.blend((s - (seg.from - entry.half)) / (2 * entry.half))
-          : seg.yawDeg;
-  });
-}
-
-/**
- * A corner's half window and its facing by the window's ratio.
- */
-interface ICorner {
-  half: number;
-  blend: (u: number) => number;
-}
-
-/**
- * Blend from `a` toward `b` (degrees) along the shortest angular arc.
- */
-function prepareBlendYaw(a: number, b: number): (u: number) => number {
-  const arc: number = ((((b - a) % 360) + 540) % 360) - 180;
-  return (u: number): number => a + arc * u;
-}
-
-/**
- * A reader of the ground height at a plan point: scalar plane, callback, or
- * flat 0.
- */
-function prepareGroundHeight(
-  ground: AutoMoviePathGround | undefined,
-): (x: number, z: number) => number {
-  if (ground === undefined) return (): number => 0;
-  if (typeof ground === "number") return (): number => ground;
-  return ground;
 }

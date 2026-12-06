@@ -1,17 +1,15 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
-
-import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
-import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import type { AutoMovieEngineXpbdArticulation } from "../../physics/AutoMovieEngineXpbdArticulation";
 import type { AutoMovieEngineXpbdBody } from "../../physics/AutoMovieEngineXpbdBody";
 import type { AutoMovieEngineXpbdWorld } from "../../physics/AutoMovieEngineXpbdWorld";
 import { readXpbdSupportTwistCapacity } from "./readXpbdSupportTwistCapacity";
-
-interface IXpbdSupportTree {
-  readonly origin: IAutoMovieVector3;
-  readonly places: readonly (number | undefined)[];
-  readonly states: readonly Pick<AutoMovieEngineXpbdArticulation.IState, "body">[];
-}
+import { add as addVector3 } from "../vectors/vector3/add";
+import { dot as dotVector3 } from "../vectors/vector3/dot";
+import { scale as scaleVector3 } from "../vectors/vector3/scale";
+import { subtract as subtractVector3 } from "../vectors/vector3/subtract";
+import { rotateVector as rotateVectorQuaternion } from "../rotation/quaternion/rotateVector";
+import type { IXpbdSupportTree } from "./IXpbdSupportTree";
+import { tangentsCollectXpbdSupportRows } from "./tangentsCollectXpbdSupportRows";
 
 /** Read the contact rows and their support patches on one articulation. */
 export function prepareCollectXpbdSupportRows(
@@ -48,15 +46,15 @@ export function prepareCollectXpbdSupportRows(
         ? head.b.body
         : head.a.body;
       // The normal points from the first collider toward the second.
-      const push: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+      const push: IAutoMovieVector3 = scaleVector3(
         head.normal,
         onFirst ? -1 : 1,
       );
       // The contact passes' friction on the first body: the positional
       // multiplier over the substep and the velocity passes' impulse.
-      const prior: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-        AutoMovieEngineVector3.add(
-          AutoMovieEngineVector3.scale(head.tangentLambda, perSecond),
+      const prior: IAutoMovieVector3 = scaleVector3(
+        addVector3(
+          scaleVector3(head.tangentLambda, perSecond),
           head.frictionImpulse,
         ),
         onFirst ? 1 : -1,
@@ -67,24 +65,24 @@ export function prepareCollectXpbdSupportRows(
         point: IAutoMovieVector3,
         direction: IAutoMovieVector3,
       ): number {
-        const at: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+        const at: IAutoMovieVector3 = addVector3(
           point,
           tree.origin,
         );
-        return AutoMovieEngineVector3.dot(
+        return dotVector3(
           direction,
-          AutoMovieEngineVector3.subtract(
+          subtractVector3(
             body.velocityAtPoint(at),
             other.velocityAtPoint(at),
           ),
         );
       }
-      const basis: IAutoMovieVector3[] = tangents(push);
+      const basis: IAutoMovieVector3[] = tangentsCollectXpbdSupportRows(push);
       const points = pressed.map((contact) => {
-        const point: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-          AutoMovieEngineVector3.add(
+        const point: IAutoMovieVector3 = subtractVector3(
+          addVector3(
             body.center,
-            AutoMovieEngineQuaternion.rotateVector(
+            rotateVectorQuaternion(
               body.orientation,
               onFirst ? contact.localA : contact.localB,
             ),
@@ -99,10 +97,10 @@ export function prepareCollectXpbdSupportRows(
           impulse: positional + contact.velocityImpulse,
         };
       });
-      const centroid: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+      const centroid: IAutoMovieVector3 = scaleVector3(
         points.reduce(
           (sum: IAutoMovieVector3, { point }): IAutoMovieVector3 =>
-            AutoMovieEngineVector3.add(sum, point),
+            addVector3(sum, point),
           { x: 0, y: 0, z: 0 },
         ),
         1 / points.length,
@@ -115,8 +113,8 @@ export function prepareCollectXpbdSupportRows(
           0,
         ),
         prior: {
-          first: AutoMovieEngineVector3.dot(prior, basis[0]!),
-          second: AutoMovieEngineVector3.dot(prior, basis[1]!),
+          first: dotVector3(prior, basis[0]!),
+          second: dotVector3(prior, basis[1]!),
         },
         normals: [],
         tangents: [],
@@ -159,7 +157,7 @@ export function prepareCollectXpbdSupportRows(
           readXpbdSupportTwistCapacity(
             points.map(
               ({ point }): IAutoMovieVector3 =>
-                AutoMovieEngineVector3.subtract(point, centroid),
+                subtractVector3(point, centroid),
             ),
             basis,
             points.map(({ impulse }): number => impulse),
@@ -172,9 +170,9 @@ export function prepareCollectXpbdSupportRows(
           point: centroid,
           direction: push,
           moment: true,
-          velocity: AutoMovieEngineVector3.dot(
+          velocity: dotVector3(
             push,
-            AutoMovieEngineVector3.subtract(body.angvel(), other.angvel()),
+            subtractVector3(body.angvel(), other.angvel()),
           ),
           contact: head,
         });
@@ -183,18 +181,4 @@ export function prepareCollectXpbdSupportRows(
     }
     return set;
   };
-}
-
-/**
- * Two unit tangents completing a unit normal to a right-handed basis.
- */
-function tangents(n: IAutoMovieVector3): IAutoMovieVector3[] {
-  const seed: IAutoMovieVector3 =
-    Math.abs(n.x) < Math.SQRT1_2
-      ? { x: 1, y: 0, z: 0 }
-      : { x: 0, y: 1, z: 0 };
-  const t1: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-    AutoMovieEngineVector3.cross(n, seed),
-  );
-  return [t1, AutoMovieEngineVector3.cross(n, t1)];
 }

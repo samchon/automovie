@@ -1,8 +1,4 @@
-import {
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+import { AutoMovieEngineMotionSampling, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
 import type { AutoMovieHumanSide, IAutoMovieMotionHumanClearance, IAutoMovieMotionHumanFoot, IAutoMovieVector3 } from "@automovie/interface";
 
 import { prepareHumanClearancePath } from "../pose-clearance/prepareHumanClearancePath";
@@ -18,6 +14,8 @@ import { TRAIL as STEP_OVER_TRAIL } from "../body-kinematics/step-over/TRAIL";
 import type { IPlan as IStepOverPathPlan } from "../foot-support/step-over-path/IPlan";
 import { TOE_UP as STEP_OVER_TOE_UP } from "../body-kinematics/step-over/TOE_UP";
 import { PUSH as STEP_OVER_PUSH } from "../body-kinematics/step-over/PUSH";
+import type { StepOverPathSwingFootPoint as FootPoint } from "./StepOverPathSwingFootPoint";
+import type { StepOverPathSwingRockFoot as RockFoot } from "./StepOverPathSwingRockFoot";
 
 /**
  * A step over's swings (`stepOverPath`): the heights each sole must clear over
@@ -316,12 +314,3 @@ export function stepOverPathSwing(
     path,
   };
 }
-
-/**
- * A foot's socket point at a placement, the toes' flexion fixed
- * (`prepareHumanFootPoint`).
- */
-type FootPoint = ReturnType<ReturnType<typeof prepareHumanFootPoint>>;
-
-/** A foot pivot's placement reader with its body and heading prepared. */
-type RockFoot = ReturnType<ReturnType<typeof prepareHumanFootPivot>>;

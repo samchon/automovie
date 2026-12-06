@@ -1,9 +1,9 @@
 import { AutoMovieEngineVector3, AutoMovieEngineQuaternion } from "@automovie/engine";
 import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanPropReader, IAutoMovieAffordance, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
 
-import type { ITree as ITreeLimbsTree } from "./ITree";
-import { refusal as treeLimbsRefusal } from "./refusal";
-import type { IBranch as ITreeLimbsBranch } from "./IBranch";
+import type { ITree } from "./ITree";
+import { refusal } from "./refusal";
+import type { IBranch } from "./IBranch";
 
 /*
  * A climbable tree read from its affordances in world metres: the bole as a
@@ -24,7 +24,7 @@ import type { IBranch as ITreeLimbsBranch } from "./IBranch";
 export function read(
   context: IAutoMovieMotionHumanActionContext,
   subject: string,
-): ITreeLimbsTree {
+): ITree {
   const reader: IAutoMovieMotionHumanPropReader = context.prop(subject);
   const items: readonly IAutoMovieAffordance[] =
     reader.prop.affordances ?? [];
@@ -36,7 +36,7 @@ export function read(
     bole?.radius === undefined ||
     bole.length === undefined
   )
-    throw treeLimbsRefusal(
+    throw refusal(
       "tree",
       subject,
       `${subject} is no fixed tree with a bole and branches`,
@@ -58,7 +58,7 @@ export function read(
     );
   }
   const centre: IAutoMovieVector3 = place(bole);
-  const branches: ITreeLimbsBranch[] = [];
+  const branches: IBranch[] = [];
   for (let k: number = 0; ; k++) {
     const bar: IAutoMovieAffordance | undefined = items.find(
       (item: IAutoMovieAffordance): boolean => item.id === `branch${k}`,
@@ -88,7 +88,7 @@ export function read(
     });
   }
   if (branches.length === 0)
-    throw treeLimbsRefusal("tree", subject, `${subject} has no branches to climb`);
+    throw refusal("tree", subject, `${subject} has no branches to climb`);
   return {
     subject,
     bole: {

@@ -14,8 +14,8 @@ import type { IDriven } from "./IDriven";
 import { articulation as articulationInternal } from "./articulation";
 import { mechanismAmount } from "./mechanismAmount";
 import { ranged } from "./ranged";
-import { IDENTITY } from "./IDENTITY";
-import { UP } from "./UP";
+import { ORIGIN } from "../reference-frames/ORIGIN";
+import { UP } from "../reference-frames/UP";
 
 /**
  * A gripping hand that drives a mechanism: pressed along the target's +Y,
@@ -107,11 +107,11 @@ export function gripDrive<Instant extends string>(
                       ? { x: 0, y: -amount, z: 0 }
                       : props.mechanism.type === "slide"
                         ? { x: amount, y: 0, z: 0 }
-                        : IDENTITY.position,
+                        : ORIGIN.position,
                   rotation:
                     props.mechanism.type === "turn"
                       ? AutoMovieEngineQuaternion.prepareAxisAngle(UP)(amount)
-                      : IDENTITY.rotation,
+                      : ORIGIN.rotation,
                 },
               },
             },

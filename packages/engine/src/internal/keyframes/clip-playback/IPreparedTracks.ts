@@ -8,5 +8,8 @@ export interface IPreparedTracks {
   /** The segment search of each distinct key-time array, by clock index. */
   clocks: ((time: number) => number)[];
 
+  /** The owned key times of each clock, by clock index. */
+  times: readonly (readonly number[])[];
+
   normalize: (t: number) => number;
 }

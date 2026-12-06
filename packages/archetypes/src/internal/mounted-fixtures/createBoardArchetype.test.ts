@@ -1,8 +1,8 @@
-import { archetypeExtent } from "../../../../../test/src/support/archetypes/archetypeExtent";
-import { archetypeModelSweep } from "../../../../../test/src/support/archetypes/archetypeModelSweep";
-import { assertArchetypeSurface } from "../../../../../test/src/support/archetypes/assertArchetypeSurface";
-import { nclose } from "../../../../../test/src/support/numeric/nclose";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { archetypeExtent } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeExtent";
+import { archetypeModelSweep } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeModelSweep";
+import { assertArchetypeSurface } from "../../../../../tooling/test-runner/src/support/archetypes/assertArchetypeSurface";
+import { nclose } from "../../../../../tooling/test-runner/src/support/numeric/nclose";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { AutoMovieArchetypeBoard } from "../../architecture/AutoMovieArchetypeBoard";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import { createBoardArchetype } from "./createBoardArchetype";
@@ -13,17 +13,10 @@ const INCH: number = AutoMovieArchetypeUnits.INCH;
 
 describe("createBoardArchetype", (): void => {
   test("lays every kind and size's upright face on the board's outer face", (): void => {
-    for (const kind of AutoMovieArchetypeBoard.KINDS)
-      for (const size of Object.keys(
-        AutoMovieArchetypeBoard.SIZES[kind],
-      ) as AutoMovieArchetypeBoard.Size[])
-        for (const seed of [1, 2, 3])
-          assertArchetypeSurface(
-            // The pair comes from the kind's own table entry, which the variant types follow.
-            createBoardArchetype({ kind, size } as AutoMovieArchetypeBoard.IParams, seed),
-            "face",
-            "upright",
-          );
+    const boards: AutoMovieArchetypeBoard.IParams[] = [...sized("whiteboard"), ...sized("blackboard"), ...sized("noticeBoard")];
+    assert.equal(new Set(boards.map((board): string => board.kind)).size, AutoMovieArchetypeBoard.KINDS.length);
+    for (const params of boards)
+      for (const seed of [1, 2, 3]) assertArchetypeSurface(createBoardArchetype(params, seed), "face", "upright");
   });
 
   test("draws every maker's standard size, height and width together", (): void => {
@@ -102,4 +95,14 @@ describe("createBoardArchetype", (): void => {
 
 function near(got: number, wanted: number): void {
   assert.ok(nclose(got, wanted, MM), `${got}, ${wanted} expected`);
+}
+
+/**
+ * Every standard size of one kind, as that kind's parameters.
+ */
+function sized<K extends AutoMovieArchetypeBoard.Kind>(kind: K): AutoMovieArchetypeBoard.IKindParams<K>[] {
+  const table: Readonly<Partial<Record<AutoMovieArchetypeBoard.IKindSizes[K], unknown>>> = AutoMovieArchetypeBoard.SIZES[kind];
+  return Object.keys(table)
+    .filter((key: string): key is AutoMovieArchetypeBoard.IKindSizes[K] => Object.hasOwn(table, key))
+    .map((size: AutoMovieArchetypeBoard.IKindSizes[K]): AutoMovieArchetypeBoard.IKindParams<K> => ({ kind, size }));
 }

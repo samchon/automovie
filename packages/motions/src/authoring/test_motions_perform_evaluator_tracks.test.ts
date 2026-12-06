@@ -4,7 +4,6 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedTrack,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 import {
   AutoMovieMotionHumanEvaluator,
@@ -19,6 +18,7 @@ import { nclose } from "../../../../test/src/features/internal/nclose";
 import { preparedCurve } from "../../../../test/src/features/internal/prepared/preparedCurve";
 import { preparedMotion } from "../../../../test/src/features/internal/prepared/preparedMotion";
 import { vclose } from "../../../../test/src/features/internal/vclose";
+import { ZERO } from "../internal/reference-frames/ZERO";
 
 /**
  * A prepared evaluator reads each track's polynomial and layers its posture.
@@ -184,7 +184,6 @@ export async function test_motions_perform_evaluator_tracks(): Promise<void> {
   TestValidator.equals("a shuffled read is equal", shuffled, forward);
 }
 
-const ZERO: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 const ZEROS: readonly number[] = [0, 0, 0, 0, 0, 0, 0, 0];
 
 /** A knee held at a flexion. */

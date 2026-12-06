@@ -6,6 +6,7 @@ import type {
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import type { IHingedArmSpanChain } from "./IHingedArmSpanChain";
+import { SPAN_EPSILON } from "./SPAN_EPSILON";
 
 /**
  * Read a chain's span coefficients.
@@ -65,8 +66,3 @@ export function readHingedArmSpan(
     ? null
     : { hinge, k, alpha, beta, span, phase: Math.atan2(beta, alpha) };
 }
-
-/**
- * Below this the mid joint cannot change the chain's span at all.
- */
-const SPAN_EPSILON: number = 1e-9;

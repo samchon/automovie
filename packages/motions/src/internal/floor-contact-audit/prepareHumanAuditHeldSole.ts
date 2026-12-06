@@ -1,21 +1,9 @@
-import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
-import type {
-  AutoMovieHumanSide,
-  IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanContactWindow,
-  IAutoMovieMotionHumanContactWindowSocketSelection,
-  IAutoMovieMotionHumanFoot,
-  IAutoMovieResolvedBone,
-  IAutoMovieResolvedBones,
-  IAutoMovieVector3,
-} from "@automovie/interface";
-import { contactWindowSocket } from "../law/contactWindowSocket";
+import { AutoMovieEngineBoneIndex, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import type { AutoMovieHumanSide, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanContactWindow, IAutoMovieMotionHumanContactWindowSocketSelection, IAutoMovieMotionHumanFoot, IAutoMovieResolvedBone, IAutoMovieResolvedBones, IAutoMovieVector3 } from "@automovie/interface";
 import { prepareHumanFootSockets } from "../foot-support/prepareHumanFootSockets";
+import { contactWindowSocket } from "../law/contactWindowSocket";
 import type { IHumanAuditHeldSole } from "./IHumanAuditHeldSole";
+import { worldHeight } from "./worldHeight";
 
 /** Read the declared or lowest sole point, with heel preferred on ties. */
 export function prepareHumanAuditHeldSole(
@@ -74,9 +62,4 @@ export function prepareHumanAuditHeldSole(
     }
     return { key: contact.socket, point: contact.point };
   };
-}
-
-/** Use the world plane when no support frame is given. */
-function worldHeight(point: IAutoMovieVector3): number {
-  return point.y;
 }

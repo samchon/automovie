@@ -9,14 +9,15 @@ import { wrapQuadrupedBarrel } from "../quadruped-anatomy/wrapQuadrupedBarrel";
 import { EQUINE_SURCINGLE_AHEAD } from "./EQUINE_SURCINGLE_AHEAD";
 import { EQUINE_SURCINGLE_PAD } from "./EQUINE_SURCINGLE_PAD";
 import { EQUINE_SURCINGLE_SPREAD } from "./EQUINE_SURCINGLE_SPREAD";
+import { EQUINE_SURCINGLE_STRAP } from "./EQUINE_SURCINGLE_STRAP";
 import { EQUINE_SURCINGLE_HANDLE } from "./EQUINE_SURCINGLE_HANDLE";
 import { EQUINE_SURCINGLE_SEAT } from "./EQUINE_SURCINGLE_SEAT";
 
 /**
  * Lay the surcingle, its handles and the back pad on an equid under
  * construction.
- * Parameter builder: The equid under construction, its body laid.
- * Parameter rig: The equid's rest rig.
+ * @param builder The equid under construction, its body laid.
+ * @param rig The equid's rest rig.
  */
 export function layEquineSurcingle(
   builder: AutoMovieArchetypeBuilder<
@@ -44,12 +45,12 @@ export function layEquineSurcingle(
   const from: number = Math.acos(Math.min(1, 0.15 / rig.barrel.halfWidth));
   for (const sign of [1, -1] as const) {
     const points: IAutoMovieVector3[] = Array.from(
-      { length: STRAP.segments + 1 },
+      { length: EQUINE_SURCINGLE_STRAP.segments + 1 },
       (_: unknown, k: number): IAutoMovieVector3 => {
         const at: IQuadrupedBarrelWrap = wrapQuadrupedBarrel(
           rig.barrel,
-          from * (1 - k / STRAP.segments),
-          STRAP.radius,
+          from * (1 - k / EQUINE_SURCINGLE_STRAP.segments),
+          EQUINE_SURCINGLE_STRAP.radius,
         );
         return AutoMovieEngineVector3.create(
           sign * at.across,
@@ -61,7 +62,7 @@ export function layEquineSurcingle(
     points.slice(1).forEach((to: IAutoMovieVector3, k: number): void => {
       builder.rod(
         `surcingle-${sign > 0 ? "left" : "right"}-${k + 1}`,
-        STRAP.radius,
+        EQUINE_SURCINGLE_STRAP.radius,
         points[k]!,
         to,
         quiet,
@@ -152,9 +153,3 @@ export function layEquineSurcingle(
     mount: "left",
   });
 }
-
-/**
- * The surcingle's side strap: its round radius, metres, and the straight
- * pieces that draw its wrap from the box's edge to the flank (estimates).
- */
-const STRAP = { radius: 0.02, segments: 8 };

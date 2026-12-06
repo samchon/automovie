@@ -2,7 +2,6 @@ import type {
   IAutoMovieChainBone,
   IAutoMovieFitChainToTargetProps,
   IAutoMovieJointPose,
-  IAutoMoviePose,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
   IAutoMovieSeededChainFit,
@@ -15,11 +14,23 @@ import { AutoMovieEngineKinematicsJointRotation } from "../../kinematics/AutoMov
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { AutoMovieEngineMotionPlanting } from "../../motion/AutoMovieEngineMotionPlanting";
-import { AutoMovieEnginePlantResidualEpsilon } from "../../motion/AutoMovieEnginePlantResidualEpsilon";
 import { prepareFitHingedChainBend } from "../hinged-arm-fit/prepareFitHingedChainBend";
 import type { IWorkspace as IPrepareChainFitWorkspace } from "./prepare-chain-fit/IWorkspace";
 import { prepareFromRotations } from "./resolve-prepared-chain-lower/prepareFromRotations";
 import type { IFitHingedChainBendResult as IPrepareFitHingedChainBendFitHingedChainBendResult } from "../hinged-arm-fit/prepare-fit-hinged-chain-bend/IFitHingedChainBendResult";
+import { betterPlant } from "./fit-chain-bend/betterPlant";
+import { comparePlantCandidate } from "./fit-chain-bend/comparePlantCandidate";
+import type { IPlantBendCandidate } from "./fit-chain-bend/IPlantBendCandidate";
+import type { IPlantCandidate } from "./fit-chain-bend/IPlantCandidate";
+import type { IPlantCandidateScore } from "./fit-chain-bend/IPlantCandidateScore";
+import type { IPlantFittedCandidate } from "./fit-chain-bend/IPlantFittedCandidate";
+import { PLANT_SWEEP } from "./fit-chain-bend/PLANT_SWEEP";
+import { PLANT_SWEEP_SEGMENTS } from "./fit-chain-bend/PLANT_SWEEP_SEGMENTS";
+import { plantPose } from "./fit-chain-bend/plantPose";
+import { prepareCanFinish } from "./fit-chain-bend/prepareCanFinish";
+import { prepareHintNormal } from "./fit-chain-bend/prepareHintNormal";
+import { prepareSweepNormal } from "./fit-chain-bend/prepareSweepNormal";
+import { prepareTurn } from "./fit-chain-bend/prepareTurn";
 
 /**
  * A reader of the bend-plane fit of `fitSeededChainToTarget`, before its effector is
@@ -187,7 +198,7 @@ export function prepareFitChainBend(
       AutoMovieEngineVector3.subtract(target, upper.worldPosition),
     );
     const normalAt: (cosine: number, sine: number) => IAutoMovieVector3 =
-      prepareNormal(reachAxis, pole.hinge);
+      prepareSweepNormal(reachAxis, pole.hinge);
 
     if (source.referencePose !== undefined) {
       const referenceMid: IAutoMovieResolvedBone = workspace.referenceLower();
@@ -208,7 +219,7 @@ export function prepareFitChainBend(
     }
 
     const sweep: IPlantBendCandidate[] = [];
-    for (const { angle, cosine, sine } of SWEEP) {
+    for (const { angle, cosine, sine } of PLANT_SWEEP) {
       const candidate: IPlantBendCandidate = {
         angle,
         ...rank(solve(normalAt(cosine, sine))!),
@@ -220,8 +231,8 @@ export function prepareFitChainBend(
     const minima: IPlantBendCandidate[] = sweep.filter(
       (entry: IPlantBendCandidate, index: number): boolean => {
         const previous: IPlantBendCandidate =
-          sweep[(index + SEGMENTS - 1) % SEGMENTS]!;
-        const next: IPlantBendCandidate = sweep[(index + 1) % SEGMENTS]!;
+          sweep[(index + PLANT_SWEEP_SEGMENTS - 1) % PLANT_SWEEP_SEGMENTS]!;
+        const next: IPlantBendCandidate = sweep[(index + 1) % PLANT_SWEEP_SEGMENTS]!;
         const previousOrder: number = comparePlantCandidate(entry, previous);
         const nextOrder: number = comparePlantCandidate(entry, next);
         return (
@@ -233,7 +244,7 @@ export function prepareFitChainBend(
     );
     for (const minimum of minima) {
       let center: IPlantBendCandidate = minimum;
-      let step: number = (2 * Math.PI) / SEGMENTS;
+      let step: number = (2 * Math.PI) / PLANT_SWEEP_SEGMENTS;
       for (let iteration: number = 0; iteration < 10; ++iteration) {
         step /= 2;
 
@@ -251,227 +262,5 @@ export function prepareFitChainBend(
       }
     }
     return finish(best);
-  };
-}
-
-/**
- * The planes of the sweep.
- */
-const SEGMENTS: number = 32;
-
-/**
- * Each plane's angle around the reach axis, radians.
- */
-const SWEEP: readonly ISweepPlane[] = Array.from(
-  { length: SEGMENTS },
-  (_: unknown, index: number): ISweepPlane => {
-    const angle: number = (2 * Math.PI * index) / SEGMENTS;
-    return { angle, cosine: Math.cos(angle), sine: Math.sin(angle) };
-  },
-);
-
-interface ISweepPlane {
-  angle: number;
-  cosine: number;
-  sine: number;
-}
-
-/**
- * A reader of the bend-plane normal around the reach axis, by the angle's cosine
- * and sine.
- */
-function prepareNormal(
-  reachAxis: IAutoMovieVector3,
-  hinge: IAutoMovieVector3,
-): (cosine: number, sine: number) => IAutoMovieVector3 {
-  let primary: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-    hinge,
-    AutoMovieEngineVector3.scale(
-      reachAxis,
-      AutoMovieEngineVector3.dot(hinge, reachAxis),
-    ),
-  );
-  if (AutoMovieEngineVector3.length(primary) < 1e-6)
-    primary = AutoMovieEngineVector3.cross(reachAxis, { x: 0, y: -1, z: 0 });
-  if (AutoMovieEngineVector3.length(primary) < 1e-6)
-    primary = AutoMovieEngineVector3.cross(reachAxis, { x: 0, y: 0, z: 1 });
-  const first: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(primary);
-  const second: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-    AutoMovieEngineVector3.cross(reachAxis, first),
-  );
-  return (cosine: number, sine: number): IAutoMovieVector3 => ({
-    x: first.x * cosine + second.x * sine,
-    y: first.y * cosine + second.y * sine,
-    z: first.z * cosine + second.z * sine,
-  });
-}
-
-/**
- * Existing squared-radian equality threshold for stopping an exact-pin search.
- */
-const PLANT_CONTINUITY_EPSILON: number = 1e-12;
-
-/**
- * A reader of the original exact-pin stopping rule, evaluated from the current
- * best after each candidate.
- */
-function prepareCanFinish(
-  continued: boolean,
-): (best: IPlantCandidateScore) => boolean {
-  return continued
-    ? (best: IPlantCandidateScore): boolean =>
-        plantResidualBucket(best.residual) === 0 &&
-        best.continuity() <= PLANT_CONTINUITY_EPSILON
-    : (best: IPlantCandidateScore): boolean =>
-        plantResidualBucket(best.residual) === 0;
-}
-
-/**
- * The candidate where it ranks before the best so far, else the best so far.
- */
-function betterPlant(
-  best: IPlantCandidate,
-  candidate: IPlantFittedCandidate,
-): IPlantCandidate {
-  return comparePlantCandidate(candidate, best) < 0 ? candidate : best;
-}
-
-/**
- * Residual and continuity keys under the solver's existing lexicographic order.
- */
-interface IPlantCandidateScore {
-  /**
-   * Actual target distance after rig-ROM clamping, model metres.
-   */
-  residual: number;
-
-  /**
-   * Lazy actual squared-radian turn; only an equal residual bucket can rank by
-   * it.
-   */
-  continuity(): number;
-}
-
-/**
- * Best actual source or clamped joint pair, without copying unused intermediate
- * pose arrays.
- */
-type IPlantCandidate = IPlantSourceCandidate | IPlantFittedCandidate;
-
-/**
- * The source pair itself.
- */
-interface IPlantSourceCandidate extends IPlantCandidateScore {
-  kind: "source";
-}
-
-/**
- * A clamped joint pair.
- */
-interface IPlantFittedCandidate extends IPlantCandidateScore {
-  kind: "fitted";
-  upper: IAutoMovieJointPose;
-  lower: IAutoMovieJointPose;
-}
-
-/**
- * Only the final selected clamped pair needs the source's ordered
- * unrelated-joint prefix.
- */
-function plantPose(
-  props: IAutoMovieFitChainToTargetProps,
-  workspace: IPrepareChainFitWorkspace,
-  candidate: IPlantCandidate,
-): IAutoMoviePose {
-  return candidate.kind === "source"
-    ? props.pose
-    : workspace.pose(candidate.upper, candidate.lower);
-}
-
-/**
- * Bend-plane parameter beside the contact/continuity scores it produced.
- */
-interface IPlantBendCandidate extends IPlantFittedCandidate {
-  /**
-   * Bend-plane angle around the current reach axis, radians.
-   */
-  angle: number;
-}
-
-/**
- * A reader of the squared-radian turn from a raw candidate rotation to the
- * normalized reference.
- */
-function prepareTurn(
-  reference: IAutoMovieQuaternion,
-): (rotation: IAutoMovieQuaternion) => number {
-  return (rotation: IAutoMovieQuaternion): number => {
-    const angle: number = AutoMovieEngineQuaternion.angle(
-      AutoMovieEngineQuaternion.normalize(rotation),
-      reference,
-    );
-    return angle * angle;
-  };
-}
-
-/**
- * Place actual model-metre residual in the existing pin-accuracy bucket.
- */
-function plantResidualBucket(residual: number): number {
-  return Math.floor(residual / AutoMovieEnginePlantResidualEpsilon);
-}
-
-/**
- * Residual buckets are ordered first; continuity breaks equivalent pins.
- */
-function comparePlantCandidate(
-  left: IPlantCandidateScore,
-  right: IPlantCandidateScore,
-): number {
-  const residualOrder: number =
-    plantResidualBucket(left.residual) - plantResidualBucket(right.residual);
-  if (residualOrder !== 0) return residualOrder;
-  const continuityOrder: number = left.continuity() - right.continuity();
-  return continuityOrder === 0
-    ? left.residual - right.residual
-    : continuityOrder;
-}
-
-/**
- * A reader of the bend-plane normal that displaces the mid joint toward a hint: the hint's
- * component across the root-to-target axis, crossed as the analytic default
- * crosses world-down (`axis x pole`). A hint on the axis gives no plane, so the
- * default is used.
- * Parameter root: The chain root, model metres.
- * Parameter bend: The hint, model metres.
- * Returns: A reader of the unit normal by the effector target, model metres, or
- * of undefined when the hint lies on the axis.
- */
-function prepareHintNormal(
-  root: IAutoMovieVector3,
-  bend: IAutoMovieVector3,
-): (target: IAutoMovieVector3) => IAutoMovieVector3 | undefined {
-  const toward: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(bend, root);
-  return (target: IAutoMovieVector3): IAutoMovieVector3 | undefined => {
-    const axis: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-      target,
-      root,
-    );
-    if (AutoMovieEngineVector3.length(axis) < 1e-9) return undefined;
-    const unitAxis: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(axis);
-    const across: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-      toward,
-      AutoMovieEngineVector3.scale(
-        unitAxis,
-        AutoMovieEngineVector3.dot(toward, unitAxis),
-      ),
-    );
-    if (AutoMovieEngineVector3.length(across) < 1e-9) return undefined;
-    return AutoMovieEngineVector3.normalize(
-      AutoMovieEngineVector3.cross(
-        unitAxis,
-        AutoMovieEngineVector3.normalize(across),
-      ),
-    );
   };
 }

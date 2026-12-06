@@ -19,7 +19,6 @@ import type { AutoMovieEngineFilmTypes } from "../../film/AutoMovieEngineFilmTyp
 import { AutoMovieEngineDefaultSubjectHeight } from "../../film/AutoMovieEngineDefaultSubjectHeight";
 import { AutoMovieEngineMinMeasuredSubjectHeight } from "../../film/AutoMovieEngineMinMeasuredSubjectHeight";
 import { AutoMovieEnginePopulationFormation } from "../../populationRuntime/AutoMovieEnginePopulationFormation";
-import { AutoMovieEngineSequence } from "../../resolve/AutoMovieEngineSequence";
 import { prepareBakedTransform } from "../film-shared/prepareBakedTransform";
 import { modelRestExtent } from "../model-rest-geometry/modelRestExtent";
 import { skeletonRestHeight } from "../model-rest-geometry/skeletonRestHeight";
@@ -32,6 +31,8 @@ import { nodeSubjectExtent } from "./nodeSubjectExtent";
 import { prepareFormationSubjectBox } from "./prepareFormationSubjectBox";
 import { resolvedPerformShotPoint } from "./resolvedPerformShotPoint";
 import { unionSubjectBoxes } from "./unionSubjectBoxes";
+import { ISampleClipSequence } from "../keyframes/clip-playback/ISampleClipSequence";
+import { prepareSampleClipSequence } from "../keyframes/clip-playback/prepareSampleClipSequence";
 
 export function createPerformShotSubjectFramer(
   context: AutoMovieEngineFilmTypes.ICreatePerformShotSubjectFramerContext,
@@ -50,10 +51,10 @@ export function createPerformShotSubjectFramer(
     for (const track of clip.tracks)
       if (track.channel.kind === "node" && track.channel.path === "translation")
         drivenNodes.push(track.channel.node);
-  const objects: AutoMovieEngineSequence.ISampleClipSequence | undefined =
+  const objects: ISampleClipSequence | undefined =
     drivenNodes.length === 0
       ? undefined
-      : AutoMovieEngineSequence.prepareSampleClipSequence(props.objectMotions);
+      : prepareSampleClipSequence(props.objectMotions);
   /*
    * Prepare a node's model-space extent, with a rig fallback when the model has
    * no measured extent.

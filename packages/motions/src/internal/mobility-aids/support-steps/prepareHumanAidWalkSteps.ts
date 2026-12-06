@@ -1,9 +1,7 @@
 
-import {
-  type IHumanAidWalkStepsContext,
-  type IHumanAidWalkStepsSteps,
-  HUMAN_AID_WALK_STEPS_SETTLE,
-} from "./humanAidWalkSteps";
+import type { IHumanAidWalkStepsContext } from "./IHumanAidWalkStepsContext";
+import type { IHumanAidWalkStepsSteps } from "./IHumanAidWalkStepsSteps";
+import { HUMAN_AID_WALK_STEPS_SETTLE } from "./HUMAN_AID_WALK_STEPS_SETTLE";
 import { quantity as humanSkillQuantity } from "../../striking-timing/human-skill/quantity";
 import { prepareJitter as humanSkillPrepareJitter } from "../../striking-timing/human-skill/prepareJitter";
 

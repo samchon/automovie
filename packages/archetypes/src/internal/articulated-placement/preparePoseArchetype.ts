@@ -1,17 +1,20 @@
 import type { IAutoMovieAffordance } from "@automovie/interface";
 
-import { AutoMovieArchetypeArticulation } from "../../core/AutoMovieArchetypeArticulation";
-import { AutoMovieArchetypeSpan } from "../../core/AutoMovieArchetypeSpan";
+import type { AutoMovieArchetypeArticulation } from "../../core/AutoMovieArchetypeArticulation";
+import type { AutoMovieArchetypeSpan } from "../../core/AutoMovieArchetypeSpan";
 import type { IAutoMovieArchetypeProps } from "../../core/IAutoMovieArchetypeProps";
+import { preparePoseArticulationArchetype } from "./preparePoseArticulationArchetype";
+import { preparePoseSpanArchetype } from "./preparePoseSpanArchetype";
 
 /**
  * Resolve one archetype's articulations, flexible geometry and held contact
  * axes.
- * Parameter props: Rest geometry and its original contact/span declarations.
- * Returns: Current parts/contact frames and the articulation owner's travels
- * for a request in the producer's units.
- * Through the articulation/span owners for
- * unsupported requests or invalid physical line constraints.
+ *
+ * @param props Rest geometry and its original contact/span declarations.
+ * @returns Current parts/contact frames and the articulation owner's travels
+ *   for a request in the producer's units.
+ * @throws {AutoMovieArchetypeRefusal} Through the articulation/span owners for
+ *   unsupported requests or invalid physical line constraints.
  */
 export function preparePoseArchetype<Id extends string>(
   props: Pick<
@@ -22,14 +25,12 @@ export function preparePoseArchetype<Id extends string>(
   (travels: ReadonlyMap<string, number>): IPosed<Id>;
   project: AutoMovieArchetypeArticulation.IPreparedPose["project"];
 } {
-  const articulate = AutoMovieArchetypeArticulation.preparePose(
-    props.archetype,
-    {
+  const articulate: AutoMovieArchetypeArticulation.IPreparedPose =
+    preparePoseArticulationArchetype(props.archetype, {
       parts: props.parts,
       affordances: props.affordances,
-    },
-  );
-  const poseSpans = AutoMovieArchetypeSpan.preparePose(
+    });
+  const poseSpans = preparePoseSpanArchetype(
     props.archetype,
     props.spans,
     props.parts,

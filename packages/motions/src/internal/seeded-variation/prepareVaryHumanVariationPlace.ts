@@ -8,19 +8,20 @@ import type {
   IAutoMovieMotionHumanVariationPlace,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { HUMAN_TARGET_GRID_DISTANCES } from "../target-grid/HUMAN_TARGET_GRID_DISTANCES";
+
+import { prepareScatter as humanSkillPrepareScatter } from "../striking-timing/human-skill/prepareScatter";
 import { HUMAN_TARGET_GRID_HEIGHTS } from "../target-grid/HUMAN_TARGET_GRID_HEIGHTS";
-import { HUMAN_TARGET_GRID_LATERALS } from "../target-grid/HUMAN_TARGET_GRID_LATERALS";
 import { HUMAN_TARGET_GRID_NUDGE } from "../target-grid/HUMAN_TARGET_GRID_NUDGE";
+import { prepareHumanTargetGridHeight } from "../target-grid/prepareHumanTargetGridHeight";
 import { HUMAN_VARIATION_ACROSS } from "./HUMAN_VARIATION_ACROSS";
 import { HUMAN_VARIATION_DRAW_TRUNCATE } from "./HUMAN_VARIATION_DRAW_TRUNCATE";
+import { HUMAN_VARIATION_PLACE_DISTANCES } from "./HUMAN_VARIATION_PLACE_DISTANCES";
+import { HUMAN_VARIATION_PLACE_LATERALS } from "./HUMAN_VARIATION_PLACE_LATERALS";
 import { HUMAN_VARIATION_SPREADS } from "./HUMAN_VARIATION_SPREADS";
 import { humanVariationDrawBasis } from "./humanVariationDrawBasis";
 import { humanVariationDrawQuantity } from "./humanVariationDrawQuantity";
-import { prepareHumanTargetGridHeight } from "../target-grid/prepareHumanTargetGridHeight";
 import { prepareHumanVariationDrawCell } from "./prepareHumanVariationDrawCell";
 import { prepareHumanVariationDrawNormals } from "./prepareHumanVariationDrawNormals";
-import { prepareScatter as humanSkillPrepareScatter } from "../striking-timing/human-skill/prepareScatter";
 
 /*
  * The seeded offset of a place of the air: where a hand arrives within what its
@@ -83,11 +84,11 @@ export function prepareVaryHumanVariationPlace(
     (name: IAutoMovieMotionHumanTargetGrid.Height): number => gridHeight(name),
   );
   const lateralCell: ReturnType<typeof prepareHumanVariationDrawCell> =
-    prepareHumanVariationDrawCell(LATERALS);
+    prepareHumanVariationDrawCell(HUMAN_VARIATION_PLACE_LATERALS);
   const heightCell: ReturnType<typeof prepareHumanVariationDrawCell> =
     prepareHumanVariationDrawCell(heights);
   const distanceCell: ReturnType<typeof prepareHumanVariationDrawCell> =
-    prepareHumanVariationDrawCell(DISTANCES);
+    prepareHumanVariationDrawCell(HUMAN_VARIATION_PLACE_DISTANCES);
   const scatter: ReturnType<typeof humanSkillPrepareScatter> =
     humanSkillPrepareScatter(skill);
   const z: readonly number[] = prepareHumanVariationDrawNormals(3)(
@@ -158,23 +159,3 @@ export function prepareVaryHumanVariationPlace(
   };
   };
 }
-
-/**
- * The shares of the named laterals.
- */
-const LATERALS: readonly number[] = [
-  HUMAN_TARGET_GRID_LATERALS.centre,
-  HUMAN_TARGET_GRID_LATERALS.inside,
-  HUMAN_TARGET_GRID_LATERALS.shoulder,
-  HUMAN_TARGET_GRID_LATERALS.outside,
-];
-
-/**
- * The shares of the named distances.
- */
-const DISTANCES: readonly number[] = [
-  HUMAN_TARGET_GRID_DISTANCES.close,
-  HUMAN_TARGET_GRID_DISTANCES.near,
-  HUMAN_TARGET_GRID_DISTANCES.mid,
-  HUMAN_TARGET_GRID_DISTANCES.far,
-];

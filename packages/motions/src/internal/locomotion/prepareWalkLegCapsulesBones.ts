@@ -1,15 +1,9 @@
-import type {
-  AutoMovieHumanoidBone,
-  IAutoMovieMotionHumanWalkLegClearance,
-  IAutoMovieQuaternion,
-  IAutoMovieResolvedBone,
-  IAutoMovieResolvedBones,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { IAutoMovieMotionHumanWalkLegClearance, IAutoMovieResolvedBone, IAutoMovieResolvedBones } from "@automovie/interface";
 
 import type { IWalkLegCapsulesPrepared } from "./IWalkLegCapsulesPrepared";
 import type { IWalkLegCapsulesRequested } from "./IWalkLegCapsulesRequested";
 import { prepareWalkLegCapsulesToes } from "./prepareWalkLegCapsulesToes";
+import { prepareWalkLegCapsulesBonesResolved as resolved } from "./prepareWalkLegCapsulesBonesResolved";
 
 /**
  * The leg's requested posed bones, world frame.
@@ -41,21 +35,5 @@ export function prepareWalkLegCapsulesBones(
     if (requested.toes)
       out[toes!.index] = resolved(toes!.bone, toesOf(leg), leg.rotation);
     return out;
-  };
-}
-
-/**
- * A posed bone's record.
- */
-function resolved(
-  bone: AutoMovieHumanoidBone,
-  position: IAutoMovieVector3,
-  rotation: IAutoMovieQuaternion,
-): IAutoMovieResolvedBone {
-  return {
-    bone,
-    localRotation: rotation,
-    worldPosition: position,
-    worldRotation: rotation,
   };
 }

@@ -8,7 +8,12 @@ import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDraw
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
-import { AutoMovieArchetypeVaultingTable } from "../../sport/AutoMovieArchetypeVaultingTable";
+import type { AutoMovieArchetypeVaultingTable } from "../../sport/AutoMovieArchetypeVaultingTable";
+import { VAULTING_TABLE_BANDS } from "./VAULTING_TABLE_BANDS";
+import { VAULTING_TABLE_BASE } from "./VAULTING_TABLE_BASE";
+import { VAULTING_TABLE_COLUMN } from "./VAULTING_TABLE_COLUMN";
+import { VAULTING_TABLE_TOP } from "./VAULTING_TABLE_TOP";
+import { VAULTING_TABLE_UNITS } from "./VAULTING_TABLE_UNITS";
 
 /**
  * A vaulting table: the padded top on a pedestal a gymnast's hands push off in
@@ -24,13 +29,13 @@ export function createVaultingTableArchetype(
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeVaultingTable.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeVaultingTable.Dimension>(
       "vaultingTable",
-      AutoMovieArchetypeVaultingTable.UNITS,
+      VAULTING_TABLE_UNITS,
       seed,
       params,
     );
   const kind: AutoMovieArchetypeVaultingTable.Kind = params.kind;
   const d: Record<AutoMovieArchetypeVaultingTable.Dimension, number> =
-    draw.dimensions(AutoMovieArchetypeVaultingTable.BANDS[kind]);
+    draw.dimensions(VAULTING_TABLE_BANDS[kind]);
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeVaultingTable.Affordance,
     AutoMovieArchetypeVaultingTable.Dimension
@@ -45,12 +50,12 @@ export function createVaultingTableArchetype(
     "base",
     AutoMovieEngineVector3.create(
       d.width,
-      AutoMovieArchetypeVaultingTable.BASE,
+      VAULTING_TABLE_BASE,
       d.length,
     ),
     AutoMovieEngineVector3.create(
       0,
-      AutoMovieArchetypeVaultingTable.BASE / 2,
+      VAULTING_TABLE_BASE / 2,
       0,
     ),
     {
@@ -60,11 +65,11 @@ export function createVaultingTableArchetype(
   );
   builder.rod(
     "column",
-    AutoMovieArchetypeVaultingTable.COLUMN / 2,
-    AutoMovieEngineVector3.create(0, AutoMovieArchetypeVaultingTable.BASE, 0),
+    VAULTING_TABLE_COLUMN / 2,
+    AutoMovieEngineVector3.create(0, VAULTING_TABLE_BASE, 0),
     AutoMovieEngineVector3.create(
       0,
-      d.height - AutoMovieArchetypeVaultingTable.TOP,
+      d.height - VAULTING_TABLE_TOP,
       0,
     ),
     { color: "#55595f", density: 4 },
@@ -73,12 +78,12 @@ export function createVaultingTableArchetype(
     "top",
     AutoMovieEngineVector3.create(
       d.width,
-      AutoMovieArchetypeVaultingTable.TOP,
+      VAULTING_TABLE_TOP,
       d.length,
     ),
     AutoMovieEngineVector3.create(
       0,
-      d.height - AutoMovieArchetypeVaultingTable.TOP / 2,
+      d.height - VAULTING_TABLE_TOP / 2,
       0,
     ),
     {

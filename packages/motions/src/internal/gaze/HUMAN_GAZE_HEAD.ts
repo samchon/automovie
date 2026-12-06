@@ -1,3 +1,5 @@
+import type { IHumanGazeHeadShare } from "./IHumanGazeHeadShare";
+
 /**
  * The head and neck's comfortable share, degrees: a yaw of 60, between the 54
  * and 68 degrees of cervical rotation measured in crossing a street and
@@ -11,12 +13,3 @@ export const HUMAN_GAZE_HEAD: Readonly<IHumanGazeHeadShare> = {
   down: 40,
   up: 30,
 };
-
-/**
- * The head and neck's comfortable share of a gaze, degrees.
- */
-interface IHumanGazeHeadShare {
-  yaw: number;
-  down: number;
-  up: number;
-}

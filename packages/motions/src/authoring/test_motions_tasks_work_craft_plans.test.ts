@@ -33,8 +33,8 @@ import { motionActionContext } from "../../../../test/src/features/internal/moti
 import { nclose } from "../../../../test/src/features/internal/nclose";
 import { qclose } from "../../../../test/src/features/internal/qclose";
 import { vclose } from "../../../../test/src/features/internal/vclose";
+import { ZERO } from "../internal/reference-frames/ZERO";
 
-const ZERO: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
 const TIP: IAutoMovieVector3 = { x: 0.03, y: -0.015, z: 0.01 };
 const IDENTITY: IAutoMovieRigidTransform["rotation"] =

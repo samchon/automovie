@@ -1,8 +1,8 @@
 import type { IAutoMovieBuildTextGeometry, IAutoMovieFontGlyph, IAutoMovieLayoutText, IAutoMoviePlanarRegion, IAutoMovieRegionTriangulation, IAutoMovieTessellation } from "@automovie/interface";
-import { AutoMovieEnginePlanarRegion } from "../../geometry/AutoMovieEnginePlanarRegion";
 import { layoutText } from "./layoutText";
 import { regionsOfGlyph } from "./regionsOfGlyph";
 import { TOLERANCE } from "./TOLERANCE";
+import { triangulateRegion } from "../planar-region/triangulateRegion";
 
 export function buildTextGeometry(
   props: IAutoMovieBuildTextGeometry.IProps,
@@ -32,7 +32,7 @@ export function buildTextGeometry(
       shape = regionsOfGlyph(glyph, layout.scale, tolerance).map(
         (region: IAutoMoviePlanarRegion): IAutoMovieRegionTriangulation => {
           try {
-            return AutoMovieEnginePlanarRegion.triangulate(region);
+            return triangulateRegion(region.outer, region.holes ?? [], "polygon");
           } catch (error) {
             throw new Error(
               `Glyph U+${glyph.codePoint.toString(16).toUpperCase().padStart(4, "0")} "${String.fromCodePoint(glyph.codePoint)}" cannot be triangulated: ${(error as Error).message}`,

@@ -1,26 +1,5 @@
-import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
-import type {
-  AutoMovieHumanSide,
-  IAutoMovieAffordance,
-  IAutoMovieMotionFrameTargetSite,
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanBase,
-  IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanDefault,
-  IAutoMovieMotionHumanLieDown,
-  IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPhasesRanged,
-  IAutoMovieMotionHumanPrepared,
-  IAutoMovieMotionHumanPreparedPart,
-  IAutoMovieMotionHumanPropReader,
-  IAutoMovieMotionHumanWallRun,
-  IAutoMovieQuaternion,
-  IAutoMovieRigidTransform,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import { AutoMovieEngineVector3 } from "@automovie/engine";
+import type { AutoMovieHumanSide, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanBase, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanDefault, IAutoMovieMotionHumanPhases, IAutoMovieMotionHumanPhasesRanged, IAutoMovieMotionHumanPrepared, IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionHumanWallRun, IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
@@ -29,8 +8,15 @@ import { AutoMovieMotionHumanFlight } from "../../authoring/AutoMovieMotionHuman
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { admitWallTop } from "./admitWallTop";
+import type { IWallRunHumanWallRunWall as IWall } from "./IWallRunHumanWallRunWall";
+import { wallRunHumanWallRunFace as face } from "./wallRunHumanWallRunFace";
+import { wallRunHumanWallRunEdge as edge } from "./wallRunHumanWallRunEdge";
+import { WALL_RUN_HUMAN_WALL_RUN_SCATTER as SCATTER } from "./WALL_RUN_HUMAN_WALL_RUN_SCATTER";
+import { WALL_RUN_HUMAN_WALL_RUN_STEPPING as STEPPING } from "./WALL_RUN_HUMAN_WALL_RUN_STEPPING";
+import { WALL_RUN_HUMAN_WALL_RUN_HANGING as HANGING } from "./WALL_RUN_HUMAN_WALL_RUN_HANGING";
+import { WALL_RUN_HUMAN_WALL_RUN_CAT as CAT } from "./WALL_RUN_HUMAN_WALL_RUN_CAT";
+import type { WallRunHumanWallRunWallInstant as WallInstant } from "./WallRunHumanWallRunWallInstant";
 
 /**
  * Using a wall's face as a brief foot support: a wall step plants one foot on
@@ -63,8 +49,8 @@ export function wallRunHumanWallRun(
   ): IAutoMovieMotionHumanDefault.INumbered {
     return AutoMovieMotionHumanDefaults.number(context, { key });
   }
-  const beatRead = read("wallRun.beat");
-  const setRead = read("wallRun.set");
+  const beatRead: IAutoMovieMotionHumanDefault.INumbered = read("wallRun.beat");
+  const setRead: IAutoMovieMotionHumanDefault.INumbered = read("wallRun.set");
   const beat: number = beatRead.value;
   const set: number = setRead.value;
   // Each support change's own time, drawn around the default's.
@@ -90,10 +76,10 @@ export function wallRunHumanWallRun(
       },
     };
   }
-  const soleRead = read("wallRun.sole");
-  const frictionRead = read("wallRun.friction");
-  const firstRead = read("wallRun.first");
-  const stepInRead = read("wallRun.stepIn");
+  const soleRead: IAutoMovieMotionHumanDefault.INumbered = read("wallRun.sole");
+  const frictionRead: IAutoMovieMotionHumanDefault.INumbered = read("wallRun.friction");
+  const firstRead: IAutoMovieMotionHumanDefault.INumbered = read("wallRun.first");
+  const stepInRead: IAutoMovieMotionHumanDefault.INumbered = read("wallRun.stepIn");
   const sole: number = soleRead.value;
   const friction: number = frictionRead.value;
   const first: number = firstRead.value * measure.hipHeight;
@@ -218,8 +204,8 @@ export function wallRunHumanWallRun(
     }
     // The feet walk onto the face as far below the top as the body hangs from
     // its hands.
-    const secondRead = read("wallRun.second");
-    const hangRead = read("wallRun.hang");
+    const secondRead: IAutoMovieMotionHumanDefault.INumbered = read("wallRun.second");
+    const hangRead: IAutoMovieMotionHumanDefault.INumbered = read("wallRun.hang");
     hung.push(secondRead, hangRead);
     const hang: number = Math.max(
       wall.floor + secondRead.value * measure.hipHeight,
@@ -278,215 +264,3 @@ export function wallRunHumanWallRun(
     ],
   });
 }
-
-/**
- * A wall's fixed face: its foot on the floor, its outward normal and its run,
- * both horizontal, and the hold frame of a world point on it.
- */
-interface IWall {
-  /**
-   * The wall's origin on the floor, world metres.
-   */
-  center: IAutoMovieVector3;
-
-  /**
-   * The floor's height the performer stands on, world metres.
-   */
-  floor: number;
-
-  /**
-   * The face's outward normal, horizontal.
-   */
-  normal: IAutoMovieVector3;
-
-  /**
-   * The face's run, horizontal.
-   */
-  axis: IAutoMovieVector3;
-
-  /**
-   * A hold at a world point whose outward normal is the given direction,
-   * offset from the face's affordance.
-   */
-  at(point: IAutoMovieVector3, normal: IAutoMovieVector3): IAutoMovieMotionHumanBase.IHoldTarget;
-}
-
-/**
- * A wall's named face, read from its frame at the act's start.
- */
-function face(
-  context: IAutoMovieMotionHumanActionContext,
-  subject: string,
-  id: string,
-): IWall {
-  const reader: IAutoMovieMotionHumanPropReader = context.prop(subject);
-  const affordance: IAutoMovieAffordance | undefined =
-    reader.prop.affordances?.find(
-      (item: IAutoMovieAffordance): boolean => item.id === id,
-    );
-  if (
-    reader.prop.motion !== undefined ||
-    affordance?.width === undefined ||
-    affordance.width <= 0
-  )
-    throw new AutoMovieMotionHumanRefusal({
-      kind: "affordance",
-      axis: "face",
-      value: id,
-      reason: `${subject} has no fixed face ${id} with a width`,
-      fix: "stage the performer against a fixed wall within reach",
-    });
-  const world: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.prepareAt(
-    context,
-    { target: { type: "root", entity: subject } },
-  )(0);
-  const site: IAutoMovieMotionFrameTargetSite = {
-    type: "site",
-    entity: subject,
-    site: id,
-  };
-  const frame: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.prepareAt(
-    context,
-    { target: site },
-  )(0);
-  const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
-    frame.rotation,
-  );
-  return {
-    center: { ...world.position, y: 0 },
-    floor: context.entry.posture.root.y,
-    normal: flat(AutoMovieEngineQuaternion.rotateVector(world.rotation, FORWARD)),
-    axis: flat(AutoMovieEngineQuaternion.rotateVector(world.rotation, SIDE)),
-    at: (
-      point: IAutoMovieVector3,
-      normal: IAutoMovieVector3,
-    ): IAutoMovieMotionHumanBase.IHoldTarget => ({
-      type: "offset",
-      of: site,
-      transform: {
-        position: AutoMovieEngineQuaternion.rotateVector(
-          inverse,
-          AutoMovieEngineVector3.subtract(point, frame.position),
-        ),
-        rotation: AutoMovieEngineQuaternion.multiply(inverse, upTo(normal)),
-      },
-    }),
-  };
-}
-
-/**
- * The middle of a wall's top front edge, world metres.
- */
-function edge(
-  context: IAutoMovieMotionHumanActionContext,
-  subject: string,
-  id: string,
-): IAutoMovieVector3 {
-  if (
-    context
-      .prop(subject)
-      .prop.affordances?.some(
-        (item: IAutoMovieAffordance): boolean => item.id === id,
-      ) !== true
-  )
-    throw new AutoMovieMotionHumanRefusal({
-      kind: "affordance",
-      axis: "top",
-      value: id,
-      reason: `${subject} has no top ${id}`,
-      fix: "stage the performer against a fixed wall within reach",
-    });
-  return AutoMovieMotionHumanFrame.prepareAt(context, {
-    target: { type: "site", entity: subject, site: id },
-  })(0).position;
-}
-
-/**
- * The rotation that turns +Y onto a unit direction.
- */
-function upTo(normal: IAutoMovieVector3): IAutoMovieQuaternion {
-  const axis: IAutoMovieVector3 = { x: normal.z, y: 0, z: -normal.x };
-  const length: number = AutoMovieEngineVector3.length(axis);
-  if (length === 0)
-    return normal.y >= 0
-      ? AutoMovieEngineQuaternion.identity()
-      : AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(180);
-  return AutoMovieEngineQuaternion.prepareAxisAngle(axis)(
-    (Math.acos(Math.max(-1, Math.min(1, normal.y))) * 180) / Math.PI,
-  );
-}
-
-/**
- * A direction laid flat on the floor, unit length.
- */
-function flat(v: IAutoMovieVector3): IAutoMovieVector3 {
-  return AutoMovieEngineVector3.normalize({ x: v.x, y: 0, z: v.z });
-}
-
-/**
- * The trial-to-trial scatter of a support change's time, novice and elite
- * (provisional, of the order of level walking's stride-time variability).
- */
-const SCATTER: readonly [number, number] = [0.1, 0.05];
-
-/**
- * A wall's outward normal and its run in its own frame.
- */
-const FORWARD: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
-const SIDE: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };
-
-/**
- * Stepping in and onto the wall: the arms carried forward and out from the
- * hips, clear of the thigh the stepping leg raises and of each other
- * (provisional angles, degrees).
- */
-const STEPPING: IAutoMovieMotionHumanLieDown.IPose = {
-  pitch: 0,
-  roll: 0,
-  joints: {
-    leftUpperArm: [30, 25, 0],
-    rightUpperArm: [30, 25, 0],
-    leftLowerArm: [40, 0, 0],
-    rightLowerArm: [40, 0, 0],
-  },
-};
-
-/**
- * Hanging from the top: the arms up and out over the head, the elbows a
- * little bent and clear of it, and the legs hanging (provisional angles,
- * degrees); the grips close the hands on the edge.
- */
-const HANGING: IAutoMovieMotionHumanLieDown.IPose = {
-  pitch: 0,
-  roll: 0,
-  joints: {
-    leftUpperArm: [160, 30, 0],
-    rightUpperArm: [160, 30, 0],
-    leftLowerArm: [20, 0, 0],
-    rightLowerArm: [20, 0, 0],
-    leftUpperLeg: [15, 5, 0],
-    rightUpperLeg: [15, 5, 0],
-    leftLowerLeg: [20, 0, 0],
-    rightLowerLeg: [20, 0, 0],
-  },
-};
-
-/**
- * The cat hang: hanging from the top with both feet drawn up onto the face
- * (provisional angles, degrees).
- */
-const CAT: IAutoMovieMotionHumanLieDown.IPose = {
-  ...HANGING,
-  joints: {
-    ...HANGING.joints,
-    leftUpperLeg: [70, 10, 0],
-    rightUpperLeg: [70, 10, 0],
-    leftLowerLeg: [90, 0, 0],
-    rightLowerLeg: [90, 0, 0],
-  },
-};
-
-/**
- * A wall run's instants.
- */
-type WallInstant = "set" | "approach" | "wallStep" | "catch" | "catHang";

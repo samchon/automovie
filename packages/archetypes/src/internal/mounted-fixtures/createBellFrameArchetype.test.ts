@@ -1,8 +1,8 @@
 import type { IAutoMoviePhysicalShape } from "@automovie/interface";
 
-import { archetypeExtent } from "../../../../../test/src/support/archetypes/archetypeExtent";
-import { nclose } from "../../../../../test/src/support/numeric/nclose";
-import { assert, test } from "../../../../../test/src/support/unit";
+import { archetypeExtent } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeExtent";
+import { nclose } from "../../../../../tooling/test-runner/src/support/numeric/nclose";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { createBellFrameArchetype } from "./createBellFrameArchetype";
 
 const BELL = createBellFrameArchetype({}, 71);
@@ -16,10 +16,10 @@ test("lays the front step on the plinth strip clear of the posts, the plinth on 
   const posts: string[] = SHAPES.filter((shape): boolean => shape.id.startsWith("post-")).map((shape): string => shape.id);
   const at = step.frame.translation;
   near(at.y, plinth.high);
-  near(at.x - step.width! / 2, across.low);
-  near(at.x + step.width! / 2, across.high);
-  near(at.z - step.depth! / 2, archetypeExtent(SHAPES, "z", posts).high);
-  near(at.z + step.depth! / 2, archetypeExtent(SHAPES, "z", ["plinth"]).high);
+  near(at.x - (step.width ?? NaN) / 2, across.low);
+  near(at.x + (step.width ?? NaN) / 2, across.high);
+  near(at.z - (step.depth ?? NaN) / 2, archetypeExtent(SHAPES, "z", posts).high);
+  near(at.z + (step.depth ?? NaN) / 2, archetypeExtent(SHAPES, "z", ["plinth"]).high);
   near(plinth.low, 0);
   near(archetypeExtent(SHAPES, "y").low, 0);
 });

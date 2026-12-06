@@ -6,12 +6,12 @@ import {
   type IAutoMoviePassageBlockage,
 } from "@automovie/interface";
 
-import { AutoMovieEngineBuiltEnvironment } from "../../architecture/AutoMovieEngineBuiltEnvironment";
 import { resolveBuiltElementRestMatrices } from "../built-element-transforms/resolveBuiltElementRestMatrices";
 import { unionSubjectBoxes } from "../shot-framing/unionSubjectBoxes";
 import { AutoMovieEngineProp } from "../../film/AutoMovieEngineProp";
 import type { IPropPassage } from "./IPropPassage";
 import { connectorCorridors } from "./connectorCorridors";
+import { placedPartBoxes } from "../built-placement/placedPartBoxes";
 
 /**
  * Prepare world passage bounds once and return a read-only intrusion query.
@@ -63,7 +63,7 @@ export function createPropPassageBlocker(
     const matrix: number[] | null = fillMatrices[fillIndex++] ?? null;
     if (model === undefined || matrix === null) continue;
     const reveal: IAutoMoviePropBox = unionSubjectBoxes(
-      AutoMovieEngineBuiltEnvironment.placedPartBoxes(model, matrix),
+      placedPartBoxes(model, matrix),
     )!;
     passages.push({ kind: "opening", id: opening.id, bounds: [reveal] });
   }

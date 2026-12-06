@@ -1,11 +1,11 @@
-import { archetypeBandSweep } from "../../../../../test/src/support/archetypes/archetypeBandSweep";
-import { archetypeExtent } from "../../../../../test/src/support/archetypes/archetypeExtent";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { archetypeBandSweep } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeBandSweep";
+import { archetypeExtent } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeExtent";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { createHeavyBagArchetype } from "./createHeavyBagArchetype";
 
 const INCH: number = 0.0254;
 /** Everlast 100 lb hanging bags, from the Powerlock's 46 by 13 in to the Powershot's 59 by 14.5 in. */
-const EVERLAST = { height: [46 * INCH, 59 * INCH], diameter: [13 * INCH, 14.5 * INCH], mass: 100 * 0.45359237 } as const;
+const EVERLAST = { height: [46 * INCH, 59 * INCH], diameter: [13 * INCH, 14.5 * INCH], mass: 100 * 0.45359237 } satisfies Record<string, number | [number, number]>;
 
 function near(actual: number, expected: number, label: string): void {
   assert(Math.abs(actual - expected) <= 1e-12, `${label}: ${actual}, ${expected} expected`);

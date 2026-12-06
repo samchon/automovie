@@ -1,9 +1,9 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
-import { AutoMovieEngineKeyframeSearch } from "../../../math/AutoMovieEngineKeyframeSearch";
 
 import type { IAgent as ISteerAutoMovieCrowdGeometryAgent } from "./IAgent";
 import type { IPath as ISteerAutoMovieCrowdGeometryPath } from "./IPath";
 import type { IPathSegment as ISteerAutoMovieCrowdGeometryPathSegment } from "./IPathSegment";
+import { prepareSegment } from "../../keyframes/keyframeSearch/prepareSegment";
 
 /**
  * Prepare the arc and directions from an agent's start through its goals.
@@ -37,7 +37,7 @@ export function pathOf(agent: ISteerAutoMovieCrowdGeometryAgent): ISteerAutoMovi
   // As in Godot's Curve3D::_find_interval (scene/resources/curve.cpp),
   // bisect the baked distances. An exact arc uses the preceding segment,
   // including the first occurrence of a repeated corner's arc.
-  const locate: ISteerAutoMovieCrowdGeometryPath["locate"] = AutoMovieEngineKeyframeSearch.prepareSegment(
+  const locate: ISteerAutoMovieCrowdGeometryPath["locate"] = prepareSegment(
     segments.length + 1,
     (index: number): number => segments[index]!.start,
     "previous",

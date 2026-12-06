@@ -1,6 +1,6 @@
 import * as THREE from "three";
 
-import { AutoMovieRenderFilmResponseShaders } from "../../scene/AutoMovieRenderFilmResponseShaders";
+import { FILM_RESPONSE_SHADERS } from "./FILM_RESPONSE_SHADERS";
 import type { IFilmSampleSum } from "./IFilmSampleSum";
 
 /**
@@ -11,8 +11,8 @@ import type { IFilmSampleSum } from "./IFilmSampleSum";
 export function createFilmSampleSum(): IFilmSampleSum {
   const material: THREE.RawShaderMaterial = new THREE.RawShaderMaterial({
     glslVersion: THREE.GLSL3,
-    vertexShader: AutoMovieRenderFilmResponseShaders.vertex,
-    fragmentShader: AutoMovieRenderFilmResponseShaders.accumulate,
+    vertexShader: FILM_RESPONSE_SHADERS.vertex,
+    fragmentShader: FILM_RESPONSE_SHADERS.accumulate,
     uniforms: {
       tSum: { value: null },
       tSample: { value: null },

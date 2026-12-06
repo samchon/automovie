@@ -1,4 +1,4 @@
-import type { IAutoMovieMotionHumanPosture, IAutoMoviePose, IAutoMovieJointPose } from "@automovie/interface";
+import type { IAutoMovieMotionHumanPosture, IAutoMoviePose } from "@automovie/interface";
 
 /**
  * Copy actual canonical clinical values under the original limb-only freeze
@@ -9,7 +9,7 @@ export function frozenView(
   pose: IAutoMoviePose,
 ): IAutoMovieMotionHumanPosture {
   const joints: IAutoMovieMotionHumanPosture["joints"] = {};
-  for (const joint of pose.joints as readonly IAutoMovieJointPose[])
+  for (const joint of pose.joints)
     // A joint the pose leaves unset stands at clinical zero, as the
     // resolver itself reads it.
     joints[joint.bone] = [

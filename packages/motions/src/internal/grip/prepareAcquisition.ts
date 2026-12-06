@@ -1,7 +1,7 @@
 import { AutoMovieEngineBoneIndex, AutoMovieEngineRigidTransform, AutoMovieEngineFilmTolerance } from "@automovie/engine";
 import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanGrip, IAutoMovieMotionHumanPreparedPart, AutoMovieHumanoidBone } from "@automovie/interface";
 import { HUMAN_GRIP_CLOSING } from "../grasp/HUMAN_GRIP_CLOSING";
-import { prepareFootwearGraspMaterial } from "../grasp/prepareFootwearGraspMaterial";
+import { prepareHumanGripMaterial } from "../grasp/prepareHumanGripMaterial";
 import { prepareCloseHumanGrip } from "../grasp-target/prepareCloseHumanGrip";
 import { prepareSelectiveSetDownGripMeasure } from "../grasp/prepareSelectiveSetDownGripMeasure";
 import { humanOutgoingTrackSecond } from "../prepared-track-sampling/humanOutgoingTrackSecond";
@@ -34,7 +34,7 @@ export function prepareAcquisition<Instant extends string>(
   const rest = readGripSocket(body, props.side);
   const colliders = grasp.colliders ?? [];
   const material = grasp.fixedWrist === true
-    ? prepareFootwearGraspMaterial(body, props.side, colliders)
+    ? prepareHumanGripMaterial(body, props.side, colliders)
     : undefined;
   const box =
     grasp.opposedPads === true && colliders[0]?.shape.kind === "box"

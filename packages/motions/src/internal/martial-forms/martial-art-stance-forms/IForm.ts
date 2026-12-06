@@ -1,4 +1,4 @@
-import type { Carriage as MartialArtStanceFormsCarriage } from "./Carriage";
+import type { Carriage } from "./Carriage";
 
 /**
  * Provisional blocking values for the shared entry, transfer and reset.
@@ -38,7 +38,7 @@ export interface IForm {
   /**
    * The style's upper body path or held guard.
    */
-  arms: MartialArtStanceFormsCarriage;
+  arms: Carriage;
 
   /**
    * The moving foot's arc height in statures; 0.025 when absent.

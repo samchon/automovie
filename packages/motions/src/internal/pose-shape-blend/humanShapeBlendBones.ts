@@ -3,11 +3,9 @@ import type {
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
 
-function bonesOf(
+export function humanShapeBlendBones(
   from: Readonly<IAutoMovieMotionHumanPosture["joints"]>,
   to: Readonly<IAutoMovieMotionHumanPosture["joints"]>,
 ): AutoMovieHumanoidBone[] {
   return Object.keys({ ...from, ...to }) as AutoMovieHumanoidBone[];
 }
-
-export { bonesOf as humanShapeBlendBones };

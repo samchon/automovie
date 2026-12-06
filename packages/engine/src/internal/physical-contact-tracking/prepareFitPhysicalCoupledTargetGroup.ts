@@ -1,10 +1,7 @@
-import type {
-  IAutoMoviePhysicalCoupledTargetFit,
-  IAutoMoviePoses,
-} from "@automovie/interface";
-
+import type { IAutoMoviePhysicalCoupledTargetFit } from "@automovie/interface";
 import { AutoMovieEnginePhysicalCoupledTargetError } from "../../physics/AutoMovieEnginePhysicalCoupledTargetError";
 import { preparePlanPhysicalCoupledTargets } from "./preparePlanPhysicalCoupledTargets";
+import type { IFitPhysicalCoupledTargetGroupResult } from "./IFitPhysicalCoupledTargetGroupResult";
 
 /**
  * Fit the declared members against one scene snapshot. Failure carries the
@@ -48,9 +45,4 @@ export function prepareFitPhysicalCoupledTargetGroup(
     const { targets, ...fit } = result;
     return { targets, report: { ...frame, ...fit } };
   };
-}
-
-interface IFitPhysicalCoupledTargetGroupResult {
-  targets: Readonly<Record<string, IAutoMoviePoses>>;
-  report: IAutoMoviePhysicalCoupledTargetFit.IConverged;
 }

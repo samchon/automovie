@@ -28,7 +28,9 @@ export function prepareViaPoints(
       interpolation,
     }),
   );
-  const prepared = requireHumanKeyCurve(
+  const prepared: AutoMovieEngineMotionKeyChannels.IPrepared<
+    IAutoMovieEngineMotionKeyChannelScalar[]
+  > = requireHumanKeyCurve(
     AutoMovieEngineMotionKeyChannels.prepare({ times, channels, peak: false }),
   );
   const curves: readonly AutoMovieEngineMotionKeyCurve.IPrepared[] =

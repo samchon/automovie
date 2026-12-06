@@ -1,6 +1,6 @@
-import { archetypeBandSweep } from "../../../../../test/src/support/archetypes/archetypeBandSweep";
-import { archetypeExtent } from "../../../../../test/src/support/archetypes/archetypeExtent";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { archetypeBandSweep } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeBandSweep";
+import { archetypeExtent } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeExtent";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { createUnevenBarsArchetype } from "./createUnevenBarsArchetype";
 
 /** The FIG apparatus norms for uneven bars, metres: low and high bar tops, the bars' length, and the inner diagonal between them. */
@@ -55,7 +55,7 @@ describe("createUnevenBarsArchetype", (): void => {
 
   test("stands each bar's posts on the feet up to its axis", (): void => {
     const bars: Bars = createUnevenBarsArchetype({}, 3);
-    for (const bar of ["lowBar", "highBar"] as const) {
+    for (const bar of ["lowBar", "highBar"] satisfies ("lowBar" | "highBar")[]) {
       const axis: number = bars.affordance(bar).frame.translation.y;
       for (const end of ["left", "right"]) {
         const post: string = `${bar}-post-${end}`;

@@ -1,48 +1,36 @@
-import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineKeyframeSearch,
-} from "@automovie/engine";
-import type {
-  AutoMovieHumanSide,
-  IAutoMovieHumanLimbGoal,
-  IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanFoot,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanPrepared,
-  IAutoMovieMotionHumanPreparedContact,
-  IAutoMoviePose,
-  IAutoMovieResolvedBone,
-  IAutoMovieResolvedBones,
-} from "@automovie/interface";
-
+import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPrepared, IAutoMovieHumanLimbGoal, AutoMovieHumanSide, IAutoMovieMotionHumanPreparedContact, IAutoMovieMotionHumanFoot, IAutoMovieResolvedBones, IAutoMovieResolvedBone } from "@automovie/interface";
+import type { BearingFootPlantBearing } from "./BearingFootPlantBearing";
+import type { ReadBearingFootPlant } from "./ReadBearingFootPlant";
+import type { IBearingFootPlantWindow } from "./IBearingFootPlantWindow";
 import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";
-import { prepareHumanLimbReference } from "../mobility-aids/crutches/prepareHumanLimbReference";
+import { AutoMovieEngineKeyframeSearch, AutoMovieEngineBoneIndex } from "@automovie/engine";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import { prepareHumanLimbReference } from "../mobility-aids/crutches/prepareHumanLimbReference";
 
 /** Read a named plant when native limb tracks have written only its joints. */
 export function prepareBearingFootPlants(
   body: IAutoMovieMotionHumanBody,
   motion: IAutoMovieMotionHumanPrepared,
   offset: number,
-): Bearing | undefined {
-  const left: ReadPlant | undefined = prepareFoot("left");
-  const right: ReadPlant | undefined = prepareFoot("right");
+): BearingFootPlantBearing | undefined {
+  const left: ReadBearingFootPlant | undefined = prepareFoot("left");
+  const right: ReadBearingFootPlant | undefined = prepareFoot("right");
   return left === undefined && right === undefined
     ? undefined
     : (side, t, pose, posture): IAutoMovieHumanLimbGoal | undefined =>
         (side === "left" ? left : right)?.(t, pose, posture);
 
-  function prepareFoot(side: AutoMovieHumanSide): ReadPlant | undefined {
+  function prepareFoot(side: AutoMovieHumanSide): ReadBearingFootPlant | undefined {
     const foot = `${side}Foot` as const;
     const lower = `${side}LowerLeg` as const;
     const toes = `${side}Toes` as const;
-    const windows: IPlantWindow[] = motion.contacts
+    const windows: IBearingFootPlantWindow[] = motion.contacts
       .filter(
         (contact: IAutoMovieMotionHumanPreparedContact): boolean =>
           contact.part === foot &&
           (contact.kind === "plant" || contact.kind === "pivot"),
       )
-      .map((contact: IAutoMovieMotionHumanPreparedContact): IPlantWindow => {
+      .map((contact: IAutoMovieMotionHumanPreparedContact): IBearingFootPlantWindow => {
         const { socket }: IAutoMovieMotionHumanPreparedContact = contact;
         const name: IAutoMovieMotionHumanFoot.Socket | undefined =
           typeof socket === "string"
@@ -60,10 +48,10 @@ export function prepareBearingFootPlants(
         };
       });
     if (
-      windows.every(({ local }: IPlantWindow): boolean => local === undefined)
+      windows.every(({ local }: IBearingFootPlantWindow): boolean => local === undefined)
     )
       return undefined;
-    const active: (t: number) => IPlantWindow | undefined =
+    const active: (t: number) => IBearingFootPlantWindow | undefined =
       AutoMovieEngineKeyframeSearch.prepareFirstContaining(windows.reverse());
     const posed: ReturnType<typeof preparePoseBones> = preparePoseBones(body, [
       foot,
@@ -72,7 +60,7 @@ export function prepareBearingFootPlants(
     const reference: ReturnType<typeof prepareHumanLimbReference> =
       prepareHumanLimbReference(`${side}Leg`);
     return (t, pose, posture): IAutoMovieHumanLimbGoal | undefined => {
-      const local: IPlantWindow["local"] = active(t)?.local;
+      const local: IBearingFootPlantWindow["local"] = active(t)?.local;
       if (local === undefined) return undefined;
       const bones: IAutoMovieResolvedBones = posed(pose);
       const ankle: IAutoMovieResolvedBone = bones[AutoMovieEngineBoneIndex[foot]]!;
@@ -86,21 +74,4 @@ export function prepareBearingFootPlants(
       };
     };
   }
-}
-
-type Bearing = (
-  side: AutoMovieHumanSide,
-  ...args: Parameters<ReadPlant>
-) => IAutoMovieHumanLimbGoal | undefined;
-
-type ReadPlant = (
-  t: number,
-  pose: IAutoMoviePose,
-  posture: IAutoMovieMotionHumanPosture,
-) => IAutoMovieHumanLimbGoal | undefined;
-
-interface IPlantWindow {
-  start: number;
-  end: number;
-  local: ReturnType<typeof prepareHumanFootOffset> | undefined;
 }

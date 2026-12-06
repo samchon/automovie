@@ -4,8 +4,16 @@ import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import type { AutoMovieArchetypeDoor } from "../../architecture/AutoMovieArchetypeDoor";
+import { CREATE_DOOR_MEASURES_BREAKING } from "./CREATE_DOOR_MEASURES_BREAKING";
+import { CREATE_DOOR_MEASURES_PLATE } from "./CREATE_DOOR_MEASURES_PLATE";
+import { CREATE_DOOR_MEASURES_PLATE_HEIGHT } from "./CREATE_DOOR_MEASURES_PLATE_HEIGHT";
+import { CREATE_DOOR_MEASURES_PULL } from "./CREATE_DOOR_MEASURES_PULL";
+import { CREATE_DOOR_MEASURES_PULL_HEIGHT } from "./CREATE_DOOR_MEASURES_PULL_HEIGHT";
+import { DOOR_BANDS } from "./DOOR_BANDS";
+import { DOOR_BAR as BAR } from "./DOOR_BAR";
 import { DOOR_SIZES } from "./DOOR_SIZES";
-import { AutoMovieArchetypeDoor } from "../../architecture/AutoMovieArchetypeDoor";
+import { DOOR_UNITS } from "./DOOR_UNITS";
 
 /** Creates a framed door with a moving leaf and matching hand contacts. */
 export function createDoorArchetype(
@@ -18,7 +26,7 @@ export function createDoorArchetype(
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeDoor.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeDoor.Dimension>(
       "door",
-      AutoMovieArchetypeDoor.UNITS,
+      DOOR_UNITS,
       seed,
       params,
     );
@@ -51,8 +59,8 @@ export function createDoorArchetype(
   }
   const d: Partial<Record<AutoMovieArchetypeDoor.Dimension, number>> = {
     ...draw.dimensions(
-      AutoMovieArchetypeDoor.BANDS[variant],
-      AutoMovieArchetypeDoor.BANDS,
+      DOOR_BANDS[variant],
+      DOOR_BANDS,
     ),
     ...axis("nominalWidth", params.nominalWidth, DOOR_SIZES.width),
     ...axis("nominalHeight", params.nominalHeight, DOOR_SIZES.height),
@@ -112,7 +120,7 @@ export function createDoorArchetype(
   const latched: string[] = [];
   const carrier: "hinge" | "slide" = kind === "sliding" ? "slide" : "hinge";
   const x: number = -s * (width / 2 - (d.backset ?? 0.07));
-  const y: number = d.hardwareHeight ?? AutoMovieArchetypeDoor.PULL_HEIGHT;
+  const y: number = d.hardwareHeight ?? CREATE_DOOR_MEASURES_PULL_HEIGHT;
   const clear: number = kind === "sliding" ? width - 0.1 : width - thick;
   builder.affordance({
     id: "aperture",
@@ -191,14 +199,14 @@ export function createDoorArchetype(
     if (id === "push" && kind === "hinged") {
       const plate: IAutoMovieVector3 = AutoMovieEngineVector3.create(
         x,
-        AutoMovieArchetypeDoor.PLATE_HEIGHT,
+        CREATE_DOOR_MEASURES_PLATE_HEIGHT,
         on - 0.001,
       );
       builder.box(
         "push-plate",
         AutoMovieEngineVector3.create(
-          AutoMovieArchetypeDoor.PLATE.width,
-          AutoMovieArchetypeDoor.PLATE.height,
+          CREATE_DOOR_MEASURES_PLATE.width,
+          CREATE_DOOR_MEASURES_PLATE.height,
           0.002,
         ),
         plate,
@@ -214,25 +222,25 @@ export function createDoorArchetype(
           AutoMovieEngineVector3.create(-z, 0, 0),
         ),
         extent: null,
-        width: AutoMovieArchetypeDoor.PLATE.width,
-        depth: AutoMovieArchetypeDoor.PLATE.height,
+        width: CREATE_DOOR_MEASURES_PLATE.width,
+        depth: CREATE_DOOR_MEASURES_PLATE.height,
         rides: carrier,
       });
       return;
     }
     const off: number =
-      on + z * (AutoMovieArchetypeDoor.PULL.clearance + BAR);
+      on + z * (CREATE_DOOR_MEASURES_PULL.clearance + BAR);
     builder.rod(
       `${id}-bar`,
       BAR,
       AutoMovieEngineVector3.create(
         x,
-        y - AutoMovieArchetypeDoor.PULL.length / 2,
+        y - CREATE_DOOR_MEASURES_PULL.length / 2,
         off,
       ),
       AutoMovieEngineVector3.create(
         x,
-        y + AutoMovieArchetypeDoor.PULL.length / 2,
+        y + CREATE_DOOR_MEASURES_PULL.length / 2,
         off,
       ),
       { color: "#8a8d91" },
@@ -250,7 +258,7 @@ export function createDoorArchetype(
       extent: null,
       grip: "power",
       aperture: 2 * BAR,
-      length: AutoMovieArchetypeDoor.PULL.length,
+      length: CREATE_DOOR_MEASURES_PULL.length,
       rides: carrier,
     });
   }
@@ -303,14 +311,8 @@ export function createDoorArchetype(
   if (kind === "hinged") {
     builder.fracture([{ id: "leaf", parts: [...moving, ...latched] }]);
     return builder.build(d.mass!, {
-      outcome: { fracture: AutoMovieArchetypeDoor.BREAKING },
+      outcome: { fracture: CREATE_DOOR_MEASURES_BREAKING },
     });
   }
   return builder.build(d.mass!);
 }
-
-/**
- * Radius of a lever arm or a pull bar, metres: a 20 to 25 mm bar, the pull's
- * diameter seen only in a listing.
- */
-const BAR: number = 0.011;

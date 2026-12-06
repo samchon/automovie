@@ -21,8 +21,9 @@ export interface IDanceFootworkFoot {
 
   /**
    * The foot's placement at an action second.
-   * Parameter t: Action seconds.
-   * Returns: The placement.
+   *
+   * @param t Action seconds.
+   * @returns The placement.
    */
   placed(t: number): IAutoMovieMotionHumanFoot.IPlacement;
 }

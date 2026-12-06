@@ -5,7 +5,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
-import { AutoMovieArchetypeSpan } from "../../core/AutoMovieArchetypeSpan";
+import type { AutoMovieArchetypeSpan } from "../../core/AutoMovieArchetypeSpan";
+import { locateSpanArchetype } from "./locateSpanArchetype";
 
 /** A span's ends and slack in a pose. */
 export function stateSpanArchetype(
@@ -14,13 +15,13 @@ export function stateSpanArchetype(
   parts: readonly IAutoMovieModelPart[],
   affordances: readonly IAutoMovieAffordance[],
 ): AutoMovieArchetypeSpan.IState {
-  const start: IAutoMovieVector3 = AutoMovieArchetypeSpan.locate(
+  const start: IAutoMovieVector3 = locateSpanArchetype(
     archetype,
     span.from,
     parts,
     affordances,
   );
-  const end: IAutoMovieVector3 = AutoMovieArchetypeSpan.locate(
+  const end: IAutoMovieVector3 = locateSpanArchetype(
     archetype,
     span.to,
     parts,

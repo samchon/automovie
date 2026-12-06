@@ -15,10 +15,11 @@ import type { IGestureTransportGoal } from "./IGestureTransportGoal";
  * Measure the farthest entry-to-stroke hand transport while sharing the fixed
  * action-entry pose's FK, posed once. Named and varied stroke probes still
  * evaluate every actual goal.
- * Parameter body: The unchanged body supplying actual hand-surface metadata.
- * Parameter entry: The fixed canonical pose at the action's exact entry event.
- * Parameter sides: The hands moved by this gesture.
- * Returns: A reader of actual stroke goals returning farthest travel in metres,
+ *
+ * @param body The unchanged body supplying actual hand-surface metadata.
+ * @param entry The fixed canonical pose at the action's exact entry event.
+ * @param sides The hands moved by this gesture.
+ * @returns A reader of actual stroke goals returning farthest travel in metres,
  * using the original relaxed reference hand shape.
  */
 export function prepareGestureTransport(

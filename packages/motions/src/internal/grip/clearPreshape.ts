@@ -12,7 +12,7 @@ import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanF
 
 import type { IDigitKey } from "./IDigitKey";
 import { armTrack } from "./armTrack";
-import { IDENTITY } from "./IDENTITY";
+import { ORIGIN } from "../reference-frames/ORIGIN";
 import { CLEAR_HALVINGS } from "./CLEAR_HALVINGS";
 import { CLEAR_SPANS } from "./CLEAR_SPANS";
 import type { IBound } from "./IBound";
@@ -120,7 +120,7 @@ export function clearPreshape(
     // The limb track's goal lives in its input's frame, read as the
     // evaluator reads it: lagged by the input's delay.
     const base: IAutoMovieRigidTransform =
-      held === undefined ? IDENTITY : held(t - delay);
+      held === undefined ? ORIGIN : held(t - delay);
     const point: IAutoMovieVector3 = AutoMovieEngineRigidTransform.preparePoint(
       base,
     )(position(t));

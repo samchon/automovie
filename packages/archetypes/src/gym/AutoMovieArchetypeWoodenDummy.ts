@@ -1,10 +1,11 @@
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 
-import { WOODEN_DUMMY_LISTINGS_SOURCE } from "../internal/training-apparatus/WOODEN_DUMMY_LISTINGS_SOURCE";
+import { WOODEN_DUMMY_BANDS } from "../internal/training-apparatus/WOODEN_DUMMY_BANDS";
+import { WOODEN_DUMMY_MIDDLE_TO_LEG } from "../internal/training-apparatus/WOODEN_DUMMY_MIDDLE_TO_LEG";
+import { WOODEN_DUMMY_UNITS } from "../internal/training-apparatus/WOODEN_DUMMY_UNITS";
+import { WOODEN_DUMMY_UPPER_TO_MIDDLE } from "../internal/training-apparatus/WOODEN_DUMMY_UPPER_TO_MIDDLE";
 import { createWoodenDummyArchetype } from "../internal/training-apparatus/createWoodenDummyArchetype";
 
 /** Constructs the wooden dummy archetype from its recipe. */
@@ -69,22 +70,15 @@ export namespace AutoMovieArchetypeWoodenDummy {
     | "mass";
 
   /** The upper arms' height above the middle arm's, metres: 9.5 in. */
-  export const UPPER_TO_MIDDLE: number = 9.5 * AutoMovieArchetypeUnits.INCH;
+  export const UPPER_TO_MIDDLE: number = WOODEN_DUMMY_UPPER_TO_MIDDLE;
 
   /** The middle arm's height above the leg's, metres: 13 in. */
-  export const MIDDLE_TO_LEG: number = 13 * AutoMovieArchetypeUnits.INCH;
+  export const MIDDLE_TO_LEG: number = WOODEN_DUMMY_MIDDLE_TO_LEG;
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    height: "m",
-    diameter: "m",
-    arm: "m",
-    leg: "m",
-    shoulder: "m",
-    mass: "kg",
-  };
+  > = WOODEN_DUMMY_UNITS;
 
   /** The parameters: any free dimension fixed to a value inside its band. */
   export interface IParams extends Partial<Record<Dimension, number>> {
@@ -93,43 +87,6 @@ export namespace AutoMovieArchetypeWoodenDummy {
   }
 
   /** The band of each free dimension. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> = {
-    height: AutoMovieArchetypeBand.metres(
-      55 * AutoMovieArchetypeUnits.INCH,
-      60 * AutoMovieArchetypeUnits.INCH,
-      WOODEN_DUMMY_LISTINGS_SOURCE,
-      true,
-    ),
-    diameter: AutoMovieArchetypeBand.metres(
-      8 * AutoMovieArchetypeUnits.INCH,
-      9 * AutoMovieArchetypeUnits.INCH,
-      WOODEN_DUMMY_LISTINGS_SOURCE,
-      true,
-    ),
-    arm: AutoMovieArchetypeBand.metres(
-      0.295,
-      12 * AutoMovieArchetypeUnits.INCH,
-      WOODEN_DUMMY_LISTINGS_SOURCE,
-      true,
-    ),
-    leg: AutoMovieArchetypeBand.metres(
-      25 * AutoMovieArchetypeUnits.INCH,
-      25 * AutoMovieArchetypeUnits.INCH,
-      WOODEN_DUMMY_LISTINGS_SOURCE,
-      true,
-    ),
-    shoulder: AutoMovieArchetypeBand.metres(
-      1.2,
-      1.4,
-      "provisional: a trainee's shoulder height, which the listings leave to the stand",
-      true,
-    ),
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      25,
-      45,
-      "provisional: no listing read gives a mass",
-      true,
-    ),
-  };
+  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> =
+    WOODEN_DUMMY_BANDS;
 }

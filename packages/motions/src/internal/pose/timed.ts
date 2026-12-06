@@ -24,7 +24,7 @@ export function timed<Instant extends string>(
     phases.time(key.time),
   );
   times.forEach((time: number, i: number): void => {
-    if (i > 0 && !(time > times[i - 1]!))
+    if (i > 0 && time <= times[i - 1]!)
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
         axis: `keys[${i}].time`,

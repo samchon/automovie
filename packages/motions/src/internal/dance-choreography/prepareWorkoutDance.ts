@@ -1,15 +1,10 @@
-import type {
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanFoot,
-  IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPrepared,
-} from "@automovie/interface";
-
+import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanPrepared, IAutoMovieMotionHumanPhases } from "@automovie/interface";
+import type { AutoMovieMotionHumanWorkout } from "../../exercise/AutoMovieMotionHumanWorkout";
+import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanFoot } from "../../authoring/AutoMovieMotionHumanFoot";
-import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
-import type { AutoMovieMotionHumanWorkout } from "../../exercise/AutoMovieMotionHumanWorkout";
+import { WORKOUT_DANCE } from "./WORKOUT_DANCE";
 import { HUMAN_WORKOUT_RELAX_CUT as RELAX_CUT } from "../workout-planning/HUMAN_WORKOUT_RELAX_CUT";
 
 /** Prepare the beat clock and footfall pattern for a standing dance. */
@@ -43,7 +38,7 @@ export function prepareWorkoutDance(
       end: "end",
       ...AutoMovieMotionHumanFoot.pattern(context, {
         lead: side,
-        pattern: DANCE[kind],
+        pattern: WORKOUT_DANCE[kind],
         windows,
         clearance: 0.04,
       }),
@@ -54,24 +49,3 @@ export function prepareWorkoutDance(
     decisive: "beat1",
   });
 }
-
-/** Forward and lateral footfall offsets for the step-touch and box figures. */
-const DANCE: Readonly<Record<
-  AutoMovieMotionHumanWorkout.IDance["kind"],
-  IAutoMovieMotionHumanFoot.IPattern<string>["pattern"]
->> = {
-  stepTouch: [
-    [true, -1, 0],
-    [false, -1, 0],
-    [false, 0, 0],
-    [true, 0, 0],
-  ],
-  boxStep: [
-    [true, 0, 1],
-    [false, 1, 1],
-    [true, 1, 1],
-    [false, 1, 0],
-    [true, 0, 0],
-    [false, 0, 0],
-  ],
-};

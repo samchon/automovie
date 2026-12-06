@@ -16,10 +16,10 @@ export interface IQuadrupedPosePlanPrepared<Id extends string, Dimension extends
 
   /**
    * Measure exact lowest Y of all current parts except the sixteen limb bars.
-   * Parameter frames: Complete current FK state from this prepared source.
-   * Returns: Current world Y in metres, including tack, identifying
+   * @param frames Complete current FK state from this prepared source.
+   * @returns Current world Y in metres, including tack, identifying
    * accessories and recomputed spans.
-   * For incomplete/non-rigid frames or unsupported
+   * @throws {RangeError} For incomplete/non-rigid frames or unsupported
    * solids; span-owner refusals propagate.
    */
   bodyFloor(frames: readonly (IAutoMovieTransform | undefined)[]): number;

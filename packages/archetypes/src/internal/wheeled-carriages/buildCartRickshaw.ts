@@ -5,6 +5,7 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import { AutoMovieArchetypeCart } from "../../vehicles/AutoMovieArchetypeCart";
 import { buildCartWheelPair } from "./buildCartWheelPair";
+import { UP } from "../world-axes/UP";
 
 /**
  * Builds a runner's rickshaw: a seat over the axle, a footboard ahead of it,
@@ -124,7 +125,7 @@ export function buildCartRickshaw(
           grip,
           tip - AutoMovieArchetypeCart.RICKSHAW_HOLD / 2,
         ),
-        AutoMovieEngineVector3.create(0, 1, 0),
+        UP,
         AutoMovieEngineVector3.create(0, 0, 1),
       ),
       extent: null,

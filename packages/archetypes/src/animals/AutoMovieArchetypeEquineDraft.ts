@@ -25,6 +25,7 @@ export namespace AutoMovieArchetypeEquineDraft {
    * @param horse A horse in harness tack.
    * @param cart A cart built for that horse.
    * @param params The trajectory stages, durations, trace sag and optional footing.
+   * @returns The take.
    * @throws {AutoMovieArchetypeRefusal} For incompatible harness/cart fit,
    *   invalid stage values, and refusals from the ride or towing contracts.
    */
@@ -82,11 +83,11 @@ const SAG_POINTS: number = 9;
  * trace sags `sag` metres at its middle along a parabola through `SAG_POINTS`
  * points; this is a look, not a cable simulation or a measured draught force.
  * The driving lines are laid while the horse stands in the shafts.
- * Parameter horse: A horse in `harness` tack.
- * Parameter cart: A `cart` kind built for that horse.
- * Parameter params: The trajectory stages, their durations, the trace sag and optional
+ * @param horse A horse in `harness` tack.
+ * @param cart A `cart` kind built for that horse.
+ * @param params The trajectory stages, their durations, the trace sag and optional
  * footing.
- * Returns: The take.
+ * @returns The take.
  * For a horse without the harness's hitch,
  * a cart whose coupling or single tree does not fit the horse's hitch and
  * points of draft, nonpositive stage values, and as the ride and the towing

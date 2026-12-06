@@ -1,5 +1,5 @@
-import { archetypeExtent } from "../../../../../test/src/support/archetypes/archetypeExtent";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { archetypeExtent } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeExtent";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { createScissorsArchetype } from "./createScissorsArchetype";
 
 describe("createScissorsArchetype", (): void => {
@@ -18,7 +18,7 @@ describe("createScissorsArchetype", (): void => {
     for (const [id, ring] of [
       ["fingerRing", "ring-finger"],
       ["thumbRing", "ring-thumb"],
-    ] as const) {
+    ] satisfies ["fingerRing" | "thumbRing", string][]) {
       const hold = scissors.affordance(id);
       const x = archetypeExtent(scissors, "x", [ring]);
       const z = archetypeExtent(scissors, "z", [ring]);

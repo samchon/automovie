@@ -1,15 +1,13 @@
-import type {
-  IAutoMoviePhysicalRecoveryState,
-  IAutoMovieSamplePhysicalRecoveryGoal,
-  IAutoMovieVector3,
-} from "@automovie/interface";
-
+import type { IAutoMoviePhysicalRecoveryState, IAutoMovieSamplePhysicalRecoveryGoal, IAutoMovieVector3 } from "@automovie/interface";
 import type { AutoMovieEnginePhysicalBalance } from "../../physics/AutoMovieEnginePhysicalBalance";
 import type { AutoMovieEnginePhysicalBalanceTypes } from "../../physics/AutoMovieEnginePhysicalBalanceTypes";
-import { AutoMovieEnginePhysicalStanceSwing } from "../../physics/AutoMovieEnginePhysicalStanceSwing";
-import { AutoMovieEnginePhysics } from "../../physics/AutoMovieEnginePhysics";
-import type { AutoMovieEngineXpbdBody } from "../../physics/AutoMovieEngineXpbdBody";
 import { physicalSegmentIndex } from "../physical-geometry/physicalSegmentIndex";
+import { clearancePhysicalStanceSwing } from "../physical-stance/clearancePhysicalStanceSwing";
+import { preparePhysicalStanceSwingLeg } from "../physical-stance/preparePhysicalStanceSwingLeg";
+import { prepareSamplePhysicalRecoveryGoal } from "../physical-recovery-steps/prepareSamplePhysicalRecoveryGoal";
+import { swingPhysicalStanceSwingForce } from "../physical-stance/swingPhysicalStanceSwingForce";
+import type { IPhysicalBalanceSwingImplementationPath } from "./IPhysicalBalanceSwingImplementationPath";
+import type { IPhysicalBalanceSwingImplementationSwingLimb } from "./IPhysicalBalanceSwingImplementationSwingLimb";
 
 export function preparePhysicalBalanceSwingImplementation(
   fixed: Pick<
@@ -19,9 +17,9 @@ export function preparePhysicalBalanceSwingImplementation(
 ): (
   input: AutoMovieEnginePhysicalBalance.ISwingInput,
 ) => AutoMovieEnginePhysicalBalance.ISwingResult {
-  const limbs: ISwingLimb[] = fixed.limbs.map(
-    (limb: AutoMovieEnginePhysicalBalanceTypes.ILimb): ISwingLimb => ({
-      read: AutoMovieEnginePhysicalStanceSwing.prepareSwingLeg(
+  const limbs: IPhysicalBalanceSwingImplementationSwingLimb[] = fixed.limbs.map(
+    (limb: AutoMovieEnginePhysicalBalanceTypes.ILimb): IPhysicalBalanceSwingImplementationSwingLimb => ({
+      read: preparePhysicalStanceSwingLeg(
         fixed.profile,
         limb,
       ),
@@ -42,7 +40,7 @@ export function preparePhysicalBalanceSwingImplementation(
     if (lifted.length === 0) return { state, goals, drives };
     const paths: IPhysicalBalanceSwingImplementationPath[] = [];
     for (const { limb: place, step: swing } of lifted) {
-      const { read, rigid }: ISwingLimb = limbs[place]!;
+      const { read, rigid }: IPhysicalBalanceSwingImplementationSwingLimb = limbs[place]!;
 
     // The swinging limb's effective mass at its endpoint: the reaction its
     // path's acceleration asks of the stance (`AutoMovieEnginePhysicalStanceBalance`
@@ -52,7 +50,7 @@ export function preparePhysicalBalanceSwingImplementation(
       const rise: number =
       swing.to.clearance > 0
         ? swing.to.clearance
-        : AutoMovieEnginePhysicalStanceSwing.clearance(
+        : clearancePhysicalStanceSwing(
             duration,
             sense.profile.mass,
             carried,
@@ -60,7 +58,7 @@ export function preparePhysicalBalanceSwingImplementation(
             sense.policy.height,
           );
       const motion: IAutoMovieSamplePhysicalRecoveryGoal.IResult =
-      AutoMovieEnginePhysics.prepareSamplePhysicalRecoveryGoal({
+      prepareSamplePhysicalRecoveryGoal({
         swing,
         height: rise,
       })({
@@ -77,7 +75,7 @@ export function preparePhysicalBalanceSwingImplementation(
       paths.push({ height: rise, hang: lowered });
       const position: IAutoMovieVector3 = sense.actual(place);
       const force: IAutoMovieVector3 =
-      AutoMovieEnginePhysicalStanceSwing.swingForce({
+      swingPhysicalStanceSwingForce({
         mass: carried,
         gravity: sense.gravity,
         acceleration: motion.acceleration,
@@ -105,17 +103,4 @@ export function preparePhysicalBalanceSwingImplementation(
       path: { ...paths[0]!, ...(paths[1] ? { pair: paths[1] } : {}) },
     };
   };
-}
-
-/**
- * One support limb with its endpoint's native segment.
- */
-interface ISwingLimb {
-  read: ReturnType<typeof AutoMovieEnginePhysicalStanceSwing.prepareSwingLeg>;
-  rigid: AutoMovieEngineXpbdBody;
-}
-
-interface IPhysicalBalanceSwingImplementationPath {
-  height: number;
-  hang: number;
 }

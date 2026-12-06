@@ -4,8 +4,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
-import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
+import { inverse } from "../rotation/quaternion";
+import { multiply } from "../rotation/quaternion";
+import { scale as scaleVector3 } from "../vectors/vector3";
 
 /**
  * Read a target interval's constant world-space velocities.
@@ -19,14 +20,14 @@ export function readPhysicalTargetVelocity(
   last: IAutoMovieRigidTransform["rotation"],
   rate: number,
 ): Pick<IAutoMovieSamplePhysicalTarget.IResult, "velocity" | "angularVelocity"> {
-  const velocity: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+  const velocity: IAutoMovieVector3 = scaleVector3(
     displacement,
     rate,
   );
   const delta: IAutoMovieRigidTransform["rotation"] =
-    AutoMovieEngineQuaternion.multiply(
+    multiply(
       last,
-      AutoMovieEngineQuaternion.inverse(first),
+      inverse(first),
     );
   const sign: number = delta.w < 0 ? -1 : 1;
   const norm: number = Math.hypot(delta.x, delta.y, delta.z);

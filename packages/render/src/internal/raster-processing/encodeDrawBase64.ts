@@ -1,19 +1,17 @@
-/** Encode resolved draw bytes as standard padded Base64. */
+import { encodeChunkedBase64 } from "./encodeChunkedBase64";
+import type { IByteArrayBase64 } from "./IByteArrayBase64";
+
+/**
+ * Encode resolved draw bytes as standard padded Base64.
+ *
+ * A byte array with the native `toBase64` encodes itself in one call, as
+ * three.js/utils/generatePMREM.js encodes its packed faces in its
+ * `page.evaluate` callback. A host without it takes `encodeChunkedBase64`.
+ * Both give the same text, so the Draw wire format does not depend on the host.
+ */
 export function encodeDrawBase64(
   bytes: Uint8Array & IByteArrayBase64,
 ): string {
   if (bytes.toBase64 !== undefined) return bytes.toBase64();
-
-  let text: string = "";
-  for (let offset: number = 0; offset < bytes.length; offset += CHUNK)
-    text += String.fromCharCode(...bytes.subarray(offset, offset + CHUNK));
-  return btoa(text);
+  return encodeChunkedBase64(bytes);
 }
-
-/** Byte-array method available on newer browser engines. */
-interface IByteArrayBase64 {
-  toBase64?(): string;
-}
-
-/** Limit arguments per conversion on hosts without the byte-array method. */
-const CHUNK: number = 0x8000;

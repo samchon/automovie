@@ -4,7 +4,8 @@ import type {
   IAutoMovieCaptureSampling,
   IAutoMovieInspectionRequest,
 } from "@automovie/interface";
-import { AutoMovieRenderInspectionRequest } from "../../scene/AutoMovieRenderInspectionRequest";
+
+import { formatInspectionRequest } from "../inspection-identity/formatInspectionRequest";
 import { parseCapturePlanRequest } from "./parseCapturePlanRequest";
 
 /**
@@ -88,7 +89,7 @@ export function formatCapturePlanRequest(
     shade: several ? absent.inspection.shade : request.passes[0]!,
   };
   values.push(
-    ...AutoMovieRenderInspectionRequest.formatRequest(inspection).filter(
+    ...formatInspectionRequest(inspection).filter(
       ([key]: [key: string, value: string]): boolean =>
         !(several && key === "shade"),
     ),

@@ -1,12 +1,11 @@
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 
+import { SKI_BANDS } from "../internal/sport-implements/SKI_BANDS";
+import { SKI_LENGTHS } from "../internal/sport-implements/SKI_LENGTHS";
+import { SKI_UNITS } from "../internal/sport-implements/SKI_UNITS";
 import { createSkiArchetype } from "../internal/sport-implements/createSkiArchetype";
-import { SKI_LINE_SOURCE } from "../internal/wearable-geometry/SKI_LINE_SOURCE";
-import { SKI_ROSSIGNOL_SOURCE } from "../internal/wearable-geometry/SKI_ROSSIGNOL_SOURCE";
 
 /** Constructs the ski archetype from its recipe. */
 export namespace AutoMovieArchetypeSki {
@@ -25,6 +24,7 @@ export namespace AutoMovieArchetypeSki {
    * @param seed The seed that draws the length when it is not given and every
    *   dimension left free inside its band; absent, the first length and the
    *   middle of each band.
+   * @returns The ski.
    * @throws {AutoMovieArchetypeRefusal} For a length LINE does not list or a
    *   fixed dimension outside its band.
    */
@@ -65,11 +65,7 @@ export namespace AutoMovieArchetypeSki {
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    length: "m",
-    thickness: "m",
-    mass: "kg",
-  };
+  > = SKI_UNITS;
 
   /** LINE Blend's lengths. */
   export type Length = "163cm" | "169cm" | "175cm" | "180cm";
@@ -77,12 +73,7 @@ export namespace AutoMovieArchetypeSki {
   /** Each length LINE Blend lists, metres, the default first. */
   export const LENGTHS: Readonly<
     Record<Length, Readonly<Partial<Record<Dimension, number>>>>
-  > = {
-    "163cm": { length: 163 * AutoMovieArchetypeUnits.CENTIMETRE },
-    "169cm": { length: 169 * AutoMovieArchetypeUnits.CENTIMETRE },
-    "175cm": { length: 175 * AutoMovieArchetypeUnits.CENTIMETRE },
-    "180cm": { length: 180 * AutoMovieArchetypeUnits.CENTIMETRE },
-  };
+  > = SKI_LENGTHS;
 
   /**
    * The parameters: the length, and any free dimension fixed to a value inside
@@ -101,17 +92,5 @@ export namespace AutoMovieArchetypeSki {
   /** The band of each free dimension. */
   export const BANDS: Readonly<
     Record<Exclude<Dimension, "length">, IAutoMovieArchetypeBand>
-  > = {
-    thickness: AutoMovieArchetypeBand.metres(
-      0.015,
-      0.03,
-      SKI_ROSSIGNOL_SOURCE,
-    ),
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      1.84,
-      1.84,
-      `${SKI_LINE_SOURCE}: 1840 g at 175 cm, the model takes it for every length`,
-    ),
-  };
+  > = SKI_BANDS;
 }

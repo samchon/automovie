@@ -1,6 +1,6 @@
 import type { IAutoMovieEnvironmentModule } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import type { AutoMovieArchetypeEnvironment } from "../../environments/AutoMovieArchetypeEnvironment";
 import { createLift } from "./createLift";
 
@@ -18,14 +18,14 @@ const PROPS: AutoMovieArchetypeEnvironment.ILiftProps = {
   gap: 0.05,
   landingDepth: 1.5,
 };
-const crossing = (stop: string, start: number, duration: number, direction: "board" | "exit" = "board") => ({
-  id: "atrium/lift",
-  stop,
-  direction,
-  start,
-  duration,
-  lead: 0.2,
-});
+function crossing(
+  stop: string,
+  start: number,
+  duration: number,
+  direction: "board" | "exit" = "board",
+): AutoMovieArchetypeEnvironment.ILiftCrossing {
+  return { id: "atrium/lift", stop, direction, start, duration, lead: "left" };
+}
 
 test("joins consecutive open keys into one docked window for a transfer", (): void => {
   const lift = createLift(PROPS);
@@ -33,7 +33,7 @@ test("joins consecutive open keys into one docked window for a transfer", (): vo
   assert.deepEqual(lift.transfer(crossing("lobby", 1, 2)), {
     from: { prop: "atrium/lift/stops/lobby/landing", surface: "sill" },
     to: { prop: "atrium/lift/cab", surface: "sill" },
-    lead: 0.2,
+    lead: "left",
     duration: 2,
   });
   assert.deepEqual(lift.transfer(crossing("deck", 10, 2, "exit")).to, { prop: "atrium/lift/stops/deck/landing", surface: "sill" });
@@ -41,7 +41,7 @@ test("joins consecutive open keys into one docked window for a transfer", (): vo
 
 test("refuses a transfer that leaves its docked window, names no stop or has no duration", (): void => {
   const lift = createLift(PROPS);
-  for (const [stop, start, seconds] of [["lobby", 2.5, 1], ["deck", 9, 1], ["deck", 10, 0]] as const)
+  for (const [stop, start, seconds] of [["lobby", 2.5, 1], ["deck", 9, 1], ["deck", 10, 0]] satisfies [string, number, number][])
     assert.throws(() => lift.transfer(crossing(stop, start, seconds)), /is not fully open and docked throughout the transfer/, `${stop} ${start}`);
   assert.throws(() => lift.transfer(crossing("roof", 0, 1)), /^Error: Lift atrium\/lift has no stop named roof\.$/);
   assert.throws(() => lift.transfer({ ...crossing("lobby", 0, 1), id: " lift" }), /must name the lift's scoped instance id/);

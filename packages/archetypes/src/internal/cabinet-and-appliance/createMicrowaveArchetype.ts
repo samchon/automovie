@@ -9,7 +9,7 @@ import { microwaveApplianceConstruction } from "./microwaveApplianceConstruction
 import { installedFixtureDraw } from "../mounted-fixtures/installedFixtureDraw";
 import { fixtureDrawAppliance } from "../mounted-fixtures/fixtureDrawAppliance";
 
-import { AutoMovieArchetypeMicrowave } from "../../architecture/AutoMovieArchetypeMicrowave";
+import type { AutoMovieArchetypeMicrowave } from "../../architecture/AutoMovieArchetypeMicrowave";
 
 /**
  * A countertop microwave with a cavity floor, a top support and a left-hinged

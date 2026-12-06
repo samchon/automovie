@@ -1,5 +1,5 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
+import { RAIL_CARRIAGE_REFERENCE } from "../internal/road-vehicle-geometry/RAIL_CARRIAGE_REFERENCE";
 
 import { createRailCarriageArchetype } from "../internal/road-vehicle-geometry/createRailCarriageArchetype";
 import { createPlatformRailCarriageArchetype } from "../internal/road-vehicle-geometry/createPlatformRailCarriageArchetype";
@@ -94,10 +94,7 @@ export namespace AutoMovieArchetypeRailCarriage {
   }
 
   /** Outside width and floor height above rail in metres, reference §II.C.3. */
-  export const REFERENCE: Readonly<IReference> = {
-    width: 126 * AutoMovieArchetypeUnits.INCH,
-    floor: 40 * AutoMovieArchetypeUnits.INCH,
-  };
+  export const REFERENCE: Readonly<IReference> = RAIL_CARRIAGE_REFERENCE;
 
   /**
    * A one-car segment of a level-boarding station platform, aligned with

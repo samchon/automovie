@@ -1,5 +1,6 @@
-import { AutoMovieEngineXpbdJoint } from "../../physics/AutoMovieEngineXpbdJoint";
+import type { AutoMovieEngineXpbdJoint } from "../../physics/AutoMovieEngineXpbdJoint";
 import type { IXpbdLoopMotorRow } from "./IXpbdLoopMotorRow";
+import { prepareXpbdJointMotorCap } from "./prepareXpbdJointMotorCap";
 
 /**
  * Prepare the holds of a solution: each free motor whose impulse exceeds its
@@ -13,7 +14,7 @@ export function prepareXpbdLoopMotorClamp(
   solution: readonly number[],
 ) => (number | null)[] {
   const capOf: ReturnType<typeof AutoMovieEngineXpbdJoint.prepareCap> =
-    AutoMovieEngineXpbdJoint.prepareCap(h);
+    prepareXpbdJointMotorCap(h);
   return (
     rows: readonly IXpbdLoopMotorRow[],
     held: readonly (number | null)[],

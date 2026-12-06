@@ -1,8 +1,8 @@
-import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { GROOMING_BRUSH_SOURCE } from "../internal/animal-care-props/GROOMING_BRUSH_SOURCE";
+import { GROOMING_BRUSH_BANDS } from "../internal/animal-care-props/GROOMING_BRUSH_BANDS";
+import { GROOMING_BRUSH_UNITS } from "../internal/animal-care-props/GROOMING_BRUSH_UNITS";
 
 import { createGroomingBrushArchetype } from "../internal/animal-care-props/createGroomingBrushArchetype";
 
@@ -25,6 +25,7 @@ export namespace AutoMovieArchetypeGroomingBrush {
    * @param params Any dimension the author fixes, and the model's id.
    * @param seed The seed that draws each free dimension inside its band;
    *   absent, each takes its band's middle.
+   * @returns The brush.
    * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band.
    */
   export function create(
@@ -57,28 +58,8 @@ export namespace AutoMovieArchetypeGroomingBrush {
   /** Each dimension's unit. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    length: "m",
-    width: "m",
-    bristle: "m",
-  };
+  > = GROOMING_BRUSH_UNITS;
 
   /** Each dimension's band, between the two brushes read. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> = {
-    length: AutoMovieArchetypeBand.metres(
-      0.17,
-      0.2,
-      GROOMING_BRUSH_SOURCE,
-    ),
-    width: AutoMovieArchetypeBand.metres(
-      0.08,
-      0.085,
-      GROOMING_BRUSH_SOURCE,
-    ),
-    bristle: AutoMovieArchetypeBand.metres(
-      0.025,
-      0.03,
-      GROOMING_BRUSH_SOURCE,
-    ),
-  };
+  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> = GROOMING_BRUSH_BANDS;
 }

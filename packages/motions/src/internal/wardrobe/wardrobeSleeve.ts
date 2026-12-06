@@ -22,6 +22,7 @@ import { readWardrobeAffordance } from "../apparel/hands/readWardrobeAffordance"
 import type { IWardrobeSleeve } from "./IWardrobeSleeve";
 import type { SelectWardrobeSleeveRoll } from "./SelectWardrobeSleeveRoll";
 import { prepareRotation } from "../hand-placement/human-hand/prepareRotation";
+import { CLEAR } from "./wardrobe-sleeve/CLEAR";
 
 /**
  * Fit a real path down the named sleeve axis, leaving positive radial
@@ -148,8 +149,3 @@ export function wardrobeSleeve(
     passage: AutoMovieEngineMotionSampling.prepareMinimumJerkTime()(crossing),
   };
 }
-
-/**
- * How far a hand clears the physical sleeve plane on each side, metres.
- */
-const CLEAR: number = 0.034;

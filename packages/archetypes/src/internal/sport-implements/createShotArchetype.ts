@@ -10,7 +10,11 @@ import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDraw
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
-import { AutoMovieArchetypeShot } from "../../sport/AutoMovieArchetypeShot";
+import type { AutoMovieArchetypeShot } from "../../sport/AutoMovieArchetypeShot";
+
+import { SHOT_BANDS } from "./SHOT_BANDS";
+
+import { SHOT_UNITS } from "./SHOT_UNITS";
 
 /** A competition shot, the men's or the women's. */
 export function createShotArchetype(
@@ -23,13 +27,13 @@ export function createShotArchetype(
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeShot.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeShot.Dimension>(
       "shot",
-      AutoMovieArchetypeShot.UNITS,
+      SHOT_UNITS,
       seed,
       params,
     );
   const kind: AutoMovieArchetypeShot.Kind = params.kind;
   const d: Record<AutoMovieArchetypeShot.Dimension, number> = draw.dimensions(
-    AutoMovieArchetypeShot.BANDS[kind],
+    SHOT_BANDS[kind],
   );
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeShot.Affordance,

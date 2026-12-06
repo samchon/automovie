@@ -15,6 +15,8 @@ export namespace AutoMovieCliCommand {
    * The scaffold validates the chosen name during execution. Production
    * commands receive the remaining tokens in order.
    *
+   * @param args Command tokens without the executable and script.
+   * @returns A request discriminated by its command.
    * @throws For an unknown command, excess standalone flags or invalid
    * scaffold arguments.
    */
@@ -31,8 +33,10 @@ export namespace AutoMovieCliCommand {
    * write can leave earlier files and catalog changes in place. With
    * `--force`, only shipped instructions replace existing files.
    *
-   * Returns 0 on success and 1 on a reported command failure. A reporting
-   * failure rejects the promise.
+   * @param argv Full process vector starting with the executable and script.
+   * @returns 0 on success and 1 on a reported command failure.
+   * @throws If formatting a failure or writing its report throws, the returned
+   *   promise rejects.
    */
   export async function run(argv: readonly string[]): Promise<number> {
     return runCliCommand(argv, __dirname);

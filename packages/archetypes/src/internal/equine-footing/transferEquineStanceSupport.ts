@@ -5,13 +5,16 @@ import type { IEquineBodyPosePrepared } from "../equine-body-placement/IEquineBo
 import { pointEquineBodyPose } from "../equine-body-placement/pointEquineBodyPose";
 import type { IEquineStanceRowsState } from "./IEquineStanceRowsState";
 
+import { EQUINE_STANCE_MARGIN } from "./EQUINE_STANCE_MARGIN";
+import { ZERO } from "../world-axes/ZERO";
+
 /**
- * The level shift carrying the proxy centre of mass `MARGIN` inside the
+ * The level shift carrying the proxy centre of mass `EQUINE_STANCE_MARGIN` inside the
  * triangle of the other three hooves, or none when it is already there.
- * Parameter body: The prepared solver, for the rest centre of mass.
- * Parameter state: The stance before the release.
- * Parameter lifted: The hoof about to leave the floor.
- * Returns: The horizontal shift, metres.
+ * @param body The prepared solver, for the rest centre of mass.
+ * @param state The stance before the release.
+ * @param lifted The hoof about to leave the floor.
+ * @returns The horizontal shift, metres.
  */
 export function transferEquineStanceSupport<Id extends string, D extends string>(
   body: IEquineBodyPosePrepared<Id, D>,
@@ -34,7 +37,7 @@ export function transferEquineStanceSupport<Id extends string, D extends string>
     corners.reduce(
       (sum: IAutoMovieVector3, p: IAutoMovieVector3): IAutoMovieVector3 =>
         AutoMovieEngineVector3.add(sum, p),
-      { x: 0, y: 0, z: 0 },
+      ZERO,
     ),
     1 / 3,
   );
@@ -53,8 +56,11 @@ export function transferEquineStanceSupport<Id extends string, D extends string>
     }
     const inside: number = inward(middle);
     const there: number = inward(centre);
-    if (there < MARGIN)
-      reach = Math.min(reach, (inside - MARGIN) / (inside - there));
+    if (there < EQUINE_STANCE_MARGIN)
+      reach = Math.min(
+        reach,
+        (inside - EQUINE_STANCE_MARGIN) / (inside - there),
+      );
   }
   reach = Math.max(0, reach);
   return {
@@ -63,9 +69,3 @@ export function transferEquineStanceSupport<Id extends string, D extends string>
     z: middle.z + (centre.z - middle.z) * reach - centre.z,
   };
 }
-
-/**
- * The proxy centre of mass's least distance inside the remaining supports
- * before a hoof leaves the floor, metres: authored.
- */
-const MARGIN: number = 0.03;

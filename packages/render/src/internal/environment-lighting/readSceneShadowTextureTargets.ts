@@ -1,7 +1,7 @@
 import { AutoMovieEngineRenderShadow } from "@automovie/engine";
 import type { IAutoMovieRenderTextureTarget, IAutoMovieSceneEnvironment } from "@automovie/interface";
 import * as THREE from "three";
-import { AutoMovieRenderSceneTexture } from "../../scene/AutoMovieRenderSceneTexture";
+import { readSceneRenderTarget } from "../material-textures/readSceneRenderTarget";
 import { isDirectionalLight } from "../three-kinds/isDirectionalLight";
 import { isPointLight } from "../three-kinds/isPointLight";
 import { isSpotLight } from "../three-kinds/isSpotLight";
@@ -10,6 +10,7 @@ import { matchesShadowTextureProfile } from "./matchesShadowTextureProfile";
 import { planShadowTextureTarget } from "./planShadowTextureTarget";
 import { readShadowLightSource } from "./readShadowLightSource";
 import { guardShadowRetirement } from "./guardShadowRetirement";
+import type { IShadowTextureTargetRecord } from "./IShadowTextureTargetRecord";
 
 /**
  * Describe retained light targets and required native shadow factory bounds.
@@ -30,12 +31,8 @@ export function readSceneShadowTextureTargets(
   effectiveShadows?: IAutoMovieSceneEnvironment["shadows"],
 ): IAutoMovieRenderTextureTarget[] {
   guardShadowRetirement(undefined, renderer);
-  const records: IReadShadowTextureTargetsRecord[] = [...lights].flatMap(
-    ([id, light]: [string, THREE.Light]): {
-      id: string;
-      light: THREE.Light;
-      source: NonNullable<ReturnType<typeof readShadowLightSource>>;
-    }[] => {
+  const records: IShadowTextureTargetRecord[] = [...lights].flatMap(
+    ([id, light]: [string, THREE.Light]): IShadowTextureTargetRecord[] => {
       const source: ReturnType<typeof readShadowLightSource> =
         readShadowLightSource(id, light);
       return source === null ? [] : [{ id, light, source }];
@@ -45,11 +42,9 @@ export function readSceneShadowTextureTargets(
     typeof AutoMovieEngineRenderShadow.resolveAutoMovieShadowProfile
   > = AutoMovieEngineRenderShadow.resolveAutoMovieShadowProfile({
     lights: records.map(
-      (record: {
-        id: string;
-        light: THREE.Light;
-        source: NonNullable<ReturnType<typeof readShadowLightSource>>;
-      }): NonNullable<ReturnType<typeof readShadowLightSource>> =>
+      (
+        record: IShadowTextureTargetRecord,
+      ): NonNullable<ReturnType<typeof readShadowLightSource>> =>
         record.source,
     ),
     shadows: effectiveShadows ?? {
@@ -83,7 +78,7 @@ export function readSceneShadowTextureTargets(
     ] as const) {
       if (target === null) continue;
       const actual: IAutoMovieRenderTextureTarget | undefined = {
-        ...AutoMovieRenderSceneTexture.readRenderTarget(
+        ...readSceneRenderTarget(
           `shadow-target:${JSON.stringify([scope, id, role, "retained"])}`,
           target,
         ),
@@ -112,10 +107,4 @@ export function readSceneShadowTextureTargets(
     }
   }
   return rows;
-}
-
-interface IReadShadowTextureTargetsRecord {
-  id: string;
-  light: THREE.Light;
-  source: NonNullable<ReturnType<typeof readShadowLightSource>>;
 }

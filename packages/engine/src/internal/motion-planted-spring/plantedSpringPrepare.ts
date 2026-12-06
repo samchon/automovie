@@ -1,6 +1,7 @@
 import { AutoMovieEngineKeyframeSearch } from "../../math/AutoMovieEngineKeyframeSearch";
 
-import { AutoMovieEngineMotionPlantedSpring } from "../../motion/AutoMovieEngineMotionPlantedSpring";
+import type { AutoMovieEngineMotionPlantedSpring } from "../../motion/AutoMovieEngineMotionPlantedSpring";
+import { PLANTED_SPRING_STEP } from "./PLANTED_SPRING_STEP";
 import { advance } from "./advance";
 import { release } from "./release";
 
@@ -45,7 +46,7 @@ export function plantedSpringPrepare(props: AutoMovieEngineMotionPlantedSpring.I
       up: outward * (now.position.up / chord) - gravity,
     };
     samples.push(now);
-    const next: AutoMovieEngineMotionPlantedSpring.ISample = advance(now, k * AutoMovieEngineMotionPlantedSpring.STEP);
+    const next: AutoMovieEngineMotionPlantedSpring.ISample = advance(now, k * PLANTED_SPRING_STEP);
     const reached: number = Math.hypot(
       next.position.forward,
       next.position.up,

@@ -1,6 +1,6 @@
 import type { IAutoMovieSceneCollision } from "@automovie/interface";
 
-import { AutoMovieEngineText } from "../../text/AutoMovieEngineText";
+import { compareCodeUnits } from "../text-order/compareCodeUnits";
 
 /**
  * Validate windows and index the tightest active whole-part depth by ordered
@@ -28,7 +28,7 @@ export function activeAllowances(
     if (entry.firstJoints !== undefined || entry.secondJoints !== undefined)
       continue;
     const [first, second]: [string, string] =
-      AutoMovieEngineText.compareCodeUnits(entry.first, entry.second) < 0
+      compareCodeUnits(entry.first, entry.second) < 0
         ? [entry.first, entry.second]
         : [entry.second, entry.first];
     let depths: Map<string, number> | undefined = active.get(first);

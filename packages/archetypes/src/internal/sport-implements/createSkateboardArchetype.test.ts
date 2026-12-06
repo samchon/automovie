@@ -1,5 +1,5 @@
-import { archetypeExtent } from "../../../../../test/src/support/archetypes/archetypeExtent";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { archetypeExtent } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeExtent";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import { createSkateboardArchetype } from "./createSkateboardArchetype";
 
@@ -8,7 +8,7 @@ const INCH: number = 0.0254;
 const MODELS = {
   "7.75x31.75": { width: 7.75, length: 31.75, wheelbase: 14 },
   "8.5x33.5": { width: 8.5, length: 33.5, wheelbase: 15 },
-} as const;
+};
 /** Powell's seven 1/16 in plies, a 55 mm truck to the axle and 52 mm wheels, metres. */
 const THICKNESS: number = (7 / 16) * INCH;
 const TRUCK: number = 0.055;

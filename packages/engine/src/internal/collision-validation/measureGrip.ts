@@ -5,9 +5,11 @@ import {
   type IAutoMovieQuaternion,
 } from "@automovie/interface";
 
-import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
-import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import { AutoMovieEngineViolationCollector } from "../../validation/AutoMovieEngineViolationCollector";
+import { angle as quaternionAngle } from "../rotation/quaternion/angle";
+import { inverse } from "../rotation/quaternion/inverse";
+import { multiply } from "../rotation/quaternion/multiply";
+import { distance as vectorDistance } from "../vectors/vector3/distance";
+import { AutoMovieEngineViolationCollector } from "../validation-diagnostics/AutoMovieEngineViolationCollector";
 import { localPosition } from "./localPosition";
 import { validateFrame } from "./validateFrame";
 
@@ -42,7 +44,7 @@ export function measureGrip(
   if (collector.items.length !== 0)
     return { success: false, type: "invalid", violations: collector.items };
 
-  const inverseHand: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+  const inverseHand: IAutoMovieQuaternion = inverse(
     sample.hand.rotation,
   );
   const position: IAutoMovieVector3 = localPosition(
@@ -50,15 +52,15 @@ export function measureGrip(
     sample.hand.position,
     inverseHand,
   );
-  const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+  const rotation: IAutoMovieQuaternion = multiply(
     inverseHand,
     sample.prop.rotation,
   );
-  const distance: number = AutoMovieEngineVector3.distance(
+  const distance: number = vectorDistance(
     position,
     sample.expected.position,
   );
-  const angle: number = AutoMovieEngineQuaternion.angle(
+  const angle: number = quaternionAngle(
     rotation,
     sample.expected.rotation,
   );

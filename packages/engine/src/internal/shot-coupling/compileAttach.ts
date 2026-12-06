@@ -10,12 +10,13 @@ import {
 } from "@automovie/interface";
 
 import type { AutoMovieEngineFilmTypes } from "../../film/AutoMovieEngineFilmTypes";
-import { AutoMovieEngineSkeletonPose } from "../../kinematics/AutoMovieEngineSkeletonPose";
-import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
-import { AutoMovieEngineTransform } from "../../math/AutoMovieEngineTransform";
-import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import { AutoMovieEngineMotionSampling } from "../../motion/AutoMovieEngineMotionSampling";
 import { IDENTITY_OFFSET } from "./IDENTITY_OFFSET";
+import { prepareResolveAttachment } from "../kinematics/attachment/prepareResolveAttachment";
+import { rotateVector } from "../rotation/quaternion";
+import { multiply } from "../rotation/quaternion";
+import { of } from "../rigid-transforms/transform";
+import { add } from "../vectors/vector3";
+import { prepareSamplePose } from "../keyframes/motionSampling";
 
 export function compileAttach(
   props: AutoMovieEngineFilmTypes.ICompileAttachProps,
@@ -43,7 +44,7 @@ export function compileAttach(
     offset:
       props.offset === undefined
         ? IDENTITY_OFFSET
-        : AutoMovieEngineTransform.of(
+        : of(
             props.offset.position,
             props.offset.rotation,
           ),
@@ -51,7 +52,7 @@ export function compileAttach(
   const demand: IAutoMovieSkeletonPoseResolution.IBoneDemand | undefined =
     props.poseResolution?.prepareBones([props.bone]);
   const boneAt: (pose: IAutoMoviePose) => IAutoMovieTransform =
-    AutoMovieEngineSkeletonPose.prepareResolveAttachment(
+    prepareResolveAttachment(
       props.parentSkeleton,
       attachment,
       props.jointAxes,
@@ -62,7 +63,7 @@ export function compileAttach(
   const parentPoseAt: ((t: number) => IAutoMoviePose) | undefined =
     parentMotion === undefined
       ? undefined
-      : AutoMovieEngineMotionSampling.prepareSamplePose(parentMotion);
+      : prepareSamplePose(parentMotion);
   const restBone: IAutoMovieTransform | null =
     parentMotion === undefined
       ? boneAt({ skeleton: props.parentSkeleton.id, root: null, joints: [] })
@@ -78,14 +79,14 @@ export function compileAttach(
       boneAt(parentPoseAt!(t));
     const parentWorld: IAutoMovieTransform =
       props.parentTransformAt?.(t) ?? props.parentTransform;
-    const worldPos: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    const worldPos: IAutoMovieVector3 = add(
       parentWorld.translation,
-      AutoMovieEngineQuaternion.rotateVector(
+      rotateVector(
         parentWorld.rotation,
         local.translation,
       ),
     );
-    const worldRot: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+    const worldRot: IAutoMovieQuaternion = multiply(
       parentWorld.rotation,
       local.rotation,
     );

@@ -2,11 +2,9 @@ import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanJacobian,
   IAutoMovieMotionHumanPosture,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 import type { IWritten } from "./prepare-human-fit-variables-written/IWritten";
-import type {
-  IWrittenRoot,
-} from "./prepare-human-fit-variables-written/IWrittenRoot";
 import type {
   IWrittenHeading,
 } from "./prepare-human-fit-variables-written/IWrittenHeading";
@@ -24,7 +22,7 @@ export function prepareHumanFitVariablesWritten(
   variables: readonly IAutoMovieMotionHumanJacobian.IVariable[],
   posture: IAutoMovieMotionHumanPosture,
 ): (x: Float64Array) => IAutoMovieMotionHumanPosture {
-  const places: IWritten<keyof IWrittenRoot>[] = [];
+  const places: IWritten<keyof IAutoMovieVector3>[] = [];
   const headings: IWritten<keyof IWrittenHeading>[] = [];
   const turned: ITurned[] = [];
   const turnedAt: (ITurned | undefined)[] = [];
@@ -47,7 +45,7 @@ export function prepareHumanFitVariablesWritten(
     },
   );
   return (x: Float64Array): IAutoMovieMotionHumanPosture => {
-    const root: IWrittenRoot = { ...posture.root };
+    const root: IAutoMovieVector3 = { ...posture.root };
     const heading: IWrittenHeading = {
       yaw: posture.yaw,
       pitch: posture.pitch,

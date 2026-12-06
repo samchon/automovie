@@ -32,8 +32,8 @@ import { captureRefusal } from "../../../../test/src/support/motions/captureRefu
 import { humanFixtureBody } from "../../../../test/src/features/internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../../../test/src/features/internal/motionActionContext";
 import { nclose } from "../../../../test/src/features/internal/nclose";
+import { ZERO } from "../internal/reference-frames/ZERO";
 
-const ZERO: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 const X: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };
 const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
 const STROKE: number = 0.026;

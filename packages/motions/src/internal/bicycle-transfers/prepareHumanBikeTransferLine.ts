@@ -8,7 +8,8 @@ import type {
 } from "@automovie/interface";
 
 import { humanFrameTurn } from "../reference-frames/humanFrameTurn";
-import { BICYCLE_FLOOR_TOLERANCE } from "./humanBikeTransferLine";
+import { BICYCLE_FLOOR_TOLERANCE } from "./BICYCLE_FLOOR_TOLERANCE";
+import { FORWARD } from "../reference-frames/FORWARD";
 
 /**
  * The race line a bicycle transfer meets (World Triathlon Competition Rules
@@ -25,7 +26,7 @@ export function prepareHumanBikeTransferLine(
 ): (sole: readonly IAutoMovieVector3[]) => boolean {
   const onward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
     humanFrameTurn(line.heading),
-    { x: 0, y: 0, z: 1 },
+    FORWARD,
   );
   const origin: IAutoMovieVector3 = { x: line.x, y: 0, z: line.z };
   const sign: number = mount ? 1 : -1;

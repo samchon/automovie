@@ -21,7 +21,12 @@ export function prepareSoftClothSelfContact(
     throw new RangeError(
       "Cloth self-contact needs a positive half thickness and nonnegative friction.",
     );
-  const { columns, rows, thickness, friction } = props;
+  const {
+    columns,
+    rows,
+    thickness,
+    friction,
+  }: Pick<Cloth.IProps, "columns" | "rows" | "thickness" | "friction"> = props;
   const triangles: [number, number, number][] = [];
   const edges: [number, number][] = [];
   for (let row: number = 0; row < rows; ++row)

@@ -1,6 +1,6 @@
 import type { IAutoMovieRecoveryFeatureChartCuts } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { createRecoveryFeatureChartCuts } from "./createRecoveryFeatureChartCuts";
 
 describe("createRecoveryFeatureChartCuts", (): void => {

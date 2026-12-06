@@ -1,29 +1,15 @@
-import type {
-  AutoMovieHumanSide,
-  IAutoMovieMotionFrameTarget,
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanBalance,
-  IAutoMovieMotionHumanContactWindow,
-  IAutoMovieMotionHumanDefault,
-  IAutoMovieMotionHumanInterruptRow,
-  IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPrepared,
-  IAutoMovieMotionHumanPreparedPart,
-  IAutoMovieMotionHumanTrace,
-  IAutoMovieMotionHumanWipe,
-} from "@automovie/interface";
-
+import type { AutoMovieHumanSide, IAutoMovieMotionFrameTarget, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanContactWindow, IAutoMovieMotionHumanDefault, IAutoMovieMotionHumanPhases, IAutoMovieMotionHumanPrepared, IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionHumanTrace, IAutoMovieMotionHumanWipe } from "@automovie/interface";
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBalance } from "../../authoring/AutoMovieMotionHumanBalance";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
-import { AutoMovieMotionHumanTrace } from "../../authoring/AutoMovieMotionHumanTrace";
-import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { AutoMovieMotionHumanTrace } from "../../authoring/AutoMovieMotionHumanTrace";
+import { balanced } from "./balanced";
+import { cut } from "./cut";
+import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 
 /**
  * Wiping a table, counter or other level surface with the flat palm in
@@ -208,78 +194,3 @@ export function wipe(
     },
   });
 }
-
-/**
- * The hand lifts off and the body stands, walks or operates.
- */
-function cut(): IAutoMovieMotionHumanInterruptRow {
-  return {
-    window: { start: "relax", end: 1 },
-    kind: "inertialize",
-    entry: 0,
-    blend: AutoMovieMotionHumanCut.blend("deliberate"),
-  };
-}
-
-/**
- * The authored balance, kept by its part from the palm's landing to its lift
- * or the author's own events; none unless the author asks.
- */
-function balanced(
-  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanWipe.IParams>,
-  phases: IAutoMovieMotionHumanPhases<string>,
-  arm: IAutoMovieMotionHumanPreparedPart,
-): IAutoMovieMotionHumanPreparedPart[] {
-  const balance: IAutoMovieMotionHumanBalance | undefined =
-    context.params.balance;
-  if (balance === undefined) return [];
-  return [
-    AutoMovieMotionHumanBalance.keep(
-      AutoMovieMotionHumanAuthoring.over(context, [arm]),
-      {
-        phases,
-        ...(balance.by === undefined ? {} : { by: balance.by }),
-        start: bound(balance.from, "strokeStart", "balance.from"),
-        end: bound(balance.to, "strokeEnd", "balance.to"),
-      },
-    ),
-  ];
-}
-
-/**
- * A balance bound as one of the wipe's instants: its own event, or the law's
- * default when absent.
- */
-function bound(
-  value: IAutoMovieMotionHumanBalance.IBound | undefined,
-  fallback: string,
-  axis: string,
-): string {
-  if (value === undefined) return fallback;
-  if (
-    value.of === undefined &&
-    (value.index ?? 0) === 0 &&
-    (INSTANTS as readonly string[]).includes(value.event)
-  )
-    return value.event;
-  throw new AutoMovieMotionHumanRefusal({
-    kind: "parameter",
-    axis,
-    value: value.event,
-    feasible: { kind: "alternatives", values: [...INSTANTS] },
-    reason: `a wipe's balance is bounded by its own events, and ${value.of === undefined ? "" : `${value.of}'s `}${value.event} is not one`,
-    fix: "bound the balance by one of the wipe's own events",
-  });
-}
-
-/**
- * The wipe's own events a balance may be bounded by.
- */
-const INSTANTS = [
-  "start",
-  "ready",
-  "strokeStart",
-  "strokeEnd",
-  "relax",
-  "end",
-] as const;

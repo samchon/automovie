@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionHumanPlanMotionCaptureInstants } from "@automovie/interface";
+import type { IPlanMotionCaptureInstantsInstant } from "./IPlanMotionCaptureInstantsInstant";
 
 /**
  * The instants a motion case's capture draws, each named by the case's own
@@ -42,11 +43,3 @@ export function planMotionCaptureInstants(
     }),
   );
 }
-
-/**
- * The record of `IPlanMotionCaptureInstantsInstant`'s site.
- */
-type IPlanMotionCaptureInstantsInstant = {
-  time: number;
-  labels: string[];
-};

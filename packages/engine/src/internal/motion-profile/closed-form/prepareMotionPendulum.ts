@@ -2,18 +2,7 @@ import type { IAutoMovieMotionProfile, IAutoMovieMotionProfilePendulum } from "@
 
 import type { IPreparedMotionPendulum } from "./IPreparedMotionPendulum";
 import { AutoMovieEngineEllipticFunctions } from "../../../math/AutoMovieEngineEllipticFunctions";
-import { STANDARD_GRAVITY } from "../../physical-gravity/STANDARD_GRAVITY";
-
-/**
- * The small-swing angular frequency `ω = sqrt(m g A / I)`, radians per
- * second, multiplied in the archetype track's order so both agree to the
- * bit.
- */
-function frequency(body: IAutoMovieMotionProfile.IBody): number {
-  return Math.sqrt(
-    (body.mass * STANDARD_GRAVITY * body.arm) / body.moment,
-  );
-}
+import { motionPendulumFrequency } from "./motionPendulumFrequency";
 
 /**
  * Prepare a release, refusing figures that are not positive and a release
@@ -36,7 +25,7 @@ export function prepareMotionPendulum(profile: IAutoMovieMotionProfilePendulum):
   const complement: number = Math.cos(amplitude / 2);
   return {
     amplitude,
-    omega: frequency(body),
+    omega: motionPendulumFrequency(body),
     k,
     complement,
     parameter: k * k,

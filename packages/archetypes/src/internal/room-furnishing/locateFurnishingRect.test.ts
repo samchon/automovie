@@ -1,9 +1,18 @@
 import type { IAutoMovieModel } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { locateFurnishingRect } from "./locateFurnishingRect";
 
-const MODEL = { id: "desk" } as IAutoMovieModel;
+const MODEL: IAutoMovieModel = {
+  id: "desk",
+  name: null,
+  origin: "generated",
+  parts: [],
+  skeleton: null,
+  body: null,
+  materials: [],
+  asset: null,
+};
 // A 2 m by 1 m desk whose rest box reaches 0.05 m below its origin.
 const BOUNDS = { min: { x: -1, y: -0.05, z: -0.5 }, max: { x: 1, y: 0.75, z: 0.5 } };
 

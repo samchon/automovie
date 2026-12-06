@@ -1,7 +1,5 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieEngineMath, AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
-import type { IMinimizeHumanBrentMinimum } from "../body-fit/IMinimizeHumanBrentMinimum";
-import { prepareMinimizeHumanBrent } from "../body-fit/prepareMinimizeHumanBrent";
 import type { IHumanTrunkPoseAxis } from "./IHumanTrunkPoseAxis";
 import type { IHumanTrunkPoseWrist } from "./IHumanTrunkPoseWrist";
 import type { IInterval } from "./IInterval";
@@ -27,7 +25,7 @@ export function feasibleOffset(
   goal: IHumanTrunkPoseWrist,
   reach: number,
   admitted: IInterval,
-  minimize: ReturnType<typeof prepareMinimizeHumanBrent>,
+  tolerance: number,
 ): number {
   const side: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
     hip.axis,
@@ -93,13 +91,14 @@ export function feasibleOffset(
     return -AutoMovieEngineVector3.dot(c, direction);
   }
   if (step === 0) return most;
-  const found: IMinimizeHumanBrentMinimum = minimize(
+  const found: AutoMovieEngineMath.IBracketedMinimumResult = AutoMovieEngineMath.bracketedMinimum(
     (theta: number): number => {
       const value: number = largest(theta);
       return value === -Infinity ? -most : -value;
     },
     lo + Math.max(0, best - 1) * step,
     lo + Math.min(OFFSET_GRID, best + 1) * step,
+    tolerance,
   );
   return Math.max(most, -found.value);
 }

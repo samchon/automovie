@@ -19,9 +19,10 @@ import { EYE_DOWN as HAND_TO_FACE_SHEET_EYE_DOWN } from "./EYE_DOWN";
  * flexion (`HEAD`), and more only where the line of sight to the sheet (`of`)
  * falls further below the head than the eye can turn (`EYE_DOWN`), the rest
  * of it then carried by the head.
- * Parameter context: The body.
- * Parameter side: The reading hand.
- * Returns: For the entry posture, whose eyes and shoulder place the sheet,
+ *
+ * @param context The body.
+ * @param side The reading hand.
+ * @returns For the entry posture, whose eyes and shoulder place the sheet,
  * degrees of flexion, positive down.
  */
 export function prepareHead(

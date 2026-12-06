@@ -152,6 +152,8 @@ export namespace AutoMovieEnginePhysicalPlanarPolygon {
    *
    * @param polygon The clockwise polygon.
    * @returns The reader; NaN for an empty polygon.
+   * @returns The reader of a point's signed distance; not a number for an empty
+   *   polygon.
    */
   export function prepareSignedDistance(
     polygon: readonly IPoint[],

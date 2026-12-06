@@ -4,7 +4,7 @@ import {
   IAutoMovieMotion,
 } from "@automovie/interface";
 
-import { AutoMovieEngineKinematics } from "../../kinematics/AutoMovieEngineKinematics";
+import { bodyRegionBones } from "../actor-targets/bodyRegionBones";
 import type { ICarriedContent } from "./ICarriedContent";
 
 /**
@@ -16,7 +16,7 @@ export function carriedContent(
   layered: boolean,
 ): ICarriedContent {
   const allowed: AutoMovieHumanoidBone[] = [
-    ...AutoMovieEngineKinematics.bodyRegionBones(region),
+    ...bodyRegionBones(region),
   ];
   const content: ICarriedContent = {
     bones: new Set(),

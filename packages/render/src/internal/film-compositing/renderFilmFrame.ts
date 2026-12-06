@@ -2,7 +2,7 @@ import { AutoMovieEngineProduction } from "@automovie/engine";
 import type { AutoMovieGuidePass } from "@automovie/interface";
 import type * as THREE from "three";
 
-import type { IRenderAutoMovieFilmFrameCompositors } from "./IRenderAutoMovieFilmFrameCompositors";
+import type { IFilmFrameCompositors } from "./IFilmFrameCompositors";
 import { renderCrossDissolveFrames } from "./renderCrossDissolveFrames";
 import { renderFadeToBlackFrame } from "./renderFadeToBlackFrame";
 import { resolveFilmBeautyCompositionImplementation } from "./resolveFilmBeautyCompositionImplementation";
@@ -28,7 +28,7 @@ import { resolveFilmBeautyCompositionImplementation } from "./resolveFilmBeautyC
  */
 export function renderFilmFrame<Layer extends { weight: number }>(
   renderer: THREE.WebGLRenderer,
-  compositors: IRenderAutoMovieFilmFrameCompositors,
+  compositors: IFilmFrameCompositors,
   layers: readonly Layer[],
   pass: AutoMovieGuidePass,
   renderLayer: (

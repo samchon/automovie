@@ -4,11 +4,11 @@ import type {
   IAutoMovieMotionHumanFoot,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
 import { HUMAN_FOOT_BEARING } from "../foot-support/HUMAN_FOOT_BEARING";
 import type { IHumanFramePrepared } from "./IHumanFramePrepared";
 import type { IHumanClearancePath } from "../pose-clearance/IHumanClearancePath";
 import { prepareHumanClearancePath } from "../pose-clearance/prepareHumanClearancePath";
+import { prepareRelease } from "./prepare-climb-stairs-swing/prepareRelease";
 
 /**
  * Prepare a stair climb's swings (`climbStairs`): each swinging foot takes the
@@ -64,18 +64,4 @@ export function prepareClimbStairsSwing(
       };
     };
   };
-}
-
-/**
- * How far a swing's travel is released at a ratio of its arc, given the ratio
- * at which the path has lifted it; whole for a path that never lifts.
- */
-function prepareRelease(
-  lifted: number,
-  ease: (u: number) => number,
-): (travelled: number) => number {
-  if (lifted >= 1) return (): number => 1;
-  const span: number = Math.max(1e-9, Math.min(lifted, 1 - lifted));
-  return (travelled: number): number =>
-    ease(Math.min(1, Math.max(0, (travelled - lifted) / span)));
 }

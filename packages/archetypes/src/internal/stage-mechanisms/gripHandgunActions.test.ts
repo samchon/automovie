@@ -1,8 +1,8 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type { IAutoMovieAffordance, IAutoMovieVector3 } from "@automovie/interface";
 
-import { vclose } from "../../../../../test/src/support/numeric/vclose";
-import { assert, test } from "../../../../../test/src/support/unit";
+import { vclose } from "../../../../../tooling/test-runner/src/support/numeric/vclose";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
@@ -44,7 +44,7 @@ test("faces the trigger forward at its reach, 20 mm below the grip's top, with i
   for (const [reach, travel, top] of [
     [0.07, 0.005, 0.12],
     [0.062, 0.0035, 0.1],
-  ] as const) {
+  ] satisfies [number, number, number][]) {
     const gun = lay({ gripDepth: 0.05, triggerReach: reach, triggerTravel: travel }, top);
     const trigger = gun.affordance("trigger");
     assert.ok(vclose(trigger.frame.translation, { x: 0, y: top - 0.02, z: reach }, 1e-15));

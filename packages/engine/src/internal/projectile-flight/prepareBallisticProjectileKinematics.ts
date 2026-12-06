@@ -4,16 +4,16 @@ import type {
   IAutoMovieProjectileState,
 } from "@automovie/interface";
 
-import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import type { IBallisticProjectileKinematics } from "./IBallisticProjectileKinematics";
+import { addScaled } from "../vectors/vector3";
 
 /** Independent reads of a drag-free projectile's centre and velocity. */
 export function prepareBallisticProjectileKinematics(
   projectile: Pick<IAutoMovieProjectile, "origin" | "velocity" | "gravity">,
 ): IBallisticProjectileKinematics {
   function position(seconds: number): IAutoMovieVector3 {
-    return AutoMovieEngineVector3.addScaled(
-      AutoMovieEngineVector3.addScaled(
+    return addScaled(
+      addScaled(
         projectile.origin,
         projectile.velocity,
         seconds,
@@ -23,7 +23,7 @@ export function prepareBallisticProjectileKinematics(
     );
   }
   function velocity(seconds: number): IAutoMovieVector3 {
-    return AutoMovieEngineVector3.addScaled(
+    return addScaled(
       projectile.velocity,
       projectile.gravity,
       seconds,

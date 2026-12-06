@@ -1,0 +1,38 @@
+import type { IAutoMovieFilmOptics } from "@automovie/interface";
+import type * as THREE from "three";
+
+import type { AutoMovieRenderDraw } from "../../draw/AutoMovieRenderDraw";
+import type { AutoMovieRenderDrawFilm } from "../../draw/AutoMovieRenderDrawFilm";
+import type { IDrawFilm } from "./IDrawFilm";
+import { renderDrawFilmLayer } from "./renderDrawFilmLayer";
+
+/**
+ * Draw the placed shown layer through `camera` and, for a transition, hold it
+ * and composite the held layers onto the canvas; a transition none of whose
+ * layers has weight, a fade's midpoint, is the cleared canvas.
+ */
+export function drawFilmPicture<
+  TRenderer extends AutoMovieRenderDrawFilm.IRenderer = THREE.WebGLRenderer,
+>(
+  film: IDrawFilm<TRenderer>,
+  camera: THREE.Camera,
+  sampled: IAutoMovieFilmOptics | undefined,
+): void {
+  const { props }: IDrawFilm<TRenderer> = film;
+  const composition: AutoMovieRenderDraw.ILayerComposition | null =
+    film.composition;
+  if (composition === null) {
+    renderDrawFilmLayer(props, camera, sampled);
+    return;
+  }
+  if (composition.shown !== null) {
+    renderDrawFilmLayer(props, camera, sampled);
+    props.beauty.hold(composition.shown.slot);
+  }
+  if (composition.layers.length === 0) {
+    props.renderer.setRenderTarget(null);
+    props.renderer.clear();
+    return;
+  }
+  props.beauty.composite(composition.layers, props.transparent);
+}

@@ -1,6 +1,7 @@
 import { IAutoMovieGaitCycle, IAutoMovieMotion } from "@automovie/interface";
+import { addPositiveModulo } from "../scalar-arithmetic/scalarArithmetic";
+import { positiveModulo } from "../scalar-arithmetic/scalarArithmetic";
 
-import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 
 /**
  * Seconds into a clip's stride cycle at `localTime`, or `null` when the clip
@@ -27,12 +28,12 @@ export function gaitPhaseOf(
   const cycle: IAutoMovieGaitCycle | null = clip.gaitCycle ?? null;
   if (cycle !== null) {
     if (cycle.period <= 0) return null;
-    return AutoMovieEngineMath.addPositiveModulo(
+    return addPositiveModulo(
       cycle.phaseAt,
       localTime,
       cycle.period,
     );
   }
   if (clip.loop !== "repeat" || clip.duration <= 0) return null;
-  return AutoMovieEngineMath.positiveModulo(localTime, clip.duration);
+  return positiveModulo(localTime, clip.duration);
 }

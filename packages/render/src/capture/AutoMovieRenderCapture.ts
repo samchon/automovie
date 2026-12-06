@@ -9,6 +9,7 @@ import type {
   IAutoMovieCaptureSubject,
   IAutoMoviePlanVideoFramesProps,
   IAutoMoviePlaybackEvent,
+  IAutoMovieRetainedWorldRootComparison,
 } from "@automovie/interface";
 import { compareRounds as compareRoundsInternal } from "../internal/capture-host/compareRounds";
 import { compareWorldRoots as compareWorldRootsInternal } from "../internal/capture-host/compareWorldRoots";
@@ -46,8 +47,15 @@ export namespace AutoMovieRenderCapture {
    * Pair by native presentation time, played cue or phase of corresponding
    * intervals. Return displacement in world metres with both witnesses.
    * Report the first input that prevents comparison.
+   *
+   * @param props Both retained sides and their correspondence.
+   * @returns The comparison or the reason it could not be made.
    */
-  export const compareWorldRoots: typeof compareWorldRootsInternal = compareWorldRootsInternal;
+  export function compareWorldRoots(
+    props: IAutoMovieRetainedWorldRootComparison.IProps,
+  ): Promise<IAutoMovieRetainedWorldRootComparison.IResult> {
+    return compareWorldRootsInternal(props);
+  }
 
   /**
    * Write canonical capture request values for `parsePlanRequest`.
@@ -95,6 +103,13 @@ export namespace AutoMovieRenderCapture {
    *
    * Provide a zero-based sequence entry when the cue plays more than once.
    * Refuse missing, ambiguous or out-of-range occurrences by subject and cue.
+   *
+   * @param subject Named source and its played occurrences, ending at its
+   *   duration.
+   * @param cue Exact source identifier with an optional zero-based sequence
+   *   entry.
+   * @returns A copy of the selected occurrence, including actor and action
+   *   identity.
    */
   export function resolveCue(
     subject: Pick<
@@ -190,6 +205,9 @@ export namespace AutoMovieRenderCapture {
    * Require a ready page with the commissioned duration and frame rate.
    *
    * The frame count must equal the integer product `durationSeconds * fps`.
+   *
+   * @param host Values read from the capture page.
+   * @param expected The commissioned duration and rate.
    */
   export function assertClock(
     host: IAutoMovieAssertCaptureClockHost,
@@ -202,6 +220,10 @@ export namespace AutoMovieRenderCapture {
    * Set capture parameters and remove autoplay from a local review URL.
    *
    * Accept HTTP loopback hosts. Preserve the path and unrelated options.
+   *
+   * @param requested The review page URL.
+   * @param parameters Capture parameters to set, such as raster and range.
+   * @returns The capture URL.
    */
   export function planUrl(
     requested: string,

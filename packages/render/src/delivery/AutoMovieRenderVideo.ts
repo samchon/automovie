@@ -3,8 +3,8 @@ import type {
   IAutoMoviePlanVideoEncodingProps,
   IAutoMoviePlanVideoEncodingResult,
 } from "@automovie/interface";
-import { renderAndSee as renderAndSeeInternal } from "../internal/video-rendering/renderAndSee";
-import { render as renderInternal } from "../internal/video-rendering/render";
+import { renderVideoSpecAndSee as renderAndSeeInternal } from "../internal/video-rendering/renderVideoSpecAndSee";
+import { renderVideoSpec as renderInternal } from "../internal/video-rendering/renderVideoSpec";
 import { readVideoFrameRate } from "../internal/video-rendering/readVideoFrameRate";
 import { renderDrawnVideo as renderDrawnVideoInternal } from "../internal/video-rendering/renderDrawnVideo";
 import { planVideoAlphaWrap } from "../internal/video-rendering/planVideoAlphaWrap";

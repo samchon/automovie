@@ -1,30 +1,14 @@
-import { AutoMovieEngineBoneIndex } from "@automovie/engine";
-import type {
-  AutoMovieHumanLimb,
-  AutoMovieHumanoidBone,
-  AutoMovieHumanSide,
-  IAutoMovieHumanLimbGoal,
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanDefault,
-  IAutoMovieMotionHumanEffectorGoal,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanPreparedPart,
-  IAutoMovieMotionHumanRepeat,
-  IAutoMovieMotionHumanVariation,
-  IAutoMoviePose,
-  IAutoMovieResolvedBone,
-  IAutoMovieResolvedBones,
-  IAutoMovieRigidTransform,
-} from "@automovie/interface";
+import type { AutoMovieHumanLimb, AutoMovieHumanSide, IAutoMovieHumanLimbGoal, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanDefault, IAutoMovieMotionHumanEffectorGoal, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionHumanRepeat, IAutoMovieMotionHumanVariation, IAutoMoviePose, IAutoMovieRigidTransform } from "@automovie/interface";
 import { AutoMovieMotionHumanPose } from "../../authoring/AutoMovieMotionHumanPose";
-import * as humanFrameScope from "../reference-frames/humanFrameScope";
-import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
+import type { IHumanLimbKey } from "../prepared-tracks/IHumanLimbKey";
+import type { IStrokeTime } from "./IStrokeTime";
+import { prepareHumanPathKeys } from "../prepared-tracks/prepareHumanPathKeys";
 import { humanStrokeArm } from "./humanStrokeArm";
 import { humanStrokeSide } from "./humanStrokeSide";
-import type { IHumanLimbKey } from "../prepared-tracks/IHumanLimbKey";
+import { prepareHeld } from "./prepareHeld";
+import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
 import { prepareHumanLimbTrack } from "../prepared-tracks/prepareHumanLimbTrack";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
-import { humanReachPathKeys } from "../reach-placement/humanReachPathKeys";
 import { prepareHumanReachPath } from "../reach-placement/prepareHumanReachPath";
 import { prepareHumanReachTrajectoryArm } from "../reach-placement/prepareHumanReachTrajectoryArm";
 
@@ -75,7 +59,7 @@ export function prepareHumanRepeatedArm<Instant extends string>(
     under,
     held(context.entry.posture).rotation!,
   );
-  const times: readonly IStrokeTime[] = humanReachPathKeys(path, stroked.stops);
+  const times: readonly IStrokeTime[] = prepareHumanPathKeys(path, stroked.stops);
   const resolve: (posture: IAutoMovieMotionHumanPosture) => IAutoMoviePose =
     AutoMovieMotionHumanPose.prepareResolve(context);
   return prepareHumanPart({
@@ -109,41 +93,4 @@ export function prepareHumanRepeatedArm<Instant extends string>(
     defaults: [...stroked.uses, ...uses],
     variations: [...stroked.variations, ...reactions],
   });
-}
-
-/** Resolve the held arm goal, or derive it from the posed wrist and elbow. */
-function prepareHeld(
-  context: IAutoMovieMotionHumanActionContext,
-  side: AutoMovieHumanSide,
-): (posture: IAutoMovieMotionHumanPosture) => IAutoMovieHumanLimbGoal {
-  const left: boolean = side === "left";
-  const hand: AutoMovieHumanoidBone = left ? "leftHand" : "rightHand";
-  const elbow: AutoMovieHumanoidBone = left ? "leftLowerArm" : "rightLowerArm";
-  const handIndex: number = AutoMovieEngineBoneIndex[hand];
-  const elbowIndex: number = AutoMovieEngineBoneIndex[elbow];
-  const posed: (
-    posture: IAutoMovieMotionHumanPosture,
-  ) => IAutoMovieResolvedBones = humanFrameScope.preparePosed(context.body, [
-    hand,
-    elbow,
-  ]);
-  return (posture: IAutoMovieMotionHumanPosture): IAutoMovieHumanLimbGoal => {
-    const goal: IAutoMovieHumanLimbGoal | undefined = left
-      ? posture.limbs.leftArm
-      : posture.limbs.rightArm;
-    if (goal !== undefined) return goal;
-    const bones: IAutoMovieResolvedBones = posed(posture);
-    const wrist: IAutoMovieResolvedBone = bones[handIndex]!;
-    return {
-      point: wrist.worldPosition,
-      rotation: wrist.worldRotation,
-      bend: bones[elbowIndex]!.worldPosition,
-    };
-  };
-}
-
-/** A stroke key's stop or pass time. */
-interface IStrokeTime {
-  type: "stop" | "pass";
-  time: number;
 }

@@ -11,15 +11,15 @@ import { clampQuadrupedScapula } from "./clampQuadrupedScapula";
 /**
  * The least turn within range bringing the shoulder joint within reach of the
  * ankle goal at a root translation.
- * Parameter joint: The blade at rest.
- * Parameter goal: The limb's ankle goal, model space.
- * Parameter reach: The limb's radial reach.
- * Parameter height: The chosen root translation, metres.
- * Parameter margin: The coordinate roundoff budget, metres: a turned joint is
+ * @param joint The blade at rest.
+ * @param goal The limb's ankle goal, model space.
+ * @param reach The limb's radial reach.
+ * @param height The chosen root translation, metres.
+ * @param margin The coordinate roundoff budget, metres: a turned joint is
  * aimed this far inside the reach so the exact limb solve admits it.
- * Parameter range: The joint's range of motion, degrees, half of it either way;
+ * @param range The joint's range of motion, degrees, half of it either way;
  * the scapula's when absent.
- * Returns: The turn, radians; zero when the rest joint already reaches.
+ * @returns The turn, radians; zero when the rest joint already reaches.
  */
 export function leastQuadrupedScapula(
   joint: IQuadrupedScapulaJoint,

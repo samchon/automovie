@@ -47,6 +47,7 @@ export namespace AutoMovieEngineNaturalSpline {
    * straight end tangent, with no curvature.
    *
    * @param x Abscissa.
+   * @param spline The spline.
    * @returns `[S'(x), S''(x)]`.
    */
   export function derivative(
@@ -70,6 +71,7 @@ export namespace AutoMovieEngineNaturalSpline {
    * zero beyond the end knots.
    *
    * @param x Abscissa.
+   * @param spline The spline.
    * @returns `S^(3)(x)`.
    */
   export function jerk(

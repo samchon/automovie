@@ -1,12 +1,8 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type {
-  IAutoMovieBuiltSpace,
-  IAutoMovieBuiltSurface,
-  IAutoMovieTransform,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { IAutoMovieTransform, IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import type { ILiftLandingSpaceResult } from "./ILiftLandingSpaceResult";
 
 /**
  * Describe one docked landing's room and fixed support polygon. The room starts
@@ -72,9 +68,4 @@ export function liftLandingSpace(
       },
     },
   };
-}
-
-interface ILiftLandingSpaceResult {
-  space: IAutoMovieBuiltSpace;
-  support: IAutoMovieBuiltSurface;
 }

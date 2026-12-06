@@ -1,7 +1,7 @@
 import type { IAutoMovieTransform } from "@automovie/interface";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
+import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 
 import type { IQuadrupedRidePoseGoalsGoal } from "./IQuadrupedRidePoseGoalsGoal";
 

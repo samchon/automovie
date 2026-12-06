@@ -1,27 +1,14 @@
-import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
-import type {
-  AutoMovieHumanoidBone,
-  IAutoMovieMotionFrameTargetLink,
-  IAutoMovieMotionFrameTargetSite,
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanBase,
-  IAutoMovieMotionHumanPreparedPart,
-  IAutoMovieRigidTransform,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import { AutoMovieEngineBoneIndex, AutoMovieEngineFilmTolerance, AutoMovieEngineKinematics, AutoMovieEngineQuaternion, AutoMovieEngineRigidTransform, AutoMovieEngineVector3 } from "@automovie/engine";
+import type { AutoMovieHumanoidBone, IAutoMovieMotionFrameTargetLink, IAutoMovieMotionFrameTargetSite, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanBase, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPreparedPart, IAutoMovieQuaternion, IAutoMovieRigidTransform, IAutoMovieSkeletonPoseResolution, IAutoMovieVector3 } from "@automovie/interface";
 
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareHumanRootTrack } from "../prepared-tracks/prepareHumanRootTrack";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import { prepareExternalHumanFrame } from "../reference-frames/prepareExternalHumanFrame";
+import { UP } from "../reference-frames/UP";
+import { PREPARE_BASE_NESTLE_INPUT as INPUT } from "./PREPARE_BASE_NESTLE_INPUT";
+import { PREPARE_BASE_NESTLE_PARTS as PARTS } from "./PREPARE_BASE_NESTLE_PARTS";
 
 /**
  * Translate the displayed entry across its support and attach at contact.
@@ -63,9 +50,10 @@ export function prepareBaseNestle<Instant extends string>(
     "m",
   );
   const { body, entry }: IAutoMovieMotionHumanActionContext = context;
-  const surface = body.surfaces.regions[region];
+  const surface: IAutoMovieMotionHumanBody["surfaces"]["regions"][typeof region] =
+    body.surfaces.regions[region];
   const bone: AutoMovieHumanoidBone = surface.bone;
-  const posed = body.poseResolution.prepareBones([bone]);
+  const posed: IAutoMovieSkeletonPoseResolution.IBoneDemand = body.poseResolution.prepareBones([bone]);
   const own: IAutoMovieVector3 =
     AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(surface)(
       posed.map(entry.pose)[AutoMovieEngineBoneIndex[bone]]!,
@@ -101,7 +89,7 @@ export function prepareBaseNestle<Instant extends string>(
       fix: "stage the two regions at the same bearing height",
     });
   const opening: IAutoMovieVector3 = entry.pose.root?.translation ?? entry.posture.root;
-  const rotation = entry.pose.root?.rotation ?? humanPostureHeading(entry.posture);
+  const rotation: IAutoMovieQuaternion = entry.pose.root?.rotation ?? humanPostureHeading(entry.posture);
   const closed: IAutoMovieVector3 = AutoMovieEngineVector3.add(opening, {
     ...slide,
     y: 0,
@@ -153,30 +141,3 @@ export function prepareBaseNestle<Instant extends string>(
     ],
   });
 }
-
-const INPUT = "nestle.partner";
-const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
-const PARTS: Partial<Record<AutoMovieHumanoidBone, IAutoMovieMotionHumanPreparedPart["contacts"][number]["part"]>> = {
-  head: "head",
-  neck: "head",
-  chest: "chest",
-  upperChest: "chest",
-  spine: "back",
-  hips: "seat",
-  leftShoulder: "leftUpperArm",
-  rightShoulder: "rightUpperArm",
-  leftUpperArm: "leftUpperArm",
-  rightUpperArm: "rightUpperArm",
-  leftLowerArm: "leftLowerArm",
-  rightLowerArm: "rightLowerArm",
-  leftHand: "leftHand",
-  rightHand: "rightHand",
-  leftUpperLeg: "leftUpperLeg",
-  rightUpperLeg: "rightUpperLeg",
-  leftLowerLeg: "leftLowerLeg",
-  rightLowerLeg: "rightLowerLeg",
-  leftFoot: "leftFoot",
-  rightFoot: "rightFoot",
-  leftToes: "leftFoot",
-  rightToes: "rightFoot",
-};

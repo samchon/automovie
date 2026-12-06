@@ -18,13 +18,13 @@ import { joinQuadrupedEquipmentBearing } from "./joinQuadrupedEquipmentBearing";
  */
 /**
  * Seat a neck-parallel rail and connect its midpoint to the beam.
- * Parameter plan: The current complete-equipment preflight, before builder
+ * @param plan The current complete-equipment preflight, before builder
  * emission.
- * Parameter rig: Canonical neck axis and cylinder radius, metres.
- * Parameter yoke: Already admitted authored yoke dimensions.
- * Parameter beam: The existing real lateral beam's midpoint; its clearance stays
+ * @param rig Canonical neck axis and cylinder radius, metres.
+ * @param yoke Already admitted authored yoke dimensions.
+ * @param beam The existing real lateral beam's midpoint; its clearance stays
  * unchanged.
- * Parameter color: Display color without a physical-material inference.
+ * @param color Display color without a physical-material inference.
  */
 export function yokeQuadrupedEquipmentBearing(
   plan: IQuadrupedEquipmentPlan,

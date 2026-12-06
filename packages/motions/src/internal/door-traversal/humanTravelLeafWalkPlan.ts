@@ -1,32 +1,12 @@
-import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineGravity,
-  AutoMovieEngineKeyframeSearch,
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
-import type {
-  AutoMovieHumanoidBone,
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionPlan,
-  IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanContactWindow,
-  IAutoMovieMotionHumanWalkFacingToward,
-  IAutoMovieMotionHumanWalkGait,
-  IAutoMovieQuaternion,
-  IAutoMovieRigidTransform,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import { AutoMovieEngineBoneIndex, AutoMovieEngineKeyframeSearch, AutoMovieEngineMotionSampling, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanActionPlan, IAutoMovieMotionHumanWalkFacingToward, IAutoMovieQuaternion, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
+
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import type { IWalkStationPlan } from "../walk-tempo/IWalkStationPlan";
-import { WALK_FROUDE } from "../gait-admission/WALK_FROUDE";
 import type { WalkStationHorizontalPoint } from "../walk-tempo/WalkStationHorizontalPoint";
 import type { WalkStationHorizontalRoot } from "../locomotion/WalkStationHorizontalRoot";
 import { planHumanGait } from "../gait-admission/planHumanGait";
 import { prepareWalkPaced } from "../walk-tempo/prepareWalkPaced";
-import { walkLongestStep } from "../locomotion/walkLongestStep";
-import { walkWalking } from "../locomotion/walkWalking";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { humanTravelLeafHoldsLost } from "./humanTravelLeafHoldsLost";
@@ -35,11 +15,19 @@ import { HUMAN_TRAVEL_LEAF_WALK_TICK } from "./HUMAN_TRAVEL_LEAF_WALK_TICK";
 import { HUMAN_TRAVEL_LEAF_WALK_TURN } from "./HUMAN_TRAVEL_LEAF_WALK_TURN";
 import { HUMAN_TRAVEL_LEAF_WALK_SPACING } from "./HUMAN_TRAVEL_LEAF_WALK_SPACING";
 import { HUMAN_TRAVEL_LEAF_WALK_GAP } from "./HUMAN_TRAVEL_LEAF_WALK_GAP";
-import { HUMAN_TRAVEL_LEAF_WALK_HURRY } from "./HUMAN_TRAVEL_LEAF_WALK_HURRY";
-import { HUMAN_TRAVEL_LEAF_WALK_STEP_POWER } from "./HUMAN_TRAVEL_LEAF_WALK_STEP_POWER";
-import { HUMAN_TRAVEL_LEAF_WALK_RUN } from "./HUMAN_TRAVEL_LEAF_WALK_RUN";
-import { HUMAN_TRAVEL_LEAF_WALK_STRETCH } from "./HUMAN_TRAVEL_LEAF_WALK_STRETCH";
 import { floor as humanSupportFrameFloor } from "../carrier-support/human-support-frame/floor";
+import { UP } from "../reference-frames/UP";
+import type { IHumanTravelLeafWalkPaced as IHumanTravelLeafWalkPaced } from "./IHumanTravelLeafWalkPaced";
+import { humanTravelLeafWalkGaitFor as humanTravelLeafWalkGaitFor } from "./humanTravelLeafWalkGaitFor";
+import type { IHumanTravelLeafWalkSwing as IHumanTravelLeafWalkSwing } from "./IHumanTravelLeafWalkSwing";
+import { humanTravelLeafWalkSwingsOf as humanTravelLeafWalkSwingsOf } from "./humanTravelLeafWalkSwingsOf";
+import type { IHumanTravelLeafWalkStance as IHumanTravelLeafWalkStance } from "./IHumanTravelLeafWalkStance";
+import type { IHumanTravelLeafWalkReading as IHumanTravelLeafWalkReading } from "./IHumanTravelLeafWalkReading";
+import { HUMAN_TRAVEL_LEAF_WALK_PLAN_HIPS as HIPS } from "./HUMAN_TRAVEL_LEAF_WALK_PLAN_HIPS";
+import { humanTravelLeafWalkPlanOver as over } from "./humanTravelLeafWalkPlanOver";
+import { humanTravelLeafWalkPlanTwist as twist } from "./humanTravelLeafWalkPlanTwist";
+import { humanTravelLeafWalkPlanTurned as turned } from "./humanTravelLeafWalkPlanTurned";
+import { humanTravelLeafWalkPlanCentre as centre } from "./humanTravelLeafWalkPlanCentre";
 
 /**
  * The walk that keeps the take's stance in the leaf's frame, on the act's
@@ -114,12 +102,12 @@ export function humanTravelLeafWalkPlan(
         i === 0
           ? 0
           : readings[i - 1]!.length +
-            horizontal(stance.at, readings[i - 1]!.at),
+            AutoMovieEngineVector3.horizontalDistance(stance.at, readings[i - 1]!.at),
     });
   }
   let rests: number = 0;
   for (let i: number = 1; i < readings.length; ++i)
-    if (horizontal(readings[i]!.at, readings[i - 1]!.at) > 1e-4) rests = i;
+    if (AutoMovieEngineVector3.horizontalDistance(readings[i]!.at, readings[i - 1]!.at) > 1e-4) rests = i;
   const last: IHumanTravelLeafWalkReading = readings[rests]!;
   if (last.time <= take || Math.abs(last.turn) < HUMAN_TRAVEL_LEAF_WALK_TURN) return null;
   // Standing while the arm holds the handle from there throughout.
@@ -140,7 +128,7 @@ export function humanTravelLeafWalkPlan(
   const every: number = Math.max(1, Math.round(HUMAN_TRAVEL_LEAF_WALK_SPACING / HUMAN_TRAVEL_LEAF_WALK_TICK));
   for (let i: number = every; i < rests; i += every) {
     const point: IAutoMovieVector3 = readings[i]!.at;
-    if (horizontal(point, way.at(-1) ?? start) > HUMAN_TRAVEL_LEAF_WALK_GAP) way.push(point);
+    if (AutoMovieEngineVector3.horizontalDistance(point, way.at(-1) ?? start) > HUMAN_TRAVEL_LEAF_WALK_GAP) way.push(point);
   }
 
   // The hinge: the centre the stance turns about, from the first stance
@@ -150,7 +138,7 @@ export function humanTravelLeafWalkPlan(
     type: "toward",
     toward: hinge,
     turn: turned(
-      heading(AutoMovieEngineVector3.subtract(hinge, start)),
+      AutoMovieEngineVector3.heading(AutoMovieEngineVector3.subtract(hinge, start)),
       entry.posture.yaw,
     ),
   };
@@ -184,7 +172,8 @@ export function humanTravelLeafWalkPlan(
   );
   let root: WalkStationHorizontalRoot | undefined = walked.horizontalRoot;
   if (root === undefined) {
-    const rootPosture = walked.preparePosture?.(["root"]) ?? walked.posture;
+    const rootPosture: IAutoMovieMotionHumanActionPlan.Read =
+      walked.preparePosture?.(["root"]) ?? walked.posture;
     root = (t: number): WalkStationHorizontalPoint => rootPosture(t).root;
   }
   const went: number[] = [0];
@@ -331,297 +320,4 @@ export function humanTravelLeafWalkPlan(
     );
   }
   return over(prepareWalkPaced(walked, HUMAN_TRAVEL_LEAF_WALK_TICK, clock), props.duration);
-}
-
-/**
- * A walk's gait for the speed a leaf carries the stance at, and the most the
- * leaf may hurry it.
- */
-interface IHumanTravelLeafWalkPaced {
-  /** The gait. */
-  gait: IAutoMovieMotionHumanWalkGait;
-
-  /**
-   * The most the walk's clock may run ahead of its own, a multiple: the
-   * cadence at the walk-to-run transition over the gait's own.
-   */
-  hurry: number;
-
-  /**
-   * The most a swing may be hurried past its own pace: to its normal share
-   * of the step period at the walk-to-run transition.
-   */
-  swingHurry: number;
-
-  /**
-   * The most double support may be hurried past its own pace: to the rest of
-   * that step period.
-   */
-  supportHurry: number;
-
-  /** The gait's step period, seconds. */
-  period: number;
-}
-
-/**
- * The gait a person walks at a leaf's speed. At or above the normal pace,
- * the normal gait, hurried at most `HURRY`. Slower, the gait of that speed:
- * its steps shortened as the 0.577th power of the speed (`STEP_POWER`, Wu et
- * al. 2019), the normal step at the normal pace; its swing keeping its share
- * of the longer step period until it is `STRETCH` times the normal pace's
- * swing, the rest of each step in double support (Wu et al. 2019: from a
- * person's own speed to 0.1 m/s double support lasted nearly five times
- * longer and single support 1.5 times); and hurried at most to the step
- * period of the walk-to-run transition (Froude 0.5), its footprints its own,
- * shedding its double support first: each phase is hurried no shorter than
- * it lasts at that transition.
- * Parameter body: The walker.
- * Parameter speed: The stance's mean speed while the leaf swings, m/s.
- * Returns: The gait and its hurry.
- */
-function humanTravelLeafWalkGaitFor(body: IAutoMovieMotionHumanBody, speed: number): IHumanTravelLeafWalkPaced {
-  const normal: IAutoMovieMotionHumanWalkGait = walkWalking(
-    WALK_FROUDE.normal,
-  );
-  const l: number = body.measure.hipHeight;
-  const g: number = AutoMovieEngineGravity.STANDARD;
-  const cruise: number = Math.sqrt(normal.froude * g * l);
-  if (!(speed > 0) || speed >= cruise)
-    return {
-      gait: normal,
-      hurry: HUMAN_TRAVEL_LEAF_WALK_HURRY,
-      swingHurry: HUMAN_TRAVEL_LEAF_WALK_HURRY,
-      supportHurry: HUMAN_TRAVEL_LEAF_WALK_HURRY,
-      period: (normal.step(normal.froude) * l) / cruise,
-    };
-  // Each gait's step period at a Froude number, seconds: its step over its
-  // speed.
-  const normalStep: number = normal.step(normal.froude);
-  const longestStep: number = walkLongestStep();
-  const stepOf = (fr: number): number =>
-    normalStep * (fr / normal.froude) ** (HUMAN_TRAVEL_LEAF_WALK_STEP_POWER / 2);
-  const periodOf = (fr: number, step: number): number =>
-    (step * l) / Math.sqrt(fr * g * l);
-  const froude: number = speed ** 2 / (g * l);
-  const period: number = periodOf(froude, stepOf(froude));
-  const run: number = periodOf(HUMAN_TRAVEL_LEAF_WALK_RUN, normal.step(HUMAN_TRAVEL_LEAF_WALK_RUN));
-  const swing: number = Math.min(
-    normal.swing * period,
-    HUMAN_TRAVEL_LEAF_WALK_STRETCH *
-      normal.swing * periodOf(normal.froude, normalStep),
-  );
-  return {
-    gait: {
-      ...normal,
-      froude,
-      step: (fr: number): number => Math.min(longestStep, stepOf(fr)),
-      swing: swing / period,
-    },
-    // The step period at the walk-to-run transition, its step the normal
-    // gait's there, over which the gait's own footprints may be hurried; a
-    // hurried step sheds its double support first, each phase at most as
-    // short as at that transition, the swing its normal share of the step.
-    hurry: period / run,
-    swingHurry: swing / (normal.swing * run),
-    supportHurry: (period - swing) / ((1 - normal.swing) * run),
-    period,
-  };
-}
-
-/**
- * A foot's swing in the walk's own time: from leaving the floor to landing,
- * walk seconds.
- */
-interface IHumanTravelLeafWalkSwing {
-  /** The second the foot leaves the floor. */
-  off: number;
-
-  /** The second it lands. */
-  on: number;
-}
-
-/**
- * Both feet's swings in order: each foot's gaps between its contact
- * windows, overlapping swings joined.
- */
-function humanTravelLeafWalkSwingsOf(plan: IAutoMovieMotionHumanActionPlan): IHumanTravelLeafWalkSwing[] {
-  const all: IHumanTravelLeafWalkSwing[] = [];
-  // Each foot's contact windows, in the plan's order.
-  const left: [number, number][] = [];
-  const right: [number, number][] = [];
-  for (const window of plan.contacts) {
-    const held: [number, number] = [
-      window.start * plan.end,
-      window.end * plan.end,
-    ];
-    if (window.part === "leftFoot") left.push(held);
-    else if (window.part === "rightFoot") right.push(held);
-  }
-  for (const held of [left, right]) {
-    held.sort(
-      (a: [number, number], b: [number, number]): number => a[0] - b[0],
-    );
-    let end: number = 0;
-    for (const [from, to] of held) {
-      if (from > end + GAP_SECONDS) all.push({ off: end, on: from });
-      end = Math.max(end, to);
-    }
-    if (held.length > 0 && end < plan.end - GAP_SECONDS)
-      all.push({ off: end, on: plan.end });
-  }
-  all.sort((a: IHumanTravelLeafWalkSwing, b: IHumanTravelLeafWalkSwing): number => a.off - b.off);
-  const joined: IHumanTravelLeafWalkSwing[] = [];
-  for (const swing of all) {
-    const last: IHumanTravelLeafWalkSwing | undefined = joined.at(-1);
-    if (last !== undefined && swing.off < last.on)
-      last.on = Math.max(last.on, swing.on);
-    else joined.push({ ...swing });
-  }
-  return joined;
-}
-
-/**
- * A stance the take relation asks: the pelvis's floor point and the
- * leaf's turn about the vertical since the take, degrees.
- */
-interface IHumanTravelLeafWalkStance {
-  at: IAutoMovieVector3;
-  turn: number;
-}
-
-/**
- * A stance read at a tick, with the way the stance has gone by it, metres
- * from its start.
- */
-interface IHumanTravelLeafWalkReading extends IHumanTravelLeafWalkStance {
-  time: number;
-  length: number;
-}
-
-/**
- * The world's up.
- */
-const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
-
-/**
- * The longest seam between two contact windows of one foot that is not a
- * swing, seconds: a numeric tolerance, a microsecond.
- */
-const GAP_SECONDS: number = 1e-6;
-
-/**
- * The pelvis alone, the bone a stance is read by.
- */
-const HIPS: readonly AutoMovieHumanoidBone[] = ["hips"];
-
-/**
- * A paced walk laid over the act: its postures held on its last one after it
- * ends, its events in seconds and its windows as shares of the act, and a window open at its
- * end kept open to the act's.
- */
-function over(
-  walked: IWalkStationPlan,
-  duration: number,
-): IAutoMovieMotionHumanActionPlan {
-  // The horizontal root reads the walk's own clock, which the act does not.
-  const { horizontalRoot: _, ...paced }: IWalkStationPlan = walked;
-  const scale: number = paced.end / duration;
-  const share = (was: number): number => Math.min(1, was * scale);
-  const prepareOver = (read: IAutoMovieMotionHumanActionPlan.Read): IAutoMovieMotionHumanActionPlan.Read =>
-    (t, projection, evaluation) => read(
-      Math.min(t, paced.end),
-      projection,
-      evaluation,
-    );
-  return {
-    ...paced,
-    end: duration,
-    base: paced.base ?? { kind: "standing" },
-    events: paced.events
-      .filter(
-        (event: IAutoMovieMotionHumanActionPlan["events"][number]): boolean =>
-          event.time <= duration * (1 + 1e-9),
-      )
-      .map(
-        (
-          event: IAutoMovieMotionHumanActionPlan["events"][number],
-        ): IAutoMovieMotionHumanActionPlan["events"][number] => ({
-          ...event,
-          time: Math.min(duration, event.time),
-        }),
-      ),
-    contacts: paced.contacts
-      .filter(
-        (window: IAutoMovieMotionHumanContactWindow): boolean =>
-          window.start * scale < 1,
-      )
-      .map(
-        (
-          window: IAutoMovieMotionHumanContactWindow,
-        ): IAutoMovieMotionHumanContactWindow => ({
-          ...window,
-          start: share(window.start),
-          end: window.end >= 1 ? 1 : share(window.end),
-        }),
-      ),
-    posture: prepareOver(paced.posture),
-    preparePosture: (channels) => prepareOver(paced.preparePosture?.(channels) ?? paced.posture),
-  };
-}
-
-/**
- * A rotation's turn about the world's vertical, degrees in (-180, 180]: the
- * twist of its swing-twist decomposition about +Y.
- */
-function twist(rotation: IAutoMovieQuaternion): number {
-  return turned(0, (2 * Math.atan2(rotation.y, rotation.w) * 180) / Math.PI);
-}
-
-/**
- * The heading of a horizontal direction, degrees about +Y, 0 toward +Z.
- */
-function heading(v: IAutoMovieVector3): number {
-  return (Math.atan2(v.x, v.z) * 180) / Math.PI;
-}
-
-/**
- * The signed turn from one heading to another, degrees in [-180, 180).
- */
-function turned(from: number, to: number): number {
-  return ((((to - from) % 360) + 540) % 360) - 180;
-}
-
-/**
- * The horizontal distance between two points, metres.
- */
-function horizontal(a: IAutoMovieVector3, b: IAutoMovieVector3): number {
-  return Math.hypot(a.x - b.x, a.z - b.z);
-}
-
-/**
- * The centre a point turns about to go from `from` to `to` by `degrees` about
- * +Y: `to = C + R (from - C)`, so `(I - R) C = to - R from`, with `I - R` =
- * `[[1 - c, -s], [s, 1 - c]]` on (x, z) for a turn about +Y.
- */
-function centre(
-  from: IAutoMovieVector3,
-  to: IAutoMovieVector3,
-  degrees: number,
-): IAutoMovieVector3 {
-  const r: number = (degrees * Math.PI) / 180;
-  const c: number = Math.cos(r);
-  const s: number = Math.sin(r);
-  const rotated: IAutoMovieVector3 = {
-    x: c * from.x + s * from.z,
-    y: from.y,
-    z: -s * from.x + c * from.z,
-  };
-  const bx: number = to.x - rotated.x;
-  const bz: number = to.z - rotated.z;
-  const det: number = (1 - c) ** 2 + s ** 2;
-  return {
-    x: ((1 - c) * bx + s * bz) / det,
-    y: from.y,
-    z: (-s * bx + (1 - c) * bz) / det,
-  };
 }

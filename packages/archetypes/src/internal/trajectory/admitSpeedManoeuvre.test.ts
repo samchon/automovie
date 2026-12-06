@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { admitSpeedManoeuvre } from "./admitSpeedManoeuvre";
 
 // A walk of 1 to 2 m/s at a quarter radian a second: radii 4 to 8 m keep it.
@@ -14,7 +14,7 @@ test("refuses a radius outside them, naming the range", (): void => {
     [3.9, 0],
     [8.1, 0],
     [6.6, 1.5],
-  ] as const)
+  ] satisfies [number, number][])
     assert.throws(() => admitSpeedManoeuvre("horse", "arcs[0].radius", radius, 0.25, WALK, width), {
       name: "AutoMovieArchetypeRefusal",
       axis: "arcs[0].radius",

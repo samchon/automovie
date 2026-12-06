@@ -1,6 +1,7 @@
 import { AutoMovieEngineRandom } from "@automovie/engine";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import { createArchetypeDrawState } from "./createArchetypeDrawState";
 import { drawArchetypeDimensions } from "./drawArchetypeDimensions";
@@ -9,12 +10,12 @@ import { selectArchetypeCatalogueModel } from "./selectArchetypeCatalogueModel";
 
 type Dimension = "width" | "length" | "mass" | "height";
 type Cabinet = IArchetypeDrawState<Dimension>;
-const UNITS = { width: "m", length: "m", mass: "kg", height: "m" } as const;
-const SIZES = {
+const UNITS: Record<Dimension, AutoMovieArchetypeDrawSession.Unit> = { width: "m", length: "m", mass: "kg", height: "m" };
+const SIZES: Record<"small" | "large" | "tall", Partial<Record<Dimension, number>>> = {
   small: { length: 0.25, mass: 1 },
   large: { length: 0.5, mass: 2 },
   tall: { length: 0.75, mass: 3 },
-} as const;
+};
 
 /** The engine's seeded share of one axis of a producer's stream. */
 function share(seed: number, producer: string, axis: string): number {
@@ -39,13 +40,13 @@ describe("selectArchetypeCatalogueModel", (): void => {
   });
 
   test("partitions each producer's axis stream evenly over the entries", (): void => {
-    const names = ["small", "large", "tall"] as const;
+    const names: ("small" | "large" | "tall")[] = ["small", "large", "tall"];
     for (const seed of [0, 3, 7, 31, 43, 503])
       for (const [producer, axis] of [
         ["cabinet", "size"],
         ["cabinet", "finish"],
         ["beam", "size"],
-      ] as const) {
+      ] satisfies [string, string][]) {
         const state: Cabinet = createArchetypeDrawState(producer, UNITS, seed);
         const expected = names[Math.floor(share(seed, producer, axis) * 3)]!;
         assert.equal(selectArchetypeCatalogueModel(producer, state, axis, undefined, SIZES).name, expected);
@@ -57,7 +58,7 @@ describe("selectArchetypeCatalogueModel", (): void => {
     for (const seed of [0, 3, 7, 31, 43, 503]) {
       const state: Cabinet = createArchetypeDrawState("cabinet", UNITS, seed);
       selectArchetypeCatalogueModel("cabinet", state, "size", "small", SIZES);
-      const expected = (["short", "medium"] as const)[Math.floor(share(seed, "cabinet", "height") * 2)]!;
+      const expected = (["short", "medium"] satisfies ("short" | "medium")[])[Math.floor(share(seed, "cabinet", "height") * 2)]!;
       assert.equal(selectArchetypeCatalogueModel("cabinet", state, "height", undefined, admitted).name, expected);
     }
   });
@@ -83,7 +84,7 @@ describe("selectArchetypeCatalogueModel", (): void => {
   });
 
   test("refuses a fixed dimension the entry supplies and admits an independent one", (): void => {
-    for (const requested of ["large", undefined] as const) {
+    for (const requested of ["large", undefined] satisfies ("large" | undefined)[]) {
       const state: Cabinet = createArchetypeDrawState("cabinet", UNITS, 7, { length: 0.4 });
       assert.throws(() => selectArchetypeCatalogueModel("cabinet", state, "size", requested, SIZES), {
         kind: "parameter",

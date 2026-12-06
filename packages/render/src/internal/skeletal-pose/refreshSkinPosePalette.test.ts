@@ -1,13 +1,20 @@
 import * as THREE from "three";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { createSkinPose } from "./createSkinPose";
 import type { ISkinPose } from "./ISkinPose";
 import { refreshSkinPosePalette } from "./refreshSkinPosePalette";
 import { SKIN_JOINT_STRIDE } from "./SKIN_JOINT_STRIDE";
 
-function rigged(): { pose: ISkinPose; bones: THREE.Bone[] } {
-  const bones: THREE.Bone[] = [new THREE.Bone(), new THREE.Bone(), new THREE.Bone()];
+interface IRigged {
+  pose: ISkinPose;
+  /** The third bone, 2 m along x, which skins slot 2. */
+  last: THREE.Bone;
+}
+
+function rigged(): IRigged {
+  const last: THREE.Bone = new THREE.Bone();
+  const bones: THREE.Bone[] = [new THREE.Bone(), new THREE.Bone(), last];
   for (const [i, bone] of bones.entries()) {
     bone.position.set(i, 0, 0);
     bone.updateMatrixWorld(true);
@@ -20,12 +27,12 @@ function rigged(): { pose: ISkinPose; bones: THREE.Bone[] } {
     bindMatrixInverse: new THREE.Matrix4(),
     method: "linear",
   });
-  return { pose, bones };
+  return { pose, last };
 }
 
 /** The translation x of slot `slot`'s K_j in the joint table. */
-function jointX(pose: ISkinPose, slot: number): number {
-  return pose.palette[slot * SKIN_JOINT_STRIDE + 12]!;
+function jointX(pose: ISkinPose, slot: number): number | undefined {
+  return pose.palette[slot * SKIN_JOINT_STRIDE + 12];
 }
 
 describe("refreshSkinPosePalette", (): void => {
@@ -40,15 +47,15 @@ describe("refreshSkinPosePalette", (): void => {
   });
 
   test("rewrites a joint whose bone moved and drops the pose and the sphere, and leaves a still pose alone", (): void => {
-    const { pose, bones } = rigged();
+    const { pose, last } = rigged();
     refreshSkinPosePalette(pose, Int32Array.of(1, 2));
     pose.posePosition = { attribute: new THREE.Float32BufferAttribute([0, 0, 0], 3), version: 0 };
     pose.enclosure = true;
     refreshSkinPosePalette(pose, Int32Array.of(1, 2));
     assert.notEqual(pose.posePosition, null);
     assert.equal(pose.enclosure, true);
-    bones[2]!.position.x = 5;
-    bones[2]!.updateMatrixWorld(true);
+    last.position.x = 5;
+    last.updateMatrixWorld(true);
     refreshSkinPosePalette(pose, Int32Array.of(1, 2));
     assert.equal(jointX(pose, 2), 5);
     assert.deepEqual([pose.posePosition, pose.enclosure], [null, undefined]);

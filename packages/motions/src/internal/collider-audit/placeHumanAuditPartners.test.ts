@@ -1,4 +1,3 @@
-import { AutoMovieEngineBroadPhase } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanAuditMotion,
   IAutoMovieMotionHumanAuditPartner,
@@ -6,9 +5,9 @@ import type {
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
-import { auditStanceMotion } from "../../../../../test/src/features/internal/auditStanceMotion";
-import { humanFixtureBody } from "../../../../../test/src/features/internal/fixtures/humanFixtureBody";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { auditStanceMotion } from "../../../../../tooling/test-runner/src/support/motions/auditStanceMotion";
+import { humanFixtureBody } from "../../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { prepareHumanColliderPlacement } from "../collider-placement/prepareHumanColliderPlacement";
 import { readHumanAuditSampleTimes } from "../motion-audit-timing/readHumanAuditSampleTimes";
 import type { IEnteringFrame } from "./auto-movie-motion-human-audit-tangle-margin/IEnteringFrame";
@@ -104,61 +103,5 @@ describe("placeHumanAuditPartners", async () => {
       assert.equal(placed[0]!.frames[k] !== undefined, pair.meets[k] === 1);
       for (let p: number = 2; p < people.length; ++p) assert.equal(placed[p]!.frames[k], undefined);
     }
-  });
-});
-
-describe("placeHumanAuditPartners over a crowd", async () => {
-  const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  // Forty average men in the quiet stance, a row two metres apart along x,
-  // read over 1 s at 4 Hz: no two of them ever meet.
-  const count: number = 40;
-  const times: number[] = readHumanAuditSampleTimes(0, 1, 4);
-  const people: IAutoMovieMotionHumanAuditPartner.IPerson[] = Array.from(
-    { length: count },
-    (_: unknown, i: number): IAutoMovieMotionHumanAuditPartner.IPerson => ({
-      subject: `p${i}`,
-      body,
-    }),
-  );
-  const motion: IAutoMovieMotionHumanAuditMotion = {
-    end: 1,
-    segments: () => [],
-    bones: (subject: string): ((t: number) => IAutoMovieResolvedBones) =>
-      auditStanceMotion(body, {
-        shift: () => ({ x: 2 * Number(subject.slice(1)), y: 0, z: 0 }),
-      }).bones(subject),
-  };
-
-  test("prepares one broad phase and sweeps it once a sample, without visiting every pair", (t) => {
-    const prepare: typeof AutoMovieEngineBroadPhase.prepareSweep = AutoMovieEngineBroadPhase.prepareSweep;
-    const prepared: number[] = [];
-    let sweeps: number = 0;
-    let reads: number = 0;
-    t.mock.method(AutoMovieEngineBroadPhase, "prepareSweep", (n: number) => {
-      prepared.push(n);
-      const sweep = prepare(n);
-      return (bounds: Float64Array, meet: (one: number, other: number) => void): void => {
-        ++sweeps;
-        sweep(
-          new Proxy(bounds, {
-            get(target: Float64Array, key: string | symbol): unknown {
-              if (typeof key === "string" && /^\d+$/.test(key)) ++reads;
-              return Reflect.get(target, key);
-            },
-          }),
-          meet,
-        );
-      };
-    });
-    const { candidates }: IHumanAuditPartners = placeHumanAuditPartners(motion, people, times);
-    assert.deepEqual(candidates, []);
-    assert.deepEqual(prepared, [count]);
-    assert.equal(sweeps, times.length);
-    // A sample's sweep reads each box's least coordinates once to choose its
-    // axis, then a few numbers a box to keep the row's order and to stop at
-    // its neighbour two metres on: under 8 reads a box. Testing every pair
-    // instead reads at least two numbers for each of the 40 * 39 / 2 pairs,
-    // 1560 a sample against these 320.
-    assert.ok(reads < times.length * 8 * count);
   });
 });

@@ -8,6 +8,7 @@ import type { IQuadrupedBarrelSection } from "../quadruped-anatomy/IQuadrupedBar
 import type { IQuadrupedBarrelWrap } from "../quadruped-anatomy/IQuadrupedBarrelWrap";
 import { arcQuadrupedBarrel } from "../quadruped-anatomy/arcQuadrupedBarrel";
 import { cornerQuadrupedBarrel } from "../quadruped-anatomy/cornerQuadrupedBarrel";
+import { EQUINE_PACK_CANVAS } from "./EQUINE_PACK_CANVAS";
 import { sweepQuadrupedBarrel } from "../quadruped-anatomy/sweepQuadrupedBarrel";
 import { wrapQuadrupedBarrel } from "../quadruped-anatomy/wrapQuadrupedBarrel";
 import { EQUINE_HARNESS_ESTIMATES } from "./EQUINE_HARNESS_ESTIMATES";
@@ -20,9 +21,9 @@ import { EQUINE_PACK_BREECHING } from "./EQUINE_PACK_BREECHING";
 
 /**
  * Lay the pack saddle on an equid under construction.
- * Parameter builder: The equid under construction, its body laid.
- * Parameter d: The equid's dimensions.
- * Parameter rig: The equid's rest rig.
+ * @param builder The equid under construction, its body laid.
+ * @param d The equid's dimensions.
+ * @param rig The equid's rest rig.
  */
 export function layEquinePack(
   builder: AutoMovieArchetypeBuilder<
@@ -80,7 +81,7 @@ export function layEquinePack(
         AutoMovieEngineVector3.create(tangent, EQUINE_PACK_PAD, size.along),
         middle,
         {
-          color: CANVAS,
+          color: EQUINE_PACK_CANVAS,
           share: (100 * size.mass) / d.mass / (2 * steps),
           rotation: AutoMovieEngineQuaternion.prepareAxisAngle(
             AutoMovieEngineVector3.create(0, 0, 1),
@@ -208,10 +209,5 @@ export function layEquinePack(
   const share: number =
     (100 * (size.rigged - size.mass)) / d.mass / straps.length;
   for (const [id, from, to] of straps)
-    builder.rod(id, r, from, to, { color: CANVAS, share });
+    builder.rod(id, r, from, to, { color: EQUINE_PACK_CANVAS, share });
 }
-
-/**
- * Pack canvas and its straps.
- */
-const CANVAS: string = "#6b5d45";

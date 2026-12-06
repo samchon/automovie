@@ -1,5 +1,7 @@
 import * as THREE from "three";
-import { AutoMovieRenderSceneResource } from "../../scene/AutoMovieRenderSceneResource";
+import { reportSceneRetirement } from "../scene-assembly/reportSceneRetirement";
+import type { IPrimaryFailure } from "../render-modes/IPrimaryFailure";
+import type { IHumanPolygonPalette } from "./IHumanPolygonPalette";
 import { validateHumanPolygonColors } from "./validateHumanPolygonColors";
 
 /**
@@ -22,9 +24,9 @@ import { validateHumanPolygonColors } from "./validateHumanPolygonColors";
 export function createHumanPolygonPalette(
   material: THREE.MeshStandardMaterial,
   partMeshes: ReadonlyMap<string, THREE.Mesh>,
-): ICreateHumanPolygonPaletteResult {
+): IHumanPolygonPalette {
   let colorMaterials: Map<number, THREE.MeshStandardMaterial> = new Map();
-  let colorFailure: ICreateHumanPolygonPaletteColorFailure | undefined;
+  let colorFailure: IPrimaryFailure | undefined;
   const uncertainMaterials: Set<THREE.MeshStandardMaterial> = new Set();
 
   /**
@@ -68,7 +70,7 @@ export function createHumanPolygonPalette(
     } catch (error: unknown) {
       for (const tinted of next.values()) uncertainMaterials.add(tinted);
       try {
-        AutoMovieRenderSceneResource.reportRetirement(
+        reportSceneRetirement(
           [...next.values()].map(
             (tinted: THREE.MeshStandardMaterial): (() => void) =>
               (): void =>
@@ -85,7 +87,7 @@ export function createHumanPolygonPalette(
     colorMaterials = next;
     for (const [mesh, selected] of assignments) mesh.material = selected;
     try {
-      AutoMovieRenderSceneResource.reportRetirement(
+      reportSceneRetirement(
         [...previous.values()].map(
           (tinted: THREE.MeshStandardMaterial): (() => void) =>
             (): void =>
@@ -105,7 +107,7 @@ export function createHumanPolygonPalette(
       return colorFailure;
     },
     dispose: (): void => {
-      AutoMovieRenderSceneResource.reportRetirement(
+      reportSceneRetirement(
         [...colorMaterials.values()].map(
           (tinted: THREE.MeshStandardMaterial): (() => void) =>
             (): void =>
@@ -118,34 +120,4 @@ export function createHumanPolygonPalette(
       uncertainMaterials.clear();
     },
   };
-}
-
-interface ICreateHumanPolygonPaletteResultFailure {
-  error: unknown;
-}
-
-interface ICreateHumanPolygonPaletteColorFailure {
-  error: unknown;
-}
-
-interface ICreateHumanPolygonPaletteResult {
-  /**
-   * Validate and replace colours; undefined restores the borrowed clay.
-   */
-  setPartColors: (colors?: Readonly<Record<string, number>>) => void;
-
-  /**
-   * Original sticky replacement cause for the drawing's outer collector.
-   */
-  readonly failure: ICreateHumanPolygonPaletteResultFailure | undefined;
-
-  /**
-   * Attempt current materials once under the caller's sticky disposal guard.
-   */
-  dispose: () => void;
-
-  /**
-   * Drop pool references only after the whole drawing retired successfully.
-   */
-  completeRetirement: () => void;
 }

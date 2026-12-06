@@ -1,6 +1,8 @@
 import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import { EQUINE_LATERAL } from "./EQUINE_LATERAL";
 import type { IAutoMovieQuaternion, IAutoMovieTransform } from "@automovie/interface";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { UP } from "../world-axes/UP";
 
 import type { IEquinePitchTilt } from "./IEquinePitchTilt";
 
@@ -8,7 +10,7 @@ import type { IEquinePitchTilt } from "./IEquinePitchTilt";
  * The body's world placement: a trajectory placement turned about the body's up
  * axis by a lateral figure's heading offset, then offset and pitched by a
  * tilt in the body's own frame.
- * Returns: The reader of the trajectory placement, the heading offset in
+ * @returns The reader of the trajectory placement, the heading offset in
  * degrees, positive to the left, and the tilt, if any: the placement
  * unchanged without either, else a new one.
  */
@@ -18,9 +20,9 @@ export function preparePlaceEquinePitch(): (
   tilt: IEquinePitchTilt | undefined,
 ) => IAutoMovieTransform {
   const turnUp: (angleDeg: number) => IAutoMovieQuaternion =
-    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
+    AutoMovieEngineQuaternion.prepareAxisAngle(UP);
   const turnSide: (angleDeg: number) => IAutoMovieQuaternion =
-    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 });
+    AutoMovieEngineQuaternion.prepareAxisAngle(EQUINE_LATERAL);
   return (
     placement: IAutoMovieTransform,
     yaw: number,

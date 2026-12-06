@@ -29,7 +29,7 @@ import { HOLD } from "./give/HOLD";
 import { RETURN } from "./give/RETURN";
 import { head } from "./give/head";
 import { trunk } from "./give/trunk";
-import type { GiveInstant } from "./give/GiveInstant";
+import type { ContactResponseInstant } from "./ContactResponseInstant";
 
 /**
  * A give's act: the rise, the hold and the return.
@@ -53,7 +53,7 @@ export function give(
     "",
     "minimum",
   );
-  const phases: IAutoMovieMotionHumanPhases<GiveInstant> =
+  const phases: IAutoMovieMotionHumanPhases<ContactResponseInstant> =
     AutoMovieMotionHumanPhases.sequence(context, {
       phases: [
         { name: "strokeStart", length: { type: "range", range: RISE } },

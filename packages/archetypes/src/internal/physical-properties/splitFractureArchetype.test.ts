@@ -1,15 +1,15 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { archetypeBoxCorners } from "../../../../../test/src/support/archetypes/archetypeBoxCorners";
-import { vclose } from "../../../../../test/src/support/numeric/vclose";
-import { assert, test } from "../../../../../test/src/support/unit";
+import { archetypeBoxCorners } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeBoxCorners";
+import { vclose } from "../../../../../tooling/test-runner/src/support/numeric/vclose";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import type { AutoMovieArchetypeFracture } from "../../core/AutoMovieArchetypeFracture";
+import { ZERO } from "../world-axes/ZERO";
 import { splitFractureArchetype } from "./splitFractureArchetype";
 
-const ZERO: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 const MOMENTUM: IAutoMovieVector3 = { x: 2, y: -1, z: 1 };
 
 test("keeps a subthreshold hit, a still touch and an unbreakable body whole", (): void => {
@@ -32,18 +32,21 @@ test("sends both departing fragments at the hit's momentum over their mass", ():
     carried.z += mass * fragment.velocity.z;
   }
   near(carried, MOMENTUM);
-  assert.ok(splitFractureArchetype(boxes(), { energy: 5, momentum: ZERO })!.fragments.every(
-    (fragment): boolean => fragment.velocity.x === 0 && fragment.velocity.y === 0 && fragment.velocity.z === 0,
-  ));
+  const still = splitFractureArchetype(boxes(), { energy: 5, momentum: ZERO });
+  assert.ok(still !== null);
+  for (const fragment of still.fragments) assert.deepEqual(fragment.velocity, ZERO);
 });
 
 test("returns velocities owned by neither the hit nor another fragment", (): void => {
   const rest = boxes();
-  const broken = splitFractureArchetype(rest, { energy: 5, momentum: MOMENTUM })!;
-  broken.fragments[0]!.velocity.x = 99;
-  assert.equal(broken.fragments[1]!.velocity.x, 1);
+  const broken = splitFractureArchetype(rest, { energy: 5, momentum: MOMENTUM });
+  const [first, second] = broken?.fragments ?? [];
+  assert.ok(first !== undefined && second !== undefined);
+  first.velocity.x = 99;
+  assert.equal(second.velocity.x, 1);
   assert.equal(MOMENTUM.x, 2);
-  assert.equal(splitFractureArchetype(rest, { energy: 5, momentum: MOMENTUM })!.fragments[0]!.velocity.x, 1);
+  const again = splitFractureArchetype(rest, { energy: 5, momentum: MOMENTUM });
+  assert.equal(again?.fragments[0]?.velocity.x, 1);
 });
 
 test("refuses negative energy, a nonpositive threshold and an overflowing velocity", (): void => {
@@ -141,21 +144,24 @@ test("keeps each convex wall cell on its own piece with its own mass", (): void 
   };
   const broken = splitFractureArchetype(rest, { energy: 1, momentum: ZERO });
   assert.ok(broken !== null && broken.remainder !== null && broken.fragments.length === 1);
-  const piece = broken.fragments[0]!.props;
+  const [fragment] = broken.fragments;
+  assert.ok(fragment !== undefined);
   for (const [name, side, mass, x, width] of [
-    ["right", piece, 6, right, thick],
+    ["right", fragment.props, 6, right, thick],
     ["left", broken.remainder, 3, left, thin],
-  ] as const) {
+  ] satisfies [string, AutoMovieArchetype.IProps<never, never>, number, number, number][]) {
     assert.deepEqual([...(side.cells ?? new Map()).keys()], [name]);
-    assert.equal(side.cells!.get(name), made.convexCells.get(name));
-    assert.equal(side.parts[0]!.geometry, made.convexCells.get(name)!.geometry);
+    const cell = made.convexCells.get(name);
+    assert.ok(cell !== undefined);
+    assert.equal(side.cells?.get(name), cell);
+    assert.equal(side.parts[0]?.geometry, cell.geometry);
     assert.ok(Math.abs(side.properties.mass - mass) <= 1e-12, name);
     near(side.properties.centerOfMass, { x, y: 0, z: 0 });
     for (const [component, sides] of [
       ["xx", height ** 2 + depth ** 2],
       ["yy", width ** 2 + depth ** 2],
       ["zz", width ** 2 + height ** 2],
-    ] as const)
+    ] satisfies ["xx" | "yy" | "zz", number][])
       assert.ok(Math.abs(side.properties.inertia[component] - (mass * sides) / 12) <= 1e-9, `${name} ${component}`);
   }
 });
@@ -231,7 +237,7 @@ function props(
     drag: null,
     contact: threshold === null ? null : { fracture: threshold },
     fractures,
-    masses: Object.fromEntries(ids.map((id: string, i: number): [string, number] => [id, weights[i]!])),
+    masses: Object.fromEntries(ids.map((id: string, i: number): [string, number] => [id, weights[i] ?? NaN])),
     dimensions: {},
     provenance: draw.provenance,
     spans: [],

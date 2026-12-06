@@ -1,13 +1,11 @@
-import { Camera, Material, Mesh, Object3D } from "three";
-
+import { Camera, Mesh, Object3D } from "three";
 import { isAutoMovieSkinnedMesh } from "../three-kinds/isAutoMovieSkinnedMesh";
 import { isLine } from "../three-kinds/isLine";
 import { isMesh } from "../three-kinds/isMesh";
 import { isPoints } from "../three-kinds/isPoints";
-import { isShaderMaterial } from "../three-kinds/isShaderMaterial";
 import { isSprite } from "../three-kinds/isSprite";
-import { hasMaterialDisplacement } from "../displayed-geometry/hasMaterialDisplacement";
 import { supportsStockDisplayedMaterial } from "../displayed-geometry/supportsStockDisplayedMaterial";
+import { keepsVertices } from "./keepsVertices";
 
 /**
  * List the drawables of a required subject whose current geometry the CPU can
@@ -19,11 +17,12 @@ import { supportsStockDisplayedMaterial } from "../displayed-geometry/supportsSt
  * `AutoMovieRenderSkinnedMesh` with a stock surface whose shader matches its skinning
  * method reads posed positions from the skin's own CPU evaluation, which agrees
  * with the GPU blend within the mesh's stated float32 tolerance.
- * Parameter target: Resolved displayed root of the required subject.
- * Parameter camera: Delivery camera; only objects on its layers are drawn by it.
- * Returns: Every visible drawable mesh of the subject, or undefined when one
- * visible drawable has a vertex path the CPU cannot reproduce. An empty list
- * means the subject draws no mesh.
+ *
+ * @param target Resolved displayed root of the required subject.
+ * @param camera Delivery camera; only objects on its layers are drawn by it.
+ * @returns Every visible drawable mesh of the subject, or undefined when one
+ *   visible drawable has a vertex path the CPU cannot reproduce. An empty list
+ *   means the subject draws no mesh.
  */
 export function listCameraSubjectMeshes(
   target: Object3D,
@@ -68,18 +67,4 @@ export function listCameraSubjectMeshes(
     meshes.push(object);
   });
   return supported ? meshes : undefined;
-}
-
-/**
- * Shader hooks and vertex displacement can move vertices away from the buffer.
- */
-function keepsVertices(input: Material | Material[]): boolean {
-  const materials: Material[] = [input].flat();
-  return materials.every(
-    (material: Material): boolean =>
-      !isShaderMaterial(material) &&
-      material.onBeforeCompile === Material.prototype.onBeforeCompile &&
-      material.onBeforeRender === Material.prototype.onBeforeRender &&
-      !hasMaterialDisplacement(material),
-  );
 }

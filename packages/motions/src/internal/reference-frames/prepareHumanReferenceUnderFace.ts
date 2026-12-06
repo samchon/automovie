@@ -7,7 +7,10 @@ import type {
   IAutoMovieMotionHumanPerformerReader,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
-import * as humanFrameScope from "./humanFrameScope";
+
+import { HUMAN_UNDER_FACES } from "./HUMAN_UNDER_FACES";
+import { prepareHumanPerformerReferenceReader } from "./prepareHumanPerformerReferenceReader";
+import { prepareHumanPostureLinkFrame } from "./prepareHumanPostureLinkFrame";
 import { prepareFirstHumanBinding } from "./prepareFirstHumanBinding";
 import { prepareHumanFramePosture } from "./prepareHumanFramePosture";
 import { preparePointHumanLink } from "./preparePointHumanLink";
@@ -28,7 +31,7 @@ export function prepareHumanReferenceUnderFace(
       partner?.body ?? context.body;
     const link: AutoMovieHumanoidBone = props.link as AutoMovieHumanoidBone;
     const point = preparePointHumanLink(body, link);
-    const faces = FACES.map((face) => ({
+    const faces = HUMAN_UNDER_FACES.map((face) => ({
       face,
       normal: AutoMovieEngineQuaternion.rotateVector(
         point(props.share, face).rotation,
@@ -38,10 +41,10 @@ export function prepareHumanReferenceUnderFace(
     let frame: (t: number) => IAutoMovieRigidTransform;
     if (partner === undefined) {
       const posture = prepareHumanFramePosture(context, undefined);
-      const at = humanFrameScope.prepareLink(body, link);
+      const at = prepareHumanPostureLinkFrame(body, link);
       frame = (t) => at(posture(t));
     } else {
-      const at = humanFrameScope.performer(entity, partner).link(link);
+      const at = prepareHumanPerformerReferenceReader(entity, partner).link(link);
       frame = (t) => at(context.offset + t);
     }
     return (t: number): NonNullable<IAutoMovieMotionFrameTargetSegment["face"]> => {
@@ -60,10 +63,3 @@ export function prepareHumanReferenceUnderFace(
   });
   return (t) => bind()(t);
 }
-
-/**
- * A link's four faces, in the order `under` breaks ties.
- */
-const FACES: readonly NonNullable<
-  IAutoMovieMotionFrameTargetSegment["face"]
->[] = ["front", "back", "left", "right"];

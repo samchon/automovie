@@ -1,33 +1,30 @@
-import {
-  AutoMovieEngineEntity,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+import { AutoMovieEngineEntity } from "@automovie/engine";
 import type {
   AutoMovieQuadrupedLink,
   IAutoMovieArticulatedRig,
   IAutoMovieEffector,
   IAutoMovieEntity,
-  IAutoMovieLinkBody,
   IAutoMovieModelPart,
   IAutoMovieMotionSlot,
-  IAutoMoviePrimitiveGeometry,
-  IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
   IAutoMovieSite,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeConvexCell } from "../../core/AutoMovieArchetypeConvexCell";
-import { AutoMovieArchetypeMass } from "../../core/AutoMovieArchetypeMass";
 import type { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchetypeQuadruped";
 import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
-import { AutoMovieArchetypeQuadrupedSkeleton } from "../../animals/AutoMovieArchetypeQuadrupedSkeleton";
-import { ofQuadrupedCarriage as quadrupedCarriageOf } from "./ofQuadrupedCarriage";
 import { readQuadrupedJoints } from "../quadruped-anatomy/readQuadrupedJoints";
+import { prepareOfQuadrupedSkeletonArchetype } from "../quadruped-anatomy/prepareOfQuadrupedSkeletonArchetype";
 import { QuadrupedRecord } from "./QuadrupedRecord";
 import { QUADRUPED_SCAPULA_BONES } from "../quadruped-anatomy/QUADRUPED_SCAPULA_BONES";
 import type { AutoMovieArchetypeQuadrupedEntity } from "../../animals/AutoMovieArchetypeQuadrupedEntity";
+
+import { QUADRUPED_ENTITY_IDENTITY } from "./QUADRUPED_ENTITY_IDENTITY";
+import { QUADRUPED_ENTITY_SOLE } from "./QUADRUPED_ENTITY_SOLE";
+import { bodiesQuadrupedEntityArchetype } from "./bodiesQuadrupedEntityArchetype";
+import { haunchesQuadrupedEntityArchetype } from "./haunchesQuadrupedEntityArchetype";
+import { localQuadrupedEntityFrame } from "./localQuadrupedEntityFrame";
+import { lowestQuadrupedEntitySole } from "./lowestQuadrupedEntitySole";
 
 /** Derive an animal's entity. */
 export function ofQuadrupedEntityArchetype<Affordance extends string, Dimension extends string>(
@@ -37,7 +34,7 @@ export function ofQuadrupedEntityArchetype<Affordance extends string, Dimension 
   const species: AutoMovieArchetypeQuadruped.ISpecies =
     QuadrupedRecord(animal).species;
   const rig: IAutoMovieArticulatedRig<AutoMovieQuadrupedLink> =
-    AutoMovieArchetypeQuadrupedSkeleton.prepareOf(animal)(animal);
+    prepareOfQuadrupedSkeletonArchetype(animal)(animal);
   const rest: Readonly<
     Record<AutoMovieQuadrupedLink, IAutoMovieRigidTransform>
   > = AutoMovieEngineEntity.prepare<AutoMovieQuadrupedLink, string>({
@@ -48,7 +45,7 @@ export function ofQuadrupedEntityArchetype<Affordance extends string, Dimension 
     sites: [],
     slots: [],
     effectors: [],
-  }).pose({ root: IDENTITY, links: {}, travels: {} }).links;
+  }).pose({ root: QUADRUPED_ENTITY_IDENTITY, links: {}, travels: {} }).links;
   const soles: Readonly<
     Record<AutoMovieArchetypeQuadrupedBody.Limb, readonly IAutoMovieVector3[]>
   > = readQuadrupedJoints(animal).limbs;
@@ -64,7 +61,7 @@ export function ofQuadrupedEntityArchetype<Affordance extends string, Dimension 
           limb === "leftFore" || limb === "rightFore"
             ? QUADRUPED_SCAPULA_BONES[limb]
             : null;
-        const sole: IAutoMovieVector3 = lowest(
+        const sole: IAutoMovieVector3 = lowestQuadrupedEntitySole(
           animal.parts.find(
             (part: IAutoMovieModelPart): boolean => part.id === pastern,
           )!,
@@ -74,7 +71,10 @@ export function ofQuadrupedEntityArchetype<Affordance extends string, Dimension 
           id: limb,
           kind: species.foot,
           link: pastern,
-          contact: local(rest[pastern], { position: sole, rotation: SOLE }),
+          contact: localQuadrupedEntityFrame(rest[pastern], {
+            position: sole,
+            rotation: QUADRUPED_ENTITY_SOLE,
+          }),
           chain: scapula === null ? [...bones] : [scapula, ...bones],
           side: limb.startsWith("left") ? "left" : "right",
           swingFold: {
@@ -86,7 +86,7 @@ export function ofQuadrupedEntityArchetype<Affordance extends string, Dimension 
     );
   if (options?.pelvis === true) {
     const contact: IAutoMovieEffector<AutoMovieQuadrupedLink> | null =
-      haunches(animal, rest, effectors);
+      haunchesQuadrupedEntityArchetype(animal, rest, effectors);
     if (contact !== null) effectors.push(contact);
   }
   const lowered: IAutoMovieEntity = AutoMovieEngineEntity.fromModel(animal);
@@ -98,10 +98,13 @@ export function ofQuadrupedEntityArchetype<Affordance extends string, Dimension 
       ).includes(site.id)
         ? "head"
         : "trunk";
-      const frame: IAutoMovieRigidTransform = local(rest[link], {
-        position: site.affordance.frame.translation,
-        rotation: site.affordance.frame.rotation,
-      });
+      const frame: IAutoMovieRigidTransform = localQuadrupedEntityFrame(
+        rest[link],
+        {
+          position: site.affordance.frame.translation,
+          rotation: site.affordance.frame.rotation,
+        },
+      );
       return {
         id: site.id,
         link,
@@ -124,7 +127,7 @@ export function ofQuadrupedEntityArchetype<Affordance extends string, Dimension 
     id: animal.id,
     profile: "quadruped",
     rig,
-    bodies: bodies(animal, species, rig, rest),
+    bodies: bodiesQuadrupedEntityArchetype(animal, species, rig, rest),
     sites,
     slots: lowered.slots.filter((slot: IAutoMovieMotionSlot.ISlot): boolean =>
       kept.has(slot.site),
@@ -134,240 +137,4 @@ export function ofQuadrupedEntityArchetype<Affordance extends string, Dimension 
   // Admit it as every reader will.
   AutoMovieEngineEntity.prepare(entity);
   return entity;
-}
-
-/**
- * The first hindquarters vertex to touch the standing plane when the body
- * turns back around its foreleg roots. Packard and Alvarez's Canid Ethogram
- * defines a sit by contact at the rear with the forelegs extended.
- *
- * A point finds the plane when its vertical drop from the pivot is
- * `dy cos(angle) + dz sin(angle)`. The rising branch of this cosine gives
- * each vertex's first angle directly. The smallest is the hull's support.
- */
-function haunches(
-  animal: AutoMovieArchetype,
-  rest: Readonly<Record<AutoMovieQuadrupedLink, IAutoMovieRigidTransform>>,
-  feet: readonly IAutoMovieEffector<AutoMovieQuadrupedLink>[],
-): IAutoMovieEffector<AutoMovieQuadrupedLink> | null {
-  const part: IAutoMovieModelPart | undefined = animal.parts.find(
-    (candidate: IAutoMovieModelPart): boolean => candidate.id === "hindquarters",
-  );
-  const cell: AutoMovieArchetypeConvexCell.ICell | undefined =
-    animal.convexCells.get("hindquarters");
-  if (
-    part?.transform === undefined ||
-    part.transform === null ||
-    cell?.geometry !== part.geometry
-  )
-    return null;
-  const frame: NonNullable<IAutoMovieModelPart["transform"]> = part.transform;
-  const pivot: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-    AutoMovieEngineVector3.add(
-      rest.leftForeScapula.position,
-      rest.rightForeScapula.position,
-    ),
-    0.5,
-  );
-  const floor: number = Math.min(
-    ...feet.map((foot: IAutoMovieEffector<AutoMovieQuadrupedLink>): number =>
-      rest[foot.link].position.y +
-      AutoMovieEngineQuaternion.rotateVectorY(
-        rest[foot.link].rotation,
-        foot.contact.position,
-      ),
-    ),
-  );
-  const height: number = pivot.y - floor;
-  let contact: IAutoMovieVector3 | null = null;
-  let angle: number = Math.PI / 2;
-  for (const vertex of cell.points) {
-    const point: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-      frame.translation,
-      AutoMovieEngineQuaternion.rotateVector(frame.rotation, vertex),
-    );
-    const dy: number = pivot.y - point.y;
-    const dz: number = pivot.z - point.z;
-    const distance: number = Math.hypot(dy, dz);
-    if (dy >= height || dz <= 0 || distance < height) continue;
-    const touch: number = Math.atan2(dz, dy) - Math.acos(height / distance);
-    if (touch >= angle) continue;
-    contact = point;
-    angle = touch;
-  }
-  if (contact === null) return null;
-  const pitch: IAutoMovieQuaternion =
-    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(
-      (angle * 180) / Math.PI,
-    );
-  return {
-    id: "haunches",
-    kind: "pelvis",
-    link: "hindquarters",
-    contact: local(rest.hindquarters, {
-      position: contact,
-      rotation: AutoMovieEngineQuaternion.multiply(pitch, SOLE),
-    }),
-    chain: [],
-  };
-}
-
-/**
- * The links' bodies: each bar's link carries its own bar and the accessories
- * that ride it (`QuadrupedCarriage`), the nodding tack on the head and the
- * rest on the trunk; its mass is the sum of its parts' masses as the producer
- * distributed the animal's mass (`AutoMovieArchetype.masses`), so the links
- * weigh the whole animal, and its centre is theirs, weighted by those masses,
- * in the link's frame.
- */
-function bodies<Affordance extends string, Dimension extends string>(
-  animal: AutoMovieArchetype<Affordance, Dimension>,
-  species: AutoMovieArchetypeQuadruped.ISpecies,
-  rig: IAutoMovieArticulatedRig<AutoMovieQuadrupedLink>,
-  rest: Readonly<Record<AutoMovieQuadrupedLink, IAutoMovieRigidTransform>>,
-): IAutoMovieLinkBody<AutoMovieQuadrupedLink>[] {
-  const ids: ReadonlySet<string> = new Set(
-    animal.parts.map((part: IAutoMovieModelPart): string => part.id),
-  );
-  const carried: Map<AutoMovieQuadrupedLink, string[]> = new Map(
-    rig.bones.map(
-      (
-        bone: IAutoMovieArticulatedRig.IBone<AutoMovieQuadrupedLink>,
-      ): [AutoMovieQuadrupedLink, string[]] => [
-        bone.bone,
-        ids.has(bone.bone) ? [bone.bone] : [],
-      ],
-    ),
-  );
-  for (const [place, bone] of quadrupedCarriageOf(
-    animal,
-    species,
-  ).parts.entries())
-    if (bone !== undefined)
-      carried
-        .get(bone === "neck" ? "head" : "trunk")!
-        .push(animal.parts[place]!.id);
-  const masses: Readonly<Record<string, number>> = animal.masses;
-  const result: IAutoMovieLinkBody<AutoMovieQuadrupedLink>[] = [];
-  for (const [link, parts] of carried) {
-    if (parts.length === 0) continue;
-    const mass: number = parts.reduce(
-      (sum: number, id: string): number => sum + (masses[id] ?? 0),
-      0,
-    );
-    const own: IAutoMovieModelPart[] = animal.parts.filter(
-      (part: IAutoMovieModelPart): boolean => parts.includes(part.id),
-    );
-    const centre: IAutoMovieVector3 | null =
-      mass > 0
-        ? AutoMovieArchetypeMass.of(
-            own,
-            mass,
-            {},
-            Object.fromEntries(
-              parts.map((id: string): [string, number] => [
-                id,
-                masses[id] ?? 0,
-              ]),
-            ),
-            new Map(
-              [...animal.convexCells].filter(
-                ([id]: [string, AutoMovieArchetypeConvexCell.ICell]): boolean =>
-                  parts.includes(id),
-              ),
-            ),
-          ).centerOfMass
-        : null;
-    result.push({
-      link,
-      body: {
-        mass,
-        centerOfMass:
-          centre === null
-            ? null
-            : local(rest[link], {
-                position: centre,
-                rotation: IDENTITY.rotation,
-              }).position,
-      },
-      shapes: [],
-      parts,
-    });
-  }
-  return result;
-}
-
-/** The world origin. */
-const IDENTITY: IAutoMovieRigidTransform = {
-  position: { x: 0, y: 0, z: 0 },
-  rotation: { x: 0, y: 0, z: 0, w: 1 },
-};
-
-/**
- * A sole's attitude at rest in the model's frame: a half turn about the
- * forward axis, so its +Y points down out of the sole and its +Z stays forward.
- */
-const SOLE: IAutoMovieQuaternion = { x: 0, y: 0, z: 1, w: 0 };
-
-/**
- * The lowest point of a bar's lower end at rest: the end's centre, moved by a
- * capsule's cap radius straight down, or for a tilted cylinder to the point of
- * its end rim that sits lowest, so a standing animal's sole is the point on
- * the floor. An upright cylinder's end is level, every point of it lowest, and
- * its sole is the end's centre on the bar's axis: a half turn's quaternion
- * leaves its axis a rounding of about 1e-16 off vertical, whose direction
- * would otherwise pick a rim point a whole radius off the axis, the same way
- * for a left and a right paw.
- */
-function lowest(
-  part: IAutoMovieModelPart,
-  end: IAutoMovieVector3,
-): IAutoMovieVector3 {
-  if (part.geometry.type !== "primitive") return end;
-  const shape: IAutoMoviePrimitiveGeometry = part.geometry;
-  if (shape.shape.type === "capsule")
-    return { x: end.x, y: end.y - shape.shape.radius, z: end.z };
-  if (shape.shape.type !== "cylinder") return end;
-  // A part without a transform sits at its attachment's identity.
-  const axis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    part.transform?.rotation ?? IDENTITY.rotation,
-    { x: 0, y: 1, z: 0 },
-  );
-  // The rim's lowest point lies along down's part across the bar's axis.
-  const across: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-    { x: 0, y: -1, z: 0 },
-    AutoMovieEngineVector3.scale(axis, -axis.y),
-  );
-  const length: number = AutoMovieEngineVector3.length(across);
-  return length <= LEVEL
-    ? end
-    : AutoMovieEngineVector3.add(
-        end,
-        AutoMovieEngineVector3.scale(across, shape.shape.radius / length),
-      );
-}
-
-/**
- * The sine of a cylinder's tilt below which its end counts as level: its rim's
- * lowest point then lies less than a billionth of the radius, under a
- * nanometre for any limb, below the end's centre, far under every film bound,
- * while rounding leaves an upright bar's sine near 1e-16.
- */
-const LEVEL: number = 1e-9;
-
-/** A model-frame transform re-expressed in a link's rest frame. */
-function local(
-  link: IAutoMovieRigidTransform,
-  frame: IAutoMovieRigidTransform,
-): IAutoMovieRigidTransform {
-  const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
-    link.rotation,
-  );
-  return {
-    position: AutoMovieEngineQuaternion.rotateVector(
-      inverse,
-      AutoMovieEngineVector3.subtract(frame.position, link.position),
-    ),
-    rotation: AutoMovieEngineQuaternion.multiply(inverse, frame.rotation),
-  };
 }

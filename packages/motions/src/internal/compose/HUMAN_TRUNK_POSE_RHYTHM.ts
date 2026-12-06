@@ -1,3 +1,5 @@
+import type { IHumanTrunkPoseRhythm as IRhythm } from "./IHumanTrunkPoseRhythm";
+
 /*
  * The trunk's one solver: every pose operation that leans, turns, sinks, bows
  * or counterbalances the body above the legs, behind the public owner
@@ -29,9 +31,3 @@ export const HUMAN_TRUNK_POSE_RHYTHM: Readonly<IRhythm> = {
   lumbar: 0.28,
   thorax: 0.08,
 };
-
-interface IRhythm {
-  pelvis: number;
-  lumbar: number;
-  thorax: number;
-}

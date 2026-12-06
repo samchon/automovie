@@ -13,7 +13,6 @@ import {
   type IAutoMovieSubjectBox,
 } from "@automovie/interface";
 
-import { AutoMovieEngineSequence } from "../../resolve/AutoMovieEngineSequence";
 import { prepareResolveCameraAt } from "../camera-moves/prepareResolveCameraAt";
 import type { IClearanceClockSample } from "./IClearanceClockSample";
 import type { IMeasuredObstacle } from "./IMeasuredObstacle";
@@ -25,6 +24,8 @@ import { evaluateCameraClearance } from "./evaluateCameraClearance";
 import { measureObstacles } from "./measureObstacles";
 import { prepareMovingBounds } from "./prepareMovingBounds";
 import { refuseEvaluation } from "./refuseEvaluation";
+import { ISampleClipSequence } from "../keyframes/clip-playback/ISampleClipSequence";
+import { prepareSampleClipSequence } from "../keyframes/clip-playback/prepareSampleClipSequence";
 
 export function compileCameraClearanceReports(
   props: IAutoMovieCompileCameraClearanceReports.IProps,
@@ -119,7 +120,7 @@ export function compileCameraClearanceReports(
   if (refused()) return undefined;
 
   let clockOf: (motion: IAutoMovieShot["cameraMotion"]) => number[];
-  let objects: AutoMovieEngineSequence.ISampleClipSequence;
+  let objects: ISampleClipSequence;
   let movers: (
     | ((
         sampled: readonly (IAutoMovieSampledChannel | undefined)[],
@@ -134,7 +135,7 @@ export function compileCameraClearanceReports(
       motions: props.motions,
       objectMotions: props.objectMotions,
     });
-    objects = AutoMovieEngineSequence.prepareSampleClipSequence(
+    objects = prepareSampleClipSequence(
       props.objectMotions,
     );
     movers = measured.map(

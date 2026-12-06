@@ -9,14 +9,8 @@ import { type IMotionKeyFraction, MOTION_KEY_ZERO, toMotionKeyFraction, addMotio
 import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefusal";
 import type { AutoMovieEngineMotionBound } from "../../geometry/AutoMovieEngineMotionBound";
 import { admitMotionSpeedSpans } from "./admitMotionSpeedSpans";
+import type { ISpan } from "./ISpan";
 import { motionCoverageRefusal as refuse } from "./motionCoverageRefusal";
-
-interface ISpan {
-  readonly start: IMotionKeyFraction;
-  readonly speed: IMotionKeyFraction;
-  readonly prefix: IMotionKeyFraction;
-  readonly endPrefix: IMotionKeyFraction;
-}
 
 /** Prepares the exact integral of contiguous material speed bounds. */
 export function prepareMotionTravel(

@@ -1,10 +1,10 @@
 import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
-
 import { prepareLowerHumanPosture } from "../body-kinematics/prepareLowerHumanPosture";
-import { prepareJumpJoints } from "./prepareJumpJoints";
 import type { IJumpPushPhase } from "./IJumpPushPhase";
 import type { IJumpPushProps } from "./IJumpPushProps";
 import type { IJumpPushPush } from "./IJumpPushPush";
+import { jumpPushBent } from "./jumpPushBent";
+import { prepareJumpJoints } from "./prepareJumpJoints";
 
 /**
  * The lowered raw push posture from the same paths used at release.
@@ -41,21 +41,11 @@ export function prepareJumpPushPosture(
       joints: {
         ...joints,
         // The entered elbow's gap from the rule fades with the push.
-        leftLowerArm: bent(joints.leftLowerArm!, paths.left.elbow(phase)),
-        rightLowerArm: bent(joints.rightLowerArm!, paths.right.elbow(phase)),
+        leftLowerArm: jumpPushBent(joints.leftLowerArm!, paths.left.elbow(phase)),
+        rightLowerArm: jumpPushBent(joints.rightLowerArm!, paths.right.elbow(phase)),
         ...written.joints,
       },
       limbs: written.limbs,
     });
   };
-}
-
-/**
- * An elbow's angles with its gap from the rule added.
- */
-function bent(
-  lower: readonly [number, number, number],
-  gap: number,
-): readonly [number, number, number] {
-  return gap === 0 ? lower : [lower[0] + gap, lower[1], lower[2]];
 }

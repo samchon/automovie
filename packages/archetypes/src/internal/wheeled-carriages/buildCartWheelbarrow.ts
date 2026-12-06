@@ -3,6 +3,7 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeCart } from "../../vehicles/AutoMovieArchetypeCart";
+import { UP } from "../world-axes/UP";
 
 /**
  * Builds a wheelbarrow: a tray over one front wheel, two legs behind and two
@@ -76,7 +77,7 @@ export function buildCartWheelbarrow(
           handleHeight,
           -length / 2 + AutoMovieArchetypeCart.GRIP / 2,
         ),
-        AutoMovieEngineVector3.create(0, 1, 0),
+        UP,
         AutoMovieEngineVector3.create(0, 0, 1),
       ),
       extent: null,

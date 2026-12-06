@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import type { AutoMovieArchetypeMass } from "../../core/AutoMovieArchetypeMass";
 import { combineMassArchetype } from "./combineMassArchetype";
 
@@ -24,7 +24,7 @@ test("keeps a finite weighted mean at extreme masses and positions", (): void =>
 test("refuses a total mass or tensor whose exact sum overflows", (): void => {
   assert.throws(() => combineMassArchetype([placed(Number.MAX_VALUE, ORIGIN, ORIGIN), placed(Number.MAX_VALUE, ORIGIN, ORIGIN)]));
   // MAX_VALUE's ULP is 2^971, so three 2^969 terms add 3/4 ULP: past the overflow midpoint.
-  for (const axis of ["mass", "tensor"] as const)
+  for (const axis of ["mass", "tensor"] satisfies ("mass" | "tensor")[])
     assert.throws(
       () =>
         combineMassArchetype(

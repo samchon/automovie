@@ -4,10 +4,11 @@ import type { IAutoMovieVector3, IAutoMovieQuaternion, IAutoMoviePose } from "@a
 /**
  * Prepare to move a pose of a stride to the origin facing +Z with the travel
  * taken out.
- * Parameter origin: The stride's first root, world metres.
- * Parameter back: The turn that takes the stride's heading to +Z.
- * Parameter stride: The stride's travel, metres.
- * Returns: The pose moved, by its share of the stride and the pose.
+ *
+ * @param origin The stride's first root, world metres.
+ * @param back The turn that takes the stride's heading to +Z.
+ * @param stride The stride's travel, metres.
+ * @returns The pose moved, by its share of the stride and the pose.
  */
 export function prepareTravelled(
   origin: IAutoMovieVector3,

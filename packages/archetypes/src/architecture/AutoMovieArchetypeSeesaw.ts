@@ -1,9 +1,9 @@
 import type { IAutoMovieTransform } from "@automovie/interface";
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { PLAYGROUND_ESTIMATE_SOURCE } from "../internal/playground-mechanisms/PLAYGROUND_ESTIMATE_SOURCE";
+import { SEESAW_BANDS } from "../internal/mounted-fixtures/SEESAW_BANDS";
+import { SEESAW_UNITS } from "../internal/mounted-fixtures/SEESAW_UNITS";
 import { rideSeesaw } from "../internal/playground-mechanisms/rideSeesaw";
 import { createSeesawArchetype } from "../internal/mounted-fixtures/createSeesawArchetype";
 
@@ -82,34 +82,11 @@ export namespace AutoMovieArchetypeSeesaw {
   /** Units recorded in the model's draw provenance. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    pivot: "m",
-    length: "m",
-    mass: "kg",
-  };
+  > = SEESAW_UNITS;
 
   /** The dimensions' bands. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> = {
-    pivot: AutoMovieArchetypeBand.metres(
-      0.45,
-      0.65,
-      PLAYGROUND_ESTIMATE_SOURCE,
-      true,
-    ),
-    length: AutoMovieArchetypeBand.metres(
-      2.8,
-      3.8,
-      PLAYGROUND_ESTIMATE_SOURCE,
-      true,
-    ),
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      20,
-      60,
-      PLAYGROUND_ESTIMATE_SOURCE,
-      true,
-    ),
-  };
+  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> =
+    SEESAW_BANDS;
 
   /**
    * The beam with its seats and handles as one rigid model whose origin is the

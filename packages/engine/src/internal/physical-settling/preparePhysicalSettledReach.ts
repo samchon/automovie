@@ -1,6 +1,10 @@
-import type { IAutoMoviePhysicalSimulationInput } from "@automovie/interface";
+import type {
+  IAutoMoviePhysicalShapeBounds,
+  IAutoMoviePhysicalSimulationInput,
+} from "@automovie/interface";
 
 import type { IPhysicalSettlingBox } from "./IPhysicalSettlingBox";
+import type { IPhysicalSettlingCollider } from "./IPhysicalSettlingCollider";
 import type { IPhysicalSettlingContext } from "./IPhysicalSettlingContext";
 import { preparePhysicalSettledRouse } from "./preparePhysicalSettledRouse";
 import { preparePhysicalSettlingBoxes } from "./preparePhysicalSettlingBoxes";
@@ -16,19 +20,30 @@ import { preparePhysicalSettlingOverlaps } from "./preparePhysicalSettlingOverla
  * read at the substep's start, a body moving faster than its gap per
  * substep would strike an immovable wall. The woken body resumes from its
  * held pose at rest and stays there this substep, as prediction has passed.
+ *
+ * The bounds are the step's own table of predicted bounds by creation
+ * index, which detection reads too, so this reads none itself; the step
+ * reads a woken body's rows again after the walk.
  */
-export function preparePhysicalSettledReach(context: IPhysicalSettlingContext): () => void {
+export function preparePhysicalSettledReach(
+  context: IPhysicalSettlingContext,
+): (boxes: readonly IAutoMoviePhysicalShapeBounds.IResult[]) => void {
   const { bound, membership }: IPhysicalSettlingContext = context;
-  const { read: boxes } = preparePhysicalSettlingBoxes(context);
+  const { entries } = preparePhysicalSettlingBoxes(context);
   const overlaps: (scene: readonly IPhysicalSettlingBox[]) => [number, number][] =
     preparePhysicalSettlingOverlaps();
   const rouses: (() => void)[] = context.input.bodies.map(
     (_: IAutoMoviePhysicalSimulationInput.IBody, at: number): (() => void) =>
       preparePhysicalSettledRouse(bound, membership, at),
   );
-  return (): void => {
+  return (boxes: readonly IAutoMoviePhysicalShapeBounds.IResult[]): void => {
     if (membership.size === 0) return;
-    const scene: IPhysicalSettlingBox[] = boxes();
+    const scene: IPhysicalSettlingBox[] = entries.map(
+      ({ owner, index }: IPhysicalSettlingCollider): IPhysicalSettlingBox => ({
+        owner,
+        box: boxes[index]!,
+      }),
+    );
     // Walk each reachable sleeping island once, as in Godot's _populate_island.
     // The graph uses the original predicted overlaps. Rousing waits until the
     // walk ends so it cannot change the geometry used for connectivity.

@@ -1,14 +1,7 @@
-import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-  type AutoMovieEngineMotionKeyCurve,
-} from "@automovie/engine";
+import { AutoMovieEngineRigidTransform } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieAffordance,
-  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanCustody,
   IAutoMovieMotionHumanGrip,
@@ -16,13 +9,9 @@ import type {
   IAutoMovieMotionHumanPreparedInput,
   IAutoMovieMotionHumanPreparedLimb,
   IAutoMovieMotionHumanPreparedPart,
-  IAutoMovieMotionHumanPreparedProp,
   IAutoMovieMotionHumanPreparedTrack,
   IAutoMovieMotionHumanPropReader,
-  IAutoMoviePose,
-  IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { measureCustodyPush } from "../prop-custody/measureCustodyPush";
@@ -31,22 +20,20 @@ import { joinHumanParts } from "../part-composition/joinHumanParts";
 import { prepareHumanJointTrack } from "./prepareHumanJointTrack";
 import { prepareHumanLimbTrack } from "./prepareHumanLimbTrack";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
-import { prepareHumanPropTrack } from "./prepareHumanPropTrack";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareReadPreparedRotation } from "../prepared-track-sampling/prepareReadPreparedRotation";
-import { prepareReadPreparedVector } from "../prepared-track-sampling/prepareReadPreparedVector";
-import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import {
   prepareAssembleHumanPosture,
 } from "../body-kinematics/prepareAssembleHumanPosture";
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanGrip } from "../../authoring/AutoMovieMotionHumanGrip";
 import { AutoMovieMotionHumanSlot } from "../../authoring/AutoMovieMotionHumanSlot";
 import { AutoMovieMotionHumanTrunk } from "../../authoring/AutoMovieMotionHumanTrunk";
 import { admitHumanDrivenGripKeys } from "../object-articulation/admitHumanDrivenGripKeys";
-import { prepareCustodyFixtureFrame } from "../prop-custody/prepareCustodyFixtureFrame";
 import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
+import { preparePushUnderlay } from "./prepare-custody-push/preparePushUnderlay";
+import type { IPushCourse } from "./prepare-custody-push/IPushCourse";
+import type { IContactKey } from "./prepare-custody-push/IContactKey";
+import { prepareCourse } from "./prepare-custody-push/prepareCourse";
 
 /** Prepare the carrier track and the arms that close on its moving frame. */
 export function prepareCustodyPush<Instant extends string>(
@@ -275,197 +262,4 @@ export function prepareCustodyPush<Instant extends string>(
     }),
     ...hands,
   ]);
-}
-
-/** Read the outgoing support pose at the closing handle key. */
-function preparePushUnderlay(
-  context: IAutoMovieMotionHumanActionContext,
-  end: number,
-): ReturnType<typeof prepareHumanBeneath> {
-  return prepareHumanBeneath({
-    ...context,
-    // Match the placed action's terminal hold. Only this fitting reader sees
-    // the ending tracks at the exact boundary; their curves keep their keys.
-    beneath: (context.beneath ?? []).map(
-      (
-        part: IAutoMovieMotionHumanPreparedPart,
-      ): IAutoMovieMotionHumanPreparedPart => ({
-        ...part,
-        tracks: part.tracks.flatMap(
-          (
-            track: IAutoMovieMotionHumanPreparedTrack,
-          ): IAutoMovieMotionHumanPreparedTrack[] =>
-            track.start >= end
-              ? []
-              : [track.end === end ? { ...track, end: Infinity } : track],
-        ),
-      }),
-    ),
-  });
-}
-
-/** A carrier course expressed in one frame throughout its prepared track. */
-interface IPushCourse {
-  input?: IAutoMovieMotionHumanPreparedInput;
-  track: IAutoMovieMotionHumanPreparedProp;
-  times: readonly number[];
-  at: (t: number) => IAutoMovieRigidTransform;
-}
-
-/** The fixed inputs to preparing the course. */
-interface ICourseSetup {
-  start: number;
-  end: number;
-  entry: IAutoMovieRigidTransform;
-  beneath: (t: number) => IAutoMovieMotionHumanPosture;
-}
-
-/** A common pose and carrier frame for fitting the hands at one key. */
-interface IContactKey {
-  time: number;
-  pose: IAutoMoviePose;
-  frame: IAutoMovieRigidTransform;
-  posture: IAutoMovieMotionHumanPosture;
-}
-
-/** A carrier pose at a resolved action second. */
-interface ICourseKey {
-  time: number;
-  pose: IAutoMovieRigidTransform;
-}
-
-/** Prepare the curves and the frame used to fit the grips at their keys. */
-function prepareCourse<Instant extends string>(
-  context: IAutoMovieMotionHumanActionContext,
-  props: IAutoMovieMotionHumanCustody.IPush<Instant>,
-  setup: ICourseSetup,
-): IPushCourse {
-  const { start, end, entry, beneath }: ICourseSetup = setup;
-  const target: IAutoMovieMotionFrameTarget | undefined =
-    props.path === undefined
-      ? { type: "root" }
-      : (prepareCustodyFixtureFrame(context, props.frame, end) ?? props.frame);
-  const input: IAutoMovieMotionHumanPreparedInput | undefined =
-    target === undefined
-      ? undefined
-      : { name: `custody.push:${props.carrier}:course`, target };
-  const parent: ((t: number) => IAutoMovieRigidTransform) | undefined =
-    props.path === undefined
-      ? (t: number): IAutoMovieRigidTransform => {
-          const posture: IAutoMovieMotionHumanPosture = beneath(t);
-          return {
-            position: posture.root,
-            rotation: humanPostureHeading(posture),
-          };
-        }
-      : target === undefined
-        ? undefined
-        : AutoMovieMotionHumanFrame.prepareAt(context, { target });
-  const explicit: readonly ICourseKey[] | undefined = props.path?.map(
-    ({ time, pose }: IAutoMovieMotionHumanCustody.IKey<Instant>): ICourseKey => ({
-      time: props.phases.time(time),
-      pose,
-    }),
-  );
-  if (explicit?.length === 0)
-    throw new AutoMovieMotionHumanRefusal({
-      kind: "parameter",
-      axis: "path",
-      value: 0,
-      reason: "the carrier's path names no pose",
-      fix: "give a path pose or omit the path to carry the entry offset",
-    });
-  if (explicit !== undefined) {
-    for (const [index, { time }] of explicit.entries())
-      if (
-        time < start ||
-        time > end ||
-        (index > 0 && time <= explicit[index - 1]!.time)
-      )
-        throw new AutoMovieMotionHumanRefusal({
-          kind: "parameter",
-          axis: `path[${index}].time`,
-          value: time,
-          reason: "path keys must increase inside the carrier's travel window",
-          fix: "order the keys between start and end, with one key per instant",
-        });
-  }
-  const opening: IAutoMovieRigidTransform | undefined = parent?.(start);
-  const localEntry: IAutoMovieRigidTransform =
-    opening === undefined
-      ? entry
-      : AutoMovieEngineRigidTransform.prepareRelative(opening)(entry);
-  if (explicit !== undefined) {
-    const first: IAutoMovieRigidTransform = explicit[0]!.pose;
-    if (
-      AutoMovieEngineVector3.length(
-        AutoMovieEngineVector3.subtract(first.position, localEntry.position),
-      ) > AutoMovieEngineFilmTolerance.SITE ||
-      AutoMovieEngineQuaternion.angle(first.rotation, localEntry.rotation) >
-        (AutoMovieEngineFilmTolerance.SITE_ATTITUDE * Math.PI) / 180
-    )
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "parameter",
-        axis: "path[0].pose",
-        value: first,
-        reason: "the carrier's first path pose would jump from its entry placement",
-        fix: "start the path at the carrier's entry placement",
-      });
-  }
-  const keys: readonly ICourseKey[] =
-    explicit ?? [{ time: start, pose: localEntry }];
-  const track: IAutoMovieMotionHumanPreparedProp = prepareHumanPropTrack({
-    prop: props.carrier,
-    start,
-    end,
-    ...(input === undefined ? {} : { input: input.name }),
-    position: keys.map(
-      (
-        { time, pose }: ICourseKey,
-        index: number,
-      ): AutoMovieEngineMotionKeyCurve.IVectorKey => ({
-        time,
-        type: index === 0 || index === keys.length - 1 ? "stop" : "pass",
-        value: pose.position,
-      }),
-    ),
-    rotation: keys.map(
-      (
-        { time, pose }: ICourseKey,
-        index: number,
-      ): AutoMovieEngineMotionKeyCurve.IRotationKey => ({
-        time,
-        type: index === 0 || index === keys.length - 1 ? "stop" : "pass",
-        value: pose.rotation,
-      }),
-    ),
-  });
-  const position: (t: number) => IAutoMovieVector3 = prepareReadPreparedVector(
-    track.position,
-  );
-  const rotation: (t: number) => IAutoMovieQuaternion =
-    prepareReadPreparedRotation(track.rotation);
-  const times: readonly number[] = [
-    start,
-    ...keys
-      .map(({ time }: ICourseKey): number => time)
-      .filter((time: number): boolean => start < time && time < end),
-    end,
-  ];
-  return {
-    track,
-    times,
-    ...(input === undefined ? {} : { input }),
-    at: (t: number): IAutoMovieRigidTransform => {
-      const pose: IAutoMovieRigidTransform = {
-        position: position(t),
-        rotation: rotation(t),
-      };
-      return parent === undefined
-        ? pose
-        : AutoMovieEngineRigidTransform.prepareCompose(
-            t === start ? opening! : parent(t),
-          )(pose);
-    },
-  };
 }

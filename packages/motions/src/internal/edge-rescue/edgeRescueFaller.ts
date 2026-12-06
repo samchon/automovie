@@ -39,10 +39,11 @@ import type { IEdgeRescueScene } from "./IEdgeRescueScene";
  * coming over the lip, the hips lifted `OVER` above it, into a kneel on the top
  * facing the rescuer. A missed catch falls on to the ground and collapses
  * supine.
- * Parameter context: The faller's context.
- * Parameter p: The parameters.
- * Parameter scene: The shared scene.
- * Returns: The faller's plan.
+ *
+ * @param context The faller's context.
+ * @param p The parameters.
+ * @param scene The shared scene.
+ * @returns The faller's plan.
  */
 export function edgeRescueFaller(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanEdgeRescue.IParams>,

@@ -13,13 +13,14 @@ import { multiplyArchetypeMassArithmetic } from "./multiplyArchetypeMassArithmet
 /**
  * Compute a_b/(c_d) without losing a representable result to intermediate
  * scale.
- * Parameter a: Finite nonnegative first numerator factor.
- * Parameter b: Finite nonnegative second numerator factor.
- * Parameter c: Finite positive first denominator factor.
- * Parameter d: Finite positive second denominator factor.
- * Returns: The ratio, with binary64 underflow/overflow only at the final
- * result.
- * For invalid scalar premises.
+ *
+ * @param a Finite nonnegative first numerator factor.
+ * @param b Finite nonnegative second numerator factor.
+ * @param c Finite positive first denominator factor.
+ * @param d Finite positive second denominator factor.
+ * @returns The ratio, with binary64 underflow or overflow only at the final
+ *   result.
+ * @throws {Error} For invalid scalar premises.
  */
 export function ratioArchetypeMassArithmetic(a: number, b: number, c: number, d: number): number {
   if (a < 0 || b < 0 || c <= 0 || d <= 0)

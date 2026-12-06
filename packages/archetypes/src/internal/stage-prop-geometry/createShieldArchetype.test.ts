@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import type { AutoMovieArchetypeShield } from "../../weapons/AutoMovieArchetypeShield";
 import { createShieldArchetype } from "./createShieldArchetype";
 
@@ -27,7 +27,7 @@ test("sets the grip bar against the board's back and the boss on its face", (): 
 });
 
 test("centres the fist on a buckler or round shield and moves it 45% out on the strapped shield", (): void => {
-  for (const kind of ["buckler", "round"] as const) assert.equal(createShieldArchetype({ kind }, 2).affordance("grip").frame.translation.x, 0, kind);
+  for (const kind of ["buckler", "round"] satisfies ("buckler" | "round")[]) assert.equal(createShieldArchetype({ kind }, 2).affordance("grip").frame.translation.x, 0, kind);
   const strapped: Shield = createShieldArchetype({ kind: "strapped" }, 2);
   assert.ok(Math.abs(strapped.affordance("grip").frame.translation.x - 0.45 * rounded(strapped, "board").radius) <= 1e-15);
 });
@@ -41,7 +41,7 @@ test("hangs the forearm strap from the strapped board's back through its two loo
   assert.ok(Math.abs(low.at.z - (back + strap.at.z) / 2) <= 1e-15);
   assert.ok(Math.abs(strap.at.x + 0.38 * board.radius) <= 1e-15);
   assert.ok(Math.abs(shield.affordance("forearm").frame.translation.z - (strap.at.z + strap.radius)) <= 1e-15);
-  for (const kind of ["buckler", "round"] as const) assert.equal(createShieldArchetype({ kind }, 3).parts.some((part): boolean => part.id === "forearm-strap"), false, kind);
+  for (const kind of ["buckler", "round"] satisfies ("buckler" | "round")[]) assert.equal(createShieldArchetype({ kind }, 3).parts.some((part): boolean => part.id === "forearm-strap"), false, kind);
 });
 
 test("slings the shield from behind its backmost grip or strap", (): void => {

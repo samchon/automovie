@@ -1,12 +1,5 @@
 import { AutoMovieEngineMotionSampling } from "@automovie/engine";
-import type {
-  AutoMovieHumanSide,
-  IAutoMovieMotionHumanFoot,
-  IAutoMovieMotionHumanWalkFoot,
-  IAutoMovieQuaternion,
-  IAutoMovieVector3,
-} from "@automovie/interface";
-
+import type { AutoMovieHumanSide, IAutoMovieMotionHumanFoot, IAutoMovieMotionHumanWalkFoot, IAutoMovieQuaternion } from "@automovie/interface";
 import { HumanFootRotation } from "../foot-support/HumanFootRotation";
 import type { IHumanFootOffsetBody } from "../foot-support/IHumanFootOffsetBody";
 import { prepareHumanFootPivot } from "../foot-support/prepareHumanFootPivot";
@@ -17,6 +10,7 @@ import { WALK_FOOT_STANCE_PUSH_SHARE } from "./WALK_FOOT_STANCE_PUSH_SHARE";
 import { WALK_FOOT_STANCE_RISE } from "./WALK_FOOT_STANCE_RISE";
 import { WALK_FOOT_STANCE_STRIKE } from "./WALK_FOOT_STANCE_STRIKE";
 import { walkFootStanceSpan } from "./walkFootStanceSpan";
+import type { Point } from "./prepare-walk-foot-stance/Point";
 
 /**
  * Prepare a foot in stance on a footprint: heel rocker after its strike, flat,
@@ -187,10 +181,3 @@ export function prepareWalkFootStance(
     };
   };
 }
-
-/**
- * A fixed foot point's place at a placement.
- */
-type Point = (
-  foot: IAutoMovieMotionHumanFoot.IPlacement,
-) => IAutoMovieVector3;

@@ -19,7 +19,7 @@ import { STAND_SETTLE } from "../locomotion/STAND_SETTLE";
 import { preparePoseStand } from "./preparePoseStand";
 import { prepareRequireStandFloor } from "./prepareRequireStandFloor";
 import { settleStand } from "./settleStand";
-import { SIDES } from "../bone-symmetry/SIDES";
+import { SIDES } from "../reference-frames/SIDES";
 import { root } from "./root";
 import { leg } from "./leg";
 import { joints } from "./joints";

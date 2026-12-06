@@ -1,5 +1,5 @@
 import { AutoMovieArchetypeBicycle } from "../../vehicles/AutoMovieArchetypeBicycle";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { vehicleBicycleArchetype } from "./vehicleBicycleArchetype";
 
 function near(actual: number, expected: number, tolerance: number = 1e-9): void {
@@ -23,7 +23,7 @@ describe("vehicleBicycleArchetype", (): void => {
   test("rolls both wheels on their spins at the axle's height above the ground", (): void => {
     const radius: number = 0.687 / 2;
     assert.equal(sheet.wheels?.length, 2);
-    for (const [k, spin] of (["frontSpin", "rearSpin"] as const).entries()) {
+    for (const [k, spin] of (["frontSpin", "rearSpin"] satisfies AutoMovieArchetypeBicycle.Affordance[]).entries()) {
       const wheel = sheet.wheels?.[k];
       assert.ok(wheel !== undefined, spin);
       assert.equal(wheel.spin, spin);

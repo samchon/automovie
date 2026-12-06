@@ -3,7 +3,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { assert, describe, it } from "../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 
 import { shareHumanBearingTranslation } from "./shareHumanBearingTranslation";
 
@@ -11,7 +11,7 @@ type ITranslation = IAutoMovieMotionHumanPreparedPosture.IRigidTranslation;
 type ICell = IAutoMovieMotionHumanPreparedPosture.IRigidTranslationCell;
 
 describe("shareHumanBearingTranslation", () => {
-  it("recognizes a quadratic re-based to a different film second", () => {
+  test("recognizes a quadratic re-based to a different film second", () => {
     // 2(t - 1)^2 + 3(t - 1) and 2(t - 2)^2 + 7(t - 2) differ by a constant.
     const first: ITranslation = { cells: [quadratic(1, 3, 2)] };
     assert.equal(shareHumanBearingTranslation(first, { cells: [quadratic(2, 7, 2)] }), true);
@@ -19,7 +19,7 @@ describe("shareHumanBearingTranslation", () => {
     assert.equal(shareHumanBearingTranslation(first, { cells: [quadratic(2, 7, 1)] }), false);
   });
 
-  it("requires actual movement and a compatible translation for both carriers", () => {
+  test("requires actual movement and a compatible translation for both carriers", () => {
     const resting: ITranslation = { cells: [quadratic(0, 0, 0)] };
     const moving: ITranslation = { cells: [quadratic(0, 1, 0)] };
     assert.equal(shareHumanBearingTranslation(resting, resting), false);
@@ -27,7 +27,7 @@ describe("shareHumanBearingTranslation", () => {
     assert.equal(shareHumanBearingTranslation(moving, { cells: [quadratic(3, 1, 0)] }), true);
   });
 
-  it("requires minimum-jerk cells to preserve the same separation across their seam", () => {
+  test("requires minimum-jerk cells to preserve the same separation across their seam", () => {
     const first: ITranslation = { cells: [minimumJerk(0, 0), minimumJerk(1, 1)] };
     const shifted: ITranslation = { cells: [minimumJerk(0, 2), minimumJerk(1, 3)] };
     const shiftedAtSeam: ITranslation = {

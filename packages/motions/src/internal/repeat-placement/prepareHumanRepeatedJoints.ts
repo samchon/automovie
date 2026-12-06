@@ -1,18 +1,14 @@
 import type { AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
-import type {
-  AutoMovieHumanoidBone,
-  IAutoMovieMotionEvent,
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanJoints,
-  IAutoMovieMotionHumanPreparedJoint,
-  IAutoMovieMotionHumanPreparedPart,
-  IAutoMovieMotionHumanRepeat,
-  IAutoMovieMotionHumanRepeatJoint,
-} from "@automovie/interface";
+import type { AutoMovieHumanoidBone, IAutoMovieMotionEvent, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanJoints, IAutoMovieMotionHumanPreparedJoint, IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionHumanRepeat, IAutoMovieMotionHumanRepeatJoint } from "@automovie/interface";
+import type { IHumanStrokeClock } from "./IHumanStrokeClock";
+import type { IJointStrokeKey } from "./IJointStrokeKey";
+import { JOINT_ORBIT_RATIOS } from "./JOINT_ORBIT_RATIOS";
+import { JOINT_ORBIT_WEIGHTS } from "./JOINT_ORBIT_WEIGHTS";
+import { JOINT_SWING_WEIGHTS } from "./JOINT_SWING_WEIGHTS";
+import { ZERO_JOINT_ANGLES } from "./ZERO_JOINT_ANGLES";
 import { humanStrokeClock } from "./humanStrokeClock";
 import { humanStrokeDecisive } from "./humanStrokeDecisive";
 import { humanStrokeStops } from "./humanStrokeStops";
-import type { IHumanStrokeClock } from "./IHumanStrokeClock";
 import { prepareHumanJointTrack } from "../prepared-tracks/prepareHumanJointTrack";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 
@@ -98,38 +94,3 @@ export function prepareHumanRepeatedJoints<Instant extends string>(
     variations: clock.variations,
   });
 }
-
-/** A cycle key's time and the scaled weights on the two angle sets. */
-interface IJointStrokeKey {
-  type: "stop" | "pass";
-  time: number;
-  primary: number;
-  secondary: number;
-}
-
-const ZERO_JOINT_ANGLES: readonly [number, number, number] = [0, 0, 0];
-const JOINT_SWING_WEIGHTS: readonly (readonly [number, number])[] = [
-  [0, 0],
-  [1, 0],
-];
-
-/**
- * The cosine and sine weights used by `selfAction`'s roll, with the first
- * peak at midcycle. Ease from and to zero over the outer quarters, with half
- * radius at each ramp's midpoint. The curve passes through the interior keys.
- */
-const JOINT_ORBIT_WEIGHTS: readonly (readonly [number, number])[] = [
-  [0, 0],
-  [-Math.SQRT1_2 / 2, -Math.SQRT1_2 / 2],
-  [0, -1],
-  [Math.SQRT1_2, -Math.SQRT1_2],
-  [1, 0],
-  [Math.SQRT1_2, Math.SQRT1_2],
-  [0, 1],
-  [-Math.SQRT1_2 / 2, Math.SQRT1_2 / 2],
-];
-
-const JOINT_ORBIT_RATIOS: readonly number[] = JOINT_ORBIT_WEIGHTS.slice(1).map(
-  (_weight: readonly [number, number], i: number): number =>
-    (i + 1) / JOINT_ORBIT_WEIGHTS.length,
-);

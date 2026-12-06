@@ -8,7 +8,6 @@ import type {
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedContact,
   IAutoMovieMotionHumanProp,
-  IAutoMovieQuaternion,
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -25,6 +24,8 @@ import { humanFixtureBody } from "../../../../test/src/features/internal/fixture
 import { motionActionContext } from "../../../../test/src/features/internal/motionActionContext";
 import { nclose } from "../../../../test/src/features/internal/nclose";
 import { vclose } from "../../../../test/src/features/internal/vclose";
+import { ZERO as ORIGIN } from "../internal/reference-frames/ZERO";
+import { IDENTITY } from "../internal/reference-frames/IDENTITY";
 
 /**
  * Pin the bilateral apparatus hold on its own clock.
@@ -210,9 +211,7 @@ const ROWS: readonly IRow[] = [
 ];
 
 const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
-const ORIGIN: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 const UNIT_SCALE: IAutoMovieVector3 = { x: 1, y: 1, z: 1 };
-const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
 
 /** Stage the apparatus around an entry already close to its support pose. */
 function occurrence(

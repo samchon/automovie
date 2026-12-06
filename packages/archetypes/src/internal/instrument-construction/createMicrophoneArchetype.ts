@@ -8,7 +8,10 @@ import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDraw
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
-import { AutoMovieArchetypeMicrophone } from "../../music/AutoMovieArchetypeMicrophone";
+import type { AutoMovieArchetypeMicrophone } from "../../music/AutoMovieArchetypeMicrophone";
+import { MICROPHONE_BANDS } from "./MICROPHONE_BANDS";
+import { MICROPHONE_ESTIMATES } from "./MICROPHONE_ESTIMATES";
+import { MICROPHONE_UNITS } from "./MICROPHONE_UNITS";
 
 /**
  * A microphone: a handheld vocal microphone, or a tripod boom stand that holds
@@ -24,16 +27,13 @@ export function createMicrophoneArchetype(
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeMicrophone.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeMicrophone.Dimension>(
       "microphone",
-      AutoMovieArchetypeMicrophone.UNITS,
+      MICROPHONE_UNITS,
       seed,
       params,
     );
   const kind: AutoMovieArchetypeMicrophone.Kind = params.kind;
   const d: Partial<Record<AutoMovieArchetypeMicrophone.Dimension, number>> =
-    draw.dimensions(
-      AutoMovieArchetypeMicrophone.BANDS[kind],
-      AutoMovieArchetypeMicrophone.BANDS,
-    );
+    draw.dimensions(MICROPHONE_BANDS[kind], MICROPHONE_BANDS);
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeMicrophone.Affordance,
     AutoMovieArchetypeMicrophone.Dimension
@@ -97,7 +97,7 @@ export function createMicrophoneArchetype(
 
   // The tripod: three legs from the hub to feet on the cited spread's circle, one back along -Z, away from the boom.
   const low: number = d.minHeight!;
-  const legR: number = AutoMovieArchetypeMicrophone.ESTIMATES.leg / 2;
+  const legR: number = MICROPHONE_ESTIMATES.leg / 2;
   for (let k: number = 0; k < 3; k++) {
     const angle: number = Math.PI / 2 + (2 * Math.PI * k) / 3;
     builder.rod(
@@ -105,7 +105,7 @@ export function createMicrophoneArchetype(
       legR,
       AutoMovieEngineVector3.create(
         0,
-        AutoMovieArchetypeMicrophone.ESTIMATES.hub,
+        MICROPHONE_ESTIMATES.hub,
         0,
       ),
       AutoMovieEngineVector3.create(
@@ -116,13 +116,13 @@ export function createMicrophoneArchetype(
       { color: "#2b2b2e", round: true },
     );
   }
-  const sleeve: number = low - AutoMovieArchetypeMicrophone.ESTIMATES.overlap;
+  const sleeve: number = low - MICROPHONE_ESTIMATES.overlap;
   builder.rod(
     "lower-tube",
-    AutoMovieArchetypeMicrophone.ESTIMATES.lower / 2,
+    MICROPHONE_ESTIMATES.lower / 2,
     AutoMovieEngineVector3.create(
       0,
-      AutoMovieArchetypeMicrophone.ESTIMATES.hub,
+      MICROPHONE_ESTIMATES.hub,
       0,
     ),
     AutoMovieEngineVector3.create(0, sleeve, 0),
@@ -132,10 +132,10 @@ export function createMicrophoneArchetype(
   );
   builder.rod(
     "upper-tube",
-    AutoMovieArchetypeMicrophone.ESTIMATES.upper / 2,
+    MICROPHONE_ESTIMATES.upper / 2,
     AutoMovieEngineVector3.create(
       0,
-      sleeve - AutoMovieArchetypeMicrophone.ESTIMATES.overlap,
+      sleeve - MICROPHONE_ESTIMATES.overlap,
       0,
     ),
     AutoMovieEngineVector3.create(0, low, 0),
@@ -145,7 +145,7 @@ export function createMicrophoneArchetype(
   );
   builder.rod(
     "boom",
-    AutoMovieArchetypeMicrophone.ESTIMATES.upper / 2,
+    MICROPHONE_ESTIMATES.upper / 2,
     AutoMovieEngineVector3.create(0, low, 0),
     AutoMovieEngineVector3.create(0, low, d.boom!),
     {
@@ -156,12 +156,12 @@ export function createMicrophoneArchetype(
     "clip",
     AutoMovieEngineVector3.create(
       0.03,
-      AutoMovieArchetypeMicrophone.ESTIMATES.clip,
+      MICROPHONE_ESTIMATES.clip,
       0.03,
     ),
     AutoMovieEngineVector3.create(
       0,
-      low + AutoMovieArchetypeMicrophone.ESTIMATES.clip / 2,
+      low + MICROPHONE_ESTIMATES.clip / 2,
       d.boom!,
     ),
     {

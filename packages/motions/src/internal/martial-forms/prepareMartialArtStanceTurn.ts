@@ -1,5 +1,5 @@
 import type { AutoMovieHumanSide } from "@automovie/interface";
-import type { IForm as IMartialArtStanceFormsForm } from "./martial-art-stance-forms/IForm";
+import type { IForm } from "./martial-art-stance-forms/IForm";
 
 /**
  * Prepare a stance form's pelvis turn from the entry heading, degrees: the
@@ -12,7 +12,7 @@ import type { IForm as IMartialArtStanceFormsForm } from "./martial-art-stance-f
  * opened, a ratio in [0, 1], and the back transfer's ratio, in [0, 1].
  */
 export function prepareMartialArtStanceTurn(
-  form: Pick<IMartialArtStanceFormsForm, "turn">,
+  form: Pick<IForm, "turn">,
   lead: AutoMovieHumanSide,
 ): (openRatio: number, recoverRatio: number) => number {
   const sign: number = lead === "left" ? -1 : 1;

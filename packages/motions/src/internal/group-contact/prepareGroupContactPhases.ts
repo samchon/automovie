@@ -1,7 +1,15 @@
 import type { IHumanGroupContactWindow } from "./IHumanGroupContactWindow";
 import { NO_EDGES } from "./NO_EDGES";
 
-/** Advance through successive phase windows in time order. */
+/**
+ * Advance through successive phase windows in time order.
+ *
+ * Links open and close at their sorted endpoints, so each step touches only
+ * the links whose endpoint it crosses: the endpoint sweep of bullet3 d3afe76,
+ * src/BulletCollision/BroadphaseCollision/btAxisSweep3Internal.h,
+ * `btAxisSweep3Internal::sortMinDown`, on the film clock instead of an axis.
+ * Active links stay in declaration order so witnesses and refusals keep it.
+ */
 export function prepareGroupContactPhases<Link extends IHumanGroupContactWindow>(
   edges: readonly Link[],
 ): (start: number, end: number) => readonly Link[] {

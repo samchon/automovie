@@ -1,7 +1,7 @@
 import type { IAutoMovieHumanFootColumnLaw, IAutoMovieHumanFootGuide } from "@automovie/interface";
 import type { Singleton } from "tstl";
 
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
 import { HUMAN_FOOT_COLUMN_KNOTS } from "./HUMAN_FOOT_COLUMN_KNOTS";
 import { humanFootColumnLaw } from "./humanFootColumnLaw";
 

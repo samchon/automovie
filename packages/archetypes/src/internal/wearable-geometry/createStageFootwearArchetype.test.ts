@@ -1,17 +1,17 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type { IAutoMovieAffordance } from "@automovie/interface";
 
-import { archetypeExtent } from "../../../../../test/src/support/archetypes/archetypeExtent";
-import { nclose } from "../../../../../test/src/support/numeric/nclose";
-import { vclose } from "../../../../../test/src/support/numeric/vclose";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { archetypeExtent } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeExtent";
+import { nclose } from "../../../../../tooling/test-runner/src/support/numeric/nclose";
+import { vclose } from "../../../../../tooling/test-runner/src/support/numeric/vclose";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { UP } from "../world-axes/UP";
 import { STAGE_FOOTWEAR_HEEL_SEAT } from "./STAGE_FOOTWEAR_HEEL_SEAT";
 import { STAGE_FOOTWEAR_PROFILES } from "./STAGE_FOOTWEAR_PROFILES";
 import { createStageFootwearArchetype } from "./createStageFootwearArchetype";
 
 describe("createStageFootwearArchetype", (): void => {
-  for (const kind of ["shoe", "sock"] as const)
+  for (const kind of ["shoe", "sock"] satisfies ("shoe" | "sock")[])
     test(`walls the ${kind}'s drawn foot cavity and seats the heel on its sole`, (): void => {
       const model: ReturnType<typeof createStageFootwearArchetype> =
         createStageFootwearArchetype({ kind }, 37);
@@ -40,7 +40,7 @@ describe("createStageFootwearArchetype", (): void => {
       for (const [id, sign] of [
         ["heelLeft", 1],
         ["heelRight", -1],
-      ] as const) {
+      ] satisfies ["heelLeft" | "heelRight", number][]) {
         const heel: IAutoMovieAffordance = model.affordance(id);
         assert.ok(
           vclose(heel.frame.translation, {

@@ -1,11 +1,10 @@
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 
-import { MICROPHONE_AURAY_SOURCE } from "../internal/instrument-construction/MICROPHONE_AURAY_SOURCE";
-import { MICROPHONE_HANDHELD_SOURCE } from "../internal/instrument-construction/MICROPHONE_HANDHELD_SOURCE";
+import { MICROPHONE_BANDS } from "../internal/instrument-construction/MICROPHONE_BANDS";
+import { MICROPHONE_ESTIMATES } from "../internal/instrument-construction/MICROPHONE_ESTIMATES";
+import { MICROPHONE_UNITS } from "../internal/instrument-construction/MICROPHONE_UNITS";
 import { createMicrophoneArchetype } from "../internal/instrument-construction/createMicrophoneArchetype";
 
 /** Constructs the microphone archetype from its recipe. */
@@ -59,14 +58,7 @@ export namespace AutoMovieArchetypeMicrophone {
    * `overlap`, how far the upper tube runs inside the lower at its lowest;
    * `clip`, the clip's height.
    */
-  export const ESTIMATES: Readonly<IEstimates> = {
-    lower: 0.025,
-    upper: 0.019,
-    leg: 0.016,
-    hub: 0.25,
-    overlap: 0.1,
-    clip: 0.04,
-  };
+  export const ESTIMATES: Readonly<IEstimates> = MICROPHONE_ESTIMATES;
 
   /**
    * The affordance ids:
@@ -99,16 +91,7 @@ export namespace AutoMovieArchetypeMicrophone {
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    length: "m",
-    head: "m",
-    tail: "m",
-    minHeight: "m",
-    maxHeight: "m",
-    boom: "m",
-    spread: "m",
-    mass: "kg",
-  };
+  > = MICROPHONE_UNITS;
 
   /**
    * The parameters: the kind, and any free dimension fixed to a value inside
@@ -125,59 +108,7 @@ export namespace AutoMovieArchetypeMicrophone {
   /** The band of each free dimension, by kind. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
-  > = {
-    handheld: {
-      length: AutoMovieArchetypeBand.metres(
-        0.1805,
-        0.1805,
-        MICROPHONE_HANDHELD_SOURCE,
-      ),
-      head: AutoMovieArchetypeBand.metres(
-        0.0492,
-        0.0492,
-        MICROPHONE_HANDHELD_SOURCE,
-      ),
-      tail: AutoMovieArchetypeBand.metres(
-        0.02508,
-        0.02508,
-        MICROPHONE_HANDHELD_SOURCE,
-      ),
-      mass: AutoMovieArchetypeBand.of(
-        "kg",
-        0.33,
-        0.33,
-        MICROPHONE_HANDHELD_SOURCE,
-      ),
-    },
-    boomStand: {
-      minHeight: AutoMovieArchetypeBand.metres(
-        0.914,
-        0.919,
-        MICROPHONE_AURAY_SOURCE,
-      ),
-      maxHeight: AutoMovieArchetypeBand.metres(
-        1.6,
-        1.6,
-        MICROPHONE_AURAY_SOURCE,
-      ),
-      boom: AutoMovieArchetypeBand.metres(
-        31 * AutoMovieArchetypeUnits.INCH,
-        0.8,
-        MICROPHONE_AURAY_SOURCE,
-      ),
-      spread: AutoMovieArchetypeBand.metres(
-        0.65,
-        0.65,
-        MICROPHONE_AURAY_SOURCE,
-      ),
-      mass: AutoMovieArchetypeBand.of(
-        "kg",
-        2,
-        2,
-        MICROPHONE_AURAY_SOURCE,
-      ),
-    },
-  };
+  > = MICROPHONE_BANDS;
 
   /** The stand's estimated construction sizes, the shape of `ESTIMATES`. */
   export interface IEstimates {

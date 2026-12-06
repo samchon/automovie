@@ -14,8 +14,7 @@ import {
 } from "../../../collider-placement/prepareHumanCollidersPlaced";
 import { placeStuntFallOnto } from "./placeStuntFallOnto";
 import { prepareAtOrigin } from "./prepareAtOrigin";
-import { projectShape } from "./projectShape";
-import { shapeFrame } from "./shapeFrame";
+import { supportAlong } from "./prepare-stunt-fall-rest/supportAlong";
 
 /**
  * Prepare to rest a posture, a blend of keys among them, on a surface point.
@@ -70,19 +69,4 @@ export function prepareStuntFallRest(
       normal.y;
     return { ...posture, root: { x, y, z } };
   };
-}
-
-/**
- * The least projection of a resolved body's collider surfaces on a unit normal,
- * metres: how far the body reaches against it.
- */
-function supportAlong(
-  placed: ReturnType<ReturnType<typeof prepareHumanCollidersPlaced>>,
-  normal: IAutoMovieVector3,
-): number {
-  let least: number = Infinity;
-  for (const { pose, shapes } of placed)
-    for (const shape of shapes)
-      least = Math.min(least, projectShape(shapeFrame(pose, shape), normal));
-  return least;
 }

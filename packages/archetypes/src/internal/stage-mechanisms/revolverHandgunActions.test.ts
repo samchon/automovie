@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import type { AutoMovieArchetypeHandgun } from "../../weapons/AutoMovieArchetypeHandgun";
@@ -9,7 +9,7 @@ import { HANDGUN_UNITS } from "./HANDGUN_UNITS";
 import { revolverHandgunActions } from "./revolverHandgunActions";
 
 const INCH: number = 0.0254;
-const CHAMBERS = ["chamber1", "chamber2", "chamber3", "chamber4", "chamber5", "chamber6"] as const;
+const CHAMBERS = ["chamber1", "chamber2", "chamber3", "chamber4", "chamber5", "chamber6"] satisfies `chamber${number}`[];
 
 function revolver(d: Readonly<Partial<Record<AutoMovieArchetypeHandgun.Dimension, number>>>) {
   const builder: AutoMovieArchetypeBuilder<AutoMovieArchetypeHandgun.Affordance, AutoMovieArchetypeHandgun.Dimension> =

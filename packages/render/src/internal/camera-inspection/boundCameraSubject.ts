@@ -9,10 +9,11 @@ import { isAutoMovieSkinnedMesh } from "../three-kinds/isAutoMovieSkinnedMesh";
  * skin contributes its exact posed local extent, already grown by its float32
  * GPU tolerance, under its world matrix; Three keeps posed skinned positions in
  * the mesh's local frame, so the same world transform applies to both.
- * Parameter meshes: Meshes from listCameraSubjectMeshes, with current
- * world matrices.
- * Returns: A world box in metres, or undefined when the list is empty or any
- * contribution is empty.
+ *
+ * @param meshes Meshes from listCameraSubjectMeshes, with current
+ *   world matrices.
+ * @returns A world box in metres, or undefined when the list is empty or any
+ *   contribution is empty.
  */
 export function boundCameraSubject(meshes: readonly Mesh[]): Box3 | undefined {
   const combined: Box3 = new Box3();

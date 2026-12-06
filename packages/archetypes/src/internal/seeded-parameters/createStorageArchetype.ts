@@ -1,14 +1,14 @@
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
 import type { IArchetypeDispatch } from "./IArchetypeDispatch";
 
-import { AutoMovieArchetypeBookcase } from "../../furniture/AutoMovieArchetypeBookcase";
+import { createBookcaseArchetype } from "../storage-mechanisms/createBookcaseArchetype";
 
-import { AutoMovieArchetypeDrawerUnit } from "../../furniture/AutoMovieArchetypeDrawerUnit";
+import { createDrawerUnitArchetype } from "../storage-mechanisms/createDrawerUnitArchetype";
 
-import { AutoMovieArchetypeHingedCabinet } from "../../furniture/AutoMovieArchetypeHingedCabinet";
+import { createHingedCabinetArchetype } from "../storage-mechanisms/createHingedCabinetArchetype";
 
-import { AutoMovieArchetypeStorage } from "../../furniture/AutoMovieArchetypeStorage";
+import type { AutoMovieArchetypeStorage } from "../../furniture/AutoMovieArchetypeStorage";
 
 /** Replay a saved wardrobe, chest, filing cabinet, locker or bookcase. */
 export function createStorageArchetype(
@@ -35,11 +35,11 @@ export function createStorageArchetype(
       >
     >
   > = {
-    wardrobe: { build: AutoMovieArchetypeHingedCabinet.create },
-    chest: { build: AutoMovieArchetypeDrawerUnit.create },
-    filingCabinet: { build: AutoMovieArchetypeDrawerUnit.create },
-    locker: { build: AutoMovieArchetypeHingedCabinet.create },
-    bookcase: { build: AutoMovieArchetypeBookcase.create },
+    wardrobe: { build: createHingedCabinetArchetype },
+    chest: { build: createDrawerUnitArchetype },
+    filingCabinet: { build: createDrawerUnitArchetype },
+    locker: { build: createHingedCabinetArchetype },
+    bookcase: { build: createBookcaseArchetype },
   };
   return variants[kind].build(params, seed);
 }

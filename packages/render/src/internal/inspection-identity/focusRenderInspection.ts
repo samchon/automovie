@@ -1,8 +1,9 @@
 import type { IAutoMovieInspectionFocus, IAutoMovieMark } from "@automovie/interface";
-import { AutoMovieRenderInspectionGeometry } from "../../scene/AutoMovieRenderInspectionGeometry";
+import { measureInspectionPaths } from "../displayed-geometry/measureInspectionPaths";
 import type { IAutoMovieRenderViewerSubjectBounds } from "../../scene/IAutoMovieRenderViewerSubjectBounds";
 import { matchInspectionPath } from "./matchInspectionPath";
 import type { AutoMovieRenderInspection } from "../../scene/AutoMovieRenderInspection";
+import type { IAutoMovieSubjectBox } from "@automovie/interface";
 
 /**
  * Measure the world-space box a view's focus frames: the drawn objects and
@@ -19,8 +20,8 @@ export function focusRenderInspection(
 ): IAutoMovieRenderViewerSubjectBounds {
   const focus: IAutoMovieInspectionFocus = props.focus;
   const flagged: boolean = focus.type === "flagged";
-  const boxes: IFocusInspectionBox[] =
-    AutoMovieRenderInspectionGeometry.measurePaths({
+  const boxes: IAutoMovieSubjectBox[] =
+    measureInspectionPaths({
       objects: flagged ? [] : props.objects,
       marks: flagged
         ? props.marks.filter(
@@ -62,21 +63,4 @@ export function focusRenderInspection(
       ),
     },
   };
-}
-
-interface IFocusInspectionBoxMin {
-  x: number;
-  y: number;
-  z: number;
-}
-
-interface IFocusInspectionBoxMax {
-  x: number;
-  y: number;
-  z: number;
-}
-
-interface IFocusInspectionBox {
-  min: IFocusInspectionBoxMin;
-  max: IFocusInspectionBoxMax;
 }

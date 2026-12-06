@@ -1,7 +1,7 @@
 import { IAutoMovieBuildingUnit, IAutoMovieBuiltBoundary, IAutoMovieBuiltEnvironment, IAutoMovieBuiltOpening } from "@automovie/interface";
-import { AutoMovieEngineRenderTarget } from "../../render/AutoMovieEngineRenderTarget";
 import { buildingOwner } from "./buildingOwner";
 import type { IClaim } from "./IClaim";
+import { compareCodeUnits } from "../text-order/compareCodeUnits";
 
 /*
  * Claims for one built environment's buildings, spaces, and drawables.
@@ -34,7 +34,7 @@ export function environmentClaims(
   const boundaryOfElement: Map<string, string> = new Map<string, string>();
   for (const boundary of [...environment.boundaries].sort(
     (left: IAutoMovieBuiltBoundary, right: IAutoMovieBuiltBoundary): number =>
-      AutoMovieEngineRenderTarget.compareAutoMovieRenderIds(left.id, right.id),
+      compareCodeUnits(left.id, right.id),
   ))
     for (const element of boundary.elements)
       if (!boundaryOfElement.has(element))
@@ -42,7 +42,7 @@ export function environmentClaims(
   const openingOfElement: Map<string, string> = new Map<string, string>();
   for (const opening of [...environment.openings].sort(
     (left: IAutoMovieBuiltOpening, right: IAutoMovieBuiltOpening): number =>
-      AutoMovieEngineRenderTarget.compareAutoMovieRenderIds(left.id, right.id),
+      compareCodeUnits(left.id, right.id),
   ))
     if (opening.fill !== null && !openingOfElement.has(opening.fill))
       openingOfElement.set(opening.fill, opening.id);

@@ -1,12 +1,11 @@
 import { AutoMovieEngineFilmShading } from "@automovie/engine";
-import type {
-  IAutoMovieIrradianceProbe,
-  IAutoMovieIrradianceVolume,
-  IAutoMovieProjectIrradianceProbe,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { IAutoMovieIrradianceProbe, IAutoMovieIrradianceVolume, IAutoMovieProjectIrradianceProbe, IAutoMovieVector3 } from "@automovie/interface";
 import * as THREE from "three";
 import type { IBakeFilmProbesImplementationProps } from "./IBakeFilmProbesImplementationProps";
+import { FACE } from "./FACE";
+import { FACES } from "./FACES";
+import type { IFace } from "./IFace";
+import type { IBakeFilmProbesImplementationPrior } from "./IBakeFilmProbesImplementationPrior";
 
 /**
  * Bake a film's irradiance probes: for each grid point of `probes`, draw the
@@ -181,48 +180,4 @@ export function bakeFilmLightProbes(
     counts: grid.counts,
     probes: probesBaked,
   };
-}
-
-/**
- * Texels along each side of a probe's cube face.
- */
-const FACE: number = 32;
-
-/**
- * The six cube faces: view direction and up, a right-handed set covering every
- * direction once.
- */
-const FACES: readonly IFace[] = [
-  { forward: [1, 0, 0], up: [0, 1, 0] },
-  { forward: [-1, 0, 0], up: [0, 1, 0] },
-  { forward: [0, 1, 0], up: [0, 0, -1] },
-  { forward: [0, -1, 0], up: [0, 0, 1] },
-  { forward: [0, 0, 1], up: [0, 1, 0] },
-  { forward: [0, 0, -1], up: [0, 1, 0] },
-];
-
-/**
- * One cube face's view direction and up direction.
- */
-interface IFace {
-  /**
-   * World direction the face looks along.
-   */
-  forward: [number, number, number];
-
-  /**
-   * World direction of the face's up.
-   */
-  up: [number, number, number];
-}
-
-interface IBakeFilmProbesImplementationPrior {
-  target: THREE.WebGLRenderTarget | null;
-  clearColor: THREE.Color;
-  clearAlpha: number;
-  autoClear: boolean;
-  toneMapping: THREE.ToneMapping;
-  exposure: number;
-  background: THREE.Scene["background"];
-  override: THREE.Material | null;
 }

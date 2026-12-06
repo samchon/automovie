@@ -3,8 +3,8 @@ import type { IEquineEdgeEdge } from "./IEquineEdgeEdge";
 /**
  * The pitch to add to the trajectory's at a trajectory distance, degrees, positive
  * nose-down.
- * Parameter edges: The edges.
- * Returns: The reader of the root's trajectory distance, metres: the
+ * @param edges The edges.
+ * @returns The reader of the root's trajectory distance, metres: the
  * correction, zero away from every edge.
  */
 export function preparePitchEquineEdge(

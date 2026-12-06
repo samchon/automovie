@@ -13,7 +13,7 @@ export function humanTraceRatioTimes(
     ratios.length !== count ||
     ratios[0] !== 0 ||
     ratios[ratios.length - 1] !== 1 ||
-    ratios.some((ratio: number, i: number): boolean => i > 0 && !(ratio > ratios[i - 1]!))
+    ratios.some((ratio: number, i: number): boolean => i > 0 && ratio <= ratios[i - 1]!)
   )
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",

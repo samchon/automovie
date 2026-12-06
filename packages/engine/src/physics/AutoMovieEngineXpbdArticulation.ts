@@ -308,8 +308,11 @@ export namespace AutoMovieEngineXpbdArticulation {
    * floor gave cannot be taken back through the other supports.
    *
    * @param h The substep, seconds.
+   * @param input The bound, newtons; the substep, seconds; and the impulse the
+   *   contact passes gave the group, newton seconds.
    * @returns A reader of the force bound and prior impulse that returns the
    *   impulse left, newton seconds.
+   * @returns The impulse left, newton seconds.
    */
   export function prepareRoom(
     h: number,

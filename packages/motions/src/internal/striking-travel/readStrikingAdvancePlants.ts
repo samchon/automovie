@@ -10,7 +10,7 @@ import type {
 /** Read the lead and rear foot support windows on the authored phrase clock. */
 export function readStrikingAdvancePlants(
   lead: AutoMovieHumanSide,
-  clock: IAutoMovieMotionClock,
+  clock: Pick<IAutoMovieMotionClock, "time" | "end">,
   stay: boolean,
 ): IAutoMovieMotionHumanContactWindow[] {
   const leadFoot: BasePlantPart = lead === "left" ? "leftFoot" : "rightFoot";

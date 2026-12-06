@@ -9,25 +9,9 @@ import type {
 import type { IPlaybackBoundary } from "./IPlaybackBoundary";
 import type { IPlaybackClock } from "./IPlaybackClock";
 import type { PlaybackRead } from "./PlaybackRead";
+import { playbackBoundary } from "./playbackBoundary";
+import { playbackSecond } from "./playbackSecond";
 import { preparePlaybackClock } from "./preparePlaybackClock";
-
-function playbackBoundary(
-  inward: AutoMovieEngineMotionSampling.IPlaybackSecond,
-): IPlaybackBoundary {
-  return {
-    inward,
-    both: { ...inward, rate: undefined },
-    held: { ...inward, rate: 0 },
-  };
-}
-
-function playbackSecond(
-  time: number,
-  side: AutoMovieMotionSampleSide,
-  rate: number | undefined,
-): AutoMovieEngineMotionSampling.IPlaybackSecond {
-  return { time, side, rate };
-}
 
 /**
  * Prepare a playback clock before choosing an approach side.

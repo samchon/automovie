@@ -3,8 +3,8 @@ import {
   type IAutoMovieQuaternion,
 } from "@automovie/interface";
 
-import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
-import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
+import { rotateVector } from "../rotation/quaternion/rotateVector";
+import { subtract } from "../vectors/vector3/subtract";
 
 /**
  * A world point expressed in the frame at `origin` whose inverse orientation is
@@ -15,8 +15,8 @@ export function localPosition(
   origin: IAutoMovieVector3,
   inverseOrientation: IAutoMovieQuaternion,
 ): IAutoMovieVector3 {
-  return AutoMovieEngineQuaternion.rotateVector(
+  return rotateVector(
     inverseOrientation,
-    AutoMovieEngineVector3.subtract(point, origin),
+    subtract(point, origin),
   );
 }

@@ -1,14 +1,34 @@
-import type { AutoMovieViolationKind, IAutoMovieFluidDomain, IAutoMovieValidation } from "@automovie/interface";
+import type {
+  AutoMovieViolationKind,
+  IAutoMovieFluidDomain,
+  IAutoMovieValidation,
+  IAutoMovieWaterFeature,
+} from "@automovie/interface";
 
-import { basinEnvironment } from "../../../../test/src/support/motions/basinEnvironment";
-import { createFluidBindingPondDomain as pondDomain } from "../../../../test/src/support/engine/createFluidBindingPondDomain";
-import { createNotchedFluidBasinEnvironment as notchedEnvironment } from "../../../../test/src/support/engine/createNotchedFluidBasinEnvironment";
-import { createVolumeLessFluidBasinEnvironment as withoutCells } from "../../../../test/src/support/engine/createVolumeLessFluidBasinEnvironment";
-import { hasViolation } from "../../../../test/src/support/archetypes/hasViolation";
-import { waterFeature } from "../../../../test/src/support/motions/waterFeature";
-import { nclose } from "../../../../test/src/support/numeric/nclose";
-import { assert, describe, it } from "../../../../test/src/support/unit";
+import { basinEnvironment } from "../../../../tooling/test-runner/src/support/motions/basinEnvironment";
+import { createFluidBindingPondDomain as pondDomain } from "../../../../tooling/test-runner/src/support/engine/createFluidBindingPondDomain";
+import { createNotchedFluidBasinEnvironment as notchedEnvironment } from "../../../../tooling/test-runner/src/support/engine/createNotchedFluidBasinEnvironment";
+import { createVolumeLessFluidBasinEnvironment as withoutCells } from "../../../../tooling/test-runner/src/support/engine/createVolumeLessFluidBasinEnvironment";
+import { hasViolation } from "../../../../tooling/test-runner/src/support/archetypes/hasViolation";
+import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
+import { assert, describe, it } from "../../../../tooling/test-runner/src/support/unit";
 import { AutoMovieEngineFluid } from "./AutoMovieEngineFluid";
+
+// The atrium pond bound to the basin and coping identities, with shallow
+// overrides; supplied lists and nested values stay borrowed.
+function waterFeature(overrides: Partial<IAutoMovieWaterFeature> = {}): IAutoMovieWaterFeature {
+  return {
+    id: "atrium-pond",
+    environment: "atrium",
+    space: "atrium-basin",
+    domain: "basin",
+    kind: "pond",
+    mode: "simulated",
+    boundaries: ["coping"],
+    material: null,
+    ...overrides,
+  };
+}
 
 /** Validate the default feature against one domain in an environment. */
 function bind(domain: IAutoMovieFluidDomain, environment = basinEnvironment()): IAutoMovieValidation {

@@ -1,7 +1,7 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 
-import { archetypeExtent } from "../../../../../test/src/support/archetypes/archetypeExtent";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { archetypeExtent } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeExtent";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { createZipperPouchArchetype } from "./createZipperPouchArchetype";
 
 describe("createZipperPouchArchetype", (): void => {
@@ -47,7 +47,7 @@ describe("createZipperPouchArchetype", (): void => {
     for (const [id, face, normal] of [
       ["thumb", tab.high, 1],
       ["index", tab.low, -1],
-    ] as const) {
+    ] satisfies ["thumb" | "index", number, number][]) {
       const contact = pouch.affordance(id);
       assert.equal(contact.rides, "zipper");
       assert.ok(Math.abs(contact.frame.translation.y - face) <= 1e-12);

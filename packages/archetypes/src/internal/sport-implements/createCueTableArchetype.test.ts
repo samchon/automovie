@@ -1,6 +1,6 @@
-import { archetypeBandSweep } from "../../../../../test/src/support/archetypes/archetypeBandSweep";
-import { archetypeExtent } from "../../../../../test/src/support/archetypes/archetypeExtent";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { archetypeBandSweep } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeBandSweep";
+import { archetypeExtent } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeExtent";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { createCueTableArchetype } from "./createCueTableArchetype";
 
 const INCH: number = 0.0254;
@@ -91,7 +91,7 @@ describe("createCueTableArchetype", (): void => {
       rightPocket: [-w, 0],
       footLeftPocket: [w - c, l - c],
       footRightPocket: [-(w - c), l - c],
-    } as const;
+    } satisfies Record<string, [number, number]>;
     for (const [id, [x, z]] of Object.entries(expected) as [keyof typeof expected, readonly [number, number]][]) {
       const at = table.affordance(id).frame.translation;
       near(at.x, x, `${id} x`);
@@ -112,7 +112,7 @@ describe("createCueTableArchetype", (): void => {
       ["rightRail", "rail-right"],
       ["headRail", "rail-head"],
       ["footRail", "rail-foot"],
-    ] as const) {
+    ] satisfies ["leftRail" | "rightRail" | "headRail" | "footRail", string][]) {
       const affordance = table.affordance(ledge);
       assert.equal(affordance.kind, "ledge");
       near(affordance.frame.translation.y, nose, `${ledge} at the nose`);

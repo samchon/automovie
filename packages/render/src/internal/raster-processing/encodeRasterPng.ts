@@ -1,11 +1,12 @@
 import type { IAutoMovieRasterImage } from "@automovie/interface";
-import { crcPngChunk } from "./crcPngChunk";
+import type { IEncodeRasterPngOptions } from "./IEncodeRasterPngOptions";
 import { SIGNATURE } from "./SIGNATURE";
+import { writePngChunk } from "./writePngChunk";
 
 /** Encode a picture as RGB PNG, or straight-alpha RGBA when requested. */
 export async function encodeRasterPng(
   raster: IAutoMovieRasterImage,
-  options?: IEncodeRasterPngImplementationOptions,
+  options?: IEncodeRasterPngOptions,
 ): Promise<Uint8Array> {
   /**
    * Encode a picture, such as a drawn still, a contact sheet or a difference
@@ -64,9 +65,9 @@ export async function encodeRasterPng(
   header.set([8, channels === 4 ? 6 : 2, 0, 0, 0], 8);
   const parts: Uint8Array[] = [
     Uint8Array.from(SIGNATURE),
-    chunk("IHDR", header),
-    chunk("IDAT", compressed),
-    chunk("IEND", new Uint8Array(0)),
+    writePngChunk("IHDR", header),
+    writePngChunk("IDAT", compressed),
+    writePngChunk("IEND", new Uint8Array(0)),
   ];
   const file: Uint8Array = new Uint8Array(
     parts.reduce(
@@ -80,29 +81,4 @@ export async function encodeRasterPng(
     offset += part.length;
   }
   return file;
-}
-
-/**
- * One PNG chunk: length, type, data and CRC-32 of type and data.
- */
-function chunk(type: string, data: Uint8Array): Uint8Array {
-  const out: Uint8Array = new Uint8Array(12 + data.length);
-  const view: DataView = new DataView(out.buffer);
-  view.setUint32(0, data.length);
-  for (let index: number = 0; index < 4; index++)
-    out[4 + index] = type.charCodeAt(index);
-  out.set(data, 8);
-  view.setUint32(
-    8 + data.length,
-    crcPngChunk(out.subarray(4, 8 + data.length)),
-  );
-  return out;
-}
-
-interface IEncodeRasterPngImplementationOptions {
-  /**
-   * Keep the raster's straight alpha as an RGBA PNG; absent or false writes
-   * RGB.
-   */
-  alpha?: boolean;
 }

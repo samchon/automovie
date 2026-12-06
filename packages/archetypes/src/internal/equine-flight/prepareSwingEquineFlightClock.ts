@@ -4,6 +4,7 @@ import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetype
 import type { AutoMovieArchetypeQuadrupedFooting } from "../../animals/AutoMovieArchetypeQuadrupedFooting";
 
 import type { IEquineFlightClockAim } from "./IEquineFlightClockAim";
+import { floorEquineFlightClock } from "./floorEquineFlightClock";
 
 /**
  * Prepare a swing carried by the flying body. Keep its exact release and
@@ -17,8 +18,10 @@ export function prepareSwingEquineFlightClock(
 ): (current: AutoMovieArchetypeTrajectory.IState, along: number) => IEquineFlightClockAim {
   const opening: IEquineFlightClockAim = aim(lifted, 0);
   const closing: IEquineFlightClockAim = aim(landed, 1);
-  const from: AutoMovieArchetypeQuadrupedFooting.ISurface = floor(opening);
-  const to: AutoMovieArchetypeQuadrupedFooting.ISurface = floor(closing);
+  const from: AutoMovieArchetypeQuadrupedFooting.ISurface =
+    floorEquineFlightClock(opening);
+  const to: AutoMovieArchetypeQuadrupedFooting.ISurface =
+    floorEquineFlightClock(closing);
   const carriedAt: (along: number) => IAutoMovieVector3 =
     AutoMovieEngineVector3.prepareLerp(from.point, to.point);
   const groundAt: (along: number) => IAutoMovieVector3 =
@@ -88,16 +91,4 @@ export function prepareSwingEquineFlightClock(
       surface: { point: contact, normal },
     };
   };
-}
-
-/**
- * A goal's support plane: its own, else the model floor under it.
- */
-function floor(end: IEquineFlightClockAim): AutoMovieArchetypeQuadrupedFooting.ISurface {
-  return (
-    end.surface ?? {
-      point: { x: end.x ?? 0, y: 0, z: end.z },
-      normal: { x: 0, y: 1, z: 0 },
-    }
-  );
 }

@@ -38,6 +38,12 @@ export namespace AutoMovieEngineDesignLineage {
    * A missing variant or different base revisions throw. A null side retains
    * the base value. Differences sort by subject and aspect in code-unit order.
    * Unchanged subject IDs also sort by code unit.
+   *
+   * @param lineage A lineage `validateDesignLineage` accepts.
+   * @param left Id of the variant reported on the `left` side.
+   * @param right Id of the variant reported on the `right` side.
+   * @returns The shared revision, both ids, the untouched subjects, and every
+   *   differing (subject, aspect) pair.
    */
   export function compareDesignVariants(
     lineage: IAutoMovieDesignLineage,
@@ -52,6 +58,9 @@ export namespace AutoMovieEngineDesignLineage {
    *
    * The first candidate with the selected ID wins. An unset or missing
    * selection returns `null` .
+   *
+   * @param frame Source frame whose settled scale is read.
+   * @returns Metres per source unit, or null when the scale is unsettled.
    */
   export function designFrameScale(
     frame: IAutoMovieDesignSourceFrame,
@@ -66,6 +75,11 @@ export namespace AutoMovieEngineDesignLineage {
    * for stages. A completed sibling phase remains in the film while a phase
    * snapshot sees only prerequisites. Invalid lineages or absent selected
    * graphs throw.
+   *
+   * @param lineage Lineage whose phases and lifecycles are read.
+   * @param graphs Graph names whose subjects are drawn parts, such as
+   *   `element`.
+   * @returns The build-up `AutoMovieEngineBuildup.resolve` answers per stage.
    */
   export function designLineageBuildup(
     lineage: IAutoMovieDesignLineage,
@@ -80,6 +94,12 @@ export namespace AutoMovieEngineDesignLineage {
    * Null on either side retains the base value. Differences sort by subject
    * and aspect in code-unit order. An invalid lineage, missing variant or
    * different base revisions throw.
+   *
+   * @param lineage Lineage holding both alternatives.
+   * @param left Id of the variant reported on the `left` side.
+   * @param right Id of the variant reported on the `right` side.
+   * @returns The shared revision, both ids, the untouched subjects, and every
+   *   differing (subject, aspect) pair.
    */
   export function designLineageCompare(
     lineage: IAutoMovieDesignLineage,
@@ -94,6 +114,10 @@ export namespace AutoMovieEngineDesignLineage {
    *
    * Order pairs and their sides by option ID. Validate the lineage once. A
    * missing decision, invalid lineage or different base revisions throw.
+   *
+   * @param lineage Lineage declaring the decision.
+   * @param decision Id of the decision whose options are compared.
+   * @returns One comparison per unordered option pair, k(k-1)/2 for k options.
    */
   export function designLineageDecisionComparisons(
     lineage: IAutoMovieDesignLineage,
@@ -108,6 +132,10 @@ export namespace AutoMovieEngineDesignLineage {
    * Serialize length-prefixed fields in code-unit order. Asset citations are
    * represented by their valid inputs and recorded digests, independent of
    * citation order. Invalid lineages throw.
+   *
+   * @param lineage Lineage to digest.
+   * @returns A `sha256:` digest of the canonical serialization; an invalid
+   *   lineage throws an `Error` instead.
    */
   export function designLineageDigest(lineage: IAutoMovieDesignLineage): string {
     return designLineageDigestOwner(lineage);
@@ -119,6 +147,11 @@ export namespace AutoMovieEngineDesignLineage {
    * A changed artifact is invalidated itself. Return deduplicated, sorted
    * changed, invalidated and untouched IDs. Invalid lineages or unknown
    * changed IDs throw.
+   *
+   * @param lineage Lineage whose `derived` inputs define the edges.
+   * @param changed Subject or derived-artifact ids that changed.
+   * @returns The changed ids, the derived artifacts they reach, and every other
+   *   derived artifact.
    */
   export function designLineageImpact(
     lineage: IAutoMovieDesignLineage,
@@ -132,6 +165,9 @@ export namespace AutoMovieEngineDesignLineage {
    *
    * Use code-unit order for ties. Invalid, cyclic, or unresolved phase plans
    * throw.
+   *
+   * @param lineage Lineage whose phases are ordered.
+   * @returns Every phase id, prerequisites first, ties broken by lowest id.
    */
   export function designLineagePhaseOrder(
     lineage: IAutoMovieDesignLineage,
@@ -145,6 +181,10 @@ export namespace AutoMovieEngineDesignLineage {
    * A phase sees itself and its transitive prerequisites. A null phase sees
    * the completed work. Sort by subject ID. Invalid lineages or unknown phases
    * throw.
+   *
+   * @param lineage Lineage whose lifecycles are read.
+   * @param phase Construction phase id, or null for the completed work.
+   * @returns The phase and one state per lifecycle.
    */
   export function designLineagePhaseSnapshot(
     lineage: IAutoMovieDesignLineage,
@@ -159,6 +199,11 @@ export namespace AutoMovieEngineDesignLineage {
    * Match by stable ID and retain record identity. A null phase means the
    * completed work, with the same admission as
    * {@link designLineagePhaseSnapshot} .
+   *
+   * @param lineage Lineage whose lifecycles decide presence.
+   * @param phase Construction phase id, or null for the completed work.
+   * @param records Records matched to lineage subjects by `id`.
+   * @returns A new array of the same record objects, filtered.
    */
   export function designLineageProject<T extends { id: string }>(
     lineage: IAutoMovieDesignLineage,
@@ -174,7 +219,12 @@ export namespace AutoMovieEngineDesignLineage {
     id: string;
   }
 
-  /** Encode fields as UTF-16 length-prefixed values separated by `|`. */
+  /**
+   * Encode fields as UTF-16 length-prefixed values separated by `|`.
+   *
+   * @param fields The fields of one record, in their canonical order.
+   * @returns The length-prefixed line.
+   */
   export function designLineageRecord(...fields: readonly string[]): string {
     return designLineageRecordOwner(...fields);
   }
@@ -185,6 +235,11 @@ export namespace AutoMovieEngineDesignLineage {
    * A null variant selects the unchanged head. A null phase selects the
    * completed work. The digest uses subject records and their recorded
    * digests. Invalid or undeclared inputs throw.
+   *
+   * @param lineage Lineage the view is taken from.
+   * @param view Variant id or null for the head, and phase id or null for the
+   *   completed work.
+   * @returns The view's `sha256:` digest.
    */
   export function designLineageViewDigest(
     lineage: IAutoMovieDesignLineage,
@@ -199,6 +254,10 @@ export namespace AutoMovieEngineDesignLineage {
    * Normalize frame axes without removing skew and apply the optional
    * placement. Unsettled scale throws. Use admitted axes; finite inputs can
    * still overflow.
+   *
+   * @param frame Frame the point was read in.
+   * @param point Source-space point in the frame's own units.
+   * @returns World position in metres.
    */
   export function designReferenceWorldPoint(
     frame: IAutoMovieDesignSourceFrame,
@@ -217,6 +276,10 @@ export namespace AutoMovieEngineDesignLineage {
    *
    * The floor defaults to `1` . An invalid reference or floor outside `[0, 1]`
    * throws.
+   *
+   * @param props.reference Observed reference whose candidates are judged.
+   * @param props.minimumConfidence Inclusive confidence floor, default `1`.
+   * @returns The promoted, withheld and skipped readings.
    */
   export function promoteDesignObservations(
     props: IAutoMoviePromoteDesignObservations.IProps,
@@ -228,6 +291,10 @@ export namespace AutoMovieEngineDesignLineage {
    * Read the first declared variant with the given ID.
    *
    * Returns the owned record. A missing variant throws.
+   *
+   * @param lineage Lineage holding the variant.
+   * @param variant Id of the variant to resolve.
+   * @returns The lineage's own variant record, not a copy.
    */
   export function requireDesignVariant(
     lineage: IAutoMovieDesignLineage,
@@ -236,7 +303,11 @@ export namespace AutoMovieEngineDesignLineage {
     return requireDesignVariantOwner(lineage, variant);
   }
 
-  /** Throw with the first violation when a lineage fails validation. */
+  /**
+   * Throw with the first violation when a lineage fails validation.
+   *
+   * @param lineage Lineage record to check.
+   */
   export function requireValidDesignLineage(
     lineage: IAutoMovieDesignLineage,
   ): void {

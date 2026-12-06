@@ -24,6 +24,9 @@ export namespace AutoMovieCliCandidate {
    * Store record changes at `docs/acceptance/<output>.candidate.json`. Return
    * the record path and outcome, or grouped rates, as JSON. Invalid
    * transitions or artifacts reject the command.
+   *
+   * @param props The production directory, command tokens and default time.
+   * @returns The JSON text for the caller to display.
    */
   export async function run(
     props: AutoMovieCliCandidate.IRunProps,

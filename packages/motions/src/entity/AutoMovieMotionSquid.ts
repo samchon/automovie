@@ -23,6 +23,8 @@ export namespace AutoMovieMotionSquid {
    * `contract<k>`, `refill<k>` and `coast<k>` from index zero.
    * Oblique steering and escape jets require separate motion.
    *
+   * @param props Mantle and funnel dimensions, timing, water and world placement.
+   * @returns The prepared swim or the jet kernel's refusal and correction.
    * @mechanics delegated
    * @see {@link AutoMovieEngineMotionJet.prepare} for admission and the pulse model.
    * @see {@link https://doi.org/10.1093/icb/icad086 | York et al., mantle contraction and jet direction}

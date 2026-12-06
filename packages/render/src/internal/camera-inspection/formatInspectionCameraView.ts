@@ -1,6 +1,6 @@
 import type { IAutoMovieInspectionCamera } from "@automovie/interface";
-
-import { AutoMovieRenderInspectionRequest } from "../../scene/AutoMovieRenderInspectionRequest";
+import { formatInspectionView } from "../inspection-identity/formatInspectionView";
+import { SAME } from "./SAME";
 
 /**
  * Write the view text that draws a resolved camera again: a fixed view at its
@@ -47,7 +47,7 @@ export function formatInspectionCameraView(
       (value: number, axis: number): boolean =>
         Math.abs(value / size - recorded[axis]! / norm) <= SAME,
     );
-  return AutoMovieRenderInspectionRequest.formatView({
+  return formatInspectionView({
     type: "fixed",
     position: { ...camera.position },
     target: { ...camera.target },
@@ -56,9 +56,3 @@ export function formatInspectionCameraView(
     up: same ? null : { ...camera.up },
   });
 }
-
-/**
- * Tolerance on unit vectors below which two up directions are one, or a line of
- * sight counts as vertical.
- */
-const SAME: number = 1e-9;

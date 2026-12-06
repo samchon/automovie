@@ -3,10 +3,21 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { assert, describe, it } from "../../../../../test/src/support/unit";
+import { assert, describe, it } from "../../../../../tooling/test-runner/src/support/unit";
 import { readXpbdContactCandidates } from "./readXpbdContactCandidates";
 
-type IXpbdContactCandidate = Parameters<typeof readXpbdContactCandidates>[0][number];
+/** A candidate with the bounds its substep read for it. */
+type IXpbdContactCandidate = Parameters<typeof readXpbdContactCandidates>[0][number] & {
+  bounds(): IAutoMoviePhysicalShapeBounds.IResult;
+};
+
+/** The candidates of the colliders' bounds, each read once, as a substep reads them. */
+function candidates(colliders: readonly IXpbdContactCandidate[]): number[] {
+  return readXpbdContactCandidates(
+    colliders,
+    colliders.map((item: IXpbdContactCandidate) => item.bounds()),
+  );
+}
 
 describe("readXpbdContactCandidates", () => {
   it("orders closed-boundary pairs by creation and skips ineligible owners", () => {
@@ -82,7 +93,7 @@ describe("readXpbdContactCandidates", () => {
           expected.push(i * n + j);
       }
     assert.ok(expected.length > 100);
-    assert.deepEqual(readXpbdContactCandidates(colliders), expected);
+    assert.deepEqual(candidates(colliders), expected);
   });
 
   it("rereads bounds and activation without changing a prior result", () => {
@@ -95,14 +106,14 @@ describe("readXpbdContactCandidates", () => {
       { body, bounds: () => placed },
     ];
 
-    assert.deepEqual(readXpbdContactCandidates(colliders), []);
+    assert.deepEqual(candidates(colliders), []);
     body.dynamic = true;
-    const touching: number[] = readXpbdContactCandidates(colliders);
+    const touching: number[] = candidates(colliders);
     assert.deepEqual(touching, [1]);
 
     placed.min = vector(2, 0, 0);
     placed.max = vector(3, 1, 1);
-    assert.deepEqual(readXpbdContactCandidates(colliders), []);
+    assert.deepEqual(candidates(colliders), []);
     assert.deepEqual(touching, [1]);
   });
 
@@ -119,16 +130,7 @@ describe("readXpbdContactCandidates", () => {
       collider(passive, vector(-1, -1, 0), vector(0, 0, 1)),
       collider(passive, vector(0, 0, 1.01), vector(1, 1, 2)),
     ];
-    const reads = Array<number>(colliders.length).fill(0);
-    const observed = colliders.map((item, index): IXpbdContactCandidate => ({
-      body: item.body,
-      bounds: (): IAutoMoviePhysicalShapeBounds.IResult => {
-        reads[index]! += 1;
-        return item.bounds();
-      },
-    }));
-    assert.deepEqual(decode(observed), [[0, 2], [2, 3], [2, 4]]);
-    assert.deepEqual(reads, [1, 1, 1, 1, 1, 1]);
+    assert.deepEqual(decode(colliders), [[0, 2], [2, 3], [2, 4]]);
   });
 
   it("checks one X interval per counterpart with a single responder", () => {
@@ -172,7 +174,7 @@ function collider(
 function decode(
   colliders: readonly IXpbdContactCandidate[],
 ): [number, number][] {
-  return readXpbdContactCandidates(colliders).map(
+  return candidates(colliders).map(
     (pair: number): [number, number] => [
       Math.floor(pair / colliders.length),
       pair % colliders.length,

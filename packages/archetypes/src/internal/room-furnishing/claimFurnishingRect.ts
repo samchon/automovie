@@ -7,6 +7,7 @@ import { planFurnishingRect } from "./planFurnishingRect";
 import type { IFurnishingRectOrigin } from "./IFurnishingRectOrigin";
 import { withinFurnishingRect } from "./withinFurnishingRect";
 import { FURNISHING_RECT_EPSILON } from "./FURNISHING_RECT_EPSILON";
+import { furnishingRectRange } from "./furnishingRectRange";
 import { obstructionFurnishingRect } from "./obstructionFurnishingRect";
 import { nearestClearFurnishingRect } from "./nearestClearFurnishingRect";
 
@@ -21,12 +22,15 @@ import { nearestClearFurnishingRect } from "./nearestClearFurnishingRect";
  * gives both ranges. A box entering a blocked rectangle names that rectangle,
  * and its fix gives the nearest clear origin at the same heading, or says
  * that the room has none.
- * Parameter id: Occurrence id the refusal names as its archetype.
- * Parameter label: The blocked-rectangle label the accepted box takes.
- * Parameter axis: The override or generated role the refusal names.
- * Parameter placed: The placement to accept.
- * Parameter room: The useful room.
- * Parameter blocked: Rectangles already blocked, extended on acceptance.
+ *
+ * @param id Occurrence id the refusal names as its archetype.
+ * @param label The blocked-rectangle label the accepted box takes.
+ * @param axis The override or generated role the refusal names.
+ * @param placed The placement to accept.
+ * @param room The useful room.
+ * @param blocked Rectangles already blocked, extended on acceptance.
+ * @throws {AutoMovieArchetypeRefusal} When the box leaves the room or enters a
+ *   blocked rectangle.
  */
 export function claimFurnishingRect(
   id: string,
@@ -39,22 +43,27 @@ export function claimFurnishingRect(
   const local: IFurnishingRectRect = projectFurnishingRect(planFurnishingRect(placed.bounds), placed.rotation);
   const value: IFurnishingRectOrigin = { x: placed.x, z: placed.z };
   if (!withinFurnishingRect(placed.rect, room)) {
-    const xs: IRange = range(room.minX - local.minX, room.maxX - local.maxX);
-    const zs: IRange = range(room.minZ - local.minZ, room.maxZ - local.maxZ);
+    const xMinimum: number = room.minX - local.minX;
+    const xMaximum: number = room.maxX - local.maxX;
+    const zMinimum: number = room.minZ - local.minZ;
+    const zMaximum: number = room.maxZ - local.maxZ;
     const offX: boolean =
       placed.rect.minX < room.minX - FURNISHING_RECT_EPSILON ||
       placed.rect.maxX > room.maxX + FURNISHING_RECT_EPSILON;
-    const fits: boolean =
-      xs.maximum! >= xs.minimum! && zs.maximum! >= zs.minimum!;
+    const fits: boolean = xMaximum >= xMinimum && zMaximum >= zMinimum;
     throw new AutoMovieArchetypeRefusal({
       kind: "site",
       archetype: id,
       axis: `${axis}.${offX ? "x" : "z"}`,
       value,
-      feasible: fits ? (offX ? xs : zs) : null,
+      feasible: fits
+        ? offX
+          ? furnishingRectRange(xMinimum, xMaximum)
+          : furnishingRectRange(zMinimum, zMaximum)
+        : null,
       reason: "the box is outside the usable room",
       fix: fits
-        ? `place its origin with x from ${xs.minimum} to ${xs.maximum} and z from ${zs.minimum} to ${zs.maximum} at this heading`
+        ? `place its origin with x from ${xMinimum} to ${xMaximum} and z from ${zMinimum} to ${zMaximum} at this heading`
         : "turn it or enlarge the room, because its box is wider than the room at this heading",
     });
   }
@@ -74,16 +83,4 @@ export function claimFurnishingRect(
     });
   }
   blocked.set(label, placed.rect);
-}
-
-/**
- * A metre range for a refusal's `feasible` field.
- */
-type IRange = AutoMovieArchetypeRefusal.IRange;
-
-/**
- * The inclusive metre range from `minimum` to `maximum`.
- */
-function range(minimum: number, maximum: number): IRange {
-  return { kind: "range", minimum, maximum, unit: "m" };
 }

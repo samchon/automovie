@@ -1,7 +1,5 @@
-import {
-  prepareHumanColliderDistanceShape,
-} from "./prepareHumanColliderDistanceShape";
+import type { prepareHumanColliderDistanceShape } from "./prepareHumanColliderDistanceShape";
 
-type IShapes = readonly ReturnType<typeof prepareHumanColliderDistanceShape>[];
-
-export type { IShapes as IHumanColliderDistanceShapes };
+export type IHumanColliderDistanceShapes = readonly ReturnType<
+  typeof prepareHumanColliderDistanceShape
+>[];

@@ -1,14 +1,9 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type {
-  AutoMovieHumanSide,
-  IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanFoot,
-  IAutoMovieVector3,
-} from "@automovie/interface";
-
-import { humanFootPitch } from "./humanFootPitch";
+import type { AutoMovieHumanSide, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanFoot, IAutoMovieVector3 } from "@automovie/interface";
 import { prepareHumanFootPoint } from "../dance-choreography/prepareHumanFootPoint";
 import { HUMAN_TOES_ON_FLOOR_TOUCH } from "../touch-placement/HUMAN_TOES_ON_FLOOR_TOUCH";
+import { down } from "./down";
+import { humanFootPitch } from "./humanFootPitch";
 
 /**
  * How far a foot risen on its ball bends its toes back: by the heel's lift
@@ -52,11 +47,4 @@ export function prepareHumanToesOnFloorBend(
       down(ball.y - toe.y, length) - down(ball.y - floor, length),
     );
   };
-}
-
-/**
- * The angle below the level, degrees, at which a length drops by a height.
- */
-function down(drop: number, length: number): number {
-  return (Math.asin(Math.max(-1, Math.min(1, drop / length))) * 180) / Math.PI;
 }

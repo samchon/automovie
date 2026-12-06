@@ -1,20 +1,6 @@
-import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRomTolerance,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
-import type {
-  AutoMovieHumanoidBone,
-  IAutoMovieHumanLimbGoal,
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanReach,
-  IAutoMovieQuaternion,
-  IAutoMovieResolvedBone,
-  IAutoMovieRigidTransform,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import { AutoMovieEngineBoneIndex, AutoMovieEngineQuaternion, AutoMovieEngineRomTolerance, AutoMovieEngineVector3 } from "@automovie/engine";
+import type { AutoMovieHumanoidBone, IAutoMovieHumanLimbGoal, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanReach, IAutoMovieQuaternion, IAutoMovieResolvedBone, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
+
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import type { IHumanGripChoiceChosen } from "../../internal/grasp/IHumanGripChoiceChosen";
@@ -25,6 +11,12 @@ import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHum
 import type { IHumanTravelLeafHoldsProps } from "./IHumanTravelLeafHoldsProps";
 import { HUMAN_TRAVEL_LEAF_HOLDS_HOLD } from "./HUMAN_TRAVEL_LEAF_HOLDS_HOLD";
 import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
+import type { IHumanTravelLeafHoldsLostFit as IFit } from "./IHumanTravelLeafHoldsLostFit";
+import type { IHumanTravelLeafHoldsLostFittedKnot as IFittedKnot } from "./IHumanTravelLeafHoldsLostFittedKnot";
+import type { IHumanTravelLeafHoldsLostMiss as IMiss } from "./IHumanTravelLeafHoldsLostMiss";
+import type { IHumanTravelLeafHoldsLostPeak as IPeak } from "./IHumanTravelLeafHoldsLostPeak";
+import { humanTravelLeafHoldsLostShoulder as prepareShoulder } from "./humanTravelLeafHoldsLostShoulder";
+import { humanTravelLeafHoldsLostAngle as angle } from "./humanTravelLeafHoldsLostAngle";
 
 /**
  * A second at which standing loses the handle, the earliest knot or refined
@@ -222,65 +214,4 @@ export function humanTravelLeafHoldsLost(
     if (found !== undefined) return found;
   }
   return undefined;
-}
-
-/**
- * The arm's fit to the bound grasp at a second: its goal, its hand and the
- * site's rotation.
- */
-interface IFit {
-  goal: IAutoMovieHumanLimbGoal;
-  bone: IAutoMovieResolvedBone;
-  turn: IAutoMovieQuaternion;
-}
-
-/** A fitted endpoint reused by both neighbouring intervals. */
-interface IFittedKnot extends IMiss {
-  time: number;
-}
-
-/**
- * A fit's miss, metres at the hand's far end, and whether it loses the handle.
- */
-interface IMiss {
-  error: number;
-  lost: boolean;
-}
-
-/**
- * A reading's greatest value so far and its second.
- */
-interface IPeak {
-  time: number;
-  value: number;
-}
-
-/**
- * The shoulder joint of a side on a posture, world metres.
- */
-function prepareShoulder(
-  body: IAutoMovieMotionHumanActionContext["body"],
-  left: boolean,
-): (posture: IAutoMovieMotionHumanPosture) => IAutoMovieVector3 {
-  const bone: AutoMovieHumanoidBone = left ? "leftUpperArm" : "rightUpperArm";
-  const index: number = left
-    ? AutoMovieEngineBoneIndex.leftUpperArm
-    : AutoMovieEngineBoneIndex.rightUpperArm;
-  const resolve: ReturnType<typeof prepareResolveHumanPosture> =
-    prepareResolveHumanPosture(body, [bone]);
-  const bonesOf: ReturnType<typeof preparePoseBones> = preparePoseBones(body, [
-    bone,
-  ]);
-  return (posture) => bonesOf(resolve(posture).pose)[index]!.worldPosition;
-}
-
-/**
- * The angle between two rotations, degrees.
- */
-function angle(a: IAutoMovieQuaternion, b: IAutoMovieQuaternion): number {
-  const dot: number = Math.min(
-    1,
-    Math.abs(a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w),
-  );
-  return (2 * Math.acos(dot) * 180) / Math.PI;
 }

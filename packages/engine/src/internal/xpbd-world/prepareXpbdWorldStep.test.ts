@@ -1,6 +1,6 @@
 import type { IAutoMoviePhysicalShape, IAutoMovieVector3 } from "@automovie/interface";
 
-import { assert, describe, it } from "../../../../../test/src/support/unit";
+import { assert, describe, it } from "../../../../../tooling/test-runner/src/support/unit";
 import type { AutoMovieEngineXpbdBody } from "../../physics/AutoMovieEngineXpbdBody";
 import type { AutoMovieEngineXpbdCollider } from "../../physics/AutoMovieEngineXpbdCollider";
 import type { AutoMovieEngineXpbdWorld } from "../../physics/AutoMovieEngineXpbdWorld";
@@ -25,7 +25,7 @@ function sphere(radius: number): IAutoMoviePhysicalShape {
 }
 
 interface IBound {
-  readonly step: (predicted?: () => void) => void;
+  readonly step: ReturnType<typeof prepareXpbdWorldStep>;
   readonly contacts: () => readonly AutoMovieEngineXpbdWorld.IContact[];
 }
 
@@ -173,5 +173,44 @@ describe("prepareXpbdWorldStep", () => {
       separated[0]!.body.freezeInverseInertia();
     });
     assert.deepEqual([offered, contacts()], [[], []]);
+  });
+
+  it("reads each collider's bounds once a substep for prediction and detection, and again only for a body the prediction wakes", () => {
+    // Balls of 0.25 m without gravity: one awake at x = 0, one resting at
+    // x = 2, one awake far off at x = 5.
+    const world: IScene = scene(ORIGIN, 1 / 60);
+    const reads: number[] = [];
+    const ball = (dynamic: boolean, x: number): AutoMovieEngineXpbdCollider => {
+      const body = world.body(dynamic, { x, y: 0, z: 0 });
+      body.setMass(1, ORIGIN, { x: 1, y: 1, z: 1 }, IDENTITY);
+      const collider = world.collider(body, sphere(0.25), 0, false);
+      const place: number = reads.push(0) - 1;
+      const own = collider.bounds.bind(collider);
+      collider.bounds = () => (++reads[place]!, own());
+      return collider;
+    };
+    const moving = ball(true, 0);
+    const resting = ball(false, 2);
+    ball(true, 5);
+    const { step, contacts } = bind(world, () => true, 16);
+
+    step();
+    assert.deepEqual(reads, [1, 1, 1], "a substep without prediction reader");
+    reads.fill(0);
+    let table: readonly number[] = [];
+    step((boxes) => {
+      table = boxes.map(({ max }) => max.x);
+      // The settled body wakes at a held pose 0.4 m from the moving ball.
+      resting.body.place({ x: 0.4, y: 0, z: 0 }, IDENTITY);
+      resting.body.setDynamic(true);
+      resting.body.freezeInverseInertia();
+    });
+    assert.deepEqual(reads, [1, 2, 1], "one read each, and the woken body's again");
+    assert.deepEqual(table, [0.25, 2.25, 5.25]);
+    // Detection read the woken pose: the balls overlap by 0.1 m.
+    const [contact] = contacts();
+    assert.equal(contacts().length, 1);
+    assert.deepEqual([contact!.a, contact!.b], [moving, resting]);
+    assert.ok(Math.abs(contact!.detected + 0.1) < 1e-12);
   });
 });

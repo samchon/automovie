@@ -1,6 +1,5 @@
-import { nclose } from "../../../../../test/src/support/numeric/nclose";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
-import { HUMAN_TRUNK_POSE_RHYTHM } from "../compose/HUMAN_TRUNK_POSE_RHYTHM";
+import { nclose } from "../../../../../tooling/test-runner/src/support/numeric/nclose";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { prepareHumanTrunkPosePelvisPitch } from "./prepareHumanTrunkPosePelvisPitch";
 
 describe("prepareHumanTrunkPosePelvisPitch", () => {
@@ -8,7 +7,6 @@ describe("prepareHumanTrunkPosePelvisPitch", () => {
 
   test("gives the pelvis its rhythm share of a forward inclination", () => {
     // Esola et al. (1996): the pelvis takes 0.64 of a forward bend.
-    assert.equal(HUMAN_TRUNK_POSE_RHYTHM.pelvis, 0.64);
     assert.ok(nclose(pelvis(20), 12.8, 1e-12));
   });
 

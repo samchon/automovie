@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { createStageJacketArchetype } from "./createStageJacketArchetype";
 
 type Jacket = ReturnType<typeof createStageJacketArchetype>;
@@ -30,7 +30,7 @@ test("hangs the body panels from the sleeves' depth to the hem", (): void => {
 test("leaves each sleeve a clear sleeve width between its walls, ending at its exit", (): void => {
   const jacket: Jacket = createStageJacketArchetype({}, 3);
   const { sleeveLength, sleeveWidth } = figures(jacket);
-  for (const side of ["left", "right"] as const) {
+  for (const side of ["left", "right"] satisfies ("left" | "right")[]) {
     const inner = box(jacket, `${side}-sleeve-inner`);
     const outer = box(jacket, `${side}-sleeve-outer`);
     assert.ok(Math.abs(Math.abs(outer.at.x - inner.at.x) - inner.size.width - sleeveWidth) <= 1e-15, side);

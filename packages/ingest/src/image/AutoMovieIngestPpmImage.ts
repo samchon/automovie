@@ -13,6 +13,10 @@ export namespace AutoMovieIngestPpmImage {
    * Copies samples under the supplied transfer convention. The raster follows
    * one whitespace byte after maxval and takes exactly three bytes per pixel.
    *
+   * @param bytes Complete image bytes, borrowed for the decode.
+   * @param options Transfer convention and size limits.
+   * @returns Width and height in pixels, owned RGB bytes and the transfer
+   *   label.
    * @throws On an unsupported header, invalid budget, or a raster length mismatch.
    */
   export function decode(

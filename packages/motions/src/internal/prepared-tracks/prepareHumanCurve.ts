@@ -5,6 +5,8 @@ import { type IHumanKeyTrack } from "./IHumanKeyTrack";
 import { polynomialThroughReads } from "./polynomialThroughReads";
 import { prepareHumanKeyReader } from "./prepareHumanKeyReader";
 import { prepareRelateHumanRotation } from "../action-preparation/prepareRelateHumanRotation";
+import type { IKey } from "./prepare-human-curve/IKey";
+import type { ISegment } from "./prepare-human-curve/ISegment";
 
 /**
  * Prepare one channel's stop, pass and velocity keys as polynomial segments.
@@ -47,8 +49,7 @@ export function prepareHumanCurve(
         });
       },
     );
-    if (coefficients.every(Number.isFinite))
-      return { times, width: 3, degree: 5, coefficients, minimumJerk: true };
+    return { times, width: 3, degree: 5, coefficients, minimumJerk: true };
   }
   const values: number = width === 4 ? 3 : width;
   const segments: readonly ISegment[] =
@@ -96,29 +97,4 @@ export function prepareHumanCurve(
     coefficients,
     ...(width === 4 ? { origins } : {}),
   };
-}
-
-/**
- * A key of any channel.
- */
-interface IKey {
-  /** Whether it is a stop, a pass or a velocity key. */
-  type: string;
-
-  /** Its second. */
-  time: number;
-}
-
-/**
- * A segment between two keys, or the one key's own.
- */
-interface ISegment {
-  /** Its first second. */
-  start: number;
-
-  /** How long it lasts, seconds. */
-  span: number;
-
-  /** Its own degree. */
-  degree: 0 | 3 | 5;
 }

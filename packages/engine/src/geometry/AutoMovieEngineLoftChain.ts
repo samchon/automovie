@@ -23,6 +23,8 @@ export namespace AutoMovieEngineLoftChain {
   /**
    * Whether an end of a chain closes in a pole.
    *
+   * @param chain The chain.
+   * @param end The end.
    * @returns Whether its own or its opposite pole stands at that end.
    */
   export function closed(
@@ -35,6 +37,8 @@ export namespace AutoMovieEngineLoftChain {
   /**
    * The station of a chain's end layer, mm.
    *
+   * @param chain The chain.
+   * @param end The end.
    * @returns The first layer's station at the bottom, the last's at the top.
    */
   export function station(

@@ -1,20 +1,11 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type {
-  AutoMovieHumanoidBone,
-  IAutoMovieHumanLimbGoal,
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanDefault,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieRigidTransform,
-  IAutoMovieVector3,
-} from "@automovie/interface";
-
+import type { AutoMovieHumanoidBone, IAutoMovieHumanLimbGoal, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanDefault, IAutoMovieMotionHumanPosture, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanLimits } from "../../authoring/AutoMovieMotionHumanLimits";
 import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
-import { HUMAN_REACH_DOWN } from "./HUMAN_REACH_DOWN";
-import type { HumanReachTrajectoryRead } from "./HumanReachTrajectoryRead";
+import { DOWN } from "../reference-frames/DOWN";
 import type { IHumanReachTrajectoryGoal } from "./IHumanReachTrajectoryGoal";
+import type { IFolded } from "./prepare-fold-human-reach/IFolded";
 
 /**
  * A middle-joint goal's read (an elbow, a forearm's point, a knee or a shin's
@@ -123,10 +114,10 @@ export function prepareFoldHumanReach(
             )
           : AutoMovieEngineVector3.normalize(
               AutoMovieEngineVector3.subtract(
-                HUMAN_REACH_DOWN,
+                DOWN,
                 AutoMovieEngineVector3.scale(
                   along,
-                  AutoMovieEngineVector3.dot(HUMAN_REACH_DOWN, along),
+                  AutoMovieEngineVector3.dot(DOWN, along),
                 ),
               ),
             );
@@ -154,12 +145,4 @@ export function prepareFoldHumanReach(
     };
   }
   return { read, uses: least === undefined ? [] : [least.use] };
-}
-
-/**
- * A middle-joint goal's read and the default it used.
- */
-interface IFolded {
-  read: HumanReachTrajectoryRead;
-  uses: readonly IAutoMovieMotionHumanDefault.IUse[];
 }

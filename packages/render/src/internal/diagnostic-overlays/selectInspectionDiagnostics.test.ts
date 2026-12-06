@@ -1,7 +1,7 @@
+import { AutoMovieEngineCaptureRecord } from "@automovie/engine";
 import type { IAutoMovieInspectionDiagnostics as Diagnostics } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
-import { AutoMovieRenderCaptureRecord } from "../../capture/AutoMovieRenderCaptureRecord";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 
 import { reduceInspectionEpisodes } from "./reduceInspectionEpisodes";
 import { selectInspectionDiagnostics } from "./selectInspectionDiagnostics";
@@ -86,8 +86,8 @@ void test("selects the same evidence after journal reload and keeps unlocated fa
     }],
     diagnostics,
   };
-  const current = AutoMovieRenderCaptureRecord.observe(journal);
-  const reloaded = AutoMovieRenderCaptureRecord.observe(JSON.parse(JSON.stringify(journal)));
+  const current = AutoMovieEngineCaptureRecord.observe(journal);
+  const reloaded = AutoMovieEngineCaptureRecord.observe(JSON.parse(JSON.stringify(journal)));
   assert.ok(current.success);
   assert.ok(reloaded.success);
   assert.equal(current.coverage, diagnostics.coverage);
@@ -99,16 +99,17 @@ void test("selects the same evidence after journal reload and keeps unlocated fa
     const { paths: _paths, basis: _basis, ...row } = range.coverage;
     return { ...range, coverage: row };
   });
-  const older = AutoMovieRenderCaptureRecord.observe({
+  const older = AutoMovieEngineCaptureRecord.observe({
     ...journal, diagnostics: { ...diagnostics, coverage: priorCoverage },
   });
   assert.ok(older.success);
   const selected = selectInspectionDiagnostics({ observations: older, paths: ["dancer"] });
   assert.equal(selected.coverage.length, 0);
   assert.equal(selected.episodes.length, 1);
-  const first = priorCoverage[0]!;
+  const [first] = priorCoverage;
+  assert.ok(first !== undefined);
   for (const invalid of [{ paths: [null] }, { basis: "estimated" }]) {
-    assert.deepEqual(AutoMovieRenderCaptureRecord.observe({
+    assert.deepEqual(AutoMovieEngineCaptureRecord.observe({
       ...journal,
       diagnostics: {
         ...diagnostics,

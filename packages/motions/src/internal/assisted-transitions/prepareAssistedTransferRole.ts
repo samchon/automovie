@@ -37,7 +37,7 @@ import type { ISeat } from "./prepare-assisted-transfer-role/ISeat";
 import { seated } from "./prepare-assisted-transfer-role/seated";
 import { refuse } from "./prepare-assisted-transfer-role/refuse";
 import { at } from "./prepare-assisted-transfer-role/at";
-import { SIDES } from "../bone-symmetry/SIDES";
+import { SIDES } from "../reference-frames/SIDES";
 import { offset } from "./prepare-assisted-transfer-role/offset";
 import { local } from "./prepare-assisted-transfer-role/local";
 import { IDENTITY } from "../reference-frames/IDENTITY";

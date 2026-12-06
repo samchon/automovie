@@ -1,7 +1,4 @@
-interface IDisplayGroup<Row> {
-  readonly rows: Row[];
-  readonly positions: number[];
-}
+import type { IDisplayGroup } from "./group-display-rows/IDisplayGroup";
 
 /** Group fixed request positions by their key while retaining first-use order. */
 export function groupDisplayRows<Row>(

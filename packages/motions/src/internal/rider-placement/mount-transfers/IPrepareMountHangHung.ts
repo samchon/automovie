@@ -1,5 +1,5 @@
 import type { AutoMovieHumanSide } from "@automovie/interface";
-import { type IPrepareCoupledMountKey } from "./prepareCoupledMount";
+import type { IPrepareCoupledMountKey } from "./IPrepareCoupledMountKey";
 
 /**
  * A seated key in irons hung for its legs.

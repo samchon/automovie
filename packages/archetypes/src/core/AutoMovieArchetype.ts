@@ -21,7 +21,7 @@ import { AutoMovieArchetypeSite } from "./AutoMovieArchetypeSite";
 import { AutoMovieArchetypeSpan } from "./AutoMovieArchetypeSpan";
 import type { IAutoMovieArchetypeProps } from "./IAutoMovieArchetypeProps";
 import type { IAutoMovieArchetypeRecord } from "./IAutoMovieArchetypeRecord";
-import { ArchetypeBody } from "../internal/model-assembly/ArchetypeBody";
+import { createArchetypeBody } from "../internal/model-assembly/createArchetypeBody";
 import type { ArchetypeShapesReader } from "../internal/path-clearance/ArchetypeShapesReader";
 import { prepareArchetypeShapeReader } from "../internal/path-clearance/prepareArchetypeShapeReader";
 import { archetypeAffordance } from "../internal/model-assembly/archetypeAffordance";
@@ -173,7 +173,7 @@ export class AutoMovieArchetype<
     this.name = props.name;
     this.parts = posed.parts;
     this.#travels = posed.travels;
-    this.body = ArchetypeBody<Physical>(props);
+    this.body = createArchetypeBody<Physical>(props);
     this.affordances = posed.affordances;
     this.materials = props.materials;
     this.acoustic = props.acoustic;

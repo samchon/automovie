@@ -1,6 +1,6 @@
 import type { IAutoMovieHumanDigitSpan, IAutoMovieHumanFootToeTaper } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
 import { HUMAN_DIGIT_SPAN_KNOTS } from "../digit-span/HUMAN_DIGIT_SPAN_KNOTS";
 import { humanFootToeTaperPrepareTaper } from "./humanFootToeTaperPrepareTaper";
 

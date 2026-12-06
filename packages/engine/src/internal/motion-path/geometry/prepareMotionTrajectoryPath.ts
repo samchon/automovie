@@ -2,16 +2,16 @@ import type { IAutoMovieMotionTrajectory } from "@automovie/interface";
 
 import type { IMotionTrajectoryPath } from "./IMotionTrajectoryPath";
 import type { IMotionTrajectoryPathBloss } from "./IMotionTrajectoryPathBloss";
-import type { IMotionTrajectoryPathCurve } from "./IMotionTrajectoryPathCurve";
+import type { IMotionTrajectoryPathCursor } from "./IMotionTrajectoryPathCursor";
+import type { IMotionTrajectoryPathLaid } from "./IMotionTrajectoryPathLaid";
+import type { IMotionTrajectoryPathLay } from "./IMotionTrajectoryPathLay";
+import type { IMotionTrajectoryPathMeasure } from "./IMotionTrajectoryPathMeasure";
 import type { IMotionTrajectoryPathJoin } from "./IMotionTrajectoryPathJoin";
 import type { IMotionTrajectoryPathLeg } from "./IMotionTrajectoryPathLeg";
-import type { IMotionTrajectoryPathPiece } from "./IMotionTrajectoryPathPiece";
 import type { IMotionTrajectoryPathRow } from "./IMotionTrajectoryPathRow";
-import type { IMotionTrajectoryPathStraight } from "./IMotionTrajectoryPathStraight";
-import type { IMotionTrajectoryPathTurn } from "./IMotionTrajectoryPathTurn";
-import { prepareAdvanceMotionTrajectoryPath } from "./prepareAdvanceMotionTrajectoryPath";
-import { prepareIntegrateMotionTrajectoryCurve } from "./prepareIntegrateMotionTrajectoryCurve";
+import { prepareLayMotionTrajectoryRow } from "./prepareLayMotionTrajectoryRow";
 import { prepareMotionTrajectoryCurvature } from "./prepareMotionTrajectoryCurvature";
+import { DEG2RAD } from "../../rotation/quaternion/DEG2RAD";
 import { refuseTrajectory } from "../timing/refuseTrajectory";
 
 /**
@@ -45,8 +45,8 @@ export function prepareMotionTrajectoryPath(
 ): IMotionTrajectoryPath {
   const fix: string =
     "give the trajectory a start, positive lengths, radii, speeds and rates, and nonzero turns";
-  const measures: IMeasure[] = trajectory.legs.map(
-    (leg: IAutoMovieMotionTrajectory.ILeg, index: number): IMeasure => {
+  const measures: IMotionTrajectoryPathMeasure[] = trajectory.legs.map(
+    (leg: IAutoMovieMotionTrajectory.ILeg, index: number): IMotionTrajectoryPathMeasure => {
       const size: number = leg.kind === "turn" ? leg.radius : leg.length;
       if (size <= 0)
         refuseTrajectory(
@@ -65,7 +65,7 @@ export function prepareMotionTrajectoryPath(
       return {
         run:
           leg.kind === "turn"
-            ? leg.radius * Math.abs(leg.angle) * DEGREE
+            ? leg.radius * Math.abs(leg.angle) * DEG2RAD
             : leg.length,
         start: 0,
         end: 0,
@@ -76,7 +76,7 @@ export function prepareMotionTrajectoryPath(
   let before: number = 0;
   trajectory.legs.forEach(
     (leg: IAutoMovieMotionTrajectory.ILeg, index: number): void => {
-      const measure: IMeasure = measures[index]!;
+      const measure: IMotionTrajectoryPathMeasure = measures[index]!;
       if (leg.kind === "turn") {
         measure.start = Math.sign(leg.angle) / leg.radius;
         measure.end = measure.start;
@@ -100,12 +100,12 @@ export function prepareMotionTrajectoryPath(
   const half: number = (transition ?? 0) / 2;
   const bloss: boolean = trajectory.easement === "bloss";
   const steps: boolean[] = measures.map(
-    (measure: IMeasure, index: number): boolean =>
+    (measure: IMotionTrajectoryPathMeasure, index: number): boolean =>
       index > 0 && measures[index - 1]!.end !== measure.start,
   );
   if (transition !== undefined) {
     let longest: number = Infinity;
-    measures.forEach((measure: IMeasure, index: number): void => {
+    measures.forEach((measure: IMotionTrajectoryPathMeasure, index: number): void => {
       const ends: number =
         (steps[index] ? 1 : 0) + (steps[index + 1] === true ? 1 : 0);
       if (ends > 0) longest = Math.min(longest, (2 * measure.run) / ends);
@@ -123,7 +123,7 @@ export function prepareMotionTrajectoryPath(
   const rows: IMotionTrajectoryPathRow[] = [];
   const legs: IMotionTrajectoryPathLeg[] = [];
   const joins: IMotionTrajectoryPathJoin[] = [];
-  let cursor: ICursor = {
+  let cursor: IMotionTrajectoryPathCursor = {
     x: trajectory.start.x,
     y: 0,
     z: trajectory.start.z,
@@ -132,7 +132,7 @@ export function prepareMotionTrajectoryPath(
     progress: 0,
   };
   for (const [index, leg] of trajectory.legs.entries()) {
-    const measure: IMeasure = measures[index]!;
+    const measure: IMotionTrajectoryPathMeasure = measures[index]!;
     const legFrom: number = cursor.length;
     const eased: boolean = transition !== undefined;
     const inward: number = eased && steps[index] ? half : 0;
@@ -169,10 +169,10 @@ export function prepareMotionTrajectoryPath(
               bloss: own,
             })(coreRun)
         : measure.end;
-    const lay: ILay = prepareLay(index, leg, measure.run);
+    const lay: IMotionTrajectoryPathLay = prepareLayMotionTrajectoryRow(index, leg, measure.run);
     if (inward > 0) {
       const middle: number = (measures[index - 1]!.end + measure.start) / 2;
-      const laid: ILaid = lay(cursor, inward, {
+      const laid: IMotionTrajectoryPathLaid = lay(cursor, inward, {
         type: "clothoid",
         start: middle,
         rate: (measure.start - middle) / inward,
@@ -191,7 +191,7 @@ export function prepareMotionTrajectoryPath(
       cursor = laid.cursor;
     }
     if (coreRun > 0 || (inward === 0 && outward === 0)) {
-      const laid: ILaid = lay(
+      const laid: IMotionTrajectoryPathLaid = lay(
         cursor,
         coreRun,
         leg.kind === "straight"
@@ -215,7 +215,7 @@ export function prepareMotionTrajectoryPath(
     }
     if (outward > 0) {
       const middle: number = (coreEnd + measures[index + 1]!.start) / 2;
-      const laid: ILaid = lay(cursor, outward, {
+      const laid: IMotionTrajectoryPathLaid = lay(cursor, outward, {
         type: "clothoid",
         start: coreEnd,
         rate: (middle - coreEnd) / outward,
@@ -236,151 +236,4 @@ export function prepareMotionTrajectoryPath(
     legs.push({ leg, from: legFrom, span: cursor.length - legFrom });
   }
   return { rows, legs, joins, length: cursor.length };
-}
-
-/** Radians per degree. */
-const DEGREE: number = Math.PI / 180;
-
-/** A leg's run and its end curvatures. */
-interface IMeasure {
-  run: number;
-  start: number;
-  end: number;
-}
-
-/** Where laying has reached. */
-interface ICursor {
-  x: number;
-  y: number;
-  z: number;
-  heading: number;
-  length: number;
-  progress: number;
-}
-
-/** A clothoid row's curvature law, laid before its pieces are placed. */
-interface ILaidCurve extends IMotionTrajectoryPathCurve {
-  type: "clothoid";
-}
-
-/**
- * Lay one row of a leg over `run` of its horizontal length from the cursor, and
- * return the cursor at its end. A row is the whole leg unless a transition cut it, and
- * takes the leg's grade, so its rise is the leg's in proportion. A clothoid
- * row's pieces are placed from the cursor here, before the row is read.
- */
-function prepareLay(
-  index: number,
-  leg: IAutoMovieMotionTrajectory.ILeg,
-  legRun: number,
-): ILay {
-  const legRise: number = leg.rise ?? 0;
-  const reverse: boolean = leg.reverse === true;
-  return (
-    cursor: ICursor,
-    run: number,
-    shape:
-      | IMotionTrajectoryPathStraight
-      | IMotionTrajectoryPathTurn
-      | ILaidCurve,
-  ): ILaid => {
-    const rise: number =
-      legRise === 0 ? 0 : run === legRun ? legRise : (legRise * run) / legRun;
-    const grade: number = rise === 0 ? 0 : rise / run;
-    const ordinary: number =
-      rise === 0 ? run : run * Math.sqrt(1 + grade * grade);
-    const span: number =
-      Math.abs(ordinary) === Infinity ? Math.hypot(run, rise) : ordinary;
-    const next: number = cursor.length + span;
-    if (next <= cursor.length || Math.abs(next) === Infinity)
-      refuseTrajectory(
-        `trajectory.legs[${index}]`,
-        span,
-        "the trajectory must gain a representable distance along each leg",
-        "give the trajectory a start, positive lengths, radii, speeds and rates, and nonzero turns",
-      );
-    const placed: Omit<IMotionTrajectoryPathRow, "advance"> = {
-      index,
-      leg,
-      shape:
-        shape.type === "clothoid"
-          ? {
-              ...shape,
-              pieces: placePieces(shape, cursor, run, reverse),
-            }
-          : shape,
-      from: cursor.length,
-      span,
-      run,
-      rise,
-      reverse,
-      progress: cursor.progress,
-      x: cursor.x,
-      y: cursor.y,
-      z: cursor.z,
-      heading: cursor.heading,
-    };
-    const row: IMotionTrajectoryPathRow = {
-      ...placed,
-      advance: prepareAdvanceMotionTrajectoryPath(placed),
-    };
-    const { x, y, z, heading } = row.advance(span);
-    return {
-      row,
-      cursor: {
-        x,
-        y,
-        z,
-        heading,
-        length: next,
-        progress: cursor.progress + (reverse ? -span : span),
-      },
-    };
-  };
-}
-
-/** One laid row and where laying has reached after it. */
-interface ILaid {
-  row: IMotionTrajectoryPathRow;
-  cursor: ICursor;
-}
-
-/** How a leg lays one of its rows. */
-interface ILay {
-  (
-    cursor: ICursor,
-    run: number,
-    shape:
-      | IMotionTrajectoryPathStraight
-      | IMotionTrajectoryPathTurn
-      | ILaidCurve,
-  ): ILaid;
-}
-
-/**
- * Cut a clothoid row into pieces of at most half a radian of heading change
- * and place each piece's start by quadrature from the one before.
- */
-function placePieces(
-  shape: IMotionTrajectoryPathCurve,
-  cursor: ICursor,
-  run: number,
-  reverse: boolean,
-): IMotionTrajectoryPathPiece[] {
-  const steepest: number = Math.max(
-    Math.abs(shape.start),
-    Math.abs(shape.start + shape.rate * run),
-  );
-  const count: number = Math.max(1, Math.ceil((steepest * run) / 0.5));
-  const h: number = (reverse ? cursor.heading + 180 : cursor.heading) * DEGREE;
-  const pieces: IMotionTrajectoryPathPiece[] = [
-    { ground: 0, x: cursor.x, z: cursor.z, angle: h },
-  ];
-  const prepareFrom: (
-    piece: IMotionTrajectoryPathPiece,
-  ) => (ground: number) => IMotionTrajectoryPathPiece =
-    prepareIntegrateMotionTrajectoryCurve(shape, h);
-  for (let k: number = 1; k < count; k++)
-    pieces.push(prepareFrom(pieces[k - 1]!)((run * k) / count));
-  return pieces;
 }

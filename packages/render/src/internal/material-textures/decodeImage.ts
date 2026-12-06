@@ -1,6 +1,11 @@
 import type { IAutoMovieImage } from "@automovie/interface";
 import * as THREE from "three";
 
+import { PNG_COLOUR_TYPES } from "../raster-processing/PNG_COLOUR_TYPES";
+import { SIGNATURE } from "../raster-processing/SIGNATURE";
+import { unfilterPngScanlines } from "../raster-processing/unfilterPngScanlines";
+import { walkPngChunks } from "../raster-processing/walkPngChunks";
+
 /**
  * Decode an image a model carries into an RGBA texture the shot cache owns like
  * a loaded asset.
@@ -31,26 +36,24 @@ export async function decodeImage(
   );
   if (SIGNATURE.some((value: number, i: number): boolean => bytes[i] !== value))
     throw refuse("is not a PNG");
-  const view: DataView = new DataView(bytes.buffer);
-  let header: IDecodeImageHeader | null = null;
+  // The chunk walk checks no CRC: admission never checks one, so neither does
+  // this path.
+  let width: number = 0;
+  let height: number = 0;
+  let channels: number | undefined;
   const data: Uint8Array<ArrayBuffer>[] = [];
-  let offset: number = 8;
-  while (offset + 8 <= bytes.length) {
-    const length: number = view.getUint32(offset);
-    const type: string = String.fromCharCode(
-      ...bytes.subarray(offset + 4, offset + 8),
-    );
-    const body: Uint8Array<ArrayBuffer> = bytes.subarray(
-      offset + 8,
-      offset + 8 + length,
-    );
-    if (body.length !== length) throw refuse("ends inside a chunk");
-    if (type === "IHDR") {
-      const channels: number | undefined = CHANNELS.get(body[9]!);
+  for (const chunk of walkPngChunks(bytes).chunks) {
+    if (chunk.data.length !== chunk.length) throw refuse("ends inside a chunk");
+    const body: Uint8Array = chunk.data;
+    if (chunk.type === "IHDR") {
+      // A palette image is one sample per pixel too, but its samples are
+      // indices, which admission refuses.
+      const samples: number | undefined =
+        body[9] === 3 ? undefined : PNG_COLOUR_TYPES[body[9]!]?.channels;
       if (
-        length !== 13 ||
+        chunk.length !== 13 ||
         body[8] !== 8 ||
-        channels === undefined ||
+        samples === undefined ||
         body[10] !== 0 ||
         body[11] !== 0 ||
         body[12] !== 0
@@ -58,22 +61,18 @@ export async function decodeImage(
         throw refuse(
           "must be a non-interlaced 8-bit greyscale, greyscale-alpha, RGB or RGBA PNG",
         );
-      header = {
-        width: view.getUint32(offset + 8),
-        height: view.getUint32(offset + 12),
-        channels,
-      };
-    } else if (type === "IDAT") data.push(body);
-    else if (type === "IEND") break;
-    offset += 12 + length;
+      const fields: DataView = new DataView(
+        body.buffer,
+        body.byteOffset,
+        body.byteLength,
+      );
+      width = fields.getUint32(0);
+      height = fields.getUint32(4);
+      channels = samples;
+    } else if (chunk.type === "IDAT") data.push(Uint8Array.from(body));
   }
-  if (header === null || data.length === 0)
+  if (channels === undefined || data.length === 0)
     throw refuse("has no image header or data");
-  const {
-    width,
-    height,
-    channels,
-  }: { width: number; height: number; channels: number } = header;
   const stride: number = width * channels;
   const raw: Uint8Array = new Uint8Array(
     await new Response(
@@ -82,40 +81,24 @@ export async function decodeImage(
   );
   if (raw.length !== (stride + 1) * height)
     throw refuse("has image data that does not match its size");
-  const pixels: Uint8Array = new Uint8Array(stride * height);
   for (let y: number = 0; y < height; ++y) {
     const filter: number = raw[y * (stride + 1)]!;
     if (filter > 4) throw refuse(`uses unknown scanline filter ${filter}`);
-    const row: number = y * stride;
-    const source: number = y * (stride + 1) + 1;
-    for (let x: number = 0; x < stride; ++x) {
-      const left: number = x >= channels ? pixels[row + x - channels]! : 0;
-      const up: number = y > 0 ? pixels[row - stride + x]! : 0;
-      const corner: number =
-        x >= channels && y > 0 ? pixels[row - stride + x - channels]! : 0;
-      const predictor: number =
-        filter === 0
-          ? 0
-          : filter === 1
-            ? left
-            : filter === 2
-              ? up
-              : filter === 3
-                ? (left + up) >> 1
-                : paeth(left, up, corner);
-      pixels[row + x] = (raw[source + x]! + predictor) & 255;
-    }
   }
+  // Rows keep their filter bytes; each pixel is read past its row's one.
+  unfilterPngScanlines(raw, stride, channels);
+  const grey: boolean = channels <= 2;
   const rgba: Uint8Array = new Uint8Array(width * height * 4);
-  for (let i: number = 0; i < width * height; ++i) {
-    const at: number = i * channels;
-    const grey: boolean = channels <= 2;
-    rgba[4 * i] = pixels[at]!;
-    rgba[4 * i + 1] = grey ? pixels[at]! : pixels[at + 1]!;
-    rgba[4 * i + 2] = grey ? pixels[at]! : pixels[at + 2]!;
-    rgba[4 * i + 3] =
-      channels === 2 ? pixels[at + 1]! : channels === 4 ? pixels[at + 3]! : 255;
-  }
+  for (let y: number = 0; y < height; ++y)
+    for (let x: number = 0; x < width; ++x) {
+      const at: number = y * (stride + 1) + 1 + x * channels;
+      const i: number = y * width + x;
+      rgba[4 * i] = raw[at]!;
+      rgba[4 * i + 1] = grey ? raw[at]! : raw[at + 1]!;
+      rgba[4 * i + 2] = grey ? raw[at]! : raw[at + 2]!;
+      rgba[4 * i + 3] =
+        channels === 2 ? raw[at + 1]! : channels === 4 ? raw[at + 3]! : 255;
+    }
   const texture: THREE.DataTexture = new THREE.DataTexture(
     rgba,
     width,
@@ -129,37 +112,4 @@ export async function decodeImage(
   texture.generateMipmaps = true;
   texture.needsUpdate = true;
   return texture;
-}
-
-/**
- * The eight-byte PNG signature (W3C PNG, 2nd edition, section 5.2).
- */
-const SIGNATURE: readonly number[] = [137, 80, 78, 71, 13, 10, 26, 10];
-
-/**
- * Samples per pixel for each decoded colour type.
- */
-const CHANNELS: ReadonlyMap<number, number> = new Map([
-  [0, 1],
-  [2, 3],
-  [4, 2],
-  [6, 4],
-]);
-
-/**
- * The Paeth predictor of PNG section 9.4: the neighbour nearest the linear
- * estimate, ties to left, then up.
- */
-function paeth(left: number, up: number, corner: number): number {
-  const estimate: number = left + up - corner;
-  const a: number = Math.abs(estimate - left);
-  const b: number = Math.abs(estimate - up);
-  const c: number = Math.abs(estimate - corner);
-  return a <= b && a <= c ? left : b <= c ? up : corner;
-}
-
-interface IDecodeImageHeader {
-  width: number;
-  height: number;
-  channels: number;
 }

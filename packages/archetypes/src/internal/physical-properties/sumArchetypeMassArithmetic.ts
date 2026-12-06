@@ -9,8 +9,9 @@ import { ARCHETYPE_MASS_ARITHMETIC_ONE } from "./ARCHETYPE_MASS_ARITHMETIC_ONE";
 /**
  * Sum finite signed contributions, using exact arithmetic at the overflow
  * boundary.
- * Parameter values: Contributions in their physical accumulation order.
- * Returns: Their sum; true final overflow is infinite.
+ *
+ * @param values Contributions in their physical accumulation order.
+ * @returns Their sum; true final overflow is infinite.
  */
 export function sumArchetypeMassArithmetic(values: readonly number[]): number {
   let result: number = 0;

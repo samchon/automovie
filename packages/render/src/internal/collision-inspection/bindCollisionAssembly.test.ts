@@ -1,6 +1,6 @@
 import * as THREE from "three";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { ASSEMBLY } from "./ASSEMBLY";
 import { ASSEMBLY_BINDINGS } from "./ASSEMBLY_BINDINGS";
 import { ASSEMBLY_CONTACTS } from "./ASSEMBLY_CONTACTS";
@@ -24,8 +24,10 @@ describe("bindCollisionAssembly", (): void => {
       [leg.uuid, seat.uuid],
     );
     // The root's own world translation cancels; only the parts' placement under it remains.
-    assert.deepEqual(record[0]!.built, new THREE.Matrix4().makeTranslation(0, -1, 0).toArray());
-    assert.deepEqual(record[1]!.built, new THREE.Matrix4().toArray());
+    assert.deepEqual(
+      record.map((entry: IAssemblyPart) => entry.built),
+      [new THREE.Matrix4().makeTranslation(0, -1, 0).toArray(), new THREE.Matrix4().toArray()],
+    );
   });
 
   test("binds the members with their inverse placements, and prepares mesh topology only", (): void => {
@@ -42,7 +44,10 @@ describe("bindCollisionAssembly", (): void => {
       binding.members.map((member): THREE.Object3D => member.part),
       [mesh, node],
     );
-    assert.deepEqual(binding.members[0]!.inverseBuilt.toArray(), new THREE.Matrix4().makeTranslation(0, -2, 0).toArray());
+    assert.deepEqual(
+      binding.members.map((member) => member.inverseBuilt.toArray()),
+      [new THREE.Matrix4().makeTranslation(0, -2, 0).toArray(), new THREE.Matrix4().toArray()],
+    );
     assert.equal(typeof Reflect.get(mesh.geometry, TOPOLOGY), "function");
   });
 

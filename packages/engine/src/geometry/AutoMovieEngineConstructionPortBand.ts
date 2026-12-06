@@ -56,6 +56,12 @@ export namespace AutoMovieEngineConstructionPortBand {
    * `shaped` and `plain` are the profiled and plain column strips
    * (`AutoMovieEngineConstructionSplitBand.profiled`), all in the band's
    * chart. The result keeps the band's name, orientation, period and domain.
+   *
+   * @param band The exact band's surface.
+   * @param shaped The profiled column strip's surface.
+   * @param plain The plain column strip's surface.
+   * @returns The carried band's surface, with the band's name, orientation,
+   *   period and domain.
    */
   export function carried(
     band: IAutoMovieSolidSurface,

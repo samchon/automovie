@@ -2,7 +2,7 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
 import { hingedStorageMechanisms } from "./hingedStorageMechanisms";
 
-import { AutoMovieArchetypeHingedCabinet } from "../../furniture/AutoMovieArchetypeHingedCabinet";
+import type { AutoMovieArchetypeHingedCabinet } from "../../furniture/AutoMovieArchetypeHingedCabinet";
 
 /** Build a wardrobe or a single-tier locker. */
 export function createHingedCabinetArchetype(

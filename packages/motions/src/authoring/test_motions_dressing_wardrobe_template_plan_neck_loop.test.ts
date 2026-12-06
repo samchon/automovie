@@ -24,12 +24,9 @@ import { motionActionContext } from "../../../../test/src/features/internal/moti
 import { preparedMotion } from "../../../../test/src/features/internal/prepared/preparedMotion";
 import { syntheticHumanPlan } from "../../../../test/src/support/motions/synthetic/syntheticHumanPlan";
 import { wardrobeTemplatePlanFixtures } from "../../../../test/src/support/motions/dressing/wardrobeTemplatePlanFixtures";
+import { ORIGIN as IDENTITY } from "../internal/reference-frames/ORIGIN";
 
 const { ZERO, eventTime, stagedWardrobeNeckLoop } = wardrobeTemplatePlanFixtures;
-const IDENTITY: IAutoMovieRigidTransform = {
-  position: ZERO,
-  rotation: { x: 0, y: 0, z: 0, w: 1 },
-};
 
 /**
  * Preserve the authored neck loop cues and transfer wear to its recipient.

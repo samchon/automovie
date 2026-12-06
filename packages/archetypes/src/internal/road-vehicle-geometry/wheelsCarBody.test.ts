@@ -5,7 +5,7 @@ import type {
   IAutoMovieModelPart,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
@@ -31,9 +31,7 @@ function wheels(): {
     id: "car",
     name: "car",
     material: "steel",
-    draw: new AutoMovieArchetypeDrawSession<AutoMovieArchetypeCar.Dimension>("car", CAR_RECIPE_UNITS, undefined, {
-      kind: "sedan",
-    }),
+    draw: new AutoMovieArchetypeDrawSession<AutoMovieArchetypeCar.Dimension>("car", CAR_RECIPE_UNITS, undefined),
   });
   wheelsCarBody(
     builder,
@@ -85,7 +83,7 @@ describe("wheelsCarBody", (): void => {
       ["frontRightSpin", -1, 1.4],
       ["rearLeftSpin", 1, -1.4],
       ["rearRightSpin", -1, -1.4],
-    ] as const) {
+    ] satisfies [AutoMovieArchetypeCar.Affordance, number, number][]) {
       const spin: IAutoMovieAffordance = affordance(id);
       assert.equal(spin.kind, "knob");
       assert.equal(spin.travel, 360);
@@ -101,7 +99,7 @@ describe("wheelsCarBody", (): void => {
       ["frontRightSpin", "front-right", "frontRightWheel"],
       ["rearLeftSpin", "rear-left", undefined],
       ["rearRightSpin", "rear-right", undefined],
-    ] as const) {
+    ] satisfies [AutoMovieArchetypeCar.Affordance, string, string | undefined][]) {
       const spin: IAutoMovieAffordance = affordance(id);
       assert.deepEqual(spin.parts, [`wheel-${name}`, `hub-${name}`]);
       assert.equal(spin.rides, rides);
@@ -111,7 +109,7 @@ describe("wheelsCarBody", (): void => {
   });
 
   test("turns each front wheel through the inner wheel's Ackermann angle at full lock", (): void => {
-    for (const id of ["frontLeftWheel", "frontRightWheel"] as const) {
+    for (const id of ["frontLeftWheel", "frontRightWheel"] satisfies AutoMovieArchetypeCar.Affordance[]) {
       const wheel: IAutoMovieAffordance = affordance(id);
       assert.equal(wheel.kind, "wheel");
       const travel: number | undefined = wheel.travel;
@@ -124,7 +122,7 @@ describe("wheelsCarBody", (): void => {
     for (const [id, offset] of [
       ["frontLeftWheel", TRACK / 2],
       ["frontRightWheel", -TRACK / 2],
-    ] as const) {
+    ] satisfies [AutoMovieArchetypeCar.Affordance, number][]) {
       const steering: IAutoMovieAffordanceCouplingTable = table(affordance(id));
       assert.equal(steering.id, "wheel");
       // 28.125 degrees of road wheel in one-degree rows: 29 each side of straight.

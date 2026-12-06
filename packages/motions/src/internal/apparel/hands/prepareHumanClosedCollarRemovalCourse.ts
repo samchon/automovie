@@ -27,6 +27,8 @@ import type { HumanThreadInput } from "../overhead/HumanThreadInput";
 import type {
   IHumanClosedCollarRemovalCourse as IRemovalCourse,
 } from "../overhead/IHumanClosedCollarRemovalCourse";
+import { CLOSED_COLLAR_HEAD as HEAD } from "./CLOSED_COLLAR_HEAD";
+import { CLOSED_COLLAR_UPPER as UPPER } from "./CLOSED_COLLAR_UPPER";
 
 /**
  * Reverse the rigid axial passage of `prepareHumanReachClosedCollar` about
@@ -137,15 +139,5 @@ function course(
     colliders,
   };
 }
-
-const HEAD: readonly AutoMovieHumanoidBone[] = ["head", "neck"];
-
-const UPPER: readonly AutoMovieHumanoidBone[] = [
-  ...HEAD,
-  "chest",
-  "upperChest",
-  "leftShoulder",
-  "rightShoulder",
-];
 
 export { course as prepareHumanClosedCollarRemovalCourse };

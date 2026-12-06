@@ -3,13 +3,13 @@ import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetype
 
 /**
  * Admit an optional stationary departure anchor at the trajectory start.
- * Parameter plan: The owned trajectory plan with the initial time and body placement.
- * Parameter requested: The explicit flag for planting the initially neutral
+ * @param plan The owned trajectory plan with the initial time and body placement.
+ * @param requested The explicit flag for planting the initially neutral
  * hooves.
- * Parameter archetype: Owner printed in the typed trajectory refusal.
- * Returns: The initial trajectory state for holding the neutral footprints, when
+ * @param archetype Owner printed in the typed trajectory refusal.
+ * @returns The initial trajectory state for holding the neutral footprints, when
  * requested.
- * If the explicit flag or starting speed
+ * @throws {AutoMovieArchetypeRefusal} If the explicit flag or starting speed
  * cannot represent standing.
  */
 export function departureQuadrupedHoofTrack(
@@ -19,7 +19,7 @@ export function departureQuadrupedHoofTrack(
 ): AutoMovieArchetypeTrajectory.IState | undefined {
   if (requested === undefined) return undefined;
   const initial: AutoMovieArchetypeTrajectory.IState = plan.at(plan.when(0));
-  if (requested === true && initial.speed === 0) return initial;
+  if (initial.speed === 0) return initial;
   throw new AutoMovieArchetypeRefusal({
     kind: "parameter",
     archetype,

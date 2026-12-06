@@ -28,7 +28,12 @@ import { UP } from "../internal/vectors/vector3/UP";
 
 /** Public operations for Auto Movie Engine Staging. */
 export namespace AutoMovieEngineStaging {
-  /** Read a staged light's kind, defaulting to directional. */
+  /**
+   * Read a staged light's kind, defaulting to directional.
+   *
+   * @param light The staging light placement.
+   * @returns The declared kind or the directional default.
+   */
   export function lightTypeOf(
     light: IAutoMovieStageLight.IInput,
   ): IAutoMovieLight["type"] {
@@ -39,6 +44,9 @@ export namespace AutoMovieEngineStaging {
    * Deep-copy an accepted camera-clearance envelope.
    *
    * Centres and radii remain in metres. `null` is preserved.
+   *
+   * @param envelope The validated staging envelope.
+   * @returns A fresh envelope with the same spheres.
    */
   export function lowerCameraClearanceEnvelope(
     envelope: IAutoMovieCameraClearanceEnvelope,
@@ -62,6 +70,9 @@ export namespace AutoMovieEngineStaging {
    * Lower a light placement accepted by `validateLightPlacementShape`.
    *
    * The light points along local −Z. Defaults are the origin, neutral white, unlimited range and a 45-degree spot cone where applicable. Vectors, colour and shadow objects are shared.
+   *
+   * @param input The accepted staging light placement.
+   * @returns The scene light of the placement's kind.
    */
   export function lowerLightPlacement(
     input: IAutoMovieStageLight.IInput,
@@ -108,7 +119,12 @@ export namespace AutoMovieEngineStaging {
     return { ...base, type: "directional" };
   }
 
-  /** Compose the staged piece's column-major world matrix in TRS order. */
+  /**
+   * Compose the staged piece's column-major world matrix in TRS order.
+   *
+   * @param piece The staged set piece.
+   * @returns A new sixteen-number matrix, column-major.
+   */
   export function setPieceMatrix(piece: IAutoMovieStageSetPiece): number[] {
     const transform: IAutoMovieTransform = setPieceTransform(piece);
     return AutoMovieEngineMatrix4.compose(
@@ -122,6 +138,9 @@ export namespace AutoMovieEngineStaging {
    * Resolve a staged scale to per-axis multipliers.
    *
    * Omission means unit scale. A vector is shared with the caller. `stageScene` validates positivity.
+   *
+   * @param scale The authored multiplier, or `undefined`.
+   * @returns The per-axis scale.
    */
   export function setPieceScale(
     scale: number | IAutoMovieVector3 | undefined,
@@ -135,6 +154,10 @@ export namespace AutoMovieEngineStaging {
    * Resolve a staged piece's world transform.
    *
    * Use the authored rotation, otherwise turn about world +Y by `facingDeg` from +Z. Stage validation forbids both inputs together. Position, authored rotation and vector scale are shared.
+   *
+   * @param piece The staged set piece.
+   * @returns A transform that shares `position`, an authored `rotation` and a
+   *   vector `scale` with the piece rather than copying them.
    */
   export function setPieceTransform(
     piece: IAutoMovieStageSetPiece,
@@ -151,6 +174,10 @@ export namespace AutoMovieEngineStaging {
    * Report camera-clearance spheres with nonpositive radii.
    *
    * Radii use metres. The optional parent-rig sphere is checked when present.
+   *
+   * @param value The authored envelope.
+   * @param path Violation path of the envelope.
+   * @param out Collector the violations are appended to.
    */
   export function validateCameraClearanceEnvelope(
     value: IAutoMovieCameraClearanceEnvelope,
@@ -166,6 +193,10 @@ export namespace AutoMovieEngineStaging {
    * Report invalid staged depth-precision requirements.
    *
    * Require an integer from 1 through 53 bits and a positive maximum spacing in metres.
+   *
+   * @param value The authored requirement.
+   * @param path Violation path of the requirement.
+   * @param out Collector the violations are appended to.
    */
   export function validateCameraDepthPrecision(
     value: IAutoMovieCameraDepthPrecisionConstraint,
@@ -194,6 +225,10 @@ export namespace AutoMovieEngineStaging {
    * Report invalid staged fog density and colour.
    *
    * Extinction per metre must be nonnegative. Colour must meet the canonical linear RGBA contract.
+   *
+   * @param fog The authored fog.
+   * @param path Violation path of the fog.
+   * @param out Collector the violations are appended to.
    */
   export function validateFogPlacement(
     fog: IAutoMovieFog,

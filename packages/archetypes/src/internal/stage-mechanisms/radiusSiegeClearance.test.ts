@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { radiusSiegeClearance } from "./radiusSiegeClearance";
 
 /** The binary64 value just below a positive one. */
@@ -25,6 +25,6 @@ test("refuses a cap of zero, a support the zero limit already breaks, and a supp
     [-1, (): boolean => true],
     [1, (radius: number): boolean => radius > 0],
     [1, (radius: number): boolean => radius === 0],
-  ] as const)
+  ] satisfies [number, (radius: number) => boolean][])
     assert.throws(() => radiusSiegeClearance(maximum, fits), RangeError);
 });

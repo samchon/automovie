@@ -1,24 +1,5 @@
-import {
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
-import type {
-  AutoMovieHumanSide,
-  IAutoMovieHumanLimbGoal,
-  IAutoMovieMotionEvent,
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionPlan,
-  IAutoMovieMotionHumanAuthoring,
-  IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanPreparedPart,
-  IAutoMovieMotionHumanPropReader,
-  IAutoMovieMotionHumanSurface,
-  IAutoMovieMotionHumanSurfaceSnowGlide,
-  IAutoMovieVector3,
-} from "@automovie/interface";
-
+import { AutoMovieEngineMotionSampling, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import type { AutoMovieHumanSide, IAutoMovieHumanLimbGoal, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanActionPlan, IAutoMovieMotionHumanAuthoring, IAutoMovieMotionHumanPhases, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionHumanPropReader, IAutoMovieMotionHumanSurface, IAutoMovieMotionHumanSurfaceSnowGlide, IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieMotionHumanGrip } from "../../authoring/AutoMovieMotionHumanGrip";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { planHumanAction } from "../action-preparation/planHumanAction";
@@ -28,6 +9,9 @@ import { prepareHumanSurfaceGlide } from "./prepareHumanSurfaceGlide";
 import { preparePivotSurfaceFoot } from "./preparePivotSurfaceFoot";
 import { prepareSwungArms } from "../carrier-support/prepareSwungArms";
 import { admitSnowGlide } from "../snow/admitSnowGlide";
+import type { IPivots } from "./planSnowGlide-operations/IPivots";
+import { FORWARD } from "../reference-frames/FORWARD";
+import { byShare } from "./planSnowGlide-operations/byShare";
 
 /**
  * Turn on the selected ski edges or use a Nordic pole and opposite ski on the
@@ -256,26 +240,4 @@ export function planSnowGlide(
       planHumanAction(prepareSwungArms(plan, context.body, sides), context),
     );
   }
-}
-/**
- * One edge's pivot of each ski, prepared for the goal and the cant it turns by.
- */
-interface IPivots {
-  left: (goal: IAutoMovieHumanLimbGoal, degrees: number) => IAutoMovieHumanLimbGoal;
-  right: (goal: IAutoMovieHumanLimbGoal, degrees: number) => IAutoMovieHumanLimbGoal;
-}
-
-/**
- * The ski's local forward axis.
- */
-const FORWARD: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
-
-/**
- * Emit simultaneous support events in chronological order.
- */
-function byShare(
-  left: IAutoMovieMotionEvent,
-  right: IAutoMovieMotionEvent,
-): number {
-  return left.time - right.time;
 }

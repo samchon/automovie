@@ -4,6 +4,9 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { type AutoMovieArchetypeEquine } from "../../animals/AutoMovieArchetypeEquine";
+import { EQUINE_MANE_HAIR } from "./EQUINE_MANE_HAIR";
+import { EQUINE_MANE_HANDFUL } from "./EQUINE_MANE_HANDFUL";
+import { EQUINE_MANE_RUN } from "./EQUINE_MANE_RUN";
 
 /**
  * Lay the `mane` contact a rider grips on the crest of a saddled horse's neck:
@@ -17,8 +20,8 @@ import { type AutoMovieArchetypeEquine } from "../../animals/AutoMovieArchetypeE
  * root raised by the neck bar's radius), so it rides the trunk with the saddle.
  * A swimming horse's rider holds it with the reins loose (Horse Training by
  * Modern Methods, cited by #3953).
- * Parameter builder: The equid under construction, its body laid.
- * Parameter rig: The equid's rest rig.
+ * @param builder The equid under construction, its body laid.
+ * @param rig The equid's rest rig.
  */
 export function EquineMane(
   builder: AutoMovieArchetypeBuilder<
@@ -42,15 +45,18 @@ export function EquineMane(
   // is the aperture.
   const middle: IAutoMovieVector3 = AutoMovieEngineVector3.add(
     rig.crest,
-    AutoMovieEngineVector3.scale(out, HANDFUL / 2),
+    AutoMovieEngineVector3.scale(out, EQUINE_MANE_HANDFUL / 2),
   );
-  const half: IAutoMovieVector3 = AutoMovieEngineVector3.scale(along, RUN / 2);
+  const half: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+    along,
+    EQUINE_MANE_RUN / 2,
+  );
   builder.rod(
     "mane",
-    HANDFUL / 2,
+    EQUINE_MANE_HANDFUL / 2,
     AutoMovieEngineVector3.subtract(middle, half),
     AutoMovieEngineVector3.add(middle, half),
-    { color: HAIR, share: 0 },
+    { color: EQUINE_MANE_HAIR, share: 0 },
   );
   builder.affordance({
     id: "mane",
@@ -59,24 +65,7 @@ export function EquineMane(
     frame: AutoMovieArchetypeFrame.facing(rig.crest, out, along),
     extent: null,
     grip: "power",
-    aperture: HANDFUL,
-    length: RUN,
+    aperture: EQUINE_MANE_HANDFUL,
+    length: EQUINE_MANE_RUN,
   });
 }
-
-/**
- * A handful of mane, metres: the round aperture a fist closes on, a
- * construction estimate no source read gives.
- */
-const HANDFUL: number = 0.03;
-
-/**
- * The run of crest a rider's hand may take, metres along the neck from its
- * root, a construction estimate.
- */
-const RUN: number = 0.2;
-
-/**
- * The colour of the mane's drawn rod, sRGB.
- */
-const HAIR: string = "#2b1d14";

@@ -65,6 +65,7 @@ import { arrangeHumanVoiceCrossings } from "../gesture-vocabulary/phrases/prepar
 import { checkHumanVoiceStrum } from "../instrument-performance/prepare-human-voice-strum/checkHumanVoiceStrum";
 import { UP } from "../reference-frames/UP";
 import { FORWARD as ACROSS } from "../reference-frames/FORWARD";
+import { SIDES } from "../reference-frames/SIDES";
 
 /** Prepare wrist, digit and drive curves for an admitted instrument score. */
 export function prepareHumanHandVoice<Instant extends string>(
@@ -83,7 +84,7 @@ export function prepareHumanHandVoice<Instant extends string>(
     : phases.time(props.end);
   const last: number = origin + passageRelease;
   const first: number = origin + passageFirst;
-  if (!(start < first && origin >= start && last <= end && end <= phases.end) ||
+  if (first <= start || origin < start || end < last || phases.end < end ||
       (props.end !== undefined && last === end))
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter", axis: "time", value: { start, origin, first, last, end },
@@ -675,7 +676,7 @@ function prepareStrokes(strokes: readonly IStroke[], start: number, end: number)
       const clear: number = item.released ?? item.release;
       const from: number = item.sweepStart ?? previous + (contact - previous) / 2;
       const to: number = item.sweepEnd ?? clear + (next - clear) / 2;
-      if (!(from < contact) && (before?.site !== item.site || item.travel > 0))
+      if (contact <= from && (before?.site !== item.site || item.travel > 0))
         throw new AutoMovieMotionHumanRefusal({
           kind: "parameter", axis: `notes[${item.index}].time`, value: contact,
           reason: "the same digit has no interval to move or re-attack",
@@ -869,4 +870,3 @@ function mean(points: readonly IAutoMovieVector3[]): IAutoMovieVector3 {
   );
 }
 
-const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];

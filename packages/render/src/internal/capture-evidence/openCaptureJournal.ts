@@ -1,14 +1,19 @@
-import { AutoMovieEnginePicture } from "@automovie/engine";
 import type {
   IAutoMovieCaptureCell,
-  IAutoMovieCaptureFolder,
   IAutoMovieInspectionDiagnostics,
   IAutoMovieRunCaptureProps,
 } from "@automovie/interface";
-import { AutoMovieRenderPicture } from "../../picture/AutoMovieRenderPicture";
-import type { ICaptureJournal } from "./ICaptureJournal";
-import type { ICaptureJournalReuse } from "./ICaptureJournalReuse";
+
+import { CAPTURE_JOURNAL_VERSION } from "./CAPTURE_JOURNAL_VERSION";
+import { captureJournalEntryName } from "./captureJournalEntryName";
 import type { CaptureJournalDrawnRow } from "./CaptureJournalDrawnRow";
+import { digestCaptureJournalText } from "./digestCaptureJournalText";
+import type { ICaptureJournal } from "./ICaptureJournal";
+import type { ICaptureJournalContent } from "./ICaptureJournalContent";
+import type { ICaptureJournalEntry } from "./ICaptureJournalEntry";
+import type { ICaptureJournalReuse } from "./ICaptureJournalReuse";
+import { proveCaptureJournalEntry } from "./proveCaptureJournalEntry";
+import { spellCaptureJournalNumbers } from "./spellCaptureJournalNumbers";
 
 /**
  * The resume journal of one capture: an entry `<cell>.resume.json` per drawn
@@ -39,9 +44,9 @@ export function openCaptureJournal(
   resume: IAutoMovieRunCaptureProps.IResume,
 ): ICaptureJournal {
   const { folder } = props;
-  const identity: string = digestText(
+  const identity: string = digestCaptureJournalText(
     JSON.stringify([
-      VERSION,
+      CAPTURE_JOURNAL_VERSION,
       props.plan,
       props.revision,
       props.match,
@@ -50,16 +55,13 @@ export function openCaptureJournal(
     ]),
   );
   return {
-    names: props.plan.cells.map(entryName),
+    names: props.plan.cells.map(captureJournalEntryName),
     reuse: async (
       cell: IAutoMovieCaptureCell,
     ): Promise<ICaptureJournalReuse | null> => {
       if (!resume.reuse) return null;
-      const reused: ICaptureJournalReuse | null = await prove(
-        folder,
-        cell,
-        identity,
-      );
+      const reused: ICaptureJournalReuse | null =
+        await proveCaptureJournalEntry(folder, cell, identity);
       if (reused !== null) resume.reused?.(cell);
       return reused;
     },
@@ -68,191 +70,26 @@ export function openCaptureJournal(
       row: CaptureJournalDrawnRow,
       diagnostics: IAutoMovieInspectionDiagnostics | undefined,
     ): Promise<void> => {
-      const content: IContent = {
+      const content: ICaptureJournalContent = {
         row,
         ...(diagnostics === undefined ? {} : { diagnostics }),
       };
-      const entry: IEntry = {
+      const entry: ICaptureJournalEntry = {
         identity,
         content,
-        numbers: spellNumbers(content),
+        numbers: spellCaptureJournalNumbers(content),
       };
       // Write the same serialized entry the seal covers.
       const payload: string = JSON.stringify(entry);
-      const seal: string = digestText(payload);
+      const seal: string = digestCaptureJournalText(payload);
       await folder.write(
-        entryName(cell),
+        captureJournalEntryName(cell),
         `{"seal":${JSON.stringify(seal)},"entry":${payload}}`,
       );
     },
     clear: async (): Promise<void> => {
-      for (const cell of props.plan.cells) await folder.remove(entryName(cell));
+      for (const cell of props.plan.cells)
+        await folder.remove(captureJournalEntryName(cell));
     },
   };
-}
-
-/** The journal format; a change makes every older entry foreign. */
-const VERSION: string = "automovie-capture-resume-1";
-
-/** An entry: the capture it belongs to, and the still's row and diagnostics. */
-interface IEntry {
-  identity: string;
-  content: IContent;
-  numbers: NumberSpelling[];
-}
-
-/** What a reused still restores. */
-interface IContent {
-  row: CaptureJournalDrawnRow;
-  diagnostics?: IAutoMovieInspectionDiagnostics;
-}
-
-/**
- * A number of the content JSON cannot spell: the keys and indices leading to
- * it, and `Infinity`, `-Infinity` or `-0`, which `Number` reads back.
- */
-type NumberSpelling = [path: (string | number)[], spelling: string];
-
-/** An entry as written, sealed by the digest of its content's JSON. */
-interface ISealedEntry {
-  seal: string;
-  entry: IEntry;
-}
-
-/**
- * Reuse the cell's still only when its entry is sealed, names this capture,
- * index and still, and the still's bytes hash to the recorded SHA-256.
- *
- * A still that cannot be proven is drawn again: an entry or still the folder
- * cannot read, text that is not JSON or not a sealed entry, and an entry whose
- * seal fails. Only those are taken as unproven; any other error propagates.
- * Once the seal holds, the entry is the journal's own writing, so its content
- * is read as written.
- */
-async function prove(
-  folder: IAutoMovieCaptureFolder,
-  cell: IAutoMovieCaptureCell,
-  identity: string,
-): Promise<ICaptureJournalReuse | null> {
-  const file: string = `${cell.name}.png`;
-  const text: Uint8Array | null = await readStored(folder, entryName(cell));
-  if (text === null) return null;
-  const sealed: ISealedEntry | null = decodeSealed(
-    new TextDecoder().decode(text),
-  );
-  if (sealed === null) return null;
-  const { entry } = sealed;
-  if (sealed.seal !== digestText(JSON.stringify(entry))) return null;
-  const content: IContent = restoreNumbers(entry.content, entry.numbers);
-  const row: CaptureJournalDrawnRow = content.row;
-  if (
-    entry.identity !== identity ||
-    row.index !== cell.index ||
-    row.name !== cell.name ||
-    row.file !== file
-  )
-    return null;
-  const bytes: Uint8Array | null = await readStored(folder, file);
-  if (
-    bytes === null ||
-    AutoMovieEnginePicture.digestAutoMovieBytes(bytes).slice(
-      "sha256:".length,
-    ) !== row.fileSha256
-  )
-    return null;
-  return {
-    bytes,
-    picture: await AutoMovieRenderPicture.decodeRasterPng(bytes),
-    row,
-    diagnostics: content.diagnostics,
-  };
-}
-
-/**
- * A journal file's bytes, or null when the folder cannot read them. The
- * folder port rejects a missing file and a storage failure alike, and either
- * leaves the still unproven; a storage that fails for good is reported by the
- * redraw's own write.
- */
-async function readStored(
-  folder: IAutoMovieCaptureFolder,
-  name: string,
-): Promise<Uint8Array | null> {
-  try {
-    return await folder.read(name);
-  } catch {
-    return null;
-  }
-}
-
-/**
- * A sealed entry decoded from its text, or null when the text is not JSON or
- * not an object with a string seal and an object entry. Only the parser's
- * `SyntaxError` is taken as null.
- */
-function decodeSealed(text: string): ISealedEntry | null {
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(text) as unknown;
-  } catch (error) {
-    if (error instanceof SyntaxError) return null;
-    throw error;
-  }
-  if (parsed === null || typeof parsed !== "object") return null;
-  const { seal, entry }: Partial<Record<keyof ISealedEntry, unknown>> = parsed;
-  return typeof seal === "string" && entry !== null && typeof entry === "object"
-    ? (parsed as ISealedEntry)
-    : null;
-}
-
-/**
- * The numbers of the content JSON would spell as another value. This spells
- * them, it does not refuse them: `Infinity` keeps its IEEE meaning through
- * the journal. The walk follows what `JSON.stringify` writes, an array's
- * items and an object's own members.
- */
-function spellNumbers(content: IContent): NumberSpelling[] {
-  const spelled: NumberSpelling[] = [];
-  function visit(value: unknown, at: (string | number)[]): void {
-    if (typeof value === "number") {
-      if (Object.is(value, -0)) spelled.push([at, "-0"]);
-      else if (value === Infinity || value === -Infinity)
-        spelled.push([at, String(value)]);
-    } else if (Array.isArray(value))
-      value.forEach((item: unknown, index: number): void =>
-        visit(item, [...at, index]),
-      );
-    else if (value !== null && typeof value === "object")
-      for (const [key, item] of Object.entries(value))
-        visit(item, [...at, key]);
-  }
-  visit(content, []);
-  return spelled;
-}
-
-/** Put each spelled number back where JSON left `null` or `0`. */
-function restoreNumbers(
-  content: IContent,
-  numbers: readonly NumberSpelling[],
-): IContent {
-  for (const [at, spelling] of numbers) {
-    const parent: object = at
-      .slice(0, -1)
-      .reduce(
-        (node: object, key: string | number): object => Reflect.get(node, key),
-        content,
-      );
-    Reflect.set(parent, at.at(-1)!, Number(spelling));
-  }
-  return content;
-}
-
-function entryName(cell: IAutoMovieCaptureCell): string {
-  return `${cell.name}.resume.json`;
-}
-
-function digestText(text: string): string {
-  return AutoMovieEnginePicture.digestAutoMovieBytes(
-    new TextEncoder().encode(text),
-  );
 }

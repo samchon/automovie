@@ -1,4 +1,4 @@
-import { HUMAN_SWORD_THIRDS } from "./HumanSword";
+import { HUMAN_SWORD_THIRDS } from "./HUMAN_SWORD_THIRDS";
 
 /*
  * The parry of blade work: the strong of the blade brought across an incoming

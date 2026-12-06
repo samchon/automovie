@@ -1,6 +1,6 @@
 import type { IAutoMovieViolationCollector } from "@automovie/interface";
 
-import { AutoMovieEngineValidation } from "../../validation/AutoMovieEngineValidation";
+import { validateRange } from "../validation-diagnostics/validateRange";
 
 /**
  * Check nonnegative endpoints and strict end-after-start ordering; null
@@ -13,7 +13,7 @@ export function window(
   start: number,
   end: number | null,
 ): void {
-  AutoMovieEngineValidation.validateRange(
+  validateRange(
     start,
     `${path}.start`,
     0,
@@ -22,7 +22,7 @@ export function window(
     out.items,
   );
   if (end === null) return;
-  AutoMovieEngineValidation.validateRange(
+  validateRange(
     end,
     `${path}.end`,
     0,

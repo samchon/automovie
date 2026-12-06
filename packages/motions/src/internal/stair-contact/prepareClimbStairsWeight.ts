@@ -2,8 +2,9 @@ import {
   AutoMovieEngineKeyframeSearch,
   AutoMovieEngineMotionSampling,
 } from "@automovie/engine";
-
 import type { IClimbStairsPrintsMove } from "./IClimbStairsPrintsMove";
+import { prepareSegment } from "./prepare-climb-stairs-weight/prepareSegment";
+import type { IKnot } from "./prepare-climb-stairs-weight/IKnot";
 
 /**
  * The fraction of body weight the right foot bears along the stair clock. A
@@ -43,28 +44,4 @@ export function prepareClimbStairsWeight(
       "next",
     );
   return (t: number): number => segments[find(t)]!(t);
-}
-
-/**
- * The load from one support boundary to the next.
- */
-function prepareSegment(
-  from: IKnot,
-  to: IKnot,
-  ease: (u: number) => number,
-): (t: number) => number {
-  if (from.right === to.right) return (): number => from.right;
-  const span: number = to.time - from.time;
-  const change: number = to.right - from.right;
-  return (t: number): number =>
-    from.right + change * ease((t - from.time) / span);
-}
-
-/**
- * One support boundary in local seconds with a dimensionless right-foot weight
- * share.
- */
-interface IKnot {
-  time: number;
-  right: number;
 }

@@ -24,18 +24,21 @@ import { prepareOscillation } from "./gesture-signal/prepareOscillation";
 import { prepareRotation } from "../hand-placement/human-hand/prepareRotation";
 import { prepareFacing as humanHandPrepareFacing } from "../hand-placement/human-hand/prepareFacing";
 import { bump as gestureSignalBump } from "./gesture-signal/bump";
+import type { PutOffsetKey } from "./gesture-stroke-upright/PutOffsetKey";
+import { PRAYER } from "./gesture-stroke-upright/PRAYER";
 
 /**
  * A hand's goal for an upright body, in its heading frame
  * (`gestureStroke.hand`): where each gesture's hand surface goes, turned which
  * way and in which shape, at a share of its stroke.
- * Parameter kind: The gesture.
- * Parameter body: The body.
- * Parameter side: The hand.
- * Parameter cycles: The stroke's repetitions over its progress.
- * Returns: For the stroke's progress, 0 to 1, and the stroke input (its base
+ *
+ * @param kind The gesture.
+ * @param body The body.
+ * @param side The hand.
+ * @param cycles The stroke's repetitions over its progress.
+ * @returns For the stroke's progress, 0 to 1, and the stroke input (its base
  * posture, the extent and the variation of a named place), the hand's goal.
- * For a gesture that moves no hand.
+ * @throws {Error} For a gesture that moves no hand.
  */
 export function prepareGestureStrokeUpright(
   kind: IAutoMovieMotionHumanGestureStroke.Kind,
@@ -259,23 +262,3 @@ export function prepareGestureStrokeUpright(
     }
   };
 }
-
-/**
- * A direction in the performer's own frame: out, up and forward.
- */
-type IPRAYER = { out: number; up: number; forward: number };
-
-/**
- * The named axes of a place's offset.
- */
-type PutOffsetKey = "lateral" | "height" | "range";
-
-/**
- * Where the fingers of two palms held together point: up and forward, 30
- * degrees above the horizontal (provisional).
- */
-const PRAYER: IPRAYER = {
-  out: 0,
-  up: 0.5,
-  forward: 0.866,
-};

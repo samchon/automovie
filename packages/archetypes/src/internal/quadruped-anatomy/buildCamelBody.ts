@@ -1,8 +1,9 @@
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
-import { QuadrupedBodyProfile } from "./QuadrupedBodyProfile";
-import type { IQuadrupedBodyProfileConstruction } from "./IQuadrupedBodyProfileConstruction";
+import { buildQuadrupedBodyProfile } from "./buildQuadrupedBodyProfile";
+import { CAMEL_BODY_CONSTRUCTION } from "./CAMEL_BODY_CONSTRUCTION";
 import { CAMEL_COHORTS_DEFAULT } from "./CAMEL_COHORTS_DEFAULT";
 import { CAMEL_COHORTS_MEASURES } from "./CAMEL_COHORTS_MEASURES";
+import { CAMEL_LIMB_SEGMENTS } from "./CAMEL_LIMB_SEGMENTS";
 import type { CamelCohortsName } from "./CamelCohortsName";
 import type { ICamelCohortsMeasures } from "./ICamelCohortsMeasures";
 
@@ -28,25 +29,22 @@ import type { ICamelCohortsMeasures } from "./ICamelCohortsMeasures";
  * Egyptian limb controls keep the existing ratios to the 1.847 m pooled
  * reference, uniformly scaled to the selected height as provisional
  * construction. They are not new measurements of that morphotype's limbs.
- * Parameter withersHeight: Admitted instance height in metres; only undefined
+ * @param withersHeight Admitted instance height in metres; only undefined
  * defaults to the selected reference, while null is invalid.
- * Parameter cohort: Whole pooled or classified adult-female reference; pooled by
+ * @param cohort Whole pooled or classified adult-female reference; pooled by
  * default.
- * Returns: Fresh coarse body controls; the producer owns the separate hump and
+ * @returns Fresh coarse body controls; the producer owns the separate hump and
  * tack.
- * For a nonpositive instance height.
+ * @throws {RangeError} For a nonpositive instance height.
  */
 export function buildCamelBody(
   withersHeight?: number,
   cohort: CamelCohortsName = CAMEL_COHORTS_DEFAULT,
 ): AutoMovieArchetypeQuadrupedBody.IBody {
-  const m: Readonly<ICamelCohortsMeasures> | undefined =
-    CAMEL_COHORTS_MEASURES[cohort];
-  if (m === undefined)
-    throw new RangeError(`Unknown dromedary reference ${cohort}`);
+  const m: Readonly<ICamelCohortsMeasures> = CAMEL_COHORTS_MEASURES[cohort];
   const scale: number =
     m.withers / CAMEL_COHORTS_MEASURES[CAMEL_COHORTS_DEFAULT].withers;
-  return QuadrupedBodyProfile({
+  return buildQuadrupedBodyProfile({
     measures: {
       withers: m.withers,
       girth: m.girth,
@@ -55,70 +53,22 @@ export function buildCamelBody(
       neckRadius: m.neckGirth / (2 * Math.PI),
       head: m.head,
       headDiameter: m.headBreadth,
-      tail: CONSTRUCTION.tailLength * m.withers,
+      tail: CAMEL_BODY_CONSTRUCTION.tailLength * m.withers,
     },
     fore: [
-      SEGMENTS.fore[0] * scale,
-      SEGMENTS.fore[1] * scale,
-      SEGMENTS.fore[2] * scale,
-      SEGMENTS.fore[3] * scale,
+      CAMEL_LIMB_SEGMENTS.fore[0] * scale,
+      CAMEL_LIMB_SEGMENTS.fore[1] * scale,
+      CAMEL_LIMB_SEGMENTS.fore[2] * scale,
+      CAMEL_LIMB_SEGMENTS.fore[3] * scale,
     ],
     hind: [
-      SEGMENTS.hind[0] * scale,
-      SEGMENTS.hind[1] * scale,
-      SEGMENTS.hind[2] * scale,
-      SEGMENTS.hind[3] * scale,
+      CAMEL_LIMB_SEGMENTS.hind[0] * scale,
+      CAMEL_LIMB_SEGMENTS.hind[1] * scale,
+      CAMEL_LIMB_SEGMENTS.hind[2] * scale,
+      CAMEL_LIMB_SEGMENTS.hind[3] * scale,
     ],
-    construction: CONSTRUCTION,
+    construction: CAMEL_BODY_CONSTRUCTION,
     withersHeight: withersHeight === undefined ? m.withers : withersHeight,
     colors: { coat: "#aa7951", tail: "#664830" },
   });
-}
-
-/**
- * Mostafa/Khalil 2018 Table3, normal external conformation means in metres; no
- * paired height.
- */
-const SEGMENTS: Readonly<ICamelLimbSegments> = {
-  fore: [0.3863, 0.5229, 0.2779, 0.1523],
-  hind: [0.4534, 0.4683, 0.4192, 0.1337],
-};
-
-interface ICamelLimbSegments {
-  /**
-   * Shoulder-elbow, elbow-carpus, carpus-fetlock and reported fore digit.
-   */
-  fore: readonly [number, number, number, number];
-
-  /**
-   * Hip-stifle, stifle-tarsal, tarsal-fetlock and reported hind digit.
-   */
-  hind: readonly [number, number, number, number];
-}
-
-/**
- * Authored rigid-bar interpretation. None of these directions is a measured
- * joint angle.
- */
-const CONSTRUCTION: Readonly<ICamelConstruction> = {
-  withersRadius: 0.055,
-  pelvisRun: 0.15,
-  neckRootDrop: 0.12,
-  neckPitch: 55,
-  headPitch: 20,
-  tailLength: 0.3,
-  tailPitch: 75,
-  tailRadius: 0.009,
-  tailDock: 0.5,
-  inset: 0.2,
-  forePitch: [-15, 10, 0, 0],
-  hindPitch: [22, -20, 0, 0],
-  barRadii: [0.045, 0.026, 0.018, 0.023],
-};
-
-interface ICamelConstruction extends IQuadrupedBodyProfileConstruction {
-  /**
-   * Unknown tail's authored length / withers height.
-   */
-  tailLength: number;
 }

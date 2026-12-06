@@ -1,20 +1,13 @@
-// Ported from IHMC Open Robotics Software (Apache-2.0), 201903_Stable:
-// ihmc-common-walking-control-modules/src/main/java/us/ihmc/
-// commonWalkingControlModules/capturePoint/CapturePointTools.java EPSILON
-// l.23, computeDesiredCornerPointsSingleSupport l.601-642,
-// computeDesiredCapturePointPosition l.678-685 and
-// computeDesiredCapturePointVelocity l.723-733;
-// ihmc-robotics-toolkit/src/main/java/us/ihmc/robotics/math/trajectories/
-// VelocityConstrainedPositionTrajectoryGenerator.java initializePolynomials
-// l.176-181 and compute l.191-231, with YoPolynomial.java
-// setInitialPositionVelocityZeroFinalHighOrderDerivatives l.434-453 and
-// compute l.622-641; ihmc-robotics-toolkit/src/main/java/us/ihmc/robotics/
-// screwTheory/MovingMidFrameZUpFrame.java updateTransformToParent l.37-60,
-// the mid-feet frame of ihmc-humanoid-robotics/src/main/java/us/ihmc/
-// humanoidRobotics/frames/HumanoidReferenceFrames.java l.141.
-import {
-  AutoMovieEnginePhysicalPlanarPolygon,
-} from "./AutoMovieEnginePhysicalPlanarPolygon";
+import { blendPhysicalIcpPlannerTools } from "../internal/icp-planner/blendPhysicalIcpPlannerTools";
+import { cornerPhysicalIcpPlannerToolsPoints } from "../internal/icp-planner/cornerPhysicalIcpPlannerToolsPoints";
+import { interpolatePhysicalIcpPlannerTools } from "../internal/icp-planner/interpolatePhysicalIcpPlannerTools";
+import { midPhysicalIcpPlannerToolsFeet } from "../internal/icp-planner/midPhysicalIcpPlannerToolsFeet";
+import { PHYSICAL_ICP_PLANNER_TOOLS_EPSILON } from "../internal/icp-planner/PHYSICAL_ICP_PLANNER_TOOLS_EPSILON";
+import { preparePhysicalIcpPlannerToolsAttach } from "../internal/icp-planner/preparePhysicalIcpPlannerToolsAttach";
+import { preparePhysicalIcpPlannerToolsCapturePoint } from "../internal/icp-planner/preparePhysicalIcpPlannerToolsCapturePoint";
+import { preparePhysicalIcpPlannerToolsCubic } from "../internal/icp-planner/preparePhysicalIcpPlannerToolsCubic";
+import { preparePhysicalIcpPlannerToolsDetach } from "../internal/icp-planner/preparePhysicalIcpPlannerToolsDetach";
+import type { AutoMovieEnginePhysicalPlanarPolygon } from "./AutoMovieEnginePhysicalPlanarPolygon";
 
 /**
  * The closed forms and frames of IHMC 201903's ICP planner, on the floor.
@@ -45,7 +38,7 @@ export namespace AutoMovieEnginePhysicalIcpPlannerTools {
   }
 
   /** The distance a capture point stays on its pivot within, metres (l.23). */
-  export const EPSILON: number = 1.0e-15;
+  export const EPSILON: number = PHYSICAL_ICP_PLANNER_TOOLS_EPSILON;
 
   /**
    * Prepare the capture point's drift over a constant pivot.
@@ -64,21 +57,7 @@ export namespace AutoMovieEnginePhysicalIcpPlannerTools {
     initial: IFloor,
     pivot: IFloor,
   ): (t: number) => IState {
-    const dx: number = initial.x - pivot.x;
-    const dz: number = initial.z - pivot.z;
-    if (Math.hypot(dx, dz) <= EPSILON)
-      return (): IState => ({
-        position: { ...initial },
-        velocity: { x: 0, z: 0 },
-      });
-    return (t: number): IState => {
-      const growth: number = Math.exp(omega * t);
-      const rate: number = omega * growth;
-      return {
-        position: interpolate(pivot, initial, growth),
-        velocity: { x: dx * rate, z: dz * rate },
-      };
-    };
+    return preparePhysicalIcpPlannerToolsCapturePoint(omega, initial, pivot);
   }
 
   /**
@@ -98,40 +77,7 @@ export namespace AutoMovieEnginePhysicalIcpPlannerTools {
    * @returns The entry and exit corner points, undefined where skipped.
    */
   export function cornerPoints(input: ICornerPointsInput): ICornerPointsResult {
-    const entries: (IFloor | undefined)[] = new Array<IFloor | undefined>(
-      input.count,
-    );
-    const exits: (IFloor | undefined)[] = new Array<IFloor | undefined>(
-      input.count,
-    );
-    let next: IFloor = input.entries[input.count]!;
-    for (let i: number = input.count - 1; i >= 0; i--) {
-      const swing: number | undefined = input.swings[i];
-      if (swing === undefined) {
-        next = input.entries[i]!;
-        exits[i] = undefined;
-        entries[i] = undefined;
-        continue;
-      }
-      const split: number = input.swingSplits[i]!;
-      const onEntry: number =
-        swing * split + input.transfers[i]! * (1.0 - input.transferSplits[i]!);
-      const onExit: number =
-        swing * (1.0 - split) +
-        input.transfers[i + 1]! * input.transferSplits[i + 1]!;
-      exits[i] = interpolate(
-        input.exits[i]!,
-        next,
-        Math.exp(-input.omega * onExit),
-      );
-      entries[i] = interpolate(
-        input.entries[i]!,
-        exits[i]!,
-        Math.exp(-input.omega * onEntry),
-      );
-      next = entries[i]!;
-    }
-    return { entries, exits };
+    return cornerPhysicalIcpPlannerToolsPoints(input);
   }
 
   /** A cubic per axis from an initial to a final point and rate. */
@@ -166,49 +112,7 @@ export namespace AutoMovieEnginePhysicalIcpPlannerTools {
    *   cubic's start.
    */
   export function prepareCubic(cubic: ICubic): (t: number) => IState {
-    const T: number = cubic.duration;
-    const instant: boolean = Math.abs(T) <= Number.MIN_VALUE;
-    function axis(
-      z0: number,
-      v0: number,
-      z1: number,
-      v1: number,
-    ): (t: number) => [number, number] {
-      const a2: number = ((3 * (z1 - z0)) / T - 2 * v0 - v1) / T;
-      const a3: number = ((2 * (z0 - z1)) / T + v0 + v1) / (T * T);
-      const b2: number = 2 * a2;
-      const b3: number = 3 * a3;
-      return (t: number): [number, number] => [
-        z0 + v0 * t + a2 * t * t + a3 * t * t * t,
-        v0 + b2 * t + b3 * t * t,
-      ];
-    }
-    const atX: (t: number) => [number, number] = axis(
-      cubic.initial.x,
-      cubic.initialVelocity.x,
-      cubic.final.x,
-      cubic.finalVelocity.x,
-    );
-    const atZ: (t: number) => [number, number] = axis(
-      cubic.initial.z,
-      cubic.initialVelocity.z,
-      cubic.final.z,
-      cubic.finalVelocity.z,
-    );
-    return (t: number): IState => {
-      if (t < 0.0)
-        return { position: { ...cubic.initial }, velocity: { x: 0, z: 0 } };
-      if (t > T)
-        return { position: { ...cubic.final }, velocity: { x: 0, z: 0 } };
-      if (instant)
-        return {
-          position: { ...cubic.initial },
-          velocity: { ...cubic.initialVelocity },
-        };
-      const [x, vx] = atX(t);
-      const [z, vz] = atZ(t);
-      return { position: { x, z }, velocity: { x: vx, z: vz } };
-    };
+    return preparePhysicalIcpPlannerToolsCubic(cubic);
   }
 
   /** A capture point and its rate in a frame's own coordinates. */
@@ -231,18 +135,7 @@ export namespace AutoMovieEnginePhysicalIcpPlannerTools {
   export function prepareAttach(
     frame: AutoMovieEnginePhysicalPlanarPolygon.IFrame,
   ): (state: IState) => IAttached {
-    const f: IFloor = frame.forward;
-    const local: (
-      point: AutoMovieEnginePhysicalPlanarPolygon.ILocalPoint,
-    ) => AutoMovieEnginePhysicalPlanarPolygon.IPoint =
-      AutoMovieEnginePhysicalPlanarPolygon.prepareLocal(frame);
-    return (state: IState): IAttached => ({
-      position: local(state.position),
-      velocity: {
-        x: state.velocity.x * f.x + state.velocity.z * f.z,
-        y: state.velocity.x * f.z - state.velocity.z * f.x,
-      },
-    });
+    return preparePhysicalIcpPlannerToolsAttach(frame);
   }
 
   /**
@@ -256,17 +149,7 @@ export namespace AutoMovieEnginePhysicalIcpPlannerTools {
   export function prepareDetach(
     frame: AutoMovieEnginePhysicalPlanarPolygon.IFrame,
   ): (attached: IAttached) => IState {
-    const f: IFloor = frame.forward;
-    const world: (
-      point: AutoMovieEnginePhysicalPlanarPolygon.IPoint,
-    ) => IFloor = AutoMovieEnginePhysicalPlanarPolygon.prepareWorld(frame);
-    return (attached: IAttached): IState => ({
-      position: world(attached.position),
-      velocity: {
-        x: attached.velocity.x * f.x + attached.velocity.y * f.z,
-        z: attached.velocity.x * f.z - attached.velocity.y * f.x,
-      },
-    });
+    return preparePhysicalIcpPlannerToolsDetach(frame);
   }
 
   /**
@@ -278,10 +161,7 @@ export namespace AutoMovieEnginePhysicalIcpPlannerTools {
    * @returns The interpolated state.
    */
   export function blend(a: IState, b: IState, ratio: number): IState {
-    return {
-      position: interpolate(a.position, b.position, ratio),
-      velocity: interpolate(a.velocity, b.velocity, ratio),
-    };
+    return blendPhysicalIcpPlannerTools(a, b, ratio);
   }
 
   /**
@@ -301,20 +181,7 @@ export namespace AutoMovieEnginePhysicalIcpPlannerTools {
     right: AutoMovieEnginePhysicalPlanarPolygon.IFrame,
     fallback: AutoMovieEnginePhysicalPlanarPolygon.IFrame,
   ): AutoMovieEnginePhysicalPlanarPolygon.IFrame {
-    const origin: IFloor = interpolate(left.origin, right.origin, 0.5);
-
-    // The reference's x axis is (-v_y, v_x) for v = right - left in its z-up
-    // frame, where y is left; on the floor that y is -z, so the axis is
-    // (v_z, -v_x) in world x and z.
-    const v: IFloor = {
-      x: right.origin.x - left.origin.x,
-      z: right.origin.z - left.origin.z,
-    };
-    const axis: IFloor = { x: v.z, z: -v.x };
-    const length2: number = axis.x * axis.x + axis.z * axis.z;
-    if (length2 < 1.0e-7) return { origin, forward: { ...fallback.forward } };
-    const length: number = Math.sqrt(length2);
-    return { origin, forward: { x: axis.x / length, z: axis.z / length } };
+    return midPhysicalIcpPlannerToolsFeet(left, right, fallback);
   }
 
   /**
@@ -328,10 +195,7 @@ export namespace AutoMovieEnginePhysicalIcpPlannerTools {
    * @returns The interpolated point.
    */
   export function interpolate(a: IFloor, b: IFloor, alpha: number): IFloor {
-    return {
-      x: (1.0 - alpha) * a.x + alpha * b.x,
-      z: (1.0 - alpha) * a.z + alpha * b.z,
-    };
+    return interpolatePhysicalIcpPlannerTools(a, b, alpha);
   }
 
   /** The `input` argument of `cornerPoints`. */

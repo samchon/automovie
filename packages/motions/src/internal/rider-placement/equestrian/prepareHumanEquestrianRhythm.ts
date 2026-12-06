@@ -1,11 +1,9 @@
 import { AutoMovieEngineMotionSampling } from "@automovie/engine";
 
-import {
-  type IHumanEquestrianRhythmFixed,
-  type IHumanEquestrianRhythmInput,
-  type IHumanEquestrianRhythmResponse,
-  prepareHumanEquestrianRhythmJumping,
-} from "./humanEquestrianRhythm";
+import type { IHumanEquestrianRhythmFixed } from "./IHumanEquestrianRhythmFixed";
+import type { IHumanEquestrianRhythmInput } from "./IHumanEquestrianRhythmInput";
+import type { IHumanEquestrianRhythmResponse } from "./IHumanEquestrianRhythmResponse";
+import { prepareHumanEquestrianRhythmJumping } from "./prepareHumanEquestrianRhythmJumping";
 
 /**
  * A rider's response to the horse at a second of an equestrian ride. Collected

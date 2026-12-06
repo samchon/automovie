@@ -1,3 +1,4 @@
+import type { IHumanFitFloorVector } from "./IHumanFitFloorVector";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanJacobian,
@@ -10,9 +11,6 @@ import type { IHumanFitBalanceReading } from "./IHumanFitBalanceReading";
 import type { IHumanFitBalanceRider } from "./IHumanFitBalanceRider";
 import { prepareHumanFitBalanceVelocities } from "./prepareHumanFitBalanceVelocities";
 import { prepareHumanJacobianVelocity } from "../../arm-trajectory/kinematics/prepareHumanJacobianVelocity";
-import type { ISlopes } from "./prepare-human-fit-balance-slopes/ISlopes";
-import type { ISlopesN } from "./prepare-human-fit-balance-slopes/ISlopesN";
-import type { ISlopesT } from "./prepare-human-fit-balance-slopes/ISlopesT";
 
 /**
  * Each edge's row slope: how fast each variable moves the centre inside that
@@ -51,8 +49,8 @@ export function prepareHumanFitBalanceSlopes(
         ),
     );
     const c: IAutoMovieVector3 = reading.com;
-    return reading.anchors.map((_: ISlopes, k: number): number[] => {
-      const n: ISlopesN = reading.normals[k]!;
+    return reading.anchors.map((_: IHumanFitFloorVector, k: number): number[] => {
+      const n: IHumanFitFloorVector = reading.normals[k]!;
       const through: IHumanFitBalanceBaseThrough | undefined =
         reading.through?.[k];
       if (corners === undefined || through === undefined)
@@ -69,7 +67,7 @@ export function prepareHumanFitBalanceSlopes(
       const q: IAutoMovieVector3 = riders![through.q]!.world;
       const vq: IAutoMovieVector3[] = corners[through.q]!;
       const length: number = Math.hypot(q.x - p.x, q.z - p.z);
-      const t: ISlopesT = {
+      const t: IHumanFitFloorVector = {
         x: (q.x - p.x) / length,
         z: (q.z - p.z) / length,
       };

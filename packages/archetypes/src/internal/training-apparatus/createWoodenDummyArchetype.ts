@@ -8,7 +8,15 @@ import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDraw
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
-import { AutoMovieArchetypeWoodenDummy } from "../../gym/AutoMovieArchetypeWoodenDummy";
+import type { AutoMovieArchetypeWoodenDummy } from "../../gym/AutoMovieArchetypeWoodenDummy";
+
+import { WOODEN_DUMMY_BANDS } from "./WOODEN_DUMMY_BANDS";
+
+import { WOODEN_DUMMY_MIDDLE_TO_LEG } from "./WOODEN_DUMMY_MIDDLE_TO_LEG";
+
+import { WOODEN_DUMMY_UNITS } from "./WOODEN_DUMMY_UNITS";
+
+import { WOODEN_DUMMY_UPPER_TO_MIDDLE } from "./WOODEN_DUMMY_UPPER_TO_MIDDLE";
 
 /**
  * A wing chun wooden dummy: an upright trunk with two upper arms, a middle arm
@@ -24,12 +32,12 @@ export function createWoodenDummyArchetype(
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeWoodenDummy.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeWoodenDummy.Dimension>(
       "woodenDummy",
-      AutoMovieArchetypeWoodenDummy.UNITS,
+      WOODEN_DUMMY_UNITS,
       seed,
       params,
     );
   const d: Record<AutoMovieArchetypeWoodenDummy.Dimension, number> =
-    draw.dimensions(AutoMovieArchetypeWoodenDummy.BANDS);
+    draw.dimensions(WOODEN_DUMMY_BANDS);
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeWoodenDummy.Affordance,
     AutoMovieArchetypeWoodenDummy.Dimension
@@ -43,8 +51,8 @@ export function createWoodenDummyArchetype(
   const arm: number = 0.025;
   const upper: number = d.shoulder;
   const middle: number =
-    upper - AutoMovieArchetypeWoodenDummy.UPPER_TO_MIDDLE;
-  const knee: number = middle - AutoMovieArchetypeWoodenDummy.MIDDLE_TO_LEG;
+    upper - WOODEN_DUMMY_UPPER_TO_MIDDLE;
+  const knee: number = middle - WOODEN_DUMMY_MIDDLE_TO_LEG;
   const top: number = Math.max(upper + 0.15, knee + d.height);
   const bottom: number = top - d.height;
   const color: string = "#7a4a26";

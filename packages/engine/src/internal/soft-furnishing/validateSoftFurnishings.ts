@@ -12,7 +12,7 @@ import { builtSpaceStatesVolume } from "../built-space-volume/builtSpaceStatesVo
 import { prepareEnvironmentContainsPoint } from "../built-space-volume/prepareEnvironmentContainsPoint";
 import { softBodyRestBuffer } from "../soft-body-lattice/softBodyRestBuffer";
 import { validateSoftBodyDomain } from "../soft-body-validation/validateSoftBodyDomain";
-import { ViolationCollector } from "../validation-diagnostics/ViolationCollector";
+import { AutoMovieEngineViolationCollector } from "../validation-diagnostics/AutoMovieEngineViolationCollector";
 import type { IValidateSoftFurnishingsPoint } from "./IValidateSoftFurnishingsPoint";
 import { validateAutoMovieSoftFurnishingDomainOwnership } from "./validateAutoMovieSoftFurnishingDomainOwnership";
 
@@ -24,7 +24,7 @@ export function validateSoftFurnishings(
   props: IAutoMovieValidateSoftFurnishings.IProps,
 ): IAutoMovieValidation {
   const { environment, furnishings, domains }: typeof props = props;
-  const out: IAutoMovieViolationCollector = new ViolationCollector();
+  const out: IAutoMovieViolationCollector = new AutoMovieEngineViolationCollector();
   const root: string = "$input";
 
   if (props.domainOwnership !== "prevalidated") {

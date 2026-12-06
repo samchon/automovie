@@ -24,7 +24,7 @@ export function alongGrip<Instant extends string>(
   along: number | "nearest",
 ): number {
   const length: number | undefined = affordance.length;
-  if (length === undefined || !(length > 0))
+  if (length === undefined || length <= 0)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "along",

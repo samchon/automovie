@@ -10,8 +10,12 @@ export namespace AutoMovieCliTest {
    * serially in file and name order. Load each file with the production's
    * module resolution. Print case durations and totals.
    *
-   * Returns 1 after a test or import failure. Rejects an invalid or empty
-   * selection or a selection with no test functions.
+   * @param root The production directory.
+   * @param args The arguments after `automovie test`.
+   * @returns 0 when every selected test passed, 1 when a test failed or a
+   *   selected file failed to import.
+   * @throws If `test/features/` holds no test file, the selection is invalid
+   *   or matches nothing, or the selected files export no test function.
    */
   export async function run(
     root: string,
@@ -27,6 +31,9 @@ export namespace AutoMovieCliTest {
    * `=<term>`. At least one include must match when given, and any exclude
    * blocks the file. Equal basenames share a selection.
    *
+   * @param args The selection arguments.
+   * @param names Discovered test file basenames, such as `test_walk.ts`.
+   * @returns The selected basenames.
    * @throws For invalid arguments, unmatched terms or an empty selection.
    */
   export function select(

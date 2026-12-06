@@ -1,19 +1,11 @@
-import type {
-  AutoMovieHumanoidBone,
-  AutoMovieHumanoidRegion,
-  IAutoMovieHumanoidSurfaces,
-  IAutoMovieMotionFrameTarget,
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanBase,
-  IAutoMovieMotionHumanPreparedContact,
-  IAutoMovieRigidTransform,
-} from "@automovie/interface";
+import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanBase, IAutoMovieMotionHumanPreparedContact, IAutoMovieRigidTransform } from "@automovie/interface";
 
-import {
-  prepareExternalHumanFrame,
-} from "../reference-frames/prepareExternalHumanFrame";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { prepareExternalHumanFrame } from "../reference-frames/prepareExternalHumanFrame";
 import type { IHumanKeyedSupportContact } from "./IHumanKeyedSupportContact";
+import type { IPrepareHumanKeyedSupportContactSurface as ISurface } from "./IPrepareHumanKeyedSupportContactSurface";
+import { prepareHumanKeyedSupportContactSurface as surface } from "./prepareHumanKeyedSupportContactSurface";
+import { prepareHumanKeyedSupportContactOwner as owner } from "./prepareHumanKeyedSupportContactOwner";
+import { prepareHumanKeyedSupportContactParameter as parameter } from "./prepareHumanKeyedSupportContactParameter";
 
 /** Bind an authored contact to the body's canonical region or sole socket. */
 export function prepareHumanKeyedSupportContact<Instant extends string>(
@@ -87,138 +79,4 @@ export function prepareHumanKeyedSupportContact<Instant extends string>(
       ...(socket === undefined ? {} : { socket }),
     },
   };
-}
-
-interface ISurface {
-  part: IAutoMovieMotionHumanPreparedContact["part"];
-  frame: IAutoMovieHumanoidSurfaces.IFrame;
-  region?: AutoMovieHumanoidRegion;
-}
-
-function surface(
-  context: IAutoMovieMotionHumanActionContext,
-  effector: IAutoMovieMotionHumanBase.ISupportEffector,
-  axis: string,
-): ISurface {
-  const { regions, sockets }: IAutoMovieHumanoidSurfaces.ISurfaces =
-    context.body.surfaces;
-  const side: "Left" | "Right" = "side" in effector && effector.side === "right"
-    ? "Right"
-    : "Left";
-  function named(region: AutoMovieHumanoidRegion, part: ISurface["part"]): ISurface {
-    return { region, part, frame: regions[region] };
-  }
-  switch (effector.type) {
-    case "foot":
-      return {
-        part: `${effector.side}Foot`,
-        frame: sockets[`${effector.point ?? "sole"}${side}`],
-      };
-    case "hand": {
-      const name = effector.surface ?? "palm";
-      if (name === "grip" || name === "fist")
-        return { part: `${effector.side}Hand`, frame: sockets[`${name}${side}`] };
-      return named(`${name}${side}`, `${effector.side}Hand`);
-    }
-    case "elbow":
-      return named(`elbow${side}`, `${effector.side}LowerArm`);
-    case "forearm":
-      if (effector.at !== undefined && effector.at !== 0.5)
-        throw parameter(`${axis}.effector.at`, effector.at, "this support uses the canonical forearm region", "use the forearm midpoint or a named region");
-      return named(`forearm${side}`, `${effector.side}LowerArm`);
-    case "shin":
-      if (effector.at !== undefined && effector.at !== 0.7)
-        throw parameter(`${axis}.effector.at`, effector.at, "this support uses the canonical shin region", "use the default shin point or a named region");
-      return named(`shin${side}`, `${effector.side}LowerLeg`);
-    case "knee":
-      return named(`knee${side}`, `${effector.side}LowerLeg`);
-    case "pelvis":
-      return named(
-        effector.point === "leftHip"
-          ? "hipLeft"
-          : effector.point === "rightHip"
-            ? "hipRight"
-            : "seat",
-        "seat",
-      );
-    case "back":
-      return named("upperBack", "back");
-    case "chest":
-      return named("sternum", "chest");
-    case "head":
-      return named(
-        effector.point === "back" ? "headBack" : (effector.point ?? "forehead"),
-        "head",
-      );
-    case "region":
-      return named(
-        effector.region,
-        bodyPart(effector.region, regions[effector.region].bone),
-      );
-    case "held":
-    case "worn":
-      throw parameter(
-        `${axis}.effector`,
-        effector.type,
-        "this support needs an anatomical point on the body",
-        "use the part carrying the prop or bear through the prop separately",
-      );
-  }
-}
-
-function bodyPart(region: AutoMovieHumanoidRegion, bone: AutoMovieHumanoidBone): ISurface["part"] {
-  if (bone === "hips") return /[Bb]ack|yoke|kidney/.test(region) ? "back" : "seat";
-  if (bone === "spine" || bone === "chest" || bone === "upperChest")
-    return /[Bb]ack|yoke|kidney/.test(region) ? "back" : "chest";
-  if (bone === "head" || bone === "neck") return "head";
-  const side: "left" | "right" = bone.startsWith("left") ? "left" : "right";
-  if (bone.endsWith("Foot") || bone.endsWith("Toes")) return `${side}Foot`;
-  if (bone.endsWith("UpperLeg")) return `${side}UpperLeg`;
-  if (bone.endsWith("LowerLeg")) return `${side}LowerLeg`;
-  if (bone.endsWith("LowerArm")) return `${side}LowerArm`;
-  if (bone.endsWith("UpperArm") || bone.endsWith("Shoulder")) return `${side}UpperArm`;
-  return `${side}Hand`;
-}
-
-function owner(
-  context: IAutoMovieMotionHumanActionContext,
-  target: IAutoMovieMotionFrameTarget,
-): IAutoMovieMotionHumanPreparedContact["support"] {
-  if (target.type === "offset" || target.type === "turn") return owner(context, target.of);
-  if (target.type !== "root" && target.type !== "site" && target.type !== "link")
-    return { kind: "ground" };
-  const subject: string = target.entity ?? context.subject;
-  try {
-    context.performer(subject);
-    return target.type === "site"
-      ? {
-          kind: "person",
-          subject,
-          type: "region",
-          region: target.site as AutoMovieHumanoidRegion,
-        }
-      : {
-          kind: "person",
-          subject,
-          type: "bone",
-          bone: target.type === "link"
-            ? target.link as AutoMovieHumanoidBone
-            : "hips",
-        };
-  } catch (error: unknown) {
-    if (!(error instanceof Error)) throw error;
-    return target.type === "site"
-      ? { kind: "prop", subject, point: target.site }
-      : { kind: "prop", subject };
-  }
-}
-
-function parameter(axis: string, value: unknown, reason: string, fix: string): AutoMovieMotionHumanRefusal {
-  return new AutoMovieMotionHumanRefusal({
-    kind: "parameter",
-    axis,
-    value,
-    reason,
-    fix,
-  });
 }

@@ -1,5 +1,5 @@
 import type { IAutoMovieMotionHumanBody } from "@automovie/interface";
-import { HUMAN_MOUNT_PUSH_DORSAL } from "./HumanMountPush";
+import { HUMAN_MOUNT_PUSH_DORSAL } from "./HUMAN_MOUNT_PUSH_DORSAL";
 import type { IHumanSwungLegKeys } from "./IHumanSwungLegKeys";
 import type { IHumanSwungLegJoints } from "./IHumanSwungLegJoints";
 import { HUMAN_SWUNG_LEG_LEGS } from "./HUMAN_SWUNG_LEG_LEGS";

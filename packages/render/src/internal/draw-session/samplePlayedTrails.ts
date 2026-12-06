@@ -1,16 +1,12 @@
 import { AutoMovieEnginePlayback } from "@automovie/engine";
-import type {
-  IAutoMovieInspectionDiagnostics,
-  IAutoMovieInspectionRequest,
-  IAutoMovieInspectionTrail,
-  IAutoMoviePlaybackEntry,
-} from "@automovie/interface";
-import { AutoMovieRenderInspection } from "../../scene/AutoMovieRenderInspection";
+import type { IAutoMovieInspectionDiagnostics, IAutoMovieInspectionRequest, IAutoMovieInspectionTrail, IAutoMoviePlaybackEntry } from "@automovie/interface";
 import { sampleInspectionTrails } from "../diagnostic-overlays/sampleInspectionTrails";
+import { planInspectionTrailTimes } from "../inspection-identity/planInspectionTrailTimes";
 import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawScene";
 import { readMotionTrailSample } from "./readMotionTrailSample";
 import { planDrawPicture } from "./planDrawPicture";
-import { placeAutoMovieDrawLayer } from "./placeAutoMovieDrawLayer";
+import { placeDrawLayer } from "./placeDrawLayer";
+import { MAXIMUM_PATTERNS } from "./MAXIMUM_PATTERNS";
 
 /**
  * Sample bounded world-origin trails for the paths matching the drawn pose.
@@ -43,7 +39,7 @@ export async function samplePlayedTrails(
     throw new Error(
       "A trail can request at most " + MAXIMUM_PATTERNS + " path patterns",
     );
-  const times: number[] = AutoMovieRenderInspection.planTrailTimes({
+  const times: number[] = planInspectionTrailTimes({
     request,
     seconds,
     durationSeconds: scene.durationSeconds,
@@ -79,7 +75,7 @@ export async function samplePlayedTrails(
   let entryIndex: number | null = null;
   async function seek(at: number): Promise<number | null> {
     const plan = planDrawPicture(name, scene, at);
-    await placeAutoMovieDrawLayer(
+    await placeDrawLayer(
       name,
       scene,
       plan.placed,
@@ -137,5 +133,3 @@ export async function samplePlayedTrails(
     ...(current === undefined ? {} : { current }),
   });
 }
-
-const MAXIMUM_PATTERNS: number = 16;

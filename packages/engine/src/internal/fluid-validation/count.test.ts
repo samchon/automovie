@@ -1,15 +1,15 @@
-import { assert, test } from "../../../../../test/src/support/unit";
-import { ViolationCollector } from "../validation-diagnostics/ViolationCollector";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { AutoMovieEngineViolationCollector } from "../validation-diagnostics/AutoMovieEngineViolationCollector";
 import { count } from "./count";
 
 test("admits a collection at its budget", () => {
-  const out: ViolationCollector = new ViolationCollector();
+  const out: AutoMovieEngineViolationCollector = new AutoMovieEngineViolationCollector();
   count(out, "$input.sources", "sources", 4, 4);
   assert.deepEqual(out.items, []);
 });
 
 test("refuses a collection over its budget with the excess as overshoot", () => {
-  const out: ViolationCollector = new ViolationCollector();
+  const out: AutoMovieEngineViolationCollector = new AutoMovieEngineViolationCollector();
   count(out, "$input.sources", "sources", 7, 4);
   assert.deepEqual(out.items, [
     {

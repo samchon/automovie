@@ -1,8 +1,5 @@
-import type {
-  AutoMovieHumanSide,
-  IAutoMovieMotionHumanAuditMotion,
-} from "@automovie/interface";
-
+import type { AutoMovieHumanSide, IAutoMovieMotionHumanAuditMotion } from "@automovie/interface";
+import type { FeetPart } from "./FeetPart";
 import type { HumanAuditFloor } from "./HumanAuditFloor";
 import type { IHumanAuditBearing } from "./IHumanAuditBearing";
 import { isHumanAuditBearingContact } from "./isHumanAuditBearingContact";
@@ -38,5 +35,3 @@ export function prepareHumanAuditFootFloor(
     return readLowerHumanAuditFloor(readLowerHumanAuditFloor(floor, last?.ground ?? null), next?.ground ?? null);
   };
 }
-
-type FeetPart = "leftFoot" | "rightFoot";

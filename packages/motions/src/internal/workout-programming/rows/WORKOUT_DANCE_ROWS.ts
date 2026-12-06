@@ -11,7 +11,7 @@ import { standingKind } from "../stance/standingKind";
 import { WORKOUT_STANDING_FEET } from "../stance/WORKOUT_STANDING_FEET";
 import { WORKOUT_STANDING_LEFT_FOOT } from "../stance/WORKOUT_STANDING_LEFT_FOOT";
 import { WORKOUT_STANDING_ANKLES } from "../stance/WORKOUT_STANDING_ANKLES";
-import { WORKOUT_DANCE_TURNOUT } from "../stance/WORKOUT_DANCE_TURNOUT";
+import { BALLET_STEP_TURNOUT } from "../../dance-choreography/BALLET_STEP_TURNOUT";
 
 /**
  * Provisional ballet, breaking and street-rock keys. The pli?, relev? and
@@ -40,8 +40,8 @@ export const WORKOUT_DANCE_ROWS: Readonly<
         prepareExerciseKeyFrom(body)(
           { pitch: 15 },
           { shoulder: 60, raise: 70, elbow: 10 },
-          { turn: WORKOUT_DANCE_TURNOUT / 2, hip: 15, knee: 0 },
-          { turn: WORKOUT_DANCE_TURNOUT, hip: -40, knee: 0, ankle: -30 },
+          { turn: BALLET_STEP_TURNOUT / 2, hip: 15, knee: 0 },
+          { turn: BALLET_STEP_TURNOUT, hip: -40, knee: 0, ankle: -30 },
         ),
         0,
         3,

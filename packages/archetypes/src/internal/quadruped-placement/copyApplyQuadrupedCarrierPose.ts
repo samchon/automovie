@@ -10,8 +10,8 @@ import type { IAutoMovieModelPart } from "@automovie/interface";
  * very geometry its admitted convex cell was built from. Deep-copying every
  * part with `structuredClone` took about two fifths of posing a ridden
  * horse at each sample.
- * Parameter part: The part at rest.
- * Returns: A new record over the same data.
+ * @param part The part at rest.
+ * @returns A new record over the same data.
  */
 export function copyApplyQuadrupedCarrierPose(part: IAutoMovieModelPart): IAutoMovieModelPart {
   return { ...part };

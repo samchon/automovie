@@ -1,26 +1,16 @@
-import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
-import type {
-  IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanBodyFitTypes,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieResolvedBone,
-  IAutoMovieResolvedBones,
-  IAutoMovieVector3,
-} from "@automovie/interface";
-
-import { prepareHumanCollidersLowest } from "../collider-placement/bounds/prepareHumanCollidersLowest";
+import { AutoMovieEngineBoneIndex, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanBodyFitTypes, IAutoMovieMotionHumanPosture, IAutoMovieResolvedBone, IAutoMovieResolvedBones, IAutoMovieVector3 } from "@automovie/interface";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
+import { prepareHumanCollidersLowest } from "../collider-placement/bounds/prepareHumanCollidersLowest";
+import type { IForm } from "./IForm";
+import type { IPlacedForm } from "./IPlacedForm";
 import type { ISupportContactPlaced } from "./ISupportContactPlaced";
 import type { ISupportContactStance } from "./ISupportContactStance";
-import type { SupportContactForm } from "./SupportContactForm";
-import type { SupportContactPlace } from "./SupportContactPlace";
 import { prepareSupportContactForm } from "./prepareSupportContactForm";
+import type { SupportContactForm } from "./SupportContactForm";
 import { supportContactOnFloor } from "./supportContactOnFloor";
+import type { SupportContactPlace } from "./SupportContactPlace";
 
 /**
  * The posture a support stance prefers over a key: its stated shape placed
@@ -114,20 +104,4 @@ export function prepareSupportPreferredPosture(
       };
     };
   };
-}
-
-/**
- * A stance's contact and its form.
- */
-interface IForm {
-  contact: ISupportContactPlaced;
-  form: ReturnType<SupportContactForm>;
-}
-
-/**
- * A form and where its contact is placed on a key, null for an unnamed place.
- */
-interface IPlacedForm {
-  at: IAutoMovieVector3 | null;
-  form: ReturnType<SupportContactForm>;
 }

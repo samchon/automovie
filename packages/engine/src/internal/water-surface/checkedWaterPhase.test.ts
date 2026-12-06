@@ -6,8 +6,8 @@ test("returns every finite phase unchanged, signed zero included", () => {
     assert.equal(Object.is(checkedWaterPhase(angle), angle), true);
 });
 
-test("throws once the accumulated phase overflows", () => {
-  for (const angle of [Infinity, -Infinity])
+test("throws once the accumulated phase overflows or is NaN", () => {
+  for (const angle of [Infinity, -Infinity, NaN])
     assert.throws(() => checkedWaterPhase(angle), {
       name: "RangeError",
       message: "The water wave phase is unrepresentable.",

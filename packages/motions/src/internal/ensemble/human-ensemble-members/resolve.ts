@@ -30,11 +30,12 @@ import { flank } from "./flank";
 
 /**
  * Resolve an ensemble's members, as `HumanEnsemble` documents.
- * Parameter input: The ensemble.
- * Parameter read: Reads a guide's placed root, when the formation follows a
+ *
+ * @param input The ensemble.
+ * @param read Reads a guide's placed root, when the formation follows a
  * guide.
- * Returns: The ensemble.
- * When the count, the pool, a distribution, a role or
+ * @returns The ensemble.
+ * @throws {AutoMovieMotionHumanRefusal} When the count, the pool, a distribution, a role or
  * a place cannot be met, naming the ensemble and the axis.
  */
 export function resolve(

@@ -1,15 +1,10 @@
-import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+import { AutoMovieEngineRigidTransform } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanEvaluator,
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedLimb,
   IAutoMoviePlantChain,
-  IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -23,6 +18,7 @@ import { prepareReadPreparedLimbFrame } from "./prepareReadPreparedLimbFrame";
 import { prepareReadPreparedScalar } from "./prepareReadPreparedScalar";
 import { prepareReadPreparedVector } from "./prepareReadPreparedVector";
 import { prepareReadPreparedWeight } from "./prepareReadPreparedWeight";
+import { prepareFollowInput } from "./prepare-lay-prepared-limb/prepareFollowInput";
 
 /**
  * Close a limb of the posture read on its goal's live frame.
@@ -119,54 +115,5 @@ export function prepareLayPreparedLimb(
         ),
       },
     };
-  };
-}
-
-/** Apply the sampled input's displacement to the nominal world-space goal. */
-function prepareFollowInput(
-  source: number,
-  { reference, weight }: IAutoMovieMotionHumanPreparedLimb.IInputFollow,
-): (
-  t: number,
-  inputs: IAutoMovieMotionHumanEvaluator.ISample["inputs"],
-  nominal: IAutoMovieRigidTransform,
-) => IAutoMovieRigidTransform {
-  const shareAt: (t: number) => number = prepareReadPreparedScalar(weight);
-  const relative: (world: IAutoMovieRigidTransform) => IAutoMovieRigidTransform =
-    AutoMovieEngineRigidTransform.prepareRelative(reference);
-  const rotation: IAutoMovieQuaternion = reference.rotation;
-  return (t, inputs, nominal): IAutoMovieRigidTransform => {
-    const share: number = Math.min(1, shareAt(t));
-    if (share <= 0) return nominal;
-    const live: IAutoMovieRigidTransform = inputs[source]!.transform;
-    if (
-      live.rotation.x === rotation.x &&
-      live.rotation.y === rotation.y &&
-      live.rotation.z === rotation.z &&
-      live.rotation.w === rotation.w
-    ) {
-      if (AutoMovieEngineVector3.equals(live.position, reference.position))
-        return nominal;
-      return {
-        position: AutoMovieEngineVector3.addScaled(
-          nominal.position,
-          AutoMovieEngineVector3.subtract(live.position, reference.position),
-          share,
-        ),
-        rotation: nominal.rotation,
-      };
-    }
-    const carried: IAutoMovieRigidTransform =
-      AutoMovieEngineRigidTransform.prepareCompose(live)(relative(nominal));
-    return share === 1
-      ? carried
-      : {
-          position: AutoMovieEngineVector3.prepareLerp(nominal.position, carried.position)(
-            share,
-          ),
-          rotation: AutoMovieEngineQuaternion.prepareSlerp(nominal.rotation, carried.rotation)(
-            share,
-          ),
-        };
   };
 }

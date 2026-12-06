@@ -2,6 +2,7 @@ import type {
   IAutoMovieMotionHumanMutual,
   IAutoMovieMotionHumanTouch,
 } from "@automovie/interface";
+import type { HumanMutualPairRole } from "./HumanMutualPairRole";
 
 /**
  * Two facing partners within arm's reach each rest their right palm on the
@@ -17,7 +18,7 @@ import type {
  */
 export const shoulderClasp: IAutoMovieMotionHumanMutual<
   IAutoMovieMotionHumanTouch.IHold,
-  ShoulderClasp
+  HumanMutualPairRole
 > = {
   name: "shoulderClasp",
   roles: ["one", "other"],
@@ -25,9 +26,9 @@ export const shoulderClasp: IAutoMovieMotionHumanMutual<
    * Each role performs a palm hold on the opposite role's left shoulder.
    */
   act: (
-    role: ShoulderClaspRole,
+    role: HumanMutualPairRole,
     params: IAutoMovieMotionHumanTouch.IHold,
-    cast: Readonly<Record<CastEntryItem, string>>,
+    cast: Readonly<Record<HumanMutualPairRole, string>>,
   ): IAutoMovieMotionHumanMutual.IAct => ({
     name: "touch",
     params: {
@@ -43,18 +44,3 @@ export const shoulderClasp: IAutoMovieMotionHumanMutual<
     } satisfies IAutoMovieMotionHumanTouch.IParams,
   }),
 };
-
-/**
- * The alternatives of `CastEntryItem`'s site.
- */
-type CastEntryItem = "one" | "other";
-
-/**
- * The alternatives of `ShoulderClaspRole`'s site.
- */
-type ShoulderClaspRole = "one" | "other";
-
-/**
- * The alternatives of `ShoulderClasp`'s site.
- */
-type ShoulderClasp = "one" | "other";

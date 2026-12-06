@@ -1,20 +1,11 @@
 import { AutoMovieEngineKinematics } from "@automovie/engine";
-import type {
-  AutoMovieHumanoidBone,
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanJump,
-  IAutoMovieResolveCenterOfMass,
-  IAutoMovieResolvedBones,
-  IAutoMovieVector3,
-} from "@automovie/interface";
-
+import type { AutoMovieHumanoidBone, IAutoMovieResolvedBones, IAutoMovieVector3 } from "@automovie/interface";
 import type { IHumanPoseBones } from "../body-kinematics/IHumanPoseBones";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import type { IJumpCaptureCapture } from "./IJumpCaptureCapture";
+import type { IJumpCaptureScope } from "./IJumpCaptureScope";
 import type { IJumpEndpointsEnds } from "./IJumpEndpointsEnds";
-import { type IJumpFlightFlight } from "./IJumpFlightFlight";
-import type { IJumpStateState } from "./IJumpStateState";
+import type { IJumpFlightFlight } from "./IJumpFlightFlight";
 import type { IJumpLandingLanding } from "./IJumpLandingLanding";
 import { prepareJumpFlightSolve } from "./prepareJumpFlightSolve";
 
@@ -85,64 +76,4 @@ export function jumpCapture(scope: IJumpCaptureScope): IJumpCaptureCapture {
   const { vy, T, launch, land }: IJumpFlightFlight = solve(caughtCentre);
 
   return { comT, caught, caughtEnds, caughtCentre, vy, T, launch, land };
-}
-
-/*
- * What a jump's capture reads and what it gives.
- */
-
-/**
- * What a jump plan solves its flight from.
- */
-interface IJumpCaptureScope {
-  /**
-   * The body.
-   */
-  body: IAutoMovieMotionHumanBody;
-
-  /**
-   * The body's mass model.
-   */
-  model: IAutoMovieResolveCenterOfMass.IModel;
-
-  /**
-   * The action's context.
-   */
-  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanJump.IParams>;
-
-  /**
-   * The hip height, metres.
-   */
-  l: number;
-
-  /**
-   * The landing surface's height, metres.
-   */
-  rise: number;
-
-  /**
-   * The landing's heading, degrees.
-   */
-  landingHeading: number;
-
-  /**
-   * The landing's places, by how far behind the footprints' middle the root
-   * touches down, metres.
-   */
-  landing: (back: number) => IJumpLandingLanding;
-
-  /**
-   * The endpoints' reader, at the unlowered touchdown root.
-   */
-  endpoints: (rootL: IAutoMovieVector3) => IJumpEndpointsEnds;
-
-  /**
-   * The achieved take-off state.
-   */
-  startState: IJumpStateState;
-
-  /**
-   * The achieved touchdown state.
-   */
-  endState: IJumpStateState;
 }

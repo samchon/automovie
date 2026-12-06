@@ -2,10 +2,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { FITTING_CONTACT_DISTANCE } from "./FITTING_CONTACT_DISTANCE";
 import type { IArtificialIlluminanceProps } from "./IArtificialIlluminanceProps";
 import { isRayObstructed } from "../sky-obstruction/isRayObstructed";
+import { subtract } from "../vectors/vector3";
+import { length } from "../vectors/vector3";
+import { normalize } from "../vectors/vector3";
+import { dot } from "../vectors/vector3";
 
 /**
  * Sum the point-light illuminance `I * cos / r^2` of every luminaire that faces
@@ -28,11 +31,11 @@ export function artificialIlluminance(
 ): number {
   let total: number = 0;
   for (const luminaire of props.luminaires) {
-    const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const offset: IAutoMovieVector3 = subtract(
       luminaire.position,
       props.point,
     );
-    const distance: number = AutoMovieEngineVector3.length(offset);
+    const distance: number = length(offset);
     if (distance <= FITTING_CONTACT_DISTANCE) {
       // Reported once per fitting rather than once per sample: the fact is
       // about the luminaire, and a warning repeated per grid cell would bury
@@ -48,8 +51,8 @@ export function artificialIlluminance(
       continue;
     }
     const direction: IAutoMovieVector3 =
-      AutoMovieEngineVector3.normalize(offset);
-    const incidence: number = AutoMovieEngineVector3.dot(
+      normalize(offset);
+    const incidence: number = dot(
       props.normal,
       direction,
     );

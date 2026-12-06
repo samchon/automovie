@@ -1,6 +1,6 @@
-import { archetypeBandSweep } from "../../../../../test/src/support/archetypes/archetypeBandSweep";
-import { archetypeExtent } from "../../../../../test/src/support/archetypes/archetypeExtent";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { archetypeBandSweep } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeBandSweep";
+import { archetypeExtent } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeExtent";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import { createTreeArchetype } from "./createTreeArchetype";
 
@@ -59,7 +59,7 @@ describe("createTreeArchetype", (): void => {
             ["fir height", 50.8, 61.6, (s: number) => archetypeExtent(tree("douglasFir", s), "y").size],
             ["fir dbh", 0.871, 1.535, (s: number) => archetypeExtent(tree("douglasFir", s), "x", ["trunk"]).size],
             ["fir crown base", 1 - 0.64, 1 - 0.45, (s: number) => crownBase(tree("douglasFir", s))],
-          ] as const
+          ] satisfies [string, number, number, (s: number) => number][]
         ).map(([name, minimum, maximum, measure]) => ({ name, minimum, maximum, source: SOURCE, measure })),
       ),
       [],
@@ -67,7 +67,7 @@ describe("createTreeArchetype", (): void => {
   });
 
   test("weighs and balances each tree by its species' allometry", (): void => {
-    for (const kind of ["whiteOak", "douglasFir"] as const)
+    for (const kind of ["whiteOak", "douglasFir"] satisfies Kind[])
       for (const seed of [0, 1, 2]) {
         const made: Tree = tree(kind, seed);
         const read = ALLOMETRY[kind];
@@ -87,7 +87,7 @@ describe("createTreeArchetype", (): void => {
   });
 
   test("stands on the ground and offers its trunk at breast height on the bark", (): void => {
-    for (const kind of ["whiteOak", "douglasFir"] as const) {
+    for (const kind of ["whiteOak", "douglasFir"] satisfies Kind[]) {
       const made: Tree = tree(kind, 0);
       const contact = made.affordance("trunk").frame.translation;
       assert.ok(Math.abs(archetypeExtent(made, "y").low) <= 1e-9);

@@ -3,7 +3,13 @@ import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeBoard } from "../../architecture/AutoMovieArchetypeBoard";
+import type { AutoMovieArchetypeBoard } from "../../architecture/AutoMovieArchetypeBoard";
+import { BOARD_BANDS } from "./BOARD_BANDS";
+import { BOARD_ESTIMATES as ESTIMATES } from "./BOARD_ESTIMATES";
+import { BOARD_NAMES as NAMES } from "./BOARD_NAMES";
+import { BOARD_SIZES } from "./BOARD_SIZES";
+import { BOARD_UNITS } from "./BOARD_UNITS";
+import type { IBoardSize } from "./IBoardSize";
 
 /** A wall board: a whiteboard, a blackboard or a cork notice board. */
 export function createBoardArchetype(
@@ -16,20 +22,20 @@ export function createBoardArchetype(
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeBoard.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeBoard.Dimension>(
       "board",
-      AutoMovieArchetypeBoard.UNITS,
+      BOARD_UNITS,
       seed,
       params,
     );
   const kind: AutoMovieArchetypeBoard.Kind = params.kind;
-  const size: ICreateSize = draw.model<AutoMovieArchetypeBoard.Size>(
+  const size: IBoardSize = draw.model<AutoMovieArchetypeBoard.Size>(
     "size",
     params.size,
-    AutoMovieArchetypeBoard.SIZES[kind],
+    BOARD_SIZES[kind],
   );
   const d: Partial<Record<AutoMovieArchetypeBoard.Dimension, number>> = {
     ...draw.dimensions(
-      AutoMovieArchetypeBoard.BANDS[kind],
-      AutoMovieArchetypeBoard.BANDS,
+      BOARD_BANDS[kind],
+      BOARD_BANDS,
     ),
     ...size.figures,
   };
@@ -95,30 +101,4 @@ export function createBoardArchetype(
     });
   }
   return builder.build(d.mass!);
-}
-
-interface ICreateSize {
-  name: AutoMovieArchetypeBoard.Size | undefined;
-  figures: Readonly<
-    Partial<Record<AutoMovieArchetypeBoard.Dimension, number>>
-  >;
-}
-
-/**
- * The construction sizes no source read gives, metres, each an estimate no act
- * reads and no band declares: `lip`, a tray's lip height.
- */
-const ESTIMATES: Readonly<IEstimates> = { lip: 0.02 };
-
-/**
- * The readable name of each kind.
- */
-const NAMES: Readonly<Record<AutoMovieArchetypeBoard.Kind, string>> = {
-  whiteboard: "whiteboard",
-  blackboard: "blackboard",
-  noticeBoard: "notice board",
-};
-
-interface IEstimates {
-  lip: number;
 }

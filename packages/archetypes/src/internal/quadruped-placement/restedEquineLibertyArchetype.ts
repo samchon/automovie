@@ -4,9 +4,9 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
 import type { AutoMovieArchetypeEquineLibertyCue } from "../../animals/AutoMovieArchetypeEquineLibertyCue";
 
-import { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchetypeQuadruped";
-
 import type { AutoMovieArchetypeQuadrupedRestPlan } from "../../animals/AutoMovieArchetypeQuadrupedRestPlan";
+
+import { speciesQuadrupedArchetype } from "../quadruped-anatomy/speciesQuadrupedArchetype";
 
 import { ofQuadrupedCarriage } from "./ofQuadrupedCarriage";
 
@@ -20,7 +20,7 @@ export function restedEquineLibertyArchetype<Id extends string, D extends string
   rest: AutoMovieArchetypeEquineLibertyCue.Rest,
 ): AutoMovieArchetypeQuadrupedRestPlan.IParams {
   const carriers: ReturnType<typeof ofQuadrupedCarriage> =
-    ofQuadrupedCarriage(animal, AutoMovieArchetypeQuadruped.species(animal));
+    ofQuadrupedCarriage(animal, speciesQuadrupedArchetype(animal));
   return {
     ...rest,
     floorY: -placement.translation.y,

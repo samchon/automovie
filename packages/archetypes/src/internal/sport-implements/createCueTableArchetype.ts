@@ -9,9 +9,11 @@ import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDraw
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
 
-import { AutoMovieArchetypeCueTable } from "../../sport/AutoMovieArchetypeCueTable";
+import type { AutoMovieArchetypeCueTable } from "../../sport/AutoMovieArchetypeCueTable";
 import { CUE_TABLE_BALL } from "./CUE_TABLE_BALL";
+import { CUE_TABLE_BANDS } from "./CUE_TABLE_BANDS";
 import { CUE_TABLE_MOUTH } from "./CUE_TABLE_MOUTH";
+import { CUE_TABLE_UNITS } from "./CUE_TABLE_UNITS";
 
 /**
  * A 9 ft pool table: its bed, the cushions' nose line round it and the rails
@@ -27,12 +29,12 @@ export function createCueTableArchetype(
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeCueTable.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeCueTable.Dimension>(
       "cueTable",
-      AutoMovieArchetypeCueTable.UNITS,
+      CUE_TABLE_UNITS,
       seed,
       params,
     );
   const d: Record<AutoMovieArchetypeCueTable.Dimension, number> =
-    draw.dimensions(AutoMovieArchetypeCueTable.BANDS);
+    draw.dimensions(CUE_TABLE_BANDS);
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeCueTable.Affordance,
     AutoMovieArchetypeCueTable.Dimension

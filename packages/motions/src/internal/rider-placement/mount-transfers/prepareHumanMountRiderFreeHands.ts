@@ -2,8 +2,8 @@ import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type { AutoMovieHumanoidBone, IAutoMovieHumanLimbGoal, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPosture, IAutoMovieResolvedBone, IAutoMovieResolvedBones } from "@automovie/interface";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
-import type { IHumanMountRiderFree } from "./HumanMountRider";
-import { prepareHumanMountedPathsWithout } from "../equestrian/HumanMountedPaths";
+import type { IHumanMountRiderFree } from "./IHumanMountRiderFree";
+import { prepareHumanMountedPathsWithout } from "../equestrian/prepareHumanMountedPathsWithout";
 import type { IWrist } from "./prepareHumanMountRiderFreeHands-operations/IWrist";
 
 /**

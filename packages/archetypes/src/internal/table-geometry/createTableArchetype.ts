@@ -11,7 +11,7 @@ import { TABLE_LEG_RADIUS } from "./TABLE_LEG_RADIUS";
 import { TABLE_PUPIL_TOP } from "./TABLE_PUPIL_TOP";
 import { TABLE_SIZES } from "./TABLE_SIZES";
 import { TABLE_UNITS } from "./TABLE_UNITS";
-import { AutoMovieArchetypeTable } from "../../furniture/AutoMovieArchetypeTable";
+import type { AutoMovieArchetypeTable } from "../../furniture/AutoMovieArchetypeTable";
 
 /** Creates a table or counter with its physical top and contact frames. */
 export function createTableArchetype(

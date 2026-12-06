@@ -8,9 +8,9 @@ import type {
   IAutoMovieSurface,
 } from "@automovie/interface";
 
-import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { AutoMovieEngineSpace } from "../../space/AutoMovieEngineSpace";
 import { CONTACT_MODES } from "./CONTACT_MODES";
+import { length } from "../vectors/vector3";
 
 /**
  * The contact of one recorded footfall: the performer's foot striking the
@@ -57,7 +57,7 @@ export function prepareDeriveProductionSoundFootfall(
           sizeMeters: CONTACT_MODES.referenceSizeMeters,
         },
       ],
-      impactSpeed: AutoMovieEngineVector3.length(footfall.velocity),
+      impactSpeed: length(footfall.velocity),
     };
   };
 }

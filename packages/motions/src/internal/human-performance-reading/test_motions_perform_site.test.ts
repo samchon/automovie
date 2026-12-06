@@ -13,13 +13,11 @@ import { TestValidator } from "@nestia/e2e";
 import {
   prepareHumanPerformanceSite,
 } from "./prepareHumanPerformanceSite";
-import {
-  prepareHumanPropSites,
-} from "../prop-contact/prepareHumanPropSites";
-import { drivenDoorState } from "../../../../../test/src/features/internal/fixtures/drivenDoorState";
-import { standingPerformanceState } from "../../../../../test/src/features/internal/fixtures/standingPerformanceState";
-import { testAffordance } from "../../../../../test/src/features/internal/fixtures/testAffordance";
-import { preparedCurve } from "../../../../../test/src/features/internal/prepared/preparedCurve";
+import { prepareHumanPropSite } from "../object-articulation/prepareHumanPropSite";
+import { drivenDoorState } from "../../../../../tooling/test-runner/src/support/motions/drivenDoorState";
+import { standingPerformanceState } from "../../../../../tooling/test-runner/src/support/motions/standingPerformanceState";
+import { testAffordance } from "../../../../../tooling/test-runner/src/support/motions/testAffordance";
+import { preparedCurve } from "../../../../../tooling/test-runner/src/support/motions/preparedCurve";
 
 /**
  * How far a site may stand from its closed form: a quarter turn of a metre, far
@@ -152,13 +150,13 @@ export async function test_motions_perform_site(): Promise<void> {
   }
   const [crateState, cartState] = state.props;
   const carried: IAutoMovieRigidTransform =
-    prepareHumanPropSites(crateState!, onBase)("tag")(0.5);
+    prepareHumanPropSite(crateState!, onBase, "tag")(0.5);
   TestValidator.predicate(
     "the caller's frame carries a resting point and a world point stays placed",
     near(carried.position, P(5, 2, 0.5)) &&
       near(turn(carried.rotation, P(0, 1, 0)), P(-1, 0, 0)) &&
       near(
-        prepareHumanPropSites(cartState!, onBase)("pedal")(1).position,
+        prepareHumanPropSite(cartState!, onBase, "pedal")(1).position,
         pedal.position,
       ),
   );

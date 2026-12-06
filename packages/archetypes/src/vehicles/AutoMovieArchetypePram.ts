@@ -1,10 +1,14 @@
-import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { PRAM_BUGABOO_SOURCE } from "../internal/wheeled-carriages/PRAM_BUGABOO_SOURCE";
-
+import { PRAM_BANDS } from "../internal/vehicle-structures/PRAM_BANDS";
+import { PRAM_CLEARANCE } from "../internal/vehicle-structures/PRAM_CLEARANCE";
+import { PRAM_DEPTH } from "../internal/vehicle-structures/PRAM_DEPTH";
+import { PRAM_FLOOR } from "../internal/vehicle-structures/PRAM_FLOOR";
+import { PRAM_GRIP } from "../internal/vehicle-structures/PRAM_GRIP";
+import { PRAM_REACH } from "../internal/vehicle-structures/PRAM_REACH";
+import { PRAM_UNITS } from "../internal/vehicle-structures/PRAM_UNITS";
+import { PRAM_WHEEL } from "../internal/vehicle-structures/PRAM_WHEEL";
 import { createPramArchetype } from "../internal/vehicle-structures/createPramArchetype";
 
 /** Constructs the pram archetype from its recipe. */
@@ -35,25 +39,22 @@ export namespace AutoMovieArchetypePram {
    * The wheels' radii, metres: the Bugaboo Fox 5's 8.5 in front and 12 in rear
    * wheels.
    */
-  export const WHEEL: Readonly<IWheel> = {
-    front: (8.5 * AutoMovieArchetypeUnits.INCH) / 2,
-    rear: (12 * AutoMovieArchetypeUnits.INCH) / 2,
-  };
+  export const WHEEL: Readonly<IWheel> = PRAM_WHEEL;
 
   /** The bassinet's underside above the wheels' tops, metres: an estimate. */
-  export const CLEARANCE: number = 0.15;
+  export const CLEARANCE: number = PRAM_CLEARANCE;
 
   /** The bassinet's depth, metres: an estimate. */
-  export const DEPTH: number = 0.25;
+  export const DEPTH: number = PRAM_DEPTH;
 
   /** The bassinet's floor above its underside, metres: an estimate. */
-  export const FLOOR: number = 0.03;
+  export const FLOOR: number = PRAM_FLOOR;
 
   /** The push bar behind the bassinet's back, metres: an estimate. */
-  export const REACH: number = 0.3;
+  export const REACH: number = PRAM_REACH;
 
   /** The push bar's and rods' diameter, metres: an estimate. */
-  export const GRIP: number = 0.03;
+  export const GRIP: number = PRAM_GRIP;
 
   /**
    * The affordance ids:
@@ -76,12 +77,7 @@ export namespace AutoMovieArchetypePram {
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    length: "m",
-    width: "m",
-    handleHeight: "m",
-    mass: "kg",
-  };
+  > = PRAM_UNITS;
 
   /** The parameters: any free dimension fixed to a value inside its band. */
   export interface IParams extends Partial<Record<Dimension, number>> {
@@ -90,29 +86,8 @@ export namespace AutoMovieArchetypePram {
   }
 
   /** The band of each free dimension. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> = {
-    length: AutoMovieArchetypeBand.metres(
-      36.6 * AutoMovieArchetypeUnits.INCH,
-      36.6 * AutoMovieArchetypeUnits.INCH,
-      PRAM_BUGABOO_SOURCE,
-    ),
-    width: AutoMovieArchetypeBand.metres(
-      23.6 * AutoMovieArchetypeUnits.INCH,
-      23.6 * AutoMovieArchetypeUnits.INCH,
-      PRAM_BUGABOO_SOURCE,
-    ),
-    handleHeight: AutoMovieArchetypeBand.metres(
-      41.3 * AutoMovieArchetypeUnits.INCH,
-      41.3 * AutoMovieArchetypeUnits.INCH,
-      `${PRAM_BUGABOO_SOURCE}: its height open, the push bar's`,
-    ),
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      22.9 * AutoMovieArchetypeUnits.POUND,
-      27.8 * AutoMovieArchetypeUnits.POUND,
-      PRAM_BUGABOO_SOURCE,
-    ),
-  };
+  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> =
+    PRAM_BANDS;
 
   /** The front and rear wheel radii, the shape of `WHEEL`. */
   export interface IWheel {

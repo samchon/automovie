@@ -1,7 +1,7 @@
 import type { IAutoMovieMotionHumanSupport, IAutoMovieVector3 } from "@automovie/interface";
 
 import type { HoldKind } from "./HoldKind";
-import type { ILoad as ITreeClimbRouteLoad } from "./ILoad";
+import type { ILoad } from "./ILoad";
 
 /**
  * A staged hold.
@@ -39,5 +39,5 @@ export interface IHold {
    * The branch it loads and how far out, or undefined on the bole or the
    * ground.
    */
-  branch?: ITreeClimbRouteLoad;
+  branch?: ILoad;
 }

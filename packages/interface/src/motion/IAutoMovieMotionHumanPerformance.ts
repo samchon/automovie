@@ -247,6 +247,13 @@ export namespace IAutoMovieMotionHumanPerformance {
     readonly people?: readonly IDisplayedDemand[];
     /** The props to project; none when absent. */
     readonly props?: readonly IDisplayedPropDemand[];
+    /**
+     * The film seconds the consumer will read, such as every frame of its span
+     * and its shutter offsets. Each is read once while the reader is prepared
+     * and played back from the prepared rows; every other second reads live.
+     * None when absent.
+     */
+    readonly instants?: readonly number[];
   }
 
   /** One performer's selected display fields. */

@@ -4,8 +4,9 @@ import { massArchetypeMassRecord } from "./massArchetypeMassRecord";
 
 /**
  * Admit a record with nonnegative coordinate-axis moments.
- * Parameter properties: SI mass, centre in metres and tensor in kg m².
- * For unsupported mass, centre or tensor components.
+ *
+ * @param properties SI mass, centre in metres and tensor in kg m².
+ * @throws {Error} For unsupported mass, centre or tensor components.
  */
 export function admitArchetypeMassRecord(properties: AutoMovieArchetypeMass.IProperties): void {
   massArchetypeMassRecord(properties.mass);

@@ -4,8 +4,14 @@ import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeRing } from "../../gym/AutoMovieArchetypeRing";
+import type { AutoMovieArchetypeRing } from "../../gym/AutoMovieArchetypeRing";
+import { RING_APRON } from "./RING_APRON";
+import { RING_BANDS } from "./RING_BANDS";
+import { RING_LEVELS } from "./RING_LEVELS";
+import { RING_POST } from "./RING_POST";
+import { RING_ROPE } from "./RING_ROPE";
 import { RING_SIDES } from "./RING_SIDES";
+import { RING_UNITS } from "./RING_UNITS";
 
 /**
  * A boxing or kickboxing ring: a square raised platform with a corner post at
@@ -21,13 +27,12 @@ export function createRingArchetype(
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeRing.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeRing.Dimension>(
       "ring",
-      AutoMovieArchetypeRing.UNITS,
+      RING_UNITS,
       seed,
       params,
     );
-  const d: Record<AutoMovieArchetypeRing.Dimension, number> = draw.dimensions(
-    AutoMovieArchetypeRing.BANDS,
-  );
+  const d: Record<AutoMovieArchetypeRing.Dimension, number> =
+    draw.dimensions(RING_BANDS);
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeRing.Affordance,
     AutoMovieArchetypeRing.Dimension
@@ -39,7 +44,7 @@ export function createRingArchetype(
     draw,
   });
   const half: number = d.size / 2;
-  const outer: number = d.size + 2 * AutoMovieArchetypeRing.APRON;
+  const outer: number = d.size + 2 * RING_APRON;
   const floor: number = d.platform;
   builder.box(
     "platform",
@@ -58,7 +63,7 @@ export function createRingArchetype(
   ] as const) {
     builder.rod(
       `${id}Post`,
-      AutoMovieArchetypeRing.POST / 2,
+      RING_POST / 2,
       AutoMovieEngineVector3.create(x, floor, z),
       AutoMovieEngineVector3.create(x, top, z),
       {
@@ -74,15 +79,10 @@ export function createRingArchetype(
       extent: null,
     });
   }
-  for (
-    let level: number = 1;
-    level <= AutoMovieArchetypeRing.ROPES;
-    level++
-  ) {
-    const y: number =
-      floor +
-      (d.topRope * AutoMovieArchetypeRing.LEVELS[level - 1]!) /
-        AutoMovieArchetypeRing.LEVELS[AutoMovieArchetypeRing.ROPES - 1]!;
+  const highest: number = Math.max(...RING_LEVELS);
+  for (const [index, height] of RING_LEVELS.entries()) {
+    const level: number = index + 1;
+    const y: number = floor + (d.topRope * height) / highest;
     for (const side of RING_SIDES) {
       const along: boolean = side === "north" || side === "south";
       const sign: number = side === "north" || side === "east" ? 1 : -1;
@@ -94,7 +94,7 @@ export function createRingArchetype(
         : AutoMovieEngineVector3.create(sign * half, y, half);
       builder.rod(
         `${side}Rope${level}`,
-        AutoMovieArchetypeRing.ROPE / 2,
+        RING_ROPE / 2,
         from,
         to,
         {
@@ -129,7 +129,7 @@ export function createRingArchetype(
       ),
       extent: null,
       grip: "power",
-      aperture: AutoMovieArchetypeRing.ROPE,
+      aperture: RING_ROPE,
       length: d.size,
     });
   }

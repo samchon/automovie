@@ -1,11 +1,11 @@
-import { archetypeBandSweep } from "../../../../../test/src/support/archetypes/archetypeBandSweep";
-import { archetypeExtent } from "../../../../../test/src/support/archetypes/archetypeExtent";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { archetypeBandSweep } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeBandSweep";
+import { archetypeExtent } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeExtent";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import { createBalanceBeamArchetype } from "./createBalanceBeamArchetype";
 
 /** World Gymnastics Apparatus Norms, WAG 3 §2.1: length, top height, top width, section width and depth, metres. */
-const WAG3 = { length: [4.99, 5.01], height: [1.24, 1.26], width: [0.095, 0.105], sectionWidth: [0.125, 0.135], sectionDepth: [0.155, 0.165] } as const;
+const WAG3 = { length: [4.99, 5.01], height: [1.24, 1.26], width: [0.095, 0.105], sectionWidth: [0.125, 0.135], sectionDepth: [0.155, 0.165] } satisfies Record<string, [number, number]>;
 
 function near(actual: number, expected: number, label: string): void {
   assert(Math.abs(actual - expected) <= 1e-12, `${label}: ${actual}, ${expected} expected`);

@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 import type * as THREE from "three";
 
-import { AutoMovieRenderFilmShading } from "../../scene/AutoMovieRenderFilmShading";
+import { bakeFilmLightProbes } from "./bakeFilmLightProbes";
 import type { IAutoMovieRenderFilmIndirectRenderer } from "../../scene/IAutoMovieRenderFilmIndirectRenderer";
 import { createFilmProbeTexture } from "./createFilmProbeTexture";
 import type { IFilmIndirectStage } from "./IFilmIndirectStage";
@@ -23,23 +23,38 @@ export function prepareFilmIndirectProbes(
   scene: THREE.Scene,
   probes: IAutoMovieFilmShading.IProbes,
 ): void {
-  const key: string = JSON.stringify([
-    probes.min,
-    probes.max,
-    probes.spacing,
-    probes.layer,
-    probes.revision,
-  ]);
-  if (stage.probes?.key !== key) {
+  const last: IFilmProbeBake["request"] | undefined = stage.probes?.request;
+  if (
+    last === undefined ||
+    last.min.x !== probes.min.x ||
+    last.min.y !== probes.min.y ||
+    last.min.z !== probes.min.z ||
+    last.max.x !== probes.max.x ||
+    last.max.y !== probes.max.y ||
+    last.max.z !== probes.max.z ||
+    last.spacing !== probes.spacing ||
+    last.layer !== probes.layer ||
+    last.revision !== probes.revision
+  ) {
     const volume: IAutoMovieIrradianceVolume =
-      AutoMovieRenderFilmShading.bakeProbes({
+      bakeFilmLightProbes({
         renderer,
         scene,
         probes,
       });
     const texture: THREE.DataTexture = createFilmProbeTexture(volume);
     stage.probes?.texture.dispose();
-    stage.probes = { key, volume, texture };
+    stage.probes = {
+      request: {
+        min: { ...probes.min },
+        max: { ...probes.max },
+        spacing: probes.spacing,
+        layer: probes.layer,
+        revision: probes.revision,
+      },
+      volume,
+      texture,
+    };
   }
   const { volume, texture }: IFilmProbeBake = stage.probes!;
   stage.uniforms.uFilmProbes!.value = texture;

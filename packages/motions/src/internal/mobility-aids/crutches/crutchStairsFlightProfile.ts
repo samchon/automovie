@@ -1,4 +1,4 @@
-import type { ICrutchHeldLegStep } from "./crutchHeldLeg";
+import type { ICrutchHeldLegStep } from "./ICrutchHeldLegStep";
 import type { ICrutchStairsFlightClimb } from "./ICrutchStairsFlightClimb";
 import type { ICrutchStairsFlightMove } from "./ICrutchStairsFlightMove";
 

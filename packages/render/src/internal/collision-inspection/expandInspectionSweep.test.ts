@@ -1,6 +1,6 @@
 import type { IAutoMovieInspectionSweepProps } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { expandInspectionSweep } from "./expandInspectionSweep";
 
 describe("expandInspectionSweep", (): void => {
@@ -36,8 +36,8 @@ describe("expandInspectionSweep", (): void => {
     // The leg ends at 3 and the prop starts at 3.1.
     for (const [margin, neighbours] of cases)
       assert.deepEqual(
-        expandInspectionSweep({ objects, pattern: "leg", margin })[0]!.neighbours,
-        neighbours.length === 0 ? [] : [...neighbours],
+        expandInspectionSweep({ objects, pattern: "leg", margin }).map((unit) => unit.neighbours),
+        [neighbours],
         `margin ${margin}`,
       );
   });

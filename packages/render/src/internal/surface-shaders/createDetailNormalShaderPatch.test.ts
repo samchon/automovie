@@ -1,6 +1,6 @@
 import * as THREE from "three";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { createDetailNormalShaderPatch } from "./createDetailNormalShaderPatch";
 
 describe("createDetailNormalShaderPatch", (): void => {
@@ -19,7 +19,8 @@ describe("createDetailNormalShaderPatch", (): void => {
       uniforms: {},
     };
     patch.apply(shader);
-    const transform: THREE.Matrix3 = shader.uniforms.detailNormalTransform!.value;
+    const transform: unknown = shader.uniforms.detailNormalTransform?.value;
+    assert.ok(transform instanceof THREE.Matrix3);
     // Column-major scale by repeat, then translation by offset; adding zero
     // folds the -0 of an unrotated sine term.
     assert.deepEqual(
@@ -27,8 +28,8 @@ describe("createDetailNormalShaderPatch", (): void => {
       [2, 0, 0, 0, 3, 0, 0.25, 0.5, 1],
     );
     assert.notEqual(transform, texture.matrix);
-    assert.equal(shader.uniforms.detailNormalMap!.value, texture);
-    assert.equal(shader.uniforms.detailNormalScale!.value, 0.75);
+    assert.equal(shader.uniforms.detailNormalMap?.value, texture);
+    assert.equal(shader.uniforms.detailNormalScale?.value, 0.75);
     assert.match(shader.vertexShader, /vDetailNormalUv = \( detailNormalTransform \* vec3\( uv, 1\.0 \) \)\.xy;/u);
     texture.dispose();
   });

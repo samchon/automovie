@@ -40,6 +40,8 @@ import { humanFixtureBody } from "../../../../test/src/features/internal/fixture
 import { motionActionContext } from "../../../../test/src/features/internal/motionActionContext";
 import { nclose } from "../../../../test/src/features/internal/nclose";
 import { vclose } from "../../../../test/src/features/internal/vclose";
+import { ZERO } from "../internal/reference-frames/ZERO";
+import { ORIGIN as IDENTITY } from "../internal/reference-frames/ORIGIN";
 
 /**
  * A hinge turns both faces and the button collider during a slider stroke.
@@ -384,11 +386,6 @@ function target(site: string): IAutoMovieMotionFrameTargetSite {
 const SUBJECT: string = "turning-button";
 const ANGLE: number = 18;
 const STROKE: number = 0.026;
-const ZERO: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
 const X: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };
 const SCALE: IAutoMovieVector3 = { x: 1, y: 1, z: 1 };
-const IDENTITY: IAutoMovieRigidTransform = {
-  position: ZERO,
-  rotation: { x: 0, y: 0, z: 0, w: 1 },
-};

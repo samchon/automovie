@@ -5,6 +5,7 @@ import type {
   IAutoMovieMotionHumanStagger,
   IAutoMovieVector3,
 } from "@automovie/interface";
+import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_TARGET_DEFAULTS } from "../../reference-frames/HUMAN_TARGET_DEFAULTS";
 import { humanTimingSeconds } from "./humanTimingSeconds";
 import { motionManner } from "../../phase-clock/motionManner";
@@ -26,13 +27,14 @@ import type { StaggerFixedEntry } from "./stagger-recovery/StaggerFixedEntry";
  * @param context The stagger's context.
  * @returns The push, the entry geometry and the recovery, null when no
  *   `STEPS` recovery steps catch the push.
- * @throws When the speed is not positive or the manner is out of range.
+ * @throws {AutoMovieMotionHumanRefusal} When the speed is not positive or the
+ *   manner is out of range.
  */
 export function staggerRecovery(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanStagger.IParams>,
 ): IAdmittedStagger {
   const p: IAutoMovieMotionHumanStagger.IParams = context.params;
-  if (p.speed <= 0) throw new Error("A stagger's speed is positive");
+  AutoMovieMotionHumanRefusal.Bound.above("speed", p.speed, 0, "m/s");
   const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
   const righting: number =
     motionManner(context, p.manner).tempo *

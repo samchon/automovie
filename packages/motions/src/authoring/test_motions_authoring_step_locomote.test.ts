@@ -31,6 +31,7 @@ import { TestValidator } from "@nestia/e2e";
 import { captureRefusal } from "../../../../test/src/support/motions/captureRefusal";
 import { humanFixtureBody } from "../../../../test/src/features/internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../../../test/src/features/internal/motionActionContext";
+import { ZERO as ORIGIN } from "../internal/reference-frames/ZERO";
 
 /**
  * Level locomotion can turn in place, reverse at a waypoint, or run backward.
@@ -293,7 +294,6 @@ interface IRequest extends IAutoMovieMotionHumanStep.IMeasureLocomote {
   seconds: number;
 }
 
-const ORIGIN: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 const WAIT: number = 0.4;
 const SEED: string = "step locomote";
 

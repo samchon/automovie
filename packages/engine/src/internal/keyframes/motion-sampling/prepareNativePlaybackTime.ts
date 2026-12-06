@@ -1,15 +1,6 @@
-import type { AutoMovieMotionLoop } from "@automovie/interface";
-
+import type { INativePlaybackTime } from "./INativePlaybackTime";
 import { preparePlaybackClock } from "./preparePlaybackClock";
-
-interface INativePlaybackTime {
-  readonly duration: number;
-  readonly loop: AutoMovieMotionLoop;
-}
-
-function scalarSecond(time: number): number {
-  return time;
-}
+import { scalarSecond } from "./scalarSecond";
 
 /** Prepare native clip sampling with only the local second as output. */
 export function prepareNativePlaybackTime(

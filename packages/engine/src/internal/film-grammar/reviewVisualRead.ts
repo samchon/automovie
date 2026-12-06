@@ -7,8 +7,6 @@ import {
   type IAutoMovieReviewVisualRead,
 } from "@automovie/interface";
 
-import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import { AutoMovieEngineMotionSampling } from "../../motion/AutoMovieEngineMotionSampling";
 import { DEFAULT_ASPECT } from "../film-shared/DEFAULT_ASPECT";
 import { DEFAULT_FRAME_RATE } from "../production-clock/DEFAULT_FRAME_RATE";
 import { DEFAULT_CONTACT_RADIUS } from "./DEFAULT_CONTACT_RADIUS";
@@ -18,6 +16,9 @@ import { cameraNotes } from "./cameraNotes";
 import { grammarDiagnosticsToReviewNotes } from "./grammarDiagnosticsToReviewNotes";
 import { missNote } from "./missNote";
 import { prepareWorldRootAt } from "./prepareWorldRootAt";
+import { length } from "../vectors/vector3";
+import { subtract } from "../vectors/vector3";
+import { prepareWindowSampleTimes } from "../keyframes/motionSampling";
 
 export function reviewVisualRead(
   props: IAutoMovieReviewVisualRead.IProps,
@@ -71,7 +72,7 @@ export function reviewVisualRead(
             return performer === null ? [] : [performer];
           },
         ),
-        times: AutoMovieEngineMotionSampling.prepareWindowSampleTimes(
+        times: prepareWindowSampleTimes(
           0,
           props.shot.duration,
           props.sampleRate ?? DEFAULT_FRAME_RATE,
@@ -97,8 +98,8 @@ export function reviewVisualRead(
     const performer: IPerformer | null =
       performance === undefined ? null : performerOf(performance);
     if (performer === null) continue;
-    const distance: number = AutoMovieEngineVector3.length(
-      AutoMovieEngineVector3.subtract(
+    const distance: number = length(
+      subtract(
         prepareWorldRootAt(performer)(event.time),
         event.point,
       ),

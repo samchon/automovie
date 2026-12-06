@@ -1,42 +1,20 @@
 import { AutoMovieEngineBoneIndex, AutoMovieEngineBoneNames } from "@automovie/engine";
-import type {
-  AutoMovieHumanoidBone,
-  IAutoMovieMotionHumanPerformance,
-  IAutoMovieMotionHumanPerformer,
-  IAutoMoviePose,
-  IAutoMovieResolvedBone,
-  IAutoMovieResolvedBones,
-} from "@automovie/interface";
+import type { AutoMovieHumanoidBone, IAutoMovieMotionHumanPerformer, IAutoMoviePose, IAutoMovieResolvedBone, IAutoMovieResolvedBones } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanPoseBones } from "../../body-kinematics/IHumanPoseBones";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import type { IHumanFrame } from "../IHumanFrame";
 import { prepareReadHumanBones } from "../../frame-composition/prepareReadHumanBones";
 import { prepareReadHumanFrame } from "../../frame-composition/prepareReadHumanFrame";
-import type { ContactEvent } from "./ContactEvent";
-import type { DisplayedContact } from "./DisplayedContact";
 import type { HumanPerformanceFrameReader } from "../HumanPerformanceFrameReader";
 import type { IPersonDemand } from "./IPersonDemand";
 import type { IPersonSample } from "./IPersonSample";
 import type { Show } from "./Show";
 import { prepareFrameRead } from "../../hand-placement/human-hand/prepareFrameRead";
 
-type DisplayedFrame = IAutoMovieMotionHumanPerformance.IDisplayedFrame;
-
-interface IDisplayPersonReader {
-  sample(time: number, contacts: boolean): IPersonSample;
-  carrier(
-    time: number,
-    bone: number,
-    sample: IPersonSample,
-  ): IAutoMovieResolvedBones | undefined;
-  project(
-    time: number,
-    sample: IPersonSample,
-    active: readonly DisplayedContact[],
-    events: readonly ContactEvent[],
-  ): DisplayedFrame;
-}
+import type { DisplayedFrame } from "./prepare-display-person/DisplayedFrame";
+import type { IDisplayPersonReader } from "./prepare-display-person/IDisplayPersonReader";
+import { canonicalBoneSlots } from "./prepare-display-person/canonicalBoneSlots";
 
 /** Bind a person's requested pose, bones and hand geometry to their displayed frame. */
 export function prepareDisplayPerson(
@@ -167,11 +145,4 @@ export function prepareDisplayPerson(
       };
     },
   };
-}
-
-/** Canonical slot order is shared by the demand closure and output projection. */
-function canonicalBoneSlots(bones: readonly AutoMovieHumanoidBone[]): number[] {
-  const occupied: boolean[] = [];
-  for (const bone of bones) occupied[AutoMovieEngineBoneIndex[bone]] = true;
-  return occupied.flatMap((_, index): number[] => [index]);
 }

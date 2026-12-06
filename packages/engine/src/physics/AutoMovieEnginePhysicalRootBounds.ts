@@ -1,3 +1,5 @@
+import { boundPhysicalRootForces } from "../internal/physical-root-bounds/boundPhysicalRootForces";
+
 /** Stance contact force bounds through support changes. */
 export namespace AutoMovieEnginePhysicalRootBounds {
   /**
@@ -9,37 +11,17 @@ export namespace AutoMovieEnginePhysicalRootBounds {
    * shares; a foot fully in has no bound.
    *
    * @param input The stance's vertical force and its limbs.
+   * @param input The vertical force the stance is asked for, newtons, positive;
+   *   the limbs asked to step that have not lifted, in request order; and the
+   *   stance limbs, in pattern order; each with its foot's seating shares.
    * @returns The leaving limbs' bounds, then the entering ones'.
+   * @returns The bounds by limb: the leaving limbs' first, then the entering
+   *   ones'.
    */
   export function set<Key extends string | number>(
     input: IInput<Key>,
   ): AutoMovieEnginePhysicalRootBounds.IBound<Key>[] {
-    const leaving: AutoMovieEnginePhysicalRootBounds.IBound<Key>[] =
-      input.requested.map(
-        ({
-          bone,
-          seat,
-        }: IInputLimb<Key>): AutoMovieEnginePhysicalRootBounds.IBound<Key> => ({
-          bone,
-          force: Math.max(0, Math.min(1, seat?.bearing ?? 1)) * input.force,
-        }),
-      );
-    const entering: AutoMovieEnginePhysicalRootBounds.IBound<Key>[] =
-      input.stance.flatMap(
-        ({
-          bone,
-          seat,
-          requested,
-        }: IInputStanceLimb<Key>): AutoMovieEnginePhysicalRootBounds.IBound<Key>[] => {
-          if (requested) return [];
-          const ramp: number = Math.max(
-            0,
-            Math.min(1, seat?.bearing ?? 1, seat?.entry ?? 1),
-          );
-          return ramp < 1 ? [{ bone, force: ramp * input.force }] : [];
-        },
-      );
-    return [...leaving, ...entering];
+    return boundPhysicalRootForces(input);
   }
 
   /** Inputs for one root-bound evaluation. */

@@ -4,7 +4,8 @@ import type {
   IAutoMovieInspectionLabelPlacement,
 } from "@automovie/interface";
 import * as THREE from "three";
-import { AutoMovieRenderPicture } from "../../picture/AutoMovieRenderPicture";
+import type { AutoMovieRenderPicture } from "../../picture/AutoMovieRenderPicture";
+import { readRasterLabelBox } from "../raster-processing/readRasterLabelBox";
 import { isPerspectiveCamera } from "../three-kinds/isPerspectiveCamera";
 import type { IPlaceInspectionLabelsProps } from "./IPlaceInspectionLabelsProps";
 
@@ -68,7 +69,7 @@ export function placeInspectionLabels(
       dropped.push({ ...label, reason });
       continue;
     }
-    const paint: AutoMovieRenderPicture.ILabelBox = AutoMovieRenderPicture.labelBox(
+    const paint: AutoMovieRenderPicture.ILabelBox = readRasterLabelBox(
       props,
       label.text,
       props.scale,

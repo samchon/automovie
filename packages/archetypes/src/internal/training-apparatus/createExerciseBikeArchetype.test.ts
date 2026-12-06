@@ -1,10 +1,10 @@
 import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
 
-import { archetypeExtent } from "../../../../../test/src/support/archetypes/archetypeExtent";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { archetypeExtent } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeExtent";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { createExerciseBikeArchetype } from "./createExerciseBikeArchetype";
 
-const PARAMS = { saddleHeight: 0.9, handlebarHeight: 1.05, handlebarWidth: 0.5, saddleWidth: 0.16, crank: 0.17 } as const;
+const PARAMS = { saddleHeight: 0.9, handlebarHeight: 1.05, handlebarWidth: 0.5, saddleWidth: 0.16, crank: 0.17 };
 
 function near(actual: number, expected: number, label: string): void {
   assert(Math.abs(actual - expected) <= 1e-12, `${label}: ${actual}, ${expected} expected`);
@@ -38,7 +38,7 @@ describe("createExerciseBikeArchetype", (): void => {
     near(left.y + right.y, 2 * crank.frame.translation.y, "pedals opposite about the bracket");
     near(left.y - right.y, 2 * 0.17, "a crank's length either way");
     near(left.x, -right.x, "mirrored across");
-    for (const pedal of ["leftPedal", "rightPedal"] as const) assert.equal(bike.affordance(pedal).rides, "crank");
+    for (const pedal of ["leftPedal", "rightPedal"] satisfies ("leftPedal" | "rightPedal")[]) assert.equal(bike.affordance(pedal).rides, "crank");
     // The crank turns about the bottom bracket's axle, its frame's +Y, across the bike.
     near(Math.abs(AutoMovieEngineQuaternion.rotateVector(crank.frame.rotation, AutoMovieEngineVector3.create(0, 1, 0)).x), 1, "axle across X");
   });
@@ -46,7 +46,7 @@ describe("createExerciseBikeArchetype", (): void => {
   test("spreads the handlebar to its width at its height, a grip near each end", (): void => {
     const bike = createExerciseBikeArchetype(PARAMS, 4);
     near(archetypeExtent(bike, "x", ["handlebar"]).size, 0.5, "handlebar width");
-    for (const [id, sign] of [["leftGrip", 1], ["rightGrip", -1]] as const) {
+    for (const [id, sign] of [["leftGrip", 1], ["rightGrip", -1]] satisfies ["leftGrip" | "rightGrip", number][]) {
       const grip = bike.affordance(id).frame.translation;
       near(grip.y, 1.05, `${id} height`);
       assert(sign * grip.x > 0 && Math.abs(grip.x) < 0.25, `${id} on its side, inside the bar's end`);

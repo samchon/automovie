@@ -71,7 +71,7 @@ export function prepare<Instant extends string>(
     spans.length,
     (i: number): number => spans[i]!.start,
   );
-  const read = (t: number): IAutoMovieMotionHumanPosture => {
+  function read(t: number): IAutoMovieMotionHumanPosture {
     const seconds: number = t - start;
     const elapsed: number = cycle === undefined || seconds < taut
       ? seconds
@@ -84,7 +84,7 @@ export function prepare<Instant extends string>(
         y: prepared.level - span.read(elapsed - span.start).extension,
       },
     };
-  };
+  }
   return prepareHumanPart({
     tracks: [{
       type: "posture", name: `flightTether:${start}:${end}`, slot: 0,

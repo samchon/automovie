@@ -1,5 +1,6 @@
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 
+import { BOWLING_LANE_PINS } from "../internal/sport-implements/BOWLING_LANE_PINS";
 import { createBowlingLaneArchetype } from "../internal/sport-implements/createBowlingLaneArchetype";
 
 /** Constructs the ten-pin bowling lane from its recipe. */
@@ -28,18 +29,7 @@ export namespace AutoMovieArchetypeBowlingLane {
    * Pin spots numbered in order by row from left to right as seen by the
    * bowler.
    */
-  export const PINS: readonly Pin[] = [
-    "pin1",
-    "pin2",
-    "pin3",
-    "pin4",
-    "pin5",
-    "pin6",
-    "pin7",
-    "pin8",
-    "pin9",
-    "pin10",
-  ];
+  export const PINS: readonly Pin[] = BOWLING_LANE_PINS;
 
   /**
    * One pin spot's id, `pin1` the headpin 60 ft past the foul line through

@@ -4,7 +4,10 @@ import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder"
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
-import { AutoMovieArchetypeCellFront } from "../../architecture/AutoMovieArchetypeCellFront";
+import type { AutoMovieArchetypeCellFront } from "../../architecture/AutoMovieArchetypeCellFront";
+import { CELL_FRONT_BANDS } from "./CELL_FRONT_BANDS";
+import { CELL_FRONT_ESTIMATES as ESTIMATES } from "./CELL_FRONT_ESTIMATES";
+import { CELL_FRONT_UNITS } from "./CELL_FRONT_UNITS";
 
 /**
  * A prison cell's barred front across the cell's width: upright round bars at
@@ -21,12 +24,12 @@ export function createCellFrontArchetype(
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeCellFront.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeCellFront.Dimension>(
       "cellFront",
-      AutoMovieArchetypeCellFront.UNITS,
+      CELL_FRONT_UNITS,
       seed,
       params,
     );
   const d: Record<AutoMovieArchetypeCellFront.Dimension, number> =
-    draw.dimensions(AutoMovieArchetypeCellFront.BANDS);
+    draw.dimensions(CELL_FRONT_BANDS);
   // As many bars as fit inside the width at the drawn centres: the first bar's
   // round section and then one centre per further bar.
   const width: number = params.width;
@@ -100,15 +103,4 @@ export function createCellFrontArchetype(
       { color: "#5d6166", surface: "steel" },
     );
   return builder.build(d.mass * bars);
-}
-
-/**
- * The construction sizes no source read gives, metres, each an estimate no act
- * reads and no band declares: `flat`, a horizontal flat bar's width across the
- * grille; the grip contacts are the round bars only.
- */
-const ESTIMATES: Readonly<IEstimates> = { flat: 0.05 };
-
-interface IEstimates {
-  flat: number;
 }

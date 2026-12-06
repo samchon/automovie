@@ -1,21 +1,18 @@
-import type {
-  IAutoMovieContactReceipt,
-  IAutoMoviePhysicalRecoveryState,
-  IAutoMoviePhysicalSimulationInput,
-  IAutoMoviePoses,
-} from "@automovie/interface";
+import type { IAutoMoviePhysicalSimulationInput, IAutoMoviePoses } from "@automovie/interface";
 import { AutoMovieEnginePhysicalCoupledTargetError } from "../../physics/AutoMovieEnginePhysicalCoupledTargetError";
-import {
-  AutoMovieEnginePhysicalTargetInterval,
-} from "../../physics/AutoMovieEnginePhysicalTargetInterval";
 import type { AutoMovieEnginePhysicalTracking } from "../../physics/AutoMovieEnginePhysicalTracking";
-import type {
-  IAutoMovieEnginePhysicalBinding,
-} from "../../physics/IAutoMovieEnginePhysicalBinding";
-import type { IPhysicalContactTargetSeed } from "../physical-contact-targets/IPhysicalContactTargetSeed";
+import type { IAutoMovieEnginePhysicalBinding } from "../../physics/IAutoMovieEnginePhysicalBinding";
 import { prepareFitPhysicalCoupledTargetGroup } from "./prepareFitPhysicalCoupledTargetGroup";
 import { preparePhysicalContactBindingAdmission } from "../physical-contact-targets/preparePhysicalContactBindingAdmission";
 import type { IPhysicalContactTrackingBody } from "./IPhysicalContactTrackingBody";
+import { planPhysicalTargetInterval } from "../physical-target-interval/planPhysicalTargetInterval";
+import { preparePhysicalTargetInterval } from "../physical-target-interval/preparePhysicalTargetInterval";
+import type { ICoupledTargetSlot } from "./ICoupledTargetSlot";
+import type { ICoupledTargetStepMember } from "./ICoupledTargetStepMember";
+import type { ITrackPhysicalCoupledTargetsMember } from "./ITrackPhysicalCoupledTargetsMember";
+import type { ITrackPhysicalCoupledTargetsMoment } from "./ITrackPhysicalCoupledTargetsMoment";
+import type { TrackPhysicalCoupledTargetsBody } from "./TrackPhysicalCoupledTargetsBody";
+import type { TrackPhysicalCoupledTargetsTarget } from "./TrackPhysicalCoupledTargetsTarget";
 
 /**
  * Fit coupled targets against one scene snapshot per substep.
@@ -76,8 +73,8 @@ export function prepareTrackPhysicalCoupledTargets(
     const members: ITrackPhysicalCoupledTargetsMember[] =
       slot.members.map(
         (prepared: ICoupledTargetStepMember): ITrackPhysicalCoupledTargetsMember => {
-          const member: Body = prepared.body;
-          let target: Target = moment.target;
+          const member: TrackPhysicalCoupledTargetsBody = prepared.body;
+          let target: TrackPhysicalCoupledTargetsTarget = moment.target;
           if (member !== body) {
             const before: boolean = bound.contactReleased[prepared.index] === true;
             const sampled: ReturnType<
@@ -140,7 +137,7 @@ export function prepareTrackPhysicalCoupledTargets(
     for (const member of members) {
       const at: number = member.prepared.index;
       const previous = bound.contactTargets[at];
-      const next = AutoMovieEnginePhysicalTargetInterval.plan(
+      const next = planPhysicalTargetInterval(
         {
           step,
           revision: member.revision,
@@ -153,68 +150,10 @@ export function prepareTrackPhysicalCoupledTargets(
         },
         previous?.sample,
       );
-      bound.contactTargets[at] = AutoMovieEnginePhysicalTargetInterval.prepare(next, input.rate);
+      bound.contactTargets[at] = preparePhysicalTargetInterval(next, input.rate);
     }
     const { fits } = bound.coupling!;
     if (fits[step] === undefined) fits[step] = [];
     fits[step][slot.position] = fit.report;
   };
-}
-
-type Body = IAutoMoviePhysicalSimulationInput.IBody;
-
-type Target = IAutoMoviePhysicalSimulationInput.ITarget;
-
-/**
- * A body's admitted group at one output step.
- */
-interface ICoupledTargetSlot {
-  group: IAutoMovieEnginePhysicalBinding.ICoupledTargetGroup;
-  /**
-   * The group's position in the step's schedule.
-   */
-  position: number;
-  time: number;
-  /**
-   * Its members and their readers in group order.
-   */
-  members: readonly ICoupledTargetStepMember[];
-  /**
-   * The fit of the group, prepared for its interval.
-   */
-  fit: ReturnType<typeof prepareFitPhysicalCoupledTargetGroup>;
-}
-
-interface ICoupledTargetStepMember extends IPhysicalContactTrackingBody {
-  target: Target;
-}
-
-interface ITrackPhysicalCoupledTargetsMoment {
-  /**
-   * The body's sampled target for this substep.
-   */
-  readonly target: Target;
-  readonly step: number;
-  /**
-   * Native substep time, film seconds.
-   */
-  readonly t: number;
-  /**
-   * That member's balance revision.
-   */
-  readonly revision: number;
-  /**
-   * Simultaneous world poses of every scene body.
-   */
-  readonly scene: Readonly<Record<string, IAutoMoviePoses>>;
-  readonly contacts: readonly IAutoMovieContactReceipt[];
-  readonly recovery: Readonly<Record<string, IAutoMoviePhysicalRecoveryState>>;
-}
-
-interface ITrackPhysicalCoupledTargetsMember {
-  body: Body;
-  prepared: ICoupledTargetStepMember;
-  target: Target;
-  revision: number;
-  seed: IPhysicalContactTargetSeed;
 }

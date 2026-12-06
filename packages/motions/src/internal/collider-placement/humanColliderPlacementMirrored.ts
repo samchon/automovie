@@ -6,8 +6,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanColliderPlacementMirrorPoint } from "./humanColliderPlacementMirrorPoint";
-import { humanColliderPlacementMirrorTurn } from "./humanColliderPlacementMirrorTurn";
+import { flip } from "../arm-trajectory/human-arm-mirror/flip";
+import { turn } from "../arm-trajectory/human-arm-mirror/turn";
 
 /**
  * A neutral row reflected in the median plane: its offset, turn and shapes.
@@ -18,13 +18,13 @@ export function humanColliderPlacementMirrored(
 ): IAutoMovieMotionHumanColliders.ISegment {
   return {
     bone,
-    offset: humanColliderPlacementMirrorPoint(segment.offset),
-    rotation: humanColliderPlacementMirrorTurn(segment.rotation),
+    offset: flip(segment.offset),
+    rotation: turn(segment.rotation),
     shapes: segment.shapes.map(
       (shape: IAutoMoviePhysicalShape): IAutoMoviePhysicalShape => {
         const transform: IAutoMovieRigidTransform = {
-          position: humanColliderPlacementMirrorPoint(shape.transform.position),
-          rotation: humanColliderPlacementMirrorTurn(shape.transform.rotation),
+          position: flip(shape.transform.position),
+          rotation: turn(shape.transform.rotation),
         };
         if (shape.kind !== "hull") return { ...shape, transform };
         const points: IAutoMovieVector3[] =

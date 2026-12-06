@@ -1,5 +1,4 @@
 import type { AutoMovieEngineCaptureRecord } from "../../render/AutoMovieEngineCaptureRecord";
-import { AutoMovieEnginePicture } from "../../render/AutoMovieEnginePicture";
 import { readRetainedVideoClock } from "../capture-clock/readRetainedVideoClock";
 import type { ICaptureRecordFields as IFields } from "../capture-journal/ICaptureRecordFields";
 import { isCaptureFileName as isFileName } from "../capture-journal/isCaptureFileName";
@@ -7,6 +6,7 @@ import type { IStoredCaptureRecord as IRecord } from "../capture-journal/IStored
 import { readCaptureRecordFields as fieldsOf } from "../capture-journal/readCaptureRecordFields";
 import { readStoredCaptureRecord as readRecord } from "../capture-journal/readStoredCaptureRecord";
 import { hasCellAddress } from "./hasCellAddress";
+import { isRawSha256 } from "../picture-encoding/isRawSha256";
 
 /**
  * Read the still addresses and source clock of a complete capture record.
@@ -37,7 +37,7 @@ export function readRetainedCaptureFrames(value: unknown): AutoMovieEngineCaptur
       time: raw.time,
       camera: typeof raw.camera === "string" ? raw.camera : null,
       file: isFileName(raw.file) ? raw.file : null,
-      ...(AutoMovieEnginePicture.isRawSha256(raw.fileSha256)
+      ...(isRawSha256(raw.fileSha256)
         ? { fileSha256: raw.fileSha256 }
         : {}),
     });

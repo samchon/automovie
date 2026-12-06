@@ -1,5 +1,7 @@
+import { AutoMovieArchetypeCyclingHelmet } from "@automovie/archetypes";
 import {
   AutoMovieEngineBoneIndex,
+  AutoMovieEngineFilmTolerance,
   AutoMovieEngineMath,
   AutoMovieEngineQuaternion,
   AutoMovieEngineRigidTransform,
@@ -9,6 +11,8 @@ import type {
   IAutoMovieAffordance,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBody,
+  IAutoMovieMotionHumanGrasp,
+  IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanObject,
   IAutoMoviePhysicalShape,
@@ -17,17 +21,22 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanFixtureBody } from "../../../../../test/src/features/internal/fixtures/humanFixtureBody";
-import { motionActionContext } from "../../../../../test/src/features/internal/motionActionContext";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { humanFixtureBody } from "../../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
+import { motionActionContext } from "../../../../../tooling/test-runner/src/support/motions/motionActionContext";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { AutoMovieMotionHumanGrip } from "../../authoring/AutoMovieMotionHumanGrip";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanObject } from "../../perform/AutoMovieMotionHumanObject";
 import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
+import { prepareHumanGraspHand } from "../grasp-target/prepareHumanGraspHand";
 import { motionHumanGripChoice } from "./motionHumanGripChoice";
+import { prepareHumanGraspTarget } from "./prepareHumanGraspTarget";
 
 /** The workbench's height, metres. */
 const BENCH: number = 0.9;
@@ -247,4 +256,79 @@ describe("motionHumanGripChoice", () => {
     assert.ok(AutoMovieEngineVector3.dot(free, displayed(carried(0))) < 0);
     assert.ok(AutoMovieEngineVector3.dot(free, displayed(carried(90))) > 0);
   });
+
+  test("takes the hand the arm shows for a grasp the wrist holds only nearly", async () => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    // At 0.45 m and -30 degrees the helmet's left wall asks the left wrist
+    // some two degrees past its range; at 0.6 m and -15 degrees it holds.
+    for (const [x, yaw, holds] of [
+      [0.45, -30, false],
+      [0.6, -15, true],
+    ] as const) {
+      const context: IAutoMovieMotionHumanActionContext = motionActionContext(
+        body,
+        {},
+        {
+          props: [
+            AutoMovieMotionHumanObject.prop(
+              "helmet",
+              AutoMovieArchetypeCyclingHelmet.create({ id: "helmet" }),
+              { at: { x, y: 0.9, z: 0.0458 }, yaw },
+            ),
+          ],
+        },
+      );
+      const target: IAutoMovieMotionHumanGrasp.ITarget = prepareHumanGraspTarget(
+        context,
+        "helmet",
+        "hold",
+      )(context.offset);
+      const asked: IAutoMovieMotionHumanHand.IWrist = prepareHumanGraspHand(body, "left")(
+        target,
+        0,
+      );
+      const taken: IAutoMovieMotionHumanHand.IWrist = motionHumanGripChoice(context, {
+        prop: "helmet",
+        site: "hold",
+        side: "left",
+        time: 0,
+      }).wrist;
+      const turned: number = degrees(asked.rotation, taken.rotation);
+      if (holds) assert.ok(turned <= 1e-6, `held grasp turned ${turned} degrees`);
+      else
+        assert.ok(
+          turned > 1 && turned <= AutoMovieEngineFilmTolerance.SITE_ATTITUDE,
+          `shown grasp turned ${turned} degrees`,
+        );
+      // Either way the grasp stays on its site.
+      assert.ok(
+        AutoMovieEngineVector3.distance(asked.point, taken.point) <=
+          AutoMovieEngineFilmTolerance.SITE,
+      );
+      // The arm fitted to the taken wrist shows it to a hundredth of a degree.
+      const bones = preparePoseBones(body, ["leftHand"])(
+        prepareResolveHumanPosture(body)({
+          ...context.entry.posture,
+          limbs: {
+            ...context.entry.posture.limbs,
+            leftArm: {
+              point: taken.point,
+              rotation: taken.rotation,
+              bend: AutoMovieMotionHumanBend.prepareHang(body, "left")(context.entry.posture),
+              planted: true,
+            },
+          },
+        }).pose,
+      );
+      const off: number = degrees(
+        bones[AutoMovieEngineBoneIndex.leftHand]!.worldRotation,
+        taken.rotation,
+      );
+      assert.ok(off <= 0.01, `the arm shows the taken grasp ${off} degrees off`);
+    }
+  });
 });
+
+function degrees(a: IAutoMovieQuaternion, b: IAutoMovieQuaternion): number {
+  return (AutoMovieEngineQuaternion.angle(a, b) * 180) / Math.PI;
+}

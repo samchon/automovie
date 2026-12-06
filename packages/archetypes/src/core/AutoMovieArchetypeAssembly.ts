@@ -46,13 +46,14 @@ export class AutoMovieArchetypeAssembly<
 
   /**
    * An assembly at an articulation state.
-   * Parameter members: The members by key.
-   * Parameter props: The merged model at rest.
-   * Parameter state: The travel of each leader articulation, by prefixed id.
-   * Parameter readShapes: The fixed local shapes from the preceding assembly.
-   * Parameter pose: The prepared reader for the same merged rest model.
-   * As `AutoMovieArchetype`'s constructor
-   * does.
+   *
+   * @param members The members by key.
+   * @param props The merged model at rest.
+   * @param state The travel of each leader articulation, by prefixed id.
+   * @param readShapes The fixed local shapes from the preceding assembly.
+   * @param pose The prepared reader for the same merged rest model.
+   * @throws {AutoMovieArchetypeRefusal} As `AutoMovieArchetype`'s constructor
+   *   does.
    */
   private constructor(
     members: M,
@@ -74,6 +75,7 @@ export class AutoMovieArchetypeAssembly<
    * @param members The members by key, each an archetype and its placement in
    *   the assembly's space with unit scale; a member's own articulation state
    *   is kept.
+   * @returns The assembly.
    * @throws {AutoMovieArchetypeRefusal} When there is no member, a key is empty
    *   or contains `/`, or a placement is not rigid with unit scale.
    */

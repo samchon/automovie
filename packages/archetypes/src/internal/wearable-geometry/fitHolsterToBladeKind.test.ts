@@ -1,4 +1,4 @@
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeHolster } from "../../weapons/AutoMovieArchetypeHolster";
 import type { AutoMovieArchetypeSword } from "../../weapons/AutoMovieArchetypeSword";
@@ -8,7 +8,7 @@ import { HOLSTER_WULFLUND_SOURCE } from "./HOLSTER_WULFLUND_SOURCE";
 import { fitHolsterToBladeKind } from "./fitHolsterToBladeKind";
 
 describe("fitHolsterToBladeKind", (): void => {
-  for (const kind of ["sabre", "katana", "rapier", "dagger", "knife"] as const)
+  for (const kind of ["sabre", "katana", "rapier", "dagger", "knife"] satisfies ("sabre" | "katana" | "rapier" | "dagger" | "knife")[])
     test(`widens the ${kind}'s blade bands by the maker's fit and cites both sources`, (): void => {
       const {
         bladeLength,

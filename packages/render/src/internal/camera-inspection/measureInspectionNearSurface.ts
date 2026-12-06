@@ -1,13 +1,15 @@
 import { AutoMovieEngineText } from "@automovie/engine";
-import type { IAutoMovieMeshRayHit, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieMeshRayHit } from "@automovie/interface";
 import * as THREE from "three";
 import { frameInspectionRay } from "../diagnostic-overlays/frameInspectionRay";
 import type { IInspectionFrameRay } from "../diagnostic-overlays/IInspectionFrameRay";
 import { snapshotInspectionSurfaces } from "../collision-inspection/snapshotInspectionSurfaces";
 import type { IInspectionSurface } from "../collision-inspection/IInspectionSurface";
 import type { InspectionSurfacesResult } from "../collision-inspection/InspectionSurfacesResult";
-import { isInspectionTriangleDrawn } from "../collision-inspection/isInspectionTriangleDrawn";
 import type { AutoMovieRenderInspectionCamera } from "../../scene/AutoMovieRenderInspectionCamera";
+import { NEAR_SURFACE_GRID } from "./NEAR_SURFACE_GRID";
+import { drawnHit } from "./drawnHit";
+import type { INearSurfaceTally } from "./INearSurfaceTally";
 
 /**
  * Estimate near non-subject coverage from a 24 by 24 ray grid.
@@ -147,48 +149,4 @@ export function measureInspectionNearSurface(
         ),
     },
   };
-}
-
-/**
- * Rays along each side of the frame: 24, so the 576 rays resolve a near share
- * to 1/576 of the frame while the whole grid costs less than the triangle
- * reads it follows.
- */
-const NEAR_SURFACE_GRID: number = 24;
-
-/**
- * The nearest triangle of a surface the frame draws along a ray within
- * `maximum` metres of travel, passing triangles their material culls from the
- * ray's side, such as a one-sided wall seen from behind.
- */
-function drawnHit(
-  surface: IInspectionSurface,
-  ray: IInspectionFrameRay,
-  maximum: number,
-): IAutoMovieMeshRayHit | null {
-  let excluded: Set<number> | null = null;
-  for (;;) {
-    const hit: IAutoMovieMeshRayHit | null = surface.caster.nearestHit(
-      ray.origin,
-      ray.direction,
-      maximum,
-      0,
-      excluded === null ? undefined : { excludedTriangles: excluded },
-    );
-    if (
-      hit === null ||
-      isInspectionTriangleDrawn(surface, hit.triangle, ray.direction)
-    )
-      return hit;
-    (excluded ??= new Set<number>()).add(hit.triangle);
-  }
-}
-
-/**
- * The rays one near node took so far, with its nearest point.
- */
-interface INearSurfaceTally {
-  rays: number;
-  depth: number;
-  point: IAutoMovieVector3;
 }

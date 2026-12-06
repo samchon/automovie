@@ -1,7 +1,7 @@
 import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
 
-import { archetypeExtent } from "../../../../../test/src/support/archetypes/archetypeExtent";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { archetypeExtent } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeExtent";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { createViolinBow } from "./createViolinBow";
 
 /** Birmingham City University's James Tubbs bow 10.31: 745 mm overall, 649 mm of hair, 61 g, a 23 mm head. */
@@ -38,7 +38,7 @@ describe("createViolinBow", (): void => {
     for (const [site, x] of [
       ["hairFrog", OVERALL - HAIR],
       ["hairTip", OVERALL],
-    ] as const) {
+    ] satisfies ["hairFrog" | "hairTip", number][]) {
       const contact = bow.affordance(site);
       assert.deepEqual(contact.frame.translation, { x, y: 0, z: 0 });
       near(AutoMovieEngineQuaternion.rotateVector(contact.frame.rotation, AutoMovieEngineVector3.create(0, 1, 0)).y, -1, `${site} faces the string`);

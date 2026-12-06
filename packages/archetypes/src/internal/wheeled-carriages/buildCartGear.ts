@@ -6,6 +6,7 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeCart } from "../../vehicles/AutoMovieArchetypeCart";
 import type { ICartGear } from "./ICartGear";
 import { buildCartWheelPair } from "./buildCartWheelPair";
+import { UP } from "../world-axes/UP";
 
 /**
  * Adds the running gear: the rear pair under the origin and a steering front
@@ -60,7 +61,7 @@ export function buildCartGear(
     kind: "wheel",
     frame: AutoMovieArchetypeFrame.facing(
       AutoMovieEngineVector3.create(0, front, wheelbase),
-      AutoMovieEngineVector3.create(0, 1, 0),
+      UP,
       AutoMovieEngineVector3.create(0, 0, 1),
     ),
     extent: null,
@@ -73,7 +74,7 @@ export function buildCartGear(
     frame: AutoMovieArchetypeFrame.facing(
       AutoMovieEngineVector3.create(0, front, wheelbase),
       AutoMovieEngineVector3.create(1, 0, 0),
-      AutoMovieEngineVector3.create(0, 1, 0),
+      UP,
     ),
     extent: null,
     travel: 180,

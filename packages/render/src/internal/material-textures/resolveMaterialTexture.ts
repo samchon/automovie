@@ -6,6 +6,8 @@ import type {
 import * as THREE from "three";
 
 import type { IAutoMovieRenderTextureResolver } from "../../scene/IAutoMovieRenderTextureResolver";
+import { minFilter } from "./minFilter";
+import { wrapMode } from "./wrapMode";
 
 /**
  * Resolve one material texture binding to a configured `three.js` texture.
@@ -69,27 +71,4 @@ export function resolveMaterialTexture(
   }
   texture.needsUpdate = true;
   return texture;
-}
-
-function wrapMode(value: "clamp" | "repeat" | "mirror"): THREE.Wrapping {
-  return value === "clamp"
-    ? THREE.ClampToEdgeWrapping
-    : value === "repeat"
-      ? THREE.RepeatWrapping
-      : THREE.MirroredRepeatWrapping;
-}
-
-function minFilter(
-  value: "nearest" | "linear" | "nearestMipmapLinear" | "linearMipmapLinear",
-): THREE.MinificationTextureFilter {
-  switch (value) {
-    case "nearest":
-      return THREE.NearestFilter;
-    case "linear":
-      return THREE.LinearFilter;
-    case "nearestMipmapLinear":
-      return THREE.NearestMipmapLinearFilter;
-    case "linearMipmapLinear":
-      return THREE.LinearMipmapLinearFilter;
-  }
 }

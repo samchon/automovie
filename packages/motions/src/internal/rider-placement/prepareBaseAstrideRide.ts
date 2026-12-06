@@ -6,7 +6,7 @@ import type { IHumanPerformancePropMaterialReader } from "../material-contact/si
 import type { ICarriedEntry as IPrepareBaseAstrideRideCarriedEntry } from "./prepare-base-astride-ride/ICarriedEntry";
 import type { ISite } from "./prepareBaseAstrideRide-operations/ISite";
 import { noRigidSite } from "./prepareBaseAstrideRide-operations/noRigidSite";
-import { UP } from "./prepareBaseAstrideRide-operations/UP";
+import { UP } from "../reference-frames/UP";
 import { MIN_OPPOSITION } from "./prepareBaseAstrideRide-operations/MIN_OPPOSITION";
 
 /**

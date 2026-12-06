@@ -38,6 +38,21 @@ export function withTurningProp(
           );
       },
     }),
+    ...(before.prepareSites === undefined ? {} : {
+      prepareSites(
+        sites: readonly string[],
+      ): (t: number) => readonly IAutoMovieRigidTransform[] {
+        const read: (t: number) => readonly IAutoMovieRigidTransform[] =
+          before.prepareSites!(sites);
+        return (t: number): readonly IAutoMovieRigidTransform[] => {
+          const into = AutoMovieEngineRigidTransform.prepareCompose(frame(t));
+          const out = AutoMovieEngineRigidTransform.prepareRelative(before.frame(t));
+          return read(t).map((site: IAutoMovieRigidTransform): IAutoMovieRigidTransform =>
+            into(out(site)),
+          );
+        };
+      },
+    }),
   };
   return {
     ...under,

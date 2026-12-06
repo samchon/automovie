@@ -1,12 +1,10 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type {
-  IAutoMovieMotionHumanToolWork,
-  IAutoMovieQuaternion,
-  IAutoMovieVector3,
-} from "@automovie/interface";
 
 import type { IToolWork } from "./IToolWork";
 import { TOOL_SLOPES } from "./TOOL_SLOPES";
+import type { IToolPoseChoice } from "./use-tool-pose/IToolPoseChoice";
+import type { ISawPoseChoice } from "./use-tool-pose/ISawPoseChoice";
+import type { IToolPoseInput } from "./use-tool-pose/IToolPoseInput";
 
 /**
  * The hand's working pose on the tool for the work's kind: the arm's bend
@@ -49,54 +47,4 @@ export function useToolPose(
         );
     }
   }
-}
-
-interface IToolPoseChoice {
-  pose: IToolWork;
-  fit?: ISawPoseFit;
-}
-
-interface ISawPoseChoice extends IToolPoseChoice {
-  fit: ISawPoseFit;
-}
-
-/** The bend and score for a wrist goal on the fixed entry trunk. */
-interface ISawPoseFit {
-  point: IAutoMovieVector3;
-  rotation: IAutoMovieQuaternion;
-  bend: IAutoMovieVector3;
-  strain: number;
-}
-
-/** Prepared inputs for comparing tool poses on the entry trunk. */
-interface IToolPoseInput {
-  /**
-   * The `kind` `the tool planner` prepared.
-   */
-  kind: IAutoMovieMotionHumanToolWork.Kind;
-
-  /**
-   * The `posed` `the tool planner` prepared.
-   */
-  posed: (axis: IAutoMovieVector3) => IToolWork;
-
-  /**
-   * The `forward` `the tool planner` prepared.
-   */
-  forward: IAutoMovieVector3;
-
-  /**
-   * The `down` `the tool planner` prepared.
-   */
-  down: IAutoMovieVector3;
-
-  /**
-   * The `up` `the tool planner` prepared.
-   */
-  up: IAutoMovieVector3;
-
-  /**
-   * Fit and score a saw pose on the unchanged entry trunk.
-   */
-  fit: (pose: IToolWork) => ISawPoseFit;
 }

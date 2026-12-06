@@ -1,10 +1,10 @@
 import * as THREE from "three";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { PosedSkinnedMesh } from "./PosedSkinnedMesh";
 import { invalidateSkinnedPose } from "./invalidateSkinnedPose";
 
-function bounded<T extends THREE.Mesh>(mesh: T): T {
+function bounded<T extends THREE.SkinnedMesh | THREE.InstancedMesh>(mesh: T): T {
   mesh.boundingBox = new THREE.Box3(new THREE.Vector3(), new THREE.Vector3(1, 1, 1));
   mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1);
   return mesh;
@@ -23,9 +23,9 @@ describe("invalidateSkinnedPose", (): void => {
     }
   });
 
-  test("leaves rigid meshes' bounds alone", (): void => {
+  test("leaves the object bounds of an unskinned instanced mesh alone", (): void => {
     const root: THREE.Group = new THREE.Group();
-    const rigid: THREE.Mesh = bounded(new THREE.Mesh());
+    const rigid: THREE.InstancedMesh = bounded(new THREE.InstancedMesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial(), 1));
     root.add(rigid);
     invalidateSkinnedPose(root);
     assert.ok(rigid.boundingBox !== null && rigid.boundingSphere !== null);

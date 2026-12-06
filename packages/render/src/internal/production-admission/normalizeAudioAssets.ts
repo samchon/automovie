@@ -1,9 +1,8 @@
 import { AutoMovieEngineText } from "@automovie/engine";
-import type {
-  IAutoMovieProductionAudioAssetIdentity,
-  IAutoMovieProductionSoundPlan,
-} from "@automovie/interface";
+import type { IAutoMovieProductionAudioAssetIdentity } from "@automovie/interface";
 
+import { PRODUCTION_MIX_CHANNELS } from "./PRODUCTION_MIX_CHANNELS";
+import { PRODUCTION_MIX_SAMPLE_RATE } from "./PRODUCTION_MIX_SAMPLE_RATE";
 import { validDigest } from "./validDigest";
 import { validWaveAudioIdentity } from "./validWaveAudioIdentity";
 
@@ -46,8 +45,8 @@ export function normalizeAudioAssets(
           asset.sourceFrames > Number.MAX_SAFE_INTEGER ||
           asset.durationSeconds !== asset.sourceFrames / asset.sampleRate ||
           (asset.kind === "placeholder-audio-stem" &&
-            (asset.sampleRate !== PLACEHOLDER_SAMPLE_RATE ||
-              asset.channels !== PLACEHOLDER_CHANNELS)) ||
+            (asset.sampleRate !== PRODUCTION_MIX_SAMPLE_RATE ||
+              asset.channels !== PRODUCTION_MIX_CHANNELS)) ||
           (asset.kind === "wave" && validWaveAudioIdentity(asset) === false)
         )
           throw new Error(
@@ -58,13 +57,3 @@ export function normalizeAudioAssets(
       },
     );
 }
-
-/**
- * Sample rate of a placeholder stem: the sound plan's fixed mix rate.
- */
-const PLACEHOLDER_SAMPLE_RATE: IAutoMovieProductionSoundPlan["sampleRate"] = 48_000;
-
-/**
- * Channel count of a placeholder stem: the sound plan's fixed stereo mix.
- */
-const PLACEHOLDER_CHANNELS: IAutoMovieProductionSoundPlan["channels"] = 2;

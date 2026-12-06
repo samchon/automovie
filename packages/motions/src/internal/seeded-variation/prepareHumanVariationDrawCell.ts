@@ -1,3 +1,6 @@
+import { HUMAN_VARIATION_DRAW_MARGIN } from "./HUMAN_VARIATION_DRAW_MARGIN";
+import type { IHumanVariationDrawCell } from "./IHumanVariationDrawCell";
+
 /*
  * The share of the way from a value to the nearer edge of its name's cell an
  * offset may reach (provisional, checked by
@@ -18,8 +21,8 @@ export function prepareHumanVariationDrawCell(
   names: readonly number[],
 ): (value: number) => number {
   const sorted: number[] = [...names].sort((a: number, b: number) => a - b);
-  const cells: readonly ICell[] = sorted.map(
-    (name: number, i: number): ICell => {
+  const cells: readonly IHumanVariationDrawCell[] = sorted.map(
+    (name: number, i: number): IHumanVariationDrawCell => {
       const below: number | undefined =
         i > 0 ? (name - sorted[i - 1]!) / 2 : undefined;
       const above: number | undefined =
@@ -32,7 +35,7 @@ export function prepareHumanVariationDrawCell(
     },
   );
   return (value: number): number => {
-    let nearest: ICell = cells[0]!;
+    let nearest: IHumanVariationDrawCell = cells[0]!;
     for (const cell of cells)
       if (Math.abs(cell.name - value) < Math.abs(nearest.name - value))
         nearest = cell;
@@ -42,15 +45,4 @@ export function prepareHumanVariationDrawCell(
         Math.min(value - nearest.low, nearest.high - value),
     );
   };
-}
-
-const HUMAN_VARIATION_DRAW_MARGIN: number = 0.8;
-
-/**
- * A name's value and its cell's two edges.
- */
-interface ICell {
-  name: number;
-  low: number;
-  high: number;
 }

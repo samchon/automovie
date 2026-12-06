@@ -1,18 +1,16 @@
-import type { ClipReader } from "./ClipReader";
 import type {
   AutoMovieMotionLoop,
   AutoMovieMotionSampleSide,
 } from "@automovie/interface";
-import { AutoMovieEngineMotionSampling } from "../../../motion/AutoMovieEngineMotionSampling";
+import { preparePlaybackTime } from "../motion-sampling/preparePlaybackTime";
+import type { ClipReader } from "./ClipReader";
 
 export function prepareNativeClipReader(
   duration: number,
   loop: AutoMovieMotionLoop,
   side: AutoMovieMotionSampleSide,
 ): ClipReader {
-  const prepared: ReturnType<
-    typeof AutoMovieEngineMotionSampling.preparePlaybackTime
-  > = AutoMovieEngineMotionSampling.preparePlaybackTime({
+  const prepared: ReturnType<typeof preparePlaybackTime> = preparePlaybackTime({
     source: { start: 0, end: Math.max(0, duration) },
     placement: { offset: 0, scale: 1 },
     loop: duration > 0 ? loop : "none",

@@ -1,9 +1,9 @@
-import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { GATE_SPEEDLANE } from "../internal/building-openings/GATE_SPEEDLANE";
-import { GATE_TRILOCK } from "../internal/building-openings/GATE_TRILOCK";
+import { GATE_BANDS } from "../internal/building-openings/GATE_BANDS";
+import { GATE_PASSAGES } from "../internal/building-openings/GATE_PASSAGES";
+import { GATE_UNITS } from "../internal/building-openings/GATE_UNITS";
 
 import { createGateArchetype } from "../internal/building-openings/createGateArchetype";
 
@@ -54,14 +54,7 @@ export namespace AutoMovieArchetypeGate {
         Partial<Record<Passage, Readonly<Partial<Record<Dimension, number>>>>>
       >
     >
-  > = {
-    turnstile: {
-      "457": { passage: 0.457 },
-      "508": { passage: 0.508 },
-      "559": { passage: 0.559 },
-    },
-    speedGate: { "615": { passage: 0.615 }, "915": { passage: 0.915 } },
-  };
+  > = GATE_PASSAGES;
 
   /** Floor-level nominal `passage` aperture and `top` of the cabinet at `-X`. */
   export type Affordance = "passage" | "top";
@@ -83,16 +76,7 @@ export namespace AutoMovieArchetypeGate {
   /** Metres for physical gate dimensions and kilograms for mass. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    passage: "m",
-    width: "m",
-    height: "m",
-    length: "m",
-    barrier: "m",
-    reach: "m",
-    arm: "m",
-    mass: "kg",
-  };
+  > = GATE_UNITS;
 
   /**
    * Required gate kind, optional lane and scene ID, and dimensions applicable
@@ -117,74 +101,5 @@ export namespace AutoMovieArchetypeGate {
    */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
-  > = {
-    turnstile: {
-      width: AutoMovieArchetypeBand.metres(
-        0.178,
-        0.178,
-        GATE_TRILOCK,
-      ),
-      height: AutoMovieArchetypeBand.metres(
-        0.965,
-        0.965,
-        GATE_TRILOCK,
-      ),
-      length: AutoMovieArchetypeBand.metres(
-        0.686,
-        0.686,
-        GATE_TRILOCK,
-      ),
-      barrier: AutoMovieArchetypeBand.metres(
-        0.838,
-        0.838,
-        GATE_TRILOCK,
-      ),
-      reach: AutoMovieArchetypeBand.metres(
-        0.416,
-        0.416,
-        GATE_TRILOCK,
-      ),
-      arm: AutoMovieArchetypeBand.metres(
-        0.032,
-        0.032,
-        GATE_TRILOCK,
-      ),
-      mass: AutoMovieArchetypeBand.of(
-        "kg",
-        60,
-        100,
-        AutoMovieArchetypeBand.TYPICAL_MASS,
-        true,
-      ),
-    },
-    speedGate: {
-      width: AutoMovieArchetypeBand.metres(
-        0.106,
-        0.106,
-        GATE_SPEEDLANE,
-      ),
-      height: AutoMovieArchetypeBand.metres(
-        1.035,
-        1.035,
-        GATE_SPEEDLANE,
-      ),
-      length: AutoMovieArchetypeBand.metres(
-        1.776,
-        1.776,
-        GATE_SPEEDLANE,
-      ),
-      barrier: AutoMovieArchetypeBand.metres(
-        0.94,
-        0.94,
-        GATE_SPEEDLANE,
-      ),
-      mass: AutoMovieArchetypeBand.of(
-        "kg",
-        150,
-        250,
-        AutoMovieArchetypeBand.TYPICAL_MASS,
-        true,
-      ),
-    },
-  };
+  > = GATE_BANDS;
 }

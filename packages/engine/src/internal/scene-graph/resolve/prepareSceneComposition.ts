@@ -1,6 +1,7 @@
 import { IAutoMovieNode, IAutoMovieTransform } from "@automovie/interface";
-import { AutoMovieEngineMatrix4 } from "../../../math/AutoMovieEngineMatrix4";
 import { deferPreparation } from "./deferPreparation";
+import { compose } from "../../matrix/matrix4";
+import { multiply } from "../../matrix/matrix4";
 
 export function prepareSceneComposition(
   nodes: readonly IAutoMovieNode[],
@@ -11,7 +12,7 @@ export function prepareSceneComposition(
     index,
     parent: node.parent === null ? -1 : byId.get(node.parent)!.index,
     rest: deferPreparation(() =>
-      AutoMovieEngineMatrix4.compose(
+      compose(
         node.transform.translation,
         node.transform.rotation,
         node.transform.scale,
@@ -39,7 +40,7 @@ export function prepareSceneComposition(
       const transform = locals[index];
       const local = transform === undefined
         ? rest()
-        : AutoMovieEngineMatrix4.compose(
+        : compose(
             transform.translation,
             transform.rotation,
             transform.scale,
@@ -48,7 +49,7 @@ export function prepareSceneComposition(
         ? transform === undefined
           ? [...local]
           : local
-        : AutoMovieEngineMatrix4.multiply(matrices[parent]!, local);
+        : multiply(matrices[parent]!, local);
       matrices[index] = matrix;
       world.set(node.id, matrix);
     }

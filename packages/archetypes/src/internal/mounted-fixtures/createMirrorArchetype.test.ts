@@ -1,7 +1,7 @@
-import { archetypeExtent } from "../../../../../test/src/support/archetypes/archetypeExtent";
-import { archetypeModelSweep } from "../../../../../test/src/support/archetypes/archetypeModelSweep";
-import { nclose } from "../../../../../test/src/support/numeric/nclose";
-import { assert, test } from "../../../../../test/src/support/unit";
+import { archetypeExtent } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeExtent";
+import { archetypeModelSweep } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeModelSweep";
+import { nclose } from "../../../../../tooling/test-runner/src/support/numeric/nclose";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import { createMirrorArchetype } from "./createMirrorArchetype";
 
@@ -16,7 +16,7 @@ test("draws every one of Bobrick B-290's seven glass sizes, width and height tog
         name: "wall mirror size",
         measure: (seed: number): readonly number[] => {
           const face = createMirrorArchetype({ kind: "wall" }, seed).affordance("face");
-          return [face.width!, face.depth!];
+          return [face.width ?? NaN, face.depth ?? NaN];
         },
         models: [
           [18, 30],
@@ -36,7 +36,7 @@ test("draws every one of Bobrick B-290's seven glass sizes, width and height tog
 
 test("hangs the wall glass's bottom edge at the ADA's 40 in, its face 3/4 in off the wall", (): void => {
   const face = createMirrorArchetype({ kind: "wall" }, 3).affordance("face");
-  near(face.frame.translation.y - face.depth! / 2, 40 * INCH);
+  near(face.frame.translation.y - (face.depth ?? NaN) / 2, 40 * INCH);
   near(face.frame.translation.z, 0.75 * INCH);
 });
 

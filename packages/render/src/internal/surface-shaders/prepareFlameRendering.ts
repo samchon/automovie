@@ -1,13 +1,8 @@
 import { AutoMovieEngineFlame, AutoMovieEngineRenderNode } from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
-  IAutoMovieClip,
-  IAutoMovieColor,
   IAutoMovieFlameCue,
-  IAutoMovieLight,
-  IAutoMovieMesh,
   IAutoMovieModel,
-  IAutoMovieTrack,
 } from "@automovie/interface";
 import * as THREE from "three";
 import type { IAutoMovieRenderFlamesObject } from "../../scene/IAutoMovieRenderFlamesObject";
@@ -15,6 +10,10 @@ import type { IAutoMovieRenderModelObject } from "../../scene/IAutoMovieRenderMo
 import type { IAutoMovieRenderPrepareFlamesProps } from "../../scene/IAutoMovieRenderPrepareFlamesProps";
 import { createFlameMaterial } from "./createFlameMaterial";
 import { readBufferAttribute } from "../scene-assembly/readBufferAttribute";
+import { boundFlameEmission } from "./boundFlameEmission";
+import { flameMeshGeometry } from "./flameMeshGeometry";
+import type { IFlameEmission } from "./IFlameEmission";
+import { prepareFlameSampler } from "./prepareFlameSampler";
 
 /**
  * Build a shot's flames once and mount each on its prop.
@@ -60,7 +59,7 @@ export function prepareFlameRendering(
   );
   const meshes: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>[] =
     [];
-  const emissions: IPrepareFlamesEmission[] = [];
+  const emissions: IFlameEmission[] = [];
   const samplers: ReturnType<typeof prepareFlameSampler>[] = [];
   function release(): void {
     for (const mesh of meshes) {
@@ -89,11 +88,15 @@ export function prepareFlameRendering(
       if (object === undefined || emitter === undefined)
         throw new Error(`Flame "${name}" has no mounted prop or emitter`);
 
-      const emission: IPrepareFlamesEmissionShape =
-        cue.light === undefined ? cue.emission! : boundEmission(cue, props);
+      const emission: IFlameEmission =
+        cue.light === undefined
+          ? cue.emission!
+          : boundFlameEmission(cue, props);
       const sample: ReturnType<typeof prepareFlameSampler> =
         prepareFlameSampler(cue);
-      const geometry: THREE.BufferGeometry = toGeometry(sample(cue, 0).mesh);
+      const geometry: THREE.BufferGeometry = flameMeshGeometry(
+        sample(cue, 0).mesh,
+      );
       const mesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial> =
         new THREE.Mesh(
           geometry,
@@ -163,123 +166,4 @@ export function prepareFlameRendering(
       release();
     },
   };
-}
-
-/** Reuse the mounted shape while the borrowed cue carries its build values. */
-function prepareFlameSampler(
-  cue: IAutoMovieFlameCue,
-): (
-  current: IAutoMovieFlameCue,
-  seconds: number,
-) => AutoMovieEngineFlame.ISampleAutoMovieFlameResult {
-  const seed: number = cue.seed;
-  const authored: IAutoMovieFlameCue["size"] = cue.size;
-  const size: IAutoMovieFlameCue["size"] =
-    authored.kind === "small"
-      ? { kind: "small", height: authored.height, radius: authored.radius }
-      : authored.kind === "open"
-        ? {
-            kind: "open",
-            diameter: authored.diameter,
-            heatRelease: authored.heatRelease,
-          }
-        : { kind: "ember", radius: authored.radius };
-  const sample: ReturnType<typeof AutoMovieEngineFlame.prepareSampleAutoMovieFlame> =
-    AutoMovieEngineFlame.prepareSampleAutoMovieFlame({ seed, size });
-  return (current, seconds): AutoMovieEngineFlame.ISampleAutoMovieFlameResult =>
-    seed === current.seed && sameFlameSize(size, current.size)
-      ? sample(seconds)
-      : AutoMovieEngineFlame.sampleAutoMovieFlame(current, seconds);
-}
-
-/** Check the size values consumed by the Engine shape reader. */
-function sameFlameSize(
-  a: IAutoMovieFlameCue["size"],
-  b: IAutoMovieFlameCue["size"],
-): boolean {
-  switch (a.kind) {
-    case "small":
-      return (
-        b.kind === "small" && a.height === b.height && a.radius === b.radius
-      );
-    case "open":
-      return (
-        b.kind === "open" &&
-        a.diameter === b.diameter &&
-        a.heatRelease === b.heatRelease
-      );
-    case "ember":
-      return b.kind === "ember" && a.radius === b.radius;
-  }
-}
-
-/**
- * A Three geometry over an engine mesh's positions, normals and indices.
- */
-function toGeometry(mesh: IAutoMovieMesh): THREE.BufferGeometry {
-  const geometry: THREE.BufferGeometry = new THREE.BufferGeometry();
-  geometry.setAttribute(
-    "position",
-    new THREE.BufferAttribute(new Float32Array(mesh.positions), 3),
-  );
-  geometry.setAttribute(
-    "normal",
-    new THREE.BufferAttribute(new Float32Array(mesh.normals ?? []), 3),
-  );
-  if (mesh.indices !== null) geometry.setIndex(mesh.indices);
-  return geometry;
-}
-
-/**
- * A bound flame's colour and luminance from the light its binding drives: the
- * light clip with the binding's id names the light by its intensity pointer
- * `/lights/<id>/intensity`, whose escaped id is unescaped per RFC 6901.
- */
-function boundEmission(
-  cue: IAutoMovieFlameCue,
-  props: IAutoMovieRenderPrepareFlamesProps,
-): IBoundEmissionResult {
-  const clip: IAutoMovieClip | undefined = props.shot.lightMotions?.find(
-    (entry: IAutoMovieClip): boolean => entry.id === cue.light,
-  );
-  const pointer: string | undefined = clip?.tracks
-    .map((track: IAutoMovieTrack): string | undefined =>
-      track.channel.kind === "pointer" ? track.channel.pointer : undefined,
-    )
-    .find(
-      (entry: string | undefined): boolean =>
-        entry !== undefined && entry.endsWith("/intensity"),
-    );
-  const match: RegExpExecArray | null =
-    pointer === undefined ? null : /^\/lights\/(.+)\/intensity$/.exec(pointer);
-  const id: string | undefined = match?.[1]
-    ?.replaceAll("~1", "/")
-    .replaceAll("~0", "~");
-  const light: IAutoMovieLight | undefined = props.scene.lights.find(
-    (entry: IAutoMovieLight): boolean => entry.id === id,
-  );
-  if (light === undefined)
-    throw new Error(
-      `Flame "${AutoMovieEngineRenderNode.autoMovieFlameNodeName(cue.node, cue.id)}" names light binding "${cue.light}", which drives no staged light`,
-    );
-  const mean: number = AutoMovieEngineFlame.compileAutoMovieFlameFlicker(
-    cue,
-    props.shot.duration,
-  ).mean;
-  return { color: light.color, luminance: light.intensity / mean };
-}
-
-interface IPrepareFlamesEmission {
-  color: IAutoMovieColor;
-  luminance: number;
-}
-
-interface IBoundEmissionResult {
-  color: IAutoMovieColor;
-  luminance: number;
-}
-
-interface IPrepareFlamesEmissionShape {
-  color: IAutoMovieColor;
-  luminance: number;
 }

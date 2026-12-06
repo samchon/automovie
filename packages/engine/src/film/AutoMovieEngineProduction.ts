@@ -59,6 +59,13 @@ export namespace AutoMovieEngineProduction {
    * Map a film-frame boundary to an integer clock tick.
    *
    * Round once from the exact ratio. Half ticks round up with `nearest`. Invalid frame or rate inputs and ticks beyond `Number.MAX_SAFE_INTEGER` throw.
+   *
+   * @param props.frame Film-frame boundary index, a non-negative safe integer.
+   * @param props.frameRate The film's frame rate as an exact ratio.
+   * @param props.ticksPerSecond Destination clock rate, a positive safe
+   *   integer.
+   * @param props.rounding How a boundary between two ticks is resolved.
+   * @returns The boundary's tick on the destination clock.
    */
   export function productionFrameBoundaryToGridTick(
     props: IAutoMovieProductionFrameBoundaryToGridTick.IProps,
@@ -70,6 +77,10 @@ export namespace AutoMovieEngineProduction {
    * Map a film-frame boundary to binary64 seconds.
    *
    * Equivalent rates yield identical bits. The division rounds the exact ratio while the frame times the reduced denominator is a safe integer. Invalid frame or rate inputs throw.
+   *
+   * @param props.frame Film-frame boundary index, a non-negative safe integer.
+   * @param props.frameRate The film's frame rate as an exact ratio.
+   * @returns The boundary's time in seconds.
    */
   export function productionFrameBoundaryToSeconds(
     props: IAutoMovieProductionFrameBoundaryToSeconds.IProps,
@@ -81,6 +92,14 @@ export namespace AutoMovieEngineProduction {
    * Map a half-open film-frame interval to destination ticks.
    *
    * Both boundaries use the same rounding. An inverted, empty, or tick-collapsed interval throws, as do invalid boundary inputs.
+   *
+   * @param props.startFrame First film frame of the interval, inclusive.
+   * @param props.endFrame Film frame after the last one, exclusive.
+   * @param props.frameRate The film's frame rate as an exact ratio.
+   * @param props.ticksPerSecond Destination clock rate, a positive safe
+   *   integer.
+   * @param props.rounding How a boundary between two ticks is resolved.
+   * @returns The interval's start and end ticks, end exclusive.
    */
   export function productionFrameIntervalToGridTicks(
     props: IAutoMovieProductionFrameIntervalToGridTicks.IProps,
@@ -112,6 +131,13 @@ export namespace AutoMovieEngineProduction {
    * Resolve the exact ratio carried by a production frame rate.
    *
    * With an exact rate, `fps` must equal its quotient as a double. Without one, `fps` must be a positive safe integer.
+   *
+   * @param props Any record carrying `fps` and an optional exact `frameRate`,
+   *   such as a film timeline, a frame format or a sound plan.
+   * @returns The reduced numerator and denominator.
+   * @throws {Error} When the exact rate has non-positive or non-safe-integer
+   *   terms, when `fps` alone is not a positive safe integer, or when `fps`
+   *   disagrees with the exact rate.
    */
   export function resolveProductionFrameRate(
     props: IAutoMovieResolveProductionFrameRate.IProps,
@@ -123,6 +149,11 @@ export namespace AutoMovieEngineProduction {
    * Select and copy the layers drawn by one render pass.
    *
    * Beauty uses every weighted layer. A guide pass uses the heaviest layer at weight `1`, choosing the incoming layer on a tie. An empty guide-pass layer list throws `TypeError`.
+   *
+   * @param frame The sampled film frame, layers in outgoing-then-incoming
+   *   order.
+   * @param pass The render pass being drawn.
+   * @returns New layers for the pass: all of them for beauty, one otherwise.
    */
   export function productionRenderLayersForPass<Layer extends IAutoMovieFilmBeautyLayer>(
     frame: IAutoMovieProductionRenderLayersForPass.IFrame<Layer>,
@@ -141,6 +172,10 @@ export namespace AutoMovieEngineProduction {
    * Resolve a film-global frame into its weighted shot layers.
    *
    * Use a canonical timeline and a safe integer frame within its range. A dissolve pairs the outgoing tail with the incoming frame. A fade uses the smaller incoming or outgoing weight. Invalid segments, a missing dissolve predecessor, or inconsistent rates throw.
+   *
+   * @param timeline The canonical film timeline.
+   * @param globalFrame Film-global frame index.
+   * @returns The frame index, its time in seconds, and its weighted layers.
    */
   export function sampleProductionRenderFrame(
     timeline: IAutoMovieFilmTimeline,

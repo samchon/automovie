@@ -1,9 +1,9 @@
 import type { IAutoMovieMotionFrameTarget } from "@automovie/interface";
 
+import { ORIGIN } from "../reference-frames/ORIGIN";
+
+/** The world frame at its origin, unturned. */
 export const WORLD: IAutoMovieMotionFrameTarget = {
   type: "world",
-  transform: {
-    position: { x: 0, y: 0, z: 0 },
-    rotation: { x: 0, y: 0, z: 0, w: 1 },
-  },
+  transform: ORIGIN,
 };

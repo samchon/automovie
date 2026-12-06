@@ -1,8 +1,8 @@
 import { IAutoMovieBuiltEnvironment, IAutoMovieBuiltSpace, IAutoMovieVector3, type IAutoMovieRoomVisibility, type IAutoMovieRoomVisibilityQuery } from "@automovie/interface";
-import { AutoMovieEngineRenderTarget } from "../../render/AutoMovieEngineRenderTarget";
 import { builtSpaceContainsPoint } from "../built-space-volume/builtSpaceContainsPoint";
 import { builtSpaceStatesVolume } from "../built-space-volume/builtSpaceStatesVolume";
 import { reach } from "./reach";
+import { compareCodeUnits } from "../text-order/compareCodeUnits";
 
 export function roomVisibility(
   props: IAutoMovieRoomVisibilityQuery,
@@ -14,7 +14,7 @@ export function roomVisibility(
     props;
   const all: string[] = environment.spaces
     .map((space: IAutoMovieBuiltSpace): string => space.id)
-    .sort(AutoMovieEngineRenderTarget.compareAutoMovieRenderIds);
+    .sort(compareCodeUnits);
   const parents: Set<string> = new Set(
     environment.spaces
       .map((space: IAutoMovieBuiltSpace): string | null => space.parent)
@@ -32,13 +32,13 @@ export function roomVisibility(
         builtSpaceStatesVolume(space) === false,
     )
     .map((space: IAutoMovieBuiltSpace): string => space.id)
-    .sort(AutoMovieEngineRenderTarget.compareAutoMovieRenderIds);
+    .sort(compareCodeUnits);
   const containing: string[] = leaves
     .filter((space: IAutoMovieBuiltSpace): boolean =>
       builtSpaceContainsPoint(space, camera),
     )
     .map((space: IAutoMovieBuiltSpace): string => space.id)
-    .sort(AutoMovieEngineRenderTarget.compareAutoMovieRenderIds);
+    .sort(compareCodeUnits);
   if (containing.length === 0)
     // With an unknown extent in the building the camera may be standing in it,
     // so "outside every space" is a claim the design does not support. Placement

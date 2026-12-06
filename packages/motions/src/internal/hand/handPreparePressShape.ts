@@ -8,7 +8,7 @@ import { PRESS_SHAPES } from "./PRESS_SHAPES";
 import type { IPressFinger } from "./IPressFinger";
 import { PRESS_FINGERS } from "./PRESS_FINGERS";
 import { digitJoints } from "./digitJoints";
-import { prepareHeld } from "./prepareHeld";
+import { prepareHeld } from "../grip/prepareHeld";
 import { surfaceOf } from "./surfaceOf";
 import type { IClearance } from "./IClearance";
 

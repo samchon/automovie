@@ -1,19 +1,9 @@
-import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
-import type {
-  IAutoMovieAffordance,
-  IAutoMovieMotionFrameTarget,
-  IAutoMovieMotionFrameTargetSite,
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanTrace,
-  IAutoMovieRigidTransform,
-  IAutoMovieVector3,
-} from "@automovie/interface";
-
-import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
+import type { IAutoMovieMotionFrameTarget, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanTrace, IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { aperture } from "./human-trace-path-layout/aperture";
+import { humanTracePathPoints } from "./human-trace-path-layout/humanTracePathPoints";
+import { humanTracePathRepeated } from "./human-trace-path-layout/humanTracePathRepeated";
+import { nearest } from "./human-trace-path-layout/nearest";
 
 /**
  * A path's via points in its frame for an action, metres: a circle's radius
@@ -47,7 +37,7 @@ export function humanTracePathLayout(
   if (
     path.type === "circle" &&
     path.turns !== undefined &&
-    !(Number.isInteger(path.turns) && path.turns >= 1)
+    (!Number.isInteger(path.turns) || path.turns < 1)
   )
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
@@ -79,112 +69,4 @@ export function humanTracePathLayout(
       fix: "remove the repeated point, or give the circle a positive radius",
     });
   return laid;
-}
-
-/*
- * The private solver behind `AutoMovieMotionHumanTrace`: a path's via points
- * in its frame, and the path timed through them.
- *
- * The geometric path is the minimum-jerk path through the via points (Flash
- * and Hogan 1985, J Neurosci 5:1688; `HumanMinimumJerkSpline`), at rest at
- * both ends and at every pen transition, and its timing the time-optimal one
- * under a box on each
- * coordinate's rate and acceleration (TOPP-RA, Pham and Pham 2018, IEEE T-RO
- * 34:645; `parametrizeHumanKnots`). A window longer than the time-optimal timing is
- * filled by scaling the time uniformly, which keeps the path's shape and
- * slows every rate in proportion (Hollerbach 1984, ASME J Dyn Syst Meas
- * Control 106:102), so the path stays within its limits.
- */
-/**
- * How many via points a circle is drawn through, its start repeated at its
- * end: 24 points place each within 1.2 % of the radius of the arc between
- * its neighbours (sagitta `r (1 - cos(pi / 24))`), below a millimetre for
- * any hand-sized circle.
- */
-const HUMAN_TRACE_PATH_CIRCLE: number = 24;
-
-/**
- * A path's via points in its frame, metres.
- * Parameter path: The path.
- * Parameter radius: A circle's radius, metres, resolved by the caller.
- * Parameter start: A circle's starting angle, radians from the frame's +X
- * toward +Z.
- * Returns: The points, consecutive points distinct.
- */
-function humanTracePathPoints(
-  path: IAutoMovieMotionHumanTrace.IPath,
-  radius: number,
-  start: number,
-): IAutoMovieVector3[] {
-  if (path.type === "polyline") return path.points.map((p) => ({ ...p }));
-  const out: IAutoMovieVector3[] = [];
-  const turns: number = path.turns ?? 1;
-  for (let k: number = 0; k <= HUMAN_TRACE_PATH_CIRCLE * turns; ++k) {
-    const angle: number = start + (2 * Math.PI * k) / HUMAN_TRACE_PATH_CIRCLE;
-    out.push({
-      x: radius * Math.cos(angle),
-      y: 0,
-      z: radius * Math.sin(angle),
-    });
-  }
-  return out;
-}
-
-/**
- * The index of the first point that repeats the one before it, or -1.
- * Parameter points: The via points.
- * Returns: The index.
- */
-function humanTracePathRepeated(points: readonly IAutoMovieVector3[]): number {
-  for (let k: number = 1; k < points.length; ++k) {
-    const a: IAutoMovieVector3 = points[k - 1]!;
-    const b: IAutoMovieVector3 = points[k]!;
-    if (Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z) === 0) return k;
-  }
-  return -1;
-}
-
-/**
- * A site's affordance aperture, metres.
- */
-function aperture(
-  context: IAutoMovieMotionHumanActionContext,
-  site: IAutoMovieMotionFrameTargetSite,
-): number {
-  const found: IAutoMovieAffordance | undefined =
-    site.entity === undefined
-      ? undefined
-      : context
-          .prop(site.entity)
-          .prop.affordances?.find(
-            (a: IAutoMovieAffordance): boolean => a.id === site.site,
-          );
-  if (found?.aperture === undefined)
-    throw new AutoMovieMotionHumanRefusal({
-      kind: "affordance",
-      axis: "path.radius.site",
-      value: `${site.entity ?? context.subject}.${site.site}`,
-      reason: "the circle's radius is read from the site's aperture, and the site states none",
-      fix: "give the circle's radius in metres",
-    });
-  return found.aperture;
-}
-
-/**
- * The angle in the frame's XZ plane, radians from +X toward +Z, of the
- * performer's root as the action is entered: where a `near` circle starts.
- */
-function nearest(
-  context: IAutoMovieMotionHumanActionContext,
-  target: IAutoMovieMotionFrameTarget,
-): number {
-  const frame: IAutoMovieRigidTransform =
-    target.type === "world"
-      ? target.transform
-      : AutoMovieMotionHumanFrame.prepareAt(context, { target })(0);
-  const local: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    AutoMovieEngineQuaternion.inverse(frame.rotation),
-    AutoMovieEngineVector3.subtract(context.entry.posture.root, frame.position),
-  );
-  return Math.atan2(local.z, local.x);
 }

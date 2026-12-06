@@ -1,23 +1,12 @@
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
-import type {
-  AutoMovieHumanoidBone,
-  IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanPosture,
-  IAutoMoviePose,
-  IAutoMovieResolvedBone,
-  IAutoMovieResolvedBones,
-} from "@automovie/interface";
-
+import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPosture, IAutoMoviePose, IAutoMovieResolvedBones } from "@automovie/interface";
 import type { IHumanPoseBones } from "../body-kinematics/IHumanPoseBones";
-import {
-  prepareFitHumanPlants,
-} from "../foot-support/prepareFitHumanPlants";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
-import {
-  prepareResolveHumanPosture,
-} from "../body-kinematics/prepareResolveHumanPosture";
-import type { IJumpStateLeg } from "./IJumpStateLeg";
+import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
+import { prepareFitHumanPlants } from "../foot-support/prepareFitHumanPlants";
 import type { IJumpStateState } from "./IJumpStateState";
+import { JUMP_STATE_LEG_BONES } from "./JUMP_STATE_LEG_BONES";
+import { jumpStateLegOf } from "./jumpStateLegOf";
 
 /**
  * Read a jump phase's achieved canonical endpoint, including its ordinary final
@@ -60,11 +49,11 @@ export function prepareJumpState(
       root: { ...pose.root.translation },
       joints,
       legs: {
-        left: legOf(
+        left: jumpStateLegOf(
           bones[AutoMovieEngineBoneIndex.leftFoot]!,
           bones[AutoMovieEngineBoneIndex.leftLowerLeg]!,
         ),
-        right: legOf(
+        right: jumpStateLegOf(
           bones[AutoMovieEngineBoneIndex.rightFoot]!,
           bones[AutoMovieEngineBoneIndex.rightLowerLeg]!,
         ),
@@ -72,28 +61,3 @@ export function prepareJumpState(
     };
   };
 }
-
-/**
- * One leg's achieved geometry of its resolved foot and lower leg.
- */
-function legOf(
-  foot: IAutoMovieResolvedBone,
-  lower: IAutoMovieResolvedBone,
-): IJumpStateLeg {
-  return {
-    point: foot.worldPosition,
-    rotation: foot.worldRotation,
-    bend: lower.worldPosition,
-  };
-}
-
-/**
- * Only achieved ankles and knees are consumed after full canonical endpoint
- * resolution.
- */
-const JUMP_STATE_LEG_BONES: readonly AutoMovieHumanoidBone[] = [
-  "leftFoot",
-  "rightFoot",
-  "leftLowerLeg",
-  "rightLowerLeg",
-];

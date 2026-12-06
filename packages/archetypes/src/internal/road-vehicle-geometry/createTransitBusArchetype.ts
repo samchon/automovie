@@ -33,7 +33,7 @@ import { TRANSIT_BUS_TYRE_WIDTH } from "./TRANSIT_BUS_TYRE_WIDTH";
 import { TRANSIT_BUS_WALL } from "./TRANSIT_BUS_WALL";
 import { TRANSIT_BUS_WELL_WIDTH } from "./TRANSIT_BUS_WELL_WIDTH";
 import type { TransitBusBuilder } from "./TransitBusBuilder";
-import { AutoMovieArchetypeTransitBus } from "../../vehicles/AutoMovieArchetypeTransitBus";
+import type { AutoMovieArchetypeTransitBus } from "../../vehicles/AutoMovieArchetypeTransitBus";
 
 /**
  * Builds a rigid, two-door low-floor city bus for boarding, standing and seated

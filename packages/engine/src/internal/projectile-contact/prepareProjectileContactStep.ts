@@ -33,10 +33,10 @@ export function prepareProjectileContactStep(
    * the span, an infinite one where the thickness outruns any speed, is the
    * span itself. A collider's departure certificate reads the same step as the
    * scan's next grid second.
-   * Parameter projectile: The flight.
-   * Parameter span: Seconds since launch the search covers.
-   * Parameter options: The projectile's tail and the thinnest collider.
-   * Returns: The step, seconds.
+   * @param projectile The flight.
+   * @param span Seconds since launch the search covers.
+   * @param options The projectile's tail and the thinnest collider.
+   * @returns The step, seconds.
    */
   const speed: (span: IAutoMovieProjectileFirstContact.ISpan) => number =
     prepareProjectileContactSpeed(projectile, options);

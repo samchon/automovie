@@ -55,11 +55,11 @@ export namespace AutoMovieArchetypeQuadrupedDatumRide {
  * translation of the whole scene. The returned `plan` stays in the ride's own
  * datum frame, so its placements' horizontal coordinates and headings are the
  * world's and its heights are relative to the datum.
- * Parameter animal: The quadruped, in its neutral pose.
- * Parameter trajectory: Its trajectory and the authored footing, in world metres.
- * Parameter gait: The gait of every stride whose leg names none; the speed chooses
+ * @param animal The quadruped, in its neutral pose.
+ * @param trajectory Its trajectory and the authored footing, in world metres.
+ * @param gait The gait of every stride whose leg names none; the speed chooses
  * it when absent.
- * Returns: The ride, its samples in the world.
+ * @returns The ride, its samples in the world.
  * When no authored surface lies under the
  * trajectory's start, and as `AutoMovieArchetypeQuadruped.ride` refuses.
  */

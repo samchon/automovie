@@ -31,6 +31,7 @@ import { TestValidator } from "@nestia/e2e";
 
 import { humanFixtureBody } from "../../../../test/src/features/internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../../../test/src/features/internal/motionActionContext";
+import { ZERO } from "../internal/reference-frames/ZERO";
 
 /**
  * Play the stock guitar at its named fret and soundboard contacts.
@@ -191,7 +192,6 @@ export async function test_motions_authoring_instrument_guitar_contact(): Promis
 
 type Instant = "start" | "approach" | "beat" | "return" | "end";
 
-const ZERO: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 const X: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };
 const CONTACT: IAutoMovieVector3 = { x: -0.24, y: 1.02, z: 0.34 };
 const REST: IAutoMovieMotionHumanPosture = {

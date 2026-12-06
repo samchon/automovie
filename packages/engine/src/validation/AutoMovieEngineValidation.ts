@@ -11,6 +11,9 @@ import {
   type IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
 
+import { validateDeclaredReferences as validateDeclaredReferencesImplementation } from "../internal/model-validation/validateDeclaredReferences";
+import { validateTransformScalars as validateTransformScalarsImplementation } from "../internal/model-validation/validateTransformScalars";
+import { validateUniqueValues as validateUniqueValuesImplementation } from "../internal/model-validation/validateUniqueValues";
 import { validateColor as internalValidateColor } from "../internal/validation-diagnostics/validateColor";
 import { validateRange as internalValidateRange } from "../internal/validation-diagnostics/validateRange";
 import { validateUniqueBy as internalValidateUniqueBy } from "../internal/validation-diagnostics/validateUniqueBy";
@@ -66,17 +69,7 @@ export namespace AutoMovieEngineValidation {
     label: string,
     collector: IAutoMovieViolationAppendSink,
   ): void {
-    const seen: Set<string> = new Set<string>();
-    for (const [value, entryPath] of entries) {
-      if (seen.has(value))
-        collector.push(
-          "type",
-          entryPath,
-          `${label} "${value}" must be unique within the model`,
-          value,
-        );
-      seen.add(value);
-    }
+    validateUniqueValuesImplementation(entries, label, collector);
   }
 
   /**
@@ -125,30 +118,19 @@ export namespace AutoMovieEngineValidation {
     label: string,
     collector: IAutoMovieViolationAppendSink,
   ): void {
-    const seen: Set<string> = new Set();
-    references.forEach((reference: string, index: number): void => {
-      if (!targets.has(reference))
-        collector.push(
-          "type",
-          `${path}[${index}]`,
-          `${label} "${reference}" does not resolve`,
-          reference,
-        );
-      if (seen.has(reference))
-        collector.push(
-          "type",
-          `${path}[${index}]`,
-          `${label} "${reference}" is duplicated`,
-          reference,
-        );
-      seen.add(reference);
-    });
+    validateDeclaredReferencesImplementation(
+      references,
+      targets,
+      path,
+      label,
+      collector,
+    );
   }
 
   /**
-   * Append scalar findings for a translation/rotation/scale record. Every
-   * component must be each scale axis strictly positive, and rotation's
-   * quaternion norm within 1e-6 of one. No value is normalized.
+   * Append scalar findings for a translation/rotation/scale record: each
+   * scale axis must be strictly positive and the rotation quaternion's norm
+   * within 1e-6 of one. No value is normalized.
    *
    * @param props.transform The TRS record.
    * @param props.path Prefix of every scalar finding.
@@ -158,22 +140,7 @@ export namespace AutoMovieEngineValidation {
   export function validateTransformScalars(
     props: IAutoMovieValidateTransformScalars.IProps,
   ): void {
-    const { transform, path, label, collector }: typeof props = props;
-    collector.unitQuaternion(
-      `${path}.rotation`,
-      transform.rotation,
-      `${label} rotation`,
-    );
-    for (const axis of ["x", "y", "z"] as const) {
-      const value: number = transform.scale[axis];
-      if (value <= 0)
-        collector.push(
-          "range",
-          `${path}.scale.${axis}`,
-          `${label} scale component must be > 0, but was ${value}`,
-          value,
-        );
-    }
+    validateTransformScalarsImplementation(props);
   }
 
   /**

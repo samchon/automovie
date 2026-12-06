@@ -1,8 +1,6 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
-import type {
-  IAutoMovieMotionHumanFoot,
-  IAutoMovieQuaternion,
-} from "@automovie/interface";
+import type { IAutoMovieMotionHumanFoot } from "@automovie/interface";
+import { YAW } from "./YAW";
 
 /**
  * A placement turned on the floor about its ankle's vertical.
@@ -23,9 +21,3 @@ export function prepareHumanFootTurned(
           ),
         };
 }
-
-/**
- * The unchanged world-up axis shared only as axis-angle scalar preparation.
- */
-const YAW: (angleDeg: number) => IAutoMovieQuaternion =
-  AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });

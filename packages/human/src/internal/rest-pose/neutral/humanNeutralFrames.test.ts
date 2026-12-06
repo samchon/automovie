@@ -1,7 +1,7 @@
 import { AutoMovieEngineSolidVector } from "@automovie/engine";
 import type { AutoMovieVector3Tuple, IAutoMovieHumanJointCentres, IAutoMovieHumanNeutral } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
 import { humanNeutralFrames } from "./humanNeutralFrames";
 
 const TOLERANCE: number = 1e-12;

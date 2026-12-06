@@ -10,14 +10,15 @@ import { quotientArchetypeMassArithmetic } from "./quotientArchetypeMassArithmet
 
 /**
  * Factor one allocated mass into every signed geometric contribution.
- * Parameter mass: Finite nonnegative total mass.
- * Parameter weight: Finite nonnegative relative weight of this solid.
- * Parameter scale: Finite positive weight scale.
- * Parameter total: Finite positive dimensionless normalized weight total.
- * Returns: A call-local reader of up to three finite signed geometric
- * factors; absent factors are one. Each result is
- * mass_weight_a_b_c/(scale*total).
- * For invalid allocation premises.
+ *
+ * @param mass Finite nonnegative total mass.
+ * @param weight Finite nonnegative relative weight of this solid.
+ * @param scale Finite positive weight scale.
+ * @param total Finite positive dimensionless normalized weight total.
+ * @returns A call-local reader of up to three finite signed geometric factors;
+ *   absent factors are one. Each result is
+ *   mass * weight * a * b * c / (scale * total).
+ * @throws {Error} For invalid allocation premises.
  */
 export function weightedProductArchetypeMassArithmetic(
   mass: number,

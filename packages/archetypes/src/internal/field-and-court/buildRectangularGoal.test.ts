@@ -1,5 +1,5 @@
-import { archetypeExtent } from "../../../../../test/src/support/archetypes/archetypeExtent";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { archetypeExtent } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeExtent";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import type { AutoMovieArchetypeFieldGoal } from "../../sport/AutoMovieArchetypeFieldGoal";
@@ -8,7 +8,7 @@ import { GOAL_BUILD_UNITS } from "./GOAL_BUILD_UNITS";
 import { buildRectangularGoal } from "./buildRectangularGoal";
 
 /** IFAB Law 1: 7.32 m between the posts' inner edges, the bar's underside 2.44 m up, posts and bar at most 12 cm. */
-const D = { width: 7.32, height: 2.44, bar: 0.12 } as const;
+const D = { width: 7.32, height: 2.44, bar: 0.12 };
 
 function goal(round: boolean) {
   const builder = new AutoMovieArchetypeBuilder<AutoMovieArchetypeFieldGoal.Affordance, AutoMovieArchetypeGoal.Dimension>({

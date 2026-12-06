@@ -6,7 +6,7 @@ import { includeHumanArmTrajectoryBall } from "./includeHumanArmTrajectoryBall";
 
 /** Bound the placed probes belonging to one audit part. */
 export function humanArmTrajectoryProbeBox(
-  placed: IAutoMovieMotionHumanArmGeometry.IPlaced,
+  placed: Pick<IAutoMovieMotionHumanArmGeometry.IPlaced, "probes">,
   probes: readonly number[],
 ): HumanArmTrajectoryBox {
   const box: HumanArmTrajectoryBox = emptyHumanArmTrajectoryBox();

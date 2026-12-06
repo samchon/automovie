@@ -1,7 +1,7 @@
 import type { IAutoMovieProfilePoint } from "@automovie/interface";
 
-import { nclose } from "../../../../../test/src/support/numeric/nclose";
-import { assert, test } from "../../../../../test/src/support/unit";
+import { nclose } from "../../../../../tooling/test-runner/src/support/numeric/nclose";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { buildingWalkable } from "./buildingWalkable";
 
 const ANCHOR: IAutoMovieProfilePoint = { x: 0.5, y: 0.5 };
@@ -45,7 +45,10 @@ test("refuses a setback that collapses a narrow room's walls", (): void => {
 });
 
 function ring(actual: readonly IAutoMovieProfilePoint[] | undefined, expected: readonly IAutoMovieProfilePoint[]): void {
-  assert.equal(actual?.length, expected.length);
-  for (const [i, point] of actual!.entries())
-    assert.ok(nclose(point.x, expected[i]!.x, 1e-12) && nclose(point.y, expected[i]!.y, 1e-12), `${i}: ${JSON.stringify(point)}`);
+  assert.ok(actual);
+  assert.equal(actual.length, expected.length);
+  expected.forEach((want: IAutoMovieProfilePoint, i: number): void => {
+    const point: IAutoMovieProfilePoint | undefined = actual[i];
+    assert.ok(point && nclose(point.x, want.x, 1e-12) && nclose(point.y, want.y, 1e-12), `${i}: ${JSON.stringify(point)}`);
+  });
 }

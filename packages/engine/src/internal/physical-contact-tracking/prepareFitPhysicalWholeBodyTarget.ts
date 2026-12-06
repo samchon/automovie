@@ -1,16 +1,15 @@
-import type {
-  IAutoMovieFitPhysicalWholeBodyTarget,
-  IAutoMoviePhysicalJoint,
-  IAutoMoviePhysicalProfile,
-  IAutoMoviePhysicalSegment,
-  IAutoMovieRigidTransform,
-  IAutoMovieSolvePhysicalArticulationTargets,
-  IAutoMovieVector3,
-} from "@automovie/interface";
-
-import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
-import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import { AutoMovieEnginePhysics } from "../../physics/AutoMovieEnginePhysics";
+import type { IAutoMovieFitPhysicalWholeBodyTarget, IAutoMoviePhysicalJoint, IAutoMoviePhysicalProfile, IAutoMoviePhysicalSegment, IAutoMovieRigidTransform, IAutoMovieSolvePhysicalArticulationTargets, IAutoMovieVector3 } from "@automovie/interface";
+import { add } from "../vectors/vector3";
+import { inverse as inverseQuaternion } from "../rotation/quaternion";
+import { multiply } from "../rotation/quaternion";
+import { prepareSolvePhysicalArticulationTargets } from "../physical-joint-targets/prepareSolvePhysicalArticulationTargets";
+import { rerootPhysicalProfile } from "../physical-profile/rerootPhysicalProfile";
+import { rotateVector } from "../rotation/quaternion";
+import { scale } from "../vectors/vector3";
+import { subtract } from "../vectors/vector3";
+import type { IFitPhysicalWholeBodyTargetFixed } from "./IFitPhysicalWholeBodyTargetFixed";
+import type { IFitPhysicalWholeBodyTargetMoment } from "./IFitPhysicalWholeBodyTargetMoment";
+import { alongFitPhysicalWholeBodyTarget } from "./alongFitPhysicalWholeBodyTarget";
 
 /**
  * Fit a whole articulated body to one endpoint goal while a support segment
@@ -26,7 +25,7 @@ import { AutoMovieEnginePhysics } from "../../physics/AutoMovieEnginePhysics";
  * The residual is the goal point's world error in metres and, when an approach
  * is declared, the weighted difference between the endpoint's local direction
  * carried to world and the approach direction.
- * Returns: World poses of every original segment, and the residual report, at a
+ * @returns World poses of every original segment, and the residual report, at a
  * moment's goal, targets and support contact.
  */
 export function prepareFitPhysicalWholeBodyTarget(
@@ -41,7 +40,7 @@ export function prepareFitPhysicalWholeBodyTarget(
     )
   )
     throw new Error(`Physical pivot name ${pivot} is taken`);
-  const rerooted: IAutoMoviePhysicalProfile = AutoMovieEnginePhysics.rerootPhysicalProfile(
+  const rerooted: IAutoMoviePhysicalProfile = rerootPhysicalProfile(
     input.profile,
     input.support.bone,
   );
@@ -80,9 +79,9 @@ export function prepareFitPhysicalWholeBodyTarget(
   ];
   return ({ targets: authored, goal, support }) => {
     const held: IAutoMovieRigidTransform = authored[input.support.bone]!;
-    const frame: IAutoMovieRigidTransform["rotation"] = along(support.normal);
+    const frame: IAutoMovieRigidTransform["rotation"] = alongFitPhysicalWholeBodyTarget(support.normal);
     const inverse: IAutoMovieRigidTransform["rotation"] =
-      AutoMovieEngineQuaternion.inverse(held.rotation);
+      inverseQuaternion(held.rotation);
 
     // A virtual base hinged onto the support at its contact, about its normal.
     const profile: IAutoMoviePhysicalProfile = {
@@ -110,11 +109,11 @@ export function prepareFitPhysicalWholeBodyTarget(
             rotation: { x: 0, y: 0, z: 0, w: 1 },
           },
           childFrame: {
-            position: AutoMovieEngineQuaternion.rotateVector(
+            position: rotateVector(
               inverse,
-              AutoMovieEngineVector3.subtract(support.point, held.position),
+              subtract(support.point, held.position),
             ),
-            rotation: AutoMovieEngineQuaternion.multiply(inverse, frame),
+            rotation: multiply(inverse, frame),
           },
           axes,
         },
@@ -125,10 +124,10 @@ export function prepareFitPhysicalWholeBodyTarget(
       poses: Readonly<Record<string, IAutoMovieRigidTransform>>,
     ): number[] {
       const pose: IAutoMovieRigidTransform = poses[goal.bone]!;
-      const error: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-        AutoMovieEngineVector3.add(
+      const error: IAutoMovieVector3 = subtract(
+        add(
           pose.position,
-          AutoMovieEngineQuaternion.rotateVector(
+          rotateVector(
             pose.rotation,
             goal.localPoint,
           ),
@@ -137,9 +136,9 @@ export function prepareFitPhysicalWholeBodyTarget(
       );
       const approach: typeof goal.approach = goal.approach;
       const turned: IAutoMovieVector3 = approach
-        ? AutoMovieEngineVector3.scale(
-            AutoMovieEngineVector3.subtract(
-              AutoMovieEngineQuaternion.rotateVector(
+        ? scale(
+            subtract(
+              rotateVector(
                 pose.rotation,
                 approach.localDirection,
               ),
@@ -151,7 +150,7 @@ export function prepareFitPhysicalWholeBodyTarget(
       return [error.x, error.y, error.z, turned.x, turned.y, turned.z];
     }
     const solved: IAutoMovieSolvePhysicalArticulationTargets.IResult =
-      AutoMovieEnginePhysics.prepareSolvePhysicalArticulationTargets({ profile, bones: moving })(
+      prepareSolvePhysicalArticulationTargets({ profile, bones: moving })(
         {
           targets: {
             ...authored,
@@ -171,45 +170,4 @@ export function prepareFitPhysicalWholeBodyTarget(
       approach: Math.hypot(rows[3]!, rows[4]!, rows[5]!),
     };
   };
-}
-
-/**
- * What a whole-body fit's preparation fixes.
- */
-interface IFitPhysicalWholeBodyTargetFixed
-  extends Pick<
-    IAutoMovieFitPhysicalWholeBodyTarget.IInput,
-    "profile" | "bones" | "iterations" | "tolerance"
-  > {
-  support: Pick<
-    IAutoMovieFitPhysicalWholeBodyTarget.IInput["support"],
-    "bone" | "minimum" | "maximum"
-  >;
-}
-
-/**
- * What a moment of it reads.
- */
-interface IFitPhysicalWholeBodyTargetMoment
-  extends Pick<
-    IAutoMovieFitPhysicalWholeBodyTarget.IInput,
-    "targets" | "goal"
-  > {
-  support: Pick<
-    IAutoMovieFitPhysicalWholeBodyTarget.IInput["support"],
-    "point" | "normal"
-  >;
-}
-
-/**
- * The rotation taking +x to a unit direction by the shortest arc.
- */
-function along(
-  direction: IAutoMovieVector3,
-): IAutoMovieRigidTransform["rotation"] {
-  const d: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(direction);
-  if (d.x < -1 + 1e-12) return { x: 0, y: 0, z: 1, w: 0 };
-  const half: number = Math.sqrt((1 + d.x) / 2);
-  const s: number = 1 / (2 * half);
-  return { x: 0, y: -d.z * s, z: d.y * s, w: half };
 }

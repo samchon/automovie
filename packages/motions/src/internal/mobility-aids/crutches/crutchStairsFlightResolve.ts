@@ -2,6 +2,7 @@ import type { IAutoMovieMotionHumanCrutchStairs } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import type { ICrutchStairsFlightClimb } from "./ICrutchStairsFlightClimb";
 import type { ICrutchStairsFlightMove } from "./ICrutchStairsFlightMove";
+import { START } from "./crutchStairsFlightResolve-operations/START";
 
 /**
  * The climb's shape and clock from its parameters.
@@ -55,9 +56,3 @@ export function crutchStairsFlightResolve(
     moves,
   };
 }
-
-/**
- * The first nosing's distance ahead of the toes when the author gives none,
- * metres: the climb's own default (`climbStairsFlight.START`).
- */
-const START: number = 0.05;

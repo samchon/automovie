@@ -13,6 +13,10 @@ export namespace AutoMovieEngineBuildup {
    *
    * Throws for a duplicated stage id, a part naming an undeclared stage, a
    * `leaves` not strictly after `enters`, or an undeclared asked stage.
+   *
+   * @param buildup Stages in completion order and the staged parts.
+   * @param stage Id of the completed stage.
+   * @returns The stage, its position and the parts present and absent.
    */
   export function resolve(
     buildup: IAutoMovieBuildup,

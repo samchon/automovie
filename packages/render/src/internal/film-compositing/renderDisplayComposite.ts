@@ -1,6 +1,6 @@
 import * as THREE from "three";
 
-import { AutoMovieRenderSceneFramebuffer } from "../../scene/AutoMovieRenderSceneFramebuffer";
+import { readFramebufferDestinationEncoding } from "../raster-processing/readFramebufferDestinationEncoding";
 import { captureFramebufferRestore } from "../raster-processing/captureFramebufferRestore";
 import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";
 import { assertDisplayCompositorOpen } from "./assertDisplayCompositorOpen";
@@ -34,7 +34,7 @@ export function renderDisplayComposite(
   const restoreFramebuffer: () => void = captureFramebufferRestore(renderer);
   const destinationSRGB: boolean =
     target !== null &&
-    AutoMovieRenderSceneFramebuffer.readDestinationEncoding(renderer) ===
+    readFramebufferDestinationEncoding(renderer) ===
       "srgb";
   const autoClear: boolean = renderer.autoClear;
   const clearColor: THREE.Color = renderer

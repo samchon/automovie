@@ -49,6 +49,9 @@ export function prepareTracks(clip: IAutoMovieClip): IPreparedTracks {
       (clock: IPreparedTrackClock): ((time: number) => number) =>
         clock.segmentAt,
     ),
+    times: clocks.map(
+      (clock: IPreparedTrackClock): readonly number[] => clock.times,
+    ),
     normalize: prepareNormalizeClipTime(clip.duration, clip.loop),
   };
 

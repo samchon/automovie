@@ -4,6 +4,9 @@ import type {
   IAutoMovieRasterLabel,
 } from "@automovie/interface";
 
+import type { IDrawLegendCorner } from "./IDrawLegendCorner";
+import { RASTER_LABEL_ROWS } from "./RASTER_LABEL_ROWS";
+
 /**
  * Put a picture's legend on the picture itself, in the corner where it hides
  * the least of what was drawn: one row per entry, a square of the entry's
@@ -16,7 +19,7 @@ import type {
  * goes where the fewest of its pixels differ from the colour of the picture's
  * pixel in that very corner, the background the corner shows, so it covers
  * empty space where the picture has any, and the earlier corner wins a tie.
- * Each swatch is painted now, `ROW × scale` pixels on a side, the height of a
+ * Each swatch is painted now, `RASTER_LABEL_ROWS × scale` pixels on a side, the height of a
  * stamped label box; the returned labels are the rows' texts, anchored right of
  * their swatches, for the capture run to stamp at the same `scale`. An empty
  * legend paints nothing and returns nothing.
@@ -28,7 +31,7 @@ export function stampDrawLegend(
 ): IAutoMovieRasterLabel[] {
   if (legend.length === 0) return [];
   const { width, height, pixels } = picture;
-  const side: number = ROW * scale;
+  const side: number = RASTER_LABEL_ROWS * scale;
   const texts: string[] = legend.map(
     (entry: IAutoMovieInspectionLegendEntry): string =>
       `${entry.label} ${entry.count}`,
@@ -47,7 +50,7 @@ export function stampDrawLegend(
   const blockHeight: number = Math.min(height, legend.length * side);
 
   // The corner whose block hides the fewest pixels unlike that corner's own pixel.
-  const corners: IStampDrawLegendCorner[] = [
+  const corners: IDrawLegendCorner[] = [
     { left: 0, top: height - blockHeight, x: 0, y: height - 1 },
     {
       left: width - blockWidth,
@@ -58,7 +61,7 @@ export function stampDrawLegend(
     { left: width - blockWidth, top: 0, x: width - 1, y: 0 },
     { left: 0, top: 0, x: 0, y: 0 },
   ];
-  let best: IStampDrawLegendBest = corners[0]!;
+  let best: Pick<IDrawLegendCorner, "left" | "top"> = corners[0]!;
   let fewest: number = Number.POSITIVE_INFINITY;
   for (const corner of corners) {
     const reference: number = (corner.y * width + corner.x) * 4;
@@ -105,22 +108,4 @@ export function stampDrawLegend(
       return { text: texts[index]!, x: best.left + side, y: top };
     },
   );
-}
-
-/**
- * Rows of a stamped label box in font pixels: five glyph rows and two of
- * padding above and below, as the label stamp draws it.
- */
-const ROW: number = 9;
-
-interface IStampDrawLegendCorner {
-  left: number;
-  top: number;
-  x: number;
-  y: number;
-}
-
-interface IStampDrawLegendBest {
-  left: number;
-  top: number;
 }

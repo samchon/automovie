@@ -19,8 +19,10 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { AutoMovieArchetypeTree } from "../../nature/AutoMovieArchetypeTree";
 import { deriveArchetypeSeed } from "../seeded-parameters/deriveArchetypeSeed";
-import { AutoMovieArchetypeTree } from "../../nature/AutoMovieArchetypeTree";
+import { TREE_KINDS } from "../vegetation-geometry/TREE_KINDS";
+import { createTreeArchetype } from "../vegetation-geometry/createTreeArchetype";
 
 /**
  * Plant each named wood of a terrain recipe as one explicit instance set.
@@ -42,20 +44,21 @@ import { AutoMovieArchetypeTree } from "../../nature/AutoMovieArchetypeTree";
  * species by weight and the fourth orders it. With `count`, the first `count`
  * accepted sites in that seeded order are planted. Each tree's Y is the terrain
  * rule's height at its site, and its prototype names its species.
- * Parameter context: The placed scope, frame and seed.
- * Parameter recipe: The parcel extent and its named woods in local plan metres.
- * Parameter ground: The accepted world height rule of the finished ground.
- * Parameter protectedArea: The first protected feature within a radius of a world
- * plan point, or null.
- * Returns: One prototype model per planted species and one instance set per
- * wood.
- * Naming the wood for a malformed outline, spacing, count,
- * scale or species weight, a grid beyond `MAX_CELLS`, no accepted site, more
- * than 100,000 accepted sites without a count, or a count above the accepted
- * sites, giving how many fit. The count, grid and planting budgets are
- * `parameter` refusals of the terrain occurrence at `woods.<name>.count` or
- * `woods.<name>.spacing` whose feasible maximum is the budget or the accepted
- * site count.
+ *
+ * @param context The placed scope, frame and seed.
+ * @param recipe The parcel extent and its named woods in local plan metres.
+ * @param ground The accepted world height rule of the finished ground.
+ * @param protectedArea The first protected feature within a radius of a world
+ *   plan point, or null.
+ * @returns One prototype model per planted species and one instance set per
+ *   wood.
+ * @throws {Error} Naming the wood for a malformed outline, spacing, count,
+ *   scale or species weight, or no accepted site.
+ * @throws {AutoMovieArchetypeRefusal} For a grid beyond `MAX_CELLS`, more than
+ *   100,000 accepted sites without a count, or a count above the accepted
+ *   sites: a `parameter` refusal of the terrain occurrence at
+ *   `woods.<name>.count` or `woods.<name>.spacing` whose feasible maximum is
+ *   the budget or the accepted site count.
  */
 export function terrainWoods(
   context: IAutoMovieEnvironmentModule.IContext,
@@ -124,7 +127,7 @@ export function terrainWoods(
       name,
     );
     const weights: [AutoMovieArchetypeTree.Kind, number][] =
-      AutoMovieArchetypeTree.KINDS.flatMap(
+      TREE_KINDS.flatMap(
         (
           kind: AutoMovieArchetypeTree.Kind,
         ): [AutoMovieArchetypeTree.Kind, number][] => {
@@ -138,7 +141,7 @@ export function terrainWoods(
       weights.length === 0 ||
       Object.keys(woods.species ?? {}).some(
         (kind: string): boolean =>
-          !AutoMovieArchetypeTree.KINDS.some(
+          !TREE_KINDS.some(
             (known: AutoMovieArchetypeTree.Kind): boolean => known === kind,
           ),
       ) ||
@@ -157,19 +160,19 @@ export function terrainWoods(
       ): number => sum + weight,
       0,
     );
-    const prototypes: ReturnType<typeof AutoMovieArchetypeTree.create>[] =
+    const prototypes: ReturnType<typeof createTreeArchetype>[] =
       weights.map(
         ([kind]: [AutoMovieArchetypeTree.Kind, number]): ReturnType<
-          typeof AutoMovieArchetypeTree.create
+          typeof createTreeArchetype
         > =>
-          AutoMovieArchetypeTree.create(
+          createTreeArchetype(
             { id: `${id}/${kind}`, kind },
             deriveArchetypeSeed(context.seed ?? 0, "woods", name, kind),
           ),
       );
     const trunk: number = Math.max(
       ...prototypes.map(
-        (tree: ReturnType<typeof AutoMovieArchetypeTree.create>): number =>
+        (tree: ReturnType<typeof createTreeArchetype>): number =>
           (tree.dimensions.dbh! * scale) / 2,
       ),
     );

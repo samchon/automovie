@@ -5,7 +5,7 @@ import {
   type IAutoMovieAttachJob,
 } from "@automovie/interface";
 
-import { AutoMovieEngineHumanoidJointAxes } from "../../kinematics/AutoMovieEngineHumanoidJointAxes";
+import { HUMANOID_JOINT_AXES } from "../kinematics/joint-axes/HUMANOID_JOINT_AXES";
 import type { ICoupleContext } from "./ICoupleContext";
 import { compilePreparedAttach } from "./compilePreparedAttach";
 import { handoffEvents } from "./handoffEvents";
@@ -50,7 +50,7 @@ export function bakeAttachFollows(
       duration: end - job.action.start,
       shotDuration: context.duration,
       jointAxes:
-        context.jointAxes?.(parent) ?? AutoMovieEngineHumanoidJointAxes,
+        context.jointAxes?.(parent) ?? HUMANOID_JOINT_AXES,
       restFrames: context.restFrames?.(parent),
     });
     events.push(

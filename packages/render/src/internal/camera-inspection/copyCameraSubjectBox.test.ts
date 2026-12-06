@@ -1,6 +1,4 @@
-import assert from "node:assert/strict";
-import { test } from "node:test";
-
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { copyCameraSubjectBox } from "./copyCameraSubjectBox";
 
 test("admits a zero-width bound and gives each caller its own coordinates", () => {

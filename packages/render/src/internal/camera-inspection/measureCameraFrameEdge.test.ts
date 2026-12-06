@@ -1,7 +1,13 @@
-import assert from "node:assert/strict";
-import { test } from "node:test";
-import { BoxGeometry, Mesh, PerspectiveCamera } from "three";
+import {
+  BoxGeometry,
+  Mesh,
+  MeshBasicMaterial,
+  OrthographicCamera,
+  PerspectiveCamera,
+  type Vector3,
+} from "three";
 
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { measureCameraFrameEdge } from "./measureCameraFrameEdge";
 
 test("measures the crossed side and extent from the closest extremal corner", () => {
@@ -31,7 +37,9 @@ test("measures the crossed side and extent from the closest extremal corner", ()
     }
     assert.ok(measured.type === "crossed");
     assert.deepEqual(measured.crossings.map((crossing) => crossing.side), [side]);
-    assert.ok(Math.abs(measured.crossings[0]!.extent! - extent) <= 1e-12);
+    const [crossing] = measured.crossings;
+    assert.ok(crossing?.extent !== undefined);
+    assert.ok(Math.abs(crossing.extent - extent) <= 1e-12);
   }
 });
 
@@ -52,4 +60,54 @@ test("refuses a subject with no drawable or an inverted certified bound", () => 
     measureCameraFrameEdge({ ...request, bounds: inverted }),
     refused,
   );
+});
+
+test("confirms the side cut through a shared vertex map and refuses a short surface budget without opening it", () => {
+  const geometry = new BoxGeometry(2, 1, 1, 4, 4, 4);
+  const material = new MeshBasicMaterial();
+  const mesh = new Mesh(geometry, material);
+  mesh.position.set(0.75, 0, -1);
+  mesh.updateMatrixWorld(true);
+  const cropped = new PerspectiveCamera(90, 1, 1, 100);
+  cropped.setViewOffset(800, 800, 200, 0, 600, 800);
+  cropped.updateMatrixWorld(true);
+  const orthographic = new OrthographicCamera(-1, 1.5, 1, -1, 1, 100);
+  orthographic.updateMatrixWorld(true);
+  try {
+    for (const [camera, extent] of [
+      [cropped, 1],
+      [orthographic, 0.2],
+    ] as const) {
+      const vertices: Map<number, Vector3> = new Map();
+      let opens: number = 0;
+      const open = (): Map<number, Vector3> => {
+        ++opens;
+        return vertices;
+      };
+      const props = { camera, meshes: [mesh], triangleBudget: 192 };
+      const refused = measureCameraFrameEdge({ ...props, triangleBudget: 191 }, open);
+      assert.ok(refused.success && refused.type === "crossed");
+      assert.deepEqual(refused.surface, {
+        success: false,
+        type: "over-budget",
+        reason: "Frame-edge check needs more than 191 triangles.",
+      });
+      assert.equal(opens, 0);
+
+      const shared = measureCameraFrameEdge(props, open);
+      assert.deepEqual(shared, measureCameraFrameEdge(props));
+      assert.ok(shared.success && shared.type === "crossed");
+      assert.ok(shared.surface.success && shared.surface.type === "cut");
+      assert.equal(shared.surface.triangles, 192);
+      assert.deepEqual(shared.crossings.map(({ side }) => side), ["right"]);
+      const [crossing] = shared.crossings;
+      assert.ok(crossing?.extent !== undefined);
+      assert.ok(Math.abs(crossing.extent - extent) <= 1e-12);
+      assert.equal(opens, 1);
+      assert.equal(vertices.size, 6 * 5 * 5);
+    }
+  } finally {
+    geometry.dispose();
+    material.dispose();
+  }
 });

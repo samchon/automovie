@@ -5,7 +5,7 @@ import type {
   IAutoMovieShot,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { planRenderSequence } from "./planRenderSequence";
 
 function shot(id: string, duration: number): IAutoMovieShot {
@@ -88,7 +88,8 @@ describe("planRenderSequence", (): void => {
       { entry: 1, from: "a", to: "b", kind: "crossDissolve", start: 0.5, end: 1, duration: 0.5 },
     ]);
     assert.equal(plan.frameCount, 6);
-    const blended = plan.frames[3]!;
+    const blended = plan.frames[3];
+    assert.ok(blended !== undefined);
     assert.equal(blended.shot, "b");
     assert.deepEqual(blended.blend, {
       shot: "a",
@@ -122,7 +123,7 @@ describe("planRenderSequence", (): void => {
       outputPath: "out/v.mp4",
     });
     assert.deepEqual(
-      [custom.frameDir, custom.inputPattern, custom.outputPath, custom.frames[1]!.path],
+      [custom.frameDir, custom.inputPattern, custom.outputPath, custom.frames[1]?.path],
       ["out/f", "out/f/frame_%05d.png", "out/v.mp4", "out/f/frame_00001.png"],
     );
     assert.equal(custom.ffmpegArgs.at(-1), "out/v.mp4");

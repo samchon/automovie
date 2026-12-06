@@ -1,9 +1,10 @@
 import { AutoMovieEngineMath, AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-import { ArchetypeMassPrimitive } from "./ArchetypeMassPrimitive";
+import type { IPrimitiveMassArchetype } from "./IPrimitiveMassArchetype";
+import { primitiveMassArchetype } from "./primitiveMassArchetype";
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
-import { AutoMovieArchetypeQuadrupedHeadAttachment } from "../../animals/AutoMovieArchetypeQuadrupedHeadAttachment";
+import { attachQuadrupedHeadAttachmentArchetype } from "../quadruped-anatomy/attachQuadrupedHeadAttachmentArchetype";
 import type { AutoMovieArchetypeQuadrupedEars } from "../../animals/AutoMovieArchetypeQuadrupedEars";
 
 /** Admit complete roots once and retain the dimensions used for emission. */
@@ -31,8 +32,8 @@ export function prepareQuadrupedEarsArchetype(
         };
   if (AutoMovieEngineVector3.length(left) === 0)
     throw new RangeError("Ear plates require a nonzero authored direction");
-  const solid: ReturnType<typeof ArchetypeMassPrimitive> =
-    ArchetypeMassPrimitive({
+  const solid: IPrimitiveMassArchetype | null =
+    primitiveMassArchetype({
       type: "box",
       width,
       height: length,
@@ -56,7 +57,7 @@ export function prepareQuadrupedEarsArchetype(
       z: left.z,
     };
     const root: IAutoMovieVector3 =
-      AutoMovieArchetypeQuadrupedHeadAttachment.attach(
+      attachQuadrupedHeadAttachmentArchetype(
         head,
         {
           x: head.poll.x + sign * head.headRadius,

@@ -26,7 +26,6 @@ import type { ISolved as IPrepareSolveHumanGoalsSolved } from "./prepare-solve-h
  */
 export function prepareSolveHumanGoals(
   body: IAutoMovieMotionHumanBody,
-  ownedPairJoints: boolean,
 ): (props: IPrepareSolveHumanGoalsProps) => IPrepareSolveHumanGoalsSolved {
   const limbs: readonly ILimb[] = HUMAN_POSTURE_LIMBS.map(
     (limb: AutoMovieHumanLimb): ILimb => ({
@@ -36,10 +35,7 @@ export function prepareSolveHumanGoals(
   );
   const pose: ReturnType<typeof preparePosed> = preparePosed(body);
   const fit: ReturnType<typeof prepareFitHumanPosture> =
-    prepareFitHumanPosture(body, undefined, {
-      assembled: true,
-      ownedPairJoints,
-    });
+    prepareFitHumanPosture(body, undefined, { assembled: true });
   return (
     props: IPrepareSolveHumanGoalsProps,
   ): IPrepareSolveHumanGoalsSolved => {

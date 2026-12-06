@@ -1,32 +1,24 @@
-import type {
-  AutoMovieHumanSide,
-  IAutoMovieMotionHumanHandover,
-  IAutoMovieMotionHumanProp,
-  IAutoMovieMotionMeetingKind,
-  IAutoMovieMotionMeetingRole,
-  IAutoMovieMotionMeetingTiming,
-  IAutoMovieResolveMutualGoal,
-  IAutoMovieRigidTransform,
-  IAutoMovieVector3,
-} from "@automovie/interface";
-import { AutoMovieEngineBoneIndex, AutoMovieEngineCompositionPose } from "@automovie/engine";
-import type { IHandoverGoal } from "./IHandoverGoal";
-import { HUMAN_TARGET_DEFAULTS } from "../reference-frames/HUMAN_TARGET_DEFAULTS";
+import type { IHandoverMeetingKindProps } from "./IHandoverMeetingKindProps";
+import type { IAutoMovieMotionMeetingKind, IAutoMovieMotionMeetingRole, IAutoMovieMotionHumanHandover, IAutoMovieVector3, IAutoMovieResolveMutualGoal, IAutoMovieMotionMeetingTiming, AutoMovieHumanSide } from "@automovie/interface";
+import { prepareHandoverGoal } from "./prepareHandoverGoal";
 import { prepareHumanTimingAimed } from "../authored-motion-timing/prepareHumanTimingAimed";
-import { meetHumanSeatedReachGoal } from "../seated-reach/meetHumanSeatedReachGoal";
 import { HANDOVER_GIVER_ROLE } from "./HANDOVER_GIVER_ROLE";
 import { HANDOVER_RECEIVER_ROLE } from "./HANDOVER_RECEIVER_ROLE";
-import { prepareHandoverGoal } from "./prepareHandoverGoal";
+import { HUMAN_TARGET_DEFAULTS } from "../reference-frames/HUMAN_TARGET_DEFAULTS";
+import type { IHandoverGoal } from "./IHandoverGoal";
+import { AutoMovieEngineCompositionPose, AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { meetHumanSeatedReachGoal } from "../seated-reach/meetHumanSeatedReachGoal";
 import { prepareHandshakeArm } from "./prepareHandshakeArm";
 
 /**
  * The meeting kind of a handover.
- * Parameter props: Each partner's acting hand, the prop with its frame at the
+ *
+ * @param props Each partner's acting hand, the prop with its frame at the
  * start and the receiving grip, and the exchange share.
- * Returns: The kind: the contact `meet`, where the receiving grip is handed
+ * @returns The kind: the contact `meet`, where the receiving grip is handed
  * over.
  */
-export function createHandoverMeetingKind(props: IKindProps): IAutoMovieMotionMeetingKind {
+export function createHandoverMeetingKind(props: IHandoverMeetingKindProps): IAutoMovieMotionMeetingKind {
   // The exchange share is fixed by the handover; the partners come with the
   // roles.
   const goalOf: ReturnType<typeof prepareHandoverGoal> = prepareHandoverGoal(props.exchange);
@@ -97,15 +89,3 @@ export function createHandoverMeetingKind(props: IKindProps): IAutoMovieMotionMe
     },
   };
 }
-
-/**
- * The record of `IKindProps`'s site.
- */
-type IKindProps = {
-  giver: AutoMovieHumanSide;
-  receiver: AutoMovieHumanSide;
-  prop: IAutoMovieMotionHumanProp;
-  frame: IAutoMovieRigidTransform;
-  handle: string;
-  exchange: number;
-};

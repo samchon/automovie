@@ -1,17 +1,17 @@
 import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieQuaternion, IAutoMovieTransform } from "@automovie/interface";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeQuadrupedSkeleton } from "../../animals/AutoMovieArchetypeQuadrupedSkeleton";
+import { QUADRUPED_SKELETON_INDEX } from "../quadruped-anatomy/QUADRUPED_SKELETON_INDEX";
 
 import type { IQuadrupedWorldPoseLink } from "./IQuadrupedWorldPoseLink";
 import type { IQuadrupedWorldPosePose } from "./IQuadrupedWorldPosePose";
 
 /**
  * Model-space bone frames of a world pose under a placement, parents first.
- * Parameter links: The bones in parent-first order with their attachments.
- * Parameter pose: The world pose.
- * Parameter placement: The placement whose model space the frames are in.
- * Returns: Every bone's model-space joint frame, at its place in
+ * @param links The bones in parent-first order with their attachments.
+ * @param pose The world pose.
+ * @param placement The placement whose model space the frames are in.
+ * @returns Every bone's model-space joint frame, at its place in
  * AutoMovieArchetypeQuadrupedSkeleton.BONES.
  */
 export function framesQuadrupedWorldPose(
@@ -25,7 +25,7 @@ export function framesQuadrupedWorldPose(
   const result: IAutoMovieTransform[] = [];
   for (const link of links) {
     if (link.parent === null) {
-      result[AutoMovieArchetypeQuadrupedSkeleton.INDEX[link.bone]] = {
+      result[QUADRUPED_SKELETON_INDEX[link.bone]] = {
         translation: AutoMovieEngineQuaternion.rotateVector(
           inverse,
           AutoMovieEngineVector3.subtract(
@@ -41,8 +41,8 @@ export function framesQuadrupedWorldPose(
       };
       continue;
     }
-    const parent: IAutoMovieTransform = result[AutoMovieArchetypeQuadrupedSkeleton.INDEX[link.parent]]!;
-    result[AutoMovieArchetypeQuadrupedSkeleton.INDEX[link.bone]] = {
+    const parent: IAutoMovieTransform = result[QUADRUPED_SKELETON_INDEX[link.parent]]!;
+    result[QUADRUPED_SKELETON_INDEX[link.bone]] = {
       translation: AutoMovieEngineVector3.add(
         parent.translation,
         AutoMovieEngineQuaternion.rotateVector(
@@ -52,7 +52,7 @@ export function framesQuadrupedWorldPose(
       ),
       rotation: AutoMovieEngineQuaternion.multiply(
         parent.rotation,
-        pose.local[AutoMovieArchetypeQuadrupedSkeleton.INDEX[link.bone]]!,
+        pose.local[QUADRUPED_SKELETON_INDEX[link.bone]]!,
       ),
       scale: { ...AutoMovieArchetypeFrame.UNIT },
     };

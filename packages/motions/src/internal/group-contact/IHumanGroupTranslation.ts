@@ -1,9 +1,9 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import type { IHumanGroupCurveCells as ICurveCells } from "./IHumanGroupCurveCells";
+import type { IHumanGroupCurveCells } from "./IHumanGroupCurveCells";
 
-interface ITranslation extends ICurveCells {
+/** A member's prepared translation: its cells and its offset at a second. */
+export interface IHumanGroupTranslation extends IHumanGroupCurveCells {
+  /** The displacement from the contact span's first second. */
   offset: (time: number) => IAutoMovieVector3;
 }
-
-export type { ITranslation as IHumanGroupTranslation };

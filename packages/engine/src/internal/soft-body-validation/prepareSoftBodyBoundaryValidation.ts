@@ -7,12 +7,8 @@ import type {
   IAutoMovieSoftColliderBodyCapsule,
 } from "@automovie/interface";
 
-import {
-  AutoMovieEngineBoneIndex,
-} from "../../kinematics/AutoMovieEngineBoneIndex";
-import {
-  AutoMovieEngineBoneNames,
-} from "../../kinematics/AutoMovieEngineBoneNames";
+import { BONE_COUNT } from "../skeleton-bones/BONE_COUNT";
+import { BONE_INDEX } from "../skeleton-bones/BONE_INDEX";
 import type {
   ISoftBodyDomainOrCloth,
 } from "../soft-body-lattice/ISoftBodyDomainOrCloth";
@@ -61,7 +57,7 @@ export function prepareSoftBodyBoundaryValidation(
       ? "an authored body capsule"
       : "a registered capsule";
   const skinBoneIndexes: number[] = skinBones.map(
-    (bone: AutoMovieHumanoidBone): number => AutoMovieEngineBoneIndex[bone],
+    (bone: AutoMovieHumanoidBone): number => BONE_INDEX[bone],
   );
   const movingAnchor: Set<number> = new Set(movingAnchorParticles);
   return (
@@ -111,7 +107,7 @@ export function prepareSoftBodyBoundaryValidation(
           throw new Error(
             `soft body "${domain.id}" moving boundary[${index}] is missing authored moving anchor particle ${particle}`,
           );
-    const capsuleIds = new Set<string>();
+    const capsuleIds: Set<string> = new Set();
     for (const capsule of boundary.capsules) {
       if (capsuleIds.has(capsule.id))
           throw new Error(
@@ -136,10 +132,10 @@ export function prepareSoftBodyBoundaryValidation(
     const bones: readonly IAutoMovieResolvedBone[] = boundary.bones ?? [];
       // Whether the boundary has carried each bone, by bone index.
     const posed: Uint8Array<ArrayBuffer> = new Uint8Array(
-      AutoMovieEngineBoneNames.length,
+      BONE_COUNT,
     );
     for (const bone of bones) {
-      const place: number = AutoMovieEngineBoneIndex[bone.bone];
+      const place: number = BONE_INDEX[bone.bone];
       if (posed[place] === 1)
           throw new Error(
             `soft body "${domain.id}" moving boundary[${index}] repeats skin bone "${bone.bone}"`,

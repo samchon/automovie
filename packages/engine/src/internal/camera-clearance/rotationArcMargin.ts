@@ -4,8 +4,8 @@ import {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
-import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
+import { normalize } from "../rotation/quaternion";
+import { length } from "../vectors/vector3";
 
 /**
  * Extra radius covering the arc a rotated local centre sweeps between two
@@ -18,10 +18,10 @@ export function rotationArcMargin(
   second: IAutoMovieTransform,
   center: IAutoMovieVector3,
 ): number {
-  const a: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
+  const a: IAutoMovieQuaternion = normalize(
     first.rotation,
   );
-  const b: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
+  const b: IAutoMovieQuaternion = normalize(
     second.rotation,
   );
   const dot: number = Math.min(
@@ -30,12 +30,12 @@ export function rotationArcMargin(
   );
   const angle: number = 2 * Math.acos(dot);
   const maximumOffset: number = Math.max(
-    AutoMovieEngineVector3.length({
+    length({
       x: center.x * first.scale.x,
       y: center.y * first.scale.y,
       z: center.z * first.scale.z,
     }),
-    AutoMovieEngineVector3.length({
+    length({
       x: center.x * second.scale.x,
       y: center.y * second.scale.y,
       z: center.z * second.scale.z,

@@ -1,14 +1,4 @@
-import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
-import type {
-  AutoMovieHumanSide,
-  IAutoMovieMotionHumanBody,
-  IAutoMovieQuaternion,
-  IAutoMovieVector3,
-} from "@automovie/interface";
-
+import type { AutoMovieHumanSide, IAutoMovieMotionHumanBody } from "@automovie/interface";
 import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";
 import type { IHumanWalkFootKey } from "./IHumanWalkFootKey";
 import type { IHumanWalkPlan } from "../walk-footprints/IHumanWalkPlan";
@@ -17,10 +7,9 @@ import type { IHumanWalkStep } from "../walk-footprints/IHumanWalkStep";
 import { WALK_FOOT_LEAVING_PITCH as LEAVING } from "./WALK_FOOT_LEAVING_PITCH";
 import { WALK_FOOT_RISING_PITCH as RISING } from "./WALK_FOOT_RISING_PITCH";
 import { WALK_FOOT_STRIKING_PITCH as STRIKING } from "./WALK_FOOT_STRIKING_PITCH";
-import { WALK_NATIVE_SWING_LIFT } from "./WALK_NATIVE_SWING_LIFT";
 import { flatWalkFootKey as flat } from "./flatWalkFootKey";
-import { levelWalkFootPitch as levelPitch } from "./levelWalkFootPitch";
-import { prepareTurnedWalkFootRotation as prepareTurned } from "./prepareTurnedWalkFootRotation";
+import { prepareRocked } from "./prepare-key-human-walk-foot/prepareRocked";
+import { prepareSwung } from "./prepare-key-human-walk-foot/prepareSwung";
 
 /**
  * One foot's keys over a walk: each stance on the three rockers, heel, ankle
@@ -88,67 +77,3 @@ export function prepareKeyHumanWalkFoot(
   );
   };
 }
-
-/**
- * The foot pitched about a point of it, which stays where the flat foot put it;
- * the toes keep the ground as the heel rises.
- */
-function prepareRocked(
-  offset: IAutoMovieVector3,
-): (
-  pitch: number,
-) => (print: IHumanWalkPrint, time: number) => IHumanWalkFootKey {
-  return (pitch: number) => {
-    const toes: number = Math.max(0, pitch);
-    return (print, time) => {
-      const rotation: IAutoMovieQuaternion = prepareTurned(print)(pitch);
-      return {
-        type: "pass",
-        time,
-        ankle: AutoMovieEngineVector3.subtract(
-          AutoMovieEngineVector3.add(
-            print.ankle,
-            AutoMovieEngineQuaternion.rotateVector(
-              print.rotation ?? levelPitch(print.yaw, 0),
-              offset,
-            ),
-          ),
-          AutoMovieEngineQuaternion.rotateVector(rotation, offset),
-        ),
-        rotation,
-        toes,
-      };
-    };
-  };
-}
-
-/**
- * The foot at the middle of its swing, between its two prints and lifted.
- */
-function prepareSwung(
-  body: IAutoMovieMotionHumanBody,
-): (from: IHumanWalkPrint, to: IHumanWalkStep) => IHumanWalkFootKey {
-  const lift: IAutoMovieVector3 = {
-    x: 0,
-    y: WALK_NATIVE_SWING_LIFT * body.measure.hipHeight,
-    z: 0,
-  };
-  return (from, to) => ({
-    type: "pass",
-    time: (to.lifts + to.lands) / 2,
-    ankle: AutoMovieEngineVector3.add(
-      AutoMovieEngineVector3.scale(
-        AutoMovieEngineVector3.add(from.ankle, to.ankle),
-        0.5,
-      ),
-      lift,
-    ),
-    rotation: AutoMovieEngineQuaternion.prepareSlerp(
-      prepareTurned(from)(CLEARING),
-      prepareTurned(to)(CLEARING),
-    )(0.5),
-    toes: 0,
-  });
-}
-
-const CLEARING: number = 10;

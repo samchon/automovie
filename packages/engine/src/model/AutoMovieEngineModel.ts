@@ -17,6 +17,9 @@ export namespace AutoMovieEngineModel {
    * The first profile declaring any gaits owns the repertoire, so the viewer's
    * bake and the formation-motion validator agree. Returns that profile's own
    * array, which callers must not mutate, or an empty array.
+   *
+   * @param model Runtime model whose profiles are read.
+   * @returns The first non-empty profile gait list, or an empty array.
    */
   export function gaits(
     model: Pick<IAutoMovieModel, "profiles">,
@@ -31,6 +34,9 @@ export namespace AutoMovieEngineModel {
    * bone the rest pose resolves. `null` marks a part with neither, so its
    * coordinates stay bit-exact. The rest pose is resolved at most once, and
    * only when a part is attached.
+   *
+   * @param model Model whose parts are placed.
+   * @returns One entry per part object of `model.parts`, in part order.
    */
   export function partMatrices(
     model: IAutoMovieModel,
@@ -45,6 +51,9 @@ export namespace AutoMovieEngineModel {
    * part's own transform, then the world rest placement of its resolved bone. A
    * trailing partial triple is ignored. `parts` is keyed by the part objects in
    * part order, and `all` concatenates them.
+   *
+   * @param model Model whose parts are placed.
+   * @returns Each part's model-frame points, and all of them together.
    */
   export function partPoints(
     model: IAutoMovieModel,

@@ -2,7 +2,7 @@ import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { AutoMovieArchetypeSeat } from "../../furniture/AutoMovieArchetypeSeat";
-import { AutoMovieArchetypeTable } from "../../furniture/AutoMovieArchetypeTable";
+import { TABLE_BANDS } from "../table-geometry/TABLE_BANDS";
 import { SEAT_BANDS_DATA_ARMS } from "./SEAT_BANDS_DATA_ARMS";
 import { SEAT_BANDS_DATA_BACK } from "./SEAT_BANDS_DATA_BACK";
 import { SEAT_BANDS_DATA_DEPTH } from "./SEAT_BANDS_DATA_DEPTH";
@@ -78,9 +78,9 @@ export const SEAT_BANDS: Readonly<
   },
   barStool: {
     seatHeight: AutoMovieArchetypeBand.metres(
-      AutoMovieArchetypeTable.BANDS.bar.height.maximum -
+      TABLE_BANDS.bar.height.maximum -
         12 * AutoMovieArchetypeUnits.INCH,
-      AutoMovieArchetypeTable.BANDS.bar.height.maximum -
+      TABLE_BANDS.bar.height.maximum -
         10 * AutoMovieArchetypeUnits.INCH,
       "a seat 10 to 12 in below the 42 in (1067 mm) bar counter of NKBA Kitchen Planning Guideline 9 (https://kb.nkba.org/uploads/2022/05/Kitchen-Planning-Guidelines.pdf); the gap is trade convention, not read at a source",
       true,

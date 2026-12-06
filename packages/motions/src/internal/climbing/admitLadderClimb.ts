@@ -14,7 +14,7 @@ import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHum
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanFrameLocal } from "../reference-frames/prepareHumanFrameLocal";
-import type { IAdmitted as IAdmitLadderClimbAdmitted } from "./admit-ladder-climb/IAdmitted";
+import type { IAdmitted } from "./admit-ladder-climb/IAdmitted";
 
 /**
  * Admit a standing entry before a fixed ladder (`climbLadder`): facing it
@@ -34,7 +34,7 @@ export function admitLadderClimb(
   context: IAutoMovieMotionHumanActionContext,
   ladder: IAutoMovieMotionHumanLadder.ILadder,
   count: number,
-): IAdmitLadderClimbAdmitted {
+): IAdmitted {
   const body: IAutoMovieMotionHumanActionContext["body"] = context.body;
   const facing: IAutoMovieMotionHumanDefault.INumbered =
     AutoMovieMotionHumanDefaults.number(context, { key: "ladder.facing" });

@@ -1,6 +1,6 @@
-import { archetypeBandSweep } from "../../../../../test/src/support/archetypes/archetypeBandSweep";
-import { archetypeExtent } from "../../../../../test/src/support/archetypes/archetypeExtent";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { archetypeBandSweep } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeBandSweep";
+import { archetypeExtent } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeExtent";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import { createPlyoBoxArchetype } from "./createPlyoBoxArchetype";
 
@@ -14,7 +14,7 @@ describe("createPlyoBoxArchetype", (): void => {
   test("draws a wooden box 20 to 30 in on each side, its kind wood by default", (): void => {
     assert.deepEqual(
       archetypeBandSweep(
-        (["x", "y", "z"] as const).map((axis) => ({
+        (["x", "y", "z"] satisfies ("x" | "y" | "z")[]).map((axis) => ({
           name: `box ${axis}`,
           minimum: 20 * INCH,
           maximum: 30 * INCH,

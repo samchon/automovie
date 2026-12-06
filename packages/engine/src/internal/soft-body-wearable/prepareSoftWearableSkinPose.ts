@@ -28,7 +28,7 @@ export function prepareSoftWearableSkinPose(
     frame: ISoftWearableFrame,
     step: number,
   ): IAutoMovieResolvedBone[] => {
-    const actor = frame.actors[place];
+    const actor: ISoftWearableActor | undefined = frame.actors[place];
     if (actor === undefined)
       throw new Error(
         `wearable soft frame[${step}] is missing skin actor "${name}"`,

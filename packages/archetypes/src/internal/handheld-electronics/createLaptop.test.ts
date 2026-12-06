@@ -1,8 +1,8 @@
 import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { archetypeExtent } from "../../../../../test/src/support/archetypes/archetypeExtent";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { archetypeExtent } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeExtent";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { createLaptop } from "./createLaptop";
 
@@ -11,7 +11,7 @@ const OPEN: number = 110;
 
 describe("createLaptop", (): void => {
   test("leans the screen back from the deck's rear edge at 110 degrees, centred half a deck depth up the lid", (): void => {
-    for (const model of ["air13", "air15"] as const) {
+    for (const model of ["air13", "air15"] satisfies ("air13" | "air15")[]) {
       const laptop = createLaptop({ model }, 3);
       const deck = { y: archetypeExtent(laptop, "y", ["base"]), z: archetypeExtent(laptop, "z", ["base"]) };
       const pivot: IAutoMovieVector3 = { x: 0, y: deck.y.high, z: deck.z.low };

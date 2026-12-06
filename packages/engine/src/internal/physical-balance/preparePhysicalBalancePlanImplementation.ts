@@ -5,14 +5,18 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieEnginePhysicalBalance } from "../../physics/AutoMovieEnginePhysicalBalance";
-import {
+import type { AutoMovieEnginePhysicalBalance } from "../../physics/AutoMovieEnginePhysicalBalance";
+import type {
   AutoMovieEnginePhysicalPlanarPolygon,
 } from "../../physics/AutoMovieEnginePhysicalPlanarPolygon";
-import {
-  AutoMovieEnginePhysicalSupportSpanContacts,
-} from "../../physics/AutoMovieEnginePhysicalSupportSpanContacts";
+import type { AutoMovieEnginePhysicalSupportSpanContacts } from "../../physics/AutoMovieEnginePhysicalSupportSpanContacts";
 import { preparePhysicalAuthoredCapture } from "./preparePhysicalAuthoredCapture";
+import { preparePhysicalBalancePlanOmega } from "./preparePhysicalBalancePlanOmega";
+import { preparePlanarPolygonLocal } from "../planar-polygon/preparePlanarPolygonLocal";
+import { preparePlanarPolygonSignedDistance } from "../planar-polygon/preparePlanarPolygonSignedDistance";
+import { preparePlanarPolygonWorld } from "../planar-polygon/preparePlanarPolygonWorld";
+import { PHYSICAL_SUPPORT_SPAN_CONTACTS_WORLD } from "../physical-support/PHYSICAL_SUPPORT_SPAN_CONTACTS_WORLD";
+import { hullPhysicalSupportSpanContacts } from "../physical-support/hullPhysicalSupportSpanContacts";
 
 export function preparePhysicalBalancePlanImplementation(
   profile: AutoMovieEnginePhysicalBalance.IPlanSense["profile"],
@@ -20,15 +24,15 @@ export function preparePhysicalBalancePlanImplementation(
 ): (
   input: Omit<AutoMovieEnginePhysicalBalance.IPlanInput, "trace">,
 ) => AutoMovieEnginePhysicalBalance.IPlanResult {
-  const omegaOf = AutoMovieEnginePhysicalBalance.preparePlanOmega(profile);
+  const omegaOf = preparePhysicalBalancePlanOmega(profile);
   const captureOf = preparePhysicalAuthoredCapture(
     profile,
   );
-  const local = AutoMovieEnginePhysicalPlanarPolygon.prepareLocal(
-    AutoMovieEnginePhysicalSupportSpanContacts.WORLD,
+  const local = preparePlanarPolygonLocal(
+    PHYSICAL_SUPPORT_SPAN_CONTACTS_WORLD,
   );
-  const world = AutoMovieEnginePhysicalPlanarPolygon.prepareWorld(
-    AutoMovieEnginePhysicalSupportSpanContacts.WORLD,
+  const world = preparePlanarPolygonWorld(
+    PHYSICAL_SUPPORT_SPAN_CONTACTS_WORLD,
   );
   return (
     input: Omit<AutoMovieEnginePhysicalBalance.IPlanInput, "trace">,
@@ -45,7 +49,7 @@ export function preparePhysicalBalancePlanImplementation(
       y: stance.plane,
       z: sense.center.z + sense.velocity.z / omega,
     };
-    const hull: AutoMovieEnginePhysicalPlanarPolygon.IPoint[] = AutoMovieEnginePhysicalSupportSpanContacts.hull(
+    const hull: AutoMovieEnginePhysicalPlanarPolygon.IPoint[] = hullPhysicalSupportSpanContacts(
       stance.planted.map(
         (patch: IAutoMoviePhysicalSupportPatch): AutoMovieEnginePhysicalSupportSpanContacts.IContact => ({
           bone: patch.bone,
@@ -62,7 +66,7 @@ export function preparePhysicalBalancePlanImplementation(
       ? Infinity
       : Math.max(
           0,
-          AutoMovieEnginePhysicalPlanarPolygon.prepareSignedDistance(hull)(
+          preparePlanarPolygonSignedDistance(hull)(
             point,
           ),
         );

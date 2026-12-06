@@ -1,18 +1,25 @@
-import type { AutoMovieEngineXpbdArticulation } from "../../physics/AutoMovieEngineXpbdArticulation";
 import { dotXpbdSupportRows } from "../xpbd-support/dotXpbdSupportRows";
 import { xpbdZeroSpatialVector } from "./xpbdZeroSpatialVector";
+import type { IXpbdArticulationPropagationAxis } from "./IXpbdArticulationPropagationAxis";
+import type { IXpbdArticulationPropagationEdge } from "./IXpbdArticulationPropagationEdge";
+import type { IXpbdArticulationPropagationEdgeFactor } from "./IXpbdArticulationPropagationEdgeFactor";
+import type { IXpbdArticulationPropagationExternal } from "./IXpbdArticulationPropagationExternal";
+import type { IXpbdArticulationPropagationFactor } from "./IXpbdArticulationPropagationFactor";
+import type { IXpbdArticulationPropagationJointImpulse } from "./IXpbdArticulationPropagationJointImpulse";
+import type { IXpbdArticulationPropagationResponse } from "./IXpbdArticulationPropagationResponse";
+import type { IXpbdArticulationPropagationTree } from "./IXpbdArticulationPropagationTree";
 
 /** Read velocity changes for an impulse through a prepared tree factor. */
 export function prepareXpbdArticulationPropagation(
-  tree: ITree,
-  factored: IFactor,
+  tree: IXpbdArticulationPropagationTree,
+  factored: IXpbdArticulationPropagationFactor,
   drive: boolean,
-): (external?: IExternal, joint?: IJointImpulse) => IResponse {
+): (external?: IXpbdArticulationPropagationExternal, joint?: IXpbdArticulationPropagationJointImpulse) => IXpbdArticulationPropagationResponse {
   // A locked axis moves by its prescribed rate change (with the motors'
   // impulses, else none).
   const prescriptions: readonly number[][] = tree.edges.map(
-    (edge: IEdge, index: number): number[] =>
-      edge.axes.map((axis: IAxis, k: number): number =>
+    (edge: IXpbdArticulationPropagationEdge, index: number): number[] =>
+      edge.axes.map((axis: IXpbdArticulationPropagationAxis, k: number): number =>
         axis.locked === true && drive
           ? factored.edges[index]!.impulse[k]!
           : 0,
@@ -26,8 +33,8 @@ export function prepareXpbdArticulationPropagation(
       );
     const drives: number[][] = new Array<number[]>(tree.edges.length);
     for (let index: number = tree.edges.length - 1; index >= 0; --index) {
-      const edge: IEdge = tree.edges[index]!;
-      const f: IEdgeFactor = factored.edges[index]!;
+      const edge: IXpbdArticulationPropagationEdge = tree.edges[index]!;
+      const f: IXpbdArticulationPropagationEdgeFactor = factored.edges[index]!;
       // The child's articulated momentum gains `I^A s` times a locked axis's
       // prescribed rate change before the free axes and the parent read it.
       const prescribed: number[] = prescriptions[index]!;
@@ -40,7 +47,7 @@ export function prepareXpbdArticulationPropagation(
         },
       );
       const d: number[] = f.solve(
-        edge.axes.map((axis: IAxis, k: number): number =>
+        edge.axes.map((axis: IXpbdArticulationPropagationAxis, k: number): number =>
           axis.locked === true
             ? prescribed[k]!
             : (drive ? f.impulse[k]! : 0) +
@@ -65,8 +72,8 @@ export function prepareXpbdArticulationPropagation(
         bias[0]!.map((value: number): number => -value),
       );
     const rates: number[][] = new Array<number[]>(tree.edges.length);
-    tree.edges.forEach((edge: IEdge, index: number): void => {
-      const f: IEdgeFactor = factored.edges[index]!;
+    tree.edges.forEach((edge: IXpbdArticulationPropagationEdge, index: number): void => {
+      const f: IXpbdArticulationPropagationEdgeFactor = factored.edges[index]!;
       const from: number[] = change[edge.parent]!;
       const rate: number[] = drives[index]!.map(
         (value: number, k: number): number => value - dotXpbdSupportRows(f.gain[k]!, from),
@@ -74,7 +81,7 @@ export function prepareXpbdArticulationPropagation(
       rates[index] = rate;
       change[edge.child] = from.map((value: number, r: number): number => {
         let sum: number = value;
-        edge.axes.forEach((axis: IAxis, k: number): void => {
+        edge.axes.forEach((axis: IXpbdArticulationPropagationAxis, k: number): void => {
           sum += axis.column[r]! * rate[k]!;
         });
         return sum;
@@ -83,12 +90,3 @@ export function prepareXpbdArticulationPropagation(
     return { change, rates };
   };
 }
-
-type ITree = AutoMovieEngineXpbdArticulation.ITree;
-type IFactor = AutoMovieEngineXpbdArticulation.IFactor;
-type IEdgeFactor = AutoMovieEngineXpbdArticulation.IEdgeFactor;
-type IEdge = AutoMovieEngineXpbdArticulation.IEdge;
-type IAxis = AutoMovieEngineXpbdArticulation.IAxis;
-type IExternal = AutoMovieEngineXpbdArticulation.IExternal;
-type IJointImpulse = AutoMovieEngineXpbdArticulation.IJointImpulse;
-type IResponse = AutoMovieEngineXpbdArticulation.IResponse;

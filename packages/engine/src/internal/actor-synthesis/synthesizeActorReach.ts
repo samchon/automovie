@@ -9,7 +9,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieEngineKinematics } from "../../kinematics/AutoMovieEngineKinematics";
+import { prepareReachPose } from "../two-bone-reach/prepareReachPose";
 import { AutoMovieEngineMotionClip } from "../../motion/AutoMovieEngineMotionClip";
 import { prepareActorPointInModelSpace } from "./prepareActorPointInModelSpace";
 
@@ -45,8 +45,8 @@ export function synthesizeActorReach(props: IProps): IAutoMovieMotion | null {
   const hand: IAutoMovieReachAction["hand"] =
     props.kind === "reach" ? props.action.hand : "right";
   const reachPose: ReturnType<
-    typeof AutoMovieEngineKinematics.prepareReachPose
-  > = AutoMovieEngineKinematics.prepareReachPose(rig, hand, ctx.restFrames);
+    typeof prepareReachPose
+  > = prepareReachPose(rig, hand, ctx.restFrames);
   if (
     aimed.kind === "bone" ||
     (props.actorFrame?.(start) ?? null) !== null

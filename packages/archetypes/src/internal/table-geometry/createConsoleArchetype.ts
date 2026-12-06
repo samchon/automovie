@@ -1,12 +1,25 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import type { AutoMovieArchetypeConsole } from "../../furniture/AutoMovieArchetypeConsole";
+import { CONSOLE_BANDS } from "./CONSOLE_BANDS";
 import { CONSOLE_DATA_CONSOLE } from "./CONSOLE_DATA_CONSOLE";
-import { AutoMovieArchetypeConsole } from "../../furniture/AutoMovieArchetypeConsole";
+import { CONSOLE_SIZES } from "./CONSOLE_SIZES";
+import { CONSOLE_UNITS } from "./CONSOLE_UNITS";
 
-/** Build a console with two end panels and a recessed equipment body. */
+/**
+ * Build a console with two end panels and a recessed equipment body.
+ *
+ * @param params Optional size, scene ID, work surface height and mass. The ID
+ *   defaults to `console`.
+ * @param seed Numeric seed for omitted options. Without it the width is 48
+ *   inches and the top is 0.73104375 metres high.
+ * @returns The work `surface` and its front `edge` along X.
+ * @throws {AutoMovieArchetypeRefusal} If size or a fixed option is
+ *   inadmissible.
+ */
 export function createConsoleArchetype(
   params: AutoMovieArchetypeConsole.IParams = {},
   seed?: number,
@@ -17,17 +30,17 @@ export function createConsoleArchetype(
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeConsole.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeConsole.Dimension>(
       "console",
-      AutoMovieArchetypeConsole.UNITS,
+      CONSOLE_UNITS,
       seed,
       params,
     );
   const size: ICreateSize = draw.model<AutoMovieArchetypeConsole.Size>(
     "size",
     params.size,
-    AutoMovieArchetypeConsole.SIZES,
+    CONSOLE_SIZES,
   );
   const d: Record<AutoMovieArchetypeConsole.Dimension, number> = {
-    ...draw.dimensions(AutoMovieArchetypeConsole.BANDS),
+    ...draw.dimensions(CONSOLE_BANDS),
     width: size.figures.width!,
   };
   const width: number = d.width;

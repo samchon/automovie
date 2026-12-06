@@ -10,9 +10,10 @@
 export interface IArchetypeDispatch<Params, Built> {
   /**
    * Build the variant.
-   * Parameter params: The saved parameters.
-   * Parameter seed: The seed that draws the omitted settings.
-   * Returns: The variant's archetype.
+   *
+   * @param params The saved parameters.
+   * @param seed The seed that draws the omitted settings.
+   * @returns The variant's archetype.
    */
   build(params: Params, seed?: number): Built;
 }

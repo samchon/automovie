@@ -3,9 +3,10 @@ import type { IAutoMovieMotionHumanForce } from "@automovie/interface";
 /**
  * The forces on a person within a span: impulses at an instant inside it and
  * sustained forces that overlap it.
- * Parameter forces: Every force of the performance.
- * Parameter subject: The person.
- * Returns: The reader on a span, its start and end in film seconds, of the
+ *
+ * @param forces Every force of the performance.
+ * @param subject The person.
+ * @returns The reader on a span, its start and end in film seconds, of the
  * forces, in the order given. The span holds its start and not its end: an
  * impulse at its start is in it, one at its end belongs to the span that
  * starts there. Equal endpoints read the sustained forces active at that

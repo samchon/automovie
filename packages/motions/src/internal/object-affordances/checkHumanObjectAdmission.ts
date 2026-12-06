@@ -1,6 +1,4 @@
-import { AutoMovieEngineFilmTolerance } from "@automovie/engine";
 import type {
-  AutoMovieAffordanceKind,
   AutoMovieHumanSide,
   IAutoMovieAffordance,
   IAutoMovieMotionHumanActionContext,
@@ -11,6 +9,9 @@ import type {
   IAutoMovieMotionHumanPropReader,
 } from "@automovie/interface";
 import { createHumanObjectAffordanceFailure } from "./createHumanObjectAffordanceFailure";
+import { readHumanObjectPropKind } from "./check-human-object-admission/readHumanObjectPropKind";
+import type { IHumanObjectTravelTolerance } from "./check-human-object-admission/IHumanObjectTravelTolerance";
+import { HUMAN_OBJECT_TRAVEL_TOLERANCES } from "./check-human-object-admission/HUMAN_OBJECT_TRAVEL_TOLERANCES";
 
 /** Check required object kind, sites, travel, and custody at the requested film second. */
 export function checkHumanObjectAdmission(
@@ -130,44 +131,3 @@ export function checkHumanObjectAdmission(
   }
   return { success: true };
 }
-
-/**
- * What a prop is to a hand: a fixture when declared fixed, a ball when it is
- * one sphere, and portable otherwise.
- */
-function readHumanObjectPropKind(
-  prop: IAutoMovieMotionHumanProp,
-): "ball" | "portable" | "fixture" {
-  if (prop.fixed === true) return "fixture";
-  return prop.shapes?.length === 1 && prop.shapes[0]!.kind === "sphere"
-    ? "ball"
-    : "portable";
-}
-
-/**
- * How far an articulation's travel may stand from the one checked, in its own
- * unit (`IAutoMovieAffordance.travel`): the film's site attitude for a turn,
- * its site distance for a run.
- */
-interface IHumanObjectTravelTolerance {
-  /** The tolerance. */
-  within: number;
-
-  /** Its unit. */
-  unit: "deg" | "m";
-}
-
-/**
- * The tolerance of each articulation kind; none for a kind that does not
- * articulate.
- */
-const HUMAN_OBJECT_TRAVEL_TOLERANCES: Readonly<Partial<Record<AutoMovieAffordanceKind, IHumanObjectTravelTolerance>>> = {
-  hinge: { within: AutoMovieEngineFilmTolerance.SITE_ATTITUDE, unit: "deg" },
-  knob: { within: AutoMovieEngineFilmTolerance.SITE_ATTITUDE, unit: "deg" },
-  wheel: { within: AutoMovieEngineFilmTolerance.SITE_ATTITUDE, unit: "deg" },
-  crank: { within: AutoMovieEngineFilmTolerance.SITE_ATTITUDE, unit: "deg" },
-  slider: { within: AutoMovieEngineFilmTolerance.SITE, unit: "m" },
-  button: { within: AutoMovieEngineFilmTolerance.SITE, unit: "m" },
-  pedal: { within: AutoMovieEngineFilmTolerance.SITE, unit: "m" },
-  trigger: { within: AutoMovieEngineFilmTolerance.SITE, unit: "m" },
-};

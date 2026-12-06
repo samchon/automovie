@@ -1,26 +1,18 @@
-import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
-import type {
-  AutoMovieHumanSide,
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanFoot,
-  IAutoMovieMotionHumanPropReader,
-  IAutoMovieQuaternion,
-  IAutoMovieRigidTransform,
-  IAutoMovieVector3,
-} from "@automovie/interface";
-
+import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import type { AutoMovieHumanSide, IAutoMovieAffordance, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanFoot, IAutoMovieMotionHumanPropReader, IAutoMovieQuaternion, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { humanFrameForward } from "../floor-support/crawl/humanFrameForward";
 import { prepareHumanFootPivotPlacement } from "../foot-support/prepareHumanFootPivotPlacement";
 import type { IPlacedSprintStartBlocks } from "./IPlacedSprintStartBlocks";
+import type { ISprintBlockPlate } from "./ISprintBlockPlate";
 import { SPRINT_BLOCK_LATERAL_FRACTION } from "./SPRINT_BLOCK_LATERAL_FRACTION";
+import type { SprintBlockPlateId } from "./SprintBlockPlateId";
+import type { SprintBlockPlatesEntry } from "./SprintBlockPlatesEntry";
+import type { SprintBlocksContext } from "./SprintBlocksContext";
 
 /** Read and admit the two placed block faces and the chosen lead foot. */
 export function sprintStartBlocks(
-  context: Pick<IAutoMovieMotionHumanActionContext, OfContext>,
+  context: Pick<IAutoMovieMotionHumanActionContext, SprintBlocksContext>,
   subject: string,
   preferred: AutoMovieHumanSide | undefined,
 ): IPlacedSprintStartBlocks {
@@ -40,10 +32,11 @@ export function sprintStartBlocks(
     { x: 0, y: 1, z: 0 },
     ahead,
   );
-  function plate(id: OfPlateId): IPlate {
-    const affordance = read.prop.affordances?.find(
-      (item): boolean => item.id === id,
-    );
+  function plate(id: SprintBlockPlateId): ISprintBlockPlate {
+    const affordance: IAutoMovieAffordance | undefined =
+      read.prop.affordances?.find(
+        (item: IAutoMovieAffordance): boolean => item.id === id,
+      );
     if (affordance?.kind !== "pedal")
       return refuse(`the block needs a pedal affordance named ${id}`);
     const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
@@ -96,7 +89,7 @@ export function sprintStartBlocks(
       pitch: (-Math.atan2(Math.hypot(up.x, up.z), up.y) * 180) / Math.PI,
     };
   }
-  const plates: Record<OfPlatesEntry, IPlate> = {
+  const plates: Record<SprintBlockPlatesEntry, ISprintBlockPlate> = {
     front: plate("front"),
     rear: plate("rear"),
   };
@@ -128,48 +121,11 @@ export function sprintStartBlocks(
   function foot(
     side: AutoMovieHumanSide,
   ): IAutoMovieMotionHumanFoot.IPlacement {
-    const on: IPlate = side === front ? plates.front : plates.rear;
+    const on: ISprintBlockPlate = side === front ? plates.front : plates.rear;
     return prepareHumanFootPivotPlacement(context.body, side, {
       type: "socket",
       socket: "ball",
     })(on.point, on.yaw, on.pitch);
   }
   return { front, feet: { left: foot("left"), right: foot("right") } };
-}
-
-/**
- * The alternatives of `OfPlatesEntry`'s site.
- */
-type OfPlatesEntry = "front" | "rear";
-
-/**
- * The alternatives of `OfPlateId`'s site.
- */
-type OfPlateId = "front" | "rear";
-
-/**
- * The alternatives of `OfContext`'s site.
- */
-type OfContext = "body" | "entry" | "prop" | "offset";
-
-/**
- * One plate face in world space.
- */
-interface IPlate {
-  /**
-   * The middle of the face's lower edge, where the ball of the foot rests with
-   * the toes on the track, world metres.
-   */
-  point: IAutoMovieVector3;
-
-  /**
-   * The heading of the face normal's horizontal part, degrees about +Y.
-   */
-  yaw: number;
-
-  /**
-   * The sole's pitch that lays it on the face, degrees, positive toes up: a
-   * face leaning back gives a negative pitch, the heel higher than the toes.
-   */
-  pitch: number;
 }

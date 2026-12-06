@@ -3,9 +3,9 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 /**
  * A tether refusal.
  */
-function refuse(
+export function refuseHumanTether(
   axis: string,
-  value: RefuseValue,
+  value: string | number,
   reason: string,
 ): AutoMovieMotionHumanRefusal {
   return new AutoMovieMotionHumanRefusal({
@@ -16,7 +16,3 @@ function refuse(
     fix: "declare the line between existing props' points with line out",
   });
 }
-
-type RefuseValue = string | number;
-
-export { refuse as refuseHumanTether };

@@ -25,12 +25,13 @@ import type { ILayResult } from "./ILayResult";
 
 /**
  * Lay a path frame out.
- * Parameter frame: The path frame.
- * Parameter acceleration: Its acceleration and braking, metres per second
+ *
+ * @param frame The path frame.
+ * @param acceleration Its acceleration and braking, metres per second
  * squared.
- * Parameter turn: Metres of path over which its heading turns at a corner.
- * Returns: The laid frame.
- * When the path has fewer than two distinct corners, a
+ * @param turn Metres of path over which its heading turns at a corner.
+ * @returns The laid frame.
+ * @throws {AutoMovieMotionHumanRefusal} When the path has fewer than two distinct corners, a
  * speed or mark is not finite and nonnegative, marks overlap a change still
  * under way, or the path is too short to stop on after the last mark.
  */

@@ -2,6 +2,8 @@ import { FILM_REFINEMENT_ANGLE } from "../film-tolerance/FILM_REFINEMENT_ANGLE";
 import { AutoMovieEngineKeyframeSearch } from "../../math/AutoMovieEngineKeyframeSearch";
 import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
+import type { IRotorcraftArcPhaseSpan } from "./IRotorcraftArcPhaseSpan";
+import { ROTORCRAFT_PHASE_MAX_DEPTH } from "./ROTORCRAFT_PHASE_MAX_DEPTH";
 
 /**
  * Bake unwrapped rotor travel from continuous angular speeds, in radians.
@@ -20,7 +22,7 @@ export function prepareRotorcraftArcPhase(
   const tolerance: number =
     FILM_REFINEMENT_ANGLE *
     AutoMovieEngineQuaternion.DEG2RAD / 2;
-  const spans: IPhaseSpan[] = [];
+  const spans: IRotorcraftArcPhaseSpan[] = [];
   let accrued: number[] = initialSpeed.map((): number => 0);
   if (!bake(0, end, initialSpeed, speed(end / 2), finalSpeed, 0))
     return undefined;
@@ -73,7 +75,7 @@ export function prepareRotorcraftArcPhase(
         3 * travel < width * (startRate + endRate)
       )
         return (
-          depth < MAX_DEPTH &&
+          depth < ROTORCRAFT_PHASE_MAX_DEPTH &&
           bake(from, mid, first, leftMid, middle, depth + 1) &&
           bake(mid, to, middle, rightMid, last, depth + 1)
         );
@@ -97,12 +99,3 @@ export function prepareRotorcraftArcPhase(
     return true;
   }
 }
-
-/** A stored integral and its local cubic reader. */
-interface IPhaseSpan {
-  end: number;
-  at: (t: number) => number[];
-}
-
-/** Limit of the quadrature and interpolation refinement depth. */
-const MAX_DEPTH: number = 12;

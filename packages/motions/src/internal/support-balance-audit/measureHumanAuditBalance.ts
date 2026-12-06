@@ -1,17 +1,14 @@
 import { AutoMovieEngineKinematics } from "@automovie/engine";
-import type {
-  IAutoMovieMotionHumanAuditMeasure,
-  IAutoMovieMotionHumanAuditMotion,
-  IAutoMovieMotionHumanBody,
-  IAutoMovieResolvedBones,
-} from "@automovie/interface";
-import type { IHumanAuditLattice } from "../motion-audit-timing/IHumanAuditLattice";
-import { prepareHumanAuditLattice } from "../motion-audit-timing/prepareHumanAuditLattice";
+import type { IAutoMovieMotionHumanAuditMeasure, IAutoMovieMotionHumanAuditMotion, IAutoMovieMotionHumanBody, IAutoMovieResolvedBones } from "@automovie/interface";
 import { readHumanAuditContactWindows } from "../floor-contact-audit/readHumanAuditContactWindows";
-import { prepareHumanAuditStanding } from "./prepareHumanAuditStanding";
-import { prepareHumanAuditBalanceAt } from "./prepareHumanAuditBalanceAt";
 import { intervals as humanPhysicsIntervals } from "../law/human-physics/intervals";
 import { prepareJudged as humanPhysicsPrepareJudged } from "../law/human-physics/prepareJudged";
+import type { IHumanAuditLattice } from "../motion-audit-timing/IHumanAuditLattice";
+import { prepareHumanAuditLattice } from "../motion-audit-timing/prepareHumanAuditLattice";
+import type { ISampledInterval } from "./ISampledInterval";
+import { prepareHumanAuditBalanceAt } from "./prepareHumanAuditBalanceAt";
+import { prepareHumanAuditStanding } from "./prepareHumanAuditStanding";
+import { prepareLocate } from "./prepareLocate";
 
 /** Measure the Hof margin where the declared support admits a balance reading. */
 export function measureHumanAuditBalance(
@@ -61,9 +58,9 @@ export function measureHumanAuditBalance(
     motion,
     windows,
   );
-  const bonesAt: (t: number) => Bones = motion.bones(subject);
+  const bonesAt: (t: number) => IAutoMovieResolvedBones = motion.bones(subject);
   const margin: (
-    bones: Bones,
+    bones: IAutoMovieResolvedBones,
     t: number,
     before: number,
     after: number,
@@ -115,29 +112,3 @@ export function measureHumanAuditBalance(
   }
   return worst;
 }
-
-/** Locate the first grid sample at or strictly after the second. */
-function prepareLocate(
-  times: IHumanAuditLattice,
-): (t: number, strict: boolean) => number {
-  return (t: number, strict: boolean): number => {
-    let from: number = 0;
-    let to: number = times.length;
-    while (from < to) {
-      const middle: number = from + Math.floor((to - from) / 2);
-      const time: number = times.at(middle);
-      if (time < t || (strict && time === t)) from = middle + 1;
-      else to = middle;
-    }
-    return from;
-  };
-}
-
-interface ISampledInterval {
-  span: IAutoMovieMotionHumanAuditMotion.ISpan;
-  judged: ReturnType<typeof humanPhysicsPrepareJudged>;
-  from: number;
-  to: number;
-}
-
-type Bones = IAutoMovieResolvedBones;

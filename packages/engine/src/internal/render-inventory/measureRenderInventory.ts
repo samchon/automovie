@@ -1,5 +1,4 @@
 import type { AutoMovieEngineRenderMeasureTypes } from "../../render/AutoMovieEngineRenderMeasureTypes";
-import { AutoMovieEngineRenderTarget } from "../../render/AutoMovieEngineRenderTarget";
 import type { IRenderMaterialResolution } from "../render-material/IRenderMaterialResolution";
 import { prepareRenderMaterialTable } from "../render-material/prepareRenderMaterialTable";
 import { resolveRenderMaterialCandidates } from "../render-material/resolveRenderMaterialCandidates";
@@ -15,6 +14,7 @@ import { measureRenderPasses } from "./measureRenderPasses";
 import { measureRenderTextures } from "./measureRenderTextures";
 import type { AutoMovieRenderMetric, IAutoMovieCompiledInstanceSet, IAutoMovieMaterial, IAutoMovieMeasureRenderInventory, IAutoMovieModel, IAutoMovieRenderAnalysisGap, IAutoMovieRenderInventory, IAutoMovieRenderModelCost, IAutoMovieRenderOwnerCost, IAutoMovieRenderSubject, IAutoMovieRenderTargetSettings, IAutoMovieRenderTotals, IAutoMovieRenderWaterBody, IAutoMovieSemanticMask, IAutoMovieSemanticMaskEntry, IAutoMovieSpace } from "@automovie/interface";
 import { semanticMaskNodeIndex } from "../semantic-mask/semanticMaskNodeIndex";
+import { compareCodeUnits } from "../text-order/compareCodeUnits";
 
 /**
  * Measure what one frame of a subject commits the renderer to.
@@ -309,7 +309,7 @@ export function measureRenderInventory(
       (
         left: IAutoMovieRenderModelCost,
         right: IAutoMovieRenderModelCost,
-      ): number => AutoMovieEngineRenderTarget.compareAutoMovieRenderIds(left.model, right.model),
+      ): number => compareCodeUnits(left.model, right.model),
     ),
     textures,
     instanceSets: (subject.instanceSets ?? [])
@@ -356,7 +356,7 @@ export function measureRenderInventory(
             prototypes: number;
             drawCallUpperBound: number;
           },
-        ): number => AutoMovieEngineRenderTarget.compareAutoMovieRenderIds(left.instanceSet, right.instanceSet),
+        ): number => compareCodeUnits(left.instanceSet, right.instanceSet),
       ),
     totals,
     owners: owners.sort(
@@ -364,8 +364,8 @@ export function measureRenderInventory(
         left: IAutoMovieRenderOwnerCost,
         right: IAutoMovieRenderOwnerCost,
       ): number =>
-        AutoMovieEngineRenderTarget.compareAutoMovieRenderIds(left.owner, right.owner) ||
-        AutoMovieEngineRenderTarget.compareAutoMovieRenderIds(left.metric, right.metric),
+        compareCodeUnits(left.owner, right.owner) ||
+        compareCodeUnits(left.metric, right.metric),
     ),
     gaps,
   };

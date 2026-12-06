@@ -1,19 +1,6 @@
-import {
-  AutoMovieEngineMath,
-  AutoMovieEnginePhysics,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-  type AutoMovieEnginePhysicsGjkTypes,
-} from "@automovie/engine";
-import type {
-  IAutoMovieQuaternion,
-  IAutoMovieRigidTransform,
-  IAutoMovieVector3,
-} from "@automovie/interface";
-import {
-  PREPARE_MOUNT_SEAT_DATA_FORWARD,
-  PREPARE_MOUNT_SEAT_DATA_BOX_AXES,
-} from "./PrepareMountSeatData";
+import { AutoMovieEngineMath, AutoMovieEnginePhysics, AutoMovieEngineVector3, type AutoMovieEnginePhysicsGjkTypes } from "@automovie/engine";
+import type { IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
+import { FORWARD } from "../../reference-frames/FORWARD";
 import { mountCastObstruction } from "./mountCastObstruction";
 import type { IPrepareMountSeatInput } from "./IPrepareMountSeatInput";
 import type { IPrepareMountSeatSeat } from "./IPrepareMountSeatSeat";
@@ -21,6 +8,8 @@ import type { IPrepareMountSeatSolid } from "./IPrepareMountSeatSolid";
 import { seatPrecision } from "./seatPrecision";
 import type { Span } from "./Span";
 import { prepareBearsPatch } from "./prepareBearsPatch";
+import { boxFaces } from "./boxFaces";
+import { without } from "./without";
 
 /**
  * A centred astride position supported on the actual seat deck. The pelvis
@@ -90,7 +79,7 @@ export function prepareMountSeat(
       const blocked: Span | undefined = mountCastObstruction(
         solid,
         obstacle,
-        PREPARE_MOUNT_SEAT_DATA_FORWARD,
+        FORWARD,
         [from, to],
         tolerance,
         faces,
@@ -114,39 +103,3 @@ export function prepareMountSeat(
   }
   return undefined;
 }
-
-/**
- * A box's oriented feature axes, in the seat's material axes.
- */
-function boxFaces(
-  part: IPrepareMountSeatSolid,
-): readonly IAutoMovieVector3[] | undefined {
-  if (part.shape.kind !== "box") return undefined;
-  const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-    part.pose.rotation,
-    part.shape.transform.rotation,
-  );
-  return PREPARE_MOUNT_SEAT_DATA_BOX_AXES.map(
-    (axis: IAutoMovieVector3): IAutoMovieVector3 =>
-      AutoMovieEngineQuaternion.rotateVector(turn, axis),
-  );
-}
-
-/**
- * Remove the interior of the remaining obstructed interval.
- */
-function without(range: Span, from: number, to: number): Span[] {
-  if (from >= range[1] || to <= range[0]) return [range];
-  const kept: Span[] = [];
-  if (from > range[0]) kept.push([range[0], from]);
-  if (to < range[1]) kept.push([to, range[1]]);
-  return kept;
-}
-
-export { prepareMountSeatBears } from "./prepareMountSeatBears";
-
-export type { IPrepareMountSeatSolid } from "./IPrepareMountSeatSolid";
-
-export type { IPrepareMountSeatInput } from "./IPrepareMountSeatInput";
-
-export type { IPrepareMountSeatSeat } from "./IPrepareMountSeatSeat";

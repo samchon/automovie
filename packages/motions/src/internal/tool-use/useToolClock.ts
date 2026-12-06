@@ -1,15 +1,13 @@
 import type {
   IAutoMovieMotionClock,
   IAutoMovieMotionClockPhase,
-  IAutoMovieMotionHumanToolWork,
-  IAutoMovieMotionManner,
 } from "@automovie/interface";
 
 import { motionClockSequence } from "../phase-clock/motionClockSequence";
 import { motionMannerTime } from "../phase-clock/motionMannerTime";
-import type { IHumanToolWork } from "./IHumanToolWork";
 import { TOOL_PERIODS } from "./TOOL_PERIODS";
 import { TOOL_STROKE_SPEED } from "./TOOL_STROKE_SPEED";
+import type { IToolClockInput } from "./use-tool-clock/IToolClockInput";
 
 /**
  * A tool use's clock: the reach, the cycles and the return, timed by the
@@ -41,32 +39,4 @@ export function useToolClock(
   return motionMannerTime(motionClockSequence(phases), modifiers, {
     holds: [],
   });
-}
-
-/** Prepared inputs for approach, work cycles and recovery. */
-interface IToolClockInput {
-  /**
-   * The work's kind.
-   */
-  kind: IAutoMovieMotionHumanToolWork.Kind;
-
-  /**
-   * The work at its point, whose radius a stir circles.
-   */
-  work: IHumanToolWork;
-
-  /**
-   * The reach's and the return's movement time, seconds.
-   */
-  travel: number;
-
-  /**
-   * The cycles worked.
-   */
-  cycles: number;
-
-  /**
-   * The manner's modifiers.
-   */
-  modifiers: IAutoMovieMotionManner.IModifiers;
 }

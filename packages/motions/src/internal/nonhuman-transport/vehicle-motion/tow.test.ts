@@ -18,7 +18,7 @@ import type {
   IAutoMovieVehicle,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
 
 import { tow } from "./tow";
 
@@ -230,6 +230,34 @@ describe("tow", () => {
         times.map((t: number): string => JSON.stringify(plan.pose(t))),
         [...times].reverse().map((t: number): string => JSON.stringify(again.pose(t))).reverse(),
       );
+    });
+
+    test("refuses a site that climbs out of the drawbar's reach, not before it does", () => {
+      // The site rises 1 m/s off the ground. The drawbar spans hypot(0.3, 2)
+      // from a pivot 0.6 m up, so its reach ends once the site stands that
+      // far above the pivot.
+      const climb: number = 1;
+      const crossing: number = 0.6 + Math.hypot(0.3, 2);
+      const lifted = (frame: IAutoMovieRigidTransform, t: number): IAutoMovieRigidTransform => ({
+        position: { ...frame.position, y: frame.position.y + climb * t },
+        rotation: frame.rotation,
+      });
+      const rising: IAutoMovieMotionEntityReader = {
+        ...LEADER,
+        site: () => (t: number): IAutoMovieRigidTransform => lifted(LEADER.site("")(t), t),
+        rate: (target) => {
+          const flat = LEADER.rate(target);
+          if (target.type !== "site") return flat;
+          return (t: number): IAutoMovieMotionFrameSample => {
+            const sample = flat(t)!;
+            return { ...sample, transform: lifted(sample.transform, t), velocity: { ...sample.velocity, y: climb } };
+          };
+        },
+      };
+      const refused = tow({ ...CART, leader: rising, site: "", start: 0, end: END });
+      assert.ok(!refused.success);
+      assert.equal(refused.axis, "site");
+      assert.ok(typeof refused.value === "number" && refused.value >= crossing && refused.value <= END, `${refused.value}`);
     });
 
     test("refuses a window that ends before it begins", () => {

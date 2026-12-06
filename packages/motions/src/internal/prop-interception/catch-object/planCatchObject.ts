@@ -10,13 +10,10 @@ import type { IHumanPalmOnSpherePlace } from "../IHumanPalmOnSpherePlace";
 import { AutoMovieMotionHumanBase } from "../../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { CATCH_GIVE } from "./CATCH_GIVE";
-import { CATCH_LEFT_ARM } from "./CATCH_LEFT_ARM";
-import { CATCH_RIGHT_ARM } from "./CATCH_RIGHT_ARM";
 import { CATCH_ROLLS } from "./CATCH_ROLLS";
 import { LEFT } from "../../reference-frames/LEFT";
 import { STEP as HUMAN_SEGMENT_CLOCK_STEP } from "../../action-placement/human-segment-clock/STEP";
 import { ZERO } from "../../reference-frames/ZERO";
-import { catchAngleBetween } from "./catchAngleBetween";
 import { catchObjectApproach } from "../catchObjectApproach";
 import { composeMotionHumanAction } from "../../phase-clock/composeMotionHumanAction";
 import { halfBreadth as humanHandHalfBreadth } from "../../hand-placement/human-hand/halfBreadth";
@@ -392,7 +389,12 @@ export function planCatchObject(
             band,
             incomingBand: Math.min(
               band,
-              Math.max(0, optical - catchAngleBetween(nominal, outward)),
+              Math.max(
+                0,
+                optical -
+                  (AutoMovieEngineVector3.angleBetween(nominal, outward) * 180) /
+                    Math.PI,
+              ),
             ),
           }),
     };
@@ -791,7 +793,7 @@ export function planCatchObject(
         },
       };
     }
-    const own = side === "left" ? CATCH_LEFT_ARM : CATCH_RIGHT_ARM;
+    const arm: "leftArm" | "rightArm" = side === "left" ? "leftArm" : "rightArm";
     const key: string = `catchObject:${side}`;
     const owner: object = {};
     const first: readonly number[] = axes.map(
@@ -804,13 +806,15 @@ export function planCatchObject(
     ): IAutoMovieMotionHumanPrimitive["write"] {
       return (posture, t, read, projection, evaluation) => {
         const written = write(posture, t, read, projection, evaluation);
-        const goal = own.read(written.limbs);
+        const goal: IAutoMovieHumanLimbGoal | undefined = written.limbs?.[arm];
         if (goal === undefined) return written;
         // Read the ball on its flight, then where the hands give with and
         // carry it. A fitted palm closes on it exactly at contact.
         return {
           ...written,
-          limbs: own.write(written.limbs, {
+          limbs: {
+            ...written.limbs,
+            [arm]: {
             ...goal,
             clearExternal: [
               ...(goal.clearExternal ?? []),
@@ -818,7 +822,8 @@ export function planCatchObject(
             ],
             ...(spherical && t === contact ? { touch: true as const } : {}),
             ...(goal.rotation === undefined ? {} : { freedom: freedomAt(t) }),
-          }),
+            },
+          },
         };
       };
     }

@@ -1,6 +1,8 @@
 import type { AutoMovieHumanSide } from "@automovie/interface";
 
 import type { IWardrobeFootPresentation } from "./IWardrobeFootPresentation";
+import { ABDUCTION } from "./wardrobe-foot-presentations/ABDUCTION";
+import { SPREAD } from "./wardrobe-foot-presentations/SPREAD";
 
 /**
  * Geometric footings at the studied seated knee flexion (77 plus or minus
@@ -27,14 +29,3 @@ export function wardrobeFootPresentations(
     ),
   );
 }
-
-/**
- * The hip's abduction in the seated reach to the left foot, degrees (Hyodo et
- * al. 2017, task 7, Table 2).
- */
-const ABDUCTION: number = 11;
-
-/**
- * The standard deviation of `ABDUCTION`, degrees.
- */
-const SPREAD: number = 9;

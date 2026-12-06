@@ -9,13 +9,15 @@ import { CAR_RECIPE_ROCKER } from "./CAR_RECIPE_ROCKER";
 import type { ICarBodyLayout } from "./ICarBodyLayout";
 import { CAR_BODY_LEADING } from "./CAR_BODY_LEADING";
 import { CAR_BODY_BUMPER } from "./CAR_BODY_BUMPER";
+import { CAR_BODY_PAINT } from "./CAR_BODY_PAINT";
 
 /**
  * The shell: the floor, the front bumper, the bonnet rising from its leading
  * edge to the windscreen's foot with its lid on a hinge, and the roof on its
  * pillars; `CarRear` builds what the class carries behind the cabin.
- * Parameter builder: The car under construction.
- * Parameter l: The layout.
+ *
+ * @param builder The car under construction.
+ * @param l The layout.
  */
 export function shellCarBody(
   builder: AutoMovieArchetypeBuilder<
@@ -29,7 +31,7 @@ export function shellCarBody(
     "floor",
     AutoMovieEngineVector3.create(width, 0.12, l.front - l.rear),
     AutoMovieEngineVector3.create(0, l.floor - 0.06, (l.front + l.rear) / 2),
-    { color: BODY },
+    { color: CAR_BODY_PAINT },
   );
   // The front in profile: the bumper's face up to `BUMPER`, the bonnet's
   // leading edge as far below the belt as a sedan's `LEADING` sits below
@@ -46,7 +48,7 @@ export function shellCarBody(
       (CAR_BODY_BUMPER + l.floor) / 2,
       l.front - 0.06,
     ),
-    { color: BODY },
+    { color: CAR_BODY_PAINT },
   );
   builder.convex(
     "bonnet",
@@ -61,7 +63,7 @@ export function shellCarBody(
       AutoMovieEngineVector3.create(x, l.belt, l.firewall),
     ],
     undefined,
-    { color: BODY },
+    { color: CAR_BODY_PAINT },
   );
   // The lid's vertices about its own centre, so its frame is its middle
   // and the hinge turns it about its rear edge.
@@ -87,7 +89,7 @@ export function shellCarBody(
         AutoMovieEngineVector3.subtract(point, middle),
     ),
     middle,
-    { color: BODY },
+    { color: CAR_BODY_PAINT },
   );
   builder.affordance({
     id: "bonnet",
@@ -109,7 +111,7 @@ export function shellCarBody(
       l.top - 0.02,
       (l.firewall - 0.35 + l.back) / 2,
     ),
-    { color: BODY },
+    { color: CAR_BODY_PAINT },
   );
   for (const [name, x, z0, z1] of [
     ["pillar-front-left", l.half - 0.03, l.firewall, l.firewall - 0.35],
@@ -123,12 +125,7 @@ export function shellCarBody(
       AutoMovieEngineVector3.create(x, l.belt, z0),
       AutoMovieEngineVector3.create(x, l.top - 0.04, z1),
       {
-        color: BODY,
+        color: CAR_BODY_PAINT,
       },
     );
 }
-
-/**
- * The body's colour.
- */
-const BODY: string = "#3f6c8f";

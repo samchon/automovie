@@ -1,6 +1,5 @@
 import * as THREE from "three";
 
-import type { AutoMovieRenderFilmResponseStage } from "../../scene/AutoMovieRenderFilmResponseStage";
 import { accumulateFilmResponseSample } from "./accumulateFilmResponseSample";
 import { createFilmIndirectStage } from "./createFilmIndirectStage";
 import { createFilmResponseStage } from "./createFilmResponseStage";
@@ -27,7 +26,7 @@ export function createDrawBeauty(renderer: THREE.WebGLRenderer): IDrawBeauty {
     displays,
     accumulation: {
       accumulate: (
-        props: Parameters<AutoMovieRenderFilmResponseStage["accumulate"]>[0],
+        props: Parameters<IDrawBeauty["accumulation"]["accumulate"]>[0],
       ): void => accumulateFilmResponseSample(response, props),
     },
   };

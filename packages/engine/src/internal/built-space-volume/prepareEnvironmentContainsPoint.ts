@@ -2,7 +2,6 @@ import type {
   IAutoMovieBuiltEnvironment,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
 import { builtSpaceSubtree } from "./builtSpaceSubtree";
 import { prepareBuiltSpaceContainment } from "./prepareBuiltSpaceContainment";
 import { requireBuiltSpace } from "./requireBuiltSpace";

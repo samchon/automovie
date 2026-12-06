@@ -1,6 +1,6 @@
 import type { IAutoMovieAffordance } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import type { AutoMovieArchetypeSpan } from "../../core/AutoMovieArchetypeSpan";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { stateSpanArchetype } from "./stateSpanArchetype";
@@ -57,7 +57,7 @@ test("refuses finite anchors or overhangs whose line overflows", (): void => {
       { ...STRAIGHT, from: { type: "affordance", affordance: "hand", overhang: end } },
       anchors(0, end),
     ],
-  ] as const)
+  ] satisfies [AutoMovieArchetypeSpan.ISpan, IAutoMovieAffordance[]][])
     assert.throws(() => stateSpanArchetype("line", span, [], at), {
       name: "AutoMovieArchetypeRefusal",
       axis: "run",

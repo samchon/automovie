@@ -1,6 +1,6 @@
 import * as THREE from "three";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { colorInspectionObjects } from "./colorInspectionObjects";
 
 describe("colorInspectionObjects", (): void => {
@@ -51,10 +51,12 @@ describe("colorInspectionObjects", (): void => {
       color: [{ pattern: "m*", color: 0xffffff }],
     });
     let disposed: number = 0;
-    for (const each of meshes)
-      (each.material as THREE.Material).addEventListener("dispose", (): void => {
+    for (const { material } of meshes) {
+      assert.ok(material instanceof THREE.Material);
+      material.addEventListener("dispose", (): void => {
         ++disposed;
       });
+    }
     restore();
     assert.deepEqual(meshes.map((each: THREE.Mesh) => each.material), own);
     assert.equal(disposed, 2);

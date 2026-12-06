@@ -19,11 +19,12 @@ import { RACK_UNITS } from "./RACK_UNITS";
  * uprights on either side of `X`, the hooks reaching toward `-Z`, where the
  * lifter stands. `rest` is the place between the two hooks where the bar's
  * middle lies, on the bar's axis, with `+Y` up.
- * Parameter params: The kind and any dimension the author fixes.
- * Parameter seed: The seed that draws every dimension left free inside its band;
- * absent, each takes the middle of its band.
- * Returns: The rack.
- * For a fixed dimension outside its band.
+ *
+ * @param params The kind and any dimension the author fixes.
+ * @param seed The seed that draws every dimension left free inside its band;
+ *   absent, each takes the middle of its band.
+ * @returns The rack.
+ * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band.
  */
 export function createRack(
   params: AutoMovieArchetypeRack.IParams,
@@ -40,9 +41,9 @@ export function createRack(
       params,
     );
   const kind: AutoMovieArchetypeRack.Kind = params.kind ?? "squat";
-  const d: Partial<Record<AutoMovieArchetypeRack.Dimension, number>> =
+  const d: Record<AutoMovieArchetypeRack.Dimension, number> =
     draw.dimensions(RACK_BANDS[kind], RACK_BANDS);
-  const half: number = d.width! / 2;
+  const half: number = d.width / 2;
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeRack.Affordance,
     AutoMovieArchetypeRack.Dimension
@@ -58,10 +59,10 @@ export function createRack(
       `upright-${name}`,
       AutoMovieEngineVector3.create(
         RACK_POST,
-        d.height!,
+        d.height,
         RACK_POST,
       ),
-      AutoMovieEngineVector3.create(side * half, d.height! / 2, 0),
+      AutoMovieEngineVector3.create(side * half, d.height / 2, 0),
       { color: "#5a5f66" },
     );
     builder.box(
@@ -73,7 +74,7 @@ export function createRack(
       ),
       AutoMovieEngineVector3.create(
         side * half,
-        d.rest! - RACK_SEAT - RACK_LIP / 2,
+        d.rest - RACK_SEAT - RACK_LIP / 2,
         -(RACK_POST + RACK_HOOK) / 2,
       ),
       { color: "#b8bcc2" },
@@ -85,13 +86,13 @@ export function createRack(
     frame: AutoMovieArchetypeFrame.upright(
       AutoMovieEngineVector3.create(
         0,
-        d.rest!,
+        d.rest,
         -(RACK_POST + RACK_HOOK) / 2,
       ),
     ),
     extent: null,
-    width: d.width!,
+    width: d.width,
     depth: RACK_HOOK,
   });
-  return builder.build(d.mass!);
+  return builder.build(d.mass);
 }

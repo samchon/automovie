@@ -1,6 +1,7 @@
-import type { IAutoMovieBinary64Dyadic } from "@automovie/interface";
-
-import { AutoMovieEngineMath } from "../../../math/AutoMovieEngineMath";
+import { dyadicProduct } from "./dyadicProduct";
+import { LARGEST_BINADE_BINARY64 } from "./LARGEST_BINADE_BINARY64";
+import { LEAST_NORMAL_BINARY64 } from "./LEAST_NORMAL_BINARY64";
+import { roundDyadicQuotient } from "./roundDyadicQuotient";
 
 /**
  * `a b / c`, for finite nonnegative `a` and `b` and finite positive `c`,
@@ -16,67 +17,11 @@ export function motionTrajectoryRatio(a: number, b: number, c: number): number {
   const numerator: number = a * b;
   const ordinary: number = numerator / c;
   if (
-    numerator >= NORMAL &&
-    c >= NORMAL &&
-    ordinary >= NORMAL &&
-    ordinary < HIGH
+    numerator >= LEAST_NORMAL_BINARY64 &&
+    c >= LEAST_NORMAL_BINARY64 &&
+    ordinary >= LEAST_NORMAL_BINARY64 &&
+    ordinary < LARGEST_BINADE_BINARY64
   )
     return ordinary;
-  return quotient(product([a, b]), product([c, 1]));
-}
-
-/** The least positive normal double. */
-const NORMAL: number = 2 ** -1022;
-
-/** Where the largest finite binade begins. */
-const HIGH: number = 2 ** 1023;
-
-/**
- * The exact product of doubles as a dyadic.
- */
-function product(values: readonly number[]): IAutoMovieBinary64Dyadic {
-  let integer: bigint = 1n;
-  let exponent: number = 0;
-  for (const value of values) {
-    const term: IAutoMovieBinary64Dyadic =
-      AutoMovieEngineMath.decomposeFiniteBinary64(value);
-    integer *= term.significand;
-    exponent += term.exponent;
-  }
-  return { significand: integer, exponent };
-}
-
-/**
- * An exact positive rational rounded to the nearest double, ties to even,
- * subnormals included.
- */
-function quotient(
-  numerator: IAutoMovieBinary64Dyadic,
-  denominator: IAutoMovieBinary64Dyadic,
-): number {
-  const n: bigint = numerator.significand;
-  const d: bigint = denominator.significand;
-  const bitDifference: number = n.toString(2).length - d.toString(2).length;
-  let exponent: number =
-    bitDifference + numerator.exponent - denominator.exponent;
-  if (
-    bitDifference >= 0
-      ? n < d << BigInt(bitDifference)
-      : n << BigInt(-bitDifference) < d
-  )
-    exponent--;
-  if (exponent > 1023) return Infinity;
-  if (exponent < -1075) return 0;
-  const power: number = Math.max(exponent - 52, -1074);
-  const shift: number = numerator.exponent - denominator.exponent - power;
-  const top: bigint = shift >= 0 ? n << BigInt(shift) : n;
-  const bottom: bigint = shift < 0 ? d << BigInt(-shift) : d;
-  let rounded: bigint = top / bottom;
-  const remainder: bigint = top % bottom;
-  if (
-    2n * remainder > bottom ||
-    (2n * remainder === bottom && (rounded & 1n) !== 0n)
-  )
-    rounded++;
-  return Number(rounded) * 2 ** power;
+  return roundDyadicQuotient(dyadicProduct([a, b]), dyadicProduct([c, 1]));
 }

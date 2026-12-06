@@ -2,7 +2,8 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
+import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
+import { rigQuadrupedBodyArchetype } from "./rigQuadrupedBodyArchetype";
 
 import { HORSE_BODY } from "./HORSE_BODY";
 
@@ -16,7 +17,7 @@ export function rigEquineArchetype(
   body: AutoMovieArchetypeQuadrupedBody.IBody = HORSE_BODY,
 ): AutoMovieArchetypeEquine.IRig {
   const rest: AutoMovieArchetypeQuadrupedBody.IRig =
-    AutoMovieArchetypeQuadrupedBody.rig(body, dimensions);
+    rigQuadrupedBodyArchetype(body, dimensions);
   const shoulder: IAutoMovieVector3 = rest.limbs.leftFore[0]!;
   const axis: number = rest.back - rest.barrel.halfDepth;
   const side: number = acrossQuadrupedBarrel(rest.barrel, shoulder.y - axis);

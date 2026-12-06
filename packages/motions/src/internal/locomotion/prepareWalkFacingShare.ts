@@ -1,12 +1,8 @@
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
-import type {
-  IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanEntryState,
-  IAutoMovieMotionHumanWalkFacing,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanEntryState, IAutoMovieMotionHumanWalkFacing, IAutoMovieVector3 } from "@automovie/interface";
 
 import { WALK_FACING_BACKWARD } from "./WALK_FACING_BACKWARD";
+import type { IPrepareWalkFacingShareWay as IShareWay } from "./IPrepareWalkFacingShareWay";
 
 /**
  * The share of its walking speed and step a walk keeps going a way it does
@@ -49,9 +45,4 @@ export function prepareWalkFacingShare(
       Math.sin(off) ** 2 * across
     );
   };
-}
-
-interface IShareWay {
-  to: IAutoMovieVector3;
-  via?: readonly IAutoMovieVector3[];
 }

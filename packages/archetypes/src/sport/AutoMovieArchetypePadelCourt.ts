@@ -1,5 +1,10 @@
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 
+import { PADEL_COURT_LENGTH } from "../internal/sport-implements/PADEL_COURT_LENGTH";
+import { PADEL_COURT_NET } from "../internal/sport-implements/PADEL_COURT_NET";
+import { PADEL_COURT_STEP } from "../internal/sport-implements/PADEL_COURT_STEP";
+import { PADEL_COURT_WALL } from "../internal/sport-implements/PADEL_COURT_WALL";
+import { PADEL_COURT_WIDTH } from "../internal/sport-implements/PADEL_COURT_WIDTH";
 import { createPadelCourtArchetype } from "../internal/sport-implements/createPadelCourtArchetype";
 
 /** Constructs the padel court archetype from its recipe. */
@@ -40,20 +45,20 @@ export namespace AutoMovieArchetypePadelCourt {
   }
 
   /** The playing area's length, metres: FIP Rules of Padel, 20 m. */
-  export const LENGTH: number = 20;
+  export const LENGTH: number = PADEL_COURT_LENGTH;
 
   /** The playing area's width, metres: FIP Rules of Padel, 10 m. */
-  export const WIDTH: number = 10;
+  export const WIDTH: number = PADEL_COURT_WIDTH;
 
   /** The net's height at its centre, metres: FIP Rules of Padel, 0.88 m. */
-  export const NET: number = 0.88;
+  export const NET: number = PADEL_COURT_NET;
 
   /**
    * The back walls' and the first side panels' height, metres: FIP Rules of
    * Padel, 3 m.
    */
-  export const WALL: number = 3;
+  export const WALL: number = PADEL_COURT_WALL;
 
   /** The second side panels' height, metres: FIP Rules of Padel, 2 m. */
-  export const STEP: number = 2;
+  export const STEP: number = PADEL_COURT_STEP;
 }

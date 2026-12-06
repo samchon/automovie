@@ -1,4 +1,4 @@
-import type { LATERALEntryItem } from "./stagger-lateral/LATERALEntryItem";
+import type { StaggerLateralPhase } from "./StaggerLateralPhase";
 
 /**
  * Ratios of a sideways push's first step with the unloaded leg.
@@ -13,7 +13,7 @@ import type { LATERALEntryItem } from "./stagger-lateral/LATERALEntryItem";
  * already bounds the longest step, and an average step's lengthening says
  * nothing of the longest.
  */
-export const STAGGER_LATERAL: Readonly<Record<LATERALEntryItem, number>> = {
+export const STAGGER_LATERAL: Readonly<Record<StaggerLateralPhase, number>> = {
   footOff: 0.8,
   swing: 1.7,
 };

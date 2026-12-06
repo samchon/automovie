@@ -45,7 +45,7 @@ import { humanFixtureBody } from "../../../../../test/src/features/internal/fixt
 import { motionActionContext } from "../../../../../test/src/features/internal/motionActionContext";
 import { qclose } from "../../../../../test/src/features/internal/qclose";
 import { vclose } from "../../../../../test/src/features/internal/vclose";
-import { wardrobeTemplatePlanFixtures } from "../../../../../test/src/support/motions/dressing/wardrobeTemplatePlanFixtures";
+import { wardrobeTemplatePlanFixtures } from "../../../../../tooling/test-runner/src/support/motions/dressing/wardrobeTemplatePlanFixtures";
 import { preparePlace as humanHandPreparePlace } from "../hand-placement/human-hand/preparePlace";
 
 /**
@@ -136,7 +136,7 @@ export async function test_motions_authoring_reach_footwear_support(): Promise<v
   let pitch: number = -Infinity;
   for (const option of wardrobeFootPresentations("right", "left")) {
     try {
-      const trial: IWardrobeFootPassage = passage(option);
+      const trial: IWardrobeFootPassage = passage.at(option);
       const next: number = trial.plan.posture(at).pitch;
       if (next <= pitch) continue;
       deepest = trial;
@@ -221,7 +221,7 @@ export async function test_motions_authoring_reach_footwear_support(): Promise<v
   // This is the presentation whose opening seed reported left upper arm
   // against right upper leg. The neutral collider offset must ride the posed
   // thigh, including the actual working leg goal when the shoe opening arrives.
-  const challenged = passage({ knee: 86, abduction: 11, lean: "range" });
+  const challenged = passage.at({ knee: 86, abduction: 11, lean: "range" });
   const hovered: IAutoMovieMotionHumanPosture = challenged.plan.posture(
     opening,
   );

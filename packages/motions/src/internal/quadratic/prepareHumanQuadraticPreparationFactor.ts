@@ -16,7 +16,7 @@ import type { prepareHumanQuadraticBandFactor } from "./prepareHumanQuadraticBan
  *   sizes of another row count.
  */
 export function prepareHumanQuadraticPreparationFactor(
-  s: IHumanQuadraticBandScaled,
+  s: Pick<IHumanQuadraticBandScaled, "m">,
   sigma: number,
   factor: ReturnType<typeof prepareHumanQuadraticBandFactor>,
 ): (rho: Float64Array) => IHumanQuadraticWorkspaceFactor {

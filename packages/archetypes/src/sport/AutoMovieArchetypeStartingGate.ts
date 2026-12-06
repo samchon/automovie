@@ -29,6 +29,7 @@ export namespace AutoMovieArchetypeStartingGate {
    * @param params The number of stalls and any dimension the author fixes.
    * @param seed The seed that draws every free dimension inside its band;
    *   absent, the middle of each band.
+   * @returns The gate.
    * @throws {AutoMovieArchetypeRefusal} For a number of stalls that is not a
    *   whole number from 1 to 20, or a fixed dimension outside its band.
    */

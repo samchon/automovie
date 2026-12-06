@@ -25,6 +25,8 @@ import { TestValidator } from "@nestia/e2e";
 import { humanFixtureBody } from "../../../../test/src/features/internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../../../test/src/features/internal/motionActionContext";
 import { wardrobeTemplatePlanFixtures } from "../../../../test/src/support/motions/dressing/wardrobeTemplatePlanFixtures";
+import { ZERO } from "../internal/reference-frames/ZERO";
+import { IDENTITY } from "../internal/reference-frames/IDENTITY";
 
 /**
  * Keep a stationary, two-handed shared grip seated through composition.
@@ -162,5 +164,3 @@ export async function test_motions_authoring_custody_share_composed_grip(): Prom
   );
 }
 
-const ZERO = { x: 0, y: 0, z: 0 };
-const IDENTITY = { x: 0, y: 0, z: 0, w: 1 };

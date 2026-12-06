@@ -12,9 +12,10 @@ import { readHandshakeForearm } from "./readHandshakeForearm";
  * One partner's acting arm for the mutual goal: the shoulder, the comfortable
  * reach to the palm at the handshake's elbow flexion, and the straight arm's
  * reach less the pump's amplitude.
- * Parameter body: The body.
- * Parameter side: The arm.
- * Returns: For the shoulder joint, world metres, the side.
+ *
+ * @param body The body.
+ * @param side The arm.
+ * @returns For the shoulder joint, world metres, the side.
  */
 export function prepareHandshakeArm(
   body: IAutoMovieMotionHumanBody,

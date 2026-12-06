@@ -10,14 +10,14 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanFixtureBody } from "../../../../../test/src/features/internal/fixtures/humanFixtureBody";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { humanFixtureBody } from "../../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanPerformanceState } from "../performance-state/HumanPerformanceState";
 import { prepareHumanPerformanceCuffHandoff } from "./prepareHumanPerformanceCuffHandoff";
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
-import { indexHumanPerformanceView } from "../../../../../test/src/support/motions/indexHumanPerformanceView";
+import { indexHumanPerformanceView } from "../../../../../tooling/test-runner/src/support/motions/indexHumanPerformanceView";
 
 describe("prepareHumanPerformanceCuffHandoff", () => {
   test("shares the two seam observations across four offsets on one hand", async () => {
@@ -40,49 +40,70 @@ describe("prepareHumanPerformanceCuffHandoff", () => {
     assert.deepEqual(sameHand.samples, [1, 0.75]);
   });
 
-  test("keeps other hands, other holders and a replacement reader independent", async () => {
+  test("binds each other hand and other holder once", async () => {
     const { settle, sameHand, otherHand, otherHolder } = await fixture();
     const zero = { x: 0, y: 0, z: 0 };
-    const replaced = pin(3, "holder", "rightHand", zero);
     const result = settle([
       pin(0, "holder", "rightHand", zero),
       pin(1, "holder", "leftHand", zero),
       pin(2, "other", "rightHand", zero),
-      {
-        ...replaced,
-        get binding(): IAutoMovieSoftAnchor["binding"] {
-          sameHand.replace();
-          return replaced.binding;
-        },
-      },
+      pin(3, "holder", "rightHand", zero),
     ]);
 
     assert.deepEqual([...result.targets.values()], [
       { x: 1, y: 2, z: 3 },
       { x: 4, y: 2, z: 3 },
       { x: 8, y: 2, z: 3 },
-      { x: 11, y: 2, z: 3 },
+      { x: 1, y: 2, z: 3 },
     ]);
-    assert.deepEqual(sameHand.samples, [1, 0.75, 1, 0.75]);
+    assert.deepEqual(sameHand.samples, [1, 0.75]);
     assert.deepEqual(otherHand.samples, [1, 0.75]);
     assert.deepEqual(otherHolder.samples, [1, 0.75]);
   });
 
-  test("reports the first moving pin even when its own hand's origin stays still", async () => {
+  test("refuses the earlier of two pins a turning hand moves, though its origin stays still", async () => {
     const { settle } = await fixture(true);
     assert.throws(
       () => settle([
         pin(0, "holder", "rightHand", { x: 0, y: 0, z: 0 }),
         pin(1, "holder", "rightHand", { x: 0.1, y: 0, z: 0 }),
-        pin(2, "wearer", "rightHand", { x: 0, y: 0, z: 0 }),
+        pin(2, "holder", "rightHand", { x: 0, y: 0, z: 0.1 }),
       ]),
-      (error: unknown) => error instanceof AutoMovieMotionHumanRefusal &&
-        error.axis === "sock.soft.cuffHandoff.anchors" &&
-        error.value === "pin-1" &&
-        error.reason.includes("settled at the transfer seam"),
+      (error: unknown) => refused(error, "pin-1", "settled at the transfer seam"),
     );
   });
+
+  test("refuses a later moving pin after earlier settled ones", async () => {
+    const { settle } = await fixture(true);
+    assert.throws(
+      () => settle([
+        pin(0, "holder", "rightHand", { x: 0, y: 0, z: 0 }),
+        pin(1, "holder", "leftHand", { x: 0, y: 0, z: 0 }),
+        pin(2, "holder", "rightHand", { x: 0, y: 0, z: 0.1 }),
+      ]),
+      (error: unknown) => refused(error, "pin-2", "settled at the transfer seam"),
+    );
+  });
+
+  test("admits every binding before reading a frame", async () => {
+    const { settle, sameHand } = await fixture(true);
+    assert.throws(
+      () => settle([
+        pin(0, "holder", "rightHand", { x: 0.1, y: 0, z: 0 }),
+        pin(1, "wearer", "rightHand", { x: 0, y: 0, z: 0 }),
+      ]),
+      (error: unknown) => refused(error, "pin-1", "separate holder's hand binding"),
+    );
+    assert.deepEqual(sameHand.samples, []);
+  });
 });
+
+function refused(error: unknown, value: string, reason: string): boolean {
+  return error instanceof AutoMovieMotionHumanRefusal &&
+    error.axis === "sock.soft.cuffHandoff.anchors" &&
+    error.value === value &&
+    error.reason.includes(reason);
+}
 
 async function fixture(turn: boolean = false) {
   const body = await humanFixtureBody("m-average");
@@ -103,7 +124,6 @@ async function fixture(turn: boolean = false) {
   const sameHand = {
     bindings: [] as AutoMovieHumanoidBone[][],
     samples: [] as number[],
-    replace: (): void => {},
   };
   const otherHand = { samples: [] as number[] };
   const otherHolder = { samples: [] as number[] };
@@ -143,11 +163,7 @@ async function fixture(turn: boolean = false) {
         };
       };
     }
-    let reading = { ...original, prepareBones: bind(another ? 8 : 1) };
-    if (!another)
-      sameHand.replace = (): void => {
-        reading = { ...original, prepareBones: bind(11) };
-      };
+    const reading = { ...original, prepareBones: bind(another ? 8 : 1) };
     return {
       ...person,
       entered(t) {

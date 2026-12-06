@@ -9,11 +9,13 @@ import { ARCHETYPE_MASS_ARITHMETIC_ONE } from "./ARCHETYPE_MASS_ARITHMETIC_ONE";
 /**
  * Multiply up to four signed finite factors, rounding an exceptional product
  * once.
- * Parameter a: First factor.
- * Parameter b: Second factor.
- * Parameter c: Third factor, one when unused.
- * Parameter d: Fourth factor, one when unused.
- * Returns: The product, including final zero/infinity when not representable.
+ *
+ * @param a First factor.
+ * @param b Second factor.
+ * @param c Third factor, one when unused.
+ * @param d Fourth factor, one when unused.
+ * @returns The product, including final zero or infinity when not
+ *   representable.
  */
 export function productArchetypeMassArithmetic(
   a: number,

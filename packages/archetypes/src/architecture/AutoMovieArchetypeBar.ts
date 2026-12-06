@@ -1,9 +1,10 @@
-import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { BAR_ADA } from "../internal/mounted-fixtures/BAR_ADA";
-import { BAR_FIG } from "../internal/mounted-fixtures/BAR_FIG";
+import { BAR_BANDS } from "../internal/mounted-fixtures/BAR_BANDS";
+import { BAR_GAP } from "../internal/mounted-fixtures/BAR_GAP";
+import { BAR_UNITS } from "../internal/mounted-fixtures/BAR_UNITS";
+import { BAR_WALLS } from "../internal/mounted-fixtures/BAR_WALLS";
 
 import { createBarArchetype } from "../internal/mounted-fixtures/createBarArchetype";
 
@@ -22,6 +23,7 @@ export namespace AutoMovieArchetypeBar {
    * @param seed The seed that draws a grab bar's wall when it is not given and
    *   every dimension left free inside its band; absent, the rear wall and the
    *   middle of each band.
+   * @returns The bar.
    * @throws {AutoMovieArchetypeRefusal} For a wall named for a bar that has
    *   none, or a fixed dimension outside its band.
    */
@@ -51,7 +53,7 @@ export namespace AutoMovieArchetypeBar {
    * A grab bar's gap to the wall behind it, metres: the 1-1/2 in (38 mm) of
    * 2010 ADA Standards 609.3.
    */
-  export const GAP: number = 0.038;
+  export const GAP: number = BAR_GAP;
 
   /**
    * The affordance id: `bar`, the whole bar, gripped from above at any site
@@ -72,12 +74,7 @@ export namespace AutoMovieArchetypeBar {
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    height: "m",
-    diameter: "m",
-    length: "m",
-    mass: "kg",
-  };
+  > = BAR_UNITS;
 
   /** The walls a grab bar is on: the rear wall and the side wall. */
   export type Wall = "rear" | "side";
@@ -95,9 +92,7 @@ export namespace AutoMovieArchetypeBar {
         Readonly<Record<Wall, Readonly<Partial<Record<Dimension, number>>>>>
       >
     >
-  > = {
-    grab: { rear: { length: 0.915 }, side: { length: 1.065 } },
-  };
+  > = BAR_WALLS;
 
   /**
    * The parameters: the kind, and any free dimension fixed to a value inside
@@ -120,74 +115,5 @@ export namespace AutoMovieArchetypeBar {
   /** The band of each free dimension, by kind. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
-  > = {
-    high: {
-      height: AutoMovieArchetypeBand.metres(
-        2.8,
-        2.9,
-        `${BAR_FIG}: upper edge 280 cm from the floor, adjustable to 290 cm`,
-      ),
-      diameter: AutoMovieArchetypeBand.metres(
-        0.028,
-        0.028,
-        `${BAR_FIG}: diameter 2.8 cm`,
-      ),
-      length: AutoMovieArchetypeBand.metres(
-        2.4,
-        2.4,
-        `${BAR_FIG}: 240 cm between the attachments`,
-      ),
-      mass: AutoMovieArchetypeBand.of(
-        "kg",
-        40,
-        80,
-        AutoMovieArchetypeBand.TYPICAL_MASS,
-        true,
-      ),
-    },
-    grab: {
-      height: AutoMovieArchetypeBand.metres(
-        0.84,
-        0.915,
-        `${BAR_ADA} 609.4, top of the gripping surface 33 to 36 in (840 to 915 mm) above the floor`,
-      ),
-      diameter: AutoMovieArchetypeBand.metres(
-        0.032,
-        0.051,
-        `${BAR_ADA} 609.2.1, circular section 1-1/4 to 2 in (32 to 51 mm)`,
-      ),
-      mass: AutoMovieArchetypeBand.of(
-        "kg",
-        1.5,
-        4,
-        AutoMovieArchetypeBand.TYPICAL_MASS,
-        true,
-      ),
-    },
-    rail: {
-      height: AutoMovieArchetypeBand.metres(
-        0.865,
-        0.965,
-        `${BAR_ADA} 505.4, top of the gripping surface 34 to 38 in (865 to 965 mm) above the walking surface`,
-      ),
-      diameter: AutoMovieArchetypeBand.metres(
-        0.032,
-        0.051,
-        `${BAR_ADA} 505.7.1, circular section 1-1/4 to 2 in (32 to 51 mm)`,
-      ),
-      length: AutoMovieArchetypeBand.metres(
-        1.2,
-        3,
-        "a run of level rail, not read at a source",
-        true,
-      ),
-      mass: AutoMovieArchetypeBand.of(
-        "kg",
-        8,
-        25,
-        AutoMovieArchetypeBand.TYPICAL_MASS,
-        true,
-      ),
-    },
-  };
+  > = BAR_BANDS;
 }

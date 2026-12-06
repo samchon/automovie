@@ -8,11 +8,11 @@ import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal"
  * interval as a RangeError. A ride sampled by a consumer must instead refuse as
  * the ride contract states, with the trajectory second at fault, so a timed route
  * or authored trajectory can be corrected there.
- * Parameter archetype: The archetype name.
- * Parameter seconds: The film second sampled.
- * Parameter error: The solver's error.
- * Returns: The typed refusal for a RangeError.
- * Any other error, unchanged.
+ * @param archetype The archetype name.
+ * @param seconds The film second sampled.
+ * @param error The solver's error.
+ * @returns The typed refusal for a RangeError.
+ * @throws Any other error, unchanged.
  */
 export function refuseQuadrupedReach(
   archetype: string,

@@ -1,4 +1,4 @@
-import { AutoMovieEngineMath } from "../../../math/AutoMovieEngineMath";
+import { shortestDegrees } from "../../scalar-arithmetic/scalarArithmetic/shortestDegrees";
 import type {
   AutoMovieEngineMotionKeyCurve as Curve,
 } from "../../../motion/AutoMovieEngineMotionKeyCurve";
@@ -40,7 +40,7 @@ export function prepareMotionKeyScalar(
           ? diff
           : (value % 360) - (channel.values[k - 1]! % 360);
       values[k] =
-        values[k - 1]! + AutoMovieEngineMath.shortestDegrees(difference);
+        values[k - 1]! + shortestDegrees(difference);
     }
   const result = compile(
     clock,

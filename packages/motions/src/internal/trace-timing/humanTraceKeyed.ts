@@ -1,17 +1,12 @@
-import {
-  AutoMovieEngineMath,
-  type AutoMovieEngineMotionKeyCurve,
-} from "@automovie/engine";
-import type {
-  IAutoMovieMotionHumanPreparedCurve,
-  IAutoMovieVector3,
-} from "@automovie/interface";
-
-import { prepareReadPreparedVector } from "../prepared-track-sampling/prepareReadPreparedVector";
+import type { AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
+import type { IAutoMovieMotionHumanPreparedCurve, IAutoMovieVector3 } from "@automovie/interface";
 import type { IHumanKnotTimingLimit } from "../posture-curves/IHumanKnotTimingLimit";
+import { prepareReadPreparedVector } from "../prepared-track-sampling/prepareReadPreparedVector";
 import { prepareHumanCurve } from "../prepared-tracks/prepareHumanCurve";
-import type { IHumanTracePathSpan } from "./IHumanTracePathSpan";
 import type { IHumanTraceKeyedResult } from "./IHumanTraceKeyedResult";
+import type { IHumanTracePathSpan } from "./IHumanTracePathSpan";
+import { derivative } from "./human-trace-keyed/derivative";
+import { peak } from "./human-trace-keyed/peak";
 import { partitionHumanTracePath } from "./partitionHumanTracePath";
 
 /** Prepare the authored hand course with the common stop and pass interpolation. */
@@ -67,21 +62,4 @@ export function humanTraceKeyed(
     room,
     stretch,
   };
-}
-
-/** Differentiate a polynomial whose argument is the unit interval. */
-function derivative(coefficients: readonly number[]): number[] {
-  return coefficients.slice(1).map(
-    (value: number, power: number): number => (power + 1) * value,
-  );
-}
-
-/** The continuous absolute peak occurs at an endpoint or a stationary point. */
-function peak(coefficients: readonly number[]): number {
-  const roots: number[] = AutoMovieEngineMath.polynomialUnitRoots(
-    derivative(coefficients),
-  );
-  return Math.max(...[0, ...roots, 1].map((u: number): number => Math.abs(
-    coefficients.reduceRight((value: number, coefficient: number): number => value * u + coefficient, 0),
-  )));
 }

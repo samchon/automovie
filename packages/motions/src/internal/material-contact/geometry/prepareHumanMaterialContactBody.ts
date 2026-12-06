@@ -1,18 +1,8 @@
-import {
-  AutoMovieEngineRigidTransform,
-  type AutoMovieEnginePhysics,
-  type AutoMovieEnginePhysicsFaceContactTypes,
-} from "@automovie/engine";
-import type {
-  AutoMovieHumanoidBone,
-  IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanContactWindow,
-  IAutoMovieResolvedBones,
-  IAutoMovieRigidTransform,
-} from "@automovie/interface";
-
+import { AutoMovieEngineRigidTransform, type AutoMovieEnginePhysicsFaceContactTypes } from "@automovie/engine";
+import type { AutoMovieHumanoidBone, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanContactWindow, IAutoMovieResolvedBones, IAutoMovieRigidTransform } from "@automovie/interface";
 import { HUMAN_MATERIAL_CONTACT_NORMAL } from "./HUMAN_MATERIAL_CONTACT_NORMAL";
 import { prepareHumanCollidersPlaced } from "../../collider-placement/prepareHumanCollidersPlaced";
+import type { IMaterialBodyContact } from "./IMaterialBodyContact";
 
 /**
  * Bind the measured exterior and its finite receiving outline. A read
@@ -21,13 +11,13 @@ import { prepareHumanCollidersPlaced } from "../../collider-placement/prepareHum
 export function prepareHumanMaterialContactBody(
   body: IAutoMovieMotionHumanBody,
   names: readonly AutoMovieHumanoidBone[],
-  contact: IContact,
+  contact: IMaterialBodyContact,
 ): (
   bones: IAutoMovieResolvedBones,
   frame: IAutoMovieRigidTransform,
 ) => IAutoMovieMotionHumanContactWindow.IMaterial | undefined {
   const placed = prepareHumanCollidersPlaced(body, names, ({ shapes }) =>
-    shapes.map((shape): ReturnType<IContact> => {
+    shapes.map((shape): ReturnType<IMaterialBodyContact> => {
       try {
         return contact(shape);
       } catch (error) {
@@ -58,7 +48,3 @@ export function prepareHumanMaterialContactBody(
     return best;
   };
 }
-
-type IContact = ReturnType<
-  typeof AutoMovieEnginePhysics.preparePhysicalShapeFaceContact
->;

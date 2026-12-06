@@ -8,7 +8,10 @@ import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDraw
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
-import { AutoMovieArchetypeFireRing } from "../../nature/AutoMovieArchetypeFireRing";
+import type { AutoMovieArchetypeFireRing } from "../../nature/AutoMovieArchetypeFireRing";
+import { FIRE_RING_BANDS } from "./FIRE_RING_BANDS";
+import { FIRE_RING_SEGMENTS } from "./FIRE_RING_SEGMENTS";
+import { FIRE_RING_UNITS } from "./FIRE_RING_UNITS";
 
 /** A campground fire ring: a steel band standing on the ground round a fire. */
 export function createFireRingArchetype(
@@ -21,13 +24,13 @@ export function createFireRingArchetype(
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeFireRing.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeFireRing.Dimension>(
       "fireRing",
-      AutoMovieArchetypeFireRing.UNITS,
+      FIRE_RING_UNITS,
       seed,
       params,
     );
   const kind: AutoMovieArchetypeFireRing.Kind = params.kind;
   const d: Record<AutoMovieArchetypeFireRing.Dimension, number> =
-    draw.dimensions(AutoMovieArchetypeFireRing.BANDS[kind]);
+    draw.dimensions(FIRE_RING_BANDS[kind]);
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeFireRing.Affordance,
     AutoMovieArchetypeFireRing.Dimension
@@ -41,11 +44,11 @@ export function createFireRingArchetype(
   // Each plate's outer face is tangent to the outside circle, so the ring measures the read diameter across opposite plates.
   const outside: number = d.diameter / 2;
   const chord: number =
-    2 * outside * Math.tan(Math.PI / AutoMovieArchetypeFireRing.SEGMENTS);
+    2 * outside * Math.tan(Math.PI / FIRE_RING_SEGMENTS);
   const middle: number = outside - d.wall / 2;
-  for (let k: number = 0; k < AutoMovieArchetypeFireRing.SEGMENTS; ++k) {
+  for (let k: number = 0; k < FIRE_RING_SEGMENTS; ++k) {
     const angle: number =
-      (2 * Math.PI * k) / AutoMovieArchetypeFireRing.SEGMENTS;
+      (2 * Math.PI * k) / FIRE_RING_SEGMENTS;
     builder.box(
       `plate${k}`,
       AutoMovieEngineVector3.create(chord, d.height, d.wall),

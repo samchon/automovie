@@ -1,8 +1,8 @@
 import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieModelPart, IAutoMovieVector3 } from "@automovie/interface";
 
-import { vclose } from "../../../../../test/src/support/numeric/vclose";
-import { assert, test } from "../../../../../test/src/support/unit";
+import { vclose } from "../../../../../tooling/test-runner/src/support/numeric/vclose";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
@@ -66,7 +66,7 @@ test("rests the cock's jaw on the frizzen's top and takes the spur back along th
 test("moves every part and contact with the touch hole", (): void => {
   const shift: IAutoMovieVector3 = { x: -0.3, y: 0.25, z: 1.1 };
   const moved: Lock = lay(AutoMovieEngineVector3.add({ x: 0.01, y: 0.1, z: 0.5 }, shift));
-  for (const id of ["cockHinge", "thumb", "steel", "priming"] as const)
+  for (const id of ["cockHinge", "thumb", "steel", "priming"] satisfies string[])
     assert.ok(vclose(moved.affordance(id).frame.translation, AutoMovieEngineVector3.add(LOCK.affordance(id).frame.translation, shift), 1e-12), id);
   for (const id of ["lock-plate", "pan", "frizzen", "cock", "spur"]) {
     const a: IAutoMovieModelPart = part(LOCK, id);

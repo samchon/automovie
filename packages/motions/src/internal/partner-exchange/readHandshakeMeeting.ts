@@ -1,35 +1,28 @@
-import type {
-  AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanEntryState,
-  IAutoMovieMotionMeeting,
-  IAutoMovieResolveMutualGoal,
-  IAutoMovieResolvedBones,
-  IAutoMovieVector3,
-} from "@automovie/interface";
-import { AutoMovieEngineBoneIndex, AutoMovieEngineVector3 } from "@automovie/engine";
+import type { IAutoMovieMotionHumanActionContext, AutoMovieHumanSide, IAutoMovieMotionHumanBody, IAutoMovieVector3, IAutoMovieResolveMutualGoal, IAutoMovieMotionMeeting, IAutoMovieMotionHumanEntryState, AutoMovieHumanoidBone, IAutoMovieResolvedBones } from "@automovie/interface";
+import type { IHandshakeMeetingReadContext } from "./IHandshakeMeetingReadContext";
+import type { IHandshakeMeetingReadPhases } from "./IHandshakeMeetingReadPhases";
 import type { IHandshakeMeetingRead } from "./IHandshakeMeetingRead";
-import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
-import { preparePoseBones } from "../body-kinematics/preparePoseBones";
-import { HUMAN_SEATED_REACH_SPINE } from "../seated-reach/HUMAN_SEATED_REACH_SPINE";
-import { measureHumanSeatedReachNeed } from "../seated-reach/measureHumanSeatedReachNeed";
 import { createHandshakeMeetingKind } from "./createHandshakeMeetingKind";
 import { HANDSHAKE_MEETING_ROLE } from "./HANDSHAKE_MEETING_ROLE";
+import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
+import { AutoMovieEngineVector3, AutoMovieEngineBoneIndex } from "@automovie/engine";
+import { HUMAN_SEATED_REACH_SPINE } from "../seated-reach/HUMAN_SEATED_REACH_SPINE";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import { measureHumanSeatedReachNeed } from "../seated-reach/measureHumanSeatedReachNeed";
 
 /**
  * One partner's reading of the shared meeting.
- * Parameter context: The partner's action context.
- * Parameter side: The shaking hand.
- * Parameter phases: The pump's amplitude, metres, and the shake's seconds.
- * Parameter arm: The acting arm of a partner for the mutual goal.
- * Returns: The point, this partner's finger line and its lean.
+ *
+ * @param context The partner's action context.
+ * @param side The shaking hand.
+ * @param phases The pump's amplitude, metres, and the shake's seconds.
+ * @param arm The acting arm of a partner for the mutual goal.
+ * @returns The point, this partner's finger line and its lean.
  */
 export function readHandshakeMeeting(
-  context: IAutoMovieMotionHumanActionContext<IReadContext>,
+  context: IAutoMovieMotionHumanActionContext<IHandshakeMeetingReadContext>,
   side: AutoMovieHumanSide,
-  phases: IReadPhases,
+  phases: IHandshakeMeetingReadPhases,
   arm: (
     body: IAutoMovieMotionHumanBody,
   ) => (shoulder: IAutoMovieVector3) => IAutoMovieResolveMutualGoal.ISide,
@@ -92,13 +85,3 @@ export function readHandshakeMeeting(
     ),
   };
 }
-
-/**
- * The record of `IReadPhases`'s site.
- */
-type IReadPhases = { pump: number; shake: number };
-
-/**
- * The record of `IReadContext`'s site.
- */
-type IReadContext = { partner: string };

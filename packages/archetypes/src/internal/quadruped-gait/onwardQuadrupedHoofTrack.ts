@@ -6,9 +6,9 @@ import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetype
  * a horse at speed at the last mark runs on, so a footfall after the end
  * lands where the run carries it; a trajectory ending at a halt stays where it
  * stopped.
- * Parameter plan: The trajectory plan.
- * Parameter t: The film second.
- * Returns: The state.
+ * @param plan The trajectory plan.
+ * @param t The film second.
+ * @returns The state.
  */
 export function onwardQuadrupedHoofTrack(
   plan: AutoMovieArchetypeTrajectory.IPlan,

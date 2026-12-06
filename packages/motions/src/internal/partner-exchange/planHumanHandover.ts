@@ -1,31 +1,19 @@
-import type {
-  AutoMovieHumanSide,
-  IAutoMovieMotionHumanGrasp,
-  IAutoMovieMotionHumanHand,
-  IAutoMovieMotionHumanHandover,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieResolvedBone,
-  IAutoMovieRigidTransform,
-  IAutoMovieVector3,
-} from "@automovie/interface";
-import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineCompositionPose,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
-import type { IHandoverGoal } from "./IHandoverGoal";
-import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { HUMAN_GRASP_TURNS } from "../held-prop/HUMAN_GRASP_TURNS";
+import type { IAutoMovieMotionHumanHandover, AutoMovieHumanSide, IAutoMovieMotionHumanHand, IAutoMovieResolvedBone, IAutoMovieVector3, IAutoMovieRigidTransform, IAutoMovieMotionHumanGrasp, IAutoMovieMotionHumanPosture } from "@automovie/interface";
+import type { HumanHandoverPlanHand } from "./HumanHandoverPlanHand";
+import { AutoMovieEngineBoneIndex, AutoMovieEngineCompositionPose, AutoMovieEngineVector3 } from "@automovie/engine";
 import { HumanGraspTarget } from "../grasp-target/HumanGraspTarget";
-import { prepareHumanGraspHandTurns } from "../grasp/prepareHumanGraspHandTurns";
-import { prepareHumanGraspReachAround } from "../grasp/prepareHumanGraspReachAround";
-import { prepareHumanGraspReachStanding } from "../grasp/prepareHumanGraspReachStanding";
-import { prepareHumanGraspSearch } from "../body-kinematics/prepareHumanGraspSearch";
-import { prepareHumanTimingAimed } from "../authored-motion-timing/prepareHumanTimingAimed";
-import { readPrehensionCarryDuration } from "../prehension/readPrehensionCarryDuration";
-import { HANDOVER_EXCHANGE_HEIGHT_RATIO } from "./HANDOVER_EXCHANGE_HEIGHT_RATIO";
-import { prepareHandoverCarried } from "./prepareHandoverCarried";
+import type { IHandoverGoal } from "./IHandoverGoal";
 import { prepareHandoverGoal } from "./prepareHandoverGoal";
+import { HANDOVER_EXCHANGE_HEIGHT_RATIO } from "./HANDOVER_EXCHANGE_HEIGHT_RATIO";
+import { prepareHumanGraspReachStanding } from "../grasp/prepareHumanGraspReachStanding";
+import { prepareHumanGraspHandTurns } from "../grasp/prepareHumanGraspHandTurns";
+import { prepareHandoverCarried } from "./prepareHandoverCarried";
+import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
+import { prepareHumanGraspSearch } from "../body-kinematics/prepareHumanGraspSearch";
+import { HUMAN_GRASP_TURNS } from "../held-prop/HUMAN_GRASP_TURNS";
+import { prepareHumanGraspReachAround } from "../grasp/prepareHumanGraspReachAround";
+import { readPrehensionCarryDuration } from "../prehension/readPrehensionCarryDuration";
+import { prepareHumanTimingAimed } from "../authored-motion-timing/prepareHumanTimingAimed";
 
 /*
  * The shared plan of one object passing from a giver's hand to a receiver's:
@@ -70,9 +58,10 @@ import { prepareHandoverGoal } from "./prepareHandoverGoal";
  */
 /**
  * Plan a handover.
- * Parameter input: Both people, the prop and the outcome.
- * Returns: The plan.
- * When the partners stand beyond reach of each other or the
+ *
+ * @param input Both people, the prop and the outcome.
+ * @returns The plan.
+ * @throws {AutoMovieMotionHumanRefusal} When the partners stand beyond reach of each other or the
  * prop lacks the receiving grip.
  */
 export function planHumanHandover(
@@ -88,7 +77,7 @@ export function planHumanHandover(
     bones: IAutoMovieMotionHumanHandover.IPerson["bones"],
     side: AutoMovieHumanSide,
   ): IAutoMovieMotionHumanHand.IWrist {
-    const b: Pick<IAutoMovieResolvedBone, PlanHandB> =
+    const b: Pick<IAutoMovieResolvedBone, HumanHandoverPlanHand> =
       bones[AutoMovieEngineBoneIndex[`${side}Hand`]]!;
     return { point: b.worldPosition, rotation: b.worldRotation };
   }
@@ -218,8 +207,3 @@ export function planHumanHandover(
     release: gripClosed + transfer,
   };
 }
-
-/**
- * The alternatives of `PlanHandB`'s site.
- */
-type PlanHandB = "worldPosition" | "worldRotation";

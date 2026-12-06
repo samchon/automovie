@@ -1,29 +1,18 @@
-import type {
-  IAutoMovieMotionFrameTarget,
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanTrace,
-  IAutoMovieMotionHumanVariation,
-  IAutoMovieVector3,
-} from "@automovie/interface";
-
-import { AutoMovieMotionHumanTrace } from "../../authoring/AutoMovieMotionHumanTrace";
-import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
+import type { IAutoMovieMotionFrameTarget, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanDefault, IAutoMovieMotionHumanTrace, IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HUMAN_VARIATION_DRAW_TRUNCATE } from "../seeded-variation/HUMAN_VARIATION_DRAW_TRUNCATE";
-import type { IHumanTraceDefaulted } from "../trace-placement/IHumanTraceDefaulted";
 import type { IHumanTraceLimits } from "../trace-placement/IHumanTraceLimits";
-import type { IHumanTracePathTimed } from "./IHumanTracePathTimed";
 import type { IHumanTraceSize } from "../trace-placement/IHumanTraceSize";
+import { humanTraceLimits } from "../trace-placement/humanTraceLimits";
+import { readHumanNumericDefault } from "../reach-placement/readHumanNumericDefault";
+import { prepareHumanTraceScaled } from "../trace-placement/prepareHumanTraceScaled";
+import type { IHumanTraceKeyedResult } from "./IHumanTraceKeyedResult";
+import type { IHumanTracePathTimed } from "./IHumanTracePathTimed";
 import type { IHumanTraceTimed } from "./IHumanTraceTimed";
 import { humanTraceKeyed } from "./humanTraceKeyed";
-import type { IHumanTraceKeyedResult } from "./IHumanTraceKeyedResult";
-import { humanTraceLimits } from "../trace-placement/humanTraceLimits";
 import { humanTracePathLayout } from "./humanTracePathLayout";
 import { humanTracePathTime } from "./humanTracePathTime";
 import { humanTraceRatioTimes } from "./humanTraceRatioTimes";
-import { prepareHumanTraceDefaulted } from "../trace-placement/prepareHumanTraceDefaulted";
-import { prepareHumanTraceScaled } from "../trace-placement/prepareHumanTraceScaled";
-import { quantity as humanSkillQuantity } from "../striking-timing/human-skill/quantity";
+import { sized } from "./prepare-human-trace-timed/sized";
 
 /**
  * A path laid out (`humanTracePathLayout`), timed under the hand's rate
@@ -46,7 +35,7 @@ export function prepareHumanTraceTimed(
   },
 ): IHumanTraceTimed {
   const { start, end } = props;
-  if (!(end > start))
+  if (end <= start)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: props.axis,
@@ -70,8 +59,8 @@ export function prepareHumanTraceTimed(
   const pivot: IAutoMovieVector3 =
     props.path.type === "polyline" ? points[0]! : { x: 0, y: 0, z: 0 };
   const { limit, uses }: IHumanTraceLimits = humanTraceLimits(context);
-  const touch: IHumanTraceDefaulted =
-    prepareHumanTraceDefaulted(context)("contact.touch");
+  const touch: IAutoMovieMotionHumanDefault.INumbered =
+    readHumanNumericDefault(context, "contact.touch");
   const length: number = end - start;
   if (props.ratios !== undefined) {
     const times: readonly number[] = humanTraceRatioTimes(
@@ -87,7 +76,7 @@ export function prepareHumanTraceTimed(
       limit,
       touch.value,
     );
-    if (!(keyed.stretch <= 1)) {
+    if (keyed.stretch > 1) {
       const minimum: number = length * keyed.stretch;
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
@@ -142,41 +131,5 @@ export function prepareHumanTraceTimed(
     uses: [...uses, touch.use],
     local: (t: number): IAutoMovieVector3 =>
       scaled(timing.at((Math.min(end, Math.max(start, t)) - start) * stretch)),
-  };
-}
-
-/**
- * The pass's size: a draw of `AMPLITUDE`, its spread shrunk until the largest
- * scale the truncated draw can give fits the window. A path scaled by `s`
- * keeps the window's stretched timing within the rate limits while
- * `s <= room`, since each coordinate's rate scales by `s` and its acceleration
- * by `s` over the square of the stretch.
- */
-function sized(
-  context: IAutoMovieMotionHumanActionContext,
-  path: IAutoMovieMotionHumanTrace.IPath,
-  room: number,
-): IHumanTraceSize {
-  if (path.type === "circle" && typeof path.radius !== "number")
-    return { scale: 1, extremes: [1] };
-  // Read when a pass is sized, never at module load: the owner's module imports
-  // this one, so its constant exists only once both have loaded.
-  const range: IAutoMovieMotionHumanVariation.IRange =
-    AutoMovieMotionHumanTrace.AMPLITUDE;
-  const [novice, elite] = range.scatter ?? [0, 0];
-  const share: number = range.style ?? AutoMovieMotionHumanVariation.STYLE;
-  const envelope: number =
-    humanSkillQuantity(context.skill, range.axis ?? "path", novice, elite) *
-    HUMAN_VARIATION_DRAW_TRUNCATE *
-    (Math.sqrt(share) + Math.sqrt(1 - share));
-  const fit: number =
-    envelope === 0 ? 0 : Math.min(1, (room - 1) / envelope);
-  const drawn: IAutoMovieMotionHumanVariation.IQuantified =
-    AutoMovieMotionHumanVariation.quantity(context, { range });
-  const scale: number = 1 + fit * (drawn.value - 1);
-  return {
-    scale,
-    extremes: [1 - fit * envelope, 1 + fit * envelope],
-    use: { ...drawn.use, value: scale },
   };
 }

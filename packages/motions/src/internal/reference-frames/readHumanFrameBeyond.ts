@@ -1,9 +1,5 @@
-import {
-  AutoMovieEnginePhysics,
-  AutoMovieEngineRigidTransform,
-} from "@automovie/engine";
+import { AutoMovieEnginePhysics, AutoMovieEngineRigidTransform } from "@automovie/engine";
 import type {
-  IAutoMovieAffordance,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanFrame,
   IAutoMovieMotionHumanMeasureFailure,
@@ -12,13 +8,16 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import type { IHumanFramePrepared } from "../stair-contact/IHumanFramePrepared";
-import { humanFrameTurn } from "./humanFrameTurn";
 import { prepareHumanFrame } from "../floor-support/crawl/prepareHumanFrame";
-import { readHumanFrameProp } from "./readHumanFrameProp";
+import type { IHumanFramePrepared } from "../stair-contact/IHumanFramePrepared";
 import type { IExtent as ICrossingSurfaceExtent } from "../terrain/crossing-surface/IExtent";
-import { prepareRead as crossingSurfacePrepareRead } from "../terrain/crossing-surface/prepareRead";
+import { badHumanFrameBeyondClearance } from "./badHumanFrameBeyondClearance";
+import { HUMAN_FRAME_BEYOND_GAP } from "./HUMAN_FRAME_BEYOND_GAP";
+import { HUMAN_FRAME_BEYOND_LANE_MARGIN } from "./HUMAN_FRAME_BEYOND_LANE_MARGIN";
+import { humanFrameTurn } from "./humanFrameTurn";
+import { missingHumanFrameBeyond } from "./missingHumanFrameBeyond";
+import { readHumanFrameBeyondDeck } from "./readHumanFrameBeyondDeck";
+import { readHumanFrameProp } from "./readHumanFrameProp";
 
 /** Read a level heel placement beyond a solid or on a destination deck. */
 export function readHumanFrameBeyond(
@@ -29,7 +28,7 @@ export function readHumanFrameBeyond(
   const clearance: number = props.clearance ?? 0.1;
   const departure: IAutoMovieMotionHumanPropReader | undefined =
     readHumanFrameProp(context, obstacle);
-  if (departure === undefined) return missing("obstacle", obstacle);
+  if (departure === undefined) return missingHumanFrameBeyond("obstacle", obstacle);
   const { root, yaw } = context.entry.posture;
   const frame: IHumanFramePrepared = prepareHumanFrame({
     origin: { ...root, y: 0 },
@@ -67,7 +66,7 @@ export function readHumanFrameBeyond(
         reason: "the obstacle's solid bounds must span the path ahead",
         fix: "name an obstacle with colliders that straddle the approach",
       };
-    if (clearance < 0) return badClearance(clearance, null);
+    if (clearance < 0) return badHumanFrameBeyondClearance(clearance, null);
     return {
       success: true,
       frame: {
@@ -79,14 +78,14 @@ export function readHumanFrameBeyond(
 
   const destination: IAutoMovieMotionHumanPropReader | undefined =
     readHumanFrameProp(context, landing);
-  if (destination === undefined) return missing("landing", landing);
+  if (destination === undefined) return missingHumanFrameBeyond("landing", landing);
   const from: ICrossingSurfaceExtent | IAutoMovieMotionHumanMeasureFailure =
-    readDeck(context, frame, departure, "obstacle");
+    readHumanFrameBeyondDeck(context, frame, departure, "obstacle");
   if ("success" in from) return from;
   const to: ICrossingSurfaceExtent | IAutoMovieMotionHumanMeasureFailure =
-    readDeck(context, frame, destination, "landing");
+    readHumanFrameBeyondDeck(context, frame, destination, "landing");
   if ("success" in to) return to;
-  if (from.far >= to.near - GAP || to.near <= 0)
+  if (from.far >= to.near - HUMAN_FRAME_BEYOND_GAP || to.near <= 0)
     return {
       success: false,
       kind: "reach",
@@ -99,8 +98,8 @@ export function readHumanFrameBeyond(
   const foot: number = context.body.measure.footLength;
   const maximum: number = to.far - to.near - foot;
   if (clearance < 0 || clearance > maximum)
-    return badClearance(clearance, maximum);
-  const margin: number = LANE_MARGIN * foot;
+    return badHumanFrameBeyondClearance(clearance, maximum);
+  const margin: number = HUMAN_FRAME_BEYOND_LANE_MARGIN * foot;
   if (to.right - to.left < 2 * margin)
     return {
       success: false,
@@ -121,90 +120,5 @@ export function readHumanFrameBeyond(
       position: frame.point({ x: lane, y: to.height, z: to.near + clearance }),
       rotation,
     },
-  };
-}
-// planNamedCrossing requires a 2 cm gap and keeps a foot's lateral margin.
-const GAP: number = 0.02;
-
-const LANE_MARGIN: number = 0.65;
-
-/** Resolve a subject-only crossing deck when its top is unambiguous. */
-function readDeck(
-  context: IAutoMovieMotionHumanActionContext,
-  frame: IHumanFramePrepared,
-  reader: IAutoMovieMotionHumanPropReader,
-  axis: "obstacle" | "landing",
-): ICrossingSurfaceExtent | IAutoMovieMotionHumanMeasureFailure {
-  const subject: string = reader.prop.subject;
-  const sites: IAutoMovieAffordance[] = (reader.prop.affordances ?? []).filter(
-    (site: IAutoMovieAffordance): boolean =>
-      site.kind === "surface" && site.width !== undefined && site.depth !== undefined,
-  );
-  if (sites.length !== 1)
-    return {
-      success: false,
-      kind: "affordance",
-      axis,
-      value: subject,
-      feasible: null,
-      reason: `${subject} declares ${sites.length} dimensioned surfaces`,
-      fix: "name a deck with one fixed level top surface",
-    };
-  try {
-    return crossingSurfacePrepareRead({ ...context, prop: () => reader }, frame)(
-      {
-        prop: subject,
-        point: sites[0]!.id,
-      },
-    );
-  } catch (error) {
-    if (!(error instanceof AutoMovieMotionHumanRefusal)) throw error;
-    return {
-      success: false,
-      kind: error.kind,
-      axis,
-      value: subject,
-      feasible: error.feasible,
-      reason: error.reason,
-      fix: error.fix,
-    };
-  }
-}
-
-/** Report which crossing participant is absent. */
-function missing(
-  axis: "obstacle" | "landing",
-  subject: string,
-): IAutoMovieMotionHumanMeasureFailure {
-  return {
-    success: false,
-    kind: "participant",
-    axis,
-    value: subject,
-    feasible: null,
-    reason: `the performance has no prop named ${subject}`,
-    fix: "name a staged crossing prop",
-  };
-}
-
-/** Report how far a heel can be placed past the near landing edge. */
-function badClearance(
-  clearance: number,
-  maximum: number | null,
-): IAutoMovieMotionHumanMeasureFailure {
-  return {
-    success: false,
-    kind: "reach",
-    axis: "clearance",
-    value: clearance,
-    feasible: maximum !== null && maximum < 0
-      ? null
-      : { kind: "range", minimum: 0, maximum, unit: "m" },
-    reason: maximum === null
-      ? "the heel must land at or beyond the obstacle's far edge"
-      : `the landing leaves ${maximum} m for clearance after reserving one foot length`,
-    fix: maximum !== null && maximum < 0
-      ? "stage a deeper landing deck"
-      : "choose a clearance within the available landing room",
   };
 }

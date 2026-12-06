@@ -1,13 +1,13 @@
 import { AutoMovieEnginePhysics } from "@automovie/engine";
 
-import { archetypeBandSweep } from "../../../../../test/src/support/archetypes/archetypeBandSweep";
-import { archetypeExtent } from "../../../../../test/src/support/archetypes/archetypeExtent";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { archetypeBandSweep } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeBandSweep";
+import { archetypeExtent } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeExtent";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { createThrowingCircleArchetype } from "./createThrowingCircleArchetype";
 
 /** World Athletics: the circles' inside diameters and the javelin runway's width and arc radius, metres. */
-const CIRCLE = { shot: [2.13, 2.14], hammer: [2.13, 2.14], discus: [2.495, 2.505] } as const;
-const RUNWAY = { width: 4, radius: 8 } as const;
+const CIRCLE = { shot: [2.13, 2.14], hammer: [2.13, 2.14], discus: [2.495, 2.505] } satisfies Record<string, [number, number]>;
+const RUNWAY = { width: 4, radius: 8 };
 
 /** The marking's span through its centre along the horizontal direction at `angle`, measured on its colliders. */
 function span(place: ReturnType<typeof createThrowingCircleArchetype>, angle: number): number {
@@ -27,7 +27,7 @@ describe("createThrowingCircleArchetype", (): void => {
   test("draws each circle's diameter across the rule's band", (): void => {
     assert.deepEqual(
       archetypeBandSweep(
-        (["shot", "hammer", "discus"] as const).map((event) => ({
+        (["shot", "hammer", "discus"] satisfies ("shot" | "hammer" | "discus")[]).map((event) => ({
           name: `${event} circle diameter`,
           minimum: CIRCLE[event][0],
           maximum: CIRCLE[event][1],
@@ -40,7 +40,7 @@ describe("createThrowingCircleArchetype", (): void => {
   });
 
   test("marks a round circle: the same diameter across every direction", (): void => {
-    for (const event of ["shot", "discus"] as const) {
+    for (const event of ["shot", "discus"] satisfies ("shot" | "discus")[]) {
       const place = createThrowingCircleArchetype({ event }, 2);
       const across: number = archetypeExtent(place, "x").size;
       for (let k: number = 0; k < 16; ++k) {

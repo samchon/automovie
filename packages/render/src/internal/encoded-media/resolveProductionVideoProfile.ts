@@ -3,8 +3,8 @@ import type {
   IAutoMovieResolveProductionVideoProfileProps,
 } from "@automovie/interface";
 
-import { AutoMovieRenderMp4SrgbColour } from "../../delivery/AutoMovieRenderMp4SrgbColour";
-import { AutoMovieRenderMp4UnityMatrix } from "../../delivery/AutoMovieRenderMp4UnityMatrix";
+import { MP4_SRGB_COLOUR } from "./MP4_SRGB_COLOUR";
+import { MP4_UNITY_MATRIX } from "./MP4_UNITY_MATRIX";
 
 /**
  * Resolve an authored raster and exact frame rate to the one H.264-in-MP4
@@ -26,8 +26,8 @@ export function resolveProductionVideoProfile(
     height: props.height,
     frameRate: props.frameRate,
     brands: { major: "isom", requiredCompatible: ["isom"] },
-    trackMatrix: [...AutoMovieRenderMp4UnityMatrix],
+    trackMatrix: [...MP4_UNITY_MATRIX],
     pixelAspect: "square",
-    color: AutoMovieRenderMp4SrgbColour,
+    color: MP4_SRGB_COLOUR,
   };
 }

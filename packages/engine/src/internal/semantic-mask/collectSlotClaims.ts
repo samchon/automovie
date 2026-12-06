@@ -1,8 +1,8 @@
 import { IAutoMovieCompiledInstanceSet, IAutoMovieSemanticMaskGap, type IAutoMovieRenderSubject } from "@automovie/interface";
-import { AutoMovieEngineRenderTarget } from "../../render/AutoMovieEngineRenderTarget";
 import { AutoMovieEngineSemanticMaskMaxEntries } from "../../render/AutoMovieEngineSemanticMaskMaxEntries";
 import type { IClaim } from "./IClaim";
 import type { ICollectSlotClaimsResult } from "./ICollectSlotClaimsResult";
+import { compareCodeUnits } from "../text-order/compareCodeUnits";
 
 /*
  * Per-slot claims for instanced sets, and the sets that did not fit.
@@ -23,7 +23,7 @@ export function collectSlotClaims(
     (
       left: IAutoMovieCompiledInstanceSet,
       right: IAutoMovieCompiledInstanceSet,
-    ): number => AutoMovieEngineRenderTarget.compareAutoMovieRenderIds(left.id, right.id),
+    ): number => compareCodeUnits(left.id, right.id),
   )) {
     if (total + instanceSet.count > AutoMovieEngineSemanticMaskMaxEntries) {
       unaddressed.push({

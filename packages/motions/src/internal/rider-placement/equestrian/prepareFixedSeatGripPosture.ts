@@ -2,11 +2,11 @@ import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/en
 import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPosture, IAutoMovieQuaternion, IAutoMovieResolvedBones, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
-import { HUMAN_MOUNT_RIDER_ARM } from "../mount-transfers/HumanMountRider";
+import { HUMAN_MOUNT_RIDER_ARM } from "../mount-transfers/HUMAN_MOUNT_RIDER_ARM";
 import type { Points } from "./prepareFixedSeatGripPosture-operations/Points";
-import type { Joints } from "./prepareFixedSeatGripPosture-operations/Joints";
-import { RAD } from "./prepareFixedSeatGripPosture-operations/RAD";
-import { SIDES } from "./prepareFixedSeatGripPosture-operations/SIDES";
+import type { FixedSeatJoints } from "./FixedSeatJoints";
+import { RADIANS } from "../../angle-units/RADIANS";
+import { SIDES } from "../../reference-frames/SIDES";
 import type { OptionalWorking } from "./prepareFixedSeatGripPosture-operations/OptionalWorking";
 import type { OptionalClavicle } from "./prepareFixedSeatGripPosture-operations/OptionalClavicle";
 import type { IClavicle } from "./prepareFixedSeatGripPosture-operations/IClavicle";
@@ -77,9 +77,9 @@ export function prepareFixedSeatGripPosture(
     ),
   );
   const axis: IAutoMovieVector3 = {
-    x: Math.cos(seated.yaw * RAD),
+    x: Math.cos(seated.yaw * RADIANS),
     y: 0,
-    z: -Math.sin(seated.yaw * RAD),
+    z: -Math.sin(seated.yaw * RADIANS),
   };
   const turning: (degrees: number) => IAutoMovieQuaternion =
     AutoMovieEngineQuaternion.prepareAxisAngle(axis);
@@ -158,8 +158,8 @@ export function prepareFixedSeatGripPosture(
   const station: number = Math.max(lower, Math.min(upper, preferred));
   return {
     shift: AutoMovieEngineVector3.scale(forward, station),
-    joints: (angle: number, ratio: number, points: Points): Joints => {
-      const joints: Joints = {};
+    joints: (angle: number, ratio: number, points: Points): FixedSeatJoints => {
+      const joints: FixedSeatJoints = {};
       for (const t of targets(angle, station * ratio, points)) {
         const arm: IClavicle = t.arm,
           f: number = arm.start[0],
@@ -188,10 +188,10 @@ export function prepareFixedSeatGripPosture(
         }
         joints[arm.bone] = [
           arm.flexionClinical(
-            (f + (t.best[0] - f) * high * ratio) / RAD,
+            (f + (t.best[0] - f) * high * ratio) / RADIANS,
           ) ?? 0,
           arm.abductionClinical(
-            (a + (t.best[1] - a) * high * ratio) / RAD,
+            (a + (t.best[1] - a) * high * ratio) / RADIANS,
           ) ?? 0,
           arm.entry[2],
         ];

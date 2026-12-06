@@ -1,20 +1,21 @@
 import { AutoMovieEngineRenderShadow } from "@automovie/engine";
 import type {
-  IAutoMovieCamera,
   IAutoMovieRenderSoftPropFrame,
   IAutoMovieScene,
   IAutoMovieSpace,
 } from "@automovie/interface";
 import * as THREE from "three";
 
-import { AutoMovieRenderMedium } from "../../scene/AutoMovieRenderMedium";
-import { AutoMovieRenderSceneEnvironment } from "../../scene/AutoMovieRenderSceneEnvironment";
-import { AutoMovieRenderSceneMotion } from "../../scene/AutoMovieRenderSceneMotion";
-import { AutoMovieRenderSceneShadow } from "../../scene/AutoMovieRenderSceneShadow";
+import { applySceneEnvironment } from "../environment-lighting/applySceneEnvironment";
+import { applySceneFog } from "../environment-lighting/applySceneFog";
+import { applyShadowParticipation } from "../environment-lighting/applyShadowParticipation";
+import { applySceneObjectTransform } from "../skeletal-pose/applySceneObjectTransform";
+import { applySceneMedium } from "../volumetric-lighting/applySceneMedium";
+import { buildCamera } from "./buildCamera";
+import { buildSceneSpace } from "./buildSceneSpace";
 import type { IAutoMovieRenderModelObject } from "../../scene/IAutoMovieRenderModelObject";
 import type { IAutoMovieRenderSceneObject } from "../../scene/IAutoMovieRenderSceneObject";
 import type { IAutoMovieRenderSceneSoftProps } from "../../scene/IAutoMovieRenderSceneSoftProps";
-import { AutoMovieRenderSceneSpace } from "../../scene/buildSpace";
 import { buildLight } from "../environment-lighting/buildLight";
 import { buildSceneSoftProps } from "../soft-surface/buildSceneSoftProps";
 import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";
@@ -94,7 +95,7 @@ export function buildScene(
     // loop appends in design order, which a host that prepends anything of its
     // own silently breaks.
     nodeGroup.name = node.id;
-    AutoMovieRenderSceneMotion.applyTransform(nodeGroup, node.transform);
+    applySceneObjectTransform(nodeGroup, node.transform);
     nodeGroup.add(built.object);
     // Static posing (node.pose) is done by the caller via `applyPose`, since it
     // needs the model's skeleton, which buildScene does not resolve here.
@@ -113,19 +114,19 @@ export function buildScene(
   }
 
   const space: IAutoMovieSpace | null = scene.space ?? null;
-  if (space !== null) root.add(AutoMovieRenderSceneSpace.buildObject(space));
+  if (space !== null) root.add(buildSceneSpace(space));
 
   // The atmosphere is a scene property, not an object: it takes no top-level
   // child, so the mask palette's child indices are untouched by declaring it.
-  AutoMovieRenderSceneEnvironment.applySceneFog(root, scene.fog);
-  AutoMovieRenderMedium.apply(root, scene.medium);
-  AutoMovieRenderSceneEnvironment.applySceneEnvironment(
+  applySceneFog(root, scene.fog);
+  applySceneMedium(root, scene.medium);
+  applySceneEnvironment(
     root,
     scene.environment,
     environmentTexture,
   );
 
-  AutoMovieRenderSceneShadow.applyParticipation(root);
+  applyShadowParticipation(root);
 
   const cameras: THREE.PerspectiveCamera[] = scene.cameras.map(buildCamera);
   if (softFrame === undefined) return { scene: root, cameras, lights };
@@ -136,15 +137,4 @@ export function buildScene(
     restoreRenderModeState([softProps.dispose], { error });
   }
   return { scene: root, cameras, lights, softProps };
-}
-
-function buildCamera(cam: IAutoMovieCamera): THREE.PerspectiveCamera {
-  const camera: THREE.PerspectiveCamera = new THREE.PerspectiveCamera(
-    cam.fovY,
-    1,
-    cam.near,
-    cam.far,
-  );
-  AutoMovieRenderSceneMotion.applyTransform(camera, cam.transform);
-  return camera;
 }

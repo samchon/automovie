@@ -1,6 +1,6 @@
 import * as THREE from "three";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { createFilmResponseStage } from "./createFilmResponseStage";
 import type { IFilmResponseStage } from "./IFilmResponseStage";
 
@@ -9,13 +9,13 @@ describe("createFilmResponseStage", (): void => {
     const stage: IFilmResponseStage = createFilmResponseStage();
     const blur: Record<string, THREE.IUniform> = stage.blur.uniforms;
     const final: Record<string, THREE.IUniform> = stage.final.uniforms;
-    assert.equal(blur.uStep!.value, stage.step);
-    assert.equal(blur.uWeights!.value, stage.weights);
-    assert.equal(final.uGlareWeights!.value, stage.glareWeights);
-    assert.equal(final.uResponse!.value, stage.response);
-    assert.equal(final.uSlope!.value, stage.slope);
-    assert.equal(final.uOffset!.value, stage.offset);
-    assert.equal(final.uPower!.value, stage.power);
+    assert.equal(blur.uStep?.value, stage.step);
+    assert.equal(blur.uWeights?.value, stage.weights);
+    assert.equal(final.uGlareWeights?.value, stage.glareWeights);
+    assert.equal(final.uResponse?.value, stage.response);
+    assert.equal(final.uSlope?.value, stage.slope);
+    assert.equal(final.uOffset?.value, stage.offset);
+    assert.equal(final.uPower?.value, stage.power);
   });
 
   test("starts at an identity grade, no glare, an opaque picture and 32 zero blur weights", (): void => {
@@ -24,7 +24,7 @@ describe("createFilmResponseStage", (): void => {
     assert.deepEqual(stage.weights, new Array<number>(32).fill(0));
     assert.deepEqual([stage.slope.toArray(), stage.offset.toArray(), stage.power.toArray()], [[1, 1, 1], [0, 0, 0], [1, 1, 1]]);
     assert.deepEqual(
-      [final.uGrade!.value, final.uGlareStrength!.value, final.uAlpha!.value, final.uSaturation!.value, final.toneMappingExposure!.value],
+      [final.uGrade?.value, final.uGlareStrength?.value, final.uAlpha?.value, final.uSaturation?.value, final.toneMappingExposure?.value],
       [0, 0, 0, 1, 1],
     );
     assert.equal(stage.targets, null);

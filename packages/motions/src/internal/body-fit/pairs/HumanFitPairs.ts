@@ -5,6 +5,7 @@ import type {
 
 import type { IHumanFitPairsCapsule } from "../../collider-distance/IHumanFitPairsCapsule";
 import type { IHumanFitPairsPair } from "./IHumanFitPairsPair";
+import { SIDES } from "../../reference-frames/SIDES";
 
 /**
  * The pairs a body's deep fold brings together.
@@ -15,7 +16,6 @@ export function HumanFitPairs(
   body: IAutoMovieMotionHumanBody,
 ): IHumanFitPairsPair[] {
   const m: IAutoMovieMotionHumanBody["measure"] = body.measure;
-  const sides: readonly ["left", "right"] = ["left", "right"];
   function capsule(
     bone: AutoMovieHumanoidBone,
     end: AutoMovieHumanoidBone,
@@ -24,8 +24,8 @@ export function HumanFitPairs(
     return { bone, end, radius };
   }
   const out: IHumanFitPairsPair[] = [];
-  for (const s of sides)
-    for (const o of sides) {
+  for (const s of SIDES)
+    for (const o of SIDES) {
       const thigh: IHumanFitPairsCapsule = capsule(
         `${o}UpperLeg`,
         `${o}LowerLeg`,
@@ -48,7 +48,7 @@ export function HumanFitPairs(
 
   // The chest is read as a capsule from its joint to the neck's, as deep as
   // half the chest's depth, against each thigh.
-  for (const o of sides)
+  for (const o of SIDES)
     out.push({
       a: capsule("chest", "neck", m.chestDepth / 2),
       b: capsule(`${o}UpperLeg`, `${o}LowerLeg`, m.thighRadius),

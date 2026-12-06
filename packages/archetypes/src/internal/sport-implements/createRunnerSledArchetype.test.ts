@@ -1,5 +1,5 @@
-import { archetypeExtent } from "../../../../../test/src/support/archetypes/archetypeExtent";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { archetypeExtent } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeExtent";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { createRunnerSledArchetype } from "./createRunnerSledArchetype";
 
 const INCH: number = 0.0254;
@@ -9,7 +9,7 @@ const MODELS = {
   flexibleFlyer48: { length: 48, mass: 12 },
   flexibleFlyer54: { length: 54, mass: 13 },
   flexibleFlyer60: { length: 60, mass: 14 },
-} as const;
+};
 const WIDTH: number = 20.5 * INCH;
 const HEIGHT: number = 6.5 * INCH;
 

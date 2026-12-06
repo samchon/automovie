@@ -36,8 +36,8 @@ import { motionActionContext } from "../../../../test/src/features/internal/moti
 import { preparedMotion } from "../../../../test/src/features/internal/prepared/preparedMotion";
 import { qclose } from "../../../../test/src/features/internal/qclose";
 import { vclose } from "../../../../test/src/features/internal/vclose";
+import { ZERO as ORIGIN } from "../internal/reference-frames/ZERO";
 
-const ORIGIN: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
 
 /**

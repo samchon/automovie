@@ -7,9 +7,9 @@ import type {
 } from "@automovie/interface";
 
 import { deriveArchetypeSeed } from "../seeded-parameters/deriveArchetypeSeed";
-import { AutoMovieArchetypeDrawerUnit } from "../../furniture/AutoMovieArchetypeDrawerUnit";
-import { AutoMovieArchetypeHingedCabinet } from "../../furniture/AutoMovieArchetypeHingedCabinet";
-import { AutoMovieArchetypePlatformBed } from "../../furniture/AutoMovieArchetypePlatformBed";
+import { createPlatformBedArchetype } from "../bed-geometry/createPlatformBedArchetype";
+import { createDrawerUnitArchetype } from "../storage-mechanisms/createDrawerUnitArchetype";
+import { createHingedCabinetArchetype } from "../storage-mechanisms/createHingedCabinetArchetype";
 import type { AutoMovieArchetypeEnvironmentFurnishing } from "../../environments/AutoMovieArchetypeEnvironmentFurnishing";
 import { ROOM_CLEARANCES } from "./ROOM_CLEARANCES";
 import { furnishRoom } from "./furnishRoom";
@@ -30,10 +30,11 @@ import { measureFurnishRoom } from "./measureFurnishRoom";
  * bed's side clearance, and one shallower than the bed plus the wardrobe and
  * its clear floor is refused naming the wardrobe. The figures are a coarse
  * layout rule, not an accessibility or code compliance claim.
- * Parameter params: The room layout, the bed size and the wardrobe-to-chest gap.
- * Returns: The placed-room module.
- * When a piece or clearance leaves the room or overlaps another piece,
- * clearance or `keepClear` area, naming the role and clearance.
+ *
+ * @param params The room layout, the bed size and the wardrobe-to-chest gap.
+ * @returns The placed-room module.
+ * @throws {Error} When a piece or clearance leaves the room or overlaps another
+ *   piece, clearance or `keepClear` area, naming the role and clearance.
  */
 export function createBedroomKit(
   params: AutoMovieArchetypeEnvironmentFurnishing.IBedroomKitParams,
@@ -51,15 +52,15 @@ export function createBedroomKit(
       throw new Error(
         `${context.id} chestGap needs a nonnegative distance: ${chestGap}`,
       );
-    const bed: IAutoMovieModel = AutoMovieArchetypePlatformBed.create(
+    const bed: IAutoMovieModel = createPlatformBedArchetype(
       { kind: params.bed ?? "double" },
       draw("bed"),
     );
-    const wardrobe: IAutoMovieModel = AutoMovieArchetypeHingedCabinet.create(
+    const wardrobe: IAutoMovieModel = createHingedCabinetArchetype(
       { kind: "wardrobe" },
       draw("wardrobe"),
     );
-    const chest: IAutoMovieModel = AutoMovieArchetypeDrawerUnit.create(
+    const chest: IAutoMovieModel = createDrawerUnitArchetype(
       { kind: "chest" },
       draw("chest"),
     );

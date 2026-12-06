@@ -16,7 +16,7 @@ import { prepareHumanShapeBlend } from "../pose-shape-blend/prepareHumanShapeBle
 export function preparePrehensionShape(
   shapes: Readonly<
     Record<
-      ShapesEntryItem,
+      "entry" | "open" | "closed",
       Partial<
         Record<AutoMovieHumanoidBone, readonly [number, number, number]>
       >
@@ -48,8 +48,3 @@ export function preparePrehensionShape(
     return blend(w);
   };
 }
-
-/**
- * The alternatives of `ShapesEntryItem`'s site.
- */
-type ShapesEntryItem = "entry" | "open" | "closed";

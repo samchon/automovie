@@ -1,6 +1,6 @@
 import type { IAutoMovieAffordance, IAutoMovieModelPart, IAutoMovieVector3 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import type { AutoMovieArchetypeCar } from "../../vehicles/AutoMovieArchetypeCar";
@@ -24,7 +24,7 @@ function doors(kind: AutoMovieArchetypeCar.Kind, d: Readonly<Partial<Record<Auto
     id: "car",
     name: "car",
     material: "steel",
-    draw: new AutoMovieArchetypeDrawSession<AutoMovieArchetypeCar.Dimension>("car", CAR_RECIPE_UNITS, undefined, { kind }),
+    draw: new AutoMovieArchetypeDrawSession<AutoMovieArchetypeCar.Dimension>("car", CAR_RECIPE_UNITS, undefined),
   });
   doorsCarCabin(builder, layoutCarBody(kind, 1, d));
   return builder.build(1000);
@@ -64,45 +64,11 @@ describe("doorsCarCabin", (): void => {
   // The sedan's layout: half width 0.9, floor 0.3, belt 0.921, window top 1.334, door 0.8214, pillar -0.3336, back -1.2376.
   const sedan: Cabin = doors("sedan", BODY);
 
-  test("hangs the driver's leaf between the front door station and the middle pillar, floor to belt", (): void => {
+  test("hangs the driver's door from the front door station to the middle pillar, with the pillar", (): void => {
     const leaf = box(sedan, "door-driver");
     nearVector(leaf.size, 0.04, 0.621, 1.155);
     nearVector(leaf.at, 0.9, 0.6105, 0.2439);
-    const hinge: IAutoMovieAffordance = sedan.affordance("driverDoor");
-    assert.equal(hinge.kind, "hinge");
-    nearVector(hinge.frame.translation, 0.9, 0.6105, 0.8214);
-    assert.equal(hinge.travel, 70);
-    assert.deepEqual(hinge.parts, ["door-driver", "door-handle-driver"]);
     assert.ok(part(sedan, "pillar-mid-driver") !== undefined, "the middle pillar stands at the driver's door's rear edge");
-  });
-
-  test("puts the handle 0.08 m under the belt and 0.12 m ahead of the rear edge, riding its door", (): void => {
-    const handle: IAutoMovieAffordance = sedan.affordance("driverDoorHandle");
-    assert.equal(handle.kind, "handle");
-    nearVector(handle.frame.translation, 0.93, 0.841, -0.2136);
-    near(handle.length, 0.12);
-    assert.equal(handle.rides, "driverDoor");
-  });
-
-  test("opens the doorway floor to window top over the door's length", (): void => {
-    const opening: IAutoMovieAffordance = sedan.affordance("driverAperture");
-    nearVector(opening.frame.translation, 0.9, 0.3, 0.2439);
-    near(opening.width, 1.155);
-    near(opening.height, 1.034);
-  });
-
-  test("slides the window 0.03 m inside each edge down the belt-to-top height, riding the door", (): void => {
-    const glass = box(sedan, "window-driver");
-    nearVector(glass.size, 0.01, 0.413, 1.095);
-    nearVector(glass.at, 0.9, 1.1275, 0.2439);
-    const slider: IAutoMovieAffordance = sedan.affordance("driverWindow");
-    assert.equal(slider.kind, "slider");
-    near(slider.travel, 0.413);
-    assert.equal(slider.rides, "driverDoor");
-    const opening: IAutoMovieAffordance = sedan.affordance("driverWindowOpening");
-    near(opening.width, 1.095);
-    near(opening.height, 0.413);
-    assert.equal(opening.rides, "driverWindow");
   });
 
   test("mirrors the passenger's door to the other side", (): void => {

@@ -8,7 +8,7 @@ import {
 } from "@automovie/interface";
 import { AutoMovieEngineEntity } from "../../../entity/AutoMovieEngineEntity";
 import { AutoMovieEngineResolve } from "../../../resolve/AutoMovieEngineResolve";
-import { AutoMovieEngineMotionSampling } from "../../../motion/AutoMovieEngineMotionSampling";
+import { prepareWindowSampleTimes } from "../motion-sampling/prepareWindowSampleTimes";
 import type { ITransformKeys } from "./ITransformKeys";
 import { appendEntityFrame } from "./appendEntityFrame";
 import { ascending } from "./ascending";
@@ -130,7 +130,7 @@ export function entityPlanToClip<Link extends string>(
   const filmTimes: number[] = (
     sampleRate === null
       ? [start, end]
-      : AutoMovieEngineMotionSampling.prepareWindowSampleTimes(
+      : prepareWindowSampleTimes(
           start,
           end,
           sampleRate,

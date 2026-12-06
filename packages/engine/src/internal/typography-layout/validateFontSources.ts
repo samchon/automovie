@@ -1,6 +1,6 @@
 import type { IAutoMovieAssetProvenance, IAutoMovieAssetUse, IAutoMovieFontSource, IAutoMovieViolationAppendSink } from "@automovie/interface";
 import type { AutoMovieEngineTypography } from "../../typography/AutoMovieEngineTypography";
-import { AutoMovieEngineSha256DigestPattern } from "../../validation/AutoMovieEngineSha256DigestPattern";
+import { SHA256_DIGEST_PATTERN } from "../model-validation/SHA256_DIGEST_PATTERN";
 import { BASE64 } from "./BASE64";
 
 export function validateFontSources(
@@ -40,7 +40,7 @@ export function validateFontSources(
           "embedded font data must be nonempty padded standard base64 without a data: prefix",
           source.data.slice(0, 32),
         );
-      if (!AutoMovieEngineSha256DigestPattern.test(source.digest))
+      if (!SHA256_DIGEST_PATTERN.test(source.digest))
         collector.push(
           "type",
           `${at}.digest`,

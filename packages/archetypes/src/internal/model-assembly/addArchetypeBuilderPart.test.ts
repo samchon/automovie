@@ -1,6 +1,6 @@
 import type { IAutoMovieGeometry, IAutoMovieVector3 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { addArchetypeBuilderPart } from "./addArchetypeBuilderPart";
 import { createArchetypeBuilderParts } from "./createArchetypeBuilderParts";
 import type { IArchetypeBuilderParts } from "./IArchetypeBuilderParts";
@@ -54,7 +54,7 @@ describe("addArchetypeBuilderPart", (): void => {
       ["c", "#abcdef", 0, "flat-abcdef-clear"],
       ["d", "#abcdef", 0.25, "flat-abcdef-alpha0.25"],
       ["e", undefined, undefined, "flat-9a9a9a"],
-    ] as const) {
+    ] satisfies [string, string | undefined, number | undefined, string][]) {
       addArchetypeBuilderPart(parts, id, BOX, ORIGIN, undefined, { color, opacity });
       assert.equal(parts.parts.at(-1)!.material, material, id);
     }
@@ -78,7 +78,7 @@ describe("addArchetypeBuilderPart", (): void => {
       [color.r, 0xff],
       [color.g, 0x80],
       [color.b, 0x00],
-    ] as const)
+    ] satisfies [number, number][])
       assert.ok(Math.abs(actual - linear(byte)) <= 1e-12, `${actual} vs ${linear(byte)}`);
   });
 

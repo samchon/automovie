@@ -3,7 +3,11 @@ import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeRamp } from "../../architecture/AutoMovieArchetypeRamp";
+import type { AutoMovieArchetypeRamp } from "../../architecture/AutoMovieArchetypeRamp";
+import { RAMP_BANDS } from "./RAMP_BANDS";
+import { RAMP_LANDING } from "./RAMP_LANDING";
+import { RAMP_UNITS } from "./RAMP_UNITS";
+import type { IRampSectionVector } from "./IRampSectionVector";
 
 /** Creates a straight ramp that rises along `+Z` from nominal floor level. */
 export function createRampArchetype(
@@ -16,13 +20,12 @@ export function createRampArchetype(
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeRamp.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeRamp.Dimension>(
       "ramp",
-      AutoMovieArchetypeRamp.UNITS,
+      RAMP_UNITS,
       seed,
       params,
     );
-  const d: Record<AutoMovieArchetypeRamp.Dimension, number> = draw.dimensions(
-    AutoMovieArchetypeRamp.BANDS,
-  );
+  const d: Record<AutoMovieArchetypeRamp.Dimension, number> =
+    draw.dimensions(RAMP_BANDS);
   const run: number = d.rise / d.slope;
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeRamp.Affordance,
@@ -37,11 +40,11 @@ export function createRampArchetype(
 
   // The incline: a thin slab whose upper face lies in the slope, which runs from the floor at z = 0 to the rise at z = run.
   const length: number = Math.hypot(run, d.rise);
-  const normal: ICreateNormal = {
+  const normal: IRampSectionVector = {
     y: run / length,
     z: -d.rise / length,
   };
-  const middle: ICreateMiddle = { y: d.rise / 2, z: run / 2 };
+  const middle: IRampSectionVector ={ y: d.rise / 2, z: run / 2 };
 
   // The slab's thickness is picture only. A slab of any thickness laid from the very foot would dip under the floor, so it starts where its lower edge meets the floor, a millimetre clear: the toe it leaves out is lower than the slab is thick.
   const slab: number = 0.01;
@@ -77,12 +80,12 @@ export function createRampArchetype(
     AutoMovieEngineVector3.create(
       d.width,
       d.rise,
-      AutoMovieArchetypeRamp.LANDING,
+      RAMP_LANDING,
     ),
     AutoMovieEngineVector3.create(
       0,
       d.rise / 2,
-      run + AutoMovieArchetypeRamp.LANDING / 2,
+      run + RAMP_LANDING / 2,
     ),
     { color: "#b9b4a8" },
   );
@@ -116,22 +119,12 @@ export function createRampArchetype(
       AutoMovieEngineVector3.create(
         0,
         d.rise,
-        run + AutoMovieArchetypeRamp.LANDING / 2,
+        run + RAMP_LANDING / 2,
       ),
     ),
     extent: null,
     width: d.width,
-    depth: AutoMovieArchetypeRamp.LANDING,
+    depth: RAMP_LANDING,
   });
   return builder.build(d.mass);
-}
-
-interface ICreateNormal {
-  y: number;
-  z: number;
-}
-
-interface ICreateMiddle {
-  y: number;
-  z: number;
 }

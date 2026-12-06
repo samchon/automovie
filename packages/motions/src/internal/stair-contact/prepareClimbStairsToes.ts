@@ -1,20 +1,15 @@
 import { AutoMovieEngineRomTolerance } from "@automovie/engine";
-import type {
-  AutoMovieHumanSide,
-  IAutoMovieVector3,
-} from "@automovie/interface";
-
+import type { AutoMovieHumanSide } from "@automovie/interface";
 import {
   prepareHumanSampledTracks,
 } from "../posture-curves/sampling/prepareHumanSampledTracks";
 import {
   HUMAN_ARM_TRAJECTORY_STEP,
 } from "../arm-trajectory/HUMAN_ARM_TRAJECTORY_STEP";
-import { walkLegDorsal } from "../locomotion/walkLegDorsal";
-import type { IClimbStairsFeetFoot } from "./IClimbStairsFeetFoot";
-import type { IClimbStairsRockerFoot } from "./IClimbStairsRockerFoot";
-import type { IClimbStairsToesFrame } from "./IClimbStairsToesFrame";
 import type { IClimbStairsToesScope } from "./IClimbStairsToesScope";
+import type { IToeSample } from "./prepare-climb-stairs-toes/IToeSample";
+import type { RockedFlexion } from "./prepare-climb-stairs-toes/RockedFlexion";
+import { prepareFlexion } from "./prepare-climb-stairs-toes/prepareFlexion";
 
 /**
  * A stair climb's toe extension at each second: as the other foot takes the
@@ -41,7 +36,7 @@ export function prepareClimbStairsToes(
   }: IClimbStairsToesScope = scope;
   const left: RockedFlexion = prepareFlexion(rockers.left);
   const right: RockedFlexion = prepareFlexion(rockers.right);
-  const flexion = { left, right };
+  const flexion: Record<AutoMovieHumanSide, RockedFlexion> = { left, right };
   const [ofLeft, ofRight] = prepareHumanSampledTracks<IToeSample>(
     (["left", "right"] as const).map((side) => ({
       start: 0,
@@ -61,25 +56,4 @@ export function prepareClimbStairsToes(
     (t) => ({ frame: frameAt(t), load: rightLoad(t) }),
   );
   return { left: ofLeft!, right: ofRight! };
-}
-
-interface IToeSample {
-  frame: IClimbStairsToesFrame;
-  load: number;
-}
-
-/**
- * The toe extension a foot's rocker takes under its share of the weight.
- */
-type RockedFlexion = (
-  foot: IClimbStairsFeetFoot,
-  hip: IAutoMovieVector3,
-  load: number,
-) => number;
-
-function prepareFlexion(rocker: IClimbStairsRockerFoot): RockedFlexion {
-  return (foot, hip, load): number =>
-    (foot.print === undefined
-      ? rocker.swinging(foot.placement)
-      : rocker.prints[foot.print]!)(hip, walkLegDorsal(load)).flexion;
 }

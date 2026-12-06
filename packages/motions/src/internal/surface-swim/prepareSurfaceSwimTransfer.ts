@@ -21,6 +21,9 @@ import {
   prepareMixHumanPostureShapeFrom,
 } from "../pose-shape-blend/prepareMixHumanPostureShapeFrom";
 import { turnHumanPosture } from "../body-kinematics/turnHumanPosture";
+import type { ISurfaceSwimTransfer } from "./surface-swim-transfer/ISurfaceSwimTransfer";
+import { SURFACE_SWIM_CHANGE } from "./surface-swim-transfer/SURFACE_SWIM_CHANGE";
+import { SURFACE_SWIM_PITCH } from "./surface-swim-transfer/SURFACE_SWIM_PITCH";
 
 /**
  * Settle a change of stroke in the water around the displayed hips.
@@ -28,7 +31,7 @@ import { turnHumanPosture } from "../body-kinematics/turnHumanPosture";
 export function prepareSurfaceSwimTransfer(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSwim.IParams>,
   tempo: number,
-): IPrepareSurfaceSwimTransferResult {
+): ISurfaceSwimTransfer {
   const { body, entry: state, params } = context;
   const previous = state.from;
   const priorSwim: boolean = previous?.family === "swim";
@@ -58,7 +61,7 @@ export function prepareSurfaceSwimTransfer(
         );
   // At a horizontal pitch, axial roll changes the displayed Euler yaw.
   // Recover the stroke heading from the swimmer's longitudinal axis.
-  const pitch = mode === undefined ? 0 : PITCH[mode];
+  const pitch = mode === undefined ? 0 : SURFACE_SWIM_PITCH[mode];
   const axis: IAutoMovieVector3 | undefined =
     displayed !== null && Math.abs(pitch) === 90
       ? AutoMovieEngineQuaternion.rotateVector(displayed.rotation, {
@@ -95,7 +98,7 @@ export function prepareSurfaceSwimTransfer(
   const mouth: ReturnType<typeof prepareHumanTrunkRegion> =
     prepareHumanTrunkRegion({ body, region: "mouth" });
   const level: number = mouth(start).point.y;
-  const reversing: boolean = PITCH[mode] * PITCH[params.kind] < 0;
+  const reversing: boolean = SURFACE_SWIM_PITCH[mode] * SURFACE_SWIM_PITCH[params.kind] < 0;
   const turn = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
   // Opposite horizontal headings turn on the surface and roll into the next stroke.
   const along: IAutoMovieQuaternion = reversing
@@ -105,7 +108,7 @@ export function prepareSurfaceSwimTransfer(
   return {
     entry,
     connect(plan) {
-      const settle: number = CHANGE * Math.min(plan.end, tempo);
+      const settle: number = SURFACE_SWIM_CHANGE * Math.min(plan.end, tempo);
       const progress: (t: number) => number =
         AutoMovieMotionHumanPhases.prepareProgress({ from: 0, to: settle });
       function prepareTransfer(
@@ -186,33 +189,4 @@ export function prepareSurfaceSwimTransfer(
       return wrap(plan);
     },
   };
-}
-
-/**
- * The time for a swimmer to change their surface posture, seconds.
- */
-const CHANGE: number = 0.65;
-
-/**
- * The angle of a stroke's long axis from the upright root, degrees.
- */
-const PITCH: Readonly<
-  Record<IAutoMovieMotionHumanSwim.Kind | "distress", number>
-> = {
-  treadWater: 0,
-  frontCrawl: 90,
-  breaststroke: 90,
-  butterfly: 90,
-  backstroke: -90,
-  float: -90,
-  dogPaddle: 67,
-  falter: 52,
-  distress: 0,
-};
-
-interface IPrepareSurfaceSwimTransferResult {
-  entry: IAutoMovieMotionHumanPosture;
-  connect(
-    plan: IAutoMovieMotionHumanActionPlan,
-  ): IAutoMovieMotionHumanActionPlan;
 }

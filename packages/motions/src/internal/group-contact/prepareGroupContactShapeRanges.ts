@@ -5,7 +5,16 @@ import type { IHumanGroupShape } from "./IHumanGroupShape";
 import type { IHumanGroupShapeRange } from "./IHumanGroupShapeRange";
 import { finiteHumanGroupBounds } from "./finiteHumanGroupBounds";
 
-/** Keep adjacent shapes together so a bound cannot reorder material witnesses. */
+/**
+ * Keep adjacent shapes together so a bound cannot reorder material witnesses.
+ *
+ * Each range carries the union of its shapes' boxes (box2d 4f5245d,
+ * include/box2d/math_functions.h, `b2AABB_Union`, in three axes). A margin
+ * read skips a range whose union lies farther than the margin already found,
+ * the volume culling of bullet3 d3afe76,
+ * src/BulletCollision/BroadphaseCollision/btDbvt.h, `btDbvt::collideTV`, kept
+ * one level deep and in declaration order.
+ */
 export function prepareGroupContactShapeRanges(
   shapes: readonly Pick<IHumanGroupShape, "bounds">[],
 ): readonly IHumanGroupShapeRange[] {

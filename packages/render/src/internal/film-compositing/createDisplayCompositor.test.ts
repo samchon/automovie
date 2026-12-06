@@ -1,6 +1,6 @@
 import * as THREE from "three";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { createDisplayCompositor } from "./createDisplayCompositor";
 import type { IDisplayCompositor } from "./IDisplayCompositor";
 
@@ -12,8 +12,8 @@ describe("createDisplayCompositor", (): void => {
       assert.deepEqual([copy.image.width, copy.image.height], [8, 4]);
     assert.notEqual(compositor.sources[0], compositor.sources[1]);
     const uniforms: Record<string, THREE.IUniform> = compositor.material.uniforms;
-    assert.equal(uniforms.outgoing!.value, compositor.sources[0]);
-    assert.equal(uniforms.incoming!.value, compositor.sources[1]);
+    assert.equal(uniforms.outgoing?.value, compositor.sources[0]);
+    assert.equal(uniforms.incoming?.value, compositor.sources[1]);
     assert.equal(compositor.material.toneMapped, false);
     assert.equal(compositor.material.blending, THREE.NoBlending);
     const [quad] = compositor.scene.children;

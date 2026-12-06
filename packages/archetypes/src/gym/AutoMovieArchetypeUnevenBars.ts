@@ -1,9 +1,9 @@
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 
-import { UNEVEN_BARS_NORMS_SOURCE } from "../internal/suspended-apparatus/UNEVEN_BARS_NORMS_SOURCE";
+import { UNEVEN_BARS_BANDS } from "../internal/suspended-apparatus/UNEVEN_BARS_BANDS";
+import { UNEVEN_BARS_UNITS } from "../internal/suspended-apparatus/UNEVEN_BARS_UNITS";
 import { createUnevenBarsArchetype } from "../internal/suspended-apparatus/createUnevenBarsArchetype";
 
 /** Constructs the uneven bars archetype from its recipe. */
@@ -66,48 +66,9 @@ export namespace AutoMovieArchetypeUnevenBars {
   /** Metres for geometry and kilograms for model mass. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    length: "m",
-    diameter: "m",
-    lowHeight: "m",
-    highHeight: "m",
-    diagonal: "m",
-    mass: "kg",
-  };
+  > = UNEVEN_BARS_UNITS;
 
   /** The standard-height competition setup and a provisional model mass. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> = {
-    length: AutoMovieArchetypeBand.metres(
-      2.39,
-      2.41,
-      UNEVEN_BARS_NORMS_SOURCE,
-    ),
-    diameter: AutoMovieArchetypeBand.metres(
-      0.0392,
-      0.0404,
-      UNEVEN_BARS_NORMS_SOURCE,
-    ),
-    lowHeight: AutoMovieArchetypeBand.metres(
-      1.74,
-      1.76,
-      UNEVEN_BARS_NORMS_SOURCE,
-    ),
-    highHeight: AutoMovieArchetypeBand.metres(
-      2.54,
-      2.56,
-      UNEVEN_BARS_NORMS_SOURCE,
-    ),
-    diagonal: AutoMovieArchetypeBand.metres(
-      1.3,
-      1.81,
-      UNEVEN_BARS_NORMS_SOURCE,
-    ),
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      100,
-      120,
-      "Provisional model mass. SPIETH Munich lists a 121 kg shipping weight (https://www.spieth-gymnastics.com/uneven-bars-munich/1383220).",
-      true,
-    ),
-  };
+  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> =
+    UNEVEN_BARS_BANDS;
 }

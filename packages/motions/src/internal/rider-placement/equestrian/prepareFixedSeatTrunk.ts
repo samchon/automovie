@@ -19,8 +19,20 @@ import type {
 
 import { HUMAN_BONES_SHOULDERS } from "../../body-kinematics/HUMAN_BONES_SHOULDERS";
 import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
-import { prepareFixedSeatHarmonicBest } from "./fixedSeatHarmonic";
+import { prepareFixedSeatHarmonicBest } from "./prepareFixedSeatHarmonicBest";
 import { prepareFixedSeatHarmonic } from "./prepareFixedSeatHarmonic";
+import { RADIANS } from "../../angle-units/RADIANS";
+import { ZERO_TUPLE } from "../../reference-frames/ZERO_TUPLE";
+import type { FixedSeatAngles } from "./FixedSeatAngles";
+import type { FixedSeatJoints } from "./FixedSeatJoints";
+import type { FixedSeatPair } from "./FixedSeatPair";
+import { AXES } from "./prepareFixedSeatTrunk-operations/AXES";
+import type { Axis } from "./prepareFixedSeatTrunk-operations/Axis";
+import type { ICandidate } from "./prepareFixedSeatTrunk-operations/ICandidate";
+import type { IVariable } from "./prepareFixedSeatTrunk-operations/IVariable";
+import { TRUNK_BONES } from "./prepareFixedSeatTrunk-operations/TRUNK_BONES";
+import { maximum } from "./prepareFixedSeatTrunk-operations/maximum";
+import { prepareTurn } from "./prepareFixedSeatTrunk-operations/prepareTurn";
 
 /**
  * Prepare the asymmetric upper-body articulation for two fixed working sites.
@@ -35,11 +47,11 @@ export function prepareFixedSeatTrunk(
   body: IAutoMovieMotionHumanBody,
 ): (
   posture: IAutoMovieMotionHumanPosture,
-) => (sites: Points) => readonly Joints[] {
+) => (sites: Readonly<Record<AutoMovieHumanSide, IAutoMovieVector3>>) => readonly FixedSeatJoints[] {
   const variables: IVariable[] = [];
   const twists: IVariable[] = [];
-  for (const bone of TRUNK) {
-    const limit: OptionalLimit =
+  for (const bone of TRUNK_BONES) {
+    const limit: IAutoMovieJointConstraint | undefined =
       body.bones[AutoMovieEngineBoneIndex[bone]]?.constraint ??
       AutoMovieEngineDefaultHumanoidRom[bone];
     if (
@@ -47,21 +59,21 @@ export function prepareFixedSeatTrunk(
       limit.swingTwist ||
       (limit.swingDeg !== undefined && limit.swingDeg !== null)
     )
-      return (): (() => readonly Joints[]) => (): readonly Joints[] => [];
+      return (): (() => readonly FixedSeatJoints[]) => (): readonly FixedSeatJoints[] => [];
     for (let index: number = 0; index < AXES.length; ++index) {
       const axis: Axis = AXES[index]!;
-      const range: OptionalRange = limit[axis];
+      const range: IAutoMovieAngleRange | null | undefined = limit[axis];
       if (!range || range.max - range.min <= AutoMovieEngineRomTolerance)
         continue;
       if (range.max - range.min >= 360)
-        return (): (() => readonly Joints[]) => (): readonly Joints[] => [];
-      const half: number = ((range.max - range.min) * RAD) / 2;
+        return (): (() => readonly FixedSeatJoints[]) => (): readonly FixedSeatJoints[] => [];
+      const half: number = ((range.max - range.min) * RADIANS) / 2;
       const variable: IVariable = {
         bone,
         range,
         middle: (range.min + range.max) / 2,
         turn: prepareTurn(bone, index),
-        read: (joints: Joints): number => (joints[bone] ?? ZERO)[index]!,
+        read: (joints: FixedSeatJoints): number => (joints[bone] ?? ZERO_TUPLE)[index]!,
         harmonic: prepareFixedSeatHarmonic(half),
         best: prepareFixedSeatHarmonicBest(half),
       };
@@ -71,7 +83,7 @@ export function prepareFixedSeatTrunk(
     }
   }
   if (!variables.length)
-    return (): (() => readonly Joints[]) => (): readonly Joints[] => [];
+    return (): (() => readonly FixedSeatJoints[]) => (): readonly FixedSeatJoints[] => [];
   // Shoulder origins read only their direct ancestors. Finger, wrist and leg
   // records never enter this planning workspace; all remain on the raw action.
   const ancestors: AutoMovieHumanoidBone[] = [];
@@ -89,10 +101,10 @@ export function prepareFixedSeatTrunk(
     prepareResolveHumanPosture(body);
   return (
     posture: IAutoMovieMotionHumanPosture,
-  ): ((sites: Points) => readonly Joints[]) => {
-    const entry: Joints = {};
+  ): ((sites: Readonly<Record<AutoMovieHumanSide, IAutoMovieVector3>>) => readonly FixedSeatJoints[]) => {
+    const entry: FixedSeatJoints = {};
     for (const ancestor of ancestors) {
-      const row: Angles | undefined = posture.joints[ancestor];
+      const row: FixedSeatAngles | undefined = posture.joints[ancestor];
       if (row !== undefined) entry[ancestor] = row;
     }
     const root: IAutoMoviePose = resolve({
@@ -100,8 +112,8 @@ export function prepareFixedSeatTrunk(
       limbs: {},
       joints: {},
     }).pose;
-    return (sites: Points): readonly Joints[] => {
-      function squared(joints: Joints): Pair {
+    return (sites: Readonly<Record<AutoMovieHumanSide, IAutoMovieVector3>>): readonly FixedSeatJoints[] => {
+      function squared(joints: FixedSeatJoints): FixedSeatPair {
         const bones: IAutoMovieResolvedBones = read(joints)(root);
         const left: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
           bones[AutoMovieEngineBoneIndex.leftUpperArm]!.worldPosition,
@@ -118,7 +130,7 @@ export function prepareFixedSeatTrunk(
       }
       const candidates: ICandidate[] = [];
       for (const initial of ["min", "entry", "max"] as const) {
-        const joints: Joints = { ...entry };
+        const joints: FixedSeatJoints = { ...entry };
         if (initial !== "entry")
           for (const variable of twists)
             variable.turn(joints, variable.range[initial]);
@@ -130,19 +142,19 @@ export function prepareFixedSeatTrunk(
             const { min, max }: IAutoMovieAngleRange = variable.range;
             const before: number = variable.read(joints);
             variable.turn(joints, min);
-            const low: Pair = squared(joints);
+            const low: FixedSeatPair = squared(joints);
             variable.turn(joints, variable.middle);
-            const centre: Pair = squared(joints);
+            const centre: FixedSeatPair = squared(joints);
             variable.turn(joints, max);
-            const high: Pair = squared(joints);
+            const high: FixedSeatPair = squared(joints);
             const angle: number =
               variable.middle +
               variable.best(
                 variable.harmonic(low[0], centre[0], high[0]),
                 variable.harmonic(low[1], centre[1], high[1]),
-                (before - variable.middle) * RAD,
+                (before - variable.middle) * RADIANS,
               ) /
-                RAD;
+                RADIANS;
             moved = Math.max(moved, Math.abs(angle - before));
             variable.turn(joints, angle);
           }
@@ -153,70 +165,7 @@ export function prepareFixedSeatTrunk(
       }
       return candidates
         .sort((a: ICandidate, b: ICandidate): number => a.squared - b.squared)
-        .map((candidate: ICandidate): Joints => candidate.joints);
+        .map((candidate: ICandidate): FixedSeatJoints => candidate.joints);
     };
-  };
-}
-type Joints = IAutoMovieMotionHumanPosture["joints"];
-type Angles = readonly [number, number, number];
-type Pair = readonly [number, number];
-type Points = Readonly<Record<AutoMovieHumanSide, IAutoMovieVector3>>;
-type OptionalRange = IAutoMovieAngleRange | null | undefined;
-type OptionalLimit = IAutoMovieJointConstraint | undefined;
-/**
- * A stationary upper body and the distance used to rank it for actual
- * admission.
- */
-interface ICandidate {
-  joints: Joints;
-  squared: number;
-}
-type Axis = "flexion" | "abduction" | "twist";
-
-type Trunk = "spine" | "chest" | "leftShoulder" | "rightShoulder";
-
-/**
- * One clinical axis of an ancestor of either requested shoulder: its range,
- * the middle of its range, the writer and reader of its coordinate, and the
- * harmonic readers of its half width.
- */
-interface IVariable {
-  bone: Trunk;
-  range: IAutoMovieAngleRange;
-  middle: number;
-  turn: (joints: Joints, degrees: number) => void;
-  read: (joints: Joints) => number;
-  harmonic: ReturnType<typeof prepareFixedSeatHarmonic>;
-  best: ReturnType<typeof prepareFixedSeatHarmonicBest>;
-}
-const RAD: number = Math.PI / 180;
-const ZERO: Angles = [0, 0, 0];
-const TRUNK: readonly Trunk[] = [
-  "spine",
-  "chest",
-  "leftShoulder",
-  "rightShoulder",
-];
-
-const AXES: readonly Axis[] = ["flexion", "abduction", "twist"];
-
-/**
- * The greater of the two shoulder-to-site distances squared.
- */
-function maximum(reading: Pair): number {
-  return Math.max(reading[0], reading[1]);
-}
-
-/**
- * Prepare the setting of one coordinate without changing the caller's tuple.
- */
-function prepareTurn(
-  bone: Trunk,
-  index: number,
-): (joints: Joints, degrees: number) => void {
-  return (joints: Joints, degrees: number): void => {
-    const row: [number, number, number] = [...(joints[bone] ?? ZERO)];
-    row[index] = degrees;
-    joints[bone] = row;
   };
 }

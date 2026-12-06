@@ -1,13 +1,11 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type {
-  AutoMovieHumanoidBone,
-  IAutoMovieHumanDigitGoal,
-  IAutoMovieHumanLimbGoal,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { AutoMovieHumanLimb, AutoMovieHumanoidBone, IAutoMovieHumanDigitGoal, IAutoMovieHumanLimbGoal } from "@automovie/interface";
 
 import { HUMAN_POSTURE_DIGITS } from "../hand-kinematics/HUMAN_POSTURE_DIGITS";
+import type { PrepareMixHumanPostureShapeFromShape as Shape } from "./PrepareMixHumanPostureShapeFromShape";
+import { PREPARE_MIX_HUMAN_POSTURE_SHAPE_FROM_ZERO_ANGLES as ZERO_ANGLES } from "./PREPARE_MIX_HUMAN_POSTURE_SHAPE_FROM_ZERO_ANGLES";
+import { prepareMixHumanPostureShapeFromLerp as lerp } from "./prepareMixHumanPostureShapeFromLerp";
+import { prepareMixHumanPostureShapeFromJoint as joint } from "./prepareMixHumanPostureShapeFromJoint";
+import { prepareMixHumanPostureShapeFromMove as move } from "./prepareMixHumanPostureShapeFromMove";
 
 /** Blend a settled posture to a live target, retaining exact endpoints. */
 export function prepareMixHumanPostureShapeFrom(
@@ -16,18 +14,41 @@ export function prepareMixHumanPostureShapeFrom(
   const bones: readonly AutoMovieHumanoidBone[] = Object.keys(
     from.joints,
   ) as AutoMovieHumanoidBone[];
-  const angles = bones.map((bone) => from.joints[bone]!);
-  const limbs = (["leftArm", "rightArm", "leftLeg", "rightLeg"] as const)
-    .map((limb) => ({ limb, goal: from.limbs[limb] }));
-  const digits = HUMAN_POSTURE_DIGITS.map((digit) => ({
-    digit,
-    goal: from.digits?.[digit],
-  }));
+  const angles: readonly NonNullable<Shape["joints"][AutoMovieHumanoidBone]>[] =
+    bones.map(
+      (bone: AutoMovieHumanoidBone): NonNullable<Shape["joints"][AutoMovieHumanoidBone]> =>
+        from.joints[bone]!,
+    );
+  const limbs: readonly {
+    limb: AutoMovieHumanLimb;
+    goal: IAutoMovieHumanLimbGoal | undefined;
+  }[] = (["leftArm", "rightArm", "leftLeg", "rightLeg"] as const).map(
+    (
+      limb: AutoMovieHumanLimb,
+    ): { limb: AutoMovieHumanLimb; goal: IAutoMovieHumanLimbGoal | undefined } => ({
+      limb,
+      goal: from.limbs[limb],
+    }),
+  );
+  const digits: readonly {
+    digit: (typeof HUMAN_POSTURE_DIGITS)[number];
+    goal: IAutoMovieHumanDigitGoal | undefined;
+  }[] = HUMAN_POSTURE_DIGITS.map(
+    (
+      digit: (typeof HUMAN_POSTURE_DIGITS)[number],
+    ): {
+      digit: (typeof HUMAN_POSTURE_DIGITS)[number];
+      goal: IAutoMovieHumanDigitGoal | undefined;
+    } => ({
+      digit,
+      goal: from.digits?.[digit],
+    }),
+  );
   return (to: Shape, weight: number): Shape => {
     if (weight <= 0) return from;
     if (weight >= 1) return to;
     const joints: Shape["joints"] = {};
-    bones.forEach((bone, index) => {
+    bones.forEach((bone: AutoMovieHumanoidBone, index: number): void => {
       joints[bone] = joint(angles[index]!, to.joints[bone] ?? ZERO_ANGLES, weight);
     });
     for (const bone of Object.keys(to.joints) as AutoMovieHumanoidBone[])
@@ -66,36 +87,4 @@ export function prepareMixHumanPostureShapeFrom(
       ...(compression === undefined ? {} : { compression }),
     };
   };
-}
-
-type Shape = Pick<
-  IAutoMovieMotionHumanPosture,
-  "joints" | "limbs" | "digits" | "compression"
->;
-
-type Angles = readonly [number, number, number];
-
-const ZERO_ANGLES: Angles = [0, 0, 0];
-
-function lerp(a: number, b: number, weight: number): number {
-  return a + (b - a) * weight;
-}
-
-function joint(a: Angles, b: Angles, weight: number): Angles {
-  return [
-    lerp(a[0], b[0], weight),
-    lerp(a[1], b[1], weight),
-    lerp(a[2], b[2], weight),
-  ];
-}
-
-function move(
-  a: IAutoMovieVector3,
-  b: IAutoMovieVector3,
-  weight: number,
-): IAutoMovieVector3 {
-  return AutoMovieEngineVector3.add(
-    a,
-    AutoMovieEngineVector3.scale(AutoMovieEngineVector3.subtract(b, a), weight),
-  );
 }

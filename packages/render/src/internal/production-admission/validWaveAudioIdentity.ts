@@ -1,14 +1,13 @@
 import { AutoMovieIngestAudio } from "@automovie/ingest";
 import type {
-  IAutoMovieProductionAudioAssetIdentity,
-  IAutoMovieProductionAudioAssetIdentityBase,
   IAutoMovieProductionAudioProcessing,
-  IAutoMovieProductionSoundPlan,
   IAutoMovieProductionWaveSourceFormat,
 } from "@automovie/interface";
 
 import { equalOrderedScalarRows } from "./equalOrderedScalarRows";
 import { equalOrderedScalars } from "./equalOrderedScalars";
+import type { IWaveAudioAsset } from "./IWaveAudioAsset";
+import { PRODUCTION_MIX_SAMPLE_RATE } from "./PRODUCTION_MIX_SAMPLE_RATE";
 
 /**
  * Whether a WAVE asset's source format and processing record are exactly what
@@ -23,7 +22,7 @@ import { equalOrderedScalars } from "./equalOrderedScalars";
  * The processing must fold to one channel at 48 kHz with `[[1]]` or `[[0.5,
  * 0.5]]` and name the stage that the rates and channels imply.
  */
-export function validWaveAudioIdentity(asset: IWaveAsset): boolean {
+export function validWaveAudioIdentity(asset: IWaveAudioAsset): boolean {
   const source: IAutoMovieProductionWaveSourceFormat = asset.sourceFormat;
   const processing: IAutoMovieProductionAudioProcessing = asset.processing;
   if (asset.channels !== 1 && asset.channels !== 2) return false;
@@ -34,7 +33,7 @@ export function validWaveAudioIdentity(asset: IWaveAsset): boolean {
       asset.channels,
       source.header,
       source.encoding,
-      MIX_SAMPLE_RATE,
+      PRODUCTION_MIX_SAMPLE_RATE,
     );
   if (expected === null) return false;
   const format: IAutoMovieProductionWaveSourceFormat = expected.sourceFormat;
@@ -56,8 +55,3 @@ export function validWaveAudioIdentity(asset: IWaveAsset): boolean {
     equalOrderedScalarRows(conversion.matrix, processing.matrix)
   );
 }
-
-type IWaveAsset = IAutoMovieProductionAudioAssetIdentityBase &
-  IAutoMovieProductionAudioAssetIdentity.IWaveSource;
-
-const MIX_SAMPLE_RATE: IAutoMovieProductionSoundPlan["sampleRate"] = 48_000;

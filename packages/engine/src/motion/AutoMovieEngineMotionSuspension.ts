@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionSuspension } from "@automovie/interface";
+import { SUSPENSION_STEP } from "../internal/motion-suspension/SUSPENSION_STEP";
 import { suspensionPrepare } from "../internal/motion-suspension/suspensionPrepare";
 
 /**
@@ -6,7 +7,7 @@ import { suspensionPrepare } from "../internal/motion-suspension/suspensionPrepa
  */
 export namespace AutoMovieEngineMotionSuspension {
   /** The longest default knot spacing, seconds. */
-  export const STEP: number = 1 / 240;
+  export const STEP: number = SUSPENSION_STEP;
 
   /**
    * Prepare the response to chassis-local acceleration in metres per second squared.

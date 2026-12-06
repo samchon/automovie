@@ -1,13 +1,12 @@
-import type {
-  IAutoMoviePhysicalJoint,
-  IAutoMoviePhysicalProfile,
-  IAutoMovieProjectPhysicalTargets,
-  IAutoMovieRigidTransform,
-} from "@automovie/interface";
-
-import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
-import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import { AutoMovieEnginePhysics } from "../../physics/AutoMovieEnginePhysics";
+import type { IAutoMoviePhysicalJoint, IAutoMoviePhysicalProfile, IAutoMovieProjectPhysicalTargets, IAutoMovieRigidTransform } from "@automovie/interface";
+import { add as addVector3 } from "../vectors/vector3/add";
+import { length as lengthVector3 } from "../vectors/vector3/length";
+import { subtract as subtractVector3 } from "../vectors/vector3/subtract";
+import { inverse as inverseQuaternion } from "../rotation/quaternion/inverse";
+import { multiply as multiplyQuaternion } from "../rotation/quaternion/multiply";
+import { rotateVector as rotateVectorQuaternion } from "../rotation/quaternion/rotateVector";
+import { prepareProjectPhysicalJointRotation } from "../physical-joint-targets/prepareProjectPhysicalJointRotation";
+import type { IProjectPhysicalTargetsPlacedJoint } from "./IProjectPhysicalTargetsPlacedJoint";
 
 /**
  * Prepare the conversion of authored placements into the declared fixed-pivot
@@ -32,7 +31,7 @@ export function prepareProjectPhysicalTargets(
   // The joints in the order their parents are placed: pass after pass over the
   // declared ones, a joint following its parent within the pass it is placed in.
   const placed: string[] = [...roots];
-  const order: IPlacedJoint[] = [];
+  const order: IProjectPhysicalTargetsPlacedJoint[] = [];
   let pending: IAutoMoviePhysicalJoint[] = [...profile.joints];
   for (let before: number = -1; before !== pending.length; ) {
     before = pending.length;
@@ -42,10 +41,10 @@ export function prepareProjectPhysicalTargets(
         placed.push(joint.child);
         order.push({
           joint,
-          project: AutoMovieEnginePhysics.prepareProjectPhysicalJointRotation(
+          project: prepareProjectPhysicalJointRotation(
             joint,
           ),
-          inverse: AutoMovieEngineQuaternion.inverse(joint.childFrame.rotation),
+          inverse: inverseQuaternion(joint.childFrame.rotation),
         });
       } else waiting.push(joint);
     pending = waiting;
@@ -73,14 +72,14 @@ export function prepareProjectPhysicalTargets(
       if (!originalParent || !originalChild)
         throw new Error(`Missing physical target at ${joint.id}`);
       const original: IAutoMovieRigidTransform["rotation"] =
-        AutoMovieEngineQuaternion.multiply(
-          AutoMovieEngineQuaternion.inverse(
-            AutoMovieEngineQuaternion.multiply(
+        multiplyQuaternion(
+          inverseQuaternion(
+            multiplyQuaternion(
               originalParent.rotation,
               joint.parentFrame.rotation,
             ),
           ),
-          AutoMovieEngineQuaternion.multiply(
+          multiplyQuaternion(
             originalChild.rotation,
             joint.childFrame.rotation,
           ),
@@ -88,9 +87,9 @@ export function prepareProjectPhysicalTargets(
       const relative: IAutoMovieRigidTransform["rotation"] =
         project(original);
       const rotation: IAutoMovieRigidTransform["rotation"] =
-        AutoMovieEngineQuaternion.multiply(
-          AutoMovieEngineQuaternion.multiply(
-            AutoMovieEngineQuaternion.multiply(
+        multiplyQuaternion(
+          multiplyQuaternion(
+            multiplyQuaternion(
               parent.rotation,
               joint.parentFrame.rotation,
             ),
@@ -99,15 +98,15 @@ export function prepareProjectPhysicalTargets(
           inverse,
         );
       const position: IAutoMovieRigidTransform["position"] =
-        AutoMovieEngineVector3.subtract(
-          AutoMovieEngineVector3.add(
+        subtractVector3(
+          addVector3(
             parent.position,
-            AutoMovieEngineQuaternion.rotateVector(
+            rotateVectorQuaternion(
               parent.rotation,
               joint.parentFrame.position,
             ),
           ),
-          AutoMovieEngineQuaternion.rotateVector(
+          rotateVectorQuaternion(
             rotation,
             joint.childFrame.position,
           ),
@@ -115,13 +114,13 @@ export function prepareProjectPhysicalTargets(
       targets[joint.child] = { position, rotation };
       maximumTranslation = Math.max(
         maximumTranslation,
-        AutoMovieEngineVector3.length(
-          AutoMovieEngineVector3.subtract(position, originalChild.position),
+        lengthVector3(
+          subtractVector3(position, originalChild.position),
         ),
       );
       const delta: IAutoMovieRigidTransform["rotation"] =
-        AutoMovieEngineQuaternion.multiply(
-          AutoMovieEngineQuaternion.inverse(originalChild.rotation),
+        multiplyQuaternion(
+          inverseQuaternion(originalChild.rotation),
           rotation,
         );
       maximumRotation = Math.max(
@@ -134,13 +133,4 @@ export function prepareProjectPhysicalTargets(
       throw new Error("Physical target tree has no reachable parent");
     return { targets, maximumTranslation, maximumRotation };
   };
-}
-
-/**
- * One joint in placing order, with its child frame's inverse rotation.
- */
-interface IPlacedJoint {
-  joint: IAutoMoviePhysicalJoint;
-  project: (rotation: IAutoMovieRigidTransform["rotation"]) => IAutoMovieRigidTransform["rotation"];
-  inverse: IAutoMovieRigidTransform["rotation"];
 }

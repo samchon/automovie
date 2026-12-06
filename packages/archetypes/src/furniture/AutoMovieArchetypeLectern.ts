@@ -1,10 +1,8 @@
-import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { LECTERN_SAFCO } from "../internal/table-geometry/LECTERN_SAFCO";
-
+import { LECTERN_BANDS } from "../internal/table-geometry/LECTERN_BANDS";
+import { LECTERN_UNITS } from "../internal/table-geometry/LECTERN_UNITS";
 import { createLecternArchetype } from "../internal/table-geometry/createLecternArchetype";
 
 /**
@@ -56,13 +54,7 @@ export namespace AutoMovieArchetypeLectern {
    */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    width: "m",
-    depth: "m",
-    height: "m",
-    slope: "degrees",
-    mass: "kg",
-  };
+  > = LECTERN_UNITS;
 
   /**
    * Optional scene object ID and fixed values from the Safco lectern's
@@ -77,34 +69,6 @@ export namespace AutoMovieArchetypeLectern {
    * Fixed reading width, depth, rear height and slope, with a provisional empty
    * mass interval.
    */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> = {
-    width: AutoMovieArchetypeBand.metres(
-      23 * AutoMovieArchetypeUnits.INCH,
-      23 * AutoMovieArchetypeUnits.INCH,
-      LECTERN_SAFCO,
-    ),
-    depth: AutoMovieArchetypeBand.metres(
-      15.75 * AutoMovieArchetypeUnits.INCH,
-      15.75 * AutoMovieArchetypeUnits.INCH,
-      LECTERN_SAFCO,
-    ),
-    height: AutoMovieArchetypeBand.metres(
-      46 * AutoMovieArchetypeUnits.INCH,
-      46 * AutoMovieArchetypeUnits.INCH,
-      LECTERN_SAFCO,
-    ),
-    slope: AutoMovieArchetypeBand.of(
-      "degrees",
-      15,
-      15,
-      LECTERN_SAFCO,
-    ),
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      15,
-      30,
-      AutoMovieArchetypeBand.TYPICAL_MASS,
-      true,
-    ),
-  };
+  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> =
+    LECTERN_BANDS;
 }

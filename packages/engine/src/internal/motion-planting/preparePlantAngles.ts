@@ -1,5 +1,5 @@
 import { type IAutoMovieSolvePreparedChainPlantProps, AutoMovieHumanoidBone, type IAutoMovieJointRotationDomain, type IAutoMovieQuaternion, type IAutoMovieResolvedJointAngles } from "@automovie/interface";
-import { AutoMovieEngineKinematics } from "../../kinematics/AutoMovieEngineKinematics";
+import { prepareDecomposeJointRotation } from "../pose-resolution/prepareDecomposeJointRotation";
 import { AutoMovieEngineKinematicsJointRotation } from "../../kinematics/AutoMovieEngineKinematicsJointRotation";
 import type { AutoMovieEngineMotionKinematics } from "../../motion/AutoMovieEngineMotionKinematics";
 
@@ -17,7 +17,7 @@ export function preparePlantAngles(
   domain: IAutoMovieJointRotationDomain,
 ): (rotation: IAutoMovieQuaternion) => IAutoMovieResolvedJointAngles {
   return rig === undefined
-    ? AutoMovieEngineKinematics.prepareDecomposeJointRotation(
+    ? prepareDecomposeJointRotation(
         props.jointAxes?.[bone],
         props.restFrames?.[bone],
         domain,

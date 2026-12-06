@@ -7,9 +7,10 @@ import { prepare as humanFormationPrepare } from "./prepare";
 /**
  * A formation checked: every block's count within its layout's capacity, every
  * size positive.
- * Parameter formation: The formation.
- * Returns: The same formation.
- * A `parameter` refusal naming the block and the value
+ *
+ * @param formation The formation.
+ * @returns The same formation.
+ * @throws {AutoMovieMotionHumanRefusal} A `parameter` refusal naming the block and the value
  * at fault.
  */
 export function create(

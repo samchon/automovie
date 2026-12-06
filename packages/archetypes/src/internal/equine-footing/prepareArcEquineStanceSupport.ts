@@ -7,7 +7,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
  * must precede releasing a hoof.
  *
  * Before a hoof leaves the floor the trunk carries the proxy centre of mass
- * (`EquineBodyPose`) at least `MARGIN` inside the triangle of the three hooves
+ * (`EquineBodyPose`) at least `EQUINE_STANCE_MARGIN` inside the triangle of the three hooves
  * that stay: the motion skill's rule that weight moves to the next support
  * before the current one is released, judged by the static-stability criterion
  * that the centre of mass projects inside the support.

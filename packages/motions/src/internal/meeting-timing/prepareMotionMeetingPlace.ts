@@ -25,10 +25,11 @@ import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoi
 /**
  * A contact of a meeting as the place one performer directs a movement at:
  * the contact's world point, facing back at that performer along the floor.
- * Parameter meeting: The meeting.
- * Parameter contact: The contact's name.
- * Returns: The place where the performer stands, solid when the meeting is.
- * A `parameter` refusal on `contact` that lists the
+ *
+ * @param meeting The meeting.
+ * @param contact The contact's name.
+ * @returns The place where the performer stands, solid when the meeting is.
+ * @throws {AutoMovieMotionHumanRefusal} A `parameter` refusal on `contact` that lists the
  * meeting's contacts, on a contact the meeting lacks.
  */
 export function prepareMotionMeetingPlace(

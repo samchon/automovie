@@ -8,13 +8,13 @@ import type {
   IAutoMovieViolationCollector,
 } from "@automovie/interface";
 
-import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 import { AutoMovieEngineViolationCollector } from "../validation-diagnostics/AutoMovieEngineViolationCollector";
 import type { IAuthoredShot } from "../film-shared/IAuthoredShot";
 import type { RequiredEvent } from "./RequiredEvent";
 import { checkCutPropContinuity } from "./checkCutPropContinuity";
 import { sequenceEventTimeline } from "./sequenceEventTimeline";
 import { trimBetweenEvents } from "./trimBetweenEvents";
+import { overflowsBinary64 } from "../binary64/overflowsBinary64";
 
 export function cutSequence(
   assemble: IAutoMovieEditPlan,
@@ -225,7 +225,7 @@ export function cutSequence(
         const start: number = runtime - (entry.transition?.duration ?? 0);
         played /= playbackRate;
         const end: number = start + played;
-        if (played <= 0 || AutoMovieEngineMath.overflowsBinary64(played)) {
+        if (played <= 0 || overflowsBinary64(played)) {
           validPlayedSpan = false;
           out.push(
             "range",

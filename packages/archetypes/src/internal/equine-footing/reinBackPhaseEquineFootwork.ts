@@ -2,8 +2,8 @@ import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArc
 
 /**
  * Return the two alternating diagonal phases of a rein-back stride.
- * Parameter limb: The named hoof.
- * Returns: Stride fraction, zero for the left fore and right hind, one half
+ * @param limb The named hoof.
+ * @returns Stride fraction, zero for the left fore and right hind, one half
  * for the opposite diagonal.
  */
 export function reinBackPhaseEquineFootwork(

@@ -1,18 +1,9 @@
-import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
-import type {
-  IAutoMovieAffordance,
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanPropReader,
-  IAutoMovieMotionHumanRefusal,
-  IAutoMovieRigidTransform,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import type { IAutoMovieAffordance, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanPropReader, IAutoMovieMotionHumanRefusal, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IObstacle as IHumanObstacleObstacle } from "./human-obstacle/IObstacle";
+import type { PrepareHumanObstacleOfContext as OfContext } from "./PrepareHumanObstacleOfContext";
 
 /**
  * The obstacle a prop is, where the action starts.
@@ -107,8 +98,3 @@ export function prepareHumanObstacle(
     };
   };
 }
-
-/**
- * The alternatives of `OfContext`'s site.
- */
-type OfContext = "prop" | "offset";

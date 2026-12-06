@@ -1,6 +1,6 @@
 import type { IAutoMovieEnvironmentModule, IAutoMovieModel, IAutoMovieTransform } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { environmentModel } from "./environmentModel";
 
@@ -17,7 +17,16 @@ const CONTEXT: IAutoMovieEnvironmentModule.IContext = {
     throw new Error(`no anchor ${id}`);
   },
 };
-const MODEL = { id: "shed", name: null } as IAutoMovieModel;
+const MODEL: IAutoMovieModel = {
+  id: "shed",
+  name: null,
+  origin: "generated",
+  parts: [],
+  skeleton: null,
+  body: null,
+  materials: [],
+  asset: null,
+};
 const DOOR: IAutoMovieTransform = {
   translation: { x: 0, y: 0, z: 1.5 },
   rotation: { x: 0, y: 0, z: 0, w: 1 },
@@ -26,7 +35,7 @@ const DOOR: IAutoMovieTransform = {
 
 test("stages the model under the occurrence id at the occurrence frame", (): void => {
   const result = environmentModel({ model: MODEL })(CONTEXT);
-  assert.deepEqual(result.models, [{ id: "yard/shed", name: null }]);
+  assert.deepEqual(result.models, [{ ...MODEL, id: "yard/shed" }]);
   assert.equal(MODEL.id, "shed");
   assert.deepEqual(result.set, [{ node: "yard/shed", model: "yard/shed", position: CONTEXT.frame.translation, rotation: CONTEXT.frame.rotation }]);
   assert.equal("anchors" in result || "spaces" in result || "props" in result, false);

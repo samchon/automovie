@@ -24,9 +24,9 @@ import { humanFixtureBody } from "../../../../test/src/features/internal/fixture
 import { motionActionContext } from "../../../../test/src/features/internal/motionActionContext";
 import { qclose } from "../../../../test/src/features/internal/qclose";
 import { vclose } from "../../../../test/src/features/internal/vclose";
+import { ZERO } from "../internal/reference-frames/ZERO";
 
 const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
-const ZERO: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 const TOLERANCE: number = AutoMovieEngineFilmTolerance.REFINEMENT;
 
 /**

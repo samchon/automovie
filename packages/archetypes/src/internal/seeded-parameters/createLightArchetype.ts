@@ -1,18 +1,18 @@
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
 import type { IArchetypeDispatch } from "./IArchetypeDispatch";
 
-import { AutoMovieArchetypeCandle } from "../../props/AutoMovieArchetypeCandle";
+import { createCandleArchetype } from "../practical-lighting/createCandleArchetype";
 
-import { AutoMovieArchetypeFireTorch } from "../../props/AutoMovieArchetypeFireTorch";
+import { createFireTorchArchetype } from "../practical-lighting/createFireTorchArchetype";
 
-import { AutoMovieArchetypeLantern } from "../../props/AutoMovieArchetypeLantern";
+import { createLanternArchetype } from "../practical-lighting/createLanternArchetype";
 
-import { AutoMovieArchetypePendantLamp } from "../../props/AutoMovieArchetypePendantLamp";
+import { createPendantLampArchetype } from "../practical-lighting/createPendantLampArchetype";
 
-import { AutoMovieArchetypeStandingLamp } from "../../props/AutoMovieArchetypeStandingLamp";
+import { createStandingLampArchetype } from "../practical-lighting/createStandingLampArchetype";
 
-import { AutoMovieArchetypeLight } from "../../props/AutoMovieArchetypeLight";
+import type { AutoMovieArchetypeLight } from "../../props/AutoMovieArchetypeLight";
 
 /** Build the selected practical-light prop from a saved recipe. */
 export function createLightArchetype(
@@ -39,12 +39,12 @@ export function createLightArchetype(
       >
     >
   > = {
-    candle: { build: AutoMovieArchetypeCandle.create },
-    fireTorch: { build: AutoMovieArchetypeFireTorch.create },
-    pendant: { build: AutoMovieArchetypePendantLamp.create },
-    tableLamp: { build: AutoMovieArchetypeStandingLamp.create },
-    floorLamp: { build: AutoMovieArchetypeStandingLamp.create },
-    lantern: { build: AutoMovieArchetypeLantern.create },
+    candle: { build: createCandleArchetype },
+    fireTorch: { build: createFireTorchArchetype },
+    pendant: { build: createPendantLampArchetype },
+    tableLamp: { build: createStandingLampArchetype },
+    floorLamp: { build: createStandingLampArchetype },
+    lantern: { build: createLanternArchetype },
   };
   return variants[kind].build(params, seed);
 }

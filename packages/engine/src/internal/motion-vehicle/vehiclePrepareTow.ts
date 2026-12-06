@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionVehicle } from "@automovie/interface";
 
-import { DEGREE } from "./DEGREE";
+import { DEG2RAD as DEGREE } from "../rotation/quaternion/DEG2RAD";
 import { prepareSwept } from "./prepareSwept";
 
 /**

@@ -2,9 +2,9 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { AutoMovieArchetypeEquineJointLimits } from "../../animals/AutoMovieArchetypeEquineJointLimits";
 
 import type { AutoMovieArchetypeEquineGoniometry } from "../../animals/AutoMovieArchetypeEquineGoniometry";
+import { compareEquineJointLimitsArchetype } from "./compareEquineJointLimitsArchetype";
 
 /** Project marker rays and compare their oriented included angle. */
 export function measureEquineGoniometryArchetype(input: AutoMovieArchetypeEquineGoniometry.IInput): AutoMovieArchetypeEquineGoniometry.IResult {
@@ -41,7 +41,7 @@ export function measureEquineGoniometryArchetype(input: AutoMovieArchetypeEquine
     includedAngle,
     normal,
     projectedRays: [first, second],
-    comparison: AutoMovieArchetypeEquineJointLimits.compare(
+    comparison: compareEquineJointLimitsArchetype(
       input.bone,
       input.studyDoi,
       includedAngle,

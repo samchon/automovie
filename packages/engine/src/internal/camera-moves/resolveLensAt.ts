@@ -4,8 +4,10 @@ import type {
   IAutoMovieResolveLensAt,
   IAutoMovieVector3,
 } from "@automovie/interface";
+import { normalize } from "../vectors/vector3";
+import { dot } from "../vectors/vector3";
+import { subtract } from "../vectors/vector3";
 
-import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 
 export function resolveLensAt(
   props: IAutoMovieResolveLensAt.IProps,
@@ -20,12 +22,12 @@ export function resolveLensAt(
   if (active === null || active.fNumber === undefined || active.focus === null)
     return null;
 
-  const forward: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+  const forward: IAutoMovieVector3 = normalize(
     props.forward,
   );
   function depth(mark: IAutoMovieVector3): number {
-    return AutoMovieEngineVector3.dot(
-      AutoMovieEngineVector3.subtract(mark, props.position),
+    return dot(
+      subtract(mark, props.position),
       forward,
     );
   }

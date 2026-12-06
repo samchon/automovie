@@ -1,5 +1,7 @@
 import * as THREE from "three";
 
+import { needsUint32Index } from "./needsUint32Index";
+
 /** Bind the index storage owned by one water mesh. */
 export function prepareFluidSurfaceIndex(
   geometry: THREE.BufferGeometry,
@@ -20,7 +22,7 @@ export function prepareFluidSurfaceIndex(
       attribute.usage === THREE.StaticDrawUsage &&
       attribute.gpuType === THREE.FloatType &&
       attribute.array instanceof
-        (needsUint32(values) ? Uint32Array : Uint16Array)
+        (needsUint32Index(values) ? Uint32Array : Uint16Array)
     ) {
       if (values !== null && count !== 0) attribute.copyArray(values);
       // An empty range list uploads the entire buffer after this full copy.
@@ -39,13 +41,4 @@ export function prepareFluidSurfaceIndex(
     storage = attribute.array;
     attribute.version = version + 1;
   };
-}
-
-/** Match Three's index-width selection, including its primitive restart value. */
-function needsUint32(values: number[] | null): boolean {
-  if (values === null) return false;
-  // https://github.com/mrdoob/three.js/blob/r187/src/utils.js#L61
-  for (let offset: number = values.length - 1; offset >= 0; --offset)
-    if (values[offset]! >= 0xffff) return true;
-  return false;
 }

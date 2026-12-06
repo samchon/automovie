@@ -1,11 +1,11 @@
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 
+import { LANDING_MAT_BANDS } from "../internal/sport-implements/LANDING_MAT_BANDS";
+import { LANDING_MAT_LAYOUTS } from "../internal/sport-implements/LANDING_MAT_LAYOUTS";
+import { LANDING_MAT_UNITS } from "../internal/sport-implements/LANDING_MAT_UNITS";
 import { createLandingMatArchetype } from "../internal/sport-implements/createLandingMatArchetype";
-import { LANDING_MAT_HIGH_SOURCE } from "../internal/track-apparatus/LANDING_MAT_HIGH_SOURCE";
-import { LANDING_MAT_POLE_SOURCE } from "../internal/track-apparatus/LANDING_MAT_POLE_SOURCE";
 
 /** Constructs the landing mat archetype from its recipe. */
 export namespace AutoMovieArchetypeLandingMat {
@@ -21,6 +21,7 @@ export namespace AutoMovieArchetypeLandingMat {
    * @param seed The seed that draws a pole vault mat's layout when it is not
    *   given and every dimension left free inside its band; absent, the first
    *   layout and the middle of each band.
+   * @returns The mat.
    * @throws {AutoMovieArchetypeRefusal} For a layout the rules do not give or
    *   one named for a high jump mat, a fixed dimension outside its band, or one
    *   only the other kind has.
@@ -62,12 +63,7 @@ export namespace AutoMovieArchetypeLandingMat {
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    length: "m",
-    width: "m",
-    height: "m",
-    mass: "kg",
-  };
+  > = LANDING_MAT_UNITS;
 
   /** A pole vault mat's layouts. */
   export type Layout = "without front pads" | "with front pads";
@@ -84,12 +80,7 @@ export namespace AutoMovieArchetypeLandingMat {
         Readonly<Record<Layout, Readonly<Partial<Record<Dimension, number>>>>>
       >
     >
-  > = {
-    poleVault: {
-      "without front pads": { length: 6 },
-      "with front pads": { length: 8 },
-    },
-  };
+  > = LANDING_MAT_LAYOUTS;
 
   /**
    * The parameters: the kind, a pole vault mat's layout, and any free dimension
@@ -112,49 +103,5 @@ export namespace AutoMovieArchetypeLandingMat {
   /** The band of each free dimension, by kind. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
-  > = {
-    highJump: {
-      length: AutoMovieArchetypeBand.metres(
-        4,
-        4,
-        LANDING_MAT_HIGH_SOURCE,
-      ),
-      width: AutoMovieArchetypeBand.metres(
-        6,
-        6,
-        LANDING_MAT_HIGH_SOURCE,
-      ),
-      height: AutoMovieArchetypeBand.metres(
-        0.7,
-        0.7,
-        LANDING_MAT_HIGH_SOURCE,
-      ),
-      mass: AutoMovieArchetypeBand.of(
-        "kg",
-        250,
-        400,
-        "an estimate of a foam bed of that size with its cover; no maker's figure was read",
-        true,
-      ),
-    },
-    poleVault: {
-      width: AutoMovieArchetypeBand.metres(
-        6,
-        6,
-        LANDING_MAT_POLE_SOURCE,
-      ),
-      height: AutoMovieArchetypeBand.metres(
-        0.8,
-        0.8,
-        LANDING_MAT_POLE_SOURCE,
-      ),
-      mass: AutoMovieArchetypeBand.of(
-        "kg",
-        450,
-        700,
-        "an estimate of a foam bed of that size with its cover; no maker's figure was read",
-        true,
-      ),
-    },
-  };
+  > = LANDING_MAT_BANDS;
 }

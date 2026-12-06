@@ -1,7 +1,7 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { createHandgunArchetype } from "./createHandgunArchetype";
 
-const FRAMES = ["fullSize", "compact", "revolver", "flintlock"] as const;
+const FRAMES = ["fullSize", "compact", "revolver", "flintlock"] satisfies ("fullSize" | "compact" | "revolver" | "flintlock")[];
 
 function total(masses: Readonly<Record<string, number>>): number {
   return Object.values(masses).reduce((sum: number, mass: number): number => sum + mass, 0);
@@ -33,7 +33,7 @@ test("derives a flintlock's sight line along its barrel and a revolver's past it
 });
 
 test("runs a self-loader's slide over its whole length with the muzzle at its front", (): void => {
-  for (const frame of ["fullSize", "compact"] as const) {
+  for (const frame of ["fullSize", "compact"] satisfies ("fullSize" | "compact")[]) {
     const gun = createHandgunArchetype({ frame }, 4);
     const length: number | undefined = gun.dimensions.length;
     assert.ok(length !== undefined);

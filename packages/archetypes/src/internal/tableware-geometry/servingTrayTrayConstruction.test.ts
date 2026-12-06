@@ -1,19 +1,19 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { archetypeExtent } from "../../../../../test/src/support/archetypes/archetypeExtent";
-import { vclose } from "../../../../../test/src/support/numeric/vclose";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { archetypeExtent } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeExtent";
+import { vclose } from "../../../../../tooling/test-runner/src/support/numeric/vclose";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { servingTrayTrayConstruction } from "./servingTrayTrayConstruction";
 
 describe("servingTrayTrayConstruction", (): void => {
   test("hooks both hands over the short end walls at their mid-height, facing out", (): void => {
-    for (const model of ["smorling", "grilltider", "smula"] as const) {
+    for (const model of ["smorling", "grilltider", "smula"] satisfies ("smorling" | "grilltider" | "smula")[]) {
       const tray = servingTrayTrayConstruction({ model }, 0);
       for (const [id, wall, sign] of [
         ["leftHandle", "wallLeft", 1],
         ["rightHandle", "wallRight", -1],
-      ] as const) {
+      ] satisfies ["leftHandle" | "rightHandle", string, number][]) {
         const x = archetypeExtent(tray, "x", [wall]);
         const y = archetypeExtent(tray, "y", [wall]);
         const handle = tray.affordance(id);

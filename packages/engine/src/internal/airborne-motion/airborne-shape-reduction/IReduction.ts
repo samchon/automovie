@@ -1,5 +1,5 @@
 import type { AutoMovieHumanoidBone, IAutoMovieBodyMomentum } from "@automovie/interface";
-import { AutoMovieEngineKinematics } from "../../../kinematics/AutoMovieEngineKinematics";
+import type { IPosedBody } from "../../body-momentum/IPosedBody";
 
 import type { IBones as IAirborneShapeReductionBones } from "./IBones";
 import type { IRates as IAirborneShapeReductionRates } from "./IRates";
@@ -14,7 +14,7 @@ export interface IReduction {
   bones: readonly AutoMovieHumanoidBone[];
 
   rates(
-    posed: AutoMovieEngineKinematics.IPosedBody,
+    posed: IPosedBody,
     bones: IAirborneShapeReductionBones,
     rates: IAirborneShapeReductionRates,
   ): IAutoMovieBodyMomentum;
@@ -22,7 +22,7 @@ export interface IReduction {
    * The model's rigid parts and mass-weighted centre under resolved bones, in
    * the bones' frame.
    */
-  pose(bones: IAirborneShapeReductionBones): AutoMovieEngineKinematics.IPosedBody;
+  pose(bones: IAirborneShapeReductionBones): IPosedBody;
 
   /**
    * The momentum of the motion from one posed instant to another `duration`
@@ -30,8 +30,8 @@ export interface IReduction {
    * m²/s.
    */
   between(
-    before: AutoMovieEngineKinematics.IPosedBody,
-    after: AutoMovieEngineKinematics.IPosedBody,
+    before: IPosedBody,
+    after: IPosedBody,
     duration: number,
   ): IAutoMovieBodyMomentum;
 
@@ -39,7 +39,7 @@ export interface IReduction {
    * A posed instant's composite inertia tensor about its centre, kg m², as
    * fresh rows.
    */
-  tensor(posed: AutoMovieEngineKinematics.IPosedBody): number[][];
+  tensor(posed: IPosedBody): number[][];
 
   /**
    * Throw unless the tensor has a positive scale.

@@ -15,7 +15,7 @@ import {
 import { prepareHumanPart } from "../../../action-preparation/prepareHumanPart";
 import { LEAN } from "./LEAN";
 import { SHIFT } from "./SHIFT";
-import type { GiveInstant } from "./GiveInstant";
+import type { ContactResponseInstant } from "../ContactResponseInstant";
 
 /**
  * The trunk's give: the body above the hips tilted about the hip joints and
@@ -24,7 +24,7 @@ import type { GiveInstant } from "./GiveInstant";
  */
 export function trunk(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanGive.IParams>,
-  phases: IAutoMovieMotionHumanPhases<GiveInstant>,
+  phases: IAutoMovieMotionHumanPhases<ContactResponseInstant>,
   window: { start: "start"; end: "end"; rise: number; fall: number },
   contact: IAutoMovieMotionFrameTarget | undefined,
   pull: boolean,

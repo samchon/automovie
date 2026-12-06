@@ -3,7 +3,7 @@ import { AutoMovieEngineAir } from "../../physics/AutoMovieEngineAir";
 import type { AutoMovieEngineMotionBallistic } from "../../motion/AutoMovieEngineMotionBallistic";
 import { refuseAim } from "./refuseAim";
 import type { ISceneFlightData } from "./ISceneFlightData";
-import { sceneFlights } from "./sceneFlights";
+import { SCENE_FLIGHT } from "./SCENE_FLIGHT";
 import type { IStagedRound } from "./IStagedRound";
 
 export function ballisticAim(
@@ -15,8 +15,9 @@ export function ballisticAim(
   const speed: number = launchSpeed ?? (input as AutoMovieEngineMotionBallistic.IAim).speed;
   if (speed <= 0)
     return refuseAim("speed", speed, "Supply a positive launch speed.");
-  const bound: AutoMovieEngineMotionBallistic.ISceneFlight = input as AutoMovieEngineMotionBallistic.ISceneFlight;
-  const data: ISceneFlightData | undefined = sceneFlights.get(bound);
+  const data: ISceneFlightData | undefined = (
+    input as Partial<AutoMovieEngineMotionBallistic.ISceneFlight>
+  )[SCENE_FLIGHT];
   const round: IStagedRound | undefined =
     target === undefined ? undefined : data?.colliders.get(target);
   if (data === undefined || round === undefined)

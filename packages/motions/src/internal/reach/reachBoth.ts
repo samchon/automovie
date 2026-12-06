@@ -1,19 +1,12 @@
-import type {
-  AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanPreparedPart,
-  IAutoMovieMotionHumanReach,
-} from "@automovie/interface";
-
-import { motionHumanChannel } from "../action-channels/motionHumanChannel";
+import type { AutoMovieHumanSide, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionHumanReach } from "@automovie/interface";
+import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { joinHumanParts } from "../part-composition/joinHumanParts";
 import { humanReachTrajectoryOwn } from "../reach-placement/humanReachTrajectoryOwn";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-
 import { prefixed } from "./prefixed";
+import { armBone } from "./reach-both/armBone";
+import { ride } from "./reach-both/ride";
 import { withParts } from "./withParts";
-import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 
 /**
  * Both arms moved through their stages, each as `arm` moves it: an arm
@@ -70,31 +63,4 @@ export function reachBoth<Instant extends string>(
       AutoMovieMotionHumanReach.arm(base, props[side]),
     );
   }
-}
-
-function armBone(bone: AutoMovieHumanoidBone, side: AutoMovieHumanSide): boolean {
-  const channel = motionHumanChannel(bone);
-  return channel === `${side}Arm` || channel === `${side}Hand`;
-}
-
-/** Read the already laid driving arm instead of sampling a separate input pass. */
-function ride(
-  part: IAutoMovieMotionHumanPreparedPart,
-  follower: AutoMovieHumanSide,
-  driver: AutoMovieHumanSide,
-): IAutoMovieMotionHumanPreparedPart {
-  const name: string = `reach.${follower}.on`;
-  const target = part.inputs.find((input) => input.name === name)?.target;
-  if (target?.type !== "link") return part;
-  const bone = target.link as AutoMovieHumanoidBone;
-  if (!armBone(bone, driver)) return part;
-  return {
-    ...part,
-    inputs: part.inputs.filter((input) => input.name !== name),
-    tracks: part.tracks.map((track) => {
-      if (track.type !== "limb" || track.input !== name) return track;
-      const { input: _input, ...local } = track;
-      return { ...local, on: bone };
-    }),
-  };
 }

@@ -32,9 +32,10 @@ import { count as humanFormationCount } from "./count";
  * Prepare a formation for reading: a path frame is laid once
  * (`HumanFormationPath.lay`, at the frame's acceleration and turn or
  * `ACCELERATION` and `TURN`), and the frame and slots are then read from it.
- * Parameter formation: The formation.
- * Returns: The prepared formation.
- * When a path frame cannot be laid.
+ *
+ * @param formation The formation.
+ * @returns The prepared formation.
+ * @throws {AutoMovieMotionHumanRefusal} When a path frame cannot be laid.
  */
 export function prepare(
   formation: IAutoMovieMotionHumanFormation,

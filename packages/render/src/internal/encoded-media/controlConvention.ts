@@ -4,18 +4,23 @@ import type {
   IAutoMovieSemanticMask,
 } from "@automovie/interface";
 
-import { AutoMovieRenderDepthNormalizationRange } from "../../scene/AutoMovieRenderDepthNormalizationRange";
-import { AutoMovieRenderEdgeWidth } from "../../scene/AutoMovieRenderEdgeWidth";
+import { DEPTH_NORMALIZATION_RANGE } from "../render-modes/DEPTH_NORMALIZATION_RANGE";
+import { EDGE_WIDTH } from "../render-modes/EDGE_WIDTH";
 
 /**
  * The pixel convention a control channel was drawn with, as the draw page draws
  * it.
  *
  * The draw page applies every pass through `applyRenderMode` with its defaults,
- * so `depth` normalizes over `AutoMovieRenderDepthNormalizationRange` and `outline` extrudes
- * by `AutoMovieRenderEdgeWidth`. The `mask` pass picks its palette in the page, so its
+ * so `depth` normalizes over `DEPTH_NORMALIZATION_RANGE` and `outline` extrudes
+ * by `EDGE_WIDTH`. The `mask` pass picks its palette in the page, so its
  * convention comes from the palette the page reported: semantic with the
  * palette's digest and entries, or positional when the scene carries none.
+ *
+ * @param pass The control pass the channel was drawn with.
+ * @param semanticMask The palette the page reported, or null when the scene
+ *   carries none.
+ * @returns The convention a reader of the channel's pixels needs.
  */
 export function controlConvention(
   pass: Exclude<AutoMovieGuidePass, "beauty">,
@@ -26,7 +31,7 @@ export function controlConvention(
       return {
         pass,
         kind: "linear",
-        rangeMetres: AutoMovieRenderDepthNormalizationRange,
+        rangeMetres: DEPTH_NORMALIZATION_RANGE,
       };
     case "mask":
       return semanticMask === null
@@ -43,7 +48,7 @@ export function controlConvention(
       return {
         pass,
         kind: "inverted-hull",
-        edgeWidth: AutoMovieRenderEdgeWidth,
+        edgeWidth: EDGE_WIDTH,
       };
     case "pose":
       return { pass, kind: "bone-segments" };

@@ -1,8 +1,7 @@
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 
+import { ZERO_TUPLE as ZERO } from "../reference-frames/ZERO_TUPLE";
 import type { IPrepareSupportHeldFramesLimb } from "./IPrepareSupportHeldFramesLimb";
-
-const ZERO: readonly [number, number, number] = [0, 0, 0];
 
 /**
  * The limbs a support can hold, by `ISupportContactPlaced.limb`.

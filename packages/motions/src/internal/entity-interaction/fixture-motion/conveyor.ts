@@ -1,6 +1,7 @@
 import { AutoMovieEngineMotionConveyor, AutoMovieEngineMotionCycle } from "@automovie/engine";
 import type { IAutoMovieMotionConveyor, IAutoMovieMotionFixture, IAutoMovieMotionPose, IAutoMovieRigidTransform } from "@automovie/interface";
-import { admitFixtureRating, admitFixturePrismaticJoint } from "../fixtureAdmission";
+import { admitFixtureRating } from "../fixtureAdmission-operations/admitFixtureRating";
+import { admitFixturePrismaticJoint } from "../fixtureAdmission-operations/admitFixturePrismaticJoint";
 import type { IRailReader } from "./conveyor-operations/IRailReader";
 import { prepareTread } from "./conveyor-operations/prepareTread";
 import { prepareRail } from "./conveyor-operations/prepareRail";

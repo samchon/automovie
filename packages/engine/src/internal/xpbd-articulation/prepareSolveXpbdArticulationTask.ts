@@ -1,8 +1,5 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
-
 import type { AutoMovieEngineXpbdArticulation } from "../../physics/AutoMovieEngineXpbdArticulation";
-import type { AutoMovieEngineXpbdBody } from "../../physics/AutoMovieEngineXpbdBody";
-import { AutoMovieEngineXpbdJoint } from "../../physics/AutoMovieEngineXpbdJoint";
 import type { AutoMovieEngineXpbdSupportRows } from "../../physics/AutoMovieEngineXpbdSupportRows";
 import type { AutoMovieEngineXpbdWorld } from "../../physics/AutoMovieEngineXpbdWorld";
 import { readXpbdSupportImpulse } from "../xpbd-support/readXpbdSupportImpulse";
@@ -17,6 +14,13 @@ import { cross as crossVector3 } from "../vectors/vector3/cross";
 import { length as lengthVector3 } from "../vectors/vector3/length";
 import { scale as scaleVector3 } from "../vectors/vector3/scale";
 import { subtract as subtractVector3 } from "../vectors/vector3/subtract";
+import type { ISolveXpbdArticulationTaskActuator } from "./ISolveXpbdArticulationTaskActuator";
+import type { ISolveXpbdArticulationTaskHeld } from "./ISolveXpbdArticulationTaskHeld";
+import type { ISolveXpbdArticulationTaskPatch } from "./ISolveXpbdArticulationTaskPatch";
+import type { ISolveXpbdArticulationTaskRow } from "./ISolveXpbdArticulationTaskRow";
+import type { ISolveXpbdArticulationTaskSet } from "./ISolveXpbdArticulationTaskSet";
+import { membershipSolveXpbdArticulationTask } from "./membershipSolveXpbdArticulationTask";
+import { prepareSolveXpbdArticulationTaskChain } from "./prepareSolveXpbdArticulationTaskChain";
 
 /*
  * One articulated tree's support task (`solveXpbdArticulationContacts`): the
@@ -48,7 +52,7 @@ import { subtract as subtractVector3 } from "../vectors/vector3/subtract";
  * near the task's wrench over the substep as the contacts, cones, caps and
  * bounds allow, then brings the motion as near its targets as it can without
  * giving any of that up (`solveXpbdSupportCascade`).
- * Returns: The response with the impulses to record, or null when the cascade
+ * @returns The response with the impulses to record, or null when the cascade
  * has no feasible point.
  */
 export function prepareSolveXpbdArticulationTask(
@@ -57,26 +61,26 @@ export function prepareSolveXpbdArticulationTask(
   tree: AutoMovieEngineXpbdArticulation.ITree,
   factored: AutoMovieEngineXpbdArticulation.IFactor,
   base: AutoMovieEngineXpbdArticulation.IResponse,
-  set: ISet,
+  set: ISolveXpbdArticulationTaskSet,
   task: AutoMovieEngineXpbdWorld.IRootTask,
   warm: AutoMovieEngineXpbdSupportRows.IWarm,
   propagate: ReturnType<typeof prepareXpbdArticulationPropagation>,
-) => IHeld | null {
-  const chain: ReturnType<typeof prepareChain> = prepareChain(h);
+) => ISolveXpbdArticulationTaskHeld | null {
+  const chain: ReturnType<typeof prepareSolveXpbdArticulationTaskChain> = prepareSolveXpbdArticulationTaskChain(h);
   const room: ReturnType<typeof prepareXpbdSupportRoom> =
     prepareXpbdSupportRoom(h);
   return (tree, factored, base, set, task, warm, propagate) => {
-    const actuators: IActuator[] = chain(tree, set, task.stance ?? []);
+    const actuators: ISolveXpbdArticulationTaskActuator[] = chain(tree, set, task.stance ?? []);
     const responses: AutoMovieEngineXpbdArticulation.IResponse[] = [
       ...set.rows.map(
-        (row: IRow): AutoMovieEngineXpbdArticulation.IResponse =>
+        (row: ISolveXpbdArticulationTaskRow): AutoMovieEngineXpbdArticulation.IResponse =>
           propagate({
             state: row.state,
             impulse: readXpbdSupportImpulse(row),
           }),
       ),
       ...actuators.map(
-        (actuator: IActuator): AutoMovieEngineXpbdArticulation.IResponse =>
+        (actuator: ISolveXpbdArticulationTaskActuator): AutoMovieEngineXpbdArticulation.IResponse =>
           propagate(undefined, {
             edge: actuator.edge,
             axis: actuator.axis,
@@ -87,7 +91,7 @@ export function prepareSolveXpbdArticulationTask(
     // The support chains' own motor impulses leave the base response and
     // become the program's unknowns, tracked as its posture objective.
     const drive: number[] = actuators.map(
-      (actuator: IActuator): number =>
+      (actuator: ISolveXpbdArticulationTaskActuator): number =>
         factored.edges[actuator.edge]!.impulse[actuator.axis]!,
     );
     const free: AutoMovieEngineXpbdArticulation.IResponse =
@@ -97,19 +101,19 @@ export function prepareSolveXpbdArticulationTask(
         drive.map((value: number): number => -value),
         { rows: [], patches: [] },
       ).response;
-    const k: number[][] = set.rows.map((row: IRow): number[] =>
+    const k: number[][] = set.rows.map((row: ISolveXpbdArticulationTaskRow): number[] =>
       responses.map(
         (response: AutoMovieEngineXpbdArticulation.IResponse): number =>
           readXpbdSupportVelocity(row, response),
       ),
     );
-    const u: number[] = set.rows.map((row: IRow): number =>
+    const u: number[] = set.rows.map((row: ISolveXpbdArticulationTaskRow): number =>
       readXpbdSupportVelocity(row, free),
     );
     // The ground reaction's rows: force, then moment about the task's
     // origin over the longest lever, so both read in newton seconds.
     const levers: IAutoMovieVector3[] = set.rows.map(
-      (row: IRow): IAutoMovieVector3 =>
+      (row: ISolveXpbdArticulationTaskRow): IAutoMovieVector3 =>
         subtractVector3(
           addVector3(row.point, tree.origin),
           task.origin,
@@ -122,7 +126,7 @@ export function prepareSolveXpbdArticulationTask(
       ),
     );
     const perLength: number = 1 / length;
-    function wrench(row: IRow, lever: IAutoMovieVector3): number[] {
+    function wrench(row: ISolveXpbdArticulationTaskRow, lever: IAutoMovieVector3): number[] {
       if (row.moment === true)
         return [
           0,
@@ -150,7 +154,7 @@ export function prepareSolveXpbdArticulationTask(
     const pressureMembers: boolean[] | undefined =
       objective?.pressure?.bodies === undefined
         ? undefined
-        : membership(tree, objective.pressure.bodies);
+        : membershipSolveXpbdArticulationTask(tree, objective.pressure.bodies);
     const width: number = objective
       ? 3 + (objective.yaw ? 1 : 0) + (objective.pressure ? 2 : 0)
       : 6;
@@ -228,17 +232,17 @@ export function prepareSolveXpbdArticulationTask(
       (
         bound: AutoMovieEngineXpbdWorld.IBound,
       ): AutoMovieEngineXpbdSupportRows.IBound => {
-        const members: boolean[] = membership(tree, bound.bodies);
-        const patches: IPatch[] = set.patches.filter(
-          (patch: IPatch): boolean =>
+        const members: boolean[] = membershipSolveXpbdArticulationTask(tree, bound.bodies);
+        const patches: ISolveXpbdArticulationTaskPatch[] = set.patches.filter(
+          (patch: ISolveXpbdArticulationTaskPatch): boolean =>
             members[set.rows[patch.normals[0]!]!.state] === true,
         );
         return {
-          rows: patches.flatMap((patch: IPatch): number[] => patch.normals),
+          rows: patches.flatMap((patch: ISolveXpbdArticulationTaskPatch): number[] => patch.normals),
           impulse: room({
             force: bound.force,
             given: patches.reduce(
-              (sum: number, patch: IPatch): number => sum + patch.normal,
+              (sum: number, patch: ISolveXpbdArticulationTaskPatch): number => sum + patch.normal,
               0,
             ),
           }),
@@ -249,7 +253,7 @@ export function prepareSolveXpbdArticulationTask(
     // should be what its servo asks, and the root's spin what the task asks.
     const motion: AutoMovieEngineXpbdSupportRows.IMotion[] = [
       ...actuators.map(
-        (actuator: IActuator): AutoMovieEngineXpbdSupportRows.IMotion => {
+        (actuator: ISolveXpbdArticulationTaskActuator): AutoMovieEngineXpbdSupportRows.IMotion => {
           const axis: AutoMovieEngineXpbdArticulation.IAxis =
             tree.edges[actuator.edge]!.axes[actuator.axis]!;
           return {
@@ -306,97 +310,3 @@ export function prepareSolveXpbdArticulationTask(
     );
   };
 }
-
-function membership(
-  tree: AutoMovieEngineXpbdArticulation.ITree,
-  bodies: readonly AutoMovieEngineXpbdBody[],
-): boolean[] {
-  const states: boolean[] = [];
-  for (const body of bodies) {
-    const state: number | undefined = tree.places[body.handle];
-    if (state !== undefined && tree.states[state]!.body === body)
-      states[state] = true;
-  }
-  return states;
-}
-
-/**
- * The actuated axes on the chains from the pressed supports, and from the
- * task's stance bodies whether or not they press, to the root.
- */
-function prepareChain(
-  h: number,
-): (
-  tree: AutoMovieEngineXpbdArticulation.ITree,
-  set: ISet,
-  stance: readonly AutoMovieEngineXpbdBody[],
-) => IActuator[] {
-  const cap: (
-    motor: AutoMovieEngineXpbdJoint.IMotor,
-    impulse: number,
-  ) => number = AutoMovieEngineXpbdJoint.prepareCap(h);
-  return (tree, set, stance) => {
-    const starts: number[] = [
-      ...set.rows.map((row: IRow): number => row.state),
-      ...stance
-        .map(
-          (body: AutoMovieEngineXpbdBody): number =>
-            tree.places[body.handle] ?? -1,
-        )
-        .filter((state: number): boolean => state >= 0),
-    ];
-    // The joint into a body stands one place before it.
-    const carried: boolean[] = tree.edges.map((): boolean => false);
-    for (const start of starts)
-      for (
-        let edge: number = start - 1;
-        edge >= 0 && carried[edge] !== true;
-        edge = tree.edges[edge]!.parent - 1
-      )
-        carried[edge] = true;
-    return tree.edges.flatMap(
-      ({ axes }: AutoMovieEngineXpbdArticulation.IEdge, edge: number): IActuator[] =>
-        carried[edge] !== true ? [] : axes.flatMap(
-          (
-            axis: AutoMovieEngineXpbdArticulation.IAxis,
-            index: number,
-          ): IActuator[] =>
-            axis.motor === undefined
-              ? []
-              : [
-                  {
-                    edge,
-                    axis: index,
-                    cap: cap(axis.motor, 1),
-                    reverse: cap(axis.motor, -1),
-                  },
-                ],
-        ),
-      );
-  };
-}
-
-/**
- * A support row.
- */
-type IRow = AutoMovieEngineXpbdArticulation.IRow;
-
-/**
- * A support patch.
- */
-type IPatch = AutoMovieEngineXpbdArticulation.IPatch;
-
-/**
- * A tree's support rows and patches.
- */
-type ISet = AutoMovieEngineXpbdArticulation.ISet;
-
-/**
- * An actuated axis.
- */
-type IActuator = AutoMovieEngineXpbdArticulation.IActuator;
-
-/**
- * A held solution.
- */
-type IHeld = AutoMovieEngineXpbdArticulation.IHeld;

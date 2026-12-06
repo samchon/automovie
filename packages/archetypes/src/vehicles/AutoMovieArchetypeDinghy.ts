@@ -1,10 +1,9 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { DINGHY_HULL_SOURCE } from "../internal/watercraft-geometry/DINGHY_HULL_SOURCE";
-import { DINGHY_RIG_SOURCE } from "../internal/watercraft-geometry/DINGHY_RIG_SOURCE";
-
+import { DINGHY_BANDS } from "../internal/watercraft-geometry/DINGHY_BANDS";
+import { DINGHY_EXTENSION } from "../internal/watercraft-geometry/DINGHY_EXTENSION";
+import { DINGHY_UNITS } from "../internal/watercraft-geometry/DINGHY_UNITS";
 import { createDinghyArchetype } from "../internal/watercraft-geometry/createDinghyArchetype";
 
 /** The canonical producer and authoring contract for a sailing dinghy. */
@@ -89,7 +88,7 @@ export namespace AutoMovieArchetypeDinghy {
    * The tiller extension's length from its joint to its tip, metres: a staged
    * estimate.
    */
-  export const EXTENSION: number = 0.75;
+  export const EXTENSION: number = DINGHY_EXTENSION;
 
   /** Overall length and beam in metres, hull and rig mass in kilograms. */
   export type Dimension = "length" | "beam" | "mass";
@@ -101,33 +100,12 @@ export namespace AutoMovieArchetypeDinghy {
   /** Units of fixed reference dimensions. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    length: "m",
-    beam: "m",
-    mass: "kg",
-  };
+  > = DINGHY_UNITS;
   /**
    * Fixed reference hull envelope and estimated complete mass.
    *
    * The 82 kg includes the published 73 kg hull and a staged 9 kg rig.
    */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> = {
-    length: AutoMovieArchetypeBand.metres(
-      3.64,
-      3.64,
-      DINGHY_HULL_SOURCE,
-    ),
-    beam: AutoMovieArchetypeBand.metres(
-      1.42,
-      1.42,
-      DINGHY_HULL_SOURCE,
-    ),
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      82,
-      82,
-      `${DINGHY_HULL_SOURCE}. Published hull 73 kg with provisional 9 kg rig (${DINGHY_RIG_SOURCE}).`,
-      true,
-    ),
-  };
+  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> =
+    DINGHY_BANDS;
 }

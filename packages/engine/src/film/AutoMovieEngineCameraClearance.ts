@@ -44,6 +44,14 @@ export namespace AutoMovieEngineCameraClearance {
    * obstacles enclosed by endpoint boxes. The slerp sagitta does not cover the
    * sampler's small-angle normalized lerp. Invalid clocks, samples or obstacle
    * sets throw.
+   *
+   * @param input - Complete current-revision camera and obstacle sample plan.
+   * @returns The take's report: `clear` with no findings, `blocked` with each
+   *   contact's part, obstacle and inclusive interval, or `stale`.
+   * @throws Error when the sample rate or duration is invalid, when the samples
+   *   omit a fixed-clock instant, leave `[0, duration]` or are not strictly
+   *   increasing, or when a box is inverted, an obstacle id repeats within a
+   *   sample, or the obstacle id set changes between samples.
    */
   export function evaluateCameraClearance(
     input: IAutoMovieCameraClearanceEvaluation,

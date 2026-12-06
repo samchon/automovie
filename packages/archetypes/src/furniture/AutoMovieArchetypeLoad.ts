@@ -1,9 +1,9 @@
-import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { LOAD_EURO } from "../internal/load-models/LOAD_EURO";
-import { LOAD_SACK } from "../internal/load-models/LOAD_SACK";
+import { LOAD_BANDS } from "../internal/load-models/LOAD_BANDS";
+import { LOAD_CONTENTS } from "../internal/load-models/LOAD_CONTENTS";
+import { LOAD_UNITS } from "../internal/load-models/LOAD_UNITS";
 
 import { createLoadArchetype } from "../internal/furniture-geometry/createLoadArchetype";
 
@@ -58,7 +58,7 @@ export namespace AutoMovieArchetypeLoad {
    * Maximum crate contents in kilograms. Adding 22.5 kilograms to the heaviest
    * 2.5 kilogram crate gives the modeled total limit.
    */
-  export const CONTENTS: number = 22.5;
+  export const CONTENTS: number = LOAD_CONTENTS;
 
   /**
    * `left` and `right` are the `+X` and `-X` end grips. `top` covers the
@@ -75,12 +75,7 @@ export namespace AutoMovieArchetypeLoad {
   /** Metres for model extents and kilograms for base load mass. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    length: "m",
-    height: "m",
-    depth: "m",
-    mass: "kg",
-  };
+  > = LOAD_UNITS;
 
   /** Load kind, optional scene ID, fixed band dimensions and contents mass. */
   export interface IParams extends Partial<Record<Dimension, number>> {
@@ -103,60 +98,5 @@ export namespace AutoMovieArchetypeLoad {
    */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Record<Dimension, IAutoMovieArchetypeBand>>>
-  > = {
-    crate: {
-      length: AutoMovieArchetypeBand.metres(
-        0.6,
-        0.6,
-        LOAD_EURO,
-        true,
-      ),
-      depth: AutoMovieArchetypeBand.metres(
-        0.4,
-        0.4,
-        LOAD_EURO,
-        true,
-      ),
-      height: AutoMovieArchetypeBand.metres(
-        0.1475,
-        0.28,
-        LOAD_EURO,
-        true,
-      ),
-      mass: AutoMovieArchetypeBand.of(
-        "kg",
-        1.5,
-        2.5,
-        AutoMovieArchetypeBand.TYPICAL_MASS,
-        true,
-      ),
-    },
-    sack: {
-      length: AutoMovieArchetypeBand.metres(
-        0.41,
-        0.413,
-        LOAD_SACK,
-        true,
-      ),
-      depth: AutoMovieArchetypeBand.metres(
-        0.41,
-        0.413,
-        LOAD_SACK,
-        true,
-      ),
-      height: AutoMovieArchetypeBand.metres(
-        0.15,
-        0.15,
-        LOAD_SACK,
-        true,
-      ),
-      mass: AutoMovieArchetypeBand.of(
-        "kg",
-        25,
-        25,
-        LOAD_SACK,
-        true,
-      ),
-    },
-  };
+  > = LOAD_BANDS;
 }

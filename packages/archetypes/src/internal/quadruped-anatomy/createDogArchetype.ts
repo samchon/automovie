@@ -12,7 +12,7 @@ import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 
 import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 
-import { AutoMovieArchetypeQuadrupedHeadAttachment } from "../../animals/AutoMovieArchetypeQuadrupedHeadAttachment";
+import { attachQuadrupedHeadAttachmentArchetype } from "./attachQuadrupedHeadAttachmentArchetype";
 
 import { DOG_RECIPE_COLLAR_DIMENSIONS } from "./DOG_RECIPE_COLLAR_DIMENSIONS";
 import { DOG_RECIPE_MODELS } from "./DOG_RECIPE_MODELS";
@@ -85,7 +85,7 @@ export function createDogArchetype(
         AutoMovieArchetypeUnits.CENTIMETRE;
       for (const side of ["left", "right"] as const) {
         const base: IAutoMovieVector3 =
-          AutoMovieArchetypeQuadrupedHeadAttachment.attach(
+          attachQuadrupedHeadAttachmentArchetype(
             rig,
             AutoMovieEngineVector3.create(
               ((side === "left" ? 1 : -1) *

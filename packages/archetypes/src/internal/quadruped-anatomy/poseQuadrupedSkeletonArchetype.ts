@@ -5,10 +5,11 @@ import type {
   IAutoMovieTransform,
 } from "@automovie/interface";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
-import { AutoMovieArchetypeQuadrupedSkeleton } from "../../animals/AutoMovieArchetypeQuadrupedSkeleton";
+import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
+import { emitApplyQuadrupedCarrierPose } from "../quadruped-placement/emitApplyQuadrupedCarrierPose";
 
 import type { QuadrupedSkeletonRotation } from "./QuadrupedSkeletonRotation";
+import { prepareOfQuadrupedSkeletonArchetype } from "./prepareOfQuadrupedSkeletonArchetype";
 
 /**
  * Pose an animal's real links and explicitly attached parts/contacts by generic
@@ -22,11 +23,11 @@ export function poseQuadrupedSkeletonArchetype<Id extends string, Dimension exte
   root?: IAutoMovieTransform,
 ): AutoMovieArchetype<Id, Dimension> {
   const rig: IAutoMovieArticulatedRig<AutoMovieArchetypeQuadrupedBody.Bone> =
-    AutoMovieArchetypeQuadrupedSkeleton.prepareOf(animal)(animal);
+    prepareOfQuadrupedSkeletonArchetype(animal)(animal);
   const reader: IAutoMovieArticulatedRigReader<AutoMovieArchetypeQuadrupedBody.Bone> =
     AutoMovieEngineKinematics.prepareArticulatedRig(rig);
   const whole: IAutoMovieArticulatedRigReader.IDemand = reader.demand();
-  return AutoMovieArchetypeQuadrupedSkeleton.apply(
+  return emitApplyQuadrupedCarrierPose(
     animal,
     whole.read(),
     whole.read(joints, root),

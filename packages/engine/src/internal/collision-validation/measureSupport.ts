@@ -4,9 +4,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
-import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import { AutoMovieEngineViolationCollector } from "../../validation/AutoMovieEngineViolationCollector";
+import { inverse } from "../rotation/quaternion/inverse";
+import { subtract } from "../vectors/vector3/subtract";
+import { AutoMovieEngineViolationCollector } from "../validation-diagnostics/AutoMovieEngineViolationCollector";
 import { localPosition } from "./localPosition";
 import { validateFrame } from "./validateFrame";
 
@@ -37,9 +37,9 @@ export function measureSupport(
   const local: IAutoMovieVector3 = localPosition(
     sample.point,
     sample.frame.position,
-    AutoMovieEngineQuaternion.inverse(sample.frame.rotation),
+    inverse(sample.frame.rotation),
   );
-  const delta: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+  const delta: IAutoMovieVector3 = subtract(
     local,
     sample.anchor,
   );

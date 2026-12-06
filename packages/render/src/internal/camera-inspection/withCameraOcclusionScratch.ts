@@ -1,19 +1,26 @@
 import * as THREE from "three";
 
 import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";
+import type { ICameraOcclusionMasks } from "./ICameraOcclusionMasks";
+import type { ICameraOcclusionScratch } from "./ICameraOcclusionScratch";
 
-/** Own and retire one placed picture's mask resources. */
+/**
+ * Own and retire one placed picture's mask resources.
+ *
+ * Equal regions reuse one target, one pair of mask materials and one readback
+ * array; a new extent resizes the target, which releases its storage, and
+ * replaces the array. Every owned resource is disposed when `run` returns or
+ * throws.
+ */
 export function withCameraOcclusionScratch<Result>(
-  renderer: THREE.WebGLRenderer,
-  run: (scratch: IPictureScratch) => Result,
+  run: (scratch: ICameraOcclusionScratch) => Result,
 ): Result {
   let target: THREE.WebGLRenderTarget | undefined;
   let white: THREE.MeshBasicMaterial | undefined;
   let black: THREE.MeshBasicMaterial | undefined;
   let bytes: Uint8Array | undefined;
-  const scratch: IPictureScratch = {
-    renderer,
-    masks: (width: number, height: number): IMasks => {
+  const scratch: ICameraOcclusionScratch = {
+    masks: (width: number, height: number): ICameraOcclusionMasks => {
       if (target === undefined)
         target = new THREE.WebGLRenderTarget(width, height, {
           samples: 0,
@@ -60,17 +67,4 @@ export function withCameraOcclusionScratch<Result>(
   }
   restoreRenderModeState(retire);
   return result;
-}
-
-interface IPictureScratch {
-  renderer: THREE.WebGLRenderer;
-  masks(width: number, height: number): IMasks;
-  readback(width: number, height: number): Uint8Array;
-  discardTarget(): void;
-}
-
-interface IMasks {
-  target: THREE.WebGLRenderTarget;
-  white: THREE.MeshBasicMaterial;
-  black: THREE.MeshBasicMaterial;
 }

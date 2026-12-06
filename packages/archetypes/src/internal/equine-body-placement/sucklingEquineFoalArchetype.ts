@@ -3,8 +3,8 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import type { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
 
 import type { AutoMovieArchetypeEquineExpressionCue } from "../../animals/AutoMovieArchetypeEquineExpressionCue";
+import { udderEquineFoalArchetype } from "./udderEquineFoalArchetype";
 
-import { AutoMovieArchetypeEquineFoal } from "../../animals/AutoMovieArchetypeEquineFoal";
 
 /**
  * A foal's suckling: a touching muzzle reach onto the mare's udder over a
@@ -21,7 +21,7 @@ export function sucklingEquineFoalArchetype<Id extends string, D extends string>
     ...window,
     target: {
       kind: "track",
-      at: (t: number): IAutoMovieVector3 => AutoMovieArchetypeEquineFoal.udder(mare.at(t)),
+      at: (t: number): IAutoMovieVector3 => udderEquineFoalArchetype(mare.at(t)),
     },
     around: {
       at: (t: number): AutoMovieArchetypeRide.IPose<Id, D> => mare.at(t),

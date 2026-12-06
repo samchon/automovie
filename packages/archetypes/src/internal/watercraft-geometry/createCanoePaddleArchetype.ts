@@ -1,17 +1,23 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-
+import type { AutoMovieArchetypeCanoePaddle } from "../../vehicles/AutoMovieArchetypeCanoePaddle";
+import { CANOE_PADDLE_BANDS } from "./CANOE_PADDLE_BANDS";
+import { CANOE_PADDLE_UNITS } from "./CANOE_PADDLE_UNITS";
 import { drawPaddleBlade } from "./drawPaddleBlade";
 import { gripPaddleBlade } from "./gripPaddleBlade";
 import { tipPaddleBlade } from "./tipPaddleBlade";
 
-import { AutoMovieArchetypeCanoePaddle } from "../../vehicles/AutoMovieArchetypeCanoePaddle";
-
-/** Build a single-blade wooden canoe paddle with a transverse T-grip. */
+/**
+ * Build a single-blade wooden canoe paddle with a transverse T-grip.
+ *
+ * @param params Optional scene ID and values equal to the fixed figures in
+ *   `CANOE_PADDLE_BANDS`.
+ * @param seed Draws within each free dimension's band. Omit for midpoints.
+ * @returns The paddle.
+ * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band.
+ */
 export function createCanoePaddleArchetype(
   params: AutoMovieArchetypeCanoePaddle.IParams = {},
   seed?: number,
@@ -22,12 +28,12 @@ export function createCanoePaddleArchetype(
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeCanoePaddle.Dimension> =
     new AutoMovieArchetypeDrawSession(
       "canoePaddle",
-      AutoMovieArchetypeCanoePaddle.UNITS,
+      CANOE_PADDLE_UNITS,
       seed,
       params,
     );
   const d: Record<AutoMovieArchetypeCanoePaddle.Dimension, number> =
-    draw.dimensions(AutoMovieArchetypeCanoePaddle.BANDS);
+    draw.dimensions(CANOE_PADDLE_BANDS);
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeCanoePaddle.Affordance,
     AutoMovieArchetypeCanoePaddle.Dimension

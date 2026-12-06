@@ -6,7 +6,7 @@ import type { IStreetFixtureDrawFixture } from "./IStreetFixtureDrawFixture";
 import { beginStreetFixtureDraw } from "./beginStreetFixtureDraw";
 import { shaftStreetFixtureDraw } from "./shaftStreetFixtureDraw";
 
-import { AutoMovieArchetypeLampPost } from "../../architecture/AutoMovieArchetypeLampPost";
+import type { AutoMovieArchetypeLampPost } from "../../architecture/AutoMovieArchetypeLampPost";
 
 /** A lamp post with a ground base, upright grip and post-top luminaire. */
 export function createLampPostArchetype(

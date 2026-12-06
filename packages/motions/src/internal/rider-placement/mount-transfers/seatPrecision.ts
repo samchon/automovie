@@ -1,5 +1,5 @@
 import { AutoMovieEnginePhysics } from "@automovie/engine";
-import { PREPARE_MOUNT_SEAT_DATA_FRAME_ROUNDOFF } from "./PrepareMountSeatData";
+import { MOUNT_FRAME_ROUNDOFF } from "./MOUNT_FRAME_ROUNDOFF";
 
 /**
  * The roundoff shared by sagittal admission and a single support witness.
@@ -9,7 +9,7 @@ export function seatPrecision(
   rise: number,
 ): number {
   return (
-    PREPARE_MOUNT_SEAT_DATA_FRAME_ROUNDOFF *
+    MOUNT_FRAME_ROUNDOFF *
     Math.max(
       1,
       Math.abs(support.min.z),

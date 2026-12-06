@@ -1,11 +1,13 @@
 import { type IAutoMovieSkeleton, type IAutoMovieFootLeg, type IAutoMovieSkeletonTopology, AutoMovieHumanoidBone, type IAutoMovieJointAxes, type IAutoMovieRestFrame, type IAutoMovieSkeletonPoseResolution, type IAutoMoviePose, IAutoMovieVector3, type IAutoMovieJointPose, type IAutoMoviePlantChain, type IAutoMovieFitChainToTargetProps, type IAutoMoviePreparedChainPlant } from "@automovie/interface";
 import { AutoMovieEngineBoneIndex } from "../../kinematics/AutoMovieEngineBoneIndex";
-import { AutoMovieEngineKinematics } from "../../kinematics/AutoMovieEngineKinematics";
+import { skeletonJointAxes } from "../kinematics/joint-axes/skeletonJointAxes";
 import { prepareChainFitWorkspace } from "../motion-chain/prepareChainFitWorkspace";
 import { prepareSolveChainFit } from "../motion-chain/prepareSolveChainFit";
 
 import type { IPlantedLeg } from "./IPlantedLeg";
-import { AutoMovieEngineMotionPlanting } from "../../motion/AutoMovieEngineMotionPlanting";
+import type { AutoMovieEngineMotionPlanting } from "../../motion/AutoMovieEngineMotionPlanting";
+import { plantingPrepareChainConstants } from "./plantingPrepareChainConstants";
+import { plantingPrepareChainPlant } from "./plantingPrepareChainPlant";
 
 /**
  * Prepare a rig's legs, which read a frame's joints with every pinned leg
@@ -26,7 +28,7 @@ export function preparePlantedJoints(
 ) => IAutoMovieJointPose[] {
   const axes: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>> =
     poseResolution?.jointAxes ??
-    AutoMovieEngineKinematics.skeletonJointAxes(skeleton, jointAxes);
+    skeletonJointAxes(skeleton, jointAxes);
   const chains: readonly IPlantedLeg[] = legs.map(
     (leg: IAutoMovieFootLeg): IPlantedLeg => {
       const chain: IAutoMoviePlantChain = {
@@ -39,9 +41,9 @@ export function preparePlantedJoints(
         "skeleton" | "chain" | "topology" | "jointAxes" | "restFrames"
       > = { skeleton, chain, topology, jointAxes: axes, restFrames };
       const place: (pose: IAutoMoviePose) => IAutoMoviePreparedChainPlant | null =
-        AutoMovieEngineMotionPlanting.prepareChainPlant(source, poseResolution);
+        plantingPrepareChainPlant(source, poseResolution);
       const fixed: AutoMovieEngineMotionPlanting.IChainConstants | null =
-        AutoMovieEngineMotionPlanting.prepareChainConstants(source);
+        plantingPrepareChainConstants(source);
       return {
         index: AutoMovieEngineBoneIndex[leg.foot],
         chain,

@@ -1,32 +1,13 @@
 import { AutoMovieEngineSchedule } from "@automovie/engine";
-import type {
-  IAutoMovieComposition,
-  IAutoMovieIntent,
-  IAutoMovieIntentTiming,
-  IAutoMovieMotionHumanPerformance,
-  IAutoMovieMotionHumanPerformanceState,
-  IAutoMovieMotionHumanRefusal,
-  IAutoMovieMotionHumanSegment,
-  IAutoMovieSchedule,
-  IAutoMovieScheduleAlignment,
-  IAutoMovieScheduleContext,
-  IAutoMovieScheduleCue,
-  IAutoMovieScheduleEntry,
-} from "@automovie/interface";
+import type { IAutoMovieIntent, IAutoMovieIntentTiming, IAutoMovieMotionHumanPerformance, IAutoMovieMotionHumanPerformanceState, IAutoMovieMotionHumanRefusal, IAutoMovieMotionHumanSegment, IAutoMovieSchedule, IAutoMovieScheduleAlignment, IAutoMovieScheduleContext, IAutoMovieScheduleCue, IAutoMovieScheduleEntry } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { recordPlacedHumanActionEvents } from "../performance-cues/recordPlacedHumanActionEvents";
 import { findAbandonedHumanActionEvent } from "../performance-cues/findAbandonedHumanActionEvent";
-import {
-  describeUnplayedHumanActionEvent,
-} from "../performance-cues/describeUnplayedHumanActionEvent";
-import {
-  readHumanPerformancePerson,
-} from "../human-performance-reading/readHumanPerformancePerson";
+import { describeUnplayedHumanActionEvent } from "../performance-cues/describeUnplayedHumanActionEvent";
+import { readHumanPerformancePerson } from "../human-performance-reading/readHumanPerformancePerson";
 import { findHumanAnchor, readHumanPerformanceWhere } from "../action-placement";
 import { createHumanScheduleRefusal } from "./createHumanScheduleRefusal";
-import { findHumanLayer } from "../performance-layers/findHumanLayer";
 import { preparePlaceHumanIntent } from "../action-placement/preparePlaceHumanIntent";
-import { readHumanLayerAnchors } from "../performance-layers/readHumanLayerAnchors";
 import type { IHumanScheduleActiveSpan } from "./IHumanScheduleActiveSpan";
 import type { IHumanPlacedPrefix } from "../frame-composition/IHumanPlacedPrefix";
 import type { HumanMeetingIndex } from "../human-performance-reading/human-performance-meeting/HumanMeetingIndex";
@@ -37,6 +18,9 @@ import { finish as humanPerformanceOverlaysFinish } from "../human-performance-r
 import { cutHolds as humanPerformanceContactsCutHolds } from "../human-contact-windows/human-performance-contacts/cutHolds";
 import { instants as humanHitTrackInstants } from "../human-hit-resolution/human-hit-track/instants";
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
+
+import { cuedLayers } from "./resolve-human-performance-schedule/cuedLayers";
+import { prepareAdditionalDisplay } from "./resolve-human-performance-schedule/prepareAdditionalDisplay";
 
 /**
  * Place a performance on the film clock with scoped timing demand. Report
@@ -127,7 +111,7 @@ export function resolveHumanPerformanceSchedule(
       const person: IAutoMovieMotionHumanSegment.IPerson =
         readHumanPerformancePerson(self, entry.subject);
       if (recordsLayerEvents)
-        recordPlacedHumanActionEvents(person, entry);
+        recordPlacedHumanActionEvents(self, person, entry);
       if (!overlay && entry.cut === undefined) return;
       if (overlay) humanPerformanceOverlaysFinish(person, entry);
       if (entry.cut !== undefined)
@@ -189,37 +173,4 @@ export function resolveHumanPerformanceSchedule(
         : describeUnplayedHumanActionEvent(of, lost, placed.end);
     },
   );
-}
-
-/** Read whether a subject has an authored overlay or layer, including waiting ones. */
-function prepareAdditionalDisplay(
-  { composition, layers }: IAutoMovieMotionHumanPerformance.IInput,
-): (subject: string) => boolean {
-  let overlays: ReadonlySet<string> | undefined;
-  function collect(node: IAutoMovieComposition, subjects: Set<string>): void {
-    if (node.type === "at") collect(node.part, subjects);
-    else if (node.type !== "intent") {
-      for (const part of node.parts) collect(part, subjects);
-    } else if (node.intent.parameters?.over === true)
-      subjects.add(node.intent.subject);
-  }
-  return (subject: string): boolean => {
-    if ((layers?.[subject]?.length ?? 0) !== 0) return true;
-    if (overlays === undefined) {
-      const subjects: Set<string> = new Set();
-      collect(composition, subjects);
-      overlays = subjects;
-    }
-    return overlays.has(subject);
-  };
-}
-
-/** Offer placed layer anchors as cue tracks to the resolver. */
-function cuedLayers(
-  self: IHumanPerformanceState,
-): IHumanPerformanceState["cues"] {
-  const cues: Record<string, readonly IAutoMovieScheduleCue[]> = {};
-  for (const anchor of readHumanLayerAnchors(self, true))
-    cues[anchor] = findHumanLayer(self, anchor)!.cues!;
-  return cues;
 }

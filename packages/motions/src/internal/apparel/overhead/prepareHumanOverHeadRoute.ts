@@ -4,16 +4,7 @@ import {
   AutoMovieEngineRigidTransform,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
-import type {
-  AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
-  IAutoMovieAffordance,
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanColliders,
-  IAutoMovieMotionHumanPropReader,
-  IAutoMovieRigidTransform,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { AutoMovieHumanSide, IAutoMovieAffordance, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanColliders, IAutoMovieMotionHumanPropReader, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
 
 import { HUMAN_REACH_OPPOSED } from "../../reach-placement/HUMAN_REACH_OPPOSED";
 import type { IOverheadSweep } from "./IOverheadSweep";
@@ -27,6 +18,8 @@ import type { IOverHeadRoute } from "./IOverHeadRoute";
 import type { RigidOverHeadInput } from "./RigidOverHeadInput";
 import { custodySiteExtent } from "../../prop-custody/custodySiteExtent";
 import { prepareHumanOverHeadClearance } from "./prepareHumanOverHeadClearance";
+import { refuseWear } from "./prepare-human-over-head-route/refuseWear";
+import { UPPER } from "./prepare-human-over-head-route/UPPER";
 
 /**
  * Bind the shell, the two side walls and the receiver's displayed crown.
@@ -127,22 +120,5 @@ function prepareRoute(
     bothHeld: context.entry.holds[other] === props.prop,
   };
 }
-
-function refuseWear(value: string, reason: string): AutoMovieMotionHumanRefusal {
-  return new AutoMovieMotionHumanRefusal({
-    kind: "affordance",
-    axis: "wear",
-    value,
-    reason,
-    fix: "use a held rigid shell with a compatible wear socket and both side walls",
-  });
-}
-
-const UPPER: readonly AutoMovieHumanoidBone[] = [
-  "head",
-  "neck",
-  "chest",
-  "upperChest",
-];
 
 export { prepareRoute as prepareHumanOverHeadRoute };

@@ -1,7 +1,7 @@
 import type { IAutoMovieMotionHumanGaze } from "@automovie/interface";
-
 import { HUMAN_GAZE_SHARES } from "./HUMAN_GAZE_SHARES";
 import type { IHumanGazeShares } from "./IHumanGazeShares";
+import { prepareSplitShare } from "./prepareSplitShare";
 
 /**
  * Split a gaze direction over the eyes, the head and the trunk.
@@ -46,25 +46,5 @@ export function prepareSplitHumanGaze(
       head: { yaw: headYaw, pitch: headPitch },
       trunk,
     };
-  };
-}
-
-/**
- * One gaze axis split: the first part's share up to `first` either way, then
- * the next part's up to its limit on that side.
- */
-function prepareSplitShare(
-  first: number,
-  limitPositive: number,
-  limitNegative: number,
-): (total: number) => [number, number] {
-  return (total: number): [number, number] => {
-    const lead: number = Math.sign(total) * Math.min(Math.abs(total), first);
-    const rest: number = total - lead;
-    const next: number =
-      rest >= 0
-        ? Math.min(rest, limitPositive)
-        : Math.max(rest, -limitNegative);
-    return [lead, next];
   };
 }

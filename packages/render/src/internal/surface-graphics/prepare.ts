@@ -8,32 +8,32 @@ import type {
   IAutoMovieAffordance,
   IAutoMovieFilmOptics,
   IAutoMovieFont,
-  IAutoMovieImage,
   IAutoMovieModel,
   IAutoMovieModelPart,
   IAutoMovieSurfaceGraphicLayerFeed,
-  IAutoMovieSurfaceGraphicLayerImage,
   IAutoMovieSurfaceGraphicTrack,
-  IAutoMovieTransform,
 } from "@automovie/interface";
 import * as THREE from "three";
-import { AutoMovieRenderTypography } from "../../typography/AutoMovieRenderTypography";
-import { AutoMovieRenderMaterial } from "../../scene/AutoMovieRenderMaterial";
-import { AutoMovieRenderSurfaceGraphicKey } from "../../scene/AutoMovieRenderSurfaceGraphicKey";
+import { decodeFontSources } from "../font-decoding/decodeFontSources";
+import { addRenderShaderPatch } from "../material-textures/addRenderShaderPatch";
+import { SURFACE_GRAPHIC_KEY } from "./SURFACE_GRAPHIC_KEY";
 import { isPerspectiveCamera } from "../three-kinds/isPerspectiveCamera";
 import type { IAutoMovieRenderFilmResponseRenderer } from "../../scene/IAutoMovieRenderFilmResponseRenderer";
-import type { IAutoMovieRenderMaterialShaderPatch } from "../../scene/IAutoMovieRenderMaterialShaderPatch";
-import type { IAutoMovieRenderMaterialShaderSource } from "../../scene/IAutoMovieRenderMaterialShaderSource";
 import type { IAutoMovieRenderModelObject } from "../../scene/IAutoMovieRenderModelObject";
 import type { IAutoMovieRenderPrepareSurfaceGraphicsProps } from "../../scene/IAutoMovieRenderPrepareSurfaceGraphicsProps";
 import type { IAutoMovieRenderSurfaceGraphicsObject } from "../../scene/IAutoMovieRenderSurfaceGraphicsObject";
 import { createFilmResponseStage } from "../film-compositing/createFilmResponseStage";
 import { disposeFilmResponseStage } from "../film-compositing/disposeFilmResponseStage";
 import { drawFilmResponseStage } from "../film-compositing/drawFilmResponseStage";
-import type { IFilmResponseStage } from "../film-compositing/IFilmResponseStage";
-import { decodeImage } from "../material-textures/decodeImage";
+import { bindSurfaceGraphicReadingFrame } from "./bindSurfaceGraphicReadingFrame";
 import { buildSurfaceGraphicKey } from "./buildSurfaceGraphicKey";
 import { createSurfaceGraphicMaterial } from "./createSurfaceGraphicMaterial";
+import { decodeSurfaceFeedPatch } from "./decodeSurfaceFeedPatch";
+import type { ISurfaceGraphicFeed } from "./ISurfaceGraphicFeed";
+import type { ISurfaceGraphicResource } from "./ISurfaceGraphicResource";
+import { loadSurfaceGraphicImage } from "./loadSurfaceGraphicImage";
+import { SURFACE_GRAPHIC_LIFT } from "./SURFACE_GRAPHIC_LIFT";
+import { surfaceGraphicImageKey } from "./surfaceGraphicImageKey";
 
 /**
  * Mount the graphics of one shot and prepare their key playback.
@@ -77,15 +77,15 @@ export async function prepare(
       ],
     ),
   );
-  const owned: IPrepareSurfaceGraphicsOwnedItem[] = [];
+  const owned: ISurfaceGraphicResource[] = [];
   const textures: Map<string, THREE.Texture> = new Map();
   const roots: THREE.Group[] = [];
   const keyGroups: THREE.Group[][] = [];
-  const feeds: IFeed[] = [];
+  const feeds: ISurfaceGraphicFeed[] = [];
 
   // Whether the feed targets hold display-encoded pictures from the film
   // response stage, which their materials decode, or plain linear light.
-  const encoded: IPrepareSurfaceGraphicsEncoded = { value: 0 };
+  const encoded: THREE.IUniform<number> = { value: 0 };
   function release(): void {
     for (const root of roots) root.removeFromParent();
     for (const resource of owned) resource.dispose();
@@ -103,7 +103,7 @@ export async function prepare(
     const fonts: Map<string, IAutoMovieFont> =
       (props.shot.fonts ?? []).length === 0
         ? new Map()
-        : await AutoMovieRenderTypography.decodeFontSources({
+        : await decodeFontSources({
             sources: props.shot.fonts!,
             ...(props.readFontAsset === undefined
               ? {}
@@ -159,9 +159,9 @@ export async function prepare(
       for (const key of track.keys)
         for (const layer of key.graphic.layers)
           if (layer.kind === "image") {
-            const id: string = imageKey(model, layer.asset);
+            const id: string = surfaceGraphicImageKey(model, layer.asset);
             if (!textures.has(id)) {
-              const texture: THREE.Texture = await loadImage(
+              const texture: THREE.Texture = await loadSurfaceGraphicImage(
                 model,
                 layer,
                 label,
@@ -177,18 +177,18 @@ export async function prepare(
 
       const root: THREE.Group = new THREE.Group();
       root.name = label;
-      root.userData[AutoMovieRenderSurfaceGraphicKey] = true;
+      root.userData[SURFACE_GRAPHIC_KEY] = true;
       const { translation, rotation }: typeof surface.frame = surface.frame;
       root.position.set(translation.x, translation.y, translation.z);
       root.quaternion.set(rotation.x, rotation.y, rotation.z, rotation.w);
       if (carrier !== undefined && carrier.transform !== null)
-        bindReadingFrame(root, carrier.transform);
+        bindSurfaceGraphicReadingFrame(root, carrier.transform);
       const lifted: THREE.Group = new THREE.Group();
-      lifted.position.y = LIFT;
+      lifted.position.y = SURFACE_GRAPHIC_LIFT;
       root.add(lifted);
       const groups: THREE.Group[] = track.keys.map(
         (key: IAutoMovieSurfaceGraphicTrack["keys"][number]): THREE.Group => {
-          const made: IFeed[] = [];
+          const made: ISurfaceGraphicFeed[] = [];
           const meshes: THREE.Mesh<THREE.BufferGeometry, THREE.Material>[] = [];
           const group: THREE.Group = buildSurfaceGraphicKey({
             graphic: key.graphic,
@@ -233,7 +233,7 @@ export async function prepare(
               ? {}
               : { outline: surface.outline }),
             image: (asset: string): THREE.Texture =>
-              textures.get(imageKey(model, asset))!,
+              textures.get(surfaceGraphicImageKey(model, asset))!,
             font: (id: string): IAutoMovieFont => {
               const font: IAutoMovieFont | undefined = fonts.get(id);
               if (font === undefined)
@@ -244,12 +244,12 @@ export async function prepare(
             },
             owned,
           });
-          made.forEach((feed: IFeed, index: number): void => {
+          made.forEach((feed: ISurfaceGraphicFeed, index: number): void => {
             feed.mesh = meshes[index]!;
             feed.group = group;
-            AutoMovieRenderMaterial.addShaderPatch(
+            addRenderShaderPatch(
               feed.mesh.material,
-              decodeFeedPatch(encoded),
+              decodeSurfaceFeedPatch(encoded),
             );
           });
           group.visible = false;
@@ -289,10 +289,10 @@ export async function prepare(
       renderer: IAutoMovieRenderFilmResponseRenderer,
       scene: THREE.Scene,
       camera: (id: string) => THREE.Camera | undefined,
-      response?: IPrepareSurfaceGraphicsRenderFeedsResponse,
+      response?: { optics: IAutoMovieFilmOptics; seconds: number },
     ): void => {
-      const shown: IFeed[] = feeds.filter(
-        (feed: IFeed): boolean =>
+      const shown: ISurfaceGraphicFeed[] = feeds.filter(
+        (feed: ISurfaceGraphicFeed): boolean =>
           feed.group.visible && feed.group.parent?.parent?.visible === true,
       );
       if (shown.length === 0) return;
@@ -301,7 +301,7 @@ export async function prepare(
       // Every feed draws as its background inside a feed, so no screen shows
       // a view of itself and the feed stays one level deep.
       const materials: THREE.Material[] = feeds.map(
-        (feed: IFeed): THREE.Material => feed.mesh.material,
+        (feed: ISurfaceGraphicFeed): THREE.Material => feed.mesh.material,
       );
       for (const feed of feeds) feed.mesh.material = feed.standIn;
       const previous: THREE.WebGLRenderTarget | null =
@@ -348,7 +348,7 @@ export async function prepare(
         }
       } finally {
         renderer.setRenderTarget(previous);
-        feeds.forEach((feed: IFeed, index: number): void => {
+        feeds.forEach((feed: ISurfaceGraphicFeed, index: number): void => {
           feed.mesh.material = materials[index]!;
         });
       }
@@ -359,158 +359,4 @@ export async function prepare(
       release();
     },
   };
-}
-
-/**
- * Lift of every graphic above its surface along the frame's `+Y`, metres: half
- * a millimetre, so the face does not fight the prop's own surface for depth.
- */
-const LIFT: number = 0.0005;
-
-/**
- * Convert the model-rest reading frame into the carrier's rest frame before
- * attaching it. The carrier can already be posed when a new shot is built.
- * Keep the matrix product intact for carriers with nonuniform scale.
- */
-function bindReadingFrame(
-  root: THREE.Group,
-  carrier: IAutoMovieTransform,
-): void {
-  const frame: THREE.Matrix4 = new THREE.Matrix4().compose(
-    new THREE.Vector3(
-      carrier.translation.x,
-      carrier.translation.y,
-      carrier.translation.z,
-    ),
-    new THREE.Quaternion(
-      carrier.rotation.x,
-      carrier.rotation.y,
-      carrier.rotation.z,
-      carrier.rotation.w,
-    ),
-    new THREE.Vector3(carrier.scale.x, carrier.scale.y, carrier.scale.z),
-  );
-  if (frame.determinant() === 0)
-    throw new Error(
-      `Surface graphic "${root.name}" has a non-invertible carrier rest transform`,
-    );
-  root.updateMatrix();
-  root.matrix.premultiply(frame.invert());
-  root.matrixAutoUpdate = false;
-}
-
-/**
- * The decoded-texture key of an image id as a node of `model` resolves it.
- */
-function imageKey(model: IAutoMovieModel, asset: string): string {
-  return (model.images ?? []).some(
-    (image: IAutoMovieImage): boolean => image.id === asset,
-  )
-    ? `model:${model.id}:${asset}`
-    : `asset:${asset}`;
-}
-
-/**
- * Decode the model's carried image or load the asset through the host.
- */
-async function loadImage(
-  model: IAutoMovieModel,
-  layer: IAutoMovieSurfaceGraphicLayerImage,
-  label: string,
-  props: IAutoMovieRenderPrepareSurfaceGraphicsProps,
-): Promise<THREE.Texture> {
-  const carried: IAutoMovieImage | undefined = (model.images ?? []).find(
-    (image: IAutoMovieImage): boolean => image.id === layer.asset,
-  );
-  if (carried === undefined && props.loadImage === undefined)
-    throw new Error(
-      `Surface graphic "${label}" image "${layer.asset}" is neither carried by model "${model.id}" nor loadable without an image loader`,
-    );
-  return carried !== undefined
-    ? decodeImage(carried)
-    : props.loadImage!(layer.asset);
-}
-
-/**
- * One feed layer's render target, its stand-in material and its mounted mesh.
- */
-interface IFeed {
-  /**
-   * The target the camera's view is drawn into.
-   */
-  target: THREE.WebGLRenderTarget;
-
-  /**
-   * The graphic's background, shown in place of the feed inside any feed.
-   */
-  standIn: THREE.Material;
-
-  /**
-   * Id of the camera the feed shows.
-   */
-  camera: string;
-
-  /**
-   * The feed layer's mesh, wearing one material at a time.
-   */
-  mesh: THREE.Mesh<THREE.BufferGeometry, THREE.Material>;
-
-  /**
-   * The key group holding the mesh, visible while its key is in force.
-   */
-  group: THREE.Group;
-
-  /**
-   * The film response stage the feed draws through, made on its first use.
-   */
-  stage: IFilmResponseStage | null;
-}
-
-/**
- * The shader patch that decodes a feed's sampled picture from sRGB while
- * `encoded.value` is 1, because the film response stage writes its picture
- * encoded for a display, so the screen's white is the graphic's luminance. At 0
- * the target holds the scene's linear light and is read as it is.
- */
-function decodeFeedPatch(
-  encoded: IDecodeFeedPatchEncoded,
-): IAutoMovieRenderMaterialShaderPatch {
-  return {
-    key: "automovie-surface-feed-decode",
-    apply: (shader: IAutoMovieRenderMaterialShaderSource): void => {
-      shader.uniforms.automovieFeedEncoded = encoded;
-      shader.fragmentShader = shader.fragmentShader
-        .replace(
-          "#include <common>",
-          "#include <common>\nuniform float automovieFeedEncoded;",
-        )
-        .replace(
-          "#include <map_fragment>",
-          [
-            "#ifdef USE_MAP",
-            "  vec4 sampledDiffuseColor = texture2D( map, vMapUv );",
-            "  if ( automovieFeedEncoded > 0.5 ) sampledDiffuseColor = sRGBTransferEOTF( sampledDiffuseColor );",
-            "  diffuseColor *= sampledDiffuseColor;",
-            "#endif",
-          ].join("\n"),
-        );
-    },
-  };
-}
-
-interface IPrepareSurfaceGraphicsOwnedItem {
-  dispose(): void;
-}
-
-interface IPrepareSurfaceGraphicsEncoded {
-  value: number;
-}
-
-interface IPrepareSurfaceGraphicsRenderFeedsResponse {
-  optics: IAutoMovieFilmOptics;
-  seconds: number;
-}
-
-interface IDecodeFeedPatchEncoded {
-  value: number;
 }

@@ -1,7 +1,7 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
-
-import { AutoMovieEngineAir } from "../../physics/AutoMovieEngineAir";
 import type { AutoMovieEngineWind } from "../../physics/AutoMovieEngineWind";
+import { AIR_DENSITY } from "../physical-air/AIR_DENSITY";
+import { COS_TEN_DEGREES } from "./COS_TEN_DEGREES";
 
 /**
  * Read drag and lift on a surface element in world newtons.
@@ -29,7 +29,7 @@ export function readWindElementForce(
   const along: number = Math.abs(facing);
   const pressure: number =
     0.5 *
-    (element.density ?? AutoMovieEngineAir.DENSITY) *
+    (element.density ?? AIR_DENSITY) *
     speed *
     element.area;
   const drag: number = -element.drag * pressure * along;
@@ -44,5 +44,3 @@ export function readWindElementForce(
     z: drag * vz + lift * (along * vz - sense * element.normal.z * speed),
   };
 }
-
-const COS_TEN_DEGREES: number = Math.cos(Math.PI / 18);

@@ -24,7 +24,9 @@ import { HUMAN_MOTION_AUDIT_LIMITS } from "../../human-motion-verdict/HUMAN_MOTI
  * Parameter body: The body.
  * Returns: Degrees.
  */
-export function humanArmSwingPrecision(body: IAutoMovieMotionHumanBody): number {
+export function humanArmSwingPrecision(body: {
+  measure: Pick<IAutoMovieMotionHumanBody["measure"], "upperArm" | "forearm" | "hand">;
+}): number {
   const lever: number =
     body.measure.upperArm + body.measure.forearm + body.measure.hand;
   return (HUMAN_MOTION_AUDIT_LIMITS.jump / lever) * (180 / Math.PI);

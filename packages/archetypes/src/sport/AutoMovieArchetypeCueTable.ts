@@ -1,10 +1,9 @@
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 
-import { CUE_TABLE_WPA_SOURCE } from "../internal/sport-implements/CUE_TABLE_WPA_SOURCE";
+import { CUE_TABLE_BANDS } from "../internal/sport-implements/CUE_TABLE_BANDS";
+import { CUE_TABLE_UNITS } from "../internal/sport-implements/CUE_TABLE_UNITS";
 import { createCueTableArchetype } from "../internal/sport-implements/createCueTableArchetype";
 
 /** Canonical producer and authoring contract for CueTable. */
@@ -88,14 +87,7 @@ export namespace AutoMovieArchetypeCueTable {
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    width: "m",
-    length: "m",
-    height: "m",
-    nose: "",
-    rail: "m",
-    mass: "kg",
-  };
+  > = CUE_TABLE_UNITS;
 
   /** The parameters: any free dimension fixed to a value inside its band. */
   export interface IParams extends Partial<Record<Dimension, number>> {
@@ -104,39 +96,6 @@ export namespace AutoMovieArchetypeCueTable {
   }
 
   /** The band of each free dimension. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> = {
-    width: AutoMovieArchetypeBand.metres(
-      50 * AutoMovieArchetypeUnits.INCH,
-      50.125 * AutoMovieArchetypeUnits.INCH,
-      CUE_TABLE_WPA_SOURCE,
-    ),
-    length: AutoMovieArchetypeBand.metres(
-      100 * AutoMovieArchetypeUnits.INCH,
-      100.125 * AutoMovieArchetypeUnits.INCH,
-      CUE_TABLE_WPA_SOURCE,
-    ),
-    height: AutoMovieArchetypeBand.metres(
-      29.25 * AutoMovieArchetypeUnits.INCH,
-      31 * AutoMovieArchetypeUnits.INCH,
-      CUE_TABLE_WPA_SOURCE,
-    ),
-    nose: AutoMovieArchetypeBand.of(
-      "",
-      0.625,
-      0.645,
-      CUE_TABLE_WPA_SOURCE,
-    ),
-    rail: AutoMovieArchetypeBand.metres(
-      4 * AutoMovieArchetypeUnits.INCH,
-      7.5 * AutoMovieArchetypeUnits.INCH,
-      CUE_TABLE_WPA_SOURCE,
-    ),
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      300,
-      450,
-      AutoMovieArchetypeBand.TYPICAL_MASS,
-      true,
-    ),
-  };
+  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> =
+    CUE_TABLE_BANDS;
 }

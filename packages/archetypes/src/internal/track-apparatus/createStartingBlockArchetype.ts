@@ -5,9 +5,13 @@ import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder"
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import { AutoMovieArchetypeStartingBlock } from "../../sport/AutoMovieArchetypeStartingBlock";
+import type { AutoMovieArchetypeStartingBlock } from "../../sport/AutoMovieArchetypeStartingBlock";
 import type { IStartingBlockModel } from "./IStartingBlockModel";
 import type { IStartingBlockPlate } from "./IStartingBlockPlate";
+import { STARTING_BLOCK_BANDS } from "./STARTING_BLOCK_BANDS";
+import { STARTING_BLOCK_MODELS } from "./STARTING_BLOCK_MODELS";
+import { STARTING_BLOCK_PLATE_THICKNESS } from "./STARTING_BLOCK_PLATE_THICKNESS";
+import { STARTING_BLOCK_UNITS } from "./STARTING_BLOCK_UNITS";
 
 /**
  * A sprinter's starting block: a rail along the lane with a front and a rear
@@ -23,22 +27,14 @@ export function createStartingBlockArchetype(
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeStartingBlock.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeStartingBlock.Dimension>(
       "startingBlock",
-      AutoMovieArchetypeStartingBlock.UNITS,
+      STARTING_BLOCK_UNITS,
       seed,
       params,
     );
-  const model: IStartingBlockModel =
-    draw.model<AutoMovieArchetypeStartingBlock.Model>(
-      "model",
-      params.model,
-      AutoMovieArchetypeStartingBlock.MODELS,
-    );
+  const model: IStartingBlockModel = draw.model("model", params.model, STARTING_BLOCK_MODELS);
   const d: Record<AutoMovieArchetypeStartingBlock.Dimension, number> = {
-    ...draw.dimensions(AutoMovieArchetypeStartingBlock.BANDS),
-    rail: model.figures.rail!,
-    plateWidth: model.figures.plateWidth!,
-    plateHeight: model.figures.plateHeight!,
-    mass: model.figures.mass!,
+    ...draw.dimensions(STARTING_BLOCK_BANDS),
+    ...model.figures,
   };
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeStartingBlock.Affordance,
@@ -54,7 +50,7 @@ export function createStartingBlockArchetype(
   const plate: Readonly<IStartingBlockPlate> = {
     width: d.plateWidth,
     height: d.plateHeight,
-    thick: AutoMovieArchetypeStartingBlock.PLATE_THICKNESS,
+    thick: STARTING_BLOCK_PLATE_THICKNESS,
   };
   const length: number = d.setback + d.spacing + plate.height;
   builder.box(
@@ -82,7 +78,7 @@ export function createStartingBlockArchetype(
   for (const [id, back, side] of [
     ["front", d.setback, -1],
     ["rear", d.setback + d.spacing, 1],
-  ] as const) {
+  ] satisfies [AutoMovieArchetypeStartingBlock.Affordance, number, number][]) {
     // The plate's centre: its lowest (back) edge on the rail's top, its
     // face's bottom edge `back` behind the rail's front end.
     const centre: IAutoMovieVector3 = AutoMovieEngineVector3.create(

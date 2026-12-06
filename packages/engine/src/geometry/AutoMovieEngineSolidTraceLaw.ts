@@ -38,6 +38,7 @@ export namespace AutoMovieEngineSolidTraceLaw {
    * The law of the phase or the angle parameter; the arc parameter's law needs
    * the walked loop ({@link arc}).
    *
+   * @param parameter The parameter.
    * @returns The law, or null for the arc parameter or a degenerate axis.
    */
   export function of(

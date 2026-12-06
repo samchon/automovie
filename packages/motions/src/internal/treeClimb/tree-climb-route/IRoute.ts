@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanSupport } from "@automovie/interface";
 
-import type { IHold as ITreeClimbRouteHold } from "./IHold";
+import type { IHold } from "./IHold";
 
 /**
  * The expanded route.
@@ -14,5 +14,5 @@ export interface IRoute {
   /**
    * Every staged hold, in the order the stances stage them.
    */
-  staged: readonly ITreeClimbRouteHold[];
+  staged: readonly IHold[];
 }

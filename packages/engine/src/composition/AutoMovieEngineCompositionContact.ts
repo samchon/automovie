@@ -224,6 +224,12 @@ export namespace AutoMovieEngineCompositionContact {
    * other's arms, two shins meeting, a block that arrives first. It is a
    * kinematic resolution of contact times, not a force simulation.
    *
+   * The weapons' scans advance in lockstep on one grid. A body that composes
+   * itself at a second (`at`) is composed once at each grid second, by the
+   * first scan that reads it there, and that frame serves every weapon read at
+   * the same second; the frame is dropped with the step. Off-grid reads, such
+   * as a contact's bracket, still ask `distance` and `axis`.
+   *
    * @param input The weapons, the bodies and the grid's step.
    * @returns The reader of the span's start and end: the stops, in time order.
    * @throws {Error} When the span or the step is not positive, the scan grid's

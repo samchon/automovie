@@ -1,4 +1,4 @@
-import { AutoMovieEngineMath } from "../../../math/AutoMovieEngineMath";
+import { clampUnitInterval } from "../../scalar-arithmetic/scalarArithmetic/clampUnitInterval";
 
 /**
  * Prepare cubic smoothstep with its input clamped to [0, 1].
@@ -7,7 +7,7 @@ import { AutoMovieEngineMath } from "../../../math/AutoMovieEngineMath";
  */
 export function prepareSmooth(): (ratio: number) => number {
   return (ratio: number): number => {
-    const u: number = AutoMovieEngineMath.clampUnitInterval(ratio);
+    const u: number = clampUnitInterval(ratio);
     return u * u * (3 - 2 * u);
   };
 }

@@ -3,9 +3,10 @@ import type { IAutoMovieMotionHumanPosture, AutoMovieHumanLimb, IAutoMovieSwivel
 /**
  * A posture with each held arm's goal carrying its seed; an arm the posture
  * writes no goal for is left as it is.
- * Parameter posture: The posture.
- * Parameter seeds: The seeds (`IHeld.seeds`).
- * Returns: The posture.
+ *
+ * @param posture The posture.
+ * @param seeds The seeds (`IHeld.seeds`).
+ * @returns The posture.
  */
 export function seeded(
   posture: IAutoMovieMotionHumanPosture,

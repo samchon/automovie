@@ -1,7 +1,7 @@
 import type { IAutoMovieMedium } from "@automovie/interface";
 import * as THREE from "three";
 
-import { AutoMovieRenderThreeKind } from "../../scene/AutoMovieRenderThreeKind";
+import { isOrthographicCamera } from "../three-kinds/isOrthographicCamera";
 import { FILM_MEDIUM_DITHER_STEP } from "./FILM_MEDIUM_DITHER_STEP";
 import type { IFilmMediumPassProps } from "./IFilmMediumPassProps";
 import type { IMediumLight } from "./IMediumLight";
@@ -30,7 +30,7 @@ export function buildFilmMediumUniforms(
       value: new THREE.Vector3().setFromMatrixPosition(camera.matrixWorld),
     },
     uOrthographic: {
-      value: AutoMovieRenderThreeKind.isOrthographicCamera(camera) ? 1 : 0,
+      value: isOrthographicCamera(camera) ? 1 : 0,
     },
     uScattering: { value: medium.scattering },
     uExtinction: { value: medium.scattering + medium.absorption },
@@ -48,11 +48,13 @@ export function buildFilmMediumUniforms(
     uniforms[`uUp${i}`] = { value: light.up };
     if (light.shadow !== null) {
       uniforms[`uShadow${i}`] = { value: light.shadow.map };
-      uniforms[`uShadowMatrix${i}`] = { value: light.shadow.matrix };
       uniforms[`uBias${i}`] = { value: light.shadow.bias };
-      uniforms[`uNearFar${i}`] = {
-        value: new THREE.Vector2(light.shadow.near, light.shadow.far),
-      };
+      // A cube shadow reads its depth range; a flat one, its projection.
+      if (light.shadow.kind === "point")
+        uniforms[`uNearFar${i}`] = {
+          value: new THREE.Vector2(light.shadow.near, light.shadow.far),
+        };
+      else uniforms[`uShadowMatrix${i}`] = { value: light.shadow.matrix };
     }
   });
   return uniforms;

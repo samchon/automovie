@@ -3,7 +3,8 @@ import type { AutoMovieHumanoidBone, IAutoMovieMotionHumanPosture, IAutoMovieMot
 import { readHumanBone } from "../../body-kinematics/readHumanBone";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
-import { type IHumanEquestrianRhythmJump, type IHumanEquestrianRhythmResponse } from "./humanEquestrianRhythm";
+import type { IHumanEquestrianRhythmJump } from "./IHumanEquestrianRhythmJump";
+import type { IHumanEquestrianRhythmResponse } from "./IHumanEquestrianRhythmResponse";
 import { prepareHumanEquestrianRhythm } from "./prepareHumanEquestrianRhythm";
 import type { Context } from "./prepareHumanEquestrianRide-operations/Context";
 import type { ILook } from "./prepareHumanEquestrianRide-operations/ILook";

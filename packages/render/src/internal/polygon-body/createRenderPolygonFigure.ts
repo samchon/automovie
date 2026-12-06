@@ -1,6 +1,8 @@
 import type { IAutoMovieHumanSkeleton } from "@automovie/interface";
-import { AutoMovieRenderCollisionSource } from "../../scene/AutoMovieRenderCollisionSource";
-import { AutoMovieRenderHumanCartoon } from "../../scene/AutoMovieRenderHumanCartoon";
+import type { AutoMovieRenderCollisionSource } from "../../scene/AutoMovieRenderCollisionSource";
+import { readCollisionJointedBody } from "../collision-inspection/readCollisionJointedBody";
+import type { AutoMovieRenderHumanCartoon } from "../../scene/AutoMovieRenderHumanCartoon";
+import { buildHumanCartoonFace } from "./buildHumanCartoonFace";
 import { buildHumanPolygon } from "./buildHumanPolygon";
 import { declareHumanPolygonFace } from "./declareHumanPolygonFace";
 import type { AutoMovieRenderHumanPolygon } from "../../scene/AutoMovieRenderHumanPolygon";
@@ -33,7 +35,7 @@ export function createRenderPolygonFigure(input: AutoMovieRenderHumanPolygon.ICr
     ...(profile === undefined ? {} : { profile }),
   });
   let body: AutoMovieRenderCollisionSource.IJointedBody | undefined =
-    AutoMovieRenderCollisionSource.jointedBody(drawing.object);
+    readCollisionJointedBody(drawing.object);
   let face: AutoMovieRenderHumanCartoon.IFace | null = null;
   let key: string | null = null;
   let disposed: boolean = false;
@@ -51,7 +53,7 @@ export function createRenderPolygonFigure(input: AutoMovieRenderHumanPolygon.ICr
       const next: string = JSON.stringify([head ?? null, expression ?? null]);
       if (next === key) return;
       const built: AutoMovieRenderHumanCartoon.IFace =
-        AutoMovieRenderHumanCartoon.buildFace(drawing.head, expression, head);
+        buildHumanCartoonFace(drawing.head, expression, head);
       declareHumanPolygonFace(
         drawing.object,
         drawing.parts.get("head")!,

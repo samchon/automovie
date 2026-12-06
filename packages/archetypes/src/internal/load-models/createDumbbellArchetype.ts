@@ -14,7 +14,7 @@ import { DUMBBELL_BANDS } from "./DUMBBELL_BANDS";
 import { DUMBBELL_SQUAT } from "./DUMBBELL_SQUAT";
 import { DUMBBELL_UNITS } from "./DUMBBELL_UNITS";
 
-import { AutoMovieArchetypeDumbbell } from "../../gym/AutoMovieArchetypeDumbbell";
+import type { AutoMovieArchetypeDumbbell } from "../../gym/AutoMovieArchetypeDumbbell";
 
 /** A dumbbell: a short handle with a steel head at each end, held in one hand. */
 export function createDumbbellArchetype(
@@ -32,18 +32,18 @@ export function createDumbbellArchetype(
       params,
     );
   const kind: AutoMovieArchetypeDumbbell.Kind = params.kind ?? "fixed";
-  const d: Partial<Record<AutoMovieArchetypeDumbbell.Dimension, number>> =
+  const d: Record<AutoMovieArchetypeDumbbell.Dimension, number> =
     draw.dimensions(DUMBBELL_BANDS[kind], DUMBBELL_BANDS);
-  const half: number = d.handle! / 2;
-  const slim: number = d.diameter! / 2;
+  const half: number = d.handle / 2;
+  const slim: number = d.diameter / 2;
 
   // Each head's radius from its share of the mass: a cylinder of steel as
   // thick as SQUAT radii.
   const steel: number =
     Math.max(
       0,
-      d.mass! -
-        AutoMovieArchetypeDensity.STEEL * Math.PI * slim * slim * d.handle!,
+      d.mass -
+        AutoMovieArchetypeDensity.STEEL * Math.PI * slim * slim * d.handle,
     ) / 2;
   const radius: number = Math.max(
     slim,
@@ -91,8 +91,8 @@ export function createDumbbellArchetype(
     ),
     extent: null,
     grip: "power",
-    aperture: d.diameter!,
-    length: d.handle!,
+    aperture: d.diameter,
+    length: d.handle,
   });
-  return builder.build(d.mass!);
+  return builder.build(d.mass);
 }

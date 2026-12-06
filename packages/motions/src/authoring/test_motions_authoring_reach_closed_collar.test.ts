@@ -39,6 +39,7 @@ import { captureRefusal } from "../../../../test/src/support/motions/captureRefu
 import { humanFixtureBody } from "../../../../test/src/features/internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../../../test/src/features/internal/motionActionContext";
 import { vclose } from "../../../../test/src/features/internal/vclose";
+import { ORIGIN as IDENTITY } from "../internal/reference-frames/ORIGIN";
 
 /**
  * A rectangular rigid collar passes a stationary head from above.
@@ -354,7 +355,3 @@ function point(curve: IAutoMovieMotionHumanPreparedCurve, time: number): IAutoMo
   return { x: axis(0), y: axis(1), z: axis(2) };
 }
 
-const IDENTITY: IAutoMovieRigidTransform = {
-  position: { x: 0, y: 0, z: 0 },
-  rotation: { x: 0, y: 0, z: 0, w: 1 },
-};

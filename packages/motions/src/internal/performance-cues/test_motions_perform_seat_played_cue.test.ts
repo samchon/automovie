@@ -38,10 +38,11 @@ import {
 import {
   readHumanLayerAction,
 } from "./readHumanLayerAction";
+import type { IHumanActionEventPlacement } from "./IHumanActionEventPlacement";
 import { humanFixtureBody } from "../../../../../test/src/features/internal/fixtures/humanFixtureBody";
-import { nclose } from "../../../../../test/src/support/numeric/nclose";
-import { qclose } from "../../../../../test/src/support/numeric/qclose";
-import { vclose } from "../../../../../test/src/support/numeric/vclose";
+import { nclose } from "../../../../../tooling/test-runner/src/support/numeric/nclose";
+import { qclose } from "../../../../../tooling/test-runner/src/support/numeric/qclose";
+import { vclose } from "../../../../../tooling/test-runner/src/support/numeric/vclose";
 
 /**
  * Action cues, partner syncs and layer windows use the seated contact played
@@ -286,7 +287,12 @@ export async function test_motions_perform_seat_played_cue(): Promise<void> {
       ),
       ["commit", "seatContact", "seated"],
     );
-    if (scene.cut === "contact") verifyCopies(sit, end);
+    if (scene.cut === "contact") {
+      // The placement the schedule records for this entry.
+      const placements: IHumanActionEventPlacement[] = [];
+      placements[sit.entry] = { entry: scheduled, motion: sit.motion, start: sit.offset };
+      verifyCopies(sit, end, placements);
+    }
 
     const chairPoint: IAutoMovieVector3 = take.site(
       "chair",
@@ -416,6 +422,7 @@ const TAPE: IName = { of: "recorded-cue", event: SEAT.event };
 function verifyCopies(
   original: IAutoMovieMotionHumanSegment,
   end: number,
+  placements: readonly IHumanActionEventPlacement[],
 ): void {
   const copied: IAutoMovieMotionHumanSegment = { ...original };
   const restored: IAutoMovieMotionHumanSegment = Object.fromEntries(
@@ -434,9 +441,9 @@ function verifyCopies(
     offset: copied.offset + 0.05,
   };
   const first: IAutoMovieMotionHumanLayer.IAction =
-    readHumanLayerAction(copied);
+    readHumanLayerAction(copied, placements);
   const next: IAutoMovieMotionHumanLayer.IAction =
-    readHumanLayerAction(copied);
+    readHumanLayerAction(copied, placements);
   TestValidator.predicate(
     "a genuine shallow copy preserves the exact cut and owns fresh events",
     nclose(first.end, end, CLOCK) &&
@@ -447,14 +454,14 @@ function verifyCopies(
   );
   TestValidator.equals(
     "a reconstructed action can use its own film bounds and plan",
-    readHumanLayerAction(restored).events.map(
+    readHumanLayerAction(restored, placements).events.map(
       (event: IAutoMovieScheduleCue): string => event.name,
     ),
     ["commit", "seatContact"],
   );
   TestValidator.equals(
     "a replacement plan cannot reuse another plan's scheduled events",
-    readHumanLayerAction(remounted).events.map(
+    readHumanLayerAction(remounted, placements).events.map(
       (event: IAutoMovieScheduleCue): string => event.name,
     ),
     ["entry-control"],
@@ -485,7 +492,7 @@ function verifyCopies(
   );
   TestValidator.equals(
     "a replaced time origin cannot borrow the prior placement clock",
-    readHumanLayerAction(movedOrigin).events.length,
+    readHumanLayerAction(movedOrigin, placements).events.length,
     0,
   );
 }

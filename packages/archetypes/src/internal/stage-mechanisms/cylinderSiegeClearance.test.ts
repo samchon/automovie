@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { cylinderSiegeClearance } from "./cylinderSiegeClearance";
 
 /** Asserts `low` bounds `exact` from below within a few binary64 places. */
@@ -30,6 +30,6 @@ test("refuses a zero-length axis, a negative radius and an oblique axis", (): vo
     [at, at, 0.1],
     [at, { x: 0, y: 4, z: 0 }, -0.1],
     [at, { x: 1, y: 4, z: 0 }, 0.1],
-  ] as const)
+  ] satisfies [typeof at, typeof at, number][])
     assert.throws(() => cylinderSiegeClearance(from, to, radius, 2, 0, 90), RangeError);
 });

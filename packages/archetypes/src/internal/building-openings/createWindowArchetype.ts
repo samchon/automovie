@@ -5,7 +5,10 @@ import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder"
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
-import { AutoMovieArchetypeWindow } from "../../architecture/AutoMovieArchetypeWindow";
+import type { AutoMovieArchetypeWindow } from "../../architecture/AutoMovieArchetypeWindow";
+import { WINDOW_BANDS } from "./WINDOW_BANDS";
+import { WINDOW_SASH as SASH } from "./WINDOW_SASH";
+import { WINDOW_UNITS } from "./WINDOW_UNITS";
 
 /** Build a casement, hung or sliding window above its floor-level base. */
 export function createWindowArchetype(
@@ -28,15 +31,15 @@ export function createWindowArchetype(
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeWindow.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeWindow.Dimension>(
       "window",
-      AutoMovieArchetypeWindow.UNITS,
+      WINDOW_UNITS,
       seed,
       params,
     );
   const kind: AutoMovieArchetypeWindow.Kind = params.kind;
   const d: Partial<Record<AutoMovieArchetypeWindow.Dimension, number>> =
     draw.dimensions(
-      AutoMovieArchetypeWindow.BANDS[kind],
-      AutoMovieArchetypeWindow.BANDS,
+      WINDOW_BANDS[kind],
+      WINDOW_BANDS,
     );
   const width: number = d.width!;
   const height: number = d.height!;
@@ -209,20 +212,4 @@ export function createWindowArchetype(
           outcome: { fracture: params.fractureEnergy },
         }),
   });
-}
-
-/**
- * Authored sash construction, metres; these are geometry conventions, not
- * measured window specifications.
- */
-const SASH: Readonly<ISash> = {
-  rail: 0.08,
-  depth: 0.03,
-  pane: 0.003175,
-};
-
-interface ISash {
-  rail: number;
-  depth: number;
-  pane: number;
 }

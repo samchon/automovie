@@ -1,9 +1,13 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeGroomingBrush } from "../../animals/AutoMovieArchetypeGroomingBrush";
+import type { AutoMovieArchetypeGroomingBrush } from "../../animals/AutoMovieArchetypeGroomingBrush";
+import { GROOMING_BRUSH_BACK } from "./GROOMING_BRUSH_BACK";
+import { GROOMING_BRUSH_BANDS } from "./GROOMING_BRUSH_BANDS";
+import { GROOMING_BRUSH_MASS } from "./GROOMING_BRUSH_MASS";
+import { GROOMING_BRUSH_UNITS } from "./GROOMING_BRUSH_UNITS";
 
 /**
  * A horse's body brush: a flat wooden back held in the palm and a block of
@@ -19,16 +23,12 @@ export function createGroomingBrushArchetype(
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeGroomingBrush.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeGroomingBrush.Dimension>(
       "groomingBrush",
-      AutoMovieArchetypeGroomingBrush.UNITS,
+      GROOMING_BRUSH_UNITS,
       seed,
       params,
     );
-  const d: Partial<
-    Record<AutoMovieArchetypeGroomingBrush.Dimension, number>
-  > = draw.dimensions(AutoMovieArchetypeGroomingBrush.BANDS);
-  const length: number = d.length!;
-  const width: number = d.width!;
-  const bristle: number = d.bristle!;
+  const { length, width, bristle }: Record<AutoMovieArchetypeGroomingBrush.Dimension, number> =
+    draw.dimensions(GROOMING_BRUSH_BANDS);
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeGroomingBrush.Affordance,
     AutoMovieArchetypeGroomingBrush.Dimension
@@ -46,8 +46,8 @@ export function createGroomingBrushArchetype(
   );
   builder.box(
     "back",
-    AutoMovieEngineVector3.create(width, BACK, length),
-    AutoMovieEngineVector3.create(0, bristle + BACK / 2, 0),
+    AutoMovieEngineVector3.create(width, GROOMING_BRUSH_BACK, length),
+    AutoMovieEngineVector3.create(0, bristle + GROOMING_BRUSH_BACK / 2, 0),
     { color: "#7a4a2a" },
   );
   builder.affordance({
@@ -55,13 +55,13 @@ export function createGroomingBrushArchetype(
     kind: "handle",
     symmetry: "none",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(0, bristle + BACK, 0),
+      AutoMovieEngineVector3.create(0, bristle + GROOMING_BRUSH_BACK, 0),
       AutoMovieEngineVector3.create(0, 1, 0),
       AutoMovieEngineVector3.create(1, 0, 0),
     ),
     extent: null,
     grip: "power",
-    aperture: BACK,
+    aperture: GROOMING_BRUSH_BACK,
   });
   builder.affordance({
     id: "face",
@@ -74,15 +74,5 @@ export function createGroomingBrushArchetype(
     ),
     extent: null,
   });
-  return builder.build(MASS);
+  return builder.build(GROOMING_BRUSH_MASS);
 }
-
-/**
- * The brush's back thickness, metres: authored, neither listing gives it.
- */
-const BACK: number = 0.02;
-
-/**
- * The brush's mass, kilograms: authored, neither listing gives it.
- */
-const MASS: number = 0.2;

@@ -1,0 +1,23 @@
+import type { AutoMovieMotionHumanWorkout } from "../../exercise/AutoMovieMotionHumanWorkout";
+import type { IAutoMovieMotionHumanFoot } from "@automovie/interface";
+
+/** Forward and lateral footfall offsets for the step-touch and box figures. */
+export const WORKOUT_DANCE: Readonly<Record<
+  AutoMovieMotionHumanWorkout.IDance["kind"],
+  IAutoMovieMotionHumanFoot.IPattern<string>["pattern"]
+>> = {
+  stepTouch: [
+    [true, -1, 0],
+    [false, -1, 0],
+    [false, 0, 0],
+    [true, 0, 0],
+  ],
+  boxStep: [
+    [true, 0, 1],
+    [false, 1, 1],
+    [true, 1, 1],
+    [false, 1, 0],
+    [true, 0, 0],
+    [false, 0, 0],
+  ],
+};

@@ -1,12 +1,12 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 
-import { archetypeExtent } from "../../../../../test/src/support/archetypes/archetypeExtent";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { archetypeExtent } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeExtent";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { createPaletteArchetype } from "./createPaletteArchetype";
 
 describe("createPaletteArchetype", (): void => {
   test("holds the board from below 40 mm in from its -X edge, through its thickness", (): void => {
-    for (const kind of ["palette", "cloth", "ribbon"] as const) {
+    for (const kind of ["palette", "cloth", "ribbon"] satisfies ("palette" | "cloth" | "ribbon")[]) {
       const board = createPaletteArchetype({ kind });
       const x = archetypeExtent(board, "x");
       const y = archetypeExtent(board, "y");
@@ -19,7 +19,7 @@ describe("createPaletteArchetype", (): void => {
   });
 
   test("leaves the held 100 mm free and offers the rest of the top as the working face", (): void => {
-    for (const kind of ["palette", "cloth", "ribbon"] as const) {
+    for (const kind of ["palette", "cloth", "ribbon"] satisfies ("palette" | "cloth" | "ribbon")[]) {
       const board = createPaletteArchetype({ kind });
       const x = archetypeExtent(board, "x");
       const face = board.affordance("face");

@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import type { AutoMovieArchetypeCar } from "../../vehicles/AutoMovieArchetypeCar";
 import { createCarArchetype } from "./createCarArchetype";
 
 test("fits a Transit the requested tyre and records it", (): void => {
@@ -6,7 +7,7 @@ test("fits a Transit the requested tyre and records it", (): void => {
   for (const [tyre, diameter] of [
     ["r16c", 16 * 0.0254 + 2 * 0.215 * 0.65],
     ["r17c", 17 * 0.0254 + 2 * 0.215 * 0.6],
-  ] as const) {
+  ] satisfies [NonNullable<AutoMovieArchetypeCar.IVanParams["tyre"]>, number][]) {
     const van = createCarArchetype({ kind: "van", model: "transitL1", tyre }, 31);
     assert.equal(van.provenance.models.tyre, tyre);
     const drawn: number | undefined = van.dimensions.wheelDiameter;
@@ -20,7 +21,7 @@ test("stands a sedan's driver seat on its own cushion's front top edge at both C
   for (const [model, height] of [
     ["corolla", 0.127],
     ["camry", 0.405],
-  ] as const) {
+  ] satisfies [NonNullable<AutoMovieArchetypeCar.ISedanParams["model"]>, number][]) {
     const car = createCarArchetype({ kind: "sedan", model, seatHeight: height });
     const cushion = car.shapes().find((shape): boolean => shape.id === "cushion-driver");
     assert.ok(cushion?.kind === "box", `${model} has a driver cushion`);

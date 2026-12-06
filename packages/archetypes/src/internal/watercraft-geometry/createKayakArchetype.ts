@@ -4,9 +4,24 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeKayak } from "../../vehicles/AutoMovieArchetypeKayak";
+import type { AutoMovieArchetypeKayak } from "../../vehicles/AutoMovieArchetypeKayak";
+import { KAYAK_BANDS } from "./KAYAK_BANDS";
+import { KAYAK_FLOOR } from "./KAYAK_FLOOR";
+import { KAYAK_POLYMER } from "./KAYAK_POLYMER";
+import { KAYAK_UNITS } from "./KAYAK_UNITS";
+import type { KayakBuilder } from "./KayakBuilder";
+import { braceKayak } from "./braceKayak";
+import { hullKayak } from "./hullKayak";
 
-/** Build a sit-inside kayak with an open cockpit and fixed footbraces. */
+/**
+ * Build a sit-inside kayak with an open cockpit and fixed footbraces.
+ *
+ * @param params Optional scene ID and values equal to the fixed figures in
+ *   `KAYAK_BANDS`.
+ * @param seed Draws within each free dimension's band. Omit for midpoints.
+ * @returns The kayak.
+ * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band.
+ */
 export function createKayakArchetype(
   params: AutoMovieArchetypeKayak.IParams = {},
   seed?: number,
@@ -17,23 +32,23 @@ export function createKayakArchetype(
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeKayak.Dimension> =
     new AutoMovieArchetypeDrawSession(
       "kayak",
-      AutoMovieArchetypeKayak.UNITS,
+      KAYAK_UNITS,
       seed,
       params,
     );
   const dimensions: Record<AutoMovieArchetypeKayak.Dimension, number> =
-    draw.dimensions(AutoMovieArchetypeKayak.BANDS);
-  const builder: Build = new AutoMovieArchetypeBuilder({
+    draw.dimensions(KAYAK_BANDS);
+  const builder: KayakBuilder = new AutoMovieArchetypeBuilder({
     material: "composite",
     acoustic: "plastic",
     name: "sit-inside kayak",
     id: params.id,
     draw,
   });
-  hull(builder, dimensions);
+  hullKayak(builder, dimensions);
   const seat: IAutoMovieVector3 = AutoMovieEngineVector3.create(
     0,
-    FLOOR + 0.094,
+    KAYAK_FLOOR + 0.094,
     -0.29,
   );
   const seatDepth: number = 0.32;
@@ -43,7 +58,7 @@ export function createKayakArchetype(
     AutoMovieEngineVector3.create(seatWidth, 0.058, seatDepth),
     { ...seat, y: seat.y - 0.029 },
     {
-      color: POLYMER,
+      color: KAYAK_POLYMER,
     },
   );
   builder.box(
@@ -55,7 +70,7 @@ export function createKayakArchetype(
       seat.z - seatDepth * 0.48,
     ),
     {
-      color: POLYMER,
+      color: KAYAK_POLYMER,
       rotation: AutoMovieEngineQuaternion.prepareAxisAngle(
         AutoMovieEngineVector3.create(1, 0, 0),
 )(
@@ -78,182 +93,6 @@ export function createKayakArchetype(
     ["leftFoot", 1],
     ["rightFoot", -1],
   ] as const)
-    brace(builder, name, sign);
+    braceKayak(builder, name, sign);
   return builder.build(dimensions.mass);
-}
-
-const PAINT: string = "#e67e28";
-
-const POLYMER: string = "#353b40";
-
-const WALL: number = 0.012;
-
-const FLOOR: number = -0.14;
-
-/**
- * One longitudinal family with an unobstructed cockpit inside its deck strips.
- */
-function hull(
-  builder: Build,
-  d: Readonly<Record<AutoMovieArchetypeKayak.Dimension, number>>,
-): void {
-  const half: number = d.length / 2;
-  const middle: number = d.cockpitLength / 2;
-  const rim: number = FLOOR + d.depth;
-  const aperture: number = d.cockpitWidth / 2;
-  const stations: readonly IHullStation[] = [
-    { z: -half, halfWidth: 0.008, bottom: rim - 0.06, opening: 0 },
-    {
-      z: -half * 0.7,
-      halfWidth: d.beam * 0.31,
-      bottom: FLOOR * 0.68,
-      opening: 0,
-    },
-    { z: -middle, halfWidth: d.beam * 0.46, bottom: FLOOR, opening: 0 },
-    {
-      z: -middle * 0.78,
-      halfWidth: d.beam / 2,
-      bottom: FLOOR,
-      opening: aperture,
-    },
-    {
-      z: middle * 0.78,
-      halfWidth: d.beam / 2,
-      bottom: FLOOR,
-      opening: aperture,
-    },
-    { z: middle, halfWidth: d.beam * 0.44, bottom: FLOOR, opening: 0 },
-    {
-      z: half * 0.7,
-      halfWidth: d.beam * 0.26,
-      bottom: FLOOR * 0.59,
-      opening: 0,
-    },
-    { z: half, halfWidth: 0.008, bottom: rim - 0.05, opening: 0 },
-  ];
-  function ring(
-    s: (typeof stations)[number],
-    inner: boolean,
-  ): IAutoMovieVector3[] {
-    const w: number = s.halfWidth * (inner ? 0.93 : 1);
-    const bottom: number = s.bottom + (inner ? WALL : 0);
-    const chine: number = (s.bottom + rim) * 0.46 + (inner ? WALL : 0);
-    return [
-      AutoMovieEngineVector3.create(-w * 0.94, rim, s.z),
-      AutoMovieEngineVector3.create(-w, chine, s.z),
-      AutoMovieEngineVector3.create(-w * 0.56, bottom, s.z),
-      AutoMovieEngineVector3.create(w * 0.56, bottom, s.z),
-      AutoMovieEngineVector3.create(w, chine, s.z),
-      AutoMovieEngineVector3.create(w * 0.94, rim, s.z),
-    ];
-  }
-  const sections = stations.map((s) => ({
-    ...s,
-    outer: ring(s, false),
-    inner: ring(s, true),
-  }));
-  for (let i: number = 0; i + 1 < sections.length; ++i) {
-    const first = sections[i]!;
-    const next = sections[i + 1]!;
-    for (let j: number = 0; j < 5; ++j)
-      builder.convex(
-        `side-${i}-${j}`,
-        [first, next].flatMap((s) => [
-          s.outer[j]!,
-          s.outer[j + 1]!,
-          s.inner[j]!,
-          s.inner[j + 1]!,
-        ]),
-        undefined,
-        { color: PAINT },
-      );
-    for (const [index, sign] of [
-      [0, -1],
-      [5, 1],
-    ] as const) {
-      const corners: IAutoMovieVector3[] = [first, next].flatMap((s) => [
-        s.outer[index]!,
-        AutoMovieEngineVector3.create(sign * s.opening, rim, s.z),
-      ]);
-      builder.convex(
-        `deck-${i}-${index}`,
-        corners.flatMap((point) => [point, { ...point, y: point.y - WALL }]),
-        undefined,
-        { color: PAINT },
-      );
-      if (first.opening !== 0 || next.opening !== 0)
-        builder.rod(
-          `coaming-${i}-${index}`,
-          0.012,
-          AutoMovieEngineVector3.create(sign * first.opening, rim, first.z),
-          AutoMovieEngineVector3.create(sign * next.opening, rim, next.z),
-          { color: POLYMER },
-        );
-    }
-  }
-}
-
-/**
- * Put an angled brace face and foot contact inside the coaming.
- */
-function brace(
-  builder: Build,
-  id: AutoMovieArchetypeKayak.Brace,
-  sign: number,
-): void {
-  const at: IAutoMovieVector3 = AutoMovieEngineVector3.create(
-    sign * 0.16,
-    FLOOR + 0.125,
-    0.53,
-  );
-  const rotation: IAutoMovieQuaternion =
-    AutoMovieEngineQuaternion.prepareAxisAngle(
-      AutoMovieEngineVector3.create(1, 0, 0),
-)(
-      -70,
-    );
-  const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    rotation,
-    AutoMovieEngineVector3.create(0, 1, 0),
-  );
-  const toes: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    rotation,
-    AutoMovieEngineVector3.create(0, 0, 1),
-  );
-  builder.box(
-    `${id}-plate`,
-    AutoMovieEngineVector3.create(0.105, 0.024, 0.21),
-    at,
-    {
-      color: POLYMER,
-      rotation,
-    },
-  );
-  builder.affordance({
-    id,
-    kind: "surface",
-    frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.add(
-        at,
-        AutoMovieEngineVector3.scale(normal, 0.012),
-      ),
-      normal,
-      toes,
-    ),
-    extent: null,
-    width: 0.21,
-    depth: 0.105,
-  });
-}
-
-type Build = AutoMovieArchetypeBuilder<
-  AutoMovieArchetypeKayak.Affordance,
-  AutoMovieArchetypeKayak.Dimension
->;
-
-interface IHullStation {
-  z: number;
-  halfWidth: number;
-  bottom: number;
-  opening: number;
 }

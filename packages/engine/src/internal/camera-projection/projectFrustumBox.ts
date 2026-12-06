@@ -4,12 +4,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { BOX_EDGES } from "./BOX_EDGES";
 import { frustumCorners } from "./frustumCorners";
 import { localSegmentMeetsPerspectiveFrustum } from "./localSegmentMeetsPerspectiveFrustum";
 import { prepareCameraLocal } from "./prepareCameraLocal";
 import { segmentMeetsBox } from "./segmentMeetsBox";
+import { boxCorners } from "../vectors/vector3";
 
 /**
  * Clip both sets of edges, visiting the box's viewing depths before clipping
@@ -21,7 +21,7 @@ export function projectFrustumBox(
   readDepth?: (depth: number) => void,
 ): boolean {
   const halfX: number = props.halfY * props.aspect;
-  const corners: IAutoMovieVector3[] = AutoMovieEngineVector3.boxCorners(
+  const corners: IAutoMovieVector3[] = boxCorners(
     props.min,
     props.max,
   ).map(prepareCameraLocal(props.camera));

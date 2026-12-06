@@ -1,35 +1,23 @@
-import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineGravity,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+import { AutoMovieEngineGravity } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieMotionHumanChannelClaim,
   IAutoMovieMotionFrameTarget,
-  IAutoMovieMotionGoal,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBalance,
   IAutoMovieMotionHumanBase,
-  IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanCarry,
-  IAutoMovieMotionHumanCut,
   IAutoMovieMotionHumanDefault,
-  IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanReach,
   IAutoMovieMotionManner,
-  IAutoMovieQuaternion,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBalance } from "../../authoring/AutoMovieMotionHumanBalance";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
@@ -37,6 +25,12 @@ import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { loadedWalkPace } from "./loadedWalkPace";
 import { IDENTITY } from "../reference-frames/IDENTITY";
+import { CARRY_INTERRUPTS } from "./carry/CARRY_INTERRUPTS";
+import type { CarryInstant } from "./carry/CarryInstant";
+import type { ICarryHold } from "./carry/ICarryHold";
+import type { ICarryPlaces } from "./carry/ICarryPlaces";
+import { carryBetween } from "./carry/carryBetween";
+import { carryPlaces } from "./carry/carryPlaces";
 
 /**
  * Walking to a floor point while carrying a load or pushing a wheeled one: a
@@ -120,7 +114,7 @@ export function carry(
   const ramped: IAutoMovieMotionHumanDefault.INumbered =
     AutoMovieMotionHumanDefaults.number(context, { key: "carry.ramp" });
   const ramp: number = Math.min(ramped.value, routed.lastFootfall / 2);
-  const phases: IAutoMovieMotionHumanPhases<Instant> =
+  const phases: IAutoMovieMotionHumanPhases<CarryInstant> =
     AutoMovieMotionHumanPhases.sequence(context, {
       phases: [
         { name: "lift", length: ramp, fixed: true, event: false },
@@ -129,10 +123,10 @@ export function carry(
     });
 
   // The holds, each in the body's root frame.
-  const placed: IPlaces = places(context, how, loaded);
-  const holds: readonly IHold[] = placed.holds;
-  const arms: IAutoMovieMotionHumanReach.IArm<Instant>[] = holds.map(
-    (hold: IHold): IAutoMovieMotionHumanReach.IArm<Instant> => ({
+  const placed: ICarryPlaces = carryPlaces(context, how, loaded);
+  const holds: readonly ICarryHold[] = placed.holds;
+  const arms: IAutoMovieMotionHumanReach.IArm<CarryInstant>[] = holds.map(
+    (hold: ICarryHold): IAutoMovieMotionHumanReach.IArm<CarryInstant> => ({
       phases,
       side: hold.side,
       start: "start",
@@ -183,12 +177,12 @@ export function carry(
               context.body.profile.mass *
               AutoMovieEngineGravity.STANDARD,
           },
-          at: between(holds),
+          at: carryBetween(holds),
         }
       : {
           type: "weight",
           share: load,
-          at: holds.map((hold: IHold): IAutoMovieMotionFrameTarget => hold.target),
+          at: holds.map((hold: ICarryHold): IAutoMovieMotionFrameTarget => hold.target),
         };
   const leaned: IAutoMovieMotionHumanPreparedPart =
     AutoMovieMotionHumanBalance.leanInto(walking, {
@@ -206,7 +200,7 @@ export function carry(
   };
   const loadedBody: IAutoMovieMotionHumanActionContext =
     AutoMovieMotionHumanAuthoring.over(walking, [lean]);
-  // Two loaded hands reach together (left first, as `places` lists them).
+  // Two loaded hands reach together (left first, as `carryPlaces` lists them).
   const reach: IAutoMovieMotionHumanPreparedPart =
     arms.length === 2
       ? AutoMovieMotionHumanReach.both(loadedBody, {
@@ -224,7 +218,7 @@ export function carry(
   return AutoMovieMotionHumanAuthoring.prepare(context, {
     phases,
     base,
-    interrupts: INTERRUPTS,
+    interrupts: CARRY_INTERRUPTS,
     parts: [
       reach,
       lean,
@@ -247,204 +241,4 @@ export function carry(
     ],
   });
 }
-
-/** Cut into standing, putting down or handing over at the last footfall. */
-const INTERRUPTS: IAutoMovieMotionHumanPrepared["interrupts"] =
-  AutoMovieMotionHumanCut.table({
-    rows: (["stand", "putDown", "handOver"] as const).map(
-      (target): IAutoMovieMotionHumanCut.IRow => ({
-        target,
-        window: { start: "lastFootfall", end: 1 },
-        blend: 0.3,
-      }),
-    ),
-  });
-
-/**
- * The carry's instants.
- */
-type Instant = "start" | "lift" | "held" | "end";
-
-/**
- * One loaded hand's hold.
- */
-interface IHold {
-  side: AutoMovieHumanSide;
-  surface: IAutoMovieMotionHumanHand.Surface;
-  target: IAutoMovieMotionFrameTarget;
-  shape?: IAutoMovieMotionHumanHand.Shape;
-  margin?: IAutoMovieMotionGoal.IMargin;
-  tolerance?: IAutoMovieMotionGoal.ITolerance;
-}
-
-/**
- * The loaded hands' holds. A box's palms, a cart's grips and a child's seat
- * lie in the body's root frame (+X left, +Y up, +Z ahead, its origin on the
- * floor under the body), so a rigid load keeps its width as the body walks; a
- * hanging bag's hand is the `hang` place.
- */
-function places(
-  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCarry.IParams>,
-  how: IAutoMovieMotionHumanCarry.How,
-  loaded: AutoMovieHumanSide,
-): IPlaces {
-  const body: IAutoMovieMotionHumanBody = context.body;
-  const m: IAutoMovieMotionHumanBody["measure"] = body.measure;
-  const arm: number = m.upperArm + m.forearm;
-  // A turn about +Z by an angle in degrees.
-  const turnZ: (degrees: number) => IAutoMovieQuaternion =
-    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 });
-  // The rest skeleton stands on the rig origin, the root frame's origin on
-  // the floor, so a rest joint is already in the root frame.
-  const shoulders: Record<AutoMovieHumanSide, IAutoMovieVector3> = {
-    left: body.rest[AutoMovieEngineBoneIndex.leftUpperArm]!,
-    right: body.rest[AutoMovieEngineBoneIndex.rightUpperArm]!,
-  };
-  const hips: Record<AutoMovieHumanSide, IAutoMovieVector3> = {
-    left: body.rest[AutoMovieEngineBoneIndex.leftUpperLeg]!,
-    right: body.rest[AutoMovieEngineBoneIndex.rightUpperLeg]!,
-  };
-  function rooted(
-    position: IAutoMovieVector3,
-    rotation: IAutoMovieQuaternion,
-  ): IAutoMovieMotionFrameTarget {
-    return {
-      type: "offset",
-      of: { type: "root" },
-      transform: { position, rotation },
-    };
-  }
-  switch (how) {
-    case "oneHand":
-      return {
-        holds: [
-          {
-            side: loaded,
-            surface: "grip",
-            target: { type: "place", name: "hang", side: loaded },
-            shape: "fist",
-            // The load pulls the arm straight: its whole length, no reserve. A
-            // hanging bag swings a little about where it hangs: anywhere within
-            // half a hand of it, wherever the walking thigh leaves room.
-            margin: { type: "share", share: 1 },
-            tolerance: {
-              position: { type: "ball", radius: m.handBreadth / 2 },
-            },
-          },
-        ],
-        uses: [],
-      };
-    case "twoHands": {
-      const widened: IAutoMovieMotionHumanDefault.INumbered =
-        AutoMovieMotionHumanDefaults.number(context, { key: "carry.boxWidth" });
-      const reached: IAutoMovieMotionHumanDefault.INumbered =
-        AutoMovieMotionHumanDefaults.number(context, { key: "carry.boxReach" });
-      const width: number = widened.value * m.shoulderHalfWidth;
-      const ahead: number = reached.value * arm;
-      // Each palm on a side face, whose outward normal (+Y) points out to
-      // that side.
-      return {
-        holds: SIDES.map((side: AutoMovieHumanSide): IHold => {
-          const out: number = side === "left" ? 1 : -1;
-          return {
-            side,
-            surface: "palm",
-            target: rooted(
-              { x: out * width, y: m.waistHeight, z: ahead },
-              turnZ(-90 * out),
-            ),
-          };
-        }),
-        uses: [widened.use, reached.use],
-      };
-    }
-    case "push":
-      // The handle's bar runs across (+X), its grip faces up.
-      return {
-        holds: SIDES.map((side: AutoMovieHumanSide): IHold => {
-          const shoulder: IAutoMovieVector3 = shoulders[side];
-          const out: number = side === "left" ? 1 : -1;
-          return {
-            side,
-            surface: "grip",
-            target: rooted(
-              {
-                x: shoulder.x + out * m.forearmRadius,
-                y: shoulder.y - m.upperArm,
-                z: shoulder.z + m.forearm,
-              },
-              IDENTITY,
-            ),
-            shape: "fist",
-          };
-        }),
-        uses: [],
-      };
-    case "hip": {
-      // The seat's underside faces down onto the upturned palm, beside the
-      // thigh's outer surface.
-      const hip: IAutoMovieVector3 = hips[loaded];
-      const out: number = loaded === "left" ? 1 : -1;
-      const leading: IAutoMovieMotionHumanDefault.INumbered =
-        AutoMovieMotionHumanDefaults.number(context, { key: "carry.hipAhead" });
-      return {
-        holds: [
-          {
-            side: loaded,
-            surface: "palm",
-            target: rooted(
-              {
-                x: hip.x + out * (m.thighRadius + m.hand / 2),
-                y: hip.y,
-                z: hip.z + leading.value * arm,
-              },
-              turnZ(180),
-            ),
-          },
-        ],
-        uses: [leading.use],
-      };
-    }
-  }
-}
-
-/**
- * The loaded hands' holds and the defaults they read.
- */
-interface IPlaces {
-  holds: IHold[];
-  uses: IAutoMovieMotionHumanDefault.IUse[];
-}
-
-/**
- * The point midway between two handholds in the body's root frame: where a
- * handle bar held in both hands takes the cart's resistance.
- */
-function between(holds: readonly IHold[]): IAutoMovieMotionFrameTarget {
-  return {
-    type: "offset",
-    of: { type: "root" },
-    transform: {
-      position: AutoMovieEngineVector3.prepareLerp(
-        rootPosition(holds[0]!),
-        rootPosition(holds[1]!),
-      )(0.5),
-      rotation: IDENTITY,
-    },
-  };
-}
-
-/**
- * A hold's place in the body's root frame.
- */
-function rootPosition(hold: IHold): IAutoMovieVector3 {
-  return hold.target.type === "offset"
-    ? hold.target.transform.position
-    : { x: 0, y: 0, z: 0 };
-}
-
-/**
- * The sides.
- */
-const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
 

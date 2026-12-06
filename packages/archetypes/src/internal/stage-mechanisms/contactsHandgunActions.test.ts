@@ -1,7 +1,7 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 
-import { vclose } from "../../../../../test/src/support/numeric/vclose";
-import { assert, test } from "../../../../../test/src/support/unit";
+import { vclose } from "../../../../../tooling/test-runner/src/support/numeric/vclose";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import type { AutoMovieArchetypeHandgun } from "../../weapons/AutoMovieArchetypeHandgun";
@@ -29,7 +29,7 @@ test("sets the front sight a sight radius ahead of the rear, both 7.5 mm over th
 });
 
 test("opens the muzzle on the bore line at the muzzle, facing +Z, as the kind asked", (): void => {
-  for (const mouth of ["socket", "surface"] as const) {
+  for (const mouth of ["socket", "surface"] satisfies ("socket" | "surface")[]) {
     const muzzle = lay(mouth).affordance("muzzle");
     assert.equal(muzzle.kind, mouth);
     assert.deepEqual(muzzle.frame.translation, { x: 0, y: 0.12, z: 0.2 });

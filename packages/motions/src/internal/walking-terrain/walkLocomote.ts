@@ -1,31 +1,11 @@
-import {
-  AutoMovieEngineGravity,
-  AutoMovieEngineKeyframeSearch,
-} from "@automovie/engine";
-import type {
-  AutoMovieHumanSide,
-  AutoMovieMotionHumanChannel,
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionPlan,
-  IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanDefault,
-  IAutoMovieMotionHumanLean,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanWalkFacing,
-  IAutoMovieMotionHumanWalkGait,
-  IAutoMovieMotionHumanWalkParams,
-  IAutoMovieMotionHumanWalkSteps,
-  IAutoMovieMotionManner,
-  IAutoMovieVector3,
-} from "@automovie/interface";
-
+import { AutoMovieEngineGravity } from "@automovie/engine";
+import type { AutoMovieHumanSide, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanActionPlan, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanDefault, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanWalkFacing, IAutoMovieMotionHumanWalkGait, IAutoMovieMotionHumanWalkParams, IAutoMovieMotionManner, IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import {
   prepareCarryHumanArmSwing,
 } from "../arm-trajectory/swing/prepareCarryHumanArmSwing";
 import { motionManner } from "../phase-clock/motionManner";
-import { prepareMotionIntervalProgress } from "../phase-clock/prepareMotionIntervalProgress";
 import type { IWalkFootEnd } from "../walk-foot-contacts/IWalkFootEnd";
 import { type IWalkLocomoteGroundGround } from "./IWalkLocomoteGroundGround";
 import { type IWalkLocomoteSwingPlaces } from "../locomotion/IWalkLocomoteSwingPlaces";
@@ -34,7 +14,6 @@ import { type IWalkPoleCarriageHold } from "../locomotion/IWalkPoleCarriageHold"
 import type { IWalkTempoPlan } from "../walk-tempo/IWalkTempoPlan";
 import { WALK_ARM_SWING_RANGE } from "../locomotion/WALK_ARM_SWING_RANGE";
 import { WALK_ELBOWS_RANGE } from "../locomotion/WALK_ELBOWS_RANGE";
-import { WALK_POSTURE_PELVIS } from "../locomotion/WALK_POSTURE_PELVIS";
 import { WALK_STRIDE_RANGE } from "../gait-admission/WALK_STRIDE_RANGE";
 import { prepareWalkFacingShare } from "../locomotion/prepareWalkFacingShare";
 import { prepareWalkHorizontalRoot } from "../locomotion/prepareWalkHorizontalRoot";
@@ -57,10 +36,14 @@ import { walkPoleCarriageGrips } from "../locomotion/walkPoleCarriageGrips";
 import { walkPoleCarriageKept } from "../locomotion/walkPoleCarriageKept";
 import { walkStationCadenced } from "../locomotion/walkStationCadenced";
 import { walkStationResolve } from "../locomotion/walkStationResolve";
-import { walkStepsTempo } from "../walk-tempo/walkStepsTempo";
 import { walkSwing } from "../walk-foot-contacts/walkSwing";
 import { walkWindows } from "../locomotion/walkWindows";
-import { prepareJitter as humanSkillPrepareJitter } from "../striking-timing/human-skill/prepareJitter";
+import { prepareEntryTilt } from "./walk-locomote/prepareEntryTilt";
+import { preparePeriod } from "./walk-locomote/preparePeriod";
+import { preparePelvis } from "./walk-locomote/preparePelvis";
+import { prepareClosing } from "./walk-locomote/prepareClosing";
+import { prepareStepped } from "./walk-locomote/prepareStepped";
+import { preparePosture } from "./walk-locomote/preparePosture";
 
 /**
  * Plan stepping locomotion in a gait: footprints, their timing, the pelvis and
@@ -285,121 +268,4 @@ export function walkLocomote(
 
   // The steps' timing: uneven, entrained to a beat, or kept on a station (`walkClock`).
   return walkClock(context, planned, gait, clock);
-}
-
-/** Carry the entry's tilt about the hips until the first new footfall. */
-function prepareEntryTilt(
-  { pitch, roll }: IAutoMovieMotionHumanLean.IAngles,
-  steps: Pick<IAutoMovieMotionHumanWalkSteps.IPlan, "events" | "end">,
-): (t: number, forward: number) => IAutoMovieMotionHumanLean.IAngles {
-  if (pitch === 0 && roll === 0)
-    return (_t, forward) => ({ pitch: forward, roll: 0 });
-  const landing: number = steps.events.find(
-    ({ name, time }): boolean => time > 0 && /HeelStrike\d+$/.test(name),
-  )?.time ?? steps.end;
-  const through: (t: number) => number = prepareMotionIntervalProgress(
-    0,
-    landing,
-  );
-  return (t, forward) => {
-    const rest: number = 1 - through(t);
-    return { pitch: forward + pitch * rest, roll: roll * rest };
-  };
-}
-
-/**
- * A step period drawn from the performer's own tempo; a called gait keeps it.
- */
-function preparePeriod(
-  context: IAutoMovieMotionHumanActionContext,
-  gait: Pick<IAutoMovieMotionHumanWalkGait, "called">,
-): (period: number) => number {
-  if (gait.called === true) return (period: number): number => period;
-  const jitter: ReturnType<typeof humanSkillPrepareJitter> =
-    humanSkillPrepareJitter(context.skill);
-  // The stream is stateless by index, so one stream serves every period.
-  const tempo: ReturnType<typeof walkStepsTempo> = walkStepsTempo(context);
-  return (period: number): number => jitter(tempo, period);
-}
-
-/**
- * The pelvis's joint angles at a second, its stride phase and amount, degrees.
- */
-function preparePelvis(
-  steps: Pick<IAutoMovieMotionHumanWalkSteps.IPlan, "phase" | "amount">,
-): (
-  t: number,
-  phase?: number,
-  amount?: number,
-) => readonly [number, number, number] {
-  return (
-    t: number,
-    phase: number = steps.phase(t),
-    amount: number = steps.amount(t),
-  ): readonly [number, number, number] => [
-    0,
-    WALK_POSTURE_PELVIS * Math.cos(2 * Math.PI * phase) * amount,
-    WALK_POSTURE_PELVIS * Math.sin(2 * Math.PI * phase) * amount,
-  ];
-}
-
-/**
- * Whether a foot's swing landing at a second lands in its closing stance.
- */
-function prepareClosing({
-  left,
-  right,
-}: IAutoMovieMotionHumanWalkSteps.IPlan["lastLanding"]): (
-  side: AutoMovieHumanSide,
-  on: number,
-) => boolean {
-  return (side: AutoMovieHumanSide, on: number): boolean =>
-    on === (side === "left" ? left : right);
-}
-
-/**
- * Whether a swing landing at a second is a flight gait's step in place.
- */
-function prepareStepped(
-  walked: readonly number[],
-): (side: AutoMovieHumanSide, on: number) => boolean {
-  const from: (t: number) => number =
-    AutoMovieEngineKeyframeSearch.prepareFirstAtOrAfter(
-      walked.length,
-      (index: number): number => walked[index]!,
-    );
-  return (_side: AutoMovieHumanSide, on: number): boolean =>
-    walked[from(on)] === on;
-}
-
-/**
- * The take's posture at a second, its arms carried and its long props held. A
- * long held prop is carried tip raised ahead, lowered to a plant the walk is cut
- * into (`walkPoleCarriage`).
- */
-function preparePosture(
-  unswung: ReturnType<typeof prepareWalkPosture>,
-  full: ReturnType<ReturnType<typeof prepareWalkPosture>>,
-  carry: ReturnType<typeof prepareCarryHumanArmSwing>,
-  hold: ReturnType<typeof prepareWalkPoleCarriageWrite>,
-): Pick<IWalkTempoPlan, "posture" | "preparePosture"> {
-  function held(
-    read: ReturnType<ReturnType<typeof prepareWalkPosture>>,
-  ): IWalkTempoPlan["posture"] {
-    return (t, _projection, _evaluation, film): IAutoMovieMotionHumanPosture =>
-      hold(carry(read(t, film)), t);
-  }
-  return {
-    posture: held(full),
-    preparePosture: (channels: readonly AutoMovieMotionHumanChannel[]) => {
-      const legs: AutoMovieHumanSide[] = [];
-      if (channels.includes("leftLeg")) legs.push("left");
-      if (channels.includes("rightLeg")) legs.push("right");
-      const read: ReturnType<typeof unswung> = unswung(legs, channels);
-      return channels.includes("leftArm") || channels.includes("rightArm")
-        ? held(read)
-        : (t, _projection, _evaluation, film): IAutoMovieMotionHumanPosture =>
-            read(t, film);
-    },
-  };
 }

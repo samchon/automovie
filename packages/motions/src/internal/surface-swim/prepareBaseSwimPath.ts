@@ -6,7 +6,6 @@ import {
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBase,
-  IAutoMovieMotionHumanBaseSwum,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -14,6 +13,7 @@ import { motionManner } from "../phase-clock/motionManner";
 import type { IHumanPlan } from "../action-preparation/IHumanPlan";
 import { SURFACE_SWIM_CYCLE_CYCLE } from "./SURFACE_SWIM_CYCLE_CYCLE";
 import { prepareSurfaceStroke } from "./prepareSurfaceStroke";
+import type { IPreparedSwimPath } from "./IPreparedSwimPath";
 import { requireSurfaceSwimWater } from "./requireSurfaceSwimWater";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
@@ -86,7 +86,7 @@ export function prepareBaseSwimPath(
   for (const [index, point] of path.entries()) {
     const time: number = Math.hypot(point.x - hips.x, point.z - hips.z) * secondsPerMetre;
     if (
-      !(preceding < time) ||
+      preceding >= time ||
       AutoMovieEngineVector3.length(
         AutoMovieEngineVector3.subtract(at(Math.min(time, motion.end)), point),
       ) > AutoMovieEngineFilmTolerance.SITE
@@ -111,9 +111,4 @@ export function prepareBaseSwimPath(
       fix: "give forward waypoints at the surface stroke depth and end on a whole cycle",
     });
   }
-}
-
-interface IPreparedSwimPath {
-  measure: IAutoMovieMotionHumanBaseSwum;
-  motion: IHumanPlan;
 }

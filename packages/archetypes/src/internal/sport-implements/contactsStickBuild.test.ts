@@ -1,7 +1,7 @@
 import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieAffordance, IAutoMovieVector3 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { contactsStickBuild } from "./contactsStickBuild";
 import { drawStickBuild } from "./drawStickBuild";
 
@@ -25,7 +25,7 @@ function axis(affordance: IAutoMovieAffordance, local: IAutoMovieVector3): IAuto
 }
 
 function near(actual: IAutoMovieVector3, expected: IAutoMovieVector3): void {
-  for (const k of ["x", "y", "z"] as const) assert(Math.abs(actual[k] - expected[k]) <= 1e-12, `${k}: ${actual[k]}`);
+  for (const k of ["x", "y", "z"] satisfies ("x" | "y" | "z")[]) assert(Math.abs(actual[k] - expected[k]) <= 1e-12, `${k}: ${actual[k]}`);
 }
 
 describe("contactsStickBuild", (): void => {

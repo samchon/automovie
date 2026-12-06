@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import { createCannonArchetype } from "./createCannonArchetype";
 
@@ -15,7 +15,7 @@ test("lays each kind's own pieces under the drawn total mass", (): void => {
     ["navalGun", "truck-fore-left"],
     ["mortar", "bed"],
     ["swivelGun", "tiller"],
-  ] as const) {
+  ] satisfies ["fieldGun" | "navalGun" | "mortar" | "swivelGun", string][]) {
     const gun = createCannonArchetype({ kind }, 4);
     const mass: number | undefined = gun.dimensions.mass;
     assert.ok(mass !== undefined && mass > 0, kind);

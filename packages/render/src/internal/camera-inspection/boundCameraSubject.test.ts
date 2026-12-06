@@ -1,6 +1,7 @@
 import * as THREE from "three";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { PosedSkinnedMesh } from "../skeletal-pose/PosedSkinnedMesh";
 import { boundCameraSubject } from "./boundCameraSubject";
 
 describe("boundCameraSubject", (): void => {
@@ -26,38 +27,53 @@ describe("boundCameraSubject", (): void => {
   });
 
   test("computes a rigid geometry box once and reuses the stored one", (): void => {
-    const mesh: THREE.Mesh = cube(2, 0);
-    let computed: number = 0;
-    const compute: () => void = mesh.geometry.computeBoundingBox.bind(
-      mesh.geometry,
-    );
-    mesh.geometry.computeBoundingBox = (): void => {
-      ++computed;
-      compute();
-    };
+    class CountedBoxGeometry extends THREE.BoxGeometry {
+      public computed: number = 0;
+      public override computeBoundingBox(): void {
+        ++this.computed;
+        super.computeBoundingBox();
+      }
+    }
+    const geometry: CountedBoxGeometry = new CountedBoxGeometry(2, 2, 2);
+    const mesh: THREE.Mesh = new THREE.Mesh(geometry);
+    mesh.updateMatrixWorld();
     boundCameraSubject([mesh]);
     boundCameraSubject([mesh]);
-    assert.equal(computed, 1);
+    assert.equal(geometry.computed, 1);
   });
 
   test("re-reads an owned skin's posed extent on every call", (): void => {
-    // The skin flag routes to the mesh's own posed box instead of the
-    // geometry's rest box, which here is deliberately elsewhere.
-    let poses: number = 0;
-    const skin: THREE.Mesh = Object.assign(cube(1, 10), {
-      isAutoMovieSkinnedMesh: true as const,
-      boundingBox: null as THREE.Box3 | null,
-      computeBoundingBox(this: { boundingBox: THREE.Box3 | null }): void {
-        ++poses;
-        this.boundingBox = new THREE.Box3(
-          new THREE.Vector3(0, 0, 0),
-          new THREE.Vector3(poses, 1, 1),
-        );
-      },
-    });
-    assert.deepEqual(boundCameraSubject([skin])?.max.toArray(), [11, 1, 1]);
-    assert.deepEqual(boundCameraSubject([skin])?.max.toArray(), [12, 1, 1]);
-    assert.equal(poses, 2);
+    // Two vertices at x = -1 and 1 follow one bone of a skin bound at x = 10,
+    // so a bone moved d along x poses them over [d - 1, d + 1] in the mesh
+    // frame, away from the geometry's rest box. The posed box grows by the
+    // skin's float32 padding, 2^-18 of its largest absolute coordinate.
+    const geometry: THREE.BufferGeometry = new THREE.BufferGeometry();
+    geometry.setAttribute(
+      "position",
+      new THREE.Float32BufferAttribute([1, 0, 0, -1, 0, 0], 3),
+    );
+    geometry.setAttribute(
+      "skinIndex",
+      new THREE.Uint16BufferAttribute([0, 0, 0, 0, 0, 0, 0, 0], 4),
+    );
+    geometry.setAttribute(
+      "skinWeight",
+      new THREE.Float32BufferAttribute([1, 0, 0, 0, 1, 0, 0, 0], 4),
+    );
+    const skin: PosedSkinnedMesh = new PosedSkinnedMesh(geometry);
+    const bone: THREE.Bone = new THREE.Bone();
+    skin.add(bone);
+    skin.position.x = 10;
+    skin.updateMatrixWorld(true);
+    skin.bind(new THREE.Skeleton([bone]));
+    for (const d of [1, 2]) {
+      bone.position.x = d;
+      skin.updateMatrixWorld(true);
+      const pad: number = (d + 1) * 2 ** -18;
+      const box: THREE.Box3 | undefined = boundCameraSubject([skin]);
+      assert.deepEqual(box?.min.toArray(), [10 + (d - 1 - pad), -pad, -pad]);
+      assert.deepEqual(box?.max.toArray(), [10 + (d + 1 + pad), pad, pad]);
+    }
   });
 
   test("frames a flat mesh but has no box for an empty contribution or list", (): void => {

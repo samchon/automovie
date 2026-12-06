@@ -1,3 +1,5 @@
+import { SURFACE_GRAPHIC_KEY } from "../internal/surface-graphics/SURFACE_GRAPHIC_KEY";
+
 /**
  * The `userData` key that marks the root object of one surface graphic track.
  *
@@ -6,4 +8,4 @@
  * that leave them out, so both address the same mark without a second registry
  * outside the scene.
  */
-export const AutoMovieRenderSurfaceGraphicKey: string = "automovieSurfaceGraphic";
+export const AutoMovieRenderSurfaceGraphicKey: string = SURFACE_GRAPHIC_KEY;

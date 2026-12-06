@@ -1,9 +1,10 @@
 import type { IAutoMoviePhysicalSimulationInput } from "@automovie/interface";
 
-import { AutoMovieEnginePhysicalSpanPose } from "../../physics/AutoMovieEnginePhysicalSpanPose";
-import { AutoMovieEnginePhysicalTracking } from "../../physics/AutoMovieEnginePhysicalTracking";
+import type { AutoMovieEnginePhysicalTracking } from "../../physics/AutoMovieEnginePhysicalTracking";
 import { preparePhysicalBodyWithdrawn } from "./preparePhysicalBodyWithdrawn";
 import type { IPhysicalSettlingContext } from "./IPhysicalSettlingContext";
+import { preparePhysicalSpanPosePlay } from "../physical-span/preparePhysicalSpanPosePlay";
+import { prepareSamplePhysicalContactRelease } from "../physical-contact-release/prepareSamplePhysicalContactRelease";
 
 /**
  * Prepare whether the tracker leaves the body to the solver alone at a step, as
@@ -21,8 +22,8 @@ export function preparePhysicalSettlingPassive(
   ) => boolean = preparePhysicalBodyWithdrawn(body, at, context.bound);
   const sampleTarget: ReturnType<typeof AutoMovieEnginePhysicalTracking.prepareSampleTarget> =
     context.prepareReleaseSampler?.(body.id) ??
-    AutoMovieEnginePhysicalTracking.prepareSampleTarget(body);
-  const play = AutoMovieEnginePhysicalSpanPose.preparePlay(
+    prepareSamplePhysicalContactRelease(body);
+  const play = preparePhysicalSpanPosePlay(
     context.bound,
     body,
   );

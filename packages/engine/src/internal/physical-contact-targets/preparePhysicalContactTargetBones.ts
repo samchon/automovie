@@ -1,9 +1,5 @@
-import type {
-  IAutoMoviePhysicalContactBinding,
-  IAutoMoviePhysicalPointBound,
-  IAutoMoviePhysicalProfile,
-  IAutoMoviePlanPhysicalContactTargets,
-} from "@automovie/interface";
+import type { IAutoMoviePhysicalContactBinding, IAutoMoviePhysicalPointBound, IAutoMoviePhysicalProfile, IAutoMoviePlanPhysicalContactTargets } from "@automovie/interface";
+import type { IPhysicalContactTargetBonesContactChains } from "./IPhysicalContactTargetBonesContactChains";
 
 /**
  * Select the original actuator chains, or hold every joint for self avoidance.
@@ -11,7 +7,7 @@ import type {
 export function preparePhysicalContactTargetBones(
   profile: IAutoMoviePhysicalProfile,
   selfAvoidance: IAutoMoviePlanPhysicalContactTargets.IInput["selfAvoidance"],
-): (input: IContactChains) => readonly string[] {
+): (input: IPhysicalContactTargetBonesContactChains) => readonly string[] {
   if (selfAvoidance) {
     try {
       const children: string[] = profile.joints.map((joint) => joint.child);
@@ -34,8 +30,3 @@ export function preparePhysicalContactTargetBones(
       ),
     ].filter((bone, index, list) => list.indexOf(bone) === index);
 }
-
-type IContactChains = Pick<
-  IAutoMoviePlanPhysicalContactTargets.IInput,
-  "bindings" | "pointBounds"
->;

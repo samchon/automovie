@@ -1,7 +1,7 @@
 import type { IAutoMovieMotionVehicle } from "@automovie/interface";
 
 import { STANDARD_GRAVITY } from "../physical-gravity/STANDARD_GRAVITY";
-import { DEGREE } from "./DEGREE";
+import { DEG2RAD as DEGREE } from "../rotation/quaternion/DEG2RAD";
 
 /**
  * A two-wheeler's lean in a steady turn: the angle at which gravity and the

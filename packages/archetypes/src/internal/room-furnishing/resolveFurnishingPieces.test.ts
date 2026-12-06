@@ -1,13 +1,22 @@
 import type { IAutoMovieFurnishingRelation, IAutoMovieModel, IAutoMoviePropBox } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import type { IFurnishingRectRect } from "./IFurnishingRectRect";
 import type { IResolveFurnishingPiecesPiece } from "./IResolveFurnishingPiecesPiece";
 import type { IResolveFurnishingPiecesProps } from "./IResolveFurnishingPiecesProps";
 import { resolveFurnishingPieces } from "./resolveFurnishingPieces";
 
 const ROOM: IFurnishingRectRect = { minX: -5, maxX: 5, minZ: -3, maxZ: 3 };
-const MODEL = { id: "piece" } as IAutoMovieModel;
+const MODEL: IAutoMovieModel = {
+  id: "piece",
+  name: null,
+  origin: "generated",
+  parts: [],
+  skeleton: null,
+  body: null,
+  materials: [],
+  asset: null,
+};
 const box = (x: number, y: readonly [number, number], z: number): IAutoMoviePropBox => ({
   min: { x: -x, y: y[0], z: -z },
   max: { x, y: y[1], z },

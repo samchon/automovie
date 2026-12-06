@@ -9,19 +9,20 @@ import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArc
 import { betweenQuadrupedRigDelta } from "./betweenQuadrupedRigDelta";
 import { moveQuadrupedRigDelta } from "./moveQuadrupedRigDelta";
 
+import { QUADRUPED_CARRIER_POSE_BONES } from "./QUADRUPED_CARRIER_POSE_BONES";
 import { copyApplyQuadrupedCarrierPose } from "./copyApplyQuadrupedCarrierPose";
 
 /**
  * Move parts and contact frames through their carriers' rigid deltas from the
  * rest frames to the posed frames.
- * Parameter animal: The model whose parts and contacts move; never changed.
- * Parameter rest: Each bone's rest frame, at its place in
+ * @param animal The model whose parts and contacts move; never changed.
+ * @param rest Each bone's rest frame, at its place in
  * AutoMovieArchetypeQuadrupedSkeleton.BONES.
- * Parameter posed: Each bone's posed frame, placed alike.
- * Parameter parts: The carrier bone of each part, at the part's place; a bone
+ * @param posed Each bone's posed frame, placed alike.
+ * @param parts The carrier bone of each part, at the part's place; a bone
  * part has none and carries itself.
- * Parameter contacts: The carrier bone of each contact, at its place.
- * Returns: A fresh model with the moved parts and contact frames.
+ * @param contacts The carrier bone of each contact, at its place.
+ * @returns A fresh model with the moved parts and contact frames.
  */
 export function emitApplyQuadrupedCarrierPose<Id extends string, D extends string>(
   animal: AutoMovieArchetype<Id, D>,
@@ -36,7 +37,7 @@ export function emitApplyQuadrupedCarrierPose<Id extends string, D extends strin
     (part: IAutoMovieModelPart, place: number): IAutoMovieModelPart => {
       // A bone part carries itself.
       const bone: AutoMovieArchetypeQuadrupedBody.Bone | undefined =
-        parts[place] ?? (part.id as AutoMovieArchetypeQuadrupedBody.Bone);
+        parts[place] ?? QUADRUPED_CARRIER_POSE_BONES.get(part.id);
       const frame: IAutoMovieTransform =
         part.transform ??
         AutoMovieArchetypeFrame.upright({ x: 0, y: 0, z: 0 });

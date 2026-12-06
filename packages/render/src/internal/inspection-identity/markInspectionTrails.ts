@@ -1,5 +1,7 @@
 import type { IAutoMovieInspectionTrail, IAutoMovieMark } from "@automovie/interface";
-import { AutoMovieRenderInspectionKinds } from "../../scene/AutoMovieRenderInspectionKinds";
+import { TRAIL_KIND } from "./TRAIL_KIND";
+import { NOW } from "./NOW";
+import { ROUTE } from "./ROUTE";
 
 /**
  * Draw sampled trails as marks for one drawn second: each moving object's
@@ -56,8 +58,8 @@ export function markInspectionTrails(
       marks.push({
         path,
         kind: "trail",
-        label: TRAIL.label,
-        color: TRAIL.color,
+        label: TRAIL_KIND.label,
+        color: TRAIL_KIND.color,
         shape: { type: "polyline", points: trail.positions, closed: false },
         flagged: false,
         anchor: null,
@@ -65,8 +67,8 @@ export function markInspectionTrails(
     marks.push({
       path,
       kind: "trail",
-      label: TRAIL.label,
-      color: TRAIL.color,
+      label: TRAIL_KIND.label,
+      color: TRAIL_KIND.color,
       shape: {
         type: "points",
         points: trail.stationary
@@ -94,31 +96,4 @@ export function markInspectionTrails(
       });
   }
   return marks;
-}
-
-/**
- * Legend entry of the trail kind.
- */
-const TRAIL: ITrail = AutoMovieRenderInspectionKinds.trail!;
-
-/**
- * Legend entry of the emphasised tick.
- */
-const NOW: INow = AutoMovieRenderInspectionKinds["trail/now"]!;
-
-const ROUTE: IRoute = AutoMovieRenderInspectionKinds["trail/route"]!;
-
-interface ITrail {
-  readonly label: string;
-  readonly color: number;
-}
-
-interface INow {
-  readonly label: string;
-  readonly color: number;
-}
-
-interface IRoute {
-  readonly label: string;
-  readonly color: number;
 }

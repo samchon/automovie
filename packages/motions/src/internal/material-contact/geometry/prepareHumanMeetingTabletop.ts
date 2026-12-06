@@ -1,33 +1,5 @@
-import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEnginePhysics,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRomTolerance,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
-import type {
-  AutoMovieHumanSide,
-  IAutoMovieHumanLimbGoal,
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanArmWrestle,
-  IAutoMovieMotionHumanContactWindow,
-  IAutoMovieMotionHumanHand,
-  IAutoMovieMotionHumanMeeting,
-  IAutoMovieMotionHumanPropReader,
-  IAutoMovieMotionMeeting,
-  IAutoMovieMotionMeetingKind,
-  IAutoMovieMotionMeetingRole,
-  IAutoMovieMotionMeetingTiming,
-  IAutoMoviePose,
-  IAutoMovieResolvedBone,
-  IAutoMovieResolvedBones,
-  IAutoMovieRigidTransform,
-  IAutoMovieSeededChainFit,
-  IAutoMovieSwivelSeed,
-  IAutoMovieVector3,
-} from "@automovie/interface";
-
+import { AutoMovieEngineBoneIndex, AutoMovieEngineFilmTolerance, AutoMovieEngineQuaternion, AutoMovieEngineRomTolerance, AutoMovieEngineVector3 } from "@automovie/engine";
+import type { AutoMovieHumanSide, IAutoMovieHumanLimbGoal, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanContactWindow, IAutoMovieMotionHumanHand, IAutoMovieMotionHumanMeeting, IAutoMovieMotionHumanPropReader, IAutoMovieMotionMeeting, IAutoMovieMotionMeetingKind, IAutoMovieMotionMeetingRole, IAutoMovieMotionMeetingTiming, IAutoMoviePose, IAutoMovieResolvedBone, IAutoMovieResolvedBones, IAutoMovieRigidTransform, IAutoMovieSeededChainFit, IAutoMovieSwivelSeed, IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_MATERIAL_CONTACT_NORMAL } from "./HUMAN_MATERIAL_CONTACT_NORMAL";
 import { prepareHumanArmObstacles } from "../../arm-clearance/HumanArmClearance";
@@ -37,9 +9,7 @@ import { prepareFitHumanLimb } from "../../arm-pose-planning/prepareFitHumanLimb
 import { prepareHumanArmOvershoot } from "../../arm-trajectory/kinematics/prepareHumanArmOvershoot";
 import { prepareHumanColliderPlacementPlace } from "../../collider-placement/prepareHumanColliderPlacementPlace";
 import { prepareHumanJointRom } from "../../body-kinematics/prepareHumanJointRom";
-import {
-  prepareHumanMaterialContact,
-} from "../site/prepareHumanMaterialContact";
+import { prepareHumanMaterialContact } from "../site/prepareHumanMaterialContact";
 import { prepareHumanMaterialContactBody } from "./prepareHumanMaterialContactBody";
 import { prepareHumanMaterialContactPoint } from "./prepareHumanMaterialContactPoint";
 import { prepareHumanMaterialContactWorld } from "./prepareHumanMaterialContactWorld";
@@ -48,6 +18,13 @@ import { prepareReadHumanLimbSeed } from "../../body-kinematics/prepareReadHuman
 import { AutoMovieMotionHumanFrame } from "../../../authoring/AutoMovieMotionHumanFrame";
 import { prepareReach as humanHandPrepareReach } from "../../hand-placement/human-hand/prepareReach";
 import { prepareFrame as humanHandPrepareFrame } from "../../hand-placement/human-hand/prepareFrame";
+import type { ITabletopArm } from "./ITabletopArm";
+import type { ITabletopRole } from "./ITabletopRole";
+import { TABLETOP_COSINE } from "./TABLETOP_COSINE";
+import { clearTabletopArm } from "./clearTabletopArm";
+import { nearTabletopEdge } from "./nearTabletopEdge";
+import { refuseTabletopCast } from "./refuseTabletopCast";
+import { refuseTabletopReach } from "./refuseTabletopReach";
 
 /** Bind the authored tabletop geometry to the shared meeting clock. */
 export function prepareHumanMeetingTabletop(
@@ -56,7 +33,7 @@ export function prepareHumanMeetingTabletop(
   kind: IAutoMovieMotionMeetingKind,
 ): IAutoMovieMotionMeetingKind {
   const [first, second] = ["first", "second"] as const;
-  if (props.roles.length !== 2) refuseCast(props.roles);
+  if (props.roles.length !== 2) refuseTabletopCast(props.roles);
   const selections: Readonly<Record<"first" | "second", ITabletopRole>> = {
     first: select(first),
     second: select(second),
@@ -125,13 +102,13 @@ export function prepareHumanMeetingTabletop(
         own.subject !== selections.first.subject ||
         other.subject !== selections.second.subject
       )
-        return refuseCast(roles);
+        return refuseTabletopCast(roles);
       const a: ITabletopArm = fit(first, own, instants);
       const b: ITabletopArm = fit(second, other, instants);
       if (
-        !near(a.palm.point, b.palm.point) ||
-        AutoMovieEngineVector3.dot(a.palm.normal, b.palm.normal) > -COSINE ||
-        !clear(a, b)
+        !nearTabletopEdge(a.palm.point, b.palm.point) ||
+        AutoMovieEngineVector3.dot(a.palm.normal, b.palm.normal) > -TABLETOP_COSINE ||
+        !clearTabletopArm(a, b)
       )
         throw new AutoMovieMotionHumanRefusal({
           kind: "reach",
@@ -198,7 +175,7 @@ export function prepareHumanMeetingTabletop(
       HUMAN_MATERIAL_CONTACT_NORMAL,
     );
     if (
-      up.y < COSINE ||
+      up.y < TABLETOP_COSINE ||
       prepareHumanMaterialContactPoint(face)(face.frame.position) === undefined
     )
       refuseSupport(
@@ -225,7 +202,7 @@ export function prepareHumanMeetingTabletop(
       enteredElbow === undefined ||
       chain === undefined
     )
-      return refuseReach(name, role, "the body has no mapped arm chain");
+      return refuseTabletopReach(name, role, "the body has no mapped arm chain");
 
     // Use the displayed, supported entry to locate the elbow joint above its
     // physical bearing. A collider's bearing need not lie under that joint.
@@ -248,7 +225,7 @@ export function prepareHumanMeetingTabletop(
           AutoMovieEngineVector3.length(chain.effectorOffset),
       ) > AutoMovieEngineFilmTolerance.SITE
     )
-      return refuseReach(
+      return refuseTabletopReach(
         name,
         role,
         "the support and clasp do not close both displayed arm lengths",
@@ -359,7 +336,7 @@ export function prepareHumanMeetingTabletop(
           materialKey === undefined
             ? "unavailable"
             : (1000 * materialKey.clearance).toFixed(3);
-        return refuseReach(
+        return refuseTabletopReach(
           name,
           role,
           "the displayed shoulder, elbow, wrist and palm do not hold the same key within range" +
@@ -389,15 +366,15 @@ export function prepareHumanMeetingTabletop(
         shown[AutoMovieEngineBoneIndex[hand]];
       return (
         joint !== undefined &&
-        near(
+        nearTabletopEdge(
           shown[AutoMovieEngineBoneIndex[upper]]!.worldPosition,
           shoulder!,
         ) &&
-        near(shown[AutoMovieEngineBoneIndex[lower]]!.worldPosition, elbow) &&
-        near(joint.worldPosition, wrist.point) &&
-        near(palm.point, target.point) &&
-        AutoMovieEngineVector3.dot(palm.normal, target.normal) >= COSINE &&
-        AutoMovieEngineVector3.dot(palm.forward, target.forward) >= COSINE
+        nearTabletopEdge(shown[AutoMovieEngineBoneIndex[lower]]!.worldPosition, elbow) &&
+        nearTabletopEdge(joint.worldPosition, wrist.point) &&
+        nearTabletopEdge(palm.point, target.point) &&
+        AutoMovieEngineVector3.dot(palm.normal, target.normal) >= TABLETOP_COSINE &&
+        AutoMovieEngineVector3.dot(palm.forward, target.forward) >= TABLETOP_COSINE
       );
     }
 
@@ -416,73 +393,4 @@ export function prepareHumanMeetingTabletop(
       );
     }
   }
-}
-
-function refuseCast(
-  roles: readonly Pick<IAutoMovieMotionMeetingRole, "name" | "subject">[],
-): never {
-  throw new AutoMovieMotionHumanRefusal({
-    kind: "participant",
-    axis: "roles",
-    value: roles.map(({ subject }) => subject),
-    reason: "a supported tabletop clasp needs both seated performers",
-    fix: "name the first and second performers",
-  });
-}
-
-const COSINE: number = Math.cos(
-  (AutoMovieEngineFilmTolerance.SITE_ATTITUDE * Math.PI) / 180,
-);
-
-interface ITabletopRole {
-  subject: string;
-  side: AutoMovieHumanSide;
-  support: IAutoMovieMotionHumanArmWrestle.IParamsPad;
-}
-
-interface ITabletopArm {
-  support: IAutoMovieRigidTransform;
-  palm: IAutoMovieMotionHumanHand.IFrame;
-  hand: `${AutoMovieHumanSide}Hand`;
-  pose: IAutoMoviePose;
-  segments: readonly IHumanColliderPlacementPlaced[];
-}
-
-/** Check all interperformer solids, with skin give only at the clasp. */
-function clear(a: ITabletopArm, b: ITabletopArm): boolean {
-  for (const x of a.segments)
-    for (const y of b.segments) {
-      const gap: number =
-        x.bone === a.hand && y.bone === b.hand
-          ? -AutoMovieEngineFilmTolerance.SELF
-          : 0;
-      for (const one of x.shapes)
-        for (const other of y.shapes)
-          if (
-            AutoMovieEnginePhysics.preparePhysicalShapePairDistance(one, other)(
-              x.pose,
-              y.pose,
-            ) < gap
-          )
-            return false;
-    }
-  return true;
-}
-
-function near(a: IAutoMovieVector3, b: IAutoMovieVector3): boolean {
-  return AutoMovieEngineVector3.distance(a, b) <= AutoMovieEngineFilmTolerance.SITE;
-}
-
-function refuseReach(
-  name: "first" | "second",
-  role: IAutoMovieMotionMeetingRole,
-  reason: string,
-): never {
-  throw new AutoMovieMotionHumanRefusal({
-    kind: "reach",
-    axis: `elbows.${name}`,
-    value: role.subject,
-    reason,
-    fix: "set the seat, support point and clasp where that arm can reach them together",
-  });
 }

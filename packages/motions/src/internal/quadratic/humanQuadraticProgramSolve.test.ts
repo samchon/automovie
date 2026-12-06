@@ -4,8 +4,7 @@ import {
   assert,
   describe,
   test,
-} from "../../../../../test/src/support/unit";
-import { humanQuadraticProgramMultipliers } from "./humanQuadraticProgramMultipliers";
+} from "../../../../../tooling/test-runner/src/support/unit";
 import { humanQuadraticProgramSolve } from "./humanQuadraticProgramSolve";
 import { prepareHumanQuadraticValue } from "./prepareHumanQuadraticValue";
 
@@ -24,7 +23,7 @@ describe("humanQuadraticProgramSolve", () => {
     assert.equal(prepareHumanQuadraticValue(problem)(Float64Array.of(1, 2)), -9);
   });
 
-  test("projects a minimizer to a hard bound and reports its multiplier", () => {
+  test("projects a minimizer to a hard bound", () => {
     const problem: IAutoMovieMotionHumanQuadraticProgram.IProblem = {
       n: 2,
       band: 1,
@@ -35,8 +34,6 @@ describe("humanQuadraticProgramSolve", () => {
     const state = humanQuadraticProgramSolve(problem);
     assert.ok(Math.abs(state.x[0]! - 1) <= TOLERANCE);
     assert.ok(Math.abs(state.x[1]! - 1) <= TOLERANCE);
-    const cap: number | undefined = humanQuadraticProgramMultipliers(problem, state).get("cap");
-    assert.ok(cap !== undefined && Math.abs(cap - 1) <= TOLERANCE);
   });
 
   test("fixes a variable to a hard equality", () => {

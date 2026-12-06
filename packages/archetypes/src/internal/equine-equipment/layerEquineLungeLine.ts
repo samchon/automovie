@@ -5,7 +5,7 @@ import {
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import type { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
 import type { AutoMovieArchetypeEquineLunge } from "../../animals/AutoMovieArchetypeEquineLunge";
-import { layerEquineLine as equineLineLayer } from "./layerEquineLine";
+import { layerEquineLine } from "./layerEquineLine";
 
 import type { IEquineLungeLineHand } from "./IEquineLungeLineHand";
 import type { IEquineLungeLineChange } from "./IEquineLungeLineChange";
@@ -52,7 +52,7 @@ export function layerEquineLungeLine<Id extends string, D extends string>(
       eased(Math.min(1, local - 2))
     );
   }
-  return equineLineLayer(
+  return layerEquineLine(
     ride,
     lead,
     (

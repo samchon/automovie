@@ -4,12 +4,14 @@ import type {
   IAutoMovieMotionHumanBalance,
   IAutoMovieMotionHumanPosture,
 } from "@automovie/interface";
-
 import { prepareHumanSampledTrajectory } from "../../posture-curves/sampling/prepareHumanSampledTrajectory";
 import type { IPrepareHumanPostureCorrectionRequirement } from "./IPrepareHumanPostureCorrectionRequirement";
 import {
   prepareHumanPostureCorrectionMarks,
 } from "./prepareHumanPostureCorrectionMarks";
+import { ZERO_TUPLE } from "../../reference-frames/ZERO_TUPLE";
+import type { IPair } from "./prepare-human-posture-correction/IPair";
+import type { ITraced } from "./prepare-human-posture-correction/ITraced";
 
 /**
  * Prepare a balance correction over a window as a trajectory of the changes it
@@ -108,7 +110,7 @@ export function prepareHumanPostureCorrection(
       ];
       for (const joint of traced) {
         const a: readonly [number, number, number] =
-          before.joints[joint.bone] ?? ZERO;
+          before.joints[joint.bone] ?? ZERO_TUPLE;
         const b: readonly [number, number, number] =
           after.joints[joint.bone] ?? a;
         if (a[0] !== b[0] || a[1] !== b[1] || a[2] !== b[2])
@@ -137,7 +139,7 @@ export function prepareHumanPostureCorrection(
       ...posture.joints,
     };
     for (const { bone, first } of written) {
-      const a: readonly [number, number, number] = posture.joints[bone] ?? ZERO;
+      const a: readonly [number, number, number] = posture.joints[bone] ?? ZERO_TUPLE;
       joints[bone] = [
         a[0] + d[first]! * angle,
         a[1] + d[first + 1]! * angle,
@@ -158,27 +160,3 @@ export function prepareHumanPostureCorrection(
     };
   };
 }
-
-/**
- * A knot's second and its uncorrected and corrected postures.
- */
-interface IPair {
-  time: number;
-  before: IAutoMovieMotionHumanPosture;
-  after: IAutoMovieMotionHumanPosture;
-}
-
-/**
- * A joint the trajectory traces: its first coordinate, and whether some knot
- * changes it.
- */
-interface ITraced {
-  readonly bone: AutoMovieHumanoidBone;
-  readonly first: number;
-  changed: boolean;
-}
-
-/**
- * The angles of a joint a posture leaves out.
- */
-const ZERO: readonly [number, number, number] = [0, 0, 0];

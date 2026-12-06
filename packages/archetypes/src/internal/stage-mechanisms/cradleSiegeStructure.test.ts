@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { cradleSiegeStructure } from "./cradleSiegeStructure";
 
 const EPSILON: number = 1e-12;
@@ -23,7 +23,7 @@ test("closes a pouch cup over the arm's long end, scaled by the arm's section", 
   for (const [wall, sign] of [
     [left, 1],
     [right, -1],
-  ] as const) {
+  ] satisfies [NonNullable<typeof left>, number][]) {
     assert.ok(Math.abs(wall.at.x + (sign * wall.size.x) / 2 - (sign * section) / 2) <= EPSILON);
     assert.ok(Math.abs(wall.at.y - wall.size.y / 2 - (4 + radius)) <= EPSILON);
     assert.ok(Math.abs(wall.size.y - radius) <= EPSILON && Math.abs(wall.size.x - stock) <= EPSILON);

@@ -1,4 +1,4 @@
-import { AutoMovieRenderSubsurfaceTarget } from "../../scene/AutoMovieRenderSubsurfaceTarget";
+import { SUBSURFACE_TARGET } from "./SUBSURFACE_TARGET";
 import { SUBSURFACE_TEXTURE_SIZE } from "./SUBSURFACE_TEXTURE_SIZE";
 
 /**
@@ -8,7 +8,7 @@ import { SUBSURFACE_TEXTURE_SIZE } from "./SUBSURFACE_TEXTURE_SIZE";
  * replaced.
  */
 export function subsurfacePhysicalChunk(pars: string): string {
-  if (!pars.includes(AutoMovieRenderSubsurfaceTarget))
+  if (!pars.includes(SUBSURFACE_TARGET))
     throw new Error(
       "The physical lighting chunk no longer has the direct diffuse line subsurface shading replaces.",
     );
@@ -28,7 +28,7 @@ vec3 subsurfaceDiffuse( const in float dotNL ) {
 }
 ` +
     pars.replace(
-      AutoMovieRenderSubsurfaceTarget,
+      SUBSURFACE_TARGET,
       "reflectedLight.directDiffuse += directLight.color * subsurfaceDiffuse( dot( geometryNormal, directLight.direction ) ) * diffuseBRDF * ( 1.0 - F );",
     )
   );

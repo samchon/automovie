@@ -1,5 +1,4 @@
 import type {
-  AutoMovieMotionSampleSide,
   IAutoMovieMotionInterval,
   IAutoMovieMotionPreparationSuccess,
   IAutoMovieMotionTimePlacement,
@@ -8,33 +7,13 @@ import type { IAutoMovieEngineRefusal } from "../../../motion/IAutoMovieEngineRe
 import type {
   AutoMovieEngineMotionSampling,
 } from "../../../motion/AutoMovieEngineMotionSampling";
-import type { IPlaybackBoundary } from "./IPlaybackBoundary";
 import type { IPlaybackClock } from "./IPlaybackClock";
-
-type PlaybackProjection<T> = (
-  time: number,
-  side: AutoMovieMotionSampleSide,
-  rate: number | undefined,
-) => T;
-type ProjectedRead<T> = (t: number) => T;
-type ProjectedBinding<T> = (side: AutoMovieMotionSampleSide) => ProjectedRead<T>;
-
-function playbackRefusal<Kind extends string>(
-  type: Kind,
-  axis: string,
-  value: number,
-  fix: string,
-): IAutoMovieEngineRefusal<Kind> {
-  return { success: false, type, axis, value, feasible: null, fix };
-}
-
-function playbackSourceSide(
-  side: AutoMovieMotionSampleSide,
-  rate: number,
-): AutoMovieMotionSampleSide {
-  if (side === "both" || rate > 0) return side;
-  return side === "before" ? "after" : "before";
-}
+import type { PlaybackProjection } from "./PlaybackProjection";
+import type { ProjectedBinding } from "./ProjectedBinding";
+import { playbackRefusal } from "./playbackRefusal";
+import { preparePeriodicPlayback } from "./preparePeriodicPlayback";
+import { preparePlaybackSlot } from "./preparePlaybackSlot";
+import { prepareUnloopedPlayback } from "./prepareUnloopedPlayback";
 
 /**
  * Validate a playback placement and bind its projected source reader.
@@ -180,181 +159,4 @@ export function preparePlaybackClock<T>(
     project,
   );
   return { success: true, value: { pointSource, open, close, pointSide, bind } };
-}
-
-function projectedPlaybackBoundary<T>(
-  time: number,
-  side: AutoMovieMotionSampleSide,
-  rate: number,
-  project: PlaybackProjection<T>,
-): IPlaybackBoundary<T> {
-  return {
-    inward: project(time, side, rate),
-    both: project(time, side, undefined),
-    held: project(time, side, 0),
-  };
-}
-
-function prepareUnloopedPlayback<T>(
-  from: number,
-  to: number,
-  first: number,
-  last: number,
-  offset: number,
-  rate: number,
-  project: PlaybackProjection<T>,
-): ProjectedBinding<T> {
-  if (from === to) {
-    const point: T = project(from, "both", 0);
-    const read: ProjectedRead<T> = (): T => point;
-    return (): ProjectedRead<T> => read;
-  }
-  const opening: IPlaybackBoundary<T> = projectedPlaybackBoundary(
-    from,
-    playbackSourceSide("after", rate),
-    rate,
-    project,
-  );
-  const closing: IPlaybackBoundary<T> = projectedPlaybackBoundary(
-    to,
-    playbackSourceSide("before", rate),
-    rate,
-    project,
-  );
-  const sourceOffset: number = offset * rate;
-  return (side: AutoMovieMotionSampleSide): ProjectedRead<T> => {
-    const sourceSide: AutoMovieMotionSampleSide = playbackSourceSide(
-      side,
-      rate,
-    );
-    const atFirst: T =
-      side === "after"
-        ? opening.inward
-        : side === "before"
-          ? opening.held
-          : opening.both;
-    const atLast: T =
-      side === "before"
-        ? closing.inward
-        : side === "after"
-          ? closing.held
-          : closing.both;
-    return (t: number): T => {
-      if (t <= first) return t === first ? atFirst : opening.held;
-      if (t >= last) return t === last ? atLast : closing.held;
-      // Far seconds can overflow their displacement.
-      const displacement: number = t - offset;
-      const time: number =
-        Math.abs(displacement) === Infinity
-          ? t * rate - sourceOffset
-          : displacement * rate;
-      return project(time, sourceSide, rate);
-    };
-  };
-}
-
-/** Locate the slot by its projected instant, even if the quotient rounded. */
-function preparePlaybackSlot(
-  base: number,
-  step: number,
-  at: (slot: number) => number,
-): (t: number) => number {
-  return (t: number): number => {
-    // Far seconds can overflow their difference.
-    const difference: number = t - base;
-    const quotient: number =
-      Math.abs(difference) === Infinity
-        ? t / step - base / step
-        : difference / step;
-    const slot: number = Math.floor(quotient);
-    if (t < at(slot)) return slot - 1;
-    return t >= at(slot + 1) ? slot + 1 : slot;
-  };
-}
-
-/**
- * Godot 7c97c297 Animation::track_get_key_indices_in_range separates the
- * closing and opening ranges at a wrap. Blender 93044e11
- * nlastrip_get_frame_actionclip reads the closing leg at the final whole repeat.
- * Use exact projected seam seconds and the selected approach.
- */
-function preparePeriodicPlayback<T>(
-  from: number,
-  to: number,
-  rate: number,
-  span: number,
-  mirror: boolean,
-  first: number,
-  last: number,
-  seam: (leg: number) => number,
-  legAt: (t: number) => number,
-  project: PlaybackProjection<T>,
-): ProjectedBinding<T> {
-  const openingSide: AutoMovieMotionSampleSide = playbackSourceSide("after", rate);
-  const closingSide: AutoMovieMotionSampleSide = playbackSourceSide("before", rate);
-  const end: T = project(to, closingSide, rate);
-  const start: T = project(from, openingSide, rate);
-  const openingBoth: T = project(from, openingSide, undefined);
-  const closingBoth: T = project(to, closingSide, undefined);
-  const reversedStart: T = project(to, closingSide, -rate);
-  const reversedEnd: T = project(from, openingSide, -rate);
-  const period: number = mirror ? 2 * span : span;
-  return (side: AutoMovieMotionSampleSide): ProjectedRead<T> => {
-    const forwardSide: AutoMovieMotionSampleSide = playbackSourceSide(
-      side,
-      rate,
-    );
-    const reverseSide: AutoMovieMotionSampleSide = playbackSourceSide(
-      side,
-      -rate,
-    );
-    const forwardJoin: T =
-      side === "both"
-        ? openingBoth
-        : side === "after"
-          ? start
-          : mirror
-            ? reversedEnd
-            : end;
-    const reverseJoin: T =
-      side === "both" ? closingBoth : side === "after" ? reversedStart : end;
-    return (t: number): T => {
-      if (t === first) return forwardJoin;
-      if (t === last) return mirror ? reverseJoin : forwardJoin;
-      if (first < t && t < last) {
-        const elapsed: number = t - first;
-        const remaining: number = last - t;
-        const time: number =
-          elapsed <= remaining
-            ? from + elapsed * rate
-            : to - remaining * rate;
-        return project(time, forwardSide, rate);
-      }
-      const leg: number = legAt(t);
-      const opening: number = seam(leg);
-      const closing: number = seam(leg + 1);
-      let reversed: boolean = mirror && leg % 2 !== 0;
-      let elapsed: number = t - opening;
-      let remaining: number = closing - t;
-      if (!(Number.isSafeInteger(leg) && opening <= t && t < closing)) {
-        const displacement: number = t - first;
-        // Far seconds can overflow their displacement.
-        const remainder: number =
-          Math.abs(displacement) === Infinity
-            ? ((t % period) - (first % period)) % period
-            : displacement % period;
-        const phase: number = remainder < 0 ? remainder + period : remainder;
-        reversed = mirror && phase >= span;
-        elapsed = reversed ? phase - span : phase;
-        remaining = span - elapsed;
-      }
-      if (elapsed === 0) return reversed ? reverseJoin : forwardJoin;
-      const slope: number = reversed ? -rate : rate;
-      const time: number =
-        elapsed <= remaining
-          ? (reversed ? to : from) + elapsed * slope
-          : (reversed ? from : to) - remaining * slope;
-      return project(time, reversed ? reverseSide : forwardSide, slope);
-    };
-  };
 }

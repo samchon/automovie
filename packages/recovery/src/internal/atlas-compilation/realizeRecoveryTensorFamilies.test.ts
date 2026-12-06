@@ -4,8 +4,8 @@ import type {
   IAutoMovieRecoveryTensorFamily,
 } from "@automovie/interface";
 
-import { recoveryPrismOracle as prism } from "../../../../../test/src/support/recovery/recoveryPrismOracle";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { recoveryPrismOracle as prism } from "../../../../../tooling/test-runner/src/support/recovery/recoveryPrismOracle";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { realizeRecoveryTensorFamilies } from "./realizeRecoveryTensorFamilies";
 
 describe("realizeRecoveryTensorFamilies", (): void => {

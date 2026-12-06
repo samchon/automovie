@@ -4,18 +4,11 @@ import type {
 } from "@automovie/interface";
 import * as THREE from "three";
 
+import { CORD_RING_DIRECTIONS } from "./CORD_RING_DIRECTIONS";
 import type { ISoftPropCordSurface } from "./ISoftPropCordSurface";
 import type { ISoftPropCordTopology } from "./ISoftPropCordTopology";
-
-const RADIAL_SEGMENTS: number = 8;
-const RING_SIZE: number = RADIAL_SEGMENTS + 1;
-const RING_DIRECTIONS: readonly THREE.Vector2[] = Array.from(
-  { length: RING_SIZE },
-  (_, side: number): THREE.Vector2 => {
-    const angle: number = (side / RADIAL_SEGMENTS) * Math.PI * 2;
-    return new THREE.Vector2(-Math.cos(angle), Math.sin(angle));
-  },
-);
+import { ParticlePath } from "./ParticlePath";
+import { softPropCordTopology } from "./softPropCordTopology";
 
 /** Project an unindexed cord in world metres, or return null if it collapses. */
 export function softPropCordSurface(
@@ -79,7 +72,7 @@ export function softPropCordSurface(
     path.getPointAt(ring / segments, centre);
     const ringNormal: THREE.Vector3 = frames.normals[ring]!;
     const binormal: THREE.Vector3 = frames.binormals[ring]!;
-    for (const { x: cosine, y: sine } of RING_DIRECTIONS) {
+    for (const { x: cosine, y: sine } of CORD_RING_DIRECTIONS) {
       normal
         .set(
           cosine * ringNormal.x + sine * binormal.x,
@@ -107,7 +100,9 @@ export function softPropCordSurface(
     max: { x: box.max.x, y: box.max.y, z: box.max.z },
   };
   const topology: ISoftPropCordTopology =
-    previous?.ringCount === ringCount ? previous : cordTopology(ringCount);
+    previous?.ringCount === ringCount
+      ? previous
+      : softPropCordTopology(ringCount);
   return {
     surface: {
       domain: surface.domain,
@@ -124,85 +119,4 @@ export function softPropCordSurface(
     topology,
     source: { radius, points },
   };
-}
-
-/** Create the open tube's seam UVs and two triangles per adjacent ring side. */
-function cordTopology(ringCount: number): ISoftPropCordTopology {
-  const uvs: number[] = [];
-  const indices: number[] = [];
-  const segments: number = ringCount - 1;
-  for (let ring: number = 0; ring < ringCount; ++ring) {
-    const u: number = Math.fround(ring / segments);
-    for (let side: number = 0; side < RING_SIZE; ++side)
-      uvs.push(u, side / RADIAL_SEGMENTS);
-  }
-  for (let ring: number = 0; ring < segments; ++ring) {
-    const start: number = ring * RING_SIZE;
-    for (let side: number = 0; side < RADIAL_SEGMENTS; ++side) {
-      const here: number = start + side;
-      const next: number = here + RING_SIZE;
-      indices.push(here, next, here + 1, next, next + 1, here + 1);
-    }
-  }
-  return { ringCount, uvs, indices };
-}
-
-/**
- * A piecewise straight path with one uniformly indexed parameter per particle.
- */
-class ParticlePath extends THREE.Curve<THREE.Vector3> {
-  private readonly start: THREE.Vector3 = new THREE.Vector3();
-  private readonly end: THREE.Vector3 = new THREE.Vector3();
-
-  /**
-   * At least two points, with each consecutive pair distinct.
-   */
-  public constructor(
-    private readonly points: readonly number[],
-    private readonly segments: number,
-  ) {
-    super();
-  }
-
-  /**
-   * Interpolate between the adjacent particle indices around this parameter.
-   */
-  public override getPoint(
-    t: number,
-    target: THREE.Vector3 = new THREE.Vector3(),
-  ): THREE.Vector3 {
-    const scaled: number = t * this.segments;
-    const from: number = Math.min(this.segments - 1, Math.floor(scaled));
-    const offset: number = from * 3;
-    return target.lerpVectors(
-      this.start.fromArray(this.points, offset),
-      this.end.fromArray(this.points, offset + 3),
-      scaled - from,
-    );
-  }
-
-  /**
-   * Tube rings use the authored particle spacing in place of arc-length
-   * spacing.
-   */
-  public override getPointAt(u: number, target?: THREE.Vector3): THREE.Vector3 {
-    return this.getPoint(u, target);
-  }
-
-  /**
-   * Use the outgoing segment at each SDK ring, with an incoming one at the end.
-   */
-  public override getTangentAt(
-    u: number,
-    target: THREE.Vector3 = new THREE.Vector3(),
-  ): THREE.Vector3 {
-    const offset: number =
-      Math.min(this.segments - 1, Math.round(u * this.segments)) * 3;
-    return target
-      .subVectors(
-        this.end.fromArray(this.points, offset + 3),
-        this.start.fromArray(this.points, offset),
-      )
-      .normalize();
-  }
 }

@@ -1,13 +1,15 @@
 import type { IAutoMovieModel } from "@automovie/interface";
 import * as THREE from "three";
 
-import { AutoMovieRenderFormationCycle } from "../../scene/AutoMovieRenderFormationCycle";
-import { AutoMovieRenderSceneLayout } from "../../scene/AutoMovieRenderSceneLayout";
-import { AutoMovieRenderSceneResource } from "../../scene/AutoMovieRenderSceneResource";
+import { buildSceneModel } from "../scene-assembly/buildSceneModel";
+import { collectOwnedResources } from "../scene-assembly/collectOwnedResources";
+import type { IOwnedResource } from "../scene-assembly/IOwnedResource";
+import { reportSceneRetirement } from "../scene-assembly/reportSceneRetirement";
+import { bakeFormationCycle } from "./bakeFormationCycle";
 import { isMesh } from "../three-kinds/isMesh";
 import { isSkinnedMesh } from "../three-kinds/isSkinnedMesh";
-import type { IAutoMovieInstancedGeometry } from "./IAutoMovieInstancedGeometry";
-import type { IAutoMovieInstancedModelRepresentation } from "./IAutoMovieInstancedModelRepresentation";
+import type { IInstancedGeometry } from "./IInstancedGeometry";
+import type { IInstancedModelRepresentation } from "./IInstancedModelRepresentation";
 import type { IAutoMovieRenderBakeFormationCycleProps } from "../../scene/IAutoMovieRenderBakeFormationCycleProps";
 import type { IAutoMovieRenderFormationCycle } from "../../scene/IAutoMovieRenderFormationCycle";
 import type { IAutoMovieRenderFormationCycleTake } from "../../scene/IAutoMovieRenderFormationCycleTake";
@@ -39,11 +41,10 @@ export function flattenInstancedModel(
   model: IAutoMovieModel,
   owner: string = `Instanced runtime model "${model.id}"`,
   bake?: Pick<IAutoMovieRenderBakeFormationCycleProps, "samples" | "takes">,
-): IAutoMovieInstancedModelRepresentation {
-  const built: ReturnType<typeof AutoMovieRenderSceneLayout.buildModel> =
-    AutoMovieRenderSceneLayout.buildModel(model);
-  const sourceResources: readonly IFlattenInstancedModelSourceResource[] =
-    AutoMovieRenderSceneResource.collectOwnedResources(built.object);
+): IInstancedModelRepresentation {
+  const built: ReturnType<typeof buildSceneModel> = buildSceneModel(model);
+  const sourceResources: readonly IOwnedResource[] =
+    collectOwnedResources(built.object);
   const temporary: Set<THREE.BufferGeometry | THREE.Skeleton> = new Set();
   built.object.traverse((object: THREE.Object3D): void => {
     if (!isMesh(object)) return;
@@ -51,7 +52,7 @@ export function flattenInstancedModel(
     if (isSkinnedMesh(object))
       temporary.add(object.skeleton);
   });
-  let representation: IAutoMovieInstancedGeometry | undefined;
+  let representation: IInstancedGeometry | undefined;
   let cycle: IAutoMovieRenderFormationCycle | null = null;
   try {
     built.object.updateMatrixWorld(true);
@@ -65,7 +66,7 @@ export function flattenInstancedModel(
     cycle =
       bake === undefined
         ? null
-        : AutoMovieRenderFormationCycle.bakeFormationCycle({
+        : bakeFormationCycle({
             model,
             built,
             parts,
@@ -74,10 +75,10 @@ export function flattenInstancedModel(
           });
   } catch (error) {
     // The source collection already holds the skinned meshes' skeletons.
-    AutoMovieRenderSceneResource.reportRetirement(
+    reportSceneRetirement(
       [
         ...sourceResources.map(
-          (resource: { dispose(): void }): (() => void) =>
+          (resource: IOwnedResource): (() => void) =>
             (): void =>
               resource.dispose(),
         ),
@@ -90,7 +91,7 @@ export function flattenInstancedModel(
     throw error;
   }
   try {
-    AutoMovieRenderSceneResource.reportRetirement(
+    reportSceneRetirement(
       [...temporary].map(
         (resource: THREE.BufferGeometry | THREE.Skeleton): (() => void) =>
           (): void =>
@@ -98,7 +99,7 @@ export function flattenInstancedModel(
       ),
     );
   } catch (error) {
-    const transferred: Set<IFlattenInstancedModelTransferredItem> = new Set([
+    const transferred: Set<IOwnedResource> = new Set<IOwnedResource>([
       representation!.geometry,
       ...representation!.materials,
       ...(cycle === null
@@ -108,10 +109,10 @@ export function flattenInstancedModel(
               take.texture,
           )),
     ]);
-    AutoMovieRenderSceneResource.reportRetirement(
+    reportSceneRetirement(
       [
         ...[...transferred].map(
-          (resource: { dispose(): void }): (() => void) =>
+          (resource: IOwnedResource): (() => void) =>
             (): void =>
               resource.dispose(),
         ),
@@ -121,12 +122,4 @@ export function flattenInstancedModel(
     throw error;
   }
   return { ...representation!, cycle };
-}
-
-interface IFlattenInstancedModelSourceResource {
-  dispose(): void;
-}
-
-interface IFlattenInstancedModelTransferredItem {
-  dispose(): void;
 }

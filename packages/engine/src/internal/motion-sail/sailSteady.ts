@@ -3,7 +3,7 @@ import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefus
 
 import type { AutoMovieEngineMotionSail } from "../../motion/AutoMovieEngineMotionSail";
 import { refused } from "./refused";
-import { RAD } from "./RAD";
+import { DEG2RAD as RAD } from "../rotation/quaternion/DEG2RAD";
 
 /**
  * Solves the speed, leeway and heel a hull settles at on one heading.

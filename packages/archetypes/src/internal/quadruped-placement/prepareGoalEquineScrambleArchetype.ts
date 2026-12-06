@@ -13,6 +13,11 @@ import type { AutoMovieArchetypeQuadrupedFooting } from "../../animals/AutoMovie
 import type { IQuadrupedRidePoseGoal } from "./IQuadrupedRidePoseGoal";
 import { AutoMovieArchetypeEquineScramble } from "../../animals/AutoMovieArchetypeEquineScramble";
 
+import type { EquineScrambleReadLanding } from "./EquineScrambleReadLanding";
+import type { IEquineScrambleBound } from "./IEquineScrambleBound";
+import type { IEquineScramblePath } from "./IEquineScramblePath";
+import type { IEquineScrambleSpan } from "./IEquineScrambleSpan";
+
 /**
  * A hoof's goal while the horse scrambles: standing on its world foothold, or
  * swinging between two, raised clear of the face.
@@ -36,8 +41,8 @@ export function prepareGoalEquineScrambleArchetype(
     return (_t, goal): IQuadrupedRidePoseGoal => goal;
   const ground: AutoMovieArchetypeQuadrupedFooting.IPlan = footing;
   const height: number = (fore ? AutoMovieArchetypeEquineScramble.REACH : AutoMovieArchetypeEquineScramble.PUSH) * length;
-  const spans: readonly ISpan[] = windows.map(
-    (window: AutoMovieArchetypeEquineScramble.IWindow): ISpan => ({
+  const spans: readonly IEquineScrambleSpan[] = windows.map(
+    (window: AutoMovieArchetypeEquineScramble.IWindow): IEquineScrambleSpan => ({
       start: window.from,
       end: window.to,
       window,
@@ -48,9 +53,9 @@ export function prepareGoalEquineScrambleArchetype(
           ? Math.max(window.from, start - (end - start) / 2)
           : start;
         const landing: number = fore ? middle : end;
-        const from: ReadLanding = prepareLanding(window, release);
-        const to: ReadLanding = prepareLanding(window, landing);
-        const standing: ReadLanding = fore ? to : from;
+        const from: EquineScrambleReadLanding = prepareLanding(window, release);
+        const to: EquineScrambleReadLanding = prepareLanding(window, landing);
+        const standing: EquineScrambleReadLanding = fore ? to : from;
         return {
           start,
           end,
@@ -65,7 +70,7 @@ export function prepareGoalEquineScrambleArchetype(
       ),
     }),
   );
-  const holding: (t: number) => ISpan | undefined =
+  const holding: (t: number) => IEquineScrambleSpan | undefined =
     AutoMovieEngineKeyframeSearch.prepareFirstContaining(spans);
   return (
     t: number,
@@ -73,7 +78,7 @@ export function prepareGoalEquineScrambleArchetype(
     placement: IAutoMovieTransform,
   ): IQuadrupedRidePoseGoal => {
     // A window holds the seconds strictly inside both of its ends.
-    const span: ISpan | undefined = holding(t);
+    const span: IEquineScrambleSpan | undefined = holding(t);
     if (span === undefined || t <= span.start) return goal;
     const window: AutoMovieArchetypeEquineScramble.IWindow = span.window;
     const amount: number = share(
@@ -88,14 +93,14 @@ export function prepareGoalEquineScrambleArchetype(
       bounds.length - 1,
       Math.max(0, span.after(t) - 1),
     );
-    const bound: IBound = bounds[k]!;
-    const { start, end, middle }: IBound = bound;
+    const bound: IEquineScrambleBound = bounds[k]!;
+    const { start, end, middle }: IEquineScrambleBound = bound;
     // A fore stands from a bound's middle to its end and swings from its start to its middle; a hind the other way round.
     const swinging: boolean = fore ? t < middle : t >= middle;
     const ratio: number = swinging
       ? (t - (fore ? start : middle)) / (end - start) / 0.5
       : 0;
-    const path: IPath = (swinging ? bound.swing : bound.standing)();
+    const path: IEquineScramblePath = (swinging ? bound.swing : bound.standing)();
     const world: IAutoMovieVector3 = path.point(ratio);
     const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
       placement.rotation,
@@ -131,7 +136,10 @@ export function prepareGoalEquineScrambleArchetype(
     };
   };
 
-  function prepareLanding(window: AutoMovieArchetypeEquineScramble.IWindow, time: number): ReadLanding {
+  function prepareLanding(
+    window: AutoMovieArchetypeEquineScramble.IWindow,
+    time: number,
+  ): EquineScrambleReadLanding {
     function land(): AutoMovieArchetypeQuadrupedFooting.ILanding {
       const placed: IAutoMovieTransform = window.place(time);
       return ground.landing(
@@ -154,8 +162,11 @@ export function prepareGoalEquineScrambleArchetype(
     }
   }
 
-  function preparePath(from: ReadLanding, to?: ReadLanding): () => IPath {
-    function path(): IPath {
+  function preparePath(
+    from: EquineScrambleReadLanding,
+    to?: EquineScrambleReadLanding,
+  ): () => IEquineScramblePath {
+    function path(): IEquineScramblePath {
       const first: AutoMovieArchetypeQuadrupedFooting.ILanding = from();
       const last: AutoMovieArchetypeQuadrupedFooting.ILanding = to?.() ?? first;
       return {
@@ -169,7 +180,7 @@ export function prepareGoalEquineScrambleArchetype(
     }
     if (!fixedFooting) return path;
     try {
-      const prepared: IPath = path();
+      const prepared: IEquineScramblePath = path();
       return () => prepared;
     } catch (error) {
       return () => {
@@ -177,29 +188,4 @@ export function prepareGoalEquineScrambleArchetype(
       };
     }
   }
-}
-
-/**
-   * A window's span, with the search of its bounds.
-   */
-interface ISpan extends AutoMovieEngineKeyframeSearch.IInterval {
-  window: AutoMovieArchetypeEquineScramble.IWindow;
-  bounds: readonly IBound[];
-  after: (t: number) => number;
-}
-
-type ReadLanding = () => AutoMovieArchetypeQuadrupedFooting.ILanding;
-
-interface IBound {
-  start: number;
-  end: number;
-  middle: number;
-  swing: () => IPath;
-  standing: () => IPath;
-}
-
-interface IPath {
-  point: (ratio: number) => IAutoMovieVector3;
-  normal: (ratio: number) => IAutoMovieVector3;
-  rotation: (ratio: number) => IAutoMovieQuaternion;
 }

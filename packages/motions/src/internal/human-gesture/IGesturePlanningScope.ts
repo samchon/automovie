@@ -67,10 +67,11 @@ export interface IGesturePlanningScope {
 
   /**
    * A moving hand's stroke input at a second.
-   * Parameter base: The posture under the hand.
-   * Parameter t: Seconds.
-   * Parameter side: The hand.
-   * Returns: The stroke input.
+   *
+   * @param base The posture under the hand.
+   * @param t Seconds.
+   * @param side The hand.
+   * @returns The stroke input.
    */
   input: (
     base: IAutoMovieMotionHumanPosture,

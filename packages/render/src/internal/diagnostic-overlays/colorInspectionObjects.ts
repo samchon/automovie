@@ -1,8 +1,11 @@
 import * as THREE from "three";
-import { AutoMovieRenderDualQuaternionSkinning } from "../../scene/AutoMovieRenderDualQuaternionSkinning";
-import { AutoMovieRenderFormationCycle } from "../../scene/AutoMovieRenderFormationCycle";
+import { applyFormationCycleMaterial } from "../formation-instancing/applyFormationCycleMaterial";
+import { readBoundFormationCycle } from "../formation-instancing/readBoundFormationCycle";
+import { applyDualQuaternionSkinning } from "../skeletal-pose/applyDualQuaternionSkinning";
+import { readDualQuaternionSkinning } from "../skeletal-pose/readDualQuaternionSkinning";
 import { matchInspectionIdentity } from "../inspection-identity/matchInspectionIdentity";
 import type { AutoMovieRenderInspectionMaterial } from "../../scene/AutoMovieRenderInspectionMaterial";
+import type { IColorInspectionObjectsImplementationSwap } from "./IColorInspectionObjectsImplementationSwap";
 
 /**
  * Shade each mesh a request colour pattern matches and return the call that
@@ -46,15 +49,15 @@ export function colorInspectionObjects(
             });
       made.push(material);
       const cycle: ReturnType<
-        typeof AutoMovieRenderFormationCycle.formationCycleOf
-      > = AutoMovieRenderFormationCycle.formationCycleOf(mesh);
+        typeof readBoundFormationCycle
+      > = readBoundFormationCycle(mesh);
       if (cycle !== null)
-        AutoMovieRenderFormationCycle.applyFormationCycleMaterial(
+        applyFormationCycleMaterial(
           material,
           cycle,
         );
-      if (AutoMovieRenderDualQuaternionSkinning.of(mesh))
-        AutoMovieRenderDualQuaternionSkinning.apply(material);
+      if (readDualQuaternionSkinning(mesh))
+        applyDualQuaternionSkinning(material);
       swaps.push({ mesh, prior: mesh.material });
       mesh.material = material;
     }
@@ -63,9 +66,4 @@ export function colorInspectionObjects(
     throw error;
   }
   return restore;
-}
-
-interface IColorInspectionObjectsImplementationSwap {
-  mesh: THREE.Mesh;
-  prior: THREE.Material | THREE.Material[];
 }

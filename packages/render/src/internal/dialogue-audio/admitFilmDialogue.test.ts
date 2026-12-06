@@ -1,7 +1,7 @@
 import type { IAutoMovieFilmSound } from "@automovie/interface";
 
-import { createDialogueReceiptFixture } from "../../../../../test/src/support/engine/createDialogueReceiptFixture";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { createDialogueReceiptFixture } from "../../../../../tooling/test-runner/src/support/engine/createDialogueReceiptFixture";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { admitFilmDialogue } from "./admitFilmDialogue";
 
 describe("admitFilmDialogue", (): void => {
@@ -45,9 +45,9 @@ describe("admitFilmDialogue", (): void => {
 
   test("places each admitted line over its decoded speech span", async (): Promise<void> => {
     const [admitted] = await admit([line(6, "ann")]);
-    assert.deepEqual(admitted!.line, { id: "l1", text: "hello", language: "en", speaker: "ann", startFrame: 6, endFrame: 18 });
-    assert.equal(admitted!.receipt.line, "l1");
-    assert.equal(admitted!.samples.length, speech.length);
+    assert.deepEqual(admitted?.line, { id: "l1", text: "hello", language: "en", speaker: "ann", startFrame: 6, endFrame: 18 });
+    assert.equal(admitted?.receipt.line, "l1");
+    assert.equal(admitted?.samples.length, speech.length);
   });
 
   test("refuses a repeated id before reading any file", async (): Promise<void> => {
@@ -63,7 +63,8 @@ describe("admitFilmDialogue", (): void => {
     await assert.rejects(admit([{ ...line(0), pcm: "missing.pcm" }]), (error: unknown): boolean => {
       assert.ok(error instanceof Error);
       assert.equal(error.message, 'Film sound cannot read "missing.pcm".');
-      assert.equal((error.cause as Error).message, "no missing.pcm");
+      assert.ok(error.cause instanceof Error);
+      assert.equal(error.cause.message, "no missing.pcm");
       return true;
     });
   });

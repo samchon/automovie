@@ -1,16 +1,8 @@
-import {
-  AutoMovieEngineKinematics,
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
-import type {
-  IAutoMovieMotionMeetingRole,
-  IAutoMovieMotionHumanSeatedReach,
-  AutoMovieHumanoidBone,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import { AutoMovieEngineBoneIndex, AutoMovieEngineKinematics, AutoMovieEngineVector3 } from "@automovie/engine";
+import type { AutoMovieHumanoidBone, IAutoMovieMotionHumanSeatedReach, IAutoMovieMotionMeetingRole, IAutoMovieVector3 } from "@automovie/interface";
 import { readHumanBone } from "../body-kinematics/readHumanBone";
 import { HUMAN_SEATED_REACH_SPINE } from "./HUMAN_SEATED_REACH_SPINE";
+import type { RoomsRole } from "./read-human-seated-reach-joint-rooms/RoomsRole";
 
 /**
  * The joints a seated role's trunk can still lean forward by: the hips, their
@@ -100,8 +92,3 @@ export function readHumanSeatedReachJointRooms(
     (j: IAutoMovieMotionHumanSeatedReach.IJoint): boolean => j.room > 0,
   );
 }
-
-/**
- * The alternatives of `RoomsRole`'s site.
- */
-type RoomsRole = "body" | "posture" | "bones" | "seated";

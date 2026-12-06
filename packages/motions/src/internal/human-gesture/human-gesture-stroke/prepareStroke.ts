@@ -10,7 +10,8 @@ import type { IGestureStrokeBend } from "../IGestureStrokeBend";
 import type { IGestureStrokeInput } from "../IGestureStrokeInput";
 import { prepareGestureBend } from "../prepareGestureBend";
 import { prepareGestureHand } from "../prepareGestureHand";
-import { gestureStrokeTables } from "../gestureStrokeTables";
+import { GESTURE_STROKE_RHYTHM } from "../GESTURE_STROKE_RHYTHM";
+import type { IGestureStrokeRhythm } from "../IGestureStrokeRhythm";
 import { namedPlace } from "../namedPlace";
 import { prepareChinLiftTrack } from "../../human-expression/prepareChinLiftTrack";
 import { prepareGestureTransport } from "../prepareGestureTransport";
@@ -96,9 +97,10 @@ import { prepareAt as gestureJointsPrepareAt } from "../gesture-joints/prepareAt
  * Plan a gesture: the phase times from the hands' transport, the stroke's
  * rhythm and the Effort, a bow's balance shift, and postures that move the
  * hands, head and trunk through preparation, stroke, hold and retraction.
- * Parameter context: The action's context.
- * Returns: The plan.
- * On a missing pointing target, a count that is not a
+ *
+ * @param context The action's context.
+ * @returns The plan.
+ * @throws {AutoMovieMotionHumanRefusal} On a missing pointing target, a count that is not a
  * positive whole number, a negative hold, or a bow outside (0,
  * `DEEPEST_BOW`] degrees.
  */
@@ -112,8 +114,7 @@ export function prepareStroke(
   const mods: IAutoMovieMotionHumanEffort.IModifiers = humanEffortModifiers(
     p.effort,
   );
-  const rhythm: (typeof gestureStrokeTables.RHYTHM)[IAutoMovieMotionHumanGestureStroke.Kind] =
-    gestureStrokeTables.RHYTHM[p.kind];
+  const rhythm: IGestureStrokeRhythm = GESTURE_STROKE_RHYTHM[p.kind];
   const { cycles, hold, depth, sides }: IAdmittedGesture = gestureAdmit(
     p,
     rhythm,

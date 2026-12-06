@@ -1,36 +1,26 @@
-import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineRigidTransform,
-} from "@automovie/engine";
-import type {
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanPreparedPart,
-  IAutoMovieMotionHumanTrunk,
-  IAutoMovieResolvedBones,
-  IAutoMovieVector3,
-} from "@automovie/interface";
-
-import { prepareHumanAuditHeldSole } from "../floor-contact-audit/prepareHumanAuditHeldSole";
-import { HUMAN_MOTION_AUDIT_LIMITS } from "../human-motion-verdict/HUMAN_MOTION_AUDIT_LIMITS";
-import { readHumanAuditSampleTimes } from "../motion-audit-timing/readHumanAuditSampleTimes";
-import { HUMAN_ARM_TRAJECTORY_STEP } from "../arm-trajectory/HUMAN_ARM_TRAJECTORY_STEP";
-import type { HumanReachTrajectoryRead } from "./HumanReachTrajectoryRead";
-import { humanTrunkPoseKneeInclineReach } from "../trunk-pose/humanTrunkPoseKneeInclineReach";
-import { prepareCheckHumanReach } from "./prepareCheckHumanReach";
-import { prepareHumanTrunkPoseKneeAngles } from "../trunk-pose/prepareHumanTrunkPoseKneeAngles";
-import { prepareHumanLegPlantTrack } from "../prepared-tracks/prepareHumanLegPlantTrack";
-import { contactWindowSocket } from "../law/contactWindowSocket";
-import { prepareHumanGroundFrame } from "../floor-contact-audit/prepareHumanGroundFrame";
-import { humanOutgoingTrackSecond } from "../prepared-track-sampling/humanOutgoingTrackSecond";
-import { prepareAssembleHumanPosture } from "../body-kinematics/prepareAssembleHumanPosture";
-import type { prepareFitHumanFixedWrist } from "../hand-kinematics/prepareFitHumanFixedWrist";
-import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";
+import { AutoMovieEngineFilmTolerance, AutoMovieEngineRigidTransform } from "@automovie/engine";
+import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionHumanTrunk, IAutoMovieResolvedBones, IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFoot } from "../../authoring/AutoMovieMotionHumanFoot";
 import { AutoMovieMotionHumanLimits } from "../../authoring/AutoMovieMotionHumanLimits";
 import { AutoMovieMotionHumanTrunk } from "../../authoring/AutoMovieMotionHumanTrunk";
+import { HUMAN_ARM_TRAJECTORY_STEP } from "../arm-trajectory/HUMAN_ARM_TRAJECTORY_STEP";
+import { prepareAssembleHumanPosture } from "../body-kinematics/prepareAssembleHumanPosture";
+import { prepareHumanAuditHeldSole } from "../floor-contact-audit/prepareHumanAuditHeldSole";
+import { prepareHumanGroundFrame } from "../floor-contact-audit/prepareHumanGroundFrame";
+import type { prepareFitHumanFixedWrist } from "../hand-kinematics/prepareFitHumanFixedWrist";
+import { HUMAN_MOTION_AUDIT_LIMITS } from "../human-motion-verdict/HUMAN_MOTION_AUDIT_LIMITS";
+import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";
+import { contactWindowSocket } from "../law/contactWindowSocket";
+import { readHumanAuditSampleTimes } from "../motion-audit-timing/readHumanAuditSampleTimes";
+import { humanOutgoingTrackSecond } from "../prepared-track-sampling/humanOutgoingTrackSecond";
+import { prepareHumanLegPlantTrack } from "../prepared-tracks/prepareHumanLegPlantTrack";
 import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
+import { humanTrunkPoseKneeInclineReach } from "../trunk-pose/humanTrunkPoseKneeInclineReach";
+import { prepareHumanTrunkPoseKneeAngles } from "../trunk-pose/prepareHumanTrunkPoseKneeAngles";
+import type { HumanReachTrajectoryRead } from "./HumanReachTrajectoryRead";
+import type { IPlant } from "./prepare-fixed-human-reach-lower/IPlant";
+import { prepareCheckHumanReach } from "./prepareCheckHumanReach";
 
 /**
  * The flat-heel knee crouch read at its full share. Its anatomical shank and
@@ -213,10 +203,4 @@ export function prepareFixedHumanReachLower(
       }
     return undefined;
   };
-}
-
-interface IPlant {
-  anchor: IAutoMovieVector3;
-  socket: (posture: IAutoMovieMotionHumanPosture) => IAutoMovieVector3;
-  holds: (bones: IAutoMovieResolvedBones) => boolean;
 }

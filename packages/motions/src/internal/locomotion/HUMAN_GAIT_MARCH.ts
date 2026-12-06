@@ -1,4 +1,4 @@
-import type { IAutoMovieMotionHumanWalkGait } from "@automovie/interface";
+import type { IHumanGaitMarch as IMARCHItem } from "./IHumanGaitMarch";
 
 /**
  * The march: steps a minute, the step in metres (the regulation's 30 inches,
@@ -13,14 +13,4 @@ export const HUMAN_GAIT_MARCH: Readonly<IMARCHItem> = {
   step: 0.762,
   arms: { shoulder: 17, elbow: 10, swing: 0 },
   unevenness: 0,
-};
-
-/**
- * The record of `IMARCHItem`'s site.
- */
-type IMARCHItem = {
-  cadence: number;
-  step: number;
-  arms: IAutoMovieMotionHumanWalkGait["arms"];
-  unevenness: number;
 };

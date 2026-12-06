@@ -12,7 +12,9 @@ import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDraw
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
-import { AutoMovieArchetypeStillRings } from "../../gym/AutoMovieArchetypeStillRings";
+import type { AutoMovieArchetypeStillRings } from "../../gym/AutoMovieArchetypeStillRings";
+import { STILL_RINGS_BANDS } from "./STILL_RINGS_BANDS";
+import { STILL_RINGS_UNITS } from "./STILL_RINGS_UNITS";
 
 /** A competition still-rings frame. */
 export function createStillRingsArchetype(
@@ -25,12 +27,12 @@ export function createStillRingsArchetype(
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeStillRings.Dimension> =
     new AutoMovieArchetypeDrawSession(
       "stillRings",
-      AutoMovieArchetypeStillRings.UNITS,
+      STILL_RINGS_UNITS,
       seed,
       params,
     );
   const values: Record<AutoMovieArchetypeStillRings.Dimension, number> =
-    draw.dimensions(AutoMovieArchetypeStillRings.BANDS);
+    draw.dimensions(STILL_RINGS_BANDS);
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeStillRings.Affordance,
     AutoMovieArchetypeStillRings.Dimension

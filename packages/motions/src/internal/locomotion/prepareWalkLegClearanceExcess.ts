@@ -1,23 +1,18 @@
-import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
-import type {
-  IAutoMovieMotionHumanAuditTangleModel,
-  IAutoMovieMotionHumanColliders,
-  IAutoMovieMotionHumanWalkLegClearance,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import type { IAutoMovieMotionHumanAuditTangleModel, IAutoMovieMotionHumanColliders, IAutoMovieMotionHumanWalkLegClearance, IAutoMovieVector3 } from "@automovie/interface";
 
-import { type IWalkLegCapsulesPair } from "./IWalkLegCapsulesPair";
-import { type IWalkLegCapsulesPrepared } from "./IWalkLegCapsulesPrepared";
-import { type IWalkLegCapsulesReadable } from "./IWalkLegCapsulesReadable";
-import { type IWalkLegCapsulesSegment } from "./IWalkLegCapsulesSegment";
+import type { IWalkLegCapsulesPair } from "./IWalkLegCapsulesPair";
+import type { IWalkLegCapsulesPrepared } from "./IWalkLegCapsulesPrepared";
+import type { IWalkLegCapsulesReadable } from "./IWalkLegCapsulesReadable";
+import type { IWalkLegCapsulesSegment } from "./IWalkLegCapsulesSegment";
 import { prepareWalkLegBindingInside } from "./prepareWalkLegBindingInside";
 import { prepareWalkLegBindingRelative } from "./prepareWalkLegBindingRelative";
 import { prepareWalkLegCapsulesApart } from "./prepareWalkLegCapsulesApart";
 import { prepareWalkLegCapsulesBones } from "./prepareWalkLegCapsulesBones";
 import { prepareWalkLegCapsulesToes } from "./prepareWalkLegCapsulesToes";
+import type { IPrepareWalkLegClearanceExcessAxis as IAxis } from "./IPrepareWalkLegClearanceExcessAxis";
+import type { IPrepareWalkLegClearanceExcessMeeting as IMeeting } from "./IPrepareWalkLegClearanceExcessMeeting";
+import type { IPrepareWalkLegClearanceExcessPlaced as IPlaced } from "./IPrepareWalkLegClearanceExcessPlaced";
 
 /*
  * How far two legs of one body pass into each other, read as the tangle audit
@@ -235,34 +230,4 @@ export function prepareWalkLegClearanceExcess(
     }
     return worst;
   };
-}
-
-/**
- * A segment's capsule axis as posed, with the segment's place in its leg.
- */
-interface IAxis {
-  segment: IWalkLegCapsulesSegment;
-  place: number;
-  from: IAutoMovieVector3;
-  to: IAutoMovieVector3;
-}
-
-/**
- * A segment of one leg near one of the other, with the probes read between
- * them: the first's in the second's where `forward`, the second's in the
- * first's where not.
- */
-interface IMeeting {
-  one: IAxis;
-  other: IAxis;
-  forward: boolean;
-  readable: IWalkLegCapsulesReadable;
-}
-
-/**
- * A placed segment and its shapes' depths.
- */
-interface IPlaced {
-  at: IAutoMovieMotionHumanColliders.IPlaced;
-  depths: ((local: IAutoMovieVector3, floor: number) => number)[];
 }

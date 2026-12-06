@@ -4,7 +4,7 @@ import { buildCartConstruction } from "./buildCartConstruction";
 
 import { buildCartTrolley } from "./buildCartTrolley";
 
-import { AutoMovieArchetypeShoppingTrolley } from "../../vehicles/AutoMovieArchetypeShoppingTrolley";
+import type { AutoMovieArchetypeShoppingTrolley } from "../../vehicles/AutoMovieArchetypeShoppingTrolley";
 
 /** Shopping trolley. */
 export function createShoppingTrolleyArchetype(

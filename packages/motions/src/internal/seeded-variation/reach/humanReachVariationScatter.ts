@@ -9,7 +9,9 @@ import type {
 
 import { AutoMovieMotionHumanVariation } from "../../../authoring/AutoMovieMotionHumanVariation";
 import { HUMAN_REACH_VARIATION_LEAST } from "./HUMAN_REACH_VARIATION_LEAST";
+import { HUMAN_REACH_VARIATION_NONE } from "./HUMAN_REACH_VARIATION_NONE";
 import { humanReachVariationKey } from "./humanReachVariationKey";
+import type { IHumanReachVariationScattered } from "./IHumanReachVariationScattered";
 import { prepareHumanReachVariationWidth } from "./prepareHumanReachVariationWidth";
 
 /**
@@ -27,13 +29,13 @@ export function humanReachVariationScatter(
     to: IAutoMovieVector3;
     channel: string;
   },
-): IScattered {
+): IHumanReachVariationScattered {
   const move: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
     props.to,
     props.from,
   );
   const distance: number = AutoMovieEngineVector3.length(move);
-  if (distance < HUMAN_REACH_VARIATION_LEAST) return NONE;
+  if (distance < HUMAN_REACH_VARIATION_LEAST) return HUMAN_REACH_VARIATION_NONE;
   const direction: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
     move,
     1 / distance,
@@ -42,7 +44,7 @@ export function humanReachVariationScatter(
     props.rotation,
     direction,
   );
-  if (room === undefined) return NONE;
+  if (room === undefined) return HUMAN_REACH_VARIATION_NONE;
   const accurate: IAutoMovieMotionHumanVariation.IAccurate =
     AutoMovieMotionHumanVariation.accuracy(context, {
       distance,
@@ -62,16 +64,3 @@ export function humanReachVariationScatter(
     variations: [...accurate.uses, drawn.use],
   };
 }
-
-/**
- * An endpoint's scatter, with the variations it used.
- */
-interface IScattered {
-  offset: IAutoMovieVector3;
-  variations: readonly IAutoMovieMotionHumanVariation.IUse[];
-}
-
-/**
- * No scatter.
- */
-const NONE: IScattered = { offset: { x: 0, y: 0, z: 0 }, variations: [] };

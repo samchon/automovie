@@ -1,6 +1,5 @@
 import type {
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionLaw,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanSwim,
 } from "@automovie/interface";
@@ -10,11 +9,7 @@ import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHuman
 import type { IHumanPlan } from "../action-preparation/IHumanPlan";
 import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
 import { prepareSurfaceStroke } from "./prepareSurfaceStroke";
-import { prepareSurfaceSwimCuts } from "./prepareSurfaceSwimCuts";
-
-/** Let a new stroke enter once the preceding bout reaches relax. */
-const SURFACE_SWIM_CUTS: IAutoMovieMotionHumanActionLaw["interrupts"] =
-  prepareSurfaceSwimCuts();
+import { SURFACE_SWIM_CUTS } from "./SURFACE_SWIM_CUTS";
 
 /**
  * Prepare the stroke on its own clock and keep the final relaxed pose.

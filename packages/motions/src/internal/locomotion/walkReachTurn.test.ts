@@ -1,6 +1,8 @@
 import type { IAutoMovieMotionHumanWalkFoot } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { HumanFootRotation } from "../foot-support/HumanFootRotation";
+import { WALK_REACH_TWIST } from "./WALK_REACH_TWIST";
 import { walkReachTurn } from "./walkReachTurn";
 
 test("keeps the planned heading inside the gap between disjoint stance bands", () => {
@@ -25,6 +27,31 @@ test("widens the allowed heading while the last stance claim fades", () => {
   // Half of one foot's claim doubles its heading allowance to 90 degrees.
   assert.ok(Math.abs(walkReachTurn(70, feet).yaw - 70) < 1e-9);
   assert.ok(Math.abs(walkReachTurn(100, feet).yaw - 90) < 1e-9);
+});
+
+test("keeps a heading within the twist and stops one past it at the twist", () => {
+  const flat = foot(0);
+  const past: number = WALK_REACH_TWIST + 20;
+  assert.ok(Math.abs(walkReachTurn(10, { left: flat, right: flat }).yaw - 10) < 1e-9);
+  assert.ok(
+    Math.abs(walkReachTurn(past, { left: flat, right: flat }).yaw - WALK_REACH_TWIST) < 1e-9,
+  );
+  // With the right foot in mid-swing only the flat left one holds the pelvis.
+  assert.ok(
+    Math.abs(walkReachTurn(past, { left: flat, right: foot(0, 0.5) }).yaw - WALK_REACH_TWIST) <
+      1e-9,
+  );
+});
+
+test("lets a raised heel pivot the excess while a flat foot holds the twist", () => {
+  const raised: IAutoMovieMotionHumanWalkFoot.IScheduled = {
+    ...foot(0),
+    placement: { ankle: { x: 0, y: 0.08, z: 0 }, rotation: HumanFootRotation(0, -30) },
+  };
+  const turned = walkReachTurn(WALK_REACH_TWIST + 20, { left: raised, right: foot(0) });
+  assert.ok(Math.abs(turned.pivots.left - 20) < 1e-9);
+  assert.ok(Math.abs(turned.pivots.right) < 1e-9);
+  assert.ok(Math.abs(turned.yaw - WALK_REACH_TWIST) < 1e-9);
 });
 
 function foot(heading: number, swing?: number): IAutoMovieMotionHumanWalkFoot.IScheduled {

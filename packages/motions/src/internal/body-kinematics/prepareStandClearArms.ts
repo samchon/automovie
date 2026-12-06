@@ -1,5 +1,6 @@
 import {
   AutoMovieEngineKinematics,
+  AutoMovieEngineMath,
   AutoMovieEngineRomTolerance,
 } from "@automovie/engine";
 import type {
@@ -61,14 +62,16 @@ export function prepareStandClearArms(
     if (!sinks(start)) return undefined;
     if (range === null || range === undefined)
       throw new Error("The shoulder has no abduction range to hang the arm in");
-    let lo: number = start;
-    let hi: number = range.max;
-    while (hi - lo > AutoMovieEngineRomTolerance) {
-      const mid: number = (lo + hi) / 2;
-      if (sinks(mid)) lo = mid;
-      else hi = mid;
-    }
-    return hi;
+    // A quiet abduction already past the range's end hangs the arm at the end.
+    if (range.max < start) return range.max;
+    // The engine's bisection keeps the upper end, the first abduction found
+    // clear, and reads neither end.
+    return AutoMovieEngineMath.bracketedBisection(
+      sinks,
+      start,
+      range.max,
+      AutoMovieEngineRomTolerance,
+    );
   }
   return (stances) => {
     const readers: readonly ISinks[] = stances.map(sinking);

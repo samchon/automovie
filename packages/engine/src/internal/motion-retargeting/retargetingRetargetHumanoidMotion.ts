@@ -1,9 +1,9 @@
 import { type IAutoMovieHumanoidRetargetProps, type IAutoMovieHumanoidRetargetResult, type IAutoMovieViolationCollector, AutoMovieHumanoidBone, type IAutoMovieValidation, IAutoMovieConstraintViolation, IAutoMovieJointAxes, type IAutoMovieRestFrame, type IAutoMovieHumanoidRigCharacterization, IAutoMovieMotion } from "@automovie/interface";
 import { AutoMovieEngineHumanoidJointAxes } from "../../kinematics/AutoMovieEngineHumanoidJointAxes";
-import { AutoMovieEngineKinematics } from "../../kinematics/AutoMovieEngineKinematics";
+import { skeletonJointAxes } from "../kinematics/joint-axes/skeletonJointAxes";
 import { AutoMovieEngineHumanoidRestFrame } from "../../rom/AutoMovieEngineHumanoidRestFrame";
 import { AutoMovieEngineMotionValidation } from "../../validation/AutoMovieEngineMotionValidation";
-import { ViolationCollector } from "../validation-diagnostics/ViolationCollector";
+import { AutoMovieEngineViolationCollector } from "../validation-diagnostics/AutoMovieEngineViolationCollector";
 
 import { collectRequiredBones } from "./collectRequiredBones";
 import { validateSkeleton } from "./validateSkeleton";
@@ -30,7 +30,7 @@ export function retargetingRetargetHumanoidMotion(
   props: IAutoMovieHumanoidRetargetProps,
 ): IAutoMovieHumanoidRetargetResult {
   const collector: IAutoMovieViolationCollector =
-    new ViolationCollector();
+    new AutoMovieEngineViolationCollector();
   const requiredBones: AutoMovieHumanoidBone[] = collectRequiredBones(props);
 
   const sourceValidation: IAutoMovieValidation =
@@ -82,13 +82,13 @@ export function retargetingRetargetHumanoidMotion(
   // with each rig's declared bone axes over the host table.
   const sourceJointAxes: Partial<
     Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>
-  > = AutoMovieEngineKinematics.skeletonJointAxes(
+  > = skeletonJointAxes(
     props.source,
     props.sourceJointAxes ?? AutoMovieEngineHumanoidJointAxes,
   );
   const targetJointAxes: Partial<
     Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>
-  > = AutoMovieEngineKinematics.skeletonJointAxes(
+  > = skeletonJointAxes(
     props.target,
     props.targetJointAxes ?? AutoMovieEngineHumanoidJointAxes,
   );

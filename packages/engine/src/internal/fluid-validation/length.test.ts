@@ -1,15 +1,15 @@
-import { assert, test } from "../../../../../test/src/support/unit";
-import { ViolationCollector } from "../validation-diagnostics/ViolationCollector";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { AutoMovieEngineViolationCollector } from "../validation-diagnostics/AutoMovieEngineViolationCollector";
 import { length } from "./length";
 
 test("admits exactly one value per cell", () => {
-  const out: ViolationCollector = new ViolationCollector();
+  const out: AutoMovieEngineViolationCollector = new AutoMovieEngineViolationCollector();
   length(out, "$input.bed", "bed", 6, 6);
   assert.deepEqual(out.items, []);
 });
 
 test("refuses any other length, reporting the actual one", () => {
-  const out: ViolationCollector = new ViolationCollector();
+  const out: AutoMovieEngineViolationCollector = new AutoMovieEngineViolationCollector();
   length(out, "$input.bed", "bed", 5, 6);
   assert.deepEqual(out.items, [
     {

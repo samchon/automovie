@@ -3,7 +3,6 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanRefusal,
-  IAutoMovieRigidTransform,
 } from "@automovie/interface";
 import {
   AutoMovieMotionHumanHand,
@@ -14,6 +13,7 @@ import { captureRefusal } from "../../../../test/src/support/motions/captureRefu
 import { humanFixtureBody } from "../../../../test/src/features/internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../../../test/src/features/internal/motionActionContext";
 import { spans as humanFingeringSpans } from "../internal/piano-playing/human-fingering/spans";
+import { ORIGIN as IDENTITY } from "../internal/reference-frames/ORIGIN";
 
 /**
  * `AutoMovieMotionHumanHand.fingering` chooses the least-difficulty fingering
@@ -279,7 +279,3 @@ const TIPS: readonly IAutoMovieMotionHumanHand.DigitSurface[] = [
   "littleTip",
 ];
 
-const IDENTITY: IAutoMovieRigidTransform = {
-  position: { x: 0, y: 0, z: 0 },
-  rotation: { x: 0, y: 0, z: 0, w: 1 },
-};

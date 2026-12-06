@@ -1,12 +1,8 @@
-import type {
-  IAutoMovieMotionEvent,
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanBalance,
-} from "@automovie/interface";
-import { HumanPhysicsInvalid } from "./HumanPhysicsInvalid";
 import type { Bound as HumanPhysicsActionSecondBound } from "./human-physics-action-second/Bound";
+import { HumanPhysicsInvalid } from "./HumanPhysicsInvalid";
+import type { IAutoMovieMotionEvent, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanBalance } from "@automovie/interface";
+import type { Timing } from "./Timing";
 import { instant as humanPhysicsInstant } from "./human-physics/instant";
-import type { ITiming as IHumanPhysicsTiming } from "./human-physics/ITiming";
 
 /**
  * Resolve a bound or request its local clock's named events.
@@ -57,8 +53,3 @@ export function HumanPhysicsActionSecond(
     },
   };
 }
-
-/**
- * The action clock's numeric extent.
- */
-type Timing = Pick<IHumanPhysicsTiming, "end">;

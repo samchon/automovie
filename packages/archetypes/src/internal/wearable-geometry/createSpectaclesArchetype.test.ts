@@ -1,10 +1,10 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type { IAutoMovieAffordance } from "@automovie/interface";
 
-import { archetypeExtent } from "../../../../../test/src/support/archetypes/archetypeExtent";
-import { nclose } from "../../../../../test/src/support/numeric/nclose";
-import { vclose } from "../../../../../test/src/support/numeric/vclose";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { archetypeExtent } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeExtent";
+import { nclose } from "../../../../../tooling/test-runner/src/support/numeric/nclose";
+import { vclose } from "../../../../../tooling/test-runner/src/support/numeric/vclose";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { UP } from "../world-axes/UP";
 import { WORN_PROP_DRAW_THIN } from "./WORN_PROP_DRAW_THIN";
 import { createSpectaclesArchetype } from "./createSpectaclesArchetype";
@@ -25,7 +25,7 @@ describe("createSpectaclesArchetype", (): void => {
     assert.ok(nclose(archetypeExtent(model, "y").low, 0));
     assert.ok(nclose(archetypeExtent(model, "y").high, height));
     assert.ok(nclose(archetypeExtent(model, "z").low, -depth));
-    for (const temple of ["leftTemple", "rightTemple"] as const)
+    for (const temple of ["leftTemple", "rightTemple"] satisfies ("leftTemple" | "rightTemple")[])
       assert.ok(
         nclose(archetypeExtent(model, "y", [temple]).low, height * 0.7 - WORN_PROP_DRAW_THIN / 2),
         temple,

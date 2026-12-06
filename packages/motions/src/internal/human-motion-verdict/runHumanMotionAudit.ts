@@ -4,15 +4,15 @@ import type {
   IAutoMovieMotionHumanAuditMotion,
   IAutoMovieMotionHumanAuditTangle,
   IAutoMovieMotionHumanBody,
-  IAutoMovieResolvedBones,
 } from "@automovie/interface";
-import { measureHumanAuditContinuity } from "../motion-continuity-audit/measureHumanAuditContinuity";
-import { HUMAN_MOTION_AUDIT_LIMITS } from "./HUMAN_MOTION_AUDIT_LIMITS";
-import { readHumanAuditSampleTimes } from "../motion-audit-timing/readHumanAuditSampleTimes";
+
+import { measure as autoMovieMotionHumanAuditTangleMeasure } from "../collider-audit/auto-movie-motion-human-audit-tangle/measure";
 import { measureHumanAuditGroundPenetration } from "../floor-contact-audit/measureHumanAuditGroundPenetration";
 import { measureHumanAuditPlantedTravel } from "../floor-contact-audit/measureHumanAuditPlantedTravel";
+import { measureHumanAuditContinuity } from "../motion-continuity-audit/measureHumanAuditContinuity";
 import { measureHumanAuditBalance } from "../support-balance-audit/measureHumanAuditBalance";
-import { measure as autoMovieMotionHumanAuditTangleMeasure } from "../collider-audit/auto-movie-motion-human-audit-tangle/measure";
+import { HUMAN_MOTION_AUDIT_LIMITS } from "./HUMAN_MOTION_AUDIT_LIMITS";
+import { prepareHumanMotionAuditFrames } from "./prepareHumanMotionAuditFrames";
 
 /** Evaluate shared grid bones once before applying the selected bounds. */
 export function runHumanMotionAudit(
@@ -22,7 +22,7 @@ export function runHumanMotionAudit(
   options: IAutoMovieMotionHumanAudit.IOptions = {},
 ): IAutoMovieMotionHumanAudit.IReport {
   const rate: number = options.rate ?? 24;
-  const motion: IAutoMovieMotionHumanAuditMotion = prepareFrames(
+  const motion: IAutoMovieMotionHumanAuditMotion = prepareHumanMotionAuditFrames(
     source,
     subject,
     rate,
@@ -104,37 +104,4 @@ export function runHumanMotionAudit(
     )
       findings.push({ check, limit, ...measure });
   return { measures, pairs, findings };
-}
-
-/** Reuse displayed bones on the shared sample grid and read off-grid times directly. */
-function prepareFrames(
-  source: IAutoMovieMotionHumanAuditMotion,
-  subject: string,
-  rate: number,
-): IAutoMovieMotionHumanAuditMotion {
-  const times: readonly number[] = readHumanAuditSampleTimes(
-    0,
-    source.end,
-    rate,
-  );
-  const own: (t: number) => IAutoMovieResolvedBones = source.bones(subject);
-  const frames: readonly IAutoMovieResolvedBones[] = times.map(
-    (t: number): IAutoMovieResolvedBones => own(t),
-  );
-  return {
-    end: source.end,
-    segments: source.segments.bind(source),
-    ...(source.support === undefined
-      ? {}
-      : { support: source.support.bind(source) }),
-    ...(source.water === undefined ? {} : { water: source.water.bind(source) }),
-    bones: (who: string): ((t: number) => IAutoMovieResolvedBones) => {
-      if (who !== subject) return source.bones(who);
-      return (t: number): IAutoMovieResolvedBones => {
-        // An instant of the grid is its place in it.
-        const place: number = t === source.end ? times.length - 1 : Math.round(t * rate);
-        return times[place] === t ? frames[place]! : own(t);
-      };
-    },
-  };
 }

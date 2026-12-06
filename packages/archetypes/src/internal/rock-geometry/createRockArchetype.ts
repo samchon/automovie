@@ -5,7 +5,9 @@ import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder"
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { irregularRockForm } from "./irregularRockForm";
-import { AutoMovieArchetypeRock } from "../../nature/AutoMovieArchetypeRock";
+import type { AutoMovieArchetypeRock } from "../../nature/AutoMovieArchetypeRock";
+import { ROCK_BANDS } from "./ROCK_BANDS";
+import { ROCK_UNITS } from "./ROCK_UNITS";
 
 /**
  * A loose stone: a cobble a hand picks up, or a boulder a person sits on, hides
@@ -21,14 +23,13 @@ export function createRockArchetype(
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeRock.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeRock.Dimension>(
       "rock",
-      AutoMovieArchetypeRock.UNITS,
+      ROCK_UNITS,
       seed,
       params,
     );
   const kind: AutoMovieArchetypeRock.Kind = params.kind;
-  const d: Record<AutoMovieArchetypeRock.Dimension, number> = draw.dimensions(
-    AutoMovieArchetypeRock.BANDS[kind],
-  );
+  const d: Record<AutoMovieArchetypeRock.Dimension, number> =
+    draw.dimensions(ROCK_BANDS[kind]);
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeRock.Affordance,
     AutoMovieArchetypeRock.Dimension

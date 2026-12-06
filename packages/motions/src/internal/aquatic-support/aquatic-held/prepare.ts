@@ -52,8 +52,9 @@ import { seeded as aquaticHeldSeeded } from "./seeded";
  * to the frame step (`HUMAN_ARM_TRAJECTORY_STEP`). A middle still
  * failing at that step is kept among the readings, which `clear` then
  * refuses.
- * Parameter props: The body, the law's posture, the arms and the instants.
- * Returns: The seeds at any second and the poses read.
+ *
+ * @param props The body, the law's posture, the arms and the instants.
+ * @returns The seeds at any second and the poses read.
  */
 export function prepare(props: IAquaticHeldProps): IAquaticHeldHeld {
   const { body, sides, instants, loop }: IAquaticHeldProps = props;

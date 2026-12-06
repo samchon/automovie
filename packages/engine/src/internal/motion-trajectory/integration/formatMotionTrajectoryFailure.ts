@@ -9,6 +9,8 @@ export function formatMotionTrajectoryFailure(
     `integrateMotionTrajectory: the step shrank below the resolution of ${time} s` +
     (rejection === undefined
       ? ""
-      : `; last rejection ${rejection.kind}, h ${rejection.step} s, RMS ${rejection.rms}, physical ${rejection.physical}, probe ${rejection.probe?.time} s`)
+      : `; last rejection ${rejection.kind}, h ${rejection.step} s, RMS ${rejection.rms}` +
+        (rejection.physical === undefined ? "" : `, physical ${rejection.physical}`) +
+        (rejection.probe === undefined ? "" : `, probe ${rejection.probe.time} s`))
   );
 }

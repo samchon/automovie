@@ -1,6 +1,6 @@
 import type { IAutoMovieAffordance, IAutoMovieModelPart } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { treadEscalatorArchetype } from "./treadEscalatorArchetype";
 
 function near(actual: number | undefined, expected: number): void {
@@ -40,7 +40,7 @@ describe("treadEscalatorArchetype", (): void => {
     for (const [id, x] of [
       ["leftRail", 0.6],
       ["rightRail", -0.6],
-    ] as const) {
+    ] satisfies ["leftRail" | "rightRail", number][]) {
       const rail: IAutoMovieAffordance = tread.affordance(id);
       assert.equal(rail.kind, "handle");
       assert.equal(rail.grip, "power");

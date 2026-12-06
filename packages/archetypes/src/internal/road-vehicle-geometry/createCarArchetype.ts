@@ -4,6 +4,8 @@ import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDraw
 import { CAR_BANDS } from "./CAR_BANDS";
 import { CAR_MODELS } from "./CAR_MODELS";
 import type { ICarBodyLayout } from "./ICarBodyLayout";
+import type { ICreateCarFitted } from "./ICreateCarFitted";
+import type { ICreateCarModel } from "./ICreateCarModel";
 import { layoutCarBody } from "./layoutCarBody";
 import { shellCarBody } from "./shellCarBody";
 import { wheelsCarBody } from "./wheelsCarBody";
@@ -12,7 +14,7 @@ import { doorsCarCabin } from "./doorsCarCabin";
 import { seatsCarCabin } from "./seatsCarCabin";
 import { buildCarRear } from "./buildCarRear";
 import { CAR_RECIPE_UNITS } from "./CAR_RECIPE_UNITS";
-import { AutoMovieArchetypeCar } from "../../vehicles/AutoMovieArchetypeCar";
+import type { AutoMovieArchetypeCar } from "../../vehicles/AutoMovieArchetypeCar";
 
 /**
  * Builds a car: a sedan, hatchback, panel van or crew-cab pickup, with doors,
@@ -77,13 +79,4 @@ export function createCarArchetype(
   seatsCarCabin(builder, layout);
   controlsCarCabin(builder, layout);
   return builder.build(d.mass!, { rests: "rubber", ground: "asphalt" });
-}
-
-interface ICreateCarModel {
-  name: AutoMovieArchetypeCar.Model | undefined;
-  figures: Readonly<Partial<Record<AutoMovieArchetypeCar.Dimension, number>>>;
-}
-
-interface ICreateCarFitted {
-  figures: Readonly<Partial<Record<AutoMovieArchetypeCar.Dimension, number>>>;
 }

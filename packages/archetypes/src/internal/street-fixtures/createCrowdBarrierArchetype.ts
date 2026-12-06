@@ -9,7 +9,7 @@ import { CROWD_BARRIER_ESTIMATES } from "./CROWD_BARRIER_ESTIMATES";
 import type { IObstacleDrawObstacle } from "../mounted-fixtures/IObstacleDrawObstacle";
 import { beginObstacleDraw } from "../mounted-fixtures/beginObstacleDraw";
 
-import { AutoMovieArchetypeCrowdBarrier } from "../../architecture/AutoMovieArchetypeCrowdBarrier";
+import type { AutoMovieArchetypeCrowdBarrier } from "../../architecture/AutoMovieArchetypeCrowdBarrier";
 
 /** A steel crowd barrier with feet, pickets and an accessible upper rail. */
 export function createCrowdBarrierArchetype(

@@ -7,8 +7,8 @@ import type { IHumanSweptWeapon } from "../IHumanSweptWeapon";
 import { findHumanPerson } from "../../action-placement/index";
 import { prepareSweepHumanWeapon } from "../prepareSweepHumanWeapon";
 
-import type { IProvisionalTarget as IHumanHitTrackProvisionalTarget } from "./IProvisionalTarget";
-import { CONTACT as HUMAN_SEGMENT_CLOCK_CONTACT } from "../../action-placement/human-segment-clock/CONTACT";
+import type { IProvisionalTarget } from "./IProvisionalTarget";
+import { CONTACT } from "../../action-placement/human-segment-clock/CONTACT";
 import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
 
 /**
@@ -21,7 +21,7 @@ export function provisional(
 ): IAutoMovieInteractionEvent[] {
   const struck = findHumanPerson(self, on);
   if (struck === undefined) return [];
-  let target: IHumanHitTrackProvisionalTarget | undefined;
+  let target: IProvisionalTarget | undefined;
   const out: IAutoMovieInteractionEvent[] = [];
   for (const person of self.people) {
     if (person === struck) continue;
@@ -39,7 +39,7 @@ export function provisional(
               weapon.end > weapon.start,
           );
       if (swept.length !== 0) {
-        const { bones, distanceOf }: IHumanHitTrackProvisionalTarget = (target ??= {
+        const { bones, distanceOf }: IProvisionalTarget = (target ??= {
           bones: prepareHumanPerformanceBones(
             self,
             on,
@@ -68,7 +68,7 @@ export function provisional(
                   )(bones(t))(a, b).distance,
               },
             ],
-            step: HUMAN_SEGMENT_CLOCK_CONTACT,
+            step: CONTACT,
           })(
             Math.min(
               ...swept.map(

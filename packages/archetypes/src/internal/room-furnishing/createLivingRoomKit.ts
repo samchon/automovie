@@ -7,9 +7,9 @@ import type {
 } from "@automovie/interface";
 
 import { deriveArchetypeSeed } from "../seeded-parameters/deriveArchetypeSeed";
-import { AutoMovieArchetypeBookcase } from "../../furniture/AutoMovieArchetypeBookcase";
-import { AutoMovieArchetypeSeat } from "../../furniture/AutoMovieArchetypeSeat";
-import { AutoMovieArchetypeTable } from "../../furniture/AutoMovieArchetypeTable";
+import { createSeat } from "../seat-geometry/createSeat";
+import { createBookcaseArchetype } from "../storage-mechanisms/createBookcaseArchetype";
+import { createTableArchetype } from "../table-geometry/createTableArchetype";
 import type { AutoMovieArchetypeEnvironmentFurnishing } from "../../environments/AutoMovieArchetypeEnvironmentFurnishing";
 import { furnishRoom } from "./furnishRoom";
 import { measureFurnishRoom } from "./measureFurnishRoom";
@@ -28,10 +28,11 @@ import { measureFurnishRoom } from "./measureFurnishRoom";
  * The room is measured from its floor centre and follows the kit's placement
  * frame. No clearance is cited: no published standard read for this kit gives a
  * distance between a sofa and a coffee table.
- * Parameter params: The room layout and the sofa-to-table gap.
- * Returns: The placed-room module.
- * When a piece leaves the room or overlaps another piece or a
- * `keepClear` area, naming the role.
+ *
+ * @param params The room layout and the sofa-to-table gap.
+ * @returns The placed-room module.
+ * @throws {Error} When a piece leaves the room or overlaps another piece or a
+ *   `keepClear` area, naming the role.
  */
 export function createLivingRoomKit(
   params: AutoMovieArchetypeEnvironmentFurnishing.ILivingRoomKitParams,
@@ -49,19 +50,19 @@ export function createLivingRoomKit(
       throw new Error(
         `${context.id} tableGap needs a nonnegative distance: ${gap}`,
       );
-    const sofa: IAutoMovieModel = AutoMovieArchetypeSeat.create(
+    const sofa: IAutoMovieModel = createSeat(
       { kind: "sofa" },
       draw("sofa"),
     );
-    const coffee: IAutoMovieModel = AutoMovieArchetypeTable.create(
+    const coffee: IAutoMovieModel = createTableArchetype(
       { kind: "coffee" },
       draw("coffee"),
     );
-    const armchair: IAutoMovieModel = AutoMovieArchetypeSeat.create(
+    const armchair: IAutoMovieModel = createSeat(
       { kind: "armchair" },
       draw("armchair"),
     );
-    const bookcase: IAutoMovieModel = AutoMovieArchetypeBookcase.create(
+    const bookcase: IAutoMovieModel = createBookcaseArchetype(
       {},
       draw("bookcase"),
     );

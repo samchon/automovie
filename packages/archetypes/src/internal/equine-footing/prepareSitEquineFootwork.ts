@@ -1,4 +1,5 @@
-import { AutoMovieArchetypeEquineBank } from "../../animals/AutoMovieArchetypeEquineBank";
+import type { AutoMovieArchetypeEquineBank } from "../../animals/AutoMovieArchetypeEquineBank";
+import { preparePitchEquineBankArchetype } from "../equine-body-placement/preparePitchEquineBankArchetype";
 import { preparePitchEquineEdge } from "../equine-body-placement/preparePitchEquineEdge";
 
 import type { IEquineFootworkPlan } from "./IEquineFootworkPlan";
@@ -8,11 +9,11 @@ import type { IEquineFootworkPlan } from "./IEquineFootworkPlan";
  * nose-down: a bank slide sits the horse back on its haunches by
  * `AutoMovieArchetypeEquineBank.SIT`, and a bank face's edges pitch the trunk
  * along its support as it crosses them (`EquineEdge`).
- * Parameter plan: The admitted technique plan.
- * Returns: Reader of the film second: the pitch, zero outside a slide.
+ * @param plan The admitted technique plan.
+ * @returns Reader of the film second: the pitch, zero outside a slide.
  */
 export function prepareSitEquineFootwork(plan: IEquineFootworkPlan): (t: number) => number {
-  const pitch: (t: number) => number = AutoMovieArchetypeEquineBank.preparePitch(
+  const pitch: (t: number) => number = preparePitchEquineBankArchetype(
     plan.bank,
   );
   const edged: ((distance: number) => number) | undefined =

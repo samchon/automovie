@@ -26,9 +26,9 @@ import { humanFixtureBody } from "../../../../test/src/features/internal/fixture
 import { motionActionContext } from "../../../../test/src/features/internal/motionActionContext";
 import { nclose } from "../../../../test/src/features/internal/nclose";
 import { vclose } from "../../../../test/src/features/internal/vclose";
+import { ZERO } from "../internal/reference-frames/ZERO";
+import { IDENTITY } from "../internal/reference-frames/IDENTITY";
 
-const ZERO: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-const IDENTITY = { x: 0, y: 0, z: 0, w: 1 };
 
 /**
  * Exercises prepared base transitions with grounded, airborne, hanging, and

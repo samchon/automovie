@@ -53,7 +53,81 @@ describe("prepareLaunchPropProjectile", () => {
     );
     assert.equal(reads, 1);
   });
+
+  test("keeps a velocity attitude and gives a spin the displayed turn", () => {
+    const along: IAutoMovieProjectile = prepareLaunchPropProjectile(
+      { ...PLAIN, attitude: { kind: "velocity" } },
+      undefined,
+    )(ORIGIN, QUARTER_YAW);
+    assert.deepStrictEqual(along.attitude, { kind: "velocity" });
+    const spun: IAutoMovieProjectile = prepareLaunchPropProjectile(
+      { ...PLAIN, attitude: { kind: "spin", axis: { x: 0, y: 1, z: 0 }, rate: 3 } },
+      undefined,
+    )(ORIGIN, QUARTER_YAW);
+    assert.deepStrictEqual(spun.attitude, {
+      kind: "spin",
+      axis: { x: 0, y: 1, z: 0 },
+      rate: 3,
+      rotation: QUARTER_YAW,
+    });
+  });
+
+  test("carries a dragged prop's drag and its solved flight", () => {
+    const projectile: IAutoMovieProjectile = prepareLaunchPropProjectile(
+      PLAIN,
+      DRAG,
+    )(ORIGIN, IDENTITY);
+    assert.equal(projectile.drag, DRAG);
+    assert.notEqual(projectile.flight, undefined);
+  });
+
+  test("refuses a sphere of no radius, negative friction or a turning attitude, and admits zero friction", () => {
+    for (const launch of [
+      { ...PLAIN, sphere: { radius: 0, centre: ORIGIN } },
+      { ...PLAIN, sphere: { radius: 0.1, centre: ORIGIN, tangentialFriction: -1 } },
+      {
+        ...PLAIN,
+        sphere: { radius: 0.1, centre: ORIGIN },
+        attitude: { kind: "velocity" as const },
+      },
+    ])
+      assert.throws(
+        () => prepareLaunchPropProjectile(launch, undefined),
+        (error: unknown): boolean =>
+          error instanceof AutoMovieMotionHumanRefusal && error.axis === "sphere",
+      );
+    assert.doesNotThrow(() =>
+      prepareLaunchPropProjectile(
+        { ...PLAIN, sphere: { radius: 0.1, centre: ORIGIN, tangentialFriction: 0 } },
+        undefined,
+      ),
+    );
+  });
+
+  test("refuses an aim on a dragged prop", () => {
+    assert.throws(
+      () =>
+        prepareLaunchPropProjectile(
+          { ...PLAIN, aim: { point: ORIGIN, duration: 1 } },
+          DRAG,
+        ),
+      (error: unknown): boolean =>
+        error instanceof AutoMovieMotionHumanRefusal && error.axis === "aim",
+    );
+  });
 });
+
+const PLAIN: IAutoMovieMotionPropLaunch = {
+  prop: "ball",
+  time: 1,
+  point: { x: 0, y: 1, z: 0 },
+  velocity: { x: 1, y: 2, z: 3 },
+};
+const DRAG: IAutoMovieProjectile.IDrag = {
+  coefficient: 0.47,
+  area: 0.0038,
+  mass: 0.057,
+};
 
 const ORIGIN: IAutoMovieVector3 = { x: 0.25, y: 1.3, z: 8 };
 const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };

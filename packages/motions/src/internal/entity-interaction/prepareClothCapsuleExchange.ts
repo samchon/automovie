@@ -85,7 +85,7 @@ export function prepareClothCapsuleExchange<Link extends string>(
     return { success: false, violations: findings.items };
   }
   const mass: number = body.body.mass;
-  if (!(0 < mass && mass < Infinity))
+  if (!Number.isFinite(mass) || mass <= 0)
     findings.push(
       "range",
       "$input.prop.bodies[0].body.mass",
@@ -93,8 +93,10 @@ export function prepareClothCapsuleExchange<Link extends string>(
       mass,
     );
   if (
-    !(0 < shape.radius && shape.radius < Infinity) ||
-    !(0 <= shape.halfLength && shape.halfLength < Infinity)
+    !Number.isFinite(shape.radius) ||
+    shape.radius <= 0 ||
+    !Number.isFinite(shape.halfLength) ||
+    shape.halfLength < 0
   )
     findings.push(
       "range",
@@ -367,7 +369,7 @@ export function prepareClothCapsuleExchange<Link extends string>(
     const { root, axis, cloth }: IExchangeFrame = frames[key]!;
     const duration: number | undefined = durations?.[key];
     const time: number = times[key]!;
-    if (duration === undefined || !(t > time))
+    if (duration === undefined || t <= time)
       return { position: { ...root.position }, rotation: { ...root.rotation } };
     const fraction: number = (t - time) / duration;
     const origin: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(

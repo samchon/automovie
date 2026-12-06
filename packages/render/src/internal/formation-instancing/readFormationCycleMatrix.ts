@@ -1,8 +1,13 @@
 import * as THREE from "three";
 
+import type { IFormationCycleMatrixRead } from "./IFormationCycleMatrixRead";
+
 /** Read the common table layout in exact or adjacent-sample mode. */
-export function readFormationCycleMatrix(props: IMatrixRead): THREE.Matrix4 {
-  const { matrices, part, samples, sample, blend }: IMatrixRead = props;
+export function readFormationCycleMatrix(
+  props: IFormationCycleMatrixRead,
+): THREE.Matrix4 {
+  const { matrices, part, samples, sample, blend }: IFormationCycleMatrixRead =
+    props;
   function entry(address: number, sampleIndex: number): number {
     return matrices[address + sampleIndex * 4]!;
   }
@@ -31,17 +36,4 @@ export function readFormationCycleMatrix(props: IMatrixRead): THREE.Matrix4 {
     0,
     1,
   );
-}
-
-interface IMatrixRead {
-  readonly matrices: ArrayLike<number>;
-  readonly part: number;
-  readonly samples: number;
-  readonly sample: number;
-  readonly blend?: IBlend;
-}
-
-interface IBlend {
-  readonly second: number;
-  readonly share: number;
 }

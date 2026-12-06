@@ -4,8 +4,9 @@ import { LEG_RISE_HALVINGS } from "./LEG_RISE_HALVINGS";
 import { LEG_RISE_RESOLVED } from "./LEG_RISE_RESOLVED";
 import { LEG_RISE_SCAN } from "./LEG_RISE_SCAN";
 import { LEG_RISE_STEEPEST } from "./LEG_RISE_STEEPEST";
-import { WALK_LEG_RISE_REACHED } from "./WALK_LEG_RISE_REACHED";
 import { walkLegLow } from "./walkLegLow";
+import { prepareWalkLegRiseReachBracket as reachBracket } from "./prepareWalkLegRiseReachBracket";
+import type { PrepareWalkLegRiseStale as RiseStale } from "./PrepareWalkLegRiseStale";
 
 /**
  * The pitch a planted foot's heel rises to so that a room it must keep, which
@@ -71,7 +72,7 @@ export function prepareWalkLegRise(
   // pitch as the asked one.
     let asked: number = room(pitch);
     if (asked === -Infinity) {
-      const unreachable =
+      const unreachable: (degrees: number) => boolean =
       beyond ?? ((degrees: number): boolean => room(degrees) === -Infinity);
       if (unreachable(-LEG_RISE_STEEPEST)) return -LEG_RISE_STEEPEST;
       pitch =
@@ -174,25 +175,3 @@ export function prepareWalkLegRise(
     return pitch + (low - pitch) * share(ratio);
   };
 }
-
-/**
- * Lower endpoint of the original reach bracket for a non-circular or unverified
- * input.
- */
-function reachBracket(
-  low: number,
-  high: number,
-  unreachable: (pitch: number) => boolean,
-): number {
-  while (high - low > WALK_LEG_RISE_REACHED) {
-    const middle: number = (high + low) / 2;
-    if (unreachable(middle)) high = middle;
-    else low = middle;
-  }
-  return low;
-}
-
-/**
- * Which end of the bracket was kept last: the low, none, or the high.
- */
-type RiseStale = -1 | 0 | 1;

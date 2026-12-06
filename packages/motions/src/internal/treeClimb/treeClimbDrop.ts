@@ -1,31 +1,20 @@
-import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineGravity,
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
-import type {
-  AutoMovieHumanSide,
-  AutoMovieMotionHumanChannel,
-  IAutoMovieHumanLimbGoal,
-  IAutoMovieMotionEvent,
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionPlan,
-  IAutoMovieMotionHumanContactWindow,
-  IAutoMovieMotionHumanFoot,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieQuaternion,
-  IAutoMovieResolvedBones,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import { AutoMovieEngineBoneIndex, AutoMovieEngineGravity, AutoMovieEngineMotionSampling, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import type { AutoMovieHumanSide, AutoMovieMotionHumanChannel, IAutoMovieHumanLimbGoal, IAutoMovieMotionEvent, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanActionPlan, IAutoMovieMotionHumanContactWindow, IAutoMovieMotionHumanFoot, IAutoMovieMotionHumanPosture, IAutoMovieQuaternion, IAutoMovieResolvedBones, IAutoMovieVector3 } from "@automovie/interface";
 
-import { prepareStandPosture } from "../locomotion/prepareStandPosture";
-import { HumanFootRotation } from "../foot-support/HumanFootRotation";
+import { prepareFreeze } from "../airborne-motion/gymnastics-flight/prepareFreeze";
 import { humanFootHeading } from "../foot-support/humanFootHeading";
-import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";
+import { HumanFootRotation } from "../foot-support/HumanFootRotation";
 import { prepareHumanFootSockets } from "../foot-support/prepareHumanFootSockets";
-import { prepareFreeze as gymnasticsFlightPrepareFreeze } from "../airborne-motion/gymnastics-flight/prepareFreeze";
+import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";
+import { prepareStandPosture } from "../locomotion/prepareStandPosture";
+import { ABSORB } from "./tree-climb-drop/ABSORB";
+import { DIP } from "./tree-climb-drop/DIP";
+import type { IDrop } from "./tree-climb-drop/IDrop";
+import type { IFoot } from "./tree-climb-drop/IFoot";
+import type { IJointBlend } from "./tree-climb-drop/IJointBlend";
+import { LEGS } from "./tree-climb-drop/LEGS";
+import { SECOND_FOOT } from "./tree-climb-drop/SECOND_FOOT";
+import { SIDES } from "../reference-frames/SIDES";
 
 /**
  * Append a hang's release and drop to a plan that ends hanging.
@@ -52,8 +41,8 @@ export function treeClimbDrop(
     share,
   }: ReturnType<typeof AutoMovieEngineMotionSampling.prepareMinimumJerk> =
     AutoMovieEngineMotionSampling.prepareMinimumJerk();
-  const freeze: ReturnType<typeof gymnasticsFlightPrepareFreeze> =
-    gymnasticsFlightPrepareFreeze(body);
+  const freeze: ReturnType<typeof prepareFreeze> =
+    prepareFreeze(body);
   const stand: ReturnType<typeof prepareStandPosture> =
     prepareStandPosture(body);
   const sockets: Record<
@@ -65,7 +54,7 @@ export function treeClimbDrop(
   };
   function capture(hanging: IAutoMovieMotionHumanActionPlan): IDrop {
     const frozen: ReturnType<
-      ReturnType<typeof gymnasticsFlightPrepareFreeze>
+      ReturnType<typeof prepareFreeze>
     > = freeze(hanging.posture(release));
     const hang: IAutoMovieMotionHumanPosture = frozen.posture;
     const bones: IAutoMovieResolvedBones = body.poseResolution.resolveMap(
@@ -287,141 +276,4 @@ export function treeClimbDrop(
       return prepareDrop(hanging, capture(hanging));
     },
   };
-}
-
-/**
- * Seconds the landing takes to absorb into the stand (provisional).
- */
-const ABSORB: number = 0.4;
-
-/**
- * How deep the hips dip in the absorb, a share of the hip height (provisional:
- * a soft landing's knee bend).
- */
-const DIP: number = 0.18;
-
-/**
- * Time available for a higher foot to acquire the floor after touchdown.
- */
-const SECOND_FOOT: number = ABSORB / 2;
-
-/**
- * Each leg's foot and shin bones, toes joint, limb and contact part.
- */
-const LEGS: Record<
-  AutoMovieHumanSide,
-  {
-    foot: number;
-    lower: number;
-    toes: "leftToes" | "rightToes";
-    limb: "leftLeg" | "rightLeg";
-    part: "leftFoot" | "rightFoot";
-  }
-> = {
-  left: {
-    foot: AutoMovieEngineBoneIndex.leftFoot,
-    lower: AutoMovieEngineBoneIndex.leftLowerLeg,
-    toes: "leftToes",
-    limb: "leftLeg",
-    part: "leftFoot",
-  },
-  right: {
-    foot: AutoMovieEngineBoneIndex.rightFoot,
-    lower: AutoMovieEngineBoneIndex.rightLowerLeg,
-    toes: "rightToes",
-    limb: "rightLeg",
-    part: "rightFoot",
-  },
-};
-
-/**
- * The two independently observed floor sockets.
- */
-const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
-
-/**
- * The drop's displayed hang, floor landing, and stand.
- */
-interface IDrop {
-  /**
-   * Resolved hanging angles with the old support goals released.
-   */
-  hang: IAutoMovieMotionHumanPosture;
-  /**
-   * The vertical gap to the lower toe in metres.
-   */
-  height: number;
-  /**
-   * The toe-bone height used to publish the action's existing fall clock.
-   */
-  scheduled: number;
-  /**
-   * The hanging shape where the foot meets the floor.
-   */
-  landed: IAutoMovieMotionHumanPosture;
-  /**
-   * The stance at the end of absorption.
-   */
-  stood: IAutoMovieMotionHumanPosture;
-  /**
-   * The root from the landing to the stance, by the ratio of the absorption.
-   */
-  root: (ratio: number) => IAutoMovieVector3;
-  /**
-   * All displayed joints read by the absorption blend, with their angles at
-   * either end.
-   */
-  blends: readonly IJointBlend[];
-  /**
-   * Contact sockets and landing acquisitions by foot.
-   */
-  feet: Record<AutoMovieHumanSide, IFoot>;
-}
-
-/**
- * A foot's first physical floor point and its prepared landing.
- */
-interface IFoot {
-  /**
-   * The lowest socket of the displayed foot at touchdown.
-   */
-  socket: IAutoMovieMotionHumanFoot.Socket;
-  /**
-   * The fixed world contact point in metres.
-   */
-  anchor: IAutoMovieVector3;
-  /**
-   * The hanging foot's rotation.
-   */
-  rotation: IAutoMovieQuaternion;
-  /**
-   * The foot's rotation from the hanging to the flat foot of the end of
-   * absorption, by the ratio of the absorption.
-   */
-  turn: (ratio: number) => IAutoMovieQuaternion;
-  /**
-   * The foot's socket offset, by the toes' flexion, degrees.
-   */
-  offset: (toes?: number) => IAutoMovieVector3;
-  /**
-   * The displayed knee as the leg arrives.
-   */
-  bend: IAutoMovieVector3;
-  /**
-   * The second foot's remaining translation down to its floor socket.
-   */
-  remaining: number;
-  /**
-   * Seconds after the first touchdown until this foot bears load.
-   */
-  after: number;
-}
-
-/**
- * One joint's angles at the landing and in the stance.
- */
-interface IJointBlend {
-  bone: keyof IAutoMovieMotionHumanPosture["joints"];
-  a: readonly [number, number, number];
-  b: readonly [number, number, number];
 }

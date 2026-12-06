@@ -3,7 +3,7 @@ import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import { prepareHipJoints } from "../rider-placement/equestrian/prepareHipJoints";
 import { prepareHumanFrameLocal } from "../reference-frames/prepareHumanFrameLocal";
 import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
-import { SIDES } from "../bone-symmetry/SIDES";
+import { SIDES } from "../reference-frames/SIDES";
 
 /**
  * Intersect each two-link knee circle with its foot's sagittal plane.

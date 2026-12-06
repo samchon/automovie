@@ -7,8 +7,9 @@ import type {
   IAutoMovieSkeleton,
 } from "@automovie/interface";
 import * as THREE from "three";
-import { AutoMovieRenderFormationCycleSamples } from "../../scene/AutoMovieRenderFormationCycleSamples";
-import { AutoMovieRenderSceneResource } from "../../scene/AutoMovieRenderSceneResource";
+import { constructOwnedSceneResources } from "../scene-assembly/constructOwnedSceneResources";
+import type { IOwnedResource } from "../scene-assembly/IOwnedResource";
+import { FORMATION_CYCLE_SAMPLES } from "./FORMATION_CYCLE_SAMPLES";
 import type { IAutoMovieRenderBakeFormationCycleProps } from "../../scene/IAutoMovieRenderBakeFormationCycleProps";
 import type { IAutoMovieRenderFormationCycle } from "../../scene/IAutoMovieRenderFormationCycle";
 import type { IAutoMovieRenderFormationCycleTake } from "../../scene/IAutoMovieRenderFormationCycleTake";
@@ -50,7 +51,7 @@ export function bakeFormationCycle(
   const samples: number =
     input.takes?.[0]?.poses.length ??
     input.samples ??
-    AutoMovieRenderFormationCycleSamples;
+    FORMATION_CYCLE_SAMPLES;
   const sources: readonly IAutoMovieFormationPoseTake[] =
     input.takes ??
     AutoMovieEngineModel.gaits(input.model).map(
@@ -114,9 +115,9 @@ export function bakeFormationCycle(
     },
   );
   const placePose = prepareApplyPose(input.built, skeleton);
-  const takes: IAutoMovieRenderFormationCycleTake[] = AutoMovieRenderSceneResource.constructOwnedResources(
+  const takes: IAutoMovieRenderFormationCycleTake[] = constructOwnedSceneResources(
     (
-      own: <Resource extends { dispose(): void }>(
+      own: <Resource extends IOwnedResource>(
         resource: Resource,
       ) => Resource,
     ): {

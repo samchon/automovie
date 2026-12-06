@@ -1,4 +1,4 @@
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import type { AutoMovieArchetypeSea } from "../../core/AutoMovieArchetypeSea";
 import { ofSeaArchetype } from "./ofSeaArchetype";
 
@@ -59,7 +59,7 @@ describe("ofSeaArchetype", (): void => {
       [0, 0, 0],
       [3, -7, 11],
       [-40, 12, 2.5],
-    ] as const) {
+    ] satisfies [number, number, number][]) {
       assert.ok(Math.abs(sea.elevation(x, z, t)) <= sea.crest);
       const slope = sea.slope(x, z, t);
       assert.ok(Math.hypot(slope.x, slope.z) <= sea.steepest * (1 + ROUNDING));

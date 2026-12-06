@@ -1,5 +1,5 @@
-import { archetypeExtent } from "../../../../../test/src/support/archetypes/archetypeExtent";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { archetypeExtent } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeExtent";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import type { AutoMovieArchetypeInstrument } from "../../music/AutoMovieArchetypeInstrument";
@@ -7,7 +7,7 @@ import { INSTRUMENT_BUILD_UNITS } from "../instrument-construction/INSTRUMENT_BU
 import { guitarStringedConstruction } from "./guitarStringedConstruction";
 
 /** A drawn dreadnought, metres. */
-const D = { scale: 0.645, bodyDepth: 0.12, bodyLength: 0.508, bodyWidth: 0.397, nut: 0.043, saddle: 0.0545 } as const;
+const D = { scale: 0.645, bodyDepth: 0.12, bodyLength: 0.508, bodyWidth: 0.397, nut: 0.043, saddle: 0.0545 };
 /** The Martin D-28's 14-fret neck joint and 20 frets. */
 const JOINT: number = 14;
 const FRETS: number = 20;
@@ -53,7 +53,7 @@ describe("guitarStringedConstruction", (): void => {
     const g = guitar();
     const nut: number = fret(JOINT);
     for (let n: number = 1; n <= FRETS; ++n) {
-      const at = g.affordance(`fret${n}` as const);
+      const at = g.affordance(`fret${n}`);
       const x: number = nut - (fret(n - 1) + fret(n)) / 2;
       near(at.frame.translation.x, x, `fret${n} place`);
       near(at.frame.translation.y, D.bodyDepth, `fret${n} on the board`);
@@ -65,7 +65,7 @@ describe("guitarStringedConstruction", (): void => {
     const g = guitar();
     const nut: number = fret(JOINT);
     for (let k: number = 1; k <= 6; ++k) {
-      const string = g.affordance(`string${k}` as const);
+      const string = g.affordance(`string${k}`);
       near(string.frame.translation.x, nut - D.scale / 2, `string${k} middle`);
       const share: number = (k - 1) / 5 - 0.5;
       near(string.length,Math.hypot(D.scale, share * (D.saddle - D.nut)), `string${k} length`);

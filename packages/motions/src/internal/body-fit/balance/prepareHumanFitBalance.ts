@@ -1,3 +1,4 @@
+import type { IHumanFitFloorVector } from "./IHumanFitFloorVector";
 import {
   AutoMovieEngineBoneIndex,
   AutoMovieEngineQuaternion,
@@ -18,7 +19,6 @@ import type { IHumanFitBalanceRider } from "./IHumanFitBalanceRider";
 import { prepareHumanFitBalanceCentre } from "./prepareHumanFitBalanceCentre";
 import { prepareHumanFitBalanceDistance } from "./prepareHumanFitBalanceDistance";
 import { prepareReadHumanFoot } from "../../foot-support/prepareReadHumanFoot";
-import type { IOf } from "./prepare-human-fit-balance/IOf";
 
 /**
  * The balance of a posed body.
@@ -58,7 +58,7 @@ export function prepareHumanFitBalance(
     com,
     anchors: planes.anchors,
     normals: planes.normals,
-    inside: planes.anchors.map((_: IOf, k: number): number =>
+    inside: planes.anchors.map((_: IHumanFitFloorVector, k: number): number =>
       prepareHumanFitBalanceDistance(planes.anchors[k]!, planes.normals[k]!)(
         com,
       ),

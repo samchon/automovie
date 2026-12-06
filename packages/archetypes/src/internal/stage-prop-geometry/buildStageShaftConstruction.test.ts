@@ -1,6 +1,6 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import { buildStageShaftConstruction } from "./buildStageShaftConstruction";
 
@@ -31,7 +31,7 @@ test("thins the shaft to 3% of a short prop's height, capping it at 2 cm", (): v
 });
 
 test("holds the grip at the shaft's middle over 22% of the height, at most 14 cm, and weighs 0.2 kg", (): void => {
-  for (const [height, length] of [[0.6, 0.132], [1.2, 0.14]] as const) {
+  for (const [height, length] of [[0.6, 0.132], [1.2, 0.14]]) {
     const grip = prop(height, 0.5).affordance("grip");
     assert.ok(Math.abs(grip.frame.translation.y - height / 4) <= 1e-15);
     assert.ok(Math.abs((grip.length ?? Number.NaN) - length) <= 1e-15);

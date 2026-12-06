@@ -1,19 +1,8 @@
-import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
-import type {
-  IAutoMovieAffordance,
-  IAutoMovieMotionHumanIntercept,
-  IAutoMovieMotionHumanPropReader,
-  IAutoMovieMotionPropHold,
-  IAutoMovieMotionPropLaunch,
-  IAutoMoviePhysicalShapeSphere,
-  IAutoMovieRigidTransform,
-} from "@automovie/interface";
-
+import { AutoMovieEngineQuaternion, AutoMovieEngineRigidTransform, AutoMovieEngineVector3 } from "@automovie/engine";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { FLIGHT_ANGLE } from "./FLIGHT_ANGLE";
+import { FLIGHT_POSITION } from "./FLIGHT_POSITION";
+import type { IAutoMovieAffordance, IAutoMovieMotionHumanIntercept, IAutoMovieMotionHumanPropReader, IAutoMovieMotionPropHold, IAutoMovieMotionPropLaunch, IAutoMoviePhysicalShapeSphere, IAutoMovieRigidTransform } from "@automovie/interface";
 import { portableHumanPropSphere } from "../prop-contact/portableHumanPropSphere";
 
 /** Bind the launch and full world frame required at grip closure. */
@@ -93,9 +82,3 @@ export function prepareHumanInterceptCapture(
 
   return { launch, handContactStart: start, matches };
 }
-
-/** World position parity of a staged flight and its capture, metres. */
-const FLIGHT_POSITION: number = 1e-6;
-
-/** World rotation parity of a staged flight and its capture, radians. */
-const FLIGHT_ANGLE: number = 1e-6;

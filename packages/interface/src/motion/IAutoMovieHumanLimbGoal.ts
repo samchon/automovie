@@ -34,6 +34,13 @@ export interface IAutoMovieHumanLimbGoal {
    * Use `exact` for a declared contact. A shortfall greater than 1 mm returns a
    * `reach` refusal on `<limb>.point`, with the shortfall in millimetres. Use
    * `toward` to stop at maximum reach without refusing. Defaults to `toward`.
+   *
+   * @example
+   *   const grip: IAutoMovieHumanLimbGoal = {
+   *     point: handle,
+   *     bend: elbowHint,
+   *     reach: "exact",
+   *   };
    */
   reach?: "exact" | "toward";
 

@@ -4,7 +4,6 @@ import { AutoMovieEnginePhysicalProjectile } from "../../physics/AutoMovieEngine
 import type { AutoMovieEngineMotionBallistic } from "../../motion/AutoMovieEngineMotionBallistic";
 import type { ISceneFlightData } from "./ISceneFlightData";
 import { SCENE_HIT } from "./SCENE_HIT";
-import { sceneHits } from "./sceneHits";
 
 export function firstSceneContact(
   flight: AutoMovieEngineMotionBallistic.ISceneFlight,
@@ -24,13 +23,11 @@ export function firstSceneContact(
     );
   if (hit === null || hit.normal === undefined || hit.collider === undefined)
     return null;
-  const witnessed: AutoMovieEngineMotionBallistic.ISceneHit = Object.freeze<AutoMovieEngineMotionBallistic.ISceneHit>({
-    [SCENE_HIT]: true,
+  return Object.freeze<AutoMovieEngineMotionBallistic.ISceneHit>({
+    [SCENE_HIT]: { flight, projectile, duration: data.duration },
     time: hit.time,
     point: Object.freeze({ ...hit.point }),
     normal: Object.freeze({ ...hit.normal }),
     collider: hit.collider,
   });
-  sceneHits.set(witnessed, { flight, projectile, duration: data.duration });
-  return witnessed;
 }

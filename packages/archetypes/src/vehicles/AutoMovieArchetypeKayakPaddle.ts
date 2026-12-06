@@ -1,10 +1,9 @@
 import "@automovie/engine";
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { KAYAK_PADDLE_SOURCE } from "../internal/watercraft-geometry/KAYAK_PADDLE_SOURCE";
-
+import { KAYAK_PADDLE_BANDS } from "../internal/watercraft-geometry/KAYAK_PADDLE_BANDS";
+import { KAYAK_PADDLE_UNITS } from "../internal/watercraft-geometry/KAYAK_PADDLE_UNITS";
 import { createKayakPaddleArchetype } from "../internal/watercraft-geometry/createKayakPaddleArchetype";
 
 /** Constructs the kayak paddle archetype from its recipe. */
@@ -58,34 +57,8 @@ export namespace AutoMovieArchetypeKayakPaddle {
   /** Units for the adjustable overall length, fixed blade size and mass. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    length: "m",
-    bladeLength: "m",
-    bladeWidth: "m",
-    mass: "kg",
-  };
+  > = KAYAK_PADDLE_UNITS;
   /** Adjustable straight-shaft length and fixed reference blade size and mass. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> = {
-    length: AutoMovieArchetypeBand.metres(
-      2.2,
-      2.6,
-      KAYAK_PADDLE_SOURCE,
-    ),
-    bladeLength: AutoMovieArchetypeBand.metres(
-      0.49,
-      0.49,
-      KAYAK_PADDLE_SOURCE,
-    ),
-    bladeWidth: AutoMovieArchetypeBand.metres(
-      0.156,
-      0.156,
-      KAYAK_PADDLE_SOURCE,
-    ),
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      1.042,
-      1.042,
-      KAYAK_PADDLE_SOURCE,
-    ),
-  };
+  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> =
+    KAYAK_PADDLE_BANDS;
 }

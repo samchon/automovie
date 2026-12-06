@@ -10,7 +10,7 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import * as humanFrameScope from "./humanFrameScope";
+import { readHumanPostureRootFrame } from "./readHumanPostureRootFrame";
 import { prepareHumanBeneath } from "./prepareHumanBeneath";
 
 /**
@@ -51,7 +51,7 @@ export function prepareHumanCarrier(
     reader: (): IAutoMovieMotionEntityReader => ({
       entity: "carrier",
       root: (t: number): IAutoMovieRigidTransform =>
-        humanFrameScope.root(posture(t)),
+        readHumanPostureRootFrame(posture(t)),
       link: (link: string): never => {
         throw new Error(`The carrier's root frame reads no link ${link}`);
       },

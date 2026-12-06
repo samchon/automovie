@@ -1,14 +1,10 @@
-import type {
-  IAutoMoviePhysicalSimulationInput,
-  IAutoMovieRigidTransform,
-  IAutoMovieSamplePhysicalTarget,
-} from "@automovie/interface";
-
+import type { IAutoMoviePhysicalSimulationInput, IAutoMovieRigidTransform, IAutoMovieSamplePhysicalTarget } from "@automovie/interface";
 import { preparePhysicalTargetSampler } from "./preparePhysicalTargetSampler";
+import type { ISamplePhysicalAuthoredTargetsAuthoredSampler } from "./ISamplePhysicalAuthoredTargetsAuthoredSampler";
 
 /**
  * Prepare a body's authored goals.
- * Returns: The stage of one interval, given its target and the step that ends
+ * @returns The stage of one interval, given its target and the step that ends
  * it; its reader samples every bone with the original authored interpolation
  * clock and rate arithmetic.
  */
@@ -29,8 +25,8 @@ export function prepareSamplePhysicalAuthoredTargets(
   >) => {
     const from: Record<string, IAutoMovieRigidTransform> =
       body.targets[step - 1]!.segments;
-    const samplers: IAuthoredSampler[] = bones.map(
-      (bone: string): IAuthoredSampler => ({
+    const samplers: ISamplePhysicalAuthoredTargetsAuthoredSampler[] = bones.map(
+      (bone: string): ISamplePhysicalAuthoredTargetsAuthoredSampler => ({
         bone,
         sample: preparePhysicalTargetSampler(
           from[bone]!,
@@ -49,12 +45,4 @@ export function prepareSamplePhysicalAuthoredTargets(
       return result;
     };
   };
-}
-
-/**
- * One bone's motion over the interval.
- */
-interface IAuthoredSampler {
-  bone: string;
-  sample: (ratio: number) => IAutoMovieSamplePhysicalTarget.IResult;
 }

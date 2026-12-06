@@ -17,6 +17,10 @@ export namespace AutoMovieEngineBeat {
    * Sample the beat's resumable state at the exclusive end of the shot.
    *
    * Sample in scene order at `shot.duration`. Baked world motion retains custody and landing. Foot plants are carried when supplied. Throws as in {@link resolveBeatSnapshot}.
+   *
+   * @param props The compiled shot, its staged scene and motions, and the mount
+   *   and plant facts to carry.
+   * @returns One end state per scene node, in scene order.
    */
   export function resolveBeatEnd(
     props: IAutoMovieResolveBeatProps,
@@ -28,6 +32,10 @@ export namespace AutoMovieEngineBeat {
    * Sample the beat's resumable state at shot-local second zero.
    *
    * States follow scene order. Throws as in {@link resolveBeatSnapshot}.
+   *
+   * @param props The compiled shot, its staged scene and motions, and the mount
+   *   and plant facts to carry.
+   * @returns One opening state per scene node, in scene order.
    */
   export function resolveBeatOpening(
     props: IAutoMovieResolveBeatProps,
@@ -41,6 +49,11 @@ export namespace AutoMovieEngineBeat {
    * Actor clips and plants use seconds since performance start, clamped at zero. A complete baked world transform takes placement authority on the shot clock. Its velocity history starts at the performance offset. States retain mount and plant bindings in scene order.
    *
    * Duplicate motion IDs, performance nodes, mounts or plant entries and missing referenced motions throw.
+   *
+   * @param props The compiled shot, its staged scene and motions, and the mount
+   *   and plant facts to carry.
+   * @param instant Shot-local seconds to sample at.
+   * @returns The beat id, the shot id, and one state per scene node.
    */
   export function resolveBeatSnapshot(
     props: IAutoMovieResolveBeatProps,
@@ -77,6 +90,10 @@ export namespace AutoMovieEngineBeat {
    * Apply scale, rotation, then translation to a local point.
    *
    * Rotation is used as supplied. A non-unit quaternion distorts the point.
+   *
+   * @param transform The transform to apply.
+   * @param point The point in the transform's local frame.
+   * @returns A new point in the parent frame.
    */
   export function placeTransformedPoint(
     transform: IAutoMovieTransform,

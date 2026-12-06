@@ -9,7 +9,7 @@ import type { FitReader } from "./FitReader";
 import { LEVEL } from "./LEVEL";
 import type { ICentroidAxis } from "./ICentroidAxis";
 import { prepareCentroidAxis } from "./prepareCentroidAxis";
-import { AutoMovieEngineMotionGroundFit } from "../../motion/AutoMovieEngineMotionGroundFit";
+import { groundFitPlane } from "./groundFitPlane";
 
 /** Fit the level contacts and finish the requested result. */
 export function prepare<Value>(
@@ -74,7 +74,7 @@ export function prepare<Value>(
     );
     const fitted:
       | IAutoMovieMotionGroundFit.ISuccess<IAutoMovieMotionGroundFit.IPlane>
-      | IAutoMovieMotionGroundFit.IFailure = AutoMovieEngineMotionGroundFit.plane(under);
+      | IAutoMovieMotionGroundFit.IFailure = groundFitPlane(under);
     if (fitted.success === false) return fitted;
     const surface: IAutoMovieMotionGroundFit.IPlane = fitted.value;
 

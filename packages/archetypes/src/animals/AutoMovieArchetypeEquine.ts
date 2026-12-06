@@ -324,6 +324,7 @@ export namespace AutoMovieArchetypeEquine {
    *   free dimension the author fixes.
    * @param draw The equid's draw session, opened with its name, the seed and
    *   the dimensions the author fixed; a pony's has already picked its breed.
+   * @returns The equid.
    * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band.
    */
   export function equid(

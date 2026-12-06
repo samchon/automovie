@@ -18,13 +18,19 @@ import { foldedEquineStanceSupport } from "../equine-footing/foldedEquineStanceS
 import { headingEquineStanceSupport } from "../equine-footing/headingEquineStanceSupport";
 import { placedEquineStanceSupport } from "../equine-footing/placedEquineStanceSupport";
 import { prepareArcEquineStanceSupport } from "../equine-footing/prepareArcEquineStanceSupport";
+import { ZERO } from "../world-axes/ZERO";
+import { EQUINE_ENCOUNTER_KICK_PITCH } from "./EQUINE_ENCOUNTER_KICK_PITCH";
+import { EQUINE_ENCOUNTER_LIFT } from "./EQUINE_ENCOUNTER_LIFT";
+import { EQUINE_ENCOUNTER_STRIKE_PITCH } from "./EQUINE_ENCOUNTER_STRIKE_PITCH";
+import { EQUINE_ENCOUNTER_TUCK } from "./EQUINE_ENCOUNTER_TUCK";
+import type { EquineEncounterEnd } from "./EquineEncounterEnd";
 
 /**
  * Plan one encounter row from a state.
- * Parameter body: The prepared solver.
- * Parameter start: The state it starts from.
- * Parameter cue: The row.
- * Returns: Its plan, returning to the start.
+ * @param body The prepared solver.
+ * @param start The state it starts from.
+ * @param cue The row.
+ * @returns Its plan, returning to the start.
  */
 export function planEquineEncounterRows<Id extends string, D extends string>(
   body: IEquineBodyPosePrepared<Id, D>,
@@ -34,7 +40,7 @@ export function planEquineEncounterRows<Id extends string, D extends string>(
   const heading: IAutoMovieQuaternion = headingEquineStanceSupport(
     start.trunk,
   );
-  function middle(end: End): IAutoMovieVector3 {
+  function middle(end: EquineEncounterEnd): IAutoMovieVector3 {
     return pointEquineBodyPose(
       start.trunk,
       AutoMovieEngineVector3.scale(
@@ -48,7 +54,9 @@ export function planEquineEncounterRows<Id extends string, D extends string>(
   }
   const strike: boolean = cue.kind === "strike";
   const pivot: IAutoMovieVector3 = middle(strike ? "Hind" : "Fore");
-  const pitch: number = strike ? STRIKE_PITCH : -KICK_PITCH;
+  const pitch: number = strike
+    ? EQUINE_ENCOUNTER_STRIKE_PITCH
+    : -EQUINE_ENCOUNTER_KICK_PITCH;
   const moving: AutoMovieArchetypeQuadrupedBody.Limb[] = [];
   const targets: Partial<
     Record<
@@ -89,7 +97,7 @@ export function planEquineEncounterRows<Id extends string, D extends string>(
         arc: prepareArcEquineStanceSupport(
           start.anchors[limb],
           contact.point,
-          LIFT,
+          EQUINE_ENCOUNTER_LIFT,
         ),
         direction: AutoMovieEngineVector3.prepareLerp(
           neutral,
@@ -132,7 +140,11 @@ export function planEquineEncounterRows<Id extends string, D extends string>(
           direction: direction(s),
         };
       if (folded !== undefined && chain !== undefined)
-        limbs[folded] = foldedEquineStanceSupport(chain, TUCK, s);
+        limbs[folded] = foldedEquineStanceSupport(
+          chain,
+          EQUINE_ENCOUNTER_TUCK,
+          s,
+        );
       return {
         trunk: AutoMovieArchetypeFrame.chain(
           turnEquineBodyPose(pitch * s, 0, pivot, ZERO, heading),
@@ -143,35 +155,3 @@ export function planEquineEncounterRows<Id extends string, D extends string>(
     },
   };
 }
-
-/**
- * A rearing strike's trunk pitch about the hips, degrees: authored.
- */
-const STRIKE_PITCH: number = 30;
-
-/**
- * A double-barrel kick's trunk pitch down about the shoulders, degrees:
- * authored.
- */
-const KICK_PITCH: number = 15;
-
-/**
- * The folded foreleg's joint turns in a strike, degrees, shoulder first: the
- * stance rows' rear fold.
- */
-const TUCK: readonly [number, number, number, number] = [-40, -10, 100, 20];
-
-/**
- * A moving hoof's path height, metres: authored.
- */
-const LIFT: number = 0.08;
-
-/**
- * The zero vector.
- */
-const ZERO: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-
-/**
- * A limb end of the body.
- */
-type End = "Fore" | "Hind";

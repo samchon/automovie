@@ -17,6 +17,7 @@ import { humanFixtureBody } from "../../../../test/src/features/internal/fixture
 import { motionActionContext } from "../../../../test/src/features/internal/motionActionContext";
 import { nclose } from "../../../../test/src/features/internal/nclose";
 import { vclose } from "../../../../test/src/features/internal/vclose";
+import { IDENTITY } from "../internal/reference-frames/IDENTITY";
 
 /**
  * A path freedom (`IAutoMovieMotionContactFreedomPath`) resolves at a second
@@ -174,4 +175,3 @@ export async function test_motions_authoring_freedom_path(): Promise<void> {
   );
 }
 
-const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };

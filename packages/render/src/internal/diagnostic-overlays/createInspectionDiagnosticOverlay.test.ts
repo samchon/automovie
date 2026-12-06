@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 import * as THREE from "three";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { createInspectionDiagnosticOverlay } from "./createInspectionDiagnosticOverlay";
 
 describe("createInspectionDiagnosticOverlay", (): void => {
@@ -61,7 +61,8 @@ describe("createInspectionDiagnosticOverlay", (): void => {
   }
 
   function left(object: THREE.Object3D | undefined): number {
-    return new THREE.Box3().setFromObject(object!).min.x;
+    assert.ok(object !== undefined);
+    return new THREE.Box3().setFromObject(object).min.x;
   }
 
   test("moves the kept cubes in place while the colour sequence and stroke repeat", (): void => {
@@ -79,7 +80,9 @@ describe("createInspectionDiagnosticOverlay", (): void => {
     const { seen, draw } = harness();
     draw([{ x: 2 }]);
     const disposed: string[] = [];
-    seen[0]!.traverse((object: THREE.Object3D): void => {
+    const [first] = seen;
+    assert.ok(first !== undefined);
+    first.traverse((object: THREE.Object3D): void => {
       if (object instanceof THREE.Mesh)
         object.geometry.addEventListener("dispose", (): void => {
           disposed.push("first");

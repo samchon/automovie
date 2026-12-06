@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import type { AutoMovieArchetypeStorage } from "../../furniture/AutoMovieArchetypeStorage";
 import { createStorageArchetype } from "./createStorageArchetype";
 
 test("builds a saved bookcase recipe as the IKEA BILLY it models, under its id and seed", (): void => {
@@ -22,6 +23,6 @@ test("hands each kind to the producer that has its affordances", (): void => {
     ["locker", "door"],
     ["chest", "drawer1"],
     ["filingCabinet", "drawer1"],
-  ] as const)
+  ] satisfies [AutoMovieArchetypeStorage.Kind, AutoMovieArchetypeStorage.Affordance][])
     assert.equal(createStorageArchetype({ kind }, 7).affordance(affordance).id, affordance, kind);
 });

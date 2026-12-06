@@ -1,13 +1,12 @@
-import type { IAutoMovieQuaternion } from "@automovie/interface";
-
-import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import type { AutoMovieEngineXpbdBody } from "../../physics/AutoMovieEngineXpbdBody";
 import type { AutoMovieEngineXpbdCollider } from "../../physics/AutoMovieEngineXpbdCollider";
 import type { AutoMovieEngineXpbdJoint } from "../../physics/AutoMovieEngineXpbdJoint";
 import type { AutoMovieEngineXpbdSnapshot } from "../../physics/AutoMovieEngineXpbdSnapshot";
-import type { AutoMovieEngineXpbdSupportRows } from "../../physics/AutoMovieEngineXpbdSupportRows";
 import type { AutoMovieEngineXpbdWorld } from "../../physics/AutoMovieEngineXpbdWorld";
 import type { IXpbdWorldBinding } from "../xpbd-world/IXpbdWorldBinding";
+import { toTuple as toTupleVector3 } from "../vectors/vector3/toTuple";
+import { quaternionXpbdWorldSnapshotState } from "./quaternionXpbdWorldSnapshotState";
+import { writeWarmPlace } from "./writeWarmPlace";
 
 /** Capture the world state in snapshot order. */
 export function writeXpbdWorldSnapshotState(
@@ -30,19 +29,19 @@ export function writeXpbdWorldSnapshotState(
         handle: body.handle,
         dynamic: body.dynamic,
         values: [
-          ...AutoMovieEngineVector3.toTuple(body.center),
-          ...quaternion(body.orientation),
-          ...AutoMovieEngineVector3.toTuple(body.previousCenter),
-          ...quaternion(body.previousOrientation),
-          ...AutoMovieEngineVector3.toTuple(body.velocity),
-          ...AutoMovieEngineVector3.toTuple(body.angularVelocity),
+          ...toTupleVector3(body.center),
+          ...quaternionXpbdWorldSnapshotState(body.orientation),
+          ...toTupleVector3(body.previousCenter),
+          ...quaternionXpbdWorldSnapshotState(body.previousOrientation),
+          ...toTupleVector3(body.velocity),
+          ...toTupleVector3(body.angularVelocity),
           body.bodyMass,
-          ...AutoMovieEngineVector3.toTuple(body.centerOfMass),
-          ...AutoMovieEngineVector3.toTuple(body.inertia),
-          ...quaternion(body.inertiaRotation),
+          ...toTupleVector3(body.centerOfMass),
+          ...toTupleVector3(body.inertia),
+          ...quaternionXpbdWorldSnapshotState(body.inertiaRotation),
           body.gravityScale,
-          ...AutoMovieEngineVector3.toTuple(body.force),
-          ...AutoMovieEngineVector3.toTuple(body.torque),
+          ...toTupleVector3(body.force),
+          ...toTupleVector3(body.torque),
         ],
         next: body.next === undefined ? null : structuredClone(body.next),
       }),
@@ -93,21 +92,4 @@ export function writeXpbdWorldSnapshotState(
             ],
     ),
   };
-}
-
-/** Encode a warm row with the snapshot's existing key grammar. */
-function writeWarmPlace(
-  [kind, owner, group, row]: AutoMovieEngineXpbdSupportRows.WarmPlace,
-): string {
-  if (kind === 0) return `n${owner}.${group}:${row}`;
-  if (kind === 1)
-    return `p${owner}.${group}:${row < 2 ? -1 : 1}${row % 2 === 0 ? -1 : 1}`;
-  if (kind === 2) return `t${owner}.${group}:${row === 0 ? -1 : 1}`;
-  if (kind === 3) return `c${owner}:${group}${row === 0 ? "-" : "+"}`;
-  return `b${owner}`;
-}
-
-/** Read the components in snapshot order. */
-function quaternion(q: IAutoMovieQuaternion): [number, number, number, number] {
-  return [q.x, q.y, q.z, q.w];
 }

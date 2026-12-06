@@ -1,11 +1,11 @@
-import type { Kind as MartialArtStanceFormsKind } from "./Kind";
-import type { IForm as IMartialArtStanceFormsForm } from "./IForm";
+import type { Kind } from "./Kind";
+import type { IForm } from "./IForm";
 
 /**
  * The four screen forms share a clock and sole fit, with independent
  * blocking.
  */
-export const FORM: Record<MartialArtStanceFormsKind, IMartialArtStanceFormsForm> = {
+export const FORM: Record<Kind, IForm> = {
   karateStanceTransfer: {
     stride: 0.3,
     knee: 35,

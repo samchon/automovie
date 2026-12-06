@@ -1,19 +1,4 @@
-import type {
-  AutoMovieHumanSide,
-  AutoMovieHumanoidRegion,
-  IAutoMovieAffordance,
-  IAutoMovieHumanLimbGoal,
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanGrasp,
-  IAutoMovieMotionHumanHand,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanPropReader,
-  IAutoMovieQuaternion,
-  IAutoMovieResolvedBone,
-  IAutoMovieResolvedBones,
-  IAutoMovieRigidTransform,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { IAutoMovieHumanLimbGoal, IAutoMovieMotionHumanGrasp, IAutoMovieMotionHumanHand, IAutoMovieMotionHumanPosture, IAutoMovieQuaternion, IAutoMovieResolvedBone, IAutoMovieResolvedBones, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
 import {
   AutoMovieEngineBoneIndex,
   AutoMovieEngineQuaternion,
@@ -26,6 +11,7 @@ import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { prepareWearableSite } from "./prepareWearableSite";
 import { WORN_GRASP_TURN_STEP } from "./WORN_GRASP_TURN_STEP";
+import type { IKeyProps } from "./prepare-worn-grasp-key/IKeyProps";
 
 /**
  * Prepare the key pose of a grasp taken to wear a thing.
@@ -173,24 +159,3 @@ export function prepareWornGraspKey(
     };
   };
 }
-
-/**
- * The record of `IKeyProps`'s site.
- */
-type IKeyProps = {
-  context: Pick<IAutoMovieMotionHumanActionContext, KeyPropsContext>;
-  held: IAutoMovieMotionHumanPropReader;
-  world: IAutoMovieRigidTransform;
-  tip: IAutoMovieAffordance;
-  at: AutoMovieHumanoidRegion;
-  site: IAutoMovieVector3;
-
-  side: AutoMovieHumanSide;
-  round?: boolean;
-  clear?: (wrist: IAutoMovieMotionHumanHand.IWrist) => number;
-};
-
-/**
- * The alternatives of `KeyPropsContext`'s site.
- */
-type KeyPropsContext = "body" | "entry";

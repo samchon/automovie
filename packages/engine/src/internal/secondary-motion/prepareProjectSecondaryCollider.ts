@@ -1,23 +1,15 @@
 import type {
-  IAutoMovieQuaternion,
   IAutoMovieSecondaryChain,
-  IAutoMovieSecondaryChainCapsule,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { bracketedBisection } from "../numeric-search/bracketedSearch/bracketedBisection";
-import { prepareAxisAngle } from "../rotation/quaternion/prepareAxisAngle";
-import { rotateVector } from "../rotation/quaternion/rotateVector";
-import { add } from "../vectors/vector3/add";
-import { addScaled } from "../vectors/vector3/addScaled";
-import { cross } from "../vectors/vector3/cross";
-import { distance } from "../vectors/vector3/distance";
 import { dot } from "../vectors/vector3/dot";
 import { length as magnitude } from "../vectors/vector3/length";
-import { normalize } from "../vectors/vector3/normalize";
 import { scale } from "../vectors/vector3/scale";
 import { subtract } from "../vectors/vector3/subtract";
 import type { ProjectSecondaryCollider } from "./prepare-project-secondary-collider/ProjectSecondaryCollider";
+import { cap } from "./prepare-project-secondary-collider/cap";
+import { prepareCapsule } from "./prepare-project-secondary-collider/prepareCapsule";
 
 /**
  * A segment's tip moved out of one collider over the sphere of the segment's
@@ -80,149 +72,3 @@ export function prepareProjectSecondaryCollider(
     );
   };
 }
-
-/**
- * The tip moved onto the rim of the cap `direction · inward > rim` of the
- * length sphere, when it lies inside the cap.
- */
-function cap(
-  base: IAutoMovieVector3,
-  length: number,
-  tip: IAutoMovieVector3,
-  inward: IAutoMovieVector3,
-  rim: number,
-): IAutoMovieVector3 {
-  const direction: IAutoMovieVector3 = normalize(
-    subtract(tip, base),
-  );
-  const along: number = dot(direction, inward);
-  if (along <= rim) return tip;
-  if (rim <= -1) return addScaled(base, inward, -length);
-  const across: IAutoMovieVector3 = subtract(
-    direction,
-    scale(inward, along),
-  );
-  const side: IAutoMovieVector3 =
-    magnitude(across) === 0
-      ? perpendicular(inward)
-      : normalize(across);
-  return add(
-    base,
-    add(
-      scale(inward, rim * length),
-      scale(side, Math.sqrt(1 - rim * rim) * length),
-    ),
-  );
-}
-
-/**
- * The tip turned out of a capsule on the arc toward the length sphere's point
- * straight away from the capsule's axis.
- */
-function prepareCapsule({
-  from,
-  to,
-  radius: colliderRadius,
-}: IAutoMovieSecondaryChainCapsule): ProjectSecondaryCollider {
-  const direction: IAutoMovieVector3 = subtract(
-    to,
-    from,
-  );
-  const nearest: (point: IAutoMovieVector3) => IAutoMovieVector3 =
-    prepareNearest(from, direction);
-  const sideways: IAutoMovieVector3 = perpendicular(direction);
-  return (radius, base, length, tip) => {
-    const reach: number = colliderRadius + radius;
-    const depth = (point: IAutoMovieVector3): number =>
-      distance(point, nearest(point)) - reach;
-    const inside: number = depth(tip);
-    if (inside >= 0) return tip;
-    const outward: IAutoMovieVector3 = subtract(
-      base,
-      nearest(base),
-    );
-    const away: IAutoMovieVector3 =
-      magnitude(outward) === 0
-        ? sideways
-        : normalize(outward);
-    const escape: IAutoMovieVector3 = addScaled(
-      base,
-      away,
-      length,
-    );
-    const outside: number = depth(escape);
-    if (outside < 0) return outside > inside ? escape : tip;
-
-    const start: IAutoMovieVector3 = normalize(
-      subtract(tip, base),
-    );
-    const turn: IAutoMovieVector3 = cross(start, away);
-    const sine: number = magnitude(turn);
-    const degrees: number =
-      Math.atan2(sine, dot(start, away)) *
-      (180 / Math.PI);
-    // An exactly opposite start turns about any axis normal to it.
-    const axis: IAutoMovieVector3 = sine === 0 ? perpendicular(away) : turn;
-    const about: (angleDeg: number) => IAutoMovieQuaternion =
-      prepareAxisAngle(axis);
-    const point = (ratio: number): IAutoMovieVector3 =>
-      addScaled(
-        base,
-        rotateVector(about(ratio * degrees), start),
-        length,
-      );
-    // Halving keeps the clear end; a false-position root search returns its last
-    // evaluation, which may lie on the penetrating side.
-    return point(
-      bracketedBisection(
-        (ratio: number): boolean => !(depth(point(ratio)) >= 0),
-        0,
-        1,
-        RESOLUTION,
-      ),
-    );
-  };
-}
-
-/**
- * A reader of the point of a segment nearest a point.
- */
-function prepareNearest(
-  from: IAutoMovieVector3,
-  axis: IAutoMovieVector3,
-): (point: IAutoMovieVector3) => IAutoMovieVector3 {
-  const span: number = dot(axis, axis);
-  if (span === 0) return (): IAutoMovieVector3 => from;
-  return (point: IAutoMovieVector3): IAutoMovieVector3 => {
-    const ratio: number =
-      dot(
-        subtract(point, from),
-        axis,
-      ) / span;
-    return addScaled(
-      from,
-      axis,
-      Math.min(1, Math.max(0, ratio)),
-    );
-  };
-}
-
-/**
- * A fixed unit direction normal to a nonzero direction.
- */
-function perpendicular(direction: IAutoMovieVector3): IAutoMovieVector3 {
-  return normalize(
-    cross(
-      direction,
-      Math.abs(normalize(direction).x) < 0.9
-        ? { x: 1, y: 0, z: 0 }
-        : { x: 0, y: 1, z: 0 },
-    ),
-  );
-}
-
-/**
- * Width of the capsule's escape-arc bracket: binary64's resolution of one, 53
- * halvings of the whole arc.
- */
-const RESOLUTION: number = 2 ** -53;

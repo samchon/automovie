@@ -1,10 +1,7 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
-import type {
-  IAutoMovieMotionFrameTarget,
-  IAutoMovieMotionFrameTargetSite,
-  IAutoMovieMotionTarget,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { IAutoMovieMotionFrameTarget, IAutoMovieMotionTarget, IAutoMovieVector3 } from "@automovie/interface";
+
+import { prepareSite } from "./prepare-human-bound-target/prepareSite";
 
 /**
  * The live frame a limb bound to a target follows, at any site the target
@@ -41,13 +38,4 @@ export function prepareHumanBoundTarget(
         },
       });
   }
-}
-
-/**
- * The site itself, wherever it was aimed at.
- */
-function prepareSite(
-  site: IAutoMovieMotionFrameTargetSite,
-): () => IAutoMovieMotionFrameTarget {
-  return (): IAutoMovieMotionFrameTarget => site;
 }

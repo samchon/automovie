@@ -1,5 +1,5 @@
 import { max } from "./max";
-import { MAX_PRAC as HUMAN_FINGERING_MAX_PRAC } from "./MAX_PRAC";
+import { MAX_PRAC } from "./MAX_PRAC";
 import { min } from "./min";
 import { spanPoints } from "./spanPoints";
 
@@ -10,8 +10,8 @@ import { spanPoints } from "./spanPoints";
 export function spans(f: number, g: number, interval: number): number {
   if (
     f === g ||
-    interval > max(HUMAN_FINGERING_MAX_PRAC, f, g) ||
-    interval < min(HUMAN_FINGERING_MAX_PRAC, f, g)
+    interval > max(MAX_PRAC, f, g) ||
+    interval < min(MAX_PRAC, f, g)
   )
     return Infinity;
   return spanPoints(f, g, interval);

@@ -1,5 +1,7 @@
 import type { IAutoMovieJointPose, IAutoMoviePrepareJointRotationProjection, IAutoMovieBone, IAutoMovieQuaternion, IAutoMovieResolvedJointAngles, IAutoMovieSwingTwistResult, IAutoMovieJointAxes, IAutoMovieVector3 } from "@automovie/interface";
-import { AutoMovieEngineKinematics } from "../../kinematics/AutoMovieEngineKinematics";
+import { prepareClampJointToSkeletonOf } from "../joint-rom/prepareClampJointToSkeletonOf";
+import { readJointRomConstraint } from "../joint-rom/readJointRomConstraint";
+import { prepareToClinicalAngle } from "../joint-rom/prepareToClinicalAngle";
 import { AutoMovieEngineKinematicsJointRotation } from "../../kinematics/AutoMovieEngineKinematicsJointRotation";
 import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
@@ -34,13 +36,13 @@ export function prepareSolveProjection(
   // its candidates, or prepared once per skeleton and bone.
   const clampLower: (joint: IAutoMovieJointPose) => IAutoMovieJointPose =
     props.clamps?.lower ??
-    AutoMovieEngineKinematics.prepareClampJointToSkeletonOf(
+    prepareClampJointToSkeletonOf(
       props.lower,
       props.skeleton,
     );
   const clampEffector: (joint: IAutoMovieJointPose) => IAutoMovieJointPose =
     props.clamps?.effector ??
-    AutoMovieEngineKinematics.prepareClampJointToSkeletonOf(
+    prepareClampJointToSkeletonOf(
       props.effector,
       props.skeleton,
     );
@@ -51,7 +53,7 @@ export function prepareSolveProjection(
       ? AutoMovieEngineMotionJointProjection.prepare({
           domain: {
             bone: props.effector,
-            constraint: AutoMovieEngineKinematics.getConstraint(
+            constraint: readJointRomConstraint(
               props.effector,
               props.skeleton.bones.find(
                 (record: IAutoMovieBone): boolean =>
@@ -95,7 +97,7 @@ export function prepareSolveProjection(
   ) => IAutoMovieSwingTwistResult =
     AutoMovieEngineMath.prepareDecomposeSwingTwist(props.lowerBasis.twist);
   const toClinical: (rig: number | null) => number | null =
-    AutoMovieEngineKinematics.prepareToClinicalAngle(props.lowerFrame?.twist);
+    prepareToClinicalAngle(props.lowerFrame?.twist);
   const restTwist: number | null = toClinical(0);
 
   // How far the effector, clamped to its range, shows its asked rotation.

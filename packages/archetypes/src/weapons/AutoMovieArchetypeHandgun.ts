@@ -32,6 +32,7 @@ export namespace AutoMovieArchetypeHandgun {
    * @param seed The seed that picks the model and the sights left free and
    *   draws every dimension left free inside its band; absent, the first model,
    *   the first sights and the middle of each band.
+   * @returns The handgun.
    * @throws {AutoMovieArchetypeRefusal} For a model not of the frame, sights on
    *   a pistol without them, a fixed dimension outside its band, or one the
    *   model or the sights give.

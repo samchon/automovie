@@ -8,14 +8,14 @@ import {
   type IAutoMovieEvaluateCameraClearanceBox,
 } from "@automovie/interface";
 
-import { AutoMovieEngineMotionSampling } from "../../motion/AutoMovieEngineMotionSampling";
-import { AutoMovieEngineText } from "../../text/AutoMovieEngineText";
 import { admitObstacles } from "./admitObstacles";
 import { inflateBox } from "./inflateBox";
 import { rotationArcMargin } from "./rotationArcMargin";
 import { segmentIntersectsBox } from "./segmentIntersectsBox";
 import { sphereCenter } from "./sphereCenter";
 import { unionBoxes } from "./unionBoxes";
+import { prepareWindowSampleTimes } from "../keyframes/motionSampling";
+import { compareCodeUnits } from "../text-order/compareCodeUnits";
 
 export function evaluateCameraClearance(
   input: IAutoMovieCameraClearanceEvaluation,
@@ -36,7 +36,7 @@ export function evaluateCameraClearance(
       findings: [],
     };
 
-  const fixedTimes: number[] = AutoMovieEngineMotionSampling.prepareWindowSampleTimes(
+  const fixedTimes: number[] = prepareWindowSampleTimes(
     0,
     input.duration,
     input.sampleRate,
@@ -62,7 +62,7 @@ export function evaluateCameraClearance(
   const obstacleMaps: Map<string, IAutoMovieEvaluateCameraClearanceBox>[] =
     input.samples.map(admitObstacles);
   const nodes: string[] = [...obstacleMaps[0]!.keys()].sort(
-    AutoMovieEngineText.compareCodeUnits,
+    compareCodeUnits,
   );
   for (let index: number = 1; index < obstacleMaps.length; index++) {
     const current: ReadonlyMap<string, IAutoMovieEvaluateCameraClearanceBox> =

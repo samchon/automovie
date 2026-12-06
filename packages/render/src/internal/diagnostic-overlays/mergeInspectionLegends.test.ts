@@ -1,6 +1,6 @@
 import type { IAutoMovieInspectionLegendEntry } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { mergeInspectionLegends } from "./mergeInspectionLegends";
 
 describe("mergeInspectionLegends", (): void => {
@@ -18,7 +18,7 @@ describe("mergeInspectionLegends", (): void => {
       { label: "defect", color: 0x00ff00, count: 1 },
       { label: "contact", color: 0x0000ff, count: 4 },
     ]);
-    assert.equal(first[0]!.count, 2);
+    assert.equal(first[0]?.count, 2);
     assert.deepEqual(mergeInspectionLegends([]), []);
   });
 

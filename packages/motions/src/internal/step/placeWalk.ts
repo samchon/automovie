@@ -43,7 +43,7 @@ export function placeWalk<Instant extends string>(
       tracks: entered.tracks.map(
         (track): IAutoMovieMotionHumanPreparedTrack => {
           if (track.type !== "joint") return track;
-          const channel = motionHumanChannel(track.bone);
+          const channel: ReturnType<typeof motionHumanChannel> = motionHumanChannel(track.bone);
           return channel.endsWith("Arm") || channel.endsWith("Hand")
             ? { ...track, driven: false }
             : track;

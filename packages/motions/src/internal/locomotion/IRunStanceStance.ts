@@ -1,3 +1,5 @@
+import type { IRunStanceBob as IStanceBob } from "./IRunStanceBob";
+
 /*
  * The stance of a gait with a flight, as the spring-mass model of running has
  * it (Blickhan 1989, J Biomech 22:1217; McMahon and Cheng 1990, J Biomech 23
@@ -33,9 +35,4 @@ export interface IRunStanceStance {
    * The toe-off pitch, degrees toes-down.
    */
   push: number;
-}
-
-interface IStanceBob {
-  mean: number;
-  amplitude: number;
 }

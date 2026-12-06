@@ -66,6 +66,7 @@ import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human
 import { quantity as humanSkillQuantity } from "../striking-timing/human-skill/quantity";
 import { normal as humanSkillNormal } from "../striking-timing/human-skill/normal";
 import { DOWN as PALM } from "../reference-frames/DOWN";
+import type { IPlanFace } from "./motion-human-tool-cycles/IPlanFace";
 
 /** Prepare a held tool's measured reach, recurring work and return once. */
 export function motionHumanToolCycles(
@@ -477,9 +478,4 @@ export function motionHumanToolCycles(
     });
   }
   return plan;
-}
-
-interface IPlanFace {
-  point: IAutoMovieVector3;
-  direction: IAutoMovieVector3;
 }

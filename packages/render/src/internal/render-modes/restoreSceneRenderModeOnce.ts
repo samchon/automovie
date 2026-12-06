@@ -1,3 +1,5 @@
+import type { IPrimaryFailure } from "./IPrimaryFailure";
+
 /**
  * Attempt one synchronous restoration once. Later calls preserve its original
  * failure instead of reporting success or retrying a partially released
@@ -5,7 +7,7 @@
  */
 export function restoreSceneRenderModeOnce(fn: () => void): () => void {
   let done: boolean = false;
-  let failure: IRestoreRenderModeOnceFailure | undefined;
+  let failure: IPrimaryFailure | undefined;
   return (): void => {
     if (done) {
       if (failure !== undefined) throw failure.error;
@@ -19,8 +21,4 @@ export function restoreSceneRenderModeOnce(fn: () => void): () => void {
       throw error;
     }
   };
-}
-
-interface IRestoreRenderModeOnceFailure {
-  error: unknown;
 }

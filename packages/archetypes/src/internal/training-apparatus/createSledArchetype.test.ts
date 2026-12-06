@@ -1,12 +1,12 @@
-import { archetypeExtent } from "../../../../../test/src/support/archetypes/archetypeExtent";
-import { archetypeModelSweep } from "../../../../../test/src/support/archetypes/archetypeModelSweep";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { archetypeExtent } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeExtent";
+import { archetypeModelSweep } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeModelSweep";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { createSledArchetype } from "./createSledArchetype";
 
 const INCH: number = 0.0254;
 const POUND: number = 0.45359237;
 /** The two read push sleds: length, width, height, inches, and mass, pounds. */
-const SLEDS = { Slice: [27.5, 22.75, 37.25, 65], "Echo Dog": [36.5, 25, 37.5, 87] } as const;
+const SLEDS = { Slice: [27.5, 22.75, 37.25, 65], "Echo Dog": [36.5, 25, 37.5, 87] } satisfies Record<string, [number, number, number, number]>;
 
 function near(actual: number, expected: number, label: string): void {
   assert(Math.abs(actual - expected) <= 1e-12, `${label}: ${actual}, ${expected} expected`);
@@ -28,13 +28,13 @@ describe("createSledArchetype", (): void => {
       ]),
       [],
     );
-    for (const model of ["Slice", "Echo Dog"] as const) near(createSledArchetype({ model }, 1).body.mass, SLEDS[model][3] * POUND, `${model} mass`);
+    for (const model of ["Slice", "Echo Dog"] satisfies ("Slice" | "Echo Dog")[]) near(createSledArchetype({ model }, 1).body.mass, SLEDS[model][3] * POUND, `${model} mass`);
   });
 
   test("stands the poles on the base's front, the spacing apart, and pushes them a hand below their tops", (): void => {
     const sled = createSledArchetype({ model: "Slice", spacing: 0.5 }, 2);
     const height: number = 37.25 * INCH;
-    for (const [side, sign] of [["left", 1], ["right", -1]] as const) {
+    for (const [side, sign] of [["left", 1], ["right", -1]] satisfies ["left" | "right", number][]) {
       const pole = archetypeExtent(sled, "x", [`${side}Pole`]);
       near((pole.low + pole.high) / 2, (sign * 0.5) / 2, `${side} pole across`);
       near(archetypeExtent(sled, "y", [`${side}Pole`]).low, 0.1, `${side} pole on the base`);

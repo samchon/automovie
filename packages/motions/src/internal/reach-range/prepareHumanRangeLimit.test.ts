@@ -1,9 +1,8 @@
 import type { IAutoMovieMotionHumanRange } from "@automovie/interface";
-import assert from "node:assert/strict";
-import { describe, test } from "node:test";
+
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 
 import { prepareHumanRangeLimit } from "./prepareHumanRangeLimit";
-import { readHumanRangeLimit } from "./readHumanRangeLimit";
 
 describe("prepareHumanRangeLimit", () => {
   test("reads each motion's signed clinical endpoint of a ball joint", () => {
@@ -34,20 +33,8 @@ describe("prepareHumanRangeLimit", () => {
     assert.equal(elbow("adduction"), null);
     assert.equal(elbow("internal"), -90);
     const wrist = prepareHumanRangeLimit("leftHand");
+    assert.equal(wrist("abduction"), 20);
     assert.equal(wrist("adduction"), -30);
     assert.equal(wrist("external"), null);
-  });
-
-  test("is the reader the named-joint query reads", () => {
-    for (const [bone, motion] of [
-      ["leftHand", "abduction"],
-      ["rightUpperArm", "internal"],
-      ["leftLowerArm", "extension"],
-    ] as const)
-      assert.equal(
-        readHumanRangeLimit({ bone, motion }),
-        prepareHumanRangeLimit(bone)(motion),
-      );
-    assert.equal(readHumanRangeLimit({ bone: "leftHand", motion: "abduction" }), 20);
   });
 });

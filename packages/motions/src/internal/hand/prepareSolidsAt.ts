@@ -3,13 +3,13 @@ import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionFrameTargetSit
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanColliderPlacementPlaced } from "../collider-placement/IHumanColliderPlacementPlaced";
 import { prepareHumanColliderPlacement } from "../collider-placement/prepareHumanColliderPlacement";
-import * as humanFrameScope from "../reference-frames/humanFrameScope";
+import { prepareHumanPostureBones } from "../reference-frames/prepareHumanPostureBones";
 import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
 
 import type { ISolids } from "./ISolids";
 import { digitBones } from "./digitBones";
 import { placed } from "./placed";
-import { readProp } from "./readProp";
+import { readProp } from "../grip/readProp";
 
 export function prepareSolidsAt(
   context: IAutoMovieMotionHumanActionContext,
@@ -27,8 +27,8 @@ export function prepareSolidsAt(
       context.beneath?.length
         ? prepareHumanBeneath(context)
         : () => context.entry.posture;
-    const pose: ReturnType<typeof humanFrameScope.preparePosed> =
-      humanFrameScope.preparePosed(context.body);
+    const pose: ReturnType<typeof prepareHumanPostureBones> =
+      prepareHumanPostureBones(context.body);
     const place: ReturnType<typeof prepareHumanColliderPlacement> =
       prepareHumanColliderPlacement(context.body);
     const index: number = AutoMovieEngineBoneIndex[`${side}Hand`];

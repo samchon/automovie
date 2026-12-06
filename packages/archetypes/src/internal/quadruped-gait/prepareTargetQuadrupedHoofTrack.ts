@@ -1,10 +1,12 @@
 import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
 import type { AutoMovieArchetypeQuadrupedFooting } from "../../animals/AutoMovieArchetypeQuadrupedFooting";
+import { UP } from "../world-axes/UP";
 import { blendQuadrupedSwingChord } from "./blendQuadrupedSwingChord";
+import { coveredQuadrupedHoofTrack } from "./coveredQuadrupedHoofTrack";
 import { prepareCarriedQuadrupedSwingChord } from "./prepareCarriedQuadrupedSwingChord";
+import { unavailableQuadrupedHoofTrack } from "./unavailableQuadrupedHoofTrack";
 import { weightQuadrupedSwingChord } from "./weightQuadrupedSwingChord";
 
 import type { QuadrupedHoofTrackAnchor } from "./QuadrupedHoofTrackAnchor";
@@ -18,8 +20,8 @@ export function prepareTargetQuadrupedHoofTrack(
   to: QuadrupedHoofTrackAnchor | undefined,
   footing: AutoMovieArchetypeQuadrupedFooting.IPlan | undefined,
 ): QuadrupedHoofTrackTarget {
-  if (from.kind === "uncovered") return unavailable(from.refusal);
-  if (to?.kind === "uncovered") return unavailable(to.refusal);
+  if (from.kind === "uncovered") return unavailableQuadrupedHoofTrack(from.refusal);
+  if (to?.kind === "uncovered") return unavailableQuadrupedHoofTrack(to.refusal);
   if (from.kind === "straight") {
     const planted: number = from.local + from.travel / 2;
     if (to?.kind !== "straight")
@@ -73,11 +75,11 @@ export function prepareTargetQuadrupedHoofTrack(
     const beneath: AutoMovieArchetypeQuadrupedFooting.ILanding | undefined =
       path === undefined || footing === undefined
         ? undefined
-        : covered(footing, chord, from.landed.rotation);
-    const raised: boolean = beneath !== undefined && beneath.point.y > chord.y;
-    const world: IAutoMovieVector3 = raised
-      ? { ...chord, y: beneath!.point.y }
-      : chord;
+        : coveredQuadrupedHoofTrack(footing, chord, from.landed.rotation);
+    const raised: AutoMovieArchetypeQuadrupedFooting.ILanding | undefined =
+      beneath !== undefined && beneath.point.y > chord.y ? beneath : undefined;
+    const world: IAutoMovieVector3 =
+      raised === undefined ? chord : { ...chord, y: raised.point.y };
     const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
       state.placement.rotation,
     );
@@ -88,8 +90,8 @@ export function prepareTargetQuadrupedHoofTrack(
     const normal: IAutoMovieVector3 =
       fromNormal === undefined
         ? UP
-        : raised
-          ? beneath!.normal
+        : raised !== undefined
+          ? raised.normal
           : normalAt === undefined
             ? fromNormal
             : AutoMovieEngineVector3.normalize(normalAt(amount));
@@ -107,27 +109,3 @@ export function prepareTargetQuadrupedHoofTrack(
     };
   };
 }
-
-function unavailable(refusal: AutoMovieArchetypeRefusal): QuadrupedHoofTrackTarget {
-  return (): never => {
-    throw refusal;
-  };
-}
-
-/**
- * The authored surface under a point, or none where no plane covers it.
- */
-function covered(
-  footing: AutoMovieArchetypeQuadrupedFooting.IPlan,
-  point: IAutoMovieVector3,
-  rotation: IAutoMovieQuaternion,
-): AutoMovieArchetypeQuadrupedFooting.ILanding | undefined {
-  try {
-    return footing.landing(point, rotation);
-  } catch (error) {
-    if (error instanceof AutoMovieArchetypeRefusal) return undefined;
-    throw error;
-  }
-}
-
-const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };

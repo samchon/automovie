@@ -9,7 +9,7 @@ import { fixtureDrawSanitary } from "./fixtureDrawSanitary";
 
 import { showerSanitaryConstruction } from "../plumbing-fixtures/showerSanitaryConstruction";
 
-import { AutoMovieArchetypeShower } from "../../architecture/AutoMovieArchetypeShower";
+import type { AutoMovieArchetypeShower } from "../../architecture/AutoMovieArchetypeShower";
 
 /**
  * A front-entry transfer shower with a threshold, floor, wall seat and opposite

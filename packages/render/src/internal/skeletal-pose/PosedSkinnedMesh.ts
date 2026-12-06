@@ -5,9 +5,17 @@ import { blendDualSkinVertex } from "./blendDualSkinVertex";
 import { createSkinPose } from "./createSkinPose";
 import { encloseSkinPose } from "./encloseSkinPose";
 import { evaluateSkinPose } from "./evaluateSkinPose";
+import type { INullableSkinnedBounds } from "./INullableSkinnedBounds";
+import type { ISkinnedVertexRead } from "./ISkinnedVertexRead";
 import type { ISkinPose } from "./ISkinPose";
 import { resetSkinPose } from "./resetSkinPose";
 import { SKIN_JOINT_STRIDE } from "./SKIN_JOINT_STRIDE";
+import { SKIN_QUERY_INDEX } from "./SKIN_QUERY_INDEX";
+import { SKIN_QUERY_JOINTS } from "./SKIN_QUERY_JOINTS";
+import { SKIN_QUERY_RESULT } from "./SKIN_QUERY_RESULT";
+import { SKIN_QUERY_SPHERE } from "./SKIN_QUERY_SPHERE";
+import { SKIN_QUERY_WEIGHT } from "./SKIN_QUERY_WEIGHT";
+import { SKIN_STOCK_GEOMETRY_ATTRIBUTE } from "./SKIN_STOCK_GEOMETRY_ATTRIBUTE";
 import { writeSkinJoint } from "./writeSkinJoint";
 import { readBufferAttribute } from "../scene-assembly/readBufferAttribute";
 import { isVector4 } from "../three-kinds/isVector4";
@@ -155,7 +163,7 @@ export class PosedSkinnedMesh<
         STOCK_TOLERANCE ||
       Object.getOwnPropertyDescriptor(mesh.geometry, "getAttribute") !==
         undefined ||
-      mesh.geometry.getAttribute !== STOCK_ATTRIBUTE
+      mesh.geometry.getAttribute !== SKIN_STOCK_GEOMETRY_ATTRIBUTE
     )
       return undefined;
 
@@ -187,42 +195,42 @@ export class PosedSkinnedMesh<
   ): THREE.Vector3 | THREE.Vector4 {
     if (this.method !== "dual-quaternion")
       return super.applyBoneTransform(index, target);
-    _index.fromBufferAttribute(
+    SKIN_QUERY_INDEX.fromBufferAttribute(
       readBufferAttribute(this.geometry, "skinIndex"),
       index,
     );
-    _weight.fromBufferAttribute(
+    SKIN_QUERY_WEIGHT.fromBufferAttribute(
       readBufferAttribute(this.geometry, "skinWeight"),
       index,
     );
     for (let k: number = 0; k < 4; ++k)
       writeSkinJoint(
         this,
-        _index.getComponent(k),
-        SINGLE,
+        SKIN_QUERY_INDEX.getComponent(k),
+        SKIN_QUERY_JOINTS,
         k * SKIN_JOINT_STRIDE,
       );
     const point: boolean = !isVector4(target) || target.w !== 0;
     blendDualSkinVertex(
-      SINGLE,
+      SKIN_QUERY_JOINTS,
       0,
       SKIN_JOINT_STRIDE,
       2 * SKIN_JOINT_STRIDE,
       3 * SKIN_JOINT_STRIDE,
-      _weight.x,
-      _weight.y,
-      _weight.z,
-      _weight.w,
+      SKIN_QUERY_WEIGHT.x,
+      SKIN_QUERY_WEIGHT.y,
+      SKIN_QUERY_WEIGHT.z,
+      SKIN_QUERY_WEIGHT.w,
       target.x,
       target.y,
       target.z,
       point,
-      RESULT,
+      SKIN_QUERY_RESULT,
       0,
     );
-    target.x = RESULT[0]!;
-    target.y = RESULT[1]!;
-    target.z = RESULT[2]!;
+    target.x = SKIN_QUERY_RESULT[0]!;
+    target.y = SKIN_QUERY_RESULT[1]!;
+    target.z = SKIN_QUERY_RESULT[2]!;
     return target;
   }
 
@@ -233,7 +241,7 @@ export class PosedSkinnedMesh<
   }
 
   private writeBoundingBox(): void {
-    const bounds: ISkinnedBox = this;
+    const bounds: Pick<INullableSkinnedBounds, "boundingBox"> = this;
     const box: THREE.Box3 = (bounds.boundingBox ?? new THREE.Box3()).copy(
       this.cpu.extent,
     );
@@ -259,7 +267,7 @@ export class PosedSkinnedMesh<
    * @internal
    */
   public readBoundingSphere(admitExact?: () => boolean): THREE.Sphere | null {
-    const bounds: ISkinnedSphere = this;
+    const bounds: Pick<INullableSkinnedBounds, "boundingSphere"> = this;
     const sphere: THREE.Sphere = bounds.boundingSphere ?? new THREE.Sphere();
     if (!encloseSkinPose(this.cpu, sphere)) {
       if (admitExact !== undefined && !admitExact()) return null;
@@ -282,8 +290,8 @@ export class PosedSkinnedMesh<
     // The culling sphere may be loose; a ray that meets it earns the exact
     // box, which Three tests before any triangle.
     this.computeBoundingSphere();
-    _sphere.copy(this.boundingSphere).applyMatrix4(this.matrixWorld);
-    if (!raycaster.ray.intersectsSphere(_sphere)) return;
+    SKIN_QUERY_SPHERE.copy(this.boundingSphere).applyMatrix4(this.matrixWorld);
+    if (!raycaster.ray.intersectsSphere(SKIN_QUERY_SPHERE)) return;
     evaluateSkinPose(this.cpu);
     this.writeBoundingBox();
     super.raycast(raycaster, intersects);
@@ -303,37 +311,3 @@ const STOCK_VERTEX_POSITION: PosedSkinnedMesh["getVertexPosition"] =
   PosedSkinnedMesh.prototype.getVertexPosition;
 const STOCK_TOLERANCE: PosedSkinnedMesh["tolerance"] =
   PosedSkinnedMesh.prototype.tolerance;
-const STOCK_ATTRIBUTE: THREE.BufferGeometry["getAttribute"] =
-  THREE.BufferGeometry.prototype.getAttribute;
-
-interface ISkinnedVertexRead {
-  read(index: number, target: THREE.Vector3): THREE.Vector3;
-  tolerance: number;
-}
-
-/**
- * The four joints of one uncached vertex query.
- */
-const SINGLE: Float64Array = new Float64Array(4 * SKIN_JOINT_STRIDE);
-
-/**
- * One uncached query's result.
- */
-const RESULT: Float64Array = new Float64Array(3);
-
-const _index: THREE.Vector4 = new THREE.Vector4();
-const _weight: THREE.Vector4 = new THREE.Vector4();
-const _sphere: THREE.Sphere = new THREE.Sphere();
-
-interface INullableSkinnedBounds {
-  boundingBox: THREE.Box3 | null;
-  boundingSphere: THREE.Sphere | null;
-}
-
-interface ISkinnedBox {
-  boundingBox: THREE.Box3 | null;
-}
-
-interface ISkinnedSphere {
-  boundingSphere: THREE.Sphere | null;
-}

@@ -17,12 +17,16 @@ import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal"
 import type { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
 import type { AutoMovieArchetypeDragged } from "../../vehicles/AutoMovieArchetypeDragged";
 import { type AutoMovieArchetypeEquine } from "../../animals/AutoMovieArchetypeEquine";
-import { AutoMovieArchetypeQuadrupedFooting } from "../../animals/AutoMovieArchetypeQuadrupedFooting";
+import type { AutoMovieArchetypeQuadrupedFooting } from "../../animals/AutoMovieArchetypeQuadrupedFooting";
+import { prepareQuadrupedFootingArchetype } from "../quadruped-footing/prepareQuadrupedFootingArchetype";
 import { EQUINE_HARNESS_ENDS } from "./EQUINE_HARNESS_ENDS";
 import { EQUINE_HARNESS_ESTIMATES } from "./EQUINE_HARNESS_ESTIMATES";
 import { EQUINE_HARNESS_SIDES } from "./EQUINE_HARNESS_SIDES";
 import { AutoMovieArchetypeEquineDraggedLoad } from "../../animals/AutoMovieArchetypeEquineDraggedLoad";
 import { rotateBetweenUnitDirections } from "../articulated-placement/rotateBetweenUnitDirections";
+import { UP } from "../world-axes/UP";
+import { ZERO } from "../world-axes/ZERO";
+import { EQUINE_DRAGGED_LOAD_HALF } from "./EQUINE_DRAGGED_LOAD_HALF";
 
 /**
  * Admit trace length and draught, then keep the harness endpoint pairing as the horse's ride advances.
@@ -125,7 +129,7 @@ export function createEquineDraggedLoadArchetype(
   const footing: AutoMovieArchetypeQuadrupedFooting.IPlan | undefined =
     params.footing === undefined
       ? undefined
-      : AutoMovieArchetypeQuadrupedFooting.prepare(
+      : prepareQuadrupedFootingArchetype(
           load.archetype,
           params.footing,
           false,
@@ -154,10 +158,10 @@ export function createEquineDraggedLoadArchetype(
         x: readonly number[],
       ): IAutoMovieIntegrateMotionTrajectory.IRate => {
         const h: IAutoMovieVector3 = pull(t);
-        const a: IAutoMovieVector3 = pull(t + HALF);
-        const b: IAutoMovieVector3 = pull(t - HALF);
-        const vx: number = (a.x - b.x) / (2 * HALF);
-        const vz: number = (a.z - b.z) / (2 * HALF);
+        const a: IAutoMovieVector3 = pull(t + EQUINE_DRAGGED_LOAD_HALF);
+        const b: IAutoMovieVector3 = pull(t - EQUINE_DRAGGED_LOAD_HALF);
+        const vx: number = (a.x - b.x) / (2 * EQUINE_DRAGGED_LOAD_HALF);
+        const vz: number = (a.z - b.z) / (2 * EQUINE_DRAGGED_LOAD_HALF);
         const dx: number = h.x - x[0]!;
         const dz: number = h.z - x[1]!;
         const span: number = Math.hypot(dx, dz);
@@ -189,7 +193,7 @@ export function createEquineDraggedLoadArchetype(
     const yaw: number = Math.atan2(h.x - x[0]!, h.z - x[1]!);
     const plane: AutoMovieArchetypeQuadrupedFooting.ISurface =
       footing === undefined
-        ? { point: { x: 0, y: 0, z: 0 }, normal: UP }
+        ? { point: ZERO, normal: UP }
         : footing.landing(
             { x: x[0]!, y: 0, z: x[1]! },
             AutoMovieEngineQuaternion.identity(),
@@ -287,13 +291,3 @@ export function createEquineDraggedLoadArchetype(
     return most;
   }
 }
-
-/**
- * World up.
- */
-const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
-
-/**
- * Half the central-difference interval of the pull point's velocity, seconds.
- */
-const HALF: number = 5e-4;

@@ -1,4 +1,4 @@
-import { type IHumanMountFoot } from "./HumanMount";
+import type { IHumanMountFoot } from "./IHumanMountFoot";
 
 /*
  * Where each foot ends on a high seat (`HumanMountOn`): on its rest when the

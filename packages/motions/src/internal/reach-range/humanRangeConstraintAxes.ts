@@ -1,8 +1,5 @@
-import type {
-  IAutoMovieAngleRange,
-  IAutoMovieJointConstraint,
-  IAutoMovieMotionHumanLimits,
-} from "@automovie/interface";
+import type { IAutoMovieJointConstraint, IAutoMovieMotionHumanLimits } from "@automovie/interface";
+import { range } from "./human-range-constraint-axes/range";
 
 /** Read the clinical axes from the admitted joint constraint. */
 export function humanRangeConstraintAxes(
@@ -17,13 +14,4 @@ export function humanRangeConstraintAxes(
         : constraint.swingTwist.twist,
     ),
   };
-}
-
-/** Report a missing clinical axis as locked at zero degrees. */
-function range(
-  interval: IAutoMovieAngleRange | null,
-): IAutoMovieMotionHumanLimits.IRange {
-  return interval === null
-    ? { minimum: 0, maximum: 0 }
-    : { minimum: interval.min, maximum: interval.max };
 }

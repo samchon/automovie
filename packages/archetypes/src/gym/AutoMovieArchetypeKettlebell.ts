@@ -1,8 +1,9 @@
-import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { KETTLEBELL_BELL } from "../internal/load-models/KETTLEBELL_BELL";
+import { KETTLEBELL_BANDS } from "../internal/load-models/KETTLEBELL_BANDS";
+import { KETTLEBELL_UNITS } from "../internal/load-models/KETTLEBELL_UNITS";
+import { KETTLEBELL_WINDOW } from "../internal/load-models/KETTLEBELL_WINDOW";
 
 import { createKettlebellArchetype } from "../internal/load-models/createKettlebellArchetype";
 
@@ -45,7 +46,7 @@ export namespace AutoMovieArchetypeKettlebell {
    * The handle's clear width between its horns, metres. An estimate, not read
    * at a source: room for one hand, or two side by side with the thumbs over.
    */
-  export const WINDOW: number = 0.12;
+  export const WINDOW: number = KETTLEBELL_WINDOW;
 
   /** The affordance ids: `grip`, the handle's level bar, taken from above. */
   export type Affordance = "grip";
@@ -63,12 +64,7 @@ export namespace AutoMovieArchetypeKettlebell {
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    height: "m",
-    diameter: "m",
-    handleDiameter: "m",
-    mass: "kg",
-  };
+  > = KETTLEBELL_UNITS;
 
   /** The parameters: any free dimension fixed to a value inside its band. */
   export interface IParams extends Partial<Record<Dimension, number>> {
@@ -82,33 +78,5 @@ export namespace AutoMovieArchetypeKettlebell {
   /** The band of each free dimension, by kind. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
-  > = {
-    competition: {
-      height: AutoMovieArchetypeBand.metres(
-        0.28,
-        0.28,
-        KETTLEBELL_BELL,
-        true,
-      ),
-      diameter: AutoMovieArchetypeBand.metres(
-        0.21,
-        0.21,
-        KETTLEBELL_BELL,
-        true,
-      ),
-      handleDiameter: AutoMovieArchetypeBand.metres(
-        0.033,
-        0.035,
-        KETTLEBELL_BELL,
-        true,
-      ),
-      mass: AutoMovieArchetypeBand.of(
-        "kg",
-        8,
-        32,
-        "an estimate of the range a gym carries, from the lightest common bell to the heaviest the sport lifts; the rule's text was not read",
-        true,
-      ),
-    },
-  };
+  > = KETTLEBELL_BANDS;
 }

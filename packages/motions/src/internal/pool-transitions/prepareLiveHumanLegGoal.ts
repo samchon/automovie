@@ -13,9 +13,10 @@ import { prepareHumanLegGoalAt } from "../leg-placement/prepareHumanLegGoalAt";
 
 /**
  * The limb goal that puts a foot on a placement.
- * Parameter body: The body.
- * Parameter side: The leg.
- * Returns: The reader of the goal from the posture whose root carries the
+ *
+ * @param body The body.
+ * @param side The leg.
+ * @returns The reader of the goal from the posture whose root carries the
  * knee's rest place, the foot's placement and whether the foot bears on the
  * floor.
  */

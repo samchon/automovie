@@ -1,19 +1,17 @@
-import type {
-  IAutoMovieFont,
-  IAutoMovieSurfaceGraphic,
-  IAutoMovieSurfaceGraphicLayer,
-  IAutoMovieSurfaceGraphicLayerFeed,
-  IAutoMovieSurfaceGraphicLayerImage,
-  IAutoMovieSurfaceGraphicLayerText,
-} from "@automovie/interface";
+import type { IAutoMovieSurfaceGraphicLayer } from "@automovie/interface";
 import * as THREE from "three";
 
-import { isMeshLambertMaterial } from "../three-kinds/isMeshLambertMaterial";
 import { clipSurfaceGraphicGeometry } from "./clipSurfaceGraphicGeometry";
 import { createSurfaceGraphicMaterial } from "./createSurfaceGraphicMaterial";
 import { createSurfaceGraphicQuad } from "./createSurfaceGraphicQuad";
-import { createSurfaceGraphicText } from "./createSurfaceGraphicText";
-import { createSystemTextTexture } from "./createSystemTextTexture";
+import type { IBuildSurfaceGraphicKeyProps } from "./IBuildSurfaceGraphicKeyProps";
+import type { ISurfaceGraphicMesh } from "./ISurfaceGraphicMesh";
+import { SURFACE_GRAPHIC_FULL_BOX } from "./SURFACE_GRAPHIC_FULL_BOX";
+import { SURFACE_GRAPHIC_ORDER } from "./SURFACE_GRAPHIC_ORDER";
+import { SURFACE_GRAPHIC_SEAL_ALPHA } from "./SURFACE_GRAPHIC_SEAL_ALPHA";
+import { surfaceGraphicImageMesh } from "./surfaceGraphicImageMesh";
+import { surfaceGraphicMesh } from "./surfaceGraphicMesh";
+import { surfaceGraphicTextMesh } from "./surfaceGraphicTextMesh";
 
 /**
  * Build one key's graphic as a group of flat meshes on the face.
@@ -63,8 +61,8 @@ export function buildSurfaceGraphicKey(
   const group: THREE.Group = new THREE.Group();
   const fed: Set<THREE.Mesh> = new Set();
 
-  const face: GraphicMesh = mesh(
-    createSurfaceGraphicQuad(width, depth, FULL),
+  const face: ISurfaceGraphicMesh = surfaceGraphicMesh(
+    createSurfaceGraphicQuad(width, depth, SURFACE_GRAPHIC_FULL_BOX),
     graphic.background === null
       ? new THREE.MeshBasicMaterial({
           colorWrite: false,
@@ -74,23 +72,23 @@ export function buildSurfaceGraphicKey(
       : createSurfaceGraphicMaterial(graphic.emission, graphic.background),
     owned,
   );
-  face.renderOrder = GRAPHIC_ORDER;
+  face.renderOrder = SURFACE_GRAPHIC_ORDER;
   group.add(face);
-  const layered: GraphicMesh[] = [face];
+  const layered: ISurfaceGraphicMesh[] = [face];
 
   graphic.layers.forEach(
     (layer: IAutoMovieSurfaceGraphicLayer, index: number): void => {
-      const drawn: GraphicMesh =
+      const drawn: ISurfaceGraphicMesh =
         layer.kind === "rect"
-          ? mesh(
+          ? surfaceGraphicMesh(
               createSurfaceGraphicQuad(width, depth, layer),
               createSurfaceGraphicMaterial(graphic.emission, layer.color),
               owned,
             )
           : layer.kind === "text"
-            ? textMesh(layer, props)
+            ? surfaceGraphicTextMesh(layer, props)
             : layer.kind === "feed"
-              ? mesh(
+              ? surfaceGraphicMesh(
                   // A render target's first row is the picture's bottom, so
                   // the window runs v from 1 at the top to 0 at the bottom.
                   createSurfaceGraphicQuad(width, depth, layer, {
@@ -106,12 +104,12 @@ export function buildSurfaceGraphicKey(
                   ),
                   owned,
                 )
-              : imageMesh(layer, props);
+              : surfaceGraphicImageMesh(layer, props);
       if (layer.kind === "feed") {
         props.feeds?.push(drawn);
         fed.add(drawn);
       }
-      drawn.renderOrder = GRAPHIC_ORDER + 1 + index;
+      drawn.renderOrder = SURFACE_GRAPHIC_ORDER + 1 + index;
       group.add(drawn);
       layered.push(drawn);
     },
@@ -142,211 +140,15 @@ export function buildSurfaceGraphicKey(
           transparent: true,
           map: fed.has(child) ? null : material.map,
           opacity: material.opacity,
-          alphaTest: SEAL_ALPHA,
+          alphaTest: SURFACE_GRAPHIC_SEAL_ALPHA,
           side: material.side,
         }),
       );
     owned.push(seal.material);
     seal.castShadow = false;
     seal.receiveShadow = false;
-    seal.renderOrder = GRAPHIC_ORDER + 1 + graphic.layers.length;
+    seal.renderOrder = SURFACE_GRAPHIC_ORDER + 1 + graphic.layers.length;
     group.add(seal);
   }
   return group;
-}
-
-/**
- * Build the text mesh with the explicit font or a system-font coverage map.
- */
-function textMesh(
-  layer: IAutoMovieSurfaceGraphicLayerText,
-  props: Parameters<typeof buildSurfaceGraphicKey>[0],
-): GraphicMesh {
-  const { width, depth, graphic, owned }: typeof props = props;
-  if (layer.font !== undefined)
-    return mesh(
-      createSurfaceGraphicText(width, depth, layer, props.font(layer.font)),
-      createSurfaceGraphicMaterial(graphic.emission, layer.color),
-      owned,
-    );
-
-  const texture: THREE.CanvasTexture<OffscreenCanvas> = createSystemTextTexture(
-    width,
-    depth,
-    layer,
-  );
-  owned.push(texture);
-  return mesh(
-    createSurfaceGraphicQuad(width, depth, layer),
-    createSurfaceGraphicMaterial(graphic.emission, layer.color, texture),
-    owned,
-  );
-}
-
-/**
- * The coverage below which a seal discards a fragment: half an 8-bit step, so a
- * texel or a colour with any stored coverage seals.
- */
-const SEAL_ALPHA: number = 1 / 510;
-
-/**
- * The render order of a graphic's face; its layers follow it one by one. Far
- * below a flame's `-1` and the default `0`, so every graphic draws before any
- * other blended mesh.
- */
-const GRAPHIC_ORDER: number = -1_000_000;
-
-/**
- * The whole face in face fractions.
- */
-const FULL: IAutoMovieSurfaceGraphicLayer.IBox = {
-  x: 0,
-  y: 0,
-  width: 1,
-  height: 1,
-};
-
-/**
- * A graphic mesh that casts no shadow, registered with its owner.
- */
-function mesh(
-  geometry: THREE.BufferGeometry,
-  material: THREE.MeshBasicMaterial | THREE.MeshLambertMaterial,
-  owned: IMeshOwnedItem[],
-): GraphicMesh {
-  owned.push(geometry, material);
-  const result: GraphicMesh = new THREE.Mesh(geometry, material);
-  result.castShadow = false;
-  result.receiveShadow =
-    isMeshLambertMaterial(material);
-  return result;
-}
-
-/**
- * One image layer's quad, fitted into its box by metric aspect.
- */
-function imageMesh(
-  layer: IAutoMovieSurfaceGraphicLayerImage,
-  props: Parameters<typeof buildSurfaceGraphicKey>[0],
-): GraphicMesh {
-  const texture: THREE.Texture = props.image(layer.asset);
-  const pixels: IImageMeshPixels = {
-    width: texture.width,
-    height: texture.height,
-  };
-  const boxWidth: number = layer.width * props.width;
-  const boxHeight: number = layer.height * props.depth;
-  const ratio: number = pixels.width / pixels.height / (boxWidth / boxHeight);
-  let box: IAutoMovieSurfaceGraphicLayer.IBox = layer;
-  let uv: { u0: number; v0: number; u1: number; v1: number } = {
-    u0: 0,
-    v0: 0,
-    u1: 1,
-    v1: 1,
-  };
-
-  // A ratio above one means the image is wider than its box.
-  if (layer.fit === "contain")
-    box =
-      ratio > 1
-        ? {
-            x: layer.x,
-            width: layer.width,
-            y: layer.y + (layer.height * (1 - 1 / ratio)) / 2,
-            height: layer.height / ratio,
-          }
-        : {
-            x: layer.x + (layer.width * (1 - ratio)) / 2,
-            width: layer.width * ratio,
-            y: layer.y,
-            height: layer.height,
-          };
-  else if (layer.fit === "cover")
-    uv =
-      ratio > 1
-        ? { u0: (1 - 1 / ratio) / 2, u1: (1 + 1 / ratio) / 2, v0: 0, v1: 1 }
-        : { u0: 0, u1: 1, v0: (1 - ratio) / 2, v1: (1 + ratio) / 2 };
-  return mesh(
-    createSurfaceGraphicQuad(props.width, props.depth, box, uv),
-    createSurfaceGraphicMaterial(
-      props.graphic.emission,
-      { r: 1, g: 1, b: 1, a: null },
-      texture,
-    ),
-    props.owned,
-  );
-}
-
-/**
- * A graphic layer's mesh: one basic or Lambert material.
- */
-type GraphicMesh = THREE.Mesh<
-  THREE.BufferGeometry,
-  THREE.MeshBasicMaterial | THREE.MeshLambertMaterial
->;
-
-interface IBuildSurfaceGraphicKeyPropsOutlineItem {
-  x: number;
-  z: number;
-}
-
-interface IBuildSurfaceGraphicKeyPropsOwnedItem {
-  dispose(): void;
-}
-
-interface IMeshOwnedItem {
-  dispose(): void;
-}
-
-interface IImageMeshPixels {
-  width: number;
-  height: number;
-}
-
-interface IBuildSurfaceGraphicKeyProps {
-  /**
-   * The key's graphic.
-   */
-  graphic: IAutoMovieSurfaceGraphic;
-
-  /**
-   * Face width along the frame's `+X`, metres.
-   */
-  width: number;
-
-  /**
-   * Face depth along the frame's `Z`, metres.
-   */
-  depth: number;
-
-  /**
-   * The surface's outline in the frame's XZ plane, metres; absent, the whole
-   * face rectangle.
-   */
-  outline?: readonly IBuildSurfaceGraphicKeyPropsOutlineItem[];
-
-  /**
-   * The decoded texture for an image layer's asset.
-   */
-  image: (asset: string) => THREE.Texture;
-
-  /**
-   * The decoded font for a text layer's explicit font id.
-   */
-  font: (id: string) => IAutoMovieFont;
-
-  /**
-   * The colour texture of a feed layer's own render target.
-   */
-  feed: (layer: IAutoMovieSurfaceGraphicLayerFeed) => THREE.Texture;
-
-  /**
-   * Receives each feed layer's mesh, in layer order.
-   */
-  feeds?: THREE.Mesh<THREE.BufferGeometry, THREE.Material>[];
-
-  /**
-   * Receives every geometry, material and system-font texture made.
-   */
-  owned: IBuildSurfaceGraphicKeyPropsOwnedItem[];
 }

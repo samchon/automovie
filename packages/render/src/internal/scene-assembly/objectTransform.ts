@@ -8,30 +8,15 @@ import type * as THREE from "three";
  * the next frame's input into the runtime's own previous output.
  */
 export function objectTransform(object: THREE.Object3D): IAutoMovieTransform {
+  const { position, quaternion, scale } = object;
   return {
-    translation: point(object.position),
-    rotation: quaternion(object.quaternion),
-    scale: point(object.scale),
-  };
-}
-
-function point(
-  value: IAutoMovieTransform["translation"],
-): IAutoMovieTransform["translation"] {
-  return {
-    x: value.x,
-    y: value.y,
-    z: value.z,
-  };
-}
-
-function quaternion(
-  value: IAutoMovieTransform["rotation"],
-): IAutoMovieTransform["rotation"] {
-  return {
-    x: value.x,
-    y: value.y,
-    z: value.z,
-    w: value.w,
+    translation: { x: position.x, y: position.y, z: position.z },
+    rotation: {
+      x: quaternion.x,
+      y: quaternion.y,
+      z: quaternion.z,
+      w: quaternion.w,
+    },
+    scale: { x: scale.x, y: scale.y, z: scale.z },
   };
 }

@@ -1,8 +1,9 @@
-import { archetypeExtent } from "../../../../../test/src/support/archetypes/archetypeExtent";
-import { archetypeModelSweep } from "../../../../../test/src/support/archetypes/archetypeModelSweep";
-import { assertArchetypeSurface } from "../../../../../test/src/support/archetypes/assertArchetypeSurface";
-import { nclose } from "../../../../../test/src/support/numeric/nclose";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { archetypeExtent } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeExtent";
+import { archetypeModelSweep } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeModelSweep";
+import { assertArchetypeSurface } from "../../../../../tooling/test-runner/src/support/archetypes/assertArchetypeSurface";
+import { nclose } from "../../../../../tooling/test-runner/src/support/numeric/nclose";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import type { AutoMovieArchetypeSignPost } from "../../architecture/AutoMovieArchetypeSignPost";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import { createSignPostArchetype } from "./createSignPostArchetype";
 
@@ -13,7 +14,7 @@ const FOOT: number = AutoMovieArchetypeUnits.FOOT;
 
 describe("createSignPostArchetype", (): void => {
   test("lays each model's upright face on the plate's outer face", (): void => {
-    for (const model of ["STOP 30 in", "STOP 36 in"] as const)
+    for (const model of ["STOP 30 in", "STOP 36 in"] satisfies AutoMovieArchetypeSignPost.Model[])
       for (const seed of [1, 2, 3])
         assertArchetypeSurface(
           createSignPostArchetype({ model }, seed),
@@ -40,7 +41,7 @@ describe("createSignPostArchetype", (): void => {
     for (const [model, inches] of [
       ["STOP 30 in", 30],
       ["STOP 36 in", 36],
-    ] as const) {
+    ] satisfies [AutoMovieArchetypeSignPost.Model, number][]) {
       const size: number = inches * INCH;
       const sign = createSignPostArchetype({ model }, 1);
       const blank = sign.parts.find((part): boolean => part.id === "sign")!;
@@ -66,7 +67,7 @@ describe("createSignPostArchetype", (): void => {
       for (const [k, angle] of angles.entries())
         assert.ok(close((k === 7 ? angles[0]! + 2 * Math.PI : angles[k + 1]!) - angle, Math.PI / 4), model);
       for (const corner of corners) assert.ok(close(Math.hypot(corner.x - cx, corner.y - cy), radius), model);
-      for (const axis of ["x", "y"] as const)
+      for (const axis of ["x", "y"] satisfies ("x" | "y")[])
         assert.ok(close(Math.max(...corners.map((corner) => corner[axis])) - Math.min(...corners.map((corner) => corner[axis])), size));
 
       const face = sign.affordance("face");

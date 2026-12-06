@@ -9,6 +9,9 @@ import type { ICandidateCommand } from "./ICandidateCommand";
  * Every operation except `rate` accepts `--at` as an ISO 8601 UTC instant and
  * defaults to `now`.
  *
+ * @param args The arguments after the script name.
+ * @param now The current ISO 8601 UTC instant.
+ * @returns The parsed command.
  * @throws For unknown options, missing or repeated values or invalid
  * arguments.
  */

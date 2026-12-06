@@ -7,10 +7,10 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { before, test } from "node:test";
 
-import { humanFixtureBody } from "../../../../../test/src/features/internal/fixtures/humanFixtureBody";
-import { motionActionContext } from "../../../../../test/src/features/internal/motionActionContext";
+import { humanFixtureBody } from "../../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
+import { motionActionContext } from "../../../../../tooling/test-runner/src/support/motions/motionActionContext";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { ORIGIN } from "../reference-frames/ORIGIN";
 import type { IPhaseTimingAxis } from "./IPhaseTimingAxis";
@@ -33,10 +33,13 @@ const WHEEL: IAutoMovieMotionEntityReader = {
   restsThrough: (): boolean => false,
 };
 
-const context: IAutoMovieMotionHumanActionContext = {
-  ...motionActionContext(await humanFixtureBody("m-average"), {}),
-  entity: (): IAutoMovieMotionEntityReader => WHEEL,
-};
+let context: IAutoMovieMotionHumanActionContext;
+before(async (): Promise<void> => {
+  context = {
+    ...motionActionContext(await humanFixtureBody("m-average"), {}),
+    entity: (): IAutoMovieMotionEntityReader => WHEEL,
+  };
+});
 
 /** The phases open at the clock's start, then at `b`. */
 const OPENINGS: readonly string[] = ["start", "b"];
@@ -107,10 +110,15 @@ test("remeasures a cycle span at the opening the earlier phases give it", () => 
 });
 
 test("lays twelve chained cycle spans out with two clock builds", () => {
-  // Twelve phases each close the wheel's next half turn: the first opens at
-  // 0 s and lasts 0.5 s, every later one opens at a half turn, waits for the
-  // next whole turn and closes half a turn after it, 1 s. A rebuilt clock per
-  // remeasuring pass would build up to thirteen clocks.
+  // Twelve phases each close the wheel's next quarter turn after its next
+  // whole turn: one opening on a whole turn lasts 0.25 s, one opening at
+  // share s waits 1 - s for the turn and lasts 1.25 - s. Each opening depends
+  // on every earlier phase, so the provisional openings 0, 0.25, 0.5, ...
+  // settle one prefix at a time: the first lasts 0.25 s and opens the second
+  // at 0.25 s, which waits 0.75 s and lasts 1 s, and so on, 1 s each. Each
+  // remeasuring pass changes the durations until it settles, so a clock
+  // rebuilt per pass builds at least three; laid out without building, the
+  // durations build two: the provisional clock and the final one.
   const names: readonly string[] = Array.from(
     { length: 12 },
     (_: unknown, i: number): string => (i === 0 ? "start" : `p${i}`),
@@ -122,7 +130,7 @@ test("lays twelve chained cycle spans out with two clock builds", () => {
       (opening: string, i: number): IPhaseTimingAxis => ({
         opening,
         axis: `phases[${i}].length`,
-        length: { type: "cycle", entity: "wheel", cycle: "turn", start: 0, end: 0.5 },
+        length: { type: "cycle", entity: "wheel", cycle: "turn", start: 0, end: 0.25 },
       }),
     ),
     (durations: readonly number[]): IAutoMovieMotionClock => {
@@ -142,11 +150,11 @@ test("lays twelve chained cycle spans out with two clock builds", () => {
     }),
   );
   assert.deepEqual(builds, [
-    Array.from({ length: 12 }, (): number => 0.5),
-    Array.from({ length: 12 }, (_: unknown, i: number): number => (i === 0 ? 0.5 : 1)),
+    Array.from({ length: 12 }, (): number => 0.25),
+    Array.from({ length: 12 }, (_: unknown, i: number): number => (i === 0 ? 0.25 : 1)),
   ]);
-  assert.equal(clock.time("p11"), 10.5);
-  assert.equal(clock.end, 11.5);
+  assert.equal(clock.time("p11"), 10.25);
+  assert.equal(clock.end, 11.25);
 });
 
 test("stops remeasuring once the anchors no longer change", () => {

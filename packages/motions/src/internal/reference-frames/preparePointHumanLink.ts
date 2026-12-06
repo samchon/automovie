@@ -15,6 +15,10 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanCollidersCast } from "../collider-distance/prepareHumanCollidersCast";
+import { POINT_LINK_OUTSIDE } from "./POINT_LINK_OUTSIDE";
+import { POINT_LINK_STILL } from "./POINT_LINK_STILL";
+import { pointLinkLongest } from "./pointLinkLongest";
+import { pointLinkTip } from "./pointLinkTip";
 
 /**
  * A point along a link in the link's own frame
@@ -41,14 +45,14 @@ export function preparePointHumanLink(
   face: IAutoMovieMotionFrameTargetSegment["face"],
 ) => IAutoMovieRigidTransform {
   const index: number = AutoMovieEngineBoneIndex[link];
-  const child: IAutoMovieBone | undefined = longest(
+  const child: IAutoMovieBone | undefined = pointLinkLongest(
     body.topology.children[index] ?? [],
   );
   const own: IAutoMovieResolvedBone = {
     bone: link,
-    localRotation: STILL,
+    localRotation: POINT_LINK_STILL,
     worldPosition: { x: 0, y: 0, z: 0 },
-    worldRotation: STILL,
+    worldRotation: POINT_LINK_STILL,
   };
   const only: (IAutoMovieResolvedBone | undefined)[] = [];
   only[index] = own;
@@ -56,14 +60,14 @@ export function preparePointHumanLink(
     prepareHumanCollidersCast(body)(only);
   const end: IAutoMovieVector3 =
     child === undefined
-      ? tip(cast, link, body.bones[index]!.rest.translation)
+      ? pointLinkTip(cast, link, body.bones[index]!.rest.translation)
       : child.rest.translation;
   return (
     share: number,
     face: IAutoMovieMotionFrameTargetSegment["face"],
   ): IAutoMovieRigidTransform => {
     const point: IAutoMovieVector3 = AutoMovieEngineVector3.scale(end, share);
-    if (face === undefined) return { position: point, rotation: STILL };
+    if (face === undefined) return { position: point, rotation: POINT_LINK_STILL };
     const out: IAutoMovieVector3 =
       face === "front"
         ? { x: 0, y: 0, z: 1 }
@@ -75,10 +79,10 @@ export function preparePointHumanLink(
     const hit: IAutoMovieMotionHumanColliders.IHit | undefined = cast(
       AutoMovieEngineVector3.add(
         point,
-        AutoMovieEngineVector3.scale(out, OUTSIDE),
+        AutoMovieEngineVector3.scale(out, POINT_LINK_OUTSIDE),
       ),
       AutoMovieEngineVector3.scale(out, -1),
-      OUTSIDE,
+      POINT_LINK_OUTSIDE,
     );
     if (hit === undefined)
       throw new Error(
@@ -111,62 +115,4 @@ export function preparePointHumanLink(
       },
     };
   };
-}
-
-/**
- * How far outside a link's colliders a ray starts to find their surface or
- * tip, metres: wider than any limb or trunk segment.
- */
-const OUTSIDE: number = 1;
-
-/**
- * The turn that leaves every direction where it is.
- */
-const STILL: IAutoMovieResolvedBone["worldRotation"] = {
-  x: 0,
-  y: 0,
-  z: 0,
-  w: 1,
-};
-
-/**
- * The child a link reaches farthest to at rest, the first of equal ones; none
- * for a terminal link.
- */
-function longest(
-  children: readonly IAutoMovieBone[],
-): IAutoMovieBone | undefined {
-  return children.reduce(
-    (
-      far: IAutoMovieBone | undefined,
-      child: IAutoMovieBone,
-    ): IAutoMovieBone | undefined =>
-      far === undefined ||
-      AutoMovieEngineVector3.length(child.rest.translation) >
-        AutoMovieEngineVector3.length(far.rest.translation)
-        ? child
-        : far,
-    undefined,
-  );
-}
-
-/**
- * A terminal link's tip in its own frame: where a ray along the link's own
- * direction from its parent (its rest offset) meets the far end of its
- * colliders.
- */
-function tip(
-  cast: ReturnType<ReturnType<typeof prepareHumanCollidersCast>>,
-  link: AutoMovieHumanoidBone,
-  rest: IAutoMovieVector3,
-): IAutoMovieVector3 {
-  const along: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(rest);
-  const hit: IAutoMovieMotionHumanColliders.IHit | undefined = cast(
-    AutoMovieEngineVector3.scale(along, OUTSIDE),
-    AutoMovieEngineVector3.scale(along, -1),
-    OUTSIDE,
-  );
-  if (hit === undefined)
-    throw new Error(`The ${link} has no colliders to end at`);
-  return hit.point;
 }

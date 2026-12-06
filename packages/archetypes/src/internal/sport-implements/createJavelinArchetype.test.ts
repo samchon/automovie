@@ -1,14 +1,14 @@
-import { archetypeBandSweep } from "../../../../../test/src/support/archetypes/archetypeBandSweep";
-import { archetypeExtent } from "../../../../../test/src/support/archetypes/archetypeExtent";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { archetypeBandSweep } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeBandSweep";
+import { archetypeExtent } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeExtent";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { createJavelinArchetype } from "./createJavelinArchetype";
 
 /** World Athletics Technical Rules 38.8 and 38.10: length, thickest diameter and centre of gravity from the point, metres; admission mass, kilograms. */
 const RULE = {
   men: { length: [2.6, 2.7], diameter: [0.025, 0.03], balance: [0.9, 1.06], mass: 0.8 },
   women: { length: [2.2, 2.3], diameter: [0.02, 0.025], balance: [0.8, 0.92], mass: 0.6 },
-} as const;
-const KINDS = ["men", "women"] as const;
+} satisfies Record<string, Record<string, number | [number, number]>>;
+const KINDS = ["men", "women"] satisfies ("men" | "women")[];
 
 type Javelin = ReturnType<typeof createJavelinArchetype>;
 

@@ -4,9 +4,9 @@ import {
   type IAutoMovieViolationAppendRangeSink,
 } from "@automovie/interface";
 
-import { AutoMovieEngineMaxTextureEdge } from "../../validation/AutoMovieEngineMaxTextureEdge";
-import { AutoMovieEngineModelValidation } from "../../validation/AutoMovieEngineModelValidation";
-import { AutoMovieEngineValidation } from "../../validation/AutoMovieEngineValidation";
+import { MAX_TEXTURE_EDGE } from "./MAX_TEXTURE_EDGE";
+import { readImageFacts } from "./readImageFacts";
+import { validateUniqueValues } from "./validateUniqueValues";
 import { BASE64 } from "../texture-admission/BASE64";
 import { COLOUR_TYPES } from "../texture-admission/COLOUR_TYPES";
 import { HEADER_CHARACTERS } from "../texture-admission/HEADER_CHARACTERS";
@@ -48,7 +48,7 @@ export function validateModelImages(
       (character: string): number => character.charCodeAt(0),
     );
     const facts: IAutoMovieTextureImageFacts | null =
-      bytes.length < 29 ? null : AutoMovieEngineModelValidation.readAutoMovieImageFacts(bytes);
+      bytes.length < 29 ? null : readImageFacts(bytes);
     if (facts === null || facts.mediaType !== "image/png") {
       collector.push(
         "type",
@@ -85,9 +85,9 @@ export function validateModelImages(
         `${at}.data`,
         facts[edge],
         1,
-        AutoMovieEngineMaxTextureEdge,
+        MAX_TEXTURE_EDGE,
         `image ${edge}`,
       );
   });
-  AutoMovieEngineValidation.validateUniqueValues(ids, "image id", collector);
+  validateUniqueValues(ids, "image id", collector);
 }

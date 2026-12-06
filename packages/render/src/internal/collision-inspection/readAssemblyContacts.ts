@@ -1,10 +1,6 @@
 import { AutoMovieEngineGeometry } from "@automovie/engine";
-import type {
-  IAutoMovieSceneCollision,
-  IAutoMovieSubjectBox,
-} from "@automovie/interface";
+import type { IAutoMovieSceneCollision, IAutoMovieSubjectBox } from "@automovie/interface";
 import * as THREE from "three";
-
 import type { AutoMovieRenderCollisionSource } from "../../scene/AutoMovieRenderCollisionSource";
 import type { AutoMovieRenderInspectionGeometry } from "../../scene/AutoMovieRenderInspectionGeometry";
 import { findCollisionWitness } from "./findCollisionWitness";
@@ -16,6 +12,8 @@ import type { ICollisionSurfaceBudget } from "./ICollisionSurfaceBudget";
 import type { ICollisionTopology } from "./ICollisionTopology";
 import { prepareLazyCollisionSurface } from "./prepareLazyCollisionSurface";
 import { readCollisionWorldBox } from "./readCollisionWorldBox";
+import { TOUCH } from "./TOUCH";
+import { growCollisionBox } from "./growCollisionBox";
 
 /**
  * The pairs of a built rigid assembly's parts that touch in the built pose, by
@@ -32,8 +30,9 @@ import { readCollisionWorldBox } from "./readCollisionWorldBox";
  * searched both ways for a drawn vertex or edge within `TOUCH` of the other's
  * solid or inside it (`findCollisionWitness`). The assembly binding prepares
  * these pairs from the built geometry for later checks between rigid groups.
- * Parameter built: The parts and their built placements.
- * Returns: Each touching pair as `uuid|uuid`, the smaller first.
+ *
+ * @param built The parts and their built placements.
+ * @returns Each touching pair as `uuid|uuid`, the smaller first.
  */
 export function readAssemblyContacts(
   built: AutoMovieRenderCollisionSource.IAssemblyBuilt,
@@ -70,7 +69,7 @@ export function readAssemblyContacts(
       ),
       snapshot: true,
     });
-    boxes.push({ id: part.uuid, box: grown(box) });
+    boxes.push({ id: part.uuid, box: growCollisionBox(box) });
   }
   const solidOf: IFindCollisionWitnessProps["solidOf"] =
     prepareCollisionSolidLookup(parts, surfaces);
@@ -101,25 +100,4 @@ export function readAssemblyContacts(
       }
     }
   return found;
-}
-
-/** Built faces a millimetre apart count as joined. */
-const TOUCH: number = 0.001;
-
-/**
- * A box grown by the touching distance on every side.
- */
-function grown(box: IAutoMovieSubjectBox): IAutoMovieSubjectBox {
-  return {
-    min: {
-      x: box.min.x - TOUCH,
-      y: box.min.y - TOUCH,
-      z: box.min.z - TOUCH,
-    },
-    max: {
-      x: box.max.x + TOUCH,
-      y: box.max.y + TOUCH,
-      z: box.max.z + TOUCH,
-    },
-  };
 }

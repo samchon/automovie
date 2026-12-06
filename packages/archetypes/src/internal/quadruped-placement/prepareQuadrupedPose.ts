@@ -17,8 +17,10 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeSpan } from "../../core/AutoMovieArchetypeSpan";
 import { prepareResolveArchetypeSpanParts } from "../articulated-placement/prepareResolveArchetypeSpanParts";
 import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
-import { AutoMovieArchetypeQuadrupedSkeleton } from "../../animals/AutoMovieArchetypeQuadrupedSkeleton";
 import type { IQuadrupedBarrelBar } from "../quadruped-anatomy/IQuadrupedBarrelBar";
+import { QUADRUPED_SKELETON_INDEX } from "../quadruped-anatomy/QUADRUPED_SKELETON_INDEX";
+import { prepareOfQuadrupedSkeletonArchetype } from "../quadruped-anatomy/prepareOfQuadrupedSkeletonArchetype";
+import { emitApplyQuadrupedCarrierPose } from "./emitApplyQuadrupedCarrierPose";
 import { findQuadrupedBarrel } from "../quadruped-anatomy/findQuadrupedBarrel";
 import { QuadrupedPoseAngles } from "./QuadrupedPoseAngles";
 import type { IQuadrupedPosePlanPrepared } from "./IQuadrupedPosePlanPrepared";
@@ -75,7 +77,7 @@ export function prepareQuadrupedPose<Id extends string, Dimension extends string
         .join("; ")}`,
     );
   const rig: IAutoMovieArticulatedRig<AutoMovieArchetypeQuadrupedBody.Bone> =
-    AutoMovieArchetypeQuadrupedSkeleton.prepareOf(animal)(animal);
+    prepareOfQuadrupedSkeletonArchetype(animal)(animal);
   const reader: IAutoMovieArticulatedRigReader<AutoMovieArchetypeQuadrupedBody.Bone> =
     AutoMovieEngineKinematics.prepareArticulatedRig(rig);
   const whole: IAutoMovieArticulatedRigReader.IDemand = reader.demand();
@@ -91,7 +93,7 @@ export function prepareQuadrupedPose<Id extends string, Dimension extends string
   // Neutral emission admits all carrier bindings and makes a private
   // source geometry/frame snapshot before any caller-owned data can change.
   const source: AutoMovieArchetype<Id, Dimension> =
-    AutoMovieArchetypeQuadrupedSkeleton.apply(
+    emitApplyQuadrupedCarrierPose(
       animal,
       neutral,
       neutral,
@@ -145,7 +147,7 @@ export function prepareQuadrupedPose<Id extends string, Dimension extends string
       bone,
     );
     if (barrel !== undefined) {
-      lengths[AutoMovieArchetypeQuadrupedSkeleton.INDEX[bone]] = barrel.length;
+      lengths[QUADRUPED_SKELETON_INDEX[bone]] = barrel.length;
       continue;
     }
     const part: IAutoMovieModelPart | undefined = source.parts.find(
@@ -159,7 +161,7 @@ export function prepareQuadrupedPose<Id extends string, Dimension extends string
       throw new RangeError(
         `Quadruped ${bone} is not actual rigid bar geometry`,
       );
-    lengths[AutoMovieArchetypeQuadrupedSkeleton.INDEX[bone]] = part.geometry.shape.height;
+    lengths[QUADRUPED_SKELETON_INDEX[bone]] = part.geometry.shape.height;
   }
   const sourceScale: number = Math.max(
     1,
@@ -176,10 +178,10 @@ export function prepareQuadrupedPose<Id extends string, Dimension extends string
       const gap: number = AutoMovieEngineVector3.length(
         AutoMovieEngineVector3.subtract(
           endpointPrepareQuadrupedPose(
-            neutral[AutoMovieArchetypeQuadrupedSkeleton.INDEX[bone]]!,
-            lengths[AutoMovieArchetypeQuadrupedSkeleton.INDEX[bone]]!,
+            neutral[QUADRUPED_SKELETON_INDEX[bone]]!,
+            lengths[QUADRUPED_SKELETON_INDEX[bone]]!,
           ),
-          neutral[AutoMovieArchetypeQuadrupedSkeleton.INDEX[chain[index + 1]!]]!.translation,
+          neutral[QUADRUPED_SKELETON_INDEX[chain[index + 1]!]]!.translation,
         ),
       );
       if (gap > 256 * Number.EPSILON * sourceScale)
@@ -306,7 +308,7 @@ export function prepareQuadrupedPose<Id extends string, Dimension extends string
         AutoMovieArchetypeQuadrupedBody.BONES[limb];
       for (let index: number = 0; index < chain.length; index++) {
         const bone: AutoMovieArchetypeQuadrupedBody.Bone = chain[index]!;
-        const frame: IAutoMovieTransform = state.frames[AutoMovieArchetypeQuadrupedSkeleton.INDEX[bone]]!;
+        const frame: IAutoMovieTransform = state.frames[QUADRUPED_SKELETON_INDEX[bone]]!;
         const originError: number = AutoMovieEngineVector3.length(
           AutoMovieEngineVector3.subtract(frame.translation, points[index]!),
         );
@@ -314,7 +316,7 @@ export function prepareQuadrupedPose<Id extends string, Dimension extends string
           AutoMovieEngineVector3.subtract(
             endpointPrepareQuadrupedPose(
               frame,
-              lengths[AutoMovieArchetypeQuadrupedSkeleton.INDEX[bone]]!,
+              lengths[QUADRUPED_SKELETON_INDEX[bone]]!,
             ),
             points[index + 1]!,
           ),
@@ -328,7 +330,7 @@ export function prepareQuadrupedPose<Id extends string, Dimension extends string
     return {
       ...state,
       emit: (): AutoMovieArchetype<Id, Dimension> =>
-        AutoMovieArchetypeQuadrupedSkeleton.apply(
+        emitApplyQuadrupedCarrierPose(
           source,
           neutral,
           state.frames,

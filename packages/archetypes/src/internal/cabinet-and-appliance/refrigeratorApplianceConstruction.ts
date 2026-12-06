@@ -20,8 +20,9 @@ import { APPLIANCE_CONSTRUCTION_FRIDGE_SWING } from "./APPLIANCE_CONSTRUCTION_FR
  * `fridgeHandle` is the fridge door's free edge at the drawn pull height,
  * `freezerHandle` the freezer door's free edge at its top; each rides its
  * door.
- * Parameter builder: The builder to fill.
- * Parameter d: The drawn dimensions.
+ *
+ * @param builder The builder to fill.
+ * @param d The drawn dimensions.
  */
 export function refrigeratorApplianceConstruction(builder: ApplianceConstructionBuilder, d: ApplianceConstructionDrawn): void {
   const height: number = d.height!;

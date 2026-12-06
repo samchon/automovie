@@ -1,10 +1,9 @@
 import { AutoMovieEngineGravity } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
-
-import {
-  AutoMovieMotionHumanRefusal,
-} from "../../law/AutoMovieMotionHumanRefusal";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IJumpFlightFlight } from "./IJumpFlightFlight";
+import { JUMP_APEX_BASE } from "./JUMP_APEX_BASE";
+import { JUMP_APEX_PER_LENGTH } from "./JUMP_APEX_PER_LENGTH";
 
 /**
  * Solve the flight between the centre's take-off and touchdown places.
@@ -22,12 +21,12 @@ export function prepareJumpFlightSolve(
   l: number,
   rise: number,
 ): (comL: IAutoMovieVector3) => IJumpFlightFlight {
-  const base: number = APEX_BASE * l;
+  const base: number = JUMP_APEX_BASE * l;
   return (comL: IAutoMovieVector3): IJumpFlightFlight => {
     const length: number = Math.hypot(comL.x - comT.x, comL.z - comT.z);
     // A flight that lands higher must rise past the landing height first: the default apex clears it by the floor jump's own, and a given apex that does not reach it is refused.
     const climb: number = Math.max(0, comL.y - comT.y);
-    const apex: number = asked ?? base + APEX_PER_LENGTH * length + climb;
+    const apex: number = asked ?? base + JUMP_APEX_PER_LENGTH * length + climb;
     AutoMovieMotionHumanRefusal.Bound.above("apex", apex, 0, "m");
     if (apex <= climb)
       throw new AutoMovieMotionHumanRefusal({
@@ -72,15 +71,3 @@ export function prepareJumpFlightSolve(
     };
   };
 }
-
-/**
- * The default apex's part independent of the jump's length, hip heights
- * (provisional).
- */
-const APEX_BASE: number = 0.06;
-
-/**
- * The default apex's rise per metre of the jump's horizontal length, metres per
- * metre (provisional).
- */
-const APEX_PER_LENGTH: number = 0.1;

@@ -1,3 +1,5 @@
+import type { IPACEItem } from "./human-operate-pace/IPACEItem";
+
 /**
  * The pace of each mechanism's movement (provisional): a button's press in
  * 0.25 s, a knob at 180 degrees a second, a slider at 0.4 m/s, a door's
@@ -8,11 +10,4 @@ export const HUMAN_OPERATE_PACE: Readonly<IPACEItem> = {
   turn: 180,
   slide: 0.4,
   swing: 0.6,
-};
-
-type IPACEItem = {
-  press: number;
-  turn: number;
-  slide: number;
-  swing: number;
 };

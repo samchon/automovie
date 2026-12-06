@@ -18,6 +18,7 @@ import { HUMAN_ARM_TRAJECTORY_STEP } from "../arm-trajectory/HUMAN_ARM_TRAJECTOR
 import { TRAJECTORY_SWIVEL_STRIDES_ACCEPT } from "../limb-swivel/TRAJECTORY_SWIVEL_STRIDES_ACCEPT";
 import { trajectorySwivelStridesAfter } from "../limb-swivel/trajectorySwivelStridesAfter";
 import type { IHumanLegSeeds } from "./IHumanLegSeeds";
+import type { IHumanPostureGrid } from "./IHumanPostureGrid";
 import type { IHumanPlan } from "./IHumanPlan";
 
 /**
@@ -45,23 +46,19 @@ import type { IHumanPlan } from "./IHumanPlan";
  *
  * The knots are not shown: each leg's displayed fit is continued from its seed
  * within one swivel step, or takes the closed-form root nearest it where the
- * goal turns the foot.
+ * goal turns the foot. The grid's postures come prepared (`humanLegSeedTimes`,
+ * `IHumanPostureGrid`), read once by the caller that shares them.
  */
 export function prepareHumanLegSeeds(
   body: IAutoMovieMotionHumanBody,
-  plan: Pick<IHumanPlan, "end" | "events" | "contacts" | "posture">,
+  plan: Pick<IHumanPlan, "end" | "events" | "contacts">,
+  grid: IHumanPostureGrid,
 ): (t: number) => IHumanLegSeeds {
   const step: number = HUMAN_ARM_TRAJECTORY_STEP;
   const fitted: ReturnType<typeof prepareFitted> = prepareFitted(body);
   const { end }: typeof plan = plan;
-  const count: number = Math.floor(end / step + 1e-9) + 1;
-  const times: readonly number[] = Array.from(
-    { length: count },
-    (_: unknown, k: number): number => Math.min(end, k * step),
-  );
-  const postures: readonly IAutoMovieMotionHumanPosture[] = times.map(
-    (time: number): IAutoMovieMotionHumanPosture => plan.posture(time),
-  );
+  const { times, postures }: IHumanPostureGrid = grid;
+  const count: number = times.length;
   const stops: readonly number[] = boundaries(plan, step, count);
   const knots: IKnot[] = [
     { frame: 0, time: 0, seeds: fitted(postures[0]!, {}, 1) },

@@ -1,7 +1,7 @@
 import type { IAutoMovieCrowdAgent, IAutoMovieVector3 } from "@automovie/interface";
 
-import { archetypeTrajectoryPlan } from "../../../../../test/src/support/archetypes/archetypeTrajectoryPlan";
-import { assert, test } from "../../../../../test/src/support/unit";
+import { archetypeTrajectoryPlan } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeTrajectoryPlan";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import type { AutoMovieArchetypePassage } from "../../core/AutoMovieArchetypePassage";
 import { obstaclePassageArchetype } from "./obstaclePassageArchetype";
 
@@ -49,7 +49,7 @@ test("reads the obstacle's world placement in any time order", (): void => {
   for (const [seconds, x] of [
     [3, 1],
     [1, -1],
-  ] as const) {
+  ] satisfies [number, number][]) {
     const at = obstacle.motion!(seconds);
     assert.ok(Math.abs(at.yaw - 90) <= 90 * ROUNDING, `yaw ${at.yaw}`);
     assert.ok(distance(at.position, { x, y: 0, z: 0 }) <= ROUNDING);

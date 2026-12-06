@@ -13,6 +13,8 @@ import type {
 
 import { HUMAN_ARM_CLEARANCE_DIGITS } from "../arm-clearance/HUMAN_ARM_CLEARANCE_DIGITS";
 import { prepareHumanColliderPlacementPlace } from "../collider-placement/prepareHumanColliderPlacementPlace";
+import type { IMaterialPair } from "./wardrobe-foot-material/IMaterialPair";
+import type { IWardrobeFootMaterialWitness } from "./IWardrobeFootMaterialWitness";
 
 /** Bind the garment and chair solids to the body's displayed material parts. */
 export function wardrobeFootMaterial(
@@ -106,19 +108,4 @@ export function wardrobeFootMaterial(
           read: AutoMovieEnginePhysics.preparePhysicalShapePairDistance(first, second),
         });
   }
-}
-
-/** The physical shapes whose signed separation exceeds the film tolerance. */
-export interface IWardrobeFootMaterialWitness {
-  parts: string;
-  gap: number;
-  excess: number;
-}
-
-interface IMaterialPair {
-  a: number;
-  b: number;
-  tolerance: number;
-  parts: string;
-  read: ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapePairDistance>;
 }

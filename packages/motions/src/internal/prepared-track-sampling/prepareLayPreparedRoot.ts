@@ -17,6 +17,7 @@ import { prepareCarryPreparedFrame } from "./prepareCarryPreparedFrame";
 import { prepareReadPreparedRotation } from "./prepareReadPreparedRotation";
 import { prepareReadPreparedVector } from "./prepareReadPreparedVector";
 import { prepareReadPreparedWeight } from "./prepareReadPreparedWeight";
+import type { Heading } from "./prepare-lay-prepared-root/Heading";
 
 /**
  * Place the posture's root, or move and turn it about its own place.
@@ -95,5 +96,3 @@ export function prepareLayPreparedRoot(
     };
   };
 }
-
-type Heading = Pick<IAutoMovieMotionHumanPosture, "yaw" | "pitch" | "roll">;

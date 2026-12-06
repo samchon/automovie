@@ -1,15 +1,9 @@
-import type {
-  IAutoMovieFootfallPattern,
-  IAutoMoviePhysicalProfile,
-  IAutoMoviePhysicalSegment,
-  IAutoMoviePhysicalShape,
-  IAutoMovieRigidTransform,
-} from "@automovie/interface";
-
+import type { IAutoMovieFootfallPattern, IAutoMoviePhysicalProfile, IAutoMoviePhysicalSegment, IAutoMoviePhysicalShape, IAutoMovieRigidTransform } from "@automovie/interface";
 import type { AutoMovieEnginePhysicalBalanceTypes } from "../../physics/AutoMovieEnginePhysicalBalanceTypes";
-import { AutoMovieEnginePhysicalStanceBalance } from "../../physics/AutoMovieEnginePhysicalStanceBalance";
 import { preparePhysicalShapeBoundsLowest } from "../physical-bounds/preparePhysicalShapeBoundsLowest";
 import { collectPhysicalSupportColliders } from "./collectPhysicalSupportColliders";
+import { PHYSICAL_STANCE_BALANCE_LIFT } from "../physical-stance/PHYSICAL_STANCE_BALANCE_LIFT";
+import type { IPhysicalSegmentLowest } from "./IPhysicalSegmentLowest";
 
 /**
  * Prepare whether a limb is grounded.
@@ -25,7 +19,7 @@ export function preparePhysicalSupportGrounded(
   floor: number,
 ): (poses: AutoMovieEnginePhysicalBalanceTypes.PoseLookup) => boolean {
   const carriers: readonly string[] = limb.contacts ?? [limb.bone];
-  const limit: number = floor + AutoMovieEnginePhysicalStanceBalance.LIFT;
+  const limit: number = floor + PHYSICAL_STANCE_BALANCE_LIFT;
   const lowest: IPhysicalSegmentLowest[] = profile.segments
     .filter((segment: IAutoMoviePhysicalSegment): boolean =>
       carriers.includes(segment.bone),
@@ -54,10 +48,4 @@ export function preparePhysicalSupportGrounded(
         )
       );
     });
-}
-
-/** One contact carrier with its colliders' lowest heights. */
-interface IPhysicalSegmentLowest {
-  bone: string;
-  shapes: ((pose: IAutoMovieRigidTransform) => number)[];
 }

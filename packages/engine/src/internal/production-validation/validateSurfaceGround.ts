@@ -4,7 +4,7 @@ import {
   type IAutoMovieViolationCollector,
 } from "@automovie/interface";
 
-import { AutoMovieEngineProductionValidation } from "../../validation/AutoMovieEngineProductionValidation";
+import { validateSurfaceHeightRule } from "./validateSurfaceHeightRule";
 import { MIN_RAMP_AXIS } from "./MIN_RAMP_AXIS";
 
 /**
@@ -41,7 +41,7 @@ export function validateSurfaceGround(
         "a surface states its ground once: carry either a height rule or the anchor/rampTo pair, not both",
         surface.height,
       );
-    AutoMovieEngineProductionValidation.validateSurfaceHeightRule(
+    validateSurfaceHeightRule(
       surface.height,
       `${path}.height`,
       collector,

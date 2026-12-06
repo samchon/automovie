@@ -7,8 +7,8 @@ import type {
 } from "@automovie/interface";
 
 import { humanFixtureBody } from "../../../../../../test/src/features/internal/fixtures/humanFixtureBody";
-import { humanFixture } from "../../../../../../test/src/support/human/fixtures/humanFixture";
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
+import { humanFixture } from "../../../../../../tooling/test-runner/src/support/human/fixtures/humanFixture";
+import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
 
 import { linked } from "./linked";
 import { rest } from "./rest";
@@ -16,12 +16,16 @@ import { rest } from "./rest";
 describe("linked", async () => {
   const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
   const { profile }: { profile: IAutoMoviePhysicalProfile } = await humanFixture("m-average");
-  const root: IAutoMovieBone = body.bones.find(({ parent }) => parent === null)!;
+  // The body indexes its bones by name, so a bone the rig lacks leaves a hole.
+  const bones: readonly IAutoMovieBone[] = body.bones.filter(
+    (bone: IAutoMovieBone | undefined): bone is IAutoMovieBone => bone !== undefined,
+  );
+  const root: IAutoMovieBone = bones.find(({ parent }) => parent === null)!;
   const links = linked(body, profile, root, undefined);
 
   test("visits every bone once, each after the bone above it", () => {
-    assert.equal(links.length, body.bones.length);
-    assert.equal(new Set(links.map(({ index }) => index)).size, body.bones.length);
+    assert.equal(links.length, bones.length);
+    assert.equal(new Set(links.map(({ index }) => index)).size, bones.length);
     const seen: Set<number> = new Set();
     for (const { bone, index, above } of links) {
       assert.equal(index, AutoMovieEngineBoneIndex[bone.bone]);

@@ -8,6 +8,7 @@ import type {
 import { validateRange } from "../validation-diagnostics/validateRange";
 import { validateUniqueBy } from "../validation-diagnostics/validateUniqueBy";
 import { pushViolation } from "../validation-shared/pushViolation";
+import { clipChannelKey } from "./clipChannelKey";
 import { clipTrackShapeFaults } from "./clipTrackShapeFaults";
 import { validateHonorableChannel } from "./validateHonorableChannel";
 
@@ -36,7 +37,7 @@ export function validateClipArtifact(
         track: IAutoMovieTrack,
         index: number,
       ): { id: string; path: string } => ({
-        id: `${track.channel.kind}:${JSON.stringify(track.channel)}`,
+        id: clipChannelKey(track.channel),
         path: `${path}.tracks[${index}].channel`,
       }),
     ),

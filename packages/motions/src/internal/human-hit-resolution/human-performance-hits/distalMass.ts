@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanBody } from "@automovie/interface";
 
-import type { IDistal as IHumanPerformanceHitsDistal } from "./IDistal";
+import type { IDistal } from "./IDistal";
 
 /**
  * The profile's mass of a distal segment, its first record of the bone; none
@@ -8,7 +8,7 @@ import type { IDistal as IHumanPerformanceHitsDistal } from "./IDistal";
  */
 export function distalMass(
   body: IAutoMovieMotionHumanBody,
-  bone: IHumanPerformanceHitsDistal,
+  bone: IDistal,
 ): number | undefined {
   return body.profile.segments.find(
     (

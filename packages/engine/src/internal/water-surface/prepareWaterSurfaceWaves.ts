@@ -72,16 +72,16 @@ export function prepareWaterSurfaceWaves(
     if (displaced.length === 0) return offset;
     let state: IWaterSurfaceHorizontal = horizontal(offset, phases);
     let residual: number = Math.hypot(state.x, state.z);
-    search: while (residual !== Infinity) {
+    search: while (Number.isFinite(residual)) {
       if (residual <= tolerance) return offset;
       const determinant: number = state.xx * state.zz - state.xz * state.xz;
-      if (determinant <= 0) break;
+      if (!(determinant > 0)) break;
       const stepX: number =
         (state.zz * state.x - state.xz * state.z) / determinant;
       const stepZ: number =
         (state.xx * state.z - state.xz * state.x) / determinant;
       // A near-singular Jacobian overflows the Newton step.
-      if (Math.abs(stepX) === Infinity || Math.abs(stepZ) === Infinity) break;
+      if (!Number.isFinite(stepX) || !Number.isFinite(stepZ)) break;
       for (let scale: number = 1; scale > 0; scale /= 2) {
         const next: IWaterSurfacePlanPoint = {
           x: offset.x - scale * stepX,
@@ -144,7 +144,7 @@ export function prepareWaterSurfaceWaves(
     const nz: number = xz * scaledHx - xx * scaledHz;
     const norm: number = Math.hypot(nx, ny, nz);
     const up: number = ny / norm;
-    if (up <= 0)
+    if (!(up > 0))
       throw new RangeError(
         "The upward water surface normal is unrepresentable.",
       );
@@ -168,7 +168,7 @@ export function prepareWaterSurfaceWaves(
         point.z -= wave.shiftZ * sine;
       }
       // Summed horizontal shifts can overflow far from the origin.
-      if (Math.abs(point.x) === Infinity || Math.abs(point.z) === Infinity)
+      if (!Number.isFinite(point.x) || !Number.isFinite(point.z))
         throw new RangeError("The water particle position is unrepresentable.");
       return point;
     },

@@ -9,6 +9,7 @@ import { Quaternion, Vector3 } from "three";
 import { buildHumanPolygon } from "./buildHumanPolygon";
 import type { IBuildPolygonShotActorInput } from "./IBuildPolygonShotActorInput";
 import type { IBuildPolygonShotActorResult } from "./IBuildPolygonShotActorResult";
+import type { IPolygonShotParentFrame } from "./IPolygonShotParentFrame";
 
 /**
  * Build a polygon actor and its source-frame sampler for a compiled shot. A
@@ -90,10 +91,4 @@ export function buildPolygonShotActor(
       drawing.drawAt!(seconds, { position, rotation });
     },
   };
-}
-
-interface IPolygonShotParentFrame {
-  position: Vector3;
-  rotation: Quaternion;
-  scale: Vector3;
 }

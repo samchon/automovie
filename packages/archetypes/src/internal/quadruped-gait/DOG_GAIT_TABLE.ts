@@ -1,4 +1,5 @@
-import { AutoMovieArchetypeEquineGait } from "../../animals/AutoMovieArchetypeEquineGait";
+import { EQUINE_GAIT_FOLLOW } from "../equine-animation-data/EQUINE_GAIT_FOLLOW";
+import { EQUINE_GAIT_TABLE } from "../equine-animation-data/EQUINE_GAIT_TABLE";
 import { AutoMovieArchetypeQuadrupedGait } from "../../animals/AutoMovieArchetypeQuadrupedGait";
 import { DOG_BODY_MEASURES } from "../quadruped-anatomy/DOG_BODY_MEASURES";
 
@@ -51,7 +52,7 @@ export const DOG_GAIT_TABLE: AutoMovieArchetypeQuadrupedGait.ITable = {
   order: ["walk", "trot", "gallop"],
   gaits: {
     walk: {
-      ...AutoMovieArchetypeEquineGait.TABLE.gaits.walk!,
+      ...EQUINE_GAIT_TABLE.gaits.walk!,
       nod: { range: 0, timing: "support" },
       phases: {
         leftFore: 0,
@@ -77,7 +78,7 @@ export const DOG_GAIT_TABLE: AutoMovieArchetypeQuadrupedGait.ITable = {
       ],
     },
     trot: {
-      ...AutoMovieArchetypeEquineGait.TABLE.gaits.trot!,
+      ...EQUINE_GAIT_TABLE.gaits.trot!,
       change: { type: "speed", speed: 2.69 },
       nod: { range: 0, timing: "bob" },
       phases: { leftFore: 0, rightFore: 0.5, leftHind: 0.5, rightHind: 0 },
@@ -92,7 +93,7 @@ export const DOG_GAIT_TABLE: AutoMovieArchetypeQuadrupedGait.ITable = {
       ],
     },
     gallop: {
-      ...AutoMovieArchetypeEquineGait.TABLE.gaits.gallop!,
+      ...EQUINE_GAIT_TABLE.gaits.gallop!,
       change: { type: "speed", speed: 4.34 },
       nod: { range: 0, timing: "lead" },
       phases: { leftFore: 0, rightFore: 0.8, leftHind: 0.6, rightHind: 0.3 },
@@ -112,5 +113,5 @@ export const DOG_GAIT_TABLE: AutoMovieArchetypeQuadrupedGait.ITable = {
   reference: DOG_BODY_MEASURES.pet.withers / 100,
   scaling: "absolute",
   hysteresis: 0,
-  follow: AutoMovieArchetypeEquineGait.FOLLOW,
+  follow: EQUINE_GAIT_FOLLOW,
 };

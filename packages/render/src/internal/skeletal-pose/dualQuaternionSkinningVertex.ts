@@ -1,3 +1,9 @@
+import { DQ_SKINNING_BASE_GLSL } from "./DQ_SKINNING_BASE_GLSL";
+import { DQ_SKINNING_NORMAL_GLSL } from "./DQ_SKINNING_NORMAL_GLSL";
+import { DQ_SKINNING_PARS_GLSL } from "./DQ_SKINNING_PARS_GLSL";
+import { DQ_SKINNING_POSITION_GLSL } from "./DQ_SKINNING_POSITION_GLSL";
+import { DQ_SKINNING_REQUIRED_CHUNKS } from "./DQ_SKINNING_REQUIRED_CHUNKS";
+
 /**
  * Replace a vertex shader's linear blend skinning with dual quaternion
  * skinning, the formula `skinMesh` evaluates in the engine.
@@ -20,7 +26,7 @@
  * position chunk is refused rather than left on linear skinning.
  */
 export function dualQuaternionSkinningVertex(vertexShader: string): string {
-  for (const marker of REQUIRED)
+  for (const marker of DQ_SKINNING_REQUIRED_CHUNKS)
     if (!vertexShader.includes(marker))
       throw new Error(
         `Dual quaternion skinning needs the ${marker} chunk in the vertex shader.`,
@@ -28,109 +34,12 @@ export function dualQuaternionSkinningVertex(vertexShader: string): string {
   return vertexShader
     .replace(
       "#include <skinning_pars_vertex>",
-      `#include <skinning_pars_vertex>\n${PARS}`,
+      `#include <skinning_pars_vertex>\n${DQ_SKINNING_PARS_GLSL}`,
     )
     .replace(
       "#include <skinbase_vertex>",
-      `#include <skinbase_vertex>\n${BASE}`,
+      `#include <skinbase_vertex>\n${DQ_SKINNING_BASE_GLSL}`,
     )
-    .replace("#include <skinnormal_vertex>", NORMAL)
-    .replace("#include <skinning_vertex>", POSITION);
+    .replace("#include <skinnormal_vertex>", DQ_SKINNING_NORMAL_GLSL)
+    .replace("#include <skinning_vertex>", DQ_SKINNING_POSITION_GLSL);
 }
-
-const REQUIRED: readonly string[] = [
-  "#include <skinning_pars_vertex>",
-  "#include <skinbase_vertex>",
-  "#include <skinning_vertex>",
-];
-
-const PARS: string = /* glsl */ `
-#ifdef USE_SKINNING
-
-	vec4 automovieRotationQuaternion( const in mat3 m ) {
-		float trace = m[ 0 ][ 0 ] + m[ 1 ][ 1 ] + m[ 2 ][ 2 ];
-		if ( trace > 0.0 ) {
-			float s = 0.5 / sqrt( trace + 1.0 );
-			return vec4( ( m[ 1 ][ 2 ] - m[ 2 ][ 1 ] ) * s, ( m[ 2 ][ 0 ] - m[ 0 ][ 2 ] ) * s, ( m[ 0 ][ 1 ] - m[ 1 ][ 0 ] ) * s, 0.25 / s );
-		}
-		if ( m[ 0 ][ 0 ] > m[ 1 ][ 1 ] && m[ 0 ][ 0 ] > m[ 2 ][ 2 ] ) {
-			float s = 2.0 * sqrt( 1.0 + m[ 0 ][ 0 ] - m[ 1 ][ 1 ] - m[ 2 ][ 2 ] );
-			return vec4( 0.25 * s, ( m[ 1 ][ 0 ] + m[ 0 ][ 1 ] ) / s, ( m[ 2 ][ 0 ] + m[ 0 ][ 2 ] ) / s, ( m[ 1 ][ 2 ] - m[ 2 ][ 1 ] ) / s );
-		}
-		if ( m[ 1 ][ 1 ] > m[ 2 ][ 2 ] ) {
-			float s = 2.0 * sqrt( 1.0 + m[ 1 ][ 1 ] - m[ 0 ][ 0 ] - m[ 2 ][ 2 ] );
-			return vec4( ( m[ 1 ][ 0 ] + m[ 0 ][ 1 ] ) / s, 0.25 * s, ( m[ 2 ][ 1 ] + m[ 1 ][ 2 ] ) / s, ( m[ 2 ][ 0 ] - m[ 0 ][ 2 ] ) / s );
-		}
-		float s = 2.0 * sqrt( 1.0 + m[ 2 ][ 2 ] - m[ 0 ][ 0 ] - m[ 1 ][ 1 ] );
-		return vec4( ( m[ 2 ][ 0 ] + m[ 0 ][ 2 ] ) / s, ( m[ 2 ][ 1 ] + m[ 1 ][ 2 ] ) / s, 0.25 * s, ( m[ 0 ][ 1 ] - m[ 1 ][ 0 ] ) / s );
-	}
-
-	vec4 automovieQuaternionProduct( const in vec4 a, const in vec4 b ) {
-		return vec4( a.w * b.xyz + b.w * a.xyz + cross( a.xyz, b.xyz ), a.w * b.w - dot( a.xyz, b.xyz ) );
-	}
-
-	void automovieJointDualQuaternion( const in mat4 bone, out vec4 rotation, out vec4 dual ) {
-		mat4 joint = bindMatrixInverse * bone * bindMatrix;
-		rotation = automovieRotationQuaternion( mat3( joint ) );
-		dual = 0.5 * automovieQuaternionProduct( vec4( joint[ 3 ].xyz, 0.0 ), rotation );
-	}
-
-	void automovieBlendDualQuaternion( const in mat4 bx, const in mat4 by, const in mat4 bz, const in mat4 bw, const in vec4 weights, out vec4 blendRotation, out vec4 blendDual ) {
-		vec4 rx; vec4 dx; automovieJointDualQuaternion( bx, rx, dx );
-		vec4 ry; vec4 dy; automovieJointDualQuaternion( by, ry, dy );
-		vec4 rz; vec4 dz; automovieJointDualQuaternion( bz, rz, dz );
-		vec4 rw; vec4 dw; automovieJointDualQuaternion( bw, rw, dw );
-		vec4 pivot = rx;
-		float best = weights.x;
-		if ( weights.y > best ) { best = weights.y; pivot = ry; }
-		if ( weights.z > best ) { best = weights.z; pivot = rz; }
-		if ( weights.w > best ) { best = weights.w; pivot = rw; }
-		float wx = dot( rx, pivot ) < 0.0 ? - weights.x : weights.x;
-		float wy = dot( ry, pivot ) < 0.0 ? - weights.y : weights.y;
-		float wz = dot( rz, pivot ) < 0.0 ? - weights.z : weights.z;
-		float ww = dot( rw, pivot ) < 0.0 ? - weights.w : weights.w;
-		blendRotation = wx * rx + wy * ry + wz * rz + ww * rw;
-		blendDual = wx * dx + wy * dy + wz * dz + ww * dw;
-		float norm = length( blendRotation );
-		blendRotation /= norm;
-		blendDual /= norm;
-	}
-
-	vec3 automovieRotate( const in vec4 q, const in vec3 v ) {
-		return v + 2.0 * cross( q.xyz, cross( q.xyz, v ) + q.w * v );
-	}
-
-#endif
-`;
-
-const BASE: string = /* glsl */ `
-#ifdef USE_SKINNING
-
-	vec4 automovieSkinRotation;
-	vec4 automovieSkinDual;
-	automovieBlendDualQuaternion( boneMatX, boneMatY, boneMatZ, boneMatW, skinWeight, automovieSkinRotation, automovieSkinDual );
-
-#endif
-`;
-
-const NORMAL: string = /* glsl */ `
-#ifdef USE_SKINNING
-
-	objectNormal = automovieRotate( automovieSkinRotation, objectNormal );
-
-	#ifdef USE_TANGENT
-
-		objectTangent = automovieRotate( automovieSkinRotation, objectTangent );
-
-	#endif
-
-#endif
-`;
-
-const POSITION: string = /* glsl */ `
-#ifdef USE_SKINNING
-
-	transformed = automovieRotate( automovieSkinRotation, transformed ) + 2.0 * ( automovieSkinRotation.w * automovieSkinDual.xyz - automovieSkinDual.w * automovieSkinRotation.xyz + cross( automovieSkinRotation.xyz, automovieSkinDual.xyz ) );
-
-#endif
-`;

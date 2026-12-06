@@ -1,6 +1,6 @@
 import type { IAutoMoviePhysicalRecoveryState } from "@automovie/interface";
-
-import { AutoMovieEnginePhysicalStanceBalance } from "./AutoMovieEnginePhysicalStanceBalance";
+import { preparePhysicalStanceSeatAdvance } from "../internal/physical-stance/preparePhysicalStanceSeatAdvance";
+import { preparePhysicalStanceSeatLowPass } from "../internal/physical-stance/preparePhysicalStanceSeatLowPass";
 
 /** A stance foot's seat and load filter. */
 export namespace AutoMovieEnginePhysicalStanceSeat {
@@ -26,53 +26,17 @@ export namespace AutoMovieEnginePhysicalStanceSeat {
    * @returns From the seat, height spread, measured force, grounding, floor
    *   constraint and local time, the next seat and whether the foot touched
    *   again after leaving the holds, latching its anchor.
+   * @returns From the seat, the sole's present height spread, metres, the
+   *   floor's measured normal force on the foot this substep, newtons, whether
+   *   the foot is grounded, whether a floor constraint touches it this substep
+   *   and the present local time, the seat after the substep and whether the
+   *   foot touched again this substep after it had left the holds, so its
+   *   anchor is latched where it stands.
    */
   export function prepareAdvance(
     prepared: IPrepareInput,
   ): (input: AutoMovieEnginePhysicalStanceSeat.IInput) => IResult {
-    const lowPass: (previous: number, measured: number) => number =
-      prepareLowPass(prepared.dt);
-    const toward: (share: number, target: number) => number = prepareToward(
-      prepared.dt / AutoMovieEnginePhysicalStanceBalance.FADE,
-    );
-    const released: number =
-      AutoMovieEnginePhysicalStanceBalance.RELEASE * prepared.weight;
-    return (input: AutoMovieEnginePhysicalStanceSeat.IInput): IResult => {
-      const { seat, t } = input;
-
-      // The sole's own relief is latched when its stance begins, so a curved
-      // sole is not read as lifted; an edge lifting raises the spread past it.
-      const lift: number = Math.max(
-        0,
-        input.spread - (seat.relief ?? input.spread),
-      );
-      const opposite: boolean = seat.seated
-        ? lift > AutoMovieEnginePhysicalStanceBalance.LIFT
-        : lift < AutoMovieEnginePhysicalStanceBalance.RESEAT;
-      const turned: boolean =
-        opposite && t - seat.start >= AutoMovieEnginePhysicalStanceBalance.DWELL;
-      const seated: boolean = turned ? !seat.seated : seat.seated;
-      const since: number = !opposite || turned ? t : seat.start;
-      const load: number = lowPass(seat.load ?? 0, input.load);
-      const bearing: number = input.grounded ? toward(seat.bearing ?? 1, 1) : 0;
-      const flat: number = toward(
-        seat.flat ?? 1,
-        input.grounded && seated ? 1 : 0,
-      );
-      const left: boolean = !input.touching && load < released;
-      return {
-        seat: {
-          ...seat,
-          seated,
-          start: since,
-          load,
-          bearing,
-          flat,
-          entry: left ? 0 : toward(seat.entry ?? 1, 1),
-        },
-        entered: seat.entry === 0 && !left,
-      };
-    };
+    return preparePhysicalStanceSeatAdvance(prepared);
   }
 
   /** What every substep of a body's seating shares. */
@@ -129,23 +93,12 @@ export namespace AutoMovieEnginePhysicalStanceSeat {
    * @param dt The substep, seconds.
    * @returns From the filtered load so far and this substep's load, newtons,
    *   the filtered load.
+   * @returns From the filtered load so far and this substep's load, newtons, the
+   *   filtered load, newtons.
    */
   export function prepareLowPass(
     dt: number,
   ): (previous: number, measured: number) => number {
-    const weight: number = Math.min(
-      1,
-      dt / AutoMovieEnginePhysicalStanceBalance.LOAD_SECONDS,
-    );
-    return (previous: number, measured: number): number =>
-      previous + (measured - previous) * weight;
+    return preparePhysicalStanceSeatLowPass(dt);
   }
-}
-
-/** Prepare a share's ramp toward its target by at most one substep's step. */
-function prepareToward(
-  step: number,
-): (share: number, target: number) => number {
-  return (share: number, target: number): number =>
-    share + Math.max(-step, Math.min(step, target - share));
 }

@@ -1,13 +1,13 @@
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type { IAutoMovieMotionHumanActionContext, AutoMovieHumanSide, IAutoMovieMotionHumanHand, IAutoMovieResolvedBone } from "@automovie/interface";
-import * as humanFrameScope from "../reference-frames/humanFrameScope";
+import { prepareHumanPostureBones } from "../reference-frames/prepareHumanPostureBones";
 
 /** The hand's wrist point and rotation on the entry pose. */
 export function entryHand(
   context: IAutoMovieMotionHumanActionContext,
   side: AutoMovieHumanSide,
 ): IAutoMovieMotionHumanHand.IWrist {
-  const bone: IAutoMovieResolvedBone = humanFrameScope.preparePosed(
+  const bone: IAutoMovieResolvedBone = prepareHumanPostureBones(
     context.body,
   )(context.entry.posture)[
     side === "left"

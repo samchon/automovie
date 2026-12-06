@@ -1,9 +1,12 @@
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 
-import { TRAMPOLINE_FIG_SOURCE } from "../internal/balance-apparatus/TRAMPOLINE_FIG_SOURCE";
+import { TRAMPOLINE_BANDS } from "../internal/training-apparatus/TRAMPOLINE_BANDS";
+import { TRAMPOLINE_BED } from "../internal/training-apparatus/TRAMPOLINE_BED";
+import { TRAMPOLINE_MARGIN } from "../internal/training-apparatus/TRAMPOLINE_MARGIN";
+import { TRAMPOLINE_RAIL } from "../internal/training-apparatus/TRAMPOLINE_RAIL";
+import { TRAMPOLINE_UNITS } from "../internal/training-apparatus/TRAMPOLINE_UNITS";
 import { createTrampolineArchetype } from "../internal/training-apparatus/createTrampolineArchetype";
 
 /** Constructs the trampoline archetype from its recipe. */
@@ -30,16 +33,16 @@ export namespace AutoMovieArchetypeTrampoline {
   }
 
   /** The bed's drawn thickness, metres. */
-  export const BED: number = 0.01;
+  export const BED: number = TRAMPOLINE_BED;
 
   /**
    * The frame's margin around the bed, where the springs run, metres (the
    * norm's frame less its bed, halved).
    */
-  export const MARGIN: number = 0.385;
+  export const MARGIN: number = TRAMPOLINE_MARGIN;
 
   /** A rail's and a leg's radius, metres. An estimate. */
-  export const RAIL: number = 0.035;
+  export const RAIL: number = TRAMPOLINE_RAIL;
 
   /** The affordance ids: `bed`, the bed's middle at rest, `+Y` up. */
   export type Affordance = "bed";
@@ -57,12 +60,7 @@ export namespace AutoMovieArchetypeTrampoline {
   /** Each dimension's unit. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    height: "m",
-    width: "m",
-    length: "m",
-    mass: "kg",
-  };
+  > = TRAMPOLINE_UNITS;
 
   /** The parameters: any free dimension fixed to a value inside its band. */
   export interface IParams extends Partial<Record<Dimension, number>> {
@@ -71,29 +69,6 @@ export namespace AutoMovieArchetypeTrampoline {
   }
 
   /** The band of each free dimension. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> = {
-    height: AutoMovieArchetypeBand.metres(
-      0.6,
-      1.155,
-      `${TRAMPOLINE_FIG_SOURCE}; a backyard bed stands lower (an estimate)`,
-      true,
-    ),
-    width: AutoMovieArchetypeBand.metres(
-      2.14,
-      2.14,
-      TRAMPOLINE_FIG_SOURCE,
-    ),
-    length: AutoMovieArchetypeBand.metres(
-      4.28,
-      4.28,
-      TRAMPOLINE_FIG_SOURCE,
-    ),
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      80,
-      150,
-      "an estimate; the norm states no mass",
-      true,
-    ),
-  };
+  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> =
+    TRAMPOLINE_BANDS;
 }

@@ -4,7 +4,6 @@ import {
   AutoMovieEngineFilmEffectRuntimeError,
   AutoMovieEngineProduction,
   AutoMovieEngineRenderTarget,
-  AutoMovieEngineText,
 } from "@automovie/engine";
 import type {
   AutoMovieGuidePass,
@@ -19,12 +18,16 @@ import type {
   IAutoMovieProductionRenderJobPlan,
   IAutoMovieProductionRenderTier,
 } from "@automovie/interface";
-import { AutoMovieRenderCaption } from "../../caption/AutoMovieRenderCaption";
+
+import { writeProductionWebVtt } from "../caption-text/writeProductionWebVtt";
 import { assertSingleGuidePass } from "../production-admission/assertSingleGuidePass";
 import { normalizeAudioAssets } from "../production-admission/normalizeAudioAssets";
-import { normalizeRenderTier } from "./normalizeRenderTier";
-import { resolveProductionRenderTierFrameFormat } from "./resolveProductionRenderTierFrameFormat";
 import { validDigest } from "../production-admission/validDigest";
+import type { IMovingProductionDeliverable } from "./IMovingProductionDeliverable";
+import type { IProductionRenderRange } from "./IProductionRenderRange";
+import { normalizeRenderTier } from "./normalizeRenderTier";
+import { partitionProductionFrames } from "./partitionProductionFrames";
+import { resolveProductionRenderTierFrameFormat } from "./resolveProductionRenderTierFrameFormat";
 
 /**
  * Plan the content-addressed render chunks and publication tracks of one
@@ -176,15 +179,16 @@ export function planProductionJob(
       };
     },
   );
-  const moving: IMovingDeliverable[] = props.production.deliverables.filter(
-    (
-      deliverable: IAutoMovieProductionDeliverable,
-    ): deliverable is IMovingDeliverable =>
-      deliverable.kind === "feature" || deliverable.kind === "guide-pass",
-  );
-  const ranges: IRange[] = moving.length === 0
+  const moving: IMovingProductionDeliverable[] =
+    props.production.deliverables.filter(
+      (
+        deliverable: IAutoMovieProductionDeliverable,
+      ): deliverable is IMovingProductionDeliverable =>
+        deliverable.kind === "feature" || deliverable.kind === "guide-pass",
+    );
+  const ranges: IProductionRenderRange[] = moving.length === 0
     ? []
-    : partition(frames, props);
+    : partitionProductionFrames(frames, props);
   const chunks: IAutoMovieProductionRenderChunk[] = [];
   for (const deliverable of moving) {
     const pass: AutoMovieGuidePass =
@@ -193,7 +197,7 @@ export function planProductionJob(
         : deliverable.pass === undefined
           ? legacyGuidePass
           : assertSingleGuidePass([deliverable.pass]);
-    ranges.forEach((range: IRange, index: number): void => {
+    ranges.forEach((range: IProductionRenderRange, index: number): void => {
       chunks.push({
         slot: `${props.production.id}:${tier.kind}:${deliverable.id}:${pass}:${index}`,
         id: AutoMovieEngineRenderTarget.autoMovieRenderDigest(
@@ -236,7 +240,7 @@ export function planProductionJob(
     chunkFrames: props.chunkFrames,
     chunks,
     tracks: {
-      captions: AutoMovieRenderCaption.canonicalProductionWebVtt(
+      captions: writeProductionWebVtt(
         props.timeline,
       ),
       audio: structuredClone(props.timeline.tracks.audio),
@@ -249,74 +253,3 @@ export function planProductionJob(
   };
 }
 
-/**
- * A deliverable that renders moving images, the only kind with chunks.
- */
-type IMovingDeliverable = IAutoMovieProductionDeliverable & {
-  kind: "feature" | "guide-pass";
-};
-
-/**
- * One output-frame range shared by every moving deliverable's chunk.
- */
-interface IRange {
-  frameStart: number;
-  frameEndExclusive: number;
-  frames: IAutoMovieProductionRenderFrame[];
-  sources: Array<IFilmRangeSource>;
-}
-
-interface IFilmRangeSource {
-  shot: string;
-  digest: string;
-}
-
-/**
- * Split the output frames into consecutive ranges of at most `chunkFrames` and
- * attach the code-unit-sorted source digest of every shot each range shows,
- * throwing for a shot without a valid digest.
- */
-function partition(
-  frames: IAutoMovieProductionRenderFrame[],
-  props: IPartitionProps,
-): IRange[] {
-  const ranges: IRange[] = [];
-  for (
-    let frameStart: number = 0;
-    frameStart < frames.length;
-    frameStart += props.chunkFrames
-  ) {
-    const frameEndExclusive: number = Math.min(
-      frameStart + props.chunkFrames,
-      frames.length,
-    );
-    const range: IAutoMovieProductionRenderFrame[] = frames.slice(
-      frameStart,
-      frameEndExclusive,
-    );
-    const shots: Set<string> = new Set();
-    for (const frame of range)
-      for (const layer of frame.layers) shots.add(layer.shot);
-    ranges.push({
-      frameStart,
-      frameEndExclusive,
-      frames: range,
-      sources: [...shots]
-        .sort(AutoMovieEngineText.compareCodeUnits)
-        .map((shot: string): { shot: string; digest: string } => {
-          const digest: string | undefined = props.sourceFingerprints[shot];
-          if (digest === undefined || validDigest(digest) === false)
-            throw new Error(
-              `Render range references shot "${shot}" without one current builder-owned source fingerprint.`,
-            );
-          return { shot, digest };
-        }),
-    });
-  }
-  return ranges;
-}
-
-interface IPartitionProps {
-  chunkFrames: number;
-  sourceFingerprints: Readonly<Record<string, string>>;
-}

@@ -24,10 +24,11 @@ import type { ICarBodyLayout } from "./ICarBodyLayout";
 
 /**
  * The layout of a car from its class, its driving side and its dimensions.
- * Parameter kind: The class.
- * Parameter side: The driver's side, 1 or -1.
- * Parameter d: The drawn dimensions.
- * Returns: The layout.
+ *
+ * @param kind The class.
+ * @param side The driver's side, 1 or -1.
+ * @param d The drawn dimensions.
+ * @returns The layout.
  */
 export function layoutCarBody(
   kind: AutoMovieArchetypeCar.Kind,

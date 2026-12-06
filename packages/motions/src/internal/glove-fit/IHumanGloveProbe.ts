@@ -1,6 +1,5 @@
 import type {
   AutoMovieHumanoidBone,
-  IAutoMovieMotionHumanPosture,
   IAutoMoviePropBox,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
@@ -14,5 +13,10 @@ export interface IHumanGloveProbe {
   bounds(pose: IAutoMovieRigidTransform): IAutoMoviePropBox;
   corners: readonly IAutoMovieVector3[];
   lever: number;
-  place(posture: IAutoMovieMotionHumanPosture): IAutoMovieRigidTransform;
+
+  /** The index of its bone's frame among the frames one placement returns. */
+  slot: number;
+
+  /** Its shape's frame in its bone's frame. */
+  local: IAutoMovieRigidTransform;
 }

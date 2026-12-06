@@ -5,6 +5,7 @@ import { turnMotionTrajectoryQuaternion } from "../rotation/turnMotionTrajectory
 import { inverseRotationVectorJacobian } from "../../rotation/inverseRotationVectorJacobian";
 import { AutoMovieEngineQuaternion } from "../../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineMotionSampling } from "../../../motion/AutoMovieEngineMotionSampling";
+import type { IFixedTurn } from "./IFixedTurn";
 
 /** Stage a fixed turn's Hermite coefficients from its endpoint body rates. */
 export function prepareFixedMotionTrajectoryQuaternion(
@@ -69,14 +70,4 @@ export function prepareFixedMotionTrajectoryQuaternion(
       z: h10 * outgoing.z + h01 * vector.z + h11 * incoming.z,
     });
   };
-}
-
-/** One fixed interval's orientation and body rate at each end. */
-interface IFixedTurn {
-  start: number;
-  end: number;
-  from: IAutoMovieQuaternion;
-  to: IAutoMovieQuaternion;
-  first: IAutoMovieVector3;
-  last: IAutoMovieVector3;
 }

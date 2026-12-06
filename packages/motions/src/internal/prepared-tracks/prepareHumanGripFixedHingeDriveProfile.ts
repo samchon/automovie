@@ -17,7 +17,6 @@ import type {
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanPropReader,
-  IAutoMovieMotionProfile,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -36,8 +35,12 @@ import { prepareReadPreparedScalar } from "../prepared-track-sampling/prepareRea
 import { AutoMovieMotionHumanHand } from "../../authoring/AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanSlot } from "../../authoring/AutoMovieMotionHumanSlot";
 import { admitHumanDrivenGripKeys } from "../object-articulation/admitHumanDrivenGripKeys";
-import * as humanFrameScope from "../reference-frames/humanFrameScope";
+import { prepareHumanPostureLinkFrame } from "../reference-frames/prepareHumanPostureLinkFrame";
 import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
+import type { IWindow } from "./prepare-human-grip-fixed-hinge-drive-profile/IWindow";
+import type { IStation } from "./prepare-human-grip-fixed-hinge-drive-profile/IStation";
+import { readProp } from "./prepare-human-grip-fixed-hinge-drive-profile/readProp";
+import { hingeTarget } from "./prepare-human-grip-fixed-hinge-drive-profile/hingeTarget";
 
 /**
  * Stage a rest-to-rest swing on a fixed hinge and bind the grip to its live site.
@@ -62,7 +65,7 @@ export function prepareHumanGripFixedHingeDriveProfile<Instant extends string>(
       reason: "the profiled hinge swing uses a rest-to-rest stroke",
       fix: "use a minimum-jerk profile",
     });
-  if (!(profile.from === 0 && held <= profile.start && profile.start < profile.end && profile.end <= end))
+  if (profile.from !== 0 || profile.start < held || profile.end <= profile.start || end < profile.end)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "profile",
@@ -127,7 +130,7 @@ export function prepareHumanGripFixedHingeDriveProfile<Instant extends string>(
   // The minimum-jerk share is monotone, so this endpoint bounds the full travel.
   const low: number = Math.max(-180, towardMinimum);
   const high: number = Math.min(180, towardMaximum);
-  if (!(low <= profile.to && profile.to <= high))
+  if (profile.to < low || high < profile.to)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "profile.to",
@@ -188,6 +191,8 @@ export function prepareHumanGripFixedHingeDriveProfile<Instant extends string>(
     prop: { ...prop, affordances: initial.affordances, shapes: initial.shapes },
     frame: (): IAutoMovieRigidTransform => root,
     prepareSite: (): ((t: number) => IAutoMovieRigidTransform) => (): IAutoMovieRigidTransform => first,
+    // The posed reader holds its site still; it offers no live batch read.
+    prepareSites: undefined,
   };
   const side: AutoMovieHumanSide = effector.side;
   const gripContext: IAutoMovieMotionHumanActionContext = {
@@ -207,10 +212,10 @@ export function prepareHumanGripFixedHingeDriveProfile<Instant extends string>(
   const posture: IAutoMovieMotionHumanPosture = prepareHumanBeneath(context)(
     held,
   );
-  const entered: IAutoMovieRigidTransform = humanFrameScope.prepareLink(context.body, `${side}Hand`)(
+  const entered: IAutoMovieRigidTransform = prepareHumanPostureLinkFrame(context.body, `${side}Hand`)(
     posture,
   );
-  const elbow: IAutoMovieVector3 = humanFrameScope.prepareLink(context.body, `${side}LowerArm`)(
+  const elbow: IAutoMovieVector3 = prepareHumanPostureLinkFrame(context.body, `${side}LowerArm`)(
     posture,
   ).position;
   const input: IAutoMovieMotionHumanPreparedInput = {
@@ -381,39 +386,4 @@ export function prepareHumanGripFixedHingeDriveProfile<Instant extends string>(
       drives: [{ prop: subject, articulation, travel }],
     }),
   ]);
-}
-
-interface IWindow {
-  profile: IAutoMovieMotionProfile;
-  start: number;
-  held: number;
-  end: number;
-  back: number | undefined;
-  duration: number;
-}
-
-interface IStation {
-  time: number;
-  frame: IAutoMovieRigidTransform;
-  posture: IAutoMovieMotionHumanPosture;
-}
-
-/** Read only a prop's placed capability. */
-function readProp(context: IAutoMovieMotionHumanActionContext, subject: string): IAutoMovieMotionHumanPropReader {
-  try {
-    return context.prop(subject);
-  } catch {
-    throw hingeTarget(subject);
-  }
-}
-
-/** Name the material constraint needed to stage a profiled handle. */
-function hingeTarget(value: string): AutoMovieMotionHumanRefusal {
-  return new AutoMovieMotionHumanRefusal({
-    kind: "affordance",
-    axis: "target",
-    value,
-    reason: "the profiled swing needs a posed handle that directly rides an independent, limited hinge on a fixed prop",
-    fix: "stage the fixed prop, the hinge's stops and its moving handle",
-  });
 }

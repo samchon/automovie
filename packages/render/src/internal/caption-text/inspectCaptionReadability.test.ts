@@ -6,7 +6,7 @@ import type {
   IAutoMovieFilmTimeline,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { inspectCaptionReadability } from "./inspectCaptionReadability";
 
 type ICaption = IAutoMovieFilmTimeline["tracks"]["captions"][number];
@@ -69,7 +69,7 @@ describe("inspectCaptionReadability", (): void => {
       [profile()],
       runtime,
     );
-    assert.deepEqual(report.cues[0]!.measurement, {
+    assert.deepEqual(report.cues[0]?.measurement, {
       cue: "one",
       language: "en",
       segmentation: neutral,
@@ -80,8 +80,8 @@ describe("inspectCaptionReadability", (): void => {
       gapBeforeFrames: null,
       graphemesPerSecond: 5,
     });
-    assert.equal(report.cues[1]!.measurement.gapBeforeFrames, 3);
-    assert.deepEqual(report.cues[0]!.outcome, {
+    assert.equal(report.cues[1]?.measurement.gapBeforeFrames, 3);
+    assert.deepEqual(report.cues[0]?.outcome, {
       success: true,
       profile: "en-profile",
       segmentation: neutral,
@@ -115,7 +115,7 @@ describe("inspectCaptionReadability", (): void => {
       [strict],
       runtime,
     );
-    assert.deepEqual(report.cues[0]!.outcome, {
+    assert.deepEqual(report.cues[0]?.outcome, {
       success: true,
       profile: "en-profile",
       segmentation: neutral,
@@ -125,7 +125,7 @@ describe("inspectCaptionReadability", (): void => {
     // 5 graphemes / 1 s equals the exclusive 5, 2 lines exceed 1, 3 graphemes
     // equal the exclusive 3, 10 frames equal the exclusive 10, gap 3 equals
     // the exclusive 3.
-    assert.deepEqual(report.cues[1]!.outcome, {
+    assert.deepEqual(report.cues[1]?.outcome, {
       success: true,
       profile: "en-profile",
       segmentation: neutral,
@@ -150,12 +150,12 @@ describe("inspectCaptionReadability", (): void => {
       [profile({ segmentation: other })],
       runtime,
     );
-    assert.deepEqual(report.cues[0]!.outcome, {
+    assert.deepEqual(report.cues[0]?.outcome, {
       success: false,
       segmentation: other,
       reason: "caption-grapheme-segmentation-unsupported",
     });
-    assert.deepEqual(report.cues[1]!.outcome, {
+    assert.deepEqual(report.cues[1]?.outcome, {
       success: false,
       segmentation: null,
       reason: "caption-readability-profile-not-declared",
@@ -167,12 +167,12 @@ describe("inspectCaptionReadability", (): void => {
       ...neutral,
       locale: { kind: "requested-resolved", requested: "en", resolved: "en-US" },
     };
-    const run = (resolved: string): boolean =>
+    const run: (resolved: string) => boolean | undefined = (resolved: string): boolean | undefined =>
       inspectCaptionReadability(
         timeline([cue("en", "a", 0, 10)]),
         [profile({ segmentation: requested })],
         { ...runtime, identity: { ...requested, locale: { kind: "requested-resolved", requested: "en", resolved } } },
-      ).cues[0]!.outcome.success;
+      ).cues[0]?.outcome.success;
     assert.equal(run("en-US"), true);
     assert.equal(run("en-GB"), false);
   });

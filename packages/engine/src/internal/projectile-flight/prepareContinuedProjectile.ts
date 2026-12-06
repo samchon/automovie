@@ -6,9 +6,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import { AutoMovieEngineAir } from "../../physics/AutoMovieEngineAir";
 import { prepareProjectileDragSearch } from "./prepareProjectileDragSearch";
+import { add } from "../vectors/vector3";
+import { length } from "../vectors/vector3";
+import { prepareAirProjectile } from "../physical-air/prepareAirProjectile";
+import { scale } from "../vectors/vector3";
 
 /**
  * Prepare a segment for its centre and velocity at any second: a flight read
@@ -40,7 +42,7 @@ export function prepareContinuedProjectile(
               horizon,
             )?.finish(horizon);
       const at: (t: number) => IAutoMovieProjectileState =
-        AutoMovieEngineAir.prepareProjectile(
+        prepareAirProjectile(
           retained === undefined
             ? projectile
             : { ...projectile, flight: retained },
@@ -48,10 +50,10 @@ export function prepareContinuedProjectile(
       return (t: number): IAutoMovieProjectileState => at(t - start);
     }
     case "roll": {
-      const speed: number = AutoMovieEngineVector3.length(segment.velocity);
+      const speed: number = length(segment.velocity);
       const along: IAutoMovieVector3 =
         speed > 0
-          ? AutoMovieEngineVector3.scale(segment.velocity, 1 / speed)
+          ? scale(segment.velocity, 1 / speed)
           : segment.velocity;
       const turned: Pick<IAutoMovieProjectileState, "rotation"> =
         segment.rotation === undefined ? {} : { rotation: segment.rotation };
@@ -63,14 +65,14 @@ export function prepareContinuedProjectile(
           speed - segment.deceleration * rolled,
         );
         return {
-          position: AutoMovieEngineVector3.add(
+          position: add(
             segment.origin,
-            AutoMovieEngineVector3.scale(
+            scale(
               along,
               speed * rolled - 0.5 * segment.deceleration * rolled * rolled,
             ),
           ),
-          velocity: AutoMovieEngineVector3.scale(along, moving),
+          velocity: scale(along, moving),
           ...turned,
         };
       };

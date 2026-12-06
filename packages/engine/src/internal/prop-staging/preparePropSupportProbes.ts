@@ -4,8 +4,8 @@ import {
   type IAutoMoviePropSupportFace,
 } from "@automovie/interface";
 
-import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 import { AutoMovieEngineSpace } from "../../space/index";
+import { midpoint } from "../scalar-arithmetic/scalarArithmetic";
 
 /**
  * The ground-plan points where a staged prop's footprint and a face are probed
@@ -60,9 +60,9 @@ function footprintProbes(bounds: IAutoMoviePropBox): IAutoMovieVector3[] {
     { x: bounds.max.x, y: 0, z: bounds.max.z },
     { x: bounds.min.x, y: 0, z: bounds.max.z },
     {
-      x: AutoMovieEngineMath.midpoint(bounds.min.x, bounds.max.x),
+      x: midpoint(bounds.min.x, bounds.max.x),
       y: 0,
-      z: AutoMovieEngineMath.midpoint(bounds.min.z, bounds.max.z),
+      z: midpoint(bounds.min.z, bounds.max.z),
     },
   ];
 }

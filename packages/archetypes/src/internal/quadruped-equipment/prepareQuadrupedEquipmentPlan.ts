@@ -14,6 +14,7 @@ import { aboveQuadrupedEquipmentSpheres } from "./aboveQuadrupedEquipmentSpheres
 import { admitQuadrupedEquipmentBox } from "./admitQuadrupedEquipmentBox";
 import { admitQuadrupedEquipmentRod } from "./admitQuadrupedEquipmentRod";
 import { copyQuadrupedEquipmentSpheres } from "./copyQuadrupedEquipmentSpheres";
+import type { QuadrupedEquipmentPart } from "./QuadrupedEquipmentPart";
 
 /**
  * Begin a preflight without retaining or changing an animal builder.
@@ -30,7 +31,7 @@ export function prepareQuadrupedEquipmentPlan(
 ): IQuadrupedEquipmentPlan {
   const spheres: readonly AutoMovieArchetypeQuadrupedEquipment.ISphere[] =
     copyQuadrupedEquipmentSpheres(input);
-  const parts: Part[] = [];
+  const parts: QuadrupedEquipmentPart[] = [];
   const contacts: (IAutoMovieAffordance & {
     id: AutoMovieArchetypeQuadrupedEquipment.Affordance;
   })[] = [];
@@ -228,28 +229,3 @@ export function prepareQuadrupedEquipmentPlan(
     });
   }
 }
-
-/**
- * An admitted cylindrical bar, kept outside the builder until the plan fits.
- */
-interface IRodPart {
-  kind: "rod";
-  id: string;
-  radius: number;
-  from: IAutoMovieVector3;
-  to: IAutoMovieVector3;
-  color: string;
-}
-
-/**
- * An admitted box, kept outside the builder until the plan fits.
- */
-interface IBoxPart {
-  kind: "box";
-  id: string;
-  size: IAutoMovieVector3;
-  at: IAutoMovieVector3;
-  color: string;
-}
-
-type Part = IRodPart | IBoxPart;

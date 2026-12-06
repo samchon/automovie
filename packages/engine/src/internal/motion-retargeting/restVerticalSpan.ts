@@ -1,5 +1,5 @@
 import { IAutoMovieSkeleton, type IAutoMovieResolvedBone } from "@automovie/interface";
-import { AutoMovieEngineKinematics } from "../../kinematics/AutoMovieEngineKinematics";
+import { prepareResolvePose } from "../pose-resolution/prepareResolvePose";
 
 import type { IRestVerticalSpanResult } from "./IRestVerticalSpanResult";
 
@@ -13,7 +13,7 @@ export function restVerticalSpan(
   skeleton: IAutoMovieSkeleton,
 ): IRestVerticalSpanResult {
   const resolved: IAutoMovieResolvedBone[] =
-    AutoMovieEngineKinematics.prepareResolvePose(skeleton)({
+    prepareResolvePose(skeleton)({
       skeleton: skeleton.id,
       root: null,
       joints: [],

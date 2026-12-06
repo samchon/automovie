@@ -1,13 +1,14 @@
 import type { AutoMovieEngineXpbdArticulation } from "../../physics/AutoMovieEngineXpbdArticulation";
 import type { AutoMovieEngineXpbdBody } from "../../physics/AutoMovieEngineXpbdBody";
-import { AutoMovieEngineXpbdJoint } from "../../physics/AutoMovieEngineXpbdJoint";
+import type { AutoMovieEngineXpbdJoint } from "../../physics/AutoMovieEngineXpbdJoint";
 import { prepareBuildXpbdArticulationTree } from "./prepareBuildXpbdArticulationTree";
+import { rootXpbdArticulationForest } from "./rootXpbdArticulationForest";
 
 /**
  * The world's forest: each joint whose child is dynamic, has no parent edge
  * yet and lies in another tree than its parent becomes a tree edge.
- * Parameter joints: The world's joints, in creation order.
- * Returns: The forest's nodes and the joints outside it.
+ * @param joints The world's joints, in creation order.
+ * @returns The forest's nodes and the joints outside it.
  */
 export function buildXpbdArticulationForest(joints: readonly AutoMovieEngineXpbdJoint[]): AutoMovieEngineXpbdArticulation.IForest {
   const nodes: AutoMovieEngineXpbdArticulation.INode[] = [];
@@ -27,7 +28,7 @@ export function buildXpbdArticulationForest(joints: readonly AutoMovieEngineXpbd
     if (
       !joint.child.dynamic ||
       child.edge !== undefined ||
-      root(child) === root(parent)
+      rootXpbdArticulationForest(child) === rootXpbdArticulationForest(parent)
     ) {
       loops.push(joint);
       continue;
@@ -50,10 +51,4 @@ export function buildXpbdArticulationForest(joints: readonly AutoMovieEngineXpbd
     }
   }
   return { nodes, roots, rootsByHandle, loops };
-}
-
-function root(node: AutoMovieEngineXpbdArticulation.INode): AutoMovieEngineXpbdArticulation.INode {
-  let top: AutoMovieEngineXpbdArticulation.INode = node;
-  while (top.parent !== undefined) top = top.parent;
-  return top;
 }

@@ -1,9 +1,9 @@
 import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { archetypeBandSweep } from "../../../../../test/src/support/archetypes/archetypeBandSweep";
-import { archetypeExtent } from "../../../../../test/src/support/archetypes/archetypeExtent";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { archetypeBandSweep } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeBandSweep";
+import { archetypeExtent } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeExtent";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { createKendoArmourArchetype } from "./createKendoArmourArchetype";
 
 /** The repository's provisional kendo armour bands, metres: width, height and depth by piece. */
@@ -11,7 +11,7 @@ const BANDS = {
   men: { width: [0.24, 0.27], height: [0.3, 0.34], depth: [0.26, 0.3] },
   do: { width: [0.36, 0.42], height: [0.4, 0.46], depth: [0.06, 0.1] },
   kote: { width: [0.1, 0.12], height: [0.3, 0.36], depth: [0.09, 0.11] },
-} as const;
+} satisfies Record<string, Record<string, [number, number]>>;
 /** The armour's padding thickness, metres. */
 const PAD: number = 0.02;
 
@@ -76,7 +76,7 @@ describe("createKendoArmourArchetype", (): void => {
     for (const [id, sign] of [
       ["hidariDo", 1],
       ["migiDo", -1],
-    ] as const) {
+    ] satisfies ["hidariDo" | "migiDo", number][]) {
       const at = plate.affordance(id).frame.translation;
       // The wearer faces +Z, so the left (hidari) side is +X.
       near(at.x, sign * 0.16, `${id} across`);
@@ -103,7 +103,7 @@ describe("createKendoArmourArchetype", (): void => {
   test("hangs the tare's three flaps from the belt without overlap", (): void => {
     const tare: Armour = createKendoArmourArchetype({ kind: "tare" }, 4);
     const belt = archetypeExtent(tare, "x", ["belt"]);
-    const [right, middle, left] = (["rightFlap", "middleFlap", "leftFlap"] as const).map((id) => archetypeExtent(tare, "x", [id]));
+    const [right, middle, left] = (["rightFlap", "middleFlap", "leftFlap"] satisfies string[]).map((id) => archetypeExtent(tare, "x", [id]));
     assert(right !== undefined && middle !== undefined && left !== undefined, "three flaps");
     assert(right.low >= belt.low && left.high <= belt.high, "flaps within the belt's width");
     assert(middle.low > right.high, "flap 1 clear of its neighbour");

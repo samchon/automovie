@@ -1,7 +1,9 @@
 import type { IAutoMovieIndexedSoftCloth } from "@automovie/interface";
 
-import { AutoMovieEngineSoftMaxParticles } from "../../soft/AutoMovieEngineSoftMaxParticles";
+import { SOFT_MAX_PARTICLES } from "../soft-body-limits/SOFT_MAX_PARTICLES";
+import type { IIncidentSoftClothEdge } from "./IIncidentSoftClothEdge";
 import type { IIndexedSoftClothTopology } from "./IIndexedSoftClothTopology";
+import type { ISoftClothEdge } from "./ISoftClothEdge";
 
 /**
  * Validate an indexed rest mesh and return its shortest edge.
@@ -16,18 +18,18 @@ export function inspectIndexedSoftCloth(
   const count: number = mass.length;
   if (
     count < 3 ||
-    count > AutoMovieEngineSoftMaxParticles ||
+    count > SOFT_MAX_PARTICLES ||
     rest.length !== 3 * count ||
     indices.length < 3 ||
     indices.length % 3 !== 0 ||
-    indices.length > 6 * AutoMovieEngineSoftMaxParticles
+    indices.length > 6 * SOFT_MAX_PARTICLES
   )
     throw new RangeError(`soft body "${id}" has an invalid indexed cloth size`);
 
   // PositionBasedDynamics aa62c44f, Simulation/SimulationModel.cpp,
   // addClothConstraints and addBendingConstraints (MIT). A triangle model
   // contributes one stretch constraint per edge and a bend per interior edge.
-  const incidence: Map<number, IIncidentEdge> = new Map();
+  const incidence: Map<number, IIncidentSoftClothEdge> = new Map();
   const used: Uint8Array<ArrayBuffer> = new Uint8Array(count);
   let shortest: number = Infinity;
 
@@ -35,7 +37,7 @@ export function inspectIndexedSoftCloth(
     const first: number = Math.min(a, b);
     const other: number = Math.max(a, b);
     const key: number = first * count + other;
-    const prior: IIncidentEdge | undefined = incidence.get(key);
+    const prior: IIncidentSoftClothEdge | undefined = incidence.get(key);
     if (prior !== undefined) {
       if (
         prior.shared || prior.forward === (a === first) || prior.opposite === opposite
@@ -62,10 +64,14 @@ export function inspectIndexedSoftCloth(
         `soft body "${id}" has a degenerate rest edge ${first}–${other}`,
       );
     shortest = Math.min(shortest, length);
-    const incident = { forward: a === first, opposite, shared: false };
+    const incident: IIncidentSoftClothEdge = { forward: a === first, opposite, shared: false };
     if (collected === undefined) incidence.set(key, incident);
     else {
-      const edge = { vertices: [first, other] as [number, number], length, ...incident };
+      const edge: ISoftClothEdge & IIncidentSoftClothEdge = {
+        vertices: [first, other],
+        length,
+        ...incident,
+      };
       incidence.set(key, edge);
       collected.edges.push(edge);
     }
@@ -112,11 +118,4 @@ export function inspectIndexedSoftCloth(
   if (used.includes(0))
     throw new RangeError(`soft body "${id}" has an unused cloth particle`);
   return shortest;
-}
-
-/** An edge's first incident face while the mesh is read. */
-interface IIncidentEdge {
-  forward: boolean;
-  opposite: number;
-  shared: boolean;
 }

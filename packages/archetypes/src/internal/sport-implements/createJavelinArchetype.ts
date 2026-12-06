@@ -8,7 +8,11 @@ import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDraw
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
-import { AutoMovieArchetypeJavelin } from "../../sport/AutoMovieArchetypeJavelin";
+import type { AutoMovieArchetypeJavelin } from "../../sport/AutoMovieArchetypeJavelin";
+import { JAVELIN_BANDS } from "./JAVELIN_BANDS";
+import { JAVELIN_CORD } from "./JAVELIN_CORD";
+import { JAVELIN_CORD_WIDTH } from "./JAVELIN_CORD_WIDTH";
+import { JAVELIN_UNITS } from "./JAVELIN_UNITS";
 
 /** A competition javelin, the men's or the women's. */
 export function createJavelinArchetype(
@@ -21,13 +25,13 @@ export function createJavelinArchetype(
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeJavelin.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeJavelin.Dimension>(
       "javelin",
-      AutoMovieArchetypeJavelin.UNITS,
+      JAVELIN_UNITS,
       seed,
       params,
     );
   const kind: AutoMovieArchetypeJavelin.Kind = params.kind;
   const d: Record<AutoMovieArchetypeJavelin.Dimension, number> =
-    draw.dimensions(AutoMovieArchetypeJavelin.BANDS[kind]);
+    draw.dimensions(JAVELIN_BANDS[kind]);
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeJavelin.Affordance,
     AutoMovieArchetypeJavelin.Dimension
@@ -38,8 +42,8 @@ export function createJavelinArchetype(
     name: `${kind}'s javelin`,
     draw,
   });
-  const cord: number = d.diameter + 2 * AutoMovieArchetypeJavelin.CORD;
-  const width: number = AutoMovieArchetypeJavelin.CORD_WIDTH[kind];
+  const cord: number = d.diameter + 2 * JAVELIN_CORD;
+  const width: number = JAVELIN_CORD_WIDTH[kind];
   // The shaft in two lengths meeting at the drawn centre of gravity, their mass shares chosen so the whole balances there as the rule places it: the fore length's middle is `balance / 2` from the point and the aft's `(balance + length) / 2`, so the aft carries `balance / length` of the mass and the fore the rest; the cord sits on the balance point and carries none, its mass unread.
   const aft: number = d.balance / d.length;
   builder.rod(

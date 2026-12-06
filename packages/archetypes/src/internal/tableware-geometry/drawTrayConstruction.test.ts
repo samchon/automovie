@@ -1,5 +1,5 @@
-import { archetypeExtent } from "../../../../../test/src/support/archetypes/archetypeExtent";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { archetypeExtent } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeExtent";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import { drawTrayConstruction } from "./drawTrayConstruction";
 
@@ -17,7 +17,7 @@ describe("drawTrayConstruction", (): void => {
       ["x", -0.26, 0.26],
       ["y", 0, 0.03],
       ["z", -0.175, 0.175],
-    ] as const) {
+    ] satisfies ["x" | "y" | "z", number, number][]) {
       const extent = archetypeExtent(tray, axis);
       assert.ok(Math.abs(extent.low - low) <= 1e-12 && Math.abs(extent.high - high) <= 1e-12, axis);
     }
@@ -27,7 +27,7 @@ describe("drawTrayConstruction", (): void => {
     for (const [kind, model] of [
       ["tray", "smorling"],
       ["basket", "risatorp42"],
-    ] as const) {
+    ] satisfies ["tray" | "basket", "smorling" | "risatorp42"][]) {
       const { builder, d } = drawTrayConstruction<never>(kind, { model }, 1);
       const tray = builder.build(d.mass);
       const floor = archetypeExtent(tray, "y", ["floor"]);

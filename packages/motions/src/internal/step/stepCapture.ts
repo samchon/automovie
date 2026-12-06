@@ -1,6 +1,7 @@
 import { AutoMovieEngineBoneIndex, AutoMovieEngineKinematics, AutoMovieEngineVector3, AutoMovieEngineQuaternion, type AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
 import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanStep, IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionHumanDefault, IAutoMovieMotionHumanBody, IAutoMovieVector3, IAutoMovieResolveBalanceOutcome, AutoMovieHumanSide, IAutoMovieMotionHumanFoot, IAutoMovieQuaternion, IAutoMovieMotionHumanPreparedLimb, IAutoMovieMotionHumanPreparedContact, IAutoMovieMotionEvent } from "@automovie/interface";
 import type { IHumanBalanceReadingPlaced } from "../balance-reading/IHumanBalanceReadingPlaced";
+import { ZERO } from "../reference-frames/ZERO";
 import { prepareHumanBalanceReadingPlacement } from "../balance-reading/prepareHumanBalanceReadingPlacement";
 import { prepareHumanLegArc } from "../limb-chain-placement/prepareHumanLegArc";
 import { walkLongestStep } from "../locomotion/walkLongestStep";
@@ -77,7 +78,7 @@ export function stepCapture<Instant extends string>(
       step: period.value,
     })({
       centre: placed.centre,
-      velocity: { x: 0, y: 0, z: 0 },
+      velocity: ZERO,
       impulse: props.impulse,
       support: placed.base,
     });

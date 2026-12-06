@@ -1,10 +1,11 @@
 import * as THREE from "three";
 
-import { AutoMovieRenderSceneRenderMode } from "../../scene/AutoMovieRenderSceneRenderMode";
-import { AutoMovieRenderSurfaceGraphicKey } from "../../scene/AutoMovieRenderSurfaceGraphicKey";
+import { restoreSceneRenderModeOnce } from "../render-modes/restoreSceneRenderModeOnce";
+import { SURFACE_GRAPHIC_KEY } from "./SURFACE_GRAPHIC_KEY";
 import { isMaterial } from "../three-kinds/isMaterial";
 import type { IAutoMovieRenderModeHandle } from "../../scene/IAutoMovieRenderModeHandle";
 import { overrideRenderModeMaterials } from "../render-modes/overrideRenderModeMaterials";
+import { holdOutGraphicsMaterial } from "./holdOutGraphicsMaterial";
 
 /**
  * The `graphics` pass: surface graphics alone, drawn exactly as the beauty pass
@@ -30,7 +31,7 @@ export function applyGraphicsMode(
 ): IAutoMovieRenderModeHandle {
   const graphics: Set<THREE.Object3D> = new Set();
   scene.traverse((object: THREE.Object3D): void => {
-    if (object.userData[AutoMovieRenderSurfaceGraphicKey] === true)
+    if (object.userData[SURFACE_GRAPHIC_KEY] === true)
       object.traverse((descendant: THREE.Object3D): void => {
         graphics.add(descendant);
       });
@@ -44,8 +45,8 @@ export function applyGraphicsMode(
       original: THREE.Material | THREE.Material[],
     ): THREE.Material | THREE.Material[] =>
       isMaterial(original)
-        ? holdOut(original)
-        : original.map(holdOut),
+        ? holdOutGraphicsMaterial(original)
+        : original.map(holdOutGraphicsMaterial),
     (mesh: THREE.Mesh): boolean => graphics.has(mesh),
   );
   const background: THREE.Scene["background"] = scene.background;
@@ -53,33 +54,9 @@ export function applyGraphicsMode(
   return {
     mode: "graphics",
     semantic: null,
-    restore: AutoMovieRenderSceneRenderMode.restoreOnce((): void => {
+    restore: restoreSceneRenderModeOnce((): void => {
       scene.background = background;
       holdout.restore();
     }),
   };
-}
-
-/**
- * The holdout of one material: for a blended material below full opacity, a
- * depth-free material that multiplies the colour and alpha beneath it by one
- * minus that opacity; for any other, a depth-only material.
- */
-function holdOut(original: THREE.Material): THREE.MeshBasicMaterial {
-  return original.transparent &&
-    original.blending === THREE.NormalBlending &&
-    original.opacity < 1
-    ? new THREE.MeshBasicMaterial({
-        transparent: true,
-        opacity: original.opacity,
-        depthWrite: false,
-        side: original.side,
-        blending: THREE.CustomBlending,
-        blendEquation: THREE.AddEquation,
-        blendSrc: THREE.ZeroFactor,
-        blendDst: THREE.OneMinusSrcAlphaFactor,
-        blendSrcAlpha: THREE.ZeroFactor,
-        blendDstAlpha: THREE.OneMinusSrcAlphaFactor,
-      })
-    : new THREE.MeshBasicMaterial({ colorWrite: false });
 }

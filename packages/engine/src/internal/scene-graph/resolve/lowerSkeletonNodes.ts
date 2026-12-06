@@ -1,8 +1,9 @@
 import { IAutoMovieNode, type IAutoMovieLowerSkeletonNodes } from "@automovie/interface";
-import { AutoMovieEngineTransform } from "../../../math/AutoMovieEngineTransform";
 import {
   AutoMovieEngineMotionRootNodeId,
 } from "../../../resolve/AutoMovieEngineMotionRootNodeId";
+import { identity } from "../../rigid-transforms/transform";
+import { of } from "../../rigid-transforms/transform";
 
 /**
  * Create rest-pose nodes for an admitted skeleton, under one synthetic
@@ -23,7 +24,7 @@ export function lowerSkeletonNodes(
       name: null,
       parent: props.rootParent ?? null,
       kind: "group",
-      transform: AutoMovieEngineTransform.identity(),
+      transform: identity(),
       mesh: null,
       camera: null,
       light: null,
@@ -36,7 +37,7 @@ export function lowerSkeletonNodes(
       name: null,
       parent: bone.parent === null ? rootId : `${prefix}${bone.parent}`,
       kind: "bone",
-      transform: AutoMovieEngineTransform.of(bone.rest.translation, bone.rest.rotation),
+      transform: of(bone.rest.translation, bone.rest.rotation),
       mesh: null,
       camera: null,
       light: null,

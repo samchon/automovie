@@ -1,10 +1,11 @@
 import { Box3, Frustum, Matrix4, Plane, Vector3 } from "three";
-
 import type { AutoMovieRenderInspectionCamera } from "../../scene/AutoMovieRenderInspectionCamera";
 import { boundCameraSubject } from "./boundCameraSubject";
 import { crossesFrustumPlane } from "./crossesFrustumPlane";
 import { measureCameraFrameEdgeSurface } from "./measureCameraFrameEdgeSurface";
 import { copyCameraSubjectBox } from "./copyCameraSubjectBox";
+import { FRAME_EDGE_SIDES } from "./FRAME_EDGE_SIDES";
+import { clipBox } from "./clipBox";
 
 /**
  * Measure where the sides of the delivered frame cut a required subject.
@@ -22,11 +23,12 @@ import { copyCameraSubjectBox } from "./copyCameraSubjectBox";
  * When some side has an extent and the meshes are readable,
  * AutoMovieRenderInspectionCamera.measureFrameEdgeSurface confirms or clears the cut on the
  * drawn surface and measures the visible fraction.
- * Parameter props: Delivery camera, subject bounds and meshes, and the triangle
- * budget.
- * Returns: `inside` when the bounds cross no side plane, `crossed` with the
- * crossed sides, their extents and the surface outcome, or `unmeasured` with
- * the reason the bounds or projection cannot be read.
+ *
+ * @param props Delivery camera, subject bounds and meshes, and the triangle
+ *   budget.
+ * @returns `inside` when the bounds cross no side plane, `crossed` with the
+ *   crossed sides, their extents and the surface outcome, or `unmeasured` with
+ *   the reason the bounds or projection cannot be read.
  */
 export function measureCameraFrameEdge(
   props: AutoMovieRenderInspectionCamera.IFrameEdgeProps,
@@ -79,8 +81,8 @@ export function measureCameraFrameEdge(
     crossed.map(
       (i: number): AutoMovieRenderInspectionCamera.IFrameEdgeCrossing =>
         reach[i] !== -Infinity
-          ? { side: SIDES[i]!, extent: reach[i]! }
-          : { side: SIDES[i]! },
+          ? { side: FRAME_EDGE_SIDES[i]!, extent: reach[i]! }
+          : { side: FRAME_EDGE_SIDES[i]! },
     );
 
   // A box whose drawn part stays inside every edge leaves nothing for an edge to cut.
@@ -113,50 +115,4 @@ export function measureCameraFrameEdge(
             shareVertices,
           ),
   };
-}
-
-/**
- * Three orders the normalized inward planes right, left, bottom, top, far,
- * near.
- */
-const SIDES: readonly AutoMovieRenderInspectionCamera.IAutoMovieRenderInspectionFrameEdgeSide[] =
-  ["right", "left", "bottom", "top"];
-
-/**
- * The vertices of the box's part on the inner side of the plane: kept corners
- * and edge crossings.
- */
-function clipBox(box: Box3, plane: Plane): Vector3[] {
-  const corners: Vector3[] = Array.from(
-    { length: 8 },
-    (_: unknown, i: number): Vector3 =>
-      new Vector3(
-        i & 1 ? box.max.x : box.min.x,
-        i & 2 ? box.max.y : box.min.y,
-        i & 4 ? box.max.z : box.min.z,
-      ),
-  );
-  const distances: number[] = corners.map((corner: Vector3): number =>
-    plane.distanceToPoint(corner),
-  );
-  const points: Vector3[] = corners.filter(
-    (_: Vector3, i: number): boolean => distances[i]! >= 0,
-  );
-
-  // A box edge joins two corners that differ in one coordinate bit.
-  for (let i: number = 0; i < 8; ++i)
-    for (const bit of [1, 2, 4]) {
-      if (i & bit) continue;
-      const a: number = distances[i]!;
-      const b: number = distances[i | bit]!;
-      if (a >= 0 !== b >= 0)
-        points.push(
-          new Vector3().lerpVectors(
-            corners[i]!,
-            corners[i | bit]!,
-            a / (a - b),
-          ),
-        );
-    }
-  return points;
 }

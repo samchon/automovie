@@ -1,0 +1,52 @@
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import type { AutoMovieArchetypeEquineLunge } from "../../animals/AutoMovieArchetypeEquineLunge";
+import { AutoMovieArchetypeHorse } from "../../animals/AutoMovieArchetypeHorse";
+import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { rideEquineLungeArchetype } from "./rideEquineLungeArchetype";
+
+describe("rideEquineLungeArchetype", (): void => {
+  const horse = AutoMovieArchetypeHorse.create({ tack: "bare" }, 81);
+  const params: AutoMovieArchetypeEquineLunge.IParams = {
+    centre: { x: 0, z: 0 },
+    radius: 10,
+    bearing: 0,
+    reins: [
+      { side: "left", work: [{ gait: "walk", laps: 1 }] },
+      { side: "right", work: [{ gait: "walk", laps: 1 }] },
+    ],
+    acceleration: 1,
+    turn: 2,
+    face: 1,
+  };
+
+  test("starts on the circle at the bearing and faces in between reins", (): void => {
+    const lunge = rideEquineLungeArchetype(horse, params);
+    const start = lunge.at(0).placement.translation;
+    assert.ok(Math.abs(Math.hypot(start.x, start.z) - 10) <= 1e-6);
+    assert.ok(Math.abs(start.x) <= 1e-6 && start.z > 0);
+    assert.ok(lunge.instants.some((instant): boolean => instant.label === "rein1:face"));
+    assert.ok(lunge.duration > 0);
+  });
+
+  test("refuses a degenerate circle, timing or reins", (): void => {
+    const cases: AutoMovieArchetypeEquineLunge.IParams[] = [
+      { ...params, radius: 0 },
+      { ...params, acceleration: 0 },
+      { ...params, turn: 0 },
+      { ...params, face: -1 },
+      { ...params, reins: [] },
+      { ...params, reins: [{ side: "left", work: [] }] },
+      {
+        ...params,
+        reins: [
+          { side: "left", work: [{ gait: "walk", laps: 1 }] },
+          { side: "left", work: [{ gait: "walk", laps: 1 }] },
+        ],
+      },
+      { ...params, reins: [{ side: "left", work: [{ gait: "walk", laps: 0 }] }] },
+      { ...params, reins: [{ side: "left", work: [{ gait: "walk", laps: 1, speed: 100 }] }] },
+      { ...params, radius: 0.5, reins: [{ side: "left", work: [{ gait: "canter", laps: 1 }] }] },
+    ];
+    for (const each of cases) assert.throws((): unknown => rideEquineLungeArchetype(horse, each), AutoMovieArchetypeRefusal);
+  });
+});

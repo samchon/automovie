@@ -1,5 +1,7 @@
 import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
 
+import type { AdmittedSupportPostureJoints as JointEntries } from "./AdmittedSupportPostureJoints";
+
 /**
  * Return the posture the support merit actually read. Preserve a previous key's
  * identity when the same root, joint map and auxiliary goals were read, so a
@@ -45,10 +47,3 @@ export function admittedSupportPosture(
   }
   return candidate;
 }
-
-/**
- * Clinical triples indexed by their written bone names.
- */
-type JointEntries = Readonly<
-  Record<string, readonly [number, number, number] | undefined>
->;

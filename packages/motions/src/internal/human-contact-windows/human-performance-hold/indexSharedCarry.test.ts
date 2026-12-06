@@ -6,8 +6,8 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { testAffordance } from "../../../../../../test/src/features/internal/fixtures/testAffordance";
-import { assert, describe, it } from "../../../../../../test/src/support/unit";
+import { testAffordance } from "../../../../../../tooling/test-runner/src/support/motions/testAffordance";
+import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
 
 import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
 import { indexSharedCarry } from "./indexSharedCarry";
@@ -29,7 +29,7 @@ function placed(props: IPropState[]): Pick<IHumanPerformanceState, "props" | "in
 }
 
 describe("indexSharedCarry", () => {
-  it("orders the episodes and retains an independently owned settled prop frame", () => {
+  test("orders the episodes and retains an independently owned settled prop frame", () => {
     const reads: number[] = [];
     const later = carry(5);
     const earlier: IEpisode = { ...carry(0), frame: (time) => {
@@ -50,7 +50,7 @@ describe("indexSharedCarry", () => {
     assert.deepEqual(reads, [2, 1.5, 1]);
   });
 
-  it("rejects a fixed prop and a pair of roles that do not name distinct handles", () => {
+  test("rejects a fixed prop and a pair of roles that do not name distinct handles", () => {
     const episode = carry(0);
     assert.throws(() => indexSharedCarry(input([episode]), placed([propState(true)])), {
       axis: "sharedCarry.carton", kind: "parameter",
@@ -63,7 +63,7 @@ describe("indexSharedCarry", () => {
     });
   });
 
-  it("rejects a grip that releases before settling and consecutive episodes sharing an endpoint", () => {
+  test("rejects a grip that releases before settling and consecutive episodes sharing an endpoint", () => {
     const episode = carry(0);
     const [first, second] = episode.roles;
     assert.throws(() => indexSharedCarry(input([{

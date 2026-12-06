@@ -1,16 +1,12 @@
-import type {
-  IAutoMovieMotionPreparationSuccess,
-  IAutoMovieVector3,
-  IAutoMovieWind,
-} from "@automovie/interface";
-
+import type { IAutoMovieMotionPreparationSuccess, IAutoMovieVector3, IAutoMovieWind } from "@automovie/interface";
 import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefusal";
 import type { AutoMovieEngineWind } from "../../physics/AutoMovieEngineWind";
-import { AutoMovieEngineSpectralField } from "../../random/AutoMovieEngineSpectralField";
 import { dot } from "../vectors/vector3/dot";
 import { scale as scaleVector } from "../vectors/vector3/scale";
 import type { IPreparedWindField } from "./IPreparedWindField";
 import { windSpectrum } from "./windSpectrum";
+import { drawSpectralWaves } from "../spectral-field/drawSpectralWaves";
+import { refuseWindField } from "./refuseWindField";
 
 /**
  * Bind shear and seeded gusts before sampling the wind.
@@ -26,13 +22,13 @@ export function prepareWindField(
   const shear: IAutoMovieWind.IShear | undefined = wind.shear;
   if (shear !== undefined) {
     if (shear.height <= 0)
-      return refuse(
+      return refuseWindField(
         "shear.height",
         shear.height,
         "Give a positive reference height in metres.",
       );
     if (shear.exponent < 0)
-      return refuse(
+      return refuseWindField(
         "shear.exponent",
         shear.exponent,
         "Give a nonnegative shear exponent.",
@@ -41,13 +37,13 @@ export function prepareWindField(
   const gusts: IAutoMovieWind.IGusts | undefined = wind.gusts;
   if (gusts !== undefined) {
     if (gusts.intensity < 0)
-      return refuse(
+      return refuseWindField(
         "gusts.intensity",
         gusts.intensity,
         "Give a nonnegative standard deviation relative to the mean speed.",
       );
     if (gusts.length <= 0)
-      return refuse(
+      return refuseWindField(
         "gusts.length",
         gusts.length,
         "Give a positive gust length in metres.",
@@ -55,7 +51,7 @@ export function prepareWindField(
     if (gusts.intensity > 0 && speed > 0) {
       // Draw in dimensionless angular wavenumber kL. Taylor advection
       // places the point and time on the same longitudinal coordinate.
-      const waves = AutoMovieEngineSpectralField.draw({
+      const waves = drawSpectralWaves({
         density: (k) => (1 + (6 * k) / (2 * Math.PI)) ** (-5 / 3),
         dispersion: (k) => k,
         lowest: (2 * Math.PI) / 64,
@@ -138,12 +134,4 @@ export function prepareWindField(
     }),
   };
   return { success: true, value };
-}
-
-function refuse(
-  axis: string,
-  value: number,
-  fix: string,
-): IAutoMovieEngineRefusal<"gusts"> {
-  return { success: false, type: "gusts", axis, value, feasible: null, fix };
 }

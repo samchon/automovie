@@ -1,5 +1,5 @@
-import { archetypeExtent } from "../../../../../test/src/support/archetypes/archetypeExtent";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { archetypeExtent } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeExtent";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { createSqueezeTubeArchetype } from "./createSqueezeTubeArchetype";
 
 describe("createSqueezeTubeArchetype", (): void => {
@@ -7,7 +7,7 @@ describe("createSqueezeTubeArchetype", (): void => {
     for (const [model, width] of [
       ["alltub19", 0.019],
       ["alltub40", 0.04],
-    ] as const) {
+    ] satisfies ["alltub19" | "alltub40", number][]) {
       const tube = createSqueezeTubeArchetype({ model }, 2);
       assert.ok(Math.abs(archetypeExtent(tube, "x", ["body"]).size - width) <= 1e-12);
       const body = archetypeExtent(tube, "z", ["body"]);

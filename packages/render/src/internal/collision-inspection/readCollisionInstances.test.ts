@@ -1,7 +1,8 @@
 import type { IAutoMovieSceneCollision } from "@automovie/interface";
 import * as THREE from "three";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import type { ICollisionGeometryReadings } from "./ICollisionGeometryReadings";
 import { readCollisionInstances } from "./readCollisionInstances";
 
 describe("readCollisionInstances", (): void => {
@@ -16,13 +17,18 @@ describe("readCollisionInstances", (): void => {
     return mesh;
   }
 
-  function read(mesh: THREE.InstancedMesh, parts?: number): { stopped: boolean; added: IAutoMovieSceneCollision.IPart[] } {
+  function read(
+    mesh: THREE.InstancedMesh,
+    parts?: number,
+    readings: ICollisionGeometryReadings = { boxes: new Map(), rigid: new Map() },
+  ): { stopped: boolean; added: IAutoMovieSceneCollision.IPart[] } {
     const added: IAutoMovieSceneCollision.IPart[] = [];
     const stopped: boolean = readCollisionInstances(
       mesh,
       "batch",
       { posedVertices: 1_000_000, ...(parts === undefined ? {} : { parts }) },
       (part: IAutoMovieSceneCollision.IPart): void => void added.push(part),
+      readings,
     );
     return { stopped, added };
   }
@@ -43,6 +49,23 @@ describe("readCollisionInstances", (): void => {
     const positions = mesh.geometry.getAttribute("position");
     for (let i: number = 0; i < positions.count; ++i) positions.setX(i, positions.getX(i) + 1);
     assert.deepEqual(centres(read(mesh).added), [1, 4]);
+  });
+
+  test("proves a shared geometry's box once per reader and keeps the proof in the reader's readings", (): void => {
+    // Two batches drawing one geometry leave one proof; a second batch read
+    // through the same readings uses it even after a raw coordinate edit,
+    // because a reader serves one placed instant.
+    const first: THREE.InstancedMesh = batch();
+    const second: THREE.InstancedMesh = new THREE.InstancedMesh(first.geometry, first.material, 1);
+    second.setMatrixAt(0, new THREE.Matrix4().makeTranslation(-2, 0, 0));
+    second.updateMatrixWorld(true);
+    const readings: ICollisionGeometryReadings = { boxes: new Map(), rigid: new Map() };
+    assert.deepEqual(centres(read(first, undefined, readings).added), [0, 3]);
+    const positions = first.geometry.getAttribute("position");
+    for (let i: number = 0; i < positions.count; ++i) positions.setX(i, positions.getX(i) + 1);
+    assert.deepEqual(centres(read(second, undefined, readings).added), [-2]);
+    assert.deepEqual([...readings.boxes.keys()], [first.geometry]);
+    assert.equal(readings.rigid.size, 0);
   });
 
   test("stops before an eligible instance once the part allowance is spent", (): void => {

@@ -9,8 +9,8 @@ import type { IAutoMoviePhysicalJointAxis } from "@automovie/interface";
  * coordinate less its lower bound, the upper row's the upper bound less the
  * coordinate, and a row is active when its penetration is at most zero. It is
  * read at the coordinate a solve would carry the axis to.
- * Parameter declared: The free axis and its bounds.
- * Returns: Whether either limit row is active at a coordinate, radians.
+ * @param declared The free axis and its bounds.
+ * @returns Whether either limit row is active at a coordinate, radians.
  */
 export function prepareReachesXpbdJointBound(
   declared: IAutoMoviePhysicalJointAxis,

@@ -6,14 +6,14 @@ import type {
 } from "@automovie/interface";
 import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
 import { measureStrikingReach } from "../striking-reach/measureStrikingReach";
-import { STRIKING_GUARD_STANCE } from "./STRIKING_GUARD_STANCE";
+import { STRIKING_GUARD_KNEE_FLEXION } from "./STRIKING_GUARD_KNEE_FLEXION";
 
 /** Read the lowest supported pelvis height from the prepared leg lengths and placed ankles. */
 export function prepareStrikingStanceSink(
   body: Pick<IAutoMovieMotionHumanBody, "rest"> & {
     measure: Pick<IAutoMovieMotionHumanBody["measure"], "thigh" | "shank">;
   },
-  flexion: number = STRIKING_GUARD_STANCE.kneeFlexion,
+  flexion: number = STRIKING_GUARD_KNEE_FLEXION,
 ): (
   root: IAutoMovieVector3,
   yaw: number,

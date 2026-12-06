@@ -1,22 +1,12 @@
-import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-  AutoMovieEngineWind,
-  type IAutoMovieEngineRefusal,
-} from "@automovie/engine";
-import type {
-  IAutoMovieArticulatedRig,
-  IAutoMovieArticulatedRigReader,
-  IAutoMovieMotionEntityPlan,
-  IAutoMovieMotionPose,
-  IAutoMovieMotionPreparationSuccess,
-  IAutoMovieRigidTransform,
-  IAutoMovieTransform,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import { AutoMovieEngineKinematics, AutoMovieEngineWind } from "@automovie/engine";
+import type { IAutoMovieArticulatedRig, IAutoMovieArticulatedRigReader, IAutoMovieMotionPose, IAutoMovieRigidTransform, IAutoMovieTransform, IAutoMovieVector3 } from "@automovie/interface";
 import type { AutoMovieMotionProp } from "../../entity/AutoMovieMotionProp";
+import type { IScene } from "./prepareVegetationPose-operations/IScene";
+import type { IResult } from "./prepareVegetationPose-operations/IResult";
+import type { ISelectedHinge } from "./prepareVegetationPose-operations/ISelectedHinge";
+import type { IWorldHinge } from "./prepareVegetationPose-operations/IWorldHinge";
+import type { ITravel } from "./prepareVegetationPose-operations/ITravel";
+import { prepareWorldHinge } from "./prepareVegetationPose-operations/prepareWorldHinge";
 
 /** Prepare the placed hinges, bind their wind responses and hold their ends. */
 export function prepareVegetationPose<Link extends string>(
@@ -180,89 +170,6 @@ export function prepareVegetationPose<Link extends string>(
           t <= start ? { ...opening } : t >= end ? { ...closing } : anglesAt(t),
       }),
       rate: (): null => null,
-    },
-  };
-}
-
-type IScene<Link extends string> = Omit<
-  AutoMovieMotionProp.IVegetationPose<Link>,
-  "link" | "branch"
->;
-
-type IResult<Link extends string, Refusal extends string = never> =
-  | IAutoMovieMotionPreparationSuccess<IAutoMovieMotionEntityPlan<Link>>
-  | IAutoMovieEngineRefusal<
-      AutoMovieEngineWind.RefusalKind | "hinge" | "clock" | Refusal
-    >;
-
-interface ISelectedHinge<
-  Link extends string,
-> extends AutoMovieMotionProp.IVegetationHinge<Link> {
-  axis: IAutoMovieVector3;
-  path: string;
-}
-
-interface IWorldHinge<Link extends string> {
-  link: Link;
-  branch: AutoMovieEngineWind.IBranch;
-  sign: number;
-  path: string;
-}
-
-interface ITravel<Link extends string> {
-  link: Link;
-  angle: (t: number) => number;
-}
-
-/** Align the joint with the bend and bind its own world rest beam. */
-function prepareWorldHinge<Link extends string>(
-  hinge: ISelectedHinge<Link>,
-  rest: IAutoMovieTransform,
-  wind: IAutoMovieVector3,
-):
-  | IAutoMovieMotionPreparationSuccess<IWorldHinge<Link>>
-  | IAutoMovieEngineRefusal<"hinge"> {
-  const direction: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    rest.rotation,
-    { x: 0, y: 1, z: 0 },
-  );
-  const jointAxis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    rest.rotation,
-    AutoMovieEngineVector3.normalize(hinge.axis),
-  );
-  const bendAxis: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
-    direction,
-    wind,
-  );
-  const alignment: number = AutoMovieEngineVector3.dot(jointAxis, bendAxis);
-  const angularError: number =
-    (Math.atan2(
-      AutoMovieEngineVector3.length(
-        AutoMovieEngineVector3.cross(jointAxis, bendAxis),
-      ),
-      Math.abs(alignment),
-    ) * 180) / Math.PI;
-  if (angularError > AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE)
-    return {
-      success: false,
-      type: "hinge",
-      axis: `${hinge.path}link.axis`,
-      value: angularError,
-      feasible: {
-        type: "range",
-        minimum: 0,
-        maximum: AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE,
-        unit: "deg",
-      },
-      fix: "Align the hinge with the bend axis perpendicular to the branch and mean wind.",
-    };
-  return {
-    success: true,
-    value: {
-      link: hinge.link,
-      branch: { ...hinge.branch, base: rest.translation, direction },
-      sign: alignment < 0 ? -1 : 1,
-      path: hinge.path,
     },
   };
 }

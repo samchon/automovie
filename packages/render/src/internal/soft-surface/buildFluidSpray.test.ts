@@ -1,7 +1,7 @@
 import type { IAutoMovieFluidSpraySample, IAutoMovieVector3 } from "@automovie/interface";
 import * as THREE from "three";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { buildFluidSpray } from "./buildFluidSpray";
 
 describe("buildFluidSpray", (): void => {
@@ -40,7 +40,9 @@ describe("buildFluidSpray", (): void => {
     );
     configure?.(geometry);
     geometry.computeBoundingSphere();
-    return geometry.boundingSphere!;
+    const { boundingSphere } = geometry;
+    assert.ok(boundingSphere !== null);
+    return boundingSphere;
   }
 
   function assertSphere(actual: THREE.Sphere | null, expected: THREE.Sphere, name: string): void {
@@ -66,8 +68,8 @@ describe("buildFluidSpray", (): void => {
 
   test("keeps the sign of a zero centre as three.js does", (): void => {
     const spray = buildFluidSpray({ sample: sample(0, [{ x: -0, y: 0, z: -0 }]) });
-    const center: THREE.Vector3 = spray.object.geometry.boundingSphere!.center;
-    assert.ok(Object.is(center.x, -0) && Object.is(center.y, 0) && Object.is(center.z, -0));
+    const center: THREE.Vector3 | undefined = spray.object.geometry.boundingSphere?.center;
+    assert.ok(Object.is(center?.x, -0) && Object.is(center?.y, 0) && Object.is(center?.z, -0));
     spray.dispose();
   });
 

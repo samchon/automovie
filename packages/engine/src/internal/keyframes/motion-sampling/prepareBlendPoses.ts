@@ -1,42 +1,13 @@
-import {
-  AutoMovieHumanoidBone,
+import type {
   IAutoMovieJointPose,
   IAutoMoviePose,
+  IAutoMoviePoseLayer,
   IAutoMovieTransform,
-  type IAutoMoviePoseLayer,
 } from "@automovie/interface";
-import { AutoMovieEngineBoneIndex } from "../../../kinematics/AutoMovieEngineBoneIndex";
-
-/** One bone's summed layers, per axis. */
-interface IAxisAccumulator {
-  bone: AutoMovieHumanoidBone;
-  flexion: IAxisSum;
-  abduction: IAxisSum;
-  twist: IAxisSum;
-}
-
-interface IAxisSum {
-  /**
-   * Summed weight of the layers that set the axis (non-null).
-   */
-  weight: number;
-  /**
-   * Summed weight×value of those layers.
-   */
-  weighted: number;
-}
-
-/** Add one layer's value of an axis to its sum. */
-function accumulate(sum: IAxisSum, weight: number, value: number | null): void {
-  if (value === null) return;
-  sum.weight += weight;
-  sum.weighted += weight * value;
-}
-
-/** The blended value of an axis, null where no layer sets it. */
-function accumulated(sum: IAxisSum): number | null {
-  return sum.weight > 0 ? sum.weighted / sum.weight : null;
-}
+import { BONE_INDEX } from "../../skeleton-bones/BONE_INDEX";
+import type { IAxisAccumulator } from "./IAxisAccumulator";
+import { accumulateAxis } from "./accumulateAxis";
+import { accumulatedAxis } from "./accumulatedAxis";
 
 /**
  * Prepare the blend of a nonempty list of admitted same-skeleton clinical
@@ -54,7 +25,7 @@ export function prepareBlendPoses(): (
     const order: IAxisAccumulator[] = [];
     for (const layer of layers)
       for (const joint of layer.pose.joints) {
-        const index: number = AutoMovieEngineBoneIndex[joint.bone];
+        const index: number = BONE_INDEX[joint.bone];
         let entry: IAxisAccumulator | undefined = blended[index];
         if (entry === undefined) {
           entry = {
@@ -66,9 +37,9 @@ export function prepareBlendPoses(): (
           blended[index] = entry;
           order.push(entry);
         }
-        accumulate(entry.flexion, layer.weight, joint.flexion);
-        accumulate(entry.abduction, layer.weight, joint.abduction);
-        accumulate(entry.twist, layer.weight, joint.twist);
+        accumulateAxis(entry.flexion, layer.weight, joint.flexion);
+        accumulateAxis(entry.abduction, layer.weight, joint.abduction);
+        accumulateAxis(entry.twist, layer.weight, joint.twist);
       }
 
     let root: IAutoMovieTransform | null = layers[0]!.pose.root;
@@ -86,9 +57,9 @@ export function prepareBlendPoses(): (
       joints: order.map(
         (entry: IAxisAccumulator): IAutoMovieJointPose => ({
           bone: entry.bone,
-          flexion: accumulated(entry.flexion),
-          abduction: accumulated(entry.abduction),
-          twist: accumulated(entry.twist),
+          flexion: accumulatedAxis(entry.flexion),
+          abduction: accumulatedAxis(entry.abduction),
+          twist: accumulatedAxis(entry.twist),
         }),
       ),
     };

@@ -1,10 +1,6 @@
 import type { IAutoMovieAnalysisRun } from "@automovie/interface";
 import * as THREE from "three";
-
-interface IBuildAnalysisOverlayObjectPropsDomain {
-  min: number;
-  max: number;
-}
+import type { IBuildAnalysisOverlayObjectPropsDomain } from "./IBuildAnalysisOverlayObjectPropsDomain";
 
 export interface IBuildAnalysisOverlayObjectProps {
   /**

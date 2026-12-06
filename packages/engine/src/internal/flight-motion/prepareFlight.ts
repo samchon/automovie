@@ -2,7 +2,6 @@ import type {
   IAutoMovieMotionPreparationSuccess,
   IAutoMovieMotionTrajectory,
 } from "@automovie/interface";
-
 import { AutoMovieEngineKeyframeSearch } from "../../math/AutoMovieEngineKeyframeSearch";
 import { AutoMovieEngineQuaternion as Q } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 as V } from "../../math/AutoMovieEngineVector3";
@@ -10,9 +9,8 @@ import type { AutoMovieEngineMotionFlight as Flight } from "../../motion/AutoMov
 import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefusal";
 import { refuseKernel } from "../motion-validation/refuseKernel";
 import { STANDARD_GRAVITY } from "../physical-gravity/STANDARD_GRAVITY";
-
-const deg = Q.DEG2RAD;
-const gravity = STANDARD_GRAVITY;
+import { DEG2RAD } from "../rotation/quaternion/DEG2RAD";
+import { meanFlightTurnComponent } from "./meanFlightTurnComponent";
 
 export function prepareFlight(
   props: Flight.IProps,
@@ -26,8 +24,8 @@ export function prepareFlight(
   const legs: Flight.ILegSpan[] = [];
   const instants: IAutoMovieMotionTrajectory.IPlanInstant[] = [];
   let position = { ...props.start.position };
-  let heading = props.start.heading * deg;
-  let climb = props.start.climb * deg;
+  let heading = props.start.heading * DEG2RAD;
+  let climb = props.start.climb * DEG2RAD;
   let speed = props.start.speed;
   const startTime: number = props.start.time;
   let time: number = startTime;
@@ -78,7 +76,7 @@ export function prepareFlight(
       initialTrim = trim;
     const dh = yaw / length,
       dc = (pitch - c) / length;
-    const twist = (roll * deg) / length;
+    const twist = (roll * DEG2RAD) / length;
     const circular = barrel * twist;
     if (Math.abs(circular) > 1) {
       failure = refuseKernel(
@@ -105,14 +103,14 @@ export function prepareFlight(
       const side = { x: Math.cos(a), y: 0, z: -Math.sin(a) };
       const up = V.cross(forward, side);
       const lateral = velocity ** 2 * dh * Math.cos(b);
-      const lift = gravity * Math.cos(b) + velocity ** 2 * dc;
+      const lift = STANDARD_GRAVITY * Math.cos(b) + velocity ** 2 * dc;
       const bank =
-        (dh === 0 ? 0 : Math.atan2(lateral, lift) / deg) + roll * share;
-      const nose = b + (initialTrim + (endTrim - initialTrim) * share) * deg;
+        (dh === 0 ? 0 : Math.atan2(lateral, lift) / DEG2RAD) + roll * share;
+      const nose = b + (initialTrim + (endTrim - initialTrim) * share) * DEG2RAD;
       const rotation = orient({
         order: "YXZ",
-        x: -nose / deg,
-        y: a / deg,
+        x: -nose / DEG2RAD,
+        y: a / DEG2RAD,
         z: -bank,
       });
       const rollAxis = Q.rotateVector(rotation, { x: 0, y: 0, z: 1 });
@@ -120,9 +118,9 @@ export function prepareFlight(
         2 * velocity * accel * dh * Math.cos(b) -
         velocity ** 3 * dh * dc * Math.sin(b);
       const liftRate =
-        -gravity * Math.sin(b) * dc * velocity + 2 * velocity * accel * dc;
+        -STANDARD_GRAVITY * Math.sin(b) * dc * velocity + 2 * velocity * accel * dc;
       const bankRate =
-        (roll * deg * velocity) / length +
+        (roll * DEG2RAD * velocity) / length +
         (dh === 0
           ? 0
           : (lift * lateralRate - lateral * liftRate) /
@@ -130,23 +128,23 @@ export function prepareFlight(
       const result: Flight.IState = {
         distance: s + travel,
         speed: velocity,
-        climb: b / deg,
+        climb: b / DEG2RAD,
         bank,
-        load: Math.hypot(lift, lateral) / gravity,
+        load: Math.hypot(lift, lateral) / STANDARD_GRAVITY,
         frame: {
           transform: {
             position: {
               x:
                 p.x +
                 (travel / 2) *
-                  (mean(h + c, (dh + dc) * travel, false) +
-                    mean(h - c, (dh - dc) * travel, false)),
-              y: p.y + travel * mean(c, dc * travel, false),
+                  (meanFlightTurnComponent(h + c, (dh + dc) * travel, false) +
+                    meanFlightTurnComponent(h - c, (dh - dc) * travel, false)),
+              y: p.y + travel * meanFlightTurnComponent(c, dc * travel, false),
               z:
                 p.z +
                 (travel / 2) *
-                  (mean(h + c, (dh + dc) * travel, true) +
-                    mean(h - c, (dh - dc) * travel, true)),
+                  (meanFlightTurnComponent(h + c, (dh + dc) * travel, true) +
+                    meanFlightTurnComponent(h - c, (dh - dc) * travel, true)),
             },
             rotation,
           },
@@ -160,7 +158,7 @@ export function prepareFlight(
             V.add(
               V.scale(
                 side,
-                -velocity * (dc + ((endTrim - initialTrim) * deg) / length),
+                -velocity * (dc + ((endTrim - initialTrim) * DEG2RAD) / length),
               ),
               V.scale(rollAxis, -bankRate),
             ),
@@ -193,11 +191,11 @@ export function prepareFlight(
           radial,
           -barrel * (twist * velocity) ** 2,
         );
-        result.climb = Math.asin(direction.y) / deg;
+        result.climb = Math.asin(direction.y) / DEG2RAD;
         result.load =
           V.length(
-            V.add(result.frame.acceleration, { x: 0, y: gravity, z: 0 }),
-          ) / gravity;
+            V.add(result.frame.acceleration, { x: 0, y: STANDARD_GRAVITY, z: 0 }),
+          ) / STANDARD_GRAVITY;
       }
       return result;
     }
@@ -208,13 +206,13 @@ export function prepareFlight(
       let peak = Math.max(firstState.load, last.load);
       if (barrel > 0 && Math.abs(roll) >= 180) {
         // Radial acceleration reverses its vertical component at half a turn.
-        const radial = barrel * (twist * v) ** 2 / gravity;
+        const radial = barrel * (twist * v) ** 2 / STANDARD_GRAVITY;
         peak = Math.max(peak, Math.sqrt(1 + radial ** 2 + 2 * radial * Math.cos(c)));
-      } else if (dh === 0 && dc !== 0 && Math.abs(2 * accel) <= gravity) {
+      } else if (dh === 0 && dc !== 0 && Math.abs(2 * accel) <= STANDARD_GRAVITY) {
         // Signed normal load is cos(b) + dc * (v² + 2 a s) / g.
         // At each repeated stationary angle its values form an arithmetic
         // progression, so only its first and last occurrences can dominate.
-        const root = Math.asin(2 * accel / gravity);
+        const root = Math.asin(2 * accel / STANDARD_GRAVITY);
         const period = 2 * Math.PI;
         for (const base of [root, Math.PI - root]) {
           const first = Math.ceil((Math.min(c, pitch) - base) / period);
@@ -222,7 +220,7 @@ export function prepareFlight(
           if (first > final) continue;
           for (const cycle of [first, final]) {
             const travel = (base + period * cycle - c) / dc;
-            const normal = Math.cos(base) + dc * (v ** 2 + 2 * accel * travel) / gravity;
+            const normal = Math.cos(base) + dc * (v ** 2 + 2 * accel * travel) / STANDARD_GRAVITY;
             peak = Math.max(peak, Math.abs(normal));
           }
         }
@@ -260,24 +258,24 @@ export function prepareFlight(
     mark(`leg${i + 1}Start`);
     switch (leg.type) {
       case "climb":
-        phase(leg.length, leg.speed, leg.angle * deg);
+        phase(leg.length, leg.speed, leg.angle * DEG2RAD);
         break;
       case "turn": {
-        const pitch = (leg.climb ?? 0) * deg;
+        const pitch = (leg.climb ?? 0) * DEG2RAD;
         phase(
-          (Math.abs(leg.angle) * deg * leg.radius) /
-            mean(climb, pitch - climb, true),
+          (Math.abs(leg.angle) * DEG2RAD * leg.radius) /
+            meanFlightTurnComponent(climb, pitch - climb, true),
           leg.speed,
           pitch,
-          leg.angle * deg,
+          leg.angle * DEG2RAD,
         );
         break;
       }
       case "loop":
         phase(
-          Math.abs(leg.angle) * deg * leg.radius,
+          Math.abs(leg.angle) * DEG2RAD * leg.radius,
           leg.speed,
-          climb + leg.angle * deg,
+          climb + leg.angle * DEG2RAD,
         );
         break;
       case "roll":
@@ -293,14 +291,14 @@ export function prepareFlight(
         phase(leg.rotate * leg.duration, leg.rotate, 0, 0, 0, leg.pitch);
         mark("liftoff");
         phase(
-          leg.height / mean(0, leg.climb * deg, false),
+          leg.height / meanFlightTurnComponent(0, leg.climb * DEG2RAD, false),
           leg.speed,
-          leg.climb * deg,
+          leg.climb * DEG2RAD,
         );
         break;
       }
       case "flare": {
-        const approach = -leg.descent * deg;
+        const approach = -leg.descent * DEG2RAD;
         const height = position.y - leg.ground;
         const radius = leg.height / (2 * Math.sin(approach / 2) ** 2);
         const touchAngle =
@@ -320,7 +318,7 @@ export function prepareFlight(
           );
         if (height > leg.height)
           phase(
-            (height - leg.height) / -mean(climb, approach - climb, false),
+            (height - leg.height) / -meanFlightTurnComponent(climb, approach - climb, false),
             speed,
             approach,
           );
@@ -329,12 +327,12 @@ export function prepareFlight(
           height === 0
             ? 0
             : Math.min(height, leg.height) /
-              -mean(climb, touchAngle - climb, false),
+              -meanFlightTurnComponent(climb, touchAngle - climb, false),
           leg.touchdown,
           touchAngle,
           0,
           0,
-          leg.pitch - touchAngle / deg,
+          leg.pitch - touchAngle / DEG2RAD,
         );
         mark("touchdown");
         climb = 0;
@@ -382,13 +380,4 @@ export function prepareFlight(
       at: (t) => state(t).frame,
     },
   };
-}
-
-/** Integral mean of a sinusoid between two angles, including a straight leg. */
-function mean(angle: number, change: number, cosine: boolean): number {
-  const half = change / 2;
-  return (
-    (cosine ? Math.cos(angle + half) : Math.sin(angle + half)) *
-    (half === 0 ? 1 : Math.sin(half) / half)
-  );
 }

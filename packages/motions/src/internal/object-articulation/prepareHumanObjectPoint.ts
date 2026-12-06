@@ -2,10 +2,11 @@ import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionHumanProp,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 import type { IHumanObjectAffordanceReader } from "./IHumanObjectAffordanceReader";
 import { prepareHumanObjectAffordance } from "./prepareHumanObjectAffordance";
+import type { IHumanObjectPointResult } from "./prepare-human-object-point/IHumanObjectPointResult";
+import type { IHumanObjectPointReader } from "./prepare-human-object-point/IHumanObjectPointReader";
 
 /** Read a named rest point and its current articulated location when supplied. */
 export function prepareHumanObjectPoint(
@@ -31,15 +32,4 @@ export function prepareHumanObjectPoint(
           };
         };
   return { rest, articulated };
-}
-
-/**
- * The record of `IPointResult`'s site.
- */
-type IHumanObjectPointResult = { point: IAutoMovieVector3; normal: IAutoMovieVector3 };
-
-/** A declared point and its optional articulation reader. */
-interface IHumanObjectPointReader {
-  rest: IHumanObjectPointResult;
-  articulated: ((travel: Readonly<Record<string, number>>) => IHumanObjectPointResult) | undefined;
 }

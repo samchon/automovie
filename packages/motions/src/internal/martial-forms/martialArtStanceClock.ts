@@ -5,7 +5,7 @@ import type {
 
 import { motionClockPhrase } from "../staged-motion/partner-sequences/motionClockPhrase";
 import { motionMannerTime } from "../phase-clock/motionMannerTime";
-import type { IForm as IMartialArtStanceFormsForm } from "./martial-art-stance-forms/IForm";
+import type { IForm } from "./martial-art-stance-forms/IForm";
 
 /**
  * A stance form's timetable: the lead step in (`ready`), the forward transfer
@@ -18,7 +18,7 @@ import type { IForm as IMartialArtStanceFormsForm } from "./martial-art-stance-f
  * Returns: The phrase clock.
  */
 export function martialArtStanceClock(
-  form: Pick<IMartialArtStanceFormsForm, "step" | "shift">,
+  form: Pick<IForm, "step" | "shift">,
   hold: number,
   manner: IAutoMovieMotionManner.IModifiers,
 ): IAutoMovieMotionClock {

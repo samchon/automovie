@@ -45,6 +45,20 @@ export namespace AutoMovieEngineEditorial {
    * Order by global second, entry index and event ID. Keep source time and
    * attach playback identity. Invalid layout throws as in
    * {@link sequenceTimeline} .
+   *
+   * @param sequence The cut, already accepted by `cutSequence`.
+   * @param shots Every shot the cut references.
+   * @returns Every emitted play of every event, in output order.
+   *
+   *   Symbolic trims and retimed plays use exact event membership. On an adjacent
+   *   same-shot hard cut involving either, both plays use exact adjoining
+   *   edges. When the edges meet, the incoming source start owns the seam.
+   *   Numeric duration reconstruction can disagree with that start by binary64
+   *   roundoff. Outside a shared seam the numeric source end is the binary64
+   *   sum of the start and duration. Select an end event explicitly to keep an
+   *   independently authored time. If the numeric sum rounds back to the start,
+   *   an event at that instant is still an opening event. Other numeric edges
+   *   retain the existing tolerance.
    */
   export function sequenceEventTimeline(
     sequence: IAutoMovieSequence,

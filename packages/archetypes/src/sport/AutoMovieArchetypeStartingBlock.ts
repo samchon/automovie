@@ -1,9 +1,11 @@
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 
-import { STARTING_BLOCK_UNREAD_SOURCE } from "../internal/track-apparatus/STARTING_BLOCK_UNREAD_SOURCE";
+import { STARTING_BLOCK_BANDS } from "../internal/track-apparatus/STARTING_BLOCK_BANDS";
+import { STARTING_BLOCK_MODELS } from "../internal/track-apparatus/STARTING_BLOCK_MODELS";
+import { STARTING_BLOCK_PLATE_THICKNESS } from "../internal/track-apparatus/STARTING_BLOCK_PLATE_THICKNESS";
+import { STARTING_BLOCK_UNITS } from "../internal/track-apparatus/STARTING_BLOCK_UNITS";
 import { createStartingBlockArchetype } from "../internal/track-apparatus/createStartingBlockArchetype";
 
 /** Constructs the starting block archetype from its recipe. */
@@ -23,6 +25,7 @@ export namespace AutoMovieArchetypeStartingBlock {
    * @param seed The seed that draws the model when it is not given and every
    *   setting left free inside its band; absent, the first model and the middle
    *   of each band.
+   * @returns The starting block.
    * @throws {AutoMovieArchetypeRefusal} For a model Polanik does not list with
    *   its sizes, or a fixed setting outside its band.
    */
@@ -37,7 +40,7 @@ export namespace AutoMovieArchetypeStartingBlock {
   }
 
   /** Each plate's thickness, metres: an estimate. */
-  export const PLATE_THICKNESS: number = 0.02;
+  export const PLATE_THICKNESS: number = STARTING_BLOCK_PLATE_THICKNESS;
 
   /**
    * Polanik's competition starting blocks, each picked whole:
@@ -59,15 +62,7 @@ export namespace AutoMovieArchetypeStartingBlock {
    */
   export const MODELS: Readonly<
     Record<Model, Readonly<Partial<Record<Dimension, number>>>>
-  > = {
-    "PBS-01": { rail: 0.075, plateWidth: 0.115, plateHeight: 0.19, mass: 7.7 },
-    "PBS15-02-W": {
-      rail: 0.08,
-      plateWidth: 0.13,
-      plateHeight: 0.245,
-      mass: 5.4,
-    },
-  };
+  > = STARTING_BLOCK_MODELS;
 
   /**
    * The affordance ids:
@@ -99,15 +94,7 @@ export namespace AutoMovieArchetypeStartingBlock {
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    setback: "m",
-    spacing: "m",
-    angle: "degrees",
-    rail: "m",
-    plateWidth: "m",
-    plateHeight: "m",
-    mass: "kg",
-  };
+  > = STARTING_BLOCK_UNITS;
 
   /** The settings a sprinter adjusts. */
   export type Setting = "setback" | "spacing" | "angle";
@@ -125,25 +112,6 @@ export namespace AutoMovieArchetypeStartingBlock {
   }
 
   /** The band of each setting. */
-  export const BANDS: Readonly<Record<Setting, IAutoMovieArchetypeBand>> = {
-    setback: AutoMovieArchetypeBand.metres(
-      0.1,
-      0.25,
-      STARTING_BLOCK_UNREAD_SOURCE,
-      true,
-    ),
-    spacing: AutoMovieArchetypeBand.metres(
-      0.25,
-      0.45,
-      STARTING_BLOCK_UNREAD_SOURCE,
-      true,
-    ),
-    angle: AutoMovieArchetypeBand.of(
-      "degrees",
-      25,
-      50,
-      STARTING_BLOCK_UNREAD_SOURCE,
-      true,
-    ),
-  };
+  export const BANDS: Readonly<Record<Setting, IAutoMovieArchetypeBand>> =
+    STARTING_BLOCK_BANDS;
 }

@@ -229,6 +229,8 @@ export namespace AutoMovieEngineXpbdSupportRows {
    * the cold fallback.
    *
    * @param input The rows, task, actuators, motion rows, bounds and warm start.
+   * @param input The rows, the task, the actuators, the motion rows, the bounds
+   *   and the warm start.
    * @returns The rows' and joint impulses, or null when even the relaxed holds
    *   leave no feasible point.
    */

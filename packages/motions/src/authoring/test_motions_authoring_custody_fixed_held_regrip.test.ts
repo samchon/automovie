@@ -32,6 +32,8 @@ import { motionActionContext } from "../../../../test/src/features/internal/moti
 import { preparedMotion } from "../../../../test/src/features/internal/prepared/preparedMotion";
 import { qclose } from "../../../../test/src/features/internal/qclose";
 import { vclose } from "../../../../test/src/features/internal/vclose";
+import { ZERO } from "../internal/reference-frames/ZERO";
+import { ORIGIN as IDENTITY } from "../internal/reference-frames/ORIGIN";
 
 /**
  * Keep a fixed-site shift of a held cylinder on its existing grip producer.
@@ -399,8 +401,3 @@ function checkDisplayedShift(
 }
 
 const EPSILON: number = 1e-9;
-const ZERO: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-const IDENTITY: IAutoMovieRigidTransform = {
-  position: ZERO,
-  rotation: { x: 0, y: 0, z: 0, w: 1 },
-};

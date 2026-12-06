@@ -9,6 +9,7 @@ import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBui
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeCart } from "../../vehicles/AutoMovieArchetypeCart";
 import { buildCartWheelPair } from "./buildCartWheelPair";
+import { UP } from "../world-axes/UP";
 
 /**
  * Builds a horse's two-wheeled cart: a body on the axle, a seat over it, two
@@ -211,7 +212,7 @@ export function buildCartHorseCart(
       AutoMovieEngineVector3.subtract(rest, terret),
     );
     const up: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-      AutoMovieEngineVector3.create(0, 1, 0),
+      UP,
       AutoMovieEngineVector3.scale(along, along.y),
     );
     builder.affordance({
@@ -255,7 +256,7 @@ export function buildCartHorseCart(
       Math.min(run, reach),
     );
     const handUp: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-      AutoMovieEngineVector3.create(0, 1, 0),
+      UP,
       AutoMovieEngineVector3.scale(toward, toward.y),
     );
     builder.affordance({

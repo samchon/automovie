@@ -1,14 +1,15 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import type { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import { formatArchetypeRefusal } from "./formatArchetypeRefusal";
 
-const PROPS = {
+const PROPS: AutoMovieArchetypeRefusal.IProps = {
   kind: "parameter",
   archetype: "chair",
   axis: "height",
   value: 2,
   reason: "a 2 m seat is out of reach",
   fix: "lower the seat",
-} as const;
+};
 
 test("states the archetype, axis, reason and fix, with the feasible values between when there are any", (): void => {
   assert.equal(

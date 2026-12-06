@@ -1,6 +1,6 @@
 import type * as THREE from "three";
 
-import type { AutoMovieRenderFilmResponseStage } from "../../scene/AutoMovieRenderFilmResponseStage";
+import type { IAutoMovieRenderAccumulateFilmSamplesProps } from "../../draw/IAutoMovieRenderAccumulateFilmSamplesProps";
 import type { IFilmIndirectStage } from "./IFilmIndirectStage";
 import type { IFilmResponseStage } from "./IFilmResponseStage";
 import type { ITransitionDisplays } from "./ITransitionDisplays";
@@ -33,6 +33,9 @@ export interface IDrawBeauty {
   /** The held layers of a transition. */
   readonly displays: ITransitionDisplays;
 
-  /** The response stage's sample accumulation, as `accumulateFilmSamples` takes it. */
-  readonly accumulation: Pick<AutoMovieRenderFilmResponseStage, "accumulate">;
+  /**
+   * The response stage's sample accumulation as `accumulateFilmSamples` takes
+   * it, bound once when the picture opens.
+   */
+  readonly accumulation: IAutoMovieRenderAccumulateFilmSamplesProps["stage"];
 }

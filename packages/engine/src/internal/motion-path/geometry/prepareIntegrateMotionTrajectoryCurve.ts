@@ -1,5 +1,5 @@
-import { blossCurvatureShare } from "./blossCurvatureShare";
-import type { IMotionTrajectoryPathBloss } from "./IMotionTrajectoryPathBloss";
+import { GAUSS_LEGENDRE_10 } from "./GAUSS_LEGENDRE_10";
+import { prepareMotionTrajectoryCurveAngle } from "./prepareMotionTrajectoryCurveAngle";
 import type { IMotionTrajectoryPathCurve } from "./IMotionTrajectoryPathCurve";
 import type { IMotionTrajectoryPathPiece } from "./IMotionTrajectoryPathPiece";
 
@@ -18,7 +18,7 @@ export function prepareIntegrateMotionTrajectoryCurve(
 ): (
   piece: IMotionTrajectoryPathPiece,
 ) => (ground: number) => IMotionTrajectoryPathPiece {
-  const angleAt: (ground: number) => number = prepareAngle(shape, h);
+  const angleAt: (ground: number) => number = prepareMotionTrajectoryCurveAngle(shape, h);
   return (
     piece: IMotionTrajectoryPathPiece,
   ): ((ground: number) => IMotionTrajectoryPathPiece) =>
@@ -40,55 +40,3 @@ export function prepareIntegrateMotionTrajectoryCurve(
       };
     };
 }
-
-/**
- * The travel angle at a ground distance into a clothoid or Bloss row,
- * radians, from its start angle `h`: `h + κ0 u + c u² / 2` on a clothoid,
- * and on Bloss `h + κ0 u + Δκ (L (B(t1) − B(t0)) − b(t0) u)` with
- * `b = 3t² − 2t³`, `B = t³ − t⁴ / 2` its integral, `t0` the row's offset
- * share and `t1` the share at `u`.
- */
-function prepareAngle(
-  { start, rate, bloss }: IMotionTrajectoryPathCurve,
-  h: number,
-): (ground: number) => number {
-  // The clothoid keeps its original sum order, so a trajectory without Bloss
-  // easements places its rows to the same bits as before they existed.
-  if (bloss === undefined)
-    return (ground: number): number =>
-      h + start * ground + (rate * ground * ground) / 2;
-  const { offset, full, change }: IMotionTrajectoryPathBloss = bloss;
-  const from: number = offset / full;
-  const before: number = integral(from);
-  const curvature: number = blossCurvatureShare(from);
-  return (ground: number): number =>
-    h +
-    (start * ground +
-      change *
-        (full * (integral((offset + ground) / full) - before) -
-          curvature * ground));
-}
-
-/**
- * The integral of the Bloss share from 0, `t³ − t⁴ / 2`.
- */
-function integral(ratio: number): number {
-  return ratio * ratio * ratio * (1 - ratio / 2);
-}
-
-/**
- * Ten-point Gauss-Legendre nodes on [-1, 1] and weights (Abramowitz and
- * Stegun, table 25.4), exact for polynomials to degree nineteen.
- */
-const GAUSS_LEGENDRE_10: readonly (readonly [number, number])[] = [
-  [-0.9739065285171717, 0.06667134430868814],
-  [-0.8650633666889845, 0.1494513491505806],
-  [-0.6794095682990244, 0.21908636251598204],
-  [-0.4333953941292472, 0.26926671930999635],
-  [-0.14887433898163122, 0.29552422471475287],
-  [0.14887433898163122, 0.29552422471475287],
-  [0.4333953941292472, 0.26926671930999635],
-  [0.6794095682990244, 0.21908636251598204],
-  [0.8650633666889845, 0.1494513491505806],
-  [0.9739065285171717, 0.06667134430868814],
-];

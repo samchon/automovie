@@ -1,4 +1,4 @@
-import type { IBranch as ITreeLimbsBranch } from "./IBranch";
+import type { IBranch } from "./IBranch";
 
 /**
  * The load a branch bears a distance from its root.
@@ -7,6 +7,6 @@ import type { IBranch as ITreeLimbsBranch } from "./IBranch";
  * @param out Metres from the trunk face.
  * @returns Newtons.
  */
-export function limit(branch: ITreeLimbsBranch, out: number): number {
+export function limit(branch: IBranch, out: number): number {
   return (branch.load * (branch.length / 2)) / Math.max(0.05, out);
 }

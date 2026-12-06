@@ -8,14 +8,14 @@ import { addArchetypeMassArithmetic } from "./addArchetypeMassArithmetic";
 
 /**
  * The convex weighted mean of finite coordinates and nonnegative weights.
- * Parameter coordinates: One finite coordinate per weight, in a common unit.
- * Parameter weights: Nonnegative finite weights with at least one positive
- * member.
- * Parameter exact: Request the exact input-value mean rounded once, for
- * relationships between independently computed means.
- * Returns: The mean in the coordinates' unit, always finite.
- * For missing/mismatched inputs or invalid
- * weights/coordinates.
+ *
+ * @param coordinates One finite coordinate per weight, in a common unit.
+ * @param weights Nonnegative finite weights with at least one positive member.
+ * @param exact Request the exact input-value mean rounded once, for
+ *   relationships between independently computed means.
+ * @returns The mean in the coordinates' unit, always finite.
+ * @throws {Error} For missing or mismatched inputs or invalid weights or
+ *   coordinates.
  */
 export function meanArchetypeMassArithmetic(
   coordinates: readonly number[],

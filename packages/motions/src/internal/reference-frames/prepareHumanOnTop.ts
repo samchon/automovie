@@ -15,6 +15,7 @@ import type {
 } from "@automovie/interface";
 
 import { humanMaterialContactPerimeter } from "../material-contact/geometry/humanMaterialContactPerimeter";
+import { HUMAN_ON_TOP_LEVEL } from "./HUMAN_ON_TOP_LEVEL";
 import { prepareFirstHumanBinding } from "./prepareFirstHumanBinding";
 import { readHumanFrameProp } from "./readHumanFrameProp";
 import { UP } from "./UP";
@@ -51,7 +52,7 @@ export function prepareHumanOnTop(
     return (query: IAutoMovieMotionHumanFrame.IOnTopQuery): boolean => {
       const top: IAutoMovieRigidTransform = frame(context.offset + query.time);
       const up: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(top.rotation, UP);
-      if (up.y < LEVEL) return false;
+      if (up.y < HUMAN_ON_TOP_LEVEL) return false;
       const point: IAutoMovieVector3 = AutoMovieEngineRigidTransform.preparePoint(
         AutoMovieEngineRigidTransform.inverse(top),
       )(query.point);
@@ -63,7 +64,3 @@ export function prepareHumanOnTop(
   });
   return (query) => bind()?.(query) ?? false;
 }
-
-const LEVEL: number = Math.cos(
-  (AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE * Math.PI) / 180,
-);

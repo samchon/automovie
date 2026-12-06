@@ -1,6 +1,6 @@
 import type { AutoMovieMotionHumanChannel } from "@automovie/interface";
 
-import type { IDistal as IHumanPerformanceHitsDistal } from "./IDistal";
+import type { IDistal } from "./IDistal";
 
 /**
  * The distal long segment of the limb a striking weapon's channel names: the
@@ -9,7 +9,7 @@ import type { IDistal as IHumanPerformanceHitsDistal } from "./IDistal";
  */
 export function distal(
   channel: AutoMovieMotionHumanChannel,
-): IHumanPerformanceHitsDistal | undefined {
+): IDistal | undefined {
   switch (channel) {
     case "leftArm":
     case "leftHand":

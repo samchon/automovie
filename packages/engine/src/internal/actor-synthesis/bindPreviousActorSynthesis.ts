@@ -2,19 +2,23 @@ import type {
   IAutoMovieActionSynthesizer,
   IAutoMovieBeatEndState,
 } from "@automovie/interface";
-import { PREPARE_PREVIOUS_ACTOR_SYNTHESIS } from "./PREPARE_PREVIOUS_ACTOR_SYNTHESIS";
 
-/** Bind verified prior rows when the synthesizer supplies the hook. */
+/**
+ * Bind verified prior rows once when the synthesizer supplies an optional
+ * `bindPrevious` member, as the reference actor synthesizer does; any other
+ * synthesizer is returned unchanged and receives the rows per call.
+ *
+ * @param synthesize The shot's synthesizer.
+ * @param previous The verified prior beat state, if any.
+ * @returns A synthesizer bound to `previous`, or `synthesize` itself.
+ */
 export function bindPreviousActorSynthesis(
-  synthesize: IReferenceActorSynthesizer,
+  synthesize: IAutoMovieActionSynthesizer & {
+    bindPrevious?: (
+      previous: IAutoMovieBeatEndState | null | undefined,
+    ) => IAutoMovieActionSynthesizer;
+  },
   previous: IAutoMovieBeatEndState | null | undefined,
 ): IAutoMovieActionSynthesizer {
-  return synthesize[PREPARE_PREVIOUS_ACTOR_SYNTHESIS]?.(previous) ?? synthesize;
+  return synthesize.bindPrevious?.(previous) ?? synthesize;
 }
-
-/** A synthesizer that may supply a shot-scoped binding. */
-type IReferenceActorSynthesizer = IAutoMovieActionSynthesizer & {
-  [PREPARE_PREVIOUS_ACTOR_SYNTHESIS]?: (
-    previous: IAutoMovieBeatEndState | null | undefined,
-  ) => IAutoMovieActionSynthesizer;
-};

@@ -29,7 +29,6 @@ import {
   type IAutoMovieYawPitch,
 } from "@automovie/interface";
 
-import { PREPARE_PREVIOUS_ACTOR_SYNTHESIS } from "../internal/actor-synthesis/PREPARE_PREVIOUS_ACTOR_SYNTHESIS";
 import { indexPreviousActorSynthesis } from "../internal/actor-synthesis/indexPreviousActorSynthesis";
 import { resumeActorSynthesisRuntime } from "../internal/actor-synthesis/resumeActorSynthesisRuntime";
 import { AutoMovieEngineKinematics } from "../kinematics/AutoMovieEngineKinematics";
@@ -417,10 +416,9 @@ export namespace AutoMovieEnginePerformance {
       }
       return null;
     }
-    Object.defineProperty(synthesize, PREPARE_PREVIOUS_ACTOR_SYNTHESIS, {
-      value: bindPrevious,
-    });
-    return synthesize;
+    // A plain member, read by bindPreviousActorSynthesis, lets a shot index
+    // the verified prior rows once instead of once per synthesis (#4756).
+    return Object.assign(synthesize, { bindPrevious });
   }
 
   /**

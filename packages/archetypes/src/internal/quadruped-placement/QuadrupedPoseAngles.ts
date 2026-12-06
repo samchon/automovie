@@ -15,23 +15,22 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
-import { AutoMovieArchetypeQuadrupedSkeleton } from "../../animals/AutoMovieArchetypeQuadrupedSkeleton";
+import { QUADRUPED_SKELETON_INDEX } from "../quadruped-anatomy/QUADRUPED_SKELETON_INDEX";
 import type { IQuadrupedPosePlanState } from "./IQuadrupedPosePlanState";
-import type { QuadrupedPosePlanAxial } from "./QuadrupedPosePlanAxial";
+import { QUADRUPED_POSE_PLAN_AXIALS } from "./QUADRUPED_POSE_PLAN_AXIALS";
 import type { QuadrupedPosePlanGoal } from "./QuadrupedPosePlanGoal";
 import type { QuadrupedPosePlanGoals } from "./QuadrupedPosePlanGoals";
 import type { QuadrupedPosePlanLimbs } from "./QuadrupedPosePlanLimbs";
 import type { QuadrupedPosePlanLowering } from "./QuadrupedPosePlanLowering";
 import type { QuadrupedPosePlanRotation } from "./QuadrupedPosePlanRotation";
-import { QUADRUPED_SCAPULA_BONES } from "../quadruped-anatomy/QUADRUPED_SCAPULA_BONES";
 
 /**
  * Prepare shared world-goal lowering for the quadruped rigid tree.
- * Parameter rig: The admitted tree used to prepare reader.
- * Parameter reader: That same tree's independently prepared generic FK reader.
- * Returns: A time-independent resolver; omitted limbs preview the axial goals
+ * @param rig The admitted tree used to prepare reader.
+ * @param reader That same tree's independently prepared generic FK reader.
+ * @returns A time-independent resolver; omitted limbs preview the axial goals
  * only.
- * For mismatched vocabulary, unknown/incomplete goals,
+ * @throws {RangeError} For mismatched vocabulary, unknown/incomplete goals,
  * degenerate directions or inadmissible rigid root.
  */
 export function QuadrupedPoseAngles(
@@ -65,7 +64,7 @@ export function QuadrupedPoseAngles(
         `Quadruped ${node.bone} poses a spherical joint, not ${node.joint.type}`,
       );
     const place: number | undefined =
-      AutoMovieArchetypeQuadrupedSkeleton.INDEX[node.bone];
+      QUADRUPED_SKELETON_INDEX[node.bone];
     const normalized: IAutoMovieJointAxes =
       AutoMovieEngineKinematics.normalizeJointAxes(
         node.joint.axes,
@@ -90,7 +89,7 @@ export function QuadrupedPoseAngles(
     count + strangers.length !== order.length ||
     order.some(
       (bone: AutoMovieArchetypeQuadrupedBody.Bone): boolean =>
-        nodes[AutoMovieArchetypeQuadrupedSkeleton.INDEX[bone]] === undefined,
+        nodes[QUADRUPED_SKELETON_INDEX[bone]] === undefined,
     )
   )
     throw new RangeError(
@@ -114,40 +113,17 @@ export function QuadrupedPoseAngles(
     // Each bone's goal, at the bone's place in the skeleton's bones.
     const goals: (QuadrupedPosePlanGoal | undefined)[] = [];
     let wanted: number = 0;
-    for (const bone of Object.keys(axial ?? {})) {
-      const goal: QuadrupedPosePlanGoal | undefined =
-        axial![bone as QuadrupedPosePlanAxial];
-      if (
-        !(
-          bone === "trunk" ||
-          bone === "hindquarters" ||
-          bone === "neck" ||
-          bone === "head" ||
-          bone === "tail" ||
-          bone === QUADRUPED_SCAPULA_BONES.leftFore ||
-          bone === QUADRUPED_SCAPULA_BONES.rightFore
-        )
-      )
-        throw new RangeError(`Unknown quadruped axial goal ${bone}`);
+    for (const bone of QUADRUPED_POSE_PLAN_AXIALS) {
+      const goal: QuadrupedPosePlanGoal | undefined = axial?.[bone];
       if (goal === undefined) continue;
-      const place: number =
-        AutoMovieArchetypeQuadrupedSkeleton.INDEX[
-          bone as AutoMovieArchetypeQuadrupedBody.Bone
-        ];
+      const place: number = QUADRUPED_SKELETON_INDEX[bone];
       if (goals[place] === undefined) ++wanted;
       goals[place] = structuredClone(goal);
     }
     if (limbs !== undefined) {
-      if (
-        AutoMovieArchetypeQuadrupedBody.LIMBS.some(
-          (limb: AutoMovieArchetypeQuadrupedBody.Limb): boolean =>
-            limbs[limb] === undefined,
-        )
-      )
-        throw new RangeError("A quadruped pose requires all four solved limbs");
       for (const limb of AutoMovieArchetypeQuadrupedBody.LIMBS) {
-        const points: readonly IAutoMovieVector3[] | undefined = limbs[limb];
-        if (points?.length !== 5)
+        const points: readonly IAutoMovieVector3[] = limbs[limb];
+        if (points.length !== 5)
           throw new RangeError(
             `A quadruped pose requires all five ${limb} joints`,
           );
@@ -155,7 +131,7 @@ export function QuadrupedPoseAngles(
           AutoMovieArchetypeQuadrupedBody.BONES[limb];
         for (let index: number = 0; index < chain.length; index++) {
           const place: number =
-            AutoMovieArchetypeQuadrupedSkeleton.INDEX[chain[index]!];
+            QUADRUPED_SKELETON_INDEX[chain[index]!];
           if (goals[place] === undefined) ++wanted;
           goals[place] = {
             kind: "direction",
@@ -175,13 +151,13 @@ export function QuadrupedPoseAngles(
         ? AutoMovieEngineQuaternion.identity()
         : AutoMovieEngineQuaternion.normalize(root.rotation);
     for (const bone of order) {
-      const place: number = AutoMovieArchetypeQuadrupedSkeleton.INDEX[bone];
+      const place: number = QUADRUPED_SKELETON_INDEX[bone];
       const node: IAutoMovieArticulatedRig<AutoMovieArchetypeQuadrupedBody.Bone>["bones"][number] =
         nodes[place]!;
       const parent: IAutoMovieQuaternion =
         node.parent === null
           ? rootRotation
-          : current[AutoMovieArchetypeQuadrupedSkeleton.INDEX[node.parent]]!;
+          : current[QUADRUPED_SKELETON_INDEX[node.parent]]!;
       const carried: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
         parent,
         node.rest.rotation,

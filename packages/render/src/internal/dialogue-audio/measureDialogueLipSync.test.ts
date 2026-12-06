@@ -5,8 +5,8 @@ import type {
   IAutoMovieMixFilmSound,
 } from "@automovie/interface";
 
-import { createDialogueReceiptFixture } from "../../../../../test/src/support/engine/createDialogueReceiptFixture";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { createDialogueReceiptFixture } from "../../../../../tooling/test-runner/src/support/engine/createDialogueReceiptFixture";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { measureDialogueLipSync } from "./measureDialogueLipSync";
 
 /** Frame 0 silent, frame 1 full scale: 2,000 samples per frame at 24 fps. */
@@ -67,8 +67,8 @@ describe("measureDialogueLipSync", (): void => {
       [planned("l", [])],
       [[{ actor: "a", visemes: { sil: 1 } }], [{ actor: "a", visemes: { aa: 1 } }]],
     );
-    assert.equal(result!.status, "measured");
-    assert.equal(result!.actor, "a");
-    assert.equal(result!.status === "measured" ? result!.lagFrames : null, 0);
+    assert.equal(result?.status, "measured");
+    assert.equal(result?.actor, "a");
+    assert.equal(result?.status === "measured" ? result?.lagFrames : null, 0);
   });
 });

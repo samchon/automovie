@@ -15,7 +15,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import * as humanFrameScope from "../reference-frames/humanFrameScope";
+import { prepareHumanPostureLinkFrame } from "../reference-frames/prepareHumanPostureLinkFrame";
+import { prepareHumanPostureSiteFrame } from "../reference-frames/prepareHumanPostureSiteFrame";
 import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
 import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
 
@@ -41,7 +42,7 @@ export function prepareCustodyRollOffset(
     start,
   );
   const wrist: IAutoMovieRigidTransform =
-    humanFrameScope.prepareLink(context.body, `${side}Hand`)(posture);
+    prepareHumanPostureLinkFrame(context.body, `${side}Hand`)(posture);
   const local: ReturnType<typeof AutoMovieEngineRigidTransform.prepareLocalPoint> =
     AutoMovieEngineRigidTransform.prepareLocalPoint(wrist);
   const grip: IAutoMovieVector3 =
@@ -49,7 +50,7 @@ export function prepareCustodyRollOffset(
   function point(name: string): IAutoMovieVector3 {
     return AutoMovieEngineVector3.subtract(
       local(
-        humanFrameScope.prepareSite(context.body, `${name}${suffix}`)(posture).position,
+        prepareHumanPostureSiteFrame(context.body, `${name}${suffix}`)(posture).position,
       ),
       grip,
     );

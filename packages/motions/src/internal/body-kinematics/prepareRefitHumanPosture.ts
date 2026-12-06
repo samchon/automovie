@@ -6,20 +6,20 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanResolveHumanPosture,
   IAutoMoviePose,
-  IAutoMovieResolvedBones,
   IAutoMovieSeededChainFit,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import type { IHumanPostureRoute } from "./IHumanPostureRoute";
-import { humanLimbChain } from "../limb-chain-placement/humanLimbChain";
+import type { IHumanPostureRefit } from "./prepare-refit-human-posture/IHumanPostureRefit";
+import type { IStage } from "./prepare-refit-human-posture/IStage";
+import type { SeededAt } from "./prepare-refit-human-posture/SeededAt";
+import { advance } from "./prepare-refit-human-posture/advance";
+import { prepareRival } from "./prepare-refit-human-posture/prepareRival";
+import { prepareSeededAt } from "./prepare-refit-human-posture/prepareSeededAt";
+import { ridesSide } from "./prepare-refit-human-posture/ridesSide";
 import { prepareAdmitHumanLimbPose } from "./prepareAdmitHumanLimbPose";
 import { prepareApplyHumanLimbFit } from "../limb-chain-placement/prepareApplyHumanLimbFit";
-import { prepareFitHumanLimbContact } from "../limb-chain-placement/prepareFitHumanLimbContact";
-import { prepareHumanLimbAt } from "../limb-chain-placement/prepareHumanLimbAt";
-import { prepareHumanLimbFit } from "../limb-chain-placement/prepareHumanLimbFit";
-import { prepareHumanLimbGoalWorld } from "../limb-chain-placement/prepareHumanLimbGoalWorld";
 import { prepareOrderHumanLimbs } from "../limb-chain-placement/prepareOrderHumanLimbs";
-import { preparePoseBones } from "./preparePoseBones";
 import { prepareFitted as humanLimbPairPrepareFitted } from "./human-limb-pair/prepareFitted";
 import type { IFitted as IHumanLimbPairFitted } from "./human-limb-pair/IFitted";
 
@@ -96,8 +96,8 @@ export function prepareRefitHumanPosture(
       rightArm !== undefined &&
       leftArm.seed === undefined &&
       rightArm.seed === undefined &&
-      !ridesRight(leftArm) &&
-      !ridesLeft(rightArm);
+      !ridesSide(leftArm, "right") &&
+      !ridesSide(rightArm, "left");
     const start: IStage = {
       pose,
       seeds: {},
@@ -190,143 +190,3 @@ export function prepareRefitHumanPosture(
   }
   return Object.assign(refit, { single });
 }
-
-/**
- * A body's posture refit and the individual fits it uses.
- */
-interface IHumanPostureRefit {
-  (
-    pose: IAutoMoviePose,
-    limbs: IAutoMovieMotionHumanPosture["limbs"],
-    near: IAutoMovieMotionHumanResolveHumanPosture.INear,
-    live?: Pick<IHumanPostureRoute, "assess" | "incumbents">,
-  ): IAutoMovieMotionHumanResolveHumanPosture.ISeeded;
-
-  /** The prepared fits of single limbs, by limb. */
-  readonly single: Readonly<
-    Record<AutoMovieHumanLimb, ReturnType<typeof prepareApplyHumanLimbFit>>
-  >;
-}
-
-/**
- * The stage after a limb is fitted.
- */
-function advance(
-  at: IStage,
-  limb: AutoMovieHumanLimb,
-  fitted: IAutoMovieSeededChainFit,
-): IStage {
-  return {
-    pose: fitted.pose,
-    seeds: { ...at.seeds, [limb]: fitted.seed },
-    values: { ...at.values, [limb]: fitted.value },
-    placed:
-      limb === "leftArm"
-        ? [...at.placed, "left"]
-        : limb === "rightArm"
-          ? [...at.placed, "right"]
-          : at.placed,
-  };
-}
-
-/**
- * The limbs fitted so far, and the arms placed by then.
- */
-interface IStage extends IAutoMovieMotionHumanResolveHumanPosture.ISeeded {
-  placed: readonly AutoMovieHumanSide[];
-}
-
-/**
- * Whether a goal rides a bone of a side.
- */
-function prepareRiding(
-  side: AutoMovieHumanSide,
-): (goal: IAutoMovieHumanLimbGoal) => boolean {
-  return (goal: IAutoMovieHumanLimbGoal): boolean =>
-    goal.on !== undefined && goal.on.startsWith(side);
-}
-
-const ridesLeft = prepareRiding("left");
-
-const ridesRight = prepareRiding("right");
-
-/**
- * Where an arm still to be fitted brings its wrist.
- */
-function prepareRival(
-  body: IAutoMovieMotionHumanBody,
-  limb: AutoMovieHumanLimb,
-): (pose: IAutoMoviePose, coming: IAutoMovieHumanLimbGoal) => IAutoMovieVector3 {
-  const world = prepareHumanLimbGoalWorld(body, limb);
-  return (
-    pose: IAutoMoviePose,
-    coming: IAutoMovieHumanLimbGoal,
-  ): IAutoMovieVector3 =>
-    world(
-      pose,
-      coming,
-      (): IAutoMovieResolvedBones =>
-        preparePoseBones(
-          body,
-          coming.on === undefined ? undefined : [coming.on],
-        )(pose),
-    ).point;
-}
-
-/**
- * A seeded limb placed in closed form at its goal (`prepareHumanLimbAt`). A goal
- * with a contact keeps that contact where the goal puts it when the range
- * turns the end off the goal's rotation, by the same re-aim a searched fit
- * takes (`fitHumanLimbContact`), each pass placing the limb again at the seed:
- * a foot whose ankle cannot hold it level on a peg pivots on its ball. The
- * limb is prepared once for all its passes (`prepareHumanLimbAt`), each
- * placement the same to the bit as one prepared alone.
- */
-function prepareSeededAt(
-  body: IAutoMovieMotionHumanBody,
-  limb: AutoMovieHumanLimb,
-): SeededAt {
-  const at = prepareHumanLimbAt(body, limb);
-  const fit = prepareHumanLimbFit(body, humanLimbChain(limb));
-  const side: AutoMovieHumanSide =
-    limb === "leftArm" || limb === "leftLeg" ? "left" : "right";
-  const leg: boolean = limb === "leftLeg" || limb === "rightLeg";
-  const contact = prepareFitHumanLimbContact(side, leg);
-  return (
-    pose: IAutoMoviePose,
-    goal: IAutoMovieHumanLimbGoal,
-    seed: NonNullable<IAutoMovieHumanLimbGoal["seed"]>,
-  ): IAutoMovieSeededChainFit | null => {
-    const place = at(pose, goal);
-    const first: IAutoMovieSeededChainFit | null = place(
-      goal.point,
-      seed.swivel,
-      seed.branch,
-    );
-    if (
-      first === null ||
-      goal.contact === undefined ||
-      goal.rotation === undefined ||
-      goal.on !== undefined
-    )
-      return first;
-
-    // A pass that places no chain gives the pass before it, of this one read.
-    let last: IAutoMovieSeededChainFit = first;
-    return contact(
-      fit(pose, goal),
-      goal,
-      (point: IAutoMovieVector3): IAutoMovieSeededChainFit => {
-        if (point === goal.point) return first;
-        last = place(point, seed.swivel, seed.branch) ?? last;
-        return last;
-      },
-    );
-  };
-}
-
-type SeededAt = (
-  pose: IAutoMoviePose,
-  goal: IAutoMovieHumanLimbGoal,
-  seed: NonNullable<IAutoMovieHumanLimbGoal["seed"]>,
-) => IAutoMovieSeededChainFit | null;

@@ -11,12 +11,11 @@ import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRe
 import { AutoMovieMotionHumanCustody } from "../../../authoring/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanPhases } from "../../../authoring/AutoMovieMotionHumanPhases";
 import type { IOverHeadRoute } from "./IOverHeadRoute";
-import { prepareCustodyShare } from "../../prepared-tracks/prepareCustodyShare";
 import { prepareHumanOverHeadBrace } from "../../prepared-track-sampling/prepareHumanOverHeadBrace";
 import { prepareHumanOverHeadRoute as prepareRoute } from "./prepareHumanOverHeadRoute";
-import { prepareHumanReachHelmetCapture } from "./prepareHumanReachHelmetCapture";
 import { prepareHumanReachNeckLoop } from "./prepareHumanReachNeckLoop";
 import { ORIGIN } from "../../reference-frames/ORIGIN";
+import { removeHelmet } from "./prepare-human-reach-over-head/removeHelmet";
 
 /** Prepare shell removal or the appropriate overhead placement. */
 export function prepareHumanReachOverHead<Instant extends string>(
@@ -91,38 +90,4 @@ export function prepareHumanReachOverHead<Instant extends string>(
       ],
     }),
   ]);
-}
-
-/** Start the rigid course exactly where the two fitted hands take the shell. */
-function removeHelmet<Instant extends string>(
-  context: IAutoMovieMotionHumanActionContext,
-  props: IAutoMovieMotionHumanReach.IOverHead<Instant>,
-): IAutoMovieMotionHumanPreparedPart {
-  const route: ReturnType<typeof prepareHumanReachHelmetCapture> =
-    prepareHumanReachHelmetCapture(context, props);
-  const bearing: IAutoMovieMotionHumanPreparedPart = prepareCustodyShare(
-    context,
-    {
-      phases: props.phases,
-      prop: props.prop,
-      frame: { type: "world", transform: ORIGIN },
-      holders: [
-        { side: "left", site: route.brace.id, start: props.times.placed },
-        { side: "right", site: route.hold.id, start: props.times.placed },
-      ],
-      path: [
-        { time: props.times.placed, pose: route.seated },
-        { time: props.times.lifted, pose: route.raised },
-      ],
-    },
-    route,
-  );
-  return {
-    ...bearing,
-    events: [
-      { name: "capture", time: route.capture },
-      { name: "lifted", time: route.lifted },
-      { name: "carried", time: route.carried },
-    ],
-  };
 }

@@ -1,12 +1,12 @@
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
-import type { IHingedSwivelComparisonScore } from "./IHingedSwivelComparisonScore";
+import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import type { IHingedSwivelScore } from "./IHingedSwivelScore";
 import type { IHingedSwivelDeferredScore } from "./IHingedSwivelDeferredScore";
 import { settleHingedSwivelScore } from "./settleHingedSwivelScore";
 
 describe("settleHingedSwivelScore", () => {
   test("captures a legal candidate's two readings once in comparison order", (): void => {
     const calls: string[] = [];
-    const score: IHingedSwivelComparisonScore = {
+    const score: IHingedSwivelScore = {
       overshoot: 0,
       deviation: 12,
       positive(): boolean {
@@ -47,7 +47,7 @@ describe("settleHingedSwivelScore", () => {
   });
 
   test("skips legality when the score has neither deferred reading", (): void => {
-    const score: IHingedSwivelComparisonScore = {
+    const score: IHingedSwivelScore = {
       overshoot: 0,
       deviation: 3,
       positive: (): never => assert.fail("legality must stay unread"),

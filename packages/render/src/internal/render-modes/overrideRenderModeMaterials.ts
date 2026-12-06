@@ -1,11 +1,16 @@
 import type { AutoMovieGuidePass } from "@automovie/interface";
 import * as THREE from "three";
 
-import { AutoMovieRenderDualQuaternionSkinning } from "../../scene/AutoMovieRenderDualQuaternionSkinning";
-import { AutoMovieRenderFormationCycle } from "../../scene/AutoMovieRenderFormationCycle";
-import { AutoMovieRenderSceneRenderMode } from "../../scene/AutoMovieRenderSceneRenderMode";
+import { applyFormationCycleMaterial } from "../formation-instancing/applyFormationCycleMaterial";
+import { readBoundFormationCycle } from "../formation-instancing/readBoundFormationCycle";
+import { applyDualQuaternionSkinning } from "../skeletal-pose/applyDualQuaternionSkinning";
+import { readDualQuaternionSkinning } from "../skeletal-pose/readDualQuaternionSkinning";
+import { guardRenderModeRetirement } from "./guardRenderModeRetirement";
+import { restoreSceneRenderModeOnce } from "./restoreSceneRenderModeOnce";
+import type { IAutoMovieRenderFormationCycle } from "../../scene/IAutoMovieRenderFormationCycle";
 import type { IAutoMovieRenderModeHandle } from "../../scene/IAutoMovieRenderModeHandle";
 import { collectSceneMeshes } from "../scene-assembly/collectSceneMeshes";
+import type { IMaterialSwap } from "./IMaterialSwap";
 import { restoreRenderModeState } from "./restoreRenderModeState";
 
 /**
@@ -36,15 +41,15 @@ export function overrideRenderModeMaterials(
   ) => THREE.Material | THREE.Material[],
   keep?: (mesh: THREE.Mesh) => boolean,
 ): IAutoMovieRenderModeHandle {
-  AutoMovieRenderSceneRenderMode.guardRetirement(scene);
-  const swaps: IOverrideRenderModeMaterialsSwap[] = [];
+  guardRenderModeRetirement(scene);
+  const swaps: IMaterialSwap[] = [];
   const overrides: Set<THREE.Material> = new Set();
   function restore(): void {
     restoreRenderModeState([
       ...swaps.map(
-        ({ mesh, original }: (typeof swaps)[number]): (() => void) =>
+        ({ mesh, material }: IMaterialSwap): (() => void) =>
           (): void => {
-            mesh.material = original;
+            mesh.material = material;
           },
       ),
       ...[...overrides].map(
@@ -64,23 +69,22 @@ export function overrideRenderModeMaterials(
 
       // Every made material is owned before any patch can throw.
       for (const material of made) overrides.add(material);
-      swaps.push({ mesh, original });
-      const cycle: ReturnType<
-        typeof AutoMovieRenderFormationCycle.formationCycleOf
-      > = AutoMovieRenderFormationCycle.formationCycleOf(mesh);
-      const dual: boolean = AutoMovieRenderDualQuaternionSkinning.of(mesh);
+      swaps.push({ mesh, material: original });
+      const cycle: IAutoMovieRenderFormationCycle | null =
+        readBoundFormationCycle(mesh);
+      const dual: boolean = readDualQuaternionSkinning(mesh);
       for (const material of made) {
         if (cycle !== null)
-          AutoMovieRenderFormationCycle.applyFormationCycleMaterial(
+          applyFormationCycleMaterial(
             material,
             cycle,
           );
-        if (dual) AutoMovieRenderDualQuaternionSkinning.apply(material);
+        if (dual) applyDualQuaternionSkinning(material);
       }
       mesh.material = override;
     }
   } catch (error) {
-    AutoMovieRenderSceneRenderMode.guardRetirement(scene, {
+    guardRenderModeRetirement(scene, {
       run: restore,
       primary: { error },
     });
@@ -89,13 +93,8 @@ export function overrideRenderModeMaterials(
   return {
     mode,
     semantic: null,
-    restore: AutoMovieRenderSceneRenderMode.restoreOnce((): void =>
-      AutoMovieRenderSceneRenderMode.guardRetirement(scene, { run: restore }),
+    restore: restoreSceneRenderModeOnce((): void =>
+      guardRenderModeRetirement(scene, { run: restore }),
     ),
   };
-}
-
-interface IOverrideRenderModeMaterialsSwap {
-  mesh: ReturnType<typeof collectSceneMeshes>[number];
-  original: THREE.Material | THREE.Material[];
 }

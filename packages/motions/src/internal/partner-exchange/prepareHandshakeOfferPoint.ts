@@ -37,13 +37,14 @@ import { readHandshakeReachRefusal } from "./readHandshakeReachRefusal";
  * two forearms, or the pump's lowest point against the reach of the partner
  * who overreaches it most), and with the band of shoulder gaps at which this
  * pair does shake hands as the feasible range.
- * Parameter a: One partner's body.
- * Parameter b: The other's.
- * Parameter side: The shaking hand of both.
- * Parameter pump: How far the hands travel below the point after meeting, metres.
- * Returns: From the two partners' acting shoulder joints, the meeting; the
+ *
+ * @param a One partner's body.
+ * @param b The other's.
+ * @param side The shaking hand of both.
+ * @param pump How far the hands travel below the point after meeting, metres.
+ * @returns From the two partners' acting shoulder joints, the meeting; the
  * point is the same for either order.
- * When the partners stand too near or too far for
+ * @throws {AutoMovieMotionHumanRefusal} When the partners stand too near or too far for
  * their arms to meet, naming the bound that failed and the gaps that would
  * plan.
  */

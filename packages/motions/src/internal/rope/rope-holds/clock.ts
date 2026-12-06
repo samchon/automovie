@@ -1,8 +1,8 @@
 import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionManner, IAutoMovieMotionHumanPhases, IAutoMovieMotionHumanBase } from "@automovie/interface";
 import { AutoMovieMotionHumanPhases } from "../../../authoring/AutoMovieMotionHumanPhases";
 
-import type { IStep as IRopeHoldsStep } from "./IStep";
-import type { IClock as IRopeHoldsClock } from "./IClock";
+import type { IStep } from "./IStep";
+import type { IClock } from "./IClock";
 import { OPEN } from "./OPEN";
 
 /**
@@ -16,16 +16,16 @@ import { OPEN } from "./OPEN";
  */
 export function clock(
   context: IAutoMovieMotionHumanActionContext,
-  steps: readonly IRopeHoldsStep[],
+  steps: readonly IStep[],
   manner: IAutoMovieMotionManner | undefined,
-): IRopeHoldsClock {
+): IClock {
   const names: string[] = steps.map(
-    (step: IRopeHoldsStep): string => step.stance.time,
+    (step: IStep): string => step.stance.time,
   );
   const phases: IAutoMovieMotionHumanPhases<string> =
     AutoMovieMotionHumanPhases.sequence(context, {
       phases: steps.map(
-        (step: IRopeHoldsStep, i: number): IAutoMovieMotionHumanPhases.IPhase<string> => ({
+        (step: IStep, i: number): IAutoMovieMotionHumanPhases.IPhase<string> => ({
           name: i === 0 ? OPEN : names[i - 1]!,
           length: step.duration,
           ...(i === 0 ? { event: false } : {}),
@@ -38,7 +38,7 @@ export function clock(
   return {
     phases,
     stances: steps.map(
-      (step: IRopeHoldsStep, i: number): IAutoMovieMotionHumanBase.IHangStance<string> =>
+      (step: IStep, i: number): IAutoMovieMotionHumanBase.IHangStance<string> =>
         i === steps.length - 1 ? { ...step.stance, time: "end" } : step.stance,
     ),
   };

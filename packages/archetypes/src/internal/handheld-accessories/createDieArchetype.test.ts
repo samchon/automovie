@@ -1,5 +1,5 @@
-import { archetypeExtent } from "../../../../../test/src/support/archetypes/archetypeExtent";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { archetypeExtent } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeExtent";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { createDieArchetype } from "./createDieArchetype";
 
 describe("createDieArchetype", (): void => {
@@ -9,7 +9,7 @@ describe("createDieArchetype", (): void => {
       ["x", -0.008],
       ["y", 0],
       ["z", -0.008],
-    ] as const) {
+    ] satisfies ["x" | "y" | "z", number][]) {
       const extent = archetypeExtent(die, axis);
       assert.ok(Math.abs(extent.low - low) <= 1e-12 && Math.abs(extent.size - 0.016) <= 1e-12, axis);
     }

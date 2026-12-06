@@ -1,24 +1,11 @@
-import type {
-  IAutoMovieDrawCall,
-  IAutoMovieDrawResult,
-  IAutoMovieDrawnMouth,
-  IAutoMovieInspectionDiagnostics,
-  IAutoMovieInspectionLabel,
-  IAutoMovieInspectionLabelPlacement,
-  IAutoMovieInspectionLegendEntry,
-  IAutoMovieInspectionPick,
-  IAutoMovieInspectionTrail,
-} from "@automovie/interface";
-import type * as THREE from "three";
-
+import type { IAutoMovieDrawResult, IAutoMovieInspectionLabel, IAutoMovieInspectionLabelPlacement, IAutoMovieInspectionLegendEntry } from "@automovie/interface";
 import { resolveCapturePatterns } from "../capture-layout/resolveCapturePatterns";
-import type { AutoMovieRenderInspectionCamera } from "../../scene/AutoMovieRenderInspectionCamera";
-import { AutoMovieRenderInspectionPath } from "../../scene/AutoMovieRenderInspectionPath";
-import { AutoMovieRenderSemanticMask } from "../../scene/AutoMovieRenderSemanticMask";
-import type { IAutoMovieRenderInspectionHandle } from "../../scene/IAutoMovieRenderInspectionHandle";
+import { listRenderInspectionPaths } from "../inspection-identity/listRenderInspectionPaths";
+import { readSceneSemanticMask } from "../semantic-mask/readSceneSemanticMask";
 import type { IAutoMovieRenderInspectionPath } from "../../scene/IAutoMovieRenderInspectionPath";
 import { readInspectionIdentities } from "../inspection-identity/readInspectionIdentities";
 import { encodeDrawPixels } from "../raster-processing/encodeDrawPixels";
+import type { IReadDrawResultProps } from "./IReadDrawResultProps";
 
 /**
  * Read the drawn picture back and assemble the draw page's result: the pixels
@@ -91,14 +78,14 @@ export function readDrawResult(
     ...(props.shade === "mask"
       ? {
           semanticMask:
-            AutoMovieRenderSemanticMask.of(props.scene)?.mask ?? null,
+            readSceneSemanticMask(props.scene)?.mask ?? null,
         }
       : {}),
     ...(props.mouths === undefined ? {} : { mouths: props.mouths }),
     camera: props.resolved.record,
     resolved: resolveCapturePatterns({
       paths: [
-        ...AutoMovieRenderInspectionPath.list(props.scene).map(
+        ...listRenderInspectionPaths(props.scene).map(
           (entry: IAutoMovieRenderInspectionPath): string => entry.path,
         ),
         ...handle.selected,
@@ -108,76 +95,4 @@ export function readDrawResult(
       view: call.view,
     }),
   };
-}
-
-interface IReadDrawResultProps {
-  /**
-   * The page's renderer, whose canvas holds the picture.
-   */
-  renderer: THREE.WebGLRenderer;
-
-  /**
-   * The draw call.
-   */
-  call: IAutoMovieDrawCall;
-
-  /**
-   * Drawn raster width, the call's times `factor`.
-   */
-  width: number;
-
-  /**
-   * Drawn raster height, the call's times `factor`.
-   */
-  height: number;
-
-  /**
-   * Supersampling side the picture is averaged down by.
-   */
-  factor: number;
-
-  /**
-   * The inspection the picture was drawn under.
-   */
-  handle: IAutoMovieRenderInspectionHandle;
-
-  /**
-   * The witness legend of the picture.
-   */
-  diagnosticLegend: readonly IAutoMovieInspectionLegendEntry[];
-
-  /**
-   * The drawn scene.
-   */
-  scene: THREE.Scene;
-
-  /**
-   * The view resolved at the drawn second.
-   */
-  resolved: AutoMovieRenderInspectionCamera.IResolveViewResult;
-
-  /**
-   * The call's shade.
-   */
-  shade: IAutoMovieDrawCall["request"]["shade"];
-
-  /**
-   * The diagnostics observed at the placement, if any.
-   */
-  diagnostics: IAutoMovieInspectionDiagnostics | undefined;
-
-  /**
-   * What lies under the request's picked points, if it picks any.
-   */
-  picks: readonly IAutoMovieInspectionPick[] | undefined;
-
-  /**
-   * The source-backed trails sampled for this placed picture, if any.
-   */
-  motionTrails: readonly IAutoMovieInspectionTrail[] | undefined;
-
-  /**
-   * The mouths read for the drawn second, if the subject speaks.
-   */
-  mouths: IAutoMovieDrawnMouth[] | undefined;
 }

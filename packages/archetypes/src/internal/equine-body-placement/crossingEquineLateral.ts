@@ -7,7 +7,8 @@ import type { IQuadrupedHoofTrackCross } from "../quadruped-gait/IQuadrupedHoofT
 import type { IEquineLateralWindow } from "./IEquineLateralWindow";
 import type { IEquineLateralSpan } from "./IEquineLateralSpan";
 import { spansOfEquineLateral } from "./spansOfEquineLateral";
-import { EQUINE_LATERAL_DEGREE } from "./EQUINE_LATERAL_DEGREE";
+import { DEGREES_PER_RADIAN } from "./DEGREES_PER_RADIAN";
+import type { IEquineLateralPair } from "./IEquineLateralPair";
 
 /**
  * The crossover of leg-yielding and half-pass: the stances of the legs away
@@ -32,11 +33,11 @@ import { EQUINE_LATERAL_DEGREE } from "./EQUINE_LATERAL_DEGREE";
  * neither of which bounds the shoulder or hip.
  * `AutoMovieArchetypeEquineJointLimits` therefore holds no such bound; the
  * limb reach and the ride's pose fit refuse a shift they cannot take.
- * Parameter windows: The admitted figures.
- * Parameter limbs: The neutral limb points in model metres, the hoof endpoint
+ * @param windows The admitted figures.
+ * @param limbs The neutral limb points in model metres, the hoof endpoint
  * last.
- * Parameter parts: The neutral model parts, read for each pastern's radius.
- * Returns: The stance shift of a two-track figure's crossing legs, or
+ * @param parts The neutral model parts, read for each pastern's radius.
+ * @returns The stance shift of a two-track figure's crossing legs, or
  * undefined when the ride has no leg-yield or half-pass.
  */
 export function crossingEquineLateral(
@@ -70,11 +71,11 @@ export function crossingEquineLateral(
       throw new RangeError(`The ${limb} pastern has no radius`);
     return part.geometry.shape.radius;
   }
-  const fore: IPair = {
+  const fore: IEquineLateralPair = {
     width: Math.abs(limbs.leftFore[4]!.x - limbs.rightFore[4]!.x),
     radius: Math.max(radius("leftFore"), radius("rightFore")),
   };
-  const hind: IPair = {
+  const hind: IEquineLateralPair = {
     width: Math.abs(limbs.leftHind[4]!.x - limbs.rightHind[4]!.x),
     radius: Math.max(radius("leftHind"), radius("rightHind")),
   };
@@ -90,26 +91,12 @@ export function crossingEquineLateral(
     if (span === undefined || middle <= span.start) return undefined;
     const window: IEquineLateralWindow = span.window;
     const share: number = span.entered(middle);
-    const pair: IPair = front ? fore : hind;
+    const pair: IEquineLateralPair = front ? fore : hind;
     const lateral: number =
-      Math.abs(travel) * Math.sin(Math.abs(window.yaw * share) / EQUINE_LATERAL_DEGREE);
+      Math.abs(travel) * Math.sin(Math.abs(window.yaw * share) / DEGREES_PER_RADIAN);
     return {
       toward: window.yaw < 0 ? 1 : -1,
       shift: share * Math.max(0, pair.width - lateral + 2 * pair.radius),
     };
   };
-}
-
-/**
- * One pair's neutral track width and largest pastern radius, metres.
- */
-interface IPair {
-  /**
-   * Lateral distance between the pair's neutral hoof endpoints.
-   */
-  width: number;
-  /**
-   * The larger pastern radius of the pair.
-   */
-  radius: number;
 }

@@ -1,9 +1,6 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type {
-  AutoMovieHumanSide,
-  AutoMovieMotionHumanTouchEffectorAxis,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { AutoMovieHumanSide, AutoMovieMotionHumanTouchEffectorAxis, IAutoMovieVector3 } from "@automovie/interface";
+import { GRASP } from "./prepare-human-touch-effector-axis/GRASP";
 
 /**
  * A hand axis at rest, in the hand's rest frame: the rig rests in a T pose
@@ -32,9 +29,3 @@ export function prepareHumanTouchEffectorAxis(
     return AutoMovieEngineVector3.scale(v, sign);
   };
 }
-
-/**
- * How far a held cylinder's axis leans from the thumb's toward the fingers,
- * degrees (provisional).
- */
-const GRASP: number = 20;

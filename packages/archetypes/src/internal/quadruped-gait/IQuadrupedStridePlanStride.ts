@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeQuadrupedGait } from "../../animals/AutoMovieArchetypeQuadrupedGait";
+import type { AutoMovieArchetypeQuadrupedGait } from "../../animals/AutoMovieArchetypeQuadrupedGait";
 
 /**
  * One committed stride's gait, lead and explicitly selected rein-back

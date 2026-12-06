@@ -1,11 +1,11 @@
 import type { IAutoMovieTransform } from "@automovie/interface";
 
-import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeQuadrupedFooting } from "../../animals/AutoMovieArchetypeQuadrupedFooting";
 import type { QuadrupedRestFloorPartFloor } from "./QuadrupedRestFloorPartFloor";
 import { frameQuadrupedFootingPlane } from "./frameQuadrupedFootingPlane";
-import type { IQuadrupedFootingPlaneFrame } from "./IQuadrupedFootingPlaneFrame";
+import type { IQuadrupedFootingFramedPlane } from "./IQuadrupedFootingFramedPlane";
+import type { IQuadrupedFootingSource } from "./IQuadrupedFootingSource";
 import { preparePoseQuadrupedRestFloor } from "./preparePoseQuadrupedRestFloor";
 import { prepareQuadrupedFootingOverlap } from "./prepareQuadrupedFootingOverlap";
 
@@ -26,17 +26,17 @@ import { prepareQuadrupedFootingOverlap } from "./prepareQuadrupedFootingOverlap
  * `AutoMovieArchetypeQuadrupedFooting.prepare`'s verification reads them; a
  * separation `d` below a plane of upward normal `n` needs a vertical lift of `d
  * / n_y`.
- * Parameter scene: The authored footing.
- * Parameter source: The rigid source model for the cut.
- * Returns: A reader of the displayed solids and placement, giving a vertical
+ * @param scene The authored footing.
+ * @param source The rigid source model for the cut.
+ * @returns A reader of the displayed solids and placement, giving a vertical
  * lift in metres, at least zero.
  */
 export function prepareQuadrupedFootingClearance(
   scene: AutoMovieArchetypeQuadrupedFooting.IScene,
-  source: Pick<AutoMovieArchetype, "parts" | "convexCells" | "spans">,
-): (model: Model, placement: IAutoMovieTransform) => number {
-  const planes: readonly IPlane[] = scene.planes.map(
-    (plane: AutoMovieArchetypeQuadrupedFooting.IPlane): IPlane => ({
+  source: IQuadrupedFootingSource,
+): (model: Pick<IQuadrupedFootingSource, "parts" | "convexCells">, placement: IAutoMovieTransform) => number {
+  const planes: readonly IQuadrupedFootingFramedPlane[] = scene.planes.map(
+    (plane: AutoMovieArchetypeQuadrupedFooting.IPlane): IQuadrupedFootingFramedPlane => ({
       plane,
       ...frameQuadrupedFootingPlane(plane),
     }),
@@ -44,7 +44,7 @@ export function prepareQuadrupedFootingClearance(
   const floors: readonly QuadrupedRestFloorPartFloor[] = preparePoseQuadrupedRestFloor(
     source,
   );
-  return (model: Model, placement: IAutoMovieTransform): number => {
+  return (model: Pick<IQuadrupedFootingSource, "parts" | "convexCells">, placement: IAutoMovieTransform): number => {
     let lift: number = 0;
     for (const [index, part] of model.parts.entries()) {
       if (part.transform === null)
@@ -71,10 +71,4 @@ export function prepareQuadrupedFootingClearance(
     }
     return lift;
   };
-}
-
-type Model = Pick<AutoMovieArchetype, "parts" | "convexCells">;
-
-interface IPlane extends IQuadrupedFootingPlaneFrame {
-  plane: AutoMovieArchetypeQuadrupedFooting.IPlane;
 }

@@ -2,7 +2,7 @@ import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/en
 import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionFrameTargetSite, IAutoMovieRigidTransform, IAutoMovieQuaternion, IAutoMovieVector3, IAutoMovieMotionHumanBase } from "@automovie/interface";
 import { AutoMovieMotionHumanFrame } from "../../../authoring/AutoMovieMotionHumanFrame";
 
-import type { IOn as IRopeHoldsOn } from "./IOn";
+import type { IOn } from "./IOn";
 import { prepareTurnUp } from "./prepareTurnUp";
 
 /**
@@ -16,7 +16,7 @@ export function on(
   context: IAutoMovieMotionHumanActionContext,
   rope: string,
   id: string,
-): IRopeHoldsOn {
+): IOn {
   const site: IAutoMovieMotionFrameTargetSite = {
     type: "site",
     entity: rope,

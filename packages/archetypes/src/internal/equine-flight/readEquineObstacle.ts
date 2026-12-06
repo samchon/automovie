@@ -3,14 +3,15 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
 import type { AutoMovieArchetypeQuadrupedFooting } from "../../animals/AutoMovieArchetypeQuadrupedFooting";
 
+import type { IEquineObstacleCover } from "./IEquineObstacleCover";
 import type { IEquineObstacleObstacle } from "./IEquineObstacleObstacle";
 
 /**
  * Read the obstacles across a straight leg.
- * Parameter plan: The admitted trajectory plan.
- * Parameter span: The leg's span.
- * Parameter footing: The authored footing, if any.
- * Returns: The obstacles in trajectory order.
+ * @param plan The admitted trajectory plan.
+ * @param span The leg's span.
+ * @param footing The authored footing, if any.
+ * @returns The obstacles in trajectory order.
  */
 export function readEquineObstacle(
   plan: AutoMovieArchetypeTrajectory.IPlan,
@@ -52,7 +53,7 @@ export function readEquineObstacle(
   }
 
   // The leg's cover by each plane, by the slab method on X and Z.
-  const covered: ICover[] = [];
+  const covered: IEquineObstacleCover[] = [];
   for (const plane of footing?.planes ?? []) {
     let low: number = 0;
     let high: number = span.span;
@@ -71,7 +72,9 @@ export function readEquineObstacle(
     }
     if (high > low) covered.push({ low, high });
   }
-  covered.sort((a: ICover, b: ICover): number => a.low - b.low);
+  covered.sort(
+    (a: IEquineObstacleCover, b: IEquineObstacleCover): number => a.low - b.low,
+  );
   let reach: number | undefined;
   for (const { low, high } of covered) {
     if (reach !== undefined && low > reach)
@@ -85,18 +88,4 @@ export function readEquineObstacle(
   return obstacles.sort(
     (a: IEquineObstacleObstacle, b: IEquineObstacleObstacle): number => a.from - b.from,
   );
-}
-
-/**
- * One plane's cover of the leg, metres from the leg's start.
- */
-interface ICover {
-  /**
-   * Where the cover begins.
-   */
-  low: number;
-  /**
-   * Where it ends.
-   */
-  high: number;
 }

@@ -13,7 +13,7 @@ export function prepareSoftBodyWindAcceleration(
 ): (t: number) => number {
   const wind: IAutoMovieSoftWind | null = domain.wind;
   if (wind === null) return (): number => 0;
-  const { gustHz, acceleration, gustAcceleration } = wind;
+  const { gustHz, acceleration, gustAcceleration }: IAutoMovieSoftWind = wind;
   return (t: number): number => {
     const cycles: number = gustHz * t;
     const ratio: number = cycles - Math.floor(cycles);

@@ -2,8 +2,8 @@ import { AutoMovieEngineVector3, AutoMovieEngineQuaternion } from "@automovie/en
 import type { IAutoMovieMotionHumanPropReader, IAutoMovieAffordance, IAutoMovieRigidTransform } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 
-import type { IPlaced as IHumanBallPlaced } from "./IPlaced";
-import type { IBall as IHumanBallBall } from "./IBall";
+import type { IPlaced } from "./IPlaced";
+import type { IBall } from "./IBall";
 
 /*
  * A ball as a law that meets it reads it: its centre and its radius, from the
@@ -21,7 +21,7 @@ import type { IBall as IHumanBallBall } from "./IBall";
 export function preparePlaced(
   prop: IAutoMovieMotionHumanPropReader["prop"],
   axis: string,
-): IHumanBallPlaced {
+): IPlaced {
   const subject: string = prop.subject;
   const affordances: readonly IAutoMovieAffordance[] = prop.affordances ?? [];
   const grip: IAutoMovieAffordance | undefined = affordances.find(
@@ -43,7 +43,7 @@ export function preparePlaced(
   return {
     grip: grip.frame.translation,
     radius,
-    read: (frame: IAutoMovieRigidTransform): IHumanBallBall => ({
+    read: (frame: IAutoMovieRigidTransform): IBall => ({
       centre: AutoMovieEngineVector3.add(
         frame.position,
         AutoMovieEngineQuaternion.rotateVector(

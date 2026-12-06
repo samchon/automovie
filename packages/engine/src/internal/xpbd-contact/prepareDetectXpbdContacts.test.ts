@@ -4,11 +4,20 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { assert, describe, it } from "../../../../../test/src/support/unit";
+import { assert, describe, it } from "../../../../../tooling/test-runner/src/support/unit";
 import type { AutoMovieEngineXpbdCollider } from "../../physics/AutoMovieEngineXpbdCollider";
 import type { AutoMovieEngineXpbdWorld } from "../../physics/AutoMovieEngineXpbdWorld";
 import { XpbdWorldRuntime } from "../xpbd-world/XpbdWorldRuntime";
 import { prepareDetectXpbdContacts } from "./prepareDetectXpbdContacts";
+
+/** Detection over the colliders, reading their bounds at each call as a substep does. */
+function detecting(
+  filter: AutoMovieEngineXpbdWorld.Filter,
+  colliders: readonly AutoMovieEngineXpbdCollider[],
+): () => AutoMovieEngineXpbdWorld.IContact[] {
+  const detect = prepareDetectXpbdContacts(filter, 0)(colliders);
+  return () => detect(colliders.map((collider) => collider.bounds()));
+}
 
 describe("prepareDetectXpbdContacts", () => {
   it("records signed sphere witnesses in canonical collider order", () => {
@@ -20,8 +29,10 @@ describe("prepareDetectXpbdContacts", () => {
     );
     first.body.velocity = vector(0.125, 0, 0);
 
-    const read: () => AutoMovieEngineXpbdWorld.IContact[] =
-      prepareDetectXpbdContacts(() => true, 0)([first, second]);
+    const read: () => AutoMovieEngineXpbdWorld.IContact[] = detecting(
+      () => true,
+      [first, second],
+    );
     const points: AutoMovieEngineXpbdWorld.IContact[] = read();
     assert.equal(points.length, 1);
     const contact: AutoMovieEngineXpbdWorld.IContact = points[0]!;
@@ -44,11 +55,10 @@ describe("prepareDetectXpbdContacts", () => {
       true,
     );
     let offered: number = 0;
-    const read: () => AutoMovieEngineXpbdWorld.IContact[] =
-      prepareDetectXpbdContacts(() => {
-        offered++;
-        return true;
-      }, 0)([first, second]);
+    const read: () => AutoMovieEngineXpbdWorld.IContact[] = detecting(() => {
+      offered++;
+      return true;
+    }, [first, second]);
 
     // Each projection overlaps, but the centre distance exceeds one diameter.
     assert.deepEqual(read(), []);
@@ -66,8 +76,10 @@ describe("prepareDetectXpbdContacts", () => {
     // Spheres of 0.5 m with centres 0.75 m apart: a 0.25 m overlap.
     const first = solid(ORIGIN, true);
     const second = solid(vector(0.75, 0, 0), false);
-    const read: () => AutoMovieEngineXpbdWorld.IContact[] =
-      prepareDetectXpbdContacts(() => true, 0)([first.collider, second.collider]);
+    const read: () => AutoMovieEngineXpbdWorld.IContact[] = detecting(
+      () => true,
+      [first.collider, second.collider],
+    );
     const contacts: AutoMovieEngineXpbdWorld.IContact[] = read();
     assert.equal(contacts.length, 1);
     assert.equal(contacts[0]!.detected, -0.25);
@@ -84,11 +96,10 @@ describe("prepareDetectXpbdContacts", () => {
     const refusal: Error = new Error("Contact filter refused");
     let allow: boolean = false;
     let rejected: boolean = false;
-    const read: () => AutoMovieEngineXpbdWorld.IContact[] =
-      prepareDetectXpbdContacts(() => {
-        if (!rejected) throw refusal;
-        return allow;
-      }, 0)([first, second]);
+    const read: () => AutoMovieEngineXpbdWorld.IContact[] = detecting(() => {
+      if (!rejected) throw refusal;
+      return allow;
+    }, [first, second]);
 
     assert.throws(read, (error: unknown): boolean => error === refusal);
     rejected = true;

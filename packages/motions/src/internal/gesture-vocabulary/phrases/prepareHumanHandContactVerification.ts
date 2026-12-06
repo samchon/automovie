@@ -8,7 +8,6 @@ import type {
   AutoMovieHumanoidBone,
   IAutoMovieHumanoidSurfaces,
   IAutoMovieMotionFrameTarget,
-  IAutoMovieMotionFrameTargetSurfacePatch,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanFrame,
   IAutoMovieMotionHumanPosture,
@@ -22,7 +21,8 @@ import type {
 import { prepareHumanPart } from "../../action-preparation/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanFrame } from "../../../authoring/AutoMovieMotionHumanFrame";
-import * as humanFrameScope from "../../reference-frames/humanFrameScope";
+import { readHumanBodySurfaceFrame } from "../../reference-frames/readHumanBodySurfaceFrame";
+import type { INearestPatch } from "./human-hand-contact-verification/INearestPatch";
 
 /** Bind a contact check to its displayed hand and target readers. */
 export function prepareHumanHandContactVerification(
@@ -33,7 +33,7 @@ export function prepareHumanHandContactVerification(
   const surfaceFrame: IAutoMovieHumanoidSurfaces.IFrame =
     surface === "palm" || surface === "fist"
       ? context.body.surfaces.sockets[`${surface}${label}`]
-      : humanFrameScope.surface(context.body, `${surface}${label}`);
+      : readHumanBodySurfaceFrame(context.body, `${surface}${label}`);
   const pointOn: ReturnType<
     typeof AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint
   > = AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
@@ -116,12 +116,4 @@ export function prepareHumanHandContactVerification(
       },
     ],
   });
-}
-
-/** A patch whose nearest point follows the displayed shoulder. */
-interface INearestPatch extends IAutoMovieMotionFrameTargetSurfacePatch<
-  IAutoMovieMotionFrameTarget,
-  IAutoMovieMotionFrameTargetSurfacePatch.IHumanCentre
-> {
-  placement: IAutoMovieMotionFrameTargetSurfacePatch.INearest;
 }

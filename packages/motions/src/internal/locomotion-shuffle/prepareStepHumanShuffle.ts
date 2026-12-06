@@ -1,19 +1,9 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type {
-  AutoMovieHumanSide,
-  IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanFoot,
-  IAutoMovieVector3,
-} from "@automovie/interface";
-
-import { humanFootHeading } from "../foot-support/humanFootHeading";
-import { humanFootPitch } from "../foot-support/humanFootPitch";
-import { prepareHumanFootPivotPlacement } from "../foot-support/prepareHumanFootPivotPlacement";
-import { prepareHumanFootPoint } from "../dance-choreography/prepareHumanFootPoint";
+import type { IAutoMovieMotionHumanBody, IAutoMovieVector3 } from "@automovie/interface";
 import type { IHumanShuffleFeet } from "./IHumanShuffleFeet";
-import { mirrorHumanPlacement } from "../action-preparation/mirrorHumanPlacement";
-import { prepareTurnHumanPlacement } from "../action-preparation/prepareTurnHumanPlacement";
 import type { IHumanShuffle } from "./IHumanShuffle";
+import type { IFoot } from "./prepare-step-human-shuffle/IFoot";
+import { prepareCentre } from "./prepare-step-human-shuffle/prepareCentre";
+import { prepareFoot } from "./prepare-step-human-shuffle/prepareFoot";
 
 /**
  * One step of a stance, closed form: each foot's place is turned about the
@@ -38,81 +28,5 @@ export function prepareStepHumanShuffle(
       right: right(feet.right, feet.left, centre, mirrored, index),
       centre,
     };
-  };
-}
-
-/**
- * A foot's landing: its own place, the other foot's, the centre, whether the
- * step mirrors the stance, and the step's index.
- */
-type IFoot = (
-  own: IAutoMovieMotionHumanFoot.IPlacement,
-  other: IAutoMovieMotionHumanFoot.IPlacement,
-  centre: IAutoMovieVector3,
-  mirrored: boolean,
-  index: number,
-) => IAutoMovieMotionHumanFoot.IPlacement;
-
-/**
- * The centre a step turns about.
- */
-function prepareCentre(
-  body: IAutoMovieMotionHumanBody,
-  pivot: AutoMovieHumanSide | undefined,
-): (feet: IHumanShuffleFeet) => IAutoMovieVector3 {
-  if (pivot === undefined)
-    return ({ left, right }: IHumanShuffleFeet): IAutoMovieVector3 =>
-      AutoMovieEngineVector3.prepareLerp(left.ankle, right.ankle)(0.5);
-  const ball: (
-    foot: IAutoMovieMotionHumanFoot.IPlacement,
-  ) => IAutoMovieVector3 = prepareHumanFootPoint(body, pivot, "ball")();
-  return (feet: IHumanShuffleFeet): IAutoMovieVector3 => ball(feet[pivot]);
-}
-
-/**
- * One foot's landings.
- */
-function prepareFoot(
-  body: IAutoMovieMotionHumanBody,
-  shuffle: IHumanShuffle,
-  side: AutoMovieHumanSide,
-): IFoot {
-  const pivot: ReturnType<typeof prepareHumanFootPivotPlacement> | undefined =
-    side === shuffle.pivot
-      ? prepareHumanFootPivotPlacement(body, side, {
-          type: "socket",
-          socket: "ball",
-        })
-      : undefined;
-  const borne: number =
-    shuffle.entry[side === "left" ? "right" : "left"].ankle.y;
-  const lands: boolean = side === shuffle.airborne && shuffle.bearing;
-  return (
-    own: IAutoMovieMotionHumanFoot.IPlacement,
-    other: IAutoMovieMotionHumanFoot.IPlacement,
-    centre: IAutoMovieVector3,
-    mirrored: boolean,
-    index: number,
-  ): IAutoMovieMotionHumanFoot.IPlacement => {
-    const from: IAutoMovieMotionHumanFoot.IPlacement = mirrored
-      ? mirrorHumanPlacement(
-          other,
-          centre,
-          AutoMovieEngineVector3.fromHeading(
-            shuffle.yaw + shuffle.turn * index,
-          ),
-        )
-      : own;
-    const landed: IAutoMovieMotionHumanFoot.IPlacement =
-      pivot === undefined
-        ? prepareTurnHumanPlacement(from, centre)(shuffle.turn, shuffle.travel)
-        : pivot(
-            centre,
-            humanFootHeading(from.rotation) + shuffle.turn,
-            humanFootPitch(from.rotation),
-          );
-    return index === 0 && lands
-      ? { ankle: { ...landed.ankle, y: borne }, rotation: landed.rotation }
-      : landed;
   };
 }

@@ -11,12 +11,13 @@ import { humanBaseStill } from "../stance-preparation/humanBaseStill";
  * The base of an action that may be performed over another: the carrier's
  * posture, instant by instant, when the action is an overlay, and otherwise
  * the posture it was entered in, held on the supports given.
- * Parameter context: The action's context.
- * Parameter end: Seconds; the composed action's clock ends there.
- * Parameter contacts: The supports a held base stands on, ratios of the plan;
+ *
+ * @param context The action's context.
+ * @param end Seconds; the composed action's clock ends there.
+ * @param contacts The supports a held base stands on, ratios of the plan;
  * when absent, the supports the body rests on at the entry, held
  * throughout. A carrier declares its own.
- * Returns: The plan.
+ * @returns The plan.
  */
 export function humanBaseUnder(
   context: Pick<IAutoMovieMotionHumanActionContext, "carrier"> & {

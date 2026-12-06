@@ -7,10 +7,12 @@ import type {
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeConvexCell } from "../../core/AutoMovieArchetypeConvexCell";
 import type { AutoMovieArchetypeFriction } from "../../core/AutoMovieArchetypeFriction";
-import { AutoMovieArchetypeMass } from "../../core/AutoMovieArchetypeMass";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import type { AutoMovieArchetypeSpan } from "../../core/AutoMovieArchetypeSpan";
-import { ArchetypeFractureEnergy } from "./ArchetypeFractureEnergy";
+import type { IFractureEnergyInsufficient } from "./IFractureEnergyInsufficient";
+import type { IFractureEnergySufficient } from "./IFractureEnergySufficient";
+import { fractureEnergyArchetype } from "./fractureEnergyArchetype";
+import { ofMassArchetype } from "./ofMassArchetype";
 import { sumArchetypeMassArithmetic } from "./sumArchetypeMassArithmetic";
 import type { AutoMovieArchetypeFracture } from "../../core/AutoMovieArchetypeFracture";
 
@@ -78,7 +80,7 @@ export function splitFractureArchetype<Id extends string, Dimension extends stri
       id,
       parts,
       affordances,
-      properties: AutoMovieArchetypeMass.of(
+      properties: ofMassArchetype(
         parts,
         mass,
         {},
@@ -174,8 +176,8 @@ export function splitFractureArchetype<Id extends string, Dimension extends stri
       fix: "give a momentum whose velocity is representable for the departing mass",
     });
 
-  const energy: ReturnType<typeof ArchetypeFractureEnergy> =
-    ArchetypeFractureEnergy(hit.energy, total, hit.momentum);
+  const energy: IFractureEnergySufficient | IFractureEnergyInsufficient =
+    fractureEnergyArchetype(hit.energy, total, hit.momentum);
   if (!energy.sufficient)
     throw new AutoMovieArchetypeRefusal({
       kind: "parameter",
@@ -244,10 +246,11 @@ function massRefusal(
 /**
    * Contacts not transferred to fragments, retaining only surviving part
    * bindings and detaching ride/follow references outside the remainder.
-   * Parameter rest: The archetype's rest record.
-   * Parameter kept: The remainder's parts.
-   * Parameter departed: The contacts already owned by a fragment.
-   * Returns: The kept contacts, in the rest record's order.
+   *
+   * @param rest The archetype's rest record.
+   * @param kept The remainder's parts.
+   * @param departed The contacts already owned by a fragment.
+   * @returns The kept contacts, in the rest record's order.
    */
 function remaining<Id extends string, Dimension extends string>(
   rest: AutoMovieArchetype.IProps<Id, Dimension>,

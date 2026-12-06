@@ -6,27 +6,29 @@ import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRe
  * after every entity it reads.
  */
 export function ordered(
-  input: IAutoMovieMotionHumanPerformance.IInput,
-  entities: readonly IAutoMovieMotionHumanPerformance.IEntity[],
+  input: {
+    performers: readonly Pick<IAutoMovieMotionHumanPerformer, "subject">[];
+    props?: readonly Pick<IAutoMovieMotionHumanProp, "subject">[];
+  },
+  entities: readonly Pick<IAutoMovieMotionHumanPerformance.IEntity, "id" | "reads">[],
 ): readonly number[] {
-  const performers: readonly string[] = input.performers
-    .map((p: IAutoMovieMotionHumanPerformer): string => p.subject)
-    .filter(
-      (subject: string, i: number, all: readonly string[]): boolean =>
-        all.indexOf(subject) === i,
-    );
-  const taken: readonly string[] = [
+  const placed: ReadonlySet<string> = new Set(
+    input.performers.map((p: Pick<IAutoMovieMotionHumanPerformer, "subject">): string => p.subject),
+  );
+  const performers: readonly string[] = [...placed];
+  const taken: ReadonlySet<string> = new Set([
     ...performers,
     ...(input.props ?? []).map(
-      (p: IAutoMovieMotionHumanProp): string => p.subject,
+      (p: Pick<IAutoMovieMotionHumanProp, "subject">): string => p.subject,
     ),
-  ];
+  ]);
+  const seen: Set<string> = new Set();
   const ids: readonly string[] = entities.map(
-    ({ id }: IAutoMovieMotionHumanPerformance.IEntity): string => id,
+    ({ id }: Pick<IAutoMovieMotionHumanPerformance.IEntity, "id" | "reads">): string => id,
   );
   entities.forEach(
-    (entity: IAutoMovieMotionHumanPerformance.IEntity, i: number): void => {
-      if (ids.indexOf(entity.id) < i || taken.includes(entity.id))
+    (entity: Pick<IAutoMovieMotionHumanPerformance.IEntity, "id" | "reads">, i: number): void => {
+      if (seen.has(entity.id) || taken.has(entity.id))
         throw new AutoMovieMotionHumanRefusal({
           kind: "parameter",
           axis: `entities[${i}].id`,
@@ -34,13 +36,14 @@ export function ordered(
           reason: `"${entity.id}" already names a performer, a prop or an earlier entity`,
           fix: "give each entity an id no performer, prop or other entity takes",
         });
+      seen.add(entity.id);
     },
   );
   entities.forEach(
-    (entity: IAutoMovieMotionHumanPerformance.IEntity, i: number): void => {
+    (entity: Pick<IAutoMovieMotionHumanPerformance.IEntity, "id" | "reads">, i: number): void => {
       for (const read of entity.reads ?? []) {
-        if (performers.includes(read)) continue;
-        if (!ids.includes(read))
+        if (placed.has(read)) continue;
+        if (!seen.has(read))
           throw new AutoMovieMotionHumanRefusal({
             kind: "participant",
             axis: `entities[${i}].reads`,
@@ -57,29 +60,31 @@ export function ordered(
   );
   // Kahn's order, ties broken by input order, so it is deterministic.
   const left: number[] = entities.map(
-    (e: IAutoMovieMotionHumanPerformance.IEntity): number =>
-      (e.reads ?? []).filter((r: string): boolean => !performers.includes(r))
+    (e: Pick<IAutoMovieMotionHumanPerformance.IEntity, "id" | "reads">): number =>
+      (e.reads ?? []).filter((r: string): boolean => !placed.has(r))
         .length,
   );
   const result: number[] = [];
+  const done: boolean[] = entities.map((): boolean => false);
   while (result.length < entities.length) {
     const next: number = left.findIndex(
       (count: number, i: number): boolean =>
-        count === 0 && !result.includes(i),
+        count === 0 && !done[i],
     );
     if (next === -1)
       throw new AutoMovieMotionHumanRefusal({
         kind: "participant",
         axis: "reads",
         value: ids.filter(
-          (_id: string, i: number): boolean => !result.includes(i),
+          (_id: string, i: number): boolean => !done[i],
         ),
         reason: "the entities read one another in a cycle",
         fix: "break the cycle so one entity's plan reads none of the others",
       });
     result.push(next);
+    done[next] = true;
     entities.forEach(
-      (e: IAutoMovieMotionHumanPerformance.IEntity, i: number): void => {
+      (e: Pick<IAutoMovieMotionHumanPerformance.IEntity, "id" | "reads">, i: number): void => {
         if ((e.reads ?? []).includes(ids[next]!)) --left[i]!;
       },
     );

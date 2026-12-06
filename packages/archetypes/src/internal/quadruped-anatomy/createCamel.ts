@@ -2,7 +2,8 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import type { AutoMovieArchetypeCamel } from "../../animals/AutoMovieArchetypeCamel";
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
-import { AutoMovieArchetypeQuadrupedEquipment } from "../../animals/AutoMovieArchetypeQuadrupedEquipment";
+import type { AutoMovieArchetypeQuadrupedEquipment } from "../../animals/AutoMovieArchetypeQuadrupedEquipment";
+import { prepareQuadrupedEquipmentArchetype } from "../quadruped-equipment/prepareQuadrupedEquipmentArchetype";
 import { CAMEL_CONSTRUCTION } from "./CAMEL_CONSTRUCTION";
 import { createCohortQuadruped } from "../quadruped-placement/createCohortQuadruped";
 import type { CreateCohortQuadrupedAffordance } from "../quadruped-placement/CreateCohortQuadrupedAffordance";
@@ -18,12 +19,12 @@ import { buildCamelBody } from "./buildCamelBody";
 /**
  * A coarse single-hump dromedary reference with an explicitly authored pack or
  * lead.
- * Parameter params: Positive authored whole-model kilograms, optional fixed
+ * @param params Positive authored whole-model kilograms, optional fixed
  * reference, timing coordinate and equipment.
- * Parameter seed: Without a fixed cohort, selects one whole Maur1-Maur5 mean;
+ * @param seed Without a fixed cohort, selects one whole Maur1-Maur5 mean;
  * seedless construction retains the pooled mean.
- * Returns: The shared quadruped with one coarse identifying hump.
- * For invalid mass, tempo or authored
+ * @returns The shared quadruped with one coarse identifying hump.
+ * @throws {AutoMovieArchetypeRefusal} For invalid mass, tempo or authored
  * equipment.
  */
 export function createCamel(
@@ -60,11 +61,11 @@ export function createCamel(
         },
       };
       const equipment:
-        | ReturnType<typeof AutoMovieArchetypeQuadrupedEquipment.prepare>
+        | ReturnType<typeof prepareQuadrupedEquipmentArchetype>
         | undefined =
         params.equipment === undefined
           ? undefined
-          : AutoMovieArchetypeQuadrupedEquipment.prepare(
+          : prepareQuadrupedEquipmentArchetype(
               rig,
               params.equipment,
               "camel",

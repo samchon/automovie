@@ -4,13 +4,16 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import * as THREE from "three";
+import { toThreeVector } from "../scene-assembly/toThreeVector";
 import { isInstancedMesh } from "../three-kinds/isInstancedMesh";
-import type { IMeasureInspectionPathsProps } from "./IMeasureInspectionPathsProps";
+import type { IAutoMovieRenderViewerSubjectBounds } from "../../scene/IAutoMovieRenderViewerSubjectBounds";
+import type { AutoMovieRenderInspectionGeometry } from "../../scene/AutoMovieRenderInspectionGeometry";
 import { measureInspectionBounds } from "./measureInspectionBounds";
+import { readInstancePlacement } from "../formation-instancing/readInstancePlacement";
 
 /** Measure nonempty path bounds in first-seen object-then-mark order. */
 export function measureInspectionPaths(
-  props: IMeasureInspectionPathsProps,
+  props: AutoMovieRenderInspectionGeometry.IMeasurePathsProps,
 ): IAutoMovieInspectionDrawable[] {
   const boxes: Map<string, THREE.Box3> = new Map<string, THREE.Box3>();
   function box(path: string): THREE.Box3 {
@@ -24,12 +27,12 @@ export function measureInspectionPaths(
 
   for (const { path, object } of props.objects) {
     if (!props.choose(path)) continue;
-    const measured: IMeasureInspectionPathsMeasured | null =
+    const measured: IAutoMovieRenderViewerSubjectBounds | null =
       measureInspectionBounds(object);
     if (measured !== null)
       box(path)
-        .expandByPoint(vector(measured.min))
-        .expandByPoint(vector(measured.max));
+        .expandByPoint(toThreeVector(measured.min))
+        .expandByPoint(toThreeVector(measured.max));
   }
 
   const point: THREE.Vector3 = new THREE.Vector3();
@@ -45,7 +48,7 @@ export function measureInspectionPaths(
         anchor.count > 0
       ) {
         const instance: THREE.Matrix4 = new THREE.Matrix4();
-        anchor.getMatrixAt(0, instance);
+        readInstancePlacement(anchor, 0, instance);
         placement.multiply(instance);
       }
     }
@@ -82,16 +85,4 @@ export function measureInspectionPaths(
         max: { x: found.max.x, y: found.max.y, z: found.max.z },
       }),
     );
-}
-
-/**
- * A three.js vector from a plain one.
- */
-function vector(value: IAutoMovieVector3): THREE.Vector3 {
-  return new THREE.Vector3(value.x, value.y, value.z);
-}
-
-interface IMeasureInspectionPathsMeasured {
-  min: IAutoMovieVector3;
-  max: IAutoMovieVector3;
 }

@@ -1,5 +1,7 @@
 import { prepareSoftBodyDihedralAngle } from "./prepareSoftBodyDihedralAngle";
 import { prepareSoftBodyDihedralGradient } from "./prepareSoftBodyDihedralGradient";
+import type { ISoftBodyDihedralFold } from "./ISoftBodyDihedralFold";
+import type { ISoftBodyDihedralFoldVertex } from "./ISoftBodyDihedralFoldVertex";
 
 /**
  * Prepare the sweep of compliant dihedral bends over a sheet, in place, each
@@ -30,18 +32,20 @@ export function prepareSolveSoftBodyDihedralSweep(
   lambda: Float64Array<ArrayBufferLike>,
 ) => void {
   const tilde: number = compliance / (dt * dt);
-  const folds: IFold[] = [];
+  const folds: ISoftBodyDihedralFold[] = [];
   for (let at: number = 0; at < restAngle.length; ++at) {
     const x0: number = bends[at * 4];
     const x1: number = bends[at * 4 + 1];
     const x2: number = bends[at * 4 + 2];
     const x3: number = bends[at * 4 + 3];
     folds.push({
-      vertices: [x0, x1, x2, x3].map((particle, index) => ({
-        particle,
-        position: particle * 3,
-        gradient: index * 3,
-      })),
+      vertices: [x0, x1, x2, x3].map(
+        (particle: number, index: number): ISoftBodyDihedralFoldVertex => ({
+          particle,
+          position: particle * 3,
+          gradient: index * 3,
+        }),
+      ),
       rest: restAngle[at],
       angle: prepareSoftBodyDihedralAngle(x0, x1, x2, x3),
       gradient: prepareSoftBodyDihedralGradient(x0, x1, x2, x3),
@@ -77,29 +81,4 @@ export function prepareSolveSoftBodyDihedralSweep(
       }
     }
   };
-}
-
-/**
- * One prepared bend.
- */
-interface IFold {
-  /**
-   * Its four particles, the shared edge first.
-   */
-  vertices: readonly { particle: number; position: number; gradient: number }[];
-
-  /**
-   * Its rest angle, radians.
-   */
-  rest: number;
-
-  /**
-   * Its angle at given positions, radians.
-   */
-  angle: (values: ArrayLike<number>) => number;
-
-  /**
-   * Its angle's gradients at given positions; null when it is degenerate.
-   */
-  gradient: (values: ArrayLike<number>) => readonly number[] | null;
 }

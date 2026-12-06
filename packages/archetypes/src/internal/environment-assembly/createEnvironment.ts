@@ -9,7 +9,6 @@ import {
 import type {
   IAutoMovieBuiltEnvironment,
   IAutoMovieClip,
-  IAutoMovieConstraintViolation,
   IAutoMovieEnvironment,
   IAutoMovieEnvironmentContribution,
   IAutoMovieEnvironmentItem,
@@ -21,14 +20,17 @@ import type {
   IAutoMovieStageSetPiece,
   IAutoMovieSubjectContribution,
   IAutoMovieTransform,
-  IAutoMovieValidation,
   IAutoMovieVector3,
   IAutoMovieWallMount,
 } from "@automovie/interface";
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { deriveArchetypeSeed } from "../seeded-parameters/deriveArchetypeSeed";
+import { environmentItemPath as itemPath } from "./environmentItemPath";
 import { requireEnvironmentFrame } from "./requireEnvironmentFrame";
+import { requireEnvironmentPath as requirePath } from "./requireEnvironmentPath";
+import { requireUniqueEnvironmentIds as requireUnique } from "./requireUniqueEnvironmentIds";
+import { requireValidEnvironment as requireValid } from "./requireValidEnvironment";
 
 /**
  * Place typed modules and prepare the stage and runtime pieces a shot uses.
@@ -36,14 +38,16 @@ import { requireEnvironmentFrame } from "./requireEnvironmentFrame";
  * Item keys are stable within the recipe. References address an item's origin
  * or its named anchors. Each module is evaluated once after its inputs resolve.
  * Emitted arrays keep source item order even when a reference is forward.
- * Parameter recipe: Named items, optional seed and optional rigid world frame.
- * Returns: The stage set and space, compile runtime records, architectural
- * records, named world frames, the support of every set piece, judged
- * against the merged space, the other pieces, the walls furnishing relations
- * hung pieces on and each building's own sweep at its placement height, and
- * where each building opening's moving leaf meets a staged piece.
- * For malformed identity or placement, missing or cyclic references,
- * conflicting emitted identities or invalid support or prop declarations.
+ *
+ * @param recipe Named items, optional seed and optional rigid world frame.
+ * @returns The stage set and space, compile runtime records, architectural
+ *   records, named world frames, the support of every set piece, judged
+ *   against the merged space, the other pieces, the walls furnishing relations
+ *   hung pieces on and each building's own sweep at its placement height, and
+ *   where each building opening's moving leaf meets a staged piece.
+ * @throws {Error} For malformed identity or placement, missing or cyclic
+ *   references, conflicting emitted identities or invalid support or prop
+ *   declarations.
  */
 export function createEnvironment(
   recipe: IAutoMovieEnvironmentRecipe,
@@ -330,62 +334,4 @@ export function createEnvironment(
         buildings: builtEnvironments,
       }),
   };
-}
-
-/**
- * Report a JSON-style item path even for source keys containing spaces or
- * quotes.
- */
-function itemPath(key: string): string {
-  return `$input.items[${JSON.stringify(key)}]`;
-}
-
-/**
- * Every authored path has at least one nonblank segment and no implicit
- * trimming.
- */
-function requirePath(value: string, path: string): void {
-  if (
-    value
-      .split("/")
-      .some(
-        (segment: string): boolean =>
-          !segment.length || segment.trim() !== segment,
-      )
-  )
-    throw new Error(`${path}: invalid environment path "${value}"`);
-}
-
-/**
- * Admit stable nonblank identities within a population of owned records.
- */
-function requireUnique<Value>(
-  values: readonly Value[],
-  key: (value: Value) => string,
-  label: string,
-): void {
-  const ids: Set<string> = new Set();
-  for (const value of values) {
-    const id: string = key(value);
-    if (id.trim().length === 0 || ids.has(id))
-      throw new Error(`$input.${label}: invalid or duplicate id "${id}"`);
-    ids.add(id);
-  }
-}
-
-/**
- * Keep the first error at the canonical support or prop gate's diagnostic path.
- */
-function requireValid(validation: IAutoMovieValidation): void {
-  if (validation.success) return;
-  const error: IAutoMovieConstraintViolation | undefined =
-    validation.violations.find(
-      (violation: IAutoMovieConstraintViolation): boolean =>
-        violation.severity !== "warning",
-    );
-  throw new Error(
-    error === undefined
-      ? "invalid environment"
-      : `${error.path}: ${error.expected}`,
-  );
 }

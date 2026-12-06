@@ -4,7 +4,7 @@ import { buildCartConstruction } from "./buildCartConstruction";
 
 import { buildCartLimber } from "./buildCartLimber";
 
-import { AutoMovieArchetypeLimber } from "../../vehicles/AutoMovieArchetypeLimber";
+import type { AutoMovieArchetypeLimber } from "../../vehicles/AutoMovieArchetypeLimber";
 
 /** Two-wheeled towing limber. */
 export function createLimberArchetype(

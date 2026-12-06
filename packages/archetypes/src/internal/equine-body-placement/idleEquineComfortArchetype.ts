@@ -1,28 +1,45 @@
 import { AutoMovieEngineMath } from "@automovie/engine";
 import type { AutoMovieArchetypeEquineComfortCue } from "../../animals/AutoMovieArchetypeEquineComfortCue";
 import type { AutoMovieArchetypeEquineExpressionCue } from "../../animals/AutoMovieArchetypeEquineExpressionCue";
-import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
+import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
+import { EQUINE_COMFORT_IDLE_GAP } from "./EQUINE_COMFORT_IDLE_GAP";
+import { EQUINE_COMFORT_IDLE_KINDS } from "./EQUINE_COMFORT_IDLE_KINDS";
+import { EQUINE_COMFORT_IDLE_REGIONS } from "./EQUINE_COMFORT_IDLE_REGIONS";
+import { EQUINE_COMFORT_IDLE_SECONDS } from "./EQUINE_COMFORT_IDLE_SECONDS";
+import type { EquineComfortIdleKind } from "./EquineComfortIdleKind";
+import { withinEquineComfortIdle } from "./withinEquineComfortIdle";
 
-/** A seeded idle cycle of comfort acts. */
+/**
+ * A seeded idle cycle of comfort acts: neutral gaps and acts alternate from
+ * `from` until the next act would end after `to`, and each rest shifts the
+ * weight to the other hind.
+ * @param seed The seed every draw derives from.
+ * @param from The cycle's start, seconds.
+ * @param to The latest end of any act, seconds.
+ * @returns The acts, in time order.
+ */
 export function idleEquineComfortArchetype(
   seed: number,
   from: number,
   to: number,
 ): AutoMovieArchetypeEquineComfortCue.Act[] {
   const acts: AutoMovieArchetypeEquineComfortCue.Act[] = [];
-  function draw(slot: number, domain: number): number {
-    return AutoMovieEngineMath.seededValue(seed, slot, domain);
-  }
-  function within(bounds: Bounds, value: number): number {
-    return bounds[0] + (bounds[1] - bounds[0]) * value;
-  }
+  const draw = (slot: number, domain: number): number =>
+    AutoMovieEngineMath.seededValue(seed, slot, domain);
   let side: AutoMovieArchetypeEquineExpressionCue.Side =
     draw(0, 0) < 0.5 ? "left" : "right";
   let at: number = from;
   for (let slot: number = 1; ; slot++) {
-    const start: number = at + within(GAP, draw(slot, 1));
-    const kind: IdleKind = KINDS[Math.floor(draw(slot, 2) * KINDS.length)]!;
-    const seconds: number = within(IDLE[kind], draw(slot, 3));
+    const start: number =
+      at + withinEquineComfortIdle(EQUINE_COMFORT_IDLE_GAP, draw(slot, 1));
+    const kind: EquineComfortIdleKind =
+      EQUINE_COMFORT_IDLE_KINDS[
+        Math.floor(draw(slot, 2) * EQUINE_COMFORT_IDLE_KINDS.length)
+      ]!;
+    const seconds: number = withinEquineComfortIdle(
+      EQUINE_COMFORT_IDLE_SECONDS[kind],
+      draw(slot, 3),
+    );
     if (start + seconds > to) return acts;
     const pick: number = draw(slot, 4);
     const window: AutoMovieArchetypeEquineComfortCue.IWindow = {
@@ -42,7 +59,9 @@ export function idleEquineComfortArchetype(
     else if (kind === "stamp")
       acts.push({
         kind,
-        limb: LIMBS[Math.floor(pick * LIMBS.length)]!,
+        limb: AutoMovieArchetypeQuadrupedBody.LIMBS[
+          Math.floor(pick * AutoMovieArchetypeQuadrupedBody.LIMBS.length)
+        ]!,
         ...window,
       });
     else if (kind === "cowKick")
@@ -50,81 +69,13 @@ export function idleEquineComfortArchetype(
     else if (kind === "twitch")
       acts.push({
         kind,
-        region: REGIONS[Math.floor(pick * REGIONS.length)]!,
+        region:
+          EQUINE_COMFORT_IDLE_REGIONS[
+            Math.floor(pick * EQUINE_COMFORT_IDLE_REGIONS.length)
+          ]!,
         ...window,
       });
     else acts.push({ kind, ...window });
     at = start + seconds;
   }
 }
-
-/**
- * Each idle act's length bounds, seconds: authored.
- */
-const IDLE: Readonly<Record<IdleKind, Bounds>> = {
-  rest: [8, 14],
-  doze: [6, 10],
-  swish: [1.5, 3],
-  twitch: [0.5, 1],
-  paw: [2, 3.5],
-  stamp: [0.6, 0.9],
-  shake: [1.5, 2.5],
-  cowKick: [0.8, 1.2],
-  yawn: [2.5, 4],
-  flehmen: [3, 5],
-};
-
-/**
- * The idle kinds in a fixed order, so a seed picks the same one every time.
- */
-const KINDS: readonly IdleKind[] = [
-  "rest",
-  "doze",
-  "swish",
-  "twitch",
-  "paw",
-  "stamp",
-  "shake",
-  "cowKick",
-  "yawn",
-  "flehmen",
-];
-
-/**
- * The neutral gap between idle acts, seconds: authored.
- */
-const GAP: Bounds = [1, 3];
-
-/**
- * The twitch regions in a fixed order.
- */
-const REGIONS: readonly AutoMovieArchetypeEquineExpressionCue.Region[] = [
-  "neck",
-  "shoulder",
-  "barrel",
-  "flank",
-  "croup",
-];
-
-/**
- * The limbs in a fixed order.
- */
-const LIMBS: readonly AutoMovieArchetypeQuadrupedBody.Limb[] = [
-  "leftFore",
-  "rightFore",
-  "leftHind",
-  "rightHind",
-];
-
-/**
- * An idle act's kind.
- */
-type IdleKind = Exclude<
-  AutoMovieArchetypeEquineComfortCue.Act["kind"],
-  AutoMovieArchetypeEquineComfortCue.Elimination
->;
-
-/**
- * Seconds bounds of an idle act or gap.
- */
-type Bounds = readonly [number, number];

@@ -1,5 +1,5 @@
 import type { IAutoMovieFilmOptics } from "@automovie/interface";
-import * as THREE from "three";
+import type * as THREE from "three";
 import type { AutoMovieRenderFilmAlpha } from "../../scene/AutoMovieRenderFilmAlpha";
 import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawScene";
 

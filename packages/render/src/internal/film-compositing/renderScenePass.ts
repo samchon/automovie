@@ -1,12 +1,16 @@
 import type { AutoMovieGuidePass, IAutoMovieSceneEnvironment } from "@automovie/interface";
 import * as THREE from "three";
-import { AutoMovieRenderSceneRenderMode } from "../../scene/AutoMovieRenderSceneRenderMode";
-import { AutoMovieRenderSceneShadow } from "../../scene/AutoMovieRenderSceneShadow";
+import { assertSceneShadowProfile } from "../environment-lighting/assertSceneShadowProfile";
+import { guardShadowRetirement } from "../environment-lighting/guardShadowRetirement";
+import { invalidateShadowPrograms } from "../environment-lighting/invalidateShadowPrograms";
+import { resetSceneShadowTargets } from "../environment-lighting/resetSceneShadowTargets";
+import { guardRenderModeRetirement } from "../render-modes/guardRenderModeRetirement";
 import type { IAutoMovieRenderScenePassRenderer } from "../../scene/IAutoMovieRenderScenePassRenderer";
 import { applyRenderMode } from "../render-modes/applyRenderMode";
 import { applyRendererEnvironment } from "../environment-lighting/applyRendererEnvironment";
 import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";
 import { readSceneMedium } from "../volumetric-lighting/readSceneMedium";
+import type { IRenderScenePassImplementationPriorShadows } from "./IRenderScenePassImplementationPriorShadows";
 
 /**
  * Draw a scene sample under reversible environment and material-pass owners. A
@@ -30,8 +34,8 @@ export function renderScenePass(
     throw new Error(
       "renderAutoMovieScenePass draws no participating medium; draw a scene with a medium through the film response stage with optics",
     );
-  AutoMovieRenderSceneShadow.guardRetirement(scene, renderer);
-  AutoMovieRenderSceneRenderMode.guardRetirement(scene);
+  guardShadowRetirement(scene, renderer);
+  guardRenderModeRetirement(scene);
   const priorShadows: IRenderScenePassImplementationPriorShadows = {
     enabled: renderer.shadowMap.enabled,
     type: renderer.shadowMap.type,
@@ -46,7 +50,7 @@ export function renderScenePass(
               ? ("vsm" as const)
               : ("pcf" as const),
         };
-  AutoMovieRenderSceneShadow.assertProfile(scene, requestedShadows);
+  assertSceneShadowProfile(scene, requestedShadows);
   const handle: ReturnType<typeof applyRendererEnvironment> =
     applyRendererEnvironment(renderer, environment, pass, delivery);
   const shadowProgramsChanged: boolean =
@@ -62,7 +66,7 @@ export function renderScenePass(
           renderer.shadowMap.needsUpdate = true;
         },
         (): void => {
-          AutoMovieRenderSceneShadow.resetTargets(scene, renderer);
+          resetSceneShadowTargets(scene, renderer);
         },
       ]);
     } catch (error) {
@@ -73,7 +77,7 @@ export function renderScenePass(
   let mode: ReturnType<typeof applyRenderMode> | undefined;
   const failures: unknown[] = [];
   try {
-    if (shadowProgramsChanged) AutoMovieRenderSceneShadow.invalidatePrograms(scene);
+    if (shadowProgramsChanged) invalidateShadowPrograms(scene);
     if (shadowTargetsChanged) retireShadowTargets();
     mode = applyRenderMode(scene, pass);
     renderer.render(scene, camera);
@@ -93,7 +97,7 @@ export function renderScenePass(
   }
   if (shadowProgramsChanged)
     try {
-      AutoMovieRenderSceneShadow.invalidatePrograms(scene);
+      invalidateShadowPrograms(scene);
     } catch (error) {
       failures.push(error);
     }
@@ -109,9 +113,4 @@ export function renderScenePass(
       failures,
       "Scene rendering or pass restoration failed.",
     );
-}
-
-interface IRenderScenePassImplementationPriorShadows {
-  enabled: boolean;
-  type: THREE.ShadowMapType;
 }

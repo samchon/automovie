@@ -6,8 +6,8 @@ import type {
 } from "@automovie/interface";
 
 import { deriveArchetypeSeed } from "../seeded-parameters/deriveArchetypeSeed";
-import { AutoMovieArchetypeSeat } from "../../furniture/AutoMovieArchetypeSeat";
-import { AutoMovieArchetypeTable } from "../../furniture/AutoMovieArchetypeTable";
+import { createSeat } from "../seat-geometry/createSeat";
+import { createTableArchetype } from "../table-geometry/createTableArchetype";
 import type { AutoMovieArchetypeEnvironmentFurnishing } from "../../environments/AutoMovieArchetypeEnvironmentFurnishing";
 import { furnishRoom } from "./furnishRoom";
 import { measureFurnishRoom } from "./measureFurnishRoom";
@@ -24,9 +24,11 @@ import { FURNISH_ROOM_DEFAULT_AISLE } from "./FURNISH_ROOM_DEFAULT_AISLE";
  * `table-1/stack` is the support for a cup and `table-1/chair-near/seat` is a
  * sitting contact. The grid, aisle and approach reservations remain in the room
  * frame when the room is rotated.
- * Parameter params: The room layout and positive number of dining tables.
- * Returns: The placed-room module, with both stage nodes and prop claims.
- * When the room cannot accommodate the tables and clear approaches.
+ *
+ * @param params The room layout and positive number of dining tables.
+ * @returns The placed-room module, with both stage nodes and prop claims.
+ * @throws {AutoMovieArchetypeRefusal} When the room cannot accommodate the
+ *   tables and clear approaches.
  */
 export function createCafeKit(
   params: AutoMovieArchetypeEnvironmentFurnishing.ICafeKitParams,
@@ -35,15 +37,15 @@ export function createCafeKit(
     context: IAutoMovieEnvironmentModule.IContext,
   ): IAutoMovieEnvironmentContribution => {
     const seed: number | undefined = context.seed;
-    const counter: IAutoMovieModel = AutoMovieArchetypeTable.create(
+    const counter: IAutoMovieModel = createTableArchetype(
       { kind: "serviceCounter" },
       seed === undefined ? undefined : deriveArchetypeSeed(seed, "counter"),
     );
-    const table: IAutoMovieModel = AutoMovieArchetypeTable.create(
+    const table: IAutoMovieModel = createTableArchetype(
       { kind: "dining" },
       seed === undefined ? undefined : deriveArchetypeSeed(seed, "table"),
     );
-    const chair: IAutoMovieModel = AutoMovieArchetypeSeat.create(
+    const chair: IAutoMovieModel = createSeat(
       { kind: "dining" },
       seed === undefined ? undefined : deriveArchetypeSeed(seed, "chair"),
     );

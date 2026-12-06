@@ -1,5 +1,5 @@
-import { archetypeExtent } from "../../../../../test/src/support/archetypes/archetypeExtent";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { archetypeExtent } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeExtent";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import { createBalancePole } from "./createBalancePole";
 
@@ -19,7 +19,7 @@ describe("createBalancePole", (): void => {
     const pole = createBalancePole({ grip: 0.7, diameter: 0.03 }, 2);
     near(pole.affordance("leftGrip").frame.translation.x, 0.35, "left hand");
     near(pole.affordance("rightGrip").frame.translation.x, -0.35, "right hand");
-    for (const id of ["leftGrip", "rightGrip"] as const) assert.equal(pole.affordance(id).aperture, 0.03);
+    for (const id of ["leftGrip", "rightGrip"] satisfies ("leftGrip" | "rightGrip")[]) assert.equal(pole.affordance(id).aperture, 0.03);
   });
 
   test("refuses a pole longer than its band", (): void => {

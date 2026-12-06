@@ -1,7 +1,9 @@
-import type { IAutoMovieHumanBonePlacement, IAutoMovieHumanSkeleton } from "@automovie/interface";
+import type { IAutoMovieHumanBonePlacement } from "@automovie/interface";
 import type * as THREE from "three";
 import { validatePlacement } from "./validatePlacement";
 import { indexHumanPolygonPose } from "./indexHumanPolygonPose";
+import type { IHumanPolygonPoseOutput } from "./IHumanPolygonPoseOutput";
+import type { IHumanPolygonPoseSlot } from "./IHumanPolygonPoseSlot";
 
 /**
  * Bind each admitted opening slot to its surface and diagnostic groups.
@@ -9,6 +11,11 @@ import { indexHumanPolygonPose } from "./indexHumanPolygonPose";
  * A complete name match proves uniqueness and required-joint coverage. Each
  * sample still admits the borrowed placement values before changing the drawing.
  * Callers propagate the resulting local transforms together with actor staging.
+ *
+ * Binding the targets once and writing only their locals per sample follows
+ * three.js/src/animation/PropertyBinding.js:PropertyBinding.bind, as
+ * AnimationMixer._bindAction reuses it; the world matrices are composed later,
+ * in the drawing's one world pass.
  */
 export function prepareHumanPolygonPose(
   object: THREE.Group,
@@ -16,7 +23,7 @@ export function prepareHumanPolygonPose(
   required: readonly string[],
   opening: ReadonlyMap<string, IAutoMovieHumanBonePlacement>,
   chestDepth?: number,
-): (output: HumanPolygonPose) => void {
+): (output: IHumanPolygonPoseOutput) => void {
   const slots: IHumanPolygonPoseSlot[] = Array.from(
     opening.keys(),
     (bone: string): IHumanPolygonPoseSlot => ({
@@ -24,8 +31,8 @@ export function prepareHumanPolygonPose(
       targets: bindings.get(bone),
     }),
   );
-  return (output: HumanPolygonPose): void => {
-    const { posed }: HumanPolygonPose = output;
+  return (output: IHumanPolygonPoseOutput): void => {
+    const { posed }: IHumanPolygonPoseOutput = output;
     const compression: number =
       chestDepth === undefined
         ? 0
@@ -79,14 +86,4 @@ export function prepareHumanPolygonPose(
         target.updateMatrix();
     }
   }
-}
-
-type HumanPolygonPose = Pick<
-  IAutoMovieHumanSkeleton.IOutput,
-  "posed" | "compression"
->;
-
-interface IHumanPolygonPoseSlot {
-  bone: string;
-  targets: readonly THREE.Object3D[] | undefined;
 }

@@ -1,8 +1,9 @@
 import * as THREE from "three";
-import { AutoMovieRenderSceneRenderMode } from "../../scene/AutoMovieRenderSceneRenderMode";
+import { restoreSceneRenderModeOnce } from "../render-modes/restoreSceneRenderModeOnce";
 import type { IAutoMovieRenderPlantingObject } from "../../scene/IAutoMovieRenderPlantingObject";
 import type { IBuildPlantingObjectProps } from "../formation-instancing/IBuildPlantingObjectProps";
 import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";
+import type { IPlantingFoliage } from "./IPlantingFoliage";
 
 /**
  * Project one derived plant and its arrangement into GPU-instanced batches.
@@ -37,7 +38,7 @@ export function buildScenePlantingObject(
 ): IAutoMovieRenderPlantingObject {
   const geometryDisposals: (() => void)[] = [];
   const instanceDisposals: (() => void)[] = [];
-  const dispose: () => void = AutoMovieRenderSceneRenderMode.restoreOnce(
+  const dispose: () => void = restoreSceneRenderModeOnce(
     (): void => {
       restoreRenderModeState([...geometryDisposals, ...instanceDisposals]);
     },
@@ -85,10 +86,10 @@ export function buildScenePlantingObject(
       props.arrangement.placements.length * props.plant.leaves.length;
     const ownedLeafMaterial: boolean =
       leafCount > 0 && props.leafMaterial === undefined;
-    const foliage: IBuildPlantingObjectFoliage | null =
+    const foliage: IPlantingFoliage | null =
       leafCount === 0
         ? null
-        : ((): { geometry: THREE.PlaneGeometry; material: THREE.Material } => {
+        : ((): IPlantingFoliage => {
             const geometry: THREE.PlaneGeometry = new THREE.PlaneGeometry(
               1,
               1,
@@ -236,9 +237,4 @@ export function buildScenePlantingObject(
   } catch (error) {
     restoreRenderModeState([dispose], { error });
   }
-}
-
-interface IBuildPlantingObjectFoliage {
-  geometry: THREE.PlaneGeometry;
-  material: THREE.Material;
 }

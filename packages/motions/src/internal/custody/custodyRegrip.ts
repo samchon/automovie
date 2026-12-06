@@ -24,7 +24,7 @@ export function custodyRegrip<Instant extends string>(
   const start: number = props.phases.time(props.start);
   const end: number = props.phases.time(props.end);
   const motionEnd: number = props.phases.end;
-  if (!(end > start))
+  if (end <= start)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "to",

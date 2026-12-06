@@ -6,19 +6,22 @@ import type {
   IAutoMovieModel,
 } from "@automovie/interface";
 import * as THREE from "three";
-import { AutoMovieRenderCollisionSource } from "../../scene/AutoMovieRenderCollisionSource";
-import { AutoMovieRenderDualQuaternionSkinning } from "../../scene/AutoMovieRenderDualQuaternionSkinning";
-import { AutoMovieRenderMaterial } from "../../scene/AutoMovieRenderMaterial";
-import { AutoMovieRenderReliefWeightShading } from "../../scene/AutoMovieRenderReliefWeightShading";
-import { AutoMovieRenderSceneMotion } from "../../scene/AutoMovieRenderSceneMotion";
-import { AutoMovieRenderSceneResource } from "../../scene/AutoMovieRenderSceneResource";
-import { PosedSkinnedMesh } from "../skeletal-pose/PosedSkinnedMesh";
-import { AutoMovieRenderThreeKind } from "../../scene/AutoMovieRenderThreeKind";
-import { AutoMovieRenderWearShading } from "../../scene/AutoMovieRenderWearShading";
 import type { IAutoMovieRenderModelObject } from "../../scene/IAutoMovieRenderModelObject";
 import type { IAutoMovieRenderTextureResolver } from "../../scene/IAutoMovieRenderTextureResolver";
+import { bindCollisionAssembly } from "../collision-inspection/bindCollisionAssembly";
 import { INSPECTION_IDENTITY_KEY } from "../inspection-identity/INSPECTION_IDENTITY_KEY";
+import { buildRenderMaterial } from "../material-textures/buildRenderMaterial";
+import { createDefaultRenderMaterial } from "../material-textures/createDefaultRenderMaterial";
+import { PosedSkinnedMesh } from "../skeletal-pose/PosedSkinnedMesh";
+import { applyDualQuaternionSkinning } from "../skeletal-pose/applyDualQuaternionSkinning";
+import { applySceneObjectTransform } from "../skeletal-pose/applySceneObjectTransform";
+import { applyReliefWeightShading } from "../surface-shaders/applyReliefWeightShading";
+import { applyWearShading } from "../surface-shaders/applyWearShading";
+import type { IApplyMaterialWearResult } from "../surface-shaders/IApplyMaterialWearResult";
+import { isSkinnedMesh } from "../three-kinds/isSkinnedMesh";
 import { buildGeometry } from "./buildGeometry";
+import { constructOwnedSceneResources } from "./constructOwnedSceneResources";
+import type { IOwnedResource } from "./IOwnedResource";
 
 /**
  * Build a renderable `three.js` object from an {@link IAutoMovieModel}.
@@ -83,9 +86,9 @@ export function buildSceneModel(
   model: IAutoMovieModel,
   resolveTexture?: IAutoMovieRenderTextureResolver,
 ): IAutoMovieRenderModelObject {
-  return AutoMovieRenderSceneResource.constructOwnedResources(
+  return constructOwnedSceneResources(
     (
-      own: <Resource extends { dispose(): void }>(
+      own: <Resource extends IOwnedResource>(
         resource: Resource,
       ) => Resource,
     ): IAutoMovieRenderModelObject => {
@@ -169,18 +172,18 @@ export function buildSceneModel(
           part.material === null ? undefined : definitions.get(part.material);
         let mat: THREE.MeshStandardMaterial;
         if (definition === undefined) {
-          mat = own(AutoMovieRenderMaterial.createDefault());
+          mat = own(createDefaultRenderMaterial());
           mat.vertexColors = colored;
-          if (dualQuaternion) AutoMovieRenderDualQuaternionSkinning.apply(mat);
+          if (dualQuaternion) applyDualQuaternionSkinning(mat);
         } else if (definition.wear !== undefined) {
           // A worn material reads this geometry's own feature edges, so each
           // part gets its own material and its non-indexed geometry.
-          mat = own(AutoMovieRenderMaterial.build(definition, resolveTexture));
+          mat = own(buildRenderMaterial(definition, resolveTexture));
           mat.vertexColors = colored;
           if (weighted && mat.normalMap !== null)
-            AutoMovieRenderReliefWeightShading.apply(mat);
-          if (dualQuaternion) AutoMovieRenderDualQuaternionSkinning.apply(mat);
-          const worn: IBuildModelWorn = AutoMovieRenderWearShading.apply(
+            applyReliefWeightShading(mat);
+          if (dualQuaternion) applyDualQuaternionSkinning(mat);
+          const worn: IApplyMaterialWearResult = applyWearShading(
             geo,
             mat,
             definition.wear,
@@ -203,13 +206,13 @@ export function buildSceneModel(
             variants.get(key);
           if (cached === undefined) {
             mat = own(
-              AutoMovieRenderMaterial.build(definition, resolveTexture),
+              buildRenderMaterial(definition, resolveTexture),
             );
             mat.vertexColors = colored;
             if (weighted && mat.normalMap !== null)
-              AutoMovieRenderReliefWeightShading.apply(mat);
+              applyReliefWeightShading(mat);
             if (dualQuaternion)
-              AutoMovieRenderDualQuaternionSkinning.apply(mat);
+              applyDualQuaternionSkinning(mat);
             variants.set(key, mat);
           } else mat = cached;
         }
@@ -281,9 +284,9 @@ export function buildSceneModel(
             : [];
         if (driven.length !== 0)
           mesh.userData.automovieMorphTargetDrivers = driven;
-        if (part.transform !== null) AutoMovieRenderSceneMotion.applyTransform(mesh, part.transform);
+        if (part.transform !== null) applySceneObjectTransform(mesh, part.transform);
 
-        if (AutoMovieRenderThreeKind.isSkinnedMesh(mesh) && skin !== null) {
+        if (isSkinnedMesh(mesh) && skin !== null) {
           const palette: string = JSON.stringify(skin.joints);
           let skeleton: THREE.Skeleton | undefined = skeletons.get(palette);
           if (skeleton === undefined) {
@@ -323,8 +326,8 @@ export function buildSceneModel(
             const distance: THREE.MeshDistanceMaterial = own(
               new THREE.MeshDistanceMaterial(),
             );
-            AutoMovieRenderDualQuaternionSkinning.apply(depth);
-            AutoMovieRenderDualQuaternionSkinning.apply(distance);
+            applyDualQuaternionSkinning(depth);
+            applyDualQuaternionSkinning(distance);
             mesh.customDepthMaterial = depth;
             mesh.customDistanceMaterial = distance;
             // guide passes that swap the material read this to patch theirs
@@ -350,7 +353,7 @@ export function buildSceneModel(
       // Without a skeleton every part is fixed to the root: one rigid assembly
       // for placed collision checks while its parts keep their built placement.
       if (model.skeleton === null)
-        AutoMovieRenderCollisionSource.bindAssembly(group, parts.values());
+        bindCollisionAssembly(group, parts.values());
 
       return {
         object: group,
@@ -360,9 +363,4 @@ export function buildSceneModel(
       };
     },
   );
-}
-
-interface IBuildModelWorn {
-  geometry: THREE.BufferGeometry;
-  texture: THREE.DataTexture;
 }

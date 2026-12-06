@@ -1,7 +1,7 @@
 import type { AutoMovieArchetypeEquineComfortCue } from "../../animals/AutoMovieArchetypeEquineComfortCue";
 import type { AutoMovieArchetypeEquineEncounterCue } from "../../animals/AutoMovieArchetypeEquineEncounterCue";
 import type { AutoMovieArchetypeEquineLibertyCue } from "../../animals/AutoMovieArchetypeEquineLibertyCue";
-import type { EquineHobbleCueRow as equineHobbleCueRow } from "../equine-equipment/EquineHobbleCueRow";
+import type { EquineHobbleCueRow } from "../equine-equipment/EquineHobbleCueRow";
 
 /*
  * The stance rows planned outside the stance's own file: the comfort rows, the
@@ -15,4 +15,4 @@ export type EquineStanceExtrasRow =
   | AutoMovieArchetypeEquineComfortCue.Row
   | AutoMovieArchetypeEquineLibertyCue.Row
   | AutoMovieArchetypeEquineEncounterCue.Row
-  | equineHobbleCueRow;
+  | EquineHobbleCueRow;

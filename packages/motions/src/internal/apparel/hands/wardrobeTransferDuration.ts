@@ -6,16 +6,16 @@ import type {
 import { humanTimingTransport } from "../../partner-contact/humanTimingTransport";
 
 /**
- * A free-space transfer time, preserving a readable short phase on screen.
+ * The free-space transfer time between two hand keys.
+ *
+ * The keys' positions alone set the distance, and the free-space rule
+ * (`humanTimingTransport`) keeps even a short transfer readable on screen.
  */
 export function wardrobeTransferDuration(
   a: IAutoMovieRigidTransform,
   b: IAutoMovieRigidTransform,
 ): number {
-  return Math.max(
-    0.23,
-    humanTimingTransport(
-      AutoMovieEngineVector3.distance(a.position, b.position),
-    ),
+  return humanTimingTransport(
+    AutoMovieEngineVector3.distance(a.position, b.position),
   );
 }

@@ -24,6 +24,7 @@ export namespace AutoMovieEngineSolidMeshConstraints {
    * The identity of an unoriented chart edge, including the cover turn from its
    * first vertex to its second: the same for an edge and its reverse.
    *
+   * @param edge The edge.
    * @returns Its key.
    */
   export function key(edge: IAutoMovieSolidMeshConstraints.ISegment): string {

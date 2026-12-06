@@ -1,14 +1,16 @@
 import * as THREE from "three";
-import { AutoMovieRenderSceneResource } from "../../scene/AutoMovieRenderSceneResource";
+import { constructOwnedSceneResources } from "../scene-assembly/constructOwnedSceneResources";
+import type { IOwnedResource } from "../scene-assembly/IOwnedResource";
+import { reportSceneRetirement } from "../scene-assembly/reportSceneRetirement";
+import type { AutoMovieRenderFormationCycle } from "../../scene/AutoMovieRenderFormationCycle";
 import type { IAutoMovieRenderFormationCycle } from "../../scene/IAutoMovieRenderFormationCycle";
-import type { ICreateFormationCycleShadowMaterialsResult } from "./ICreateFormationCycleShadowMaterialsResult";
 import { applyFormationCycleMaterial } from "./applyFormationCycleMaterial";
 
 /** Create this cycle tier's owned shadow projections and palette selector. */
 export function createFormationCycleShadowMaterials(
   cycle: IAutoMovieRenderFormationCycle,
   palette: readonly THREE.Material[],
-): ICreateFormationCycleShadowMaterialsResult {
+): AutoMovieRenderFormationCycle.IShadowMaterials {
   /*
    * Own the two shadow projections of one tier's already-resolved cycle.
    *
@@ -23,9 +25,9 @@ export function createFormationCycleShadowMaterials(
    * identity, and temporary structural overrides do not create new identities in
    * the tier's program cache.
    */
-  return AutoMovieRenderSceneResource.constructOwnedResources(
+  return constructOwnedSceneResources(
     (
-      own: <Resource extends { dispose(): void }>(
+      own: <Resource extends IOwnedResource>(
         resource: Resource,
       ) => Resource,
     ): {
@@ -75,7 +77,7 @@ export function createFormationCycleShadowMaterials(
           material.needsUpdate = true;
         },
         dispose: (): void => {
-          AutoMovieRenderSceneResource.reportRetirement([
+          reportSceneRetirement([
             (): void => depth.dispose(),
             (): void => distance.dispose(),
           ]);

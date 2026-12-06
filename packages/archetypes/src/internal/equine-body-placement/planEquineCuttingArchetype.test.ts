@@ -1,0 +1,67 @@
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import type { AutoMovieArchetypeEquineCutting } from "../../animals/AutoMovieArchetypeEquineCutting";
+import { AutoMovieArchetypeHorse } from "../../animals/AutoMovieArchetypeHorse";
+import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import { speciesQuadrupedArchetype } from "../quadruped-anatomy/speciesQuadrupedArchetype";
+import { planEquineCuttingArchetype } from "./planEquineCuttingArchetype";
+
+describe("planEquineCuttingArchetype", (): void => {
+  const horse = AutoMovieArchetypeHorse.create({ tack: "saddle" }, 75);
+  const species = speciesQuadrupedArchetype(horse);
+  const withers: number = horse.dimensions.withersHeight;
+  const cut: AutoMovieArchetypeEquineCutting.ICut = { reaction: 0.5, offset: 1, herd: 5 };
+  const cow = [
+    { time: 0, x: 0, z: 2 },
+    { time: 1, x: 1, z: 2 },
+    { time: 2, x: 2, z: 2 },
+  ];
+
+  test("mirrors each cow mark a reaction later, offset away from the herd's line", (): void => {
+    assert.deepEqual(planEquineCuttingArchetype(species, withers, cow, cut), [
+      { time: 0.5, x: 0, z: 3 },
+      { time: 1.5, x: 1, z: 3 },
+      { time: 2.5, x: 2, z: 3 },
+    ]);
+  });
+
+  test("offsets toward the open side whichever side the herd is on", (): void => {
+    const marks = planEquineCuttingArchetype(species, withers, cow, { ...cut, herd: -5 });
+    for (const mark of marks) assert.equal(mark.z, 1);
+  });
+
+  test("admits reversals the reaction apart", (): void => {
+    const turning = [
+      { time: 0, x: 0, z: 2 },
+      { time: 1, x: 1, z: 2 },
+      { time: 2, x: 0, z: 2 },
+      { time: 3, x: 1, z: 2 },
+    ];
+    assert.equal(planEquineCuttingArchetype(species, withers, turning, cut).length, 4);
+  });
+
+  test("refuses an empty reaction or offset, a lone mark, the herd's line crossed, an outrun gait and hurried reversals", (): void => {
+    const cases: [readonly { time: number; x: number; z: number }[], AutoMovieArchetypeEquineCutting.ICut][] = [
+      [cow, { ...cut, reaction: 0 }],
+      [cow, { ...cut, offset: 0 }],
+      [cow.slice(0, 1), cut],
+      [cow, { ...cut, herd: 2.5 }],
+      [
+        [
+          { time: 0, x: 0, z: 2 },
+          { time: 1, x: 100, z: 2 },
+        ],
+        cut,
+      ],
+      [
+        [
+          { time: 0, x: 0, z: 2 },
+          { time: 1, x: 1, z: 2 },
+          { time: 1.4, x: 0, z: 2 },
+          { time: 1.8, x: 1, z: 2 },
+        ],
+        cut,
+      ],
+    ];
+    for (const [marks, each] of cases) assert.throws((): unknown => planEquineCuttingArchetype(species, withers, marks, each), AutoMovieArchetypeRefusal);
+  });
+});

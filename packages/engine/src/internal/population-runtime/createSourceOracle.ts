@@ -14,11 +14,13 @@ import { prepareInstanceSlot } from "./prepareInstanceSlot";
 export function createSourceOracle(
   props: IAutoMovieCreateSourceOracle.IProps,
 ): IAutoMovieSourceOracle {
+  const ground: (point: IAutoMovieGroundQueryPoint) => number | null =
+    prepareReadGroundHeight(props.world.surfaces);
   return {
     distance: (left: IAutoMovieVector3, right: IAutoMovieVector3): number =>
       Math.hypot(left.x - right.x, left.y - right.y, left.z - right.z),
     groundHeight: (point: IAutoMovieGroundQueryPoint): number =>
-      prepareReadGroundHeight(props.world.surfaces)(point) ?? 0,
+      ground(point) ?? 0,
     formationSlot: (id: string, slot: number): IAutoMovieFormationSlot => {
       if (Object.hasOwn(props.formationRuntime, id) === false)
         throw new RangeError(`Formation "${id}" is unavailable.`);

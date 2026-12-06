@@ -10,8 +10,10 @@ import { WHEELCHAIR_RECIPE_PLATE } from "./WHEELCHAIR_RECIPE_PLATE";
 import { WHEELCHAIR_RECIPE_RIM } from "./WHEELCHAIR_RECIPE_RIM";
 import { WHEELCHAIR_RECIPE_SEAT_PLANE } from "./WHEELCHAIR_RECIPE_SEAT_PLANE";
 import { WHEELCHAIR_RECIPE_UNITS } from "./WHEELCHAIR_RECIPE_UNITS";
+import type { IWheelchairModel } from "./IWheelchairModel";
 import { rangesWheelchairRecipe } from "./rangesWheelchairRecipe";
-import { AutoMovieArchetypeWheelchair } from "../../vehicles/AutoMovieArchetypeWheelchair";
+import type { AutoMovieArchetypeWheelchair } from "../../vehicles/AutoMovieArchetypeWheelchair";
+import { UP } from "../world-axes/UP";
 
 /**
  * A manual wheelchair: a self-propelled chair on large rear wheels with
@@ -35,7 +37,7 @@ export function createWheelchairArchetype(
   const kind: AutoMovieArchetypeWheelchair.Kind =
     params.kind ?? "selfPropelled";
   // One read model of the kind whole, then the ranges its own row states inside it.
-  const model: ICreateWheelchairModel =
+  const model: IWheelchairModel =
     draw.model<AutoMovieArchetypeWheelchair.Model>(
       "model",
       params.model,
@@ -202,7 +204,7 @@ export function createWheelchairArchetype(
           upright,
           AutoMovieEngineVector3.create(0, 0.014, 0),
         ),
-        AutoMovieEngineVector3.create(0, 1, 0),
+        UP,
         AutoMovieEngineVector3.create(sign, 0, 0),
       ),
       extent: null,
@@ -224,7 +226,7 @@ export function createWheelchairArchetype(
       symmetry: "round",
       frame: AutoMovieArchetypeFrame.facing(
         AutoMovieEngineVector3.create(x, arm + 0.015, d.seatDepth / 2),
-        AutoMovieEngineVector3.create(0, 1, 0),
+        UP,
         AutoMovieEngineVector3.create(0, 0, 1),
       ),
       extent: null,
@@ -257,7 +259,7 @@ export function createWheelchairArchetype(
           plate,
           AutoMovieEngineVector3.create(0, 0.005, 0),
         ),
-        AutoMovieEngineVector3.create(0, 1, 0),
+        UP,
         AutoMovieEngineVector3.create(1, 0, 0),
       ),
       extent: null,
@@ -290,7 +292,7 @@ export function createWheelchairArchetype(
       frame: AutoMovieArchetypeFrame.facing(
         centre,
         AutoMovieEngineVector3.create(1, 0, 0),
-        AutoMovieEngineVector3.create(0, 1, 0),
+        UP,
       ),
       extent: null,
       travel: 360,
@@ -329,11 +331,4 @@ export function createWheelchairArchetype(
     );
   }
   return builder.build(d.mass, { rests: "rubber" });
-}
-
-interface ICreateWheelchairModel {
-  name: AutoMovieArchetypeWheelchair.Model | undefined;
-  figures: Readonly<
-    Partial<Record<AutoMovieArchetypeWheelchair.Dimension, number>>
-  >;
 }

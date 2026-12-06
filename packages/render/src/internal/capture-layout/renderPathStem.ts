@@ -1,3 +1,5 @@
+import { WINDOWS_RESERVED_NAMES } from "./WINDOWS_RESERVED_NAMES";
+
 /**
  * A file-system-safe stem for a render target's default frame directory and
  * output video name, always exactly one path component.
@@ -19,33 +21,3 @@ export function renderPathStem(target: string): string {
   const base: string = cleaned.split(".")[0]!.toLowerCase();
   return WINDOWS_RESERVED_NAMES.has(base) ? `_${cleaned}` : cleaned;
 }
-
-/**
- * Windows reserved device names, matched case-insensitively against a stem's
- * first dot-separated segment, because Windows reserves them with any
- * extension.
- */
-const WINDOWS_RESERVED_NAMES: ReadonlySet<string> = new Set<string>([
-  "con",
-  "prn",
-  "aux",
-  "nul",
-  "com1",
-  "com2",
-  "com3",
-  "com4",
-  "com5",
-  "com6",
-  "com7",
-  "com8",
-  "com9",
-  "lpt1",
-  "lpt2",
-  "lpt3",
-  "lpt4",
-  "lpt5",
-  "lpt6",
-  "lpt7",
-  "lpt8",
-  "lpt9",
-]);

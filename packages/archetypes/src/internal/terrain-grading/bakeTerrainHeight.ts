@@ -9,19 +9,22 @@ import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal"
 
 /**
  * Bake one bounded lattice with a checked vertical mesh approximation error.
- * Parameter id: Stable terrain identity for diagnostics.
- * Parameter origin: Column-zero and row-zero world XZ coordinates in metres.
- * Parameter size: Width and depth in metres.
- * Parameter pitch: Largest allowed spacing in either direction, in metres.
- * Parameter tolerance: Largest permitted vertical error against the bilinear
- * surface, in metres.
- * Parameter height: Shared grade evaluator in world metres.
- * Parameter advice: Optional sentence the sample-budget refusal gives as its
- * fix, naming what in the relief drives the lattice and which fields lower it.
- * The refusal is an `AutoMovieArchetypeRefusal` at `samples`, valued at the
- * lattice's sample count, whose feasible maximum is the sample budget.
- * Returns: The canonical sampled support rule used by both scene and world
- * records.
+ *
+ * @param id Stable terrain identity for diagnostics.
+ * @param origin Column-zero and row-zero world XZ coordinates in metres.
+ * @param size Width and depth in metres.
+ * @param pitch Largest allowed spacing in either direction, in metres.
+ * @param tolerance Largest permitted vertical error against the bilinear
+ *   surface, in metres.
+ * @param height Shared grade evaluator in world metres.
+ * @param advice Optional sentence the sample-budget refusal gives as its fix,
+ *   naming what in the relief drives the lattice and which fields lower it.
+ * @returns The canonical sampled support rule used by both scene and world
+ *   records.
+ * @throws {AutoMovieArchetypeRefusal} At `samples`, valued at the lattice's
+ *   sample count, whose feasible maximum is the sample budget.
+ * @throws {Error} If the sample spacing is unrepresentable at this world
+ *   position or the bake yields no canonical heightfield.
  */
 export function bakeTerrainHeight(
   id: string,

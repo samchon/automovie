@@ -10,7 +10,9 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 
-import { AutoMovieArchetypeSwing } from "../../architecture/AutoMovieArchetypeSwing";
+import type { AutoMovieArchetypeSwing } from "../../architecture/AutoMovieArchetypeSwing";
+import { SWING_BANDS } from "./SWING_BANDS";
+import { SWING_UNITS } from "./SWING_UNITS";
 
 /**
  * A playground swing: a crossbeam on two posts and a seat hung on two chains
@@ -26,7 +28,7 @@ export function createSwingArchetype(
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeSwing.Dimension> =
     new AutoMovieArchetypeDrawSession(
       "swing",
-      AutoMovieArchetypeSwing.UNITS,
+      SWING_UNITS,
       seed,
       params,
     );
@@ -37,7 +39,7 @@ export function createSwingArchetype(
     grip,
     mass,
   }: Record<AutoMovieArchetypeSwing.Dimension, number> = draw.dimensions(
-    AutoMovieArchetypeSwing.BANDS,
+    SWING_BANDS,
   );
   if (pivot - clearance <= grip)
     throw new AutoMovieArchetypeRefusal({

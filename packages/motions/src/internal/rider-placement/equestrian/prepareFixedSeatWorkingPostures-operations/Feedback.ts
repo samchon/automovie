@@ -1,3 +1,3 @@
-import type { IFixedSeatWorkingPosturesFeedback } from "../fixedSeatWorkingPostures";
+import type { IFixedSeatWorkingPosturesFeedback } from "../IFixedSeatWorkingPosturesFeedback";
 
 export type Feedback = IFixedSeatWorkingPosturesFeedback;

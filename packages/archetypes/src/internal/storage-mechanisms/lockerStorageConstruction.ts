@@ -17,8 +17,9 @@ import { facesStorageConstruction } from "./facesStorageConstruction";
  * a locker door's opening, so the door stays shut. `shelf1` is the hat shelf,
  * a `stack-top` 48 in above the locker's bottom. No handle is declared, since
  * no source read places the recessed handle.
- * Parameter builder: The builder to fill.
- * Parameter d: The drawn dimensions.
+ *
+ * @param builder The builder to fill.
+ * @param d The drawn dimensions.
  */
 export function lockerStorageConstruction(builder: StorageConstructionBuilder, d: StorageConstructionDrawn): void {
   const t: number = STORAGE_CONSTRUCTION_ESTIMATES.panel;

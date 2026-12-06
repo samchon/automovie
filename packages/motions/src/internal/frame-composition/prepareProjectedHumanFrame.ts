@@ -1,20 +1,11 @@
-import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineTransform,
-} from "@automovie/engine";
-import type {
-  AutoMovieHumanoidBone,
-  IAutoMovieJointPose,
-  IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanPrepared,
-  IAutoMovieMotionHumanPreparedTrack,
-  IAutoMoviePlantChain,
-  IAutoMoviePose,
-} from "@automovie/interface";
+import { AutoMovieEngineTransform } from "@automovie/engine";
+import type { AutoMovieHumanoidBone, IAutoMovieJointPose, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPrepared, IAutoMovieMotionHumanPreparedTrack, IAutoMoviePlantChain, IAutoMoviePose, IAutoMoviePrepareChainConstants } from "@automovie/interface";
 
 import { AutoMovieMotionHumanEvaluator } from "../../perform/AutoMovieMotionHumanEvaluator";
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
+import { prepareProjectedHumanFrameInclude as include } from "./prepareProjectedHumanFrameInclude";
+import { prepareProjectedHumanFrameProject as project } from "./prepareProjectedHumanFrameProject";
+import type { IPrepareProjectedHumanFrameRow as IRow } from "./IPrepareProjectedHumanFrameRow";
 
 /** Bind the exact joint and writer dependencies of a direct world-space motion. */
 export function prepareProjectedHumanFrame(
@@ -26,12 +17,12 @@ export function prepareProjectedHumanFrame(
   const reachable: ReadonlySet<AutoMovieHumanoidBone> = new Set(
     body.topology.reachableBones,
   );
-  const output = new Set<AutoMovieHumanoidBone>();
+  const output: Set<AutoMovieHumanoidBone> = new Set<AutoMovieHumanoidBone>();
   for (const bone of requested)
     if (reachable.has(bone)) include(body, output, bone);
   if (output.size === reachable.size) return undefined;
 
-  const reads = new Set(output);
+  const reads: Set<AutoMovieHumanoidBone> = new Set(output);
   const tracks: IAutoMovieMotionHumanPreparedTrack[] = [];
   for (let i: number = motion.tracks.length - 1; i >= 0; --i) {
     const track: IAutoMovieMotionHumanPreparedTrack = motion.tracks[i]!;
@@ -41,7 +32,8 @@ export function prepareProjectedHumanFrame(
     else if (track.type === "joint") {
       if (reads.has(track.bone)) tracks.push(track);
     } else if (track.type === "limb") {
-      const constants = body.chains[track.limb];
+      const constants: IAutoMoviePrepareChainConstants.IConstants | undefined =
+        body.chains[track.limb];
       if (
         constants === undefined ||
         track.on !== undefined ||
@@ -57,7 +49,8 @@ export function prepareProjectedHumanFrame(
       tracks.push(track);
     } else return undefined;
   }
-  const sample = AutoMovieMotionHumanEvaluator.prepareSample(
+  const sample: ReturnType<typeof AutoMovieMotionHumanEvaluator.prepareSample> =
+    AutoMovieMotionHumanEvaluator.prepareSample(
     body,
     { ...motion, tracks: tracks.reverse() },
     true,
@@ -77,49 +70,4 @@ export function prepareProjectedHumanFrame(
       joints: rows.map((row): IAutoMovieJointPose => project(body, posture, row)),
     };
   };
-}
-
-function include(
-  body: IAutoMovieMotionHumanBody,
-  set: Set<AutoMovieHumanoidBone>,
-  bone: AutoMovieHumanoidBone,
-): void {
-  for (
-    let at: AutoMovieHumanoidBone | null | undefined = bone;
-    at != null && !set.has(at);
-    at = body.bones[AutoMovieEngineBoneIndex[at]]?.parent
-  )
-    set.add(at);
-}
-
-function project(
-  body: IAutoMovieMotionHumanBody,
-  posture: IAutoMovieMotionHumanPosture,
-  { bone, settled }: IRow,
-): IAutoMovieJointPose {
-  const angles: IAutoMovieMotionHumanPosture["joints"][AutoMovieHumanoidBone] =
-    posture.joints[bone];
-  const flexion: number = angles?.[0] ?? 0;
-  const abduction: number = angles?.[1] ?? 0;
-  const twist: number = angles?.[2] ?? 0;
-  // With no posture goals, layers or carry, the ordinary final plant is its
-  // plain per-joint clamp followed by the clinical zero defaults of the pose.
-  if (settled) return { bone, flexion, abduction, twist };
-  const clamped: IAutoMovieJointPose = body.projection.joints.values(
-    bone,
-    flexion,
-    abduction,
-    twist,
-  );
-  return {
-    bone,
-    flexion: clamped.flexion ?? 0,
-    abduction: clamped.abduction ?? 0,
-    twist: clamped.twist ?? 0,
-  };
-}
-
-interface IRow {
-  readonly bone: AutoMovieHumanoidBone;
-  readonly settled: boolean;
 }

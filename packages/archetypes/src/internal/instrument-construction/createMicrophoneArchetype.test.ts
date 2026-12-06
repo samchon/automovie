@@ -1,13 +1,13 @@
-import { archetypeBandSweep } from "../../../../../test/src/support/archetypes/archetypeBandSweep";
-import { archetypeExtent } from "../../../../../test/src/support/archetypes/archetypeExtent";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { archetypeBandSweep } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeBandSweep";
+import { archetypeExtent } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeExtent";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import { createMicrophoneArchetype } from "./createMicrophoneArchetype";
 
 /** Sennheiser e 835 specification: 180.5 mm long, a 49.2 mm head, a 25.08 mm tail, 330 g. */
-const E835 = { length: 0.1805, head: 0.0492, tail: 0.02508, mass: 0.33 } as const;
+const E835 = { length: 0.1805, head: 0.0492, tail: 0.02508, mass: 0.33 };
 /** Auray MS-5230F: 36 to 36.2 in low, 63 in (1.6 m) high, a 31 in to 0.8 m boom, legs spread 0.65 m, 2 kg. */
-const MS5230F = { low: [0.914, 0.919], high: 1.6, boom: [31 * 0.0254, 0.8], spread: 0.65, mass: 2 } as const;
+const MS5230F = { low: [0.914, 0.919], high: 1.6, boom: [31 * 0.0254, 0.8], spread: 0.65, mass: 2 } satisfies Record<string, number | [number, number]>;
 
 function near(actual: number, expected: number, tolerance: number, label: string): void {
   assert(Math.abs(actual - expected) <= tolerance, `${label}: ${actual}, ${expected} expected`);

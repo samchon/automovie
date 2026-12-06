@@ -12,9 +12,9 @@ import { QUADRUPED_SCAPULA_SLOPE } from "./QUADRUPED_SCAPULA_SLOPE";
  * shoulder joint. A turn about the model X axis is the same turn at any
  * lateral offset, so the midline bar turns the shoulder joint exactly as the
  * blade would.
- * Parameter glenoid: The shoulder joint at rest, model space.
- * Parameter withers: The height at the withers, metres.
- * Returns: The bar's ends; `from` is the rotation centre, the blade's joint
+ * @param glenoid The shoulder joint at rest, model space.
+ * @param withers The height at the withers, metres.
+ * @returns The bar's ends; `from` is the rotation centre, the blade's joint
  * origin.
  */
 export function barQuadrupedScapula(glenoid: IAutoMovieVector3, withers: number): IQuadrupedScapulaBar {

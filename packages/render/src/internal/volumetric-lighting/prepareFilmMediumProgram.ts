@@ -1,6 +1,6 @@
 import * as THREE from "three";
 
-import { AutoMovieRenderFilmResponseShaders } from "../../scene/AutoMovieRenderFilmResponseShaders";
+import { FILM_RESPONSE_SHADERS } from "../film-compositing/FILM_RESPONSE_SHADERS";
 import { buildMediumShader } from "./buildMediumShader";
 import type { IFilmMediumPass } from "./IFilmMediumPass";
 import type { IMediumLight } from "./IMediumLight";
@@ -27,7 +27,7 @@ export function prepareFilmMediumProgram(
   }
   const compiled: THREE.RawShaderMaterial = new THREE.RawShaderMaterial({
     glslVersion: THREE.GLSL3,
-    vertexShader: AutoMovieRenderFilmResponseShaders.vertex,
+    vertexShader: FILM_RESPONSE_SHADERS.vertex,
     fragmentShader: buildMediumShader(lights),
     uniforms,
     depthTest: false,

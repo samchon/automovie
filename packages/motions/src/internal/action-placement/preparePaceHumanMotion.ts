@@ -1,10 +1,15 @@
-import type { IAutoMovieMotionHumanActionContext } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import type { IResults as IPreparePaceHumanMotionResults } from "./prepare-pace-human-motion/IResults";
-import type { IPaced as IPreparePaceHumanMotionPaced } from "./prepare-pace-human-motion/IPaced";
+import type { IAutoMovieMotionHumanActionContext } from "@automovie/interface";
 import type { IHandover as IPreparePaceHumanMotionHandover } from "./prepare-pace-human-motion/IHandover";
+import type { IPaced as IPreparePaceHumanMotionPaced } from "./prepare-pace-human-motion/IPaced";
+import type { IResults as IPreparePaceHumanMotionResults } from "./prepare-pace-human-motion/IResults";
+import type { IRefusedGroup } from "./IRefusedGroup";
+import type { ISource } from "./ISource";
+import type { ISpan } from "./ISpan";
+import { REPLANS } from "./REPLANS";
 import { handover as preparePaceHumanMotionHandover } from "./prepare-pace-human-motion/handover";
 import { results as preparePaceHumanMotionResults } from "./prepare-pace-human-motion/results";
+import { span } from "./span";
 
 /**
  * A motion prepared at the time it needs: a motion that moves a hand faster
@@ -96,72 +101,5 @@ export function preparePaceHumanMotion<Motion>(
       }
     }
     return attempt(first, [], previous);
-  };
-}
-
-interface IRefusedGroup {
-  group: string;
-  error: unknown;
-}
-
-/**
- * One refusing source: its replans so far, and its last refusal's span at the
- * time scale it was prepared at.
- */
-interface ISource {
-  /** The refusing arm group; none for any other refusal. */
-  group: string | number | undefined;
-
-  /** How many replans it has had. */
-  replans: number;
-
-  /** The time scale. */
-  tempo: number;
-
-  /** The span it had, seconds. */
-  had: number;
-}
-
-/**
- * A speed refusal's span: what it had and what it needs, seconds.
- */
-interface ISpan {
-  /** The refusing arm group; none for any other refusal. */
-  group: number | undefined;
-
-  /** The span it had. */
-  had: number;
-
-  /** The least span it needs. */
-  needs: number;
-}
-
-/**
- * How many times a motion is prepared slower before its action is refused.
- */
-const REPLANS: number = 2;
-
-/**
- * The span a speed refusal had and the span it needs, seconds; none for any
- * other refusal.
- */
-function span(error: unknown): ISpan | undefined {
-  if (
-    !(error instanceof AutoMovieMotionHumanRefusal) ||
-    error.kind !== "reach" ||
-    error.axis !== "duration" ||
-    error.feasible === null ||
-    error.feasible === undefined ||
-    error.feasible.kind !== "range" ||
-    error.feasible.unit !== "s" ||
-    error.feasible.minimum === null ||
-    typeof error.value !== "number" ||
-    error.value <= 0
-  )
-    return undefined;
-  return {
-    group: error.group,
-    had: error.value,
-    needs: error.feasible.minimum,
   };
 }

@@ -1,5 +1,5 @@
 import type { IAutoMovieJointPose } from "@automovie/interface";
-import { AutoMovieEngineKinematics } from "../../../kinematics/AutoMovieEngineKinematics";
+import { prepareJointToQuaternion } from "../../pose-resolution/prepareJointToQuaternion";
 import type { AutoMovieEngineKinematicsJointRotation } from "../../../kinematics/AutoMovieEngineKinematicsJointRotation";
 
 import type { IResolvePreparedChainLowerSource } from "./IResolvePreparedChainLowerSource";
@@ -16,7 +16,7 @@ export function prepareComposer(
   if (source.rig !== undefined)
     return source.rig.composer(bone, source.restFrames?.[bone]);
   try {
-    return AutoMovieEngineKinematics.prepareJointToQuaternion(
+    return prepareJointToQuaternion(
       source.jointAxes?.[bone],
       source.restFrames?.[bone],
     );

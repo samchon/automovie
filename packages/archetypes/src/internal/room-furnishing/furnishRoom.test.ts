@@ -6,7 +6,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { furnishRoom } from "./furnishRoom";
 import type { IFurnishRoomGrid } from "./IFurnishRoomGrid";
 
@@ -22,7 +22,16 @@ const CONTEXT: IAutoMovieEnvironmentModule.IContext = {
     throw new Error(`no anchor ${id}`);
   },
 };
-const STOOL = { id: "stool" } as IAutoMovieModel;
+const STOOL: IAutoMovieModel = {
+  id: "stool",
+  name: null,
+  origin: "generated",
+  parts: [],
+  skeleton: null,
+  body: null,
+  materials: [],
+  asset: null,
+};
 // A 10 m by 6 m room with 1 m aisles holds 4 columns and 2 rows of unit stools.
 const LAYOUT: IAutoMovieFurnishingLayout = { room: { width: 10, depth: 6 }, aisle: 1 };
 const grid = (count: number): IFurnishRoomGrid => ({

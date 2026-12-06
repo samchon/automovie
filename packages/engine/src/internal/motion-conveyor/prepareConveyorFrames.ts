@@ -3,6 +3,7 @@ import type { IAutoMovieMotionConveyor, IAutoMovieTransform } from "@automovie/i
 import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 import type { IConveyorSegmentLookup } from "./IConveyorSegmentLookup";
 import type { ISegment } from "./ISegment";
+import { placeConveyorSegment } from "./placeConveyorSegment";
 
 /**
  * Prepare the readers of band points on a loop of segments: one point with its
@@ -22,7 +23,7 @@ export function prepareConveyorFrames(props: {
     frame: (station: number): ((t: number) => IAutoMovieTransform) =>
       (t: number): IAutoMovieTransform => {
         const s: number = AutoMovieEngineMath.positiveModulo(station + travel(t), length);
-        return place(segments[lookup.find(s)]!, s);
+        return placeConveyorSegment(segments[lookup.find(s)]!, s);
       },
     prepareStations: (
       stations: readonly number[],
@@ -33,30 +34,16 @@ export function prepareConveyorFrames(props: {
         const shift: number = travel(t);
         let previous: number = AutoMovieEngineMath.positiveModulo(order[0]! + shift, length);
         let index: number = lookup.find(previous);
-        const frames: IAutoMovieTransform[] = [place(segments[index]!, previous)];
+        const frames: IAutoMovieTransform[] = [placeConveyorSegment(segments[index]!, previous)];
         for (let i: number = 1; i < order.length; ++i) {
           const s: number = AutoMovieEngineMath.positiveModulo(order[i]! + shift, length);
           // A station that wrapped past the loop's end walks on from its start.
           index = lookup.advance(s < previous ? 0 : index, s);
-          frames.push(place(segments[index]!, s));
+          frames.push(placeConveyorSegment(segments[index]!, s));
           previous = s;
         }
         return frames;
       };
     },
-  };
-}
-
-/** The frame at a station on its segment. */
-function place(segment: ISegment, s: number): IAutoMovieTransform {
-  const u: number = (s - segment.start) / segment.span;
-  return {
-    translation: {
-      x: segment.origin.x + segment.step.x * u,
-      y: segment.origin.y + segment.step.y * u,
-      z: segment.origin.z + segment.step.z * u,
-    },
-    rotation: { ...segment.rotation },
-    scale: { x: 1, y: 1, z: 1 },
   };
 }

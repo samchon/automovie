@@ -1,7 +1,4 @@
-import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEnginePhysics,
-} from "@automovie/engine";
+import { AutoMovieEngineBoneIndex, AutoMovieEnginePhysics } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
@@ -12,8 +9,11 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanColliderPlacementPlaced } from "../collider-placement/IHumanColliderPlacementPlaced";
-import { prepareHumanColliderDistanceShape } from "./prepareHumanColliderDistanceShape";
 import { prepareHumanColliderPlacementPlace } from "../collider-placement/prepareHumanColliderPlacementPlace";
+import type { IHumanColliderGroupDistance } from "./IHumanColliderGroupDistance";
+import type { IHumanColliderNearer } from "./IHumanColliderNearer";
+import type { IHumanColliderNearestShape } from "./IHumanColliderNearestShape";
+import { prepareHumanColliderDistanceShape } from "./prepareHumanColliderDistanceShape";
 import { prepareHumanPlacedColliderDistance } from "./prepareHumanPlacedColliderDistance";
 
 /**
@@ -38,25 +38,25 @@ export function prepareHumanCollidersNearest(
   b: IAutoMovieVector3,
 ) => IAutoMovieMotionHumanColliders.INearestResult {
   // Each shape's nearest-point reader is prepared once with its segment.
-  const place: ReturnType<typeof prepareHumanColliderPlacementPlace<IShape[]>> =
+  const place: ReturnType<typeof prepareHumanColliderPlacementPlace<IHumanColliderNearestShape[]>> =
     prepareHumanColliderPlacementPlace(
       body.colliders.segments,
-      (segment: IAutoMovieMotionHumanColliders.ISegment): IShape[] =>
+      (segment: IAutoMovieMotionHumanColliders.ISegment): IHumanColliderNearestShape[] =>
         segment.shapes.map(
           (
             shape: IAutoMovieMotionHumanColliders.ISegment["shapes"][number],
-          ): IShape => ({
+          ): IHumanColliderNearestShape => ({
             nearest: AutoMovieEnginePhysics.preparePhysicalShapeNearest(shape),
             ...prepareHumanColliderDistanceShape(shape),
           }),
         ),
     );
   return (bones: IAutoMovieResolvedBones) => {
-    const placements: readonly IHumanColliderPlacementPlaced<IShape[]>[] =
+    const placements: readonly IHumanColliderPlacementPlaced<IHumanColliderNearestShape[]>[] =
       place(bones);
-    const nearer: (INearer[] | undefined)[] = [];
+    const nearer: (IHumanColliderNearer[] | undefined)[] = [];
     for (const { bone, pose, prepared: shapes } of placements) {
-      const group: INearer[] = (nearer[AutoMovieEngineBoneIndex[bone]] ??= []);
+      const group: IHumanColliderNearer[] = (nearer[AutoMovieEngineBoneIndex[bone]] ??= []);
       for (const { nearest } of shapes)
         group.push(
           (a: IAutoMovieVector3, b: IAutoMovieVector3) => nearest(pose, a, b),
@@ -64,7 +64,7 @@ export function prepareHumanCollidersNearest(
     }
     const distance = prepareHumanPlacedColliderDistance(
       placements,
-      (distance: number, bone: AutoMovieHumanoidBone): IGroupDistance => ({
+      (distance: number, bone: AutoMovieHumanoidBone): IHumanColliderGroupDistance => ({
         distance,
         bone,
         group: nearer[AutoMovieEngineBoneIndex[bone]]!,
@@ -74,7 +74,7 @@ export function prepareHumanCollidersNearest(
       a: IAutoMovieVector3,
       b: IAutoMovieVector3,
     ): IAutoMovieMotionHumanColliders.INearestResult => {
-      const found: IGroupDistance = distance(a, b, undefined, 0);
+      const found: IHumanColliderGroupDistance = distance(a, b, undefined, 0);
       let best: IAutoMoviePhysicalShapeNearest.IResult | undefined;
       for (const read of found.group) {
         const near: IAutoMoviePhysicalShapeNearest.IResult = read(a, b);
@@ -88,20 +88,4 @@ export function prepareHumanCollidersNearest(
       };
     };
   };
-}
-
-/**
- * A shape's nearest-point reader, prepared with its segment.
- */
-type INearer = (
-  a: IAutoMovieVector3,
-  b: IAutoMovieVector3,
-) => IAutoMoviePhysicalShapeNearest.IResult;
-
-type IShape = ReturnType<typeof prepareHumanColliderDistanceShape> & {
-  nearest: ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeNearest>;
-};
-
-interface IGroupDistance extends IAutoMovieMotionHumanColliders.IDistance {
-  group: readonly INearer[];
 }

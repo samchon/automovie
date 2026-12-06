@@ -8,7 +8,13 @@ import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDraw
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
-import { AutoMovieArchetypePullUpBar } from "../../gym/AutoMovieArchetypePullUpBar";
+import type { AutoMovieArchetypePullUpBar } from "../../gym/AutoMovieArchetypePullUpBar";
+
+import { PULL_UP_BAR_BANDS } from "./PULL_UP_BAR_BANDS";
+
+import { PULL_UP_BAR_UNITS } from "./PULL_UP_BAR_UNITS";
+
+import { PULL_UP_BAR_UPRIGHT } from "./PULL_UP_BAR_UPRIGHT";
 
 /**
  * A bar to hang from: a gym's pull-up bar or gymnastics' horizontal bar, a
@@ -24,18 +30,17 @@ export function createPullUpBarArchetype(
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypePullUpBar.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypePullUpBar.Dimension>(
       "pullUpBar",
-      AutoMovieArchetypePullUpBar.UNITS,
+      PULL_UP_BAR_UNITS,
       seed,
       params,
     );
   const kind: AutoMovieArchetypePullUpBar.Kind = params.kind;
-  const d: Partial<Record<AutoMovieArchetypePullUpBar.Dimension, number>> =
-    draw.dimensions(
-      AutoMovieArchetypePullUpBar.BANDS[kind],
-      AutoMovieArchetypePullUpBar.BANDS,
-    );
-  const half: number = d.length! / 2;
-  const height: number = d.height!;
+  const d: Record<AutoMovieArchetypePullUpBar.Dimension, number> = draw.dimensions(
+    PULL_UP_BAR_BANDS[kind],
+    PULL_UP_BAR_BANDS,
+  );
+  const half: number = d.length / 2;
+  const height: number = d.height;
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypePullUpBar.Affordance,
     AutoMovieArchetypePullUpBar.Dimension
@@ -47,22 +52,22 @@ export function createPullUpBarArchetype(
   });
   builder.rod(
     "bar",
-    d.diameter! / 2,
+    d.diameter / 2,
     AutoMovieEngineVector3.create(-half, height, 0),
     AutoMovieEngineVector3.create(half, height, 0),
     { color: "#b8bcc2" },
   );
-  for (const side of [1, -1] as const)
+  for (const side of [1, -1])
     builder.rod(
       side === 1 ? "upright-left" : "upright-right",
-      AutoMovieArchetypePullUpBar.UPRIGHT,
+      PULL_UP_BAR_UPRIGHT,
       AutoMovieEngineVector3.create(
-        side * (half + AutoMovieArchetypePullUpBar.UPRIGHT),
+        side * (half + PULL_UP_BAR_UPRIGHT),
         0,
         0,
       ),
       AutoMovieEngineVector3.create(
-        side * (half + AutoMovieArchetypePullUpBar.UPRIGHT),
+        side * (half + PULL_UP_BAR_UPRIGHT),
         height,
         0,
       ),
@@ -76,8 +81,8 @@ export function createPullUpBarArchetype(
       AutoMovieEngineVector3.create(0, height, 0),
     ),
     extent: null,
-    length: d.length!,
-    aperture: d.diameter!,
+    length: d.length,
+    aperture: d.diameter,
   });
-  return builder.build(d.mass!);
+  return builder.build(d.mass);
 }

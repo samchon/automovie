@@ -1,15 +1,17 @@
+import { AutoMovieEngineFilmTolerance, AutoMovieEngineMath } from "@automovie/engine";
 import type { AutoMovieHumanSide, IAutoMovieAffordance, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPosture, IAutoMovieResolvedBones } from "@automovie/interface";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
-import { prepareCoupledMount, type IPrepareCoupledMountResult, preparePrepareCoupledMountFoothold } from "./prepareCoupledMount";
-import type { IPrepareMountMaterialSeatContext } from "./prepareMountMaterialSeat";
+import type { IPrepareCoupledMountResult } from "./IPrepareCoupledMountResult";
+import type { IPrepareMountMaterialSeatContext } from "./IPrepareMountMaterialSeatContext";
+import { prepareCoupledMount } from "./prepareCoupledMount";
+import { preparePrepareCoupledMountFoothold } from "./preparePrepareCoupledMountFoothold";
 import type { IPrepareMountHangResult } from "./IPrepareMountHangResult";
 import { prepareMountHangLeather } from "./prepareMountHangLeather";
 import { prepareMountHangSwing } from "./prepareMountHangSwing";
 import { prepareMountLeatherTravel } from "./prepareMountLeatherTravel";
 import { readMountHangingAnkle } from "./readMountHangingAnkle";
-import { BISECTIONS } from "./prepareMountHang-operations/BISECTIONS";
-import { SIDES } from "./prepareMountHang-operations/SIDES";
+import { SIDES } from "../../reference-frames/SIDES";
 
 /**
  * Set each leather, hang each iron where its rider's leg puts it, then fit the
@@ -24,9 +26,9 @@ import { SIDES } from "./prepareMountHang-operations/SIDES";
  * carries the iron out from the barrel exactly as far as the level foot needs
  * to bear on its tread clear of the barrel and the tack: each side's swing is
  * the least within its hinge's travel at which the tread admits that foot
- * (`prepareCoupledMount.prepareFoothold`), found by bisection on the material
- * re-read at each swing. The coupled fit then seats the rider in the irons as
- * hung. A seat whose irons do not hang is fitted as it stands.
+ * (`preparePrepareCoupledMountFoothold`), found by bisection on the material
+ * re-read at each swing, to the film's angle resolution. The coupled fit then
+ * seats the rider in the irons as hung. A seat whose irons do not hang is fitted as it stands.
  * Parameter body: The rider.
  * Parameter support: The mount's material at its present travels.
  * Parameter preferred: The settled posture, with the admitted seat root.
@@ -102,13 +104,18 @@ export function prepareMountHang(
       "rightFoot",
     ])(prepareResolveHumanPosture(body)({ ...preferred, limbs: {} }).pose);
     for (const side of SIDES) {
-      const leather: IAutoMovieAffordance | undefined = leathers[side];
-      if (leather !== undefined)
-        state[leather.id] = prepareMountLeatherTravel(
-          leather,
-          rest.treads[side].frame.position.y,
-          readMountHangingAnkle(bones, side),
-        );
+      if (leathers[side] === undefined) continue;
+      // The leather as observed with its iron hanging at rest.
+      const leather: IAutoMovieAffordance = prepareMountHangLeather(
+        rest.affordances,
+        rest.treads[side].affordance.id,
+      )!;
+      state[leather.id] = prepareMountLeatherTravel(
+        leather,
+        rest.frame,
+        rest.treads[side].frame.position.y,
+        readMountHangingAnkle(bones, side),
+      );
     }
   }
 
@@ -137,14 +144,12 @@ export function prepareMountHang(
         success: false,
         reason: `the ${side} iron gives its foot no bearing foothold within its ${most} degree swing from the barrel`,
       };
-    let low: number = 0;
-    let high: number = most;
-    for (let step: number = 0; step < BISECTIONS; ++step) {
-      const middle: number = (low + high) / 2;
-      if (bears(middle)) high = middle;
-      else low = middle;
-    }
-    state[swing.id] = high;
+    state[swing.id] = AutoMovieEngineMath.bracketedBisection(
+      (travel: number): boolean => !bears(travel),
+      0,
+      most,
+      AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE,
+    );
   }
   const hung: IPrepareMountMaterialSeatContext | undefined = rebind(state);
   if (hung === undefined)

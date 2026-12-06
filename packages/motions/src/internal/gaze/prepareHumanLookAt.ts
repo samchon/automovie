@@ -1,20 +1,5 @@
 import type { AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
-import type {
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanLook,
-  IAutoMovieMotionHumanPreparedPart,
-  IAutoMovieMotionInfluence,
-  IAutoMovieMotionHumanGaze,
-  AutoMovieHumanSide,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieRigidTransform,
-  IAutoMovieVector3,
-  AutoMovieHumanoidBone,
-  IAutoMovieMotionHumanPreparedJoint,
-  IAutoMovieMotionEvent,
-  IAutoMovieMotionHumanVariation,
-} from "@automovie/interface";
-
+import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanLook, IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionInfluence, IAutoMovieMotionHumanGaze, AutoMovieHumanSide, IAutoMovieMotionHumanPosture, IAutoMovieRigidTransform, IAutoMovieVector3, AutoMovieHumanoidBone, IAutoMovieMotionHumanPreparedJoint, IAutoMovieMotionEvent } from "@automovie/interface";
 import { motionHumanChannel } from "../action-channels/motionHumanChannel";
 import { prepareHumanGazeAim } from "./prepareHumanGazeAim";
 import { prepareHumanGazeDirection } from "./prepareHumanGazeDirection";
@@ -23,7 +8,6 @@ import { prepareHumanJointTrack } from "../prepared-tracks/prepareHumanJointTrac
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareHumanArmSwing } from "../arm-trajectory/swing/prepareHumanArmSwing";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
-import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
 import { humanInfluenceKeys } from "../motion-influence/humanInfluenceKeys";
 import type { IHumanGazePreparation as IGaze } from "./IHumanGazePreparation";
 import { prepareHumanGazeRequest as gaze } from "./prepareHumanGazeRequest";
@@ -31,6 +15,8 @@ import { prepareHumanGazeShift as prepareShift } from "./prepareHumanGazeShift";
 import type { IHumanGazeShift as IShift } from "./IHumanGazeShift";
 import type { IHumanGazeFittedTrack as IFitted } from "./IHumanGazeFittedTrack";
 import { HUMAN_GAZE_ZERO_ANGLES as ZERO } from "./HUMAN_GAZE_ZERO_ANGLES";
+import type { ILookQuieted } from "./ILookQuieted";
+import { quietLook } from "./quietLook";
 
 /** Prepare the recruited gaze tracks against a live or fixed target. */
 export function prepareHumanLookAt<Instant extends string>(
@@ -50,7 +36,7 @@ export function prepareHumanLookAt<Instant extends string>(
   const first: IShift = shift(given.start);
   // A quiet eye moves the window to hold the gaze before and through the
   // aimed movement; the shift is measured again where the window opens.
-  const quiet: IQuieted = quieted(context, props, given, first.measured.eyes);
+  const quiet: ILookQuieted = quietLook(context, props, given, first.measured.eyes);
   const window: IAutoMovieMotionInfluence = quiet.window;
   const opening: IShift =
     window.start === given.start ? first : shift(window.start);
@@ -237,43 +223,4 @@ export function prepareHumanLookAt<Instant extends string>(
     defaults: read.uses,
     variations: quiet.variations,
   });
-}
-
-/**
- * A look's window after its quiet eye, with the reading that set it.
- */
-interface IQuieted {
-  window: IAutoMovieMotionInfluence;
-  variations: readonly IAutoMovieMotionHumanVariation.IUse[];
-}
-
-/**
- * The window of a look with a quiet eye: opened early enough that the eyes,
- * turning for `eyes` seconds, rest on the target the performer's quiet-eye
- * duration (`AutoMovieMotionHumanVariation.anticipation`) before the aimed
- * movement opens, and closed no sooner than its fall after the decisive
- * instant; never before the act's start nor past its end, and never later or
- * shorter than the window as given. Without a quiet eye the window is as
- * given and nothing is read.
- */
-function quieted<Instant extends string>(
-  context: IAutoMovieMotionHumanActionContext,
-  props: IAutoMovieMotionHumanLook.IAt<Instant>,
-  window: IAutoMovieMotionInfluence,
-  eyes: number,
-): IQuieted {
-  if (props.quiet === undefined) return { window, variations: [] };
-  const lead: IAutoMovieMotionHumanVariation.IAnticipated =
-    AutoMovieMotionHumanVariation.anticipation(context, {});
-  const on: number = props.phases.time(props.quiet.opens) - lead.gaze;
-  const start: number = Math.max(0, Math.min(window.start, on - eyes));
-  const end: number = Math.min(
-    props.phases.end,
-    Math.max(window.end, props.phases.time(props.quiet.decisive) + window.fall),
-  );
-  return {
-    window: { ...window, start: start, end: end },
-    // The quiet eye's reading, which `anticipation` lists after the posture's.
-    variations: lead.uses.slice(1, 2),
-  };
 }

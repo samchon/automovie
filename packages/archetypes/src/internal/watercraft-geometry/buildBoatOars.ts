@@ -12,12 +12,15 @@ import { BOAT_OARS_GRIP } from "./BOAT_OARS_GRIP";
 import { BOAT_OARS_HANDLE } from "./BOAT_OARS_HANDLE";
 import { BOAT_OARS_THICKNESS } from "./BOAT_OARS_THICKNESS";
 import { BOAT_OARS_ARC } from "./BOAT_OARS_ARC";
+import { BOAT_OARS_BLADE_PAINT } from "./BOAT_OARS_BLADE_PAINT";
+import { BOAT_OARS_WOOD } from "./BOAT_OARS_WOOD";
 
 /**
  * Add both oars in their oarlocks, at rest: square to the boat, the blades at
  * their working depth.
- * Parameter builder: The rowboat under construction.
- * Parameter d: The drawn dimensions.
+ *
+ * @param builder The rowboat under construction.
+ * @param d The drawn dimensions.
  */
 export function buildBoatOars(
   builder: AutoMovieArchetypeBuilder<
@@ -56,10 +59,10 @@ export function buildBoatOars(
       BOAT_OARS_LOOM / 2,
       at(-g.inboard + BOAT_OARS_GRIP),
       at(g.outboard - d.bladeLength!),
-      { color: WOOD, surface: "wood" },
+      { color: BOAT_OARS_WOOD, surface: "wood" },
     );
     builder.rod(grip, BOAT_OARS_HANDLE / 2, at(-g.inboard), at(-g.inboard + BOAT_OARS_GRIP), {
-      color: WOOD,
+      color: BOAT_OARS_WOOD,
       surface: "wood",
     });
     builder.box(
@@ -67,7 +70,7 @@ export function buildBoatOars(
       AutoMovieEngineVector3.create(d.bladeLength!, d.bladeWidth!, BOAT_OARS_THICKNESS),
       at(g.outboard - d.bladeLength! / 2),
       {
-        color: BLADE,
+        color: BOAT_OARS_BLADE_PAINT,
         rotation: AutoMovieEngineQuaternion.prepareAxisAngle(
           { x: 0, y: 0, z: 1 },
 )(
@@ -120,13 +123,3 @@ export function buildBoatOars(
     });
   }
 }
-
-/**
- * Oiled wood.
- */
-const WOOD: string = "#b08a55";
-
-/**
- * A painted blade.
- */
-const BLADE: string = "#c0392b";

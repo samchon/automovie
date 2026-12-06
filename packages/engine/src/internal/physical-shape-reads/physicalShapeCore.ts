@@ -12,8 +12,8 @@ export function physicalShapeCore(
    * corners exactly, with no rounding; a sphere's centre and a capsule's axis
    * ends, grown by their radius. A projection or a hull of these bounds the
    * shape's flat-sided part, and the radius the rest.
-   * Parameter shape: The collider.
-   * Returns: The core points, in the shape's own frame.
+   * @param shape The collider.
+   * @returns The core points, in the shape's own frame.
    */
   if (shape.kind === "hull") return shape.points;
   if (shape.kind === "sphere") return [{ x: 0, y: 0, z: 0 }];

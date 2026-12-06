@@ -14,12 +14,12 @@ import type { EquineStanceMovesPlanner } from "./EquineStanceMovesPlanner";
  * the entry, each lifting the hindquarters off the floor and setting them
  * down again with the forehand planted; the horse stands as it began from the
  * last hop on.
- * Parameter body: The prepared solver.
- * Parameter start: The state it starts from.
- * Parameter cue: The crow hops.
- * Parameter plan: The row dispatcher, which plans the single buck a hop
+ * @param body The prepared solver.
+ * @param start The state it starts from.
+ * @param cue The crow hops.
+ * @param plan The row dispatcher, which plans the single buck a hop
  * repeats.
- * Returns: Its plan.
+ * @returns Its plan.
  */
 export function crowHopsEquineStanceMoves<Id extends string, D extends string>(
   body: IEquineBodyPosePrepared<Id, D>,

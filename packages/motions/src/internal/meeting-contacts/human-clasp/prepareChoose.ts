@@ -67,10 +67,11 @@ import { arc } from "./arc";
 /**
  * Choose both hands' turns about their palms' normals, with each palm socket
  * on the meeting point.
- * Parameter side: The shaking hand of both.
- * Parameter mine: This person's hand.
- * Parameter theirs: The partner's hand.
- * Returns: From the meeting point (world metres) and the pump's amplitude
+ *
+ * @param side The shaking hand of both.
+ * @param mine This person's hand.
+ * @param theirs The partner's hand.
+ * @returns From the meeting point (world metres) and the pump's amplitude
  * about the point (metres; its top and bottom are keys of every fit), both
  * grips and their clearance.
  */

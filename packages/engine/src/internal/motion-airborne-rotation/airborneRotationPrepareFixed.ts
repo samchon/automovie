@@ -1,6 +1,8 @@
 import type { IAutoMovieSkeleton, IAutoMovieResolvedBones, IAutoMovieIntegrateAirborneRotation, IAutoMovieResolvedBone, IAutoMovieVector3, IAutoMovieBodyMomentum, IAutoMoviePrincipalTensorFrame } from "@automovie/interface";
 import { AutoMovieEngineBoneIndex } from "../../kinematics/AutoMovieEngineBoneIndex";
-import { AutoMovieEngineKinematics } from "../../kinematics/AutoMovieEngineKinematics";
+import { prepareResolveBoneRates } from "../bone-rates/prepareResolveBoneRates";
+import { indexSkeletonTopology } from "../kinematics/forward-kinematics/indexSkeletonTopology";
+import type { IPosedBody } from "../body-momentum/IPosedBody";
 import { AutoMovieEnginePhysics } from "../../physics/AutoMovieEnginePhysics";
 import type { IPreparedPhysicalInertiaFactor } from "../physical-inertia/IPreparedPhysicalInertiaFactor";
 import { preparePhysicalInertiaFactor } from "../physical-inertia/preparePhysicalInertiaFactor";
@@ -36,9 +38,9 @@ export function airborneRotationPrepareFixed(
       bone === undefined ? undefined : { x: 0, y: 0, z: 0 },
   );
   const rates: ReturnType<
-    ReturnType<typeof AutoMovieEngineKinematics.prepareResolveAutoMovieBoneRates>
-  > = AutoMovieEngineKinematics.prepareResolveAutoMovieBoneRates(
-    AutoMovieEngineKinematics.indexSkeletonTopology(rig),
+    ReturnType<typeof prepareResolveBoneRates>
+  > = prepareResolveBoneRates(
+    indexSkeletonTopology(rig),
   )(bones, local, {
     position: { x: 0, y: 0, z: 0 },
     linear: { x: 0, y: 0, z: 0 },
@@ -53,7 +55,7 @@ export function airborneRotationPrepareFixed(
     prepareAirborneShapeReduction(model);
   for (const bone of reduction.bones)
     if (rates[AutoMovieEngineBoneIndex[bone]] === undefined) return undefined;
-  const posed: AutoMovieEngineKinematics.IPosedBody = reduction.pose(bones);
+  const posed: IPosedBody = reduction.pose(bones);
   const matrix: number[][] = reduction.tensor(posed);
   reduction.admit(matrix);
   const momentum: IAutoMovieBodyMomentum = reduction.rates(

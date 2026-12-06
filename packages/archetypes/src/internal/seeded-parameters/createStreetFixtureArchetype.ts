@@ -2,17 +2,17 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
 import { admitVariantOption } from "./admitVariantOption";
 
-import { AutoMovieArchetypeBollard } from "../../architecture/AutoMovieArchetypeBollard";
+import { createBollardArchetype } from "../street-fixtures/createBollardArchetype";
 
-import { AutoMovieArchetypeFireHydrant } from "../../architecture/AutoMovieArchetypeFireHydrant";
+import { createFireHydrantArchetype } from "../street-fixtures/createFireHydrantArchetype";
 
-import { AutoMovieArchetypeLampPost } from "../../architecture/AutoMovieArchetypeLampPost";
+import { createLampPostArchetype } from "../street-fixtures/createLampPostArchetype";
 
-import { AutoMovieArchetypeSignPost } from "../../architecture/AutoMovieArchetypeSignPost";
+import { createSignPostArchetype } from "../street-fixtures/createSignPostArchetype";
 
-import { AutoMovieArchetypeTrafficCone } from "../../architecture/AutoMovieArchetypeTrafficCone";
+import { createTrafficConeArchetype } from "../street-fixtures/createTrafficConeArchetype";
 
-import { AutoMovieArchetypeStreetFixture } from "../../architecture/AutoMovieArchetypeStreetFixture";
+import type { AutoMovieArchetypeStreetFixture } from "../../architecture/AutoMovieArchetypeStreetFixture";
 
 /** Read a saved streetFixture recipe and call the corresponding fixed producer. */
 export function createStreetFixtureArchetype(
@@ -39,18 +39,18 @@ export function createStreetFixtureArchetype(
     >
   > = {
     trafficCone: (p, s) =>
-      AutoMovieArchetypeTrafficCone.create(
+      createTrafficConeArchetype(
         {
           ...p,
           model: admitVariantOption("streetFixture", "model", p.model, [
             "cone 18 in",
             "cone 28 in",
-          ] as const),
+          ]),
         },
         s,
       ),
     bollard: (p, s) =>
-      AutoMovieArchetypeBollard.create(
+      createBollardArchetype(
         {
           ...p,
           model: admitVariantOption("streetFixture", "model", p.model, [
@@ -58,22 +58,22 @@ export function createStreetFixtureArchetype(
             "R-1007-06",
             "R-1007-08",
             "R-1007-10",
-          ] as const),
+          ]),
         },
         s,
       ),
     hydrant: ({ model: _model, ...rest }, s) =>
-      AutoMovieArchetypeFireHydrant.create(rest, s),
+      createFireHydrantArchetype(rest, s),
     lampPost: ({ model: _model, ...rest }, s) =>
-      AutoMovieArchetypeLampPost.create(rest, s),
+      createLampPostArchetype(rest, s),
     signPost: (p, s) =>
-      AutoMovieArchetypeSignPost.create(
+      createSignPostArchetype(
         {
           ...p,
           model: admitVariantOption("streetFixture", "model", p.model, [
             "STOP 30 in",
             "STOP 36 in",
-          ] as const),
+          ]),
         },
         s,
       ),

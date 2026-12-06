@@ -1,11 +1,8 @@
-import {
-  AutoMovieEngineArkitChannels,
-  AutoMovieEngineExpressionPresets,
-} from "@automovie/engine";
 import * as THREE from "three";
 import { isMesh } from "../three-kinds/isMesh";
 import type { IAutoMovieRenderExpressionReadiness } from "../../scene/IAutoMovieRenderExpressionReadiness";
 import type { IAutoMovieRenderModelObject } from "../../scene/IAutoMovieRenderModelObject";
+import { EXPRESSION_SINK_CHANNELS } from "./EXPRESSION_SINK_CHANNELS";
 
 /**
  * Report available and missing channels in request order.
@@ -26,15 +23,10 @@ export function readSceneExpressionChannels(
   const carried: string[] = [];
   const missing: string[] = [];
   for (const channel of channels)
-    (names.has(channel.toLowerCase()) || (sunk && SINK.has(channel))
+    (names.has(channel.toLowerCase()) ||
+    (sunk && EXPRESSION_SINK_CHANNELS.has(channel))
       ? carried
       : missing
     ).push(channel);
   return { carried, missing };
 }
-
-// The names a VRM-style expression sink receives.
-const SINK: ReadonlySet<string> = new Set([
-  ...AutoMovieEngineExpressionPresets,
-  ...AutoMovieEngineArkitChannels,
-]);

@@ -43,6 +43,9 @@ import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHum
 import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
 import { preparePoint as humanHandPreparePoint } from "../hand-placement/human-hand/preparePoint";
 import { frameBones as humanHandFrameBones } from "../hand-placement/human-hand/frameBones";
+import { readPartner } from "./prepare-human-reach-wrap/readPartner";
+import { unsupported } from "./prepare-human-reach-wrap/unsupported";
+import { unreachable } from "./prepare-human-reach-wrap/unreachable";
 
 /**
  * Prepare a rear embrace on a fixed partner's displayed chest. Use the neutral
@@ -62,7 +65,7 @@ export function prepareHumanReachWrap<Instant extends string>(
   const contact: number = phases.time(props.time);
   const release: number =
     props.end === undefined ? duration : phases.time(props.end);
-  if (!(0 < contact && contact < release && release <= duration))
+  if (contact <= 0 || release <= contact || duration < release)
     throw unsupported("time", { contact, release, duration },
       "the embrace needs time to approach and a positive contact window",
       "put the contact after the start and the release after contact within the action");
@@ -87,7 +90,7 @@ export function prepareHumanReachWrap<Instant extends string>(
         })
       : undefined;
   const clearance: number = props.clearance ?? gap!.value;
-  if (!(clearance >= 0))
+  if (clearance < 0)
     throw unsupported("clearance", clearance, "the extra gap is a nonnegative distance",
       "give the gap in metres at or above zero");
   if (clearance >= maximum)
@@ -340,48 +343,5 @@ export function prepareHumanReachWrap<Instant extends string>(
     contacts: [contactWindow],
     events: [{ name: props.time, time: contact }],
     defaults: gap === undefined ? [margin] : [gap.use, margin],
-  });
-}
-
-/** Resolve the distinct participant through the occurrence's prepared reader. */
-function readPartner(
-  context: IAutoMovieMotionHumanActionContext,
-  subject: string,
-): IAutoMovieMotionHumanPerformerReader {
-  if (subject !== context.subject)
-    try {
-      return context.performer(subject);
-    } catch (error) {
-      if (error instanceof AutoMovieMotionHumanRefusal && error.kind !== "participant") throw error;
-    }
-  throw new AutoMovieMotionHumanRefusal({
-    kind: "participant",
-    axis: "partner",
-    value: subject,
-    reason: "a rear embrace needs a distinct placed partner",
-    fix: "name and stage another performer before preparing the wrap",
-  });
-}
-
-/** Report the specific input that falls outside the prepared wrap. */
-function unsupported(axis: string, value: unknown, reason: string, fix: string): AutoMovieMotionHumanRefusal {
-  return new AutoMovieMotionHumanRefusal({
-    kind: "parameter",
-    axis,
-    value,
-    reason,
-    fix,
-  });
-}
-
-/** Locate a failed flank or palm fit at the partner the caller can move. */
-function unreachable(partner: string, value: unknown, reason: string, maximum?: number): AutoMovieMotionHumanRefusal {
-  return new AutoMovieMotionHumanRefusal({
-    kind: "reach",
-    axis: "partner",
-    value,
-    ...(maximum === undefined ? {} : { feasible: { kind: "range", minimum: 0, maximum, unit: "m" } }),
-    reason: `${partner}: ${reason}`,
-    fix: "stage the partner nearer with enough room round their flank",
   });
 }

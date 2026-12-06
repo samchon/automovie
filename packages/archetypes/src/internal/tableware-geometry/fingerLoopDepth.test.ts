@@ -1,4 +1,4 @@
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { fingerLoopDepth } from "./fingerLoopDepth";
 
 describe("fingerLoopDepth", (): void => {
@@ -7,7 +7,7 @@ describe("fingerLoopDepth", (): void => {
       [10, 3, 4],
       [26, 5, 12],
       [34, 8, 15],
-    ] as const)
+    ] satisfies [number, number, number][])
       assert.equal(fingerLoopDepth({ girth, breadth }), depth);
   });
 

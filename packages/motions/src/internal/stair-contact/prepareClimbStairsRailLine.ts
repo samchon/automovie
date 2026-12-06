@@ -8,8 +8,9 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
 import type { IClimbStairsRailLineLine } from "./IClimbStairsRailLineLine";
+import { preparePoint } from "./prepare-climb-stairs-rail-line/preparePoint";
+import { CLIMB_STAIRS_RAIL_LINE_LEVEL } from "./prepare-climb-stairs-rail-line/CLIMB_STAIRS_RAIL_LINE_LEVEL";
 
 /**
  * A stair rail's line in the world, as a hand slides along it: the bar's
@@ -54,32 +55,3 @@ export function prepareClimbStairsRailLine(
     point: preparePoint(center, along, level, end),
   };
 }
-
-/**
- * Where on the rail a hand holds for a root.
- */
-function preparePoint(
-  center: IAutoMovieVector3,
-  along: IAutoMovieVector3,
-  level: number,
-  end: number,
-): (root: IAutoMovieVector3) => IAutoMovieVector3 {
-  return (root: IAutoMovieVector3): IAutoMovieVector3 => {
-    const z: number =
-      ((root.x - center.x) * along.x + (root.z - center.z) * along.z) / level;
-    return AutoMovieEngineVector3.add(
-      center,
-      AutoMovieEngineVector3.scale(along, Math.max(-end, Math.min(end, z))),
-    );
-  };
-}
-
-/*
- * Companion constants and types of prepareClimbStairsRailLine.
- */
-
-/**
- * The least squared horizontal share of a rail's unit axis, a quarter: an
- * axis within 60 degrees of the vertical runs up a post, not along a flight.
- */
-const CLIMB_STAIRS_RAIL_LINE_LEVEL: number = 0.25;

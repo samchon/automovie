@@ -4,7 +4,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { prepareFluidSurfaceGrid } from "./prepareFluidSurfaceGrid";
+import type { IFluidSurfaceAxisCell } from "./IFluidSurfaceAxisCell";
+import type { IFluidSurfaceGrid } from "./IFluidSurfaceGrid";
 
 /** Project one compatible solved state onto the prepared grid. */
 export function sampleFluidSurfaceGrid(
@@ -95,9 +96,3 @@ export function sampleFluidSurfaceGrid(
     flow,
   };
 }
-
-/** Prepared axes, nonsolid quads and fixed domain values for one surface. */
-type IFluidSurfaceGrid = ReturnType<typeof prepareFluidSurfaceGrid>;
-
-/** One precomputed cell centre and stencil from a prepared grid axis. */
-type IFluidSurfaceAxisCell = IFluidSurfaceGrid["rows"][number];

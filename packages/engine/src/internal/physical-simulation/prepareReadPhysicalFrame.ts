@@ -1,13 +1,6 @@
-import type {
-  IAutoMoviePhysicalFrame,
-  IAutoMoviePhysicalSegmentState,
-  IAutoMovieVector3,
-} from "@automovie/interface";
-
-import type { AutoMovieEngineXpbdBody } from "../../physics/AutoMovieEngineXpbdBody";
-import type {
-  IAutoMovieEnginePhysicalBinding,
-} from "../../physics/IAutoMovieEnginePhysicalBinding";
+import type { IAutoMoviePhysicalFrame, IAutoMoviePhysicalSegmentState } from "@automovie/interface";
+import type { IAutoMovieEnginePhysicalBinding } from "../../physics/IAutoMovieEnginePhysicalBinding";
+import { readPhysicalFrame } from "./readPhysicalFrame";
 
 /**
  * Prepare a bound world's frames, each a copy of the display state at its second
@@ -30,7 +23,7 @@ export function prepareReadPhysicalFrame(
               const state: IAutoMoviePhysicalSegmentState =
                 held !== undefined && Object.hasOwn(held, bone)
                   ? structuredClone(held[bone]!)
-                  : read(rigid);
+                  : readPhysicalFrame(rigid);
               return [bone, state] as const;
             }),
           );
@@ -41,20 +34,5 @@ export function prepareReadPhysicalFrame(
       }),
     );
     return { time: t, bodies };
-  };
-}
-
-/**
- * One segment's state.
- */
-function read(
-  body: AutoMovieEngineXpbdBody,
-): IAutoMoviePhysicalSegmentState {
-  const position: IAutoMovieVector3 = { ...body.translation() };
-  return {
-    position,
-    rotation: { ...body.rotation() },
-    velocity: { ...body.velocityAtPoint(position) },
-    angularVelocity: { ...body.angvel() },
   };
 }

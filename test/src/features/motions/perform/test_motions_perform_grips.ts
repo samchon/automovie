@@ -13,6 +13,7 @@ import { prepareReadHumanGrips } from "../../../../../packages/motions/src/inter
 import { standingPerformanceState } from "../../internal/fixtures/standingPerformanceState";
 import { testAffordance } from "../../internal/fixtures/testAffordance";
 import type { IHumanPerformanceState } from "../../../../../packages/motions/src/internal/performance-state/IHumanPerformanceState";
+import { indexHumanPerformanceView } from "../../../support/motions/indexHumanPerformanceView";
 
 /** No offset. */
 const AT: IAutoMovieRigidTransform = {
@@ -141,7 +142,8 @@ export async function test_motions_perform_grips(): Promise<void> {
     }),
     action(8, 8.5, 9, 1, { wears: [{ prop: "cup", bone: "head", start: 0 }] }),
   ];
-  const self: Pick<IHumanPerformanceState, "people" | "props"> = {
+  const self: IHumanPerformanceState = indexHumanPerformanceView({
+    ...state,
     props: state.props.map(({ grips: _grips, ...prop }) => prop),
     people: [
       {
@@ -160,7 +162,7 @@ export async function test_motions_perform_grips(): Promise<void> {
         ],
       },
     ],
-  };
+  });
   function spans(subject: string) {
     const prop = self.props.find(
       (candidate) => candidate.prop.subject === subject,

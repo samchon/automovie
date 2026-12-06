@@ -1,5 +1,5 @@
 import { IAutoMovieAnalysisMetric, IAutoMovieAnalysisRun, IAutoMovieProductionAcousticResponse, type IAutoMovieAcousticReceiver, type IAutoMovieAcousticSource, type IAutoMovieDeriveInteriorAcousticResponse } from "@automovie/interface";
-import { AutoMovieEngineSha256DigestPattern } from "../../validation/AutoMovieEngineSha256DigestPattern";
+import { SHA256_DIGEST_PATTERN } from "../model-validation/SHA256_DIGEST_PATTERN";
 import { analyzeRoomAcoustics } from "../room-acoustics/analyzeRoomAcoustics";
 import { length } from "../vectors/vector3/length";
 import { subtract } from "../vectors/vector3/subtract";
@@ -9,7 +9,7 @@ import { metricValue } from "./metricValue";
 export function deriveInteriorAcousticResponse(
   props: IAutoMovieDeriveInteriorAcousticResponse.IProps,
 ): IAutoMovieProductionAcousticResponse {
-  if (AutoMovieEngineSha256DigestPattern.test(props.inputRevision) === false)
+  if (SHA256_DIGEST_PATTERN.test(props.inputRevision) === false)
     throw new Error(
       "acoustic response input revision must be a SHA-256 digest",
     );

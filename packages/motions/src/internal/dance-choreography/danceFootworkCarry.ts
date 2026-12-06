@@ -1,32 +1,22 @@
-import type {
-  IAutoMovieMotionHumanBody,
-  IAutoMovieVector3,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanDanceTrajectory,
-  IAutoMovieMotionHumanPrimitive,
-  AutoMovieHumanSide,
-} from "@automovie/interface";
-import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineVector3,
-  AutoMovieEngineQuaternion,
-} from "@automovie/engine";
-
+import type { IAutoMovieMotionHumanBody, IAutoMovieVector3, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanDanceTrajectory, IAutoMovieMotionHumanPrimitive, AutoMovieHumanSide } from "@automovie/interface";
+import { AutoMovieEngineBoneIndex, AutoMovieEngineVector3, AutoMovieEngineQuaternion } from "@automovie/engine";
 import { prepareHumanArmTargetGoal } from "../arm-targeting/prepareHumanArmTargetGoal";
+import { danceFootworkAbove } from "./danceFootworkAbove";
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 
 /**
  * The carriage row: the hips on the caller's world path and heading, the root
  * back-solved from them, and the caller's joints written over.
- * Parameter body: The dancer's body.
- * Parameter duration: The action's seconds.
- * Parameter hips: The hips' world point at an action second.
- * Parameter yaw: The heading at an action second, degrees.
- * Parameter joints: The joints written at an action second; those of the legs are
+ *
+ * @param body The dancer's body.
+ * @param duration The action's seconds.
+ * @param hips The hips' world point at an action second.
+ * @param yaw The heading at an action second, degrees.
+ * @param joints The joints written at an action second; those of the legs are
  * left to the feet's rows.
- * Parameter hands: The hands' targets at an action second, if the dance places
+ * @param hands The hands' targets at an action second, if the dance places
  * them.
- * Returns: The row.
+ * @returns The row.
  */
 export function danceFootworkCarry(
   body: IAutoMovieMotionHumanBody,
@@ -56,7 +46,7 @@ export function danceFootworkCarry(
       const turned: IAutoMovieMotionHumanPosture = {
         ...posture,
         yaw: yaw(t),
-        joints: { ...posture.joints, ...above(joints(t)) },
+        joints: { ...posture.joints, ...danceFootworkAbove(joints(t)) },
       };
       const placed: IAutoMovieMotionHumanDanceTrajectory.IHands =
         hands === undefined ? {} : hands(t);
@@ -82,21 +72,3 @@ export function danceFootworkCarry(
     },
   };
 }
-
-/**
- * The joints above the hips: the legs are the feet's rows'.
- */
-function above(
-  joints: IAutoMovieMotionHumanPosture["joints"],
-): IAutoMovieMotionHumanPosture["joints"] {
-  return Object.fromEntries(
-    Object.entries(joints).filter(
-      ([bone]: [string, unknown]): boolean => !LEGS.test(bone),
-    ),
-  );
-}
-
-/**
- * The bones the leg rows own.
- */
-const LEGS: RegExp = /Leg|Foot|Toes|hips/;

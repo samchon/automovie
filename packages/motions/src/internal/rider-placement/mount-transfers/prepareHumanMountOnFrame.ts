@@ -6,12 +6,11 @@ import type {
 } from "@automovie/interface";
 
 import { prepareHumanTrunkPoseIncline } from "../../trunk-pose/prepareHumanTrunkPoseIncline";
-import { HUMAN_MOUNT_LEAN, HUMAN_MOUNT_OPEN } from "./HumanMount";
-import {
-  type IHumanMountOnFrameClimb,
-  type IHumanMountOnFrameFrame,
-  humanMountOnFrameCrossing,
-} from "./HumanMountOnFrame";
+import { HUMAN_MOUNT_LEAN } from "./HUMAN_MOUNT_LEAN";
+import { HUMAN_MOUNT_OPEN } from "./HUMAN_MOUNT_OPEN";
+import type { IHumanMountOnFrameClimb } from "./IHumanMountOnFrameClimb";
+import type { IHumanMountOnFrameFrame } from "./IHumanMountOnFrameFrame";
+import { humanMountOnFrameCrossing } from "./humanMountOnFrameCrossing";
 import { prepareRoot as seatedPrepareRoot } from "../../seated-placement/seated/prepareRoot";
 
 /**

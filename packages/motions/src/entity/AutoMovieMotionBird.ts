@@ -145,6 +145,8 @@ export namespace AutoMovieMotionBird {
    * rows with at least half a stride of bearing. The right foot lands half a
    * stride after the left. The action emits contact cues and rests the wings.
    *
+   * @param props The bird, walking measurements and prepared ground course.
+   * @returns The posed walk and its footfalls or the legged refusal.
    * @see AutoMovieMotionLegged.move
    * @see https://doi.org/10.1111/j.1469-7998.1991.tb04794.x Gatesy and Biewener's measured avian stride and duty factors.
    */
@@ -170,6 +172,13 @@ export namespace AutoMovieMotionBird {
    * `src/animation/PropertyBinding.js:277`); its bird example keeps the wing
    * animation apart from the body path
    * (`examples/webgl_gpgpu_birds_gltf.html:235`).
+   *
+   * @param props The entity, wing law and rig links.
+   * @param course The prepared course on the film clock.
+   * @returns The entity plan, a wing-kernel refusal, or a `wing-joint` refusal
+   *   for an inadmissible rig, a missing or shared hinge, a coupled or
+   *   interlocked wing binding, or a fold that lacks tucked travel or hangs
+   *   from the wrong shoulder. The full stroke must fit every binding's range.
    */
   export function bindWings<Link extends string>(
     props: IBindWings<Link>,
@@ -184,6 +193,8 @@ export namespace AutoMovieMotionBird {
    * To soar, supply climbing or banked legs and the `soar` wing mode.
    * Include any updraft climb in the course.
    *
+   * @param props The bird, its wing motion and the course.
+   * @returns The pose plan or the first refusal from course or wing binding.
    * @see https://doi.org/10.1242/jeb.150.1.171 for harmonic stroke.
    * @see https://doi.org/10.1242/jeb.000273 for intermittent timing.
    */

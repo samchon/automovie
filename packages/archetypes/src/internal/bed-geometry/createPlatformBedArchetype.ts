@@ -2,7 +2,7 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
 import { platformBedConstruction } from "./platformBedConstruction";
 
-import { AutoMovieArchetypePlatformBed } from "../../furniture/AutoMovieArchetypePlatformBed";
+import type { AutoMovieArchetypePlatformBed } from "../../furniture/AutoMovieArchetypePlatformBed";
 
 /** Build a platform bed with a mattress, base and headboard at `-Z`. */
 export function createPlatformBedArchetype(

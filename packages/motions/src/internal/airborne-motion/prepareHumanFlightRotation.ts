@@ -1,40 +1,22 @@
-import {
-  AutoMovieEngineAir,
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineGravity,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineMotionAirborneRotation,
-  AutoMovieEngineMotionAirborneTakeoff,
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
-import type {
-  IAutoMovieIntegrateAirborneRotation,
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanExerciseKey,
-  IAutoMovieMotionHumanFlight,
-  IAutoMovieMotionHumanFlightRotated,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieQuaternion,
-  IAutoMovieResolvedBones,
-  IAutoMovieVector3,
-} from "@automovie/interface";
-
-import { prepareHumanCurve } from "../prepared-tracks/prepareHumanCurve";
-import { prepareExerciseKeyFrom } from "../exercise-keys/prepareExerciseKeyFrom";
+import { AutoMovieEngineAir, AutoMovieEngineBoneIndex, AutoMovieEngineFilmTolerance, AutoMovieEngineGravity, AutoMovieEngineKinematics, AutoMovieEngineMotionAirborneRotation, AutoMovieEngineMotionAirborneTakeoff, AutoMovieEngineMotionSampling, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import type { IAutoMovieIntegrateAirborneRotation, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanExerciseKey, IAutoMovieMotionHumanFlight, IAutoMovieMotionHumanPosture, IAutoMovieQuaternion, IAutoMovieResolvedBones, IAutoMovieVector3 } from "@automovie/interface";
+import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareReadPreparedVector } from "../prepared-track-sampling/prepareReadPreparedVector";
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import { humanPostureHeadingAngles } from "../body-kinematics/humanPostureHeadingAngles";
-import {
-  prepareAssembleHumanPosture,
-} from "../body-kinematics/prepareAssembleHumanPosture";
-import { prepareHumanShapeBlend } from "../pose-shape-blend/prepareHumanShapeBlend";
+import { prepareAssembleHumanPosture } from "../body-kinematics/prepareAssembleHumanPosture";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
-import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
+import { prepareExerciseKeyFrom } from "../exercise-keys/prepareExerciseKeyFrom";
+import { prepareHumanShapeBlend } from "../pose-shape-blend/prepareHumanShapeBlend";
+import { prepareReadPreparedVector } from "../prepared-track-sampling/prepareReadPreparedVector";
+import { prepareHumanCurve } from "../prepared-tracks/prepareHumanCurve";
 import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
+import { FLIGHT_ROTATION_SHAPES } from "./FLIGHT_ROTATION_SHAPES";
+import { FLIGHT_ROTATION_SIDEWAYS } from "./FLIGHT_ROTATION_SIDEWAYS";
+import { FLIGHT_ROTATION_SOMERSAULT } from "./FLIGHT_ROTATION_SOMERSAULT";
+import { FLIGHT_ROTATION_TWIST } from "./FLIGHT_ROTATION_TWIST";
+import type { IFlightRotationTurn } from "./IFlightRotationTurn";
+import type { IFlightRotationWindow } from "./IFlightRotationWindow";
 
 /**
  * Shoot the joint-dependent take-off with the existing Yeadon, Atha and Hales
@@ -44,8 +26,8 @@ import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
 export function prepareHumanFlightRotation(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanFlight.IMeasureRotate,
-  window?: IWindow,
-): ITurn {
+  window?: IFlightRotationWindow,
+): IFlightRotationTurn {
   const { body }: IAutoMovieMotionHumanActionContext = context;
   const start: number = window?.start ?? 0;
   const entry: IAutoMovieMotionHumanPosture = prepareHumanBeneath(context)(
@@ -79,7 +61,7 @@ export function prepareHumanFlightRotation(
   );
   const twist: number = props.twists ?? 0;
   const frame: IAutoMovieQuaternion | undefined =
-    props.axis === "sagittal" ? SIDEWAYS : undefined;
+    props.axis === "sagittal" ? FLIGHT_ROTATION_SIDEWAYS : undefined;
   // The endpoint shape reopens into the launch joints. Place that shape at
   // the requested terminal attitude to recover its foot-to-centre height.
   const drop: number =
@@ -220,8 +202,8 @@ export function prepareHumanFlightRotation(
     const multiply: typeof AutoMovieEngineQuaternion.multiply =
       AutoMovieEngineQuaternion.multiply;
     const turn: IAutoMovieQuaternion = multiply(
-      SOMERSAULT(360 * props.somersaults),
-      TWIST(360 * twist),
+      FLIGHT_ROTATION_SOMERSAULT(360 * props.somersaults),
+      FLIGHT_ROTATION_TWIST(360 * twist),
     );
     return multiply(
       q0,
@@ -260,7 +242,7 @@ export function prepareHumanFlightRotation(
       // sport/internal/AutoMovieMotionHumanHighJump.ts, arched.
       ? key({ spine: [-25, 0, 0], chest: [-20, 0, 0], neck: -30 },
           { hip: -20, knee: 80, ankle: -20, shoulder: 10, raise: 15, elbow: 20 })
-      : key({}, SHAPES[props.shape]);
+      : key({}, FLIGHT_ROTATION_SHAPES[props.shape]);
     const blend: ReturnType<typeof prepareHumanShapeBlend> =
       prepareHumanShapeBlend(entry.joints, {
         ...entry.joints,
@@ -290,34 +272,3 @@ export function prepareHumanFlightRotation(
     });
   }
 }
-
-interface IWindow {
-  start: number;
-  end: number;
-  closed?: number;
-  open?: number;
-}
-
-interface ITurn {
-  measure: IAutoMovieMotionHumanFlightRotated;
-  closed: number;
-  apex: number;
-  open: number;
-  read: (time: number) => IAutoMovieMotionHumanPosture;
-}
-
-const SOMERSAULT: (degrees: number) => IAutoMovieQuaternion =
-  AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 });
-const TWIST: (degrees: number) => IAutoMovieQuaternion =
-  AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
-const SIDEWAYS: IAutoMovieQuaternion = TWIST(90);
-
-// AutoMovie 3ec4f299e48a755b639db52c3d71d0e1fcc77ba1,
-// exercise/internal/trampolineBounce.ts, SHAPES, clinical degrees.
-const SHAPES: Readonly<
-  Record<"tuck" | "pike" | "straddle", IAutoMovieMotionHumanExerciseKey.ILimb>
-> = {
-  tuck: { hip: 110, knee: 120 },
-  pike: { hip: 100, knee: 0 },
-  straddle: { hip: 90, knee: 0, spread: 45 },
-};

@@ -1,12 +1,12 @@
-import { archetypeBandSweep } from "../../../../../test/src/support/archetypes/archetypeBandSweep";
-import { archetypeExtent } from "../../../../../test/src/support/archetypes/archetypeExtent";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { archetypeBandSweep } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeBandSweep";
+import { archetypeExtent } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeExtent";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { createVaultingPoleArchetype } from "./createVaultingPoleArchetype";
 
 const INCH: number = 0.0254;
 const FOOT: number = 12 * INCH;
 /** UCS Spirit's series lengths, metres. */
-const SERIES = { "235": 7 * FOOT + 8 * INCH, "305": 10 * FOOT, "520": 17 * FOOT + INCH } as const;
+const SERIES = { "235": 7 * FOOT + 8 * INCH, "305": 10 * FOOT, "520": 17 * FOOT + INCH };
 /** Godot's even-length tessellation: halve while a segment is longer than 0.2 m, at most 5 times. */
 const TOLERANCE: number = 0.2;
 const STAGES: number = 5;
@@ -72,7 +72,7 @@ describe("createVaultingPoleArchetype", (): void => {
     assert(travel !== undefined, "bend travel");
     assert(travel > 0);
     for (let k: number = 1; k < n; ++k) {
-      const bend = pole.affordance(`bend${k}` as const);
+      const bend = pole.affordance(`bend${k}`);
       assert.equal(bend.kind, "hinge");
       assert.deepEqual(bend.parts, [`link${k - 1}`]);
       assert.equal(bend.rides, k < n - 1 ? `bend${k + 1}` : undefined);
@@ -87,7 +87,7 @@ describe("createVaultingPoleArchetype", (): void => {
     const length: number = SERIES["520"];
     near(pole.affordance("topGrip").frame.translation.y, length - 0.2 - HAND / 2, "top hand");
     near(pole.affordance("lowerGrip").frame.translation.y, length - 0.2 - 0.5 - HAND / 2, "lower hand");
-    for (const grip of ["topGrip", "lowerGrip"] as const) {
+    for (const grip of ["topGrip", "lowerGrip"] satisfies ("topGrip" | "lowerGrip")[]) {
       assert.equal(pole.affordance(grip).length, HAND);
       near(pole.affordance(grip).aperture,archetypeExtent(pole, "x", ["link0"]).size, `${grip} aperture`);
     }

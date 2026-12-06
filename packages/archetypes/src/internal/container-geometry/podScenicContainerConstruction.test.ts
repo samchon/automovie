@@ -1,5 +1,5 @@
-import { archetypeExtent } from "../../../../../test/src/support/archetypes/archetypeExtent";
-import { assert, test } from "../../../../../test/src/support/unit";
+import { archetypeExtent } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeExtent";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { drawScenicContainerConstruction } from "./drawScenicContainerConstruction";
 import { podScenicContainerConstruction } from "./podScenicContainerConstruction";
 
@@ -23,7 +23,7 @@ test("stacks the tapered base, the shell and the cap from the ground to the heig
     ["base", 0, 0.24 * H],
     ["shell", 0.24 * H, 0.72 * H],
     ["cap", 0.72 * H, H],
-  ] as const) {
+  ] satisfies [string, number, number][]) {
     const y = archetypeExtent(model, "y", [id]);
     close(y.low, low, `${id} low`);
     close(y.high, high, `${id} high`);

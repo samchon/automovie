@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeEquine } from "../../animals/AutoMovieArchetypeEquine";
+import { HORSE_JENSEN_MEANS } from "../quadruped-anatomy/HORSE_JENSEN_MEANS";
 
 /**
  * An equid's mass from its height at the withers and its heart girth, where no
@@ -7,6 +7,8 @@ import { AutoMovieArchetypeEquine } from "../../animals/AutoMovieArchetypeEquine
  */
 export function massEquineArchetype(withers: number, girth: number): number {
   return (
-    AutoMovieArchetypeEquine.JENSEN.mass * (girth / AutoMovieArchetypeEquine.JENSEN.girth) ** 2 * (withers / AutoMovieArchetypeEquine.JENSEN.withers)
+    HORSE_JENSEN_MEANS.mass *
+    (girth / HORSE_JENSEN_MEANS.girth) ** 2 *
+    (withers / HORSE_JENSEN_MEANS.withers)
   );
 }

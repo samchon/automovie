@@ -1,10 +1,11 @@
 
+import { PLANTED_SPRING_STEP } from "../internal/motion-planted-spring/PLANTED_SPRING_STEP";
 import { plantedSpringPrepare } from "../internal/motion-planted-spring/plantedSpringPrepare";
 
 /** The finite compression and recoil of a strut pivoting about a fixed point. */
 export namespace AutoMovieEngineMotionPlantedSpring {
   /** The step Linthorne used for the flexible-pole model, in seconds. */
-  export const STEP: number = 0.01;
+  export const STEP: number = PLANTED_SPRING_STEP;
 
   /** A vector in the vertical plane through the pivot. */
   export interface IPlane {

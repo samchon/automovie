@@ -1,6 +1,6 @@
 import type { IAutoMovieEnvironmentModule, IAutoMovieTrack } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { AutoMovieArchetypeElevator } from "../../architecture/AutoMovieArchetypeElevator";
 import type { AutoMovieArchetypeEnvironment } from "../../environments/AutoMovieArchetypeEnvironment";
 import { buildLiftEnvironment } from "./buildLiftEnvironment";
@@ -56,7 +56,7 @@ test("keys landing leaves only at the stops the schedule opens", (): void => {
 });
 
 test("slides each open leaf its slider's whole travel from where it stands closed", (): void => {
-  for (const door of ["leftDoor", "rightDoor"] as const) {
+  for (const door of ["leftDoor", "rightDoor"] satisfies ("leftDoor" | "rightDoor")[]) {
     const travel = CAR.affordance(door).travel;
     assert.ok(typeof travel === "number");
     const lobby = translations(`atrium/lift/stops/lobby/doors/${door}`);

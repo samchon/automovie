@@ -18,8 +18,9 @@ import type { Reader as PrepareInstancePostureReader } from "./prepare-instance-
 
 /**
  * Prepare one member as a phase-shifted rigid copy of its template.
- * Parameter props: The template reader, admitted clock and entering frame.
- * Returns: A read of the instance at an action second.
+ *
+ * @param props The template reader, admitted clock and entering frame.
+ * @returns A read of the instance at an action second.
  */
 export function prepareInstancePosture<Body extends object>(
   props: IPrepareInstancePostureInput<Body>,

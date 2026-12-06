@@ -1,17 +1,6 @@
 import { AutoMovieEngineProductionValidation } from "@automovie/engine";
 import type { IAutoMovieCameraInspection } from "@automovie/interface";
-import * as THREE from "three";
-import {
-  Box3,
-  Frustum,
-  Matrix4,
-  Mesh,
-  Object3D,
-  Plane,
-  Scene,
-} from "three";
-import { PosedSkinnedMesh } from "../skeletal-pose/PosedSkinnedMesh";
-import { isAutoMovieSkinnedMesh } from "../three-kinds/isAutoMovieSkinnedMesh";
+import { Box3, Frustum, Matrix4, Mesh, Plane } from "three";
 import { boundCameraSubject } from "./boundCameraSubject";
 import { crossesFrustumPlane } from "./crossesFrustumPlane";
 import { listCameraSubjectMeshes } from "./listCameraSubjectMeshes";
@@ -19,76 +8,9 @@ import { sampleCameraOcclusion } from "./sampleCameraOcclusion";
 import type { AutoMovieRenderInspectionCamera } from "../../scene/AutoMovieRenderInspectionCamera";
 import type { IPreparedCameraSubject } from "./IPreparedCameraSubject";
 import { copyCameraSubjectBox } from "./copyCameraSubjectBox";
-
-/**
- * Requires an unsuppressed chain all the way to the supplied beauty scene.
- */
-function isDisplayed(scene: Scene, target: Object3D): boolean {
-  for (
-    let object: Object3D | null = target;
-    object !== null;
-    object = object.parent
-  ) {
-    if (!object.visible) return false;
-    if (object === scene) return true;
-  }
-  return false;
-}
-
-/** Keep overridden geometry and skin queries on the live surface path. */
-function hasStockCameraBounds(mesh: Mesh): boolean {
-  const skin: PosedSkinnedMesh | undefined =
-    isAutoMovieSkinnedMesh(mesh) ? mesh : undefined;
-  const meshPrototype: Mesh =
-    skin === undefined ? Mesh.prototype : PosedSkinnedMesh.prototype;
-  if (
-    Object.getPrototypeOf(mesh) !== meshPrototype ||
-    mesh.getVertexPosition !== meshPrototype.getVertexPosition ||
-    Object.getOwnPropertyDescriptor(mesh, "geometry")?.get !== undefined ||
-    Object.getOwnPropertyDescriptor(mesh, "matrixWorld")?.get !== undefined ||
-    mesh.geometry.getAttribute !== THREE.BufferGeometry.prototype.getAttribute ||
-    mesh.geometry.computeBoundingBox !==
-      THREE.BufferGeometry.prototype.computeBoundingBox
-  )
-    return false;
-  const { position, skinIndex, skinWeight } = mesh.geometry.attributes;
-  return skin === undefined
-    ? hasStockCameraAttribute(position)
-    : skin.computeBoundingBox ===
-        PosedSkinnedMesh.prototype.computeBoundingBox &&
-        skin.tolerance === PosedSkinnedMesh.prototype.tolerance &&
-        !skin.geometry.morphAttributes.position?.length &&
-        [position, skinIndex, skinWeight].every(hasStockCameraAttribute);
-}
-
-/** The bounds and skin readers can sample these attributes without user hooks. */
-function hasStockCameraAttribute(
-  attribute: THREE.BufferAttribute | THREE.InterleavedBufferAttribute | undefined,
-): boolean {
-  return (
-    attribute !== undefined &&
-    attribute.getX === THREE.BufferAttribute.prototype.getX &&
-    attribute.getY === THREE.BufferAttribute.prototype.getY &&
-    attribute.getZ === THREE.BufferAttribute.prototype.getZ &&
-    attribute.getW === THREE.BufferAttribute.prototype.getW &&
-    Object.getOwnPropertyDescriptor(attribute, "array")?.get === undefined
-  );
-}
-
-/**
- * Tests the most inward corner with slack scaled to distance arithmetic.
- */
-function outsidePlane(box: Box3, plane: Plane): boolean {
-  const { x, y, z } = plane.normal;
-  const xx: number = x * (x >= 0 ? box.max.x : box.min.x);
-  const yy: number = y * (y >= 0 ? box.max.y : box.min.y);
-  const zz: number = z * (z >= 0 ? box.max.z : box.min.z);
-  const tolerance: number =
-    32 *
-    Number.EPSILON *
-    (1 + Math.abs(xx) + Math.abs(yy) + Math.abs(zz) + Math.abs(plane.constant));
-  return xx + yy + zz + plane.constant < -tolerance;
-}
+import { isDisplayed } from "./isDisplayed";
+import { hasStockCameraBounds } from "./hasStockCameraBounds";
+import { outsidePlane } from "./outsidePlane";
 
 /** Grade one subject and retain settled geometry when no sparse ray will run. */
 export function observeCameraSubject(

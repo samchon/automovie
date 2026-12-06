@@ -1,6 +1,6 @@
 import type { IAutoMovieModelPart } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { createConsoleArchetype } from "./createConsoleArchetype";
 
 /** A box part's axis-aligned extent. */
@@ -25,7 +25,7 @@ test("abuts the work surface on the equipment bay and hangs it on two full-width
     close(surface.minZ, equipment.maxZ, "surface on bay");
     close(surface.maxY, height, "work height");
     close(equipment.maxY, height, "bay height");
-    for (const [id, side] of [["panel-left", 1], ["panel-right", -1]] as const) {
+    for (const [id, side] of [["panel-left", 1], ["panel-right", -1]] satisfies [string, number][]) {
       const panel = extent(station.parts, id);
       close(side > 0 ? panel.maxX : panel.minX, (side * width) / 2, `${id} outer face`);
       close(panel.minY, 0, `${id} foot`);

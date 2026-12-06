@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { admitArchetypeMassRecord } from "./admitArchetypeMassRecord";
 
 const CENTRE = { x: 0, y: 0, z: 0 };
@@ -10,7 +10,7 @@ test("admits negative products of inertia, which an asymmetric body has", (): vo
 });
 
 test("refuses a negative axis moment and a nonpositive mass", (): void => {
-  for (const axis of ["xx", "yy", "zz"] as const)
+  for (const axis of ["xx", "yy", "zz"] satisfies ("xx" | "yy" | "zz")[])
     assert.throws(
       () =>
         admitArchetypeMassRecord({

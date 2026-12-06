@@ -14,14 +14,15 @@ import { placedEquineStanceSupport } from "./placedEquineStanceSupport";
 import { prepareBlendEquineStanceSupport } from "./prepareBlendEquineStanceSupport";
 import { transferEquineStanceSupport } from "./transferEquineStanceSupport";
 
-import { EQUINE_HOOF_ROWS_LOAD } from "./EQUINE_HOOF_ROWS_LOAD";
+import { EQUINE_STAMP } from "./EQUINE_STAMP";
+import { EQUINE_STANCE_LOAD } from "./EQUINE_STANCE_LOAD";
 
 /**
  * A stamp of one hoof.
- * Parameter body: The prepared solver.
- * Parameter start: The state it starts from.
- * Parameter cue: The stamp.
- * Returns: Its plan, returning to the start.
+ * @param body The prepared solver.
+ * @param start The state it starts from.
+ * @param cue The stamp.
+ * @returns Its plan, returning to the start.
  */
 export function stampEquineHoofRows<Id extends string, D extends string>(
   body: IEquineBodyPosePrepared<Id, D>,
@@ -35,7 +36,7 @@ export function stampEquineHoofRows<Id extends string, D extends string>(
   const place: IAutoMovieVector3 = start.anchors[cue.limb];
   const raised: IAutoMovieVector3 = AutoMovieEngineVector3.add(place, {
     x: 0,
-    y: STAMP,
+    y: EQUINE_STAMP,
     z: 0,
   });
   const lifting: (ratio: number) => IAutoMovieVector3 =
@@ -43,20 +44,20 @@ export function stampEquineHoofRows<Id extends string, D extends string>(
   const load: ReturnType<typeof prepareBlendEquineStanceSupport> =
     prepareBlendEquineStanceSupport(start.trunk, loaded);
   const time: number =
-    AutoMovieEngineMotionSampling.prepareMinimumJerkTime()(EQUINE_HOOF_ROWS_LOAD);
+    AutoMovieEngineMotionSampling.prepareMinimumJerkTime()(EQUINE_STANCE_LOAD);
   return {
     cue,
     start,
     end: start,
-    keys: [EQUINE_HOOF_ROWS_LOAD, 1],
+    keys: [EQUINE_STANCE_LOAD, 1],
     events: [
       { label: `${cue.limb}Off`, entry: true, time },
       { label: `${cue.limb}On`, entry: false, time },
     ],
     goal: (share: number): IEquineBodyPoseGoal =>
-      share <= EQUINE_HOOF_ROWS_LOAD
+      share <= EQUINE_STANCE_LOAD
         ? {
-            trunk: load(share / EQUINE_HOOF_ROWS_LOAD),
+            trunk: load(share / EQUINE_STANCE_LOAD),
             limbs: placedEquineStanceSupport(start.anchors),
           }
         : {
@@ -65,15 +66,10 @@ export function stampEquineHoofRows<Id extends string, D extends string>(
               ...placedEquineStanceSupport(start.anchors),
               [cue.limb]: {
                 kind: "placed",
-                anchor: lifting((share - EQUINE_HOOF_ROWS_LOAD) / (1 - EQUINE_HOOF_ROWS_LOAD)),
+                anchor: lifting((share - EQUINE_STANCE_LOAD) / (1 - EQUINE_STANCE_LOAD)),
                 fold: 0,
               },
             },
           },
   };
 }
-
-/**
- * A stamp's lift, metres: authored.
- */
-const STAMP: number = 0.12;

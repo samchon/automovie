@@ -1,26 +1,19 @@
-import {
-  AutoMovieEngineCanonicalJson,
-  AutoMovieEnginePicture,
-  AutoMovieEngineRandom,
-  AutoMovieEngineRenderTarget,
-  AutoMovieEngineSound,
-} from "@automovie/engine";
+import { AutoMovieEngineCanonicalJson, AutoMovieEnginePicture, AutoMovieEngineRandom, AutoMovieEngineRenderTarget, AutoMovieEngineSound } from "@automovie/engine";
 import { AutoMovieIngestAudio } from "@automovie/ingest";
-import type {
-  IAutoMovieFilmSound,
-  IAutoMovieMixFilmSound,
-  IAutoMovieProductionSoundPlan,
-  IAutoMovieRenderedProductionSound,
-} from "@automovie/interface";
-
+import type { IAutoMovieFilmSound, IAutoMovieMixFilmSound, IAutoMovieProductionSoundPlan, IAutoMovieRenderedProductionSound } from "@automovie/interface";
 import { admitFilmDialogue } from "./admitFilmDialogue";
 import { encodeWavPcm16 } from "./encodeWavPcm16";
+import { assertUnique } from "./assertUnique";
+import { SAMPLE_RATE } from "./SAMPLE_RATE";
 
 /**
  * Mix and master dialogue, cues and room tone as 48 kHz stereo PCM16.
  *
  * Use the host reader and default to EBU R 128 for dialogue. Refuse duplicate
  * ids within either list or a master that misses its loudness tolerance.
+ *
+ * @param props The sound list, film clock, reader and optional loudness.
+ * @returns The WAVE bytes and digest, plan, analysis, loudness and lines.
  */
 export async function mixFilmSound(
   props: IAutoMovieMixFilmSound.IProps,
@@ -157,21 +150,4 @@ export async function mixFilmSound(
     loudness: rendered.loudness,
     lines,
   };
-}
-
-/**
- * The mixer's fixed rate; every adopted file is decoded to it.
- */
-const SAMPLE_RATE: IAutoMovieProductionSoundPlan["sampleRate"] = 48_000;
-
-/**
- * Refuse an id that repeats, because the report and ducking key on it.
- */
-function assertUnique(kind: string, ids: readonly string[]): void {
-  const seen: Set<string> = new Set();
-  for (const id of ids) {
-    if (seen.has(id))
-      throw new Error(`Film sound declares ${kind} id "${id}" more than once.`);
-    seen.add(id);
-  }
 }

@@ -1,15 +1,15 @@
 import { AutoMovieEngineMotionTrajectory, AutoMovieEngineFilmTolerance, AutoMovieEngineGravity } from "@automovie/engine";
 import type { IAutoMovieIntegrateMotionTrajectory } from "@automovie/interface";
 
-import type { IState as IPrepareHumanFallState } from "./IState";
-import type { IDescent as IPrepareHumanFallDescent } from "./IDescent";
+import type { IState } from "./IState";
+import type { IDescent } from "./IDescent";
 
 /** Integrate changing drag or a velocity that is off the vertical. */
 export function prepareDragInterval(
-  launch: IPrepareHumanFallState,
+  launch: IState,
   end: number,
   drag: (t: number) => number,
-): IPrepareHumanFallDescent["at"] {
+): IDescent["at"] {
   const { x, y, z } = launch.velocity;
   const trajectory: IAutoMovieIntegrateMotionTrajectory.ITrajectory =
     AutoMovieEngineMotionTrajectory.integrateMotionTrajectory({
@@ -30,7 +30,7 @@ export function prepareDragInterval(
         };
       },
     });
-  return (t: number): IPrepareHumanFallState => {
+  return (t: number): IState => {
     const a: readonly number[] = trajectory.at(t).x;
     return {
       position: {

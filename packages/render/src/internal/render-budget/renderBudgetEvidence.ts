@@ -6,6 +6,7 @@ import type {
   IAutoMovieRenderBudgetEvidenceProps,
 } from "@automovie/interface";
 
+import { RENDER_BUDGET_STATUS_ORDER } from "./RENDER_BUDGET_STATUS_ORDER";
 import { selectRenderBudget } from "./selectRenderBudget";
 
 /**
@@ -47,7 +48,8 @@ export function renderBudgetEvidence(
             worst: IAutoMovieRenderBudgetAssessment["status"],
             shot: IAutoMovieRenderBudgetAssessment,
           ): IAutoMovieRenderBudgetAssessment["status"] =>
-            STATUS_ORDER[shot.status] > STATUS_ORDER[worst]
+            RENDER_BUDGET_STATUS_ORDER[shot.status] >
+            RENDER_BUDGET_STATUS_ORDER[worst]
               ? shot.status
               : worst,
           "within",
@@ -92,7 +94,3 @@ export function renderBudgetEvidence(
     ),
   };
 }
-
-const STATUS_ORDER: Readonly<
-  Record<IAutoMovieRenderBudgetAssessment["status"], number>
-> = { within: 0, incomplete: 1, "not-run": 2, over: 3 };

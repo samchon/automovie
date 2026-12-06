@@ -10,10 +10,10 @@ import {
 } from "@automovie/interface";
 
 import { AutoMovieEngineShot } from "../../film/AutoMovieEngineShot";
-import { AutoMovieEngineMotionTrajectory } from "../../motion/AutoMovieEngineMotionTrajectory";
 import { AutoMovieEnginePositionalTargetShape } from "../../perform/AutoMovieEnginePositionalTargetShape";
 import { refuseUnbendableArm } from "../performance-gates/refuseUnbendableArm";
 import { describeInvalidValue } from "../validation-diagnostics/describeInvalidValue";
+import { classifyMotionLocomoteGroundDisplacement } from "../motion-trajectory/root-motion/classifyMotionLocomoteGroundDisplacement";
 
 export function gatePerformShotStageAction(
   context: IAutoMovieEnginePerformShotGateContext,
@@ -60,7 +60,7 @@ export function gatePerformShotStageAction(
         if (!context.nodeIds.has(actor)) continue;
         const origin: IAutoMovieVector3 = context.nodePositions.get(actor)!;
         const displacement: IAutoMovieClassifyLocomoteGroundDisplacement.IResult =
-          AutoMovieEngineMotionTrajectory.classifyLocomoteGroundDisplacement({
+          classifyMotionLocomoteGroundDisplacement({
             x: destination.x - origin.x,
             y: destination.y - origin.y,
             z: destination.z - origin.z,

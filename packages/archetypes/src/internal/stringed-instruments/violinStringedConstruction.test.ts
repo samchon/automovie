@@ -1,5 +1,5 @@
-import { archetypeExtent } from "../../../../../test/src/support/archetypes/archetypeExtent";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { archetypeExtent } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeExtent";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import type { AutoMovieArchetypeInstrument } from "../../music/AutoMovieArchetypeInstrument";
@@ -20,7 +20,7 @@ const D = {
   bridgeHeight: 0.033,
   nutSpacing: 0.0165,
   bridgeSpacing: 0.0345,
-} as const;
+};
 
 function violin() {
   const builder = new AutoMovieArchetypeBuilder<AutoMovieArchetypeInstrument.Affordance, AutoMovieArchetypeInstrument.Dimension>({
@@ -48,7 +48,7 @@ describe("violinStringedConstruction", (): void => {
       ["lower-bout", D.lowerBout],
       ["waist", D.waist],
       ["upper-bout", D.upperBout],
-    ] as const) {
+    ] satisfies [string, number][]) {
       near(archetypeExtent(v, "z", [part]).size, width, `${part} width`);
       near(archetypeExtent(v, "y", [part]).high, D.rib, `${part} depth`);
     }
@@ -65,7 +65,7 @@ describe("violinStringedConstruction", (): void => {
   test("strings four from the nut, over the neck, to the bridge a string length away at its height, the E at -Z", (): void => {
     const v = violin();
     for (let k: number = 1; k <= 4; ++k) {
-      const string = v.affordance(`string${k}` as const);
+      const string = v.affordance(`string${k}`);
       const share: number = (k - 1) / 3 - 0.5;
       near(string.frame.translation.x, D.neck - D.scale / 2, `string${k} middle`);
       near(string.frame.translation.y, D.rib + (D.neckThickness + D.bridgeHeight) / 2, `string${k} height`);

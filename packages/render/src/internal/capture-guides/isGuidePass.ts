@@ -1,14 +1,14 @@
 import type { AutoMovieGuidePass } from "@automovie/interface";
 
-import { AUTOMOVIE_GUIDE_PASSES } from "./AUTOMOVIE_GUIDE_PASSES";
+import { GUIDE_PASSES } from "./GUIDE_PASSES";
 
 /**
  * Whether a string names a guide pass, narrowing it to `AutoMovieGuidePass`.
  *
- * The comparison is exact and case-sensitive against `AUTOMOVIE_GUIDE_PASSES`.
+ * The comparison is exact and case-sensitive against {@link GUIDE_PASSES}.
  */
 export function isGuidePass(value: string): value is AutoMovieGuidePass {
-  return AUTOMOVIE_GUIDE_PASSES.some(
+  return GUIDE_PASSES.some(
     (pass: AutoMovieGuidePass): boolean => pass === value,
   );
 }

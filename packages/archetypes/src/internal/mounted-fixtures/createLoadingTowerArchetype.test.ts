@@ -1,8 +1,9 @@
 import type { IAutoMoviePhysicalShape } from "@automovie/interface";
 
-import { archetypeExtent } from "../../../../../test/src/support/archetypes/archetypeExtent";
-import { nclose } from "../../../../../test/src/support/numeric/nclose";
-import { assert, test } from "../../../../../test/src/support/unit";
+import { archetypeExtent } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeExtent";
+import { nclose } from "../../../../../tooling/test-runner/src/support/numeric/nclose";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import type { AutoMovieArchetypeLoadingTower } from "../../architecture/AutoMovieArchetypeLoadingTower";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { createLoadingTowerArchetype } from "./createLoadingTowerArchetype";
 
@@ -10,16 +11,20 @@ const TOWER = createLoadingTowerArchetype({}, 3);
 const SHAPES: IAutoMoviePhysicalShape[] = TOWER.shapes();
 
 test("lays each walking surface level on its own slab's top face", (): void => {
-  for (const id of ["boarding", "platform", "gangway"] as const) {
+  for (const id of ["boarding", "platform", "gangway"] satisfies AutoMovieArchetypeLoadingTower.Affordance[]) {
     const surface = TOWER.affordance(id);
     assert.equal(surface.kind, "surface");
-    const [x, y, z] = (["x", "y", "z"] as const).map((axis) => archetypeExtent(SHAPES, axis, [id]));
+    const x = archetypeExtent(SHAPES, "x", [id]);
+    const y = archetypeExtent(SHAPES, "y", [id]);
+    const z = archetypeExtent(SHAPES, "z", [id]);
     const at = surface.frame.translation;
-    near(at.x - surface.width! / 2, x!.low);
-    near(at.x + surface.width! / 2, x!.high);
-    near(at.y, y!.high);
-    near(at.z - surface.depth! / 2, z!.low);
-    near(at.z + surface.depth! / 2, z!.high);
+    const width: number = surface.width ?? NaN;
+    const depth: number = surface.depth ?? NaN;
+    near(at.x - width / 2, x.low);
+    near(at.x + width / 2, x.high);
+    near(at.y, y.high);
+    near(at.z - depth / 2, z.low);
+    near(at.z + depth / 2, z.high);
     const up = AutoMovieArchetypeFrame.axis(surface.frame, "y");
     const across = AutoMovieArchetypeFrame.axis(surface.frame, "x");
     near(up.y, 1);
@@ -39,9 +44,9 @@ test("fits the door aperture to the clear opening between the jambs and under th
   const door = TOWER.affordance("door");
   assert.equal(door.kind, "aperture");
   const threshold = door.frame.translation;
-  near(archetypeExtent(SHAPES, "x", ["front-jamb-left"]).high, threshold.x - door.width! / 2);
-  near(archetypeExtent(SHAPES, "x", ["front-jamb-right"]).low, threshold.x + door.width! / 2);
-  near(archetypeExtent(SHAPES, "y", ["door-lintel"]).low, threshold.y + door.height!);
+  near(archetypeExtent(SHAPES, "x", ["front-jamb-left"]).high, threshold.x - (door.width ?? NaN) / 2);
+  near(archetypeExtent(SHAPES, "x", ["front-jamb-right"]).low, threshold.x + (door.width ?? NaN) / 2);
+  near(archetypeExtent(SHAPES, "y", ["door-lintel"]).low, threshold.y + (door.height ?? NaN));
   near(threshold.y, archetypeExtent(SHAPES, "y", ["platform"]).high);
   near(threshold.z, archetypeExtent(SHAPES, "z", ["gangway"]).low);
   near(AutoMovieArchetypeFrame.axis(door.frame, "z").z, 1);

@@ -1,29 +1,11 @@
-import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineHumanoidRestFrame,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineQuaternion,
-} from "@automovie/engine";
-import type {
-  AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
-  IAutoMovieBone,
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanArmClearance,
-  IAutoMovieMotionHumanPosture,
-  IAutoMoviePose,
-  IAutoMovieQuaternion,
-  IAutoMovieResolvedBones,
-  IAutoMovieResolvedJointAngles,
-} from "@automovie/interface";
-
+import { AutoMovieEngineBoneIndex, AutoMovieEngineHumanoidRestFrame, AutoMovieEngineKinematics, AutoMovieEngineQuaternion } from "@automovie/engine";
+import type { AutoMovieHumanSide, AutoMovieHumanoidBone, IAutoMovieBone, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanArmClearance, IAutoMovieMotionHumanPosture, IAutoMoviePose, IAutoMovieQuaternion, IAutoMovieResolvedBones, IAutoMovieResolvedJointAngles } from "@automovie/interface";
 import { prepareHumanArmAnglesAngles } from "../arm-placement/prepareHumanArmAnglesAngles";
 import { prepareClearedHumanArm } from "../arm-clearance/HumanArmClearance";
-import {
-  prepareAssembleHumanPosture,
-} from "../body-kinematics/prepareAssembleHumanPosture";
+import { prepareAssembleHumanPosture } from "../body-kinematics/prepareAssembleHumanPosture";
 import { prepareAuthoredHumanTrunkPose } from "../trunk-pose/prepareAuthoredHumanTrunkPose";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import type { IHangingArm } from "./IHangingArm";
 
 /** Keep an unoccupied arm's hanging attitude as the shoulder moves. */
 export function prepareTrunkHeadHangingArms(
@@ -119,15 +101,4 @@ export function prepareTrunkHeadHangingArms(
     }
     return { ...after, joints };
   };
-}
-
-interface IHangingArm {
-  side: AutoMovieHumanSide;
-  bone: AutoMovieHumanoidBone;
-  index: number;
-  parent: AutoMovieHumanoidBone;
-  restInverse: IAutoMovieQuaternion;
-  decompose: ReturnType<typeof AutoMovieEngineKinematics.prepareDecomposeJointRotation>;
-  angles: ReturnType<typeof prepareHumanArmAnglesAngles>;
-  clear: ReturnType<ReturnType<typeof prepareClearedHumanArm>>;
 }

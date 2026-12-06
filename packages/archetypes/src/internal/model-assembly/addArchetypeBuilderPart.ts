@@ -13,14 +13,15 @@ import { NEUTRAL_ARCHETYPE_COLOR } from "./NEUTRAL_ARCHETYPE_COLOR";
 
 /**
  * Record a primitive, admitted convex cell or visual mesh and its material.
- * Parameter inventory: The builder's parts, extended in place.
- * Parameter id: Unique part id.
- * Parameter geometry: Local geometry; no bounding representation is substituted.
- * Parameter at: Local origin in model metres.
- * Parameter rotation: Unit local-to-model quaternion, or identity when absent.
- * Parameter options: Optical colour, finite opacity from zero to one,
- * relative density or weight, and physical surface.
- * For a repeated part ID or invalid opacity.
+ *
+ * @param inventory The builder's parts, extended in place.
+ * @param id Unique part id.
+ * @param geometry Local geometry; no bounding representation is substituted.
+ * @param at Local origin in model metres.
+ * @param rotation Unit local-to-model quaternion, or identity when absent.
+ * @param options Optical colour, finite opacity from zero to one, relative
+ *   density or weight, and physical surface.
+ * @throws {Error} For a repeated part ID or invalid opacity.
  */
 export function addArchetypeBuilderPart(
   inventory: IArchetypeBuilderParts,

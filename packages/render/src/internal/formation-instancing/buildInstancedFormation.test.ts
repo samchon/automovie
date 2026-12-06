@@ -6,9 +6,9 @@ import type {
 } from "@automovie/interface";
 import * as THREE from "three";
 
-import { createFormationShadowInputs } from "../../../../../test/src/features/internal/createFormationShadowInputs";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
-import { AutoMovieRenderCollisionSource } from "../../index";
+import { createFormationShadowInputs } from "../../../../../tooling/test-runner/src/support/render/createFormationShadowInputs";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { readBoundCollisionInstances } from "../collision-inspection/readBoundCollisionInstances";
 import type { IAutoMovieRenderFormationViewerObject } from "../../scene/IAutoMovieRenderFormationViewerObject";
 
 import type { IBuildInstancedFormationProps } from "./IBuildInstancedFormationProps";
@@ -168,12 +168,15 @@ describe("buildInstancedFormation sparse matrices", (): void => {
         beforeRemoval[1] + 2,
       ]);
       assert.equal(runtime.stats.removed, 0);
+      // The rewrite composes each slot once and copies it across tiers; the
+      // exceptions then reach every tier alike, so the tiers stay identical.
+      assert.deepEqual(near.instanceMatrix.array, far.instanceMatrix.array);
       assert.deepEqual(
-        AutoMovieRenderCollisionSource.instances(near)?.slots,
+        readBoundCollisionInstances(near)?.slots,
         [0, 1, 2],
       );
       assert.deepEqual(
-        AutoMovieRenderCollisionSource.instances(far)?.slots,
+        readBoundCollisionInstances(far)?.slots,
         [0, 1, 2],
       );
     } finally {
@@ -331,7 +334,7 @@ function readSlot(
   slot: number,
 ): readonly [number, number, number, number] {
   const slots: readonly number[] | undefined =
-    AutoMovieRenderCollisionSource.instances(mesh)?.slots;
+    readBoundCollisionInstances(mesh)?.slots;
   assert.ok(slots);
   const index: number = slots.indexOf(slot);
   assert.ok(index >= 0);

@@ -5,9 +5,10 @@ import type {
   IAutoMovieResolveCapturePatternsProps,
 } from "@automovie/interface";
 
-import { AutoMovieRenderInspectionRequest } from "../../scene/AutoMovieRenderInspectionRequest";
 import { identifyInspectionPath } from "../inspection-identity/identifyInspectionPath";
 import { matchInspectionIdentity } from "../inspection-identity/matchInspectionIdentity";
+import { parseInspectionView } from "../inspection-identity/parseInspectionView";
+import { viewFocusPatterns } from "./viewFocusPatterns";
 
 /**
  * Resolve every pattern a cell's request and view carry against the paths a
@@ -44,9 +45,7 @@ export function resolveCapturePatterns(
           ),
     ]),
   );
-  const view: IAutoMovieInspectionView = AutoMovieRenderInspectionRequest.parseView(
-    props.view,
-  );
+  const view: IAutoMovieInspectionView = parseInspectionView(props.view);
   const patterns: [IAutoMovieCaptureResolution["role"], string][] = [
     ...props.request.parts.map((pattern: string): ["parts", string] => [
       "parts",
@@ -66,7 +65,7 @@ export function resolveCapturePatterns(
         entry.pattern,
       ],
     ),
-    ...focusPatterns(view),
+    ...viewFocusPatterns(view),
   ];
   return patterns.map(
     ([role, pattern]: [
@@ -88,13 +87,4 @@ export function resolveCapturePatterns(
       return { role, pattern, paths: topmost, count: matched.length };
     },
   );
-}
-
-/**
- * The focus pattern a named view carries, as a one-entry list or none.
- */
-function focusPatterns(view: IAutoMovieInspectionView): ["focus", string][] {
-  if (view.type === "named" && view.focus?.type === "pattern")
-    return [["focus", view.focus.pattern]];
-  return [];
 }

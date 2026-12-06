@@ -39,6 +39,12 @@ import { prepareLongToolStroke } from "./prepareLongToolStroke";
 import { selectHeldPropHand } from "../prop-custody/selectHeldPropHand";
 import { prepareToolWorkPhase } from "./prepareToolWorkPhase";
 import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
+import { prepareClosed } from "./motion-human-long-tool/prepareClosed";
+import { prepareElbow } from "./motion-human-long-tool/prepareElbow";
+import { REACH } from "./motion-human-long-tool/REACH";
+import { REACH_LIMIT } from "./motion-human-long-tool/REACH_LIMIT";
+import { BOW } from "./motion-human-long-tool/BOW";
+import { SINK } from "./motion-human-long-tool/SINK";
 
 /** Prepare both arms as one held tool trajectory over planted feet. */
 export function motionHumanLongTool(
@@ -287,102 +293,3 @@ export function motionHumanLongTool(
     span: { start: 0, ready: REACH, relax: duration - REACH, end: duration },
   });
 }
-
-/**
- * A hand closed round a line at a point, the palm toward it from the chest's
- * side.
- */
-function prepareClosed(
-  contact: IAutoMovieVector3,
-  align: (
-    world: Pick<IAutoMovieMotionHumanHand.IFrame, HumanHandAxis>,
-  ) => IAutoMovieQuaternion,
-  chest: IAutoMovieVector3,
-): (
-  point: IAutoMovieVector3,
-  line: IAutoMovieVector3,
-) => IAutoMovieHumanLimbGoal {
-  return (
-    point: IAutoMovieVector3,
-    line: IAutoMovieVector3,
-  ): IAutoMovieHumanLimbGoal => {
-    const toward: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-      point,
-      chest,
-    );
-    const normal: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-      AutoMovieEngineVector3.subtract(
-        toward,
-        AutoMovieEngineVector3.scale(
-          line,
-          AutoMovieEngineVector3.dot(toward, line),
-        ),
-      ),
-    );
-    const rotation: IAutoMovieQuaternion = align({ normal, forward: line });
-    const wrist: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-      point,
-      AutoMovieEngineQuaternion.rotateVector(rotation, contact),
-    );
-    return {
-      point: wrist,
-      rotation,
-      contact,
-      bend: AutoMovieEngineVector3.add(
-        wrist,
-        AutoMovieEngineVector3.add(AutoMovieEngineVector3.scale(normal, -0.2), {
-          x: 0,
-          y: -0.15,
-          z: 0,
-        }),
-      ),
-    };
-  };
-}
-
-/**
- * The trailing elbow's hint: below the middle of the arm, out toward its own
- * side.
- */
-function prepareElbow(
-  shoulder: IAutoMovieVector3,
-  leadward: IAutoMovieVector3,
-): (grip: IAutoMovieVector3) => IAutoMovieVector3 {
-  const out: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-    AutoMovieEngineVector3.scale(leadward, -0.15),
-    { x: 0, y: -0.15, z: 0 },
-  );
-  return (grip: IAutoMovieVector3): IAutoMovieVector3 =>
-    AutoMovieEngineVector3.add(
-      {
-        x: grip.x + (shoulder.x - grip.x) * 0.5,
-        y: grip.y + (shoulder.y - grip.y) * 0.5,
-        z: grip.z + (shoulder.z - grip.z) * 0.5,
-      },
-      out,
-    );
-}
-
-/**
- * Seconds the hands take to bring the tool from where it is held to the
- * stroke's start, and back after: provisional.
- */
-const REACH: number = 0.6;
-
-/**
- * The farthest a trailing hand's grip reaches from its shoulder at a stroke's
- * contact, over the arm's length to the grip: provisional, a straight arm with
- * the shoulder drawn forward.
- */
-const REACH_LIMIT: number = 1.05;
-
-/**
- * The deepest a trunk bows toward a low work point, degrees: provisional.
- */
-const BOW: number = 45;
-
-/**
- * How far the pelvis sinks for work at the ground, over stature: provisional, a
- * wide working stance.
- */
-const SINK: number = 0.06;

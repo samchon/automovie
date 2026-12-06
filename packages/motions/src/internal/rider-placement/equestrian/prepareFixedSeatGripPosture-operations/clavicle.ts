@@ -1,9 +1,9 @@
 import { AutoMovieEngineBoneIndex, AutoMovieEngineDefaultHumanoidRom, AutoMovieEngineHumanoidRestFrame, AutoMovieEngineKinematics, AutoMovieEngineVector3 } from "@automovie/engine";
 import type { AutoMovieHumanSide, IAutoMovieMotionHumanBody, IAutoMovieResolvedBone, IAutoMovieResolvedBones, IAutoMovieVector3 } from "@automovie/interface";
-import type { Joints } from "./Joints";
-import type { Pair } from "./Pair";
-import type { Angles } from "./Angles";
-import { RAD } from "./RAD";
+import type { FixedSeatJoints } from "../FixedSeatJoints";
+import type { FixedSeatPair } from "../FixedSeatPair";
+import type { FixedSeatAngles } from "../FixedSeatAngles";
+import { RADIANS } from "../../../angle-units/RADIANS";
 import type { OptionalClavicle } from "./OptionalClavicle";
 import type { OptionalBone } from "./OptionalBone";
 import type { OptionalFrame } from "./OptionalFrame";
@@ -15,7 +15,7 @@ export function clavicle(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
   bones: IAutoMovieResolvedBones,
-  entry: Joints,
+  entry: FixedSeatJoints,
   bearing: IAutoMovieVector3,
 ): OptionalClavicle {
   const name: "leftShoulder" | "rightShoulder" =
@@ -67,8 +67,8 @@ export function clavicle(
       AutoMovieEngineHumanoidRestFrame[name]?.abduction;
   const flexionRig = AutoMovieEngineKinematics.prepareToRigAngle(flexFrame);
   const abductionRig = AutoMovieEngineKinematics.prepareToRigAngle(abductFrame);
-  const angles: Angles = entry[name] ?? [0, 0, 0];
-  const flex: Pair = range(limit.flexion, flexionRig),
+  const angles: FixedSeatAngles = entry[name] ?? [0, 0, 0];
+  const flex: FixedSeatPair = range(limit.flexion, flexionRig),
     far: number = Math.max(Math.abs(flex[0]), Math.abs(flex[1]));
   // A fixed sign of the flexed lateral component separates elevation from protraction.
   if (
@@ -93,8 +93,8 @@ export function clavicle(
     entry: angles,
     rel: AutoMovieEngineVector3.subtract(placed.worldPosition, bearing),
     start: [
-      (flexionRig(angles[0]) ?? 0) * RAD,
-      (abductionRig(angles[1]) ?? 0) * RAD,
+      (flexionRig(angles[0]) ?? 0) * RADIANS,
+      (abductionRig(angles[1]) ?? 0) * RADIANS,
     ],
   };
 }

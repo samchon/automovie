@@ -1,5 +1,8 @@
 import type { IAutoMovieJointLimitClinical, IAutoMovieJointAxes, IAutoMovieQuaternion } from "@automovie/interface";
-import { AutoMovieEngineKinematics } from "../../kinematics/AutoMovieEngineKinematics";
+import { prepareDecomposeJointRotation } from "../pose-resolution/prepareDecomposeJointRotation";
+import { prepareJointToQuaternion } from "../pose-resolution/prepareJointToQuaternion";
+import { swingConeAngle } from "../joint-rom/swingConeAngle";
+import { prepareSwingConeBlend } from "../joint-rom/prepareSwingConeBlend";
 
 import type { IClinicalAngles } from "./IClinicalAngles";
 import { prepareBoxed } from "./prepareBoxed";
@@ -15,9 +18,9 @@ export function prepareClinical(
   axes: IAutoMovieJointAxes,
 ): (q: IAutoMovieQuaternion) => IAutoMovieQuaternion {
   const decompose: (q: IAutoMovieQuaternion) => IClinicalAngles =
-    AutoMovieEngineKinematics.prepareDecomposeJointRotation(axes);
+    prepareDecomposeJointRotation(axes);
   const compose: (angles: IClinicalAngles) => IAutoMovieQuaternion =
-    AutoMovieEngineKinematics.prepareJointToQuaternion(axes);
+    prepareJointToQuaternion(axes);
   const flexion: (angle: number) => number = prepareBoxed(constraint.flexion);
   const abduction: (angle: number) => number = prepareBoxed(
     constraint.abduction,
@@ -28,7 +31,7 @@ export function prepareClinical(
   const neutralAbduction: number = abduction(0);
   if (
     cap !== null &&
-    AutoMovieEngineKinematics.swingConeAngle(neutralFlexion, neutralAbduction) >
+    swingConeAngle(neutralFlexion, neutralAbduction) >
       cap
   )
     throw new RangeError(
@@ -37,7 +40,7 @@ export function prepareClinical(
   const blend: ((flexion: number, abduction: number) => number) | undefined =
     cap === null
       ? undefined
-      : AutoMovieEngineKinematics.prepareSwingConeBlend(
+      : prepareSwingConeBlend(
           neutralFlexion,
           neutralAbduction,
           cap,

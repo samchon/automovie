@@ -1,3 +1,6 @@
+import { HUMAN_TIMING_BASE } from "./HUMAN_TIMING_BASE";
+import { HUMAN_TIMING_RATE } from "./HUMAN_TIMING_RATE";
+
 /*
  * How long an effector takes to travel a distance.
  *
@@ -26,16 +29,10 @@
  */
 /**
  * The time of a movement in free space.
- * Parameter distance: Metres travelled.
- * Returns: Seconds.
+ *
+ * @param distance Metres travelled.
+ * @returns Seconds.
  */
 export function humanTimingTransport(distance: number): number {
   return HUMAN_TIMING_BASE + HUMAN_TIMING_RATE * Math.max(0, distance);
 }
-
-const HUMAN_TIMING_BASE: number = 0.25;
-
-/**
- * The free-space rule's seconds per metre (provisional).
- */
-const HUMAN_TIMING_RATE: number = 0.5;

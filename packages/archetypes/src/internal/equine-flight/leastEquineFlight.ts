@@ -20,24 +20,26 @@ import type { IEquineJumpTrial } from "./IEquineJumpTrial";
 import type { IEquineObstacleSample } from "./IEquineObstacleSample";
 import type { IEquineObstacleObstacle } from "./IEquineObstacleObstacle";
 import { EQUINE_PITCH_TURN } from "../equine-body-placement/EQUINE_PITCH_TURN";
+import { EQUINE_FLIGHT_SIDES } from "./EQUINE_FLIGHT_SIDES";
+import type { IEquineFlightLimit } from "./IEquineFlightLimit";
 
 /**
  * The least flight that lifts a candidate takeoff's displayed body over every
  * obstacle by the clearance, as the trunk's plan flies it (`EquinePitch`): a
  * closed-form bound with the trunk level, then a bisection with its turn.
- * Parameter request: The admitted jump.
- * Parameter plan: The trajectory plan.
- * Parameter unflown: The candidate's trial assembly without a hold, whose clock
+ * @param request The admitted jump.
+ * @param plan The trajectory plan.
+ * @param unflown The candidate's trial assembly without a hold, whose clock
  * gives its contact seconds.
- * Parameter candidate: The candidate's event phases.
- * Parameter midair: The displayed model at the middle of a flight, where the
+ * @param candidate The candidate's event phases.
+ * @param midair The displayed model at the middle of a flight, where the
  * trunk is level and the limbs tucked.
- * Parameter centre: The body's rest centre of mass, model metres.
- * Parameter landed: The unheld ride's displayed parts and placement at its first
+ * @param centre The body's rest centre of mass, model metres.
+ * @param landed The unheld ride's displayed parts and placement at its first
  * fore landing, read when the jump has a gap.
- * Parameter shift: Film seconds the approach's stride adjustment moves the takeoff
+ * @param shift Film seconds the approach's stride adjustment moves the takeoff
  * and every later event, positive later.
- * Returns: Seconds from final hind liftoff to first fore landing, or undefined
+ * @returns Seconds from final hind liftoff to first fore landing, or undefined
  * when the body is over an obstacle before the push-off begins, the speed is
  * not constant through the jump, or the landing falls past the leg.
  */
@@ -66,7 +68,7 @@ export function leastEquineFlight(
     plan.at(at(candidate.recovery) + shift).speed !== u
   )
     return undefined;
-  const limits: ILimit[] = [];
+  const limits: IEquineFlightLimit[] = [];
   let launch: number = 0;
   for (const part of midair.parts) {
     if (
@@ -78,7 +80,7 @@ export function leastEquineFlight(
     const floor: (transform: IAutoMovieTransform | null) => number =
       prepareQuadrupedRestFloor(part, midair.cells);
     const low: number = floor(part.transform);
-    const [, , rearmost, negatedForemost]: readonly number[] = SIDES.map(
+    const [, , rearmost, negatedForemost]: readonly number[] = EQUINE_FLIGHT_SIDES.map(
       (rotation: IAutoMovieQuaternion): number =>
         floor(
           AutoMovieArchetypeFrame.compose(
@@ -129,7 +131,7 @@ export function leastEquineFlight(
     const speed: number =
       (AutoMovieEngineGravity.STANDARD * flight * (flight + absorb)) /
       (2 * flight + push + absorb);
-    return limits.every((limit: ILimit): boolean =>
+    return limits.every((limit: IEquineFlightLimit): boolean =>
       [limit.first, (limit.first + limit.last) / 2, limit.last].every(
         (tau: number): boolean => {
           // In the push-off the centre rises at constant acceleration and the trunk turns up toward its takeoff angle; in the flight, the parabola and the constant turn.
@@ -199,42 +201,4 @@ export function leastEquineFlight(
   return recovery <= request.end && plan.at(plan.when(recovery)).speed === u
     ? least
     : undefined;
-}
-
-/**
- * Rotations whose lowest Y reads a part's least X, greatest X, least Z and
- * greatest Z.
- */
-const SIDES: readonly IAutoMovieQuaternion[] = [
-  AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(90),
-  AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(-90),
-  AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(-90),
-  AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(90),
-];
-
-/**
- * One part's clearance over one obstacle: its need, its lowest point from the
- * centre of mass and its window after takeoff.
- */
-interface ILimit {
-  /**
-   * Metres the part's lowest point must rise.
-   */
-  need: number;
-  /**
-   * Height of that point above the centre of mass, metres.
-   */
-  up: number;
-  /**
-   * Fore-aft position of the part ahead of the centre of mass, metres.
-   */
-  ahead: number;
-  /**
-   * Seconds after takeoff the part reaches the obstacle.
-   */
-  first: number;
-  /**
-   * Seconds after takeoff the part leaves it.
-   */
-  last: number;
 }

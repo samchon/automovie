@@ -1,6 +1,6 @@
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import { AutoMovieArchetypeCart } from "../../vehicles/AutoMovieArchetypeCart";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { towedCartArchetype } from "./towedCartArchetype";
 
 function near(actual: number, expected: number): void {
@@ -32,7 +32,8 @@ describe("towedCartArchetype", (): void => {
       sheet.wheels.map((wheel) => wheel.spin),
       ["rearLeftSpin", "rearRightSpin"],
     );
-    const front = sheet.front!;
+    const front = sheet.front;
+    assert.ok(front !== undefined, "a wagon steers its front axle");
     assert.equal(front.turn, "frontAxle");
     assert.equal(front.lock, wagon.affordance("frontAxle").travel);
     near(front.pivot.x, 0);

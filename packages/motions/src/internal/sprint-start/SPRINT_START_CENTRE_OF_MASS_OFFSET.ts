@@ -1,3 +1,5 @@
+import type { SprintCentreEntryItem } from "./SprintCentreEntryItem";
+
 /**
  * Distance of the sprinter's centre of mass behind the line in the set, in metres.
  *
@@ -9,12 +11,7 @@
  * Environ Res Public Health 19:4074, section 4.1.2), the primary texts being
  * closed.
  */
-export const SPRINT_START_CENTRE_OF_MASS_OFFSET: Readonly<Record<CENTREEntryItem, number>> = {
+export const SPRINT_START_CENTRE_OF_MASS_OFFSET: Readonly<Record<SprintCentreEntryItem, number>> = {
   female: 0.162,
   male: 0.229,
 };
-
-/**
- * The alternatives of `CENTREEntryItem`'s site.
- */
-type CENTREEntryItem = "female" | "male";

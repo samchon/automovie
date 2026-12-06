@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { ratioArchetypeMassArithmetic } from "./ratioArchetypeMassArithmetic";
 
 test("divides an ordinary product by another", (): void => {
@@ -18,6 +18,6 @@ test("refuses a negative numerator factor and a nonpositive denominator factor",
     [1, -1, 1, 1],
     [1, 1, 0, 1],
     [1, 1, 1, -1],
-  ] as const)
+  ] satisfies [number, number, number, number][])
     assert.throws(() => ratioArchetypeMassArithmetic(a, b, c, d), Error);
 });

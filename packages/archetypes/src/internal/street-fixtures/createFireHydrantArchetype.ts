@@ -4,7 +4,7 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { IStreetFixtureDrawFixture } from "./IStreetFixtureDrawFixture";
 import { beginStreetFixtureDraw } from "./beginStreetFixtureDraw";
-import { AutoMovieArchetypeFireHydrant } from "../../architecture/AutoMovieArchetypeFireHydrant";
+import type { AutoMovieArchetypeFireHydrant } from "../../architecture/AutoMovieArchetypeFireHydrant";
 
 /**
  * A ground-standing hydrant with one pumper and two hose socket frames, plus

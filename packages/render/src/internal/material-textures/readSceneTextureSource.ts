@@ -7,6 +7,8 @@ import { isDataArrayTexture } from "../three-kinds/isDataArrayTexture";
 import { isDepthTexture } from "../three-kinds/isDepthTexture";
 import { isFramebufferTexture } from "../three-kinds/isFramebufferTexture";
 import { readEnvironmentColorSpace } from "../environment-lighting/readEnvironmentColorSpace";
+import { extentOf } from "./extentOf";
+import type { ITextureExtent } from "./ITextureExtent";
 import { readTextureUploadFormat } from "./readTextureUploadFormat";
 
 /**
@@ -53,7 +55,7 @@ export function readSceneTextureSource(
    */
   // three reads a source's size from its own data: a raw texture's fields, a
   // video's frame size or an image's size, and zero for no image.
-  const original: ReturnType<typeof extentOf> = extentOf(texture);
+  const original: ITextureExtent | undefined = extentOf(texture);
   if (original === undefined)
     throw new Error(
       `Texture asset "${asset}" has no decoded two-dimensional extent.`,
@@ -67,7 +69,7 @@ export function readSceneTextureSource(
     !framebuffer &&
     !isDepthTexture(texture) &&
     !texture.isRenderTargetTexture;
-  const extent: IReadTextureSourceExtent = usesManualBase
+  const extent: ITextureExtent = usesManualBase
     ? (extentOf(mipmaps[0]!) ?? original)
     : original;
   const unsupportedExtent: boolean =
@@ -226,30 +228,4 @@ export function readSceneTextureSource(
         texture.minFilter !== THREE.NearestFilter &&
         texture.minFilter !== THREE.LinearFilter),
   };
-}
-
-/**
- * A source's positive two-dimensional extent, read through the size three
- * declares on it: a texture's or cube level's `width`/`height`, a compressed
- * level's or canvas's own fields. Manual history remains uncertified.
- */
-function extentOf(source: IExtentOfSource): IExtentOfResult | undefined {
-  return source.width > 0 && source.height > 0
-    ? { width: source.width, height: source.height }
-    : undefined;
-}
-
-interface IReadTextureSourceExtent {
-  width: number;
-  height: number;
-}
-
-interface IExtentOfSource {
-  width: number;
-  height: number;
-}
-
-interface IExtentOfResult {
-  width: number;
-  height: number;
 }

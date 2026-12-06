@@ -17,8 +17,9 @@ import { createMovingArchetypeCaptureSubject } from "./capture-subjects/createMo
 
 /**
  * Reference species, equipment and authored faster-gait consumers.
- * Returns: Bare and combined-equipment subjects, their walks and explicitly
- * authored faster rides.
+ *
+ * @returns Bare and combined-equipment subjects, their walks and explicitly
+ *   authored faster rides.
  */
 export function archetypeCaptureReferenceAnimals(): Readonly<
   Record<string, IArchetypeCaptureSubject>

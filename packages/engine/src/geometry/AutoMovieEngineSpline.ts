@@ -68,6 +68,7 @@ export namespace AutoMovieEngineSpline {
    * @param period Repeat length, or 0 for an open profile.
    * @param tension The tension `fit` returned.
    * @param input Abscissa.
+   * @returns The value.
    */
   export function evaluate(
     xs: ArrayLike<number>,

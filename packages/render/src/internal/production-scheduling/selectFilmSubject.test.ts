@@ -1,7 +1,7 @@
 import type { IAutoMovieFilmOptics } from "@automovie/interface";
 import * as THREE from "three";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawScene";
 import type { IAutoMovieRenderFilm } from "../../film/IAutoMovieRenderFilm";
 import type { IAutoMovieRenderFilmProduction } from "../../film/IAutoMovieRenderFilmProduction";
@@ -48,10 +48,10 @@ describe("selectFilmSubject", (): void => {
     const { film: source, record } = film();
     const mounted: IAutoMovieRenderDrawScene = await selectFilmSubject("f", source).create();
     await mounted.seek(-1);
-    mounted.place!(9);
+    mounted.place?.(9);
     await mounted.seek(2.5);
-    await mounted.seekShot!("s", 7, 6);
-    mounted.optics!(-3);
+    await mounted.seekShot?.("s", 7, 6);
+    mounted.optics?.(-3);
     assert.deepEqual(record.seeks, [0, 4, 2.5]);
     assert.deepEqual(record.shotSeeks, [["s", 7, 4]]);
     assert.deepEqual(record.optics, [0]);

@@ -1,6 +1,6 @@
 import { IAutoMovieShotStoryTime } from "@automovie/interface";
 
-import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
+import { overflowsBinary64 } from "../binary64/overflowsBinary64";
 
 /**
  * The story second of a local second under a pin, or null where its product or
@@ -11,7 +11,7 @@ export function pinned(
   localSeconds: number,
 ): number | null {
   const scaled: number = localSeconds * (pin.rate ?? 1);
-  if (AutoMovieEngineMath.overflowsBinary64(scaled)) return null;
+  if (overflowsBinary64(scaled)) return null;
   const story: number = pin.originSeconds + scaled;
-  return AutoMovieEngineMath.overflowsBinary64(story) ? null : story;
+  return overflowsBinary64(story) ? null : story;
 }

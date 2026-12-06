@@ -1,5 +1,5 @@
 import type { AutoMovieEngineMotionVehicle } from "../../motion/AutoMovieEngineMotionVehicle";
-import { DEGREE } from "./DEGREE";
+import { DEG2RAD as DEGREE } from "../rotation/quaternion/DEG2RAD";
 
 /**
  * Reads the belt speeds that carry a tracked vehicle round a curve or turn it

@@ -1,29 +1,18 @@
-import { AutoMovieEngineMath, AutoMovieEngineVector3 } from "@automovie/engine";
-import type {
-  IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanFoot,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieVector3,
-} from "@automovie/interface";
-
-import {
-  AutoMovieMotionHumanSignature,
-} from "../../audit/AutoMovieMotionHumanSignature";
-import { HUMAN_MOTION_AUDIT_LIMITS } from "../human-motion-verdict/HUMAN_MOTION_AUDIT_LIMITS";
-import { HUMAN_FOOT_SOCKETS } from "../foot-support/HUMAN_FOOT_SOCKETS";
+import { AutoMovieEngineMath } from "@automovie/engine";
+import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPosture, IAutoMovieVector3 } from "@automovie/interface";
+import { AutoMovieMotionHumanSignature } from "../../audit/AutoMovieMotionHumanSignature";
 import type { IHumanPoseBones } from "../body-kinematics/IHumanPoseBones";
-import {
-  prepareHumanFootPoint,
-} from "../dance-choreography/prepareHumanFootPoint";
-import {
-  prepareHumanFootSockets,
-} from "../foot-support/prepareHumanFootSockets";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import { prepareHumanFootPoint } from "../dance-choreography/prepareHumanFootPoint";
+import { HUMAN_FOOT_SOCKETS } from "../foot-support/HUMAN_FOOT_SOCKETS";
+import { prepareHumanFootSockets } from "../foot-support/prepareHumanFootSockets";
+import { HUMAN_MOTION_AUDIT_LIMITS } from "../human-motion-verdict/HUMAN_MOTION_AUDIT_LIMITS";
 import type { IFitJumpAbsorptionPath } from "./IFitJumpAbsorptionPath";
-import { type IJumpStateState } from "./IJumpStateState";
 import type { IJumpLandingLanding } from "./IJumpLandingLanding";
-import { prepareJumpPath } from "./prepareJumpPath";
+import type { IJumpStateState } from "./IJumpStateState";
+import { jumpAbsorptionMissed } from "./jumpAbsorptionMissed";
 import { prepareJumpGroundPosture } from "./prepareJumpGroundPosture";
+import { prepareJumpPath } from "./prepareJumpPath";
 import { prepareJumpState } from "./prepareJumpState";
 
 /**
@@ -108,8 +97,8 @@ export function prepareFitJumpAbsorption(
           ground(demands[k]!(path(times[k]!))),
         );
         const placed: ReturnType<typeof bones> = bones(posed.pose);
-        miss = missed(miss, leftSockets(placed), leftTargets);
-        miss = missed(
+        miss = jumpAbsorptionMissed(miss, leftSockets(placed), leftTargets);
+        miss = jumpAbsorptionMissed(
           miss,
           rightSockets(placed),
           rightTargets,
@@ -145,24 +134,4 @@ export function prepareFitJumpAbsorption(
   // its velocity weight times the duration. Early braking offsets two
   // fifths of the incoming vertical motion there with the same onset speed.
   return fit((-4 * velocity.y) / end) ?? authored;
-}
-
-/**
- * The greater of a miss and one sole's, its height above the floor and its
- * distance from its footprint.
- */
-function missed(
-  miss: number,
-  sole: readonly IAutoMovieMotionHumanFoot.ISocket[],
-  targets: readonly IAutoMovieVector3[],
-): number {
-  return sole.reduce(
-    (most: number, { point }, i: number): number =>
-      Math.max(
-        most,
-        Math.abs(point.y),
-        AutoMovieEngineVector3.distance(point, targets[i]!),
-      ),
-    miss,
-  );
 }

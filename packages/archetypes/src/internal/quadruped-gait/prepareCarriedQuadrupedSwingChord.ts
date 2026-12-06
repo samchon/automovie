@@ -3,14 +3,15 @@ import type { IAutoMovieTransform, IAutoMovieVector3 } from "@automovie/interfac
 
 import { weightQuadrupedSwingChord } from "./weightQuadrupedSwingChord";
 import { blendQuadrupedSwingChord } from "./blendQuadrupedSwingChord";
+import { localQuadrupedSwingChord } from "./localQuadrupedSwingChord";
 
 /**
  * Prepare a world-anchored swing between two fixed footholds.
- * Parameter lifting: The lifting foothold, world.
- * Parameter released: The body's placement at release.
- * Parameter landing: The landing foothold, world.
- * Parameter touched: The body's placement at touchdown.
- * Returns: The world point at the current placement and eased swing share.
+ * @param lifting The lifting foothold, world.
+ * @param released The body's placement at release.
+ * @param landing The landing foothold, world.
+ * @param touched The body's placement at touchdown.
+ * @returns The world point at the current placement and eased swing share.
  */
 export function prepareCarriedQuadrupedSwingChord(
   lifting: IAutoMovieVector3,
@@ -20,8 +21,8 @@ export function prepareCarriedQuadrupedSwingChord(
 ): (current: IAutoMovieTransform, amount: number, share?: number) => IAutoMovieVector3 {
   const localAt: (amount: number) => IAutoMovieVector3 =
     AutoMovieEngineVector3.prepareLerp(
-      local(lifting, released),
-      local(landing, touched),
+      localQuadrupedSwingChord(lifting, released),
+      localQuadrupedSwingChord(landing, touched),
     );
   const groundAt: (amount: number) => IAutoMovieVector3 =
     AutoMovieEngineVector3.prepareLerp(lifting, landing);
@@ -45,17 +46,4 @@ export function prepareCarriedQuadrupedSwingChord(
       z: blendQuadrupedSwingChord(ground.z, body.z, share),
     };
   };
-}
-
-/**
- * A world point in a body frame.
- */
-function local(
-  point: IAutoMovieVector3,
-  frame: IAutoMovieTransform,
-): IAutoMovieVector3 {
-  return AutoMovieEngineQuaternion.rotateVector(
-    AutoMovieEngineQuaternion.inverse(frame.rotation),
-    AutoMovieEngineVector3.subtract(point, frame.translation),
-  );
 }

@@ -1,5 +1,5 @@
 import type { IAutoMovieVector3, IAutoMovieCombinePhysicalMassProperties, IAutoMovieQuaternion } from "@automovie/interface";
-import { AutoMovieEngineKinematics } from "../../kinematics/AutoMovieEngineKinematics";
+import type { IPosedBody } from "../body-momentum/IPosedBody";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEnginePhysicalInertiaTensor } from "../../physics/AutoMovieEnginePhysicalInertiaTensor";
 import { AutoMovieEngineMotionSampling } from "../../motion/AutoMovieEngineMotionSampling";
@@ -18,11 +18,11 @@ import type { IStencil } from "./IStencil";
  * velocity of the centre drops out, as the parts' offsets from it sum to zero.
  */
 export function preparePointMomentum(
-  knots: readonly AutoMovieEngineKinematics.IPosedBody[],
+  knots: readonly IPosedBody[],
   stencils: readonly IStencil[],
 ): (k: number) => IAutoMovieVector3 {
   return (k: number): IAutoMovieVector3 => {
-    const here: AutoMovieEngineKinematics.IPosedBody = knots[k]!;
+    const here: IPosedBody = knots[k]!;
     const { start, weights }: IStencil = stencils[k]!;
     let x: number = 0;
     let y: number = 0;

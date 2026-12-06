@@ -1,6 +1,6 @@
 import type * as THREE from "three";
 
-import { AutoMovieRenderSceneResource } from "../../scene/AutoMovieRenderSceneResource";
+import { reportSceneRetirement } from "../scene-assembly/reportSceneRetirement";
 import type { IFormationTierRepresentation } from "./IFormationTierRepresentation";
 
 /**
@@ -24,7 +24,7 @@ export function disposeFormationRepresentations(
       for (const take of representation.cycle.takes.values())
         textures.add(take.texture);
   }
-  AutoMovieRenderSceneResource.reportRetirement([
+  reportSceneRetirement([
     ...[...geometries].map(
       (geometry: THREE.BufferGeometry): (() => void) =>
         (): void =>

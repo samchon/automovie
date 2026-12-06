@@ -5,7 +5,6 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanEvaluator,
   IAutoMovieMotionHumanPosture,
@@ -19,6 +18,7 @@ import { aimPreparedPoint } from "../human-performance-aim/aimPreparedPoint";
 import { preparePlacePreparedBone } from "./preparePlacePreparedBone";
 import { prepareReadPreparedWeight } from "./prepareReadPreparedWeight";
 import { prepareTurnPreparedJoint } from "./prepareTurnPreparedJoint";
+import type { IBone } from "./prepare-lay-prepared-aim/IBone";
 
 /**
  * Turn a chain of the posture read toward its live input, from its root to its
@@ -86,21 +86,4 @@ export function prepareLayPreparedAim(
     }
     return laid;
   };
-}
-
-/**
- * One bone of the chain aimed.
- */
-interface IBone {
-  /** The bone. */
-  bone: AutoMovieHumanoidBone;
-
-  /** Its world frame in a posture. */
-  place: ReturnType<typeof preparePlacePreparedBone>;
-
-  /** Its turn from the angles beneath it. */
-  turn: ReturnType<typeof prepareTurnPreparedJoint>;
-
-  /** Its weight of the turn that remains. */
-  weight: number;
 }

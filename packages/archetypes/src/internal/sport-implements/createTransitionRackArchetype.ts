@@ -3,8 +3,11 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeTransitionRack } from "../../sport/AutoMovieArchetypeTransitionRack";
+import type { AutoMovieArchetypeTransitionRack } from "../../sport/AutoMovieArchetypeTransitionRack";
+import { TRANSITION_RACK_BANDS } from "./TRANSITION_RACK_BANDS";
+import { TRANSITION_RACK_BAR } from "./TRANSITION_RACK_BAR";
 import { TRANSITION_RACK_STEEL } from "./TRANSITION_RACK_STEEL";
+import { TRANSITION_RACK_UNITS } from "./TRANSITION_RACK_UNITS";
 
 /** One bay of a triathlon transition rack: a horizontal bar on two A-frame ends. */
 export function createTransitionRackArchetype(
@@ -17,12 +20,12 @@ export function createTransitionRackArchetype(
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeTransitionRack.Dimension> =
     new AutoMovieArchetypeDrawSession(
       "transitionRack",
-      AutoMovieArchetypeTransitionRack.UNITS,
+      TRANSITION_RACK_UNITS,
       seed,
       params,
     );
   const d: Record<AutoMovieArchetypeTransitionRack.Dimension, number> =
-    draw.dimensions(AutoMovieArchetypeTransitionRack.BANDS);
+    draw.dimensions(TRANSITION_RACK_BANDS);
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeTransitionRack.Affordance,
     AutoMovieArchetypeTransitionRack.Dimension
@@ -32,7 +35,7 @@ export function createTransitionRackArchetype(
     material: "steel",
     draw,
   });
-  const radius: number = AutoMovieArchetypeTransitionRack.BAR / 2;
+  const radius: number = TRANSITION_RACK_BAR / 2;
   const axis: number = d.height - radius;
   // Each leg runs on the line from the bar's end down to a floor point
   // `spread` fore or aft, ending in a round cap: the cap's centre sits one
@@ -73,7 +76,7 @@ export function createTransitionRackArchetype(
     ),
     extent: null,
     width: d.length,
-    depth: AutoMovieArchetypeTransitionRack.BAR,
+    depth: TRANSITION_RACK_BAR,
   });
   return builder.build(d.mass);
 }

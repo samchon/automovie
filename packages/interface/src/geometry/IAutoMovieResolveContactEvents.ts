@@ -127,6 +127,39 @@ export namespace IAutoMovieResolveContactEvents {
   /** The stops so far: each stopped weapon's contact, in the order they fell. */
   export type IStops = readonly IAutoMovieResolveContactEvents.IEvent[];
 
+  /**
+   * One body composed at one second under one search's stops: its surface
+   * readers at that second, so every weapon read at the same lockstep grid
+   * second shares one composition (fcl and Box2D likewise pose each object
+   * once per step before the pair queries).
+   */
+  export interface IBodyFrame {
+    /**
+     * The signed distance from a point to the body's surface, metres:
+     * positive outside.
+     *
+     * @param point World metres.
+     * @returns Metres.
+     */
+    distance(point: IAutoMovieVector3): number;
+
+    /**
+     * The signed distance from a segment, or the tapered capsule about it, to
+     * the body's surface, metres, as `IBody.axis` measures it.
+     *
+     * @param a The segment's first end, world metres.
+     * @param b Its other end, world metres.
+     * @param taper The radii at `a` and at `b`, metres, for a tapered capsule
+     *   weapon.
+     * @returns Metres.
+     */
+    axis?(
+      a: IAutoMovieVector3,
+      b: IAutoMovieVector3,
+      taper?: readonly [number, number],
+    ): number;
+  }
+
   /** Actual initial pair state, with an ungated reader of its signed gap. */
   export interface IWeaponFrame {
     /** Sphere centre or capsule axis's first end, world metres. */
@@ -306,6 +339,22 @@ export namespace IAutoMovieResolveContactEvents {
     stopped?(
       stops: IAutoMovieResolveContactEvents.IStops,
     ): Omit<IAutoMovieResolveContactEvents.IBody, "id" | "stopped">;
+
+    /**
+     * The body composed once at a lockstep grid second under the stops, read
+     * by every weapon scanned at that second in place of `distance` and
+     * `axis` there; a frame without `axis` leaves capsule reads to `axis`.
+     * The resolver keeps a frame for that one grid second only and asks again
+     * at the next. Absent, every read calls `distance` or `axis`.
+     *
+     * @param t The grid second.
+     * @param stops The stops of the search.
+     * @returns The body's surface readers at that second.
+     */
+    at?(
+      t: number,
+      stops: IAutoMovieResolveContactEvents.IStops,
+    ): IAutoMovieResolveContactEvents.IBodyFrame;
 
     /**
      * The body's speed bound on one search's grid (`Speed`), prepared once a

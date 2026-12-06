@@ -9,7 +9,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { prepareStrikingRollShoulder } from "./prepareStrikingRollShoulder";
 import { prepareStrikingReachMiss } from "./prepareStrikingReachMiss";
 import { STRIKING_ROLL_LIMITS } from "./STRIKING_ROLL_LIMITS";
-import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
+import { prepareOffset } from "../hand-placement/human-hand/prepareOffset";
 
 /**
  * Admit a decisive tool frame only within straight-arm reach and the fitted 10
@@ -24,7 +24,7 @@ export function prepareReachableStrikingRoll(
   frame: IAutoMovieMotionHumanStrikingHeld.IHandFrame,
   posture: IAutoMovieMotionHumanPosture,
 ) => void {
-  const grip: IAutoMovieVector3 = humanHandPrepareOffset(
+  const grip: IAutoMovieVector3 = prepareOffset(
     context.body,
     tool.side,
     "grip",

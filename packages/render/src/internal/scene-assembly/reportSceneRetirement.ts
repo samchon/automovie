@@ -1,5 +1,6 @@
 import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";
 import type { IPrimaryFailure } from "../render-modes/IPrimaryFailure";
+import { describeRetirementCause } from "./describeRetirementCause";
 
 /**
  * Report completed retirement causes synchronously, without opening another
@@ -28,18 +29,9 @@ export function reportSceneRetirement(
     throw new AggregateError(
       causes,
       "Resource retirement failed: " +
-        causes.map((cause: unknown): string => describeCause(cause)).join("; "),
+        causes
+          .map((cause: unknown): string => describeRetirementCause(cause))
+          .join("; "),
     );
-  }
-}
-
-/**
- * A diagnostic description must not replace an original unprintable cause.
- */
-function describeCause(cause: unknown): string {
-  try {
-    return cause instanceof Error ? cause.message : String(cause);
-  } catch {
-    return "Unprintable retirement cause";
   }
 }

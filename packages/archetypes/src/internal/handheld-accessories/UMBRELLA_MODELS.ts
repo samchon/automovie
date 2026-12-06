@@ -7,7 +7,7 @@ import type { AutoMovieArchetypeUmbrella } from "../../props/AutoMovieArchetypeU
  * https://bluntumbrellas.com/pages/compare-model).
  */
 export const UMBRELLA_MODELS: Readonly<
-  Record<AutoMovieArchetypeUmbrella.Model, AutoMovieArchetypeUmbrella.Figures>
+  Record<AutoMovieArchetypeUmbrella.Model, Readonly<Record<"length" | "canopy" | "mass", number>>>
 > = {
   classic: { length: 0.84, canopy: 1.2, mass: 0.66 },
   exec: { length: 0.955, canopy: 1.38, mass: 0.91 },

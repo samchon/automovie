@@ -1,5 +1,5 @@
-import { archetypeExtent } from "../../../../../test/src/support/archetypes/archetypeExtent";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { archetypeExtent } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeExtent";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { createBanknoteArchetype } from "./createBanknoteArchetype";
 
 describe("createBanknoteArchetype", (): void => {
@@ -9,7 +9,7 @@ describe("createBanknoteArchetype", (): void => {
       ["x", -0.078, 0.078],
       ["y", 0, 0.00011],
       ["z", -0.03315, 0.03315],
-    ] as const) {
+    ] satisfies ["x" | "y" | "z", number, number][]) {
       const extent = archetypeExtent(note, axis);
       assert.ok(Math.abs(extent.low - low) <= 1e-12 && Math.abs(extent.high - high) <= 1e-12, axis);
     }

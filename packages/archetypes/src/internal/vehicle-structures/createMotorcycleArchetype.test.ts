@@ -1,6 +1,6 @@
 import type { IAutoMovieAffordance, IAutoMoviePhysicalShape } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { createMotorcycleArchetype } from "./createMotorcycleArchetype";
 
 function box(
@@ -43,7 +43,7 @@ describe("createMotorcycleArchetype", (): void => {
     // to the peg's underside.
     const shapes: IAutoMoviePhysicalShape[] = motorcycle.shapes();
     const body = box(shapes, "body");
-    for (const side of ["left", "right"] as const) {
+    for (const side of ["left", "right"]) {
       const peg: IAutoMoviePhysicalShape | undefined = shapes.find(
         (candidate: IAutoMoviePhysicalShape): boolean => candidate.id === `peg-${side}`,
       );

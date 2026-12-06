@@ -1,7 +1,7 @@
-import { AutoMovieEngineGeometry } from "@automovie/engine";
 import type { IAutoMovieMark, IAutoMovieMeshDefect } from "@automovie/interface";
 import * as THREE from "three";
-import { AutoMovieRenderInspectionKinds } from "../../scene/AutoMovieRenderInspectionKinds";
+import { INSPECTION_KINDS } from "../inspection-identity/INSPECTION_KINDS";
+import { measureGeometryDefects } from "./measureGeometryDefects";
 import type { IAutoMovieRenderInspectionMeasured } from "../../scene/IAutoMovieRenderInspectionMeasured";
 import type { AutoMovieRenderInspectionGeometry } from "../../scene/AutoMovieRenderInspectionGeometry";
 
@@ -14,7 +14,7 @@ export function measureInspectionDefects(
     mesh.geometry,
   );
   if (defects === undefined) {
-    defects = measure(mesh.geometry, props.path, props.sliver);
+    defects = measureGeometryDefects(mesh.geometry, props.path, props.sliver);
     props.measured.set(mesh.geometry, defects);
   }
 
@@ -38,8 +38,8 @@ export function measureInspectionDefects(
           ? `${kind}/${ordinal}`
           : `${props.path}/${kind}/${ordinal}`,
       kind,
-      label: AutoMovieRenderInspectionKinds[kind]!.label,
-      color: AutoMovieRenderInspectionKinds[kind]!.color,
+      label: INSPECTION_KINDS[kind]!.label,
+      color: INSPECTION_KINDS[kind]!.color,
       shape: edge
         ? { type: "segments", points }
         : { type: "polyline", points, closed: true },
@@ -64,35 +64,4 @@ export function measureInspectionDefects(
   }
   refresh();
   return { anchor: mesh, marks, refresh };
-}
-
-/**
- * Measure one geometry's defects on its stored positions, naming the mesh's
- * path when the engine refuses the buffers.
- */
-function measure(
-  geometry: THREE.BufferGeometry,
-  path: string,
-  sliver: number | null,
-): IAutoMovieMeshDefect[] {
-  // Read through the attribute so interleaved and normalized buffers give metres.
-  const position: THREE.BufferAttribute | THREE.InterleavedBufferAttribute =
-    geometry.getAttribute("position");
-  const positions: Float32Array = new Float32Array(position.count * 3);
-  for (let i: number = 0; i < position.count; i++) {
-    positions[i * 3] = position.getX(i);
-    positions[i * 3 + 1] = position.getY(i);
-    positions[i * 3 + 2] = position.getZ(i);
-  }
-  try {
-    return AutoMovieEngineGeometry.measureMeshDefects(
-      { positions, indices: geometry.getIndex()?.array ?? null },
-      sliver === null ? {} : { sliver },
-    );
-  } catch (error) {
-    throw new Error(
-      `Mesh "${path}" cannot be measured for defects: ${error instanceof Error ? error.message : String(error)}`,
-      { cause: error },
-    );
-  }
 }

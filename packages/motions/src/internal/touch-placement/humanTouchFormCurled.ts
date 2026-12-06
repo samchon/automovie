@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanTouchForm } from "@automovie/interface";
-
 import { HUMAN_TOUCH_FORM_FORMS } from "./HUMAN_TOUCH_FORM_FORMS";
+import type { IFingerCurl } from "./human-touch-form-curled/IFingerCurl";
 
 /**
  * An effector read in the hand as a kind displays it: its fingers curled by
@@ -17,11 +17,4 @@ export function humanTouchFormCurled<E extends IFingerCurl>(
 ): E {
   const curl: number = HUMAN_TOUCH_FORM_FORMS[kind].curl;
   return curl === 0 ? effector : { ...effector, curl };
-}
-
-/**
- * How far a touch form curls the fingers.
- */
-interface IFingerCurl {
-  curl?: number;
 }

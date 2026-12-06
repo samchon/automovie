@@ -28,9 +28,6 @@ export interface IWardrobeFootPassage {
   /** The action second between the heel's turn and the toe's vertical travel. */
   transition: number;
 
-  /** The displayed working foot's frame before the exchange. */
-  entryFoot: IAutoMovieRigidTransform;
-
   /** Wrist reach available beyond the required supported key reach. */
   reachReserve: number;
 

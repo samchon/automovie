@@ -1,13 +1,13 @@
 import { AutoMovieEngineAnkleDorsiflexion } from "@automovie/engine";
 import type {
-  IAutoMovieMotionHumanAuditRange,
   IAutoMovieMotionHumanAuditMotion,
+  IAutoMovieMotionHumanAuditRange,
   IAutoMoviePose,
 } from "@automovie/interface";
 
-import { prepareHumanAuditWindowHold } from "../floor-contact-audit/prepareHumanAuditWindowHold";
 import { readHumanAuditContactWindows } from "../floor-contact-audit/readHumanAuditContactWindows";
 import { readHumanAuditSampleTimes } from "../motion-audit-timing/readHumanAuditSampleTimes";
+import { prepareHumanAuditUnloadedBears } from "./prepareHumanAuditUnloadedBears";
 
 /** Check the unloaded ankle only while its foot carries no declared plant. */
 export function measureHumanAuditUnloadedRange(
@@ -32,12 +32,12 @@ export function measureHumanAuditUnloadedRange(
         w.contact.kind === "pivot" ||
         w.contact.kind === "bear",
     );
-  const bearsLeft: (t: number) => boolean = prepareBears(
+  const bearsLeft: (t: number) => boolean = prepareHumanAuditUnloadedBears(
     motion,
     plants,
     "leftFoot",
   );
-  const bearsRight: (t: number) => boolean = prepareBears(
+  const bearsRight: (t: number) => boolean = prepareHumanAuditUnloadedBears(
     motion,
     plants,
     "rightFoot",
@@ -70,23 +70,4 @@ export function measureHumanAuditUnloadedRange(
   }
   out.share = past / times.length;
   return out;
-}
-
-/** A plant holds this second if any window for the foot holds it. */
-function prepareBears(
-  motion: IAutoMovieMotionHumanAuditMotion,
-  plants: readonly IAutoMovieMotionHumanAuditMotion.IWindow[],
-  part: "leftFoot" | "rightFoot",
-): (t: number) => boolean {
-  const holds: readonly ((t: number) => boolean)[] = plants
-    .filter(
-      (w: IAutoMovieMotionHumanAuditMotion.IWindow): boolean =>
-        w.contact.part === part,
-    )
-    .map(
-      (w: IAutoMovieMotionHumanAuditMotion.IWindow): ((t: number) => boolean) =>
-        prepareHumanAuditWindowHold(motion, w),
-    );
-  return (t: number): boolean =>
-    holds.some((held: (t: number) => boolean): boolean => held(t));
 }

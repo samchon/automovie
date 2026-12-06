@@ -1,6 +1,5 @@
 import type { IAutoMovieMaterial, IAutoMovieMeasureRenderTextureClosure, IAutoMovieRenderTextureCost, IAutoMovieRenderTextureResident, IAutoMovieRenderTextureSource } from "@automovie/interface";
-import { AutoMovieEngineRenderTarget } from "../../render/AutoMovieEngineRenderTarget";
-import { AutoMovieEngineModelValidation } from "../../validation/AutoMovieEngineModelValidation";
+import { materialTextureSlots } from "../model-validation/materialTextureSlots";
 import { readTextureFormatBytes } from "../render-inventory/readTextureFormatBytes";
 import { requiredRenderTexturePurposes } from "../render-material/requiredRenderTexturePurposes";
 import { backgroundBytes } from "./backgroundBytes";
@@ -11,6 +10,7 @@ import { measureRenderTextureTarget } from "./measureRenderTextureTarget";
 import { measureTextureStorage } from "./measureTextureStorage";
 import { pmremBytes } from "./pmremBytes";
 import { textureBindingStateKey } from "./textureBindingStateKey";
+import { compareCodeUnits } from "../text-order/compareCodeUnits";
 
 export function measureRenderTextureClosure(
   props: IAutoMovieMeasureRenderTextureClosure.IProps,
@@ -144,7 +144,7 @@ export function measureRenderTextureClosure(
       if (material !== undefined) entry.materials.add(material);
     }
     for (const material of scope.materials)
-      for (const slot of AutoMovieEngineModelValidation.materialTextureSlots(material)) {
+      for (const slot of materialTextureSlots(material)) {
         const asset: string = slot.reference.asset;
         const source: IAutoMovieRenderTextureSource | undefined =
           sources.get(asset);
@@ -261,7 +261,7 @@ export function measureRenderTextureClosure(
         ...(background.assets ?? [background.asset!]),
         scope.environment,
       ]),
-    ].sort(AutoMovieEngineRenderTarget.compareAutoMovieRenderIds);
+    ].sort(compareCodeUnits);
     background.asset = background.assets[0]!;
     if (pbr) {
       let output: IAutoMovieRenderTextureCost | undefined = rows.find(
@@ -293,7 +293,7 @@ export function measureRenderTextureClosure(
       }
       output.residents!.push(scope.owner);
       output.assets = [...new Set([...output.assets!, scope.environment])].sort(
-        AutoMovieEngineRenderTarget.compareAutoMovieRenderIds,
+        compareCodeUnits,
       );
       output.asset = output.assets[0]!;
       blur = true;
@@ -391,15 +391,15 @@ export function measureRenderTextureClosure(
       asset: string;
       variant: string;
     } => ({
-      asset: [...entry.assets].sort(AutoMovieEngineRenderTarget.compareAutoMovieRenderIds)[0] ?? null,
+      asset: [...entry.assets].sort(compareCodeUnits)[0] ?? null,
       variant: entry.variant,
       ...(entry.assets.size === 0 ? { runtime: "data-texture" as const } : {}),
-      assets: [...entry.assets].sort(AutoMovieEngineRenderTarget.compareAutoMovieRenderIds),
-      materials: [...entry.materials].sort(AutoMovieEngineRenderTarget.compareAutoMovieRenderIds),
-      residents: [...entry.residents].sort(AutoMovieEngineRenderTarget.compareAutoMovieRenderIds),
+      assets: [...entry.assets].sort(compareCodeUnits),
+      materials: [...entry.materials].sort(compareCodeUnits),
+      residents: [...entry.residents].sort(compareCodeUnits),
       bytes: entry.bytes,
       ...(entry.allocations === null ? { allocations: null } : {}),
-      runtimeOwners: [...entry.runtimeOwners].sort(AutoMovieEngineRenderTarget.compareAutoMovieRenderIds),
+      runtimeOwners: [...entry.runtimeOwners].sort(compareCodeUnits),
     }),
   );
   const targetOwners: Set<string> = new Set<string>();
@@ -514,7 +514,7 @@ export function measureRenderTextureClosure(
               (material.transmission ?? 0) > 0,
           )
           .map((material: IAutoMovieMaterial): string => material.id)
-          .sort(AutoMovieEngineRenderTarget.compareAutoMovieRenderIds),
+          .sort(compareCodeUnits),
         residents: [scope.owner],
         bytes: null,
         allocations: null,
@@ -525,8 +525,8 @@ export function measureRenderTextureClosure(
       asset: null,
       runtime: "dfg-lut",
       variant: "renderer-dfg-lut",
-      materials: [...pbrMaterials].sort(AutoMovieEngineRenderTarget.compareAutoMovieRenderIds),
-      residents: [...pbrOwners].sort(AutoMovieEngineRenderTarget.compareAutoMovieRenderIds),
+      materials: [...pbrMaterials].sort(compareCodeUnits),
+      residents: [...pbrOwners].sort(compareCodeUnits),
       bytes: 16 * 16 * 2 * 2,
     });
   if (blur)
@@ -535,7 +535,7 @@ export function measureRenderTextureClosure(
       runtime: "pmrem-blur",
       variant: "renderer-pmrem-blur",
       materials: [],
-      residents: [...blurOwners].sort(AutoMovieEngineRenderTarget.compareAutoMovieRenderIds),
+      residents: [...blurOwners].sort(compareCodeUnits),
       bytes: blurBytes,
     });
   const compositors: Set<string> = new Set<string>();
@@ -561,16 +561,16 @@ export function measureRenderTextureClosure(
       });
   }
   for (const row of rows)
-    row.residents = [...new Set(row.residents)].sort(AutoMovieEngineRenderTarget.compareAutoMovieRenderIds);
+    row.residents = [...new Set(row.residents)].sort(compareCodeUnits);
   return rows.sort(
     (a: IAutoMovieRenderTextureCost, b: IAutoMovieRenderTextureCost): number =>
-      AutoMovieEngineRenderTarget.compareAutoMovieRenderIds(a.asset ?? "", b.asset ?? "") ||
-      AutoMovieEngineRenderTarget.compareAutoMovieRenderIds(a.variant ?? "", b.variant ?? "") ||
-      AutoMovieEngineRenderTarget.compareAutoMovieRenderIds(
+      compareCodeUnits(a.asset ?? "", b.asset ?? "") ||
+      compareCodeUnits(a.variant ?? "", b.variant ?? "") ||
+      compareCodeUnits(
         JSON.stringify(a.residents),
         JSON.stringify(b.residents),
       ) ||
-      AutoMovieEngineRenderTarget.compareAutoMovieRenderIds(
+      compareCodeUnits(
         JSON.stringify(a.runtimeOwners ?? []),
         JSON.stringify(b.runtimeOwners ?? []),
       ),

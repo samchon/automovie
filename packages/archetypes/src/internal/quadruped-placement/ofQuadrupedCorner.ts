@@ -4,12 +4,14 @@ import type { AutoMovieArchetypeQuadrupedFooting } from "../../animals/AutoMovie
 import { coversQuadrupedFootingPlane } from "../quadruped-footing/coversQuadrupedFootingPlane";
 import { heightQuadrupedFootingPlane } from "../quadruped-footing/heightQuadrupedFootingPlane";
 
+import { QUADRUPED_CORNER_AXES } from "./QUADRUPED_CORNER_AXES";
+import type { QuadrupedCornerAxis } from "./QuadrupedCornerAxis";
 import type { QuadrupedCornerClear } from "./QuadrupedCornerClear";
 
 /**
  * The foothold mover for a footing scene.
- * Parameter scene: The authored footing, absent for level ground.
- * Returns: The mover; the identity without footing.
+ * @param scene The authored footing, absent for level ground.
+ * @returns The mover; the identity without footing.
  */
 export function ofQuadrupedCorner(
   scene: AutoMovieArchetypeQuadrupedFooting.IScene | undefined,
@@ -19,7 +21,7 @@ export function ofQuadrupedCorner(
     scene.planes;
   return (point: IAutoMovieVector3, reach: number): IAutoMovieVector3 => {
     let moved: IAutoMovieVector3 = point;
-    for (const axis of AXES) {
+    for (const axis of QUADRUPED_CORNER_AXES) {
       // The highest plane under the foothold carries it, as the footing's landing chooses.
       const under: AutoMovieArchetypeQuadrupedFooting.IPlane | undefined =
         planes
@@ -40,7 +42,7 @@ export function ofQuadrupedCorner(
             undefined,
           );
       if (under === undefined) return moved;
-      const across: Axis = axis === "x" ? "z" : "x";
+      const across: QuadrupedCornerAxis = axis === "x" ? "z" : "x";
       for (const other of planes) {
         if (other === under) continue;
         if (
@@ -70,13 +72,3 @@ export function ofQuadrupedCorner(
     return moved;
   };
 }
-
-/**
- * Both axes, in the order a foothold is cleared along them.
- */
-const AXES: readonly Axis[] = ["x", "z"];
-
-/**
- * The two horizontal axes a plane bounds.
- */
-type Axis = "x" | "z";

@@ -13,7 +13,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import type { AutoMovieMotionHumanAquatic } from "../../sport/AutoMovieMotionHumanAquatic";
 import { measureBaseSwim } from "./measureBaseSwim";
 import { prepareBaseSwim } from "./prepareBaseSwim";
-import { prepareSurfaceSwimCuts } from "./prepareSurfaceSwimCuts";
+import { SURFACE_SWIM_CUTS } from "./SURFACE_SWIM_CUTS";
 
 /** Prepare an immersed swimmer's stroke after checking that both hands are free. */
 export function prepareSurfaceSwimInPlace(
@@ -57,10 +57,6 @@ export function prepareSurfaceSwimInPlace(
     }),
     parts: [],
     family: "swim",
-    interrupts: SURFACE_CUTS,
+    interrupts: SURFACE_SWIM_CUTS,
   });
 }
-
-/** A new surface bout can enter when the preceding bout reaches `relax`. */
-const SURFACE_CUTS: IAutoMovieMotionHumanPrepared["interrupts"] =
-  prepareSurfaceSwimCuts();

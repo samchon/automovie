@@ -1,16 +1,12 @@
-import type {
-  IAutoMoviePhysicalJoint,
-  IAutoMoviePhysicalJointAxis,
-  IAutoMoviePhysicalProfile,
-  IAutoMoviePlanPhysicalContactTargets,
-} from "@automovie/interface";
+import type { CoupledTargetDependenciesMember } from "./CoupledTargetDependenciesMember";
+import { prepareAdjustableAncestry } from "./prepareAdjustableAncestry";
 
 /**
  * Check that one group forms a reciprocal dependency through receivers that
  * actually have adjustable ancestry.
  */
 export function physicalCoupledTargetDependencies(
-  members: readonly Member[],
+  members: readonly CoupledTargetDependenciesMember[],
 ): boolean {
   const forward: number[][] = members.map((): number[] => []);
   const reverse: number[][] = members.map((): number[] => []);
@@ -18,7 +14,7 @@ export function physicalCoupledTargetDependencies(
   for (const [index, member] of members.entries())
     for (const binding of member.plan.bindings) {
       const peer: number = members.findIndex(
-        (other: Member): boolean => other.body === binding.target.body,
+        (other: CoupledTargetDependenciesMember): boolean => other.body === binding.target.body,
       );
       if (
         binding.weight === 0 ||
@@ -44,34 +40,4 @@ export function physicalCoupledTargetDependencies(
       }
     return visited.length === members.length;
   }
-}
-
-type Member = {
-  readonly body: string;
-  readonly bones: readonly string[];
-  readonly profile: IAutoMoviePhysicalProfile;
-  readonly plan: Pick<IAutoMoviePlanPhysicalContactTargets.IInput, "bindings">;
-};
-
-/**
- * Determine whether a probe can change the receiver's displayed placement.
- */
-function prepareAdjustableAncestry(member: Member): (bone: string) => boolean {
-  const { joints }: IAutoMoviePhysicalProfile = member.profile;
-  const links = joints.map((joint: IAutoMoviePhysicalJoint) => ({
-    bone: joint.child,
-    parent: joints.findIndex((other): boolean => other.child === joint.parent),
-    adjustable:
-      member.bones.includes(joint.child) &&
-      joint.axes.some(
-        (axis: IAutoMoviePhysicalJointAxis): boolean =>
-          axis.maximum > axis.minimum,
-      ),
-  }));
-  return (bone: string): boolean => {
-    let at: number = links.findIndex((link): boolean => link.bone === bone);
-    for (; at >= 0; at = links[at]!.parent)
-      if (links[at]!.adjustable) return true;
-    return false;
-  };
 }

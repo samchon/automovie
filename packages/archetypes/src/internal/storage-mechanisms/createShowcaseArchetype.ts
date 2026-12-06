@@ -3,10 +3,11 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
+import type { AutoMovieArchetypeShowcase } from "../../furniture/AutoMovieArchetypeShowcase";
+import type { IShowcaseModelFigures } from "./IShowcaseModelFigures";
+import { SHOWCASE_CASE as CASE } from "./SHOWCASE_CASE";
 import { SHOWCASE_MODELS } from "./SHOWCASE_MODELS";
 import { SHOWCASE_UNITS } from "./SHOWCASE_UNITS";
-import { AutoMovieArchetypeShowcase } from "../../furniture/AutoMovieArchetypeShowcase";
 
 /** Build a closed display-case model from a Full Vision catalogue entry. */
 export function createShowcaseArchetype(
@@ -22,12 +23,10 @@ export function createShowcaseArchetype(
       SHOWCASE_UNITS,
       seed,
     );
-  const model: ICreateShowcaseModel =
-    draw.model<AutoMovieArchetypeShowcase.Model>(
-      "model",
-      params.model,
-      SHOWCASE_MODELS,
-    );
+  const model: AutoMovieArchetypeDrawSession.IModelEntry<
+    AutoMovieArchetypeShowcase.Model,
+    Readonly<IShowcaseModelFigures>
+  > = draw.model("model", params.model, SHOWCASE_MODELS);
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeShowcase.Affordance,
     AutoMovieArchetypeShowcase.Dimension
@@ -38,7 +37,7 @@ export function createShowcaseArchetype(
     name: `glass showcase ${model.name}`,
     draw,
   });
-  const length: number = model.figures.length!;
+  const length: number = model.figures.length;
   builder.box(
     "case",
     AutoMovieEngineVector3.create(length, CASE.height, CASE.depth),
@@ -68,26 +67,5 @@ export function createShowcaseArchetype(
     extent: null,
     length,
   });
-  return builder.build(model.figures.mass!);
-}
-
-/**
- * A Full Vision showcase's depth and height, metres, the same for both models:
- * the sheet's "20" deep x 38" high".
- */
-const CASE: Readonly<ICase> = {
-  depth: 20 * AutoMovieArchetypeUnits.INCH,
-  height: 38 * AutoMovieArchetypeUnits.INCH,
-};
-
-interface ICreateShowcaseModel {
-  name: AutoMovieArchetypeShowcase.Model | undefined;
-  figures: Readonly<
-    Partial<Record<AutoMovieArchetypeShowcase.Dimension, number>>
-  >;
-}
-
-interface ICase {
-  depth: number;
-  height: number;
+  return builder.build(model.figures.mass);
 }

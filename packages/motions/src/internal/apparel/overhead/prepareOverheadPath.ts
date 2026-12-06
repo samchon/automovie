@@ -1,9 +1,4 @@
-import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+import { AutoMovieEngineMotionSampling, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanoidRegion,
   IAutoMovieMotionHumanStrikingBody,
@@ -19,13 +14,24 @@ import {
 import { prepareStrikingRegion } from "../../striking-body/prepareStrikingRegion";
 import type { IOverheadPathProps } from "./IOverheadPathProps";
 import type { IOverheadHandGap } from "./IOverheadHandGap";
-import type { IOverheadSweep } from "./IOverheadSweep";
 import type { IOverheadPath } from "./IOverheadPath";
 import type { IOverheadPlacement } from "./IOverheadPlacement";
 import type { AdmitOverheadSpan } from "./AdmitOverheadSpan";
 import type { IOverheadStops } from "./IOverheadStops";
-import { clearsOverheadSweep } from "./clearsOverheadSweep";
-import { wornItemPoint } from "../../worn-prop/wornItemPoint";
+import { admittedFall } from "./prepare-overhead-path/admittedFall";
+import { clearsBetween } from "./prepare-overhead-path/clearsBetween";
+import { CLEAR } from "./prepare-overhead-path/CLEAR";
+import { FORWARD } from "./prepare-overhead-path/FORWARD";
+import type { ICourse } from "./prepare-overhead-path/ICourse";
+import type { IKey } from "./prepare-overhead-path/IKey";
+import { NORMAL } from "./prepare-overhead-path/NORMAL";
+import { prepareAligned } from "./prepare-overhead-path/prepareAligned";
+import { prepareBetween } from "./prepare-overhead-path/prepareBetween";
+import { prepareFallArc } from "./prepare-overhead-path/prepareFallArc";
+import { preparePivot } from "./prepare-overhead-path/preparePivot";
+import { REST } from "./prepare-overhead-path/REST";
+import { settledFall } from "./prepare-overhead-path/settledFall";
+import { STEP } from "./prepare-overhead-path/STEP";
 
 /**
  * Bind the loop to the partner's fixed receiving frames before adding the
@@ -247,9 +253,9 @@ export function prepareOverheadPath(props: IOverheadPathProps): IOverheadPlaceme
         const sweeps: IOverheadHandGap["sweeps"] = handGap.sweeps;
         const carrierFall: number | undefined =
           admit === undefined
-            ? sweeps !== undefined && clear(apex, neckKey, sweeps.assisted)
+            ? sweeps !== undefined && clearsBetween(apex, neckKey, sweeps.assisted)
               ? admittedFall(neckKey.frame, fall, atFall, (from, to) =>
-                  clear(
+                  clearsBetween(
                     { frame: from, pivot: neckKey.pivot },
                     { frame: to, pivot: neckKey.pivot },
                     sweeps.carried,
@@ -302,183 +308,4 @@ export function prepareOverheadPath(props: IOverheadPathProps): IOverheadPlaceme
       });
     return { keys, lengths, released };
   }
-}
-
-/**
- * The terminal angle at or below the material's fall that leaves both hands
- * the audit skin's distance from the partner. Probe upward from the preferred
- * angle, then refine the first crossing bracket.
- * Parameter limit: The angle permitted by the medal and chest, in degrees.
- * Parameter gap: The smaller of the hands' signed clearances at the angle, in
- * metres.
- * Returns: The admitted terminal angle, or undefined when no bracket clears.
- */
-function settledFall(
-  limit: number,
-  gap: (degrees: number) => number,
-): number | undefined {
-  function clear(degrees: number): boolean {
-    return gap(degrees) >= AutoMovieEngineFilmTolerance.SELF;
-  }
-  if (clear(limit)) return limit;
-  let off: number = Math.max(0, limit - STEP);
-  while (off > 0 && !clear(off)) off = Math.max(0, off - STEP);
-  if (!clear(off)) return undefined;
-  let on: number = Math.min(limit, off + STEP);
-  for (let i: number = 0; i < 40; ++i) {
-    const mid: number = (off + on) / 2;
-    if (clear(mid)) off = mid;
-    else on = mid;
-  }
-  return off;
-}
-
-/**
- * Arc length of the loop's front as it falls about the side-to-side axis
- * through the nape.
- * Parameter front: The front point in the loop's frame.
- * Parameter wear: The fixed nape point in the loop's frame.
- * Returns: Metres travelled by the front at a fall angle in degrees.
- */
-function prepareFallArc(
-  front: IAutoMovieVector3,
-  wear: IAutoMovieVector3,
-): (degrees: number) => number {
-  const radius: number = Math.hypot(front.y - wear.y, front.z - wear.z);
-  return (degrees: number): number => (radius * degrees * Math.PI) / 180;
-}
-
-interface ICourse {
-  keys: readonly IKey[];
-  lengths: readonly number[];
-  released: boolean;
-}
-
-/**
- * One key frame and the loop point it pivots on into the next.
- */
-interface IKey {
-  /**
-   * The loop's world frame.
-   */
-  frame: IAutoMovieRigidTransform;
-
-  /**
-   * The loop point, in its own frame, the segment from this key pivots on.
-   */
-  pivot: IAutoMovieVector3;
-}
-
-/**
- * Check a translation of the pivot combined with the shortest rotation.
- */
-function clear(a: IKey, b: IKey, sweep: IOverheadSweep): boolean {
-  const pivotOf: ReturnType<typeof preparePivot> = preparePivot(a.pivot);
-  const move: ReturnType<typeof prepareBetween> = prepareBetween(a, b);
-  const travel: number =
-    AutoMovieEngineVector3.distance(pivotOf(a.frame), pivotOf(b.frame)) +
-    sweep.radius(a.pivot) *
-      AutoMovieEngineQuaternion.angle(a.frame.rotation, b.frame.rotation);
-  return clearsOverheadSweep(
-    (ratio: number): number => sweep.gap(move(ratio)),
-    travel,
-    AutoMovieEngineFilmTolerance.SELF,
-  );
-}
-
-/**
- * Descend from the preferred fall to the first certified seating span.
- */
-function admittedFall(
-  from: IAutoMovieRigidTransform,
-  limit: number,
-  atFall: (degrees: number) => IAutoMovieRigidTransform,
-  admits: (
-    from: IAutoMovieRigidTransform,
-    to: IAutoMovieRigidTransform,
-  ) => boolean,
-): number | undefined {
-  for (let degrees: number = limit; ; degrees = Math.max(0, degrees - STEP)) {
-    if (admits(from, atFall(degrees))) return degrees;
-    if (degrees === 0) return undefined;
-  }
-}
-
-/**
- * The same uniform motion is used by the certificate and the path.
- */
-function prepareBetween(
-  a: IKey,
-  b: IKey,
-): (u: number) => IAutoMovieRigidTransform {
-  const pivotOf: ReturnType<typeof preparePivot> = preparePivot(a.pivot);
-  const aligned: ReturnType<typeof prepareAligned> = prepareAligned(a.pivot);
-  const from: IAutoMovieVector3 = pivotOf(a.frame);
-  const to: IAutoMovieVector3 = pivotOf(b.frame);
-  const turn: (u: number) => IAutoMovieQuaternion =
-    AutoMovieEngineQuaternion.prepareSlerp(
-      a.frame.rotation,
-      b.frame.rotation,
-    );
-  const slide: (u: number) => IAutoMovieVector3 =
-    AutoMovieEngineVector3.prepareLerp(from, to);
-  return (u: number): IAutoMovieRigidTransform => aligned(turn(u), slide(u));
-}
-
-/**
- * How far above the crown the loop's plane passes, metres (provisional: clear
- * of the hair).
- */
-const CLEAR: number = 0.06;
-
-/**
- * How far off the chest the loop's front rests beyond the holding hands'
- * clearance (`IOverheadPathProps.clearance`), metres: half a pendant's thickness.
- */
-const REST: number = 0.003;
-
-/**
- * How finely the front's fall is searched, degrees.
- */
-const STEP: number = 1;
-
-/**
- * The model's up, along which a loop's normal lies.
- */
-const NORMAL: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
-
-/**
- * The model's forward, from a loop's back toward its front.
- */
-const FORWARD: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
-
-/**
- * Put a loop's local pivot on the world anchor under the chosen rotation.
- */
-function prepareAligned(
-  local: IAutoMovieVector3,
-): (
-  rotation: IAutoMovieQuaternion,
-  world: IAutoMovieVector3,
-) => IAutoMovieRigidTransform {
-  return (
-    rotation: IAutoMovieQuaternion,
-    world: IAutoMovieVector3,
-  ): IAutoMovieRigidTransform => ({
-    position: AutoMovieEngineVector3.subtract(
-      world,
-      AutoMovieEngineQuaternion.rotateVector(rotation, local),
-    ),
-    rotation,
-  });
-}
-
-/**
- * A loop point's world place on a frame.
- */
-function preparePivot(
-  local: IAutoMovieVector3,
-): (frame: IAutoMovieRigidTransform) => IAutoMovieVector3 {
-  return (frame: IAutoMovieRigidTransform): IAutoMovieVector3 =>
-    wornItemPoint(frame, local);
 }

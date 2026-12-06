@@ -12,16 +12,17 @@ import type { IObstacleDrawObstacle } from "./IObstacleDrawObstacle";
 /**
  * Admit a saved obstacle's section and length choices and draw its free
  * measurements.
- * Parameter kind: The fixed profile.
- * Parameter name: The readable display name.
- * Parameter material: The obstacle's physical material.
- * Parameter params: The scene identifier, dimension overrides and optional
- * crosstie sizes.
- * Parameter seed: The seed for unresolved dimensions and choices.
- * Parameter acoustic: Its acoustic class, which a composite declares.
- * Returns: The dimensions and the builder awaiting the selected geometry.
- * For a model or dimension the given
- * profile cannot admit.
+ *
+ * @param kind The fixed profile.
+ * @param name The readable display name.
+ * @param material The obstacle's physical material.
+ * @param params The scene identifier, dimension overrides and optional
+ *   crosstie sizes.
+ * @param seed The seed for unresolved dimensions and choices.
+ * @param acoustic Its acoustic class, which a composite declares.
+ * @returns The dimensions and the builder awaiting the selected geometry.
+ * @throws {AutoMovieArchetypeRefusal} For a model or dimension the given
+ *   profile cannot admit.
  */
 export function beginObstacleDraw<Id extends string>(
   kind: AutoMovieArchetypeObstacle.Kind,

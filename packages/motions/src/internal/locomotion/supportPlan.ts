@@ -1,41 +1,21 @@
-import {
-  AutoMovieEngineKeyframeSearch,
-  AutoMovieEngineMotionSampling,
-} from "@automovie/engine";
-import type {
-  AutoMovieHumanSide,
-  AutoMovieMotionHumanChannel,
-  AutoMovieMotionHumanChannelClaim,
-  IAutoMovieMotionEvent,
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionPlan,
-  IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanContactWindow,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanSupport,
-  IAutoMoviePose,
-  IAutoMovieSkeletonPoseResolution,
-  IAutoMovieSwivelSeed,
-} from "@automovie/interface";
+import { AutoMovieEngineKeyframeSearch, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import type { AutoMovieHumanSide, AutoMovieMotionHumanChannel, AutoMovieMotionHumanChannelClaim, IAutoMovieMotionEvent, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanActionPlan, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanContactWindow, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanSupport, IAutoMoviePose, IAutoMovieSkeletonPoseResolution, IAutoMovieSwivelSeed } from "@automovie/interface";
 
 import { prepareSupportStationInterval } from "../stationing/prepareSupportStationInterval";
 import type { HumanArmSwingAngles } from "../arm-trajectory/swing/HumanArmSwingAngles";
 import { prepareHumanArmSwing } from "../arm-trajectory/swing/prepareHumanArmSwing";
 import { prepareHumanFloorRestHeight } from "../floor-support/prepareHumanFloorRestHeight";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
-import {
-  prepareSwingHumanArmTrajectory,
-} from "../arm-trajectory/swing/prepareSwingHumanArmTrajectory";
-import type { ISupportContactPlaced } from "../support-contacts/ISupportContactPlaced";
+import { prepareSwingHumanArmTrajectory } from "../arm-trajectory/swing/prepareSwingHumanArmTrajectory";
 import type { ISupportInterval } from "./ISupportInterval";
 import type { ISupportPlanKey } from "../support-contacts/ISupportPlanKey";
-import { type ISupportTrajectoryBearings } from "./ISupportTrajectoryBearings";
-import { type ISupportTrajectoryLeg } from "./ISupportTrajectoryLeg";
-import { type ISupportTrajectoryTrajectory } from "../support-contacts/ISupportTrajectoryTrajectory";
+import type { ISupportTrajectoryBearings } from "./ISupportTrajectoryBearings";
+import type { ISupportTrajectoryLeg } from "./ISupportTrajectoryLeg";
+import type { ISupportTrajectoryTrajectory } from "../support-contacts/ISupportTrajectoryTrajectory";
 import type { PrepareSupportHeldFramesSocket } from "./PrepareSupportHeldFramesSocket";
 import type { SupportHelperFollow } from "./SupportHelperFollow";
 import type { SupportHelperRead } from "./SupportHelperRead";
-import { type SupportTrajectoryWrite } from "./SupportTrajectoryWrite";
+import type { SupportTrajectoryWrite } from "./SupportTrajectoryWrite";
 import { prepareSupportHeldSocket } from "../support-contacts/prepareSupportHeldSocket";
 import { prepareSupportHelperGrip } from "./prepareSupportHelperGrip";
 import { prepareSupportInterval } from "../support-contacts/prepareSupportInterval";
@@ -45,6 +25,10 @@ import { supportBalance } from "./supportBalance";
 import { supportTrajectoryBearings } from "../support-contacts/supportTrajectoryBearings";
 import { supportTrajectoryCarried } from "./supportTrajectoryCarried";
 import { supportWindows } from "../support-contacts/supportWindows";
+import { supportPlanLays as lays } from "./supportPlanLays";
+import type { ISupportPlanSpan as ISpan } from "./ISupportPlanSpan";
+import type { SupportPlanInterval as Interval } from "./SupportPlanInterval";
+import type { SupportPlanTransfer as Transfer } from "./SupportPlanTransfer";
 
 /**
  * Build the plan from solved keys.
@@ -348,39 +332,3 @@ export function supportPlan(
   };
   return supportBalance(context, unbalanced);
 }
-
-/**
- * Whether a hand lies on something at either of an interval's keys.
- */
-function lays(
-  { a, b }: ISpan,
-  hand: IAutoMovieMotionHumanSupport.Part,
-): boolean {
-  return [a, b].some((key: ISupportPlanKey): boolean =>
-    key.contacts.some(
-      (contact: ISupportContactPlaced): boolean => contact.part === hand,
-    ),
-  );
-}
-
-/**
- * A support interval's two keys.
- */
-interface ISpan {
-  a: ISupportPlanKey;
-  b: ISupportPlanKey;
-}
-
-/**
- * A support interval at a second.
- */
-type Interval = (
-  t: number,
-  follow: SupportHelperRead | undefined,
-  projection?: IAutoMovieMotionHumanPosture.Projection,
-) => IAutoMovieMotionHumanPosture;
-
-type Transfer = (
-  channels: readonly AutoMovieMotionHumanChannel[] | undefined,
-  follow: SupportHelperRead | undefined,
-) => IAutoMovieMotionHumanActionPlan.Read;

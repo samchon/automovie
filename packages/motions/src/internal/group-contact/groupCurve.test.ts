@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanPreparedCurve } from "@automovie/interface";
 
-import { assert, describe, it } from "../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 
 import { boundHumanGroupCurve } from "./boundHumanGroupCurve";
 import { prepareHumanGroupCurveCells } from "./prepareHumanGroupCurveCells";
@@ -17,7 +17,7 @@ describe("group curve cells", () => {
     ],
   };
 
-  it("owns interior keys on the opening cell and holds outside the sampled window", () => {
+  test("owns interior keys on the opening cell and holds outside the sampled window", () => {
     const prepared = prepareHumanGroupCurveCells(curve);
     assert.deepEqual(prepared.keys, [1, 3, 4]);
     assert.deepEqual(prepared.cell(3), {
@@ -40,14 +40,14 @@ describe("group curve cells", () => {
     assert.deepEqual(prepared.cell(4).axes, [[], [], []]);
   });
 
-  it("bounds the sum of absolute component rates within one cell", () => {
+  test("bounds the sum of absolute component rates within one cell", () => {
     const prepared = prepareHumanGroupCurveRate(curve);
     // On [1, 2], dx/dt rises from 2 to 4 and |dy/dt| stays at 2.
     assertUpperBound(prepared.rate({ start: 1, end: 2 }), 6);
     assert.equal(prepared.rate({ start: 4, end: 5 }), 0);
   });
 
-  it("cancels shared higher powers before bounding relative motion", () => {
+  test("cancels shared higher powers before bounding relative motion", () => {
     const left = { origin: 0, axes: [[0, 6, 2], [0, 0], []] };
     const right = { origin: 0, axes: [[8, 5, 2], [-2, -3], []] };
 

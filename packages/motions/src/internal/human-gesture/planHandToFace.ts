@@ -4,15 +4,18 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
-  IAutoMovieMotionHumanPreparedCuts,
 } from "@automovie/interface";
+
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanEntry } from "../../authoring/AutoMovieMotionHumanEntry";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import type { AutoMovieMotionHumanFace } from "../../everyday/AutoMovieMotionHumanFace";
+import type { ITiming } from "./hand-to-face-plan/ITiming";
+import { TIMING } from "./hand-to-face-plan/TIMING";
+import { EARS } from "./hand-to-face-plan/EARS";
+import { RELEASE_CUTS } from "./hand-to-face-plan/RELEASE_CUTS";
 
 /**
  * Touch, cover or wipe the face, drink from a held vessel or raise a phone.
@@ -94,43 +97,3 @@ export function planHandToFace(
     ],
   });
 }
-
-/** Approach, contact and return lengths in seconds. */
-interface ITiming {
-  approach: number;
-  hold: number;
-  back: number;
-}
-
-const TIMING: Readonly<
-  Record<AutoMovieMotionHumanFace.IHandToFace["contact"]["type"], ITiming>
-> = {
-  touch: { approach: 0.625, hold: 1, back: 0.5 },
-  cover: { approach: 0.625, hold: 1.2, back: 0.5 },
-  wipe: { approach: 0.625, hold: 0.6, back: 0.5 },
-  drink: { approach: 1.15, hold: 1.71, back: 1.77 },
-  phone: { approach: 1, hold: 3, back: 1 },
-};
-
-const EARS: Readonly<Record<AutoMovieHumanSide, AutoMovieHumanoidRegion>> = {
-  left: "earLeft",
-  right: "earRight",
-};
-
-const RELEASE_CUTS: IAutoMovieMotionHumanPreparedCuts =
-  AutoMovieMotionHumanCut.table({
-    rows: [
-      { target: "stand", window: { start: "release", end: 1 }, blend: "smooth" },
-      { target: "walk", window: { start: "release", end: 1 }, blend: "smooth" },
-      {
-        target: "gesture",
-        window: { start: "release", end: 1 },
-        blend: "smooth",
-      },
-      {
-        target: "putDown",
-        window: { start: "release", end: 1 },
-        blend: "smooth",
-      },
-    ],
-  });

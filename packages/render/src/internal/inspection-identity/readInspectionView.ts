@@ -1,14 +1,8 @@
-import type {
-  IAutoMovieInspectionFocus,
-  IAutoMovieInspectionView,
-  IAutoMovieResult,
-  IAutoMovieResultFailure,
-  IAutoMovieResultSuccess,
-  IAutoMovieVector3,
-} from "@automovie/interface";
-
+import type { IAutoMovieInspectionFocus, IAutoMovieInspectionView, IAutoMovieResult, IAutoMovieResultFailure, IAutoMovieResultSuccess, IAutoMovieVector3 } from "@automovie/interface";
 import { readInspectionNumber } from "./readInspectionNumber";
 import { readInspectionVector } from "./readInspectionVector";
+import { switchKey } from "./switchKey";
+import { INSPECTION_VIEW_FORMS } from "./INSPECTION_VIEW_FORMS";
 
 /**
  * Read one inspection view from its text, the form a page address, a command
@@ -46,7 +40,7 @@ export function readInspectionView(
   function refuse(problem: string): IAutoMovieResultFailure {
     return {
       success: false,
-      reason: `Inspection view "${text}" ${problem}; a view is ${FORMS}`,
+      reason: `Inspection view "${text}" ${problem}; a view is ${INSPECTION_VIEW_FORMS}`,
     };
   }
   function accept(
@@ -147,16 +141,3 @@ export function readInspectionView(
   }
   return accept({ type: "named", name: head!, orthographic, follow, focus });
 }
-
-/**
- * A switch's key: the text before its first `=`, or the whole switch.
- */
-function switchKey(written: string): string {
-  return written.split("=")[0]!;
-}
-
-/**
- * The accepted forms, quoted in every refusal.
- */
-const FORMS: string =
-  "film; x,y,z:tx,ty,tz in metres, followed by any of @ortho=<metres per pixel> or @up=x,y,z; or a name such as front, followed by any of @ortho, @follow, @focus=<pattern> or @flagged";

@@ -9,10 +9,10 @@ import { type AutoMovieArchetypeEquine } from "../../animals/AutoMovieArchetypeE
  * `angle` radians of that ellipse from the `+X` side toward the front. The
  * front end is a half-ellipsoid, so its level section keeps the barrel's
  * depth-to-width ratio forward of the half-width at that height.
- * Parameter rig: The horse's rest rig.
- * Parameter angle: Parametric radians from the `+X` side, `pi / 2` the
+ * @param rig The horse's rest rig.
+ * @param angle Parametric radians from the `+X` side, `pi / 2` the
  * chest's front, `pi` the `-X` side.
- * Returns: The point.
+ * @returns The point.
  */
 export function chestEquineHarness(
   rig: AutoMovieArchetypeEquine.IRig,

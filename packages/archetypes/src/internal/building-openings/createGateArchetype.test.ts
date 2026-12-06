@@ -1,7 +1,7 @@
-import { archetypeExtent } from "../../../../../test/src/support/archetypes/archetypeExtent";
-import { archetypeModelSweep } from "../../../../../test/src/support/archetypes/archetypeModelSweep";
-import { nclose } from "../../../../../test/src/support/numeric/nclose";
-import { assert, test } from "../../../../../test/src/support/unit";
+import { archetypeExtent } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeExtent";
+import { archetypeModelSweep } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeModelSweep";
+import { nclose } from "../../../../../tooling/test-runner/src/support/numeric/nclose";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { createGateArchetype } from "./createGateArchetype";
 
 // A millimetre, the tolerance of #3368 for a placed contact.
@@ -13,7 +13,7 @@ test("draws every Boon Edam lane width", (): void => {
       {
         name: "turnstile passage",
         measure: (seed: number): readonly number[] => [
-          createGateArchetype({ kind: "turnstile" }, seed).affordance("passage").width!,
+          createGateArchetype({ kind: "turnstile" }, seed).affordance("passage").width ?? NaN,
         ],
         models: [[0.457], [0.508], [0.559]],
         source: "Boon Edam Trilock 60",
@@ -36,7 +36,7 @@ test("stands a Trilock's 965 mm cabinet beside its centred lane with its 416 mm 
   for (const seed of [0, 11]) {
     const turnstile = createGateArchetype({ kind: "turnstile" }, seed);
     const face: number = archetypeExtent(turnstile, "x", ["cabinet-right"]).high;
-    near(-face, turnstile.affordance("passage").width! / 2);
+    near(-face, (turnstile.affordance("passage").width ?? NaN) / 2);
     near(archetypeExtent(turnstile, "y").high, 0.965);
     const arm = archetypeExtent(turnstile, "y", ["arm"]);
     near((arm.low + arm.high) / 2, 0.838);
@@ -60,9 +60,9 @@ test("gives each gate a cabinet-high passage and a top over its -X cabinet", ():
     for (const [kind, cabinet] of [
       ["turnstile", 0.965],
       ["speedGate", 1.035],
-    ] as const) {
+    ] satisfies ["turnstile" | "speedGate", number][]) {
       const gate = createGateArchetype({ kind }, seed);
-      near(gate.affordance("passage").height!, cabinet);
+      near(gate.affordance("passage").height ?? NaN, cabinet);
       const top = archetypeExtent(gate, "x", ["cabinet-right"]);
       near(gate.affordance("top").frame.translation.x, (top.low + top.high) / 2);
     }

@@ -11,7 +11,7 @@ import type {
   IStaggerRecoveryState,
 } from "../stagger-recover/IStaggerRecoveryState";
 import type { IStaggerStepResult } from "./IStaggerStepResult";
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieEngineMath, AutoMovieEngineVector3 } from "@automovie/engine";
 import { humanTimingSeconds } from "../humanTimingSeconds";
 import {
   prepareHumanFootPoint,
@@ -266,14 +266,15 @@ export function prepareStaggerStep(
         const toward: (ratio: number) => IAutoMovieVector3 =
           AutoMovieEngineVector3.prepareLerp(beside, sides[0]!);
         if (!landing(beside)) return { done: null, crossing, state };
-        let lo: number = 0;
-        let hi: number = 1;
-        while (hi - lo > STAGGER_ADAPTED_TOLERANCE) {
-          const mid: number = (lo + hi) / 2;
-          if (landing(toward(mid))) lo = mid;
-          else hi = mid;
-        }
-        chosen = toward(lo);
+        chosen = toward(
+          AutoMovieEngineMath.bracketedBisection(
+            (ratio: number): boolean => landing(toward(ratio)),
+            0,
+            1,
+            STAGGER_ADAPTED_TOLERANCE,
+            "lower",
+          ),
+        );
       }
     }
     const to: IAutoMovieMotionHumanFoot.IPlacement = stepTo(chosen).to;

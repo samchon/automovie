@@ -55,7 +55,7 @@ import {
 } from "../striking-held/prepareStrikingHeldGoal";
 import { readStrikingHeldGrips } from "../striking-held/readStrikingHeldGrips";
 import {
-  prepareFrame as humanHandPrepareFrame,
+  prepareFrame,
 } from "../hand-placement/human-hand/prepareFrame";
 import type { IBladeAnchor } from "./plan-striking-blade/IBladeAnchor";
 
@@ -140,7 +140,7 @@ export function planStrikingBlade(
   )(context.entry.pose);
   const held: IAutoMovieMotionHumanStrikingHeld.IHandFrame = {
     point: AutoMovieEngineVector3.subtract(
-      humanHandPrepareFrame(body, tool.side, "grip")(bones).point,
+      prepareFrame(body, tool.side, "grip")(bones).point,
       context.entry.posture.root,
     ),
     rotation: bones[handBone]!.worldRotation,

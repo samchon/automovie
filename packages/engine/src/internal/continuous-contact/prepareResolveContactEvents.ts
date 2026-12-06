@@ -3,7 +3,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieEngineText } from "../../text/AutoMovieEngineText";
+import { compareCodeUnits } from "../text-order/compareCodeUnits";
+import type { ContactImpactBodyFrames } from "./ContactImpactBodyFrames";
 import type { IContactFound } from "./IContactFound";
 import type { IContactImpactScan } from "./IContactImpactScan";
 import type { IContactImpactScanState } from "./IContactImpactScanState";
@@ -74,7 +75,7 @@ export function prepareResolveContactEvents(
         b: IAutoMovieResolveContactEvents.IWeapon,
       ): number =>
         (a.start ?? -Infinity) - (b.start ?? -Infinity) ||
-        AutoMovieEngineText.compareCodeUnits(a.id, b.id),
+        compareCodeUnits(a.id, b.id),
     )
     .map(
       (
@@ -150,6 +151,7 @@ export function prepareResolveContactEvents(
       // scan finds a contact ends the search for all, and no weapon is read
       // past the earliest contact. A weapon that becomes live after the
       // earliest contact found so far cannot be earlier, and is not read.
+      const from: number = Math.max(start, after);
       const scans: IContactImpactScan[] = [];
       const scanned: IContactStriking[] = [];
       const states: IContactImpactScanState[] = [];
@@ -159,7 +161,7 @@ export function prepareResolveContactEvents(
         const scan: IContactImpactScan = striking.scan(
           bodies,
           events,
-          Math.max(start, after),
+          from,
           best?.time ?? end,
         );
         const opened: IContactImpactScanStep = scan.start();
@@ -172,6 +174,19 @@ export function prepareResolveContactEvents(
         let step: number = Infinity;
         for (const state of states) step = Math.min(step, state.next);
         if (step === Infinity) break;
+
+        // Each body is composed once at this grid second, by the first scan
+        // that reads it there, and that frame serves every scan reading the
+        // same second (#4774); the frames are dropped with the step.
+        const second: number = from + step * input.step;
+        const frames: (IAutoMovieResolveContactEvents.IBodyFrame | undefined)[] = [];
+        const posed: ContactImpactBodyFrames = (
+          place: number,
+          t: number,
+        ): IAutoMovieResolveContactEvents.IBodyFrame | undefined =>
+          t === second
+            ? (frames[place] ??= bodies[place]!.at?.(t, events))
+            : undefined;
         for (let i: number = 0; i < scans.length; ++i) {
           const striking: IContactStriking = scanned[i]!;
           if (best !== undefined && striking.start > best.time) break;
@@ -179,6 +194,7 @@ export function prepareResolveContactEvents(
           const read: IContactImpactScanStep = scans[i]!.advance(
             states[i]!,
             best?.time,
+            posed,
           );
           states[i] = read.state;
           best = earlierContactFound(best, striking, read.hit);

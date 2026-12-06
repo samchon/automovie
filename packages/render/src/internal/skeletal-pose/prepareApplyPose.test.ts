@@ -1,5 +1,3 @@
-import assert from "node:assert/strict";
-import { test } from "node:test";
 import { Bone, Group, Vector3, type Object3D } from "three";
 
 import type {
@@ -9,6 +7,7 @@ import type {
   IAutoMovieTransform,
 } from "@automovie/interface";
 
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { prepareApplyPose } from "./prepareApplyPose";
 
 test("writes the local bone rotation and restores staged placement at a null root", () => {
@@ -36,8 +35,14 @@ test("reports each unmapped authored bone independently of earlier returned arra
 });
 
 function assertVector(vector: Vector3, expected: readonly [number, number, number]): void {
-  for (const [index, coordinate] of vector.toArray().entries())
-    assert.ok(Math.abs(coordinate - expected[index]!) <= 16 * Number.EPSILON);
+  const [x, y, z] = expected;
+  const pairs: [actual: number, expected: number][] = [
+    [vector.x, x],
+    [vector.y, y],
+    [vector.z, z],
+  ];
+  for (const [coordinate, value] of pairs)
+    assert.ok(Math.abs(coordinate - value) <= 16 * Number.EPSILON);
 }
 
 function poseFixture() {

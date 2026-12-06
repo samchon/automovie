@@ -5,7 +5,7 @@ import type {
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
 
 import { prepareSampledBones } from "./prepareSampledBones";
 
@@ -59,7 +59,7 @@ describe("prepareSampledBones", () => {
     assert.equal(prepared.length, 1);
   });
 
-  test("binds one reader per distinct demanded extra set, shared across steps", () => {
+  test("binds the profile with every event site once, read on the steps that add one", () => {
     const { displayed, prepared } = performer(50);
     const demands: Map<number, ReadonlySet<AutoMovieHumanoidBone>> = new Map([
       [1, new Set<AutoMovieHumanoidBone>(["rightHand", "hips", "leftHand"])],
@@ -68,17 +68,14 @@ describe("prepareSampledBones", () => {
       [4, new Set<AutoMovieHumanoidBone>(["head"])],
     ]);
     const at = prepareSampledBones(displayed, profile(["hips"]), demands, 0, 1);
-    // The ordinary reader, one for leftHand+rightHand, one for head.
-    assert.deepEqual(prepared, [
-      ["hips"],
-      ["hips", "leftHand", "rightHand"],
-      ["hips", "head"],
-    ]);
-    assert.deepEqual(read(at(1)).bones, ["hips", "leftHand", "rightHand"]);
-    assert.equal(read(at(2)).bones, read(at(1)).bones);
+    const union: readonly string[] = ["hips", "head", "leftHand", "rightHand"];
+    assert.deepEqual(prepared, [["hips"], union]);
+    for (const step of [1, 2, 4]) assert.deepEqual(read(at(step)).bones, union);
+    // A step whose sites the profile already binds reads the profile alone.
     assert.deepEqual(read(at(3)).bones, ["hips"]);
-    assert.deepEqual(read(at(4)).bones, ["hips", "head"]);
     assert.deepEqual(read(at(9)).bones, ["hips"]);
+    // Sampling binds nothing further.
+    assert.equal(prepared.length, 2);
   });
 
   test("reads every bone when the profile or a demand covers the skeleton", () => {

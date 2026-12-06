@@ -3,9 +3,10 @@ import { prepareHumanArmPlayedWritten } from "../../../arm-contact-playback/prep
 
 /**
  * A posture with the planned arms written as joints at a second.
- * Parameter sides: The moving hands.
- * Parameter arms: Each arm's trajectory, in the hands' order.
- * Returns: For the posture before the arms and the second, the posture.
+ *
+ * @param sides The moving hands.
+ * @param arms Each arm's trajectory, in the hands' order.
+ * @returns For the posture before the arms and the second, the posture.
  */
 export function prepareWritten(
   sides: readonly AutoMovieHumanSide[],

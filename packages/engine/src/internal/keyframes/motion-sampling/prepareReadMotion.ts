@@ -1,12 +1,14 @@
-import { IAutoMovieKeyframe, IAutoMovieMotion } from "@automovie/interface";
-import { AutoMovieEngineKeyframeSearch } from "../../../math/AutoMovieEngineKeyframeSearch";
-import { prepareCubicBezierEasing } from "./prepareCubicBezierEasing";
-import { prepareEase } from "./prepareEase";
+import type { IAutoMovieKeyframe, IAutoMovieMotion } from "@automovie/interface";
+import { prepareSegment } from "../keyframeSearch/prepareSegment";
+import { prepareEasedSegment } from "./prepareEasedSegment";
+import type { ISegmentCursor } from "./ISegmentCursor";
 import { prepareNativePlaybackTime } from "./prepareNativePlaybackTime";
 
 /**
  * Prepare the clamped or wrapped key or eased segment for the requested
- * projection.
+ * projection. An interior read starts its segment search at an optional
+ * caller-owned cursor and writes the segment it lands in back to it; endpoint
+ * reads leave the cursor as it was.
  */
 export function prepareReadMotion<T>(
   motion: IAutoMovieMotion,
@@ -16,7 +18,7 @@ export function prepareReadMotion<T>(
     hi: IAutoMovieKeyframe,
     index: number,
   ) => (u: number) => T,
-): (t: number) => T {
+): (t: number, cursor?: ISegmentCursor) => T {
   const frames: readonly IAutoMovieKeyframe[] = motion.keyframes.map(
     (key: IAutoMovieKeyframe): IAutoMovieKeyframe => ({ ...key }),
   );
@@ -29,7 +31,7 @@ export function prepareReadMotion<T>(
   const segments: ((t: number) => T)[] = [];
   for (let k: number = 0; k + 1 < frames.length; ++k)
     segments.push(
-      prepareSegment(
+      prepareEasedSegment(
         frames[k]!,
         frames[k + 1]!,
         interior(frames[k]!, frames[k + 1]!, k),
@@ -38,33 +40,17 @@ export function prepareReadMotion<T>(
   // Precondition: the clip has strictly increasing keyframe times (the contract
   // validateMotion enforces), so the binary search lands on a segment with a
   // positive span.
-  const segmentOf: (t: number) => number =
-    AutoMovieEngineKeyframeSearch.prepareSegment(
-      frames.length,
-      (index: number): number => frames[index]!.time,
-      "next",
-    );
-  return (t: number): T => {
+  const segmentOf: (t: number, hint?: number) => number = prepareSegment(
+    frames.length,
+    (index: number): number => frames[index]!.time,
+    "next",
+  );
+  return (t: number, cursor?: ISegmentCursor): T => {
     const local: number = clipTime(t);
     if (local <= first.time) return endpoint(first, 0);
     if (local >= last.time) return endpoint(last, frames.length - 1);
-    return segments[segmentOf(local)]!(local);
+    const index: number = segmentOf(local, cursor?.segment);
+    if (cursor !== undefined) cursor.segment = index;
+    return segments[index]!(local);
   };
-}
-
-/**
- * One eased segment between two keys, by the clip's second.
- */
-function prepareSegment<T>(
-  lo: IAutoMovieKeyframe,
-  hi: IAutoMovieKeyframe,
-  interior: (u: number) => T,
-): (t: number) => T {
-  const start: number = lo.time;
-  const span: number = hi.time - lo.time;
-  const ease: (ratio: number) => number =
-    lo.easing === "cubicBezier" && lo.bezier !== null
-      ? prepareCubicBezierEasing(lo.bezier)
-      : prepareEase(lo.easing);
-  return (t: number): T => interior(ease((t - start) / span));
 }

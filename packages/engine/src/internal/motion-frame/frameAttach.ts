@@ -5,7 +5,8 @@ import { AutoMovieEngineRigidTransform } from "../../math/AutoMovieEngineRigidTr
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefusal";
 
-import { AutoMovieEngineMotionFrame } from "../../motion/AutoMovieEngineMotionFrame";
+import type { AutoMovieEngineMotionFrame } from "../../motion/AutoMovieEngineMotionFrame";
+import { MOTION_TRAJECTORY_INTEGRATION_STEP } from "../motion-trajectory/integration/MOTION_TRAJECTORY_INTEGRATION_STEP";
 import { prepareCompose } from "./prepareCompose";
 import { prepareDifference } from "./prepareDifference";
 import { meanAttachedPair } from "./meanAttachedPair";
@@ -52,7 +53,7 @@ export function frameAttach(
     maxSweeps: 32,
     orthogonalityTolerance: 64 * Number.EPSILON,
   };
-  const difference = prepareDifference(AutoMovieEngineMotionFrame.STEP);
+  const difference = prepareDifference(MOTION_TRAJECTORY_INTEGRATION_STEP);
   const transform: AutoMovieEngineMotionFrame.IAttached["transform"] =
     readers.length === 2 ? readPair : readMany;
   function readPair(t: number): IAutoMovieRigidTransform {
@@ -116,7 +117,7 @@ export function frameAttach(
       offsets,
       transform,
       sample: (t) =>
-        difference(transform(t - AutoMovieEngineMotionFrame.STEP), transform(t), transform(t + AutoMovieEngineMotionFrame.STEP)),
+        difference(transform(t - MOTION_TRAJECTORY_INTEGRATION_STEP), transform(t), transform(t + MOTION_TRAJECTORY_INTEGRATION_STEP)),
     },
   };
 }

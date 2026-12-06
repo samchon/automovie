@@ -11,9 +11,14 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import type { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
 import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
-import type { IQuadrupedBarrelBar } from "./IQuadrupedBarrelBar";
-import { posedQuadrupedBarrel as quadrupedBarrelPosed } from "./posedQuadrupedBarrel";
 import type { AutoMovieArchetypeEquineCare } from "../../animals/AutoMovieArchetypeEquineCare";
+import { UP } from "../world-axes/UP";
+import { ZERO } from "../world-axes/ZERO";
+import type { IEquineCareBinding } from "./IEquineCareBinding";
+import type { IQuadrupedBar } from "./IQuadrupedBar";
+import type { IQuadrupedBarrelBar } from "./IQuadrupedBarrelBar";
+import { posedQuadrupedBarrel } from "./posedQuadrupedBarrel";
+import { readQuadrupedBar } from "./readQuadrupedBar";
 
 /** Read an equid's care points. */
 export function ofEquineCareArchetype(
@@ -27,8 +32,28 @@ export function ofEquineCareArchetype(
       ],
     ),
   );
-  const bound: Map<string, string> = new Map();
+  function placed(id: string): IAutoMovieModelPart {
+    const part: IAutoMovieModelPart | undefined = parts.get(id);
+    if (part === undefined)
+      throw new RangeError(`An equid's care points need its placed ${id}`);
+    return part;
+  }
+  const bindings: Map<string, IEquineCareBinding> = new Map();
   const affordances: IAutoMovieAffordance[] = [];
+  function bind(record: IAutoMovieAffordance, id: string): void {
+    const part: IAutoMovieModelPart = placed(id);
+    const was: IAutoMovieTransform | null = part.transform;
+    if (was === null)
+      throw new RangeError(`An equid's care points need its placed ${id}`);
+    affordances.push(record);
+    bindings.set(record.id, {
+      part: id,
+      index: animal.parts.indexOf(part),
+      record,
+      origin: { ...was.translation },
+      inverse: AutoMovieEngineQuaternion.inverse(was.rotation),
+    });
+  }
   function add(
     id: string,
     part: string,
@@ -37,20 +62,22 @@ export function ofEquineCareArchetype(
     along: IAutoMovieVector3,
     held: number | null,
   ): void {
-    bound.set(id, part);
-    affordances.push({
-      id,
-      kind: held === null ? "surface" : "handle",
-      frame: AutoMovieArchetypeFrame.facing(point, normal, along),
-      extent: null,
-      ...(held === null
-        ? {}
-        : { grip: "power", aperture: 2 * held, symmetry: "round" }),
-    });
+    bind(
+      {
+        id,
+        kind: held === null ? "surface" : "handle",
+        frame: AutoMovieArchetypeFrame.facing(point, normal, along),
+        extent: null,
+        ...(held === null
+          ? {}
+          : { grip: "power", aperture: 2 * held, symmetry: "round" }),
+      },
+      part,
+    );
   }
 
   // The barrel's flanks at the middle of the trunk, stroked backward.
-  const trunk: IQuadrupedBarrelBar = quadrupedBarrelPosed(animal, "trunk");
+  const trunk: IQuadrupedBarrelBar = posedQuadrupedBarrel(animal, "trunk");
   const middle: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
     trunk.from,
     trunk.to,
@@ -76,12 +103,12 @@ export function ofEquineCareArchetype(
     );
 
   // The poll's crown, dorsal to the head capsule's axis.
-  const head: IBar = bar(parts.get("head")!);
+  const head: IQuadrupedBar = readQuadrupedBar(placed("head"));
   const along: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
     AutoMovieEngineVector3.subtract(head.to, head.from),
   );
   const up: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-    AutoMovieEngineVector3.addScaled({ x: 0, y: 1, z: 0 }, along, -along.y),
+    AutoMovieEngineVector3.addScaled(UP, along, -along.y),
   );
   add(
     "poll",
@@ -93,32 +120,36 @@ export function ofEquineCareArchetype(
   );
 
   // The headgear socket is the head's own frame at the poll, +Y along the head and +X to the left: a fitted halter's `seat` (`createHalter`) is laid on it.
-  bound.set("headgear", "head");
-  affordances.push({
-    id: "headgear",
-    kind: "socket",
-    frame: AutoMovieArchetypeFrame.facing(head.from, along, {
-      x: 1,
-      y: 0,
-      z: 0,
-    }),
-    extent: null,
-  });
+  bind(
+    {
+      id: "headgear",
+      kind: "socket",
+      frame: AutoMovieArchetypeFrame.facing(head.from, along, {
+        x: 1,
+        y: 0,
+        z: 0,
+      }),
+      extent: null,
+    },
+    "head",
+  );
 
   // The saddle socket is the model's own frame carried by the trunk: a saddle prop made in that frame (`EquineSaddleProp`) is laid on it.
-  bound.set("saddle", "trunk");
-  affordances.push({
-    id: "saddle",
-    kind: "socket",
-    frame: AutoMovieArchetypeFrame.upright({ x: 0, y: 0, z: 0 }),
-    extent: null,
-  });
+  bind(
+    {
+      id: "saddle",
+      kind: "socket",
+      frame: AutoMovieArchetypeFrame.upright(ZERO),
+      extent: null,
+    },
+    "trunk",
+  );
 
   // Each hoof held round the middle of its pastern bar, a handle whose frame lies on the bar's axis with its outer side as the normal, as a handler beside the limb takes it.
   for (const limb of AutoMovieArchetypeQuadrupedBody.LIMBS) {
     const id: AutoMovieArchetypeQuadrupedBody.Bone =
       AutoMovieArchetypeQuadrupedBody.BONES[limb][3];
-    const pastern: IBar = bar(parts.get(id)!);
+    const pastern: IQuadrupedBar = readQuadrupedBar(placed(id));
     const axis: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
       AutoMovieEngineVector3.subtract(pastern.to, pastern.from),
     );
@@ -139,46 +170,35 @@ export function ofEquineCareArchetype(
       pastern.radius,
     );
   }
-  const bindings: Map<string, IBinding> = new Map(
-    affordances.map((record): [string, IBinding] => {
-      const part: string = bound.get(record.id)!;
-      const was: IAutoMovieTransform = parts.get(part)!.transform!;
-      return [
-        record.id,
-        {
-          part,
-          index: animal.parts.findIndex((candidate) => candidate.id === part),
-          record,
-          origin: { ...was.translation },
-          inverse: AutoMovieEngineQuaternion.inverse(was.rotation),
-        },
-      ];
-    }),
-  );
   return {
     affordances,
     frame: (
       sample: AutoMovieArchetypeRide.IPose<string, string>,
       id: string,
     ): IAutoMovieTransform => {
-      const binding: IBinding | undefined = bindings.get(id);
+      const binding: IEquineCareBinding | undefined = bindings.get(id);
       if (binding === undefined)
         throw new AutoMovieArchetypeRefusal({
           kind: "parameter",
           archetype: "equid",
           axis: "point",
           value: id,
-          feasible: { kind: "alternatives", values: [...bound.keys()] },
+          feasible: { kind: "alternatives", values: [...bindings.keys()] },
           reason: `no care point ${id}`,
           fix: "name one of the equid's care points",
         });
       const posed: readonly IAutoMovieModelPart[] = sample.archetype.parts;
       const indexed: IAutoMovieModelPart | undefined = posed[binding.index];
-      const now: IAutoMovieTransform = (
+      const now: IAutoMovieTransform | null | undefined = (
         indexed?.id === binding.part
           ? indexed
-          : posed.find((candidate) => candidate.id === binding.part)!
-      ).transform!;
+          : posed.find(
+              (candidate: IAutoMovieModelPart): boolean =>
+                candidate.id === binding.part,
+            )
+      )?.transform;
+      if (now === null || now === undefined)
+        throw new RangeError(`The posed equid lost its placed ${binding.part}`);
       const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
         now.rotation,
         binding.inverse,
@@ -197,54 +217,5 @@ export function ofEquineCareArchetype(
         ),
       );
     },
-  };
-}
-
-interface IBinding {
-  part: string;
-  index: number;
-  record: IAutoMovieAffordance;
-  origin: IAutoMovieVector3;
-  inverse: IAutoMovieQuaternion;
-}
-
-/**
-   * A bar part's axis and radius, model space.
-   */
-interface IBar {
-  /**
-   * Its start.
-   */
-  from: IAutoMovieVector3;
-
-  /**
-   * Its end.
-   */
-  to: IAutoMovieVector3;
-
-  /**
-   * Its radius, metres.
-   */
-  radius: number;
-}
-
-/**
-   * Read a bar part's axis.
-   */
-function bar(part: IAutoMovieModelPart): IBar {
-  const geometry: IAutoMovieModelPart["geometry"] = part.geometry;
-  if (
-    geometry.type !== "primitive" ||
-    (geometry.shape.type !== "capsule" && geometry.shape.type !== "cylinder")
-  )
-    throw new RangeError(`The ${part.id} is not a bar`);
-  const half: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    part.transform!.rotation,
-    { x: 0, y: geometry.shape.height / 2, z: 0 },
-  );
-  return {
-    from: AutoMovieEngineVector3.subtract(part.transform!.translation, half),
-    to: AutoMovieEngineVector3.add(part.transform!.translation, half),
-    radius: geometry.shape.radius,
   };
 }

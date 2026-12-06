@@ -13,8 +13,9 @@ import { STORAGE_CONSTRUCTION_HARDWARE } from "./STORAGE_CONSTRUCTION_HARDWARE";
  * A wardrobe: a carcass box and two doors meeting at the middle, each hinged
  * on its outer edge and pulled near the meeting edge; a positive travel
  * swings a door out toward `+Z`.
- * Parameter builder: The builder to fill.
- * Parameter d: The drawn dimensions.
+ *
+ * @param builder The builder to fill.
+ * @param d The drawn dimensions.
  */
 export function wardrobeStorageConstruction(builder: StorageConstructionBuilder, d: StorageConstructionDrawn): void {
   const width: number = d.width!;

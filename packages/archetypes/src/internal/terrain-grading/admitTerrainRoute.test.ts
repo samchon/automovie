@@ -1,7 +1,7 @@
 import { AutoMovieEngineSpace } from "@automovie/engine";
 import type { IAutoMovieFootprint, IAutoMovieHeightRule, IAutoMovieVector3 } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { admitTerrainRoute } from "./admitTerrainRoute";
 import { bakeTerrainHeight } from "./bakeTerrainHeight";
 
@@ -35,8 +35,8 @@ function path(points: IAutoMovieVector3[], radius: number, maxSlope?: number): P
 
 test("admits a strip that keeps its width on parcel land and clear of holes", (): void => {
   assert.doesNotThrow(() => admitTerrainRoute(path([v(1, 2), v(19, 2)], 0.5), LAND, FLAT));
-  assert.doesNotThrow(() => admitTerrainRoute(path([v(1, 2), v(10, 2), v(10, 8.5)], 0.5), LAND, FLAT) );
-});
+  // The bend passes east of the hole: the strip x 13.5..14.5 clears x <= 12.
+  assert.doesNotThrow(() => admitTerrainRoute(path([v(1, 2), v(14, 2), v(14, 8.5)], 0.5), LAND, FLAT));});
 
 test("refuses a waypoint off the land, a strip that crosses a hole or the rim, and a turn too near the rim", (): void => {
   assert.throws(() => admitTerrainRoute(path([v(1, 2), v(21, 2)], 0.5), LAND, FLAT), /waypoint 1 is outside parcel land/);

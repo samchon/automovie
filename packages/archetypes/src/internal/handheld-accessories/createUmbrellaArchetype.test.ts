@@ -1,6 +1,6 @@
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
-import { archetypeExtent } from "../../../../../test/src/support/archetypes/archetypeExtent";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { archetypeExtent } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeExtent";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { createUmbrellaArchetype } from "./createUmbrellaArchetype";
 
 describe("createUmbrellaArchetype", (): void => {
@@ -8,7 +8,7 @@ describe("createUmbrellaArchetype", (): void => {
     for (const [model, length, mass] of [
       ["classic", 0.84, 0.66],
       ["exec", 0.955, 0.91],
-    ] as const) {
+    ] satisfies ["classic" | "exec", number, number][]) {
       const umbrella = createUmbrellaArchetype({ model }, 2);
       const y = archetypeExtent(umbrella, "y");
       assert.ok(Math.abs(y.low) <= 1e-12 && Math.abs(y.high - length) <= 1e-12);

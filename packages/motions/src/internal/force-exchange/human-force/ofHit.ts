@@ -27,9 +27,10 @@ import type { OfHitStill } from "./OfHitStill";
  * the struck surface's outward `normal`, the receiver as one body and the
  * striker as the other, with no restitution, the least the contact can
  * deliver, since the record names none.
- * Parameter hit: The hit record.
- * Parameter receiver: The struck person's mass and velocity.
- * Returns: The impulse on the struck person, or null for a record that names
+ *
+ * @param hit The hit record.
+ * @param receiver The struck person's mass and velocity.
+ * @returns The impulse on the struck person, or null for a record that names
  * no person, no velocity or no mass.
  */
 export function ofHit(

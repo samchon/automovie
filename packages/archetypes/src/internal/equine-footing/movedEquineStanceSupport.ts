@@ -4,9 +4,9 @@ import type { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame
 
 /**
  * A trunk motion followed by a translation.
- * Parameter motion: The motion.
- * Parameter shift: The translation, metres.
- * Returns: The shifted motion.
+ * @param motion The motion.
+ * @param shift The translation, metres.
+ * @returns The shifted motion.
  */
 export function movedEquineStanceSupport(
   motion: AutoMovieArchetypeFrame.IMotion,

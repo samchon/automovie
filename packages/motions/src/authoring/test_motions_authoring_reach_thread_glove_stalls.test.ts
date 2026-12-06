@@ -11,7 +11,6 @@ import type {
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanReach,
-  IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import {
@@ -26,6 +25,8 @@ import assert from "node:assert/strict";
 
 import { humanFixtureBody } from "../../../../test/src/features/internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../../../test/src/features/internal/motionActionContext";
+import { ZERO } from "../internal/reference-frames/ZERO";
+import { ORIGIN as IDENTITY } from "../internal/reference-frames/ORIGIN";
 
 type Digit = keyof IAutoMovieMotionHumanReach.IThreadGloveStalls;
 type Distal = `left${Capitalize<Digit>}Distal`;
@@ -42,11 +43,6 @@ const HEIGHT: number = 0.025;
 const MOUTH: number = 0.115;
 const END: number = 0.175;
 const STEP: number = 0.04;
-const ZERO: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-const IDENTITY: IAutoMovieRigidTransform = {
-  position: ZERO,
-  rotation: { x: 0, y: 0, z: 0, w: 1 },
-};
 const v: typeof AutoMovieEngineVector3 = AutoMovieEngineVector3;
 
 /**

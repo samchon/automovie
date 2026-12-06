@@ -1,8 +1,8 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { CLIMBING_HOLD_PROFILE } from "../internal/building-access/CLIMBING_HOLD_PROFILE";
+import { CLIMBING_HOLD_BANDS } from "../internal/mounted-fixtures/CLIMBING_HOLD_BANDS";
+import { CLIMBING_HOLD_UNITS } from "../internal/mounted-fixtures/CLIMBING_HOLD_UNITS";
 
 import { createClimbingHoldArchetype } from "../internal/mounted-fixtures/createClimbingHoldArchetype";
 
@@ -64,39 +64,9 @@ export namespace AutoMovieArchetypeClimbingHold {
   /** Units recorded in the model's draw provenance. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    width: "m",
-    rise: "m",
-    depth: "m",
-    mass: "kg",
-  };
+  > = CLIMBING_HOLD_UNITS;
 
   /** Authored size limits for the coarse set geometry. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> = {
-    width: AutoMovieArchetypeBand.metres(
-      0.05,
-      0.28,
-      CLIMBING_HOLD_PROFILE,
-      true,
-    ),
-    rise: AutoMovieArchetypeBand.metres(
-      0.02,
-      0.08,
-      CLIMBING_HOLD_PROFILE,
-      true,
-    ),
-    depth: AutoMovieArchetypeBand.metres(
-      0.04,
-      0.24,
-      CLIMBING_HOLD_PROFILE,
-      true,
-    ),
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      0.1,
-      2,
-      CLIMBING_HOLD_PROFILE,
-      true,
-    ),
-  };
+  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> =
+    CLIMBING_HOLD_BANDS;
 }

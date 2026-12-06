@@ -1,14 +1,4 @@
-import {
-  Box3,
-  BufferAttribute,
-  Frustum,
-  Matrix4,
-  Mesh,
-  Plane,
-  Vector3,
-  WebGLCoordinateSystem,
-} from "three";
-
+import { Box3, BufferAttribute, Frustum, Matrix4, Plane, Vector3, WebGLCoordinateSystem } from "three";
 import type { AutoMovieRenderInspectionCamera } from "../../scene/AutoMovieRenderInspectionCamera";
 import { isAutoMovieSkinnedMesh } from "../three-kinds/isAutoMovieSkinnedMesh";
 import { clipInspectionPolygon } from "./clipInspectionPolygon";
@@ -17,6 +7,10 @@ import { prepareCameraWorldVertices } from "./prepareCameraWorldVertices";
 import { supportsStockDisplayedSurface } from "../displayed-geometry/supportsStockDisplayedSurface";
 import { readDrawnRanges } from "./readDrawnRanges";
 import type { IDrawnMaterialRange } from "./IDrawnMaterialRange";
+import { leastDistance } from "./leastDistance";
+import { flipCameraPlane } from "./flipCameraPlane";
+import type { IMeasureCameraNearClipDeepest } from "./IMeasureCameraNearClipDeepest";
+import type { IMeasureCameraFrameEdgeSurfaceSelectedItem } from "./IMeasureCameraFrameEdgeSurfaceSelectedItem";
 
 /**
  * Measure how far a required subject's drawn surface reaches in front of the
@@ -28,13 +22,14 @@ import type { IDrawnMaterialRange } from "./IDrawnMaterialRange";
  * entered the subject. Each drawn triangle is clipped to the four side planes
  * (Sutherland-Hodgman); signed distance to the near plane is linear over the
  * remaining convex polygon, so its deepest point is a polygon vertex.
- * Parameter props: Delivery camera, admitted subject meshes and the triangle
- * budget.
- * Returns: `clear` when no drawn surface crosses, `clipped` with the deepest
- * intrusion in metres, its world surface point and the near-plane point at
- * the same delivered pixel, `over-budget` when the triangles to examine
- * exceed the budget, or `unmeasured` with the reason the subject cannot be
- * checked.
+ *
+ * @param props Delivery camera, admitted subject meshes and the triangle
+ *   budget.
+ * @returns `clear` when no drawn surface crosses, `clipped` with the deepest
+ *   intrusion in metres, its world surface point and the near-plane point at
+ *   the same delivered pixel, `over-budget` when the triangles to examine
+ *   exceed the budget, or `unmeasured` with the reason the subject cannot be
+ *   checked.
  */
 export function measureCameraNearClip(
   props: AutoMovieRenderInspectionCamera.INearClipProps,
@@ -64,7 +59,7 @@ export function measureCameraNearClip(
   function excluded(box: Box3): boolean {
     return (
       leastDistance(box, near) >= 0 ||
-      sides.some((plane: Plane): boolean => leastDistance(box, flip(plane)) > 0)
+      sides.some((plane: Plane): boolean => leastDistance(box, flipCameraPlane(plane)) > 0)
     );
   }
 
@@ -85,7 +80,7 @@ export function measureCameraNearClip(
     };
 
   // 1. Keep meshes whose world box can reach in front of the near plane in view.
-  const selected: IMeasureCameraNearClipSelectedItem[] = [];
+  const selected: IMeasureCameraFrameEdgeSurfaceSelectedItem[] = [];
   let triangles: number = 0;
   for (const mesh of meshes) {
     if (isAutoMovieSkinnedMesh(mesh))
@@ -192,36 +187,4 @@ export function measureCameraNearClip(
     cut: { x: cut.x, y: cut.y, z: cut.z },
     opaque: deepest.opaque,
   };
-}
-
-/**
- * Signed distance from the plane to the box corner deepest against its normal.
- */
-function leastDistance(box: Box3, plane: Plane): number {
-  const { x, y, z } = plane.normal;
-  return (
-    x * (x >= 0 ? box.min.x : box.max.x) +
-    y * (y >= 0 ? box.min.y : box.max.y) +
-    z * (z >= 0 ? box.min.z : box.max.z) +
-    plane.constant
-  );
-}
-
-/**
- * The same plane facing the other way.
- */
-function flip(plane: Plane): Plane {
-  return plane.clone().negate();
-}
-
-interface IMeasureCameraNearClipSelectedItem {
-  mesh: Mesh;
-  ranges: IDrawnMaterialRange[];
-  slack: number;
-}
-
-interface IMeasureCameraNearClipDeepest {
-  depth: number;
-  point: Vector3;
-  opaque: boolean;
 }

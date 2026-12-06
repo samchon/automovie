@@ -1,5 +1,9 @@
 import * as THREE from "three";
 
+import type { ISurfaceOutlineCell } from "./ISurfaceOutlineCell";
+import type { ISurfaceOutlinePoint } from "./ISurfaceOutlinePoint";
+import { signedTriangleArea2 } from "./signedTriangleArea2";
+
 /**
  * Clip a surface graphic's flat geometry to its surface's outline, so no
  * triangle paints where the face has no surface.
@@ -12,8 +16,9 @@ import * as THREE from "three";
  * and the convex piece left is fanned back into triangles. Every attribute,
  * position, normal and texture coordinate alike, is interpolated linearly along
  * the clipped edges, which is exact for the attributes of a flat triangle, and
- * each piece keeps its triangle's winding. The result is unindexed; the input
- * is disposed.
+ * each piece keeps its triangle's winding; a piece with no area, left where a
+ * clip edge runs along a triangle, is dropped. The result is unindexed; the
+ * input is disposed.
  * Parameter geometry: A graphic mesh's geometry in the face frame, `y` ignored.
  * Parameter outline: The surface's outline in the face frame's XZ plane, metres.
  * Returns: A new geometry with the same attributes, covering exactly the part
@@ -21,13 +26,13 @@ import * as THREE from "three";
  */
 export function clipSurfaceGraphicGeometry(
   geometry: THREE.BufferGeometry,
-  outline: readonly IClipSurfaceGraphicGeometryOutlineItem[],
+  outline: readonly ISurfaceOutlinePoint[],
 ): THREE.BufferGeometry {
   const contour: THREE.Vector2[] = outline.map(
     (point: { x: number; z: number }): THREE.Vector2 =>
       new THREE.Vector2(point.x, point.z),
   );
-  const cells: IClipSurfaceGraphicGeometryCell[] =
+  const cells: ISurfaceOutlineCell[] =
     THREE.ShapeUtils.triangulateShape(contour, []).map(
       ([i, j, k]: number[]): {
         a: THREE.Vector2;
@@ -40,7 +45,7 @@ export function clipSurfaceGraphicGeometry(
           contour[j!]!,
           contour[k!]!,
         ];
-        return cross(a, b, c) >= 0 ? { a, b, c } : { a, b: c, c: b };
+        return signedTriangleArea2(a, b, c) >= 0 ? { a, b, c } : { a, b: c, c: b };
       },
     );
   const names: string[] = Object.keys(geometry.attributes);
@@ -71,6 +76,10 @@ export function clipSurfaceGraphicGeometry(
   function z(v: number[]): number {
     return v[offset + 2]!;
   }
+  // Twice the signed area of a triangle in the XZ plane.
+  function turn(a: number[], b: number[], c: number[]): number {
+    return (x(b) - x(a)) * (z(c) - z(a)) - (z(b) - z(a)) * (x(c) - x(a));
+  }
   const out: number[][] = names.map((): number[] => []);
   function emit(v: number[]): void {
     let at: number = 0;
@@ -86,6 +95,11 @@ export function clipSurfaceGraphicGeometry(
   for (let t: number = 0; t + 2 < count; t += 3) {
     const triangle: number[][] = [0, 1, 2].map((k: number): number[] =>
       vertex(index === null ? t + k : index[t + k]!),
+    );
+    // A fanned piece must turn as its triangle turns; a piece that does not,
+    // left where a clip edge runs along the triangle, has no area to paint.
+    const facing: number = Math.sign(
+      turn(triangle[0]!, triangle[1]!, triangle[2]!),
     );
     for (const cell of cells) {
       let polygon: number[][] = triangle;
@@ -118,6 +132,11 @@ export function clipSurfaceGraphicGeometry(
         polygon = next;
       }
       for (let k: number = 1; k + 1 < polygon.length; ++k) {
+        if (
+          facing === 0 ||
+          Math.sign(turn(polygon[0]!, polygon[k]!, polygon[k + 1]!)) !== facing
+        )
+          continue;
         emit(polygon[0]!);
         emit(polygon[k]!);
         emit(polygon[k + 1]!);
@@ -134,22 +153,4 @@ export function clipSurfaceGraphicGeometry(
   });
   geometry.dispose();
   return clipped;
-}
-
-/**
- * Twice the signed area of the XZ triangle `abc`, positive counter-clockwise.
- */
-function cross(a: THREE.Vector2, b: THREE.Vector2, c: THREE.Vector2): number {
-  return (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
-}
-
-interface IClipSurfaceGraphicGeometryOutlineItem {
-  x: number;
-  z: number;
-}
-
-interface IClipSurfaceGraphicGeometryCell {
-  a: THREE.Vector2;
-  b: THREE.Vector2;
-  c: THREE.Vector2;
 }

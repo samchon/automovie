@@ -1,18 +1,18 @@
 import type { IAutoMovieMotionHumanLieDown } from "@automovie/interface";
 
 import { limbOf } from "../locomotion/limbOf";
-import type { IStance as ITreeClimbRouteStance } from "./tree-climb-route/IStance";
-import type { IHold as ITreeClimbRouteHold } from "./tree-climb-route/IHold";
-import { GROUPS as TREE_CLIMB_ROUTE_FORMS_GROUPS } from "./tree-climb-route-forms/GROUPS";
+import type { IStance } from "./tree-climb-route/IStance";
+import type { IHold } from "./tree-climb-route/IHold";
+import { GROUPS } from "./tree-climb-route-forms/GROUPS";
 
 /** Expand stance changes into grouped hold transfers, with their preferred poses. */
 export function treeClimbRouteExpand(
-  stances: readonly ITreeClimbRouteStance[],
-): ITreeClimbRouteStance[] {
-  const out: ITreeClimbRouteStance[] = [];
-  let current: ITreeClimbRouteHold[] = [];
+  stances: readonly IStance[],
+): IStance[] {
+  const out: IStance[] = [];
+  let current: IHold[] = [];
   // The holds in `current` by the limb that bears each, kept in step with it.
-  const held: (ITreeClimbRouteHold | undefined)[] = [];
+  const held: (IHold | undefined)[] = [];
   for (const stance of stances) {
     if (out.length === 0) {
       out.push(stance);
@@ -22,14 +22,14 @@ export function treeClimbRouteExpand(
     }
     // The stance's holds by limb, and the limbs in the order they first
     // appear in the holds so far and then in the stance's.
-    const wanted: (ITreeClimbRouteHold | undefined)[] = [];
+    const wanted: (IHold | undefined)[] = [];
     for (const hold of stance.holds) wanted[limbOf(hold.part)] = hold;
     const limbs: number[] = [
-      ...current.map((hold: ITreeClimbRouteHold): number =>
+      ...current.map((hold: IHold): number =>
         limbOf(hold.part),
       ),
       ...stance.holds
-        .map((hold: ITreeClimbRouteHold): number => limbOf(hold.part))
+        .map((hold: IHold): number => limbOf(hold.part))
         .filter((limb: number): boolean => held[limb] === undefined),
     ];
     // New holds first, then moves, the feet before the hands as a climber
@@ -58,9 +58,9 @@ export function treeClimbRouteExpand(
       for (const limb of changes.filter(
         (l: number): boolean => rank(l) === r,
       )) {
-        const next: ITreeClimbRouteHold | undefined = wanted[limb];
+        const next: IHold | undefined = wanted[limb];
         current = current.filter(
-          (hold: ITreeClimbRouteHold): boolean => limbOf(hold.part) !== limb,
+          (hold: IHold): boolean => limbOf(hold.part) !== limb,
         );
         if (next !== undefined) current.push(next);
         held[limb] = next;
@@ -73,7 +73,7 @@ export function treeClimbRouteExpand(
         holds: current,
         event: last
           ? stance.event
-          : `${stance.event}${TREE_CLIMB_ROUTE_FORMS_GROUPS[r]}`,
+          : `${stance.event}${GROUPS[r]}`,
         ...(prefer === undefined ? {} : { prefer }),
       });
     }

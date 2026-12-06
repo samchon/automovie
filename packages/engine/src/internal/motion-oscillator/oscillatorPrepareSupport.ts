@@ -1,6 +1,7 @@
 import type { IAutoMovieMotionOscillator } from "@automovie/interface";
 
-import { AutoMovieEngineMotionOscillator } from "../../motion/AutoMovieEngineMotionOscillator";
+import type { AutoMovieEngineMotionOscillator } from "../../motion/AutoMovieEngineMotionOscillator";
+import { oscillatorPrepareAdvance } from "./oscillatorPrepareAdvance";
 
 /**
  * Prepare a single critically damped support mode from an arriving velocity.
@@ -23,7 +24,7 @@ export function oscillatorPrepareSupport(props: AutoMovieEngineMotionOscillator.
   // 1 - excess*exp(-3 - 1/excess). Without overshoot it stays compressive.
   if (excess > 0 && excess * Math.exp(-3 - 1 / excess) > 1)
     return { success: false, type: "separation" };
-  const read: ReturnType<typeof AutoMovieEngineMotionOscillator.prepareAdvance> = AutoMovieEngineMotionOscillator.prepareAdvance({
+  const read: (t: number) => IAutoMovieMotionOscillator.IState = oscillatorPrepareAdvance({
     frequency,
     damping: 1,
     state: {

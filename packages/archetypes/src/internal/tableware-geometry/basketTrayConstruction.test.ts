@@ -1,9 +1,9 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { archetypeExtent } from "../../../../../test/src/support/archetypes/archetypeExtent";
-import { vclose } from "../../../../../test/src/support/numeric/vclose";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { archetypeExtent } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeExtent";
+import { vclose } from "../../../../../tooling/test-runner/src/support/numeric/vclose";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { basketTrayConstruction } from "./basketTrayConstruction";
 
 /** The handle bar's 120 mm hand clearance over the rim, and its 25 mm bar. */
@@ -12,7 +12,7 @@ const BAR: number = 0.025;
 
 describe("basketTrayConstruction", (): void => {
   test("raises the handle bar 120 mm over the rim, front wall to back wall", (): void => {
-    for (const model of ["risatorp25", "risatorp42"] as const) {
+    for (const model of ["risatorp25", "risatorp42"] satisfies ("risatorp25" | "risatorp42")[]) {
       const basket = basketTrayConstruction({ model }, 2);
       const rim: number = archetypeExtent(basket, "y", ["wallFront"]).high;
       const front = archetypeExtent(basket, "z", ["wallFront"]);

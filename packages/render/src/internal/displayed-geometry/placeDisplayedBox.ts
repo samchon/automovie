@@ -1,7 +1,7 @@
 import type { IAutoMoviePhysicalShape, IAutoMoviePreparePhysicalGeometry } from "@automovie/interface";
 import * as THREE from "three";
 import "../skeletal-pose/createDualQuaternionSkinningShaderPatch";
-import { BOX_AXES } from "./BOX_AXES";
+import { INSPECTION_BOX_AXES } from "./INSPECTION_BOX_AXES";
 import { IDENTITY_COLLIDER_POSE } from "./IDENTITY_COLLIDER_POSE";
 import { finiteAffine } from "./finiteAffine";
 
@@ -32,7 +32,7 @@ export function placeDisplayedBox(
       new THREE.Vector3(Math.abs(e[0]!), Math.abs(e[5]!), Math.abs(e[10]!)),
     );
     if (
-      BOX_AXES.some(
+      INSPECTION_BOX_AXES.some(
         (key) => Math.fround(halfExtents[key]) <= 0,
       )
     )

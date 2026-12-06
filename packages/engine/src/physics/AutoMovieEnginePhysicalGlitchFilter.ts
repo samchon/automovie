@@ -1,3 +1,7 @@
+import { advanceGlitchFilter } from "../internal/glitch-filter/advanceGlitchFilter";
+import { glitchFilterTicks } from "../internal/glitch-filter/glitchFilterTicks";
+import { setGlitchFilter } from "../internal/glitch-filter/setGlitchFilter";
+
 /**
  * A glitch-filtered boolean, after IHMC's `GlitchFilteredYoBoolean`.
  *
@@ -18,16 +22,13 @@ export namespace AutoMovieEnginePhysicalGlitchFilter {
    * at once. The state is plain data, so a checkpoint resumes it exactly.
    *
    * @param input The state, this update's input and the window.
+   * @param input The filter's state, this update's input value and the window, a
+   *   count of updates.
    * @returns A new state; the input is never written.
+   * @returns The state after the update, a new one; the input is never written.
    */
   export function advance(input: IInput): AutoMovieEnginePhysicalGlitchFilter.IState {
-    const count: number =
-      input.value !== input.state.value ? input.state.count + 1 : 0;
-
-    // Reaching the window sets the value, which resets the count (l.68-75).
-    return count >= input.window
-      ? { value: input.value, count: 0 }
-      : { value: input.state.value, count };
+    return advanceGlitchFilter(input);
   }
 
   /** Inputs for one controller update. */
@@ -58,7 +59,7 @@ export namespace AutoMovieEnginePhysicalGlitchFilter {
    * @returns The new state.
    */
   export function set(value: boolean = false): IState {
-    return { value, count: 0 };
+    return setGlitchFilter(value);
   }
 
   /**
@@ -73,6 +74,6 @@ export namespace AutoMovieEnginePhysicalGlitchFilter {
    * @returns The window, updates.
    */
   export function ticks(count: number, period: number, dt: number): number {
-    return Math.max(1, Math.round((count * period) / dt));
+    return glitchFilterTicks(count, period, dt);
   }
 }

@@ -1,10 +1,10 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import type { ITree as ITreeLimbsTree } from "../tree-limbs/ITree";
-import type { IStance as ITreeClimbRouteStance } from "./IStance";
-import type { IBranch as ITreeLimbsBranch } from "../tree-limbs/IBranch";
-import type { IHold as ITreeClimbRouteHold } from "./IHold";
-import { ASTRIDE as TREE_CLIMB_ROUTE_FORMS_ASTRIDE } from "../tree-climb-route-forms/ASTRIDE";
+import type { ITree } from "../tree-limbs/ITree";
+import type { IStance } from "./IStance";
+import type { IBranch } from "../tree-limbs/IBranch";
+import type { IHold } from "./IHold";
+import { ASTRIDE } from "../tree-climb-route-forms/ASTRIDE";
 
 /**
  * Sit astride a branch from standing on it.
@@ -19,20 +19,20 @@ import { ASTRIDE as TREE_CLIMB_ROUTE_FORMS_ASTRIDE } from "../tree-climb-route-f
  * @returns The hang and the astride stance.
  */
 export function sit(
-  tree: ITreeLimbsTree,
-  standing: ITreeClimbRouteStance,
+  tree: ITree,
+  standing: IStance,
   index: number,
-): ITreeClimbRouteStance[] {
-  const branch: ITreeLimbsBranch = tree.branches[index]!;
+): IStance[] {
+  const branch: IBranch = tree.branches[index]!;
   const seatOut: number = AutoMovieEngineVector3.dot(
     AutoMovieEngineVector3.subtract(branch.seat, branch.root),
     branch.direction,
   );
-  const hands: ITreeClimbRouteHold[] = standing.holds.filter(
-    (hold: ITreeClimbRouteHold): boolean => hold.kind === "grip",
+  const hands: IHold[] = standing.holds.filter(
+    (hold: IHold): boolean => hold.kind === "grip",
   );
   return [
-    { holds: hands, event: "lift", prefer: TREE_CLIMB_ROUTE_FORMS_ASTRIDE },
+    { holds: hands, event: "lift", prefer: ASTRIDE },
     {
       holds: [
         {
@@ -46,7 +46,7 @@ export function sit(
         ...hands,
       ],
       event: "astride",
-      prefer: TREE_CLIMB_ROUTE_FORMS_ASTRIDE,
+      prefer: ASTRIDE,
     },
   ];
 }

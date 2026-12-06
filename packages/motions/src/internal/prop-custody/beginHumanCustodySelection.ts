@@ -3,7 +3,7 @@ import type { IAutoMovieMotionHumanPerformanceState } from "@automovie/interface
 import type { IHumanCustody } from "./IHumanCustody";
 
 /** Begin a selection with its release and flight cutoff. */
-function initial(
+export function beginHumanCustodySelection(
   grips: readonly IAutoMovieMotionHumanPerformanceState.IGrip[],
   since: number,
   released: number,
@@ -16,5 +16,3 @@ function initial(
     places: { active: -1, steady: -1, released },
   };
 }
-
-export { initial as beginHumanCustodySelection };

@@ -1,6 +1,6 @@
 import * as THREE from "three";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { createTransitionDisplays } from "./createTransitionDisplays";
 import type { ITransitionDisplays } from "./ITransitionDisplays";
 
@@ -21,7 +21,7 @@ describe("createTransitionDisplays", (): void => {
     assert.equal(material.depthWrite, false);
     assert.equal(material.blending, THREE.NoBlending);
     assert.equal(material.glslVersion, THREE.GLSL3);
-    assert.equal(material.uniforms.tSource!.value, null);
+    assert.equal(material.uniforms.tSource?.value, null);
   });
 
   test("opens separate fade and dissolve compositors at 1 × 1 until the first composite", (): void => {

@@ -1,10 +1,12 @@
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 
-import { JUMP_ROPE_ROGUE_SOURCE } from "../internal/training-apparatus/JUMP_ROPE_ROGUE_SOURCE";
+import { JUMP_ROPE_BANDS } from "../internal/training-apparatus/JUMP_ROPE_BANDS";
+import { JUMP_ROPE_CABLES } from "../internal/training-apparatus/JUMP_ROPE_CABLES";
+import { JUMP_ROPE_CORD } from "../internal/training-apparatus/JUMP_ROPE_CORD";
+import { JUMP_ROPE_HANDLES } from "../internal/training-apparatus/JUMP_ROPE_HANDLES";
+import { JUMP_ROPE_UNITS } from "../internal/training-apparatus/JUMP_ROPE_UNITS";
 import { createJumpRopeArchetype } from "../internal/training-apparatus/createJumpRopeArchetype";
 
 /** Constructs the jump rope archetype from its recipe. */
@@ -21,6 +23,7 @@ export namespace AutoMovieArchetypeJumpRope {
    * @param seed The seed that draws the cable and the handle when they are not
    *   given and every dimension left free inside its band; absent, the first of
    *   each and the middle of each band.
+   * @returns The rope.
    * @throws {AutoMovieArchetypeRefusal} For a cable or handle Rogue does not
    *   list, or a fixed dimension outside its band.
    */
@@ -35,7 +38,7 @@ export namespace AutoMovieArchetypeJumpRope {
   }
 
   /** The cable's diameter, metres: the maker's 3/32 in (see the source). */
-  export const CORD: number = (3 / 32) * AutoMovieArchetypeUnits.INCH;
+  export const CORD: number = JUMP_ROPE_CORD;
 
   /**
    * The affordance ids:
@@ -56,12 +59,7 @@ export namespace AutoMovieArchetypeJumpRope {
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    length: "m",
-    handleLength: "m",
-    gripDiameter: "m",
-    mass: "kg",
-  };
+  > = JUMP_ROPE_UNITS;
 
   /** Rogue's cable lengths. */
   export type Cable = "10ft" | "11ft";
@@ -72,10 +70,7 @@ export namespace AutoMovieArchetypeJumpRope {
    */
   export const CABLES: Readonly<
     Record<Cable, Readonly<Partial<Record<Dimension, number>>>>
-  > = {
-    "10ft": { length: 120 * AutoMovieArchetypeUnits.INCH },
-    "11ft": { length: 11 * AutoMovieArchetypeUnits.FOOT },
-  };
+  > = JUMP_ROPE_CABLES;
 
   /** Rogue's SR-1 handles. */
   export type Handle = "SR-1" | "SR-1S" | "SR-1L";
@@ -86,11 +81,7 @@ export namespace AutoMovieArchetypeJumpRope {
    */
   export const HANDLES: Readonly<
     Record<Handle, Readonly<Partial<Record<Dimension, number>>>>
-  > = {
-    "SR-1": { handleLength: 6.75 * AutoMovieArchetypeUnits.INCH },
-    "SR-1S": { handleLength: 5.25 * AutoMovieArchetypeUnits.INCH },
-    "SR-1L": { handleLength: 7.5 * AutoMovieArchetypeUnits.INCH },
-  };
+  > = JUMP_ROPE_HANDLES;
 
   /**
    * The parameters: the cable, the handle, and any free dimension fixed to a
@@ -115,18 +106,5 @@ export namespace AutoMovieArchetypeJumpRope {
       Exclude<Dimension, "length" | "handleLength">,
       IAutoMovieArchetypeBand
     >
-  > = {
-    gripDiameter: AutoMovieArchetypeBand.metres(
-      0.875 * AutoMovieArchetypeUnits.INCH,
-      0.875 * AutoMovieArchetypeUnits.INCH,
-      JUMP_ROPE_ROGUE_SOURCE,
-    ),
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      0.1,
-      0.3,
-      "the Rogue pages read give no weight",
-      true,
-    ),
-  };
+  > = JUMP_ROPE_BANDS;
 }

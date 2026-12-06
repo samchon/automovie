@@ -1,11 +1,13 @@
 import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
-
 import type { IHumanKnotTimingLimit } from "../posture-curves/IHumanKnotTimingLimit";
 import type { IPrepareHumanKnotTrajectoryTrajectory } from "../posture-curves/IPrepareHumanKnotTrajectoryTrajectory";
 import { prepareHumanKnotTrajectory } from "../posture-curves/prepareHumanKnotTrajectory";
 import type { IHumanTracePathSpan } from "./IHumanTracePathSpan";
 import type { IHumanTracePathTimed } from "./IHumanTracePathTimed";
+import { HUMAN_TRACE_PATH_OVERSHOOT } from "./human-trace-path-time/HUMAN_TRACE_PATH_OVERSHOOT";
+import { HUMAN_TRACE_PATH_PRECISION } from "./human-trace-path-time/HUMAN_TRACE_PATH_PRECISION";
+import type { IPiece } from "./human-trace-path-time/IPiece";
 import { partitionHumanTracePath } from "./partitionHumanTracePath";
 
 /**
@@ -78,28 +80,4 @@ export function humanTracePathTime(
       return { x: p[0]!, y: p[1]!, z: p[2]! };
     },
   };
-}
-
-/**
- * The greatest chord error of a timing grid interval, metres: a tenth of a
- * millimetre, below the contact tolerance (`contact.point`).
- */
-const HUMAN_TRACE_PATH_PRECISION: number = 1e-4;
-
-/**
- * The greatest share by which a rate or acceleration may pass its limit
- * between TOPP-RA's gridpoints.
- */
-const HUMAN_TRACE_PATH_OVERSHOOT: number = 0.02;
-
-
-/**
- * One rest-to-rest piece of a timed path: its stretch of the timing, its
- * curve, and whether its via points all lie on the surface.
- */
-interface IPiece {
-  start: number;
-  end: number;
-  trajectory: IPrepareHumanKnotTrajectoryTrajectory;
-  surface: boolean;
 }

@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanLieDown } from "@automovie/interface";
 
-import type { IHold as ITreeClimbRouteHold } from "./IHold";
+import type { IHold } from "./IHold";
 
 /**
  * A stance of holds.
@@ -9,7 +9,7 @@ export interface IStance {
   /**
    * The holds.
    */
-  holds: ITreeClimbRouteHold[];
+  holds: IHold[];
 
   /**
    * The event the stance is held at.

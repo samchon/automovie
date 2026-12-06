@@ -1,6 +1,6 @@
 import { IAutoMovieAnalysisMetric, IAutoMovieAnalysisOutcome, IAutoMovieAnalysisRun, IAutoMovieAnalysisSample, IAutoMovieAnalysisWarning, type IAutoMovieViolationAppendRangeTextSink } from "@automovie/interface";
 import { AutoMovieEngineAnalysisMaxSamples } from "../../analysis/AutoMovieEngineAnalysisMaxSamples";
-import { AutoMovieEngineSha256DigestPattern } from "../../validation/AutoMovieEngineSha256DigestPattern";
+import { SHA256_DIGEST_PATTERN } from "../model-validation/SHA256_DIGEST_PATTERN";
 import { validateMetric } from "./validateMetric";
 
 export function validateAnalysisRunContents(
@@ -39,7 +39,7 @@ export function validateAnalysisRunContents(
     run.solver.model,
     "solver governing model",
   );
-  if (!AutoMovieEngineSha256DigestPattern.test(run.settings))
+  if (!SHA256_DIGEST_PATTERN.test(run.settings))
     out.push(
       "type",
       `${root}.settings`,

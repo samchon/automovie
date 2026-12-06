@@ -1,7 +1,7 @@
 import type { IAutoMovieJointAxes } from "@automovie/interface";
 
 import { AutoMovieEngineDefaultJointAxes } from "../../kinematics/AutoMovieEngineDefaultJointAxes";
-import { AutoMovieEngineKinematics } from "../../kinematics/AutoMovieEngineKinematics";
+import { normalizeClinicalJointAxes } from "../kinematics/joint-axes/normalizeClinicalJointAxes";
 
 /**
  * A joint's clinical basis as `decomposeJointRotationOnBasis` reads it: the
@@ -13,7 +13,7 @@ import { AutoMovieEngineKinematics } from "../../kinematics/AutoMovieEngineKinem
 export function basisOf(
   axes: IAutoMovieJointAxes | undefined,
 ): IAutoMovieJointAxes {
-  return AutoMovieEngineKinematics.normalizeJointAxes(
+  return normalizeClinicalJointAxes(
     axes ?? AutoMovieEngineDefaultJointAxes,
     "decomposeJointRotation axes",
   );

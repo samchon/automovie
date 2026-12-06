@@ -6,8 +6,8 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanSide,
   AutoMovieHumanoidBone,
+  AutoMovieHumanSide,
   IAutoMovieAffordance,
   IAutoMovieHumanoidSurfaces,
   IAutoMovieMotionClock,
@@ -17,19 +17,23 @@ import type {
   IAutoMovieMotionHumanHeld,
   IAutoMovieMotionHumanProp,
   IAutoMoviePhysicalShape,
-  IAutoMoviePhysicalShapeBox,
-  IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { motionHumanHeld } from "../compose/motionHumanHeld";
 import { prepareHumanHeldPoint } from "../held-prop/prepareHumanHeldPoint";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanGripFrame } from "../object-grips/prepareHumanGripFrame";
-import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
+import { HELD_PHONE_ARM } from "./HELD_PHONE_ARM";
+import { HELD_PHONE_ROUNDING } from "./HELD_PHONE_ROUNDING";
+import { heldPhoneMillimetres } from "./heldPhoneMillimetres";
+import type { IHeldPhoneCase } from "./IHeldPhoneCase";
+import type { IHeldPhoneGap } from "./IHeldPhoneGap";
 import type { IHumanColliderPlacementPlaced } from "./IHumanColliderPlacementPlaced";
+import { onHeldPhoneBoxFace } from "./onHeldPhoneBoxFace";
+import { prepareHeldPhoneRefusal } from "./prepareHeldPhoneRefusal";
 import { prepareHumanCollidersPlaced } from "./prepareHumanCollidersPlaced";
 
 /**
@@ -68,7 +72,7 @@ export function prepareHandToFaceHeldPhone(
     screen.frame.rotation,
     { x: 0, y: 1, z: 0 },
   );
-  if (!onBoxFace(box, screen.frame.translation, normal)) return undefined;
+  if (!onHeldPhoneBoxFace(box, screen.frame.translation, normal)) return undefined;
 
   const held: IAutoMovieMotionHumanHeld.IHeld = motionHumanHeld(
     context,
@@ -84,7 +88,7 @@ export function prepareHandToFaceHeldPhone(
   // The bones of the holding arm and its hand.
   const arm: (bone: AutoMovieHumanoidBone) => boolean = (
     bone: AutoMovieHumanoidBone,
-  ): boolean => ARM[side][bone] === true;
+  ): boolean => HELD_PHONE_ARM[side][bone] === true;
   const socket: AutoMovieHumanoidBone =
     context.body.surfaces.sockets[side === "left" ? "gripLeft" : "gripRight"]
       .bone;
@@ -110,18 +114,18 @@ export function prepareHandToFaceHeldPhone(
   // The placement carries each segment's preparation with its entry: whether
   // it is the skull's or an arm's, and each arm shape's distance to each skull
   // shape.
-  const place: ReturnType<typeof prepareHumanCollidersPlaced<ICase>> =
+  const place: ReturnType<typeof prepareHumanCollidersPlaced<IHeldPhoneCase>> =
     prepareHumanCollidersPlaced(
       context.body,
       requested,
-      (segment: IAutoMovieMotionHumanColliders.ISegment): ICase => {
+      (segment: IAutoMovieMotionHumanColliders.ISegment): IHeldPhoneCase => {
         const lateral: boolean = arm(segment.bone as AutoMovieHumanoidBone);
         return {
           skull: segment === skullSegment,
           arm: lateral,
           gaps: lateral
-            ? segment.shapes.map((collider: IAutoMoviePhysicalShape): IGap[] =>
-                skullShapes.map((shape: IAutoMoviePhysicalShape): IGap =>
+            ? segment.shapes.map((collider: IAutoMoviePhysicalShape): IHeldPhoneGap[] =>
+                skullShapes.map((shape: IAutoMoviePhysicalShape): IHeldPhoneGap =>
                   AutoMovieEnginePhysics.preparePhysicalShapePairDistance(
                     collider,
                     shape,
@@ -145,7 +149,7 @@ export function prepareHandToFaceHeldPhone(
   const relax: number = context.offset + clock.time("relax");
   const earAt: number = AutoMovieEngineBoneIndex[ear.bone];
   const socketAt: number = AutoMovieEngineBoneIndex[socket];
-  const refuse: ReturnType<typeof prepareRefusal> = prepareRefusal(
+  const refuse: ReturnType<typeof prepareHeldPhoneRefusal> = prepareHeldPhoneRefusal(
     context,
     side,
     subject,
@@ -162,9 +166,9 @@ export function prepareHandToFaceHeldPhone(
     for (const t of [...witnesses].sort((a, b) => a - b)) {
       const shown: ReturnType<typeof bones> = bones(t);
       const head: IAutoMovieResolvedBone | undefined = shown[earAt];
-      const skin: IHumanColliderPlacementPlaced<ICase>[] = place(shown);
-      let skull: IHumanColliderPlacementPlaced<ICase> | undefined;
-      const arms: IHumanColliderPlacementPlaced<ICase>[] = [];
+      const skin: IHumanColliderPlacementPlaced<IHeldPhoneCase>[] = place(shown);
+      let skull: IHumanColliderPlacementPlaced<IHeldPhoneCase> | undefined;
+      const arms: IHumanColliderPlacementPlaced<IHeldPhoneCase>[] = [];
       for (const part of skin) {
         if (part.prepared.skull) skull = part;
         if (part.prepared.arm) arms.push(part);
@@ -199,7 +203,7 @@ export function prepareHandToFaceHeldPhone(
       if (miss > HUMAN_ARM_TRAJECTORY_TOLERANCE / 1000)
         throw refuse(
           t,
-          `the displayed screen misses the ear by ${millimetres(miss)} mm`,
+          `the displayed screen misses the ear by ${heldPhoneMillimetres(miss)} mm`,
           miss,
         );
       if (AutoMovieEngineVector3.dot(facing, earPlace.normal) >= 0)
@@ -220,10 +224,10 @@ export function prepareHandToFaceHeldPhone(
           AutoMovieEngineVector3.subtract(nearest, point),
           facing,
         );
-        if (clearance < -ROUNDING)
+        if (clearance < -HELD_PHONE_ROUNDING)
           throw refuse(
             t,
-            `the displayed case crosses the head's supporting plane by ${millimetres(-clearance)} mm`,
+            `the displayed case crosses the head's supporting plane by ${heldPhoneMillimetres(-clearance)} mm`,
             clearance,
           );
         for (const part of arms)
@@ -232,10 +236,10 @@ export function prepareHandToFaceHeldPhone(
               part.pose,
               skull.pose,
             );
-            if (gap < -ROUNDING)
+            if (gap < -HELD_PHONE_ROUNDING)
               throw refuse(
                 t,
-                `the displayed ${part.bone} crosses the head by ${millimetres(-gap)} mm`,
+                `the displayed ${part.bone} crosses the head by ${heldPhoneMillimetres(-gap)} mm`,
                 gap,
               );
           }
@@ -243,138 +247,3 @@ export function prepareHandToFaceHeldPhone(
     }
   };
 }
-
-/**
- * One collider segment the displayed check reads: the index of its bone, whether
- * it is the skull's or an arm's, and each arm shape's distance to each skull
- * shape.
- */
-interface ICase {
-  skull: boolean;
-  arm: boolean;
-  gaps: IGap[][];
-}
-
-/**
- * The bones of an arm and its hand, by the holding side: the upper arm, the
- * forearm, the hand and the fifteen bones of the digits.
- */
-const ARM: Readonly<
-  Record<AutoMovieHumanSide, Readonly<Partial<Record<AutoMovieHumanoidBone, true>>>>
-> = {
-  left: {
-    leftUpperArm: true,
-    leftLowerArm: true,
-    leftHand: true,
-    leftThumbMetacarpal: true,
-    leftThumbProximal: true,
-    leftThumbDistal: true,
-    leftIndexProximal: true,
-    leftIndexIntermediate: true,
-    leftIndexDistal: true,
-    leftMiddleProximal: true,
-    leftMiddleIntermediate: true,
-    leftMiddleDistal: true,
-    leftRingProximal: true,
-    leftRingIntermediate: true,
-    leftRingDistal: true,
-    leftLittleProximal: true,
-    leftLittleIntermediate: true,
-    leftLittleDistal: true,
-  },
-  right: {
-    rightUpperArm: true,
-    rightLowerArm: true,
-    rightHand: true,
-    rightThumbMetacarpal: true,
-    rightThumbProximal: true,
-    rightThumbDistal: true,
-    rightIndexProximal: true,
-    rightIndexIntermediate: true,
-    rightIndexDistal: true,
-    rightMiddleProximal: true,
-    rightMiddleIntermediate: true,
-    rightMiddleDistal: true,
-    rightRingProximal: true,
-    rightRingIntermediate: true,
-    rightRingDistal: true,
-    rightLittleProximal: true,
-    rightLittleIntermediate: true,
-    rightLittleDistal: true,
-  },
-};
-
-/**
- * A shape's signed distance to another's, from the two parent poses.
- */
-type IGap = ReturnType<
-  typeof AutoMovieEnginePhysics.preparePhysicalShapePairDistance
->;
-
-function prepareRefusal(
-  context: IAutoMovieMotionHumanActionContext,
-  side: AutoMovieHumanSide,
-  subject: string,
-): (
-  t: number,
-  reason: string,
-  value: number | null,
-) => AutoMovieMotionHumanRefusal {
-  const fix: string = `pick up ${subject} with its screen facing the ear in the ${side} hand, or choose a grip and hand that let the case and arm clear the head`;
-  return (
-    t: number,
-    reason: string,
-    value: number | null,
-  ): AutoMovieMotionHumanRefusal =>
-    new AutoMovieMotionHumanRefusal({
-      kind: "reach",
-      performer: context.subject,
-      act: "handToFace",
-      axis: "region",
-      value,
-      reason: `${reason} at ${t.toFixed(3)} s`,
-      fix,
-    });
-}
-
-function onBoxFace(
-  box: IAutoMoviePhysicalShapeBox,
-  point: IAutoMovieVector3,
-  normal: IAutoMovieVector3,
-): boolean {
-  const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
-    box.transform.rotation,
-  );
-  const local: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    inverse,
-    AutoMovieEngineVector3.subtract(point, box.transform.position),
-  );
-  const facing: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    inverse,
-    normal,
-  );
-  const axes: readonly (keyof IAutoMovieVector3)[] = ["x", "y", "z"];
-  return (
-    axes.every(
-      (axis): boolean =>
-        Math.abs(local[axis]) <= box.halfExtents[axis] + ROUNDING,
-    ) &&
-    axes.some(
-      (axis): boolean =>
-        Math.abs(Math.abs(facing[axis]) - 1) <= ROUNDING &&
-        axes.every(
-          (other): boolean =>
-            other === axis || Math.abs(facing[other]) <= ROUNDING,
-        ) &&
-        Math.abs(
-          local[axis] - Math.sign(facing[axis]) * box.halfExtents[axis],
-        ) <= ROUNDING,
-    )
-  );
-}
-
-function millimetres(metres: number): string {
-  return (1000 * metres).toFixed(3);
-}
-
-const ROUNDING: number = 1e-8;

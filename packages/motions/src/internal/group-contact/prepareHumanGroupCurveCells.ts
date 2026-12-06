@@ -5,7 +5,11 @@ import type { IHumanGroupCurveCells as ICurveCells } from "./IHumanGroupCurveCel
 import type { IHumanGroupTranslationCell as ITranslationCell } from "./IHumanGroupTranslationCell";
 import { prepareFindPreparedSegment } from "../prepared-track-sampling/prepareFindPreparedSegment";
 
-function prepareCurveCells(curve: IAutoMovieMotionHumanPreparedCurve): ICurveCells {
+/**
+ * Split a prepared translation curve into its polynomial cells; outside its
+ * keys a member does not translate.
+ */
+export function prepareHumanGroupCurveCells(curve: IAutoMovieMotionHumanPreparedCurve): ICurveCells {
   const find: (time: number) => number = prepareFindPreparedSegment(curve);
   const { times, degree, coefficients } = curve;
   const stride: number = degree + 1;
@@ -24,5 +28,3 @@ function prepareCurveCells(curve: IAutoMovieMotionHumanPreparedCurve): ICurveCel
       time < times[0]! || time >= times.at(-1)! ? FIXED : cells[find(time)]!,
   };
 }
-
-export { prepareCurveCells as prepareHumanGroupCurveCells };

@@ -20,6 +20,7 @@ import type { IHumanLimbTrackKeys } from "./IHumanLimbTrackKeys";
 import { prepareFitHumanLimbKeyContact } from "./prepareFitHumanLimbKeyContact";
 import { prepareFrameHumanBone } from "../action-preparation/prepareFrameHumanBone";
 import { worldHumanLimbGoal } from "../action-preparation/worldHumanLimbGoal";
+import type { FittedHumanLimbKey } from "./prepare-fit-human-limb-key/FittedHumanLimbKey";
 
 /**
  * One key's fit, its goal carried from the input's frame into the world. A fit
@@ -181,6 +182,3 @@ export function prepareFitHumanLimbKey(
     return { x: 0, y: 0, z: 0 };
   }
 }
-
-/** A fit seed, with its wrist in key coordinates for a material contact. */
-type FittedHumanLimbKey = NonNullable<IHumanLimbKey["fitted"]>;

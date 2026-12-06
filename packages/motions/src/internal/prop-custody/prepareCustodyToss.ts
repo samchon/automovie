@@ -16,7 +16,8 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
-import * as humanFrameScope from "../reference-frames/humanFrameScope";
+import { prepareHumanPostureLinkFrame } from "../reference-frames/prepareHumanPostureLinkFrame";
+import { readHumanPostureRootFrame } from "../reference-frames/readHumanPostureRootFrame";
 import { portableHumanPropSphere } from "../prop-contact/portableHumanPropSphere";
 import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
 
@@ -109,11 +110,11 @@ export function prepareCustodyToss<Instant extends string>(
     prepareHumanBeneath(context);
   const atRelease: IAutoMovieMotionHumanPosture = beneath(release);
   const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    humanFrameScope.root(atRelease).rotation,
+    readHumanPostureRootFrame(atRelease).rotation,
     { x: 0, y: 0, z: 1 },
   );
   const velocity: IAutoMovieVector3 = aim.velocity;
-  if (!(velocity.y > 0 && velocity.x * forward.x + velocity.z * forward.z > 0))
+  if (velocity.y <= 0 || velocity.x * forward.x + velocity.z * forward.z <= 0)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "aim.velocity",
@@ -127,14 +128,14 @@ export function prepareCustodyToss<Instant extends string>(
   const speed: number = AutoMovieEngineVector3.length(velocity);
   const follow: number = (speed * swing) / 1.875;
   const shoulder: (posture: IAutoMovieMotionHumanPosture) => IAutoMovieRigidTransform =
-    humanFrameScope.prepareLink(context.body, `${side}UpperArm`);
+    prepareHumanPostureLinkFrame(context.body, `${side}UpperArm`);
   const frame: IAutoMovieRigidTransform = point.transform;
   const limit: number = Math.min(
     shoulder(atRelease).position.y,
     shoulder(beneath(release + swing)).position.y,
   );
   const high: number = frame.position.y + (velocity.y * swing) / 1.875;
-  if (!(high < limit))
+  if (high >= limit)
     throw new AutoMovieMotionHumanRefusal({
       kind: "reach",
       axis: "point",

@@ -6,7 +6,7 @@ import type {
   IAutoMovieTrack,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { validateClipArtifact } from "./validateClipArtifact";
 
 const NODE_TRACK: IAutoMovieTrack = {
@@ -94,4 +94,27 @@ describe("validateClipArtifact", (): void => {
     );
     assert.deepEqual(gated, ["$c.tracks[0].channel"]);
   });
+
+  test("a channel repeated with its fields in another order is still one target", (): void => {
+    assert.deepEqual(
+      check(
+        clip(2, [
+          NODE_TRACK,
+          { ...NODE_TRACK, channel: { path: "translation", node: "hips", kind: "node" } },
+        ]),
+      ).map(({ kind, path, expected }) => [kind, path, expected]),
+      [["type", "$c.tracks[1].channel", "clip track channel \"node:hips:translation\" must be unique"]],
+    );
+  });
+
+  test("one pointer written as two value types is one target", (): void => {
+    assert.deepEqual(
+      check(
+        clip(2, [POINTER_TRACK, { ...POINTER_TRACK, channel: { kind: "pointer", pointer: "/lights/key/intensity", valueType: "vec2" }, values: [0, 0, 1, 1] }]),
+        (): void => {},
+      ).map(({ kind, path }) => [kind, path]),
+      [["type", "$c.tracks[1].channel"]],
+    );
+  });
 });
+

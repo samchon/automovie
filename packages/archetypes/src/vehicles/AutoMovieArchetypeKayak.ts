@@ -1,9 +1,8 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { KAYAK_SOURCE } from "../internal/watercraft-geometry/KAYAK_SOURCE";
-
+import { KAYAK_BANDS } from "../internal/watercraft-geometry/KAYAK_BANDS";
+import { KAYAK_UNITS } from "../internal/watercraft-geometry/KAYAK_UNITS";
 import { createKayakArchetype } from "../internal/watercraft-geometry/createKayakArchetype";
 
 /** The canonical producer and authoring contract for a kayak. */
@@ -64,46 +63,8 @@ export namespace AutoMovieArchetypeKayak {
   /** Units of the fixed hull, cockpit and mass figures. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    length: "m",
-    beam: "m",
-    depth: "m",
-    cockpitLength: "m",
-    cockpitWidth: "m",
-    mass: "kg",
-  };
+  > = KAYAK_UNITS;
   /** Fixed Pungo 120 envelope, cockpit opening and bare hull mass. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> = {
-    length: AutoMovieArchetypeBand.metres(
-      3.66,
-      3.66,
-      KAYAK_SOURCE,
-    ),
-    beam: AutoMovieArchetypeBand.metres(
-      0.74,
-      0.74,
-      KAYAK_SOURCE,
-    ),
-    depth: AutoMovieArchetypeBand.metres(
-      0.33,
-      0.33,
-      KAYAK_SOURCE,
-    ),
-    cockpitLength: AutoMovieArchetypeBand.metres(
-      1.45,
-      1.45,
-      KAYAK_SOURCE,
-    ),
-    cockpitWidth: AutoMovieArchetypeBand.metres(
-      0.56,
-      0.56,
-      KAYAK_SOURCE,
-    ),
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      22,
-      22,
-      KAYAK_SOURCE,
-    ),
-  };
+  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> =
+    KAYAK_BANDS;
 }

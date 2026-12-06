@@ -1,14 +1,5 @@
-import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
-import type {
-  AutoMovieHumanoidBone,
-  IAutoMovieBone,
-  IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanPreparedTrack,
-  IAutoMoviePrepareChainConstants,
-} from "@automovie/interface";
+import { AutoMovieEngineBoneIndex, AutoMovieEngineVector3 } from "@automovie/engine";
+import type { AutoMovieHumanoidBone, IAutoMovieBone, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPreparedTrack, IAutoMoviePrepareChainConstants } from "@automovie/interface";
 
 import type { IHumanInputSpeed } from "../action-preparation/IHumanInputSpeed";
 import type { IHumanLimbTravel } from "./IHumanLimbTravel";
@@ -16,7 +7,8 @@ import type { IHumanTravel } from "./IHumanTravel";
 import type { IHumanTravelSpan } from "./IHumanTravelSpan";
 import { prepareTravelHumanJoint } from "./prepareTravelHumanJoint";
 import { prepareTravelHumanLimb } from "./prepareTravelHumanLimb";
-import { prepareTravelHumanRoot } from "./prepareTravelHumanRoot";
+import { prepareTravelHumanBoneRooted as prepareRooted } from "./prepareTravelHumanBoneRooted";
+import type { IPrepareTravelHumanBoneClosing as IClosing } from "./IPrepareTravelHumanBoneClosing";
 
 /**
  * How far a bone can move over a span: its parent's travel, the turn of its own
@@ -88,30 +80,4 @@ export function prepareTravelHumanBone(
       turn: parent.turn + joint(span.start, span.end),
     };
   };
-}
-
-/**
- * The root's travel over a span.
- */
-function prepareRooted(
-  tracks: readonly IAutoMovieMotionHumanPreparedTrack[],
-  speeds: readonly IHumanInputSpeed[],
-): (span: IHumanTravelSpan) => IHumanTravel {
-  const root: (start: number, end: number) => IHumanTravel =
-    prepareTravelHumanRoot(tracks, speeds);
-  return (span: IHumanTravelSpan): IHumanTravel => root(span.start, span.end);
-}
-
-/**
- * A limb track that closes the bone.
- */
-interface IClosing {
-  /** Its window's first second. */
-  start: number;
-
-  /** Its last. */
-  end: number;
-
-  /** The bone's travel over a span it closes the limb in. */
-  travel: (span: IHumanTravelSpan) => IHumanTravel;
 }

@@ -1,12 +1,13 @@
-import { AutoMovieArchetypeDonkey } from "../../animals/AutoMovieArchetypeDonkey";
-import { AutoMovieArchetypeEquineGait } from "../../animals/AutoMovieArchetypeEquineGait";
-import { AutoMovieArchetypeHorse } from "../../animals/AutoMovieArchetypeHorse";
-import { AutoMovieArchetypeMule } from "../../animals/AutoMovieArchetypeMule";
-import { AutoMovieArchetypePony } from "../../animals/AutoMovieArchetypePony";
+import { DONKEY_ARCHETYPE } from "./DONKEY_ARCHETYPE";
+import { EQUINE_GAIT_TABLE } from "../equine-animation-data/EQUINE_GAIT_TABLE";
 import type { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchetypeQuadruped";
+import { HORSE_PROFILE } from "./HORSE_PROFILE";
+import { HORSE_STANCE } from "./HORSE_STANCE";
+import { MULE_RECIPE_ARCHETYPE } from "./MULE_RECIPE_ARCHETYPE";
+import { PONY_RECIPE_ARCHETYPE } from "./PONY_RECIPE_ARCHETYPE";
 import { CAMEL_GAIT_TABLE } from "../quadruped-gait/CAMEL_GAIT_TABLE";
 import { buildCamelBody } from "./buildCamelBody";
-import { CatBody } from "./CatBody";
+import { buildCatBody } from "./buildCatBody";
 import { CAT_GAIT_TABLE } from "../quadruped-gait/CAT_GAIT_TABLE";
 import { DEER_GAIT_TABLE } from "../quadruped-gait/DEER_GAIT_TABLE";
 import { buildDeerBody } from "./buildDeerBody";
@@ -36,33 +37,33 @@ export const QUADRUPED_SPECIES: Readonly<
   >
 > = {
   horse: {
-    archetype: AutoMovieArchetypeHorse.PROFILE.archetype,
-    stance: AutoMovieArchetypeHorse.STANCE,
-    table: AutoMovieArchetypeEquineGait.TABLE,
+    archetype: HORSE_PROFILE.archetype,
+    stance: HORSE_STANCE,
+    table: EQUINE_GAIT_TABLE,
     foot: "hoof",
     nodding: EquineNodding,
     noddingContacts: [],
   },
   pony: {
-    archetype: AutoMovieArchetypePony.ARCHETYPE,
-    stance: AutoMovieArchetypeHorse.STANCE,
-    table: AutoMovieArchetypeEquineGait.TABLE,
+    archetype: PONY_RECIPE_ARCHETYPE,
+    stance: HORSE_STANCE,
+    table: EQUINE_GAIT_TABLE,
     foot: "hoof",
     nodding: EquineNodding,
     noddingContacts: [],
   },
   donkey: {
-    archetype: AutoMovieArchetypeDonkey.ARCHETYPE,
-    stance: AutoMovieArchetypeHorse.STANCE,
-    table: AutoMovieArchetypeEquineGait.TABLE,
+    archetype: DONKEY_ARCHETYPE,
+    stance: HORSE_STANCE,
+    table: EQUINE_GAIT_TABLE,
     foot: "hoof",
     nodding: EquineNodding,
     noddingContacts: [],
   },
   mule: {
-    archetype: AutoMovieArchetypeMule.ARCHETYPE,
-    stance: AutoMovieArchetypeHorse.STANCE,
-    table: AutoMovieArchetypeEquineGait.TABLE,
+    archetype: MULE_RECIPE_ARCHETYPE,
+    stance: HORSE_STANCE,
+    table: EQUINE_GAIT_TABLE,
     foot: "hoof",
     nodding: EquineNodding,
     noddingContacts: [],
@@ -86,7 +87,7 @@ export const QUADRUPED_SPECIES: Readonly<
   },
   cat: {
     archetype: "cat",
-    stance: CatBody().stance,
+    stance: buildCatBody().stance,
     table: CAT_GAIT_TABLE,
     foot: "paw",
     nodding: ["neck", "head", "leftEar", "rightEar"],

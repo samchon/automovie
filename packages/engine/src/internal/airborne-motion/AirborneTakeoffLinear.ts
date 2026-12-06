@@ -1,5 +1,5 @@
 import type { IAutoMovieIntegrateAirborneRotation, IAutoMovieQuaternion, IAutoMovieSolveAirborneTakeoff, IAutoMovieVector3 } from "@automovie/interface";
-import { AutoMovieEngineKinematics } from "../../kinematics/AutoMovieEngineKinematics";
+import { prepareApplyMomentumTensor } from "../body-momentum/prepareApplyMomentumTensor";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEnginePhysicalInertiaTensor } from "../../physics/AutoMovieEnginePhysicalInertiaTensor";
 import type { IPreparedPhysicalInertiaFactor } from "../physical-inertia/IPreparedPhysicalInertiaFactor";
@@ -7,6 +7,8 @@ import { AutoMovieEngineMotionAirborneTakeoff } from "../../motion/AutoMovieEngi
 import { AutoMovieEngineMotionTrajectory } from "../../motion/AutoMovieEngineMotionTrajectory";
 import { airborneInstantFactor } from "./airborneInstantFactor";
 import { solve as airborneTakeoffLinearSolve } from "./airborne-takeoff-linear/solve";
+import type { IAirborneTakeoffLinearRequest } from "./IAirborneTakeoffLinearRequest";
+import type { IAirborneTakeoffLinearResult } from "./IAirborneTakeoffLinearResult";
 
 /**
  * The linearized shooting relation `angle = turning L - lagging` in the
@@ -120,7 +122,7 @@ export function AirborneTakeoffLinear(
     );
     return {
       inverse,
-      lag: AutoMovieEngineKinematics.prepareApplyAutoMovieMomentumTensor(
+      lag: prepareApplyMomentumTensor(
         inverse,
       )(AutoMovieEngineQuaternion.rotateVector(into, relative)),
     };
@@ -133,8 +135,8 @@ export function AirborneTakeoffLinear(
   }
   if (props.integration !== undefined && angularTolerance !== undefined) {
     const maximum: number = props.maximum ?? Infinity;
-    const requests: readonly IRequest[] = [0, 1].map(
-      (ratio: number): IRequest => ({
+    const requests: readonly IAirborneTakeoffLinearRequest[] = [0, 1].map(
+      (ratio: number): IAirborneTakeoffLinearRequest => ({
         somersault: 2 * Math.PI * props.somersault * ratio,
         twist: 2 * Math.PI * props.twist * ratio,
       }),
@@ -142,7 +144,7 @@ export function AirborneTakeoffLinear(
     function bound(integral: readonly number[]): number {
       const { turning, lagging }: Relation = unpack(integral);
       return Math.max(
-        ...requests.map(({ somersault, twist }: IRequest): number => {
+        ...requests.map(({ somersault, twist }: IAirborneTakeoffLinearRequest): number => {
           const local: number[] | null = airborneTakeoffLinearSolve(turning, [
             somersault + lagging[0]!,
             twist + lagging[1]!,
@@ -224,21 +226,4 @@ export function AirborneTakeoffLinear(
     ended = last;
   }
   return { turning, lagging };
-}
-
-interface IRequest {
-  /**
-   * The somersault asked at one end of the continuation, radians.
-   */
-  somersault: number;
-
-  /**
-   * The twist asked there, radians.
-   */
-  twist: number;
-}
-
-interface IAirborneTakeoffLinearResult {
-  turning: number[][];
-  lagging: number[];
 }

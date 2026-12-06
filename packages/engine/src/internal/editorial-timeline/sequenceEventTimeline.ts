@@ -8,11 +8,11 @@ import {
 } from "@automovie/interface";
 
 import { AutoMovieEnginePlayback } from "../../film/AutoMovieEnginePlayback";
-import { AutoMovieEngineKeyframeSearch } from "../../math/AutoMovieEngineKeyframeSearch";
-import { AutoMovieEngineText } from "../../text/AutoMovieEngineText";
 import { exactPlaybackHardCut } from "../film-shared/exactPlaybackHardCut";
 import { TIME_EPSILON } from "./TIME_EPSILON";
 import { placed } from "./placed";
+import { prepareFirstAtOrAfter } from "../keyframes/keyframeSearch";
+import { compareCodeUnits } from "../text-order/compareCodeUnits";
 
 export function sequenceEventTimeline(
   sequence: IAutoMovieSequence,
@@ -75,7 +75,7 @@ export function sequenceEventTimeline(
 
       // Compare the rounded differences directly, as the tolerance test does.
       // Adding the tolerance to the end would round on a different clock.
-      firstCandidate ??= AutoMovieEngineKeyframeSearch.prepareFirstAtOrAfter(
+      firstCandidate ??= prepareFirstAtOrAfter(
         plays.length,
         (index: number): number => plays[index]!.start - globalEnd,
       )(-toEpsilon);
@@ -117,7 +117,7 @@ export function sequenceEventTimeline(
     (a: IAutoMoviePlaybackEvent, b: IAutoMoviePlaybackEvent): number =>
       a.globalTime - b.globalTime ||
       a.entry - b.entry ||
-      AutoMovieEngineText.compareCodeUnits(a.id, b.id),
+      compareCodeUnits(a.id, b.id),
   );
 
   /*

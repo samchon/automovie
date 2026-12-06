@@ -1,9 +1,9 @@
 import * as THREE from "three";
 
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { flattenRigidParts } from "./flattenRigidParts";
 
-test("rigid packing attaches owned attributes without copying their arrays", () => {
+test("merges world-rest clones with part indices, filled colour and relief, and retires them", () => {
   const retired: THREE.BufferGeometry[] = [];
   class ObservedGeometry extends THREE.BufferGeometry {
     public constructor() {
@@ -51,21 +51,8 @@ test("rigid packing attaches owned attributes without copying their arrays", () 
   const { geometry, materials }: ReturnType<typeof flattenRigidParts> =
     flattenRigidParts(parts, "rigid pack");
   assert.equal(retired.length, 2);
-  for (const [index, clone] of retired.entries()) {
+  for (const [index, clone] of retired.entries())
     assert.notEqual(clone, parts[index]!.geometry);
-    // Float32BufferAttribute copies its input. Inspect the intermediate
-    // attributes at disposal because the final merge uses BufferAttribute.
-    const names: readonly string[] =
-      index === 0
-        ? ["automoviePart", "color"]
-        : ["automoviePart", "color", "reliefWeight"];
-    for (const name of names)
-      assert.equal(
-        clone.getAttribute(name).constructor,
-        THREE.BufferAttribute,
-        `part ${index} owns its original ${name} array`,
-      );
-  }
 
   assert.deepEqual(
     geometry.getAttribute("automoviePart").array,

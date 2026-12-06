@@ -13,8 +13,9 @@ export function prepareArcRotation(
   beneath: (t: number) => IAutoMovieMotionHumanPosture,
   parts: readonly IAutoMovieMotionHumanPreparedPart[],
 ): IAutoMovieMotionHumanPreparedCurve {
-  const at = (t: number): IAutoMovieQuaternion =>
-    humanPostureHeading(beneath(t));
+  function at(t: number): IAutoMovieQuaternion {
+    return humanPostureHeading(beneath(t));
+  }
   // At the end the arc stops writing. Use its side of any change there.
   const insideEnd: number =
     end === Infinity

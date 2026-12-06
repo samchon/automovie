@@ -12,9 +12,10 @@ import { prepareStandPosture } from "../locomotion/prepareStandPosture";
 
 /**
  * The handshake's standing shoulder and sternum offsets from one actual trunk.
- * Parameter body: The body whose stand posture fixes the approach geometry.
- * Parameter side: The shaking hand.
- * Returns: World-metre offsets from the stand law's zero floor origin and
+ *
+ * @param body The body whose stand posture fixes the approach geometry.
+ * @param side The shaking hand.
+ * @returns World-metre offsets from the stand law's zero floor origin and
  * heading.
  */
 export function handshakeStance(

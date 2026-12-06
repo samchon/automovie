@@ -1,20 +1,14 @@
-import type {
-  IAutoMovieVector3,
-  IAutoMovieProjectile,
-  IAutoMovieResolveContactEvents,
-  IAutoMovieProjectileDragInterval,
-  IAutoMovieProjectileFlight,
-} from "@automovie/interface";
-
+import type { IAutoMovieVector3, IAutoMovieProjectile, IAutoMovieResolveContactEvents, IAutoMovieProjectileDragInterval } from "@automovie/interface";
 import { binary64SumProductsSign } from "../binary64/binary64SumProductsSign";
-import { prepareProjectileDragFlight } from "../projectile-flight/prepareProjectileDragFlight";
+import type { IProjectileDragDepartureDragFlight } from "./IProjectileDragDepartureDragFlight";
+import { prepareDragFlight } from "./prepareDragFlight";
 
 /**
  * Prepare the search for a clear witness only across certified outward Hermite
  * intervals.
- * Parameter normal: Fixed plane's unit outward normal.
- * Parameter projectile: The already admitted launch with quadratic drag.
- * Returns: The reader of its resolved initial fixed-plane episode and actual gap
+ * @param normal Fixed plane's unit outward normal.
+ * @param projectile The already admitted launch with quadratic drag.
+ * @returns The reader of its resolved initial fixed-plane episode and actual gap
  * reader: an actual positive-gap witness before any certified new entry, or no
  * certificate.
  */
@@ -24,7 +18,7 @@ export function prepareProjectileDragDeparture(
 ): (
   contact: IAutoMovieResolveContactEvents.IInitialContact,
 ) => IAutoMovieResolveContactEvents.IDeparture | undefined {
-  const prepared: IDragFlight = prepareDragFlight(projectile);
+  const prepared: IProjectileDragDepartureDragFlight = prepareDragFlight(projectile);
   return (
     contact: IAutoMovieResolveContactEvents.IInitialContact,
   ): IAutoMovieResolveContactEvents.IDeparture | undefined => {
@@ -60,28 +54,4 @@ export function prepareProjectileDragDeparture(
     }
     return undefined;
   };
-}
-
-/**
- * A launch's flight, or the refusal of it.
- */
-type IDragFlight =
-  | { flight: IAutoMovieProjectileFlight }
-  | { flight: undefined; refusal: unknown };
-
-/**
- * The launch's own flight, else the one solved for it.
- */
-function prepareDragFlight(projectile: IAutoMovieProjectile): IDragFlight {
-  try {
-    return {
-      flight:
-        projectile.flight ??
-        prepareProjectileDragFlight(
-          projectile,
-        ),
-    };
-  } catch (refusal: unknown) {
-    return { flight: undefined, refusal };
-  }
 }

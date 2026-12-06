@@ -5,7 +5,8 @@ import type {
   IAutoMovieMotionPose,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
-import { admitFixtureRange, admitFixtureRevoluteJoint } from "../fixtureAdmission";
+import { admitFixtureRange } from "../fixtureAdmission-operations/admitFixtureRange";
+import { admitFixtureRevoluteJoint } from "../fixtureAdmission-operations/admitFixtureRevoluteJoint";
 
 /** Swing a pumped playground swing. */
 export function swing<Link extends string>(

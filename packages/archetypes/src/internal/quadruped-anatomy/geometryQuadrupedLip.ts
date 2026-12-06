@@ -1,16 +1,17 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
+import { UP } from "../world-axes/UP";
 
 import type { IQuadrupedLipProfile } from "./IQuadrupedLipProfile";
 import type { IQuadrupedLipGeometry } from "./IQuadrupedLipGeometry";
 
 /**
  * The lip inside a head capsule.
- * Parameter head: The neutral head capsule: poll, nose and radius.
- * Parameter profile: The authored lip construction.
- * Returns: The lip's neutral geometry.
- * For fractions outside their ranges or a degenerate
+ * @param head The neutral head capsule: poll, nose and radius.
+ * @param profile The authored lip construction.
+ * @returns The lip's neutral geometry.
+ * @throws {RangeError} For fractions outside their ranges or a degenerate
  * head.
  */
 export function geometryQuadrupedLip(
@@ -43,7 +44,7 @@ export function geometryQuadrupedLip(
 
   // World up with its component along the head removed: the head's dorsal direction in its sagittal plane.
   const up: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-    AutoMovieEngineVector3.addScaled({ x: 0, y: 1, z: 0 }, along, -along.y),
+    AutoMovieEngineVector3.addScaled(UP, along, -along.y),
   );
   const radius: number = profile.radius * head.headRadius;
   const offset: IAutoMovieVector3 = AutoMovieEngineVector3.scale(

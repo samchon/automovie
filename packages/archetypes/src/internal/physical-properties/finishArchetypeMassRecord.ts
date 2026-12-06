@@ -6,12 +6,13 @@ import { admitArchetypeMassRecord } from "./admitArchetypeMassRecord";
 
 /**
  * Finish each complete tensor sum before deciding output representability.
- * Parameter value: Total mass, kilograms.
- * Parameter centre: Common centre, metres.
- * Parameter terms: Each axis component's contributions, kg m², in reduction
- * order.
- * Returns: One admitted mass-property record.
- * For an unrepresentable final tensor or an unsupported final record.
+ *
+ * @param value Total mass, kilograms.
+ * @param centre Common centre, metres.
+ * @param terms Each axis component's contributions, kg m², in reduction order.
+ * @returns One admitted mass-property record.
+ * @throws {Error} For an unrepresentable final tensor or an unsupported final
+ *   record.
  */
 export function finishArchetypeMassRecord(
   value: number,

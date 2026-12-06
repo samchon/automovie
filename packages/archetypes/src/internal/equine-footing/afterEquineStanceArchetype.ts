@@ -8,21 +8,23 @@ import type {
   IAutoMovieModelPart,
   IAutoMovieQuaternion,
   IAutoMovieTransform,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import type { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
 import { copyArchetypePose } from "../articulated-placement/copyArchetypePose";
 import type { AutoMovieArchetypeEquineStanceCue } from "../../animals/AutoMovieArchetypeEquineStanceCue";
-import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import type { IEquineBodyPosePrepared } from "../equine-body-placement/IEquineBodyPosePrepared";
 import { prepareEquineBodyPose } from "../equine-body-placement/prepareEquineBodyPose";
+import type { IEquineStanceArchetypeSpan } from "./IEquineStanceArchetypeSpan";
 import type { IEquineStanceRowsEvent } from "./IEquineStanceRowsEvent";
 import type { IEquineStanceRowsPlan } from "./IEquineStanceRowsPlan";
 import type { IEquineStanceRowsState } from "./IEquineStanceRowsState";
+import { endpointEquineStanceArchetype } from "./endpointEquineStanceArchetype";
+import { frameEquineStanceArchetype } from "./frameEquineStanceArchetype";
+import { partEquineStanceArchetype } from "./partEquineStanceArchetype";
 import { planEquineStanceRows } from "./planEquineStanceRows";
+import { refuseEquineStanceArchetype } from "./refuseEquineStanceArchetype";
 import { stillEquineStanceSupport } from "./stillEquineStanceSupport";
 import type { IQuadrupedBarrelBar } from "../quadruped-anatomy/IQuadrupedBarrelBar";
 import { findQuadrupedBarrel } from "../quadruped-anatomy/findQuadrupedBarrel";
@@ -37,7 +39,10 @@ export function afterEquineStanceArchetype<Id extends string, D extends string>(
     prepareEquineBodyPose(animal);
   const halt: AutoMovieArchetypeRide.ISample<Id, D> = ride.at(ride.duration);
   const parts: readonly IAutoMovieModelPart[] = halt.archetype.parts;
-  const trunkPart: IAutoMovieModelPart = partOf(parts, "trunk");
+  const trunkPart: IAutoMovieModelPart = partEquineStanceArchetype(
+    parts,
+    "trunk",
+  );
   // The rig's origin is at the barrel's rear centre, while its drawn frame
   // is centred on the axis. The producer records the oval mesh's bar ends.
   const barrel: IQuadrupedBarrelBar | undefined =
@@ -47,7 +52,7 @@ export function afterEquineStanceArchetype<Id extends string, D extends string>(
       : undefined;
   const trunk: IAutoMovieTransform =
     barrel === undefined
-      ? frameOf(trunkPart)
+      ? frameEquineStanceArchetype(trunkPart)
       : { ...barrel.frame, translation: barrel.from };
   const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
     trunk.rotation,
@@ -65,14 +70,14 @@ export function afterEquineStanceArchetype<Id extends string, D extends string>(
       ),
     },
     anchors: {
-      leftFore: endpoint(parts, "leftFore"),
-      rightFore: endpoint(parts, "rightFore"),
-      leftHind: endpoint(parts, "leftHind"),
-      rightHind: endpoint(parts, "rightHind"),
+      leftFore: endpointEquineStanceArchetype(parts, "leftFore"),
+      rightFore: endpointEquineStanceArchetype(parts, "rightFore"),
+      leftHind: endpointEquineStanceArchetype(parts, "leftHind"),
+      rightHind: endpointEquineStanceArchetype(parts, "rightHind"),
     },
   };
   const rest: IEquineStanceRowsState = state;
-  const spans: ISpan<Id, D>[] = [];
+  const spans: IEquineStanceArchetypeSpan<Id, D>[] = [];
   let last: number = -Infinity;
   const ordered: readonly AutoMovieArchetypeEquineStanceCue.Cue[] = [...cues].sort(
     (
@@ -82,7 +87,7 @@ export function afterEquineStanceArchetype<Id extends string, D extends string>(
   );
   for (const [index, cue] of ordered.entries()) {
     if (cue.entry <= 0 || cue.hold < 0 || cue.exit <= 0 || cue.from < last)
-      refuse(
+      refuseEquineStanceArchetype(
         animal.archetype,
         "phases",
         cue.from,
@@ -92,7 +97,7 @@ export function afterEquineStanceArchetype<Id extends string, D extends string>(
       (cue.kind === "rear" || cue.kind === "buck") &&
       (cue.pitch <= 0 || cue.pitch >= 90)
     )
-      refuse(
+      refuseEquineStanceArchetype(
         animal.archetype,
         "pitch",
         cue.pitch,
@@ -100,9 +105,12 @@ export function afterEquineStanceArchetype<Id extends string, D extends string>(
       );
     if (
       cue.kind === "crowHops" &&
-      (cue.count < 1 || cue.pitch <= 0 || cue.pitch >= 90)
+      (!Number.isInteger(cue.count) ||
+        cue.count < 1 ||
+        cue.pitch <= 0 ||
+        cue.pitch >= 90)
     )
-      refuse(
+      refuseEquineStanceArchetype(
         animal.archetype,
         "count",
         cue.count,
@@ -112,21 +120,21 @@ export function afterEquineStanceArchetype<Id extends string, D extends string>(
       cue.kind === "spin" &&
       (cue.degrees === 0 || Math.abs(cue.degrees) > 360)
     )
-      refuse(
+      refuseEquineStanceArchetype(
         animal.archetype,
         "degrees",
         cue.degrees,
         "a spin turns a nonzero amount up to a full turn either way",
       );
     if (cue.kind === "setBack" && (cue.pitch <= 0 || cue.pitch >= 45))
-      refuse(
+      refuseEquineStanceArchetype(
         animal.archetype,
         "pitch",
         cue.pitch,
         "a set back drops the hindquarters between 0 and 45 degrees",
       );
     if (cue.kind === "stepAside" && cue.width <= 0)
-      refuse(
+      refuseEquineStanceArchetype(
         animal.archetype,
         "width",
         cue.width,
@@ -136,14 +144,14 @@ export function afterEquineStanceArchetype<Id extends string, D extends string>(
       (cue.kind === "capriole" || cue.kind === "courbette") &&
       cue.hold <= 0
     )
-      refuse(
+      refuseEquineStanceArchetype(
         animal.archetype,
         "hold",
         cue.hold,
         `a ${cue.kind} flies through a positive hold`,
       );
     if (cue.from < ride.duration && ride.plan.at(cue.from).speed > 0)
-      refuse(
+      refuseEquineStanceArchetype(
         animal.archetype,
         "from",
         cue.from,
@@ -164,7 +172,7 @@ export function afterEquineStanceArchetype<Id extends string, D extends string>(
       try {
         return body.solve(plan.goal(share), halt.placement);
       } catch (error) {
-        refuse(
+        refuseEquineStanceArchetype(
           animal.archetype,
           cue.kind,
           share,
@@ -174,22 +182,24 @@ export function afterEquineStanceArchetype<Id extends string, D extends string>(
     }
 
     // A hold that moves is admitted at its quarters too.
-    for (const quarter of plan.hold === undefined ? [] : [0.25, 0.5, 0.75])
-      try {
-        body.solve(plan.hold!(quarter * cue.hold), halt.placement);
-      } catch (error) {
-        refuse(
-          animal.archetype,
-          cue.kind,
-          quarter,
-          `the ${cue.kind}'s held motion at ${quarter} of its hold is out of the rig's reach: ${error instanceof Error ? error.message : String(error)}`,
-        );
-      }
+    const hold: IEquineStanceRowsPlan["hold"] = plan.hold;
+    if (hold !== undefined)
+      for (const quarter of [0.25, 0.5, 0.75])
+        try {
+          body.solve(hold(quarter * cue.hold), halt.placement);
+        } catch (error) {
+          refuseEquineStanceArchetype(
+            animal.archetype,
+            cue.kind,
+            quarter,
+            `the ${cue.kind}'s held motion at ${quarter} of its hold is out of the rig's reach: ${error instanceof Error ? error.message : String(error)}`,
+          );
+        }
     state = plan.end;
     const held: number = cue.from + cue.entry;
     const settle: number = held + cue.hold;
     last = settle + cue.exit;
-    const stood: ISpan<Id, D>["stood"] =
+    const stood: IEquineStanceArchetypeSpan<Id, D>["stood"] =
       state !== rest && last < (ordered[index + 1]?.from ?? Infinity)
         ? prepareStanding(state)
         : undefined;
@@ -223,13 +233,13 @@ export function afterEquineStanceArchetype<Id extends string, D extends string>(
 
   function at(t: number): AutoMovieArchetypeRide.ISample<Id, D> {
     const index: number = unended(t);
-    const span: ISpan<Id, D> | undefined = spans[index];
+    const span: IEquineStanceArchetypeSpan<Id, D> | undefined = spans[index];
     if (span === undefined || t < span.plan.cue.from) {
       // Between responses the stance stands where the last one ended.
-      const stood: ISpan<Id, D>["stood"] = spans[index - 1]?.stood;
+      const stood: IEquineStanceArchetypeSpan<Id, D>["stood"] = spans[index - 1]?.stood;
       return stood === undefined ? ride.at(t) : sample(stood(), t);
     }
-    const { plan, held, settle, end, entryPose }: ISpan<Id, D> = span;
+    const { plan, held, settle, end, entryPose }: IEquineStanceArchetypeSpan<Id, D> = span;
     const cue: AutoMovieArchetypeEquineStanceCue.Cue = plan.cue;
     if (plan.hold !== undefined && t >= held && t < settle)
       return sample(body.solve(plan.hold(t - held), halt.placement), t);
@@ -260,9 +270,9 @@ export function afterEquineStanceArchetype<Id extends string, D extends string>(
       trajectory: ride.plan.at(t),
     };
   }
-  const instants: Instant[] = [
+  const instants: AutoMovieArchetypeRide.IRideInstant[] = [
     ...ride.instants,
-    ...spans.flatMap(({ plan, held, settle, end }: ISpan<Id, D>): Instant[] => {
+    ...spans.flatMap(({ plan, held, settle, end }: IEquineStanceArchetypeSpan<Id, D>): AutoMovieArchetypeRide.IRideInstant[] => {
       const cue: AutoMovieArchetypeEquineStanceCue.Cue = plan.cue;
       return [
         { time: cue.from, label: `${cue.kind}:entry` },
@@ -270,7 +280,9 @@ export function afterEquineStanceArchetype<Id extends string, D extends string>(
         { time: settle, label: `${cue.kind}:settle` },
         { time: end, label: `${cue.kind}:end` },
         ...plan.events.map(
-          (event: IEquineStanceRowsEvent): Instant => ({
+          (
+            event: IEquineStanceRowsEvent,
+          ): AutoMovieArchetypeRide.IRideInstant => ({
             time: event.entry
               ? cue.from + event.time * cue.entry
               : plan.end === plan.start
@@ -281,7 +293,12 @@ export function afterEquineStanceArchetype<Id extends string, D extends string>(
         ),
       ];
     }),
-  ].sort((p: Instant, q: Instant): number => p.time - q.time);
+  ].sort(
+    (
+      p: AutoMovieArchetypeRide.IRideInstant,
+      q: AutoMovieArchetypeRide.IRideInstant,
+    ): number => p.time - q.time,
+  );
   return {
     plan: ride.plan,
     duration: Math.max(ride.duration, last),
@@ -296,103 +313,3 @@ export function afterEquineStanceArchetype<Id extends string, D extends string>(
     },
   };
 }
-
-/**
-   * A refusal of a response.
-   */
-function refuse(
-  archetype: string,
-  axis: string,
-  value: unknown,
-  reason: string,
-): never {
-  throw new AutoMovieArchetypeRefusal({
-    kind: "parameter",
-    archetype,
-    axis,
-    value,
-    feasible: null,
-    reason,
-    fix: "Ask for the response at a halt, with positive entry and exit, not overlapping another, and within the rig's reach.",
-  });
-}
-
-/**
-   * A bar's start frame, the origin its rig link uses.
-   */
-function frameOf(part: IAutoMovieModelPart): IAutoMovieTransform {
-  const transform: IAutoMovieTransform = part.transform!;
-  return {
-    ...transform,
-    translation: AutoMovieEngineVector3.subtract(
-      transform.translation,
-      AutoMovieEngineQuaternion.rotateVector(transform.rotation, {
-        x: 0,
-        y: height(part) / 2,
-        z: 0,
-      }),
-    ),
-  };
-}
-
-/**
-   * A limb's terminal endpoint, the far end of its last bar.
-   */
-function endpoint(
-  parts: readonly IAutoMovieModelPart[],
-  limb: AutoMovieArchetypeQuadrupedBody.Limb,
-): IAutoMovieVector3 {
-  const pastern: IAutoMovieModelPart = partOf(
-    parts,
-    AutoMovieArchetypeQuadrupedBody.BONES[limb][3]!,
-  );
-  const frame: IAutoMovieTransform = frameOf(pastern);
-  return AutoMovieEngineVector3.add(
-    frame.translation,
-    AutoMovieEngineQuaternion.rotateVector(frame.rotation, {
-      x: 0,
-      y: height(pastern),
-      z: 0,
-    }),
-  );
-}
-
-/**
-   * The part of an id, found where the halted model enters.
-   */
-function partOf(
-  parts: readonly IAutoMovieModelPart[],
-  id: string,
-): IAutoMovieModelPart {
-  return parts.find((part: IAutoMovieModelPart): boolean => part.id === id)!;
-}
-
-/**
-   * One response's phases on the film clock.
-   */
-interface ISpan<Id extends string, D extends string> {
-  plan: IEquineStanceRowsPlan;
-  held: number;
-  settle: number;
-  end: number;
-  entryPose: AutoMovieArchetype<Id, D> | undefined;
-  stood: (() => AutoMovieArchetype<Id, D>) | undefined;
-}
-
-/**
-   * A bar part's length.
-   */
-function height(part: IAutoMovieModelPart): number {
-  if (
-    part.geometry.type === "primitive" &&
-    (part.geometry.shape.type === "capsule" ||
-      part.geometry.shape.type === "cylinder")
-  )
-    return part.geometry.shape.height;
-  throw new Error(`equine part ${part.id} is not a capsule or cylinder bar`);
-}
-
-/**
- * A named instant of a ride.
- */
-type Instant = AutoMovieArchetypeRide.IRide<string, string>["instants"][number];

@@ -3,7 +3,9 @@ import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeHighChair } from "../../furniture/AutoMovieArchetypeHighChair";
+import type { AutoMovieArchetypeHighChair } from "../../furniture/AutoMovieArchetypeHighChair";
+import { HIGH_CHAIR_BANDS } from "./HIGH_CHAIR_BANDS";
+import { HIGH_CHAIR_UNITS } from "./HIGH_CHAIR_UNITS";
 
 /** Build a high chair with a seat shell, back and four splayed legs. */
 export function createHighChairArchetype(
@@ -16,12 +18,12 @@ export function createHighChairArchetype(
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeHighChair.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeHighChair.Dimension>(
       "highChair",
-      AutoMovieArchetypeHighChair.UNITS,
+      HIGH_CHAIR_UNITS,
       seed,
       params,
     );
   const d: Record<AutoMovieArchetypeHighChair.Dimension, number> =
-    draw.dimensions(AutoMovieArchetypeHighChair.BANDS);
+    draw.dimensions(HIGH_CHAIR_BANDS);
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeHighChair.Affordance,
     AutoMovieArchetypeHighChair.Dimension

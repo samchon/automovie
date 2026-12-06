@@ -1,7 +1,7 @@
-import { AutoMovieEngineMotionSampling } from "@automovie/engine";
 import type { IAutoMovieMotionHumanWalkFoot } from "@automovie/interface";
 
 import { WALK_REACH_FADE } from "./WALK_REACH_FADE";
+import { WALK_REACH_WEIGHT_SHARE as WEIGHT } from "./WALK_REACH_WEIGHT_SHARE";
 
 /**
  * A scheduled foot's claim on the pelvis.
@@ -17,9 +17,3 @@ export function walkReachWeight(
     ? 1 - WEIGHT(Math.min(1, u / WALK_REACH_FADE))
     : WEIGHT(Math.max(0, (u - (1 - WALK_REACH_FADE)) / WALK_REACH_FADE));
 }
-
-/**
- * The minimum-jerk share a claim fades by.
- */
-const WEIGHT: (u: number) => number =
-  AutoMovieEngineMotionSampling.prepareMinimumJerk().share;

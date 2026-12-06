@@ -1,19 +1,12 @@
 import { AutoMovieEngineFilmTolerance } from "@automovie/engine";
-import type {
-  AutoMovieHumanSide,
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanArmPlanned,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionTargetPerson,
-} from "@automovie/interface";
+import type { AutoMovieHumanSide, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanArmPlanned, IAutoMovieMotionHumanPosture, IAutoMovieMotionTargetPerson } from "@automovie/interface";
 import { humanArmTrajectoryGrid } from "../arm-trajectory/humanArmTrajectoryGrid";
-import {
-  prepareAssembleHumanPosture,
-} from "../body-kinematics/prepareAssembleHumanPosture";
-import { prepareHumanColliderPlacement } from "../collider-placement/prepareHumanColliderPlacement";
+import { prepareAssembleHumanPosture } from "../body-kinematics/prepareAssembleHumanPosture";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareEnteringFrame } from "../collider-audit/auto-movie-motion-human-audit-tangle-margin/prepareEnteringFrame";
 import { prepareEnteringReadings } from "../collider-audit/auto-movie-motion-human-audit-tangle-margin/prepareEnteringReadings";
+import { prepareHumanColliderPlacement } from "../collider-placement/prepareHumanColliderPlacement";
+import type { IPartnerOverlap } from "./prepare-human-kept-reach-admission/IPartnerOverlap";
 
 /** Read the arm's actual displayed interpolant against both partners' probes. */
 export function prepareHumanKeptReachAdmission(
@@ -71,9 +64,4 @@ export function prepareHumanKeptReachAdmission(
     check(span.end);
     return failures;
   };
-}
-
-interface IPartnerOverlap {
-  time: number;
-  depth: number;
 }

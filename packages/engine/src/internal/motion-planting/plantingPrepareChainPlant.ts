@@ -1,7 +1,9 @@
 import { type IAutoMovieFitChainToTargetProps, type IAutoMovieSkeletonPoseResolution, type IAutoMoviePose, type IAutoMoviePreparedChainPlant, type IAutoMovieResolvedBones, AutoMovieHumanoidBone, type IAutoMovieJointRotationDomain, type IAutoMovieBone, type IAutoMovieJointAxes, IAutoMovieVector3, type IAutoMovieJointPose, type IAutoMovieResolvedBone, type IAutoMovieQuaternion } from "@automovie/interface";
 import { AutoMovieEngineBoneIndex } from "../../kinematics/AutoMovieEngineBoneIndex";
 import { AutoMovieEngineDefaultJointAxes } from "../../kinematics/AutoMovieEngineDefaultJointAxes";
-import { AutoMovieEngineKinematics } from "../../kinematics/AutoMovieEngineKinematics";
+import { readJointRomConstraint } from "../joint-rom/readJointRomConstraint";
+import { validateClinicalJointAxesBasis } from "../kinematics/joint-axes/validateClinicalJointAxesBasis";
+import { normalizeClinicalJointAxes } from "../kinematics/joint-axes/normalizeClinicalJointAxes";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { prepareBoneMap } from "../motion-retargeting/prepareBoneMap";
@@ -50,7 +52,7 @@ export function plantingPrepareChainPlant(
   ): IAutoMovieJointRotationDomain {
     return {
       bone,
-      constraint: AutoMovieEngineKinematics.getConstraint(
+      constraint: readJointRomConstraint(
         bone,
         props.skeleton.bones.find(
           (candidate: IAutoMovieBone): boolean => candidate.bone === bone,
@@ -66,11 +68,11 @@ export function plantingPrepareChainPlant(
   // Axes the basis refuses are refused at the read, after the pose's own
   // admission and the chain's.
   const hinge: IAutoMovieVector3 | undefined =
-    AutoMovieEngineKinematics.validateJointAxesBasis(
+    validateClinicalJointAxesBasis(
       axes,
       "prepareChainPlant axes",
     ).length === 0
-      ? AutoMovieEngineKinematics.normalizeJointAxes(
+      ? normalizeClinicalJointAxes(
           axes,
           "prepareChainPlant axes",
         ).flexion
@@ -126,7 +128,7 @@ export function plantingPrepareChainPlant(
     hinge: AutoMovieEngineQuaternion.rotateVector(
       lower.worldRotation,
       hinge ??
-        AutoMovieEngineKinematics.normalizeJointAxes(
+        normalizeClinicalJointAxes(
           axes,
           "prepareChainPlant axes",
         ).flexion,

@@ -10,6 +10,8 @@ import type {
 import { HumanMountPushSquare } from "./HumanMountPushSquare";
 import type { IHumanMountPushBend } from "./IHumanMountPushBend";
 import { prepareHumanMountPushKnee } from "./prepareHumanMountPushKnee";
+import { UP } from "../../reference-frames/UP";
+import { FORWARD } from "../../reference-frames/FORWARD";
 
 /**
  * A leg's ankle bend in closed form. The knee of the two-link leg from the
@@ -67,11 +69,11 @@ export function prepareHumanMountPushBend(
   // the foot itself so neither flips as the leg swings.
     const normal: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
     flat(
-      AutoMovieEngineQuaternion.rotateVector(rotation, { x: 0, y: 1, z: 0 }),
+      AutoMovieEngineQuaternion.rotateVector(rotation, UP),
     ),
   );
     const forward: IAutoMovieVector3 = flat(
-      AutoMovieEngineQuaternion.rotateVector(rotation, { x: 0, y: 0, z: 1 }),
+      AutoMovieEngineQuaternion.rotateVector(rotation, FORWARD),
     );
     const toes: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
       AutoMovieEngineVector3.subtract(

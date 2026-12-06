@@ -20,8 +20,8 @@ import type { AutoMovieArchetypeEquineStanceCue } from "../../animals/AutoMovieA
 /**
  * The trunk pitch a held air takes, degrees: the pesade's 45 and the middle
  * of the levade's 30 to 35 (Airs above the ground, Wikipedia).
- * Parameter air: The air.
- * Returns: Its pitch, degrees.
+ * @param air The air.
+ * @returns Its pitch, degrees.
  */
 export function pitchEquineAirs(air: AutoMovieArchetypeEquineStanceCue.Air): number {
   return air === "pesade" ? 45 : 32.5;

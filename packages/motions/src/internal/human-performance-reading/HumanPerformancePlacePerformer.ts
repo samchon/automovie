@@ -7,6 +7,7 @@ import type {
 import {
   prepareHumanPerformancePerformer,
 } from "./prepareHumanPerformancePerformer";
+import { findHumanPersonSlot } from "../action-placement/findHumanPersonSlot";
 import { refuseHumanMissing } from "./refuseHumanMissing";
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 
@@ -37,9 +38,7 @@ export function HumanPerformancePlacePerformer(
   named: (id: string, otherwise: string) => string,
 ): (subject: string) => IAutoMovieMotionHumanPerformerReader {
   return (subject: string): IAutoMovieMotionHumanPerformerReader => {
-    const person: number = self.people.findIndex(
-      ({ performer }): boolean => performer.subject === subject,
-    );
+    const person: number = findHumanPersonSlot(self, subject);
     if (person === -1)
       throw refuseHumanMissing(
         "performer",

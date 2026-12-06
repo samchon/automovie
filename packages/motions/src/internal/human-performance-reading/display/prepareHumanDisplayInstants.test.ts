@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanPerformance } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
 import { prepareHumanDisplayInstants } from "./prepareHumanDisplayInstants";
 
 describe("prepareHumanDisplayInstants", () => {
@@ -59,6 +59,25 @@ describe("prepareHumanDisplayInstants", () => {
     assert.deepEqual(reads, [0.5, 0.5, -0]);
     assert.deepEqual(between, live().reader(0.5));
     assert.ok(Object.is(negative.requestedTime, -0));
+  });
+
+  test("leaves an instant whose live read throws unprepared, so playback throws it as before", () => {
+    const reads: number[] = [];
+    const reader: IAutoMovieMotionHumanPerformance.IDisplayReader = Object.assign(
+      (requestedTime: number): IAutoMovieMotionHumanPerformance.IDisplayBatch => {
+        reads.push(requestedTime);
+        if (requestedTime > 1) throw new Error(`no performance at ${requestedTime}`);
+        return { requestedTime, time: requestedTime, people: [], props: [] };
+      },
+      { contacts: [] },
+    );
+    const prepared: IAutoMovieMotionHumanPerformance.IDisplayReader =
+      prepareHumanDisplayInstants(reader, [0.5, 2]);
+    assert.deepEqual(reads, [0.5, 2]);
+    reads.length = 0;
+    assert.equal(prepared(0.5).time, 0.5);
+    assert.throws(() => prepared(2), /no performance at 2/);
+    assert.deepEqual(reads, [2]);
   });
 
   test("keeps the live reader's contacts and reads live with no prepared instant", () => {

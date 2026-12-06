@@ -1,5 +1,8 @@
 import type { IAutoMovieCaptureVideoSource } from "@automovie/interface";
 
+import type { ISceneCutReportFrame } from "./ISceneCutReportFrame";
+import { METADATA_DECIMAL } from "./METADATA_DECIMAL";
+
 /**
  * Read the report of `planVideoSceneCuts` into the file's scene cuts:
  * the second each new scene starts and its `scdet` score, in the report's
@@ -18,8 +21,8 @@ import type { IAutoMovieCaptureVideoSource } from "@automovie/interface";
 export function readVideoSceneCuts(
   report: string,
 ): IAutoMovieCaptureVideoSource["cuts"] {
-  const cuts: IReadVideoSceneCutsCut[] = [];
-  let frame: IReadVideoSceneCutsFrame | null = null;
+  const cuts: IAutoMovieCaptureVideoSource["cuts"] = [];
+  let frame: ISceneCutReportFrame | null = null;
   function close(): void {
     if (frame === null) return;
     const header: RegExpExecArray | null = /pts_time:(\S+)/u.exec(frame.header);
@@ -29,8 +32,8 @@ export function readVideoSceneCuts(
     if (
       time === undefined ||
       scored === undefined ||
-      !DECIMAL.test(time) ||
-      !DECIMAL.test(scored)
+      !METADATA_DECIMAL.test(time) ||
+      !METADATA_DECIMAL.test(scored)
     )
       throw new Error(
         `The scene-cut report's frame "${frame.header}" has no readable time and score`,
@@ -50,19 +53,4 @@ export function readVideoSceneCuts(
   }
   close();
   return cuts;
-}
-
-/**
- * A decimal number as the `metadata` filter prints one.
- */
-const DECIMAL: RegExp = /^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/iu;
-
-interface IReadVideoSceneCutsCut {
-  seconds: number;
-  score: number;
-}
-
-interface IReadVideoSceneCutsFrame {
-  header: string;
-  values: Map<string, string>;
 }

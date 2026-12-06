@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanGestureStroke } from "@automovie/interface";
 
-import type { Angles } from "../gesture-joints-2/Angles";
+import type { GestureJointAngles } from "./GestureJointAngles";
 import { prepareOscillation } from "../gesture-signal/prepareOscillation";
 import { write } from "./write";
 import { ANGLES as GESTURE_JOINTS_ANGLES } from "./ANGLES";
@@ -14,13 +14,13 @@ export function preparePattern(
   cycles: number,
   extent: number,
   additive: boolean,
-): (joints: Angles, u: number, envelope: number) => Angles {
+): (joints: GestureJointAngles, u: number, envelope: number) => GestureJointAngles {
   const turn: number = 2 * Math.PI * cycles;
   const shake: ReturnType<typeof prepareOscillation> =
     prepareOscillation(cycles);
   switch (kind) {
     case "nod":
-      return (joints: Angles, u: number, envelope: number): Angles => {
+      return (joints: GestureJointAngles, u: number, envelope: number): GestureJointAngles => {
         const a: number = envelope * extent;
         write(
           joints,
@@ -33,7 +33,7 @@ export function preparePattern(
         return joints;
       };
     case "shakeHead":
-      return (joints: Angles, u: number, envelope: number): Angles => {
+      return (joints: GestureJointAngles, u: number, envelope: number): GestureJointAngles => {
         const a: number = envelope * extent;
         write(
           joints,
@@ -46,7 +46,7 @@ export function preparePattern(
         return joints;
       };
     case "shrug":
-      return (joints: Angles, _u: number, envelope: number): Angles => {
+      return (joints: GestureJointAngles, _u: number, envelope: number): GestureJointAngles => {
         const a: number = envelope * extent;
         write(
           joints,
@@ -75,7 +75,7 @@ export function preparePattern(
         return joints;
       };
     case "chinLift":
-      return (joints: Angles, _u: number, envelope: number): Angles => {
+      return (joints: GestureJointAngles, _u: number, envelope: number): GestureJointAngles => {
         const a: number = envelope * extent;
         write(
           joints,
@@ -88,7 +88,7 @@ export function preparePattern(
         return joints;
       };
     case "squareShoulders":
-      return (joints: Angles, _u: number, envelope: number): Angles => {
+      return (joints: GestureJointAngles, _u: number, envelope: number): GestureJointAngles => {
         const a: number = envelope * extent;
         write(
           joints,
@@ -117,7 +117,7 @@ export function preparePattern(
         return joints;
       };
     case "slump":
-      return (joints: Angles, _u: number, envelope: number): Angles => {
+      return (joints: GestureJointAngles, _u: number, envelope: number): GestureJointAngles => {
         const a: number = envelope * extent;
         write(
           joints,
@@ -176,6 +176,6 @@ export function preparePattern(
     case "pushGlasses":
     case "scratchHead":
     case "bow":
-      return (joints: Angles): Angles => joints;
+      return (joints: GestureJointAngles): GestureJointAngles => joints;
   }
 }

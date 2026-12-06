@@ -7,9 +7,9 @@ import type {
 
 import { AutoMovieEngineQuaternion as Quaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 as Vector } from "../../math/AutoMovieEngineVector3";
-import { AutoMovieEngineMotionTrajectory } from "../../motion/AutoMovieEngineMotionTrajectory";
 import { FILM_REFINEMENT } from "../film-tolerance/FILM_REFINEMENT";
 import type { IPhysicalPropRollPhase } from "./IPhysicalPropRollPhase";
+import { integrateMotionTrajectoryDynamics } from "../motion-trajectory/integration/integrateMotionTrajectoryDynamics";
 
 /** Prepare a closed form for straight travel or dense output for a curved phase. */
 export function preparePhysicalPropRollPhase(
@@ -121,7 +121,7 @@ export function preparePhysicalPropRollPhase(
   const p: IAutoMovieVector3 = from.transform.position;
   const tolerance: number = FILM_REFINEMENT;
   const trajectory: IAutoMovieIntegrateMotionTrajectory.ITrajectory =
-    AutoMovieEngineMotionTrajectory.integrateMotionTrajectory({
+    integrateMotionTrajectoryDynamics({
       start: 0,
       end: duration,
       x0: [p.x, p.y, p.z, driver.x, driver.y, driver.z],

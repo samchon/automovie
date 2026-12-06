@@ -6,8 +6,8 @@ import {
   type IAutoMovieSequence,
 } from "@automovie/interface";
 
-import { AutoMovieEngineText } from "../../text/AutoMovieEngineText";
 import type { IEditorialMarkerTimelineProps } from "./IEditorialMarkerTimelineProps";
+import { compareCodeUnits } from "../text-order/compareCodeUnits";
 
 export function sequenceEditorialMarkerTimeline(
   sequence: Pick<IAutoMovieSequence, "shots">,
@@ -98,6 +98,6 @@ export function sequenceEditorialMarkerTimeline(
     ): number =>
       a.outputStartSeconds - b.outputStartSeconds ||
       a.entry - b.entry ||
-      AutoMovieEngineText.compareCodeUnits(a.id, b.id),
+      compareCodeUnits(a.id, b.id),
   );
 }

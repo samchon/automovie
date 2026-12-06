@@ -1,6 +1,4 @@
-import {
-  AutoMovieEngineMotionKinematics,
-} from "@automovie/engine";
+import type { AutoMovieEngineMotionKinematics } from "@automovie/engine";
 import type {
   AutoMovieHumanLimb,
   IAutoMovieHumanLimbGoal,
@@ -13,14 +11,15 @@ import type { IHumanLimbPlaced } from "./IHumanLimbPlaced";
 import type { IHumanLimbRead } from "./IHumanLimbRead";
 import { mirrorHumanJoint } from "../bone-symmetry/mirrorHumanJoint";
 import { prepareMergeHumanLimbView } from "./prepareMergeHumanLimbView";
+import { prepareHumanLimbPlacer } from "./prepareHumanLimbPlacer";
 import { prepareReadHumanLimbRequest } from "./prepareReadHumanLimbRequest";
 import { flip as humanArmMirrorFlip } from "../arm-trajectory/human-arm-mirror/flip";
 
 /**
  * One limb of one pose placed toward any point of one goal at a prescribed
  * swivel and bend branch, with no search, score or continuation. The records
- * the chain reads, their mirror image for a left limb and the engine's chain
- * setup are prepared once. Each call carries only its goal, moved to the point,
+ * the chain reads, their mirror image for a left limb and the engine's limb
+ * (`prepareHumanLimbPlacer`) are prepared once. Each call carries only its goal, moved to the point,
  * into the world and places the chain there. Keep the body, pose and goal
  * unchanged while the result is in use.
  * Parameter body: The performer's body.
@@ -44,11 +43,12 @@ export function prepareHumanLimbAt(
 ) => IHumanLimbPlaced | null {
   const left: boolean = limb === "leftArm" || limb === "leftLeg";
   const request = prepareReadHumanLimbRequest(body, limb);
+  const placerOf = prepareHumanLimbPlacer(body, limb);
   const place = preparePlaced(left);
   return (pose: IAutoMoviePose, goal: IAutoMovieHumanLimbGoal) => {
     const read: IHumanLimbRead = request(pose, goal);
     const placer: AutoMovieEngineMotionKinematics.IHingedChainPlacer =
-      AutoMovieEngineMotionKinematics.prepareHingedChainAt(read.request);
+      placerOf(read);
     const placed = place(pose, read);
     return (
       point: IAutoMovieVector3,

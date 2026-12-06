@@ -1,11 +1,11 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 import { createRoundaboutArchetype } from "../internal/mounted-fixtures/createRoundaboutArchetype";
 
 import { discRoundaboutArchetype } from "../internal/mounted-fixtures/discRoundaboutArchetype";
-import { PLAYGROUND_ESTIMATE_SOURCE } from "../internal/playground-mechanisms/PLAYGROUND_ESTIMATE_SOURCE";
+import { ROUNDABOUT_BANDS } from "../internal/mounted-fixtures/ROUNDABOUT_BANDS";
+import { ROUNDABOUT_UNITS } from "../internal/mounted-fixtures/ROUNDABOUT_UNITS";
 
 /** Constructs the roundabout archetype from its recipe. */
 export namespace AutoMovieArchetypeRoundabout {
@@ -70,34 +70,11 @@ export namespace AutoMovieArchetypeRoundabout {
   /** Units recorded in the model's draw provenance. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    radius: "m",
-    height: "m",
-    mass: "kg",
-  };
+  > = ROUNDABOUT_UNITS;
 
   /** The dimensions' bands. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> = {
-    radius: AutoMovieArchetypeBand.metres(
-      0.8,
-      1.5,
-      PLAYGROUND_ESTIMATE_SOURCE,
-      true,
-    ),
-    height: AutoMovieArchetypeBand.metres(
-      0.1,
-      0.2,
-      PLAYGROUND_ESTIMATE_SOURCE,
-      true,
-    ),
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      30,
-      80,
-      PLAYGROUND_ESTIMATE_SOURCE,
-      true,
-    ),
-  };
+  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> =
+    ROUNDABOUT_BANDS;
 
   /**
    * The disc with its four grab bars as one rigid model whose origin is on the

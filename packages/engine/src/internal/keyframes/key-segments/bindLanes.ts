@@ -4,13 +4,15 @@ import type { ILaneSpan } from "./ILaneSpan";
 import type { ILiveLane } from "./ILiveLane";
 import type { ILiveLaneSpan } from "./ILiveLaneSpan";
 import type { ISpan } from "./ISpan";
+import { minimumJerkRateScale } from "./minimumJerkRateScale";
 import { minimumJerkShare } from "./minimumJerkShare";
 
-function minimumJerkRateScale(u: number): number {
-  const w: number = u * (1 - u);
-  return 16 * w * w;
-}
-
+/**
+ * Bind a channel's lanes to its value and one-sided rate readers.
+ *
+ * Stop segments read the minimum-jerk share; keys read their exact values
+ * and one-sided tangents, and holds and the outer ends read a zero rate.
+ */
 export function bindLanes<T>(
   lanes: readonly ILane[],
   spans: readonly ISpan[],

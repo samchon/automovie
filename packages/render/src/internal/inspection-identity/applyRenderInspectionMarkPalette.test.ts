@@ -1,10 +1,10 @@
 import type { IAutoMovieMark } from "@automovie/interface";
 import { Color, Scene } from "three";
 
-import { assert, test } from "../../../../../test/src/support/unit";
-import { AutoMovieRenderInspection } from "../../scene/AutoMovieRenderInspection";
-import { AutoMovieRenderInspectionRequest } from "../../scene/AutoMovieRenderInspectionRequest";
-import { AutoMovieRenderThreeKind } from "../../scene/AutoMovieRenderThreeKind";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { isLineSegments2 } from "../three-kinds/isLineSegments2";
+import { applyRenderInspection } from "./applyRenderInspection";
+import { parseInspectionRequest } from "./parseInspectionRequest";
 
 test("paints flags separately from their recoloured kind as a new set is applied", () => {
   const scene = new Scene();
@@ -12,10 +12,10 @@ test("paints flags separately from their recoloured kind as a new set is applied
     path, kind: "axis", label: "Axis", color: 0x00ff00, flagged, anchor: null,
     shape: { type: "segments", points: [0, 0, 0, 0, 1, 0] },
   });
-  const handle = AutoMovieRenderInspection.apply({
+  const handle = applyRenderInspection({
     scene,
     request: {
-      ...AutoMovieRenderInspectionRequest.parseRequest(() => undefined),
+      ...parseInspectionRequest(() => undefined),
       marks: ["axis"],
       color: [{ pattern: "axis", color: 0x00ffff }],
     },
@@ -24,7 +24,7 @@ test("paints flags separately from their recoloured kind as a new set is applied
   function observedColors(): number[] {
     const colors: number[] = [];
     scene.traverse((object) => {
-      if (!AutoMovieRenderThreeKind.isLineSegments2(object)) return;
+      if (!isLineSegments2(object)) return;
       const from = object.geometry.getAttribute("instanceColorStart");
       for (let i = 0; i < from.count; i++)
         colors.push(new Color().setRGB(from.getX(i), from.getY(i), from.getZ(i)).getHex());

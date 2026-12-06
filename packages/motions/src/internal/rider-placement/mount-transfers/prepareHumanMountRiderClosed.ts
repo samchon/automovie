@@ -10,7 +10,7 @@ import type {
 } from "@automovie/interface";
 import { prepareCloseHumanGrip } from "../../grasp-target/prepareCloseHumanGrip";
 import { HumanHandShape } from "../../hand-kinematics/presets/HumanHandShape";
-import type { IHumanRideHandsMaterialGrip } from "../riding/HumanRideHands";
+import type { IHumanRideHandsMaterialGrip } from "../riding/IHumanRideHandsMaterialGrip";
 import { prepareHumanMountRiderHold } from "./prepareHumanMountRiderHold";
 
 /**

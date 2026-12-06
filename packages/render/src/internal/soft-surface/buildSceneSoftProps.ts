@@ -1,9 +1,9 @@
 import type { IAutoMovieRenderSoftPropFrame } from "@automovie/interface";
 import type * as THREE from "three";
 
-import { AutoMovieRenderCollisionSource } from "../../scene/AutoMovieRenderCollisionSource";
-import { AutoMovieRenderSceneRenderMode } from "../../scene/AutoMovieRenderSceneRenderMode";
-import { AutoMovieRenderSceneShadow } from "../../scene/AutoMovieRenderSceneShadow";
+import { bindCollisionCord } from "../collision-inspection/bindCollisionCord";
+import { restoreSceneRenderModeOnce } from "../render-modes/restoreSceneRenderModeOnce";
+import { applyShadowParticipation } from "../environment-lighting/applyShadowParticipation";
 import type { IAutoMovieRenderSceneSoftProps } from "../../scene/IAutoMovieRenderSceneSoftProps";
 import type { IAutoMovieRenderSoftBodyObject } from "../../scene/IAutoMovieRenderSoftBodyObject";
 import type { ISoftPropCordSurface } from "./ISoftPropCordSurface";
@@ -11,6 +11,8 @@ import type { ISoftPropCordTopology } from "./ISoftPropCordTopology";
 import { buildSoftBodyObject } from "./buildSoftBodyObject";
 import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";
 import { softPropCordSurface } from "./softPropCordSurface";
+import type { IMountedSoftProp } from "./IMountedSoftProp";
+import type { IPreparedSoftProp } from "./IPreparedSoftProp";
 
 /**
  * Own a scene's soft props without retaining film samples. Each update supplies
@@ -53,7 +55,7 @@ export function buildSceneSoftProps(
           projection.object.name = `soft:${subject}`;
           entry = { projection, topology: undefined };
           mounted.set(subject, entry);
-          AutoMovieRenderSceneShadow.applyParticipation(projection.object);
+          applyShadowParticipation(projection.object);
           scene.add(projection.object);
         } else entry.projection.update(drawable);
 
@@ -61,7 +63,7 @@ export function buildSceneSoftProps(
         if (frame.cordRadius === undefined) entry.topology = undefined;
         else if (cord !== null) entry.topology = cord.topology;
         // Placed collision checks read the same particles the tube was drawn through.
-        AutoMovieRenderCollisionSource.bindCord(
+        bindCollisionCord(
           entry.projection.object,
           cord?.source ?? null,
         );
@@ -77,7 +79,7 @@ export function buildSceneSoftProps(
         }
       restoreRenderModeState(removals);
     },
-    dispose: AutoMovieRenderSceneRenderMode.restoreOnce((): void => {
+    dispose: restoreSceneRenderModeOnce((): void => {
       closed = true;
       const removals: (() => void)[] = [];
       for (const { projection } of mounted.values())
@@ -88,16 +90,4 @@ export function buildSceneSoftProps(
       restoreRenderModeState(removals);
     }),
   };
-}
-
-/** The mounted mesh and the topology of its last visible cord frame. */
-interface IMountedSoftProp {
-  projection: IAutoMovieRenderSoftBodyObject;
-  topology: ISoftPropCordTopology | undefined;
-}
-
-/** One admitted frame and its drawable cord, when present. */
-interface IPreparedSoftProp {
-  frame: IAutoMovieRenderSoftPropFrame;
-  cord: ISoftPropCordSurface | null;
 }

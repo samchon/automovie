@@ -18,6 +18,8 @@ export namespace AutoMovieMotionJellyfish {
    * `contract<k>`, `refill<k>` and `coast<k>` from index zero. Use separate
    * wake and appendage primitives for rowing and tentacle motion.
    *
+   * @param props The bell geometry, water, timing and world placement.
+   * @returns The prepared swim or the jet kernel's refusal and correction.
    * @see {@link AutoMovieEngineMotionJet.prepare} for admission and the pulse model.
    * @see {@link https://doi.org/10.1017/jfm.2013.434 | Alben, Miller and Peng, jet-propelled swimming}
    */

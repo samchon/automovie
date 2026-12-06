@@ -1,6 +1,6 @@
-import { archetypeBandSweep } from "../../../../../test/src/support/archetypes/archetypeBandSweep";
-import { archetypeExtent } from "../../../../../test/src/support/archetypes/archetypeExtent";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { archetypeBandSweep } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeBandSweep";
+import { archetypeExtent } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeExtent";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { createTransitionRackArchetype } from "./createTransitionRackArchetype";
 
 const LEGS: string[] = ["left-front", "left-back", "right-front", "right-back"];
@@ -41,7 +41,7 @@ describe("createTransitionRackArchetype", (): void => {
     for (const [leg, x] of [
       ["left-front", bar.low],
       ["right-back", bar.high],
-    ] as const) {
+    ] satisfies [string, number][]) {
       const span = archetypeExtent(rack, "x", [leg]);
       assert(span.low <= x && x <= span.high, leg);
       assert(archetypeExtent(rack, "y", [leg]).high >= archetypeExtent(rack, "y", ["bar"]).low);

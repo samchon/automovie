@@ -7,11 +7,11 @@ import {
   type IAutoMovieMotionSample,
 } from "@automovie/interface";
 
-import { AutoMovieEngineMotionSampling } from "../../motion/AutoMovieEngineMotionSampling";
 import { BOUNDARY_EPSILON } from "./BOUNDARY_EPSILON";
 import type { IClipEnvelope } from "./IClipEnvelope";
 import type { IWeightedPose } from "./IWeightedPose";
 import { prepareClipSample } from "./prepareClipSample";
+import { prepareBlendPoses } from "../keyframes/motionSampling";
 
 /**
  * Sample each region clip at the union of its keyframe and boundary times, then
@@ -36,7 +36,7 @@ export function layerClips(id: string, clips: IAutoMovieMotion[]): IAutoMovieMot
       sample: prepareClipSample(clip),
     }),
   );
-  const blend = AutoMovieEngineMotionSampling.prepareBlendPoses();
+  const blend = prepareBlendPoses();
   // Keep first occurrence before sorting, including for unordered NaN input.
   const keyTimes: Set<number> = new Set();
   for (const clip of clips)

@@ -11,6 +11,7 @@ import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDraw
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeSpan } from "../../core/AutoMovieArchetypeSpan";
 
+import { EQUINE_SADDLE_WEIGHT } from "./EQUINE_SADDLE_WEIGHT";
 import type { EquineSaddlePropAffordance } from "./EquineSaddlePropAffordance";
 
 /**
@@ -141,11 +142,6 @@ export function ofEquineSaddleProp(
     frame: AutoMovieArchetypeFrame.upright({ x: 0, y: 0, z: 0 }),
     extent: null,
   });
-  return builder.build(MASS);
+  // The saddle weighs alone what it adds to the saddled horse.
+  return builder.build(EQUINE_SADDLE_WEIGHT);
 }
-
-/**
- * The riding saddle's mass when it travels alone, kilograms: authored, as the
- * horse producer carries none for its tack parts either.
- */
-const MASS: number = 7;

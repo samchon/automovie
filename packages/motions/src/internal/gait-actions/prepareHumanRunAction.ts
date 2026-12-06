@@ -1,5 +1,6 @@
 import type {
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanRun,
   IAutoMovieMotionHumanStep,
@@ -20,7 +21,8 @@ export function prepareHumanRunAction(
     AutoMovieMotionHumanStep.gait(context, {
       gait: context.params.pace ?? "run",
     });
-  const phases = AutoMovieMotionHumanPhases.sequence(context, {
+  const phases: IAutoMovieMotionHumanPhases<"travel" | "start" | "end"> =
+    AutoMovieMotionHumanPhases.sequence(context, {
     phases: [{ name: "travel", length: base.end, fixed: true, event: false }],
   });
   return AutoMovieMotionHumanAuthoring.prepare(context, {

@@ -5,6 +5,7 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeCart } from "../../vehicles/AutoMovieArchetypeCart";
 import type { ICartLimberChest } from "./ICartLimberChest";
 import { buildCartWheelPair } from "./buildCartWheelPair";
+import { UP } from "../world-axes/UP";
 
 /**
  * Builds an artillery limber on one axle: a frame carrying the ammunition
@@ -51,7 +52,7 @@ export function buildCartLimber(
     frame: AutoMovieArchetypeFrame.facing(
       AutoMovieEngineVector3.create(0, lid, -width / 2),
       AutoMovieEngineVector3.create(-1, 0, 0),
-      AutoMovieEngineVector3.create(0, 1, 0),
+      UP,
     ),
     extent: null,
     travel: 90,

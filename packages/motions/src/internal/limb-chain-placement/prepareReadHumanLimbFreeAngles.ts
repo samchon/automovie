@@ -1,6 +1,4 @@
-import {
-  AutoMovieEngineMotionKinematics,
-} from "@automovie/engine";
+import type { AutoMovieEngineMotionKinematics } from "@automovie/engine";
 import type {
   AutoMovieHumanLimb,
   IAutoMovieHumanLimbGoal,
@@ -8,6 +6,8 @@ import type {
   IAutoMoviePose,
 } from "@automovie/interface";
 
+import type { IHumanLimbRead } from "./IHumanLimbRead";
+import { prepareHumanLimbPlacer } from "./prepareHumanLimbPlacer";
 import { prepareReadHumanLimbRequest } from "./prepareReadHumanLimbRequest";
 
 /**
@@ -36,17 +36,14 @@ export function prepareReadHumanLimbFreeAngles(
   branch: number,
 ) => AutoMovieEngineMotionKinematics.IHingedChainFreeFit | null {
   const read = prepareReadHumanLimbRequest(body, limb);
+  const placerOf = prepareHumanLimbPlacer(body, limb);
   return (
     pose: IAutoMoviePose,
     goal: IAutoMovieHumanLimbGoal,
     swivel: number,
     branch: number,
   ): AutoMovieEngineMotionKinematics.IHingedChainFreeFit | null => {
-    const { request } = read(pose, goal);
-    return AutoMovieEngineMotionKinematics.prepareHingedChainAt(request).free(
-      request,
-      swivel,
-      branch,
-    );
+    const seen: IHumanLimbRead = read(pose, goal);
+    return placerOf(seen).free(seen.request, swivel, branch);
   };
 }

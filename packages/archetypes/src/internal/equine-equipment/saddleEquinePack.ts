@@ -6,8 +6,8 @@ import { EQUINE_PACK_CARGO } from "./EQUINE_PACK_CARGO";
  * The cargo saddle's size for an equid: its pads along and across the back,
  * its weight and its rigged weight, scaled from the manual's mule by height
  * and by height cubed.
- * Parameter withers: The equid's height at the withers, metres.
- * Returns: The pads' length along and width across the back, metres, and the
+ * @param withers The equid's height at the withers, metres.
+ * @returns The pads' length along and width across the back, metres, and the
  * saddle's mass and its rigged mass, kilograms.
  */
 export function saddleEquinePack(withers: number): Readonly<IEquinePackSaddleResult> {

@@ -26,6 +26,8 @@ export namespace AutoMovieMotionFish {
    * reads local velocities. World travel, propulsion and ray swimming's
    * pectoral-fin surface are staged separately.
    *
+   * @param props The link lengths, wave timing and amplitude envelope.
+   * @returns The prepared chain or the wave kernel's refusal and correction.
    * @see {@link AutoMovieEngineMotionChain.wave} for preparation and sampling.
    * @see {@link https://doi.org/10.1109/48.757275 | Sfakiotakis et al., body-and-tail and paired-fin modes}
    * @see {@link https://doi.org/10.1186/s40638-014-0015-2 | Chowdhury et al., body-wave envelope}

@@ -1,6 +1,7 @@
 import { AutoMovieEngineKinematics, AutoMovieEnginePhysics } from "@automovie/engine";
 import type { AutoMovieHumanSide, IAutoMovieAffordance, IAutoMovieHumanoidSurfaces, IAutoMovieMotionHumanAidWalk, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanHand, IAutoMovieMotionHumanMountRider, IAutoMovieMotionHumanPosture, IAutoMoviePhysicalShape, IAutoMovieResolvedBone, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
-import { prepareHumanMountRiderHold, prepareHumanMountRiderClosed } from "../../rider-placement/mount-transfers/HumanMountRider";
+import { prepareHumanMountRiderClosed } from "../../rider-placement/mount-transfers/prepareHumanMountRiderClosed";
+import { prepareHumanMountRiderHold } from "../../rider-placement/mount-transfers/prepareHumanMountRiderHold";
 import type { IHumanAidWalkGripStation } from "./IHumanAidWalkGripStation";
 import type { IHumanAidWalkGripHand } from "./IHumanAidWalkGripHand";
 import { prepareHumanAidWalkGripTarget } from "./prepareHumanAidWalkGripTarget";

@@ -13,10 +13,11 @@ import type {
 
 /**
  * Sweep two solid rail profiles through the same frames the carrier reads.
- * Parameter id: Scoped static rail model id.
- * Parameter path: Admitted local path with ordered stations.
- * Parameter gauge: Rail midpoint separation, in metres.
- * Returns: One generated model with two indexed rail strips.
+ *
+ * @param id Scoped static rail model id.
+ * @param path Admitted local path with ordered stations.
+ * @param gauge Rail midpoint separation, in metres.
+ * @returns One generated model with two indexed rail strips.
  */
 export function createTrackedRails(
   id: string,

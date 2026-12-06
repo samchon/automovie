@@ -1,11 +1,11 @@
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 
+import { THROWING_CIRCLE_BANDS } from "../internal/sport-implements/THROWING_CIRCLE_BANDS";
+import { THROWING_CIRCLE_LINE } from "../internal/sport-implements/THROWING_CIRCLE_LINE";
+import { THROWING_CIRCLE_UNITS } from "../internal/sport-implements/THROWING_CIRCLE_UNITS";
 import { createThrowingCircleArchetype } from "../internal/sport-implements/createThrowingCircleArchetype";
-import { THROWING_CIRCLE_MASS } from "../internal/track-apparatus/THROWING_CIRCLE_MASS";
-import { THROWING_CIRCLE_RULES_SOURCE } from "../internal/track-apparatus/THROWING_CIRCLE_RULES_SOURCE";
 
 /** Constructs the throwing circle archetype from its recipe. */
 export namespace AutoMovieArchetypeThrowingCircle {
@@ -54,6 +54,7 @@ export namespace AutoMovieArchetypeThrowingCircle {
    * @param params The event and any figure the author fixes.
    * @param seed The seed that draws each figure left free inside its band;
    *   absent, the middle of each band.
+   * @returns The throwing place.
    * @throws {AutoMovieArchetypeRefusal} For a fixed figure outside its band.
    */
   export function create(
@@ -70,7 +71,7 @@ export namespace AutoMovieArchetypeThrowingCircle {
    * The marking's height above the floor, metres: an estimate drawn so the
    * place shows.
    */
-  export const LINE: number = 0.005;
+  export const LINE: number = THROWING_CIRCLE_LINE;
 
   /** Every event, for a caller that reads one at run time. */
   export const EVENTS: readonly Event[] = [
@@ -83,53 +84,10 @@ export namespace AutoMovieArchetypeThrowingCircle {
   /** Each dimension's unit. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    diameter: "m",
-    width: "m",
-    radius: "m",
-    mass: "kg",
-  };
+  > = THROWING_CIRCLE_UNITS;
 
   /** The bands of each event. */
   export const BANDS: Readonly<
     Record<Event, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
-  > = {
-    shot: {
-      diameter: AutoMovieArchetypeBand.metres(
-        2.13,
-        2.14,
-        THROWING_CIRCLE_RULES_SOURCE,
-      ),
-      mass: THROWING_CIRCLE_MASS,
-    },
-    hammer: {
-      diameter: AutoMovieArchetypeBand.metres(
-        2.13,
-        2.14,
-        THROWING_CIRCLE_RULES_SOURCE,
-      ),
-      mass: THROWING_CIRCLE_MASS,
-    },
-    discus: {
-      diameter: AutoMovieArchetypeBand.metres(
-        2.495,
-        2.505,
-        THROWING_CIRCLE_RULES_SOURCE,
-      ),
-      mass: THROWING_CIRCLE_MASS,
-    },
-    javelin: {
-      width: AutoMovieArchetypeBand.metres(
-        4,
-        4,
-        THROWING_CIRCLE_RULES_SOURCE,
-      ),
-      radius: AutoMovieArchetypeBand.metres(
-        8,
-        8,
-        THROWING_CIRCLE_RULES_SOURCE,
-      ),
-      mass: THROWING_CIRCLE_MASS,
-    },
-  };
+  > = THROWING_CIRCLE_BANDS;
 }

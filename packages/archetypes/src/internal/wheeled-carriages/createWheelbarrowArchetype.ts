@@ -4,7 +4,7 @@ import { buildCartConstruction } from "./buildCartConstruction";
 
 import { buildCartWheelbarrow } from "./buildCartWheelbarrow";
 
-import { AutoMovieArchetypeWheelbarrow } from "../../vehicles/AutoMovieArchetypeWheelbarrow";
+import type { AutoMovieArchetypeWheelbarrow } from "../../vehicles/AutoMovieArchetypeWheelbarrow";
 
 /** Wheelbarrow. */
 export function createWheelbarrowArchetype(

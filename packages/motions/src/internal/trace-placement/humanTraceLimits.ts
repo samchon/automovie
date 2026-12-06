@@ -3,9 +3,8 @@ import type {
   IAutoMovieMotionHumanDefault,
 } from "@automovie/interface";
 
-import { type IHumanTraceDefaulted } from "./IHumanTraceDefaulted";
+import { readHumanNumericDefault } from "../reach-placement/readHumanNumericDefault";
 import type { IHumanTraceLimits } from "./IHumanTraceLimits";
-import { prepareHumanTraceDefaulted } from "./prepareHumanTraceDefaulted";
 
 /*
  * A traced path's layout, timing, pass size and contact windows, shared by
@@ -20,11 +19,10 @@ import { prepareHumanTraceDefaulted } from "./prepareHumanTraceDefaulted";
 export function humanTraceLimits(
   context: IAutoMovieMotionHumanActionContext,
 ): IHumanTraceLimits {
-  const defaulted: (
-    key: IAutoMovieMotionHumanDefault.Key,
-  ) => IHumanTraceDefaulted = prepareHumanTraceDefaulted(context);
-  const velocity: IHumanTraceDefaulted = defaulted("trace.velocity");
-  const acceleration: IHumanTraceDefaulted = defaulted("trace.acceleration");
+  const velocity: IAutoMovieMotionHumanDefault.INumbered =
+    readHumanNumericDefault(context, "trace.velocity");
+  const acceleration: IAutoMovieMotionHumanDefault.INumbered =
+    readHumanNumericDefault(context, "trace.acceleration");
   return {
     limit: { velocity: velocity.value, acceleration: acceleration.value },
     uses: [velocity.use, acceleration.use],

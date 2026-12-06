@@ -15,8 +15,9 @@ import { SANITARY_CONSTRUCTION_LIFT } from "./SANITARY_CONSTRUCTION_LIFT";
  * The lid's hinge turns about `+X`, so its quarter-turn travel lays the
  * standing lid forward onto the ring. The trip lever is not drawn: the sheet
  * does not place it.
- * Parameter builder: The builder to fill.
- * Parameter d: The drawn dimensions.
+ *
+ * @param builder The builder to fill.
+ * @param d The drawn dimensions.
  */
 export function toiletSanitaryConstruction(builder: SanitaryConstructionBuilder, d: SanitaryConstructionDrawn): void {
   const seat: number = d.seat!;

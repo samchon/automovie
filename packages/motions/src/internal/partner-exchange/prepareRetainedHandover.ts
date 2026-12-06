@@ -3,15 +3,14 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanMeeting,
   IAutoMovieMotionHumanPrepared,
-  IAutoMovieMotionHumanPreparedCuts,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanCustody } from "../../authoring/AutoMovieMotionHumanCustody";
-import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import type { AutoMovieMotionHumanExchange } from "../../handling/AutoMovieMotionHumanExchange";
 
+import { RETAINED_OFFER_CUTS } from "./RETAINED_OFFER_CUTS";
 import { prepareRetainedOfferMeeting } from "./prepareRetainedOfferMeeting";
 import { prepareRetainedOfferPhases } from "./prepareRetainedOfferPhases";
 
@@ -53,22 +52,3 @@ export function prepareRetainedHandover(
     interrupts: RETAINED_OFFER_CUTS,
   });
 }
-
-/** Stand or walk with the same occupied hand after the offer ends. */
-const RETAINED_OFFER_CUTS: IAutoMovieMotionHumanPreparedCuts =
-  AutoMovieMotionHumanCut.table({
-    rows: [
-      {
-        target: "stand",
-        window: { start: "offerEnd", end: 1 },
-        blend: "deliberate",
-        keep: ["grip"],
-      },
-      {
-        target: "walk",
-        window: { start: "offerEnd", end: 1 },
-        blend: "deliberate",
-        keep: ["grip"],
-      },
-    ],
-  });

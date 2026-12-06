@@ -1,6 +1,7 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import type { AutoMovieArchetypeSeesaw } from "../../architecture/AutoMovieArchetypeSeesaw";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { beamSeesawArchetype } from "./beamSeesawArchetype";
 
@@ -17,7 +18,7 @@ test("seats each rider facing the pivot with their seat's front edge 0.3 m from 
   for (const [id, end] of [
     ["frontSeat", 1],
     ["rearSeat", -1],
-  ] as const) {
+  ] satisfies [AutoMovieArchetypeSeesaw.BeamAffordance, number][]) {
     const seat = beam.affordance(id).frame;
     near(seat.translation, { x: 0, y: 0.08, z: end * 1.2 }, id);
     near(AutoMovieArchetypeFrame.axis(seat, "z"), { x: 0, y: 0, z: -end }, `${id} faces the pivot`);
@@ -30,7 +31,7 @@ test("puts each rider's handles 0.3 m inboard of the seat, on the rider's own le
   for (const [prefix, end] of [
     ["front", 1],
     ["rear", -1],
-  ] as const) {
+  ] satisfies ["front" | "rear", number][]) {
     // The rider faces f = (0, 0, -end) with up u = +Y, so their left is u × f.
     const left: number = -end;
     near(beam.affordance(`${prefix}LeftHandle`).frame.translation, { x: left * 0.12, y: 0.53, z: end * 1.05 }, prefix);

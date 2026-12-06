@@ -8,12 +8,12 @@ import { multiplyArchetypeMassArithmetic } from "./multiplyArchetypeMassArithmet
 
 /**
  * Form a positive local weight without admitting lost subnormal precision.
- * Parameter a: Finite positive first local factor.
- * Parameter b: Finite positive second local factor.
- * Returns: The ordinary normal product or an exact positive subnormal
- * product; null for zero, overflow or inexact subnormal local
- * representation.
- * For nonpositive factors.
+ *
+ * @param a Finite positive first local factor.
+ * @param b Finite positive second local factor.
+ * @returns The ordinary normal product or an exact positive subnormal product;
+ *   null for zero, overflow or inexact subnormal local representation.
+ * @throws {Error} For nonpositive factors.
  */
 export function localProductArchetypeMassArithmetic(a: number, b: number): number | null {
   if (a <= 0 || b <= 0)

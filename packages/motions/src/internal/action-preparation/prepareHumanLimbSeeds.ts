@@ -20,6 +20,8 @@ import { motionHumanChannel } from "../action-channels/motionHumanChannel";
 import { trajectoryLimbSwivelsSwivels } from "../limb-swivel/trajectoryLimbSwivelsSwivels";
 import type { IHumanFitted } from "./IHumanFitted";
 import type { IHumanLegSeeds } from "./IHumanLegSeeds";
+import type { IHumanPostureGrid } from "./IHumanPostureGrid";
+import { humanLegSeedTimes } from "./humanLegSeedTimes";
 import { prepareHumanLegSeeds } from "./prepareHumanLegSeeds";
 
 /**
@@ -39,14 +41,25 @@ import { prepareHumanLegSeeds } from "./prepareHumanLegSeeds";
 export function prepareHumanLimbSeeds(
   act: IHumanFitted,
 ): IAutoMovieMotionHumanPreparedFits {
+  // The act's posture is sampled once on the leg seed grid; the arm swivels
+  // read the same samples at every knot second they share with it.
+  const times: readonly number[] = humanLegSeedTimes(act.end);
+  const grid: IHumanPostureGrid = {
+    times,
+    postures: times.map(
+      (time: number): IAutoMovieMotionHumanPosture => act.posture(time),
+    ),
+  };
   const legs: (t: number) => IHumanLegSeeds = prepareHumanLegSeeds(
     act.body,
     act,
+    grid,
   );
   const arms: TrajectoryLimbSwivelsReader = trajectoryLimbSwivelsSwivels({
     entry: entered(act),
     body: act.body,
     posture: act.posture,
+    grid,
     limbs: ARMS,
     span: { start: 0, end: act.end },
     instants: act.events.map(

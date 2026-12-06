@@ -1,10 +1,7 @@
-import type { IAutoMoviePhysicalShapeBounds } from "@automovie/interface";
-
 import type { IXpbdFrameBody } from "./IXpbdFrameBody";
 import type { IXpbdFrameCollider } from "./IXpbdFrameCollider";
 import { readXpbdContactCandidates } from "./readXpbdContactCandidates";
-
-type Bounds = IAutoMoviePhysicalShapeBounds.IResult;
+import type { XpbdFramePairsBounds } from "./XpbdFramePairsBounds";
 
 /**
  * Prepare the substep candidate pairs from fat bounds kept across substeps.
@@ -20,12 +17,19 @@ type Bounds = IAutoMoviePhysicalShapeBounds.IResult;
  * pair of distinct bodies whose fat bounds overlap, every body taken as
  * dynamic, so a body that wakes inside the horizon keeps its pairs.
  *
- * Each substep reads every collider's bounds once. A collider whose bounds
+ * Each substep reads the bounds the caller read once for it (`boxes`, by
+ * creation index), which detection and settlement share. A collider whose bounds
  * leave its fat bounds is widened again from the bounds just read, its pairs
  * dropped and queried again against the others' fat bounds, as box2d
  * `b2FinalizeBodiesTask` enlarges only a proxy whose bounds leave its fat
  * bounds and marks only that proxy moved for the pair query
- * (`src/solver.c:531-546`, box2d 4f5245d, MIT). Every other fat
+ * (`src/solver.c:531-546`, box2d 4f5245d, MIT; its margin is
+ * `b2ComputeShapeMargin`, `src/shape.c:36-89`), as bullet's
+ * `btDbvtBroadphase::setAabb` (`btDbvtBroadphase.cpp:311-345`, bullet3
+ * d3afe76, zlib) moves a leaf only when its box leaves the predicted volume,
+ * and as Jolt finds colliding pairs once per collision step for its
+ * integration substeps (`PhysicsSystem::JobFindCollisions`,
+ * `Jolt/Physics/PhysicsSystem.cpp:910-990`, JoltPhysics 879106b, MIT). Every other fat
  * bound and pair stands, so the collected pairs stay exactly those whose fat
  * bounds overlap. A changed collider count collects from scratch.
  *
@@ -34,23 +38,26 @@ type Bounds = IAutoMoviePhysicalShapeBounds.IResult;
  * {@link readXpbdContactCandidates} at that substep, in the same ascending
  * `i * n + j` order.
  *
- * Per substep: n bounds reads, n containment tests, one overlap test per
+ * Per substep: no bounds read, n containment tests, one overlap test per
  * collected pair and, per escaped collider, one body read and n fat-bound
  * tests. Per collection: n body reads and one sort and sweep.
  *
  * @param horizon Seconds one fat bound is meant to cover, nonnegative.
- * @returns Reader of one substep's candidate pairs, ascending.
+ * @returns Reader of one substep's candidate pairs, ascending, from its
+ *   colliders and their bounds by creation index.
  */
 export function prepareXpbdFramePairs(
   horizon: number,
-): (colliders: readonly IXpbdFrameCollider[]) => number[] {
-  let fat: Bounds[] = [];
+): (
+  colliders: readonly IXpbdFrameCollider[],
+  boxes: readonly XpbdFramePairsBounds[],
+) => number[] {
+  let fat: XpbdFramePairsBounds[] = [];
   let collected: number[] = [];
-  const current: Bounds[] = [];
 
   /** Widen the bounds just read by twice the body's motion bound. */
-  const widen = (collider: IXpbdFrameCollider, box: Bounds): Bounds => {
-    const { min, max }: Bounds = box;
+  const widen = (collider: IXpbdFrameCollider, box: XpbdFramePairsBounds): XpbdFramePairsBounds => {
+    const { min, max }: XpbdFramePairsBounds = box;
     const { center, velocity, angularVelocity }: IXpbdFrameBody =
       collider.body;
     const reach: number = Math.hypot(
@@ -70,25 +77,30 @@ export function prepareXpbdFramePairs(
   };
 
   /** Collect every fat pair of distinct bodies from scratch. */
-  const collect = (colliders: readonly IXpbdFrameCollider[]): void => {
+  const collect = (
+    colliders: readonly IXpbdFrameCollider[],
+    current: readonly XpbdFramePairsBounds[],
+  ): void => {
     const proxies: Map<IXpbdFrameBody, { readonly dynamic: true }> = new Map();
     fat = colliders.map(
-      (collider: IXpbdFrameCollider, index: number): Bounds =>
+      (collider: IXpbdFrameCollider, index: number): XpbdFramePairsBounds =>
         widen(collider, current[index]!),
     );
     collected = readXpbdContactCandidates(
-      colliders.map((collider: IXpbdFrameCollider, index: number) => {
+      colliders.map((collider: IXpbdFrameCollider) => {
         let body = proxies.get(collider.body);
         if (body === undefined)
           proxies.set(collider.body, (body = { dynamic: true }));
-        return { body, bounds: (): Bounds => fat[index]! };
+        return { body };
       }),
+      fat,
     );
   };
 
   /** Widen the escaped colliders again and query only their pairs. */
   const refresh = (
     colliders: readonly IXpbdFrameCollider[],
+    current: readonly XpbdFramePairsBounds[],
     escaped: readonly number[],
   ): void => {
     const n: number = colliders.length;
@@ -99,12 +111,12 @@ export function prepareXpbdFramePairs(
     }
     const added: number[] = [];
     for (const e of escaped) {
-      const p: Bounds = fat[e]!;
+      const p: XpbdFramePairsBounds = fat[e]!;
       const body: IXpbdFrameBody = colliders[e]!.body;
       for (let x: number = 0; x < n; ++x) {
         // A pair of two escaped colliders is queried once, from the first.
         if (x === e || (moved[x] === 1 && x < e)) continue;
-        const q: Bounds = fat[x]!;
+        const q: XpbdFramePairsBounds = fat[x]!;
         if (
           body === colliders[x]!.body ||
           p.min.x > q.max.x ||
@@ -131,16 +143,18 @@ export function prepareXpbdFramePairs(
     collected = merged;
   };
 
-  return (colliders: readonly IXpbdFrameCollider[]): number[] => {
+  return (
+    colliders: readonly IXpbdFrameCollider[],
+    current: readonly XpbdFramePairsBounds[],
+  ): number[] => {
     const n: number = colliders.length;
-    current.length = n;
     const known: boolean = fat.length === n;
     const escaped: number[] = [];
     for (let index: number = 0; index < n; ++index) {
-      const box: Bounds = (current[index] = colliders[index]!.bounds());
+      const box: XpbdFramePairsBounds = current[index]!;
       if (!known) continue;
-      const { min, max }: Bounds = fat[index]!;
-      const { min: low, max: high }: Bounds = box;
+      const { min, max }: XpbdFramePairsBounds = fat[index]!;
+      const { min: low, max: high }: XpbdFramePairsBounds = box;
       if (
         low.x < min.x ||
         low.y < min.y ||
@@ -151,14 +165,14 @@ export function prepareXpbdFramePairs(
       )
         escaped.push(index);
     }
-    if (!known) collect(colliders);
-    else if (escaped.length !== 0) refresh(colliders, escaped);
+    if (!known) collect(colliders, current);
+    else if (escaped.length !== 0) refresh(colliders, current, escaped);
     const pairs: number[] = [];
     for (const code of collected) {
       const i: number = Math.floor(code / n);
       const j: number = code - i * n;
-      const p: Bounds = current[i]!;
-      const q: Bounds = current[j]!;
+      const p: XpbdFramePairsBounds = current[i]!;
+      const q: XpbdFramePairsBounds = current[j]!;
       if (
         (!colliders[i]!.body.dynamic && !colliders[j]!.body.dynamic) ||
         p.min.x > q.max.x ||

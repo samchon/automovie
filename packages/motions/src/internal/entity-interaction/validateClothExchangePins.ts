@@ -23,7 +23,7 @@ export function validateClothExchangePins(
     findings.push("range", "$input.pins[0]", "at least one held and one free cloth particle", first.size);
   for (const [step, sample] of pins.entries()) {
     const time: number = start + step * dt;
-    if (!(time > (times[step - 1] ?? -Infinity) && time < Infinity))
+    if (time <= (times[step - 1] ?? -Infinity) || time === Infinity)
       findings.push("temporal", "$input.start", "distinct finite film times for adjacent cloth steps", start);
     times.push(time);
     const path: string = `$input.pins[${step}]`;

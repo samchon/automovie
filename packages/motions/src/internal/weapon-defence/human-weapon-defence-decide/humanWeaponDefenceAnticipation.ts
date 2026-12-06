@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanSkill } from "@automovie/interface";
 import {
-  quantity as humanSkillQuantity,
+  quantity,
 } from "../../striking-timing/human-skill/quantity";
 
 /**
@@ -15,7 +15,7 @@ export function humanWeaponDefenceAnticipation(
   skill: IAutoMovieMotionHumanSkill,
 ): readonly [number, number] {
   return [
-    humanSkillQuantity(skill, "anticipation", 0, 0.08),
-    humanSkillQuantity(skill, "anticipation", 0.03, 0.15),
+    quantity(skill, "anticipation", 0, 0.08),
+    quantity(skill, "anticipation", 0.03, 0.15),
   ];
 }

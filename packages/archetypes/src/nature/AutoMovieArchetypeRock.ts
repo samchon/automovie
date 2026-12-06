@@ -1,9 +1,8 @@
-import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { ROCK_GRAVITY } from "../internal/rock-geometry/ROCK_GRAVITY";
-import { ROCK_WENTWORTH } from "../internal/rock-geometry/ROCK_WENTWORTH";
+import { ROCK_BANDS } from "../internal/rock-geometry/ROCK_BANDS";
+import { ROCK_UNITS } from "../internal/rock-geometry/ROCK_UNITS";
 
 import { createRockArchetype } from "../internal/rock-geometry/createRockArchetype";
 
@@ -76,6 +75,7 @@ export namespace AutoMovieArchetypeRock {
    * @param seed The seed that draws every dimension left free inside its band
    *   and the irregular form; absent, each dimension takes the middle of its
    *   band and the form is seed 0's.
+   * @returns The stone.
    * @throws {AutoMovieArchetypeRefusal} For a kind or form it does not make, or
    *   a fixed dimension outside its band.
    */
@@ -98,30 +98,10 @@ export namespace AutoMovieArchetypeRock {
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    diameter: "m",
-    gravity: "",
-  };
+  > = ROCK_UNITS;
 
   /** The band of each free dimension, by kind. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Record<Dimension, IAutoMovieArchetypeBand>>>
-  > = {
-    cobble: {
-      diameter: AutoMovieArchetypeBand.metres(
-        0.064,
-        0.256,
-        ROCK_WENTWORTH,
-      ),
-      gravity: ROCK_GRAVITY,
-    },
-    boulder: {
-      diameter: AutoMovieArchetypeBand.metres(
-        0.256,
-        1.024,
-        ROCK_WENTWORTH,
-      ),
-      gravity: ROCK_GRAVITY,
-    },
-  };
+  > = ROCK_BANDS;
 }

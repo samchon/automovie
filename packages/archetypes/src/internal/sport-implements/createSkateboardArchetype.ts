@@ -3,9 +3,12 @@ import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeSkateboard } from "../../sport/AutoMovieArchetypeSkateboard";
+import type { AutoMovieArchetypeSkateboard } from "../../sport/AutoMovieArchetypeSkateboard";
 import type { ISkateboardModel } from "./ISkateboardModel";
+import { SKATEBOARD_BANDS } from "./SKATEBOARD_BANDS";
 import { SKATEBOARD_ESTIMATES } from "./SKATEBOARD_ESTIMATES";
+import { SKATEBOARD_MODELS } from "./SKATEBOARD_MODELS";
+import { SKATEBOARD_UNITS } from "./SKATEBOARD_UNITS";
 
 /** A skateboard standing on its wheels, its nose toward `-Z`. */
 export function createSkateboardArchetype(
@@ -18,20 +21,14 @@ export function createSkateboardArchetype(
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeSkateboard.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeSkateboard.Dimension>(
       "skateboard",
-      AutoMovieArchetypeSkateboard.UNITS,
+      SKATEBOARD_UNITS,
       seed,
       params,
     );
-  const model: ISkateboardModel = draw.model<AutoMovieArchetypeSkateboard.Model>(
-    "model",
-    params.model,
-    AutoMovieArchetypeSkateboard.MODELS,
-  );
+  const model: ISkateboardModel = draw.model("model", params.model, SKATEBOARD_MODELS);
   const d: Record<AutoMovieArchetypeSkateboard.Dimension, number> = {
-    ...draw.dimensions(AutoMovieArchetypeSkateboard.BANDS),
-    width: model.figures.width!,
-    length: model.figures.length!,
-    wheelbase: model.figures.wheelbase!,
+    ...draw.dimensions(SKATEBOARD_BANDS),
+    ...model.figures,
   };
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeSkateboard.Affordance,

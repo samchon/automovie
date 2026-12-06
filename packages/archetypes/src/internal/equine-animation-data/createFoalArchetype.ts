@@ -2,8 +2,11 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import { AutoMovieArchetypeEquine } from "../../animals/AutoMovieArchetypeEquine";
-import { AutoMovieArchetypeHorse } from "../../animals/AutoMovieArchetypeHorse";
 import { AutoMovieArchetypeFoal } from "../../animals/AutoMovieArchetypeFoal";
+import { HORSE_PROFILE } from "../quadruped-anatomy/HORSE_PROFILE";
+import { equidEquineArchetype } from "../equine-equipment/equidEquineArchetype";
+import { profileFoalArchetype } from "./profileFoalArchetype";
+import { growthFoalArchetype } from "./growthFoalArchetype";
 
 /**
  * A foal from birth to weaning: the horse's body at a fraction of a mature
@@ -35,18 +38,18 @@ export function createFoalArchetype(
     });
   const mature: number = params.mature ?? AutoMovieArchetypeFoal.MATURE;
   const growth: AutoMovieArchetypeFoal.IGrowth =
-    AutoMovieArchetypeFoal.growth(age);
+    growthFoalArchetype(age);
   const withers: number = mature * growth.withers;
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeEquine.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeEquine.Dimension>(
-      AutoMovieArchetypeHorse.PROFILE.archetype,
+      HORSE_PROFILE.archetype,
       AutoMovieArchetypeEquine.UNITS,
       seed,
       {},
     );
   draw.derive("withersHeight", withers);
-  return AutoMovieArchetypeEquine.equid(
-    AutoMovieArchetypeFoal.profile(withers, growth),
+  return equidEquineArchetype(
+    profileFoalArchetype(withers, growth),
     { tack: params.tack ?? "bare", id: params.id },
     draw,
   );

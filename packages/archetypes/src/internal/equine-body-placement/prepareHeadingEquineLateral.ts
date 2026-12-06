@@ -6,8 +6,8 @@ import { spansOfEquineLateral } from "./spansOfEquineLateral";
 
 /**
  * The body's heading offset from the travel heading at a film second.
- * Parameter windows: The admitted figures.
- * Returns: The reader of the film second: degrees, positive to the left;
+ * @param windows The admitted figures.
+ * @returns The reader of the film second: degrees, positive to the left;
  * zero outside every figure.
  */
 export function prepareHeadingEquineLateral(

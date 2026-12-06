@@ -1,10 +1,9 @@
-import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { LADDER_OSHA } from "../internal/building-access/LADDER_OSHA";
-import { LADDER_QUARTER } from "../internal/building-access/LADDER_QUARTER";
-import { LADDER_RUNG } from "../internal/building-access/LADDER_RUNG";
+import { LADDER_BANDS } from "../internal/building-access/LADDER_BANDS";
+import { LADDER_RUNGS } from "../internal/building-access/LADDER_RUNGS";
+import { LADDER_UNITS } from "../internal/building-access/LADDER_UNITS";
 
 import { createLadderArchetype } from "../internal/building-access/createLadderArchetype";
 
@@ -43,7 +42,7 @@ export namespace AutoMovieArchetypeLadder {
   export const KINDS: readonly Kind[] = ["fixed", "leaning"];
 
   /** Maximum number of rungs per ladder, 30. The minimum is 2. */
-  export const RUNGS: number = 30;
+  export const RUNGS: number = LADDER_RUNGS;
 
   /**
    * Names round power-grip contacts for climbing.
@@ -75,13 +74,7 @@ export namespace AutoMovieArchetypeLadder {
    */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    spacing: "m",
-    width: "m",
-    rungDiameter: "m",
-    pitch: "degrees",
-    mass: "kg",
-  };
+  > = LADDER_UNITS;
 
   /**
    * Selects the ladder kind and optionally fixes rung count, ID and dimensions.
@@ -109,70 +102,5 @@ export namespace AutoMovieArchetypeLadder {
    */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Record<Dimension, IAutoMovieArchetypeBand>>>
-  > = {
-    fixed: {
-      spacing: AutoMovieArchetypeBand.metres(
-        0.25,
-        0.36,
-        `${LADDER_OSHA}(b)(2), rungs 10 to 14 in (25 to 36 cm) apart`,
-      ),
-      width: AutoMovieArchetypeBand.metres(
-        0.41,
-        0.5,
-        `${LADDER_OSHA}(b)(4), fixed ladder rungs at least 16 in (41 cm) clear; the upper end is an estimate`,
-        true,
-      ),
-      rungDiameter: AutoMovieArchetypeBand.metres(
-        0.025,
-        0.035,
-        LADDER_RUNG,
-        true,
-      ),
-      pitch: AutoMovieArchetypeBand.of(
-        "degrees",
-        90,
-        90,
-        `${LADDER_OSHA}(d)(11), a fixed ladder's pitch is at most 90 degrees from the horizontal`,
-      ),
-      mass: AutoMovieArchetypeBand.of(
-        "kg",
-        1.5,
-        3,
-        AutoMovieArchetypeBand.TYPICAL_MASS,
-        true,
-      ),
-    },
-    leaning: {
-      spacing: AutoMovieArchetypeBand.metres(
-        0.25,
-        0.36,
-        `${LADDER_OSHA}(b)(2), rungs 10 to 14 in (25 to 36 cm) apart`,
-      ),
-      width: AutoMovieArchetypeBand.metres(
-        0.29,
-        0.41,
-        `${LADDER_OSHA}(b)(4), portable ladder rungs at least 11.5 in (29 cm) clear; the upper end is the fixed ladder's minimum`,
-        true,
-      ),
-      rungDiameter: AutoMovieArchetypeBand.metres(
-        0.025,
-        0.035,
-        LADDER_RUNG,
-        true,
-      ),
-      pitch: AutoMovieArchetypeBand.of(
-        "degrees",
-        LADDER_QUARTER,
-        LADDER_QUARTER,
-        "29 CFR 1926.1053(b)(5)(i), the foot a quarter of the working length from the wall (https://www.osha.gov/laws-regs/regulations/standardnumber/1926/1926.1053); the angle is the arccosine of one quarter, about 75.5 degrees",
-      ),
-      mass: AutoMovieArchetypeBand.of(
-        "kg",
-        0.8,
-        1.5,
-        AutoMovieArchetypeBand.TYPICAL_MASS,
-        true,
-      ),
-    },
-  };
+  > = LADDER_BANDS;
 }

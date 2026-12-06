@@ -4,9 +4,9 @@ import type {
   IAutoMovieViolationCollector,
 } from "@automovie/interface";
 
-import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 import { validateColor } from "../validation-diagnostics/validateColor";
 import { AutoMovieEngineStaging } from "../../film/AutoMovieEngineStaging";
+import { overflowsBinary64 } from "../binary64/overflowsBinary64";
 
 /**
  * Admit the authored fog forms and produce the one canonical scene fog.
@@ -59,7 +59,7 @@ export function resolveStagedFog(
       : Math.sqrt(-Math.log(transmittance)) / cameraDepthM;
 
   // A depth near the smallest positive double overflows the quotient.
-  if (AutoMovieEngineMath.overflowsBinary64(density)) {
+  if (overflowsBinary64(density)) {
     out.push(
       "range",
       path,

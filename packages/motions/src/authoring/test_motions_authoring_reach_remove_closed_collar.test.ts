@@ -37,6 +37,7 @@ import { motionActionContext } from "../../../../test/src/features/internal/moti
 import { preparedMotion } from "../../../../test/src/features/internal/prepared/preparedMotion";
 import { qclose } from "../../../../test/src/features/internal/qclose";
 import { vclose } from "../../../../test/src/features/internal/vclose";
+import { ORIGIN as IDENTITY } from "../internal/reference-frames/ORIGIN";
 
 /**
  * A single capture transfers a rigid collar from the neck to a free hand.
@@ -331,7 +332,3 @@ function region(context: IAutoMovieMotionHumanActionContext, site: string): IAut
 
 const ACTOR: string = "actor";
 const COLLAR: string = "collar";
-const IDENTITY: IAutoMovieRigidTransform = {
-  position: { x: 0, y: 0, z: 0 },
-  rotation: { x: 0, y: 0, z: 0, w: 1 },
-};

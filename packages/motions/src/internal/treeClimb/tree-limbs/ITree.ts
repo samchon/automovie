@@ -1,5 +1,5 @@
-import type { IBole as ITreeLimbsBole } from "./IBole";
-import type { IBranch as ITreeLimbsBranch } from "./IBranch";
+import type { IBole } from "./IBole";
+import type { IBranch } from "./IBranch";
 
 /**
  * A tree.
@@ -13,10 +13,10 @@ export interface ITree {
   /**
    * The bole.
    */
-  bole: ITreeLimbsBole;
+  bole: IBole;
 
   /**
    * The branches, lowest first.
    */
-  branches: ITreeLimbsBranch[];
+  branches: IBranch[];
 }

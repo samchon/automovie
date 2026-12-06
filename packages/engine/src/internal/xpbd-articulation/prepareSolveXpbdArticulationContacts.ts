@@ -1,5 +1,4 @@
 import type { AutoMovieEngineXpbdArticulation } from "../../physics/AutoMovieEngineXpbdArticulation";
-import type { AutoMovieEngineXpbdBody } from "../../physics/AutoMovieEngineXpbdBody";
 import type { AutoMovieEngineXpbdSupportRows } from "../../physics/AutoMovieEngineXpbdSupportRows";
 import type { AutoMovieEngineXpbdWorld } from "../../physics/AutoMovieEngineXpbdWorld";
 import { prepareCollectXpbdSupportRows } from "../xpbd-support/prepareCollectXpbdSupportRows";
@@ -10,6 +9,7 @@ import { xpbdSupportRegularization } from "../xpbd-support/xpbdSupportRegulariza
 import { combineXpbdArticulationContactResponse } from "./combineXpbdArticulationContactResponse";
 import { prepareSolveXpbdArticulationTask } from "./prepareSolveXpbdArticulationTask";
 import { prepareXpbdArticulationPropagation } from "./prepareXpbdArticulationPropagation";
+import { keepSolveXpbdArticulationContacts } from "./keepSolveXpbdArticulationContacts";
 
 /*
  * The pressed supports of an articulation held inside its motors' solve, by
@@ -32,8 +32,8 @@ import { prepareXpbdArticulationPropagation } from "./prepareXpbdArticulationPro
 
 /**
  * The motors' response with the tree held at its pressed supports.
- * Parameter h: The substep, seconds.
- * Returns: The combined response, with the impulses to record, of a tree, its
+ * @param h The substep, seconds.
+ * @returns The combined response, with the impulses to record, of a tree, its
  * factor for this substep, the motors' response as if the tree floated, the
  * step's contacts, the root's momentum task, when the supports should meet
  * one, and the tree's active sets from the previous substep, for the task's
@@ -70,7 +70,7 @@ export function prepareSolveXpbdArticulationContacts(
     // moment about the vertical is the task's too.
     const kept = task === undefined
       ? undefined
-      : keep(tree, supports, task.released, true);
+      : keepSolveXpbdArticulationContacts(tree, supports, task.released, true);
     if (kept?.rows.length === 0) return { response: base, records: [] };
     const propagate = prepareXpbdArticulationPropagation(
       tree,
@@ -91,7 +91,7 @@ export function prepareSolveXpbdArticulationContacts(
       if (tasked !== null) return tasked;
     }
     const set: AutoMovieEngineXpbdArticulation.ISet =
-      task === undefined ? supports : keep(tree, supports, undefined, false);
+      task === undefined ? supports : keepSolveXpbdArticulationContacts(tree, supports, undefined, false);
     const responses: AutoMovieEngineXpbdArticulation.IResponse[] = set.rows.map(
       (
         row: AutoMovieEngineXpbdArticulation.IRow,
@@ -132,48 +132,4 @@ export function prepareSolveXpbdArticulationContacts(
       set,
     );
   };
-}
-
-/**
- * Select the rows for one solve, renumbering them in their original order.
- */
-function keep(
-  tree: AutoMovieEngineXpbdArticulation.ITree,
-  set: AutoMovieEngineXpbdArticulation.ISet,
-  released: readonly AutoMovieEngineXpbdBody[] | undefined,
-  torsionRows: boolean,
-): AutoMovieEngineXpbdArticulation.ISet {
-  if (
-    (released === undefined || released.length === 0) &&
-    (torsionRows || set.patches.every((patch) => patch.torsion === undefined))
-  )
-    return set;
-  const omitted: boolean[] = [];
-  for (const body of released ?? []) {
-    const state: number | undefined = tree.places[body.handle];
-    if (state !== undefined && tree.states[state]!.body === body)
-      omitted[state] = true;
-  }
-  const kept: AutoMovieEngineXpbdArticulation.ISet = {
-    rows: [],
-    patches: [],
-  };
-  for (const patch of set.patches) {
-    if (omitted[set.rows[patch.normals[0]!]!.state] === true) continue;
-    function copy(r: number): number {
-      kept.rows.push(set.rows[r]!);
-      return kept.rows.length - 1;
-    }
-    const { torsion, ...rest }: AutoMovieEngineXpbdArticulation.IPatch =
-      patch;
-    kept.patches.push({
-      ...rest,
-      normals: patch.normals.map(copy),
-      tangents: patch.tangents.map(copy),
-      ...(torsionRows && torsion !== undefined
-        ? { torsion: copy(torsion) }
-        : {}),
-    });
-  }
-  return kept;
 }

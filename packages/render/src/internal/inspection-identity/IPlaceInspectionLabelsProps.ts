@@ -1,11 +1,5 @@
-import type { IAutoMovieVector3 } from "@automovie/interface";
 import * as THREE from "three";
-
-interface IPlaceInspectionLabelsPropsBox {
-  path: string;
-  min: IAutoMovieVector3;
-  max: IAutoMovieVector3;
-}
+import type { IPlaceInspectionLabelsPropsBox } from "./IPlaceInspectionLabelsPropsBox";
 
 export interface IPlaceInspectionLabelsProps {
   /**

@@ -4,9 +4,23 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeMotorcycle } from "../../vehicles/AutoMovieArchetypeMotorcycle";
+import type { AutoMovieArchetypeMotorcycle } from "../../vehicles/AutoMovieArchetypeMotorcycle";
+import type { IMotorcycleModel } from "./IMotorcycleModel";
+import { MOTORCYCLE_BANDS } from "./MOTORCYCLE_BANDS";
+import { MOTORCYCLE_FORK } from "./MOTORCYCLE_FORK";
+import { MOTORCYCLE_MODELS } from "./MOTORCYCLE_MODELS";
+import { MOTORCYCLE_PEG } from "./MOTORCYCLE_PEG";
+import { MOTORCYCLE_SEAT } from "./MOTORCYCLE_SEAT";
+import { MOTORCYCLE_UNITS } from "./MOTORCYCLE_UNITS";
 
-/** A motorcycle or a step-through scooter. */
+/**
+ * A motorcycle or a step-through scooter.
+ *
+ * @param params The kind, its read model and any dimension the author fixes.
+ * @param seed Draws within each free dimension's band. Omit for midpoints.
+ * @returns The machine.
+ * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band.
+ */
 export function createMotorcycleArchetype(
   params: AutoMovieArchetypeMotorcycle.IParams,
   seed?: number,
@@ -17,23 +31,23 @@ export function createMotorcycleArchetype(
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeMotorcycle.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeMotorcycle.Dimension>(
       "motorcycle",
-      AutoMovieArchetypeMotorcycle.UNITS,
+      MOTORCYCLE_UNITS,
       seed,
       params,
     );
   const kind: AutoMovieArchetypeMotorcycle.Kind = params.kind;
   // One read machine of the kind, its figures laid over the dimensions no maker states.
-  const model: ICreateModel = draw.model<AutoMovieArchetypeMotorcycle.Model>(
+  const model: IMotorcycleModel =draw.model<AutoMovieArchetypeMotorcycle.Model>(
     "model",
     params.model,
-    AutoMovieArchetypeMotorcycle.MODELS[kind],
+    MOTORCYCLE_MODELS[kind],
   );
   const drawn: Partial<
     Record<AutoMovieArchetypeMotorcycle.Dimension, number>
   > = {
     ...draw.dimensions(
-      AutoMovieArchetypeMotorcycle.BANDS[kind],
-      AutoMovieArchetypeMotorcycle.BANDS,
+      MOTORCYCLE_BANDS[kind],
+      MOTORCYCLE_BANDS,
     ),
     ...model.figures,
   };
@@ -102,7 +116,7 @@ export function createMotorcycleArchetype(
       ? board.y - 0.03
       : Math.min(
           radius,
-          d.footrestHeight - 2 * AutoMovieArchetypeMotorcycle.PEG,
+          d.footrestHeight - 2 * MOTORCYCLE_PEG,
         );
   const top: number = d.seatHeight - 0.06;
   builder.box(
@@ -117,8 +131,8 @@ export function createMotorcycleArchetype(
     AutoMovieEngineVector3.create(0, nose, half),
     AutoMovieEngineVector3.create(
       0,
-      d.seatHeight + AutoMovieArchetypeMotorcycle.FORK.rise,
-      half - AutoMovieArchetypeMotorcycle.FORK.back,
+      d.seatHeight + MOTORCYCLE_FORK.rise,
+      half - MOTORCYCLE_FORK.back,
     ),
     { color: "#8a8d91" },
   );
@@ -127,9 +141,9 @@ export function createMotorcycleArchetype(
   builder.box(
     "seat",
     AutoMovieEngineVector3.create(
-      AutoMovieArchetypeMotorcycle.SEAT.width,
+      MOTORCYCLE_SEAT.width,
       0.06,
-      AutoMovieArchetypeMotorcycle.SEAT.depth,
+      MOTORCYCLE_SEAT.depth,
     ),
     AutoMovieEngineVector3.create(0, seat.y - 0.03, seat.z),
     { color: "#22262b" },
@@ -141,12 +155,12 @@ export function createMotorcycleArchetype(
       AutoMovieEngineVector3.create(
         0,
         seat.y,
-        seat.z + AutoMovieArchetypeMotorcycle.SEAT.depth / 2,
+        seat.z + MOTORCYCLE_SEAT.depth / 2,
       ),
     ),
     extent: null,
-    depth: AutoMovieArchetypeMotorcycle.SEAT.depth,
-    width: AutoMovieArchetypeMotorcycle.SEAT.width,
+    depth: MOTORCYCLE_SEAT.depth,
+    width: MOTORCYCLE_SEAT.width,
 
     // A scooter is sat on with the legs ahead on its floorboard.
     astride: kind === "motorcycle",
@@ -238,15 +252,15 @@ export function createMotorcycleArchetype(
       );
       builder.rod(
         `peg-${sign === 1 ? "left" : "right"}`,
-        AutoMovieArchetypeMotorcycle.PEG,
+        MOTORCYCLE_PEG,
         AutoMovieEngineVector3.create(
           sign * 0.15,
-          peg.y - AutoMovieArchetypeMotorcycle.PEG,
+          peg.y - MOTORCYCLE_PEG,
           peg.z,
         ),
         AutoMovieEngineVector3.create(
           sign * 0.3,
-          peg.y - AutoMovieArchetypeMotorcycle.PEG,
+          peg.y - MOTORCYCLE_PEG,
           peg.z,
         ),
         { color: "#55595f" },
@@ -261,10 +275,4 @@ export function createMotorcycleArchetype(
       });
     }
   return builder.build(d.mass, { rests: "rubber", ground: "asphalt" });
-}
-
-interface ICreateModel {
-  figures: Readonly<
-    Partial<Record<AutoMovieArchetypeMotorcycle.Dimension, number>>
-  >;
 }

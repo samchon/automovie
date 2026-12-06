@@ -1,7 +1,7 @@
 import { AutoMovieEngineVector3, AutoMovieEngineQuaternion, AutoMovieEnginePhysics } from "@automovie/engine";
 import type { IAutoMoviePhysicalShape, IAutoMovieVector3 } from "@automovie/interface";
 
-import { ORIGIN as HUMAN_PROP_SWEEP_COLLIDERS_ORIGIN } from "./ORIGIN";
+import { ORIGIN as HUMAN_PROP_SWEEP_COLLIDERS_ORIGIN } from "../../reference-frames/ORIGIN";
 
 /**
  * A hull's least width bound, metres: twice its vertices' centroid's depth

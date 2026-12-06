@@ -1,5 +1,5 @@
 import type { IAutoMovieBuildTextGeometry, IAutoMovieFontGlyph, IAutoMovieLayoutText, IAutoMovieMesh, IAutoMoviePlanarRegion } from "@automovie/interface";
-import { AutoMovieEnginePlanarRegion } from "../../geometry/AutoMovieEnginePlanarRegion";
+import { extrudePlanarRegion } from "../planar-region/extrudePlanarRegion";
 import { layoutText } from "./layoutText";
 import { regionsOfGlyph } from "./regionsOfGlyph";
 import { TOLERANCE } from "./TOLERANCE";
@@ -34,7 +34,7 @@ export function buildRaisedLettering(
       solid = regionsOfGlyph(glyph, layout.scale, tolerance).map(
         (region: IAutoMoviePlanarRegion): IAutoMovieMesh => {
           try {
-            return AutoMovieEnginePlanarRegion.extrude({
+            return extrudePlanarRegion({
               outer: region.outer,
               ...(region.holes === undefined ? {} : { holes: region.holes }),
               depth: props.depth,

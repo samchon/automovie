@@ -8,7 +8,9 @@ import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDraw
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
-import { AutoMovieArchetypeWaterPoloBall } from "../../sport/AutoMovieArchetypeWaterPoloBall";
+import type { AutoMovieArchetypeWaterPoloBall } from "../../sport/AutoMovieArchetypeWaterPoloBall";
+import { WATER_POLO_BALL_BANDS } from "./WATER_POLO_BALL_BANDS";
+import { WATER_POLO_BALL_UNITS } from "./WATER_POLO_BALL_UNITS";
 
 /** A single water polo ball within the senior men's regulation size band. */
 export function createWaterPoloBallArchetype(
@@ -21,12 +23,12 @@ export function createWaterPoloBallArchetype(
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeWaterPoloBall.Dimension> =
     new AutoMovieArchetypeDrawSession(
       "waterPoloBall",
-      AutoMovieArchetypeWaterPoloBall.UNITS,
+      WATER_POLO_BALL_UNITS,
       seed,
       params,
     );
   const d: Record<AutoMovieArchetypeWaterPoloBall.Dimension, number> =
-    draw.dimensions(AutoMovieArchetypeWaterPoloBall.BANDS);
+    draw.dimensions(WATER_POLO_BALL_BANDS);
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeWaterPoloBall.Affordance,
     AutoMovieArchetypeWaterPoloBall.Dimension

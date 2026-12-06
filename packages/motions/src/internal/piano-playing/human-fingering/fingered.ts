@@ -1,7 +1,7 @@
 import type { AutoMovieHumanSide } from "@automovie/interface";
 
-import type { Pitch as HumanFingeringPitch } from "./Pitch";
-import type { IFingered as IHumanFingeringFingered } from "./IFingered";
+import type { Pitch } from "./Pitch";
+import type { IFingered } from "./IFingered";
 import { isBlack } from "./isBlack";
 import { weak } from "./weak";
 import { onBlack } from "./onBlack";
@@ -41,8 +41,8 @@ import { tripled } from "./tripled";
  */
 export function fingered(
   side: AutoMovieHumanSide,
-  pitches: readonly HumanFingeringPitch[],
-): IHumanFingeringFingered | null {
+  pitches: readonly Pitch[],
+): IFingered | null {
   const n: number = pitches.length;
   if (n === 0) return { fingers: [], cost: 0 };
   const sign: number = side === "left" ? -1 : 1;

@@ -1,8 +1,8 @@
 import { IAutoMovieAnalysisRun, IAutoMovieConstraintViolation, IAutoMovieValidation, type IAutoMovieSealAnalysisRun, type IAutoMovieViolationCollector } from "@automovie/interface";
-import { AutoMovieEngineRenderTarget } from "../../render/AutoMovieEngineRenderTarget";
 import { AutoMovieEngineViolationCollector } from "../validation-diagnostics/AutoMovieEngineViolationCollector";
 import { analysisRunDigest } from "./analysisRunDigest";
 import { validateAnalysisRunContents } from "./validateAnalysisRunContents";
+import { digestRenderText } from "../render-id-encoding/digestRenderText";
 
 export function sealAnalysisRun(
   props: IAutoMovieSealAnalysisRun.IProps,
@@ -15,7 +15,7 @@ export function sealAnalysisRun(
     subject: props.subject,
     inputRevision: props.inputRevision,
     solver: props.solver,
-    settings: AutoMovieEngineRenderTarget.autoMovieRenderDigest(
+    settings: digestRenderText(
       props.settings,
     ),
     outcome: props.outcome,

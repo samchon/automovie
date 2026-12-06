@@ -1,26 +1,16 @@
-import type {
-  IAutoMovieHumanLimbGoal,
-  IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanClimbStairsFlight,
-  IAutoMovieMotionHumanFoot,
-  IAutoMovieMotionHumanFrame,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieVector3,
-} from "@automovie/interface";
-
+import type { IAutoMovieHumanLimbGoal, IAutoMovieMotionHumanClimbStairsFlight, IAutoMovieMotionHumanFrame, IAutoMovieMotionHumanPosture } from "@automovie/interface";
 import {
   AutoMovieMotionHumanRefusal,
 } from "../../law/AutoMovieMotionHumanRefusal";
-import type {
-  IHumanFootOffsetBody,
-} from "../foot-support/IHumanFootOffsetBody";
-import { humanFrameTurn } from "../reference-frames/humanFrameTurn";
 import {
   prepareHumanFootPoint,
 } from "../dance-choreography/prepareHumanFootPoint";
 import {
   prepareHumanFrameLocal,
 } from "../reference-frames/prepareHumanFrameLocal";
+import type { FlightBody } from "./prepare-climb-stairs-flight-flight/FlightBody";
+import type { IFlightToe } from "./prepare-climb-stairs-flight-flight/IFlightToe";
+import { footOf } from "./prepare-climb-stairs-flight-flight/footOf";
 
 /*
  * The flight of stairs a climb is planned on: its shape as the author gives it,
@@ -96,31 +86,4 @@ export function prepareClimbStairsFlightFlight(
       direction: params.direction ?? "up",
     };
   };
-}
-
-/**
- * The measurements and toe sockets used to resolve a flight.
- */
-type FlightBody = IHumanFootOffsetBody & {
-  /**
-   * The body's reach and support scale, metres.
-   */
-  measure: Pick<IAutoMovieMotionHumanBody["measure"], "hipHeight" | "footLength">;
-};
-
-/**
- * The world point of a foot's toe.
- */
-type IFlightToe = (
-  foot: IAutoMovieMotionHumanFoot.IPlacement,
-) => IAutoMovieVector3;
-
-/**
- * A leg goal's foot, turned with the posture where the goal turns none.
- */
-function footOf(
-  goal: IAutoMovieHumanLimbGoal,
-  yaw: number,
-): IAutoMovieMotionHumanFoot.IPlacement {
-  return { ankle: goal.point, rotation: goal.rotation ?? humanFrameTurn(yaw) };
 }

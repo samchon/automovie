@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineFraming } from "../../film/AutoMovieEngineFraming";
-import { AutoMovieEngineText } from "../../text/AutoMovieEngineText";
+import { compareCodeUnits } from "../text-order/compareCodeUnits";
 import type { ICollisionGroup } from "./ICollisionGroup";
 import type { IPreparedPart } from "./IPreparedPart";
 import { preparePart } from "./preparePart";
@@ -29,9 +29,8 @@ export function prepareGroups(
       throw new Error("Scene collision regions need a managed group");
 
     const group: IAutoMovieSceneCollision.IGroup | undefined = part.group;
-    const id: string = JSON.stringify(
-      group === undefined ? ["part", part.id] : [group.kind, group.id],
-    );
+    const id: string =
+      group === undefined ? `part\0${part.id}` : `${group.kind}\0${group.id}`;
     if (group !== undefined && !internal.has(id))
       internal.set(id, { ...group });
 
@@ -51,7 +50,7 @@ export function prepareGroups(
     byGroup,
     ([id, group]: [string, IPreparedPart[]]): ICollisionGroup => {
       group.sort((a: IPreparedPart, b: IPreparedPart): number =>
-        AutoMovieEngineText.compareCodeUnits(a.source.id, b.source.id),
+        compareCodeUnits(a.source.id, b.source.id),
       );
       const bounds: IAutoMovieSubjectBox = AutoMovieEngineFraming.unionSubjectBoxes(
         group.map((part: IPreparedPart): IAutoMovieSubjectBox => part.bounds),
@@ -66,6 +65,6 @@ export function prepareGroups(
   ).sort(
     (a: ICollisionGroup, b: ICollisionGroup): number =>
       a.bounds.min.x - b.bounds.min.x ||
-      AutoMovieEngineText.compareCodeUnits(a.id, b.id),
+      compareCodeUnits(a.id, b.id),
   );
 }

@@ -7,6 +7,7 @@ import { beginHumanCustodySelection as initial } from "./beginHumanCustodySelect
 import { carrySelectedHumanCustodyGrip as carry } from "./carrySelectedHumanCustodyGrip";
 import { humanCustodyTakesOpening as takesOpening } from "./humanCustodyTakesOpening";
 import { prepareSelectHumanCustody } from "./prepareSelectHumanCustody";
+import type { IGripEnd } from "./prepare-select-fixed-human-custody/IGripEnd";
 
 /**
  * Index the times of a prop's settled grip list for repeated reads.
@@ -76,9 +77,4 @@ export function prepareSelectFixedHumanCustody(grips: readonly IAutoMovieMotionH
     }
     return has;
   };
-}
-
-interface IGripEnd {
-  time: number;
-  place: number;
 }

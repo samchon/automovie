@@ -68,6 +68,9 @@ export namespace AutoMovieCliProduction {
    * completed measurements or captures. A required stage reports missing work
    * even when filtered out.
    *
+   * @param props Production root, admitted command selection and editable
+   *   targets.
+   * @returns Current results and whether the requested stage is blocked.
    * @throws On invalid target IDs, check IDs or scope.
    */
   export async function runCheck(
@@ -76,7 +79,13 @@ export namespace AutoMovieCliProduction {
     return runProductionCheck(props);
   }
 
-  /** Load an optional peer using resolution from the production at `root`. */
+  /**
+   * Load an optional peer using resolution from the production at `root`.
+   *
+   * @param root The production's folder.
+   * @param id The package to load.
+   * @returns The package exports typed by T.
+   */
   export function loadModule<T = unknown>(
     root: string,
     id: string,

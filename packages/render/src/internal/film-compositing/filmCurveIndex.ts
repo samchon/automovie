@@ -2,7 +2,7 @@ import type { AutoMovieToneMapping } from "@automovie/interface";
 
 /**
  * The film final pass's `uCurve` for a tone curve. The numbers are the
- * branches of `AutoMovieRenderFilmResponseShaders.final`: 0 passes the value
+ * branches of `FILM_RESPONSE_SHADERS.final`: 0 passes the value
  * on, and 1, 2 and 3 call three.js's `ACESFilmicToneMapping`,
  * `AgXToneMapping` and `NeutralToneMapping`. Change both together.
  */

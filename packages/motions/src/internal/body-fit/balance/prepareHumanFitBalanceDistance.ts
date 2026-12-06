@@ -1,10 +1,5 @@
+import type { IHumanFitFloorVector } from "./IHumanFitFloorVector";
 import type { IAutoMovieVector3 } from "@automovie/interface";
-import type {
-  IDistanceA,
-} from "./prepare-human-fit-balance-distance/IDistanceA";
-import type {
-  IDistanceNormal,
-} from "./prepare-human-fit-balance-distance/IDistanceNormal";
 
 /**
  * A point's signed distance inside one half-plane of a reading's base.
@@ -14,8 +9,8 @@ import type {
  * its height is not read.
  */
 export function prepareHumanFitBalanceDistance(
-  anchor: IDistanceA,
-  normal: IDistanceNormal,
+  anchor: IHumanFitFloorVector,
+  normal: IHumanFitFloorVector,
 ): (point: IAutoMovieVector3) => number {
   return (point: IAutoMovieVector3): number =>
     normal.x * (point.x - anchor.x) + normal.z * (point.z - anchor.z);

@@ -49,21 +49,4 @@ describe("sprintStartSetChain", () => {
       undefined,
     );
   });
-
-  test("scans the quarter turn by degrees and halves each crossing fifty times", () => {
-    // `arm` is read once per chain placed: once per scanned degree, and fifty
-    // times inside each crossing besides its root.
-    let reads: number = 0;
-    const props: ISprintSetChainProps = {
-      ...PROPS,
-      get arm(): number {
-        ++reads;
-        return PROPS.arm;
-      },
-    };
-    sprintStartSetChain(props);
-    const scanned: number = 89;
-    const crossings: number = (reads - scanned) / 51;
-    assert.ok(Number.isInteger(crossings) && crossings >= 1, `${reads} reads`);
-  });
 });

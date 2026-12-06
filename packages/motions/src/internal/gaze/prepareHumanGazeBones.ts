@@ -1,14 +1,8 @@
 import { AutoMovieEngineTransform } from "@automovie/engine";
-import type {
-  AutoMovieHumanoidBone,
-  IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanTurnHumanPosture,
-  IAutoMovieResolvedBones,
-  IAutoMovieSkeletonPoseResolution,
-} from "@automovie/interface";
-
+import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanTurnHumanPosture, IAutoMovieResolvedBones, IAutoMovieSkeletonPoseResolution } from "@automovie/interface";
 import { turnHumanPosture } from "../body-kinematics/turnHumanPosture";
+import { GAZE_BONE_NAMES } from "./GAZE_BONE_NAMES";
+import type { GazeBoneMode } from "./GazeBoneMode";
 
 /**
  * Read actual gaze frames through the body's demand of the mode's names: the
@@ -23,13 +17,13 @@ import { turnHumanPosture } from "../body-kinematics/turnHumanPosture";
  */
 export function prepareHumanGazeBones(
   body: IAutoMovieMotionHumanBody,
-  mode: Mode,
+  mode: GazeBoneMode,
 ): (
   posture: IAutoMovieMotionHumanPosture,
   joints?: IAutoMovieMotionHumanPosture["joints"],
 ) => IAutoMovieResolvedBones {
   const read: IAutoMovieSkeletonPoseResolution.ITupleReader =
-    body.poseResolution.prepareTuples(NAMES[mode]);
+    body.poseResolution.prepareTuples(GAZE_BONE_NAMES[mode]);
   const skeleton: string = body.skeleton.id;
   return (
     posture: IAutoMovieMotionHumanPosture,
@@ -43,17 +37,3 @@ export function prepareHumanGazeBones(
     });
   };
 }
-
-/**
- * Existing gaze observations; each set names only the actual returned frames.
- */
-type Mode = "direction" | "head" | "eyes";
-
-/**
- * Original eye-midpoint, cervical-rest and final-eye frame demands.
- */
-const NAMES: Readonly<Record<Mode, readonly AutoMovieHumanoidBone[]>> = {
-  direction: ["hips", "leftEye", "rightEye"],
-  head: ["hips", "head"],
-  eyes: ["head", "leftEye", "rightEye"],
-};

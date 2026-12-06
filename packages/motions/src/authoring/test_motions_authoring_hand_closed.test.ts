@@ -34,9 +34,9 @@ import { TestValidator } from "@nestia/e2e";
 import { humanFixtureBody } from "../../../../test/src/features/internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../../../test/src/features/internal/motionActionContext";
 import { nclose } from "../../../../test/src/features/internal/nclose";
+import { ZERO } from "../internal/reference-frames/ZERO";
+import { IDENTITY } from "../internal/reference-frames/IDENTITY";
 
-const ZERO: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
 const POSTURE: IAutoMovieMotionHumanPosture = {
   root: ZERO,
   yaw: 0,

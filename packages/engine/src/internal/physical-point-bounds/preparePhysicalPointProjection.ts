@@ -7,13 +7,15 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieEnginePhysics } from "../../physics/AutoMovieEnginePhysics";
+import type { AutoMovieEnginePhysics } from "../../physics/AutoMovieEnginePhysics";
 import type { ITaggedPhysicalPointReference } from "./ITaggedPhysicalPointReference";
 import { tagPhysicalPointReference } from "./tagPhysicalPointReference";
 import { dot as dotVector3 } from "../vectors/vector3/dot";
 import { inverse as inverseQuaternion } from "../rotation/quaternion/inverse";
 import { rotateVector as rotateVectorQuaternion } from "../rotation/quaternion/rotateVector";
 import { subtract as subtractVector3 } from "../vectors/vector3/subtract";
+import { preparePhysicalShapeSurfaceAnchor } from "../physical-shape-reads/preparePhysicalShapeSurfaceAnchor";
+import { preparePhysicalSupportPoint } from "../physical-shape-reads/preparePhysicalSupportPoint";
 
 /** Read a point projection from candidate poses and any external body's observed pose. */
 export function preparePhysicalPointProjection(
@@ -39,12 +41,12 @@ export function preparePhysicalPointProjection(
     reference: IAutoMovieRigidTransform,
   ) => IAutoMovieVector3 {
     if (source.type !== "shape")
-      return AutoMovieEnginePhysics.preparePhysicalSupportPoint(
+      return preparePhysicalSupportPoint(
         source.localPoint,
       );
     const anchor: ReturnType<
       typeof AutoMovieEnginePhysics.preparePhysicalShapeSurfaceAnchor
-    > = AutoMovieEnginePhysics.preparePhysicalShapeSurfaceAnchor(
+    > = preparePhysicalShapeSurfaceAnchor(
       profiles[source.body]!.segments.find(
         (segment: IAutoMoviePhysicalSegment): boolean =>
           segment.bone === source.bone,
@@ -66,7 +68,7 @@ export function preparePhysicalPointProjection(
     prepareReference();
   const bone: string = bound.source.bone;
   const sourceOf: (pose: IAutoMovieRigidTransform) => IAutoMovieVector3 =
-    AutoMovieEnginePhysics.preparePhysicalSupportPoint(
+    preparePhysicalSupportPoint(
       bound.source.localPoint,
     );
   return (

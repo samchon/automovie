@@ -41,6 +41,8 @@ import { captureRefusal } from "../../../../test/src/support/motions/captureRefu
 import { humanFixtureBody } from "../../../../test/src/features/internal/fixtures/humanFixtureBody";
 import { motionActionContext } from "../../../../test/src/features/internal/motionActionContext";
 import { preparedMotion } from "../../../../test/src/features/internal/prepared/preparedMotion";
+import { ZERO } from "../internal/reference-frames/ZERO";
+import { IDENTITY } from "../internal/reference-frames/IDENTITY";
 
 /**
  * Exercise fixed-world sharing with each supported holder arrangement.
@@ -746,6 +748,4 @@ function bar(
   };
 }
 
-const ZERO: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
 const TURN: number = 14;

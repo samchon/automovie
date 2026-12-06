@@ -1,15 +1,11 @@
-import type {
-  IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanSupport,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanSupport, IAutoMovieVector3 } from "@automovie/interface";
 
 import { prepareHumanCollidersLowest } from "../collider-placement/bounds/prepareHumanCollidersLowest";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { prepareSupportContactPoints } from "../support-contacts/prepareSupportContactPoints";
 import { supportContactOnFloor } from "../support-contacts/supportContactOnFloor";
+import type { IPrepareSupportKeyPreferredAnchor as IPreferredAnchorsItem } from "./IPrepareSupportKeyPreferredAnchor";
 
 /**
  * A stance's preferred posture: its stated posture (`prefer`) over the key
@@ -99,9 +95,4 @@ export function prepareSupportKeyPreferred(
       },
     };
   };
-}
-
-interface IPreferredAnchorsItem {
-  contact: IAutoMovieMotionHumanSupport.IContact;
-  at: IAutoMovieVector3;
 }

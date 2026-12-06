@@ -20,8 +20,8 @@ import type { DogCohort } from "./DogCohort";
  * construction is authored geometry, not measured canine pose. Circular cross
  * sections, straight neck/tail and the head's eye-width radius are construction
  * proxies. No canine segment masses or paw material are known here.
- * Parameter cohort: The complete measured cohort, never a blend of its traits.
- * Returns: Its coarse control proportions; no anatomical or visual validation
+ * @param cohort The complete measured cohort, never a blend of its traits.
+ * @returns Its coarse control proportions; no anatomical or visual validation
  * is claimed.
  */
 export function buildDogBody(

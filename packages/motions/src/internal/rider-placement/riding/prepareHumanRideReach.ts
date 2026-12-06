@@ -1,6 +1,9 @@
 import { AutoMovieEngineMotionSampling } from "@automovie/engine";
 import type { AutoMovieHumanSide, IAutoMovieMotionHumanActionContext } from "@automovie/interface";
-import { type IHumanRideReachReach, HUMAN_RIDE_REACH_LAG, HUMAN_RIDE_REACH_REACH, HUMAN_RIDE_REACH_FIRST } from "./humanRideReach";
+import type { IHumanRideReachReach } from "./IHumanRideReachReach";
+import { HUMAN_RIDE_REACH_LAG } from "./HUMAN_RIDE_REACH_LAG";
+import { HUMAN_RIDE_REACH_REACH } from "./HUMAN_RIDE_REACH_REACH";
+import { HUMAN_RIDE_REACH_FIRST } from "./HUMAN_RIDE_REACH_FIRST";
 import { quantity as humanSkillQuantity } from "../../striking-timing/human-skill/quantity";
 import { prepareJitter as humanSkillPrepareJitter } from "../../striking-timing/human-skill/prepareJitter";
 import type { ITrajectory } from "./prepareHumanRideReach-operations/ITrajectory";

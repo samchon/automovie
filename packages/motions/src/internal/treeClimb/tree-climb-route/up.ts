@@ -2,20 +2,20 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieMotionHumanBody, IAutoMovieVector3, AutoMovieHumanSide } from "@automovie/interface";
 import { GET_UP_POSES } from "../../floor-support/recovery/GET_UP_POSES";
 
-import type { ITree as ITreeLimbsTree } from "../tree-limbs/ITree";
-import type { IHold as ITreeClimbRouteHold } from "./IHold";
-import type { IStance as ITreeClimbRouteStance } from "./IStance";
-import { refusal as treeLimbsRefusal } from "../tree-limbs/refusal";
-import { walkHeights as treeClimbRouteFormsWalkHeights } from "../tree-climb-route-forms/walkHeights";
-import type { IBranch as ITreeLimbsBranch } from "../tree-limbs/IBranch";
-import { HOLDS as TREE_CLIMB_ROUTE_FORMS_HOLDS } from "../tree-climb-route-forms/HOLDS";
+import type { ITree } from "../tree-limbs/ITree";
+import type { IHold } from "./IHold";
+import type { IStance } from "./IStance";
+import { refusal } from "../tree-limbs/refusal";
+import { walkHeights } from "../tree-climb-route-forms/walkHeights";
+import type { IBranch } from "../tree-limbs/IBranch";
+import { HOLDS } from "../tree-climb-route-forms/HOLDS";
 import { on as treeLimbsOn } from "../tree-limbs/on";
-import { STEPS as TREE_CLIMB_ROUTE_FORMS_STEPS } from "../tree-climb-route-forms/STEPS";
+import { STEPS } from "../tree-climb-route-forms/STEPS";
 import { HUG as TREE_CLIMB_ROUTE_FORMS_HUG } from "../tree-climb-route-forms/HUG";
-import { SPLAY as TREE_CLIMB_ROUTE_FORMS_SPLAY } from "../tree-climb-route-forms/SPLAY";
+import { SPLAY } from "../tree-climb-route-forms/SPLAY";
 import { face as treeLimbsFace } from "../tree-limbs/face";
-import { HOOK as TREE_CLIMB_ROUTE_FORMS_HOOK } from "../tree-climb-route-forms/HOOK";
-import { BRANCH_TRANSFER as TREE_CLIMB_ROUTE_FORMS_BRANCH_TRANSFER } from "../tree-climb-route-forms/BRANCH_TRANSFER";
+import { HOOK } from "../tree-climb-route-forms/HOOK";
+import { BRANCH_TRANSFER } from "../tree-climb-route-forms/BRANCH_TRANSFER";
 
 /*
  * A tree climb's stances on staged points of the tree, one hand or foot moving
@@ -41,26 +41,26 @@ import { BRANCH_TRANSFER as TREE_CLIMB_ROUTE_FORMS_BRANCH_TRANSFER } from "../tr
  */
 export function up(
   body: IAutoMovieMotionHumanBody,
-  tree: ITreeLimbsTree,
-  ground: readonly ITreeClimbRouteHold[],
+  tree: ITree,
+  ground: readonly IHold[],
   toward: IAutoMovieVector3,
   top: number,
-): ITreeClimbRouteStance[] {
+): IStance[] {
   if (top < 0 || top >= tree.branches.length)
-    throw treeLimbsRefusal(
+    throw refusal(
       "branch",
       top,
       `the tree has branches 0 to ${tree.branches.length - 1}`,
     );
   const measure: IAutoMovieMotionHumanBody["measure"] = body.measure;
   const WALK: readonly [number, number] =
-    treeClimbRouteFormsWalkHeights(measure);
-  const lowest: ITreeLimbsBranch = tree.branches[0]!;
+    walkHeights(measure);
+  const lowest: IBranch = tree.branches[0]!;
   const reach: number =
     measure.shoulderHeight + measure.upperArm + measure.forearm;
   const height: number = lowest.root.y - tree.bole.foot.y;
   if (height > reach)
-    throw treeLimbsRefusal(
+    throw refusal(
       "branch",
       0,
       `the lowest branch is ${height.toFixed(3)} m up, beyond the ${reach.toFixed(3)} m standing reach`,
@@ -78,15 +78,15 @@ export function up(
     ? AutoMovieEngineVector3.scale(lowest.direction, -1)
     : facing;
   function sided(
-    branch: ITreeLimbsBranch,
+    branch: IBranch,
     pair: readonly [number, number],
   ): Record<AutoMovieHumanSide, number> {
     return AutoMovieEngineVector3.dot(branch.direction, right) >= 0
       ? { left: pair[0], right: pair[1] }
       : { left: pair[1], right: pair[0] };
   }
-  function grip(branch: ITreeLimbsBranch, side: AutoMovieHumanSide): ITreeClimbRouteHold {
-    const out: number = sided(branch, TREE_CLIMB_ROUTE_FORMS_HOLDS)[side];
+  function grip(branch: IBranch, side: AutoMovieHumanSide): IHold {
+    const out: number = sided(branch, HOLDS)[side];
     return {
       part: `${side}Hand`,
       kind: "grip",
@@ -96,8 +96,8 @@ export function up(
       branch: { index: branch.index, out },
     };
   }
-  function stand(branch: ITreeLimbsBranch, side: AutoMovieHumanSide): ITreeClimbRouteHold {
-    const out: number = sided(branch, TREE_CLIMB_ROUTE_FORMS_STEPS)[side];
+  function stand(branch: IBranch, side: AutoMovieHumanSide): IHold {
+    const out: number = sided(branch, STEPS)[side];
     return {
       part: `${side}Foot`,
       kind: "bear",
@@ -111,10 +111,10 @@ export function up(
     side: AutoMovieHumanSide,
     height: number,
     hand: boolean,
-  ): ITreeClimbRouteHold {
+  ): IHold {
     const aside: number =
       (side === "right" ? 1 : -1) *
-      (hand ? TREE_CLIMB_ROUTE_FORMS_HUG : TREE_CLIMB_ROUTE_FORMS_SPLAY);
+      (hand ? TREE_CLIMB_ROUTE_FORMS_HUG : SPLAY);
     const point: IAutoMovieVector3 = treeLimbsFace(
       tree,
       height,
@@ -137,18 +137,18 @@ export function up(
   // lie further round or out than an arm from the feet; then they hug the
   // bole at shoulder height.
   const arm: number = measure.upperArm + measure.forearm;
-  function hands(k: number): ITreeClimbRouteHold[] {
-    const next: ITreeLimbsBranch | undefined = tree.branches[k + 1];
+  function hands(k: number): IHold[] {
+    const next: IBranch | undefined = tree.branches[k + 1];
     const feet: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
       stand(tree.branches[k]!, "left").point,
       stand(tree.branches[k]!, "right").point,
     )(0.5);
-    const grips: ITreeClimbRouteHold[] =
+    const grips: IHold[] =
       next === undefined ? [] : [grip(next, "left"), grip(next, "right")];
     if (
       grips.length > 0 &&
       grips.every(
-        (hold: ITreeClimbRouteHold): boolean =>
+        (hold: IHold): boolean =>
           Math.hypot(hold.point.x - feet.x, hold.point.z - feet.z) <= arm,
       )
     )
@@ -157,11 +157,11 @@ export function up(
       tree.branches[k]!.root.y - tree.bole.foot.y + measure.shoulderHeight;
     return [bole("left", at, true), bole("right", at, true)];
   }
-  const left: ITreeClimbRouteHold = ground.find(
-    (hold: ITreeClimbRouteHold): boolean => hold.part === "leftFoot",
+  const left: IHold = ground.find(
+    (hold: IHold): boolean => hold.part === "leftFoot",
   )!;
-  const rightFoot: ITreeClimbRouteHold = ground.find(
-    (hold: ITreeClimbRouteHold): boolean => hold.part === "rightFoot",
+  const rightFoot: IHold = ground.find(
+    (hold: IHold): boolean => hold.part === "rightFoot",
   )!;
   // The route onto a branch climbed facing across it: the feet step one at
   // a time from where they stand to under the branch beside its root, the
@@ -170,12 +170,12 @@ export function up(
   // the left heel hooks over it with the right foot still on the floor, so
   // three contacts bear throughout, and the body stands on it. No step on
   // the bole: it stands to the climber's side.
-  function across(from: ITreeClimbRouteHold, to: ITreeClimbRouteHold): ITreeClimbRouteStance[] {
+  function across(from: IHold, to: IHold): IStance[] {
     // At yaw zero the body faces +Z and its anatomical right is -X.
     const ahead: IAutoMovieVector3 = { x: right.z, y: 0, z: -right.x };
     const under: IAutoMovieVector3 = treeLimbsOn(
       lowest,
-      (TREE_CLIMB_ROUTE_FORMS_HOLDS[0] + TREE_CLIMB_ROUTE_FORMS_HOLDS[1]) / 2,
+      (HOLDS[0] + HOLDS[1]) / 2,
       0,
     );
     const centre: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
@@ -183,20 +183,20 @@ export function up(
       ahead,
       -measure.hand,
     );
-    function placed(hold: ITreeClimbRouteHold, side: AutoMovieHumanSide): ITreeClimbRouteHold {
+    function placed(hold: IHold, side: AutoMovieHumanSide): IHold {
       return {
         ...hold,
         key: `${hold.key}@across`,
         point: AutoMovieEngineVector3.addScaled(
           centre,
           right,
-          (side === "right" ? 1 : -1) * TREE_CLIMB_ROUTE_FORMS_SPLAY,
+          (side === "right" ? 1 : -1) * SPLAY,
         ),
       };
     }
-    const leftFloor: ITreeClimbRouteHold = placed(from, "left");
-    const rightFloor: ITreeClimbRouteHold = placed(to, "right");
-    const grips: ITreeClimbRouteHold[] = [grip(lowest, "left"), grip(lowest, "right")];
+    const leftFloor: IHold = placed(from, "left");
+    const rightFloor: IHold = placed(to, "right");
+    const grips: IHold[] = [grip(lowest, "left"), grip(lowest, "right")];
     // The steps on the bole are on its face toward where the climber now
     // stands, under the grip.
     const facingBole: IAutoMovieVector3 = AutoMovieEngineVector3.normalize({
@@ -204,12 +204,12 @@ export function up(
       y: 0,
       z: centre.z - tree.bole.foot.z,
     });
-    function step(side: AutoMovieHumanSide, height: number): ITreeClimbRouteHold {
+    function step(side: AutoMovieHumanSide, height: number): IHold {
       const point: IAutoMovieVector3 = treeLimbsFace(
         tree,
         height,
         facingBole,
-        (side === "right" ? 1 : -1) * TREE_CLIMB_ROUTE_FORMS_SPLAY,
+        (side === "right" ? 1 : -1) * SPLAY,
       );
       return {
         part: `${side}Foot`,
@@ -247,29 +247,29 @@ export function up(
           {
             ...stand(lowest, "left"),
             key: `leftFoot@b${lowest.index}@hook`,
-            point: treeLimbsOn(lowest, TREE_CLIMB_ROUTE_FORMS_STEPS[0], 1),
+            point: treeLimbsOn(lowest, STEPS[0], 1),
             branch: {
               index: lowest.index,
-              out: TREE_CLIMB_ROUTE_FORMS_STEPS[0],
+              out: STEPS[0],
             },
           },
           step("right", WALK[1]),
           ...grips,
         ],
         event: "hook",
-        prefer: TREE_CLIMB_ROUTE_FORMS_HOOK,
+        prefer: HOOK,
       },
       {
         holds: [stand(lowest, "left"), stand(lowest, "right"), ...hands(0)],
         event: "stand0",
         // The feet arrive while the hands still grip this branch. Keep the
         // climber folded until the hands can move up to standing height.
-        approach: TREE_CLIMB_ROUTE_FORMS_BRANCH_TRANSFER,
+        approach: BRANCH_TRANSFER,
         prefer: GET_UP_POSES.stood,
       },
     ];
   }
-  const stances: ITreeClimbRouteStance[] = along
+  const stances: IStance[] = along
     ? across(left, rightFoot)
     : [
         {
@@ -303,7 +303,7 @@ export function up(
             grip(lowest, "right"),
           ],
           event: "hook",
-          prefer: TREE_CLIMB_ROUTE_FORMS_HOOK,
+          prefer: HOOK,
         },
         {
           holds: [stand(lowest, "left"), stand(lowest, "right"), ...hands(0)],
@@ -312,8 +312,8 @@ export function up(
         },
       ];
   for (let k: number = 1; k <= top; k++) {
-    const branch: ITreeLimbsBranch = tree.branches[k]!;
-    const below: ITreeLimbsBranch = tree.branches[k - 1]!;
+    const branch: IBranch = tree.branches[k]!;
+    const below: IBranch = tree.branches[k - 1]!;
     stances.push({
       holds: [stand(branch, "left"), stand(below, "right"), ...hands(k - 1)],
       event: `step${k}`,

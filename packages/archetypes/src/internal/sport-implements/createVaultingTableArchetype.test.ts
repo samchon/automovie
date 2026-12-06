@@ -1,14 +1,14 @@
-import { archetypeBandSweep } from "../../../../../test/src/support/archetypes/archetypeBandSweep";
-import { archetypeExtent } from "../../../../../test/src/support/archetypes/archetypeExtent";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { archetypeBandSweep } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeBandSweep";
+import { archetypeExtent } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeExtent";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import { createVaultingTableArchetype } from "./createVaultingTableArchetype";
 
 /** The FIG apparatus norms as Wikipedia's Vault (gymnastics) gives them, metres, each to 1 cm: the men's and women's heights, the length and the width. */
-const HEIGHT = { men: [1.34, 1.36], women: [1.24, 1.26] } as const;
+const HEIGHT = { men: [1.34, 1.36], women: [1.24, 1.26] } satisfies Record<string, [number, number]>;
 const LENGTH: readonly [number, number] = [1.19, 1.21];
 const WIDTH: readonly [number, number] = [0.89, 0.91];
-const KINDS = ["men", "women"] as const;
+const KINDS = ["men", "women"] satisfies ("men" | "women")[];
 
 describe("createVaultingTableArchetype", (): void => {
   test("draws each table's height, length and width across the norms' bands", (): void => {

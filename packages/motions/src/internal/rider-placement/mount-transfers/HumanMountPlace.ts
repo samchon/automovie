@@ -1,26 +1,15 @@
-import {
-  AutoMovieEngineKinematics,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
-import type {
-  AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
-  IAutoMovieJointConstraint,
-  IAutoMovieMotionHumanBody,
-  IAutoMovieQuaternion,
-  IAutoMovieVector3,
-} from "@automovie/interface";
-import { readHumanBone } from "../../body-kinematics/readHumanBone";
+import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import type { AutoMovieHumanSide, IAutoMovieMotionHumanBody, IAutoMovieVector3 } from "@automovie/interface";
 import { STAND_TOE_OUT } from "../../foot-support/STAND_TOE_OUT";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { humanFrameTurn } from "../../reference-frames/humanFrameTurn";
-import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
 import { prepareHumanFootOffset } from "../../jump/prepareHumanFootOffset";
 import { prepareHumanFramePoint } from "../../reference-frames/prepareHumanFramePoint";
-import { humanMountSpan, HUMAN_MOUNT_HANG } from "./HumanMount";
-import { prepareHumanMountPushKnee } from "./HumanMountPush";
+import { humanMountSpan } from "./humanMountSpan";
+import { HUMAN_MOUNT_HANG } from "./HUMAN_MOUNT_HANG";
 import type { IHumanMountPlacePlace } from "./IHumanMountPlacePlace";
+import { hipFlexion } from "./hipFlexion";
+import { hipRange } from "./hipRange";
 
 /**
  * A foot's end on a high seat.
@@ -115,58 +104,3 @@ export function HumanMountPlace(
     height: under,
   };
 }
-
-/**
- * A seated thigh's flexion off its pelvis, degrees: the two-link knee
- * (`HumanMountPush.knee`) read in the pelvis's sagittal plane, forward of its
- * downward axis.
- */
-function hipFlexion(
-  body: IAutoMovieMotionHumanBody,
-  hip: IAutoMovieVector3,
-  ankle: IAutoMovieVector3,
-  pole: IAutoMovieVector3,
-  yaw: number,
-  pitch: number,
-): number {
-  const knee: IAutoMovieVector3 | null = prepareHumanMountPushKnee(body)(
-    hip,
-    ankle,
-    pole,
-  );
-  if (knee === null) return 0;
-  const pelvis: IAutoMovieQuaternion = humanPostureHeading({
-    yaw,
-    pitch,
-    roll: 0,
-  });
-  const thigh: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(knee, hip);
-  return (
-    Math.atan2(
-      AutoMovieEngineVector3.dot(thigh, AutoMovieEngineQuaternion.rotateVector(pelvis, { x: 0, y: 0, z: 1 })),
-      -AutoMovieEngineVector3.dot(
-        thigh,
-        AutoMovieEngineQuaternion.rotateVector(pelvis, { x: 0, y: 1, z: 0 }),
-      ),
-    ) / AutoMovieEngineQuaternion.DEG2RAD
-  );
-}
-
-/**
- * The hip's flexion range's upper bound, degrees: the range table's for the
- * body's thigh.
- */
-function hipRange(
-  body: IAutoMovieMotionHumanBody,
-  side: AutoMovieHumanSide,
-): number {
-  const bone: AutoMovieHumanoidBone =
-    side === "left" ? "leftUpperLeg" : "rightUpperLeg";
-  const constraint: IAutoMovieJointConstraint | null = AutoMovieEngineKinematics.getConstraint(
-    bone,
-    readHumanBone(body, bone)?.constraint ?? null,
-  );
-  return constraint?.flexion?.max ?? Infinity;
-}
-
-export type { IHumanMountPlacePlace } from "./IHumanMountPlacePlace";

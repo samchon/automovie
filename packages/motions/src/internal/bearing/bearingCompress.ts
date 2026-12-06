@@ -6,7 +6,7 @@ import { prepareHumanTrackBase } from "../prepared-tracks/prepareHumanTrackBase"
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
-import * as humanFrameScope from "../reference-frames/humanFrameScope";
+import { readHumanBodySurfaceFrame } from "../reference-frames/readHumanBodySurfaceFrame";
 import { humanInfluenceKeys } from "../motion-influence/humanInfluenceKeys";
 
 import { siteOf } from "./siteOf";
@@ -18,7 +18,7 @@ export function bearingCompress<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanBearing.ICompress<Instant>,
 ): IAutoMovieMotionHumanPreparedPart {
-  if (!(props.depth > 0))
+  if (props.depth <= 0)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "depth",
@@ -72,7 +72,7 @@ export function bearingCompress<Instant extends string>(
   const site: IAutoMovieMotionFrameTargetSite | null = siteOf(props.site);
   const own: IAutoMovieHumanoidSurfaces.IFrame | undefined =
     site !== null && (site.entity ?? context.subject) === context.subject
-      ? humanFrameScope.surface(context.body, site.site)
+      ? readHumanBodySurfaceFrame(context.body, site.site)
       : undefined;
   const bone: AutoMovieHumanoidBone =
     own?.bone ?? context.body.surfaces.regions.sternum.bone;

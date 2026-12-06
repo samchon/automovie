@@ -17,9 +17,9 @@ export function physicalPrincipalAxes(
    * The moments come back in ascending order with their axes as a right-handed
    * rotation from the principal frame to the tensor's frame. The input rows are
    * modified in place.
-   * Parameter tensor: Three rows of three finite numbers, symmetric, kg m² or any one
+   * @param tensor Three rows of three finite numbers, symmetric, kg m² or any one
    * unit; modified in place.
-   * Returns: The ascending principal moments in the tensor's unit and the
+   * @returns The ascending principal moments in the tensor's unit and the
    * rotation whose columns are their axes.
    * When every entry is zero.
    */

@@ -1,7 +1,7 @@
 import type { IAutoMovieMixFilmSound } from "@automovie/interface";
 
-import { createDialogueReceiptFixture } from "../../../../../test/src/support/engine/createDialogueReceiptFixture";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { createDialogueReceiptFixture } from "../../../../../tooling/test-runner/src/support/engine/createDialogueReceiptFixture";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { planDialogueMouths } from "./planDialogueMouths";
 
 describe("planDialogueMouths", (): void => {
@@ -27,9 +27,9 @@ describe("planDialogueMouths", (): void => {
       plan.lines.map((line) => [line.line, line.actor, line.startFrame, line.endFrame, line.jaw.length, line.ranges]),
       [["l1", "actor-a", 0, 2, 2, null]],
     );
-    const [silent, loud] = plan.lines[0]!.jaw;
+    const [silent, loud] = plan.lines[0]?.jaw ?? [];
     assert.equal(silent, 0);
-    assert.ok(loud! > 0);
+    assert.ok((loud ?? 0) > 0);
   });
 
   test("leaves out a line whose speaker is unbound, bound twice or absent", (): void => {

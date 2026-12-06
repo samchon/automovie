@@ -8,7 +8,7 @@ import type { IObstacleDrawObstacle } from "./IObstacleDrawObstacle";
 import { beginObstacleDraw } from "./beginObstacleDraw";
 import { ledgeObstacleDraw } from "./ledgeObstacleDraw";
 
-import { AutoMovieArchetypeSandbag } from "../../architecture/AutoMovieArchetypeSandbag";
+import type { AutoMovieArchetypeSandbag } from "../../architecture/AutoMovieArchetypeSandbag";
 
 /** A filled sandbag with a low crossing surface and a grasp at each end. */
 export function createSandbagArchetype(

@@ -1,6 +1,6 @@
 import { type IAutoMoviePreserveRetargetContacts, IAutoMovieMotion, type IAutoMovieRetargetContactProps, type IAutoMovieSkeletonTopology, type IAutoMoviePlantChain, type IAutoMovieRetargetHandContact, AutoMovieHumanoidBone, type IAutoMoviePose, IAutoMovieKeyframe } from "@automovie/interface";
 import { AutoMovieEngineBoneIndex } from "../../kinematics/AutoMovieEngineBoneIndex";
-import { AutoMovieEngineKinematics } from "../../kinematics/AutoMovieEngineKinematics";
+import { indexSkeletonTopology } from "../kinematics/forward-kinematics/indexSkeletonTopology";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { AutoMovieEngineSpace } from "../../space/AutoMovieEngineSpace";
 import { AutoMovieEngineHumanoidLegChains } from "../../motion/AutoMovieEngineHumanoidLegChains";
@@ -44,9 +44,9 @@ export function retargetingPreparePreserveRetargetContacts(
   const tolerance: number = contacts.tolerance ?? DEFAULT_CONTACT_TOLERANCE;
 
   const sourceTopology: IAutoMovieSkeletonTopology =
-    AutoMovieEngineKinematics.indexSkeletonTopology(props.source);
+    indexSkeletonTopology(props.source);
   const targetTopology: IAutoMovieSkeletonTopology =
-    AutoMovieEngineKinematics.indexSkeletonTopology(props.target);
+    indexSkeletonTopology(props.target);
 
   // Only a chain both rigs actually resolve can carry a contact; a rig missing
   // an arm (or a hand contact declared against bones it does not have) is

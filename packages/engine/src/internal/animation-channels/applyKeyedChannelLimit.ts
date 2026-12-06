@@ -3,6 +3,8 @@ import type {
   IAutoMovieClampOutcome,
   IAutoMovieClampViolation,
 } from "@automovie/interface";
+import { validateBoundWidth } from "./validateBoundWidth";
+import { validateOrderedBounds } from "./validateOrderedBounds";
 
 /** Project each channel component into its authored bounds and record crossings. */
 export function applyKeyedChannelLimit(
@@ -41,38 +43,4 @@ export function applyKeyedChannelLimit(
     }
   }
   return { value: out, violations };
-}
-
-function validateBoundWidth(
-  bounds: (number | null)[] | null,
-  key: string,
-  side: "min" | "max",
-  width: number,
-): void {
-  if (bounds === null) return;
-  for (let i: number = 0; i < bounds.length; ++i) {
-    const bound: number | null | undefined = bounds[i];
-    if (bound === null) continue;
-    if (i >= width)
-      throw new Error(
-        `channel limit "${key}" ${side}[${i}] is outside value width ${width}, but was ${bound}`,
-      );
-  }
-}
-
-function validateOrderedBounds(
-  min: (number | null)[] | null,
-  max: (number | null)[] | null,
-  key: string,
-): void {
-  if (min === null || max === null) return;
-  const length: number = Math.max(min.length, max.length);
-  for (let i: number = 0; i < length; ++i) {
-    const lo: number | null = min[i] ?? null;
-    const hi: number | null = max[i] ?? null;
-    if (lo !== null && hi !== null && lo > hi)
-      throw new Error(
-        `channel limit "${key}" min[${i}] must be <= max[${i}], but was ${lo} > ${hi}`,
-      );
-  }
 }

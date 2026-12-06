@@ -3,12 +3,12 @@ import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanFlight, I
 import { AutoMovieMotionHumanRefusal } from "../../../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanFrame } from "../../../../authoring/AutoMovieMotionHumanFrame";
 
-import type { IHumanFallPath as IPrepareHumanFallHumanFallPath } from "./IHumanFallPath";
-import type { IState as IPrepareHumanFallState } from "./IState";
+import type { IHumanFallPath } from "./IHumanFallPath";
+import type { IState } from "./IState";
 import { ZERO } from "../../../reference-frames/ZERO";
-import type { IDescent as IPrepareHumanFallDescent } from "./IDescent";
-import { prepareDescent as prepareHumanFallPrepareDescent } from "./prepareDescent";
-import { crossingLimit as prepareHumanFallCrossingLimit } from "./crossingLimit";
+import type { IDescent } from "./IDescent";
+import { prepareDescent } from "./prepareDescent";
+import { crossingLimit } from "./crossingLimit";
 import { prepareVertical } from "./prepareVertical";
 import { prepareDragInterval } from "./prepareDragInterval";
 
@@ -18,7 +18,7 @@ export function prepare(
   props: IAutoMovieMotionHumanFlight.IMeasureFall,
   origin: IAutoMovieVector3,
   start: number,
-): IPrepareHumanFallHumanFallPath {
+): IHumanFallPath {
   const { canopy, drag, land } = props;
   const positive: typeof AutoMovieMotionHumanRefusal.Bound.above =
     AutoMovieMotionHumanRefusal.Bound.above;
@@ -57,11 +57,11 @@ export function prepare(
     AutoMovieEngineAir.DENSITY / (2 * context.body.massModel.mass);
   const k: number = factor * drag;
   const terminal: number = Math.sqrt(AutoMovieEngineGravity.STANDARD / k);
-  const launch: IPrepareHumanFallState = {
+  const launch: IState = {
     position: { ...origin },
     velocity: props.velocity === undefined ? ZERO : { ...props.velocity },
   };
-  const descent: IPrepareHumanFallDescent = prepareHumanFallPrepareDescent(
+  const descent: IDescent = prepareDescent(
     launch,
     k,
     drop - (canopy?.height ?? 0),
@@ -69,9 +69,9 @@ export function prepare(
   const open: number = descent.end;
   let end: number = open;
   let inflated: number | undefined;
-  let at: IPrepareHumanFallDescent["at"] = descent.at;
+  let at: IDescent["at"] = descent.at;
   if (canopy !== undefined) {
-    const opening: IPrepareHumanFallState = descent.at(open);
+    const opening: IState = descent.at(open);
     const openK: number = factor * canopy.drag;
     // Schulte and Moore, NASA CPAS (2011), eq. 2: interpolate drag area over the
     // fill time as a power of elapsed fraction. Use one stage with exponent
@@ -80,14 +80,14 @@ export function prepare(
     // https://ntrs.nasa.gov/citations/20110011157
     const fillEnd: number = Math.min(
       canopy.inflation,
-      prepareHumanFallCrossingLimit(
+      crossingLimit(
         opening,
         Math.min(k, openK),
         Math.max(k, openK),
         canopy.height,
       ),
     );
-    const fill: IPrepareHumanFallDescent["at"] =
+    const fill: IDescent["at"] =
       k === openK && opening.velocity.x === 0 && opening.velocity.z === 0
         ? prepareVertical(opening, k, canopy.height).at
         : prepareDragInterval(
@@ -95,7 +95,7 @@ export function prepare(
             fillEnd,
             (t: number): number => k + (openK - k) * (t / canopy.inflation),
           );
-    const full: IPrepareHumanFallState = fill(fillEnd);
+    const full: IState = fill(fillEnd);
     if (fillEnd < canopy.inflation || full.position.y <= ground)
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
@@ -105,20 +105,20 @@ export function prepare(
         fix: "open higher or shorten the inflation time",
       });
     const until: number = open + fillEnd;
-    const under: IPrepareHumanFallDescent = prepareHumanFallPrepareDescent(
+    const under: IDescent = prepareDescent(
       full,
       openK,
       full.position.y - ground,
     );
     inflated = until;
     end = until + under.end;
-    at = (t: number): IPrepareHumanFallState => {
+    at = (t: number): IState => {
       if (t < open) return descent.at(t);
       return t < until ? fill(t - open) : under.at(t - until);
     };
   }
 
-  const arrived: IPrepareHumanFallState = at(end);
+  const arrived: IState = at(end);
   if (target !== undefined) {
     const miss: number = AutoMovieEngineVector3.distance(
       arrived.position,

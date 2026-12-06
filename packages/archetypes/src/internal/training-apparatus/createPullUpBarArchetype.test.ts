@@ -1,5 +1,5 @@
-import { archetypeExtent } from "../../../../../test/src/support/archetypes/archetypeExtent";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { archetypeExtent } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeExtent";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import { createPullUpBarArchetype } from "./createPullUpBarArchetype";
 
@@ -18,7 +18,7 @@ describe("createPullUpBarArchetype", (): void => {
 
   test("stands an upright on the floor just outside each end, up to the bar's axis", (): void => {
     const bar = createPullUpBarArchetype({ kind: "gym", length: 1.2, height: 2.2, diameter: 0.03 }, 2);
-    for (const [part, sign] of [["upright-left", 1], ["upright-right", -1]] as const) {
+    for (const [part, sign] of [["upright-left", 1], ["upright-right", -1]] satisfies [string, number][]) {
       near(archetypeExtent(bar, "y", [part]).low, 0, `${part} on the floor`);
       near(archetypeExtent(bar, "y", [part]).high, 2.2, `${part} to the bar`);
       const x = archetypeExtent(bar, "x", [part]);

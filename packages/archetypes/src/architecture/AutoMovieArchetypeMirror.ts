@@ -1,11 +1,9 @@
-import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { MIRROR_ADA } from "../internal/mounted-fixtures/MIRROR_ADA";
-import { MIRROR_BOBRICK } from "../internal/mounted-fixtures/MIRROR_BOBRICK";
-import { MIRROR_IKORNNES } from "../internal/mounted-fixtures/MIRROR_IKORNNES";
+import { MIRROR_BANDS } from "../internal/mounted-fixtures/MIRROR_BANDS";
+import { MIRROR_SIZES } from "../internal/mounted-fixtures/MIRROR_SIZES";
+import { MIRROR_UNITS } from "../internal/mounted-fixtures/MIRROR_UNITS";
 
 import { createMirrorArchetype } from "../internal/mounted-fixtures/createMirrorArchetype";
 
@@ -28,6 +26,7 @@ export namespace AutoMovieArchetypeMirror {
    * @param seed The seed that draws a wall mirror's size when it is not given
    *   and every dimension left free inside its band; absent, the first size and
    *   the middle of each band.
+   * @returns The mirror.
    * @throws {AutoMovieArchetypeRefusal} For a size Bobrick does not list or one
    *   named for a standing mirror, a fixed dimension outside its band, or one
    *   only another kind has.
@@ -77,38 +76,7 @@ export namespace AutoMovieArchetypeMirror {
     [K in Kind]?: Readonly<
       Record<IKindSizes[K], Readonly<Partial<Record<Dimension, number>>>>
     >;
-  }> = {
-    wall: {
-      "18x30": {
-        width: 18 * AutoMovieArchetypeUnits.INCH,
-        height: 30 * AutoMovieArchetypeUnits.INCH,
-      },
-      "18x36": {
-        width: 18 * AutoMovieArchetypeUnits.INCH,
-        height: 36 * AutoMovieArchetypeUnits.INCH,
-      },
-      "24x30": {
-        width: 24 * AutoMovieArchetypeUnits.INCH,
-        height: 30 * AutoMovieArchetypeUnits.INCH,
-      },
-      "24x36": {
-        width: 24 * AutoMovieArchetypeUnits.INCH,
-        height: 36 * AutoMovieArchetypeUnits.INCH,
-      },
-      "24x48": {
-        width: 24 * AutoMovieArchetypeUnits.INCH,
-        height: 48 * AutoMovieArchetypeUnits.INCH,
-      },
-      "24x60": {
-        width: 24 * AutoMovieArchetypeUnits.INCH,
-        height: 60 * AutoMovieArchetypeUnits.INCH,
-      },
-      "24x72": {
-        width: 24 * AutoMovieArchetypeUnits.INCH,
-        height: 72 * AutoMovieArchetypeUnits.INCH,
-      },
-    },
-  };
+  }> = MIRROR_SIZES;
 
   /**
    * The affordance id: `face`, the reflecting surface, its `+Y` out of the
@@ -139,15 +107,7 @@ export namespace AutoMovieArchetypeMirror {
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    width: "m",
-    height: "m",
-    bottom: "m",
-    frame: "m",
-    offset: "m",
-    depth: "m",
-    mass: "kg",
-  };
+  > = MIRROR_UNITS;
 
   /**
    * The parameters: the kind, and any free dimension fixed to a value inside
@@ -177,54 +137,5 @@ export namespace AutoMovieArchetypeMirror {
   /** The band of each free dimension, by kind. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
-  > = {
-    wall: {
-      bottom: AutoMovieArchetypeBand.metres(
-        40 * AutoMovieArchetypeUnits.INCH,
-        40 * AutoMovieArchetypeUnits.INCH,
-        MIRROR_ADA,
-      ),
-      frame: AutoMovieArchetypeBand.metres(
-        0.75 * AutoMovieArchetypeUnits.INCH,
-        0.75 * AutoMovieArchetypeUnits.INCH,
-        MIRROR_BOBRICK,
-      ),
-      offset: AutoMovieArchetypeBand.metres(
-        0.75 * AutoMovieArchetypeUnits.INCH,
-        0.75 * AutoMovieArchetypeUnits.INCH,
-        MIRROR_BOBRICK,
-      ),
-      mass: AutoMovieArchetypeBand.of(
-        "kg",
-        4,
-        15,
-        AutoMovieArchetypeBand.TYPICAL_MASS,
-        true,
-      ),
-    },
-    cheval: {
-      width: AutoMovieArchetypeBand.metres(
-        52 * AutoMovieArchetypeUnits.CENTIMETRE,
-        52 * AutoMovieArchetypeUnits.CENTIMETRE,
-        MIRROR_IKORNNES,
-      ),
-      height: AutoMovieArchetypeBand.metres(
-        167 * AutoMovieArchetypeUnits.CENTIMETRE,
-        167 * AutoMovieArchetypeUnits.CENTIMETRE,
-        MIRROR_IKORNNES,
-      ),
-      depth: AutoMovieArchetypeBand.metres(
-        52 * AutoMovieArchetypeUnits.CENTIMETRE,
-        52 * AutoMovieArchetypeUnits.CENTIMETRE,
-        MIRROR_IKORNNES,
-      ),
-      mass: AutoMovieArchetypeBand.of(
-        "kg",
-        8,
-        12,
-        AutoMovieArchetypeBand.TYPICAL_MASS,
-        true,
-      ),
-    },
-  };
+  > = MIRROR_BANDS;
 }

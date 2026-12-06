@@ -1,0 +1,95 @@
+import { AutoMovieEngineVector3 } from "@automovie/engine";
+import type { IAutoMovieVector3 } from "@automovie/interface";
+import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
+import type { AutoMovieArchetypeQuadrupedEquipment } from "../../animals/AutoMovieArchetypeQuadrupedEquipment";
+import type { IQuadrupedEquipmentPlan } from "./IQuadrupedEquipmentPlan";
+import { QUADRUPED_EQUIPMENT_METAL } from "./QUADRUPED_EQUIPMENT_METAL";
+import { QUADRUPED_EQUIPMENT_WOOD } from "./QUADRUPED_EQUIPMENT_WOOD";
+import { yokeQuadrupedEquipmentBearing } from "./yokeQuadrupedEquipmentBearing";
+
+/**
+ * Plan the beam above the neck/trunk envelope and connect its forward U
+ * hitch.
+ * @param plan The equipment preflight.
+ * @param rig The rest rig's neck, poll, neck radius and back height.
+ * @param yoke The authored yoke.
+ */
+export function planQuadrupedEquipmentYoke(
+  plan: IQuadrupedEquipmentPlan,
+  rig: Pick<AutoMovieArchetypeQuadrupedBody.IRig, "neck" | "poll" | "neckRadius" | "back">,
+  yoke: AutoMovieArchetypeQuadrupedEquipment.IYoke,
+): void {
+  for (const key of ["width", "radius", "neckAt"] as const)
+    plan.positive(`yoke.${key}`, yoke[key]);
+  plan.nonnegative("yoke.clearance", yoke.clearance);
+  plan.admitHook("yoke.hook", yoke.hook);
+  plan.positive("rig.neckRadius", rig.neckRadius);
+  plan.positive("rig.back", rig.back);
+  const axis: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    rig.poll,
+    rig.neck,
+  );
+  const length: number = AutoMovieEngineVector3.length(axis);
+  plan.positive("rig.neck.length", length);
+  if (axis.x !== 0 || axis.z <= 0)
+    plan.refuse(
+      "rig.neckAxis",
+      axis,
+      "a rest neck must lie in its +Z-forward sagittal plane",
+      "use the actual canonical rest rig",
+    );
+  plan.atMost("yoke.neckAt", yoke.neckAt, length);
+  plan.atMost("yoke.hook.radius", yoke.hook.radius, yoke.radius);
+  const minimum: number = 2 * (rig.neckRadius + yoke.radius + yoke.clearance);
+  if (yoke.width < minimum)
+    plan.refuse(
+      "yoke.width",
+      yoke.width,
+      `beam width must span at least ${minimum} m of neck and clearance`,
+      "increase width or reduce the authored beam radius/clearance",
+    );
+  const az: number = axis.z / length;
+  const ay: number = axis.y / length;
+  if (yoke.neckAt * az < yoke.radius + yoke.clearance)
+    plan.refuse(
+      "yoke.neckAt",
+      yoke.neckAt,
+      "the beam's rear edge would pass behind the neck root",
+      "move the beam farther along the actual neck or reduce its radius/clearance",
+    );
+  const anchor: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+    rig.neck,
+    AutoMovieEngineVector3.scale(axis, yoke.neckAt / length),
+  );
+  const front: number =
+    yoke.radius + yoke.hook.opening + 4 * yoke.hook.radius;
+  const lift: number =
+    (rig.neckRadius + yoke.clearance + Math.abs(ay) * front) / az +
+    yoke.radius;
+  const centre: IAutoMovieVector3 = {
+    ...anchor,
+    y: Math.max(anchor.y + lift, rig.back + yoke.radius + yoke.clearance),
+  };
+  plan.rod(
+    "yoke-beam",
+    yoke.radius,
+    { ...centre, x: centre.x - yoke.width / 2 },
+    { ...centre, x: centre.x + yoke.width / 2 },
+    QUADRUPED_EQUIPMENT_WOOD,
+    yoke.clearance,
+  );
+  const hook: IAutoMovieVector3 = {
+    ...centre,
+    z: centre.z + yoke.radius + yoke.hook.opening / 2 + 2 * yoke.hook.radius,
+  };
+  plan.rod(
+    "yoke-hitch-link",
+    yoke.hook.radius,
+    centre,
+    hook,
+    QUADRUPED_EQUIPMENT_METAL,
+    yoke.clearance,
+  );
+  plan.hook("yoke-hitch", "hitch", hook, yoke.hook, QUADRUPED_EQUIPMENT_METAL, yoke.clearance);
+  yokeQuadrupedEquipmentBearing(plan, rig, yoke, centre, QUADRUPED_EQUIPMENT_WOOD);
+}

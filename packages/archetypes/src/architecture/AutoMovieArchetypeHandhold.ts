@@ -1,8 +1,9 @@
-import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { HANDHOLD_SHARED } from "../internal/building-access/HANDHOLD_SHARED";
+import { HANDHOLD_BANDS } from "../internal/building-access/HANDHOLD_BANDS";
+import { HANDHOLD_STRAPS } from "../internal/building-access/HANDHOLD_STRAPS";
+import { HANDHOLD_UNITS } from "../internal/building-access/HANDHOLD_UNITS";
 
 import { createHandholdArchetype } from "../internal/building-access/createHandholdArchetype";
 
@@ -80,6 +81,7 @@ export namespace AutoMovieArchetypeHandhold {
    * @param seed The seed that draws a strap's model when it is not given and
    *   every dimension left free inside its band; absent, the first strap and
    *   the middle of each band.
+   * @returns The handhold.
    * @throws {AutoMovieArchetypeRefusal} For a strap HAPPICH does not list or
    *   one named for a pole, a fixed dimension outside its band, or one only
    *   another kind has.
@@ -100,12 +102,7 @@ export namespace AutoMovieArchetypeHandhold {
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    height: "m",
-    diameter: "m",
-    length: "m",
-    mass: "kg",
-  };
+  > = HANDHOLD_UNITS;
 
   /**
    * Each kind's straps, metres and kilograms, the default first; a pole has one
@@ -125,31 +122,10 @@ export namespace AutoMovieArchetypeHandhold {
         >
       >
     >
-  > = {
-    strap: {
-      "625 mm, 100 g": { length: 0.625, mass: 0.1 },
-      "625 mm, 125 g": { length: 0.625, mass: 0.125 },
-      "625 mm, 150 g": { length: 0.625, mass: 0.15 },
-      "673 mm, 110 g": { length: 0.673, mass: 0.11 },
-      "673 mm, 135 g": { length: 0.673, mass: 0.135 },
-      "673 mm, 160 g": { length: 0.673, mass: 0.16 },
-    },
-  };
+  > = HANDHOLD_STRAPS;
 
   /** The band of each free dimension, by kind. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
-  > = {
-    pole: {
-      ...HANDHOLD_SHARED,
-      mass: AutoMovieArchetypeBand.of(
-        "kg",
-        3,
-        6,
-        AutoMovieArchetypeBand.TYPICAL_MASS,
-        true,
-      ),
-    },
-    strap: HANDHOLD_SHARED,
-  };
+  > = HANDHOLD_BANDS;
 }

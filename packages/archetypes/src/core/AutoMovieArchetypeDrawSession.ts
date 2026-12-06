@@ -93,6 +93,35 @@ export class AutoMovieArchetypeDrawSession<Dimension extends string> {
     >,
   ): AutoMovieArchetypeDrawSession.Dimensions<Bands>;
 
+  /**
+   * Read every dimension in a complete band map.
+   *
+   * @param bands Band for every dimension in the result.
+   * @param family Optional bands by variant, used to detect fixed fields that
+   *   belong only to a different variant.
+   * @returns A value for each supplied band.
+   */
+  public dimensions<Drawn extends Dimension>(
+    bands: Readonly<Record<Drawn, IAutoMovieArchetypeBand>>,
+    family?: Readonly<
+      Record<string, Readonly<Partial<Record<string, IAutoMovieArchetypeBand>>>>
+    >,
+  ): Record<Drawn, number>;
+
+  /**
+   * Read the supported dimensions in a partial band map.
+   *
+   * @param bands Bands to draw. Entries without a band are omitted.
+   * @param family Optional bands by variant for validating fixed fields.
+   * @returns Values keyed by the dimensions with supplied bands.
+   */
+  public dimensions<Drawn extends Dimension>(
+    bands: Readonly<Partial<Record<Drawn, IAutoMovieArchetypeBand>>>,
+    family?: Readonly<
+      Record<string, Readonly<Partial<Record<string, IAutoMovieArchetypeBand>>>>
+    >,
+  ): Partial<Record<Drawn, number>>;
+
   public dimensions(
     bands: Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>,
     family: Readonly<

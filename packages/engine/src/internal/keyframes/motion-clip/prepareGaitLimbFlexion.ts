@@ -1,20 +1,6 @@
-import { IAutoMovieGaitLimb } from "@automovie/interface";
-import { AutoMovieEngineMotionSampling } from "../../../motion/AutoMovieEngineMotionSampling";
+import type { IAutoMovieGaitLimb } from "@automovie/interface";
+import { prepareGaitPhaseEase } from "./prepareGaitPhaseEase";
 import { wrap01 } from "./wrap01";
-
-function prepareGaitPhaseEase(
-  curve: IAutoMovieGaitLimb["stanceEasing"],
-  bezier: IAutoMovieGaitLimb["stanceBezier"],
-): (u: number) => number {
-  return curve === "cubicBezier" && bezier !== undefined && bezier !== null
-    ? AutoMovieEngineMotionSampling.prepareCubicBezierEasing([
-        bezier.x1,
-        bezier.y1,
-        bezier.x2,
-        bezier.y2,
-      ])
-    : AutoMovieEngineMotionSampling.prepareEase(curve ?? "linear");
-}
 
 /**
  * Prepare one gait row's clinical-axis angle in degrees by cycle time in

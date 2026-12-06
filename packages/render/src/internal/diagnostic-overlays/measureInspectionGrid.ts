@@ -1,9 +1,7 @@
-import type {
-  IAutoMovieInspectionGrid,
-  IAutoMovieMark,
-} from "@automovie/interface";
-
-import { AutoMovieRenderInspectionKinds } from "../../scene/AutoMovieRenderInspectionKinds";
+import type { IAutoMovieInspectionGrid, IAutoMovieMark } from "@automovie/interface";
+import { INSPECTION_KINDS } from "../inspection-identity/INSPECTION_KINDS";
+import { multiples } from "./multiples";
+import { format } from "./format";
 
 /**
  * Build the marks of a metre grid on the stage floor.
@@ -30,8 +28,8 @@ export function measureInspectionGrid(
     marks.push({
       path: `grid/${axis}${format(value)}`,
       kind,
-      label: AutoMovieRenderInspectionKinds[kind]!.label,
-      color: AutoMovieRenderInspectionKinds[kind]!.color,
+      label: INSPECTION_KINDS[kind]!.label,
+      color: INSPECTION_KINDS[kind]!.color,
       shape: {
         type: "segments",
         points:
@@ -57,44 +55,11 @@ export function measureInspectionGrid(
     marks.push({
       path: "grid/origin",
       kind: "grid/origin",
-      label: AutoMovieRenderInspectionKinds["grid/origin"]!.label,
-      color: AutoMovieRenderInspectionKinds["grid/origin"]!.color,
+      label: INSPECTION_KINDS["grid/origin"]!.label,
+      color: INSPECTION_KINDS["grid/origin"]!.color,
       shape: { type: "points", points: [0, grid.y, 0] },
       flagged: false,
       anchor: null,
     });
   return marks;
-}
-
-/**
- * The whole multiples of the step from `min` to `max`, both included.
- *
- * Each value is the step times an integer, so lines of one grid land on the
- * same coordinates whatever the rectangle; the zero multiple is exactly zero.
- * The quotients take a slack of 1e-9 steps, so an edge such as 0.6 at a 0.1
- * step, whose quotient rounds to 6.000000000000001, keeps its line.
- */
-function multiples(min: number, max: number, step: number): number[] {
-  const values: number[] = [];
-  const last: number = Math.floor(max / step + QUOTIENT_SLACK);
-  for (
-    let index: number = Math.ceil(min / step - QUOTIENT_SLACK);
-    index <= last;
-    ++index
-  )
-    values.push(index === 0 ? 0 : index * step);
-  return values;
-}
-
-/**
- * Rounding slack of a coordinate over the step, in steps.
- */
-const QUOTIENT_SLACK: number = 1e-9;
-
-/**
- * A coordinate as its path name: the shortest form after rounding away the
- * binary noise of `index * step`, such as `0.30000000000000004`.
- */
-function format(value: number): string {
-  return String(Number(value.toPrecision(12)));
 }

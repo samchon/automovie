@@ -14,13 +14,14 @@ import { readHandshakeReach } from "./readHandshakeReach";
  * bottom of the pump, beyond reach, the higher upper arm lowers toward
  * hanging by the least angle that keeps it within, which lowers the elbow and
  * so shortens the turn too.
- * Parameter upper: The upper arm above the higher elbow, metres.
- * Parameter higher: The forearm (to the palm) below the higher elbow, metres.
- * Parameter lower: The other forearm, metres.
- * Parameter drop: How far the higher elbow stands above the lower with both upper
+ *
+ * @param upper The upper arm above the higher elbow, metres.
+ * @param higher The forearm (to the palm) below the higher elbow, metres.
+ * @param lower The other forearm, metres.
+ * @param drop How far the higher elbow stands above the lower with both upper
  * arms offering, metres; not negative.
- * Parameter pump: The pump's amplitude, metres.
- * Returns: The shape.
+ * @param pump The pump's amplitude, metres.
+ * @returns The shape.
  */
 export function readHandshakeOfferShape(
   upper: number,

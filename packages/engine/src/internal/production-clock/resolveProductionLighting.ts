@@ -3,7 +3,7 @@ import {
   type IAutoMovieResolveProductionLighting,
 } from "@automovie/interface";
 
-import { AutoMovieEngineResolve } from "../../resolve/AutoMovieEngineResolve";
+import { resolveShotLighting } from "../scene-graph/resolve/resolveShotLighting";
 
 /**
  * The production's lights at one story-clock instant.
@@ -23,7 +23,7 @@ import { AutoMovieEngineResolve } from "../../resolve/AutoMovieEngineResolve";
 export function resolveProductionLighting(
   props: IAutoMovieResolveProductionLighting.IProps,
 ): IAutoMovieLight[] {
-  return AutoMovieEngineResolve.resolveShotLighting({
+  return resolveShotLighting({
     lights: props.lighting.lights,
     clips: props.lighting.motions,
     seconds: props.storySeconds,

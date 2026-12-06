@@ -15,8 +15,9 @@ import { sidesCareBedConstruction } from "./sidesCareBedConstruction";
  *
  * `leftRail` and `rightRail` are the siderails' tops, bars whose `+Y` points
  * out from the bed; `surface` and the side seats are the plain bed's.
- * Parameter builder: The builder to fill.
- * Parameter d: The drawn dimensions.
+ *
+ * @param builder The builder to fill.
+ * @param d The drawn dimensions.
  */
 export function hospitalCareBedConstruction(builder: CareBedConstructionBuilder, d: CareBedConstructionDrawn): void {
   const width: number = d.width!;

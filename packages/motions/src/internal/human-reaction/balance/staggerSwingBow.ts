@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieEngineMath, AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -9,7 +9,6 @@ import type {
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../../arm-trajectory/HUMAN_ARM_TRAJECTORY_STEP";
 import { prepareHumanFootPoint } from "../../dance-choreography/prepareHumanFootPoint";
 import { prepareHumanFootSole } from "../../foot-support/prepareHumanFootSole";
-import { prepareMinimizeHumanBrent } from "../../body-fit/prepareMinimizeHumanBrent";
 import type { IStaggerRecoveryStep } from "./stagger-recover/IStaggerRecoveryStep";
 import { chooseStaggerSwingBow } from "./stagger-swing-bow/chooseStaggerSwingBow";
 import { prepareStaggerSwingBowNeed } from "./stagger-swing-bow/prepareStaggerSwingBowNeed";
@@ -52,19 +51,18 @@ export function staggerSwingBow(
   );
   const need: ReturnType<typeof prepareStaggerSwingBowNeed> =
     prepareStaggerSwingBowNeed(fixed, normal);
-  const minimum: ReturnType<typeof prepareMinimizeHumanBrent> =
-    prepareMinimizeHumanBrent(HUMAN_ARM_TRAJECTORY_STEP);
   // The least bow on each side over the swing, the largest of each second's
-  // need found by Brent's method (`minimizeHumanBrent`) to the display's
-  // frame (`STEP`).
+  // need found by Brent's method (`AutoMovieEngineMath.bracketedMinimum`)
+  // to the display's frame (`STEP`).
   function largest(side: 0 | 1): number {
-    return -minimum(
+    return -AutoMovieEngineMath.bracketedMinimum(
       (t: number): number => {
         const foot: IAutoMovieMotionHumanWalkFoot.IScheduled = swing(t);
         return -need(sole(foot.placement), foot.swing?.u ?? 0)[side];
       },
       step.start,
       step.land,
+      HUMAN_ARM_TRAJECTORY_STEP,
     ).value;
   }
   return chooseStaggerSwingBow(

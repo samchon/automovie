@@ -1,6 +1,6 @@
-import { archetypeBandSweep } from "../../../../../test/src/support/archetypes/archetypeBandSweep";
-import { archetypeExtent } from "../../../../../test/src/support/archetypes/archetypeExtent";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { archetypeBandSweep } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeBandSweep";
+import { archetypeExtent } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeExtent";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeBall } from "../../sport/AutoMovieArchetypeBall";
 import { createBallArchetype } from "./createBallArchetype";
@@ -25,7 +25,7 @@ describe("createBallArchetype", (): void => {
             ["rugby", "z", 0.58 / Math.PI, 0.62 / Math.PI, "World Rugby Law 2"],
             ["americanFootball", "x", 11 * INCH, 11.25 * INCH, "NFL Rule 2"],
             ["americanFootball", "y", (21 * INCH) / Math.PI, (21.25 * INCH) / Math.PI, "NFL Rule 2"],
-          ] as const
+          ] satisfies [AutoMovieArchetypeBall.Kind, "x" | "y" | "z", number, number, string][]
         ).map(([kind, axis, minimum, maximum, source]) => ({
           name: `${kind} along ${axis}`,
           minimum,
@@ -45,7 +45,7 @@ describe("createBallArchetype", (): void => {
   });
 
   test("rests on the ground with its grip across the middle and its top on the crown", (): void => {
-    for (const kind of ["cricket", "bowling", "rugby", "americanFootball", "puck"] as const)
+    for (const kind of ["cricket", "bowling", "rugby", "americanFootball", "puck"] satisfies AutoMovieArchetypeBall.Kind[])
       for (const seed of [0, 12]) {
         const made = ball(kind, seed);
         const y = archetypeExtent(made, "y");

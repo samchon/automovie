@@ -1,5 +1,7 @@
-import type { IAutoMovieMotionHumanGaze, IAutoMovieMotionHumanLook } from "@automovie/interface";
+import type { IAutoMovieMotionHumanGaze } from "@automovie/interface";
 import { prepareHumanGlances } from "../gaze/prepareHumanGlances";
+
+import type { IConversationGazeProps } from "./IConversationGazeProps";
 
 /**
  * Plan one participant's glances toward a fixed partner.
@@ -14,9 +16,7 @@ import { prepareHumanGlances } from "../gaze/prepareHumanGlances";
  * @see https://doi.org/10.16910/jemr.14.1.1
  */
 export function planConversationGaze(
-  props: Omit<IAutoMovieMotionHumanLook.IGlances, "partner" | "release"> & {
-    partner: string;
-  },
+  props: IConversationGazeProps,
 ): IAutoMovieMotionHumanGaze.ILayer[] {
   const { partner, ...plan } = props;
   return prepareHumanGlances({

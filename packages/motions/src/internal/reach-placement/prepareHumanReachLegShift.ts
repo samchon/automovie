@@ -1,28 +1,18 @@
-import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineMath,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
-import type {
-  AutoMovieHumanSide,
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanEntryState,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanPreparedPart,
-  IAutoMovieMotionHumanPreparedTrack,
-  IAutoMovieVector3,
-} from "@automovie/interface";
-
-import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
+import { AutoMovieEngineFilmTolerance, AutoMovieEngineMath, AutoMovieEngineVector3 } from "@automovie/engine";
+import type { AutoMovieHumanSide, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanEntryState, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionHumanPreparedTrack, IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
-import { prepareHipJoints } from "../rider-placement/equestrian/prepareHipJoints";
-import type { IHumanChangeKey } from "../prepared-tracks/IHumanChangeKey";
 import { prepareHumanLegChange } from "../action-preparation/prepareHumanLegChange";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareHumanRootChange } from "../action-preparation/prepareHumanRootChange";
-import type { HumanReachTrajectoryRead } from "./HumanReachTrajectoryRead";
+import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import { prepareHumanLegGoal } from "../limb-chain-placement/prepareHumanLegGoal";
+import type { IHumanChangeKey } from "../prepared-tracks/IHumanChangeKey";
+import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
+import { prepareHipJoints } from "../rider-placement/equestrian/prepareHipJoints";
+import type { ILegShiftTrajectory } from "./prepare-human-reach-leg-shift/ILegShiftTrajectory";
+import type { IReachDisc } from "./prepare-human-reach-leg-shift/IReachDisc";
+import { nearestInDiscs } from "./prepare-human-reach-leg-shift/nearestInDiscs";
+import { reachDisc } from "./prepare-human-reach-leg-shift/reachDisc";
 
 /** Prepare a level shift and close the opposite leg on its entry plant. */
 export function prepareHumanReachLegShift(
@@ -129,92 +119,4 @@ export function prepareHumanReachLegShift(
       { ...plant, start: trajectory.start / actionEnd, end: end / actionEnd },
     ],
   });
-}
-
-interface ILegShiftTrajectory {
-  start: number;
-  end?: number;
-  keys: readonly ILegShiftKey[];
-  read: HumanReachTrajectoryRead;
-}
-
-interface ILegShiftKey {
-  time: number;
-}
-
-interface IReachDisc {
-  center: IAutoMovieVector3;
-  radius: number;
-}
-
-/** Slice the three-dimensional reach sphere at the hip's fixed height. */
-function reachDisc(
-  hip: IAutoMovieVector3,
-  ankle: IAutoMovieVector3,
-  reach: number,
-): IReachDisc | undefined {
-  const delta: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(ankle, hip);
-  const squared: number = reach * reach - delta.y * delta.y;
-  return squared < 0
-    ? undefined
-    : {
-        center: { x: delta.x, y: 0, z: delta.z },
-        radius: Math.sqrt(squared),
-      };
-}
-
-const ZERO: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-
-/** The displacement closest to zero in the two reach discs. */
-function nearestInDiscs(
-  first: IReachDisc,
-  second: IReachDisc,
-): IAutoMovieVector3 | undefined {
-  const one: IAutoMovieVector3 = nearestInDisc(first);
-  if (contains(second, one)) return one;
-  const two: IAutoMovieVector3 = nearestInDisc(second);
-  if (contains(first, two)) return two;
-  // Both constraints bind. Eberly, Intersection of Linear and Circular
-  // Components in 2D, section 4, constructs the common chord.
-  // https://www.geometrictools.com/Documentation/IntersectionLine2Circle2.pdf
-  const delta: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-    second.center,
-    first.center,
-  );
-  const distance: number = AutoMovieEngineVector3.length(delta);
-  if (
-    distance === 0 ||
-    distance > first.radius + second.radius ||
-    distance < Math.abs(first.radius - second.radius)
-  )
-    return undefined;
-  const along: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-    delta,
-    1 / distance,
-  );
-  const offset: number =
-    (first.radius ** 2 - second.radius ** 2 + distance ** 2) / (2 * distance);
-  const center: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
-    first.center,
-    along,
-    offset,
-  );
-  const half: number = Math.sqrt(Math.max(0, first.radius ** 2 - offset ** 2));
-  const across: IAutoMovieVector3 = { x: -along.z, y: 0, z: along.x };
-  return AutoMovieEngineVector3.addScaled(
-    center,
-    across,
-    AutoMovieEngineVector3.dot(center, across) > 0 ? -half : half,
-  );
-}
-
-function nearestInDisc({ center, radius }: IReachDisc): IAutoMovieVector3 {
-  const distance: number = AutoMovieEngineVector3.length(center);
-  return distance <= radius
-    ? ZERO
-    : AutoMovieEngineVector3.scale(center, (distance - radius) / distance);
-}
-
-function contains(disc: IReachDisc, point: IAutoMovieVector3): boolean {
-  return AutoMovieEngineVector3.distance(disc.center, point) <= disc.radius;
 }

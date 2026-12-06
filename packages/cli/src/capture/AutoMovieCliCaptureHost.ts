@@ -174,12 +174,22 @@ export namespace AutoMovieCliCaptureHost {
 
   /** The dialogue operations of `AutoMovieRenderAudio`. */
   export interface IAudio {
-    /** Admit dialogue on the film clock and retain the input line order. */
+    /**
+     * Admit dialogue on the film clock and retain the input line order.
+     *
+     * @param props The film sound, clock, frame count and file reader.
+     * @returns Admitted lines in list order, with speech spans and samples.
+     */
     admitDialogue(
       props: IAdmitDialogueInput,
     ): Promise<IAutoMovieMixFilmSound.ILine[]>;
 
-    /** Bind dialogue mouth tracks to the speakers' actors. */
+    /**
+     * Bind dialogue mouth tracks to the speakers' actors.
+     *
+     * @param props The admitted lines, speaker bindings and frame rate.
+     * @returns The film's dialogue mouth track.
+     */
     planDialogueMouths(
       props: IPlanDialogueMouthsInput,
     ): IAutoMovieDialogueMouthTrack;
@@ -205,10 +215,20 @@ export namespace AutoMovieCliCaptureHost {
 
   /** The capture operations of `AutoMovieRenderCapture`. */
   export interface ICapture {
-    /** Admit capture layout before any drawing. */
+    /**
+     * Admit capture layout before any drawing.
+     *
+     * @param props The request and the subject it is checked against.
+     * @returns The plan's cells and layout.
+     */
     plan(props: IAutoMovieCapturePlanProps): IAutoMovieCapturePlan;
 
-    /** Draw the plan and publish its stills, contact sheets and record. */
+    /**
+     * Draw the plan and publish its stills, contact sheets and record.
+     *
+     * @param props The plan, the draw function and the folder.
+     * @returns The capture's complete record.
+     */
     run(
       props: IAutoMovieRunCaptureProps,
     ): Promise<IAutoMovieCaptureCompleteRecord>;
@@ -219,6 +239,9 @@ export namespace AutoMovieCliCaptureHost {
     /**
      * Open a capture folder, refusing files the previous capture did not
      * write.
+     *
+     * @param props The folder and the compared round.
+     * @returns The opened folder.
      */
     open(
       props: IAutoMovieCaptureFolderOpenProps,
@@ -227,7 +250,12 @@ export namespace AutoMovieCliCaptureHost {
 
   /** The session operation of `AutoMovieRenderDrawSession`. */
   export interface IDrawSession {
-    /** Inject props before loading the draw page and describing its subject. */
+    /**
+     * Inject props before loading the draw page and describing its subject.
+     *
+     * @param props The page, its props and the session timeout.
+     * @returns The opened session.
+     */
     open(
       props: AutoMovieRenderDrawSession.IOpenProps,
     ): Promise<AutoMovieRenderDrawSession>;
@@ -235,7 +263,12 @@ export namespace AutoMovieCliCaptureHost {
 
   /** The rate operation of `AutoMovieRenderVideo`. */
   export interface IVideo {
-    /** Return FFmpeg's exact rational presentation rate. */
+    /**
+     * FFmpeg's exact rational presentation rate for a numeric frame rate.
+     *
+     * @param fps The frame rate, frames per second.
+     * @returns The rate as numerator and denominator.
+     */
     frameRate(fps: number): readonly [number, number];
   }
 }

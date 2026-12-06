@@ -7,7 +7,7 @@ import type {
   IAutoMoviePhysicalShapeBounds,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
-import type { IPrepareMountSeatSolid } from "./prepareMountSeat";
+import type { IPrepareMountSeatSolid } from "./IPrepareMountSeatSolid";
 
 /**
  * A placed profile cell and its actual axis projections.

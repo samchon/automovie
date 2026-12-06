@@ -8,7 +8,7 @@ import { prepareHumanColliderPlacement } from "../../collider-placement/prepareH
 import { preparePoseBones } from "../preparePoseBones";
 import { prepareResolveHumanPosture } from "../prepareResolveHumanPosture";
 
-import { ORIGIN } from "./ORIGIN";
+import { ORIGIN } from "../../reference-frames/ORIGIN";
 import { group as autoMovieMotionHumanAuditTangleModelGroup } from "./group";
 import { baselines } from "./baselines";
 

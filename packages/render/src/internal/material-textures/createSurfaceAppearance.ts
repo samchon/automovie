@@ -5,8 +5,11 @@ import { isAutoMovieSkinnedMesh } from "../three-kinds/isAutoMovieSkinnedMesh";
 import { isMaterial } from "../three-kinds/isMaterial";
 import { isSkinnedMesh } from "../three-kinds/isSkinnedMesh";
 import { createSurfaceVertexAdapter } from "../scene-assembly/createSurfaceVertexAdapter";
+import type { ISurfaceVertexAdapter } from "../scene-assembly/ISurfaceVertexAdapter";
 import { readBufferAttribute } from "../scene-assembly/readBufferAttribute";
 import type { AutoMovieRenderSurfaceAppearance } from "../../scene/AutoMovieRenderSurfaceAppearance";
+import { exceedsF32 } from "./exceedsF32";
+import type { ISurfaceAppearanceRecord } from "./ISurfaceAppearanceRecord";
 
 /**
  * Apply provider-local color and compression to actual vertices, with owned
@@ -21,7 +24,7 @@ export function createSurfaceAppearance(
       throw new Error("Surface appearance requires unique mesh ownership");
     meshes.add(surface.mesh);
   }
-  const records: ICreateSurfaceAppearanceRecord[] = [];
+  const records: ISurfaceAppearanceRecord[] = [];
   let disposed: boolean = false;
   function dispose(): void {
     if (disposed) return;
@@ -50,8 +53,9 @@ export function createSurfaceAppearance(
         | undefined = originalGeometry.getAttribute("position");
       if (!position)
         throw new Error("Surface appearance requires actual vertex positions");
-      const adapter: ReturnType<typeof createSurfaceVertexAdapter> =
-        createSurfaceVertexAdapter(surface.mesh);
+      const adapter: ISurfaceVertexAdapter = createSurfaceVertexAdapter(
+        surface.mesh,
+      );
       const sourcePositions: number[] = Array.from(
         { length: position.count * 3 },
         (_: unknown, index: number): number =>
@@ -205,27 +209,3 @@ export function createSurfaceAppearance(
   };
 }
 
-/**
- * The largest finite binary32 magnitude a GPU vertex attribute can hold.
- */
-const F32_MAX: number = 3.4028234663852886e38;
-
-/**
- * Whether a binary64 value rounds past the binary32 range of a GPU buffer.
- */
-function exceedsF32(value: number): boolean {
-  return Math.abs(value) > F32_MAX;
-}
-
-interface ICreateSurfaceAppearanceRecord {
-  bone: string;
-  mesh: THREE.Mesh;
-  originalGeometry: THREE.BufferGeometry;
-  originalMaterial: THREE.Material | THREE.Material[];
-  geometry: THREE.BufferGeometry;
-  materials: THREE.Material[];
-  positions: Float32Array;
-  colors: Float32Array;
-  moved: boolean;
-  adapter: ReturnType<typeof createSurfaceVertexAdapter>;
-}

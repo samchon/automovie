@@ -10,7 +10,7 @@ import type { IAutoMovieTransform } from "@automovie/interface";
  * `from` at the cut's start to `to` at its end by minimum jerk, so the root
  * and its velocity stay continuous; a pose emitted in world space displays
  * the same under either.
- * Returns: The reader of the placement the cut leaves, at this second, the
+ * @returns The reader of the placement the cut leaves, at this second, the
  * placement the cut reaches, at this second, and the cut's elapsed share,
  * clamped to [0, 1]: the carried placement.
  */

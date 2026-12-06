@@ -1,22 +1,13 @@
 import { AutoMovieEngineMath } from "@automovie/engine";
-import type {
-  IAutoMovieIntent,
-  IAutoMovieIntentTiming,
-  IAutoMovieMotionEvent,
-  IAutoMovieMotionHumanSegment,
-  IAutoMovieScheduleAlignment,
-  IAutoMovieScheduleCue,
-  IAutoMovieScheduleEntry,
-} from "@automovie/interface";
+import type { IAutoMovieIntent, IAutoMovieMotionHumanSegment, IAutoMovieScheduleAlignment, IAutoMovieScheduleCue } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import {
-  readHumanPerformancePerson,
-} from "../human-performance-reading/readHumanPerformancePerson";
-import { preparePlaceHumanIntent } from "../action-placement/preparePlaceHumanIntent";
+import { readHumanPerformancePerson } from "../human-performance-reading/readHumanPerformancePerson";
 import type { IHumanPlacedPrefix } from "../frame-composition/IHumanPlacedPrefix";
 import type { HumanMeetingIndex } from "../human-performance-reading/human-performance-meeting/HumanMeetingIndex";
 import { HUMAN_SCHEDULE_CUT_TOLERANCE } from "./HUMAN_SCHEDULE_CUT_TOLERANCE";
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
+
+import { prepareLead } from "./prepare-human-schedule-alignment/prepareLead";
 
 /**
  * Find a start whose planned event reaches the target clock. A bracket only
@@ -138,49 +129,5 @@ export function prepareHumanScheduleAlignment(
       });
     }
     return planned;
-  };
-}
-
-/** Measure a trial's lead and roll back the mutual timings it recorded. */
-function prepareLead(
-  self: IHumanPerformanceState,
-  intent: IAutoMovieIntent,
-  instant: string,
-  entries: readonly IAutoMovieScheduleEntry[],
-  meetings: HumanMeetingIndex,
-  prefixes: Map<IAutoMovieMotionHumanSegment.IPerson, IHumanPlacedPrefix>,
-): (start: number) => number {
-  const place: (start: number) => IAutoMovieIntentTiming =
-    preparePlaceHumanIntent(self, intent, entries, true, meetings, prefixes);
-  return (start: number): number => {
-    const recorded: number = meetings.records.length;
-    const timings: number = self.timings.length;
-    const timing: IAutoMovieIntentTiming = place(start);
-    meetings.truncate(recorded);
-    self.timings.length = timings;
-    const second: number | undefined =
-      (timing.events ?? []).find(
-        (e: IAutoMovieMotionEvent): boolean => e.name === instant,
-      )?.time ??
-      (instant === "start" ? 0 : instant === "end" ? timing.duration : undefined);
-    if (second === undefined)
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "parameter",
-        axis: "sync",
-        value: instant,
-        feasible: {
-          kind: "alternatives",
-          values: [
-            "start",
-            ...(timing.events ?? []).map(
-              (e: IAutoMovieMotionEvent): string => e.name,
-            ),
-            "end",
-          ],
-        },
-        reason: `${intent.capability} has no instant named ${instant}`,
-        fix: "align one of the instants the action has",
-      });
-    return second;
   };
 }

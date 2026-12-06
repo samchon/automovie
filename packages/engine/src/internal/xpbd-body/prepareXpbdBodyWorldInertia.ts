@@ -1,14 +1,14 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieEngineXpbdBody } from "../../physics/AutoMovieEngineXpbdBody";
-import { AutoMovieEngineXpbdInertia } from "../../physics/AutoMovieEngineXpbdInertia";
+import { prepareXpbdInertiaApply } from "../xpbd-dynamics/prepareXpbdInertiaApply";
 
 /** Prepare the current principal inertia in world axes. */
 export function prepareXpbdBodyWorldInertia(
   body: AutoMovieEngineXpbdBody,
 ): (v: IAutoMovieVector3) => IAutoMovieVector3 {
   const inertia: IAutoMovieVector3 = body.inertia;
-  return AutoMovieEngineXpbdInertia.prepareApply(
+  return prepareXpbdInertiaApply(
     body.orientation,
     body.inertiaRotation,
     (local: IAutoMovieVector3): IAutoMovieVector3 => ({

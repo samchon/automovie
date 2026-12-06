@@ -40,7 +40,7 @@ import { prepareHumanGraspReachAround } from "./prepareHumanGraspReachAround";
 import { prepareHumanGraspSearch } from "../body-kinematics/prepareHumanGraspSearch";
 import { prepareHumanGraspTarget } from "./prepareHumanGraspTarget";
 import { prepareHumanGripCandidatesOf } from "./prepareHumanGripCandidatesOf";
-import { prepareFootwearGraspWrist } from "./prepareFootwearGraspWrist";
+import { prepareHumanGripPalmClear } from "./prepareHumanGripPalmClear";
 import { selectGripClosingWrist } from "./selectGripClosingWrist";
 
 /**
@@ -110,22 +110,22 @@ export function motionHumanGripChoice(
     side,
     target,
   );
+  // A declared pinch whose palm enters the part it pinches (a wall broader
+  // than the round bar the target models) is taken with its palm moved onto
+  // the part's surface (`prepareHumanGripPalmClear`) and its wrist fixed: the
+  // reach lays that grasp from its prepared opening posture, and ranking
+  // another entry would pick an approach unrelated to the pinch.
   if (
     props.use === undefined &&
     grip === "precision" &&
     target.grip === "precision" &&
-    (affordance?.symmetry ?? "none") === "none" &&
-    (props.site === "heelLeft" || props.site === "heelRight") &&
-    affordances?.some(({ id, kind }) => id === "wear" && kind === "socket")
+    (affordance?.symmetry ?? "none") === "none"
   ) {
-    const declaredWrist = wristAt(0, 0);
-    const supportedWrist = prepareFootwearGraspWrist(body, side, target)(
-      declaredWrist,
-    );
-    // The reach lays the admitted fixed grasp from its prepared opening
-    // posture. Ranking an unbraced entry would pick an unrelated approach.
-    if (supportedWrist !== declaredWrist)
-      return { ...chosen(supportedWrist, target), fixedWrist: true };
+    const declaredWrist: IAutoMovieMotionHumanHand.IWrist = wristAt(0, 0);
+    const clearWrist: IAutoMovieMotionHumanHand.IWrist =
+      prepareHumanGripPalmClear(body, side, target)(declaredWrist);
+    if (clearWrist !== declaredWrist)
+      return { ...chosen(clearWrist, target), fixedWrist: true };
   }
   const posture: IAutoMovieMotionHumanPosture = context.entry.posture;
   const bend: IAutoMovieVector3 = AutoMovieMotionHumanBend.prepareHang(

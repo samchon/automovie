@@ -1,5 +1,5 @@
-import { archetypeExtent } from "../../../../../test/src/support/archetypes/archetypeExtent";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { archetypeExtent } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeExtent";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { createJumpRopeHandleArchetype } from "./createJumpRopeHandleArchetype";
 
 const INCH: number = 0.0254;
@@ -10,7 +10,7 @@ function near(actual: number, expected: number, label: string): void {
 
 describe("createJumpRopeHandleArchetype", (): void => {
   test("builds each Rogue handle at its read length and 7/8 in grip, centred on the origin along Z", (): void => {
-    for (const [handle, inches] of [["SR-1S", 5.25], ["SR-1", 6.75], ["SR-1L", 7.5]] as const) {
+    for (const [handle, inches] of [["SR-1S", 5.25], ["SR-1", 6.75], ["SR-1L", 7.5]] satisfies ["SR-1S" | "SR-1" | "SR-1L", number][]) {
       const barrel = createJumpRopeHandleArchetype({ handle }, 1);
       near(archetypeExtent(barrel, "z").size, inches * INCH, `${handle} length`);
       near(archetypeExtent(barrel, "z").low + archetypeExtent(barrel, "z").high, 0, `${handle} centred`);

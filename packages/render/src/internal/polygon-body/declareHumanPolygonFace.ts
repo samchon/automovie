@@ -1,6 +1,7 @@
 import type * as THREE from "three";
 
-import { AutoMovieRenderCollisionSource } from "../../scene/AutoMovieRenderCollisionSource";
+import type { AutoMovieRenderCollisionSource } from "../../scene/AutoMovieRenderCollisionSource";
+import { bindCollisionJointedBody } from "../collision-inspection/bindCollisionJointedBody";
 
 /** Declare the fitted shell and eye joins of the face being mounted. */
 export function declareHumanPolygonFace(
@@ -20,7 +21,7 @@ export function declareHumanPolygonFace(
     face.getObjectByName("human.cartoon.pupil.left")!;
   const rightPupil: THREE.Object3D =
     face.getObjectByName("human.cartoon.pupil.right")!;
-  AutoMovieRenderCollisionSource.bindJointedBody(root, {
+  bindCollisionJointedBody(root, {
     parts: [
       ...(body?.parts ?? [head]),
       nose,

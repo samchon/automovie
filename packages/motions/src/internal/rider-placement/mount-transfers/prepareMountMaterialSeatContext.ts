@@ -4,7 +4,7 @@ import type {
   IAutoMovieMotionHumanSeated,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
-import type { IHumanMountOnFrameFrame } from "./HumanMountOnFrame";
+import type { IHumanMountOnFrameFrame } from "./IHumanMountOnFrameFrame";
 import type { MountContext } from "./MountContext";
 import type { IPrepareMountMaterialSeatContext } from "./IPrepareMountMaterialSeatContext";
 import type { IBound } from "./IBound";

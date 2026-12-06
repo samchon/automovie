@@ -1,5 +1,6 @@
 import type * as THREE from "three";
-import { AutoMovieRenderMaterial } from "../../scene/AutoMovieRenderMaterial";
+
+import { addRenderShaderPatch } from "../material-textures/addRenderShaderPatch";
 import { createDualQuaternionSkinningShaderPatch } from "./createDualQuaternionSkinningShaderPatch";
 
 /**
@@ -9,7 +10,7 @@ import { createDualQuaternionSkinningShaderPatch } from "./createDualQuaternionS
  * before the material first compiles; the composer sets no `needsUpdate`.
  */
 export function applyDualQuaternionSkinning(material: THREE.Material): void {
-  AutoMovieRenderMaterial.addShaderPatch(
+  addRenderShaderPatch(
     material,
     createDualQuaternionSkinningShaderPatch(),
   );

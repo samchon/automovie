@@ -5,11 +5,12 @@ import type { IHumanPerformanceState } from "../../performance-state/IHumanPerfo
 
 /**
  * A prop's world frame at a film second (`HumanPerformanceRead.prepareProp`).
- * Parameter self: The performance's state.
- * Parameter subject: The prop.
- * Returns: The reader of its frame at a film second, with the performer
+ *
+ * @param self The performance's state.
+ * @param subject The prop.
+ * @returns The reader of its frame at a film second, with the performer
  * reading the prop and their own bones, for a prop they may carry.
- * If the selected socket chain revisits a prop at the
+ * @throws {AutoMovieMotionHumanRefusal} If the selected socket chain revisits a prop at the
  * same film second.
  */
 export function prepareProp(

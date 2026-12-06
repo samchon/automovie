@@ -7,10 +7,10 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { before, test } from "node:test";
 
-import { humanFixtureBody } from "../../../../../test/src/features/internal/fixtures/humanFixtureBody";
-import { motionActionContext } from "../../../../../test/src/features/internal/motionActionContext";
+import { humanFixtureBody } from "../../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
+import { motionActionContext } from "../../../../../tooling/test-runner/src/support/motions/motionActionContext";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { ORIGIN } from "../reference-frames/ORIGIN";
 import { readPhaseCycle } from "./readPhaseCycle";
@@ -35,11 +35,16 @@ const WHEEL: IAutoMovieMotionEntityReader = {
   restsThrough: (): boolean => false,
 };
 
-const { entity: _, ...alone }: IAutoMovieMotionHumanActionContext = motionActionContext(
-  await humanFixtureBody("m-average"),
-  {},
-);
-const beside: IAutoMovieMotionHumanActionContext = { ...alone, entity: (): IAutoMovieMotionEntityReader => WHEEL };
+let alone: IAutoMovieMotionHumanActionContext;
+let beside: IAutoMovieMotionHumanActionContext;
+before(async (): Promise<void> => {
+  const { entity: _, ...rest }: IAutoMovieMotionHumanActionContext = motionActionContext(
+    await humanFixtureBody("m-average"),
+    {},
+  );
+  alone = rest;
+  beside = { ...rest, entity: (): IAutoMovieMotionEntityReader => WHEEL };
+});
 
 function span(cycle: string, start: number, end: number): IAutoMovieMotionPhasesCycleSpan {
   return { type: "cycle", entity: "wheel", cycle, start, end };

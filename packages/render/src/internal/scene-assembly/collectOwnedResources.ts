@@ -1,6 +1,7 @@
 import type * as THREE from "three";
 import { isMesh } from "../three-kinds/isMesh";
 import { isSkinnedMesh } from "../three-kinds/isSkinnedMesh";
+import type { IOwnedResource } from "./IOwnedResource";
 
 /**
  * Collect the resources a subtree owner may retire, before any disposal event
@@ -22,7 +23,7 @@ import { isSkinnedMesh } from "../three-kinds/isSkinnedMesh";
 export function collectOwnedResources(
   group: THREE.Object3D,
   ownTextures: boolean = false,
-): readonly ICollectOwnedResourcesResultItem[] {
+): readonly IOwnedResource[] {
   const geometries: Set<
     THREE.BufferGeometry<
       THREE.NormalBufferAttributes,
@@ -53,8 +54,4 @@ export function collectOwnedResources(
       for (const value of Object.values(material))
         if (value?.isTexture === true) textures.add(value);
   return [...geometries, ...materials, ...textures, ...skeletons];
-}
-
-interface ICollectOwnedResourcesResultItem {
-  dispose(): void;
 }

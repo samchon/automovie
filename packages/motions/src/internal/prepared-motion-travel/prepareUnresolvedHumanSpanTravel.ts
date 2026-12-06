@@ -30,7 +30,7 @@ export function prepareUnresolvedHumanSpanTravel(
     );
     for (const [i, { part, other }] of pairs.entries()) {
       const travel: number = travels[part]! + travels[other]!;
-      if (!(travel < rooms[i]!)) return travel;
+      if (travel >= rooms[i]!) return travel;
     }
     return null;
   };

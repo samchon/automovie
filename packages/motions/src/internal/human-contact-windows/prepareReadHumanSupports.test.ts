@@ -1,7 +1,7 @@
 import type { IAutoMovieMotionHumanPreparedContact } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
-import { preparedMotion } from "../../../../../test/src/features/internal/prepared/preparedMotion";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { preparedMotion } from "../../../../../tooling/test-runner/src/support/motions/preparedMotion";
 import { prepareReadHumanSupports } from "./prepareReadHumanSupports";
 
 /** A foot planted throughout, a seat bearing from three quarters on, and a grip. */
@@ -43,4 +43,48 @@ test("bears nothing from the takeoff of a segment that ends airborne", () => {
   const read = prepareReadHumanSupports(segment({ kind: "airborne" }));
   assert.deepEqual(read(5.9).map(({ part }) => part), ["leftFoot", "seat"]);
   assert.deepEqual(read(6), []);
+});
+
+test("releases an interior window at its end share and clamps seconds outside the segment", () => {
+  // The left foot bears over shares [0, 0.5), the right foot from 0.25 on; a strike is no support.
+  const read = prepareReadHumanSupports({
+    offset: 2,
+    motion: {
+      ...preparedMotion.of([]),
+      end: 4,
+      contacts: [
+        { part: "leftFoot", kind: "plant", support: { kind: "ground" }, start: 0, end: 0.5 },
+        { part: "rightFoot", kind: "plant", support: { kind: "ground" }, start: 0.25, end: 1 },
+        { part: "leftHand", kind: "strike", support: { kind: "ground" }, start: 0, end: 1 },
+      ],
+    },
+  });
+  const parts = (t: number): string[] => read(t).map(({ part }) => part);
+  // 3 s is share 1/4, 4 s is share 1/2, 5 s is share 3/4.
+  assert.deepEqual(parts(3), ["leftFoot", "rightFoot"]);
+  assert.deepEqual(parts(3.999), ["leftFoot", "rightFoot"]);
+  assert.deepEqual(parts(4), ["rightFoot"]);
+  assert.deepEqual(parts(5), ["rightFoot"]);
+  // Before the offset the share holds at 0; after the end it holds at 1.
+  assert.deepEqual(parts(1), ["leftFoot"]);
+  assert.deepEqual(parts(9), ["rightFoot"]);
+});
+
+test("returns each bearing contact with its support, region, socket and load unchanged", () => {
+  const stirrup: IAutoMovieMotionHumanPreparedContact = {
+    part: "leftFoot", kind: "plant", support: { kind: "prop", subject: "horse", point: "leftStirrup" },
+    region: "soleLeft", socket: "ball", load: 0, start: 0, end: 1,
+  };
+  const offset: IAutoMovieMotionHumanPreparedContact = {
+    part: "rightFoot", kind: "plant", support: { kind: "ground" },
+    socket: { x: 0, y: -1 / 16, z: 1 / 8 }, start: 0, end: 1,
+  };
+  const read = prepareReadHumanSupports({
+    offset: 0,
+    motion: { ...preparedMotion.of([]), end: 1, contacts: [stirrup, offset] },
+  });
+  assert.deepEqual(read(0.5), [
+    { part: "leftFoot", kind: "plant", support: { kind: "prop", subject: "horse", point: "leftStirrup" }, region: "soleLeft", socket: "ball", load: 0 },
+    { part: "rightFoot", kind: "plant", support: { kind: "ground" }, socket: { x: 0, y: -1 / 16, z: 1 / 8 } },
+  ]);
 });

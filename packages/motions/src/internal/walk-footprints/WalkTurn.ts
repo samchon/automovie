@@ -1,4 +1,6 @@
 import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
+import type { IKnot } from "./walk-turn/IKnot";
+import type { ISpan } from "./walk-turn/ISpan";
 
 /**
  * Reads pelvis heading in degrees from footfall times in seconds.
@@ -93,24 +95,4 @@ export class WalkTurn {
       (cube - square) * h * span.endRate
     );
   }
-}
-
-/**
- * A heading of the curve at an instant, degrees.
- */
-interface IKnot {
-  time: number;
-  yaw: number;
-}
-
-/**
- * The curve between two knots: its length in seconds and its rates at both
- * ends, degrees per second.
- */
-interface ISpan {
-  start: IKnot;
-  end: IKnot;
-  length: number;
-  startRate: number;
-  endRate: number;
 }

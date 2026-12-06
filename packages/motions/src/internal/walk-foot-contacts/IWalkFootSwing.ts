@@ -2,8 +2,8 @@ import type {
   IAutoMovieMotionHumanFoot,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
 import type { IWalkFootEnd } from "./IWalkFootEnd";
+import type { ISwingRates } from "./i-walk-foot-swing/ISwingRates";
 
 /**
  * The fixed inputs of a swing between the stance it left and the stance it
@@ -79,9 +79,4 @@ export interface IWalkFootSwing {
    * some 3 m/s, so a run's closing swing sets down at rest instead.
    */
   impact?: boolean;
-}
-
-interface ISwingRates {
-  pitch: number;
-  toes: number;
 }

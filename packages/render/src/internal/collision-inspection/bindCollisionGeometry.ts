@@ -4,14 +4,7 @@ import type { IReadTopology } from "./IReadTopology";
 import type { ITopologyInput } from "./ITopologyInput";
 import type { ICollisionTopology } from "./ICollisionTopology";
 import { extract } from "./extract";
-
-/**
- * A bound geometry's latest topology reading and its source revision.
- */
-interface IPreparedTopology {
-  readonly input: ITopologyInput;
-  readonly topology: ICollisionTopology | null;
-}
+import type { IPreparedTopology } from "./IPreparedTopology";
 
 /*
  * Drawn triangles, bounds, closure, lazy posing and world boxes shared by every

@@ -7,6 +7,7 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import type { Show } from "./Show";
 import { prepareHumanDisplayBatch } from "./prepareHumanDisplayBatch";
+import { prepareHumanDisplayInstants } from "./prepareHumanDisplayInstants";
 import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
 
 /*
@@ -24,9 +25,14 @@ export function prepareHumanPerformanceDisplay(
   | IAutoMovieMotionPreparationSuccess<IAutoMovieMotionHumanPerformance.IDisplayReader>
   | IAutoMovieMotionHumanMeasureFailure {
   try {
+    const read: IAutoMovieMotionHumanPerformance.IDisplayReader =
+      prepareHumanDisplayBatch(self, end, demand, show);
     return {
       success: true,
-      value: prepareHumanDisplayBatch(self, end, demand, show),
+      value:
+        demand.instants === undefined
+          ? read
+          : prepareHumanDisplayInstants(read, demand.instants),
     };
   } catch (error) {
     if (!(error instanceof AutoMovieMotionHumanRefusal)) throw error;

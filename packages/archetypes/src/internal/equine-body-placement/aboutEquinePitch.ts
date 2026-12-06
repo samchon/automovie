@@ -4,9 +4,9 @@ import type { IEquinePitchTilt } from "./IEquinePitchTilt";
 /**
  * The root's offset and the pitch when the trunk is turned by an angle about
  * a lateral pivot axis.
- * Parameter pivot: The pivot axis in model metres.
- * Parameter angle: Radians, positive nose-up.
- * Returns: The tilt.
+ * @param pivot The pivot axis in model metres.
+ * @param angle Radians, positive nose-up.
+ * @returns The tilt.
  */
 export function aboutEquinePitch(pivot: IEquinePitchPivot, angle: number): IEquinePitchTilt {
   return {

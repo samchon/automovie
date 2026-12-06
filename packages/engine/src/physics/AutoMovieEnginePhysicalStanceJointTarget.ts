@@ -2,9 +2,8 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
-import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
+import { preparePhysicalStanceJointTargetCompute } from "../internal/physical-stance/preparePhysicalStanceJointTargetCompute";
+import { swingPhysicalStanceJointTarget } from "../internal/physical-stance/swingPhysicalStanceJointTarget";
 
 /** The input and result of {@link AutoMovieEnginePhysicalStanceJointTarget}. */
 export namespace AutoMovieEnginePhysicalStanceJointTarget {
@@ -26,85 +25,14 @@ export namespace AutoMovieEnginePhysicalStanceJointTarget {
    * @param frames The joint's anchor frames.
    * @returns The reader of the relative rotation and angular velocity, in the
    *   parent's anchor frame.
+   * @returns The reader of the relative rotation and the relative angular
+   *   velocity, in the parent's anchor frame, from the role, the actual and goal
+   *   rotations and spins, and the role's own reference.
    */
   export function prepareCompute(
     frames: IFrames,
   ): (input: IInput) => IResult {
-    const { parentFrame, childFrame }: IFrames = frames;
-    return (input: IInput): IResult => {
-    // During the hip strategy the stance hips release the trunk along its axis:
-    // the intended attitude keeps the actual one's turn
-    // about that axis, its error's twist about it removed, and the intended
-    // spin the actual one's along it.
-      const intended:
-      | AutoMovieEnginePhysicalStanceJointTarget.IHipIntended
-      | undefined =
-      input.role !== "hip"
-        ? undefined
-        : input.release === undefined
-          ? input.intended
-          : {
-              rotation: AutoMovieEngineQuaternion.multiply(
-                AutoMovieEnginePhysicalStanceJointTarget.swing(
-                  AutoMovieEngineQuaternion.multiply(
-                    input.intended.rotation,
-                    AutoMovieEngineQuaternion.inverse(input.actual.parent),
-                  ),
-                  input.release,
-                ),
-                input.actual.parent,
-              ),
-              spin: AutoMovieEngineVector3.add(
-                input.intended.spin,
-                AutoMovieEngineVector3.scale(
-                  input.release,
-                  AutoMovieEngineVector3.dot(
-                    input.actual.parentSpin,
-                    input.release,
-                  ) -
-                    AutoMovieEngineVector3.dot(
-                      input.intended.spin,
-                      input.release,
-                    ),
-                ),
-              ),
-            };
-      const parent: IAutoMovieQuaternion =
-      input.role === "planted"
-        ? input.actual.parent
-        : input.role === "hip"
-          ? intended!.rotation
-          : input.goal.parent;
-      const child: IAutoMovieQuaternion =
-      input.role === "planted"
-        ? input.latched
-        : input.role === "hip"
-          ? input.actual.child
-          : input.goal.child;
-      const frame: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-        parent,
-        parentFrame,
-      );
-      const spin: IAutoMovieVector3 =
-      input.role === "hip"
-        ? AutoMovieEngineVector3.subtract(
-            input.actual.childSpin,
-            intended!.spin,
-          )
-        : AutoMovieEngineVector3.subtract(
-            input.goal.childSpin,
-            input.goal.parentSpin,
-          );
-      const inverse: IAutoMovieQuaternion =
-      AutoMovieEngineQuaternion.inverse(frame);
-      return {
-        target: AutoMovieEngineQuaternion.multiply(
-          inverse,
-          AutoMovieEngineQuaternion.multiply(child, childFrame),
-        ),
-        velocity: AutoMovieEngineQuaternion.rotateVector(inverse, spin),
-      };
-    };
+    return preparePhysicalStanceJointTargetCompute(frames);
   }
   /**
    * Remove a rotation's twist about a unit axis.
@@ -119,19 +47,7 @@ export namespace AutoMovieEnginePhysicalStanceJointTarget {
     q: IAutoMovieQuaternion,
     axis: IAutoMovieVector3,
   ): IAutoMovieQuaternion {
-    const along: number = q.x * axis.x + q.y * axis.y + q.z * axis.z;
-    const size: number = Math.hypot(along, q.w);
-    if (size <= 1e-12) return q;
-    const twist: IAutoMovieQuaternion = {
-      x: (axis.x * along) / size,
-      y: (axis.y * along) / size,
-      z: (axis.z * along) / size,
-      w: q.w / size,
-    };
-    return AutoMovieEngineQuaternion.multiply(
-      q,
-      AutoMovieEngineQuaternion.inverse(twist),
-    );
+    return swingPhysicalStanceJointTarget(q, axis);
   }
 
   /** A joint's rotations and spins, world. */

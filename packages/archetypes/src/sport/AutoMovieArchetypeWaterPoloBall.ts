@@ -1,9 +1,9 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 
-import { WATER_POLO_BALL_RULES_SOURCE } from "../internal/ball-equipment/WATER_POLO_BALL_RULES_SOURCE";
+import { WATER_POLO_BALL_BANDS } from "../internal/ball-equipment/WATER_POLO_BALL_BANDS";
+import { WATER_POLO_BALL_UNITS } from "../internal/ball-equipment/WATER_POLO_BALL_UNITS";
 import { createWaterPoloBallArchetype } from "../internal/ball-equipment/createWaterPoloBallArchetype";
 
 /** Constructs the water polo ball archetype from its recipe. */
@@ -50,22 +50,8 @@ export namespace AutoMovieArchetypeWaterPoloBall {
   /** Units of the cited regulation dimensions. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    circumference: "m",
-    mass: "kg",
-  };
+  > = WATER_POLO_BALL_UNITS;
   /** Regulation circumference for the senior men's game and regulation mass. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> = {
-    circumference: AutoMovieArchetypeBand.metres(
-      0.68,
-      0.71,
-      WATER_POLO_BALL_RULES_SOURCE,
-    ),
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      0.4,
-      0.45,
-      WATER_POLO_BALL_RULES_SOURCE,
-    ),
-  };
+  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> =
+    WATER_POLO_BALL_BANDS;
 }

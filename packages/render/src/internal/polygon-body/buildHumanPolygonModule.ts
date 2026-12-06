@@ -11,6 +11,10 @@ import { capHumanPolygonRing } from "./capHumanPolygonRing";
 import { readHumanPolygonPosition } from "./readHumanPolygonPosition";
 import { zipHumanPolygonRings } from "./zipHumanPolygonRings";
 import type { IHumanPolygonSection } from "./IHumanPolygonSection";
+import { HUMAN_POLYGON_PARALLEL } from "./HUMAN_POLYGON_PARALLEL";
+import { HUMAN_POLYGON_SIDES } from "./HUMAN_POLYGON_SIDES";
+import type { IHumanPolygonModule } from "./IHumanPolygonModule";
+import type { IHumanPolygonRingVertex } from "./IHumanPolygonRingVertex";
 
 /**
  * Assemble one rigid display module from its already selected sections.
@@ -35,7 +39,7 @@ export function buildHumanPolygonModule(
   axis: THREE.Vector3,
   breadth?: THREE.Vector3,
   topPole?: [number, number, number],
-): IBuildHumanPolygonModuleResult {
+): IHumanPolygonModule {
   const normal: THREE.Vector3 = axis.clone().normalize();
   const u: THREE.Vector3 =
     breadth === undefined
@@ -50,7 +54,7 @@ export function buildHumanPolygonModule(
     (ring: IHumanPolygonSection): boolean =>
       ring.points !== undefined,
   );
-  const sides: number = supplied?.points?.length ?? SIDES;
+  const sides: number = supplied?.points?.length ?? HUMAN_POLYGON_SIDES;
   let reverse: boolean = false;
   if (supplied?.points !== undefined) {
     const area: THREE.Vector3 = new THREE.Vector3();
@@ -136,7 +140,7 @@ export function buildHumanPolygonModule(
         return area.normalize();
       },
     );
-    if (normals[0]!.clone().cross(normals[1]!).length() <= PARALLEL)
+    if (normals[0]!.clone().cross(normals[1]!).length() <= HUMAN_POLYGON_PARALLEL)
       return false;
     const points: IAutoMovieVector3[] = Array.from(
       { length: 2 * sides },
@@ -225,8 +229,8 @@ export function buildHumanPolygonModule(
       // Each ring's vertices from the start of its edge of least direction,
       // with the direction of the edge each one starts; at direction zero
       // both rings stand on their first vertex.
-      function walk(ring: number): IBuildHumanPolygonModuleWalkResultItem[] {
-        const edges: IBuildHumanPolygonModuleEdge[] = Array.from(
+      function walk(ring: number): IHumanPolygonRingVertex[] {
+        const edges: IHumanPolygonRingVertex[] = Array.from(
           { length: sides },
           (_: unknown, i: number): { vertex: number; angle: number } => ({
             vertex: ring * sides + i,
@@ -243,8 +247,8 @@ export function buildHumanPolygonModule(
         );
         return [...edges.slice(first), ...edges.slice(0, first)];
       }
-      const lower: IBuildHumanPolygonModuleLowerItem[] = walk(layer);
-      const upper: IBuildHumanPolygonModuleUpperItem[] = walk(layer + 1);
+      const lower: IHumanPolygonRingVertex[] = walk(layer);
+      const upper: IHumanPolygonRingVertex[] = walk(layer + 1);
       let i: number = 0;
       let j: number = 0;
       while (i < sides || j < sides) {
@@ -315,42 +319,4 @@ export function buildHumanPolygonModule(
   }
 
   return { group, diagnostic, part };
-}
-
-/**
- * Explicit polygon LOD, independent of body dimensions.
- */
-const SIDES: number = 8;
-
-/**
- * The sine of the angle between two rings' planes under which they count as
- * parallel: the rounding of one rest frame shared by both rings, far below
- * any pitch a module gives a ring on purpose.
- */
-const PARALLEL: number = 1e-9;
-
-interface IBuildHumanPolygonModuleResult {
-  group: THREE.Group;
-  diagnostic: THREE.Group;
-  part: THREE.Mesh;
-}
-
-interface IBuildHumanPolygonModuleWalkResultItem {
-  vertex: number;
-  angle: number;
-}
-
-interface IBuildHumanPolygonModuleEdge {
-  vertex: number;
-  angle: number;
-}
-
-interface IBuildHumanPolygonModuleLowerItem {
-  vertex: number;
-  angle: number;
-}
-
-interface IBuildHumanPolygonModuleUpperItem {
-  vertex: number;
-  angle: number;
 }

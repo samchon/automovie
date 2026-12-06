@@ -4,13 +4,14 @@ import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDraw
 
 import { AutoMovieArchetypeEquine } from "../../animals/AutoMovieArchetypeEquine";
 
-import { AutoMovieArchetypeEquineGaitedProfile } from "../../animals/AutoMovieArchetypeEquineGaitedProfile";
 
 import { shapeEquineIcelandicProfile } from "./shapeEquineIcelandicProfile";
 
 import { HORSE_PROFILE } from "../quadruped-anatomy/HORSE_PROFILE";
 
 import { AutoMovieArchetypeHorse } from "../../animals/AutoMovieArchetypeHorse";
+import { equidEquineArchetype } from "../equine-equipment/equidEquineArchetype";
+import { shapeEquineGaitedProfileArchetype } from "./shapeEquineGaitedProfileArchetype";
 
 /**
  * A horse with its tack: a coarse body of one bar per bone, under a riding
@@ -48,9 +49,9 @@ export function createHorseArchetype(
       ? shapeEquineIcelandicProfile(HORSE_PROFILE)
       : breed === undefined || breed === "warmblood"
         ? HORSE_PROFILE
-        : AutoMovieArchetypeEquineGaitedProfile.shape(
+        : shapeEquineGaitedProfileArchetype(
             HORSE_PROFILE,
             breed,
           );
-  return AutoMovieArchetypeEquine.equid(profile, params, draw);
+  return equidEquineArchetype(profile, params, draw);
 }

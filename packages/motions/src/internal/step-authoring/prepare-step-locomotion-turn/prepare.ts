@@ -5,7 +5,7 @@ import { AutoMovieMotionHumanPosture } from "../../../posture/AutoMovieMotionHum
 import { prepareHumanFootSockets } from "../../foot-support/prepareHumanFootSockets";
 
 import { admitStepMovingOpening } from "./admitStepMovingOpening";
-import { SIDES } from "../../bone-symmetry/SIDES";
+import { SIDES } from "../../reference-frames/SIDES";
 import { fail as prepareStepLocomotionTurnFail } from "./fail";
 import type { IAnchor as IPrepareStepLocomotionTurnAnchor } from "./IAnchor";
 

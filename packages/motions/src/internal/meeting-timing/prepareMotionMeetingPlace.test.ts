@@ -6,13 +6,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
+import { UP } from "../reference-frames/UP";
+import { ZERO } from "../reference-frames/ZERO";
 import { prepareMotionMeetingPlace } from "./prepareMotionMeetingPlace";
 
-const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
-const ORIGIN: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 
 /** `v` turned `yaw` degrees about the world's up. */
 function yawed(v: IAutoMovieVector3, yaw: number): IAutoMovieVector3 {
@@ -69,7 +69,7 @@ describe("prepareMotionMeetingPlace", () => {
 
   test("faces the contact back at the performer along the floor", () => {
     const place: PlaceReader = prepareMotionMeetingPlace(meeting(0, false), "palms");
-    const point: IAutoMovieVector3 = place({ root: ORIGIN, yaw: 0 }).point;
+    const point: IAutoMovieVector3 = place({ root: ZERO, yaw: 0 }).point;
     const roots: IAutoMovieVector3[] = [
       { x: 4, y: 0.3, z: -2 },
       { x: -3, y: 0, z: 1 },
@@ -85,7 +85,7 @@ describe("prepareMotionMeetingPlace", () => {
 
   test("faces a performer standing on the point straight behind its own heading", () => {
     const place: PlaceReader = prepareMotionMeetingPlace(meeting(30, true), "palms");
-    const point: IAutoMovieVector3 = place({ root: ORIGIN, yaw: 0 }).point;
+    const point: IAutoMovieVector3 = place({ root: ZERO, yaw: 0 }).point;
     for (const yaw of [0, 75, -150])
       close(
         place({ root: { x: point.x, y: 0, z: point.z }, yaw }).normal,
@@ -106,7 +106,7 @@ describe("prepareMotionMeetingPlace", () => {
   test("refuses a contact the meeting lacks when the place is read, listing its contacts", () => {
     const read: PlaceReader = prepareMotionMeetingPlace(meeting(0, true), "fists");
     assert.throws(
-      (): IAutoMovieMotionHumanTarget.IPlace => read({ root: ORIGIN, yaw: 0 }),
+      (): IAutoMovieMotionHumanTarget.IPlace => read({ root: ZERO, yaw: 0 }),
       (error: unknown): boolean =>
         error instanceof AutoMovieMotionHumanRefusal &&
         error.axis === "contact" &&

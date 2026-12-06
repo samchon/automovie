@@ -1,20 +1,9 @@
-import type {
-  IAutoMovieMotionHumanBody,
-  AutoMovieHumanSide,
-  IAutoMovieMotionHumanDanceFootKey,
-  IAutoMovieMotionHumanContactWindow,
-  IAutoMovieMotionHumanFoot,
-  IAutoMovieMotionHumanPrimitive,
-  IAutoMovieMotionHumanPosture,
-} from "@automovie/interface";
-import {
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineKeyframeSearch,
-} from "@automovie/engine";
-
+import type { IAutoMovieMotionHumanBody, AutoMovieHumanSide, IAutoMovieMotionHumanDanceFootKey, IAutoMovieMotionHumanContactWindow, IAutoMovieMotionHumanFoot, IAutoMovieMotionHumanPrimitive, IAutoMovieMotionHumanPosture } from "@automovie/interface";
 import type { IDanceFootworkFoot } from "./IDanceFootworkFoot";
+import { AutoMovieEngineMotionSampling } from "@automovie/engine";
 import { prepareHumanFootSwing } from "../foot-support/prepareHumanFootSwing";
 import { prepareHumanLegArc } from "../limb-chain-placement/prepareHumanLegArc";
+import { prepareDanceFootworkLast } from "./prepareDanceFootworkLast";
 import { DANCE_FOOTWORK_BRUSH } from "./DANCE_FOOTWORK_BRUSH";
 import { prepareHumanFootPoint } from "./prepareHumanFootPoint";
 import { prepareHumanFootRelax } from "../foot-support/prepareHumanFootRelax";
@@ -24,12 +13,13 @@ import { prepareHumanToesOnFloorRow } from "../foot-support/prepareHumanToesOnFl
 
 /**
  * One foot's trajectory through its keys.
- * Parameter body: The dancer's body.
- * Parameter side: Which foot.
- * Parameter keys: The keys in time order; the first arrives at 0.
- * Parameter duration: The action's seconds.
- * Parameter support: What a bearing foot stands on.
- * Returns: The leg row, the contacts and the placement reader.
+ *
+ * @param body The dancer's body.
+ * @param side Which foot.
+ * @param keys The keys in time order; the first arrives at 0.
+ * @param duration The action's seconds.
+ * @param support What a bearing foot stands on.
+ * @returns The leg row, the contacts and the placement reader.
  */
 export function danceFootworkFoot(
   body: IAutoMovieMotionHumanBody,
@@ -83,7 +73,7 @@ export function danceFootworkFoot(
     const u: number = (t - key.leave) / Math.max(1e-9, next.time - key.leave);
     return travels[i]!(u);
   }
-  const lastOf: (t: number) => number = prepareLast(keys);
+  const lastOf: (t: number) => number = prepareDanceFootworkLast(keys);
   function placed(t: number): IAutoMovieMotionHumanFoot.IPlacement {
     return placedAt(lastOf(t), t);
   }
@@ -184,18 +174,4 @@ export function danceFootworkFoot(
     contacts,
     placed,
   };
-}
-
-/**
- * The last key arrived by a second (the first when none has).
- */
-function prepareLast(
-  keys: readonly IAutoMovieMotionHumanDanceFootKey[],
-): (t: number) => number {
-  const firstAfter: (t: number) => number =
-    AutoMovieEngineKeyframeSearch.prepareFirstAfter(
-      keys.length,
-      (i: number): number => keys[i]!.time,
-    );
-  return (t: number): number => Math.max(0, firstAfter(t) - 1);
 }

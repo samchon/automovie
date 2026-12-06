@@ -1,8 +1,9 @@
 import { AutoMovieEngineMatrix2 } from "@automovie/engine";
 
-import type {
-  IHumanMinimumJerkSplineDerivatives,
-} from "./IHumanMinimumJerkSplineDerivatives";
+import type { IHumanMinimumJerkSplineDerivatives } from "./IHumanMinimumJerkSplineDerivatives";
+import type { PrepareHumanMinimumJerkSplineDerivativesBlock as Block } from "./PrepareHumanMinimumJerkSplineDerivativesBlock";
+import { prepareHumanMinimumJerkSplineDerivativesMultiply as multiply } from "./prepareHumanMinimumJerkSplineDerivativesMultiply";
+import { prepareHumanMinimumJerkSplineDerivativesSubtract as subtract } from "./prepareHumanMinimumJerkSplineDerivativesSubtract";
 
 /**
  * Factor the jerk and snap system once for every position track on this clock.
@@ -58,14 +59,15 @@ export function prepareHumanMinimumJerkSplineDerivatives(
     const accelerations: number[][] = Array.from({ length: n }, (): number[] =>
       new Array<number>(d).fill(0),
     );
-    const records = (): IHumanMinimumJerkSplineDerivatives[] =>
-      Array.from(
+    function records(): IHumanMinimumJerkSplineDerivatives[] {
+      return Array.from(
         { length: n },
         (_: unknown, k: number): IHumanMinimumJerkSplineDerivatives => ({
           velocity: velocities[k]!,
           acceleration: accelerations[k]!,
         }),
       );
+    }
     if (m < 1) return records();
 
     // Row i is interior point k = i + 1: its jerk and its snap continuity,
@@ -129,35 +131,4 @@ export function prepareHumanMinimumJerkSplineDerivatives(
     }
     return records();
   };
-}
-
-/**
- * A two-by-two matrix, rows first.
- */
-type Block = [[number, number], [number, number]];
-
-/**
- * The product of two blocks.
- */
-function multiply(a: Block, b: Block): Block {
-  return [
-    [
-      a[0][0] * b[0][0] + a[0][1] * b[1][0],
-      a[0][0] * b[0][1] + a[0][1] * b[1][1],
-    ],
-    [
-      a[1][0] * b[0][0] + a[1][1] * b[1][0],
-      a[1][0] * b[0][1] + a[1][1] * b[1][1],
-    ],
-  ];
-}
-
-/**
- * The difference of two blocks.
- */
-function subtract(a: Block, b: Block): Block {
-  return [
-    [a[0][0] - b[0][0], a[0][1] - b[0][1]],
-    [a[1][0] - b[1][0], a[1][1] - b[1][1]],
-  ];
 }

@@ -4,7 +4,7 @@ import type {
   IAutoMovieFluidSurface,
 } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { prepareFluidSurfaceGeometry } from "./prepareFluidSurfaceGeometry";
 
 /** A 2 x 1 pond of unit cells over a bed stepping from 0 to 1. */
@@ -61,6 +61,7 @@ test("draws no triangle on a singleton row and slopes the normal along x only", 
   const surface: IAutoMovieFluidSurface = prepareFluidSurfaceGeometry(pond)(at(0, [1, 1]));
   assert.deepEqual(surface.mesh.indices, []);
   assert.equal(surface.bounds, null);
+  assert.ok(surface.mesh.normals !== null);
   assert.deepEqual(surface.mesh.normals.slice(0, 3), [-1 / Math.SQRT2, 1 / Math.SQRT2, -0]);
   assert.deepEqual(surface.mesh.uvs, [0, 0, 1, 0]);
 });

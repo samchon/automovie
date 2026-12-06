@@ -9,7 +9,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineHingedArmSwivel } from "../../kinematics/AutoMovieEngineHingedArmSwivel";
-import { AutoMovieEngineKinematics } from "../../kinematics/AutoMovieEngineKinematics";
+import { readJointRomConstraint } from "../joint-rom/readJointRomConstraint";
 import { AutoMovieEngineKinematicsJointRotation } from "../../kinematics/AutoMovieEngineKinematicsJointRotation";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import type { AutoMovieEngineMotionKinematics } from "../../motion/AutoMovieEngineMotionKinematics";
@@ -50,7 +50,7 @@ export function prepareFreeEffector(
       frame,
       {
         bone: effector,
-        constraint: AutoMovieEngineKinematics.getConstraint(
+        constraint: readJointRomConstraint(
           effector,
           rig.bone(effector)?.constraint ?? null,
         ),

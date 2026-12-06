@@ -1,7 +1,7 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import { archetypeBandSweep } from "../../../../../test/src/support/archetypes/archetypeBandSweep";
-import { assert, test } from "../../../../../test/src/support/unit";
+import { archetypeBandSweep } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeBandSweep";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import type { CreateScenicContainerKind } from "./CreateScenicContainerKind";
 import { SCENIC_CONTAINER_BANDS } from "./SCENIC_CONTAINER_BANDS";
 import { drawScenicContainerConstruction } from "./drawScenicContainerConstruction";
@@ -11,7 +11,7 @@ const KINDS: readonly CreateScenicContainerKind[] = ["coilBasket", "woodenFishBa
 test("draws every kind's width, depth, height and weight inside its band", (): void => {
   const rows: archetypeBandSweep.IRow[] = [];
   for (const kind of KINDS)
-    for (const dimension of ["width", "depth", "height", "mass"] as const)
+    for (const dimension of ["width", "depth", "height", "mass"] satisfies ("width" | "depth" | "height" | "mass")[])
       rows.push({
         name: `${kind} ${dimension}`,
         ...SCENIC_CONTAINER_BANDS[kind][dimension],
@@ -34,7 +34,7 @@ test("names each prop and knocks plastic for the crate and the pod and wood for 
     ["plankCoffer", "plank coffer", "wood"],
     ["moldedCrate", "molded crate", "plastic"],
     ["cargoPod", "cargo pod", "plastic"],
-  ] as const) {
+  ] satisfies [CreateScenicContainerKind, string, string][]) {
     const { builder } = drawScenicContainerConstruction(kind, { id: `set/${kind}` }, 1);
     builder.box("body", AutoMovieEngineVector3.create(0.3, 0.3, 0.3), AutoMovieEngineVector3.create(0, 0.15, 0));
     const model = builder.build(1);

@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionChain } from "@automovie/interface";
 
-import { AutoMovieEngineMotionChain } from "../../motion/AutoMovieEngineMotionChain";
+import { REACH_TOLERANCE } from "./REACH_TOLERANCE";
 import type { ILink } from "./ILink";
 import type { IReachBinding } from "./IReachBinding";
 import { admitBudget } from "./admitBudget";
@@ -27,7 +27,7 @@ export function prepareReachBinding(
     reacher: prepareReacher(links, prepareSegments(links, props.point)),
     tolerance:
       props.solver.type === "twoBone"
-        ? AutoMovieEngineMotionChain.REACH_TOLERANCE
+        ? REACH_TOLERANCE
         : props.solver.tolerance,
   };
 }

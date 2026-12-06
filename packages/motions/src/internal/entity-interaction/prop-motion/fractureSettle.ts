@@ -7,6 +7,7 @@ import { prepareFractureCapture } from "./prepareFractureCapture";
 import { prepareFractureFloor } from "./prepareFractureFloor";
 import { prepareFractureLeg } from "./prepareFractureLeg";
 import type { IFractureLanding } from "./fractureSettle-operations/IFractureLanding";
+import { ZERO } from "../../reference-frames/ZERO";
 
 /**
  * Drop the staged pieces from rest and hold each one at its floor contact.
@@ -31,7 +32,7 @@ export function fractureSettle(
   const { start, end }: IAutoMovieMotionInterval = scope;
   const flight: ReturnType<typeof prepareFractureLeg> = prepareFractureLeg(
     prepared.value,
-    { x: 0, y: 0, z: 0 },
+    ZERO,
   );
   if (!flight.success) return flight;
   const leg: AutoMovieEngineMotionBallistic.IFlightLeg = flight.value;

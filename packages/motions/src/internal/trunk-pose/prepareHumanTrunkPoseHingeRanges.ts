@@ -7,7 +7,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareMinimizeHumanBrent } from "../body-fit/prepareMinimizeHumanBrent";
 import type { IHumanTrunkPoseAxis } from "./IHumanTrunkPoseAxis";
 import type { IHumanTrunkPoseWrist } from "./IHumanTrunkPoseWrist";
 import { prepareHumanTrunkPoseAxis } from "./prepareHumanTrunkPoseAxis";
@@ -41,8 +40,6 @@ export function prepareHumanTrunkPoseHingeRanges(
     right: prepareHumanTrunkPoseShoulder(body, "right"),
   };
   const length: number = body.measure.upperArm + body.measure.forearm;
-  const minimize: ReturnType<typeof prepareMinimizeHumanBrent> =
-    prepareMinimizeHumanBrent(OFFSET_RADIANS);
   return (
     posture: IAutoMovieMotionHumanPosture,
   ): ((wrists: readonly (IHumanTrunkPoseWrist | undefined)[]) => readonly IInterval[]) => {
@@ -116,7 +113,7 @@ export function prepareHumanTrunkPoseHingeRanges(
           // goal must come nearer.
           const offset: number = Math.max(...admitted.map(
             (bounds: IInterval): number =>
-              feasibleOffset(hip, { along, across }, w, arm, bounds, minimize),
+              feasibleOffset(hip, { along, across }, w, arm, bounds, OFFSET_RADIANS),
           ));
           throw new AutoMovieMotionHumanRefusal({
             kind: "reach",

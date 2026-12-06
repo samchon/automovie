@@ -3,9 +3,10 @@ import type { IAutoMovieMotionHumanFormation, IAutoMovieVector3 } from "@automov
 /**
  * A place in the formation's own frame moved into the world by a frame's
  * origin and heading: lateral to the frame's right, depth to its rear.
- * Parameter origin: The frame at a second.
- * Parameter place: The lateral and depth offsets, metres.
- * Returns: The floor point, world metres.
+ *
+ * @param origin The frame at a second.
+ * @param place The lateral and depth offsets, metres.
+ * @returns The floor point, world metres.
  */
 export function place(
   origin: IAutoMovieMotionHumanFormation.IPlaceOrigin,

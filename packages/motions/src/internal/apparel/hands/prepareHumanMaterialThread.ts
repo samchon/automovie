@@ -1,11 +1,4 @@
-import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineKeyframeSearch,
-  AutoMovieEngineMath,
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+import { AutoMovieEngineFilmTolerance, AutoMovieEngineMotionSampling, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -32,9 +25,11 @@ import { prepareVerifyWardrobeGrip } from "./prepareVerifyWardrobeGrip";
 import { createWardrobeRefusal } from "./createWardrobeRefusal";
 import { HUMAN_BONES_ARMS } from "../../body-kinematics/HUMAN_BONES_ARMS";
 import { HUMAN_HAND_OWN_BONES } from "../../hand-kinematics/HUMAN_HAND_OWN_BONES";
-import { measureHumanThreadOpening } from "../overhead/measureHumanThreadOpening";
 import { prepareHumanThreadRoll } from "./prepareHumanThreadRoll";
 import { prepareRotation } from "../../hand-placement/human-hand/prepareRotation";
+import type { IMaterialTimes } from "./prepare-human-material-thread/IMaterialTimes";
+import type { IRimPassage } from "./prepare-human-material-thread/IRimPassage";
+import { prepareRimPassage } from "./prepare-human-material-thread/prepareRimPassage";
 
 /** Fit the free arm through an independently solved, held material rim. */
 export function prepareHumanMaterialThread<Instant extends string>(
@@ -224,156 +219,4 @@ export function prepareHumanMaterialThread<Instant extends string>(
     start: 0,
     end,
   });
-}
-
-/** Place the centres on the material's own linear sample intervals. */
-function prepareRimPassage(
-  read: (t: number) => readonly IAutoMovieVector3[],
-  offset: number,
-  dt: number,
-  { ready, opening, clear }: IMaterialTimes,
-  radius: number,
-): IRimPassage {
-  const times: number[] = [ready, opening, clear];
-  const after: number = offset + clear;
-  for (
-    let step: number = Math.floor((offset + ready) / dt) + 1;
-    step * dt < after;
-    ++step
-  ) {
-    const time: number = step * dt - offset;
-    if (time > ready && time < clear && time !== opening) times.push(time);
-  }
-  times.sort((a: number, b: number): number => a - b);
-  const crossing: readonly IAutoMovieVector3[] = read(offset + opening);
-  const placed: IAutoMovieMotionHumanReach.IThreadOpening =
-    measureHumanThreadOpening(crossing);
-  const { normal } = placed;
-  const edge: IAutoMovieVector3 = transverse(
-    crossing[1]!,
-    crossing[0]!,
-    normal,
-  );
-  const origin: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-  const centres: IAutoMovieVector3[] = [];
-  let prior: IRimKey | undefined;
-  for (const time of times) {
-    const rim: readonly IAutoMovieVector3[] =
-      time === opening ? crossing : read(offset + time);
-    const geometry: IAutoMovieMotionHumanReach.IThreadOpening =
-      time === opening ? placed : measureHumanThreadOpening(rim);
-    if (
-      rim.length !== crossing.length ||
-      AutoMovieEngineVector3.dot(geometry.normal, normal) <= 0
-    )
-      throw createWardrobeRefusal(
-        "opening",
-        time,
-        "keep the same winding and particles throughout the material passage",
-      );
-    const relative: IAutoMovieVector3[] = rim.map(
-      (point: IAutoMovieVector3): IAutoMovieVector3 =>
-        transverse(point, geometry.centre, normal),
-    );
-    let margin: number = Infinity;
-    let travel: number = 0;
-    for (const [i, point] of relative.entries()) {
-      const next: IAutoMovieVector3 = relative[(i + 1) % relative.length]!;
-      margin = Math.min(
-        margin,
-        AutoMovieEngineMath.preparePointSegmentDistance(point, next)(origin),
-      );
-      if (prior !== undefined)
-        travel = Math.max(
-          travel,
-          AutoMovieEngineVector3.distance(point, prior.relative[i]!),
-        );
-    }
-    // Conservative advancement: no point on an interpolated edge can move
-    // farther from either observation than its farther vertex (FCL motion bounds).
-    const clearance: number =
-      Math.min(margin, prior?.margin ?? margin) - travel / 2;
-    if (clearance < radius)
-      throw createWardrobeRefusal(
-        "opening",
-        clearance,
-        `the material rim needs ${radius} m of radial clearance at film second ${offset + time}`,
-      );
-    centres.push(geometry.centre);
-    prior = { relative, margin };
-  }
-  const reads: ((t: number) => IAutoMovieVector3)[] = centres.slice(1).map(
-    (centre: IAutoMovieVector3, index: number): ((t: number) => IAutoMovieVector3) => {
-      const first: number = times[index]!;
-      const length: number = times[index + 1]! - first;
-      const move = AutoMovieEngineVector3.prepareLerp(centres[index]!, centre);
-      return (t: number): IAutoMovieVector3 => move((t - first) / length);
-    },
-  );
-  const segment = AutoMovieEngineKeyframeSearch.prepareFirstAfter(
-    times.length - 1,
-    (index: number): number => times[index + 1]!,
-  );
-  return {
-    normal,
-    edge,
-    centre: (t: number): IAutoMovieVector3 => {
-      if (t <= ready) return centres[0]!;
-      if (t >= clear) return centres[centres.length - 1]!;
-      return reads[segment(t)]!(t);
-    },
-  };
-}
-
-/** Project a relative position across the sleeve's passage axis. */
-function transverse(
-  point: IAutoMovieVector3,
-  centre: IAutoMovieVector3,
-  normal: IAutoMovieVector3,
-): IAutoMovieVector3 {
-  const delta: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-    point,
-    centre,
-  );
-  return AutoMovieEngineVector3.addScaled(
-    delta,
-    normal,
-    -AutoMovieEngineVector3.dot(delta, normal),
-  );
-}
-
-/** The pass and part boundaries in action seconds. */
-interface IMaterialTimes {
-  /** The hand arrives before the rim. */
-  ready: number;
-
-  /** The hand crosses the rim. */
-  opening: number;
-
-  /** The hand leaves the rim behind. */
-  clear: number;
-
-  /** The action ends. */
-  end: number;
-}
-
-/** One reference plane and the prepared guide centre over the pass. */
-interface IRimPassage {
-  /** The rim's normal at the crossing. */
-  normal: IAutoMovieVector3;
-
-  /** The rim's first edge, across the normal. */
-  edge: IAutoMovieVector3;
-
-  /** The rim's centre at an action second. */
-  centre(t: number): IAutoMovieVector3;
-}
-
-/** An observation for certifying the next material interval's margin. */
-interface IRimKey {
-  /** The rim's points about its centre, across the normal. */
-  relative: readonly IAutoMovieVector3[];
-
-  /** The least distance from the centre to a rim edge. */
-  margin: number;
 }

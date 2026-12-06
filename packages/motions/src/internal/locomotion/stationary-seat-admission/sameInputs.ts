@@ -1,14 +1,14 @@
-import type {
-  IAutoMovieHumanDigitGoal,
-  IAutoMovieJointPose,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieQuaternion,
-  IAutoMovieRigidTransform,
-  IAutoMovieTransform,
-  IAutoMovieVector3,
-} from "@automovie/interface";
-
 import type { IInputs } from "./IInputs";
+import { sameInputsVector as vector } from "./sameInputsVector";
+import { sameInputsQuaternion as quaternion } from "./sameInputsQuaternion";
+import { sameInputsRigid as rigid } from "./sameInputsRigid";
+import { sameInputsTransform as transform } from "./sameInputsTransform";
+import { sameInputsJoint as joint } from "./sameInputsJoint";
+import { sameInputsDigit as digit } from "./sameInputsDigit";
+import { sameInputsJoints as joints } from "./sameInputsJoints";
+import { sameInputsOptional as optional } from "./sameInputsOptional";
+import { sameInputsList as list } from "./sameInputsList";
+import { sameInputsRecord as record } from "./sameInputsRecord";
 
 /**
  * Whether two seated arm admissions read the same inputs, so the earlier
@@ -22,10 +22,10 @@ import type { IInputs } from "./IInputs";
  * @returns Whether every declared field is equal.
  */
 export function sameInputs(first: IInputs, second: IInputs): boolean {
-  const a = first.clock;
-  const b = second.clock;
-  const l = first.lowering;
-  const m = second.lowering;
+  const a: IInputs["clock"] = first.clock;
+  const b: IInputs["clock"] = second.clock;
+  const l: IInputs["lowering"] = first.lowering;
+  const m: IInputs["lowering"] = second.lowering;
   return (
     Object.is(a.descent, b.descent) &&
     Object.is(a.contact, b.contact) &&
@@ -63,48 +63,4 @@ export function sameInputs(first: IInputs, second: IInputs): boolean {
     optional(first.palm.digits, second.palm.digits, (p, q) => record(p, q, digit)) &&
     Object.is(first.palm.compression, second.palm.compression)
   );
-}
-
-const vector = (p: IAutoMovieVector3, q: IAutoMovieVector3): boolean =>
-  Object.is(p.x, q.x) && Object.is(p.y, q.y) && Object.is(p.z, q.z);
-
-const quaternion = (p: IAutoMovieQuaternion, q: IAutoMovieQuaternion): boolean =>
-  Object.is(p.x, q.x) && Object.is(p.y, q.y) && Object.is(p.z, q.z) && Object.is(p.w, q.w);
-
-const rigid = (p: IAutoMovieRigidTransform, q: IAutoMovieRigidTransform): boolean =>
-  vector(p.position, q.position) && quaternion(p.rotation, q.rotation);
-
-const transform = (p: IAutoMovieTransform, q: IAutoMovieTransform): boolean =>
-  vector(p.translation, q.translation) && quaternion(p.rotation, q.rotation) && vector(p.scale, q.scale);
-
-const joint = (p: IAutoMovieJointPose, q: IAutoMovieJointPose): boolean =>
-  p.bone === q.bone && Object.is(p.flexion, q.flexion) && Object.is(p.abduction, q.abduction) && Object.is(p.twist, q.twist);
-
-const digit = (p: IAutoMovieHumanDigitGoal, q: IAutoMovieHumanDigitGoal): boolean =>
-  vector(p.point, q.point) &&
-  optional(p.normal, q.normal, vector) &&
-  p.surface === q.surface &&
-  p.slide === q.slide &&
-  p.on === q.on &&
-  p.contact === q.contact;
-
-const joints = (p: IAutoMovieMotionHumanPosture["joints"], q: IAutoMovieMotionHumanPosture["joints"]): boolean =>
-  record(p, q, (u, v) => Object.is(u[0], v[0]) && Object.is(u[1], v[1]) && Object.is(u[2], v[2]));
-
-function optional<T>(p: T | undefined, q: T | undefined, equal: (p: T, q: T) => boolean): boolean {
-  return p === undefined || q === undefined ? p === q : equal(p, q);
-}
-
-function list<T>(p: readonly T[], q: readonly T[], equal: (p: T, q: T) => boolean): boolean {
-  return p.length === q.length && p.every((value: T, i: number): boolean => equal(value, q[i]!));
-}
-
-function record<Key extends string, T>(
-  p: Partial<Record<Key, T>>,
-  q: Partial<Record<Key, T>>,
-  equal: (p: T, q: T) => boolean,
-): boolean {
-  const keys = new Set<Key>([...(Object.keys(p) as Key[]), ...(Object.keys(q) as Key[])]);
-  for (const key of keys) if (!optional(p[key], q[key], equal)) return false;
-  return true;
 }

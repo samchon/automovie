@@ -12,15 +12,16 @@ import type { IStreetFixtureDrawFixture } from "./IStreetFixtureDrawFixture";
 /**
  * Pick a whole recorded model id where available and draw the fixture's other
  * measurements.
- * Parameter kind: The fixture's fixed profile.
- * Parameter name: The readable display name.
- * Parameter material: Its physical material.
- * Parameter params: The scene identifier, dimension overrides and optional model.
- * Parameter seed: The seed for unresolved choices.
- * Parameter acoustic: Its acoustic class, which a composite declares.
- * Returns: The dimensions and a builder for the selected fixture.
- * For a supplied model or dimension the
- * fixed fixture cannot admit.
+ *
+ * @param kind The fixture's fixed profile.
+ * @param name The readable display name.
+ * @param material Its physical material.
+ * @param params The scene identifier, dimension overrides and optional model.
+ * @param seed The seed for unresolved choices.
+ * @param acoustic Its acoustic class, which a composite declares.
+ * @returns The dimensions and a builder for the selected fixture.
+ * @throws {AutoMovieArchetypeRefusal} For a supplied model or dimension the
+ *   fixed fixture cannot admit.
  */
 export function beginStreetFixtureDraw<Id extends string>(
   kind: AutoMovieArchetypeStreetFixture.Kind,

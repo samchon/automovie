@@ -35,7 +35,8 @@ import { archetypeCaptureKinds } from "./capture-subjects/archetypeCaptureKinds"
  * and pell, each every kind of its producers at the middle of their bands. The
  * stage carriers, tokens, bows and clubs are built by their named producers
  * under their saved kind names.
- * Returns: The subjects by name, in the catalog's order.
+ *
+ * @returns The subjects by name, in the catalog's order.
  */
 export function archetypeCaptureArmoury(): Readonly<
   Record<string, IArchetypeCaptureSubject>

@@ -6,9 +6,10 @@ import type {
 /**
  * The region a row names for a hand (`handToFace`): the right hand's region,
  * mirrored for the left.
- * Parameter region: The right hand's region.
- * Parameter side: The hand.
- * Returns: The region.
+ *
+ * @param region The right hand's region.
+ * @param side The hand.
+ * @returns The region.
  */
 export function handToFaceMirrored(
   region: AutoMovieHumanoidRegion,

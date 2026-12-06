@@ -1,9 +1,11 @@
 import type { IAutoMovieSceneCollision } from "@automovie/interface";
 import * as THREE from "three";
-
 import type { AutoMovieRenderInspectionGeometry } from "../../scene/AutoMovieRenderInspectionGeometry";
 import { collectCollisionParts } from "./collectCollisionParts";
+import type { ICollisionGeometryReadings } from "./ICollisionGeometryReadings";
 import { readCollisionInstances } from "./readCollisionInstances";
+import { STOCK_GET_MATRIX_AT } from "./STOCK_GET_MATRIX_AT";
+import type { ISettledCollisionInstances } from "./ISettledCollisionInstances";
 
 /**
  * Shares rigid instance parts between readers of one settled stock placement.
@@ -12,9 +14,14 @@ import { readCollisionInstances } from "./readCollisionInstances";
  * live surfaces and later placements to their normal readers.
  */
 export function prepareSettledCollisionPartsReader(): typeof AutoMovieRenderInspectionGeometry.collectCollisionParts {
-  let receipts:
-    | WeakMap<THREE.InstancedMesh, ISettledCollisionInstances>
-    | undefined;
+  // Receipts and readings live as long as this reader, which serves one
+  // settled instant.
+  const receipts: Map<THREE.InstancedMesh, ISettledCollisionInstances> =
+    new Map();
+  const readings: ICollisionGeometryReadings = {
+    boxes: new Map(),
+    rigid: new Map(),
+  };
   const readInstances: typeof readCollisionInstances = (
     mesh,
     identity,
@@ -27,9 +34,9 @@ export function prepareSettledCollisionPartsReader(): typeof AutoMovieRenderInsp
       mesh.getMatrixAt !== STOCK_GET_MATRIX_AT ||
       mesh.userData.automovieFormationCycle !== undefined
     )
-      return readCollisionInstances(mesh, identity, budget, add);
+      return readCollisionInstances(mesh, identity, budget, add, readings);
     const allowance: number | undefined = budget.parts;
-    const receipt: ISettledCollisionInstances | undefined = receipts?.get(mesh);
+    const receipt: ISettledCollisionInstances | undefined = receipts.get(mesh);
     if (receipt?.identity === identity && receipt.allowance === allowance) {
       for (const part of receipt.parts) add(part);
       return receipt.truncated;
@@ -50,9 +57,10 @@ export function prepareSettledCollisionPartsReader(): typeof AutoMovieRenderInsp
         else parts = null;
         add(part, surface, reason);
       },
+      readings,
     );
     if (parts !== null)
-      (receipts ??= new WeakMap()).set(mesh, {
+      receipts.set(mesh, {
         identity,
         allowance,
         parts,
@@ -60,15 +68,6 @@ export function prepareSettledCollisionPartsReader(): typeof AutoMovieRenderInsp
       });
     return truncated;
   };
-  return (layer, budget) => collectCollisionParts(layer, budget, readInstances);
-}
-
-const STOCK_GET_MATRIX_AT: THREE.InstancedMesh["getMatrixAt"] =
-  THREE.InstancedMesh.prototype.getMatrixAt;
-
-interface ISettledCollisionInstances {
-  readonly identity: string;
-  readonly allowance: number | undefined;
-  readonly parts: readonly IAutoMovieSceneCollision.IPart[];
-  readonly truncated: boolean;
+  return (layer, budget) =>
+    collectCollisionParts(layer, budget, readInstances, readings);
 }

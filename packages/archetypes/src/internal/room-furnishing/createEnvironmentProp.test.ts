@@ -1,6 +1,6 @@
 import type { IAutoMovieEnvironmentModule, IAutoMovieModel } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { createEnvironmentProp } from "./createEnvironmentProp";
 
 const s: number = Math.SQRT1_2;
@@ -17,8 +17,15 @@ const CONTEXT: IAutoMovieEnvironmentModule.IContext = {
     throw new Error(`no anchor ${id}`);
   },
 };
-const LAMP = {
+const LAMP: IAutoMovieModel = {
   id: "lamp",
+  name: null,
+  origin: "generated",
+  parts: [],
+  skeleton: null,
+  body: null,
+  materials: [],
+  asset: null,
   affordances: [
     {
       id: "switch",
@@ -27,14 +34,14 @@ const LAMP = {
       extent: null,
     },
   ],
-} as unknown as IAutoMovieModel;
+};
 
 test("names every model affordance as an anchor, carried by the occurrence's frame", (): void => {
   const result = createEnvironmentProp({ model: LAMP })(CONTEXT);
   const at = result.anchors?.switch?.translation;
   assert.ok(at);
   // A quarter turn about +Y carries local (0, 1, 0.5) to (0.5, 1, 0).
-  for (const [axis, expected] of [["x", 2.5], ["y", 1], ["z", 0]] as const)
+  for (const [axis, expected] of [["x", 2.5], ["y", 1], ["z", 0]] satisfies ["x" | "y" | "z", number][])
     assert.ok(Math.abs(at[axis] - expected) <= 1e-12, `${axis}: ${at[axis]}`);
 });
 

@@ -4,7 +4,13 @@ import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder"
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import { AutoMovieArchetypeControl } from "../../architecture/AutoMovieArchetypeControl";
+import type { AutoMovieArchetypeControl } from "../../architecture/AutoMovieArchetypeControl";
+import { CONTROL_BANDS } from "./CONTROL_BANDS";
+import { CONTROL_LEVERS } from "./CONTROL_LEVERS";
+import { CONTROL_RISE as RISE } from "./CONTROL_RISE";
+import { CONTROL_SELECTOR } from "./CONTROL_SELECTOR";
+import { CONTROL_UNITS } from "./CONTROL_UNITS";
+import type { IControlModel } from "./IControlModel";
 
 /** A hand control on a panel: a ball lever or a selector dial. */
 export function createControlArchetype(
@@ -17,14 +23,12 @@ export function createControlArchetype(
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeControl.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeControl.Dimension>(
       "control",
-      AutoMovieArchetypeControl.UNITS,
+      CONTROL_UNITS,
       seed,
       params,
     );
   const kind: AutoMovieArchetypeControl.Kind = params.kind;
-  const d: Record<"height", number> = draw.dimensions(
-    AutoMovieArchetypeControl.BANDS,
-  );
+  const d: Record<"height", number> = draw.dimensions(CONTROL_BANDS);
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeControl.Affordance,
     AutoMovieArchetypeControl.Dimension
@@ -38,8 +42,8 @@ export function createControlArchetype(
   const y: number = d.height;
   const black: string = "#1d1d1d";
   if (kind === "dial") {
-    const head: number = AutoMovieArchetypeControl.SELECTOR.head;
-    const proud: number = AutoMovieArchetypeControl.SELECTOR.proud;
+    const head: number = CONTROL_SELECTOR.head;
+    const proud: number = CONTROL_SELECTOR.proud;
     builder.rod(
       "head",
       head / 2,
@@ -59,16 +63,16 @@ export function createControlArchetype(
       ),
       extent: null,
       grip: "precision",
-      travel: AutoMovieArchetypeControl.SELECTOR.turn,
-      reverse: AutoMovieArchetypeControl.SELECTOR.turn,
+      travel: CONTROL_SELECTOR.turn,
+      reverse: CONTROL_SELECTOR.turn,
       parts: ["head"],
     });
-    return builder.build(AutoMovieArchetypeControl.SELECTOR.mass);
+    return builder.build(CONTROL_SELECTOR.mass);
   }
-  const model: ICreateModel = draw.model<AutoMovieArchetypeControl.Lever>(
+  const model: IControlModel = draw.model<AutoMovieArchetypeControl.Lever>(
     "lever",
     params.lever,
-    AutoMovieArchetypeControl.LEVERS,
+    CONTROL_LEVERS,
   );
   const lever: Readonly<
     Record<AutoMovieArchetypeControl.LeverDimension, number>
@@ -128,16 +132,3 @@ export function createControlArchetype(
   });
   return builder.build(lever.mass);
 }
-
-interface ICreateModel {
-  name: AutoMovieArchetypeControl.Lever | undefined;
-  figures: Readonly<
-    Partial<Record<AutoMovieArchetypeControl.Dimension, number>>
-  >;
-}
-
-/**
- * A DIN 6337 lever's arm off the plane square to its bore, degrees: the
- * drawing's 20.
- */
-const RISE: number = 20;

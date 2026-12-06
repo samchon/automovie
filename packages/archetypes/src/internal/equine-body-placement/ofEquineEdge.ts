@@ -7,12 +7,12 @@ import type { IEquineEdgeEdge } from "./IEquineEdgeEdge";
 
 /**
  * The two edges of a trajectory leg, at its start and at its end.
- * Parameter legs: The trajectory's legs.
- * Parameter index: The leg's index.
- * Parameter plan: The trajectory plan.
- * Parameter hooves: The neutral hoof endpoints, model metres: the left fore's
+ * @param legs The trajectory's legs.
+ * @param index The leg's index.
+ * @param plan The trajectory plan.
+ * @param hooves The neutral hoof endpoints, model metres: the left fore's
  * ahead of the root and the left hind's behind it.
- * Returns: The edges.
+ * @returns The edges.
  */
 export function ofEquineEdge(
   legs: readonly AutoMovieArchetypeQuadruped.IRideLeg[],

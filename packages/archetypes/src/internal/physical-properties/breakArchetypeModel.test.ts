@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDoor } from "../../architecture/AutoMovieArchetypeDoor";
 import { AutoMovieArchetypeDrinkware } from "../../props/AutoMovieArchetypeDrinkware";
@@ -11,7 +11,7 @@ function partIds(model: AutoMovieArchetype): string[] {
   return model.parts.map(({ id }) => id).sort();
 }
 
-for (const [fill, threshold] of [[0, 40], [1, 30]] as const) {
+for (const [fill, threshold] of [[0, 40], [1, 30]] satisfies [number, number][]) {
   test(`beer-bottle fill ${fill} separates at its declared energy`, (): void => {
     const bottle = AutoMovieArchetypeDrinkware.create({ kind: "beerBottle", fill });
 
@@ -29,7 +29,7 @@ for (const [fill, threshold] of [[0, 40], [1, 30]] as const) {
     );
 
     const remaining = split.remainder.affordances.map(({ id }) => id);
-    for (const retained of ["neck", "mouth", "lip"] as const)
+    for (const retained of ["neck", "mouth", "lip"] satisfies AutoMovieArchetypeDrinkware.Affordance[])
       assert(remaining.includes(retained));
     assert(!remaining.includes("body"));
     assert.equal(piece.archetype.affordance("body").kind, "handle");

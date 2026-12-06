@@ -14,14 +14,14 @@ import { shortfallEquineObstacle } from "./shortfallEquineObstacle";
  * obstacles (`EquineObstacle.shortfall`), lengthening the held flight by a
  * shortfall's request and shortening it by half a surplus until the tightest
  * part clears within `EquineJump.SETTLE`, at most `EquineJump.ROUNDS` times.
- * Parameter archetype: The source archetype name.
- * Parameter request: The admitted jump.
- * Parameter plan: The trajectory plan.
- * Parameter trial: Assemble the ride with moved landings and, once known, the
+ * @param archetype The source archetype name.
+ * @param request The admitted jump.
+ * @param plan The trajectory plan.
+ * @param trial Assemble the ride with moved landings and, once known, the
  * flight, skipping the footing check.
- * Returns: The flight that clears every obstacle by the clearance.
- * As `EquineJump.plan` refuses an approach.
- * When the flight still falls short after the last round.
+ * @returns The flight that clears every obstacle by the clearance.
+ * @throws {AutoMovieArchetypeRefusal} As `EquineJump.plan` refuses an approach.
+ * @throws {RangeError} When the flight still falls short after the last round.
  */
 export function planEquineFlight(
   archetype: string,

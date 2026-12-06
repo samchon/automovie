@@ -19,6 +19,7 @@ import { preparePickUpPostureShoulder } from "../prop-handling/preparePickUpPost
 import { prepareHumanColliderPlacementPlace } from "../collider-placement/prepareHumanColliderPlacementPlace";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
+import type { IWardrobeFootCrossing } from "./prepare-wardrobe-foot-crossing/IWardrobeFootCrossing";
 
 /** Bind the supporting thigh and shank the crossing arm passes above. */
 export function prepareWardrobeFootCrossing(
@@ -71,10 +72,4 @@ export function prepareWardrobeFootCrossing(
     }
     return { top, outside, axis };
   };
-}
-
-interface IWardrobeFootCrossing {
-  top: number;
-  outside: number;
-  axis: IAutoMovieVector3;
 }

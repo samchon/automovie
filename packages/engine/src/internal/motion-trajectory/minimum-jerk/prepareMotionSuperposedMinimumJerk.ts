@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineMotionSampling } from "../../../motion/AutoMovieEngineMotionSampling";
+import type { IPreparedUnit } from "./IPreparedUnit";
 import { prepareMotionUnitRatio } from "./prepareMotionUnitRatio";
 
 /** Compose unit displacements and their first two time derivatives. */
@@ -50,14 +51,4 @@ export function prepareMotionSuperposedMinimumJerk(
     }
     return { position, velocity, acceleration };
   };
-}
-
-/**
- * A superposed unit with its length, the square of it and its ratio reader.
- */
-interface IPreparedUnit {
-  displacement: IAutoMovieVector3;
-  duration: number;
-  square: number;
-  ratio: (t: number) => number;
 }

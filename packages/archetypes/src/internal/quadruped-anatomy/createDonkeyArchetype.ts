@@ -3,8 +3,10 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 
 import { AutoMovieArchetypeEquine } from "../../animals/AutoMovieArchetypeEquine";
+import { equidEquineArchetype } from "../equine-equipment/equidEquineArchetype";
 
-import { AutoMovieArchetypeDonkey } from "../../animals/AutoMovieArchetypeDonkey";
+import { DONKEY_ARCHETYPE } from "./DONKEY_ARCHETYPE";
+import { DONKEY_PROFILE } from "./DONKEY_PROFILE";
 
 /**
  * A donkey with its tack: the horse's build (`AutoMovieArchetypeEquine.equid`)
@@ -18,11 +20,11 @@ export function createDonkeyArchetype(
   AutoMovieArchetypeEquine.Affordance,
   AutoMovieArchetypeEquine.Dimension
 > {
-  return AutoMovieArchetypeEquine.equid(
-    AutoMovieArchetypeDonkey.PROFILE,
+  return equidEquineArchetype(
+    DONKEY_PROFILE,
     params,
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeEquine.Dimension>(
-      AutoMovieArchetypeDonkey.ARCHETYPE,
+      DONKEY_ARCHETYPE,
       AutoMovieArchetypeEquine.UNITS,
       seed,
       params,

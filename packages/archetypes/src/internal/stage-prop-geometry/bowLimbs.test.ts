@@ -1,4 +1,4 @@
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import { BOW_STRING } from "./BOW_STRING";
 import { bowLimbs } from "./bowLimbs";
@@ -54,7 +54,7 @@ describe("bowLimbs", (): void => {
       [HALF, -0.1, TRAVEL, "brace"],
       [HALF, BRACE, -0.01, "travel"],
       [HALF, BRACE, most * 1.001, "travel"],
-    ] as const)
+    ] satisfies [number, number, number, "half" | "brace" | "travel"][])
       assert.throws(
         (): unknown => bowLimbs(half, brace, travel),
         (error: unknown): boolean => error instanceof AutoMovieArchetypeRefusal && error.axis === axis,

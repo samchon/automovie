@@ -1,12 +1,4 @@
-import type {
-  IAutoMovieMotionFrameSample,
-  IAutoMovieMotionPreparationSuccess,
-  IAutoMovieMotionTrajectory,
-  IAutoMovieQuaternion,
-  IAutoMovieVector3,
-} from "@automovie/interface";
-
-import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
+import type { IAutoMovieMotionFrameSample, IAutoMovieMotionPreparationSuccess, IAutoMovieMotionTrajectory, IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieEngineQuaternion as Quaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 as Vector } from "../../math/AutoMovieEngineVector3";
 import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefusal";
@@ -18,6 +10,8 @@ import { STANDARD_GRAVITY } from "../physical-gravity/STANDARD_GRAVITY";
 import { preparePhysicalPropRollPhase } from "./preparePhysicalPropRollPhase";
 import { physicalPropRollStop } from "./physicalPropRollStop";
 import { ZERO } from "../vectors/vector3/ZERO";
+import { shortestArcBetween } from "../rotation/shortestArcBetween";
+import { holdPhysicalProp } from "./holdPhysicalProp";
 
 /** Prepare the contact impulse, rolling resistance and the prop's film clock. */
 export function preparePhysicalPropRoll(
@@ -92,7 +86,7 @@ export function preparePhysicalPropRoll(
         return refuseKernel("tilt", "spin", offAxisSpin, "spin the wheel around its axle");
       spin = Vector.scale(axis, Vector.dot(axis, spin));
     }
-    rotation = Quaternion.multiply(AutoMovieEngineMath.rotationBetween(axle, axis), rotation);
+    rotation = Quaternion.multiply(shortestArcBetween(axle, axis), rotation);
     velocity = Vector.scale(forward, Vector.dot(forward, velocity));
     lateralPull = Math.abs(Vector.dot(axis, pull));
     pull = Vector.scale(forward, Vector.dot(forward, pull));
@@ -261,25 +255,12 @@ export function preparePhysicalPropRoll(
       rest,
       instants,
       at: (t: number): IAutoMovieMotionFrameSample => {
-        if (t < start) return hold(initial);
-        if (t >= last) return hold(stopped);
+        if (t < start) return holdPhysicalProp(initial.transform.position, initial.transform.rotation);
+        if (t >= last) return holdPhysicalProp(stopped.transform.position, stopped.transform.rotation);
         return t < rolling || roll === null
           ? skid!(t - start)
           : roll(t - rolling);
       },
     },
-  };
-}
-
-/** Copy an endpoint as a stationary frame. */
-function hold(sample: IAutoMovieMotionFrameSample): IAutoMovieMotionFrameSample {
-  return {
-    transform: {
-      position: { ...sample.transform.position },
-      rotation: { ...sample.transform.rotation },
-    },
-    velocity: { ...ZERO },
-    acceleration: { ...ZERO },
-    angularVelocity: { ...ZERO },
   };
 }

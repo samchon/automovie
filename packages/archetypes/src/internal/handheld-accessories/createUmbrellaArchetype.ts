@@ -28,19 +28,11 @@ export function createUmbrellaArchetype(
       seed,
       params,
     );
-  const drawn: Partial<Record<AutoMovieArchetypeUmbrella.Dimension, number>> =
-    draw.dimensions(UMBRELLA_BANDS);
   // The umbrella is one of BLUNT's two models whole.
-  const model: IUmbrellaModel = draw.model<AutoMovieArchetypeUmbrella.Model>(
-    "model",
-    params.model,
-    UMBRELLA_MODELS,
-  );
+  const model: IUmbrellaModel = draw.model("model", params.model, UMBRELLA_MODELS);
   const d: Record<AutoMovieArchetypeUmbrella.Dimension, number> = {
-    length: model.figures.length!,
-    canopy: model.figures.canopy!,
-    mass: model.figures.mass!,
-    gripDiameter: drawn.gripDiameter!,
+    ...draw.dimensions(UMBRELLA_BANDS),
+    ...model.figures,
   };
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeUmbrella.Affordance,

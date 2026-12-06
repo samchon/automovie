@@ -1,24 +1,13 @@
-import type {
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanColliders,
-  IAutoMovieMotionHumanPerformerReader,
-  IAutoMovieMotionHumanPropReader,
-  IAutoMoviePhysicalShape,
-  IAutoMovieRigidTransform,
-} from "@automovie/interface";
+import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanColliders, IAutoMovieMotionHumanPerformerReader, IAutoMovieMotionHumanPropReader, IAutoMoviePhysicalShape, IAutoMovieRigidTransform } from "@automovie/interface";
 
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import {
-  HUMAN_PERFORMANCE_PROP_MATERIAL,
-} from "../material-contact/site/HUMAN_PERFORMANCE_PROP_MATERIAL";
-import type {
-  IHumanPerformancePropMaterialReader,
-} from "../material-contact/site/IHumanPerformancePropMaterialReader";
+import { HUMAN_PERFORMANCE_PROP_MATERIAL } from "../material-contact/site/HUMAN_PERFORMANCE_PROP_MATERIAL";
+import type { IHumanPerformancePropMaterialReader } from "../material-contact/site/IHumanPerformancePropMaterialReader";
 import { prepareHumanColliderPlacementPlace } from "../collider-placement/prepareHumanColliderPlacementPlace";
 import type { IHumanClearanceSubjectReader } from "./IHumanClearanceSubjectReader";
 import type { IHumanClearanceSubjectsLaid } from "./IHumanClearanceSubjectsLaid";
 import { humanClearanceSubjectsPerformerOf } from "./humanClearanceSubjectsPerformerOf";
 import { readHumanFrameProp } from "../reference-frames/readHumanFrameProp";
+import { prepareHumanClearanceSubjectsEntityMissing as missing } from "./prepareHumanClearanceSubjectsEntityMissing";
 
 /**
  * Bind another entity's collider profile on first demand. Only its pose or
@@ -32,11 +21,13 @@ export function prepareHumanClearanceSubjectsEntity(
     humanClearanceSubjectsPerformerOf(context, id);
   if (performer !== undefined) {
     const { bones, segments } = performer.body.colliders;
-    const place = prepareHumanColliderPlacementPlace(
+    const place: ReturnType<typeof prepareHumanColliderPlacementPlace> =
+      prepareHumanColliderPlacementPlace(
       segments,
       (_, index): number => index,
     );
-    const readBones = performer.prepareBones(bones);
+    const readBones: ReturnType<IAutoMovieMotionHumanPerformerReader["prepareBones"]> =
+      performer.prepareBones(bones);
     return {
       profile: segments,
       read: (t: number): IHumanClearanceSubjectsLaid => ({
@@ -56,36 +47,34 @@ export function prepareHumanClearanceSubjectsEntity(
     shapes: readonly IAutoMoviePhysicalShape[] | undefined,
   ): readonly Omit<IAutoMovieMotionHumanColliders.IExternal, "pose">[] {
     if (shapes === undefined || shapes.length === 0) throw missing(id);
-    return shapes.map((shape: IAutoMoviePhysicalShape) => ({
+    return shapes.map(
+      (
+        shape: IAutoMoviePhysicalShape,
+      ): Omit<IAutoMovieMotionHumanColliders.IExternal, "pose"> => ({
       subject: id,
       part: shape.id,
       shapes: [shape],
     }));
   }
-  const profile = fixed ? prepareShapes(rest) : undefined;
+  const profile:
+    | readonly Omit<IAutoMovieMotionHumanColliders.IExternal, "pose">[]
+    | undefined = fixed ? prepareShapes(rest) : undefined;
   return {
     ...(profile === undefined ? {} : { profile }),
     read: (t: number): IHumanClearanceSubjectsLaid => {
       const snapshot: IAutoMovieMotionHumanPropReader.ISnapshot | undefined =
         fixed ? undefined : prop.snapshot?.(t);
-      const rows = profile ?? prepareShapes(snapshot?.posed.shapes ?? rest);
+      const rows: readonly Omit<IAutoMovieMotionHumanColliders.IExternal, "pose">[] =
+        profile ?? prepareShapes(snapshot?.posed.shapes ?? rest);
       const pose: IAutoMovieRigidTransform = snapshot?.frame ?? prop.frame(t);
       return {
         clear: [],
         external: rows.map(
-          (row): IAutoMovieMotionHumanColliders.IExternal => ({ ...row, pose }),
+          (
+            row: Omit<IAutoMovieMotionHumanColliders.IExternal, "pose">,
+          ): IAutoMovieMotionHumanColliders.IExternal => ({ ...row, pose }),
         ),
       };
     },
   };
-}
-
-function missing(id: string): AutoMovieMotionHumanRefusal {
-  return new AutoMovieMotionHumanRefusal({
-    kind: "participant",
-    axis: "subjects",
-    value: id,
-    reason: `${id} has no colliders the performance places, so no clearance to it can be measured`,
-    fix: "name a performer, or a prop that declares collider shapes",
-  });
 }

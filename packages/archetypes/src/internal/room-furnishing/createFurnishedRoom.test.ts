@@ -1,6 +1,6 @@
 import type { IAutoMovieEnvironmentModule } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { AutoMovieArchetypeBench } from "../../gym/AutoMovieArchetypeBench";
 import { createFurnishedRoom } from "./createFurnishedRoom";
 import { measureFurnishRoom } from "./measureFurnishRoom";
@@ -26,10 +26,11 @@ test("measures each piece's own rest box, so a wall piece's back and start side 
       room: { width: 6, depth: 4 },
       pieces: { bench: { model, place: { kind: "wall", wall: "-z", offset: 0 } } },
     })(CONTEXT);
-    const at = result.anchors!.bench!.translation;
+    const at = result.anchors?.bench?.translation;
+    assert.ok(at);
     assert.ok(Math.abs(at.x + box.min.x + 3) <= 1e-12, `start side at ${at.x + box.min.x}`);
     assert.ok(Math.abs(at.z + box.min.z + 2) <= 1e-12, `back face at ${at.z + box.min.z}`);
     assert.ok(Math.abs(at.y + box.min.y) <= 1e-12, `underside at ${at.y + box.min.y}`);
-    assert.deepEqual(result.mounts!.map(({ node, wall }) => [node, wall]), [["room/bench", "room/walls/-z"]]);
+    assert.deepEqual((result.mounts ?? []).map(({ node, wall }) => [node, wall]), [["room/bench", "room/walls/-z"]]);
   }
 });

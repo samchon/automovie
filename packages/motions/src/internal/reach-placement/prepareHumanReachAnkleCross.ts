@@ -34,7 +34,7 @@ export function prepareHumanReachAnkleCross<Instant extends string>(
   const contact: number = phases.time(props.contact);
   const release: number = phases.time(props.release);
   const back: number = phases.time(props.back);
-  if (!(0 <= start && start < contact && contact <= release && release < back && back <= phases.end))
+  if (start < 0 || contact <= start || release < contact || back <= release || phases.end < back)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "times",

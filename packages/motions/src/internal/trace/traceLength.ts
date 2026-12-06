@@ -4,7 +4,7 @@ import { humanTraceLimits } from "../trace-placement/humanTraceLimits";
 import { humanTracePathLayout } from "../trace-timing/humanTracePathLayout";
 import { humanTracePathLength } from "../trace-timing/humanTracePathLength";
 import { humanTracePathTime } from "../trace-timing/humanTracePathTime";
-import { prepareHumanTraceDefaulted } from "../trace-placement/prepareHumanTraceDefaulted";
+import { readHumanNumericDefault } from "../reach-placement/readHumanNumericDefault";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /**
@@ -17,7 +17,7 @@ export function traceLength(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanTrace.ILength,
 ): number {
-  if (!(props.speed > 0))
+  if (props.speed <= 0)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "speed",
@@ -33,7 +33,7 @@ export function traceLength(
   const timed: IHumanTracePathTimed = humanTracePathTime(
     points,
     humanTraceLimits(context).limit,
-    prepareHumanTraceDefaulted(context)("contact.touch").value,
+    readHumanNumericDefault(context, "contact.touch").value,
   );
   return Math.max(humanTracePathLength(points) / props.speed, timed.end);
 }

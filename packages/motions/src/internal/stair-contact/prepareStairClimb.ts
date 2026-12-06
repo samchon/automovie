@@ -15,6 +15,7 @@ import {
 import type { IHumanPlan } from "../action-preparation/IHumanPlan";
 import { planHumanClimb } from "./planHumanClimb";
 import { prepareHumanPlan } from "../action-preparation/prepareHumanPlan";
+import { STAIR_STEP } from "./prepare-stair-climb/STAIR_STEP";
 
 /** Prepare the climb using one duration draw per step, in step order. */
 export function prepareStairClimb<Instant extends string>(
@@ -91,19 +92,3 @@ export function prepareStairClimb<Instant extends string>(
     },
   );
 }
-
-/** Relative stair-step durations, with skill-dependent scatter. */
-const STAIR_STEP: IAutoMovieMotionHumanVariation.IRange = {
-  key: "stairs.step",
-  novice: 1,
-  elite: 1,
-  unit: "",
-  source: {
-    type: "provisional",
-    missing:
-      "the step-to-step variability of stair stepping time by skill; level walking's stride time varies by a few per cent (Hausdorff 2005)",
-  },
-  axis: "timing",
-  scatter: [0.06, 0.03],
-  style: 0,
-};

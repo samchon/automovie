@@ -1,8 +1,10 @@
 import type { IAutoMovieQuaternion } from "@automovie/interface";
 
-import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
-import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import type { AutoMovieEngineXpbdBody } from "../../physics/AutoMovieEngineXpbdBody";
+import { scale as scaleVector3 } from "../vectors/vector3/scale";
+import { subtract as subtractVector3 } from "../vectors/vector3/subtract";
+import { inverse as inverseQuaternion } from "../rotation/quaternion/inverse";
+import { multiply as multiplyQuaternion } from "../rotation/quaternion/multiply";
 
 /** Prepare velocity recovery from the corrected poses. */
 export function prepareDeriveXpbdVelocity(
@@ -10,13 +12,13 @@ export function prepareDeriveXpbdVelocity(
 ): (body: AutoMovieEngineXpbdBody) => void {
   const perSecond: number = 1 / h;
   return (body) => {
-    body.velocity = AutoMovieEngineVector3.scale(
-      AutoMovieEngineVector3.subtract(body.center, body.previousCenter),
+    body.velocity = scaleVector3(
+      subtractVector3(body.center, body.previousCenter),
       perSecond,
     );
-    const dq: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+    const dq: IAutoMovieQuaternion = multiplyQuaternion(
       body.orientation,
-      AutoMovieEngineQuaternion.inverse(body.previousOrientation),
+      inverseQuaternion(body.previousOrientation),
     );
     const sign: number = dq.w < 0 ? -1 : 1;
     body.angularVelocity = {

@@ -8,7 +8,11 @@ import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDraw
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
-import { AutoMovieArchetypeSpringboard } from "../../gym/AutoMovieArchetypeSpringboard";
+import type { AutoMovieArchetypeSpringboard } from "../../gym/AutoMovieArchetypeSpringboard";
+
+import { SPRINGBOARD_BANDS } from "./SPRINGBOARD_BANDS";
+
+import { SPRINGBOARD_UNITS } from "./SPRINGBOARD_UNITS";
 
 /**
  * A vault's springboard: a board the gymnast lands on with both feet out of the
@@ -24,12 +28,12 @@ export function createSpringboardArchetype(
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeSpringboard.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeSpringboard.Dimension>(
       "springboard",
-      AutoMovieArchetypeSpringboard.UNITS,
+      SPRINGBOARD_UNITS,
       seed,
       params,
     );
   const d: Record<AutoMovieArchetypeSpringboard.Dimension, number> =
-    draw.dimensions(AutoMovieArchetypeSpringboard.BANDS);
+    draw.dimensions(SPRINGBOARD_BANDS);
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeSpringboard.Affordance,
     AutoMovieArchetypeSpringboard.Dimension

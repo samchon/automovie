@@ -18,7 +18,10 @@ export function prepareHumanReachObservation(
   );
   const prepareSite: IAutoMovieMotionHumanPropReader["prepareSite"] =
     prop.prepareSite?.bind(prop);
-  const sites: Map<string, () => IAutoMovieRigidTransform> = new Map();
+  const prepareSites: IAutoMovieMotionHumanPropReader["prepareSites"] =
+    prop.prepareSites?.bind(prop);
+  // Each site reader is pinned to the observed second where its consumer
+  // prepares it, once, in that consumer's own preparation.
   const read: IAutoMovieMotionHumanPropReader = {
     ...prop,
     frame,
@@ -26,14 +29,19 @@ export function prepareHumanReachObservation(
       ? {}
       : {
           prepareSite(id: string): () => IAutoMovieRigidTransform {
-            let site: (() => IAutoMovieRigidTransform) | undefined =
-              sites.get(id);
-            if (site === undefined) {
-              const at: (t: number) => IAutoMovieRigidTransform = prepareSite(id);
-              site = prepareFirstHumanBinding(() => at(time));
-              sites.set(id, site);
-            }
-            return site;
+            const at: (t: number) => IAutoMovieRigidTransform = prepareSite(id);
+            return prepareFirstHumanBinding(() => at(time));
+          },
+        }),
+    ...(prepareSites === undefined
+      ? {}
+      : {
+          prepareSites(
+            ids: readonly string[],
+          ): () => readonly IAutoMovieRigidTransform[] {
+            const at: (t: number) => readonly IAutoMovieRigidTransform[] =
+              prepareSites(ids);
+            return prepareFirstHumanBinding(() => at(time));
           },
         }),
   };

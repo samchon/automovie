@@ -11,6 +11,8 @@ export namespace AutoMovieIngestFont {
    * contours in font units with optional horizontal format 0 kerning. Skips
    * hinting and checksum verification.
    *
+   * @param bytes Complete font bytes, borrowed for the decode.
+   * @returns Owned font metrics, glyphs, kerning and available names.
    * @throws On unsupported containers or outlines, malformed required fields,
    *   or a read beyond a declared extent.
    */

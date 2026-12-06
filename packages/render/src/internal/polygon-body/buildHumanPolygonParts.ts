@@ -8,6 +8,7 @@ import type {
 import * as THREE from "three";
 
 import { isMesh } from "../three-kinds/isMesh";
+import type { IHumanPolygonHead } from "./IHumanPolygonHead";
 import type { IHumanPolygonSection } from "./IHumanPolygonSection";
 
 /**
@@ -26,7 +27,7 @@ export function buildHumanPolygonParts(
     breadth?: THREE.Vector3,
     topPole?: [number, number, number],
   ) => THREE.Group,
-): IBuildHumanPolygonPartsResult {
+): IHumanPolygonHead {
   function three(value: IAutoMovieVector3): THREE.Vector3 {
     return new THREE.Vector3(value.x, value.y, value.z);
   }
@@ -63,10 +64,4 @@ export function buildHumanPolygonParts(
   headMesh.geometry.computeBoundingBox();
   const headBox: THREE.Box3 = headMesh.geometry.boundingBox!;
   return { headObject, headMesh, headBox };
-}
-
-interface IBuildHumanPolygonPartsResult {
-  headObject: THREE.Group;
-  headMesh: THREE.Mesh;
-  headBox: THREE.Box3;
 }

@@ -1,9 +1,6 @@
-import type {
-  IAutoMovieInspectionKindStyle,
-  IAutoMovieResolveInspectionColorsProps,
-} from "@automovie/interface";
-
+import type { IAutoMovieInspectionKindStyle, IAutoMovieResolveInspectionColorsProps } from "@automovie/interface";
 import { matchInspectionPath } from "../inspection-identity/matchInspectionPath";
+import { hex } from "./hex";
 
 /**
  * Decide the legend text and colour of every mark kind drawn in one picture,
@@ -20,12 +17,12 @@ import { matchInspectionPath } from "../inspection-identity/matchInspectionPath"
 export function resolveInspectionColors(
   props: IAutoMovieResolveInspectionColorsProps,
 ): Map<string, IAutoMovieInspectionKindStyle> {
-  const kinds: Map<string, IResolveInspectionColorsKindsEntry> = new Map<
+  const kinds: Map<string, IAutoMovieInspectionKindStyle> = new Map<
     string,
     { label: string; color: number }
   >();
   for (const mark of props.marks) {
-    const known: IResolveInspectionColorsKnown | undefined = kinds.get(
+    const known: IAutoMovieInspectionKindStyle | undefined = kinds.get(
       mark.kind,
     );
     if (known === undefined)
@@ -59,21 +56,4 @@ export function resolveInspectionColors(
     owners.set(entry.color, `mark kind ${kind}`);
   }
   return kinds;
-}
-
-/**
- * Six-digit hex of an sRGB colour.
- */
-function hex(color: number): string {
-  return color.toString(16).padStart(6, "0");
-}
-
-interface IResolveInspectionColorsKindsEntry {
-  label: string;
-  color: number;
-}
-
-interface IResolveInspectionColorsKnown {
-  label: string;
-  color: number;
 }

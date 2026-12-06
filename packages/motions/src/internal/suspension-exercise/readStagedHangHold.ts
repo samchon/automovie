@@ -1,9 +1,7 @@
-import type {
-  IAutoMovieMotionFrameTargetOffset,
-  IAutoMovieMotionFrameTargetSite,
-} from "@automovie/interface";
+import type { IAutoMovieMotionFrameTargetOffset, IAutoMovieMotionFrameTargetSite } from "@automovie/interface";
 
 import { stagedHangHoldName } from "./stagedHangHoldName";
+import { OFFSET } from "./read-staged-hang-hold/OFFSET";
 
 /** Recover a placed contact's exact offset on the named site. */
 export function readStagedHangHold(
@@ -30,10 +28,3 @@ export function readStagedHangHold(
   };
   return stagedHangHoldName(site, target) === name ? target : undefined;
 }
-
-const NUMBER: string = "(-?\\d+(?:\\.\\d+)?(?:e[+-]?\\d+)?)";
-
-const OFFSET: RegExp = new RegExp(
-  `^${NUMBER},${NUMBER},${NUMBER}:${NUMBER},${NUMBER},${NUMBER},${NUMBER}:(of|world)$`,
-  "u",
-);

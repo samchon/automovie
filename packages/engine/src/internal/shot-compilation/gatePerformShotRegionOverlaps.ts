@@ -6,7 +6,7 @@ import {
   type IAutoMovieEnginePerformShotGateContext,
 } from "@automovie/interface";
 
-import { AutoMovieEngineKinematics } from "../../kinematics/AutoMovieEngineKinematics";
+import { actionRegion } from "../actor-targets/actionRegion";
 import { AutoMovieEngineText } from "../../text/AutoMovieEngineText";
 import type { IAuthoredAction } from "./IAuthoredAction";
 import type { ICarriedContent } from "./ICarriedContent";
@@ -59,7 +59,7 @@ export function gatePerformShotRegionOverlaps(
       new Set(
         list.map(
           (entry: { action: IAutoMovieActionCall }): AutoMovieBodyRegion =>
-            AutoMovieEngineKinematics.actionRegion(entry.action),
+            actionRegion(entry.action),
         ),
       ).size > 1;
     const sorted: IAuthoredAction[] = [...list].sort(
@@ -74,7 +74,7 @@ export function gatePerformShotRegionOverlaps(
       (entry: IAuthoredAction): ICarriedContent =>
         carriedContent(
           synthesize(entry.action, actor),
-          AutoMovieEngineKinematics.actionRegion(entry.action),
+          actionRegion(entry.action),
           layered,
         ),
     );
@@ -106,7 +106,7 @@ export function gatePerformShotRegionOverlaps(
           context.out.push(
             "range",
             `${context.base}[${b.index}].start`,
-            `${actor} has overlapping ${AutoMovieEngineKinematics.actionRegion(a.action)} and ${AutoMovieEngineKinematics.actionRegion(b.action)} actions that both author ${shared.join(", ")} after region masking; move one action, shorten it, or author disjoint content`,
+            `${actor} has overlapping ${actionRegion(a.action)} and ${actionRegion(b.action)} actions that both author ${shared.join(", ")} after region masking; move one action, shorten it, or author disjoint content`,
             b.action.start,
           );
       }

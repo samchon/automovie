@@ -6,7 +6,7 @@ import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanF
 import { fingerSites } from "../hand-kinematics/fingerSites";
 
 import type { IContactPress } from "./IContactPress";
-import { SIDES } from "./SIDES";
+import { SIDES } from "../reference-frames/SIDES";
 import { AutoMovieMotionHumanHand } from "../../authoring/AutoMovieMotionHumanHand";
 import type { IStraightDigit } from "./IStraightDigit";
 import { straightDigits } from "./straightDigits";

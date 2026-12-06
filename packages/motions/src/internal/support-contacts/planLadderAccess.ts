@@ -50,7 +50,7 @@ import { prepareRung as humanLadderPrepareRung } from "../climbing/human-ladder/
 import { SOLE_MARGIN as PLAN_LADDER_ACCESS_BOUNDS_SOLE_MARGIN } from "../climbing/plan-ladder-access-bounds/SOLE_MARGIN";
 import { LANDING_MARGIN as PLAN_LADDER_ACCESS_BOUNDS_LANDING_MARGIN } from "../climbing/plan-ladder-access-bounds/LANDING_MARGIN";
 import { FLOOR_STANCE as PLAN_LADDER_ACCESS_BOUNDS_FLOOR_STANCE } from "../climbing/plan-ladder-access-bounds/FLOOR_STANCE";
-import { SIDES } from "../bone-symmetry/SIDES";
+import { SIDES } from "../reference-frames/SIDES";
 import { GRIP_HEIGHT as PLAN_LADDER_ACCESS_BOUNDS_GRIP_HEIGHT } from "../climbing/plan-ladder-access-bounds/GRIP_HEIGHT";
 import type { IRail as ILadderAccessRailsRail } from "../climbing/ladder-access-rails/IRail";
 import { SETTLE as PLAN_LADDER_ACCESS_BOUNDS_SETTLE } from "../climbing/plan-ladder-access-bounds/SETTLE";

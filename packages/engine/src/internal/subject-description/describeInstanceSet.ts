@@ -1,11 +1,11 @@
 import { IAutoMovieCompiledInstanceSet, IAutoMovieModel, IAutoMovieSubjectDescription } from "@automovie/interface";
 import { AutoMovieEngineSubjectMemberSampleLimit } from "../../constants/AutoMovieEngineSubjectMemberSampleLimit";
-import { AutoMovieEngineRenderTarget } from "../../render/AutoMovieEngineRenderTarget";
 import { instanceAddress } from "../population-runtime/instanceAddress";
 import { of } from "../rigid-transforms/transform/of";
 import { subjectMaterials } from "../subject-geometry/subjectMaterials";
 import { address } from "./address";
 import { yaw } from "./yaw";
+import { compareCodeUnits } from "../text-order/compareCodeUnits";
 
 export function describeInstanceSet(
   set: IAutoMovieCompiledInstanceSet,
@@ -30,7 +30,7 @@ export function describeInstanceSet(
       ),
     },
     (_: unknown, index: number): string => instanceAddress(set, offset + index),
-  ).sort(AutoMovieEngineRenderTarget.compareAutoMovieRenderIds);
+  ).sort(compareCodeUnits);
   return {
     version: 1,
     revision,

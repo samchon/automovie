@@ -1,9 +1,9 @@
 import type { AutoMovieHumanoidBone, IAutoMovieMotionHumanPosture } from "@automovie/interface";
-import { ZERO } from "./ZERO";
+import { ZERO_TUPLE } from "../../../reference-frames/ZERO_TUPLE";
 import { BONES } from "./BONES";
 import type { IFit } from "./IFit";
-import type { Joints } from "./Joints";
-import type { Angles } from "./Angles";
+import type { FixedSeatJoints } from "../FixedSeatJoints";
+import type { FixedSeatAngles } from "../FixedSeatAngles";
 
 /**
  * Prepare the move of only the trunk coordinates that the closed bilateral fit
@@ -11,7 +11,7 @@ import type { Angles } from "./Angles";
  * toward them by a ratio.
  */
 export function prepareWithTrunk(
-  target: Joints,
+  target: FixedSeatJoints,
 ): (
   base: IAutoMovieMotionHumanPosture,
   ratio: number,
@@ -23,10 +23,10 @@ export function prepareWithTrunk(
     base: IAutoMovieMotionHumanPosture,
     ratio: number,
   ): IAutoMovieMotionHumanPosture => {
-    const joints: Joints = { ...base.joints };
+    const joints: FixedSeatJoints = { ...base.joints };
     for (const { bone, fit } of fits) {
-      const a: Angles = base.joints[bone] ?? ZERO;
-      const b: Angles = fit ?? a;
+      const a: FixedSeatAngles = base.joints[bone] ?? ZERO_TUPLE;
+      const b: FixedSeatAngles = fit ?? a;
       joints[bone] = [
         a[0] + ratio * (b[0] - a[0]),
         a[1] + ratio * (b[1] - a[1]),

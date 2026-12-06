@@ -2,7 +2,7 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
 import { bookcaseStorageMechanisms } from "./bookcaseStorageMechanisms";
 
-import { AutoMovieArchetypeBookcase } from "../../furniture/AutoMovieArchetypeBookcase";
+import type { AutoMovieArchetypeBookcase } from "../../furniture/AutoMovieArchetypeBookcase";
 
 /** Build a floor-standing bookcase with five open shelf supports. */
 export function createBookcaseArchetype(

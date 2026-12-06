@@ -1,10 +1,11 @@
 import type { IAutoMovieTransform, IAutoMovieVector3 } from "@automovie/interface";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
-import { AutoMovieArchetypeEquineBank } from "../../animals/AutoMovieArchetypeEquineBank";
+import { tailEquineBankArchetype } from "../equine-body-placement/tailEquineBankArchetype";
 import type { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchetypeQuadruped";
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
-import { AutoMovieArchetypeQuadrupedFooting } from "../../animals/AutoMovieArchetypeQuadrupedFooting";
+import type { AutoMovieArchetypeQuadrupedFooting } from "../../animals/AutoMovieArchetypeQuadrupedFooting";
+import { prepareQuadrupedFootingArchetype } from "../quadruped-footing/prepareQuadrupedFootingArchetype";
 import type { AutoMovieArchetypeQuadrupedGait } from "../../animals/AutoMovieArchetypeQuadrupedGait";
 import type { QuadrupedCornerClear } from "../quadruped-placement/QuadrupedCornerClear";
 import { ofQuadrupedCorner } from "../quadruped-placement/ofQuadrupedCorner";
@@ -19,14 +20,14 @@ import type { IEquineRideTerrainTerrain } from "./IEquineRideTerrainTerrain";
 
 /**
  * Prepare a ride's techniques and terrain.
- * Parameter animal: The source animal in its neutral pose.
- * Parameter species: The animal's species.
- * Parameter trajectory: The ride's trajectory.
- * Parameter plan: The trajectory plan.
- * Parameter gait: The ride's fixed gait, if any.
- * Parameter rig: The animal's admitted joints.
- * Returns: The terrain.
- * As `EquineFootwork.prepare` and
+ * @param animal The source animal in its neutral pose.
+ * @param species The animal's species.
+ * @param trajectory The ride's trajectory.
+ * @param plan The trajectory plan.
+ * @param gait The ride's fixed gait, if any.
+ * @param rig The animal's admitted joints.
+ * @returns The terrain.
+ * @throws {AutoMovieArchetypeRefusal} As `prepareEquineFootwork` and
  * `AutoMovieArchetypeQuadrupedFooting.prepare` refuse.
  */
 export function prepareEquineRideTerrain<Id extends string, D extends string>(
@@ -56,10 +57,10 @@ export function prepareEquineRideTerrain<Id extends string, D extends string>(
       rightHind: { ...rig.limbs.rightHind[4]!, z: rig.limbs.rightHind[0]!.z },
     },
     rig.limbs.leftFore[0]!.y - rig.limbs.leftFore[4]!.y,
-    AutoMovieArchetypeEquineBank.tail(animal.parts),
+    tailEquineBankArchetype(animal.parts),
   );
   const ground: AutoMovieArchetypeQuadrupedFooting.IPlan | undefined =
-    AutoMovieArchetypeQuadrupedFooting.prepare(
+    prepareQuadrupedFootingArchetype(
       species.archetype,
       trajectory.footing,
       footwork.slide !== undefined,
@@ -92,16 +93,16 @@ export function prepareEquineRideTerrain<Id extends string, D extends string>(
       fixedFooting,
     );
   }
-  const banked: boolean =
-    ground !== undefined &&
-    footwork.bank.length + footwork.scramble.length > 0;
+  // Only a banked or scrambling ride over prepared ground carries its tail.
   const carry:
     | ((
         model: AutoMovieArchetype<Id, D>,
         placement: IAutoMovieTransform,
       ) => AutoMovieArchetype<Id, D>)
     | undefined =
-    banked ? prepareCarryQuadrupedTail(animal, species, ground!) : undefined;
+    ground !== undefined && footwork.bank.length + footwork.scramble.length > 0
+      ? prepareCarryQuadrupedTail(animal, species, ground)
+      : undefined;
   return {
     footwork,
     ground,
@@ -121,8 +122,6 @@ export function prepareEquineRideTerrain<Id extends string, D extends string>(
       model: AutoMovieArchetype<Id, D>,
       placement: IAutoMovieTransform,
     ): AutoMovieArchetype<Id, D> =>
-      banked
-        ? carry!(model, placement)
-        : model,
+      carry === undefined ? model : carry(model, placement),
   };
 }

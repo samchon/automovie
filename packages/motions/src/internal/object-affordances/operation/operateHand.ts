@@ -1,5 +1,17 @@
 import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { AutoMovieHumanSide, IAutoMovieAffordance, IAutoMovieMotionClock, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanArmTarget, IAutoMovieMotionHumanHand, IAutoMovieMotionHumanOperate, IAutoMovieMotionHumanOperateDrive, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanStrikingHeld, IAutoMovieMotionHumanTarget, IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieAffordance,
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanArmTarget,
+  IAutoMovieMotionHumanHand,
+  IAutoMovieMotionHumanOperate,
+  IAutoMovieMotionHumanOperateDrive,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanTarget,
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 import { prepareHumanArmTargetTarget } from "../../arm-targeting/prepareHumanArmTargetTarget";
 import { prepareMotionClock } from "../../floor-support/kneeling/prepareMotionClock";
 import { prepareHumanFramePoint } from "../../reference-frames/prepareHumanFramePoint";
@@ -13,6 +25,10 @@ import { prepareMoving as operateInsertPrepareMoving } from "../../striking-held
 import { prepare as operateStatePrepare } from "./operate-state/prepare";
 import type { Bend as OperateHandBend } from "./operate-hand/Bend";
 import { bend as operateHandBend } from "./operate-hand-2/bend";
+import { flatButton } from "./operate-hand/flatButton";
+import type { IOperateHandFrame } from "./operate-hand/IOperateHandFrame";
+import type { IOperateHandResult } from "./operate-hand/IOperateHandResult";
+import type { IOperateHandProps } from "./operate-hand/IOperateHandProps";
 
 /**
  * Prepare an operation's original hand geometry for its actual arm targets and
@@ -274,56 +290,3 @@ export function operateHand(
     },
   };
 }
-
-/** A flat button reads the actual heading for its forward direction. */
-function flatButton(normal: IAutoMovieVector3): boolean {
-  return Math.hypot(normal.x, normal.z) < 1e-9;
-}
-
-/**
- * The record of `IOperateHandFrame`'s site.
- */
-type IOperateHandFrame = {
-  place: IOperateHandFramePlace;
-  forward: IAutoMovieVector3;
-};
-
-/**
- * The record of `IOperateHandFramePlace`'s site.
- */
-type IOperateHandFramePlace = {
-  point: IAutoMovieVector3;
-  normal: IAutoMovieVector3;
-};
-
-/**
- * The record of `IOperateHandResult`'s site.
- */
-type IOperateHandResult = {
-  target: (
-    posture: IAutoMovieMotionHumanPosture,
-    ratio: number,
-    t?: number,
-  ) => IAutoMovieMotionHumanArmTarget.ITarget;
-  wrist: (
-    posture: IAutoMovieMotionHumanPosture,
-    ratio: number,
-    t?: number,
-  ) => IAutoMovieVector3;
-  linearWrist?: {
-    readonly origin: IAutoMovieVector3;
-    readonly travel: number | undefined;
-  };
-};
-
-/**
- * The record of `IOperateHandProps`'s site.
- */
-type IOperateHandProps = {
-  clock: IAutoMovieMotionClock;
-  place: ReturnType<ReturnType<IAutoMovieMotionHumanActionContext["prepareAim"]>>;
-  part: IAutoMovieMotionHumanOperateDrive.IPart | undefined;
-  hinge: IAutoMovieMotionHumanOperateDrive.IHinge | undefined;
-  inserted: IAutoMovieMotionHumanStrikingHeld.ITool | undefined;
-  upright: number;
-};

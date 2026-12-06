@@ -4,8 +4,10 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeWaterPoloGoal } from "../../sport/AutoMovieArchetypeWaterPoloGoal";
+import type { AutoMovieArchetypeWaterPoloGoal } from "../../sport/AutoMovieArchetypeWaterPoloGoal";
+import { WATER_POLO_GOAL_BANDS } from "./WATER_POLO_GOAL_BANDS";
 import { WATER_POLO_GOAL_FRAME } from "./WATER_POLO_GOAL_FRAME";
+import { WATER_POLO_GOAL_UNITS } from "./WATER_POLO_GOAL_UNITS";
 import type { WaterPoloGoalBuild } from "./WaterPoloGoalBuild";
 import { buildWaterPoloGoalNet } from "./buildWaterPoloGoalNet";
 
@@ -20,12 +22,12 @@ export function createWaterPoloGoalArchetype(
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeWaterPoloGoal.Dimension> =
     new AutoMovieArchetypeDrawSession(
       "waterPoloGoal",
-      AutoMovieArchetypeWaterPoloGoal.UNITS,
+      WATER_POLO_GOAL_UNITS,
       seed,
       params,
     );
   const d: Record<AutoMovieArchetypeWaterPoloGoal.Dimension, number> =
-    draw.dimensions(AutoMovieArchetypeWaterPoloGoal.BANDS);
+    draw.dimensions(WATER_POLO_GOAL_BANDS);
   const builder: WaterPoloGoalBuild = new AutoMovieArchetypeBuilder({
     id: params.id,
     name: "floating water polo goal",

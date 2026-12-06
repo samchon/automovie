@@ -24,6 +24,7 @@ export class AutoMovieMotionHumanChain extends AutoMovieMotionHumanChainCore {
    * An empty chain of one performer.
    *
    * @param subject The performer's id.
+   * @returns The chain.
    */
   public static subject(subject: string): AutoMovieMotionHumanChain {
     return new AutoMovieMotionHumanChain(subject, emptyHumanActionChain());

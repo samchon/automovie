@@ -1,7 +1,8 @@
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import { AutoMovieArchetypeCart } from "../../vehicles/AutoMovieArchetypeCart";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { checkSteeringArchetypeTowing } from "./checkSteeringArchetypeTowing";
+import type { IArchetypeTowingFront } from "./IArchetypeTowingFront";
 
 // A heading whose two links part by the given degrees at each knot.
 function heading(times: readonly number[], degrees: readonly number[]) {
@@ -17,7 +18,10 @@ function heading(times: readonly number[], degrees: readonly number[]) {
 describe("checkSteeringArchetypeTowing", (): void => {
   const wagon = AutoMovieArchetypeCart.create({ kind: "wagon" });
   const lock = wagon.affordance("frontAxle").travel!;
-  const front = { pivot: wagon.affordance("frontAxle").frame.translation, turn: "frontAxle" as const };
+  const front: IArchetypeTowingFront<AutoMovieArchetypeCart.Affordance> = {
+    pivot: wagon.affordance("frontAxle").frame.translation,
+    turn: "frontAxle",
+  };
 
   test("admits a heading that keeps the front axle within its lock at every knot", (): void => {
     checkSteeringArchetypeTowing(wagon, front, heading([0, 0.5, 1], [0, lock / 2, -(lock - 1)]));

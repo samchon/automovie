@@ -3,7 +3,7 @@ import type { IAutoMovieMotionHumanPreparedCurve } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { nclose } from "../../../../../test/src/features/internal/nclose";
+import { nclose } from "../../../../../tooling/test-runner/src/support/numeric/nclose";
 import { prepareHumanCurve } from "./prepareHumanCurve";
 
 test(

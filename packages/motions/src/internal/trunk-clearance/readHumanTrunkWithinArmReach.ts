@@ -15,8 +15,8 @@ export function readHumanTrunkWithinArmReach(
   const upper: number = context.body.measure.upperArm;
   const fore: number = context.body.measure.forearm;
   if (margin.type === "share") return margin.share * (upper + fore);
-  // The elbow's flexion ? leaves the shoulder and wrist sqrt(u짼 + f짼 +
-  // 2uf cos ?) apart: the whole arm at ? = 0.
+  // The elbow's flexion θ leaves the shoulder and wrist sqrt(u² + f² +
+  // 2uf cos θ) apart: the whole arm at θ = 0.
   const flexion: number = (margin.least * Math.PI) / 180;
   return Math.sqrt(
     upper * upper + fore * fore + 2 * upper * fore * Math.cos(flexion),

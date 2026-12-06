@@ -22,22 +22,22 @@ export function prepare(
       throw prepareHumanHandVoiceTimingBadTiming(`${path}.fretTiming`, [fretTiming.stop], "an explicit stop requires a fretted note");
     if (keyTiming === undefined) {
       AutoMovieMotionHumanRefusal.Bound.above(`${path}.duration`, duration, 0, "s");
-      if (!(release > at))
+      if (release <= at)
         throw new AutoMovieMotionHumanRefusal({
           kind: "parameter", axis: `${path}.duration`, value: duration,
           reason: "the duration does not advance the score clock", fix: "lengthen the note",
         });
     } else {
       const { attack, released } = keyTiming;
-      if (!(0 <= attack && attack < at && at <= release && release < released))
+      if (attack < 0 || attack >= at || at > release || release >= released)
         throw prepareHumanHandVoiceTimingBadTiming(`${path}.keyTiming`, [attack, at, release, released],
           "key travel needs an increasing attack, bottom, release and return with an optional hold");
       return { at, release, contact: attack, clear: released, attack, released };
     }
     if (fretTiming !== undefined) {
       const { stop, sound, site } = fretTiming;
-      if (!(0 <= stop && stop <= at && (sound === undefined ||
-          (instrument.type === "fretted" && instrument.sound !== "none" && at <= sound && sound < release))))
+      if (stop < 0 || stop > at || (sound !== undefined &&
+          (instrument.type !== "fretted" || instrument.sound === "none" || sound < at || sound >= release)))
         throw prepareHumanHandVoiceTimingBadTiming(`${path}.fretTiming`, [stop, at, sound ?? at, release],
           "fret the string by the beat and sound it before the stopping finger releases");
       return {

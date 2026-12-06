@@ -1,7 +1,7 @@
 import type { IAutoMovieAffordance, IAutoMovieArticulatedRig, IAutoMovieBone, IAutoMovieEntity, IAutoMovieLinkBody, IAutoMovieModel, IAutoMovieModelPart, IAutoMovieMotionSlot, IAutoMovieSite, IAutoMovieTransform } from "@automovie/interface";
-import { AutoMovieEngineDefaultJointAxes } from "../../kinematics/AutoMovieEngineDefaultJointAxes";
-import { AutoMovieEngineHumanoidJointAxes } from "../../kinematics/AutoMovieEngineHumanoidJointAxes";
-import { AutoMovieEngineDefaultHumanoidRom } from "../../rom/AutoMovieEngineDefaultHumanoidRom";
+import { DEFAULT_JOINT_AXES } from "../kinematics/joint-axes/DEFAULT_JOINT_AXES";
+import { HUMANOID_JOINT_AXES } from "../kinematics/joint-axes/HUMANOID_JOINT_AXES";
+import { DEFAULT_HUMANOID_ROM } from "../humanoid-rom/DEFAULT_HUMANOID_ROM";
 import { AutoMovieEngineAffordanceArticulation } from "../../validation/AutoMovieEngineAffordanceArticulation";
 import { articulationJoint } from "./articulationJoint";
 import { humanoidLimit } from "./humanoidLimit";
@@ -58,10 +58,10 @@ export function entityFromModel(model: IAutoMovieModel): IAutoMovieEntity {
           type: "spherical",
           axes:
             bone.axes ??
-            AutoMovieEngineHumanoidJointAxes[bone.bone] ??
-            AutoMovieEngineDefaultJointAxes,
+            HUMANOID_JOINT_AXES[bone.bone] ??
+            DEFAULT_JOINT_AXES,
           limit: humanoidLimit(
-            bone.constraint ?? AutoMovieEngineDefaultHumanoidRom[bone.bone],
+            bone.constraint ?? DEFAULT_HUMANOID_ROM[bone.bone],
           ),
         },
       });

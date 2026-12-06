@@ -2,6 +2,8 @@ import type { IAutoMovieQuaternion } from "@automovie/interface";
 
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineRomTolerance } from "../../rom/AutoMovieEngineRomTolerance";
+import type { HingedIntervalBound } from "./HingedIntervalBound";
+import type { HingedUpperRotation } from "./HingedUpperRotation";
 
 /**
  * Add the reference pose's geodesic distance bound to an existing hinge branch
@@ -15,28 +17,28 @@ import { AutoMovieEngineRomTolerance } from "../../rom/AutoMovieEngineRomToleran
  * constant distance to its reference, in degrees.
  */
 export function prepareHingedReferenceInterval(
-  reference: Reference,
+  reference: IAutoMovieQuaternion | null,
   weight: number,
 ): (
-  geometric: IntervalBound,
-  upper: UpperRotation,
+  geometric: HingedIntervalBound,
+  upper: HingedUpperRotation,
   lower: number,
-) => IntervalBound {
+) => HingedIntervalBound {
   if (reference === null)
     return (
-      geometric: IntervalBound,
-      _upper: UpperRotation,
+      geometric: HingedIntervalBound,
+      _upper: HingedUpperRotation,
       lower: number,
-    ): IntervalBound => {
+    ): HingedIntervalBound => {
     const added: number = weight * lower;
     return (low: number, high: number): number =>
         geometric(low, high) + added;
   };
   return (
-    geometric: IntervalBound,
-    upper: UpperRotation,
+    geometric: HingedIntervalBound,
+    upper: HingedUpperRotation,
     lower: number,
-  ): IntervalBound =>
+  ): HingedIntervalBound =>
     (low: number, high: number): number => {
       const middle: number = (low + high) / 2;
       const distance: number =
@@ -53,18 +55,3 @@ export function prepareHingedReferenceInterval(
       return geometric(low, high) + weight * (minimum + lower);
     };
 }
-
-/**
- * Lower bound over a closed swivel interval in degrees.
- */
-type IntervalBound = (low: number, high: number) => number;
-
-/**
- * The branch's upper orientation at a swivel angle in degrees.
- */
-type UpperRotation = (swivel: number) => IAutoMovieQuaternion;
-
-/**
- * A missing upper reference gives zero upper reference cost.
- */
-type Reference = IAutoMovieQuaternion | null;

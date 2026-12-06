@@ -9,13 +9,13 @@ test("normalizes symmetric taps and keeps the footprint bounded for taller frame
   const tall = planFilmGlareImplementation(2160);
   assert.equal(standard.length, 3);
   assert.equal(tall.length, 3);
-  assert.ok(tall[2]!.level > standard[2]!.level);
+  assert.ok((tall[2]?.level ?? Number.NaN) > (standard[2]?.level ?? Number.NaN));
   for (const { weights } of [...standard, ...tall]) {
-    const sum = weights[0]! + 2 * weights.slice(1).reduce((a, b) => a + b, 0);
+    const sum = (weights[0] ?? Number.NaN) + 2 * weights.slice(1).reduce((a, b) => a + b, 0);
     assert.ok(Math.abs(sum - 1) <= 1e-12);
     assert.ok(weights.length <= 13);
   }
-  assert.notStrictEqual(standard[0]!.weights, planFilmGlareImplementation(720)[0]!.weights);
+  assert.notStrictEqual(standard[0]?.weights, planFilmGlareImplementation(720)[0]?.weights);
 });
 
 test("preserves a centered pixel's energy and its expected glare spread", () => {

@@ -1,20 +1,11 @@
-import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
-import type {
-  IAutoMovieHumanoidSurfaces,
-  IAutoMovieMotionHumanActionPlan,
-  IAutoMovieMotionHumanSegment,
-  IAutoMovieResolvedBone,
-  IAutoMovieResolvedBones,
-} from "@automovie/interface";
-
+import { AutoMovieEngineBoneIndex, AutoMovieEngineKinematics, AutoMovieEngineVector3 } from "@automovie/engine";
+import type { IAutoMovieMotionHumanActionPlan, IAutoMovieMotionHumanSegment, IAutoMovieResolvedBone, IAutoMovieResolvedBones } from "@automovie/interface";
 import type { IHumanMaterialContactPair } from "./IHumanMaterialContactPair";
 import { prepareHumanMaterialContactPair } from "./prepareHumanMaterialContactPair";
 import type { ReadStationaryHumanDisplay as ReadDisplay } from "../../human-performance-reading/ReadStationaryHumanDisplay";
 import { prepareStationaryHumanDisplay } from "../../human-performance-reading/display/prepareStationaryHumanDisplay";
+import type { IStationaryMaterialSites } from "./IStationaryMaterialSites";
+import type { StationaryMaterial } from "./StationaryMaterial";
 
 /**
  * Resolve all material witnesses on two stationary performers with one bone
@@ -40,7 +31,7 @@ export function prepareStationaryHumanMaterial(
       second,
       sites.map((site) => site.second.bone),
     );
-  const queries: readonly Material[] = sites.map(({ first: a, second: b }) => {
+  const queries: readonly StationaryMaterial[] = sites.map(({ first: a, second: b }) => {
     const own: number = AutoMovieEngineBoneIndex[a.bone];
     const other: number = AutoMovieEngineBoneIndex[b.bone];
     const normalA =
@@ -92,15 +83,3 @@ export function prepareStationaryHumanMaterial(
     return contacts;
   };
 }
-
-/** The finite receiving surfaces for one contact between two performers. */
-interface IStationaryMaterialSites {
-  first: IAutoMovieHumanoidSurfaces.IFrame;
-  second: IAutoMovieHumanoidSurfaces.IFrame;
-}
-
-/** The two material points and clearance at a certified resting pose. */
-type Material = (
-  first: IAutoMovieResolvedBones,
-  second: IAutoMovieResolvedBones,
-) => IHumanMaterialContactPair | undefined;

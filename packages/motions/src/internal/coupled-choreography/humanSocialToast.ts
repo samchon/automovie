@@ -2,6 +2,7 @@ import type {
   IAutoMovieMotionHumanMutual,
   IAutoMovieMotionHumanSocial,
 } from "@automovie/interface";
+import type { HumanSocialToastRole } from "./HumanSocialToastRole";
 
 /**
  * A toast: each role brings the glass its right hand holds to one shared
@@ -18,14 +19,14 @@ import type {
  */
 export const humanSocialToast: IAutoMovieMotionHumanMutual<
   IAutoMovieMotionHumanSocial.IToast,
-  Toast
+  HumanSocialToastRole
 > = {
   name: "toast",
   roles: ["host", "guest"],
   act: (
-    role: ToastRole,
+    role: HumanSocialToastRole,
     params: IAutoMovieMotionHumanSocial.IToast,
-    cast: Readonly<Record<CastEntryItem2, string>>,
+    cast: Readonly<Record<HumanSocialToastRole, string>>,
   ): IAutoMovieMotionHumanMutual.IAct => ({
     name: "fistBump",
     params: {
@@ -37,18 +38,3 @@ export const humanSocialToast: IAutoMovieMotionHumanMutual<
     },
   }),
 };
-
-/**
- * The alternatives of `CastEntryItem2`'s site.
- */
-type CastEntryItem2 = "host" | "guest";
-
-/**
- * The alternatives of `ToastRole`'s site.
- */
-type ToastRole = "host" | "guest";
-
-/**
- * The alternatives of `Toast`'s site.
- */
-type Toast = "host" | "guest";

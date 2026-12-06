@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import type { IWaterSurfaceWave } from "./IWaterSurfaceWave";
 import { prepareWaterSurfaceWaves } from "./prepareWaterSurfaceWaves";
 
@@ -88,6 +88,7 @@ test("inverts the displacement to read the surface above a moved particle", () =
   closeVector(sample.normal, { x: -slope / norm, y: 1 / norm, z: 0 }, 1e-3);
   const ground = surface.ground(0);
   close(ground.height(particle.x, 0), 0.125, 1.25e-4);
+  assert.ok(ground.sample !== undefined && ground.normal !== undefined);
   assert.deepEqual(ground.sample(particle.x, 0), { height: sample.height, normal: sample.normal });
   assert.deepEqual(ground.normal(particle.x, 0), sample.normal);
 });

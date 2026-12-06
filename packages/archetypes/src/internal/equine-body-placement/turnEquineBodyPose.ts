@@ -1,18 +1,19 @@
 import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import { EQUINE_LATERAL } from "./EQUINE_LATERAL";
 import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
 /**
  * A rigid motion: a pitch and a roll about a pivot, then a shift.
- * Parameter pitch: Degrees about the heading's +X through the pivot: positive
+ * @param pitch Degrees about the heading's +X through the pivot: positive
  * raises a forward point.
- * Parameter roll: Degrees about the heading's +Z through the pivot: positive
+ * @param roll Degrees about the heading's +Z through the pivot: positive
  * raises the left (+X) side.
- * Parameter pivot: The point both turns are about, metres.
- * Parameter shift: The translation after the turns, metres.
- * Parameter heading: The frame whose X and Z the turns are about, such as a
+ * @param pivot The point both turns are about, metres.
+ * @param shift The translation after the turns, metres.
+ * @param heading The frame whose X and Z the turns are about, such as a
  * stance's yaw after a spin; the base model's own axes when absent.
- * Returns: The motion.
+ * @returns The motion.
  */
 export function turnEquineBodyPose(
   pitch: number,
@@ -23,7 +24,7 @@ export function turnEquineBodyPose(
 ): AutoMovieArchetypeFrame.IMotion {
   const local: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
     AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(roll),
-    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(-pitch),
+    AutoMovieEngineQuaternion.prepareAxisAngle(EQUINE_LATERAL)(-pitch),
   );
   const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
     heading === undefined

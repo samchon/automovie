@@ -1,15 +1,12 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
-import type {
-  IAutoMovieAffordance,
-  IAutoMovieQuaternion,
-  IAutoMovieRigidTransform,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { IAutoMovieAffordance, IAutoMovieQuaternion, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
 import type { IPropDemand } from "./IPropDemand";
 import type { ISiteReader } from "./ISiteReader";
 import type { ISiteSample } from "./ISiteSample";
 import type { Prop } from "../Prop";
 import { worldPoint } from "../worldPoint";
+
+import { upward } from "./bind-display-site/upward";
 
 /** Bind a named prop site once and return its ordinal, or -1 for a missing site. */
 export function bindDisplaySite(demand: IPropDemand, id: string): number {
@@ -103,8 +100,4 @@ export function bindDisplaySite(demand: IPropDemand, id: string): number {
   demand.siteIds.push(id);
   demand.sites.push(read);
   return slot;
-}
-
-function upward(rotation: IAutoMovieQuaternion): IAutoMovieVector3 {
-  return AutoMovieEngineQuaternion.rotateVector(rotation, { x: 0, y: 1, z: 0 });
 }

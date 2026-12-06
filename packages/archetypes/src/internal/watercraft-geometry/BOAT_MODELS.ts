@@ -1,15 +1,5 @@
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import type { AutoMovieArchetypeBoat } from "../../vehicles/AutoMovieArchetypeBoat";
-
-/**
- * Inches.
- */
-const IN: number = AutoMovieArchetypeUnits.INCH;
-
-/**
- * Pounds.
- */
-const LB: number = AutoMovieArchetypeUnits.POUND;
+import type { IBoatModels } from "./IBoatModels";
 
 /**
  * The read boats by kind, each whole, and the options a canoe is built in and
@@ -46,76 +36,76 @@ export const BOAT_MODELS: Readonly<IBoatModels> = {
   hulls: {
     rowboat: {
       thamesSkiff: {
-        length: 168 * IN,
-        beam: 50 * IN,
-        depth: 18 * IN,
-        draft: 5 * IN,
-        mass: 85 * LB,
+        length: 168 * AutoMovieArchetypeUnits.INCH,
+        beam: 50 * AutoMovieArchetypeUnits.INCH,
+        depth: 18 * AutoMovieArchetypeUnits.INCH,
+        draft: 5 * AutoMovieArchetypeUnits.INCH,
+        mass: 85 * AutoMovieArchetypeUnits.POUND,
       },
       whitehallSkiff: {
-        length: 186 * IN,
-        beam: 53.5 * IN,
-        depth: 18.5 * IN,
-        draft: 7 * IN,
-        mass: 95 * LB,
+        length: 186 * AutoMovieArchetypeUnits.INCH,
+        beam: 53.5 * AutoMovieArchetypeUnits.INCH,
+        depth: 18.5 * AutoMovieArchetypeUnits.INCH,
+        draft: 7 * AutoMovieArchetypeUnits.INCH,
+        mass: 95 * AutoMovieArchetypeUnits.POUND,
       },
       whitehall17: {
-        length: 203 * IN,
-        beam: 54 * IN,
-        depth: 22 * IN,
-        mass: 350 * LB,
+        length: 203 * AutoMovieArchetypeUnits.INCH,
+        beam: 54 * AutoMovieArchetypeUnits.INCH,
+        depth: 22 * AutoMovieArchetypeUnits.INCH,
+        mass: 350 * AutoMovieArchetypeUnits.POUND,
       },
     },
     canoe: {
       prospector16: {
-        length: 192 * IN,
-        beam: 36 * IN,
-        depth: 15 * IN,
-        endHeight: 23 * IN,
+        length: 192 * AutoMovieArchetypeUnits.INCH,
+        beam: 36 * AutoMovieArchetypeUnits.INCH,
+        depth: 15 * AutoMovieArchetypeUnits.INCH,
+        endHeight: 23 * AutoMovieArchetypeUnits.INCH,
       },
       discovery169: {
-        length: 201 * IN,
-        beam: 37 * IN,
-        depth: 15 * IN,
-        endHeight: 23 * IN,
+        length: 201 * AutoMovieArchetypeUnits.INCH,
+        beam: 37 * AutoMovieArchetypeUnits.INCH,
+        depth: 15 * AutoMovieArchetypeUnits.INCH,
+        endHeight: 23 * AutoMovieArchetypeUnits.INCH,
       },
       spiritII: {
-        length: 204 * IN,
-        beam: 35 * IN,
-        depth: 14 * IN,
-        endHeight: 22 * IN,
+        length: 204 * AutoMovieArchetypeUnits.INCH,
+        beam: 35 * AutoMovieArchetypeUnits.INCH,
+        depth: 14 * AutoMovieArchetypeUnits.INCH,
+        endHeight: 22 * AutoMovieArchetypeUnits.INCH,
       },
       minnesotaII: {
-        length: 222 * IN,
-        beam: 33.5 * IN,
-        depth: 13.5 * IN,
-        endHeight: 20.5 * IN,
+        length: 222 * AutoMovieArchetypeUnits.INCH,
+        beam: 33.5 * AutoMovieArchetypeUnits.INCH,
+        depth: 13.5 * AutoMovieArchetypeUnits.INCH,
+        endHeight: 20.5 * AutoMovieArchetypeUnits.INCH,
       },
     },
     launch: {},
   },
   layups: {
     prospector16: {
-      fiberglass: { mass: 64 * LB },
-      tuffStuff: { mass: 54 * LB },
-      tuffStuffExpedition: { mass: 60 * LB },
-      aramidLite: { mass: 44 * LB },
-      blueSteel: { mass: 47 * LB },
+      fiberglass: { mass: 64 * AutoMovieArchetypeUnits.POUND },
+      tuffStuff: { mass: 54 * AutoMovieArchetypeUnits.POUND },
+      tuffStuffExpedition: { mass: 60 * AutoMovieArchetypeUnits.POUND },
+      aramidLite: { mass: 44 * AutoMovieArchetypeUnits.POUND },
+      blueSteel: { mass: 47 * AutoMovieArchetypeUnits.POUND },
     },
-    discovery169: { polyethylene: { mass: 91 * LB } },
+    discovery169: { polyethylene: { mass: 91 * AutoMovieArchetypeUnits.POUND } },
     spiritII: {
-      flexCore: { mass: 58 * LB },
-      aramidUltraLight: { mass: 42 * LB },
-      superLite: { mass: 36.5 * LB },
-      intekPolyester: { mass: 44 * LB },
-      intekCarbon: { mass: 44 * LB },
+      flexCore: { mass: 58 * AutoMovieArchetypeUnits.POUND },
+      aramidUltraLight: { mass: 42 * AutoMovieArchetypeUnits.POUND },
+      superLite: { mass: 36.5 * AutoMovieArchetypeUnits.POUND },
+      intekPolyester: { mass: 44 * AutoMovieArchetypeUnits.POUND },
+      intekCarbon: { mass: 44 * AutoMovieArchetypeUnits.POUND },
     },
     minnesotaII: {
-      flexCore: { mass: 58 * LB },
-      aramidUltraLight: { mass: 42 * LB },
-      superLite: { mass: 36.5 * LB },
-      intek: { mass: 44 * LB },
-      intekCarbon: { mass: 42 * LB },
+      flexCore: { mass: 58 * AutoMovieArchetypeUnits.POUND },
+      aramidUltraLight: { mass: 42 * AutoMovieArchetypeUnits.POUND },
+      superLite: { mass: 36.5 * AutoMovieArchetypeUnits.POUND },
+      intek: { mass: 44 * AutoMovieArchetypeUnits.POUND },
+      intekCarbon: { mass: 42 * AutoMovieArchetypeUnits.POUND },
     },
   },
   oars: [
@@ -161,34 +151,3 @@ export const BOAT_MODELS: Readonly<IBoatModels> = {
     },
   ],
 };
-
-/**
- * One boat's or option's figures by dimension.
- */
-type Figures = Readonly<
-  Partial<Record<AutoMovieArchetypeBoat.Dimension, number>>
->;
-
-interface IBoatModelsOar {
-  length: number;
-  bladeLength: number;
-  bladeWidth: number;
-}
-
-interface IBoatModels {
-  hulls: Readonly<
-    Record<
-      AutoMovieArchetypeBoat.Kind,
-      Readonly<Partial<Record<AutoMovieArchetypeBoat.Model, Figures>>>
-    >
-  >;
-  layups: Readonly<
-    Partial<
-      Record<
-        AutoMovieArchetypeBoat.Model,
-        Readonly<Partial<Record<AutoMovieArchetypeBoat.Layup, Figures>>>
-      >
-    >
-  >;
-  oars: readonly Readonly<IBoatModelsOar>[];
-}

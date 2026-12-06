@@ -1,12 +1,7 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type {
-  AutoMovieHumanSide,
-  IAutoMovieMotionHumanFrame,
-  IAutoMovieMotionHumanTouchForm,
-  IAutoMovieVector3,
-} from "@automovie/interface";
-
+import type { AutoMovieHumanSide, IAutoMovieMotionHumanFrame, IAutoMovieMotionHumanTouchForm, IAutoMovieVector3 } from "@automovie/interface";
 import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
+import { across } from "./prepare-human-touch-form-tangent/across";
 
 /**
  * The unit tangent of a region: its upward direction across the normal, or,
@@ -48,17 +43,4 @@ export function prepareHumanTouchFormTangent(
         : across(prepareHumanFramePoint(frame)({ x: 0, y: 0, z: 1 }), n),
     );
   };
-}
-
-/**
- * A vector's part across a unit normal.
- */
-function across(
-  v: IAutoMovieVector3,
-  n: IAutoMovieVector3,
-): IAutoMovieVector3 {
-  return AutoMovieEngineVector3.subtract(
-    v,
-    AutoMovieEngineVector3.scale(n, AutoMovieEngineVector3.dot(v, n)),
-  );
 }

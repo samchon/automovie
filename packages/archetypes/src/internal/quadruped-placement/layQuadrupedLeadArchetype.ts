@@ -5,7 +5,7 @@ import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArc
 import { emitQuadrupedLeadPlan } from "./emitQuadrupedLeadPlan";
 import { prepareQuadrupedLeadPlan } from "./prepareQuadrupedLeadPlan";
 
-import { AutoMovieArchetypeQuadrupedLead } from "../../animals/AutoMovieArchetypeQuadrupedLead";
+import type { AutoMovieArchetypeQuadrupedLead } from "../../animals/AutoMovieArchetypeQuadrupedLead";
 
 /**
  * Fits an annular collar around the neutral neck and makes a straight lead

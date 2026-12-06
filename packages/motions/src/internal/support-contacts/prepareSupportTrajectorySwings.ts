@@ -1,14 +1,10 @@
-import type {
-  AutoMovieHumanSide,
-  IAutoMovieVector3,
-} from "@automovie/interface";
-
-import { type ISupportContactPlaced } from "./ISupportContactPlaced";
+import type { AutoMovieHumanSide, IAutoMovieVector3 } from "@automovie/interface";
+import { isSupportTrajectoryFoot as foot } from "../locomotion/isSupportTrajectoryFoot";
 import type { ISupportTrajectoryCrossing } from "../locomotion/ISupportTrajectoryCrossing";
 import type { ISupportTrajectoryLeg } from "../locomotion/ISupportTrajectoryLeg";
-import { type SupportContactPlace } from "./SupportContactPlace";
-import { isSupportTrajectoryFoot as foot } from "../locomotion/isSupportTrajectoryFoot";
 import { supportTrajectorySide as side } from "../locomotion/supportTrajectorySide";
+import type { ISwinging } from "./ISwinging";
+import type { SupportContactPlace } from "./SupportContactPlace";
 
 /**
  * The free-foot stretches of a step that passes waypoints, by their index:
@@ -57,15 +53,4 @@ export function prepareSupportTrajectorySwings(
         ? []
         : [{ side: leg.side, yaw: leg.yaw, from: start, to: end }];
     });
-}
-
-/**
- * A foot that swings over its waypoints, between its contacts.
- */
-interface ISwinging {
-  side: AutoMovieHumanSide;
-  yaw: number;
-  waypoints: readonly IAutoMovieVector3[];
-  previous: ISupportContactPlaced;
-  contact: ISupportContactPlaced;
 }

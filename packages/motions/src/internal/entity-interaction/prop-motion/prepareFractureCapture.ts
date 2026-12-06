@@ -14,7 +14,7 @@ export function prepareFractureCapture(
   | IAutoMovieEngineRefusal<"span" | "source"> {
   const instant: Readonly<IAutoMovieMotionEntityPlan.IInstant> = source.instant;
   const { time }: Readonly<IAutoMovieMotionEntityPlan.IInstant> = instant;
-  if (!(time < end))
+  if (time >= end)
     return {
       success: false,
       type: "span",

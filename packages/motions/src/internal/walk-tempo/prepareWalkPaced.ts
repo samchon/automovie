@@ -1,13 +1,13 @@
-import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
 import type {
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanContactWindow,
 } from "@automovie/interface";
-
 import type { IWalkStationPlan } from "./IWalkStationPlan";
 import type { WalkStationHorizontalPoint } from "./WalkStationHorizontalPoint";
 import type { WalkStationHorizontalRoot } from "../locomotion/WalkStationHorizontalRoot";
 import { prepareWalkClockPosture } from "./prepareWalkClockPosture";
+import { prepareToPlan } from "./prepare-walk-paced/prepareToPlan";
+import { prepareToFilm } from "./prepare-walk-paced/prepareToFilm";
 
 /**
  * A stepping plan played on a tabulated clock.
@@ -67,45 +67,5 @@ export function prepareWalkPaced(
             source(toPlan(film)),
         }),
     ...prepareWalkClockPosture(plan, toPlan),
-  };
-}
-
-/**
- * The plan second at a film second.
- */
-function prepareToPlan(
-  step: number,
-  clock: readonly number[],
-): (film: number) => number {
-  const last: number = clock.length - 1;
-  return (film: number): number => {
-    const entry: number = Math.min(last, Math.max(0, film / step));
-    const i: number = Math.min(last - 1, Math.floor(entry));
-    return clock[i]! + (clock[i + 1]! - clock[i]!) * (entry - i);
-  };
-}
-
-/**
- * The first film second at which the clock has reached a plan second.
- */
-function prepareToFilm(
-  step: number,
-  clock: readonly number[],
-): (planned: number) => number {
-  const last: number = clock.length - 1;
-  const reached: (planned: number) => number =
-    AutoMovieEngineKeyframeSearch.prepareFirstAtOrAfter(
-      last,
-      (index: number): number => clock[index]!,
-    );
-  return (planned: number): number => {
-    if (planned <= clock[0]!) return 0;
-    const high: number = reached(planned);
-    const low: number = high - 1;
-    const span: number = clock[high]! - clock[low]!;
-    return (
-      (low + (span < 1e-12 ? 1 : Math.min(1, (planned - clock[low]!) / span))) *
-      step
-    );
   };
 }

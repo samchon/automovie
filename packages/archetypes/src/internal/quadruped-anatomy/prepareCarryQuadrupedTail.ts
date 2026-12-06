@@ -9,7 +9,7 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchetypeQuadruped";
 import type { AutoMovieArchetypeQuadrupedFooting } from "../../animals/AutoMovieArchetypeQuadrupedFooting";
-import { AutoMovieArchetypeQuadrupedSkeleton } from "../../animals/AutoMovieArchetypeQuadrupedSkeleton";
+import { QUADRUPED_SKELETON_INDEX } from "./QUADRUPED_SKELETON_INDEX";
 import { ofQuadrupedCarriage } from "../quadruped-placement/ofQuadrupedCarriage";
 import { QuadrupedWorldPose } from "../quadruped-placement/QuadrupedWorldPose";
 import type { IQuadrupedWorldPosePrepared } from "../quadruped-placement/IQuadrupedWorldPosePrepared";
@@ -20,10 +20,10 @@ import { QUADRUPED_TAIL_ROM } from "./QUADRUPED_TAIL_ROM";
 
 /**
  * Prepare the carry of a posed model's tail over the footing beneath it.
- * Parameter animal: The source animal in its neutral pose.
- * Parameter species: The animal's species, which names its carriers.
- * Parameter footing: The prepared footing.
- * Returns: The reader of a posed model and its world placement: the model,
+ * @param animal The source animal in its neutral pose.
+ * @param species The animal's species, which names its carriers.
+ * @param footing The prepared footing.
+ * @returns The reader of a posed model and its world placement: the model,
  * its tail turned when it would enter the footing, else unchanged.
  */
 export function prepareCarryQuadrupedTail<Id extends string, D extends string>(
@@ -155,14 +155,14 @@ export function prepareCarryQuadrupedTail<Id extends string, D extends string>(
     const pose: IQuadrupedWorldPosePose = prepared.read(model, placement);
     const parent: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
       pose.root.rotation,
-      pose.local[AutoMovieArchetypeQuadrupedSkeleton.INDEX.hindquarters]!,
+      pose.local[QUADRUPED_SKELETON_INDEX.hindquarters]!,
     );
     const delta: IAutoMovieQuaternion =
     AutoMovieEngineQuaternion.prepareAxisAngle(axis)(
       (bounded * 180) / Math.PI,
     );
     const local: (IAutoMovieQuaternion | undefined)[] = [...pose.local];
-    local[AutoMovieArchetypeQuadrupedSkeleton.INDEX.tail] = AutoMovieEngineQuaternion.multiply(
+    local[QUADRUPED_SKELETON_INDEX.tail] = AutoMovieEngineQuaternion.multiply(
     AutoMovieEngineQuaternion.multiply(
       AutoMovieEngineQuaternion.multiply(
         AutoMovieEngineQuaternion.inverse(parent),
@@ -170,7 +170,7 @@ export function prepareCarryQuadrupedTail<Id extends string, D extends string>(
       ),
       parent,
     ),
-    pose.local[AutoMovieArchetypeQuadrupedSkeleton.INDEX.tail]!,
+    pose.local[QUADRUPED_SKELETON_INDEX.tail]!,
   );
     return prepared.emit({ root: pose.root, local }, placement);
   }

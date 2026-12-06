@@ -9,8 +9,11 @@ import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDraw
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
-import { AutoMovieArchetypeThrowingCircle } from "../../sport/AutoMovieArchetypeThrowingCircle";
+import type { AutoMovieArchetypeThrowingCircle } from "../../sport/AutoMovieArchetypeThrowingCircle";
+import { THROWING_CIRCLE_BANDS } from "./THROWING_CIRCLE_BANDS";
+import { THROWING_CIRCLE_LINE } from "./THROWING_CIRCLE_LINE";
 import { THROWING_CIRCLE_SIDES } from "./THROWING_CIRCLE_SIDES";
+import { THROWING_CIRCLE_UNITS } from "./THROWING_CIRCLE_UNITS";
 
 /**
  * A field event's throwing place: a throwing circle for the shot, the discus or
@@ -26,7 +29,7 @@ export function createThrowingCircleArchetype(
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeThrowingCircle.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeThrowingCircle.Dimension>(
       "throwingCircle",
-      AutoMovieArchetypeThrowingCircle.UNITS,
+      THROWING_CIRCLE_UNITS,
       seed,
       params,
     );
@@ -34,8 +37,8 @@ export function createThrowingCircleArchetype(
   const d: Partial<
     Record<AutoMovieArchetypeThrowingCircle.Dimension, number>
   > = draw.dimensions(
-    AutoMovieArchetypeThrowingCircle.BANDS[event],
-    AutoMovieArchetypeThrowingCircle.BANDS,
+    THROWING_CIRCLE_BANDS[event],
+    THROWING_CIRCLE_BANDS,
   );
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeThrowingCircle.Affordance,
@@ -52,16 +55,8 @@ export function createThrowingCircleArchetype(
     const radius: number = d.radius!;
     builder.box(
       "runway",
-      AutoMovieEngineVector3.create(
-        width,
-        AutoMovieArchetypeThrowingCircle.LINE,
-        4 * width,
-      ),
-      AutoMovieEngineVector3.create(
-        0,
-        AutoMovieArchetypeThrowingCircle.LINE / 2,
-        -2 * width,
-      ),
+      AutoMovieEngineVector3.create(width, THROWING_CIRCLE_LINE, 4 * width),
+      AutoMovieEngineVector3.create(0, THROWING_CIRCLE_LINE / 2, -2 * width),
       { color: "#b5553a" },
     );
     builder.affordance({
@@ -84,7 +79,7 @@ export function createThrowingCircleArchetype(
     const z: number = (diameter / 2) * Math.sin(angle);
     disc.push(
       AutoMovieEngineVector3.create(x, 0, z),
-      AutoMovieEngineVector3.create(x, AutoMovieArchetypeThrowingCircle.LINE, z),
+      AutoMovieEngineVector3.create(x, THROWING_CIRCLE_LINE, z),
     );
   }
   builder.convex("circle", disc, undefined, { color: "#9a9ea3" });

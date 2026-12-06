@@ -120,6 +120,12 @@ export function tow<Link extends string>(
     ReturnType<typeof AutoMovieEngineMotionFrame.prepareSample>
   > = AutoMovieEngineMotionFrame.prepareSample(scope, rootTarget)(rootTarget);
 
+  // Whether a site at this height stands within the drawbar's length of the
+  // pivot's height, where the lever has a horizontal reach.
+  function reaches(height: number, floor: number): boolean {
+    return !free || Math.abs(height - floor - pivot.y) < radius;
+  }
+
   // The lever's horizontal reach and its turn from rest at a site's height.
   function lift(height: number, floor: number): ILift {
     if (!free) return { reach: lever.z, pitch: 0, climb: 0 };
@@ -183,6 +189,8 @@ export function tow<Link extends string>(
     { x: 0, y: 0, z: 1 },
   );
   const yaw: number = Math.atan2(start.x, start.z);
+  // The first second the integration met the site out of the drawbar's reach.
+  let outside: number = Infinity;
   const trajectory: IAutoMovieIntegrateMotionTrajectory.ITrajectory =
     AutoMovieEngineMotionTrajectory.integrateMotionTrajectory({
       f: (
@@ -191,7 +199,15 @@ export function tow<Link extends string>(
       ): IAutoMovieIntegrateMotionTrajectory.IRate => {
         const v: IAutoMovieVector3 = siteRate(t).velocity;
         const rise: number = rootRate(t).velocity.y;
-        const lifted: ILift = lift(hitch(t).y, ground(t));
+        const height: number = hitch(t).y;
+        const floor: number = ground(t);
+        // Out of reach the lever has no rate. Admission refuses at the first
+        // such second, so the integration only has to end.
+        if (!reaches(height, floor)) {
+          outside = Math.min(outside, t);
+          return { dx: x.map((): number => 0) };
+        }
+        const lifted: ILift = lift(height, floor);
         const reachRate: number = lifted.climb * (v.y - rise);
         const theta: number = x[0]!;
         const sin: number = Math.sin(theta);
@@ -224,21 +240,23 @@ export function tow<Link extends string>(
       end: props.end,
     });
 
-  // Every knot reached the site and kept the front axle within its lock.
+  // Every knot and every rate reached the site, and every knot kept the front
+  // axle within its lock.
+  for (const knot of trajectory.times)
+    if (!reaches(hitch(knot).y, ground(knot))) outside = Math.min(outside, knot);
+  if (outside !== Infinity)
+    return refuse(
+      "site",
+      outside,
+      `the coupling cannot reach ${props.site} at ${outside} s: the site stands higher or lower above the ground than the drawbar is long`,
+      "draw the vehicle from a site within its drawbar's reach",
+    );
   let most: number = 0;
-  for (const knot of trajectory.times) {
-    const x: readonly number[] = trajectory.at(knot).x;
-    const lifted: ILift = lift(hitch(knot).y, ground(knot));
-    if (!x.every(Number.isFinite) || !(lifted.reach > 0))
-      return refuse(
-        "site",
-        knot,
-        `the coupling cannot reach ${props.site} at ${knot} s: the site stands higher or lower above the ground than the drawbar is long`,
-        "draw the vehicle from a site within its drawbar's reach",
-      );
-    if (front !== undefined)
+  if (front !== undefined)
+    for (const knot of trajectory.times) {
+      const x: readonly number[] = trajectory.at(knot).x;
       most = Math.max(most, Math.abs(x[0]! - x[1]!) * DEGREES);
-  }
+    }
   if (front !== undefined && most > front.lock)
     return {
       success: false,

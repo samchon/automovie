@@ -22,14 +22,23 @@ import { placedEquineStanceSupport } from "../equine-footing/placedEquineStanceS
 import { prepareArcEquineStanceSupport } from "../equine-footing/prepareArcEquineStanceSupport";
 import { prepareBlendEquineStanceSupport } from "../equine-footing/prepareBlendEquineStanceSupport";
 import { transferEquineStanceSupport } from "../equine-footing/transferEquineStanceSupport";
+import { EQUINE_STANCE_HINDS } from "../equine-footing/EQUINE_STANCE_HINDS";
+import { EQUINE_STANCE_LIFT } from "../equine-footing/EQUINE_STANCE_LIFT";
+import { EQUINE_STANCE_LOAD } from "../equine-footing/EQUINE_STANCE_LOAD";
+import { admitEquineHobbleRows } from "./admitEquineHobbleRows";
+import type { IEquineHobbleRowsForeHop } from "./IEquineHobbleRowsForeHop";
+import type { IEquineHobbleRowsTrunk } from "./IEquineHobbleRowsTrunk";
+import { EQUINE_HOBBLE_PIECES } from "./EQUINE_HOBBLE_PIECES";
+import { EQUINE_HOBBLE_PITCH } from "./EQUINE_HOBBLE_PITCH";
+import { ZERO } from "../world-axes/ZERO";
 
 /**
  * Plan the hops from a state.
- * Parameter body: The prepared solver.
- * Parameter start: The state it starts from.
- * Parameter cue: The hops.
- * Returns: Its plan.
- * For a count that is not whole and
+ * @param body The prepared solver.
+ * @param start The state it starts from.
+ * @param cue The hops.
+ * @returns Its plan.
+ * @throws {AutoMovieArchetypeRefusal} For a count that is not whole and
  * positive, a nonpositive length or strap, or fores already standing wider
  * than the strap.
  */
@@ -107,7 +116,7 @@ export function planEquineHobbleRows<Id extends string, D extends string>(
       },
     };
     states.push(fores);
-    for (const [j, limb] of HINDS.entries()) {
+    for (const [j, limb] of EQUINE_STANCE_HINDS.entries()) {
       const from: IEquineStanceRowsState = states.at(-1)!;
       loads.push(
         movedEquineStanceSupport(
@@ -125,13 +134,13 @@ export function planEquineHobbleRows<Id extends string, D extends string>(
     }
   }
   const end: IEquineStanceRowsState = states.at(-1)!;
-  const steps: number = cue.count * PIECES;
+  const steps: number = cue.count * EQUINE_HOBBLE_PIECES;
   const piece: number = 1 / steps;
   const heading: ReturnType<typeof headingEquineStanceSupport> =
     headingEquineStanceSupport(start.trunk);
-  const fores: readonly (IForeHop | undefined)[] = states.slice(0, -1).map(
-    (before: IEquineStanceRowsState, index: number): IForeHop | undefined => {
-      if (index % PIECES !== 0) return undefined;
+  const fores: readonly (IEquineHobbleRowsForeHop | undefined)[] = states.slice(0, -1).map(
+    (before: IEquineStanceRowsState, index: number): IEquineHobbleRowsForeHop | undefined => {
+      if (index % EQUINE_HOBBLE_PIECES !== 0) return undefined;
       const after: IEquineStanceRowsState = states[index + 1]!;
       const pivot: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
         before.anchors.leftHind,
@@ -149,11 +158,11 @@ export function planEquineHobbleRows<Id extends string, D extends string>(
       };
     },
   );
-  const trunks: readonly ITrunk[] = states.slice(0, -1).map(
-    (before: IEquineStanceRowsState, index: number): ITrunk => {
+  const trunks: readonly IEquineHobbleRowsTrunk[] = states.slice(0, -1).map(
+    (before: IEquineStanceRowsState, index: number): IEquineHobbleRowsTrunk => {
       const load: AutoMovieArchetypeFrame.IMotion | undefined =
-        index % PIECES === 0 ? undefined
-          : loads[2 * Math.floor(index / PIECES) + (index % PIECES) - 1]!;
+        index % EQUINE_HOBBLE_PIECES === 0 ? undefined
+          : loads[2 * Math.floor(index / EQUINE_HOBBLE_PIECES) + (index % EQUINE_HOBBLE_PIECES) - 1]!;
       return {
         moving: prepareBlendEquineStanceSupport(load ?? before.trunk, states[index + 1]!.trunk),
         loading: load === undefined ? undefined
@@ -164,13 +173,13 @@ export function planEquineHobbleRows<Id extends string, D extends string>(
   const arcs: readonly (((share: number) => IAutoMovieVector3) | undefined)[] =
     states.slice(0, -1).map(
       (before: IEquineStanceRowsState, index: number) => {
-        if (index % PIECES === 0) return undefined;
+        if (index % EQUINE_HOBBLE_PIECES === 0) return undefined;
         const limb: AutoMovieArchetypeQuadrupedBody.Limb =
-          HINDS[(index % PIECES) - 1]!;
+          EQUINE_STANCE_HINDS[(index % EQUINE_HOBBLE_PIECES) - 1]!;
         return prepareArcEquineStanceSupport(
           before.anchors[limb],
           states[index + 1]!.anchors[limb],
-          LIFT,
+          EQUINE_STANCE_LIFT,
         );
       },
     );
@@ -179,10 +188,10 @@ export function planEquineHobbleRows<Id extends string, D extends string>(
     AutoMovieEngineMotionSampling.prepareMinimumJerkTime();
   for (let s: number = 0; s < steps; ++s) {
     const limbs: readonly AutoMovieArchetypeQuadrupedBody.Limb[] =
-      s % PIECES === 0
+      s % EQUINE_HOBBLE_PIECES === 0
         ? ["leftFore", "rightFore"]
-        : [s % PIECES === 1 ? "leftHind" : "rightHind"];
-    const off: number = s % PIECES === 0 ? s * piece : (s + LOAD) * piece;
+        : [s % EQUINE_HOBBLE_PIECES === 1 ? "leftHind" : "rightHind"];
+    const off: number = s % EQUINE_HOBBLE_PIECES === 0 ? s * piece : (s + EQUINE_STANCE_LOAD) * piece;
     for (const limb of limbs)
       events.push(
         {
@@ -197,7 +206,7 @@ export function planEquineHobbleRows<Id extends string, D extends string>(
         },
       );
   }
-  const planEquineHobbleRows: IEquineStanceRowsPlan = {
+  const plan: IEquineStanceRowsPlan = {
     cue,
     start,
     end,
@@ -215,16 +224,16 @@ export function planEquineHobbleRows<Id extends string, D extends string>(
       const s: number = Math.min(steps - 1, Math.floor(share / piece));
       const local: number = share / piece - s;
       const before: IEquineStanceRowsState = states[s]!;
-      const fore: IForeHop | undefined = fores[s];
+      const fore: IEquineHobbleRowsForeHop | undefined = fores[s];
       if (fore !== undefined) {
         // The fores together, the trunk pitched about the hind hooves' middle at the hop's top.
         const trunk: AutoMovieArchetypeFrame.IMotion =
           trunks[s]!.moving(local);
         const wave: number = Math.sin(Math.PI * local);
-        const pitch: number = PITCH * wave;
+        const pitch: number = EQUINE_HOBBLE_PITCH * wave;
         // The fores rise with the pitched shoulders, and their own lift over that.
         const rise: number =
-          fore.reach * Math.sin((pitch * Math.PI) / 180) + LIFT * wave;
+          fore.reach * Math.sin((pitch * Math.PI) / 180) + EQUINE_STANCE_LIFT * wave;
         function hop(anchor: IAutoMovieVector3): IEquineBodyPosePlaced {
           return {
             kind: "placed",
@@ -238,7 +247,7 @@ export function planEquineHobbleRows<Id extends string, D extends string>(
               pitch,
               0,
               fore.pivot,
-              { x: 0, y: 0, z: 0 },
+              ZERO,
               heading,
             ),
             trunk,
@@ -251,13 +260,13 @@ export function planEquineHobbleRows<Id extends string, D extends string>(
         };
       }
       const limb: AutoMovieArchetypeQuadrupedBody.Limb =
-        s % PIECES === 1 ? "leftHind" : "rightHind";
-      if (local <= LOAD)
+        s % EQUINE_HOBBLE_PIECES === 1 ? "leftHind" : "rightHind";
+      if (local <= EQUINE_STANCE_LOAD)
         return {
-          trunk: trunks[s]!.loading!(local / LOAD),
+          trunk: trunks[s]!.loading!(local / EQUINE_STANCE_LOAD),
           limbs: placedEquineStanceSupport(before.anchors),
         };
-      const swing: number = (local - LOAD) / (1 - LOAD);
+      const swing: number = (local - EQUINE_STANCE_LOAD) / (1 - EQUINE_STANCE_LOAD);
       return {
         trunk: trunks[s]!.moving(swing),
         limbs: {
@@ -267,77 +276,5 @@ export function planEquineHobbleRows<Id extends string, D extends string>(
       };
     },
   };
-  return admit(planEquineHobbleRows, cue.strap, apart);
+  return admitEquineHobbleRows(plan, cue.strap, apart);
 }
-
-/**
- * Refuse a plan whose fores stand wider at the cuffs than the strap at the
- * start or any key.
- */
-function admit(
-  planEquineHobbleRows: IEquineStanceRowsPlan,
-  strap: number,
-  apart: (goal: IEquineBodyPoseGoal) => number,
-): IEquineStanceRowsPlan {
-  for (const share of [0, ...planEquineHobbleRows.keys]) {
-    const wide: number = apart(planEquineHobbleRows.goal(share));
-    if (wide > strap)
-      throw new AutoMovieArchetypeRefusal({
-        kind: "parameter",
-        archetype: "horse",
-        axis: "strap",
-        value: strap,
-        feasible: {
-          kind: "range",
-          minimum: wide,
-          maximum: Infinity,
-          unit: "m",
-        },
-        reason: `the fores stand ${wide} m apart at the cuffs at share ${share} of the hops, wider than the ${strap} m strap`,
-        fix: "Hobble with a strap at least as long as the forelegs stand apart at the cuffs.",
-      });
-  }
-  return planEquineHobbleRows;
-}
-
-interface ITrunk {
-  moving: ReturnType<typeof prepareBlendEquineStanceSupport>;
-  loading: ReturnType<typeof prepareBlendEquineStanceSupport> | undefined;
-}
-
-interface IForeHop {
-  pivot: IAutoMovieVector3;
-  reach: number;
-  left: (share: number) => IAutoMovieVector3;
-  right: (share: number) => IAutoMovieVector3;
-}
-
-/**
- * The trunk's nose-up pitch about the hind hooves at the top of a hop, degrees:
- * authored, enough to unload the forehand.
- */
-const PITCH: number = 6;
-
-/**
- * A hopping or stepping hoof's peak lift, metres: authored, the stance's step.
- */
-const LIFT: number = 0.08;
-
-/**
- * The share of a hind's step spent moving the weight before it lifts: authored,
- * the stance's step.
- */
-const LOAD: number = 0.35;
-
-/**
- * The pieces of one hop: the fores together, then each hind.
- */
-const PIECES: number = 3;
-
-/**
- * The hinds in the order they step up.
- */
-const HINDS: readonly AutoMovieArchetypeQuadrupedBody.Limb[] = [
-  "leftHind",
-  "rightHind",
-];

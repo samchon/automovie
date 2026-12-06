@@ -1,8 +1,8 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type { IAutoMovieAffordance, IAutoMovieVector3 } from "@automovie/interface";
 
-import { archetypeExtent } from "../../../../../test/src/support/archetypes/archetypeExtent";
-import { assert, test } from "../../../../../test/src/support/unit";
+import { archetypeExtent } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeExtent";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import type { AutoMovieArchetypeLongTool } from "../../props/AutoMovieArchetypeLongTool";
 import { FIELD_IMPLEMENTS_WORM } from "./FIELD_IMPLEMENTS_WORM";
 import { buildWormFieldImplement } from "./buildWormFieldImplement";
@@ -40,7 +40,7 @@ test("draws the coil, its socket and the staff up the read length", (): void => 
     ["coil", 0, COIL, W.circle],
     ["socket", COIL, W.iron, W.socketDiameter],
     ["staff", W.iron, W.length, W.staff],
-  ] as const) {
+  ] satisfies [string, number, number, number][]) {
     const y = archetypeExtent(model, "y", [id]);
     close(y.low, low, `${id} low`);
     close(y.high, high, `${id} high`);

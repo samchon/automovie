@@ -10,9 +10,9 @@ import type {
  * a chart, else the twist coordinate `2 atan(q.axis / w)`; none for a
  * swing-twist gate, which has no coordinate per axis, so a gated joint's axes
  * stay free and the joints' pass restores its gate.
- * Parameter joint: The joint's profile.
- * Parameter declared: The free axis.
- * Returns: Its coordinate, radians, in the child's anchor frame relative to
+ * @param joint The joint's profile.
+ * @param declared The free axis.
+ * @returns Its coordinate, radians, in the child's anchor frame relative to
  * the parent's, unit; none for a gated joint.
  */
 export function prepareReadXpbdJointCoordinate(

@@ -1,6 +1,7 @@
 import {
   AutoMovieEngineBoneIndex,
   AutoMovieEngineQuaternion,
+  AutoMovieEngineRigidTransform,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
@@ -26,13 +27,12 @@ import type {
 import type {
   HumanSoftBoundaryBoneReader,
 } from "./HumanSoftBoundaryBoneReader";
-import { placeHumanSoftBoundaryAnchor as place } from "./placeHumanSoftBoundaryAnchor";
 import type { prepareHumanPerformanceCuffHandoff } from "../human-performance-reading/prepareHumanPerformanceCuffHandoff";
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 
 /**
- * Sample each fixed boundary once. Each integration span supplies its
- * remaining authored anchors and its current grip windows.
+ * Prepare each authored anchor's reader once. Each declaration epoch binds its
+ * remaining authored anchors, and each step reads them with its grip windows.
  */
 export function prepareHumanPerformanceSoftBoundary(
   state: IHumanPerformanceState,
@@ -65,75 +65,71 @@ export function prepareHumanPerformanceSoftBoundary(
     !("lattice" in domain) || domain.skin === undefined || domain.skin === null
       ? undefined
       : bones(domain.skin.actor);
-  const fixed: IAutoMovieSoftBodyBoundarySample[] = [];
-  const authored: Map<IAutoMovieSoftAnchor, Anchored> = new Map();
-  const translations: IAutoMovieVector3[] = [];
-  const base = (k: number): IAutoMovieSoftBodyBoundarySample =>
-    (fixed[k] ??= {
-      step: k,
-      anchors: [],
-      capsules: capsules.map(
-        ({
+  // A step's fixed boundary and each anchor's point are pure reads by time,
+  // so a re-solved step reads them again rather than recalling them.
+  const base = (k: number): IAutoMovieSoftBodyBoundarySample => ({
+    step: k,
+    anchors: [],
+    capsules: capsules.map(
+      ({
+        id,
+        radius,
+        read,
+        from,
+        to,
+      }: ICapsule): IAutoMovieSoftBodyResolvedCapsule => {
+        const placedBones: IAutoMovieResolvedBones = read(k);
+        return {
           id,
+          from: { ...placedBones[from]!.worldPosition },
+          to: { ...placedBones[to]!.worldPosition },
           radius,
-          read,
-          from,
-          to,
-        }: ICapsule): IAutoMovieSoftBodyResolvedCapsule => {
-          const placedBones: IAutoMovieResolvedBones = read(k);
-          return {
-            id,
-            from: { ...placedBones[from]!.worldPosition },
-            to: { ...placedBones[to]!.worldPosition },
-            radius,
-          };
-        },
-      ),
-      ...(skin === undefined
-        ? {}
-        : {
-            bones: skin(k).filter(
-              (bone: IAutoMovieResolvedBone | undefined) => bone !== undefined,
-            ),
-          }),
-    });
-  return (declared) => {
-    const anchors: Anchored[] = [];
-    for (const anchor of declared) {
-      const { particle, binding } = anchor;
-      if (binding === undefined) continue;
-      let read: Anchored | undefined = authored.get(anchor);
-      if (read === undefined) {
-        const prior: Anchored = prepareAnchor(
-          state,
-          domain,
-          bones,
-          particle,
-          binding,
-        );
-        const target: IAutoMovieVector3 | undefined = handoff?.targets.get(
-          particle,
-        );
-        const samples: IPlaced[] = [];
-        if (target === undefined || handoff === undefined)
-          read = (k, t, spanEnds) => (samples[k] ??= prior(k, t, spanEnds));
-        else {
-          const placed: IPlaced = { particle, position: target };
-          read = (k, t, spanEnds) => {
-            if (k < handoff.step) return (samples[k] ??= prior(k, t, spanEnds));
-            if (handoff.velocity === undefined || k === handoff.step) return placed;
-            const translation: IAutoMovieVector3 = (translations[k] ??=
-              AutoMovieEngineVector3.scale(handoff.velocity, (k - handoff.step) * dt));
-            return (samples[k] ??= {
+        };
+      },
+    ),
+    ...(skin === undefined
+      ? {}
+      : {
+          bones: skin(k).filter(
+            (bone: IAutoMovieResolvedBone | undefined) => bone !== undefined,
+          ),
+        }),
+  });
+  // Every declared list keeps a subset of the domain's authored anchors, so
+  // each bound anchor's reader is prepared once, here.
+  const authored: ReadonlyMap<IAutoMovieSoftAnchor, Anchored> = new Map(
+    domain.anchors.flatMap((anchor: IAutoMovieSoftAnchor): [IAutoMovieSoftAnchor, Anchored][] =>
+      anchor.binding === undefined
+        ? []
+        : [[anchor, prepareHandedAnchor(anchor.particle, prepareAnchor(
+            state,
+            domain,
+            bones,
+            anchor.particle,
+            anchor.binding,
+          ))]],
+    ),
+  );
+  function prepareHandedAnchor(particle: number, prior: Anchored): Anchored {
+    const target: IAutoMovieVector3 | undefined = handoff?.targets.get(particle);
+    if (target === undefined || handoff === undefined) return prior;
+    const placed: IPlaced = { particle, position: target };
+    return (k, t, spanEnds) =>
+      k < handoff.step
+        ? prior(k, t, spanEnds)
+        : handoff.velocity === undefined || k === handoff.step
+          ? placed
+          : {
               particle,
-              position: AutoMovieEngineVector3.add(target, translation),
-            });
-          };
-        }
-        authored.set(anchor, read);
-      }
-      anchors.push(read);
-    }
+              position: AutoMovieEngineVector3.add(
+                target,
+                AutoMovieEngineVector3.scale(handoff.velocity, (k - handoff.step) * dt),
+              ),
+            };
+  }
+  return (declared) => {
+    const anchors: Anchored[] = declared.flatMap((anchor: IAutoMovieSoftAnchor): Anchored[] =>
+      anchor.binding === undefined ? [] : [authored.get(anchor)!]);
     return (k, active): IAutoMovieSoftBodyBoundarySample => {
       if (anchors.length === 0 && active.length === 0) return base(k);
       const t: number = k * dt;
@@ -177,7 +173,7 @@ function prepareAnchor(
       particle,
       position:
         (first ? spanEnds?.from : last ? spanEnds?.to : undefined) ??
-        place(displayed(t), binding.offset),
+        AutoMovieEngineRigidTransform.preparePoint(displayed(t))(binding.offset),
     });
   }
   const read: (k: number) => IAutoMovieResolvedBones = bones(binding.actor);

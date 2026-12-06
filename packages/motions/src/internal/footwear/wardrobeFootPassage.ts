@@ -1,14 +1,5 @@
-import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineMath,
-  AutoMovieEngineMotionSampling,
-  AutoMovieEnginePhysics,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
-import type { AutoMovieHumanSide, AutoMovieHumanoidBone, IAutoMovieAffordance, IAutoMovieHumanLimbGoal, IAutoMovieHumanoidSurfaces, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanContactWindow, IAutoMovieMotionHumanEntryState, IAutoMovieMotionHumanHand, IAutoMovieMotionHumanPosture, IAutoMoviePhysicalSegment, IAutoMoviePhysicalShape, IAutoMovieQuaternion, IAutoMovieResolvedBone, IAutoMovieResolvedBones, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
+import { AutoMovieEngineBoneIndex, AutoMovieEngineFilmTolerance, AutoMovieEngineMath, AutoMovieEngineMotionSampling, AutoMovieEngineQuaternion, AutoMovieEngineRigidTransform, AutoMovieEngineVector3 } from "@automovie/engine";
+import type { AutoMovieHumanSide, AutoMovieHumanoidBone, IAutoMovieHumanLimbGoal, IAutoMovieHumanoidSurfaces, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanContactWindow, IAutoMovieMotionHumanEntryState, IAutoMovieMotionHumanHand, IAutoMovieMotionHumanPosture, IAutoMovieQuaternion, IAutoMovieResolvedBone, IAutoMovieResolvedBones, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
 
 import { BEND_LOWER_REACH } from "../arm-placement/BEND_LOWER_REACH";
 import { HUMAN_TRUNK_POSE_RHYTHM } from "../compose/HUMAN_TRUNK_POSE_RHYTHM";
@@ -21,17 +12,31 @@ import { preparePickUpPostureShoulder } from "../prop-handling/preparePickUpPost
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanFootSockets } from "../foot-support/prepareHumanFootSockets";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
-import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { prepareWardrobeFootOutboard } from "./prepareWardrobeFootOutboard";
 import type { IWardrobePropParams } from "../apparel/hands/IWardrobePropParams";
 import { wardrobeAffordanceFrame } from "../apparel/hands/wardrobeAffordanceFrame";
 import { prepareWardrobeBone } from "../apparel/hands/prepareWardrobeBone";
 import type { IWardrobeFootPassage } from "./IWardrobeFootPassage";
+import type { IWardrobeFootPassageSetup } from "./IWardrobeFootPassageSetup";
 import type { IWardrobeFootPresentation } from "./IWardrobeFootPresentation";
 import type { IWardrobeFootprint } from "./IWardrobeFootprint";
-import { WARDROBE_FOOT_BISECTIONS } from "./WARDROBE_FOOT_BISECTIONS";
+import { WARDROBE_FOOT_AIR } from "./WARDROBE_FOOT_AIR";
 import { WARDROBE_FOOT_PHASES } from "./WARDROBE_FOOT_PHASES";
 import { wardrobeFootSideBend } from "./wardrobeFootSideBend";
+import { footSocketBones } from "./wardrobe-foot-passage/footSocketBones";
+import type { IFooting } from "./wardrobe-foot-passage/IFooting";
+import type { IFootPose } from "./wardrobe-foot-passage/IFootPose";
+import type { IShell } from "./wardrobe-foot-passage/IShell";
+import type { IWristDistances } from "./wardrobe-foot-passage/IWristDistances";
+import { nearestWrist } from "./wardrobe-foot-passage/nearestWrist";
+import { prepareBetween } from "./wardrobe-foot-passage/prepareBetween";
+import { prepareBounds } from "./wardrobe-foot-passage/prepareBounds";
+import { prepareFootwearHeelFrame } from "./wardrobe-foot-passage/prepareFootwearHeelFrame";
+import { prepareFootwearLean } from "./wardrobe-foot-passage/prepareFootwearLean";
+import { preparePlaced } from "./wardrobe-foot-passage/preparePlaced";
+import { prepareReadFootBones } from "./wardrobe-foot-passage/prepareReadFootBones";
+import { UP } from "../reference-frames/UP";
+import { without } from "./wardrobe-foot-passage/without";
 
 /**
  * Keep the seat and other foot fixed while the working foot passes into or out
@@ -68,12 +73,12 @@ import { wardrobeFootSideBend } from "./wardrobeFootSideBend";
  * Parameter shell: The admitted shell sites, holding fingers' height above the
  * sole and working wrist at the footwear's world frame.
  * Parameter start: The seated posture with any retained grip already placed.
- * Returns: The passage of each presentation
- * (`wardrobeFootPresentations`), the setup the presentations share
- * read once: the plan, its events `footRaised`, `footLowering` and
- * `footDown`, the footwear on the floor where the foot wears it and beside
- * it; a presentation whose grip no lean within the spine's range brings
- * within its reach refuses.
+ * Returns: The setup the presentations share, read once with the entered
+ * foot's frame, and the passage of each presentation
+ * (`wardrobeFootPresentations`): the plan, its events `footRaised`,
+ * `footLowering` and `footDown`, the footwear on the floor where the foot
+ * wears it and beside it; a presentation whose grip no lean within the
+ * spine's range brings within its reach refuses.
  */
 export function wardrobeFootPassage(
   context: IAutoMovieMotionHumanActionContext<IWardrobePropParams>,
@@ -82,10 +87,7 @@ export function wardrobeFootPassage(
   remove: boolean,
   { opening, wear, pull, fingerHeight, wrist, clearWrist }: IShell,
   start: IAutoMovieMotionHumanPosture = context.entry.posture,
-): (
-  presentation: IWardrobeFootPresentation,
-  yaw?: number,
-) => IWardrobeFootPassage {
+): IWardrobeFootPassageSetup {
   const { entry, body }: typeof context = context;
   const part: AutoMovieHumanoidBone =
     side === "left" ? "leftFoot" : "rightFoot";
@@ -417,10 +419,10 @@ export function wardrobeFootPassage(
     // The toe pivot can raise the heel only as far as its radius permits.
     // Any additional room the hand needs comes from lifting the toe as well.
     const lift: number = Math.max(
-      heel.y + rim + AIR - toe.y,
-      pulled + AIR - (radius - lever.y),
+      heel.y + rim + WARDROBE_FOOT_AIR - toe.y,
+      pulled + WARDROBE_FOOT_AIR - (radius - lever.y),
     );
-    const rise: number = Math.max(0, pulled + AIR - lift);
+    const rise: number = Math.max(0, pulled + WARDROBE_FOOT_AIR - lift);
     const pitch: number =
       rise === 0
         ? 0
@@ -457,7 +459,7 @@ export function wardrobeFootPassage(
       position: AutoMovieEngineVector3.addScaled(
         placed.position,
         across,
-        outward * (opening.width! + AIR),
+        outward * (opening.width! + WARDROBE_FOOT_AIR),
       ),
       rotation: placed.rotation,
     };
@@ -557,10 +559,12 @@ export function wardrobeFootPassage(
   // The preferred and range leans use the same six footings. Prepare each
   // on first use so a later presentation does no work before it is tried.
   const footings: Map<number, Map<number, IFooting>> = new Map();
-  return (
+  return { entryFoot, at: passageAt };
+
+  function passageAt(
     presentation: IWardrobeFootPresentation,
     yaw: number = 0,
-  ): IWardrobeFootPassage => {
+  ): IWardrobeFootPassage {
     let hips: Map<number, IFooting> | undefined = footings.get(
       presentation.knee,
     );
@@ -757,7 +761,6 @@ export function wardrobeFootPassage(
       worn: wornPosture,
       ...(hoveredPosture === undefined ? {} : { hovered: () => hoveredPosture }),
       transition: midway,
-      entryFoot,
       reachReserve,
       raised: exchangeHeight > 0,
       placed,
@@ -771,464 +774,5 @@ export function wardrobeFootPassage(
           w: 1,
         }),
     };
-  };
-}
-
-/**
- * The frame the footwear's heel seat lies on where it fits a foot: at the
- * heel, its forward axis along the foot's own long axis and its across axis
- * square to it, centred across the foot. The heel and ball sockets give the
- * foot's plane and its heel, but the line through them runs off the foot's
- * own axis, and footwear laid along it lies turned on the foot, its breadth
- * across that line the foot's turned extent (m1's 141 mm against its 107.5
- * mm own-axis breadth). The foot's own axis is the one square to its
- * narrowest horizontal strip, as the body's measure takes the foot's
- * breadth (`IAutoMovieBodyMeasure.footBreadth`): the narrowest strip of a
- * convex set lies flush with an edge of its plan hull, so each hull edge's
- * normal is a candidate, read from the colliders' exact turned bounds. All
- * of it rides the foot bone, so footwear worn on the foot bone keeps it
- * whatever the toes do.
- * Parameter body: The body.
- * Parameter side: The foot.
- * Parameter place: The shared prepared foot and toe collider placement.
- * Parameter requested: The foot, toes and bones carrying their sockets.
- * Returns: The frame.
- */
-function prepareFootwearHeelFrame(
-  body: IAutoMovieMotionHumanActionContext["body"],
-  side: AutoMovieHumanSide,
-  place: ReturnType<typeof preparePlaced>,
-  requested: readonly AutoMovieHumanoidBone[],
-): (posture: IAutoMovieMotionHumanPosture) => IAutoMovieRigidTransform {
-  const foot: number =
-    side === "left"
-      ? AutoMovieEngineBoneIndex.leftFoot
-      : AutoMovieEngineBoneIndex.rightFoot;
-  const read: ReturnType<typeof prepareReadFootBones> =
-    prepareReadFootBones(body, requested);
-  const sockets: ReturnType<typeof prepareHumanFootSockets> =
-    prepareHumanFootSockets(body, side);
-  const spin: (degrees: number) => IAutoMovieQuaternion =
-    AutoMovieEngineQuaternion.prepareAxisAngle(UP);
-  const hullOf: (points: readonly IAutoMovieVector3[]) => IAutoMovieVector3[] =
-    AutoMovieEngineMath.prepareConvexHull2D();
-  const cores: Map<IAutoMoviePhysicalShape, readonly IAutoMovieVector3[]> =
-    new Map();
-  // Each collider's core in its segment frame stays fixed as the foot moves.
-  function core(shape: IAutoMoviePhysicalShape): readonly IAutoMovieVector3[] {
-    const known: readonly IAutoMovieVector3[] | undefined = cores.get(shape);
-    if (known !== undefined) return known;
-    const points: readonly IAutoMovieVector3[] =
-      AutoMovieEnginePhysics.physicalShapeCore(shape).map(
-        (local: IAutoMovieVector3): IAutoMovieVector3 =>
-          AutoMovieEngineVector3.add(
-            shape.transform.position,
-            AutoMovieEngineQuaternion.rotateVector(
-              shape.transform.rotation,
-              local,
-            ),
-          ),
-      );
-    cores.set(shape, points);
-    return points;
   }
-  return (posture: IAutoMovieMotionHumanPosture): IAutoMovieRigidTransform => {
-    const bones: IAutoMovieResolvedBones = read(posture);
-    const [rear, ball]: ReturnType<typeof sockets> = sockets(bones);
-    const ankle: IAutoMovieVector3 = bones[foot]!.worldPosition;
-    const forward: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-      AutoMovieEngineVector3.subtract(ball!.point, rear!.point),
-    );
-    const across: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-      AutoMovieEngineVector3.cross(
-        AutoMovieEngineVector3.subtract(ankle, rear!.point),
-        forward,
-      ),
-    );
-    const up: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
-      forward,
-      across,
-    );
-    const socketed: IAutoMovieRigidTransform = {
-      position: rear!.point,
-      rotation: AutoMovieEngineMath.quaternionFromBasis(across, up, forward),
-    };
-    const parts: readonly IPlacedSegment[] = place(bones, socketed);
-    const bound: ReturnType<typeof prepareBounds> = prepareBounds(parts);
-    const hull: IAutoMovieVector3[] = hullOf(
-      parts.flatMap((part: IPlacedSegment): IAutoMovieVector3[] =>
-        part.shapes.flatMap(
-          ({ shape }: IPreparedShape): IAutoMovieVector3[] =>
-            core(shape).map((local: IAutoMovieVector3): IAutoMovieVector3 =>
-              AutoMovieEngineVector3.add(
-                part.pose.position,
-                AutoMovieEngineQuaternion.rotateVector(
-                  part.pose.rotation,
-                  local,
-                ),
-              ),
-            ),
-        ),
-      ),
-    );
-    // The narrowest strip's turn about the foot's up axis, folded so the
-    // forward axis keeps pointing toward the toes.
-    let best: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
-    let least: IWardrobeFootprint = bound(best);
-    for (const [index, point] of hull.entries()) {
-      const next: IAutoMovieVector3 = hull[(index + 1) % hull.length]!;
-      const along: number = next.x - point.x;
-      const sideways: number = next.z - point.z;
-      if (along === 0 && sideways === 0) continue;
-      const degrees: number = (Math.atan2(-along, sideways) * 180) / Math.PI;
-      const folded: number = degrees - 180 * Math.round(degrees / 180);
-      const turn: IAutoMovieQuaternion = spin(folded);
-      const box: IWardrobeFootprint = bound(turn);
-      if (box.max.x - box.min.x < least.max.x - least.min.x) {
-        least = box;
-        best = turn;
-      }
-    }
-    // Points read in the turned frame are `best` applied to the socketed
-    // frame's; the fitted frame is that turn's inverse, moved across to the
-    // strip's middle.
-    const inverse: IAutoMovieQuaternion =
-      AutoMovieEngineQuaternion.inverse(best);
-    return AutoMovieEngineRigidTransform.prepareCompose(socketed)({
-      position: AutoMovieEngineQuaternion.rotateVector(inverse, {
-        x: (least.min.x + least.max.x) / 2,
-        y: 0,
-        z: 0,
-      }),
-      rotation: inverse,
-    });
-  };
 }
-
-/** Prepare the observed bones, with the ordinary fit's dependency handling. */
-function prepareReadFootBones(
-  body: IAutoMovieMotionHumanActionContext["body"],
-  requested: readonly AutoMovieHumanoidBone[],
-): (posture: IAutoMovieMotionHumanPosture) => IAutoMovieResolvedBones {
-  const resolve: ReturnType<typeof prepareResolveHumanPosture> =
-    prepareResolveHumanPosture(body, requested);
-  const bones: ReturnType<typeof preparePoseBones> =
-    preparePoseBones(body, requested);
-  return (posture: IAutoMovieMotionHumanPosture): IAutoMovieResolvedBones =>
-    bones(resolve(posture).pose);
-}
-
-/** Read profile socket bones, including a toe socket on a jointed toe. */
-function footSocketBones(
-  body: IAutoMovieMotionHumanActionContext["body"],
-  side: AutoMovieHumanSide,
-): readonly AutoMovieHumanoidBone[] {
-  const name: "Left" | "Right" = side === "left" ? "Left" : "Right";
-  const { sockets } = body.surfaces;
-  return [
-    sockets[`heel${name}`].bone,
-    sockets[`ball${name}`].bone,
-    sockets[`toe${name}`].bone,
-  ];
-}
-
-/**
- * A foot or toe segment placed in a frame.
- */
-interface IPlacedSegment {
-  /**
-   * The segment's collider shapes, each with its bounds prepared once.
-   */
-  shapes: readonly IPreparedShape[];
-
-  /**
-   * Its bone frame in the frame.
-   */
-  pose: IAutoMovieRigidTransform;
-}
-
-/**
- * A collider shape and the reader of its bounds at a pose.
- */
-interface IPreparedShape {
-  shape: IAutoMoviePhysicalShape;
-  bounds: ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeBounds>;
-}
-
-/**
- * The foot's and the toes' segments, each placed by its posed bone with its
- * rest turn on the bone kept, in a frame.
- */
-function preparePlaced(
-  body: IAutoMovieMotionHumanActionContext["body"],
-  side: AutoMovieHumanSide,
-): (
-  bones: IAutoMovieResolvedBones,
-  frame: IAutoMovieRigidTransform,
-) => IPlacedSegment[] {
-  const foot: string = side === "left" ? "leftFoot" : "rightFoot";
-  const toes: string = side === "left" ? "leftToes" : "rightToes";
-  const segments: readonly {
-    neutral: IAutoMovieQuaternion;
-    shapes: readonly IPreparedShape[];
-    index: number;
-  }[] = body.profile.segments
-    .filter(
-      (segment: IAutoMoviePhysicalSegment): boolean =>
-        segment.bone === foot || segment.bone === toes,
-    )
-    .map(
-      (
-        segment: IAutoMoviePhysicalSegment,
-      ): {
-        neutral: IAutoMovieQuaternion;
-        shapes: readonly IPreparedShape[];
-        index: number;
-      } => ({
-        neutral: segment.neutral.rotation,
-        shapes: segment.shapes.map(
-          (shape: IAutoMoviePhysicalShape): IPreparedShape => ({
-            shape,
-            bounds: AutoMovieEnginePhysics.preparePhysicalShapeBounds(shape),
-          }),
-        ),
-        index: AutoMovieEngineBoneIndex[segment.bone as AutoMovieHumanoidBone],
-      }),
-    );
-  return (
-    bones: IAutoMovieResolvedBones,
-    frame: IAutoMovieRigidTransform,
-  ): IPlacedSegment[] => {
-    const relative: ReturnType<typeof AutoMovieEngineRigidTransform.prepareRelative> =
-      AutoMovieEngineRigidTransform.prepareRelative(frame);
-    return segments.map(({ neutral, shapes, index }): IPlacedSegment => {
-      const bone: IAutoMovieResolvedBone = bones[index]!;
-      return {
-        shapes,
-        pose: relative({
-          position: bone.worldPosition,
-          rotation: AutoMovieEngineQuaternion.multiply(
-            bone.worldRotation,
-            neutral,
-          ),
-        }),
-      };
-    });
-  };
-}
-
-/**
- * Prepare the placed segments' colliders' exact bounds with the frame turned.
- */
-function prepareBounds(
-  parts: readonly IPlacedSegment[],
-): (turn: IAutoMovieQuaternion) => IWardrobeFootprint {
-  return (turn: IAutoMovieQuaternion): IWardrobeFootprint => {
-    const min: IAutoMovieVector3 = { x: Infinity, y: Infinity, z: Infinity };
-    const max: IAutoMovieVector3 = {
-      x: -Infinity,
-      y: -Infinity,
-      z: -Infinity,
-    };
-    for (const { pose, shapes } of parts) {
-      if (shapes.length === 0) continue;
-      const turned: IAutoMovieRigidTransform = {
-        position: AutoMovieEngineQuaternion.rotateVector(turn, pose.position),
-        rotation: AutoMovieEngineQuaternion.multiply(turn, pose.rotation),
-      };
-      for (const { bounds } of shapes) {
-        const box: ReturnType<IPreparedShape["bounds"]> = bounds(turned);
-        min.x = Math.min(min.x, box.min.x);
-        min.y = Math.min(min.y, box.min.y);
-        min.z = Math.min(min.z, box.min.z);
-        max.x = Math.max(max.x, box.max.x);
-        max.y = Math.max(max.y, box.max.y);
-        max.z = Math.max(max.z, box.max.z);
-      }
-    }
-    return { min, max };
-  };
-}
-
-/**
- * The foot's up axis, which its plan turns about.
- */
-const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
-
-/** Fixed shell semantics shared by every foot presentation. */
-interface IShell {
-  opening: IAutoMovieAffordance;
-  wear: IAutoMovieAffordance;
-  pull: IAutoMovieAffordance;
-  fingerHeight: (
-    shoe: IAutoMovieRigidTransform,
-    wrist: IAutoMovieMotionHumanHand.IWrist,
-    rolled: boolean,
-  ) => number;
-  wrist: (shoe: IAutoMovieRigidTransform) => IAutoMovieMotionHumanHand.IWrist;
-  clearWrist?: (
-    shoe: IAutoMovieRigidTransform,
-    support: IAutoMovieMotionHumanPosture,
-    wrist: IAutoMovieMotionHumanHand.IWrist,
-  ) => IAutoMovieMotionHumanHand.IWrist;
-}
-
-/**
- * One knee flexion and hip side angle's footing, shared by the leans tried on
- * it.
- */
-interface IFooting {
-  rolledWrist?: IAutoMovieMotionHumanHand.IWrist;
-
-  /**
-   * The foot flat where it wears the footwear.
-   */
-  worn: IFootPose;
-
-  /**
-   * The foot raised by a share of the hover's lift and turned heel up by a
-   * share of its turn.
-   */
-  hover: (lifted: number, heelUp: number) => IFootPose;
-
-  /** The raised foot at full clearance. */
-  hovered: IFootPose;
-
-  /**
-   * The knee's bend hint, world metres.
-   */
-  bend: IAutoMovieVector3;
-
-  /**
-   * The footwear's frame on the floor where the foot wears it.
-   */
-  placed: IAutoMovieRigidTransform;
-
-  /**
-   * The footwear's frame before it slides under the foot.
-   */
-  beside: IAutoMovieRigidTransform;
-
-  /**
-   * The hip flexion available with both lower-limb targets.
-   */
-  pelvisRoom: number;
-
-  /** The trunk's side bend that puts the working arm outside the bent leg. */
-  sideBend: number;
-
-  /** Supported leans for both wrist sites or, when needed, each site. */
-  common: IFootwearLean;
-  separate: { seated: IFootwearLean; beside: IFootwearLean } | undefined;
-}
-
-interface IWristDistances {
-  seated: number;
-  beside: number;
-}
-
-interface IFootwearLean {
-  nearest: AutoMovieEngineMath.IBracketedMinimumResult;
-  fit: (reach: number, shallow: boolean) => number;
-}
-
-/** Read the least shared or separate supported reach of a footing. */
-function nearestWrist({ common, separate }: IFooting): number {
-  return Math.min(
-    common.nearest.value,
-    separate === undefined
-      ? Infinity
-      : Math.max(separate.seated.nearest.value, separate.beside.nearest.value),
-  );
-}
-
-/** Prepare one supported reach extremum shared by both reach tiers. */
-function prepareFootwearLean(
-  distance: (pitch: number) => number,
-  limit: number,
-  preferred: number,
-): IFootwearLean {
-  const atLimit: number = distance(limit);
-  const terminal: AutoMovieEngineMath.IBracketedMinimumResult = {
-    at: limit,
-    value: atLimit,
-  };
-  // Deep flexion can carry the shoulder past the wrist. The two reach tiers
-  // share that extremum but still take full lean where their own bound fits.
-  const interior: AutoMovieEngineMath.IBracketedMinimumResult =
-    atLimit > preferred && limit > 0
-      ? AutoMovieEngineMath.bracketedMinimum(distance, 0, limit, 0.001)
-      : terminal;
-  const nearest: AutoMovieEngineMath.IBracketedMinimumResult =
-    interior.value < atLimit ? interior : terminal;
-  return {
-    nearest,
-    fit: (reach, shallow): number => {
-      let pitch: number = atLimit > reach ? nearest.at : limit;
-      if (!shallow) return pitch;
-      if (distance(0) <= reach) return 0;
-      let low: number = 0;
-      for (let k: number = 0; k < WARDROBE_FOOT_BISECTIONS; ++k) {
-        const middle: number = (low + pitch) / 2;
-        if (distance(middle) <= reach) pitch = middle;
-        else low = middle;
-      }
-      return pitch;
-    },
-  };
-}
-
-/**
- * The working foot's bone where a goal puts it: its ankle and its turn.
- */
-interface IFootPose {
-  /**
-   * The ankle, world metres.
-   */
-  point: IAutoMovieVector3;
-
-  /**
-   * The foot's world rotation from its rest.
-   */
-  rotation: IAutoMovieQuaternion;
-}
-
-/**
- * Bind two stationary foot poses for a minimum-jerk transfer.
- */
-function prepareBetween(
-  from: IFootPose,
-  to: IFootPose,
-): (ratio: number) => IFootPose {
-  const point = AutoMovieEngineVector3.prepareLerp(from.point, to.point);
-  const rotation = AutoMovieEngineQuaternion.prepareSlerp(
-    from.rotation,
-    to.rotation,
-  );
-  const { share }: ReturnType<
-    typeof AutoMovieEngineMotionSampling.prepareMinimumJerk
-  > = AutoMovieEngineMotionSampling.prepareMinimumJerk();
-  return (ratio: number): IFootPose => {
-    const s: number = share(ratio);
-    return { point: point(s), rotation: rotation(s) };
-  };
-}
-
-/**
- * A posture's limb goals without the leg of a side's.
- */
-function without(
-  limbs: IAutoMovieMotionHumanPosture["limbs"],
-  side: AutoMovieHumanSide,
-): IAutoMovieMotionHumanPosture["limbs"] {
-  const kept: IAutoMovieMotionHumanPosture["limbs"] = { ...limbs };
-  if (side === "left") delete kept.leftLeg;
-  else delete kept.rightLeg;
-  return kept;
-}
-
-/**
- * Clearance between the foot and the footwear's rim, and between the heel and
- * the rear pull, metres.
- */
-const AIR: number = 0.025;

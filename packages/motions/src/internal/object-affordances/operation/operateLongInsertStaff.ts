@@ -2,11 +2,11 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionHumanOperateInsert,
-  IAutoMovieMotionHumanProp,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import type { IRun as IOperateLongInsertStaffRun } from "./operate-long-insert-staff/IRun";
+import type { IOperateLongInsertStaffContext } from "./operate-long-insert-staff/IOperateLongInsertStaffContext";
 
 /**
  * A long insertion's staff: its grippable run, metres behind its working point,
@@ -57,12 +57,4 @@ export function operateLongInsertStaff(
     hi: middle + bar.length! / 2,
     width: bar.aperture ?? 0,
   };
-}
-
-interface IOperateLongInsertStaffContextPropResult {
-  prop: Pick<IAutoMovieMotionHumanProp, "affordances">;
-}
-
-interface IOperateLongInsertStaffContext {
-  prop: (subject: string) => IOperateLongInsertStaffContextPropResult;
 }

@@ -1,7 +1,7 @@
 import type { IAutoMovieMark } from "@automovie/interface";
 import * as THREE from "three";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { focusRenderInspection } from "./focusRenderInspection";
 
 describe("focusRenderInspection", (): void => {
@@ -24,7 +24,8 @@ describe("focusRenderInspection", (): void => {
     { path: "a", object: cube(0) },
     { path: "b", object: cube(5) },
   ];
-  const marks = [mark("flag", true, [0, 0, 0, 2, 4, 6]), mark("note", false, [-9, -9, -9])];
+  const note = mark("note", false, [-9, -9, -9]);
+  const marks = [mark("flag", true, [0, 0, 0, 2, 4, 6]), note];
 
   test("frames the drawn objects and marks a pattern matches", (): void => {
     assert.deepEqual(focusRenderInspection({ focus: { type: "pattern", pattern: "b" }, objects, marks: [] }), {
@@ -50,7 +51,7 @@ describe("focusRenderInspection", (): void => {
       { message: 'Inspection focus "zzz" matches nothing drawn' },
     );
     assert.throws(
-      (): unknown => focusRenderInspection({ focus: { type: "flagged" }, objects, marks: [marks[1]!] }),
+      (): unknown => focusRenderInspection({ focus: { type: "flagged" }, objects, marks: [note] }),
       { message: "Inspection focus @flagged has nothing to frame: no mark is flagged" },
     );
   });

@@ -10,7 +10,7 @@ import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRe
 import { HUMAN_FOOT_BEARING } from "../../foot-support/HUMAN_FOOT_BEARING";
 import { humanPostureHeading } from "../../body-kinematics/humanPostureHeading";
 import { prepareHipJoints } from "../equestrian/prepareHipJoints";
-import { type IAnkleRidePedalFootTurn } from "../../bicycle-transfers/ankleRidePedalFoot";
+import type { IAnkleRidePedalFootTurn } from "../../bicycle-transfers/IAnkleRidePedalFootTurn";
 import type { IPlaceRideFeetReach } from "./IPlaceRideFeetReach";
 import type { IPlaceRideFeetRidePedal } from "./IPlaceRideFeetRidePedal";
 

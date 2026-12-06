@@ -2,9 +2,10 @@ import type { IArchetypeMassArithmeticNormalizationResult } from "./IArchetypeMa
 
 /**
  * Normalize nonnegative weights before their total can overflow.
- * Parameter weights: Finite nonnegative relative weights, at least one positive.
- * Returns: Maximum weight scale and the dimensionless sum of weights/scale.
- * For invalid or all-zero weights.
+ *
+ * @param weights Finite nonnegative relative weights, at least one positive.
+ * @returns Maximum weight scale and the dimensionless sum of weights/scale.
+ * @throws {Error} For invalid or all-zero weights.
  */
 export function normalizationArchetypeMassArithmetic(
   weights: readonly number[],

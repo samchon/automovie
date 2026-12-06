@@ -1,5 +1,5 @@
-import { archetypeExtent } from "../../../../../test/src/support/archetypes/archetypeExtent";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { archetypeExtent } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeExtent";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { drawKeyboardHardware } from "./drawKeyboardHardware";
 
 /** ISO and ANSI key pitch, 19.05 mm, and the 10 mm field margin. */
@@ -15,12 +15,12 @@ describe("drawKeyboardHardware", (): void => {
       ["x", 0.4187],
       ["y", 0.0109],
       ["z", 0.1149],
-    ] as const)
+    ] satisfies ["x" | "y" | "z", number][])
       assert.ok(Math.abs(archetypeExtent(keyboard, axis).size - size) <= 1e-12, axis);
   });
 
   test("lays five key rows back from the front margin, the home row centred in the third", (): void => {
-    for (const model of ["numericKeypad", "touchId"] as const) {
+    for (const model of ["numericKeypad", "touchId"] satisfies ("numericKeypad" | "touchId")[]) {
       const { builder, d } = drawKeyboardHardware<never>("keyboard", { model }, 2);
       const keyboard = builder.build(d.mass);
       const x = archetypeExtent(keyboard, "x");

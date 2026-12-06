@@ -1,5 +1,6 @@
 import type { AutoMovieHumanoidBone, IAutoMovieJointAxes, IAutoMoviePose, IAutoMovieSkeletonTopology, IAutoMovieResolvedBone, IAutoMovieChainBone, IAutoMovieQuaternion } from "@automovie/interface";
-import { AutoMovieEngineKinematics } from "../../kinematics/AutoMovieEngineKinematics";
+import { indexSkeletonTopology } from "../kinematics/forward-kinematics/indexSkeletonTopology";
+import { prepareResolvePose } from "../pose-resolution/prepareResolvePose";
 import { prepareResolveChainEffectorBaseRotation } from "../motion-chain/resolve-chain-effector-base-rotation/prepareResolveChainEffectorBaseRotation";
 
 import type { AutoMovieEngineMotionChainTwist } from "../../motion/AutoMovieEngineMotionChainTwist";
@@ -17,7 +18,7 @@ export function preparePlaced(
 ): (pose: IAutoMoviePose) => IPlaced {
   const { chain, skeleton }: AutoMovieEngineMotionChainTwist.ISource = props;
   const topology: IAutoMovieSkeletonTopology =
-    props.topology ?? AutoMovieEngineKinematics.indexSkeletonTopology(skeleton);
+    props.topology ?? indexSkeletonTopology(skeleton);
   const demand: AutoMovieHumanoidBone[] = topology.reachableBones.filter(
     (bone: AutoMovieHumanoidBone): boolean =>
       bone === chain.lower || bone === chain.effector,
@@ -25,7 +26,7 @@ export function preparePlaced(
   const lowerIndex: number = demand.indexOf(chain.lower);
   const effectorIndex: number = demand.indexOf(chain.effector);
   const resolve: (pose: IAutoMoviePose) => readonly IAutoMovieResolvedBone[] =
-    AutoMovieEngineKinematics.prepareResolvePose(
+    prepareResolvePose(
       skeleton,
       axes,
       props.restFrames,

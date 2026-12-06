@@ -1,10 +1,12 @@
 import type {
   IAutoMoviePhysicalTargetInterval,
-  IAutoMovieRigidTransform,
   IAutoMovieSamplePhysicalTarget,
 } from "@automovie/interface";
 
-import { preparePhysicalTargetSampler } from "../internal/physical-contact-targets/preparePhysicalTargetSampler";
+import { planPhysicalTargetInterval } from "../internal/physical-target-interval/planPhysicalTargetInterval";
+import { preparePhysicalTargetInterval } from "../internal/physical-target-interval/preparePhysicalTargetInterval";
+import { preparePhysicalTargetIntervalFraction } from "../internal/physical-target-interval/preparePhysicalTargetIntervalFraction";
+import { preparePhysicalTargetIntervalSample } from "../internal/physical-target-interval/preparePhysicalTargetIntervalSample";
 
 /**
  * Shared interval clock and coherent pose/twist sampling for every fitted
@@ -19,31 +21,7 @@ export namespace AutoMovieEnginePhysicalTargetInterval {
     input: IAutoMoviePhysicalTargetInterval.IPlanInput,
     samplePrevious?: ReturnType<typeof prepareSample>,
   ): IAutoMoviePhysicalTargetInterval.IPlan {
-    const start: number =
-      input.previous?.step === input.step
-        ? (Math.round(input.time * input.nativeRate) - 1) / input.nativeRate
-        : (input.step - 1) / input.rate;
-    return {
-      step: input.step,
-      revision: input.revision,
-      start,
-      from:
-        input.previous?.step === input.step
-          ? Object.fromEntries(
-              Object.entries(
-                (samplePrevious ?? prepareSample(input.previous, input.rate))(start),
-              ).map(
-                ([bone, goal]: [
-                  string,
-                  IAutoMovieSamplePhysicalTarget.IResult,
-                ]): [string, IAutoMovieRigidTransform] => [bone, goal.pose],
-              ),
-            )
-          : input.previous?.step === input.step - 1
-            ? input.previous.targets
-            : input.initial,
-      targets: input.targets,
-    };
+    return planPhysicalTargetInterval(input, samplePrevious);
   }
 
   /**
@@ -54,7 +32,7 @@ export namespace AutoMovieEnginePhysicalTargetInterval {
     plan: IAutoMoviePhysicalTargetInterval.IPlan,
     rate: number,
   ): (t: number) => number {
-    return prepareFractionAt(plan.start, plan.step / rate - plan.start);
+    return preparePhysicalTargetIntervalFraction(plan, rate);
   }
 
   /**
@@ -70,13 +48,7 @@ export namespace AutoMovieEnginePhysicalTargetInterval {
     t: number,
     selected?: readonly string[],
   ) => Record<string, IAutoMovieSamplePhysicalTarget.IResult> {
-    const duration = plan.step / rate - plan.start;
-    return prepareSamplers(
-      plan,
-      duration,
-      prepareFractionAt(plan.start, duration),
-      selection,
-    );
+    return preparePhysicalTargetIntervalSample(plan, rate, selection);
   }
 
   /** Rebuild a fitted interval's readers when it is fitted or restored. */
@@ -84,13 +56,7 @@ export namespace AutoMovieEnginePhysicalTargetInterval {
     plan: Plan,
     rate: number,
   ): IPrepared<Plan> {
-    const duration = plan.step / rate - plan.start;
-    const fraction = prepareFractionAt(plan.start, duration);
-    return {
-      plan,
-      fraction,
-      sample: prepareSamplers(plan, duration, fraction),
-    };
+    return preparePhysicalTargetInterval(plan, rate);
   }
 
   /** One serializable fitted plan and its transient interpolation readers. */
@@ -105,56 +71,5 @@ export namespace AutoMovieEnginePhysicalTargetInterval {
 
     /** The bones' goals at a second, as `prepareSample` reads them. */
     sample: ReturnType<typeof prepareSample>;
-  }
-
-  function prepareFractionAt(start: number, duration: number): (t: number) => number {
-    return (t: number): number =>
-      Math.max(0, Math.min(1, (t - start) / duration));
-  }
-
-  function prepareSamplers(
-    plan: IAutoMoviePhysicalTargetInterval.IPlan,
-    duration: number,
-    fraction: (t: number) => number,
-    selection?: readonly string[],
-  ): ReturnType<typeof prepareSample> {
-    const speed: number = 1 / duration;
-    const samplers: readonly ISampler[] = Object.entries(plan.targets)
-      .filter(
-        ([bone]: [string, IAutoMovieRigidTransform]): boolean =>
-          selection === undefined || selection.includes(bone),
-      )
-      .map(
-        ([bone, pose]: [string, IAutoMovieRigidTransform]): ISampler => ({
-          bone,
-          sample: preparePhysicalTargetSampler(plan.from[bone]!, pose, speed),
-        }),
-      );
-    return (
-      t: number,
-      selected?: readonly string[],
-    ): Record<string, IAutoMovieSamplePhysicalTarget.IResult> => {
-      const ratio: number = fraction(t);
-      return Object.fromEntries(
-        (selected === undefined
-          ? samplers
-          : samplers.filter(({ bone }) => selected.includes(bone))
-        ).map(
-          ({
-            bone,
-            sample,
-          }: ISampler): [string, IAutoMovieSamplePhysicalTarget.IResult] => [
-            bone,
-            sample(ratio),
-          ],
-        ),
-      );
-    };
-  }
-
-  /** One bone's goal over the plan by its share. */
-  interface ISampler {
-    bone: string;
-    sample: (ratio: number) => IAutoMovieSamplePhysicalTarget.IResult;
   }
 }

@@ -1,7 +1,7 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import type { AutoMovieArchetypeArmour } from "../../weapons/AutoMovieArchetypeArmour";
 import { ZERO } from "../world-axes/ZERO";
 import type { IArmourProfileCell } from "./IArmourProfileCell";
@@ -60,7 +60,7 @@ describe("helmetArmourCells", (): void => {
     const cells: readonly IArmourProfileCell[] = helmetArmourCells(
       unfitted("openHelmet", "met26453", record),
     );
-    for (const axis of ["x", "y", "z"] as const) {
+    for (const axis of ["x", "y", "z"] satisfies ("x" | "y" | "z")[]) {
       assert.ok(Math.abs(extreme(cells, axis, 1) - record[axis] / 2) < 1e-12, axis);
       assert.ok(Math.abs(extreme(cells, axis, -1) + record[axis] / 2) < 1e-12, axis);
     }

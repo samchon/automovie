@@ -21,7 +21,9 @@ import {
 import {
   AutoMovieEngineHumanoidJointAxes,
 } from "../../../kinematics/AutoMovieEngineHumanoidJointAxes";
-import { AutoMovieEngineKinematics } from "../../../kinematics/AutoMovieEngineKinematics";
+import { prepareDecomposeJointRotation } from "../../pose-resolution/prepareDecomposeJointRotation";
+import { readJointRomConstraint } from "../../joint-rom/readJointRomConstraint";
+import { prepareJointToQuaternion } from "../../pose-resolution/prepareJointToQuaternion";
 import type {
   AutoMovieEngineKinematicsJointRotation,
 } from "../../../kinematics/AutoMovieEngineKinematicsJointRotation";
@@ -32,7 +34,8 @@ import { AutoMovieEngineSequence } from "../../../resolve/AutoMovieEngineSequenc
 import { AutoMovieEngineHumanoidRestFrame } from "../../../rom/AutoMovieEngineHumanoidRestFrame";
 import { AutoMovieEngineRomTolerance } from "../../../rom/AutoMovieEngineRomTolerance";
 import { AutoMovieEngineText } from "../../../text/AutoMovieEngineText";
-import { AutoMovieEngineMotionSampling } from "../../../motion/AutoMovieEngineMotionSampling";
+import { prepareSamplePose } from "../motion-sampling/prepareSamplePose";
+import { prepareWindowSampleTimes } from "../motion-sampling/prepareWindowSampleTimes";
 import { type MotionKnotSegment, selectMotionKnots } from "../selectMotionKnots";
 
 /**
@@ -136,9 +139,9 @@ function prepareLowerBone({
   const decompose: (
     relative: IAutoMovieQuaternion,
   ) => IAutoMovieResolvedJointAngles =
-    AutoMovieEngineKinematics.prepareDecomposeJointRotation(axes, frame, {
+    prepareDecomposeJointRotation(axes, frame, {
       bone,
-      constraint: AutoMovieEngineKinematics.getConstraint(bone, constraint),
+      constraint: readJointRomConstraint(bone, constraint),
     });
   return (
     sampled: readonly IAutoMovieSampledChannel[],
@@ -170,7 +173,7 @@ function prepareLocals(
         axes,
         frame,
       }: IMappedBone): AutoMovieEngineKinematicsJointRotation.IComposer =>
-        AutoMovieEngineKinematics.prepareJointToQuaternion(axes, frame),
+        prepareJointToQuaternion(axes, frame),
     );
   return (pose: IAutoMoviePose): readonly IAutoMovieQuaternion[] =>
     bones.map(({ rest }: IMappedBone, index: number): IAutoMovieQuaternion =>
@@ -444,7 +447,7 @@ export function importedNodeClipToAutoMovieMotion(
   const grid: number[] = [keyTimes[0]!];
   const branches: number[] = [0];
   for (let key: number = 1; key < keyTimes.length; ++key) {
-    const window: number[] = AutoMovieEngineMotionSampling.prepareWindowSampleTimes(
+    const window: number[] = prepareWindowSampleTimes(
       keyTimes[key - 1]!,
       keyTimes[key]!,
       rate,
@@ -461,7 +464,7 @@ export function importedNodeClipToAutoMovieMotion(
     branches,
     (from: number, to: number): MotionKnotSegment => {
       const poseAt: (t: number) => IAutoMoviePose =
-        AutoMovieEngineMotionSampling.prepareSamplePose({
+        prepareSamplePose({
           ...motion,
           keyframes: [candidates[from]!.keyframe, candidates[to]!.keyframe],
         });

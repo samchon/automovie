@@ -1,11 +1,11 @@
-import { IAutoMoviePose } from "@automovie/interface";
-import { AutoMovieEngineBoneNames } from "../../../kinematics/AutoMovieEngineBoneNames";
-import { AutoMovieEngineKinematics } from "../../../kinematics/AutoMovieEngineKinematics";
-import { AutoMovieEngineMath } from "../../../math/AutoMovieEngineMath";
-import { AutoMovieEngineVector3 } from "../../../math/AutoMovieEngineVector3";
+import type { IAutoMoviePose } from "@automovie/interface";
+import { preparePoseJointCodec } from "../../pose-resolution/preparePoseJointCodec";
 import type {
   AutoMovieEngineMotionSampling,
 } from "../../../motion/AutoMovieEngineMotionSampling";
+import { shortestDegrees } from "../../scalar-arithmetic/scalarArithmetic/shortestDegrees";
+import { BONE_NAMES } from "../../skeleton-bones/BONE_NAMES";
+import { prepareLerp } from "../../vectors/vector3/prepareLerp";
 import { ZERO } from "../../vectors/vector3/ZERO";
 import type { Angles } from "./Angles";
 import { IDENTITY_TRANSFORM } from "./IDENTITY_TRANSFORM";
@@ -37,7 +37,7 @@ export function prepareDeadBlend(
 ): (t: number, pose: IAutoMoviePose) => IAutoMoviePose {
   const { source, duration } = props;
   const cut: IPosed = posed(source.pose);
-  const codec = AutoMovieEngineKinematics.preparePoseJointCodec(props.rig);
+  const codec = preparePoseJointCodec(props.rig);
   const extrapolate = prepareDeadSeconds(props.halflife);
   const root = source.pose.root ?? IDENTITY_TRANSFORM;
   const rootRotation = prepareDeadRotation(
@@ -45,7 +45,7 @@ export function prepareDeadBlend(
     source.velocity.angular,
   );
   const active: number[] = [];
-  const readers = AutoMovieEngineBoneNames.map((_, index: number) => {
+  const readers = BONE_NAMES.map((_, index: number) => {
     const from: Angles = cut.angles[index] ?? NEUTRAL;
     const rate: Angles = source.velocity.joints[index] ?? NEUTRAL;
     const spin = source.velocity.spins[index] ?? ZERO;
@@ -68,7 +68,7 @@ export function prepareDeadBlend(
         const outgoing = from[i]! + rate[i]! * seconds;
         result[i] =
           outgoing +
-          fade * AutoMovieEngineMath.shortestDegrees(to[i]! - outgoing);
+          fade * shortestDegrees(to[i]! - outgoing);
       }
       return result;
     };
@@ -92,7 +92,7 @@ export function prepareDeadBlend(
           fade,
         );
         return {
-          bone: AutoMovieEngineBoneNames[index]!,
+          bone: BONE_NAMES[index]!,
           flexion,
           abduction,
           twist,
@@ -107,7 +107,7 @@ export function prepareDeadBlend(
           fade,
         ),
         rotation: rootRotation(seconds, target.rotation, fade),
-        scale: AutoMovieEngineVector3.prepareLerp(
+        scale: prepareLerp(
           root.scale,
           target.scale,
         )(fade),

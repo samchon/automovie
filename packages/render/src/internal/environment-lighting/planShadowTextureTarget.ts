@@ -2,10 +2,12 @@ import type { IAutoMovieRenderTextureTarget } from "@automovie/interface";
 import type * as THREE from "three";
 
 /**
- * Describe Three r186's next native map or VSM blur attachment factory.
+ * Describe three 0.187's next native map or VSM blur attachment factory.
  * WebGLShadowMap multiplies mapSize by public frame extents and clamps each
- * viewport to floor(maxTextureSize / extent). Point cubes use the resulting
- * x-edge for both dimensions and six faces, regardless of mapSize.y. Its PCF
+ * viewport to floor(maxTextureSize / extent). Every light shadow, the point
+ * one included, keeps LightShadow's (1, 1) extents, so a point light draws a
+ * WebGLCubeRenderTarget whose edge is the resulting x-edge, used for both
+ * dimensions and six faces, regardless of mapSize.y. Its PCF
  * map constructor retains default RGBA8 color plus unsigned-int depth; VSM
  * requests RG half-float color plus float depth. The VSM blur target uses RG
  * half-float color and the default D24 renderbuffer. These are constructor

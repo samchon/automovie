@@ -3,7 +3,7 @@ import type {
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
-import { AutoMovieEngineMotionSampling } from "../../motion/AutoMovieEngineMotionSampling";
+import { prepareWindowSampleTimes } from "../keyframes/motion-sampling/prepareWindowSampleTimes";
 import type { ITimedPosition } from "./ITimedPosition";
 
 /**
@@ -16,7 +16,7 @@ export function sampleWindow(
   bone: number,
   readPose: (t: number) => IAutoMovieResolvedBone[],
 ): ITimedPosition[] {
-  return AutoMovieEngineMotionSampling.prepareWindowSampleTimes(
+  return prepareWindowSampleTimes(
     contact.start,
     contact.end,
     sampleRate,

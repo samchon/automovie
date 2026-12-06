@@ -8,7 +8,11 @@ import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDraw
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
-import { AutoMovieArchetypeDiscus } from "../../sport/AutoMovieArchetypeDiscus";
+import type { AutoMovieArchetypeDiscus } from "../../sport/AutoMovieArchetypeDiscus";
+
+import { DISCUS_BANDS } from "./DISCUS_BANDS";
+
+import { DISCUS_UNITS } from "./DISCUS_UNITS";
 
 /** A competition discus, the men's or the women's. */
 export function createDiscusArchetype(
@@ -21,13 +25,13 @@ export function createDiscusArchetype(
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeDiscus.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeDiscus.Dimension>(
       "discus",
-      AutoMovieArchetypeDiscus.UNITS,
+      DISCUS_UNITS,
       seed,
       params,
     );
   const kind: AutoMovieArchetypeDiscus.Kind = params.kind;
   const d: Record<AutoMovieArchetypeDiscus.Dimension, number> =
-    draw.dimensions(AutoMovieArchetypeDiscus.BANDS[kind]);
+    draw.dimensions(DISCUS_BANDS[kind]);
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeDiscus.Affordance,
     AutoMovieArchetypeDiscus.Dimension

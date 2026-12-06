@@ -1,9 +1,9 @@
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 
-import { SPRINGBOARD_FIG_SOURCE } from "../internal/balance-apparatus/SPRINGBOARD_FIG_SOURCE";
+import { SPRINGBOARD_BANDS } from "../internal/training-apparatus/SPRINGBOARD_BANDS";
+import { SPRINGBOARD_UNITS } from "../internal/training-apparatus/SPRINGBOARD_UNITS";
 import { createSpringboardArchetype } from "../internal/training-apparatus/createSpringboardArchetype";
 
 /** Constructs the springboard archetype from its recipe. */
@@ -46,12 +46,7 @@ export namespace AutoMovieArchetypeSpringboard {
   /** Each dimension's unit. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    length: "m",
-    width: "m",
-    height: "m",
-    mass: "kg",
-  };
+  > = SPRINGBOARD_UNITS;
 
   /** The parameters: any figure fixed inside its band. */
   export interface IParams extends Partial<Record<Dimension, number>> {
@@ -60,28 +55,6 @@ export namespace AutoMovieArchetypeSpringboard {
   }
 
   /** The band of each figure. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> = {
-    length: AutoMovieArchetypeBand.metres(
-      1.2,
-      1.2,
-      SPRINGBOARD_FIG_SOURCE,
-    ),
-    width: AutoMovieArchetypeBand.metres(
-      0.6,
-      0.6,
-      SPRINGBOARD_FIG_SOURCE,
-    ),
-    height: AutoMovieArchetypeBand.metres(
-      0.2,
-      0.2,
-      SPRINGBOARD_FIG_SOURCE,
-    ),
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      15,
-      25,
-      "an estimate of a wooden board with springs",
-      true,
-    ),
-  };
+  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> =
+    SPRINGBOARD_BANDS;
 }

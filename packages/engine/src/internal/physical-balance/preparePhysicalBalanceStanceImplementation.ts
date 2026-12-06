@@ -1,16 +1,22 @@
 import type { IAutoMoviePhysicalBalance, IAutoMoviePhysicalSupportPatch, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
-import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
-import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import { AutoMovieEnginePhysicalBalance } from "../../physics/AutoMovieEnginePhysicalBalance";
+import type { AutoMovieEnginePhysicalBalance } from "../../physics/AutoMovieEnginePhysicalBalance";
 import type { AutoMovieEnginePhysicalBalanceTypes } from "../../physics/AutoMovieEnginePhysicalBalanceTypes";
 import type { AutoMovieEnginePhysicalIcpPlannerTools } from "../../physics/AutoMovieEnginePhysicalIcpPlannerTools";
-import { AutoMovieEnginePhysicalStanceBalance } from "../../physics/AutoMovieEnginePhysicalStanceBalance";
-import { AutoMovieEnginePhysicalStanceHip } from "../../physics/AutoMovieEnginePhysicalStanceHip";
-import { AutoMovieEnginePhysicalStanceSwing } from "../../physics/AutoMovieEnginePhysicalStanceSwing";
-import { AutoMovieEnginePhysics } from "../../physics/AutoMovieEnginePhysics";
-
-/** Trunk tilt threshold in radians, from Stephens (2011), table 4.1. */
-const TIP: number = 0.5;
+import { add, dot } from "../vectors/vector3";
+import { inverse, multiply, rotateVector } from "../rotation/quaternion";
+import { preparePhysicalBalanceAssess } from "./preparePhysicalBalanceAssess";
+import { PHYSICAL_STANCE_BALANCE_FADE } from "../physical-stance/PHYSICAL_STANCE_BALANCE_FADE";
+import { PHYSICAL_STANCE_BALANCE_MARGIN } from "../physical-stance/PHYSICAL_STANCE_BALANCE_MARGIN";
+import { PHYSICAL_STANCE_BALANCE_UNLOAD } from "../physical-stance/PHYSICAL_STANCE_BALANCE_UNLOAD";
+import { physicalRecoveryLifted } from "../physical-recovery-steps/physicalRecoveryLifted";
+import { physicalRecoverySwing } from "../physical-recovery-steps/physicalRecoverySwing";
+import { preparePhysicalStanceHipInertia } from "../physical-stance/preparePhysicalStanceHipInertia";
+import { preparePhysicalStanceSwingLeg } from "../physical-stance/preparePhysicalStanceSwingLeg";
+import { preparePhysicalStanceSwingMomentum } from "../physical-stance/preparePhysicalStanceSwingMomentum";
+import { spinPhysicalStanceSwing } from "../physical-stance/spinPhysicalStanceSwing";
+import { swingPhysicalStanceSwingBound } from "../physical-stance/swingPhysicalStanceSwingBound";
+import { tippingPhysicalStanceBalance } from "../physical-stance/tippingPhysicalStanceBalance";
+import { PHYSICAL_BALANCE_STANCE_IMPLEMENTATION_TIP } from "./PHYSICAL_BALANCE_STANCE_IMPLEMENTATION_TIP";
 
 /** Prepare the native stance's support, swing demand and optional recovery step. */
 
@@ -31,27 +37,27 @@ export function preparePhysicalBalanceStanceImplementation(
   );
   const bound: number = fixed.policy.maximumForce / heaviest - fixed.gravity;
   const swingLegs = fixed.limbs.map((limb) =>
-    AutoMovieEnginePhysicalStanceSwing.prepareSwingLeg(fixed.profile, limb),
+    preparePhysicalStanceSwingLeg(fixed.profile, limb),
   );
-  const momentum = AutoMovieEnginePhysicalStanceSwing.prepareMomentum(
+  const momentum = preparePhysicalStanceSwingMomentum(
     fixed.profile,
   );
-  const inertia = AutoMovieEnginePhysicalStanceHip.prepareInertia(
+  const inertia = preparePhysicalStanceHipInertia(
     fixed.profile,
   );
-  const assess = AutoMovieEnginePhysicalBalance.prepareAssess({
+  const assess = preparePhysicalBalanceAssess({
     gravity: fixed.gravity,
     pattern: fixed.policy.pattern,
     maximumStep: fixed.policy.maximumStep,
     margin: fixed.policy.margin,
     swingDuration: fixed.policy.duration,
-    inset: AutoMovieEnginePhysicalStanceBalance.MARGIN,
+    inset: PHYSICAL_STANCE_BALANCE_MARGIN,
   });
   return (
     input: AutoMovieEnginePhysicalBalance.IStanceInput,
   ): AutoMovieEnginePhysicalBalance.IStance => {
     const { state, sense } = input;
-    const lifted: string[] = AutoMovieEnginePhysics.physicalRecoveryLifted(
+    const lifted: string[] = physicalRecoveryLifted(
       state,
     );
     const planted: IAutoMoviePhysicalSupportPatch[] = sense.limbs.flatMap(
@@ -83,7 +89,7 @@ export function preparePhysicalBalanceStanceImplementation(
   // `.momentum`, `.spin`).
     const angular: IAutoMovieVector3 =
     momentum(sense.segments, sense.center);
-    const spin: IAutoMovieVector3 = AutoMovieEnginePhysicalStanceSwing.spin(
+    const spin: IAutoMovieVector3 = spinPhysicalStanceSwing(
       angular,
       omega,
       sense.profile.mass,
@@ -91,7 +97,7 @@ export function preparePhysicalBalanceStanceImplementation(
     );
     const peak: number = Math.min(
       bound,
-      AutoMovieEnginePhysicalStanceSwing.swingBound({
+      swingPhysicalStanceSwingBound({
         effective: leg.mass,
         length: leg.length,
         torque: leg.torque,
@@ -108,7 +114,7 @@ export function preparePhysicalBalanceStanceImplementation(
     return last &&
       seat &&
       (seat.bearing ?? 1) < 1 &&
-      sense.time - last.time < AutoMovieEnginePhysicalStanceBalance.UNLOAD
+      sense.time - last.time < PHYSICAL_STANCE_BALANCE_UNLOAD
       ? (seat.bearing ?? 0)
       : undefined;
   })();
@@ -117,25 +123,25 @@ export function preparePhysicalBalanceStanceImplementation(
   // strategy's range within a pendulum time, even with the capture point
   // inside, read from the centroidal momentum at the same time as the
   // capture point (`AutoMovieEnginePhysicalStanceBalance.tipping`).
-    const upNow: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    const upNow: IAutoMovieVector3 = rotateVector(
       sense.root.body.rotation(),
       { x: 0, y: 1, z: 0 },
     );
-    const upPlanned: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+    const upPlanned: IAutoMovieVector3 = rotateVector(
       sense.targets[sense.root.segment.bone]!.rotation,
       { x: 0, y: 1, z: 0 },
     );
     const tilt: number = Math.acos(
-      Math.max(-1, Math.min(1, AutoMovieEngineVector3.dot(upNow, upPlanned))),
+      Math.max(-1, Math.min(1, dot(upNow, upPlanned))),
     );
     const tipping: boolean =
     landing === undefined &&
-    AutoMovieEnginePhysicalStanceBalance.tipping({
+    tippingPhysicalStanceBalance({
       tilt,
       momentum: angular,
       inertia: inertia(sense.segments, sense.center),
       omega,
-      range: TIP,
+      range: PHYSICAL_BALANCE_STANCE_IMPLEMENTATION_TIP,
     });
 
   // The stance feet's heading, as each was latched when its stance began:
@@ -145,29 +151,29 @@ export function preparePhysicalBalanceStanceImplementation(
   // authored rotation turns that.
     const heading: IAutoMovieVector3 = (() => {
     let sum: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-    const swinging = AutoMovieEnginePhysics.physicalRecoverySwing(state);
+    const swinging = physicalRecoverySwing(state);
     for (const limb of sense.limbs) {
       const anchor = state.seating?.[limb.bone]?.anchor;
       const goal: IAutoMovieRigidTransform | undefined =
         sense.targets[limb.bone];
       if (!anchor || !goal || swinging.some((step) => step.bone === limb.bone))
         continue;
-      sum = AutoMovieEngineVector3.add(
+      sum = add(
         sum,
-        AutoMovieEngineQuaternion.rotateVector(
-          AutoMovieEngineQuaternion.multiply(
+        rotateVector(
+          multiply(
             anchor.rotation,
-            AutoMovieEngineQuaternion.inverse(goal.rotation),
+            inverse(goal.rotation),
           ),
           { x: 0, y: 0, z: 1 },
         ),
       );
     }
     if (Math.hypot(sum.x, sum.z) > 0) return { x: sum.x, y: 0, z: sum.z };
-    const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      AutoMovieEngineQuaternion.multiply(
+    const forward: IAutoMovieVector3 = rotateVector(
+      multiply(
         sense.root.body.rotation(),
-        AutoMovieEngineQuaternion.inverse(
+        inverse(
           sense.targets[sense.root.segment.bone]!.rotation,
         ),
       ),
@@ -184,10 +190,10 @@ export function preparePhysicalBalanceStanceImplementation(
     const timing: AutoMovieEnginePhysicalBalance.ITiming | undefined =
     peak > 0
       ? {
-          ramp: AutoMovieEnginePhysicalStanceBalance.FADE,
+          ramp: PHYSICAL_STANCE_BALANCE_FADE,
           acceleration: peak,
           height: 0,
-          landing: AutoMovieEnginePhysicalStanceBalance.FADE,
+          landing: PHYSICAL_STANCE_BALANCE_FADE,
         }
       : undefined;
     const command: AutoMovieEnginePhysicalIcpPlannerTools.IFloor | undefined =

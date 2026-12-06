@@ -1,8 +1,8 @@
 import { type IAutoMovieEnvironmentModule } from "@automovie/interface";
 
+import type { AutoMovieArchetypeEnvironmentFurnishing } from "../../environments/AutoMovieArchetypeEnvironmentFurnishing";
+import { BEDROOM_CHEST_GAP } from "./BEDROOM_CHEST_GAP";
 import { createBedroomKit } from "./createBedroomKit";
-
-import { AutoMovieArchetypeEnvironmentFurnishing } from "../../environments/AutoMovieArchetypeEnvironmentFurnishing";
 
 /**
  * Furnish a bedroom: a bed with its head centred on the `-z` wall, and a
@@ -11,8 +11,5 @@ import { AutoMovieArchetypeEnvironmentFurnishing } from "../../environments/Auto
 export function bedroomKitEnvironmentFurnishingArchetype(
   params: AutoMovieArchetypeEnvironmentFurnishing.IBedroomKitParams,
 ): IAutoMovieEnvironmentModule {
-  return createBedroomKit(
-    params,
-    AutoMovieArchetypeEnvironmentFurnishing.AUTO_MOVIE_ENVIRONMENT_FURNISHING_BEDROOM_CHEST_GAP,
-  );
+  return createBedroomKit(params, BEDROOM_CHEST_GAP);
 }

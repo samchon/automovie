@@ -21,8 +21,11 @@ export namespace AutoMovieCliBuild {
    * production's copy of Three when it resolves. Based on Astro's Vite build
    * in `packages/astro/src/core/build`.
    *
-   * Returns 0 after Vite writes the bundle. Preserves the Vite error as the
-   * cause of a failed build.
+   * @param props The production folder, the command's arguments and the
+   *   production's `vite`.
+   * @returns 0 once Vite has written the bundle.
+   * @throws If an argument is given, naming it; or if Vite's build fails,
+   *   with Vite's error as the cause.
    */
   export async function build(
     props: AutoMovieCliBuild.IBuildInput,

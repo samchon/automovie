@@ -1,10 +1,7 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeMicrowave } from "./AutoMovieArchetypeMicrowave";
-import { AutoMovieArchetypeRange } from "./AutoMovieArchetypeRange";
-import { AutoMovieArchetypeRefrigerator } from "./AutoMovieArchetypeRefrigerator";
-import { AutoMovieArchetypeWashingMachine } from "./AutoMovieArchetypeWashingMachine";
 import { APPLIANCE_BANDS } from "../internal/cabinet-and-appliance/APPLIANCE_BANDS";
+import { APPLIANCE_PRODUCERS } from "../internal/mounted-fixtures/APPLIANCE_PRODUCERS";
 import { fixtureDrawAppliance } from "../internal/mounted-fixtures/fixtureDrawAppliance";
 
 import { createApplianceArchetype } from "../internal/mounted-fixtures/createApplianceArchetype";
@@ -120,12 +117,5 @@ export namespace AutoMovieArchetypeAppliance {
   > = APPLIANCE_BANDS;
 
   /** The fixed producer of each saved kind. */
-  export const PRODUCERS = {
-    refrigerator: AutoMovieArchetypeRefrigerator.create,
-    cooker: AutoMovieArchetypeRange.create,
-    microwave: AutoMovieArchetypeMicrowave.create,
-    washingMachine: AutoMovieArchetypeWashingMachine.create,
-  } as const satisfies Readonly<
-    Record<Kind, (...args: never[]) => AutoMovieArchetype>
-  >;
+  export const PRODUCERS: typeof APPLIANCE_PRODUCERS = APPLIANCE_PRODUCERS;
 }

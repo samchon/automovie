@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import type { AutoMovieArchetypeSandbag } from "../../architecture/AutoMovieArchetypeSandbag";
 import { createSandbagArchetype } from "./createSandbagArchetype";
 
 test("lays the bag on the ground and puts a carrying handle across each end's top", (): void => {
@@ -9,7 +10,7 @@ test("lays the bag on the ground and puts a carrying handle across each end's to
     for (const [id, sign] of [
       ["leftEnd", 1],
       ["rightEnd", -1],
-    ] as const) {
+    ] satisfies [AutoMovieArchetypeSandbag.Affordance, number][]) {
       const handle = bag.affordance(id);
       assert.deepEqual(handle.frame.translation, { x: (sign * length) / 2, y: height, z: width / 2 });
       assert.equal(handle.length, width);

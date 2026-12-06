@@ -1,8 +1,8 @@
-import { AutoMovieArchetypeHorse } from "../../animals/AutoMovieArchetypeHorse";
 import type { IQuadrupedProportionsLengths } from "../quadruped-anatomy/IQuadrupedProportionsLengths";
 
 import type { IEquineSegmentsBreed } from "./IEquineSegmentsBreed";
 import { EQUINE_SEGMENTS_BREEDS } from "./EQUINE_SEGMENTS_BREEDS";
+import { HORSE_LENGTHS } from "../quadruped-anatomy/HORSE_LENGTHS";
 
 /**
  * The bone lengths of an equid of a breed, as fractions of the height at the
@@ -18,8 +18,8 @@ import { EQUINE_SEGMENTS_BREEDS } from "./EQUINE_SEGMENTS_BREEDS";
  * al. 2010, which measures neither; pony, donkey and mule osteometry and
  * segment studies, none found), so they keep the horse's fractions:
  * provisional.
- * Parameter breed: The breed.
- * Returns: The bone fractions, in `createHorse.LENGTHS`'s form.
+ * @param breed The breed.
+ * @returns The bone fractions, in `createHorse.LENGTHS`'s form.
  */
 export function lengthsEquineSegments(
   breed: IEquineSegmentsBreed,
@@ -34,17 +34,17 @@ export function lengthsEquineSegments(
   }
   return {
     fore: [
-      AutoMovieArchetypeHorse.LENGTHS.fore[0],
-      AutoMovieArchetypeHorse.LENGTHS.fore[1] * ratio("forearm"),
-      AutoMovieArchetypeHorse.LENGTHS.fore[2] * ratio("foreCannon"),
-      AutoMovieArchetypeHorse.LENGTHS.fore[3] * ratio("foreDigit"),
+      HORSE_LENGTHS.fore[0],
+      HORSE_LENGTHS.fore[1] * ratio("forearm"),
+      HORSE_LENGTHS.fore[2] * ratio("foreCannon"),
+      HORSE_LENGTHS.fore[3] * ratio("foreDigit"),
     ],
     hind: [
-      AutoMovieArchetypeHorse.LENGTHS.hind[0],
-      AutoMovieArchetypeHorse.LENGTHS.hind[1] * ratio("gaskin"),
-      AutoMovieArchetypeHorse.LENGTHS.hind[2] * ratio("hindCannon"),
-      AutoMovieArchetypeHorse.LENGTHS.hind[3] * ratio("hindDigit"),
+      HORSE_LENGTHS.hind[0],
+      HORSE_LENGTHS.hind[1] * ratio("gaskin"),
+      HORSE_LENGTHS.hind[2] * ratio("hindCannon"),
+      HORSE_LENGTHS.hind[3] * ratio("hindDigit"),
     ],
-    trunk: AutoMovieArchetypeHorse.LENGTHS.trunk * ratio("back"),
+    trunk: HORSE_LENGTHS.trunk * ratio("back"),
   };
 }

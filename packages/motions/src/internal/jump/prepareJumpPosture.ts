@@ -1,29 +1,15 @@
 import { AutoMovieEngineGravity } from "@automovie/engine";
-import type {
-  IAutoMovieHumanPostureRotation,
-  IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanFlight,
-  IAutoMovieMotionHumanJumpAirborne,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieResolveCenterOfMass,
-  IAutoMovieVector3,
-} from "@automovie/interface";
-
-import type {
-  IHumanPosturePreparationPlaced,
-} from "./IHumanPosturePreparationPlaced";
-import {
-  humanPosturePreparationArticulated,
-} from "../body-kinematics/humanPosturePreparationArticulated";
+import type { IAutoMovieHumanPostureRotation, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanFlight, IAutoMovieMotionHumanJumpAirborne, IAutoMovieMotionHumanPosture, IAutoMovieResolveCenterOfMass, IAutoMovieVector3 } from "@automovie/interface";
+import { humanPosturePreparationArticulated } from "../body-kinematics/humanPosturePreparationArticulated";
+import type { IHumanPosturePreparationPlaced } from "./IHumanPosturePreparationPlaced";
 import type { IJumpAirborneShape } from "./IJumpAirborneShape";
-import {
-  type IJumpAirborneTurningReaders,
-} from "./IJumpAirborneTurningReaders";
-import {
-  type IJumpAirborneTurningTurning,
-} from "./IJumpAirborneTurningTurning";
-import { type IPrepareJumpFlightReader } from "./IPrepareJumpFlightReader";
+import type { IJumpAirborneTurningReaders } from "./IJumpAirborneTurningReaders";
+import type { IJumpAirborneTurningTurning } from "./IJumpAirborneTurningTurning";
+import type { IPrepareJumpFlightReader } from "./IPrepareJumpFlightReader";
 import type { IPrepareJumpPostureConstruction } from "./IPrepareJumpPostureConstruction";
+import type { IPrepareJumpPostureFlight } from "./IPrepareJumpPostureFlight";
+import type { IPrepareJumpPostureGround } from "./IPrepareJumpPostureGround";
+import type { IPrepareJumpPosturePhase } from "./IPrepareJumpPosturePhase";
 import { prepareJumpAirborneTurning } from "./prepareJumpAirborneTurning";
 import { prepareJumpFlight } from "./prepareJumpFlight";
 
@@ -110,66 +96,4 @@ export function prepareJumpPosture(
         ? {}
         : { flight: turning.flight, airborne: prepareTurned },
   };
-}
-
-/*
- * Numeric facts of the actual owned dispatch and its unchanged plan surface.
- */
-
-/**
- * Original local clock coefficients of the actual native middle branch.
- */
-interface IPrepareJumpPosturePhase {
-  /**
-   * Take-off, the push's endpoint, action-local seconds.
-   */
-  takeoff: number;
-  /**
-   * Touchdown, action-local seconds.
-   */
-  touchdown: number;
-  /**
-   * The action's end, seconds.
-   */
-  end: number;
-  /**
-   * The physical flight's end, seconds since take-off.
-   */
-  flightEnd: number;
-}
-
-/**
- * The phase with the flight's ballistic start and the landing's end, as the
- * jump hands them over.
- */
-interface IPrepareJumpPostureFlight extends IPrepareJumpPosturePhase {
-  /**
-   * The centre of mass at take-off, world metres.
-   */
-  centre: IAutoMovieVector3;
-
-  /**
-   * The centre's take-off velocity, metres a second.
-   */
-  launch: IAutoMovieVector3;
-
-  /**
-   * Where the landing's absorption ends, action-local seconds.
-   */
-  settled: number;
-}
-
-/**
- * The ground writers and exact same-instant fit producers for the same jump.
- */
-interface IPrepareJumpPostureGround {
-  /**
-   * The push's posture at the action's time.
-   */
-  pushing(t: number): IAutoMovieMotionHumanPosture;
-
-  /**
-   * The landing's posture at the action's time.
-   */
-  landed(t: number): IAutoMovieMotionHumanPosture;
 }

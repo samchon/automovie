@@ -112,7 +112,7 @@ export function solveHumanPathStages(
     }
 
   // Rows 0 and 1, the next stage's bounds, change with each solve.
-  const presolve = preparePresolveHumanSeidel(2);
+  const presolve: ReturnType<typeof preparePresolveHumanSeidel> = preparePresolveHumanSeidel(2);
   return rows.map((row, i): IHumanPathParameterizationStage => {
     const stage: ReturnType<typeof presolve> = presolve(row, low[i]!, high[i]!);
     return {

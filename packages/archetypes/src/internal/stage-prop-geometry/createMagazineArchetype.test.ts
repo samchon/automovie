@@ -1,11 +1,11 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 
-import { vclose } from "../../../../../test/src/support/numeric/vclose";
-import { assert, test } from "../../../../../test/src/support/unit";
+import { vclose } from "../../../../../tooling/test-runner/src/support/numeric/vclose";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { createMagazineArchetype } from "./createMagazineArchetype";
 
 test("adds the read cartridges' mass to a loaded magazine and nothing to an empty one", (): void => {
-  for (const [kind, rounds] of [["pistol", 0.237], ["rifle", 0.357]] as const)
+  for (const [kind, rounds] of [["pistol", 0.237], ["rifle", 0.357]] satisfies ["pistol" | "rifle", number][])
     for (const seed of [1, 2]) {
       const empty = createMagazineArchetype({ kind }, seed);
       const loaded = createMagazineArchetype({ kind, loaded: true }, seed);

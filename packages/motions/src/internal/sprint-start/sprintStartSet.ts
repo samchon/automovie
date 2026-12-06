@@ -1,49 +1,39 @@
-import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
-import type {
-  AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanBodyFitTypes,
-  IAutoMovieMotionHumanFoot,
-  IAutoMovieMotionHumanFrame,
-  IAutoMovieMotionHumanPosture,
-  IAutoMoviePose,
-  IAutoMovieResolvedBones,
-  IAutoMovieVector3,
-} from "@automovie/interface";
-
+import { AutoMovieEngineBoneIndex, AutoMovieEngineVector3 } from "@automovie/engine";
+import type { AutoMovieHumanSide, AutoMovieHumanoidBone, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanBodyFitTypes, IAutoMovieMotionHumanFoot, IAutoMovieMotionHumanFrame, IAutoMovieMotionHumanPosture, IAutoMoviePose, IAutoMovieResolvedBones, IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { prepareHumanTrunkPoseIncline } from "../trunk-pose/prepareHumanTrunkPoseIncline";
-import { prepareHumanTrunkPosePelvisLimit } from "../trunk-pose/prepareHumanTrunkPosePelvisLimit";
-import { prepareLiveHumanLegGoal as prepareHumanLegGoal } from "../pool-transitions/prepareLiveHumanLegGoal";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
+import { prepareLiveHumanLegGoal as prepareHumanLegGoal } from "../pool-transitions/prepareLiveHumanLegGoal";
+import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
+import { prepareHumanTrunkPoseIncline } from "../trunk-pose/prepareHumanTrunkPoseIncline";
+import { prepareHumanTrunkPosePelvisLimit } from "../trunk-pose/prepareHumanTrunkPosePelvisLimit";
 import type { IPlacedSprintStartBlocks } from "./IPlacedSprintStartBlocks";
-import { prepareScaledSprintBlockFoot } from "./prepareScaledSprintBlockFoot";
-import { SPRINT_FRONT_KNEE } from "./SPRINT_FRONT_KNEE";
-import { SPRINT_FRONT_BLOCK_DISTANCE } from "./SPRINT_FRONT_BLOCK_DISTANCE";
-import { SPRINT_REAR_KNEE_RANGE } from "./SPRINT_REAR_KNEE_RANGE";
-import { SPRINT_FRONT_HIP_RANGE } from "./SPRINT_FRONT_HIP_RANGE";
-import { SPRINT_START_CENTRE_OF_MASS_OFFSET } from "./SPRINT_START_CENTRE_OF_MASS_OFFSET";
-import { SPRINT_FRONT_BLOCK_ANGLE } from "./SPRINT_FRONT_BLOCK_ANGLE";
-import { SPRINT_REAR_BLOCK_ANGLE } from "./SPRINT_REAR_BLOCK_ANGLE";
-import { SPRINT_ARM_REACH_SHARE } from "./SPRINT_ARM_REACH_SHARE";
-import { sprintStartSetChain } from "./sprintStartSetChain";
-import type { ISprintSetChainPoint } from "./ISprintSetChainPoint";
-import type { ISprintSetChain } from "./ISprintSetChain";
-import { readSprintRearAnkle } from "./readSprintRearAnkle";
-import { sprintStartSetFit } from "./sprintStartSetFit";
-import type { ISprintSetFit } from "./ISprintSetFit";
-import { prepareReadSprintSetFit } from "./prepareReadSprintSetFit";
-import { sprintStartSetHands } from "./sprintStartSetHands";
-import { prepareSprintSetFrame } from "./prepareSprintSetFrame";
 import type { ISprintSetBridge } from "./ISprintSetBridge";
+import type { ISprintSetChain } from "./ISprintSetChain";
+import type { ISprintSetChainPoint } from "./ISprintSetChainPoint";
+import type { ISprintSetFit } from "./ISprintSetFit";
+import type { ISprintSetPosedAtTilt } from "./ISprintSetPosedAtTilt";
+import type { ISprintSetSolved } from "./ISprintSetSolved";
+import type { ISprintSetStance } from "./ISprintSetStance";
+import { prepareReadSprintSetFit } from "./prepareReadSprintSetFit";
+import { prepareScaledSprintBlockFoot } from "./prepareScaledSprintBlockFoot";
+import { prepareSprintSetFrame } from "./prepareSprintSetFrame";
+import { readSprintRearAnkle } from "./readSprintRearAnkle";
+import { SPRINT_ARM_REACH_SHARE } from "./SPRINT_ARM_REACH_SHARE";
+import { SPRINT_FRONT_BLOCK_ANGLE } from "./SPRINT_FRONT_BLOCK_ANGLE";
+import { SPRINT_FRONT_BLOCK_DISTANCE } from "./SPRINT_FRONT_BLOCK_DISTANCE";
+import { SPRINT_FRONT_HIP_RANGE } from "./SPRINT_FRONT_HIP_RANGE";
+import { SPRINT_FRONT_KNEE } from "./SPRINT_FRONT_KNEE";
+import { SPRINT_FRONT_SD } from "./SPRINT_FRONT_SD";
+import { SPRINT_REAR_BLOCK_ANGLE } from "./SPRINT_REAR_BLOCK_ANGLE";
+import { SPRINT_REAR_KNEE_RANGE } from "./SPRINT_REAR_KNEE_RANGE";
+import { SPRINT_START_CENTRE_OF_MASS_OFFSET } from "./SPRINT_START_CENTRE_OF_MASS_OFFSET";
+import type { SprintSetContext } from "./SprintSetContext";
+import type { SprintSetSex } from "./SprintSetSex";
+import { sprintStartSetChain } from "./sprintStartSetChain";
+import { sprintStartSetFit } from "./sprintStartSetFit";
+import { sprintStartSetHands } from "./sprintStartSetHands";
 
 /**
  * Fit the hips, legs and hand support of the sprint set.
@@ -57,7 +47,7 @@ import type { ISprintSetBridge } from "./ISprintSetBridge";
  * Parameter sex: The measured centre-of-mass stratum.
  * Parameter placedFeet: Both feet on a placed block's plates (`sprintStartBlocks`),
  * held in all three axes; the fit then keeps the front knee within its
- * measured spread (FRONT_SD) and the rear knee and hip within theirs, and the
+ * measured spread (SPRINT_FRONT_SD) and the rear knee and hip within theirs, and the
  * centre follows from the plates instead of its measured setting, or refuses.
  * Absent places the body-scaled blocks, the rear one from the rear knee's
  * measured mean.
@@ -65,10 +55,10 @@ import type { ISprintSetBridge } from "./ISprintSetBridge";
  * over its bridge and each foot's placement on its block, all as fitted.
  */
 export function sprintStartSet(
-  context: Pick<IAutoMovieMotionHumanActionContext, OfContext>,
+  context: Pick<IAutoMovieMotionHumanActionContext, SprintSetContext>,
   entry: IAutoMovieMotionHumanPosture,
   front: AutoMovieHumanSide,
-  sex: OfSex = "male",
+  sex: SprintSetSex = "male",
   placedFeet?: IPlacedSprintStartBlocks["feet"],
 ): ISprintSetFit {
   const body: IAutoMovieMotionHumanBody = context.body;
@@ -91,7 +81,7 @@ export function sprintStartSet(
     origin: { x: 0, y: 0, z: 0 },
     yaw: entry.yaw,
   })({ x: 0, y: 0, z: 1 });
-  const world = prepareHumanFramePoint(frame);
+  const world: ReturnType<typeof prepareHumanFramePoint> = prepareHumanFramePoint(frame);
   // The hands on the bridge of the thumb and index finger at the line
   // (`sprintStartSetHands`); the shoulders stand the arms' reach from the
   // seed's wrists.
@@ -154,7 +144,7 @@ export function sprintStartSet(
     rearAt === undefined ? undefined : plane(rearAt(0).ankle);
   const ankle: ISprintSetChainPoint = plane(ahead.ankle);
   const wristPlane: ISprintSetChainPoint = plane(wrists);
-  function solve(trunk: number): ISolved {
+  function solve(trunk: number): ISprintSetSolved {
     const chain: ISprintSetChain | undefined = sprintStartSetChain({
       ankle,
       wrist: wristPlane,
@@ -206,17 +196,17 @@ export function sprintStartSet(
   // the pelvis taking no more than the planted legs' hip range leaves it
   // and the spine the rest (`humanTrunkPoseIncline`), its root placed so the
   // shoulders stand at `shoulders`.
-  const incline = prepareHumanTrunkPoseIncline();
-  const pelvisLimit = prepareHumanTrunkPosePelvisLimit(body);
-  const bonesOf = preparePoseBones(body, trunkBones);
-  const resolve = prepareResolveHumanPosture(body);
+  const incline: ReturnType<typeof prepareHumanTrunkPoseIncline> = prepareHumanTrunkPoseIncline();
+  const pelvisLimit: ReturnType<typeof prepareHumanTrunkPosePelvisLimit> = prepareHumanTrunkPosePelvisLimit(body);
+  const bonesOf: ReturnType<typeof preparePoseBones> = preparePoseBones(body, trunkBones);
+  const resolve: ReturnType<typeof prepareResolveHumanPosture> = prepareResolveHumanPosture(body);
   function posed(
     q: number,
     shoulders: IAutoMovieVector3,
-    feet: ISolved["feet"],
-  ): IStance {
-    function at(limit: number): IStance {
-      const tilt: IPosedAtTilt = incline(entry.joints, q, limit);
+    feet: ISprintSetSolved["feet"],
+  ): ISprintSetStance {
+    function at(limit: number): ISprintSetStance {
+      const tilt: ISprintSetPosedAtTilt = incline(entry.joints, q, limit);
       const turned: IAutoMovieMotionHumanPosture = {
         ...entry,
         root: { x: 0, y: 0, z: 0 },
@@ -254,7 +244,7 @@ export function sprintStartSet(
         root,
       };
     }
-    const free: IStance = at(Infinity);
+    const free: ISprintSetStance = at(Infinity);
     return at(
       pelvisLimit(
         AutoMovieEngineVector3.subtract(
@@ -296,7 +286,7 @@ export function sprintStartSet(
       body.rest[AutoMovieEngineBoneIndex.rightUpperLeg]!,
     )(0.5),
   );
-  let set: ISolved = solve(Math.hypot(rested.y, rested.z));
+  let set: ISprintSetSolved = solve(Math.hypot(rested.y, rested.z));
   let q: number = tilt(set.chain.hip, set.chain.shoulders);
   const shoulders: ISprintSetChainPoint = plane(placed(set.chain));
   const pelvis: ISprintSetChainPoint = plane(
@@ -305,8 +295,8 @@ export function sprintStartSet(
   const bent: number = tilt(pelvis, shoulders);
   set = solve(Math.hypot(shoulders.u - pelvis.u, shoulders.v - pelvis.v));
   q += tilt(set.chain.hip, set.chain.shoulders) - bent;
-  const feet: ISolved["feet"] = set.feet;
-  const seed: IStance = posed(q, placed(set.chain), feet);
+  const feet: ISprintSetSolved["feet"] = set.feet;
+  const seed: ISprintSetStance = posed(q, placed(set.chain), feet);
   const posture: IAutoMovieMotionHumanPosture = {
     ...entry,
     root: seed.root,
@@ -343,8 +333,8 @@ export function sprintStartSet(
         ? { type: "exact", value: SPRINT_FRONT_KNEE }
         : {
             type: "range",
-            minimum: SPRINT_FRONT_KNEE - FRONT_SD,
-            maximum: SPRINT_FRONT_KNEE + FRONT_SD,
+            minimum: SPRINT_FRONT_KNEE - SPRINT_FRONT_SD,
+            maximum: SPRINT_FRONT_KNEE + SPRINT_FRONT_SD,
           },
     rear: {
       type: "range",
@@ -372,50 +362,3 @@ export function sprintStartSet(
   });
   return read(solved.posture);
 }
-
-/**
- * The record of `IPosedAtTilt`'s site.
- */
-type IPosedAtTilt = {
-  pitch: number;
-  joints: IAutoMovieMotionHumanPosture["joints"];
-};
-
-/**
- * The alternatives of `OfSex`'s site.
- */
-type OfSex = "female" | "male";
-
-/**
- * The alternatives of `OfContext`'s site.
- */
-type OfContext = "body" | "entry";
-
-/**
- * A set stance at one total tilt: pelvis pitch, spine flexion, and hips and
- * root placed so the shoulders stand over the hands, world metres.
- */
-interface IStance {
-  pitch: number;
-  joints: IAutoMovieMotionHumanPosture["joints"];
-  hips: IAutoMovieVector3;
-  /**
-   * The hip joints' midpoint.
-   */
-  pelvis: IAutoMovieVector3;
-  root: IAutoMovieVector3;
-}
-
-/**
- * The set's chain and both feet in their blocks.
- */
-interface ISolved {
-  chain: ISprintSetChain;
-  feet: Record<AutoMovieHumanSide, IAutoMovieMotionHumanFoot.IPlacement>;
-}
-
-/**
- * The front knee's measured standard deviation in the set, degrees: 8
- * (Cavedon et al. 2019, table 2), the spread a set on placed plates may use.
- */
-const FRONT_SD: number = 8;

@@ -1,6 +1,7 @@
 import type { IAutoMovieMotionHumanPreparedCurve } from "@automovie/interface";
 
 import { prepareRangeHumanSegment } from "../action-preparation/prepareRangeHumanSegment";
+import type { IPrepareTravelHumanCurveSegment as ISegment } from "./IPrepareTravelHumanCurveSegment";
 
 /**
  * How far a curve can travel between two seconds, never less than it does: each
@@ -35,18 +36,4 @@ export function prepareTravelHumanCurve(
     }
     return travel;
   };
-}
-
-/**
- * A curve's segment.
- */
-interface ISegment {
-  /** Its first second. */
-  start: number;
-
-  /** Its last. */
-  end: number;
-
-  /** Each value's range between two seconds of it. */
-  ranges: readonly ((start: number, end: number) => number)[];
 }

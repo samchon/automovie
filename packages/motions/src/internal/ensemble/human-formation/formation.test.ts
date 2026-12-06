@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanFormation } from "@automovie/interface";
 
-import { assert, describe, it } from "../../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
 
 import { capacity } from "./capacity";
 import { count } from "./count";
@@ -32,7 +32,7 @@ describe("human formation", () => {
     frame: { kind: "fixed", at: { x: 10, y: 2, z: -1 }, heading: 0 },
   };
 
-  it("counts authored members independently of the capacity of their layouts", () => {
+  test("counts authored members independently of the capacity of their layouts", () => {
     assert.equal(capacity(formation.blocks[0]!.layout), 4);
     assert.equal(
       capacity({ kind: "wedge", depth: 3, spacing: { lateral: 2, depth: 3 } }),
@@ -56,7 +56,7 @@ describe("human formation", () => {
     );
   });
 
-  it("reports block, rank and file without filling missing places in a short rank", () => {
+  test("reports block, rank and file without filling missing places in a short rank", () => {
     const lastInLine = local(formation, 2);
     assert.equal(lastInLine.block, 0);
     assert.equal(lastInLine.rank, 1);
@@ -70,7 +70,7 @@ describe("human formation", () => {
     assert.throws(() => local(formation, 4), RangeError);
   });
 
-  it("rotates lateral and depth offsets with the frame and adds the block facing", () => {
+  test("rotates lateral and depth offsets with the frame and adds the block facing", () => {
     const origin = { at: { x: 10, y: 2, z: -1 }, heading: 90 };
     const placed = place(origin, { lateral: 3, depth: 4 });
     assert.ok(Math.hypot(placed.x - 6, placed.y - 2, placed.z - 2) < 1e-12);
@@ -81,7 +81,7 @@ describe("human formation", () => {
     });
   });
 
-  it("includes the exact end time in a way sampled with uneven steps", () => {
+  test("includes the exact end time in a way sampled with uneven steps", () => {
     const path = prepare(formation).path(3);
     assert.deepEqual(path(2, 3, 0.75), [
       { time: 2, x: 7, y: 2, z: -5 },
@@ -92,7 +92,7 @@ describe("human formation", () => {
     assert.throws(() => path(2, 3, 0), RangeError);
   });
 
-  it("assigns by position only when requested and rejects an excess of members", () => {
+  test("assigns by position only when requested and rejects an excess of members", () => {
     const two: IAutoMovieMotionHumanFormation = {
       ...formation,
       blocks: [{ ...formation.blocks[0]!, count: 2 }],
@@ -107,7 +107,7 @@ describe("human formation", () => {
     });
   });
 
-  it("places a guide frame at the guide's requested second on the ground plane", () => {
+  test("places a guide frame at the guide's requested second on the ground plane", () => {
     const prepared = prepare({ ...formation, frame: { kind: "guide", subject: "guide" } });
     assert.throws(() => prepared.frame(4), {
       kind: "participant", axis: "frame", value: "guide",

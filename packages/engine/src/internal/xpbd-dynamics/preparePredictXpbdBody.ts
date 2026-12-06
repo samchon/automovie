@@ -1,9 +1,12 @@
 import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
 
-import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import type { AutoMovieEngineXpbdBody } from "../../physics/AutoMovieEngineXpbdBody";
 import { prepareDeriveXpbdVelocity } from "./prepareDeriveXpbdVelocity";
 import { advanceXpbdOrientation } from "./advanceXpbdOrientation";
+import { add as addVector3 } from "../vectors/vector3/add";
+import { cross as crossVector3 } from "../vectors/vector3/cross";
+import { scale as scaleVector3 } from "../vectors/vector3/scale";
+import { subtract as subtractVector3 } from "../vectors/vector3/subtract";
 
 /** Prepare prediction before the substep's position passes. */
 export function preparePredictXpbdBody(
@@ -24,31 +27,31 @@ export function preparePredictXpbdBody(
       return;
     }
     const m: number = body.mass();
-    body.velocity = AutoMovieEngineVector3.add(
+    body.velocity = addVector3(
       body.velocity,
-      AutoMovieEngineVector3.scale(
-        AutoMovieEngineVector3.add(
-          AutoMovieEngineVector3.scale(gravity, body.gravityScale),
-          m > 0 ? AutoMovieEngineVector3.scale(body.force, 1 / m) : { x: 0, y: 0, z: 0 },
+      scaleVector3(
+        addVector3(
+          scaleVector3(gravity, body.gravityScale),
+          m > 0 ? scaleVector3(body.force, 1 / m) : { x: 0, y: 0, z: 0 },
         ),
         h,
       ),
     );
     const spin: IAutoMovieVector3 = body.angularVelocity;
-    body.angularVelocity = AutoMovieEngineVector3.add(
+    body.angularVelocity = addVector3(
       spin,
-      AutoMovieEngineVector3.scale(
+      scaleVector3(
         body.inverseInertia(
-          AutoMovieEngineVector3.subtract(
+          subtractVector3(
             body.torque,
-            AutoMovieEngineVector3.cross(spin, body.worldInertia(spin)),
+            crossVector3(spin, body.worldInertia(spin)),
           ),
         ),
         h,
       ),
     );
-    body.center = AutoMovieEngineVector3.add(body.center, AutoMovieEngineVector3.scale(body.velocity, h));
-    const w: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+    body.center = addVector3(body.center, scaleVector3(body.velocity, h));
+    const w: IAutoMovieVector3 = scaleVector3(
       body.angularVelocity,
       half,
     );

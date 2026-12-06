@@ -1,10 +1,10 @@
-import { AutoMovieEngineFrameClock } from "../../film/AutoMovieEngineFrameClock";
 import type { AutoMovieEngineCaptureRecord } from "../../render/AutoMovieEngineCaptureRecord";
-import { AutoMovieEnginePicture } from "../../render/AutoMovieEnginePicture";
 import type { ICaptureRecordFields as IFields } from "../capture-journal/ICaptureRecordFields";
 import { isCount } from "../capture-journal/isCount";
 import { readCaptureRecordFields as fieldsOf } from "../capture-journal/readCaptureRecordFields";
 import type { IAutoMovieDeliveryContentAudit } from "@automovie/interface";
+import { isRatio } from "../film-shared/isRatio";
+import { isRawSha256 } from "../picture-encoding/isRawSha256";
 
 /**
  * Read an available decoder clock once and keep the exact native ticks.
@@ -17,9 +17,9 @@ export function readRetainedVideoClock(
     return { success: false, reason: "missing" };
   const { fileSha256, streamIndex, timeBase, frames }: IFields = presentation;
   if (
-    !AutoMovieEnginePicture.isRawSha256(fileSha256) ||
+    !isRawSha256(fileSha256) ||
     !isCount(streamIndex) ||
-    !AutoMovieEngineFrameClock.isRatio(timeBase) ||
+    !isRatio(timeBase) ||
     !Array.isArray(frames)
   )
     return { success: false, reason: "missing" };

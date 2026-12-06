@@ -1,7 +1,7 @@
 import type { IAutoMovieAffordance, IAutoMovieVector3 } from "@automovie/interface";
 
-import { vclose } from "../../../../../test/src/support/numeric/vclose";
-import { assert, test } from "../../../../../test/src/support/unit";
+import { vclose } from "../../../../../tooling/test-runner/src/support/numeric/vclose";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { atSiteArchetype } from "./atSiteArchetype";
 
@@ -21,7 +21,7 @@ test("spreads a stirrup tread across its width and depth", (): void => {
     [0.5, 1, 0, 1.025],
     [0, 0.5, -0.1, 1],
     [1, 0.5, 0.1, 1],
-  ] as const)
+  ] satisfies [number, number, number, number][])
     near(atSiteArchetype("fixture", TREAD, u, v).translation, { x, y: 0, z });
 });
 
@@ -35,7 +35,7 @@ test("refuses a coordinate outside zero through one by its affordance axis", ():
   for (const [axis, u, v] of [
     ["u", 1.5, 0.5],
     ["v", 0.5, -0.5],
-  ] as const)
+  ] satisfies ["u" | "v", number, number][])
     assert.throws(() => atSiteArchetype("fixture", TREAD, u, v), {
       name: "AutoMovieArchetypeRefusal",
       kind: "site",

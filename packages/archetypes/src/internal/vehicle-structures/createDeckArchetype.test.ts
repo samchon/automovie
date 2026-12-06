@@ -1,7 +1,7 @@
 import type { IAutoMovieAffordance, IAutoMoviePhysicalShape } from "@automovie/interface";
 
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { createDeckArchetype } from "./createDeckArchetype";
 
 // ISO 5480 as the bands read it: toprail top 1 m, toprail 34 mm, lower rails
@@ -49,7 +49,7 @@ describe("createDeckArchetype", (): void => {
     assert.equal(surface.depth, 4);
     assert.deepEqual(surface.frame.translation, { x: 0, y: 0, z: 0 });
     const shapes: IAutoMoviePhysicalShape[] = deck.shapes();
-    for (const side of ["left", "right"] as const) {
+    for (const side of ["left", "right"]) {
       const stanchion: IAutoMoviePhysicalShape = shape(shapes, `stanchion-${side}-0`);
       assert.ok(stanchion.kind === "box");
       const inner: number =
@@ -63,7 +63,7 @@ describe("createDeckArchetype", (): void => {
       [4, [-2, -2 / 3, 2 / 3, 2]],
       // Exactly two spacings: no third bay.
       [3, [-1.5, 0, 1.5]],
-    ] as const) {
+    ] satisfies [number, number[]][]) {
       const shapes: IAutoMoviePhysicalShape[] = createDeckArchetype({
         length,
         beam: 1.4,

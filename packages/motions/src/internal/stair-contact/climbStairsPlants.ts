@@ -2,8 +2,9 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanContactWindow,
 } from "@automovie/interface";
-
 import type { IClimbStairsPrintsEntry } from "./IClimbStairsPrintsEntry";
+import { footPlants } from "./climb-stairs-plants/footPlants";
+import type { IClimbStairsPlantsFlight } from "./climb-stairs-plants/IClimbStairsPlantsFlight";
 
 /**
  * A stair climb's plant windows: each foot bears between its swings, from the
@@ -27,63 +28,4 @@ export function climbStairsPlants(
     ...footPlants("leftFoot", prints.left, duration, flight),
     ...footPlants("rightFoot", prints.right, duration, flight),
   ];
-}
-
-/**
- * One foot's plant windows.
- */
-function footPlants(
-  part: IAutoMovieMotionHumanContactWindow["part"],
-  prints: readonly IClimbStairsPrintsEntry[],
-  duration: number,
-  flight: IClimbStairsPlantsFlight,
-): IAutoMovieMotionHumanContactWindow[] {
-  return prints.map(
-    (
-      { print, move }: IClimbStairsPrintsEntry,
-      i: number,
-    ): IAutoMovieMotionHumanContactWindow => {
-      const leaving: number | undefined = prints[i + 1]?.move?.start;
-      return {
-        part,
-        kind: "plant",
-        start: move === undefined ? 0 : move.end / duration,
-        end: leaving === undefined ? 1 : leaving / duration,
-        support:
-          print.level === 0
-            ? { kind: "ground" }
-            : flight.on === undefined
-              ? {
-                  kind: "ground",
-                  height: flight.floor + flight.sign * print.level * flight.riser,
-                }
-              : { kind: "prop", subject: flight.on },
-      };
-    },
-  );
-}
-
-/**
- * The flight's heights and owner.
- */
-interface IClimbStairsPlantsFlight {
-  /**
-   * The flight's floor height, world metres.
-   */
-  floor: number;
-
-  /**
-   * One riser, metres.
-   */
-  riser: number;
-
-  /**
-   * 1 climbing up, -1 down.
-   */
-  sign: number;
-
-  /**
-   * The prop the flight belongs to; none on a fixed flight.
-   */
-  on?: string;
 }

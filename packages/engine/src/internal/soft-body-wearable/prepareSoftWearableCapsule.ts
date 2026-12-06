@@ -32,7 +32,7 @@ export function prepareSoftWearableCapsule(
     frame: ISoftWearableFrame,
     step: number,
   ): IAutoMovieSoftBodyResolvedCapsule => {
-    const actor = frame.actors[place];
+    const actor: ISoftWearableActor | undefined = frame.actors[place];
     if (actor === undefined)
       throw new Error(
         `wearable soft frame[${step}] is missing capsule actor "${collider.actor}"`,

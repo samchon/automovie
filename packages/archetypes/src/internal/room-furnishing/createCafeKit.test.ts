@@ -1,6 +1,6 @@
 import type { IAutoMovieEnvironmentContribution, IAutoMovieEnvironmentModule } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import type { IFurnishingRectRect } from "./IFurnishingRectRect";
 import { createCafeKit } from "./createCafeKit";
 import { measureFurnishRoom } from "./measureFurnishRoom";
@@ -54,7 +54,7 @@ test("keeps every dining group out of the counter's approach, an aisle deep", ()
   const width: number = Math.max(counter.maxX - counter.minX, aisle);
   const approach: IFurnishingRectRect = { minX: -width / 2, maxX: width / 2, minZ: counter.maxZ, maxZ: counter.maxZ + aisle };
   for (let i = 1; i <= 4; ++i)
-    for (const [role, turned] of [[`table-${i}`, false], [`table-${i}/chair-near`, true], [`table-${i}/chair-far`, false]] as const)
+    for (const [role, turned] of [[`table-${i}`, false], [`table-${i}/chair-near`, true], [`table-${i}/chair-far`, false]] satisfies [string, boolean][])
       assert.equal(overlapsFurnishingRect(rect(result, role, turned), approach), false, role);
 });
 

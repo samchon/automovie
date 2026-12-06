@@ -1,14 +1,6 @@
-import type { IAutoMovieQuaternion } from "@automovie/interface";
-
 import type { AutoMovieEngineXpbdArticulation } from "../../physics/AutoMovieEngineXpbdArticulation";
-import { AutoMovieEngineXpbdJoint } from "../../physics/AutoMovieEngineXpbdJoint";
-import type { AutoMovieEngineXpbdSupportRows } from "../../physics/AutoMovieEngineXpbdSupportRows";
 import type { AutoMovieEngineXpbdWorld } from "../../physics/AutoMovieEngineXpbdWorld";
-import { applyXpbdArticulationVelocityChange } from "./applyXpbdArticulationVelocityChange";
-import { commitXpbdArticulationSupport } from "./commitXpbdArticulationSupport";
-import { prepareSolveXpbdArticulationContacts } from "./prepareSolveXpbdArticulationContacts";
-import { prepareXpbdArticulationFactor } from "./prepareXpbdArticulationFactor";
-import { prepareXpbdArticulationPropagation } from "./prepareXpbdArticulationPropagation";
+import { prepareSolveTree } from "./prepareSolveTree";
 
 /*
  * The joint motors' velocity pass over whole articulations, by the
@@ -38,8 +30,8 @@ import { prepareXpbdArticulationPropagation } from "./prepareXpbdArticulationPro
  * Solve every motor-driven tree's motors at once and return the joints
  * outside the forest (closing a loop or with a kinematic child), which the
  * caller solves pair by pair.
- * Parameter h: The substep, seconds.
- * Returns: One pass over the world's joints, in creation order, with the
+ * @param h The substep, seconds.
+ * @returns One pass over the world's joints, in creation order, with the
  * step's contacts for the trees' supports, giving the joints outside the
  * forest, in creation order. A root body carries the task its tree's supports
  * should meet and their cascade's warm start, which begins with its first
@@ -59,148 +51,5 @@ export function prepareXpbdArticulationMotors(
         body.activeSet = { first: [], second: [] };
       solveTree(node, patches, body.rootTask, body.activeSet);
     }
-  };
-}
-
-/**
- * Solve one tree's motors, from its root.
- */
-function prepareSolveTree(
-  h: number,
-): (
-  top: AutoMovieEngineXpbdArticulation.INode,
-  patches: AutoMovieEngineXpbdWorld.IPatches,
-  task: AutoMovieEngineXpbdWorld.IRootTask | undefined,
-  warm: AutoMovieEngineXpbdSupportRows.IWarm | undefined,
-) => void {
-  const factor: ReturnType<
-    typeof prepareXpbdArticulationFactor
-  > = prepareXpbdArticulationFactor(h);
-  const solve: ReturnType<typeof prepareSolveXpbdArticulationContacts> =
-    prepareSolveXpbdArticulationContacts(h);
-  const clamp: ReturnType<typeof prepareClamp> = prepareClamp(h);
-  const lock: ReturnType<typeof prepareLock> = prepareLock(h);
-  return (top, patches, task, warm) => {
-    const tree: AutoMovieEngineXpbdArticulation.ITree = top.readTree!();
-    if (
-      !tree.edges.some((edge: AutoMovieEngineXpbdArticulation.IEdge): boolean =>
-        edge.axes.some(
-          (axis: AutoMovieEngineXpbdArticulation.IAxis): boolean =>
-            axis.motor !== undefined,
-        ),
-      )
-    )
-      return;
-    let held: AutoMovieEngineXpbdArticulation.IHeld;
-    let factored: AutoMovieEngineXpbdArticulation.IFactor | null;
-    do {
-      factored = factor(tree);
-      if (factored === null) return;
-      held = solve(
-        tree,
-        factored,
-        prepareXpbdArticulationPropagation(tree, factored, true)(),
-        patches,
-        task,
-        warm,
-      );
-    } while (
-      clamp(tree, factored, held.response) ||
-      lock(tree, held.response)
-    );
-    commitXpbdArticulationSupport(held);
-    applyXpbdArticulationVelocityChange(tree, held.response);
-  };
-}
-
-/**
- * Hold every free motor whose impulse `b - h c qd'` exceeds its cap on that
- * impulse's direction at the cap; true when any was newly held.
- */
-function prepareClamp(
-  h: number,
-): (
-  tree: AutoMovieEngineXpbdArticulation.ITree,
-  factored: AutoMovieEngineXpbdArticulation.IFactor,
-  response: AutoMovieEngineXpbdArticulation.IResponse,
-) => boolean {
-  const capOf: (
-    motor: AutoMovieEngineXpbdJoint.IMotor,
-    impulse: number,
-  ) => number = AutoMovieEngineXpbdJoint.prepareCap(h);
-  return (tree, factored, response) => {
-    let clamped: boolean = false;
-    tree.edges.forEach(
-      (edge: AutoMovieEngineXpbdArticulation.IEdge, e: number): void => {
-        const f: AutoMovieEngineXpbdArticulation.IEdgeFactor =
-          factored.edges[e]!;
-        edge.axes.forEach(
-          (axis: AutoMovieEngineXpbdArticulation.IAxis, k: number): void => {
-            if (
-              axis.motor === undefined ||
-              axis.fixed !== undefined ||
-              axis.locked === true
-            )
-              return;
-            const mu: number =
-              f.impulse[k]! - f.damping[k]! * response.rates[e]![k]!;
-            const cap: number = capOf(axis.motor, mu);
-            if (Math.abs(mu) > cap) {
-              axis.fixed = Math.sign(mu) * cap;
-              clamped = true;
-            }
-          },
-        );
-      },
-    );
-    return clamped;
-  };
-}
-
-/**
- * Lock every free axis whose rate after the solve carries its coordinate onto
- * or past one of its bounds over the substep (`reachesXpbdJointBound`), so an
- * axis moving outward at its limit is held at zero rate (prescribed motion,
- * Featherstone 2008, section 7.3; a joint limit enforced once the joint
- * reaches it moving outward, Kokkevis 2004, "Practical physics for
- * articulated characters", Game Developers Conference) and the tree solved
- * again, at most once more per newly locked axis (the caps' loop). True when
- * any axis was newly locked.
- */
-function prepareLock(
-  h: number,
-): (
-  tree: AutoMovieEngineXpbdArticulation.ITree,
-  response: AutoMovieEngineXpbdArticulation.IResponse,
-) => boolean {
-  return (tree, response) => {
-    let locked: boolean = false;
-    tree.edges.forEach(
-      (edge: AutoMovieEngineXpbdArticulation.IEdge, e: number): void => {
-        const joint: AutoMovieEngineXpbdJoint = edge.joint;
-        const relative: IAutoMovieQuaternion = joint.relation();
-        const angles: readonly number[] | undefined =
-          joint.chart !== undefined &&
-          joint.joint.range === undefined &&
-          edge.axes.some(
-            (axis) => axis.locked !== true && axis.fixed === undefined,
-          )
-            ? joint.chart.nearest(relative)
-            : undefined;
-        edge.axes.forEach(
-          (axis: AutoMovieEngineXpbdArticulation.IAxis, k: number): void => {
-            if (axis.locked === true || axis.fixed !== undefined) return;
-            const fixed: AutoMovieEngineXpbdJoint.IAxis = joint.axes[k]!;
-            const q: number | null = fixed.coordinate(relative, angles);
-            const rate: number = axis.present + response.rates[e]![k]!;
-            if (q !== null && fixed.reaches(q + rate * h)) {
-              axis.locked = true;
-              locked = true;
-            }
-          },
-        );
-      },
-    );
-    return locked;
   };
 }

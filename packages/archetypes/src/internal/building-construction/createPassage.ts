@@ -15,9 +15,16 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeStairs } from "../../architecture/AutoMovieArchetypeStairs";
 import type { AutoMovieArchetypeEnvironment } from "../../environments/AutoMovieArchetypeEnvironment";
+import { placeContactPointRigidContactFrames } from "../articulated-placement/placeContactPointRigidContactFrames";
+import { STAIRS_STEPS } from "../building-access/STAIRS_STEPS";
+import { admitPassageEndpoint } from "./admitPassageEndpoint";
 import { buildingModel } from "./buildingModel";
+import type { IPassageLeg } from "./IPassageLeg";
+import type { PassageEndpoint } from "./PassageEndpoint";
+import { passageLanding } from "./passageLanding";
+import { passageLandingName } from "./passageLandingName";
+import { passageSlabFaces } from "./passageSlabFaces";
 
 /**
  * Span named landing frames with a bridge, ramp or flight of stairs.
@@ -28,28 +35,29 @@ import { buildingModel } from "./buildingModel";
  * upper face as its visible geometry.
  *
  * A fitted opening requires a normal approach to its clear section.
- * Parameter props: Named endpoints and the connector's physical dimensions.
- * Returns: A placed environment module supplying geometry, support and route.
- * Error for missing anchors, incompatible landing heights, an oblique
- * fitted opening or invalid flight dimensions.
+ *
+ * @param props Named endpoints and the connector's physical dimensions.
+ * @returns A placed environment module supplying geometry, support and route.
+ * @throws {Error} For missing anchors, incompatible landing heights, an oblique
+ *   fitted opening or invalid flight dimensions.
  */
 export function createPassage(
   props: AutoMovieArchetypeEnvironment.IPassageProps,
 ): IAutoMovieEnvironmentModule {
   const recipe: AutoMovieArchetypeEnvironment.IPassageProps =
     structuredClone(props);
-  const fromEndpoint: IEndpoint = admitEndpoint(recipe.from);
-  const toEndpoint: IEndpoint = admitEndpoint(recipe.to);
+  const fromEndpoint: PassageEndpoint = admitPassageEndpoint(recipe.from);
+  const toEndpoint: PassageEndpoint = admitPassageEndpoint(recipe.to);
   const depth: number = recipe.thickness ?? 0.18;
   const color: string = recipe.color ?? "#aaa398";
   if (recipe.width <= 0 || depth <= 0)
     throw new Error("passage width and thickness must be positive metres");
   if (
     recipe.kind === "stairs" &&
-    (recipe.steps < 2 || recipe.steps > AutoMovieArchetypeStairs.STEPS)
+    (recipe.steps < 2 || recipe.steps > STAIRS_STEPS)
   )
     throw new Error(
-      `stair flight needs 2 to ${AutoMovieArchetypeStairs.STEPS} steps; join taller flights at a named intermediate landing`,
+      `stair flight needs 2 to ${STAIRS_STEPS} steps; join taller flights at a named intermediate landing`,
     );
   if (
     recipe.kind === "ramp" &&
@@ -63,13 +71,13 @@ export function createPassage(
   return (
     context: IAutoMovieEnvironmentModule.IContext,
   ): IAutoMovieEnvironmentContribution => {
-    const from: IAutoMovieTransform = landing(
+    const from: IAutoMovieTransform = passageLanding(
       context,
       fromEndpoint,
       recipe.width,
       recipe.clearHeight,
     );
-    const to: IAutoMovieTransform = landing(
+    const to: IAutoMovieTransform = passageLanding(
       context,
       toEndpoint,
       recipe.width,
@@ -85,7 +93,7 @@ export function createPassage(
     );
     const run: number = Math.hypot(difference.x, difference.z);
     const rise: number = difference.y;
-    const endpoints: string = `passage "${context.id}" between "${landingName(fromEndpoint)}" and "${landingName(toEndpoint)}"`;
+    const endpoints: string = `passage "${context.id}" between "${passageLandingName(fromEndpoint)}" and "${passageLandingName(toEndpoint)}"`;
     if (run <= 1e-9)
       throw new Error(`${endpoints} requires horizontally separated landings`);
     for (const [endpoint, landingFrame] of [
@@ -142,7 +150,7 @@ export function createPassage(
     for (let index: number = 0; index < count; ++index) {
       const flat: boolean = recipe.kind === "stairs";
       const y: number = flat ? (rise * (index + 1)) / count : 0;
-      const leg: ILeg = {
+      const leg: IPassageLeg = {
         from: (run * index) / count,
         to: (run * (index + 1)) / count,
         fromHeight: y,
@@ -170,7 +178,7 @@ export function createPassage(
           {
             type: "mesh",
             mesh: AutoMovieEngineGeometry.buildPolyhedron(
-              slabFaces(top, depth, flat ? 0 : undefined),
+              passageSlabFaces(top, depth, flat ? 0 : undefined),
             ),
           },
           color,
@@ -178,7 +186,8 @@ export function createPassage(
       );
       set.push({ node: id, model: id, position: pose.translation, rotation });
       const polygon: IAutoMovieVector3[] = top.map(
-        (corner: IAutoMovieVector3): IAutoMovieVector3 => place(pose, corner),
+        (corner: IAutoMovieVector3): IAutoMovieVector3 =>
+          placeContactPointRigidContactFrames(pose, corner),
       );
       surfaces.push({
         id,
@@ -212,107 +221,4 @@ export function createPassage(
       ],
     };
   };
-}
-
-type IEndpoint = string | AutoMovieArchetypeEnvironment.IPassageOpeningEndpoint;
-
-/**
- * Normalize a tagged plain anchor to the saved bare path, the single form the
- * landing resolver reads for that mode.
- */
-function admitEndpoint(
-  input: AutoMovieArchetypeEnvironment.IPassageEndpoint,
-): IEndpoint {
-  if (typeof input === "string") return input;
-  return input.type === "anchor" ? input.anchor : input;
-}
-
-/**
- * Read the declared endpoint's exact anchor path for diagnostics.
- */
-function landingName(endpoint: IEndpoint): string {
-  return typeof endpoint === "string" ? endpoint : endpoint.opening;
-}
-
-/**
- * Center on a physical opening's admitted clear section or use the ordinary
- * anchor.
- */
-function landing(
-  context: IAutoMovieEnvironmentModule.IContext,
-  endpoint: IEndpoint,
-  width: number,
-  height: number | undefined,
-): IAutoMovieTransform {
-  if (typeof endpoint === "string") return context.anchor(endpoint);
-  const id: string = endpoint.opening;
-  const left: IAutoMovieTransform = context.anchor(`${id}/clear/left`);
-  const right: IAutoMovieTransform = context.anchor(`${id}/clear/right`);
-  const head: IAutoMovieTransform = context.anchor(`${id}/clear/head`);
-  const span: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-    right.translation,
-    left.translation,
-  );
-  const widthAtOpening: number = Math.hypot(span.x, span.z);
-  const heightAtOpening: number = head.translation.y - left.translation.y;
-  if (
-    width > widthAtOpening + 1e-9 ||
-    (height !== undefined && height > heightAtOpening + 1e-9)
-  )
-    throw new Error(
-      `passage "${context.id}" does not fit the clear section of opening "${id}"`,
-    );
-  return {
-    ...left,
-    translation: AutoMovieEngineVector3.add(
-      left.translation,
-      AutoMovieEngineVector3.scale(span, 0.5),
-    ),
-  };
-}
-
-/**
- * One slab section in the span frame, ordered along local Z and measured in
- * metres.
- */
-interface ILeg {
-  readonly from: number;
-  readonly to: number;
-  readonly fromHeight: number;
-  readonly toHeight: number;
-}
-
-/**
- * Construct oppositely wound caps and four planar exterior faces.
- */
-function slabFaces(
-  top: readonly IAutoMovieVector3[],
-  depth: number,
-  floor: number | undefined,
-): IAutoMovieVector3[][] {
-  const bottom: IAutoMovieVector3[] = top.map(
-    (point: IAutoMovieVector3): IAutoMovieVector3 => ({
-      ...point,
-      y: floor ?? point.y - depth,
-    }),
-  );
-  const faces: IAutoMovieVector3[][] = [[...top], bottom.slice().reverse()];
-  for (let index: number = 0; index < top.length; ++index) {
-    const next: number = (index + 1) % top.length;
-    faces.push([top[index]!, bottom[index]!, bottom[next]!, top[next]!]);
-  }
-  return faces;
-}
-
-/**
- * Place a support corner with the same frame as the staged solid.
- */
-function place(
-  pose: IAutoMovieTransform,
-  local: IAutoMovieVector3,
-): IAutoMovieVector3 {
-  return AutoMovieEngineVector3.add(
-    pose.translation,
-    AutoMovieEngineQuaternion.rotateVector(pose.rotation, local),
-  );
 }

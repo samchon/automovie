@@ -1,9 +1,6 @@
 import type { IAutoMovieMotionHumanAuditTiming } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
-
-import { measureHumanAuditEventSeparation } from "./measureHumanAuditEventSeparation";
-import { readHumanAuditEventOrderFaults } from "./readHumanAuditEventOrderFaults";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { readHumanAuditEventTime } from "./readHumanAuditEventTime";
 
 /** A 2 s wave from 1 s with `ready` at a quarter and `relax` at three quarters. */
@@ -31,34 +28,11 @@ const NOD: IAutoMovieMotionHumanAuditTiming.ISpan = {
   plan: { end: 1, events: [{ name: "ready", time: 0.5 }], contacts: [] },
 };
 
-describe("readHumanAuditEventTime", () => {
-  test("places a named event at its action's start plus its local second", () => {
-    assert.equal(readHumanAuditEventTime(WAVE, "ready"), 1.5);
-    assert.equal(readHumanAuditEventTime(NOD, "ready"), 3.5);
-  });
-
-  test("refuses an undeclared event, naming the declared ones", () => {
-    assert.throws(() => readHumanAuditEventTime(NOD, "relax"), /declares ready/);
-  });
+test("places a named event at its action's start plus its local second", () => {
+  assert.equal(readHumanAuditEventTime(WAVE, "ready"), 1.5);
+  assert.equal(readHumanAuditEventTime(NOD, "ready"), 3.5);
 });
 
-describe("readHumanAuditEventOrderFaults", () => {
-  test("reports each reversed and each missing event of a stated order", () => {
-    assert.deepEqual(readHumanAuditEventOrderFaults(WAVE, ["relax", "ready", "stroke"]), [
-      "wave: ready at 0.5 s before relax at 1.5",
-      "wave: no event stroke",
-    ]);
-  });
-
-  test("accepts events in order and a repeated instant", () => {
-    assert.deepEqual(readHumanAuditEventOrderFaults(WAVE, ["ready", "relax"]), []);
-    assert.deepEqual(readHumanAuditEventOrderFaults(WAVE, ["ready", "ready"]), []);
-  });
-});
-
-describe("measureHumanAuditEventSeparation", () => {
-  test("measures the film seconds between two actions' events either way round", () => {
-    assert.equal(measureHumanAuditEventSeparation(WAVE, "ready", NOD, "ready"), 2);
-    assert.equal(measureHumanAuditEventSeparation(NOD, "ready", WAVE, "ready"), 2);
-  });
+test("refuses an undeclared event, naming the declared ones", () => {
+  assert.throws(() => readHumanAuditEventTime(NOD, "relax"), /declares ready/);
 });

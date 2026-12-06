@@ -1,4 +1,5 @@
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import type { IReached } from "./prepare-human-touch-stance-reached/IReached";
 
 /**
  * A candidate's stance, or its reach refusal: Algorithm 1's try of one base
@@ -19,12 +20,4 @@ export function prepareHumanTouchStanceReached<Candidate, Stance>(
       return { stance: undefined, refused: error };
     }
   };
-}
-
-/**
- * One candidate's try: the stance it reaches, or the refusal of its reach.
- */
-interface IReached<Stance> {
-  stance: Stance | undefined;
-  refused: AutoMovieMotionHumanRefusal | undefined;
 }

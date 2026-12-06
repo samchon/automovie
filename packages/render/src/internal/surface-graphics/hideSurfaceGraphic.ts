@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { AutoMovieRenderSurfaceGraphicKey } from "../../scene/AutoMovieRenderSurfaceGraphicKey";
+import { SURFACE_GRAPHIC_KEY } from "./SURFACE_GRAPHIC_KEY";
 
 /**
  * Hide the visible graphic roots for a pass that omits surface graphics.
@@ -14,7 +14,7 @@ export function hideSurfaceGraphic(scene: THREE.Scene): () => void {
   const hidden: THREE.Object3D[] = [];
   scene.traverse((object: THREE.Object3D): void => {
     if (
-      object.userData[AutoMovieRenderSurfaceGraphicKey] === true &&
+      object.userData[SURFACE_GRAPHIC_KEY] === true &&
       object.visible
     ) {
       object.visible = false;

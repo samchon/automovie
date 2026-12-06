@@ -4,7 +4,7 @@ import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRe
 
 import type { IStep as IHumanSupportStepPlantsStep } from "./IStep";
 import type { IAssigned as IHumanSupportStepPlantsAssigned } from "./IAssigned";
-import { UP as HUMAN_SUPPORT_STEP_DATA_UP } from "../human-support-step-data/UP";
+import { UP as HUMAN_SUPPORT_STEP_DATA_UP } from "../../reference-frames/UP";
 import type { ISurface as IHumanSupportStepPlantsSurface } from "./ISurface";
 import type { PrepareMoved as HumanSupportStepPlantsPrepareMoved } from "./PrepareMoved";
 import type { IPlant as IHumanSupportStepPlantsPlant } from "./IPlant";

@@ -13,11 +13,11 @@ import type { IEquineFlightClockClock } from "./IEquineFlightClockClock";
  * A planned jump's events on the film clock of one assembled ride: the
  * push-off, final hind liftoff, first fore landing and the end of the landing
  * stance, the published jump cues, and the trunk's pitch through them.
- * Parameter flight: The planned flight, or undefined for a ride without a jump.
- * Parameter strides: The assembled stride plan.
- * Parameter centre: The body's rest centre of mass, model metres, about which the
+ * @param flight The planned flight, or undefined for a ride without a jump.
+ * @param strides The assembled stride plan.
+ * @param centre The body's rest centre of mass, model metres, about which the
  * trunk turns in flight.
- * Returns: The flight's seconds, cues and trunk pitch; zeros, no cues and no
+ * @returns The flight's seconds, cues and trunk pitch; zeros, no cues and no
  * pitch without a jump.
  */
 export function ofEquineFlightClock(

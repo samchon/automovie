@@ -40,6 +40,7 @@ export namespace AutoMovieEngineViewLoft {
   /**
    * Loft a part from its views.
    *
+   * @param part The part.
    * @returns The chain, its surface, its sections and its diagnostics.
    */
   export function create(part: IAutoMovieViewPart): IAutoMovieViewLoft.IResult {

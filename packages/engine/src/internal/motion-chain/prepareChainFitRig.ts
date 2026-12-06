@@ -11,6 +11,7 @@ import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion"
 import type { AutoMovieEngineMotionKinematics } from "../../motion/AutoMovieEngineMotionKinematics";
 import type { IReference } from "./prepare-chain-fit/IReference";
 import type { IStage } from "./prepare-chain-fit/IStage";
+import { prepareChainFitReferences } from "./prepare-chain-fit/prepareChainFitReferences";
 
 /**
  * Own the rig of every target of one unchanged source chain: the stage's
@@ -41,7 +42,7 @@ export function prepareChainFitRig(
   fixed?: AutoMovieEngineMotionKinematics.IHingedChainFitRig,
 ): AutoMovieEngineMotionKinematics.IHingedChainFitRig {
   if (fixed !== undefined)
-    return { ...fixed, ...prepareReferences(props, fixed, reference) };
+    return { ...fixed, ...prepareChainFitReferences(props, fixed, reference) };
   const constant: IAutoMoviePrepareChainRigConstants.IRig = stage.constants;
   let held: IAutoMovieJointPose | undefined;
   for (const joint of props.pose.joints)
@@ -84,54 +85,8 @@ export function prepareChainFitRig(
     held: (): IAutoMovieJointPose => heldJoint,
     heldRotation: (): IAutoMovieQuaternion => heldRotation,
     heldRotationInverse: (): IAutoMovieQuaternion => heldInverse,
-    ...prepareReferences(props, constant, reference),
+    ...prepareChainFitReferences(props, constant, reference),
     hingedGeometry: (): IAutoMovieHingedArmSwivel.IPrepared | null =>
       hingeGeometry,
-  };
-}
-
-/**
- * Query-local reference rotations and weight; neither belongs to the fixed
- * source rig.
- */
-function prepareReferences(
-  props: Pick<IAutoMovieFitChainToTargetProps, "chain" | "restFrames">,
-  rig: Pick<AutoMovieEngineMotionKinematics.IHingedChainFitRig, "composer">,
-  reference: IReference,
-): Pick<
-  AutoMovieEngineMotionKinematics.IHingedChainFitRig,
-  "reference" | "referenceWeight"
-> {
-  const { upper: upperBone, lower: lowerBone } = props.chain;
-  function rotationOf(
-    bone: typeof upperBone,
-    joint: IAutoMovieJointPose | undefined,
-  ): IAutoMovieQuaternion | null {
-    return joint === undefined
-      ? null
-      : AutoMovieEngineQuaternion.normalize(
-          rig.composer(bone, props.restFrames?.[bone])(joint),
-        );
-  }
-  const upper: IAutoMovieQuaternion | null = rotationOf(
-    upperBone,
-    reference.upper,
-  );
-  const lower: IAutoMovieQuaternion | null = rotationOf(
-    lowerBone,
-    reference.lower,
-  );
-  const weight: number = reference.weight;
-  return {
-    reference: (bone): IAutoMovieQuaternion | null =>
-      bone === upperBone ? upper : lower,
-    referenceWeight:
-      weight < 0
-        ? (): never => {
-            throw new Error(
-              `fitChainToTarget referenceWeight must be non-negative, but was ${weight}`,
-            );
-          }
-        : (): number => weight,
   };
 }

@@ -1,5 +1,5 @@
 import type { IAutoMovieAffordance, IAutoMovieViolationCollector } from "@automovie/interface";
-import { AutoMovieEngineAffordanceArticulation } from "../../validation/AutoMovieEngineAffordanceArticulation";
+import { surfaceCarrier } from "../affordance-admission/surfaceCarrier";
 import type { SurfaceGraphicModel } from "./SurfaceGraphicModel";
 
 /**
@@ -47,7 +47,7 @@ export function appendSurface(
     );
   if (
     affordance.rides !== undefined &&
-    AutoMovieEngineAffordanceArticulation.surfaceCarrier(
+    surfaceCarrier(
       affordance,
       model.affordances,
       model.parts,

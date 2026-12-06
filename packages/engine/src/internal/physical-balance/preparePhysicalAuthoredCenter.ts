@@ -3,11 +3,10 @@ import type {
   IAutoMoviePhysicalSegment,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import { AutoMovieEnginePhysics } from "../../physics/AutoMovieEnginePhysics";
 import type { IAuthoredCaptureProfile } from "./IAuthoredCaptureProfile";
 import type { IAuthoredCaptureSense } from "./IAuthoredCaptureSense";
+import { add, scale } from "../vectors/vector3";
+import { preparePhysicalSupportPoint } from "../physical-shape-reads/preparePhysicalSupportPoint";
 
 /** Prepare the authored centre of mass in world metres, including the landed root offset. */
 export function preparePhysicalAuthoredCenter(
@@ -20,7 +19,7 @@ export function preparePhysicalAuthoredCenter(
     (segment: IAutoMoviePhysicalSegment) => ({
       bone: segment.bone,
       weight: segment.mass / profile.mass,
-      center: AutoMovieEnginePhysics.preparePhysicalSupportPoint(
+      center: preparePhysicalSupportPoint(
         segment.centerOfMass,
       ),
     }),
@@ -31,15 +30,15 @@ export function preparePhysicalAuthoredCenter(
       sense.command?.center ??
       segments.reduce(
         (sum: IAutoMovieVector3, segment): IAutoMovieVector3 =>
-          AutoMovieEngineVector3.add(
+          add(
             sum,
-            AutoMovieEngineVector3.scale(
+            scale(
               segment.center(sense.targets[segment.bone]!),
               segment.weight,
             ),
           ),
         { x: 0, y: 0, z: 0 },
       );
-    return AutoMovieEngineVector3.add(authored, offset);
+    return add(authored, offset);
   };
 }

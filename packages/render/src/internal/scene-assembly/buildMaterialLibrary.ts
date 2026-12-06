@@ -1,7 +1,10 @@
 import { AutoMovieEngineRenderMaterial } from "@automovie/engine";
 import type { IAutoMovieImage, IAutoMovieMaterial, IAutoMovieModel } from "@automovie/interface";
-import { AutoMovieRenderMaterial } from "../../scene/AutoMovieRenderMaterial";
-import { AutoMovieRenderSceneResource } from "../../scene/AutoMovieRenderSceneResource";
+import { buildRenderMaterial } from "../material-textures/buildRenderMaterial";
+import { constructOwnedSceneResources } from "./constructOwnedSceneResources";
+import type { IOwnedResource } from "./IOwnedResource";
+import { reportSceneRetirement } from "./reportSceneRetirement";
+import type { IPrimaryFailure } from "../render-modes/IPrimaryFailure";
 import type { IAutoMovieRenderBuildMaterialLibraryProps } from "../../scene/IAutoMovieRenderBuildMaterialLibraryProps";
 import type { IAutoMovieRenderMaterialLibrary } from "../../scene/IAutoMovieRenderMaterialLibrary";
 import { materialTextureBindings } from "../material-textures/materialTextureBindings";
@@ -73,23 +76,23 @@ export async function buildMaterialLibrary(
 
   const materials: Map<
     string,
-    ReturnType<typeof AutoMovieRenderMaterial.build>
-  > = AutoMovieRenderSceneResource.constructOwnedResources(
+    ReturnType<typeof buildRenderMaterial>
+  > = constructOwnedSceneResources(
     (
-      own: <Resource extends { dispose(): void }>(
+      own: <Resource extends IOwnedResource>(
         resource: Resource,
       ) => Resource,
-    ): Map<string, ReturnType<typeof AutoMovieRenderMaterial.build>> =>
+    ): Map<string, ReturnType<typeof buildRenderMaterial>> =>
       new Map(
         [...definitions].map(
           ([id, material]: [string, IAutoMovieMaterial]): readonly [
             string,
-            ReturnType<typeof AutoMovieRenderMaterial.build>,
+            ReturnType<typeof buildRenderMaterial>,
           ] =>
             [
               id,
               own(
-                AutoMovieRenderMaterial.build(
+                buildRenderMaterial(
                   material,
                   props.textures?.resolve,
                 ),
@@ -99,18 +102,18 @@ export async function buildMaterialLibrary(
       ),
   );
   let disposed: boolean = false;
-  let disposalFailure: IBuildMaterialLibraryDisposalFailure | undefined;
+  let disposalFailure: IPrimaryFailure | undefined;
   return {
     resolve: (
       id: string | null,
-    ): ReturnType<typeof AutoMovieRenderMaterial.build> | undefined => {
+    ): ReturnType<typeof buildRenderMaterial> | undefined => {
       if (disposed)
         throw new Error(
           "This shot material library has already been disposed.",
         );
       if (id === null) return undefined;
       const material:
-        | ReturnType<typeof AutoMovieRenderMaterial.build>
+        | ReturnType<typeof buildRenderMaterial>
         | undefined = materials.get(id);
       if (material === undefined)
         throw new Error(`Material "${id}" was not requested by this library.`);
@@ -123,11 +126,11 @@ export async function buildMaterialLibrary(
       }
       disposed = true;
       try {
-        AutoMovieRenderSceneResource.reportRetirement(
+        reportSceneRetirement(
           [...materials].map(
             ([id, material]: [
               string,
-              ReturnType<typeof AutoMovieRenderMaterial.build>,
+              ReturnType<typeof buildRenderMaterial>,
             ]): (() => void) =>
               (): void => {
                 material.dispose();
@@ -141,8 +144,4 @@ export async function buildMaterialLibrary(
       }
     },
   };
-}
-
-interface IBuildMaterialLibraryDisposalFailure {
-  error: unknown;
 }

@@ -1,7 +1,8 @@
 import type { IMotionTrajectoryPathPiece } from "./IMotionTrajectoryPathPiece";
 import type { IMotionTrajectoryPathPose } from "./IMotionTrajectoryPathPose";
 import type { IMotionTrajectoryPathRow } from "./IMotionTrajectoryPathRow";
-import { motionTrajectoryRatio } from "./motionTrajectoryRatio";
+import { prepareGradedComponent } from "./prepareGradedComponent";
+import { DEG2RAD } from "../../rotation/quaternion/DEG2RAD";
 import { prepareIntegrateMotionTrajectoryCurve } from "./prepareIntegrateMotionTrajectoryCurve";
 import { prepareMotionTrajectoryCurvature } from "./prepareMotionTrajectoryCurvature";
 import { prepareMotionTrajectoryCurvatureRate } from "./prepareMotionTrajectoryCurvatureRate";
@@ -35,7 +36,7 @@ export function prepareAdvanceMotionTrajectoryPath(
 
   // A reversed row travels opposite to the heading it faces.
   const travel: number = row.reverse ? row.heading + 180 : row.heading;
-  const h: number = travel * DEGREE;
+  const h: number = travel * DEG2RAD;
   const shape: IMotionTrajectoryPathRow["shape"] = row.shape;
   if (shape.type === "straight") {
     const sine: number = Math.sin(h);
@@ -67,7 +68,7 @@ export function prepareAdvanceMotionTrajectoryPath(
         x: cx - arm * Math.cos(h + swept),
         y: heightAt(along),
         z: cz + arm * Math.sin(h + swept),
-        heading: row.heading + swept / DEGREE,
+        heading: row.heading + swept / DEG2RAD,
         curvature,
         rate: 0,
         second: 0,
@@ -106,35 +107,10 @@ export function prepareAdvanceMotionTrajectoryPath(
       x: end.x,
       y: heightAt(along),
       z: end.z,
-      heading: row.heading + (end.angle - h) / DEGREE,
+      heading: row.heading + (end.angle - h) / DEG2RAD,
       curvature: curvature(ground),
       rate: rate(ground),
       second: second(ground),
     };
-  };
-}
-
-/** Radians per degree. */
-const DEGREE: number = Math.PI / 180;
-
-/**
- * Project one component without prematurely rounding the product to zero or
- * infinity.
- */
-function prepareGradedComponent(
-  component: number,
-  span: number,
-): (along: number) => number {
-  if (component === 0) return (): number => 0;
-  const size: number = Math.abs(component);
-  const sign: number = Math.sign(component);
-  return (along: number): number => {
-    if (along === 0) return 0;
-    const product: number = component * along;
-    const magnitude: number = Math.abs(product);
-    // Below the least normal value an intermediate product loses significand bits.
-    if (magnitude >= 2 ** -1022 && Math.abs(magnitude) !== Infinity)
-      return product / span;
-    return sign * motionTrajectoryRatio(size, along, span);
   };
 }

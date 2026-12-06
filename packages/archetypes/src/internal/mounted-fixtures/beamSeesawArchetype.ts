@@ -3,7 +3,13 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeSeesaw } from "../../architecture/AutoMovieArchetypeSeesaw";
+import type { AutoMovieArchetypeSeesaw } from "../../architecture/AutoMovieArchetypeSeesaw";
+import { SEESAW_HANDLE as HANDLE } from "./SEESAW_HANDLE";
+import { SEESAW_RISE as RISE } from "./SEESAW_RISE";
+import { SEESAW_SEAT as SEAT } from "./SEESAW_SEAT";
+import type { SeesawBeamEnd } from "./SeesawBeamEnd";
+import { seesawHandleId as handleId } from "./seesawHandleId";
+import type { SeesawHandSide } from "./SeesawHandSide";
 
 /**
  * The beam with its seats and handles as one rigid model whose origin is the
@@ -36,7 +42,7 @@ export function beamSeesawArchetype(
     AutoMovieEngineVector3.create(0, 0, 0),
     { color: "#ffb703" },
   );
-  for (const end of [1, -1] as const) {
+  for (const end of [1, -1] satisfies SeesawBeamEnd[]) {
     const name: string = end > 0 ? "front" : "rear";
     const seatZ: number = end * (length / 2 - 0.15);
 
@@ -62,7 +68,7 @@ export function beamSeesawArchetype(
       AutoMovieEngineVector3.create(0.15, SEAT + RISE, handleZ),
       { color: "#333333" },
     );
-    for (const hand of ["Left", "Right"] as const) {
+    for (const hand of ["Left", "Right"] satisfies SeesawHandSide[]) {
       // The rider's left lies along -end in x.
       const x: number = (hand === "Left" ? -end : end) * 0.12;
       builder.affordance({
@@ -83,42 +89,3 @@ export function beamSeesawArchetype(
   }
   return builder.build(mass);
 }
-
-/**
- * Seat height above the beam's axis, metres (provisional construction
- * estimate).
- */
-const SEAT: number = 0.08;
-
-/**
- * A handle's distance inboard of its seat, metres (provisional construction
- * estimate).
- */
-const HANDLE: number = 0.3;
-
-/**
- * A handle's height above its seat, metres: above a seated rider's thighs, so
- * the forearms reach it clear of them (provisional construction estimate).
- */
-const RISE: number = 0.45;
-
-/**
- * The handle id at one end of the beam for one of its rider's hands.
- */
-function handleId(
-  end: BeamEnd,
-  hand: HandSide,
-): AutoMovieArchetypeSeesaw.BeamAffordance {
-  if (end > 0) return hand === "Left" ? "frontLeftHandle" : "frontRightHandle";
-  return hand === "Left" ? "rearLeftHandle" : "rearRightHandle";
-}
-
-/**
- * The beam's front end, at `+z`, or its rear end.
- */
-type BeamEnd = 1 | -1;
-
-/**
- * A rider's hand, capitalised as it appears in a handle id.
- */
-type HandSide = "Left" | "Right";

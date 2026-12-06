@@ -1,8 +1,9 @@
 import type {
   IAutoMovieMark,
   IAutoMovieMarkSkeleton,
-  IAutoMoviePhysicalSegmentState,
 } from "@automovie/interface";
+
+import { preparePhysicalSkeletonMarks } from "../internal/physical-skeleton-marks/preparePhysicalSkeletonMarks";
 
 /** Inspection marks for cached physical skeletons. */
 export namespace AutoMovieEnginePhysicalSkeleton {
@@ -21,73 +22,16 @@ export namespace AutoMovieEnginePhysicalSkeleton {
    * ```
    *
    * @param bodies Scene body ids with their profiles.
+   * @param bodies Scene body ids with their profiles, whose joints and segments
+   *   are drawn.
    * @returns From the cached state, each body's bone marks in joint order,
    *   then its joint marks in segment order.
+   * @returns From the cached state at the drawn time, every body's bone marks in
+   *   joint order, then its joint marks in segment order, body by body.
    */
   export function prepareMark(
     bodies: IAutoMovieMarkSkeleton.IProps["bodies"],
   ): (frame: IAutoMovieMarkSkeleton.IProps["frame"]) => IAutoMovieMark[] {
-    const drawn: readonly IDrawn[] = bodies.flatMap((body): IDrawn[] => [
-      ...body.profile.joints.map(
-        (joint): IDrawn => ({
-          path: `${body.id}/${joint.child}/bone`,
-          body: body.id,
-          bone: joint.child,
-          parent: joint.parent,
-        }),
-      ),
-      ...body.profile.segments.map(
-        (segment): IDrawn => ({
-          path: `${body.id}/${segment.bone}/joint`,
-          body: body.id,
-          bone: segment.bone,
-        }),
-      ),
-    ]);
-    return (
-      frame: IAutoMovieMarkSkeleton.IProps["frame"],
-    ): IAutoMovieMark[] => {
-      function at(body: string, bone: string): number[] {
-        const state: IAutoMoviePhysicalSegmentState | undefined =
-          frame.bodies[body]?.[bone];
-        if (state === undefined)
-          throw new Error(
-            `markAutoMovieSkeleton: the frame has no segment ${body}/${bone}`,
-          );
-        return [state.position.x, state.position.y, state.position.z];
-      }
-      return drawn.map(({ path, body, bone, parent }: IDrawn): IAutoMovieMark =>
-        parent === undefined
-          ? {
-              path,
-              kind: "joint",
-              label: "joint",
-              color: 0xff7eb6,
-              shape: { type: "points", points: at(body, bone) },
-              flagged: false,
-              anchor: null,
-            }
-          : {
-              path,
-              kind: "bone",
-              label: "bone",
-              color: 0xc8a24a,
-              shape: {
-                type: "segments",
-                points: [...at(body, parent), ...at(body, bone)],
-              },
-              flagged: false,
-              anchor: null,
-            },
-      );
-    };
+    return preparePhysicalSkeletonMarks(bodies);
   }
-}
-
-/** One drawn bone, from its parent segment, or one drawn joint. */
-interface IDrawn {
-  path: string;
-  body: string;
-  bone: string;
-  parent?: string;
 }

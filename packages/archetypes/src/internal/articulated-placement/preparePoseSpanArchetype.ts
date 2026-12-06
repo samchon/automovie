@@ -4,7 +4,8 @@ import { poseArchetypeSpanGrips } from "./poseArchetypeSpanGrips";
 
 import { prepareResolveArchetypeSpanParts } from "./prepareResolveArchetypeSpanParts";
 
-import { AutoMovieArchetypeSpan } from "../../core/AutoMovieArchetypeSpan";
+import type { AutoMovieArchetypeSpan } from "../../core/AutoMovieArchetypeSpan";
+import { stateSpanArchetype } from "./stateSpanArchetype";
 
 /** Prepare the fixed line attachment order for the same model's poses. */
 export function preparePoseSpanArchetype(
@@ -17,7 +18,7 @@ export function preparePoseSpanArchetype(
     const resolve = prepareResolveArchetypeSpanParts(archetype, spans, rest);
     return (parts, affordances) => {
       const resolved = resolve(parts, (span, current) =>
-        AutoMovieArchetypeSpan.state(archetype, span, current, affordances),
+        stateSpanArchetype(archetype, span, current, affordances),
       );
       return {
         parts: resolved.parts,

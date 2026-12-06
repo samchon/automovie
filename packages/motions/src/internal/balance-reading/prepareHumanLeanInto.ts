@@ -1,4 +1,4 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieEngineMath, AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieHumanLimbGoal, IAutoMovieMotionClock, IAutoMovieMotionHumanLeanInto, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanPrimitive, IAutoMovieMotionHumanReach, IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
@@ -166,12 +166,13 @@ export function prepareHumanLeanInto(
           reason: refuse(nearest.beyond, nearest.pitch),
           fix: "come nearer first (approach the target), or aim at a region within the arm's reach",
         });
-      while (high - low > 0.01) {
-        const middle: number = (low + high) / 2;
-        if (beyond(middle) <= 0) high = middle;
-        else low = middle;
-      }
-      return high;
+      // The least reaching pitch, the upper end of the engine's bisection.
+      return AutoMovieEngineMath.bracketedBisection(
+        (degrees: number): boolean => beyond(degrees) > 0,
+        low,
+        high,
+        0.01,
+      );
     };
     function placed(
       leaned: IAutoMovieMotionHumanPosture,

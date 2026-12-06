@@ -9,7 +9,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanMountPushTwist } from "./HumanMountPush";
+import { prepareHumanMountPushTwist } from "./prepareHumanMountPushTwist";
 
 /**
  * A leg goal whose knee pole is turned about the leg's line, the hip to the

@@ -28,6 +28,7 @@ import {
   AutoMovieMotionHumanFrame,
 } from "../../authoring/AutoMovieMotionHumanFrame";
 import { readHumanFrameProp } from "../reference-frames/readHumanFrameProp";
+import { humanHandOf } from "./humanHandOf";
 
 /**
  * Brake about one stationary rail without moving the displayed grip point.
@@ -159,7 +160,7 @@ export function prepareRailCatch<Instant extends string>(
     end,
     events: [{ name: "catch", time: start }, { name: "stopped", time: stop }],
     contacts: [{
-      part: effector.side === "left" ? "leftHand" : "rightHand",
+      part: humanHandOf(effector.side),
       region,
       kind: "grip",
       start: start / end,

@@ -1,6 +1,6 @@
 import * as THREE from "three";
 
-import { AutoMovieRenderFilmResponseShaders } from "../../scene/AutoMovieRenderFilmResponseShaders";
+import { FILM_RESPONSE_SHADERS } from "./FILM_RESPONSE_SHADERS";
 import { createDisplayCompositor } from "./createDisplayCompositor";
 import type { IDisplayCompositor } from "./IDisplayCompositor";
 import type { ITransitionDisplays } from "./ITransitionDisplays";
@@ -14,8 +14,8 @@ export function createTransitionDisplays(): ITransitionDisplays {
   const copies: (THREE.FramebufferTexture | undefined)[] = [];
   const material: THREE.RawShaderMaterial = new THREE.RawShaderMaterial({
     glslVersion: THREE.GLSL3,
-    vertexShader: AutoMovieRenderFilmResponseShaders.vertex,
-    fragmentShader: AutoMovieRenderFilmResponseShaders.downsample,
+    vertexShader: FILM_RESPONSE_SHADERS.vertex,
+    fragmentShader: FILM_RESPONSE_SHADERS.downsample,
     uniforms: { tSource: { value: null } },
     depthTest: false,
     depthWrite: false,

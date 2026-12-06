@@ -64,7 +64,7 @@ describe("prepareShakes", () => {
       [1, 1, 1],
       [0.5, 1, 0],
     ] as const) {
-      const result = prepareShakes<Link>([{ links: [HEAD], start, end, rate, amplitude: 20 }], bones, [], 0, 2);
+      const result: ReturnType<typeof prepareShakes<Link>> = prepareShakes<Link>([{ links: [HEAD], start, end, rate, amplitude: 20 }], bones, [], 0, 2);
       assert.ok(!Array.isArray(result));
       assert.equal(result.axis, "shakes[0]");
     }

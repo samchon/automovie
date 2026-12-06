@@ -4,9 +4,11 @@ import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeBeerTap } from "../../architecture/AutoMovieArchetypeBeerTap";
 import { BEER_TAP_BANDS } from "./BEER_TAP_BANDS";
+import { BEER_TAP_ESTIMATES as ESTIMATES } from "./BEER_TAP_ESTIMATES";
+import { BEER_TAP_FAUCET as FAUCET } from "./BEER_TAP_FAUCET";
+import { BEER_TAP_TOWER as TOWER } from "./BEER_TAP_TOWER";
 import { BEER_TAP_UNITS } from "./BEER_TAP_UNITS";
 
 /**
@@ -22,11 +24,12 @@ import { BEER_TAP_UNITS } from "./BEER_TAP_UNITS";
  * where a tap handle screws on and a hand pulls it. The tap handle itself is
  * not built, and the levers state no travel: no source read gives a handle's
  * length or throw.
- * Parameter params: Any dimension the author fixes.
- * Parameter seed: The seed that draws every dimension left free inside its band;
- * absent, each takes the middle of its band.
- * Returns: The tower.
- * For a fixed dimension outside its band.
+ *
+ * @param params Any dimension the author fixes.
+ * @param seed The seed that draws every dimension left free inside its band;
+ *   absent, each takes the middle of its band.
+ * @returns The tower.
+ * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band.
  */
 export function createBeerTap(
   params: AutoMovieArchetypeBeerTap.IParams = {},
@@ -88,7 +91,7 @@ export function createBeerTap(
   for (const [side, sign] of [
     ["left", 1],
     ["right", -1],
-  ] as const) {
+  ] satisfies ["left" | "right", number][]) {
     const x: number = (sign * TOWER.spacing) / 2;
     const spout: number = face + FAUCET.spout;
     const tip: number = middle - FAUCET.drop;
@@ -144,63 +147,3 @@ export function createBeerTap(
   return builder.build(d.mass);
 }
 
-/**
- * The tower's sizes, metres, from Perlick's air-cooled tee tower EA2110 sheet:
- * `height`, the counter to the top of the head, 12 15/16 in; `column`, 4 5/8 in
- * across; `base`, 6 in across; `head`, the tee head's depth, 6 7/16 in; and
- * `spacing`, the faucets' centres 5-1/2 in apart on a two-faucet tower
- * (https://api.perlick.com/Data/PDFFiles//EA2110-6Bfba2768c662b1c0d5b52433686318804b7918c83_Z2459_Air_Cooled_Tee_Towers_Spec_Rev_07_12_24.pdf).
- */
-const TOWER: Readonly<ITower> = {
-  height: (12 + 15 / 16) * AutoMovieArchetypeUnits.INCH,
-  column: (4 + 5 / 8) * AutoMovieArchetypeUnits.INCH,
-  base: 6 * AutoMovieArchetypeUnits.INCH,
-  head: (6 + 7 / 16) * AutoMovieArchetypeUnits.INCH,
-  spacing: 5.5 * AutoMovieArchetypeUnits.INCH,
-};
-
-/**
- * A faucet's sizes, metres, from Micro Matic's 4933 standard faucet drawing:
- * `length`, 62.67 mm from the shank's face; `spout`, the spout 44.03 mm out
- * from the shank's face; `drop`, the spout's tip 42.15 mm under the shank's
- * centre; and `stud`, the lever stud's top 97.64 mm over the spout's tip
- * (https://res.katom.com/products/711/711-4933BR/711-4933BR.pdf).
- */
-const FAUCET: Readonly<IFaucet> = {
-  length: 62.67 * AutoMovieArchetypeUnits.MILLIMETRE,
-  spout: 44.03 * AutoMovieArchetypeUnits.MILLIMETRE,
-  drop: 42.15 * AutoMovieArchetypeUnits.MILLIMETRE,
-  stud: 97.64 * AutoMovieArchetypeUnits.MILLIMETRE,
-};
-
-/**
- * The construction sizes no source read gives, metres, each an estimate no act
- * reads and no band declares: `plate`, the base plate's thickness; `body`, a
- * faucet body's diameter; `stud`, the lever stud's diameter.
- */
-const ESTIMATES: Readonly<IEstimates> = {
-  plate: 0.01,
-  body: 0.025,
-  stud: 0.01,
-};
-
-interface ITower {
-  height: number;
-  column: number;
-  base: number;
-  head: number;
-  spacing: number;
-}
-
-interface IFaucet {
-  length: number;
-  spout: number;
-  drop: number;
-  stud: number;
-}
-
-interface IEstimates {
-  plate: number;
-  body: number;
-  stud: number;
-}

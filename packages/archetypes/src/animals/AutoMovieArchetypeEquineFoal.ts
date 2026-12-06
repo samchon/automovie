@@ -101,6 +101,7 @@ export namespace AutoMovieArchetypeEquineFoal {
    * her trunk bar at `UDDER` of it from the rear.
    *
    * @param mare A sample of the mare.
+   * @returns The udder.
    */
   export function udder<Id extends string, D extends string>(
     mare: AutoMovieArchetypeRide.IPose<Id, D>,

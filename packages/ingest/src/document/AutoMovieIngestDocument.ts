@@ -15,6 +15,8 @@ export namespace AutoMovieIngestDocument {
    * Preserves local transforms, interpolation and key times in seconds.
    * Decodes normalized accessors.
    *
+   * @param doc Parsed document, borrowed for the mapping.
+   * @returns Owned graph and clip records.
    * @throws On an unsupported or malformed animation channel or sampler.
    */
   export function ingestDocument(doc: Document): IAutoMovieIngestResult {
@@ -26,8 +28,11 @@ export namespace AutoMovieIngestDocument {
    *
    * Supply finite transforms with unit quaternions. Rest transforms compose
    * helpers up to the nearest mapped ancestor and drop shear. Roots keep local
-   * transforms. Returns `null` if no joint maps to hips.
+   * transforms.
    *
+   * @param doc Parsed document, borrowed for the mapping.
+   * @param skeletonId Returned skeleton id, defaults to `"skeleton"`.
+   * @returns The mapped skeleton or `null` when no joint maps to hips.
    * @throws On a cycle encountered while searching mapped ancestors.
    */
   export function humanoidSkeleton(

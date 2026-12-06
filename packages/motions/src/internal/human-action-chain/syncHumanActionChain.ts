@@ -1,11 +1,10 @@
 import { AutoMovieEngineComposition } from "@automovie/engine";
-import type {
-  IAutoMovieComposition,
-  IAutoMovieMotionHumanChainCore,
-} from "@automovie/interface";
+import type { IAutoMovieComposition, IAutoMovieMotionHumanChainCore } from "@automovie/interface";
+
 import { readHumanActionChainParts } from "./readHumanActionChainParts";
 import { name as humanHitTrackName } from "../human-hit-resolution/human-hit-track/name";
 import { EVENT as HUMAN_HIT_TRACK_EVENT } from "../human-hit-resolution/human-hit-track/EVENT";
+import { syncHumanActionChainApplyLatency as applyLatency } from "./syncHumanActionChainApplyLatency";
 
 /** Align the last action to a cue, action event or hit without moving its prefix. */
 export function syncHumanActionChain(
@@ -49,25 +48,4 @@ export function syncHumanActionChain(
       ),
     ],
   };
-}
-
-/** Place the draw on the carrier when the last action has overlays. */
-function applyLatency(
-  node: IAutoMovieComposition,
-  sync: IAutoMovieMotionHumanChainCore.ISync,
-): IAutoMovieComposition {
-  return node.type === "intent"
-    ? {
-        type: "intent",
-        intent: {
-          ...node.intent,
-          parameters: { ...node.intent.parameters, latency: sync.latency },
-        },
-      }
-    : node.type === "parallel"
-      ? {
-          type: "parallel",
-          parts: [applyLatency(node.parts[0]!, sync), ...node.parts.slice(1)],
-        }
-      : node;
 }

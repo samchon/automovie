@@ -1,7 +1,9 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
+import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import { QUADRUPED_SPECIES } from "../quadruped-anatomy/QUADRUPED_SPECIES";
+import { layQuadrupedBodyArchetype } from "../quadruped-anatomy/layQuadrupedBodyArchetype";
+import { rigQuadrupedBodyArchetype } from "../quadruped-anatomy/rigQuadrupedBodyArchetype";
 
 import type { IQuadrupedAnimalProps } from "./IQuadrupedAnimalProps";
 
@@ -12,8 +14,8 @@ import type { IQuadrupedAnimalProps } from "./IQuadrupedAnimalProps";
  * mass shares or hoof friction. The dog supplies its measured cohort dimensions
  * and an authored total mass. Missing segment shares use the builder's uniform
  * solid-density approximation; missing foot material leaves friction unknown.
- * Parameter props: The producer identity, dimensions, body and optional additions.
- * Returns: The independently owned animal model.
+ * @param props The producer identity, dimensions, body and optional additions.
+ * @returns The independently owned animal model.
  */
 export function QuadrupedAnimal<Id extends string>(
   props: IQuadrupedAnimalProps<Id>,
@@ -22,7 +24,7 @@ export function QuadrupedAnimal<Id extends string>(
     Partial<Record<AutoMovieArchetypeQuadrupedBody.Dimension, number>>
   > = props.draw.values;
   const rig: AutoMovieArchetypeQuadrupedBody.IRig =
-    AutoMovieArchetypeQuadrupedBody.rig(props.body, dimensions);
+    rigQuadrupedBodyArchetype(props.body, dimensions);
   const builder: AutoMovieArchetypeBuilder<
     Id,
     AutoMovieArchetypeQuadrupedBody.Dimension
@@ -40,7 +42,7 @@ export function QuadrupedAnimal<Id extends string>(
       ...QUADRUPED_SPECIES[props.kind],
       stance: props.body.stance,
     },
-    barrel: AutoMovieArchetypeQuadrupedBody.lay(
+    barrel: layQuadrupedBodyArchetype(
       props.body,
       builder,
       dimensions.withersHeight!,

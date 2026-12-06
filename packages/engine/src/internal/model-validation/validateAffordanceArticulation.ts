@@ -3,7 +3,7 @@ import {
   type IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
 
-import { AutoMovieEngineAffordanceArticulation } from "../../validation/AutoMovieEngineAffordanceArticulation";
+import { ARTICULATION_KINDS } from "../affordance-admission/ARTICULATION_KINDS";
 import { admitFollows } from "./admitFollows";
 
 /**
@@ -47,7 +47,7 @@ export function validateAffordanceArticulation(
 
     // Parts move only with a kind that travels, exist in the model and ride one articulation.
     if (affordance.parts !== undefined) {
-      if (!AutoMovieEngineAffordanceArticulation.KINDS.includes(affordance.kind) && affordance.parts.length > 0)
+      if (!ARTICULATION_KINDS.includes(affordance.kind) && affordance.parts.length > 0)
         collector.push(
           "type",
           `${ap}.parts`,
@@ -91,7 +91,7 @@ export function validateAffordanceArticulation(
       );
       return;
     }
-    if (!AutoMovieEngineAffordanceArticulation.KINDS.includes(carrier.kind)) {
+    if (!ARTICULATION_KINDS.includes(carrier.kind)) {
       collector.push(
         "type",
         `${ap}.rides`,

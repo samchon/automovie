@@ -1,5 +1,4 @@
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieFitChainToTargetProps,
   IAutoMovieJointAxes,
   IAutoMovieJointPose,
@@ -9,10 +8,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieEngineKinematics } from "../../kinematics/AutoMovieEngineKinematics";
+import { prepareJointToQuaternion } from "../pose-resolution/prepareJointToQuaternion";
 import type { AutoMovieEngineKinematicsJointRotation } from "../../kinematics/AutoMovieEngineKinematicsJointRotation";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
+import { firstJointRecord } from "./firstJointRecord";
 
 /**
  * A reader of the source hinge's swing as a model-space metre displacement. The end is
@@ -39,18 +39,18 @@ export function preparePosedHingeSwing(
 ): (pose: IAutoMoviePose) => IAutoMovieVector3 {
   const { chain } = props;
   const composeUpper: AutoMovieEngineKinematicsJointRotation.IComposer =
-    AutoMovieEngineKinematics.prepareJointToQuaternion(
+    prepareJointToQuaternion(
       props.jointAxes?.[chain.upper],
       props.restFrames?.[chain.upper],
     );
   const composeLower: AutoMovieEngineKinematicsJointRotation.IComposer =
-    AutoMovieEngineKinematics.prepareJointToQuaternion(
+    prepareJointToQuaternion(
       axes,
       props.restFrames?.[chain.lower],
     );
   return (pose: IAutoMoviePose): IAutoMovieVector3 => {
-    const upperJoint: IAutoMovieJointPose = posed(pose, chain.upper);
-    const lowerJoint: IAutoMovieJointPose = posed(pose, chain.lower);
+    const upperJoint: IAutoMovieJointPose = firstJointRecord(pose, chain.upper);
+    const lowerJoint: IAutoMovieJointPose = firstJointRecord(pose, chain.lower);
     const above: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
       prepared.upper.worldRotation,
       composeUpper(upperJoint),
@@ -77,18 +77,4 @@ export function preparePosedHingeSwing(
     const flexion: number = lowerJoint.flexion ?? 0;
     return AutoMovieEngineVector3.subtract(end(flexion + 1), end(flexion));
   };
-}
-
-/**
- * A pose's first record of a bone, or clinical zero where it has none.
- */
-function posed(
-  pose: IAutoMoviePose,
-  bone: AutoMovieHumanoidBone,
-): IAutoMovieJointPose {
-  return (
-    pose.joints.find(
-      (joint: IAutoMovieJointPose): boolean => joint.bone === bone,
-    ) ?? { bone, flexion: 0, abduction: 0, twist: 0 }
-  );
 }

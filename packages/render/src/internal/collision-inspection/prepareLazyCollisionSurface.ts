@@ -6,13 +6,14 @@ import { prepareLazyPosedCollisionSurface } from "./prepareLazyPosedCollisionSur
 
 /**
  * Pose a surface once, on first use, within the shared vertex allowance.
- * Parameter budget: Posed vertices available on first read.
- * Parameter topology: The drawn triangles to pose.
- * Parameter pose: World position of one rest vertex.
- * Parameter error: Pose error in world metres, read after vertex admission.
- * Parameter labels: Owner label of each vertex, such as its dominant skin joint.
- * Parameter admitted: An exact bound already charged this posed buffer.
- * Returns: A memoized reader of the posed surface.
+ *
+ * @param budget Posed vertices available on first read.
+ * @param topology The drawn triangles to pose.
+ * @param pose World position of one rest vertex.
+ * @param error Pose error in world metres, read after vertex admission.
+ * @param labels Owner label of each vertex, such as its dominant skin joint.
+ * @param admitted An exact bound already charged this posed buffer.
+ * @returns A memoized reader of the posed surface.
  */
 export function prepareLazyCollisionSurface(
   budget: ICollisionSurfaceBudget,

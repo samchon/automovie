@@ -5,6 +5,7 @@ import { SURFACE_GLIDE_ACQUIRE } from "./SURFACE_GLIDE_ACQUIRE";
 import { SURFACE_GLIDE_BRAKE } from "./SURFACE_GLIDE_BRAKE";
 import type { ISurfaceGlideTrajectory } from "./ISurfaceGlideTrajectory";
 import type { ISurfaceGlideSample } from "./ISurfaceGlideSample";
+import { rampIntegral } from "./prepareSurfaceGlideClock-operations/rampIntegral";
 
 /**
  * Admit and prepare the analytic clock before placing either foot.
@@ -52,11 +53,4 @@ export function prepareSurfaceGlideClock(params: ISurfaceGlideClockInput): ISurf
       };
     },
   };
-}
-
-/**
- * Integral on [0, u] of the cubic speed ramp with zero endpoint slopes.
- */
-function rampIntegral(u: number): number {
-  return u * u * u * (1 - u / 2);
 }

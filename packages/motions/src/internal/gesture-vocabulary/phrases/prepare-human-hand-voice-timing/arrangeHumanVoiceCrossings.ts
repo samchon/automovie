@@ -30,7 +30,7 @@ export function arrangeHumanVoiceCrossings<Stroke extends IPrepareHumanHandVoice
     }
   }
   for (const item of chord)
-    if (item.sound !== undefined && !(item.sound < nextBeat))
+    if (item.sound !== undefined && item.sound >= nextBeat)
       throw prepareHumanHandVoiceTimingBadTiming(`notes[${item.index}].fretTiming.sound`, [item.sound, nextBeat],
         "a sounding stroke needs to cross the strings before the next beat");
   if (strum) chord.sort((a: Stroke, b: Stroke): number => a.sound! - b.sound!);

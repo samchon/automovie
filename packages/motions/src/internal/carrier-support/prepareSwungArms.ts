@@ -1,7 +1,7 @@
 import type { AutoMovieHumanSide, IAutoMovieMotionHumanActionPlan, IAutoMovieMotionHumanBody } from "@automovie/interface";
 import { prepareHumanArmSwing } from "../arm-trajectory/swing/prepareHumanArmSwing";
 import { transformPosture } from "./human-support-carry/transformPosture";
-import { SIDES } from "./prepareSwungArms-operations/SIDES";
+import { SIDES } from "../reference-frames/SIDES";
 
 /**
  * A plan whose arms, written as joints with no hand goal, swing out by the

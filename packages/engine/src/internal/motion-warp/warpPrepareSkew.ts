@@ -1,8 +1,7 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import { AutoMovieEngineEnvelope } from "../../motion/AutoMovieEngineEnvelope";
-
-import { AutoMovieEngineMotionWarp } from "../../motion/AutoMovieEngineMotionWarp";
+import { prepareLerp } from "../keyframes/envelopes/prepareLerp";
+import { warpPrepareShare } from "./warpPrepareShare";
 
 /**
  * Prepare warp weight from cumulative chord length, as in Unreal's skew warp.
@@ -29,7 +28,7 @@ export function warpPrepareSkew(
     previous = point;
   }
   const whole: number = lengths[count]!;
-  if (whole === 0) return AutoMovieEngineMotionWarp.prepareShare(start, end);
+  if (whole === 0) return warpPrepareShare(start, end);
   const weights: readonly number[] = lengths.map(
     (length: number): number => length / whole,
   );
@@ -39,7 +38,7 @@ export function warpPrepareSkew(
       const next: number = weights[i + 1]!;
       return weight === next
         ? (): number => weight
-        : AutoMovieEngineEnvelope.prepareLerp(weight, next);
+        : prepareLerp(weight, next);
     });
   return (t: number): number => {
     if (t <= start) return 0;

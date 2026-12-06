@@ -2,19 +2,34 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
+import type { AutoMovieArchetypeTree } from "../../nature/AutoMovieArchetypeTree";
+import { TREE_BANDS } from "./TREE_BANDS";
+import { TREE_BRANCH_BANDS } from "./TREE_BRANCH_BANDS";
+import { TREE_BREAST_HEIGHT } from "./TREE_BREAST_HEIGHT";
+import { TREE_DIVERGENCE } from "./TREE_DIVERGENCE";
+import { TREE_JENKINS } from "./TREE_JENKINS";
+import { TREE_RUPTURE } from "./TREE_RUPTURE";
+import { TREE_SEAT_OUT } from "./TREE_SEAT_OUT";
+import { TREE_UNITS } from "./TREE_UNITS";
+import { branchCountTreeArchetype } from "./branchCountTreeArchetype";
+import { cantileverTreeArchetype } from "./cantileverTreeArchetype";
 
-import { AutoMovieArchetypeTree } from "../../nature/AutoMovieArchetypeTree";
-
-/** A standing tree: a mature white oak or an old-growth Douglas-fir. */
+/**
+ * A standing tree: a mature white oak or an old-growth Douglas-fir.
+ *
+ * @param params The kind, the branch count and any dimension the author
+ *   fixes.
+ * @param seed Draws within each free dimension's band. Omit for midpoints.
+ * @returns The tree.
+ * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band.
+ * @throws {RangeError} For a branch count that is not a whole number from 0
+ *   to `TREE_MAX_BRANCHES`.
+ */
 export function createTreeArchetype(
   params: AutoMovieArchetypeTree.IParams,
   seed?: number,
@@ -25,13 +40,13 @@ export function createTreeArchetype(
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeTree.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeTree.Dimension>(
       "tree",
-      AutoMovieArchetypeTree.UNITS,
+      TREE_UNITS,
       seed,
       params,
     );
   const kind: AutoMovieArchetypeTree.Kind = params.kind;
   const d: Record<AutoMovieArchetypeTree.TreeDimension, number> =
-    draw.dimensions(AutoMovieArchetypeTree.BANDS[kind]);
+    draw.dimensions(TREE_BANDS[kind]);
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeTree.Affordance,
     AutoMovieArchetypeTree.Dimension
@@ -44,8 +59,7 @@ export function createTreeArchetype(
 
   // The green mass from the diameter in centimetres, and the trunk's share: its stem wood and bark.
   const dbh: number = d.dbh / AutoMovieArchetypeUnits.CENTIMETRE;
-  const equation: AutoMovieArchetypeTree.IEquation =
-    AutoMovieArchetypeTree.JENKINS[kind];
+  const equation: AutoMovieArchetypeTree.IEquation = TREE_JENKINS[kind];
   const dry: number = Math.exp(equation.b0 + equation.b1 * Math.log(dbh));
   function ratio(component: readonly [number, number]): number {
     return Math.exp(component[0] + component[1] / dbh);
@@ -66,16 +80,15 @@ export function createTreeArchetype(
     },
   );
   // Lower branches, when asked for: drawn after every other dimension on their own streams.
-  const count: number = AutoMovieArchetypeTree.branchCount(params.branches);
+  const count: number = branchCountTreeArchetype(params.branches);
   let crown: number = 1 - trunk;
   if (count > 0) {
     const b: Record<AutoMovieArchetypeTree.BranchDimension, number> =
-      draw.dimensions(AutoMovieArchetypeTree.BRANCH_BANDS);
+      draw.dimensions(TREE_BRANCH_BANDS);
     const rb: number = b.branchDiameter / 2;
-    const strength: number = AutoMovieArchetypeTree.RUPTURE[kind];
+    const strength: number = TREE_RUPTURE[kind];
     for (let k: number = 0; k < count; k++) {
-      const turn: number =
-        (k * AutoMovieArchetypeTree.DIVERGENCE * Math.PI) / 180;
+      const turn: number = (k * TREE_DIVERGENCE * Math.PI) / 180;
       const dir: IAutoMovieVector3 = AutoMovieEngineVector3.create(
         Math.sin(turn),
         0,
@@ -115,7 +128,7 @@ export function createTreeArchetype(
         extent: null,
         length: b.branchLength,
         radius: rb,
-        load: AutoMovieArchetypeTree.cantilever(
+        load: cantileverTreeArchetype(
           strength,
           b.branchDiameter,
           b.branchLength / 2,
@@ -128,10 +141,7 @@ export function createTreeArchetype(
         frame: AutoMovieArchetypeFrame.facing(
           AutoMovieEngineVector3.add(
             AutoMovieEngineVector3.create(0, h + rb, 0),
-            AutoMovieEngineVector3.scale(
-              dir,
-              r + AutoMovieArchetypeTree.SEAT_OUT,
-            ),
+            AutoMovieEngineVector3.scale(dir, r + TREE_SEAT_OUT),
           ),
           AutoMovieEngineVector3.create(0, 1, 0),
           side,
@@ -139,11 +149,11 @@ export function createTreeArchetype(
         extent: null,
         astride: true,
         width: b.branchDiameter,
-        depth: AutoMovieArchetypeTree.SEAT_OUT,
-        load: AutoMovieArchetypeTree.cantilever(
+        depth: TREE_SEAT_OUT,
+        load: cantileverTreeArchetype(
           strength,
           b.branchDiameter,
-          AutoMovieArchetypeTree.SEAT_OUT,
+          TREE_SEAT_OUT,
         ),
       });
     }
@@ -166,11 +176,7 @@ export function createTreeArchetype(
     kind: "surface",
     direction: "normal",
     frame: AutoMovieArchetypeFrame.facing(
-      AutoMovieEngineVector3.create(
-        0,
-        AutoMovieArchetypeTree.BREAST_HEIGHT,
-        r,
-      ),
+      AutoMovieEngineVector3.create(0, TREE_BREAST_HEIGHT, r),
       AutoMovieEngineVector3.create(0, 0, 1),
       AutoMovieEngineVector3.create(1, 0, 0),
     ),

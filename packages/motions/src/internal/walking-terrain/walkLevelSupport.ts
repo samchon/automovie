@@ -11,6 +11,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { HUMAN_FOOT_SOCKETS } from "../foot-support/HUMAN_FOOT_SOCKETS";
+import { IDENTITY } from "../reference-frames/IDENTITY";
 import { HumanFootRotation } from "../foot-support/HumanFootRotation";
 import { prepareHumanFootPoint } from "../dance-choreography/prepareHumanFootPoint";
 import { entered as humanSupportFrameEntered } from "../carrier-support/human-support-frame/entered";
@@ -100,7 +101,7 @@ export function walkLevelSupport(
         ...p,
         y: p.y + dy,
       }),
-      turn: { x: 0, y: 0, z: 0, w: 1 },
+      turn: IDENTITY,
       yaw: 0,
     };
   }

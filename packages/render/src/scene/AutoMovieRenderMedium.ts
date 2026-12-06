@@ -11,7 +11,7 @@ export namespace AutoMovieRenderMedium {
    * Exported, and separate from `buildScene`, for the reason `applySceneFog`
    * is: a production that assembles its own scene graph attaches the film's
    * medium through this one call. The medium is stored verbatim, a copy of the
-   * three coefficients, under {@link AUTOMOVIE_SCENE_MEDIUM_KEY}; the film
+   * three coefficients, under the scene's `userData.automovieMedium`; the film
    * response stage reads it with `readSceneMedium` and draws it in the linear
    * beauty target. Absent or `null` removes it, so the scene draws clear air.
    */

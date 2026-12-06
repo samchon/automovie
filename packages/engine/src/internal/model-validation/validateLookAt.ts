@@ -6,8 +6,8 @@ import {
   type IAutoMovieViolationAppendRangeSink,
 } from "@automovie/interface";
 
-import { AutoMovieEngineKinematics } from "../../kinematics/AutoMovieEngineKinematics";
-import type { AutoMovieLookAtRange } from "./AutoMovieLookAtRange";
+import { readJointRomConstraint } from "../joint-rom/readJointRomConstraint";
+import type { LookAtRange } from "./LookAtRange";
 import { EYES } from "./EYES";
 import { RANGES } from "./RANGES";
 import { negativeReach } from "./negativeReach";
@@ -55,10 +55,10 @@ export function validateLookAt(
       continue;
     }
     const constraint: IAutoMovieJointConstraint | null =
-      AutoMovieEngineKinematics.getConstraint(eye, bone.constraint);
+      readJointRomConstraint(eye, bone.constraint);
     if (constraint === null) continue;
     const left: boolean = eye === "leftEye";
-    const limits: Record<AutoMovieLookAtRange, number> = {
+    const limits: Record<LookAtRange, number> = {
       verticalDown: positiveReach(constraint.flexion),
       verticalUp: negativeReach(constraint.flexion),
       horizontalOuter: left

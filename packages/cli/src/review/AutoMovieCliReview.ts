@@ -35,6 +35,10 @@ export namespace AutoMovieCliReview {
    * Point picks draw a single current-source frame. The receipt records the
    * capture path and digest. A pick needs an instant, a subject module and
    * valid points before any receipt is written.
+   *
+   * @param props The operation, the production root, the environment and an
+   *   optional pick capture.
+   * @returns The receipt written, or the replayed one.
    */
   export async function reviewFile(
     props: AutoMovieCliReviewTypes.ReviewFileProps,

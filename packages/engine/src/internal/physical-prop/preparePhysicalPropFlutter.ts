@@ -1,15 +1,6 @@
-import type {
-  IAutoMovieIntegrateMotionTrajectory,
-  IAutoMovieMotionFrameSample,
-  IAutoMovieMotionPreparationSuccess,
-  IAutoMovieMotionTrajectoryInterval,
-  IAutoMovieQuaternion,
-  IAutoMovieVector3,
-} from "@automovie/interface";
-
+import type { IAutoMovieIntegrateMotionTrajectory, IAutoMovieMotionFrameSample, IAutoMovieMotionPreparationSuccess, IAutoMovieMotionTrajectoryInterval, IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieEngineQuaternion as Quaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 as Vector } from "../../math/AutoMovieEngineVector3";
-import { AutoMovieEngineMotionTrajectory } from "../../motion/AutoMovieEngineMotionTrajectory";
 import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefusal";
 import type { AutoMovieEnginePhysicalProp } from "../../physics/AutoMovieEnginePhysicalProp";
 import { FILM_REFINEMENT_ANGLE } from "../film-tolerance/FILM_REFINEMENT_ANGLE";
@@ -20,9 +11,13 @@ import { preparePhysicalPropFlutterRate } from "./preparePhysicalPropFlutterRate
 import type { IPhysicalPropFlutterAcceleration } from "./IPhysicalPropFlutterAcceleration";
 import { UP } from "../vectors/vector3/UP";
 import { ZERO } from "../vectors/vector3/ZERO";
-
-const X: Readonly<IAutoMovieVector3> = { x: 1, y: 0, z: 0 };
-const Z: Readonly<IAutoMovieVector3> = { x: 0, y: 0, z: 1 };
+import { integrateMotionTrajectoryDynamics } from "../motion-trajectory/integration/integrateMotionTrajectoryDynamics";
+import { integrateMotionTrajectoryStepImplementation } from "../motion-trajectory/integrateMotionTrajectoryStepImplementation";
+import { PHYSICAL_PROP_FLUTTER_X } from "./PHYSICAL_PROP_FLUTTER_X";
+import { PHYSICAL_PROP_FLUTTER_Z } from "./PHYSICAL_PROP_FLUTTER_Z";
+import { derivativePhysicalPropFlutter } from "./derivativePhysicalPropFlutter";
+import { holdPhysicalProp } from "./holdPhysicalProp";
+import { readPhysicalPropFlutterRegime } from "./readPhysicalPropFlutterRegime";
 
 /** Integrate free fall until the first rectangular cross-section touches ground. */
 export function preparePhysicalPropFlutter(
@@ -43,7 +38,7 @@ export function preparePhysicalPropFlutter(
     return refuseKernel("size", "density", density, "give a plate denser than the air");
   const rawSpan: IAutoMovieVector3 = Quaternion.rotateVector(
     props.from.rotation,
-    Z,
+    PHYSICAL_PROP_FLUTTER_Z,
   );
   const spanTilt: number = Math.asin(Math.min(1, Math.abs(rawSpan.y))) / Quaternion.DEG2RAD;
   if (spanTilt > FILM_REFINEMENT_ANGLE)
@@ -62,7 +57,7 @@ export function preparePhysicalPropFlutter(
   const forward: IAutoMovieVector3 = Vector.cross(UP, span);
   const rawChord: IAutoMovieVector3 = Quaternion.rotateVector(
     props.from.rotation,
-    X,
+    PHYSICAL_PROP_FLUTTER_X,
   );
   const angle: number = Math.atan2(rawChord.y, Vector.dot(rawChord, forward));
   const origin: IAutoMovieVector3 = { ...props.from.position };
@@ -84,7 +79,7 @@ export function preparePhysicalPropFlutter(
     Math.atan2(span.x, span.z) / Quaternion.DEG2RAD,
   );
   const pitchFrame: (degrees: number) => IAutoMovieQuaternion = Quaternion.prepareAxisAngle(
-    Z,
+    PHYSICAL_PROP_FLUTTER_Z,
   );
   function rotation(pitch: number): IAutoMovieQuaternion {
     return Quaternion.multiply(yaw, pitchFrame(pitch / Quaternion.DEG2RAD));
@@ -113,14 +108,14 @@ export function preparePhysicalPropFlutter(
     Math.hypot(alongChord, vertical),
   );
   const step: number = Math.min(
-    AutoMovieEngineMotionTrajectory.integrateMotionTrajectoryStep(),
+    integrateMotionTrajectoryStepImplementation(),
     chord / (20 * referenceSpeed),
     1 / (20 * Math.abs(spin)),
   );
   const acceleration: ReturnType<typeof preparePhysicalPropFlutterRate> =
     preparePhysicalPropFlutterRate(chord, thickness, density);
   const trajectory: IAutoMovieIntegrateMotionTrajectory.ITrajectory =
-    AutoMovieEngineMotionTrajectory.integrateMotionTrajectory({
+    integrateMotionTrajectoryDynamics({
       start: 0,
       end: horizon,
       h: step,
@@ -174,11 +169,11 @@ export function preparePhysicalPropFlutter(
       end: landing,
       landing,
       rest: { ...rest },
-      regime: readRegime(trajectory, angle),
+      regime: readPhysicalPropFlutterRegime(trajectory, angle),
       instants: [{ time: landing, label: "landing" }],
       at: (t: number): IAutoMovieMotionFrameSample => {
-        if (t < start) return hold(origin, initial);
-        if (t >= landing) return hold(final, rest);
+        if (t < start) return holdPhysicalProp(origin, initial);
+        if (t >= landing) return holdPhysicalProp(final, rest);
         const elapsed: number = t - start;
         const x: number[] = trajectory.at(elapsed).x;
         const knot: IAutoMovieMotionTrajectoryInterval = interval(elapsed);
@@ -193,69 +188,13 @@ export function preparePhysicalPropFlutter(
           },
           velocity: velocity(x[2]!, x[3]!),
           acceleration: Vector.addScaled(
-            { x: 0, y: derivative(knot, 3, u, width), z: 0 },
+            { x: 0, y: derivativePhysicalPropFlutter(knot, 3, u, width), z: 0 },
             forward,
-            derivative(knot, 2, u, width),
+            derivativePhysicalPropFlutter(knot, 2, u, width),
           ),
           angularVelocity: Vector.scale(span, x[5]!),
         };
       },
     },
-  };
-}
-
-/** Differentiate one component of a fixed-step cubic Hermite state. */
-function derivative(
-  knot: IAutoMovieMotionTrajectoryInterval,
-  index: number,
-  u: number,
-  width: number,
-): number {
-  return (6 * u * (1 - u) * (knot.endState[index]! - knot.startState[index]!)) / width +
-    (1 - u) * (1 - 3 * u) * knot.first[index]! +
-    u * (3 * u - 2) * knot.last[index]!;
-}
-
-/** Read visible angular runs rather than infer a regime from material alone. */
-function readRegime(
-  fall: IAutoMovieIntegrateMotionTrajectory.ITrajectory,
-  angle: number,
-): AutoMovieEnginePhysicalProp.IFlutterPlan["regime"] {
-  let turns: boolean = false;
-  let swings: boolean = false;
-  let peak: number = angle;
-  let pivot: number = angle;
-  let direction: number = 0;
-  const visible: number = FILM_REFINEMENT_ANGLE * Quaternion.DEG2RAD;
-  for (const t of fall.times) {
-    const pitch: number = fall.at(t).x[4]!;
-    if (direction * (pitch - peak) >= 0) {
-      if (direction === 0 && Math.abs(pitch - peak) < visible) continue;
-      if (direction === 0) direction = Math.sign(pitch - peak);
-      peak = pitch;
-      if (Math.abs(peak - pivot) >= Math.PI) turns = true;
-    } else if (Math.abs(pitch - peak) >= visible) {
-      if (Math.abs(peak - pivot) < Math.PI) swings = true;
-      direction = -direction;
-      pivot = peak;
-      peak = pitch;
-    }
-  }
-  if (turns && swings) return "chaotic";
-  if (turns) return "tumble";
-  if (swings || Math.abs(peak - angle) >= visible) return "flutter";
-  return "steady";
-}
-
-/** Copy a held frame and its zero rates. */
-function hold(
-  position: IAutoMovieVector3,
-  rotation: IAutoMovieQuaternion,
-): IAutoMovieMotionFrameSample {
-  return {
-    transform: { position: { ...position }, rotation: { ...rotation } },
-    velocity: { ...ZERO },
-    acceleration: { ...ZERO },
-    angularVelocity: { ...ZERO },
   };
 }

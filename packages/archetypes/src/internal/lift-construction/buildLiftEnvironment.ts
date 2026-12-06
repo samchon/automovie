@@ -1,27 +1,28 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
-  IAutoMovieBoxShape,
   IAutoMovieBuiltElement,
   IAutoMovieBuiltOpening,
   IAutoMovieBuiltSpace,
   IAutoMovieBuiltSurface,
   IAutoMovieModel,
   IAutoMovieModelPart,
-  IAutoMovieMovablePanel,
-  IAutoMovieOpeningOperation,
-  IAutoMovieOperationState,
-  IAutoMoviePanelValue,
-  IAutoMoviePlanarPoint,
   IAutoMoviePropSpec,
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieArchetypeElevator } from "../../architecture/AutoMovieArchetypeElevator";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { ILiftStopHeightsStop } from "./ILiftStopHeightsStop";
 import { boxLiftShaftParts } from "./boxLiftShaftParts";
+import { isolatedLiftModel as isolated } from "./isolatedLiftModel";
+import { LIFT_LEAVES as LEAVES } from "./LIFT_LEAVES";
+import { liftBoxPart as boxPart } from "./liftBoxPart";
+import { liftElement as element } from "./liftElement";
+import { liftLandingOperation as landingOperation } from "./liftLandingOperation";
 import { liftLandingSpace } from "./liftLandingSpace";
+import { liftLeafCorner as leafCorner } from "./liftLeafCorner";
+import { liftProp as asProp } from "./liftProp";
+import { liftRectangle as rectangle } from "./liftRectangle";
 import { liftShaftParts } from "./liftShaftParts";
 
 import type { IBuildLiftEnvironmentProps } from "./IBuildLiftEnvironmentProps";
@@ -383,162 +384,4 @@ export function buildLiftEnvironment(
       ),
     },
   };
-}
-
-/**
- * The two leaf affordances and their corresponding existing panel parts.
- */
-const LEAVES: readonly ["leftDoor", "rightDoor"] = ["leftDoor", "rightDoor"];
-
-/**
- * Require an upright box part from the lift archetype, the geometry owner.
- */
-function boxPart(
-  car: IAutoMovieModel,
-  id: string,
-): IAutoMovieModelPart & {
-  geometry: { type: "primitive"; shape: IAutoMovieBoxShape };
-  transform: IAutoMovieTransform;
-} {
-  const part: IAutoMovieModelPart | undefined = car.parts.find(
-    (entry: IAutoMovieModelPart): boolean => entry.id === id,
-  );
-  if (
-    part?.geometry.type !== "primitive" ||
-    part.geometry.shape.type !== "box" ||
-    part.transform === null
-  )
-    throw new Error(`The lift car must supply the positioned box part ${id}.`);
-  return {
-    ...part,
-    geometry: { type: "primitive" as const, shape: part.geometry.shape },
-    transform: part.transform,
-  };
-}
-
-/**
- * The least corner of an upright leaf box, in the car's frame.
- */
-function leafCorner(part: ReturnType<typeof boxPart>): IAutoMovieVector3 {
-  const { width, height, depth } = part.geometry.shape;
-  const { x, y, z } = part.transform.translation;
-  return AutoMovieEngineVector3.create(
-    x - width / 2,
-    y - height / 2,
-    z - depth / 2,
-  );
-}
-
-/**
- * The two landing leaves of one stop as prismatic panels, each sliding out
- * along its slider's own run by the slider's travel, with `closed` and `open`
- * states and the stop's state at film second zero.
- */
-function landingOperation(
-  car: ReturnType<typeof AutoMovieArchetypeElevator.create>,
-  doors: string,
-  opened: boolean,
-): IAutoMovieOpeningOperation {
-  return {
-    panels: LEAVES.map(
-      (leaf: "leftDoor" | "rightDoor"): IAutoMovieMovablePanel => {
-        const slider: IAutoMovieAffordance = car.affordance(leaf);
-        const { width, height } = boxPart(car, `${leaf}-leaf`).geometry.shape;
-        return {
-          id: leaf,
-          element: `${doors}/${leaf}`,
-          width,
-          height,
-          motion: {
-            kind: "prismatic",
-            axis: AutoMovieArchetypeFrame.axis(slider.frame, "x"),
-            min: 0,
-            max: slider.travel!,
-          },
-        };
-      },
-    ),
-    states: (["closed", "open"] as const).map(
-      (state: "closed" | "open"): IAutoMovieOperationState => ({
-        id: state,
-        panels: LEAVES.map(
-          (leaf: "leftDoor" | "rightDoor"): IAutoMoviePanelValue => ({
-            panel: leaf,
-            value: state === "open" ? car.affordance(leaf).travel! : 0,
-          }),
-        ),
-      }),
-    ),
-    state: opened ? "open" : "closed",
-    hardware: [],
-  };
-}
-
-/**
- * Assemble a rigid subset with its original materials and only its own
- * contacts.
- */
-function isolated(
-  car: IAutoMovieModel,
-  id: string,
-  parts: IAutoMovieModelPart[],
-  affordances?: IAutoMovieModel["affordances"],
-): IAutoMovieModel {
-  return {
-    id,
-    name: null,
-    origin: "generated",
-    acoustic: "metal",
-    parts,
-    skeleton: null,
-    body: null,
-    materials: car.materials,
-    asset: null,
-    ...(affordances === undefined ? {} : { affordances }),
-  };
-}
-
-/**
- * Register a rigid model carrying a staged prop affordance.
- */
-function asProp(model: IAutoMovieModel): IAutoMoviePropSpec {
-  return { node: model.id, model, articulation: null };
-}
-
-/**
- * Name one visible or grouping element in its parent's rigid frame.
- */
-function element(
-  id: string,
-  kind: string,
-  parent: string,
-  space: string,
-  position: IAutoMovieVector3,
-  model: string | null,
-): IAutoMovieBuiltElement {
-  return {
-    id,
-    kind,
-    parent,
-    space,
-    model,
-    transform: AutoMovieArchetypeFrame.upright(position),
-  };
-}
-
-/**
- * Create an XY outline in one wall's local metres.
- */
-function rectangle(
-  left: number,
-  bottom: number,
-  right: number,
-  top: number,
-): IAutoMoviePlanarPoint[] {
-  return [
-    { x: left, y: bottom },
-    { x: right, y: bottom },
-    { x: right, y: top },
-    { x: left, y: top },
-  ];
 }

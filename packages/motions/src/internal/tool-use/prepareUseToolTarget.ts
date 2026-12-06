@@ -4,16 +4,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type {
-  IHumanMinimumJerkSplineDerivatives,
-} from "../posture-curves/IHumanMinimumJerkSplineDerivatives";
 import {
   humanMinimumJerkSplineCyclic,
 } from "../posture-curves/humanMinimumJerkSplineCyclic";
-import {
-  prepareHumanMinimumJerkSplineQuintic,
-} from "../posture-curves/prepareHumanMinimumJerkSplineQuintic";
-import type { IToolGripPose } from "./IToolGripPose";
+import type { IToolTargetInput } from "./prepare-use-tool-target/IToolTargetInput";
+import { KNOTS } from "./prepare-use-tool-target/KNOTS";
+import { prepareTrajectory } from "./prepare-use-tool-target/prepareTrajectory";
 
 /**
  * A reader of the hand's complete grip goal at a second: the work's cycle at its stroke
@@ -81,81 +77,5 @@ export function prepareUseToolTarget(
       rotation: at.rotation,
       bend: working ? bendAt(ratio) : { ...held },
     };
-  };
-}
-
-/** Inputs prepared for a periodic grip and bend target. */
-interface IToolTargetInput {
-  /**
-   * The work's hand at a ratio, 0 at a contact and periodic in 1, its free
-   * excursion scaled by an amplitude.
-   */
-  cycle: (
-    ratio: number,
-    amplitude?: number,
-  ) => IToolGripPose;
-
-  /**
-   * The stroke amplitude at a second of the work, 1 at its two ends.
-   */
-  amplitude: (t: number) => number;
-
-  /**
-   * Seconds at which the work begins.
-   */
-  ready: number;
-
-  /**
-   * Seconds at which the recovery begins.
-   */
-  recover: number;
-
-  /**
-   * The hand at the cycle's half phase, held outside the work.
-   */
-  edge: ReturnType<IToolTargetInput["cycle"]>;
-
-  /**
-   * The work's phase at an action second, held at its edge outside the work.
-   */
-  phaseAt: (t: number) => number;
-
-  /**
-   * Read the elbow at a cycle knot using the same prepared arm and wrist
-   * geometry as the working pose's admission. The first knot is phase zero.
-   */
-  bend: (
-    pose: ReturnType<IToolTargetInput["cycle"]>,
-    first: boolean,
-  ) => IAutoMovieVector3;
-}
-
-/** Quarter-phase knots where the cycle changes curvature or direction. */
-const KNOTS: number = 4;
-
-/** Read the minimum-jerk elbow spline between prepared knots. */
-function prepareTrajectory(
-  x: readonly (readonly number[])[],
-  path: readonly IHumanMinimumJerkSplineDerivatives[],
-  h: number,
-): (ratio: number) => IAutoMovieVector3 {
-  const segments: readonly ((u: number) => number[])[] = x.map(
-    (place: readonly number[], k: number): ((u: number) => number[]) => {
-      const next: number = (k + 1) % x.length;
-      return prepareHumanMinimumJerkSplineQuintic(
-        place,
-        x[next]!,
-        path[k]!.velocity,
-        path[next]!.velocity,
-        path[k]!.acceleration,
-        path[next]!.acceleration,
-        h,
-      );
-    },
-  );
-  return (ratio: number): IAutoMovieVector3 => {
-    const k: number = Math.min(segments.length - 1, Math.floor(ratio / h));
-    const p: number[] = segments[k]!((ratio - k * h) / h);
-    return { x: p[0]!, y: p[1]!, z: p[2]! };
   };
 }

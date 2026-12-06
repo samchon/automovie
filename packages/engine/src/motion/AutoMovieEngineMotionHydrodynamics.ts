@@ -4,14 +4,16 @@ import type {
 } from "@automovie/interface";
 import { hydrodynamicsPrepareResolve } from "../internal/motion-hydrodynamics/hydrodynamicsPrepareResolve";
 import { hydrodynamicsVolume } from "../internal/motion-hydrodynamics/hydrodynamicsVolume";
+import { SPHERE_DRAG } from "../internal/motion-hydrodynamics/SPHERE_DRAG";
+import { WATER_DENSITY } from "../internal/motion-hydrodynamics/WATER_DENSITY";
 
 /** Public hydrodynamic operations for Engine Motion. */
 export namespace AutoMovieEngineMotionHydrodynamics {
   /** Fresh water density near its maximum at 4 °C, kg/m³. */
-  export const WATER: number = 1000;
+  export const WATER: number = WATER_DENSITY;
 
   /** Fixed dimensionless drag coefficient for the equivalent sphere. */
-  export const DRAG: number = 0.47;
+  export const DRAG: number = SPHERE_DRAG;
 
   /**
    * Prepare the buoyancy, drag and submerged volume of a body segment.

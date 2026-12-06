@@ -3,9 +3,11 @@ import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal"
 
 /**
  * The engine's plan, or its failure thrown as the archetype's refusal.
- * Parameter archetype: The name a refusal carries.
- * Parameter result: The engine's result.
- * Returns: The plan.
+ *
+ * @param archetype The name a refusal carries.
+ * @param result The engine's result.
+ * @returns The plan.
+ * @throws {AutoMovieArchetypeRefusal} When the engine refused the trajectory.
  */
 export function admitArchetypeTrajectoryLegs(
   archetype: string,

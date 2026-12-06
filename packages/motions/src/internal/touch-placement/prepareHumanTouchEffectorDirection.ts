@@ -1,38 +1,9 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type {
-  AutoMovieHumanSide,
-  AutoMovieMotionHumanTouchEffectorAxis,
-  IAutoMovieMotionHumanTouchEffector,
-  IAutoMovieMotionHumanTouchEffectorDirectionChoice,
-  IAutoMovieVector3,
-} from "@automovie/interface";
-
+import type { AutoMovieHumanSide, IAutoMovieMotionHumanTouchEffector, IAutoMovieMotionHumanTouchEffectorDirectionChoice, IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { HUMAN_TOUCH_EFFECTOR_AXES } from "./prepare-human-touch-effector-direction/HUMAN_TOUCH_EFFECTOR_AXES";
+import { readDirection } from "./prepare-human-touch-effector-direction/readDirection";
 import { prepareHumanTouchEffectorAxis } from "./prepareHumanTouchEffectorAxis";
-
-/*
- * What touches in a touch: a hand surface, or the tip of a tool the hand holds,
- * stated in the hand's anatomical axes (where the fingers point, where the palm
- * faces and where the thumb points at rest) as shares of the hand's length, so
- * a held cup's rim or a spoon's bowl is placed on the mouth without a prop.
- * Also the effector's displayed point the verdicts read, the skin's stand-off
- * from the hand's own colliders and the arm goal that lays the effector on a
- * contact point.
- */
-
-/**
- * The axes of AutoMovieMotionHumanTouchEffectorAxis, as data.
- */
-const HUMAN_TOUCH_EFFECTOR_AXES = [
-  "fingers",
-  "palm",
-  "thumb",
-  "grasp",
-  "-fingers",
-  "-palm",
-  "-thumb",
-  "-grasp",
-] as const satisfies readonly NonNullable<AutoMovieMotionHumanTouchEffectorAxis>[];
 
 /**
  * A direction of the hand in its rest frame.
@@ -84,16 +55,4 @@ export function prepareHumanTouchEffectorDirection(
       });
     return AutoMovieEngineVector3.normalize(sum);
   };
-}
-
-/**
- * The tagged choice of a direction. An axis name is the axis shorthand and
- * flat weights predate the tag; weights declare no tag, so the tag's presence
- * tells the tagged forms from them.
- */
-function readDirection(
-  input: IAutoMovieMotionHumanTouchEffector.Direction,
-): IAutoMovieMotionHumanTouchEffectorDirectionChoice {
-  if (typeof input === "string") return { type: "axis", axis: input };
-  return "type" in input ? input : { type: "weights", weights: input };
 }

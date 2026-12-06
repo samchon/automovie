@@ -15,7 +15,7 @@ export function admitHumanWarpMask(
       : [mask.translation.x, mask.translation.y, mask.translation.z]),
     ...(mask.rotation === undefined ? [] : [mask.rotation]),
   ];
-  if (weights.some((w: number): boolean => !(w >= 0 && w <= 1)))
+  if (weights.some((w: number): boolean => w < 0 || w > 1))
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "mask",
@@ -23,7 +23,7 @@ export function admitHumanWarpMask(
       reason: "a mask weighs each axis between none and all of the warp",
       fix: "give every translation and rotation weight in [0, 1]",
     });
-  if (mask.rotationRate !== undefined && !(mask.rotationRate >= 1))
+  if (mask.rotationRate !== undefined && mask.rotationRate < 1)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "mask.rotationRate",

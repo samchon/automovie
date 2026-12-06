@@ -1,9 +1,7 @@
-import type {
-  IAutoMovieInspectionCamera,
-  IAutoMovieResult,
-  IAutoMovieResultFailure,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { IAutoMovieInspectionCamera, IAutoMovieResult } from "@automovie/interface";
+import { refuseRecordedCamera } from "./refuseRecordedCamera";
+import { isVector } from "./isVector";
+import { isIdentity } from "./isIdentity";
 
 /**
  * Decode the exact recorded camera grammar.
@@ -19,11 +17,11 @@ export function decodeRecordedInspectionCamera(
     parsed = JSON.parse(text) as unknown;
   } catch (error) {
     if (error instanceof SyntaxError)
-      return refuse(`is not JSON: ${error.message}`);
+      return refuseRecordedCamera(`is not JSON: ${error.message}`);
     throw error;
   }
   if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed))
-    return refuse("is not an object");
+    return refuseRecordedCamera("is not an object");
   const {
     view,
     projection,
@@ -39,7 +37,7 @@ export function decodeRecordedInspectionCamera(
   }: Partial<Record<keyof IAutoMovieInspectionCamera, unknown>> = parsed;
   const foreign: string[] = Object.keys(extra);
   if (foreign.length !== 0)
-    return refuse(`has members a camera does not: ${foreign.join(", ")}`);
+    return refuseRecordedCamera(`has members a camera does not: ${foreign.join(", ")}`);
   if (
     typeof view !== "string" ||
     !isVector(position) ||
@@ -48,7 +46,7 @@ export function decodeRecordedInspectionCamera(
     typeof near !== "number" ||
     typeof far !== "number"
   )
-    return refuse("lacks a view, a pose or its clip distances");
+    return refuseRecordedCamera("lacks a view, a pose or its clip distances");
   let lens: Pick<
     IAutoMovieInspectionCamera,
     "projection" | "fovDeg" | "metresPerPixel"
@@ -65,9 +63,9 @@ export function decodeRecordedInspectionCamera(
     typeof metresPerPixel === "number"
   )
     lens = { projection, fovDeg, metresPerPixel };
-  else return refuse("pairs its projection with the wrong lens setting");
+  else return refuseRecordedCamera("pairs its projection with the wrong lens setting");
   if (projectionIdentity !== undefined && !isIdentity(projectionIdentity))
-    return refuse("has a projection identity that is not one");
+    return refuseRecordedCamera("has a projection identity that is not one");
   return {
     success: true,
     value: {
@@ -81,52 +79,4 @@ export function decodeRecordedInspectionCamera(
       ...(projectionIdentity === undefined ? {} : { projectionIdentity }),
     },
   };
-}
-
-function refuse(problem: string): IAutoMovieResultFailure {
-  return { success: false, reason: `The recorded camera ${problem}` };
-}
-
-function isVector(value: unknown): value is IAutoMovieVector3 {
-  if (value === null || typeof value !== "object") return false;
-  const { x, y, z, ...extra }: Partial<Record<"x" | "y" | "z", unknown>> =
-    value;
-  return (
-    Object.keys(extra).length === 0 &&
-    typeof x === "number" &&
-    typeof y === "number" &&
-    typeof z === "number"
-  );
-}
-
-function isIdentity(
-  value: unknown,
-): value is IAutoMovieInspectionCamera.IProjectionIdentity {
-  if (value === null || typeof value !== "object") return false;
-  const {
-    width,
-    height,
-    worldToView,
-    viewToClip,
-    layers,
-    ...extra
-  }: Partial<
-    Record<keyof IAutoMovieInspectionCamera.IProjectionIdentity, unknown>
-  > = value;
-  return (
-    Object.keys(extra).length === 0 &&
-    typeof width === "number" &&
-    typeof height === "number" &&
-    isMatrix(worldToView) &&
-    isMatrix(viewToClip) &&
-    typeof layers === "number"
-  );
-}
-
-function isMatrix(value: unknown): value is readonly number[] {
-  return (
-    Array.isArray(value) &&
-    value.length === 16 &&
-    value.every((entry: unknown): boolean => typeof entry === "number")
-  );
 }

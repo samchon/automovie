@@ -1,16 +1,9 @@
-import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
-import type {
-  AutoMovieHumanSide,
-  IAutoMovieMotionHumanBody,
-  IAutoMovieQuaternion,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import { AutoMovieEngineBoneIndex, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import type { AutoMovieHumanSide, IAutoMovieMotionHumanBody, IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
 
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
+import type { IPrepareWalkReachHeldTiltResult as ITiltResult } from "./IPrepareWalkReachHeldTiltResult";
+import type { IPrepareWalkReachHeldTiltTrunk as ITiltTrunk } from "./IPrepareWalkReachHeldTiltTrunk";
 
 /*
  * The pelvis tilted with the trunk about the hips, the tilt a walk's ground
@@ -73,14 +66,4 @@ export function prepareWalkReachHeldTilt(
       hips: { left: tilted(joints.left), right: tilted(joints.right) },
     };
   };
-}
-
-interface ITiltResult {
-  rotation: IAutoMovieQuaternion;
-  hips: Record<AutoMovieHumanSide, IAutoMovieVector3>;
-}
-
-interface ITiltTrunk {
-  pitch: number;
-  roll: number;
 }

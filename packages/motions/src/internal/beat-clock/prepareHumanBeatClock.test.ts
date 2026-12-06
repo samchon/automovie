@@ -4,12 +4,10 @@ import type {
   IAutoMovieScheduleCue,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanBeatClock } from "./prepareHumanBeatClock";
-import { prepareHumanBeatSequence } from "./prepareHumanBeatSequence";
-import { readHumanBeatTimes } from "./readHumanBeatTimes";
 
 const cues: readonly IAutoMovieScheduleCue[] = [
   { name: "pulse", time: 9.5 },
@@ -65,14 +63,6 @@ function needOnlyTiming(): never {
 }
 
 describe("preparing a beat clock", () => {
-  test("reads only the selected cue times and snaps start jitter to zero", () => {
-    assert.deepEqual(readHumanBeatTimes(context, cueSource, 4), [0, 0.5, 1.25, 2]);
-    assert.deepEqual(
-      readHumanBeatTimes(context, { ...cueSource, mode: "regularized" }, 4),
-      [0, 2 / 3, 4 / 3, 2],
-    );
-  });
-
   test("lays out tempo beats, bar openings and one-based accents", () => {
     assert.deepEqual(
       prepareHumanBeatClock(context, {
@@ -135,23 +125,4 @@ describe("preparing a beat clock", () => {
           error.axis === axis,
       );
   });
-});
-
-test("pins irregular beat windows and the tail despite the action tempo", () => {
-  const prepared = prepareHumanBeatSequence(
-    timingContext(cues.slice(2)),
-    { source: cueSource, bpm: 120, count: 3, lead: 0.5, finish: "settled" },
-  );
-
-  // The cue intervals are 0.5, 0.75 and 0.75 s. Begin each lift halfway
-  // through its interval and hold another 0.75 s after the final beat.
-  assert.deepEqual(
-    prepared.windows.flatMap(({ leave, time }) => [
-      prepared.phases.time(leave),
-      prepared.phases.time(time),
-    ]),
-    [0.25, 0.5, 0.875, 1.25, 1.625, 2],
-  );
-  assert.equal(prepared.phases.time("settled"), 2);
-  assert.equal(prepared.phases.end, 2.75);
 });

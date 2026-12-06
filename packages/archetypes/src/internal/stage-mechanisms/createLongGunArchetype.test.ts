@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { createLongGunArchetype } from "./createLongGunArchetype";
 
 const INCH: number = 0.0254;
@@ -14,7 +14,7 @@ test("fits each kind's own action under the drawn total mass", (): void => {
     ["leverAction", "lever"],
     ["carbine", "buffer-tube"],
     ["shotgun", "wrist"],
-  ] as const) {
+  ] satisfies ["musket" | "rifle" | "leverAction" | "carbine" | "shotgun", string][]) {
     const gun = createLongGunArchetype({ kind }, 2);
     const mass: number | undefined = gun.dimensions.mass;
     assert.ok(mass !== undefined && mass > 0, kind);

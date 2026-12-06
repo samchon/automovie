@@ -42,7 +42,7 @@ export function prepareHumanTracedArmTrajectory(
     spanEnd,
     ...props.part.tracks.map(
       (track: IAutoMovieMotionHumanPreparedTrack): number =>
-        Number.isFinite(track.end) ? track.end : spanEnd,
+        track.end === Infinity ? spanEnd : track.end,
     ),
   );
   // The prepared tracks already place the actual arm. Start a later

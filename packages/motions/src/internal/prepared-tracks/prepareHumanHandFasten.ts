@@ -1,29 +1,19 @@
 import {
   AutoMovieEngineBoneIndex,
   AutoMovieEngineFilmTolerance,
-  AutoMovieEngineQuaternion,
   AutoMovieEngineRigidTransform,
   AutoMovieEngineVector3,
-  type AutoMovieEngineMotionKeyCurve,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanSide,
   AutoMovieHumanoidBone,
-  IAutoMovieAffordance,
-  IAutoMovieJointPose,
   IAutoMovieMotionFrameSample,
-  IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanPreparedContact,
-  IAutoMovieMotionHumanPreparedJoint,
   IAutoMovieMotionHumanPreparedLimb,
   IAutoMovieMotionHumanPreparedPart,
-  IAutoMovieMotionHumanPropReader,
   IAutoMoviePose,
-  IAutoMovieQuaternion,
   IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
@@ -32,7 +22,6 @@ import type {
 import type { IHumanLimbKey } from "./IHumanLimbKey";
 import { joinHumanParts } from "../part-composition/joinHumanParts";
 import { orderHumanTracks } from "../part-composition/orderHumanTracks";
-import { prepareHumanJointTrack } from "./prepareHumanJointTrack";
 import { prepareHumanLimbTrack } from "./prepareHumanLimbTrack";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import {
@@ -41,23 +30,22 @@ import {
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanEvaluator } from "../../perform/AutoMovieMotionHumanEvaluator";
 import { AutoMovieMotionHumanPosture } from "../../posture/AutoMovieMotionHumanPosture";
-import {
-  prepareAlignHumanHandSurface,
-} from "../hand-kinematics/prepareAlignHumanHandSurface";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareSolveHumanPinch } from "../collider-placement/prepareSolveHumanPinch";
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanHandFrame } from "../../authoring/AutoMovieMotionHumanHandFrame";
-import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
 import type { IHumanTurningButton as IPrepareHumanHandTurningButtonHumanTurningButton } from "../fastening/prepare-human-hand-turning-button/IHumanTurningButton";
 import { prepare as prepareHumanHandTurningButtonPrepare } from "../fastening/prepare-human-hand-turning-button/prepare";
 import type { IHumanFastenGeometry as IPrepareHumanFastenGeometryHumanFastenGeometry } from "../fastening/prepare-human-fasten-geometry/IHumanFastenGeometry";
 import { prepare as prepareHumanFastenGeometryPrepare } from "../fastening/prepare-human-fasten-geometry/prepare";
-import { fastenAffordance } from "../fastening/prepare-human-fasten-geometry/fastenAffordance";
-import { fixedFastenProp } from "../fastening/prepare-human-fasten-geometry/fixedFastenProp";
-import { fastenSite as prepareHumanFastenGeometryFastenSite } from "../fastening/prepare-human-fasten-geometry/fastenSite";
 import { ZERO } from "../reference-frames/ZERO";
+import { COMMAND } from "./prepare-human-hand-fasten/COMMAND";
+import { turningStroke } from "./prepare-human-hand-fasten/turningStroke";
+import { pinchWrist } from "./prepare-human-hand-fasten/pinchWrist";
+import { digitTracks } from "./prepare-human-hand-fasten/digitTracks";
+import { steady } from "./prepare-human-hand-fasten/steady";
+import { reachable } from "./prepare-human-hand-fasten/reachable";
 
 /** Prepare a rigid pinch, its Cartesian stroke and the matching slider drive. */
 export function prepareHumanHandFasten<Instant extends string>(
@@ -375,180 +363,4 @@ export function prepareHumanHandFasten<Instant extends string>(
         part,
         steady(context, props, props.steady, at, contactEnd),
       ]);
-}
-
-const COMMAND: string = "AutoMovieMotionHumanHand.fasten";
-
-/** The common pinch geometry at the beginning of a turning stroke. */
-function turningStroke(turning: IPrepareHumanHandTurningButtonHumanTurningButton): IPrepareHumanFastenGeometryHumanFastenGeometry {
-  return {
-    subject: turning.subject,
-    articulation: turning.slider,
-    from: turning.from,
-    to: turning.to,
-    thumb: turning.first.position,
-    index: AutoMovieEngineRigidTransform.preparePoint(turning.first)(
-      turning.indexLocal,
-    ),
-    delta: AutoMovieEngineVector3.subtract(
-      turning.last.position,
-      turning.first.position,
-    ),
-    forward: AutoMovieEngineRigidTransform.prepareDirection(turning.first)({
-      x: 1,
-      y: 0,
-      z: 0,
-    }),
-    thumbSite: turning.thumb.site,
-    indexSite: turning.index.site,
-  };
-}
-
-/** Place the solved pad line on the authored pad line, with the entry roll. */
-function pinchWrist(
-  pinch: IAutoMovieMotionHumanHand.IPinched,
-  geometry: IPrepareHumanFastenGeometryHumanFastenGeometry,
-  gap: IAutoMovieVector3,
-  entry: IAutoMovieRigidTransform,
-): IAutoMovieRigidTransform {
-  const axis: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(gap);
-  const carryForward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-    entry.rotation,
-    pinch.contact,
-  );
-  const forward: IAutoMovieVector3 =
-    AutoMovieEngineVector3.length(AutoMovieEngineVector3.cross(axis, carryForward)) > AutoMovieEngineFilmTolerance.REFINEMENT
-      ? carryForward
-      : geometry.forward;
-  const rotation: IAutoMovieQuaternion = prepareAlignHumanHandSurface({
-    normal: pinch.axis,
-    forward: pinch.contact,
-  })({ normal: axis, forward });
-  const middle: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
-    geometry.index,
-    gap,
-    0.5,
-  );
-  return {
-    position: AutoMovieEngineVector3.subtract(
-      middle,
-      AutoMovieEngineQuaternion.rotateVector(rotation, pinch.contact),
-    ),
-    rotation,
-  };
-}
-
-/** Close once at the stroke and keep the digits fixed until their release. */
-function digitTracks(
-  pinch: IAutoMovieMotionHumanHand.IPinched,
-  start: number,
-  at: number,
-  until: number,
-  back: number | undefined,
-  end: number,
-  entry: IAutoMoviePose,
-  returned?: IAutoMoviePose,
-): IAutoMovieMotionHumanPreparedJoint[] {
-  return (Object.keys(pinch.joints) as AutoMovieHumanoidBone[]).map(
-    (bone: AutoMovieHumanoidBone): IAutoMovieMotionHumanPreparedJoint => {
-      const [x, y, z] = pinch.joints[bone]!;
-      const held: IAutoMovieVector3 = { x, y, z };
-      function read(pose: IAutoMoviePose): IAutoMovieVector3 {
-        const joint: IAutoMovieJointPose | undefined = pose.joints.find(
-          (candidate: IAutoMovieJointPose): boolean => candidate.bone === bone,
-        );
-        return { x: joint?.flexion ?? 0, y: joint?.abduction ?? 0, z: joint?.twist ?? 0 };
-      }
-      const angles: AutoMovieEngineMotionKeyCurve.IVectorKey[] = [
-        { type: "stop", time: start, value: read(entry) },
-        { type: "stop", time: at, value: held },
-        { type: "stop", time: until, value: held },
-      ];
-      if (back !== undefined) angles.push({ type: "stop", time: back, value: read(returned!) });
-      return prepareHumanJointTrack({ bone, start, end: back ?? end, blend: "replace", angles });
-    },
-  );
-}
-
-/** The other hand braces its fixed site during the stroke. */
-function steady<Instant extends string>(
-  context: IAutoMovieMotionHumanActionContext,
-  props: IAutoMovieMotionHumanHand.IFasten<Instant>,
-  site: IAutoMovieMotionFrameTargetSite,
-  at: number,
-  contactEnd: number,
-): IAutoMovieMotionHumanPreparedPart {
-  const subject: string | undefined = site.entity;
-  if (subject === undefined)
-    fastenAffordance("steady", site, "the brace needs a prop site", "name the prop holding the brace");
-  const reader: IAutoMovieMotionHumanPropReader = fixedFastenProp(
-    context,
-    subject,
-    "steady",
-  );
-  const affordance: IAutoMovieAffordance = prepareHumanFastenGeometryFastenSite(
-    reader,
-    site.site,
-    "steady",
-  );
-  if (affordance.rides !== undefined ||
-      ["slider", "hinge", "knob", "wheel", "button", "pedal", "trigger", "crank"].includes(affordance.kind))
-    fastenAffordance("steady", site, "the brace must stay fixed in the prop's frame", "name a stationary brace");
-  const side: AutoMovieHumanSide = props.side === "left" ? "right" : "left";
-  const frame: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.prepareCompose(reader.frame(context.offset + at))(
-    {
-      position: affordance.frame.translation,
-      rotation: affordance.frame.rotation,
-    },
-  );
-  const arm: IAutoMovieMotionHumanPreparedPart = reachable(() =>
-    AutoMovieMotionHumanReach.arm(context, {
-      phases: props.phases,
-      side,
-      start: props.start,
-      ...(props.end === undefined ? {} : { back: props.end }),
-      recourse: [],
-      shape: "point",
-      stages: [
-        {
-          type: "goal",
-          goal: {
-            effector: { type: "hand", side, surface: "indexTip" },
-            target: { type: "world", transform: frame },
-            align: "contact",
-          },
-          start: props.time,
-          end: props.holdEnd,
-        },
-      ],
-    }),
-  );
-  const contact: IAutoMovieMotionHumanPreparedContact = {
-    part: `${side}Hand`,
-    kind: "bear",
-    region: side === "left" ? "indexTipLeft" : "indexTipRight",
-    start: at / props.phases.end,
-    end: contactEnd / props.phases.end,
-    load: 0,
-    support: { kind: "prop", subject, point: site.site },
-  };
-  return { ...arm, contacts: [...arm.contacts, contact] };
-}
-
-/** Keep the public refusal axis for an unreachable pinch or arm. */
-function reachable<Result>(prepare: () => Result): Result {
-  try {
-    return prepare();
-  } catch (error: unknown) {
-    if (!(error instanceof AutoMovieMotionHumanRefusal) || error.axis === "fastener")
-      throw error;
-    throw new AutoMovieMotionHumanRefusal({
-      kind: "reach",
-      axis: "fastener",
-      value: error.value,
-      feasible: error.feasible,
-      reason: error.reason,
-      fix: error.fix,
-    });
-  }
 }

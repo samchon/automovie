@@ -9,18 +9,19 @@ import type { IPrior as IGestureHandsPrior } from "./IPrior";
  * The moving arms planned over the whole gesture as one trajectory: from the
  * entry's arms to the stroke's goals, held on them through the stroke, and on
  * to the rest arms, read off the gesture's own posture before its arms.
- * Parameter body: The body.
- * Parameter span: The gesture's preparation start, stroke start, retraction start
+ *
+ * @param body The body.
+ * @param span The gesture's preparation start, stroke start, retraction start
  * and end.
- * Parameter moving: Each moving hand with its arm at the entry and at rest.
- * Parameter prior: The gesture before its arms at a second, borrowing the
+ * @param moving Each moving hand with its arm at the entry and at rest.
+ * @param prior The gesture before its arms at a second, borrowing the
  * planner's FK workspace and ROM projector for that call.
- * Parameter envelope: The same transport share `prior` returns, read without
+ * @param envelope The same transport share `prior` returns, read without
  * building its geometry.
- * Parameter plan: The arms' handover and span flag
+ * @param plan The arms' handover and span flag
  * (`humanArmPlannedPlanned`'s `plan`); absent, nothing is
  * handed on and the span is not taken to stretch.
- * Returns: Each arm's trajectory.
+ * @returns Each arm's trajectory.
  */
 export function planned(
   body: IAutoMovieMotionHumanBody,

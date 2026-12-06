@@ -1,6 +1,10 @@
 import type { IAutoMovieSurfaceGraphicLayerText } from "@automovie/interface";
 import * as THREE from "three";
 
+import { SYSTEM_TEXT_EM } from "./SYSTEM_TEXT_EM";
+import { SYSTEM_TEXT_MAX_BOX } from "./SYSTEM_TEXT_MAX_BOX";
+import { SYSTEM_TEXT_MAX_EDGE } from "./SYSTEM_TEXT_MAX_EDGE";
+
 /**
  * Draw white glyph coverage on transparent pixels using the current browser's
  * system UI font and script fallback. The surface material supplies the
@@ -21,12 +25,12 @@ export function createSystemTextTexture(
   layer: IAutoMovieSurfaceGraphicLayerText,
 ): THREE.CanvasTexture<OffscreenCanvas> {
   const em: number = layer.size * faceDepth;
-  const width: number = (layer.width * faceWidth * EM) / em;
-  const height: number = (layer.height * faceDepth * EM) / em;
+  const width: number = (layer.width * faceWidth * SYSTEM_TEXT_EM) / em;
+  const height: number = (layer.height * faceDepth * SYSTEM_TEXT_EM) / em;
   const lineHeight: number = layer.lineHeight ?? 1;
   if (
     [width, height, lineHeight].some(
-      (value: number): boolean => value <= 0 || value > MAX_BOX,
+      (value: number): boolean => value <= 0 || value > SYSTEM_TEXT_MAX_BOX,
     )
   )
     throw new Error(
@@ -37,7 +41,10 @@ export function createSystemTextTexture(
       "System surface text requires a browser with OffscreenCanvas",
     );
 
-  const scale: number = Math.min(1, MAX_EDGE / Math.max(width, height));
+  const scale: number = Math.min(
+    1,
+    SYSTEM_TEXT_MAX_EDGE / Math.max(width, height),
+  );
   const canvas: OffscreenCanvas = new OffscreenCanvas(
     Math.max(1, Math.ceil(width * scale)),
     Math.max(1, Math.ceil(height * scale)),
@@ -46,7 +53,7 @@ export function createSystemTextTexture(
     canvas.getContext("2d");
   if (context === null)
     throw new Error("System surface text needs a 2D canvas context");
-  context.font = `${EM}px system-ui`;
+  context.font = `${SYSTEM_TEXT_EM}px system-ui`;
   context.textBaseline = "alphabetic";
   context.direction = "ltr";
   context.scale(canvas.width / width, canvas.height / height);
@@ -106,18 +113,3 @@ export function createSystemTextTexture(
   texture.flipY = false;
   return texture;
 }
-
-/**
- * Maximum texture width or height, in pixels.
- */
-const MAX_EDGE: number = 1024;
-
-/**
- * Largest box edge or line height accepted, in em-scaled pixels.
- */
-const MAX_BOX: number = 1 << 20;
-
-/**
- * Canvas pixels per em before the texture edge limit.
- */
-const EM: number = 96;

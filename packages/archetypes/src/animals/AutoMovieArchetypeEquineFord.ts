@@ -99,10 +99,10 @@ export namespace AutoMovieArchetypeEquineFord {
  * solid entering a bed, and every second of the established stroke against the
  * water for the head; over the entry cut the head rises out of the grounded
  * ride's carriage.
- * Parameter animal: The equid, in its neutral pose.
- * Parameter params: The water, the footing, the three trajectories and the authored
+ * @param animal The equid, in its neutral pose.
+ * @param params The water, the footing, the three trajectories and the authored
  * swim.
- * Returns: The crossing, sampled by film second.
+ * @returns The crossing, sampled by film second.
  * For malformed swim or water values, water
  * too shallow to float at the end of the wading, a far bank beyond reach or
  * inside the stroke, a head below the water, a swim shorter than its

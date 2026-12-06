@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import { createStageFittedCarrierArchetype } from "./createStageFittedCarrierArchetype";
 import { createStagePracticeSwordPropArchetype } from "./createStagePracticeSwordPropArchetype";
@@ -22,7 +22,7 @@ test("sinks the blade to its crossguard: the mouth a wall above the blade's leng
 test("leaves the opening clear between the walls' inner faces", (): void => {
   const carrier = createStageFittedCarrierArchetype({ display: createStageTwoHandedSwordPropArchetype({ id: "display" }) });
   const opening: number = carrier.dimensions.opening ?? Number.NaN;
-  for (const [id, axis] of [["left-wall", "x"], ["right-wall", "x"], ["front-wall", "z"], ["rear-wall", "z"]] as const) {
+  for (const [id, axis] of [["left-wall", "x"], ["right-wall", "x"], ["front-wall", "z"], ["rear-wall", "z"]] satisfies [string, "x" | "z"][]) {
     const wall = carrier.parts.find((part): boolean => part.id === id);
     if (wall?.geometry.type !== "primitive" || wall.geometry.shape.type !== "box" || wall.transform === null) assert.fail(id);
     const thickness: number = axis === "x" ? wall.geometry.shape.width : wall.geometry.shape.depth;

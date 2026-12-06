@@ -1,16 +1,9 @@
-import type {
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanMeeting,
-  IAutoMovieMotionHumanPhases,
-} from "@automovie/interface";
-
-import { AutoMovieMotionHumanMeeting } from "../../authoring/AutoMovieMotionHumanMeeting";
-import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
+import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanMeeting, IAutoMovieMotionHumanPhases } from "@automovie/interface";
 import type { AutoMovieMotionHumanExchange } from "../../handling/AutoMovieMotionHumanExchange";
-
-type RetainedCue = "offered" | "offerEnd" | "stopped";
-
-type RetainedInstant = "start" | "approach" | "contact" | "release" | "end" | RetainedCue;
+import type { RetainedCue } from "./RetainedCue";
+import type { RetainedInstant } from "./RetainedInstant";
+import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
+import { AutoMovieMotionHumanMeeting } from "../../authoring/AutoMovieMotionHumanMeeting";
 
 /** Keep the giving and receiving cues on the same meeting clock. */
 export function prepareRetainedOfferPhases(

@@ -20,8 +20,7 @@ export function humanFitGoalsDirections(
         case "axis":
           if (axis.axis === "x") return { x: 1, y: 0, z: 0 };
           if (axis.axis === "y") return { x: 0, y: 1, z: 0 };
-          if (axis.axis === "z") return { x: 0, y: 0, z: 1 };
-          throw new Error("A centre goal names an unknown world axis");
+          return { x: 0, y: 0, z: 1 };
         case "direction": {
           const length: number = AutoMovieEngineVector3.length(
             axis.direction,
@@ -32,8 +31,6 @@ export function humanFitGoalsDirections(
             );
           return AutoMovieEngineVector3.scale(axis.direction, 1 / length);
         }
-        default:
-          throw new Error("A centre goal needs a tagged projection axis");
       }
     },
   );

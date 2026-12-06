@@ -3,8 +3,8 @@ import { AutoMovieMotionHumanBend } from "../../../authoring/AutoMovieMotionHuma
 import { preparePlaceHumanHandSurface } from "../../hand-placement/preparePlaceHumanHandSurface";
 
 import type { IPrepareMovingResult } from "./IPrepareMovingResult";
-import { prepareGrip as operateInsertPrepareGrip } from "./prepareGrip";
-import { prepareOffset as humanHandPrepareOffset } from "../../hand-placement/human-hand/prepareOffset";
+import { prepareGrip } from "./prepareGrip";
+import { prepareOffset } from "../../hand-placement/human-hand/prepareOffset";
 import type { IPrepareMovingPlaced } from "./IPrepareMovingPlaced";
 
 /*
@@ -40,13 +40,13 @@ export function prepareMoving(
   socket: IAutoMovieMotionHumanOperateInsert.ITargetSocket,
 ): IPrepareMovingResult {
   const side: AutoMovieHumanSide = tool.side;
-  const handAt: ReturnType<typeof operateInsertPrepareGrip> = operateInsertPrepareGrip(
+  const handAt: ReturnType<typeof prepareGrip> = prepareGrip(
     context,
     mechanism,
     tool,
     socket,
   );
-  const grip: IAutoMovieVector3 = humanHandPrepareOffset(
+  const grip: IAutoMovieVector3 = prepareOffset(
     context.body,
     side,
     "grip",

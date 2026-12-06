@@ -1,5 +1,5 @@
-import { AutoMovieEngineRenderTarget } from "../../render/AutoMovieEngineRenderTarget";
 import { invalidSemanticMask } from "./invalidSemanticMask";
+import { compareCodeUnits } from "../text-order/compareCodeUnits";
 
 /*
  * Compare one semantic record's complete key set without normalizing it.
@@ -10,10 +10,10 @@ export function exactSemanticMaskKeys(
   name: string,
 ): void {
   const actual: string[] = Object.keys(value).sort(
-    AutoMovieEngineRenderTarget.compareAutoMovieRenderIds,
+    compareCodeUnits,
   );
   const canonical: string[] = [...expected].sort(
-    AutoMovieEngineRenderTarget.compareAutoMovieRenderIds,
+    compareCodeUnits,
   );
   if (
     actual.length !== canonical.length ||

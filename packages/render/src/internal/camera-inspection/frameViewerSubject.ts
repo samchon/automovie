@@ -1,9 +1,10 @@
 import * as THREE from "three";
-
 import type { IAutoMovieRenderViewerSubjectBounds } from "../../scene/IAutoMovieRenderViewerSubjectBounds";
 import type { IAutoMovieRenderViewerSubjectLens } from "../../scene/IAutoMovieRenderViewerSubjectLens";
 import type { IAutoMovieRenderViewerSubjectPose } from "../../scene/IAutoMovieRenderViewerSubjectPose";
 import type { IAutoMovieRenderViewerViewpoint } from "../../scene/IAutoMovieRenderViewerViewpoint";
+import { DEGENERATE_RADIUS } from "./DEGENERATE_RADIUS";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 
 /**
  * Frame a finite ordered world-space box using its half-diagonal sphere,
@@ -25,12 +26,12 @@ export function frameViewerSubject(
     throw new RangeError(
       `inspection lens aspect must be positive, not ${lens.aspect}`,
     );
-  const center: IFrameViewerSubjectCenter = {
+  const center: IAutoMovieVector3 = {
     x: (bounds.min.x + bounds.max.x) / 2,
     y: (bounds.min.y + bounds.max.y) / 2,
     z: (bounds.min.z + bounds.max.z) / 2,
   };
-  const span: IFrameViewerSubjectSpan = {
+  const span: IAutoMovieVector3 = {
     x: bounds.max.x - bounds.min.x,
     y: bounds.max.y - bounds.min.y,
     z: bounds.max.z - bounds.min.z,
@@ -63,26 +64,4 @@ export function frameViewerSubject(
     // Four radii past the subject's far side retain the requested neighborhood beyond the bounding sphere.
     far: distance + radius * 5,
   };
-}
-
-/**
- * Minimum framing radius for every subject box, in metres.
- *
- * A box of zero size is an ordinary answer, not a fault: an element citing a
- * runtime model reference reports its own origin, and a transform-only node has
- * no vertices. There is still a place to aim at; the 0.5 metre radius, lens and
- * distance factor determine the eye's distance and the neighbourhood shown.
- */
-const DEGENERATE_RADIUS: number = 0.5;
-
-interface IFrameViewerSubjectCenter {
-  x: number;
-  y: number;
-  z: number;
-}
-
-interface IFrameViewerSubjectSpan {
-  x: number;
-  y: number;
-  z: number;
 }

@@ -1,6 +1,7 @@
 import type { IAutoMovieLightPointer } from "@automovie/interface";
 import { formatAnimationLightPointer } from "./formatAnimationLightPointer";
 import { isAnimatedLightProperty } from "./isAnimatedLightProperty";
+import { unescapePointerSegment } from "./unescapePointerSegment";
 
 /** Parse a canonical light address with a nonempty identifier. */
 export function parseAnimationLightPointer(
@@ -15,8 +16,4 @@ export function parseAnimationLightPointer(
   if (light.length === 0) return null;
   if (formatAnimationLightPointer(light, property) !== pointer) return null;
   return { light, property };
-}
-
-function unescapePointerSegment(segment: string): string {
-  return segment.replaceAll("~1", "/").replaceAll("~0", "~");
 }

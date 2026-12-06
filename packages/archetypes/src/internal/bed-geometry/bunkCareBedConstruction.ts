@@ -8,6 +8,7 @@ import { CARE_BED_CONSTRUCTION_ESTIMATES } from "./CARE_BED_CONSTRUCTION_ESTIMAT
 import { CARE_BED_CONSTRUCTION_GUARD } from "./CARE_BED_CONSTRUCTION_GUARD";
 import { CARE_BED_CONSTRUCTION_LINEN } from "./CARE_BED_CONSTRUCTION_LINEN";
 import { CARE_BED_CONSTRUCTION_GUARD_GAP } from "./CARE_BED_CONSTRUCTION_GUARD_GAP";
+import { CARE_BED_CONSTRUCTION_PINE as PINE } from "./CARE_BED_CONSTRUCTION_PINE";
 import { sidesCareBedConstruction } from "./sidesCareBedConstruction";
 
 /**
@@ -19,8 +20,9 @@ import { sidesCareBedConstruction } from "./sidesCareBedConstruction";
  *
  * `surface` and the side seats are the lower bed's; `upper` is the upper
  * mattress's top; `guard` the continuous `-X` guardrail's top, a bar.
- * Parameter builder: The builder to fill.
- * Parameter d: The drawn dimensions.
+ *
+ * @param builder The builder to fill.
+ * @param d The drawn dimensions.
  */
 export function bunkCareBedConstruction(builder: CareBedConstructionBuilder, d: CareBedConstructionDrawn): void {
   const width: number = d.width!;
@@ -117,8 +119,3 @@ export function bunkCareBedConstruction(builder: CareBedConstructionBuilder, d: 
   });
   sidesCareBedConstruction(builder, width, length, lower + thick);
 }
-
-/**
- * Pine.
- */
-const PINE: string = "#c8a77a";

@@ -281,6 +281,10 @@ export namespace AutoMovieEngineBuiltEnvironment {
    * Visit roots and descendants breadth-first in discovery order.
    *
    * Include unknown roots. Visit each ID once, including in a cycle.
+   *
+   * @param elements Every element of one environment.
+   * @param roots Element ids to start from.
+   * @returns The roots and all their descendants.
    */
   export function elementSubtree(
     elements: readonly IAutoMovieBuiltElement[],
@@ -551,6 +555,10 @@ export namespace AutoMovieEngineBuiltEnvironment {
    *
    * Group elements before populations in record order. Omit transform-only
    * elements. Use authored space assignment. An unknown space throws.
+   *
+   * @param environment Building record to read.
+   * @param spaceId Logical space whose staged contents are named.
+   * @returns Element node ids, then population owner ids.
    */
   export function environmentSpaceNodes(
     environment: IAutoMovieBuiltEnvironment,
@@ -564,6 +572,10 @@ export namespace AutoMovieEngineBuiltEnvironment {
    *
    * Preserve record identity and order. Membership follows the authored space
    * independently of member positions. An unknown space throws.
+   *
+   * @param environment Building record to read.
+   * @param spaceId Logical space whose populations are reported.
+   * @returns The population records the space or a descendant declares.
    */
   export function environmentSpacePopulations(
     environment: IAutoMovieBuiltEnvironment,
@@ -577,6 +589,10 @@ export namespace AutoMovieEngineBuiltEnvironment {
    *
    * Return owner space, surface ID and authored walkability in record order.
    * An unknown space throws.
+   *
+   * @param environment Building record to read.
+   * @param spaceId Logical space whose support patches are reported.
+   * @returns One entry per patch the space or a descendant owns.
    */
   export function environmentSpaceSurfaces(
     environment: IAutoMovieBuiltEnvironment,
@@ -591,6 +607,11 @@ export namespace AutoMovieEngineBuiltEnvironment {
    * Both named bodies must resolve. The finite probes measure visual placement
    * and cannot certify continuous mesh contact. Negative contact tolerance
    * throws `RangeError` .
+   *
+   * @param props.environment Building record holding both sides.
+   * @param props.query The subject, the claimed support, the relation kind and
+   *   an optional tolerance.
+   * @returns The verdict, the signed gap, the unresolved sides and both bases.
    */
   export function environmentSupportStatus(
     props: IAutoMovieBuiltEnvironmentSupportStatus.IProps,
@@ -604,6 +625,12 @@ export namespace AutoMovieEngineBuiltEnvironment {
    * Compare part-box footprints and select the highest admissible support top
    * below the underside plus tolerance. Report gaps and unresolved bodies.
    * Ground height and tolerance use metres.
+   *
+   * @param props.environment Building record to sweep.
+   * @param props.groundY World height a body may rest on directly, in metres.
+   * @param props.tolerance Contact slack in metres;
+   *   `AutoMovieEngineSupportTolerance` when omitted.
+   * @returns The counts, the floating bodies and the unresolved bodies.
    */
   export function environmentSupportSweep(
     props: IAutoMovieBuiltEnvironmentSupportSweep.IProps,
@@ -616,6 +643,10 @@ export namespace AutoMovieEngineBuiltEnvironment {
    *
    * Use an admitted element hierarchy. An unassigned root may still have a
    * building owner.
+   *
+   * @param environment Building record to read.
+   * @returns `<environment>/<element>` node ids of every root element with no
+   *   space, in record order.
    */
   export function environmentUnclaimedElements(
     environment: IAutoMovieBuiltEnvironment,
@@ -641,6 +672,10 @@ export namespace AutoMovieEngineBuiltEnvironment {
    * Test positive overlap of the boxes' XZ footprints.
    *
    * Edge or corner contact alone does not count.
+   *
+   * @param left One world box, in metres.
+   * @param right The other world box, in metres.
+   * @returns True when the two plan rectangles overlap with positive area.
    */
   export function footprintsOverlap(
     left: IAutoMovieSubjectBox,
@@ -655,6 +690,10 @@ export namespace AutoMovieEngineBuiltEnvironment {
    * Placement bounds may include gaps and ignore visibility variation.
    * Along-route layouts throw because building scope cannot resolve production
    * routes. The first admission failure throws `RangeError` .
+   *
+   * @param set The population's instance-set design.
+   * @param prototypeBounds The prototype's model-local box, in metres.
+   * @returns A new world box enclosing every member the set can place.
    */
   export function instanceSetPlacementBounds(
     set: IAutoMovieInstanceSetDesign,
@@ -669,6 +708,12 @@ export namespace AutoMovieEngineBuiltEnvironment {
    * Use the current state when omitted. Explicit state also affects ancestors
    * whose operation declares it. Return an empty list without an operation.
    * Unknown opening, state or panel element throws.
+   *
+   * @param environment Building record holding the opening.
+   * @param openingId Id of the opening whose panels are placed.
+   * @param stateId Operating state to answer for; the record's own when
+   *   omitted.
+   * @returns One placement per panel, in panel order.
    */
   export function openingPanelPlacements(
     environment: IAutoMovieBuiltEnvironment,
@@ -684,6 +729,10 @@ export namespace AutoMovieEngineBuiltEnvironment {
    * Return world-axis boxes in panel order without varying ancestors. Use
    * admitted finite travel containing rest. Invalid travel, missing panel
    * elements or an unknown opening throw.
+   *
+   * @param environment Building record holding the opening.
+   * @param openingId Id of the opening whose panels are swept.
+   * @returns One swept box per panel, in panel order.
    */
   export function openingSweepEnvelope(
     environment: IAutoMovieBuiltEnvironment,
@@ -697,6 +746,13 @@ export namespace AutoMovieEngineBuiltEnvironment {
    *
    * Stop at the first failure. Compare successive corners, including the
    * closing pair, under `AutoMovieEngineBuiltPlanarEpsilon` .
+   *
+   * @param outline Closed ring of corners, in metres.
+   * @param least Fewest corners the outline may have.
+   * @param path Violation path of the outline.
+   * @param label Name of the outline in the messages.
+   * @param collector Sink that receives the violations.
+   * @returns True when the outline passed every check.
    */
   export function outlineIsClosed(
     outline: readonly IAutoMoviePlanarPoint[],
@@ -737,6 +793,10 @@ export namespace AutoMovieEngineBuiltEnvironment {
    * Test one world point against a space's stated volume.
    *
    * Admits the boundary under the stated cell-plane or shell-winding tolerance.
+   *
+   * @param space Logical space whose stated volume is tested.
+   * @param point World point, in metres.
+   * @returns True when the point lies inside or on the stated volume.
    */
   export function spaceContainsPoint(
     space: IAutoMovieBuiltSpace,
@@ -756,7 +816,12 @@ export namespace AutoMovieEngineBuiltEnvironment {
     return prepareBuiltSpaceContainment(space);
   }
 
-  /** Identify a shell-free space with exactly one half-space cell. */
+  /**
+   * Identify a shell-free space with exactly one half-space cell.
+   *
+   * @param space Logical space whose stated volume is classified.
+   * @returns True only for a shell-less space with exactly one cell.
+   */
   export function spaceIsConvex(space: IAutoMovieBuiltSpace): boolean {
     return builtSpaceIsConvex(space);
   }
@@ -768,6 +833,13 @@ export namespace AutoMovieEngineBuiltEnvironment {
    * obstacles by 0.3 m in plan. A corner or threshold can move at most 80%
    * toward the anchor. Unplaceable stations retain their ids and null poses.
    * A volume-less space returns no stations, and an unknown space throws.
+   *
+   * @param environment Building record holding the space.
+   * @param spaceId Logical space to observe.
+   * @param options The world boxes of the staged pieces the eyes must stay
+   *   clear of; omitted, none.
+   * @returns Eight interior stations plus one per opening on the space's
+   *   boundaries, or none for a volume-less space.
    */
   export function spaceObservationStations(
     environment: IAutoMovieBuiltEnvironment,
@@ -785,6 +857,10 @@ export namespace AutoMovieEngineBuiltEnvironment {
    * Measure the signed volume of an outward-wound triangle shell.
    *
    * Inward winding negates the result. Invalid triples and unfinished index groups are skipped.
+   *
+   * @param shell Closed triangle shell, in metres.
+   * @returns Signed enclosed volume in cubic metres, positive for outward
+   *   winding.
    */
   export function spaceShellVolume(shell: IAutoMovieSpaceShell): number {
     return signedBuiltSpaceShellVolume(shell);
@@ -794,6 +870,9 @@ export namespace AutoMovieEngineBuiltEnvironment {
    * Identify a space with a declared cell or shell.
    *
    * Presence also counts an unbounded cell. Geometry validation owns closure.
+   *
+   * @param space Logical space to classify.
+   * @returns True when the space states at least one cell or a shell.
    */
   export function spaceStatesVolume(space: IAutoMovieBuiltSpace): boolean {
     return builtSpaceStatesVolume(space);
@@ -815,6 +894,9 @@ export namespace AutoMovieEngineBuiltEnvironment {
    * Bound the stated volume in world metres.
    *
    * Uses all listed shell vertices or the finite vertices of the stated cells.
+   *
+   * @param space Logical space whose stated volume is boxed.
+   * @returns A new world box, or null when the space states no corner.
    */
   export function spaceVolumeBounds(
     space: IAutoMovieBuiltSpace,

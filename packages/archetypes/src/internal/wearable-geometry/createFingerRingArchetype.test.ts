@@ -1,10 +1,10 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type { IAutoMovieAffordance, IAutoMovieVector3 } from "@automovie/interface";
 
-import { archetypeExtent } from "../../../../../test/src/support/archetypes/archetypeExtent";
-import { nclose } from "../../../../../test/src/support/numeric/nclose";
-import { vclose } from "../../../../../test/src/support/numeric/vclose";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { archetypeExtent } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeExtent";
+import { nclose } from "../../../../../tooling/test-runner/src/support/numeric/nclose";
+import { vclose } from "../../../../../tooling/test-runner/src/support/numeric/vclose";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { UP } from "../world-axes/UP";
 import { FINGER_RING_PIECES } from "./FINGER_RING_PIECES";
 import { createFingerRingArchetype } from "./createFingerRingArchetype";
@@ -25,7 +25,7 @@ describe("createFingerRingArchetype", (): void => {
     const centreline: number = circumference / (2 * Math.PI) + wire / 2;
     assert.ok(nclose(archetypeExtent(model, "z").size, wire), "one wire thick");
     // Twelve equal chords close the band symmetrically round the finger.
-    for (const axis of ["x", "y"] as const) {
+    for (const axis of ["x", "y"] satisfies ("x" | "y")[]) {
       const extent: ReturnType<typeof archetypeExtent> = archetypeExtent(model, axis);
       assert.ok(nclose(extent.low, -extent.high), axis);
       assert.ok(extent.high > centreline && extent.high <= centreline + wire / 2 + 1e-12, axis);

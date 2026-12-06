@@ -11,12 +11,12 @@ import { glenoidQuadrupedScapula } from "./glenoidQuadrupedScapula";
 /**
  * The highest root translation at which the shoulder joint, on its arc within
  * range, still reaches the ankle goal.
- * Parameter joint: The blade at rest.
- * Parameter goal: The limb's ankle goal, model space.
- * Parameter reach: The limb's radial reach.
- * Parameter range: The joint's range of motion, degrees, half of it either way;
+ * @param joint The blade at rest.
+ * @param goal The limb's ankle goal, model space.
+ * @param reach The limb's radial reach.
+ * @param range The joint's range of motion, degrees, half of it either way;
  * the scapula's when absent, a pelvis's for a hip (`QuadrupedPelvis`).
- * Returns: The bound, metres; negative infinity when no turn reaches.
+ * @returns The bound, metres; negative infinity when no turn reaches.
  */
 export function highQuadrupedScapula(
   joint: IQuadrupedScapulaJoint,

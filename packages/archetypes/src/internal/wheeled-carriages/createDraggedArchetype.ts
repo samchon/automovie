@@ -6,8 +6,9 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import { DRAGGED_DIMENSIONS } from "./DRAGGED_DIMENSIONS";
 import { DRAGGED_SIZES } from "./DRAGGED_SIZES";
+import { DRAGGED_SIDES } from "./DRAGGED_SIDES";
 import { DRAGGED_UNITS } from "./DRAGGED_UNITS";
-import { AutoMovieArchetypeDragged } from "../../vehicles/AutoMovieArchetypeDragged";
+import type { AutoMovieArchetypeDragged } from "../../vehicles/AutoMovieArchetypeDragged";
 
 /**
  * A load drawn along the ground by a horse's traces rather than rolled on
@@ -72,7 +73,7 @@ export function createDraggedArchetype(
       v(0.03, 0.25, 0.4),
       v(-d.width / 2, 0.15, -0.05),
     );
-    for (const [side, sign] of SIDES) {
+    for (const [side, sign] of DRAGGED_SIDES) {
       builder.rod(
         `handle-${side}`,
         0.02,
@@ -129,7 +130,7 @@ export function createDraggedArchetype(
     );
   } else {
     hitch = d.height;
-    for (const [side, sign] of SIDES)
+    for (const [side, sign] of DRAGGED_SIDES)
       builder.box(
         `runner-${side}`,
         v(0.06, 0.08, d.length),
@@ -157,21 +158,3 @@ export function createDraggedArchetype(
   });
   return builder.build(d.mass);
 }
-
-/**
- * A side of the load.
- */
-type Side = "left" | "right";
-
-/**
- * A side and the sign of `X` on it.
- */
-type SideSign = readonly [Side, number];
-
-/**
- * The two sides, `+X` first.
- */
-const SIDES: readonly SideSign[] = [
-  ["left", 1],
-  ["right", -1],
-];

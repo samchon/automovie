@@ -5,7 +5,9 @@ import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder"
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeValve } from "../../architecture/AutoMovieArchetypeValve";
+import type { IValveModel } from "./IValveModel";
 import { VALVE_BANDS } from "./VALVE_BANDS";
+import { VALVE_ESTIMATES as ESTIMATES } from "./VALVE_ESTIMATES";
 import { VALVE_MODELS } from "./VALVE_MODELS";
 import { VALVE_UNITS } from "./VALVE_UNITS";
 
@@ -20,13 +22,14 @@ import { VALVE_UNITS } from "./VALVE_UNITS";
  * travel, since no source read gives its turns from open to closed.
  *
  * It rests on its iron pipe: steel on concrete (`AutoMovieArchetypeFriction`).
- * Parameter params: The model and any dimension the author fixes.
- * Parameter seed: The seed that draws the model when it is not given and every
- * dimension left free inside its band; absent, the first model and the middle
- * of each band.
- * Returns: The valve.
- * For a model the sheet does not list, or a
- * fixed dimension outside its band.
+ *
+ * @param params The model and any dimension the author fixes.
+ * @param seed The seed that draws the model when it is not given and every
+ *   dimension left free inside its band; absent, the first model and the
+ *   middle of each band.
+ * @returns The valve.
+ * @throws {AutoMovieArchetypeRefusal} For a model the sheet does not list, or a
+ *   fixed dimension outside its band.
  */
 export function createValve(
   params: AutoMovieArchetypeValve.IParams = {},
@@ -42,7 +45,7 @@ export function createValve(
       seed,
       params,
     );
-  const model: ICreateValveModel = draw.model<AutoMovieArchetypeValve.Model>(
+  const model: IValveModel = draw.model<AutoMovieArchetypeValve.Model>(
     "model",
     params.model,
     VALVE_MODELS,
@@ -129,25 +132,3 @@ export function createValve(
   return builder.build(d.mass, { rests: "steel" });
 }
 
-/**
- * The construction sizes no source read gives, metres, each an estimate no act
- * reads and no band declares: `run`, the pipe stub's length either side of the
- * valve as a share of the height; `rim`, the handwheel rim's thickness; `body`,
- * the bonnet's diameter as a share of the bore.
- */
-const ESTIMATES: Readonly<IEstimates> = {
-  run: 0.5,
-  rim: 0.02,
-  body: 1.4,
-};
-
-interface ICreateValveModel {
-  name: AutoMovieArchetypeValve.Model | undefined;
-  figures: Readonly<Partial<Record<AutoMovieArchetypeValve.Dimension, number>>>;
-}
-
-interface IEstimates {
-  run: number;
-  rim: number;
-  body: number;
-}

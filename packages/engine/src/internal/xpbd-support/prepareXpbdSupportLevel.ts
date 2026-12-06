@@ -1,13 +1,10 @@
-import type {
-  IAutoMovieQuadraticRow,
-  IAutoMovieSolveQuadraticProgram,
-} from "@automovie/interface";
-
-import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
-import { AutoMovieEnginePhysics } from "../../physics/AutoMovieEnginePhysics";
+import type { IAutoMovieQuadraticRow, IAutoMovieSolveQuadraticProgram } from "@automovie/interface";
+import { solveQuadraticProgram } from "../quadratic-program/quadraticProgram/solveQuadraticProgram";
+import type { AutoMovieEnginePhysics } from "../../physics/AutoMovieEnginePhysics";
 import type { AutoMovieEngineXpbdSupportRows } from "../../physics/AutoMovieEngineXpbdSupportRows";
-
-const ACCEPTANCE: number = 1e-6;
+import { solveXpbdDualActiveSet } from "../active-set-solver/solveXpbdDualActiveSet";
+import { XPBD_SUPPORT_LEVEL_ACCEPTANCE } from "./XPBD_SUPPORT_LEVEL_ACCEPTANCE";
+import { compareWarmPlace } from "./compareWarmPlace";
 
 /** Solve a level and store its active constraints by their stable locations. */
 export function prepareXpbdSupportLevel(
@@ -44,7 +41,7 @@ export function prepareXpbdSupportLevel(
     }
     prefer.sort((a, b) => a - b);
     const solved: AutoMovieEnginePhysics.ISolveXpbdDualActiveSetResult | null =
-      AutoMovieEnginePhysics.solveXpbdDualActiveSet({
+      solveXpbdDualActiveSet({
         diagonal,
         linear,
         equalities,
@@ -57,7 +54,7 @@ export function prepareXpbdSupportLevel(
       return solved.primal;
     }
     const result: IAutoMovieSolveQuadraticProgram.IResult =
-      AutoMovieEngineMath.solveQuadraticProgram({
+      solveQuadraticProgram({
         diagonal,
         linear,
         rows: [
@@ -84,12 +81,8 @@ export function prepareXpbdSupportLevel(
         ],
       });
     return result.status === 1 &&
-      result.maximumViolation <= ACCEPTANCE
+      result.maximumViolation <= XPBD_SUPPORT_LEVEL_ACCEPTANCE
       ? result.primal
       : null;
   };
-}
-
-function compareWarmPlace(a: AutoMovieEngineXpbdSupportRows.WarmPlace, b: AutoMovieEngineXpbdSupportRows.WarmPlace): number {
-  return a[0] - b[0] || a[1] - b[1] || a[2] - b[2] || a[3] - b[3];
 }

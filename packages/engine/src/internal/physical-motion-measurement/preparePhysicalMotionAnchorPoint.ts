@@ -4,10 +4,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
-import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import type { ITaggedPhysicalMotionAnchor } from "./ITaggedPhysicalMotionAnchor";
 import { tagPhysicalMotionAnchor } from "./tagPhysicalMotionAnchor";
+import { add as addVector3 } from "../vectors/vector3/add";
+import { length as lengthVector3 } from "../vectors/vector3/length";
+import { scale as scaleVector3 } from "../vectors/vector3/scale";
+import { subtract as subtractVector3 } from "../vectors/vector3/subtract";
+import { rotateVector as rotateVectorQuaternion } from "../rotation/quaternion/rotateVector";
 
 /** Bind a local, ray or blended witness to the displayed body frames. */
 export function preparePhysicalMotionAnchorPoint(
@@ -34,10 +37,10 @@ export function preparePhysicalMotionAnchorPoint(
         states[name];
       if (!other || outside)
         throw new Error("Invalid motion audit blended point");
-      return AutoMovieEngineVector3.add(
+      return addVector3(
         frame.position,
-        AutoMovieEngineVector3.scale(
-          AutoMovieEngineVector3.subtract(other.position, frame.position),
+        scaleVector3(
+          subtractVector3(other.position, frame.position),
           weight,
         ),
       );
@@ -51,15 +54,15 @@ export function preparePhysicalMotionAnchorPoint(
         states[name];
       if (!from || distance < 0)
         throw new Error("Invalid motion audit ray");
-      const delta: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+      const delta: IAutoMovieVector3 = subtractVector3(
         frame.position,
         from.position,
       );
-      const length: number = AutoMovieEngineVector3.length(delta);
+      const length: number = lengthVector3(delta);
       if (length <= 0) throw new Error("Degenerate motion audit ray");
-      return AutoMovieEngineVector3.add(
+      return addVector3(
         frame.position,
-        AutoMovieEngineVector3.scale(delta, distance / length),
+        scaleVector3(delta, distance / length),
       );
     };
   }
@@ -67,9 +70,9 @@ export function preparePhysicalMotionAnchorPoint(
   return localPoint
     ? (states): IAutoMovieVector3 => {
         const frame: IAutoMoviePhysicalSegmentState = carrier(states);
-        return AutoMovieEngineVector3.add(
+        return addVector3(
           frame.position,
-          AutoMovieEngineQuaternion.rotateVector(
+          rotateVectorQuaternion(
             frame.rotation,
             localPoint,
           ),

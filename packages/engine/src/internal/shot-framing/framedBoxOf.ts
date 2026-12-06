@@ -2,8 +2,8 @@ import type {
   IAutoMovieFramedBox,
   IAutoMovieSubjectBox,
 } from "@automovie/interface";
+import { midpoint } from "../scalar-arithmetic/scalarArithmetic";
 
-import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 
 export function framedBoxOf(box: IAutoMovieSubjectBox): IAutoMovieFramedBox {
   // A coordinate difference can overflow only past half the largest double;
@@ -23,9 +23,9 @@ export function framedBoxOf(box: IAutoMovieSubjectBox): IAutoMovieFramedBox {
       : Math.hypot(box.max.x - box.min.x, box.max.z - box.min.z) / 2;
   return {
     base: {
-      x: AutoMovieEngineMath.midpoint(box.min.x, box.max.x),
+      x: midpoint(box.min.x, box.max.x),
       y: box.min.y,
-      z: AutoMovieEngineMath.midpoint(box.min.z, box.max.z),
+      z: midpoint(box.min.z, box.max.z),
     },
     height: box.max.y - box.min.y,
     radius: halfDiagonal,

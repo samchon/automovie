@@ -6,7 +6,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
@@ -63,7 +63,7 @@ describe("ArchetypeShapes.prepare", (): void => {
     for (const [index, faces, vertices] of [
       [0, 6, 8],
       [1, 14, 24],
-    ] as const) {
+    ] satisfies [number, number, number][]) {
       const a: IAutoMoviePhysicalShape = first[index]!;
       const b: IAutoMoviePhysicalShape = second[index]!;
       assert.ok(a.kind === "hull" && b.kind === "hull");

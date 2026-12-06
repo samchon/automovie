@@ -1,6 +1,6 @@
 import * as THREE from "three";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import type { IFilmMediumPass } from "./IFilmMediumPass";
 import { prepareFilmMediumTarget } from "./prepareFilmMediumTarget";
 
@@ -27,11 +27,16 @@ describe("prepareFilmMediumTarget", (): void => {
     });
     assert.equal(prepareFilmMediumTarget(pass, 8, 6), first);
     assert.equal(disposed, 0);
-    for (const [width, height] of [[8, 7], [9, 6]] as const) {
-      const before: THREE.WebGLRenderTarget = pass.target!;
+    const rasters: [width: number, height: number][] = [
+      [8, 7],
+      [9, 6],
+    ];
+    let before: THREE.WebGLRenderTarget = first;
+    for (const [width, height] of rasters) {
       const next: THREE.WebGLRenderTarget = prepareFilmMediumTarget(pass, width, height);
       assert.notEqual(next, before);
-      assert.deepEqual([next.width, next.height], [width, height]);
+      assert.deepEqual([pass.target, next.width, next.height], [next, width, height]);
+      before = next;
     }
     assert.equal(disposed, 1);
   });

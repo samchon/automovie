@@ -1,13 +1,5 @@
-import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineGravity,
-  AutoMovieEngineMotionSampling,
-} from "@automovie/engine";
-import type {
-  IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanWalkSteps,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import { AutoMovieEngineBoneIndex, AutoMovieEngineGravity, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { HUMAN_POSTURE_KNEE } from "../body-kinematics/HUMAN_POSTURE_KNEE";
 import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
@@ -16,8 +8,12 @@ import { WALK_ROOT_BOB_MEAN } from "./WALK_ROOT_BOB_MEAN";
 import { WALK_ROOT_LOADING } from "./WALK_ROOT_LOADING";
 import { WALK_ROOT_REFERENCE_HIP } from "./WALK_ROOT_REFERENCE_HIP";
 import { WALK_ROOT_SWAY } from "./WALK_ROOT_SWAY";
-import { WalkPace } from "../walk-step-schedule/WalkPace";
+import { WALK_PACE_FIRST } from "../walk-step-schedule/WALK_PACE_FIRST";
 import { walkRootDistalShare } from "./walkRootDistalShare";
+import type { IPrepareWalkRootResult as IWalkRoot } from "./IPrepareWalkRootResult";
+import { prepareWalkRootExcursion as prepareExcursion } from "./prepareWalkRootExcursion";
+import { prepareWalkRootAmount as prepareAmount } from "./prepareWalkRootAmount";
+import type { IPrepareWalkRootProps as IProps } from "./IPrepareWalkRootProps";
 
 /**
  * Prepare the fixed body/phase terms of a stepping take's root and gait amount.
@@ -164,7 +160,7 @@ export function prepareWalkRoot(
   return {
     amount,
     root: (t: number, film?: number): IAutoMovieVector3 => {
-      const fade: number = 1 - share(t / WalkPace.FIRST);
+      const fade: number = 1 - share(t / WALK_PACE_FIRST);
       const point: IAutoMovieVector3 = planned(t, film);
       return {
         x: point.x + offset.x * fade,
@@ -173,138 +169,4 @@ export function prepareWalkRoot(
       };
     },
   };
-}
-
-interface IWalkRoot {
-  root: (t: number, film?: number) => IAutoMovieVector3;
-  amount: IAutoMovieMotionHumanWalkSteps.IPlan["amount"];
-}
-
-/**
- * How far a leg vaulting over a step lifts the hip, metres.
- */
-function prepareExcursion(leg: number): (step: number) => number {
-  return (step: number): number =>
-    leg - Math.sqrt(leg * leg - (step * step) / 4);
-}
-
-/**
- * How much the body is walking at a second: it gathers over a span from one
- * second and sheds over another from a later one.
- */
-function prepareAmount(
-  start: number,
-  gathers: number,
-  stop: number,
-  sheds: number,
-): (t: number) => number {
-  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
-    AutoMovieEngineMotionSampling.prepareMinimumJerk();
-  return (t: number): number => {
-    const up: number = share((t - start) / gathers);
-    const down: number = 1 - share((t - stop) / sheds);
-    return Math.max(0, Math.min(1, Math.min(up, down)));
-  };
-}
-
-interface IPropsBob {
-  mean: number;
-  amplitude: number;
-}
-
-/**
- * Fixed body, path and timing inputs of a stepping take's unconstrained root.
- */
-interface IProps {
-  /**
-   * The body whose hip height scales the sway and the bob, and whose leg
-   * settles the root.
-   */
-  body: IAutoMovieMotionHumanBody;
-
-  /**
-   * The exact entry root, world metres.
-   */
-  start: IAutoMovieVector3;
-
-  /**
-   * Step period, seconds.
-   */
-  period: number;
-
-  /**
-   * Mean cruising speed for a self-paced walking path in metres per second.
-   */
-  walkingSpeed?: number;
-
-  /**
-   * Cruising distance between consecutive footprints, metres.
-   */
-  step: number;
-
-  /**
-   * The gait's full step at its pace, metres: the longest step it takes, at
-   * which the walking bob is `walkRoot.BOB`.
-   */
-  full: number;
-
-  /**
-   * Opening-turn delay, seconds.
-   */
-  lag: number;
-
-  /**
-   * Gait initiation span, seconds.
-   */
-  first: number;
-
-  /**
-   * Last footfall, seconds.
-   */
-  last: number;
-
-  /**
-   * Contact lead, in step periods.
-   */
-  front: number;
-
-  /**
-   * Swing duration, seconds.
-   */
-  swing: number;
-
-  /**
-   * Contact before the closing foot, seconds.
-   */
-  stop: number;
-
-  /**
-   * First left heel strike, seconds.
-   */
-  firstLeft: number;
-
-  /**
-   * Running root drop and oscillation, in hip heights; walking's when absent.
-   */
-  bob: IPropsBob | undefined;
-
-  /**
-   * Distance along the fixed path at each action second, metres.
-   */
-  progress: (t: number, film?: number) => number;
-
-  /**
-   * Pelvis heading at each second, degrees.
-   */
-  yaw: (t: number) => number;
-
-  /**
-   * Path point at an arc length, world metres.
-   */
-  at: (distance: number) => IAutoMovieVector3;
-
-  /**
-   * Travel/facing heading at that distance and point, degrees.
-   */
-  heading: (distance: number, point: IAutoMovieVector3) => number;
 }

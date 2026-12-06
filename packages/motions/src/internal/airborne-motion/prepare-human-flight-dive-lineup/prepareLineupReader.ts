@@ -28,7 +28,8 @@ export function prepareLineupReader(
   return prepareLineup;
 
   function prepareLineup(end: number, keys: readonly IPrepareHumanFlightDiveLineupShapeKey[] = [], placedHips?: IAutoMovieVector3): IAutoMovieMotionHumanPreparedPart {
-    const bound = AutoMovieMotionHumanRefusal.Bound;
+    const bound: typeof AutoMovieMotionHumanRefusal.Bound =
+      AutoMovieMotionHumanRefusal.Bound;
     bound.within("line-up", end, release, entryTime, "s", "both");
     const hips: IAutoMovieVector3 = placedHips ?? hipsAt(end);
     certify?.(hips, end);

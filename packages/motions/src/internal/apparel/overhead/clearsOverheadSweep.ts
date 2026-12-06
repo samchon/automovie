@@ -1,4 +1,5 @@
-import { AutoMovieEngineFilmTolerance } from "@automovie/engine";
+
+import { SWEEP_RESOLUTION } from "./clears-overhead-sweep/SWEEP_RESOLUTION";
 
 /**
  * Certify the whole span of a signed-distance function by subdivision. A
@@ -30,8 +31,3 @@ export function clearsOverheadSweep(
   }
   return gap(0) >= minimum && gap(1) >= minimum && check(0, 1);
 }
-
-/**
- * Refuse an unresolved sweep within one hundredth of the skin distance.
- */
-const SWEEP_RESOLUTION: number = AutoMovieEngineFilmTolerance.SELF / 100;

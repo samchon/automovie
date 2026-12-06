@@ -1,63 +1,22 @@
-import {
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
-import type {
-  AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
-  IAutoMovieHumanLimbGoal,
-  IAutoMovieMotionHumanFrame,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieQuaternion,
-  IAutoMovieVector3,
-} from "@automovie/interface";
-
-import { HumanFootRotation } from "../foot-support/HumanFootRotation";
+import { AutoMovieEngineMotionSampling, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import type { AutoMovieHumanSide, IAutoMovieHumanLimbGoal, IAutoMovieMotionHumanFrame, IAutoMovieMotionHumanPosture, IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
 import { humanFootHeading } from "../foot-support/humanFootHeading";
 import { humanFootPitch } from "../foot-support/humanFootPitch";
 import { humanFootRoll } from "../foot-support/humanFootRoll";
-import { humanFrameTurn } from "../reference-frames/humanFrameTurn";
-import { prepareHipJoints } from "../rider-placement/equestrian/prepareHipJoints";
-import {
-  prepareHumanFrameLerp,
-} from "../reference-frames/prepareHumanFrameLerp";
-import {
-  prepareHumanFramePoint,
-} from "../reference-frames/prepareHumanFramePoint";
+import { HumanFootRotation } from "../foot-support/HumanFootRotation";
 import { prepareWalkLegAnkleRange } from "../locomotion/prepareWalkLegAnkleRange";
+import { humanFrameTurn } from "../reference-frames/humanFrameTurn";
+import { prepareHumanFrameLerp } from "../reference-frames/prepareHumanFrameLerp";
+import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
+import { prepareHipJoints } from "../rider-placement/equestrian/prepareHipJoints";
+import type { IJumpAirborneFixed } from "./IJumpAirborneFixed";
+import type { IJumpAirborneJointTrack } from "./IJumpAirborneJointTrack";
+import type { IJumpAirbornePrepared } from "./IJumpAirbornePrepared";
 import type { IJumpAirborneShape } from "./IJumpAirborneShape";
 import type { IJumpStateLeg } from "./IJumpStateLeg";
-import type { IJumpStateState } from "./IJumpStateState";
-
-/*
- * A jump's time in the air: the shape it holds between take-off and touchdown,
- * the knee hint its legs bend toward, and the turns it asks the performance's
- * flight pass for, with the hook that hands the rotation back
- * (`IHumanActionPlan.airborne`). Authored turns use that pass's staged default;
- * explicit physical mode instead solves angular momentum on the composed shape.
- * This declaration and handback own neither policy nor a conservation verdict.
- */
-
-/**
- * Clinical coordinates varied by this free-flight law. All others are copied
- * from the achieved takeoff pose.
- */
-const JUMP_AIRBORNE_TRACKS: readonly AutoMovieHumanoidBone[] =
-  Object.freeze([
-    "leftUpperArm",
-    "rightUpperArm",
-    "leftLowerArm",
-    "rightLowerArm",
-    "leftUpperLeg",
-    "rightUpperLeg",
-    "leftLowerLeg",
-    "rightLowerLeg",
-    "leftFoot",
-    "rightFoot",
-    "leftToes",
-    "rightToes",
-  ] as const);
+import { JUMP_AIRBORNE_ARCH } from "./JUMP_AIRBORNE_ARCH";
+import { JUMP_AIRBORNE_TRACKS } from "./JUMP_AIRBORNE_TRACKS";
+import { JUMP_PASS_GAP } from "./JUMP_PASS_GAP";
 
 /**
  * The airborne posture at a root and a share of the flight: the arms lowering
@@ -74,7 +33,7 @@ export function prepareJumpAirborne(
   shape: IJumpAirborneShape,
 ): IJumpAirbornePrepared {
   const { body, heading }: IJumpAirborneShape = shape;
-  const fixed: IPrepareFixed = structuredClone({
+  const fixed: IJumpAirborneFixed = structuredClone({
     start: {
       root: shape.start.root,
       joints: shape.start.joints,
@@ -82,8 +41,8 @@ export function prepareJumpAirborne(
     },
     end: { joints: shape.end.joints, legs: shape.end.legs },
   });
-  const archHeight: number = ARCH * body.measure.hipHeight;
-  const tracks: IJointTrack[] = [];
+  const archHeight: number = JUMP_AIRBORNE_ARCH * body.measure.hipHeight;
+  const tracks: IJumpAirborneJointTrack[] = [];
   for (const bone of JUMP_AIRBORNE_TRACKS) {
     const from: readonly [number, number, number] = fixed.start.joints[
       bone
@@ -208,7 +167,7 @@ export function prepareJumpAirborne(
   // sides across the line as well (a crossing landing) is the law's own
   // crossing, not a pass to open.
   const passAt: number | undefined =
-    g0 * g1 < 0 && Math.min(Math.abs(g0), Math.abs(g1)) > PASS_GAP
+    g0 * g1 < 0 && Math.min(Math.abs(g0), Math.abs(g1)) > JUMP_PASS_GAP
       ? g0 / (g0 - g1)
       : undefined;
   const passBump: number =
@@ -267,54 +226,4 @@ export function prepareJumpAirborne(
       };
     };
   };
-}
-
-/**
- * One immutable achieved-endpoint construction's reader of its actual
- * targets.
- */
-interface IJumpAirbornePrepared {
-  /**
-   * Original actual world target's reader at a root, of the flight's ratio.
-   */
-  (root: IAutoMovieVector3): (ratio: number) => IAutoMovieMotionHumanPosture;
-}
-
-/**
- * How far each free foot lifts above its straight path at mid-flight, hip
- * heights (provisional).
- */
-const ARCH: number = 0.1;
-
-/**
- * The least forward gap between the feet that reads as one foot ahead of the
- * other, metres: a nanometre, the walk's root-solve width (`walkReach`), under
- * which the gap is a rounding of side by side.
- */
-const PASS_GAP: number = 1e-9;
-
-interface IPrepareFixed {
-  start: Pick<IJumpStateState, "root" | "joints" | "legs">;
-  end: Pick<IJumpStateState, "joints" | "legs">;
-}
-
-/**
- * One fixed endpoint joint and its clinical difference, prepared once per
- * flight.
- */
-interface IJointTrack {
-  /**
-   * The joint being interpolated.
-   */
-  bone: AutoMovieHumanoidBone;
-
-  /**
-   * Clinical degrees at takeoff.
-   */
-  from: readonly [number, number, number];
-
-  /**
-   * Touchdown minus takeoff, clinical degrees.
-   */
-  delta: readonly [number, number, number];
 }

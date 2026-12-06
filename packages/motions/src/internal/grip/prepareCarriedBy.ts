@@ -2,7 +2,7 @@ import { AutoMovieEngineRigidTransform } from "@automovie/engine";
 import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanReach, IAutoMovieRigidTransform, IAutoMovieMotionHumanEffectorGoal } from "@automovie/interface";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 
-import { IDENTITY } from "./IDENTITY";
+import { ORIGIN } from "../reference-frames/ORIGIN";
 import { OPPOSED } from "./OPPOSED";
 
 /**
@@ -37,13 +37,13 @@ export function prepareCarriedBy<Instant extends string>(
   const laid: IAutoMovieRigidTransform =
     AutoMovieEngineRigidTransform.prepareCompose(
       AutoMovieEngineRigidTransform.prepareCompose(goal.target.transform)(
-        goal.offset ?? IDENTITY,
+        goal.offset ?? ORIGIN,
       ),
-    )(contact ? OPPOSED : IDENTITY);
+    )(contact ? OPPOSED : ORIGIN);
   const compose: (
     local: IAutoMovieRigidTransform,
   ) => IAutoMovieRigidTransform =
     AutoMovieEngineRigidTransform.prepareCompose(laid);
   return (t: number): IAutoMovieRigidTransform =>
-    compose(AutoMovieEngineRigidTransform.prepareRelative(point(t))(IDENTITY));
+    compose(AutoMovieEngineRigidTransform.prepareRelative(point(t))(ORIGIN));
 }

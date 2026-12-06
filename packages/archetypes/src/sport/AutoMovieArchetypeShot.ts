@@ -1,9 +1,9 @@
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 
-import { SHOT_RULE_SOURCE } from "../internal/sport-implements/SHOT_RULE_SOURCE";
+import { SHOT_BANDS } from "../internal/sport-implements/SHOT_BANDS";
+import { SHOT_UNITS } from "../internal/sport-implements/SHOT_UNITS";
 import { createShotArchetype } from "../internal/sport-implements/createShotArchetype";
 
 /** Canonical producer and authoring contract for Shot. */
@@ -45,24 +45,12 @@ export namespace AutoMovieArchetypeShot {
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    diameter: "m",
-    mass: "kg",
-  };
+  > = SHOT_UNITS;
 
   /** The band of each free dimension, by category. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Record<Dimension, IAutoMovieArchetypeBand>>>
-  > = {
-    men: {
-      diameter: AutoMovieArchetypeBand.of("m", 0.11, 0.13, `${SHOT_RULE_SOURCE}: the men's 110 to 130 mm across`),
-      mass: AutoMovieArchetypeBand.of("kg", 7.26, 7.26, `${SHOT_RULE_SOURCE}: the men's at least 7.26 kg for admission, the minimum the model takes`),
-    },
-    women: {
-      diameter: AutoMovieArchetypeBand.of("m", 0.095, 0.11, `${SHOT_RULE_SOURCE}: the women's 95 to 110 mm across`),
-      mass: AutoMovieArchetypeBand.of("kg", 4, 4, `${SHOT_RULE_SOURCE}: the women's at least 4 kg for admission, the minimum the model takes`),
-    },
-  };
+  > = SHOT_BANDS;
 
   /**
    * A competition shot, the men's or the women's.

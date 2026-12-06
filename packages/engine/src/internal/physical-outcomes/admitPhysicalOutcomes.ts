@@ -1,6 +1,6 @@
 import type { IAutoMovieAuditPhysicalOutcomes } from "@automovie/interface";
 
-import { AutoMovieEnginePhysics } from "../../physics/AutoMovieEnginePhysics";
+import { prepareSamplePhysicalContactEvents } from "../physical-contact-recording/prepareSamplePhysicalContactEvents";
 
 /**
  * Refuse invalid event windows, observed times and receipt authority before
@@ -38,5 +38,5 @@ export function admitPhysicalOutcomes(
     if (!name(body) || time < 0)
       throw new Error("Invalid observed physical fall time");
   for (const receipt of input.contacts)
-    AutoMovieEnginePhysics.prepareSamplePhysicalContactEvents(receipt)(0);
+    prepareSamplePhysicalContactEvents(receipt)(0);
 }

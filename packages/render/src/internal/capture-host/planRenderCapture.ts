@@ -1,30 +1,25 @@
-import { AutoMovieEngineBuildup } from "@automovie/engine";
 import type {
-  AutoMovieCaptureStages,
-  AutoMovieInspectionShade,
-  IAutoMovieBuildup,
-  IAutoMovieBuildupState,
   IAutoMovieCaptureCell,
   IAutoMovieCaptureInstant,
   IAutoMovieCapturePlan,
   IAutoMovieCapturePlanProps,
-  IAutoMovieCapturePlanRequest,
   IAutoMovieCaptureSelection,
-  IAutoMovieCaptureSubject,
   IAutoMovieCaptureTime,
-  IAutoMovieInspectionColorAssignment,
-  IAutoMovieInspectionDrawable,
-  IAutoMovieInspectionRequest,
   IAutoMovieInspectionView,
   IAutoMoviePlaybackEvent,
 } from "@automovie/interface";
-import { AutoMovieRenderInspectionPalette } from "../../scene/AutoMovieRenderInspectionPalette";
-import { AutoMovieRenderInspectionRequest } from "../../scene/AutoMovieRenderInspectionRequest";
-import { expandInspectionSweep } from "../collision-inspection/expandInspectionSweep";
+import { parseInspectionView } from "../inspection-identity/parseInspectionView";
 import { matchInspectionPath } from "../inspection-identity/matchInspectionPath";
 import { planCaptureFrames } from "../capture-layout/planCaptureFrames";
 import { planCaptureLayout } from "../capture-layout/planCaptureLayout";
+import { captureFileSlug } from "./captureFileSlug";
+import type { ICaptureStage } from "./ICaptureStage";
+import { passDrawsColors } from "./passDrawsColors";
+import { planCaptureCaption } from "./planCaptureCaption";
+import { planCaptureStage } from "./planCaptureStage";
+import { planCaptureSweep } from "./planCaptureSweep";
 import { resolveCaptureCue } from "./resolveCaptureCue";
+import { stageCaptureInspection } from "./stageCaptureInspection";
 
 /**
  * Plan a capture as data before anything is drawn: check the request against
@@ -90,9 +85,7 @@ export function planRenderCapture(
 
   // Views: well-formed, and a named one offered by the subject.
   for (const view of request.views) {
-    const parsed: IAutoMovieInspectionView = AutoMovieRenderInspectionRequest.parseView(
-      view,
-    );
+    const parsed: IAutoMovieInspectionView = parseInspectionView(view);
     if (parsed.type === "named" && !subject.views.includes(parsed.name))
       throw new Error(
         `Subject ${subject.name} has no view "${parsed.name}"; it offers ${subject.views.join(", ")}, film, or a camera by coordinates`,
@@ -117,14 +110,14 @@ export function planRenderCapture(
       : planCaptureSweep(request, subject);
 
   // Stages: each completed stage of the subject's build-up, or one unstaged pass.
-  const stages: (IStaged | null)[] =
+  const stages: (ICaptureStage | null)[] =
     request.stages === undefined
       ? [null]
       : planCaptureStage(
           request.stages,
           subject,
           request.inspection,
-          request.passes.some(colors),
+          request.passes.some(passDrawsColors),
         );
 
   // Times, then every cell.
@@ -178,14 +171,14 @@ export function planRenderCapture(
             const name: string = [
               `t${time.seconds.toFixed(3).padStart(7, "0")}`,
               ...(atCue && time.frame === null ? ["pose"] : []),
-              slug(view),
+              captureFileSlug(view),
               pass,
               ...(selection.kind === "whole"
                 ? []
-                : [selection.kind, slug(selection.unit)]),
+                : [selection.kind, captureFileSlug(selection.unit)]),
               ...(staged === null
                 ? []
-                : ["stage", slug(staged.state.stage.id)]),
+                : ["stage", captureFileSlug(staged.state.stage.id)]),
             ].join("-");
             const key: string = name.toLowerCase();
             const previous: string | undefined = names.get(key);
@@ -205,7 +198,12 @@ export function planRenderCapture(
               view,
               pass,
               ...(staged === null ? {} : { stage: staged.state.stage }),
-              request: inspect(request.inspection, pass, selection, staged),
+              request: stageCaptureInspection(
+                request.inspection,
+                pass,
+                selection,
+                staged,
+              ),
               label,
               caption: planCaptureCaption(
                 request,
@@ -239,234 +237,4 @@ export function planRenderCapture(
       ),
     }),
   };
-}
-
-/**
- * Each unit the sweep pattern matches, alone and with its neighbours.
- */
-function planCaptureSweep(
-  request: IAutoMovieCapturePlanRequest,
-  subject: IAutoMovieCaptureSubject,
-): IAutoMovieCaptureSelection[] {
-  const units: ReturnType<typeof expandInspectionSweep> = expandInspectionSweep(
-    {
-      objects: subject.drawables,
-      pattern: request.sweep!,
-      margin: request.margin,
-    },
-  );
-
-  // A unit with no neighbour draws once, since its neighbour cell would equal its alone cell.
-  return units.flatMap(
-    (
-      unit: ReturnType<typeof expandInspectionSweep>[number],
-    ): IAutoMovieCaptureSelection[] => {
-      const self: string[] = unit.unit === "" ? ["**"] : [...unit.alone];
-      return [
-        { kind: "alone", unit: unit.unit, parts: self },
-        ...(unit.neighbours.length === 0
-          ? []
-          : [
-              {
-                kind: "neighbours",
-                unit: unit.unit,
-                parts: [...self, ...unit.neighbours],
-              } satisfies IAutoMovieCaptureSelection,
-            ]),
-      ];
-    },
-  );
-}
-
-/**
- * One completed stage of a build-up, with the colours its present parts take
- * and the legend that names them.
- */
-interface IStaged {
-  state: IAutoMovieBuildupState;
-  hide: string[];
-  color: IAutoMovieInspectionColorAssignment[];
-
-  /**
-   * The stage labels and colour names, ready for a coloured cell's caption.
-   */
-  legend: string;
-}
-
-/**
- * Every stage of the subject's build-up as the engine resolves it.
- *
- * A part pattern must match a drawable by its path or by one of its identity
- * paths, because a staged part the scene does not draw is the "missing part"
- * this capture exists to catch, and catching it here refuses before any cell
- * is drawn instead of failing every cell. A stage colour is the palette entry
- * at the index of the stage the part enters at; the palette is never cycled,
- * since two stages sharing a colour would make a part landing in the wrong one
- * of them invisible, so `color` refuses a build-up with more stages than the
- * palette has colours.
- *
- * The legend runs from the first stage to the cell's own: every part standing
- * at a stage entered at or before it, so no later stage's colour can appear in
- * its picture, and the caption stays as short as the picture allows.
- */
-function planCaptureStage(
-  stages: AutoMovieCaptureStages,
-  subject: IAutoMovieCaptureSubject,
-  inspection: IAutoMovieInspectionRequest,
-  drawColors: boolean,
-): IStaged[] {
-  const buildup: IAutoMovieBuildup | undefined = subject.buildup;
-  if (buildup === undefined)
-    throw new Error(
-      `Capture stages=${stages} needs a build-up, and subject ${subject.name} declares none`,
-    );
-  if (buildup.stages.length === 0)
-    throw new Error(`Subject ${subject.name}'s build-up declares no stage`);
-  const palette: readonly AutoMovieRenderInspectionPalette.IStageColor[] =
-    AutoMovieRenderInspectionPalette.stage;
-  if (stages === "color" && buildup.stages.length > palette.length)
-    throw new Error(
-      `Subject ${subject.name}'s build-up has ${buildup.stages.length} stages, but stages=color has ${palette.length} distinct stage colours; group stages or use stages=plain`,
-    );
-  const missing: string[] = buildup.parts
-    .map((part: IAutoMovieBuildup.IPart): string => part.pattern)
-    .filter(
-      (pattern: string): boolean =>
-        !subject.drawables.some(
-          (drawable: IAutoMovieInspectionDrawable): boolean =>
-            matchInspectionPath(drawable.path, pattern) ||
-            (drawable.identities ?? []).some((identity: string): boolean =>
-              matchInspectionPath(identity, pattern),
-            ),
-        ),
-    );
-  if (missing.length !== 0)
-    throw new Error(
-      `Build-up parts of subject ${subject.name} match no drawn object: ${missing.join(", ")}`,
-    );
-  const positions: Map<string, number> = new Map(
-    buildup.stages.map(
-      (entry: IAutoMovieBuildup.IStage, index: number): [string, number] => [
-        entry.id,
-        index,
-      ],
-    ),
-  );
-  return buildup.stages.map((entry: IAutoMovieBuildup.IStage): IStaged => {
-    const state: IAutoMovieBuildupState = AutoMovieEngineBuildup.resolve(
-      buildup,
-      entry.id,
-    );
-    const hide: string[] = [
-      ...inspection.hide,
-      ...state.absent.map((part: IAutoMovieBuildup.IPart): string => part.pattern),
-    ];
-    if (stages === "plain" || !drawColors)
-      return { state, hide, color: inspection.color, legend: "" };
-    return {
-      state,
-      hide,
-      color: [
-        ...state.present
-          .filter(
-            (part: IAutoMovieBuildup.IPart): boolean => part.enters !== null,
-          )
-          .map(
-            (
-              part: IAutoMovieBuildup.IPart,
-            ): IAutoMovieInspectionColorAssignment => ({
-              pattern: part.pattern,
-              color: palette[positions.get(part.enters!)!]!.color,
-            }),
-          ),
-        ...inspection.color,
-      ],
-      legend: buildup.stages
-        .slice(0, state.index + 1)
-        .map(
-          (completed: IAutoMovieBuildup.IStage, index: number): string =>
-            `${completed.label} ${palette[index]!.name}`,
-        )
-        .join(" / "),
-    };
-  });
-}
-
-/**
- * Whether a pass draws `color` assignments: only the beauty and clay shades
- * do, because every other shade encodes a quantity in colour and the
- * inspection refuses a colour assignment there.
- */
-function colors(pass: AutoMovieInspectionShade): boolean {
-  return pass === "beauty" || pass === "clay";
-}
-
-/**
- * The plan's inspection with a cell's pass, selection and stage.
- *
- * A stage hides its absent parts after the request's own hides, and its stage
- * colours come before the request's own colours, so an explicit assignment
- * still wins where both match. A pass that draws no colour assignment takes no
- * stage colour, so `stages=color` over a `faces` or `normal` pass hides as
- * `plain` does instead of failing every such cell.
- */
-function inspect(
-  inspection: IAutoMovieInspectionRequest,
-  pass: AutoMovieInspectionShade,
-  selection: IAutoMovieCaptureSelection,
-  staged: IStaged | null,
-): IAutoMovieInspectionRequest {
-  return {
-    ...inspection,
-    shade: pass,
-    parts: [...selection.parts],
-    ...(staged === null
-      ? {}
-      : {
-          hide: staged.hide.slice(),
-          color: colors(pass) ? staged.color.slice() : inspection.color,
-        }),
-  };
-}
-
-/**
- * A view text as a file-name part: runs of other characters than letters,
- * digits, `_` and `-` become `_`.
- */
-function slug(text: string): string {
-  return text.replace(/[^A-Za-z0-9_-]+/gu, "_");
-}
-
-/**
- * What a sheet cell says: frame and second, the named instant's label, then
- * whatever varies in the plan.
- */
-function planCaptureCaption(
-  request: IAutoMovieCapturePlanRequest,
-  selections: number,
-  time: IAutoMovieCaptureTime,
-  label: string | null,
-  view: string,
-  pass: AutoMovieInspectionShade,
-  selection: IAutoMovieCaptureSelection,
-  staged: IStaged | null,
-): string {
-  return [
-    ...(time.frame === null ? [] : [`f${time.frame}`]),
-    `${time.seconds.toFixed(3)}s`,
-    ...(label === null ? [] : [label]),
-    ...(request.views.length > 1 ? [view] : []),
-    ...(request.passes.length > 1 ? [pass] : []),
-    ...(selections > 1
-      ? [
-          selection.kind === "whole"
-            ? "whole"
-            : `${selection.kind} ${selection.unit}`,
-        ]
-      : []),
-    ...(staged === null ? [] : [`stage ${staged.state.stage.label}`]),
-    ...(staged === null || staged.legend === "" || !colors(pass)
-      ? []
-      : ["-", staged.legend]),
-  ].join(" ");
 }

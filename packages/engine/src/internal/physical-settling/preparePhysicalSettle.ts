@@ -1,18 +1,14 @@
-import type {
-  IAutoMoviePhysicalSegmentState,
-  IAutoMoviePhysicalSimulationInput,
-  IAutoMovieVector3,
-} from "@automovie/interface";
-
+import type { IAutoMoviePhysicalSegmentState, IAutoMoviePhysicalSimulationInput } from "@automovie/interface";
 import type { AutoMovieEngineXpbdBody } from "../../physics/AutoMovieEngineXpbdBody";
-import { length } from "../vectors/vector3/length";
-import { subtract } from "../vectors/vector3/subtract";
 import { ZERO } from "../vectors/vector3/ZERO";
 import type { IPhysicalSettlingBox } from "./IPhysicalSettlingBox";
 import type { IPhysicalSettlingContext } from "./IPhysicalSettlingContext";
 import { preparePhysicalSettlingBoxes } from "./preparePhysicalSettlingBoxes";
 import { preparePhysicalSettlingOverlaps } from "./preparePhysicalSettlingOverlaps";
 import { preparePhysicalSettlingPassive } from "./preparePhysicalSettlingPassive";
+import type { IPhysicalSettleBody } from "./IPhysicalSettleBody";
+import { preparePhysicalSettleQuiet } from "./preparePhysicalSettleQuiet";
+import { rootPhysicalSettle } from "./rootPhysicalSettle";
 
 /**
  * Prepare the settling after a cached step's substeps, which counts stillness
@@ -25,6 +21,13 @@ import { preparePhysicalSettlingPassive } from "./preparePhysicalSettlingPassive
  * restarts, and an island whose every member has stayed still for more than
  * `settleSeconds` settles whole: its segments leave the solver at rest and
  * their poses hold from this frame.
+ *
+ * A settled body's colliders are not measured at all: the final-frame bounds
+ * are read only at the settlement membership boundary, as Box2D moves a slept
+ * island out of the awake solver set so its step no longer visits it
+ * (`b2TrySleepIsland`, `src/solver_set.c:155-188`, box2d 8c66146, MIT).
+ * Unowned and kinematic colliders stay in the scene, since either can bridge
+ * two bodies and keep their island awake.
  */
 export function preparePhysicalSettle(
   context: IPhysicalSettlingContext,
@@ -40,13 +43,13 @@ export function preparePhysicalSettle(
     if (places === undefined) colliderPlaces.set(collider.body, [place]);
     else places.push(place);
   }
-  const bodies: ISettleBody[] = input.bodies.map(
+  const bodies: IPhysicalSettleBody[] = input.bodies.map(
     (
       body: IAutoMoviePhysicalSimulationInput.IBody,
       at: number,
-    ): ISettleBody => ({
+    ): IPhysicalSettleBody => ({
       passive: preparePhysicalSettlingPassive(context, body, at),
-      quiet: prepareQuiet(context, at, colliderPlaces),
+      quiet: preparePhysicalSettleQuiet(context, at, colliderPlaces),
     }),
   );
   return (step: number, t: number): void => {
@@ -78,13 +81,13 @@ export function preparePhysicalSettle(
       (_: IPhysicalSettlingBox, index: number): number => index,
     );
     for (const [i, j] of [...unions, ...overlaps(scene)]) {
-      const a: number = root(parent, i);
-      const b: number = root(parent, j);
+      const a: number = rootPhysicalSettle(parent, i);
+      const b: number = rootPhysicalSettle(parent, j);
       if (a !== b) parent[Math.max(a, b)] = Math.min(a, b);
     }
 
     const quietness: boolean[] = bodies.map(
-      ({ passive, quiet }: ISettleBody, at: number): boolean =>
+      ({ passive, quiet }: IPhysicalSettleBody, at: number): boolean =>
         bound.settled[at] === undefined && passive(step, t) && quiet(current),
     );
     // Each body's island, -1 without a collider, and by island whether every
@@ -92,7 +95,7 @@ export function preparePhysicalSettle(
     const island: number[] = bodies.map((): number => -1);
     const still: boolean[] = scene.map((): boolean => true);
     for (const [index, { owner }] of scene.entries()) {
-      const name: number = root(parent, index);
+      const name: number = rootPhysicalSettle(parent, index);
       if (owner >= 0) island[owner] = name;
       still[name] = still[name]! && quietness[owner] === true;
     }
@@ -133,67 +136,5 @@ export function preparePhysicalSettle(
       membership.write(at, held);
       bound.still[at] = 0;
     }
-  };
-}
-
-/**
- * What decides one body's settling.
- */
-interface ISettleBody {
-  /** Whether the tracker leaves it to the solver. */
-  passive: (step: number, t: number) => boolean;
-
-  /** Whether none of its points moves, given the scene's boxes. */
-  quiet: (scene: readonly (IPhysicalSettlingBox | undefined)[]) => boolean;
-}
-
-/**
- * A collider's island, named by its first collider.
- */
-function root(parent: readonly number[], index: number): number {
-  let at: number = index;
-  while (parent[at] !== at) at = parent[at]!;
-  return at;
-}
-
-/**
- * Prepare whether no point of any of the body's segments moves the contact
- * tolerance in one cached interval. `(|v| + |w| r) / rate`, with `r` the
- * farthest corner of the segment's collider bounds from its centre of mass,
- * bounds every point's travel: `|v + w x p| <= |v| + |w| |p|`.
- */
-function prepareQuiet(
-  context: IPhysicalSettlingContext,
-  at: number,
-  colliderPlaces: ReadonlyMap<AutoMovieEngineXpbdBody, readonly number[]>,
-): (scene: readonly (IPhysicalSettlingBox | undefined)[]) => boolean {
-  const { input, bound }: IPhysicalSettlingContext = context;
-  const limit: number = input.contactTolerance! * input.rate;
-  const segments = bound.segments[at]!.map((rigid) => ({
-    rigid,
-    places: colliderPlaces.get(rigid) ?? [],
-  }));
-  return (scene: readonly (IPhysicalSettlingBox | undefined)[]): boolean => {
-    for (const { rigid, places } of segments) {
-      const centre: IAutoMovieVector3 = rigid.worldCom();
-      let reach: number = 0;
-      for (const place of places) {
-        const entry: IPhysicalSettlingBox | undefined = scene[place];
-        if (entry === undefined) continue;
-        for (const x of [entry.box.min.x, entry.box.max.x])
-          for (const y of [entry.box.min.y, entry.box.max.y])
-            for (const z of [entry.box.min.z, entry.box.max.z])
-              reach = Math.max(
-                reach,
-                length(subtract({ x, y, z }, centre)),
-              );
-      }
-      if (
-        length(rigid.linvel()) + length(rigid.angvel()) * reach >
-        limit
-      )
-        return false;
-    }
-    return true;
   };
 }

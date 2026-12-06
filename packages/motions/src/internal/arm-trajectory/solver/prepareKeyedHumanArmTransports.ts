@@ -8,6 +8,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { ZERO } from "../../reference-frames/ZERO";
 import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
 import { prepareResolveHumanArmChain } from "../../arm-placement/prepareResolveHumanArmChain";
 import type { IContext as IHumanArmTrajectoryModelContext } from "../human-arm-trajectory-model/IContext";
@@ -228,7 +229,7 @@ export function prepareKeyedHumanArmTransports(
             resolveOf[a]!(c.frames[a]![m]!)(x[a]![m]!);
           const site: IHumanArmTrajectoryModelSite = {
             point: placed.wrist,
-            contact: ORIGIN,
+            contact: ZERO,
             rotation: placed.hand,
             disc: 0,
           };
@@ -332,16 +333,11 @@ interface IShift {
 }
 
 /**
- * The origin, the synthetic site's contact at the wrist.
- */
-const ORIGIN: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-
-/**
  * No difference.
  */
 const NONE: IShift = {
   none: true,
-  wrist: ORIGIN,
+  wrist: ZERO,
   hand: { x: 0, y: 0, z: 0, w: 1 },
   swivel: 0,
   flexion: 0,

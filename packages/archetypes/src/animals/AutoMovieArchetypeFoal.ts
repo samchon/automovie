@@ -101,6 +101,7 @@ export namespace AutoMovieArchetypeFoal {
    *
    * @param withers The foal's height at the withers, metres.
    * @param growth Its growth fractions.
+   * @returns The profile.
    */
   export function profile(
     withers: number,

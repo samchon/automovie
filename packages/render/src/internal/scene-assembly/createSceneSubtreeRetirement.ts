@@ -1,5 +1,5 @@
 import type * as THREE from "three";
-import { AutoMovieRenderSceneRenderMode } from "../../scene/AutoMovieRenderSceneRenderMode";
+import { restoreSceneRenderModeOnce } from "../render-modes/restoreSceneRenderModeOnce";
 import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";
 import type { AutoMovieRenderSceneResource } from "../../scene/AutoMovieRenderSceneResource";
 import { collectOwnedResources } from "./collectOwnedResources";
@@ -15,7 +15,7 @@ export function createSceneSubtreeRetirement(group: THREE.Object3D): () => void 
   // substitutes a material or a disposal event changes the scene graph.
   const resources: readonly AutoMovieRenderSceneResource.IOwnedResource[] =
     collectOwnedResources(group);
-  return AutoMovieRenderSceneRenderMode.restoreOnce((): void => {
+  return restoreSceneRenderModeOnce((): void => {
     restoreRenderModeState(
       resources.map(
         (resource: AutoMovieRenderSceneResource.IOwnedResource): (() => void) =>

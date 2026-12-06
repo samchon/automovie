@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../../tooling/test-runner/src/support/unit";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { humanTimingSeconds } from "./humanTimingSeconds";
 
@@ -35,7 +35,7 @@ test("passes explicit seconds through, refusing negative or unsourced ones", () 
     () => humanTimingSeconds({ seconds: -0.01, source: "cue" }),
     AutoMovieMotionHumanRefusal,
   );
-  assert.throws(() => humanTimingSeconds({ seconds: 1, source: "  " }), Error);
+  assert.throws(() => humanTimingSeconds({ seconds: 1, source: "  " }), AutoMovieMotionHumanRefusal);
 });
 
 test("reads a travel the same with or without its tag and grows with distance", () => {

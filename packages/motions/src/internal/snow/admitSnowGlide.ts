@@ -1,10 +1,6 @@
-import type {
-  AutoMovieHumanSide,
-  IAutoMovieMotionHumanSurface,
-  IAutoMovieVector3,
-} from "@automovie/interface";
-
+import type { IAutoMovieMotionHumanSurface, IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { SIDES } from "../reference-frames/SIDES";
 
 /**
  * Admit the selected alpine edge transfer before planning the
@@ -82,8 +78,3 @@ export function admitSnowGlide(
       fix: "select the other pair of ski edges with the opposite cant",
     });
 }
-
-/**
- * Both feet checked against each set of ski edges.
- */
-const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];

@@ -1,10 +1,11 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import type { AutoMovieArchetypeStairs } from "../../architecture/AutoMovieArchetypeStairs";
 import { createStairsArchetype } from "./createStairsArchetype";
 
 const INCH: number = 0.0254;
-const FLIGHT = {
+const FLIGHT: AutoMovieArchetypeStairs.IParams = {
   steps: 4,
   occupancy: "over50",
   riser: 0.15,
@@ -12,7 +13,7 @@ const FLIGHT = {
   railHeight: 0.9,
   railDiameter: 0.04,
   mass: 40,
-} as const;
+};
 
 function near(actual: IAutoMovieVector3, expected: IAutoMovieVector3): void {
   assert.ok(
@@ -34,7 +35,7 @@ test("holds each rail's gripping top the rail height above every nosing", (): vo
   const stairs = createStairsArchetype(FLIGHT);
   const radius: number = 0.02;
   const hyp: number = Math.hypot(0.15, 0.3);
-  for (const side of ["leftRail", "rightRail"] as const) {
+  for (const side of ["leftRail", "rightRail"] satisfies ("leftRail" | "rightRail")[]) {
     const rail = stairs.affordance(side);
     const mid = rail.frame.translation;
     // ADA 505.5: 1.5 in clear between the rail and the flight's edge.

@@ -1,12 +1,12 @@
-import { archetypeExtent } from "../../../../../test/src/support/archetypes/archetypeExtent";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { archetypeExtent } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeExtent";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import { createLandingMatArchetype } from "./createLandingMatArchetype";
 
 /** The World Athletics high jump landing area, metres, as the Pacific Association USATF 2025 comparison reads it. */
-const HIGH_JUMP = { length: 4, width: 6, height: 0.7 } as const;
+const HIGH_JUMP = { length: 4, width: 6, height: 0.7 };
 /** The World Athletics pole vault landing area behind the box, metres, without and with the front pads, from the same comparison. */
-const POLE_VAULT = { width: 6, height: 0.8, length: { "without front pads": 6, "with front pads": 8 } } as const;
+const POLE_VAULT = { width: 6, height: 0.8, length: { "without front pads": 6, "with front pads": 8 } };
 
 function size(mat: ReturnType<typeof createLandingMatArchetype>): { length: number; width: number; height: number } {
   return {
@@ -25,7 +25,7 @@ describe("createLandingMatArchetype", (): void => {
   });
 
   test("builds each pole vault layout at the rule's area, the length its layout's", (): void => {
-    for (const layout of ["without front pads", "with front pads"] as const) {
+    for (const layout of ["without front pads", "with front pads"] satisfies ("without front pads" | "with front pads")[]) {
       const mat = createLandingMatArchetype({ kind: "poleVault", layout }, 2);
       assert.deepEqual(size(mat), { length: POLE_VAULT.length[layout], width: POLE_VAULT.width, height: POLE_VAULT.height });
       assert.equal(mat.name, `pole vault mat ${layout}`);

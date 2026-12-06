@@ -1,92 +1,61 @@
 import type { IAutoMovieClip, IAutoMovieSampledChannel } from "@automovie/interface";
 
-import type { ISampleClipSequence } from "./ISampleClipSequence";
-import type { IPreparedTrack } from "./IPreparedTrack";
+import type { IClipSequenceCandidate } from "./IClipSequenceCandidate";
+import type { IPreparedClipSequence } from "./IPreparedClipSequence";
 import type { IPreparedTracks } from "./IPreparedTracks";
-import { prepareClipSequenceSelections } from "./prepareClipSequenceSelections";
-import { prepareTracks } from "./prepareTracks";
-import { sampleTrack } from "./sampleTrack";
+import type { ISampleClipSequence } from "./ISampleClipSequence";
+import { prepareClipSequence } from "./prepareClipSequence";
 
 /**
  * Prepare each channel's latest started track, with ties by clip order.
  *
  * Select the track by the requested second before folding its clip clock.
- * Each winning record is returned at its channel's place among `keys`.
+ * Each winning record is returned at its channel's place among `keys`. A
+ * sample folds each winning clip's time once and searches each sequence
+ * clock once per folded time, so clips on equal key times that fold to one
+ * time share the segment, as SciPy evaluates several local polynomials after
+ * one interval search (e29dcb6, BSD-3-Clause,
+ * `scipy/interpolate/_ppoly.pyx`, `evaluate`).
  */
 export function prepareSampleClipSequence(
   clips: readonly IAutoMovieClip[],
 ): ISampleClipSequence {
-  if (clips.length === 1) {
-    const clip: IPreparedTracks = prepareTracks(clips[0]!);
-    return {
-      keys: clip.keys,
-      sample: (t: number): (IAutoMovieSampledChannel | undefined)[] => {
-        let time: number | undefined;
-        let segments: number[] | undefined;
-        return clip.tracks.map(
-          (track: IPreparedTrack): IAutoMovieSampledChannel | undefined => {
-            if (track.start <= t) {
-              const at: number = (time ??= clip.normalize(t));
-              segments ??= clip.clocks.map(
-                (segmentAt: (time: number) => number): number => segmentAt(at),
-              );
-              return sampleTrack(track, at, segments);
-            }
-            return undefined;
-          },
-        );
-      },
-    };
-  }
-  const prepared: IPreparedTracks[] = clips.map(prepareTracks);
-  const keys: string[] = [];
-  const places: Map<string, number> = new Map();
-  const candidates: ISampleClipSequenceCandidate[][] = [];
-  prepared.forEach((clip: IPreparedTracks, clipPlace: number): void => {
-    clip.tracks.forEach((track: IPreparedTrack, trackPlace: number): void => {
-      const key: string = clip.keys[trackPlace]!;
-      let place: number | undefined = places.get(key);
-      if (place === undefined) {
-        place = keys.push(key) - 1;
-        places.set(key, place);
-        candidates.push([]);
-      }
-      candidates[place]!.push({
-        clip: clipPlace,
-        track,
-      });
-    });
-  });
-  const { select, shared } = prepareClipSequenceSelections(candidates);
+  const {
+    keys,
+    clips: prepared,
+    clocks,
+    select,
+    shared,
+  }: IPreparedClipSequence = prepareClipSequence(clips);
   return {
     keys,
     sample: (t: number): (IAutoMovieSampledChannel | undefined)[] => {
-      const normalized: number[] = [];
-      const segmentsByClip: number[][] = [];
+      const times: number[] = [];
+      // By sequence clock, the folded time last searched and its segment.
+      const searched: number[] = [];
+      const segments: number[] = [];
       const ordinals: number[] | undefined = shared ? [] : undefined;
-      return select.map((choose) => {
-        const winner: ISampleClipSequenceCandidate | undefined = choose(
-          t,
-          ordinals,
-        );
-        if (winner === undefined) return undefined;
-        const source: IPreparedTracks = prepared[winner.clip]!;
-        let time: number | undefined = normalized[winner.clip];
-        if (time === undefined) {
-          const at: number = source.normalize(t);
-          time = at;
-          normalized[winner.clip] = at;
-          segmentsByClip[winner.clip] = source.clocks.map(
-            (segmentAt: (time: number) => number): number => segmentAt(at),
-          );
-        }
-        return sampleTrack(winner.track, time, segmentsByClip[winner.clip]!);
-      });
+      return select.map(
+        (
+          choose: IPreparedClipSequence["select"][number],
+        ): IAutoMovieSampledChannel | undefined => {
+          const winner: IClipSequenceCandidate | undefined = choose(t, ordinals);
+          if (winner === undefined) return undefined;
+          const clip: IPreparedTracks = prepared[winner.clip]!;
+          const time: number = (times[winner.clip] ??= clip.normalize(t));
+          const { channel, clock, read } = winner.track;
+          if (clock < 0) return { channel: { ...channel }, value: read(time, 0) };
+          const place: number = clocks[winner.clip]![clock]!;
+          if (searched[place] !== time) {
+            searched[place] = time;
+            segments[place] = clip.clocks[clock]!(time);
+          }
+          return {
+            channel: { ...channel },
+            value: read(time, segments[place]!),
+          };
+        },
+      );
     },
   };
-}
-
-interface ISampleClipSequenceCandidate {
-  clip: number;
-  track: IPreparedTrack;
 }

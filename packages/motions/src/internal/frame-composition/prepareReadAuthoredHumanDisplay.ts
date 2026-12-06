@@ -27,9 +27,14 @@ export function prepareReadAuthoredHumanDisplay<Sample>(
   copy: (sample: Sample) => Sample,
 ): (t: number) => Sample {
   const { body } = person.performer;
-  const posed = preparePosedHumanFrame(body);
-  const settled = person.entered;
-  const bindings = new Map<
+  const posed: ReturnType<typeof preparePosedHumanFrame> =
+    preparePosedHumanFrame(body);
+  const settled: IAutoMovieMotionHumanSegment.IPerson["entered"] =
+    person.entered;
+  const bindings: Map<
+    IAutoMovieMotionHumanComposed,
+    IDisplayBinding<Sample>
+  > = new Map<
     IAutoMovieMotionHumanComposed,
     IDisplayBinding<Sample>
   >();
@@ -55,7 +60,7 @@ export function prepareReadAuthoredHumanDisplay<Sample>(
       )
         continue;
       const { composed } = segment;
-      const projected = requested === undefined
+      const projected: ReturnType<typeof prepareProjectedHumanFrame> = requested === undefined
         ? undefined
         : prepareProjectedHumanFrame(body, composed.motion, requested);
       bindings.set(composed, {
@@ -70,7 +75,7 @@ export function prepareReadAuthoredHumanDisplay<Sample>(
   return prepareReadHumanDisplay(person, (time, segment, _channels, _near, _entering, held) => {
     if (segment === undefined) return project(person.standing);
     const { composed } = segment;
-    const binding = person.ready === undefined && person.entered === settled
+    const binding: IDisplayBinding<Sample> | undefined = person.ready === undefined && person.entered === settled
       ? bindings.get(composed)
       : undefined;
     if (

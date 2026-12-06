@@ -2,6 +2,7 @@ import type { IAutoMovieComposition } from "@automovie/interface";
 
 import type { AutoMovieMotionHumanChainCore } from "../../chain/AutoMovieMotionHumanChainCore";
 import { readHumanActionChainParts } from "./readHumanActionChainParts";
+import { overlayHumanActionChainMarkOverlay as markOverlay } from "./overlayHumanActionChainMarkOverlay";
 
 /** Admit a carrier before building and marking its overlay. */
 export function overlayHumanActionChain(
@@ -36,23 +37,4 @@ export function overlayHumanActionChain(
       },
     ],
   };
-}
-
-/** Mark every overlay intent, including an action already tied to an anchor. */
-function markOverlay(node: IAutoMovieComposition): IAutoMovieComposition {
-  switch (node.type) {
-    case "intent":
-      return {
-        type: "intent",
-        intent: {
-          ...node.intent,
-          parameters: { ...node.intent.parameters, over: true },
-        },
-      };
-    case "sequence":
-    case "parallel":
-      return { type: node.type, parts: node.parts.map(markOverlay) };
-    case "at":
-      return { ...node, part: markOverlay(node.part) };
-  }
 }

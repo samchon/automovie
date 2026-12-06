@@ -42,6 +42,7 @@ import { preparedMotion } from "../../../../test/src/features/internal/prepared/
 import { qclose } from "../../../../test/src/features/internal/qclose";
 import { vclose } from "../../../../test/src/features/internal/vclose";
 import { wardrobeTemplatePlanFixtures } from "../../../../test/src/support/motions/dressing/wardrobeTemplatePlanFixtures";
+import { ZERO } from "../internal/reference-frames/ZERO";
 
 /**
  * Both free hands close on the displayed helmet at the wear boundary.
@@ -355,7 +356,6 @@ function checkClearance(
 }
 
 const ACTOR: string = "wearer";
-const ZERO: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 const SITE: number = AutoMovieEngineFilmTolerance.SITE;
 const SIDES: readonly (readonly [AutoMovieHumanSide, string])[] = [
   ["left", "brace"],

@@ -45,7 +45,12 @@ export namespace AutoMovieRenderCollisionSource {
     readonly points: readonly number[];
   }
 
-  /** Record the generator's drawn instance membership. */
+  /**
+   * Record the generator's drawn instance membership.
+   *
+   * @param mesh The batch the generator draws.
+   * @param source Slot of every instance index and its managed group.
+   */
   export function bindInstances(
     mesh: THREE.InstancedMesh,
     source: IInstances,
@@ -53,12 +58,23 @@ export namespace AutoMovieRenderCollisionSource {
     bindCollisionInstances(mesh, source);
   }
 
-  /** Record a drawn cord's particles and radius, or clear the record with null. */
+  /**
+   * Record a drawn cord's particles and radius, or clear the record with null.
+   *
+   * @param object The tube mesh drawn for the cord.
+   * @param source Its particles and radius, or null for a surface that is not a
+   *   cord.
+   */
   export function bindCord(object: THREE.Object3D, source: ICord | null): void {
     bindCollisionCord(object, source);
   }
 
-  /** Record drawn part placements relative to the root at build time. */
+  /**
+   * Record drawn part placements relative to the root at build time.
+   *
+   * @param root The model root.
+   * @param parts Every drawn part object of the model.
+   */
   export function bindAssembly(
     root: THREE.Object3D,
     parts: Iterable<THREE.Object3D>,
@@ -70,6 +86,9 @@ export namespace AutoMovieRenderCollisionSource {
    * Read contacts by ordered part UUID joined with `|`.
    *
    * Call after `assemblyGroups` admits the model.
+   *
+   * @param root A model whose built members are still under it.
+   * @returns Touching pairs by ordered part UUID, joined with `|`.
    */
   export function assemblyContacts(
     root: THREE.Object3D,
@@ -82,6 +101,10 @@ export namespace AutoMovieRenderCollisionSource {
    *
    * Update world matrices first. Return undefined when the assembly is absent,
    * a part is missing, or parts moved relative to one another.
+   *
+   * @param root A visible object, after the frame's world-matrix update.
+   * @returns The assembly's parts, or undefined when none was built, a part is
+   *   missing or two parts moved relative to each other (`assemblyGroups`).
    */
   export function assembly(
     root: THREE.Object3D,
@@ -97,6 +120,11 @@ export namespace AutoMovieRenderCollisionSource {
    *
    * MuJoCo uses `body_weldid` in `filterBodyPair`, revision `da8449a`,
    * `src/engine/engine_collision_driver.c:517-523`.
+   *
+   * @param root A visible object, after the frame's world-matrix update.
+   * @returns The groups in the order of their first part as built, or undefined
+   *   when none was built or a part is no longer under the root (a clone's
+   *   parts carry new uuids).
    */
   export function assemblyGroups(
     root: THREE.Object3D,
@@ -109,6 +137,11 @@ export namespace AutoMovieRenderCollisionSource {
    *
    * The record stays stable until rebound. Return undefined if a part left the
    * root or the model was never bound.
+   *
+   * @param root A model root.
+   * @returns The record (its identity changes only when the model is bound
+   *   again) and each part with its built placement, or undefined when none was
+   *   built or a part is no longer under the root.
    */
   export function assemblyBuilt(
     root: THREE.Object3D,
@@ -158,6 +191,9 @@ export namespace AutoMovieRenderCollisionSource {
    * `src/engine/engine_collision_driver.c:514-557` and Bullet's
    * `btMultiBodyLinkCollider::checkCollideWithOverride` at `d3afe76` in
    * `btMultiBodyLinkCollider.h:74-131`.
+   *
+   * @param root The body's drawing root.
+   * @param body Its parts, their never-colliding pairs and their give.
    */
   export function bindJointedBody(
     root: THREE.Object3D,
@@ -170,17 +206,32 @@ export namespace AutoMovieRenderCollisionSource {
    * Read surviving parts and exclusions for a recorded jointed body.
    *
    * Return undefined if no recorded part remains under the root.
+   *
+   * @param root A visible object.
+   * @returns The body's parts still under the root, the excluded pairs of those
+   *   parts and the give, or undefined when none was recorded or none of its
+   *   parts is under the root.
    */
   export function jointedBody(root: THREE.Object3D): IJointedBody | undefined {
     return readCollisionJointedBody(root);
   }
 
-  /** Read drawn instance membership, or undefined for an anonymous batch. */
+  /**
+   * Read drawn instance membership, or undefined for an anonymous batch.
+   *
+   * @param mesh A visible instanced mesh.
+   * @returns The generator record, or undefined for an anonymous batch.
+   */
   export function instances(mesh: THREE.InstancedMesh): IInstances | undefined {
     return readBoundCollisionInstances(mesh);
   }
 
-  /** Read drawn cord particles, or undefined for a surface without a record. */
+  /**
+   * Read drawn cord particles, or undefined for a surface without a record.
+   *
+   * @param object A visible mesh.
+   * @returns The cord record, or undefined for any other surface.
+   */
   export function cord(object: THREE.Object3D): ICord | undefined {
     return readBoundCollisionCord(object);
   }

@@ -17,8 +17,9 @@ import { rectangleApplianceConstruction } from "./rectangleApplianceConstruction
  * cavity leaves; the door and the back share equally what the depth leaves in
  * front of and behind the cavity. The door's hinge states no travel, since
  * the maker gives no opening angle: it stays shut until one is read.
- * Parameter builder: The builder to fill.
- * Parameter d: The drawn dimensions.
+ *
+ * @param builder The builder to fill.
+ * @param d The drawn dimensions.
  */
 export function microwaveApplianceConstruction(builder: ApplianceConstructionBuilder, d: ApplianceConstructionDrawn): void {
   const height: number = d.height!;

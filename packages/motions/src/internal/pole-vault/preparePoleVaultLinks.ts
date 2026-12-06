@@ -1,16 +1,10 @@
-import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-} from "@automovie/engine";
-import type {
-  IAutoMovieAffordance,
-  IAutoMovieMotionHumanProp,
-  IAutoMovieRigidTransform,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import { AutoMovieEngineQuaternion, AutoMovieEngineRigidTransform } from "@automovie/engine";
+import type { IAutoMovieAffordance, IAutoMovieMotionHumanProp, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanObject } from "../../perform/AutoMovieMotionHumanObject";
+import { readPoleVaultHingeFrame } from "./readPoleVaultHingeFrame";
+import type { IGrip } from "./prepare-pole-vault-links/IGrip";
 
 /** Prepare the upper material hinge that carries each shaft grip, including unnamed grip positions. */
 export function preparePoleVaultLinks(
@@ -48,7 +42,7 @@ export function preparePoleVaultLinks(
     return {
       rest,
       owner: slot,
-      at: AutoMovieEngineRigidTransform.prepareRelative(frame(owner))(rest),
+      at: AutoMovieEngineRigidTransform.prepareRelative(readPoleVaultHingeFrame(owner))(rest),
     };
   });
   const site: IAutoMovieMotionHumanProp["articulateSite"] =
@@ -82,37 +76,11 @@ export function preparePoleVaultLinks(
             reason: `${prop.subject} does not expose the posed material frame of ${id}`,
             fix: "stage a pole with readable articulated links",
           });
-        return AutoMovieEngineRigidTransform.prepareCompose(frame(found));
+        return AutoMovieEngineRigidTransform.prepareCompose(readPoleVaultHingeFrame(found));
       },
     );
     return prepared.map((grip: IGrip): IAutoMovieRigidTransform =>
       grip.owner === undefined ? grip.rest : frames[grip.owner]!(grip.at!),
     );
   };
-}
-
-/**
- * Static grip location and its nearest upper material hinge.
- */
-interface IGrip {
-  /**
-   * Shaft point in the unbent model's axes.
-   */
-  rest: IAutoMovieRigidTransform;
-  /**
-   * The place of the owning link's moving upper hinge in the carrying links,
-   * when the link turns.
-   */
-  owner?: number;
-  /**
-   * The grip frame within the hinge, in metres and quaternion axes.
-   */
-  at?: IAutoMovieRigidTransform;
-}
-
-/**
- * Read the rigid portion of an authored or posed hinge.
- */
-function frame(site: IAutoMovieAffordance): IAutoMovieRigidTransform {
-  return { position: site.frame.translation, rotation: site.frame.rotation };
 }

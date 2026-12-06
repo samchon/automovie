@@ -3,9 +3,10 @@ import * as THREE from "three";
 
 /**
  * Enclose an affinely placed local box by its eight transformed corners.
- * Parameter local: A box in the matrix's source space.
- * Parameter matrix: The placement.
- * Returns: The world box.
+ *
+ * @param local A box in the matrix's source space.
+ * @param matrix The placement.
+ * @returns The world box.
  */
 export function readCollisionWorldBox(
   local: THREE.Box3,

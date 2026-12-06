@@ -3,7 +3,7 @@ import { motionHumanChannel } from "../action-channels/motionHumanChannel";
 
 /** Collect the ordered instants at which active tracks affect the guard fit. */
 export function readHumanGuardFitTimes(
-  beneath: readonly IAutoMovieMotionHumanPreparedPart[],
+  beneath: readonly Pick<IAutoMovieMotionHumanPreparedPart, "tracks">[],
   start: number,
   end: number,
 ): readonly number[] {

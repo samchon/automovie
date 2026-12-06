@@ -4,6 +4,7 @@ import { carryHumanHolds } from "../human-contact-windows/carryHumanHolds";
 import { composeHumanSegment } from "../part-composition/composeHumanSegment";
 import { overlays as carryHumanHoldsOverlays } from "../human-contact-windows/carry-human-holds/overlays";
 import type { IHumanPlacedPrefix } from "./IHumanPlacedPrefix";
+import { composeHumanPersonIndependentDisplay as independentDisplay } from "./composeHumanPersonIndependentDisplay";
 
 /**
  * Compose a person's placed actions again, in film order, after a change.
@@ -61,22 +62,4 @@ export function composeHumanPerson(
     segments.at(-1) === tail
   )
     prefixes.set(person, { segments, length, tail, closed });
-}
-
-/** Admit only display sources that bind no changing placement dependencies. */
-function independentDisplay(segment: IAutoMovieMotionHumanSegment): boolean {
-  return (
-    segment.anchors === undefined &&
-    segment.stops.length === 0 &&
-    segment.motion.holds.length === 0 &&
-    segment.motion.inputs.length === 0 &&
-    segment.motion.tracks.every(
-      (track): boolean =>
-        track.type !== "posture" ||
-        ((track.follows?.length ?? 0) === 0 &&
-          track.preparePlaced === undefined &&
-          track.placed === undefined &&
-          track.stop === undefined),
-    )
-  );
 }

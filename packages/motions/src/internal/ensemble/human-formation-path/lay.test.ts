@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanFormationPath } from "@automovie/interface";
 
-import { assert, describe, it } from "../../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 
 import { lay } from "./lay";
@@ -19,7 +19,7 @@ describe("formation path", () => {
     speed: 1,
   };
 
-  it("accelerates and stops on the authored path while turning continuously across the corner", () => {
+  test("accelerates and stops on the authored path while turning continuously across the corner", () => {
     const laid = lay(path, 1, 1);
     assert.equal(laid.length, 4);
     assert.equal(laid.end, 8);
@@ -32,13 +32,13 @@ describe("formation path", () => {
     assert.deepEqual(laid.at(10), { at: { x: 2, y: 0, z: 2 }, heading: 90 });
   });
 
-  it("keeps an authored fixed heading through the corner", () => {
+  test("keeps an authored fixed heading through the corner", () => {
     const laid = lay({ ...path, heading: -30 }, 1, 1);
     assert.equal(laid.at(5.5).heading, -30);
     assert.equal(laid.at(7).heading, -30);
   });
 
-  it("identifies the failing path input when distance or speed is insufficient", () => {
+  test("identifies the failing path input when distance or speed is insufficient", () => {
     assert.throws(() => lay({ ...path, via: [path.via[0]!, path.via[0]!] }, 1, 1), {
       axis: "frame.via",
       kind: "parameter",
@@ -57,7 +57,7 @@ describe("formation path", () => {
     );
   });
 
-  it("normalizes speed and heading shorthands while retaining tagged inputs", () => {
+  test("normalizes speed and heading shorthands while retaining tagged inputs", () => {
     assert.deepEqual(normalizeSpeed(1), { type: "cruise", speed: 1 });
     const marks = [{ time: 3, speed: 1 }];
     assert.deepEqual(normalizeSpeed({ marks }), { type: "marks", marks });

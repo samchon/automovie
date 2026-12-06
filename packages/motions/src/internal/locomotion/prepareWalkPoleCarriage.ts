@@ -1,23 +1,11 @@
-import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
-import type {
-  AutoMovieHumanSide,
-  IAutoMovieMotionEvent,
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieQuaternion,
-  IAutoMovieResolvedBone,
-  IAutoMovieResolvedBones,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import { AutoMovieEngineBoneIndex, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import type { AutoMovieHumanSide, IAutoMovieMotionEvent, IAutoMovieMotionHumanActionContext, IAutoMovieQuaternion, IAutoMovieResolvedBone, IAutoMovieResolvedBones, IAutoMovieVector3 } from "@automovie/interface";
 
 import { humanFrameTurn } from "../reference-frames/humanFrameTurn";
 import { prepareResolveHumanTrunk } from "../trunk-pose/prepareResolveHumanTrunk";
 import type { IWalkPoleCarriageHold } from "./IWalkPoleCarriageHold";
-import { type IWalkPoleFramePlant } from "../pole-vault/IWalkPoleFramePlant";
-import { type IWalkPoleFramePole } from "../pole-vault/IWalkPoleFramePole";
+import type { IWalkPoleFramePlant } from "../pole-vault/IWalkPoleFramePlant";
+import type { IWalkPoleFramePole } from "../pole-vault/IWalkPoleFramePole";
 import { WALK_POLE_CARRIAGE_CARRY } from "./WALK_POLE_CARRIAGE_CARRY";
 import { prepareWalkPoleCarriageLine as prepareLine } from "./prepareWalkPoleCarriageLine";
 import { walkPoleCarriageDegrees as degrees } from "./walkPoleCarriageDegrees";
@@ -25,6 +13,9 @@ import { walkPoleCarriageRadians as radians } from "./walkPoleCarriageRadians";
 import { walkPoleFrame } from "./walkPoleFrame";
 import { walkPoleFrameNeutral } from "./walkPoleFrameNeutral";
 import { walkPoleFramePlant } from "../pole-vault/walkPoleFramePlant";
+import { PREPARE_WALK_POLE_CARRIAGE_RIGHT as RIGHT } from "./PREPARE_WALK_POLE_CARRIAGE_RIGHT";
+import { prepareWalkPoleCarriageLocal as prepareLocal } from "./prepareWalkPoleCarriageLocal";
+import { prepareWalkPoleCarriageCutAt as cutAt } from "./prepareWalkPoleCarriageCutAt";
 
 /**
  * The props carried long as the action enters.
@@ -156,41 +147,4 @@ export function prepareWalkPoleCarriage(
     });
   }
   return out;
-}
-
-/**
- * A right angle, degrees: the carrying elbow's flexion, the forearm forward.
- */
-const RIGHT: number = 90;
-
-/**
- * A world point in a heading's frame from a root.
- */
-function prepareLocal(
-  heading: IAutoMovieQuaternion,
-  root: IAutoMovieVector3,
-): (point: IAutoMovieVector3) => IAutoMovieVector3 {
-  const inverse: IAutoMovieQuaternion =
-    AutoMovieEngineQuaternion.inverse(heading);
-  return (point: IAutoMovieVector3): IAutoMovieVector3 =>
-    AutoMovieEngineQuaternion.rotateVector(
-      inverse,
-      AutoMovieEngineVector3.subtract(point, root),
-    );
-}
-
-/**
- * The walk's second of a cut at its own event or share, or undefined when the
- * event is not the walk's.
- */
-function cutAt(
-  cut: IAutoMovieMotionHumanActionContext.ICut,
-  events: readonly IAutoMovieMotionEvent[],
-  duration: number,
-): number | undefined {
-  if (cut.ratio !== undefined) return cut.ratio * duration;
-  const found: IAutoMovieMotionEvent | undefined = events.find(
-    (e: IAutoMovieMotionEvent): boolean => e.name === cut.event,
-  );
-  return found === undefined ? undefined : found.time;
 }

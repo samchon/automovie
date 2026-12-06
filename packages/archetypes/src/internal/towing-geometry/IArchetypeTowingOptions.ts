@@ -1,10 +1,9 @@
-import type { IAutoMovieVector3 } from "@automovie/interface";
-
 import type { IArchetypeTowingLevelOptions } from "./IArchetypeTowingLevelOptions";
 import type { IArchetypeTowingSingleAxleOptions } from "./IArchetypeTowingSingleAxleOptions";
 import type { IArchetypeTowingTerrainOptions } from "./IArchetypeTowingTerrainOptions";
 import type { IArchetypeTowingFixedGroundOptions } from "./IArchetypeTowingFixedGroundOptions";
-import type { ArchetypeTowingSupport } from "./ArchetypeTowingSupport";
+import type { IArchetypeTowingAxleOptions } from "./IArchetypeTowingAxleOptions";
+import type { IArchetypeTowingDeclaredOptions } from "./IArchetypeTowingDeclaredOptions";
 
 /**
  * The support options of a towed ride: an optional explicit axle, plus one
@@ -20,40 +19,12 @@ import type { ArchetypeTowingSupport } from "./ArchetypeTowingSupport";
  * - An untagged producer support, whose own `kind` selects `singleAxle` or
  *   `fixedGround`.
  */
-export type IArchetypeTowingOptions<Id extends string> = IAxleOptions &
+export type IArchetypeTowingOptions<Id extends string> = IArchetypeTowingAxleOptions &
   (
     | IArchetypeTowingLevelOptions<Id>
     | IArchetypeTowingSingleAxleOptions
     | IArchetypeTowingTerrainOptions
     | IArchetypeTowingFixedGroundOptions<Id>
-    | IDeclaredDatumOptions<Id>
+    | IArchetypeTowingDeclaredOptions<Id>
   );
 
-/** The axle field every support mode admits. */
-interface IAxleOptions {
-  /**
-   * The rear wheel centre in the trailer's model space, metres. When
-   * `support` is also given, the two must agree. Defaults to the model's
-   * origin.
-   */
-  axle?: IAutoMovieVector3;
-}
-
-/**
- * A producer's support given untagged, as the producer's towing geometry
- * returns it. Its own `kind` selects the `singleAxle` or `fixedGround` mode,
- * so it admits no separate front axle or authored ground.
- */
-interface IDeclaredDatumOptions<Id extends string> {
-  /** Not admitted: the support's `kind` selects the mode. */
-  type?: never;
-
-  /** Not admitted: a two-axle support declares its own front axle. */
-  front?: never;
-
-  /** The producer's declared support. */
-  support: ArchetypeTowingSupport<Id>;
-
-  /** Not admitted in this mode. */
-  ground?: never;
-}

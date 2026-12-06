@@ -18,7 +18,7 @@ import type {
 import type {
   IStaggerRecoveryTrajectories,
 } from "../stagger-recover/IStaggerRecoveryTrajectories";
-import type { OfEntryItem } from "./OfEntryItem";
+import type { StaggerDirection } from "../StaggerDirection";
 import type { StaggerPendulum } from "../StaggerPendulum";
 import { AutoMovieEngineMath, AutoMovieEngineVector3 } from "@automovie/engine";
 import {
@@ -248,7 +248,7 @@ export function prepareStaggerPendulum(
   }
   function bound(
     direction: IAutoMovieVector3,
-    of: Readonly<Record<OfEntryItem, number>>,
+    of: Readonly<Record<StaggerDirection, number>>,
   ): number {
     const length: number = AutoMovieEngineVector3.length(direction);
     if (length <= 0) return of.side;

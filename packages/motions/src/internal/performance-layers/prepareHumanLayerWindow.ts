@@ -122,7 +122,10 @@ export function prepareHumanLayerWindow(
     {
       ...person.layer,
       actions: (): readonly IAutoMovieMotionHumanLayer.IAction[] =>
-        person.segments.map(readHumanLayerAction),
+        person.segments.map(
+          (segment: IAutoMovieMotionHumanSegment): IAutoMovieMotionHumanLayer.IAction =>
+            readHumanLayerAction(segment, self.placements),
+        ),
       random: (channel: string): ReturnType<typeof humanSkillStream> =>
         humanSkillStream(
           person.skill,

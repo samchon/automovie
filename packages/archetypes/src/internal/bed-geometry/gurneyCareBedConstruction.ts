@@ -14,8 +14,9 @@ import { sidesCareBedConstruction } from "./sidesCareBedConstruction";
  * height.
  *
  * `surface` and the side seats are the plain bed's.
- * Parameter builder: The builder to fill.
- * Parameter d: The drawn dimensions.
+ *
+ * @param builder The builder to fill.
+ * @param d The drawn dimensions.
  */
 export function gurneyCareBedConstruction(builder: CareBedConstructionBuilder, d: CareBedConstructionDrawn): void {
   const width: number = d.width!;

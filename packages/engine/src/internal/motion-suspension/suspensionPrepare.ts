@@ -2,7 +2,7 @@ import type { IAutoMovieMotionSuspension, IAutoMovieVector3 } from "@automovie/i
 import { AutoMovieEngineKeyframeSearch } from "../../math/AutoMovieEngineKeyframeSearch";
 import type { IState as IDampedOscillatorState } from "../secondary-motion/damped-oscillator/IState";
 
-import { AutoMovieEngineMotionSuspension } from "../../motion/AutoMovieEngineMotionSuspension";
+import { SUSPENSION_STEP } from "./SUSPENSION_STEP";
 import { refuse } from "./refuse";
 import type { IMode } from "./IMode";
 import { prepareMode } from "./prepareMode";
@@ -23,7 +23,7 @@ export function suspensionPrepare(
   props: IAutoMovieMotionSuspension.IProps,
 ): IAutoMovieMotionSuspension.ISuccess | IAutoMovieMotionSuspension.IFailure {
   const { start, end } = props;
-  const step: number = props.step ?? AutoMovieEngineMotionSuspension.STEP;
+  const step: number = props.step ?? SUSPENSION_STEP;
   if (end < start)
     return {
       success: false,

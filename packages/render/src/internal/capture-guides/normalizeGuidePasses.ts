@@ -7,7 +7,7 @@ import { isGuidePass } from "./isGuidePass";
  * first position.
  *
  * Throws `unknown guide pass "<name>"` for a name outside
- * `AUTOMOVIE_GUIDE_PASSES`. `planGuidePassOutputs` and the chunked sequence
+ * `GUIDE_PASSES`. `planGuidePassOutputs` and the chunked sequence
  * planner both normalize through it, so a request means the same pass order
  * everywhere. The production planner's `assertSingleGuidePass` is a narrower
  * rule and does not use it.

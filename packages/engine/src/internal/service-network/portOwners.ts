@@ -2,7 +2,6 @@ import type {
   IAutoMovieServiceNetwork,
   IAutoMovieServiceNode,
 } from "@automovie/interface";
-
 import { indexServicePorts } from "./indexServicePorts";
 
 /** Index the first owner node of every declared service port. */

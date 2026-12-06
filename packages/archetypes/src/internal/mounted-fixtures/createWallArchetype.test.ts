@@ -1,13 +1,13 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { createWallArchetype } from "./createWallArchetype";
 
 test("puts the front surface halfway up, half a thickness out and facing +Z", (): void => {
   for (const [height, length, thickness] of [
     [0.8, 2, 0.3],
     [1, 2, 0.3],
-  ] as const) {
+  ] satisfies [number, number, number][]) {
     const face = createWallArchetype({ kind: "low", height, length, thickness }).affordance("face");
     assert.equal(face.kind, "surface");
     assert.equal(face.width, length);

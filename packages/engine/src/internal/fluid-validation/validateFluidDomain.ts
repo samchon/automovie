@@ -8,14 +8,14 @@ import type {
   IAutoMovieViolationCollector,
 } from "@automovie/interface";
 
-import { AutoMovieEngineValidation } from "../../validation/AutoMovieEngineValidation";
+import { validateRange } from "../validation-diagnostics/validateRange";
 import { fluidCourantNumber } from "../fluid-courant/fluidCourantNumber";
 import { FLUID_MAX_CELLS } from "../fluid-limits/FLUID_MAX_CELLS";
 import { FLUID_MAX_FLOWS } from "../fluid-limits/FLUID_MAX_FLOWS";
 import { FLUID_MAX_SPRAY_PARTICLES } from "../fluid-limits/FLUID_MAX_SPRAY_PARTICLES";
 import { FLUID_MAX_SPRAYS } from "../fluid-limits/FLUID_MAX_SPRAYS";
 import { FLUID_MAX_STEPS } from "../fluid-limits/FLUID_MAX_STEPS";
-import { ViolationCollector } from "../validation-diagnostics/ViolationCollector";
+import { AutoMovieEngineViolationCollector } from "../validation-diagnostics/AutoMovieEngineViolationCollector";
 import { length as lengthVector3 } from "../vectors/vector3/length";
 import { count } from "./count";
 import { identity } from "./identity";
@@ -33,7 +33,7 @@ export function validateFluidDomain(
   props: IAutoMovieValidateFluidDomain.IProps,
 ): IAutoMovieValidation {
   const domain: IAutoMovieFluidDomain = props.domain;
-  const out: IAutoMovieViolationCollector = new ViolationCollector();
+  const out: IAutoMovieViolationCollector = new AutoMovieEngineViolationCollector();
   const root: string = "$input";
 
   const columns: number = domain.grid.columns;
@@ -64,7 +64,7 @@ export function validateFluidDomain(
     solver.fixedStepDuration,
   );
   positive(out, `${root}.solver.gravity`, "gravity", solver.gravity);
-  AutoMovieEngineValidation.validateRange(
+  validateRange(
     solver.drag,
     `${root}.solver.drag`,
     0,
@@ -72,7 +72,7 @@ export function validateFluidDomain(
     "drag",
     out.items,
   );
-  AutoMovieEngineValidation.validateRange(
+  validateRange(
     solver.dryDepth,
     `${root}.solver.dryDepth`,
     0,
@@ -121,7 +121,7 @@ export function validateFluidDomain(
   const deepest: number =
     solver.referenceDepth > 0 ? solver.referenceDepth : Infinity;
   domain.depth.forEach((value: number, index: number): void => {
-    AutoMovieEngineValidation.validateRange(
+    validateRange(
       value,
       `${root}.depth[${index}]`,
       0,
@@ -151,7 +151,7 @@ export function validateFluidDomain(
       const path: string = `${root}.sources[${index}]`;
       identity(out, path, "source", source.id, sourceIds);
       site(out, path, domain, source.column, source.row);
-      AutoMovieEngineValidation.validateRange(
+      validateRange(
         source.flowRate,
         `${path}.flowRate`,
         0,
@@ -176,7 +176,7 @@ export function validateFluidDomain(
       const path: string = `${root}.drains[${index}]`;
       identity(out, path, "drain", drain.id, drainIds);
       site(out, path, domain, drain.column, drain.row);
-      AutoMovieEngineValidation.validateRange(
+      validateRange(
         drain.flowRate,
         `${path}.flowRate`,
         0,
@@ -202,7 +202,7 @@ export function validateFluidDomain(
     site(out, path, domain, spray.column, spray.row);
     positive(out, `${path}.rate`, "spray rate", spray.rate);
     positive(out, `${path}.lifetime`, "spray lifetime", spray.lifetime);
-    AutoMovieEngineValidation.validateRange(
+    validateRange(
       spray.speed,
       `${path}.speed`,
       0,
@@ -210,7 +210,7 @@ export function validateFluidDomain(
       "spray speed",
       out.items,
     );
-    AutoMovieEngineValidation.validateRange(
+    validateRange(
       spray.spread,
       `${path}.spread`,
       0,

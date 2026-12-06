@@ -1,7 +1,7 @@
 import * as THREE from "three";
-import { AutoMovieRenderMaterial } from "../../scene/AutoMovieRenderMaterial";
-import type { IAutoMovieRenderMaterialShaderSource } from "../../scene/IAutoMovieRenderMaterialShaderSource";
+import { addRenderShaderPatch } from "../material-textures/addRenderShaderPatch";
 import { createDetailNormalShaderPatch } from "./createDetailNormalShaderPatch";
+import type { IDetailNormalShaderPatch } from "./IDetailNormalShaderPatch";
 
 /**
  * Blend a second tangent-space normal map over a material's normal map: the
@@ -16,18 +16,8 @@ export function applyDetailNormalShading(
   texture: THREE.Texture,
   scale: number,
 ): void {
-  const patch: IApplyDetailNormalPatch =
+  const patch: IDetailNormalShaderPatch =
     createDetailNormalShaderPatch(texture, scale);
   material.userData.detailNormal = { texture, scale };
-  AutoMovieRenderMaterial.addShaderPatch(material, patch);
-}
-
-interface IApplyDetailNormalPatch {
-  key: string;
-  apply: (
-    shader: Pick<
-      IAutoMovieRenderMaterialShaderSource,
-      "vertexShader" | "fragmentShader" | "uniforms"
-    >,
-  ) => void;
+  addRenderShaderPatch(material, patch);
 }

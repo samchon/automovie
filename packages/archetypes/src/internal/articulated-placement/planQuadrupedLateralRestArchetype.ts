@@ -36,11 +36,10 @@ export function planQuadrupedLateralRestArchetype<Id extends string, D extends s
     rollDegrees <= 0 ||
     rollDegrees > 180 ||
     tuckDegrees < 0 ||
-    tuckDegrees >= 90 ||
-    (side !== "left" && side !== "right")
+    tuckDegrees >= 90
   )
     throw new RangeError(
-      "Lateral rest requires a side, offset, admitted durations and roll and tuck angles",
+      "Lateral rest requires an offset, admitted durations and roll and tuck angles",
     );
   const rest: AutoMovieArchetypeQuadrupedRestPlan.IClip<Id, D> =
     AutoMovieArchetypeQuadrupedRest.plan(animal, restParams);

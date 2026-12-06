@@ -1,8 +1,8 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type { IAutoMovieAffordance, IAutoMovieVector3 } from "@automovie/interface";
 
-import { archetypeExtent } from "../../../../../test/src/support/archetypes/archetypeExtent";
-import { assert, test } from "../../../../../test/src/support/unit";
+import { archetypeExtent } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeExtent";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { HAND_TOOL_DRAW_KNIFE_THICKNESS } from "./HAND_TOOL_DRAW_KNIFE_THICKNESS";
 import { createTableKnifeArchetype } from "./createTableKnifeArchetype";
 
@@ -22,7 +22,7 @@ test("draws each read knife whole, its blade beyond the handle", (): void => {
   for (const [model, length, blade, width, mass] of [
     ["eichenlaub", 0.225, 0.125, 0.017, 0.06],
     ["robertWelch", 0.246, 0.12, 0.021, 0.13],
-  ] as const) {
+  ] satisfies ["eichenlaub" | "robertWelch", number, number, number, number][]) {
     const knife = createTableKnifeArchetype({ model }, 1);
     const drawn = archetypeExtent(knife, "y", ["blade"]);
     close(drawn.high, length, `${model} length`);

@@ -3,8 +3,8 @@ import type { AutoMovieArchetypeEquineExpressionCue } from "../../animals/AutoMo
 
 /**
  * A target's world point at a second.
- * Parameter cue: The facing cue.
- * Returns: The reader of the film second: the world point.
+ * @param cue The facing cue.
+ * @returns The reader of the film second: the world point.
  */
 export function prepareTargetEquineExpressionAdmission(
   cue: { readonly target: AutoMovieArchetypeEquineExpressionCue.Target },

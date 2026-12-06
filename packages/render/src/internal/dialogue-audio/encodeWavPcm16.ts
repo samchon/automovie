@@ -3,6 +3,13 @@
  *
  * Round nonnegative samples on a 32767 scale and negative ones on a 32768
  * scale. Refuse out-of-range amplitudes.
+ *
+ * @param left Left channel.
+ * @param right Right channel.
+ * @param sampleRate Samples per second.
+ * @returns Canonical 44-byte-header RIFF/WAVE bytes.
+ * @throws {Error} When channel lengths are empty, unequal or exceed the RIFF
+ *   limit, the rate is nonpositive, or a sample magnitude exceeds one.
  */
 export function encodeWavPcm16(
   left: Float32Array,

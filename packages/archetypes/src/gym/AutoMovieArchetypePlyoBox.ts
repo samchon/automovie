@@ -1,9 +1,8 @@
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { PLYO_BOX_BOX } from "../internal/load-models/PLYO_BOX_BOX";
+import { PLYO_BOX_BANDS } from "../internal/training-apparatus/PLYO_BOX_BANDS";
+import { PLYO_BOX_UNITS } from "../internal/training-apparatus/PLYO_BOX_UNITS";
 
 import { createPlyoBoxArchetype } from "../internal/training-apparatus/createPlyoBoxArchetype";
 
@@ -54,12 +53,7 @@ export namespace AutoMovieArchetypePlyoBox {
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    height: "m",
-    width: "m",
-    depth: "m",
-    mass: "kg",
-  };
+  > = PLYO_BOX_UNITS;
 
   /** The parameters: any free dimension fixed to a value inside its band. */
   export interface IParams extends Partial<Record<Dimension, number>> {
@@ -73,33 +67,5 @@ export namespace AutoMovieArchetypePlyoBox {
   /** The band of each free dimension, by kind. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
-  > = {
-    wood: {
-      height: AutoMovieArchetypeBand.metres(
-        20 * AutoMovieArchetypeUnits.INCH,
-        30 * AutoMovieArchetypeUnits.INCH,
-        PLYO_BOX_BOX,
-        true,
-      ),
-      width: AutoMovieArchetypeBand.metres(
-        20 * AutoMovieArchetypeUnits.INCH,
-        30 * AutoMovieArchetypeUnits.INCH,
-        PLYO_BOX_BOX,
-        true,
-      ),
-      depth: AutoMovieArchetypeBand.metres(
-        20 * AutoMovieArchetypeUnits.INCH,
-        30 * AutoMovieArchetypeUnits.INCH,
-        PLYO_BOX_BOX,
-        true,
-      ),
-      mass: AutoMovieArchetypeBand.of(
-        "kg",
-        15,
-        25,
-        "an estimate of a plywood box of that size; no maker's sheet was read",
-        true,
-      ),
-    },
-  };
+  > = PLYO_BOX_BANDS;
 }

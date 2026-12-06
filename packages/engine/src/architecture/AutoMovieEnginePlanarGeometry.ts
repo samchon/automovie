@@ -40,6 +40,9 @@ export namespace AutoMovieEnginePlanarGeometry {
    *
    * The result can be nonconvex and overstate extents. Use an admitted profile
    * with distinct consecutive corners and bulge magnitudes at most one.
+   *
+   * @param profile Opening outline and optional per-edge bulges.
+   * @returns The bounding straight ring, in outline order.
    */
   export function outlineHull(
     profile: IAutoMovieOpeningProfile,
@@ -54,6 +57,11 @@ export namespace AutoMovieEnginePlanarGeometry {
    * The cross-product tolerance scales with the greater Manhattan length of
    * the line vector and point offset, with a floor of one for the scale. A
    * degenerate line puts every point on it.
+   *
+   * @param from Start of the directed line, in the caller's planar frame.
+   * @param to End of the directed line, in the same frame.
+   * @param point Point to classify, in the same frame.
+   * @returns `1`, `-1` or `0` as described above.
    */
   export function planarSide(
     from: IAutoMoviePlanarPoint,
@@ -68,6 +76,10 @@ export namespace AutoMovieEnginePlanarGeometry {
    *
    * Either winding is accepted and an empty ring contains nothing. Edge and
    * vertex contact use {@link pointOnSegment} 's tolerance.
+   *
+   * @param point Point to classify, in the polygon's planar frame.
+   * @param polygon Closed ring of corners, the last joined back to the first.
+   * @returns True when the point is inside or on the boundary.
    */
   export function pointInPolygon(
     point: IAutoMoviePlanarPoint,
@@ -82,6 +94,11 @@ export namespace AutoMovieEnginePlanarGeometry {
    * Require collinearity by {@link planarSide} and a point within the
    * segment's axis-aligned box expanded by `AutoMovieEnginePlanarEpsilon` . A
    * zero-length segment uses the same slack.
+   *
+   * @param point Point to test, in the caller's planar frame.
+   * @param from One endpoint of the segment, in the same frame.
+   * @param to The other endpoint, in the same frame.
+   * @returns True when the point is on the segment within the stated tolerance.
    */
   export function pointOnSegment(
     point: IAutoMoviePlanarPoint,
@@ -95,6 +112,9 @@ export namespace AutoMovieEnginePlanarGeometry {
    * Find the componentwise bounds in the polygon's frame.
    *
    * An empty ring retains infinite extrema. `NaN` coordinates are skipped.
+   *
+   * @param polygon Points of the ring, in any order.
+   * @returns The lower and upper corners of the bounding box.
    */
   export function polygonBounds(
     polygon: readonly IAutoMoviePlanarPoint[],
@@ -107,6 +127,10 @@ export namespace AutoMovieEnginePlanarGeometry {
    *
    * Boundary contact is allowed. Check intervening intervals where an inner
    * edge meets outer vertices, so exits from a concave ring are detected.
+   *
+   * @param inner Ring that must stay inside, such as an opening's void hull.
+   * @param outer Ring that must contain it, such as the host face outline.
+   * @returns True when `inner` stays within `outer` by the rule above.
    */
   export function polygonInside(
     inner: readonly IAutoMoviePlanarPoint[],
@@ -120,6 +144,9 @@ export namespace AutoMovieEnginePlanarGeometry {
    *
    * Vertex contact counts within {@link segmentsTouch} 's tolerance. Check
    * point count, adjacent-edge degeneracy and area separately.
+   *
+   * @param polygon Closed ring of corners, the last joined back to the first.
+   * @returns True when no two non-adjacent edges share a point.
    */
   export function polygonIsSimple(
     polygon: readonly IAutoMoviePlanarPoint[],
@@ -132,6 +159,9 @@ export namespace AutoMovieEnginePlanarGeometry {
    *
    * Empty rings return `Infinity` . A finite single vertex or repeated
    * consecutive vertices gives zero.
+   *
+   * @param polygon Closed ring of corners, the last joined back to the first.
+   * @returns The minimum edge length, or `Infinity` for an empty ring.
    */
   export function polygonShortestEdge(
     polygon: readonly IAutoMoviePlanarPoint[],
@@ -144,6 +174,10 @@ export namespace AutoMovieEnginePlanarGeometry {
    *
    * Both rings use the same frame. Contact and containment count, using
    * {@link segmentsTouch} and {@link pointInPolygon} tolerances.
+   *
+   * @param left One closed ring.
+   * @param right The other closed ring, in the same frame.
+   * @returns True when the closed regions share any point.
    */
   export function polygonsOverlap(
     left: readonly IAutoMoviePlanarPoint[],
@@ -157,6 +191,12 @@ export namespace AutoMovieEnginePlanarGeometry {
    *
    * Endpoints within {@link planarSide} 's tolerance are excluded. Use
    * {@link segmentsTouch} for endpoint or collinear contact.
+   *
+   * @param a First endpoint of the first segment, in the caller's planar frame.
+   * @param b Second endpoint of the first segment.
+   * @param c First endpoint of the second segment.
+   * @param d Second endpoint of the second segment.
+   * @returns True only for a proper crossing.
    */
   export function segmentsCross(
     a: IAutoMoviePlanarPoint,
@@ -172,6 +212,12 @@ export namespace AutoMovieEnginePlanarGeometry {
    *
    * Proper crossings, endpoints and collinear overlap count within
    * {@link pointOnSegment} 's tolerance.
+   *
+   * @param a First endpoint of the first segment, in the caller's planar frame.
+   * @param b Second endpoint of the first segment.
+   * @param c First endpoint of the second segment.
+   * @param d Second endpoint of the second segment.
+   * @returns True when the closed segments share a point within tolerance.
    */
   export function segmentsTouch(
     a: IAutoMoviePlanarPoint,

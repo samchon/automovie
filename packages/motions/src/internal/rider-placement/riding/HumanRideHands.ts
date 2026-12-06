@@ -17,14 +17,14 @@ import type {
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { prepareHumanMountReachReach } from "../mount-transfers/HumanMountReach";
+import { prepareHumanMountReachReach } from "../mount-transfers/prepareHumanMountReachReach";
 import { addHumanSpineFlexion } from "../mount-transfers/addHumanSpineFlexion";
 import { prepareHumanMountRiderWrist } from "../mount-transfers/prepareHumanMountRiderWrist";
 import type { IHumanRideHandsHandle } from "./IHumanRideHandsHandle";
 import type { IHumanRideHandsHands } from "./IHumanRideHandsHands";
 import { closeRideHandGrips } from "./closeRideHandGrips";
 import { crossRideReinGrip } from "./crossRideReinGrip";
-import { measureRidePalmDepthHandles } from "./measureRidePalmDepth";
+import { measureRidePalmDepthHandles } from "./measureRidePalmDepthHandles";
 import { prepareFixedSeatGripPosture } from "../equestrian/prepareFixedSeatGripPosture";
 import { prepareFixedSeatGripReach } from "../equestrian/prepareFixedSeatGripReach";
 import { prepareFixedSeatWorkingPostures } from "../equestrian/prepareFixedSeatWorkingPostures";
@@ -34,6 +34,13 @@ import type { IHumanRideHandsShown } from "./IHumanRideHandsShown";
 import type { IHumanRideHandsMaterialGrip } from "./IHumanRideHandsMaterialGrip";
 import { prepareSocket as seatedPrepareSocket } from "../../seated-placement/seated/prepareSocket";
 import { prepareRoot as seatedPrepareRoot } from "../../seated-placement/seated/prepareRoot";
+import type { Grips } from "./HumanRideHands-operations/Grips";
+import type { IAcross } from "./HumanRideHands-operations/IAcross";
+import type { ICrossed } from "./HumanRideHands-operations/ICrossed";
+import type { IHeld } from "./HumanRideHands-operations/IHeld";
+import type { IReader } from "./HumanRideHands-operations/IReader";
+import type { OfBowAngles } from "./HumanRideHands-operations/OfBowAngles";
+import { ROWING } from "./HumanRideHands-operations/ROWING";
 
 /**
  * Read the hands of a ride.
@@ -528,64 +535,4 @@ export function HumanRideHands(
   };
 }
 
-/**
- * Fixed-seat thorax excursion from finish to catch (Agius et al. 2023, §4.1),
- * degrees.
- */
-const ROWING: readonly [number, number] = [-28, 49];
-
-/**
- * The alternatives of `OfBowAngles`'s site.
- */
-type OfBowAngles = "yaw" | "pitch" | "roll";
-
-/**
- * A hand that holds: its side, whether it is the left and its handle.
- */
-interface IHeld {
-  side: AutoMovieHumanSide;
-  left: boolean;
-  handle: IHumanRideHandsHandle;
-}
-
-/**
- * A hold's reader and the side of the axis its fingers keep.
- */
-interface IReader {
-  left: boolean;
-  at: (
-    film: number,
-    frame: IAutoMovieRigidTransform,
-    sample?: AutoMovieEngineRigidCarrierSample.IRead,
-  ) => IHumanRideHandsMaterialGrip;
-  across: NonNullable<IAutoMovieMotionHumanMountRider.IHoldGrip["across"]> | undefined;
-  cross: number | undefined;
-}
-
-/**
- * The side of the axis each hand's fingers lie on, once taken.
- */
-type IAcross = Partial<
-  Record<
-    AutoMovieHumanSide,
-    NonNullable<IAutoMovieMotionHumanMountRider.IHoldGrip["across"]>
-  >
->;
-
-/**
- * The angle each rein crosses its palm at, degrees, chosen where the hold
- * begins.
- */
-interface ICrossed {
-  left?: number | undefined;
-  right?: number | undefined;
-}
-
-/**
- * Each hand's current, complete support-relative hold.
- */
-type Grips = Partial<Record<AutoMovieHumanSide, IHumanRideHandsMaterialGrip>>;
-
 export type { IHumanRideHandsMaterialGrip } from "./IHumanRideHandsMaterialGrip";
-
-export type { IHumanRideHandsShown } from "./IHumanRideHandsShown";

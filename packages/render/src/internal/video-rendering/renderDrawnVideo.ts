@@ -1,22 +1,16 @@
-import type {
-  AutoMovieGuidePass,
-  IAutoMovieDeliveredCutEntry,
-  IAutoMovieDialogueMouthTrack,
-  IAutoMovieDrawnMouth,
-  IAutoMovieDrawnPass,
-  IAutoMovieDrawnVideoResult,
-  IAutoMovieInspectionDiagnostics,
-  IAutoMovieMixFilmSound,
-  IAutoMovieRenderSpec,
-} from "@automovie/interface";
-import { AutoMovieRenderAudio } from "../../audio/AutoMovieRenderAudio";
-import { AutoMovieRenderMedia } from "../../capture/AutoMovieRenderMedia";
-import { AutoMovieRenderDraw } from "../../draw/AutoMovieRenderDraw";
+import type { AutoMovieGuidePass, IAutoMovieDeliveredCutEntry, IAutoMovieDialogueMouthTrack, IAutoMovieDrawnMouth, IAutoMovieDrawnPass, IAutoMovieDrawnVideoResult, IAutoMovieInspectionDiagnostics, IAutoMovieMixFilmSound, IAutoMovieRenderSpec } from "@automovie/interface";
+import { frameName } from "../capture-guides/frameName";
+import { reduceInspectionEpisodes } from "../diagnostic-overlays/reduceInspectionEpisodes";
+import { admitFilmDialogue } from "../dialogue-audio/admitFilmDialogue";
+import { measureDialogueLipSync } from "../dialogue-audio/measureDialogueLipSync";
+import { mixFilmSound } from "../dialogue-audio/mixFilmSound";
+import { planDialogueMouths } from "../dialogue-audio/planDialogueMouths";
+import { admitDrawControlPasses } from "../draw-session/admitDrawControlPasses";
+import { encodeRasterPng } from "../raster-processing/encodeRasterPng";
+import { hashRasterImage } from "../raster-processing/hashRasterImage";
 import type { IAutoMovieRenderDrawnVideoProps } from "../../draw/IAutoMovieRenderDrawnVideoProps";
 import { observeDrawActivity } from "../draw-session/observeDrawActivity";
-import { AutoMovieRenderPicture } from "../../picture/AutoMovieRenderPicture";
-import { AutoMovieRenderInspectionMarks } from "../../scene/AutoMovieRenderInspectionMarks";
-import { AutoMovieRenderScrub } from "../../timing/AutoMovieRenderScrub";
+import { buildEncodedFrameTimes } from "../encoded-timing/buildEncodedFrameTimes";
 import { createControlChannelWriter } from "../delivery-verification/createControlChannelWriter";
 import { finishControlChannels } from "../delivery-verification/finishControlChannels";
 import type { IControlChannelWriter } from "../delivery-verification/IControlChannelWriter";
@@ -24,6 +18,8 @@ import { planDeliveredCut } from "../delivery-verification/planDeliveredCut";
 import { writeControlChannelFrame } from "../delivery-verification/writeControlChannelFrame";
 import { planVideoEncoding } from "./planVideoEncoding";
 import { planVideoAlphaWrap } from "./planVideoAlphaWrap";
+import type { ISpeech } from "./ISpeech";
+import type { IRenderDrawnVideoFrame } from "./IRenderDrawnVideoFrame";
 
 /**
  * Draw and encode every native frame on the subject's clock.
@@ -81,7 +77,7 @@ export async function renderDrawnVideo(
   let speech: ISpeech | undefined;
   if (subject.sound !== undefined) {
     if (soundtrack !== null) {
-      mixed = await AutoMovieRenderAudio.mixFilmSound({
+      mixed = await mixFilmSound({
         sound: subject.sound,
         frameRate,
         totalFrames: plan.frameCount,
@@ -94,14 +90,14 @@ export async function renderDrawnVideo(
     }
     const lines: IAutoMovieMixFilmSound.ILine[] =
       mixed?.lines ??
-      (await AutoMovieRenderAudio.admitDialogue({
+      (await admitFilmDialogue({
         sound: subject.sound,
         frameRate,
         totalFrames: plan.frameCount,
         read: props.read,
       }));
     const track: IAutoMovieDialogueMouthTrack =
-      AutoMovieRenderAudio.planDialogueMouths({
+      planDialogueMouths({
         lines,
         speakers: subject.sound.speakers,
         frameRate,
@@ -112,7 +108,7 @@ export async function renderDrawnVideo(
 
   // The cut is mapped onto the very instants the frames are drawn at, before
   // any is drawn, so a malformed cut costs no drawing.
-  const times: number[] = AutoMovieRenderScrub.frameTimes(
+  const times: number[] = buildEncodedFrameTimes(
     subject.fps,
     subject.durationSeconds,
   );
@@ -123,7 +119,7 @@ export async function renderDrawnVideo(
 
   // Control channels are admitted before any frame is drawn.
   const passes: Exclude<AutoMovieGuidePass, "beauty">[] =
-    AutoMovieRenderDraw.admitControlPasses(props.controls?.passes ?? []);
+    admitDrawControlPasses(props.controls?.passes ?? []);
   const channels: IControlChannelWriter | undefined =
     props.controls === undefined || passes.length === 0
       ? undefined
@@ -169,7 +165,7 @@ export async function renderDrawnVideo(
           time: { ...time, outputFrame: index },
         });
       }
-      const file: string = `${props.frameDir}/${AutoMovieRenderMedia.frameName(index)}`;
+      const file: string = `${props.frameDir}/${frameName(index)}`;
       await observeDrawActivity(
         props.observe,
         { ...clock, stage: "write-frame" },
@@ -183,7 +179,7 @@ export async function renderDrawnVideo(
             );
           await props.write(
             file,
-            await AutoMovieRenderPicture.encodeRasterPng(picture, {
+            await encodeRasterPng(picture, {
               alpha: transparent,
             }),
           );
@@ -193,7 +189,7 @@ export async function renderDrawnVideo(
         index,
         seconds,
         file,
-        hash: AutoMovieRenderPicture.hashRasterImage(picture),
+        hash: hashRasterImage(picture),
       };
       frames.push(receipt);
       props.frameWritten?.(receipt);
@@ -202,7 +198,7 @@ export async function renderDrawnVideo(
     if (props.incompleteAudit !== undefined && packets.length !== 0) {
       try {
         props.incompleteAudit(
-          AutoMovieRenderInspectionMarks.reduceEpisodes(packets, times.length),
+          reduceInspectionEpisodes(packets, times.length),
         );
       } catch (auditFailure) {
         throw new AggregateError(
@@ -217,7 +213,7 @@ export async function renderDrawnVideo(
   const diagnostics: IAutoMovieInspectionDiagnostics.IAudit | undefined =
     packets.length === 0
       ? undefined
-      : AutoMovieRenderInspectionMarks.reduceEpisodes(packets, times.length);
+      : reduceInspectionEpisodes(packets, times.length);
 
   // The soundtrack's record, with each line's lip sync measured against the
   // mouths the subject read on the drawn frames.
@@ -237,7 +233,7 @@ export async function renderDrawnVideo(
           ),
           analysis: mixed.analysis,
           loudness: mixed.loudness,
-          lipSync: AutoMovieRenderAudio.measureDialogueLipSync({
+          lipSync: measureDialogueLipSync({
             lines: speech.lines,
             track: speech.track,
             plan: mixed.plan,
@@ -269,26 +265,4 @@ export async function renderDrawnVideo(
     : plan.args;
   await props.encode(args, drawn);
   return { ...drawn, args, frameRate: plan.frameRate };
-}
-
-/**
- * The admitted lines and the mouth track handed to the subject.
- */
-interface ISpeech {
-  /**
-   * The adopted lines, admitted on the film clock.
-   */
-  lines: IAutoMovieMixFilmSound.ILine[];
-
-  /**
-   * The mouth track handed to the subject.
-   */
-  track: IAutoMovieDialogueMouthTrack;
-}
-
-interface IRenderDrawnVideoFrame {
-  index: number;
-  seconds: number;
-  file: string;
-  hash: string;
 }

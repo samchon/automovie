@@ -1,10 +1,12 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import type { AutoMovieEngineXpbdBody } from "../../physics/AutoMovieEngineXpbdBody";
-import { AutoMovieEngineXpbdMath } from "../../physics/AutoMovieEngineXpbdMath";
 import type { AutoMovieEngineXpbdWorld } from "../../physics/AutoMovieEngineXpbdWorld";
 import type { IAutoMovieXpbdContactRow } from "./IAutoMovieXpbdContactRow";
+import { add as addVector3 } from "../vectors/vector3/add";
+import { scale as scaleVector3 } from "../vectors/vector3/scale";
+import { readXpbdConstraintWeight } from "../xpbd-dynamics/readXpbdConstraintWeight";
+import { applyXpbdPositionPair } from "../xpbd-dynamics/applyXpbdPositionPair";
 
 /**
  * A contact pair's row along a direction: its generalised inverse mass and the
@@ -12,13 +14,13 @@ import type { IAutoMovieXpbdContactRow } from "./IAutoMovieXpbdContactRow";
  * (`respondXpbdArticulation`, Kokkevis 2004; Featherstone 2008, section 7.5,
  * both impulses acting together so a contact within one tree reads its own
  * coupling) and as rigid bodies otherwise.
- * Parameter trees: The pass's articulated response; each body alone when absent.
- * Parameter first: The first body.
- * Parameter second: The second body.
- * Parameter direction: The row's unit world direction, pushing the first body.
- * Parameter armA: The first body's world arm to the contact point, metres.
- * Parameter armB: The second body's world arm to the contact point, metres.
- * Returns: The row at the trees' axes as they are held when it is read.
+ * @param trees The pass's articulated response; each body alone when absent.
+ * @param first The first body.
+ * @param second The second body.
+ * @param direction The row's unit world direction, pushing the first body.
+ * @param armA The first body's world arm to the contact point, metres.
+ * @param armB The second body's world arm to the contact point, metres.
+ * @returns The row at the trees' axes as they are held when it is read.
  */
 export function preparePairXpbdContactRow(
   trees: AutoMovieEngineXpbdWorld.IArticulationResponder | undefined,
@@ -30,13 +32,13 @@ export function preparePairXpbdContactRow(
 ): () => IAutoMovieXpbdContactRow {
   const onFirst: AutoMovieEngineXpbdWorld.IPointImpulse = {
     body: first,
-    point: AutoMovieEngineVector3.add(first.center, armA),
+    point: addVector3(first.center, armA),
     direction,
   };
   const onSecond: AutoMovieEngineXpbdWorld.IPointImpulse = {
     body: second,
-    point: AutoMovieEngineVector3.add(second.center, armB),
-    direction: AutoMovieEngineVector3.scale(direction, -1),
+    point: addVector3(second.center, armB),
+    direction: scaleVector3(direction, -1),
   };
   return () => {
     const jointed: readonly boolean[] = [
@@ -57,24 +59,24 @@ export function preparePairXpbdContactRow(
       weight:
         (response?.weight ?? 0) +
         (rigidFirst
-          ? AutoMovieEngineXpbdMath.weight(first, direction, armA)
+          ? readXpbdConstraintWeight(first, direction, armA)
           : 0) +
         (rigidSecond
-          ? AutoMovieEngineXpbdMath.weight(second, direction, armB)
+          ? readXpbdConstraintWeight(second, direction, armB)
           : 0),
       limit: (scale: number): boolean => response?.limit(scale) === true,
       apply: (scale: number): void => {
         response?.apply(scale);
-        const p: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+        const p: IAutoMovieVector3 = scaleVector3(
           direction,
           scale,
         );
-        if (rigidFirst) AutoMovieEngineXpbdMath.apply(first, null, p, armA, armA);
+        if (rigidFirst) applyXpbdPositionPair(first, null, p, armA, armA);
         if (rigidSecond)
-          AutoMovieEngineXpbdMath.apply(
+          applyXpbdPositionPair(
             second,
             null,
-            AutoMovieEngineVector3.scale(p, -1),
+            scaleVector3(p, -1),
             armB,
             armB,
           );

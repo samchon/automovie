@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { AUTOMOVIE_MATRIX_ELEMENT_LIMIT } from "../formation-instancing/AUTOMOVIE_MATRIX_ELEMENT_LIMIT";
+import { MATRIX_ELEMENT_LIMIT } from "./MATRIX_ELEMENT_LIMIT";
 import type { AutoMovieRenderSceneLayout } from "../../scene/AutoMovieRenderSceneLayout";
 
 /**
@@ -69,7 +69,7 @@ export function createMetricOrthographicCamera(
       ...camera.projectionMatrixInverse.elements,
     ].some(
       (value: number): boolean =>
-        Math.abs(value) > AUTOMOVIE_MATRIX_ELEMENT_LIMIT,
+        Math.abs(value) > MATRIX_ELEMENT_LIMIT,
     ) ||
     camera.projectionMatrix.determinant() === 0
   )

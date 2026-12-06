@@ -1,6 +1,6 @@
 import * as THREE from "three";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { bindCollisionGeometry } from "./bindCollisionGeometry";
 import { readCollisionTopology } from "./readCollisionTopology";
 
@@ -37,15 +37,18 @@ describe("readCollisionTopology", (): void => {
 
     geometry.setDrawRange(0, Infinity);
     const whole = readCollisionTopology(geometry);
-    const positions = geometry.getAttribute("position") as THREE.BufferAttribute;
+    const positions = geometry.getAttribute("position");
+    assert.ok(positions instanceof THREE.BufferAttribute);
     for (let i: number = 0; i < positions.count; ++i) positions.setX(i, positions.getX(i) + 0.4);
     // An edit the buffer's version does not announce is not read.
     const unannounced = readCollisionTopology(geometry);
     assert.equal(unannounced, whole);
-    assert.ok(Math.abs(unannounced!.bounds.max.x - 0.1) <= BOUND_TOLERANCE);
+    assert.ok(unannounced !== null);
+    assert.ok(Math.abs(unannounced.bounds.max.x - 0.1) <= BOUND_TOLERANCE);
     positions.needsUpdate = true;
     const moved = readCollisionTopology(geometry);
     assert.notEqual(moved, unannounced);
-    assert.ok(Math.abs(moved!.bounds.max.x - 0.5) <= BOUND_TOLERANCE);
+    assert.ok(moved !== null);
+    assert.ok(Math.abs(moved.bounds.max.x - 0.5) <= BOUND_TOLERANCE);
   });
 });

@@ -1,34 +1,21 @@
-import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineHingedArmSwivel,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRomTolerance,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
-import type {
-  AutoMovieHumanLimb,
-  AutoMovieHumanoidBone,
-  IAutoMovieHumanLimbGoal,
-  IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanResolveHumanPosture,
-  IAutoMovieQuaternion,
-  IAutoMovieResolvedBone,
-  IAutoMovieResolvedBones,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import { AutoMovieEngineBoneIndex, AutoMovieEngineHingedArmSwivel, AutoMovieEngineQuaternion, AutoMovieEngineRomTolerance, AutoMovieEngineVector3 } from "@automovie/engine";
+import type { AutoMovieHumanLimb, AutoMovieHumanoidBone, IAutoMovieHumanLimbGoal, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanResolveHumanPosture, IAutoMovieQuaternion, IAutoMovieResolvedBone, IAutoMovieResolvedBones, IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IHumanFreeCurveFitAnchor } from "./IHumanFreeCurveFitAnchor";
 import type { IHumanFreeCurveFitCorrection } from "./IHumanFreeCurveFitCorrection";
 import type { IHumanFreeCurveFitFits } from "./IHumanFreeCurveFitFits";
-import type { IHumanFreeCurveFitObserved } from "./IHumanFreeCurveFitObserved";
 import type { IHumanFreeCurveFitScope } from "./IHumanFreeCurveFitScope";
 import type { IHumanPosturePreparationObservation } from "./IHumanPosturePreparationObservation";
 import type { IHumanPosturePreparationPrepared } from "./IHumanPosturePreparationPrepared";
 import { humanPosturePreparationPrepare } from "../body-kinematics/humanPosturePreparationPrepare";
 import { humanPostureRawEligible } from "./humanPostureRawEligible";
-import { prepareHumanPosturePreparationSource } from "./prepareHumanPosturePreparationSource";
-import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import type { PrepareHumanFreeCurveFitSeeds as Seeds } from "./PrepareHumanFreeCurveFitSeeds";
+import type { PrepareHumanFreeCurveFitSeed as Seed } from "./PrepareHumanFreeCurveFitSeed";
+import type { IPrepareHumanFreeCurveFitLeg as ILeg } from "./IPrepareHumanFreeCurveFitLeg";
+import { PREPARE_HUMAN_FREE_CURVE_FIT_LEFT as LEFT } from "./PREPARE_HUMAN_FREE_CURVE_FIT_LEFT";
+import { PREPARE_HUMAN_FREE_CURVE_FIT_RIGHT as RIGHT } from "./PREPARE_HUMAN_FREE_CURVE_FIT_RIGHT";
+import type { IPrepareHumanFreeCurveFitObserved as IObserved } from "./IPrepareHumanFreeCurveFitObserved";
+import { prepareHumanFreeCurveFitObserved as prepareObserved } from "./prepareHumanFreeCurveFitObserved";
 
 /**
  * The fits and physical gates of a free-leg curve (`prepareHumanFreeCurve`):
@@ -262,61 +249,4 @@ export function prepareHumanFreeCurveFit(
     );
   }
   return { cold, observe, correct };
-}
-
-type Seeds = IAutoMovieMotionHumanResolveHumanPosture.ISeeded["seeds"];
-
-type Seed = Seeds[AutoMovieHumanLimb];
-
-/**
- * A leg: its bones, their indices, and its goal and seed among a posture's.
- */
-interface ILeg {
-  names: readonly AutoMovieHumanoidBone[];
-  hip: number;
-  knee: number;
-  foot: number;
-  goal: (
-    limbs: IAutoMovieMotionHumanPosture["limbs"],
-  ) => IAutoMovieHumanLimbGoal | undefined;
-  seed: (seeds: Seeds) => Seed;
-}
-
-const LEFT: ILeg = {
-  names: ["leftUpperLeg", "leftLowerLeg", "leftFoot"],
-  hip: AutoMovieEngineBoneIndex.leftUpperLeg,
-  knee: AutoMovieEngineBoneIndex.leftLowerLeg,
-  foot: AutoMovieEngineBoneIndex.leftFoot,
-  goal: (limbs) => limbs.leftLeg,
-  seed: (seeds) => seeds.leftLeg,
-};
-
-const RIGHT: ILeg = {
-  names: ["rightUpperLeg", "rightLowerLeg", "rightFoot"],
-  hip: AutoMovieEngineBoneIndex.rightUpperLeg,
-  knee: AutoMovieEngineBoneIndex.rightLowerLeg,
-  foot: AutoMovieEngineBoneIndex.rightFoot,
-  goal: (limbs) => limbs.rightLeg,
-  seed: (seeds) => seeds.rightLeg,
-};
-
-/**
- * Some legs' bound demand, and the prepared postures' observation of it.
- */
-interface IObserved extends IHumanFreeCurveFitObserved {
-  source:ReturnType<typeof prepareHumanPosturePreparationSource>;
-}
-
-function prepareObserved(
-  body: IAutoMovieMotionHumanBody,
-  legs: readonly ILeg[],
-): IObserved {
-  const names: readonly AutoMovieHumanoidBone[] = legs.flatMap(
-    (leg: ILeg): readonly AutoMovieHumanoidBone[] => leg.names,
-  );
-  return {
-    names,
-    read: preparePoseBones(body, names),
-    source: prepareHumanPosturePreparationSource(body, names),
-  };
 }

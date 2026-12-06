@@ -1,10 +1,10 @@
-import type { Pair } from "./Pair";
-import { RAD } from "./RAD";
+import type { FixedSeatPair } from "../FixedSeatPair";
+import { RADIANS } from "../../../angle-units/RADIANS";
 import type { AngleConversion } from "./AngleConversion";
 import type { OptionalRange } from "./OptionalRange";
 
-export function range(axis: OptionalRange, rig: AngleConversion): Pair {
-  const a: number = (rig(axis?.min ?? 0) ?? 0) * RAD;
-  const b: number = (rig(axis?.max ?? 0) ?? 0) * RAD;
+export function range(axis: OptionalRange, rig: AngleConversion): FixedSeatPair {
+  const a: number = (rig(axis?.min ?? 0) ?? 0) * RADIANS;
+  const b: number = (rig(axis?.max ?? 0) ?? 0) * RADIANS;
   return [Math.min(a, b), Math.max(a, b)];
 }

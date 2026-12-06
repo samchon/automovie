@@ -1,32 +1,6 @@
-import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineVector3,
-  AutoMovieEngineMotionWarp,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineFilmTolerance,
-} from "@automovie/engine";
-import type {
-  IAutoMovieMotionHumanActionContext,
-  AutoMovieHumanSide,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieQuaternion,
-  IAutoMovieRigidTransform,
-  IAutoMoviePose,
-  IAutoMovieResolvedBones,
-  IAutoMovieMotionFrameSample,
-  IAutoMovieVector3,
-  IAutoMovieMotionHumanWarp,
-  IAutoMovieMotionHumanPreparedPart,
-  IAutoMovieMotionWarp,
-  AutoMovieHumanLimb,
-  IAutoMovieMotionHumanPreparedInput,
-  IAutoMovieResolvedBone,
-  IAutoMovieHumanLimbGoal,
-  IAutoMovieSeededChainFit,
-  IAutoMovieMotionHumanPreparedLimb,
-} from "@automovie/interface";
-import * as humanFrameScope from "../reference-frames/humanFrameScope";
+import { AutoMovieEngineQuaternion, AutoMovieEngineBoneIndex, AutoMovieEngineVector3, AutoMovieEngineMotionWarp, AutoMovieEngineRigidTransform, AutoMovieEngineFilmTolerance } from "@automovie/engine";
+import type { IAutoMovieMotionHumanActionContext, AutoMovieHumanSide, IAutoMovieMotionHumanPosture, IAutoMovieQuaternion, IAutoMovieRigidTransform, IAutoMoviePose, IAutoMovieResolvedBones, IAutoMovieMotionFrameSample, IAutoMovieVector3, IAutoMovieMotionHumanWarp, IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionWarp, AutoMovieHumanLimb, IAutoMovieMotionHumanPreparedInput, IAutoMovieResolvedBone, IAutoMovieHumanLimbGoal, IAutoMovieSeededChainFit, IAutoMovieMotionHumanPreparedLimb } from "@automovie/interface";
+
 import type { IHumanFrameReader } from "../reference-frames/IHumanFrameReader";
 import type { IHumanLimbBeneath } from "../reach-placement/IHumanLimbBeneath";
 import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
@@ -49,58 +23,10 @@ import { HUMAN_WARP_STEP } from "./HUMAN_WARP_STEP";
 import type { IHumanWarpMovementReader } from "./IHumanWarpMovementReader";
 import { prepareHumanWarpMovement } from "./prepareHumanWarpMovement";
 import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
-
-/**
- * How far a frame's axes have turned from where they were as the warp lands, on
- * the posture beneath: none for the world's, the root's, or the shoulder
- * girdle's on the effector's side.
- */
-function prepareTurn(
-  context: IAutoMovieMotionHumanActionContext,
-  frame: "world" | "root" | "shoulder",
-  side: AutoMovieHumanSide,
-  posture: (t: number) => IAutoMovieMotionHumanPosture,
-  time: number,
-): (t: number) => IAutoMovieQuaternion {
-  if (frame === "world") {
-    const still: IAutoMovieQuaternion = AutoMovieEngineQuaternion.identity();
-    return (): IAutoMovieQuaternion => still;
-  }
-  const placed: (
-    posture: IAutoMovieMotionHumanPosture,
-  ) => IAutoMovieRigidTransform =
-    frame === "root"
-      ? humanFrameScope.root
-      : humanFrameScope.prepareLink(
-          context.body,
-          side === "left" ? "leftShoulder" : "rightShoulder",
-        );
-  const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
-    placed(posture(time)).rotation,
-  );
-  return (t: number): IAutoMovieQuaternion =>
-    AutoMovieEngineQuaternion.multiply(placed(posture(t)).rotation, inverse);
-}
-
-/**
- * How closely an effector warp's hand or foot follows its warped path, metres,
- * and the rounds of refitting it takes at most: where the limb's fit gives way
- * on the hand's or foot's rotation, the end joint is moved again by what the
- * effector still misses, a contraction that gains about a decimal digit a
- * round.
- */
-const FIT_TOLERANCE: number = 1e-9;
-
-const FIT_ROUNDS: number = 16;
-
-/** The authored body and input frame at one second of the warp. */
-interface IEffectorWarpSample {
-  posture: IAutoMovieMotionHumanPosture;
-  pose: IAutoMoviePose;
-  bones: IAutoMovieResolvedBones;
-  frame: IAutoMovieMotionFrameSample | undefined;
-  point: IAutoMovieVector3;
-}
+import { prepareHumanWarpEffectorTurn as prepareTurn } from "./prepareHumanWarpEffectorTurn";
+import { PREPARE_HUMAN_WARP_EFFECTOR_FIT_TOLERANCE as FIT_TOLERANCE } from "./PREPARE_HUMAN_WARP_EFFECTOR_FIT_TOLERANCE";
+import { PREPARE_HUMAN_WARP_EFFECTOR_FIT_ROUNDS as FIT_ROUNDS } from "./PREPARE_HUMAN_WARP_EFFECTOR_FIT_ROUNDS";
+import type { IPrepareHumanWarpEffectorSample as IEffectorWarpSample } from "./IPrepareHumanWarpEffectorSample";
 
 /** Warp the effector along the target frame while preserving its bound channels. */
 export function prepareHumanWarpEffector<Instant extends string>(

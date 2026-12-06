@@ -1,15 +1,15 @@
-import { archetypeExtent } from "../../../../../test/src/support/archetypes/archetypeExtent";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { archetypeExtent } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeExtent";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { createFoodPortionArchetype } from "./createFoodPortionArchetype";
 
 describe("createFoodPortionArchetype", (): void => {
   test("rests each portion on its base and picks it from the top face's centre", (): void => {
-    for (const kind of ["steak", "piece", "morsel"] as const) {
+    for (const kind of ["steak", "piece", "morsel"] satisfies ("steak" | "piece" | "morsel")[]) {
       const portion = createFoodPortionArchetype({ kind });
       const y = archetypeExtent(portion, "y");
       assert.ok(Math.abs(y.low) <= 1e-12);
       assert.equal(portion.affordance("base").frame.translation.y, 0);
-      for (const id of ["top", "pick"] as const)
+      for (const id of ["top", "pick"] satisfies ("top" | "pick")[])
         assert.ok(Math.abs(portion.affordance(id).frame.translation.y - y.high) <= 1e-12, `${kind} ${id}`);
       const top = portion.affordance("top");
       assert.ok(Math.abs((top.width ?? 0) - archetypeExtent(portion, "x").size) <= 1e-12);

@@ -1,12 +1,24 @@
 import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import { AutoMovieArchetypeLectern } from "../../furniture/AutoMovieArchetypeLectern";
+import type { AutoMovieArchetypeLectern } from "../../furniture/AutoMovieArchetypeLectern";
+import { LECTERN_BANDS } from "./LECTERN_BANDS";
+import { LECTERN_UNITS } from "./LECTERN_UNITS";
 
-/** Build a wooden lectern centred at the floor origin. */
+/**
+ * Build a wooden lectern centred at the floor origin.
+ *
+ * @param params Optional object ID and finite fixed values in the bands. The ID
+ *   defaults to `lectern`.
+ * @param seed Numeric seed for omitted settings. Without it, the mass defaults
+ *   to 22.5 kilograms.
+ * @returns A lectern with a sloped `top` frame and a `front` ledge contact at
+ *   the lower edge of the reading surface.
+ * @throws {AutoMovieArchetypeRefusal} If a fixed dimension is outside its band.
+ */
 export function createLecternArchetype(
   params: AutoMovieArchetypeLectern.IParams = {},
   seed?: number,
@@ -17,12 +29,12 @@ export function createLecternArchetype(
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeLectern.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeLectern.Dimension>(
       "lectern",
-      AutoMovieArchetypeLectern.UNITS,
+      LECTERN_UNITS,
       seed,
       params,
     );
   const d: Record<AutoMovieArchetypeLectern.Dimension, number> =
-    draw.dimensions(AutoMovieArchetypeLectern.BANDS);
+    draw.dimensions(LECTERN_BANDS);
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeLectern.Affordance,
     AutoMovieArchetypeLectern.Dimension

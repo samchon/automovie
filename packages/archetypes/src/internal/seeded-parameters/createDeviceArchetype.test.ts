@@ -1,6 +1,6 @@
-import { archetypeBandSweep } from "../../../../../test/src/support/archetypes/archetypeBandSweep";
-import { archetypeExtent } from "../../../../../test/src/support/archetypes/archetypeExtent";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { archetypeBandSweep } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeBandSweep";
+import { archetypeExtent } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeExtent";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { createDeviceArchetype } from "./createDeviceArchetype";
 
 type Kind = "tablet" | "walkieTalkie";
@@ -20,7 +20,7 @@ describe("createDeviceArchetype", (): void => {
           [
             ["tablet", IPAD, [0.2486, 0.2486], [0.1795, 0.1795], [0.007, 0.007], [0.477, 0.481]],
             ["walkieTalkie", RADIO, [0.1277, 0.1277], [0.0615, 0.0615], [0.039, 0.044], [0.341, 0.406]],
-          ] as const
+          ] satisfies [Kind, string, [number, number], [number, number], [number, number], [number, number]][]
         ).flatMap(([kind, source, height, width, thickness, mass]) =>
           (
             [
@@ -28,7 +28,7 @@ describe("createDeviceArchetype", (): void => {
               ["width", width, (s: number) => archetypeExtent(device(kind, s), "x").size],
               ["thickness", thickness, (s: number) => archetypeExtent(device(kind, s), "z").size],
               ["mass", mass, (s: number) => device(kind, s).body.mass],
-            ] as const
+            ] satisfies [string, [number, number], (s: number) => number][]
           ).map(([name, [minimum, maximum], measure]) => ({
             name: `${kind} ${name}`,
             minimum,
@@ -46,7 +46,7 @@ describe("createDeviceArchetype", (): void => {
     for (const [kind, face] of [
       ["tablet", "screen"],
       ["walkieTalkie", "speaker"],
-    ] as const)
+    ] satisfies [Kind, "screen" | "speaker"][])
       for (const seed of [0, 1, 2]) {
         const slab = device(kind, seed);
         const grip = slab.affordance("grip");

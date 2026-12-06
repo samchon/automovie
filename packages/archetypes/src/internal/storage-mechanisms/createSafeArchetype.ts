@@ -8,7 +8,9 @@ import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDraw
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
-import { AutoMovieArchetypeSafe } from "../../furniture/AutoMovieArchetypeSafe";
+import type { AutoMovieArchetypeSafe } from "../../furniture/AutoMovieArchetypeSafe";
+import { SAFE_BANDS } from "./SAFE_BANDS";
+import { SAFE_UNITS } from "./SAFE_UNITS";
 
 /** Build a closed steel safe with its back at model Z zero. */
 export function createSafeArchetype(
@@ -21,14 +23,13 @@ export function createSafeArchetype(
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeSafe.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeSafe.Dimension>(
       "safe",
-      AutoMovieArchetypeSafe.UNITS,
+      SAFE_UNITS,
       seed,
       params,
     );
   const s: number = (params.hinge ?? "right") === "right" ? 1 : -1;
-  const d: Record<AutoMovieArchetypeSafe.Dimension, number> = draw.dimensions(
-    AutoMovieArchetypeSafe.BANDS,
-  );
+  const d: Record<AutoMovieArchetypeSafe.Dimension, number> =
+    draw.dimensions(SAFE_BANDS);
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeSafe.Affordance,
     AutoMovieArchetypeSafe.Dimension
@@ -58,7 +59,7 @@ export function createSafeArchetype(
   for (const [id, sign] of [
     ["stile-left", 1],
     ["stile-right", -1],
-  ] as const)
+  ] satisfies [string, number][])
     builder.box(
       id,
       AutoMovieEngineVector3.create(stile, d.height, door),
@@ -72,7 +73,7 @@ export function createSafeArchetype(
   for (const [id, y] of [
     ["rail-top", d.height - rail / 2],
     ["rail-bottom", rail / 2],
-  ] as const)
+  ] satisfies [string, number][])
     builder.box(
       id,
       AutoMovieEngineVector3.create(d.clearWidth, rail, door),

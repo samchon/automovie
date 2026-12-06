@@ -1,9 +1,12 @@
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 
-import { HAMMER_THROW_RULE_SOURCE } from "../internal/sport-implements/HAMMER_THROW_RULE_SOURCE";
+import { HAMMER_THROW_BANDS } from "../internal/sport-implements/HAMMER_THROW_BANDS";
+import { HAMMER_THROW_HANDLE } from "../internal/sport-implements/HAMMER_THROW_HANDLE";
+import { HAMMER_THROW_HANDLE_WIDTH } from "../internal/sport-implements/HAMMER_THROW_HANDLE_WIDTH";
+import { HAMMER_THROW_UNITS } from "../internal/sport-implements/HAMMER_THROW_UNITS";
+import { HAMMER_THROW_WIRE } from "../internal/sport-implements/HAMMER_THROW_WIRE";
 import { createHammerThrowArchetype } from "../internal/sport-implements/createHammerThrowArchetype";
 
 /** Canonical producer and authoring contract for Hammer Throw. */
@@ -49,38 +52,23 @@ export namespace AutoMovieArchetypeHammerThrow {
   export const KINDS: readonly Kind[] = ["men", "women"];
 
   /** The wire's diameter, metres: the rule's at least 3 mm, an estimate. */
-  export const WIRE: number = 0.003;
+  export const WIRE: number = HAMMER_THROW_WIRE;
 
   /** The handle's diameter, metres: an estimate. */
-  export const HANDLE: number = 0.012;
+  export const HANDLE: number = HAMMER_THROW_HANDLE;
 
   /** The handle's width across the hands, metres: an estimate. */
-  export const HANDLE_WIDTH: number = 0.11;
+  export const HANDLE_WIDTH: number = HAMMER_THROW_HANDLE_WIDTH;
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    length: "m",
-    diameter: "m",
-    mass: "kg",
-  };
+  > = HAMMER_THROW_UNITS;
 
   /** The band of each free dimension, by category. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Record<Dimension, IAutoMovieArchetypeBand>>>
-  > = {
-    men: {
-      length: AutoMovieArchetypeBand.of("m", 1.215, 1.215, `${HAMMER_THROW_RULE_SOURCE}: the men's at most 1215 mm measured from the inside of the handle, the limit the model takes`),
-      diameter: AutoMovieArchetypeBand.of("m", 0.11, 0.13, `${HAMMER_THROW_RULE_SOURCE}: the men's head 110 to 130 mm across`),
-      mass: AutoMovieArchetypeBand.of("kg", 7.26, 7.26, `${HAMMER_THROW_RULE_SOURCE}: the men's at least 7.26 kg for admission, the minimum the model takes`),
-    },
-    women: {
-      length: AutoMovieArchetypeBand.of("m", 1.195, 1.195, `${HAMMER_THROW_RULE_SOURCE}: the women's at most 1195 mm measured from the inside of the handle, the limit the model takes`),
-      diameter: AutoMovieArchetypeBand.of("m", 0.095, 0.11, `${HAMMER_THROW_RULE_SOURCE}: the women's head 95 to 110 mm across`),
-      mass: AutoMovieArchetypeBand.of("kg", 4, 4, `${HAMMER_THROW_RULE_SOURCE}: the women's at least 4 kg for admission, the minimum the model takes`),
-    },
-  };
+  > = HAMMER_THROW_BANDS;
 
   /**
    * A competition hammer of the hammer throw, the men's or the women's: a metal

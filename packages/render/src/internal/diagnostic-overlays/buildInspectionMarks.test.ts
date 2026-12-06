@@ -6,8 +6,9 @@ import {
   type InterleavedBufferAttribute,
 } from "three";
 
-import { assert, test } from "../../../../../test/src/support/unit";
-import { AutoMovieRenderThreeKind } from "../../scene/AutoMovieRenderThreeKind";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { isLineSegments2 } from "../three-kinds/isLineSegments2";
+import { isPoints } from "../three-kinds/isPoints";
 import { buildInspectionMarks } from "./buildInspectionMarks";
 
 const STYLE = { stroke: 4, xray: false };
@@ -55,7 +56,7 @@ test("joins open paths, closes rings and keeps independent segment pairs in orde
   );
   const [line] = overlay.object.children;
   assert.equal(overlay.object.children.length, 1);
-  assert.ok(line && AutoMovieRenderThreeKind.isLineSegments2(line));
+  assert.ok(line && isLineSegments2(line));
   assert.deepEqual(segments(line.geometry), [
     [[0, 0, 0], [2, 0, 0]],
     [[2, 0, 0], [2, 1, 0]],
@@ -82,7 +83,7 @@ test("places horizontal and vertical arrowheads and collapses a zero vector at i
   }, 0x0000ff);
   const before = structuredClone(arrows.mark.shape);
   const overlay = buildInspectionMarks([{ anchor: null, marks: [arrows] }], STYLE);
-  const line = overlay.object.children.find(AutoMovieRenderThreeKind.isLineSegments2);
+  const line = overlay.object.children.find(isLineSegments2);
   assert.ok(line);
   assert.deepEqual(segments(line.geometry), [
     [[1, 2, 3], [3, 2, 3]],
@@ -126,9 +127,9 @@ test("updates each anchor's own positions and bounds while keeping its palette a
   ], STYLE);
   parent.add(overlay.object);
   const [line, dots, stable] = overlay.object.children;
-  assert.ok(line && AutoMovieRenderThreeKind.isLineSegments2(line));
-  assert.ok(dots && AutoMovieRenderThreeKind.isPoints(dots));
-  assert.ok(stable && AutoMovieRenderThreeKind.isPoints(stable));
+  assert.ok(line && isLineSegments2(line));
+  assert.ok(dots && isPoints(dots));
+  assert.ok(stable && isPoints(stable));
   const lineAttribute = line.geometry.getAttribute("instanceStart");
   const dotAttribute = dots.geometry.getAttribute("position");
   assert.ok("data" in lineAttribute && "version" in dotAttribute);

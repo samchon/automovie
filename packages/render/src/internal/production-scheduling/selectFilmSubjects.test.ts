@@ -1,6 +1,6 @@
 import * as THREE from "three";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawScene";
 import type { IAutoMovieRenderDrawSubject } from "../../draw/IAutoMovieRenderDrawSubject";
 import type { IAutoMovieRenderFilm } from "../../film/IAutoMovieRenderFilm";
@@ -26,9 +26,9 @@ describe("selectFilmSubjects", (): void => {
       long: film(9),
     })(undefined);
     assert.deepEqual(Object.keys(subjects), ["short", "long"]);
-    const short: IAutoMovieRenderDrawScene = await subjects.short!.create();
-    const long: IAutoMovieRenderDrawScene = await subjects.long!.create();
-    assert.deepEqual([short.durationSeconds, long.durationSeconds], [2, 9]);
+    const short: IAutoMovieRenderDrawScene | undefined = await subjects.short?.create();
+    const long: IAutoMovieRenderDrawScene | undefined = await subjects.long?.create();
+    assert.deepEqual([short?.durationSeconds, long?.durationSeconds], [2, 9]);
   });
 
   test("builds a fresh record on each call and none for no films", (): void => {

@@ -8,7 +8,7 @@ import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal"
 
 import { type AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 
-import { AutoMovieArchetypeQuadrupedHeadAttachment } from "../../animals/AutoMovieArchetypeQuadrupedHeadAttachment";
+import { attachQuadrupedHeadAttachmentArchetype } from "./attachQuadrupedHeadAttachmentArchetype";
 
 import { DEER_COHORTS_DEFAULT } from "./DEER_COHORTS_DEFAULT";
 import { DEER_COHORTS_MEASURES } from "./DEER_COHORTS_MEASURES";
@@ -86,7 +86,7 @@ export function createDeerArchetype(
       const radius: number =
         (DEER_ANTLERS.baseLong + DEER_ANTLERS.baseShort) / 4;
       const base: IAutoMovieVector3 =
-        AutoMovieArchetypeQuadrupedHeadAttachment.attach(
+        attachQuadrupedHeadAttachmentArchetype(
           rig,
           {
             x: rig.poll.x + rig.headRadius,

@@ -1,16 +1,11 @@
-import type {
-  AutoMovieMotionHumanScheduledInstant,
-  IAutoMovieMotionHumanLayerSource,
-  IAutoMovieMotionHumanPerformanceState,
-  IAutoMovieMotionHumanScheduledInstantSource,
-} from "@automovie/interface";
+import type { IAutoMovieMotionHumanLayerSource, IAutoMovieMotionHumanPerformanceState } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { normalizeHumanScheduledInstant } from "./normalizeHumanScheduledInstant";
-import { readHumanPerformanceInstant } from "./readHumanPerformanceInstant";
 import { createHumanLayerInstants } from "./createHumanLayerInstants";
 import { findHumanLayer } from "./findHumanLayer";
 import { readHumanLayerAnchors } from "./readHumanLayerAnchors";
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
+
+import { early } from "./anchor-human-performance-layers/early";
 
 /**
  * Preplace anchors that use film seconds or declared cue tracks. Windows that
@@ -53,19 +48,4 @@ export function anchorHumanPerformanceLayers(
     }
   }
   return layered;
-}
-
-/** Read a preplacement boundary from film seconds, declared cues, or its default. */
-function early(
-  self: IHumanPerformanceState,
-  at: AutoMovieMotionHumanScheduledInstant | undefined,
-  absent: number | undefined,
-): number | undefined {
-  if (at === undefined) return absent;
-  const source: IAutoMovieMotionHumanScheduledInstantSource =
-    normalizeHumanScheduledInstant(at);
-  if (source.type === "film") return source.time;
-  return self.cues[source.of] === undefined
-    ? undefined
-    : readHumanPerformanceInstant(self, source);
 }

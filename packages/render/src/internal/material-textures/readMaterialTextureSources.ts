@@ -10,6 +10,7 @@ import { isMeshStandardMaterial } from "../three-kinds/isMeshStandardMaterial";
 import { isMeshToonMaterial } from "../three-kinds/isMeshToonMaterial";
 import { isRectAreaLight } from "../three-kinds/isRectAreaLight";
 import type { AutoMovieRenderMaterial } from "../../scene/AutoMovieRenderMaterial";
+import type { IObservedRuntimeTexture } from "./IObservedRuntimeTexture";
 import { readSceneTextureSource } from "./readSceneTextureSource";
 
 /**
@@ -31,28 +32,41 @@ import { readSceneTextureSource } from "./readSceneTextureSource";
  */
 export function readMaterialTextureSources(
   props: AutoMovieRenderMaterial.IReadMaterialTextureSourcesProps,
-): NonNullable<IAutoMovieRenderTextureResidency["runtimeTextures"]>[number][] {
-  const rows: ObservedRuntimeSource[] = (props.retained ?? []).map(
-    (row: RuntimeSource): ObservedRuntimeSource => ({
+): IAutoMovieRenderTextureResidency.IRuntimeTexture[] {
+  const rows: IObservedRuntimeTexture[] = (props.retained ?? []).map(
+    (
+      row: IAutoMovieRenderTextureResidency.IRuntimeTexture,
+    ): IObservedRuntimeTexture => ({
       ...row,
       residents: (row.residents ?? []).filter(
         (scope: string): boolean => scope !== props.scope,
       ),
     }),
   );
-  const byTexture: Map<string, ObservedRuntimeSource> = new Map();
+  // Rows keyed by purpose, then by texture identity.
+  const byTexture: Map<
+    AutoMovieBuiltinTexturePurpose | undefined,
+    Map<string | undefined, IObservedRuntimeTexture>
+  > = new Map();
   const owners: Set<string> = new Set();
   const counts: Map<AutoMovieBuiltinTexturePurpose | undefined, number> =
     new Map();
-  function key(
+  function texturesOf(
     purpose: AutoMovieBuiltinTexturePurpose | undefined,
-    identity: string | undefined,
-  ): string {
-    return JSON.stringify([purpose, identity]);
+  ): Map<string | undefined, IObservedRuntimeTexture> {
+    let found: Map<string | undefined, IObservedRuntimeTexture> | undefined =
+      byTexture.get(purpose);
+    if (found === undefined) {
+      found = new Map();
+      byTexture.set(purpose, found);
+    }
+    return found;
   }
   for (const row of rows) {
-    const identity: string = key(row.purpose, row.texture.textureIdentity);
-    if (!byTexture.has(identity)) byTexture.set(identity, row);
+    const textures: Map<string | undefined, IObservedRuntimeTexture> =
+      texturesOf(row.purpose);
+    if (!textures.has(row.texture.textureIdentity))
+      textures.set(row.texture.textureIdentity, row);
     owners.add(row.owner);
     counts.set(row.purpose, (counts.get(row.purpose) ?? 0) + 1);
   }
@@ -63,9 +77,10 @@ export function readMaterialTextureSources(
     if (value === null || value === undefined) return;
     const { asset: _asset, ...texture }: ReturnType<typeof readSceneTextureSource> =
       readSceneTextureSource(purpose, value);
-    const identity: string = key(purpose, texture.textureIdentity);
-    const previous: ObservedRuntimeSource | undefined = byTexture.get(
-      identity,
+    const textures: Map<string | undefined, IObservedRuntimeTexture> =
+      texturesOf(purpose);
+    const previous: IObservedRuntimeTexture | undefined = textures.get(
+      texture.textureIdentity,
     );
     if (previous !== undefined) {
       previous.residents = [...new Set([...previous.residents, props.scope])];
@@ -73,14 +88,14 @@ export function readMaterialTextureSources(
     } else {
       let ordinal: number = counts.get(purpose) ?? 0;
       while (owners.has(`builtin:${purpose}:${ordinal}`)) ordinal++;
-      const row: ObservedRuntimeSource = {
+      const row: IObservedRuntimeTexture = {
         owner: `builtin:${purpose}:${ordinal}`,
         purpose,
         texture,
         residents: [props.scope],
       };
       rows.push(row);
-      byTexture.set(identity, row);
+      textures.set(texture.textureIdentity, row);
       owners.add(row.owner);
       counts.set(purpose, (counts.get(purpose) ?? 0) + 1);
     }
@@ -121,13 +136,3 @@ export function readMaterialTextureSources(
   }
   return rows;
 }
-
-type RuntimeSource = NonNullable<
-  IAutoMovieRenderTextureResidency["runtimeTextures"]
->[number];
-
-/**
- * Returned rows always carry the current live-scope list, including an empty
- * list.
- */
-type ObservedRuntimeSource = RuntimeSource & { residents: string[] };

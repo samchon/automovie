@@ -3,9 +3,10 @@ import type {
   IAutoMovieModel,
 } from "@automovie/interface";
 
-import { AutoMovieRenderFormationCycle } from "../../scene/AutoMovieRenderFormationCycle";
-import { AutoMovieRenderSceneResource } from "../../scene/AutoMovieRenderSceneResource";
-import type { IAutoMovieInstancedModelRepresentation } from "./IAutoMovieInstancedModelRepresentation";
+import { reportSceneRetirement } from "../scene-assembly/reportSceneRetirement";
+import { applyFormationCycleMaterial } from "./applyFormationCycleMaterial";
+import { createFormationCycleShadowMaterials } from "./createFormationCycleShadowMaterials";
+import type { IInstancedModelRepresentation } from "./IInstancedModelRepresentation";
 import type { IAutoMovieRenderFormationCycle } from "../../scene/IAutoMovieRenderFormationCycle";
 import type { IBuildInstancedFormationProps } from "./IBuildInstancedFormationProps";
 import type { IFormationTierRepresentation } from "./IFormationTierRepresentation";
@@ -36,7 +37,7 @@ export function createFormationRepresentations(
         throw new Error(
           `Formation "${input.formation.id}" LOD "${lod.tier}" references missing runtime model "${lod.runtimeModel}".`,
         );
-      const representation: IAutoMovieInstancedModelRepresentation<IAutoMovieRenderFormationCycle | null> =
+      const representation: IInstancedModelRepresentation<IAutoMovieRenderFormationCycle | null> =
         flattenInstancedModel(
           model,
           `Formation "${input.formation.id}" LOD "${lod.tier}"`,
@@ -50,13 +51,13 @@ export function createFormationRepresentations(
       representations.set(lod.tier, tier);
       if (cycle !== null)
         tier.shadows =
-          AutoMovieRenderFormationCycle.createFormationCycleShadowMaterials(
+          createFormationCycleShadowMaterials(
             cycle,
             representation.materials,
           );
       if (cycle !== null)
         for (const material of new Set(tier.materials))
-          AutoMovieRenderFormationCycle.applyFormationCycleMaterial(material, cycle);
+          applyFormationCycleMaterial(material, cycle);
     }
     const repertoire: Set<string> = new Set(
       [...representations.values()].flatMap(
@@ -76,7 +77,7 @@ export function createFormationRepresentations(
           );
     return representations;
   } catch (error) {
-    AutoMovieRenderSceneResource.reportRetirement(
+    reportSceneRetirement(
       [(): void => disposeFormationRepresentations(representations.values())],
       { error },
     );

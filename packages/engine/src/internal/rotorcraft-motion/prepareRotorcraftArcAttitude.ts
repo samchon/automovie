@@ -2,9 +2,14 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
 import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 import { AutoMovieEngineVector3 as V } from "../../math/AutoMovieEngineVector3";
+import type { IRotorcraftArcAxis } from "./IRotorcraftArcAxis";
+import type { IRotorcraftArcAttitude } from "./IRotorcraftArcAttitude";
+import type { IRotorcraftArcBounds } from "./IRotorcraftArcBounds";
+import type { IRotorcraftPreparedArcAttitude } from "./IRotorcraftPreparedArcAttitude";
+import type { IRotorcraftPreparedArcAxis } from "./IRotorcraftPreparedArcAxis";
+import { prepareRotorcraftUnitAxis } from "./prepareRotorcraftUnitAxis";
 
 /**
  * Recover attitude and torque from affine gravity-compensated acceleration.
@@ -18,18 +23,18 @@ export function prepareRotorcraftArcAttitude(
   lift: IAutoMovieVector3,
   jerk: IAutoMovieVector3,
   heading: number,
-): IPreparedAttitude {
+): IRotorcraftPreparedArcAttitude {
   const forward: IAutoMovieVector3 = V.fromHeading(heading);
   const left: IAutoMovieVector3 = V.create(forward.z, 0, -forward.x);
-  const up: IPreparedAxis = prepareUnitAxis(lift, jerk);
-  const nose: IPreparedAxis = prepareUnitAxis(
+  const up: IRotorcraftPreparedArcAxis = prepareRotorcraftUnitAxis(lift, jerk);
+  const nose: IRotorcraftPreparedArcAxis = prepareRotorcraftUnitAxis(
     V.cross(left, lift),
     V.cross(left, jerk),
   );
   return {
-    at: (t: number): IAttitude => {
-      const y: IAxis = up.at(t);
-      const z: IAxis = nose.at(t);
+    at: (t: number): IRotorcraftArcAttitude => {
+      const y: IRotorcraftArcAxis = up.at(t);
+      const z: IRotorcraftArcAxis = nose.at(t);
       const x: IAutoMovieVector3 = V.cross(y.value, z.value);
       const spin: number = V.dot(z.rate, x);
       const rate: IAutoMovieVector3 = V.addScaled(
@@ -80,9 +85,9 @@ export function prepareRotorcraftArcAttitude(
       };
     },
     momentSlope: (from: number, to: number, maxInertia: number): number => {
-      const y: IBounds = up.bounds(from, to);
-      const z: IBounds = nose.bounds(from, to);
-      const x: IBounds = {
+      const y: IRotorcraftArcBounds = up.bounds(from, to);
+      const z: IRotorcraftArcBounds = nose.bounds(from, to);
+      const x: IRotorcraftArcBounds = {
         rate: y.rate + z.rate,
         acceleration: y.acceleration + 2 * y.rate * z.rate + z.acceleration,
         jerk:
@@ -102,87 +107,6 @@ export function prepareRotorcraftArcAttitude(
         2;
       // In body coordinates alpha' = R^T (beta - omega × alpha).
       return maxInertia * (beta + 3 * omega * alpha);
-    },
-  };
-}
-
-/** A vector and its first two time derivatives in world axes. */
-interface IAxis {
-  value: IAutoMovieVector3;
-  rate: IAutoMovieVector3;
-  acceleration: IAutoMovieVector3;
-}
-
-/** The world angular rates and the orientation of the rotor frame. */
-interface IAttitude {
-  rotation: () => IAutoMovieQuaternion;
-  rate: IAutoMovieVector3;
-  moment: (inertia: IAutoMovieVector3) => IAutoMovieVector3;
-}
-
-/** Norm bounds on successive derivatives of a unit axis. */
-interface IBounds {
-  rate: number;
-  acceleration: number;
-  jerk: number;
-}
-
-/** Prepared orientation and a bound on the body moment rate. */
-interface IPreparedAttitude {
-  at: (t: number) => IAttitude;
-  momentSlope: (from: number, to: number, maxInertia: number) => number;
-}
-
-/** Prepared normalization of an affine vector. */
-interface IPreparedAxis {
-  at: (t: number) => IAxis;
-  bounds: (from: number, to: number) => IBounds;
-}
-
-/** Evaluate a normalized affine vector and bound its rates on any subspan. */
-function prepareUnitAxis(
-  origin: IAutoMovieVector3,
-  slope: IAutoMovieVector3,
-): IPreparedAxis {
-  const slopeSquared: number = V.dot(slope, slope);
-  const slopeLength: number = Math.sqrt(slopeSquared);
-  const nearest: number =
-    slopeSquared === 0 ? 0 : -V.dot(origin, slope) / slopeSquared;
-  const area: number = V.length(V.cross(origin, slope));
-  return {
-    at: (t: number): IAxis => {
-      const raw: IAutoMovieVector3 = V.addScaled(origin, slope, t);
-      const inverse: number = 1 / V.length(raw);
-      const value: IAutoMovieVector3 = V.scale(raw, inverse);
-      const radialRate: number = V.dot(value, slope);
-      const rate: IAutoMovieVector3 = V.scale(
-        V.addScaled(slope, value, -radialRate),
-        inverse,
-      );
-      return {
-        value,
-        rate,
-        acceleration: V.addScaled(
-          V.scale(rate, -2 * radialRate * inverse),
-          value,
-          -V.dot(rate, rate),
-        ),
-      };
-    },
-    bounds: (from: number, to: number): IBounds => {
-      const radius: number = V.length(
-        V.addScaled(origin, slope, AutoMovieEngineMath.clamp(nearest, from, to)),
-      );
-      const rate: number = area / (radius * radius);
-      const relative: number = slopeLength / radius;
-      const acceleration: number = rate * (rate + 2 * relative);
-      return {
-        rate,
-        acceleration,
-        jerk:
-          2 * (rate + relative) * acceleration +
-          rate * (rate * rate + 2 * relative * relative),
-      };
     },
   };
 }

@@ -1,25 +1,13 @@
-import {
-  AutoMovieEngineKeyframeSearch,
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
-import type {
-  AutoMovieHumanSide,
-  IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanFoot,
-  IAutoMovieMotionHumanWalkFoot,
-  IAutoMovieVector3,
-} from "@automovie/interface";
-
+import { AutoMovieEngineKeyframeSearch, AutoMovieEngineVector3 } from "@automovie/engine";
+import type { AutoMovieHumanSide, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanFoot, IAutoMovieMotionHumanWalkFoot } from "@automovie/interface";
 import { humanFootHeading } from "../foot-support/humanFootHeading";
-import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";
 import type { IWalkStepFootAirborne } from "./IWalkStepFootAirborne";
-import type { IWalkStepFootInherited } from "./IWalkStepFootInherited";
 import type { IWalkStepFootScheduled } from "./IWalkStepFootScheduled";
 import type { IWalkStepFootStep } from "./IWalkStepFootStep";
 import { WALK_STEP_FOOT_PUSH } from "../locomotion/WALK_STEP_FOOT_PUSH";
 import { prepareWalkFootStance } from "../walk-foot-contacts/prepareWalkFootStance";
+import type { IScheduled } from "./prepare-walk-step-foot-schedule/IScheduled";
+import { prepareInheritedStance } from "./prepare-walk-step-foot-schedule/prepareInheritedStance";
 
 /**
  * Prepares one foot's stance and swing from timed world-space footprints.
@@ -158,94 +146,6 @@ export function prepareWalkStepFootSchedule(
       },
       toes: end.toes,
       swing: { place, u, off: step.toeOff, on: step.heelStrike },
-    };
-  };
-}
-
-/**
- * A footfall of a foot's schedule with the stance before it.
- */
-interface IScheduled {
-  /**
-   * The footfall; none after the last.
-   */
-  step: IWalkStepFootStep | undefined;
-
-  /**
-   * The stance it leaves.
-   */
-  stance: (t: number) => IAutoMovieMotionHumanWalkFoot.IFoot;
-
-  /**
-   * Where its swing starts and ends; none after the last.
-   */
-  swing:
-    | {
-        from: IAutoMovieMotionHumanWalkFoot.IFoot;
-        to: IAutoMovieMotionHumanWalkFoot.IFoot;
-      }
-    | undefined;
-}
-
-/**
- * Ease a previously scheduled landing into its new gait about the same sole
- * datum.
- */
-function prepareInheritedStance(
-  body: IAutoMovieMotionHumanBody,
-  side: AutoMovieHumanSide,
-  foot: IWalkStepFootInherited,
-  strike: number,
-  leaving: number,
-  typical: number,
-  staged: (t: number) => IAutoMovieMotionHumanWalkFoot.IFoot,
-): (t: number) => IAutoMovieMotionHumanWalkFoot.IFoot {
-  const settle: number = Math.min(typical, leaving - strike) / 3;
-  const placed: IAutoMovieMotionHumanWalkFoot.IFoot = staged(strike + settle);
-  const output: IAutoMovieVector3 = prepareHumanFootOffset(
-    body,
-    side,
-    foot.socket,
-  )();
-  const input: IAutoMovieVector3 = foot.contact ?? output;
-  const contact: (ratio: number) => IAutoMovieVector3 =
-    AutoMovieEngineVector3.prepareLerp(input, output);
-  const anchor: (ratio: number) => IAutoMovieVector3 =
-    AutoMovieEngineVector3.prepareLerp(
-      foot.anchor,
-      AutoMovieEngineVector3.add(
-        placed.placement.ankle,
-        AutoMovieEngineQuaternion.rotateVector(
-          placed.placement.rotation,
-          output,
-        ),
-      ),
-    );
-  const turn: (
-    ratio: number,
-  ) => IAutoMovieMotionHumanFoot.IPlacement["rotation"] =
-    AutoMovieEngineQuaternion.prepareSlerp(
-      foot.placement.rotation,
-      placed.placement.rotation,
-    );
-  const toes: number = placed.toes - foot.toes;
-  const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
-    AutoMovieEngineMotionSampling.prepareMinimumJerk();
-  return (t: number): IAutoMovieMotionHumanWalkFoot.IFoot => {
-    if (t <= strike) return { placement: foot.placement, toes: foot.toes };
-    if (t >= strike + settle) return staged(t);
-    const ratio: number = share((t - strike) / settle);
-    const rotation: IAutoMovieMotionHumanFoot.IPlacement["rotation"] =
-      turn(ratio);
-    return {
-      placement: {
-        rotation,
-        ankle: AutoMovieEngineVector3.subtract(
-          anchor(ratio),
-          AutoMovieEngineQuaternion.rotateVector(rotation, contact(ratio)),
-        ),
-      },
-      toes: foot.toes + toes * ratio,
     };
   };
 }

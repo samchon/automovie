@@ -1,7 +1,9 @@
-import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
 import type { IAutoMovieMotionHumanPerformanceState } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
+import { prepareSettledHumanObjectTravel } from "./prepare-human-object-settlement/prepareSettledHumanObjectTravel";
+import type { IHumanObjectWriter } from "./prepare-human-object-settlement/IHumanObjectWriter";
+import type { IHumanObjectSettlement } from "./prepare-human-object-settlement/IHumanObjectSettlement";
 
 /** Refuse overlapping drives and out-of-range travel before installing settled readers. */
 export function prepareHumanObjectSettlement(
@@ -67,49 +69,4 @@ export function prepareHumanObjectSettlement(
       state.travel = travel;
     }
   };
-}
-
-/** Prepare the latest begun writer of each degree, in first-writer order. */
-function prepareSettledHumanObjectTravel(
-  ordered: readonly IHumanObjectWriter[],
-): IAutoMovieMotionHumanPerformanceState.IPropState["travel"] {
-  if (ordered.length === 0) return (): undefined => undefined;
-  const histories: IHumanObjectWriter[][] = [];
-  for (const writer of ordered) {
-    const same: IHumanObjectWriter[] | undefined = histories.find(
-      (history: readonly IHumanObjectWriter[]): boolean =>
-        history[0]!.leader === writer.leader,
-    );
-    if (same === undefined) histories.push([writer]);
-    else same.push(writer);
-  }
-  const read: readonly ((t: number) => IHumanObjectWriter | undefined)[] = histories.map(
-    (history: readonly IHumanObjectWriter[]): ((t: number) => IHumanObjectWriter | undefined) => {
-      const after: (t: number) => number =
-        AutoMovieEngineKeyframeSearch.prepareFirstAfter(
-          history.length,
-          (i: number): number => history[i]!.start,
-        );
-      return (t: number): IHumanObjectWriter | undefined => history[after(t) - 1];
-    },
-  );
-  return (t: number): Record<string, number> => {
-    const out: Record<string, number> = {};
-    for (const latest of read) {
-      const writer: IHumanObjectWriter | undefined = latest(t);
-      if (writer === undefined) break;
-      out[writer.articulation] = writer.travel(Math.min(t, writer.end));
-    }
-    return out;
-  };
-}
-
-/** An independently driven articulation writer on the film clock. */
-type IHumanObjectWriter = IAutoMovieMotionHumanPerformanceState.IWriter;
-
-/** The writer state admitted for one prop. */
-interface IHumanObjectSettlement {
-  state: IAutoMovieMotionHumanPerformanceState.IPropState;
-  all: readonly IHumanObjectWriter[];
-  travel: IAutoMovieMotionHumanPerformanceState.IPropState["travel"];
 }

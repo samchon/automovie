@@ -1,16 +1,16 @@
-import { archetypeBandSweep } from "../../../../../test/src/support/archetypes/archetypeBandSweep";
-import { archetypeExtent } from "../../../../../test/src/support/archetypes/archetypeExtent";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { archetypeBandSweep } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeBandSweep";
+import { archetypeExtent } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeExtent";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { createHammerThrowArchetype } from "./createHammerThrowArchetype";
 
 /** World Athletics Technical Rules 36.6 and 36.8: the length from the handle's inside, the head's diameter band, metres; admission mass, kilograms. */
 const RULE = {
   men: { length: 1.215, diameter: [0.11, 0.13], mass: 7.26 },
   women: { length: 1.195, diameter: [0.095, 0.11], mass: 4 },
-} as const;
+} satisfies Record<string, Record<string, number | [number, number]>>;
 /** The rule's least wire diameter, metres. */
 const WIRE: number = 0.003;
-const KINDS = ["men", "women"] as const;
+const KINDS = ["men", "women"] satisfies ("men" | "women")[];
 
 describe("createHammerThrowArchetype", (): void => {
   test("draws the head's diameter across the rule's band", (): void => {

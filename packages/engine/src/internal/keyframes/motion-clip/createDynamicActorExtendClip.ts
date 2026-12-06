@@ -6,7 +6,7 @@ import {
 import {
   prepareActorWeightedArmPose,
 } from "../../actor-synthesis/prepareActorWeightedArmPose";
-import { AutoMovieEngineMotionSampling } from "../../../motion/AutoMovieEngineMotionSampling";
+import { prepareEase } from "../motion-sampling/prepareEase";
 import { createDynamicActorPoseClip } from "./createDynamicActorPoseClip";
 
 /**
@@ -18,8 +18,7 @@ export function createDynamicActorExtendClip(
   props: IAutoMovieCreateDynamicActorExtendClip.IProps,
 ): IAutoMovieMotion | null {
   const extended: number = props.duration * 0.5;
-  const ease: (ratio: number) => number =
-    AutoMovieEngineMotionSampling.prepareEase("easeInOut");
+  const ease: (ratio: number) => number = prepareEase("easeInOut");
   return createDynamicActorPoseClip({
     ...props,
     landmarks: [extended],

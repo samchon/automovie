@@ -8,7 +8,7 @@ import type {
  * Prepare a bound world's scenes: one simultaneous native scene per controller
  * tick. A later ownership write refreshes only its body's changed transforms,
  * preserving snapshots already retained by fitted plans.
- * Returns: The reader of the scene now, from the one read before, of every body
+ * @returns The reader of the scene now, from the one read before, of every body
  * or of the one at a position in the input.
  */
 export function prepareReadPhysicalScene(

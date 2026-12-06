@@ -3,9 +3,9 @@ import type { IEquinePitchPivot } from "./IEquinePitchPivot";
 
 /**
  * How far a tilt moves a point of the trunk forward.
- * Parameter tilt: The tilt.
- * Parameter point: The point, model metres.
- * Returns: The fore-aft displacement in the trajectory's frame, metres, positive
+ * @param tilt The tilt.
+ * @param point The point, model metres.
+ * @returns The fore-aft displacement in the trajectory's frame, metres, positive
  * forward.
  */
 export function shiftEquinePitch(tilt: IEquinePitchTilt, point: IEquinePitchPivot): number {

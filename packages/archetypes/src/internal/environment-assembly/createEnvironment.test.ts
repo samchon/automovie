@@ -2,11 +2,12 @@ import type {
   IAutoMovieEnvironment,
   IAutoMovieEnvironmentContribution,
   IAutoMovieEnvironmentModule,
+  IAutoMovieEnvironmentRecipe,
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { createEnvironment } from "./createEnvironment";
 
 /** A quarter turn about +Y, which carries local +X to world -Z. */
@@ -51,7 +52,7 @@ describe("createEnvironment", (): void => {
         },
       },
     });
-    assert.deepEqual(tagged.anchors.second!.translation, { x: 3, y: 2, z: 6 });
+    assert.deepEqual(tagged.anchors.second?.translation, { x: 3, y: 2, z: 6 });
     assert.deepEqual(saved.anchors, tagged.anchors);
   });
 
@@ -63,7 +64,9 @@ describe("createEnvironment", (): void => {
         parent: { use: EMPTY, at: { x: 2, y: 3, z: 4 }, rotation: QUARTER },
       },
     });
-    near(environment.anchors.child!.translation, { x: 2, y: 3, z: 3 });
+    const child = environment.anchors.child;
+    assert.ok(child);
+    near(child.translation, { x: 2, y: 3, z: 3 });
   });
 
   test("resolves a named anchor a module publishes in its own frame", (): void => {
@@ -88,8 +91,8 @@ describe("createEnvironment", (): void => {
         sign: { use: EMPTY, at: { anchor: "door/handle" } },
       },
     });
-    assert.deepEqual(environment.anchors["door/handle"]!.translation, { x: 5, y: 1, z: 0 });
-    assert.deepEqual(environment.anchors.sign!.translation, { x: 5, y: 1, z: 0 });
+    assert.deepEqual(environment.anchors["door/handle"]?.translation, { x: 5, y: 1, z: 0 });
+    assert.deepEqual(environment.anchors.sign?.translation, { x: 5, y: 1, z: 0 });
   });
 
   test("evaluates each module once however often it is referenced", (): void => {
@@ -129,7 +132,7 @@ describe("createEnvironment", (): void => {
         /environment reference cycle/,
       ],
       [{ "a/b": { use: EMPTY } }, /item keys must be single path segments/],
-    ] as const)
+    ] satisfies [IAutoMovieEnvironmentRecipe["items"], RegExp][])
       assert.throws(
         (): unknown => createEnvironment({ id: "refused", items }),
         message,

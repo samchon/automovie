@@ -22,7 +22,7 @@ import type { IFitClearArmPoseReach } from "../arm-pose-planning/IFitClearArmPos
 import { trajectoryArmGoal } from "../arm-placement/trajectoryArmGoal";
 import type { Live } from "./prepare-fit-clear-arm-pose/Live";
 import { prepareGoal } from "./prepare-fit-clear-arm-pose/prepareGoal";
-import { handOf } from "./prepare-fit-clear-arm-pose/handOf";
+import { humanHandOf } from "./humanHandOf";
 
 /**
  * Whether one posture's arm goals have a clear arm pose, judged by the arm
@@ -66,9 +66,9 @@ export function prepareFitClearArmPose(
   const goals: readonly ((
     posture: IAutoMovieMotionHumanPosture,
   ) => IAutoMovieHumanLimbGoal)[] = sides.map(prepareGoal);
-  const hands: readonly AutoMovieHumanoidBone[] = sides.map(handOf);
+  const hands: readonly AutoMovieHumanoidBone[] = sides.map(humanHandOf);
   const requested: readonly AutoMovieHumanoidBone[] =
-    second === side ? [handOf(side)] : hands;
+    second === side ? [humanHandOf(side)] : hands;
   const resolve: ReturnType<typeof prepareResolveHumanPosture> =
     prepareResolveHumanPosture(body);
   const bones: ReturnType<typeof preparePoseBones> = preparePoseBones(

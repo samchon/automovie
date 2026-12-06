@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { profileEscalatorArchetype } from "./profileEscalatorArchetype";
 import { stationEscalatorArchetype } from "./stationEscalatorArchetype";
 
@@ -21,7 +21,7 @@ test("places treads from the lower under-turn over both arcs and the straight to
     [run - 0.8, rise, comb - 0.8],
     [run - 0.4, rise, comb - 0.4],
     [run + 0.25, rise - 0.25, comb],
-  ] as const) {
+  ] satisfies [number, number, number][]) {
     const at = stationEscalatorArchetype(band, distance);
     assert.ok(
       Math.max(Math.abs(at.x), Math.abs(at.y - y), Math.abs(at.z - z)) <= ROUNDING,

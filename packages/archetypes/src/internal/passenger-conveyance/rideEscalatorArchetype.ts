@@ -20,11 +20,12 @@ import { stationEscalatorArchetype } from "./stationEscalatorArchetype";
  * incline, which a climb on the moving steps reads. Each handrail moves at the
  * step band's speed, as EN 115-1 couples them, at the handrail height above the
  * tread under it.
- * Parameter escalator: The installed escalator.
- * Parameter placement: Its world placement.
- * Parameter direction: The running direction: `up` moves treads from the lower comb
- * to the upper comb.
- * Returns: The tread, flight and handrail frames on the ride's clock.
+ *
+ * @param escalator The installed escalator.
+ * @param placement Its world placement.
+ * @param direction The running direction: `up` moves treads from the lower
+ *   comb to the upper comb.
+ * @returns The tread, flight and handrail frames on the ride's clock.
  */
 export function rideEscalatorArchetype(
   escalator: Pick<

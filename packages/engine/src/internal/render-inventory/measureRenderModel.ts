@@ -1,11 +1,11 @@
-import { AutoMovieEngineGeometry } from "../../geometry/AutoMovieEngineGeometry";
 import { AutoMovieEngineIndexBytes } from "../../render/AutoMovieEngineIndexBytes";
 import { AutoMovieEngineNormalBytes } from "../../render/AutoMovieEngineNormalBytes";
 import { AutoMovieEnginePositionBytes } from "../../render/AutoMovieEnginePositionBytes";
-import { AutoMovieEngineRenderTarget } from "../../render/AutoMovieEngineRenderTarget";
 import { AutoMovieEngineSkinBytes } from "../../render/AutoMovieEngineSkinBytes";
 import { AutoMovieEngineUvBytes } from "../../render/AutoMovieEngineUvBytes";
 import type { IAutoMovieMesh, IAutoMovieModel, IAutoMovieRealizeGeometry, IAutoMovieRenderModelCost } from "@automovie/interface";
+import { realizeGeometry } from "../primitive-meshing/realizeGeometry";
+import { compareCodeUnits } from "../text-order/compareCodeUnits";
 
 /**
  * Exact geometry cost of one model at one citation tier.
@@ -32,7 +32,7 @@ export function measureRenderModel(
   for (const part of model.parts) {
     if (part.material !== null) materials.add(part.material);
     const realized: IAutoMovieRealizeGeometry.IResult =
-      AutoMovieEngineGeometry.realizeGeometry(part.geometry);
+      realizeGeometry(part.geometry);
     if (part.geometry.type === "bicubic-atlas") {
       hasRecipe = true;
       recipeComplete &&= realized.complete;
@@ -61,7 +61,7 @@ export function measureRenderModel(
     parts: model.parts.length,
     vertices,
     triangles,
-    materials: [...materials].sort(AutoMovieEngineRenderTarget.compareAutoMovieRenderIds),
+    materials: [...materials].sort(compareCodeUnits),
     geometryBytes,
     ...(hasRecipe
       ? {

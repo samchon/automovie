@@ -1,6 +1,6 @@
-import { archetypeExtent } from "../../../../../test/src/support/archetypes/archetypeExtent";
-import { archetypeModelSweep } from "../../../../../test/src/support/archetypes/archetypeModelSweep";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { archetypeExtent } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeExtent";
+import { archetypeModelSweep } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeModelSweep";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { createJumpRopeArchetype } from "./createJumpRopeArchetype";
 
 const INCH: number = 0.0254;
@@ -37,7 +37,7 @@ describe("createJumpRopeArchetype", (): void => {
 
   test("holds each handle by a power grip at its middle", (): void => {
     const rope = createJumpRopeArchetype({ cable: "11ft", handle: "SR-1L" }, 2);
-    for (const [id, sign] of [["leftGrip", 1], ["rightGrip", -1]] as const) {
+    for (const [id, sign] of [["leftGrip", 1], ["rightGrip", -1]] satisfies ["leftGrip" | "rightGrip", number][]) {
       const grip = rope.affordance(id);
       near(grip.frame.translation.x, sign * (66 * INCH + 3.75 * INCH), `${id} at its handle's middle`);
       assert.equal(grip.grip, "power");

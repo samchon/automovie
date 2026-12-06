@@ -11,9 +11,10 @@ import { admitArchetypeTrajectoryLegs } from "./admitArchetypeTrajectoryLegs";
 /**
  * A timed trajectory made ready to sample, as `AutoMovieArchetypeTrajectory.timed`
  * documents it.
- * Parameter archetype: The name a refusal carries.
- * Parameter samples: The samples.
- * Returns: The plan.
+ *
+ * @param archetype The name a refusal carries.
+ * @param samples The samples.
+ * @returns The plan.
  */
 export function planArchetypeTrajectoryTimed(
   archetype: string,

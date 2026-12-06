@@ -1,16 +1,9 @@
-import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
+import { solveDenseSystem } from "../dense-linear-algebra/solveDenseSystem";
 import type { AutoMovieEngineXpbdArticulation } from "../../physics/AutoMovieEngineXpbdArticulation";
-
-interface IXpbdSupportComplementarityInput {
-  readonly k: readonly number[][];
-  readonly u: readonly number[];
-  readonly set: IXpbdSupportComplementaritySet;
-}
-
-interface IXpbdSupportComplementaritySet {
-  readonly rows: readonly Pick<AutoMovieEngineXpbdArticulation.IRow, "lower">[];
-  readonly patches: readonly AutoMovieEngineXpbdArticulation.IPatch[];
-}
+import type { IXpbdSupportComplementarityInput } from "./IXpbdSupportComplementarityInput";
+import type { IXpbdSupportComplementarityTangent } from "./IXpbdSupportComplementarityTangent";
+import { coneXpbdSupportComplementarity } from "./coneXpbdSupportComplementarity";
+import { velocityXpbdSupportComplementarity } from "./velocityXpbdSupportComplementarity";
 
 /** Find the active normal constraints and friction directions of the rows. */
 export function solveXpbdSupportComplementarity(
@@ -23,9 +16,9 @@ export function solveXpbdSupportComplementarity(
   const units: number[][] = k.map((line: number[], r: number): number[] =>
     line.map((_: number, s: number): number => (s === r ? 1 : 0)),
   );
-  const tangents: ITangent[][] = set.patches.map(
-    (patch: AutoMovieEngineXpbdArticulation.IPatch): ITangent[] =>
-      patch.tangents.map((r: number, which: number): ITangent => {
+  const tangents: IXpbdSupportComplementarityTangent[][] = set.patches.map(
+    (patch: AutoMovieEngineXpbdArticulation.IPatch): IXpbdSupportComplementarityTangent[] =>
+      patch.tangents.map((r: number, which: number): IXpbdSupportComplementarityTangent => {
         const weights: number[] = k[r]!.map((): number => 0);
         for (const s of patch.normals) weights[s] = -patch.friction;
         weights[r] = 0;
@@ -60,7 +53,7 @@ export function solveXpbdSupportComplementarity(
       }
     }
     const current: number[] | null =
-      AutoMovieEngineMath.solveLinearSystem(matrix, right);
+      solveDenseSystem(matrix, right);
     if (current === null) return null;
     let changed: boolean = false;
     for (const [r, row] of set.rows.entries()) {
@@ -68,7 +61,7 @@ export function solveXpbdSupportComplementarity(
       if (held[r] === undefined && current[r]! < row.lower) {
         held[r] = row.lower;
         changed = true;
-      } else if (held[r] !== undefined && velocity(k, u, current, r) < 0) {
+      } else if (held[r] !== undefined && velocityXpbdSupportComplementarity(k, u, current, r) < 0) {
         held[r] = undefined;
         changed = true;
       }
@@ -78,7 +71,7 @@ export function solveXpbdSupportComplementarity(
       const t0: number = patch.prior.first + current[patch.tangents[0]!]!;
       const t1: number = patch.prior.second + current[patch.tangents[1]!]!;
       const magnitude: number = Math.hypot(t0, t1);
-      if (magnitude > cone(patch, current)) {
+      if (magnitude > coneXpbdSupportComplementarity(patch, current)) {
         sliding[index] = {
           first: t0 / magnitude,
           second: t1 / magnitude,
@@ -89,60 +82,4 @@ export function solveXpbdSupportComplementarity(
     if (!changed) return current;
   }
   return null;
-}
-
-/**
- * One tangential row of a patch.
- */
-interface ITangent {
-  /**
-   * The row.
-   */
-  row: number;
-
-  /**
-   * The friction each unit of the patch's normal impulses takes from the row
-   * per unit of slip along it; zero elsewhere.
-   */
-  weights: number[];
-
-  /**
-   * The friction bound the contact passes' normal impulse gives, newton seconds.
-   */
-  capacity: number;
-
-  /**
-   * The friction the contact passes already gave along the row, newton seconds.
-   */
-  prior: number;
-}
-
-/**
- * A row's velocity change along its direction under impulses `lambda`: `(K
- * lambda + u)_r`.
- */
-function velocity(
-  k: readonly number[][],
-  u: readonly number[],
-  lambda: readonly number[],
-  r: number,
-): number {
-  let sum: number = u[r]!;
-  for (let s: number = 0; s < lambda.length; ++s) sum += k[r]![s]! * lambda[s]!;
-  return sum;
-}
-
-/**
- * A patch's cone on its whole friction: mu times the contact passes' normal
- * plus the rows' normal impulses, at least zero.
- */
-function cone(
-  patch: AutoMovieEngineXpbdArticulation.IPatch,
-  lambda: readonly number[],
-): number {
-  const normal: number = patch.normals.reduce(
-    (sum: number, r: number): number => sum + lambda[r]!,
-    0,
-  );
-  return Math.max(0, patch.friction * (patch.normal + normal));
 }

@@ -1,13 +1,6 @@
-import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
-import type {
-  AutoMovieHumanSide,
-  IAutoMovieMotionHumanDrinkingArm,
-  IAutoMovieResolvedBone,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import { AutoMovieEngineBoneIndex, AutoMovieEngineVector3 } from "@automovie/engine";
+import type { AutoMovieHumanSide, IAutoMovieMotionHumanDrinkingArm, IAutoMovieResolvedBone, IAutoMovieVector3 } from "@automovie/interface";
+import { between } from "./prepare-drinking-shoulder/between";
 
 /**
  * The shoulder's flexion and abduction as Alt Murphy et al. 2006 measure them
@@ -74,35 +67,3 @@ export function prepareDrinkingShoulder(
     };
   };
 }
-
-/**
- * The unsigned angle between the two vectors projected on the plane through
- * the world's up and `along`.
- */
-function between(
-  arm: IAutoMovieVector3,
-  hip: IAutoMovieVector3,
-  along: IAutoMovieVector3,
-): number {
-  const a: [number, number] = [
-    AutoMovieEngineVector3.dot(arm, along),
-    AutoMovieEngineVector3.dot(arm, UP),
-  ];
-  const b: [number, number] = [
-    AutoMovieEngineVector3.dot(hip, along),
-    AutoMovieEngineVector3.dot(hip, UP),
-  ];
-  const lengths: number = Math.hypot(...a) * Math.hypot(...b);
-  return lengths > 0
-    ? (Math.acos(
-        Math.max(-1, Math.min(1, (a[0] * b[0] + a[1] * b[1]) / lengths)),
-      ) *
-        180) /
-        Math.PI
-    : 0;
-}
-
-/**
- * The world's up.
- */
-const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };

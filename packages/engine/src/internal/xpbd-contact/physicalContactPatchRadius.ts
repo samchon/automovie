@@ -1,7 +1,9 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
-
-import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import { prepareSortedPlanarHull } from "../convex-hull/prepareSortedPlanarHull";
+import { dot as dotVector3 } from "../vectors/vector3/dot";
+import type { IContactPatchRadiusFlat } from "./IContactPatchRadiusFlat";
+import { convexContactPatchRadiusHull } from "./convexContactPatchRadiusHull";
+import { fanContactPatchRadius } from "./fanContactPatchRadius";
+import { tangentsContactPatchRadius } from "./tangentsContactPatchRadius";
 
 /**
  * The torsional friction radius of a contact patch: the moment arm `r` for
@@ -21,21 +23,21 @@ import { prepareSortedPlanarHull } from "../convex-hull/prepareSortedPlanarHull"
  * `r^2` up to the line `r = p / cos(theta)`. Points that span only a segment of
  * length `L` press a line, whose mean distance from its midpoint is `L / 4`;
  * a single point has no lever and gives zero.
- * Parameter points: The patch's world points, metres.
- * Parameter normal: The patch's unit normal.
- * Returns: The radius, metres; zero for a point patch.
+ * @param points The patch's world points, metres.
+ * @param normal The patch's unit normal.
+ * @returns The radius, metres; zero for a point patch.
  */
 export function physicalContactPatchRadius(
   points: readonly IAutoMovieVector3[],
   normal: IAutoMovieVector3,
 ): number {
   const [first, second]: [IAutoMovieVector3, IAutoMovieVector3] =
-    tangents(normal);
-  const hull: IFlat[] = convexHull(
+    tangentsContactPatchRadius(normal);
+  const hull: IContactPatchRadiusFlat[] = convexContactPatchRadiusHull(
     points.map(
-      (point: IAutoMovieVector3): IFlat => ({
-        u: AutoMovieEngineVector3.dot(point, first),
-        v: AutoMovieEngineVector3.dot(point, second),
+      (point: IAutoMovieVector3): IContactPatchRadiusFlat => ({
+        u: dotVector3(point, first),
+        v: dotVector3(point, second),
       }),
     ),
   );
@@ -49,8 +51,8 @@ export function physicalContactPatchRadius(
   let cu: number = 0;
   let cv: number = 0;
   for (let i: number = 0; i < hull.length; i++) {
-    const p: IFlat = hull[i]!;
-    const q: IFlat = hull[(i + 1) % hull.length]!;
+    const p: IContactPatchRadiusFlat = hull[i]!;
+    const q: IContactPatchRadiusFlat = hull[(i + 1) % hull.length]!;
     const cross: number = p.u * q.v - q.u * p.v;
     area += cross / 2;
     cu += ((p.u + q.u) * cross) / 6;
@@ -71,72 +73,7 @@ export function physicalContactPatchRadius(
     // The centroid lies strictly inside a hull of positive area, so every
     // edge's line keeps a positive distance from it.
     const p: number = pu * ev - pv * eu;
-    moment += fan(p, qu * eu + qv * ev) - fan(p, pu * eu + pv * ev);
+    moment += fanContactPatchRadius(p, qu * eu + qv * ev) - fanContactPatchRadius(p, pu * eu + pv * ev);
   }
   return moment / area;
 }
-
-/**
- * A point of the patch in its tangent plane, metres.
- */
-interface IFlat {
-  /**
-   * Along the first tangent.
-   */
-  u: number;
-
-  /**
-   * Along the second tangent.
-   */
-  v: number;
-}
-
-/**
- * `F(s)`: the integral of the distance from the centroid over the triangle
- * between the centroid and the stretch of an edge's line up to `s`, the edge's
- * line at distance `p` and `s` measured along it from the foot of that
- * distance.
- */
-function fan(p: number, s: number): number {
-  return (p / 6) * (s * Math.hypot(p, s) + p * p * Math.asinh(s / p));
-}
-
-/**
- * Two unit tangents completing a unit normal to a right-handed frame, the
- * first perpendicular to the normal's smallest component's axis.
- */
-function tangents(
-  normal: IAutoMovieVector3,
-): [IAutoMovieVector3, IAutoMovieVector3] {
-  const seed: IAutoMovieVector3 =
-    Math.abs(normal.x) <= Math.abs(normal.y) &&
-    Math.abs(normal.x) <= Math.abs(normal.z)
-      ? { x: 1, y: 0, z: 0 }
-      : Math.abs(normal.y) <= Math.abs(normal.z)
-        ? { x: 0, y: 1, z: 0 }
-        : { x: 0, y: 0, z: 1 };
-  const first: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-    AutoMovieEngineVector3.cross(normal, seed),
-  );
-  return [first, AutoMovieEngineVector3.cross(normal, first)];
-}
-
-/**
- * The convex hull of plane points, counterclockwise from the lowest `u` then
- * `v`, collinear and repeated points dropped (Andrew's monotone chain, 1979):
- * one point for coincident points, two for collinear ones.
- */
-function convexHull(points: readonly IFlat[]): IFlat[] {
-  const sorted: IFlat[] = [...points].sort(
-    (a: IFlat, b: IFlat): number => a.u - b.u || a.v - b.v,
-  );
-  const unique: IFlat[] = sorted.filter(
-    (point: IFlat, i: number): boolean =>
-      i === 0 ||
-      sorted[i - 1]!.u !== point.u ||
-      sorted[i - 1]!.v !== point.v,
-  );
-  return unique.length < 2 ? unique : walkPatchHull(unique);
-}
-
-const walkPatchHull = prepareSortedPlanarHull("u", "v");

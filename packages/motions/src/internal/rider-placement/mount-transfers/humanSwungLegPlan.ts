@@ -1,6 +1,6 @@
 import { AutoMovieEngineMotionSampling } from "@automovie/engine";
 import type { AutoMovieHumanSide, IAutoMovieMotionHumanActionPlan, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPosture } from "@automovie/interface";
-import { prepareHumanMountedPathsWithout } from "../equestrian/HumanMountedPaths";
+import { prepareHumanMountedPathsWithout } from "../equestrian/prepareHumanMountedPathsWithout";
 import type { IHumanSwungLegSwing } from "./IHumanSwungLegSwing";
 import type { IHumanSwungLegKeys } from "./IHumanSwungLegKeys";
 import { humanSwungLegWindow } from "./humanSwungLegWindow";
@@ -57,7 +57,7 @@ export function humanSwungLegPlan(
       const clamped: number = Math.min(plan.end, Math.max(0, t));
       let out: IAutoMovieMotionHumanPosture = read(t, projection, evaluation);
       for (const { keys: found, joints, omit } of swings) {
-        if (!(found.start <= clamped && clamped < found.end)) continue;
+        if (clamped < found.start || clamped >= found.end) continue;
         out = {
           ...out,
           joints: {

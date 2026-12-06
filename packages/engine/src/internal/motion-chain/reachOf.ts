@@ -1,5 +1,5 @@
 import type { IAutoMovieMotionChain, IAutoMovieJointLimitRotation, IAutoMovieJointLimitClinical } from "@automovie/interface";
-import { AutoMovieEngineKinematics } from "../../kinematics/AutoMovieEngineKinematics";
+import { swingConeAngle } from "../joint-rom/swingConeAngle";
 
 import { widest } from "./widest";
 
@@ -13,7 +13,7 @@ export function reachOf(link: IAutoMovieMotionChain.ILink): number {
   if (limit.type === "cone") return limit.swing;
   if (limit.type === "swing-twist") return limit.limit.reach ?? 180;
   const c: IAutoMovieJointLimitClinical["constraint"] = limit.constraint;
-  const corner: number = AutoMovieEngineKinematics.swingConeAngle(
+  const corner: number = swingConeAngle(
     widest(c.flexion),
     widest(c.abduction),
   );

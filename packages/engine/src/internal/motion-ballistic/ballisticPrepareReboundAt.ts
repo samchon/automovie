@@ -1,7 +1,7 @@
 import type { IAutoMovieProjectileContinue, IAutoMovieProjectileState } from "@automovie/interface";
 
 import type { AutoMovieEngineMotionBallistic } from "../../motion/AutoMovieEngineMotionBallistic";
-import { sceneRebounds } from "./sceneRebounds";
+import { SCENE_REBOUND } from "./SCENE_REBOUND";
 
 /**
  * Read a bound continuation on the film clock, holding its endpoint outside
@@ -10,8 +10,9 @@ import { sceneRebounds } from "./sceneRebounds";
 export function ballisticPrepareReboundAt(
   segment: AutoMovieEngineMotionBallistic.ISceneRebound | IAutoMovieProjectileContinue.ISegment,
 ): (t: number) => IAutoMovieProjectileState {
-  const read: ((t: number) => IAutoMovieProjectileState) | undefined =
-    sceneRebounds.get(segment);
+  const read: ((t: number) => IAutoMovieProjectileState) | undefined = (
+    segment as Partial<AutoMovieEngineMotionBallistic.ISceneRebound>
+  )[SCENE_REBOUND];
   if (read === undefined)
     throw new TypeError(
       "Ball rebound sampling requires a scene-bound continuation.",

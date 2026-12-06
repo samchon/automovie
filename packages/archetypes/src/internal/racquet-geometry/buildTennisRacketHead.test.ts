@@ -1,6 +1,6 @@
 import { AutoMovieEngineGeometry } from "@automovie/engine";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { buildTennisRacketHead } from "./buildTennisRacketHead";
 
 describe("Tennis racket head mesh", (): void => {
@@ -12,7 +12,7 @@ describe("Tennis racket head mesh", (): void => {
       for (const [x, y, blocked] of [
         [0, 0, false], [0.146, 0, true], [0.16, 0, false],
         [0, -0.26, false], [-0.045, -0.26, true], [0.045, -0.26, true],
-      ] as const)
+      ] satisfies [number, number, boolean][])
         assert.equal(rim.blocked([x, y, z], [0, 0, -z], 2), blocked, `Ray at ${x}, ${y}, ${z}`);
   });
 

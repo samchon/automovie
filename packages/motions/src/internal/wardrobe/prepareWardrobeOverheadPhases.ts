@@ -5,6 +5,7 @@ import type {
 
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import type { AutoMovieMotionHumanWardrobe } from "../../dressing/AutoMovieMotionHumanWardrobe";
+import type { OverheadCue } from "./prepare-wardrobe-overhead-phases/OverheadCue";
 
 /** Lay out the shared lift, descent, hold and recovery cues. */
 export function prepareWardrobeOverheadPhases(
@@ -24,12 +25,3 @@ export function prepareWardrobeOverheadPhases(
     names: { end: "relax" },
   });
 }
-
-type OverheadCue =
-  | "start"
-  | "lift"
-  | "lifted"
-  | "placed"
-  | "release"
-  | "end"
-  | "relax";

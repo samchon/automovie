@@ -1,12 +1,11 @@
 import type {
   AutoMovieHumanSide,
-  AutoMovieHumanoidRegion,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPose,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedPart,
 } from "@automovie/interface";
+
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanEntry } from "../../authoring/AutoMovieMotionHumanEntry";
@@ -17,6 +16,10 @@ import type { AutoMovieMotionHumanExpression } from "../../everyday/AutoMovieMot
 import { CLUTCH_REACH } from "./CLUTCH_REACH";
 import { CLUTCH_RETURN } from "./CLUTCH_RETURN";
 import { RELEASE_CUTS } from "./RELEASE_CUTS";
+import type { PainInstant } from "./pain-clutch/PainInstant";
+import { LOWER_BACK_TURN } from "./pain-clutch/LOWER_BACK_TURN";
+import type { IPain } from "./pain-clutch/IPain";
+import { PAIN } from "./pain-clutch/PAIN";
 
 /**
  * Guard a sore area and clutch it with one free hand.
@@ -101,40 +104,3 @@ export function planHumanPainClutch(
     parts: [guard, contact],
   });
 }
-
-type PainInstant = "start" | "prepare" | "clutch" | "unwind" | "end";
-
-/** Opposite quarter turns point each hand across the back, as in parade rest. */
-const LOWER_BACK_TURN: Readonly<Record<AutoMovieHumanSide, number>> = {
-  left: -90,
-  right: 90,
-};
-
-/** A self-contact site by hand and the guard around it. */
-interface IPain {
-  regions: Readonly<Record<AutoMovieHumanSide, AutoMovieHumanoidRegion>>;
-  angles: IAutoMovieMotionHumanPose.Angles;
-}
-
-const PAIN: Readonly<Record<AutoMovieMotionHumanExpression.PainSite, IPain>> = {
-  head: {
-    regions: { left: "templeLeft", right: "templeRight" },
-    angles: { head: [10, 0, 0], neck: [4, 0, 0] },
-  },
-  chest: {
-    regions: { left: "sternum", right: "sternum" },
-    angles: { chest: [10, 0, 0], head: [6, 0, 0] },
-  },
-  back: {
-    regions: { left: "lowerBack", right: "lowerBack" },
-    angles: { spine: [4, 0, 0], chest: [4, 0, 0] },
-  },
-  neck: {
-    regions: { left: "neckLeft", right: "neckRight" },
-    angles: {
-      neck: [4, 0, 0],
-      leftShoulder: [0, 4, 0],
-      rightShoulder: [0, 4, 0],
-    },
-  },
-};

@@ -3,10 +3,10 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { type IHumanMountFoot } from "./HumanMount";
-import { type IHumanMountOnFrameFrame } from "./HumanMountOnFrame";
-import { type IHumanMountPlacePlace } from "./HumanMountPlace";
-import { type IHumanMountPushRoll } from "./HumanMountPush";
+import type { IHumanMountFoot } from "./IHumanMountFoot";
+import type { IHumanMountOnFrameFrame } from "./IHumanMountOnFrameFrame";
+import type { IHumanMountPlacePlace } from "./IHumanMountPlacePlace";
+import type { IHumanMountPushRoll } from "./IHumanMountPushRoll";
 
 /*
  * A swinging leg's trajectory in getting onto a high seat (`HumanMountOn`): the

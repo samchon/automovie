@@ -1,10 +1,11 @@
 import { LineMaterial } from "#three-addon/lines/LineMaterial";
 import { LineSegments2 } from "#three-addon/lines/LineSegments2";
 import { LineSegmentsGeometry } from "#three-addon/lines/LineSegmentsGeometry";
-
-import { AutoMovieRenderInspectionDepthLead } from "../../scene/AutoMovieRenderInspectionDepthLead";
-import { AutoMovieRenderMaterial } from "../../scene/AutoMovieRenderMaterial";
+import { INSPECTION_DEPTH_LEAD } from "./INSPECTION_DEPTH_LEAD";
+import { addRenderShaderPatch } from "../material-textures/addRenderShaderPatch";
 import type { IAutoMovieRenderMaterialShaderSource } from "../../scene/IAutoMovieRenderMaterialShaderSource";
+import { VIEW_SPACE_ENDS } from "./VIEW_SPACE_ENDS";
+import type { IBuildInspectionMarksOptions } from "./IBuildInspectionMarksOptions";
 
 /**
  * Make the line object inspection marks are drawn with: segments taken in
@@ -33,7 +34,7 @@ import type { IAutoMovieRenderMaterialShaderSource } from "../../scene/IAutoMovi
 export function createInspectionStrokes(
   positions: Float32Array,
   colors: Float32Array,
-  options: ICreateInspectionStrokesOptions,
+  options: IBuildInspectionMarksOptions,
 ): LineSegments2 {
   if (positions.length !== colors.length || positions.length % 6 !== 0)
     throw new Error(
@@ -54,7 +55,7 @@ export function createInspectionStrokes(
     toneMapped: false,
   });
   if (!options.xray)
-    AutoMovieRenderMaterial.addShaderPatch(material, {
+    addRenderShaderPatch(material, {
       key: "automovie-inspection-stroke-lead",
       apply: (shader: IAutoMovieRenderMaterialShaderSource): void => {
         // Lead both view-space ends toward the eye before the segment is widened.
@@ -62,8 +63,8 @@ export function createInspectionStrokes(
           VIEW_SPACE_ENDS,
           [
             VIEW_SPACE_ENDS,
-            `start.xyz -= ( isOrthographic ? vec3( 0.0, 0.0, -1.0 ) : normalize( start.xyz ) ) * ${AutoMovieRenderInspectionDepthLead.toFixed(6)};`,
-            `end.xyz -= ( isOrthographic ? vec3( 0.0, 0.0, -1.0 ) : normalize( end.xyz ) ) * ${AutoMovieRenderInspectionDepthLead.toFixed(6)};`,
+            `start.xyz -= ( isOrthographic ? vec3( 0.0, 0.0, -1.0 ) : normalize( start.xyz ) ) * ${INSPECTION_DEPTH_LEAD.toFixed(6)};`,
+            `end.xyz -= ( isOrthographic ? vec3( 0.0, 0.0, -1.0 ) : normalize( end.xyz ) ) * ${INSPECTION_DEPTH_LEAD.toFixed(6)};`,
           ].join("\n"),
         );
       },
@@ -74,15 +75,4 @@ export function createInspectionStrokes(
   strokes.frustumCulled = false;
   if (options.xray) strokes.renderOrder = Number.MAX_SAFE_INTEGER;
   return strokes;
-}
-
-/**
- * The line of three.js's line shader after which both ends are in view space.
- */
-const VIEW_SPACE_ENDS: string =
-  "vec4 end = modelViewMatrix * vec4( instanceEnd, 1.0 );";
-
-interface ICreateInspectionStrokesOptions {
-  stroke: number;
-  xray: boolean;
 }

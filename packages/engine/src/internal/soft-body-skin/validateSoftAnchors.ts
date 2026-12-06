@@ -6,9 +6,11 @@ import {
   type IAutoMovieViolationCollector,
 } from "@automovie/interface";
 
-import { AutoMovieEngineSoftBody } from "../../soft/AutoMovieEngineSoftBody";
-import { AutoMovieEngineSoftMaxAnchors } from "../../soft/AutoMovieEngineSoftMaxAnchors";
-import { AutoMovieEngineSoftMaxStates } from "../../soft/AutoMovieEngineSoftMaxStates";
+import { validateSoftIdentity } from "../soft-body-validation/validateSoftIdentity";
+import { validateSoftInteger } from "../soft-body-validation/validateSoftInteger";
+import { validateSoftVector } from "../soft-body-validation/validateSoftVector";
+import { SOFT_MAX_ANCHORS } from "../soft-body-limits/SOFT_MAX_ANCHORS";
+import { SOFT_MAX_STATES } from "../soft-body-limits/SOFT_MAX_STATES";
 import { validateSoftBounded } from "./validateSoftBounded";
 
 /**
@@ -18,10 +20,10 @@ import { validateSoftBounded } from "./validateSoftBounded";
  * anchors each poses (declared and posed once). Split from
  * `validateSoftBodyDomain`, which calls it at the same place, so its findings
  * keep their order.
- * Parameter out: The collector the domain's validation writes to.
- * Parameter root: The domain's path.
- * Parameter domain: The domain.
- * Parameter count: The lattice's particle count.
+ * @param out The collector the domain's validation writes to.
+ * @param root The domain's path.
+ * @param domain The domain.
+ * @param count The lattice's particle count.
  */
 export function validateSoftAnchors(
   out: IAutoMovieViolationCollector,
@@ -34,7 +36,7 @@ export function validateSoftAnchors(
     `${root}.anchors`,
     "anchors",
     domain.anchors.length,
-    AutoMovieEngineSoftMaxAnchors,
+    SOFT_MAX_ANCHORS,
   );
   const anchorIds: string[] = domain.anchors.map(
     (anchor: IAutoMovieSoftAnchor): string => anchor.id,
@@ -43,14 +45,14 @@ export function validateSoftAnchors(
     (anchor: IAutoMovieSoftAnchor, index: number): void => {
       const path: string = `${root}.anchors[${index}]`;
       const earlier: IAutoMovieSoftAnchor[] = domain.anchors.slice(0, index);
-      AutoMovieEngineSoftBody.validateSoftIdentity(
+      validateSoftIdentity(
         out,
         path,
         "anchor",
         anchor.id,
         anchorIds.slice(0, index),
       );
-      AutoMovieEngineSoftBody.validateSoftInteger(
+      validateSoftInteger(
         out,
         `${path}.particle`,
         "anchor particle",
@@ -71,7 +73,7 @@ export function validateSoftAnchors(
           anchor.particle,
         );
       if (anchor.position !== null)
-        AutoMovieEngineSoftBody.validateSoftVector(out, `${path}.position`, anchor.position);
+        validateSoftVector(out, `${path}.position`, anchor.position);
       if (anchor.binding !== undefined) {
         if (anchor.position !== null)
           out.push(
@@ -80,7 +82,7 @@ export function validateSoftAnchors(
             "a moving anchor must leave its static world position null",
             anchor.position,
           );
-        AutoMovieEngineSoftBody.validateSoftVector(out, `${path}.binding.offset`, anchor.binding.offset);
+        validateSoftVector(out, `${path}.binding.offset`, anchor.binding.offset);
       }
     },
   );
@@ -90,7 +92,7 @@ export function validateSoftAnchors(
     `${root}.states`,
     "named states",
     domain.states.length,
-    AutoMovieEngineSoftMaxStates,
+    SOFT_MAX_STATES,
   );
   const stateIds: string[] = domain.states.map(
     (state: IAutoMovieSoftNamedState): string => state.id,
@@ -98,7 +100,7 @@ export function validateSoftAnchors(
   domain.states.forEach(
     (state: IAutoMovieSoftNamedState, index: number): void => {
       const path: string = `${root}.states[${index}]`;
-      AutoMovieEngineSoftBody.validateSoftIdentity(
+      validateSoftIdentity(
         out,
         path,
         "named state",
@@ -129,7 +131,7 @@ export function validateSoftAnchors(
               `named state poses anchor "${pose.anchor}" twice`,
               pose.anchor,
             );
-          AutoMovieEngineSoftBody.validateSoftVector(out, `${posePath}.position`, pose.position);
+          validateSoftVector(out, `${posePath}.position`, pose.position);
         },
       );
     },

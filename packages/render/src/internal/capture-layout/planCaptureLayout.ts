@@ -3,7 +3,11 @@ import type {
   IAutoMovieCaptureLayoutProps,
 } from "@automovie/interface";
 
-import { AutoMovieRenderRasterSheet } from "../../picture/AutoMovieRenderRasterSheet";
+import { countRasterSheetLines } from "../raster-processing/countRasterSheetLines";
+import { measureRasterSheetCaption } from "../raster-processing/measureRasterSheetCaption";
+import { CAPTURE_LAYOUT_EPSILON } from "./CAPTURE_LAYOUT_EPSILON";
+import type { ICaptureLayoutGrid } from "./ICaptureLayoutGrid";
+import type { ICaptureLayoutStrip } from "./ICaptureLayoutStrip";
 
 /**
  * Lay out a capture's cells on contact sheets for a stated reader: every
@@ -12,8 +16,8 @@ import { AutoMovieRenderRasterSheet } from "../../picture/AutoMovieRenderRasterS
  * Each cell's caption strip is reserved under it and counted against the
  * longest edge, never taken from the cell: it holds as many lines as the
  * longest of `captions` wraps to at the cell's width, by
- * `AutoMovieRenderRasterSheet.lines`, at the height
- * `AutoMovieRenderRasterSheet.caption` gives, so every caption keeps every word
+ * {@link countRasterSheetLines}, at the height
+ * {@link measureRasterSheetCaption} gives, so every caption keeps every word
  * that identifies its cell.
  *
  * A cell keeps the still's proportions, so a portrait still gives upright
@@ -62,18 +66,18 @@ export function planCaptureLayout(
   const least: number = Math.min(1, budget.smallest / Math.min(width, height));
   const columnsMost: number = Math.max(
     1,
-    Math.floor(budget.longest / Math.ceil(width * least - EPSILON)),
+    Math.floor(budget.longest / Math.ceil(width * least - CAPTURE_LAYOUT_EPSILON)),
   );
-  const leastHeight: number = Math.ceil(height * least - EPSILON);
+  const leastHeight: number = Math.ceil(height * least - CAPTURE_LAYOUT_EPSILON);
 
   // The caption strip under a cell: as many lines as the longest caption wraps to at the cell's width.
-  function strip(cell: number): IPlanCaptureLayoutStripResult {
-    const lines: number = AutoMovieRenderRasterSheet.lines(
+  function strip(cell: number): ICaptureLayoutStrip {
+    const lines: number = countRasterSheetLines(
       props.captions,
-      Math.max(1, Math.floor((width * cell) / height + EPSILON)),
+      Math.max(1, Math.floor((width * cell) / height + CAPTURE_LAYOUT_EPSILON)),
       cell,
     );
-    return { lines, height: AutoMovieRenderRasterSheet.caption(cell, lines) };
+    return { lines, height: measureRasterSheetCaption(cell, lines) };
   }
   const rowsMost: number = Math.max(
     1,
@@ -88,7 +92,7 @@ export function planCaptureLayout(
   const perSheet: number = Math.min(count, Math.ceil(groups / sheets) * group);
 
   // The grid with the largest cell among column counts that are multiples of the group.
-  let best: IPlanCaptureLayoutBest | null = null;
+  let best: ICaptureLayoutGrid | null = null;
   const widest: number = Math.min(
     Math.ceil(perSheet / group) * group,
     Math.floor(columnsMost / group) * group,
@@ -104,7 +108,7 @@ export function planCaptureLayout(
       Math.min(
         rowHeight,
         Math.floor(
-          height * Math.min(1, budget.longest / (columns * width)) + EPSILON,
+          height * Math.min(1, budget.longest / (columns * width)) + CAPTURE_LAYOUT_EPSILON,
         ),
       ),
     );
@@ -125,7 +129,7 @@ export function planCaptureLayout(
     throw new Error("A capture layout found no grid; this is a defect");
   return {
     cell: {
-      width: Math.max(1, Math.floor(width * best.scale + EPSILON)),
+      width: Math.max(1, Math.floor(width * best.scale + CAPTURE_LAYOUT_EPSILON)),
       height: best.cell,
     },
     caption: strip(best.cell).height,
@@ -136,22 +140,4 @@ export function planCaptureLayout(
     sheets,
     reduction: budget.reduction,
   };
-}
-
-/**
- * Slack for the rounding of a pixel size that is a whole number in exact
- * arithmetic, such as 720 × 200 / 720.
- */
-const EPSILON: number = 1e-9;
-
-interface IPlanCaptureLayoutStripResult {
-  lines: number;
-  height: number;
-}
-
-interface IPlanCaptureLayoutBest {
-  columns: number;
-  rows: number;
-  scale: number;
-  cell: number;
 }

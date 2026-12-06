@@ -1,31 +1,19 @@
-import {
+import type {
+  AutoMovieMotionSampleSide,
   IAutoMoviePose,
-  type AutoMovieMotionSampleSide,
-  type IAutoMoviePoseJointCodec,
-  type IAutoMoviePoseState,
-  type IAutoMovieQuaternion,
-  type IAutoMovieVector3,
+  IAutoMoviePoseJointCodec,
+  IAutoMoviePoseState,
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieEngineQuaternion } from "../../../math/AutoMovieEngineQuaternion";
+import { identity } from "../../rotation/quaternion/identity";
+import { inverse } from "../../rotation/quaternion/inverse";
 import { ZERO } from "../../vectors/vector3/ZERO";
 import type { Angles } from "./Angles";
 import type { IPosed } from "./IPosed";
 import { NEUTRAL } from "./NEUTRAL";
 import { posed } from "./posed";
-import { samplePoseVelocityRotationVector } from "./samplePoseVelocityRotationVector";
-
-/**
- * Prepare the reading of a current articulation/root's rotation vector from one
- * inverse origin.
- */
-function prepareSpin(
-  from: IAutoMovieQuaternion,
-): (rotation: IAutoMovieQuaternion) => IAutoMovieVector3 {
-  return (rotation: IAutoMovieQuaternion): IAutoMovieVector3 =>
-    samplePoseVelocityRotationVector(
-      AutoMovieEngineQuaternion.multiply(rotation, from),
-    );
-}
+import { prepareSpin } from "./prepareSpin";
 
 /**
  * Prepare a pose and its rate of change at one instant, read from the pure
@@ -131,7 +119,7 @@ export function prepareSamplePoseVelocity(
         both ? y : z,
       );
       const spin: (rotation: IAutoMovieQuaternion) => IAutoMovieVector3 =
-        prepareSpin(AutoMovieEngineQuaternion.inverse(origin));
+        prepareSpin(inverse(origin));
       const sa: IAutoMovieVector3 = spin(codec.rotation(index, x));
       const sb: IAutoMovieVector3 = spin(
         both ? origin : codec.rotation(index, y),
@@ -151,16 +139,16 @@ export function prepareSamplePoseVelocity(
     // where the near one's is the whole turn, and from the instant otherwise.
     const origin: IAutoMovieQuaternion =
       (both ? b : instant).root?.rotation ??
-      AutoMovieEngineQuaternion.identity();
+      identity();
     const spin: (rotation: IAutoMovieQuaternion) => IAutoMovieVector3 =
-      prepareSpin(AutoMovieEngineQuaternion.inverse(origin));
+      prepareSpin(inverse(origin));
     const ra: IAutoMovieVector3 = spin(
-      a.root?.rotation ?? AutoMovieEngineQuaternion.identity(),
+      a.root?.rotation ?? identity(),
     );
     const rb: IAutoMovieVector3 = spin(
       both
         ? origin
-        : (b.root?.rotation ?? AutoMovieEngineQuaternion.identity()),
+        : (b.root?.rotation ?? identity()),
     );
     return {
       pose,

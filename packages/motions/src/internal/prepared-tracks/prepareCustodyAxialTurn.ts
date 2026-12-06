@@ -26,9 +26,10 @@ import { prepareLayPreparedLimb } from "../prepared-track-sampling/prepareLayPre
 import {
   prepareAssembleHumanPosture,
 } from "../body-kinematics/prepareAssembleHumanPosture";
-import * as humanFrameScope from "../reference-frames/humanFrameScope";
+import { prepareHumanPostureLinkFrame } from "../reference-frames/prepareHumanPostureLinkFrame";
 import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
 import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
+import type { IWindow } from "./prepare-custody-axial-turn/IWindow";
 
 /** Turn a held prop's axis on the spot by laying the wrist about its pivot. */
 export function prepareCustodyAxialTurn(
@@ -45,10 +46,10 @@ export function prepareCustodyAxialTurn(
   );
   const under: ReturnType<typeof prepareHumanBeneath> =
     prepareHumanBeneath(context, motionEnd);
-  const wrist: ReturnType<typeof humanFrameScope.prepareLink> =
-    humanFrameScope.prepareLink(context.body, `${side}Hand`);
-  const elbow: ReturnType<typeof humanFrameScope.prepareLink> =
-    humanFrameScope.prepareLink(context.body, `${side}LowerArm`);
+  const wrist: ReturnType<typeof prepareHumanPostureLinkFrame> =
+    prepareHumanPostureLinkFrame(context.body, `${side}Hand`);
+  const elbow: ReturnType<typeof prepareHumanPostureLinkFrame> =
+    prepareHumanPostureLinkFrame(context.body, `${side}LowerArm`);
   const initial: IAutoMovieMotionHumanPosture = under(start);
   const hand: IAutoMovieRigidTransform = wrist(initial);
   const item: IAutoMovieRigidTransform = prepareHumanFrame(
@@ -146,11 +147,4 @@ export function prepareCustodyAxialTurn(
       });
   }
   return prepareHumanPart({ tracks: [track] });
-}
-
-interface IWindow {
-  start: number;
-  end: number;
-  through: number;
-  motionEnd: number;
 }

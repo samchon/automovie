@@ -3,13 +3,13 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { assert, describe, it } from "../../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 
 import { prepareCopySharedFrame } from "./prepareCopySharedFrame";
 
 describe("prepareCopySharedFrame", () => {
-  it("isolates both records returned by a re-used rigid-frame reader", () => {
+  test("isolates both records returned by a re-used rigid-frame reader", () => {
     const source: IAutoMovieRigidTransform = {
       position: { x: 0, y: 1, z: 2 },
       rotation: { x: 0, y: 0, z: 0, w: 1 },
@@ -30,7 +30,7 @@ describe("prepareCopySharedFrame", () => {
     assert.equal(read(2).position.x, 2);
   });
 
-  it("rejects a non-unit rotation on the shared prop's input axis", () => {
+  test("rejects a non-unit rotation on the shared prop's input axis", () => {
     const read = prepareCopySharedFrame(episode(() => ({
       position: { x: 0, y: 1, z: 2 },
       rotation: { x: 0, y: 0, z: 0, w: 2 },

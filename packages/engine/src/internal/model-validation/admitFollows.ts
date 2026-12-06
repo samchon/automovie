@@ -4,13 +4,11 @@ import {
   type IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
 
-import { AutoMovieEngineAffordanceArticulation } from "../../validation/AutoMovieEngineAffordanceArticulation";
-import { AutoMovieEngineAffordanceValidation } from "../../validation/AutoMovieEngineAffordanceValidation";
+import { ARTICULATION_KINDS } from "../affordance-admission/ARTICULATION_KINDS";
+import { affordanceFollowedTravel } from "../affordance-admission/affordanceFollowedTravel";
+import { affordanceLeadingTravel } from "../affordance-admission/affordanceLeadingTravel";
+import { affordanceTravelRange } from "../affordance-admission/affordanceTravelRange";
 import type { IEndpointDomain } from "../affordance-admission/IEndpointDomain";
-
-/*
- * The kinds whose travel moves parts and riding affordances.
- */
 
 /**
  * Admit one follower's coupling, its invertibility when requested, and its
@@ -27,7 +25,7 @@ export function admitFollows(
   collector: IAutoMovieViolationAppendSink,
 ): void {
   const follows: IAutoMovieAffordanceCoupling = follower.follows!;
-  if (!AutoMovieEngineAffordanceArticulation.KINDS.includes(follower.kind)) {
+  if (!ARTICULATION_KINDS.includes(follower.kind)) {
     collector.push(
       "type",
       fp,
@@ -40,7 +38,7 @@ export function admitFollows(
   if (
     leader === undefined ||
     follows.id === follower.id ||
-    !AutoMovieEngineAffordanceArticulation.KINDS.includes(leader.kind)
+    !ARTICULATION_KINDS.includes(leader.kind)
   ) {
     collector.push(
       "type",
@@ -52,15 +50,15 @@ export function admitFollows(
   }
 
   // One rule, with a table's leader travels rising over the leader's whole range.
-  const lead: IEndpointDomain = AutoMovieEngineAffordanceValidation.affordanceTravelRange(
+  const lead: IEndpointDomain = affordanceTravelRange(
     leader,
   );
-  const own: IEndpointDomain = AutoMovieEngineAffordanceValidation.affordanceTravelRange(
+  const own: IEndpointDomain = affordanceTravelRange(
     follower,
   );
   if (
     follows.reversible === true &&
-    AutoMovieEngineAffordanceValidation.affordanceLeadingTravel(follows, follows.table?.[0]?.follower ?? 0) === null
+    affordanceLeadingTravel(follows, follows.table?.[0]?.follower ?? 0) === null
   )
     collector.push(
       "range",
@@ -138,11 +136,11 @@ export function admitFollows(
 
     // Linear between rows, so the travels it gives are extreme at rows inside the leader's range or at the range's ends.
     outputs.push(
-      AutoMovieEngineAffordanceValidation.affordanceFollowedTravel(
+      affordanceFollowedTravel(
         follows,
         lead.minimum,
       ),
-      AutoMovieEngineAffordanceValidation.affordanceFollowedTravel(
+      affordanceFollowedTravel(
         follows,
         lead.maximum,
       ),

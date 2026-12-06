@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 import type { IAutoMovieEngineRefusal } from "../../../motion/IAutoMovieEngineRefusal";
 import { prepareMotionKeyClock } from "../prepareMotionKeyClock";
-import { prepareMotionKeyRotation } from "../prepareMotionKeyRotation";
+import { prepareMotionKeyRotation } from "../key-segments/prepareMotionKeyRotation";
 import type {
   AutoMovieEngineMotionKeyCurve,
 } from "../../../motion/AutoMovieEngineMotionKeyCurve";

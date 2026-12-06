@@ -4,7 +4,7 @@ import type {
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { prepareHumanMountReachReach } from "./HumanMountReach";
+import { prepareHumanMountReachReach } from "./prepareHumanMountReachReach";
 
 /**
  * How far a seated rider leans the trunk forward to reach what the hands

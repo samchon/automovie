@@ -1,8 +1,8 @@
-import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { HATCH_DATA_BILCO } from "../internal/building-openings/HATCH_DATA_BILCO";
+import { HATCH_BANDS } from "../internal/building-openings/HATCH_BANDS";
+import { HATCH_UNITS } from "../internal/building-openings/HATCH_UNITS";
 
 import { createHatchArchetype } from "../internal/building-openings/createHatchArchetype";
 
@@ -43,9 +43,7 @@ export namespace AutoMovieArchetypeHatch {
   /** Kilograms for the hatch's mass. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    mass: "kg",
-  };
+  > = HATCH_UNITS;
 
   /** Optional scene ID and finite mass in the hatch band. */
   export interface IParams extends Partial<Record<Dimension, number>> {
@@ -54,12 +52,6 @@ export namespace AutoMovieArchetypeHatch {
   }
 
   /** The admitted 50 to 83 kilogram range for the fixed roof hatch. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> = {
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      50,
-      83,
-      HATCH_DATA_BILCO,
-    ),
-  };
+  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> =
+    HATCH_BANDS;
 }

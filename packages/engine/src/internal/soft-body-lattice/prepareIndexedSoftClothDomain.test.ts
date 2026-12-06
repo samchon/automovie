@@ -3,7 +3,7 @@ import type {
   IAutoMovieSoftBodyBoundarySample,
 } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { prepareIndexedSoftClothDomain } from "./prepareIndexedSoftClothDomain";
 
 /** One right triangle with unit legs, held still with no gravity. */
@@ -55,10 +55,13 @@ test("returns the admission failure of a malformed cloth", () => {
 });
 
 test("binds an admitted cloth's integration from its rest pose", () => {
-  const admitted = prepareIndexedSoftClothDomain(triangle());
+  const admitted: ReturnType<typeof prepareIndexedSoftClothDomain> =
+    prepareIndexedSoftClothDomain(triangle());
   assert.equal(admitted.success, true);
   if (!admitted.success) return;
-  const run = admitted.prepareStepWithBoundaries()(initial);
+  const run: ReturnType<
+    ReturnType<typeof admitted.prepareStepWithBoundaries>
+  > = admitted.prepareStepWithBoundaries()(initial);
   run.advance({ ...initial, step: 1 });
   // Without gravity or wind the rest pose is an equilibrium.
   assert.equal(run.step, 1);
@@ -68,8 +71,33 @@ test("binds an admitted cloth's integration from its rest pose", () => {
   );
 });
 
+test("builds the admitted topology once for every later integration", () => {
+  // The work-count guard of #4730: the topology is read from `indices` at
+  // admission, and preparing and stepping integrations reads it no more.
+  let reads: number = 0;
+  const cloth: IAutoMovieIndexedSoftCloth = triangle();
+  const indices: number[] = cloth.indices;
+  Object.defineProperty(cloth, "indices", {
+    get: (): number[] => {
+      ++reads;
+      return indices;
+    },
+  });
+  const admitted: ReturnType<typeof prepareIndexedSoftClothDomain> =
+    prepareIndexedSoftClothDomain(cloth);
+  if (!admitted.success) throw new Error("expected an admitted cloth");
+  const admission: number = reads;
+  assert.ok(admission > 0);
+  for (let run: number = 0; run < 3; ++run) {
+    const integration = admitted.prepareStepWithBoundaries()(initial);
+    integration.advance({ ...initial, step: 1 });
+  }
+  assert.equal(reads, admission);
+});
+
 test("passes registered external capsules to the integration", () => {
-  const admitted = prepareIndexedSoftClothDomain(triangle());
+  const admitted: ReturnType<typeof prepareIndexedSoftClothDomain> =
+    prepareIndexedSoftClothDomain(triangle());
   if (!admitted.success) throw new Error("expected an admitted cloth");
   assert.throws(() => admitted.prepareStepWithBoundaries(null, ["shin"])(initial), {
     message:

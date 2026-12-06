@@ -4,18 +4,14 @@ import {
   AutoMovieEngineMath,
   AutoMovieEngineSwingTwistRange,
 } from "@automovie/engine";
-import type {
-  IAutoMovieAngleRange,
-  IAutoMovieJointPose,
-  IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanPreparedJoint,
-  IAutoMoviePreparedJointRotationFrame,
-  IAutoMovieSwingTwistRange,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { IAutoMovieJointPose, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPreparedJoint, IAutoMovieSwingTwistRange, IAutoMovieVector3 } from "@automovie/interface";
 
 import { prepareTravelHumanCurve } from "../prepared-motion-travel/prepareTravelHumanCurve";
 import { prepareReadPreparedVector } from "../prepared-track-sampling/prepareReadPreparedVector";
+import { degrees } from "./prepare-human-glove-joint-bounds/degrees";
+import type { ICheck } from "./prepare-human-glove-joint-bounds/ICheck";
+import { prepareRadiusAround } from "./prepare-human-glove-joint-bounds/prepareRadiusAround";
+import { within } from "./prepare-human-glove-joint-bounds/within";
 
 /**
  * Check that display's ROM projection keeps the prepared glove's joint curves.
@@ -97,33 +93,4 @@ export function prepareHumanGloveJointBounds(
   return (start, end): boolean => checks.every((check): boolean =>
     check(start, end),
   );
-}
-
-type ICheck = (start: number, end: number) => boolean;
-
-/** The least radius on an azimuth arc of the engine's piecewise-linear table. */
-function prepareRadiusAround(
-  frame: IAutoMoviePreparedJointRotationFrame,
-): (azimuth: number, extent: number) => number {
-  const table: Float64Array = frame.region.table;
-  const least: number = Math.min(...table);
-  const radius = AutoMovieEngineSwingTwistRange.prepareRadius(frame);
-  const step: number = 360 / table.length;
-  return (azimuth, extent): number => {
-    if (extent >= 180) return least;
-    const start: number = azimuth - extent;
-    const end: number = azimuth + extent;
-    let kept: number = Math.min(radius(start), radius(end));
-    for (let i: number = Math.ceil(start / step); i * step <= end; ++i)
-      kept = Math.min(kept, table[AutoMovieEngineMath.positiveModulo(i, table.length)]!);
-    return kept;
-  };
-}
-
-function degrees(radians: number): number {
-  return (radians * 180) / Math.PI;
-}
-
-function within(value: number, travel: number, bounds: IAutoMovieAngleRange): boolean {
-  return value - travel >= bounds.min && value + travel <= bounds.max;
 }

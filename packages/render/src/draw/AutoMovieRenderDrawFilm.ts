@@ -1,78 +1,203 @@
-import type { AutoMovieInspectionShade } from "@automovie/interface";
+import type {
+  AutoMovieInspectionShade,
+  IAutoMovieFilmOptics,
+  IAutoMoviePlanFilmSamples,
+  IAutoMoviePlaybackLayer,
+} from "@automovie/interface";
 import type * as THREE from "three";
 
-import type { AutoMovieDrawBeauty } from "../internal/film-compositing/AutoMovieDrawBeauty";
+import { accumulateFilmSamples } from "../internal/film-compositing/accumulateFilmSamples";
+import type { IDrawBeautyLayer } from "../internal/film-compositing/IDrawBeautyLayer";
+import type { IDrawBeautyPlateProps } from "../internal/film-compositing/IDrawBeautyPlateProps";
+import type { IDrawBeautyProps } from "../internal/film-compositing/IDrawBeautyProps";
+import { createDrawFilm } from "../internal/draw-session/createDrawFilm";
+import type { IDrawFilm } from "../internal/draw-session/IDrawFilm";
+import { prepareDrawFilm } from "../internal/draw-session/prepareDrawFilm";
 import type { AutoMovieRenderFilmAlpha } from "../scene/AutoMovieRenderFilmAlpha";
+import type { AutoMovieRenderTransitionDisplays } from "../scene/AutoMovieRenderTransitionDisplays";
 import type { IAutoMovieRenderFilmResponseRenderer } from "../scene/IAutoMovieRenderFilmResponseRenderer";
+import type { AutoMovieRenderDraw } from "./AutoMovieRenderDraw";
+import type { IAutoMovieRenderAccumulateFilmSamplesProps } from "./IAutoMovieRenderAccumulateFilmSamplesProps";
 import type { IAutoMovieRenderDrawScene } from "./IAutoMovieRenderDrawScene";
 
-export { AutoMovieRenderDrawFilm } from "../internal/draw-session/AutoMovieRenderDrawFilm";
+/**
+ * One draw call's picture of a subject: which shot it shows, and for a film
+ * picture its transition's layers and its shutter and lens samples.
+ *
+ * The constructor plans the drawn second by `AutoMovieRenderDraw.planPicture`:
+ * the shown layer is the shot the picture shows most of, or outside every
+ * transition the entry live at the second. The host's
+ * `AutoMovieRenderDrawPlacement` places that shot last, so every record of the
+ * frame, from marks and trails to diagnostics, mouths, the camera and every
+ * structural pass, follows the shot on screen; `byShot` says whether it is a
+ * transition's outgoing shot, placed by `seekShot`. A refused plan throws from
+ * the constructor.
+ *
+ * A film picture is a `beauty` picture or a `graphics` plate drawn as the
+ * delivered film. Inside a transition it composites the planned layers by their
+ * weights, the plate exactly as the picture, so a plate composited in post
+ * matches the film through a dissolve or a fade. `prepare`, before the host
+ * places the shown layer, places, draws and holds every other layer of positive
+ * weight, the outgoing shot in slot 0 and the live entry in slot 1: a beauty
+ * layer through the beauty port's `sample` and `draw`, a plate through
+ * `plate` under the `graphics` render mode. A `beauty` film picture of a
+ * subject with optics then accumulates the shown layer's shutter and lens
+ * samples, each placed on that layer's own entry clock, so a frame at a hard
+ * cut integrates only the incoming shot. Each placement, a layer's or a
+ * sample's, runs the subject's `beforeDraw` right after it, before any render
+ * mode applies, and the canvas's clear alpha is set before any sample is drawn.
+ * A layer of weight 0, the live entry on a dissolve's first frame or at a
+ * fade's midpoint, is neither sampled nor drawn; when it is the shown layer,
+ * the host still places it for the frame's records.
+ *
+ * `draw`, once the host has placed the shown layer, draws it through the given
+ * camera with the samples `prepare` accumulated and, for a transition, holds it
+ * and composites the held layers onto the canvas, toward alpha 0 for a
+ * transparent picture or the plate; a picture none of whose layers has weight,
+ * a fade's midpoint, is the cleared canvas, black or transparent. Any other
+ * picture is drawn as one placement.
+ */
+export class AutoMovieRenderDrawFilm<
+  TRenderer extends AutoMovieRenderDrawFilm.IRenderer = THREE.WebGLRenderer,
+> {
+  /** The layers a film picture composites, or null for one placement. */
+  public readonly layers: IAutoMoviePlaybackLayer[] | null;
 
-declare module "../internal/draw-session/AutoMovieRenderDrawFilm" {
-  namespace AutoMovieRenderDrawFilm {
+  /**
+   * Whether the shown layer is a transition's outgoing shot, which `seekShot`
+   * places off the film clock.
+   */
+  public readonly byShot: boolean;
+
+  /** The picture's placed entry and shot, or null without a cut. */
+  public readonly placed: AutoMovieRenderDraw.IPlanPicture["placed"];
+
+  /** The planned picture this class draws. */
+  private readonly film_: IDrawFilm<TRenderer>;
+
+  /** Plan the picture at the drawn second; a refused plan throws. */
+  public constructor(props: AutoMovieRenderDrawFilm.IProps<TRenderer>) {
+    this.film_ = createDrawFilm(props);
+    this.layers = this.film_.layers;
+    this.placed = this.film_.placed;
+    this.byShot = this.film_.byShot;
+  }
+
+  /**
+   * Draw every shutter and lens sample of a frame into its running average,
+   * then place the frame's own second again.
+   */
+  public static accumulateSamples(
+    props: IAutoMovieRenderAccumulateFilmSamplesProps,
+  ): Promise<IAutoMoviePlanFilmSamples.ISample[]> {
+    return accumulateFilmSamples(props);
+  }
+
+  /** Whether the picture composites a transition's layers. */
+  public get composites(): boolean {
+    return this.layers !== null;
+  }
+
+  /**
+   * Place, draw and hold every layer of positive weight but the shown one, then
+   * accumulate the shown layer's samples, before the host places the shown
+   * layer.
+   *
+   * @returns The draw operation for the placed layer and its held samples.
+   */
+  public prepare(): Promise<(camera: THREE.Camera) => void> {
+    return prepareDrawFilm(this.film_);
+  }
+}
+
+export namespace AutoMovieRenderDrawFilm {
+  /**
+   * What a picture needs of its renderer: the film response's drawing, a render
+   * target and clearing.
+   */
+  export type IRenderer = IAutoMovieRenderFilmResponseRenderer &
+    Pick<THREE.WebGLRenderer, "clear">;
+
+  /**
+   * The beauty stages, the graphics plate and the held layers a picture draws
+   * through.
+   */
+  export interface IBeauty {
     /**
-     * What a picture needs of its renderer: the film response's drawing, a render
-     * target and clearing.
+     * Place a layer at its drawn second and accumulate its shutter and lens
+     * samples when its optics there have `samples`; resolves to those optics,
+     * or undefined for a layer drawn as one sample.
      */
-    export type IRenderer = IAutoMovieRenderFilmResponseRenderer &
-      Pick<THREE.WebGLRenderer, "clear">;
+    sample(props: IDrawBeautyLayer): Promise<IAutoMovieFilmOptics | undefined>;
 
-    /** What one draw call's picture is drawn with. */
-    export interface IProps<TRenderer extends IRenderer = THREE.WebGLRenderer> {
-      /** The subject's name, which a refusal names. */
-      name: string;
+    /** Draw the placed layer onto the canvas through its camera. */
+    draw(props: IDrawBeautyProps): void;
 
-      /** The created subject. */
-      scene: IAutoMovieRenderDrawScene<TRenderer>;
+    /** Draw the `graphics` plate of the placed scene onto the canvas. */
+    plate(props: IDrawBeautyPlateProps): void;
 
-      /** The page's renderer, which `beforeDraw` and a cleared picture use. */
-      renderer: TRenderer;
+    /** Copy the canvas picture of one transition layer into `slot`. */
+    hold(slot: number): void;
 
-      /** The beauty stages, the graphics plate and the held layers. */
-      beauty: Pick<
-        AutoMovieDrawBeauty,
-        "sample" | "draw" | "plate" | "hold" | "composite"
-      >;
+    /** Composite the held layers of a transition onto the canvas. */
+    composite(
+      layers: readonly AutoMovieRenderTransitionDisplays.IHeldLayer[],
+      transparent: boolean,
+    ): void;
+  }
 
-      /**
-       * The call's shade; `beauty` and `graphics` are drawn by `draw`, every
-       * other pass by the host.
-       */
-      shade: AutoMovieInspectionShade;
+  /** What one draw call's picture is drawn with. */
+  export interface IProps<TRenderer extends IRenderer = THREE.WebGLRenderer> {
+    /** The subject's name, which a refusal names. */
+    name: string;
 
-      /** The drawn second. */
-      seconds: number;
+    /** The created subject. */
+    scene: IAutoMovieRenderDrawScene<TRenderer>;
 
-      /** Drawn raster width in pixels. */
-      width: number;
+    /** The page's renderer, which `beforeDraw` and a cleared picture use. */
+    renderer: TRenderer;
 
-      /** Drawn raster height in pixels. */
-      height: number;
+    /** The beauty stages, the graphics plate and the held layers. */
+    beauty: IBeauty;
 
-      /** How a beauty picture's alpha is kept; absent draws it opaque. */
-      alpha?: AutoMovieRenderFilmAlpha;
+    /**
+     * The call's shade; `beauty` and `graphics` are drawn by `draw`, every
+     * other pass by the host.
+     */
+    shade: AutoMovieInspectionShade;
 
-      /**
-       * Whether the composite falls toward alpha 0: a transparent picture or the
-       * graphics plate.
-       */
-      transparent: boolean;
+    /** The drawn second. */
+    seconds: number;
 
-      /**
-       * Whether the picture is the film picture: a delivered or plain `beauty`
-       * picture or `graphics` plate, which composites transitions and, in
-       * `beauty`, accumulates samples.
-       */
-      film: boolean;
+    /** Drawn raster width in pixels. */
+    width: number;
 
-      /** The drawing camera at an output second, after its placement. */
-      camera: (seconds: number) => THREE.Camera;
+    /** Drawn raster height in pixels. */
+    height: number;
 
-      /** Size the canvas to the drawn raster and set its clear alpha. */
-      configureRaster: () => void;
+    /** How a beauty picture's alpha is kept; absent draws it opaque. */
+    alpha?: AutoMovieRenderFilmAlpha;
 
-      /** End the current inspection before the picture places the subject. */
-      restore: () => void;
-    }
+    /**
+     * Whether the composite falls toward alpha 0: a transparent picture or the
+     * graphics plate.
+     */
+    transparent: boolean;
+
+    /**
+     * Whether the picture is the film picture: a delivered or plain `beauty`
+     * picture or `graphics` plate, which composites transitions and, in
+     * `beauty`, accumulates samples.
+     */
+    film: boolean;
+
+    /** The drawing camera at an output second, after its placement. */
+    camera: (seconds: number) => THREE.Camera;
+
+    /** Size the canvas to the drawn raster and set its clear alpha. */
+    configureRaster: () => void;
+
+    /** End the current inspection before the picture places the subject. */
+    restore: () => void;
   }
 }

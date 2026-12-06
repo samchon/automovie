@@ -22,6 +22,7 @@ export namespace AutoMovieArchetypeHalter {
    * @param head The head it is fitted to: the head capsule's length from poll
    *   to nose and its radius, metres.
    * @param params The model's id.
+   * @returns The halter.
    */
   export function create(
     head: AutoMovieArchetypeHalter.IHead,

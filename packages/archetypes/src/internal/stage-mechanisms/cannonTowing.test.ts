@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { cannonTowing } from "./cannonTowing";
 import { createCannonArchetype } from "./createCannonArchetype";
 
@@ -15,6 +15,6 @@ test("tows a field gun on the axle midway between its wheel spins", (): void => 
 });
 
 test("refuses every gun but the two-wheel field gun", (): void => {
-  for (const kind of ["navalGun", "mortar", "swivelGun"] as const)
+  for (const kind of ["navalGun", "mortar", "swivelGun"] satisfies ("navalGun" | "mortar" | "swivelGun")[])
     assert.throws(() => cannonTowing(createCannonArchetype({ kind })), RangeError);
 });

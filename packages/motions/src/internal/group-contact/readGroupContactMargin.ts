@@ -9,6 +9,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { sockFaceBoundsGap } from "../footwear/sockFaceBoundsGap";
 import { HUMAN_GROUP_SHAPES_PER_RANGE as SHAPES_PER_RANGE } from "./HUMAN_GROUP_SHAPES_PER_RANGE";
 import type { IHumanGroupEdge } from "./IHumanGroupEdge";
 import type { IHumanGroupMargin } from "./IHumanGroupMargin";
@@ -55,7 +56,7 @@ export function readGroupContactMargin(
     if (placedRanges.length === 0) readRange(x, 0, right.shapes.length);
     else for (const { start, end, bounds } of placedRanges) {
       if (bounds !== undefined) {
-        const lower: number = axisGap(x.bounds, bounds);
+        const lower: number = sockFaceBoundsGap(x.bounds, bounds);
         // A union's axis gap bounds every leaf gap from below, also after
         // translating both extrema by the same offset. Every skipped leaf
         // would take the separated branch and leave the minimum as it is.
@@ -99,7 +100,7 @@ export function readGroupContactMargin(
       const yBounds: IAutoMoviePhysicalShapeBounds.IResult = offset === undefined
         ? y.bounds
         : shifted[i] ??= translateHumanGroupBounds(y.bounds, offset);
-      const gap: number = axisGap(x.bounds, yBounds);
+      const gap: number = sockFaceBoundsGap(x.bounds, yBounds);
       const matching: readonly IHumanGroupPlacedEdge[] = gap <= site && edges.length !== 0
         ? edges.filter((edge): boolean => matches(edge, x, y))
         : NO_EDGES;
@@ -148,15 +149,4 @@ export function readGroupContactMargin(
       ? edge.a.bone === x.bone && edge.b.bone === y.bone
       : edge.b.bone === x.bone && edge.a.bone === y.bone;
   }
-}
-
-function axisGap(a: IAutoMoviePhysicalShapeBounds.IResult, b: IAutoMoviePhysicalShapeBounds.IResult): number {
-  return Math.max(
-    b.min.x - a.max.x,
-    a.min.x - b.max.x,
-    b.min.y - a.max.y,
-    a.min.y - b.max.y,
-    b.min.z - a.max.z,
-    a.min.z - b.max.z,
-  );
 }

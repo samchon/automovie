@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
+import { RAD2DEG } from "../rotation/quaternion/RAD2DEG";
 import { LATERAL as AIRBORNE_TAKEOFF_ANGLES_DATA_LATERAL } from "./airborne-takeoff-angles-data/LATERAL";
 import { FORWARD as AIRBORNE_TAKEOFF_ANGLES_DATA_FORWARD } from "./airborne-takeoff-angles-data/FORWARD";
 import { LONGITUDINAL as AIRBORNE_TAKEOFF_ANGLES_DATA_LONGITUDINAL } from "./airborne-takeoff-angles-data/LONGITUDINAL";
@@ -42,11 +43,10 @@ export function prepareAirborneTakeoffAngles(
     );
     const tilt: number = -Math.asin(Math.max(-1, Math.min(1, long.x)));
     const somersault: number = Math.atan2(long.z, long.y);
-    const degrees: number = 180 / Math.PI;
     const back: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
       AutoMovieEngineQuaternion.multiply(
-        somersaultTurn(somersault * degrees),
-        tiltTurn(tilt * degrees),
+        somersaultTurn(somersault * RAD2DEG),
+        tiltTurn(tilt * RAD2DEG),
       ),
     );
     const lateral: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(

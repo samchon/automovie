@@ -2,9 +2,9 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPropReader,
 } from "@automovie/interface";
-import type { IBall as IHumanBallBall } from "./human-ball/IBall";
-import type { IPlaced as IHumanBallPlaced } from "./human-ball/IPlaced";
-import { preparePlaced as humanBallPreparePlaced } from "./human-ball/preparePlaced";
+import type { IBall } from "./human-ball/IBall";
+import type { IPlaced } from "./human-ball/IPlaced";
+import { preparePlaced } from "./human-ball/preparePlaced";
 
 /**
  * Prepare the ball a prop is: its grip admitted once, the ball read at a time.
@@ -19,8 +19,8 @@ export function prepareHumanBall(
   context: Pick<IAutoMovieMotionHumanActionContext, "prop">,
   subject: string,
   axis: string,
-): (t: number) => IHumanBallBall {
+): (t: number) => IBall {
   const read: IAutoMovieMotionHumanPropReader = context.prop(subject);
-  const placed: IHumanBallPlaced = humanBallPreparePlaced(read.prop, axis);
-  return (t: number): IHumanBallBall => placed.read(read.frame(t));
+  const placed: IPlaced = preparePlaced(read.prop, axis);
+  return (t: number): IBall => placed.read(read.frame(t));
 }

@@ -72,7 +72,8 @@ export function validateMeshSkin(
 
   for (let i: number = 0; i < skin.boneIndices.length; ++i) {
     const index: number = skin.boneIndices[i]!;
-    const valid: boolean = index >= 0 && index < skin.joints.length;
+    const valid: boolean =
+      Number.isInteger(index) && index >= 0 && index < skin.joints.length;
     if (!valid)
       collector.push(
         "range",

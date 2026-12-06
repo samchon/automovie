@@ -10,7 +10,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
 import { preparePoseResolution } from "./preparePoseResolution";
 
 const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
@@ -43,6 +43,7 @@ function bone(
     bone: name,
     parent,
     rest: { translation, rotation: IDENTITY, scale: UNIT_SCALE },
+    constraint: null,
   };
 }
 

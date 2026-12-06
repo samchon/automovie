@@ -1,8 +1,8 @@
-import { archetypeBandSweep } from "../../../../../test/src/support/archetypes/archetypeBandSweep";
-import { archetypeExtent } from "../../../../../test/src/support/archetypes/archetypeExtent";
-import { archetypeModelSweep } from "../../../../../test/src/support/archetypes/archetypeModelSweep";
-import { nclose } from "../../../../../test/src/support/numeric/nclose";
-import { assert, test } from "../../../../../test/src/support/unit";
+import { archetypeBandSweep } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeBandSweep";
+import { archetypeExtent } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeExtent";
+import { archetypeModelSweep } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeModelSweep";
+import { nclose } from "../../../../../tooling/test-runner/src/support/numeric/nclose";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import { createHandholdArchetype } from "./createHandholdArchetype";
 
@@ -52,7 +52,7 @@ test("draws 49 CFR 38.29's pole diameters and HAPPICH's six straps", (): void =>
 test("stands the pole and the overhead rail at the Duluth specification's 70 in", (): void => {
   const pole = createHandholdArchetype({ kind: "pole" }, 3);
   near(archetypeExtent(pole, "y").high, 70 * INCH);
-  near(pole.affordance("pole").length!, 70 * INCH);
+  near(pole.affordance("pole").length ?? NaN, 70 * INCH);
   near(createHandholdArchetype({ kind: "strap" }, 3).affordance("rail").frame.translation.y, 70 * INCH);
 });
 

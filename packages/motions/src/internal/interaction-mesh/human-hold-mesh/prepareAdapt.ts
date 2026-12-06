@@ -6,7 +6,7 @@ import { humanInteractionMeshAdapt } from "../humanInteractionMeshAdapt";
 import type { IContact as IHumanHoldMeshContact } from "./IContact";
 import type { IAnchor as IHumanHoldMeshAnchor } from "./IAnchor";
 import type { ILink } from "./ILink";
-import { ORIGIN } from "./ORIGIN";
+import { ZERO } from "../../reference-frames/ZERO";
 
 /**
  * Fix the target bodies and joint pairs before adapting a key pose.
@@ -122,8 +122,8 @@ export function prepareAdapt(
         return {
           joints,
           shift: AutoMovieEngineVector3.subtract(
-            joints[AutoMovieEngineBoneIndex.hips] ?? ORIGIN,
-            own.bones[AutoMovieEngineBoneIndex.hips]?.worldPosition ?? ORIGIN,
+            joints[AutoMovieEngineBoneIndex.hips] ?? ZERO,
+            own.bones[AutoMovieEngineBoneIndex.hips]?.worldPosition ?? ZERO,
           ),
           limbs,
         };

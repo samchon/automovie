@@ -10,9 +10,9 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
 import { type AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 
-import { AutoMovieArchetypeQuadrupedEquipment } from "../../animals/AutoMovieArchetypeQuadrupedEquipment";
+import { prepareQuadrupedEquipmentArchetype } from "../quadruped-equipment/prepareQuadrupedEquipmentArchetype";
 
-import { AutoMovieArchetypeQuadrupedHeadAttachment } from "../../animals/AutoMovieArchetypeQuadrupedHeadAttachment";
+import { attachQuadrupedHeadAttachmentArchetype } from "./attachQuadrupedHeadAttachmentArchetype";
 
 import { OX_CONSTRUCTION } from "./OX_CONSTRUCTION";
 
@@ -52,11 +52,11 @@ export function createOxArchetype(
       rig: AutoMovieArchetypeQuadrupedBody.IRig,
     ): CreateCohortQuadrupedAddition => {
       const equipment:
-        | ReturnType<typeof AutoMovieArchetypeQuadrupedEquipment.prepare>
+        | ReturnType<typeof prepareQuadrupedEquipmentArchetype>
         | undefined =
         params.equipment === undefined
           ? undefined
-          : AutoMovieArchetypeQuadrupedEquipment.prepare(
+          : prepareQuadrupedEquipmentArchetype(
               rig,
               params.equipment,
               "ox",
@@ -77,7 +77,7 @@ export function createOxArchetype(
           const hornRadius: number =
             OX_BODY_MEASURES.horn * OX_CONSTRUCTION.hornRadius;
           const horn: IAutoMovieVector3 =
-            AutoMovieArchetypeQuadrupedHeadAttachment.attach(
+            attachQuadrupedHeadAttachmentArchetype(
               rig,
               { x, y, z: rig.poll.z },
               hornRadius,
@@ -97,7 +97,7 @@ export function createOxArchetype(
           const earRadius: number =
             OX_BODY_MEASURES.ear * OX_CONSTRUCTION.earRadius;
           const ear: IAutoMovieVector3 =
-            AutoMovieArchetypeQuadrupedHeadAttachment.attach(
+            attachQuadrupedHeadAttachmentArchetype(
               rig,
               { x: sign * rig.headRadius, y: rig.poll.y, z: rig.poll.z },
               earRadius,

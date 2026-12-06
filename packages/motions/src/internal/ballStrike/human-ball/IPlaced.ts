@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3, IAutoMovieRigidTransform } from "@automovie/interface";
 
-import type { IBall as IHumanBallBall } from "./IBall";
+import type { IBall } from "./IBall";
 
 /**
  * A prepared ball: the grip's place in the prop, the radius, and the ball at
@@ -20,5 +20,5 @@ export interface IPlaced {
   /**
    * The ball at a world frame of the prop.
    */
-  read(frame: IAutoMovieRigidTransform): IHumanBallBall;
+  read(frame: IAutoMovieRigidTransform): IBall;
 }

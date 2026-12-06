@@ -24,8 +24,9 @@ import type { IArchetypeCaptureInstant } from "./capture-subjects/IArchetypeCapt
  * axes for floor support; it is not a measured horse rest angle. Their rest
  * samples supply geometry, contacts and terminal goals; no second sampling or
  * second root placement supplies marks.
- * Returns: Dog/horse rest subjects with declared goals, current geometry and
- * cycle events.
+ *
+ * @returns Dog/horse rest subjects with declared goals, current geometry and
+ *   cycle events.
  */
 export function archetypeCaptureRest(): Readonly<
   Record<string, IArchetypeCaptureSubject>

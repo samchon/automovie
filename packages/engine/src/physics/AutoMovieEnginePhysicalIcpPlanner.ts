@@ -1,34 +1,14 @@
-// Ported from IHMC Open Robotics Software (Apache-2.0), 201903_Stable:
-// ihmc-common-walking-control-modules/src/main/java/us/ihmc/
-// commonWalkingControlModules/capturePoint/ContinuousCMPBasedICPPlanner.java
-// initializeForStanding l.321-330, initializeForTransfer l.334-347,
-// initializeForSingleSupport l.372-392, updateTransferPlan l.397-414,
-// updateSingleSupportPlan l.418-434, compute l.452-502,
-// initializeTransferTrajectory l.504-621 and initializeSwingTrajectory
-// l.667-718; AbstractICPPlanner.java initializeParameters l.204-213,
-// decayDesiredVelocityIfNeeded l.287-306, getCurrentStateDuration l.499-505
-// and isDone l.643-650; ICPPlannerTrajectoryGenerator.java l.39-105;
-// ReferenceCentroidalMomentumPivotLocationsCalculator.java
-// computeReferenceCMPsStartingFromDoubleSupport l.322-389 and
-// computeReferenceCMPsStartingFromSingleSupport l.391-439;
-// BalanceManager.java l.234, l.265, l.656-700 and
-// requestICPPlannerToHoldCurrentCoM l.815-829;
-// WalkingSingleSupportState.java onEntry l.202-274;
-// highLevelHumanoidControl/.../TransferToStandingState.java l.42, l.64-71
-// and l.73-117; StandingState.java onEntry l.82-93. Parameters cited on
-// `DEFAULTS`.
-import {
-  AutoMovieEnginePhysicalIcpPlannerCmps,
-} from "./AutoMovieEnginePhysicalIcpPlannerCmps";
-import {
-  AutoMovieEnginePhysicalIcpPlannerSegments,
-} from "./AutoMovieEnginePhysicalIcpPlannerSegments";
-import {
-  AutoMovieEnginePhysicalIcpPlannerTools,
-} from "./AutoMovieEnginePhysicalIcpPlannerTools";
-import {
-  AutoMovieEnginePhysicalPlanarPolygon,
-} from "./AutoMovieEnginePhysicalPlanarPolygon";
+import { PHYSICAL_ICP_PLANNER_DEFAULTS } from "../internal/icp-planner/PHYSICAL_ICP_PLANNER_DEFAULTS";
+import { preparePhysicalIcpPlannerCompute } from "../internal/icp-planner/preparePhysicalIcpPlannerCompute";
+import { preparePhysicalIcpPlannerSingleSupport } from "../internal/icp-planner/preparePhysicalIcpPlannerSingleSupport";
+import { preparePhysicalIcpPlannerToStandingDone } from "../internal/icp-planner/preparePhysicalIcpPlannerToStandingDone";
+import { singlePhysicalIcpPlannerSupport } from "../internal/icp-planner/singlePhysicalIcpPlannerSupport";
+import { standingPhysicalIcpPlanner } from "../internal/icp-planner/standingPhysicalIcpPlanner";
+import { toPhysicalIcpPlannerStanding } from "../internal/icp-planner/toPhysicalIcpPlannerStanding";
+import type { AutoMovieEnginePhysicalIcpPlannerCmps } from "./AutoMovieEnginePhysicalIcpPlannerCmps";
+import type { AutoMovieEnginePhysicalIcpPlannerSegments } from "./AutoMovieEnginePhysicalIcpPlannerSegments";
+import type { AutoMovieEnginePhysicalIcpPlannerTools } from "./AutoMovieEnginePhysicalIcpPlannerTools";
+import type { AutoMovieEnginePhysicalPlanarPolygon } from "./AutoMovieEnginePhysicalPlanarPolygon";
 
 /**
  * The planner's plans, parameters and builders.
@@ -58,38 +38,14 @@ export namespace AutoMovieEnginePhysicalIcpPlanner {
    * @param plan The plan.
    * @returns The reader of the desired capture point, its rate and whether
    *   the state has run out, from the sole frames then.
+   * @returns The reader of the desired capture point, its rate, and whether the
+   *   state's duration has run out, `t` seconds after the plan was made, from
+   *   the left and right sole frames then.
    */
   export function prepareCompute(
     plan: AutoMovieEnginePhysicalIcpPlanner.IPlan,
   ): (t: number, soles: ISoles) => IOutput {
-    const { duration, decay }: IPlan = plan;
-    const read: (
-      t: number,
-      soles: ISoles,
-    ) => AutoMovieEnginePhysicalIcpPlannerTools.IState =
-      plan.kind === "single" ? prepareSingle(plan) : prepareTransfer(plan);
-    return (t: number, soles: ISoles): IOutput => {
-      const output: AutoMovieEnginePhysicalIcpPlannerTools.IState = read(
-        t,
-        soles,
-      );
-      const remaining: number = duration - t;
-
-      // The rate's linear decay once done (l.287-306).
-      let velocity: AutoMovieEnginePhysicalIcpPlannerTools.IFloor = output.velocity;
-      if (decay !== undefined && -remaining > 0.0) {
-        const factor: number = Math.min(
-          Math.max(1.0 - -remaining / decay, 0.0),
-          1.0,
-        );
-        velocity = { x: velocity.x * factor, z: velocity.z * factor };
-      }
-      return {
-        position: output.position,
-        velocity,
-        done: remaining <= 0.0,
-      };
-    };
+    return preparePhysicalIcpPlannerCompute(plan);
   }
 
   /** The two sole frames on the floor. */
@@ -214,76 +170,6 @@ export namespace AutoMovieEnginePhysicalIcpPlanner {
     maxErrorToStanding: number;
   }
 
-  /** Prepare a single-support plan's point and rate, riding on its sole. */
-  function prepareSingle(
-    plan: ISinglePlan,
-  ): (
-    t: number,
-    soles: ISoles,
-  ) => AutoMovieEnginePhysicalIcpPlannerTools.IState {
-    const compute: ReturnType<
-      typeof AutoMovieEnginePhysicalIcpPlannerSegments.prepareCompute
-    > = AutoMovieEnginePhysicalIcpPlannerSegments.prepareCompute(plan.segments);
-    return plan.side === "left"
-      ? (t, soles) => compute(t, soles.left)
-      : (t, soles) => compute(t, soles.right);
-  }
-
-  /**
-   * Prepare a double-support plan's point and rate.
-   *
-   * The cubic's ends are carried to where their frames now are (l.80-85).
-   */
-  function prepareTransfer(
-    plan: ITransferPlan,
-  ): (
-    t: number,
-    soles: ISoles,
-  ) => AutoMovieEnginePhysicalIcpPlannerTools.IState {
-    const initial: ReturnType<typeof prepareFrame> = prepareFrame(
-      plan.initial.frame,
-    );
-    const final: ReturnType<typeof prepareFrame> = prepareFrame(
-      plan.final.frame,
-    );
-    return (t, soles) => {
-      const middle: AutoMovieEnginePhysicalPlanarPolygon.IFrame = AutoMovieEnginePhysicalIcpPlannerTools.midFeet(
-        soles.left,
-        soles.right,
-        plan.fallback,
-      );
-      const from: AutoMovieEnginePhysicalIcpPlannerTools.IState =
-        AutoMovieEnginePhysicalIcpPlannerTools.prepareDetach(
-          initial(soles, middle),
-        )(plan.initial.state);
-      const to: AutoMovieEnginePhysicalIcpPlannerTools.IState =
-        AutoMovieEnginePhysicalIcpPlannerTools.prepareDetach(
-          final(soles, middle),
-        )(plan.final.state);
-      return AutoMovieEnginePhysicalIcpPlannerTools.prepareCubic({
-        duration: plan.cubicDuration,
-        initial: from.position,
-        initialVelocity: from.velocity,
-        final: to.position,
-        finalVelocity: to.velocity,
-      })(t);
-    };
-  }
-
-  /** Prepare the frame a double-support plan's end rides on. */
-  function prepareFrame(
-    attachment: IAttachment,
-  ): (
-    soles: ISoles,
-    middle: AutoMovieEnginePhysicalPlanarPolygon.IFrame,
-  ) => AutoMovieEnginePhysicalPlanarPolygon.IFrame {
-    return attachment === "midFeet"
-      ? (_, middle) => middle
-      : attachment === "left"
-        ? (soles) => soles.left
-        : (soles) => soles.right;
-  }
-
   /**
    * The parameters and their sources, 201903_Stable unless noted, scale 1.
    *
@@ -314,25 +200,7 @@ export namespace AutoMovieEnginePhysicalIcpPlanner {
    * the toe placements stay off (`putExitCoPOnToes` false, l.69-73) and never
    * apply to a last step.
    */
-  export const DEFAULTS: Readonly<IParameters> = {
-    entryOffset: { x: 0.0, y: -0.005 },
-    exitOffset: { x: 0.0, y: 0.025 },
-    entryBounds: { min: 0.0, max: 0.03 },
-    exitBounds: { min: -0.04, max: 0.08 },
-    swing: 0.6,
-    transfer: 0.25,
-    finalTransfer: 0.25,
-    transferSplit: 0.5,
-    swingSplit: 0.5,
-    maximumSplineDuration: 0.5,
-    stepLengthFactor: 1.0 / 3.0,
-    minimumTimeOnExit: 0.0,
-    velocityDecay: undefined,
-    safeDistance: 0.01,
-    chicken: 0.5,
-    holdShrink: 0.08,
-    maxErrorToStanding: 0.025,
-  };
+  export const DEFAULTS: Readonly<IParameters> = PHYSICAL_ICP_PLANNER_DEFAULTS;
 
   /**
    * Plan a recovery step's single support from standing (l.202-274).
@@ -347,7 +215,7 @@ export namespace AutoMovieEnginePhysicalIcpPlanner {
    * @returns The plan; time zero is the step's start.
    */
   export function singleSupport(input: ISingleSupportInput): ISinglePlan {
-    return prepareSingleSupport(input)(input.footstep);
+    return singlePhysicalIcpPlannerSupport(input);
   }
 
   /** Prepare the supporting sole for every landing under the same step. */
@@ -357,55 +225,7 @@ export namespace AutoMovieEnginePhysicalIcpPlanner {
     footstep: AutoMovieEnginePhysicalIcpPlannerCmps.IFoot,
     swing?: number,
   ) => ISinglePlan {
-    const p: IParameters = { ...DEFAULTS, ...input.parameters };
-    const { entry, exit: exitTo } =
-      AutoMovieEnginePhysicalIcpPlannerCmps.prepareStep(input.support, p);
-    const between = AutoMovieEnginePhysicalIcpPlannerCmps.prepareBetween(
-      input.support,
-      p,
-    );
-    return (footstep, swing = p.swing): ISinglePlan => {
-      const exit = exitTo(
-        AutoMovieEnginePhysicalIcpPlannerCmps.centroid(footstep),
-      );
-      const final = between(footstep);
-
-      // One step with three steps considered: no swing after it, the final
-      // transfer after it, and the final pivot repeated (l.489-495).
-      const corners = AutoMovieEnginePhysicalIcpPlannerTools.cornerPoints({
-        entries: [entry, final, final],
-        exits: [exit, final, final],
-        swings: [swing, undefined, undefined],
-        swingSplits: [p.swingSplit, 0, 0],
-        transfers: [p.transfer, p.finalTransfer, 0, 0],
-        transferSplits: [p.transferSplit, p.transferSplit, 0, 0],
-        count: 2,
-        omega: input.omega,
-      });
-      const initialIcp: AutoMovieEnginePhysicalIcpPlannerTools.IFloor = AutoMovieEnginePhysicalIcpPlannerTools.prepareCapturePoint(
-        input.omega,
-        corners.entries[0]!,
-        entry,
-      )(p.transfer * (1.0 - p.transferSplit)).position;
-      return {
-        kind: "single",
-        side: input.support.side,
-        duration: swing,
-        decay: p.velocityDecay,
-        segments: AutoMovieEnginePhysicalIcpPlannerSegments.initialize({
-          omega: input.omega,
-          onInitial: swing * p.swingSplit,
-          onFinal: swing * (1.0 - p.swingSplit),
-          maximumSplineDuration: p.maximumSplineDuration,
-          minimumTimeOnFinal: p.minimumTimeOnExit,
-          initialIcp,
-          finalCorner: corners.exits[0]!,
-          initialCmp: entry,
-          finalCmp: exit,
-          sole: input.support.frame,
-        }),
-      };
-    };
+    return preparePhysicalIcpPlannerSingleSupport(input);
   }
 
   /**
@@ -423,55 +243,7 @@ export namespace AutoMovieEnginePhysicalIcpPlanner {
    * @returns The plan; time zero is the touchdown.
    */
   export function toStanding(input: IToStandingInput): ITransferPlan {
-    const p: IParameters = { ...DEFAULTS, ...input.parameters };
-    const { left, right } = input.feet;
-    const toLeft: (
-      point: AutoMovieEnginePhysicalPlanarPolygon.ILocalPoint,
-    ) => AutoMovieEnginePhysicalPlanarPolygon.IPoint =
-      AutoMovieEnginePhysicalPlanarPolygon.prepareLocal(left.frame);
-    const fromRight: (
-      point: AutoMovieEnginePhysicalPlanarPolygon.IPoint,
-    ) => AutoMovieEnginePhysicalIcpPlannerTools.IFloor =
-      AutoMovieEnginePhysicalPlanarPolygon.prepareWorld(right.frame);
-    const support: AutoMovieEnginePhysicalPlanarPolygon.IPoint[] = AutoMovieEnginePhysicalPlanarPolygon.hull([
-      ...left.polygon,
-      ...right.polygon.map(
-        (v: AutoMovieEnginePhysicalPlanarPolygon.IPoint): AutoMovieEnginePhysicalPlanarPolygon.IPoint =>
-          toLeft(fromRight(v)),
-      ),
-    ]);
-    const hold: AutoMovieEnginePhysicalIcpPlannerTools.IFloor = AutoMovieEnginePhysicalPlanarPolygon.prepareWorld(
-      left.frame,
-    )(
-      AutoMovieEnginePhysicalPlanarPolygon.prepareProject(
-        AutoMovieEnginePhysicalPlanarPolygon.shrink(support, p.holdShrink),
-      )(toLeft(input.center)),
-    );
-    const soles: ISoles = { left: left.frame, right: right.frame };
-    const middle: AutoMovieEnginePhysicalPlanarPolygon.IFrame = AutoMovieEnginePhysicalIcpPlannerTools.midFeet(
-      left.frame,
-      right.frame,
-      {
-        origin: { x: 0, z: 0 },
-        forward: { x: 1, z: 0 },
-      },
-    );
-    function distance(frame: AutoMovieEnginePhysicalPlanarPolygon.IFrame): number {
-      return Math.hypot(
-        input.desired.x - frame.origin.x,
-        input.desired.z - frame.origin.z,
-      );
-    }
-    const initial: IAttachment =
-      distance(middle) <
-      distance(input.support === "left" ? soles.left : soles.right)
-        ? "midFeet"
-        : input.support;
-    const rest: AutoMovieEnginePhysicalIcpPlannerTools.IState = {
-      position: hold,
-      velocity: { x: 0, z: 0 },
-    };
-    return transfer(p, soles, middle, initial, rest, rest);
+    return toPhysicalIcpPlannerStanding(input);
   }
 
   /**
@@ -486,16 +258,7 @@ export namespace AutoMovieEnginePhysicalIcpPlanner {
   export function prepareToStandingDone(
     parameters?: Partial<IParameters>,
   ): (input: IToStandingDoneInput) => boolean {
-    const { maxErrorToStanding }: IParameters = { ...DEFAULTS, ...parameters };
-    return (input: IToStandingDoneInput): boolean => {
-      if (!input.output.done) return false;
-      return (
-        Math.hypot(
-          input.capture.x - input.output.position.x,
-          input.capture.z - input.output.position.z,
-        ) < maxErrorToStanding
-      );
-    };
+    return preparePhysicalIcpPlannerToStandingDone(parameters);
   }
 
   /**
@@ -512,13 +275,7 @@ export namespace AutoMovieEnginePhysicalIcpPlanner {
    * @returns The plan; time zero is the state's start.
    */
   export function standing(input: IStandingInput): ITransferPlan {
-    const p: IParameters = { ...DEFAULTS, ...input.parameters };
-    const middle: AutoMovieEnginePhysicalPlanarPolygon.IFrame = AutoMovieEnginePhysicalIcpPlannerTools.midFeet(
-      input.soles.left,
-      input.soles.right,
-      { origin: { x: 0, z: 0 }, forward: { x: 1, z: 0 } },
-    );
-    return transfer(p, input.soles, middle, "midFeet", input.from, input.to);
+    return standingPhysicalIcpPlanner(input);
   }
 
   /** The `input` argument of `singleSupport`. */
@@ -586,44 +343,4 @@ export namespace AutoMovieEnginePhysicalIcpPlanner {
     /** Overrides of `DEFAULTS`. */
     parameters?: Partial<IParameters>;
   }
-}
-
-/**
- * Build a double-support plan over the final transfer (l.611-620).
- *
- * The cubic runs between two capture points and rates
- * (`ICPPlannerTrajectoryGenerator` l.39-105), its start attached once to the
- * given frame and its end to the mid-feet frame (`setInitialConditions` and
- * `setFinalConditions` l.44-64). The first mid-feet frame uses an identity
- * rotation, the fallback's world-forward axis.
- */
-function transfer(
-  p: AutoMovieEnginePhysicalIcpPlanner.IParameters,
-  soles: AutoMovieEnginePhysicalIcpPlanner.ISoles,
-  middle: AutoMovieEnginePhysicalPlanarPolygon.IFrame,
-  initial: AutoMovieEnginePhysicalIcpPlanner.IAttachment,
-  from: AutoMovieEnginePhysicalIcpPlannerTools.IState,
-  to: AutoMovieEnginePhysicalIcpPlannerTools.IState,
-): AutoMovieEnginePhysicalIcpPlanner.ITransferPlan {
-  const frame: AutoMovieEnginePhysicalPlanarPolygon.IFrame =
-    initial === "midFeet"
-      ? middle
-      : initial === "left"
-        ? soles.left
-        : soles.right;
-  return {
-    kind: "transfer",
-    duration: p.finalTransfer,
-    decay: p.velocityDecay,
-    cubicDuration: p.finalTransfer,
-    initial: {
-      frame: initial,
-      state: AutoMovieEnginePhysicalIcpPlannerTools.prepareAttach(frame)(from),
-    },
-    final: {
-      frame: "midFeet",
-      state: AutoMovieEnginePhysicalIcpPlannerTools.prepareAttach(middle)(to),
-    },
-    fallback: middle,
-  };
 }

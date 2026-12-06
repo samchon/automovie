@@ -1,30 +1,26 @@
-import {
-  AutoMovieEnginePhysics,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   AutoMovieHumanoidRegion,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanColliders,
   IAutoMovieMotionHumanHandToFaceRows,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanTarget,
   IAutoMovieMotionTarget,
-  IAutoMoviePhysicalShape,
   IAutoMovieResolvedBones,
-  IAutoMovieRigidTransform,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { isHumanTargetTrunk } from "../trunk-pose/isHumanTargetTrunk";
 import { prepareTouchRegionFrame } from "../touch-placement/prepareTouchRegionFrame";
-import type { IHumanColliderPlacementPlaced } from "../collider-placement/IHumanColliderPlacementPlaced";
 import { prepareHumanCollidersPlaced } from "../collider-placement/prepareHumanCollidersPlaced";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
 import { preparePlace as handToFaceSheetPreparePlace } from "./hand-to-face-sheet/preparePlace";
+import { prepareSeated } from "./hand-to-face-region/prepareSeated";
+import { seat } from "./hand-to-face-region/seat";
+import type { ISeat } from "./hand-to-face-region/ISeat";
+import { MIDLINE } from "./hand-to-face-region/MIDLINE";
+import type { Place } from "./hand-to-face-region/Place";
+import type { ReadPlace } from "./hand-to-face-region/ReadPlace";
 
 /**
  * The place a hand-to-face task aims a hand at, as a reader of the posture and
@@ -43,13 +39,14 @@ import { preparePlace as handToFaceSheetPreparePlace } from "./hand-to-face-shee
  * region's collider nearest the region's own normal
  * (`AutoMovieEnginePhysics.physicalShapeSupportingNormal`), since a rigid face
  * square to any other normal cuts the body.
- * Parameter context: The action's context.
- * Parameter row: The task's row.
- * Parameter bones: The entry pose's bones, the reading of a performer no carrier
+ *
+ * @param context The action's context.
+ * @param row The task's row.
+ * @param bones The entry pose's bones, the reading of a performer no carrier
  * moves.
- * Parameter flat: The hand that brings a held tool's flat face to its region;
+ * @param flat The hand that brings a held tool's flat face to its region;
  * none when no hand does.
- * Returns: For a hand's side and the region it aims at (null for the sheet),
+ * @returns For a hand's side and the region it aims at (null for the sheet),
  * the place at a posture and a second of the action.
  */
 export function prepareHandToFaceRegion(
@@ -124,115 +121,3 @@ export function prepareHandToFaceRegion(
     };
   };
 }
-
-/**
- * The normal a flat face rests on at the region: the region's own turned onto
- * the nearest supporting plane of its collider there
- * (`AutoMovieEnginePhysics.preparePhysicalShapeSupportingNormal`). A plane rests
- * on the collider only where it leaves every shape of it behind; the region's
- * own normal is kept where none does, or the bone carries none.
- * Parameter segment: The collider segment of the region's bone.
- * Returns: The normal at a place of the region on the segment's placed pose.
- */
-function prepareSeated(
-  segment: IAutoMovieMotionHumanColliders.ISegment,
-): ISeat {
-  const supporting: ReturnType<
-    typeof AutoMovieEnginePhysics.preparePhysicalShapeSupportingNormal
-  >[] = segment.shapes.map(
-    (
-      shape: IAutoMoviePhysicalShape,
-    ): ReturnType<
-      typeof AutoMovieEnginePhysics.preparePhysicalShapeSupportingNormal
-    > => AutoMovieEnginePhysics.preparePhysicalShapeSupportingNormal(shape),
-  );
-  const support: ReturnType<
-    typeof AutoMovieEnginePhysics.preparePhysicalShapeSupport
-  >[] = segment.shapes.map(
-    (
-      shape: IAutoMoviePhysicalShape,
-    ): ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeSupport> =>
-      AutoMovieEnginePhysics.preparePhysicalShapeSupport(shape),
-  );
-  return (
-    place: Place,
-    pose: IAutoMovieRigidTransform,
-    normal: IAutoMovieVector3,
-  ): IAutoMovieVector3 => {
-    let rested: IAutoMovieVector3 = normal;
-    for (const toward of supporting) {
-      const candidate: IAutoMovieVector3 = toward(pose, place.point, normal);
-      if (
-        (rested === normal ||
-          AutoMovieEngineVector3.dot(candidate, normal) >
-            AutoMovieEngineVector3.dot(rested, normal)) &&
-        support.every(
-          (
-            other: ReturnType<
-              typeof AutoMovieEnginePhysics.preparePhysicalShapeSupport
-            >,
-          ): boolean =>
-            AutoMovieEngineVector3.dot(
-              AutoMovieEngineVector3.subtract(
-                other(pose, candidate),
-                place.point,
-              ),
-              candidate,
-            ) <= ROUNDING,
-        )
-      )
-        rested = candidate;
-    }
-    return rested;
-  };
-}
-
-/**
- * The normal a flat face rests on at a place, on the first placed segment of the
- * region's bone; the place's own, normalized, where none is placed.
- */
-function seat(
-  place: Place,
-  part: IHumanColliderPlacementPlaced<ISeat> | undefined,
-): IAutoMovieVector3 {
-  const normal: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-    place.normal,
-  );
-  return part === undefined ? normal : part.prepared(place, part.pose, normal);
-}
-
-/**
- * What a segment prepared: the normal on its pose, from the place and the
- * place's normalized normal.
- */
-type ISeat = (
-  place: Place,
-  pose: IAutoMovieRigidTransform,
-  normal: IAutoMovieVector3,
-) => IAutoMovieVector3;
-
-/**
- * The bones of the midline, which no side owns.
- */
-const MIDLINE: Readonly<Partial<Record<AutoMovieHumanoidBone, true>>> = {
-  hips: true,
-  spine: true,
-  chest: true,
-  upperChest: true,
-  neck: true,
-  head: true,
-  jaw: true,
-};
-
-/**
- * The rounding a supporting plane is read within, metres: the held phone's
- * displayed check's own (`handToFaceHeldPhone`).
- */
-const ROUNDING: number = 1e-8;
-
-type Place = Pick<IAutoMovieMotionHumanTarget.IPlace, "point" | "normal">;
-
-type ReadPlace = (
-  posture: IAutoMovieMotionHumanPosture,
-  t: number,
-) => Place;

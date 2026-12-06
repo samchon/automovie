@@ -10,7 +10,10 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 
-import { AutoMovieArchetypeLoad } from "../../furniture/AutoMovieArchetypeLoad";
+import type { AutoMovieArchetypeLoad } from "../../furniture/AutoMovieArchetypeLoad";
+import { LOAD_BANDS } from "../load-models/LOAD_BANDS";
+import { LOAD_CONTENTS } from "../load-models/LOAD_CONTENTS";
+import { LOAD_UNITS } from "../load-models/LOAD_UNITS";
 
 /** Build a floor-standing rectangular load with its length along X. */
 export function createLoadArchetype(
@@ -23,17 +26,17 @@ export function createLoadArchetype(
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeLoad.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeLoad.Dimension>(
       "load",
-      AutoMovieArchetypeLoad.UNITS,
+      LOAD_UNITS,
       seed,
       params,
     );
   const kind: AutoMovieArchetypeLoad.Kind = params.kind;
   const d: Record<AutoMovieArchetypeLoad.Dimension, number> = draw.dimensions(
-    AutoMovieArchetypeLoad.BANDS[kind],
-    AutoMovieArchetypeLoad.BANDS,
+    LOAD_BANDS[kind],
+    LOAD_BANDS,
   );
   const load: number = params.load ?? 0;
-  const most: number = kind === "sack" ? 0 : AutoMovieArchetypeLoad.CONTENTS;
+  const most: number = kind === "sack" ? 0 : LOAD_CONTENTS;
   if (load < 0 || load > most)
     throw new AutoMovieArchetypeRefusal({
       kind: "parameter",

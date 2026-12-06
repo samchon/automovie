@@ -1,25 +1,25 @@
-import type {
-  IAutoMovieProjectile,
-  IAutoMovieProjectileFirstContact,
-  IAutoMovieVector3,
-} from "@automovie/interface";
-
-import {
-  toMotionKeyFraction,
-  subtractMotionKeyFractions,
-  makeMotionKeyFraction,
-  scaleMotionKeyFraction,
-  multiplyMotionKeyFractions,
-  addMotionKeyFractions,
-  divideMotionKeyFractions,
-  compareMotionKeyFractions,
-  MOTION_KEY_ONE,
-  minMotionKeyFraction,
-  maxMotionKeyFraction,
-  type IMotionKeyFraction,
-} from "../exact-polynomials/motionKeyFraction";
+import type { IAutoMovieProjectile, IAutoMovieProjectileFirstContact, IAutoMovieVector3 } from "@automovie/interface";
+import { toMotionKeyFraction, subtractMotionKeyFractions, makeMotionKeyFraction, scaleMotionKeyFraction, multiplyMotionKeyFractions, addMotionKeyFractions, divideMotionKeyFractions, compareMotionKeyFractions, MOTION_KEY_ONE, type IMotionKeyFraction } from "../exact-polynomials/motionKeyFraction";
 import { encloseUnitPolynomialRoots } from "../exact-polynomials/solveUnitPolynomialRoots";
 import type { IProjectileContactRound } from "./IProjectileContactRound";
+import type { IProjectileRoundContactProjectionHull } from "./IProjectileRoundContactProjectionHull";
+import type { IProjectileRoundContactRoundEdge } from "./IProjectileRoundContactRoundEdge";
+import type { ProjectileRoundContactExactVector } from "./ProjectileRoundContactExactVector";
+import type { ProjectileRoundContactQuadratic } from "./ProjectileRoundContactQuadratic";
+import type { ProjectileRoundContactQuadraticPath } from "./ProjectileRoundContactQuadraticPath";
+import { addProjectileRoundContact } from "./addProjectileRoundContact";
+import { crossProjectileRoundContact } from "./crossProjectileRoundContact";
+import { dotProjectileRoundContact } from "./dotProjectileRoundContact";
+import { evaluateProjectileRoundContact } from "./evaluateProjectileRoundContact";
+import { insideProjectileRoundContact } from "./insideProjectileRoundContact";
+import { negateProjectileRoundContact } from "./negateProjectileRoundContact";
+import { projectProjectileRoundContact } from "./projectProjectileRoundContact";
+import { quadraticProjectileRoundContactHull } from "./quadraticProjectileRoundContactHull";
+import { scaleProjectileRoundContact } from "./scaleProjectileRoundContact";
+import { shiftProjectileRoundContact } from "./shiftProjectileRoundContact";
+import { squaredProjectileRoundContactGap } from "./squaredProjectileRoundContactGap";
+import { subtractProjectileRoundContact } from "./subtractProjectileRoundContact";
+import { vectorProjectileRoundContact } from "./vectorProjectileRoundContact";
 
 /**
  * Bind a constant-acceleration point path for sphere and capsule contact.
@@ -44,29 +44,29 @@ export function prepareProjectileRoundContact(
 ): (round: IProjectileContactRound) => number | undefined {
   const epoch: IMotionKeyFraction = toMotionKeyFraction(span.start);
   const duration: IMotionKeyFraction = subtractMotionKeyFractions(toMotionKeyFraction(span.end), epoch);
-  const velocity: ExactVector = vector(projectile.velocity);
-  const halfAcceleration: ExactVector = scale(
-    vector(projectile.gravity),
+  const velocity: ProjectileRoundContactExactVector = vectorProjectileRoundContact(projectile.velocity);
+  const halfAcceleration: ProjectileRoundContactExactVector = scaleProjectileRoundContact(
+    vectorProjectileRoundContact(projectile.gravity),
     makeMotionKeyFraction(1n, 2n),
   );
-  const travel: QuadraticPath = [
-    add(
-      vector(projectile.origin),
-      scale(add(velocity, scale(halfAcceleration, epoch)), epoch),
+  const travel: ProjectileRoundContactQuadraticPath = [
+    addProjectileRoundContact(
+      vectorProjectileRoundContact(projectile.origin),
+      scaleProjectileRoundContact(addProjectileRoundContact(velocity, scaleProjectileRoundContact(halfAcceleration, epoch)), epoch),
     ),
-    scale(add(velocity, scale(halfAcceleration, scaleMotionKeyFraction(epoch, 2n))), duration),
-    scale(halfAcceleration, multiplyMotionKeyFractions(duration, duration)),
+    scaleProjectileRoundContact(addProjectileRoundContact(velocity, scaleProjectileRoundContact(halfAcceleration, scaleMotionKeyFraction(epoch, 2n))), duration),
+    scaleProjectileRoundContact(halfAcceleration, multiplyMotionKeyFractions(duration, duration)),
   ];
   const extent: IMotionKeyFraction = toMotionKeyFraction(radius);
-  const tailAxis: ExactVector | undefined = tail === undefined
+  const tailAxis: ProjectileRoundContactExactVector | undefined = tail === undefined
     ? undefined
-    : vector(tail);
+    : vectorProjectileRoundContact(tail);
   return ({ a, b, radius }: IProjectileContactRound): number | undefined => {
-    const first: ExactVector = vector(a);
-    const fixedAxis: ExactVector = subtract(vector(b), first);
+    const first: ProjectileRoundContactExactVector = vectorProjectileRoundContact(a);
+    const fixedAxis: ProjectileRoundContactExactVector = subtractProjectileRoundContact(vectorProjectileRoundContact(b), first);
     const combined: IMotionKeyFraction = addMotionKeyFractions(extent, toMotionKeyFraction(radius));
     const squaredRadius: IMotionKeyFraction = multiplyMotionKeyFractions(combined, combined);
-    const relative: QuadraticPath = shift(travel, first);
+    const relative: ProjectileRoundContactQuadraticPath = shiftProjectileRoundContact(travel, first);
     if (tailAxis === undefined)
       return capsule(relative, fixedAxis, squaredRadius);
 
@@ -74,24 +74,24 @@ export function prepareProjectileRoundContact(
     // other shape is a sphere. The squared-feature equations are unchanged.
     if (fixedAxis.every((coordinate): boolean => coordinate.numerator === 0n))
       return capsule(
-        [negate(relative[0]), negate(relative[1]), negate(relative[2])],
+        [negateProjectileRoundContact(relative[0]), negateProjectileRoundContact(relative[1]), negateProjectileRoundContact(relative[2])],
         tailAxis,
         squaredRadius,
       );
-    return capsulePair(relative, fixedAxis, negate(tailAxis), squaredRadius);
+    return capsulePair(relative, fixedAxis, negateProjectileRoundContact(tailAxis), squaredRadius);
   };
 
   function capsule(
-    relative: QuadraticPath,
-    axis: ExactVector,
+    relative: ProjectileRoundContactQuadraticPath,
+    axis: ProjectileRoundContactExactVector,
     squaredRadius: IMotionKeyFraction,
   ): number | undefined {
-    const aTime: number = firstRoot(squaredGap(relative, squaredRadius));
+    const aTime: number = firstRoot(squaredProjectileRoundContactGap(relative, squaredRadius));
     if (aTime === span.start) return aTime;
-    const squaredLength: IMotionKeyFraction = dot(axis, axis);
+    const squaredLength: IMotionKeyFraction = dotProjectileRoundContact(axis, axis);
     if (squaredLength.numerator === 0n) return aTime;
     const bTime: number = firstRoot(
-      squaredGap(shift(relative, axis), squaredRadius),
+      squaredProjectileRoundContactGap(shiftProjectileRoundContact(relative, axis), squaredRadius),
     );
     const earlier: number = Math.min(aTime, bTime);
     if (earlier === span.start) return earlier;
@@ -99,21 +99,21 @@ export function prepareProjectileRoundContact(
   }
 
   function cylinder(
-    relative: QuadraticPath,
-    axis: ExactVector,
+    relative: ProjectileRoundContactQuadraticPath,
+    axis: ProjectileRoundContactExactVector,
     squaredLength: IMotionKeyFraction,
     squaredRadius: IMotionKeyFraction,
     earlier: number,
   ): number | undefined {
-    const along: Quadratic = project(relative, axis);
-    function perpendicular(i: 0 | 1 | 2): ExactVector {
-      return subtract(
+    const along: ProjectileRoundContactQuadratic = projectProjectileRoundContact(relative, axis);
+    function perpendicular(i: 0 | 1 | 2): ProjectileRoundContactExactVector {
+      return subtractProjectileRoundContact(
         relative[i],
-        scale(axis, divideMotionKeyFractions(along[i], squaredLength)),
+        scaleProjectileRoundContact(axis, divideMotionKeyFractions(along[i], squaredLength)),
       );
     }
     return firstFeature(
-      squaredGap(
+      squaredProjectileRoundContactGap(
         [perpendicular(0), perpendicular(1), perpendicular(2)],
         squaredRadius,
       ),
@@ -133,40 +133,40 @@ export function prepareProjectileRoundContact(
    * https://www.geometrictools.com/Documentation/IntersectionMovingSphereTriangle.pdf
    */
   function capsulePair(
-    relative: QuadraticPath,
-    first: ExactVector,
-    second: ExactVector,
+    relative: ProjectileRoundContactQuadraticPath,
+    first: ProjectileRoundContactExactVector,
+    second: ProjectileRoundContactExactVector,
     squaredRadius: IMotionKeyFraction,
   ): number | undefined {
-    const normal: ExactVector = cross(first, second);
-    const squaredArea: IMotionKeyFraction = dot(normal, normal);
+    const normal: ProjectileRoundContactExactVector = crossProjectileRoundContact(first, second);
+    const squaredArea: IMotionKeyFraction = dotProjectileRoundContact(normal, normal);
     if (squaredArea.numerator === 0n)
-      return dot(first, second).numerator < 0n
+      return dotProjectileRoundContact(first, second).numerator < 0n
         ? capsule(
-            shift(relative, second),
-            subtract(first, second),
+            shiftProjectileRoundContact(relative, second),
+            subtractProjectileRoundContact(first, second),
             squaredRadius,
           )
-        : capsule(relative, add(first, second), squaredRadius);
+        : capsule(relative, addProjectileRoundContact(first, second), squaredRadius);
 
     // An opening vertex hit already owns the first possible second.
-    let earlier: number = firstRoot(squaredGap(relative, squaredRadius));
+    let earlier: number = firstRoot(squaredProjectileRoundContactGap(relative, squaredRadius));
     if (earlier === span.start) return earlier;
-    const atFirst: QuadraticPath = shift(relative, first);
-    earlier = Math.min(earlier, firstRoot(squaredGap(atFirst, squaredRadius)));
+    const atFirst: ProjectileRoundContactQuadraticPath = shiftProjectileRoundContact(relative, first);
+    earlier = Math.min(earlier, firstRoot(squaredProjectileRoundContactGap(atFirst, squaredRadius)));
     if (earlier === span.start) return earlier;
-    const atSecond: QuadraticPath = shift(relative, second);
-    earlier = Math.min(earlier, firstRoot(squaredGap(atSecond, squaredRadius)));
+    const atSecond: ProjectileRoundContactQuadraticPath = shiftProjectileRoundContact(relative, second);
+    earlier = Math.min(earlier, firstRoot(squaredProjectileRoundContactGap(atSecond, squaredRadius)));
     if (earlier === span.start) return earlier;
     earlier = Math.min(
       earlier,
-      firstRoot(squaredGap(shift(atFirst, second), squaredRadius)),
+      firstRoot(squaredProjectileRoundContactGap(shiftProjectileRoundContact(atFirst, second), squaredRadius)),
     );
     if (earlier === span.start) return earlier;
 
-    const lengthFirst: IMotionKeyFraction = dot(first, first);
-    const lengthSecond: IMotionKeyFraction = dot(second, second);
-    const edges: readonly IRoundEdge[] = [
+    const lengthFirst: IMotionKeyFraction = dotProjectileRoundContact(first, first);
+    const lengthSecond: IMotionKeyFraction = dotProjectileRoundContact(second, second);
+    const edges: readonly IProjectileRoundContactRoundEdge[] = [
       { path: relative, axis: first, squaredLength: lengthFirst },
       { path: atSecond, axis: first, squaredLength: lengthFirst },
       { path: relative, axis: second, squaredLength: lengthSecond },
@@ -184,17 +184,17 @@ export function prepareProjectileRoundContact(
       earlier = hit;
     }
 
-    const height: Quadratic = project(relative, normal);
-    const perpendicular: QuadraticPath = [
-      scale(normal, divideMotionKeyFractions(height[0], squaredArea)),
-      scale(normal, divideMotionKeyFractions(height[1], squaredArea)),
-      scale(normal, divideMotionKeyFractions(height[2], squaredArea)),
+    const height: ProjectileRoundContactQuadratic = projectProjectileRoundContact(relative, normal);
+    const perpendicular: ProjectileRoundContactQuadraticPath = [
+      scaleProjectileRoundContact(normal, divideMotionKeyFractions(height[0], squaredArea)),
+      scaleProjectileRoundContact(normal, divideMotionKeyFractions(height[1], squaredArea)),
+      scaleProjectileRoundContact(normal, divideMotionKeyFractions(height[2], squaredArea)),
     ];
     return firstFeature(
-      squaredGap(perpendicular, squaredRadius),
+      squaredProjectileRoundContactGap(perpendicular, squaredRadius),
       [
-        project(relative, cross(second, normal)),
-        project(relative, cross(normal, first)),
+        projectProjectileRoundContact(relative, crossProjectileRoundContact(second, normal)),
+        projectProjectileRoundContact(relative, crossProjectileRoundContact(normal, first)),
       ],
       squaredArea,
       earlier,
@@ -203,7 +203,7 @@ export function prepareProjectileRoundContact(
 
   function firstFeature(
     gap: readonly IMotionKeyFraction[],
-    coordinates: readonly Quadratic[],
+    coordinates: readonly ProjectileRoundContactQuadratic[],
     coordinateLimit: IMotionKeyFraction,
     earlier: number,
   ): number | undefined {
@@ -216,15 +216,15 @@ export function prepareProjectileRoundContact(
     );
     if (
       roots.atStart <= 0 &&
-      coordinates.every((coordinate) => inside(coordinate[0], coordinateLimit))
+      coordinates.every((coordinate) => insideProjectileRoundContact(coordinate[0], coordinateLimit))
     )
       return span.start;
     for (const root of roots.interior) {
       if (root.end >= earlier) return earlier;
       const begin: IMotionKeyFraction = fraction(root.start);
       const end: IMotionKeyFraction = fraction(root.end);
-      const projected: IProjectionHull[] = coordinates.map(
-        (coordinate): IProjectionHull => quadraticHull(coordinate, begin, end),
+      const projected: IProjectileRoundContactProjectionHull[] = coordinates.map(
+        (coordinate): IProjectileRoundContactProjectionHull => quadraticProjectileRoundContactHull(coordinate, begin, end),
       );
       if (
         projected.some(
@@ -236,7 +236,7 @@ export function prepareProjectileRoundContact(
       if (
         !projected.every(
           ({ low, high }) =>
-            inside(low, coordinateLimit) && inside(high, coordinateLimit),
+            insideProjectileRoundContact(low, coordinateLimit) && insideProjectileRoundContact(high, coordinateLimit),
         )
       )
         return undefined;
@@ -244,7 +244,7 @@ export function prepareProjectileRoundContact(
     }
     return roots.atEnd === 0 &&
       coordinates.every((coordinate) =>
-        inside(evaluate(coordinate, MOTION_KEY_ONE), coordinateLimit),
+        insideProjectileRoundContact(evaluateProjectileRoundContact(coordinate, MOTION_KEY_ONE), coordinateLimit),
       )
       ? Math.min(earlier, span.end)
       : earlier;
@@ -266,112 +266,4 @@ export function prepareProjectileRoundContact(
   function fraction(t: number): IMotionKeyFraction {
     return divideMotionKeyFractions(subtractMotionKeyFractions(toMotionKeyFraction(t), epoch), duration);
   }
-}
-
-type ExactVector = readonly [IMotionKeyFraction, IMotionKeyFraction, IMotionKeyFraction];
-
-type QuadraticPath = readonly [ExactVector, ExactVector, ExactVector];
-
-type Quadratic = readonly [IMotionKeyFraction, IMotionKeyFraction, IMotionKeyFraction];
-
-interface IRoundEdge {
-  readonly path: QuadraticPath;
-  readonly axis: ExactVector;
-  readonly squaredLength: IMotionKeyFraction;
-}
-
-/** Express a quadratic path relative to a feature's origin. */
-function shift(path: QuadraticPath, origin: ExactVector): QuadraticPath {
-  return [subtract(path[0], origin), path[1], path[2]];
-}
-
-/** Read the unnormalized projection coefficients of a path. */
-function project(path: QuadraticPath, axis: ExactVector): Quadratic {
-  return [dot(path[0], axis), dot(path[1], axis), dot(path[2], axis)];
-}
-
-/** Write the squared separation minus radius squared in ascending powers. */
-function squaredGap(path: QuadraticPath, radius: IMotionKeyFraction): readonly IMotionKeyFraction[] {
-  const [p, v, a]: QuadraticPath = path;
-  return [
-    subtractMotionKeyFractions(dot(p, p), radius),
-    scaleMotionKeyFraction(dot(p, v), 2n),
-    addMotionKeyFractions(dot(v, v), scaleMotionKeyFraction(dot(p, a), 2n)),
-    scaleMotionKeyFraction(dot(v, a), 2n),
-    dot(a, a),
-  ];
-}
-
-interface IProjectionHull {
-  readonly low: IMotionKeyFraction;
-  readonly high: IMotionKeyFraction;
-}
-
-/** Bound feature coordinates across the isolated binary64 root enclosure. */
-function quadraticHull(
-  path: Quadratic,
-  start: IMotionKeyFraction,
-  end: IMotionKeyFraction,
-): IProjectionHull {
-  const a: IMotionKeyFraction = evaluate(path, start);
-  const b: IMotionKeyFraction = evaluate(path, end);
-  const slope: IMotionKeyFraction = addMotionKeyFractions(
-    path[1],
-    scaleMotionKeyFraction(multiplyMotionKeyFractions(path[2], start), 2n),
-  );
-  const middle: IMotionKeyFraction = addMotionKeyFractions(
-    a,
-    scaleMotionKeyFraction(multiplyMotionKeyFractions(slope, subtractMotionKeyFractions(end, start)), 1n, 2n),
-  );
-  return {
-    low: minMotionKeyFraction(a, minMotionKeyFraction(middle, b)),
-    high: maxMotionKeyFraction(a, maxMotionKeyFraction(middle, b)),
-  };
-}
-
-function evaluate(path: Quadratic, t: IMotionKeyFraction): IMotionKeyFraction {
-  return addMotionKeyFractions(path[0], multiplyMotionKeyFractions(t, addMotionKeyFractions(path[1], multiplyMotionKeyFractions(t, path[2]))));
-}
-
-function inside(projection: IMotionKeyFraction, squaredLength: IMotionKeyFraction): boolean {
-  return projection.numerator >= 0n && compareMotionKeyFractions(projection, squaredLength) <= 0;
-}
-
-function vector(value: IAutoMovieVector3): ExactVector {
-  return [toMotionKeyFraction(value.x), toMotionKeyFraction(value.y), toMotionKeyFraction(value.z)];
-}
-
-function add(a: ExactVector, b: ExactVector): ExactVector {
-  return [addMotionKeyFractions(a[0], b[0]), addMotionKeyFractions(a[1], b[1]), addMotionKeyFractions(a[2], b[2])];
-}
-
-function subtract(a: ExactVector, b: ExactVector): ExactVector {
-  return [
-    subtractMotionKeyFractions(a[0], b[0]),
-    subtractMotionKeyFractions(a[1], b[1]),
-    subtractMotionKeyFractions(a[2], b[2]),
-  ];
-}
-
-function negate(a: ExactVector): ExactVector {
-  return [scaleMotionKeyFraction(a[0], -1n), scaleMotionKeyFraction(a[1], -1n), scaleMotionKeyFraction(a[2], -1n)];
-}
-
-function scale(a: ExactVector, b: IMotionKeyFraction): ExactVector {
-  return [multiplyMotionKeyFractions(a[0], b), multiplyMotionKeyFractions(a[1], b), multiplyMotionKeyFractions(a[2], b)];
-}
-
-function dot(a: ExactVector, b: ExactVector): IMotionKeyFraction {
-  return addMotionKeyFractions(
-    addMotionKeyFractions(multiplyMotionKeyFractions(a[0], b[0]), multiplyMotionKeyFractions(a[1], b[1])),
-    multiplyMotionKeyFractions(a[2], b[2]),
-  );
-}
-
-function cross(a: ExactVector, b: ExactVector): ExactVector {
-  return [
-    subtractMotionKeyFractions(multiplyMotionKeyFractions(a[1], b[2]), multiplyMotionKeyFractions(a[2], b[1])),
-    subtractMotionKeyFractions(multiplyMotionKeyFractions(a[2], b[0]), multiplyMotionKeyFractions(a[0], b[2])),
-    subtractMotionKeyFractions(multiplyMotionKeyFractions(a[0], b[1]), multiplyMotionKeyFractions(a[1], b[0])),
-  ];
 }

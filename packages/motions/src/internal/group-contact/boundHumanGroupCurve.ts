@@ -5,7 +5,8 @@ import {
 import type { IHumanGroupTranslationCell as ITranslationCell } from "./IHumanGroupTranslationCell";
 import { upperFloat64 as upper } from "./upperFloat64";
 
-function bound(
+/** Bound the relative travel rate of two translation cells up to `end`, added to `initial`. */
+export function boundHumanGroupCurve(
   left: ITranslationCell,
   right: ITranslationCell,
   end: number,
@@ -37,5 +38,3 @@ function bound(
   }
   return total;
 }
-
-export { bound as boundHumanGroupCurve };

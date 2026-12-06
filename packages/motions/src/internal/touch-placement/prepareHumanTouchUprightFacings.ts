@@ -1,10 +1,7 @@
-import type {
-  AutoMovieHumanSide,
-  IAutoMovieVector3,
-} from "@automovie/interface";
-
+import type { AutoMovieHumanSide, IAutoMovieVector3 } from "@automovie/interface";
 import { HUMAN_TOUCH_UPRIGHT_SPAN } from "./HUMAN_TOUCH_UPRIGHT_SPAN";
 import { HUMAN_TOUCH_UPRIGHT_STEP } from "./HUMAN_TOUCH_UPRIGHT_STEP";
+import type { ITurn } from "./prepare-human-touch-upright-facings/ITurn";
 
 /**
  * The candidate facings of an upright vessel at a region: its level normal
@@ -41,12 +38,4 @@ export function prepareHumanTouchUprightFacings(
         z: (normal.z * cos - normal.x * sin) / level,
       }),
     );
-}
-
-/**
- * A turn's cosine and sine.
- */
-interface ITurn {
-  cos: number;
-  sin: number;
 }

@@ -9,7 +9,7 @@ import type {
 import type {
   AutoMovieMotionHumanCourt,
 } from "../../sport/AutoMovieMotionHumanCourt";
-import { SIDES } from "../bone-symmetry/SIDES";
+import { SIDES } from "../reference-frames/SIDES";
 import { IDENTITY } from "../reference-frames/IDENTITY";
 import {
   AutoMovieMotionHumanAuthoring,

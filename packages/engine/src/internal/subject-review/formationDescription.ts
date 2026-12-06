@@ -1,5 +1,5 @@
 import { IAutoMovieCompiledFormation, IAutoMovieCompiledFormationHero, IAutoMovieSubjectArtifact, IAutoMovieSubjectReviewUnit } from "@automovie/interface";
-import { AutoMovieEngineRenderTarget } from "../../render/AutoMovieEngineRenderTarget";
+import { compareCodeUnits } from "../text-order/compareCodeUnits";
 
 export function formationDescription(
   artifact: IAutoMovieSubjectArtifact,
@@ -19,7 +19,7 @@ export function formationDescription(
       (hero: IAutoMovieCompiledFormationHero): string =>
         `formation-slot:${formation.id}:${hero.slot}`,
     )
-    .sort(AutoMovieEngineRenderTarget.compareAutoMovieRenderIds);
+    .sort(compareCodeUnits);
   return {
     revision: artifact.revision,
     id: subject,

@@ -2,7 +2,7 @@ import type { IAutoMovieProjectile, IAutoMovieProjectileFirstContact } from "@au
 
 import type { AutoMovieEngineMotionBallistic } from "../../motion/AutoMovieEngineMotionBallistic";
 import type { ISceneFlightData } from "./ISceneFlightData";
-import { sceneFlights } from "./sceneFlights";
+import { SCENE_FLIGHT } from "./SCENE_FLIGHT";
 import type { IStagedRound } from "./IStagedRound";
 import { firstSceneContact } from "./firstSceneContact";
 
@@ -13,7 +13,9 @@ export function ballisticContact(
   options: Pick<IAutoMovieProjectileFirstContact.IOptions, "thickness">,
 ): AutoMovieEngineMotionBallistic.ISceneHit | null {
   const flight: AutoMovieEngineMotionBallistic.ISceneFlight = input as AutoMovieEngineMotionBallistic.ISceneFlight;
-  const data: ISceneFlightData | undefined = sceneFlights.get(flight);
+  const data: ISceneFlightData | undefined = (
+    input as Partial<AutoMovieEngineMotionBallistic.ISceneFlight>
+  )[SCENE_FLIGHT];
   if (data === undefined)
     throw new TypeError(
       "Ball contact requires a scene-bound prop flight and colliders.",

@@ -1,24 +1,5 @@
-import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineKeyframeSearch,
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
-import type {
-  AutoMovieHumanSide,
-  IAutoMovieHumanLimbGoal,
-  IAutoMovieMotionClock,
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionPlan,
-  IAutoMovieMotionHumanContactWindow,
-  IAutoMovieMotionHumanDefault,
-  IAutoMovieMotionHumanFoot,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieQuaternion,
-  IAutoMovieResolvedBones,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import { AutoMovieEngineBoneIndex, AutoMovieEngineKeyframeSearch, AutoMovieEngineMotionSampling, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import type { AutoMovieHumanSide, IAutoMovieHumanLimbGoal, IAutoMovieMotionClock, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanActionPlan, IAutoMovieMotionHumanDefault, IAutoMovieMotionHumanFoot, IAutoMovieMotionHumanPosture, IAutoMovieQuaternion, IAutoMovieResolvedBones, IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { HUMAN_POSTURE_KNEE } from "../body-kinematics/HUMAN_POSTURE_KNEE";
@@ -31,10 +12,17 @@ import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { humanBaseStill } from "../stance-preparation/humanBaseStill";
 import { prepareHumanLegArc } from "../limb-chain-placement/prepareHumanLegArc";
 import { prepareHumanLegPlacement } from "../leg-placement/prepareHumanLegPlacement";
-import type { HangBracedLimb } from "./HangBracedLimb";
 import type { IHangBracedHold } from "./IHangBracedHold";
 import type { IHangBracedStance } from "./IHangBracedStance";
 import { prepareHangHands } from "./prepareHangHands";
+import type { IPlanHangBracedAt as IAt } from "./IPlanHangBracedAt";
+import type { IPlanHangBracedSpan as ISpan } from "./IPlanHangBracedSpan";
+import type { IPlanHangBracedPlaced as IPlaced } from "./IPlanHangBracedPlaced";
+import type { IPlanHangBracedFoot as IFoot } from "./IPlanHangBracedFoot";
+import { planHangBracedWindows as windows } from "./planHangBracedWindows";
+import { planHangBracedSame as same } from "./planHangBracedSame";
+import { planHangBracedLevel as level } from "./planHangBracedLevel";
+import { planHangBracedWrap as wrap } from "./planHangBracedWrap";
 
 /**
  * Plan a braced hang over the act's clock.
@@ -298,123 +286,4 @@ export function planHangBraced(
     posture,
     defaults: [clearance.use, back.use],
   };
-}
-
-/**
- * A limb's place on the stances: the stance it holds or moves to, and its
- * progress into it.
- */
-interface IAt {
-  index: number;
-  u: number;
-}
-
-/**
- * A limb's move into a stance: when it starts, how long it lasts, and whether
- * its hold changes.
- */
-interface ISpan {
-  start: number;
-  length: number;
-  moves: boolean;
-}
-
-/**
- * A foot at a second.
- */
-interface IPlaced {
-  placement: IAutoMovieMotionHumanFoot.IPlacement;
-  planted: boolean;
-}
-
-/**
- * A foot's placement over the stances and its leg's goal.
- */
-interface IFoot {
-  at: (t: number) => IPlaced;
-  goal: ReturnType<typeof prepareHumanLegPlacement>;
-}
-
-/**
- * Each limb's contact windows: from the instant its hold is reached until it
- * leaves it for the next.
- */
-function windows(
-  stances: readonly IHangBracedStance[],
-  duration: number,
-): IAutoMovieMotionHumanContactWindow[] {
-  function held(
-    part: HangBracedLimb,
-    holds: readonly IHangBracedHold[],
-  ): IAutoMovieMotionHumanContactWindow[] {
-    const out: IAutoMovieMotionHumanContactWindow[] = [];
-    const first: IHangBracedHold = holds[0]!;
-    let reached: number = first.floor && !first.step ? 0 : stances[0]!.time;
-    for (let i: number = 0; i < stances.length; ++i) {
-      const hold: IHangBracedHold = holds[i]!;
-      const next: IHangBracedHold | undefined = holds[i + 1];
-      if (next !== undefined && same(hold, next)) continue;
-      const leaves: number = next === undefined ? duration : stances[i]!.time;
-      out.push({
-        part,
-        kind: hold.kind === "grip" ? "grip" : "plant",
-        support: hold.support,
-        start: Math.min(1, reached / duration),
-        end: Math.min(1, leaves / duration),
-      });
-      if (next !== undefined) reached = stances[i + 1]!.time;
-    }
-    return out;
-  }
-  return [
-    ...held(
-      "leftHand",
-      stances.map((s: IHangBracedStance) => s.holds.leftHand),
-    ),
-    ...held(
-      "rightHand",
-      stances.map((s: IHangBracedStance) => s.holds.rightHand),
-    ),
-    ...held(
-      "leftFoot",
-      stances.map((s: IHangBracedStance) => s.holds.leftFoot),
-    ),
-    ...held(
-      "rightFoot",
-      stances.map((s: IHangBracedStance) => s.holds.rightFoot),
-    ),
-  ];
-}
-
-/**
- * Whether two holds are one place.
- */
-function same(a: IHangBracedHold, b: IHangBracedHold): boolean {
-  return (
-    !b.step &&
-    a.kind === b.kind &&
-    a.floor === b.floor &&
-    a.support.kind === b.support.kind &&
-    (a.support.kind !== "prop" ||
-      (b.support.kind === "prop" &&
-        a.support.subject === b.support.subject &&
-        a.support.point === b.support.point)) &&
-    AutoMovieEngineVector3.distance(a.point, b.point) < 1e-6 &&
-    AutoMovieEngineVector3.distance(a.normal, b.normal) < 1e-6 &&
-    AutoMovieEngineVector3.distance(a.along, b.along) < 1e-6
-  );
-}
-
-/**
- * A direction made level and unit.
- */
-function level(v: IAutoMovieVector3): IAutoMovieVector3 {
-  return AutoMovieEngineVector3.normalize({ x: v.x, y: 0, z: v.z });
-}
-
-/**
- * Degrees wrapped to (-180, 180].
- */
-function wrap(degrees: number): number {
-  return ((((degrees + 180) % 360) + 360) % 360) - 180;
 }

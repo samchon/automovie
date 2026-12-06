@@ -1,5 +1,6 @@
-import type { IHumanFreeCurveFitAnchor } from "./IHumanFreeCurveFitAnchor";
-import type { IHumanPosturePreparationPrepared } from "./IHumanPosturePreparationPrepared";
+import type { IHumanFreeCurveFitRefineCorrection as IRefineCorrection } from "./IHumanFreeCurveFitRefineCorrection";
+import type { IHumanFreeCurveFitUnusableCorrection as IUnusableCorrection } from "./IHumanFreeCurveFitUnusableCorrection";
+import type { IHumanFreeCurveFitAcceptedCorrection as IAcceptedCorrection } from "./IHumanFreeCurveFitAcceptedCorrection";
 
 /**
  * Only a validated correction carries a current preparation and numerical
@@ -9,17 +10,3 @@ export type IHumanFreeCurveFitCorrection =
   | IAcceptedCorrection
   | IRefineCorrection
   | IUnusableCorrection;
-
-interface IRefineCorrection {
-  kind: "refine";
-}
-
-interface IUnusableCorrection {
-  kind: "unusable";
-}
-
-interface IAcceptedCorrection {
-  kind: "accepted";
-  prepared: IHumanPosturePreparationPrepared;
-  anchor: IHumanFreeCurveFitAnchor;
-}

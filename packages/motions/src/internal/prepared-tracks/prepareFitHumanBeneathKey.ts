@@ -2,14 +2,12 @@ import { AutoMovieEngineRigidTransform } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanPreparedInput,
   IAutoMoviePose,
   IAutoMovieRigidTransform,
   IAutoMovieSkeletonPoseResolution,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
 import {
   prepareAssembleHumanPosture,
@@ -18,6 +16,7 @@ import type { IHumanBeneathLimbKey } from "./IHumanBeneathLimbKey";
 import type { IHumanBeneathLimbKeys } from "./IHumanBeneathLimbKeys";
 import type { IHumanLimbKey } from "./IHumanLimbKey";
 import { prepareFrameHumanBone } from "../action-preparation/prepareFrameHumanBone";
+import { prepareCarried } from "./prepare-fit-human-beneath-key/prepareCarried";
 
 /**
  * A goal as the key a limb track fits: on the pose the parts beneath show at
@@ -68,17 +67,4 @@ export function prepareFitHumanBeneathKey(
       ...(frame === undefined ? {} : { frame }),
     };
   };
-}
-
-/**
- * An input's frame as the evaluator reads it at a second.
- */
-function prepareCarried(
-  context: IAutoMovieMotionHumanActionContext,
-  { target, delay }: IAutoMovieMotionHumanPreparedInput,
-): (t: number) => IAutoMovieRigidTransform {
-  const late: number = delay ?? 0;
-  const frame: (t: number) => IAutoMovieRigidTransform =
-    AutoMovieMotionHumanFrame.prepareAt(context, { target });
-  return (t: number): IAutoMovieRigidTransform => frame(t - late);
 }

@@ -1,6 +1,5 @@
 import type { AutoMovieGuidePass } from "@automovie/interface";
 import type * as THREE from "three";
-import type { AutoMovieRenderSceneResource } from "./AutoMovieRenderSceneResource";
 import type { IAutoMovieRenderModeHandle } from "./IAutoMovieRenderModeHandle";
 import { applyRenderMode } from "../internal/render-modes/applyRenderMode";
 import type { IGuardRenderModeRetirementAttempt } from "../internal/render-modes/IGuardRenderModeRetirementAttempt";
@@ -25,15 +24,7 @@ export namespace AutoMovieRenderSceneRenderMode {
   }
 
   /** One scene mode restoration that `guardRetirement` runs and records. */
-  export interface IRetirementAttempt {
-    /** Restore the mode's owned material swaps and created materials. */
-    run: () => void;
-    /**
-     * The failure that started the retirement, reported before cleanup
-     * failures; the guard throws it after a successful restoration.
-     */
-    primary?: AutoMovieRenderSceneResource.IPrimaryFailure;
-  }
+  export type IRetirementAttempt = IGuardRenderModeRetirementAttempt;
 
   /** Apply one reversible guide-pass render mode to a scene. */
   export function apply(
@@ -50,7 +41,7 @@ export namespace AutoMovieRenderSceneRenderMode {
   /** Guard new mode work while a scene mode restoration is active or failed. */
   export function guardRetirement(
     scene: THREE.Scene,
-    attempt?: IGuardRenderModeRetirementAttempt,
+    attempt?: IRetirementAttempt,
   ): void {
     guardRenderModeRetirement(scene, attempt);
   }

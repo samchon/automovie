@@ -85,10 +85,10 @@ export function prepareTurned(
         : { rotation: AutoMovieEngineQuaternion.multiply(turn, attitude) }),
     });
   }
-  const leftArm = prepareCarried(posture.limbs.leftArm);
-  const rightArm = prepareCarried(posture.limbs.rightArm);
-  const leftLeg = prepareCarried(posture.limbs.leftLeg);
-  const rightLeg = prepareCarried(posture.limbs.rightLeg);
+  const leftArm: ReturnType<typeof prepareCarried> = prepareCarried(posture.limbs.leftArm);
+  const rightArm: ReturnType<typeof prepareCarried> = prepareCarried(posture.limbs.rightArm);
+  const leftLeg: ReturnType<typeof prepareCarried> = prepareCarried(posture.limbs.leftLeg);
+  const rightLeg: ReturnType<typeof prepareCarried> = prepareCarried(posture.limbs.rightLeg);
   return (yaw: number, pitch: number): IAutoMovieMotionHumanPosture => {
     const after: Pick<IAutoMovieMotionHumanPosture, PrepareTurnedAfter> = {
       yaw: posture.yaw + yaw,

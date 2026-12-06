@@ -3,6 +3,7 @@ import type { IAutoMovieTwoBoneIK, IAutoMovieVector3 } from "@automovie/interfac
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import { solveQuadrupedSupportPlane } from "../quadruped-footing/solveQuadrupedSupportPlane";
 
+import type { IQuadrupedLimbPiece } from "./IQuadrupedLimbPiece";
 import type { IQuadrupedLimbPrepared } from "./IQuadrupedLimbPrepared";
 import type { IQuadrupedLimbRange } from "./IQuadrupedLimbRange";
 import type { IQuadrupedLimbOriented } from "./IQuadrupedLimbOriented";
@@ -79,7 +80,7 @@ export function prepareQuadrupedLimb(
    * Preserve neutral relative fold; an oriented terminal is removed from the
    * lower resultant.
    */
-  function piece(fold: number, oriented: boolean): IPiece {
+  function piece(fold: number, oriented: boolean): IQuadrupedLimbPiece {
     const bend: number =
       neutralBend + branch * fold * AutoMovieArchetypeUnits.DEGREE;
     const terminal: number = oriented ? 0 : d;
@@ -132,7 +133,7 @@ export function prepareQuadrupedLimb(
           fit(root, planar, fold, oriented),
       );
     admit(goal);
-    const lower: IPiece = piece(fold, oriented);
+    const lower: IQuadrupedLimbPiece = piece(fold, oriented);
     const dy: number = goal.y - root.y;
     const dz: number = goal.z - root.z;
     const distance: number = Math.hypot(dy, dz);
@@ -216,7 +217,7 @@ export function prepareQuadrupedLimb(
   piece(0, false);
   return {
     range: (fold: number): IQuadrupedLimbRange => {
-      const lower: IPiece = piece(fold, false);
+      const lower: IQuadrupedLimbPiece = piece(fold, false);
       return { minimum: lower.minimum, maximum: lower.maximum };
     },
     solve: (
@@ -274,7 +275,7 @@ export function prepareQuadrupedLimb(
       }
       return {
         range: (fold: number): IQuadrupedLimbRange => {
-          const lower: IPiece = piece(fold, true);
+          const lower: IQuadrupedLimbPiece = piece(fold, true);
           return { minimum: lower.minimum, maximum: lower.maximum };
         },
         target,
@@ -290,22 +291,4 @@ export function prepareQuadrupedLimb(
       };
     },
   };
-}
-
-/**
- * Fold-dependent lower-carriage vector in the second bar's neutral frame.
- */
-interface IPiece extends IQuadrupedLimbRange {
-  /**
-   * Third-bar angle relative to the second, radians.
-   */
-  bend: number;
-  /**
-   * Resultant lower-carriage length, metres.
-   */
-  lower: number;
-  /**
-   * Resultant angle from the second bar, radians.
-   */
-  offset: number;
 }

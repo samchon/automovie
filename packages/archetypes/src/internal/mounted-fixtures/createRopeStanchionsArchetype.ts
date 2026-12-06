@@ -9,7 +9,7 @@ import { beginObstacleDraw } from "./beginObstacleDraw";
 
 import { ROPE_STANCHIONS_BASE_THICKNESS } from "../street-fixtures/ROPE_STANCHIONS_BASE_THICKNESS";
 
-import { AutoMovieArchetypeRopeStanchions } from "../../architecture/AutoMovieArchetypeRopeStanchions";
+import type { AutoMovieArchetypeRopeStanchions } from "../../architecture/AutoMovieArchetypeRopeStanchions";
 
 /**
  * Two freestanding stanchions with grip frames on their shafts and the rope

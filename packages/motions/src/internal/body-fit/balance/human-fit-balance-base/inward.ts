@@ -1,25 +1,20 @@
-import type { IInwardOutlineItem } from "./IInwardOutlineItem";
-import type { IInwardMiddle } from "./IInwardMiddle";
-import type { IInwardResult } from "./IInwardResult";
-import type { IInwardA } from "./IInwardA";
-import type { IInwardB } from "./IInwardB";
-import type { IInwardN } from "./IInwardN";
+import type { IHumanFitFloorVector } from "../IHumanFitFloorVector";
 
 /**
  * The unit inward normal of a convex polygon's edge from corner `k` to the
  * next; the monotone chain leaves no edge of zero length.
  */
 export function inward(
-  outline: readonly IInwardOutlineItem[],
+  outline: readonly IHumanFitFloorVector[],
   k: number,
-  middle: IInwardMiddle,
-): IInwardResult {
-  const a: IInwardA = outline[k]!;
-  const b: IInwardB = outline[(k + 1) % outline.length]!;
+  middle: IHumanFitFloorVector,
+): IHumanFitFloorVector {
+  const a: IHumanFitFloorVector = outline[k]!;
+  const b: IHumanFitFloorVector = outline[(k + 1) % outline.length]!;
   const dx: number = b.x - a.x;
   const dz: number = b.z - a.z;
   const length: number = Math.hypot(dx, dz);
-  const n: IInwardN = { x: -dz / length, z: dx / length };
+  const n: IHumanFitFloorVector = { x: -dz / length, z: dx / length };
 
   // The normal that points toward the outline's centroid, which a convex
   // outline holds inside, whichever way the corners run.

@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeEquineGait } from "../../animals/AutoMovieArchetypeEquineGait";
+import { EQUINE_GAIT_TABLE } from "./EQUINE_GAIT_TABLE";
 import type { AutoMovieArchetypeQuadrupedGait } from "../../animals/AutoMovieArchetypeQuadrupedGait";
 import { EQUINE_ICELANDIC_PROFILE_DATA_TOLT } from "./EQUINE_ICELANDIC_PROFILE_DATA_TOLT";
 import { EQUINE_ICELANDIC_PROFILE_DATA_PACE } from "./EQUINE_ICELANDIC_PROFILE_DATA_PACE";
@@ -17,14 +17,14 @@ import { EQUINE_ICELANDIC_PROFILE_DATA_PACE } from "./EQUINE_ICELANDIC_PROFILE_D
  * and mean-height scaling remain from the standard table.
  */
 export const EQUINE_ICELANDIC_PROFILE_TABLE: AutoMovieArchetypeQuadrupedGait.ITable = {
-  ...AutoMovieArchetypeEquineGait.TABLE,
+  ...EQUINE_GAIT_TABLE,
   explicit: [
-    ...(AutoMovieArchetypeEquineGait.TABLE.explicit ?? []),
+    ...(EQUINE_GAIT_TABLE.explicit ?? []),
     "tolt",
     "pace",
   ],
   gaits: {
-    ...AutoMovieArchetypeEquineGait.TABLE.gaits,
+    ...EQUINE_GAIT_TABLE.gaits,
     tolt: EQUINE_ICELANDIC_PROFILE_DATA_TOLT,
     pace: EQUINE_ICELANDIC_PROFILE_DATA_PACE,
   },

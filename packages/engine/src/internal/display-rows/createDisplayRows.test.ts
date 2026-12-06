@@ -1,10 +1,10 @@
-import { assert, describe, test } from "../../../../../test/src/support/unit";
-import type { IDisplayRows } from "./IDisplayRows";
+import type { IAutoMovieDisplayRows } from "@automovie/interface";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { createDisplayRows } from "./createDisplayRows";
 
 describe("createDisplayRows", () => {
   test("allocates frames × samples × (parts + 1) × 8 zero lanes", () => {
-    const rows: IDisplayRows = createDisplayRows({
+    const rows: IAutoMovieDisplayRows = createDisplayRows({
       rate: 30,
       start: 0,
       frames: 5,

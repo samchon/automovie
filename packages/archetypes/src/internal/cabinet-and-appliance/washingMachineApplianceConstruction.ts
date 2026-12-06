@@ -19,8 +19,9 @@ import { rectangleApplianceConstruction } from "./rectangleApplianceConstruction
  *
  * The 160 degree door carries the handle at its free edge. Its opening and
  * stable drum floor remain fixed in the body.
- * Parameter builder: The builder to fill.
- * Parameter d: The drawn dimensions.
+ *
+ * @param builder The builder to fill.
+ * @param d The drawn dimensions.
  */
 export function washingMachineApplianceConstruction(builder: ApplianceConstructionBuilder, d: ApplianceConstructionDrawn): void {
   const height: number = d.height!;

@@ -1,7 +1,7 @@
 import * as THREE from "three";
 
-import { AutoMovieRenderFilmOcclusionShaders } from "../../scene/AutoMovieRenderFilmOcclusionShaders";
-import { AutoMovieRenderFilmResponseShaders } from "../../scene/AutoMovieRenderFilmResponseShaders";
+import { FILM_OCCLUSION_SHADERS } from "./FILM_OCCLUSION_SHADERS";
+import { FILM_RESPONSE_SHADERS } from "./FILM_RESPONSE_SHADERS";
 import type { IFilmIndirectStage } from "./IFilmIndirectStage";
 
 /**
@@ -45,7 +45,7 @@ export function createFilmIndirectStage(): IFilmIndirectStage {
   ): THREE.RawShaderMaterial {
     return new THREE.RawShaderMaterial({
       glslVersion: THREE.GLSL3,
-      vertexShader: AutoMovieRenderFilmResponseShaders.vertex,
+      vertexShader: FILM_RESPONSE_SHADERS.vertex,
       fragmentShader: fragment,
       uniforms: values,
       depthTest: false,
@@ -53,7 +53,7 @@ export function createFilmIndirectStage(): IFilmIndirectStage {
     });
   }
   const occlusion: THREE.RawShaderMaterial = material(
-    AutoMovieRenderFilmOcclusionShaders.occlusion,
+    FILM_OCCLUSION_SHADERS.occlusion,
     {
       tDepth: { value: null },
       tNormal: { value: null },
@@ -65,7 +65,7 @@ export function createFilmIndirectStage(): IFilmIndirectStage {
     },
   );
   const blur: THREE.RawShaderMaterial = material(
-    AutoMovieRenderFilmOcclusionShaders.blur,
+    FILM_OCCLUSION_SHADERS.blur,
     {
       tVisibility: { value: null },
       tDepth: { value: null },

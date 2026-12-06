@@ -10,7 +10,9 @@ import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDraw
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
-import { AutoMovieArchetypeBalanceBeam } from "../../gym/AutoMovieArchetypeBalanceBeam";
+import type { AutoMovieArchetypeBalanceBeam } from "../../gym/AutoMovieArchetypeBalanceBeam";
+import { BALANCE_BEAM_BANDS } from "./BALANCE_BEAM_BANDS";
+import { BALANCE_BEAM_UNITS } from "./BALANCE_BEAM_UNITS";
 
 /**
  * A competition balance beam with a narrow flat bearing surface, shaped sides
@@ -26,12 +28,12 @@ export function createBalanceBeamArchetype(
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeBalanceBeam.Dimension> =
     new AutoMovieArchetypeDrawSession(
       "balanceBeam",
-      AutoMovieArchetypeBalanceBeam.UNITS,
+      BALANCE_BEAM_UNITS,
       seed,
       params,
     );
   const values: Record<AutoMovieArchetypeBalanceBeam.Dimension, number> =
-    draw.dimensions(AutoMovieArchetypeBalanceBeam.BANDS);
+    draw.dimensions(BALANCE_BEAM_BANDS);
   const length: number = values.length;
   const height: number = values.height;
   const width: number = values.width;

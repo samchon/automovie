@@ -1,0 +1,1 @@
+export const PHYSICAL_PUSH_RECOVERY_ICP_ERROR_THRESHOLD: number = 0.05;

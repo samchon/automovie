@@ -8,7 +8,6 @@ import {
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
-  AutoMovieHumanoidRegion,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanDefault,
   IAutoMovieMotionHumanHand,
@@ -21,12 +20,10 @@ import type {
   IAutoMoviePose,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
-  IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HUMAN_GRIP_CANDIDATES_STEP } from "../grasp/HUMAN_GRIP_CANDIDATES_STEP";
 import type { IHumanLimbKey } from "./IHumanLimbKey";
 import { keyHumanLimbPoint } from "./keyHumanLimbPoint";
 import { prepareFitHumanLimbKey } from "./prepareFitHumanLimbKey";
@@ -51,7 +48,12 @@ import { SIDES as HUMAN_HAND_SIDES } from "../hand-placement/human-hand/SIDES";
 import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
 import { preparePoint as humanHandPreparePoint } from "../hand-placement/human-hand/preparePoint";
 import { frameBones as humanHandFrameBones } from "../hand-placement/human-hand/frameBones";
-import { prepareFacing as humanHandPrepareFacing } from "../hand-placement/human-hand/prepareFacing";
+import type { IMeetKey } from "./prepare-human-reach-meet/IMeetKey";
+import type { IMeetPose } from "./prepare-human-reach-meet/IMeetPose";
+import { CONTACT_TURNS } from "./prepare-human-reach-meet/CONTACT_TURNS";
+import { meetSurface } from "./prepare-human-reach-meet/meetSurface";
+import { leftRegion } from "./prepare-human-reach-meet/leftRegion";
+import { meetRotation } from "./prepare-human-reach-meet/meetRotation";
 
 /**
  * Place the contact surfaces on one frame and prepare two keyed reaches.
@@ -393,67 +395,4 @@ export function prepareHumanReachMeet<Instant extends string>(
       };
     }
   }
-}
-
-/** A stop on the reach, resting beneath or at the site. */
-interface IMeetKey extends IMeetPose {
-  time: number;
-  resting: boolean;
-}
-
-/** One underlying pose shared by the arms at a stop. */
-interface IMeetPose {
-  posture: IAutoMovieMotionHumanPosture;
-  pose: IAutoMoviePose;
-  bones: IAutoMovieResolvedBones;
-}
-
-/** Try contact-preserving attitudes in order of deviation from the preferred one. */
-const CONTACT_TURNS: readonly number[] = [0, 1, -1, 2, -2, 3, -3].map(
-  (steps: number): number => steps * HUMAN_GRIP_CANDIDATES_STEP,
-);
-
-/** Select the point carried to the shared site by each hand. */
-function meetSurface(
-  contact: IAutoMovieMotionHumanReach.IMeet["contact"],
-  side: AutoMovieHumanSide,
-): IAutoMovieMotionHumanHand.Surface {
-  if (contact === "fingertips") return "indexTip";
-  return contact === "clasp" && side === "left" ? "handBack" : "palm";
-}
-
-/** Name the receiving surface in the contact window. */
-function leftRegion(
-  contact: IAutoMovieMotionHumanReach.IMeet["contact"],
-): AutoMovieHumanoidRegion {
-  if (contact === "fingertips") return "indexTipLeft";
-  return contact === "clasp" ? "handBackLeft" : "palmLeft";
-}
-
-/** Turn each hand in the site frame using its anatomical axes. */
-function meetRotation(
-  contact: IAutoMovieMotionHumanReach.IMeet["contact"],
-  side: AutoMovieHumanSide,
-  frame: IAutoMovieQuaternion,
-): IAutoMovieQuaternion {
-  const facing: IAutoMovieMotionHumanHand.IFacing =
-    contact === "palms"
-      ? {
-          fingers: {
-            explicit: { out: 0, up: 0.5, forward: 0.866 },
-            source: "provisional: everyday-gesture-clap",
-          },
-          palm: "in",
-        }
-      : {
-          fingers:
-            contact === "clasp"
-              ? "forward"
-              : { between: ["in", "forward"], share: 0.5 },
-          palm: "down",
-        };
-  return AutoMovieEngineQuaternion.multiply(
-    frame,
-    humanHandPrepareFacing(side, facing)(0),
-  );
 }

@@ -1,4 +1,4 @@
-import { AutoMovieRenderDetailNormalShading } from "../../scene/AutoMovieRenderDetailNormalShading";
+import { spliceDetailTangentNormal } from "./spliceDetailTangentNormal";
 import type { IAutoMovieRenderMaterialOverlayShape } from "../../scene/IAutoMovieRenderMaterialOverlayShape";
 
 /**
@@ -71,7 +71,7 @@ export function materialOverlayFragment(
       ["#include <roughnessmap_fragment>", ...roughnesses].join("\n\t"),
     );
   if (normals.length > 0)
-    shader = AutoMovieRenderDetailNormalShading.spliceTangentNormal(
+    shader = spliceDetailTangentNormal(
       shader,
       normals.join("\n\t"),
     );

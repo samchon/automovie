@@ -4,6 +4,8 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 
+import type { IArchetypeTowingPreparedHeightResult } from "./IArchetypeTowingPreparedHeightResult";
+import type { IArchetypeTowingPreparedPoseResult } from "./IArchetypeTowingPreparedPoseResult";
 import type { IArchetypeTowingOptions } from "./IArchetypeTowingOptions";
 import type { IArchetypeTowingPrepared } from "./IArchetypeTowingPrepared";
 import type { ArchetypeTowingSupport } from "./ArchetypeTowingSupport";
@@ -15,13 +17,14 @@ import { refuseTowingArchetypeTowing } from "./refuseTowingArchetypeTowing";
 /**
  * Admit one producer-declared towing geometry without inferring a vehicle
  * kind.
- * Parameter trailer: Neutral source, with its own coupling/articulation frames.
- * Parameter coupling: Source coupling contact id.
- * Parameter options: Existing explicit axle/front data plus optional support, and
- * optional authored ground under a single axle.
- * Returns: Shared height/projection/placement operations for this source.
- * For contradictory geometry, invalid
- * points/axes, unsupported heights or an unreachable vertical hitch.
+ *
+ * @param trailer Neutral source, with its own coupling/articulation frames.
+ * @param coupling Source coupling contact id.
+ * @param options Existing explicit axle/front data plus optional support, and
+ *   optional authored ground under a single axle.
+ * @returns Shared height/projection/placement operations for this source.
+ * @throws {RangeError} For contradictory geometry, invalid points or axes,
+ *   unsupported heights or an unreachable vertical hitch.
  */
 export function prepareArchetypeTowing<Id extends string, D extends string>(
   trailer: AutoMovieArchetype<Id, D>,
@@ -153,7 +156,7 @@ export function prepareArchetypeTowing<Id extends string, D extends string>(
   /**
    * One lever gives both the heading projection and the exact supported pose.
    */
-  function height(hitch: number, ground: number): IPrepareHeightResult {
+  function height(hitch: number, ground: number): IArchetypeTowingPreparedHeightResult {
     if (!free) {
       const expected: number = ground + local.y;
       if (
@@ -266,8 +269,8 @@ export function prepareArchetypeTowing<Id extends string, D extends string>(
       ground: number,
       theta: number,
       phi: number,
-    ): IPreparePoseResult<Id> => {
-      const solved: IPrepareSolved = height(hitch.y, ground);
+    ): IArchetypeTowingPreparedPoseResult<Id> => {
+      const solved: IArchetypeTowingPreparedHeightResult = height(hitch.y, ground);
       const travels: Partial<Record<Id, number>> = {};
       if (front !== null)
         travels[front.turn] = (theta - phi) / AutoMovieArchetypeUnits.DEGREE;
@@ -333,29 +336,3 @@ export function prepareArchetypeTowing<Id extends string, D extends string>(
   }
 }
 
-/** What `height` solves: the reach back to the pivot and the body's pitch. */
-interface IPrepareHeightResult {
-  /** The horizontal distance from the hitch back to the pivot, metres. */
-  reach: number;
-
-  /** The body's pitch about the model's `X` axis, radians. */
-  pitch: number;
-}
-
-/** What `pose` returns: the trailer's placement and its tow travels. */
-interface IPreparePoseResult<Id extends string> {
-  /** The trailer root's world placement. */
-  placement: IAutoMovieTransform;
-
-  /** The steering and drawbar-hinge travels, degrees, keyed by contact id. */
-  travels: Partial<Record<Id, number>>;
-}
-
-/** The reach and pitch `pose` reads from `height`. */
-interface IPrepareSolved {
-  /** The horizontal distance from the hitch back to the pivot, metres. */
-  reach: number;
-
-  /** The body's pitch about the model's `X` axis, radians. */
-  pitch: number;
-}

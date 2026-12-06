@@ -6,7 +6,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import { humanPostureHeadingAngles } from "../body-kinematics/humanPostureHeadingAngles";
 import type { IHumanPlan } from "../action-preparation/IHumanPlan";
-import { IDENTITY_TURN } from "./planHumanRide-operations/IDENTITY_TURN";
+import { IDENTITY } from "../reference-frames/IDENTITY";
 import { prepareRideSample } from "./planHumanRide-operations/prepareRideSample";
 import { prepareRideFrame } from "./planHumanRide-operations/prepareRideFrame";
 import { upTilt } from "./planHumanRide-operations/upTilt";
@@ -76,9 +76,9 @@ export function planHumanRide(
       // body leans back against, the tilt being the turn of the world's up.
       const tilt: IAutoMovieQuaternion =
         attitude === 0
-          ? IDENTITY_TURN
+          ? IDENTITY
           : AutoMovieEngineQuaternion.prepareSlerp(
-              IDENTITY_TURN,
+              IDENTITY,
               AutoMovieEngineQuaternion.inverse(
                 upTilt(
                   AutoMovieEngineQuaternion.multiply(now.rotation, inverse),

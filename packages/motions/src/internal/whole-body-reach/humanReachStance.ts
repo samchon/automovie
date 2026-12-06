@@ -1,17 +1,9 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type {
-  AutoMovieHumanSide,
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanHand,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieQuaternion,
-  IAutoMovieVector3,
-} from "@automovie/interface";
-
-import { BEND_LOWER_REACH } from "../arm-placement/BEND_LOWER_REACH";
-import { preparePickUpPostureShoulder } from "../prop-handling/preparePickUpPostureShoulder";
+import type { AutoMovieHumanSide, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanHand, IAutoMovieMotionHumanPosture, IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
 import type { IStance as IPickUpPostureStance } from "../pickup/pick-up-posture/IStance";
 import { prepareReaches as pickUpPosturePrepareReaches } from "../pickup/pick-up-posture/prepareReaches";
+import { preparePickUpPostureShoulder } from "../prop-handling/preparePickUpPostureShoulder";
+import { NEARER } from "./human-reach-stance/NEARER";
 import { choose as humanReachStanceChoose } from "./human-reach-stance/choose";
 import { entered as humanReachStanceEntered } from "./human-reach-stance/entered";
 
@@ -81,12 +73,3 @@ export function humanReachStance(
     reaches: (tested: boolean): boolean => tested,
   }).stance;
 }
-
-/**
- * The shares of the arm's length the stance's lowering asks the shoulder to
- * come within of the farthest stop, in turn: the arm's own length, then the
- * bend law's reach (`BEND_LOWER_REACH`, where people reaching as they like
- * lean the trunk in), the two reaches a pick up's lift is carried at
- * (`pickUpLift.raise`).
- */
-const NEARER: readonly number[] = [1, BEND_LOWER_REACH];

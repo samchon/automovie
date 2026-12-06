@@ -1,18 +1,27 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-
-import { AutoMovieArchetypePram } from "../../vehicles/AutoMovieArchetypePram";
+import type { AutoMovieArchetypePram } from "../../vehicles/AutoMovieArchetypePram";
+import { PRAM_BANDS } from "./PRAM_BANDS";
+import { PRAM_CLEARANCE } from "./PRAM_CLEARANCE";
+import { PRAM_DEPTH } from "./PRAM_DEPTH";
+import { PRAM_FLOOR } from "./PRAM_FLOOR";
+import { PRAM_GRIP } from "./PRAM_GRIP";
+import { PRAM_REACH } from "./PRAM_REACH";
+import { PRAM_UNITS } from "./PRAM_UNITS";
+import { PRAM_WHEEL } from "./PRAM_WHEEL";
 
 /**
  * A pram (a baby carriage): a bassinet on a four-wheeled chassis, pushed by a
  * bar at its back.
+ *
+ * @param params Any free dimension fixed to a value inside its band.
+ * @param seed Draws within each free dimension's band. Omit for midpoints.
+ * @returns The pram.
+ * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band.
  */
 export function createPramArchetype(
   params: AutoMovieArchetypePram.IParams = {},
@@ -24,13 +33,12 @@ export function createPramArchetype(
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypePram.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypePram.Dimension>(
       "pram",
-      AutoMovieArchetypePram.UNITS,
+      PRAM_UNITS,
       seed,
       params,
     );
-  const d: Record<AutoMovieArchetypePram.Dimension, number> = draw.dimensions(
-    AutoMovieArchetypePram.BANDS,
-  );
+  const d: Record<AutoMovieArchetypePram.Dimension, number> =
+    draw.dimensions(PRAM_BANDS);
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypePram.Affordance,
     AutoMovieArchetypePram.Dimension
@@ -41,14 +49,14 @@ export function createPramArchetype(
     name: "pram",
     draw,
   });
-  const wheel: number = AutoMovieArchetypePram.WHEEL.rear;
+  const wheel: number = PRAM_WHEEL.rear;
   const hx: number = d.width / 2;
-  const hz: number = (d.length - AutoMovieArchetypePram.REACH) / 2;
+  const hz: number = (d.length - PRAM_REACH) / 2;
   for (const [id, x, z, radius] of [
-    ["frontLeftWheel", hx, hz, AutoMovieArchetypePram.WHEEL.front],
-    ["frontRightWheel", -hx, hz, AutoMovieArchetypePram.WHEEL.front],
-    ["backLeftWheel", hx, -hz, AutoMovieArchetypePram.WHEEL.rear],
-    ["backRightWheel", -hx, -hz, AutoMovieArchetypePram.WHEEL.rear],
+    ["frontLeftWheel", hx, hz, PRAM_WHEEL.front],
+    ["frontRightWheel", -hx, hz, PRAM_WHEEL.front],
+    ["backLeftWheel", hx, -hz, PRAM_WHEEL.rear],
+    ["backRightWheel", -hx, -hz, PRAM_WHEEL.rear],
   ] as const)
     builder.rod(
       id,
@@ -59,37 +67,25 @@ export function createPramArchetype(
         color: "#1d1f22",
       },
     );
-  const floor: number = 2 * wheel + AutoMovieArchetypePram.CLEARANCE;
+  const floor: number = 2 * wheel + PRAM_CLEARANCE;
   builder.box(
     "bassinet",
-    AutoMovieEngineVector3.create(
-      d.width - 0.06,
-      AutoMovieArchetypePram.DEPTH,
-      2 * hz,
-    ),
-    AutoMovieEngineVector3.create(
-      0,
-      floor + AutoMovieArchetypePram.DEPTH / 2,
-      0,
-    ),
+    AutoMovieEngineVector3.create(d.width - 0.06, PRAM_DEPTH, 2 * hz),
+    AutoMovieEngineVector3.create(0, floor + PRAM_DEPTH / 2, 0),
     {
       color: "#3a4a6b",
     },
   );
   // The push rods from the bassinet's back up and back to the bar.
-  const back: number = -hz - AutoMovieArchetypePram.REACH;
+  const back: number = -hz - PRAM_REACH;
   for (const [id, x] of [
     ["leftPushRod", hx - 0.05],
     ["rightPushRod", -hx + 0.05],
   ] as const)
     builder.rod(
       id,
-      AutoMovieArchetypePram.GRIP / 2,
-      AutoMovieEngineVector3.create(
-        x,
-        floor + AutoMovieArchetypePram.DEPTH,
-        -hz,
-      ),
+      PRAM_GRIP / 2,
+      AutoMovieEngineVector3.create(x, floor + PRAM_DEPTH, -hz),
       AutoMovieEngineVector3.create(x, d.handleHeight, back),
       {
         color: "#8a8d91",
@@ -97,7 +93,7 @@ export function createPramArchetype(
     );
   builder.rod(
     "bar",
-    AutoMovieArchetypePram.GRIP / 2,
+    PRAM_GRIP / 2,
     AutoMovieEngineVector3.create(-hx + 0.05, d.handleHeight, back),
     AutoMovieEngineVector3.create(hx - 0.05, d.handleHeight, back),
     {
@@ -113,18 +109,14 @@ export function createPramArchetype(
     ),
     extent: null,
     grip: "power",
-    aperture: AutoMovieArchetypePram.GRIP,
+    aperture: PRAM_GRIP,
     length: d.width - 0.1,
   });
   builder.affordance({
     id: "bassinet",
     kind: "surface",
     frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(
-        0,
-        floor + AutoMovieArchetypePram.FLOOR,
-        0,
-      ),
+      AutoMovieEngineVector3.create(0, floor + PRAM_FLOOR, 0),
     ),
     extent: null,
     width: d.width - 0.1,

@@ -2,7 +2,8 @@ import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBui
 
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 
-import { AutoMovieArchetypeQuadrupedEquipment } from "../../animals/AutoMovieArchetypeQuadrupedEquipment";
+import type { AutoMovieArchetypeQuadrupedEquipment } from "../../animals/AutoMovieArchetypeQuadrupedEquipment";
+import { prepareQuadrupedEquipmentArchetype } from "../quadruped-equipment/prepareQuadrupedEquipmentArchetype";
 
 /** Add admitted yoke/pack geometry and their three possible real hook sites. */
 export function layQuadrupedEquipmentArchetype(
@@ -15,5 +16,5 @@ export function layQuadrupedEquipmentArchetype(
   archetype: string,
   spheres: readonly AutoMovieArchetypeQuadrupedEquipment.ISphere[] = [],
 ): void {
-  AutoMovieArchetypeQuadrupedEquipment.prepare(rig, params, archetype, spheres).emit(builder);
+  prepareQuadrupedEquipmentArchetype(rig, params, archetype, spheres).emit(builder);
 }

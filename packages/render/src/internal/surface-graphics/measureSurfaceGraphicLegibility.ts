@@ -16,7 +16,7 @@ import type { IAutoMovieRenderSurfaceGraphicLegibility } from "../../scene/IAuto
  * @param surface The surface affordance id.
  * @param size The surface's width and depth, metres.
  * @param viewport The delivered frame's size, pixels.
- * @returns The reading; ound is false when the graphic is not mounted.
+ * @returns The reading; `found` is false when the graphic is not mounted.
  */
 export function measureSurfaceGraphicLegibility(
   scene: THREE.Object3D,

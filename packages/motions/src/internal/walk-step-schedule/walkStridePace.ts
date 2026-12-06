@@ -6,7 +6,8 @@ import type {
 } from "@automovie/interface";
 
 import type { IWalkStrideFlight } from "./IWalkStrideFlight";
-import { WalkPace } from "./WalkPace";
+import type { IWalkPace } from "./IWalkPace";
+import { fitWalkPace } from "./fitWalkPace";
 import { walkStrideAirborne } from "./walkStrideAirborne";
 
 /**
@@ -25,12 +26,12 @@ export function walkStridePace(
   entry: IAutoMovieMotionHumanEntryState,
   way: IAutoMovieVector3 | undefined,
   flight?: IWalkStrideFlight,
-): WalkPace {
+): IWalkPace {
   if (flight !== undefined)
-    return WalkPace.fit({ ...props, firstPlant: flight.remaining }, longest);
+    return fitWalkPace({ ...props, firstPlant: flight.remaining }, longest);
   const flying: AutoMovieHumanSide | undefined = walkStrideAirborne(entry);
-  if (flying === undefined) return WalkPace.fit(props, longest);
-  const opening: WalkPace = WalkPace.fit({ ...props, stride: 0 }, longest);
+  if (flying === undefined) return fitWalkPace(props, longest);
+  const opening: IWalkPace = fitWalkPace({ ...props, stride: 0 }, longest);
   const speed: number = props.entrySpeed ?? 0;
   if (speed <= 0 || way === undefined) return opening;
   const standing: IAutoMovieVector3 =
@@ -44,5 +45,5 @@ export function walkStridePace(
     T,
     Math.max(0, (opening.front * opening.stride - ahead) / speed),
   );
-  return WalkPace.fit({ ...props, stride: stood }, longest);
+  return fitWalkPace({ ...props, stride: stood }, longest);
 }

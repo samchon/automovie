@@ -1,8 +1,8 @@
 import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { vclose } from "../../../../../test/src/support/numeric/vclose";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { vclose } from "../../../../../tooling/test-runner/src/support/numeric/vclose";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import type { TabletopStackContact } from "./TabletopStackContact";
@@ -13,7 +13,7 @@ describe("contactsTabletopStack", (): void => {
     for (const [height, aperture] of [
       [0.016, 0.016],
       [0.0033, 0.039],
-    ] as const) {
+    ] satisfies [number, number][]) {
       const builder: AutoMovieArchetypeBuilder<TabletopStackContact, never> = new AutoMovieArchetypeBuilder<
         TabletopStackContact,
         never

@@ -1,24 +1,8 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type {
-  AutoMovieHumanSide,
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanBend,
-  IAutoMovieMotionHumanDefault,
-  IAutoMovieMotionHumanEffectorGoal,
-  IAutoMovieMotionHumanHand,
-  IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPrepared,
-  IAutoMovieMotionHumanPreparedPart,
-  IAutoMovieMotionHumanReach,
-  IAutoMovieMotionHumanRest,
-  IAutoMovieRigidTransform,
-  IAutoMovieVector3,
-} from "@automovie/interface";
-
+import type { AutoMovieHumanSide, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanBend, IAutoMovieMotionHumanDefault, IAutoMovieMotionHumanEffectorGoal, IAutoMovieMotionHumanPhases, IAutoMovieMotionHumanPrepared, IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionHumanReach, IAutoMovieMotionHumanRest, IAutoMovieRigidTransform } from "@automovie/interface";
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanHand } from "../../authoring/AutoMovieMotionHumanHand";
@@ -26,7 +10,15 @@ import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHuman
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanHandShape } from "../hand-kinematics/presets/HumanHandShape";
+import { admit } from "./admit";
+import { crossingPort } from "./crossingPort";
+import { elbowOf } from "./elbowOf";
+import type { IMove } from "./IMove";
+import { INTERRUPTS } from "./INTERRUPTS";
+import type { Moved } from "./Moved";
 import { restGoal } from "./restGoal";
+import type { RestInstant } from "./RestInstant";
+import { shapeOf } from "./shapeOf";
 
 /*
  * Standing with the hands at rest places: in the front pockets, on the hips,
@@ -57,31 +49,6 @@ import { restGoal } from "./restGoal";
  * add `lifted` at the turn inward, then `wrapped` and `gripClosed` once
  * the digits have closed round the arms.
  */
-// Holding a rest place has no stroke, so it can be cut anywhere.
-const INTERRUPTS: IAutoMovieMotionHumanPrepared["interrupts"] = {
-  stand: [{ window: { start: 0, end: 1 }, kind: "inertialize", entry: 0 }],
-  walk: [
-    {
-      window: { start: 0, end: 1 },
-      kind: "inertialize",
-      entry: 0,
-      blend: AutoMovieMotionHumanCut.blend("deliberate"),
-    },
-  ],
-  look: [{ window: { start: 0, end: 1 }, kind: "inertialize", entry: 0 }],
-  gesture: [{ window: { start: 0, end: 1 }, kind: "inertialize", entry: 0 }],
-  rest: [{ window: { start: 0, end: 1 }, kind: "inertialize", entry: 0 }],
-};
-
-/**
- * Places that hold both hands together, so both hands must name them.
- */
-const PAIRED: readonly IAutoMovieMotionHumanRest.Place[] = [
-  "crossed",
-  "claspedFront",
-  "claspedBehind",
-  "behindHead",
-];
 
 /**
  * A rest's act: the hands' reach to their places and the hold, over a stand or
@@ -357,157 +324,3 @@ export function rest(
     overlay: true,
   });
 }
-
-/**
- * A place a hand moves to.
- */
-type Moved = Exclude<IAutoMovieMotionHumanRest.Place, "side">;
-
-/**
- * One hand that moves: its side, its place and its goal.
- */
-interface IMove {
-  side: AutoMovieHumanSide;
-  place: Moved;
-  goal: IAutoMovieMotionHumanEffectorGoal;
-}
-
-/**
- * The wrist lifts outside its own elbow and halfway along a forward forearm.
- * The hand that folds over takes another handbreadth forward so its palm
- * passes in front of the other hand's knuckles as the wrists cross. The
- * fingers point forward and the palm faces inward. Both ports ride the chest.
- */
-function crossingPort(
-  context: IAutoMovieMotionHumanActionContext,
-  side: AutoMovieHumanSide,
-  elbow: IAutoMovieMotionHumanBend.ICrossedArm["elbow"],
-): IAutoMovieMotionHumanEffectorGoal {
-  const outward: number = side === "left" ? 1 : -1;
-  const ahead: number = side === "right" ? context.body.measure.handBreadth : 0;
-  const wrist: IAutoMovieMotionHumanEffectorGoal = {
-    effector: { type: "hand", side, surface: "wrist" },
-    target: {
-      type: "offset",
-      of: elbow,
-      transform: {
-        position: {
-          x: outward * context.body.measure.forearmRadius,
-          y: 0,
-          z: context.body.measure.forearm / 2 + ahead,
-        },
-        rotation: { x: 0, y: 0, z: outward * Math.SQRT1_2, w: Math.SQRT1_2 },
-      },
-    },
-  };
-  if (side === "right") return wrist;
-  // The left wrist lifts past the same-side thigh as its fingers open. Move
-  // the lower mark half a forearm radius farther out around the lift point,
-  // keeping its depth and the length of the approach.
-  const halfForearm: number = context.body.measure.forearm / 2;
-  const radius: number = context.body.measure.forearmRadius;
-  const lateral: number = (3 * radius) / 4;
-  const setback: number = AutoMovieEngineVector3.length({
-    x: halfForearm,
-    y: lateral,
-    z: radius,
-  });
-  const clearance: number = lateral + radius / 2;
-  const approach: IAutoMovieVector3 = {
-    x: Math.sqrt(halfForearm ** 2 + lateral ** 2 - clearance ** 2),
-    y: clearance,
-    z: radius,
-  };
-  return {
-    ...wrist,
-    approach: AutoMovieEngineVector3.scale(approach, 1 / setback),
-    setback,
-  };
-}
-
-/**
- * The elbow's bend preset by place (`AutoMovieMotionHumanBend`); crossed arms
- * bend toward the elbows `restCrossedArms` sets with their palms instead.
- */
-function elbowOf(
-  place: Exclude<Moved, "crossed">,
-): IAutoMovieMotionHumanBend.Arm {
-  switch (place) {
-    case "pocket":
-      return "tucked";
-    case "hip":
-      return "akimbo";
-    case "claspedFront":
-      return "front";
-    case "claspedBehind":
-      return "behind";
-    case "behindHead":
-      return "raised";
-    case "chinRest":
-      return "forward";
-    case "elbowSupport":
-      return "folded";
-  }
-}
-
-/**
- * The hand's shape by place, carried with the arm (`Reach.arm`'s `shape`):
- * open on a flat place and when stacking the hands behind the back, closed
- * under the chin and relaxed under an elbow. A crossed hand takes no shape of
- * its own: it keeps the shape it enters with and its digits close round the
- * other arm (`act`).
- */
-function shapeOf(
-  place: Exclude<Moved, "crossed">,
-): IAutoMovieMotionHumanHand.Shape {
-  switch (place) {
-    case "pocket":
-    case "hip":
-    case "claspedFront":
-    case "claspedBehind":
-    case "behindHead":
-      return "flat";
-    case "chinRest":
-      return "fist";
-    case "elbowSupport":
-      return "relaxed";
-  }
-}
-
-/**
- * Refuse places that cannot be held together.
- * Parameter places: Both hands' places.
- * When a paired place names one hand only, or `elbowSupport` lacks the other
- * hand at `chinRest`.
- */
-function admit(
-  left: IAutoMovieMotionHumanRest.Place,
-  right: IAutoMovieMotionHumanRest.Place,
-): void {
-  for (const place of PAIRED)
-    if ((left === place) !== (right === place))
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "parameter",
-        axis: "rest",
-        value: place,
-        reason: `${place} holds both hands; name it for both`,
-        fix: `name ${place} for both hands`,
-      });
-  if (
-    (left === "elbowSupport" && right !== "chinRest") ||
-    (right === "elbowSupport" && left !== "chinRest")
-  )
-    throw new AutoMovieMotionHumanRefusal({
-      kind: "parameter",
-      axis: "rest",
-      value: "elbowSupport",
-      reason:
-        "elbowSupport holds the other arm's elbow; the other hand must be at chinRest",
-      fix: "put the other hand at chinRest",
-    });
-}
-
-/**
- * The rest's instants.
- */
-type RestInstant = "start" | "reach" | "lifted" | "placed" | "wrapped" | "end";

@@ -1,10 +1,11 @@
 import { AutoMovieEngineResolve } from "@automovie/engine";
 import type { IAutoMoviePropArticulation, IAutoMoviePropSpec } from "@automovie/interface";
 import * as THREE from "three";
-import { AutoMovieRenderSceneMotion } from "../../scene/AutoMovieRenderSceneMotion";
+import { applySceneObjectTransform } from "../skeletal-pose/applySceneObjectTransform";
 import type { IAutoMovieRenderBuildPropArticulationProps } from "../../scene/IAutoMovieRenderBuildPropArticulationProps";
 import type { IAutoMovieRenderBuiltPropArticulation } from "../../scene/IAutoMovieRenderBuiltPropArticulation";
 import type { IAutoMovieRenderModelObject } from "../../scene/IAutoMovieRenderModelObject";
+import type { IJointRest } from "./IJointRest";
 
 /**
  * Build the moving parts of a shot's props into the scene a host assembled.
@@ -139,7 +140,7 @@ export function buildScenePropArticulation(
         placement.id,
         joint.id,
       );
-      AutoMovieRenderSceneMotion.applyTransform(object, joint.transform);
+      applySceneObjectTransform(object, joint.transform);
       local.set(joint.id, object);
       joints.set(object.name, object);
       rests.push({
@@ -196,29 +197,4 @@ export function buildScenePropArticulation(
       }
     },
   };
-}
-
-/**
- * One prop joint's rest placement, restored before every frame.
- */
-interface IJointRest {
-  /**
-   * Joint object mutated by playback and restored before the next sample.
-   */
-  object: THREE.Object3D;
-
-  /**
-   * Owned clone of the joint's rest-local metre translation.
-   */
-  position: THREE.Vector3;
-
-  /**
-   * Owned clone of the rest-local orientation.
-   */
-  quaternion: THREE.Quaternion;
-
-  /**
-   * Owned clone of its dimensionless rest-local scale.
-   */
-  scale: THREE.Vector3;
 }

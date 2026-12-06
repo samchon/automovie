@@ -5,9 +5,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
-import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
-import { AutoMovieEnginePhysicalHullFaces } from "./AutoMovieEnginePhysicalHullFaces";
+import { createPhysicalHullShapeFactory } from "../internal/physical-shape/hull/createPhysicalHullShapeFactory";
 import { prepareReadPhysicalHullPoint } from "../internal/convex-hull/physical-hull/prepareReadPhysicalHullPoint";
 
 /** Queries a convex hull in its shape-local frame. */
@@ -43,7 +41,13 @@ export namespace AutoMovieEnginePhysicalHull {
    *
    * @param points The hull's shape-local points, in metres.
    * @param details False for the signed distance alone.
+   * @param points The hull's shape-local points, metres, spanning a volume.
+   * @param details False for the distance alone; omitted for the original full
+   *   contact.
    * @returns The reader; it throws when the points span no volume.
+   * @returns A reader of points in the hull's frame. It reports signed metres
+   *   alone in scalar mode and includes the surface point and outward unit
+   *   normal in full mode. The read throws when the points span no volume.
    */
   export function prepareNearest(
     points: readonly IAutoMovieVector3[],
@@ -56,31 +60,7 @@ export namespace AutoMovieEnginePhysicalHull {
 
   /** Open a group of hull constructors sharing one identity rotation. */
   export function createShapeFactory(): AutoMovieEnginePhysicalHull.IShapeFactory {
-    const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.identity();
-    return {
-      rotation,
-      offset(
-        a: () => IAutoMovieVector3,
-        b: () => IAutoMovieVector3,
-      ): IAutoMovieVector3 {
-        return AutoMovieEngineVector3.subtract(a(), b());
-      },
-      shape(
-        id: string,
-        material: string,
-        position: IAutoMovieVector3,
-        points: IAutoMovieVector3[],
-      ): IAutoMoviePhysicalShape {
-        return {
-          id,
-          material,
-          transform: { position, rotation },
-          kind: "hull",
-          points,
-          hull: AutoMovieEnginePhysicalHullFaces.build(points),
-        };
-      },
-    };
+    return createPhysicalHullShapeFactory();
   }
 
   /** A group of hull constructors sharing one rotation. */

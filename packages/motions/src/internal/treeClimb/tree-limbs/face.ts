@@ -1,7 +1,7 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import type { ITree as ITreeLimbsTree } from "./ITree";
+import type { ITree } from "./ITree";
 
 /**
  * A point on the bole's surface at a height, toward a horizontal direction,
@@ -14,7 +14,7 @@ import type { ITree as ITreeLimbsTree } from "./ITree";
  * @returns The point, world metres.
  */
 export function face(
-  tree: ITreeLimbsTree,
+  tree: ITree,
   height: number,
   toward: IAutoMovieVector3,
   aside: number,

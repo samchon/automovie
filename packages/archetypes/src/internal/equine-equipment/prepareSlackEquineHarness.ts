@@ -5,11 +5,11 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
  * A hooked trace or strap hanging slack between its two world ends: `count`
  * points on a parabola whose middle hangs `sag` metres below the chord, an
  * authored look rather than a cable simulation.
- * Parameter from: The end on the horse, world metres.
- * Parameter to: The end on the vehicle or bar, world metres.
- * Parameter sag: The middle's drop below the chord, metres.
- * Parameter count: The points laid, ends included, at least three.
- * Returns: The points in order.
+ * @param from The end on the horse, world metres.
+ * @param to The end on the vehicle or bar, world metres.
+ * @param sag The middle's drop below the chord, metres.
+ * @param count The points laid, ends included, at least three.
+ * @returns The points in order.
  */
 export function prepareSlackEquineHarness(
   sag: number,

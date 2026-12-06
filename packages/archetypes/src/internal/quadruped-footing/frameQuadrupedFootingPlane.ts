@@ -4,6 +4,7 @@ import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interfa
 import type { AutoMovieArchetypeQuadrupedFooting } from "../../animals/AutoMovieArchetypeQuadrupedFooting";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { rotateBetweenUnitDirections } from "../articulated-placement/rotateBetweenUnitDirections";
+import { UP } from "../world-axes/UP";
 import type { IQuadrupedFootingPlaneFrame } from "./IQuadrupedFootingPlaneFrame";
 
 /**
@@ -31,8 +32,3 @@ export function frameQuadrupedFootingPlane(
     },
   };
 }
-
-/**
- * World up.
- */
-const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };

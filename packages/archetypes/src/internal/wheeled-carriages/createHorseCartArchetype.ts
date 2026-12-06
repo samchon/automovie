@@ -6,7 +6,7 @@ import { buildCartHorseCart } from "./buildCartHorseCart";
 
 import { fitCartHarness } from "./fitCartHarness";
 
-import { AutoMovieArchetypeHorseCart } from "../../vehicles/AutoMovieArchetypeHorseCart";
+import type { AutoMovieArchetypeHorseCart } from "../../vehicles/AutoMovieArchetypeHorseCart";
 
 /** Horse-drawn two-wheeled cart. */
 export function createHorseCartArchetype(

@@ -1,10 +1,8 @@
-import { assert, describe, test } from "../../../../../test/src/support/unit";
-import type {
-  IAutoMovieRenderViewerSubjectBounds,
-  IAutoMovieRenderViewerSubjectLens,
-  IAutoMovieRenderViewerSubjectPose,
-  IAutoMovieRenderViewerViewpoint,
-} from "../../index";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import type { IAutoMovieRenderViewerSubjectBounds } from "../../scene/IAutoMovieRenderViewerSubjectBounds";
+import type { IAutoMovieRenderViewerSubjectLens } from "../../scene/IAutoMovieRenderViewerSubjectLens";
+import type { IAutoMovieRenderViewerSubjectPose } from "../../scene/IAutoMovieRenderViewerSubjectPose";
+import type { IAutoMovieRenderViewerViewpoint } from "../../scene/IAutoMovieRenderViewerViewpoint";
 import { frameViewerSubject } from "./frameViewerSubject";
 
 describe("frameViewerSubject", (): void => {
@@ -50,9 +48,10 @@ describe("frameViewerSubject", (): void => {
     for (const [name, viewpoint, expected] of cases) {
       const pose: IAutoMovieRenderViewerSubjectPose = frameViewerSubject(cube, viewpoint, square);
       assert.deepEqual(pose.target, { x: 2, y: 3, z: 4 }, name);
-      eyeOffset(pose).forEach((value: number, axis: number): void =>
-        close(value, expected[axis]!, `${name} axis ${axis}`),
-      );
+      const [x, y, z] = eyeOffset(pose);
+      close(x, expected[0], `${name} axis 0`);
+      close(y, expected[1], `${name} axis 1`);
+      close(z, expected[2], `${name} axis 2`);
       close(pose.near, (distance - radius) / 2, `${name} near`);
       close(pose.far, distance + 5 * radius, `${name} far`);
       assert.equal(pose.lens, square);

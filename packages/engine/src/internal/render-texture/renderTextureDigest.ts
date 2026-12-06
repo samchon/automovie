@@ -1,11 +1,12 @@
 import type { AutoMovieBuiltinTexturePurpose, IAutoMovieMaterial, IAutoMovieMaterialTextureSlotsMaterialTextureSlot, IAutoMovieRenderTextureResidency, IAutoMovieRenderTextureResident, IAutoMovieRenderTextureSource, IAutoMovieRenderTextureTarget } from "@automovie/interface";
-import { AutoMovieEngineRenderTarget } from "../../render/AutoMovieEngineRenderTarget";
-import { AutoMovieEngineModelValidation } from "../../validation/AutoMovieEngineModelValidation";
+import { materialTextureSlots } from "../model-validation/materialTextureSlots";
 import { addGroup } from "./addGroup";
 import type { IRenderTextureDigestPrevious } from "./IRenderTextureDigestPrevious";
 import type { IRenderTextureDigestSampler } from "./IRenderTextureDigestSampler";
 import type { IRenderTextureDigestScope } from "./IRenderTextureDigestScope";
 import type { IRenderTextureDigestScopedEntry } from "./IRenderTextureDigestScopedEntry";
+import { compareCodeUnits } from "../text-order/compareCodeUnits";
+import { digestRenderText } from "../render-id-encoding/digestRenderText";
 
 export function renderTextureDigest(
   sources: readonly IAutoMovieRenderTextureSource[],
@@ -27,7 +28,7 @@ export function renderTextureDigest(
       } => {
         const assets: Set<string> = new Set(
           resident.materials.flatMap((material: IAutoMovieMaterial): string[] =>
-            AutoMovieEngineModelValidation.materialTextureSlots(material).map(
+            materialTextureSlots(material).map(
               (
                 slot: IAutoMovieMaterialTextureSlotsMaterialTextureSlot[][number],
               ): string => slot.reference.asset,
@@ -157,16 +158,16 @@ export function renderTextureDigest(
   function canonicalGroups(groups: Map<string, Set<string>>): string[][] {
     return [...groups.values()]
       .map((positions: Set<string>): string[] =>
-        [...positions].sort(AutoMovieEngineRenderTarget.compareAutoMovieRenderIds),
+        [...positions].sort(compareCodeUnits),
       )
       .sort((a: string[], b: string[]): number =>
-        AutoMovieEngineRenderTarget.compareAutoMovieRenderIds(JSON.stringify(a), JSON.stringify(b)),
+        compareCodeUnits(JSON.stringify(a), JSON.stringify(b)),
       );
   }
-  return AutoMovieEngineRenderTarget.autoMovieRenderDigest(
+  return digestRenderText(
     JSON.stringify([
       "automovie.texture-upload.v3",
-      records.sort(AutoMovieEngineRenderTarget.compareAutoMovieRenderIds),
+      records.sort(compareCodeUnits),
       canonicalGroups(sourceGroups),
       canonicalGroups(textureGroups),
       (residency?.residents ?? [])
@@ -188,11 +189,11 @@ export function renderTextureDigest(
                   )
                   .sort(
                     (a: (string | number)[], b: (string | number)[]): number =>
-                      AutoMovieEngineRenderTarget.compareAutoMovieRenderIds(JSON.stringify(a), JSON.stringify(b)),
+                      compareCodeUnits(JSON.stringify(a), JSON.stringify(b)),
                   ),
           ]),
         )
-        .sort(AutoMovieEngineRenderTarget.compareAutoMovieRenderIds),
+        .sort(compareCodeUnits),
       (residency?.runtimeTextures ?? [])
         .map(
           (runtime: {
@@ -204,10 +205,10 @@ export function renderTextureDigest(
             JSON.stringify([
               runtime.owner,
               runtime.purpose ?? null,
-              [...(runtime.residents ?? [])].sort(AutoMovieEngineRenderTarget.compareAutoMovieRenderIds),
+              [...(runtime.residents ?? [])].sort(compareCodeUnits),
             ]),
         )
-        .sort(AutoMovieEngineRenderTarget.compareAutoMovieRenderIds),
+        .sort(compareCodeUnits),
       residency?.dfgRetained ?? false,
       residency?.pmremRetained === null ||
       residency?.pmremRetained === undefined
@@ -220,7 +221,7 @@ export function renderTextureDigest(
         .map((row: { owner: string; width: number; height: number }): string =>
           JSON.stringify([row.owner, String(row.width), String(row.height)]),
         )
-        .sort(AutoMovieEngineRenderTarget.compareAutoMovieRenderIds),
+        .sort(compareCodeUnits),
       (residency?.renderTargets ?? [])
         .map((target: IAutoMovieRenderTextureTarget): string =>
           JSON.stringify([
@@ -252,7 +253,7 @@ export function renderTextureDigest(
               : [target.shadow.scope, target.shadow.light, target.shadow.role],
           ]),
         )
-        .sort(AutoMovieEngineRenderTarget.compareAutoMovieRenderIds),
+        .sort(compareCodeUnits),
     ]),
   );
 }

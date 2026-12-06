@@ -1,11 +1,11 @@
 import type { IAutoMovieActionTarget, IAutoMovieCompilePerformShotCameras, IAutoMovieCompiledFormation, IAutoMovieEnginePerformShotGateContext, IAutoMovieMotion, IAutoMovieQuaternion, IAutoMovieSampledChannel, IAutoMovieSampledFormationMotion, IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieEnginePopulationFormation } from "../../populationRuntime/AutoMovieEnginePopulationFormation";
-import { AutoMovieEngineSequence } from "../../resolve/AutoMovieEngineSequence";
 import { channelKey } from "../scene-graph/resolve/channelKey";
 import { animatedBaseAt } from "../shot-framing/animatedBaseAt";
 import { readPerformShotCentroid } from "../shot-framing/readPerformShotCentroid";
 import type { IPointAt } from "./IPointAt";
 import type { IPrepareNodePosition } from "./IPrepareNodePosition";
+import { ISampleClipSequence } from "../keyframes/clip-playback/ISampleClipSequence";
 
 /**
  * Bind the fallback world-point reader after the live resolver has no answer.
@@ -14,14 +14,14 @@ export function prepareSampledPoint(
   context: IAutoMovieEnginePerformShotGateContext,
   props: IAutoMovieCompilePerformShotCameras.IProps,
   target: IAutoMovieActionTarget,
-  prepareObjects: () => AutoMovieEngineSequence.ISampleClipSequence,
+  prepareObjects: () => ISampleClipSequence,
 ): (t: number) => IAutoMovieVector3 | null {
   if (target.kind === "point") return (): IAutoMovieVector3 => target.point;
   if (target.kind !== "node" && target.kind !== "group") return () => null;
 
   const nodes: readonly string[] =
     target.kind === "node" ? [target.node] : target.nodes;
-  const objects: AutoMovieEngineSequence.ISampleClipSequence | undefined =
+  const objects: ISampleClipSequence | undefined =
     nodes.length === 0 ? undefined : prepareObjects();
   const positions: IPrepareNodePosition[] = nodes.map(
     (node: string): IPrepareNodePosition => {

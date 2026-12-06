@@ -4,7 +4,6 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
-  IAutoMovieAngleRange,
   IAutoMovieHingedChainGeometry,
   IAutoMovieJointAxes,
   IAutoMovieMotionHumanBody,
@@ -13,8 +12,7 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { preparePreparedLimbHinge } from "./preparePreparedLimbHinge";
+import { ranged } from "./prepare-prepared-limb-geometry/ranged";
 
 /**
  * A limb as a hinged chain toward a target, its mid joint's twist laid on the
@@ -67,23 +65,4 @@ export function preparePreparedLimbGeometry(
       ...(range === undefined ? {} : { range }),
     };
   };
-}
-
-/**
- * The hinge's range about its axis, radians; none for an unbounded one.
- */
-function ranged(
-  body: IAutoMovieMotionHumanBody,
-  constants: IAutoMoviePrepareChainConstants.IConstants,
-): IAutoMovieHingedChainGeometry["range"] {
-  const flexion: IAutoMovieAngleRange | null | undefined =
-    constants.lowerDomain.constraint?.flexion;
-  if (flexion === null || flexion === undefined) return undefined;
-  const hinge: (flexion: number) => number = preparePreparedLimbHinge(
-    body,
-    constants,
-  );
-  const least: number = hinge(flexion.min);
-  const most: number = hinge(flexion.max);
-  return { min: Math.min(least, most), max: Math.max(least, most) };
 }

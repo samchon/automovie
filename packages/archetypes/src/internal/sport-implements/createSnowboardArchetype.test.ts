@@ -1,5 +1,5 @@
-import { archetypeExtent } from "../../../../../test/src/support/archetypes/archetypeExtent";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { archetypeExtent } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeExtent";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import { createSnowboardArchetype } from "./createSnowboardArchetype";
 
@@ -39,7 +39,7 @@ describe("createSnowboardArchetype", (): void => {
     for (const [site, pad] of [
       [front, "frontBinding"],
       [rear, "rearBinding"],
-    ] as const)
+    ] satisfies [typeof front, "frontBinding" | "rearBinding"][])
       assert(Math.abs(site.y - archetypeExtent(board, "y", [pad]).high) <= 1e-12);
   });
 

@@ -12,7 +12,7 @@ import type { IStrikeProfile } from "./IStrikeProfile";
  * `D = follow / (1 - s(u_c))` and `T = 1.875 D impact / speed`.
  */
 export function landed(speed: number, impact: number, follow: number): IStrikeProfile {
-  if (!(impact > 0 && impact <= 1))
+  if (impact <= 0 || impact > 1)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "impact",
@@ -21,7 +21,7 @@ export function landed(speed: number, impact: number, follow: number): IStrikePr
       reason: "the contact speed is a share of the peak above 0 and at most 1",
       fix: "state the share of the peak speed the strike lands at, such as 0.78 for a punch",
     });
-  if (!(follow > 0))
+  if (follow <= 0)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "follow",

@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { describeArchetypeFeasibility } from "./describeArchetypeFeasibility";
 
 test("reads a range by whichever bounds it has, with its unit", (): void => {
@@ -9,7 +9,7 @@ test("reads a range by whichever bounds it has, with its unit", (): void => {
     [null, null, "kg", "any kg"],
     [1, 3, "", "1 to 3"],
     [null, null, "", "any"],
-  ] as const)
+  ] satisfies [number | null, number | null, string, string][])
     assert.equal(describeArchetypeFeasibility({ kind: "range", minimum, maximum, unit }), text);
 });
 

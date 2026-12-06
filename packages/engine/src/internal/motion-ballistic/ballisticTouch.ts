@@ -2,7 +2,7 @@ import type { IAutoMovieProjectileFirstContact } from "@automovie/interface";
 
 import type { AutoMovieEngineMotionBallistic } from "../../motion/AutoMovieEngineMotionBallistic";
 import type { ISceneFlightData } from "./ISceneFlightData";
-import { sceneFlights } from "./sceneFlights";
+import { SCENE_FLIGHT } from "./SCENE_FLIGHT";
 import type { IStagedRound } from "./IStagedRound";
 import { firstSceneContact } from "./firstSceneContact";
 
@@ -12,7 +12,9 @@ export function ballisticTouch(
   span: (IAutoMovieProjectileFirstContact.ISpan) | undefined,
 ): AutoMovieEngineMotionBallistic.ISceneHit | number | null {
   const flight: AutoMovieEngineMotionBallistic.ISceneFlight = input as AutoMovieEngineMotionBallistic.ISceneFlight;
-  const data: ISceneFlightData | undefined = sceneFlights.get(flight);
+  const data: ISceneFlightData | undefined = (
+    input as Partial<AutoMovieEngineMotionBallistic.ISceneFlight>
+  )[SCENE_FLIGHT];
   const round: IStagedRound | undefined =
     id === undefined ? undefined : data?.colliders.get(id);
   if (data === undefined || round === undefined || span === undefined)

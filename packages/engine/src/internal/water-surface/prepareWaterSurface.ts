@@ -6,12 +6,12 @@ import type {
 
 import type { AutoMovieEngineWaterSurface } from "../../fluid/AutoMovieEngineWaterSurface";
 import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefusal";
-import { AutoMovieEngineSpectralField } from "../../random/AutoMovieEngineSpectralField";
 import { STANDARD_GRAVITY } from "../physical-gravity/STANDARD_GRAVITY";
 import type { IWaterSurfaceWave } from "./IWaterSurfaceWave";
 import { SQRT_STANDARD_GRAVITY } from "./SQRT_STANDARD_GRAVITY";
 import { prepareWaterSurfaceWaves } from "./prepareWaterSurfaceWaves";
 import { refuseWaterSurface } from "./refuseWaterSurface";
+import { drawSpectralWaves } from "../spectral-field/drawSpectralWaves";
 
 /**
  * Admit Gerstner waves, or lower a wind sea to them first, and bind the
@@ -71,14 +71,14 @@ export function prepareWaterSurface(
     // The Phillips exponential rounds to zero below this band.
     const lowest: number = inverseScale / Math.sqrt(746);
     // The band underflows below or overflows its ratio for extreme winds.
-    if (lowest <= 0 || highest <= lowest || highest / lowest === Infinity)
+    if (!(lowest > 0 && highest > lowest && Number.isFinite(highest / lowest)))
       return refuseWaterSurface("spectrum", "shortest", sea.shortest,
         "Give a representable band containing wind-wave energy.");
     const dx: number = sea.wind.x / windSpeed;
     const dz: number = sea.wind.z / windSpeed;
     const waves: IAutoMovieWaterSurfaceGerstner.IWave[] = [];
     let totalSlope: number = 0;
-    for (const mode of AutoMovieEngineSpectralField.draw({
+    for (const mode of drawSpectralWaves({
       lowest, highest, count, seed: sea.seed, spread: 90,
       direction: { x: dx, y: 0, z: dz },
       // Convert the omega^-5 tail to k using omega^2 = g k.
@@ -104,7 +104,7 @@ export function prepareWaterSurface(
       });
     }
     // The summed slope can overflow for an extreme wind sea.
-    if (waves.length === 0 || totalSlope === Infinity)
+    if (waves.length === 0 || !Number.isFinite(totalSlope))
       return refuseWaterSurface("spectrum", "wind", windSpeed, "Give a wind sea with representable energy and slopes.");
     const factor: number = choppiness / Math.max(1, 2 * totalSlope);
     for (const wave of waves) wave.steepness *= factor;
@@ -132,7 +132,7 @@ export function prepareWaterSurface(
       );
     const k: number = (2 * Math.PI) / wave.length;
     // A subnormal wavelength overflows the wavenumber.
-    if (wave.length <= 0 || k === Infinity)
+    if (!Number.isFinite(k) || !(k > 0))
       return refuseWaterSurface(
         "waves",
         `${axis}.length`,

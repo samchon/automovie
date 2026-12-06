@@ -78,9 +78,3 @@ export function RideRestingHands(
   }
   return rests;
 }
-
-export type { IRideRestingHandsRest } from "./IRideRestingHandsRest";
-
-export type { IRideRestingHandsRests } from "./IRideRestingHandsRests";
-
-export { prepareRideRestingHandsPlace } from "./prepareRideRestingHandsPlace";

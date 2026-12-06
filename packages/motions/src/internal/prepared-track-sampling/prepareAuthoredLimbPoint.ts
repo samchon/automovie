@@ -1,13 +1,12 @@
 import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
 import type {
   AutoMovieHumanLimb,
-  IAutoMovieMotionHumanPreparedLimb,
   IAutoMovieMotionHumanPreparedTrack,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { prepareReadPreparedLimbFrame } from "./prepareReadPreparedLimbFrame";
-import { prepareReadPreparedVector } from "./prepareReadPreparedVector";
 import type { ISegment as IComposeHumanSegmentSegment } from "../part-composition/compose-human-segment/ISegment";
+import { authoredLimbPoint } from "./prepare-authored-limb-point/authoredLimbPoint";
+import type { IAuthoredLimbPoint } from "./prepare-authored-limb-point/IAuthoredLimbPoint";
 
 /**
  * A placed action's own world-space limb point before fitting, for a reader
@@ -33,31 +32,4 @@ export function prepareAuthoredLimbPoint(
     const local: number = t - offset;
     return active(local)?.point(local);
   };
-}
-
-/** Keep the diagnostic's reference on the same wrist frame as playback. */
-function authoredLimbPoint(
-  track: IAutoMovieMotionHumanPreparedLimb,
-): IAuthoredLimbPoint {
-  const point: (t: number) => IAutoMovieVector3 =
-    track.pivot === undefined
-      ? prepareReadPreparedVector(track.position)
-      : prepareAuthoredPivotPoint(track);
-  return { start: track.start, end: track.end, point };
-}
-
-function prepareAuthoredPivotPoint(
-  track: IAutoMovieMotionHumanPreparedLimb,
-): (t: number) => IAutoMovieVector3 {
-  const read: ReturnType<typeof prepareReadPreparedLimbFrame> =
-    prepareReadPreparedLimbFrame(track);
-  return (t: number): IAutoMovieVector3 => read(t).position;
-}
-
-/**
- * The point a limb track asks for over its action interval.
- */
-interface IAuthoredLimbPoint extends AutoMovieEngineKeyframeSearch.IInterval {
-  /** The point at an action second. */
-  point: (t: number) => IAutoMovieVector3;
 }

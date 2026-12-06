@@ -1,7 +1,7 @@
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /** Measure the seconds for a positive whole `count` at `rate` beats per second. */
-export function footBounceDuration(count: ({ count: number; rate: number })["count"], rate: ({ count: number; rate: number })["rate"]): number {
+export function footBounceDuration(count: number, rate: number): number {
   const beats: number = AutoMovieMotionHumanRefusal.Bound.integer(
     "count",
     count,

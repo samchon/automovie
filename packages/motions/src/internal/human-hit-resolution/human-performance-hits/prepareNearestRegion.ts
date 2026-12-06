@@ -1,13 +1,13 @@
 import { AutoMovieEngineBoneIndex, AutoMovieEngineKinematics, AutoMovieEngineVector3 } from "@automovie/engine";
 import { IAutoMovieResolvedBones, type IAutoMovieVector3, type AutoMovieHumanoidRegion, type IAutoMovieResolvedBone } from "@automovie/interface";
 
-import type { IRegions as IHumanPerformanceHitsRegions } from "./IRegions";
+import type { IRegions } from "./IRegions";
 
 /**
  * The body's named region whose point lies nearest a world point.
  */
 export function prepareNearestRegion(
-  frames: IHumanPerformanceHitsRegions,
+  frames: IRegions,
 ): (
   bones: IAutoMovieResolvedBones,
   point: IAutoMovieVector3,

@@ -40,7 +40,7 @@ export function prepareClothCapsuleAxisClearance(
     // for rounding in the pivot correction, the composed link/shape/pole
     // positions and the radius, using their operand scale even when offsets
     // cancel. Then the shared test rounds the final extrema outward.
-    if (!(scale < Number.MAX_VALUE / 32)) return undefined;
+    if (scale >= Number.MAX_VALUE / 32) return undefined;
     const pad: number = Math.max(
       256 * Number.EPSILON * scale,
       Number.MIN_VALUE,

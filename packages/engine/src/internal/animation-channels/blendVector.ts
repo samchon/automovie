@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { canBlendDifference } from "./linear-channels/canBlendDifference";
+import { blendScalar } from "./linear-channels/blendScalar";
 
 /**
  * Blend each coordinate linearly by `t`.
@@ -14,15 +14,8 @@ export function blendVector(
   t: number,
 ): IAutoMovieVector3 {
   return {
-    x: blend(a.x, b.x, t),
-    y: blend(a.y, b.y, t),
-    z: blend(a.z, b.z, t),
+    x: blendScalar(a.x, b.x, t),
+    y: blendScalar(a.y, b.y, t),
+    z: blendScalar(a.z, b.z, t),
   };
-}
-
-function blend(start: number, end: number, t: number): number {
-  const difference: number = end - start;
-  return canBlendDifference(start, end, difference)
-    ? start + difference * t
-    : (1 - t) * start + t * end;
 }

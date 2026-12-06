@@ -1,10 +1,10 @@
 import type { IAutoMoviePhysicalSimulationInput } from "@automovie/interface";
 
-import { AutoMovieEnginePhysicalTracking } from "../../physics/AutoMovieEnginePhysicalTracking";
 import type {
   IAutoMovieEnginePhysicalBinding,
 } from "../../physics/IAutoMovieEnginePhysicalBinding";
 import { hasPhysicalHandoff } from "../physical-simulation/hasPhysicalHandoff";
+import { physicalTrackingWithdrawn } from "../physical-tracking/physicalTrackingWithdrawn";
 
 /**
  * Prepare whether a body is fully dynamic at a step with no authored pose authority:
@@ -13,8 +13,8 @@ import { hasPhysicalHandoff } from "../physical-simulation/hasPhysicalHandoff";
  * tracker then only releases it (`prepareTrackPhysicalWorld`), and its motion is
  * the solver's alone, so a settled body of this kind may hold its pose
  * (`settlePhysicalBodies`).
- * Parameter at: The body's position in the input.
- * Returns: The reader of its sampled target.
+ * @param at The body's position in the input.
+ * @returns The reader of its sampled target.
  */
 export function preparePhysicalBodyWithdrawn(
   body: IAutoMoviePhysicalSimulationInput.IBody,
@@ -24,7 +24,7 @@ export function preparePhysicalBodyWithdrawn(
   if (body.mode.kind === "kinematic") return (): boolean => false;
   const segments: number = body.profile.segments.length;
   return (target: IAutoMoviePhysicalSimulationInput.ITarget): boolean =>
-    AutoMovieEnginePhysicalTracking.withdrawn(target) &&
+    physicalTrackingWithdrawn(target) &&
     target.dynamicSegments === undefined &&
     bound.dynamic[at]?.length === segments &&
     !hasPhysicalHandoff(bound.handoffs[at]);

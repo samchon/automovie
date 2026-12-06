@@ -3,7 +3,8 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import type { IServiceCabinetCabinet } from "./IServiceCabinetCabinet";
 import { beginServiceCabinet } from "./beginServiceCabinet";
 import { facesServiceCabinet } from "./facesServiceCabinet";
-import { AutoMovieArchetypePayStation } from "../../architecture/AutoMovieArchetypePayStation";
+import { PAY_STATION_HEAD as HEAD } from "./PAY_STATION_HEAD";
+import type { AutoMovieArchetypePayStation } from "../../architecture/AutoMovieArchetypePayStation";
 
 /**
  * A parking pay station with a raised control head, a front contact and a side
@@ -51,20 +52,3 @@ export function createPayStationArchetype(
   return cabinet.builder.build(cabinet.mass);
 }
 
-/**
- * A pay station's head on its body, metres: the StradaPAL's 90 mm spacer and
- * its 475 x 226 x 379 mm top.
- */
-const HEAD: Readonly<IHead> = {
-  spacer: 0.09,
-  width: 0.475,
-  height: 0.226,
-  depth: 0.379,
-};
-
-interface IHead {
-  spacer: number;
-  width: number;
-  height: number;
-  depth: number;
-}

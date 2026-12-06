@@ -2,6 +2,7 @@ import type {
   IAutoMovieMotionHumanMutual,
   IAutoMovieMotionHumanSocial,
 } from "@automovie/interface";
+import type { HumanMutualPairRole } from "./HumanMutualPairRole";
 
 /**
  * Arm wrestling across a table: both perform `armWrestle` on one point of the
@@ -15,14 +16,14 @@ import type {
  */
 export const humanSocialArmWrestle: IAutoMovieMotionHumanMutual<
   IAutoMovieMotionHumanSocial.IArmWrestle,
-  ArmWrestle
+  HumanMutualPairRole
 > = {
   name: "armWrestle",
   roles: ["one", "other"],
   act: (
-    role: ArmWrestleRole,
+    role: HumanMutualPairRole,
     params: IAutoMovieMotionHumanSocial.IArmWrestle,
-    cast: Readonly<Record<CastEntryItem3, string>>,
+    cast: Readonly<Record<HumanMutualPairRole, string>>,
   ): IAutoMovieMotionHumanMutual.IAct => {
     if (params === undefined)
       throw new Error("An arm wrestle states its table point and its winner");
@@ -43,18 +44,3 @@ export const humanSocialArmWrestle: IAutoMovieMotionHumanMutual<
     };
   },
 };
-
-/**
- * The alternatives of `CastEntryItem3`'s site.
- */
-type CastEntryItem3 = "one" | "other";
-
-/**
- * The alternatives of `ArmWrestleRole`'s site.
- */
-type ArmWrestleRole = "one" | "other";
-
-/**
- * The alternatives of `ArmWrestle`'s site.
- */
-type ArmWrestle = "one" | "other";

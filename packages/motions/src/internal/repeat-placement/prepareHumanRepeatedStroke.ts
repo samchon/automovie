@@ -14,7 +14,7 @@ export function prepareHumanRepeatedStroke<Instant extends string>(
 ): IAutoMovieMotionHumanPreparedPart {
   const begins: number = props.phases.time(props.start);
   const ends: number = props.phases.time(props.end);
-  if (!(ends > begins))
+  if (ends <= begins)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "end",

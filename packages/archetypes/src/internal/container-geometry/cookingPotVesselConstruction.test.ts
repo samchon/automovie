@@ -1,8 +1,8 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type { IAutoMovieAffordance, IAutoMovieVector3 } from "@automovie/interface";
 
-import { archetypeExtent } from "../../../../../test/src/support/archetypes/archetypeExtent";
-import { assert, test } from "../../../../../test/src/support/unit";
+import { archetypeExtent } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeExtent";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import { VESSEL_GRIP } from "./VESSEL_GRIP";
 import { VESSEL_HANDLE } from "./VESSEL_HANDLE";
@@ -43,7 +43,7 @@ test("hangs a stockpot's two hook handles 3 cm off opposite walls, each braced b
   for (const [id, sign] of [
     ["leftHandle", 1],
     ["rightHandle", -1],
-  ] as const) {
+  ] satisfies ["leftHandle" | "rightHandle", number][]) {
     const handle: IAutoMovieAffordance = pot.affordance(id);
     near(handle.frame.translation, { x: sign * (STOCKPOT.radius + 0.03), y, z: 0 });
     near(AutoMovieEngineQuaternion.rotateVector(handle.frame.rotation, { x: 1, y: 0, z: 0 }), { x: 0, y: 0, z: 1 });

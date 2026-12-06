@@ -7,10 +7,10 @@ import type { IQuadrupedJawGeometry } from "./IQuadrupedJawGeometry";
 
 /**
  * The jaw inside a head capsule.
- * Parameter head: The neutral head capsule: poll, nose and radius.
- * Parameter profile: The authored jaw construction.
- * Returns: The jaw's neutral geometry.
- * For fractions outside their ranges or a degenerate
+ * @param head The neutral head capsule: poll, nose and radius.
+ * @param profile The authored jaw construction.
+ * @returns The jaw's neutral geometry.
+ * @throws {RangeError} For fractions outside their ranges or a degenerate
  * head.
  */
 export function geometryQuadrupedJaw(

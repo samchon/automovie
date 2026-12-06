@@ -19,7 +19,7 @@ export function prepareHumanPosturePreparationSource(
 ): (
   prepared: IHumanPosturePreparationPrepared,
 ) => IHumanPosturePreparationObservation | undefined {
-  const bones = preparePoseBones(body, requested);
+  const bones: ReturnType<typeof preparePoseBones> = preparePoseBones(body, requested);
   return (
     prepared: IHumanPosturePreparationPrepared,
   ): IHumanPosturePreparationObservation | undefined => {

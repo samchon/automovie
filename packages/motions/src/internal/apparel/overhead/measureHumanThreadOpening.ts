@@ -11,8 +11,7 @@ import type {
   IAutoMoviePlanarPoint,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
+import { refuse } from "./measure-human-thread-opening/refuse";
 
 /**
  * Measure the current material loop used to align for threading (Clegg et al.
@@ -111,15 +110,4 @@ export function measureHumanThreadOpening(
     normal,
     clearance,
   };
-}
-
-/** Report an unavailable opening at the supplied material pose. */
-function refuse(value: number | null, reason: string): never {
-  throw new AutoMovieMotionHumanRefusal({
-    kind: "affordance",
-    axis: "opening",
-    value,
-    reason,
-    fix: "supply one open material boundary cycle at the threading key",
-  });
 }

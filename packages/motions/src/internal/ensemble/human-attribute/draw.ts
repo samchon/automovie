@@ -20,13 +20,14 @@ import { normal as humanSkillNormal } from "../../striking-timing/human-skill/no
 /**
  * One member's value of a quantity drawn from a distribution, clipped to [0,
  * 1].
- * Parameter seed: The chain seed.
- * Parameter ensemble: The ensemble's id.
- * Parameter index: The member's index.
- * Parameter name: The quantity drawn.
- * Parameter distribution: The group's distribution.
- * Returns: The value, in [0, 1].
- * When the mean lies outside [0, 1] or the spread is
+ *
+ * @param seed The chain seed.
+ * @param ensemble The ensemble's id.
+ * @param index The member's index.
+ * @param name The quantity drawn.
+ * @param distribution The group's distribution.
+ * @returns The value, in [0, 1].
+ * @throws {Error} When the mean lies outside [0, 1] or the spread is
  * negative.
  */
 export function draw(

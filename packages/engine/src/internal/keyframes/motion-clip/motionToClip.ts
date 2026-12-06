@@ -15,7 +15,8 @@ import {
   type IAutoMovieNode,
 } from "@automovie/interface";
 import { AutoMovieEngineBoneIndex } from "../../../kinematics/AutoMovieEngineBoneIndex";
-import { AutoMovieEngineKinematics } from "../../../kinematics/AutoMovieEngineKinematics";
+import { skeletonJointAxes } from "../../kinematics/joint-axes/skeletonJointAxes";
+import { prepareJointToQuaternion } from "../../pose-resolution/prepareJointToQuaternion";
 import { AutoMovieEngineQuaternion } from "../../../math/AutoMovieEngineQuaternion";
 import {
   AutoMovieEngineMotionRootNodeId,
@@ -23,7 +24,8 @@ import {
 import { AutoMovieEngineResolve } from "../../../resolve/AutoMovieEngineResolve";
 import { prepareLerpChannelValues } from "../../animation-channels/lerpChannelValues";
 import { prepareSlerpChannelValues } from "../../animation-channels/prepareSlerpChannelValues";
-import { AutoMovieEngineMotionSampling } from "../../../motion/AutoMovieEngineMotionSampling";
+import { prepareSamplePose } from "../motion-sampling/prepareSamplePose";
+import { prepareWindowSampleTimes } from "../motion-sampling/prepareWindowSampleTimes";
 import { type MotionKnotSegment, selectMotionKnots } from "../selectMotionKnots";
 import { ascending } from "./ascending";
 
@@ -58,7 +60,7 @@ function referenceGrid(
     .filter((time: number): boolean => time > 0 && time < motion.duration)
     .sort((a: number, b: number): number => a - b);
   const times: number[] = ascending([
-    ...AutoMovieEngineMotionSampling.prepareWindowSampleTimes(
+    ...prepareWindowSampleTimes(
       0,
       motion.duration,
       sampleRate,
@@ -254,12 +256,12 @@ export function motionToClip(
   });
   const jointAxes: Partial<
     Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>
-  > = AutoMovieEngineKinematics.skeletonJointAxes(skeleton, props.jointAxes);
+  > = skeletonJointAxes(skeleton, props.jointAxes);
   const tolerance: IAutoMovieMotionKeyTolerance | undefined = props.tolerance;
   const grid: IReferenceGrid =
     tolerance === undefined
       ? {
-          times: AutoMovieEngineMotionSampling.prepareWindowSampleTimes(
+          times: prepareWindowSampleTimes(
             0,
             motion.duration,
             sampleRate,
@@ -269,7 +271,7 @@ export function motionToClip(
       : referenceGrid(motion, sampleRate);
   const times: number[] = grid.times;
   const samples: IAutoMoviePose[] = times.map(
-    AutoMovieEngineMotionSampling.prepareSamplePose(motion),
+    prepareSamplePose(motion),
   );
   // Each sample's first record of every tracked bone, in the tracked order:
   // a sampled pose's bones resolve where the sample enters.
@@ -301,7 +303,7 @@ export function motionToClip(
   // resolvePose's identity-articulation local rotation.
   for (const [index, bone] of tracked.entries()) {
     const compose: (joint: IAutoMovieJointPose) => IAutoMovieQuaternion =
-      AutoMovieEngineKinematics.prepareJointToQuaternion(
+      prepareJointToQuaternion(
         jointAxes[bone.bone],
         props.restFrames?.[bone.bone],
       );

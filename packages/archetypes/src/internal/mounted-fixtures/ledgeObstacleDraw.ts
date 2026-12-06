@@ -6,11 +6,12 @@ import type { ObstacleDrawLedgeContact } from "./ObstacleDrawLedgeContact";
 
 /**
  * Put a standing surface and a ledge on the top rectangle.
- * Parameter builder: The builder holding the obstacle's parts.
- * Parameter height: The top above the floor, metres.
- * Parameter length: The top measured along X, metres.
- * Parameter depth: The top measured along Z, metres.
- * Parameter centre: The middle of the top along Z, metres.
+ *
+ * @param builder The builder holding the obstacle's parts.
+ * @param height The top above the floor, metres.
+ * @param length The top measured along X, metres.
+ * @param depth The top measured along Z, metres.
+ * @param centre The middle of the top along Z, metres.
  */
 export function ledgeObstacleDraw(
   builder: IFixtureDrawContactWriter<ObstacleDrawLedgeContact>,

@@ -1,7 +1,7 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 
-import { vclose } from "../../../../../test/src/support/numeric/vclose";
-import { assert, test } from "../../../../../test/src/support/unit";
+import { vclose } from "../../../../../tooling/test-runner/src/support/numeric/vclose";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import { createStagePouchArchetype } from "./createStagePouchArchetype";
 
@@ -21,7 +21,7 @@ test("refuses a slot count outside one to twenty, or not whole", (): void => {
 
 test("turns the strap and belt loops toward the wearer at the box's back", (): void => {
   const pouch = createStagePouchArchetype({}, 3);
-  for (const id of ["strap", "belt"] as const) {
+  for (const id of ["strap", "belt"] satisfies ("strap" | "belt")[]) {
     const loop = pouch.affordance(id);
     assert.ok(vclose(AutoMovieEngineQuaternion.rotateVector(loop.frame.rotation, { x: 0, y: 1, z: 0 }), { x: -1, y: 0, z: 0 }, 1e-12), id);
     assert.equal(loop.frame.translation.x, 0);

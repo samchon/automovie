@@ -1,7 +1,7 @@
 import type { AutoMovieRenderInspectionCamera } from "../../scene/AutoMovieRenderInspectionCamera";
 import { resolveInspectionCameraView } from "./resolveInspectionCameraView";
 import type { IViewCameras } from "./IViewCameras";
-import { resolve } from "./resolve";
+import { resolveInspectionView } from "./resolveInspectionView";
 
 /**
  * Resolve successive pictures of one subject with stable camera identities.
@@ -15,5 +15,5 @@ import { resolve } from "./resolve";
 export function prepareInspectionCameraViewResolver(): typeof resolveInspectionCameraView {
   const cameras: IViewCameras = {};
   return (props: AutoMovieRenderInspectionCamera.IResolveViewProps): AutoMovieRenderInspectionCamera.IResolveViewResult =>
-    resolve(props, cameras);
+    resolveInspectionView(props, cameras);
 }

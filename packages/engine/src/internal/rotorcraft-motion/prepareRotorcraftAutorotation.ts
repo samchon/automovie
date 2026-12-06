@@ -5,7 +5,6 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
 import { AutoMovieEngineKeyframeSearch } from "../../math/AutoMovieEngineKeyframeSearch";
 import { AutoMovieEngineQuaternion as Q } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 as V } from "../../math/AutoMovieEngineVector3";
@@ -16,15 +15,8 @@ import { refuseKernel } from "../motion-validation/refuseKernel";
 import type { IPathCubic as ICatmullRomSegmentPathCubic } from "../motion-path/catmull-rom-segment/IPathCubic";
 import type { IPreparedCubic as IBakeMotionPathPreparedCubic } from "../motion-path/bake-motion-path/IPreparedCubic";
 import { prepareCubic as bakeMotionPathPrepareCubic } from "../motion-path/bake-motion-path/prepareCubic";
-
-/** The three independent readers for a single cue interval. */
-interface ISpan {
-  frame: (t: number) => IAutoMovieMotionFrameSample;
-  speed: (t: number) => number;
-  turn: (t: number) => number;
-}
-
-const LABELS: readonly string[] = ["entry", "flare", "cushion", "touchdown"];
+import type { IRotorcraftAutorotationSpan } from "./IRotorcraftAutorotationSpan";
+import { ROTORCRAFT_AUTOROTATION_LABELS } from "./ROTORCRAFT_AUTOROTATION_LABELS";
 
 /** Prepare the displayed body and one unwrapped blade channel by cue time. */
 export function prepareRotorcraftAutorotation(
@@ -96,13 +88,13 @@ export function prepareRotorcraftAutorotation(
     speed: key.speed,
   }));
   const instants: IAutoMovieMotionTrajectory.IPlanInstant[] = [];
-  const spans: ISpan[] = [];
+  const spans: IRotorcraftAutorotationSpan[] = [];
   let total: number = 0;
   let tilt: number = 0;
 
   for (const [index, key] of keys.entries()) {
     const path: string = index === 0 ? "" : `keys[${index - 1}].`;
-    instants.push({ label: LABELS[index]!, time: key.time });
+    instants.push({ label: ROTORCRAFT_AUTOROTATION_LABELS[index]!, time: key.time });
     if (key.speed < 0)
       return refuseKernel(
         "rotors",
@@ -234,7 +226,7 @@ export function prepareRotorcraftAutorotation(
     (index: number): number => keys[index]!.time,
     "next",
   );
-  const spanAt = (t: number): ISpan => spans[locate(t)]!;
+  const spanAt = (t: number): IRotorcraftAutorotationSpan => spans[locate(t)]!;
   const holdEntry: () => IAutoMovieMotionFrameSample = prepareHold(keys[0]!);
   const holdTouchdown: () => IAutoMovieMotionFrameSample = prepareHold(
     keys[3]!,

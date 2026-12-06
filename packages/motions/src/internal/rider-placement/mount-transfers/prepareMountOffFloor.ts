@@ -1,24 +1,5 @@
-import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineHingedArmSwivel,
-  AutoMovieEngineKeyframeSearch,
-  AutoMovieEngineMath,
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
-import type {
-  AutoMovieHumanLimb,
-  AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
-  IAutoMovieHumanLimbGoal,
-  IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanResolveHumanPosture,
-  IAutoMovieQuaternion,
-  IAutoMovieSwivelSeed,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import { AutoMovieEngineBoneIndex, AutoMovieEngineHingedArmSwivel, AutoMovieEngineKeyframeSearch, AutoMovieEngineMath, AutoMovieEngineMotionSampling, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import type { AutoMovieHumanLimb, AutoMovieHumanSide, AutoMovieHumanoidBone, IAutoMovieHumanLimbGoal, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanResolveHumanPosture, IAutoMovieQuaternion, IAutoMovieSwivelSeed, IAutoMovieVector3 } from "@automovie/interface";
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../../arm-trajectory/HUMAN_ARM_TRAJECTORY_STEP";
 import type { IHumanPoseBones } from "../../body-kinematics/IHumanPoseBones";
 import { prepareBlendHumanJointBetween } from "../../joint-interpolation/prepareBlendHumanJointBetween";
@@ -27,6 +8,9 @@ import { prepareReadHumanLimbSeed } from "../../body-kinematics/prepareReadHuman
 import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
 import type { IPrepareMountOffFloorRead } from "./IPrepareMountOffFloorRead";
 import type { IPrepareMountOffFloorPlaced } from "./IPrepareMountOffFloorPlaced";
+import type { IKnot } from "./IKnot";
+import type { JointRead } from "./JointRead";
+import type { IInterval } from "./IInterval";
 
 /**
  * The ground plant after a dismount. At touchdown a leg acquires its own
@@ -232,27 +216,3 @@ export function prepareMountOffFloor(
     return reads[low]!(t);
   };
 }
-
-/**
- * The geometry the native contact fit placed at one stance knot.
- */
-interface IKnot {
-  bend: IAutoMovieVector3;
-  rotation: IAutoMovieQuaternion;
-  seed: IAutoMovieSwivelSeed | null;
-  joints: IAutoMovieMotionHumanPosture["joints"];
-}
-
-/**
- * One interval's native joint blend, in clinical degrees.
- */
-type JointRead = ReturnType<ReturnType<typeof prepareBlendHumanJointBetween>>;
-
-/**
- * One prepared interval read by its share.
- */
-type IInterval = (u: number) => IPrepareMountOffFloorPlaced;
-
-export type { IPrepareMountOffFloorPlaced } from "./IPrepareMountOffFloorPlaced";
-
-export type { IPrepareMountOffFloorRead } from "./IPrepareMountOffFloorRead";

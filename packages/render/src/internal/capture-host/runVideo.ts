@@ -2,20 +2,27 @@ import type {
   IAutoMovieCaptureCell,
   IAutoMovieCaptureCompleteRecord,
   IAutoMovieCaptureDrawing,
+  IAutoMovieCaptureFolder,
   IAutoMovieCapturePlan,
   IAutoMovieCapturePlanRequest,
   IAutoMovieCaptureSubject,
   IAutoMovieCaptureVideoSource,
   IAutoMovieRunVideoCaptureProps,
 } from "@automovie/interface";
-import { AutoMovieRenderPicture } from "../../picture/AutoMovieRenderPicture";
-import { AutoMovieRenderInspectionRequest } from "../../scene/AutoMovieRenderInspectionRequest";
-import { AutoMovieRenderCaptureFolder } from "../../capture/AutoMovieRenderCaptureFolder";
+
+import { createCaptureFolderPort } from "../capture-evidence/createCaptureFolderPort";
+import type { ICaptureFolder } from "../capture-evidence/ICaptureFolder";
+import { openCaptureFolder } from "../capture-evidence/openCaptureFolder";
 import { planVideoSceneCuts } from "../encoded-media/planVideoSceneCuts";
 import { readVideoSceneCuts } from "../encoded-media/readVideoSceneCuts";
+import { formatInspectionRequest } from "../inspection-identity/formatInspectionRequest";
+import { decodeRasterPng } from "../raster-processing/decodeRasterPng";
 import { planRenderCapture } from "./planRenderCapture";
 import { planCaptureVideoFrames } from "./planCaptureVideoFrames";
 import { run } from "./run";
+import { VIDEO_FILE_VIEW } from "./VIDEO_FILE_VIEW";
+import { VIDEO_SCENE_CUT_REPORT } from "./VIDEO_SCENE_CUT_REPORT";
+import { VIDEO_STILL_BACKEND } from "./VIDEO_STILL_BACKEND";
 
 /**
  * Capture an encoded or generated video file as stills of its own frames: the
@@ -61,20 +68,20 @@ export async function runVideo(
     request.views.join(";") !== "film" ||
     request.passes.length !== 1 ||
     request.sweep !== null ||
-    AutoMovieRenderInspectionRequest.formatRequest(request.inspection).length !== 0
+    formatInspectionRequest(request.inspection).length !== 0
   )
     throw new Error(
       "A video file's capture takes no views, passes, sweep or inspection: its pixels are drawn already",
     );
   const subject: IAutoMovieCaptureSubject = {
     ...props.subject,
-    views: [FILE_VIEW],
+    views: [VIDEO_FILE_VIEW],
     drawables: [],
     marks: [],
   };
   const fileRequest: IAutoMovieCapturePlanRequest = {
     ...request,
-    views: [FILE_VIEW],
+    views: [VIDEO_FILE_VIEW],
   };
   function plan(cuts: readonly number[]): IAutoMovieCapturePlan {
     const planned: IAutoMovieCapturePlan = planRenderCapture({
@@ -94,28 +101,28 @@ export async function runVideo(
   plan([]);
 
   // 2. Detect the cuts.
-  const folder: AutoMovieRenderCaptureFolder =
-    await AutoMovieRenderCaptureFolder.open({
-      storage: props.storage,
-      root: props.root,
-      round: request.round,
-      compare: request.compare,
-    });
-  await folder.claim([REPORT]);
+  const opened: ICaptureFolder = await openCaptureFolder({
+    storage: props.storage,
+    root: props.root,
+    round: request.round,
+    compare: request.compare,
+  });
+  const folder: IAutoMovieCaptureFolder = createCaptureFolderPort(opened);
+  await folder.claim([VIDEO_SCENE_CUT_REPORT]);
   await props.run(
     planVideoSceneCuts({
       file: props.file,
-      report: `${folder.directory}/${REPORT}`,
+      report: `${opened.directory}/${VIDEO_SCENE_CUT_REPORT}`,
       threshold: request.threshold,
       ...(props.streamIndex === undefined
         ? {}
         : { streamIndex: props.streamIndex }),
     }),
   );
-  const cuts: IRunVideoCaptureCut[] = readVideoSceneCuts(
-    new TextDecoder().decode(await folder.read(REPORT)),
+  const cuts: IAutoMovieCaptureVideoSource["cuts"] = readVideoSceneCuts(
+    new TextDecoder().decode(await folder.read(VIDEO_SCENE_CUT_REPORT)),
   );
-  await folder.remove(REPORT);
+  await folder.remove(VIDEO_SCENE_CUT_REPORT);
 
   // 3. Plan with the cuts, keeping only those within the file's stated duration.
   const planned: IAutoMovieCapturePlan = plan(
@@ -138,7 +145,7 @@ export async function runVideo(
   const extraction: string[] = planCaptureVideoFrames({
     file: props.file,
     frames: selectedFrames,
-    directory: folder.directory,
+    directory: opened.directory,
     ...(props.streamIndex === undefined
       ? {}
       : { streamIndex: props.streamIndex }),
@@ -173,30 +180,10 @@ export async function runVideo(
       }
       await folder.remove(name);
       return {
-        picture: await AutoMovieRenderPicture.decodeRasterPng(bytes),
+        picture: await decodeRasterPng(bytes),
         labels: [],
-        backend: BACKEND,
+        backend: VIDEO_STILL_BACKEND,
       };
     },
   });
-}
-
-/**
- * The view name a file's cells are drawn through: the file itself.
- */
-const FILE_VIEW: string = "file";
-
-/**
- * The report the scene-cut detection writes, deleted once read.
- */
-const REPORT: string = "scenecut.txt";
-
-/**
- * The renderer a file's still is recorded as coming from: FFmpeg decoded it.
- */
-const BACKEND: string = "ffmpeg";
-
-interface IRunVideoCaptureCut {
-  seconds: number;
-  score: number;
 }

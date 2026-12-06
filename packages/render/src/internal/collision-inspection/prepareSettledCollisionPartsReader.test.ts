@@ -5,9 +5,9 @@ import type {
 } from "@automovie/interface";
 import * as THREE from "three";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
-import { AutoMovieRenderCollisionSource } from "../../index";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { inspectFilmProduction } from "../production-admission/inspectFilmProduction";
+import { bindCollisionInstances } from "./bindCollisionInstances";
 import { prepareSettledCollisionPartsReader } from "./prepareSettledCollisionPartsReader";
 
 describe("settled collision parts", (): void => {
@@ -90,18 +90,21 @@ describe("settled collision parts", (): void => {
   });
 
   test("reads a custom instance matrix on each collection", (): void => {
-    const batch: IBatch = createBatch(new THREE.BoxGeometry(), 1);
+    const batch: IBatch = createBatch(
+      new THREE.BoxGeometry(),
+      1,
+      (geometry, material, count): THREE.InstancedMesh =>
+        new SteppedInstancedMesh(geometry, material, count),
+    );
     const { root, mesh } = batch;
     const collect = prepareSettledCollisionPartsReader();
-    let reads: number = 0;
-    mesh.getMatrixAt = (_index, matrix): THREE.Matrix4 =>
-      matrix.makeTranslation(++reads, 0, 0);
     try {
       const first = collect({ root }, { parts: 1, posedVertices: 0 });
       const second = collect({ root }, { parts: 1, posedVertices: 0 });
       assert.deepEqual(first.parts.map(boxCenter), [["crowd/slot/20", 1]]);
       assert.deepEqual(second.parts.map(boxCenter), [["crowd/slot/20", 2]]);
-      assert.equal(reads, 2);
+      assert.ok(mesh instanceof SteppedInstancedMesh);
+      assert.equal(mesh.steps, 2);
     } finally {
       batch.dispose();
     }
@@ -227,20 +230,34 @@ class ReadableInstanceMatrices extends THREE.InstancedBufferAttribute {
   }
 }
 
-function createBatch(geometry: THREE.BufferGeometry, count: number): IBatch {
+/** An authored instance reader that moves each slot on every read. */
+class SteppedInstancedMesh extends THREE.InstancedMesh {
+  public steps: number = 0;
+
+  public override getMatrixAt(_index: number, matrix: THREE.Matrix4): THREE.Matrix4 {
+    return matrix.makeTranslation(++this.steps, 0, 0);
+  }
+}
+
+function createBatch(
+  geometry: THREE.BufferGeometry,
+  count: number,
+  make: (
+    geometry: THREE.BufferGeometry,
+    material: THREE.Material,
+    count: number,
+  ) => THREE.InstancedMesh = (shape, material, slots): THREE.InstancedMesh =>
+    new THREE.InstancedMesh(shape, material, slots),
+): IBatch {
   const root: THREE.Scene = new THREE.Scene();
   const material: THREE.MeshBasicMaterial = new THREE.MeshBasicMaterial();
-  const mesh: THREE.InstancedMesh = new THREE.InstancedMesh(
-    geometry,
-    material,
-    count,
-  );
+  const mesh: THREE.InstancedMesh = make(geometry, material, count);
   const matrices: ReadableInstanceMatrices = new ReadableInstanceMatrices(
     count,
   );
   mesh.instanceMatrix = matrices;
   mesh.name = "stock";
-  AutoMovieRenderCollisionSource.bindInstances(mesh, {
+  bindCollisionInstances(mesh, {
     id: "crowd",
     group: { id: "crowd", kind: "managed-formation" },
     region: "sparse-chunk",

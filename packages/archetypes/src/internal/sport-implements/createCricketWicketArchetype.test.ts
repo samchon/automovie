@@ -1,6 +1,6 @@
-import { archetypeBandSweep } from "../../../../../test/src/support/archetypes/archetypeBandSweep";
-import { archetypeExtent } from "../../../../../test/src/support/archetypes/archetypeExtent";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { archetypeBandSweep } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeBandSweep";
+import { archetypeExtent } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeExtent";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { createCricketWicketArchetype } from "./createCricketWicketArchetype";
 
 const INCH: number = 0.0254;
@@ -10,8 +10,8 @@ const HEIGHT: number = 28 * INCH;
 const BAIL: number = 4.31 * INCH;
 const PROJECTION: number = 0.5 * INCH;
 
-const STUMPS = ["leftStump", "middleStump", "rightStump"] as const;
-const BAILS = ["leftBail", "rightBail"] as const;
+const STUMPS = ["leftStump", "middleStump", "rightStump"] satisfies ("leftStump" | "middleStump" | "rightStump")[];
+const BAILS = ["leftBail", "rightBail"] satisfies ("leftBail" | "rightBail")[];
 
 function near(actual: number, expected: number, tolerance: number, label: string): void {
   assert(Math.abs(actual - expected) <= tolerance, `${label}: ${actual}, ${expected} expected`);

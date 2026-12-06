@@ -31,6 +31,8 @@ export namespace AutoMovieRenderSceneMotion {
    *
    * Call after changing bones, morph influences or skin geometry. The next
    * query recomputes them, including bounds on foreign Three.js skinned meshes.
+   *
+   * @param root A built model's root, or any subtree containing skinned meshes.
    */
   export function invalidateSkinnedPose(root: THREE.Object3D): void {
     invalidateSkinnedPoseInternal(root);
@@ -92,6 +94,10 @@ export namespace AutoMovieRenderSceneMotion {
    * Report carried and missing channels in request order.
    *
    * Use the same morph-target and expression-sink names as `applyExpression`.
+   *
+   * @param target The built model.
+   * @param channels The channels the performance needs.
+   * @returns The carried and missing channels, in the order asked.
    */
   export function expressionChannels(
     target: IAutoMovieRenderModelObject,
@@ -104,6 +110,10 @@ export namespace AutoMovieRenderSceneMotion {
    * Test whether each world point lies inside the frame and camera depth range.
    *
    * Update camera matrices first. World points use metres.
+   *
+   * @param camera The delivery camera, with updated matrices.
+   * @param points The world points, metres.
+   * @returns One flag per point, in order.
    */
   export function framed(
     camera: THREE.Camera,
@@ -113,10 +123,20 @@ export namespace AutoMovieRenderSceneMotion {
   }
 
   /**
-   * Test each point against nearer posed surfaces.
+   * Report which world points something hides from a camera: a visible mesh,
+   * the signer's own body included, crosses the sight line from the camera to
+   * the point before the point itself. A hit within olerance of the point is
+   * its own surface, such as the skin of the hand whose pad is the point.
+   * Skinned meshes are hit as displayed. Pose the scene, update its world
+   * matrices and the camera's, then read the hand and face points a signed
+   * exchange needs; a hidden one is not legible in that shot.
    *
-   * Update scene and camera matrices first. Treat hits within the tolerance as
-   * the point's own surface. The default tolerance is 0.01 metres.
+   * @param scene The posed scene.
+   * @param camera The delivery camera.
+   * @param points The world points, metres.
+   * @param tolerance Depth around each point that counts as its own surface,
+   *   metres; 0.01 when absent.
+   * @returns One flag per point, in order: true when it is hidden.
    */
   export const occluded: typeof occludedInternal = occludedInternal;
 

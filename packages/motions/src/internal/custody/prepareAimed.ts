@@ -1,9 +1,9 @@
+import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanCustody, IAutoMovieVector3, IAutoMovieRigidTransform, IAutoMovieMotionPropLaunchAimAngle } from "@automovie/interface";
 import { aimHumanCustodyAngle } from "../prop-custody/aimHumanCustodyAngle";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 
 import type { IPlannedAim } from "./IPlannedAim";
-import { shifted } from "./shifted";
 import { ballistic } from "./ballistic";
 
 /** Solve target, angle and velocity aims for either a release or an impact. */
@@ -29,7 +29,7 @@ export function prepareAimed(
         const arrival: IAutoMovieVector3 = target(t + aim.duration).position;
         const goal: IAutoMovieVector3 = shift === undefined
           ? arrival
-          : shifted(arrival, shift);
+          : AutoMovieEngineVector3.add(arrival, shift);
         return {
           velocity: ballistic(point, goal, aim.duration),
           aim: { point: goal, duration: aim.duration },
@@ -49,7 +49,7 @@ export function prepareAimed(
           type: "angle",
           point: target,
           elevation: aim.elevation,
-          ...(shift === undefined ? {} : { scattered: shifted(target, shift) }),
+          ...(shift === undefined ? {} : { scattered: AutoMovieEngineVector3.add(target, shift) }),
         };
         return { velocity: aimHumanCustodyAngle(point, angle), aim: angle };
       };

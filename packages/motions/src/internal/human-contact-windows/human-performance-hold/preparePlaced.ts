@@ -38,9 +38,10 @@ import type { IHumanPerformanceState } from "../../performance-state/IHumanPerfo
  * that endpoint. Pending grip seats are solved only if the path has yielded.
  * Exact grips can return to this reader while their final seats are being
  * solved. Playback uses their prepared seats and carriers instead.
- * Parameter self: The performance's state.
- * Parameter subject: The prop.
- * Returns: The reader of its frame at a film second, with the performer
+ *
+ * @param self The performance's state.
+ * @param subject The prop.
+ * @returns The reader of its frame at a film second, with the performer
  * reading the prop and their own bones, if any, and the socket chain's samples
  * read so far.
  */

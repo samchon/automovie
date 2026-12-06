@@ -6,9 +6,9 @@ import type { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchety
  * The record a quadruped's producer published with it
  * (`AutoMovieArchetypeQuadruped.record`), from a leaf module that the readers
  * inside the package import without importing the quadruped's producers.
- * Parameter animal: The animal, at rest or posed.
- * Returns: Its record.
- * When the animal is no quadruped's.
+ * @param animal The animal, at rest or posed.
+ * @returns Its record.
+ * @throws {AutoMovieArchetypeRefusal} When the animal is no quadruped's.
  */
 export function QuadrupedRecord(animal: {
   archetype: string;

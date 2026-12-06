@@ -24,13 +24,11 @@ export function shapeEquineGaitedProfileArchetype(
     },
     bands: {
       ...base.bands,
-      withersHeight: AutoMovieArchetypeBand.metres(1.42, 1.63, BAND),
+      withersHeight: AutoMovieArchetypeBand.metres(
+        1.42,
+        1.63,
+        "the usual 1.42 to 1.63 m of the Tennessee Walking Horse, racking horse, Missouri Fox Trotter, Peruvian Paso and Paso Fino registries, provisional",
+      ),
     },
   };
 }
-
-/**
-   * The band's provenance.
-   */
-const BAND: string =
-  "the usual 1.42 to 1.63 m of the Tennessee Walking Horse, racking horse, Missouri Fox Trotter, Peruvian Paso and Paso Fino registries, provisional";

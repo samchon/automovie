@@ -1,5 +1,5 @@
 import { IAutoMovieAnalysisRun, IAutoMovieValidation, type IAutoMovieValidateAnalysisRun, type IAutoMovieViolationCollector } from "@automovie/interface";
-import { AutoMovieEngineSha256DigestPattern } from "../../validation/AutoMovieEngineSha256DigestPattern";
+import { SHA256_DIGEST_PATTERN } from "../model-validation/SHA256_DIGEST_PATTERN";
 import { AutoMovieEngineViolationCollector } from "../validation-diagnostics/AutoMovieEngineViolationCollector";
 import { analysisRunDigest } from "./analysisRunDigest";
 import { validateAnalysisRunContents } from "./validateAnalysisRunContents";
@@ -10,7 +10,7 @@ export function validateAnalysisRun(
   const run: IAutoMovieAnalysisRun = props.run;
   const out: IAutoMovieViolationCollector = new AutoMovieEngineViolationCollector();
   validateAnalysisRunContents(run, out);
-  if (!AutoMovieEngineSha256DigestPattern.test(run.digest))
+  if (!SHA256_DIGEST_PATTERN.test(run.digest))
     out.push(
       "type",
       "$input.digest",

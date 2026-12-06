@@ -1,3 +1,4 @@
+import { AutoMovieEngineGravity } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import type { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeEquineStanceCue } from "../../animals/AutoMovieArchetypeEquineStanceCue";
@@ -12,15 +13,15 @@ import { movedEquineStanceSupport } from "../equine-footing/movedEquineStanceSup
 import { placedEquineStanceSupport } from "../equine-footing/placedEquineStanceSupport";
 import { prepareBlendEquineStanceSupport } from "../equine-footing/prepareBlendEquineStanceSupport";
 
-import { EQUINE_AIRS_GRAVITY } from "./EQUINE_AIRS_GRAVITY";
 import { EQUINE_AIRS_TUCK } from "./EQUINE_AIRS_TUCK";
+import { EQUINE_CAPRIOLE_GATHER } from "./EQUINE_CAPRIOLE_GATHER";
 
 /**
  * The capriole from a halt.
- * Parameter body: The prepared solver.
- * Parameter start: The stance it starts from.
- * Parameter cue: The capriole.
- * Returns: Its plan, returning to the start.
+ * @param body The prepared solver.
+ * @param start The stance it starts from.
+ * @param cue The capriole.
+ * @returns Its plan, returning to the start.
  */
 export function caprioleEquineAirs<Id extends string, D extends string>(
   body: IEquineBodyPosePrepared<Id, D>,
@@ -29,7 +30,7 @@ export function caprioleEquineAirs<Id extends string, D extends string>(
 ): IEquineStanceRowsPlan {
   const gathered: AutoMovieArchetypeFrame.IMotion = movedEquineStanceSupport(
     start.trunk,
-    { x: 0, y: -GATHER, z: 0 },
+    { x: 0, y: -EQUINE_CAPRIOLE_GATHER, z: 0 },
   );
   const placed: Record<
     AutoMovieArchetypeQuadrupedBody.Limb,
@@ -43,7 +44,7 @@ export function caprioleEquineAirs<Id extends string, D extends string>(
     leftHind: body.chain("leftHind", gathered, placed.leftHind),
     rightHind: body.chain("rightHind", gathered, placed.rightHind),
   };
-  const apex: number = (EQUINE_AIRS_GRAVITY * cue.hold * cue.hold) / 8;
+  const apex: number = (AutoMovieEngineGravity.STANDARD * cue.hold * cue.hold) / 8;
   const gather: ReturnType<typeof prepareBlendEquineStanceSupport> =
     prepareBlendEquineStanceSupport(start.trunk, gathered);
   return {
@@ -95,8 +96,3 @@ export function caprioleEquineAirs<Id extends string, D extends string>(
     },
   };
 }
-
-/**
- * The capriole's gathering drop before take-off, metres: authored.
- */
-const GATHER: number = 0.06;

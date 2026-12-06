@@ -1,11 +1,9 @@
-import type {
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanVariation,
-} from "@automovie/interface";
-
+import { AMPLITUDE } from "./AMPLITUDE";
 import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
-import { admitHumanStrokeClockWindow } from "./admitHumanStrokeClockWindow";
+import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanVariation } from "@automovie/interface";
 import type { IHumanStrokeClock } from "./IHumanStrokeClock";
+import { PERIOD } from "./PERIOD";
+import { admitHumanStrokeClockWindow } from "./admitHumanStrokeClockWindow";
 
 /*
  * A repeated stroke, the one generator behind `AutoMovieMotionHumanRepeat.of`
@@ -75,41 +73,3 @@ export function humanStrokeClock(
   });
   return { bounds, amplitudes, variations };
 }
-
-/**
- * The cycle-to-cycle amplitude of a repeated stroke as a share of its nominal
- * extent: nominal for every performer, scattered 12 % for a novice and 3 % for
- * an elite, all of it trial to trial.
- */
-const AMPLITUDE: IAutoMovieMotionHumanVariation.IRange = {
-  key: "repeat.amplitude",
-  novice: 1,
-  elite: 1,
-  unit: "",
-  source: {
-    type: "cited",
-    citation:
-      "Bril, Rein, Nonaka, Wenban-Smith and Dietrich 2010, J Exp Psychol Hum Percept Perform 36(4):825-839, amplitude CV of experts and novices",
-  },
-  scatter: [0.12, 0.03],
-  style: 0,
-};
-
-/**
- * The cycle-to-cycle period of a repeated stroke as a share of the mean, all
- * of it trial to trial.
- */
-const PERIOD: IAutoMovieMotionHumanVariation.IRange = {
-  key: "repeat.period",
-  novice: 1,
-  elite: 1,
-  unit: "",
-  axis: "timing",
-  source: {
-    type: "provisional",
-    missing:
-      "the cycle-to-cycle period CV of a repeated hand stroke for a novice and an elite",
-  },
-  scatter: [0.06, 0.02],
-  style: 0,
-};

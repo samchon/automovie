@@ -1,6 +1,6 @@
 import * as THREE from "three";
 
-import { AutoMovieRenderMaterial } from "../../scene/AutoMovieRenderMaterial";
+import { addRenderShaderPatch } from "../material-textures/addRenderShaderPatch";
 import { isMeshLambertMaterial } from "../three-kinds/isMeshLambertMaterial";
 import { isMeshPhongMaterial } from "../three-kinds/isMeshPhongMaterial";
 import { isMeshStandardMaterial } from "../three-kinds/isMeshStandardMaterial";
@@ -31,7 +31,8 @@ import type { IAutoMovieRenderMaterialShaderSource } from "../../scene/IAutoMovi
  * indirect light. A material is patched once; a material whose compile hook was
  * set outside `AutoMovieRenderMaterial.addShaderPatch` is refused with an error naming it,
  * because the shared seam would replace that hook.
- * Returns: Whether the material is lit and now carries the patch.
+ *
+ * @returns Whether the material is lit and now carries the patch.
  */
 export function applyFilmIndirectPatch(
   material: THREE.Material,
@@ -55,7 +56,7 @@ export function applyFilmIndirectPatch(
       `Film shading cannot patch material "${material.name}": its compile hook was set outside AutoMovieRenderMaterial.addShaderPatch`,
     );
   material.userData.autoMovieFilmIndirect = true;
-  AutoMovieRenderMaterial.addShaderPatch(material, {
+  addRenderShaderPatch(material, {
     key: "automovie-film-indirect",
     apply: (shader: IAutoMovieRenderMaterialShaderSource): void => {
       Object.assign(shader.uniforms, uniforms);

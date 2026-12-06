@@ -4,7 +4,8 @@ import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetype
 
 import type { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchetypeQuadruped";
 
-import { AutoMovieArchetypeQuadrupedGait } from "../../animals/AutoMovieArchetypeQuadrupedGait";
+import type { AutoMovieArchetypeQuadrupedGait } from "../../animals/AutoMovieArchetypeQuadrupedGait";
+import { rangeQuadrupedGaitArchetype } from "../quadruped-gait/rangeQuadrupedGaitArchetype";
 
 import type { AutoMovieArchetypeEquineCutting } from "../../animals/AutoMovieArchetypeEquineCutting";
 
@@ -25,7 +26,7 @@ export function planEquineCuttingArchetype(
   const fastest: number = Math.max(
     ...species.table.order.map(
       (gait: AutoMovieArchetypeQuadrupedGait.Gait): number =>
-        AutoMovieArchetypeQuadrupedGait.range(species, gait, withers).maximum,
+        rangeQuadrupedGaitArchetype(species, gait, withers).maximum,
     ),
   );
   let reversed: number = -Infinity;

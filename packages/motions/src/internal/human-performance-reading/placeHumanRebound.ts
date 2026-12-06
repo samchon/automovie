@@ -1,21 +1,12 @@
-import {
-  AutoMovieEngineGravity,
-  AutoMovieEngineRigidTransform,
-} from "@automovie/engine";
-import type {
-  IAutoMovieMotionHumanProp,
-  IAutoMovieMotionPropLaunch,
-  IAutoMovieRigidTransform,
-  IAutoMovieVector3,
-} from "@automovie/interface";
-
+import { AutoMovieEngineGravity, AutoMovieEngineRigidTransform } from "@automovie/engine";
+import type { IAutoMovieMotionHumanProp, IAutoMovieMotionPropLaunch, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
 import { prepareHumanCustodyRebound } from "../prop-custody/prepareHumanCustodyRebound";
 import { prepareHumanCustodyReboundBall } from "../prop-custody/prepareHumanCustodyReboundBall";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import {
-  prepareHumanPerformanceHand,
-} from "./prepareHumanPerformanceHand";
+import { prepareHumanPerformanceHand } from "./prepareHumanPerformanceHand";
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
+
+import type { IReboundContact } from "./place-human-rebound/IReboundContact";
 
 /** Fit a planned one-floor rebound between the actual displayed attachments. */
 export function placeHumanRebound(
@@ -53,11 +44,4 @@ export function placeHumanRebound(
       fix: "release and receive the prop above the stated level surface",
     });
   return velocity;
-}
-
-interface IReboundContact {
-  subject: string;
-  from: number;
-  to: number;
-  shown: IAutoMovieRigidTransform;
 }

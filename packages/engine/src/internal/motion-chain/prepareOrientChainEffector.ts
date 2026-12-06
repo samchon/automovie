@@ -1,32 +1,31 @@
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieBone,
-  IAutoMovieChainBone,
   IAutoMovieFitChainToTargetProps,
   IAutoMovieJointAxes,
   IAutoMovieJointPose,
   IAutoMoviePose,
   IAutoMoviePreparedChainPlant,
   IAutoMovieQuaternion,
-  IAutoMovieResolvedBone,
-  IAutoMovieResolvedBones,
   IAutoMovieRestFrame,
 } from "@automovie/interface";
 
-import { AutoMovieEngineBoneIndex } from "../../kinematics/AutoMovieEngineBoneIndex";
 import { AutoMovieEngineDefaultJointAxes } from "../../kinematics/AutoMovieEngineDefaultJointAxes";
-import { AutoMovieEngineKinematics } from "../../kinematics/AutoMovieEngineKinematics";
-import type { AutoMovieEngineKinematicsJointRotation } from "../../kinematics/AutoMovieEngineKinematicsJointRotation";
+import { skeletonJointAxes } from "../kinematics/joint-axes/skeletonJointAxes";
+import { readJointRomConstraint } from "../joint-rom/readJointRomConstraint";
+import { normalizeClinicalJointAxes } from "../kinematics/joint-axes/normalizeClinicalJointAxes";
+import { prepareClampJointToSkeletonOf } from "../joint-rom/prepareClampJointToSkeletonOf";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
-import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { AutoMovieEngineMotionChainTwist } from "../../motion/AutoMovieEngineMotionChainTwist";
 import { AutoMovieEngineMotionJointProjection } from "../../motion/AutoMovieEngineMotionJointProjection";
 import type { AutoMovieEngineMotionKinematics } from "../../motion/AutoMovieEngineMotionKinematics";
-import { prepareBoneMap } from "../motion-retargeting/prepareBoneMap";
-import { prepareResolvePreparedChainFrames } from "./prepareResolvePreparedChainFrames";
 import type { IOrientChainEffectorSource as IPrepareOrientChainEffectorOrientChainEffectorSource } from "./prepare-orient-chain-effector/IOrientChainEffectorSource";
 import type { IOrientChainEffector as IPrepareOrientChainEffectorOrientChainEffector } from "./prepare-orient-chain-effector/IOrientChainEffector";
-import { prepareResolveChainEffectorBaseRotation } from "./resolve-chain-effector-base-rotation/prepareResolveChainEffectorBaseRotation";
+import type { ICaptured } from "./prepare-orient-chain-effector/ICaptured";
+import type { IOrientPlaced } from "./prepare-orient-chain-effector/IOrientPlaced";
+import { prepareCaptured } from "./prepare-orient-chain-effector/prepareCaptured";
+import { prepareOrientPlaced } from "./prepare-orient-chain-effector/prepareOrientPlaced";
+import { prepareOrientPreparedPlaced } from "./prepare-orient-chain-effector/prepareOrientPreparedPlaced";
 
 /**
  * A reader that turns a fitted effector toward a requested model-frame rotation
@@ -64,7 +63,7 @@ export function prepareOrientChainEffector(
   const axes: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>> =
     prepared !== undefined && props.jointAxes !== undefined
       ? props.jointAxes
-      : AutoMovieEngineKinematics.skeletonJointAxes(
+      : skeletonJointAxes(
           props.skeleton,
           props.jointAxes,
         );
@@ -86,30 +85,30 @@ export function prepareOrientChainEffector(
         )
       : rig.bone(bone);
   const frame: IAutoMovieRestFrame | undefined = props.restFrames?.[bone];
-  const placed: (pose: IAutoMoviePose) => IPlaced =
+  const placed: (pose: IAutoMoviePose) => IOrientPlaced =
     prepared === undefined
-      ? preparePlaced(
+      ? prepareOrientPlaced(
           props,
           axes,
           effectorBone?.rest.rotation ?? AutoMovieEngineQuaternion.identity(),
         )
-      : preparePreparedPlaced(props, axes, prepared, rig);
+      : prepareOrientPreparedPlaced(props, axes, prepared, rig);
   const project: (rotation: IAutoMovieQuaternion) => IAutoMovieJointPose =
     rig?.effectorProjection() ??
     AutoMovieEngineMotionJointProjection.prepare({
       domain: {
         bone,
-        constraint: AutoMovieEngineKinematics.getConstraint(
+        constraint: readJointRomConstraint(
           bone,
           effectorBone?.constraint ?? null,
         ),
       },
-      basis: AutoMovieEngineKinematics.normalizeJointAxes(
+      basis: normalizeClinicalJointAxes(
         axes[bone] ?? AutoMovieEngineDefaultJointAxes,
         "jointToQuaternion axes",
       ),
       frame,
-      clamp: AutoMovieEngineKinematics.prepareClampJointToSkeletonOf(
+      clamp: prepareClampJointToSkeletonOf(
         bone,
         props.skeleton,
       ),
@@ -125,7 +124,7 @@ export function prepareOrientChainEffector(
   ): IAutoMoviePose => {
     const { pose, projection: previous }: AutoMovieEngineMotionChainTwist.IResult =
       split(fitted, wanted, near);
-    const { lower, restInverse }: IPlaced = placed(pose);
+    const { lower, restInverse }: IOrientPlaced = placed(pose);
     const local: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize(
       AutoMovieEngineQuaternion.multiply(
         restInverse,
@@ -154,112 +153,4 @@ export function prepareOrientChainEffector(
       ],
     };
   };
-}
-
-/**
- * A pose's mid bone and the inverse of the fixed frame between it and the
- * effector.
- */
-interface IPlaced {
-  lower: IAutoMovieChainBone;
-  restInverse: IAutoMovieQuaternion;
-}
-
-/**
- * The mid bone of a prepared chain, whose fixed frame is prepared with it.
- */
-function preparePreparedPlaced(
-  props: IPrepareOrientChainEffectorOrientChainEffectorSource,
-  axes: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>>,
-  prepared: IAutoMoviePreparedChainPlant,
-  rig: AutoMovieEngineMotionKinematics.IHingedChainFitRig | undefined,
-): (pose: IAutoMoviePose) => IPlaced {
-  const { lower } = prepareResolvePreparedChainFrames({
-    prepared,
-    jointAxes: axes,
-    restFrames: props.restFrames,
-    ...(rig === undefined ? {} : { rig }),
-  });
-  const restInverse: IAutoMovieQuaternion =
-    rig?.effectorRestInverse() ??
-    AutoMovieEngineQuaternion.inverse(prepared.effectorBaseRotation);
-  return (pose: IAutoMoviePose): IPlaced => ({
-    lower: lower(pose.joints),
-    restInverse,
-  });
-}
-
-/**
- * The mid bone and the fixed frame of a chain without a preparation. Full FK
- * remains the standalone admission owner, in authored record order.
- */
-function preparePlaced(
-  props: IPrepareOrientChainEffectorOrientChainEffectorSource,
-  axes: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>>,
-  effectorRest: IAutoMovieQuaternion,
-): (pose: IAutoMoviePose) => IPlaced {
-  const lowerIndex: number = AutoMovieEngineBoneIndex[props.chain.lower];
-  const effectorIndex: number = AutoMovieEngineBoneIndex[props.chain.effector];
-  const resolve: (pose: IAutoMoviePose) => IAutoMovieResolvedBones =
-    prepareBoneMap(props.skeleton, props.topology, axes, props.restFrames);
-  const fixedFrame: (
-    pose: IAutoMoviePose,
-    lower: IAutoMovieChainBone,
-    end: IAutoMovieChainBone,
-  ) => IAutoMovieQuaternion = prepareResolveChainEffectorBaseRotation(
-    {
-      ...props,
-      jointAxes: axes,
-    },
-  );
-  return (pose: IAutoMoviePose): IPlaced => {
-    const resolved: IAutoMovieResolvedBones = resolve(pose);
-    const lower: IAutoMovieChainBone = resolved[lowerIndex]!;
-    const end: IAutoMovieResolvedBone | undefined = resolved[effectorIndex];
-    return {
-      lower,
-      restInverse: AutoMovieEngineQuaternion.inverse(
-        end !== undefined ? fixedFrame(pose, lower, end) : effectorRest,
-      ),
-    };
-  };
-}
-
-/**
- * Hand an oriented effector's rotation and position to a capture.
- */
-interface ICaptured {
-  (
-    capture: AutoMovieEngineMotionKinematics.IChainEffectorReading,
-    lower: IAutoMovieChainBone,
-    effector: IAutoMovieJointPose,
-  ): void;
-}
-
-function prepareCaptured(
-  prepared: IAutoMoviePreparedChainPlant,
-  compose: AutoMovieEngineKinematicsJointRotation.IComposer,
-): ICaptured {
-  return (
-    capture: AutoMovieEngineMotionKinematics.IChainEffectorReading,
-    lower: IAutoMovieChainBone,
-    effector: IAutoMovieJointPose,
-  ): void =>
-    capture(
-      AutoMovieEngineQuaternion.multiply(
-        AutoMovieEngineQuaternion.multiply(
-          lower.worldRotation,
-          prepared.effectorBaseRotation,
-        ),
-        compose(effector),
-      ),
-      () =>
-        AutoMovieEngineVector3.add(
-          lower.worldPosition,
-          AutoMovieEngineQuaternion.rotateVector(
-            lower.worldRotation,
-            prepared.effectorOffset,
-          ),
-        ),
-    );
 }

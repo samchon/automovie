@@ -1,13 +1,10 @@
-import type {
-  IAutoMoviePhysicalSegment,
-  IAutoMovieRigidTransform,
-  IAutoMovieSolvePhysicalArticulationTargets,
-  IAutoMovieVector3,
-} from "@automovie/interface";
-
+import type { IAutoMoviePhysicalSegment, IAutoMovieRigidTransform, IAutoMovieSolvePhysicalArticulationTargets, IAutoMovieVector3 } from "@automovie/interface";
 import type { AutoMovieEnginePhysicalFloorChainTarget } from "../../physics/AutoMovieEnginePhysicalFloorChainTarget";
-import { AutoMovieEnginePhysics } from "../../physics/AutoMovieEnginePhysics";
 import { preparePhysicalShapeBoundsLowest } from "../physical-bounds/preparePhysicalShapeBoundsLowest";
+import { preparePhysicalSupportPoint } from "../physical-shape-reads/preparePhysicalSupportPoint";
+import { prepareSolvePhysicalArticulationTargets } from "../physical-joint-targets/prepareSolvePhysicalArticulationTargets";
+import type { IPhysicalFloorChainFitPatch } from "./IPhysicalFloorChainFitPatch";
+import type { PhysicalFloorChainFitMeasure } from "./PhysicalFloorChainFitMeasure";
 
 export function preparePhysicalFloorChainFit(
   input: AutoMovieEnginePhysicalFloorChainTarget.FixedInput,
@@ -48,14 +45,14 @@ export function preparePhysicalFloorChainFit(
   }
   const floorPoints = (input.floorPoints ?? []).map((point) => ({
     bone: point.bone,
-    place: AutoMovieEnginePhysics.preparePhysicalSupportPoint(point.localPoint),
+    place: preparePhysicalSupportPoint(point.localPoint),
   }));
   const endpointBone: string = (input.endpointBone ?? input.chain.at(-1))!;
-  const placeEndpoint = AutoMovieEnginePhysics.preparePhysicalSupportPoint(
+  const placeEndpoint = preparePhysicalSupportPoint(
     input.localPoint,
   );
-  const patches: readonly IPatch[] = minimum === undefined ? input.contacts.map(
-    (bone: string): IPatch => {
+  const patches: readonly IPhysicalFloorChainFitPatch[] = minimum === undefined ? input.contacts.map(
+    (bone: string): IPhysicalFloorChainFitPatch => {
       const segment = input.profile.segments.find(
         (candidate: IAutoMoviePhysicalSegment): boolean =>
           candidate.bone === bone,
@@ -69,7 +66,7 @@ export function preparePhysicalFloorChainFit(
     },
   ) : [];
   const lowest = minimum ?? readLowest;
-  const solve = AutoMovieEnginePhysics.prepareSolvePhysicalArticulationTargets({
+  const solve = prepareSolvePhysicalArticulationTargets({
     profile: input.profile,
     bones: input.chain,
   });
@@ -85,7 +82,7 @@ export function preparePhysicalFloorChainFit(
     moment: AutoMovieEnginePhysicalFloorChainTarget.MomentInput,
   ): IAutoMovieSolvePhysicalArticulationTargets.IResult {
     const floorLowerBound: boolean = lowerBound(moment);
-    const measure: Measure = prepareMeasure(moment, floorLowerBound);
+    const measure: PhysicalFloorChainFitMeasure = prepareMeasure(moment, floorLowerBound);
     return solve({
       targets: moment.targets,
       iterations: input.iterations,
@@ -140,7 +137,7 @@ export function preparePhysicalFloorChainFit(
   function prepareMeasure(
     moment: AutoMovieEnginePhysicalFloorChainTarget.MomentInput,
     floorLowerBound: boolean,
-  ): Measure {
+  ): PhysicalFloorChainFitMeasure {
     const { goal, endpointHeight } = moment;
     return (
       poses: Readonly<Record<string, IAutoMovieRigidTransform>>,
@@ -163,21 +160,4 @@ export function preparePhysicalFloorChainFit(
       return rows;
     };
   }
-}
-
-/**
- * A fit's residual at a posture, on a side of the floor when given.
- */
-type Measure = (
-  poses: Readonly<Record<string, IAutoMovieRigidTransform>>,
-  activeFloor?: boolean,
-  measuredClearance?: number,
-) => number[];
-
-/**
- * One contact patch and its shape bounds, if the profile declares it.
- */
-interface IPatch {
-  bone: string;
-  shapes: readonly ((pose: IAutoMovieRigidTransform) => number)[] | undefined;
 }

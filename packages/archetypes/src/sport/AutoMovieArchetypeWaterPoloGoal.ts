@@ -1,10 +1,10 @@
 import "@automovie/engine";
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 
-import { WATER_POLO_GOAL_RULES_SOURCE } from "../internal/field-and-court/WATER_POLO_GOAL_RULES_SOURCE";
+import { WATER_POLO_GOAL_BANDS } from "../internal/field-and-court/WATER_POLO_GOAL_BANDS";
+import { WATER_POLO_GOAL_UNITS } from "../internal/field-and-court/WATER_POLO_GOAL_UNITS";
 import { createWaterPoloGoalArchetype } from "../internal/field-and-court/createWaterPoloGoalArchetype";
 
 /** Constructs the water polo goal archetype from its recipe. */
@@ -48,45 +48,11 @@ export namespace AutoMovieArchetypeWaterPoloGoal {
   /** Units of each assembled reference figure. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    width: "m",
-    height: "m",
-    bar: "m",
-    depth: "m",
-    mass: "kg",
-  };
+  > = WATER_POLO_GOAL_UNITS;
   /**
    * The fixed opening and bar section, with a model pocket beyond the required
    * clearance.
    */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> = {
-    width: AutoMovieArchetypeBand.metres(
-      3,
-      3,
-      WATER_POLO_GOAL_RULES_SOURCE,
-    ),
-    height: AutoMovieArchetypeBand.metres(
-      0.9,
-      0.9,
-      WATER_POLO_GOAL_RULES_SOURCE,
-    ),
-    bar: AutoMovieArchetypeBand.metres(
-      0.075,
-      0.075,
-      WATER_POLO_GOAL_RULES_SOURCE,
-    ),
-    depth: AutoMovieArchetypeBand.metres(
-      0.55,
-      0.55,
-      `${WATER_POLO_GOAL_RULES_SOURCE}. Film pocket deeper than the 0.30 m minimum.`,
-      true,
-    ),
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      35,
-      35,
-      AutoMovieArchetypeBand.TYPICAL_MASS,
-      true,
-    ),
-  };
+  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> =
+    WATER_POLO_GOAL_BANDS;
 }

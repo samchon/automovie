@@ -2,8 +2,8 @@ import {
   IAutoMovieCameraDepthPrecisionReport,
   type IAutoMovieEvaluateCameraDepthPrecision,
 } from "@automovie/interface";
+import { overflowsBinary64 } from "../binary64/overflowsBinary64";
 
-import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 
 export function evaluateCameraDepthPrecision(
   props: IAutoMovieEvaluateCameraDepthPrecision.IProps,
@@ -60,7 +60,7 @@ export function evaluateCameraDepthPrecision(
     return unmeasured("outside-clipping-range");
   const reciprocalNear: number = 1 / near;
   // A near plane this close to zero has a reciprocal past the largest double.
-  if (AutoMovieEngineMath.overflowsBinary64(reciprocalNear))
+  if (overflowsBinary64(reciprocalNear))
     return unmeasured("invalid");
   const reciprocalSpan: number = reciprocalNear - 1 / far;
   const normalized: number =
@@ -75,8 +75,8 @@ export function evaluateCameraDepthPrecision(
   const upperDepth: number = depthAtCode(upperCode);
   const lowerDepth: number = depthAtCode(lowerCode);
   if (
-    AutoMovieEngineMath.overflowsBinary64(upperDepth) ||
-    AutoMovieEngineMath.overflowsBinary64(lowerDepth)
+    overflowsBinary64(upperDepth) ||
+    overflowsBinary64(lowerDepth)
   )
     return unmeasured("invalid");
   const measuredStepMeters: number = upperDepth - lowerDepth;

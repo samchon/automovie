@@ -1,5 +1,5 @@
 import type { IAutoMovieQuaternion, IAutoMovieJointAxes, IAutoMovieVector3, IAutoMovieSolveDistalTwist } from "@automovie/interface";
-import { AutoMovieEngineKinematics } from "../../kinematics/AutoMovieEngineKinematics";
+import { prepareToRigAngle } from "../joint-rom/prepareToRigAngle";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 
@@ -31,7 +31,7 @@ export function distalTwistPrepare(
       : -1;
   const phi: number =
     (handed *
-      (AutoMovieEngineKinematics.prepareToRigAngle(
+      (prepareToRigAngle(
         props.effectorFrame?.twist,
       )(0) ?? 0) *
       Math.PI) /

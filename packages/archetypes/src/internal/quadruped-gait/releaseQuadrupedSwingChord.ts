@@ -20,8 +20,8 @@ import type { IQuadrupedHoofTrackStance } from "./IQuadrupedHoofTrackStance";
  */
 /**
  * The body's placement when a stance releases its hoof.
- * Parameter stance: The stance.
- * Returns: Its release placement: read at release when the stance has it,
+ * @param stance The stance.
+ * @returns Its release placement: read at release when the stance has it,
  * else its touchdown placement carried along its own heading by the
  * stance's travel, as a straight stance moves.
  */

@@ -7,6 +7,7 @@ import type {
 import type { AutoMovieEngineHingedArmSwivel } from "../../kinematics/AutoMovieEngineHingedArmSwivel";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
+import { prepareThroughRoot } from "./prepareThroughRoot";
 
 /**
  * The swivel at which a hinged chain whose mid segment twists distally (a
@@ -81,7 +82,7 @@ export function prepareHingedTwistStart(
     ): number | null => {
       const zero: AutoMovieEngineHingedArmSwivel.IPoseResult = posed(0);
       const remaining: (upper: IAutoMovieQuaternion) => IAutoMovieQuaternion =
-        prepareRemaining(
+        prepareThroughRoot(
           AutoMovieEngineQuaternion.inverse(
             AutoMovieEngineQuaternion.multiply(
               prepared.lowerRotation,
@@ -105,22 +106,4 @@ export function prepareHingedTwistStart(
       return ((((2 * half * 180) / Math.PI) % 360) + 360) % 360;
     };
   };
-}
-
-/**
- * A reader of the rotation the mid segment's far end must still supply, by the
- * root's rotation.
- */
-function prepareRemaining(
-  out: IAutoMovieQuaternion,
-  into: IAutoMovieQuaternion,
-): (upper: IAutoMovieQuaternion) => IAutoMovieQuaternion {
-  return (upper: IAutoMovieQuaternion): IAutoMovieQuaternion =>
-    AutoMovieEngineQuaternion.multiply(
-      out,
-      AutoMovieEngineQuaternion.multiply(
-        AutoMovieEngineQuaternion.inverse(upper),
-        into,
-      ),
-    );
 }

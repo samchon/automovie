@@ -1,8 +1,10 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
-import { AutoMovieArchetypeEquineBank } from "../../animals/AutoMovieArchetypeEquineBank";
-import { AutoMovieArchetypeEquineScramble } from "../../animals/AutoMovieArchetypeEquineScramble";
+import type { AutoMovieArchetypeEquineBank } from "../../animals/AutoMovieArchetypeEquineBank";
+import type { AutoMovieArchetypeEquineScramble } from "../../animals/AutoMovieArchetypeEquineScramble";
+import { admitEquineBankArchetype } from "../equine-body-placement/admitEquineBankArchetype";
+import { admitEquineScrambleArchetype } from "../equine-body-placement/admitEquineScrambleArchetype";
 import type { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchetypeQuadruped";
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetypeQuadrupedGait } from "../../animals/AutoMovieArchetypeQuadrupedGait";
@@ -21,20 +23,20 @@ import type { EquineFootworkTechnique } from "./EquineFootworkTechnique";
 /**
  * Freeze authored equine technique choices after validating their route
  * context.
- * Parameter archetype: Exact source archetype identity.
- * Parameter trajectory: Caller-owned trajectory before sampling.
- * Parameter plan: Its admitted geometry and speed profile.
- * Parameter gait: Optional fixed gait in the public ride request.
- * Parameter hooves: The neutral hoof endpoints in model metres, which fix the
+ * @param archetype Exact source archetype identity.
+ * @param trajectory Caller-owned trajectory before sampling.
+ * @param plan Its admitted geometry and speed profile.
+ * @param gait Optional fixed gait in the public ride request.
+ * @param hooves The neutral hoof endpoints in model metres, which fix the
  * pirouette heading.
- * Parameter centred: The moving stance centres, under each attachment, which fix
+ * @param centred The moving stance centres, under each attachment, which fix
  * the shoulder-in heading.
- * Parameter reach: The fore limb's length, attachment to hoof, metres, which
+ * @param reach The fore limb's length, attachment to hoof, metres, which
  * bounds a scramble's climb per bound.
- * Parameter tail: The rigid tail, which bounds a bank slide's sit.
- * Returns: Independent registration for the gait selector, event reader, goal
+ * @param tail The rigid tail, which bounds a bank slide's sit.
+ * @returns Independent registration for the gait selector, event reader, goal
  * sampler, lateral headings and the jump request.
- * For an unsupported animal, travel
+ * @throws {AutoMovieArchetypeRefusal} For an unsupported animal, travel
  * context, inconsistent authored timing, an inadmissible lateral figure,
  * jump or baulk, or a second jump.
  */
@@ -113,7 +115,7 @@ export function prepareEquineFootwork(
     }
     if (technique.kind === "bank-slide") {
       const window: AutoMovieArchetypeEquineBank.IWindow =
-        AutoMovieArchetypeEquineBank.admit(
+        admitEquineBankArchetype(
           archetype,
           index,
           leg,
@@ -136,7 +138,7 @@ export function prepareEquineFootwork(
     }
     if (technique.kind === "bank-scramble") {
       const window: AutoMovieArchetypeEquineScramble.IWindow =
-        AutoMovieArchetypeEquineScramble.admit(
+        admitEquineScrambleArchetype(
           archetype,
           index,
           leg,

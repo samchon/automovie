@@ -17,7 +17,8 @@ import { prepareArcEquineStanceSupport } from "./prepareArcEquineStanceSupport";
 import { prepareBlendEquineStanceSupport } from "./prepareBlendEquineStanceSupport";
 import { transferEquineStanceSupport } from "./transferEquineStanceSupport";
 
-import { EQUINE_HOOF_ROWS_LOAD } from "./EQUINE_HOOF_ROWS_LOAD";
+import { EQUINE_PAW } from "./EQUINE_PAW";
+import { EQUINE_STANCE_LOAD } from "./EQUINE_STANCE_LOAD";
 
 /*
  * The comfort rows that move one hoof: pawing, stamping and the cow-kick.
@@ -32,18 +33,18 @@ import { EQUINE_HOOF_ROWS_LOAD } from "./EQUINE_HOOF_ROWS_LOAD";
  */
 /**
  * Pawing with a fore hoof.
- * Parameter body: The prepared solver.
- * Parameter start: The state it starts from.
- * Parameter cue: The paw.
- * Returns: Its plan, returning to the start.
- * For strokes that are not a positive whole number.
+ * @param body The prepared solver.
+ * @param start The state it starts from.
+ * @param cue The paw.
+ * @returns Its plan, returning to the start.
+ * @throws {RangeError} For strokes that are not a positive whole number.
  */
 export function pawEquineHoofRows<Id extends string, D extends string>(
   body: IEquineBodyPosePrepared<Id, D>,
   start: IEquineStanceRowsState,
   cue: AutoMovieArchetypeEquineComfortCue.IPaw,
 ): IEquineStanceRowsPlan {
-  if (cue.strokes <= 0)
+  if (!Number.isInteger(cue.strokes) || cue.strokes <= 0)
     throw new RangeError("Pawing takes a positive whole number of strokes");
   const limb: AutoMovieArchetypeQuadrupedBody.Limb = `${cue.side}Fore`;
   const loaded: AutoMovieArchetypeFrame.IMotion = movedEquineStanceSupport(
@@ -52,7 +53,7 @@ export function pawEquineHoofRows<Id extends string, D extends string>(
       transferEquineStanceSupport(body, start, limb),
       {
         x: 0,
-        y: -PAW.settle,
+        y: -EQUINE_PAW.settle,
         z: 0,
       },
     ),
@@ -66,12 +67,12 @@ export function pawEquineHoofRows<Id extends string, D extends string>(
   const front: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
     place,
     forward,
-    PAW.reach,
+    EQUINE_PAW.reach,
   );
   const back: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
     place,
     forward,
-    -PAW.drag,
+    -EQUINE_PAW.drag,
   );
   const period: number = cue.hold / cue.strokes;
   function placed(anchor: IAutoMovieVector3): IEquineBodyPoseGoal {
@@ -88,29 +89,29 @@ export function pawEquineHoofRows<Id extends string, D extends string>(
   const swept: (ratio: number) => IAutoMovieVector3 =
     AutoMovieEngineVector3.prepareLerp(front, back);
   const lift: (share: number) => IAutoMovieVector3 =
-    prepareArcEquineStanceSupport(place, back, PAW.lift / 2);
+    prepareArcEquineStanceSupport(place, back, EQUINE_PAW.lift / 2);
   const advance: (share: number) => IAutoMovieVector3 =
-    prepareArcEquineStanceSupport(back, front, PAW.lift);
+    prepareArcEquineStanceSupport(back, front, EQUINE_PAW.lift);
   const load: ReturnType<typeof prepareBlendEquineStanceSupport> =
     prepareBlendEquineStanceSupport(start.trunk, loaded);
   const time: number =
-    AutoMovieEngineMotionSampling.prepareMinimumJerkTime()(EQUINE_HOOF_ROWS_LOAD);
+    AutoMovieEngineMotionSampling.prepareMinimumJerkTime()(EQUINE_STANCE_LOAD);
   return {
     cue,
     start,
     end: start,
-    keys: [EQUINE_HOOF_ROWS_LOAD, (1 + EQUINE_HOOF_ROWS_LOAD) / 2, 1],
+    keys: [EQUINE_STANCE_LOAD, (1 + EQUINE_STANCE_LOAD) / 2, 1],
     events: [
       { label: `${limb}Off`, entry: true, time },
       { label: `${limb}On`, entry: false, time },
     ],
     goal: (share: number): IEquineBodyPoseGoal =>
-      share <= EQUINE_HOOF_ROWS_LOAD
+      share <= EQUINE_STANCE_LOAD
         ? {
-            trunk: load(share / EQUINE_HOOF_ROWS_LOAD),
+            trunk: load(share / EQUINE_STANCE_LOAD),
             limbs: placedEquineStanceSupport(start.anchors),
           }
-        : placed(lift(eased((share - EQUINE_HOOF_ROWS_LOAD) / (1 - EQUINE_HOOF_ROWS_LOAD)))),
+        : placed(lift(eased((share - EQUINE_STANCE_LOAD) / (1 - EQUINE_STANCE_LOAD)))),
     hold: (t: number): IEquineBodyPoseGoal => {
       const k: number = Math.min(cue.strokes - 1, Math.floor(t / period));
       const u: number = Math.min(1, t / period - k);
@@ -119,40 +120,4 @@ export function pawEquineHoofRows<Id extends string, D extends string>(
       );
     },
   };
-}
-
-/**
- * A pawing stroke's reach ahead of and drag behind the hoof's place and its
- * swing's height, metres; the trunk's settle while pawing: authored.
- */
-const PAW: Readonly<IPawShape> = {
-  reach: 0.12,
-  drag: 0.08,
-  lift: 0.12,
-  settle: 0.02,
-};
-
-/**
- * The pawing stroke's authored shape.
- */
-interface IPawShape {
-  /**
-   * Metres ahead of the hoof's place a stroke reaches.
-   */
-  reach: number;
-
-  /**
-   * Metres behind it a stroke scrapes to.
-   */
-  drag: number;
-
-  /**
-   * Metres a stroke's swing rises.
-   */
-  lift: number;
-
-  /**
-   * Metres the trunk settles while pawing.
-   */
-  settle: number;
 }

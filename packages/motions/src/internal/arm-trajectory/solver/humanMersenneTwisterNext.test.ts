@@ -1,13 +1,8 @@
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
 import type { IHumanMersenneTwisterDrawn } from "./IHumanMersenneTwisterDrawn";
 import type { IHumanMersenneTwisterState } from "./IHumanMersenneTwisterState";
 import { humanMersenneTwisterCreate } from "./humanMersenneTwisterCreate";
 import { humanMersenneTwisterNext } from "./humanMersenneTwisterNext";
-import { humanMersenneTwisterUniform01 } from "./humanMersenneTwisterUniform01";
-import { prepareHumanMersenneTwisterUniformInt } from "./prepareHumanMersenneTwisterUniformInt";
-
-/** 2^32. */
-const TWO32: number = 4294967296;
 
 /** The first outputs of a generator. */
 function outputs(state: IHumanMersenneTwisterState, count: number): number[] {
@@ -39,24 +34,4 @@ describe("humanMersenneTwisterNext", () => {
     assert.deepEqual(outputs(state, 700), deep);
   });
 
-  test("makes a double from the low word, then the high word, over 2^64", () => {
-    const [low, high] = outputs(humanMersenneTwisterCreate(5489), 2);
-    assert.equal(
-      humanMersenneTwisterUniform01(humanMersenneTwisterCreate(5489)).value,
-      (low! + high! * TWO32) / (TWO32 * TWO32),
-    );
-  });
-
-  test("draws integers within both bounds, reaching each", () => {
-    const integer = prepareHumanMersenneTwisterUniformInt(-2, 3);
-    let state: IHumanMersenneTwisterState = humanMersenneTwisterCreate(7);
-    const seen = new Set<number>();
-    for (let k: number = 0; k < 400; ++k) {
-      const drawn: IHumanMersenneTwisterDrawn = integer(state);
-      assert.ok(Number.isInteger(drawn.value) && drawn.value >= -2 && drawn.value <= 3);
-      seen.add(drawn.value);
-      state = drawn.state;
-    }
-    assert.deepEqual([...seen].sort((a, b) => a - b), [-2, -1, 0, 1, 2, 3]);
-  });
 });

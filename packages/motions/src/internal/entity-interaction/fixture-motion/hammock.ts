@@ -1,5 +1,5 @@
 import type { IAutoMovieMotionFixture } from "@automovie/interface";
-import { admitFixtureRange } from "../fixtureAdmission";
+import { admitFixtureRange } from "../fixtureAdmission-operations/admitFixtureRange";
 import type { AutoMovieMotionFixture } from "../../../entity/AutoMovieMotionFixture";
 import { swing } from "./swing";
 

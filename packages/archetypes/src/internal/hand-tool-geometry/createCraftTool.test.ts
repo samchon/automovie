@@ -1,7 +1,7 @@
 import type { IAutoMovieAffordance, IAutoMovieVector3 } from "@automovie/interface";
 
-import { archetypeExtent } from "../../../../../test/src/support/archetypes/archetypeExtent";
-import { assert, test } from "../../../../../test/src/support/unit";
+import { archetypeExtent } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeExtent";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { createCraftTool } from "./createCraftTool";
 
 function near(actual: IAutoMovieVector3, expected: IAutoMovieVector3): void {
@@ -21,7 +21,7 @@ const TOOLS = [
   ["baton", 0.4, 0.004, 0.04, 0.02],
   ["needle", 0.04, 0.0004, 0.01, 0.0005],
   ["knittingNeedle", 0.3, 0.0025, 0.1, 0.01],
-] as const;
+] satisfies ["paintbrush" | "baton" | "needle" | "knittingNeedle", number, number, number, number][];
 
 test("draws each tool as a rod along +Z at its own length, radius and weight", (): void => {
   for (const [kind, length, radius, , mass] of TOOLS) {

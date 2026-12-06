@@ -8,9 +8,10 @@ import type { IDrawnMaterialRange } from "./IDrawnMaterialRange";
  * A single-material mesh draws its draw range when the material is visible. A
  * multi-material mesh draws only its geometry groups, each clipped to the draw
  * range and skipped when its material is missing or hidden.
- * Parameter mesh: A mesh with a `position` attribute.
- * Returns: Ranges of indices, or of vertices for a non-indexed geometry, in
- * group order; empty when nothing is drawn.
+ *
+ * @param mesh A mesh with a `position` attribute.
+ * @returns Ranges of indices, or of vertices for a non-indexed geometry, in
+ *   group order; empty when nothing is drawn.
  */
 export function readDrawnRanges(
   mesh: Mesh,

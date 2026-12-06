@@ -3,9 +3,8 @@ import { AutoMovieEnginePhysicalProjectile } from "../../physics/AutoMovieEngine
 
 import type { AutoMovieEngineMotionBallistic } from "../../motion/AutoMovieEngineMotionBallistic";
 import type { ISceneHitData } from "./ISceneHitData";
-import { sceneHits } from "./sceneHits";
 import { SCENE_REBOUND } from "./SCENE_REBOUND";
-import { sceneRebounds } from "./sceneRebounds";
+import { SCENE_HIT } from "./SCENE_HIT";
 
 export function ballisticRebound(
   input: IAutoMovieProjectile | AutoMovieEngineMotionBallistic.ISceneFlight,
@@ -13,7 +12,9 @@ export function ballisticRebound(
   outcome: IAutoMovieProjectileContinue.IOutcome,
 ): AutoMovieEngineMotionBallistic.ISceneRebound | IAutoMovieProjectileContinue.ISegment {
   const flight: AutoMovieEngineMotionBallistic.ISceneFlight = input as AutoMovieEngineMotionBallistic.ISceneFlight;
-  const data: ISceneHitData | undefined = sceneHits.get(hit);
+  const data: ISceneHitData | undefined = (
+    hit as Partial<AutoMovieEngineMotionBallistic.ISceneHit>
+  )[SCENE_HIT];
   if (data === undefined || data.flight !== flight)
     throw new TypeError("Ball rebound requires a scene-bound contact witness.");
   const placed: IAutoMovieProjectileContinue.IOutcome =
@@ -30,12 +31,8 @@ export function ballisticRebound(
   const reboundStart: number = start + segment.start;
   const reader: (t: number) => IAutoMovieProjectileState =
     AutoMovieEnginePhysicalProjectile.prepareContinued(segment, duration);
-  const result: AutoMovieEngineMotionBallistic.ISceneRebound = Object.freeze<AutoMovieEngineMotionBallistic.ISceneRebound>({
-    [SCENE_REBOUND]: true,
-    kind: segment.kind,
-    start: reboundStart,
-  });
-  sceneRebounds.set(result, (t): IAutoMovieProjectileState => {
+  return Object.freeze<AutoMovieEngineMotionBallistic.ISceneRebound>({
+    [SCENE_REBOUND]: (t: number): IAutoMovieProjectileState => {
     const second: number =
       t <= reboundStart ? segment.start : Math.min(duration, t - start);
     const state: IAutoMovieProjectileState = reader(second);
@@ -44,6 +41,8 @@ export function ballisticRebound(
       velocity: { ...state.velocity },
       ...(state.rotation === undefined ? {} : { rotation: { ...state.rotation } }),
     };
+    },
+    kind: segment.kind,
+    start: reboundStart,
   });
-  return result;
 }

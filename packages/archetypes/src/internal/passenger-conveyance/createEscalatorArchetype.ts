@@ -8,7 +8,11 @@ import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal"
 import { ESCALATOR_RAIL_OFFSET } from "./ESCALATOR_RAIL_OFFSET";
 import { ESCALATOR_PLATE } from "./ESCALATOR_PLATE";
 import { ESCALATOR_LANDING } from "./ESCALATOR_LANDING";
-import { AutoMovieArchetypeEscalator } from "../../architecture/AutoMovieArchetypeEscalator";
+import type { AutoMovieArchetypeEscalator } from "../../architecture/AutoMovieArchetypeEscalator";
+import { ESCALATOR_BANDS } from "./ESCALATOR_BANDS";
+import { ESCALATOR_UNITS } from "./ESCALATOR_UNITS";
+import { profileEscalatorArchetype } from "./profileEscalatorArchetype";
+import { stationEscalatorArchetype } from "./stationEscalatorArchetype";
 
 /**
  * An escalator between two floors: a lower landing at `y = 0` before the lower
@@ -26,7 +30,7 @@ export function createEscalatorArchetype(
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeEscalator.Dimension> =
     new AutoMovieArchetypeDrawSession(
       "escalator",
-      AutoMovieArchetypeEscalator.UNITS,
+      ESCALATOR_UNITS,
       seed,
       params,
     );
@@ -35,9 +39,8 @@ export function createEscalatorArchetype(
     width,
     handrail,
     mass,
-  }: Record<AutoMovieArchetypeEscalator.Drawn, number> = draw.dimensions(
-    AutoMovieArchetypeEscalator.BANDS,
-  );
+  }: Record<AutoMovieArchetypeEscalator.Drawn, number> =
+    draw.dimensions(ESCALATOR_BANDS);
   const incline: AutoMovieArchetypeEscalator.Incline = params.incline ?? 30;
   const speed: AutoMovieArchetypeEscalator.Speed = params.speed ?? 0.5;
   if (incline === 35 && (rise > 6 || speed > 0.5))
@@ -82,18 +85,18 @@ export function createEscalatorArchetype(
     draw,
   });
   const profile: AutoMovieArchetypeEscalator.IProfile =
-    AutoMovieArchetypeEscalator.profile({
+    profileEscalatorArchetype({
       dimensions,
     });
-  const top: IAutoMovieVector3 = AutoMovieArchetypeEscalator.station(
+  const top: IAutoMovieVector3 = stationEscalatorArchetype(
     profile,
     profile.length,
   );
-  const lowerRun: IAutoMovieVector3 = AutoMovieArchetypeEscalator.station(
+  const lowerRun: IAutoMovieVector3 = stationEscalatorArchetype(
     profile,
     profile.flat,
   );
-  const upperRun: IAutoMovieVector3 = AutoMovieArchetypeEscalator.station(
+  const upperRun: IAutoMovieVector3 = stationEscalatorArchetype(
     profile,
     profile.length - profile.flat,
   );

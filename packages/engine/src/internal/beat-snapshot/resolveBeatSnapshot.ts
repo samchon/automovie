@@ -10,12 +10,13 @@ import {
   type IAutoMovieStagedSet,
 } from "@automovie/interface";
 
-import { AutoMovieEngineSequence } from "../../resolve/AutoMovieEngineSequence";
 import type { IAuthoredMotion } from "./IAuthoredMotion";
 import type { IBeatSnapshotContext } from "./IBeatSnapshotContext";
 import type { IPerformanceEntry } from "./IPerformanceEntry";
 import { actorAt } from "./actorAt";
 import { translatedNodes } from "./translatedNodes";
+import { ISampleClipSequence } from "../keyframes/clip-playback/ISampleClipSequence";
+import { prepareSampleClipSequence } from "../keyframes/clip-playback/prepareSampleClipSequence";
 
 export function resolveBeatSnapshot(
   props: IAutoMovieResolveBeatProps,
@@ -74,8 +75,8 @@ export function resolveBeatSnapshot(
     },
   );
 
-  const objects: AutoMovieEngineSequence.ISampleClipSequence =
-    AutoMovieEngineSequence.prepareSampleClipSequence(
+  const objects: ISampleClipSequence =
+    prepareSampleClipSequence(
       props.shot.objectMotions,
     );
   const channels: ReturnType<typeof objects.sample> = objects.sample(instant);

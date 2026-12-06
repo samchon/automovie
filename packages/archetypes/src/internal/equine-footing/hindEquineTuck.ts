@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import type { IQuadrupedLimbPrepared } from "../quadruped-anatomy/IQuadrupedLimbPrepared";
-import { prepareQuadrupedLimb as quadrupedLimbPrepare } from "../quadruped-anatomy/prepareQuadrupedLimb";
+import { prepareQuadrupedLimb } from "../quadruped-anatomy/prepareQuadrupedLimb";
 
 import type { EquineTuckTuck } from "./EquineTuckTuck";
 import { EQUINE_TUCK_SHORTENING } from "./EQUINE_TUCK_SHORTENING";
@@ -8,16 +8,17 @@ import { prepareEquineTuck } from "./prepareEquineTuck";
 
 /**
  * One hind's tuck: the hock fold at which the hind's greatest reach, hip to
- * hoof, is its standing length less SHORTENING of the withers.
- * Parameter chain: The hind's neutral joint points.
- * Parameter withers: The height at the withers, metres.
- * Returns: The tuck reader.
+ * hoof, is its standing length less `EQUINE_TUCK_SHORTENING` of the height at
+ * the withers.
+ * @param chain The hind's neutral joint points.
+ * @param withers The height at the withers, metres.
+ * @returns The tuck reader.
  */
 export function hindEquineTuck(
   chain: readonly IAutoMovieVector3[],
   withers: number,
 ): EquineTuckTuck {
-  const limb: IQuadrupedLimbPrepared = quadrupedLimbPrepare(chain, false);
+  const limb: IQuadrupedLimbPrepared = prepareQuadrupedLimb(chain, false);
   const target: number =
     Math.hypot(
       chain[4]!.x - chain[0]!.x,

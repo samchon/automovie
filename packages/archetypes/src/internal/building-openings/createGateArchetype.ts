@@ -3,7 +3,13 @@ import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeGate } from "../../architecture/AutoMovieArchetypeGate";
+import type { AutoMovieArchetypeGate } from "../../architecture/AutoMovieArchetypeGate";
+import { GATE_BANDS } from "./GATE_BANDS";
+import { GATE_ESTIMATES as ESTIMATES } from "./GATE_ESTIMATES";
+import { GATE_PASSAGES } from "./GATE_PASSAGES";
+import { GATE_UNITS } from "./GATE_UNITS";
+import { GATE_WING_FOOT as WING_FOOT } from "./GATE_WING_FOOT";
+import type { IGateModel } from "./IGateModel";
 
 /**
  * Build a turnstile with one cabinet and an arm, or a speed gate with opposed
@@ -19,20 +25,20 @@ export function createGateArchetype(
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeGate.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeGate.Dimension>(
       "gate",
-      AutoMovieArchetypeGate.UNITS,
+      GATE_UNITS,
       seed,
       params,
     );
   const kind: AutoMovieArchetypeGate.Kind = params.kind;
-  const model: ICreateModel = draw.model<AutoMovieArchetypeGate.Passage>(
+  const model: IGateModel = draw.model<AutoMovieArchetypeGate.Passage>(
     "lane",
     params.lane,
-    AutoMovieArchetypeGate.PASSAGES[kind],
+    GATE_PASSAGES[kind],
   );
   const d: Partial<Record<AutoMovieArchetypeGate.Dimension, number>> = {
     ...draw.dimensions(
-      AutoMovieArchetypeGate.BANDS[kind],
-      AutoMovieArchetypeGate.BANDS,
+      GATE_BANDS[kind],
+      GATE_BANDS,
     ),
     ...model.figures,
   };
@@ -117,27 +123,4 @@ export function createGateArchetype(
     depth: length,
   });
   return builder.build(d.mass!);
-}
-
-interface ICreateModel {
-  name: AutoMovieArchetypeGate.Passage | undefined;
-  figures: Readonly<
-    Partial<Record<AutoMovieArchetypeGate.Dimension, number>>
-  >;
-}
-
-/**
- * A speed gate wing's lower edge above the floor, metres: the Speedlane Swing
- * elevation's 200 mm.
- */
-const WING_FOOT: number = 0.2;
-
-/**
- * The construction sizes no source read gives, metres, each an estimate no act
- * reads and no band declares: `wing`, a swing gate's wing thickness.
- */
-const ESTIMATES: Readonly<IEstimates> = { wing: 0.02 };
-
-interface IEstimates {
-  wing: number;
 }

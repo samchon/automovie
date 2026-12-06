@@ -1,16 +1,11 @@
-import {
-  AutoMovieEngineKeyframeSearch,
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
-import type {
-  IAutoMovieRigidTransform,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import { AutoMovieEngineKeyframeSearch, AutoMovieEngineMotionSampling, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import type { IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
 import type { ICrutchStairsFlightClimb } from "./ICrutchStairsFlightClimb";
 import type { ICrutchStairsFlightMove } from "./ICrutchStairsFlightMove";
 import { crutchStairsFlightLevel } from "./crutchStairsFlightLevel";
+import type { ICrutchStairsFlightLeg } from "./prepareCrutchStairsFlightFrameAt-operations/ICrutchStairsFlightLeg";
+import { UP } from "../../reference-frames/UP";
+import { LIFT } from "./prepareCrutchStairsFlightFrameAt-operations/LIFT";
 
 /**
  * A crutch's frame at a second.
@@ -97,27 +92,3 @@ export function prepareCrutchStairsFlightFrameAt(
     });
   };
 }
-
-/**
- * One crutch move: its window, its first level, the run to its second and
- * the frame after it.
- */
-interface ICrutchStairsFlightLeg {
-  start: number;
-  end: number;
-  duration: number;
-  a: IAutoMovieVector3;
-  run: number;
-  rested: IAutoMovieRigidTransform;
-}
-
-/**
- * World vertical.
- */
-const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
-
-/**
- * How high a crutch tip clears a nosing as it moves, metres (provisional, as
- * the crutch walk's lift).
- */
-const LIFT: number = 0.04;

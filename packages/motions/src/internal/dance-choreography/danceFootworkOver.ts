@@ -20,12 +20,13 @@ import { preparePelvisReachHeight } from "../foot-support/preparePelvisReachHeig
  * the entry's standing height above the entry's feet, lowered by a crouch,
  * and lowered further where feet a stride apart would leave a leg short of
  * its ankle (`pelvisReachHeight`).
- * Parameter body: The dancer's body.
- * Parameter entry: The entry state.
- * Parameter yaw: The trajectory's heading.
- * Parameter feet: Its prepared foot trajectories.
- * Parameter crouch: How far below standing the hips ride, metres.
- * Returns: The hips path.
+ *
+ * @param body The dancer's body.
+ * @param entry The entry state.
+ * @param yaw The trajectory's heading.
+ * @param feet Its prepared foot trajectories.
+ * @param crouch How far below standing the hips ride, metres.
+ * @returns The hips path.
  */
 export function danceFootworkOver(
   body: IAutoMovieMotionHumanBody,

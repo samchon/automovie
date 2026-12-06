@@ -1,13 +1,5 @@
-import {
-  AutoMovieEngineKeyframeSearch,
-  AutoMovieEngineMotionSampling,
-} from "@automovie/engine";
-import type {
-  IAutoMovieMotionHumanGaze,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieVector3,
-} from "@automovie/interface";
-
+import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
+import type { IAutoMovieMotionHumanGaze, IAutoMovieMotionHumanPosture, IAutoMovieVector3 } from "@automovie/interface";
 import { HUMAN_GAZE_EYES } from "./HUMAN_GAZE_EYES";
 import { HUMAN_GAZE_HEAD } from "./HUMAN_GAZE_HEAD";
 import { HUMAN_GAZE_TRUNK } from "./HUMAN_GAZE_TRUNK";
@@ -18,6 +10,11 @@ import { prepareHumanGazeDirection } from "./prepareHumanGazeDirection";
 import { prepareHumanGazeSaccade } from "./prepareHumanGazeSaccade";
 import { prepareHumanGazeTurn } from "./prepareHumanGazeTurn";
 import { prepareSplitHumanGaze } from "./prepareSplitHumanGaze";
+import type { IGazeLayerAim } from "./IGazeLayerAim";
+import type { IGazeLayerBound } from "./IGazeLayerBound";
+import type { IGazeLayerRequest } from "./IGazeLayerRequest";
+import type { IGazeLayerStage } from "./IGazeLayerStage";
+import { prepareGazeLayerTransition } from "./prepareGazeLayerTransition";
 
 /**
  * A gaze modifier that receives the current posture before limb fitting.
@@ -33,14 +30,14 @@ export function prepareHumanGazeLayer(
   requests: readonly IAutoMovieMotionHumanGaze.ILayer[],
   name: string = "gaze",
 ): IHumanGazeModifier {
-  const readers: readonly IRequest[] = requests.map(
-    (request: IAutoMovieMotionHumanGaze.ILayer): IRequest => ({
+  const readers: readonly IGazeLayerRequest[] = requests.map(
+    (request: IAutoMovieMotionHumanGaze.ILayer): IGazeLayerRequest => ({
       request,
       start: request.start,
       end: request.end,
       recruit: request.with ?? "auto",
       split: prepareSplitHumanGaze(request.with ?? "auto"),
-      turned: prepareTransition(request.start, request.end),
+      turned: prepareGazeLayerTransition(request.start, request.end),
     }),
   );
   // The largest eye movement a gaze shift times as a saccade, degrees: twice
@@ -87,8 +84,8 @@ export function prepareHumanGazeLayer(
       // What the person fixes, held once for each request and for the body.
       const direction: ReturnType<typeof prepareHumanGazeDirection> =
         prepareHumanGazeDirection(context.body);
-      const bound: readonly IBound[] = readers.map(
-        (reader: IRequest): IBound => ({
+      const bound: readonly IGazeLayerBound[] = readers.map(
+        (reader: IGazeLayerRequest): IGazeLayerBound => ({
           ...reader,
           aimAt: context.prepareAim(reader.request.target),
           aim: prepareHumanGazeAim(context.body, reader.recruit),
@@ -112,9 +109,9 @@ export function prepareHumanGazeLayer(
         last > 0 && t - startAt(last) < longest
           ? Math.max(0, after(t - longest) - 1)
           : last;
-      const stages: IStage[] = [];
+      const stages: IGazeLayerStage[] = [];
       for (let k: number = first; k <= last; k++) {
-        const { end, aim, aimAt, split, turned }: IBound = bound[k]!;
+        const { end, aim, aimAt, split, turned }: IGazeLayerBound = bound[k]!;
         if (end !== undefined && t - end >= longest) continue;
         const point: IAutoMovieVector3 = aimAt(t).point;
         const towards: IAutoMovieMotionHumanGaze.IDirectionResult = direction(
@@ -148,9 +145,9 @@ export function prepareHumanGazeLayer(
         head: 1,
         trunk: 1,
       };
-      const aims: IAim[] = [];
+      const aims: IGazeLayerAim[] = [];
       for (const stage of [...stages].reverse()) {
-        const { eyes, head, trunk }: IStage = stage;
+        const { eyes, head, trunk }: IGazeLayerStage = stage;
         aims.push({
           stage,
           weights: {
@@ -168,7 +165,7 @@ export function prepareHumanGazeLayer(
       return aims.reduceRight(
         (
           out: IAutoMovieMotionHumanPosture,
-          { stage, weights }: IAim,
+          { stage, weights }: IGazeLayerAim,
         ): IAutoMovieMotionHumanPosture =>
           stage.aim(
             out,
@@ -181,124 +178,4 @@ export function prepareHumanGazeLayer(
       };
     },
   };
-}
-
-/**
- * One authored gaze and what no moment of it changes.
- */
-interface IRequest {
-  /**
-   * The authored gaze.
-   */
-  request: IAutoMovieMotionHumanGaze.ILayer;
-
-  /**
-   * Where it starts, seconds.
-   */
-  start: number;
-
-  /**
-   * Where it returns, seconds; never when absent.
-   */
-  end: number | undefined;
-
-  /**
-   * The parts it recruits.
-   */
-  recruit: IAutoMovieMotionHumanGaze.Recruit;
-
-  /**
-   * The split of a direction between those parts.
-   */
-  split: ReturnType<typeof prepareSplitHumanGaze>;
-
-  /**
-   * How far a part that turns in a duration has turned.
-   */
-  turned: ReturnType<typeof prepareTransition>;
-}
-
-/**
- * A request with what the person it is applied to fixes: its target's reader
- * and the aim of its recruited parts on that body.
- */
-interface IBound extends IRequest {
-  /**
-   * Where its target is at a second.
-   */
-  aimAt: ReturnType<IHumanGazeContext["prepareAim"]>;
-
-  /**
-   * The posture with the gaze of its parts on a point.
-   */
-  aim: ReturnType<typeof prepareHumanGazeAim>;
-}
-
-/**
- * How far a part has turned onto a target and how far it has returned.
- */
-interface ITransition {
-  onset: number;
-  release: number;
-}
-
-/**
- * One request showing at an instant: its target's point, its direction from the
- * posture under the layer, the parts it recruits and how far each has turned.
- */
-interface IStage {
-  /**
-   * Where its target is at the instant, world metres.
-   */
-  point: IAutoMovieVector3;
-
-  /**
-   * The target's direction from the eyes on the posture under the layer,
-   * degrees.
-   */
-  towards: IAutoMovieMotionHumanGaze.IDirectionResult;
-
-  /**
-   * The aim of the parts it recruits.
-   */
-  aim: ReturnType<typeof prepareHumanGazeAim>;
-
-  /**
-   * The eyes' turn.
-   */
-  eyes: ITransition;
-
-  /**
-   * The head's.
-   */
-  head: ITransition;
-
-  /**
-   * The trunk's.
-   */
-  trunk: ITransition;
-}
-
-/**
- * A stage and the weights it aims with.
- */
-interface IAim {
-  stage: IStage;
-  weights: IAutoMovieMotionHumanGaze.IAimWeights;
-}
-
-/**
- * A part's minimum-jerk onset and return.
- */
-function prepareTransition(
-  start: number,
-  end: number | undefined,
-): (t: number, duration: number) => ITransition {
-  const { share }: ReturnType<
-    typeof AutoMovieEngineMotionSampling.prepareMinimumJerk
-  > = AutoMovieEngineMotionSampling.prepareMinimumJerk();
-  return (t: number, duration: number): ITransition => ({
-    onset: share((t - start) / duration),
-    release: end === undefined ? 0 : share((t - end) / duration),
-  });
 }

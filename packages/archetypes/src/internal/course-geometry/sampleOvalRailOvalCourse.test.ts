@@ -1,10 +1,10 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { placeOnOvalCourse } from "./placeOnOvalCourse";
 import { sampleOvalRailOvalCourse } from "./sampleOvalRailOvalCourse";
 
-const OVAL = { centre: { x: 4, y: 0.5, z: -2 }, heading: 30, straight: 40, radius: 12 } as const;
+const OVAL = { centre: { x: 4, y: 0.5, z: -2 }, heading: 30, straight: 40, radius: 12 };
 const LAP: number = 2 * 40 + 2 * Math.PI * 12;
 
 describe("sampleOvalRailOvalCourse", (): void => {

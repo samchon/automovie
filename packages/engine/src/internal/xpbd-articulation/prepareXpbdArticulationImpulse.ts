@@ -1,13 +1,12 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
-
 import type { AutoMovieEngineXpbdArticulation } from "../../physics/AutoMovieEngineXpbdArticulation";
 import type { AutoMovieEngineXpbdBody } from "../../physics/AutoMovieEngineXpbdBody";
 import { applyXpbdArticulationVelocityChange } from "./applyXpbdArticulationVelocityChange";
 import { prepareXpbdArticulationFactor } from "./prepareXpbdArticulationFactor";
 import { prepareXpbdArticulationPropagation } from "./prepareXpbdArticulationPropagation";
-import { readXpbdArticulationState } from "./readXpbdArticulationState";
 import { readXpbdSpatialImpulse } from "./readXpbdSpatialImpulse";
 import { subtract as subtractVector3 } from "../vectors/vector3/subtract";
+import { singletonXpbdArticulationImpulse } from "./singletonXpbdArticulationImpulse";
 
 /**
  * Apply a linear impulse at a point of a body through its whole articulation:
@@ -20,8 +19,8 @@ import { subtract as subtractVector3 } from "../vectors/vector3/subtract";
  * the chest alone sets it moving away from its limbs and leaves the joints'
  * position pass to drag them after it. A body no joint attaches is its own
  * tree, and the change is the rigid body's own.
- * Parameter forestAt: The world's current forest.
- * Returns: The blow of a struck body, the world point it acts at, metres, and
+ * @param forestAt The world's current forest.
+ * @returns The blow of a struck body, the world point it acts at, metres, and
  * its world linear impulse, newton seconds. It throws when the struck body's
  * tree has a singular inertia.
  */
@@ -41,7 +40,7 @@ export function prepareXpbdArticulationImpulse(
     const kept: AutoMovieEngineXpbdArticulation.IForest = forestAt();
     const top: AutoMovieEngineXpbdArticulation.INode | undefined = kept.rootsByHandle[body.handle];
     const tree: AutoMovieEngineXpbdArticulation.ITree =
-      top === undefined ? singleton(body) : top.readTree!();
+      top === undefined ? singletonXpbdArticulationImpulse(body) : top.readTree!();
     const factored: AutoMovieEngineXpbdArticulation.IFactor | null =
       factor(tree);
     if (factored === null)
@@ -56,20 +55,5 @@ export function prepareXpbdArticulationImpulse(
         ),
       }),
     );
-  };
-}
-
-function singleton(
-  body: AutoMovieEngineXpbdBody,
-): AutoMovieEngineXpbdArticulation.ITree {
-  const origin: IAutoMovieVector3 = body.center;
-  const places: (number | undefined)[] = [];
-  places[body.handle] = 0;
-  return {
-    origin,
-    free: body.dynamic,
-    states: [readXpbdArticulationState(body, origin)],
-    edges: [],
-    places,
   };
 }

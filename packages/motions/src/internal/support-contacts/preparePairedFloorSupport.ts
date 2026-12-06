@@ -1,24 +1,16 @@
-import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
-import type {
-  AutoMovieHumanoidBone,
-  IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanBodyFitTypes,
-  IAutoMovieMotionHumanJacobian,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanSupport,
-  IAutoMovieVector3,
-} from "@automovie/interface";
-
-import { HUMAN_BODY_FIT_TOLERANCE } from "../body-fit/HUMAN_BODY_FIT_TOLERANCE";
-import { HUMAN_FIT_VARIABLES_BODY } from "../body-fit/variables/HUMAN_FIT_VARIABLES_BODY";
-import type { IHumanBodyFitMeritMerit } from "../body-fit/IHumanBodyFitMeritMerit";
-import { humanFrameForward } from "../floor-support/crawl/humanFrameForward";
-import { prepareHumanBodyFitFit } from "../body-fit/prepareHumanBodyFitFit";
-import { prepareHumanFitVariablesVector } from "../body-fit/variables/prepareHumanFitVariablesVector";
+import { AutoMovieEngineBoneIndex, AutoMovieEngineVector3 } from "@automovie/engine";
+import type { AutoMovieHumanoidBone, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanBodyFitTypes, IAutoMovieMotionHumanJacobian, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanSupport, IAutoMovieVector3 } from "@automovie/interface";
 import { opposite as humanArmMirrorOpposite } from "../arm-trajectory/human-arm-mirror/opposite";
+import { HUMAN_BODY_FIT_TOLERANCE } from "../body-fit/HUMAN_BODY_FIT_TOLERANCE";
+import type { IHumanBodyFitMeritMerit } from "../body-fit/IHumanBodyFitMeritMerit";
+import { prepareHumanBodyFitFit } from "../body-fit/prepareHumanBodyFitFit";
+import { HUMAN_FIT_VARIABLES_BODY } from "../body-fit/variables/HUMAN_FIT_VARIABLES_BODY";
+import { prepareHumanFitVariablesVector } from "../body-fit/variables/prepareHumanFitVariablesVector";
+import { humanFrameForward } from "../floor-support/crawl/humanFrameForward";
+import type { Angles } from "./Angles";
+import type { Candidate } from "./Candidate";
+import type { IPlacedContact } from "./IPlacedContact";
+import { sameAxes } from "./sameAxes";
 
 /**
  * Solve one side of a bilaterally specified hands-on-surface, feet-on-floor
@@ -170,27 +162,3 @@ export function preparePairedFloorSupport(
     return merit.holds(merit.evaluate(vector(pose)).misses) ? pose : undefined;
   };
 }
-type Candidate = IAutoMovieMotionHumanPosture | undefined;
-
-/**
- * A contact and its target.
- */
-interface IPlacedContact {
-  contact: IAutoMovieMotionHumanSupport.IContact;
-  target: IAutoMovieMotionHumanBodyFitTypes.ITarget;
-}
-
-/**
- * Whether two targets constrain the same axes, in the same order.
- */
-function sameAxes(
-  a: IAutoMovieMotionHumanBodyFitTypes.ITarget["axes"],
-  b: IAutoMovieMotionHumanBodyFitTypes.ITarget["axes"],
-): boolean {
-  return a === undefined || b === undefined
-    ? a === b
-    : a.length === b.length &&
-        a.every((axis: "x" | "y" | "z", i: number): boolean => axis === b[i]);
-}
-
-type Angles = NonNullable<IAutoMovieMotionHumanPosture["joints"]["hips"]>;

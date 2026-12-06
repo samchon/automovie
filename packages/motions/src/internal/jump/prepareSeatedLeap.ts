@@ -1,13 +1,14 @@
-import { AutoMovieEngineAir, AutoMovieEngineGravity, AutoMovieEngineQuaternion, AutoMovieEngineRigidTransform, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieMotionFrameSample, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanFlight, IAutoMovieMotionHumanPosture, IAutoMovieQuaternion, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
-import { prepareJumpLanding } from "./prepareJumpLanding";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
-import { humanPostureHeadingAngles } from "../body-kinematics/humanPostureHeadingAngles";
+import { AutoMovieEngineAir, AutoMovieEngineGravity, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import type { IAutoMovieMotionFrameSample, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanEntryState, IAutoMovieMotionHumanFlight, IAutoMovieMotionHumanPosture, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
+import { ZERO } from "../reference-frames/ZERO";
 import type { ISeatedLeap } from "./ISeatedLeap";
 import type { ISeatedLeapCarry } from "./ISeatedLeapCarry";
+import { prepareJumpLanding } from "./prepareJumpLanding";
+import { prepareSeatedLeapCarriage } from "./prepareSeatedLeapCarriage";
+import { seatedLeapNoFlight } from "./seatedLeapNoFlight";
 
 /**
  * Adapt AutoMovie eb9a001caed3a263b994c92a27c0cd49d8ac988f,
@@ -21,9 +22,11 @@ export function prepareSeatedLeap(
   const { seat, time, push }: IAutoMovieMotionHumanFlight.IMeasureLeap = props;
   const first: number = Math.max(0, context.entry.time - context.offset);
   AutoMovieMotionHumanRefusal.Bound.least("time", time, first, "s");
-  const support = context.entry.supports.find(
-    (item) => item.part === "seat" && item.kind === "seat",
-  );
+  const support: IAutoMovieMotionHumanEntryState.ISupport | undefined =
+    context.entry.supports.find(
+      (item: IAutoMovieMotionHumanEntryState.ISupport): boolean =>
+        item.part === "seat" && item.kind === "seat",
+    );
   if (context.entry.base.kind !== "seated" || seat.entity === undefined ||
       support?.support.kind !== "prop" || support.support.subject !== seat.entity || support.support.point !== seat.site)
     throw new AutoMovieMotionHumanRefusal({
@@ -45,7 +48,7 @@ export function prepareSeatedLeap(
       context,
       { target: seat },
     );
-    const place: (frame: IAutoMovieRigidTransform) => IAutoMovieMotionHumanPosture = prepareCarriage(
+    const place: (frame: IAutoMovieRigidTransform) => IAutoMovieMotionHumanPosture = prepareSeatedLeapCarriage(
       entry,
       frameAt(first),
     );
@@ -76,12 +79,12 @@ export function prepareSeatedLeap(
   const drop: number = entry.root.y - geometry.touched.y;
   const g: number = AutoMovieEngineGravity.STANDARD;
   const discriminant: number = velocity.y ** 2 + 2 * g * drop;
-  if (drop < 0 || discriminant <= 0) throw noFlight(drop);
+  if (drop < 0 || discriminant <= 0) throw seatedLeapNoFlight(drop);
   const descending: number = Math.sqrt(discriminant);
   const duration: number = velocity.y < 0
     ? (2 * drop) / (descending - velocity.y)
     : (velocity.y + descending) / g;
-  if (duration <= 0) throw noFlight(drop);
+  if (duration <= 0) throw seatedLeapNoFlight(drop);
   const flight: ISeatedLeap["flight"] = AutoMovieEngineAir.prepareProjectile({
     origin: entry.root,
     velocity,
@@ -107,37 +110,3 @@ export function prepareSeatedLeap(
     },
   };
 }
-
-/** Hold the displayed root and attitude in the seat site's frame. */
-function prepareCarriage(
-  entry: IAutoMovieMotionHumanPosture,
-  initial: IAutoMovieRigidTransform,
-): (frame: IAutoMovieRigidTransform) => IAutoMovieMotionHumanPosture {
-  const relative: IAutoMovieVector3 = AutoMovieEngineRigidTransform.prepareLocalPoint(initial)(
-    entry.root,
-  );
-  const heading: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-    AutoMovieEngineQuaternion.inverse(initial.rotation),
-    humanPostureHeading(entry),
-  );
-  return (frame: IAutoMovieRigidTransform): IAutoMovieMotionHumanPosture => ({
-    ...entry,
-    ...humanPostureHeadingAngles(AutoMovieEngineQuaternion.multiply(frame.rotation, heading)),
-    root: AutoMovieEngineVector3.add(
-      frame.position,
-      AutoMovieEngineQuaternion.rotateVector(frame.rotation, relative),
-    ),
-  });
-}
-
-function noFlight(height: number): AutoMovieMotionHumanRefusal {
-  return new AutoMovieMotionHumanRefusal({
-    kind: "reach",
-    axis: "seat",
-    value: height,
-    reason: "the seat release does not produce a descending flight to the world floor",
-    fix: "stage the seated root above its touchdown height or give it an upward push from the floor",
-  });
-}
-
-const ZERO: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };

@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import type { AutoMovieArchetypeCart } from "../../vehicles/AutoMovieArchetypeCart";
 import { createCartArchetype } from "./createCartArchetype";
 
 test("refuses a model another kind of cart makes, listing the kind's own", (): void => {
@@ -7,7 +8,7 @@ test("refuses a model another kind of cart makes, listing the kind's own", (): v
     ["rickshaw", "carter120", ["edo89210382", "edo90360001", "powerhouse245268"]],
     ["chariot", "peters", ["carter120", "carter121", "carter122", "carter161", "carter332", "carter333"]],
     ["carriage", "dennettGig", ["brewster", "minerStevens", "peters"]],
-  ] as const)
+  ] satisfies [AutoMovieArchetypeCart.Kind, AutoMovieArchetypeCart.Model, string[]][])
     assert.throws(() => createCartArchetype({ kind, model }, 1), {
       name: "AutoMovieArchetypeRefusal",
       archetype: "cart",
@@ -23,6 +24,6 @@ test("builds each modelled kind from its own model", (): void => {
     ["rickshaw", "edo90360001"],
     ["chariot", "carter161"],
     ["carriage", "minerStevens"],
-  ] as const)
+  ] satisfies [AutoMovieArchetypeCart.Kind, AutoMovieArchetypeCart.Model][])
     assert.doesNotThrow(() => createCartArchetype({ kind, model }, 1), kind);
 });

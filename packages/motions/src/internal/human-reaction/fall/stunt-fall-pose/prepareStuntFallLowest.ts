@@ -1,14 +1,10 @@
-import { AutoMovieEnginePhysics } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanColliders,
   IAutoMovieMotionHumanPosture,
-  IAutoMoviePhysicalShape,
-  IAutoMovieResolvedBones,
 } from "@automovie/interface";
 import {
-  prepareHumanColliderPlacementPlace,
-} from "../../../collider-placement/prepareHumanColliderPlacementPlace";
+  prepareHumanColliderMinima,
+} from "../../../collider-placement/bounds/prepareHumanColliderMinima";
 import { prepareAtOrigin } from "./prepareAtOrigin";
 
 /**
@@ -23,39 +19,8 @@ export function prepareStuntFallLowest(
   body: IAutoMovieMotionHumanBody,
 ): (posture: IAutoMovieMotionHumanPosture) => number {
   const frames: ReturnType<typeof prepareAtOrigin> = prepareAtOrigin(body);
-  const low: ReturnType<typeof prepareSurfaceLow> = prepareSurfaceLow(body);
+  const minimum: ReturnType<typeof prepareHumanColliderMinima> =
+    prepareHumanColliderMinima(body);
   return (posture: IAutoMovieMotionHumanPosture): number =>
-    low(frames(posture));
-}
-
-/**
- * The lowest point of a resolved body's colliders, world metres: the floor
- * audit's reading of its surface.
- */
-function prepareSurfaceLow(
-  body: IAutoMovieMotionHumanBody,
-): (bones: IAutoMovieResolvedBones) => number {
-  const placement: ReturnType<
-    typeof prepareHumanColliderPlacementPlace<
-      ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeBounds>[]
-    >
-  > = prepareHumanColliderPlacementPlace(
-    body.colliders.segments,
-    (
-      segment: IAutoMovieMotionHumanColliders.ISegment,
-    ): ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeBounds>[] =>
-      segment.shapes.map(
-        (
-          shape: IAutoMoviePhysicalShape,
-        ): ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeBounds> =>
-          AutoMovieEnginePhysics.preparePhysicalShapeBounds(shape),
-      ),
-  );
-  return (bones: IAutoMovieResolvedBones): number => {
-    let least: number = Infinity;
-    for (const { pose, prepared } of placement(bones))
-      for (const bounds of prepared)
-        least = Math.min(least, bounds(pose).min.y);
-    return least;
-  };
+    minimum(frames(posture))[0]!;
 }

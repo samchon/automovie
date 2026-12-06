@@ -8,9 +8,10 @@ import type {
   IAutoMovieRenderSoftPropFrame,
 } from "@automovie/interface";
 import * as THREE from "three";
-import { AutoMovieRenderDraw } from "../../draw/AutoMovieRenderDraw";
+
 import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawScene";
 import type { IAutoMovieRenderDrawSubject } from "../../draw/IAutoMovieRenderDrawSubject";
+import { bindDrawSceneSoftProps } from "../draw-session/bindDrawSceneSoftProps";
 import { stockDrawInspectors } from "../draw-session/stockDrawInspectors";
 import type { IAutoMovieRenderFilm } from "../../film/IAutoMovieRenderFilm";
 import type { IAutoMovieRenderFilmProduction } from "../../film/IAutoMovieRenderFilmProduction";
@@ -175,7 +176,7 @@ export function selectFilmSubject<VerdictSource>(
       const mounted: IAutoMovieRenderDrawScene =
         softPropsAt === undefined
           ? subject
-          : AutoMovieRenderDraw.bindAutoMovieDrawSceneSoftProps(
+          : bindDrawSceneSoftProps(
               subject,
               (seconds: number): readonly IAutoMovieRenderSoftPropFrame[] =>
                 softPropsAt(clamp(seconds)),

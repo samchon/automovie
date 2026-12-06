@@ -83,9 +83,15 @@ export function solveHumanPerformanceSoft(
     prepareHumanSoftBoundaryBones(state, seed, windows, count, dt);
   const socketOf: ReturnType<typeof prepareHumanSoftGripSockets> =
     prepareHumanSoftGripSockets(state, bones, windows);
+  // The authored particles: a chosen material grip may not take one, and a
+  // grip that holds one replaces its pin.
+  const reserved: ReadonlySet<number> = new Set(
+    seed.anchors.map(({ particle }: IAutoMovieSoftAnchor): number => particle),
+  );
   const settlement: ISoftSettlement = prepareSettlement(
     state,
     seed,
+    reserved,
     bones,
     dt,
     spans,
@@ -95,7 +101,6 @@ export function solveHumanPerformanceSoft(
   const first: number = span === undefined ? 0 : 1;
   const particles: number = seed.rest.length / 3;
   const oneCandidate: boolean = particles - 2 * first === 1;
-  let reserved: ReadonlySet<number> | undefined;
   for (const window of windows) {
     const place: (step: number) => IAutoMovieVector3 = socketOf(
       window.subject,
@@ -104,9 +109,6 @@ export function solveHumanPerformanceSoft(
     const k: number = Math.min(count, Math.round(window.start / dt));
     const chosen: number | undefined = window.materialParticle;
     if (chosen !== undefined) {
-      reserved ??= new Set(
-        seed.anchors.map(({ particle }: IAutoMovieSoftAnchor): number => particle),
-      );
       admitMaterialParticle(chosen, particles, first, reserved);
       admitMaterialContact(chosen, settlement.at(k), place(k));
     }

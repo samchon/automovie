@@ -1,12 +1,10 @@
-import type {
-  IAutoMovieAnalysisMetric,
-  IAutoMovieAnalysisRun,
-  IAutoMovieAnalysisSample,
-} from "@automovie/interface";
+import type { IAutoMovieAnalysisMetric, IAutoMovieAnalysisRun, IAutoMovieAnalysisSample } from "@automovie/interface";
 import * as THREE from "three";
 import type { IAutoMovieRenderAnalysisOverlayObject } from "../../scene/IAutoMovieRenderAnalysisOverlayObject";
 import { analysisRampColor } from "../render-modes/analysisRampColor";
 import type { IBuildAnalysisOverlayObjectProps } from "./IBuildAnalysisOverlayObjectProps";
+import type { IBuildAnalysisOverlayObjectColor } from "./IBuildAnalysisOverlayObjectColor";
+import type { IBuildAnalysisOverlayObjectPropsDomain } from "./IBuildAnalysisOverlayObjectPropsDomain";
 
 /** Build and return a drawable point field for one solved analysis metric. */
 export function buildAnalysisOverlay(
@@ -131,17 +129,6 @@ export function buildAnalysisOverlay(
       if (owned) material.dispose();
     },
     count: (): number => samples.length,
-    range: (): IBuildAnalysisOverlayObjectRangeResult => ({ min, max }),
+    range: (): IBuildAnalysisOverlayObjectPropsDomain => ({ min, max }),
   };
-}
-
-interface IBuildAnalysisOverlayObjectColor {
-  r: number;
-  g: number;
-  b: number;
-}
-
-interface IBuildAnalysisOverlayObjectRangeResult {
-  min: number;
-  max: number;
 }

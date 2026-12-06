@@ -2,8 +2,25 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
+import { PHYSICAL_STANCE_BALANCE_BAND } from "../internal/physical-stance/PHYSICAL_STANCE_BALANCE_BAND";
+import { PHYSICAL_STANCE_BALANCE_DWELL } from "../internal/physical-stance/PHYSICAL_STANCE_BALANCE_DWELL";
+import { PHYSICAL_STANCE_BALANCE_FADE } from "../internal/physical-stance/PHYSICAL_STANCE_BALANCE_FADE";
+import { PHYSICAL_STANCE_BALANCE_GAIN } from "../internal/physical-stance/PHYSICAL_STANCE_BALANCE_GAIN";
+import { PHYSICAL_STANCE_BALANCE_INTEGRAL } from "../internal/physical-stance/PHYSICAL_STANCE_BALANCE_INTEGRAL";
+import { PHYSICAL_STANCE_BALANCE_LIFT } from "../internal/physical-stance/PHYSICAL_STANCE_BALANCE_LIFT";
+import { PHYSICAL_STANCE_BALANCE_LOAD_SECONDS } from "../internal/physical-stance/PHYSICAL_STANCE_BALANCE_LOAD_SECONDS";
+import { PHYSICAL_STANCE_BALANCE_MARGIN } from "../internal/physical-stance/PHYSICAL_STANCE_BALANCE_MARGIN";
+import { PHYSICAL_STANCE_BALANCE_RELEASE } from "../internal/physical-stance/PHYSICAL_STANCE_BALANCE_RELEASE";
+import { PHYSICAL_STANCE_BALANCE_RESEAT } from "../internal/physical-stance/PHYSICAL_STANCE_BALANCE_RESEAT";
+import { PHYSICAL_STANCE_BALANCE_TORSO_ERROR } from "../internal/physical-stance/PHYSICAL_STANCE_BALANCE_TORSO_ERROR";
+import { PHYSICAL_STANCE_BALANCE_TOUCH } from "../internal/physical-stance/PHYSICAL_STANCE_BALANCE_TOUCH";
+import { PHYSICAL_STANCE_BALANCE_UNLOAD } from "../internal/physical-stance/PHYSICAL_STANCE_BALANCE_UNLOAD";
+import { preparePhysicalStanceBalanceIntegrate } from "../internal/physical-stance/preparePhysicalStanceBalanceIntegrate";
+import { readyPhysicalStanceBalance } from "../internal/physical-stance/readyPhysicalStanceBalance";
+import { releasePhysicalStanceBalance } from "../internal/physical-stance/releasePhysicalStanceBalance";
+import { saturatePhysicalStanceBalance } from "../internal/physical-stance/saturatePhysicalStanceBalance";
+import { tippingPhysicalStanceBalance } from "../internal/physical-stance/tippingPhysicalStanceBalance";
+import { touchdownPhysicalStanceBalance } from "../internal/physical-stance/touchdownPhysicalStanceBalance";
 import type { AutoMovieEnginePhysicalIcpPlannerTools } from "./AutoMovieEnginePhysicalIcpPlannerTools";
 import type { AutoMovieEnginePhysicalStanceDemand } from "./AutoMovieEnginePhysicalStanceDemand";
 
@@ -28,7 +45,7 @@ export namespace AutoMovieEnginePhysicalStanceBalance {
    * Twice the quiet-stance error of the realized centre of pressure; M2V2,
    * footnote 2, gives the shrinking but no number.
    */
-  export const MARGIN: number = 0.02;
+  export const MARGIN: number = PHYSICAL_STANCE_BALANCE_MARGIN;
 
   /**
    * The centre-of-pressure gain `k`.
@@ -36,10 +53,10 @@ export namespace AutoMovieEnginePhysicalStanceBalance {
    * `k <= 1 - 2 MARGIN / b` for the smallest stance half-width `b`, so the
    * command reaches the shrunken edge only past the in-place bound.
    */
-  export const GAIN: number = 0.8;
+  export const GAIN: number = PHYSICAL_STANCE_BALANCE_GAIN;
 
   /** The height servo's band about the weight, as a share of it. */
-  export const BAND: number = 0.2;
+  export const BAND: number = PHYSICAL_STANCE_BALANCE_BAND;
 
   /**
    * The centre-of-pressure integral's gain per 120 Hz frame.
@@ -47,7 +64,7 @@ export namespace AutoMovieEnginePhysicalStanceBalance {
    * A slow integral on the command's realization error (Stephens 2011, Eq.
    * 5.31, gives 0.1 to 0.25).
    */
-  export const INTEGRAL: number = 0.15;
+  export const INTEGRAL: number = PHYSICAL_STANCE_BALANCE_INTEGRAL;
 
   /**
    * The foot lift bound, metres, held for `DWELL`.
@@ -57,13 +74,13 @@ export namespace AutoMovieEnginePhysicalStanceBalance {
    * skin, so a 0.47 mm creep or the solver's 0.1 mm tolerance never unseats
    * a loaded foot; quiet-stance lifts stay far below it.
    */
-  export const LIFT: number = 0.005;
+  export const LIFT: number = PHYSICAL_STANCE_BALANCE_LIFT;
 
   /** The lift below which a foot reseats, half of `LIFT`, held for `DWELL`. */
-  export const RESEAT: number = LIFT / 2;
+  export const RESEAT: number = PHYSICAL_STANCE_BALANCE_RESEAT;
 
   /** The dwell of a seating change, seconds. */
-  export const DWELL: number = 1 / 60;
+  export const DWELL: number = PHYSICAL_STANCE_BALANCE_DWELL;
 
   /**
    * How long a foot's bearing and flatness shares ramp, seconds.
@@ -71,24 +88,24 @@ export namespace AutoMovieEnginePhysicalStanceBalance {
    * A contact change bounds the foot's force over this window, as WBDC does
    * (Kim et al. 2018). Six 120 Hz frames (stated; no source gives one).
    */
-  export const FADE: number = 0.05;
+  export const FADE: number = PHYSICAL_STANCE_BALANCE_FADE;
 
   /**
    * A foot's measured-load time constant, one 120 Hz frame, seconds.
    *
    * The low pass keeps one substep's contact flicker from deciding bearing.
    */
-  export const LOAD_SECONDS: number = 1 / 120;
+  export const LOAD_SECONDS: number = PHYSICAL_STANCE_BALANCE_LOAD_SECONDS;
 
   /**
    * The weight share of measured load at which a foot starts bearing.
    *
    * With `RELEASE`, a hysteresis band (stated; no source gives numbers).
    */
-  export const TOUCH: number = 0.05;
+  export const TOUCH: number = PHYSICAL_STANCE_BALANCE_TOUCH;
 
   /** The weight share of measured load below which a foot stops bearing. */
-  export const RELEASE: number = 0.025;
+  export const RELEASE: number = PHYSICAL_STANCE_BALANCE_RELEASE;
 
   /** The centre-of-pressure integral's persisted state. */
   export interface IIntegral {
@@ -119,51 +136,7 @@ export namespace AutoMovieEnginePhysicalStanceBalance {
   export function prepareIntegrate(
     dt: number,
   ): (input: IIntegrateInput) => IIntegral {
-    const share: number = Math.min(1, dt / LOAD_SECONDS);
-    const gain: number = INTEGRAL * share;
-    return (input: IIntegrateInput): IIntegral => {
-      const { state, result } = input;
-      const last: AutoMovieEnginePhysicalIcpPlannerTools.IFloor | undefined =
-        state.velocity;
-      const acceleration: AutoMovieEnginePhysicalIcpPlannerTools.IFloor = last
-        ? {
-            x:
-              state.acceleration.x +
-              ((result.velocity.x - last.x) / dt - state.acceleration.x) *
-                share,
-            z:
-              state.acceleration.z +
-              ((result.velocity.z - last.z) / dt - state.acceleration.z) *
-                share,
-          }
-        : { ...state.acceleration };
-      const next: IIntegral = {
-        ...state,
-        bias: input.reset ? { x: 0, z: 0 } : { ...state.bias },
-        acceleration,
-        velocity: { x: result.velocity.x, z: result.velocity.z },
-      };
-      if (input.reset || input.frozen) return next;
-      const omega2: number = result.omega * result.omega;
-      const x: number =
-        state.bias.x +
-        gain *
-          (result.pressure.x -
-            (input.real?.x ?? result.center.x - acceleration.x / omega2));
-      const z: number =
-        state.bias.z +
-        gain *
-          (result.pressure.z -
-            (input.real?.z ?? result.center.z - acceleration.z / omega2));
-      const size: number = Math.hypot(x, z);
-      return {
-        ...next,
-        bias:
-          size > MARGIN
-            ? { x: x * (MARGIN / size), z: z * (MARGIN / size) }
-            : { x, z },
-      };
-    };
+    return preparePhysicalStanceBalanceIntegrate(dt);
   }
 
   /**
@@ -177,14 +150,13 @@ export namespace AutoMovieEnginePhysicalStanceBalance {
    * @param input The tilt, radians; the horizontal momentum, kg m² / s; the
    *   composite inertia, kg m²; the pendulum frequency, per second; the
    *   range, radians.
+   * @param input The tilt, radians; the horizontal momentum, kg m^2 / s; the
+   *   composite inertia, kg m^2; the pendulum frequency, per second; the range,
+   *   radians.
    * @returns Whether a step is asked for.
    */
   export function tipping(input: ITippingInput): boolean {
-    const rate: number =
-      input.inertia > 0
-        ? Math.hypot(input.momentum.x, input.momentum.z) / input.inertia
-        : 0;
-    return input.tilt + rate / input.omega > input.range;
+    return tippingPhysicalStanceBalance(input);
   }
 
   /**
@@ -192,7 +164,7 @@ export namespace AutoMovieEnginePhysicalStanceBalance {
    *
    * Four fade windows (stated).
    */
-  export const UNLOAD: number = 4 * FADE;
+  export const UNLOAD: number = PHYSICAL_STANCE_BALANCE_UNLOAD;
 
   /**
    * Whether a limb about to swing lifts.
@@ -207,7 +179,7 @@ export namespace AutoMovieEnginePhysicalStanceBalance {
    * @returns Whether it lifts.
    */
   export function release(input: IReleaseInput): boolean {
-    return input.bearing <= 0 && input.load <= RELEASE * input.weight;
+    return releasePhysicalStanceBalance(input);
   }
 
   /**
@@ -227,14 +199,7 @@ export namespace AutoMovieEnginePhysicalStanceBalance {
    *   not cleared or still rises, and whether it has touched down.
    */
   export function touchdown(input: ITouchdownInput): ITouchdownResult {
-    if (
-      !input.cleared ||
-      !input.descending ||
-      input.load <= TOUCH * input.weight
-    )
-      return { landed: false };
-    const since: number = input.since ?? input.seconds;
-    return { since, landed: input.seconds - since >= input.dt - 1e-9 };
+    return touchdownPhysicalStanceBalance(input);
   }
 
   /**
@@ -250,15 +215,11 @@ export namespace AutoMovieEnginePhysicalStanceBalance {
    * @returns Whether a step may be asked for.
    */
   export function ready(input: IReadyInput): boolean {
-    return (
-      (input.landing === undefined || input.landing >= 1) &&
-      input.outside !== undefined &&
-      input.seconds - input.outside >= DWELL - 1e-9
-    );
+    return readyPhysicalStanceBalance(input);
   }
 
   /** The largest trunk error the root servo acts on, radians (stated). */
-  export const TORSO_ERROR: number = 0.2;
+  export const TORSO_ERROR: number = PHYSICAL_STANCE_BALANCE_TORSO_ERROR;
 
   /**
    * Bring the intended trunk rotation within `limit` of the actual one.
@@ -276,25 +237,7 @@ export namespace AutoMovieEnginePhysicalStanceBalance {
     intended: IAutoMovieQuaternion,
     limit: number,
   ): IAutoMovieQuaternion {
-    let turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-      intended,
-      AutoMovieEngineQuaternion.inverse(actual),
-    );
-    if (turn.w < 0) turn = { x: -turn.x, y: -turn.y, z: -turn.z, w: -turn.w };
-    const sine: number = Math.hypot(turn.x, turn.y, turn.z);
-    const angle: number = 2 * Math.atan2(sine, turn.w);
-    if (angle <= limit || sine <= 0) return intended;
-    const half: number = limit / 2;
-    const scale: number = Math.sin(half) / sine;
-    return AutoMovieEngineQuaternion.multiply(
-      {
-        x: turn.x * scale,
-        y: turn.y * scale,
-        z: turn.z * scale,
-        w: Math.cos(half),
-      },
-      actual,
-    );
+    return saturatePhysicalStanceBalance(actual, intended, limit);
   }
 
   /** The `input` argument of the prepared integral. */

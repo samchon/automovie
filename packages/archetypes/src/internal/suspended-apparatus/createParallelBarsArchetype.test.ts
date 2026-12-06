@@ -1,5 +1,5 @@
-import { archetypeExtent } from "../../../../../test/src/support/archetypes/archetypeExtent";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { archetypeExtent } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeExtent";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { createParallelBarsArchetype } from "./createParallelBarsArchetype";
 
 /** The upright posts' radius and their set-in from the bars' ends, as a share of half the length. */
@@ -30,7 +30,7 @@ describe("createParallelBarsArchetype", (): void => {
       for (const [end, sign] of [
         ["front", 1],
         ["back", -1],
-      ] as const) {
+      ] satisfies ["front" | "back", number][]) {
         const id: string = `upright-${side}-${end}`;
         near(archetypeExtent(bars, "y", [id]).low, 0, `${id} on the floor`);
         near(archetypeExtent(bars, "y", [id]).high, under, `${id} under the bar`);
@@ -45,7 +45,7 @@ describe("createParallelBarsArchetype", (): void => {
     for (const [id, x] of [
       ["barLeft", 0.275],
       ["barRight", -0.275],
-    ] as const) {
+    ] satisfies ["barLeft" | "barRight", number][]) {
       const bar = bars.affordance(id);
       assert.equal(bar.kind, "bar");
       near(bar.frame.translation.x, x, `${id} across`);

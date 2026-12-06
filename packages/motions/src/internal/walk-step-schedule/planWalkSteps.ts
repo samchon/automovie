@@ -1,8 +1,4 @@
-import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineMath,
-} from "@automovie/engine";
+import { AutoMovieEngineBoneIndex, AutoMovieEngineFilmTolerance } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanBody,
@@ -11,8 +7,8 @@ import type {
   IAutoMovieMotionHumanWalkSteps,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { ZERO } from "../reference-frames/ZERO";
 import { HumanFootRotation } from "../foot-support/HumanFootRotation";
 import { humanFootHeading } from "../foot-support/humanFootHeading";
 import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";
@@ -30,9 +26,11 @@ import { WALK_HEADING_CLOSING } from "../walk-footprints/WALK_HEADING_CLOSING";
 import { WALK_REACH_TWIST } from "../locomotion/WALK_REACH_TWIST";
 import { WALK_ROOT_LOADING } from "../locomotion/WALK_ROOT_LOADING";
 import { WALK_STEPS_WIDTH } from "../locomotion/WALK_STEPS_WIDTH";
-import { WalkPace } from "./WalkPace";
-import { WalkPath } from "../walk-footprints/WalkPath";
-import { WalkTurn } from "../walk-footprints/WalkTurn";
+import type { IWalkPace } from "./IWalkPace";
+import { WALK_PACE_FLOOR } from "./WALK_PACE_FLOOR";
+import { prepareWalkPath } from "../walk-footprints/prepareWalkPath";
+import type { IWalkPath } from "../walk-footprints/IWalkPath";
+import { prepareWalkTurn } from "../walk-footprints/prepareWalkTurn";
 import { preparePlanRunStance } from "../locomotion/preparePlanRunStance";
 import { prepareWalkHeadingAbout } from "../walk-footprints/prepareWalkHeadingAbout";
 import { prepareWalkHeadingCapped } from "../walk-footprints/prepareWalkHeadingCapped";
@@ -46,6 +44,11 @@ import { walkStepsPelvis } from "./walkStepsPelvis";
 import { walkStrideAirborne } from "./walkStrideAirborne";
 import { walkStrideFlight } from "./walkStrideFlight";
 import { walkStridePace } from "./walkStridePace";
+import { prepareTimedProgress } from "./plan-walk-steps/prepareTimedProgress";
+import { preparePhase } from "./plan-walk-steps/preparePhase";
+import { unwrap } from "./plan-walk-steps/unwrap";
+import { prepareAlong } from "./plan-walk-steps/prepareAlong";
+import { prepareFaced } from "./plan-walk-steps/prepareFaced";
 
 /**
  * Plans footprints, stance timing and the pelvis path on one walk clock.
@@ -102,7 +105,7 @@ export function planWalkSteps(
   };
   const placement: IAutoMovieVector3 = input.entry.posture.root;
   const faces: (rest: IAutoMovieVector3) => IAutoMovieVector3 =
-    prepareHumanFramePoint({ origin: { x: 0, y: 0, z: 0 }, yaw: yaw0 });
+    prepareHumanFramePoint({ origin: ZERO, yaw: yaw0 });
   function floorOf(
     goal: IAutoMovieVector3,
     rest: IAutoMovieVector3,
@@ -142,7 +145,7 @@ export function planWalkSteps(
         input.to.x - (leftFloor.x + rightFloor.x) / 2,
         input.to.z - (leftFloor.z + rightFloor.z) / 2,
       ) <= roundoff);
-  const path: WalkPath = new WalkPath(
+  const path: IWalkPath = prepareWalkPath(
     (inPlace ? [S, S] : [S, ...(input.via ?? []), input.to]).map(
       (p: IAutoMovieVector3): IAutoMovieVector3 => ({ x: p.x, y: 0, z: p.z }),
     ),
@@ -159,7 +162,7 @@ export function planWalkSteps(
       : (prepareHumanFootOffset(body, "left", "heel")().z + ball) / 2;
   // A gait entered moving (a run out of a hurdle clearance) keeps the
   // pelvis's horizontal speed along the way's opening direction.
-  const ahead: IAutoMovieVector3 = path.at(Math.min(D, WalkPace.FLOOR));
+  const ahead: IAutoMovieVector3 = path.at(Math.min(D, WALK_PACE_FLOOR));
   const reach: number = Math.hypot(ahead.x - S.x, ahead.z - S.z);
   const entrySpeed: number =
     reach > 0
@@ -177,7 +180,7 @@ export function planWalkSteps(
   const inherited: IWalkStrideFlight | undefined = walkStrideFlight(
     input.entry,
   );
-  const pace: WalkPace = walkStridePace(
+  const pace: IWalkPace = walkStridePace(
     {
       ...input,
       distance: D,
@@ -285,7 +288,7 @@ export function planWalkSteps(
   const arrival: number =
     inPlace || facing !== undefined ? 0 : ending - along$(D);
   // A flight gait lands each footprint `front` strides ahead of its
-  // pelvis (`WalkPace`), so a pelvis turned by an angle off its way puts
+  // pelvis (`prepareWalkPace`), so a pelvis turned by an angle off its way puts
   // the landing that far times the angle's sine across the body's midline,
   // past the footprint's own lateral offset (`half`) once the angle
   // exceeds `asin(half / (front stride))`, some 7 degrees at a run's
@@ -427,10 +430,7 @@ export function planWalkSteps(
       towardAt,
       entered: start,
     });
-  const turn: WalkTurn = new WalkTurn(knots);
-  function yawAt(t: number): number {
-    return turn.at(t);
-  }
+  const yawAt: (t: number) => number = prepareWalkTurn(knots);
   const { events, stances }: ReturnType<typeof walkStepFootWindows> =
     walkStepFootWindows(steps, last, duration);
 
@@ -485,70 +485,4 @@ export function planWalkSteps(
     rockers,
     walked,
   };
-}
-
-/** Read station progress using the paired film second when it is available. */
-function prepareTimedProgress(
-  pace: WalkPace,
-  distance: number,
-  lag: number,
-  travel: (film: number) => number,
-): (t: number, film?: number) => number {
-  const start: number = pace.progress(0);
-  return (t: number, film?: number): number => {
-    const local: number = t - lag;
-    if (local >= pace.last) return distance;
-    if (local <= 0) return start;
-    return film === undefined
-      ? pace.progress(local)
-      : distance * Math.min(1, travel(film));
-  };
-}
-
-/**
- * The stride's phase, a quarter at the first left heel strike.
- */
-function preparePhase(
-  firstLeft: number,
-  stride: number,
-): (t: number) => number {
-  return (t: number): number => (t - firstLeft) / stride + 0.25;
-}
-
-/**
- * The equivalent of an angle nearest a reference heading, so the headings
- * read along the path never jump by a full turn between footprints.
- */
-function unwrap(angle: number, near: number): number {
-  return near + AutoMovieEngineMath.wrapDegrees(angle - near);
-}
-
-/**
- * The path's heading at a distance, nearest the starting heading.
- */
-function prepareAlong(
-  headingAt: (s: number) => number,
-  heading: number,
-): (s: number) => number {
-  return (s: number): number => unwrap(headingAt(s), heading);
-}
-
-/**
- * The heading faced at a floor point, nearest the starting heading.
- */
-function prepareFaced(
-  facing: IAutoMovieMotionHumanWalkFacing.IFacing,
-  yaw: number,
-): (point: IAutoMovieVector3) => number {
-  if (facing.type === "yaw") {
-    const faced: number = unwrap(facing.yaw, yaw);
-    return (): number => faced;
-  }
-  const { toward }: typeof facing = facing;
-  const turn: number = facing.turn ?? 0;
-  return ({ x, z }: IAutoMovieVector3): number =>
-    unwrap(
-      (Math.atan2(toward.x - x, toward.z - z) * 180) / Math.PI + turn,
-      yaw,
-    );
 }

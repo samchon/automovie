@@ -21,10 +21,11 @@ export interface IPrepared {
 
   /**
    * The formation's frame at a film second: its origin and heading.
-   * Parameter t: Film seconds.
-   * Parameter read: Reads the guide's placed root, for a guide frame.
-   * Returns: The origin, world metres, and the heading, degrees.
-   * When a guide frame is read without a reader.
+   *
+   * @param t Film seconds.
+   * @param read Reads the guide's placed root, for a guide frame.
+   * @returns The origin, world metres, and the heading, degrees.
+   * @throws {AutoMovieMotionHumanRefusal} When a guide frame is read without a reader.
    */
   frame(
     t: number,
@@ -34,10 +35,11 @@ export interface IPrepared {
   /**
    * One slot's reader: its local place laid once, then moved into the frame at
    * a film second.
-   * Parameter index: The slot.
-   * Returns: The slot at film seconds `t`; `read` reads the guide's placed
+   *
+   * @param index The slot.
+   * @returns The slot at film seconds `t`; `read` reads the guide's placed
    * root, for a guide frame.
-   * When the slot lies outside the formation.
+   * @throws {RangeError} When the slot lies outside the formation.
    */
   slot(
     index: number,
@@ -50,11 +52,12 @@ export interface IPrepared {
    * A slot's way's reader, between two film seconds, sampled every `step`
    * seconds and at both ends: the samples a march's `via` or a timed
    * trajectory (`AutoMovieArchetypeTrajectory.timed`) takes.
-   * Parameter index: The slot.
-   * Returns: The samples in time order from the first film second `start` to
+   *
+   * @param index The slot.
+   * @returns The samples in time order from the first film second `start` to
    * the last, `end`, after it; `step` is seconds between samples, `SAMPLE`
    * when absent; `read` reads the guide's placed root, for a guide frame.
-   * When the slot lies outside the formation.
+   * @throws {RangeError} When the slot lies outside the formation.
    */
   path(
     index: number,
@@ -69,12 +72,13 @@ export interface IPrepared {
    * Which slot each member takes, read at a film second: in member order, or
    * the assignment of least total distance from where the members stand to the
    * slots (Kuhn's Hungarian method, the engine's `assignMinimumCost`).
-   * Parameter members: Where each member stands, world metres.
-   * Parameter rule: `order` keeps member order; `nearest` minimises the total
+   *
+   * @param members Where each member stands, world metres.
+   * @param rule `order` keeps member order; `nearest` minimises the total
    * distance.
-   * Returns: The slot of each member at film seconds `t`; `read` reads the
+   * @returns The slot of each member at film seconds `t`; `read` reads the
    * guide's placed root, for a guide frame.
-   * When there are more members than slots.
+   * @throws {AutoMovieMotionHumanRefusal} When there are more members than slots.
    */
   assign(
     members: readonly IAutoMovieVector3[],

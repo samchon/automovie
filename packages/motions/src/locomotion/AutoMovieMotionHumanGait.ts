@@ -232,6 +232,7 @@ export namespace AutoMovieMotionHumanGait {
    *
    * @param context The occurrence, with the destination `to`, the waypoints
    *   `via`, the `pace`, `facing`, `face`, `stride`, `armSwing` and `elbows`.
+   * @returns The prepared motion.
    * @throws {AutoMovieMotionHumanRefusal} As `AutoMovieMotionHumanStep.locomote`
    *   refuses.
    * For a manner, station, cadence, support or authored turn, the gait

@@ -3,8 +3,9 @@ import {
   type IAutoMovieCollisionResponse,
 } from "@automovie/interface";
 
-import { AutoMovieEngineBoneIndex } from "../../kinematics/AutoMovieEngineBoneIndex";
-import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
+import { BONE_INDEX } from "../skeleton-bones/BONE_INDEX";
+import { dot } from "../vectors/vector3/dot";
+import { subtract } from "../vectors/vector3/subtract";
 import { AutoMovieEnginePhysics } from "../../physics/AutoMovieEnginePhysics";
 import { FALLBACK_NORMAL } from "./FALLBACK_NORMAL";
 import type { IPenetration } from "./IPenetration";
@@ -28,23 +29,23 @@ export function suggestResponse(
     posesA,
     deepest.frame,
     prev,
-    AutoMovieEngineBoneIndex[deepest.from],
+    BONE_INDEX[deepest.from],
     rate,
   );
   const velB: IAutoMovieVector3 = velocity(
     posesB,
     deepest.frame,
     prev,
-    AutoMovieEngineBoneIndex[deepest.otherFrom],
+    BONE_INDEX[deepest.otherFrom],
     rate,
   );
 
-  const rawNormal: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+  const rawNormal: IAutoMovieVector3 = subtract(
     deepest.pointB,
     deepest.pointA,
   );
   const normal: IAutoMovieVector3 =
-    AutoMovieEngineVector3.dot(rawNormal, rawNormal) > 0
+    dot(rawNormal, rawNormal) > 0
       ? rawNormal
       : FALLBACK_NORMAL;
 

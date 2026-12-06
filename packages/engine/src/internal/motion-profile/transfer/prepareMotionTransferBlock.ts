@@ -1,7 +1,7 @@
 import { createConstantMotionTransfer } from "./createConstantMotionTransfer";
 import { extremalTransferProfiles } from "./extremalTransferProfiles";
 import type { IMotionProfileTransferBlock } from "./IMotionProfileTransferBlock";
-import type { IMotionProfileTransferInterval } from "./IMotionProfileTransferInterval";
+import { orderMotionTransferInterval } from "./orderMotionTransferInterval";
 import type { IMotionTransferSolution } from "./IMotionTransferSolution";
 import type { AutoMovieEngineMotionProfile as Profile } from "../../../motion/AutoMovieEngineMotionProfile";
 
@@ -45,20 +45,16 @@ export function prepareMotionTransferBlock(
   if (count === 1 || (count === 2 &&
       Math.abs(fastest.end - other(1).end) < 8 * Number.EPSILON))
     return { fastest, blocked: [] };
-  if (count === 2) return { fastest, blocked: [interval(fastest, other(1))] };
-  if (count === 3) return { fastest, blocked: [interval(other(1), other(2))] };
+  if (count === 2) return { fastest, blocked: [orderMotionTransferInterval(fastest, other(1))] };
+  if (count === 3) return { fastest, blocked: [orderMotionTransferInterval(other(1), other(2))] };
   if (count === 5) {
     const [a, b, c, d] = [other(1), other(2), other(3), other(4)];
     return {
       fastest,
       blocked: a.direction === b.direction
-        ? [interval(a, b), interval(c, d)]
-        : [interval(a, d), interval(b, c)],
+        ? [orderMotionTransferInterval(a, b), orderMotionTransferInterval(c, d)]
+        : [orderMotionTransferInterval(a, d), orderMotionTransferInterval(b, c)],
     };
   }
   return undefined;
-}
-
-function interval(a: IMotionTransferSolution, b: IMotionTransferSolution): IMotionProfileTransferInterval {
-  return a.end < b.end ? { left: a, right: b } : { left: b, right: a };
 }

@@ -53,7 +53,38 @@ import type { Kind } from "./ball-court/Kind";
 import { headingTurn } from "./ball-court/headingTurn";
 import { PHRASES } from "./ball-court/PHRASES";
 
-/** Prepare the selected court release, including its hand paths and launch. */
+/**
+ * Plan a planted basketball or handball phrase on the same clock as its
+ * release. Basketball's return from the floor and the handball throw keep the
+ * actual ball as a single performance prop. Wagner et al. (2011), J Sports Sci Med
+ * 10:73–80, distinguishes grounded and airborne handball delivery. This first
+ * grounded version uses a planted base and a separate arm cocking and delivery
+ * phase. Phase durations and limb targets are provisional staging values.
+ *
+ * The phrase is data on the public commands: the body stays where it entered
+ * (`AutoMovieMotionHumanBase.entered`) and sinks into the phrase's crouch
+ * (`AutoMovieMotionHumanTrunk.crouch`); each hand goes through the phrase's
+ * keys (`prepareBallCourtHand`) as one planned arm (`AutoMovieMotionHumanReach.arm`):
+ * the ball held at the chamber at `ready` and at the release at `stroke`, the
+ * open palm at the follow-through at `strokeEnd`, back to the entry by `end`.
+ * The keys stand in the body's own frame, from the shoulders' midpoint along
+ * the heading, and travel with the chest the crouch moves. The ball leaves at
+ * `stroke` (`AutoMovieMotionHumanCustody.launch`) and the head follows the aim
+ * point (`AutoMovieMotionHumanLook.at`). The arm planner keeps the arm and the
+ * ball it holds clear of the trunk, the neck and the head.
+ *
+ * Pace and skill. The release falls on the `stroke` instant that a staged
+ * catch and the aimed flight read, so skill never retimes it and never
+ * scatters the release (the launch's tolerance is 0), which would turn an
+ * authored score or pass into a miss: an intended miss is authored through
+ * `at`. Pace reaches the phrase through `manner` and the performance's tempo,
+ * which move the release with the phrase as one clock.
+ * @param context The occurrence's actor and prop readers.
+ * @param kind The selected court phrase.
+ * @returns Planted motion with named beats and, for a release, a grip window
+ * and the one prop launch.
+ * @throws {AutoMovieMotionHumanRefusal} When the spherical prop or required aim is unavailable.
+ */
 export function ballCourt(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanBallSport.IParams>,
   kind: Kind,

@@ -1,12 +1,16 @@
 import type { IAutoMovieSoftBodySurface } from "@automovie/interface";
 import * as THREE from "three";
 
-import { AutoMovieRenderSceneRenderMode } from "../../scene/AutoMovieRenderSceneRenderMode";
+import { restoreSceneRenderModeOnce } from "../render-modes/restoreSceneRenderModeOnce";
 import { isBufferAttribute } from "../three-kinds/isBufferAttribute";
 import { isFloat32Array } from "../three-kinds/isFloat32Array";
 import type { IAutoMovieRenderSoftBodyObject } from "../../scene/IAutoMovieRenderSoftBodyObject";
 import type { IBuildSoftBodyObjectProps } from "./IBuildSoftBodyObjectProps";
 import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";
+import type { IPrimaryFailure } from "../render-modes/IPrimaryFailure";
+import { fillSoftBodyGeometry } from "./fillSoftBodyGeometry";
+import { softBodyBoundingSphere } from "./softBodyBoundingSphere";
+import { softBodyGeometryRetirement } from "./softBodyGeometryRetirement";
 
 /**
  * Project one canonical Engine cloth surface into an owned Three mesh.
@@ -25,13 +29,13 @@ export function buildSoftBodyObject(
   props: IBuildSoftBodyObjectProps,
 ): IAutoMovieRenderSoftBodyObject {
   let geometry: THREE.BufferGeometry = new THREE.BufferGeometry();
-  let retire: () => void = retirement(geometry);
+  let retire: () => void = softBodyGeometryRetirement(geometry);
   let failedRetirement: (() => void) | undefined;
-  let failure: IBuildSoftBodyObjectFailure | undefined;
+  let failure: IPrimaryFailure | undefined;
   let material: THREE.Material | undefined;
   const owned: boolean = props.material === undefined;
   let closed: boolean = false;
-  const dispose: () => void = AutoMovieRenderSceneRenderMode.restoreOnce(
+  const dispose: () => void = restoreSceneRenderModeOnce(
     (): void => {
       closed = true;
       restoreRenderModeState([
@@ -44,7 +48,7 @@ export function buildSoftBodyObject(
     },
   );
   try {
-    fill(geometry, props.surface);
+    fillSoftBodyGeometry(geometry, props.surface);
     material =
       props.material ??
       new THREE.MeshStandardMaterial({
@@ -72,7 +76,8 @@ export function buildSoftBodyObject(
       const surface: IAutoMovieSoftBodySurface = frame.surface;
       // Let the installed SDK choose index width rather than duplicating its primitive-restart boundary; this staging geometry has never been drawn.
       const candidate: THREE.BufferGeometry = new THREE.BufferGeometry();
-      const candidateRetire: () => void = retirement(candidate);
+      const candidateRetire: () => void =
+        softBodyGeometryRetirement(candidate);
       let transferred: boolean = false;
       try {
         candidate.setIndex(surface.mesh.indices ?? []);
@@ -112,10 +117,10 @@ export function buildSoftBodyObject(
           uv.needsUpdate = true;
           previousIndex.array.set(index.array);
           previousIndex.needsUpdate = true;
-          geometry.boundingSphere = sphere(surface);
+          geometry.boundingSphere = softBodyBoundingSphere(surface);
           candidateRetire();
         } else {
-          fill(candidate, surface, index);
+          fillSoftBodyGeometry(candidate, surface, index);
           const previousRetire: () => void = retire;
           geometry = candidate;
           mesh.geometry = candidate;
@@ -140,63 +145,4 @@ export function buildSoftBodyObject(
   } catch (error) {
     restoreRenderModeState([dispose], { error });
   }
-}
-
-/**
- * A geometry incarnation shares one original public-disposal attempt.
- */
-function retirement(geometry: THREE.BufferGeometry): () => void {
-  return AutoMovieRenderSceneRenderMode.restoreOnce((): void => {
-    geometry.dispose();
-  });
-}
-
-/**
- * Copy canonical buffers; index representation remains the installed SDK's.
- */
-function fill(
-  geometry: THREE.BufferGeometry,
-  surface: IAutoMovieSoftBodySurface,
-  index?: THREE.BufferAttribute,
-): void {
-  geometry.setAttribute(
-    "position",
-    new THREE.Float32BufferAttribute(surface.mesh.positions, 3),
-  );
-  geometry.setAttribute(
-    "normal",
-    new THREE.Float32BufferAttribute(surface.mesh.normals ?? [], 3),
-  );
-  geometry.setAttribute(
-    "uv",
-    new THREE.Float32BufferAttribute(surface.mesh.uvs ?? [], 2),
-  );
-  geometry.setIndex(index ?? surface.mesh.indices ?? []);
-  geometry.boundingSphere = sphere(surface);
-}
-
-/**
- * Bound the drawn panel from the Engine's extent, including a hidden cord.
- */
-function sphere(surface: IAutoMovieSoftBodySurface): THREE.Sphere {
-  const bounds: IAutoMovieSoftBodySurface["bounds"] = surface.bounds;
-  if (bounds === null) return new THREE.Sphere(new THREE.Vector3(), 0);
-  const min: THREE.Vector3 = new THREE.Vector3(
-    bounds.min.x,
-    bounds.min.y,
-    bounds.min.z,
-  );
-  const max: THREE.Vector3 = new THREE.Vector3(
-    bounds.max.x,
-    bounds.max.y,
-    bounds.max.z,
-  );
-  return new THREE.Sphere(
-    min.clone().add(max).multiplyScalar(0.5),
-    min.distanceTo(max) / 2,
-  );
-}
-
-interface IBuildSoftBodyObjectFailure {
-  error: unknown;
 }

@@ -1,9 +1,9 @@
-import { archetypeExtent } from "../../../../../test/src/support/archetypes/archetypeExtent";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { archetypeExtent } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeExtent";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { createRacketArchetype } from "./createRacketArchetype";
 
-const KINDS = ["tennis", "badminton", "squash", "tableTennis", "padel"] as const;
+const KINDS = ["tennis", "badminton", "squash", "tableTennis", "padel"] satisfies ("tennis" | "badminton" | "squash" | "tableTennis" | "padel")[];
 
 function near(actual: number, expected: number, label: string): void {
   assert(Math.abs(actual - expected) <= 1e-9, `${label}: ${actual}, ${expected} expected`);

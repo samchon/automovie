@@ -1,8 +1,13 @@
 import type { IAutoMovieMotionHumanFreedomChoice } from "@automovie/interface";
-
 import { HUMAN_FREEDOM_CHOICE_EXACT } from "./HUMAN_FREEDOM_CHOICE_EXACT";
 import { HUMAN_FREEDOM_CHOICE_FITS } from "./HUMAN_FREEDOM_CHOICE_FITS";
 import { HUMAN_FREEDOM_CHOICE_REFINE } from "./HUMAN_FREEDOM_CHOICE_REFINE";
+import type { IChosenA } from "./IChosenA";
+import type { IChosenB } from "./IChosenB";
+import type { IChosenFirst } from "./IChosenFirst";
+import type { IChosenS } from "./IChosenS";
+import type { IChosenSearchResult } from "./IChosenSearchResult";
+import type { IChosenSeedsItem } from "./IChosenSeedsItem";
 
 /**
  * Choose a pose's values.
@@ -144,15 +149,3 @@ export function humanFreedomChoiceChosen(
   }
   return { values: best, miss: least };
 }
-
-type IChosenB = { miss: number };
-
-type IChosenA = { miss: number };
-
-type IChosenS = { values: number[] };
-
-type IChosenFirst = { values: number[]; miss: number };
-
-type IChosenSearchResult = { values: number[]; miss: number; fits: number };
-
-type IChosenSeedsItem = { values: number[]; miss: number };

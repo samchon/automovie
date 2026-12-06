@@ -1,6 +1,6 @@
 import type { AutoMovieArchetypeWheelchair } from "../../vehicles/AutoMovieArchetypeWheelchair";
 
-import { modelsWheelchairRecipe as models } from "./modelsWheelchairRecipe";
+import { modelsWheelchairRecipe } from "./modelsWheelchairRecipe";
 
 /**
  * Each kind's read models whole, from `WHEELCHAIR_SHEET_ROWS`: every figure a
@@ -20,6 +20,6 @@ export const WHEELCHAIR_RECIPE_MODELS: Readonly<
     >
   >
 > = {
-  selfPropelled: models("selfPropelled", 24),
-  transport: models("transport", 14),
+  selfPropelled: modelsWheelchairRecipe("selfPropelled", 24),
+  transport: modelsWheelchairRecipe("transport", 14),
 };

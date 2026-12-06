@@ -1,16 +1,16 @@
 import type { IAutoMovieMotionHumanActionContext } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { before, test } from "node:test";
 
-import { humanFixtureBody } from "../../../../../test/src/features/internal/fixtures/humanFixtureBody";
-import { motionActionContext } from "../../../../../test/src/features/internal/motionActionContext";
+import { humanFixtureBody } from "../../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
+import { motionActionContext } from "../../../../../tooling/test-runner/src/support/motions/motionActionContext";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { admitBasePhaseSupport } from "./admitBasePhaseSupport";
 
-const standing: IAutoMovieMotionHumanActionContext = motionActionContext(
-  await humanFixtureBody("m-average"),
-  {},
-);
+let standing: IAutoMovieMotionHumanActionContext;
+before(async (): Promise<void> => {
+  standing = motionActionContext(await humanFixtureBody("m-average"), {});
+});
 
 test("admits a stance on the ground under both feet", () => {
   const { left, right } = admitBasePhaseSupport(standing, 1);

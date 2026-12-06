@@ -7,8 +7,10 @@ import { createStillArchetypeCaptureSubject } from "./capture-subjects/createSti
 
 /**
  * Rear-access states of every coarse car class, without a performer.
- * Returns: One closed/open comparison subject covering rear doors/windows and
- * each class's load opening.
+ *
+ * @returns One closed/open comparison subject covering rear doors/windows and
+ *   each class's load opening.
+ * @throws {RangeError} If an opening has no positive travel.
  */
 export function archetypeCaptureCarOpenings(): Readonly<
   Record<string, IArchetypeCaptureSubject>

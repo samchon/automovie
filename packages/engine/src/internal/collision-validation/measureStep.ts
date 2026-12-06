@@ -3,10 +3,10 @@ import type {
   IAutoMoviePlacedContinuityStepProps,
 } from "@automovie/interface";
 
-import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
-import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import { AutoMovieEngineValidation } from "../../validation/AutoMovieEngineValidation";
-import { AutoMovieEngineViolationCollector } from "../../validation/AutoMovieEngineViolationCollector";
+import { angle as quaternionAngle } from "../rotation/quaternion/angle";
+import { distance as vectorDistance } from "../vectors/vector3/distance";
+import { validateTransformScalars } from "../model-validation/validateTransformScalars";
+import { AutoMovieEngineViolationCollector } from "../validation-diagnostics/AutoMovieEngineViolationCollector";
 
 /**
  * Compare a continuous endpoint pair: admit both clocks, transforms and limits,
@@ -46,13 +46,13 @@ export function measureStep(
       "incoming film time must follow or coincide with outgoing film time",
       after.seconds,
     );
-  AutoMovieEngineValidation.validateTransformScalars({
+  validateTransformScalars({
     transform: before.transform,
     path: `${path}.before.transform`,
     label: "outgoing transform",
     collector,
   });
-  AutoMovieEngineValidation.validateTransformScalars({
+  validateTransformScalars({
     transform: after.transform,
     path: `${path}.after.transform`,
     label: "incoming transform",
@@ -77,11 +77,11 @@ export function measureStep(
   if (collector.items.length !== 0)
     return { success: true, violations: collector.items };
 
-  const distance: number = AutoMovieEngineVector3.distance(
+  const distance: number = vectorDistance(
     before.transform.translation,
     after.transform.translation,
   );
-  const angle: number = AutoMovieEngineQuaternion.angle(
+  const angle: number = quaternionAngle(
     before.transform.rotation,
     after.transform.rotation,
   );

@@ -14,6 +14,20 @@ export function plan(
   tracks: ReturnType<typeof track>,
   people: readonly IAutoMovieMotionEntityReader[],
 ): void {
+  const readers: Map<string, IAutoMovieMotionEntityReader> = new Map();
+  for (const reader of people)
+    if (!readers.has(reader.entity)) readers.set(reader.entity, reader);
+  const byId: Map<string, IAutoMovieMotionHumanPerformanceState.IPlannedEntity> =
+    new Map(
+      entities.map(
+        (
+          other: IAutoMovieMotionHumanPerformanceState.IPlannedEntity,
+        ): [string, IAutoMovieMotionHumanPerformanceState.IPlannedEntity] => [
+          other.entity.id,
+          other,
+        ],
+      ),
+    );
   for (const index of order) {
     const planned: IAutoMovieMotionHumanPerformanceState.IPlannedEntity =
       entities[index]!;
@@ -32,14 +46,7 @@ export function plan(
               reason: `the entity "${entity.id}" reads "${id}" without declaring it`,
               fix: "declare every entity the plan reads in its reads",
             });
-          const person: IAutoMovieMotionEntityReader | undefined = people.find(
-            (reader: IAutoMovieMotionEntityReader): boolean => reader.entity === id,
-          );
-          if (person !== undefined) return person;
-          return entities.find(
-            (other: IAutoMovieMotionHumanPerformanceState.IPlannedEntity): boolean =>
-              other.entity.id === id,
-          )!.reader!;
+          return readers.get(id) ?? byId.get(id)!.reader!;
         },
       }),
     );

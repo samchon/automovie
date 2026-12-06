@@ -1,0 +1,36 @@
+import type { IAutoMovieMotionHumanTrunk } from "@automovie/interface";
+
+import { captureRefusal } from "../../../../../tooling/test-runner/src/support/motions/captureRefusal";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { admitHumanTrunkCrouchKnee } from "./admitHumanTrunkCrouchKnee";
+
+describe("admitHumanTrunkCrouchKnee", () => {
+  const props = (extra: Partial<IAutoMovieMotionHumanTrunk.ICrouch<string>>): IAutoMovieMotionHumanTrunk.ICrouch<string> =>
+    ({ depth: { degrees: 90 }, pitch: 0, ...extra }) as IAutoMovieMotionHumanTrunk.ICrouch<string>;
+  const refusal = (task: () => void): AutoMovieMotionHumanRefusal | null =>
+    captureRefusal(AutoMovieMotionHumanRefusal, task);
+
+  test("refuses a knee flexion that is not positive and admits the smallest positive one", () => {
+    for (const degrees of [0, -10]) {
+      const refused = refusal(() => admitHumanTrunkCrouchKnee(props({}), { degrees }));
+      assert.equal(refused?.kind, "parameter");
+      assert.equal(refused?.axis, "depth.degrees");
+      assert.equal(refused?.value, degrees);
+    }
+    assert.equal(refusal(() => admitHumanTrunkCrouchKnee(props({}), { degrees: Number.MIN_VALUE })), null);
+  });
+
+  test("refuses a travel back, which only a metric depth reads", () => {
+    const refused = refusal(() => admitHumanTrunkCrouchKnee(props({ back: 0.05 }), { degrees: 90 }));
+    assert.equal(refused?.axis, "back");
+    assert.equal(refused?.value, 0.05);
+  });
+
+  test("refuses one planted leg and admits both or the default", () => {
+    const refused = refusal(() => admitHumanTrunkCrouchKnee(props({ legs: ["left"] }), { degrees: 90 }));
+    assert.equal(refused?.axis, "legs");
+    assert.equal(refusal(() => admitHumanTrunkCrouchKnee(props({ legs: ["left", "right"] }), { degrees: 90 })), null);
+    assert.equal(refusal(() => admitHumanTrunkCrouchKnee(props({}), { degrees: 90 })), null);
+  });
+});

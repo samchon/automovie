@@ -3,13 +3,12 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import type { IPreparedPhysicalInertiaFactor } from "../../internal/physical-inertia/IPreparedPhysicalInertiaFactor";
 import { AutoMovieEngineMotionTrajectory } from "../../motion/AutoMovieEngineMotionTrajectory";
 import { constantAirborneFactor } from "./constantAirborneFactor";
-import { turnMotionTrajectoryQuaternion } from "../../internal/motion-trajectory/rotation/turnMotionTrajectoryQuaternion";
 import { prepareAirborneMomentumDefect } from "./airborne-momentum-defect/prepareAirborneMomentumDefect";
+import { prepareAirborneInvariantFlight } from "./prepareAirborneInvariantFlight";
 
 /**
  * Solve a constructor-proven fixed shape's commuting torque-free rotation.
@@ -98,58 +97,5 @@ export function solveAirborneInvariant(
     );
     if (defect(t0, q0, rate) !== 0) return undefined;
   }
-  return prepareFlight(t0, t1, h, q0, rate, tangents);
-}
-
-/**
- * Own only completed numeric data; endpoint holds and zero rotations still
- * copy.
- */
-function prepareFlight(
-  t0: number,
-  t1: number,
-  h: number,
-  initial: IAutoMovieQuaternion,
-  rate: IAutoMovieVector3,
-  directions: readonly IAutoMovieVector3[],
-): IAutoMovieIntegrateAirborneRotation.IFlight {
-  const q0: IAutoMovieQuaternion = {
-    x: initial.x,
-    y: initial.y,
-    z: initial.z,
-    w: initial.w,
-  };
-  const w: IAutoMovieVector3 = { x: rate.x, y: rate.y, z: rate.z };
-  const tangents: IAutoMovieVector3[] = directions.map(
-    (value: IAutoMovieVector3): IAutoMovieVector3 => ({
-      x: value.x,
-      y: value.y,
-      z: value.z,
-    }),
-  );
-  return {
-    start: t0,
-    end: t1,
-    h,
-    knots: 2,
-    orientation: (t: number): IAutoMovieQuaternion => {
-      const span: number = Math.max(t0, Math.min(t1, t)) - t0;
-      const result: IAutoMovieQuaternion = turnMotionTrajectoryQuaternion(q0, {
-        x: span * w.x,
-        y: span * w.y,
-        z: span * w.z,
-      })!;
-      return { x: result.x, y: result.y, z: result.z, w: result.w };
-    },
-    variations: (t: number): readonly IAutoMovieVector3[] => {
-      const span: number = Math.max(t0, Math.min(t1, t)) - t0;
-      return tangents.map(
-        (value: IAutoMovieVector3): IAutoMovieVector3 => ({
-          x: span * value.x,
-          y: span * value.y,
-          z: span * value.z,
-        }),
-      );
-    },
-  };
+  return prepareAirborneInvariantFlight(t0, t1, h, q0, rate, tangents);
 }

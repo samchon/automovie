@@ -1,7 +1,7 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type { IAutoMovieAffordance, IAutoMovieTransform, IAutoMovieVector3 } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { prepareMotionArticulation } from "./prepareMotionArticulation";
 
@@ -24,7 +24,7 @@ test("slides a slider along its own +X by its travel, without turning", (): void
 });
 
 test("presses a button, pedal or trigger down its own -Y by its travel", (): void => {
-  for (const kind of ["button", "pedal", "trigger"] as const) {
+  for (const kind of ["button", "pedal", "trigger"] satisfies IAutoMovieAffordance["kind"][]) {
     const motion = prepareMotionArticulation(contact(kind));
     assert.ok(motion, kind);
     near(motion(0.01).translation, { x: 0, y: -0.01, z: 0 }, kind);
@@ -32,7 +32,7 @@ test("presses a button, pedal or trigger down its own -Y by its travel", (): voi
 });
 
 test("turns a hinge, knob, crank or wheel about its own +Y through its origin", (): void => {
-  for (const kind of ["hinge", "knob", "crank", "wheel"] as const) {
+  for (const kind of ["hinge", "knob", "crank", "wheel"] satisfies IAutoMovieAffordance["kind"][]) {
     const motion = prepareMotionArticulation(contact(kind));
     assert.ok(motion, kind);
     const turned = motion(90);
@@ -49,5 +49,5 @@ test("turns a hinge, knob, crank or wheel about its own +Y through its origin", 
 });
 
 test("prepares no motion for a contact that does not articulate", (): void => {
-  for (const kind of ["surface", "seat", "grip", "aperture"] as const) assert.equal(prepareMotionArticulation(contact(kind)), undefined, kind);
+  for (const kind of ["surface", "seat", "handle", "aperture"] satisfies IAutoMovieAffordance["kind"][]) assert.equal(prepareMotionArticulation(contact(kind)), undefined, kind);
 });

@@ -1,34 +1,33 @@
-import {
-  AutoMovieEngineBoneNames,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
-import type {
-  IAutoMovieMotionHumanAuditMeasure,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import { AutoMovieEngineBoneNames, AutoMovieEngineVector3 } from "@automovie/engine";
+import type { IAutoMovieMotionHumanAuditMeasure, IAutoMovieVector3 } from "@automovie/interface";
 
+import { HUMAN_AUDIT_QUARTER_LEVELS } from "./HUMAN_AUDIT_QUARTER_LEVELS";
+import { HUMAN_AUDIT_QUARTER_LINE } from "./HUMAN_AUDIT_QUARTER_LINE";
+import { HUMAN_AUDIT_QUARTER_RICHARDSON } from "./HUMAN_AUDIT_QUARTER_RICHARDSON";
+import type { HumanAuditQuarter } from "./HumanAuditQuarter";
 import type { IHumanAuditJointPoints } from "./IHumanAuditJointPoints";
+import type { IHumanAuditQuarterStepping } from "./IHumanAuditQuarterStepping";
 import { readHumanAuditDisplacementLength } from "./readHumanAuditDisplacementLength";
 
 /** Follow a joint's departure only while a smooth path cannot explain it. */
 export function prepareHumanAuditQuarter(
   points: (t: number) => IHumanAuditJointPoints,
   limit: number,
-): Quarter {
+): HumanAuditQuarter {
   return function quarter(
     start: number,
     end: number,
     first: IHumanAuditJointPoints,
     last: IHumanAuditJointPoints,
     level: number,
-    parent?: IStepping,
+    parent?: IHumanAuditQuarterStepping,
   ): IAutoMovieMotionHumanAuditMeasure {
     let worst: IAutoMovieMotionHumanAuditMeasure = {
       value: 0,
       time: start,
       where: "none",
     };
-    if (level === LEVELS) {
+    if (level === HUMAN_AUDIT_QUARTER_LEVELS) {
       for (let b: number = 0; b < AutoMovieEngineBoneNames.length; ++b) {
         const point: IAutoMovieVector3 | undefined = first[b];
         if (point === undefined) continue;
@@ -53,7 +52,7 @@ export function prepareHumanAuditQuarter(
       last,
     ];
     const departures: number[] = [0, 0, 0, 0];
-    const stepping: IStepping = [];
+    const stepping: IHumanAuditQuarterStepping = [];
 
     // One joint's four displacements, a component each, written anew for every
     // joint. Only a joint that may step here is read: every joint at the first
@@ -85,13 +84,13 @@ export function prepareHumanAuditQuarter(
         dz[3]! - 3 * dz[2]! + 3 * dz[1]! - dz[0]!,
       );
       if (jerk < limit) continue;
-      if (parent !== undefined && RICHARDSON * jerk <= parent[b]!) continue;
+      if (parent !== undefined && HUMAN_AUDIT_QUARTER_RICHARDSON * jerk <= parent[b]!) continue;
       stepping[b] = jerk;
 
       // Which part holds the step: each part's departure from the line through
       // the other three, which a step leaves at its own part in full.
       for (let k: number = 0; k < 4; k++) {
-        const w: readonly number[] = LINE[k]!;
+        const w: readonly number[] = HUMAN_AUDIT_QUARTER_LINE[k]!;
         departures[k] = Math.max(
           departures[k]!,
           Math.hypot(
@@ -122,28 +121,3 @@ export function prepareHumanAuditQuarter(
     return worst;
   };
 }
-
-/** Joint departures from a constant-jerk quartered path, in metres. */
-type IStepping = (number | undefined)[];
-
-/** Least-squares weights predict one displacement from the other three. */
-const LINE: readonly (readonly number[])[] = [
-  [0, 4 / 3, 1 / 3, -2 / 3],
-  [4 / 7, 0, 2 / 7, 1 / 7],
-  [1 / 7, 2 / 7, 0, 4 / 7],
-  [-2 / 3, 1 / 3, 4 / 3, 0],
-];
-
-/** Require less than a sixteen-fold departure decrease after quartering. */
-const RICHARDSON: number = 16;
-
-const LEVELS: number = 5;
-
-type Quarter = (
-  start: number,
-  end: number,
-  first: IHumanAuditJointPoints,
-  last: IHumanAuditJointPoints,
-  level: number,
-  parent?: IStepping,
-) => IAutoMovieMotionHumanAuditMeasure;

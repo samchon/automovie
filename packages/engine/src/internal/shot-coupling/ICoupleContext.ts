@@ -8,8 +8,8 @@ import {
   type IAutoMovieRestFrame,
 } from "@automovie/interface";
 
-import { AutoMovieEngineSkeletonPose } from "../../kinematics/AutoMovieEngineSkeletonPose";
 import type { ParentPath } from "./ParentPath";
+import { prepareSkeletonPoseResolution } from "../kinematics/forward-kinematics/prepareSkeletonPoseResolution";
 
 /**
  * The per-node lookups and sinks a follow bake shares within one call.
@@ -48,7 +48,7 @@ export interface ICoupleContext {
    * Optional genuine static-rig producer supplied after the owning shot's
    * admission.
    */
-  prepareRig?: typeof AutoMovieEngineSkeletonPose.prepareSkeletonPoseResolution;
+  prepareRig?: typeof prepareSkeletonPoseResolution;
 
   /**
    * The shot's length in seconds.

@@ -25,27 +25,21 @@ import { prepareStrikingReachMiss } from "../../striking-held/prepareStrikingRea
 import { prepareStrikingRollHand } from "../../striking-held/prepareStrikingRollHand";
 import { readStrikingHeldInterrupts } from "../../striking-held/readStrikingHeldInterrupts";
 import { STRIKING_ROLL_LIMITS } from "../../striking-held/STRIKING_ROLL_LIMITS";
-import {
-  humanSwordSetup,
-  humanSwordAim,
-  HUMAN_SWORD_CONE,
-  HUMAN_SWORD_FIX,
-  HUMAN_SWORD_REACH,
-  humanSwordHeld,
-  stageSwordTiming,
-  HUMAN_SWORD_SPEED,
-  isTakenSwordAttack,
-  humanSwordStopped,
-  humanSwordWeak,
-} from "./HumanSword";
-import {
-  HumanSwordFollow,
-  type IHumanSwordFollowFollower,
-} from "./HumanSwordFollow";
-import {
-  humanSwordTimingSetting,
-  humanSwordTimingTravel,
-} from "./HumanSwordTiming";
+import { humanSwordSetup } from "./humanSwordSetup";
+import { humanSwordAim } from "./humanSwordAim";
+import { HUMAN_SWORD_CONE } from "./HUMAN_SWORD_CONE";
+import { HUMAN_SWORD_FIX } from "./HUMAN_SWORD_FIX";
+import { HUMAN_SWORD_REACH } from "./HUMAN_SWORD_REACH";
+import { humanSwordHeld } from "./humanSwordHeld";
+import { humanSwordTimingTimed } from "./humanSwordTimingTimed";
+import { HUMAN_SWORD_SPEED } from "./HUMAN_SWORD_SPEED";
+import { isTakenSwordAttack } from "./isTakenSwordAttack";
+import { humanSwordStopped } from "./humanSwordStopped";
+import { humanSwordWeak } from "./humanSwordWeak";
+import { HumanSwordFollow } from "./HumanSwordFollow";
+import type { IHumanSwordFollowFollower } from "./IHumanSwordFollowFollower";
+import { humanSwordTimingSetting } from "./humanSwordTimingSetting";
+import { humanSwordTimingTravel } from "./humanSwordTimingTravel";
 import { prepareTurnedHandFrame } from "../../rider-placement/riding/prepareTurnedHandFrame";
 import { HUMAN_SWORD_THRUST_NEAR } from "./HUMAN_SWORD_THRUST_NEAR";
 import { HUMAN_SWORD_THRUST_CHAMBER } from "./HUMAN_SWORD_THRUST_CHAMBER";
@@ -243,7 +237,7 @@ export const humanSwordThrustThrust: IAutoMovieMotionHumanActionLaw<IAutoMovieMo
 
         // A one-handed thrust recovers along its line to the guard
         // (`planTracedStrikingBlade`); a supported one back to the entry hold.
-        const clock: IAutoMovieMotionClock = stageSwordTiming(
+        const clock: IAutoMovieMotionClock = humanSwordTimingTimed(
           context,
           AutoMovieEngineVector3.length(
             AutoMovieEngineVector3.subtract(

@@ -13,18 +13,21 @@ import type {
   IAutoMoviePlantChain,
   IAutoMoviePose,
   IAutoMovieQuaternion,
+  IAutoMovieResolvedBones,
   IAutoMovieSwivelNear,
 } from "@automovie/interface";
 
 import { prepareHumanBendSearchStrainOf } from "../bend-search/prepareHumanBendSearchStrainOf";
 
 /**
- * Prepare a limb's unchanged source pose, clinical mappings, reference and
- * clearance for every target of one contact re-aim operation. The caller keeps
- * these inputs fixed and releases the workspace when that fit ends. The
- * workspace is placed by the caller's plant, whose chain carries the body's
- * rig-only readers of the limb when it was placed from the body's chain
- * constants (`placeChainPlant`).
+ * Prepare a limb's chain fits once for every source pose and goal of one fit
+ * operation: the engine's limb (`prepareSeededChainFitLimb`) fixes the rig's
+ * clinical axes, the chain's constants, the fit's rig-only readers and the
+ * hinged placer once, and each call reads only its pose, its goal and the
+ * caller's resolved frames, as Tolani, Goswami and Badler (2000, sections
+ * 3.2.3-3.2.4) fix a limb's geometry once and place each target in closed
+ * form. The workspace is placed from the frame of the chain root's parent in
+ * the caller's resolved frames where given.
  */
 export function prepareHumanLimbFit(
   body: IAutoMovieMotionHumanBody,
@@ -34,8 +37,7 @@ export function prepareHumanLimbFit(
   goal: IAutoMovieHumanLimbGoal,
   obstruction?: IAutoMovieFitChainToTargetProps["obstruction"],
   near?: IAutoMovieSwivelNear,
-  readAuthored?: AutoMovieEngineMotionKinematics.ISeededChainReadAuthored,
-  plant?: AutoMovieEngineMotionKinematics.ISeededChainPlantReader,
+  authored?: IAutoMovieResolvedBones,
 ) => AutoMovieEngineMotionKinematics.ISeededChainFitWorkspace {
   const hand: boolean =
     chain.effector === "leftHand" || chain.effector === "rightHand";
@@ -48,13 +50,24 @@ export function prepareHumanLimbFit(
   const strainOf: IStrainOf | undefined = hand
     ? prepareStrain(body, side)
     : undefined;
+  const limb: ReturnType<
+    typeof AutoMovieEngineMotionKinematics.prepareSeededChainFitLimb
+  > = AutoMovieEngineMotionKinematics.prepareSeededChainFitLimb(
+    {
+      skeleton: body.skeleton,
+      chain,
+      topology: body.topology,
+      jointAxes: AutoMovieEngineHumanoidJointAxes,
+      restFrames: AutoMovieEngineHumanoidRestFrame,
+    },
+    body.poseResolution,
+  );
   return (
     pose: IAutoMoviePose,
     goal: IAutoMovieHumanLimbGoal,
     obstruction?: IAutoMovieFitChainToTargetProps["obstruction"],
     near?: IAutoMovieSwivelNear,
-    readAuthored?: AutoMovieEngineMotionKinematics.ISeededChainReadAuthored,
-    plant?: AutoMovieEngineMotionKinematics.ISeededChainPlantReader,
+    authored?: IAutoMovieResolvedBones,
   ): AutoMovieEngineMotionKinematics.ISeededChainFitWorkspace => {
     // A continued fit keeps its seed's basin. An uncontinued arm may instead
     // rank its own legal swivels by the same joint strain as Bend.solve.
@@ -62,10 +75,7 @@ export function prepareHumanLimbFit(
       goal.elbow === "strain" && near === undefined && strainOf !== undefined
         ? strainOf(goal.rotation)
         : null;
-    const source: Omit<IAutoMovieFitChainToTargetProps, "target"> = {
-      skeleton: body.skeleton,
-      pose,
-      chain,
+    return limb(pose, {
       bend: goal.bend,
       ...(goal.rotation === undefined ? {} : { effectorRotation: goal.rotation }),
       ...(obstruction === undefined ? {} : { obstruction }),
@@ -75,33 +85,20 @@ export function prepareHumanLimbFit(
       ...(goal.bendPlaced === true || goal.elbow === "placed"
         ? { placed: true }
         : {}),
-
-      // A reference of no weight decides nothing and remains absent, as in
-      // the one-shot fit. Its root and non-chain pose never replace the source.
+      // A reference of no weight decides nothing and remains absent.
       ...(goal.reference === undefined || goal.reference.weight === 0
         ? {}
         : {
-            ...(goal.reference.weight === undefined
-              ? {}
-              : { referenceWeight: goal.reference.weight }),
-            referencePose: {
-              ...pose,
-              joints: [
-                upper(goal.reference.upper),
-                lower(goal.reference.lower),
-              ],
+            reference: {
+              upper: upper(goal.reference.upper),
+              lower: lower(goal.reference.lower),
+              ...(goal.reference.weight === undefined
+                ? {}
+                : { weight: goal.reference.weight }),
             },
           }),
-      topology: body.topology,
-      jointAxes: AutoMovieEngineHumanoidJointAxes,
-      restFrames: AutoMovieEngineHumanoidRestFrame,
-    };
-    return AutoMovieEngineMotionKinematics.prepareSeededChainFit(
-      source,
-      readAuthored,
-      body.poseResolution,
-      plant,
-    );
+      ...(authored === undefined ? {} : { authored }),
+    });
   };
 }
 

@@ -1,9 +1,8 @@
 import { AutoMovieEngineMotionOscillator, AutoMovieEngineVector3, type AutoMovieEngineMotionKeyCurve } from "@automovie/engine";
 import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanIntercept, IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionHumanDefault, IAutoMovieMotionOscillator, IAutoMovieVector3, AutoMovieHumanSide, IAutoMovieMotionHumanPreparedLimb, IAutoMovieMotionHumanPreparedCurve, IAutoMovieMotionHumanPreparedInput } from "@automovie/interface";
-import type { IHumanLimbKey } from "../prepared-tracks/IHumanLimbKey";
 import { prepareHumanLimbTrack } from "../prepared-tracks/prepareHumanLimbTrack";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
-import { HUMAN_INTERCEPT_ZERO as ZERO } from "../reach-placement/HUMAN_INTERCEPT_ZERO";
+import { ZERO } from "../reference-frames/ZERO";
 import { readHumanNumericDefault as defaulted } from "../reach-placement/readHumanNumericDefault";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
@@ -42,7 +41,7 @@ export function interceptGive<Instant extends string>(
   const start: number = props.intercept.time;
   const end: number =
     props.end === undefined ? props.phases.end : props.phases.time(props.end);
-  if (!(end > start))
+  if (end <= start)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "until",
@@ -104,13 +103,9 @@ export function interceptGive<Instant extends string>(
     ...spring,
     state: { value: ZERO, rate },
   });
-  const shifts: Map<number, IAutoMovieVector3> = new Map();
+  // The displacement is the oscillator's closed form at each second.
   function shiftAt(time: number): IAutoMovieVector3 {
-    const prepared: IAutoMovieVector3 | undefined = shifts.get(time);
-    if (prepared !== undefined) return prepared;
-    const shift: IAutoMovieVector3 = advance(time - start).value;
-    shifts.set(time, shift);
-    return shift;
+    return advance(time - start).value;
   }
   const held: IHeld[] = props.sides.map(
     (side: AutoMovieHumanSide, i: number): IHeld =>
@@ -119,7 +114,13 @@ export function interceptGive<Instant extends string>(
   return prepareHumanPart({
     tracks: held.map(
       (hand: IHeld): IAutoMovieMotionHumanPreparedLimb => {
-        const given: IGiven = prepareGiven(context, hand, shiftAt);
+        const given: IGiven = prepareGiven(
+          context,
+          hand,
+          shiftAt,
+          times,
+          end,
+        );
         return prepareHumanLimbTrack({
           start,
           end,
@@ -129,11 +130,9 @@ export function interceptGive<Instant extends string>(
           ...(hand.beneath.input === undefined
             ? {}
             : { input: hand.beneath.input.name }),
-          keys: times.map(
-            (t: number): IHumanLimbKey => given.key(t, t === start),
-          ),
+          keys: given.keys,
           position: (): IAutoMovieMotionHumanPreparedCurve =>
-            given.position(times, end),
+            given.position(),
           command: "AutoMovieMotionHumanIntercept.give",
           ...(context.work === undefined ? {} : { work: context.work }),
         });

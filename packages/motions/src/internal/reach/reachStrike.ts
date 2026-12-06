@@ -19,7 +19,7 @@ import type { IStrikeProfile } from "./IStrikeProfile";
 import { peaked } from "./peaked";
 import { landed } from "./landed";
 import type { ITrajectory } from "./ITrajectory";
-import { ORIGIN } from "./ORIGIN";
+import { ZERO } from "../reference-frames/ZERO";
 import { keyedLimb } from "./keyedLimb";
 import { prepareStrikePosition } from "./prepareStrikePosition";
 
@@ -35,7 +35,7 @@ export function reachStrike<Instant extends string>(
   const start: number = props.phases.time(props.start);
   const time: number = props.phases.time(props.time);
   const end: number = props.phases.time(props.end);
-  if (!(start < time && time < end))
+  if (time <= start || end <= time)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "start",
@@ -148,7 +148,7 @@ export function reachStrike<Instant extends string>(
       : landed(speed, props.impact, props.follow);
   const windup: number = time - profile.before;
   const through: number = time + profile.after;
-  if (!(through < end))
+  if (through >= end)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "follow",
@@ -162,7 +162,7 @@ export function reachStrike<Instant extends string>(
       reason: `the follow-through of ${props.follow} m ends ${profile.after} s after the contact, past the return at ${end} s`,
       fix: "shorten the follow-through, or move the return later",
     });
-  if (!(windup > start))
+  if (windup <= start)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "start",
@@ -225,7 +225,7 @@ export function reachStrike<Instant extends string>(
               attitude,
               goal.rotation,
             )(turned(t));
-      const contact: IAutoMovieVector3 = goal.contact ?? ORIGIN;
+      const contact: IAutoMovieVector3 = goal.contact ?? ZERO;
       const surface: IAutoMovieVector3 =
         goal.rotation === undefined
           ? goal.point

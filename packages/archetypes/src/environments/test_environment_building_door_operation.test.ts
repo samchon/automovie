@@ -25,9 +25,9 @@ import { AutoMovieMotionHumanObject } from "@automovie/motions";
 import { TestValidator } from "@nestia/e2e";
 
 import { AutoMovieArchetypeEnvironment } from "./AutoMovieArchetypeEnvironment";
-import { nclose } from "../../../../test/src/support/numeric/nclose";
-import { qclose } from "../../../../test/src/support/numeric/qclose";
-import { vclose } from "../../../../test/src/support/numeric/vclose";
+import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
+import { qclose } from "../../../../tooling/test-runner/src/support/numeric/qclose";
+import { vclose } from "../../../../tooling/test-runner/src/support/numeric/vclose";
 
 /**
  * Pin that a stock building door states its leaf's travel as an opening
@@ -227,7 +227,7 @@ export function test_environment_building_door_operation(): void {
             piece.position,
             AutoMovieEngineQuaternion.rotateVector(rotation, corner),
           );
-          return (["x", "y", "z"] as const).every(
+          return (["x", "y", "z"] satisfies ("x" | "y" | "z")[]).every(
             (axis: "x" | "y" | "z"): boolean =>
               sweep.min[axis] - 1e-9 <= point[axis] &&
               point[axis] <= sweep.max[axis] + 1e-9,

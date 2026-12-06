@@ -5,22 +5,17 @@ import {
   AutoMovieEngineVector3,
   type AutoMovieEngineMotionKeyCurve,
 } from "@automovie/engine";
-import type {
-  AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
-  IAutoMovieAffordance,
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanDefault,
-  IAutoMovieResolvedBones,
-  IAutoMovieRigidTransform,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { AutoMovieHumanSide, IAutoMovieAffordance, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanDefault, IAutoMovieResolvedBones, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
 
 import { prepareHumanGripFingers } from "../../partner-exchange/prepareHumanGripFingers";
 import { HumanHandShape } from "../../hand-kinematics/presets/HumanHandShape";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { AutoMovieMotionHumanDefaults } from "../../../authoring/AutoMovieMotionHumanDefaults";
 import type { IHelmetHandApproach } from "./IHelmetHandApproach";
+import { digitKey } from "./prepare-human-helmet-approach/digitKey";
+import { HANDS } from "./prepare-human-helmet-approach/HANDS";
+import type { IHelmetApproach } from "./prepare-human-helmet-approach/IHelmetApproach";
+import { STILL_FINGERS } from "./prepare-human-helmet-approach/STILL_FINGERS";
 
 /** Bind the open side approaches to the same keys as the subsequent grip. */
 export function prepareHumanHelmetApproach(
@@ -109,28 +104,3 @@ export function prepareHumanHelmetApproach(
     };
   }
 }
-
-interface IHelmetApproach {
-  defaults: readonly IAutoMovieMotionHumanDefault.IUse[];
-  hand: (
-    side: AutoMovieHumanSide,
-    site: IAutoMovieAffordance,
-    wrist: IAutoMovieRigidTransform,
-  ) => IHelmetHandApproach;
-}
-
-function digitKey(
-  time: number,
-  [x, y, z]: readonly [number, number, number],
-): AutoMovieEngineMotionKeyCurve.IVectorKey {
-  return { type: "stop", time, value: { x, y, z } };
-}
-
-const HANDS: readonly AutoMovieHumanoidBone[] = [
-  "leftLowerArm",
-  "leftHand",
-  "rightLowerArm",
-  "rightHand",
-];
-
-const STILL_FINGERS: readonly [number, number, number] = [0, 0, 0];

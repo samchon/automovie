@@ -24,6 +24,7 @@ import { prepareHumanGripBones } from "../pickup/prepareHumanGripBones";
 import { prepareHumanGripPhalanges } from "./prepareHumanGripPhalanges";
 import type { IGroup } from "./prepare-human-grip-clearance/IGroup";
 import type { IStaged } from "./prepare-human-grip-clearance/IStaged";
+import { humanHandOf } from "./humanHandOf";
 
 /**
  * Prepare a hand's clearance from an object: the least signed distance from
@@ -62,7 +63,7 @@ export function prepareHumanGripClearance(
       bonesOf(digit),
   );
   const wrist: AutoMovieHumanoidBone =
-    side === "left" ? "leftHand" : "rightHand";
+    humanHandOf(side);
   const rest: IAutoMovieResolvedBone = preparePoseBones(body, [wrist])({
     skeleton: body.skeleton.id,
     root: null,

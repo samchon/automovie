@@ -1,6 +1,6 @@
 import type { IAutoMovieFilmTimeline } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { writeProductionWebVtt } from "./writeProductionWebVtt";
 
 type ICaption = IAutoMovieFilmTimeline["tracks"]["captions"][number];
@@ -41,7 +41,7 @@ describe("writeProductionWebVtt", (): void => {
     const ids: string[] = text
       .split("\n\n")
       .slice(1)
-      .map((block: string): string => block.split("\n")[0]!)
+      .map((block: string): string => block.split("\n", 1).join(""))
       .filter((line: string): boolean => line.length !== 0);
     assert.deepEqual(ids, ["B", "a", "long", "late"]);
   });

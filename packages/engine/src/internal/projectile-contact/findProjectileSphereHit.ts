@@ -6,9 +6,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import { AutoMovieEngineAir } from "../../physics/AutoMovieEngineAir";
 import { prepareProjectileSegmentSphere } from "./prepareProjectileSegmentSphere";
+import { prepareAirProjectile } from "../physical-air/prepareAirProjectile";
+import { prepareLerp } from "../vectors/vector3";
 
 /**
  * March a {@link IAutoMovieProjectile} over `[0, tMax]` in `steps` straight
@@ -36,7 +36,7 @@ export function findProjectileSphereHit(
     throw new RangeError(`projectile hit steps must be >= 1, but was ${steps}`);
 
   const at: (t: number) => IAutoMovieProjectileState =
-    AutoMovieEngineAir.prepareProjectile(projectile);
+    prepareAirProjectile(projectile);
   const dt: number = tMax / steps;
   const segment = prepareProjectileSegmentSphere(sphere.center, sphere.radius);
   let prev: IAutoMovieVector3 = at(0).position;
@@ -47,7 +47,7 @@ export function findProjectileSphereHit(
     if (s !== null)
       return {
         time: (i - 1) * dt + s * dt,
-        point: AutoMovieEngineVector3.prepareLerp(prev, cur)(s),
+        point: prepareLerp(prev, cur)(s),
       };
     prev = cur;
   }

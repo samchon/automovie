@@ -1,11 +1,11 @@
-import {
+import type {
   IAutoMovieBeatEndActorState,
   IAutoMovieBeatEndState,
-  type IAutoMovieContinuityTolerances,
-  type IAutoMovieViolationCollector,
+  IAutoMovieContinuityTolerances,
+  IAutoMovieViolationCollector,
 } from "@automovie/interface";
 
-import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
+import { compareContinuityActor } from "./compareContinuityActor";
 
 /**
  * Index opening actors by node and compare every prior actor or report its
@@ -38,7 +38,7 @@ export function compareContinuityBoundary(
       );
       return;
     }
-    compareActor(
+    compareContinuityActor(
       prev,
       open,
       `${root}.opening.actors[node=${prev.node}]`,
@@ -46,118 +46,4 @@ export function compareContinuityBoundary(
       collector,
     );
   });
-}
-
-/**
- * Compare one actor's translation, normalized facing angle and prior persistent
- * mount to its opening state.
- *
- * The boundary owner supplies admitted tolerances and matching node identity.
- *
- * A prior null mount imposes no incoming mount requirement; differences remain
- * advisory.
- *
- * Metre/degree overshoots and actor-qualified paths identify each warning.
- *
- * Fixed vector arithmetic and mount string comparisons cost bounded work apart
- * from text.
- *
- * AngleBetweenDeg and sameMount share these decisions for pairwise/film
- * callers.
- *
- * Only collector warnings remain; snapshots are borrowed without host state.
- */
-function compareActor(
-  prev: IAutoMovieBeatEndActorState,
-  open: IAutoMovieBeatEndActorState,
-  path: string,
-  tolerances: IAutoMovieContinuityTolerances,
-  collector: IAutoMovieViolationCollector,
-): void {
-  const drift: number = AutoMovieEngineVector3.length(
-    AutoMovieEngineVector3.subtract(
-      open.transform.translation,
-      prev.transform.translation,
-    ),
-  );
-  if (drift > tolerances.position)
-    collector.warn(
-      "physics",
-      `${path}.transform.translation`,
-      `resume within ${tolerances.position} m of where the previous beat ended`,
-      open.transform.translation,
-      drift - tolerances.position,
-    );
-
-  const facingDeg: number = angleBetweenDeg(prev.facing, open.facing);
-  if (facingDeg > tolerances.facingDeg)
-    collector.warn(
-      "physics",
-      `${path}.facing`,
-      `resume within ${tolerances.facingDeg} deg of the previous beat's facing`,
-      open.facing,
-      facingDeg - tolerances.facingDeg,
-    );
-
-  if (prev.mount !== null && !sameMount(prev.mount, open.mount))
-    collector.warn(
-      "physics",
-      `${path}.mount`,
-      `keep riding "${prev.mount.parent}"'s "${prev.mount.bone}" the rider ended the previous beat mounted on`,
-      open.mount,
-    );
-}
-
-/**
- * Normalize both facing vectors, clamp their dot and return acos in degrees.
- *
- * Shared Vector3 arithmetic gives the usual angle for finite nonzero facing
- * vectors.
- *
- * Degenerate zero vectors normalize to zero and therefore yield90deg; malformed
- * snapshots are not separately admitted here.
- *
- * The finite nonzero-facing premise and degree output are stated.
- *
- * Two normalizations, one dot and acos take constant arithmetic.
- *
- * Actor comparisons share the same angle metric without a facing cache.
- *
- * Only a scalar escapes and no vector/snapshot reference is retained.
- */
-function angleBetweenDeg(
-  a: IAutoMovieBeatEndActorState["facing"],
-  b: IAutoMovieBeatEndActorState["facing"],
-): number {
-  const dot: number = AutoMovieEngineVector3.dot(
-    AutoMovieEngineVector3.normalize(a),
-    AutoMovieEngineVector3.normalize(b),
-  );
-  const clamped: number = Math.min(1, Math.max(-1, dot));
-  return (Math.acos(clamped) * 180) / Math.PI;
-}
-
-/**
- * Require the same parent and bone on a non-null incoming mount.
- *
- * Mount persistence is identity equality rather than world-position proximity.
- *
- * Only a previously mounted actor invokes this predicate; a new mount is not
- * forbidden.
- *
- * Null incoming mount means the previous coupling was dropped.
- *
- * Two string comparisons cost their text lengths with constant working storage.
- *
- * All continuity boundaries share the same coupling identity law.
- *
- * Mount records are borrowed and only a boolean escapes.
- */
-function sameMount(
-  prev: NonNullable<IAutoMovieBeatEndActorState["mount"]>,
-  open: IAutoMovieBeatEndActorState["mount"],
-): boolean {
-  return (
-    open !== null && open.parent === prev.parent && open.bone === prev.bone
-  );
 }

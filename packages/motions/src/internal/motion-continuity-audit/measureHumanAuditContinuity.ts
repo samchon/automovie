@@ -12,6 +12,8 @@ import type {
 } from "@automovie/interface";
 
 import { readHumanAuditSampleTimes } from "../motion-audit-timing/readHumanAuditSampleTimes";
+import { HUMAN_AUDIT_REVERSAL } from "./HUMAN_AUDIT_REVERSAL";
+import type { IHumanAuditContinuityFiner } from "./IHumanAuditContinuityFiner";
 import type { IHumanAuditJointPoints } from "./IHumanAuditJointPoints";
 import { prepareHumanAuditJointPoints } from "./prepareHumanAuditJointPoints";
 import { prepareHumanAuditQuarter } from "./prepareHumanAuditQuarter";
@@ -41,9 +43,9 @@ export function measureHumanAuditContinuity(
   // The reversal's own instants across two grid intervals: the grid's
   // own three when it is as fine as the reversal's, else as many equal
   // intervals as make each no longer than `1 / REVERSAL`.
-  function finer(i: number): IFiner {
+  function finer(i: number): IHumanAuditContinuityFiner {
     const span: number = times[i + 2]! - times[i]!;
-    const count: number = Math.max(2, Math.ceil(span * REVERSAL - 1e-9));
+    const count: number = Math.max(2, Math.ceil(span * HUMAN_AUDIT_REVERSAL - 1e-9));
     const instants: number[] = Array.from(
       { length: count + 1 },
       (_: unknown, k: number): number => times[i]! + (span * k) / count,
@@ -127,7 +129,7 @@ export function measureHumanAuditContinuity(
         // than over the grid's, and a spike at a grid instant reads its
         // height on both, so a turn the grid reads below the worst found,
         // or below the caller's floor, is not read again.
-        const read: IFiner = finer(i);
+        const read: IHumanAuditContinuityFiner = finer(i);
         for (let k: number = 0; k + 2 < read.frames.length; k++) {
           const out: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
             read.frames[k + 1]![b]!,
@@ -187,19 +189,4 @@ export function measureHumanAuditContinuity(
     if (left.value > result.jump.value) result.jump = left;
   }
   return result;
-}
-
-/** Resolve apparent reversals at no less than 24 samples per second. */
-const REVERSAL: number = 24;
-
-interface IFiner {
-  /**
-   * The instants, film seconds.
-   */
-  times: readonly number[];
-
-  /**
-   * The joint centres at each.
-   */
-  frames: readonly IHumanAuditJointPoints[];
 }

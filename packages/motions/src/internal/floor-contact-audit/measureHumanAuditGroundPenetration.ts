@@ -1,25 +1,13 @@
-import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineBoneNames,
-  AutoMovieEnginePhysics,
-} from "@automovie/engine";
-import type {
-  AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
-  IAutoMovieMotionHumanAuditMeasure,
-  IAutoMovieMotionHumanAuditMotion,
-  IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanColliders,
-  IAutoMoviePhysicalShape,
-  IAutoMovieResolvedBones,
-} from "@automovie/interface";
+import { AutoMovieEngineBoneIndex, AutoMovieEnginePhysics } from "@automovie/engine";
+import type { AutoMovieHumanSide, IAutoMovieMotionHumanAuditMeasure, IAutoMovieMotionHumanAuditMotion, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanColliders, IAutoMoviePhysicalShape, IAutoMovieResolvedBones } from "@automovie/interface";
 import { prepareHumanColliderPlacementPlace } from "../collider-placement/prepareHumanColliderPlacementPlace";
+import { readHumanAuditSampleTimes } from "../motion-audit-timing/readHumanAuditSampleTimes";
+import type { HumanAuditFloor } from "./HumanAuditFloor";
+import { LEGS } from "./LEGS";
 import { measureHumanAuditFloorPenetration } from "./measureHumanAuditFloorPenetration";
 import { prepareHumanAuditFloors } from "./prepareHumanAuditFloors";
 import { prepareHumanAuditFootFloor } from "./prepareHumanAuditFootFloor";
 import { readHumanAuditContactWindows } from "./readHumanAuditContactWindows";
-import { readHumanAuditSampleTimes } from "../motion-audit-timing/readHumanAuditSampleTimes";
-import type { HumanAuditFloor } from "./HumanAuditFloor";
 
 /** Read each leg against the floor under its own foot. */
 export function measureHumanAuditGroundPenetration(
@@ -89,25 +77,3 @@ export function measureHumanAuditGroundPenetration(
   }
   return worst;
 }
-
-/** Select each leg's floor by canonical bone index. */
-const LEGS: readonly (AutoMovieHumanSide | undefined)[] =
-  AutoMovieEngineBoneNames.map(
-    (bone: AutoMovieHumanoidBone): AutoMovieHumanSide | undefined => {
-      if (
-        bone === "leftUpperLeg" ||
-        bone === "leftLowerLeg" ||
-        bone === "leftFoot" ||
-        bone === "leftToes"
-      )
-        return "left";
-      if (
-        bone === "rightUpperLeg" ||
-        bone === "rightLowerLeg" ||
-        bone === "rightFoot" ||
-        bone === "rightToes"
-      )
-        return "right";
-      return undefined;
-    },
-  );

@@ -76,15 +76,25 @@ export namespace AutoMovieCliRender {
     /** The subject the page created, as a capture plans against it. */
     readonly subject: IAutoMovieCaptureSubject;
 
-    /** Close the draw page. */
+    /**
+     * Close the draw page.
+     *
+     * @returns When the page is closed.
+     */
     close(): Promise<void>;
 
     /**
      * Draw one frame through the subject's camera, once per pass in order.
      *
-     * `delivery` diagnostics keep review overlays out of the picture.
-     * Transparent output uses straight alpha. Omit `diagnosticPass` to collect
-     * diagnostics in every pass.
+     * @param seconds The film second drawn.
+     * @param passes The passes, in draw order.
+     * @param inspectionDiagnostics `delivery` for an ordered delivery sample,
+     *   whose picture stays free of review overlays.
+     * @param background `transparent` draws over a transparent background and
+     *   returns straight alpha.
+     * @param diagnosticPass Collect diagnostics in this pass. Omit to collect
+     *   them in every pass.
+     * @returns The drawn passes, in the order given.
      */
     frame(
       seconds: number,
@@ -94,7 +104,12 @@ export namespace AutoMovieCliRender {
       diagnosticPass?: AutoMovieInspectionShade,
     ): Promise<IAutoMovieDrawnPass[]>;
 
-    /** Provide the dialogue mouths before the first draw. */
+    /**
+     * Provide the dialogue mouths before the first draw.
+     *
+     * @param track The dialogue mouth track.
+     * @returns When the subject has taken the track.
+     */
     speak(track: IAutoMovieDialogueMouthTrack): Promise<void>;
   }
 
@@ -117,7 +132,12 @@ export namespace AutoMovieCliRender {
 
   /** The drawn video's encoding, as `AutoMovieRenderVideo` serves it. */
   export interface IRenderVideoDraw {
-    /** Draw and encode a subject's film. */
+    /**
+     * Draw and encode a subject's film.
+     *
+     * @param props The drawn video's inputs.
+     * @returns The encoded video's result.
+     */
     renderDrawnVideo(
       props: IAutoMovieRenderDrawnVideoProps,
     ): Promise<IAutoMovieDrawnVideoResult>;
@@ -139,15 +159,28 @@ export namespace AutoMovieCliRender {
 
   /** The delivery profile operations of `AutoMovieRenderDelivery`. */
   export interface IRenderVideoProfilePolicy {
-    /** Refuse an audio track outside the production AAC profile. */
+    /**
+     * Refuse an audio track outside the production AAC profile.
+     *
+     * @param actual The probed audio track.
+     */
     assertAacProfile(actual: IAutoMovieProductionAudioProbe): void;
 
-    /** Refuse a track that differs from its expected delivery profile. */
+    /**
+     * Refuse a track that differs from its expected delivery profile.
+     *
+     * @param props The probed track and its expected profile.
+     */
     assertVideoProfile(
       props: IAutoMovieAssertProductionVideoProfileProps,
     ): void;
 
-    /** Resolve the fixed H.264-in-MP4 delivery profile. */
+    /**
+     * Resolve the fixed H.264-in-MP4 delivery profile.
+     *
+     * @param props The authored raster and rate.
+     * @returns The delivery profile.
+     */
     resolveVideoProfile(
       props: IAutoMovieResolveProductionVideoProfileProps,
     ): IAutoMovieProductionVideoProfile;
@@ -156,7 +189,12 @@ export namespace AutoMovieCliRender {
   /** The delivery operations of `AutoMovieRenderDelivery` a render calls. */
   export interface IRenderVideoDelivery
     extends IRenderVideoProfilePolicy, IRenderVideoReleasePolicy {
-    /** Audit decoded evidence against commissioned content rules. */
+    /**
+     * Audit decoded evidence against commissioned content rules.
+     *
+     * @param props The decoded evidence and the commissioned presentation.
+     * @returns The audit's decision and findings.
+     */
     auditContent(
       props: IAutoMovieDeliveryContentAudit.IProps,
     ): IAutoMovieDeliveryContentAudit.IResult;
@@ -164,12 +202,22 @@ export namespace AutoMovieCliRender {
 
   /** The release decisions of `AutoMovieRenderDelivery`. */
   export interface IRenderVideoReleasePolicy {
-    /** Only confirmed errors block delivery. */
+    /**
+     * Only confirmed errors block delivery.
+     *
+     * @param finding The inspection finding.
+     * @returns Whether it blocks delivery.
+     */
     isBlockingInspectionFinding(
       finding: IAutoMovieInspectionDiagnostics.IFinding,
     ): boolean;
 
-    /** Required coverage is unresolved when deferred or unsupported. */
+    /**
+     * Required coverage is unresolved when deferred or unsupported.
+     *
+     * @param coverage The coverage row.
+     * @returns Whether it leaves required coverage unresolved.
+     */
     isUnresolvedRequiredCoverage(
       coverage: IAutoMovieInspectionDiagnostics.ICoverage,
     ): boolean;

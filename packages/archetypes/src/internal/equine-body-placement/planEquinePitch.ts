@@ -6,12 +6,12 @@ import { EQUINE_PITCH_TURN } from "./EQUINE_PITCH_TURN";
 
 /**
  * Plan the trunk through a jump.
- * Parameter centre: The rest centre of mass.
- * Parameter push: Both hinds down, film seconds.
- * Parameter takeoff: Final hind liftoff.
- * Parameter landing: First fore landing.
- * Parameter absorb: End of the first fore stance.
- * Returns: The plan.
+ * @param centre The rest centre of mass.
+ * @param push Both hinds down, film seconds.
+ * @param takeoff Final hind liftoff.
+ * @param landing First fore landing.
+ * @param absorb End of the first fore stance.
+ * @returns The plan.
  */
 export function planEquinePitch(
   centre: IEquinePitchPivot,

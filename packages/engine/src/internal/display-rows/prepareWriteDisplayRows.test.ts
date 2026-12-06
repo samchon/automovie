@@ -1,12 +1,12 @@
 import type {
   AutoMovieHumanoidBone,
+  IAutoMovieDisplayRows,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
-import type { IDisplayRows } from "./IDisplayRows";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { createDisplayRows } from "./createDisplayRows";
 import { displayRowBase } from "./displayRowBase";
 import { prepareWriteDisplayRows } from "./prepareWriteDisplayRows";
@@ -16,7 +16,7 @@ const HIPS: number = 0;
 const SPINE: number = 1;
 const HEAD: number = 5;
 
-function rows(): IDisplayRows {
+function rows(): IAutoMovieDisplayRows {
   return createDisplayRows({
     rate: 24,
     start: 0,
@@ -47,7 +47,7 @@ BONES[HEAD] = bone("head", { x: 0.1, y: 1.6, z: -0 }, { x: -0.5, y: 0, z: 0, w: 
 
 describe("prepareWriteDisplayRows", () => {
   test("copies the root and each part's resolved frame as it is", () => {
-    const target: IDisplayRows = rows();
+    const target: IAutoMovieDisplayRows = rows();
     prepareWriteDisplayRows(target)(
       1,
       1,

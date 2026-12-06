@@ -42,6 +42,8 @@ import { motionActionContext } from "../../../../test/src/features/internal/moti
 import { nclose } from "../../../../test/src/features/internal/nclose";
 import { preparedMotion } from "../../../../test/src/features/internal/prepared/preparedMotion";
 import { wardrobeTemplatePlanFixtures } from "../../../../test/src/support/motions/dressing/wardrobeTemplatePlanFixtures";
+import { ZERO } from "../internal/reference-frames/ZERO";
+import { ORIGIN as IDENTITY } from "../internal/reference-frames/ORIGIN";
 
 const { stagedWardrobeHelmet } = wardrobeTemplatePlanFixtures;
 
@@ -332,8 +334,3 @@ function sample(transform: IAutoMovieRigidTransform): IAutoMovieMotionFrameSampl
 }
 
 const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
-const ZERO: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-const IDENTITY: IAutoMovieRigidTransform = {
-  position: ZERO,
-  rotation: { x: 0, y: 0, z: 0, w: 1 },
-};

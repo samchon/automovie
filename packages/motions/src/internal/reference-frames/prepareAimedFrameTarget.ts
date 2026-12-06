@@ -1,8 +1,4 @@
-import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   IAutoMovieMotionFrameTarget,
   IAutoMovieQuaternion,
@@ -10,17 +6,16 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { AIM_ROLL_SINE } from "./AIM_ROLL_SINE";
 import { frameHumanSurface } from "./frameHumanSurface";
-import { isHumanWorldFrameTree as isWorldTree } from "./isHumanWorldFrameTree";
-import {
-  squareHumanFrameVector,
-} from "./squareHumanFrameVector";
-import type { IEntityStage } from "./IEntityStage";
-import type { IEntityBinding } from "./IEntityBinding";
 import type { HumanFrameAt } from "./HumanFrameAt";
+import type { IEntityBinding } from "./IEntityBinding";
 import type { IEntityReader } from "./IEntityReader";
+import type { IEntityStage } from "./IEntityStage";
+import { isHumanWorldFrameTree as isWorldTree } from "./isHumanWorldFrameTree";
 import { prepareFrameTargetTransform } from "./prepareFrameTargetTransform";
 import { readWorldFrameTarget } from "./readWorldFrameTarget";
+import { squareHumanFrameVector } from "./squareHumanFrameVector";
 
 /** Orient a frame toward its target with the roll guide projected across the aim. */
 export function prepareAimedFrameTarget(
@@ -72,8 +67,3 @@ export function prepareAimedFrameTarget(
     }, fixed);
   };
 }
-
-/** A roll guide must have a resolvable component across the aim. */
-const AIM_ROLL_SINE: number = Math.sin(
-  (AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE * Math.PI) / 180,
-);

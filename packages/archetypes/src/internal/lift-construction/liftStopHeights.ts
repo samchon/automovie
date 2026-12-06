@@ -8,6 +8,7 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeEnvironment } from "../../environments/AutoMovieArchetypeEnvironment";
 
 import type { ILiftStopHeightsStop } from "./ILiftStopHeightsStop";
+import { LIFT_ALIGNMENT as ALIGNMENT } from "./LIFT_ALIGNMENT";
 
 /**
  * Resolve named stops on an upright shaft, in increasing local height. A
@@ -90,9 +91,3 @@ export function liftStopHeights(
   }
   return result;
 }
-
-/**
- * Metre or unit-axis proximity used only to recognize equivalent authoring
- * frames.
- */
-const ALIGNMENT: number = 1e-6;

@@ -5,8 +5,8 @@ import type { EquineExpressionAdmissionHeld } from "./EquineExpressionAdmissionH
 /**
  * A cue's minimum-jerk share at a second: zero outside its window, one when
  * fully held.
- * Parameter cue: The cue.
- * Returns: The reader of the film second: the share, 0 to 1.
+ * @param cue The cue.
+ * @returns The reader of the film second: the share, 0 to 1.
  */
 export function prepareEnvelopeEquineExpressionAdmission(cue: EquineExpressionAdmissionHeld): (t: number) => number {
   const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =

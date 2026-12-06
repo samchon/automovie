@@ -3,20 +3,22 @@ import type { AutoMovieHumanSide, IAutoMovieTransform } from "@automovie/interfa
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
-import { AutoMovieArchetypeMovingWalkway } from "../../architecture/AutoMovieArchetypeMovingWalkway";
+import type { AutoMovieArchetypeMovingWalkway } from "../../architecture/AutoMovieArchetypeMovingWalkway";
+import { MOVING_WALKWAY_RAIL_OFFSET } from "./MOVING_WALKWAY_RAIL_OFFSET";
 
 /**
  * A moving walkway's band running at a constant speed, read on the ride's
  * clock: at second 0 the band model (`AutoMovieArchetypeMovingWalkway.belt`) lies on the
  * walkway. The band translates along the walkway's `+Z` running `forward`, or
  * `-Z` running `backward`, and each handrail moves with it.
- * Parameter walkway: The installed walkway.
- * Parameter placement: Its world placement.
- * Parameter ride: The band speed and running direction.
- * Returns: The band and handrail frames on the ride's clock.
- * For a speed that is not positive or
- * exceeds EN 115-1's 0.75 m/s (KONE 5.4,
- * https://www.kone.co.uk/Images/Escalator%20planning%20guide%20GBIR_tcm45-86614.pdf).
+ *
+ * @param walkway The installed walkway.
+ * @param placement Its world placement.
+ * @param ride The band speed and running direction.
+ * @returns The band and handrail frames on the ride's clock.
+ * @throws {AutoMovieArchetypeRefusal} For a speed that is not positive or
+ *   exceeds EN 115-1's 0.75 m/s (KONE 5.4,
+ *   https://www.kone.co.uk/Images/Escalator%20planning%20guide%20GBIR_tcm45-86614.pdf).
  */
 export function rideMovingWalkwayArchetype(
   walkway: Pick<
@@ -43,7 +45,7 @@ export function rideMovingWalkwayArchetype(
     });
   const velocity: number =
     (ride.direction === "backward" ? -1 : 1) * ride.speed;
-  const rail: number = walkway.dimensions.width! / 2 + AutoMovieArchetypeMovingWalkway.RAIL_OFFSET;
+  const rail: number = walkway.dimensions.width! / 2 + MOVING_WALKWAY_RAIL_OFFSET;
   const height: number = walkway.dimensions.handrail!;
   return {
     velocity,

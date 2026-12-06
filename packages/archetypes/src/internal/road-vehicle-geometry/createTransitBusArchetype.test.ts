@@ -5,7 +5,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { createTransitBusArchetype } from "./createTransitBusArchetype";
 
 // The New Flyer Xcelsior 40-foot figures the bus is drawn from, in inches:
@@ -83,7 +83,7 @@ describe("createTransitBusArchetype", (): void => {
     for (const [door, z] of [
       ["front", 5.05],
       ["rear", -1.35],
-    ] as const) {
+    ] satisfies ["front" | "rear", number][]) {
       const doorway: IAutoMovieAffordance = bus.affordance(`${door}Doorway`);
       assert.equal(doorway.kind, "aperture");
       assert.equal(doorway.width, 0.9);
@@ -114,7 +114,7 @@ describe("createTransitBusArchetype", (): void => {
     for (const [door, z] of [
       ["front", 5.05 - 0.63],
       ["rear", -1.35 + 0.63],
-    ] as const) {
+    ] satisfies ["front" | "rear", number][]) {
       const rail: IAutoMovieAffordance = bus.affordance(`${door}GrabRail`);
       assert.equal(rail.kind, "bar");
       assert.equal(rail.grip, "power");

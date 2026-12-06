@@ -1,6 +1,7 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieMotionHumanObject, IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { sagDirection } from "./create-human-cord-rest-particles/sagDirection";
 
 /** Sample a two-leg rest cord in world space between endpoints using projected gravity. */
 export function createHumanCordRestParticles(
@@ -60,34 +61,4 @@ export function createHumanCordRestParticles(
   }
   out.push(to.x, to.y, to.z);
   return out;
-}
-
-/**
- * Use projected gravity, or the least parallel basis axis when it vanishes.
- */
-function sagDirection(
-  chord: IAutoMovieVector3,
-  gravity: IAutoMovieVector3,
-): IAutoMovieVector3 {
-  const normal: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
-    AutoMovieEngineVector3.normalize(gravity),
-    chord,
-  );
-  if (AutoMovieEngineVector3.length(normal) > 0)
-    return AutoMovieEngineVector3.normalize(
-      AutoMovieEngineVector3.cross(chord, normal),
-    );
-  const perpendicular: IAutoMovieVector3 =
-    Math.abs(chord.x) <= Math.abs(chord.y) &&
-    Math.abs(chord.x) <= Math.abs(chord.z)
-      ? { x: 1, y: 0, z: 0 }
-      : Math.abs(chord.y) <= Math.abs(chord.z)
-        ? { x: 0, y: 1, z: 0 }
-        : { x: 0, y: 0, z: 1 };
-  return AutoMovieEngineVector3.normalize(
-    AutoMovieEngineVector3.cross(
-      chord,
-      AutoMovieEngineVector3.cross(perpendicular, chord),
-    ),
-  );
 }

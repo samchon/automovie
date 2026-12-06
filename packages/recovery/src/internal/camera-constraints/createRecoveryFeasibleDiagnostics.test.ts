@@ -3,7 +3,7 @@ import type {
   IAutoMovieRecoveryFeasibleFit,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { createRecoveryFeasibleDiagnostics } from "./createRecoveryFeasibleDiagnostics";
 
 describe("createRecoveryFeasibleDiagnostics", (): void => {

@@ -15,8 +15,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HUMAN_TOUCH_DRINK_LEAN } from "./HUMAN_TOUCH_DRINK_LEAN";
-import { HUMAN_TOUCH_DRINK_LEAN_STEP } from "./HUMAN_TOUCH_DRINK_LEAN_STEP";
+import { HUMAN_DRINKING_LEAN_MOST } from "./HUMAN_DRINKING_LEAN_MOST";
+import { HUMAN_DRINKING_LEAN_STEP } from "./HUMAN_DRINKING_LEAN_STEP";
 import { humanDrinkingArmRefused } from "./humanDrinkingArmRefused";
 import { humanDrinkingLeanMisses } from "./humanDrinkingLeanMisses";
 import { humanTouchDrinkHolds } from "./humanTouchDrinkHolds";
@@ -33,8 +33,8 @@ import { prepareHumanTouchUprightTip } from "../prepareHumanTouchUprightTip";
  * the hand's rotation at the region is the grasp's turned by the lean
  * (`tip`), and the wrist stands where that rotation puts the vessel's point
  * on the region, as the touch stroke places a held rotation. Leans are tried
- * as `drinking` tries them, every `COARSE` and then every `LEAN_STEP` inside
- * the first admitting bracket up to `LEAN`, each screened by its fit on the
+ * as `drinking` tries them, every `COARSE` and then every `HUMAN_DRINKING_LEAN_STEP` inside
+ * the first admitting bracket up to `HUMAN_DRINKING_LEAN_MOST`, each screened by its fit on the
  * posture and admitted by its fit held to its own reference, the arm the
  * stroke shows.
  * Parameter body: The body.
@@ -45,7 +45,7 @@ import { prepareHumanTouchUprightTip } from "../prepareHumanTouchUprightTip";
  * the hand's rotation the grasp presents the vessel at the region with, world,
  * and where the vessel is held while the drinker drinks, the arrival alone when
  * absent.
- * When no lean up to `LEAN` holds a drinking arm.
+ * When no lean up to `HUMAN_DRINKING_LEAN_MOST` holds a drinking arm.
  */
 export function prepareHumanTouchDrinkHeld(
   body: IAutoMovieMotionHumanBody,
@@ -63,7 +63,7 @@ export function prepareHumanTouchDrinkHeld(
   const rest: ReturnType<typeof prepareHumanTouchLaidRest> =
     prepareHumanTouchLaidRest(body, side, effector, "up", "upright");
   const nearer: ReturnType<typeof prepareHumanDrinkingArmNearer> =
-    prepareHumanDrinkingArmNearer(HUMAN_TOUCH_DRINK_LEAN_STEP);
+    prepareHumanDrinkingArmNearer(HUMAN_DRINKING_LEAN_STEP);
   return (
     posture: IAutoMovieMotionHumanPosture,
     place: Pick<IAutoMovieMotionHumanTarget.IPlace, "point" | "normal">,
@@ -143,7 +143,7 @@ export function prepareHumanTouchDrinkHeld(
           humanTouchDrinkHolds(arm) &&
           humanTouchDrinkHolds(reader(goal, true, axis)) &&
           (after === undefined ||
-            later(after, turned).tilt <= HUMAN_TOUCH_DRINK_LEAN_STEP)
+            later(after, turned).tilt <= HUMAN_DRINKING_LEAN_STEP)
             ? { lean, goal }
             : undefined;
         return {
@@ -156,7 +156,7 @@ export function prepareHumanTouchDrinkHeld(
     if (found !== undefined) return found;
     throw humanDrinkingArmRefused(
       side,
-      `up to ${HUMAN_TOUCH_DRINK_LEAN} degrees in the grasp it was taken up by`,
+      `up to ${HUMAN_DRINKING_LEAN_MOST} degrees in the grasp it was taken up by`,
       kept!,
     );
   };

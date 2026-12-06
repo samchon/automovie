@@ -39,11 +39,11 @@ import { nclose } from "../../../../test/src/features/internal/nclose";
 import { preparedMotion } from "../../../../test/src/features/internal/prepared/preparedMotion";
 import { qclose } from "../../../../test/src/features/internal/qclose";
 import { vclose } from "../../../../test/src/features/internal/vclose";
+import { ZERO as ORIGIN } from "../internal/reference-frames/ZERO";
+import { IDENTITY } from "../internal/reference-frames/IDENTITY";
 
 const ARRIVE: number = 2;
 const LEAVE: number = 4;
-const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
-const ORIGIN: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
 
 /** Exercise hand and held-prop reaches and their public input refusals. */

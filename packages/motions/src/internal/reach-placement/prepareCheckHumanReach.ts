@@ -1,18 +1,11 @@
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
-import type {
-  AutoMovieHumanoidBone,
-  IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanReach,
-  IAutoMovieResolvedBone,
-  IAutoMovieResolvedBones,
-  IAutoMovieVector3,
-} from "@automovie/interface";
-
+import type { AutoMovieHumanoidBone, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanReach, IAutoMovieResolvedBone, IAutoMovieResolvedBones, IAutoMovieVector3 } from "@automovie/interface";
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import { prepareHipJoints } from "../rider-placement/equestrian/prepareHipJoints";
-import { prepareMeasureHumanReach } from "./prepareMeasureHumanReach";
 import { prepareResolveHumanTrunk } from "../trunk-pose/prepareResolveHumanTrunk";
+import { LEFT_SHOULDER } from "./prepare-check-human-reach/LEFT_SHOULDER";
+import { RIGHT_SHOULDER } from "./prepare-check-human-reach/RIGHT_SHOULDER";
+import { prepareMeasureHumanReach } from "./prepareMeasureHumanReach";
 
 /** Prepare a goal-independent limb reach check in world metres. */
 export function prepareCheckHumanReach(
@@ -64,13 +57,3 @@ export function prepareCheckHumanReach(
     return measure(shoulder.worldPosition, point);
   };
 }
-
-/**
- * The left arm's goal-independent root, with canonical FK owning its ancestry.
- */
-const LEFT_SHOULDER: readonly AutoMovieHumanoidBone[] = ["leftUpperArm"];
-
-/**
- * The right arm's.
- */
-const RIGHT_SHOULDER: readonly AutoMovieHumanoidBone[] = ["rightUpperArm"];

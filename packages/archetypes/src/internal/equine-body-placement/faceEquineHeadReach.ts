@@ -6,14 +6,14 @@ import type { IEquineHeadReachTurn } from "./IEquineHeadReachTurn";
 import { toBodyEquineHeadReach } from "./toBodyEquineHeadReach";
 import { axisEquineHeadReach } from "./axisEquineHeadReach";
 import { toModelEquineHeadReach } from "./toModelEquineHeadReach";
-import { EQUINE_HEAD_REACH_DEGREES } from "./EQUINE_HEAD_REACH_DEGREES";
+import { DEGREES_PER_RADIAN } from "./DEGREES_PER_RADIAN";
 
 /**
  * Turn the neck about the vertical so the head faces a target, keeping both
  * bars' elevations.
- * Parameter bars: The current bars.
- * Parameter target: The target, model space.
- * Returns: The neck's yaw, which the head shares.
+ * @param bars The current bars.
+ * @param target The target, model space.
+ * @returns The neck's yaw, which the head shares.
  */
 export function faceEquineHeadReach(bars: IEquineHeadReachBars, target: IAutoMovieVector3): IEquineHeadReachTurn {
   const local: IAutoMovieVector3 = toBodyEquineHeadReach(
@@ -26,7 +26,7 @@ export function faceEquineHeadReach(bars: IEquineHeadReachBars, target: IAutoMov
   const turn: IAutoMovieQuaternion = toModelEquineHeadReach(
     bars,
     AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(
-      yaw * EQUINE_HEAD_REACH_DEGREES,
+      yaw * DEGREES_PER_RADIAN,
     ),
   );
   return { neck: turn, head: turn };

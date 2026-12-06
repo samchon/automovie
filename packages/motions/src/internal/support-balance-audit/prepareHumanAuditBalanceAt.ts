@@ -1,25 +1,19 @@
 import { AutoMovieEngineKinematics } from "@automovie/engine";
-import type {
-  AutoMovieHumanSide,
-  IAutoMovieMotionHumanAuditMotion,
-  IAutoMovieMotionHumanBody,
-  IAutoMovieResolveCenterOfMass,
-  IAutoMovieResolvedBones,
-  IAutoMovieVector3,
-} from "@automovie/interface";
-import { prepareHumanSupportPatchPoint } from "../seeded-variation/prepareHumanSupportPatchPoint";
+import type { AutoMovieHumanSide, IAutoMovieMotionHumanAuditMotion, IAutoMovieMotionHumanBody, IAutoMovieResolveCenterOfMass, IAutoMovieResolvedBones, IAutoMovieVector3 } from "@automovie/interface";
 import { prepareReadHumanFoot } from "../foot-support/prepareReadHumanFoot";
-import { prepareHumanAuditBalanceContacts } from "./prepareHumanAuditBalanceContacts";
+import { prepareHumanSupportPatchPoint } from "../seeded-variation/prepareHumanSupportPatchPoint";
+import type { IBorne } from "./IBorne";
 import type { IHumanAuditBalanceContact } from "./IHumanAuditBalanceContact";
+import { prepareHumanAuditBalanceContacts } from "./prepareHumanAuditBalanceContacts";
 
 /** Read the three-point Hof margin from the bones and the prepared contact base. */
 export function prepareHumanAuditBalanceAt(
-  bonesAt: (t: number) => Bones,
+  bonesAt: (t: number) => IAutoMovieResolvedBones,
   motion: IAutoMovieMotionHumanAuditMotion,
   body: IAutoMovieMotionHumanBody,
   model: IAutoMovieResolveCenterOfMass.IModel,
   windows: readonly IAutoMovieMotionHumanAuditMotion.IWindow[],
-): (bones: Bones, t: number, before: number, after: number) => number {
+): (bones: IAutoMovieResolvedBones, t: number, before: number, after: number) => number {
   // The base of support: the planted feet's outlines and the contact point
   // of every other part bearing on the ground, whether its window is a
   // `bear` (a knee, a shin) or a `plant` (a palm laid on the floor), or
@@ -53,10 +47,10 @@ export function prepareHumanAuditBalanceAt(
       body.measure.hipHeight,
     ),
   );
-  const centre: (bones: Bones) => IAutoMovieVector3 =
+  const centre: (bones: IAutoMovieResolvedBones) => IAutoMovieVector3 =
     AutoMovieEngineKinematics.prepareResolveAutoMovieCenterOfMassPlace(model);
   return (
-    bones: Bones,
+    bones: IAutoMovieResolvedBones,
     t: number,
     before: number,
     after: number,
@@ -103,10 +97,3 @@ export function prepareHumanAuditBalanceAt(
     );
   };
 }
-
-interface IBorne {
-  contact: IHumanAuditBalanceContact;
-  patch: (bones: Bones) => IAutoMovieVector3;
-}
-
-type Bones = IAutoMovieResolvedBones;

@@ -1,6 +1,8 @@
-import * as THREE from "three";
+import type * as THREE from "three";
+
+import { isAutoMovieSkinnedMesh } from "../three-kinds/isAutoMovieSkinnedMesh";
+import { isSkinnedMesh } from "../three-kinds/isSkinnedMesh";
 import { PosedSkinnedMesh } from "./PosedSkinnedMesh";
-import { AutoMovieRenderThreeKind } from "../../scene/AutoMovieRenderThreeKind";
 
 /**
  * Invalidate deformation and bounds after changing posed meshes.
@@ -10,9 +12,9 @@ import { AutoMovieRenderThreeKind } from "../../scene/AutoMovieRenderThreeKind";
  */
 export function invalidateSkinnedPose(root: THREE.Object3D): void {
   root.traverse((object: THREE.Object3D): void => {
-    if (AutoMovieRenderThreeKind.isAutoMovieSkinnedMesh(object))
+    if (isAutoMovieSkinnedMesh(object))
       object.invalidatePose();
-    else if (AutoMovieRenderThreeKind.isSkinnedMesh(object))
+    else if (isSkinnedMesh(object))
       PosedSkinnedMesh.clearBounds(object);
   });
 }

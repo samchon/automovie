@@ -1,5 +1,7 @@
 import type { IAutoMoviePhysicalCoupledTargetFit } from "@automovie/interface";
 
+import { describePhysicalCoupledTargetFailure } from "../internal/physical-coupled-targets-error/describePhysicalCoupledTargetFailure";
+
 /** A coupled target interval failed before the bake could complete. */
 export class AutoMovieEnginePhysicalCoupledTargetError extends Error {
   /**
@@ -13,10 +15,7 @@ export class AutoMovieEnginePhysicalCoupledTargetError extends Error {
     /** The interval's refusal or unconverged report, without target poses. */
     public readonly fit: IAutoMoviePhysicalCoupledTargetFit.IFailure,
   ) {
-    super(
-      `Physical coupled target fit at step ${fit.step} for "${fit.group}" ${fit.kind} (${fit.reason})` +
-        (fit.kind === "refused" ? `: ${fit.detail}` : ""),
-    );
+    super(describePhysicalCoupledTargetFailure(fit));
     this.name = "AutoMoviePhysicalCoupledTargetError";
   }
 }

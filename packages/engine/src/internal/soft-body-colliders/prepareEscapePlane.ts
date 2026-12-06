@@ -19,7 +19,7 @@ export function prepareEscapePlane(
   const nx: number = normal.x / length;
   const ny: number = normal.y / length;
   const nz: number = normal.z / length;
-  const { offset } = collider;
+  const { offset }: IAutoMovieSoftColliderPlane = collider;
   return (predicted: Float64Array<ArrayBufferLike>, base: number): void => {
     const signed: number =
       nx * predicted[base] +

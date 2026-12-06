@@ -5,7 +5,7 @@ import {
   type IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
 
-import { AutoMovieEngineKinematics } from "../../kinematics/AutoMovieEngineKinematics";
+import { swingConeAngle } from "../joint-rom/swingConeAngle";
 import { CONSTRAINT_AXES } from "../motion-validation/CONSTRAINT_AXES";
 import { constraintSwingCandidates } from "../motion-validation/constraintSwingCandidates";
 import { validateAngleRange } from "./validateAngleRange";
@@ -84,7 +84,7 @@ export function validateJointConstraint(
         for (const abduct of abduction)
           minimumSwing = Math.min(
             minimumSwing,
-            AutoMovieEngineKinematics.swingConeAngle(flex, abduct),
+            swingConeAngle(flex, abduct),
           );
       if (minimumSwing > swingDeg)
         collector.push(

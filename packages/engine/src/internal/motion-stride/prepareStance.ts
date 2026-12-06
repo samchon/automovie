@@ -8,7 +8,7 @@ import type { IIndexed } from "./IIndexed";
 import type { IStanceResult } from "./IStanceResult";
 import { prepareRanged } from "./prepareRanged";
 import type { IRanged } from "./IRanged";
-import { DEGREE } from "./DEGREE";
+import { DEG2RAD } from "../rotation/quaternion/DEG2RAD";
 
 /**
  * A window's stance: its plant under the carrier's point `mount` at the
@@ -41,7 +41,7 @@ export function prepareStance(
     );
     const point: IAutoMovieVector3 = place(range?.mount ?? props.mount);
     if (search !== undefined) {
-      const heading: number = spatialFrameHeading(carrier.rotation) / DEGREE;
+      const heading: number = spatialFrameHeading(carrier.rotation) / DEG2RAD;
       const fitted: ReturnType<typeof findStrideFoothold> = findStrideFoothold(
         search,
         spacing,
@@ -78,7 +78,7 @@ export function prepareStance(
         ...(support === undefined
           ? {}
           : { normal: support.normal === null ? null : { ...support.normal } }),
-        heading: spatialFrameHeading(carrier.rotation) / DEGREE,
+        heading: spatialFrameHeading(carrier.rotation) / DEG2RAD,
       },
     };
   };

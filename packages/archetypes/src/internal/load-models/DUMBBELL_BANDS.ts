@@ -7,9 +7,7 @@ export const DUMBBELL_BANDS: Readonly<
   Record<
     AutoMovieArchetypeDumbbell.Kind,
     Readonly<
-      Partial<
-        Record<AutoMovieArchetypeDumbbell.Dimension, IAutoMovieArchetypeBand>
-      >
+      Record<AutoMovieArchetypeDumbbell.Dimension, IAutoMovieArchetypeBand>
     >
   >
 > = {

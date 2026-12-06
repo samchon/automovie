@@ -10,10 +10,10 @@ import type { AutoMovieArchetypeConvexCell } from "../../core/AutoMovieArchetype
  * (`AutoMovieArchetypeQuadrupedFooting`): a box, sphere or capsule as itself,
  * any other round bar, such as a cylinder or cone, by the capsule of its radius
  * and height, which contains it.
- * Parameter part: The part whose geometry is placed by the live pose.
- * Parameter cells: The producer's convex solids, if supplied.
- * Returns: The physical shape.
- * For a plane or a non-primitive part.
+ * @param part The part whose geometry is placed by the live pose.
+ * @param cells The producer's convex solids, if supplied.
+ * @returns The physical shape.
+ * @throws {RangeError} For a plane or a non-primitive part.
  */
 export function QuadrupedObstacleShape(
   part: IAutoMovieModelPart,

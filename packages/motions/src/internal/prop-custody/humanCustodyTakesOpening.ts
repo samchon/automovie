@@ -1,7 +1,7 @@
 import type { IAutoMovieMotionHumanPerformanceState } from "@automovie/interface";
 
 /** The world frame at closure usually still comes from the previous carrier. */
-function takesOpening(
+export function humanCustodyTakesOpening(
   grip: IAutoMovieMotionHumanPerformanceState.IGrip,
   takeSocket: boolean,
   takeHand: boolean,
@@ -10,5 +10,3 @@ function takesOpening(
     grip.bone !== undefined || (grip.mount === undefined ? takeHand : takeSocket)
   );
 }
-
-export { takesOpening as humanCustodyTakesOpening };

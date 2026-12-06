@@ -1,11 +1,16 @@
 import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
 
-import type { IHumanKnot } from "./IHumanKnot";
 import type { IPrepareHumanAdaptiveKnotsPoint } from "./IPrepareHumanAdaptiveKnotsPoint";
 import type { IPrepareHumanAdaptiveKnotsSeededKnots } from "./IPrepareHumanAdaptiveKnotsSeededKnots";
 import type { IPrepareHumanAdaptiveKnotsSeededProps } from "./IPrepareHumanAdaptiveKnotsSeededProps";
 import type { IPrepareHumanKnotTrajectoryTrajectory } from "./IPrepareHumanKnotTrajectoryTrajectory";
-import { prepareHumanKnotTrajectory } from "./prepareHumanKnotTrajectory";
+import type { IPrepareHumanSeededKnotsKnots as IKnots } from "./IPrepareHumanSeededKnotsKnots";
+import type { IPrepareHumanSeededKnotsSplit as ISplit } from "./IPrepareHumanSeededKnotsSplit";
+import { PREPARE_HUMAN_SEEDED_KNOTS_INITIAL as INITIAL } from "./PREPARE_HUMAN_SEEDED_KNOTS_INITIAL";
+import { PREPARE_HUMAN_SEEDED_KNOTS_ROUNDING as ROUNDING } from "./PREPARE_HUMAN_SEEDED_KNOTS_ROUNDING";
+import { PREPARE_HUMAN_SEEDED_KNOTS_CONVERGED as CONVERGED } from "./PREPARE_HUMAN_SEEDED_KNOTS_CONVERGED";
+import { prepareHumanSeededKnotsJoin as join } from "./prepareHumanSeededKnotsJoin";
+import { prepareHumanSeededKnotsGauss as gauss } from "./prepareHumanSeededKnotsGauss";
 
 /**
  * AutoKnots where each evaluation is seeded from the knot before it, and a
@@ -38,7 +43,7 @@ export function prepareHumanSeededKnots<T>(
   // `instants` every time is one.
   const instants: readonly number[] = props.instants ?? [];
   const every: boolean = props.instants === undefined;
-  const reached = AutoMovieEngineKeyframeSearch.prepareFirstAtOrAfter(
+  const reached: (t: number) => number = AutoMovieEngineKeyframeSearch.prepareFirstAtOrAfter(
     instants.length,
     (index: number): number => instants[index]!,
   );
@@ -233,96 +238,4 @@ export function prepareHumanSeededKnots<T>(
     ),
     trajectory: join(knots.times, values),
   };
-}
-
-/**
- * The knots, their evaluations and each sub-interval's status.
- */
-interface IKnots<T> {
-  times: readonly number[];
-  points: readonly IPrepareHumanAdaptiveKnotsPoint<T>[];
-  status: readonly number[];
-}
-
-/**
- * A tested sub-interval's midpoint knot and the status of its halves.
- */
-interface ISplit<T> {
-  /**
-   * The midpoint.
-   */
-  time: number;
-
-  /**
-   * The evaluation there.
-   */
-  point: IPrepareHumanAdaptiveKnotsPoint<T>;
-
-  /**
-   * The sub-interval's status, one more where every criterion held there.
-   */
-  status: number;
-}
-
-/**
- * The paper's initial knot count: the not-a-knot spline's least.
- */
-const INITIAL: number = 6;
-
-/**
- * The relative rounding of a sum of a few doubles: a handful of ulps.
- */
-const ROUNDING: number = 16 * Number.EPSILON;
-
-/**
- * The status a converged sub-interval reaches (`s_conv`).
- */
-const CONVERGED: number = 1;
-
-/**
- * Three-point Gauss-Legendre nodes on [-1, 1] and their weights.
- */
-const NODES: readonly number[] = [-Math.sqrt(3 / 5), 0, Math.sqrt(3 / 5)];
-
-const WEIGHTS: readonly number[] = [5 / 9, 8 / 9, 5 / 9];
-
-/**
- * The shared knot trajectory through the knots at their own times.
- */
-function join(
-  times: readonly number[],
-  values: readonly (readonly number[])[],
-): IPrepareHumanKnotTrajectoryTrajectory {
-  return prepareHumanKnotTrajectory(
-    values.map(
-      (position: readonly number[]): IHumanKnot => ({
-        position: [...position],
-        dwell: 0,
-      }),
-    ),
-    { kind: "fixed", times: [...times] },
-  );
-}
-
-/**
- * The trajectory's integral over [a, b], per component.
- */
-function gauss(
-  trajectory: IPrepareHumanKnotTrajectoryTrajectory,
-  a: number,
-  b: number,
-): number[] {
-  const half: number = (b - a) / 2;
-  const centre: number = (a + b) / 2;
-  const at: (readonly number[])[] = NODES.map(
-    (node: number): readonly number[] =>
-      trajectory.position(centre + half * node),
-  );
-  return at[0]!.map((_: number, c: number): number =>
-    at.reduce(
-      (sum: number, p: readonly number[], k: number): number =>
-        sum + WEIGHTS[k]! * half * p[c]!,
-      0,
-    ),
-  );
 }

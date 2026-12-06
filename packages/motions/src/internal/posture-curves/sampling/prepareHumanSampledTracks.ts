@@ -1,26 +1,19 @@
-import type {
-  HumanSampledTrajectoryClockBands as Clock,
-} from "./HumanSampledTrajectoryClockBands";
-import type {
-  IPrepareHumanSampledTrajectoryProps,
-} from "./IPrepareHumanSampledTrajectoryProps";
-import {
-  humanSampledTrajectoryClock as clock,
-} from "./humanSampledTrajectoryClock";
-import {
-  prepareHumanSampledTrajectoryLay as lay,
-} from "./prepareHumanSampledTrajectoryLay";
+import type { HumanSampledTrajectorySpans } from "./HumanSampledTrajectorySpans";
+import { humanSampledTrajectoryClock as clock } from "./humanSampledTrajectoryClock";
+import { prepareHumanSampledTrajectoryLay as lay } from "./prepareHumanSampledTrajectoryLay";
+import type { IPrepareHumanSampledTracksSampledTrack as ISampledTrack } from "./IPrepareHumanSampledTracksSampledTrack";
+import type { IPrepareHumanSampledTracksForcedKnot as IForcedKnot } from "./IPrepareHumanSampledTracksForcedKnot";
 
 /** Prepare a shared sampled clock for multiple tracks. */
 export function prepareHumanSampledTracks<T>(
   tracks: readonly ISampledTrack<T>[],
   sample: (t: number) => T,
 ): ((t: number) => number[])[] {
-  const clocks: readonly Clock[] = tracks.map(clock);
+  const clocks: readonly HumanSampledTrajectorySpans[] = tracks.map(clock);
   const fixed: number[][][][] = clocks.map((pieces) =>
     pieces.map((piece) => new Array<number[]>(piece.length)),
   );
-  const demands = new Map<number, IForcedKnot[]>();
+  const demands: Map<number, IForcedKnot[]> = new Map<number, IForcedKnot[]>();
   for (const [track, pieces] of clocks.entries())
     for (const [piece, seconds] of pieces.entries())
       for (const [knot, time] of seconds.entries()) {
@@ -51,16 +44,4 @@ export function prepareHumanSampledTracks<T>(
       fixed[index],
     ),
   );
-}
-
-interface ISampledTrack<
-  T,
-> extends Omit<IPrepareHumanSampledTrajectoryProps, "sample"> {
-  value(state: T): number[];
-}
-
-interface IForcedKnot {
-  track: number;
-  piece: number;
-  knot: number;
 }

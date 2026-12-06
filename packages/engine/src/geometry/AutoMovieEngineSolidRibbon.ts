@@ -33,6 +33,7 @@ export namespace AutoMovieEngineSolidRibbon {
    * @param du The cross direction's first chart component.
    * @param dv The cross direction's second chart component.
    * @param a The scale of the cross parameter: chart units of `d` per unit `w`.
+   * @param surface The surface.
    * @returns The ribbon.
    */
   export function of(

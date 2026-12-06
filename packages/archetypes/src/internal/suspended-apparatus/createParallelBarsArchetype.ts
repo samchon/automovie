@@ -8,7 +8,11 @@ import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDraw
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
-import { AutoMovieArchetypeParallelBars } from "../../gym/AutoMovieArchetypeParallelBars";
+import type { AutoMovieArchetypeParallelBars } from "../../gym/AutoMovieArchetypeParallelBars";
+import { PARALLEL_BARS_BANDS } from "./PARALLEL_BARS_BANDS";
+import { PARALLEL_BARS_SET } from "./PARALLEL_BARS_SET";
+import { PARALLEL_BARS_UNITS } from "./PARALLEL_BARS_UNITS";
+import { PARALLEL_BARS_UPRIGHT } from "./PARALLEL_BARS_UPRIGHT";
 
 /**
  * Two level bars side by side to bear on with the hands: gymnastics' parallel
@@ -24,19 +28,16 @@ export function createParallelBarsArchetype(
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeParallelBars.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeParallelBars.Dimension>(
       "parallelBars",
-      AutoMovieArchetypeParallelBars.UNITS,
+      PARALLEL_BARS_UNITS,
       seed,
       params,
     );
   const kind: AutoMovieArchetypeParallelBars.Kind = params.kind;
-  const d: Partial<Record<AutoMovieArchetypeParallelBars.Dimension, number>> =
-    draw.dimensions(
-      AutoMovieArchetypeParallelBars.BANDS[kind],
-      AutoMovieArchetypeParallelBars.BANDS,
-    );
-  const half: number = d.length! / 2;
-  const height: number = d.height!;
-  const slim: number = d.diameter! / 2;
+  const d: Record<AutoMovieArchetypeParallelBars.Dimension, number> =
+    draw.dimensions(PARALLEL_BARS_BANDS[kind], PARALLEL_BARS_BANDS);
+  const half: number = d.length / 2;
+  const height: number = d.height;
+  const slim: number = d.diameter / 2;
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeParallelBars.Affordance,
     AutoMovieArchetypeParallelBars.Dimension
@@ -49,7 +50,7 @@ export function createParallelBarsArchetype(
   });
   for (const side of [1, -1] as const) {
     const name: string = side === 1 ? "left" : "right";
-    const x: number = (side * d.spacing!) / 2;
+    const x: number = (side * d.spacing) / 2;
     builder.rod(
       `bar-${name}`,
       slim,
@@ -60,16 +61,12 @@ export function createParallelBarsArchetype(
     for (const end of [1, -1] as const)
       builder.rod(
         `upright-${name}-${end === 1 ? "front" : "back"}`,
-        AutoMovieArchetypeParallelBars.UPRIGHT,
-        AutoMovieEngineVector3.create(
-          x,
-          0,
-          end * half * AutoMovieArchetypeParallelBars.SET,
-        ),
+        PARALLEL_BARS_UPRIGHT,
+        AutoMovieEngineVector3.create(x, 0, end * half * PARALLEL_BARS_SET),
         AutoMovieEngineVector3.create(
           x,
           height - slim,
-          end * half * AutoMovieArchetypeParallelBars.SET,
+          end * half * PARALLEL_BARS_SET,
         ),
         { color: "#5a5f66" },
       );
@@ -83,9 +80,9 @@ export function createParallelBarsArchetype(
         AutoMovieEngineVector3.create(0, 0, 1),
       ),
       extent: null,
-      length: d.length!,
-      aperture: d.diameter!,
+      length: d.length,
+      aperture: d.diameter,
     });
   }
-  return builder.build(d.mass!);
+  return builder.build(d.mass);
 }

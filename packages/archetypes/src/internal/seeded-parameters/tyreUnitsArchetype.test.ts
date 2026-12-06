@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { tyreUnitsArchetype } from "./tyreUnitsArchetype";
 
 test("adds both sidewalls, width times aspect, to the rim diameter in metres", (): void => {
@@ -9,7 +9,7 @@ test("adds both sidewalls, width times aspect, to the rim diameter in metres", (
     [205, 55, 16, 0.6319],
     // A zero-aspect tyre is the bare rim.
     [205, 0, 17, 0.4318],
-  ] as const)
+  ] satisfies [number, number, number, number][])
     assert.ok(
       Math.abs(tyreUnitsArchetype(width, aspect, rim) - diameter) <= 1e-15,
       `${width}/${aspect}R${rim}`,

@@ -1,6 +1,8 @@
-import type { AutoMovieHumanSide } from "@automovie/interface";
-
 import type { IWalkStepFootStep } from "./IWalkStepFootStep";
+import type { IWindowsResult } from "./walk-step-foot-windows/IWindowsResult";
+import type { IWindowsStance } from "./walk-step-foot-windows/IWindowsStance";
+import type { IWindowsLanding } from "./walk-step-foot-windows/IWindowsLanding";
+import type { IWindowsEvent } from "./walk-step-foot-windows/IWindowsEvent";
 
 /**
  * Lists each foot's events and stance intervals in action seconds.
@@ -48,24 +50,4 @@ export function walkStepFootWindows(
     stances.push({ side, ...landed, end: duration });
   }
   return { events, stances };
-}
-
-interface IWindowsResult {
-  events: IWindowsEvent[];
-  stances: IWindowsStance[];
-}
-
-interface IWindowsStance extends IWindowsLanding {
-  side: AutoMovieHumanSide;
-  end: number;
-}
-
-interface IWindowsLanding {
-  start: number;
-  inPlace?: true;
-}
-
-interface IWindowsEvent {
-  name: string;
-  time: number;
 }

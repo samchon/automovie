@@ -5,7 +5,15 @@ import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder"
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
-import { AutoMovieArchetypeStairs } from "../../architecture/AutoMovieArchetypeStairs";
+import type { AutoMovieArchetypeStairs } from "../../architecture/AutoMovieArchetypeStairs";
+import type { IStairsOccupancyModel } from "./IStairsOccupancyModel";
+import { STAIRS_BANDS } from "./STAIRS_BANDS";
+import { STAIRS_CLEARANCE } from "./STAIRS_CLEARANCE";
+import { STAIRS_EXTENSION } from "./STAIRS_EXTENSION";
+import { STAIRS_LANDING } from "./STAIRS_LANDING";
+import { STAIRS_OCCUPANCIES } from "./STAIRS_OCCUPANCIES";
+import { STAIRS_STEPS } from "./STAIRS_STEPS";
+import { STAIRS_UNITS } from "./STAIRS_UNITS";
 
 /** Creates a straight flight rising along `+Z`, with a level landing at its top. */
 export function createStairsArchetype(
@@ -18,13 +26,13 @@ export function createStairsArchetype(
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeStairs.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeStairs.Dimension>(
       "stairs",
-      AutoMovieArchetypeStairs.UNITS,
+      STAIRS_UNITS,
       seed,
       params,
     );
   const requested: number = params.steps ?? 12;
   const stepNumbers: number[] = Array.from(
-    { length: Math.min(requested, AutoMovieArchetypeStairs.STEPS) },
+    { length: Math.min(requested, STAIRS_STEPS) },
     (_: unknown, index: number): number => index + 1,
   );
   const steps: number = stepNumbers.length;
@@ -37,21 +45,21 @@ export function createStairsArchetype(
       feasible: {
         kind: "range",
         minimum: 2,
-        maximum: AutoMovieArchetypeStairs.STEPS,
+        maximum: STAIRS_STEPS,
         unit: "",
       },
-      reason: `a flight has 2 to ${AutoMovieArchetypeStairs.STEPS} risers between landings, not ${requested}`,
+      reason: `a flight has 2 to ${STAIRS_STEPS} risers between landings, not ${requested}`,
       fix: "give a whole number of risers, and join flights with landings for a taller rise",
     });
   const rail: AutoMovieArchetypeStairs.Rail = params.rail ?? "both";
-  const occupancy: ICreateOccupancy =
+  const occupancy: IStairsOccupancyModel =
     draw.model<AutoMovieArchetypeStairs.Occupancy>(
       "occupancy",
       params.occupancy,
-      AutoMovieArchetypeStairs.OCCUPANCIES,
+      STAIRS_OCCUPANCIES,
     );
   const d: Record<AutoMovieArchetypeStairs.Dimension, number> = {
-    ...draw.dimensions(AutoMovieArchetypeStairs.BANDS),
+    ...draw.dimensions(STAIRS_BANDS),
     width: occupancy.figures.width!,
   };
   const {
@@ -71,7 +79,7 @@ export function createStairsArchetype(
   });
 
   // Treads 1 to steps - 1, then the landing at the top; each nosing is the front edge of its tread.
-  const landing: number = Math.min(width, AutoMovieArchetypeStairs.LANDING);
+  const landing: number = Math.min(width, STAIRS_LANDING);
   for (const k of stepNumbers) {
     const depth: number = k === steps ? landing : tread;
     builder.box(
@@ -123,7 +131,7 @@ export function createStairsArchetype(
   ] as const) {
     if (rail !== "both" && rail !== side) continue;
     const x: number =
-      sign * (width / 2 - AutoMovieArchetypeStairs.CLEARANCE - radius);
+      sign * (width / 2 - STAIRS_CLEARANCE - radius);
     const low: IAutoMovieVector3 = AutoMovieEngineVector3.create(
       x,
       d.railHeight - drop,
@@ -137,7 +145,7 @@ export function createStairsArchetype(
     const end: IAutoMovieVector3 = AutoMovieEngineVector3.create(
       x,
       high.y,
-      top + AutoMovieArchetypeStairs.EXTENSION,
+      top + STAIRS_EXTENSION,
     );
     builder.rod(`rail-${side}`, radius, low, high, { color: "#55595f" });
     builder.rod(`rail-top-${side}`, radius, high, end, { color: "#55595f" });
@@ -178,11 +186,4 @@ export function createStairsArchetype(
     });
   }
   return builder.build(d.mass * steps);
-}
-
-interface ICreateOccupancy {
-  name: AutoMovieArchetypeStairs.Occupancy | undefined;
-  figures: Readonly<
-    Partial<Record<AutoMovieArchetypeStairs.Dimension, number>>
-  >;
 }

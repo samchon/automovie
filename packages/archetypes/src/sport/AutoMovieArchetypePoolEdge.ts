@@ -1,10 +1,10 @@
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 
-import { POOL_EDGE_FR_SOURCE } from "../internal/field-and-court/POOL_EDGE_FR_SOURCE";
-import { POOL_EDGE_WALL } from "../internal/field-and-court/POOL_EDGE_WALL";
+import { POOL_EDGE_BANDS } from "../internal/field-and-court/POOL_EDGE_BANDS";
+import { POOL_EDGE_ESTIMATES } from "../internal/field-and-court/POOL_EDGE_ESTIMATES";
+import { POOL_EDGE_UNITS } from "../internal/field-and-court/POOL_EDGE_UNITS";
 import { createPoolEdgeArchetype } from "../internal/field-and-court/createPoolEdgeArchetype";
 
 /** Constructs the pool edge archetype from its recipe. */
@@ -114,18 +114,7 @@ export namespace AutoMovieArchetypePoolEdge {
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    width: "m",
-    freeboard: "m",
-    poolDepth: "m",
-    ledgeDepth: "m",
-    ledgeWidth: "m",
-    platformHeight: "m",
-    platformSize: "m",
-    gripHeight: "m",
-    slope: "degrees",
-    mass: "kg",
-  };
+  > = POOL_EDGE_UNITS;
 
   /**
    * Construction sizes in metres.
@@ -136,60 +125,12 @@ export namespace AutoMovieArchetypePoolEdge {
    * the wall, and `grip` is the bar's drawn diameter. The other sizes are
    * staging estimates.
    */
-  export const ESTIMATES: Readonly<IEstimates> = {
-    deck: 1,
-    ledge: 0.1,
-    slab: 0.04,
-    recess: 0.1,
-    grip: 0.03,
-  };
+  export const ESTIMATES: Readonly<IEstimates> = POOL_EDGE_ESTIMATES;
 
   /** The band of each free dimension, by kind. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
-  > = {
-    deckEdge: {
-      ...POOL_EDGE_WALL,
-      mass: AutoMovieArchetypeBand.of(
-        "kg",
-        3000,
-        6000,
-        `${AutoMovieArchetypeBand.TYPICAL_MASS}: a concrete wall segment of this size`,
-        true,
-      ),
-    },
-    startingPlatform: {
-      ...POOL_EDGE_WALL,
-      platformHeight: AutoMovieArchetypeBand.metres(
-        0.5,
-        0.75,
-        `${POOL_EDGE_FR_SOURCE} FR 2.7: the platform 0.5 to 0.75 m above the water`,
-      ),
-      platformSize: AutoMovieArchetypeBand.metres(
-        0.5,
-        0.5,
-        `${POOL_EDGE_FR_SOURCE} FR 2.7: the top at least 0.5 x 0.5 m; the model takes the least`,
-      ),
-      slope: AutoMovieArchetypeBand.of(
-        "degrees",
-        0,
-        10,
-        `${POOL_EDGE_FR_SOURCE} FR 2.7: the slope not more than 10 degrees`,
-      ),
-      gripHeight: AutoMovieArchetypeBand.metres(
-        0.3,
-        0.41,
-        `${POOL_EDGE_FR_SOURCE} FR 2.7: backstroke grips 0.3 to 0.6 m above the water, parallel to the end wall and not protruding beyond it; the model keeps them under the least platform's front, 0.5 m less half its 0.5 m top's fall at 10 degrees and the 0.04 m slab`,
-      ),
-      mass: AutoMovieArchetypeBand.of(
-        "kg",
-        3050,
-        6100,
-        `${AutoMovieArchetypeBand.TYPICAL_MASS}: a concrete wall segment with a platform of some 50 to 100 kg`,
-        true,
-      ),
-    },
-  };
+  > = POOL_EDGE_BANDS;
 
   /** The pool edge's construction sizes, the shape of `ESTIMATES`. */
   export interface IEstimates {

@@ -5,7 +5,6 @@ import {
 import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanHeld,
-  IAutoMovieMotionHumanPreparedLevel,
   IAutoMovieMotionHumanTouchEffector,
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
@@ -19,6 +18,7 @@ import {
 } from "../hand-kinematics/prepareAlignHumanHandSurface";
 import { UP } from "../reference-frames/UP";
 import { FORWARD as AHEAD } from "../reference-frames/FORWARD";
+import type { ICustodyOffer } from "./prepare-custody-offer/ICustodyOffer";
 
 /**
  * Keep the held prop upright, using its actual grip offset to orient the offer
@@ -62,9 +62,3 @@ export function prepareCustodyOffer(
     }),
   };
 }
-
-interface ICustodyOffer {
-  frame: IAutoMovieRigidTransform;
-  level: IAutoMovieMotionHumanPreparedLevel;
-}
-

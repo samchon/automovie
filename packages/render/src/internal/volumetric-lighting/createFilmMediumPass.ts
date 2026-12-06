@@ -1,6 +1,6 @@
 import * as THREE from "three";
 
-import { AutoMovieRenderFilmResponseShaders } from "../../scene/AutoMovieRenderFilmResponseShaders";
+import { FILM_RESPONSE_SHADERS } from "../film-compositing/FILM_RESPONSE_SHADERS";
 import type { IFilmMediumPass } from "./IFilmMediumPass";
 
 /**
@@ -11,8 +11,8 @@ import type { IFilmMediumPass } from "./IFilmMediumPass";
 export function createFilmMediumPass(): IFilmMediumPass {
   const copy: THREE.RawShaderMaterial = new THREE.RawShaderMaterial({
     glslVersion: THREE.GLSL3,
-    vertexShader: AutoMovieRenderFilmResponseShaders.vertex,
-    fragmentShader: AutoMovieRenderFilmResponseShaders.downsample,
+    vertexShader: FILM_RESPONSE_SHADERS.vertex,
+    fragmentShader: FILM_RESPONSE_SHADERS.downsample,
     uniforms: { tSource: { value: null } },
     depthTest: false,
     depthWrite: false,

@@ -5,9 +5,10 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 
 /**
  * Count a group dance.
- * Parameter p: The kind, the repeats and the variation.
- * Returns: The count.
- * When the repeats are no whole number or the
+ *
+ * @param p The kind, the repeats and the variation.
+ * @returns The count.
+ * @throws {AutoMovieMotionHumanRefusal} When the repeats are no whole number or the
  * variation is negative.
  */
 export function countGroupDanceBeats(

@@ -2,6 +2,7 @@ import type {
   IAutoMovieMotionHumanMutual,
   IAutoMovieMotionHumanSocial,
 } from "@automovie/interface";
+import type { HumanSocialToastOfFourRole } from "./HumanSocialToastOfFourRole";
 
 /**
  * A toast of four: two pairs clink at once, host with guest and third with
@@ -13,14 +14,14 @@ import type {
  */
 export const humanSocialToastOfFour: IAutoMovieMotionHumanMutual<
   IAutoMovieMotionHumanSocial.IToastOfFour,
-  ToastOfFour
+  HumanSocialToastOfFourRole
 > = {
   name: "toastOfFour",
   roles: ["host", "guest", "third", "fourth"],
   act: (
-    role: ToastOfFourRole,
+    role: HumanSocialToastOfFourRole,
     params: IAutoMovieMotionHumanSocial.IToastOfFour,
-    cast: Readonly<Record<CastEntryItem5, string>>,
+    cast: Readonly<Record<HumanSocialToastOfFourRole, string>>,
   ): IAutoMovieMotionHumanMutual.IAct => ({
     name: "fistBump",
     params: {
@@ -39,18 +40,3 @@ export const humanSocialToastOfFour: IAutoMovieMotionHumanMutual<
     },
   }),
 };
-
-/**
- * The alternatives of `CastEntryItem5`'s site.
- */
-type CastEntryItem5 = "host" | "guest" | "third" | "fourth";
-
-/**
- * The alternatives of `ToastOfFourRole`'s site.
- */
-type ToastOfFourRole = "host" | "guest" | "third" | "fourth";
-
-/**
- * The alternatives of `ToastOfFour`'s site.
- */
-type ToastOfFour = "host" | "guest" | "third" | "fourth";

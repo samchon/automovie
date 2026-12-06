@@ -8,10 +8,11 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
  * Admit a ballet step: a turnout within the hips' external rotation
  * (`TURNOUT` by default), one of the five positions of the feet, and one or
  * two turns.
- * Parameter p: The turnout, the position and the turns.
- * Parameter outward: The hips' lesser external rotation, degrees.
- * Returns: The admitted values.
- * When a value lies outside its range.
+ *
+ * @param p The turnout, the position and the turns.
+ * @param outward The hips' lesser external rotation, degrees.
+ * @returns The admitted values.
+ * @throws {AutoMovieMotionHumanRefusal} When a value lies outside its range.
  */
 export function admitBalletStep(
   p: Pick<

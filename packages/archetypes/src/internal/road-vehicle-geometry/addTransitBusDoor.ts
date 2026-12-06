@@ -12,6 +12,7 @@ import { TRANSIT_BUS_LEAF } from "./TRANSIT_BUS_LEAF";
 import { TRANSIT_BUS_RAIL } from "./TRANSIT_BUS_RAIL";
 import { TRANSIT_BUS_WALL } from "./TRANSIT_BUS_WALL";
 import type { TransitBusBuilder } from "./TransitBusBuilder";
+import { UP } from "../world-axes/UP";
 
 /** Adds the coupled pair, its geometric clear opening and passenger contacts. */
 export function addTransitBusDoor(
@@ -50,7 +51,7 @@ export function addTransitBusDoor(
       kind: "slider",
       frame: AutoMovieArchetypeFrame.facing(
         AutoMovieEngineVector3.create(x, TRANSIT_BUS_FLOOR, z),
-        AutoMovieEngineVector3.create(0, 1, 0),
+        UP,
         AutoMovieEngineVector3.create(0, 0, dir),
       ),
       extent: null,
@@ -68,7 +69,7 @@ export function addTransitBusDoor(
     kind: "aperture",
     frame: AutoMovieArchetypeFrame.facing(
       AutoMovieEngineVector3.create(-TRANSIT_BUS_HALF_WIDTH, TRANSIT_BUS_FLOOR, bay.z),
-      AutoMovieEngineVector3.create(0, 1, 0),
+      UP,
       AutoMovieEngineVector3.create(0, 0, 1),
     ),
     extent: null,
@@ -104,7 +105,7 @@ export function addTransitBusDoor(
     frame: AutoMovieArchetypeFrame.facing(
       AutoMovieEngineVector3.create(railX, (TRANSIT_BUS_CEILING + TRANSIT_BUS_FLOOR) / 2, railZ),
       AutoMovieEngineVector3.create(1, 0, 0),
-      AutoMovieEngineVector3.create(0, 1, 0),
+      UP,
     ),
     extent: null,
     grip: "power",

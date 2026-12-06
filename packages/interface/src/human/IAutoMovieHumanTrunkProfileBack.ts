@@ -21,6 +21,7 @@ export namespace IAutoMovieHumanTrunkProfileBack {
    * and the most posterior point of the back's midline between two heights,
    * scanned every 2 mm.
    *
+   * @param profile The profile.
    * @param lumbar Lower and upper height of the lumbar span, mm.
    * @param thoracic Lower and upper height of the thoracic span, mm.
    * @returns The lumbar apex's and the thoracic apex's heights, mm.
@@ -33,6 +34,7 @@ export namespace IAutoMovieHumanTrunkProfileBack {
    * and the most posterior point of the back's midline between two heights,
    * scanned every 2 mm.
    *
+   * @param profile The profile.
    * @param lumbar Lower and upper height of the lumbar span, mm.
    * @param thoracic Lower and upper height of the thoracic span, mm.
    * @returns The lumbar apex's and the thoracic apex's heights, mm.
@@ -45,6 +47,7 @@ export namespace IAutoMovieHumanTrunkProfileBack {
    * most posterior point of the back's midline between two heights, scanned
    * every 2 mm.
    *
+   * @param profile The profile.
    * @param lumbar Lower and upper height of the lumbar span, mm.
    * @param thoracic Lower and upper height of the thoracic span, mm.
    * @returns The lumbar apex's and the thoracic apex's heights, mm.

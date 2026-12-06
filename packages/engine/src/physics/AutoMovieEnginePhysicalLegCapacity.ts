@@ -1,15 +1,11 @@
 import type {
-  IAutoMoviePhysicalJoint,
   IAutoMoviePhysicalProfile,
-  IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
-import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
-import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import type { AutoMovieEngineXpbdBody } from "./AutoMovieEngineXpbdBody";
-import { physicalSegmentIndex } from "../internal/physical-geometry/physicalSegmentIndex";
+import { physicalLegCapacityIntersect } from "../internal/physical-leg-capacity/physicalLegCapacityIntersect";
+import { physicalLegCapacityRegion } from "../internal/physical-leg-capacity/physicalLegCapacityRegion";
+import { preparePhysicalLegCapacityCompute } from "../internal/physical-leg-capacity/preparePhysicalLegCapacityCompute";
 
 /** The centre-of-pressure region the feet's capacities leave. */
 export namespace AutoMovieEnginePhysicalLegCapacity {
@@ -24,81 +20,17 @@ export namespace AutoMovieEnginePhysicalLegCapacity {
    *
    * @param prepared The profile, the leg's chain root to foot, and the floor's
    *   unit normal, up when absent.
+   * @param prepared The profile; the leg's chain, root to foot; and the floor's
+   *   unit normal, up when absent.
    * @returns The reader of the force in newtons; infinite when no joint
    *   bounds it.
+   * @returns From the body's segments and the point the force acts at, world
+   *   metres, the force, newtons; infinite when no joint bounds it.
    */
   export function prepareCompute(
     prepared: IPrepareInput,
   ): (input: IInput) => number {
-    const normal: IAutoMovieVector3 = prepared.normal ?? { x: 0, y: 1, z: 0 };
-    const joints: readonly IComputeJoint[] = prepared.chain.flatMap(
-      (bone: string): IComputeJoint[] => {
-        const joint: IAutoMoviePhysicalJoint | undefined =
-          prepared.profile.joints.find(
-            (candidate: IAutoMoviePhysicalJoint): boolean =>
-              candidate.child === bone,
-          );
-        return joint === undefined
-          ? []
-          : [
-              {
-                parent: physicalSegmentIndex(prepared.profile, joint.parent),
-                frame: joint.parentFrame,
-                axes: joint.axes.map(
-                  (axis): IComputeAxis => ({
-                    unit: {
-                      x: axis.axis === "x" ? 1 : 0,
-                      y: axis.axis === "y" ? 1 : 0,
-                      z: axis.axis === "z" ? 1 : 0,
-                    },
-                    forward: Math.max(0, axis.maximumTorque),
-                    reverse: Math.max(
-                      0,
-                      axis.reverseTorque ?? axis.maximumTorque,
-                    ),
-                  }),
-                ),
-              },
-            ];
-      },
-    );
-    return (input: IInput): number => {
-      let force: number = Infinity;
-      for (const joint of joints) {
-        const parent:
-          | Pick<AutoMovieEngineXpbdBody, "translation" | "rotation">
-          | undefined = input.segments[joint.parent];
-        if (!parent) continue;
-        const rotation: IAutoMovieQuaternion = parent.rotation();
-        const frame: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
-          rotation,
-          joint.frame.rotation,
-        );
-        const centre: IAutoMovieVector3 = AutoMovieEngineVector3.add(
-          parent.translation(),
-          AutoMovieEngineQuaternion.rotateVector(
-            rotation,
-            joint.frame.position,
-          ),
-        );
-        const moment: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
-          AutoMovieEngineVector3.subtract(input.point, centre),
-          normal,
-        );
-        for (const axis of joint.axes) {
-          const turn: number = AutoMovieEngineVector3.dot(
-            AutoMovieEngineQuaternion.rotateVector(frame, axis.unit),
-            moment,
-          );
-          if (Math.abs(turn) <= 1e-9) continue;
-          // The motor's torque per newton is -turn: positive needs the axis's
-          // forward cap, negative its reverse one.
-          const cap: number = -turn > 0 ? axis.forward : axis.reverse;
-          force = Math.min(force, cap / Math.abs(turn));
-        }
-      }
-      return force;
-    };
+    return preparePhysicalLegCapacityCompute(prepared);
   }
 
   /** The leg a force is bounded for. */
@@ -140,33 +72,7 @@ export namespace AutoMovieEnginePhysicalLegCapacity {
   export function region(
     feet: readonly IRegionFeetItem[],
   ): IAutoMovieVector3[] | undefined {
-    if (feet.length < 2) return undefined;
-    const hullOf: (points: readonly IAutoMovieVector3[]) => IAutoMovieVector3[] =
-      AutoMovieEngineMath.prepareConvexHull2D();
-    let out: IAutoMovieVector3[] = hullOf(
-      feet.flatMap((foot) => [...foot.points]),
-    );
-    let bounded: boolean = false;
-    feet.forEach((foot, i: number): void => {
-      if (foot.share >= 1) return;
-      const others: IAutoMovieVector3[] = hullOf(
-        feet.flatMap((other, j: number) => (j === i ? [] : [...other.points])),
-      );
-      const share: number = Math.max(0, foot.share);
-      const drawn: IAutoMovieVector3[] = others.flatMap(
-        (r: IAutoMovieVector3) =>
-          foot.points.map(
-            (q: IAutoMovieVector3): IAutoMovieVector3 => ({
-              x: (1 - share) * r.x + share * q.x,
-              y: r.y,
-              z: (1 - share) * r.z + share * q.z,
-            }),
-          ),
-      );
-      out = intersect(out, hullOf([...others, ...drawn]));
-      bounded = true;
-    });
-    return bounded && out.length >= 3 ? out : undefined;
+    return physicalLegCapacityRegion(feet);
   }
 
   /**
@@ -179,44 +85,7 @@ export namespace AutoMovieEnginePhysicalLegCapacity {
     first: readonly IAutoMovieVector3[],
     second: readonly IAutoMovieVector3[],
   ): IAutoMovieVector3[] {
-    if (second.length < 3) return [...first];
-    const hullOf: (points: readonly IAutoMovieVector3[]) => IAutoMovieVector3[] =
-      AutoMovieEngineMath.prepareConvexHull2D();
-    const middle: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-      second.reduce(
-        (sum: IAutoMovieVector3, p: IAutoMovieVector3): IAutoMovieVector3 =>
-          AutoMovieEngineVector3.add(sum, p),
-        { x: 0, y: 0, z: 0 },
-      ),
-      1 / second.length,
-    );
-    let out: IAutoMovieVector3[] = [...first];
-    second.forEach((a: IAutoMovieVector3, k: number): void => {
-      const b: IAutoMovieVector3 = second[(k + 1) % second.length]!;
-      let normal: IAutoMovieVector3 = { x: -(b.z - a.z), y: 0, z: b.x - a.x };
-      if ((middle.x - a.x) * normal.x + (middle.z - a.z) * normal.z < 0)
-        normal = { x: -normal.x, y: 0, z: -normal.z };
-      function side(q: IAutoMovieVector3): number {
-        return (q.x - a.x) * normal.x + (q.z - a.z) * normal.z;
-      }
-      const kept: IAutoMovieVector3[] = [];
-      out.forEach((p: IAutoMovieVector3, i: number): void => {
-        const q: IAutoMovieVector3 = out[(i + 1) % out.length]!;
-        const sp: number = side(p);
-        const sq: number = side(q);
-        if (sp >= 0) kept.push({ ...p });
-        if (sp >= 0 !== sq >= 0) {
-          const t: number = sp / (sp - sq);
-          kept.push({
-            x: p.x + (q.x - p.x) * t,
-            y: p.y,
-            z: p.z + (q.z - p.z) * t,
-          });
-        }
-      });
-      out = kept.length >= 3 ? hullOf(kept) : kept;
-    });
-    return out;
+    return physicalLegCapacityIntersect(first, second);
   }
 
   /** One element of the `feet` argument of `region`. */
@@ -226,17 +95,5 @@ export namespace AutoMovieEnginePhysicalLegCapacity {
 
     /** The foot's largest vertical force share; one or more is unbounded. */
     share: number;
-  }
-
-  interface IComputeJoint {
-    parent: number;
-    frame: IAutoMoviePhysicalJoint["parentFrame"];
-    axes: readonly IComputeAxis[];
-  }
-
-  interface IComputeAxis {
-    unit: IAutoMovieVector3;
-    forward: number;
-    reverse: number;
   }
 }

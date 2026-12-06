@@ -13,7 +13,7 @@ import type {
 
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanEveryday } from "../../everyday/AutoMovieMotionHumanEveryday";
-import { gestureStrokeTables } from "../../internal/human-gesture/gestureStrokeTables";
+import { GESTURE_STROKE_RHYTHM } from "../../internal/human-gesture/GESTURE_STROKE_RHYTHM";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { everydayGestureVerdicts } from "./everydayGestureVerdicts";
 import { everydayCaseKit } from "./internal/everydayCaseKit";
@@ -182,7 +182,7 @@ export function everydayGestureCases(
         body,
         s,
         e,
-        gestureStrokeTables.RHYTHM[kind].cycles,
+        GESTURE_STROKE_RHYTHM[kind].cycles,
       ),
     );
     if (kind === "clap")

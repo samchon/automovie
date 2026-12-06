@@ -3,12 +3,13 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import type { ITorchModel } from "./ITorchModel";
 import { TORCH_HEAD } from "./TORCH_HEAD";
 import { TORCH_HEAD_DIAMETER } from "./TORCH_HEAD_DIAMETER";
 import { TORCH_MODELS } from "./TORCH_MODELS";
 import { TORCH_PRESS } from "./TORCH_PRESS";
 import { TORCH_UNITS } from "./TORCH_UNITS";
-import { AutoMovieArchetypeTorch } from "../../props/AutoMovieArchetypeTorch";
+import type { AutoMovieArchetypeTorch } from "../../props/AutoMovieArchetypeTorch";
 
 /** Build a Maglite-style flashlight standing on its tail along `+Y`. */
 export function createTorchArchetype(
@@ -26,7 +27,7 @@ export function createTorchArchetype(
       params,
     );
   // A torch is one of the maker's models whole.
-  const model: ICreateTorchModel = draw.model<AutoMovieArchetypeTorch.Model>(
+  const model: ITorchModel = draw.model<AutoMovieArchetypeTorch.Model>(
     "model",
     params.model,
     TORCH_MODELS,
@@ -100,9 +101,4 @@ export function createTorchArchetype(
     travel: TORCH_PRESS,
   });
   return builder.build(d.mass);
-}
-
-interface ICreateTorchModel {
-  name: AutoMovieArchetypeTorch.Model | undefined;
-  figures: AutoMovieArchetypeTorch.Figures;
 }

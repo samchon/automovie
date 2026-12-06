@@ -1,13 +1,13 @@
 import type { AutoMovieHumanoidBone } from "@automovie/interface";
 
-import type { Angles } from "../gesture-joints-2/Angles";
+import type { GestureJointAngles } from "./GestureJointAngles";
 import { ZERO } from "./ZERO";
 
 /**
  * Write one bone's delta, or add it to the bone's angles.
  */
 export function write(
-  joints: Angles,
+  joints: GestureJointAngles,
   additive: boolean,
   bone: AutoMovieHumanoidBone,
   flexion: number,

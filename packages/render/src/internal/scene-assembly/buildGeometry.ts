@@ -3,13 +3,15 @@ import type {
   IAutoMovieGeometry,
   IAutoMovieMesh,
   IAutoMovieMeshMorphTarget,
-  IAutoMovieTessellation,
 } from "@automovie/interface";
 import * as THREE from "three";
 
-import { AutoMovieRenderGeometryPhysicalVertices } from "../../scene/AutoMovieRenderGeometryPhysicalVertices";
-import { AutoMovieRenderSceneResource } from "../../scene/AutoMovieRenderSceneResource";
 import { bindCollisionGeometry } from "../collision-inspection/bindCollisionGeometry";
+import { constructOwnedSceneResources } from "./constructOwnedSceneResources";
+import type { IOwnedResource } from "./IOwnedResource";
+import { readGeometryPhysicalVertices } from "./readGeometryPhysicalVertices";
+import { writeOwnedGeometryPhysicalVertices } from "./writeOwnedGeometryPhysicalVertices";
+import { writeTessellationGeometry } from "./writeTessellationGeometry";
 
 /**
  * Build a `three.js` geometry from a automovie geometry node: tessellating a
@@ -25,9 +27,9 @@ import { bindCollisionGeometry } from "../collision-inspection/bindCollisionGeom
 export function buildGeometry(
   geometry: IAutoMovieGeometry,
 ): THREE.BufferGeometry {
-  return AutoMovieRenderSceneResource.constructOwnedResources(
+  return constructOwnedSceneResources(
     (
-      own: <Resource extends { dispose(): void }>(
+      own: <Resource extends IOwnedResource>(
         resource: Resource,
       ) => Resource,
     ): THREE.BufferGeometry<
@@ -39,18 +41,10 @@ export function buildGeometry(
         THREE.BufferGeometryEventMap
       > = own(new THREE.BufferGeometry());
       if (geometry.type === "primitive") {
-        const t: IAutoMovieTessellation = AutoMovieEngineGeometry.tessellate(
-          geometry.shape,
+        writeTessellationGeometry(
+          geo,
+          AutoMovieEngineGeometry.tessellate(geometry.shape),
         );
-        geo.setAttribute(
-          "position",
-          new THREE.Float32BufferAttribute(t.positions, 3),
-        );
-        geo.setAttribute(
-          "normal",
-          new THREE.Float32BufferAttribute(t.normals, 3),
-        );
-        geo.setIndex(t.indices);
         bindCollisionGeometry(geo);
         return geo;
       }
@@ -135,11 +129,8 @@ export function buildGeometry(
           );
       }
       if (mesh.normals === null) geo.computeVertexNormals();
-      AutoMovieRenderGeometryPhysicalVertices.writeOwned(
-        geo,
-        mesh.physicalVertices,
-      );
-      AutoMovieRenderGeometryPhysicalVertices.read(geo);
+      writeOwnedGeometryPhysicalVertices(geo, mesh.physicalVertices);
+      readGeometryPhysicalVertices(geo);
       bindCollisionGeometry(geo);
       return geo;
     },

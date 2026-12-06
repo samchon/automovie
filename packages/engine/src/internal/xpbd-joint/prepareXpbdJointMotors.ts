@@ -2,7 +2,7 @@ import type { AutoMovieEngineXpbdArticulation } from "../../physics/AutoMovieEng
 import type { AutoMovieEngineXpbdWorld } from "../../physics/AutoMovieEngineXpbdWorld";
 import { prepareXpbdArticulationMotors } from "../xpbd-articulation/prepareXpbdArticulationMotors";
 import { prepareXpbdLoopMotorClamp } from "./prepareXpbdLoopMotorClamp";
-import { prepareXpbdLoopMotors } from "./prepareXpbdLoopMotors";
+import type { prepareXpbdLoopMotors } from "./prepareXpbdLoopMotors";
 
 /**
  * Prepare the velocity pass of the joints' motors. Every articulation's motors are
@@ -15,8 +15,8 @@ import { prepareXpbdLoopMotors } from "./prepareXpbdLoopMotors";
  * on the axis's relative angular velocity after the impulse, `v_i' + mu_i /
  * (h c_i) = s_i`. A motor whose impulse exceeds its cap `tau_i h` is held at
  * the cap and the rest re-solved.
- * Parameter h: The substep, seconds.
- * Returns: One pass over the tree roots and joints outside the forest, in
+ * @param h The substep, seconds.
+ * @returns One pass over the tree roots and joints outside the forest, in
  * creation order, with the contacts holding each tree at its supports. A root body
  * carries the task its tree's supports should meet
  * (`AutoMovieEngineXpbdBody.rootTask`) and their cascade's warm start, kept

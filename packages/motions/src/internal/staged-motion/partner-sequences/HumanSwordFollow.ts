@@ -94,5 +94,3 @@ export function HumanSwordFollow(
       t < unit.start ? { x: 0, y: 0, z: 0 } : course({ x: 0, y: 0, z: 0 }, t),
   };
 }
-
-export type { IHumanSwordFollowFollower } from "./IHumanSwordFollowFollower";

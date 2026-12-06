@@ -1,6 +1,7 @@
 import type {
   IAutoMoviePhysicalJoint,
   IAutoMoviePhysicalShape,
+  IAutoMoviePhysicalShapeBounds,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -156,14 +157,18 @@ export class AutoMovieEngineXpbdWorld {
    *   the substeps of a frame. Contacts are the same for any value; a larger
    *   one sorts less often and tests more collected pairs per step.
    * @returns One step. Its argument is called once every body stands at its
-   *   predicted pose and before contacts are detected there, so a caller may
-   *   make a kinematic body dynamic that a predicted pose reaches; such a body
-   *   must freeze its own inverse inertia.
+   *   predicted pose and before contacts are detected there, with every
+   *   collider's bounds at that pose by creation index, which detection
+   *   reads too, so a caller may make a kinematic body dynamic that a
+   *   predicted pose reaches; such a body must freeze its own inverse
+   *   inertia, and its colliders' bounds are read again before detection.
    */
   public prepareStep(
     filter?: AutoMovieEngineXpbdWorld.Filter,
     substeps?: number,
-  ): (predicted?: () => void) => void {
+  ): (
+    predicted?: (boxes: readonly IAutoMoviePhysicalShapeBounds.IResult[]) => void,
+  ) => void {
     return this.#runtime.prepareStep(filter, substeps);
   }
 
@@ -521,6 +526,7 @@ export namespace AutoMovieEngineXpbdWorld {
    *
    * @param contacts The step's contacts, the points of one pair adjacent.
    * @returns One array per pair; the contacts are the given records.
+   * @returns The row's response, or none.
    */
   export function manifolds(
     contacts: readonly AutoMovieEngineXpbdWorld.IContact[],

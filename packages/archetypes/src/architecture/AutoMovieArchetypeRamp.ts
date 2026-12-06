@@ -1,8 +1,9 @@
-import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { RAMP_ADA } from "../internal/building-access/RAMP_ADA";
+import { RAMP_BANDS } from "../internal/building-access/RAMP_BANDS";
+import { RAMP_LANDING } from "../internal/building-access/RAMP_LANDING";
+import { RAMP_UNITS } from "../internal/building-access/RAMP_UNITS";
 
 import { createRampArchetype } from "../internal/building-access/createRampArchetype";
 
@@ -33,7 +34,7 @@ export namespace AutoMovieArchetypeRamp {
   }
 
   /** Fixed depth of the top landing along `+Z`, 1.525 m. */
-  export const LANDING: number = 1.525;
+  export const LANDING: number = RAMP_LANDING;
 
   /**
    * Names three contacts for staging travel up the ramp.
@@ -58,12 +59,7 @@ export namespace AutoMovieArchetypeRamp {
    */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    slope: "",
-    rise: "m",
-    width: "m",
-    mass: "kg",
-  };
+  > = RAMP_UNITS;
 
   /**
    * Sets optional fixed ramp dimensions and the scene ID.
@@ -80,32 +76,6 @@ export namespace AutoMovieArchetypeRamp {
    * Accepts slope 1:20?1:12, rise 0.15?0.76 m, width 0.915?1.2 m and mass
    * 200?600 kg, including both ends.
    */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> = {
-    slope: AutoMovieArchetypeBand.of(
-      "",
-      1 / 20,
-      1 / 12,
-      `${RAMP_ADA} 405.2, a ramp run no steeper than 1:12; a surface no steeper than 1:20 is a walk, not a ramp (106.5, the definition of a ramp, not re-read)`,
-    ),
-    rise: AutoMovieArchetypeBand.of(
-      "m",
-      0.15,
-      0.76,
-      `${RAMP_ADA} 405.6, a run rises at most 30 in (760 mm); 405.8 requires handrails above 6 in (150 mm), taken as the least rise worth a ramp`,
-    ),
-    width: AutoMovieArchetypeBand.of(
-      "m",
-      0.915,
-      1.2,
-      `${RAMP_ADA} 405.5, clear width at least 36 in (915 mm); the upper end is an estimate`,
-      true,
-    ),
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      200,
-      600,
-      AutoMovieArchetypeBand.TYPICAL_MASS,
-      true,
-    ),
-  };
+  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> =
+    RAMP_BANDS;
 }

@@ -19,10 +19,12 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
 /**
  * Prepare quadruped bone, attachment, sole and floor observations.
- * Parameter reference: Immutable neutral source, absent for unrelated rides.
- * Returns: Marks for one posed model, named scene anchor and optional
- * same-sample producer terminal goals. Non-quadrupeds produce none.
- * For an incomplete source or missing/non-bar posed bone.
+ *
+ * @param reference Immutable neutral source, absent for unrelated rides.
+ * @returns Marks for one posed model, named scene anchor and optional
+ *   same-sample producer terminal goals. Non-quadrupeds produce none.
+ * @throws {RangeError} For an incomplete source or a missing or non-bar posed
+ *   bone.
  */
 export function archetypeQuadrupedMarks(
   reference: AutoMovieArchetype | undefined,

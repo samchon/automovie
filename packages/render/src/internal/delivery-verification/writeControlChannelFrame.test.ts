@@ -5,7 +5,7 @@ import type {
   IAutoMovieSemanticMask,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { createControlChannelWriter } from "./createControlChannelWriter";
 import type { IControlChannelWriter } from "./IControlChannelWriter";
 import { writeControlChannelFrame } from "./writeControlChannelFrame";
@@ -36,8 +36,8 @@ function open(
 }
 
 /** The PNG colour type, byte 25 of the IHDR chunk: 2 for RGB, 6 for RGBA. */
-function colourType(png: Uint8Array): number {
-  return png[25]!;
+function colourType(png: Uint8Array | undefined): number | undefined {
+  return png?.[25];
 }
 
 describe("writeControlChannelFrame", (): void => {
@@ -48,12 +48,12 @@ describe("writeControlChannelFrame", (): void => {
       "out/controls/frame_00042.depth.png",
       "out/controls/frame_00042.graphics.png",
     ]);
-    for (const [slot, path] of [...files.keys()].entries())
+    for (const [slot, bytes] of [...files.values()].entries())
       assert.deepEqual(writer.frames[slot], [
         {
           index: 42,
           seconds: 1.75,
-          sha256: AutoMovieEnginePicture.digestAutoMovieBytes(files.get(path)!).slice("sha256:".length),
+          sha256: AutoMovieEnginePicture.digestAutoMovieBytes(bytes).slice("sha256:".length),
         },
       ]);
   });
@@ -61,8 +61,8 @@ describe("writeControlChannelFrame", (): void => {
   test("keeps straight alpha only on the graphics plate", async (): Promise<void> => {
     const { writer, files } = open(["normal", "graphics"]);
     await writeControlChannelFrame(writer, 0, 0, [drawn("normal"), drawn("graphics")]);
-    assert.equal(colourType(files.get("out/controls/frame_00000.normal.png")!), 2);
-    assert.equal(colourType(files.get("out/controls/frame_00000.graphics.png")!), 6);
+    assert.equal(colourType(files.get("out/controls/frame_00000.normal.png")), 2);
+    assert.equal(colourType(files.get("out/controls/frame_00000.graphics.png")), 6);
   });
 
   test("adopts the first mask palette and refuses a later frame painted with another", async (): Promise<void> => {
@@ -81,7 +81,7 @@ describe("writeControlChannelFrame", (): void => {
       writeControlChannelFrame(writer, 1, 0.5, [drawn("mask")]),
       /^Error: Control frame 1 painted its mask with another palette than frame 0$/,
     );
-    assert.equal(writer.frames[0]!.length, 1);
+    assert.equal(writer.frames[0]?.length, 1);
   });
 
   test("refuses a missing or misplaced picture, after writing the passes before it", async (): Promise<void> => {

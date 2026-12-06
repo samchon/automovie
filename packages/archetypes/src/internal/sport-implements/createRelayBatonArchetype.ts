@@ -8,7 +8,11 @@ import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDraw
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
-import { AutoMovieArchetypeRelayBaton } from "../../sport/AutoMovieArchetypeRelayBaton";
+import type { AutoMovieArchetypeRelayBaton } from "../../sport/AutoMovieArchetypeRelayBaton";
+
+import { RELAY_BATON_BANDS } from "./RELAY_BATON_BANDS";
+
+import { RELAY_BATON_UNITS } from "./RELAY_BATON_UNITS";
 
 /** A relay baton: a smooth hollow tube of round section. */
 export function createRelayBatonArchetype(
@@ -21,12 +25,12 @@ export function createRelayBatonArchetype(
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeRelayBaton.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeRelayBaton.Dimension>(
       "relayBaton",
-      AutoMovieArchetypeRelayBaton.UNITS,
+      RELAY_BATON_UNITS,
       seed,
       params,
     );
   const d: Record<AutoMovieArchetypeRelayBaton.Dimension, number> =
-    draw.dimensions(AutoMovieArchetypeRelayBaton.BANDS);
+    draw.dimensions(RELAY_BATON_BANDS);
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeRelayBaton.Affordance,
     AutoMovieArchetypeRelayBaton.Dimension

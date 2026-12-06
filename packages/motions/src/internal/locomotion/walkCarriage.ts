@@ -1,12 +1,8 @@
-import type {
-  AutoMovieHumanSide,
-  IAutoMovieMotionHumanActionPlan,
-  IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanDefault,
-} from "@automovie/interface";
+import type { AutoMovieHumanSide, IAutoMovieMotionHumanActionPlan, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanDefault } from "@automovie/interface";
 
 import { HUMAN_ARM_SWING_PHASES } from "../arm-trajectory/swing/HUMAN_ARM_SWING_PHASES";
 import { prepareHumanArmCarriage } from "../arm-trajectory/swing/prepareHumanArmCarriage";
+import type { IWalkCarriagePlanEvent as IPlanEvent } from "./IWalkCarriagePlanEvent";
 
 /**
  * A take's carriage.
@@ -63,12 +59,4 @@ export function walkCarriage(
     times,
     posture,
   );
-}
-
-/**
- * A named instant of the take, seconds.
- */
-interface IPlanEvent {
-  name: string;
-  time: number;
 }

@@ -14,7 +14,10 @@ import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal"
 
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 
-import { AutoMovieArchetypeLadder } from "../../architecture/AutoMovieArchetypeLadder";
+import type { AutoMovieArchetypeLadder } from "../../architecture/AutoMovieArchetypeLadder";
+import { LADDER_BANDS } from "./LADDER_BANDS";
+import { LADDER_RUNGS } from "./LADDER_RUNGS";
+import { LADDER_UNITS } from "./LADDER_UNITS";
 
 /**
  * Creates an aluminium ladder with the feet at floor height and rung grips
@@ -30,14 +33,14 @@ export function createLadderArchetype(
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeLadder.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeLadder.Dimension>(
       "ladder",
-      AutoMovieArchetypeLadder.UNITS,
+      LADDER_UNITS,
       seed,
       params,
     );
   const kind: AutoMovieArchetypeLadder.Kind = params.kind;
   const requested: number = params.rungs ?? 10;
   const rungNumbers: number[] = Array.from(
-    { length: Math.min(requested, AutoMovieArchetypeLadder.RUNGS) },
+    { length: Math.min(requested, LADDER_RUNGS) },
     (_: unknown, index: number): number => index + 1,
   );
   const rungs: number = rungNumbers.length;
@@ -50,16 +53,16 @@ export function createLadderArchetype(
       feasible: {
         kind: "range",
         minimum: 2,
-        maximum: AutoMovieArchetypeLadder.RUNGS,
+        maximum: LADDER_RUNGS,
         unit: "",
       },
-      reason: `a ladder has 2 to ${AutoMovieArchetypeLadder.RUNGS} rungs, not ${requested}`,
+      reason: `a ladder has 2 to ${LADDER_RUNGS} rungs, not ${requested}`,
       fix: "give a whole number of rungs",
     });
   const d: Record<AutoMovieArchetypeLadder.Dimension, number> =
     draw.dimensions(
-      AutoMovieArchetypeLadder.BANDS[kind],
-      AutoMovieArchetypeLadder.BANDS,
+      LADDER_BANDS[kind],
+      LADDER_BANDS,
     );
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeLadder.Affordance,

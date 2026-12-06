@@ -9,10 +9,9 @@ import type {
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanTravelDoorWayWay } from "../door-traversal/IHumanTravelDoorWayWay";
-import {
-  prepareHumanTravelDoorWay,
-} from "../door-traversal/prepareHumanTravelDoorWay";
+import { prepareHumanTravelDoorWay } from "../door-traversal/prepareHumanTravelDoorWay";
 import { humanFrameTurn } from "./humanFrameTurn";
+import type { IHumanDoorwayOpeningCorner } from "./IHumanDoorwayOpeningCorner";
 import { prepareHumanFramePoint } from "./prepareHumanFramePoint";
 
 /** Read the sill on both sides of the opening through the obstacle footprint. */
@@ -45,7 +44,7 @@ export function readHumanFrameDoorway(
     const rotation: IAutoMovieQuaternion = humanFrameTurn(
       (Math.atan2(along.x, along.z) * 180) / Math.PI,
     );
-    const corners: IOpeningCorner[] = footprint.map((corner): IOpeningCorner => {
+    const corners: IHumanDoorwayOpeningCorner[] = footprint.map((corner): IHumanDoorwayOpeningCorner => {
       // Apertures are declared in world metres. Only a moving obstacle's
       // footprint uses its local coordinates.
       const world: IAutoMovieVector3 = placeCorner?.(corner) ?? corner;
@@ -60,8 +59,8 @@ export function readHumanFrameDoorway(
     // Intersect the centreline with each footprint edge in the opening's axes.
     // HumanObstacle.prepareJudged reads the same line intersection in reverse.
     for (let i: number = 0; i < corners.length; ++i) {
-      const a: IOpeningCorner = corners[i]!;
-      const b: IOpeningCorner = corners[(i + 1) % corners.length]!;
+      const a: IHumanDoorwayOpeningCorner = corners[i]!;
+      const b: IHumanDoorwayOpeningCorner = corners[(i + 1) % corners.length]!;
       if (a.across === 0) {
         near = Math.min(near, a.along);
         far = Math.max(far, a.along);
@@ -108,9 +107,4 @@ export function readHumanFrameDoorway(
       fix: error.fix,
     };
   }
-}
-
-interface IOpeningCorner {
-  across: number;
-  along: number;
 }

@@ -1,19 +1,15 @@
-import type {
-  IAutoMovieProjectile,
-  IAutoMovieProjectileFlight,
-  IAutoMovieVector3,
-  IAutoMovieIntegrateMotionTrajectory,
-  IAutoMovieProjectileDragInterval,
-  IAutoMovieMotionTrajectoryInterval,
-  IAutoMovieProjectileState,
-} from "@automovie/interface";
-
-import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import { AutoMovieEngineMotionTrajectory } from "../../motion/AutoMovieEngineMotionTrajectory";
+import type { IAutoMovieProjectile, IAutoMovieProjectileFlight, IAutoMovieVector3, IAutoMovieIntegrateMotionTrajectory, IAutoMovieProjectileDragInterval, IAutoMovieMotionTrajectoryInterval, IAutoMovieProjectileState } from "@automovie/interface";
 import { AIR_DENSITY } from "../physical-air/AIR_DENSITY";
 import type { IProjectileDragSearch } from "./IProjectileDragSearch";
 import { PROJECTILE_DRAG_INTEGRATION } from "./PROJECTILE_DRAG_INTEGRATION";
 import { projectileDragSearchStart } from "./projectileDragSearchStart";
+import { integrateMotionTrajectoryDynamics } from "../motion-trajectory/integration/integrateMotionTrajectoryDynamics";
+import { integrateMotionTrajectoryStepImplementation } from "../motion-trajectory/integrateMotionTrajectoryStepImplementation";
+import { length } from "../vectors/vector3";
+import { scale } from "../vectors/vector3";
+import { subtract } from "../vectors/vector3";
+import type { ProjectileDragFlightChunk } from "./ProjectileDragFlightChunk";
+import { flightProjectileDragFlightTime } from "./flightProjectileDragFlightTime";
 
 /**
  * A projectile's flight under gravity and quadratic drag, read by time: `dx/dt
@@ -43,9 +39,9 @@ import { projectileDragSearchStart } from "./projectileDragSearchStart";
  * `dense_output`. Without a horizon only the launch chunk is retained.
  * Times before launch read the launch state. Projectile data must remain
  * unchanged while its reader is used.
- * Parameter projectile: A projectile with drag.
- * Parameter through: The optional last prepared second after launch.
- * Returns: The flight's reader.
+ * @param projectile A projectile with drag.
+ * @param through The optional last prepared second after launch.
+ * @returns The flight's reader.
  * When launch vectors, speed/gravity norms, drag
  * coefficients or their derived positive-drag bound are invalid or
  * unrepresentable; reader methods reject an unbounded time or a read beyond
@@ -56,7 +52,7 @@ export function prepareProjectileDragFlight(
   through?: number,
 ): IAutoMovieProjectileFlight {
   const end: number | undefined =
-    through === undefined ? undefined : flightTime(through);
+    through === undefined ? undefined : flightProjectileDragFlightTime(through);
   const drag: IAutoMovieProjectile.IDrag = projectile.drag!;
   const density: number = drag.density ?? AIR_DENSITY;
   for (const [name, value] of [
@@ -140,12 +136,12 @@ export function prepareProjectileDragFlight(
   const initial: IAutoMovieVector3 =
     wind === undefined
       ? projectile.velocity
-      : AutoMovieEngineVector3.subtract(
+      : subtract(
           projectile.velocity,
           wind({ ...projectile.origin }, 0),
         );
-  const v0: number = AutoMovieEngineVector3.length(initial);
-  const gravity: number = AutoMovieEngineVector3.length(g);
+  const v0: number = length(initial);
+  const gravity: number = length(g);
 
   const terminal: number =
     gravity > 0 ? (k > 0 ? Math.sqrt(gravity / k) : Infinity) : 0;
@@ -155,16 +151,16 @@ export function prepareProjectileDragFlight(
   const probeSpeed: number = k === 0 ? v0 : Math.max(v0, terminal);
   const along: IAutoMovieVector3 =
     v0 > 0
-      ? AutoMovieEngineVector3.scale(initial, probeSpeed / v0)
+      ? scale(initial, probeSpeed / v0)
       : gravity > 0
-        ? AutoMovieEngineVector3.scale(g, probeSpeed / gravity)
+        ? scale(g, probeSpeed / gravity)
         : { x: 0, y: 0, z: 0 };
   const probe: number[] = [...x0.slice(0, 3), along.x, along.y, along.z];
   let h: number =
-    AutoMovieEngineMotionTrajectory.integrateMotionTrajectoryStep();
+    integrateMotionTrajectoryStepImplementation();
   for (let halving: number = 0; halving < 52; halving++) {
     const whole: number[] =
-      AutoMovieEngineMotionTrajectory.integrateMotionTrajectory({
+      integrateMotionTrajectoryDynamics({
         f: still,
         x0: probe,
         start: 0,
@@ -172,7 +168,7 @@ export function prepareProjectileDragFlight(
         h,
       }).at(h).x;
     const halves: number[] =
-      AutoMovieEngineMotionTrajectory.integrateMotionTrajectory({
+      integrateMotionTrajectoryDynamics({
         f: still,
         x0: probe,
         start: 0,
@@ -200,7 +196,7 @@ export function prepareProjectileDragFlight(
     index: number,
     start: number[],
   ): IAutoMovieIntegrateMotionTrajectory.ITrajectory {
-    return AutoMovieEngineMotionTrajectory.integrateMotionTrajectory({
+    return integrateMotionTrajectoryDynamics({
       f,
       x0: start,
       start: index * span,
@@ -212,11 +208,11 @@ export function prepareProjectileDragFlight(
     0,
     x0,
   );
-  function advance(index: number, previous: Chunk): Chunk {
+  function advance(index: number, previous: ProjectileDragFlightChunk): ProjectileDragFlightChunk {
     return integrate(index, previous.at(previous.end).x);
   }
-  function replay(index: number, first: number, seed: Chunk): Chunk {
-    let trajectory: Chunk = seed;
+  function replay(index: number, first: number, seed: ProjectileDragFlightChunk): ProjectileDragFlightChunk {
+    let trajectory: ProjectileDragFlightChunk = seed;
     for (let c: number = first + 1; c <= index; c++)
       trajectory = advance(c, trajectory);
     return trajectory;
@@ -226,7 +222,7 @@ export function prepareProjectileDragFlight(
   // interval even at a chunk join. Like SciPy's OdeSolution, each saved local
   // interpolant is selected by time.
   // https://docs.scipy.org/doc/scipy-1.15.3/reference/generated/scipy.integrate.OdeSolution.html
-  function extend(chunks: Chunk[], index: number): Chunk {
+  function extend(chunks: ProjectileDragFlightChunk[], index: number): ProjectileDragFlightChunk {
     if (index >= 2 ** 32 - 1)
       throw new RangeError("projectile flight requires too many chunks");
     for (let c: number = chunks.length; c <= index; c++)
@@ -234,10 +230,10 @@ export function prepareProjectileDragFlight(
     return chunks[index]!;
   }
   function reader(
-    chunk: (index: number) => Chunk,
+    chunk: (index: number) => ProjectileDragFlightChunk,
     horizon?: number,
   ): IAutoMovieProjectileFlight {
-    function trajectory(t: number): Chunk {
+    function trajectory(t: number): ProjectileDragFlightChunk {
       if (horizon !== undefined && t > horizon)
         throw new RangeError("projectile flight time exceeds prepared horizon");
       return chunk(chunkIndex(t));
@@ -246,7 +242,7 @@ export function prepareProjectileDragFlight(
       step: h,
       fastest,
       interval(t: number): IAutoMovieProjectileDragInterval {
-        const time: number = flightTime(t);
+        const time: number = flightProjectileDragFlightTime(t);
         const data: IAutoMovieMotionTrajectoryInterval =
           trajectory(time).interval!(time);
         return {
@@ -275,7 +271,7 @@ export function prepareProjectileDragFlight(
         };
       },
       at(t: number): IAutoMovieProjectileState {
-        const time: number = flightTime(t);
+        const time: number = flightProjectileDragFlightTime(t);
         const x: number[] = trajectory(time).at(time).x;
         return {
           position: { x: x[0]!, y: x[1]!, z: x[2]! },
@@ -285,31 +281,31 @@ export function prepareProjectileDragFlight(
     };
   }
   if (end !== undefined) {
-    const chunks: Chunk[] = [launch];
+    const chunks: ProjectileDragFlightChunk[] = [launch];
     extend(chunks, chunkIndex(end));
-    return reader((index: number): Chunk => chunks[index]!, end);
+    return reader((index: number): ProjectileDragFlightChunk => chunks[index]!, end);
   }
   function unrestricted(
-    retained: readonly Chunk[],
+    retained: readonly ProjectileDragFlightChunk[],
   ): IAutoMovieProjectileFlight {
     const last: number = retained.length - 1;
-    const seed: Chunk = retained[last]!;
+    const seed: ProjectileDragFlightChunk = retained[last]!;
     const flight: IAutoMovieProjectileFlight = reader(
-      (index: number): Chunk =>
+      (index: number): ProjectileDragFlightChunk =>
         index <= last ? retained[index]! : replay(index, last, seed),
     );
     function startSearch(through: number): IProjectileDragSearch {
       // Each search keeps its own extension of the original dense output.
-      let extended: Chunk[] | undefined;
-      function read(index: number): Chunk {
+      let extended: ProjectileDragFlightChunk[] | undefined;
+      function read(index: number): ProjectileDragFlightChunk {
         return index <= last
           ? retained[index]!
           : extend((extended ??= retained.slice()), index);
       }
       return {
-        flight: reader(read, flightTime(through)),
+        flight: reader(read, flightProjectileDragFlightTime(through)),
         finish(lastTime: number): IAutoMovieProjectileFlight {
-          const end: number = chunkIndex(flightTime(lastTime));
+          const end: number = chunkIndex(flightProjectileDragFlightTime(lastTime));
           if (end <= last) return flight;
           read(end);
           return unrestricted(extended!.slice(0, end + 1));
@@ -321,16 +317,4 @@ export function prepareProjectileDragFlight(
     });
   }
   return unrestricted([launch]);
-}
-
-type Chunk = IAutoMovieIntegrateMotionTrajectory.ITrajectory;
-
-/**
- * Reject an unbounded chunk request before allocation; finite prelaunch reads
- * hold the launch.
- */
-function flightTime(t: number): number {
-  if (t === Infinity)
-    throw new RangeError("projectile flight time must be bounded");
-  return Math.max(0, t);
 }

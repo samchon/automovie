@@ -1,7 +1,6 @@
-import assert from "node:assert/strict";
-import { test } from "node:test";
 import { BoxGeometry, Frustum, Matrix4, Mesh, PerspectiveCamera } from "three";
 
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { measureCameraFrameEdgeSurface } from "./measureCameraFrameEdgeSurface";
 
 test("counts the visible cube's faces and refuses an exhausted triangle budget", () => {
@@ -48,13 +47,14 @@ function useSquareCamera(mesh: Mesh) {
     camera.projectionMatrix,
     camera.matrixWorldInverse,
   );
-  const { planes } = new Frustum().setFromProjectionMatrix(projection);
+  const [left, right, bottom, top, , near] = new Frustum().setFromProjectionMatrix(projection).planes;
+  assert.ok(left && right && bottom && top && near);
   return (triangleBudget: number) => {
     mesh.updateMatrixWorld(true);
     return measureCameraFrameEdgeSurface({
       meshes: [mesh],
-      sides: planes.slice(0, 4),
-      near: planes[5]!,
+      sides: [left, right, bottom, top],
+      near,
       projection,
       triangleBudget,
     });

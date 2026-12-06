@@ -1,6 +1,6 @@
 import type { IAutoMovieFluidSpraySample, IAutoMovieVector3 } from "@automovie/interface";
 import * as THREE from "three";
-import { AutoMovieRenderSceneResource } from "../../scene/AutoMovieRenderSceneResource";
+import { reportSceneRetirement } from "../scene-assembly/reportSceneRetirement";
 import type { IAutoMovieRenderFluidSprayObject } from "../../scene/IAutoMovieRenderFluidSprayObject";
 import { prepareFluidSurfaceAttribute } from "./prepareFluidSurfaceAttribute";
 import type { IBuildFluidSprayObjectProps } from "./IBuildFluidSprayObjectProps";
@@ -101,7 +101,7 @@ export function buildFluidSpray(
     object: points,
     update: upload,
     dispose: (): void => {
-      AutoMovieRenderSceneResource.reportRetirement([
+      reportSceneRetirement([
         (): void => {
           geometry.dispose();
         },

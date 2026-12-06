@@ -26,15 +26,16 @@ import type { IHandRead as IGestureHandsHandRead } from "./IHandRead";
  * the left hand), its aimed digit pointed at the world's up or down, and the
  * fingers carried from the posture's own (the relaxed cascade where it holds
  * none) to the gesture's shape by the transport's share.
- * Parameter body: The body used by this gesture plan.
- * Parameter side: The moving hand.
- * Parameter p: The gesture's turn, emblem and digit aim.
- * Parameter digit: The aimed digit's direction in the hand's frame, when one is
+ *
+ * @param body The body used by this gesture plan.
+ * @param side The moving hand.
+ * @param p The gesture's turn, emblem and digit aim.
+ * @param digit The aimed digit's direction in the hand's frame, when one is
  * aimed.
- * Parameter elbow: The Effort's elbow modifier, a share of the upper arm added to
+ * @param elbow The Effort's elbow modifier, a share of the upper arm added to
  * the goal's outward elbow hint.
- * Parameter stroke: The stroke's hand surface and shape, which its kind fixes.
- * Returns: The hand and finger readers; an optional caller-owned joint record
+ * @param stroke The stroke's hand surface and shape, which its kind fixes.
+ * @returns The hand and finger readers; an optional caller-owned joint record
  * receives the fingers and is returned.
  */
 export function prepare(

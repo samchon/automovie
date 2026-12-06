@@ -1,8 +1,8 @@
 import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
 
-import { archetypeBandSweep } from "../../../../../test/src/support/archetypes/archetypeBandSweep";
-import { archetypeExtent } from "../../../../../test/src/support/archetypes/archetypeExtent";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { archetypeBandSweep } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeBandSweep";
+import { archetypeExtent } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeExtent";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { createBowlingLaneArchetype } from "./createBowlingLaneArchetype";
 
 const INCH: number = 0.0254;
@@ -13,7 +13,7 @@ const HEADPIN: number = 60 * FOOT;
 const PIT: number = 62 * FOOT + 10.1875 * INCH;
 const SPACING: number = FOOT;
 const APPROACH: number = 15 * FOOT;
-const PINS = ["pin1", "pin2", "pin3", "pin4", "pin5", "pin6", "pin7", "pin8", "pin9", "pin10"] as const;
+const PINS = ["pin1", "pin2", "pin3", "pin4", "pin5", "pin6", "pin7", "pin8", "pin9", "pin10"] satisfies `pin${number}`[];
 
 function near(actual: number | undefined, expected: number, label: string): void {
   assert(actual !== undefined, `${label}: undefined`);
@@ -53,7 +53,7 @@ describe("createBowlingLaneArchetype", (): void => {
     near(left.low, bed.high, "left gutter against the lane");
     near(right.high, bed.low, "right gutter against the lane");
     near(archetypeExtent(lane, "x", ["approach"]).size, right.size + bed.size + left.size, "approach width");
-    for (const gutter of ["leftGutter", "rightGutter"] as const) {
+    for (const gutter of ["leftGutter", "rightGutter"] satisfies ("leftGutter" | "rightGutter")[]) {
       const top: number = archetypeExtent(lane, "y", [gutter]).high;
       assert(top < 0, `${gutter} below the lane`);
       near(lane.affordance(gutter).frame.translation.y, top, `${gutter} surface`);

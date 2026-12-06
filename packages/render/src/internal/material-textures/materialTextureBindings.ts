@@ -1,6 +1,7 @@
-import {
+import type {
   AutoMovieTextureBinding,
   IAutoMovieMaterial,
+  IAutoMovieMaterialOverlay,
 } from "@automovie/interface";
 
 /**
@@ -21,28 +22,18 @@ export function materialTextureBindings(
     material.thicknessTexture,
     material.anisotropy?.texture,
     ...(material.overlays ?? []).flatMap(
-      (overlay: Overlay): DeclaredBinding[] => [
+      (
+        overlay: IAutoMovieMaterialOverlay,
+      ): (AutoMovieTextureBinding | null | undefined)[] => [
         overlay.baseColorTexture,
         overlay.normalTexture,
       ],
     ),
-  ].flatMap(present);
-}
-
-/**
- * A material slot's texture binding as declared: absent as null or undefined.
- */
-type DeclaredBinding = AutoMovieTextureBinding | null | undefined;
-
-/**
- * One material overlay, whose colour and normal maps are bound after the slots.
- */
-type Overlay = NonNullable<IAutoMovieMaterial["overlays"]>[number];
-
-/**
- * A declared binding as a list: empty where the slot declares none, so the
- * absent slots drop out without a type guard.
- */
-function present(value: DeclaredBinding): AutoMovieTextureBinding[] {
-  return value === null || value === undefined ? [] : [value];
+  ].flatMap(
+    // An absent slot becomes an empty list, so it drops out without a guard.
+    (
+      value: AutoMovieTextureBinding | null | undefined,
+    ): AutoMovieTextureBinding[] =>
+      value === null || value === undefined ? [] : [value],
+  );
 }

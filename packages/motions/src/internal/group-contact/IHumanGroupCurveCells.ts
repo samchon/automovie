@@ -1,8 +1,10 @@
-import type { IHumanGroupTranslationCell as ITranslationCell } from "./IHumanGroupTranslationCell";
+import type { IHumanGroupTranslationCell } from "./IHumanGroupTranslationCell";
 
-interface ICurveCells {
+/** A translation curve's cell boundaries and the cell holding a second. */
+export interface IHumanGroupCurveCells {
+  /** The cells' boundary seconds. */
   keys: readonly number[];
-  cell: (time: number) => ITranslationCell;
-}
 
-export type { ICurveCells as IHumanGroupCurveCells };
+  /** The cell holding `time`. */
+  cell: (time: number) => IHumanGroupTranslationCell;
+}

@@ -11,13 +11,13 @@ import { rigidQuadrupedRigDelta } from "./rigidQuadrupedRigDelta";
  */
 /**
  * Compute one admitted carrier delta per bone.
- * Parameter neutral: Complete neutral world frames of the source rig, each at
+ * @param neutral Complete neutral world frames of the source rig, each at
  * its bone's place in AutoMovieArchetypeQuadrupedSkeleton.BONES.
- * Parameter current: Complete current world frames of that same rig, placed
+ * @param current Complete current world frames of that same rig, placed
  * alike.
- * Returns: Fresh rigid maps from original coordinates to current coordinates,
+ * @returns Fresh rigid maps from original coordinates to current coordinates,
  * placed alike.
- * For incomplete/unknown vocabularies, invalid rigid
+ * @throws {RangeError} For incomplete/unknown vocabularies, invalid rigid
  * frames or unrepresentable derived translations.
  */
 export function betweenQuadrupedRigDelta(

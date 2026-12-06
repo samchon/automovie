@@ -4,8 +4,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
-import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
+import { prepareJointChartAngles } from "../internal/physical-joint-chart/prepareJointChartAngles";
+import { prepareJointChartCompose } from "../internal/physical-joint-chart/prepareJointChartCompose";
+import { prepareJointChartDirections } from "../internal/physical-joint-chart/prepareJointChartDirections";
+import { prepareJointChartNearest } from "../internal/physical-joint-chart/prepareJointChartNearest";
 
 /**
  * A joint's sequential chart `q = R_i(a) R_j(b) R_k(c)` over ordered axes.
@@ -26,23 +28,7 @@ export namespace AutoMovieEnginePhysicalJointChart {
   export function prepareAngles(
     order: readonly IAutoMoviePhysicalJointAxis["axis"][],
   ): (rotation: IAutoMovieQuaternion) => number[] {
-    const [i, j, k]: number[] = indices(order);
-    const s: number = (j! - i! + 3) % 3 === 1 ? 1 : -1;
-    return (rotation: IAutoMovieQuaternion): number[] => {
-      const m: number[][] = matrix(rotation);
-      const sine: number = Math.max(-1, Math.min(1, s * m[i!]![k!]!));
-      const b: number = Math.asin(sine);
-      const cosine: number = Math.sqrt(
-        m[i!]![i!]! * m[i!]![i!]! + m[i!]![j!]! * m[i!]![j!]!,
-      );
-      if (cosine > 1e-12)
-        return [
-          Math.atan2(-s * m[j!]![k!]!, m[k!]![k!]!),
-          b,
-          Math.atan2(-s * m[i!]![j!]!, m[i!]![i!]!),
-        ];
-      return [Math.atan2(s * m[k!]![j!]!, m[j!]![j!]!), b, 0];
-    };
+    return prepareJointChartAngles(order);
   }
 
   /**
@@ -81,69 +67,7 @@ export namespace AutoMovieEnginePhysicalJointChart {
   export function prepareNearest(
     joint: AutoMovieEnginePhysicalJointChart.IJoint,
   ): (rotation: IAutoMovieQuaternion) => number[] {
-    if (joint.order === undefined)
-      throw new Error("A joint without a chart has no chart angles");
-    const order: readonly IAutoMoviePhysicalJointAxis["axis"][] = joint.order;
-    const bounds: readonly IBound[] = order.map(
-      (axis: IAutoMoviePhysicalJointAxis["axis"]): IBound => {
-        const range: IRange | undefined = joint.axes.find(
-          (candidate: IRange): boolean => candidate.axis === axis,
-        );
-        return {
-          free: range !== undefined,
-          low: range?.minimum ?? 0,
-          high: range?.maximum ?? 0,
-        };
-      },
-    );
-    function excess(value: number, at: number): number {
-      const bound: IBound = bounds[at]!;
-      return Math.max(0, bound.low - value, value - bound.high);
-    }
-    const turn: number = 2 * Math.PI;
-    function nearestTurn(values: readonly number[]): number[] {
-      return values.map((value: number, at: number): number => {
-        const lower: number = value - turn;
-        const upper: number = value + turn;
-        const original: number = excess(value, at);
-        const below: number = excess(lower, at);
-        const above: number = excess(upper, at);
-        if (below < original) return above < below ? upper : lower;
-        return above < original ? upper : value;
-      });
-    }
-    const leading: number = bounds.findIndex(
-      (bound: IBound): boolean => bound.free,
-    );
-    if (
-      (leading === 1 || leading === 2) &&
-      bounds.slice(leading).every((bound: IBound): boolean => bound.free)
-    ) {
-      const led: (rotation: IAutoMovieQuaternion) => number[] = prepareLed(
-        order,
-        leading,
-      );
-      return (rotation: IAutoMovieQuaternion): number[] =>
-        nearestTurn(led(rotation));
-    }
-    const angles: (rotation: IAutoMovieQuaternion) => number[] =
-      prepareAngles(order);
-    function distance(values: readonly number[]): number {
-      return values.reduce(
-        (sum: number, value: number, at: number): number =>
-          sum + excess(value, at),
-        0,
-      );
-    }
-    return (rotation: IAutoMovieQuaternion): number[] => {
-      const first: number[] = nearestTurn(angles(rotation));
-      const second: number[] = nearestTurn([
-        wrap(first[0]! + Math.PI),
-        wrap(Math.PI - first[1]!),
-        wrap(first[2]! + Math.PI),
-      ]);
-      return distance(second) < distance(first) ? second : first;
-    };
+    return prepareJointChartNearest(joint);
   }
 
   /**
@@ -156,18 +80,7 @@ export namespace AutoMovieEnginePhysicalJointChart {
   export function prepareCompose(
     order: readonly IAutoMoviePhysicalJointAxis["axis"][],
   ): (values: readonly number[]) => IAutoMovieQuaternion {
-    const turns: readonly ((angle: number) => IAutoMovieQuaternion)[] =
-      order.map(prepareTurn);
-    return (values: readonly number[]): IAutoMovieQuaternion =>
-      turns.reduce(
-        (
-          q: IAutoMovieQuaternion,
-          turn: (angle: number) => IAutoMovieQuaternion,
-          at: number,
-        ): IAutoMovieQuaternion =>
-          AutoMovieEngineQuaternion.multiply(q, turn(values[at]!)),
-        { x: 0, y: 0, z: 0, w: 1 },
-      );
+    return prepareJointChartCompose(order);
   }
 
   /**
@@ -183,22 +96,7 @@ export namespace AutoMovieEnginePhysicalJointChart {
   export function prepareDirections(
     order: readonly IAutoMoviePhysicalJointAxis["axis"][],
   ): (values: readonly number[]) => IAutoMovieVector3[] {
-    const axes: readonly IAxis[] = order.map(
-      (axis: IAutoMoviePhysicalJointAxis["axis"]): IAxis => ({
-        unit: unit(axis),
-        turn: prepareTurn(axis),
-      }),
-    );
-    return (values: readonly number[]): IAutoMovieVector3[] => {
-      const result: IAutoMovieVector3[] = [];
-      let q: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
-      for (let at: number = 0; at < axes.length; at++) {
-        const axis: IAxis = axes[at]!;
-        result.push(AutoMovieEngineQuaternion.rotateVector(q, axis.unit));
-        q = AutoMovieEngineQuaternion.multiply(q, axis.turn(values[at]!));
-      }
-      return result;
-    };
+    return prepareJointChartDirections(order);
   }
 
   /** What a chart reading needs of a joint: free-axis ranges and any chart. */
@@ -215,124 +113,4 @@ export namespace AutoMovieEnginePhysicalJointChart {
     IAutoMoviePhysicalJointAxis,
     "axis" | "minimum" | "maximum"
   >;
-
-  /**
-   * Prepare a rotation's angles on the family its free trailing axes span.
-   *
-   * The `locked` leading angles are zero (`prepareNearest`).
-   */
-  function prepareLed(
-    order: readonly IAutoMoviePhysicalJointAxis["axis"][],
-    locked: number,
-  ): (rotation: IAutoMovieQuaternion) => number[] {
-    const k: IAutoMoviePhysicalJointAxis["axis"] = order[2]!;
-    const twist: (rest: IAutoMovieQuaternion) => number =
-      k === "x"
-        ? (rest): number => wrap(2 * Math.atan2(rest.x, rest.w))
-        : k === "y"
-          ? (rest): number => wrap(2 * Math.atan2(rest.y, rest.w))
-          : (rest): number => wrap(2 * Math.atan2(rest.z, rest.w));
-    if (locked !== 1)
-      return (rotation: IAutoMovieQuaternion): number[] => [
-        0,
-        0,
-        twist(rotation),
-      ];
-    const j: IAutoMoviePhysicalJointAxis["axis"] = order[1]!;
-    const along: IAutoMovieVector3 = unit(k);
-    const side: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
-      unit(j),
-      along,
-    );
-    const turn: (angle: number) => IAutoMovieQuaternion = prepareTurn(j);
-    return (rotation: IAutoMovieQuaternion): number[] => {
-      const aimed: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-        rotation,
-        along,
-      );
-      const swing: number = Math.atan2(
-        AutoMovieEngineVector3.dot(aimed, side),
-        AutoMovieEngineVector3.dot(aimed, along),
-      );
-      return [
-        0,
-        swing,
-        twist(AutoMovieEngineQuaternion.multiply(turn(-swing), rotation)),
-      ];
-    };
-  }
-
-  /** Wrap an angle into (-pi, pi]. */
-  function wrap(angle: number): number {
-    const turn: number = 2 * Math.PI;
-    const value: number = angle - turn * Math.round(angle / turn);
-    return value <= -Math.PI ? value + turn : value;
-  }
-
-  /** Prepare the rotation by an angle about a joint-frame axis. */
-  function prepareTurn(
-    axis: IAutoMoviePhysicalJointAxis["axis"],
-  ): (angle: number) => IAutoMovieQuaternion {
-    const x: boolean = axis === "x";
-    const y: boolean = axis === "y";
-    const z: boolean = axis === "z";
-    return (angle: number): IAutoMovieQuaternion => {
-      const half: number = angle / 2;
-      const s: number = Math.sin(half);
-      return {
-        x: x ? s : 0,
-        y: y ? s : 0,
-        z: z ? s : 0,
-        w: Math.cos(half),
-      };
-    };
-  }
-
-  /** Read the order's axis indices; a repeated or missing axis throws. */
-  function indices(
-    order: readonly IAutoMoviePhysicalJointAxis["axis"][],
-  ): number[] {
-    const result: number[] = order.map(
-      (axis: IAutoMoviePhysicalJointAxis["axis"]): number =>
-        axis === "x" ? 0 : axis === "y" ? 1 : 2,
-    );
-    if (result.length !== 3 || result.some((axis, index): boolean => result.indexOf(axis) !== index))
-      throw new Error("A joint chart needs three distinct axes");
-    return result;
-  }
-
-  /** Build a unit quaternion's row-major matrix, rotating column vectors. */
-  function matrix(q: IAutoMovieQuaternion): number[][] {
-    const { x, y, z, w }: IAutoMovieQuaternion = q;
-    return [
-      [1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w)],
-      [2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w)],
-      [2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)],
-    ];
-  }
-
-  /** Read a joint-frame unit axis. */
-  function unit(axis: IAutoMoviePhysicalJointAxis["axis"]): IAutoMovieVector3 {
-    return axis === "x" ? UNIT_X : axis === "y" ? UNIT_Y : UNIT_Z;
-  }
-
-  /** Joint-frame unit X axis. */
-  const UNIT_X: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };
-  /** Joint-frame unit Y axis. */
-  const UNIT_Y: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
-  /** Joint-frame unit Z axis. */
-  const UNIT_Z: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
-
-  /** One angle's range in the chart, zero for a locked axis. */
-  interface IBound {
-    free: boolean;
-    low: number;
-    high: number;
-  }
-
-  /** One axis of a chart, its unit vector and its turn. */
-  interface IAxis {
-    unit: IAutoMovieVector3;
-    turn: (angle: number) => IAutoMovieQuaternion;
-  }
 }

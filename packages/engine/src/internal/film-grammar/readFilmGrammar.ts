@@ -8,7 +8,6 @@ import {
 } from "@automovie/interface";
 
 import { AutoMovieEngineGrammarStyleSuppression } from "../../film/AutoMovieEngineGrammarStyleSuppression";
-import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 import { DEFAULT_MINIMUM_CUT_ANGLE_DEGREES } from "./DEFAULT_MINIMUM_CUT_ANGLE_DEGREES";
 import { DEFAULT_REESTABLISH_DISTANCE } from "./DEFAULT_REESTABLISH_DISTANCE";
 import type { IGrammarShotSizes } from "./IGrammarShotSizes";
@@ -18,6 +17,7 @@ import { inspectGrammarCut } from "./inspectGrammarCut";
 import { inspectShotSize } from "./inspectShotSize";
 import { normalizeGrammarShot } from "./normalizeGrammarShot";
 import { prepareGrammarShotSizes } from "./prepareGrammarShotSizes";
+import { roundToThousandths } from "../scalar-arithmetic/scalarArithmetic";
 
 export function readFilmGrammar(
   props: IAutoMovieGrammarInput,
@@ -74,11 +74,11 @@ export function readFilmGrammar(
       fact: `edited durations are [${shots
         .map(
           (shot: IAutoMovieNormalizedGrammarShot): string =>
-            `${AutoMovieEngineMath.roundToThousandths(shot.duration)}s`,
+            `${roundToThousandths(shot.duration)}s`,
         )
         .join(
           ", ",
-        )}], average shot length ${AutoMovieEngineMath.roundToThousandths(average)}s`,
+        )}], average shot length ${roundToThousandths(average)}s`,
       impact:
         "the duration series is the measurable basis for judging whether the cut rhythm serves the beat",
       recovery:

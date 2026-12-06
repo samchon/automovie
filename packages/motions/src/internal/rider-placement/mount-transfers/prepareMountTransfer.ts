@@ -46,5 +46,3 @@ export function prepareMountTransfer(
     )(AutoMovieEngineVector3.add(centre, inPlane));
   };
 }
-
-export { preparePrepareMountTransferRestrict } from "./preparePrepareMountTransferRestrict";

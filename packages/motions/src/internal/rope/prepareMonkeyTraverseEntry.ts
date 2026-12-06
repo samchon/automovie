@@ -1,33 +1,22 @@
-import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
-import type {
-  AutoMovieHumanSide,
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanBase,
-  IAutoMovieMotionHumanContactWindow,
-  IAutoMovieMotionHumanEntryState,
-  IAutoMovieMotionHumanRopeTraverseRope,
-  IAutoMovieResolvedBones,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import { AutoMovieEngineBoneIndex, AutoMovieEngineFilmTolerance, AutoMovieEngineVector3 } from "@automovie/engine";
+import type { AutoMovieHumanSide, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanContactWindow, IAutoMovieMotionHumanEntryState, IAutoMovieMotionHumanRopeTraverseRope, IAutoMovieResolvedBones, IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanEntry } from "../../authoring/AutoMovieMotionHumanEntry";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
-import { readStagedHangHold } from "../suspension-exercise/readStagedHangHold";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanObject } from "../../perform/AutoMovieMotionHumanObject";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
-import type { ILine as IRopeLineLine } from "./rope-line/ILine";
-import { refusal as ropeLineRefusal } from "./rope-line/refusal";
+import { readStagedHangHold } from "../suspension-exercise/readStagedHangHold";
+import type { ILine } from "./rope-line/ILine";
+import { refusal } from "./rope-line/refusal";
+import type { IEnteredStation } from "./prepare-monkey-traverse-entry/IEnteredStation";
+import type { IMonkeyTraverseEntry } from "./prepare-monkey-traverse-entry/IMonkeyTraverseEntry";
 
 /** Read the four stationary contacts that are still borne at the prior action's end. */
 export function prepareMonkeyTraverseEntry(
   context: IAutoMovieMotionHumanActionContext,
   route: IAutoMovieMotionHumanRopeTraverseRope,
-  line: IRopeLineLine,
+  line: ILine,
 ): IMonkeyTraverseEntry {
   const { entry, body }: IAutoMovieMotionHumanActionContext = context;
   const { from }: IAutoMovieMotionHumanEntryState = entry;
@@ -53,7 +42,7 @@ export function prepareMonkeyTraverseEntry(
     line.axis,
   );
   if (Math.sign(route.along) * ahead <= AutoMovieEngineFilmTolerance.SITE)
-    throw ropeLineRefusal("along", route.along, "the crawl must continue toward the entered head");
+    throw refusal("along", route.along, "the crawl must continue toward the entered head");
 
   return {
     hands: { left: read("hand", "left"), right: read("hand", "right") },
@@ -82,7 +71,7 @@ export function prepareMonkeyTraverseEntry(
       support.point,
     );
     if (target?.of.site !== route.line)
-      throw ropeLineRefusal("line", route.line, `the entered ${part} bears on a different site`);
+      throw refusal("line", route.line, `the entered ${part} bears on a different site`);
 
     const held: IAutoMovieVector3 = AutoMovieMotionHumanFrame.prepareAt(context, { target })(
       0,
@@ -114,14 +103,4 @@ export function prepareMonkeyTraverseEntry(
       fix: "finish the preceding crawl with both grips and both foot hooks on the named bar",
     });
   }
-}
-
-interface IEnteredStation {
-  station: number;
-  hold: IAutoMovieMotionHumanBase.IHold;
-}
-
-interface IMonkeyTraverseEntry {
-  hands: Record<AutoMovieHumanSide, IEnteredStation>;
-  feet: Record<AutoMovieHumanSide, IEnteredStation>;
 }

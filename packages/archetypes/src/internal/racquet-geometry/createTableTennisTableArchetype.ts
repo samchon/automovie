@@ -8,7 +8,11 @@ import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDraw
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
-import { AutoMovieArchetypeTableTennisTable } from "../../sport/AutoMovieArchetypeTableTennisTable";
+import type { AutoMovieArchetypeTableTennisTable } from "../../sport/AutoMovieArchetypeTableTennisTable";
+import { TABLE_TENNIS_TABLE_HEIGHT } from "./TABLE_TENNIS_TABLE_HEIGHT";
+import { TABLE_TENNIS_TABLE_LENGTH } from "./TABLE_TENNIS_TABLE_LENGTH";
+import { TABLE_TENNIS_TABLE_NET } from "./TABLE_TENNIS_TABLE_NET";
+import { TABLE_TENNIS_TABLE_WIDTH } from "./TABLE_TENNIS_TABLE_WIDTH";
 
 /**
  * A table tennis table at the ITTF Laws' dimensions: the playing surface 2.74 m
@@ -36,13 +40,13 @@ export function createTableTennisTableArchetype(
   builder.box(
     "top",
     AutoMovieEngineVector3.create(
-      AutoMovieArchetypeTableTennisTable.WIDTH,
+      TABLE_TENNIS_TABLE_WIDTH,
       top,
-      AutoMovieArchetypeTableTennisTable.LENGTH,
+      TABLE_TENNIS_TABLE_LENGTH,
     ),
     AutoMovieEngineVector3.create(
       0,
-      AutoMovieArchetypeTableTennisTable.HEIGHT - top / 2,
+      TABLE_TENNIS_TABLE_HEIGHT - top / 2,
       0,
     ),
     { color: "#1d4f8f" },
@@ -50,15 +54,15 @@ export function createTableTennisTableArchetype(
   builder.box(
     "net",
     AutoMovieEngineVector3.create(
-      AutoMovieArchetypeTableTennisTable.WIDTH +
-        2 * AutoMovieArchetypeTableTennisTable.NET,
-      AutoMovieArchetypeTableTennisTable.NET,
+      TABLE_TENNIS_TABLE_WIDTH +
+        2 * TABLE_TENNIS_TABLE_NET,
+      TABLE_TENNIS_TABLE_NET,
       0.004,
     ),
     AutoMovieEngineVector3.create(
       0,
-      AutoMovieArchetypeTableTennisTable.HEIGHT +
-        AutoMovieArchetypeTableTennisTable.NET / 2,
+      TABLE_TENNIS_TABLE_HEIGHT +
+        TABLE_TENNIS_TABLE_NET / 2,
       0,
     ),
     { color: "#f2f2f2" },
@@ -69,13 +73,13 @@ export function createTableTennisTableArchetype(
         `leg-${x < 0 ? "left" : "right"}-${z < 0 ? "near" : "far"}`,
         AutoMovieEngineVector3.create(
           leg,
-          AutoMovieArchetypeTableTennisTable.HEIGHT - top,
+          TABLE_TENNIS_TABLE_HEIGHT - top,
           leg,
         ),
         AutoMovieEngineVector3.create(
-          x * (AutoMovieArchetypeTableTennisTable.WIDTH / 2 - 2 * leg),
-          (AutoMovieArchetypeTableTennisTable.HEIGHT - top) / 2,
-          z * (AutoMovieArchetypeTableTennisTable.LENGTH / 2 - 2 * leg),
+          x * (TABLE_TENNIS_TABLE_WIDTH / 2 - 2 * leg),
+          (TABLE_TENNIS_TABLE_HEIGHT - top) / 2,
+          z * (TABLE_TENNIS_TABLE_LENGTH / 2 - 2 * leg),
         ),
         { color: "#2b2b2b" },
       );
@@ -85,13 +89,13 @@ export function createTableTennisTableArchetype(
     frame: AutoMovieArchetypeFrame.upright(
       AutoMovieEngineVector3.create(
         0,
-        AutoMovieArchetypeTableTennisTable.HEIGHT,
+        TABLE_TENNIS_TABLE_HEIGHT,
         0,
       ),
     ),
     extent: null,
-    width: AutoMovieArchetypeTableTennisTable.WIDTH,
-    depth: AutoMovieArchetypeTableTennisTable.LENGTH,
+    width: TABLE_TENNIS_TABLE_WIDTH,
+    depth: TABLE_TENNIS_TABLE_LENGTH,
   });
   builder.affordance({
     id: "net",
@@ -99,16 +103,16 @@ export function createTableTennisTableArchetype(
     frame: AutoMovieArchetypeFrame.upright(
       AutoMovieEngineVector3.create(
         0,
-        AutoMovieArchetypeTableTennisTable.HEIGHT +
-          AutoMovieArchetypeTableTennisTable.NET,
+        TABLE_TENNIS_TABLE_HEIGHT +
+          TABLE_TENNIS_TABLE_NET,
         0,
       ),
     ),
     extent: null,
   });
   for (const [id, z] of [
-    ["end", -AutoMovieArchetypeTableTennisTable.LENGTH / 2],
-    ["far", AutoMovieArchetypeTableTennisTable.LENGTH / 2],
+    ["end", -TABLE_TENNIS_TABLE_LENGTH / 2],
+    ["far", TABLE_TENNIS_TABLE_LENGTH / 2],
   ] as const)
     builder.affordance({
       id,
@@ -116,7 +120,7 @@ export function createTableTennisTableArchetype(
       frame: AutoMovieArchetypeFrame.upright(
         AutoMovieEngineVector3.create(
           0,
-          AutoMovieArchetypeTableTennisTable.HEIGHT,
+          TABLE_TENNIS_TABLE_HEIGHT,
           z,
         ),
       ),

@@ -13,8 +13,8 @@ import { chestEquineHarness } from "./chestEquineHarness";
  * ring halfway between, and the saddle's terret; the `-X` side's are their
  * mirror. `lay` builds on these places, and a vehicle reads them to give its
  * lines their length.
- * Parameter rig: The horse's rest rig.
- * Returns: The places, from the bit back.
+ * @param rig The horse's rest rig.
+ * @returns The places, from the bit back.
  */
 export function passesEquineHarness(
   rig: AutoMovieArchetypeEquine.IRig,

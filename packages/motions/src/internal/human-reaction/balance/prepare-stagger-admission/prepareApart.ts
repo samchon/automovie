@@ -13,6 +13,7 @@ import type {
   IWalkReachGround,
 } from "../../../walking-terrain/IWalkReachGround";
 import {
+  AutoMovieEngineMath,
   AutoMovieEngineBoneIndex,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
@@ -20,7 +21,6 @@ import { humanFootHeading } from "../../../foot-support/humanFootHeading";
 import {
   prepareStaggerKneePole,
 } from "../stagger-knots/prepareStaggerKneePole";
-import { segment } from "./segment";
 import type { IPartsItemEntry } from "./IPartsItemEntry";
 
 /**
@@ -121,7 +121,12 @@ export function prepareApart(
     for (const one of parts.left)
       for (const other of parts.right)
         if (
-          segment(one.from, one.to, other.from, other.to) <
+          AutoMovieEngineMath.segmentSegmentDistance(
+            one.from,
+            one.to,
+            other.from,
+            other.to,
+          ) <
           one.radius + other.radius
         )
           return false;

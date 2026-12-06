@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionVehicle } from "@automovie/interface";
 
-import { DEGREE } from "./DEGREE";
+import { DEG2RAD as DEGREE } from "../rotation/quaternion/DEG2RAD";
 
 /** Read the wheel angles from a curve the rear axle can follow. */
 export function readAckermannSteer(

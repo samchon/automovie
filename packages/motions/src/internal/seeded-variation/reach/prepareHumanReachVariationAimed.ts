@@ -1,7 +1,4 @@
-import {
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+import { AutoMovieEngineMotionSampling, AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanDefault,
@@ -15,6 +12,7 @@ import { AutoMovieMotionHumanDefaults } from "../../../authoring/AutoMovieMotion
 import { AutoMovieMotionHumanVariation } from "../../../authoring/AutoMovieMotionHumanVariation";
 import { HUMAN_REACH_VARIATION_LEAST } from "./HUMAN_REACH_VARIATION_LEAST";
 import { humanReachVariationKey } from "./humanReachVariationKey";
+import type { IHumanReachVariationAimed } from "./IHumanReachVariationAimed";
 import { prepareHumanReachVariationWidth } from "./prepareHumanReachVariationWidth";
 
 /**
@@ -33,7 +31,7 @@ export function prepareHumanReachVariationAimed(
     start: number;
     end: number;
   },
-): IAimed {
+): IHumanReachVariationAimed {
   const move: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
     props.to,
     props.from,
@@ -69,13 +67,4 @@ export function prepareHumanReachVariationAimed(
     uses: tolerance === undefined ? [] : [tolerance.use],
     variations: movement.uses,
   };
-}
-
-/**
- * An aimed move's progress, with the defaults and the variations it used.
- */
-interface IAimed {
-  progress: (ratio: number) => number;
-  uses: readonly IAutoMovieMotionHumanDefault.IUse[];
-  variations: readonly IAutoMovieMotionHumanVariation.IUse[];
 }

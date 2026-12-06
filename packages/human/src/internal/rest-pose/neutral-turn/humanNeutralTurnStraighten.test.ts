@@ -1,6 +1,6 @@
 import type { AutoMovieQuaternionTuple } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
 import { humanSkeletonMathRotate } from "../../kinematics/skeleton-math/humanSkeletonMathRotate";
 import { humanNeutralTurnBody } from "./humanNeutralTurnBody";
 import { humanNeutralTurnStraighten } from "./humanNeutralTurnStraighten";
@@ -24,6 +24,6 @@ describe("humanNeutralTurnStraighten", () => {
 
 function near(actual: readonly number[], expected: readonly number[]): void {
   actual.forEach((value: number, k: number): void =>
-    assert.ok(Math.abs(value - expected[k]!) <= TOLERANCE, `${actual} vs ${expected}`),
+    assert.ok(Math.abs(value - (expected[k] ?? NaN)) <= TOLERANCE, `${actual} vs ${expected}`),
   );
 }

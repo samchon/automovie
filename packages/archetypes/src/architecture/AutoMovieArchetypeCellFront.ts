@@ -1,10 +1,9 @@
-import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { CELL_FRONT_CEILING } from "../internal/building-openings/CELL_FRONT_CEILING";
-import { CELL_FRONT_GRILLE } from "../internal/building-openings/CELL_FRONT_GRILLE";
+import { CELL_FRONT_BANDS } from "../internal/mounted-fixtures/CELL_FRONT_BANDS";
+import { CELL_FRONT_UNITS } from "../internal/mounted-fixtures/CELL_FRONT_UNITS";
 
 import { createCellFrontArchetype } from "../internal/mounted-fixtures/createCellFrontArchetype";
 
@@ -73,14 +72,7 @@ export namespace AutoMovieArchetypeCellFront {
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    height: "m",
-    diameter: "m",
-    spacing: "m",
-    brace: "m",
-    flat: "m",
-    mass: "kg",
-  };
+  > = CELL_FRONT_UNITS;
 
   /**
    * The parameters: the cell's width, and any free dimension fixed to a value
@@ -108,38 +100,6 @@ export namespace AutoMovieArchetypeCellFront {
   };
 
   /** The band of each free dimension. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> = {
-    height: AutoMovieArchetypeBand.metres(
-      8 * AutoMovieArchetypeUnits.FOOT,
-      8 * AutoMovieArchetypeUnits.FOOT,
-      CELL_FRONT_CEILING,
-    ),
-    diameter: AutoMovieArchetypeBand.metres(
-      (7 / 8) * AutoMovieArchetypeUnits.INCH,
-      (7 / 8) * AutoMovieArchetypeUnits.INCH,
-      CELL_FRONT_GRILLE,
-    ),
-    spacing: AutoMovieArchetypeBand.metres(
-      4 * AutoMovieArchetypeUnits.INCH,
-      4 * AutoMovieArchetypeUnits.INCH,
-      CELL_FRONT_GRILLE,
-    ),
-    brace: AutoMovieArchetypeBand.metres(
-      12 * AutoMovieArchetypeUnits.INCH,
-      12 * AutoMovieArchetypeUnits.INCH,
-      CELL_FRONT_GRILLE,
-    ),
-    flat: AutoMovieArchetypeBand.metres(
-      (3 / 16) * AutoMovieArchetypeUnits.INCH,
-      (3 / 16) * AutoMovieArchetypeUnits.INCH,
-      'Minnesota Rule 2900.0600 subp. 13: grillage bars with "lateral bar supports 3/16 inch thick" (https://www.revisor.mn.gov/rules/2900.0600/)',
-    ),
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      6,
-      9,
-      AutoMovieArchetypeBand.TYPICAL_MASS,
-      true,
-    ),
-  };
+  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> =
+    CELL_FRONT_BANDS;
 }

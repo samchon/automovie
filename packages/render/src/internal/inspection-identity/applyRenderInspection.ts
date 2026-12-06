@@ -1,18 +1,17 @@
-import type {
-  IAutoMovieInspectionFocus,
-  IAutoMovieInspectionLabelPlacement,
-  IAutoMovieInspectionLegendEntry,
-  IAutoMovieInspectionRequest,
-  IAutoMovieMark,
-  IAutoMovieMeshDefect,
-} from "@automovie/interface";
+import type { IAutoMovieInspectionFocus, IAutoMovieInspectionLabelPlacement, IAutoMovieInspectionLegendEntry, IAutoMovieInspectionRequest, IAutoMovieMark, IAutoMovieMeshDefect } from "@automovie/interface";
 import * as THREE from "three";
-import { AutoMovieRenderInspectionGeometry } from "../../scene/AutoMovieRenderInspectionGeometry";
-import { AutoMovieRenderInspectionMarks } from "../../scene/AutoMovieRenderInspectionMarks";
-import { AutoMovieRenderInspectionMaterial } from "../../scene/AutoMovieRenderInspectionMaterial";
-import { AutoMovieRenderInspectionPalette } from "../../scene/AutoMovieRenderInspectionPalette";
-import { AutoMovieRenderInspectionPath } from "../../scene/AutoMovieRenderInspectionPath";
-import { AutoMovieRenderSceneRenderMode } from "../../scene/AutoMovieRenderSceneRenderMode";
+import type { AutoMovieRenderInspectionGeometry } from "../../scene/AutoMovieRenderInspectionGeometry";
+import type { AutoMovieRenderInspectionMaterial } from "../../scene/AutoMovieRenderInspectionMaterial";
+import { chooseInspectionMarks } from "../diagnostic-overlays/chooseInspectionMarks";
+import { colorInspectionObjects } from "../diagnostic-overlays/colorInspectionObjects";
+import { mergeInspectionLegends } from "../diagnostic-overlays/mergeInspectionLegends";
+import { measureInspectionBounds } from "../displayed-geometry/measureInspectionBounds";
+import { measureInspectionMeshes } from "../displayed-geometry/measureInspectionMeshes";
+import { measureInspectionPaths } from "../displayed-geometry/measureInspectionPaths";
+import { restoreSceneRenderModeOnce } from "../render-modes/restoreSceneRenderModeOnce";
+import { listRenderInspectionPaths } from "./listRenderInspectionPaths";
+import { readRenderInspectionPath } from "./readRenderInspectionPath";
+import { INSPECTION_PALETTE } from "./INSPECTION_PALETTE";
 import { isMesh } from "../three-kinds/isMesh";
 import type { IAutoMovieRenderApplyInspectionProps } from "../../scene/IAutoMovieRenderApplyInspectionProps";
 import type { IAutoMovieRenderInspectionHandle } from "../../scene/IAutoMovieRenderInspectionHandle";
@@ -42,6 +41,16 @@ import { applyInspectionShade } from "./applyInspectionShade";
 import { applyInspectionSection } from "./applyInspectionSection";
 import { placeInspectionLabels } from "./placeInspectionLabels";
 import { focusRenderInspection } from "./focusRenderInspection";
+import { DEFECT_KINDS } from "./DEFECT_KINDS";
+import type { IInspectionChosen } from "./IInspectionChosen";
+import type { IInspectionPlaced } from "./IInspectionPlaced";
+import { surfaceLegend } from "./surfaceLegend";
+import { underlayLegend } from "./underlayLegend";
+import type { IApplyInspectionReservedItem } from "./IApplyInspectionReservedItem";
+import type { IApplyInspectionPaintKindsEntry } from "./IApplyInspectionPaintKindsEntry";
+import type { IApplyInspectionShade } from "./IApplyInspectionShade";
+import type { IBuildInspectionMarksOptions } from "../diagnostic-overlays/IBuildInspectionMarksOptions";
+import type { IAutoMovieInspectionKindStyle } from "@automovie/interface";
 
 /**
  * Turn a built scene into the picture an inspection request asks for, in
@@ -191,11 +200,11 @@ export function applyRenderInspection(
 
   // Measured marks on every drawn, visible mesh the request does not hide, and
   // the floor grid, read before any state changes.
-  const drawn: IAutoMovieRenderInspectionPath[] = AutoMovieRenderInspectionPath.list(
+  const drawn: IAutoMovieRenderInspectionPath[] = listRenderInspectionPaths(
     scene,
   );
   const measuredMeshes: AutoMovieRenderInspectionGeometry.IMeasureMeshesResult =
-    AutoMovieRenderInspectionGeometry.measureMeshes({
+    measureInspectionMeshes({
       drawn,
       defects,
       sliver: request.sliver,
@@ -239,7 +248,7 @@ export function applyRenderInspection(
     THREE.Object3D
   >();
   scene.traverse((object: THREE.Object3D): void => {
-    const path: string = AutoMovieRenderInspectionPath.pathOf({
+    const path: string = readRenderInspectionPath({
       root: scene,
       object,
     });
@@ -247,8 +256,8 @@ export function applyRenderInspection(
   });
 
   // The supplied marks a picture draws, grouped by the object their frame belongs to.
-  function choose(marks: readonly IAutoMovieMark[]): IChosen {
-    return AutoMovieRenderInspectionMarks.choose({
+  function choose(marks: readonly IAutoMovieMark[]): IInspectionChosen {
+    return chooseInspectionMarks({
       marks,
       asks,
       selects,
@@ -261,28 +270,28 @@ export function applyRenderInspection(
       set.marks.filter((mark: IAutoMovieMark): boolean => selects(mark.path)),
   );
   const reserved: IApplyInspectionReservedItem[] = [
-    { use: "the flag", color: AutoMovieRenderInspectionPalette.flagged },
+    { use: "the flag", color: INSPECTION_PALETTE.flagged },
     ...(request.shade === "clay"
       ? [
           {
             use: "the clay shade",
-            color: AutoMovieRenderInspectionPalette.clay,
+            color: INSPECTION_PALETTE.clay,
           },
         ]
       : request.shade === "faces"
         ? [
             {
               use: "the front of a surface",
-              color: AutoMovieRenderInspectionPalette.front,
+              color: INSPECTION_PALETTE.front,
             },
             {
               use: "the back of a surface",
-              color: AutoMovieRenderInspectionPalette.back,
+              color: INSPECTION_PALETTE.back,
             },
           ]
         : []),
   ];
-  const style: IApplyInspectionStyle = {
+  const style: IBuildInspectionMarksOptions = {
     stroke: request.stroke,
     xray: request.xray,
   };
@@ -300,7 +309,7 @@ export function applyRenderInspection(
           (mark: IAutoMovieMark): { mark: IAutoMovieMark; color: number } => ({
             mark,
             color: mark.flagged
-              ? AutoMovieRenderInspectionPalette.flagged
+              ? INSPECTION_PALETTE.flagged
               : kinds.get(mark.kind)!.color,
           }),
         ),
@@ -362,7 +371,7 @@ export function applyRenderInspection(
     // Colours: the meshes the request colours take their colour over the shade.
     if (request.color.length !== 0)
       undo.push(
-        AutoMovieRenderInspectionMaterial.colorObjects({
+        colorInspectionObjects({
           meshes: shownMeshes.map(
             ({
               path,
@@ -384,8 +393,8 @@ export function applyRenderInspection(
     undo.push((): void => {
       scene.remove(group);
     });
-    let current: IChosen = choose(supplied);
-    let kinds: Map<string, IApplyInspectionKindsEntry> =
+    let current: IInspectionChosen = choose(supplied);
+    let kinds: Map<string, IAutoMovieInspectionKindStyle> =
       resolveInspectionColors({
         marks: [...current.marks, ...ownMarks],
         reserved,
@@ -452,7 +461,7 @@ export function applyRenderInspection(
       legend.splice(
         0,
         legend.length,
-        ...AutoMovieRenderInspectionMarks.mergeLegends([
+        ...mergeInspectionLegends([
           legendInspectionMarks(marks, kinds),
           surfaces,
           underlayLegend(request, underlayPlacement),
@@ -473,8 +482,8 @@ export function applyRenderInspection(
     function update(marks?: readonly IAutoMovieMark[]): void {
       if (marks !== undefined) {
         // Check the new marks before the current ones are released.
-        const next: IChosen = choose(marks);
-        const nextKinds: Map<string, IApplyInspectionNextKindsEntry> =
+        const next: IInspectionChosen = choose(marks);
+        const nextKinds: Map<string, IAutoMovieInspectionKindStyle> =
           resolveInspectionColors({
             marks: [...next.marks, ...ownMarks],
             reserved,
@@ -507,21 +516,21 @@ export function applyRenderInspection(
     update();
 
     // The drawn marks with the objects their frames belong to, for labels and focus.
-    function placed(): IPlaced[] {
+    function placed(): IInspectionPlaced[] {
       return [
         ...[...current.sets].flatMap(
           ([anchor, marks]: [
             THREE.Object3D | null,
             IAutoMovieMark[],
-          ]): IPlaced[] =>
-            marks.map((mark: IAutoMovieMark): IPlaced => ({ mark, anchor })),
+          ]): IInspectionPlaced[] =>
+            marks.map((mark: IAutoMovieMark): IInspectionPlaced => ({ mark, anchor })),
         ),
         ...measured.flatMap(
-          (set: IAutoMovieRenderInspectionMeasured): IPlaced[] =>
+          (set: IAutoMovieRenderInspectionMeasured): IInspectionPlaced[] =>
             set.marks
               .filter((mark: IAutoMovieMark): boolean => selects(mark.path))
               .map(
-                (mark: IAutoMovieMark): IPlaced => ({
+                (mark: IAutoMovieMark): IInspectionPlaced => ({
                   mark,
                   anchor: set.anchor,
                 }),
@@ -541,7 +550,7 @@ export function applyRenderInspection(
         scale: number,
       ): IAutoMovieInspectionLabelPlacement =>
         placeInspectionLabels({
-          boxes: AutoMovieRenderInspectionGeometry.measurePaths({
+          boxes: measureInspectionPaths({
             objects: shownObjects,
             marks: placed(),
             choose: (path: string): boolean =>
@@ -567,134 +576,17 @@ export function applyRenderInspection(
         focus?: IAutoMovieInspectionFocus | null,
       ): IAutoMovieRenderViewerSubjectBounds | null =>
         focus === undefined || focus === null
-          ? AutoMovieRenderInspectionGeometry.measureBounds(scene)
+          ? measureInspectionBounds(scene)
           : focusRenderInspection({
               focus,
               objects: shownObjects,
               marks: placed(),
             }),
-      restore: AutoMovieRenderSceneRenderMode.restoreOnce((): void =>
+      restore: restoreSceneRenderModeOnce((): void =>
         restoreRenderModeState([...undo].reverse()),
       ),
     };
   } catch (error) {
     return restoreRenderModeState([...undo].reverse(), { error });
   }
-}
-
-/**
- * Every mesh defect kind the palette colours, in the palette's order.
- */
-const DEFECT_KINDS: readonly IAutoMovieMeshDefect.Kind[] = [
-  "open",
-  "non-manifold",
-  "inconsistent",
-  "degenerate",
-  "sliver",
-];
-
-/**
- * Supplied marks a picture draws, and the same marks grouped by the object
- * their frame belongs to, `null` for world space.
- */
-interface IChosen {
-  /**
-   * The marks drawn, in the order supplied.
-   */
-  marks: IAutoMovieMark[];
-
-  /**
-   * The same marks by anchor.
-   */
-  sets: Map<THREE.Object3D | null, IAutoMovieMark[]>;
-}
-
-/**
- * A drawn mark with the object its frame belongs to, `null` for world space.
- */
-interface IPlaced {
-  /**
-   * The mark.
-   */
-  mark: IAutoMovieMark;
-
-  /**
-   * Its anchor.
-   */
-  anchor: THREE.Object3D | null;
-}
-
-/**
- * The two surface colours of the faces shade with the number of surfaces
- * shaded, or nothing under any other shade or with surfaces off.
- */
-function surfaceLegend(
-  request: IAutoMovieInspectionRequest,
-  count: number,
-): IAutoMovieInspectionLegendEntry[] {
-  if (request.shade !== "faces" || !request.surface || count === 0) return [];
-  return [
-    {
-      label: "surface front",
-      color: AutoMovieRenderInspectionPalette.front,
-      count,
-    },
-    {
-      label: "surface back",
-      color: AutoMovieRenderInspectionPalette.back,
-      count,
-    },
-  ];
-}
-
-/**
- * The underlay's legend entry, which reads its calibration back from the still:
- * its metres per pixel and its turn from x toward z in the top view, so a
- * misread scale bar or a turned plan shows as numbers. It carries the plain
- * white the unlit plane multiplies the image by.
- */
-function underlayLegend(
-  request: IAutoMovieInspectionRequest,
-  placement: IInspectionUnderlayPlacement | null,
-): IAutoMovieInspectionLegendEntry[] {
-  if (request.underlay === null || placement === null) return [];
-  const degrees: number = Number(
-    ((placement.turn * 180) / Math.PI).toPrecision(6),
-  );
-  return [
-    {
-      label: `underlay ${request.underlay.name} at ${Number(placement.metresPerPixel.toPrecision(6))} m per pixel, turned ${degrees} degrees`,
-      color: 0xffffff,
-      count: 1,
-    },
-  ];
-}
-
-interface IApplyInspectionReservedItem {
-  use: string;
-  color: number;
-}
-
-interface IApplyInspectionStyle {
-  stroke: number;
-  xray: boolean;
-}
-
-interface IApplyInspectionPaintKindsEntry {
-  color: number;
-}
-
-interface IApplyInspectionShade {
-  update: () => void;
-  restore: () => void;
-}
-
-interface IApplyInspectionKindsEntry {
-  label: string;
-  color: number;
-}
-
-interface IApplyInspectionNextKindsEntry {
-  label: string;
-  color: number;
 }

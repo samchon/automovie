@@ -1,6 +1,7 @@
 import { AutoMovieEngineRandom } from "@automovie/engine";
 
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { IArchetypeDrawState } from "./IArchetypeDrawState";
 import { createArchetypeDrawState } from "./createArchetypeDrawState";
@@ -12,7 +13,7 @@ const WIDTH: IAutoMovieArchetypeBand = {
   unit: "m",
   source: "fixture",
 };
-const UNITS = { width: "m", height: "m" } as const;
+const UNITS: Record<"width" | "height", AutoMovieArchetypeDrawSession.Unit> = { width: "m", height: "m" };
 type PanelDraw = IArchetypeDrawState<keyof typeof UNITS>;
 
 test("admits both fixed band endpoints and reports the range outside them", (): void => {

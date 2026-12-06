@@ -9,7 +9,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { humanFixture } from "../../../../test/src/support/human/fixtures/humanFixture";
+import { humanFixture } from "../../../../tooling/test-runner/src/support/human/fixtures/humanFixture";
 
 /**
  * A runner sled carries a stock seated adult as the `sledRide` law reads it.
@@ -75,7 +75,7 @@ export async function test_archetype_runner_sled(): Promise<void> {
       for (const [rail, sign] of [
         [left, 1],
         [right, -1],
-      ] as const) {
+      ] satisfies [IAutoMovieAffordance, number][]) {
         const at: IAutoMovieVector3 = rail.frame.translation;
         const reach: number = Math.hypot(
           Math.abs(at.x) - measure.shoulderHalfWidth,

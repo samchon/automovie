@@ -1,14 +1,9 @@
-import type {
-  AutoMovieHumanSide,
-  IAutoMovieMotionHumanBodyFitTypes,
-  IAutoMovieMotionHumanPosture,
-} from "@automovie/interface";
-
+import type { AutoMovieHumanSide, IAutoMovieMotionHumanBodyFitTypes, IAutoMovieMotionHumanPosture } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HUMAN_FIT_VARIABLES_BODY } from "../body-fit/variables/HUMAN_FIT_VARIABLES_BODY";
-import { HumanHandShape } from "../hand-kinematics/presets/HumanHandShape";
 import { prepareHumanBodyFitFit } from "../body-fit/prepareHumanBodyFitFit";
+import { HumanHandShape } from "../hand-kinematics/presets/HumanHandShape";
 import type { ISprintSetFitProps } from "./ISprintSetFitProps";
+import { SPRINT_SET_VARIABLES } from "./SPRINT_SET_VARIABLES";
 
 /** Fit sprint set support targets against the displayable body. */
 export function sprintStartSetFit(
@@ -35,7 +30,7 @@ export function sprintStartSetFit(
   const fit: ReturnType<typeof prepareHumanBodyFitFit> = prepareHumanBodyFitFit(
     {
       body: props.body,
-      variables: SET_VARIABLES,
+      variables: SPRINT_SET_VARIABLES,
     },
   );
   const solved: IAutoMovieMotionHumanBodyFitTypes.IResult = fit({
@@ -110,14 +105,3 @@ export function sprintStartSetFit(
     });
   return solved;
 }
-
-// Keep the unused neck, roll and frontal hip axes out of the sagittal fit.
-const SET_VARIABLES: typeof HUMAN_FIT_VARIABLES_BODY =
-  HUMAN_FIT_VARIABLES_BODY.filter((variable): boolean => {
-    if (variable.kind === "place") return true;
-    if (variable.kind === "heading") return variable.axis === "pitch";
-    if (/^(neck|head)$/.test(variable.bone)) return false;
-    if (/^(spine|chest)$/.test(variable.bone)) return variable.axis === 0;
-    if (/(UpperLeg|LowerLeg)$/.test(variable.bone)) return variable.axis === 0;
-    return true;
-  });

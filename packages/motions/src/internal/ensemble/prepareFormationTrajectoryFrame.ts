@@ -1,9 +1,9 @@
-import {
-  AutoMovieEngineKeyframeSearch,
-  AutoMovieEngineMath,
-} from "@automovie/engine";
-import type { IAutoMovieMotionHumanFormation, IAutoMovieMotionHumanFormationTrajectory } from "@automovie/interface";
+import type { IAutoMovieMotionHumanFormationTrajectory, IAutoMovieMotionHumanFormation } from "@automovie/interface";
 import type { IPlace as IFormationTrajectoryFramePlace } from "./formation-trajectory-frame/IPlace";
+import type { IFormationTrajectorySpanHeadings } from "./IFormationTrajectorySpanHeadings";
+import { readFormationTrajectoryHeadings } from "./readFormationTrajectoryHeadings";
+import type { IFormationTrajectorySpan } from "./IFormationTrajectorySpan";
+import { AutoMovieEngineMath, AutoMovieEngineKeyframeSearch } from "@automovie/engine";
 
 /**
  * Prepare a trajectory frame: linear between its samples, heading the way it
@@ -12,9 +12,10 @@ import type { IPlace as IFormationTrajectoryFramePlace } from "./formation-traje
  *
  * Moved unchanged from `HumanFormation` to keep that file under the
  * repository's 500-line limit; its caller and behaviour are unchanged.
- * Parameter frame: The trajectory frame.
- * Returns: The frame's origin and heading at a film second.
- * When the trajectory has no sample.
+ *
+ * @param frame The trajectory frame.
+ * @returns The frame's origin and heading at a film second.
+ * @throws {RangeError} When the trajectory has no sample.
  */
 export function prepareFormationTrajectoryFrame(
   frame: IAutoMovieMotionHumanFormationTrajectory,
@@ -24,8 +25,8 @@ export function prepareFormationTrajectoryFrame(
 
   // The heading of the last moving span at or before a span, else of the
   // first after it.
-  const spans: ISpanHeadings = headings(s);
-  const records: ISpan[] = [];
+  const spans: IFormationTrajectorySpanHeadings = readFormationTrajectoryHeadings(s);
+  const records: IFormationTrajectorySpan[] = [];
   for (let i: number = 0; i <= Math.max(0, s.length - 2); ++i) {
     const a: IAutoMovieMotionHumanFormation.ISample = s[i]!;
     const b: IAutoMovieMotionHumanFormation.ISample =
@@ -59,7 +60,7 @@ export function prepareFormationTrajectoryFrame(
     // The last span start at or before the time, at most the second to last
     // sample, found by bisection: a steered crowd's trajectory holds a sample
     // every film frame, and every member reads it at every frame.
-    const r: ISpan = records[spanAt(t)]!;
+    const r: IFormationTrajectorySpan = records[spanAt(t)]!;
     const u: number =
       r.length <= 0 ? 0 : Math.min(1, Math.max(0, (t - r.start) / r.length));
     return {
@@ -72,52 +73,4 @@ export function prepareFormationTrajectoryFrame(
         r.turn !== undefined ? r.a.heading! + r.turn * u : r.kept,
     };
   };
-}
-
-/**
- * One span between two samples: where it starts, its length, its first sample,
- * the differences to its second, the turn between their headings when they
- * carry them, and the heading it keeps otherwise.
- */
-interface ISpan {
-  start: number;
-  length: number;
-  a: IAutoMovieMotionHumanFormation.ISample;
-  dx: number;
-  dy: number;
-  dz: number;
-  turn: number | undefined;
-  kept: number;
-}
-
-/**
- * Each span's nearest moving heading: `before[k]` the heading of the last
- * moving span at or before span k, `after[k]` of the first at or after it,
- * null where none moves.
- */
-interface ISpanHeadings {
-  before: readonly (number | null)[];
-  after: readonly (number | null)[];
-}
-
-function headings(
-  s: readonly IAutoMovieMotionHumanFormation.ISample[],
-): ISpanHeadings {
-  const own: (number | null)[] = Array.from(
-    { length: Math.max(0, s.length - 1) },
-    (_: unknown, k: number): number | null => {
-      const p: IAutoMovieMotionHumanFormation.ISample = s[k]!;
-      const q: IAutoMovieMotionHumanFormation.ISample = s[k + 1]!;
-      return Math.hypot(q.x - p.x, q.z - p.z) < 1e-9
-        ? null
-        : (Math.atan2(q.x - p.x, q.z - p.z) * 180) / Math.PI;
-    },
-  );
-  const before: (number | null)[] = [];
-  for (let k: number = 0; k < own.length; ++k)
-    before.push(own[k] ?? before[k - 1] ?? null);
-  const after: (number | null)[] = new Array(own.length).fill(null);
-  for (let k: number = own.length - 1; k >= 0; --k)
-    after[k] = own[k] ?? after[k + 1] ?? null;
-  return { before, after };
 }

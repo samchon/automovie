@@ -2,7 +2,7 @@ import type { IAutoMovieFilmShading } from "@automovie/interface";
 import type * as THREE from "three";
 
 import type { AutoMovieRenderFilmIndirectStage } from "../../scene/AutoMovieRenderFilmIndirectStage";
-import { AutoMovieRenderThreeKind } from "../../scene/AutoMovieRenderThreeKind";
+import { isDrawn } from "../three-kinds/isDrawn";
 import { applyFilmIndirectPatch } from "./applyFilmIndirectPatch";
 import type { IFilmIndirectStage } from "./IFilmIndirectStage";
 import type { IFilmIndirectStagePrior } from "./IFilmIndirectStagePrior";
@@ -33,7 +33,7 @@ export function drawFilmIndirectStage(
     return;
   }
   props.scene.traverse((object: THREE.Object3D): void => {
-    if (AutoMovieRenderThreeKind.isDrawn(object))
+    if (isDrawn(object))
       for (const entry of [object.material].flat())
         applyFilmIndirectPatch(entry, stage.uniforms);
   });

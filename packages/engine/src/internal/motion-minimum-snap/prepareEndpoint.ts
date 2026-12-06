@@ -12,11 +12,12 @@ export function prepareEndpoint(
   const velocity: IAutoMovieVector3 = { ...endpoints[offset + 1]! };
   const acceleration: IAutoMovieVector3 = { ...endpoints[offset + 2]! };
   const jerk: IAutoMovieVector3 = { ...endpoints[offset + 3]! };
+  const fourth: IAutoMovieVector3 = { ...snap };
   return (): AutoMovieEngineMotionMinimumSnap.IState => ({
     position: { ...position },
     velocity: { ...velocity },
     acceleration: { ...acceleration },
     jerk: { ...jerk },
-    snap: { ...snap },
+    snap: { ...fourth },
   });
 }

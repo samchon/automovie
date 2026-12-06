@@ -4,10 +4,10 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { before, test } from "node:test";
 
-import { humanFixtureBody } from "../../../../../test/src/features/internal/fixtures/humanFixtureBody";
-import { motionActionContext } from "../../../../../test/src/features/internal/motionActionContext";
+import { humanFixtureBody } from "../../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
+import { motionActionContext } from "../../../../../tooling/test-runner/src/support/motions/motionActionContext";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { ORIGIN } from "../reference-frames/ORIGIN";
 import { admitBaseFootSupport } from "./admitBaseFootSupport";
@@ -24,11 +24,10 @@ const BOARD: IAutoMovieMotionHumanProp = {
   }),
 };
 
-const context: IAutoMovieMotionHumanActionContext = motionActionContext(
-  await humanFixtureBody("m-average"),
-  {},
-  { props: [CRATE, BOARD] },
-);
+let context: IAutoMovieMotionHumanActionContext;
+before(async (): Promise<void> => {
+  context = motionActionContext(await humanFixtureBody("m-average"), {}, { props: [CRATE, BOARD] });
+});
 
 test("admits the ground and a prop that stays put", () => {
   assert.doesNotThrow((): void => admitBaseFootSupport(context, 1, { kind: "ground" }));

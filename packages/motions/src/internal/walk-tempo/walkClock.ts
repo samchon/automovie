@@ -13,8 +13,7 @@ import { retimeWalk } from "./retimeWalk";
 import { walkClockEntrainment } from "./walkClockEntrainment";
 import { walkStationRests } from "../locomotion/walkStationRests";
 import { walkTempo } from "./walkTempo";
-import { quantity as humanSkillQuantity } from "../striking-timing/human-skill/quantity";
-import { normal as humanSkillNormal } from "../striking-timing/human-skill/normal";
+import { prepareUnevenness } from "./walk-clock/prepareUnevenness";
 
 /**
  * A stepping plan's timing, the last step of `walk.locomote`: the steps taken a
@@ -64,25 +63,4 @@ export function walkClock(
         context.offset,
         walkStationRests(context, station),
       );
-}
-
-/*
- * Companions of walkClock.
- */
-
-/**
- * Each step's own draw of its time, by the step's index.
- */
-function prepareUnevenness(
-  context: Pick<IAutoMovieMotionHumanActionContext, "random" | "skill">,
-  gait: IAutoMovieMotionHumanWalkGait,
-): (index: number) => number {
-  const spread: number =
-    Math.SQRT2 *
-    humanSkillQuantity(context.skill, "timing", 0.03, 0.01) *
-    (gait.unevenness ?? 1);
-  const draws: ReturnType<IAutoMovieMotionHumanActionContext["random"]> =
-    context.random("stride");
-  return (index: number): number =>
-    spread * humanSkillNormal(draws, 2 * index);
 }

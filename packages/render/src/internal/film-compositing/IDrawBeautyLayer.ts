@@ -1,12 +1,11 @@
-import * as THREE from "three";
+import type * as THREE from "three";
+
 import type { AutoMovieRenderFilmAlpha } from "../../scene/AutoMovieRenderFilmAlpha";
 import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawScene";
 
-/*
- * Types of `AutoMovieDrawBeauty`.
- */
 /**
- * One layer of a film picture, as `sample` places and accumulates it.
+ * One layer of a film picture, as {@link sampleDrawBeauty} places and
+ * accumulates it.
  */
 export interface IDrawBeautyLayer {
   /**

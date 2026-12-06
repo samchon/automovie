@@ -3,8 +3,11 @@ import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeKendoArmour } from "../../sport/AutoMovieArchetypeKendoArmour";
+import type { AutoMovieArchetypeKendoArmour } from "../../sport/AutoMovieArchetypeKendoArmour";
 import type { IKendoArmourPaint } from "./IKendoArmourPaint";
+import { KENDO_ARMOUR_BANDS } from "./KENDO_ARMOUR_BANDS";
+import { KENDO_ARMOUR_PAD } from "./KENDO_ARMOUR_PAD";
+import { KENDO_ARMOUR_UNITS } from "./KENDO_ARMOUR_UNITS";
 
 /**
  * A piece of kendo armour (bogu), worn on one body region: the helmet (`men`),
@@ -21,13 +24,13 @@ export function createKendoArmourArchetype(
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeKendoArmour.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeKendoArmour.Dimension>(
       "kendoArmour",
-      AutoMovieArchetypeKendoArmour.UNITS,
+      KENDO_ARMOUR_UNITS,
       seed,
       params,
     );
   const kind: AutoMovieArchetypeKendoArmour.Kind = params.kind;
   const d: Record<AutoMovieArchetypeKendoArmour.Dimension, number> =
-    draw.dimensions(AutoMovieArchetypeKendoArmour.BANDS[kind]);
+    draw.dimensions(KENDO_ARMOUR_BANDS[kind]);
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeKendoArmour.Affordance,
     AutoMovieArchetypeKendoArmour.Dimension
@@ -58,12 +61,12 @@ export function createKendoArmourArchetype(
       AutoMovieEngineVector3.create(
         0.8 * d.width,
         0.5 * d.height,
-        AutoMovieArchetypeKendoArmour.PAD,
+        KENDO_ARMOUR_PAD,
       ),
       AutoMovieEngineVector3.create(
         0,
         centre - 0.1 * d.height,
-        d.depth / 2 - AutoMovieArchetypeKendoArmour.PAD / 2,
+        d.depth / 2 - KENDO_ARMOUR_PAD / 2,
       ),
       metal,
     );
@@ -82,7 +85,7 @@ export function createKendoArmourArchetype(
       AutoMovieEngineVector3.create(
         0.4 * d.width,
         0.3 * d.height,
-        AutoMovieArchetypeKendoArmour.PAD,
+        KENDO_ARMOUR_PAD,
       ),
       AutoMovieEngineVector3.create(0, 0.15 * d.height, 0.4 * d.depth),
       indigo,
@@ -93,7 +96,7 @@ export function createKendoArmourArchetype(
       frame: AutoMovieArchetypeFrame.facing(
         AutoMovieEngineVector3.create(
           0,
-          d.height - AutoMovieArchetypeKendoArmour.PAD,
+          d.height - KENDO_ARMOUR_PAD,
           0,
         ),
         AutoMovieEngineVector3.create(0, -1, 0),
@@ -118,7 +121,7 @@ export function createKendoArmourArchetype(
         AutoMovieEngineVector3.create(
           0,
           0.15 * d.height,
-          0.4 * d.depth + AutoMovieArchetypeKendoArmour.PAD / 2,
+          0.4 * d.depth + KENDO_ARMOUR_PAD / 2,
         ),
         AutoMovieEngineVector3.create(0, 0, 1),
       ),
@@ -132,12 +135,12 @@ export function createKendoArmourArchetype(
       AutoMovieEngineVector3.create(
         d.width,
         d.height,
-        AutoMovieArchetypeKendoArmour.PAD,
+        KENDO_ARMOUR_PAD,
       ),
       AutoMovieEngineVector3.create(
         0,
         0,
-        d.depth - AutoMovieArchetypeKendoArmour.PAD / 2,
+        d.depth - KENDO_ARMOUR_PAD / 2,
       ),
       lacquer,
     );
@@ -193,7 +196,7 @@ export function createKendoArmourArchetype(
         AutoMovieEngineVector3.create(
           0,
           0.7 * d.height,
-          -d.depth / 2 + AutoMovieArchetypeKendoArmour.PAD,
+          -d.depth / 2 + KENDO_ARMOUR_PAD,
         ),
         AutoMovieEngineVector3.create(0, 0, 1),
       ),
@@ -227,12 +230,12 @@ export function createKendoArmourArchetype(
         AutoMovieEngineVector3.create(
           0.3 * d.width,
           d.height,
-          AutoMovieArchetypeKendoArmour.PAD,
+          KENDO_ARMOUR_PAD,
         ),
         AutoMovieEngineVector3.create(
           (x * d.width) / 3,
           -d.height / 2,
-          d.depth + AutoMovieArchetypeKendoArmour.PAD / 2,
+          d.depth + KENDO_ARMOUR_PAD / 2,
         ),
         indigo,
       );

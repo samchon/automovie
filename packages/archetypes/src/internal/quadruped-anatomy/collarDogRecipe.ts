@@ -1,7 +1,7 @@
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import type { AutoMovieArchetypeDog } from "../../animals/AutoMovieArchetypeDog";
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
-import { AutoMovieArchetypeQuadrupedLead } from "../../animals/AutoMovieArchetypeQuadrupedLead";
+import { layQuadrupedLeadArchetype } from "../quadruped-placement/layQuadrupedLeadArchetype";
 
 /** Lay the collar and lead on the dog's admitted rest rig. */
 export function collarDogRecipe(
@@ -12,5 +12,5 @@ export function collarDogRecipe(
   rig: AutoMovieArchetypeQuadrupedBody.IRig,
   tack: AutoMovieArchetypeDog.ICollar,
 ): void {
-  AutoMovieArchetypeQuadrupedLead.lay(builder, rig, "lead", tack, "dog");
+  layQuadrupedLeadArchetype(builder, rig, "lead", tack, "dog");
 }

@@ -2,8 +2,9 @@ import type { IAutoMovieMotionHumanSustainedForce, IAutoMovieVector3, IAutoMovie
 
 /**
  * A sustained force's value at a film second.
- * Parameter force: The force.
- * Returns: The reader of world newtons; zero outside its span.
+ *
+ * @param force The force.
+ * @returns The reader of world newtons; zero outside its span.
  */
 export function prepareAt(
   force: IAutoMovieMotionHumanSustainedForce,

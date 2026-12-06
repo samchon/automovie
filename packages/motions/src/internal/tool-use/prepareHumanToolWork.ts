@@ -2,14 +2,13 @@ import type {
   IAutoMovieAffordance,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPropReader,
-  IAutoMovieMotionHumanToolWork,
-  IAutoMovieMotionTarget,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanToolWork } from "./IHumanToolWork";
 import { prepareHumanToolStir } from "./prepareHumanToolStir";
+import type { IOfWork } from "./prepare-human-tool-work/IOfWork";
+import type { OfContext } from "./prepare-human-tool-work/OfContext";
 
 /**
  * Locate the work point of the held tool or its stirring circle.
@@ -73,18 +72,3 @@ export function prepareHumanToolWork(
     forearm: context.body.measure.forearm,
   });
 }
-
-/**
- * The record of `IOfWork`'s site.
- */
-type IOfWork = {
-  kind: IAutoMovieMotionHumanToolWork.Kind;
-  on: IAutoMovieMotionTarget;
-  forward: IAutoMovieVector3;
-  length: number;
-};
-
-/**
- * The alternatives of `OfContext`'s site.
- */
-type OfContext = "prepareAim" | "body" | "prop" | "offset";

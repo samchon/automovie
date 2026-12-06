@@ -1,9 +1,9 @@
 import type { IAutoMovieActionTarget, IAutoMovieCompilePerformShotCameras, IAutoMovieEnginePerformShotGateContext, IAutoMoviePerformShotFrameJob, IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieEngineShot } from "../../film/AutoMovieEngineShot";
-import { AutoMovieEngineSequence } from "../../resolve/AutoMovieEngineSequence";
 import { prepareSampleClipSequence } from "../keyframes/clip-playback/prepareSampleClipSequence";
 import type { ICompilePerformShotFocusPullResult } from "./ICompilePerformShotFocusPullResult";
 import { prepareSampledPoint } from "./prepareSampledPoint";
+import { ISampleClipSequence } from "../keyframes/clip-playback/ISampleClipSequence";
 
 /**
  * Admit and resolve one frame action's two focus marks in world metres. The
@@ -71,10 +71,10 @@ export function compilePerformShotFocusPull(
     return null;
   }
 
-  let objects: AutoMovieEngineSequence.ISampleClipSequence | undefined;
-  function prepareObjects(): AutoMovieEngineSequence.ISampleClipSequence {
+  let objects: ISampleClipSequence | undefined;
+  function prepareObjects(): ISampleClipSequence {
     if (objects !== undefined) return objects;
-    const prepared: AutoMovieEngineSequence.ISampleClipSequence =
+    const prepared: ISampleClipSequence =
       prepareSampleClipSequence(props.objectMotions);
     // A caller's live resolver can change borrowed clips between the marks.
     if (context.targetAt === undefined) objects = prepared;

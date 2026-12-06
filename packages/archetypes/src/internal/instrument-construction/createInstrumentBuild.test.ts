@@ -1,6 +1,6 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import type { AutoMovieArchetypeInstrument } from "../../music/AutoMovieArchetypeInstrument";
 import { createInstrumentBuild } from "./createInstrumentBuild";
@@ -21,7 +21,7 @@ function build(kind: AutoMovieArchetypeInstrument.Kind, params: Partial<Record<A
 describe("createInstrumentBuild", (): void => {
   test("sounds the bugle as metal and every other instrument as wood", (): void => {
     assert.equal(build("bugle", {}, 1).archetype.acoustic, "metal");
-    for (const kind of ["guitar", "violin", "sideDrum", "uprightPiano"] as const) assert.equal(build(kind, {}, 1).archetype.acoustic, "wood", kind);
+    for (const kind of ["guitar", "violin", "sideDrum", "uprightPiano"] satisfies ("guitar" | "violin" | "sideDrum" | "uprightPiano")[]) assert.equal(build(kind, {}, 1).archetype.acoustic, "wood", kind);
   });
 
   test("weighs the instrument at the mass it drew and hands the construction the same draw", (): void => {

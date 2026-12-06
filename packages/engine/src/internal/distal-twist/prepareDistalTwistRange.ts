@@ -1,8 +1,6 @@
 import type {
   IAutoMovieAngleRange,
-  IAutoMovieAxisFrame,
   IAutoMovieJointConstraint,
-  IAutoMoviePreparedChainPlant,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -13,6 +11,8 @@ import { AutoMovieEngineSwivelJointReadings } from "../../kinematics/AutoMovieEn
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import type { AutoMovieEngineMotionDistalTwist } from "../../motion/AutoMovieEngineMotionDistalTwist";
+import type { IDistalTwistRangeProps } from "./IDistalTwistRangeProps";
+import type { IDistalTwistRangeRequest } from "./IDistalTwistRangeRequest";
 
 /**
  * The swivels of one bend branch at which a prepared chain's distally twisting
@@ -96,20 +96,4 @@ export function prepareDistalTwistRange(
       );
     });
   };
-}
-
-interface IDistalTwistRangeProps {
-  prepared: Pick<
-    IAutoMoviePreparedChainPlant,
-    "upper" | "lowerRotation" | "lowerDomain"
-  >;
-  axis: IAutoMovieVector3;
-  frame: IAutoMovieAxisFrame | undefined;
-  flexion: IAutoMovieVector3;
-  fixed: AutoMovieEngineMotionDistalTwist.IPrepared;
-}
-
-interface IDistalTwistRangeRequest {
-  posed: (swivel: number) => AutoMovieEngineHingedArmSwivel.IPoseResult;
-  rotation: IAutoMovieQuaternion;
 }

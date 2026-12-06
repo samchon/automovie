@@ -3,7 +3,7 @@ import { AutoMovieMotionHumanEntry, AutoMovieMotionHumanBase, AutoMovieMotionHum
 import { AutoMovieMotionHumanRefusal } from "../../law/index";
 
 import type { AutoMovieMotionHumanSwimming } from "../../sport/AutoMovieMotionHumanSwimming";
-import { BUTTERFLY_CUTS } from "./BUTTERFLY_CUTS";
+import { SURFACE_SWIM_CUTS } from "../surface-swim/SURFACE_SWIM_CUTS";
 
 /**
  * Perform whole bilateral butterfly cycles in place on a level water plane.
@@ -41,6 +41,6 @@ export function swimmingButterfly(
     }),
     parts: [],
     family: "swim",
-    interrupts: BUTTERFLY_CUTS,
+    interrupts: SURFACE_SWIM_CUTS,
   });
 }

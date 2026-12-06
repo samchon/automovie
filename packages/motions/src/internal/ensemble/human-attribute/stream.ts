@@ -4,12 +4,13 @@ import type { IAutoMovieRandom } from "@automovie/interface";
 /**
  * The stream of one member's quantity: keyed by the chain seed, the ensemble,
  * the member's index and the quantity's name.
- * Parameter seed: The chain seed.
- * Parameter ensemble: The ensemble's id.
- * Parameter index: The member's index.
- * Parameter name: The quantity drawn: an attribute, `proficiency`, `body`,
+ *
+ * @param seed The chain seed.
+ * @param ensemble The ensemble's id.
+ * @param index The member's index.
+ * @param name The quantity drawn: an attribute, `proficiency`, `body`,
  * `role`, or a name a caller keys its own draw by.
- * Returns: The stream.
+ * @returns The stream.
  */
 export function stream(
   seed: string,

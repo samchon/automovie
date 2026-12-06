@@ -1,10 +1,13 @@
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { SLED_UNREAD } from "../internal/load-models/SLED_UNREAD";
+import { SLED_BANDS } from "../internal/training-apparatus/SLED_BANDS";
+import { SLED_BASE } from "../internal/training-apparatus/SLED_BASE";
+import { SLED_HAND } from "../internal/training-apparatus/SLED_HAND";
+import { SLED_POLE } from "../internal/training-apparatus/SLED_POLE";
+import { SLED_UNITS } from "../internal/training-apparatus/SLED_UNITS";
 
+import { SLED_MODELS } from "../internal/training-apparatus/SLED_MODELS";
 import { createSledArchetype } from "../internal/training-apparatus/createSledArchetype";
 
 /** Constructs the sled archetype from its recipe. */
@@ -25,6 +28,7 @@ export namespace AutoMovieArchetypeSled {
    * @param seed The seed that draws the model when it is not given and every
    *   dimension left free inside its band; absent, the first model and the
    *   middle of each band.
+   * @returns The sled.
    * @throws {AutoMovieArchetypeRefusal} For a model Rogue does not list or a
    *   fixed dimension outside its band.
    */
@@ -39,13 +43,13 @@ export namespace AutoMovieArchetypeSled {
   }
 
   /** The base's thickness, metres: an estimate. */
-  export const BASE: number = 0.1;
+  export const BASE: number = SLED_BASE;
 
   /** The poles' diameter, metres: an estimate. */
-  export const POLE: number = 0.04;
+  export const POLE: number = SLED_POLE;
 
   /** A hand's breadth on the pole below its top, metres: an estimate. */
-  export const HAND: number = 0.12;
+  export const HAND: number = SLED_HAND;
 
   /**
    * The affordance ids:
@@ -69,13 +73,7 @@ export namespace AutoMovieArchetypeSled {
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    height: "m",
-    spacing: "m",
-    length: "m",
-    width: "m",
-    mass: "kg",
-  };
+  > = SLED_UNITS;
 
   /**
    * Rogue's push sleds, each picked whole:
@@ -95,20 +93,7 @@ export namespace AutoMovieArchetypeSled {
    */
   export const MODELS: Readonly<
     Record<Model, Readonly<Partial<Record<Dimension, number>>>>
-  > = {
-    Slice: {
-      length: 27.5 * AutoMovieArchetypeUnits.INCH,
-      width: 22.75 * AutoMovieArchetypeUnits.INCH,
-      height: 37.25 * AutoMovieArchetypeUnits.INCH,
-      mass: 65 * AutoMovieArchetypeUnits.POUND,
-    },
-    "Echo Dog": {
-      length: 36.5 * AutoMovieArchetypeUnits.INCH,
-      width: 25 * AutoMovieArchetypeUnits.INCH,
-      height: 37.5 * AutoMovieArchetypeUnits.INCH,
-      mass: 87 * AutoMovieArchetypeUnits.POUND,
-    },
-  };
+  > = SLED_MODELS;
 
   /** The parameters: the sled, and the spacing fixed to a value inside its band. */
   export interface IParams extends Partial<Record<"spacing", number>> {
@@ -120,13 +105,6 @@ export namespace AutoMovieArchetypeSled {
   }
 
   /** The band of each free dimension. */
-  export const BANDS: Readonly<Record<"spacing", IAutoMovieArchetypeBand>> = {
-    // Inside the narrowest base less a pole, so both poles stand on it.
-    spacing: AutoMovieArchetypeBand.metres(
-      0.45,
-      0.53,
-      SLED_UNREAD,
-      true,
-    ),
-  };
+  export const BANDS: Readonly<Record<"spacing", IAutoMovieArchetypeBand>> =
+    SLED_BANDS;
 }

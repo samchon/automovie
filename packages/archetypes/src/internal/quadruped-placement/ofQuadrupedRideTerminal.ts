@@ -13,11 +13,11 @@ import type { IQuadrupedRideTerminalEnd } from "./IQuadrupedRideTerminalEnd";
 
 /**
  * Read one foot primitive and prepare its binding.
- * Parameter limb: The limb.
- * Parameter chain: Its five joints, model space.
- * Parameter terminal: Its terminal part.
- * Returns: The binding.
- * For a terminal that is not a capsule or cylinder bar,
+ * @param limb The limb.
+ * @param chain Its five joints, model space.
+ * @param terminal Its terminal part.
+ * @returns The binding.
+ * @throws {RangeError} For a terminal that is not a capsule or cylinder bar,
  * or an unrepresentable clearance.
  */
 export function ofQuadrupedRideTerminal(

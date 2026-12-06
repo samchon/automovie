@@ -4,10 +4,11 @@ import { readHumanPerformancePerson } from "../../human-performance-reading/read
 import type { IHumanSweptWeapon } from "../IHumanSweptWeapon";
 import { prepareSweepHumanWeapon } from "../prepareSweepHumanWeapon";
 
-import type { ITargetReaders as IHumanPerformanceHitsTargetReaders } from "./ITargetReaders";
+import type { ITargetReaders } from "./ITargetReaders";
+import type { IDistal } from "./IDistal";
 import type { IPersonResult } from "./IPersonResult";
-import { distalMass as humanPerformanceHitsDistalMass } from "./distalMass";
-import { distal as humanPerformanceHitsDistal } from "./distal";
+import { distalMass } from "./distalMass";
+import { distal } from "./distal";
 import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
 
 /**
@@ -15,7 +16,7 @@ import type { IHumanPerformanceState } from "../../performance-state/IHumanPerfo
  */
 export function melee(
   self: IHumanPerformanceState,
-  targets: IHumanPerformanceHitsTargetReaders,
+  targets: ITargetReaders,
 ): IAutoMovieInteractionEvent[] {
   return self.strikes.map(
     (
@@ -38,10 +39,12 @@ export function melee(
         point,
         tail ?? point,
       );
-      const mass: number | undefined = humanPerformanceHitsDistalMass(
-        striker.performer.body,
-        humanPerformanceHitsDistal(motionHumanChannel(strike.weapon.bone)),
-      );
+      const bone: IDistal | undefined =
+        distal(motionHumanChannel(strike.weapon.bone));
+      const mass: number | undefined =
+        bone === undefined
+          ? undefined
+          : distalMass(striker.performer.body, bone);
       return {
         id: `hit:${strike.subject}:${strike.weapon.id}:${strike.against}:${t.toFixed(6)}`,
         kind: "hit",

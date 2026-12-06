@@ -3,6 +3,7 @@ import { isWebGLRenderTarget } from "../three-kinds/isWebGLRenderTarget";
 import type { IAutoMovieRenderFramebufferContext } from "../../scene/IAutoMovieRenderFramebufferContext";
 import type { IAutoMovieRenderFramebufferRenderer } from "../../scene/IAutoMovieRenderFramebufferRenderer";
 import { captureFramebufferRestore } from "../raster-processing/captureFramebufferRestore";
+import type { IPrimaryFailure } from "../render-modes/IPrimaryFailure";
 import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";
 
 /**
@@ -33,7 +34,7 @@ export function readShadowCubeDepth(
   const restore: () => void = captureFramebufferRestore(renderer);
   const gl: IAutoMovieRenderFramebufferContext = renderer.getContext();
   let handle: WebGLTexture | null = null;
-  let failure: IReadCubeShadowDepthFailure | undefined;
+  let failure: IPrimaryFailure | undefined;
   try {
     renderer.setRenderTarget(target, 0, 0);
     if (
@@ -54,8 +55,4 @@ export function readShadowCubeDepth(
   if (failure === undefined) restoreRenderModeState([restore]);
   else restoreRenderModeState([restore], failure);
   return handle;
-}
-
-interface IReadCubeShadowDepthFailure {
-  error: unknown;
 }

@@ -1,5 +1,7 @@
 import type { IAutoMovieProductionVideoProfile } from "@automovie/interface";
 
+import { MP4_SRGB_COLOUR } from "../internal/encoded-media/MP4_SRGB_COLOUR";
+
 /**
  * The ITU-T H.273 code points that spell sRGB in an MP4 `colr` box.
  *
@@ -13,9 +15,4 @@ import type { IAutoMovieProductionVideoProfile } from "@automovie/interface";
  */
 export const AutoMovieRenderMp4SrgbColour: Readonly<
   IAutoMovieProductionVideoProfile["color"]
-> = {
-  primaries: 1,
-  transfer: 13,
-  matrix: 1,
-  fullRange: true,
-} as const;
+> = MP4_SRGB_COLOUR;

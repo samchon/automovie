@@ -1,6 +1,6 @@
-import { archetypeBandSweep } from "../../../../../test/src/support/archetypes/archetypeBandSweep";
-import { archetypeExtent } from "../../../../../test/src/support/archetypes/archetypeExtent";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { archetypeBandSweep } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeBandSweep";
+import { archetypeExtent } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeExtent";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { createTablewareArchetype } from "./createTablewareArchetype";
 
 type Kind = "plate" | "platter" | "saucer";
@@ -27,7 +27,7 @@ describe("createTablewareArchetype", (): void => {
             ["platter face height", 0.03, 0.038, PLATTERS, (s: number) => archetypeExtent(ware("platter", s), "y").high],
             ["saucer diameter", 0.12, 0.12, SONETTO, (s: number) => archetypeExtent(ware("saucer", s), "x").size],
             ["saucer height", 0.014, 0.014, SONETTO, (s: number) => archetypeExtent(ware("saucer", s), "y").size],
-          ] as const
+          ] satisfies [string, number, number, string, (s: number) => number][]
         ).map(([name, minimum, maximum, source, measure]) => ({ name, minimum, maximum, source, measure })),
       ),
       [],

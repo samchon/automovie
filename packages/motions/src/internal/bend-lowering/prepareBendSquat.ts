@@ -39,7 +39,7 @@ import type { Read as BraceOnThighRead } from "../floor-support/bracing/brace-on
 import { preparePalm as braceOnThighPreparePalm } from "../floor-support/bracing/brace-on-thigh/preparePalm";
 import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
 import type { IBrace as IBraceOnThighBrace } from "../floor-support/bracing/brace-on-thigh/IBrace";
-import { SIDES } from "../bone-symmetry/SIDES";
+import { SIDES } from "../reference-frames/SIDES";
 import { RADIANS } from "../angle-units/RADIANS";
 import type { Strategy } from "./Strategy";
 import type { Wrist } from "./Wrist";

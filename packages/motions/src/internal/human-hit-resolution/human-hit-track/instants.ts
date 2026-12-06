@@ -1,9 +1,9 @@
 import type { IAutoMovieScheduleCue, IAutoMovieInteractionEvent } from "@automovie/interface";
 
-import { PREFIX as HUMAN_HIT_TRACK_PREFIX } from "./PREFIX";
+import { PREFIX } from "./PREFIX";
 import { provisional as humanHitTrackProvisional } from "./provisional";
 import { hits as humanPerformanceHitsHits } from "../human-performance-hits/hits";
-import { EVENT as HUMAN_HIT_TRACK_EVENT } from "./EVENT";
+import { EVENT } from "./EVENT";
 import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
 
 /*
@@ -32,8 +32,8 @@ export function instants(
   self: IHumanPerformanceState,
   of: string,
 ): readonly IAutoMovieScheduleCue[] | undefined {
-  if (!of.startsWith(HUMAN_HIT_TRACK_PREFIX)) return undefined;
-  const [on, by] = of.slice(HUMAN_HIT_TRACK_PREFIX.length).split(":") as [
+  if (!of.startsWith(PREFIX)) return undefined;
+  const [on, by] = of.slice(PREFIX.length).split(":") as [
     string,
     string | undefined,
   ];
@@ -48,7 +48,7 @@ export function instants(
     )
     .map(
       (h: IAutoMovieInteractionEvent): IAutoMovieScheduleCue => ({
-        name: HUMAN_HIT_TRACK_EVENT,
+        name: EVENT,
         time: h.time,
       }),
     )

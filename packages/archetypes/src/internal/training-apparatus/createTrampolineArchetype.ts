@@ -1,4 +1,5 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
@@ -8,7 +9,17 @@ import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDraw
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
-import { AutoMovieArchetypeTrampoline } from "../../gym/AutoMovieArchetypeTrampoline";
+import type { AutoMovieArchetypeTrampoline } from "../../gym/AutoMovieArchetypeTrampoline";
+
+import { TRAMPOLINE_BANDS } from "./TRAMPOLINE_BANDS";
+
+import { TRAMPOLINE_BED } from "./TRAMPOLINE_BED";
+
+import { TRAMPOLINE_MARGIN } from "./TRAMPOLINE_MARGIN";
+
+import { TRAMPOLINE_RAIL } from "./TRAMPOLINE_RAIL";
+
+import { TRAMPOLINE_UNITS } from "./TRAMPOLINE_UNITS";
 
 /** A trampoline: a sprung bed laced inside a frame on legs. */
 export function createTrampolineArchetype(
@@ -21,12 +32,12 @@ export function createTrampolineArchetype(
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeTrampoline.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeTrampoline.Dimension>(
       "trampoline",
-      AutoMovieArchetypeTrampoline.UNITS,
+      TRAMPOLINE_UNITS,
       seed,
       params,
     );
   const d: Record<AutoMovieArchetypeTrampoline.Dimension, number> =
-    draw.dimensions(AutoMovieArchetypeTrampoline.BANDS);
+    draw.dimensions(TRAMPOLINE_BANDS);
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeTrampoline.Affordance,
     AutoMovieArchetypeTrampoline.Dimension
@@ -36,18 +47,18 @@ export function createTrampolineArchetype(
     name: "trampoline",
     draw,
   });
-  const halfX: number = d.width / 2 + AutoMovieArchetypeTrampoline.MARGIN;
-  const halfZ: number = d.length / 2 + AutoMovieArchetypeTrampoline.MARGIN;
+  const halfX: number = d.width / 2 + TRAMPOLINE_MARGIN;
+  const halfZ: number = d.length / 2 + TRAMPOLINE_MARGIN;
   builder.box(
     "bed",
     AutoMovieEngineVector3.create(
       d.width,
-      AutoMovieArchetypeTrampoline.BED,
+      TRAMPOLINE_BED,
       d.length,
     ),
     AutoMovieEngineVector3.create(
       0,
-      d.height - AutoMovieArchetypeTrampoline.BED / 2,
+      d.height - TRAMPOLINE_BED / 2,
       0,
     ),
     { color: "#1d1d1f" },
@@ -73,8 +84,8 @@ export function createTrampolineArchetype(
       AutoMovieEngineVector3.create(-halfX, d.height, -halfZ),
       AutoMovieEngineVector3.create(halfX, d.height, -halfZ),
     ],
-  ] as const)
-    builder.rod(name, AutoMovieArchetypeTrampoline.RAIL, from, to, {
+  ] satisfies [string, IAutoMovieVector3, IAutoMovieVector3][])
+    builder.rod(name, TRAMPOLINE_RAIL, from, to, {
       color: "#3c6fb4",
     });
   for (const [name, x, z] of [
@@ -82,10 +93,10 @@ export function createTrampolineArchetype(
     ["leg-2", -halfX, halfZ],
     ["leg-3", halfX, -halfZ],
     ["leg-4", -halfX, -halfZ],
-  ] as const)
+  ] satisfies [string, number, number][])
     builder.rod(
       name,
-      AutoMovieArchetypeTrampoline.RAIL,
+      TRAMPOLINE_RAIL,
       AutoMovieEngineVector3.create(x, 0, z),
       AutoMovieEngineVector3.create(x, d.height, z),
       { color: "#3c6fb4" },

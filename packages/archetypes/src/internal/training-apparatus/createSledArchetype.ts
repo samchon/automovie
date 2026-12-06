@@ -3,8 +3,14 @@ import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeSled } from "../../gym/AutoMovieArchetypeSled";
+import type { AutoMovieArchetypeSled } from "../../gym/AutoMovieArchetypeSled";
 import type { ISledModel } from "./ISledModel";
+import { SLED_BANDS } from "./SLED_BANDS";
+import { SLED_BASE } from "./SLED_BASE";
+import { SLED_HAND } from "./SLED_HAND";
+import { SLED_MODELS } from "./SLED_MODELS";
+import { SLED_POLE } from "./SLED_POLE";
+import { SLED_UNITS } from "./SLED_UNITS";
 
 /**
  * A push sled: a weighted base on the floor with two upright poles a pusher
@@ -20,22 +26,18 @@ export function createSledArchetype(
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeSled.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeSled.Dimension>(
       "sled",
-      AutoMovieArchetypeSled.UNITS,
+      SLED_UNITS,
       seed,
       params,
     );
-  const model: ISledModel = draw.model<AutoMovieArchetypeSled.Model>(
-    "model",
-    params.model,
-    AutoMovieArchetypeSled.MODELS,
-  );
-  const d: Partial<Record<AutoMovieArchetypeSled.Dimension, number>> = {
-    ...draw.dimensions(AutoMovieArchetypeSled.BANDS),
+  const model: ISledModel = draw.model("model", params.model, SLED_MODELS);
+  const d: Record<AutoMovieArchetypeSled.Dimension, number> = {
+    ...draw.dimensions(SLED_BANDS),
     ...model.figures,
   };
-  const width: number = d.width!;
-  const length: number = d.length!;
-  const height: number = d.height!;
+  const width: number = d.width;
+  const length: number = d.length;
+  const height: number = d.height;
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeSled.Affordance,
     AutoMovieArchetypeSled.Dimension
@@ -47,10 +49,10 @@ export function createSledArchetype(
   });
   builder.box(
     "base",
-    AutoMovieEngineVector3.create(width, AutoMovieArchetypeSled.BASE, length),
+    AutoMovieEngineVector3.create(width, SLED_BASE, length),
     AutoMovieEngineVector3.create(
       0,
-      AutoMovieArchetypeSled.BASE / 2,
+      SLED_BASE / 2,
       length / 2,
     ),
     {
@@ -62,16 +64,16 @@ export function createSledArchetype(
     ["left", 1],
     ["right", -1],
   ] as const) {
-    const x: number = (sign * d.spacing!) / 2;
+    const x: number = (sign * d.spacing) / 2;
     builder.rod(
       `${id}Pole`,
-      AutoMovieArchetypeSled.POLE / 2,
+      SLED_POLE / 2,
       AutoMovieEngineVector3.create(
         x,
-        AutoMovieArchetypeSled.BASE,
-        AutoMovieArchetypeSled.POLE,
+        SLED_BASE,
+        SLED_POLE,
       ),
-      AutoMovieEngineVector3.create(x, height, AutoMovieArchetypeSled.POLE),
+      AutoMovieEngineVector3.create(x, height, SLED_POLE),
       {
         color: "#8a8d91",
       },
@@ -83,16 +85,16 @@ export function createSledArchetype(
       frame: AutoMovieArchetypeFrame.facing(
         AutoMovieEngineVector3.create(
           x,
-          height - AutoMovieArchetypeSled.HAND,
-          AutoMovieArchetypeSled.POLE,
+          height - SLED_HAND,
+          SLED_POLE,
         ),
         AutoMovieEngineVector3.create(0, 0, -1),
         AutoMovieEngineVector3.create(0, 1, 0),
       ),
       extent: null,
       grip: "power",
-      aperture: AutoMovieArchetypeSled.POLE,
-      length: AutoMovieArchetypeSled.HAND,
+      aperture: SLED_POLE,
+      length: SLED_HAND,
     });
   }
   builder.affordance({
@@ -101,7 +103,7 @@ export function createSledArchetype(
     frame: AutoMovieArchetypeFrame.upright(
       AutoMovieEngineVector3.create(
         0,
-        AutoMovieArchetypeSled.BASE,
+        SLED_BASE,
         length / 2,
       ),
     ),
@@ -109,5 +111,5 @@ export function createSledArchetype(
     width,
     depth: length,
   });
-  return builder.build(d.mass!);
+  return builder.build(d.mass);
 }

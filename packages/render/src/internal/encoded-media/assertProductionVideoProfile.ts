@@ -28,8 +28,7 @@ export function assertProductionVideoProfile(
   const expected: IAutoMovieProductionVideoProfile = props.expected;
   const actual: IAutoMovieProductionVideoProbe = props.actual;
   const clockValid: boolean =
-    positiveClock(actual.samples.timescale) &&
-    positiveClock(actual.samples.duration);
+    actual.samples.timescale > 0 && actual.samples.duration > 0;
   const actualRate: IAutoMovieProductionFrameRate = {
     numerator: actual.samples.timescale,
     denominator: actual.samples.duration,
@@ -60,8 +59,8 @@ export function assertProductionVideoProfile(
       JSON.stringify(actual.trackMatrix),
     ],
     ["samples.count", actual.frameCount, actual.samples.count],
-    ["samples.duration", true, positiveClock(actual.samples.duration)],
-    ["samples.timescale", true, positiveClock(actual.samples.timescale)],
+    ["samples.duration", true, actual.samples.duration > 0],
+    ["samples.timescale", true, actual.samples.timescale > 0],
     [
       "frameRate",
       true,
@@ -142,13 +141,13 @@ export function assertProductionVideoProfile(
   const edits: IAutoMovieProductionVideoProbe["presentation"]["edits"] =
     actual.presentation.edits;
   if (
-    edits.length !== 0 &&
-    !(
-      edits.length === 1 &&
-      edits[0]!.mediaTime === 0 &&
-      edits[0]!.mediaRateInteger === 1 &&
-      edits[0]!.mediaRateFraction === 0 &&
-      edits[0]!.segmentDuration === actual.presentation.movieDuration
+    edits.length > 1 ||
+    !edits.every(
+      (edit: IAutoMovieProductionVideoProbe.IPresentationEdit): boolean =>
+        edit.mediaTime === 0 &&
+        edit.mediaRateInteger === 1 &&
+        edit.mediaRateFraction === 0 &&
+        edit.segmentDuration === actual.presentation.movieDuration,
     )
   )
     comparisons.push([
@@ -164,11 +163,4 @@ export function assertProductionVideoProfile(
     throw new Error(
       `unsupported-video-profile.${mismatch[0]}: expected ${String(mismatch[1])}, observed ${String(mismatch[2])}.`,
     );
-}
-
-/**
- * Whether a sample-clock term is a positive safe integer.
- */
-function positiveClock(value: number): boolean {
-  return value > 0;
 }

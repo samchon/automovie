@@ -1,7 +1,7 @@
 import type { IAutoMovieRenderTextureTarget } from "@automovie/interface";
 import * as THREE from "three";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { planShadowTextureTarget } from "./planShadowTextureTarget";
 
 /** A shadow with the requested map size and the frame extents of its light kind. */
@@ -78,8 +78,9 @@ describe("planShadowTextureTarget", (): void => {
     assert.deepEqual(blur.shadow, { scope: "film", light: "key", role: "blur" });
   });
 
-  test("lays a point light's six faces out in a 4 by 2 atlas and uses the x edge for both sides", (): void => {
-    // The cube atlas holds 4 faces across and 2 down, so a 512 map needs a 2048 edge.
+  test("draws a point light's six cube faces at its x edge on both sides", (): void => {
+    // three 0.187 WebGLShadowMap.render: a point shadow keeps LightShadow's
+    // (1, 1) frame extents and allocates WebGLCubeRenderTarget(mapSize.x).
     const target: IAutoMovieRenderTextureTarget = planShadowTextureTarget(
       "film",
       "lamp",
@@ -90,8 +91,8 @@ describe("planShadowTextureTarget", (): void => {
       8192,
     );
     assert.equal(target.faces, 6);
-    assert.equal(target.width, 2048);
-    assert.equal(target.height, 2048);
+    assert.equal(target.width, 512);
+    assert.equal(target.height, 512);
   });
 
   test("clamps each side to the largest texture the host allows", (): void => {
@@ -107,7 +108,7 @@ describe("planShadowTextureTarget", (): void => {
     );
     assert.equal(planar.width, 256);
     assert.equal(planar.height, 100);
-    // Point: each cube face is limited to floor(1000 / 4) = 250 texels, so the atlas is 1000 wide.
+    // Point: the cube edge is limited to floor(300 / 1) = 300 texels.
     const point: IAutoMovieRenderTextureTarget = planShadowTextureTarget(
       "film",
       "lamp",
@@ -115,10 +116,16 @@ describe("planShadowTextureTarget", (): void => {
       true,
       "pcf",
       "map",
-      1000,
+      300,
     );
-    assert.equal(point.width, 1000);
-    assert.equal(point.height, 1000);
+    assert.equal(point.width, 300);
+    assert.equal(point.height, 300);
+    // A directional light's orthographic shadow keeps the same (1, 1) extents.
+    const directional: THREE.DirectionalLight = new THREE.DirectionalLight();
+    directional.shadow.mapSize.set(2048, 512);
+    const planarDirectional: IAutoMovieRenderTextureTarget =
+      planShadowTextureTarget("film", "sun", directional.shadow, false, "pcf", "map", 1024);
+    assert.deepEqual([planarDirectional.width, planarDirectional.height], [1024, 512]);
   });
 
   test("leaves the light's requested map size untouched", (): void => {

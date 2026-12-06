@@ -10,11 +10,11 @@ import { prepareFixedSeatFootSwing } from "./prepareFixedSeatFootSwing";
 import { prepareFixedSeatTrunk } from "./prepareFixedSeatTrunk";
 import { prepareSocket as seatedPrepareSocket } from "../../seated-placement/seated/prepareSocket";
 import { prepareRoot as seatedPrepareRoot } from "../../seated-placement/seated/prepareRoot";
-import { ZERO } from "./prepareFixedSeatWorkingPostures-operations/ZERO";
+import { ZERO_TUPLE } from "../../reference-frames/ZERO_TUPLE";
 import { prepareWithTrunk } from "./prepareFixedSeatWorkingPostures-operations/prepareWithTrunk";
-import type { Joints } from "./prepareFixedSeatWorkingPostures-operations/Joints";
+import type { FixedSeatJoints } from "./FixedSeatJoints";
 import type { Points } from "./prepareFixedSeatWorkingPostures-operations/Points";
-import type { Angles } from "./prepareFixedSeatWorkingPostures-operations/Angles";
+import type { FixedSeatAngles } from "./FixedSeatAngles";
 import type { Source } from "./prepareFixedSeatWorkingPostures-operations/Source";
 import type { Feedback } from "./prepareFixedSeatWorkingPostures-operations/Feedback";
 import type { Alternatives } from "./prepareFixedSeatWorkingPostures-operations/Alternatives";
@@ -65,7 +65,7 @@ export function prepareFixedSeatWorkingPostures(
     );
     if (cap === undefined || cap >= requested) return undefined;
     const supported: IAutoMovieMotionHumanPosture = poseAt(cap);
-    const designs: readonly Joints[] = trunk(supported)(wrists);
+    const designs: readonly FixedSeatJoints[] = trunk(supported)(wrists);
     if (!designs.length) return undefined;
     const neutral: ReturnType<typeof AutoMovieEngineQuaternion.multiply> =
     AutoMovieEngineQuaternion.multiply(
@@ -74,7 +74,7 @@ export function prepareFixedSeatWorkingPostures(
     );
     const tilt: ReturnType<typeof tiltAbout> = tiltAbout(cap);
     const placing: readonly ReturnType<typeof prepareWithTrunk>[] = designs.map(
-      (design: Joints): ReturnType<typeof prepareWithTrunk> =>
+      (design: FixedSeatJoints): ReturnType<typeof prepareWithTrunk> =>
         prepareWithTrunk(design),
     );
     return function* alternatives(
@@ -131,7 +131,7 @@ export function prepareFixedSeatWorkingPostures(
         const feedback: Feedback = yield candidate;
         if (!feedback.neck) continue;
         if (!limit?.flexion) continue;
-        const entry: Angles = candidate.joints.neck ?? ZERO;
+        const entry: FixedSeatAngles = candidate.joints.neck ?? ZERO_TUPLE;
         yield {
           ...candidate,
           joints: {

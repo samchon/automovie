@@ -1,31 +1,26 @@
-import type {
-  AutoMovieHumanSide,
-  IAutoMovieMotionHumanBody,
-  IAutoMovieVector3,
-} from "@automovie/interface";
-import {
-  AutoMovieEngineCompositionPose,
-  AutoMovieEngineMath,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+import type { IAutoMovieMotionHumanBody, AutoMovieHumanSide, IAutoMovieVector3 } from "@automovie/interface";
 import type { IHandshakeOfferSide } from "./IHandshakeOfferSide";
 import type { IHandshakeReachAttempt } from "./IHandshakeReachAttempt";
-import type { IHandshakeReachMiss } from "./IHandshakeReachMiss";
-import { HANDSHAKE_OFFER_EXTENDED } from "./HANDSHAKE_OFFER_EXTENDED";
-import { HANDSHAKE_OFFER_RESOLUTION } from "./HANDSHAKE_OFFER_RESOLUTION";
-import { HANDSHAKE_OFFER_RETRACT } from "./HANDSHAKE_OFFER_RETRACT";
-import { HANDSHAKE_OFFER_SHOULDER } from "./HANDSHAKE_OFFER_SHOULDER";
 import { readHandshakeForearm } from "./readHandshakeForearm";
 import { readHandshakeReach } from "./readHandshakeReach";
+import { AutoMovieEngineCompositionPose, AutoMovieEngineVector3, AutoMovieEngineMath } from "@automovie/engine";
+import type { IHandshakeReachMiss } from "./IHandshakeReachMiss";
+import type { HandshakeOfferIndex } from "./HandshakeOfferIndex";
+import type { IHandshakeOfferReach } from "./IHandshakeOfferReach";
+import { HANDSHAKE_OFFER_EXTENDED } from "./HANDSHAKE_OFFER_EXTENDED";
+import { HANDSHAKE_OFFER_SHOULDER } from "./HANDSHAKE_OFFER_SHOULDER";
+import { HANDSHAKE_OFFER_RESOLUTION } from "./HANDSHAKE_OFFER_RESOLUTION";
+import { HANDSHAKE_OFFER_RETRACT } from "./HANDSHAKE_OFFER_RETRACT";
 
 /**
  * The meeting, or the bound it missed: `point` without the refusal, which the
  * refusal reads again to find the band of gaps that would plan.
- * Parameter a: One partner's body.
- * Parameter b: The other's.
- * Parameter side: The shaking hand of both.
- * Parameter pump: How far the hands travel below the point after meeting, metres.
- * Returns: From the two acting shoulder joints in world metres, the meeting, or
+ *
+ * @param a One partner's body.
+ * @param b The other's.
+ * @param side The shaking hand of both.
+ * @param pump How far the hands travel below the point after meeting, metres.
+ * @returns From the two acting shoulder joints in world metres, the meeting, or
  * the bound it missed with its measured value.
  */
 export function prepareHandshakeOfferAttempt(
@@ -76,7 +71,7 @@ export function prepareHandshakeOfferAttempt(
     if (gap <= 1e-9) return missed({ bound: "apart", gap });
     if (gap < chests) return missed({ bound: "chests", gap, chests });
     function elbow(
-      i: AttemptBottomI,
+      i: HandshakeOfferIndex,
       ahead: number,
       degrees: number,
     ): IAutoMovieVector3 {
@@ -113,8 +108,8 @@ export function prepareHandshakeOfferAttempt(
     // how far that arm reaches with its elbow flexed EXTENDED.
     function bottom(
       met: IAutoMovieVector3,
-      i: AttemptBottomI,
-    ): IAttemptDeepReads2 {
+      i: HandshakeOfferIndex,
+    ): IHandshakeOfferReach {
       return {
         distance: AutoMovieEngineVector3.length(
           AutoMovieEngineVector3.subtract(
@@ -125,8 +120,8 @@ export function prepareHandshakeOfferAttempt(
         reach: reaches[i],
       };
     }
-    function within(met: IAutoMovieVector3, i: AttemptWithinI): boolean {
-      const read: IAttemptDeepReads2 = bottom(met, i);
+    function within(met: IAutoMovieVector3, i: HandshakeOfferIndex): boolean {
+      const read: IHandshakeOfferReach = bottom(met, i);
       return read.distance <= read.reach;
     }
     // The pump's miss of the partner who overreaches it most.
@@ -134,11 +129,11 @@ export function prepareHandshakeOfferAttempt(
       elbows: [IAutoMovieVector3, IAutoMovieVector3],
     ): IHandshakeReachMiss {
       const met: IAutoMovieVector3 = meet(elbows);
-      const reads: [IAttemptDeepReads2, IAttemptDeepReads2] = [
+      const reads: [IHandshakeOfferReach, IHandshakeOfferReach] = [
         bottom(met, 0),
         bottom(met, 1),
       ];
-      const i: AttemptDeepI =
+      const i: HandshakeOfferIndex =
         reads[0].distance - reads[0].reach >= reads[1].distance - reads[1].reach
           ? 0
           : 1;
@@ -177,7 +172,7 @@ export function prepareHandshakeOfferAttempt(
       angles = [high, high];
     } else {
       // The higher elbow's upper arm lowers while its palm would overreach.
-      const top: AttemptTop = offered[0].y >= offered[1].y ? 0 : 1;
+      const top: HandshakeOfferIndex = offered[0].y >= offered[1].y ? 0 : 1;
       function lowered(
         degrees: number,
       ): [IAutoMovieVector3, IAutoMovieVector3] {
@@ -193,7 +188,7 @@ export function prepareHandshakeOfferAttempt(
       // have no higher arm: when both pump bottoms overreach there, the
       // partners stand near and the near rule below brings both arms back
       // together, so the meeting is the same for either order.
-      const other: AttemptOther = top === 0 ? 1 : 0;
+      const other: HandshakeOfferIndex = top === 0 ? 1 : 0;
       if (
         short(0) &&
         (offered[0].y !== offered[1].y || within(meet(offered), other))
@@ -289,33 +284,3 @@ export function prepareHandshakeOfferAttempt(
     };
   };
 }
-
-/**
- * The alternatives of `AttemptOther`'s site.
- */
-type AttemptOther = 0 | 1;
-
-/**
- * The alternatives of `AttemptTop`'s site.
- */
-type AttemptTop = 0 | 1;
-
-/**
- * The alternatives of `AttemptDeepI`'s site.
- */
-type AttemptDeepI = 0 | 1;
-
-/**
- * The record of `IAttemptDeepReads2`'s site.
- */
-type IAttemptDeepReads2 = { distance: number; reach: number };
-
-/**
- * The alternatives of `AttemptWithinI`'s site.
- */
-type AttemptWithinI = 0 | 1;
-
-/**
- * The alternatives of `AttemptBottomI`'s site.
- */
-type AttemptBottomI = 0 | 1;

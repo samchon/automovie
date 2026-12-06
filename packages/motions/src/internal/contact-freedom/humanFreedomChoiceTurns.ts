@@ -16,7 +16,7 @@ import type { AutoMovieHumanSide } from "@automovie/interface";
  */
 export function humanFreedomChoiceTurns(step: number, side: AutoMovieHumanSide): number[] {
   const count: number = Math.floor(180 / step);
-  if (step <= 0)
+  if (step <= 0 || !Number.isSafeInteger(count))
     throw new RangeError(
       `A hand's turns need a positive spacing with a safe integer count of turns to the half turn, not ${step} degrees`,
     );

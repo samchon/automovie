@@ -1,39 +1,34 @@
-import type {
-  IAutoMovieMotionHumanGrasp,
-  IAutoMovieMotionHumanHandover,
-  IAutoMovieVector3,
-} from "@automovie/interface";
-import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+import type { IAutoMovieMotionHumanHandover, IAutoMovieMotionHumanGrasp, IAutoMovieVector3 } from "@automovie/interface";
+import type { HandoverPersonBody } from "./HandoverPersonBody";
+import type { HandoverGoalInput } from "./HandoverGoalInput";
 import type { IHandoverGoal } from "./IHandoverGoal";
-import { HumanGraspTarget } from "../grasp-target/HumanGraspTarget";
 import { prepareHumanGraspSpan } from "../grasp/prepareHumanGraspSpan";
 import { prepareHandshakeArm } from "./prepareHandshakeArm";
+import { AutoMovieEngineKinematics, AutoMovieEngineBoneIndex, AutoMovieEngineVector3 } from "@automovie/engine";
 import { prepareFrame as humanHandPrepareFrame } from "../hand-placement/human-hand/prepareFrame";
+import { HumanGraspTarget } from "../grasp-target/HumanGraspTarget";
 
 /**
  * The mutual goal's inputs from both partners as they stand.
- * Parameter exchange: The object's middle's height as a share of the partners'
+ *
+ * @param exchange The object's middle's height as a share of the partners'
  * mean sternum height (`HANDOVER_EXCHANGE_HEIGHT_RATIO`).
- * Returns: From both partners' bodies and acting sides, then from the
+ * @returns From both partners' bodies and acting sides, then from the
  * partners as they stand, the prop, its frame and the receiving grip, the
  * height and both arms.
  */
 export function prepareHandoverGoal(
   exchange: number,
 ): (
-  giver: Pick<IAutoMovieMotionHumanHandover.IPerson, PersonBody>,
-  receiver: Pick<IAutoMovieMotionHumanHandover.IPerson, PersonBody>,
-) => (input: Pick<IAutoMovieMotionHumanHandover.IInput, GoalInput>) => IHandoverGoal {
+  giver: Pick<IAutoMovieMotionHumanHandover.IPerson, HandoverPersonBody>,
+  receiver: Pick<IAutoMovieMotionHumanHandover.IPerson, HandoverPersonBody>,
+) => (input: Pick<IAutoMovieMotionHumanHandover.IInput, HandoverGoalInput>) => IHandoverGoal {
   const span: ReturnType<typeof prepareHumanGraspSpan> = prepareHumanGraspSpan(
     { x: 0, y: 1, z: 0 },
   );
   return (
-    giver: Pick<IAutoMovieMotionHumanHandover.IPerson, PersonBody>,
-    receiver: Pick<IAutoMovieMotionHumanHandover.IPerson, PersonBody>,
+    giver: Pick<IAutoMovieMotionHumanHandover.IPerson, HandoverPersonBody>,
+    receiver: Pick<IAutoMovieMotionHumanHandover.IPerson, HandoverPersonBody>,
   ) => {
     const giverArm: ReturnType<typeof prepareHandshakeArm> =
       prepareHandshakeArm(giver.body, giver.side);
@@ -52,7 +47,7 @@ export function prepareHandoverGoal(
     const giverPalm: ReturnType<typeof humanHandPrepareFrame> =
       humanHandPrepareFrame(giver.body, giver.side, "palm");
     return (
-      input: Pick<IAutoMovieMotionHumanHandover.IInput, GoalInput>,
+      input: Pick<IAutoMovieMotionHumanHandover.IInput, HandoverGoalInput>,
     ): IHandoverGoal => {
       const atStart: IAutoMovieMotionHumanGrasp.ITarget = HumanGraspTarget(
       input.prop,
@@ -111,13 +106,3 @@ export function prepareHandoverGoal(
     };
   };
 }
-
-/**
- * The alternatives of `GoalInput`'s site.
- */
-type GoalInput = "giver" | "receiver" | "prop" | "frame" | "handle";
-
-/**
- * What the arm of a partner is prepared from.
- */
-type PersonBody = "body" | "side";

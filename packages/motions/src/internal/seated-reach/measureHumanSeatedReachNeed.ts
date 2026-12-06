@@ -1,13 +1,9 @@
-import { AutoMovieEngineVector3, AutoMovieEngineMath } from "@automovie/engine";
-import type {
-  IAutoMovieMotionMeetingRole,
-  IAutoMovieVector3,
-  AutoMovieHumanoidBone,
-  IAutoMovieMotionHumanSeatedReach,
-} from "@automovie/interface";
+import { AutoMovieEngineMath, AutoMovieEngineVector3 } from "@automovie/engine";
+import type { AutoMovieHumanoidBone, IAutoMovieMotionHumanSeatedReach, IAutoMovieMotionMeetingRole, IAutoMovieVector3 } from "@automovie/interface";
+import { nearest } from "./measure-human-seated-reach-need/nearest";
 import { readHumanSeatedReachJointRooms } from "./readHumanSeatedReachJointRooms";
-import { readHumanSeatedReachShoulder } from "./readHumanSeatedReachShoulder";
 import { readHumanSeatedReachResolution } from "./readHumanSeatedReachResolution";
+import { readHumanSeatedReachShoulder } from "./readHumanSeatedReachShoulder";
 
 /**
  * One seated role's own least share of its joints' rooms that brings a point
@@ -57,38 +53,4 @@ export function measureHumanSeatedReachNeed(
     ),
     joints,
   };
-}
-
-/**
- * Find a reachable witness on the flexion arc, or its closest approach if it
- * misses.
- */
-function nearest(
-  distance: (ratio: number) => number,
-  width: number,
-  limit: number,
-): number {
-  const golden: number = (Math.sqrt(5) - 1) / 2;
-  let low: number = 0;
-  let high: number = 1;
-  let left: number = high - golden * (high - low);
-  let right: number = low + golden * (high - low);
-  let a: number = distance(left);
-  let b: number = distance(right);
-  while (high - low > width && Math.min(a, b) > limit) {
-    if (a <= b) {
-      high = right;
-      right = left;
-      b = a;
-      left = high - golden * (high - low);
-      a = distance(left);
-    } else {
-      low = left;
-      left = right;
-      a = b;
-      right = low + golden * (high - low);
-      b = distance(right);
-    }
-  }
-  return a <= b ? left : right;
 }

@@ -1,10 +1,11 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 
+import { TRANSITION_RACK_BANDS } from "../internal/sport-implements/TRANSITION_RACK_BANDS";
+import { TRANSITION_RACK_BAR } from "../internal/sport-implements/TRANSITION_RACK_BAR";
+import { TRANSITION_RACK_UNITS } from "../internal/sport-implements/TRANSITION_RACK_UNITS";
 import { createTransitionRackArchetype } from "../internal/sport-implements/createTransitionRackArchetype";
-import { TRANSITION_RACK_STAGED_SOURCE } from "../internal/track-apparatus/TRANSITION_RACK_STAGED_SOURCE";
 
 /** Constructs the transition rack archetype from its recipe. */
 export namespace AutoMovieArchetypeTransitionRack {
@@ -43,7 +44,7 @@ export namespace AutoMovieArchetypeTransitionRack {
   export type Dimension = "length" | "height" | "mass";
 
   /** The bar's diameter, metres: an estimate. */
-  export const BAR: number = 0.05;
+  export const BAR: number = TRANSITION_RACK_BAR;
 
   /** Scene identity and dimensions fixed within their bands. */
   export interface IParams extends Partial<Record<Dimension, number>> {
@@ -54,32 +55,9 @@ export namespace AutoMovieArchetypeTransitionRack {
   /** Units of each dimension. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    length: "m",
-    height: "m",
-    mass: "kg",
-  };
+  > = TRANSITION_RACK_UNITS;
 
   /** Staged bands. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> = {
-    length: AutoMovieArchetypeBand.metres(
-      1.5,
-      3,
-      TRANSITION_RACK_STAGED_SOURCE,
-      true,
-    ),
-    height: AutoMovieArchetypeBand.metres(
-      0.8,
-      1.3,
-      TRANSITION_RACK_STAGED_SOURCE,
-      true,
-    ),
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      15,
-      30,
-      TRANSITION_RACK_STAGED_SOURCE,
-      true,
-    ),
-  };
+  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> =
+    TRANSITION_RACK_BANDS;
 }

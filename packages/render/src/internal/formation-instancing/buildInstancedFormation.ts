@@ -8,6 +8,7 @@ import {
   IAutoMovieCompiledFormationLod,
   IAutoMovieDeliveryCrop,
   IAutoMovieFormationChunk,
+  IAutoMovieFormationMotionState,
   IAutoMovieFormationSlot,
   IAutoMovieFormationSlotMotion,
   IAutoMovieFormationSlotState,
@@ -16,40 +17,44 @@ import {
   type IAutoMovieFormationReform,
 } from "@automovie/interface";
 import * as THREE from "three";
-import { AutoMovieRenderCollisionSource } from "../../scene/AutoMovieRenderCollisionSource";
-import { AutoMovieRenderFormationCycle } from "../../scene/AutoMovieRenderFormationCycle";
-import { AutoMovieRenderSceneResource } from "../../scene/AutoMovieRenderSceneResource";
+import { readSceneDeliveryCrop } from "../camera-inspection/readSceneDeliveryCrop";
+import { bindCollisionInstances } from "../collision-inspection/bindCollisionInstances";
+import { constructOwnedSceneResources } from "../scene-assembly/constructOwnedSceneResources";
+import type { IOwnedResource } from "../scene-assembly/IOwnedResource";
+import { reportSceneRetirement } from "../scene-assembly/reportSceneRetirement";
+import type { IPrimaryFailure } from "../render-modes/IPrimaryFailure";
+import { prepareApplyFormationCycleCadence } from "./prepareApplyFormationCycleCadence";
 import type { IAutoMovieRenderFormationCycle } from "../../scene/IAutoMovieRenderFormationCycle";
 import type { IAutoMovieRenderFormationViewerObject } from "../../scene/IAutoMovieRenderFormationViewerObject";
 import type { IAutoMovieRenderFormationViewerStats } from "../../scene/IAutoMovieRenderFormationViewerStats";
-import { AutoMovieRenderSceneDeliveryCrop } from "../../scene/deliveryCrop";
 import type { IBuildInstancedFormationProps } from "./IBuildInstancedFormationProps";
 import type { IChunkObject } from "./IChunkObject";
 import type { IFormationChunkSlot } from "./IFormationChunkSlot";
 import type { IFormationTierRepresentation } from "./IFormationTierRepresentation";
 import type { ISlotException } from "./ISlotException";
 import { bindFormationTierCycle } from "./bindFormationTierCycle";
+import { boundsRadius } from "./boundsRadius";
 import { createFormationRepresentations } from "./createFormationRepresentations";
 import { describeFormationTextureSources } from "./describeFormationTextureSources";
 import { disposeFormationRepresentations } from "./disposeFormationRepresentations";
 import { objectTransform } from "../scene-assembly/objectTransform";
 import { prepareFormationSpacingOffset } from "./prepareFormationSpacingOffset";
 import { prepareSlotMatrix } from "./prepareSlotMatrix";
-import { vector } from "../scene-assembly/vector";
+import { toThreeVector } from "../scene-assembly/toThreeVector";
 
 /** Build one compact formation as chunked instance batches. */
 export function buildInstancedFormation(
   input: IBuildInstancedFormationProps,
 ): IAutoMovieRenderFormationViewerObject {
-  return AutoMovieRenderSceneResource.constructOwnedResources(
+  return constructOwnedSceneResources(
     (
-      own: <Resource extends { dispose(): void }>(
+      own: <Resource extends IOwnedResource>(
         resource: Resource,
       ) => Resource,
     ): IAutoMovieRenderFormationViewerObject => {
       const root: THREE.Group<THREE.Object3DEventMap> = new THREE.Group();
       root.name = `formation:${input.formation.id}`;
-      root.position.copy(vector(input.formation.anchor));
+      root.position.copy(toThreeVector(input.formation.anchor));
       const restOffset = prepareFormationSpacingOffset(
         input.formation.anchor,
         0,
@@ -170,7 +175,7 @@ export function buildInstancedFormation(
             mesh.name = `${input.formation.id}:${chunk.index}:${lod.tier}`;
             // Placed collision checks read each drawn instance by its slot, and
             // leave member spacing inside the formation to its own owner.
-            AutoMovieRenderCollisionSource.bindInstances(mesh, {
+            bindCollisionInstances(mesh, {
               id: root.name,
               group: { id: input.formation.id, kind: "managed-formation" },
               region: String(chunk.index),
@@ -197,26 +202,10 @@ export function buildInstancedFormation(
             root.add(mesh);
             tiers.set(lod.tier, mesh);
           }
-          const restRadius: number = Math.max(
-            0.01,
-            ...[chunk.bounds.min.x, chunk.bounds.max.x].flatMap(
-              (x: number): number[] =>
-                [chunk.bounds.min.y, chunk.bounds.max.y].flatMap(
-                  (y: number): number[] =>
-                    [chunk.bounds.min.z, chunk.bounds.max.z].map(
-                      (z: number): number =>
-                        Math.hypot(
-                          x - chunk.centroid.x,
-                          y - chunk.centroid.y,
-                          z - chunk.centroid.z,
-                        ),
-                    ),
-                ),
-            ),
-          );
+          const restRadius: number = boundsRadius(chunk.bounds, chunk.centroid);
           return {
             runtime: chunk,
-            center: vector(chunk.centroid).sub(root.position),
+            center: toThreeVector(chunk.centroid).sub(root.position),
             restRadius,
             radius: restRadius,
             exceptionRadius: 0,
@@ -248,7 +237,7 @@ export function buildInstancedFormation(
           input.formation.id,
         );
       const applyCadence = cycles.map((cycle) =>
-        AutoMovieRenderFormationCycle.prepareApplyFormationCycleCadence(
+        prepareApplyFormationCycleCadence(
           cycle,
           sampleCadence,
         ),
@@ -295,7 +284,7 @@ export function buildInstancedFormation(
           placement: null,
         }),
       );
-      let spacing: IBuildInstancedFormationSpacing = {
+      let spacing: IAutoMovieFormationMotionState.ISpacingScale = {
         lateral: 1,
         depth: 1,
       };
@@ -322,7 +311,7 @@ export function buildInstancedFormation(
         heroes: input.formation.heroes.length,
       };
       let disposed: boolean = false;
-      let disposalFailure: IBuildInstancedFormationDisposalFailure | undefined;
+      let disposalFailure: IPrimaryFailure | undefined;
       let retirements: (() => void)[] | undefined;
       return {
         object: root,
@@ -362,7 +351,7 @@ export function buildInstancedFormation(
             },
           ];
           try {
-            AutoMovieRenderSceneResource.reportRetirement(retirements);
+            reportSceneRetirement(retirements);
             for (const chunk of chunks) {
               chunk.tiers.clear();
               chunk.slots.length = 0;
@@ -421,15 +410,25 @@ export function buildInstancedFormation(
           if (arrangementChanged) {
             for (const chunk of chunks) {
               const bounds: THREE.Box3 = new THREE.Box3();
+              // Every tier of a chunk holds the same matrices: each is built
+              // from the same slots and every write below reaches all tiers.
+              // So each slot is composed and written once, into the first
+              // tier, and the other tiers copy its finished array, as three's
+              // `InstancedMesh.copy` copies `instanceMatrix`.
+              const [first, ...others]: THREE.InstancedMesh[] = [
+                ...chunk.tiers.values(),
+              ];
               chunk.slots.forEach((slot, index): void => {
                 const position: THREE.Vector3 = offsetBySpacing(
                   slot.positionAt(arrangement),
                 );
                 instanceMatrix.copy(slot.baseMatrix).setPosition(position);
                 if (reform !== null) bounds.expandByPoint(position);
-                for (const mesh of chunk.tiers.values())
-                  mesh.setMatrixAt(index, instanceMatrix);
+                first?.setMatrixAt(index, instanceMatrix);
               });
+              if (first !== undefined)
+                for (const mesh of others)
+                  mesh.instanceMatrix.array.set(first.instanceMatrix.array);
               if (reform === null) {
                 chunk.center.copy(offsetBySpacing(chunk.runtime.centroid));
                 chunk.radius =
@@ -545,7 +544,7 @@ export function buildInstancedFormation(
             THREE.MathUtils.degToRad(camera.fov) / 2,
           );
           const deliveryCrop: IAutoMovieDeliveryCrop | undefined =
-            AutoMovieRenderSceneDeliveryCrop.read(camera);
+            readSceneDeliveryCrop(camera);
           const effectiveHalfY: number =
             halfY *
             (deliveryCrop === undefined
@@ -570,7 +569,7 @@ export function buildInstancedFormation(
               heroSources?.get(actor) ?? source,
               sampled,
             );
-            object.position.copy(vector(transformed.translation));
+            object.position.copy(toThreeVector(transformed.translation));
             object.quaternion.set(
               transformed.rotation.x,
               transformed.rotation.y,
@@ -636,13 +635,4 @@ export function buildInstancedFormation(
       };
     },
   );
-}
-
-interface IBuildInstancedFormationSpacing {
-  lateral: number;
-  depth: number;
-}
-
-interface IBuildInstancedFormationDisposalFailure {
-  error: unknown;
 }

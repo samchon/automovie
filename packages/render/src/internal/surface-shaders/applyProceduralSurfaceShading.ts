@@ -1,8 +1,8 @@
 import { AutoMovieEngineMaterial } from "@automovie/engine";
 import type { IAutoMovieProceduralSurface } from "@automovie/interface";
 import * as THREE from "three";
-import { AutoMovieRenderMaterial } from "../../scene/AutoMovieRenderMaterial";
-import { AutoMovieRenderProceduralNoiseGlsl } from "../../scene/AutoMovieRenderProceduralNoiseGlsl";
+import { addRenderShaderPatch } from "../material-textures/addRenderShaderPatch";
+import { PROCEDURAL_NOISE_GLSL } from "./PROCEDURAL_NOISE_GLSL";
 import type { IAutoMovieRenderMaterialShaderSource } from "../../scene/IAutoMovieRenderMaterialShaderSource";
 import { proceduralPatternGlsl } from "./proceduralPatternGlsl";
 
@@ -34,29 +34,6 @@ export function applyProceduralSurfaceShading(
   material: THREE.MeshStandardMaterial,
   surface: IAutoMovieProceduralSurface,
 ): void {
-  /**
-   * Shade a material from an admitted procedural surface, evaluating the engine's
-   * `AutoMovieEngineMaterial.sampleProceduralSurface` per fragment through one
-   * material shader patch.
-   *
-   * The vertex stage passes the sample point: the bind-pose object-space
-   * `position` attribute, read before morphing and skinning so the pattern stays
-   * on the same surface points as a skinned mesh bends; or, for a pattern piece,
-   * the UV0 mapped by the occurrence transform into sheet turns, times the tile
-   * lengths, with `dot(position, normal)` as the third coordinate and a `module`
-   * piece's hashed offset added. The mapping is affine in the vertex attributes,
-   * so interpolation across a triangle is exact.
-   *
-   * The fragment stage computes the kind's pattern value once and then replaces
-   * the base colour after the colour map (vertex colours still multiply it), the
-   * roughness after the roughness map, and perturbs the shading normal after the
-   * normal maps by the height `value × relief`: the screen-space derivatives of
-   * the height and the view-space position give Blinn's bump (Blinn 1978,
-   * "Simulation of wrinkled surfaces", SIGGRAPH) in Mikkelsen's surface-gradient
-   * form, the same construction three uses for bump maps. Every uniform is set
-   * once here from the surface; the program key names the kind and whether a
-   * piece is sampled, so materials of one kind share a program.
-   */
   const frame: ReturnType<
     typeof AutoMovieEngineMaterial.proceduralFrame
   > | null =
@@ -120,7 +97,7 @@ export function applyProceduralSurfaceShading(
     };
   }
   material.userData.procedural = surface;
-  AutoMovieRenderMaterial.addShaderPatch(material, {
+  addRenderShaderPatch(material, {
     key: `automovie-procedural-${surface.kind}${piece === undefined ? "" : "-piece"}`,
     apply: (shader: IAutoMovieRenderMaterialShaderSource): void => {
       Object.assign(shader.uniforms, uniforms);
@@ -153,7 +130,7 @@ export function applyProceduralSurfaceShading(
           "#include <common>",
           [
             "#include <common>",
-            AutoMovieRenderProceduralNoiseGlsl,
+            PROCEDURAL_NOISE_GLSL,
             proceduralPatternGlsl(surface.kind),
             "varying vec3 vAutoMovieProceduralPoint;",
             "uniform vec3 uProceduralColor0;",

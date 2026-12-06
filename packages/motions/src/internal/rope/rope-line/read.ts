@@ -1,9 +1,9 @@
 import { AutoMovieEngineVector3, AutoMovieEngineQuaternion } from "@automovie/engine";
 import type { IAutoMovieMotionHumanPropReader, IAutoMovieAffordance, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
 
-import type { IRead as IRopeLineRead } from "./IRead";
-import type { ILine as IRopeLineLine } from "./ILine";
-import { refusal as ropeLineRefusal } from "./refusal";
+import type { IRead } from "./IRead";
+import type { ILine } from "./ILine";
+import { refusal } from "./refusal";
 
 /**
  * Read a rope line.
@@ -15,11 +15,11 @@ import { refusal as ropeLineRefusal } from "./refusal";
  * length.
  */
 export function read(
-  context: IRopeLineRead,
+  context: IRead,
   subject: string,
   id: string,
   mode?: "fixedRigid",
-): IRopeLineLine {
+): ILine {
   const reader: IAutoMovieMotionHumanPropReader = context.prop(subject);
   const bar: IAutoMovieAffordance | undefined = reader.prop.affordances?.find(
     (item: IAutoMovieAffordance): boolean =>
@@ -30,7 +30,7 @@ export function read(
     bar?.length === undefined ||
     bar.length <= 0
   )
-    throw ropeLineRefusal("line", id, `${subject} has no fixed rope line ${id}`);
+    throw refusal("line", id, `${subject} has no fixed rope line ${id}`);
   if (
     mode === "fixedRigid" &&
     (reader.prop.fixed !== true ||
@@ -38,7 +38,7 @@ export function read(
       (reader.prop.tethers?.length ?? 0) !== 0 ||
       bar.frame.scale.x !== 1)
   )
-    throw ropeLineRefusal("line", id, "the crawl needs a fixed rigid rope of unit length scale");
+    throw refusal("line", id, "the crawl needs a fixed rigid rope of unit length scale");
   const world: IAutoMovieRigidTransform = reader.frame(context.offset);
   const center: IAutoMovieVector3 = AutoMovieEngineVector3.add(
     world.position,

@@ -5,6 +5,8 @@ import type {
 } from "@automovie/interface";
 
 /** Read a rig constraint or the default humanoid constraint for the bone. */
-export function humanRangeConstraintOf(bone: IAutoMovieBone): IAutoMovieJointConstraint | null {
+export function humanRangeConstraintOf(
+  bone: Pick<IAutoMovieBone, "bone" | "constraint">,
+): IAutoMovieJointConstraint | null {
   return bone.constraint ?? AutoMovieEngineDefaultHumanoidRom[bone.bone] ?? null;
 }

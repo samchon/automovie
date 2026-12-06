@@ -1,35 +1,13 @@
-import type {
-  IAutoMovieMotionHumanPerformance,
-  IAutoMovieRigidTransform,
-} from "@automovie/interface";
-import type { CarrierBones } from "../CarrierBones";
+import type { IAutoMovieRigidTransform } from "@automovie/interface";
 import type { IPropDemand } from "./IPropDemand";
 import type { IPropSample } from "./IPropSample";
 import type { ISiteSample } from "./ISiteSample";
 import type { Prop } from "../Prop";
 import { prepareDisplayTravel } from "./prepareDisplayTravel";
 
-type DisplayedProp = IAutoMovieMotionHumanPerformance.IDisplayedProp;
-
-interface IDisplayPropReader {
-  sample(
-    time: number,
-    contactFrame: boolean,
-    contactSites: readonly boolean[] | undefined,
-    carrierBones: CarrierBones | undefined,
-  ): IPropSample;
-  project(sample: IPropSample): DisplayedProp;
-}
-
-function prepareIndependentPropFrame({ prop, tethered, grips, driven }: Prop): (
-  time: number,
-) => boolean {
-  if (tethered.length !== 0) return (): boolean => false;
-  if (prop.motion !== undefined || (grips?.length ?? 0) === 0)
-    return (): boolean => true;
-  // During a root path the producer reads the drive before consulting custody.
-  return (time): boolean => time < (driven?.at(time)?.end ?? -Infinity);
-}
+import type { DisplayedProp } from "./prepare-display-prop/DisplayedProp";
+import type { IDisplayPropReader } from "./prepare-display-prop/IDisplayPropReader";
+import { prepareIndependentPropFrame } from "./prepare-display-prop/prepareIndependentPropFrame";
 
 /** Bind a prop's display frame, travel and material sites for its demanded reads. */
 export function prepareDisplayProp(demand: IPropDemand): IDisplayPropReader {

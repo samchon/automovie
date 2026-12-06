@@ -16,7 +16,8 @@ import { prepareHumanTouchEffectorGoal } from "../touch-placement/prepareHumanTo
 import { humanFrameTurn } from "./humanFrameTurn";
 import { prepareHumanFramePoint } from "./prepareHumanFramePoint";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import * as humanFrameScope from "./humanFrameScope";
+import { prepareHumanPostureSiteFrame } from "./prepareHumanPostureSiteFrame";
+import { readHumanPostureRootFrame } from "./readHumanPostureRootFrame";
 
 /** Fit the presenting arm once and keep the resulting skin frame on the root. */
 export function prepareHumanPresentedFrame(
@@ -47,11 +48,11 @@ export function prepareHumanPresentedFrame(
     side,
     { surface: "palm", shape: "flat" },
   )(point, { x: 0, y: 1, z: 0 }, across, AutoMovieMotionHumanBend.prepareHang(body, side)(entry));
-  const site = humanFrameScope.prepareSite(
+  const site = prepareHumanPostureSiteFrame(
     body,
     side === "left" ? "forearmLeft" : "forearmRight",
   );
-  return AutoMovieEngineRigidTransform.prepareRelative(humanFrameScope.root(entry))(
+  return AutoMovieEngineRigidTransform.prepareRelative(readHumanPostureRootFrame(entry))(
     site({ ...entry, limbs: { ...entry.limbs, [`${side}Arm`]: goal } }),
   );
 }

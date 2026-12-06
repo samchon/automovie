@@ -1,13 +1,8 @@
+import type { IHumanFitFloorVector } from "./IHumanFitFloorVector";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IHumanFitBalanceBaseThrough } from "./IHumanFitBalanceBaseThrough";
 import type { IHumanFitBalanceRider } from "./IHumanFitBalanceRider";
-import type {
-  IReadingAnchorsItem,
-} from "./i-human-fit-balance-reading/IReadingAnchorsItem";
-import type {
-  IReadingNormalsItem,
-} from "./i-human-fit-balance-reading/IReadingNormalsItem";
 
 /**
  * A posed body's balance.
@@ -24,12 +19,12 @@ export interface IHumanFitBalanceReading {
    * through: a hull's corners in order round it, a segment's first end thrice
    * and its second, or a point four times.
    */
-  anchors: IReadingAnchorsItem[];
+  anchors: IHumanFitFloorVector[];
 
   /**
    * Each half-plane's unit inward direction, in the anchors' order.
    */
-  normals: IReadingNormalsItem[];
+  normals: IHumanFitFloorVector[];
 
   /**
    * Each half-plane's signed distance of the centre inside it, metres, in the

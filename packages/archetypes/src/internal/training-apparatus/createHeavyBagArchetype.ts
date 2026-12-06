@@ -8,7 +8,9 @@ import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDraw
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
-import { AutoMovieArchetypeHeavyBag } from "../../gym/AutoMovieArchetypeHeavyBag";
+import type { AutoMovieArchetypeHeavyBag } from "../../gym/AutoMovieArchetypeHeavyBag";
+import { HEAVY_BAG_BANDS } from "./HEAVY_BAG_BANDS";
+import { HEAVY_BAG_UNITS } from "./HEAVY_BAG_UNITS";
 
 /**
  * A hanging heavy bag: a cylinder of the drawn height and diameter hanging from
@@ -24,12 +26,12 @@ export function createHeavyBagArchetype(
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeHeavyBag.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeHeavyBag.Dimension>(
       "heavyBag",
-      AutoMovieArchetypeHeavyBag.UNITS,
+      HEAVY_BAG_UNITS,
       seed,
       params,
     );
   const d: Record<AutoMovieArchetypeHeavyBag.Dimension, number> =
-    draw.dimensions(AutoMovieArchetypeHeavyBag.BANDS);
+    draw.dimensions(HEAVY_BAG_BANDS);
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeHeavyBag.Affordance,
     AutoMovieArchetypeHeavyBag.Dimension

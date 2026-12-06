@@ -1,6 +1,7 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
-import { AutoMovieArchetypeInstrument } from "../../music/AutoMovieArchetypeInstrument";
+import type { AutoMovieArchetypeInstrument } from "../../music/AutoMovieArchetypeInstrument";
+import { INSTRUMENT_PRODUCERS } from "./INSTRUMENT_PRODUCERS";
 
 /** Reads a saved instrument recipe using its canonical producer. */
 export function createInstrumentArchetype(
@@ -11,5 +12,5 @@ export function createInstrumentArchetype(
   AutoMovieArchetypeInstrument.Dimension
 > {
   const kind: AutoMovieArchetypeInstrument.Kind = params.kind;
-  return AutoMovieArchetypeInstrument.PRODUCERS[kind](params, seed);
+  return INSTRUMENT_PRODUCERS[kind](params, seed);
 }

@@ -4,8 +4,11 @@ import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder"
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import { AutoMovieArchetypePoolEdge } from "../../sport/AutoMovieArchetypePoolEdge";
+import type { AutoMovieArchetypePoolEdge } from "../../sport/AutoMovieArchetypePoolEdge";
 import type { IPoolEdgeCentre } from "./IPoolEdgeCentre";
+import { POOL_EDGE_BANDS } from "./POOL_EDGE_BANDS";
+import { POOL_EDGE_ESTIMATES } from "./POOL_EDGE_ESTIMATES";
+import { POOL_EDGE_UNITS } from "./POOL_EDGE_UNITS";
 
 /** Build a pool end-wall segment and its deck and water contacts. */
 export function createPoolEdgeArchetype(
@@ -18,16 +21,13 @@ export function createPoolEdgeArchetype(
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypePoolEdge.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypePoolEdge.Dimension>(
       "poolEdge",
-      AutoMovieArchetypePoolEdge.UNITS,
+      POOL_EDGE_UNITS,
       seed,
       params,
     );
   const kind: AutoMovieArchetypePoolEdge.Kind = params.kind;
   const d: Partial<Record<AutoMovieArchetypePoolEdge.Dimension, number>> =
-    draw.dimensions(
-      AutoMovieArchetypePoolEdge.BANDS[kind],
-      AutoMovieArchetypePoolEdge.BANDS,
-    );
+    draw.dimensions(POOL_EDGE_BANDS[kind], POOL_EDGE_BANDS);
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypePoolEdge.Affordance,
     AutoMovieArchetypePoolEdge.Dimension
@@ -48,12 +48,12 @@ export function createPoolEdgeArchetype(
     AutoMovieEngineVector3.create(
       width,
       -floor,
-      AutoMovieArchetypePoolEdge.ESTIMATES.deck,
+      POOL_EDGE_ESTIMATES.deck,
     ),
     AutoMovieEngineVector3.create(
       0,
       floor / 2,
-      -AutoMovieArchetypePoolEdge.ESTIMATES.deck / 2,
+      -POOL_EDGE_ESTIMATES.deck / 2,
     ),
     {
       color: "#d9dcd6",
@@ -64,12 +64,12 @@ export function createPoolEdgeArchetype(
     "rest-ledge",
     AutoMovieEngineVector3.create(
       width,
-      AutoMovieArchetypePoolEdge.ESTIMATES.ledge,
+      POOL_EDGE_ESTIMATES.ledge,
       d.ledgeWidth!,
     ),
     AutoMovieEngineVector3.create(
       0,
-      ledge - AutoMovieArchetypePoolEdge.ESTIMATES.ledge / 2,
+      ledge - POOL_EDGE_ESTIMATES.ledge / 2,
       d.ledgeWidth! / 2,
     ),
     { color: "#d9dcd6" },
@@ -91,12 +91,12 @@ export function createPoolEdgeArchetype(
       AutoMovieEngineVector3.create(
         0,
         0,
-        -AutoMovieArchetypePoolEdge.ESTIMATES.deck / 2,
+        -POOL_EDGE_ESTIMATES.deck / 2,
       ),
     ),
     extent: null,
     width,
-    depth: AutoMovieArchetypePoolEdge.ESTIMATES.deck,
+    depth: POOL_EDGE_ESTIMATES.deck,
   });
   builder.affordance({
     id: "wall",
@@ -150,34 +150,34 @@ export function createPoolEdgeArchetype(
   const slope: number = d.slope! * AutoMovieArchetypeUnits.DEGREE;
   const pedestal: number =
     top +
-    (Math.tan(slope) * AutoMovieArchetypePoolEdge.ESTIMATES.recess) / 2 -
-    AutoMovieArchetypePoolEdge.ESTIMATES.slab / Math.cos(slope);
+    (Math.tan(slope) * POOL_EDGE_ESTIMATES.recess) / 2 -
+    POOL_EDGE_ESTIMATES.slab / Math.cos(slope);
   builder.box(
     "pedestal",
     AutoMovieEngineVector3.create(
       size,
       pedestal,
-      size - AutoMovieArchetypePoolEdge.ESTIMATES.recess,
+      size - POOL_EDGE_ESTIMATES.recess,
     ),
     AutoMovieEngineVector3.create(
       0,
       pedestal / 2,
-      -(size + AutoMovieArchetypePoolEdge.ESTIMATES.recess) / 2,
+      -(size + POOL_EDGE_ESTIMATES.recess) / 2,
     ),
     { color: "#e7e9ec" },
   );
   const centre: IPoolEdgeCentre = {
     y:
-      top - (AutoMovieArchetypePoolEdge.ESTIMATES.slab / 2) * Math.cos(slope),
+      top - (POOL_EDGE_ESTIMATES.slab / 2) * Math.cos(slope),
     z:
       -size / 2 -
-      (AutoMovieArchetypePoolEdge.ESTIMATES.slab / 2) * Math.sin(slope),
+      (POOL_EDGE_ESTIMATES.slab / 2) * Math.sin(slope),
   };
   builder.box(
     "top",
     AutoMovieEngineVector3.create(
       size,
-      AutoMovieArchetypePoolEdge.ESTIMATES.slab,
+      POOL_EDGE_ESTIMATES.slab,
       size,
     ),
     AutoMovieEngineVector3.create(0, centre.y, centre.z),
@@ -207,16 +207,16 @@ export function createPoolEdgeArchetype(
   const grip: number = water + d.gripHeight!;
   builder.rod(
     "backstroke-grip",
-    AutoMovieArchetypePoolEdge.ESTIMATES.grip / 2,
+    POOL_EDGE_ESTIMATES.grip / 2,
     AutoMovieEngineVector3.create(
       -size / 2,
       grip,
-      -AutoMovieArchetypePoolEdge.ESTIMATES.grip / 2,
+      -POOL_EDGE_ESTIMATES.grip / 2,
     ),
     AutoMovieEngineVector3.create(
       size / 2,
       grip,
-      -AutoMovieArchetypePoolEdge.ESTIMATES.grip / 2,
+      -POOL_EDGE_ESTIMATES.grip / 2,
     ),
     { color: "#b9bec4" },
   );
@@ -228,7 +228,7 @@ export function createPoolEdgeArchetype(
       AutoMovieEngineVector3.create(
         0,
         grip,
-        -AutoMovieArchetypePoolEdge.ESTIMATES.grip / 2,
+        -POOL_EDGE_ESTIMATES.grip / 2,
       ),
       AutoMovieEngineVector3.create(0, 0, 1),
       AutoMovieEngineVector3.create(1, 0, 0),

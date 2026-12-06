@@ -5,16 +5,18 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeCar } from "../../vehicles/AutoMovieArchetypeCar";
 import type { ICarBodyLayout } from "./ICarBodyLayout";
+import { CAR_BRIGHT_METAL } from "./CAR_BRIGHT_METAL";
+import { CAR_DARK_TRIM } from "./CAR_DARK_TRIM";
+import { CAR_GREY_TRIM } from "./CAR_GREY_TRIM";
 import { CAR_RECIPE_FOOT } from "./CAR_RECIPE_FOOT";
-
-import { CAR_CABIN_METAL } from "./CAR_CABIN_METAL";
 
 /**
  * The driver's controls: the steering wheel and the accelerator. The brake,
  * the gear lever, the mirror and the belt grip are not built until a source
  * places them.
- * Parameter builder: The car under construction.
- * Parameter l: The layout.
+ *
+ * @param builder The car under construction.
+ * @param l The layout.
  */
 export function controlsCarCabin(
   builder: AutoMovieArchetypeBuilder<
@@ -45,7 +47,7 @@ export function controlsCarCabin(
       hub,
       AutoMovieEngineVector3.scale(axis, 0.015),
     ),
-    { color: DARK },
+    { color: CAR_DARK_TRIM },
   );
   builder.rod(
     "steering-column",
@@ -55,7 +57,7 @@ export function controlsCarCabin(
       AutoMovieEngineVector3.scale(axis, 0.3),
     ),
     hub,
-    { color: GREY },
+    { color: CAR_GREY_TRIM },
   );
   builder.rod(
     "steering-spoke",
@@ -74,7 +76,7 @@ export function controlsCarCabin(
         AutoMovieEngineVector3.create(d.steeringDiameter! / 2, 0, 0),
       ),
     ),
-    { color: CAR_CABIN_METAL },
+    { color: CAR_BRIGHT_METAL },
   );
   builder.affordance({
     id: "wheel",
@@ -150,7 +152,7 @@ export function controlsCarCabin(
     AutoMovieEngineVector3.create(0.05, 0.01, 0.08),
     at,
     {
-      color: DARK,
+      color: CAR_DARK_TRIM,
       rotation: AutoMovieArchetypeFrame.facing(
         at,
         sole,
@@ -176,13 +178,3 @@ export function controlsCarCabin(
     parts: ["pedal-accelerator"],
   });
 }
-
-/**
- * A dark trim's colour.
- */
-const DARK: string = "#22262b";
-
-/**
- * A grey trim's colour.
- */
-const GREY: string = "#55595f";

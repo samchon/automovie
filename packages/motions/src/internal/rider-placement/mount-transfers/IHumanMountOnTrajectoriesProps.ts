@@ -5,7 +5,7 @@ import type {
   IAutoMoviePose,
 } from "@automovie/interface";
 import type { prepareSeatedPalms } from "./prepareSeatedPalms";
-import { type IHumanSwungLegSwing } from "./HumanSwungLeg";
+import type { IHumanSwungLegSwing } from "./IHumanSwungLegSwing";
 import type { IHumanMountOnTrajectoriesPropsCrossing } from "./IHumanMountOnTrajectoriesPropsCrossing";
 
 /*

@@ -12,9 +12,10 @@ import type { Box3, Plane } from "three";
  * one plus the magnitudes summed, keeps a corner lying on the plane, which
  * rounds by a few ulps, from counting as a crossing. The camera inspection's
  * framing grade and the frame edge measure test the same way.
- * Parameter box: World-space bounds.
- * Parameter plane: Frustum plane with an inward normal.
- * Returns: `true` when part of the box lies outside the plane.
+ *
+ * @param box World-space bounds.
+ * @param plane Frustum plane with an inward normal.
+ * @returns `true` when part of the box lies outside the plane.
  */
 export function crossesFrustumPlane(box: Box3, plane: Plane): boolean {
   const { x, y, z }: Plane["normal"] = plane.normal;

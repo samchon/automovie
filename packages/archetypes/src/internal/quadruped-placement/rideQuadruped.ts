@@ -5,15 +5,21 @@ import type {
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
-import { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
+import type { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
+import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
 import type { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchetypeQuadruped";
-import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
-import { AutoMovieArchetypeQuadrupedFooting } from "../../animals/AutoMovieArchetypeQuadrupedFooting";
+import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
+import type { AutoMovieArchetypeQuadrupedFooting } from "../../animals/AutoMovieArchetypeQuadrupedFooting";
 import { AutoMovieArchetypeQuadrupedGait } from "../../animals/AutoMovieArchetypeQuadrupedGait";
-import { AutoMovieArchetypeQuadrupedLameness } from "../../animals/AutoMovieArchetypeQuadrupedLameness";
-import { AutoMovieArchetypeQuadrupedLocomotion } from "../../animals/AutoMovieArchetypeQuadrupedLocomotion";
-import { AutoMovieArchetypeQuadrupedMotion } from "../../animals/AutoMovieArchetypeQuadrupedMotion";
+import type { AutoMovieArchetypeQuadrupedLameness } from "../../animals/AutoMovieArchetypeQuadrupedLameness";
+import { prepareQuadrupedLamenessArchetype } from "../equine-body-placement/prepareQuadrupedLamenessArchetype";
+import { prepareNodQuadrupedMotionArchetype } from "../quadruped-anatomy/prepareNodQuadrupedMotionArchetype";
+import { admitQuadrupedLocomotionArchetype } from "../quadruped-gait/admitQuadrupedLocomotionArchetype";
+import { ofQuadrupedGaitArchetype } from "../quadruped-gait/ofQuadrupedGaitArchetype";
+import { rangeQuadrupedGaitArchetype } from "../quadruped-gait/rangeQuadrupedGaitArchetype";
+import { alongRideArchetype } from "../trajectory/alongRideArchetype";
+import { bankedTrajectoryArchetype } from "../trajectory/bankedTrajectoryArchetype";
+import { leanTrajectoryArchetype } from "../trajectory/leanTrajectoryArchetype";
 import type { IEquineFlightClockClock } from "../equine-flight/IEquineFlightClockClock";
 import { ofEquineFlightClock } from "../equine-flight/ofEquineFlightClock";
 import type { IEquineFootworkInstant } from "../equine-footing/IEquineFootworkInstant";
@@ -127,24 +133,24 @@ import { refuseQuadrupedReach } from "./refuseQuadrupedReach";
  * goals and cylinder/capsule soles constrain one body-root height; the gait's
  * bob is its soft preference, while the horizontal trajectory is kept. The shared
  * generic FK must reproduce every solved origin and endpoint.
- * Parameter animal: The animal, as `createQuadruped` or its kind's producer builds
+ * @param animal The animal, as `createQuadruped` or its kind's producer builds
  * it.
- * Parameter route: The trajectory its root follows, or a planned trajectory such as a timed
+ * @param route The trajectory its root follows, or a planned trajectory such as a timed
  * one (`AutoMovieArchetypeTrajectory.timed`), ridden as one leg whose strides
  * take the gait its speed calls for, or a planned trajectory with named-gait cues
  * (`AutoMovieArchetypeQuadruped.IRideCued`) whose cued intervals take the named gait; a leg may
  * name the `gait`, the `lead` and an equine technique.
- * Parameter gait: The gait of every stride whose leg names none; absent, the speed
+ * @param gait The gait of every stride whose leg names none; absent, the speed
  * chooses it.
- * Parameter table: Optional admitted authoring table, replacing only this ride's
+ * @param table Optional admitted authoring table, replacing only this ride's
  * gait data.
- * Returns: The ride.
- * When the animal is no quadruped's, a
+ * @returns The ride.
+ * @throws {AutoMovieArchetypeRefusal} When the animal is no quadruped's, a
  * supplied table fails AutoMovieArchetypeQuadrupedLocomotion.admit, a gait is
  * not in the selected table, a requested speed is outside its domain, the
  * trajectory is malformed, a technique is inadmissible, or its phase advance
  * exceeds representability/capacity before stride enumeration.
- * For unsupported geometry/carriage or foot goals whose
+ * @throws {RangeError} For unsupported geometry/carriage or foot goals whose
  * four fixed chains and body-floor constraint have no common root height.
  */
 export function rideQuadruped<Affordance extends string, D extends string>(
@@ -258,7 +264,7 @@ export function rideQuadruped<Affordance extends string, D extends string>(
       ? source
       : {
           ...source,
-          table: AutoMovieArchetypeQuadrupedLocomotion.admit(table),
+          table: admitQuadrupedLocomotionArchetype(table),
         };
   const dimensions: Readonly<
     Partial<Record<AutoMovieArchetypeQuadrupedBody.Dimension, number>>
@@ -346,7 +352,7 @@ export function rideQuadruped<Affordance extends string, D extends string>(
     trajectory.lean !== undefined ||
     trajectory.lameness !== undefined;
   const limp: AutoMovieArchetypeQuadrupedLameness.Offset | undefined =
-    AutoMovieArchetypeQuadrupedLameness.prepare(
+    prepareQuadrupedLamenessArchetype(
       species.archetype,
       trajectory.lameness,
       trajectory.legs,
@@ -390,23 +396,23 @@ export function rideQuadruped<Affordance extends string, D extends string>(
         const gait: AutoMovieArchetypeQuadrupedGait.Gait = strides.strideOf(index).gait;
         const known: ITrunkGait | undefined = trunkGaits.get(gait);
         if (known !== undefined) return known;
-        const row: AutoMovieArchetypeQuadrupedGait.IGait = AutoMovieArchetypeQuadrupedGait.of(
+        const row: AutoMovieArchetypeQuadrupedGait.IGait = ofQuadrupedGaitArchetype(
           species,
           gait,
         );
-        const left: ITrunkGait["left"] = AutoMovieArchetypeQuadrupedMotion.prepareNod(
+        const left: ITrunkGait["left"] = prepareNodQuadrupedMotionArchetype(
           species,
           { gait, lead: "left" },
           0,
         );
         const admitted: ITrunkGait = {
-          minimum: AutoMovieArchetypeQuadrupedGait.range(species, gait, withers).minimum,
+          minimum: rangeQuadrupedGaitArchetype(species, gait, withers).minimum,
           bob: row.bob * withers / 2,
           beats: 2 * Math.PI * AutoMovieArchetypeQuadrupedGait.BEATS[gait],
           support: row.nod.timing === "support",
           left,
           right: row.nod.timing === "lead"
-            ? AutoMovieArchetypeQuadrupedMotion.prepareNod(
+            ? prepareNodQuadrupedMotionArchetype(
                 species,
                 { gait, lead: "right" },
                 0,
@@ -511,11 +517,11 @@ export function rideQuadruped<Affordance extends string, D extends string>(
       );
       const inward: number =
         trajectory.leanIn === true
-          ? AutoMovieArchetypeTrajectory.lean(state)
+          ? leanTrajectoryArchetype(state)
           : 0;
       return inward === 0
         ? pitched
-        : AutoMovieArchetypeTrajectory.banked(
+        : bankedTrajectoryArchetype(
             { ...state, placement: pitched },
             inward,
           );
@@ -724,7 +730,7 @@ export function rideQuadruped<Affordance extends string, D extends string>(
   }
   const assembly: IAssembly =
     footwork.jump === undefined ? assemble([]) : prepareJump(footwork.jump);
-  return AutoMovieArchetypeRide.along(
+  return alongRideArchetype(
     animal,
     plan,
     assembly.posed,

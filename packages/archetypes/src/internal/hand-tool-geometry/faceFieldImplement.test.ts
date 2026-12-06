@@ -1,7 +1,7 @@
 import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieAffordance, IAutoMovieVector3 } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import type { AutoMovieArchetypeLongTool } from "../../props/AutoMovieArchetypeLongTool";
 import { faceFieldImplement } from "./faceFieldImplement";
 import { prepareLongImplementDraw } from "./prepareLongImplementDraw";
@@ -21,7 +21,7 @@ function face(direction: "normal" | "along"): IAutoMovieAffordance {
 }
 
 test("faces the implement's end down its axis at the origin", (): void => {
-  for (const direction of ["normal", "along"] as const) {
+  for (const direction of ["normal", "along"] satisfies ("normal" | "along")[]) {
     const made: IAutoMovieAffordance = face(direction);
     near(made.frame.translation, { x: 0, y: 0, z: 0 });
     near(AutoMovieEngineQuaternion.rotateVector(made.frame.rotation, { x: 0, y: 1, z: 0 }), { x: 0, y: -1, z: 0 });

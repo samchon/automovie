@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieArchetypeConvexCell } from "../../core/AutoMovieArchetypeConvexCell";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { solidQuadrupedFootingClip } from "./solidQuadrupedFootingClip";
 
 function solid(id: string, geometry: IAutoMovieGeometry): IAutoMovieModelPart {
@@ -34,19 +34,19 @@ describe("solidQuadrupedFootingClip", (): void => {
 
   test("keeps a cylinder's and a cone's flat ends rather than rounding them", (): void => {
     for (const type of ["cylinder", "cone"] as const) {
-      const solid = solidQuadrupedFootingClip(part({ type, radius: 0.1, height: 0.5 }), undefined);
-      assert.ok(solid?.kind === type, type);
-      assert.ok("height" in solid && solid.height === 0.5 && solid.radius === 0.1, type);
+      const clipped = solidQuadrupedFootingClip(part({ type, radius: 0.1, height: 0.5 }), undefined);
+      assert.ok(clipped?.kind === type, type);
+      assert.ok("height" in clipped && clipped.height === 0.5 && clipped.radius === 0.1, type);
     }
   });
 
   test("clips a mesh part by its own convex cell, with its faces", (): void => {
     const cell: AutoMovieArchetypeConvexCell.ICell = AutoMovieArchetypeConvexCell.of(CUBE);
     const rock: IAutoMovieModelPart = solid("rock", cell.geometry);
-    const solid = solidQuadrupedFootingClip(rock, new Map([["rock", cell]]));
-    assert.ok(solid?.kind === "hull");
-    assert.deepEqual(solid.points, cell.points);
-    assert.ok(solid.hull !== undefined);
+    const clipped = solidQuadrupedFootingClip(rock, new Map([["rock", cell]]));
+    assert.ok(clipped?.kind === "hull");
+    assert.deepEqual(clipped.points, cell.points);
+    assert.ok(clipped.hull !== undefined);
   });
 
   test("gives no solid for a plane and refuses a mesh without its matching cell", (): void => {

@@ -4,7 +4,7 @@ import {
 } from "@automovie/engine";
 import type { IAutoMoviePhysicalShapeBounds } from "@automovie/interface";
 import type { IMountTreadCell } from "./IMountTreadCell";
-import type { IPrepareMountSeatSolid } from "./prepareMountSeat";
+import type { IPrepareMountSeatSolid } from "./IPrepareMountSeatSolid";
 import type { IPrepareMountTreadPlate } from "./IPrepareMountTreadPlate";
 
 /**

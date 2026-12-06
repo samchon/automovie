@@ -24,12 +24,7 @@ import {
 import {
   STAGGER_REFERENCE_ANGLE,
 } from "../stagger-bounds/STAGGER_REFERENCE_ANGLE";
-import type {
-  IBendingShiftMore,
-} from "./prepare-stagger-bend/IBendingShiftMore";
-import type {
-  BendingEntryResult,
-} from "./prepare-stagger-bend/BendingEntryResult";
+import type { StaggerBendAxis } from "../StaggerBendAxis";
 
 /**
  * The centre of mass's shift per sine of the trunk's tilt about the hips.
@@ -50,7 +45,7 @@ export function prepareStaggerBend(
   body: IAutoMovieMotionHumanActionContext["body"],
   entry: IAutoMovieMotionHumanActionContext["entry"],
   centreOf: ReturnType<typeof prepareHumanBalanceCentre>,
-): Record<BendingEntryResult, IAutoMovieVector3> {
+): Record<StaggerBendAxis, IAutoMovieVector3> {
   const pivot: ReturnType<typeof prepareHumanTrunkPosePivot> =
     prepareHumanTrunkPosePivot(body);
   const lower: ReturnType<ReturnType<typeof prepareLowerHumanPosture>> =
@@ -64,7 +59,7 @@ export function prepareStaggerBend(
   };
   const upright: IAutoMovieVector3 = centreOf(standing);
   const sine: number = Math.sin((STAGGER_REFERENCE_ANGLE * Math.PI) / 180);
-  function shift(more: IBendingShiftMore): IAutoMovieVector3 {
+  function shift(more: Record<StaggerBendAxis, number>): IAutoMovieVector3 {
     const tilted: IAutoMovieMotionHumanPosture = pivot(standing, more);
     const centre: IAutoMovieVector3 = centreOf({
       ...tilted,

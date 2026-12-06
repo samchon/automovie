@@ -4,6 +4,7 @@ import type {
   IAutoMovieSoftAnchor,
   IAutoMovieSoftAnchorBinding,
   IAutoMovieSoftBodyResolvedAnchor,
+  IAutoMovieSoftNodeTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -26,7 +27,7 @@ export function prepareSoftWearableAnchor(
   step: number,
 ) => IAutoMovieSoftBodyResolvedAnchor {
   const binding: IAutoMovieSoftAnchorBinding = anchor.binding!;
-  const { particle } = anchor;
+  const { particle }: IAutoMovieSoftAnchor = anchor;
   const resolveLocalPoint: (
     position: IAutoMovieVector3,
     rotation: IAutoMovieQuaternion,
@@ -36,7 +37,7 @@ export function prepareSoftWearableAnchor(
       frame: ISoftWearableFrame,
       step: number,
     ): IAutoMovieSoftBodyResolvedAnchor => {
-    const node = frame.nodes[place];
+    const node: IAutoMovieSoftNodeTransform | undefined = frame.nodes[place];
     if (node === undefined)
         throw new Error(
           `wearable soft frame[${step}] is missing node "${binding.node}"`,
@@ -54,7 +55,7 @@ export function prepareSoftWearableAnchor(
     frame: ISoftWearableFrame,
     step: number,
   ): IAutoMovieSoftBodyResolvedAnchor => {
-    const actor = frame.actors[place];
+    const actor: ISoftWearableActor | undefined = frame.actors[place];
     if (actor === undefined)
       throw new Error(
         `wearable soft frame[${step}] is missing actor "${binding.actor}"`,

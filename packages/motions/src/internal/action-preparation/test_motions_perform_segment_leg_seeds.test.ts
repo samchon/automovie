@@ -19,7 +19,7 @@ import {
 } from "../human-performance-reading/prepareHumanPerformanceBones";
 import { prepareSolveHumanGoals } from "./prepareSolveHumanGoals";
 import { prepareReadHumanLimbSeed } from "../body-kinematics/prepareReadHumanLimbSeed";
-import { standingPerformanceState } from "../../../../../test/src/features/internal/fixtures/standingPerformanceState";
+import { standingPerformanceState } from "../../../../../tooling/test-runner/src/support/motions/standingPerformanceState";
 
 /**
  * A leg's prepared continuation seed is read only when that leg has a goal.
@@ -66,7 +66,7 @@ export async function test_motions_perform_segment_leg_seeds(): Promise<void> {
     prepareReadHumanLimbSeed(body, "leftLeg")(entry.pose);
   const rightSeed: IAutoMovieSwivelSeed | null =
     prepareReadHumanLimbSeed(body, "rightLeg")(entry.pose);
-  const solve = prepareSolveHumanGoals(body, false);
+  const solve = prepareSolveHumanGoals(body);
   let leftReads: number = 0;
   let rightReads: number = 0;
   const near: IAutoMovieMotionHumanResolveHumanPosture.INear = {

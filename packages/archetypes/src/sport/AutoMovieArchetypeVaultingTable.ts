@@ -1,11 +1,13 @@
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 
+import { VAULTING_TABLE_BANDS } from "../internal/sport-implements/VAULTING_TABLE_BANDS";
+import { VAULTING_TABLE_BASE } from "../internal/sport-implements/VAULTING_TABLE_BASE";
+import { VAULTING_TABLE_COLUMN } from "../internal/sport-implements/VAULTING_TABLE_COLUMN";
+import { VAULTING_TABLE_TOP } from "../internal/sport-implements/VAULTING_TABLE_TOP";
+import { VAULTING_TABLE_UNITS } from "../internal/sport-implements/VAULTING_TABLE_UNITS";
 import { createVaultingTableArchetype } from "../internal/sport-implements/createVaultingTableArchetype";
-import { VAULTING_TABLE_NORMS_SOURCE } from "../internal/track-apparatus/VAULTING_TABLE_NORMS_SOURCE";
-import { VAULTING_TABLE_SHARED } from "../internal/track-apparatus/VAULTING_TABLE_SHARED";
 
 /** Constructs the vaulting table archetype from its recipe. */
 export namespace AutoMovieArchetypeVaultingTable {
@@ -65,13 +67,13 @@ export namespace AutoMovieArchetypeVaultingTable {
   }
 
   /** The top block's thickness, metres. An estimate, not read at a source. */
-  export const TOP: number = 0.25;
+  export const TOP: number = VAULTING_TABLE_TOP;
 
   /** The base plate's thickness, metres. An estimate, not read at a source. */
-  export const BASE: number = 0.05;
+  export const BASE: number = VAULTING_TABLE_BASE;
 
   /** The column's diameter, metres. An estimate, not read at a source. */
-  export const COLUMN: number = 0.12;
+  export const COLUMN: number = VAULTING_TABLE_COLUMN;
 
   /** Every kind, for a caller that reads one at run time. */
   export const KINDS: readonly Kind[] = ["men", "women"];
@@ -79,34 +81,10 @@ export namespace AutoMovieArchetypeVaultingTable {
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    height: "m",
-    length: "m",
-    width: "m",
-    mass: "kg",
-  };
+  > = VAULTING_TABLE_UNITS;
 
   /** The band of each free dimension, by kind. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Record<Dimension, IAutoMovieArchetypeBand>>>
-  > = {
-    men: {
-      ...VAULTING_TABLE_SHARED,
-      height: AutoMovieArchetypeBand.metres(
-        1.34,
-        1.36,
-        VAULTING_TABLE_NORMS_SOURCE,
-        true,
-      ),
-    },
-    women: {
-      ...VAULTING_TABLE_SHARED,
-      height: AutoMovieArchetypeBand.metres(
-        1.24,
-        1.26,
-        VAULTING_TABLE_NORMS_SOURCE,
-        true,
-      ),
-    },
-  };
+  > = VAULTING_TABLE_BANDS;
 }

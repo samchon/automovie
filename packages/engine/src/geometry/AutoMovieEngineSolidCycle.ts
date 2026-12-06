@@ -37,6 +37,7 @@ export namespace AutoMovieEngineSolidCycle {
    * @param k The segment, vertex `k` to `k + 1`.
    * @param reversed Whether the caller walks the segment from `k + 1` to `k`,
    *   as a clip does that joins two trims.
+   * @param cycle The cycle.
    * @returns The owner's readers with the removed side of the directed chord,
    *   or null where the segment is a chord.
    */
@@ -84,6 +85,7 @@ export namespace AutoMovieEngineSolidCycle {
    * @param v The point's `v`.
    * @param period The face's phase period; absent for a face that is not
    *   periodic.
+   * @param cycle The cycle.
    * @returns True on the kept side or on the boundary.
    */
   export function held(
@@ -119,6 +121,7 @@ export namespace AutoMovieEngineSolidCycle {
    * @param v The point's `v`.
    * @param period The face's phase period; absent for a face that is not
    *   periodic.
+   * @param cycle The cycle.
    * @returns True on the kept side.
    */
   export function kept(
@@ -169,6 +172,7 @@ export namespace AutoMovieEngineSolidCycle {
    * @param v The point's `v`.
    * @param period The face's phase period; absent for a face that is not
    *   periodic.
+   * @param cycle The cycle.
    * @returns The foot. Representable chart arithmetic is required for a
    *   meaningful nearest foot. Equal distances keep the earlier segment; a
    *   degenerate segment uses share zero, and an empty chart leaves distance

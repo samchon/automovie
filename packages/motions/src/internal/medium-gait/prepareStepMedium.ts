@@ -16,8 +16,12 @@ import { prepareHumanTrunkPosePivot } from "../trunk-pose/prepareHumanTrunkPoseP
 import { prepareMotionIntervalProgress } from "../phase-clock/prepareMotionIntervalProgress";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanWater } from "../../perform/AutoMovieMotionHumanWater";
+import { FORWARD } from "../reference-frames/FORWARD";
+import { ZERO } from "../reference-frames/ZERO";
 import { CLEARANCE as HUMAN_MEDIUM_WALK_DATA_CLEARANCE } from "./human-medium-walk-data/CLEARANCE";
 import { humanMediumTerrainPace } from "./humanMediumTerrainPace";
+import type { IStepMedium } from "./IStepMedium";
+import { keepStepMediumPlan } from "./keepStepMediumPlan";
 import { prepareHumanWadePace } from "./prepareHumanWadePace";
 
 /**
@@ -29,15 +33,15 @@ import { prepareHumanWadePace } from "./prepareHumanWadePace";
  */
 export function prepareStepMedium(
   { body, entry }: IAutoMovieMotionHumanActionContext,
-  media: readonly Medium[],
+  media: readonly IAutoMovieMotionHumanStep.IMedium[],
 ): (gait: IAutoMovieMotionHumanWalkGait, from: IAutoMovieVector3, to: IAutoMovieVector3) => IStepMedium {
-  if (media.length === 0) return (gait) => ({ gait, apply: unchanged });
+  if (media.length === 0) return (gait) => ({ gait, apply: keepStepMediumPlan });
   const { measure }: typeof body = body;
   const gl: number = AutoMovieEngineGravity.STANDARD * measure.hipHeight;
   const weight: number = body.massModel.mass * AutoMovieEngineGravity.STANDARD;
   const floor: number = (entry.feet.left.ankle.y + entry.feet.right.ankle.y) / 2 - measure.ankleHeight;
-  const water: Extract<Medium, { type: "water" }>[] = [];
-  const wind: Extract<Medium, { type: "wind" }>[] = [];
+  const water: Extract<IAutoMovieMotionHumanStep.IMedium, { type: "water" }>[] = [];
+  const wind: Extract<IAutoMovieMotionHumanStep.IMedium, { type: "wind" }>[] = [];
   let groundPace: number = 1;
   let depth: number = 0;
   for (const medium of media) {
@@ -72,13 +76,13 @@ export function prepareStepMedium(
   const bones: IAutoMovieResolvedBones | undefined = water.length === 0
     ? undefined
     : body.poseResolution.resolveMap(entry.pose);
-  const wet: readonly Forces[] = water.map(({ depth: level }) =>
+  const wet: readonly ReturnType<typeof AutoMovieMotionHumanWater.prepareForces>[] = water.map(({ depth: level }) =>
     AutoMovieMotionHumanWater.prepareForces(body, { surface: floor + level }),
   );
   const wade: ((drag: number) => number) | undefined =
     bones === undefined ? undefined : prepareHumanWadePace(body, bones, floor);
   const pace: number = wet.reduce(
-    (current: number, forces: Forces): number =>
+    (current: number, forces: ReturnType<typeof AutoMovieMotionHumanWater.prepareForces>): number =>
       Math.min(current, wade!(AutoMovieEngineVector3.length(forces(bones!, FORWARD).drag))),
     groundPace,
   );
@@ -95,7 +99,7 @@ export function prepareStepMedium(
       z: to.z - from.z,
     };
     const distance: number = Math.hypot(delta.x, delta.z);
-    if (distance === 0) return { gait, apply: unchanged };
+    if (distance === 0) return { gait, apply: keepStepMediumPlan };
     const direction: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
       delta,
       1 / distance,
@@ -105,8 +109,8 @@ export function prepareStepMedium(
       direction,
       Math.sqrt(froude * gl),
     );
-    let force: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-    wet.forEach((forces: Forces, index: number): void => {
+    let force: IAutoMovieVector3 = ZERO;
+    wet.forEach((forces: ReturnType<typeof AutoMovieMotionHumanWater.prepareForces>, index: number): void => {
       force = AutoMovieEngineVector3.add(force, forces(bones!, AutoMovieEngineVector3.subtract(velocity, water[index]!.current ?? ZERO)).drag);
     });
     for (const { velocity: air } of wind)
@@ -137,7 +141,7 @@ export function prepareStepMedium(
         const leaving: (t: number) => number = prepareMotionIntervalProgress(plan.end - ramp, plan.end);
         function lean(read: IAutoMovieMotionHumanActionPlan.Read): IAutoMovieMotionHumanActionPlan.Read {
           return (t, projection, evaluation) => {
-            const posture = read(t, projection, evaluation);
+            const posture: IAutoMovieMotionHumanPosture = read(t, projection, evaluation);
             const share: number = entering(t) - leaving(t);
             const yaw: number = posture.yaw * Math.PI / 180;
             return pivot(posture, {
@@ -156,19 +160,3 @@ export function prepareStepMedium(
     };
   };
 }
-type Medium = IAutoMovieMotionHumanStep.IMedium;
-
-type Forces = ReturnType<typeof AutoMovieMotionHumanWater.prepareForces>;
-
-interface IStepMedium {
-  gait: IAutoMovieMotionHumanWalkGait;
-  apply(plan: IAutoMovieMotionHumanActionPlan): IAutoMovieMotionHumanActionPlan;
-}
-
-/** Keep an unmodified gait plan. */
-function unchanged(plan: IAutoMovieMotionHumanActionPlan): IAutoMovieMotionHumanActionPlan {
-  return plan;
-}
-
-const ZERO: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-const FORWARD: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };

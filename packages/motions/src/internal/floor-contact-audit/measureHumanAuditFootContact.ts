@@ -1,32 +1,22 @@
-import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
-import type {
-  IAutoMovieMotionHumanAuditContact,
-  IAutoMovieMotionHumanAuditMeasure,
-  IAutoMovieMotionHumanAuditMotion,
-  IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanContactWindow,
-  IAutoMovieMotionHumanFoot,
-  IAutoMovieResolvedBones,
-  IAutoMovieRigidTransform,
-  IAutoMovieVector3,
-} from "@automovie/interface";
-import { prepareHumanGroundFrame } from "./prepareHumanGroundFrame";
+import type { IAutoMovieMotionHumanAuditContact, IAutoMovieMotionHumanAuditMeasure, IAutoMovieMotionHumanAuditMotion, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanFoot, IAutoMovieResolvedBones, IAutoMovieVector3 } from "@automovie/interface";
 import { HUMAN_FOOT_BEARING } from "../foot-support/HUMAN_FOOT_BEARING";
 import { prepareHumanFootSockets } from "../foot-support/prepareHumanFootSockets";
+import { readHumanAuditSampleTimes } from "../motion-audit-timing/readHumanAuditSampleTimes";
+import { HUMAN_AUDIT_PLANT_SPEED } from "./HUMAN_AUDIT_PLANT_SPEED";
+import type { HumanAuditFloor } from "./HumanAuditFloor";
+import type { IHumanAuditHeldSole } from "./IHumanAuditHeldSole";
+import type { IPlant } from "./IPlant";
+import type { Local } from "./Local";
+import type { MeasurePart } from "./MeasurePart";
+import { prepareCarried } from "./prepareCarried";
 import { prepareHumanAuditFloors } from "./prepareHumanAuditFloors";
 import { prepareHumanAuditFootFloor } from "./prepareHumanAuditFootFloor";
+import { prepareHumanAuditHeldSole } from "./prepareHumanAuditHeldSole";
 import { prepareHumanAuditWindowHold } from "./prepareHumanAuditWindowHold";
+import { prepareLocal } from "./prepareLocal";
 import { readHumanAuditContactWindows } from "./readHumanAuditContactWindows";
 import { readHumanAuditFloorClearance } from "./readHumanAuditFloorClearance";
-import { readHumanAuditSampleTimes } from "../motion-audit-timing/readHumanAuditSampleTimes";
-import type { HumanAuditFloor } from "./HumanAuditFloor";
-import { prepareHumanAuditHeldSole } from "./prepareHumanAuditHeldSole";
-import type { IHumanAuditHeldSole } from "./IHumanAuditHeldSole";
-import { HUMAN_AUDIT_PLANT_SPEED } from "./HUMAN_AUDIT_PLANT_SPEED";
+import { worse } from "./worse";
 
 /** Read inferred contacts and declared plants across the displayed frames. */
 export function measureHumanAuditFootContact(
@@ -190,104 +180,3 @@ export function measureHumanAuditFootContact(
         (times.length - 1);
   return out;
 }
-
-/** Break numerical ties by the earlier film second. */
-const TIE: number = 1e-9;
-
-type Local = (t: number, point: IAutoMovieVector3) => IAutoMovieVector3;
-
-interface IPlant {
-  /**
-   * Whether it holds a film second.
-   */
-  holds: (t: number) => boolean;
-
-  /**
-   * What it bears on.
-   */
-  support: IAutoMovieMotionHumanContactWindow.ISupport;
-
-  /**
-   * A point in the support's frame.
-   */
-  local: Local;
-
-  /**
-   * The action and the foot, for the reading's name.
-   */
-  where: string;
-
-  /** Whether the window forbids translation of its selected point. */
-  slip: boolean;
-
-  /**
-   * The foot's contact on the displayed bones of an instant.
-   */
-  held: (
-    bones: IAutoMovieResolvedBones,
-  ) => IHumanAuditHeldSole;
-}
-
-function prepareLocal(
-  motion: IAutoMovieMotionHumanAuditMotion,
-  support: IAutoMovieMotionHumanContactWindow.ISupport,
-): Local {
-  if (support.kind === "ground" && support.frame !== undefined) {
-    const fromWorld: (point: IAutoMovieVector3) => IAutoMovieVector3 =
-      AutoMovieEngineRigidTransform.prepareLocalPoint(
-        prepareHumanGroundFrame(support),
-      );
-    return (_: number, point: IAutoMovieVector3): IAutoMovieVector3 => fromWorld(
-      point,
-    );
-  }
-  if (support.kind === "ground" || motion.support === undefined)
-    return (_: number, point: IAutoMovieVector3): IAutoMovieVector3 => point;
-  const read: (t: number) => IAutoMovieRigidTransform =
-    motion.support(support);
-  return (t: number, point: IAutoMovieVector3): IAutoMovieVector3 => {
-    const frame: IAutoMovieRigidTransform = read(t);
-    return AutoMovieEngineQuaternion.rotateVector(
-      AutoMovieEngineQuaternion.inverse(frame.rotation),
-      AutoMovieEngineVector3.subtract(point, frame.position),
-    );
-  };
-}
-
-function prepareCarried(
-  motion: IAutoMovieMotionHumanAuditMotion,
-  carriers: readonly IAutoMovieMotionHumanAuditMotion.IWindow[],
-): (t: number) => Local {
-  const locals: readonly Local[] = carriers.map(
-    (w: IAutoMovieMotionHumanAuditMotion.IWindow): Local =>
-      prepareLocal(motion, w.contact.support),
-  );
-  const floor: Local = prepareLocal(motion, GROUND);
-  return (t: number): Local => {
-    let found: number = -1;
-    for (let i: number = 0; i < carriers.length; ++i)
-      if (
-        carriers[i]!.start <= t &&
-        (found === -1 || carriers[i]!.end >= carriers[found]!.end)
-      )
-        found = i;
-    return found === -1 ? floor : locals[found]!;
-  };
-}
-
-function worse(
-  value: number,
-  t: number,
-  worst: IAutoMovieMotionHumanAuditMeasure,
-): boolean {
-  if (worst.where === "none") return value > worst.value;
-  if (value > worst.value + TIE) return true;
-  return (
-    value >= worst.value - TIE &&
-    t < worst.time
-  );
-}
-
-type MeasurePart = "leftFoot" | "rightFoot";
-
-const GROUND: IAutoMovieMotionHumanContactWindow.ISupport = { kind: "ground" };

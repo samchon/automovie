@@ -1,7 +1,7 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import type { AutoMovieArchetypeArmour } from "../../weapons/AutoMovieArchetypeArmour";
 import { ZERO } from "../world-axes/ZERO";
 import type { IArmourProfileCell } from "./IArmourProfileCell";
@@ -69,7 +69,7 @@ describe("limbArmourCells", (): void => {
       ["x", 0.05],
       ["y", 0.135],
       ["z", 0.06],
-    ] as const) {
+    ] satisfies ["x" | "y" | "z", number][]) {
       assert.ok(Math.abs(extreme(cells, axis, 1) - half) < 1e-12, axis);
       assert.ok(Math.abs(extreme(cells, axis, -1) + half) < 1e-12, axis);
     }

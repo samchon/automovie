@@ -1,0 +1,34 @@
+import type { IAutoMovieCaptureSubject } from "@automovie/interface";
+
+import type { IAutoMovieRenderDrawActivity } from "../../draw/IAutoMovieRenderDrawActivity";
+import type { IAutoMovieRenderDrawPage } from "../../draw/IAutoMovieRenderDrawPage";
+
+/**
+ * A host's hold on one draw page, as {@link openDrawSession} prepares it: the
+ * page, its per-call budget, the subject it described and the backend every
+ * drawn row records.
+ */
+export interface IDrawSession {
+  /** The page, owned until {@link closeDrawSession}. */
+  readonly page: IAutoMovieRenderDrawPage;
+
+  /** Milliseconds any one page call may take. */
+  readonly timeout: number;
+
+  /** Receives requests and acknowledged completions during the session. */
+  readonly observe:
+    | ((activity: IAutoMovieRenderDrawActivity) => void)
+    | undefined;
+
+  /** The subject the page created, as a capture plans against it. */
+  readonly subject: IAutoMovieCaptureSubject;
+
+  /** The WebGL renderer string the page reported. */
+  readonly renderer: string;
+
+  /**
+   * What every drawn row records as its backend: the host's launch
+   * description, then the renderer string.
+   */
+  readonly backend: string;
+}

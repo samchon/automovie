@@ -1,6 +1,9 @@
 import type { AutoMovieHumanoidBone } from "@automovie/interface";
 import type * as THREE from "three";
 
+import { IMPORTED_HUMANOID_ALIASES } from "./IMPORTED_HUMANOID_ALIASES";
+import { normalizeImportedBoneName } from "./normalizeImportedBoneName";
+
 /**
  * Map loaded glTF/VRM nodes onto requested humanoid slots.
  *
@@ -32,33 +35,3 @@ export function mapImportedHumanoidBones(
   });
   return bones;
 }
-
-function normalizeImportedBoneName(name: string): string {
-  return name
-    .toLowerCase()
-    .replace(/^mixamorig:?/u, "")
-    .replace(/[\s_.:|-]/gu, "");
-}
-
-const IMPORTED_HUMANOID_ALIASES: Readonly<
-  Record<string, AutoMovieHumanoidBone | undefined>
-> = {
-  pelvis: "hips",
-  spine01: "spine",
-  spine1: "chest",
-  spine02: "chest",
-  spine2: "upperChest",
-  spine03: "upperChest",
-  leftclavicle: "leftShoulder",
-  leftarm: "leftUpperArm",
-  leftforearm: "leftLowerArm",
-  leftupleg: "leftUpperLeg",
-  leftleg: "leftLowerLeg",
-  lefttoebase: "leftToes",
-  rightclavicle: "rightShoulder",
-  rightarm: "rightUpperArm",
-  rightforearm: "rightLowerArm",
-  rightupleg: "rightUpperLeg",
-  rightleg: "rightLowerLeg",
-  righttoebase: "rightToes",
-};

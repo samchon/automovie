@@ -1,17 +1,10 @@
-import type { IHalfPlanesCornersItem } from "./IHalfPlanesCornersItem";
+import type { IHumanFitFloorVector } from "../IHumanFitFloorVector";
 import type { IHumanFitBalanceBasePlanes } from "../IHumanFitBalanceBasePlanes";
-import type { IHalfPlanesA } from "./IHalfPlanesA";
-import type { IHalfPlanesB } from "./IHalfPlanesB";
 import type {
   IHumanFitBalanceBaseThrough,
 } from "../IHumanFitBalanceBaseThrough";
-import type { IHalfPlanesD } from "./IHalfPlanesD";
-import type { IHalfPlanesMiddle } from "./IHalfPlanesMiddle";
 import { mean } from "./mean";
-import type { IHalfPlanes } from "./IHalfPlanes";
-import type { IHalfPlanesResult } from "./IHalfPlanesResult";
 import { inward } from "./inward";
-import type { IHalfPlanes2 } from "./IHalfPlanes2";
 
 /**
  * The half-planes whose intersection is a convex hull of floor points: a
@@ -21,11 +14,11 @@ import type { IHalfPlanes2 } from "./IHalfPlanes2";
  * bears nothing.
  */
 export function halfPlanes(
-  corners: readonly IHalfPlanesCornersItem[],
+  corners: readonly IHumanFitFloorVector[],
 ): IHumanFitBalanceBasePlanes {
   if (corners.length === 0) return { anchors: [], normals: [], through: [] };
-  const a: IHalfPlanesA = corners[0]!;
-  const b: IHalfPlanesB = corners[corners.length - 1]!;
+  const a: IHumanFitFloorVector = corners[0]!;
+  const b: IHumanFitFloorVector = corners[corners.length - 1]!;
   const span: number = Math.hypot(b.x - a.x, b.z - a.z);
   if (corners.length === 1 || (corners.length === 2 && span === 0))
     return {
@@ -41,7 +34,7 @@ export function halfPlanes(
       ),
     };
   if (corners.length === 2) {
-    const d: IHalfPlanesD = {
+    const d: IHumanFitFloorVector = {
       x: (b.x - a.x) / span,
       z: (b.z - a.z) / span,
     };
@@ -61,14 +54,14 @@ export function halfPlanes(
       ],
     };
   }
-  const middle: IHalfPlanesMiddle = mean(corners);
+  const middle: IHumanFitFloorVector = mean(corners);
   return {
     anchors: [...corners],
-    normals: corners.map((_: IHalfPlanes, k: number): IHalfPlanesResult =>
+    normals: corners.map((_: IHumanFitFloorVector, k: number): IHumanFitFloorVector =>
       inward(corners, k, middle),
     ),
     through: corners.map(
-      (_: IHalfPlanes2, k: number): IHumanFitBalanceBaseThrough => ({
+      (_: IHumanFitFloorVector, k: number): IHumanFitBalanceBaseThrough => ({
         kind: "side",
         p: k,
         q: (k + 1) % corners.length,

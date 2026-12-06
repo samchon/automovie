@@ -1,5 +1,5 @@
-import { archetypeExtent } from "../../../../../test/src/support/archetypes/archetypeExtent";
-import { assert, test } from "../../../../../test/src/support/unit";
+import { archetypeExtent } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeExtent";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { basketsScenicContainerConstruction } from "./basketsScenicContainerConstruction";
 
 function close(actual: number, expected: number, label: string): void {
@@ -13,7 +13,7 @@ function figure(dimensions: Readonly<Partial<Record<string, number>>>, name: str
 }
 
 test("builds each basket at its drawn size and weight", (): void => {
-  for (const kind of ["coilBasket", "woodenFishBasket"] as const)
+  for (const kind of ["coilBasket", "woodenFishBasket"] satisfies ("coilBasket" | "woodenFishBasket")[])
     for (const seed of [0, 1, 2]) {
       const basket = basketsScenicContainerConstruction(kind, {}, seed);
       close(archetypeExtent(basket, "x").size, figure(basket.dimensions, "width"), `${kind} width ${seed}`);

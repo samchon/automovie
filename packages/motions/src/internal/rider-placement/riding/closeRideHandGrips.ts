@@ -13,7 +13,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
-import { prepareHumanMountRiderClosed } from "../mount-transfers/HumanMountRider";
+import { prepareHumanMountRiderClosed } from "../mount-transfers/prepareHumanMountRiderClosed";
 import type { IHumanRideHandsMaterialGrip } from "./IHumanRideHandsMaterialGrip";
 
 /**

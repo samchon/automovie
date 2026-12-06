@@ -6,8 +6,8 @@ import {
   type IAutoMovieNormalizedGrammarShot,
 } from "@automovie/interface";
 
-import { AutoMovieEngineText } from "../../text/AutoMovieEngineText";
 import { assertGrammarPositive } from "./assertGrammarPositive";
+import { compareCodeUnits } from "../text-order/compareCodeUnits";
 
 /**
  * Validates one shot observation and returns it in the canonical form the
@@ -45,7 +45,7 @@ export function normalizeGrammarShot(
     (
       a: IAutoMovieGrammarSubjectObservation,
       b: IAutoMovieGrammarSubjectObservation,
-    ): number => AutoMovieEngineText.compareCodeUnits(a.id, b.id),
+    ): number => compareCodeUnits(a.id, b.id),
   );
   const subjectById: Map<string, IAutoMovieGrammarSubjectObservation> =
     new Map();
@@ -77,7 +77,7 @@ export function normalizeGrammarShot(
         `Action axis in "${input.id}" must reference two observed subjects.`,
       );
     actionAxis =
-      AutoMovieEngineText.compareCodeUnits(first, second) <= 0
+      compareCodeUnits(first, second) <= 0
         ? [first, second]
         : [second, first];
   }

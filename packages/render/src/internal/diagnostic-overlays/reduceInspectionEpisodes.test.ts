@@ -1,6 +1,6 @@
 import type { IAutoMovieInspectionDiagnostics as Diagnostics } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { reduceInspectionEpisodes } from "./reduceInspectionEpisodes";
 
 describe("reduceInspectionEpisodes", (): void => {
@@ -73,7 +73,7 @@ describe("reduceInspectionEpisodes", (): void => {
       ["hero", 0, 2, 3, "confirmed"],
       ["hero", 4, 4, 1, "candidate"],
     ]);
-    assert.equal(audit.episodes[0]!.first.finding.confidence, "candidate");
+    assert.equal(audit.episodes[0]?.first.finding.confidence, "candidate");
     assert.equal(audit.observedOutputFrames, 5);
     assert.deepEqual(
       audit.coverage.map((range) => [range.first.outputFrame, range.last.outputFrame, range.samples]),
@@ -125,8 +125,9 @@ describe("reduceInspectionEpisodes", (): void => {
   test("keeps a witness's own clock and never joins sparse off-grid samples", (): void => {
     const between: Diagnostics.ITime = { filmTime: 0.5 / 24, shot: { path: "other", time: 0 } };
     const [episode] = reduceInspectionEpisodes([packet(at(0), [finding("confirmed", "error", between)])]).episodes;
-    assert.equal(episode!.first.time, between);
-    assert.equal(episode!.sampledShotClock, false);
+    assert.ok(episode !== undefined);
+    assert.equal(episode.first.time, between);
+    assert.equal(episode.sampledShotClock, false);
     const sparse = reduceInspectionEpisodes([
       packet({ filmTime: 0.1 }, [finding()]),
       packet({ filmTime: 0.2 }, [finding()]),
@@ -142,6 +143,7 @@ describe("reduceInspectionEpisodes", (): void => {
     };
     assert.deepEqual(gates([finding("candidate")], [checked]), [false, false]);
     assert.deepEqual(gates([finding("confirmed", "warning")], [checked]), [false, false]);
+    assert.deepEqual(gates([finding("candidate", "warning")], [checked]), [false, false]);
     assert.deepEqual(gates([finding()], [checked]), [true, false]);
     assert.deepEqual(gates([], [deferred]), [false, true]);
     assert.deepEqual(gates([], [{ ...deferred, type: "unsupported" }]), [false, true]);

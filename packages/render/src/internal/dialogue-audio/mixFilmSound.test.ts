@@ -1,7 +1,7 @@
 import type { IAutoMovieFilmSound, IAutoMovieMixFilmSound } from "@automovie/interface";
 
-import { createDialogueReceiptFixture } from "../../../../../test/src/support/engine/createDialogueReceiptFixture";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { createDialogueReceiptFixture } from "../../../../../tooling/test-runner/src/support/engine/createDialogueReceiptFixture";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { mixFilmSound } from "./mixFilmSound";
 
 describe("mixFilmSound", (): void => {
@@ -47,7 +47,9 @@ describe("mixFilmSound", (): void => {
       totalFrames: 48,
       read: async (path: string): Promise<Uint8Array> => {
         reads.push(path);
-        return files.get(path)!;
+        const bytes: Uint8Array | undefined = files.get(path);
+        if (bytes === undefined) throw new Error(`no ${path}`);
+        return bytes;
       },
     });
   }
@@ -75,7 +77,7 @@ describe("mixFilmSound", (): void => {
     const first = await mix();
     const again = await mix();
     assert.deepEqual([again.plan.inputFingerprint, again.sha256], [first.plan.inputFingerprint, first.sha256]);
-    assert.deepEqual(again.plan.cues[0]!.seed, first.plan.cues[0]!.seed);
+    assert.deepEqual(again.plan.cues[0]?.seed, first.plan.cues[0]?.seed);
     const other = await mix({ cues: [{ ...effect, asset: "line.wav" }] });
     assert.notEqual(other.plan.inputFingerprint, first.plan.inputFingerprint);
   });

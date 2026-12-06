@@ -1,7 +1,7 @@
 import type { IAutoMovieFilmOptics } from "@automovie/interface";
 import * as THREE from "three";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { createFilmResponseStage } from "./createFilmResponseStage";
 import type { IFilmKernelTargets } from "./IFilmKernelTargets";
 import type { IFilmResponseStage } from "./IFilmResponseStage";
@@ -18,10 +18,10 @@ describe("prepareFilmResponseTargets", (): void => {
     assert.deepEqual([targets.width, targets.height], [64, 32]);
     assert.equal(prepareFilmResponseTargets(stage, 64, 32, PLAIN), targets);
     const final: Record<string, THREE.IUniform> = stage.final.uniforms;
-    assert.equal(final.tLinear!.value, targets.linear.texture);
-    assert.equal(final.tDepth!.value, targets.linear.depthTexture);
+    assert.equal(final.tLinear?.value, targets.linear.texture);
+    assert.equal(final.tDepth?.value, targets.linear.depthTexture);
     targets.kernels.forEach((kernel: IFilmKernelTargets, index: number): void => {
-      assert.equal(final[`tGlare${index}`]!.value, kernel.output.texture);
+      assert.equal(final[`tGlare${index}`]?.value, kernel.output.texture);
     });
     assert.deepEqual(
       stage.glareWeights.toArray(),
@@ -56,12 +56,12 @@ describe("prepareFilmResponseTargets", (): void => {
         saturation: 0.5,
       },
     });
-    assert.deepEqual([final.uCurve!.value, final.uGlareStrength!.value, final.uGrade!.value, final.uSaturation!.value], [3, 0.25, 1, 0.5]);
+    assert.deepEqual([final.uCurve?.value, final.uGlareStrength?.value, final.uGrade?.value, final.uSaturation?.value], [3, 0.25, 1, 0.5]);
     assert.deepEqual(stage.slope.toArray(), [1.1, 1.2, 1.3]);
     assert.deepEqual(stage.offset.toArray(), [0.01, 0.02, 0.03]);
     assert.deepEqual(stage.power.toArray(), [0.9, 0.8, 0.7]);
     prepareFilmResponseTargets(stage, 8, 8, PLAIN);
-    assert.deepEqual([final.uCurve!.value, final.uGlareStrength!.value, final.uGrade!.value], [2, 0, 0]);
+    assert.deepEqual([final.uCurve?.value, final.uGlareStrength?.value, final.uGrade?.value], [2, 0, 0]);
     assert.deepEqual(stage.slope.toArray(), [1.1, 1.2, 1.3]);
   });
 
@@ -72,7 +72,7 @@ describe("prepareFilmResponseTargets", (): void => {
     prepareFilmResponseTargets(stage, 8, 8, { ev100: 2, toneMapping: "none" });
     assert.ok(brighter.some((value: number): boolean => value !== 0));
     stage.response.elements.forEach((value: number, index: number): void => {
-      assert.ok(Math.abs(2 * value - brighter[index]!) < 1e-12);
+      assert.ok(Math.abs(2 * value - (brighter[index] ?? Number.NaN)) < 1e-12);
     });
   });
 });

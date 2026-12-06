@@ -16,9 +16,9 @@ export function prepareReadHumanKnotTimingState(
   timed: IHumanKnotTimingTimed,
 ): (t: number) => IHumanQuinticSegmentState {
   const { stations } = timed;
-  const along = prepareAlongHumanKnotTiming(timed);
-  const find = prepareHumanLastAtOrBelow(stations, timed.segments.length - 1);
-  const segments = timed.segments.map((segment) =>
+  const along: ReturnType<typeof prepareAlongHumanKnotTiming> = prepareAlongHumanKnotTiming(timed);
+  const find: (x: number) => number = prepareHumanLastAtOrBelow(stations, timed.segments.length - 1);
+  const segments: ReturnType<typeof prepareHumanQuinticSegmentState>[] = timed.segments.map((segment: IHumanKnotTimingTimed["segments"][number]) =>
     prepareHumanQuinticSegmentState(segment),
   );
   return (t: number): IHumanQuinticSegmentState => {

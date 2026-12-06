@@ -1,6 +1,5 @@
 import type { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchetypeQuadruped";
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
-import { AutoMovieArchetypeQuadrupedGait } from "../../animals/AutoMovieArchetypeQuadrupedGait";
 import { reinBackPhaseEquineFootwork } from "../equine-footing/reinBackPhaseEquineFootwork";
 import type { IQuadrupedRideClockClock } from "../quadruped-placement/IQuadrupedRideClockClock";
 import { admitQuadrupedPhase } from "./admitQuadrupedPhase";
@@ -11,19 +10,20 @@ import type { IQuadrupedStridePlanMoved } from "./IQuadrupedStridePlanMoved";
 import type { IQuadrupedStridePlanPlan } from "./IQuadrupedStridePlanPlan";
 import { QUADRUPED_STRIDE_PLAN_STEPS } from "./QUADRUPED_STRIDE_PLAN_STEPS";
 import type { IQuadrupedStridePlanPreparedStride } from "./IQuadrupedStridePlanPreparedStride";
-import { QUADRUPED_STRIDE_PLAN_LIMBS } from "./QUADRUPED_STRIDE_PLAN_LIMBS";
+import { phaseQuadrupedGaitArchetype } from "./phaseQuadrupedGaitArchetype";
+import { shiftQuadrupedGaitChange } from "./shiftQuadrupedGaitChange";
 
 /**
  * Build the phase table and stride decisions on a prepared clock.
- * Parameter species: The ride's species and table.
- * Parameter clock: The prepared clock, including any holds.
- * Parameter decide: The stride decision.
- * Parameter initial: The stride assumed before the trajectory.
- * Parameter moved: Landings moved by technique planners.
- * Returns: The plan.
- * Through `admitQuadrupedPhase` for an
+ * @param species The ride's species and table.
+ * @param clock The prepared clock, including any holds.
+ * @param decide The stride decision.
+ * @param initial The stride assumed before the trajectory.
+ * @param moved Landings moved by technique planners.
+ * @returns The plan.
+ * @throws {AutoMovieArchetypeRefusal} Through `admitQuadrupedPhase` for an
  * unrepresentable advance.
- * When moved landings stop a hoof's landings increasing.
+ * @throws {RangeError} When moved landings stop a hoof's landings increasing.
  */
 export function buildQuadrupedStridePlan(
   species: AutoMovieArchetypeQuadruped.ISpecies,
@@ -89,13 +89,13 @@ export function buildQuadrupedStridePlan(
           step,
     );
   }
-  // Each change of gait or lead turns the landing pattern by a shift chosen at its stride start, so no swing is stretched or squeezed past the steady spans of the two gaits (`gaitChangeShift`); the shift holds until the next change.
+  // Each change of gait or lead turns the landing pattern by a shift chosen at its stride start, so no swing is stretched or squeezed past the steady spans of the two gaits (`shiftQuadrupedGaitChange`); the shift holds until the next change.
   const shifts: number[] = [0];
   for (let n: number = 1; n < strides.length; n++) {
     const t: number = secondsAtPhase(Math.min(n, phases[QUADRUPED_STRIDE_PLAN_STEPS]!));
     shifts.push(
       shifts[n - 1]! +
-        gaitChangeShift(
+        shiftQuadrupedGaitChange(
           species,
           strides[n - 1]!,
           strides[n]!,
@@ -115,7 +115,7 @@ export function buildQuadrupedStridePlan(
         shifts[Math.max(0, Math.min(shifts.length - 1, index))]! +
         (stride.reinBack
           ? reinBackPhaseEquineFootwork(limb)
-          : AutoMovieArchetypeQuadrupedGait.phase(species, stride, limb))
+          : phaseQuadrupedGaitArchetype(species, stride, limb))
     );
   }
   for (const entry of moved)
@@ -149,69 +149,4 @@ export function buildQuadrupedStridePlan(
       return m;
     },
   };
-}
-
-/**
- * The turn of the landing pattern at a change of gait or lead: the shift, in
- * strides, added to every landing from the new stride on.
- *
- * A hoof that landed in the stride before lands next at one stride plus the
- * new pattern's phase less the old one's, plus the shift. Its swing in
- * between runs from the old stance's duty to that landing; a steady gait
- * swings for one less its own duty, so the swing may take any span between
- * the two gaits' steady spans of that hoof, and no longer or shorter. Each
- * hoof allows an interval of shifts; the shift nearest zero in the
- * intersection of the four is taken, so a change whose natural pattern
- * already fits is left as it is. Where the four intervals do not meet (the
- * patterns cannot all fit), the middle of the gap between the tightest lower
- * and upper bounds spreads the excess evenly.
- *
- * The description of a gait by each foot's duty factor and the phase of its
- * landing in the stride is Hildebrand's (M. Hildebrand, "Symmetrical gaits of
- * horses", Science 150(3697):701-708, 1965; "Analysis of asymmetrical gaits",
- * Journal of Mammalogy 58(2):131-156, 1977). A change of gait is a change of
- * those phases and duties, and a foot's swing is the stride less its duty, so
- * the swing across a change is bounded by the two gaits' own values.
- * Parameter species: The ride's species and table.
- * Parameter was: The stride before the change.
- * Parameter will: The stride after it.
- * Parameter before: The old gait's timing at the change.
- * Parameter after: The new gait's timing at the change.
- * Returns: The shift in strides; zero when nothing changes or a rein-back is
- * involved.
- */
-function gaitChangeShift(
-  species: AutoMovieArchetypeQuadruped.ISpecies,
-  was: IQuadrupedStridePlanStride,
-  will: IQuadrupedStridePlanStride,
-  before: AutoMovieArchetypeQuadrupedGait.ITiming,
-  after: AutoMovieArchetypeQuadrupedGait.ITiming,
-): number {
-  if (was.reinBack || will.reinBack) return 0;
-  if (
-    was.gait === will.gait &&
-    (was.lead === will.lead ||
-      !AutoMovieArchetypeQuadrupedGait.LEADED.includes(will.gait))
-  )
-    return 0;
-  let low: number = -Infinity;
-  let high: number = Infinity;
-  for (const limb of QUADRUPED_STRIDE_PLAN_LIMBS) {
-    const hind: boolean = limb.endsWith("Hind");
-    const dutyWas: number = hind
-      ? (before.hindDuty ?? before.duty)
-      : before.duty;
-    const dutyWill: number = hind
-      ? (after.hindDuty ?? after.duty)
-      : after.duty;
-    const natural: number =
-      1 +
-      AutoMovieArchetypeQuadrupedGait.phase(species, will, limb) -
-      AutoMovieArchetypeQuadrupedGait.phase(species, was, limb) -
-      dutyWas;
-    low = Math.max(low, Math.min(1 - dutyWas, 1 - dutyWill) - natural);
-    high = Math.min(high, Math.max(1 - dutyWas, 1 - dutyWill) - natural);
-  }
-  if (low <= 0 && 0 <= high) return 0;
-  return low <= high ? (low > 0 ? low : high) : (low + high) / 2;
 }

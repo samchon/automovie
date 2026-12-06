@@ -1,6 +1,7 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
+import { dot } from "../vectors/vector3";
+import { subtract } from "../vectors/vector3";
 
 /** Bind the sphere once while retaining radius refusal at the first segment. */
 export function prepareProjectileSegmentSphere(
@@ -15,12 +16,12 @@ export function prepareProjectileSegmentSphere(
   };
   const squaredRadius: number = radius * radius;
   return (a, b): number | null => {
-    const d: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(b, a);
-    const m: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(a, centre);
-    const A: number = AutoMovieEngineVector3.dot(d, d);
-    const C: number = AutoMovieEngineVector3.dot(m, m) - squaredRadius;
+    const d: IAutoMovieVector3 = subtract(b, a);
+    const m: IAutoMovieVector3 = subtract(a, centre);
+    const A: number = dot(d, d);
+    const C: number = dot(m, m) - squaredRadius;
     if (A === 0) return C <= 0 ? 0 : null; // a == b: point test
-    const B: number = 2 * AutoMovieEngineVector3.dot(m, d);
+    const B: number = 2 * dot(m, d);
     const disc: number = B * B - 4 * A * C;
     if (disc < 0) return null;
     const root: number = Math.sqrt(disc);

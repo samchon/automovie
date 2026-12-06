@@ -65,9 +65,7 @@ import {
   prepareStaggerRecoveryFoot,
 } from "./stagger-recover/prepareStaggerRecoveryFoot";
 import { prepareApart } from "./prepare-stagger-admission/prepareApart";
-import type {
-  StaggerAdmissionBendEntry,
-} from "./prepare-stagger-admission/StaggerAdmissionBendEntry";
+import type { StaggerBendAxis } from "./StaggerBendAxis";
 import type {
   IStaggerAdmissionWalk,
 } from "./prepare-stagger-admission/IStaggerAdmissionWalk";
@@ -108,7 +106,7 @@ import type {
 export function prepareStaggerAdmission(
   body: IAutoMovieMotionHumanActionContext["body"],
   entry: IAutoMovieMotionHumanActionContext["entry"],
-  bend: Record<StaggerAdmissionBendEntry, IAutoMovieVector3>,
+  bend: Record<StaggerBendAxis, IAutoMovieVector3>,
   crossing: boolean,
 ): (walk: IStaggerAdmissionWalk) => (instants: readonly number[]) => boolean {
   const entered: Record<

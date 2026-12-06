@@ -3,7 +3,7 @@ import type {
   IAutoMoviePhysicalSegmentState,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { preparePhysicalSettledHold } from "./preparePhysicalSettledHold";
 
 /** Found receipts that count their linear membership scans. */
@@ -82,7 +82,7 @@ describe("preparePhysicalSettledHold", () => {
     assert.equal(found.scans, 0);
     // Only receipts between resting sides are kept, appended in active order.
     assert.deepEqual(
-      found.slice(before).map(({ id }) => id),
+      Array.from(found.slice(before), ({ id }) => id),
       Array.from({ length: 32 }, (_, k: number): string => `r${k}`),
     );
     assert.deepEqual(

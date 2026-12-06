@@ -8,7 +8,8 @@ import type { ServiceCabinetFacesChoice } from "./ServiceCabinetFacesChoice";
 
 /**
  * Put the stand and push contacts on the cabinet's front and right side.
- * Parameter cabinet: The already built cabinet and its dimensions.
+ *
+ * @param cabinet The already built cabinet and its dimensions.
  */
 export function facesServiceCabinet(
   cabinet: Pick<IServiceCabinetCabinet<ServiceCabinetFacesContact>, ServiceCabinetFacesChoice> & {

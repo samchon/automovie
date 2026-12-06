@@ -4,9 +4,9 @@ import type { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
 
 /**
  * A world point in a sample's model space.
- * Parameter sample: The sample.
- * Parameter point: The world point.
- * Returns: The point in its model space.
+ * @param sample The sample.
+ * @param point The world point.
+ * @returns The point in its model space.
  */
 export function localEquineExpressionAdmission(
   sample: AutoMovieArchetypeRide.IPose<string, string>,

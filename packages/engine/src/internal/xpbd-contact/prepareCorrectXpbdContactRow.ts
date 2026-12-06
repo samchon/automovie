@@ -13,9 +13,9 @@ import { preparePairXpbdContactRow } from "./preparePairXpbdContactRow";
  * correction that would carry a joint axis onto or past a bound holds that axis
  * and is solved again (`IAutoMovieXpbdContactRow.limit`), at most once more per
  * newly held axis.
- * Parameter omega: The contact spring's natural angular frequency, per second.
- * Parameter h: The substep, seconds.
- * Returns: The multiplier's change of one correction: the pass's articulated
+ * @param omega The contact spring's natural angular frequency, per second.
+ * @param h The substep, seconds.
+ * @returns The multiplier's change of one correction: the pass's articulated
  * response, each body alone when absent; the two bodies; the unit world
  * direction pushing the first body out; the depth beyond the allowed error,
  * metres; the bodies' world arms to the contact point, metres; and the

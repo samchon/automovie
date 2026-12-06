@@ -50,7 +50,7 @@ import { RETURN } from "./flinch/RETURN";
 import { LEAN } from "./flinch/LEAN";
 import { SHIFT } from "./flinch/SHIFT";
 import { DUCK } from "./flinch/DUCK";
-import type { FlinchInstant } from "./flinch/FlinchInstant";
+import type { ContactResponseInstant } from "./ContactResponseInstant";
 
 /**
  * A flinch's act: the reflex rise to the stroke and the return.
@@ -75,7 +75,7 @@ export function flinch(
     "",
     "minimum",
   );
-  const phases: IAutoMovieMotionHumanPhases<FlinchInstant> =
+  const phases: IAutoMovieMotionHumanPhases<ContactResponseInstant> =
     AutoMovieMotionHumanPhases.sequence(context, {
       ...(p.manner === undefined ? {} : { manner: p.manner }),
       phases: [

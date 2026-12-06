@@ -1,10 +1,6 @@
 import type { IAutoMovieInspectionTrail } from "@automovie/interface";
 import { ROUTE_ADMISSION } from "./ROUTE_ADMISSION";
-
-interface IAdmittedRoute {
-  readonly route: IAutoMovieInspectionTrail.IAuthoredRoute;
-  readonly valid: boolean;
-}
+import type { IAdmittedRoute } from "./IAdmittedRoute";
 
 export interface IRouteAdmission {
   readonly route: IAutoMovieInspectionTrail.IAuthoredRoute;

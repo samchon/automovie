@@ -1,5 +1,4 @@
 import {
-  AutoMovieEngineFilmTolerance,
   AutoMovieEnginePlanarGeometry,
   AutoMovieEngineQuaternion,
   AutoMovieEngineRigidTransform,
@@ -9,29 +8,22 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanEntryState,
   IAutoMovieMotionHumanFrame,
-  IAutoMovieMotionHumanMeasureFailure,
   IAutoMovieMotionHumanPropReader,
   IAutoMoviePlanarPoint,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IHumanMaterialContactFace } from "../material-contact/geometry/IHumanMaterialContactFace";
-import type {
-  IHumanPreparedMaterialContactSite,
-} from "../material-contact/site/IHumanPreparedMaterialContactSite";
 import { humanFrameForward } from "../floor-support/crawl/humanFrameForward";
-import {
-  prepareHumanMaterialContact,
-} from "../material-contact/site/prepareHumanMaterialContact";
+import type { IHumanMaterialContactFace } from "../material-contact/geometry/IHumanMaterialContactFace";
+import type { IHumanPreparedMaterialContactSite } from "../material-contact/site/IHumanPreparedMaterialContactSite";
+import { prepareHumanMaterialContact } from "../material-contact/site/prepareHumanMaterialContact";
 import { frameHumanSurface } from "./frameHumanSurface";
+import { HUMAN_FRAME_WALL_REFINEMENT_SINE } from "./HUMAN_FRAME_WALL_REFINEMENT_SINE";
+import { missingHumanFrameWallFace } from "./missingHumanFrameWallFace";
 import { prepareExternalHumanFrame } from "./prepareExternalHumanFrame";
 import { readHumanFrameProp } from "./readHumanFrameProp";
 import { UP } from "./UP";
-
-const REFINEMENT_SINE: number = Math.sin(
-  (AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE * Math.PI) / 180,
-);
 
 /** Project a displayed toe onto the finite named face at the requested height. */
 export function readHumanFrameWall(
@@ -55,7 +47,7 @@ export function readHumanFrameWall(
 
   const site: IHumanPreparedMaterialContactSite | undefined =
     prepareHumanMaterialContact(reader, "face")(context.offset + props.time);
-  if (site === undefined) return missingFace(props.wall);
+  if (site === undefined) return missingHumanFrameWallFace(props.wall);
   const face: IHumanMaterialContactFace = site.opening();
   const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
     face.frame.rotation,
@@ -66,7 +58,7 @@ export function readHumanFrameWall(
     normal,
   );
   const horizontalLength: number = AutoMovieEngineVector3.length(horizontal);
-  if (horizontalLength < REFINEMENT_SINE) return missingFace(props.wall);
+  if (horizontalLength < HUMAN_FRAME_WALL_REFINEMENT_SINE) return missingHumanFrameWallFace(props.wall);
 
   // wallRunHumanWallRun.before keeps the toe's coordinate along the wall.
   const axis: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
@@ -81,7 +73,7 @@ export function readHumanFrameWall(
   const forward: IAutoMovieVector3 = humanFrameForward(
     context.entry.posture.yaw,
   );
-  const sign: number = AutoMovieEngineVector3.dot(forward, axis) < -REFINEMENT_SINE
+  const sign: number = AutoMovieEngineVector3.dot(forward, axis) < -HUMAN_FRAME_WALL_REFINEMENT_SINE
     ? -1
     : 1;
   const along: number =
@@ -125,17 +117,4 @@ export function readHumanFrameWall(
       fix: "choose a height and along offset within the face",
     };
   return { success: true, frame: frameHumanSurface(position, normal, up) };
-}
-
-/** A wall needs a finite face that has an upward direction. */
-function missingFace(wall: string): IAutoMovieMotionHumanMeasureFailure {
-  return {
-    success: false,
-    kind: "affordance",
-    axis: "wall",
-    value: wall,
-    feasible: null,
-    reason: `${wall} has no finite wall face named face`,
-    fix: "give the wall a bounded surface named face",
-  };
 }

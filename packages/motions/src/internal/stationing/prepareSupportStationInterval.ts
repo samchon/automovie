@@ -22,12 +22,10 @@ import { joinHumanSampledKnots } from "../posture-curves/joinHumanSampledKnots";
 import { prepareDisplayHumanPosture } from "../body-kinematics/prepareDisplayHumanPosture";
 import { prepareHumanBodyFitFit } from "../body-fit/prepareHumanBodyFitFit";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
-import type { IHumanPostureCorrection } from "./IHumanPostureCorrection";
 import type { ISupportStationKey } from "./ISupportStationKey";
 import { SUPPORT_STATION_STEP } from "./SUPPORT_STATION_STEP";
 import { SUPPORT_STATION_TOLERANCE } from "./SUPPORT_STATION_TOLERANCE";
 import { packSupportStationPose } from "./packSupportStationPose";
-import { seedHumanPostureCorrection } from "./seedHumanPostureCorrection";
 
 /**
  * Project a stationary support interval onto the points it keeps. Independent
@@ -35,12 +33,6 @@ import { seedHumanPostureCorrection } from "./seedHumanPostureCorrection";
  * Solve every retained station together and lay the solved poses on the
  * film clock. An interval that already holds its stations keeps its ordinary
  * playback, and an adjusted interval reads its prepared joint trajectory.
- *
- * One interval binds one set of contacts to one set of material points, so a
- * missed knot first carries the previous knot's accepted correction onto its
- * own nominal pose and keeps that seed when it already holds every station;
- * the soft and required-target fits remain the fallback. A knot that holds its
- * stations unadjusted clears the carried correction.
  */
 export function prepareSupportStationInterval(
   body: IAutoMovieMotionHumanBody,
@@ -124,11 +116,9 @@ export function prepareSupportStationInterval(
     });
     if (observed.every(({ miss }) => miss <= SUPPORT_STATION_TOLERANCE))
       return write;
-    let carried: IHumanPostureCorrection | undefined;
     const read = joinHumanSampledKnots(observed.map((sample) => {
       const { time, posture, pose } = sample;
       if (time === a.time || time === b.time || sample.miss <= SUPPORT_STATION_TOLERANCE) {
-        carried = undefined;
         return { time, position: packSupportStationPose(bones, posture, pose) };
       }
       const preferred = { ...posture, limbs: {} };
@@ -139,15 +129,6 @@ export function prepareSupportStationInterval(
             [bone, [flexion ?? 0, abduction ?? 0, twist ?? 0] as const],
         )),
       };
-      if (carried !== undefined) {
-        const seeded: IAutoMovieMotionHumanPosture =
-          seedHumanPostureCorrection(start, carried);
-        const held: IAutoMoviePose = display(seeded);
-        if (miss(held) <= SUPPORT_STATION_TOLERANCE) {
-          carried = { from: start, to: seeded };
-          return { time, position: packSupportStationPose(bones, seeded, held) };
-        }
-      }
       const soft = fit({ posture: preferred, start, targets: holds, bearing });
       const result = soft.residuals.every(({ point }, i) =>
         !forms[i]!.fixed || point <= 1000 * SUPPORT_STATION_TOLERANCE,
@@ -162,7 +143,6 @@ export function prepareSupportStationInterval(
           reason: `the retained material points miss by ${(1000 * error).toFixed(1)} mm at ${time.toFixed(3)} s`,
           fix: "bring the stations closer or change the stances between the holds",
         });
-      carried = { from: start, to: result.posture };
       return { time, position: packSupportStationPose(bones, result.posture, placed) };
     }));
     return (_w, t) => {

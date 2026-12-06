@@ -1,11 +1,9 @@
-import type {
-  IAutoMovieMotionHumanDrillRegulation,
-  IAutoMovieMotionHumanGait,
-} from "@automovie/interface";
+import type { IAutoMovieMotionHumanDrillRegulation, IAutoMovieMotionHumanGait } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HUMAN_DRILL_CADENCES } from "./HUMAN_DRILL_CADENCES";
 import { HUMAN_GAIT_MARCH } from "./HUMAN_GAIT_MARCH";
+import type { IHumanGaitRegulatedResult as IRegulatedResult } from "./IHumanGaitRegulatedResult";
 
 /**
  * A march's cadence and step in metres: its regulation's time and pace, or TC
@@ -35,11 +33,3 @@ export function HumanGaitRegulated(
     });
   return { cadence, step: row.pace };
 }
-
-/**
- * The record of `IRegulatedResult`'s site.
- */
-type IRegulatedResult = {
-  cadence: number;
-  step: number;
-};

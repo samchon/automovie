@@ -1,37 +1,28 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type {
-  AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionPlan,
-  IAutoMovieMotionHumanContactWindow,
-  IAutoMovieMotionHumanContactWindowPropSupport,
-  IAutoMovieMotionHumanEntryState,
-  IAutoMovieMotionHumanTreeClimb,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { AutoMovieHumanSide, AutoMovieHumanoidBone, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanActionPlan, IAutoMovieMotionHumanContactWindow, IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
+import type { ISupportTrajectoryStaged } from "../locomotion/ISupportTrajectoryStaged";
 import type { ISupportContactPlaced } from "../support-contacts/ISupportContactPlaced";
-import type {
-  ISupportTrajectoryStaged,
-} from "../locomotion/ISupportTrajectoryStaged";
 import { planSupport } from "../support-contacts/planSupport";
-import {
-  supportContactPlacements,
-} from "../support-contacts/supportContactPlacements";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { supportContactPlacements } from "../support-contacts/supportContactPlacements";
 import { bindTreeClimbRoute } from "../treeClimb/bindTreeClimbRoute";
+import type { IHold } from "../treeClimb/tree-climb-route/IHold";
+import type { IRoute } from "../treeClimb/tree-climb-route/IRoute";
+import type { IStance } from "../treeClimb/tree-climb-route/IStance";
+import { sit as treeClimbRouteSit } from "../treeClimb/tree-climb-route/sit";
+import { up as treeClimbRouteUp } from "../treeClimb/tree-climb-route/up";
+import type { IBranch } from "../treeClimb/tree-limbs/IBranch";
+import type { ITree } from "../treeClimb/tree-limbs/ITree";
+import { read } from "../treeClimb/tree-limbs/read";
 import { treeClimbDrop } from "../treeClimb/treeClimbDrop";
 import { treeClimbRouteExpand } from "../treeClimb/treeClimbRouteExpand";
-import type { ITree as ITreeLimbsTree } from "../treeClimb/tree-limbs/ITree";
-import { read as treeLimbsRead } from "../treeClimb/tree-limbs/read";
-import type { IHold as ITreeClimbRouteHold } from "../treeClimb/tree-climb-route/IHold";
-import type { IStance as ITreeClimbRouteStance } from "../treeClimb/tree-climb-route/IStance";
-import { up as treeClimbRouteUp } from "../treeClimb/tree-climb-route/up";
-import { sit as treeClimbRouteSit } from "../treeClimb/tree-climb-route/sit";
-import type { IBranch as ITreeLimbsBranch } from "../treeClimb/tree-limbs/IBranch";
-import type { IRoute as ITreeClimbRouteRoute } from "../treeClimb/tree-climb-route/IRoute";
+import type { ITreeClimbDeparture } from "./plan-tree-climb/ITreeClimbDeparture";
+import { STANCE } from "./plan-tree-climb/STANCE";
+import { STAND_OFF } from "./plan-tree-climb/STAND_OFF";
+import type { TreeClimbParams } from "./plan-tree-climb/TreeClimbParams";
+import { enteredBranch } from "./plan-tree-climb/enteredBranch";
+import { enteredBranchRefusal } from "./plan-tree-climb/enteredBranchRefusal";
 
 /**
  * Plan a tree climb, sit or descent on the shared support law over staged
@@ -49,7 +40,7 @@ export function planTreeClimb(
   const p: TreeClimbParams = context.params;
   const departure: ITreeClimbDeparture | undefined =
     p.branch === "entered" ? enteredBranch(context, p.tree) : undefined;
-  const tree: ITreeLimbsTree = treeLimbsRead(context, p.tree);
+  const tree: ITree = read(context, p.tree);
   const branch: number | undefined =
     p.branch === "entered"
       ? tree.branches.find(
@@ -72,7 +63,7 @@ export function planTreeClimb(
   function floor(
     side: AutoMovieHumanSide,
     at?: IAutoMovieVector3,
-  ): ITreeClimbRouteHold {
+  ): IHold {
     return {
       part: `${side}Foot`,
       kind: "bear",
@@ -93,14 +84,14 @@ export function planTreeClimb(
       normal: { x: 0, y: 1, z: 0 },
     };
   }
-  const ground: ITreeClimbRouteHold[] =
+  const ground: IHold[] =
     p.kind === "climb"
       ? [
           floor("left", entered("leftToes")),
           floor("right", entered("rightToes")),
         ]
       : [floor("left"), floor("right")];
-  const up: ITreeClimbRouteStance[] = treeClimbRouteUp(
+  const up: IStance[] = treeClimbRouteUp(
     context.body,
     tree,
     ground,
@@ -108,24 +99,24 @@ export function planTreeClimb(
     branch,
   );
 
-  let stances: ITreeClimbRouteStance[] = up;
+  let stances: IStance[] = up;
   const drop: boolean = p.kind === "descend" && p.drop !== false;
   if (p.kind === "sit")
     stances = [up.at(-1)!, ...treeClimbRouteSit(tree, up.at(-1)!, branch)];
   else if (drop) {
     // Down to standing on the lowest branch, then hang from it.
-    const down: ITreeClimbRouteStance[] = [...up].reverse();
+    const down: IStance[] = [...up].reverse();
     const stood: number = down.findIndex(
-      (stance: ITreeClimbRouteStance): boolean => stance.event === "stand0",
+      (stance: IStance): boolean => stance.event === "stand0",
     );
-    const grip: ITreeClimbRouteStance = down.find(
-      (stance: ITreeClimbRouteStance): boolean => stance.event === "grip",
+    const grip: IStance = down.find(
+      (stance: IStance): boolean => stance.event === "grip",
     )!;
     stances = [
       ...down.slice(0, stood + 1),
       {
         holds: grip.holds.filter(
-          (hold: ITreeClimbRouteHold): boolean => hold.kind === "grip",
+          (hold: IHold): boolean => hold.kind === "grip",
         ),
         event: "hang",
       },
@@ -135,8 +126,8 @@ export function planTreeClimb(
   // Walk down the ascent's staged transfers, including its folded branch key.
   if (p.kind === "descend" && !drop) stances.reverse();
   if (departure !== undefined) {
-    const support: ITreeLimbsBranch = tree.branches[branch]!;
-    const plants: Map<ITreeClimbRouteHold, ITreeClimbRouteHold> = new Map();
+    const support: IBranch = tree.branches[branch]!;
+    const plants: Map<IHold, IHold> = new Map();
     for (const hold of stances[0]!.holds) {
       if (hold.part !== "leftFoot" && hold.part !== "rightFoot") continue;
       const point: IAutoMovieVector3 = entered(
@@ -157,16 +148,16 @@ export function planTreeClimb(
     }
     // Each plant keeps its placed point through the keys preceding its lift.
     stances = stances.map(
-      (stance: ITreeClimbRouteStance): ITreeClimbRouteStance => ({
+      (stance: IStance): IStance => ({
         ...stance,
         holds: stance.holds.map(
-          (hold: ITreeClimbRouteHold): ITreeClimbRouteHold =>
+          (hold: IHold): IHold =>
             plants.get(hold) ?? hold,
         ),
       }),
     );
   }
-  const route: ITreeClimbRouteRoute = bindTreeClimbRoute(
+  const route: IRoute = bindTreeClimbRoute(
     context.body,
     tree,
     stances,
@@ -174,13 +165,13 @@ export function planTreeClimb(
   // The staged holds are in the order of the support stances' contacts, so each
   // distinct contact of the plan (by its identity, as the support planner
   // numbers them) takes the hold laid where it is set down.
-  const stagedOf: (ITreeClimbRouteHold | undefined)[] = [];
+  const stagedOf: (IHold | undefined)[] = [];
   let next: number = 0;
   const placements: ReturnType<typeof supportContactPlacements> =
     supportContactPlacements(route.stances);
   for (const [i, stance] of placements.entries())
     for (const contact of stance.contacts) {
-      const hold: ITreeClimbRouteHold | undefined = route.staged[next++];
+      const hold: IHold | undefined = route.staged[next++];
       if (contact.placed === i) stagedOf[contact.identity] = hold;
     }
   const supports: Map<
@@ -194,7 +185,7 @@ export function planTreeClimb(
       staged: (
         contact: ISupportContactPlaced,
       ): ISupportTrajectoryStaged | undefined => {
-        const hold: ITreeClimbRouteHold | undefined =
+        const hold: IHold | undefined =
           stagedOf[contact.identity];
         return hold === undefined
           ? undefined
@@ -204,7 +195,7 @@ export function planTreeClimb(
         window: IAutoMovieMotionHumanContactWindow,
         contact: ISupportContactPlaced,
       ): void => {
-        const hold: ITreeClimbRouteHold | undefined =
+        const hold: IHold | undefined =
           stagedOf[contact.identity];
         if (hold?.ground === true)
           supports.set(window, { kind: "ground", height: tree.bole.foot.y });
@@ -245,76 +236,3 @@ export function planTreeClimb(
   }
   return prepareBase(plan);
 }
-
-/** The authored descent obtains its departure branch from the two entry plants. */
-interface ITreeClimbFromSupport {
-  kind: "descend";
-  tree: string;
-  branch: "entered";
-  drop: false;
-}
-
-type TreeClimbParams =
-  | IAutoMovieMotionHumanTreeClimb.IParams
-  | ITreeClimbFromSupport;
-
-/** The branch and named foot placements inherited at descent entry. */
-interface ITreeClimbDeparture {
-  site: string;
-  leftFoot: IAutoMovieMotionHumanContactWindowPropSupport;
-  rightFoot: IAutoMovieMotionHumanContactWindowPropSupport;
-}
-
-/** Read both plants on the common branch of the requested tree. */
-function enteredBranch(
-  context: IAutoMovieMotionHumanActionContext,
-  tree: string,
-): ITreeClimbDeparture {
-  function plant(
-    part: "leftFoot" | "rightFoot",
-  ): IAutoMovieMotionHumanContactWindowPropSupport | undefined {
-    const support: IAutoMovieMotionHumanContactWindow.ISupport | undefined =
-      context.entry.supports.find(
-        (contact: IAutoMovieMotionHumanEntryState.ISupport): boolean =>
-          contact.part === part && contact.kind === "plant",
-      )?.support;
-    return support?.kind === "prop" && support.subject === tree
-      ? support
-      : undefined;
-  }
-  const leftFoot: IAutoMovieMotionHumanContactWindowPropSupport | undefined =
-    plant("leftFoot");
-  const rightFoot: IAutoMovieMotionHumanContactWindowPropSupport | undefined =
-    plant("rightFoot");
-  const site: string | undefined = leftFoot?.affordance ?? leftFoot?.point;
-  if (
-    leftFoot !== undefined &&
-    rightFoot !== undefined &&
-    site !== undefined &&
-    site === (rightFoot.affordance ?? rightFoot.point)
-  )
-    return { site, leftFoot, rightFoot };
-  throw enteredBranchRefusal();
-}
-
-/** Refuse a descent whose feet do not share an actual branch of the named tree. */
-function enteredBranchRefusal(): AutoMovieMotionHumanRefusal {
-  return new AutoMovieMotionHumanRefusal({
-    kind: "affordance",
-    axis: "route.to",
-    value: "ground",
-    reason: "the descent needs both entry feet on one branch of the tree",
-    fix: "stage both feet on the same branch of the named tree before descending",
-  });
-}
-
-/**
- * How far from the bole's face the climber stands on the ground, metres
- * (provisional: a forearm's length).
- */
-const STAND_OFF: number = 0.3;
-
-/**
- * The feet's half spacing on the ground, metres (provisional).
- */
-const STANCE: number = 0.12;

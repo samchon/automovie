@@ -46,4 +46,5 @@ type TrajectoryArmGoalArm =
   | "perceived"
   | "tracked"
   | "on"
-  | "hold";
+  | "hold"
+  | "held";

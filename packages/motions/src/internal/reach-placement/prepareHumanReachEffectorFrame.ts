@@ -14,9 +14,9 @@ import type {
 
 import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
 import { prepareLiveHumanFrame } from "../reference-frames/prepareLiveHumanFrame";
-import { HUMAN_REACH_IDENTITY } from "./HUMAN_REACH_IDENTITY";
+import { IDENTITY } from "../reference-frames/IDENTITY";
 import { HUMAN_REACH_OPPOSED } from "./HUMAN_REACH_OPPOSED";
-import { HUMAN_REACH_ORIGIN } from "./HUMAN_REACH_ORIGIN";
+import { ZERO } from "../reference-frames/ZERO";
 import type { IHumanReachTrajectoryGoal } from "./IHumanReachTrajectoryGoal";
 import { humanReachTrajectoryPartner } from "./humanReachTrajectoryPartner";
 import { humanReachTrajectoryTracked } from "./humanReachTrajectoryTracked";
@@ -62,10 +62,10 @@ export function prepareHumanReachEffectorFrame(
   // link's frame and updates only the product (moveit2 5399d2990c18,
   // `moveit_core/robot_state/src/attached_body.cpp`,
   // `AttachedBody::computeTransform`).
-  const turn: IAutoMovieQuaternion = goal.offset?.rotation ?? HUMAN_REACH_IDENTITY;
+  const turn: IAutoMovieQuaternion = goal.offset?.rotation ?? IDENTITY;
   const local: IAutoMovieRigidTransform = {
     position: AutoMovieEngineVector3.subtract(
-      goal.offset?.position ?? HUMAN_REACH_ORIGIN,
+      goal.offset?.position ?? ZERO,
       AutoMovieEngineVector3.scale(
         AutoMovieEngineQuaternion.rotateVector(turn, approach),
         props.back,

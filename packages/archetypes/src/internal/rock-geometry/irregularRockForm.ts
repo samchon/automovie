@@ -24,12 +24,13 @@ import { AutoMovieArchetypeConvexCell } from "../../core/AutoMovieArchetypeConve
  * extent, and it scales uniformly until that extent is `diameter`; the plan box
  * is centred on the origin. The hull loses any concavity, acceptable for a
  * coarse form.
- * Parameter seed: Sixteen hexadecimal digits that draw the displacement noise.
- * Parameter diameter: The drawn diameter, metres, positive.
- * Returns: The admitted cell, the hull's highest corner and the point where a
- * +Z ray at half height through the centroid leaves the hull.
- * When the half-height ray from the centroid's plan position
- * starts outside the hull, which a convex stone on its base cannot do.
+ *
+ * @param seed Sixteen hexadecimal digits that draw the displacement noise.
+ * @param diameter The drawn diameter, metres, positive.
+ * @returns The admitted cell, the hull's highest corner and the point where a
+ *   +Z ray at half height through the centroid leaves the hull.
+ * @throws {Error} When the half-height ray from the centroid's plan position
+ *   starts outside the hull, which a convex stone on its base cannot do.
  */
 export function irregularRockForm(
   seed: string,

@@ -1,15 +1,7 @@
-import type {
-  AutoMovieHumanLimb,
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanPreparedInput,
-  IAutoMovieMotionHumanPreparedLimb,
-  IAutoMovieMotionHumanPreparedPart,
-  IAutoMovieMotionHumanPreparedPosture,
-  IAutoMovieMotionHumanPreparedTrack,
-} from "@automovie/interface";
-
-import type { IHumanLimbBeneath } from "./IHumanLimbBeneath";
+import type { AutoMovieHumanLimb, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanPreparedInput, IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionHumanPreparedTrack } from "@automovie/interface";
 import { prepareHumanLimbBeneathGoal } from "../action-preparation/prepareHumanLimbBeneathGoal";
+import type { IHumanLimbBeneath } from "./IHumanLimbBeneath";
+import type { IHold } from "./prepare-human-limb-beneath/IHold";
 
 /**
  * What a part beneath holds a limb by: the last of the context's `beneath`
@@ -89,17 +81,4 @@ export function prepareHumanLimbBeneath(
           : last,
       undefined,
     );
-}
-
-/** A track that may hold the limb. */
-interface IHold {
-  track:
-    | IAutoMovieMotionHumanPreparedLimb
-    | IAutoMovieMotionHumanPreparedPosture;
-
-  /** Whether it holds the limb at a second of its window. */
-  held: (t: number) => boolean;
-
-  /** What it holds the limb by. */
-  beneath: IHumanLimbBeneath;
 }

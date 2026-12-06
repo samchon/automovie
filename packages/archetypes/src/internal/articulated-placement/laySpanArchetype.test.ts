@@ -1,8 +1,8 @@
 import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieModelPart, IAutoMovieVector3 } from "@automovie/interface";
 
-import { vclose } from "../../../../../test/src/support/numeric/vclose";
-import { assert, test } from "../../../../../test/src/support/unit";
+import { vclose } from "../../../../../tooling/test-runner/src/support/numeric/vclose";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
@@ -64,7 +64,7 @@ test("refuses cyclic, repeated, missing, non-cylinder and radiusless lines witho
     ["missing", SOURCE.spans, MOVED.filter((part) => part.id !== "first")],
     ["sphere", SOURCE.spans, sphere],
     ["radiusless", SOURCE.spans.map((span) => ({ ...span, radius: 0 })), MOVED],
-  ] as const)
+  ] satisfies [string, AutoMovieArchetypeSpan.ISpan[], IAutoMovieModelPart[]][])
     assert.throws(() => laySpanArchetype("line-graph", lines, [...current], []), { name: "AutoMovieArchetypeRefusal" }, name);
   assert.equal(JSON.stringify(MOVED), parts);
   assert.equal(JSON.stringify(SOURCE.spans), spans);

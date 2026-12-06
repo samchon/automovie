@@ -1,14 +1,14 @@
-import { createSkeleton } from "../../../../../test/src/support/archetypes/createSkeleton";
-import { createValidPose } from "../../../../../test/src/support/engine/createValidPose";
-import { joint } from "../../../../../test/src/features/internal/joint";
-import { makePose } from "../../../../../test/src/features/internal/makePose";
-import { assert, test } from "../../../../../test/src/support/unit";
-import { ViolationCollector } from "../validation-diagnostics/ViolationCollector";
+import { createSkeleton } from "../../../../../tooling/test-runner/src/support/archetypes/createSkeleton";
+import { createValidPose } from "../../../../../tooling/test-runner/src/support/engine/createValidPose";
+import { joint } from "../../../../../tooling/test-runner/src/support/engine/joint";
+import { makePose } from "../../../../../tooling/test-runner/src/support/engine/makePose";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { AutoMovieEngineViolationCollector } from "../validation-diagnostics/AutoMovieEngineViolationCollector";
 import { prepareValidatePose } from "./prepareValidatePose";
 
 test("appends skewed pose diagnostics in input order and resets joint membership for each read", () => {
   const read = prepareValidatePose(createSkeleton());
-  const borrowed = new ViolationCollector();
+  const borrowed = new AutoMovieEngineViolationCollector();
   const pose = {
     ...makePose([
       joint("jaw", { flexion: 10 }),

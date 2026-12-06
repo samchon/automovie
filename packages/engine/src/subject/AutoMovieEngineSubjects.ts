@@ -45,6 +45,10 @@ export namespace AutoMovieEngineSubjects {
    * `element:<node>`, `element-part:<node>/<part>`, `instance-set:<set>`,
    * `space:<environment>/<space>` and `building:<environment>/<building>`. Ids
    * are not escaped, so an id containing `/` can collide with another address.
+   *
+   * @param subject The subject kind followed by the ids that name it, in the
+   *   order the address spells them.
+   * @returns The subject's address.
    */
   export function address(...subject: AddressParts): string {
     return addressInternal(...subject);

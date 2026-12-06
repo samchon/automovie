@@ -6,7 +6,6 @@ import type {
   IAutoMovieAffordance,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanCustody,
-  IAutoMovieMotionHumanCustodyPushed,
   IAutoMovieMotionHumanMeasureFailure,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieRigidTransform,
@@ -14,6 +13,7 @@ import type {
 
 import { AutoMovieMotionHumanMeasure } from "../../body/AutoMovieMotionHumanMeasure";
 import { WALK_FROUDE } from "../gait-admission/WALK_FROUDE";
+import type { IMeasuredPush } from "./measure-custody-push/IMeasuredPush";
 
 /** Measure a horizontal handle load on level footing. */
 export function measureCustodyPush(
@@ -143,12 +143,4 @@ export function measureCustodyPush(
       speed: newtons === 0 ? slow : Math.min(slow, power / newtons),
     },
   };
-}
-
-/** Successful effort and the entry placement shared by the push planner. */
-interface IMeasuredPush {
-  success: true;
-  effort: IAutoMovieMotionHumanCustodyPushed;
-  reader: IAutoMovieMotionHumanPropReader;
-  entry: IAutoMovieRigidTransform;
 }

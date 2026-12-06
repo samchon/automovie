@@ -3,8 +3,12 @@ import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeJumpRope } from "../../gym/AutoMovieArchetypeJumpRope";
+import type { AutoMovieArchetypeJumpRope } from "../../gym/AutoMovieArchetypeJumpRope";
 
+import type { IJumpRopeHandle } from "./IJumpRopeHandle";
+import { JUMP_ROPE_BANDS } from "./JUMP_ROPE_BANDS";
+import { JUMP_ROPE_HANDLES } from "./JUMP_ROPE_HANDLES";
+import { JUMP_ROPE_UNITS } from "./JUMP_ROPE_UNITS";
 import type { JumpRopeHandleDimension } from "./JumpRopeHandleDimension";
 
 /** Build one skipping-rope handle in its mounting frame. */
@@ -18,21 +22,18 @@ export function createJumpRopeHandleArchetype(
   const draw: AutoMovieArchetypeDrawSession<JumpRopeHandleDimension> =
     new AutoMovieArchetypeDrawSession<JumpRopeHandleDimension>(
       "jumpRopeHandle",
-      AutoMovieArchetypeJumpRope.UNITS,
+      JUMP_ROPE_UNITS,
       seed,
       params,
     );
-  const handle: AutoMovieArchetypeDrawSession.IModel<
-    AutoMovieArchetypeJumpRope.Handle,
-    JumpRopeHandleDimension
-  > = draw.model("handle", params.handle, AutoMovieArchetypeJumpRope.HANDLES);
-  const length: number = handle.figures.handleLength!;
+  const handle: IJumpRopeHandle = draw.model("handle", params.handle, JUMP_ROPE_HANDLES);
+  const length: number = handle.figures.handleLength;
   const { gripDiameter } = draw.dimensions({
-    gripDiameter: AutoMovieArchetypeJumpRope.BANDS.gripDiameter,
+    gripDiameter: JUMP_ROPE_BANDS.gripDiameter,
   });
 
   // Allocate the provisional whole-rope midpoint equally to its two handles.
-  const { minimum, maximum } = AutoMovieArchetypeJumpRope.BANDS.mass;
+  const { minimum, maximum } = JUMP_ROPE_BANDS.mass;
   const mass: number = draw.derive("mass", (minimum + maximum) / 4);
   const builder: AutoMovieArchetypeBuilder<"grip" | "cordSocket", JumpRopeHandleDimension> =
     new AutoMovieArchetypeBuilder({

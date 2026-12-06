@@ -1,20 +1,21 @@
 import { AutoMovieEngineMotionSampling, AutoMovieEngineRomTolerance } from "@automovie/engine";
 import type { IAutoMovieMotionHumanFoot, IAutoMovieVector3 } from "@automovie/interface";
+import { HUMAN_ARM_TRAJECTORY_STEP } from "../arm-trajectory/HUMAN_ARM_TRAJECTORY_STEP";
 import { HUMAN_POSTURE_KNEE } from "../body-kinematics/HUMAN_POSTURE_KNEE";
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
-import { prepareHipJoints } from "../rider-placement/equestrian/prepareHipJoints";
-import { prepareHumanFootOffset } from "./prepareHumanFootOffset";
 import { prepareHumanFootPivot } from "../foot-support/prepareHumanFootPivot";
-import { prepareHumanPostureShort } from "./prepareHumanPostureShort";
-import { prepareHumanSampledTrajectory } from "../posture-curves/sampling/prepareHumanSampledTrajectory";
-import { HUMAN_ARM_TRAJECTORY_STEP } from "../arm-trajectory/HUMAN_ARM_TRAJECTORY_STEP";
-import { WALK_LEG_ROCKER } from "../locomotion/WALK_LEG_ROCKER";
 import { prepareWalkLegHeelRise } from "../locomotion/prepareWalkLegHeelRise";
-import { JUMP_PUSH_HEEL } from "./JUMP_PUSH_HEEL";
-import { prepareJumpPushStanding } from "./prepareJumpPushStanding";
+import { WALK_LEG_ROCKER } from "../locomotion/WALK_LEG_ROCKER";
+import { prepareHumanSampledTrajectory } from "../posture-curves/sampling/prepareHumanSampledTrajectory";
+import { prepareHipJoints } from "../rider-placement/equestrian/prepareHipJoints";
 import type { IJumpPushPhase } from "./IJumpPushPhase";
 import type { IJumpPushRockerRocker } from "./IJumpPushRockerRocker";
 import type { IJumpPushRockerScope } from "./IJumpPushRockerScope";
+import { JUMP_PUSH_HEEL } from "./JUMP_PUSH_HEEL";
+import { JUMP_PUSH_ROCKER_STEP } from "./JUMP_PUSH_ROCKER_STEP";
+import { prepareHumanFootOffset } from "./prepareHumanFootOffset";
+import { prepareHumanPostureShort } from "./prepareHumanPostureShort";
+import { prepareJumpPushStanding } from "./prepareJumpPushStanding";
 
 /**
  * A jump push's take-off foot rocker (`jumpPush`): a foot entered on its heel
@@ -118,8 +119,8 @@ export function prepareJumpPushRocker(
   const met: number = ruled(lowered);
   const excess: number =
     (supportPitch > 0 ? 0 : rolling) -
-    (-3 * met + 4 * ruled(lowered + STEP) - ruled(lowered + 2 * STEP)) /
-      (2 * STEP);
+    (-3 * met + 4 * ruled(lowered + JUMP_PUSH_ROCKER_STEP) - ruled(lowered + 2 * JUMP_PUSH_ROCKER_STEP)) /
+      (2 * JUMP_PUSH_ROCKER_STEP);
   // The rule's heel-rise search, solved at knots AutoKnots places over the
   // rise (Vitenti et al. 2024, arXiv:2412.13423) and read between them from
   // a knot trajectory (`prepareHumanSampledTrajectory`), so a read searches nothing.
@@ -154,8 +155,3 @@ export function prepareJumpPushRocker(
 
   return { lowered, heelAt, ballAt, heelContact, ballContact, pitchAt };
 }
-
-/**
- * The finite-difference step of the heel rule's slope, seconds.
- */
-const STEP: number = 1e-3;

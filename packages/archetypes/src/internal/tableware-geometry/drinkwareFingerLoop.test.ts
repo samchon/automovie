@@ -1,11 +1,11 @@
 import { AutoMovieEngineHandAnthropometry } from "@automovie/engine";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { drinkwareFingerLoop } from "./drinkwareFingerLoop";
 
 describe("drinkwareFingerLoop", (): void => {
   test("admits the index and middle fingers side by side at their middle joints", (): void => {
-    for (const k of [0, 1] as const) {
+    for (const k of [0, 1] satisfies (0 | 1)[]) {
       const loop = drinkwareFingerLoop(k);
       const fingers = [1, 2].map((digit: number) => AutoMovieEngineHandAnthropometry.JOINTS[k][digit]?.[1]);
       let breadths: number = 0;

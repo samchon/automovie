@@ -1,23 +1,24 @@
 import * as THREE from "three";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { ASSEMBLY } from "./ASSEMBLY";
 import { bindCollisionAssembly } from "./bindCollisionAssembly";
 import { readCollisionAssemblyGroups } from "./readCollisionAssemblyGroups";
 
 interface IFixture {
   root: THREE.Group;
-  parts: THREE.Mesh[];
+  parts: [THREE.Mesh, THREE.Mesh, THREE.Mesh];
 }
 
 function built(): IFixture {
   const root: THREE.Group = new THREE.Group();
-  const parts: THREE.Mesh[] = [0, 1, 2].map((x: number): THREE.Mesh => {
-    const part: THREE.Mesh = new THREE.Mesh(new THREE.BoxGeometry());
-    part.position.set(x, 0, 0);
-    root.add(part);
-    return part;
-  });
+  const part = (x: number): THREE.Mesh => {
+    const mesh: THREE.Mesh = new THREE.Mesh(new THREE.BoxGeometry());
+    mesh.position.set(x, 0, 0);
+    root.add(mesh);
+    return mesh;
+  };
+  const parts: [THREE.Mesh, THREE.Mesh, THREE.Mesh] = [part(0), part(1), part(2)];
   bindCollisionAssembly(root, parts);
   return { root, parts };
 }
@@ -38,29 +39,29 @@ describe("readCollisionAssemblyGroups", (): void => {
 
   test("splits the parts by the rigid motion each made since build, in original order", (): void => {
     const { root, parts } = built();
-    parts[1]!.position.y += 0.5;
+    parts[1].position.y += 0.5;
     assert.deepEqual(groups(root), [[parts[0], parts[2]], [parts[1]]]);
   });
 
   test("keeps parts together within a relative 2^-20 of each motion element", (): void => {
     const { root, parts } = built();
-    parts[2]!.position.x += 2 ** -22;
+    parts[2].position.x += 2 ** -22;
     assert.deepEqual(groups(root), [parts]);
-    parts[2]!.position.x += 2 ** -18;
+    parts[2].position.x += 2 ** -18;
     assert.equal(groups(root)?.length, 2);
   });
 
   test("reads nothing for an unbuilt root or once a recorded part is gone", (): void => {
     assert.equal(groups(new THREE.Group()), undefined);
     const { root, parts } = built();
-    parts[1]!.removeFromParent();
+    parts[1].removeFromParent();
     assert.equal(groups(root), undefined);
   });
 
   test("reads a restored record by uuid when the binding does not match it", (): void => {
     const { root, parts } = built();
     root.userData[ASSEMBLY] = JSON.parse(JSON.stringify(root.userData[ASSEMBLY]));
-    parts[0]!.position.z = 1;
+    parts[0].position.z = 1;
     assert.deepEqual(groups(root), [[parts[0]], [parts[1], parts[2]]]);
   });
 });

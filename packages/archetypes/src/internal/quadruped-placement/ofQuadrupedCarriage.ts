@@ -4,6 +4,7 @@ import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArc
 import { QUADRUPED_SKELETON_BONES } from "../quadruped-anatomy/QUADRUPED_SKELETON_BONES";
 
 import type { IQuadrupedCarriageOfResult } from "./IQuadrupedCarriageOfResult";
+import { selectorsQuadrupedCarriage } from "./selectorsQuadrupedCarriage";
 
 /*
  * Explicit rigid carriers for a quadruped's accessories and contacts. Species
@@ -18,15 +19,14 @@ import type { IQuadrupedCarriageOfResult } from "./IQuadrupedCarriageOfResult";
  * accessory follows trunk. Contacts named by noddingContacts follow neck,
  * while remaining contacts retain trunk carriage, including the current equid
  * held-rein policy. Flexible two-end spans are another owner. Optional
- * producer vocabulary may name absent tack, but duplicate/empty selectors and
+ * producer vocabulary may name absent tack, but duplicate selectors and
  * declarations assigning another bone to neck refuse.
- * Parameter animal: The source parts and original affordances, unchanged.
- * Parameter species: Its declared nod-part/contact selectors and trunk default.
- * Returns: The carrier of each accessory part and of each contact, at its place
+ * @param animal The source parts and original affordances, unchanged.
+ * @param species Its declared nod-part/contact selectors and trunk default.
+ * @returns The carrier of each accessory part and of each contact, at its place
  * in the animal's parts and affordances; a bone part has none.
- * For missing/sparse arrays, empty/duplicate identities
- * or selectors, a missing bone or a nod selector conflicting with a
- * self-carried bone.
+ * @throws {RangeError} For duplicate identities or selectors, a missing bone or a nod selector
+ * conflicting with a self-carried bone.
  */
 export function ofQuadrupedCarriage(
   animal: {
@@ -36,15 +36,13 @@ export function ofQuadrupedCarriage(
   species: Pick<AutoMovieArchetypeQuadruped.ISpecies, "nodding" | "noddingContacts">,
 ): IQuadrupedCarriageOfResult {
   const bones: readonly string[] = QUADRUPED_SKELETON_BONES;
-  const nodding: readonly string[] = selectors(
+  const nodding: readonly string[] = selectorsQuadrupedCarriage(
     species.nodding,
     "nodding",
-    true,
   );
-  const noddingContacts: readonly string[] = selectors(
-    species.noddingContacts,
+  const noddingContacts: readonly string[] = selectorsQuadrupedCarriage(
+    species.noddingContacts ?? [],
     "noddingContacts",
-    false,
   );
   for (const id of nodding)
     if (bones.includes(id) && id !== "neck" && id !== "head")
@@ -56,9 +54,7 @@ export function ofQuadrupedCarriage(
   const contactIds: string[] = [];
   const parts: (AutoMovieArchetypeQuadrupedBody.Bone | undefined)[] = [];
   const contacts: AutoMovieArchetypeQuadrupedBody.Bone[] = [];
-  for (let index: number = 0; index < animal.parts.length; index++) {
-    const part: Pick<IAutoMovieModelPart, "id"> | undefined = animal.parts[index];
-    const id: string = identity(part?.id, `part ${index}`);
+  for (const { id } of animal.parts) {
     if (partIds.includes(id))
       throw new RangeError(`Duplicate quadruped part identity ${id}`);
     partIds.push(id);
@@ -72,46 +68,11 @@ export function ofQuadrupedCarriage(
         `Quadruped carriage is missing actual bone ${bone}`,
       );
 
-  for (let index: number = 0; index < animal.affordances.length; index++) {
-    const contact: Pick<IAutoMovieAffordance, "id"> | undefined =
-      animal.affordances[index];
-    const id: string = identity(contact?.id, `contact ${index}`);
+  for (const { id } of animal.affordances) {
     if (contactIds.includes(id))
       throw new RangeError(`Duplicate quadruped contact identity ${id}`);
     contactIds.push(id);
     contacts.push(noddingContacts.includes(id) ? "neck" : "trunk");
   }
   return { parts, contacts };
-}
-
-/**
- * A missing identity cannot name an explicit carrier.
- */
-function identity(value: string | undefined, label: string): string {
-  if (value === undefined)
-    throw new RangeError(`Quadruped ${label} requires an identity`);
-  return value;
-}
-
-/**
- * Optional producer selectors are a vocabulary, not an assertion that tack
- * was built.
- */
-function selectors(
-  values: readonly string[] | undefined,
-  label: string,
-  required: boolean,
-): readonly string[] {
-  if (values === undefined && !required) return [];
-  if (values === undefined)
-    throw new RangeError(`Quadruped ${label} must be an identity array`);
-
-  const result: string[] = [];
-  for (let index: number = 0; index < values.length; index++) {
-    const id: string = identity(values[index], `${label} selector ${index}`);
-    if (result.includes(id))
-      throw new RangeError(`Duplicate quadruped ${label} selector ${id}`);
-    result.push(id);
-  }
-  return result;
 }

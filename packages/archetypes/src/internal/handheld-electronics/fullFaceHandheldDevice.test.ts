@@ -1,14 +1,14 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { archetypeExtent } from "../../../../../test/src/support/archetypes/archetypeExtent";
-import { vclose } from "../../../../../test/src/support/numeric/vclose";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { archetypeExtent } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeExtent";
+import { vclose } from "../../../../../tooling/test-runner/src/support/numeric/vclose";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { fullFaceHandheldDevice } from "./fullFaceHandheldDevice";
 
 describe("fullFaceHandheldDevice", (): void => {
   test("puts the face over the whole front and the power grip across the whole back", (): void => {
-    for (const model of ["nimh1400", "liIon2900"] as const) {
+    for (const model of ["nimh1400", "liIon2900"] satisfies ("nimh1400" | "liIon2900")[]) {
       const radio = fullFaceHandheldDevice("walkieTalkie", "walkie-talkie", { model }, 5, "speaker");
       const x = archetypeExtent(radio, "x");
       const y = archetypeExtent(radio, "y");

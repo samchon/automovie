@@ -4,7 +4,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { XpbdBodyMobility } from "../internal/xpbd-body/XpbdBodyMobility";
+import type { IXpbdBodyMobility } from "../internal/xpbd-body/IXpbdBodyMobility";
+import { setXpbdBodyMobility } from "../internal/xpbd-body/setXpbdBodyMobility";
 import { addXpbdBodyPointForce } from "../internal/xpbd-body/addXpbdBodyPointForce";
 import { applyXpbdBodyPointImpulse } from "../internal/xpbd-body/applyXpbdBodyPointImpulse";
 import { freezeXpbdBodyInverseInertia } from "../internal/xpbd-body/freezeXpbdBodyInverseInertia";
@@ -47,10 +48,10 @@ export class AutoMovieEngineXpbdBody {
   }
 
   public set dynamic(dynamic: boolean) {
-    this.mobility.set(this, dynamic);
+    setXpbdBodyMobility(this.mobility, this, dynamic);
   }
 
-  private readonly mobility: XpbdBodyMobility;
+  private readonly mobility: IXpbdBodyMobility;
 
   /** Register the world's callback for a change of kind. */
   public onDynamicChange(changed: () => void): void {
@@ -136,7 +137,7 @@ export class AutoMovieEngineXpbdBody {
     rotation: IAutoMovieQuaternion,
   ) {
     this.handle = handle;
-    this.mobility = new XpbdBodyMobility(dynamic);
+    this.mobility = { dynamic, changed: undefined };
     this.orientation = AutoMovieEngineQuaternion.normalize(rotation);
     this.center = { ...position };
     this.previousCenter = { ...position };

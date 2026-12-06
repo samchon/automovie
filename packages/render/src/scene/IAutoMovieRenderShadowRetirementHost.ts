@@ -6,7 +6,7 @@ import type { IAutoMovieRenderShadowRetirement } from "./IAutoMovieRenderShadowR
  * A renderer as its shadow retirement guard sees it: the record of a pending or
  * failed shadow retirement lives on the renderer it belongs to, so every scene
  * and budget read through the same renderer meets the same record.
- * `guardSceneShadowRetirement` alone writes and clears the field.
+ * Only the scene's shadow guard writes and clears the field.
  */
 export interface IAutoMovieRenderShadowRetirementHost {
   /** The renderer's shadow switch, which every renderer this guards carries. */

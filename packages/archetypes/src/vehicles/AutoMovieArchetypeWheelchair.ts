@@ -37,6 +37,7 @@ export namespace AutoMovieArchetypeWheelchair {
    * @param seed The seed that picks the model and draws the footrest's reach
    *   and any overall length its row gives as a range; absent, the first model
    *   and each range's middle.
+   * @returns The wheelchair.
    * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its
    *   model's range, or a model the kind does not offer.
    */

@@ -1,17 +1,5 @@
-import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
-import type {
-  AutoMovieHumanSide,
-  IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanFoot,
-  IAutoMovieQuaternion,
-  IAutoMovieVector3,
-} from "@automovie/interface";
-
+import { AutoMovieEngineFilmTolerance, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import type { AutoMovieHumanSide, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanFoot, IAutoMovieVector3 } from "@automovie/interface";
 import { HUMAN_FOOT_BEARING } from "../foot-support/HUMAN_FOOT_BEARING";
 import { humanFootHeading } from "../foot-support/humanFootHeading";
 import { humanFootPitch } from "../foot-support/humanFootPitch";
@@ -19,8 +7,9 @@ import { prepareHumanFootPivotPlacement } from "../foot-support/prepareHumanFoot
 import { prepareHumanFootPoint } from "../dance-choreography/prepareHumanFootPoint";
 import { prepareHumanFootSwing } from "../foot-support/prepareHumanFootSwing";
 import type { IHumanShuffleFeet } from "./IHumanShuffleFeet";
-import { prepareTurnHumanPlacement } from "../action-preparation/prepareTurnHumanPlacement";
 import type { IHumanShuffle } from "./IHumanShuffle";
+import { prepareCircled } from "./prepare-swing-human-shuffle-foot/prepareCircled";
+import { prepareStraight } from "./prepare-swing-human-shuffle-foot/prepareStraight";
 
 /**
  * A foot's place part of the way through a step: a pivot foot turns about its
@@ -89,40 +78,4 @@ export function prepareSwingHumanShuffleFoot(
       };
     };
   };
-}
-
-/**
- * A foot's place as it circles the stance's centre.
- */
-function prepareCircled(
-  { turn, travel }: IHumanShuffle,
-  from: IAutoMovieMotionHumanFoot.IPlacement,
-  centre: IAutoMovieVector3,
-): (ratio: number) => IAutoMovieMotionHumanFoot.IPlacement {
-  const turned: (
-    turn: number,
-    travel: IAutoMovieVector3,
-  ) => IAutoMovieMotionHumanFoot.IPlacement = prepareTurnHumanPlacement(
-    from,
-    centre,
-  );
-  return (ratio: number): IAutoMovieMotionHumanFoot.IPlacement =>
-    turned(turn * ratio, AutoMovieEngineVector3.scale(travel, ratio));
-}
-
-/**
- * A foot's place as it moves straight.
- */
-function prepareStraight(
-  from: IAutoMovieMotionHumanFoot.IPlacement,
-  to: IAutoMovieMotionHumanFoot.IPlacement,
-): (ratio: number) => IAutoMovieMotionHumanFoot.IPlacement {
-  const ankle: (ratio: number) => IAutoMovieVector3 =
-    AutoMovieEngineVector3.prepareLerp(from.ankle, to.ankle);
-  const rotation: (ratio: number) => IAutoMovieQuaternion =
-    AutoMovieEngineQuaternion.prepareSlerp(from.rotation, to.rotation);
-  return (ratio: number): IAutoMovieMotionHumanFoot.IPlacement => ({
-    ankle: ankle(ratio),
-    rotation: rotation(ratio),
-  });
 }

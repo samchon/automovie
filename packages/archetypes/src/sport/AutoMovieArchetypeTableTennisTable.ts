@@ -1,5 +1,9 @@
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 
+import { TABLE_TENNIS_TABLE_HEIGHT } from "../internal/racquet-geometry/TABLE_TENNIS_TABLE_HEIGHT";
+import { TABLE_TENNIS_TABLE_LENGTH } from "../internal/racquet-geometry/TABLE_TENNIS_TABLE_LENGTH";
+import { TABLE_TENNIS_TABLE_NET } from "../internal/racquet-geometry/TABLE_TENNIS_TABLE_NET";
+import { TABLE_TENNIS_TABLE_WIDTH } from "../internal/racquet-geometry/TABLE_TENNIS_TABLE_WIDTH";
 import { createTableTennisTableArchetype } from "../internal/racquet-geometry/createTableTennisTableArchetype";
 
 /** Constructs the table tennis table archetype from its recipe. */
@@ -39,20 +43,20 @@ export namespace AutoMovieArchetypeTableTennisTable {
   }
 
   /** The playing surface's length, metres: ITTF Law 2.1.1, 2.74 m. */
-  export const LENGTH: number = 2.74;
+  export const LENGTH: number = TABLE_TENNIS_TABLE_LENGTH;
 
   /** The playing surface's width, metres: ITTF Law 2.1.1, 1.525 m. */
-  export const WIDTH: number = 1.525;
+  export const WIDTH: number = TABLE_TENNIS_TABLE_WIDTH;
 
   /**
    * The playing surface's height above the floor, metres: ITTF Law 2.1.1, 76
    * cm.
    */
-  export const HEIGHT: number = 0.76;
+  export const HEIGHT: number = TABLE_TENNIS_TABLE_HEIGHT;
 
   /**
    * The net's height above the playing surface, and its posts' reach outside
    * the side lines, metres: ITTF Law 2.2.2, 15.25 cm.
    */
-  export const NET: number = 0.1525;
+  export const NET: number = TABLE_TENNIS_TABLE_NET;
 }

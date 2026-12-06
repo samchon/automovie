@@ -1,28 +1,16 @@
-import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEnginePhysics,
-} from "@automovie/engine";
-import type {
-  AutoMovieHumanoidBone,
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanColliders,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanPrepared,
-  IAutoMovieMotionHumanPreparedJoint,
-  IAutoMoviePhysicalShape,
-  IAutoMoviePose,
-  IAutoMovieRigidTransform,
-} from "@automovie/interface";
+import { AutoMovieEngineFilmTolerance, AutoMovieEnginePhysics } from "@automovie/engine";
+import type { AutoMovieHumanoidBone, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanColliders, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanPrepared, IAutoMovieMotionHumanPreparedJoint, IAutoMoviePhysicalShape, IAutoMoviePose, IAutoMovieRigidTransform } from "@automovie/interface";
 
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareUnresolvedHumanSpanTravel } from "../prepared-motion-travel/prepareUnresolvedHumanSpanTravel";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanEvaluator } from "../../perform/AutoMovieMotionHumanEvaluator";
 import { AutoMovieMotionHumanPosture } from "../../posture/AutoMovieMotionHumanPosture";
 import { prepareHumanColliderPlacementPlace } from "../collider-placement/prepareHumanColliderPlacementPlace";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import type { IHumanClearance } from "./IHumanClearance";
-import type { IHumanClearancePair } from "./IHumanClearancePair";
+import { certifyHumanHandSequenceBlocked as blocked } from "./certifyHumanHandSequenceBlocked";
+import type { CertifyHumanHandSequenceDistance as Distance } from "./CertifyHumanHandSequenceDistance";
+import type { ICertifyHumanHandSequencePair as IPair } from "./ICertifyHumanHandSequencePair";
 
 /**
  * Certify one hand's own cross-digit pairs by conservative advancement.
@@ -134,20 +122,4 @@ export function certifyHumanHandSequence(
     }
     time = next;
   }
-}
-
-function blocked(value: number, reason: string): AutoMovieMotionHumanRefusal {
-  return new AutoMovieMotionHumanRefusal({
-    kind: "reach",
-    axis: "keys",
-    value,
-    reason,
-    fix: "change the digit angles or add a clear intermediate key",
-  });
-}
-
-type Distance = ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapePairDistance>;
-
-interface IPair extends IHumanClearancePair {
-  distances: readonly Distance[];
 }

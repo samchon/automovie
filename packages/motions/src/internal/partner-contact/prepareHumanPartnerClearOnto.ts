@@ -17,9 +17,10 @@ import type {
 /**
  * A posture whose limb goal also keeps clear of, or rests on, a partner's
  * segments.
- * Parameter limb: The arm whose goal is extended; a posture without that goal is
+ *
+ * @param limb The arm whose goal is extended; a posture without that goal is
  * returned unchanged.
- * Returns: The reader of the posture with the goal's `clear` and `rests`
+ * @returns The reader of the posture with the goal's `clear` and `rests`
  * extended, from the law's posture, the segments the forearm keeps clear of and
  * the segments the palm lies on, none when absent.
  */

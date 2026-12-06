@@ -1,5 +1,5 @@
 import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
-
+import type { ICycle } from "./ICycle";
 import type { IHumanStrokeAt } from "./IHumanStrokeAt";
 import type { IHumanStrokeClock } from "./IHumanStrokeClock";
 import { prepareHumanStrokeSwing } from "./prepareHumanStrokeSwing";
@@ -52,13 +52,4 @@ export function prepareHumanStrokeAt(
       swing: cycle.amplitude * swing(ratio),
     };
   };
-}
-
-/**
- * A cycle of the clock: its amplitude, its start and its length, seconds.
- */
-interface ICycle {
-  amplitude: number;
-  start: number;
-  span: number;
 }

@@ -8,7 +8,9 @@ import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDraw
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
-import { AutoMovieArchetypeRoundabout } from "../../architecture/AutoMovieArchetypeRoundabout";
+import type { AutoMovieArchetypeRoundabout } from "../../architecture/AutoMovieArchetypeRoundabout";
+import { ROUNDABOUT_BANDS } from "./ROUNDABOUT_BANDS";
+import { ROUNDABOUT_UNITS } from "./ROUNDABOUT_UNITS";
 
 /**
  * A playground roundabout's base: the spindle the disc turns on, whose axis is
@@ -24,7 +26,7 @@ export function createRoundaboutArchetype(
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeRoundabout.Dimension> =
     new AutoMovieArchetypeDrawSession(
       "roundabout",
-      AutoMovieArchetypeRoundabout.UNITS,
+      ROUNDABOUT_UNITS,
       seed,
       params,
     );
@@ -33,7 +35,7 @@ export function createRoundaboutArchetype(
     height,
     mass,
   }: Record<AutoMovieArchetypeRoundabout.Dimension, number> = draw.dimensions(
-    AutoMovieArchetypeRoundabout.BANDS,
+    ROUNDABOUT_BANDS,
   );
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeRoundabout.Affordance,

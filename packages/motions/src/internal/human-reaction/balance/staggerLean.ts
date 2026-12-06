@@ -15,8 +15,8 @@ import { STAGGER_REACTION } from "./stagger-bounds/STAGGER_REACTION";
 import { STAGGER_TRANSFER } from "./stagger-bounds/STAGGER_TRANSFER";
 import { STAGGER_PENDULUM } from "./stagger-bounds/STAGGER_PENDULUM";
 import type { IStaggerLeanTrunk } from "./stagger-lean/IStaggerLeanTrunk";
-import type { IStaggerLeanResult2 } from "./stagger-lean/IStaggerLeanResult2";
-import type { StaggerLeanBendEntry } from "./stagger-lean/StaggerLeanBendEntry";
+import type { IStaggerLeanReading } from "./stagger-lean/IStaggerLeanReading";
+import type { StaggerBendAxis } from "./StaggerBendAxis";
 import type { IStaggerLeanWalk } from "./stagger-lean/IStaggerLeanWalk";
 
 /**
@@ -57,8 +57,8 @@ export function staggerLean(
   body: IAutoMovieMotionHumanActionContext["body"],
   entry: IAutoMovieMotionHumanActionContext["entry"],
   walk: IStaggerLeanWalk,
-  bend: Record<StaggerLeanBendEntry, IAutoMovieVector3>,
-): (t: number) => IStaggerLeanResult2 {
+  bend: Record<StaggerBendAxis, IAutoMovieVector3>,
+): (t: number) => IStaggerLeanReading {
   const forward: IAutoMovieVector3 = prepareHumanFramePoint({
     origin: { x: 0, y: 0, z: 0 },
     yaw: entry.posture.yaw,
@@ -72,7 +72,7 @@ export function staggerLean(
   const root: IAutoMovieVector3 = entry.posture.root;
   const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
     AutoMovieEngineMotionSampling.prepareMinimumJerk();
-  return (t: number): IStaggerLeanResult2 => {
+  return (t: number): IStaggerLeanReading => {
     const travel: IAutoMovieVector3 = walk.trajectory(t);
     const xi: IAutoMovieVector3 = walk.extrapolated(t);
 

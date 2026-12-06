@@ -20,11 +20,11 @@ import type { IEquineRecumbencyCue } from "./IEquineRecumbencyCue";
 
 /**
  * Lie a halted horse on its side with its limbs extended, then raise it.
- * Parameter animal: The equid at rest, as its producer built it.
- * Parameter ride: Its ride, halted where it lies.
- * Parameter cue: When and how.
- * Returns: The ride with the recumbency over its halt.
- * For a start before the halt or a
+ * @param animal The equid at rest, as its producer built it.
+ * @param ride Its ride, halted where it lies.
+ * @param cue When and how.
+ * @returns The ride with the recumbency over its halt.
+ * @throws {AutoMovieArchetypeRefusal} For a start before the halt or a
  * transition or hold that is not positive (the hold may be
  * zero).
  */
@@ -123,7 +123,7 @@ export function afterEquineRecumbency<Id extends string, D extends string>(
       { time: cue.from + cue.down, label: "lie:down" },
       { time: rise, label: "lie:rise" },
       { time: end, label: "lie:standing" },
-    ].sort((p: Instant, q: Instant): number => p.time - q.time),
+    ].sort((p: AutoMovieArchetypeRide.IRideInstant, q: AutoMovieArchetypeRide.IRideInstant): number => p.time - q.time),
     at,
     frame: (id: Id, t: number): IAutoMovieTransform => {
       const sample: AutoMovieArchetypeRide.ISample<Id, D> = at(t);
@@ -134,8 +134,3 @@ export function afterEquineRecumbency<Id extends string, D extends string>(
     },
   };
 }
-
-/**
- * A named instant of a ride.
- */
-type Instant = AutoMovieArchetypeRide.IRide<string, string>["instants"][number];

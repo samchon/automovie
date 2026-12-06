@@ -8,7 +8,7 @@ import { LEFT } from "./LEFT";
 import { RIGHT } from "./RIGHT";
 import { prepareWrist } from "./prepareWrist";
 import { placeJoints } from "./placeJoints";
-import { triple } from "./triple";
+import { humanJointTriple } from "../humanJointTriple";
 import { twist as twist2 } from "./twist";
 
 /*
@@ -99,7 +99,7 @@ export function prepareHeld(
       ? posture.joints[upper]
       : undefined;
     const shoulder: readonly [number, number, number] =
-    authored ?? triple(placed[upperAt]);
+    authored ?? humanJointTriple(placed[upperAt]);
     function written(
     forearm: readonly [number, number, number],
     wrist: readonly [number, number, number],
@@ -115,7 +115,7 @@ export function prepareHeld(
         limbs,
       };
     }
-    const forearm: [number, number, number] = triple(placed[lowerAt]);
+    const forearm: [number, number, number] = humanJointTriple(placed[lowerAt]);
     const first: [number, number, number] = readWrist(
       armBones(pose)[lowerAt]!.worldRotation,
       rotation,

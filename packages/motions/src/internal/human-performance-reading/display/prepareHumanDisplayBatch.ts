@@ -1,10 +1,5 @@
-import { AutoMovieEngineKeyframeSearch, AutoMovieEngineQuaternion } from "@automovie/engine";
-import type {
-  IAutoMovieMotionHumanContactWindow,
-  IAutoMovieMotionHumanPerformance,
-  IAutoMovieResolvedBones,
-  IAutoMovieRigidTransform,
-} from "@automovie/interface";
+import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
+import type { IAutoMovieMotionHumanPerformance, IAutoMovieRigidTransform } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanGroundFrame } from "../../floor-contact-audit/prepareHumanGroundFrame";
 import { findHumanPersonSlot, findHumanPropSlot } from "../../action-placement";
@@ -12,17 +7,14 @@ import { preparePlaybackOrdinals } from "../../performance-playback/preparePlayb
 import { refuseHumanMissing } from "../refuseHumanMissing";
 import type { CarrierBones } from "../CarrierBones";
 import type { ContactEvent } from "./ContactEvent";
-import type { ContactPoint } from "./ContactPoint";
 import type { DisplayedContact } from "./DisplayedContact";
 import type { Hand } from "../Hand";
 import type { IPersonDemand } from "./IPersonDemand";
-import type { IPersonSample } from "./IPersonSample";
 import type { IPropDemand } from "./IPropDemand";
 import type { IPropSample } from "./IPropSample";
 import type { ISiteSample } from "./ISiteSample";
 import type { ISupportSample } from "./ISupportSample";
 import type { PlacedContact } from "./PlacedContact";
-import type { Prop } from "../Prop";
 import type { Show } from "./Show";
 import { bindDisplaySite } from "./bindDisplaySite";
 import { groupDisplayRows } from "../groupDisplayRows";
@@ -33,23 +25,12 @@ import { prepareDisplayPerson } from "./prepareDisplayPerson";
 import { prepareDisplayPersonSupport } from "./prepareDisplayPersonSupport";
 import { prepareDisplayProp } from "./prepareDisplayProp";
 import { unavailable } from "../unavailable";
-import { worldPoint } from "../worldPoint";
 import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
 
-interface IBoundContact {
-  readonly window: PlacedContact;
-  readonly person: number;
-  readonly supportPerson: number;
-  readonly supportProp: number;
-  readonly supportSite?: number;
-  readonly effector: (bones: IAutoMovieResolvedBones) => ContactPoint;
-  readonly support: (sample: IDisplaySample) => ISupportSample;
-}
-
-interface IDisplaySample {
-  readonly people: readonly (IPersonSample | undefined)[];
-  readonly props: readonly (IPropSample | undefined)[];
-}
+import type { IBoundContact } from "./prepare-human-display-batch/IBoundContact";
+import type { IDisplaySample } from "./prepare-human-display-batch/IDisplaySample";
+import { admitDisplayPropFrame } from "./prepare-human-display-batch/admitDisplayPropFrame";
+import { materialPoint } from "./prepare-human-display-batch/materialPoint";
 
 /** Bind one display demand to stable actor and prop ordinals and sample it by time. */
 export function prepareHumanDisplayBatch(
@@ -431,36 +412,4 @@ export function prepareHumanDisplayBatch(
   return Object.assign(read, {
     contacts: contacts.map(({ window }) => window),
   });
-}
-
-function admitDisplayPropFrame(state: Prop): void {
-  state.display?.refuse?.();
-  if (
-    state.tethered.length !== 0 ||
-    (state.prop.motion === undefined &&
-      state.grips?.some((grip): boolean => grip.mount !== undefined) === true)
-  )
-    throw new AutoMovieMotionHumanRefusal({
-      kind: "affordance",
-      axis: "prop.frame",
-      value: state.prop.subject,
-      reason: "the prop's custody has no bound display producer",
-      fix: "choose a prop with its own displayed frame or request its travel",
-    });
-}
-
-function materialPoint(
-  material: IAutoMovieMotionHumanContactWindow.IMaterial,
-  frame: IAutoMovieRigidTransform,
-): ContactPoint {
-  return {
-    geometry: {
-      type: "normal",
-      point: worldPoint(frame, material.point),
-      normal: AutoMovieEngineQuaternion.rotateVector(
-        frame.rotation,
-        material.normal,
-      ),
-    },
-  };
 }

@@ -1,4 +1,5 @@
 import { escapeWebVttText } from "./escapeWebVttText";
+import { WEBVTT_SINGLE_LINE_CONTROLS } from "./WEBVTT_SINGLE_LINE_CONTROLS";
 
 /**
  * Serialize annotation text, such as a `<v>` speaker name, that must stay on
@@ -13,7 +14,5 @@ import { escapeWebVttText } from "./escapeWebVttText";
 export function serializeWebVttSingleLineTextImplementation(
   value: string,
 ): string {
-  return escapeWebVttText(value.replace(SINGLE_LINE_CONTROLS, " "));
+  return escapeWebVttText(value.replace(WEBVTT_SINGLE_LINE_CONTROLS, " "));
 }
-
-const SINGLE_LINE_CONTROLS: RegExp = /[\u0000-\u001f\u007f]/gu;

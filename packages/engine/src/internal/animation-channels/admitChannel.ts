@@ -1,7 +1,7 @@
 import type { IAutoMovieChannel } from "@automovie/interface";
 
-import { AutoMovieEngineChannelValueTypes } from "../../validation/AutoMovieEngineChannelValueTypes";
-import { AutoMovieEngineNodeChannelPaths } from "../../validation/AutoMovieEngineNodeChannelPaths";
+import { CHANNEL_VALUE_TYPES } from "../model-validation/CHANNEL_VALUE_TYPES";
+import { NODE_CHANNEL_PATHS } from "../model-validation/NODE_CHANNEL_PATHS";
 
 /**
  * Reject unrecognized channel tags and tag-specific values before reading a
@@ -10,11 +10,11 @@ import { AutoMovieEngineNodeChannelPaths } from "../../validation/AutoMovieEngin
 export function admitChannel(channel: IAutoMovieChannel): void {
   switch (channel.kind) {
     case "node":
-      if (!AutoMovieEngineNodeChannelPaths.has(channel.path))
+      if (!NODE_CHANNEL_PATHS.has(channel.path))
         throw new Error(`unknown channel path "${String(channel.path)}"`);
       return;
     case "pointer":
-      if (!AutoMovieEngineChannelValueTypes.has(channel.valueType))
+      if (!CHANNEL_VALUE_TYPES.has(channel.valueType))
         throw new Error(
           `unknown channel valueType "${String(channel.valueType)}"`,
         );

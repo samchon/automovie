@@ -6,10 +6,10 @@ import type {
 } from "@automovie/interface";
 
 import { deriveArchetypeSeed } from "../seeded-parameters/deriveArchetypeSeed";
-import { AutoMovieArchetypeBookcase } from "../../furniture/AutoMovieArchetypeBookcase";
-import { AutoMovieArchetypeDrawerUnit } from "../../furniture/AutoMovieArchetypeDrawerUnit";
-import { AutoMovieArchetypeSeat } from "../../furniture/AutoMovieArchetypeSeat";
-import { AutoMovieArchetypeTable } from "../../furniture/AutoMovieArchetypeTable";
+import { createSeat } from "../seat-geometry/createSeat";
+import { createBookcaseArchetype } from "../storage-mechanisms/createBookcaseArchetype";
+import { createDrawerUnitArchetype } from "../storage-mechanisms/createDrawerUnitArchetype";
+import { createTableArchetype } from "../table-geometry/createTableArchetype";
 import type { AutoMovieArchetypeEnvironmentFurnishing } from "../../environments/AutoMovieArchetypeEnvironmentFurnishing";
 import { ROOM_CLEARANCES } from "./ROOM_CLEARANCES";
 import { furnishRoom } from "./furnishRoom";
@@ -30,10 +30,11 @@ import { measureFurnishRoom } from "./measureFurnishRoom";
  * bookcase starts at the `+x` wall's run corner. The desk groups take the first
  * grid slots clear of both and of that clearance. The figure is a coarse layout
  * rule, not an accessibility claim.
- * Parameter params: The room layout and the positive number of desks.
- * Returns: The placed-room module.
- * When a piece or clearance leaves the room or overlaps, or the desks
- * do not fit, naming the role or the `desks` count.
+ *
+ * @param params The room layout and the positive number of desks.
+ * @returns The placed-room module.
+ * @throws {Error} When a piece or clearance leaves the room or overlaps, or the
+ *   desks do not fit, naming the role or the `desks` count.
  */
 export function createOfficeKit(
   params: AutoMovieArchetypeEnvironmentFurnishing.IOfficeKitParams,
@@ -45,19 +46,19 @@ export function createOfficeKit(
     function draw(role: string): number | undefined {
       return seed === undefined ? undefined : deriveArchetypeSeed(seed, role);
     }
-    const desk: IAutoMovieModel = AutoMovieArchetypeTable.create(
+    const desk: IAutoMovieModel = createTableArchetype(
       { kind: "desk" },
       draw("desk"),
     );
-    const chair: IAutoMovieModel = AutoMovieArchetypeSeat.create(
+    const chair: IAutoMovieModel = createSeat(
       { kind: "office" },
       draw("chair"),
     );
-    const filing: IAutoMovieModel = AutoMovieArchetypeDrawerUnit.create(
+    const filing: IAutoMovieModel = createDrawerUnitArchetype(
       { kind: "filingCabinet" },
       draw("filing"),
     );
-    const bookcase: IAutoMovieModel = AutoMovieArchetypeBookcase.create(
+    const bookcase: IAutoMovieModel = createBookcaseArchetype(
       {},
       draw("bookcase"),
     );

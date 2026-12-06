@@ -1,6 +1,8 @@
 import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanStep, IAutoMovieMotionHumanPosture, IAutoMovieQuaternion, IAutoMovieMotionHumanEffectorGoal, IAutoMovieMotionHumanReach, IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { ZERO } from "../reference-frames/ZERO";
+import { UP } from "../reference-frames/UP";
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 
@@ -17,7 +19,7 @@ export function stepStance(
 ): IAutoMovieMotionHumanStep.IStance {
   const entry: IAutoMovieMotionHumanPosture = context.entry.posture;
   const rotation: IAutoMovieQuaternion =
-    AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(
+    AutoMovieEngineQuaternion.prepareAxisAngle(UP)(
       entry.yaw,
     );
   const needs: INeed[] = props.goals.map(
@@ -43,7 +45,7 @@ export function stepStance(
         step: measured.step,
         direction:
           length === 0
-            ? { x: 0, y: 0, z: 0 }
+            ? ZERO
             : { x: dx / length, y: 0, z: dz / length },
       };
     },
@@ -61,7 +63,7 @@ export function stepStance(
     const sum: IAutoMovieVector3 = needs.reduce(
       (total: IAutoMovieVector3, need: INeed): IAutoMovieVector3 =>
         AutoMovieEngineVector3.addScaled(total, need.direction, need.step),
-      { x: 0, y: 0, z: 0 },
+      ZERO,
     );
     const norm: number = Math.hypot(sum.x, sum.z);
     if (norm === 0) continue;

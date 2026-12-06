@@ -1,18 +1,22 @@
-import { AutoMovieEngineBoneIndex, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanGestureStroke,
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
 import { prepareHumanTrunkResolve } from "../trunk-pose/prepareHumanTrunkResolve";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
 import type { IGestureStrokeInput } from "./IGestureStrokeInput";
 import { prepareRotation } from "../hand-placement/human-hand/prepareRotation";
-import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
+import { POINT_FRAMES } from "./gesture-point/POINT_FRAMES";
+import { EYE } from "./gesture-point/EYE";
+import { SHOULDER } from "./gesture-point/SHOULDER";
+import { pointingReach } from "./gesture-point/pointingReach";
+import { STEEP } from "./gesture-point/STEEP";
 
 /*
  * The hand goals of a gesture that need the posed trunk: pointing along the
@@ -32,10 +36,11 @@ import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human
 /**
  * The pointing goal: the fingertip on the eye-to-target line at the arm's
  * reach.
- * Parameter body: The body supplying rig, measure and contact geometry.
- * Parameter side: The hand.
- * Returns: For the instant's inputs, the goal.
- * Without a target.
+ *
+ * @param body The body supplying rig, measure and contact geometry.
+ * @param side The hand.
+ * @returns For the instant's inputs, the goal.
+ * @throws {AutoMovieMotionHumanRefusal} Without a target.
  */
 export function prepareGesturePoint(
   body: IAutoMovieMotionHumanBody,
@@ -95,59 +100,3 @@ export function prepareGesturePoint(
     };
   };
 }
-
-/**
- * A pointing hand reads its eye and shoulder, without evaluating other limbs.
- */
-const POINT_FRAMES: Readonly<
-  Record<AutoMovieHumanSide, readonly AutoMovieHumanoidBone[]>
-> = {
-  left: ["leftEye", "leftUpperArm"],
-  right: ["rightEye", "rightUpperArm"],
-};
-
-/**
- * A hand's eye bone, by the side.
- */
-const EYE: Readonly<Record<AutoMovieHumanSide, number>> = {
-  left: AutoMovieEngineBoneIndex.leftEye,
-  right: AutoMovieEngineBoneIndex.rightEye,
-};
-
-/**
- * A hand's shoulder bone, by the side.
- */
-const SHOULDER: Readonly<Record<AutoMovieHumanSide, number>> = {
-  left: AutoMovieEngineBoneIndex.leftUpperArm,
-  right: AutoMovieEngineBoneIndex.rightUpperArm,
-};
-
-/**
- * The pointing reach from the shoulder to the fingertip: `POINT_REACH` of the
- * arm plus the point shape's index-tip offset from the wrist.
- */
-function pointingReach(
-  body: IAutoMovieMotionHumanBody,
-  side: AutoMovieHumanSide,
-): number {
-  const tip: number = AutoMovieEngineVector3.length(
-    humanHandPrepareOffset(body, side, "indexTip", "point")().point,
-  );
-  return POINT_REACH * (body.measure.upperArm + body.measure.forearm) + tip;
-}
-
-/**
- * The share of the arm (upper arm and forearm) a pointing arm extends to:
- * nearly straight, as people point at a distant target with an almost fully
- * extended arm (Herbort and Kunde 2016, J Exp Psychol Hum Percept Perform
- * 42:78, Exp. 1, Fig. 3); the study gives no extension in numbers, so the share
- * is short of straight only by what keeps the elbow off its end stop.
- */
-const POINT_REACH: number = 0.95;
-
-/**
- * The vertical component of a pointing line past which palm down has no meaning
- * and the palm turns back or forward instead (provisional: about 64 degrees
- * from the horizontal).
- */
-const STEEP: number = 0.9;

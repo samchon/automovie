@@ -1,7 +1,11 @@
 import type { IAutoMovieSceneCollision } from "@automovie/interface";
 import * as THREE from "three";
-import { AutoMovieRenderCollisionSource } from "../../scene/AutoMovieRenderCollisionSource";
-import { AutoMovieRenderInspectionPath } from "../../scene/AutoMovieRenderInspectionPath";
+import type { AutoMovieRenderCollisionSource } from "../../scene/AutoMovieRenderCollisionSource";
+import { readRenderInspectionEntityPath } from "../inspection-identity/readRenderInspectionEntityPath";
+import { readBoundCollisionCord } from "./readBoundCollisionCord";
+import { readCollisionAssemblyContacts } from "./readCollisionAssemblyContacts";
+import { readCollisionAssemblyGroups } from "./readCollisionAssemblyGroups";
+import { readCollisionJointedBody } from "./readCollisionJointedBody";
 import { isInstancedMesh } from "../three-kinds/isInstancedMesh";
 import { isMesh } from "../three-kinds/isMesh";
 import { readCollisionCord } from "./readCollisionCord";
@@ -9,10 +13,18 @@ import { readCollisionInstances } from "./readCollisionInstances";
 import { readCollisionMesh } from "./readCollisionMesh";
 import type { AddCollisionPart } from "./AddCollisionPart";
 import { COLLISION_BOUND_BUDGET_REASON } from "./COLLISION_BOUND_BUDGET_REASON";
+import type { ICollisionGeometryReadings } from "./ICollisionGeometryReadings";
 import type { ICollisionPartLayer } from "./ICollisionPartLayer";
 import type { ICollectedCollisionParts } from "./ICollectedCollisionParts";
 import type { ICollisionPartSurface } from "./ICollisionPartSurface";
 import type { ICollisionPartOwner } from "./ICollisionPartOwner";
+import type { ICollectCollisionPartsBudget } from "./ICollectCollisionPartsBudget";
+import type { ICollectCollisionPartsDeclaration } from "./ICollectCollisionPartsDeclaration";
+import type { ICollectCollisionPartsMesh } from "./ICollectCollisionPartsMesh";
+import type { ICollectCollisionPartsHinged } from "./ICollectCollisionPartsHinged";
+import type { ICollectCollisionPartsMember } from "./ICollectCollisionPartsMember";
+import type { ICollectCollisionPartsAssembly } from "./ICollectCollisionPartsAssembly";
+import type { ICollectCollisionPartsPendingItem } from "./ICollectCollisionPartsPendingItem";
 
 /**
  * Read every visible drawn object of one placed layer as collision parts.
@@ -28,15 +40,20 @@ import type { ICollisionPartOwner } from "./ICollisionPartOwner";
  * declaring root: each part's body and give, and the never-colliding pairs. A
  * built model whose parts moved apart since build adds the pairs of its rigid
  * groups that touched as built (`AutoMovieRenderCollisionSource.assemblyContacts`).
- * Parameter layer: The placed layer and its source-owned identities.
- * Parameter budget: Posed vertices for exact skin bounds and surfaces, and an
- * optional part allowance charged per collected part.
- * Returns: Parts, their surfaces and coverage, and the declared exclusions.
+ *
+ * @param layer The placed layer and its source-owned identities.
+ * @param budget Posed vertices for exact skin bounds and surfaces, and an
+ *   optional part allowance charged per collected part.
+ * @param readInstances The instanced batch reader.
+ * @param readings Rigid geometry readings of the calling reader, fresh
+ *   for one call when omitted.
+ * @returns Parts, their surfaces and coverage, and the declared exclusions.
  */
 export function collectCollisionParts(
   layer: ICollisionPartLayer,
   budget: ICollectCollisionPartsBudget,
   readInstances: typeof readCollisionInstances = readCollisionInstances,
+  readings: ICollisionGeometryReadings = { boxes: new Map(), rigid: new Map() },
 ): ICollectedCollisionParts {
   const parts: IAutoMovieSceneCollision.IPart[] = [];
   const surfaces: Map<string, ICollisionPartSurface> = new Map();
@@ -59,19 +76,19 @@ export function collectCollisionParts(
       continue;
     }
     const jointed: AutoMovieRenderCollisionSource.IJointedBody | undefined =
-      AutoMovieRenderCollisionSource.jointedBody(object);
+      readCollisionJointedBody(object);
     if (jointed !== undefined) declarations.push({ root: object, jointed });
     // A built rigid model owns the internal pairs of each group of its parts
     // that moved together since build (all of them when none moved); nesting
     // alone never does. The first group keeps the model's path, so a model at
     // rest is one group as it was built.
     const grouped: readonly ReadonlySet<THREE.Object3D>[] | undefined =
-      AutoMovieRenderCollisionSource.assemblyGroups(object);
+      readCollisionAssemblyGroups(object);
     if (grouped !== undefined && grouped.length > 1)
       hinged.push({ root: object, groups: grouped });
     let assembly: ICollectCollisionPartsAssembly | undefined = outer;
     if (grouped !== undefined) {
-      const path: string = AutoMovieRenderInspectionPath.entityPathOf({
+      const path: string = readRenderInspectionEntityPath({
         root: layer.root,
         object,
         frontiers,
@@ -122,7 +139,7 @@ export function collectCollisionParts(
   const identities: Map<THREE.Object3D, string> = new Map();
   for (const { mesh, group } of meshes) {
     const cord: AutoMovieRenderCollisionSource.ICord | undefined =
-      AutoMovieRenderCollisionSource.cord(mesh);
+      readBoundCollisionCord(mesh);
     const instances: THREE.InstancedMesh | undefined =
       cord === undefined && isInstancedMesh(mesh)
         ? mesh
@@ -137,7 +154,7 @@ export function collectCollisionParts(
       layer.ownership?.get(mesh);
     const identity: string =
       ownership?.id ??
-      AutoMovieRenderInspectionPath.entityPathOf({
+      readRenderInspectionEntityPath({
         root: layer.root,
         object: mesh,
         frontiers,
@@ -152,7 +169,7 @@ export function collectCollisionParts(
     if (cord !== undefined)
       truncated = readCollisionCord(mesh, identity, cord, budget, add);
     else if (instances !== undefined)
-      truncated = readInstances(instances, identity, budget, add);
+      truncated = readInstances(instances, identity, budget, add, readings);
     else
       readCollisionMesh(
         mesh,
@@ -163,6 +180,7 @@ export function collectCollisionParts(
         },
         budget,
         add,
+        readings,
       );
     if (truncated) break;
   }
@@ -181,7 +199,7 @@ export function collectCollisionParts(
     else set.add(second);
   }
   for (const { root, jointed } of declarations) {
-    const body: string = AutoMovieRenderInspectionPath.entityPathOf({
+    const body: string = readRenderInspectionEntityPath({
       root: layer.root,
       object: root,
       frontiers,
@@ -208,7 +226,7 @@ export function collectCollisionParts(
   // Every other pair of two groups is checked.
   for (const { root, groups } of hinged) {
     const contacts: ReadonlySet<string> | undefined =
-      AutoMovieRenderCollisionSource.assemblyContacts(root);
+      readCollisionAssemblyContacts(root);
     if (contacts === undefined || contacts.size === 0) continue;
     const members: Map<string, ICollectCollisionPartsMember> = new Map();
     groups.forEach((set: ReadonlySet<THREE.Object3D>, group: number): void => {
@@ -236,49 +254,4 @@ export function collectCollisionParts(
     owners,
     bodies,
   };
-}
-
-interface ICollectCollisionPartsBudget {
-  posedVertices: number;
-  parts?: number;
-}
-
-interface ICollectCollisionPartsDeclaration {
-  root: THREE.Object3D;
-  jointed: AutoMovieRenderCollisionSource.IJointedBody;
-}
-
-interface ICollectCollisionPartsMesh {
-  mesh: THREE.Mesh;
-  group?: IAutoMovieSceneCollision.IGroup;
-}
-
-/**
- * A built model some of whose parts moved apart since build, and its parts'
- * rigid groups (`AutoMovieRenderCollisionSource.assemblyGroups`).
- */
-interface ICollectCollisionPartsHinged {
-  root: THREE.Object3D;
-  groups: readonly ReadonlySet<THREE.Object3D>[];
-}
-
-/**
- * One part of a hinged model and the index of its rigid group.
- */
-interface ICollectCollisionPartsMember {
-  part: THREE.Object3D;
-  group: number;
-}
-
-interface ICollectCollisionPartsPendingItemAssembly {
-  groups: ReadonlyMap<THREE.Object3D, IAutoMovieSceneCollision.IGroup>;
-}
-
-interface ICollectCollisionPartsAssembly {
-  groups: ReadonlyMap<THREE.Object3D, IAutoMovieSceneCollision.IGroup>;
-}
-
-interface ICollectCollisionPartsPendingItem {
-  object: THREE.Object3D;
-  assembly?: ICollectCollisionPartsPendingItemAssembly;
 }

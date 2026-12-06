@@ -1,6 +1,6 @@
 import { Vector2, Vector4, WebGLRenderTarget } from "three";
 
-import { assert, describe, it } from "../../../../../test/src/support/unit";
+import { assert, describe, it } from "../../../../../tooling/test-runner/src/support/unit";
 import { configureDrawRaster } from "./configureDrawRaster";
 
 describe("Draw raster configuration", (): void => {
@@ -35,7 +35,7 @@ describe("Draw raster configuration", (): void => {
 
   it("keeps native resizing when the actual raster or clear state disagrees", (): void => {
     const mismatches: ReadonlyArray<
-      readonly [string, (draw: ReturnType<typeof fixture>) => void]
+      readonly [string, (draw: IRasterFixture) => void]
     > = [
       ["logical size", ({ state }): void => { state.logical.x = 319; }],
       ["canvas size", ({ state }): void => { state.width = 319; }],
@@ -49,7 +49,7 @@ describe("Draw raster configuration", (): void => {
       ["target", ({ state }): void => { state.target = new WebGLRenderTarget(320, 240); }],
     ];
     for (const [name, dirty] of mismatches) {
-      const draw = fixture();
+      const draw: IRasterFixture = fixture();
       dirty(draw);
       draw.configure(320, 240);
       const scale: number = draw.state.ratio;
@@ -61,7 +61,7 @@ describe("Draw raster configuration", (): void => {
       draw.state.target?.dispose();
     }
 
-    const observed = fixture();
+    const observed: IRasterFixture = fixture();
     observed.configure(320, 240, 0, true);
     assert.deepEqual(observed.state.writes, [
       ["width", 320],
@@ -91,15 +91,15 @@ describe("Draw raster configuration", (): void => {
   });
 });
 
-function fixture() {
-  const state = {
-    writes: [] as Array<["width" | "height", number]>,
+function fixture(): IRasterFixture {
+  const state: IRasterFixtureState = {
+    writes: [],
     viewportWrites: 0,
-    clearAlpha: [] as number[],
+    clearAlpha: [],
     width: 320,
     height: 240,
     ratio: 1,
-    target: null as WebGLRenderTarget | null,
+    target: null,
     scissorTest: false,
     logical: new Vector2(320, 240),
     viewport: new Vector4(0, 0, 320, 240),
@@ -136,7 +136,7 @@ function fixture() {
         state.height = state.native.drawingBufferHeight = value;
       },
     },
-    getContext: (): typeof state.native => state.native,
+    getContext: (): IRasterFixtureState["native"] => state.native,
     getPixelRatio: (): number => state.ratio,
     getRenderTarget: (): WebGLRenderTarget | null => state.target,
     getScissorTest: (): boolean => state.scissorTest,
@@ -161,7 +161,9 @@ function fixture() {
     ): void {
       state.viewportWrites++;
       if (x instanceof Vector4) state.viewport.copy(x);
-      else state.viewport.set(x, y!, width!, height!);
+      else if (y === undefined || width === undefined || height === undefined)
+        throw new Error("setViewport received a partial rectangle");
+      else state.viewport.set(x, y, width, height);
     },
   } satisfies Parameters<typeof configureDrawRaster>[0];
   const size: Vector2 = new Vector2();
@@ -176,4 +178,50 @@ function fixture() {
     ): void =>
       configureDrawRaster(renderer, width, height, size, alpha, resetCanvas),
   };
+}
+
+interface IRasterFixture {
+  state: IRasterFixtureState;
+  renderer: IRasterFixtureRenderer;
+  configure(
+    width: number,
+    height: number,
+    alpha?: 0 | 1,
+    resetCanvas?: boolean,
+  ): void;
+}
+
+interface IRasterFixtureRenderer extends Pick<
+  Parameters<typeof configureDrawRaster>[0],
+  | "autoClear"
+  | "autoClearColor"
+  | "autoClearDepth"
+  | "autoClearStencil"
+  | "getPixelRatio"
+  | "getRenderTarget"
+  | "getScissorTest"
+  | "getSize"
+  | "setClearAlpha"
+  | "setSize"
+  | "setViewport"
+  | "getContext"
+> {
+  domElement: { width: number; height: number };
+  xr: { isPresenting: boolean };
+}
+
+interface IRasterFixtureState {
+  writes: Array<["width" | "height", number]>;
+  viewportWrites: number;
+  clearAlpha: number[];
+  width: number;
+  height: number;
+  ratio: number;
+  target: WebGLRenderTarget | null;
+  scissorTest: boolean;
+  logical: Vector2;
+  viewport: Vector4;
+  scissor: Vector4;
+  native: { drawingBufferWidth: number; drawingBufferHeight: number };
+  failResize: boolean;
 }

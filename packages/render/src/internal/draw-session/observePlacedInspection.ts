@@ -1,11 +1,11 @@
-import { AutoMovieEnginePlayback } from "@automovie/engine";
 import type { IAutoMovieInspectionDiagnostics } from "@automovie/interface";
-
 import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawScene";
 import type { IReuseDrawInspection } from "./IReuseDrawInspection";
 import type { IStoredDrawInspection } from "./IStoredDrawInspection";
 import { stockDrawInspectors } from "./stockDrawInspectors";
 import { updateInspectionTransforms } from "./updateInspectionTransforms";
+import type { InspectionKey } from "./InspectionKey";
+import { inspectionKey } from "./inspectionKey";
 
 /** Read and validate the settled inspection, optionally reusing a stock draw. */
 export function observePlacedInspection(
@@ -83,48 +83,4 @@ export function observePlacedInspection(
   if (reuse !== undefined && key !== undefined)
     reuse.remember({ key, diagnostics: structuredClone(diagnostics) });
   return diagnostics;
-}
-
-type InspectionKey = IStoredDrawInspection["key"];
-
-/** Read the delivery state before the observer can make temporary placements. */
-function inspectionKey(
-  subject: IAutoMovieRenderDrawScene,
-  seconds: number,
-  mode: IAutoMovieRenderDrawScene.IPlacedSample["mode"],
-  raster: IAutoMovieRenderDrawScene.IPlacedSample["auditRaster"],
-  byShot: boolean,
-  placed: IReuseDrawInspection["placed"],
-): InspectionKey {
-  const { scene, camera, cut, sequence, trailDiscontinuities } = subject;
-  const entry = placed === null ? undefined : cut?.entries[placed.entry];
-  return [
-    scene,
-    camera,
-    cut,
-    sequence,
-    trailDiscontinuities,
-    subject.inspectPlaced,
-    subject.place,
-    raster?.renderer,
-    raster?.factor,
-    seconds,
-    mode,
-    subject.width,
-    subject.height,
-    subject.fps,
-    subject.durationSeconds,
-    byShot,
-    placed?.entry,
-    placed?.shot,
-    entry === undefined
-      ? undefined
-      : AutoMovieEnginePlayback.playbackEntryTime(entry, seconds),
-    camera.near,
-    camera.far,
-    camera.layers.mask,
-    scene.layers.mask,
-    ...camera.matrixWorld.elements,
-    ...camera.projectionMatrix.elements,
-  ];
 }

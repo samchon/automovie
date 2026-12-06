@@ -6,7 +6,7 @@ import {
   type IAutoMovieViolationCollector,
 } from "@automovie/interface";
 
-import { AutoMovieEngineHumanoidJointAxes } from "../../kinematics/AutoMovieEngineHumanoidJointAxes";
+import { HUMANOID_JOINT_AXES } from "../kinematics/joint-axes/HUMANOID_JOINT_AXES";
 import type { ICoupleContext } from "./ICoupleContext";
 import { compilePreparedAttach } from "./compilePreparedAttach";
 
@@ -59,7 +59,7 @@ export function bakeMountFollow(
       duration: context.duration,
       shotDuration: context.duration,
       jointAxes:
-        context.jointAxes?.(parent) ?? AutoMovieEngineHumanoidJointAxes,
+        context.jointAxes?.(parent) ?? HUMANOID_JOINT_AXES,
       restFrames: context.restFrames?.(parent),
     }),
   );

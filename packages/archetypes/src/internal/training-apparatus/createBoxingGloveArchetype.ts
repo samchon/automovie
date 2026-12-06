@@ -3,7 +3,11 @@ import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeBoxingGlove } from "../../gym/AutoMovieArchetypeBoxingGlove";
+import type { AutoMovieArchetypeBoxingGlove } from "../../gym/AutoMovieArchetypeBoxingGlove";
+import { BOXING_GLOVE_BANDS } from "./BOXING_GLOVE_BANDS";
+import { BOXING_GLOVE_CUFF } from "./BOXING_GLOVE_CUFF";
+import { BOXING_GLOVE_UNITS } from "./BOXING_GLOVE_UNITS";
+import { BOXING_GLOVE_WEIGHTS } from "./BOXING_GLOVE_WEIGHTS";
 import type { IBoxingGloveWeight } from "./IBoxingGloveWeight";
 
 /**
@@ -20,19 +24,14 @@ export function createBoxingGloveArchetype(
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeBoxingGlove.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeBoxingGlove.Dimension>(
       "boxingGlove",
-      AutoMovieArchetypeBoxingGlove.UNITS,
+      BOXING_GLOVE_UNITS,
       seed,
       params,
     );
-  const weight: IBoxingGloveWeight =
-    draw.model<AutoMovieArchetypeBoxingGlove.Weight>(
-      "weight",
-      params.weight,
-      AutoMovieArchetypeBoxingGlove.WEIGHTS,
-    );
+  const weight: IBoxingGloveWeight = draw.model("weight", params.weight, BOXING_GLOVE_WEIGHTS);
   const d: Record<AutoMovieArchetypeBoxingGlove.Dimension, number> = {
-    ...draw.dimensions(AutoMovieArchetypeBoxingGlove.BANDS),
-    mass: weight.figures.mass!,
+    ...draw.dimensions(BOXING_GLOVE_BANDS),
+    mass: weight.figures.mass,
   };
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeBoxingGlove.Affordance,
@@ -55,13 +54,13 @@ export function createBoxingGloveArchetype(
   builder.box(
     "cuff",
     AutoMovieEngineVector3.create(
-      d.width * AutoMovieArchetypeBoxingGlove.CUFF,
-      d.height * AutoMovieArchetypeBoxingGlove.CUFF,
+      d.width * BOXING_GLOVE_CUFF,
+      d.height * BOXING_GLOVE_CUFF,
       d.cuff,
     ),
     AutoMovieEngineVector3.create(
       0,
-      (d.height * AutoMovieArchetypeBoxingGlove.CUFF) / 2,
+      (d.height * BOXING_GLOVE_CUFF) / 2,
       -d.cuff / 2,
     ),
     { color: "#b3262d" },

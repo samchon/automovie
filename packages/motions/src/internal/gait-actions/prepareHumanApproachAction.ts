@@ -1,6 +1,7 @@
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanApproach,
+  IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanStep,
 } from "@automovie/interface";
@@ -18,7 +19,8 @@ export function prepareHumanApproachAction(
 ): IAutoMovieMotionHumanPrepared {
   const base: IAutoMovieMotionHumanStep.IGaitPart =
     AutoMovieMotionHumanStep.approach(context, context.params);
-  const phases = AutoMovieMotionHumanPhases.sequence(context, {
+  const phases: IAutoMovieMotionHumanPhases<"travel" | "start" | "end"> =
+    AutoMovieMotionHumanPhases.sequence(context, {
     phases: [{ name: "travel", length: base.end, fixed: true, event: false }],
   });
   return AutoMovieMotionHumanAuthoring.prepare(context, {

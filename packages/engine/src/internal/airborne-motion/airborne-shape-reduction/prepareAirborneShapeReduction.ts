@@ -1,5 +1,8 @@
 import type { IAutoMovieResolveCenterOfMass, IAutoMovieBodyMomentum, AutoMovieHumanoidBone } from "@automovie/interface";
-import { AutoMovieEngineKinematics } from "../../../kinematics/AutoMovieEngineKinematics";
+import type { IPosedBody } from "../../body-momentum/IPosedBody";
+import { prepareResolveMomentumPose } from "../../body-momentum/prepareResolveMomentumPose";
+import { prepareResolveMomentumBetween } from "../../body-momentum/prepareResolveMomentumBetween";
+import { prepareResolveMomentumRates } from "../../body-momentum/prepareResolveMomentumRates";
 import { AutoMovieEnginePhysicalInertiaTensor } from "../../../physics/AutoMovieEnginePhysicalInertiaTensor";
 
 import type { MassInput as AirborneShapeReductionMassInput } from "./MassInput";
@@ -13,7 +16,7 @@ import { admit } from "./admit";
  * together for one mass model: the posed mass parts of resolved bones, the
  * momentum of the motion between two posed instants, and a posed instant's composite
  * inertia tensor about its centre; with the admission of that tensor. Both
- * reduce through `AutoMovieEngineKinematics.prepareResolveAutoMovieMomentum*`
+ * reduce through `prepareResolveMomentum*`
  * and `AutoMovieEnginePhysicalInertiaTensor`, a prepared model posing through
  * its own reader.
  * Parameter model: The body's mass model, or a prepared copy of it.
@@ -27,25 +30,25 @@ export function prepareAirborneShapeReduction(
     "segments" in model ? model : model.model;
   const pose: (
     bones: IAirborneShapeReductionBones,
-  ) => AutoMovieEngineKinematics.IPosedBody =
+  ) => IPosedBody =
     "segments" in model
-      ? AutoMovieEngineKinematics.prepareResolveAutoMovieMomentumPose(model)
+      ? prepareResolveMomentumPose(model)
       : model.pose;
   const between: (
-    before: AutoMovieEngineKinematics.IPosedBody,
-    after: AutoMovieEngineKinematics.IPosedBody,
+    before: IPosedBody,
+    after: IPosedBody,
     duration: number,
   ) => IAutoMovieBodyMomentum =
-    AutoMovieEngineKinematics.prepareResolveAutoMovieMomentumBetween(raw);
+    prepareResolveMomentumBetween(raw);
   const compute: ReturnType<
     typeof AutoMovieEnginePhysicalInertiaTensor.prepareCompute
   > = AutoMovieEnginePhysicalInertiaTensor.prepareCompute(raw.segments);
   const rates: (
-    posed: AutoMovieEngineKinematics.IPosedBody,
+    posed: IPosedBody,
     bones: IAirborneShapeReductionBones,
     rates: IAirborneShapeReductionRates,
   ) => IAutoMovieBodyMomentum =
-    AutoMovieEngineKinematics.prepareResolveAutoMovieMomentumRates(raw);
+    prepareResolveMomentumRates(raw);
   return {
     bones:
       "segments" in model
@@ -57,7 +60,7 @@ export function prepareAirborneShapeReduction(
         : model.bones,
     pose,
     between,
-    tensor: (posed: AutoMovieEngineKinematics.IPosedBody): number[][] =>
+    tensor: (posed: IPosedBody): number[][] =>
       compute(posed.parts, posed.centre),
     rates,
     admit,

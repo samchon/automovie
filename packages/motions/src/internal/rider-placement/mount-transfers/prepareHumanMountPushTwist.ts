@@ -10,6 +10,7 @@ import type {
 import { HumanMountPushSquare } from "./HumanMountPushSquare";
 import type { IHumanMountPushTwist } from "./IHumanMountPushTwist";
 import { prepareHumanMountPushKnee } from "./prepareHumanMountPushKnee";
+import { LEFT } from "../../reference-frames/LEFT";
 
 /**
  * How far a leg's foot is turned about its shank out of the knee's own plane.
@@ -58,11 +59,7 @@ export function prepareHumanMountPushTwist(
       shank,
     );
     const lateral: IAutoMovieVector3 | null = HumanMountPushSquare(
-      AutoMovieEngineQuaternion.rotateVector(goal.rotation, {
-        x: 1,
-        y: 0,
-        z: 0,
-      }),
+      AutoMovieEngineQuaternion.rotateVector(goal.rotation, LEFT),
       shank,
     );
     if (hinge === null || lateral === null) return null;

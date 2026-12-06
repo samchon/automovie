@@ -1,8 +1,9 @@
 import type { IAutoMovieSpeedProfile } from "@automovie/interface";
-
 import type { IMotionTrajectoryJerkState } from "./IMotionTrajectoryJerkState";
 import type { ISmoothedMotionTrajectory } from "./ISmoothedMotionTrajectory";
 import { AutoMovieEngineKeyframeSearch } from "../../../math/AutoMovieEngineKeyframeSearch";
+import type { IMotionTrajectoryJerkArea } from "./IMotionTrajectoryJerkArea";
+import { prepareMotionTrajectoryJerkArea } from "./prepareMotionTrajectoryJerkArea";
 
 /**
  * Average a profile that starts and ends at rest over a trailing window.
@@ -22,10 +23,10 @@ export function prepareSmoothMotionTrajectoryJerk(
     };
   // Each phase's distance integral over its first seconds, and the one before
   // it, from its speed at its start.
-  const laid: IArea[] = [];
+  const laid: IMotionTrajectoryJerkArea[] = [];
   let total: number = 0;
   for (const phase of phases) {
-    const area: (span: number) => number = prepareArea(
+    const area: (span: number) => number = prepareMotionTrajectoryJerkArea(
       phase,
       phase.anchor === "start"
         ? phase.speed
@@ -49,7 +50,7 @@ export function prepareSmoothMotionTrajectoryJerk(
           if (t >= profile.end)
             return total + profile.length * (t - profile.end);
           const k: number = locate(t);
-          const found: IArea = laid[k]!;
+          const found: IMotionTrajectoryJerkArea = laid[k]!;
           return found.before + found.area(t - found.start);
         };
   const end: number = profile.end + window;
@@ -96,28 +97,4 @@ export function prepareSmoothMotionTrajectoryJerk(
       return high;
     },
   };
-}
-
-/**
- * One phase's start second, its distance integral by seconds into it, and the
- * integral before it.
- */
-interface IArea {
-  start: number;
-  area: (span: number) => number;
-  before: number;
-}
-
-/**
- * The distance integral over the first `span` seconds of a phase:
- * `from Δ + v0 Δ² / 2 + a Δ³ / 6`.
- */
-function prepareArea(
-  phase: IAutoMovieSpeedProfile.IPhase,
-  speed: number,
-): (span: number) => number {
-  return (span: number): number =>
-    phase.from * span +
-    (speed * span * span) / 2 +
-    (phase.acceleration * span * span * span) / 6;
 }

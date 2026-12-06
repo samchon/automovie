@@ -1,21 +1,9 @@
-import {
-  AutoMovieEnginePhysics,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
-import type {
-  AutoMovieHumanoidBone,
-  IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanColliders,
-  IAutoMovieMotionHumanContactWindow,
-  IAutoMoviePhysicalShapeSurfaceAnchor,
-  IAutoMovieResolvedBones,
-  IAutoMovieVector3,
-} from "@automovie/interface";
-
+import { AutoMovieEnginePhysics, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import type { AutoMovieHumanoidBone, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanColliders, IAutoMovieMotionHumanContactWindow, IAutoMoviePhysicalShapeSurfaceAnchor, IAutoMovieResolvedBones, IAutoMovieVector3 } from "@automovie/interface";
 import { HUMAN_MATERIAL_CONTACT_NORMAL } from "./HUMAN_MATERIAL_CONTACT_NORMAL";
 import type { IHumanColliderPlacementPlaced } from "../../collider-placement/IHumanColliderPlacementPlaced";
 import { prepareHumanCollidersPlaced } from "../../collider-placement/prepareHumanCollidersPlaced";
+import type { IFloorBoneAnchor } from "./IFloorBoneAnchor";
 
 /** Bind floor anchors to a caller's already resolved pose. */
 export function prepareHumanMaterialContactFloorBones(
@@ -28,11 +16,11 @@ export function prepareHumanMaterialContactFloorBones(
   // Each shape's surface-anchor reader is prepared once with its segment.
   const placed: (
     bones: IAutoMovieResolvedBones,
-  ) => IHumanColliderPlacementPlaced<IAnchor[]>[] =
+  ) => IHumanColliderPlacementPlaced<IFloorBoneAnchor[]>[] =
     prepareHumanCollidersPlaced(
       body,
       names,
-      (segment: IAutoMovieMotionHumanColliders.ISegment): IAnchor[] =>
+      (segment: IAutoMovieMotionHumanColliders.ISegment): IFloorBoneAnchor[] =>
         segment.shapes.map(
           (shape: IAutoMovieMotionHumanColliders.ISegment["shapes"][number]) =>
             AutoMovieEnginePhysics.preparePhysicalShapeSurfaceAnchor(shape),
@@ -70,8 +58,3 @@ export function prepareHumanMaterialContactFloorBones(
     return best;
   };
 }
-
-/** A shape's surface-anchor reader. */
-type IAnchor = ReturnType<
-  typeof AutoMovieEnginePhysics.preparePhysicalShapeSurfaceAnchor
->;

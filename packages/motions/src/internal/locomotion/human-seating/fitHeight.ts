@@ -6,7 +6,7 @@ export function fitHeight(
   props: IAutoMovieMotionHumanBase.ISeatHeight,
 ): number | undefined {
   const { low, high }: IAutoMovieMotionHumanBase.ISeatHeight = props;
-  if (!(low.clearance <= 0 && high.clearance > 0)) return undefined;
+  if (low.clearance > 0 || high.clearance <= 0) return undefined;
   return AutoMovieEngineMath.bracketedCrossing({
     f: props.clearance,
     low: low.height,

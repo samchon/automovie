@@ -7,6 +7,9 @@ import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDraw
 import type { AutoMovieArchetypeHobble } from "../../animals/AutoMovieArchetypeHobble";
 import { prepareAnnularFitting } from "./prepareAnnularFitting";
 import { emitAnnularFitting } from "./emitAnnularFitting";
+import { EQUINE_HOBBLE_CUFF } from "./EQUINE_HOBBLE_CUFF";
+import { EQUINE_HOBBLE_MASS } from "./EQUINE_HOBBLE_MASS";
+import { EQUINE_HOBBLE_STRAP } from "./EQUINE_HOBBLE_STRAP";
 
 /**
  * A fore hobble: a cuff round each foreleg's cannon and a strap between them.
@@ -21,10 +24,10 @@ import { emitAnnularFitting } from "./emitAnnularFitting";
  * slack. The cuffs are posed onto a hobbled equid's forelegs by
  * `AutoMovieArchetypeEquineHobble`. The cuff's width and thickness, the strap's
  * radius and the mass are authored.
- * Parameter cannon: The radius of the cannon the cuffs close round, metres.
- * Parameter params: The strap's length and the model's id.
- * Returns: The hobble.
- * For a nonpositive cannon radius or strap length.
+ * @param cannon The radius of the cannon the cuffs close round, metres.
+ * @param params The strap's length and the model's id.
+ * @returns The hobble.
+ * @throws {RangeError} For a nonpositive cannon radius or strap length.
  */
 export function createHobble(
   cannon: number,
@@ -43,14 +46,14 @@ export function createHobble(
       name: "hobble",
       draw,
     });
-  const ring: number = cannon + CUFF.thickness;
+  const ring: number = cannon + EQUINE_HOBBLE_CUFF.thickness;
   if (params.strap <= 2 * ring)
     throw new RangeError(
       "A hobble's strap is longer than its two cuffs are wide",
     );
   const half: number = params.strap / 2;
   const wall: readonly AutoMovieArchetypeConvexCell.ICell[] =
-    prepareAnnularFitting(cannon, ring, CUFF.width);
+    prepareAnnularFitting(cannon, ring, EQUINE_HOBBLE_CUFF.width);
   for (const [id, x] of [
     ["leftCuff", half],
     ["rightCuff", -half],
@@ -59,8 +62,8 @@ export function createHobble(
       builder,
       id,
       wall,
-      AutoMovieEngineVector3.create(x, -CUFF.width / 2, 0),
-      AutoMovieEngineVector3.create(x, CUFF.width / 2, 0),
+      AutoMovieEngineVector3.create(x, -EQUINE_HOBBLE_CUFF.width / 2, 0),
+      AutoMovieEngineVector3.create(x, EQUINE_HOBBLE_CUFF.width / 2, 0),
       "#4a2f1b",
     );
   builder.span(
@@ -73,43 +76,9 @@ export function createHobble(
       "rightCuff",
       AutoMovieEngineVector3.create(-half + ring, 0, 0),
     ),
-    STRAP,
+    EQUINE_HOBBLE_STRAP,
     { color: "#4a2f1b" },
     params.strap - 2 * ring,
   );
-  return builder.build(MASS);
+  return builder.build(EQUINE_HOBBLE_MASS);
 }
-
-/**
- * A cuff's size.
- */
-interface ICuff {
-  /**
-   * Width along the leg, metres.
-   */
-  width: number;
-
-  /**
-   * The leather's thickness, metres.
-   */
-  thickness: number;
-}
-
-/**
- * A cuff's width along the leg and its leather's thickness, metres: authored,
- * no maker's listing read gives them.
- */
-const CUFF: ICuff = {
-  width: 0.05,
-  thickness: 0.008,
-};
-
-/**
- * The strap's radius, metres: authored.
- */
-const STRAP: number = 0.008;
-
-/**
- * A hobble's mass, kilograms: authored, no listing read gives it.
- */
-const MASS: number = 0.3;

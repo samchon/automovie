@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanSegment } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 
 import type { IHumanGripSource } from "./IHumanGripSource";
 import { readHumanGripSources } from "./readHumanGripSources";
@@ -15,7 +15,7 @@ function segment(
   },
 ): IAutoMovieMotionHumanSegment {
   return {
-    entry: { id },
+    id,
     motion: {
       wears: (motion.wears ?? []).map((prop) => ({ prop })),
       mounts: (motion.mounts ?? []).map((prop) => ({ prop })),
@@ -48,10 +48,10 @@ function person(
 function summary(sources: Iterable<IHumanGripSource>): string[] {
   return [...sources].map((source) =>
     source.type === "contact"
-      ? `contact ${source.subject} ${source.side} ${(source.segment.entry as { id: string }).id}#${source.index}`
+      ? `contact ${source.subject} ${source.side} ${source.segment.id}#${source.index}`
       : source.type === "hold"
         ? `hold ${source.subject}`
-        : `${source.type} ${source.subject} ${(source.segment.entry as { id: string }).id}`,
+        : `${source.type} ${source.subject} ${source.segment.id}`,
   );
 }
 

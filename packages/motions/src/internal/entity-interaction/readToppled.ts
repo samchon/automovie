@@ -1,6 +1,6 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type { IAutoMovieMotionHumanBowling, IAutoMovieMotionHumanPrecisionDeck, IAutoMoviePhysicalFrame, IAutoMovieRigidTransform } from "@automovie/interface";
-import { UP } from "./readToppled-operations/UP";
+import { UP } from "../reference-frames/UP";
 import { tipOver } from "./readToppled-operations/tipOver";
 
 /**

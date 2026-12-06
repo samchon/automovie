@@ -3,7 +3,11 @@ import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeElevator } from "../../architecture/AutoMovieArchetypeElevator";
+import type { AutoMovieArchetypeElevator } from "../../architecture/AutoMovieArchetypeElevator";
+import { ELEVATOR_BANDS } from "./ELEVATOR_BANDS";
+import { ELEVATOR_CARS } from "./ELEVATOR_CARS";
+import { ELEVATOR_DOORS } from "./ELEVATOR_DOORS";
+import { ELEVATOR_UNITS } from "./ELEVATOR_UNITS";
 
 /**
  * A passenger lift's car at a landing: the accessible car with a centred,
@@ -19,7 +23,7 @@ export function createElevatorArchetype(
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeElevator.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeElevator.Dimension>(
       "elevator",
-      AutoMovieArchetypeElevator.UNITS,
+      ELEVATOR_UNITS,
       seed,
       params,
     );
@@ -32,7 +36,7 @@ export function createElevatorArchetype(
   const car: Picked = draw.model<AutoMovieArchetypeElevator.Height>(
     "car",
     params.car,
-    AutoMovieArchetypeElevator.CARS,
+    ELEVATOR_CARS,
   );
   const height: number = car.figures.height!;
   // A door is picked only among the heights below the car's, so it never reaches the roof.
@@ -40,7 +44,7 @@ export function createElevatorArchetype(
     "doorway",
     params.doorway,
     Object.fromEntries(
-      Object.entries(AutoMovieArchetypeElevator.DOORS).filter(
+      Object.entries(ELEVATOR_DOORS).filter(
         ([, figures]: [
           string,
           (
@@ -57,7 +61,7 @@ export function createElevatorArchetype(
   const d: Record<
     Exclude<AutoMovieArchetypeElevator.Dimension, "height" | "doorHeight">,
     number
-  > = draw.dimensions(AutoMovieArchetypeElevator.BANDS);
+  > = draw.dimensions(ELEVATOR_BANDS);
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeElevator.Affordance,
     AutoMovieArchetypeElevator.Dimension

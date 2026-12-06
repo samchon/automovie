@@ -4,9 +4,9 @@ import type {
   IAutoMovieRenderProductionSound,
 } from "@automovie/interface";
 
-import { AutoMovieEngineProduction } from "../../film/AutoMovieEngineProduction";
 import { roundProductionGridTick } from "../production-clock/roundProductionGridTick";
 import { assertProductionScoreDucking } from "./assertProductionScoreDucking";
+import { resolveProductionFrameRate } from "../production-clock/resolveProductionFrameRate";
 
 /**
  * Build a music-only sample gain curve for adopted dialogue on the film clock.
@@ -31,7 +31,7 @@ export function productionScoreDuckingEnvelope(
   )
     return undefined;
 
-  const rate: IAutoMovieProductionFrameRate = AutoMovieEngineProduction.resolveProductionFrameRate(
+  const rate: IAutoMovieProductionFrameRate = resolveProductionFrameRate(
     plan,
   );
   const ticksPerFrameNumerator: bigint =

@@ -1,5 +1,12 @@
 import type { IAutoMovieCaptionLanguageIdentity } from "@automovie/interface";
 
+import { GRANDFATHERED_LANGUAGE_TAGS } from "./GRANDFATHERED_LANGUAGE_TAGS";
+import { isLanguageExtensionSingleton } from "./isLanguageExtensionSingleton";
+import { isLanguageVariant } from "./isLanguageVariant";
+import { LANGUAGE_ALPHA } from "./LANGUAGE_ALPHA";
+import { LANGUAGE_ALPHANUMERIC } from "./LANGUAGE_ALPHANUMERIC";
+import { LANGUAGE_DIGIT } from "./LANGUAGE_DIGIT";
+
 /**
  * Parse RFC 5646 syntax without registry lookup.
  *
@@ -19,7 +26,7 @@ export function parseCaptionLanguage(
       (subtag: string): boolean =>
         subtag.length === 0 ||
         subtag.length > 8 ||
-        ALPHANUMERIC.test(subtag) === false,
+        LANGUAGE_ALPHANUMERIC.test(subtag) === false,
     )
   )
     return null;
@@ -29,14 +36,15 @@ export function parseCaptionLanguage(
 
   let index: number = 0;
   const language: string = subtags[index++]!;
-  if (ALPHA.test(language) === false || language.length < 2) return null;
+  if (LANGUAGE_ALPHA.test(language) === false || language.length < 2)
+    return null;
   if (language.length <= 3) {
     for (
       let extlangCount: number = 0;
       extlangCount < 3 &&
       index < subtags.length &&
       subtags[index]!.length === 3 &&
-      ALPHA.test(subtags[index]!);
+      LANGUAGE_ALPHA.test(subtags[index]!);
       extlangCount += 1
     )
       index += 1;
@@ -45,18 +53,18 @@ export function parseCaptionLanguage(
   if (
     index < subtags.length &&
     subtags[index]!.length === 4 &&
-    ALPHA.test(subtags[index]!)
+    LANGUAGE_ALPHA.test(subtags[index]!)
   )
     index += 1;
   if (
     index < subtags.length &&
-    ((subtags[index]!.length === 2 && ALPHA.test(subtags[index]!)) ||
-      (subtags[index]!.length === 3 && DIGIT.test(subtags[index]!)))
+    ((subtags[index]!.length === 2 && LANGUAGE_ALPHA.test(subtags[index]!)) ||
+      (subtags[index]!.length === 3 && LANGUAGE_DIGIT.test(subtags[index]!)))
   )
     index += 1;
 
   const variants: Set<string> = new Set();
-  while (index < subtags.length && isVariant(subtags[index]!)) {
+  while (index < subtags.length && isLanguageVariant(subtags[index]!)) {
     const variant: string = subtags[index]!.toLowerCase();
     if (variants.has(variant)) return null;
     variants.add(variant);
@@ -64,7 +72,10 @@ export function parseCaptionLanguage(
   }
 
   const singletons: Set<string> = new Set();
-  while (index < subtags.length && isExtensionSingleton(subtags[index]!)) {
+  while (
+    index < subtags.length &&
+    isLanguageExtensionSingleton(subtags[index]!)
+  ) {
     const singleton: string = subtags[index]!.toLowerCase();
     if (singletons.has(singleton)) return null;
     singletons.add(singleton);
@@ -86,50 +97,4 @@ export function parseCaptionLanguage(
   }
 
   return index === subtags.length ? { display: value, comparisonKey } : null;
-}
-
-const GRANDFATHERED_LANGUAGE_TAGS: ReadonlySet<string> = new Set([
-  "art-lojban",
-  "cel-gaulish",
-  "en-gb-oed",
-  "i-ami",
-  "i-bnn",
-  "i-default",
-  "i-enochian",
-  "i-hak",
-  "i-klingon",
-  "i-lux",
-  "i-mingo",
-  "i-navajo",
-  "i-pwn",
-  "i-tao",
-  "i-tay",
-  "i-tsu",
-  "no-bok",
-  "no-nyn",
-  "sgn-be-fr",
-  "sgn-be-nl",
-  "sgn-ch-de",
-  "zh-guoyu",
-  "zh-hakka",
-  "zh-min",
-  "zh-min-nan",
-  "zh-xiang",
-]);
-
-const ALPHA: RegExp = /^[A-Za-z]+$/u;
-
-const ALPHANUMERIC: RegExp = /^[A-Za-z0-9]+$/u;
-
-const DIGIT: RegExp = /^[0-9]+$/u;
-
-function isVariant(value: string): boolean {
-  return (
-    (value.length >= 5 && value.length <= 8) ||
-    (value.length === 4 && DIGIT.test(value[0]!))
-  );
-}
-
-function isExtensionSingleton(value: string): boolean {
-  return value.length === 1 && /^[0-9A-WY-Za-wy-z]$/u.test(value);
 }

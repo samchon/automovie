@@ -1,12 +1,4 @@
-import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineMath,
-  AutoMovieEnginePhysics,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-  type AutoMovieEnginePhysicsGjkTypes,
-} from "@automovie/engine";
+import { AutoMovieEngineFilmTolerance, AutoMovieEngineMath, AutoMovieEnginePhysics, AutoMovieEngineQuaternion, AutoMovieEngineRigidTransform, AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieAffordance,
@@ -20,13 +12,17 @@ import type {
 } from "@automovie/interface";
 
 import { wardrobeAffordanceFrame } from "../hands/wardrobeAffordanceFrame";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanCollidersPlaced } from "../../collider-placement/prepareHumanCollidersPlaced";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareStrikingRegion } from "../../striking-body/prepareStrikingRegion";
 import type { IHelmetRoute } from "./IHelmetRoute";
 import type { RigidOverHeadInput } from "./RigidOverHeadInput";
 import { custodySiteExtent } from "../../prop-custody/custodySiteExtent";
+import { certifyLift } from "./prepare-human-helmet-removal-route/certifyLift";
+import { HEAD } from "./prepare-human-helmet-removal-route/HEAD";
+import { refuse } from "./prepare-human-helmet-removal-route/refuse";
+import { site } from "./prepare-human-helmet-removal-route/site";
+import { UPPER } from "./prepare-human-helmet-removal-route/UPPER";
 
 /** Reverse the shell's crown-normal descent from its actual worn registration. */
 function prepareRoute(
@@ -119,128 +115,5 @@ function prepareRoute(
     certifyLift(props.prop, shapes, colliders, seated, raised, upward);
   return { model, seated, raised, brace, hold };
 }
-
-/** The fixed-attitude linear lift sweeps each convex part along one chord. */
-function certifyLift(
-  prop: string,
-  shapes: readonly IAutoMoviePhysicalShape[],
-  colliders: readonly IAutoMovieMotionHumanColliders.IPlaced[],
-  seated: IAutoMovieRigidTransform,
-  raised: IAutoMovieRigidTransform,
-  upward: IAutoMovieVector3,
-): void {
-  // The engine's convex cast uses both endpoints of the solid's support hull.
-  // Minimum-jerk timing only changes how fast the shell follows that chord.
-  const floor: number = -AutoMovieEngineFilmTolerance.RIGID;
-  const distance: ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeGjk> =
-    AutoMovieEnginePhysics.preparePhysicalShapeGjk(floor);
-  const separates: ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeGjk> =
-    AutoMovieEnginePhysics.preparePhysicalShapeGjk(0);
-  const body: readonly AutoMovieEnginePhysicsGjkTypes.ISolid[] =
-    colliders.flatMap(({ pose, shapes }) =>
-      shapes.map((shape): AutoMovieEnginePhysicsGjkTypes.ISolid =>
-        AutoMovieEnginePhysics.preparePhysicalShapeGjkSolid(shape)(pose),
-      ),
-    );
-  for (const shape of shapes) {
-    const place: ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeGjkSolid> =
-      AutoMovieEnginePhysics.preparePhysicalShapeGjkSolid(shape);
-    const swept: AutoMovieEnginePhysicsGjkTypes.ISolid =
-      AutoMovieEnginePhysics.physicalShapeGjkCast(
-        place(seated),
-        place(raised),
-        0,
-      );
-    let witness: AutoMovieEnginePhysicsGjkTypes.ISolid | null | undefined;
-    for (const obstacle of body) {
-      const bound: AutoMovieEnginePhysicsGjkTypes.IBound = distance(
-        swept,
-        obstacle,
-      );
-      if (bound.lower >= floor) continue;
-      if (bound.upper >= floor) {
-        if (witness === undefined) witness = raisedWitness(swept, upward);
-        if (witness !== null && separates(witness, obstacle, upward).lower > 0)
-          continue;
-      }
-      throw refuse(
-        "reach",
-        "prop",
-        prop,
-        "the shell intersects the displayed head or upper body during the lift",
-      );
-    }
-  }
-}
-
-/** Prepare a nearby support-plane witness for a cast that may touch the crown. */
-function raisedWitness(
-  swept: AutoMovieEnginePhysicsGjkTypes.ISolid,
-  upward: IAutoMovieVector3,
-): AutoMovieEnginePhysicsGjkTypes.ISolid | null {
-  // On the shifted hull's separating axis, every original vertex can project
-  // inward by at most its displacement norm. All convex combinations obey
-  // that bound too, with the same round radius. The shell's full swept hull
-  // therefore needs less than RIGID metres of translation to reach the plane.
-  // Schulman et al. 2014, Sec. 4.1 and 4.2, signed distance and swept hulls.
-  // https://people.eecs.berkeley.edu/~pabbeel/papers/2014-IJRR-trajopt.pdf
-  const half: number = AutoMovieEngineFilmTolerance.RIGID / 2;
-  const shift: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-    upward,
-    half / 2,
-  );
-  const points: IAutoMovieVector3[] = [];
-  for (const point of swept.points) {
-    const shifted: IAutoMovieVector3 = AutoMovieEngineVector3.add(point, shift);
-    // Check the represented displacement. Even with subtraction rounding,
-    // sqrt(3) times half leaves room strictly inside the original tolerance.
-    if (!(
-      Math.abs(shifted.x - point.x) <= half &&
-      Math.abs(shifted.y - point.y) <= half &&
-      Math.abs(shifted.z - point.z) <= half
-    )) return null;
-    points.push(shifted);
-  }
-  return { points, radius: swept.radius };
-}
-
-function site(
-  model: IAutoMovieMotionHumanPropReader,
-  id: string,
-  kind: IAutoMovieAffordance["kind"],
-): IAutoMovieAffordance {
-  const found: IAutoMovieAffordance | undefined = model.prop.affordances?.find(
-    (site): boolean => site.id === id && site.kind === kind,
-  );
-  if (found === undefined)
-    throw refuse("affordance", kind === "socket" ? "wear" : "prop", id, `the helmet needs its "${id}" ${kind}`);
-  return found;
-}
-
-function refuse(
-  kind: "affordance" | "base" | "participant" | "reach",
-  axis: string,
-  value: string,
-  reason: string,
-): AutoMovieMotionHumanRefusal {
-  return new AutoMovieMotionHumanRefusal({
-    kind,
-    axis,
-    value,
-    reason,
-    fix: "stage a rigid helmet with two reachable side walls on a still wearer",
-  });
-}
-
-const HEAD: readonly AutoMovieHumanoidBone[] = ["head"];
-
-const UPPER: readonly AutoMovieHumanoidBone[] = [
-  ...HEAD,
-  "neck",
-  "chest",
-  "upperChest",
-  "leftShoulder",
-  "rightShoulder",
-];
 
 export { prepareRoute as prepareHumanHelmetRemovalRoute };

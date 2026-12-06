@@ -29,6 +29,10 @@ export namespace AutoMovieEngineStory {
    * Map shot-local seconds to the pinned story clock.
    *
    * The default rate is `1`. A nonfinite input or overflow remains nonfinite.
+   *
+   * @param pin The shot's story-clock origin and optional playback rate.
+   * @param localSeconds Shot-local time in seconds.
+   * @returns Story-clock time in seconds.
    */
   export function autoMovieStoryTime(
     pin: IAutoMovieShotStoryTime,
@@ -41,6 +45,10 @@ export namespace AutoMovieEngineStory {
    * Map both shot-local bounds to the pinned story clock.
    *
    * A positive rate preserves bound order. The caller validates the bounds and pin.
+   *
+   * @param pin The shot's story-clock origin and optional playback rate.
+   * @param window Shot-local seconds to map onto the story clock.
+   * @returns The resulting story-clock interval.
    */
   export function autoMovieStoryInterval(
     pin: IAutoMovieShotStoryTime,
@@ -135,6 +143,11 @@ export namespace AutoMovieEngineStory {
    * Stamp feedback with the screenplay node that claims the beat.
    *
    * An unclaimed beat returns a shallow copy of the list. A claimed beat copies each violation and replaces its previous node stamp.
+   *
+   * @param violations Feedback produced while working the beat.
+   * @param tree The script's refinement tree, or nothing when it has none.
+   * @param beatId Flat script beat id the feedback belongs to.
+   * @returns A new list of the same length and order.
    */
   export function locateOnBeat(
     violations: readonly IAutoMovieConstraintViolation[],
@@ -169,6 +182,10 @@ export namespace AutoMovieEngineStory {
    * Read the screenplay ancestor chain, nearest first.
    *
    * An unknown node, missing parent, or cycle throws. If IDs repeat, the last declaration wins.
+   *
+   * @param tree Every node of the screenplay tree.
+   * @param nodeId The node whose ancestors are wanted.
+   * @returns Ancestor ids from the parent up to the root.
    */
   export function scriptAncestors(
     tree: readonly IAutoMovieScriptNode[],

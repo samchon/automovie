@@ -1,10 +1,10 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import type { AutoMovieArchetypeMaterial } from "../../core/AutoMovieArchetypeMaterial";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import { admitMaterialArchetype } from "./admitMaterialArchetype";
 
 test("admits a declared catalogue material", (): void => {
-  for (const material of ["rubber", "steel", "composite"] as const)
+  for (const material of ["rubber", "steel", "composite"] satisfies AutoMovieArchetypeMaterial.Kind[])
     assert.equal(admitMaterialArchetype(material, "sample"), material);
 });
 

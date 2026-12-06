@@ -1,3 +1,4 @@
+import { UP } from "../reference-frames/UP";
 import {
   AutoMovieEngineBoneIndex,
   AutoMovieEngineMath,
@@ -37,7 +38,7 @@ import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoi
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareReadHumanLimbSeed } from "../body-kinematics/prepareReadHumanLimbSeed";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
-import { prepareHumanMountRiderWrist } from "../rider-placement/mount-transfers/HumanMountRider";
+import { prepareHumanMountRiderWrist } from "../rider-placement/mount-transfers/prepareHumanMountRiderWrist";
 import { HUMAN_TRAVEL_CAR_LAND } from "./HUMAN_TRAVEL_CAR_LAND";
 import { HUMAN_TRAVEL_CAR_SEATED } from "./HUMAN_TRAVEL_CAR_SEATED";
 import { HUMAN_TRAVEL_CAR_STAND } from "./HUMAN_TRAVEL_CAR_STAND";
@@ -55,6 +56,8 @@ import { point as seatedPoint } from "../seated-placement/seated/point";
 import { BACKS as SIT_PLACE_BACKS } from "./sit-place/BACKS";
 import { prepareRotation } from "../hand-placement/human-hand/prepareRotation";
 import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
+import { FORWARD } from "../reference-frames/FORWARD";
+import { LEFT } from "../reference-frames/LEFT";
 
 /**
  * Get into a car seat through its door leg first: the nearer leg in, the
@@ -94,7 +97,7 @@ export const humanTravelCarGetIn: IAutoMovieMotionHumanActionLaw<IAutoMovieMotio
           origin: { x: 0, y: 0, z: 0 },
           yaw: seat.yaw,
         });
-      const facing: IAutoMovieVector3 = seatFrame({ x: 0, y: 0, z: 1 });
+      const facing: IAutoMovieVector3 = seatFrame(FORWARD);
       const centre: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
         seat.at,
         AutoMovieEngineVector3.scale(facing, depth / 2),
@@ -114,7 +117,7 @@ export const humanTravelCarGetIn: IAutoMovieMotionHumanActionLaw<IAutoMovieMotio
       // The leg nearer the car leads: standing beside the door facing the
       // seat's way, it is the leg on the side away from the door (the seat
       // frame's +X is the sitter's left).
-      const left: IAutoMovieVector3 = seatFrame({ x: 1, y: 0, z: 0 });
+      const left: IAutoMovieVector3 = seatFrame(LEFT);
       const lead: AutoMovieHumanSide =
         left.x * out.x + left.z * out.z > 0 ? "right" : "left";
       const trail: AutoMovieHumanSide = lead === "left" ? "right" : "left";
@@ -250,11 +253,7 @@ export const humanTravelCarGetIn: IAutoMovieMotionHumanActionLaw<IAutoMovieMotio
             {
               point: hold.position,
               normal,
-              axis: AutoMovieEngineQuaternion.rotateVector(hold.rotation, {
-                x: 1,
-                y: 0,
-                z: 0,
-              }),
+              axis: AutoMovieEngineQuaternion.rotateVector(hold.rotation, LEFT),
               ...(hold.aperture === undefined
                 ? {}
                 : { radius: hold.aperture / 2 }),
@@ -621,9 +620,3 @@ export const humanTravelCarGetIn: IAutoMovieMotionHumanActionLaw<IAutoMovieMotio
       return plan;
     },
   };
-
-/**
- * The world's up, the normal of every floor, rest and seat point the entry
- * bears on.
- */
-const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };

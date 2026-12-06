@@ -1,41 +1,30 @@
-import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineHingedArmSwivel,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
-import type {
-  AutoMovieHumanLimb,
-  AutoMovieHumanSide,
-  IAutoMovieMotionFrameSample,
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanHand,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanPreparedCurve,
-  IAutoMovieMotionHumanPreparedLimb,
-  IAutoMovieMotionHumanReach,
-  IAutoMoviePose,
-  IAutoMovieQuaternion,
-  IAutoMovieRigidTransform,
-  IAutoMovieSwivelSeed,
-  IAutoMovieVector3,
-} from "@automovie/interface";
-
-import { HUMAN_PATH_FINEST } from "../action-preparation/HUMAN_PATH_FINEST";
-import type { IHumanLimbKey } from "../prepared-tracks/IHumanLimbKey";
-import { prepareHumanCurve } from "../prepared-tracks/prepareHumanCurve";
-import { radiansHumanCurve } from "../prepared-tracks/radiansHumanCurve";
-import { worldHumanLimbGoal } from "../action-preparation/worldHumanLimbGoal";
+import { AutoMovieEngineBoneIndex, AutoMovieEngineFilmTolerance, AutoMovieEngineHingedArmSwivel, AutoMovieEngineMath, AutoMovieEngineQuaternion, AutoMovieEngineRigidTransform, AutoMovieEngineVector3 } from "@automovie/engine";
+import type { AutoMovieHumanLimb, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanPreparedCurve, IAutoMovieMotionHumanPreparedLimb, IAutoMoviePose, IAutoMovieQuaternion, IAutoMovieRigidTransform, IAutoMovieSwivelSeed, IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { HUMAN_PATH_FINEST } from "../action-preparation/HUMAN_PATH_FINEST";
+import { worldHumanLimbGoal } from "../action-preparation/worldHumanLimbGoal";
+import { prepareFitHumanLimb } from "../arm-pose-planning/prepareFitHumanLimb";
+import { prepareHumanHandTraceElbow } from "../hand-kinematics/prepareHumanHandTraceElbow";
 import { prepareLayPreparedLimb } from "../prepared-track-sampling/prepareLayPreparedLimb";
 import { preparePlacePreparedBone } from "../prepared-track-sampling/preparePlacePreparedBone";
 import { prepareReadPreparedScalar } from "../prepared-track-sampling/prepareReadPreparedScalar";
 import { prepareReadPreparedVector } from "../prepared-track-sampling/prepareReadPreparedVector";
-import { prepareFitHumanLimb } from "../arm-pose-planning/prepareFitHumanLimb";
-import { prepareHumanHandTraceElbow } from "../hand-kinematics/prepareHumanHandTraceElbow";
-import { prepareMinimizeHumanBrent } from "../body-fit/prepareMinimizeHumanBrent";
+import type { IHumanLimbKey } from "../prepared-tracks/IHumanLimbKey";
+import { prepareHumanCurve } from "../prepared-tracks/prepareHumanCurve";
+import { radiansHumanCurve } from "../prepared-tracks/radiansHumanCurve";
+import type { IHandTraceTrack } from "./prepare-human-hand-trace-track/IHandTraceTrack";
+import type { ITraceKey } from "./prepare-human-hand-trace-track/ITraceKey";
+import type { ITraceMiss } from "./prepare-human-hand-trace-track/ITraceMiss";
+import type { ITraceProbe } from "./prepare-human-hand-trace-track/ITraceProbe";
+import type { ITraceSpan } from "./prepare-human-hand-trace-track/ITraceSpan";
+import type { ITraceWrist } from "./prepare-human-hand-trace-track/ITraceWrist";
+import { TRACE_CONTACT_FINEST } from "./prepare-human-hand-trace-track/TRACE_CONTACT_FINEST";
+import { TRACE_PROBE_SHARES } from "./prepare-human-hand-trace-track/TRACE_PROBE_SHARES";
+import { spanCoefficients } from "./prepare-human-hand-trace-track/spanCoefficients";
+import { traceElbowRefusal } from "./prepare-human-hand-trace-track/traceElbowRefusal";
+import { traceRefusal } from "./prepare-human-hand-trace-track/traceRefusal";
+import { traceTrack } from "./prepare-human-hand-trace-track/traceTrack";
+import { traceWristAim } from "./prepare-human-hand-trace-track/traceWristAim";
 
 /**
  * Fit and admit a displayed hand point on its timed course.
@@ -69,8 +58,6 @@ export function prepareHumanHandTraceTrack(
   const elbowAt = props.elbow === undefined
     ? undefined
     : prepareHumanHandTraceElbow(context, side, props.surface, props.elbow);
-  const refine: ReturnType<typeof prepareMinimizeHumanBrent> =
-    prepareMinimizeHumanBrent(Number.EPSILON);
   const stationary: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
   const probes: Map<number, ITraceProbe> = new Map();
   const poses: Map<number, IAutoMoviePose> = new Map();
@@ -407,11 +394,13 @@ export function prepareHumanHandTraceTrack(
               ? timed * timed
               : distanceSquared(at);
             if (squared > boundSquared && matched < to) {
-              const nearest: ReturnType<typeof refine> = refine(
-                distanceSquared,
-                matched,
-                to,
-              );
+              const nearest: AutoMovieEngineMath.IBracketedMinimumResult =
+                AutoMovieEngineMath.bracketedMinimum(
+                  distanceSquared,
+                  matched,
+                  to,
+                  Number.EPSILON,
+                );
               if (nearest.value < squared) {
                 squared = nearest.value;
                 at = nearest.at;
@@ -559,206 +548,3 @@ export function prepareHumanHandTraceTrack(
   if (neutralTrack !== undefined) return neutralTrack;
   throw rejected!;
 }
-
-interface IHandTraceTrack {
-  side: AutoMovieHumanSide;
-  surface: IAutoMovieMotionHumanHand.Surface;
-  elbow?: IAutoMovieMotionHumanReach.IElbow;
-  held: {
-    rotation: IAutoMovieQuaternion;
-    offset: IAutoMovieVector3;
-    elbow: IAutoMovieVector3;
-  };
-  input: string;
-  stops: readonly number[];
-  beats?: readonly number[];
-  touch: number;
-  point: (time: number) => IAutoMovieVector3;
-  beneath: (time: number) => IAutoMovieMotionHumanPosture;
-  pose: (time: number) => IAutoMoviePose;
-  frame: (time: number) => IAutoMovieRigidTransform;
-}
-
-interface ITraceProbe {
-  point: IAutoMovieVector3;
-  posture: IAutoMovieMotionHumanPosture;
-  sample: IAutoMovieMotionFrameSample;
-  local: (point: IAutoMovieVector3) => IAutoMovieVector3;
-}
-
-interface ITraceKey {
-  time: number;
-  type: "stop" | "pass";
-  center: IAutoMovieVector3;
-  correction: IAutoMovieVector3;
-  seed?: IAutoMovieSwivelSeed;
-}
-
-interface ITraceMiss {
-  time: number;
-  gap: number;
-  bound: number;
-  elbowProblem?: string;
-  course?: {
-    delta: IAutoMovieVector3;
-    span: number;
-    slip: number;
-    depth: number;
-  };
-}
-
-interface ITraceSpan {
-  to: number;
-  coefficients: readonly number[];
-}
-
-interface ITraceWrist {
-  position: IAutoMovieVector3;
-  gap: number;
-}
-
-/** Re-aim a key from its own nominal wrist, measuring the laid hand point. */
-function traceWristAim(
-  from: IAutoMovieVector3,
-  target: IAutoMovieVector3,
-  tolerance: number,
-  aim: (point: IAutoMovieVector3) => IAutoMovieVector3,
-): ITraceWrist {
-  let point: IAutoMovieVector3 = from;
-  let closest: IAutoMovieVector3 = from;
-  let gap: number = Infinity;
-  // Same pass budget as the generic contact re-aim in fitHumanLimbContact.
-  for (let pass: number = 0; pass < 16; ++pass) {
-    const error: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-      target,
-      aim(point),
-    );
-    const miss: number = AutoMovieEngineVector3.length(error);
-    if (miss >= gap) break;
-    closest = point;
-    gap = miss;
-    if (gap <= tolerance) break;
-    point = AutoMovieEngineVector3.add(point, error);
-  }
-  // A projected wrist can rotate the lever as fast as a positional
-  // correction moves it. If the unit-gain iteration stalls, use Newton's
-  // local derivative of the same laid point. Accept only a decreasing miss.
-  point = closest;
-  for (let pass: number = 0; pass < 4 && gap > tolerance; ++pass) {
-    const shown: IAutoMovieVector3 = aim(point);
-    const error: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
-      target,
-      shown,
-    );
-    const step: number = 8 * tolerance;
-    const x: IAutoMovieVector3 = aimDerivative("x");
-    const y: IAutoMovieVector3 = aimDerivative("y");
-    const z: IAutoMovieVector3 = aimDerivative("z");
-    const yz: IAutoMovieVector3 = AutoMovieEngineVector3.cross(y, z);
-    const determinant: number = AutoMovieEngineVector3.dot(x, yz);
-    if (Math.abs(determinant) < Math.sqrt(Number.EPSILON)) break;
-    const update: IAutoMovieVector3 = {
-      x: AutoMovieEngineVector3.dot(error, yz) / determinant,
-      y: AutoMovieEngineVector3.dot(error, AutoMovieEngineVector3.cross(z, x)) / determinant,
-      z: AutoMovieEngineVector3.dot(error, AutoMovieEngineVector3.cross(x, y)) / determinant,
-    };
-    const next: IAutoMovieVector3 = AutoMovieEngineVector3.add(point, update);
-    const miss: number = AutoMovieEngineVector3.distance(aim(next), target);
-    if (miss >= gap) break;
-    point = next;
-    gap = miss;
-
-    function aimDerivative(axis: keyof IAutoMovieVector3): IAutoMovieVector3 {
-      const moved: IAutoMovieVector3 = aim({
-        ...point,
-        [axis]: point[axis] + step,
-      });
-      return AutoMovieEngineVector3.scale(
-        AutoMovieEngineVector3.subtract(moved, shown),
-        1 / step,
-      );
-    }
-  }
-  return { position: point, gap };
-}
-
-/** Keep the continuous centre and wrist correction on the same fit clock. */
-function traceTrack(
-  base: IAutoMovieMotionHumanPreparedLimb,
-  keys: readonly ITraceKey[],
-): IAutoMovieMotionHumanPreparedLimb {
-  const nominal: IAutoMovieMotionHumanPreparedCurve = prepareHumanCurve({
-    type: "vector",
-    keys: keys.map(({ time, type, center }) => ({ time, type, value: center })),
-  });
-  const correction: IAutoMovieMotionHumanPreparedCurve = prepareHumanCurve({
-    type: "vector",
-    keys: keys.map(({ time, type, correction }) => ({
-      time,
-      type,
-      value: correction,
-    })),
-  });
-  // The two vector curves share knot times, degree and local-second basis.
-  const position: IAutoMovieMotionHumanPreparedCurve = {
-    ...nominal,
-    coefficients: nominal.coefficients.map(
-      (coefficient: number, i: number): number => coefficient + correction.coefficients[i]!,
-    ),
-  };
-  return { ...base, position };
-}
-
-/** One polynomial segment in the playback curve's local-second basis. */
-function spanCoefficients(
-  curve: IAutoMovieMotionHumanPreparedCurve,
-  index: number,
-): readonly number[] {
-  const stride: number = curve.width * (curve.degree + 1);
-  return curve.coefficients.slice(index * stride, (index + 1) * stride);
-}
-
-/** Report the displayed pose that prevented an explicit elbow admission. */
-function traceElbowRefusal(
-  limb: AutoMovieHumanLimb,
-  time: number,
-  problem: string,
-): AutoMovieMotionHumanRefusal {
-  return new AutoMovieMotionHumanRefusal({
-    kind: "reach",
-    axis: "elbow",
-    value: time,
-    reason: `the ${limb} cannot hold its trace at ${time.toFixed(4)} s: ${problem}`,
-    fix: "move the course or choose an elbow rule the hand can keep along it",
-  });
-}
-
-/** Report the first wrist candidate's unresolved contact or timing bound. */
-function traceRefusal(limb: AutoMovieHumanLimb, miss: ITraceMiss): AutoMovieMotionHumanRefusal {
-  return new AutoMovieMotionHumanRefusal({
-    kind: "reach",
-    axis: "path",
-    value: miss.gap,
-    feasible: { kind: "range", minimum: 0, maximum: miss.bound, unit: "m" },
-    reason: `the displayed ${limb} surface misses the timed trace by ${(miss.gap * 1000).toFixed(4)} mm at ${miss.time.toFixed(4)} s` +
-      (miss.course === undefined ? "" : courseDetail(miss.course)),
-    fix: "place the performer nearer or approach the trace with a different hand turn",
-  });
-}
-
-/** Local residual at the nearest forward course point, in the path frame. */
-function courseDetail(course: NonNullable<ITraceMiss["course"]>): string {
-  const { delta, span, slip, depth } = course;
-  const micrometres: string = [delta.x, delta.y, delta.z]
-    .map((offset: number): string => (offset * 1e6).toFixed(3))
-    .join(", ");
-  return ` (path-frame residual [${micrometres}]  micrometres; depth ${(depth * 1e6).toFixed(3)}  micrometres; course offset ${(slip * 1000).toFixed(4)} ms in a ${(span * 1000).toFixed(4)} ms span)`;
-}
-
-/** Five local halvings beyond the recorded-motion lattice for a material point. */
-const TRACE_CONTACT_FINEST: number = HUMAN_PATH_FINEST / 32;
-
-/** AutoKnots quarter probes, plus their intervening eighths near pen rests. */
-const TRACE_PROBE_SHARES: readonly number[] = [
-  0.125, 0.25, 0.375, 0.5, 0.625, 0.75, 0.875,
-];

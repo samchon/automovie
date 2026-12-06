@@ -59,7 +59,8 @@ import {
 import type {
   IBearingContact,
 } from "./human-carried-coupling-couple-couple/IBearingContact";
-import { SIDES } from "../../bone-symmetry/SIDES";
+import { SIDES } from "../../reference-frames/SIDES";
+import { ZERO } from "../../reference-frames/ZERO";
 import type {
   HeldRegion,
 } from "./human-carried-coupling-couple-couple/HeldRegion";
@@ -202,7 +203,7 @@ export function humanCarriedCouplingCoupleCouple(
   const keyPosture: IAutoMovieMotionHumanPosture =
     prepareHumanCarriedCouplingPoseKey(row)(fit.legs);
   const keyHeading: IAutoMovieQuaternion = humanPostureHeading(keyPosture);
-  const root: IAutoMovieVector3 = fit.place({ x: 0, y: 0, z: 0 });
+  const root: IAutoMovieVector3 = fit.place(ZERO);
   const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
     anchored.worldRotation,
   );

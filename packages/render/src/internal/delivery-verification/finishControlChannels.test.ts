@@ -1,7 +1,7 @@
 import { AutoMovieEnginePicture } from "@automovie/engine";
 import type { IAutoMovieControlRecord } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { createControlChannelWriter } from "./createControlChannelWriter";
 import { finishControlChannels } from "./finishControlChannels";
 import type { IControlChannelWriter } from "./IControlChannelWriter";
@@ -21,7 +21,7 @@ describe("finishControlChannels", (): void => {
       { index: 0, seconds: 0, sha256: "aa" },
       { index: 1, seconds: 0.5, sha256: "bb" },
     ];
-    writer.frames[0]!.push(...frames);
+    writer.frames[0]?.push(...frames);
     const [normal, depth] = finishControlChannels(writer);
     assert.deepEqual(normal, {
       pass: "normal",
@@ -31,20 +31,20 @@ describe("finishControlChannels", (): void => {
       sequenceSha256: hexOf("aa\nbb\n"),
       frames,
     });
-    assert.equal(normal!.frames, writer.frames[0]);
-    assert.equal(depth!.frameCount, 0);
-    assert.equal(depth!.sequenceSha256, hexOf(""));
-    assert.equal(depth!.convention.kind, "linear");
+    assert.equal(normal?.frames, writer.frames[0]);
+    assert.equal(depth?.frameCount, 0);
+    assert.equal(depth?.sequenceSha256, hexOf(""));
+    assert.equal(depth?.convention.kind, "linear");
   });
 
   test("reads the mask convention from the adopted palette, or the positional ramp without one", (): void => {
     const open = (): IControlChannelWriter =>
       createControlChannelWriter({ passes: ["mask"], frameDir: "c", write: async (): Promise<void> => {} });
     const unwritten: IControlChannelWriter = open();
-    assert.deepEqual(finishControlChannels(unwritten)[0]!.convention, { pass: "mask", kind: "positional" });
+    assert.deepEqual(finishControlChannels(unwritten)[0]?.convention, { pass: "mask", kind: "positional" });
     const ramp: IControlChannelWriter = open();
     ramp.mask = null;
-    assert.deepEqual(finishControlChannels(ramp)[0]!.convention, { pass: "mask", kind: "positional" });
+    assert.deepEqual(finishControlChannels(ramp)[0]?.convention, { pass: "mask", kind: "positional" });
     const semantic: IControlChannelWriter = open();
     semantic.mask = {
       version: 2,
@@ -54,7 +54,7 @@ describe("finishControlChannels", (): void => {
       unaddressed: [],
       digest: "sha256:cc",
     };
-    assert.deepEqual(finishControlChannels(semantic)[0]!.convention, {
+    assert.deepEqual(finishControlChannels(semantic)[0]?.convention, {
       pass: "mask",
       kind: "semantic",
       digest: "sha256:cc",

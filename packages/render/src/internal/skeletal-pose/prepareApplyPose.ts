@@ -13,10 +13,14 @@ import {
 } from "@automovie/interface";
 import type * as THREE from "three";
 
-import { AutoMovieRenderSceneMotion } from "../../scene/AutoMovieRenderSceneMotion";
-import { isMesh } from "../three-kinds/isMesh";
 import type { IAutoMovieRenderModelObject } from "../../scene/IAutoMovieRenderModelObject";
+import { isMesh } from "../three-kinds/isMesh";
+import { applySceneObjectTransform } from "./applySceneObjectTransform";
+import { invalidateSkinnedPose } from "./invalidateSkinnedPose";
 import { morphTargetDriversOf } from "./morphTargetDriversOf";
+import type { IPreparedPoseMorph } from "./IPreparedPoseMorph";
+import { POSE_IDENTITY_ROOT } from "./POSE_IDENTITY_ROOT";
+import { POSE_UNIT_SCALE } from "./POSE_UNIT_SCALE";
 
 /**
  * Apply a IAutoMoviePose to a built model by running the engine's
@@ -110,59 +114,15 @@ export function prepareApplyPose(
     }
 
     // Bones and correctives moved: culling, shadows and picking use this pose.
-    AutoMovieRenderSceneMotion.invalidateSkinnedPose(target.object);
+    invalidateSkinnedPose(target.object);
 
     // A null root puts the actor at its staged base. Root scale is excluded
     // because the resolved bone transforms use rotation and translation only.
-    const root: IAutoMovieTransform = pose.root ?? IDENTITY_ROOT;
-    AutoMovieRenderSceneMotion.applyTransform(target.object, {
+    const root: IAutoMovieTransform = pose.root ?? POSE_IDENTITY_ROOT;
+    applySceneObjectTransform(target.object, {
       ...root,
-      scale: UNIT_SCALE,
+      scale: POSE_UNIT_SCALE,
     });
     return [...skipped];
   };
-}
-
-interface IPreparedPoseMorph {
-  mesh: THREE.Mesh;
-  indices: readonly (number | undefined)[];
-  read: ReturnType<typeof AutoMovieEngineSkinning.prepareMorphTargetWeights>;
-}
-
-const UNIT_SCALE: IUnitScale = { x: 1, y: 1, z: 1 };
-const IDENTITY_ROOT: IIdentityRoot = {
-  translation: { x: 0, y: 0, z: 0 },
-  rotation: { x: 0, y: 0, z: 0, w: 1 },
-  scale: UNIT_SCALE,
-};
-
-interface IUnitScale {
-  x: number;
-  y: number;
-  z: number;
-}
-
-interface IIdentityRootTranslation {
-  x: number;
-  y: number;
-  z: number;
-}
-
-interface IIdentityRootRotation {
-  x: number;
-  y: number;
-  z: number;
-  w: number;
-}
-
-interface IIdentityRootScale {
-  x: number;
-  y: number;
-  z: number;
-}
-
-interface IIdentityRoot {
-  translation: IIdentityRootTranslation;
-  rotation: IIdentityRootRotation;
-  scale: IIdentityRootScale;
 }

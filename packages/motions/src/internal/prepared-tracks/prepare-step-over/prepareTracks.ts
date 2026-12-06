@@ -22,7 +22,7 @@ import { vectorKeys as prepareStepOverVectorKeys } from "./vectorKeys";
 import { rotationKeys as prepareStepOverRotationKeys } from "./rotationKeys";
 import { JOINTS as PREPARE_STEP_OVER_JOINTS } from "./JOINTS";
 import { angles as prepareStepOverAngles } from "./angles";
-import { SIDES as PREPARE_STEP_OVER_SIDES } from "./SIDES";
+import { SIDES as PREPARE_STEP_OVER_SIDES } from "../../reference-frames/SIDES";
 import { goal as prepareStepOverGoal } from "./goal";
 
 /**

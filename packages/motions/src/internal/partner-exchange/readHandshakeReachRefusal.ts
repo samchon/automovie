@@ -1,12 +1,11 @@
-import type { IAutoMovieMotionHumanRefusal, IAutoMovieVector3 } from "@automovie/interface";
-import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineMath,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
 import type { IHandshakeOfferSide } from "./IHandshakeOfferSide";
-import type { IHandshakeReachAttempt } from "./IHandshakeReachAttempt";
 import type { IHandshakeReachMiss } from "./IHandshakeReachMiss";
+import type { IHandshakeReachAttempt } from "./IHandshakeReachAttempt";
+import type { IAutoMovieMotionHumanRefusal, IAutoMovieVector3 } from "@automovie/interface";
+import { AutoMovieEngineVector3, AutoMovieEngineMath, AutoMovieEngineFilmTolerance } from "@automovie/engine";
+import type { IHandshakeReachRun } from "./IHandshakeReachRun";
+import { HANDSHAKE_REACH_REFUSAL_BAND } from "./HANDSHAKE_REACH_REFUSAL_BAND";
+import type { IHandshakeReachRefusalBand } from "./IHandshakeReachRefusalBand";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /**
@@ -16,12 +15,13 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
  * the same heights, from `BAND[0]` to `BAND[1]`, taking the run of meeting
  * gaps nearest the gap the partners stand at, and bisecting each end of that
  * run.
- * Parameter a: One partner's acting shoulder joint in world metres.
- * Parameter b: The other's.
- * Parameter miss: The bound the meeting missed.
- * Parameter attempt: The meeting of the shaking hand and the pump, tried
+ *
+ * @param a One partner's acting shoulder joint in world metres.
+ * @param b The other's.
+ * @param miss The bound the meeting missed.
+ * @param attempt The meeting of the shaking hand and the pump, tried
  * again along the partners' line.
- * Returns: The refusal.
+ * @returns The refusal.
  */
 export function readHandshakeReachRefusal(
   a: IHandshakeOfferSide,
@@ -48,19 +48,19 @@ export function readHandshakeReachRefusal(
     }).success;
   }
   // The runs of gaps that meet, each by its first and last centimetre.
-  const runs: IRun[] = [];
-  for (let cm: number = BAND[0] * 100; cm <= BAND[1] * 100; cm++)
+  const runs: IHandshakeReachRun[] = [];
+  for (let cm: number = HANDSHAKE_REACH_REFUSAL_BAND[0] * 100; cm <= HANDSHAKE_REACH_REFUSAL_BAND[1] * 100; cm++)
     if (meets(cm / 100)) {
-      const run: IRun | undefined = runs.at(-1);
+      const run: IHandshakeReachRun | undefined = runs.at(-1);
       if (run !== undefined && Math.abs(run.last - (cm - 1) / 100) < 1e-9)
         run.last = cm / 100;
       else runs.push({ first: cm / 100, last: cm / 100 });
     }
   // The run nearest the gap the partners stand at, the earliest of equals.
-  function distance(run: IRun): number {
+  function distance(run: IHandshakeReachRun): number {
     return Math.max(run.first - miss.gap, miss.gap - run.last);
   }
-  let nearest: IRun | undefined;
+  let nearest: IHandshakeReachRun | undefined;
   for (const run of runs)
     if (nearest === undefined || distance(run) < distance(nearest))
       nearest = run;
@@ -80,7 +80,7 @@ export function readHandshakeReachRefusal(
       ),
     );
   }
-  const band: IRefusalBand | null =
+  const band: IHandshakeReachRefusalBand | null =
     first === undefined || last === undefined
       ? null
       : {
@@ -119,22 +119,3 @@ export function readHandshakeReachRefusal(
           : `bring the partners nearer, the shoulders at most ${band.maximum.toFixed(3)} m apart`,
   });
 }
-
-/**
- * The shoulder gaps a refusal tries for the band a pair meets in, metres:
- * from shoulders almost touching to two long arms in line.
- */
-const BAND: readonly [number, number] = [0.05, 2.5];
-
-/**
- * A run of gaps that meet, by its first and last centimetre.
- */
-interface IRun {
-  first: number;
-  last: number;
-}
-
-/**
- * The record of `IRefusalBand`'s site.
- */
-type IRefusalBand = { minimum: number; maximum: number };

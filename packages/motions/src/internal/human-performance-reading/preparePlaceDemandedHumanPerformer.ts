@@ -1,10 +1,8 @@
-import type {
-  IAutoMovieMotionHumanSegment,
-  IAutoMovieScheduleContext,
-} from "@automovie/interface";
-
+import type { IAutoMovieMotionHumanSegment, IAutoMovieScheduleContext } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
+
+import type { DemandAxis } from "./prepare-place-demanded-human-performer/DemandAxis";
 
 /**
  * Place a person a waiting part of an open parallel group holds before a read
@@ -81,8 +79,3 @@ export function preparePlaceDemandedHumanPerformer(
     return false;
   };
 }
-
-/**
- * The reader of a refusal's axis, read only when the read is refused.
- */
-type DemandAxis = () => string;

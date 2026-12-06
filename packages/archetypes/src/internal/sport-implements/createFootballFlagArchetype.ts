@@ -8,7 +8,10 @@ import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDraw
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
-import { AutoMovieArchetypeFootballFlag } from "../../sport/AutoMovieArchetypeFootballFlag";
+import type { AutoMovieArchetypeFootballFlag } from "../../sport/AutoMovieArchetypeFootballFlag";
+import { FOOTBALL_FLAG_LENGTH } from "./FOOTBALL_FLAG_LENGTH";
+import { FOOTBALL_FLAG_THICKNESS } from "./FOOTBALL_FLAG_THICKNESS";
+import { FOOTBALL_FLAG_WIDTH } from "./FOOTBALL_FLAG_WIDTH";
 
 /**
  * One flag of a flag football belt at the IFAF Flag Football Rules' dimensions:
@@ -34,21 +37,21 @@ export function createFootballFlagArchetype(
   builder.box(
     "strip",
     AutoMovieEngineVector3.create(
-      AutoMovieArchetypeFootballFlag.WIDTH,
-      AutoMovieArchetypeFootballFlag.LENGTH,
-      AutoMovieArchetypeFootballFlag.THICKNESS,
+      FOOTBALL_FLAG_WIDTH,
+      FOOTBALL_FLAG_LENGTH,
+      FOOTBALL_FLAG_THICKNESS,
     ),
     AutoMovieEngineVector3.create(
       0,
-      -AutoMovieArchetypeFootballFlag.LENGTH / 2,
+      -FOOTBALL_FLAG_LENGTH / 2,
       0,
     ),
     { color: "#e8452c" },
   );
   for (const [id, y] of [
     ["socket", 0],
-    ["grip", -AutoMovieArchetypeFootballFlag.LENGTH / 2],
-    ["tip", -AutoMovieArchetypeFootballFlag.LENGTH],
+    ["grip", -FOOTBALL_FLAG_LENGTH / 2],
+    ["tip", -FOOTBALL_FLAG_LENGTH],
   ] as const)
     builder.affordance({
       id,

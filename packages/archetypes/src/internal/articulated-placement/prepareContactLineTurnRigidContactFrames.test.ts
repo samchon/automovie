@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { prepareContactLineTurnRigidContactFrames } from "./prepareContactLineTurnRigidContactFrames";
 
 test("keeps the original pivot through reordered signed angle reads", (): void => {
@@ -13,7 +13,7 @@ test("keeps the original pivot through reordered signed angle reads", (): void =
     [0, 0, 0],
     [-90, 3, 1],
     [90, -1, 3],
-  ] as const) {
+  ] satisfies [number, number, number][]) {
     const translation: IAutoMovieVector3 = turn(angle).translation;
     assert(
       Math.hypot(translation.x - x, translation.y, translation.z - z) <= 1e-12,

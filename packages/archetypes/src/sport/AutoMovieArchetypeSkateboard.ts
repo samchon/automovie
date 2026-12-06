@@ -1,14 +1,11 @@
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 
+import { SKATEBOARD_BANDS } from "../internal/sport-implements/SKATEBOARD_BANDS";
+import { SKATEBOARD_MODELS } from "../internal/sport-implements/SKATEBOARD_MODELS";
+import { SKATEBOARD_UNITS } from "../internal/sport-implements/SKATEBOARD_UNITS";
 import { createSkateboardArchetype } from "../internal/sport-implements/createSkateboardArchetype";
-import { SKATEBOARD_POWELL_SOURCE } from "../internal/wearable-geometry/SKATEBOARD_POWELL_SOURCE";
-import { SKATEBOARD_TRUCK_SOURCE } from "../internal/wearable-geometry/SKATEBOARD_TRUCK_SOURCE";
-import { SKATEBOARD_VENEER_SOURCE } from "../internal/wearable-geometry/SKATEBOARD_VENEER_SOURCE";
-import { SKATEBOARD_WHEEL_SOURCE } from "../internal/wearable-geometry/SKATEBOARD_WHEEL_SOURCE";
 
 /** Constructs the skateboard archetype from its recipe. */
 export namespace AutoMovieArchetypeSkateboard {
@@ -28,6 +25,7 @@ export namespace AutoMovieArchetypeSkateboard {
    * @param seed The seed that draws the deck when it is not given and every
    *   dimension left free inside its band; absent, the first deck and the
    *   middle of each band.
+   * @returns The skateboard.
    * @throws {AutoMovieArchetypeRefusal} For a deck the maker's pages do not
    *   list, or a fixed dimension outside its band.
    */
@@ -58,18 +56,7 @@ export namespace AutoMovieArchetypeSkateboard {
    */
   export const MODELS: Readonly<
     Record<Model, Readonly<Partial<Record<Dimension, number>>>>
-  > = {
-    "7.75x31.75": {
-      width: 7.75 * AutoMovieArchetypeUnits.INCH,
-      length: 31.75 * AutoMovieArchetypeUnits.INCH,
-      wheelbase: 14 * AutoMovieArchetypeUnits.INCH,
-    },
-    "8.5x33.5": {
-      width: 8.5 * AutoMovieArchetypeUnits.INCH,
-      length: 33.5 * AutoMovieArchetypeUnits.INCH,
-      wheelbase: 15 * AutoMovieArchetypeUnits.INCH,
-    },
-  };
+  > = SKATEBOARD_MODELS;
 
   /**
    * The affordance ids:
@@ -124,15 +111,7 @@ export namespace AutoMovieArchetypeSkateboard {
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    width: "m",
-    length: "m",
-    wheelbase: "m",
-    thickness: "m",
-    truck: "m",
-    wheel: "m",
-    mass: "kg",
-  };
+  > = SKATEBOARD_UNITS;
 
   /** The free dimensions, each drawn from its band. */
   export type Free = Exclude<Dimension, "width" | "length" | "wheelbase">;
@@ -150,28 +129,6 @@ export namespace AutoMovieArchetypeSkateboard {
   }
 
   /** The band of each free dimension. */
-  export const BANDS: Readonly<Record<Free, IAutoMovieArchetypeBand>> = {
-    thickness: AutoMovieArchetypeBand.metres(
-      (7 / 16) * AutoMovieArchetypeUnits.INCH,
-      (7 / 16) * AutoMovieArchetypeUnits.INCH,
-      `${SKATEBOARD_POWELL_SOURCE}: seven plies, each 1/16 in by ${SKATEBOARD_VENEER_SOURCE}`,
-    ),
-    truck: AutoMovieArchetypeBand.metres(
-      55 * AutoMovieArchetypeUnits.MILLIMETRE,
-      55 * AutoMovieArchetypeUnits.MILLIMETRE,
-      SKATEBOARD_TRUCK_SOURCE,
-    ),
-    wheel: AutoMovieArchetypeBand.metres(
-      52 * AutoMovieArchetypeUnits.MILLIMETRE,
-      52 * AutoMovieArchetypeUnits.MILLIMETRE,
-      SKATEBOARD_WHEEL_SOURCE,
-    ),
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      3,
-      4,
-      AutoMovieArchetypeBand.TYPICAL_MASS,
-      true,
-    ),
-  };
+  export const BANDS: Readonly<Record<Free, IAutoMovieArchetypeBand>> =
+    SKATEBOARD_BANDS;
 }

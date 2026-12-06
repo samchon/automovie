@@ -5,9 +5,10 @@ import { AutoMovieEngineQuaternion } from "@automovie/engine";
  * How far a reached hand rotation tips what an asked upright rotation holds:
  * the angle the reached rotation's error from the asked one turns the world's
  * up through.
- * Parameter asked: The asked world hand rotation; absent when the goal asks none.
- * Parameter reached: The reached world hand rotation.
- * Returns: Degrees; infinite when either is absent.
+ *
+ * @param asked The asked world hand rotation; absent when the goal asks none.
+ * @param reached The reached world hand rotation.
+ * @returns Degrees; infinite when either is absent.
  */
 export function readHandoverUprightAngle(
   asked: IAutoMovieQuaternion | undefined,

@@ -1,12 +1,5 @@
 import { AutoMovieEngineRomTolerance } from "@automovie/engine";
-import type {
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionPlan,
-  IAutoMovieMotionHumanBalance,
-  IAutoMovieMotionHumanContactWindow,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanPrimitive,
-} from "@automovie/interface";
+import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanActionPlan, IAutoMovieMotionHumanBalance, IAutoMovieMotionHumanContactWindow, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanPrimitive } from "@automovie/interface";
 
 import { prepareBearingTrunkBalance } from "../floor-support/bracing/prepareBearingTrunkBalance";
 import { HUMAN_ARM_TRAJECTORY_STEP } from "../arm-trajectory/HUMAN_ARM_TRAJECTORY_STEP";
@@ -17,6 +10,7 @@ import type { IBalanced as IHumanPhysicsBalanced } from "../law/human-physics/IB
 import { prepare as humanPhysicsPrepare } from "../law/human-physics/prepare";
 import { declared as humanPhysicsDeclared } from "../law/human-physics/declared";
 import { prepareIntersects } from "../law/human-physics/prepareIntersects";
+import { supportBalanceUpper as upper } from "./supportBalanceUpper";
 
 /**
  * Apply the authored clock of a support action or its composition after the
@@ -96,15 +90,4 @@ export function supportBalance<P extends IHumanPhysicsBalanced>(
       ? {}
       : { preparePosture: (channels) => correct(plan.preparePosture!(channels)) }),
   };
-}
-
-/**
- * Contacts carried on the lumbar subtree by the whole-body key fit.
- */
-function upper(contact: IAutoMovieMotionHumanContactWindow): boolean {
-  return (
-    contact.part === "back" ||
-    contact.part.endsWith("Arm") ||
-    contact.part.endsWith("Hand")
-  );
 }

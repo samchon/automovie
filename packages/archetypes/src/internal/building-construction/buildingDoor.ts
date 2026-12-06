@@ -14,13 +14,15 @@ import type {
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieArchetypeDoor } from "../../architecture/AutoMovieArchetypeDoor";
+import type { AutoMovieArchetypeDoor } from "../../architecture/AutoMovieArchetypeDoor";
+import { createDoorArchetype } from "../building-openings/createDoorArchetype";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { prepareArchetypeShapes } from "../path-clearance/prepareArchetypeShapes";
 import type { AutoMovieArchetypeEnvironment } from "../../environments/AutoMovieArchetypeEnvironment";
 
 import type { IBuildingDoorDoor } from "./IBuildingDoorDoor";
+import { relativeToBuildingDoorFrame as relativeToFrame } from "./relativeToBuildingDoorFrame";
 
 /**
  * Divide the standard door into a fixed frame and a portable hinge-root leaf.
@@ -45,7 +47,7 @@ export function buildingDoor(
   const door: AutoMovieArchetype<
     AutoMovieArchetypeDoor.Affordance,
     AutoMovieArchetypeDoor.Dimension
-  > = AutoMovieArchetypeDoor.create(
+  > = createDoorArchetype(
     { ...opening.door, kind: "hinged", id },
     seed,
   );
@@ -215,25 +217,5 @@ export function buildingDoor(
         ],
       };
     },
-  };
-}
-
-/**
- * Re-express a door-local transform in the leaf frame.
- */
-function relativeToFrame(
-  transform: IAutoMovieTransform,
-  frame: IAutoMovieTransform,
-): IAutoMovieTransform {
-  const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
-    frame.rotation,
-  );
-  return {
-    ...transform,
-    translation: AutoMovieEngineQuaternion.rotateVector(
-      inverse,
-      AutoMovieEngineVector3.subtract(transform.translation, frame.translation),
-    ),
-    rotation: AutoMovieEngineQuaternion.multiply(inverse, transform.rotation),
   };
 }

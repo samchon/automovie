@@ -46,6 +46,7 @@ export namespace IAutoMovieHumanTrunkGuides {
    * first and second derivatives), its guides' jets read once without the
    * crotch fold.
    *
+   * @param sector The sector.
    * @param s The section's measures.
    * @param speeds Its guides' speeds, mm per radian.
    * @returns The sector's jet function.

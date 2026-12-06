@@ -4,7 +4,12 @@ import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder"
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { HANDHOLD_LOOP } from "./HANDHOLD_LOOP";
-import { AutoMovieArchetypeHandhold } from "../../architecture/AutoMovieArchetypeHandhold";
+import { HANDHOLD_ESTIMATES as ESTIMATES } from "./HANDHOLD_ESTIMATES";
+import type { IHandholdStrapModel } from "./IHandholdStrapModel";
+import type { AutoMovieArchetypeHandhold } from "../../architecture/AutoMovieArchetypeHandhold";
+import { HANDHOLD_BANDS } from "./HANDHOLD_BANDS";
+import { HANDHOLD_STRAPS } from "./HANDHOLD_STRAPS";
+import { HANDHOLD_UNITS } from "./HANDHOLD_UNITS";
 
 /**
  * A handhold a standing passenger holds in a bus or a train: an upright pole,
@@ -20,20 +25,20 @@ export function createHandholdArchetype(
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeHandhold.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeHandhold.Dimension>(
       "handhold",
-      AutoMovieArchetypeHandhold.UNITS,
+      HANDHOLD_UNITS,
       seed,
       params,
     );
   const kind: AutoMovieArchetypeHandhold.Kind = params.kind;
-  const strap: ICreateStrap = draw.model<AutoMovieArchetypeHandhold.Strap>(
+  const strap: IHandholdStrapModel = draw.model<AutoMovieArchetypeHandhold.Strap>(
     "strap",
     params.strap,
-    AutoMovieArchetypeHandhold.STRAPS[kind],
+    HANDHOLD_STRAPS[kind],
   );
   const d: Partial<Record<AutoMovieArchetypeHandhold.Dimension, number>> = {
     ...draw.dimensions(
-      AutoMovieArchetypeHandhold.BANDS[kind],
-      AutoMovieArchetypeHandhold.BANDS,
+      HANDHOLD_BANDS[kind],
+      HANDHOLD_BANDS,
     ),
     ...strap.figures,
   };
@@ -127,26 +132,4 @@ export function createHandholdArchetype(
     });
   }
   return builder.build(d.mass!);
-}
-
-interface ICreateStrap {
-  name: AutoMovieArchetypeHandhold.Strap | undefined;
-  figures: Readonly<
-    Partial<Record<AutoMovieArchetypeHandhold.Dimension, number>>
-  >;
-}
-
-/**
- * The construction sizes no source read gives, metres, each an estimate no act
- * reads and no band declares: `run`, the overhead rail's length a strap hangs
- * from; `tape`, a strap's tape width and thickness.
- */
-const ESTIMATES: Readonly<IEstimates> = {
-  run: 0.4,
-  tape: 0.02,
-};
-
-interface IEstimates {
-  run: number;
-  tape: number;
 }

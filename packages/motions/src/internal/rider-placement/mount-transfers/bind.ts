@@ -21,13 +21,11 @@ import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRe
 import { prepareHumanColliderPlacement } from "../../collider-placement/prepareHumanColliderPlacement";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
-import type { IHumanMountOnFrameFrame } from "./HumanMountOnFrame";
-import { PREPARE_MOUNT_MATERIAL_SEAT_DATA_MODEL } from "./PREPARE_MOUNT_MATERIAL_SEAT_DATA_MODEL";
-import {
-  prepareMountSeat,
-  type IPrepareMountSeatSeat,
-  type IPrepareMountSeatSolid,
-} from "./prepareMountSeat";
+import type { IHumanMountOnFrameFrame } from "./IHumanMountOnFrameFrame";
+import { ORIGIN } from "../../reference-frames/ORIGIN";
+import { prepareMountSeat } from "./prepareMountSeat";
+import type { IPrepareMountSeatSeat } from "./IPrepareMountSeatSeat";
+import type { IPrepareMountSeatSolid } from "./IPrepareMountSeatSolid";
 import type { MountContext } from "./MountContext";
 import type { IBound } from "./IBound";
 import { stirrup } from "./stirrup";
@@ -116,7 +114,7 @@ export function bind(
   };
   const local: IAutoMovieRigidTransform =
     AutoMovieEngineRigidTransform.prepareRelative(named)(
-      PREPARE_MOUNT_MATERIAL_SEAT_DATA_MODEL,
+      ORIGIN,
     );
   const onDeck = AutoMovieEngineRigidTransform.prepareCompose(local);
   const halfWidth: number = surface.width / 2;

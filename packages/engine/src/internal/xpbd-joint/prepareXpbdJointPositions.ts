@@ -1,17 +1,6 @@
-import type { IAutoMovieVector3, IAutoMovieQuaternion } from "@automovie/interface";
-
-import { AutoMovieEnginePhysicalRotationVector } from "../../physics/AutoMovieEnginePhysicalRotationVector";
 import type { AutoMovieEngineXpbdArticulation } from "../../physics/AutoMovieEngineXpbdArticulation";
-import { AutoMovieEngineXpbdJoint } from "../../physics/AutoMovieEngineXpbdJoint";
-import { AutoMovieEngineXpbdMath } from "../../physics/AutoMovieEngineXpbdMath";
 import { prepareProjectXpbdJointTree } from "./prepareProjectXpbdJointTree";
-import { prepareXpbdJointAnchorArm } from "./prepareXpbdJointAnchorArm";
-import { add as addVector3 } from "../vectors/vector3/add";
-import { inverse as inverseQuaternion } from "../rotation/quaternion/inverse";
-import { length as lengthVector3 } from "../vectors/vector3/length";
-import { multiply as multiplyQuaternion } from "../rotation/quaternion/multiply";
-import { rotateVector as rotateVectorQuaternion } from "../rotation/quaternion/rotateVector";
-import { subtract as subtractVector3 } from "../vectors/vector3/subtract";
+import { prepareXpbdJointPositionsPosition } from "./prepareXpbdJointPositionsPosition";
 
 /*
  * The joint phase of one extended position-based dynamics step (Mueller,
@@ -38,8 +27,8 @@ import { subtract as subtractVector3 } from "../vectors/vector3/subtract";
  * projected together by the tree's direct Newton solve
  * (`solveXpbdJointTree`), then each joint outside the forest (closing a loop,
  * or with a kinematic child) by its own block correction.
- * Parameter kept: The world forest while its joint layout and body kinds hold.
- * Returns: One pass over the joints, in creation order, at their present
+ * @param kept The world forest while its joint layout and body kinds hold.
+ * @returns One pass over the joints, in creation order, at their present
  * poses, given the substep's fourth power.
  */
 export function prepareXpbdJointPositions(
@@ -51,64 +40,9 @@ export function prepareXpbdJointPositions(
         node.children.length !== 0,
     )
     .map(prepareProjectXpbdJointTree);
-  const loops: (() => void)[] = kept.loops.map(preparePosition);
+  const loops: (() => void)[] = kept.loops.map(prepareXpbdJointPositionsPosition);
   return (acceleration): void => {
     for (const project of trees) project(acceleration);
     for (const position of loops) position();
-  };
-}
-
-/**
- * Prepare the block correction of a joint outside the forest.
- */
-function preparePosition(joint: AutoMovieEngineXpbdJoint): () => void {
-  const { parent, child } = joint;
-  const armOfParent: () => IAutoMovieVector3 = prepareXpbdJointAnchorArm(
-    parent,
-    joint.parentFrame().position,
-  );
-  const armOfChild: () => IAutoMovieVector3 = prepareXpbdJointAnchorArm(
-    child,
-    joint.childFrame().position,
-  );
-  const parentRotation: IAutoMovieQuaternion = joint.parentFrame().rotation;
-  const childRotation: IAutoMovieQuaternion = joint.childFrame().rotation;
-  return (): void => {
-    if (!parent.dynamic && !child.dynamic) return;
-
-    // The anchors coincide.
-    const armP: IAutoMovieVector3 = armOfParent();
-    const armC: IAutoMovieVector3 = armOfChild();
-    const gap: IAutoMovieVector3 = subtractVector3(
-      addVector3(parent.center, armP),
-      addVector3(child.center, armC),
-    );
-    if (lengthVector3(gap) > 0)
-      AutoMovieEngineXpbdMath.point(child, parent, gap, armC, armP);
-
-    // The child's anchor frame turns into the admitted rotation.
-    const base: IAutoMovieQuaternion = multiplyQuaternion(
-      parent.orientation,
-      parentRotation,
-    );
-    const relative: IAutoMovieQuaternion = multiplyQuaternion(
-      inverseQuaternion(base),
-      multiplyQuaternion(child.orientation, childRotation),
-    );
-    const boxed: IAutoMovieQuaternion = joint.project(relative);
-    const admitted: IAutoMovieQuaternion =
-      joint.limit === undefined ? boxed : joint.limit(boxed);
-    const correction: IAutoMovieVector3 =
-      rotateVectorQuaternion(
-        base,
-        AutoMovieEnginePhysicalRotationVector.log(
-          multiplyQuaternion(
-            admitted,
-            inverseQuaternion(relative),
-          ),
-        ),
-      );
-    if (lengthVector3(correction) > 0)
-      AutoMovieEngineXpbdMath.rotation(child, parent, correction);
   };
 }

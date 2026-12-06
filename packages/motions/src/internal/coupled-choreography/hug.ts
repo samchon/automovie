@@ -2,6 +2,7 @@ import type {
   IAutoMovieMotionHumanMutual,
   IAutoMovieMotionHumanTouch,
 } from "@automovie/interface";
+import type { HumanMutualPairRole } from "./HumanMutualPairRole";
 
 /**
  * A criss-cross hug between closely staged, facing partners with their heads
@@ -18,7 +19,7 @@ import type {
  */
 export const hug: IAutoMovieMotionHumanMutual<
   IAutoMovieMotionHumanTouch.IHold,
-  Hug
+  HumanMutualPairRole
 > = {
   name: "hug",
   roles: ["one", "other"],
@@ -26,9 +27,9 @@ export const hug: IAutoMovieMotionHumanMutual<
    * Both roles hold the opposite role's back at two heights.
    */
   act: (
-    role: HugRole,
+    role: HumanMutualPairRole,
     params: IAutoMovieMotionHumanTouch.IHold,
-    cast: Readonly<Record<CastEntryItem, string>>,
+    cast: Readonly<Record<HumanMutualPairRole, string>>,
   ): IAutoMovieMotionHumanMutual.IAct => {
     const subject: string = cast[role === "one" ? "other" : "one"];
     return {
@@ -44,18 +45,3 @@ export const hug: IAutoMovieMotionHumanMutual<
     };
   },
 };
-
-/**
- * The alternatives of `CastEntryItem`'s site.
- */
-type CastEntryItem = "one" | "other";
-
-/**
- * The alternatives of `HugRole`'s site.
- */
-type HugRole = "one" | "other";
-
-/**
- * The alternatives of `Hug`'s site.
- */
-type Hug = "one" | "other";

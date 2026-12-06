@@ -1,12 +1,10 @@
-import type {
-  IAutoMoviePhysicalShapeBounds,
-  IAutoMovieQuaternion,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { IAutoMoviePhysicalShapeBounds, IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
 import { add as addVector3 } from "../vectors/vector3/add";
 import { rotateVector as rotateVectorQuaternion } from "../rotation/quaternion/rotateVector";
 import { subtract as subtractVector3 } from "../vectors/vector3/subtract";
-
+import { ROTATED_PHYSICAL_BOX_AXIS_X } from "./ROTATED_PHYSICAL_BOX_AXIS_X";
+import { ROTATED_PHYSICAL_BOX_AXIS_Y } from "./ROTATED_PHYSICAL_BOX_AXIS_Y";
+import { ROTATED_PHYSICAL_BOX_AXIS_Z } from "./ROTATED_PHYSICAL_BOX_AXIS_Z";
 
 /** Bound an oriented box by projecting its local half-extents onto world axes. */
 export function boundRotatedPhysicalBox(
@@ -16,15 +14,15 @@ export function boundRotatedPhysicalBox(
 ): IAutoMoviePhysicalShapeBounds.IResult {
   const x: IAutoMovieVector3 = rotateVectorQuaternion(
     rotation,
-    AXIS_X,
+    ROTATED_PHYSICAL_BOX_AXIS_X,
   );
   const y: IAutoMovieVector3 = rotateVectorQuaternion(
     rotation,
-    AXIS_Y,
+    ROTATED_PHYSICAL_BOX_AXIS_Y,
   );
   const z: IAutoMovieVector3 = rotateVectorQuaternion(
     rotation,
-    AXIS_Z,
+    ROTATED_PHYSICAL_BOX_AXIS_Z,
   );
   const extent: IAutoMovieVector3 = {
     x: Math.abs(x.x) * half.x + Math.abs(y.x) * half.y + Math.abs(z.x) * half.z,
@@ -36,7 +34,3 @@ export function boundRotatedPhysicalBox(
     max: addVector3(center, extent),
   };
 }
-
-const AXIS_X: Readonly<IAutoMovieVector3> = { x: 1, y: 0, z: 0 };
-const AXIS_Y: Readonly<IAutoMovieVector3> = { x: 0, y: 1, z: 0 };
-const AXIS_Z: Readonly<IAutoMovieVector3> = { x: 0, y: 0, z: 1 };

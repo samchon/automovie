@@ -1,31 +1,14 @@
-import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineKinematics,
-  AutoMovieEnginePhysics,
-  AutoMovieEngineRomTolerance,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
-import type {
-  AutoMovieHumanoidBone,
-  AutoMovieHumanoidRegion,
-  IAutoMovieFitDigitDescent,
-  IAutoMovieHumanoidSurfaces,
-  IAutoMovieJointPose,
-  IAutoMovieMotionFrameTarget,
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanColliders,
-  IAutoMovieMotionHumanPosture,
-  IAutoMoviePhysicalShape,
-  IAutoMovieResolvedBones,
-  IAutoMovieRigidTransform,
-  IAutoMovieVector3,
-} from "@automovie/interface";
-
+import { AutoMovieEngineBoneIndex, AutoMovieEngineKinematics, AutoMovieEnginePhysics, AutoMovieEngineRomTolerance, AutoMovieEngineVector3 } from "@automovie/engine";
+import type { AutoMovieHumanoidBone, AutoMovieHumanoidRegion, IAutoMovieFitDigitDescent, IAutoMovieHumanoidSurfaces, IAutoMovieJointPose, IAutoMovieMotionFrameTarget, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanColliders, IAutoMovieMotionHumanPosture, IAutoMoviePhysicalShape, IAutoMovieResolvedBones, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
 import { humanClearanceSubjectsPerformerOf } from "../pose-clearance/humanClearanceSubjectsPerformerOf";
 import { prepareAuthoredHumanTrunkPose } from "../trunk-pose/prepareAuthoredHumanTrunkPose";
 import { prepareHumanColliderPlacementPlace } from "../collider-placement/prepareHumanColliderPlacementPlace";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
-import * as humanFrameScope from "../reference-frames/humanFrameScope";
+import { prepareHumanBoneSurfaceFrame } from "../reference-frames/prepareHumanBoneSurfaceFrame";
+import type { ITrunkHeadClearance } from "./ITrunkHeadClearance";
+import type { ITrunkHeadComparison } from "./ITrunkHeadComparison";
+import type { ShapeContact } from "./ShapeContact";
+import { headSegments } from "./headSegments";
 
 /** Bind the displayed head used for both the site and signed clearance. */
 export function prepareTrunkHeadClearance(
@@ -59,8 +42,8 @@ export function prepareTrunkHeadClearance(
   );
   const readPartner: ITrunkHeadClearance["read"] =
     partner.prepareBones(["head"]);
-  const surfaced: ReturnType<typeof humanFrameScope.prepareSurfaced> =
-    humanFrameScope.prepareSurfaced(site);
+  const surfaced: ReturnType<typeof prepareHumanBoneSurfaceFrame> =
+    prepareHumanBoneSurfaceFrame(site);
   const pair = ours.map((own) =>
     theirs.map((other) =>
       own.shapes.flatMap((a: IAutoMoviePhysicalShape) =>
@@ -134,30 +117,4 @@ export function prepareTrunkHeadClearance(
       surfaced(shown[AutoMovieEngineBoneIndex.head]!),
     compare,
   };
-}
-
-/** One bound film-time head reader and both consumers of a displayed sample. */
-interface ITrunkHeadClearance {
-  read: (film: number) => IAutoMovieResolvedBones;
-  frame: (shown: IAutoMovieResolvedBones) => IAutoMovieRigidTransform;
-  compare: (shown: IAutoMovieResolvedBones) => ITrunkHeadComparison;
-}
-
-interface ITrunkHeadComparison {
-  gap(posture: IAutoMovieMotionHumanPosture): number;
-  fit(
-    posture: IAutoMovieMotionHumanPosture,
-    joints: readonly AutoMovieHumanoidBone[],
-    target: IAutoMovieVector3,
-    separation: number,
-    tolerance: number,
-  ): IAutoMovieMotionHumanPosture;
-}
-
-type ShapeContact = ReturnType<typeof AutoMovieEnginePhysics.prepareShapePairContact>;
-
-function headSegments(
-  colliders: IAutoMovieMotionHumanColliders.INeutral,
-): readonly IAutoMovieMotionHumanColliders.ISegment[] {
-  return colliders.segments.filter((part): boolean => part.bone === "head");
 }

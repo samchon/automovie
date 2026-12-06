@@ -33,6 +33,7 @@ import type { IPrepareMountTreadCandidate } from "./IPrepareMountTreadCandidate"
 import { readMountFootTurn } from "./readMountFootTurn";
 import { readMountTreadWitness } from "./readMountTreadWitness";
 import type { Span } from "./Span";
+import { MOUNT_FRAME_ROUNDOFF } from "./MOUNT_FRAME_ROUNDOFF";
 
 /**
  * Prepare supported placements of a posed foot within a named stirrup. Carry
@@ -61,8 +62,7 @@ export function prepareMountTread(
   const { bounds } = plate;
   // Bound only transform and projection roundoff in the local material.
   const precision: number =
-    64 *
-    Number.EPSILON *
+    MOUNT_FRAME_ROUNDOFF *
     Math.max(
       1,
       AutoMovieEngineVector3.length(bounds.min),
@@ -101,17 +101,10 @@ export function prepareMountTread(
     AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePoint(
       socket,
     )(foot);
-  // The turn from the bone's axes to the foot's own, read from the posed
-  // colliders in the bone's frame.
-  const boneRelative = AutoMovieEngineRigidTransform.prepareRelative({
-    position: ballAt,
-    rotation: foot.worldRotation,
-  });
+  // The turn from the bone's axes to the foot's own.
   const turn: IAutoMovieQuaternion | undefined = readMountFootTurn(
-    placed.map((part: IAutoMovieMotionHumanColliders.IPlaced) => ({
-      pose: boneRelative(part.pose),
-      shapes: part.shapes,
-    })),
+    body.surfaces.sockets[side === "left" ? "heelLeft" : "heelRight"],
+    socket,
   );
   // The foot's own frame at its ball, and the bone's turn in tread axes.
   const reference: IAutoMovieRigidTransform = {

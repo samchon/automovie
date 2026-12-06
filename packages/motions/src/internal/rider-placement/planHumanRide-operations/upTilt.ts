@@ -1,6 +1,6 @@
 import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
-import { IDENTITY_TURN } from "./IDENTITY_TURN";
+import { IDENTITY } from "../../reference-frames/IDENTITY";
 
 /**
  * The tilt part of a turn: the shortest rotation carrying the world's up to
@@ -17,7 +17,7 @@ export function upTilt(turn: IAutoMovieQuaternion): IAutoMovieQuaternion {
     up,
   );
   const sine: number = AutoMovieEngineVector3.length(axis);
-  if (sine === 0) return IDENTITY_TURN;
+  if (sine === 0) return IDENTITY;
   return AutoMovieEngineQuaternion.prepareAxisAngle(axis)(
     (Math.atan2(sine, up.y) * 180) / Math.PI,
   );

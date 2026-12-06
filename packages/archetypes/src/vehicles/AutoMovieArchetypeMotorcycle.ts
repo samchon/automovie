@@ -1,13 +1,16 @@
 import type { IAutoMovieVehicleTwoWheel } from "@automovie/interface";
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
+import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { MOTORCYCLE_TRIANGLE_SOURCE } from "../internal/road-vehicle-geometry/MOTORCYCLE_TRIANGLE_SOURCE";
-import { vehicleMotorcycleArchetype } from "../internal/vehicle-structures/vehicleMotorcycleArchetype";
-
+import { MOTORCYCLE_BANDS } from "../internal/vehicle-structures/MOTORCYCLE_BANDS";
+import { MOTORCYCLE_FORK } from "../internal/vehicle-structures/MOTORCYCLE_FORK";
+import { MOTORCYCLE_LEAN } from "../internal/vehicle-structures/MOTORCYCLE_LEAN";
+import { MOTORCYCLE_MODELS } from "../internal/vehicle-structures/MOTORCYCLE_MODELS";
+import { MOTORCYCLE_PEG } from "../internal/vehicle-structures/MOTORCYCLE_PEG";
+import { MOTORCYCLE_SEAT } from "../internal/vehicle-structures/MOTORCYCLE_SEAT";
+import { MOTORCYCLE_UNITS } from "../internal/vehicle-structures/MOTORCYCLE_UNITS";
 import { createMotorcycleArchetype } from "../internal/vehicle-structures/createMotorcycleArchetype";
+import { vehicleMotorcycleArchetype } from "../internal/vehicle-structures/vehicleMotorcycleArchetype";
 
 /** The canonical producer and authoring contract. */
 export namespace AutoMovieArchetypeMotorcycle {
@@ -49,16 +52,13 @@ export namespace AutoMovieArchetypeMotorcycle {
   export const KINDS: readonly Kind[] = ["motorcycle", "scooter"];
 
   /** The rider's seat, metres across and along: typical, not read at a source. */
-  export const SEAT: Readonly<ISeat> = {
-    width: 0.3,
-    depth: 0.35,
-  };
+  export const SEAT: Readonly<ISeat> = MOTORCYCLE_SEAT;
 
   /**
    * A foot peg's radius, metres: typical, not read at a source. The peg's top
    * is the footrest height, so its underside stands two radii lower.
    */
-  export const PEG: number = 0.012;
+  export const PEG: number = MOTORCYCLE_PEG;
 
   /**
    * The affordance ids:
@@ -106,16 +106,7 @@ export namespace AutoMovieArchetypeMotorcycle {
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    seatHeight: "m",
-    wheelbase: "m",
-    width: "m",
-    wheelDiameter: "m",
-    frontWheelDiameter: "m",
-    gripDiameter: "m",
-    footrestHeight: "m",
-    mass: "kg",
-  };
+  > = MOTORCYCLE_UNITS;
 
   /**
    * The parameters: the kind, its read model, and any free dimension fixed to a
@@ -171,36 +162,7 @@ export namespace AutoMovieArchetypeMotorcycle {
         Partial<Record<Model, Readonly<Partial<Record<Dimension, number>>>>>
       >
     >
-  > = {
-    motorcycle: {
-      cb500Hornet: {
-        seatHeight: 0.785,
-        wheelbase: 1.41,
-        width: 0.8,
-        frontWheelDiameter: AutoMovieArchetypeUnits.tyre(120, 70, 17),
-        wheelDiameter: AutoMovieArchetypeUnits.tyre(160, 60, 17),
-        mass: 191,
-      },
-      mt07: {
-        seatHeight: 0.805,
-        wheelbase: 1.4,
-        width: 0.745,
-        frontWheelDiameter: AutoMovieArchetypeUnits.tyre(120, 70, 17),
-        wheelDiameter: AutoMovieArchetypeUnits.tyre(180, 55, 17),
-        mass: 182,
-      },
-    },
-    scooter: {
-      pcx125: {
-        seatHeight: 0.763,
-        wheelbase: 1.315,
-        width: 0.74,
-        frontWheelDiameter: AutoMovieArchetypeUnits.tyre(110, 70, 14),
-        wheelDiameter: AutoMovieArchetypeUnits.tyre(130, 70, 13),
-        mass: 134,
-      },
-    },
-  };
+  > = MOTORCYCLE_MODELS;
 
   /**
    * The band of each dimension no machine's maker states, by kind; the others
@@ -208,51 +170,20 @@ export namespace AutoMovieArchetypeMotorcycle {
    */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
-  > = {
-    motorcycle: {
-      gripDiameter: AutoMovieArchetypeBand.metres(
-        (7 / 8) * AutoMovieArchetypeUnits.INCH,
-        (7 / 8) * AutoMovieArchetypeUnits.INCH,
-        "the 7/8 in handlebar, not read at a source",
-        true,
-      ),
-      footrestHeight: AutoMovieArchetypeBand.metres(
-        0.3,
-        0.38,
-        MOTORCYCLE_TRIANGLE_SOURCE,
-        true,
-      ),
-    },
-    scooter: {
-      gripDiameter: AutoMovieArchetypeBand.metres(
-        (7 / 8) * AutoMovieArchetypeUnits.INCH,
-        (7 / 8) * AutoMovieArchetypeUnits.INCH,
-        "the 7/8 in handlebar, not read at a source",
-        true,
-      ),
-      footrestHeight: AutoMovieArchetypeBand.metres(
-        0.25,
-        0.3,
-        MOTORCYCLE_TRIANGLE_SOURCE,
-        true,
-      ),
-    },
-  };
+  > = MOTORCYCLE_BANDS;
 
   /**
    * The greatest lean, degrees: about 50 for a rider on the road (Pirelli,
    * https://www.pirelli.com/global/en-ww/road/motorcycles/tyres/passion-for-the-two-wheels-big-challenge-high-performance-tires-49601/).
    */
-  export const LEAN: number = 50;
+  export const LEAN: number = MOTORCYCLE_LEAN;
 
   /**
    * The fork's drawn rake: its top this far above the seat and behind the front
    * axle, metres, picture only, not read at a source.
    */
-  export const FORK: Readonly<{ rise: number; back: number }> = {
-    rise: 0.2,
-    back: 0.3,
-  };
+  export const FORK: Readonly<{ rise: number; back: number }> =
+    MOTORCYCLE_FORK;
 
   /**
    * The machine's running gear as a vehicle law reads it

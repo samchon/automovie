@@ -3,7 +3,12 @@ import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeMirror } from "../../architecture/AutoMovieArchetypeMirror";
+import type { AutoMovieArchetypeMirror } from "../../architecture/AutoMovieArchetypeMirror";
+import type { IMirrorSize } from "./IMirrorSize";
+import { MIRROR_BANDS } from "./MIRROR_BANDS";
+import { MIRROR_ESTIMATES as ESTIMATES } from "./MIRROR_ESTIMATES";
+import { MIRROR_SIZES } from "./MIRROR_SIZES";
+import { MIRROR_UNITS } from "./MIRROR_UNITS";
 
 /**
  * A mirror: a framed mirror on a wall, or a standing (cheval) mirror on the
@@ -19,20 +24,20 @@ export function createMirrorArchetype(
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeMirror.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeMirror.Dimension>(
       "mirror",
-      AutoMovieArchetypeMirror.UNITS,
+      MIRROR_UNITS,
       seed,
       params,
     );
   const kind: AutoMovieArchetypeMirror.Kind = params.kind;
-  const size: ICreateSize = draw.model<AutoMovieArchetypeMirror.Size>(
+  const size: IMirrorSize = draw.model<AutoMovieArchetypeMirror.Size>(
     "size",
     params.size,
-    AutoMovieArchetypeMirror.SIZES[kind],
+    MIRROR_SIZES[kind],
   );
   const d: Partial<Record<AutoMovieArchetypeMirror.Dimension, number>> = {
     ...draw.dimensions(
-      AutoMovieArchetypeMirror.BANDS[kind],
-      AutoMovieArchetypeMirror.BANDS,
+      MIRROR_BANDS[kind],
+      MIRROR_BANDS,
     ),
     ...size.figures,
   };
@@ -116,26 +121,4 @@ export function createMirrorArchetype(
     depth: kind === "wall" ? height : height - ESTIMATES.foot,
   });
   return builder.build(d.mass!);
-}
-
-interface ICreateSize {
-  name: AutoMovieArchetypeMirror.Size | undefined;
-  figures: Readonly<
-    Partial<Record<AutoMovieArchetypeMirror.Dimension, number>>
-  >;
-}
-
-/**
- * The construction sizes no source read gives, metres, each an estimate no act
- * reads and no band declares: `panel`, a standing mirror's frame thickness;
- * `foot`, its feet's height.
- */
-const ESTIMATES: Readonly<IEstimates> = {
-  panel: 0.03,
-  foot: 0.04,
-};
-
-interface IEstimates {
-  panel: number;
-  foot: number;
 }

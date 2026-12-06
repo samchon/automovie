@@ -1,17 +1,10 @@
-import {
-  AutoMovieEngineMath,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
-import type {
-  AutoMovieHumanSide,
-  IAutoMovieQuaternion,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import { AutoMovieEngineMath, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import type { AutoMovieHumanSide, IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IWalkPoleFrameGoal } from "./IWalkPoleFrameGoal";
 import type { IWalkPoleFrameHand } from "../pole-vault/IWalkPoleFrameHand";
 import type { IWalkPoleFramePole } from "../pole-vault/IWalkPoleFramePole";
+import type { IPreparePlaceWalkPoleFrameHolding as IHolding } from "./IPreparePlaceWalkPoleFrameHolding";
 
 /**
  * Each holding hand's goal for the prop placed by its line.
@@ -110,27 +103,4 @@ export function preparePlaceWalkPoleFrame(
       },
     );
   };
-}
-
-/**
- * A holding hand as the prop's line places it.
- */
-interface IHolding extends Pick<
-  IWalkPoleFrameHand,
-  "side" | "grip" | "socket"
-> {
-  /**
-   * The hand's rotation in the prop's frame.
-   */
-  inverse: IAutoMovieQuaternion;
-
-  /**
-   * The unit way from the wrist toward the elbow, in the prop's frame.
-   */
-  forearm: IAutoMovieVector3;
-
-  /**
-   * Its grip from the carrying hand's, in the prop's frame.
-   */
-  arm: IAutoMovieVector3;
 }

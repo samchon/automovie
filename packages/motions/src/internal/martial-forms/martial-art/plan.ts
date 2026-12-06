@@ -17,7 +17,7 @@ import { prepareHumanArmAnglesAngles } from "../../arm-placement/prepareHumanArm
 import { prepareHumanLegArc } from "../../limb-chain-placement/prepareHumanLegArc";
 import { prepareHumanPlacedJoint } from "../prepareHumanPlacedJoint";
 import { prepareHumanTargetGridHeight } from "../../target-grid/prepareHumanTargetGridHeight";
-import { prepareLiveHumanLegGoal as prepareHumanLegGoal } from "../../pool-transitions/prepareLiveHumanLegGoal";
+import { prepareLiveHumanLegGoal } from "../../pool-transitions/prepareLiveHumanLegGoal";
 import { prepareRangeSteppingFoot } from "../../locomotion/prepareRangeSteppingFoot";
 import { prepareRangeSteppingFootPitch } from "../../locomotion/prepareRangeSteppingFootPitch";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
@@ -31,7 +31,7 @@ import { prepareChokuZukiPath } from "../prepareChokuZukiPath";
 import { TAI_CHI_STEP as MARTIAL_ART_TAI_CHI_STEP } from "./TAI_CHI_STEP";
 import { PUNCH as MARTIAL_ART_PUNCH } from "./PUNCH";
 import { PUSH as MARTIAL_ART_PUSH } from "./PUSH";
-import { TAI_CHI_READY_REACH as MARTIAL_ART_TAI_CHI_READY_REACH } from "./TAI_CHI_READY_REACH";
+import { TAI_CHI_READY_REACH } from "./TAI_CHI_READY_REACH";
 
 export function plan(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanMartialArt.IParams>,
@@ -336,7 +336,7 @@ export function plan(
   if (p.kind === "taiChiPush") {
     const stride: number = 0.35 * m.stature * modifiers.extent;
     const arm: number = m.upperArm + m.forearm;
-    const near: number = MARTIAL_ART_TAI_CHI_READY_REACH * arm;
+    const near: number = TAI_CHI_READY_REACH * arm;
     const far: number = HUMAN_TARGET_GRID_DISTANCES.far * arm;
     const inside: number =
       (1 - HUMAN_TARGET_GRID_LATERALS.inside) * m.shoulderHalfWidth;
@@ -379,10 +379,10 @@ export function plan(
       prepareRangeSteppingFootPitch(body, "left");
     const range: ReturnType<typeof prepareRangeSteppingFoot> =
       prepareRangeSteppingFoot(body, "left");
-    const planted: ReturnType<ReturnType<typeof prepareHumanLegGoal>> =
-      prepareHumanLegGoal(body, "right")(entry, stance.right, true);
-    const leadGoal: ReturnType<typeof prepareHumanLegGoal> =
-      prepareHumanLegGoal(body, "left");
+    const planted: ReturnType<ReturnType<typeof prepareLiveHumanLegGoal>> =
+      prepareLiveHumanLegGoal(body, "right")(entry, stance.right, true);
+    const leadGoal: ReturnType<typeof prepareLiveHumanLegGoal> =
+      prepareLiveHumanLegGoal(body, "left");
     // The hips travel between the feet and sink until each bearing leg
     // reaches its foot: the bow stance's depth follows from the stride.
     primitives.push(

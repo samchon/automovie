@@ -1,8 +1,8 @@
 import type { IAutoMovieAffordance, IAutoMovieVector3 } from "@automovie/interface";
 
-import { archetypeBandSweep } from "../../../../../test/src/support/archetypes/archetypeBandSweep";
-import { archetypeExtent } from "../../../../../test/src/support/archetypes/archetypeExtent";
-import { assert, test } from "../../../../../test/src/support/unit";
+import { archetypeBandSweep } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeBandSweep";
+import { archetypeExtent } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeExtent";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { POUR_VESSEL_BANDS } from "./POUR_VESSEL_BANDS";
 import { createPourVesselArchetype } from "./createPourVesselArchetype";
 
@@ -21,7 +21,7 @@ const WALLS: readonly string[] = Array.from({ length: 16 }, (_, i: number): stri
 
 test("draws each vessel's height, diameter and weight inside its read band", (): void => {
   const rows: archetypeBandSweep.IRow[] = [];
-  for (const kind of ["cup", "pitcher"] as const) {
+  for (const kind of ["cup", "pitcher"] satisfies ("cup" | "pitcher")[]) {
     const bands = POUR_VESSEL_BANDS[kind];
     rows.push(
       { name: `${kind} height`, ...bands.height, measure: (s: number): number => archetypeExtent(createPourVesselArchetype({ kind }, s), "y", WALLS).high },
@@ -33,7 +33,7 @@ test("draws each vessel's height, diameter and weight inside its read band", ():
 });
 
 test("stands the floor on the ground and opens the mouth at the rim", (): void => {
-  for (const kind of ["cup", "pitcher"] as const) {
+  for (const kind of ["cup", "pitcher"] satisfies ("cup" | "pitcher")[]) {
     const vessel = createPourVesselArchetype({ kind }, 1);
     close(archetypeExtent(vessel, "y", ["floor"]).low, 0, `${kind} floor`);
     const height: number = archetypeExtent(vessel, "y", WALLS).high;
@@ -55,7 +55,7 @@ test("hooks the handle's loop behind the vessel at mid-height, its stubs reachin
   for (const [kind, bar, loop, opening] of [
     ["cup", 0.004, 0.034, 0.026],
     ["pitcher", 0.006, 0.066, 0.03],
-  ] as const) {
+  ] satisfies ["cup" | "pitcher", number, number, number][]) {
     const vessel = createPourVesselArchetype({ kind }, 1);
     const radius: number = archetypeExtent(vessel, "x", WALLS).size / 2;
     const height: number = archetypeExtent(vessel, "y", WALLS).high;

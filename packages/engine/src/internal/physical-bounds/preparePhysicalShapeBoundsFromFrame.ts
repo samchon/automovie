@@ -1,15 +1,9 @@
-import type {
-  IAutoMoviePhysicalShape,
-  IAutoMoviePhysicalShapeBounds,
-  IAutoMovieRigidTransform,
-  IAutoMovieVector3,
-} from "@automovie/interface";
-
+import type { IAutoMoviePhysicalShape, IAutoMoviePhysicalShapeBounds, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
 import { boundRotatedPhysicalBox } from "./boundRotatedPhysicalBox";
 import { physicalBoundsYAxis } from "./physicalBoundsYAxis";
-import { add as addVector3 } from "../vectors/vector3/add";
 import { rotateVector as rotateVectorQuaternion } from "../rotation/quaternion/rotateVector";
-import { subtract as subtractVector3 } from "../vectors/vector3/subtract";
+import { aboutPhysicalShapeBoundsFromFrame } from "./aboutPhysicalShapeBoundsFromFrame";
+import { prepareSphereBounds } from "./prepareSphereBounds";
 
 /**
  * Read world-axis bounds from the composed centre and rotation. After updating
@@ -31,7 +25,7 @@ export function preparePhysicalShapeBoundsFromFrame(
         rotation,
         physicalBoundsYAxis,
       );
-      return about(center, {
+      return aboutPhysicalShapeBoundsFromFrame(center, {
         x: Math.abs(axis.x) * halfLength + radius,
         y: Math.abs(axis.y) * halfLength + radius,
         z: Math.abs(axis.z) * halfLength + radius,
@@ -73,30 +67,4 @@ export function preparePhysicalShapeBoundsFromFrame(
   }
   shape satisfies never;
   throw new Error("Unknown physical shape kind");
-}
-
-/**
- * A sphere's six original centre-plus/minus-radius expressions need no
- * orientation.
- */
-function prepareSphereBounds(
-  radius: number,
-): (center: IAutoMovieVector3) => IAutoMoviePhysicalShapeBounds.IResult {
-  return (center) => ({
-    min: { x: center.x - radius, y: center.y - radius, z: center.z - radius },
-    max: { x: center.x + radius, y: center.y + radius, z: center.z + radius },
-  });
-}
-
-/**
- * The bounds of an extent either side of a centre.
- */
-function about(
-  center: IAutoMovieVector3,
-  extent: IAutoMovieVector3,
-): IAutoMoviePhysicalShapeBounds.IResult {
-  return {
-    min: subtractVector3(center, extent),
-    max: addVector3(center, extent),
-  };
 }

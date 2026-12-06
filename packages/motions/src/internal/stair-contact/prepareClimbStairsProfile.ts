@@ -1,9 +1,9 @@
 import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
 import type { IAutoMovieMotionHumanClimbStairsFlight } from "@automovie/interface";
-
 import {
   prepareClimbStairsFlightSurface,
 } from "./prepareClimbStairsFlightSurface";
+import type { IClimbStairsProfileEdge } from "./prepare-climb-stairs-profile/IClimbStairsProfileEdge";
 
 /**
  * Prepare the stepped clearance profile a swinging sole point must clear.
@@ -45,13 +45,4 @@ export function prepareClimbStairsProfile(
     }
     return height;
   };
-}
-
-/**
- * A nosing: where it lies along the flight and the height asked over it,
- * metres.
- */
-interface IClimbStairsProfileEdge {
-  z: number;
-  height: number;
 }

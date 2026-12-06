@@ -8,10 +8,11 @@ import type { IAutoMovieInspectionDiagnostics } from "@automovie/interface";
  * with an absent rank below every present one. Rank is compared only among
  * findings of the same identity, as `IAutoMovieInspectionDiagnostics.IWitness`
  * states, so callers pass two observations of one identity.
- * Parameter current: The observation being placed.
- * Parameter previous: The observation it is compared with.
- * Returns: A positive number when `current` is worse, a negative number when it
- * is better, and zero when neither is.
+ *
+ * @param current The observation being placed.
+ * @param previous The observation it is compared with.
+ * @returns A positive number when `current` is worse, a negative number when it
+ *   is better, and zero when neither is.
  */
 export function compareInspectionFindings(
   current: IAutoMovieInspectionDiagnostics.IFinding,

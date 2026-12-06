@@ -10,7 +10,19 @@ import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDraw
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
-import { AutoMovieArchetypeExerciseBike } from "../../gym/AutoMovieArchetypeExerciseBike";
+import type { AutoMovieArchetypeExerciseBike } from "../../gym/AutoMovieArchetypeExerciseBike";
+
+import { EXERCISE_BIKE_BANDS } from "./EXERCISE_BIKE_BANDS";
+import { EXERCISE_BIKE_BRACKET } from "./EXERCISE_BIKE_BRACKET";
+import { EXERCISE_BIKE_FOOTPRINT } from "./EXERCISE_BIKE_FOOTPRINT";
+import { EXERCISE_BIKE_GRIP } from "./EXERCISE_BIKE_GRIP";
+import { EXERCISE_BIKE_PEDAL } from "./EXERCISE_BIKE_PEDAL";
+import { EXERCISE_BIKE_REACH } from "./EXERCISE_BIKE_REACH";
+import { EXERCISE_BIKE_SADDLE } from "./EXERCISE_BIKE_SADDLE";
+import { EXERCISE_BIKE_SETBACK } from "./EXERCISE_BIKE_SETBACK";
+import { EXERCISE_BIKE_STANCE } from "./EXERCISE_BIKE_STANCE";
+import { EXERCISE_BIKE_TUBE } from "./EXERCISE_BIKE_TUBE";
+import { EXERCISE_BIKE_UNITS } from "./EXERCISE_BIKE_UNITS";
 
 /**
  * A stationary exercise bike (an indoor cycle): a frame on a floor base with a
@@ -26,12 +38,12 @@ export function createExerciseBikeArchetype(
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeExerciseBike.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeExerciseBike.Dimension>(
       "exerciseBike",
-      AutoMovieArchetypeExerciseBike.UNITS,
+      EXERCISE_BIKE_UNITS,
       seed,
       params,
     );
   const d: Record<AutoMovieArchetypeExerciseBike.Dimension, number> =
-    draw.dimensions(AutoMovieArchetypeExerciseBike.BANDS);
+    draw.dimensions(EXERCISE_BIKE_BANDS);
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeExerciseBike.Affordance,
     AutoMovieArchetypeExerciseBike.Dimension
@@ -46,33 +58,33 @@ export function createExerciseBikeArchetype(
   const saddle: IAutoMovieVector3 = AutoMovieEngineVector3.create(
     0,
     d.saddleHeight,
-    -AutoMovieArchetypeExerciseBike.SETBACK,
+    -EXERCISE_BIKE_SETBACK,
   );
   const bars: IAutoMovieVector3 = AutoMovieEngineVector3.create(
     0,
     d.handlebarHeight,
-    AutoMovieArchetypeExerciseBike.REACH,
+    EXERCISE_BIKE_REACH,
   );
   builder.box(
     "base",
     AutoMovieEngineVector3.create(
-      AutoMovieArchetypeExerciseBike.FOOTPRINT.width,
+      EXERCISE_BIKE_FOOTPRINT.width,
       0.06,
-      AutoMovieArchetypeExerciseBike.FOOTPRINT.length,
+      EXERCISE_BIKE_FOOTPRINT.length,
     ),
     AutoMovieEngineVector3.create(0, 0.03, 0),
     { color: "#2c2f33" },
   );
   builder.rod(
     "seatPost",
-    AutoMovieArchetypeExerciseBike.TUBE,
+    EXERCISE_BIKE_TUBE,
     AutoMovieEngineVector3.create(0, 0.06, saddle.z),
     AutoMovieEngineVector3.create(0, saddle.y - 0.03, saddle.z),
     { color: steel },
   );
   builder.rod(
     "stem",
-    AutoMovieArchetypeExerciseBike.TUBE,
+    EXERCISE_BIKE_TUBE,
     AutoMovieEngineVector3.create(0, 0.06, bars.z),
     AutoMovieEngineVector3.create(0, bars.y, bars.z),
     {
@@ -81,15 +93,15 @@ export function createExerciseBikeArchetype(
   );
   builder.rod(
     "downTube",
-    AutoMovieArchetypeExerciseBike.TUBE,
+    EXERCISE_BIKE_TUBE,
     AutoMovieEngineVector3.create(
       0,
-      AutoMovieArchetypeExerciseBike.BRACKET,
+      EXERCISE_BIKE_BRACKET,
       0,
     ),
     AutoMovieEngineVector3.create(
       0,
-      AutoMovieArchetypeExerciseBike.BRACKET,
+      EXERCISE_BIKE_BRACKET,
       bars.z,
     ),
     {
@@ -101,7 +113,7 @@ export function createExerciseBikeArchetype(
     AutoMovieEngineVector3.create(
       d.saddleWidth,
       0.03,
-      AutoMovieArchetypeExerciseBike.SADDLE,
+      EXERCISE_BIKE_SADDLE,
     ),
     AutoMovieEngineVector3.create(0, saddle.y - 0.015, saddle.z),
     {
@@ -115,11 +127,11 @@ export function createExerciseBikeArchetype(
       AutoMovieEngineVector3.create(
         0,
         saddle.y,
-        saddle.z + AutoMovieArchetypeExerciseBike.SADDLE / 2,
+        saddle.z + EXERCISE_BIKE_SADDLE / 2,
       ),
     ),
     extent: null,
-    depth: AutoMovieArchetypeExerciseBike.SADDLE,
+    depth: EXERCISE_BIKE_SADDLE,
     width: d.saddleWidth,
     astride: true,
     // The rider's feet rest on the two pedals the crank carries.
@@ -127,7 +139,7 @@ export function createExerciseBikeArchetype(
   });
   builder.rod(
     "handlebar",
-    AutoMovieArchetypeExerciseBike.GRIP / 2,
+    EXERCISE_BIKE_GRIP / 2,
     AutoMovieEngineVector3.create(-d.handlebarWidth / 2, bars.y, bars.z),
     AutoMovieEngineVector3.create(d.handlebarWidth / 2, bars.y, bars.z),
     {
@@ -151,21 +163,21 @@ export function createExerciseBikeArchetype(
       ),
       extent: null,
       grip: "power",
-      aperture: AutoMovieArchetypeExerciseBike.GRIP,
+      aperture: EXERCISE_BIKE_GRIP,
       length: 0.12,
     });
-  const half: number = AutoMovieArchetypeExerciseBike.STANCE / 2;
+  const half: number = EXERCISE_BIKE_STANCE / 2;
   builder.rod(
     "crank-left",
     0.01,
     AutoMovieEngineVector3.create(
       half,
-      AutoMovieArchetypeExerciseBike.BRACKET,
+      EXERCISE_BIKE_BRACKET,
       0,
     ),
     AutoMovieEngineVector3.create(
       half,
-      AutoMovieArchetypeExerciseBike.BRACKET + d.crank,
+      EXERCISE_BIKE_BRACKET + d.crank,
       0,
     ),
     { color: "#8a8d91" },
@@ -175,12 +187,12 @@ export function createExerciseBikeArchetype(
     0.01,
     AutoMovieEngineVector3.create(
       -half,
-      AutoMovieArchetypeExerciseBike.BRACKET,
+      EXERCISE_BIKE_BRACKET,
       0,
     ),
     AutoMovieEngineVector3.create(
       -half,
-      AutoMovieArchetypeExerciseBike.BRACKET - d.crank,
+      EXERCISE_BIKE_BRACKET - d.crank,
       0,
     ),
     { color: "#8a8d91" },
@@ -191,7 +203,7 @@ export function createExerciseBikeArchetype(
     frame: AutoMovieArchetypeFrame.facing(
       AutoMovieEngineVector3.create(
         half,
-        AutoMovieArchetypeExerciseBike.BRACKET,
+        EXERCISE_BIKE_BRACKET,
         0,
       ),
       AutoMovieEngineVector3.create(1, 0, 0),
@@ -206,16 +218,16 @@ export function createExerciseBikeArchetype(
     ["rightPedal", -1],
   ] as const) {
     const at: IAutoMovieVector3 = AutoMovieEngineVector3.create(
-      sign * (half + AutoMovieArchetypeExerciseBike.PEDAL.width / 2),
-      AutoMovieArchetypeExerciseBike.BRACKET + sign * d.crank,
+      sign * (half + EXERCISE_BIKE_PEDAL.width / 2),
+      EXERCISE_BIKE_BRACKET + sign * d.crank,
       0,
     );
     builder.box(
       `pedal-${sign === 1 ? "left" : "right"}`,
       AutoMovieEngineVector3.create(
-        AutoMovieArchetypeExerciseBike.PEDAL.width,
+        EXERCISE_BIKE_PEDAL.width,
         0.02,
-        AutoMovieArchetypeExerciseBike.PEDAL.depth,
+        EXERCISE_BIKE_PEDAL.depth,
       ),
       AutoMovieEngineVector3.create(at.x, at.y - 0.01, at.z),
       {
@@ -227,8 +239,8 @@ export function createExerciseBikeArchetype(
       kind: "pedal",
       frame: AutoMovieArchetypeFrame.upright(at),
       extent: null,
-      width: AutoMovieArchetypeExerciseBike.PEDAL.width,
-      depth: AutoMovieArchetypeExerciseBike.PEDAL.depth,
+      width: EXERCISE_BIKE_PEDAL.width,
+      depth: EXERCISE_BIKE_PEDAL.depth,
       parts: [`pedal-${sign === 1 ? "left" : "right"}`],
       rides: "crank",
     });

@@ -4,7 +4,7 @@ import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRe
  * Refuses a low seat whose commit time differs from its seat contact.
  */
 export function admitCommit(contact: number, commit: number): void {
-  if (!(Math.abs(contact - commit) <= 1e-9))
+  if (Math.abs(contact - commit) > 1e-9)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "commit",

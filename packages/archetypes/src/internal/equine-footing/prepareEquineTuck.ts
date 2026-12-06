@@ -2,7 +2,7 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import type { AutoMovieArchetypeQuadrupedFooting } from "../../animals/AutoMovieArchetypeQuadrupedFooting";
 import type { IQuadrupedLimbPrepared } from "../quadruped-anatomy/IQuadrupedLimbPrepared";
-import { prepareQuadrupedLimb as quadrupedLimbPrepare } from "../quadruped-anatomy/prepareQuadrupedLimb";
+import { prepareQuadrupedLimb } from "../quadruped-anatomy/prepareQuadrupedLimb";
 import type { IQuadrupedRidePoseGoal } from "../quadruped-placement/IQuadrupedRidePoseGoal";
 
 import { EQUINE_TUCK_FOLD } from "./EQUINE_TUCK_FOLD";
@@ -10,20 +10,19 @@ import type { EquineTuckTuck } from "./EquineTuckTuck";
 
 /**
  * Prepare one limb's tuck from its neutral chain.
- * Parameter chain: The limb's neutral joint points, model metres, attachment
+ * @param chain The limb's neutral joint points, model metres, attachment
  * first and hoof endpoint last.
- * Parameter fold: The tuck's greatest fold, degrees.
- * Parameter fore: Whether the chain is a fore's.
- * Returns: The tuck reader.
- * Through `QuadrupedLimb.prepare` for
- * an unsupported chain.
+ * @param fold The tuck's greatest fold, degrees.
+ * @param fore Whether the chain is a fore's.
+ * @returns The tuck reader.
+ * @throws {RangeError} Through `prepareQuadrupedLimb` for an unsupported chain.
  */
 export function prepareEquineTuck(
   chain: readonly IAutoMovieVector3[],
   fold: number = EQUINE_TUCK_FOLD,
   fore: boolean = true,
 ): EquineTuckTuck {
-  const limb: IQuadrupedLimbPrepared = quadrupedLimbPrepare(chain, fore);
+  const limb: IQuadrupedLimbPrepared = prepareQuadrupedLimb(chain, fore);
   const top: IAutoMovieVector3 = chain[0]!;
   return (
     goal: IQuadrupedRidePoseGoal,

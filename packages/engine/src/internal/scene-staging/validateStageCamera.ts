@@ -5,9 +5,10 @@ import type {
   IAutoMovieViolationCollector,
 } from "@automovie/interface";
 
-import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { describeInvalidValue } from "../validation-diagnostics/describeInvalidValue";
 import { AutoMovieEngineStaging } from "../../film/AutoMovieEngineStaging";
+import { subtract } from "../vectors/vector3";
+import { length } from "../vectors/vector3";
 
 /**
  * Validate one staged camera's lens, depth range, depth precision, aim and
@@ -78,11 +79,11 @@ export function validateStageCamera(
       : camera.lookAt.point;
   let direction: IAutoMovieVector3 | undefined;
   if (target !== undefined) {
-    const offset: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+    const offset: IAutoMovieVector3 = subtract(
       target,
       camera.position,
     );
-    if (AutoMovieEngineVector3.length(offset) < LOOK_DISTANCE_EPSILON)
+    if (length(offset) < LOOK_DISTANCE_EPSILON)
       out.push(
         "range",
         `${path}.lookAt`,

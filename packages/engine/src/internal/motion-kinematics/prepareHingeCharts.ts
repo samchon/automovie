@@ -1,5 +1,6 @@
 import type { IAutoMovieJointPose, IAutoMovieJointAxes, IAutoMovieRestFrame, IAutoMovieQuaternion, IAutoMovieResolvedJointAngles } from "@automovie/interface";
-import { AutoMovieEngineKinematics } from "../../kinematics/AutoMovieEngineKinematics";
+import { prepareToClinicalAngle } from "../joint-rom/prepareToClinicalAngle";
+import { alternateRigJointAngles } from "../pose-resolution/alternateRigJointAngles";
 import { AutoMovieEngineKinematicsJointRotation } from "../../kinematics/AutoMovieEngineKinematicsJointRotation";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 
@@ -35,11 +36,11 @@ export function prepareHingeCharts(
       ? undefined
       : basis.twistPlacement;
   const flexion: (rig: number | null) => number | null =
-    AutoMovieEngineKinematics.prepareToClinicalAngle(frame?.flexion);
+    prepareToClinicalAngle(frame?.flexion);
   const abduction: (rig: number | null) => number | null =
-    AutoMovieEngineKinematics.prepareToClinicalAngle(frame?.abduction);
+    prepareToClinicalAngle(frame?.abduction);
   const twist: (rig: number | null) => number | null =
-    AutoMovieEngineKinematics.prepareToClinicalAngle(frame?.twist);
+    prepareToClinicalAngle(frame?.twist);
   function lifted(angles: IAutoMovieResolvedJointAngles): IAutoMovieJointPose {
     return {
       bone,
@@ -53,7 +54,7 @@ export function prepareHingeCharts(
   ): AutoMovieEngineMotionKinematics.IHingedChainJointCharts => {
     const rig: IAutoMovieResolvedJointAngles = decompose(q);
     const other: IAutoMovieResolvedJointAngles =
-      AutoMovieEngineKinematics.alternateRigJointAngles(rig, placement, handed);
+      alternateRigJointAngles(rig, placement, handed);
     return [lifted(rig), lifted(other)];
   };
 }

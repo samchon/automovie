@@ -1,19 +1,12 @@
 import { AutoMovieEngineEditorial, AutoMovieEnginePlayback } from "@automovie/engine";
-import type {
-  IAutoMoviePlanSequenceRenderProps,
-  IAutoMoviePlaybackEditorialMarker,
-  IAutoMoviePlaybackTimeline,
-  IAutoMoviePreparePlaybackTimeline,
-  IAutoMovieSequence,
-  IAutoMovieSequenceRenderFrame,
-  IAutoMovieSequenceRenderPlan,
-  IAutoMovieSequenceRenderTransitionSpan,
-} from "@automovie/interface";
-import { AutoMovieRenderMedia } from "../../capture/AutoMovieRenderMedia";
+import type { IAutoMoviePlanSequenceRenderProps, IAutoMoviePlaybackEditorialMarker, IAutoMoviePlaybackTimeline, IAutoMoviePreparePlaybackTimeline, IAutoMovieSequenceRenderPlan } from "@automovie/interface";
+import { frameName } from "../capture-guides/frameName";
 import { framePattern } from "../encoded-media/framePattern";
 import { ffmpegArgs } from "../encoded-media/ffmpegArgs";
 import { renderPathStem } from "../capture-layout/renderPathStem";
-import { AutoMovieRenderScrub } from "../../timing/AutoMovieRenderScrub";
+import { buildEncodedFrameTimes } from "../encoded-timing/buildEncodedFrameTimes";
+import { transitionSpans } from "./transitionSpans";
+import { frameSamples } from "./frameSamples";
 
 /**
  * Build the render-layer manifest for a committed sequence. The output FPS is
@@ -36,7 +29,7 @@ export function planRenderSequence(
       props.shots,
     );
   const timeline: IAutoMoviePlaybackTimeline = playback.timeline;
-  const times: number[] = AutoMovieRenderScrub.frameTimes(
+  const times: number[] = buildEncodedFrameTimes(
     props.spec.frameFormat.fps,
     timeline.runtime,
   );
@@ -81,76 +74,10 @@ export function planRenderSequence(
     transitionSpans: transitionSpans(props.sequence, timeline),
     frames: frameSamples(props.sequence, timeline, times, frameDir),
     frameDir,
-    firstFrame: `${frameDir}/${AutoMovieRenderMedia.frameName(0)}`,
-    lastFrame: `${frameDir}/${AutoMovieRenderMedia.frameName(times.length - 1)}`,
+    firstFrame: `${frameDir}/${frameName(0)}`,
+    lastFrame: `${frameDir}/${frameName(times.length - 1)}`,
     inputPattern,
     outputPath,
     ffmpegArgs: ffmpegArgs(props.spec, inputPattern, outputPath),
   };
-}
-
-function transitionSpans(
-  sequence: IAutoMovieSequence,
-  timeline: IAutoMoviePlaybackTimeline,
-): IAutoMovieSequenceRenderTransitionSpan[] {
-  return timeline.entries.flatMap(
-    (
-      entry: IAutoMoviePlaybackTimeline["entries"][number],
-    ): IAutoMovieSequenceRenderTransitionSpan[] => {
-      const transition: IAutoMovieSequence["shots"][number]["transition"] =
-        sequence.shots[entry.entry]!.transition;
-      if (transition === null) return [];
-      const outgoing: IAutoMoviePlaybackTimeline["entries"][number] =
-        timeline.entries[entry.entry - 1]!;
-      return [
-        {
-          entry: entry.entry,
-          from: outgoing.shot,
-          to: entry.shot,
-          kind: transition.kind,
-          start: entry.start,
-          end: entry.start + transition.duration,
-          duration: transition.duration,
-        },
-      ];
-    },
-  );
-}
-
-/**
- * Resolve every output frame in one forward sweep. Frame times come from
- * frameTimes (`i / fps`, strictly increasing), so a single
- * playbackCursor walks the timeline once, O(frames + entries) instead of
- * a per-frame scan, landing on the same live entry a per-frame resolve would,
- * so the samples are byte-identical.
- */
-function frameSamples(
-  sequence: IAutoMovieSequence,
-  timeline: IAutoMoviePlaybackTimeline,
-  times: number[],
-  frameDir: string,
-): IAutoMovieSequenceRenderFrame[] {
-  const cursor: ReturnType<typeof AutoMovieEnginePlayback.playbackCursor> =
-    AutoMovieEnginePlayback.playbackCursor(sequence, timeline);
-  return times.map(
-    (time: number, index: number): IAutoMovieSequenceRenderFrame => {
-      const sample: ReturnType<typeof cursor> = cursor(time);
-      return {
-        index,
-        timeSeconds: time,
-        path: `${frameDir}/${AutoMovieRenderMedia.frameName(index)}`,
-        shot: sample.shot,
-        shotTimeSeconds: sample.time,
-        blend:
-          sample.blend === null
-            ? null
-            : {
-                shot: sample.blend.shot,
-                shotTimeSeconds: sample.blend.time,
-                alpha: sample.blend.alpha,
-                kind: sample.blend.kind,
-              },
-      };
-    },
-  );
 }

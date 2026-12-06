@@ -1,34 +1,14 @@
-import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
-import type {
-  AutoMovieHumanLimb,
-  AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
-  IAutoMovieHumanLimbGoal,
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanEffectorGoal,
-  IAutoMovieMotionHumanGrip,
-  IAutoMovieMotionHumanPosture,
-  IAutoMoviePose,
-  IAutoMovieResolvedBone,
-  IAutoMovieVector3,
-} from "@automovie/interface";
-
-import { HUMAN_GRIP_CANDIDATES_TURNS } from "../grasp/HUMAN_GRIP_CANDIDATES_TURNS";
-import { humanReachTrajectoryOwn } from "./humanReachTrajectoryOwn";
-import { prepareHumanReachTrajectoryArm } from "./prepareHumanReachTrajectoryArm";
+import { AutoMovieEngineBoneIndex, AutoMovieEngineFilmTolerance, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import type { AutoMovieHumanLimb, AutoMovieHumanSide, AutoMovieHumanoidBone, IAutoMovieHumanLimbGoal, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanEffectorGoal, IAutoMovieMotionHumanGrip, IAutoMovieMotionHumanPosture, IAutoMoviePose, IAutoMovieResolvedBone, IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import {
-  prepareAssembleHumanPosture,
-} from "../body-kinematics/prepareAssembleHumanPosture";
 import { prepareFitHumanLimb } from "../arm-pose-planning/prepareFitHumanLimb";
+import { prepareAssembleHumanPosture } from "../body-kinematics/prepareAssembleHumanPosture";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
-import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
 import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
+import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
+import { humanReachTrajectoryOwn } from "./humanReachTrajectoryOwn";
+import { BODY_ROLLS } from "./prepare-human-grip-body-goal/BODY_ROLLS";
+import { prepareHumanReachTrajectoryArm } from "./prepareHumanReachTrajectoryArm";
 
 /**
  * Fit the palm to a body site at closure. A body site's tangent frame labels
@@ -133,8 +113,3 @@ export function prepareHumanGripBodyGoal<Instant extends string>(
     fix: "bring the site into the hand's reach or stage the body to expose the site",
   });
 }
-
-/** Rank rolls in the existing round grasp family nearest its declared tangent. */
-const BODY_ROLLS: readonly number[] = [...HUMAN_GRIP_CANDIDATES_TURNS.round].sort(
-  (a: number, b: number): number => Math.abs(a) - Math.abs(b),
-);

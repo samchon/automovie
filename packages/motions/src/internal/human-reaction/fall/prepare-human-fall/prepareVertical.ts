@@ -1,9 +1,9 @@
 import { AutoMovieEngineGravity } from "@automovie/engine";
-import type { IState as IPrepareHumanFallState } from "./IState";
-import type { IDescent as IPrepareHumanFallDescent } from "./IDescent";
+import type { IState } from "./IState";
+import type { IDescent } from "./IDescent";
 
 /** The vertical quadratic-drag solution, including an upward release. */
-export function prepareVertical(launch: IPrepareHumanFallState, k: number, drop: number): IPrepareHumanFallDescent {
+export function prepareVertical(launch: IState, k: number, drop: number): IDescent {
   // NASA Glenn, Flight Equations with Drag. The descent solves w' = g - kw².
   // For s = √(gk)t and r = w0 / vt, exp(k drop) = cosh(s) + r sinh(s).
   // Taking exp(s) as the unknown makes the plane crossing a quadratic.
@@ -30,7 +30,7 @@ export function prepareVertical(launch: IPrepareHumanFallState, k: number, drop:
     );
     elapsed = depth + Math.log((1 + root) / (1 + r));
   }
-  const at: IPrepareHumanFallDescent["at"] = (t: number): IPrepareHumanFallState => {
+  const at: IDescent["at"] = (t: number): IState => {
     let y: number;
     let vy: number;
     if (t < apex) {

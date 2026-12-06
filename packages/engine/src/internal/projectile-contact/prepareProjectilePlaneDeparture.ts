@@ -5,9 +5,9 @@ import type {
   IAutoMovieResolveContactEvents,
 } from "@automovie/interface";
 
-import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import { AutoMovieEngineAir } from "../../physics/AutoMovieEngineAir";
 import { prepareProjectileDragDeparture } from "./prepareProjectileDragDeparture";
+import { dot } from "../vectors/vector3";
+import { prepareAirProjectile } from "../physical-air/prepareAirProjectile";
 
 /**
  * Prepare departure from one already resolved fixed-plane contact, or from a
@@ -58,17 +58,17 @@ export function prepareProjectilePlaneDeparture(
         ? undefined
         : dragged(contact);
   }
-  const acceleration: number = AutoMovieEngineVector3.dot(
+  const acceleration: number = dot(
     projectile.gravity,
     normal,
   );
-  const at = AutoMovieEngineAir.prepareProjectile(projectile);
+  const at = prepareAirProjectile(projectile);
   return (
     contact: IAutoMovieResolveContactEvents.IInitialContact,
   ): IAutoMovieResolveContactEvents.IDeparture | undefined => {
     if (contact.end <= contact.start || contact.gap === Infinity)
       return undefined;
-    const speed: number = AutoMovieEngineVector3.dot(
+    const speed: number = dot(
       at(contact.start).velocity,
       normal,
     );
@@ -81,7 +81,7 @@ export function prepareProjectilePlaneDeparture(
     const endGap: number = contact.at(end);
     if (endGap !== Infinity && endGap > 0)
       return { kind: "clearance", time: end };
-    const endSpeed: number = AutoMovieEngineVector3.dot(
+    const endSpeed: number = dot(
       at(end).velocity,
       normal,
     );
@@ -96,7 +96,7 @@ export function prepareProjectilePlaneDeparture(
       if (t <= lo || t >= hi) return undefined;
       const gap: number = contact.at(t);
       if (gap !== Infinity && gap > 0) return { kind: "clearance", time: t };
-      const velocity: number = AutoMovieEngineVector3.dot(
+      const velocity: number = dot(
         at(t).velocity,
         normal,
       );

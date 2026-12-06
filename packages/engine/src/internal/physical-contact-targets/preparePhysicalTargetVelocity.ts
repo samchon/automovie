@@ -3,8 +3,8 @@ import type {
   IAutoMovieSamplePhysicalTarget,
 } from "@automovie/interface";
 
-import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { readPhysicalTargetVelocity } from "./readPhysicalTargetVelocity";
+import { subtract } from "../vectors/vector3";
 
 /** Prepare an interval's constant velocities where both poses are already known. */
 export function preparePhysicalTargetVelocity(
@@ -18,7 +18,7 @@ export function preparePhysicalTargetVelocity(
     after: IAutoMovieRigidTransform,
   ): Pick<IAutoMovieSamplePhysicalTarget.IResult, "velocity" | "angularVelocity"> =>
     readPhysicalTargetVelocity(
-      AutoMovieEngineVector3.subtract(after.position, before.position),
+      subtract(after.position, before.position),
       before.rotation,
       after.rotation,
       rate,

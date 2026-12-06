@@ -11,8 +11,8 @@ import type { EquineHobbleCueRow } from "./EquineHobbleCueRow";
  */
 /**
  * Whether a stance cue is a hobbled hop.
- * Parameter cue: The cue.
- * Returns: Whether it is.
+ * @param cue The cue.
+ * @returns Whether it is.
  */
 export function ownsEquineHobbleRows(
   cue: AutoMovieArchetypeEquineStanceCue.Cue,

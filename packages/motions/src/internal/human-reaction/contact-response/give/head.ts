@@ -20,7 +20,7 @@ import { prepareHumanPart } from "../../../action-preparation/prepareHumanPart";
 import { TURN } from "./TURN";
 import { TILT } from "./TILT";
 import { FAR } from "./FAR";
-import type { GiveInstant } from "./GiveInstant";
+import type { ContactResponseInstant } from "../ContactResponseInstant";
 
 /**
  * The head's give: a look at a point `TURN` off the facing at eye height on
@@ -29,7 +29,7 @@ import type { GiveInstant } from "./GiveInstant";
  */
 export function head(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanGive.IParams>,
-  phases: IAutoMovieMotionHumanPhases<GiveInstant>,
+  phases: IAutoMovieMotionHumanPhases<ContactResponseInstant>,
   window: { start: "start"; end: "end"; rise: number; fall: number },
   contact: IAutoMovieMotionFrameTarget | undefined,
   pull: boolean,

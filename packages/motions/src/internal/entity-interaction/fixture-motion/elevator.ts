@@ -1,6 +1,9 @@
 import { AutoMovieEngineKeyframeSearch, AutoMovieEngineMotionProfile } from "@automovie/engine";
 import type { IAutoMovieMotionEntityPlan, IAutoMovieMotionFixture, IAutoMovieMotionPose, IAutoMovieMotionProfile, IAutoMovieRigidTransform } from "@automovie/interface";
-import { admitFixtureRange, admitFixtureLanding, admitFixturePrismaticJoint, admitFixtureSlide } from "../fixtureAdmission";
+import { admitFixtureRange } from "../fixtureAdmission-operations/admitFixtureRange";
+import { admitFixtureLanding } from "../fixtureAdmission-operations/admitFixtureLanding";
+import { admitFixturePrismaticJoint } from "../fixtureAdmission-operations/admitFixturePrismaticJoint";
+import { admitFixtureSlide } from "../fixtureAdmission-operations/admitFixtureSlide";
 import type { IDoorMove } from "./elevator-operations/IDoorMove";
 import { prepareDoorShare } from "./elevator-operations/prepareDoorShare";
 

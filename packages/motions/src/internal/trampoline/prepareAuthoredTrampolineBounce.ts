@@ -1,15 +1,10 @@
-import type {
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPrepared,
-  IAutoMovieMotionHumanPreparedCuts,
-} from "@automovie/interface";
+import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanPhases, IAutoMovieMotionHumanPrepared } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanFlight } from "../../authoring/AutoMovieMotionHumanFlight";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import type { AutoMovieMotionHumanApparatus } from "../../exercise/AutoMovieMotionHumanApparatus";
+import { BOUNCE_CUTS } from "./prepare-authored-trampoline-bounce/BOUNCE_CUTS";
 
 /** Bind the bounce primitive to its authored spring-bed window. */
 export function prepareAuthoredTrampolineBounce(
@@ -36,21 +31,3 @@ export function prepareAuthoredTrampolineBounce(
     interrupts: BOUNCE_CUTS,
   });
 }
-
-const BOUNCE_CUTS: IAutoMovieMotionHumanPreparedCuts =
-  AutoMovieMotionHumanCut.table({
-    rows: [
-      {
-        target: "stand",
-        window: "fromRelax",
-        keep: ["stanceFoot"],
-        blend: "smooth",
-      },
-      {
-        target: "trampolineBounce",
-        window: "fromRelax",
-        keep: ["stanceFoot"],
-        blend: "smooth",
-      },
-    ],
-  });

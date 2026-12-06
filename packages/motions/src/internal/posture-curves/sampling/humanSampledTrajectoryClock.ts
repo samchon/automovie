@@ -1,14 +1,12 @@
 import { HUMAN_SAMPLED_GAP } from "./HUMAN_SAMPLED_GAP";
-import type {
-  HumanSampledTrajectoryClockBands as Clock,
-} from "./HumanSampledTrajectoryClockBands";
+import type { HumanSampledTrajectorySpans } from "./HumanSampledTrajectorySpans";
 import type {
   IPrepareHumanSampledTrajectoryProps,
 } from "./IPrepareHumanSampledTrajectoryProps";
 
-function clock(
+export function humanSampledTrajectoryClock(
   props: Omit<IPrepareHumanSampledTrajectoryProps, "sample">,
-): Clock {
+): HumanSampledTrajectorySpans {
   const { start, end } = props;
   const gap: number = HUMAN_SAMPLED_GAP;
   if (end - start <= gap) return [[start]];
@@ -34,5 +32,3 @@ function clock(
     ];
   });
 }
-
-export { clock as humanSampledTrajectoryClock };

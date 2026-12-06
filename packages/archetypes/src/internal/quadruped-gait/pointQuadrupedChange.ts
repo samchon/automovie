@@ -2,7 +2,10 @@ import { AutoMovieEngineGravity } from "@automovie/engine";
 import type { IAutoMovieGaitTable } from "@automovie/interface";
 import type { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchetypeQuadruped";
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
-import { AutoMovieArchetypeQuadrupedGait } from "../../animals/AutoMovieArchetypeQuadrupedGait";
+import type { AutoMovieArchetypeQuadrupedGait } from "../../animals/AutoMovieArchetypeQuadrupedGait";
+import { ofQuadrupedGaitArchetype } from "./ofQuadrupedGaitArchetype";
+import { rangeQuadrupedGaitArchetype } from "./rangeQuadrupedGaitArchetype";
+import { scaleQuadrupedGaitArchetype } from "./scaleQuadrupedGaitArchetype";
 
 /*
  * Where a quadruped changes gait with its speed: each gait is changed into from
@@ -14,14 +17,14 @@ import { AutoMovieArchetypeQuadrupedGait } from "../../animals/AutoMovieArchetyp
  */
 /**
  * The speed at which an animal changes between two neighbouring gaits.
- * Parameter species: The species.
- * Parameter low: The slower gait.
- * Parameter high: The faster gait, the next in the species' order.
- * Parameter dimensions: The animal's dimensions: its withers height and mass are
+ * @param species The species.
+ * @param low The slower gait.
+ * @param high The faster gait, the next in the species' order.
+ * @param dimensions The animal's dimensions: its withers height and mass are
  * read.
- * Parameter hip: The animal's hip joint's height above the ground at rest,
+ * @param hip The animal's hip joint's height above the ground at rest,
  * metres, the leg's length a Froude number is taken on.
- * Returns: The change point, metres per second.
+ * @returns The change point, metres per second.
  */
 export function pointQuadrupedChange(
   species: AutoMovieArchetypeQuadruped.ISpecies,
@@ -34,7 +37,7 @@ export function pointQuadrupedChange(
 ): number {
   // Every gait but the slowest states how it is changed into.
   const rule: IAutoMovieGaitTable.IChange =
-    AutoMovieArchetypeQuadrupedGait.of(species, high).change!;
+    ofQuadrupedGaitArchetype(species, high).change!;
   if (rule.type === "froude")
     return Math.sqrt(rule.froude * AutoMovieEngineGravity.STANDARD * hip);
   if (rule.type === "mass")
@@ -42,23 +45,12 @@ export function pointQuadrupedChange(
   if (rule.type === "speed")
     return (
       rule.speed *
-      AutoMovieArchetypeQuadrupedGait.scale(
-        species,
-        dimensions.withersHeight!,
-      )
+      scaleQuadrupedGaitArchetype(species, dimensions.withersHeight!)
     );
-  const a: { minimum: number; maximum: number } =
-    AutoMovieArchetypeQuadrupedGait.range(
-      species,
-      low,
-      dimensions.withersHeight!,
-    );
-  const b: { minimum: number; maximum: number } =
-    AutoMovieArchetypeQuadrupedGait.range(
-      species,
-      high,
-      dimensions.withersHeight!,
-    );
+  const a: AutoMovieArchetypeQuadrupedGait.IRangeResult =
+    rangeQuadrupedGaitArchetype(species, low, dimensions.withersHeight!);
+  const b: AutoMovieArchetypeQuadrupedGait.IRangeResult =
+    rangeQuadrupedGaitArchetype(species, high, dimensions.withersHeight!);
   return (
     (Math.max(a.minimum, b.minimum) + Math.min(a.maximum, b.maximum)) / 2
   );

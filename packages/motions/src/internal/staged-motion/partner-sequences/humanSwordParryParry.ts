@@ -33,20 +33,16 @@ import { prepareStrikingRollHand } from "../../striking-held/prepareStrikingRoll
 import { readStrikingHeldInterrupts } from "../../striking-held/readStrikingHeldInterrupts";
 import { STRIKING_ROLL_LIMITS } from "../../striking-held/STRIKING_ROLL_LIMITS";
 import { readStrikingRecoveryFactor } from "../../striking-timing/readStrikingRecoveryFactor";
-import {
-  HUMAN_SWORD_THIRDS,
-  humanSwordSetup,
-  humanSwordHeld,
-  HUMAN_SWORD_REACH,
-  HUMAN_SWORD_LANDS,
-  HUMAN_SWORD_SPEED,
-  isTakenSwordAttack,
-  HUMAN_SWORD_GAP,
-} from "./HumanSword";
-import {
-  HUMAN_SWORD_TIMING_UNIT,
-  humanSwordTimingTravel,
-} from "./HumanSwordTiming";
+import { HUMAN_SWORD_THIRDS } from "./HUMAN_SWORD_THIRDS";
+import { humanSwordSetup } from "./humanSwordSetup";
+import { humanSwordHeld } from "./humanSwordHeld";
+import { HUMAN_SWORD_REACH } from "./HUMAN_SWORD_REACH";
+import { HUMAN_SWORD_LANDS } from "./HUMAN_SWORD_LANDS";
+import { HUMAN_SWORD_SPEED } from "./HUMAN_SWORD_SPEED";
+import { isTakenSwordAttack } from "./isTakenSwordAttack";
+import { HUMAN_SWORD_GAP } from "./HUMAN_SWORD_GAP";
+import { HUMAN_SWORD_TIMING_UNIT } from "./HUMAN_SWORD_TIMING_UNIT";
+import { humanSwordTimingTravel } from "./humanSwordTimingTravel";
 import { prepareHumanSwordParryAside } from "./prepareHumanSwordParryAside";
 import { HUMAN_SWORD_PARRY_LEAN } from "./HUMAN_SWORD_PARRY_LEAN";
 import { HUMAN_SWORD_PARRY_WEAK } from "./HUMAN_SWORD_PARRY_WEAK";

@@ -35,7 +35,7 @@ import { trajectoryHumanElbowPathLaid } from "../walk-tempo/trajectoryHumanElbow
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { carryHumanHolds } from "../human-contact-windows/carryHumanHolds";
 import { composeHumanPerson } from "../frame-composition/composeHumanPerson";
-import { composeHumanSegment } from "../part-composition/composeHumanSegment";
+import { prepareComposeHumanSegment } from "../part-composition/prepareComposeHumanSegment";
 import { fitHumanSegment } from "../action-placement/fitHumanSegment";
 import { haltHumanMotion } from "../human-hit-resolution/haltHumanMotion";
 import { humanCarriedGoal } from "../assisted-transitions/humanCarriedGoal";
@@ -126,10 +126,17 @@ function solve(
     if (overlay.entryTime >= segment.entryTime && overlay.entryTime < end) {
       overlay.motion = prepareWriter(overlay);
     }
-  segment.composed = composeHumanSegment(person, segment);
+  // The person and the action as placed are prepared once. New anchors or a
+  // new transition re-run only the last stage, and an installed placement only
+  // the stages from its tracks on (`prepareComposeHumanSegment`, after
+  // Blender's `deg_graph_flush_updates`).
+  const compose: ReturnType<typeof prepareComposeHumanSegment> =
+    prepareComposeHumanSegment(person, segment);
+  const shown: ReturnType<typeof compose> = compose(segment.motion.tracks);
+  segment.composed = shown(segment.transition, segment.anchors);
   segment.anchors = anchored(person, segment);
   if (segment.anchors !== undefined)
-    segment.composed = composeHumanSegment(person, segment);
+    segment.composed = shown(segment.transition, segment.anchors);
   // A redirect or zero-duration blend has no solved offset to replace.
   if (
     segment.transition !== undefined &&
@@ -143,7 +150,7 @@ function solve(
       segment,
       { kind, blend: duration },
     );
-    segment.composed = composeHumanSegment(person, segment);
+    segment.composed = shown(segment.transition, segment.anchors);
   }
   const motion: IAutoMovieMotionHumanPrepared = segment.motion;
   let installed: boolean = false;
@@ -162,7 +169,7 @@ function solve(
   );
   if (installed) {
     segment.motion = { ...motion, tracks };
-    segment.composed = composeHumanSegment(person, segment);
+    segment.composed = compose(tracks)(segment.transition, segment.anchors);
   }
   if (carryHumanHoldsOverlays(person, segment)) {
     segment.anchors = undefined;

@@ -1,6 +1,6 @@
 import * as THREE from "three";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { ASSEMBLY_BINDINGS } from "./ASSEMBLY_BINDINGS";
 import type { IAssemblyPart } from "./IAssemblyPart";
 import type { IBoundAssemblyPart } from "./IBoundAssemblyPart";
@@ -8,25 +8,25 @@ import { readBoundAssemblyParts } from "./readBoundAssemblyParts";
 
 interface IFixture {
   root: THREE.Group;
-  parts: THREE.Mesh[];
+  parts: [THREE.Mesh, THREE.Mesh];
   record: IAssemblyPart[];
   members: IBoundAssemblyPart[];
 }
 
 function bound(): IFixture {
   const root: THREE.Group = new THREE.Group();
-  const parts: THREE.Mesh[] = [new THREE.Mesh(), new THREE.Mesh()];
-  root.add(parts[0]!);
-  parts[0]!.add(parts[1]!);
-  const record: IAssemblyPart[] = parts.map(
-    (part: THREE.Mesh): IAssemblyPart => ({ uuid: part.uuid, built: new THREE.Matrix4().toArray() }),
-  );
+  const parts: [THREE.Mesh, THREE.Mesh] = [new THREE.Mesh(), new THREE.Mesh()];
+  root.add(parts[0]);
+  parts[0].add(parts[1]);
   const members: IBoundAssemblyPart[] = parts.map(
-    (part: THREE.Mesh, index: number): IBoundAssemblyPart => ({
-      entry: record[index]!,
+    (part: THREE.Mesh): IBoundAssemblyPart => ({
+      entry: { uuid: part.uuid, built: new THREE.Matrix4().toArray() },
       part,
       inverseBuilt: new THREE.Matrix4(),
     }),
+  );
+  const record: IAssemblyPart[] = members.map(
+    (member: IBoundAssemblyPart): IAssemblyPart => member.entry,
   );
   ASSEMBLY_BINDINGS.set(root, { record, members });
   return { root, parts, record, members };
@@ -46,16 +46,16 @@ describe("readBoundAssemblyParts", (): void => {
 
   test("reads nothing once a member's uuid no longer matches its entry", (): void => {
     const { root, record, parts } = bound();
-    parts[1]!.uuid = THREE.MathUtils.generateUUID();
+    parts[1].uuid = THREE.MathUtils.generateUUID();
     assert.equal(readBoundAssemblyParts(root, record), undefined);
   });
 
   test("reads nothing once a member leaves the root's subtree, directly or through an ancestor", (): void => {
     const detached: IFixture = bound();
-    detached.parts[1]!.removeFromParent();
+    detached.parts[1].removeFromParent();
     assert.equal(readBoundAssemblyParts(detached.root, detached.record), undefined);
     const moved: IFixture = bound();
-    new THREE.Group().add(moved.parts[0]!);
+    new THREE.Group().add(moved.parts[0]);
     assert.equal(readBoundAssemblyParts(moved.root, moved.record), undefined);
   });
 

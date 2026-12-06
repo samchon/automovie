@@ -30,7 +30,7 @@ export function reachPoint<Instant extends string>(
     props.times.relax === undefined
       ? undefined
       : props.phases.time(props.times.relax);
-  if (relax !== undefined && !(relax > time))
+  if (relax !== undefined && relax <= time)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "times",

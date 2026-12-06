@@ -1,26 +1,7 @@
-import {
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
-import type {
-  AutoMovieHumanSide,
-  IAutoMovieHumanLimbGoal,
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionPlan,
-  IAutoMovieMotionHumanContactWindow,
-  IAutoMovieMotionHumanEntryState,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanPropReader,
-  IAutoMovieMotionHumanSupportCarry,
-  IAutoMovieMotionHumanSurface,
-  IAutoMovieQuaternion,
-  IAutoMovieRigidTransform,
-  IAutoMovieVector3,
-} from "@automovie/interface";
-
+import { AutoMovieEngineMotionSampling, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import type { AutoMovieHumanSide, IAutoMovieHumanLimbGoal, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanActionPlan, IAutoMovieMotionHumanContactWindow, IAutoMovieMotionHumanEntryState, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanPropReader, IAutoMovieMotionHumanSupportCarry, IAutoMovieMotionHumanSurface, IAutoMovieQuaternion, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
 import { planWalk } from "../gait-admission/planWalk";
-import { prepareHumanMountPushTip } from "../rider-placement/mount-transfers/HumanMountPush";
+import { prepareHumanMountPushTip } from "../rider-placement/mount-transfers/prepareHumanMountPushTip";
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
 import { prepareHipJoints } from "../rider-placement/equestrian/prepareHipJoints";
 import { prepareHumanFootSole } from "../foot-support/prepareHumanFootSole";
@@ -37,7 +18,10 @@ import { prepareAssign as humanSupportStepPlantsPrepareAssign } from "./human-su
 import type { IAssigned as IHumanSupportStepPlantsAssigned } from "./human-support-step-plants/IAssigned";
 import type { IPlant as IHumanSupportStepPlantsPlant } from "./human-support-step-plants/IPlant";
 import { EASE as HUMAN_SUPPORT_STEP_DATA_EASE } from "./human-support-step-data/EASE";
-import { UP as HUMAN_SUPPORT_STEP_DATA_UP } from "./human-support-step-data/UP";
+import { UP as HUMAN_SUPPORT_STEP_DATA_UP } from "../reference-frames/UP";
+import type { IBore } from "./HumanSupportStep-operations/IBore";
+import type { IMaterial } from "./HumanSupportStep-operations/IMaterial";
+import { translate } from "./HumanSupportStep-operations/translate";
 
 /**
  * Step from one support to another, either of which may move: from a fixed
@@ -607,40 +591,5 @@ export function HumanSupportStep(
       }
       return out;
     }),
-  };
-}
-
-/**
- * A plant as the step carries it: its window in seconds of the step, the ratios
- * between it and the plant before, and the readers of its point's place and its
- * support's turn at a second.
- */
-interface IBore {
-  plant: IHumanSupportStepPlantsPlant;
-  start: number;
-  end: number;
-  gap: number;
-  borne(t: number, point: IAutoMovieVector3): IAutoMovieVector3;
-  turned(t: number): number;
-}
-
-/**
- * The active prop surface's live frame relative to its touchdown.
- */
-interface IMaterial {
-  point(t: number, point: IAutoMovieVector3): IAutoMovieVector3;
-  turn(t: number): number;
-}
-
-/**
- * A vertical translation of a plan.
- * Parameter dy: The rise, metres.
- * Returns: The carry.
- */
-function translate(dy: number): IAutoMovieMotionHumanSupportCarry.ICarry {
-  return {
-    point: (p: IAutoMovieVector3): IAutoMovieVector3 => ({ ...p, y: p.y + dy }),
-    turn: { x: 0, y: 0, z: 0, w: 1 },
-    yaw: 0,
   };
 }

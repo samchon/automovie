@@ -1,35 +1,15 @@
-import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
-import type {
-  AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
-  AutoMovieHumanoidSocket,
-  IAutoMovieHumanLimbGoal,
-  IAutoMovieHumanoidSurfaces,
-  IAutoMovieMotionFrameTarget,
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanEffector,
-  IAutoMovieMotionHumanEffectorFoot,
-  IAutoMovieMotionHumanHand,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieQuaternion,
-  IAutoMovieRigidTransform,
-  IAutoMovieVector3,
-} from "@automovie/interface";
-
-import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
+import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import type { IAutoMovieHumanLimbGoal, IAutoMovieHumanoidSurfaces, IAutoMovieMotionFrameTarget, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanEffector, IAutoMovieMotionHumanHand, IAutoMovieMotionHumanPosture, IAutoMovieQuaternion, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import {
-  prepareHumanHandAlignment,
-} from "../hand-kinematics/prepareHumanHandAlignment";
-import { HUMAN_REACH_AHEAD } from "./HUMAN_REACH_AHEAD";
-import { HUMAN_REACH_UP } from "./HUMAN_REACH_UP";
+import { prepareHumanHandAlignment } from "../hand-kinematics/prepareHumanHandAlignment";
+import { FORWARD } from "../reference-frames/FORWARD";
+import { UP } from "../reference-frames/UP";
 import type { HumanReachTrajectoryRead } from "./HumanReachTrajectoryRead";
 import type { IHumanReachTrajectoryGoal } from "./IHumanReachTrajectoryGoal";
+import { SHIN } from "./prepare-human-reach-trajectory-leg/SHIN";
+import { footLocal } from "./prepare-human-reach-trajectory-leg/footLocal";
+import { prepareKnee } from "./prepare-human-reach-trajectory-leg/prepareKnee";
+import { soleSocket } from "./prepare-human-reach-trajectory-leg/soleSocket";
 import { prepareFoldHumanReach } from "./prepareFoldHumanReach";
 import { prepareFreeHumanReach } from "./prepareFreeHumanReach";
 import { prepareHumanReachEffectorFrame } from "./prepareHumanReachEffectorFrame";
@@ -101,7 +81,7 @@ export function prepareHumanReachTrajectoryLeg(
     world: Pick<IAutoMovieMotionHumanHand.IFrame, "normal" | "forward">,
   ) => IAutoMovieQuaternion = prepareHumanHandAlignment({
     normal: socket.normal,
-    forward: socket.forward ?? HUMAN_REACH_AHEAD,
+    forward: socket.forward ?? FORWARD,
   });
   const frame: ReturnType<typeof prepareHumanReachEffectorFrame> =
     prepareHumanReachEffectorFrame(context, props);
@@ -114,11 +94,11 @@ export function prepareHumanReachTrajectoryLeg(
     const rotation: IAutoMovieQuaternion = align({
       normal: AutoMovieEngineQuaternion.rotateVector(
         at.rotation,
-        HUMAN_REACH_UP,
+        UP,
       ),
       forward: AutoMovieEngineQuaternion.rotateVector(
         at.rotation,
-        HUMAN_REACH_AHEAD,
+        FORWARD,
       ),
     });
     return {
@@ -132,69 +112,4 @@ export function prepareHumanReachTrajectoryLeg(
       ...free(t, at.position, rotation),
     };
   };
-}
-
-/**
- * The knee's hint at a second: the pole's origin, or the place ahead of the
- * knee along the posture's heading.
- */
-function prepareKnee(
-  context: IAutoMovieMotionHumanActionContext,
-  side: AutoMovieHumanSide,
-  pole: IAutoMovieMotionFrameTarget | undefined,
-): (posture: IAutoMovieMotionHumanPosture, t: number) => IAutoMovieVector3 {
-  if (pole === undefined)
-    return AutoMovieMotionHumanBend.prepareKnee(context.body, side);
-  const framed: ReturnType<typeof prepareHumanFrame> = prepareHumanFrame(
-    context,
-    pole,
-  );
-  return (
-    posture: IAutoMovieMotionHumanPosture,
-    t: number,
-  ): IAutoMovieVector3 =>
-    framed((): IAutoMovieMotionHumanPosture => posture).at(t).position;
-}
-
-/**
- * Where a shin strikes when its effector names no share: seven tenths of the
- * way from the knee to the ankle, the round kick's lower shin
- * (`IAutoMovieMotionHumanEffectorShin.at`).
- */
-const SHIN: number = 0.7;
-
-/**
- * A foot's sole socket by its point name.
- */
-function soleSocket(
-  context: IAutoMovieMotionHumanActionContext,
-  side: AutoMovieHumanSide,
-  point: NonNullable<IAutoMovieMotionHumanEffectorFoot["point"]>,
-): IAutoMovieHumanoidSurfaces.IFrame {
-  const name: AutoMovieHumanoidSocket = `${point}${side === "left" ? "Left" : "Right"}`;
-  return context.body.surfaces.sockets[name];
-}
-
-/**
- * A sole socket's point relative to the ankle, in the foot's rest frame: on
- * the foot as given, on the toes carried by the toes' joint's rest offset from
- * the ankle (the canonical rig rests unrotated).
- */
-function footLocal(
-  context: IAutoMovieMotionHumanActionContext,
-  side: AutoMovieHumanSide,
-  socket: IAutoMovieHumanoidSurfaces.IFrame,
-): IAutoMovieVector3 {
-  const foot: AutoMovieHumanoidBone =
-    side === "left" ? "leftFoot" : "rightFoot";
-  if (socket.bone === foot) return socket.point;
-  const ankle: IAutoMovieVector3 | undefined =
-    context.body.rest[AutoMovieEngineBoneIndex[foot]];
-  const joint: IAutoMovieVector3 | undefined =
-    context.body.rest[AutoMovieEngineBoneIndex[socket.bone]];
-  if (ankle === undefined || joint === undefined) return socket.point;
-  return AutoMovieEngineVector3.add(
-    socket.point,
-    AutoMovieEngineVector3.subtract(joint, ankle),
-  );
 }

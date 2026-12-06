@@ -12,24 +12,25 @@ import type {
   IAutoMovieMotionHumanCustody,
   IAutoMovieMotionHumanHeld,
   IAutoMovieMotionHumanPreparedPart,
-  IAutoMovieMotionHumanPreparedTrack,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanCustodyGrip } from "../prop-custody/humanCustodyGrip";
-import { humanHeldHold } from "../held-prop/humanHeldHold";
-import { motionHumanHeld } from "../compose/motionHumanHeld";
-import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
+import { motionHumanHeld } from "../compose/motionHumanHeld";
+import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
+import { humanHeldHold } from "../held-prop/humanHeldHold";
 import { preparePoleVaultLinks } from "../pole-vault/preparePoleVaultLinks";
-import * as humanFrameScope from "./humanFrameScope";
+import { humanCustodyGrip } from "../prop-custody/humanCustodyGrip";
+import { custodyBendTrackTimes } from "./custodyBendTrackTimes";
+import { prepareHumanPostureLinkFrame } from "./prepareHumanPostureLinkFrame";
+import type { ICustodyBendKey } from "./ICustodyBendKey";
+import { ORIGIN } from "./ORIGIN";
 import { prepareHumanBeneath } from "./prepareHumanBeneath";
 import { prepareHumanFrame } from "./prepareHumanFrame";
-import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
-import { ORIGIN } from "./ORIGIN";
 import { ZERO } from "./ZERO";
 
 /**
@@ -90,7 +91,7 @@ export function prepareCustodyBend<Instant extends string>(
   const stateOf = (travel: readonly number[]): Readonly<Record<string, number>> =>
     Object.fromEntries(hinges.map((hinge, i) => [hinge.id, travel[i]!]));
   const beneath = prepareHumanBeneath(context);
-  const wrist = humanFrameScope.prepareLink(context.body, `${side}Hand`);
+  const wrist = prepareHumanPostureLinkFrame(context.body, `${side}Hand`);
   const socket: IAutoMovieVector3 = humanHandPrepareOffset(context.body, side, "grip")().point;
   const plant = prepareHumanFrame(context, props.plant)(beneath).at;
   const grip = (t: number): IAutoMovieRigidTransform => {
@@ -117,7 +118,7 @@ export function prepareCustodyBend<Instant extends string>(
   }
 
   const tolerance: number = AutoMovieEngineFilmTolerance.SITE;
-  function fit(time: number, wanted: number): IKey {
+  function fit(time: number, wanted: number): ICustodyBendKey {
     if (wanted > restChord + tolerance) refuse(time, wanted, 0, restChord);
     if (wanted >= restChord - tolerance / 4) return { time, travel: turns(0) };
     // A first-mode elastica covers the pole's admissible short-chord branch.
@@ -150,20 +151,20 @@ export function prepareCustodyBend<Instant extends string>(
     start,
     ...[
       ...phases.clock.instants.map(({ time }) => time),
-      ...(context.beneath ?? []).flatMap((part) => part.tracks.flatMap(trackTimes)),
+      ...(context.beneath ?? []).flatMap((part) => part.tracks.flatMap(custodyBendTrackTimes)),
     ].filter((time) => start < time && time < end),
     end,
   ])].sort((a, b) => a - b);
-  const keys: IKey[] = [];
-  const fitted: readonly IKey[] = times.map((time) => fit(time, chord(time)));
+  const keys: ICustodyBendKey[] = [];
+  const fitted: readonly ICustodyBendKey[] = times.map((time) => fit(time, chord(time)));
   for (let i: number = 0; i + 1 < fitted.length; ++i) {
-    const first: IKey = fitted[i]!;
+    const first: ICustodyBendKey = fitted[i]!;
     keys.push(first);
     refine(first, fitted[i + 1]!, 0);
   }
   keys.push(fitted.at(-1)!);
 
-  function refine(first: IKey, last: IKey, depth: number): void {
+  function refine(first: ICustodyBendKey, last: ICustodyBendKey, depth: number): void {
     const time: number = (first.time + last.time) / 2;
     const wanted: number = chord(time);
     const linear: readonly number[] = first.travel.map(
@@ -172,7 +173,7 @@ export function prepareCustodyBend<Instant extends string>(
     const interpolated: number = discreteChord(linear);
     if (Math.abs(interpolated - wanted) <= tolerance / 2) return;
     if (depth === 12) refuse(time, wanted, interpolated - tolerance, interpolated + tolerance);
-    const middle: IKey = fit(time, wanted);
+    const middle: ICustodyBendKey = fit(time, wanted);
     refine(first, middle, depth + 1);
     keys.push(middle);
     refine(middle, last, depth + 1);
@@ -191,7 +192,7 @@ export function prepareCustodyBend<Instant extends string>(
       width: 1 as const,
       degree: 1 as const,
       coefficients: keys.slice(0, -1).flatMap((key, i) => {
-        const next: IKey = keys[i + 1]!;
+        const next: ICustodyBendKey = keys[i + 1]!;
         const value: number = key.travel[index]!;
         return [value, (next.travel[index]! - value) / (next.time - key.time)];
       }),
@@ -244,28 +245,5 @@ export function prepareCustodyBend<Instant extends string>(
       reason: `the pole cannot join its plant and grip at ${time} s across ${distance} m`,
       fix: "stage the plant and top hand within the pole's usable chord range",
     });
-  }
-}
-
-interface IKey {
-  time: number;
-  travel: readonly number[];
-}
-
-/** Bind refinement to the keys the incoming pose already declares. */
-function trackTimes(track: IAutoMovieMotionHumanPreparedTrack): readonly number[] {
-  switch (track.type) {
-    case "root":
-    case "limb":
-    case "prop":
-      return [...track.position.times, ...track.rotation.times];
-    case "joint":
-      return track.angles.times;
-    case "aim":
-    case "compression":
-    case "goals":
-    case "level":
-    case "posture":
-      return [track.start, track.end];
   }
 }

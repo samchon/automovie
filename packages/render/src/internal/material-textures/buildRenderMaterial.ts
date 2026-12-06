@@ -4,12 +4,14 @@ import {
   type IAutoMovieMaterialOverlay,
 } from "@automovie/interface";
 import * as THREE from "three";
-import { AutoMovieRenderDetailNormalShading } from "../../scene/AutoMovieRenderDetailNormalShading";
-import { AutoMovieRenderMaterialOverlayShading } from "../../scene/AutoMovieRenderMaterialOverlayShading";
-import { AutoMovieRenderProceduralShading } from "../../scene/AutoMovieRenderProceduralShading";
-import { AutoMovieRenderSceneResource } from "../../scene/AutoMovieRenderSceneResource";
-import { AutoMovieRenderSubsurfaceShading } from "../../scene/AutoMovieRenderSubsurfaceShading";
-import { IAutoMovieRenderTextureResolver } from "../../scene/IAutoMovieRenderTextureResolver";
+import type { IAutoMovieRenderMaterialOverlayShading } from "../../scene/IAutoMovieRenderMaterialOverlayShading";
+import type { IAutoMovieRenderTextureResolver } from "../../scene/IAutoMovieRenderTextureResolver";
+import { constructOwnedSceneResources } from "../scene-assembly/constructOwnedSceneResources";
+import type { IOwnedResource } from "../scene-assembly/IOwnedResource";
+import { applySubsurfaceShading } from "../subsurface-scattering/applySubsurfaceShading";
+import { applyDetailNormalShading } from "../surface-shaders/applyDetailNormalShading";
+import { applyMaterialOverlayShading } from "../surface-shaders/applyMaterialOverlayShading";
+import { applyProceduralSurfaceShading } from "../surface-shaders/applyProceduralSurfaceShading";
 import { resolveMaterialTexture } from "./resolveMaterialTexture";
 
 /** Build one owned Three physical material for a canonical material record. */
@@ -17,9 +19,9 @@ export function buildRenderMaterial(
   material: IAutoMovieMaterial,
   resolveTexture?: IAutoMovieRenderTextureResolver,
 ): THREE.MeshPhysicalMaterial {
-  return AutoMovieRenderSceneResource.constructOwnedResources(
+  return constructOwnedSceneResources(
     (
-      own: <Resource extends { dispose(): void }>(
+      own: <Resource extends IOwnedResource>(
         resource: Resource,
       ) => Resource,
     ): THREE.MeshPhysicalMaterial => {
@@ -65,9 +67,9 @@ export function buildRenderMaterial(
           material.sheen.color.b,
         );
       if (material.subsurfaceRadius !== undefined)
-        AutoMovieRenderSubsurfaceShading.apply(std, material.subsurfaceRadius);
+        applySubsurfaceShading(std, material.subsurfaceRadius);
       if (material.procedural !== undefined)
-        AutoMovieRenderProceduralShading.applySurface(std, material.procedural);
+        applyProceduralSurfaceShading(std, material.procedural);
       std.map = resolveMaterialTexture(
         material.baseColorTexture,
         "srgb",
@@ -98,7 +100,7 @@ export function buildRenderMaterial(
         );
       if (detailNormal !== null) {
         if (std.normalMap !== null)
-          AutoMovieRenderDetailNormalShading.apply(
+          applyDetailNormalShading(
             std,
             detailNormal,
             material.detailNormalScale ?? 1,
@@ -109,60 +111,38 @@ export function buildRenderMaterial(
           std.normalScale.setScalar(material.detailNormalScale ?? 1);
         }
       }
-      const overlays: IBuildMaterialOverlay[] = (material.overlays ?? []).map(
-        (
-          overlay: IAutoMovieMaterialOverlay,
-        ): {
-          color: THREE.Texture<unknown, THREE.TextureEventMap> | null;
-          blend: "multiply" | "replace";
-          colorFactor: { r: number; g: number; b: number };
-          roughness: number | null;
-          normal: THREE.Texture<unknown, THREE.TextureEventMap> | null;
-          normalScale: number;
-          strength: number;
-        } => ({
-          color: resolveMaterialTexture(
-            overlay.baseColorTexture,
-            "srgb",
-            resolveTexture,
-          ),
-          blend: overlay.blend,
-          colorFactor: overlay.colorFactor ?? { r: 1, g: 1, b: 1 },
-          roughness: overlay.roughness ?? null,
-          normal: resolveMaterialTexture(
-            overlay.normalTexture,
-            "linear",
-            resolveTexture,
-          ),
-          normalScale: overlay.normalScale ?? 1,
-          strength: overlay.strength,
-        }),
-      );
       // an overlay shows only through its colour image; without a resolver there
       // is none, and the material shows alone
-      AutoMovieRenderMaterialOverlayShading.apply(
+      applyMaterialOverlayShading(
         std,
-        overlays.flatMap(
-          (overlay: {
-            color: THREE.Texture<unknown, THREE.TextureEventMap> | null;
-            blend: "multiply" | "replace";
-            colorFactor: { r: number; g: number; b: number };
-            roughness: number | null;
-            normal: THREE.Texture<unknown, THREE.TextureEventMap> | null;
-            normalScale: number;
-            strength: number;
-          }): {
-            color: THREE.Texture<unknown, THREE.TextureEventMap>;
-            blend: "multiply" | "replace";
-            colorFactor: { r: number; g: number; b: number };
-            roughness: number | null;
-            normal: THREE.Texture<unknown, THREE.TextureEventMap> | null;
-            normalScale: number;
-            strength: number;
-          }[] =>
-            overlay.color === null
+        (material.overlays ?? []).flatMap(
+          (
+            overlay: IAutoMovieMaterialOverlay,
+          ): IAutoMovieRenderMaterialOverlayShading[] => {
+            const color: THREE.Texture | null = resolveMaterialTexture(
+              overlay.baseColorTexture,
+              "srgb",
+              resolveTexture,
+            );
+            const normal: THREE.Texture | null = resolveMaterialTexture(
+              overlay.normalTexture,
+              "linear",
+              resolveTexture,
+            );
+            return color === null
               ? []
-              : [{ ...overlay, color: overlay.color }],
+              : [
+                  {
+                    color,
+                    blend: overlay.blend,
+                    colorFactor: overlay.colorFactor ?? { r: 1, g: 1, b: 1 },
+                    roughness: overlay.roughness ?? null,
+                    normal,
+                    normalScale: overlay.normalScale ?? 1,
+                    strength: overlay.strength,
+                  },
+                ];
+          },
         ),
       );
       std.thicknessMap = resolveMaterialTexture(
@@ -196,20 +176,4 @@ export function buildRenderMaterial(
       return std;
     },
   );
-}
-
-interface IBuildMaterialOverlayColorFactor {
-  r: number;
-  g: number;
-  b: number;
-}
-
-interface IBuildMaterialOverlay {
-  color: THREE.Texture<unknown, THREE.TextureEventMap> | null;
-  blend: "multiply" | "replace";
-  colorFactor: IBuildMaterialOverlayColorFactor;
-  roughness: number | null;
-  normal: THREE.Texture<unknown, THREE.TextureEventMap> | null;
-  normalScale: number;
-  strength: number;
 }

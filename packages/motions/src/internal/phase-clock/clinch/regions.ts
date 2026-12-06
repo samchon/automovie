@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanClinch, AutoMovieHumanSide } from "@automovie/interface";
 
-import { SPREAD as CLINCH_SPREAD } from "./SPREAD";
+import { SPREAD } from "./SPREAD";
 import type { IRegionsEntry } from "./IRegionsEntry";
 
 /**
@@ -16,8 +16,8 @@ export function regions(
 ): IAutoMovieMotionHumanClinch.IRegionsResult {
   if (grip === "plum")
     return {
-      left: { region: "nape", across: -CLINCH_SPREAD },
-      right: { region: "nape", across: CLINCH_SPREAD },
+      left: { region: "nape", across: -SPREAD },
+      right: { region: "nape", across: SPREAD },
     };
   const neck: IRegionsEntry = {
     region: collar === "right" ? "neckLeft" : "neckRight",

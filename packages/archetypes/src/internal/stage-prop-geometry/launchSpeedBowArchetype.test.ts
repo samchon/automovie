@@ -1,4 +1,4 @@
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import { AutoMovieArchetypeBow } from "../../weapons/AutoMovieArchetypeBow";
 import { BOW_KOOI } from "./BOW_KOOI";
@@ -46,7 +46,7 @@ describe("launchSpeedBowArchetype", (): void => {
       [-0.01, stroke, "mass"],
       [0.02, -1e-3, "travel"],
       [0.02, stroke + 1e-3, "travel"],
-    ] as const)
+    ] satisfies [number, number, "mass" | "travel"][])
       assert.throws(
         (): number => launchSpeedBowArchetype(bow, mass, travel),
         (error: unknown): boolean => error instanceof AutoMovieArchetypeRefusal && error.axis === axis,

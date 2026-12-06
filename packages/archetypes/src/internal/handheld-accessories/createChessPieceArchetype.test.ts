@@ -1,5 +1,5 @@
-import { archetypeExtent } from "../../../../../test/src/support/archetypes/archetypeExtent";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { archetypeExtent } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeExtent";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { createChessPieceArchetype } from "./createChessPieceArchetype";
 
 describe("createChessPieceArchetype", (): void => {
@@ -11,7 +11,7 @@ describe("createChessPieceArchetype", (): void => {
       ["knight", 0.06],
       ["rook", 0.055],
       ["pawn", 0.05],
-    ] as const) {
+    ] satisfies ["king" | "queen" | "bishop" | "knight" | "rook" | "pawn", number][]) {
       const piece = createChessPieceArchetype({ kind });
       const y = archetypeExtent(piece, "y");
       assert.ok(Math.abs(y.low) <= 1e-12 && Math.abs(y.high - height) <= 1e-12, `${kind} height`);

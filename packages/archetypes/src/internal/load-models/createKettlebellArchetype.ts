@@ -8,7 +8,10 @@ import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDraw
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
-import { AutoMovieArchetypeKettlebell } from "../../gym/AutoMovieArchetypeKettlebell";
+import type { AutoMovieArchetypeKettlebell } from "../../gym/AutoMovieArchetypeKettlebell";
+import { KETTLEBELL_BANDS } from "./KETTLEBELL_BANDS";
+import { KETTLEBELL_UNITS } from "./KETTLEBELL_UNITS";
+import { KETTLEBELL_WINDOW } from "./KETTLEBELL_WINDOW";
 
 /**
  * A kettlebell: a round body with a handle looped over its top, held in one
@@ -24,7 +27,7 @@ export function createKettlebellArchetype(
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeKettlebell.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeKettlebell.Dimension>(
       "kettlebell",
-      AutoMovieArchetypeKettlebell.UNITS,
+      KETTLEBELL_UNITS,
       seed,
       params,
     );
@@ -32,13 +35,13 @@ export function createKettlebellArchetype(
     params.kind ?? "competition";
   const d: Partial<Record<AutoMovieArchetypeKettlebell.Dimension, number>> =
     draw.dimensions(
-      AutoMovieArchetypeKettlebell.BANDS[kind],
-      AutoMovieArchetypeKettlebell.BANDS,
+      KETTLEBELL_BANDS[kind],
+      KETTLEBELL_BANDS,
     );
   const body: number = d.diameter! / 2;
   const slim: number = d.handleDiameter! / 2;
   const top: number = d.height! - slim;
-  const half: number = AutoMovieArchetypeKettlebell.WINDOW / 2 + slim;
+  const half: number = KETTLEBELL_WINDOW / 2 + slim;
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeKettlebell.Affordance,
     AutoMovieArchetypeKettlebell.Dimension
@@ -78,7 +81,7 @@ export function createKettlebellArchetype(
     extent: null,
     grip: "power",
     aperture: d.handleDiameter!,
-    length: AutoMovieArchetypeKettlebell.WINDOW,
+    length: KETTLEBELL_WINDOW,
   });
   return builder.build(d.mass!);
 }

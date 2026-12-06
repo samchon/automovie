@@ -5,7 +5,7 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { type AutoMovieArchetypeEquine } from "../../animals/AutoMovieArchetypeEquine";
 import { solidsQuadrupedAttachments } from "../quadruped-equipment/solidsQuadrupedAttachments";
 import { reinEquineSaddle } from "./reinEquineSaddle";
-import { EquineStirrup } from "./EquineStirrup";
+import { layEquineStirrup } from "./layEquineStirrup";
 import type { EquineTackDimensions } from "./EquineTackDimensions";
 
 import { EQUINE_SIDE_SADDLE_WIDTH } from "./EQUINE_SIDE_SADDLE_WIDTH";
@@ -17,9 +17,9 @@ import { HORSE_BANDS } from "../equine-animation-data/HORSE_BANDS";
 /**
  * Lay the side saddle, its heads, its stirrup and its reins on an equid under
  * construction.
- * Parameter builder: The equid under construction, its body laid.
- * Parameter d: The equid's dimensions.
- * Parameter rig: The equid's rest rig.
+ * @param builder The equid under construction, its body laid.
+ * @param d The equid's dimensions.
+ * @param rig The equid's rest rig.
  */
 export function layEquineSideSaddle(
   builder: AutoMovieArchetypeBuilder<
@@ -117,7 +117,7 @@ export function layEquineSideSaddle(
   });
 
   // One stirrup, on the near side only.
-  EquineStirrup(builder, {
+  layEquineStirrup(builder, {
     side: "left",
     tread: AutoMovieEngineVector3.create(
       rig.barrel.halfWidth + 0.03,

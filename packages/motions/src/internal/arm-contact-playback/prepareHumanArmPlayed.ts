@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import { readHumanDigitBones } from "../hand-kinematics/readHumanDigitBones";
+import { SIDES } from "../reference-frames/SIDES";
 import { HUMAN_ARM_PLAYED_FINGERS } from "./HUMAN_ARM_PLAYED_FINGERS";
 
 /**
@@ -84,11 +85,6 @@ interface IDigit {
    */
   to: readonly [number, number, number];
 }
-
-/**
- * The two hands.
- */
-const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
 
 /**
  * Both hands' digit bones, each finger's chain in order.

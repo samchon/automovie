@@ -1,11 +1,10 @@
-import type { IMeanOutlineItem } from "./IMeanOutlineItem";
-import type { IMeanResult } from "./IMeanResult";
+import type { IHumanFitFloorVector } from "../IHumanFitFloorVector";
 
 /**
  * The same ordered arithmetic mean of corners previously read independently for
  * every edge.
  */
-export function mean(outline: readonly IMeanOutlineItem[]): IMeanResult {
+export function mean(outline: readonly IHumanFitFloorVector[]): IHumanFitFloorVector {
   let x: number = 0;
   let z: number = 0;
   for (const p of outline) {

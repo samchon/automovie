@@ -6,7 +6,7 @@ import type {
   IAutoMovieSkeletonPoseResolution,
 } from "@automovie/interface";
 
-import { AutoMovieEngineKinematics } from "../../kinematics/AutoMovieEngineKinematics";
+import { skeletonJointAxes } from "../kinematics/joint-axes/skeletonJointAxes";
 import type { AutoMovieEngineMotionKinematics } from "../../motion/AutoMovieEngineMotionKinematics";
 import { AutoMovieEngineMotionPlanting } from "../../motion/AutoMovieEngineMotionPlanting";
 import type { IWorkspace as IPrepareChainFitWorkspace } from "./prepare-chain-fit/IWorkspace";
@@ -47,7 +47,7 @@ export function prepareChainFit(
     jointAxes:
       fixed?.props.jointAxes ??
       poseResolution?.jointAxes ??
-      AutoMovieEngineKinematics.skeletonJointAxes(
+      skeletonJointAxes(
         source.skeleton,
         source.jointAxes,
       ),

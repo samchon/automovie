@@ -1,22 +1,22 @@
 import {
-  IAutoMovieFilmTimeline,
+  IAutoMovieResolveProductionFrameRate,
   IAutoMovieProductionFrameRate,
   type IAutoMovieProductionRenderFrame,
   type IAutoMovieProductionRenderLayer,
 } from "@automovie/interface";
 
-import { AutoMovieEngineProduction } from "../../film/AutoMovieEngineProduction";
+import { resolveProductionFrameRate } from "./resolveProductionFrameRate";
 
 /**
  * Stamp layers with independently computed binary64 time at the rational rate.
  */
 export function frame(
-  timeline: IAutoMovieFilmTimeline,
+  timeline: IAutoMovieResolveProductionFrameRate.IProps,
   globalFrame: number,
   layers: IAutoMovieProductionRenderLayer[],
 ): IAutoMovieProductionRenderFrame {
   const frameRate: IAutoMovieProductionFrameRate =
-    AutoMovieEngineProduction.resolveProductionFrameRate(timeline);
+    resolveProductionFrameRate(timeline);
   return {
     globalFrame,
     timelineFrame: globalFrame,

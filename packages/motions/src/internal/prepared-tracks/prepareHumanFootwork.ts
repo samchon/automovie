@@ -64,6 +64,7 @@ import { WALK_REACH_FADE } from "../locomotion/WALK_REACH_FADE";
 import { WALK_REACH_SHORT_KNEE } from "../locomotion/WALK_REACH_SHORT_KNEE";
 import { prepareWalkLegLean } from "../locomotion/prepareWalkLegLean";
 import { prepareWalkReachShort } from "../locomotion/prepareWalkReachShort";
+import { SIDES } from "../reference-frames/SIDES";
 
 /**
  * Prepare authored footfalls and the pelvis that carries their leg tracks.
@@ -84,7 +85,7 @@ export function prepareHumanFootwork<Instant extends string>(
   const start: number = phases.time(props.start);
   const end: number = phases.time(props.end);
   const total: number = phases.end;
-  if (!(0 <= start && start < end && end <= total))
+  if (start < 0 || end <= start || total < end)
     throw parameter("end", end, "the footwork window must open before it ends within the action", "put the footwork's start and end in order within the phases");
   if (!entry.feet.left.planted || !entry.feet.right.planted)
     throw new AutoMovieMotionHumanRefusal({
@@ -136,7 +137,7 @@ export function prepareHumanFootwork<Instant extends string>(
       ? AutoMovieMotionHumanDefaults.number(context, { key: "step.clearance" })
       : undefined;
   const clearance: number = props.lift ?? lift?.value ?? 0;
-  if (!(clearance >= 0) || (clearance === 0 && swings))
+  if (clearance < 0 || (clearance === 0 && swings))
     throw parameter("lift", clearance, "a swing needs positive sole clearance", "give the swing positive clearance or author a slide");
 
   const feet: Record<AutoMovieHumanSide, IFoot> = {
@@ -793,9 +794,9 @@ function resolveSteps<Instant extends string>(
     const time: number = props.phases.time(step.time);
     const leave: number = step.leave === undefined ? previous : props.phases.time(step.leave);
     const slide: boolean = step.slide === true;
-    if (!(previous <= time && leave < time && time <= end))
+    if (time < previous || time <= leave || end < time)
       throw parameter(`steps[${index}].time`, time, "the footfalls must land in order after their departures within the footwork window", "order the footfalls and give the foot time to travel");
-    if (!(last[step.side] <= leave) || (!slide && leave < liftedUntil))
+    if (leave < last[step.side] || (!slide && leave < liftedUntil))
       throw parameter(`steps[${index}].leave`, leave, "the foot leaves before its own last landing or both feet swing at once", "land the previous swing before lifting another foot");
     previous = time;
     last[step.side] = time;
@@ -814,9 +815,9 @@ function resolveSink<Instant extends string>(
     { type: "stop", time: start, value: 0 },
     ...(props.sink ?? []).map((sink: IAutoMovieMotionHumanBase.ISink<Instant>, index: number): AutoMovieEngineMotionKeyCurve.IKey => {
       const time: number = props.phases.time(sink.time);
-      if (!(previous < time && time <= end))
+      if (time <= previous || end < time)
         throw parameter(`sink[${index}].time`, time, "hip sink keys must follow the opening in increasing order", "order the sink keys after the opening and within the footwork");
-      if (!(sink.depth >= 0))
+      if (sink.depth < 0)
         throw parameter(`sink[${index}].depth`, sink.depth, "the hip sink depth cannot be negative", "give the depth below standing in metres");
       previous = time;
       return { type: "stop", time, value: sink.depth };
@@ -909,7 +910,6 @@ interface IWindow {
   input?: string;
 }
 
-const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
 const INPUT: string = "footwork.support";
 const WORLD: IAutoMovieRigidTransform = {
   position: { x: 0, y: 0, z: 0 },

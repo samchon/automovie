@@ -1,14 +1,5 @@
-import {
-  AutoMovieEngineHingedArmSwivel,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRomTolerance,
-} from "@automovie/engine";
-import type {
-  AutoMovieHumanLimb,
-  IAutoMovieHumanLimbGoal,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieQuaternion,
-} from "@automovie/interface";
+import { AutoMovieEngineRomTolerance } from "@automovie/engine";
+import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
 
 import type { IHumanFreeCurveFitAnchor } from "./IHumanFreeCurveFitAnchor";
 import type { IHumanFreeCurveFitCorrection } from "./IHumanFreeCurveFitCorrection";
@@ -16,8 +7,11 @@ import type { IHumanFreeCurveIntervalsKnot } from "./IHumanFreeCurveIntervalsKno
 import type { IHumanFreeCurveIntervalsScope } from "./IHumanFreeCurveIntervalsScope";
 import type { IPrepareHumanAdaptiveKnotsPoint } from "./IPrepareHumanAdaptiveKnotsPoint";
 import type { IPrepareHumanAdaptiveKnotsSeededKnots } from "./IPrepareHumanAdaptiveKnotsSeededKnots";
-import { humanPostureRawEligible } from "./humanPostureRawEligible";
 import { prepareHumanSeededKnots } from "./prepareHumanSeededKnots";
+import type { PrepareHumanFreeCurveIntervalsSeeds as Seeds } from "./PrepareHumanFreeCurveIntervalsSeeds";
+import type { PrepareHumanFreeCurveIntervalsSeed as Seed } from "./PrepareHumanFreeCurveIntervalsSeed";
+import { prepareHumanFreeCurveIntervalsSeedAt as seedAt } from "./prepareHumanFreeCurveIntervalsSeedAt";
+import { prepareHumanFreeCurveIntervalsExcludesFootTurn as excludesFootTurn } from "./prepareHumanFreeCurveIntervalsExcludesFootTurn";
 
 /**
  * The knots of a free-leg curve (`prepareHumanFreeCurve`) from its origin
@@ -128,58 +122,4 @@ export function prepareHumanFreeCurveIntervals({
     }
     return out;
   };
-}
-
-type Seeds = IHumanFreeCurveFitAnchor["seeds"];
-
-type Seed = Seeds[AutoMovieHumanLimb];
-
-/**
- * A named limb's seed among a fit's.
- */
-function seedAt(limb: string): (seeds: Seeds) => Seed {
-  switch (limb) {
-    case "leftArm":
-      return (seeds: Seeds): Seed => seeds.leftArm;
-    case "rightArm":
-      return (seeds: Seeds): Seed => seeds.rightArm;
-    case "leftLeg":
-      return (seeds: Seeds): Seed => seeds.leftLeg;
-    default:
-      return (seeds: Seeds): Seed => seeds.rightLeg;
-  }
-}
-
-/**
- * A validated previous foot and a current orientation goal bound an interval
- * before IK. An accepted foot lies within AutoMovieEngineRomTolerance of its goal and within
- * STEP of the previous achieved orientation. A second ROM tolerance is reserved
- * for the independently evaluated quaternion angles. Such an interval is not
- * direct and is halved without a fit.
- */
-function excludesFootTurn(
-  raw: IAutoMovieMotionHumanPosture,
-  prior: IHumanFreeCurveFitAnchor,
-): boolean {
-  if (raw.rotation !== undefined || !humanPostureRawEligible(raw)) return false;
-  const goals: readonly IAutoMovieHumanLimbGoal[] = Object.values(raw.limbs);
-  if (goals.length * 3 !== prior.rotations.length) return false;
-  for (let index: number = 0; index < goals.length; ++index) {
-    const goal: IAutoMovieQuaternion | undefined = goals[index]!.rotation;
-    if (goal === undefined) continue;
-    const previous: IAutoMovieQuaternion = prior.rotations[3 * index + 2]!;
-    const angle: number =
-      (AutoMovieEngineQuaternion.angleAfterNormalize(
-        previous,
-        AutoMovieEngineQuaternion.normalize(goal),
-      ) *
-        180) /
-      Math.PI;
-    if (
-      angle >
-      AutoMovieEngineHingedArmSwivel.STEP + 2 * AutoMovieEngineRomTolerance
-    )
-      return true;
-  }
-  return false;
 }

@@ -8,6 +8,7 @@ import type {
   IAutoMovieTransform,
 } from "@automovie/interface";
 import { prepareHumanObjectFrame } from "../object-placement/prepareHumanObjectFrame";
+import { readHumanObjectPosedModel } from "./create-human-object-prop/readHumanObjectPosedModel";
 
 /** Expose declared object geometry and optional posed contacts as a performance prop. */
 export function createHumanObjectProp(
@@ -118,18 +119,4 @@ export function createHumanObjectProp(
     motion,
     contact,
   );
-}
-
-/**
- * Read the posed affordances, colliders and span endpoints in model space.
- */
-function readHumanObjectPosedModel(
-  model: IAutoMovieMotionHumanObject.IModel,
-): IAutoMovieMotionHumanProp.IPosed {
-  const shapes: IAutoMoviePhysicalShape[] | undefined = model.shapes?.();
-  return {
-    affordances: model.affordances ?? [],
-    ...(shapes === undefined ? {} : { shapes }),
-    ...(model.span === undefined ? {} : { span: model.span.bind(model) }),
-  };
 }

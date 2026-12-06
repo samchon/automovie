@@ -7,4 +7,10 @@ export interface IPhysicalSettlingCollider {
 
   /** The native collider. */
   collider: AutoMovieEngineXpbdCollider;
+
+  /**
+   * The collider's place in the world's creation order, which indexes a
+   * substep's bounds table; a collider handle is not that place.
+   */
+  index: number;
 }

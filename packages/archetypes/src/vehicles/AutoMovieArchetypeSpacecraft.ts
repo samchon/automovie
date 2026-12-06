@@ -1,11 +1,8 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { SPACECRAFT_CAPSULE_SOURCE } from "../internal/vehicle-structures/SPACECRAFT_CAPSULE_SOURCE";
-import { SPACECRAFT_CREW_COMPARTMENT_SOURCE } from "../internal/vehicle-structures/SPACECRAFT_CREW_COMPARTMENT_SOURCE";
-import { SPACECRAFT_PASSAGE_SOURCE } from "../internal/vehicle-structures/SPACECRAFT_PASSAGE_SOURCE";
-
+import { SPACECRAFT_BANDS } from "../internal/vehicle-structures/SPACECRAFT_BANDS";
+import { SPACECRAFT_UNITS } from "../internal/vehicle-structures/SPACECRAFT_UNITS";
 import { createSpacecraftArchetype } from "../internal/vehicle-structures/createSpacecraftArchetype";
 
 /** Constructs the spacecraft archetype from its recipe. */
@@ -16,8 +13,10 @@ export namespace AutoMovieArchetypeSpacecraft {
    * faces +Z and boarding proceeds along +Z from the walkway. The hatch is
    * closed at rest and swings 90 degrees out to -Z on its -X jamb. Two
    * starboard handrails stage a clear glide alongside the crew furniture. Their
-   * color and function follow the mobility aid guidance in
-   * {@link MOBILITY_AIDS}.
+   * color and function follow the mobility aid guidance of NASA-STD-3001
+   * Volume 2, sections 8.5.2 and 8.5.5
+   * (https://www.nasa.gov/reference/8-0-architecture-vol-2/#8.5): identifiable
+   * handholds give crew contact points to start and stop translating.
    *
    * @param params The model id and any fixed dimensions in metres.
    * @param seed A number that draws the remaining dimensions. With no seed,
@@ -100,15 +99,7 @@ export namespace AutoMovieArchetypeSpacecraft {
   /** Units of the controlled dimensions and derived mass. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    length: "m",
-    width: "m",
-    cabinHeight: "m",
-    hatchWidth: "m",
-    hatchHeight: "m",
-    walkwayLength: "m",
-    mass: "kg",
-  };
+  > = SPACECRAFT_UNITS;
 
   /**
    * Set design bounds. The references identify the visual cue each dimension
@@ -116,43 +107,5 @@ export namespace AutoMovieArchetypeSpacecraft {
    */
   export const BANDS: Readonly<
     Record<DrawnDimension, IAutoMovieArchetypeBand>
-  > = {
-    length: AutoMovieArchetypeBand.metres(
-      6,
-      9,
-      `Fictional set length for a blunt tapered silhouette. Analogy: ${SPACECRAFT_CAPSULE_SOURCE}`,
-    ),
-    width: AutoMovieArchetypeBand.metres(
-      3.4,
-      5,
-      `Fictional cabin width for the central route beside the crew station. Analogy: ${SPACECRAFT_CREW_COMPARTMENT_SOURCE}`,
-    ),
-    cabinHeight: AutoMovieArchetypeBand.metres(
-      2.45,
-      3.25,
-      `Fictional standing floor-to-ceiling height for cabin scenes. Analogy: ${SPACECRAFT_CREW_COMPARTMENT_SOURCE}`,
-    ),
-    hatchWidth: AutoMovieArchetypeBand.metres(
-      1.25,
-      1.6,
-      `Fictional clear opening sized for an upright performer. Analogy: ${SPACECRAFT_CAPSULE_SOURCE}`,
-    ),
-    hatchHeight: AutoMovieArchetypeBand.metres(
-      1.95,
-      2.2,
-      `Fictional clearance for the boarding performer. Analogy: ${SPACECRAFT_CAPSULE_SOURCE}`,
-    ),
-    walkwayLength: AutoMovieArchetypeBand.metres(
-      2,
-      4,
-      `Fictional run for a full boarding stride before the threshold. Analogy: ${SPACECRAFT_PASSAGE_SOURCE}`,
-    ),
-  };
+  > = SPACECRAFT_BANDS;
 }
-
-/*
- * Identifiable handholds give crew contact points to start and stop
- * translating.
- */
-const MOBILITY_AIDS: string =
-  "NASA-STD-3001 Volume 2, sections 8.5.2 and 8.5.5 (https://www.nasa.gov/reference/8-0-architecture-vol-2/#8.5)";

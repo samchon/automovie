@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeQuadrupedGait } from "../../animals/AutoMovieArchetypeQuadrupedGait";
+import type { AutoMovieArchetypeQuadrupedGait } from "../../animals/AutoMovieArchetypeQuadrupedGait";
 
 /*
  * Admission of a quadruped ride's requested gaits and speeds before any stride

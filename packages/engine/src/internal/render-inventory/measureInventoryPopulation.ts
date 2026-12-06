@@ -1,10 +1,10 @@
-import { AutoMovieEngineGeometry } from "../../geometry/AutoMovieEngineGeometry";
 import { AutoMovieEngineIndexBytes } from "../../render/AutoMovieEngineIndexBytes";
 import { AutoMovieEngineNormalBytes } from "../../render/AutoMovieEngineNormalBytes";
 import { AutoMovieEnginePositionBytes } from "../../render/AutoMovieEnginePositionBytes";
 import { measureRenderModel } from "./measureRenderModel";
 import { prepareRenderModelCitations } from "./prepareRenderModelCitations";
 import type { AutoMovieRenderMetric, IAutoMovieCompiledInstancePrototype, IAutoMovieMeasureRenderPopulation, IAutoMovieModel, IAutoMovieRenderModelCost, IAutoMovieRenderOwnerCost, IAutoMovieRenderSubject, IAutoMovieSemanticMaskEntry, IAutoMovieSpace, IAutoMovieTessellation } from "@automovie/interface";
+import { tessellateSurface } from "../primitive-meshing/tessellateSurface";
 
 /**
  * Account for staged and compact populations before simulation and frame
@@ -83,7 +83,7 @@ export function measureInventoryPopulation(
     let groundVertices: number = 0;
     let groundDraws: number = 0;
     for (const surface of space.surfaces) {
-      const mesh: IAutoMovieTessellation | null = AutoMovieEngineGeometry.tessellateSurface(
+      const mesh: IAutoMovieTessellation | null = tessellateSurface(
         surface,
       );
       if (mesh === null) continue;

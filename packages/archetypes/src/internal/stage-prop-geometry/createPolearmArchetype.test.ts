@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { createPolearmArchetype } from "./createPolearmArchetype";
 
 test("brings a lance's tip to the Pattern 1894's overall 2.76 m whatever head it draws", (): void => {
@@ -6,7 +6,7 @@ test("brings a lance's tip to the Pattern 1894's overall 2.76 m whatever head it
 });
 
 test("gives the head its read mass and the shaft the rest", (): void => {
-  for (const kind of ["spear", "lance"] as const)
+  for (const kind of ["spear", "lance"] satisfies ("spear" | "lance")[])
     for (const seed of [1, 2]) {
       const polearm = createPolearmArchetype({ kind }, seed);
       const { headMass, mass } = polearm.dimensions;

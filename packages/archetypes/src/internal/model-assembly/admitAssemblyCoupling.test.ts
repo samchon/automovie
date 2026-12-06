@@ -1,7 +1,8 @@
-import type { IAutoMovieTransform } from "@automovie/interface";
+import type { IAutoMovieAffordanceCoupling, IAutoMovieTransform } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { AutoMovieArchetypeElevator } from "../../architecture/AutoMovieArchetypeElevator";
+import type { AutoMovieArchetypeAssembly } from "../../core/AutoMovieArchetypeAssembly";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import { admitAssemblyCoupling } from "./admitAssemblyCoupling";
 import { prepareAssemblyRest } from "./prepareAssemblyRest";
@@ -11,7 +12,11 @@ const MEMBERS = { car: { archetype: AutoMovieArchetypeElevator.create(undefined,
 const [REST] = prepareAssemblyRest("assembly", "lift", "lift", MEMBERS);
 
 test("couples an articulation to another, leaving every other affordance as it was", (): void => {
-  const follows = { type: "ratio", id: "car/leftDoor", ratio: -1 } as const;
+  const follows: IAutoMovieAffordanceCoupling & { id: AutoMovieArchetypeAssembly.Ids<typeof MEMBERS> } = {
+    type: "ratio",
+    id: "car/leftDoor",
+    ratio: -1,
+  };
   const coupled = admitAssemblyCoupling<typeof MEMBERS>("assembly", REST, "car/rightDoor", follows);
   assert.deepEqual(coupled.affordances.find(({ id }) => id === "car/rightDoor")?.follows, follows);
   assert.equal(coupled.affordances.length, REST.affordances.length);

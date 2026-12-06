@@ -1,9 +1,10 @@
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 
-import { SHUTTLECOCK_BWF_SOURCE } from "../internal/racquet-geometry/SHUTTLECOCK_BWF_SOURCE";
+import { SHUTTLECOCK_BANDS } from "../internal/racquet-geometry/SHUTTLECOCK_BANDS";
+import { SHUTTLECOCK_FEATHERS } from "../internal/racquet-geometry/SHUTTLECOCK_FEATHERS";
+import { SHUTTLECOCK_UNITS } from "../internal/racquet-geometry/SHUTTLECOCK_UNITS";
 import { createShuttlecockArchetype } from "../internal/racquet-geometry/createShuttlecockArchetype";
 
 /** Canonical producer and authoring contract for Shuttlecock. */
@@ -37,40 +38,14 @@ export namespace AutoMovieArchetypeShuttlecock {
   /** The units of the values a caller fixes or lets the draw choose. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    corkDiameter: "m",
-    featherLength: "m",
-    skirtDiameter: "m",
-    mass: "kg",
-  };
+  > = SHUTTLECOCK_UNITS;
 
   /** BWF Law 2.2.1's count of feathers fixed in the base. */
-  export const FEATHERS: number = 16;
+  export const FEATHERS: number = SHUTTLECOCK_FEATHERS;
 
   /** BWF Law 2.2's dimensions and mass limits. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> = {
-    corkDiameter: AutoMovieArchetypeBand.metres(
-      0.025,
-      0.028,
-      SHUTTLECOCK_BWF_SOURCE,
-    ),
-    featherLength: AutoMovieArchetypeBand.metres(
-      0.062,
-      0.07,
-      SHUTTLECOCK_BWF_SOURCE,
-    ),
-    skirtDiameter: AutoMovieArchetypeBand.metres(
-      0.058,
-      0.068,
-      SHUTTLECOCK_BWF_SOURCE,
-    ),
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      0.00474,
-      0.0055,
-      SHUTTLECOCK_BWF_SOURCE,
-    ),
-  };
+  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> =
+    SHUTTLECOCK_BANDS;
 
   /**
    * Build a feathered badminton shuttlecock. The rounded cork's nose sits at

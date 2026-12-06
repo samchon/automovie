@@ -19,19 +19,20 @@ import { prepareBlendEquineStanceSupport } from "./prepareBlendEquineStanceSuppo
 import { transferEquineStanceSupport } from "./transferEquineStanceSupport";
 
 import { EQUINE_STANCE_MOVES_STEP } from "./EQUINE_STANCE_MOVES_STEP";
-import { EQUINE_STANCE_MOVES_LIFT } from "./EQUINE_STANCE_MOVES_LIFT";
-import { EQUINE_STANCE_MOVES_LOAD } from "./EQUINE_STANCE_MOVES_LOAD";
+import { EQUINE_STANCE_LIFT } from "./EQUINE_STANCE_LIFT";
+import { EQUINE_STANCE_LOAD } from "./EQUINE_STANCE_LOAD";
+import { UP } from "../world-axes/UP";
 
 /**
  * A spin on the haunches or on the centre: the horse turns `degrees` about
  * the middle of its hind hooves, or of all four on the centre, in increments
- * of at most `STEP`, each increment stepping the outside fore, the inside
+ * of at most `EQUINE_STANCE_MOVES_STEP`, each increment stepping the outside fore, the inside
  * fore, the outside hind and the inside hind in turn around the pivot, the
  * trunk turning with them; the exit settles over the new anchors.
- * Parameter body: The prepared solver.
- * Parameter start: The state it starts from.
- * Parameter cue: The spin.
- * Returns: Its plan.
+ * @param body The prepared solver.
+ * @param start The state it starts from.
+ * @param cue The spin.
+ * @returns Its plan.
  */
 export function spinEquineStanceMoves<Id extends string, D extends string>(
   body: IEquineBodyPosePrepared<Id, D>,
@@ -59,7 +60,7 @@ export function spinEquineStanceMoves<Id extends string, D extends string>(
   function turned(k: number): AutoMovieArchetypeFrame.IMotion {
     return AutoMovieArchetypeFrame.turn(
       pivot,
-      { x: 0, y: 1, z: 0 },
+      UP,
       (cue.degrees * k) / increments,
     );
   }
@@ -129,7 +130,7 @@ export function spinEquineStanceMoves<Id extends string, D extends string>(
       return prepareArcEquineStanceSupport(
         before.anchors[limb],
         states[index + 1]!.anchors[limb],
-        EQUINE_STANCE_MOVES_LIFT,
+        EQUINE_STANCE_LIFT,
       );
     },
   );
@@ -146,7 +147,7 @@ export function spinEquineStanceMoves<Id extends string, D extends string>(
       {
         label: `${limb}Off`,
         entry: true,
-        time: timeOf((s + EQUINE_STANCE_MOVES_LOAD) * piece),
+        time: timeOf((s + EQUINE_STANCE_LOAD) * piece),
       },
       {
         label: `${limb}On`,
@@ -161,7 +162,7 @@ export function spinEquineStanceMoves<Id extends string, D extends string>(
     end,
     keys: Array.from(
       { length: steps },
-      (_: unknown, s: number): number => (s + (1 + EQUINE_STANCE_MOVES_LOAD) / 2) * piece,
+      (_: unknown, s: number): number => (s + (1 + EQUINE_STANCE_LOAD) / 2) * piece,
     ).concat([1, 2]),
     events,
     goal: (share: number): IEquineBodyPoseGoal => {
@@ -175,13 +176,13 @@ export function spinEquineStanceMoves<Id extends string, D extends string>(
       const before: IEquineStanceRowsState = states[s]!;
       const limb: AutoMovieArchetypeQuadrupedBody.Limb =
         order[s % order.length]!;
-      if (local <= EQUINE_STANCE_MOVES_LOAD)
+      if (local <= EQUINE_STANCE_LOAD)
         return {
-          trunk: transfers[s]!(local / EQUINE_STANCE_MOVES_LOAD),
+          trunk: transfers[s]!(local / EQUINE_STANCE_LOAD),
           limbs: placedEquineStanceSupport(before.anchors),
         };
       const swing: number = eased(
-        (local - EQUINE_STANCE_MOVES_LOAD) / (1 - EQUINE_STANCE_MOVES_LOAD),
+        (local - EQUINE_STANCE_LOAD) / (1 - EQUINE_STANCE_LOAD),
       );
       const anchor: IAutoMovieVector3 = arcs[s]!(swing);
       return {

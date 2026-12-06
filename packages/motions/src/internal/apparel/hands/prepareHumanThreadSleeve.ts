@@ -38,6 +38,7 @@ import type { HumanThreadInput } from "../overhead/HumanThreadInput";
 import type { IHumanThreadMeasure } from "../overhead/IHumanThreadMeasure";
 import { prepareHumanThreadRoll } from "./prepareHumanThreadRoll";
 import { refuseHumanThreadTimes as threadTimes } from "../overhead/refuseHumanThreadTimes";
+import type { IThreadPlan } from "./prepare-human-thread-sleeve/IThreadPlan";
 
 /**
  * Reuse wardrobe's fitted sleeve path and collar placement.
@@ -214,12 +215,6 @@ function prepareSleeve(
       });
     },
   };
-}
-
-/** The wearable path and its natural clock before caller placement. */
-interface IThreadPlan {
-  measure: IHumanThreadMeasure;
-  plan(times: IHumanThreadMeasure): IAutoMovieMotionHumanActionPlan;
 }
 
 export { prepareSleeve as prepareHumanThreadSleeve };

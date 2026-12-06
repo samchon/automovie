@@ -3,7 +3,7 @@ import {
   type IAutoMovieViolationCollector,
 } from "@automovie/interface";
 
-import { AutoMovieEngineSha256DigestPattern } from "../../validation/AutoMovieEngineSha256DigestPattern";
+import { SHA256_DIGEST_PATTERN } from "../model-validation/SHA256_DIGEST_PATTERN";
 import type { IImportedAsset } from "./IImportedAsset";
 import type { IImportedClosure } from "./IImportedClosure";
 import type { IImportedLod } from "./IImportedLod";
@@ -86,7 +86,7 @@ export function gateImportedAppearance(
         `sealed asset path "${entry.path}" is declared twice; one path carries one digest`,
         entry.path,
       );
-    if (!AutoMovieEngineSha256DigestPattern.test(entry.digest))
+    if (!SHA256_DIGEST_PATTERN.test(entry.digest))
       out.push(
         "type",
         `${ap}.digest`,
@@ -135,7 +135,7 @@ export function gateImportedAppearance(
         `a rigid prop's LOD "${entry.level}" maps no humanoid bones, but ${entry.humanoidBones.length} were sealed`,
         entry.humanoidBones.length,
       );
-    const wellFormed: boolean = AutoMovieEngineSha256DigestPattern.test(entry.digest);
+    const wellFormed: boolean = SHA256_DIGEST_PATTERN.test(entry.digest);
     if (!wellFormed)
       out.push(
         "type",

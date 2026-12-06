@@ -1,10 +1,13 @@
-import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { STAIRS_ADA } from "../internal/building-access/STAIRS_ADA";
-import { STAIRS_IBC } from "../internal/building-access/STAIRS_IBC";
+import { STAIRS_BANDS } from "../internal/building-access/STAIRS_BANDS";
+import { STAIRS_CLEARANCE } from "../internal/building-access/STAIRS_CLEARANCE";
+import { STAIRS_EXTENSION } from "../internal/building-access/STAIRS_EXTENSION";
+import { STAIRS_LANDING } from "../internal/building-access/STAIRS_LANDING";
+import { STAIRS_OCCUPANCIES } from "../internal/building-access/STAIRS_OCCUPANCIES";
+import { STAIRS_STEPS } from "../internal/building-access/STAIRS_STEPS";
+import { STAIRS_UNITS } from "../internal/building-access/STAIRS_UNITS";
 
 import { createStairsArchetype } from "../internal/building-access/createStairsArchetype";
 
@@ -48,16 +51,16 @@ export namespace AutoMovieArchetypeStairs {
   export const RAILS: readonly Rail[] = ["left", "right", "both", "none"];
 
   /** Maximum riser count per flight, 20. The minimum is 2. */
-  export const STEPS: number = 20;
+  export const STEPS: number = STAIRS_STEPS;
 
   /** Horizontal gap from the flight edge to the outside of its rail, 0.038 m. */
-  export const CLEARANCE: number = 0.038;
+  export const CLEARANCE: number = STAIRS_CLEARANCE;
 
   /** Level rail extension uphill beyond the final nosing, 0.305 m. */
-  export const EXTENSION: number = 0.305;
+  export const EXTENSION: number = STAIRS_EXTENSION;
 
   /** Maximum landing depth along the flight, 48 in (1.2192 m). */
-  export const LANDING: number = 48 * AutoMovieArchetypeUnits.INCH;
+  export const LANDING: number = STAIRS_LANDING;
 
   /**
    * Names the staged contacts on the flight.
@@ -91,14 +94,7 @@ export namespace AutoMovieArchetypeStairs {
   /** Metres for flight and rail lengths, kilograms per riser for `mass`. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    riser: "m",
-    tread: "m",
-    width: "m",
-    railHeight: "m",
-    railDiameter: "m",
-    mass: "kg",
-  };
+  > = STAIRS_UNITS;
 
   /**
    * Width class `under50` for fewer than 50 occupants or `over50` for 50 or
@@ -113,10 +109,7 @@ export namespace AutoMovieArchetypeStairs {
    */
   export const OCCUPANCIES: Readonly<
     Record<Occupancy, Readonly<Partial<Record<Dimension, number>>>>
-  > = {
-    under50: { width: 0.914 },
-    over50: { width: 1.118 },
-  };
+  > = STAIRS_OCCUPANCIES;
 
   /**
    * Sets the flight's count, rail sides, occupancy, ID and fixed dimensions.
@@ -155,34 +148,5 @@ export namespace AutoMovieArchetypeStairs {
    */
   export const BANDS: Readonly<
     Record<Exclude<Dimension, "width">, IAutoMovieArchetypeBand>
-  > = {
-    riser: AutoMovieArchetypeBand.metres(
-      0.102,
-      0.178,
-      `${STAIRS_IBC} 1011.5.2, risers 4 to 7 in (102 to 178 mm); ${STAIRS_ADA} 504.2 agrees`,
-    ),
-    tread: AutoMovieArchetypeBand.metres(
-      0.279,
-      13 * AutoMovieArchetypeUnits.INCH,
-      `${STAIRS_IBC} 1011.5.2, treads at least 11 in (279 mm); the upper end, 13 in, is an estimate`,
-      true,
-    ),
-    railHeight: AutoMovieArchetypeBand.metres(
-      0.865,
-      0.965,
-      `${STAIRS_ADA} 505.4, gripping surface 34 to 38 in (865 to 965 mm) above the nosings; ${STAIRS_IBC} 1014.2 agrees`,
-    ),
-    railDiameter: AutoMovieArchetypeBand.metres(
-      0.032,
-      0.051,
-      `${STAIRS_ADA} 505.7.1, circular gripping surface 1-1/4 to 2 in (32 to 51 mm)`,
-    ),
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      30,
-      60,
-      AutoMovieArchetypeBand.TYPICAL_MASS,
-      true,
-    ),
-  };
+  > = STAIRS_BANDS;
 }

@@ -1,7 +1,6 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   IAutoMovieMotionFrameTarget,
-  IAutoMovieMotionFrameTargetWorld,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanStrikingAim,
   IAutoMovieMotionHumanVariation,
@@ -12,11 +11,12 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
-import { prepareHumanFrame } from "./prepareHumanFrame";
 import { preparePredict as strikingAimPreparePredict } from "../striking-target/striking-aim/preparePredict";
+import { SHORTEST as STRIKING_AIM_SHORTEST } from "../striking-target/striking-aim/SHORTEST";
 import { STEP as STRIKING_AIM_STEP } from "../striking-target/striking-aim/STEP";
 import { track as strikingAimTrack } from "../striking-target/striking-aim/track";
-import { SHORTEST as STRIKING_AIM_SHORTEST } from "../striking-target/striking-aim/SHORTEST";
+import type { IHumanTrackedStrike } from "./IHumanTrackedStrike";
+import { prepareHumanFrame } from "./prepareHumanFrame";
 import { ZERO } from "./ZERO";
 
 /** Bind committed aim and its optional delayed observations on action seconds. */
@@ -26,7 +26,7 @@ export function prepareHumanWeaponStrikeTracking(
   tracking: IAutoMovieMotionHumanWeapon.IStrike["tracking"],
   start: number,
   time: number,
-): ITrackedStrike | undefined {
+): IHumanTrackedStrike | undefined {
   if (tracking === undefined || tracking === "live") return undefined;
   const frame: ReturnType<ReturnType<typeof prepareHumanFrame>> =
     prepareHumanFrame(context, target)();
@@ -73,11 +73,4 @@ export function prepareHumanWeaponStrikeTracking(
       AutoMovieEngineVector3.subtract(tracker.goal(time), tracker.planned),
     variations: reaction.uses,
   };
-}
-
-interface ITrackedStrike {
-  target: IAutoMovieMotionFrameTargetWorld;
-  corrections: readonly IAutoMovieSuperposeMinimumJerk.IUnit[];
-  displacement(): IAutoMovieVector3;
-  variations: readonly IAutoMovieMotionHumanVariation.IUse[];
 }

@@ -1,6 +1,9 @@
 import type { IAutoMovieInspectionUnderlay } from "@automovie/interface";
 import type { IInspectionUnderlaySize } from "./IInspectionUnderlaySize";
 import type { IInspectionUnderlayPlacement } from "./IInspectionUnderlayPlacement";
+import { ASPECT_TOLERANCE } from "./ASPECT_TOLERANCE";
+import { wrapInspectionAngle } from "./wrapInspectionAngle";
+import { formatInspectionFour } from "./formatInspectionFour";
 
 /**
  * Place a reference image on the floor from its underlay and the texture's
@@ -37,7 +40,7 @@ export function placeInspectionUnderlay(
     const image: number = width / height;
     if (Math.abs(ratio / image - 1) > ASPECT_TOLERANCE)
       throw new Error(
-        `Inspection underlay "${underlay.name}" spans a ${across} by ${deep} m rectangle, width over depth ${round(ratio)}, over an image of ${width} by ${height} pixels, width over height ${round(image)}; the ratios differ by more than 1%, which stretches the image. Place it by two pins instead, as name@pin=u0,v0,x0,z0@pin=u1,v1,x1,z1`,
+        `Inspection underlay "${underlay.name}" spans a ${across} by ${deep} m rectangle, width over depth ${formatInspectionFour(ratio)}, over an image of ${width} by ${height} pixels, width over height ${formatInspectionFour(image)}; the ratios differ by more than 1%, which stretches the image. Place it by two pins instead, as name@pin=u0,v0,x0,z0@pin=u1,v1,x1,z1`,
       );
     return {
       width: across,
@@ -60,7 +63,7 @@ export function placeInspectionUnderlay(
   const dx: number = second.floor.x - first.floor.x;
   const dz: number = second.floor.z - first.floor.z;
   const scale: number = Math.hypot(dx, dz) / Math.hypot(du, dv);
-  const turn: number = normalize(Math.atan2(dz, dx) - Math.atan2(dv, du));
+  const turn: number = wrapInspectionAngle(Math.atan2(dz, dx) - Math.atan2(dv, du));
   // The image centre from the first pin, in metres before the turn.
   const cx: number = (width / 2 - first.pixel.u) * scale;
   const cz: number = (height / 2 - first.pixel.v) * scale;
@@ -76,30 +79,4 @@ export function placeInspectionUnderlay(
     turn,
     metresPerPixel: scale,
   };
-}
-
-/**
- * Largest relative difference between a corner rectangle's aspect ratio and
- * its image's: 1%, far below a visible stretch, yet it catches a swapped or
- * mis-scaled side.
- */
-const ASPECT_TOLERANCE: number = 0.01;
-
-/**
- * An angle in (-π, π].
- */
-function normalize(angle: number): number {
-  const wrapped: number = angle % (2 * Math.PI);
-  return wrapped > Math.PI
-    ? wrapped - 2 * Math.PI
-    : wrapped <= -Math.PI
-      ? wrapped + 2 * Math.PI
-      : wrapped;
-}
-
-/**
- * A ratio to four significant digits for a message.
- */
-function round(value: number): string {
-  return String(Number(value.toPrecision(4)));
 }

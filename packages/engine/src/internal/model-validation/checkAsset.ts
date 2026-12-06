@@ -4,8 +4,8 @@ import {
   type IAutoMovieTextureImageFacts,
 } from "@automovie/interface";
 
-import { AutoMovieEngineText } from "../../text/AutoMovieEngineText";
-import { AutoMovieEngineMaxTextureEdge } from "../../validation/AutoMovieEngineMaxTextureEdge";
+import { compareCodeUnits } from "../text-order/compareCodeUnits";
+import { MAX_TEXTURE_EDGE } from "./MAX_TEXTURE_EDGE";
 import type { ICheckAssetProps } from "./ICheckAssetProps";
 
 /**
@@ -72,7 +72,7 @@ export function checkAsset(props: ICheckAssetProps): void {
     props.out.push(
       "type",
       props.path,
-      `asset "${props.asset}" is ${facts.mediaType}, which this slot cannot sample; expected one of ${[...props.media].sort(AutoMovieEngineText.compareCodeUnits).join(", ")}`,
+      `asset "${props.asset}" is ${facts.mediaType}, which this slot cannot sample; expected one of ${[...props.media].sort(compareCodeUnits).join(", ")}`,
       facts.mediaType,
     );
     return;
@@ -86,11 +86,11 @@ export function checkAsset(props: ICheckAssetProps): void {
         `asset "${props.asset}" reports a ${axis} of ${value}; an image must measure a positive whole number of pixels`,
         value,
       );
-    else if (value > AutoMovieEngineMaxTextureEdge)
+    else if (value > MAX_TEXTURE_EDGE)
       props.out.push(
         "range",
         `${props.path}.${axis}`,
-        `asset "${props.asset}" is ${value} pixels wide on its ${axis}, past the ${AutoMovieEngineMaxTextureEdge} portable limit; downscale it in a recorded processing step`,
+        `asset "${props.asset}" is ${value} pixels wide on its ${axis}, past the ${MAX_TEXTURE_EDGE} portable limit; downscale it in a recorded processing step`,
         value,
       );
   }

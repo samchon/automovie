@@ -56,6 +56,7 @@ export namespace AutoMovieArchetypeCar {
    * @param seed The seed that picks the model and its tyre and draws every
    *   dimension left free inside its band; absent, the first model and tyre,
    *   and each dimension the middle of its band.
+   * @returns The car.
    * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band
    *   or one the class lacks, or a model or tyre the class does not offer.
    */
@@ -476,8 +477,8 @@ export namespace AutoMovieArchetypeCar {
   export type Tyre = "r16c" | "r17c" | "r17" | "r18";
 
   /**
-   * The band of each free dimension, by class; a model's own figures and ranges
-   * are `CAR_MODELS`'s.
+   * The band of each free dimension, by class; a read model's own figures and
+   * ranges take precedence over them.
    */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>

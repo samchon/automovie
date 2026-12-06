@@ -1,4 +1,4 @@
-import { AutoMovieRenderDetailNormalShading } from "../../scene/AutoMovieRenderDetailNormalShading";
+import { spliceDetailTangentNormal } from "./spliceDetailTangentNormal";
 
 /**
  * Blend detail slopes into the base tangent-space normal by whiteout blending.
@@ -6,7 +6,7 @@ import { AutoMovieRenderDetailNormalShading } from "../../scene/AutoMovieRenderD
  * with no supported tangent-space projection boundary.
  */
 export function detailNormalFragment(fragmentShader: string): string {
-  return AutoMovieRenderDetailNormalShading.spliceTangentNormal(
+  return spliceDetailTangentNormal(
     fragmentShader.replace(
       "#include <common>",
       "#include <common>\nuniform sampler2D detailNormalMap;\nuniform float detailNormalScale;\nvarying vec2 vDetailNormalUv;",

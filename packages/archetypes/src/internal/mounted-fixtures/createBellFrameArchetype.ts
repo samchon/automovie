@@ -10,7 +10,9 @@ import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDraw
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
-import { AutoMovieArchetypeBellFrame } from "../../architecture/AutoMovieArchetypeBellFrame";
+import type { AutoMovieArchetypeBellFrame } from "../../architecture/AutoMovieArchetypeBellFrame";
+import { BELL_FRAME_BANDS } from "./BELL_FRAME_BANDS";
+import { BELL_FRAME_UNITS } from "./BELL_FRAME_UNITS";
 
 /** A fixed civic bell in an open timber frame on a low plinth. */
 export function createBellFrameArchetype(
@@ -20,12 +22,12 @@ export function createBellFrameArchetype(
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeBellFrame.Dimension> =
     new AutoMovieArchetypeDrawSession(
       "bell frame",
-      AutoMovieArchetypeBellFrame.UNITS,
+      BELL_FRAME_UNITS,
       seed,
       params,
     );
   const d: Record<AutoMovieArchetypeBellFrame.Dimension, number> =
-    draw.dimensions(AutoMovieArchetypeBellFrame.BANDS);
+    draw.dimensions(BELL_FRAME_BANDS);
   const builder: AutoMovieArchetypeBuilder<
     "step",
     AutoMovieArchetypeBellFrame.Dimension

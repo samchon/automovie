@@ -1,6 +1,6 @@
 import type { IAutoMovieModelPart, IAutoMoviePrimitiveShape, IAutoMovieVector3 } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { partsMassArchetype } from "./partsMassArchetype";
 
@@ -39,7 +39,7 @@ test("refuses an inexact subnormal implicit weight and keeps exact or authored-z
   for (const [factor, relative] of [
     [1, 1],
     [2, 0.5],
-  ] as const)
+  ] satisfies [number, number][])
     assert.equal(partsMassArchetype(distant(factor), 1, { b: relative }).b, Number.MIN_VALUE);
   assert.equal(partsMassArchetype(distant(1), 1, { b: 0.5 }, { b: 0 }).b, 0);
 });
@@ -57,7 +57,7 @@ test("allocates by volume, then by relative density, then by explicit share", ()
     [[block, slab], { slab: 0.5 }, {}, { block: 1.5, slab: 1.5 }],
     [[block, slab], {}, { block: 3, slab: 1 }, { block: 2.25, slab: 0.75 }],
     [[block, slab, plane], {}, {}, { block: 1, slab: 2, plane: 0 }],
-  ] as const) {
+  ] satisfies [IAutoMovieModelPart[], Record<string, number>, Record<string, number>, Record<string, number>][]) {
     const actual: Record<string, number> = partsMassArchetype(parts, 3, densities, shares);
     assert.deepEqual(Object.keys(actual).sort(), Object.keys(masses).sort());
     for (const [id, expected] of Object.entries(masses))

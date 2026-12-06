@@ -3,9 +3,9 @@ import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBui
 import { type AutoMovieArchetypeEquine } from "../../animals/AutoMovieArchetypeEquine";
 import type { IQuadrupedAttachmentsBarrel } from "../quadruped-equipment/IQuadrupedAttachmentsBarrel";
 import { solidsQuadrupedAttachments } from "../quadruped-equipment/solidsQuadrupedAttachments";
-import { EquineSaddleTree } from "./EquineSaddleTree";
+import { layEquineSaddleTree } from "./layEquineSaddleTree";
 import type { IEquineSaddleTreeBar } from "./IEquineSaddleTreeBar";
-import { EquineStirrup } from "./EquineStirrup";
+import { layEquineStirrup } from "./layEquineStirrup";
 import type { EquineTackDimensions } from "./EquineTackDimensions";
 
 import { EQUINE_SADDLE_SEAT_WIDTH } from "./EQUINE_SADDLE_SEAT_WIDTH";
@@ -16,10 +16,10 @@ import { HORSE_BANDS } from "../equine-animation-data/HORSE_BANDS";
 /**
  * Lay the riding saddle, its stirrups and its reins on an equid under
  * construction.
- * Parameter builder: The equid under construction, its body laid.
- * Parameter d: The equid's dimensions.
- * Parameter rig: The equid's rest rig.
- * Parameter trick: Whether the pommel carries the trick saddle's outer grips.
+ * @param builder The equid under construction, its body laid.
+ * @param d The equid's dimensions.
+ * @param rig The equid's rest rig.
+ * @param trick Whether the pommel carries the trick saddle's outer grips.
  */
 export function layEquineSaddle(
   builder: AutoMovieArchetypeBuilder<
@@ -37,7 +37,7 @@ export function layEquineSaddle(
   const bar: number = centre + 0.05;
   const barrel: IQuadrupedAttachmentsBarrel =
     solidsQuadrupedAttachments(rig).trunk;
-  const edge: IEquineSaddleTreeBar = EquineSaddleTree(builder, {
+  const edge: IEquineSaddleTreeBar = layEquineSaddleTree(builder, {
     centre,
     top,
     length: d.seatSize,
@@ -52,7 +52,7 @@ export function layEquineSaddle(
     ["left", 1],
     ["right", -1],
   ] as const) {
-    EquineStirrup(builder, {
+    layEquineStirrup(builder, {
       side,
       tread: AutoMovieEngineVector3.create(
         sign * (barrel.section.halfWidth + 0.03),

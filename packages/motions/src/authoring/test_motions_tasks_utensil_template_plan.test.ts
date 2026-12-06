@@ -29,12 +29,9 @@ import { humanFixtureBody } from "../../../../test/src/features/internal/fixture
 import { testAffordance } from "../../../../test/src/features/internal/fixtures/testAffordance";
 import { motionActionContext } from "../../../../test/src/features/internal/motionActionContext";
 import { nclose } from "../../../../test/src/features/internal/nclose";
+import { ZERO } from "../internal/reference-frames/ZERO";
+import { ORIGIN as IDENTITY } from "../internal/reference-frames/ORIGIN";
 
-const ZERO: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-const IDENTITY: IAutoMovieRigidTransform = {
-  position: ZERO,
-  rotation: AutoMovieEngineQuaternion.identity(),
-};
 const WORLD: IAutoMovieMotionFrameTargetWorld = {
   type: "world",
   transform: IDENTITY,

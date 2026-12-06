@@ -111,13 +111,13 @@ export function prepareTravelHumanLimb(
       placeEnd(posture).position,
     );
     const moved: number = root.place + end.place;
-    if (!(moved < length)) return open;
+    if (moved >= length) return open;
     const near: number = Math.max(length - moved, shortest);
     const far: number = Math.min(length + moved, longest);
     const bent: number = shoulder(near, far);
     const line: number = Math.asin(moved / length) + root.turn + bent;
     const aimed: number = aim(posture) + line;
-    if (!(aimed < Math.PI)) return open;
+    if (aimed >= Math.PI) return open;
     const upper: number =
       root.turn + line / Math.cos(aimed / 2) + swivel(start, last) + 2 * bent;
     return {

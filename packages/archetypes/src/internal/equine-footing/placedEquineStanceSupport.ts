@@ -5,8 +5,8 @@ import type { IEquineBodyPosePlaced } from "../equine-body-placement/IEquineBody
 
 /**
  * Four hooves on their anchors at zero fold.
- * Parameter anchors: Each hoof's terminal endpoint, base model space.
- * Returns: The four placed limbs.
+ * @param anchors Each hoof's terminal endpoint, base model space.
+ * @returns The four placed limbs.
  */
 export function placedEquineStanceSupport(
   anchors: Readonly<

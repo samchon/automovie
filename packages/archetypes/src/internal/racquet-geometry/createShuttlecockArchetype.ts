@@ -10,7 +10,10 @@ import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDraw
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
-import { AutoMovieArchetypeShuttlecock } from "../../sport/AutoMovieArchetypeShuttlecock";
+import type { AutoMovieArchetypeShuttlecock } from "../../sport/AutoMovieArchetypeShuttlecock";
+import { SHUTTLECOCK_BANDS } from "./SHUTTLECOCK_BANDS";
+import { SHUTTLECOCK_FEATHERS } from "./SHUTTLECOCK_FEATHERS";
+import { SHUTTLECOCK_UNITS } from "./SHUTTLECOCK_UNITS";
 
 /** Build a feathered badminton shuttlecock. */
 export function createShuttlecockArchetype(
@@ -23,12 +26,12 @@ export function createShuttlecockArchetype(
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeShuttlecock.Dimension> =
     new AutoMovieArchetypeDrawSession(
       "shuttlecock",
-      AutoMovieArchetypeShuttlecock.UNITS,
+      SHUTTLECOCK_UNITS,
       seed,
       params,
     );
   const dimensions: Record<AutoMovieArchetypeShuttlecock.Dimension, number> =
-    draw.dimensions(AutoMovieArchetypeShuttlecock.BANDS);
+    draw.dimensions(SHUTTLECOCK_BANDS);
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeShuttlecock.Affordance,
     AutoMovieArchetypeShuttlecock.Dimension
@@ -54,9 +57,9 @@ export function createShuttlecockArchetype(
 
   // Taper each vane in its own radial sector. The feather thickness and
   // root width are provisional mesh dimensions.
-  for (let i: number = 0; i < AutoMovieArchetypeShuttlecock.FEATHERS; ++i) {
+  for (let i: number = 0; i < SHUTTLECOCK_FEATHERS; ++i) {
     const angle: number =
-      (2 * Math.PI * i) / AutoMovieArchetypeShuttlecock.FEATHERS;
+      (2 * Math.PI * i) / SHUTTLECOCK_FEATHERS;
     const radial: IAutoMovieVector3 = AutoMovieEngineVector3.create(
       Math.cos(angle),
       0,
@@ -74,7 +77,7 @@ export function createShuttlecockArchetype(
         tip,
         height,
         tip *
-          Math.sin(Math.PI / AutoMovieArchetypeShuttlecock.FEATHERS) *
+          Math.sin(Math.PI / SHUTTLECOCK_FEATHERS) *
           0.96,
       ],
     ] as const)

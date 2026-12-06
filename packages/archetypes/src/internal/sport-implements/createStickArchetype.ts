@@ -1,6 +1,7 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
-import { AutoMovieArchetypeStick } from "../../sport/AutoMovieArchetypeStick";
+import type { AutoMovieArchetypeStick } from "../../sport/AutoMovieArchetypeStick";
+import { STICK_PRODUCERS } from "./STICK_PRODUCERS";
 
 /** Reads a saved stick recipe using its canonical producer. */
 export function createStickArchetype(
@@ -11,5 +12,5 @@ export function createStickArchetype(
   AutoMovieArchetypeStick.Dimension
 > {
   const kind: AutoMovieArchetypeStick.Kind = params.kind;
-  return AutoMovieArchetypeStick.PRODUCERS[kind](params, seed);
+  return STICK_PRODUCERS[kind](params, seed);
 }

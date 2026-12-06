@@ -1,27 +1,5 @@
-import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineMath,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
-import type {
-  AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
-  IAutoMovieAffordance,
-  IAutoMovieMotionContactFreedomSlab,
-  IAutoMovieMotionFrameTargetSegment,
-  IAutoMovieMotionFrameTargetSite,
-  IAutoMovieMotionFrameTargetWorld,
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanCustody,
-  IAutoMovieMotionHumanCustodyWear,
-  IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPrepared,
-  IAutoMovieMotionHumanSlipRing,
-  IAutoMovieQuaternion,
-  IAutoMovieRigidTransform,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import { AutoMovieEngineBoneIndex, AutoMovieEngineVector3 } from "@automovie/engine";
+import type { AutoMovieHumanSide, IAutoMovieMotionContactFreedomSlab, IAutoMovieMotionFrameTargetSegment, IAutoMovieMotionFrameTargetSite, IAutoMovieMotionFrameTargetWorld, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanCustodyWear, IAutoMovieMotionHumanPhases, IAutoMovieMotionHumanPrepared, IAutoMovieMotionHumanSlipRing, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
@@ -32,7 +10,11 @@ import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanR
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { SLIP_RING_SEAT } from "./SLIP_RING_SEAT";
 import { SLIP_RING_LINE_UP } from "./SLIP_RING_LINE_UP";
-import { readWardrobeAffordance } from "./hands/readWardrobeAffordance";
+import { fingerFrame } from "./slip-ring/fingerFrame";
+import { fingerOf } from "./slip-ring/fingerOf";
+import type { IFinger } from "./slip-ring/IFinger";
+import { ringRoll } from "./slip-ring/ringRoll";
+import { underside } from "./slip-ring/underside";
 
 /**
  * Slip a ring onto a partner's finger.
@@ -242,128 +224,4 @@ export function slipRing(
     ],
     decisive: "strokeEnd",
   });
-}
-
-type Face = NonNullable<IAutoMovieMotionFrameTargetSegment["face"]>;
-
-/**
- * The hole's axis in the hand's frame, for the placement owner to free its
- * roll without tilting it off the finger. The placement refuses a missing
- * hold itself.
- */
-function ringRoll(
-  context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSlipRing>,
-  side: AutoMovieHumanSide,
-): IAutoMovieMotionContactFreedomSlab | undefined {
-  const held: IAutoMovieMotionHumanCustody.ICustody | null =
-    AutoMovieMotionHumanCustody.held(context, {
-      prop: context.params.prop,
-      time: 0,
-    });
-  if (held?.side !== side) return undefined;
-  const wear: IAutoMovieAffordance = readWardrobeAffordance(
-    context.prop(context.params.prop).prop,
-    "wear",
-    "socket",
-  );
-  return {
-    type: "slab",
-    normal: AutoMovieEngineQuaternion.rotateVector(
-      AutoMovieEngineQuaternion.multiply(
-        held.offset.rotation,
-        wear.frame.rotation,
-      ),
-      { x: 0, y: 1, z: 0 },
-    ),
-  };
-}
-
-/**
- * The ring's socket declares its hole along +Y. A finger bone's rest +Y
- * does not necessarily follow the finger, so read the actual seat-to-tip
- * chord. Keep the phalanx's transverse reference to give the freed roll a
- * reproducible starting frame.
- */
-function fingerFrame(
-  axial: IAutoMovieVector3,
-  phalanx: IAutoMovieQuaternion,
-): IAutoMovieQuaternion {
-  const y: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(axial);
-  const normal: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
-    y,
-    AutoMovieEngineQuaternion.rotateVector(phalanx, { x: 0, y: 1, z: 0 }),
-  );
-  const lateral: IAutoMovieVector3 = AutoMovieEngineVector3.cross(
-    y,
-    AutoMovieEngineQuaternion.rotateVector(phalanx, { x: 0, y: 0, z: 1 }),
-  );
-  const x: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-    AutoMovieEngineVector3.length(normal) >=
-      AutoMovieEngineVector3.length(lateral)
-      ? normal
-      : lateral,
-  );
-  return AutoMovieEngineMath.quaternionFromBasis(
-    x,
-    y,
-    AutoMovieEngineVector3.cross(x, y),
-  );
-}
-
-/**
- * Choose the local forearm face whose normal is closest to down. Only the
- * face id is fixed at entry, so the palm continues to follow the forearm.
- */
-function underside(rotation: IAutoMovieQuaternion): Face {
-  function height(axis: IAutoMovieVector3): number {
-    return AutoMovieEngineQuaternion.rotateVector(rotation, axis).y;
-  }
-  const front: number = height({ x: 0, y: 0, z: 1 });
-  const back: number = height({ x: 0, y: 0, z: -1 });
-  const left: number = height({ x: 1, y: 0, z: 0 });
-  const right: number = height({ x: -1, y: 0, z: 0 });
-  // The first of the lowest, in this order.
-  const lowest: number = Math.min(front, back, left, right);
-  return lowest === back && back < front
-    ? "back"
-    : lowest === left && left < front
-      ? "left"
-      : lowest === right && right < front
-        ? "right"
-        : "front";
-}
-
-/**
- * A finger's proximal phalanx and its fingertip site.
- */
-interface IFinger {
-  base: AutoMovieHumanoidBone;
-  tip: string;
-}
-
-/**
- * The finger a hand is given the ring on.
- */
-function fingerOf(
-  left: boolean,
-  finger: IAutoMovieMotionHumanSlipRing.Finger,
-): IFinger {
-  switch (finger) {
-    case "index":
-      return left
-        ? { base: "leftIndexProximal", tip: "indexTipLeft" }
-        : { base: "rightIndexProximal", tip: "indexTipRight" };
-    case "middle":
-      return left
-        ? { base: "leftMiddleProximal", tip: "middleTipLeft" }
-        : { base: "rightMiddleProximal", tip: "middleTipRight" };
-    case "ring":
-      return left
-        ? { base: "leftRingProximal", tip: "ringTipLeft" }
-        : { base: "rightRingProximal", tip: "ringTipRight" };
-    case "little":
-      return left
-        ? { base: "leftLittleProximal", tip: "littleTipLeft" }
-        : { base: "rightLittleProximal", tip: "littleTipRight" };
-  }
 }

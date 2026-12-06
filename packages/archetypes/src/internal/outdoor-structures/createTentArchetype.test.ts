@@ -1,6 +1,6 @@
-import { archetypeBandSweep } from "../../../../../test/src/support/archetypes/archetypeBandSweep";
-import { archetypeExtent } from "../../../../../test/src/support/archetypes/archetypeExtent";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { archetypeBandSweep } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeBandSweep";
+import { archetypeExtent } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeExtent";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { AutoMovieArchetypeTent } from "../../nature/AutoMovieArchetypeTent";
 import { createTentArchetype } from "./createTentArchetype";
 
@@ -21,7 +21,7 @@ describe("createTentArchetype", (): void => {
             ["side wall", 1.25, 1.4, (s: number) => archetypeExtent(tent(s), "y", ["walls"]).size],
             ["vestibule to vestibule", 6.6, 6.6, (s: number) => archetypeExtent(tent(s), "z").size],
             ["mass", 49, 53, (s: number) => tent(s).body.mass],
-          ] as const
+          ] satisfies [string, number, number, (s: number) => number][]
         ).map(([name, minimum, maximum, measure]) => ({
           name,
           minimum,
@@ -50,12 +50,12 @@ describe("createTentArchetype", (): void => {
         ["backDoor", -3.3, 1.3, 1.4],
         ["frontInnerDoor", 2, 1, 1.75],
         ["backInnerDoor", -2, 1, 1.75],
-      ] as const) {
+      ] satisfies [AutoMovieArchetypeTent.Affordance, number, number, number][]) {
         const door = made.affordance(id);
         assert.ok(Math.abs(door.frame.translation.z - z) <= 1e-9, id);
         assert.ok(Math.abs(door.frame.translation.y) <= 1e-12, id);
-        assert.ok(Math.abs(door.width! - width) <= 1e-12, id);
-        assert.ok(Math.abs(door.height! - height) <= 1e-12, id);
+        assert.ok(Math.abs((door.width ?? NaN) - width) <= 1e-12, id);
+        assert.ok(Math.abs((door.height ?? NaN) - height) <= 1e-12, id);
       }
     }
   });

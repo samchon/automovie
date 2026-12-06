@@ -1,4 +1,6 @@
 import type { IQuadrupedBarrelSection } from "./IQuadrupedBarrelSection";
+import { QUADRUPED_BARREL_GAUSS } from "./QUADRUPED_BARREL_GAUSS";
+import { QUADRUPED_BARREL_PANELS } from "./QUADRUPED_BARREL_PANELS";
 
 /**
  * The surface's length round the section from the second semi-axis's end (the
@@ -15,11 +17,11 @@ import type { IQuadrupedBarrelSection } from "./IQuadrupedBarrelSection";
 export function arcQuadrupedBarrel(section: IQuadrupedBarrelSection, angle: number): number {
   const a: number = section.halfWidth;
   const b: number = section.halfDepth;
-  const width: number = angle / PANELS;
+  const width: number = angle / QUADRUPED_BARREL_PANELS;
   let total: number = 0;
-  for (let k: number = 0; k < PANELS; k++) {
+  for (let k: number = 0; k < QUADRUPED_BARREL_PANELS; k++) {
     const middle: number = (k + 0.5) * width;
-    for (const [node, weight] of GAUSS) {
+    for (const [node, weight] of QUADRUPED_BARREL_GAUSS) {
       const t: number = middle + (node * width) / 2;
       total +=
         (weight * width * Math.hypot(a * Math.cos(t), b * Math.sin(t))) / 2;
@@ -27,19 +29,3 @@ export function arcQuadrupedBarrel(section: IQuadrupedBarrelSection, angle: numb
   }
   return total;
 }
-
-/**
- * Five-point Gauss-Legendre nodes on [-1, 1] and their weights.
- */
-const GAUSS: readonly (readonly [number, number])[] = [
-  [0, 128 / 225],
-  [-Math.sqrt(5 - 2 * Math.sqrt(10 / 7)) / 3, (322 + 13 * Math.sqrt(70)) / 900],
-  [Math.sqrt(5 - 2 * Math.sqrt(10 / 7)) / 3, (322 + 13 * Math.sqrt(70)) / 900],
-  [-Math.sqrt(5 + 2 * Math.sqrt(10 / 7)) / 3, (322 - 13 * Math.sqrt(70)) / 900],
-  [Math.sqrt(5 + 2 * Math.sqrt(10 / 7)) / 3, (322 - 13 * Math.sqrt(70)) / 900],
-];
-
-/**
- * Quadrature panels over an arc.
- */
-const PANELS: number = 8;

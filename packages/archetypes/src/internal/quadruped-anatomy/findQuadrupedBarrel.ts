@@ -4,7 +4,7 @@ import { QuadrupedRecord } from "../quadruped-placement/QuadrupedRecord";
 import type { IQuadrupedBarrelAnimal } from "./IQuadrupedBarrelAnimal";
 import type { IQuadrupedBarrelBar } from "./IQuadrupedBarrelBar";
 import { posedQuadrupedBarrel } from "./posedQuadrupedBarrel";
-import type { QuadrupedBarrelPart } from "./QuadrupedBarrelPart";
+import { publishedQuadrupedBarrel } from "./publishedQuadrupedBarrel";
 
 /**
  * A part's barrel as posed, when the producer published that part as one of
@@ -20,15 +20,7 @@ import type { QuadrupedBarrelPart } from "./QuadrupedBarrelPart";
 export function findQuadrupedBarrel(animal: IQuadrupedBarrelAnimal, id: string): IQuadrupedBarrelBar | undefined {
   const barrel: AutoMovieArchetypeQuadrupedBody.IBarrel =
     QuadrupedRecord(animal).barrel;
-  return published(barrel, id) ? posedQuadrupedBarrel(animal, id) : undefined;
-}
-
-/**
- * Whether the record publishes a barrel of the part.
- */
-function published(
-  barrel: AutoMovieArchetypeQuadrupedBody.IBarrel,
-  id: string,
-): id is QuadrupedBarrelPart {
-  return Object.hasOwn(barrel, id);
+  return publishedQuadrupedBarrel(barrel, id)
+    ? posedQuadrupedBarrel(animal, id)
+    : undefined;
 }

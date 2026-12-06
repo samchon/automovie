@@ -4,7 +4,7 @@ import { admitHumanRepeatCount } from "./admitHumanRepeatCount";
 /** Admit the cycles and open window shared by the two stroke clocks. */
 export function admitHumanStrokeClockWindow(count: number, start: number, end: number): void {
   admitHumanRepeatCount(count);
-  if (!(end > start))
+  if (end <= start)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "until",

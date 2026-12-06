@@ -1,5 +1,4 @@
 import {
-  AutoMovieEngineMath,
   AutoMovieEngineQuaternion,
   AutoMovieEngineRigidTransform,
   AutoMovieEngineVector3,
@@ -9,10 +8,7 @@ import type {
   IAutoMovieMotionFrameSample,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanContactWindow,
-  IAutoMovieMotionHumanEntryState,
   IAutoMovieMotionHumanPreparedContact,
-  IAutoMovieMotionHumanPreparedCurve,
   IAutoMovieMotionHumanPreparedInput,
   IAutoMovieMotionHumanPreparedLimb,
   IAutoMovieMotionHumanPreparedPart,
@@ -24,11 +20,8 @@ import type {
 } from "@automovie/interface";
 
 import { joinHumanParts } from "../part-composition/joinHumanParts";
-import { polynomialThroughReads } from "./polynomialThroughReads";
 import { prepareHumanJointTrack } from "./prepareHumanJointTrack";
-import { prepareHumanLegTrack } from "./prepareHumanLegTrack";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
-import { prepareHumanRootTrack } from "./prepareHumanRootTrack";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { HumanFootRotation } from "../foot-support/HumanFootRotation";
 import { humanFootHeading } from "../foot-support/humanFootHeading";
@@ -40,7 +33,19 @@ import { AutoMovieMotionHumanEntry } from "../../authoring/AutoMovieMotionHumanE
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanGrip } from "../../authoring/AutoMovieMotionHumanGrip";
 import { ZERO } from "../reference-frames/ZERO";
-import { ORIGIN as IDENTITY } from "../reference-frames/ORIGIN";
+import type { Support } from "./prepare-step-board/Support";
+import type { IBoardFrame } from "./prepare-step-board/IBoardFrame";
+import { boardSupport } from "./prepare-step-board/boardSupport";
+import { sameFrame } from "./prepare-step-board/sameFrame";
+import { footFrame } from "./prepare-step-board/footFrame";
+import { still } from "./prepare-step-board/still";
+import { pointRate } from "./prepare-step-board/pointRate";
+import { localRate } from "./prepare-step-board/localRate";
+import { boardCurve } from "./prepare-step-board/boardCurve";
+import { legTrack } from "./prepare-step-board/legTrack";
+import { rootTrack } from "./prepare-step-board/rootTrack";
+import { assertReach } from "./prepare-step-board/assertReach";
+import { siteRefusal } from "./prepare-step-board/siteRefusal";
 
 /**
  * Transfer two planted feet through ordered swings. A swing is expressed in
@@ -57,7 +62,7 @@ export function prepareStepBoard<Instant extends string>(
   const start: number = phases.time(props.start);
   const leadOn: number = phases.time(props.time);
   const end: number = phases.time(props.end);
-  if (!(0 <= start && start < leadOn && leadOn < end && end <= phases.end))
+  if (start < 0 || leadOn <= start || end <= leadOn || phases.end < end)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter", axis: "time", value: leadOn,
       reason: "the leading landing must follow the first lift and precede the trailing landing",
@@ -366,166 +371,3 @@ export function prepareStepBoard<Instant extends string>(
   }
   return joinHumanParts([base, ...grips]);
 }
-type Support = IAutoMovieMotionHumanContactWindow.ISupport;
-
-type Foot = IAutoMovieMotionHumanEntryState.IFoot;
-
-interface IBoardFrame {
-  input?: string;
-  support: Support;
-  at(t: number): IAutoMovieMotionFrameSample;
-}
-
-interface IBoardKey {
-  time: number;
-  point: IAutoMovieVector3;
-  rate: IAutoMovieVector3;
-}
-
-/** Bind the material support address carried by a landing target. */
-function boardSupport(
-  context: IAutoMovieMotionHumanActionContext,
-  target: IAutoMovieMotionFrameTarget,
-  side: AutoMovieHumanSide,
-): Support {
-  if (target.type === "world")
-    return { kind: "ground", height: target.transform.position.y };
-  if (target.type === "offset") {
-    const support: Support = boardSupport(context, target.of, side);
-    if (support.kind !== "prop" || target.axes !== "world") return support;
-  }
-  if (target.type === "root" || target.type === "site") {
-    const subject: string | undefined = target.entity;
-    if (subject !== undefined && subject !== context.subject) {
-      context.prop(subject);
-      return {
-        kind: "prop",
-        subject,
-        ...(target.type === "site" ? { point: target.site } : {}),
-      };
-    }
-  }
-  throw siteRefusal("onto", side);
-}
-
-/** Reuse a named root or site frame already bound by a foot. */
-function sameFrame(a: IAutoMovieMotionFrameTarget, b: IAutoMovieMotionFrameTarget): boolean {
-  return a === b || (a.type === "root" && b.type === "root" && a.entity === b.entity) ||
-    (a.type === "site" && b.type === "site" && a.entity === b.entity && a.site === b.site);
-}
-
-/** Convert an entry foot to the transform the prepared track holds. */
-function footFrame(foot: Foot): IAutoMovieRigidTransform {
-  return { position: foot.ankle, rotation: foot.rotation };
-}
-
-/** Sample a stationary frame. */
-function still(transform: IAutoMovieRigidTransform = IDENTITY): IAutoMovieMotionFrameSample {
-  return {
-    transform,
-    velocity: ZERO,
-    angularVelocity: ZERO,
-    acceleration: ZERO,
-  };
-}
-
-/** A material point's world velocity on a rigid moving support. */
-function pointRate(frame: IAutoMovieMotionFrameSample, point: IAutoMovieVector3): IAutoMovieVector3 {
-  return AutoMovieEngineVector3.add(
-    frame.velocity,
-    AutoMovieEngineVector3.cross(
-      frame.angularVelocity,
-      AutoMovieEngineVector3.subtract(point, frame.transform.position),
-    ),
-  );
-}
-
-/** Subtract material motion before expressing a point rate in the carrier. */
-function localRate(frame: IAutoMovieMotionFrameSample, point: IAutoMovieVector3, velocity: IAutoMovieVector3): IAutoMovieVector3 {
-  return AutoMovieEngineQuaternion.rotateVector(
-    AutoMovieEngineQuaternion.inverse(frame.transform.rotation),
-    AutoMovieEngineVector3.subtract(velocity, pointRate(frame, point)),
-  );
-}
-
-/** Prepare exact Hermite tangents, including a carrier moving against the swing. */
-function boardCurve(keys: readonly IBoardKey[]): IAutoMovieMotionHumanPreparedCurve {
-  const coefficients: number[] = [];
-  for (const [index, to] of keys.slice(1).entries()) {
-    const from: IBoardKey = keys[index]!;
-    const span: number = to.time - from.time;
-    for (const axis of ["x", "y", "z"] as const) {
-      const at: (u: number) => number = AutoMovieEngineMath.prepareCubicHermiteValue(
-        from.point[axis],
-        from.rate[axis],
-        to.point[axis],
-        to.rate[axis],
-        span,
-      );
-      coefficients.push(
-        ...polynomialThroughReads([at(0), at(1 / 3), at(2 / 3), at(1)], span),
-      );
-    }
-  }
-  return {
-    times: keys.map(({ time }) => time),
-    width: 3,
-    degree: 3,
-    coefficients,
-  };
-}
-
-/** Retain the entry knee plane while anchoring or swinging the ankle. */
-function legTrack(context: IAutoMovieMotionHumanActionContext, side: AutoMovieHumanSide, frame: IBoardFrame, start: number, end: number, from: IAutoMovieRigidTransform, to?: IAutoMovieRigidTransform, land: number = end): IAutoMovieMotionHumanPreparedLimb {
-  return prepareHumanLegTrack(context, {
-    side,
-    start,
-    end,
-    ...(frame.input === undefined ? {} : { input: frame.input }),
-    keys: [
-      {
-        type: "stop",
-        time: start,
-        ankle: from.position,
-        rotation: from.rotation,
-      },
-      ...(to === undefined ? [] : [{ type: "stop" as const, time: land, ankle: to.position, rotation: to.rotation }]),
-    ],
-  });
-}
-
-/** Keep root attitude relative to the frame that carries it. */
-function rootTrack(frame: IBoardFrame, start: number, end: number, pose: IAutoMovieRigidTransform): IAutoMovieMotionHumanPreparedRoot {
-  return prepareHumanRootTrack({
-    start,
-    end,
-    ...(frame.input === undefined ? {} : { input: frame.input }),
-    position: [{ type: "stop", time: start, value: pose.position }],
-    rotation: [{ type: "stop", time: start, value: pose.rotation }],
-  });
-}
-
-/** Apply the same short-step reach bound as the named dock crossing. */
-function assertReach(side: AutoMovieHumanSide, distance: number, maximum: number): void {
-  if (distance <= maximum) return;
-  throw new AutoMovieMotionHumanRefusal({
-    kind: "reach",
-    axis: "onto",
-    value: distance,
-    feasible: { kind: "range", minimum: 0, maximum, unit: "m" },
-    reason: `the ${side} landing lies ${distance} m from its take-off`,
-    fix: "bring the landing closer to the take-off at the boarding instants",
-  });
-}
-
-/** Explain the material-frame requirement. */
-function siteRefusal(axis: string, side: AutoMovieHumanSide): AutoMovieMotionHumanRefusal {
-  return new AutoMovieMotionHumanRefusal({
-    kind: "affordance",
-    axis,
-    value: side,
-    reason: `the ${side} foot needs a world or prop support`,
-    fix: "use a world point, a prop root or a prop site, optionally with a local offset",
-  });
-}
-

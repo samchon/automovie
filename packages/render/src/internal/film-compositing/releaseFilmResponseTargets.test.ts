@@ -1,6 +1,6 @@
 import * as THREE from "three";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { allocateFilmTargets } from "./allocateFilmTargets";
 import type { IFilmKernelTargets } from "./IFilmKernelTargets";
 import type { IFilmTargets } from "./IFilmTargets";
@@ -8,8 +8,8 @@ import { releaseFilmResponseTargets } from "./releaseFilmResponseTargets";
 
 describe("releaseFilmResponseTargets", (): void => {
   test("releases the linear frame, every pyramid level and both targets of every kernel, once", (): void => {
-    const stage: { targets: IFilmTargets | null } = { targets: allocateFilmTargets(64, 64) };
-    const targets: IFilmTargets = stage.targets!;
+    const targets: IFilmTargets = allocateFilmTargets(64, 64);
+    const stage: { targets: IFilmTargets | null } = { targets };
     const all: THREE.WebGLRenderTarget[] = [
       targets.linear,
       ...targets.pyramid,

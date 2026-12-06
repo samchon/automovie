@@ -12,16 +12,17 @@ import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal"
 /**
  * Resolves authored articulation inputs to independent leaders, reversing only
  * couplings that explicitly permit it.
- * Parameter archetype: The producer's name for refusals.
- * Parameter byId: The model's affordances by id.
- * Parameter articulations: The model's articulation ids.
- * Returns: A reader from authored travels to one travel per independently
- * driven leader, without changing the authored state.
- * For an unknown articulation, an
- * out-of-range travel, a non-reversible follower, a non-invertible or
- * unresolved coupling, a follows cycle, or two inputs driving the same
- * leader. Redundant inputs are refused too, so input order never decides the
- * state.
+ *
+ * @param archetype The producer's name for refusals.
+ * @param byId The model's affordances by id.
+ * @param articulations The model's articulation ids.
+ * @returns A reader from authored travels to one travel per independently
+ *   driven leader, without changing the authored state.
+ * @throws {AutoMovieArchetypeRefusal} For an unknown articulation, an
+ *   out-of-range travel, a non-reversible follower, a non-invertible or
+ *   unresolved coupling, a follows cycle, or two inputs driving the same
+ *   leader. Redundant inputs are refused too, so input order never decides
+ *   the state.
  */
 export function prepareArchetypeArticulationState(
   archetype: string,

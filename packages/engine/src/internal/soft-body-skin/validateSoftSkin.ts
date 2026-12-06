@@ -1,12 +1,14 @@
-import {
+import type {
   IAutoMovieSoftBodyDomain,
   IAutoMovieSoftSkin,
   IAutoMovieSoftTethers,
-  type IAutoMovieViolationAppendSink,
+  IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
 
-import { AutoMovieEngineSoftBody } from "../../soft/AutoMovieEngineSoftBody";
-import { AutoMovieEngineSoftMaxParticles } from "../../soft/AutoMovieEngineSoftMaxParticles";
+import { validateSoftInteger } from "../soft-body-validation/validateSoftInteger";
+import { validateSoftNumeric } from "../soft-body-validation/validateSoftNumeric";
+import { SOFT_MAX_PARTICLES } from "../soft-body-limits/SOFT_MAX_PARTICLES";
+import { softSkinParticleSurfaced } from "./softSkinParticleSurfaced";
 
 /**
  * Admit a domain's tethers and skin.
@@ -20,10 +22,10 @@ import { AutoMovieEngineSoftMaxParticles } from "../../soft/AutoMovieEngineSoftM
  * has a non-negative distance and a positive radius, and needs a lattice
  * triangle around its particle whose three particles are all skinned, since
  * that is where its normal comes from.
- * Parameter out: The collector the domain's validation writes to.
- * Parameter root: The domain's path.
- * Parameter domain: The domain.
- * Parameter count: The lattice's particle count.
+ * @param out The collector the domain's validation writes to.
+ * @param root The domain's path.
+ * @param domain The domain.
+ * @param count The lattice's particle count.
  */
 export function validateSoftSkin(
   out: IAutoMovieViolationAppendSink,
@@ -33,7 +35,7 @@ export function validateSoftSkin(
 ): void {
   const tethers: IAutoMovieSoftTethers | null = domain.tethers ?? null;
   if (tethers !== null)
-    AutoMovieEngineSoftBody.validateSoftNumeric(
+    validateSoftNumeric(
       out,
       `${root}.tethers.stretch`,
       "tether stretch",
@@ -48,7 +50,7 @@ export function validateSoftSkin(
   // Whether each admitted particle is anchored, skinned and already listed.
   const admitted: number = Math.max(
     0,
-    Math.min(count, AutoMovieEngineSoftMaxParticles),
+    Math.min(count, SOFT_MAX_PARTICLES),
   );
   const anchored: Uint8Array = new Uint8Array(admitted);
   const skinned: Uint8Array = new Uint8Array(admitted);
@@ -58,7 +60,7 @@ export function validateSoftSkin(
   skin.particles.forEach(
     (entry: IAutoMovieSoftSkin.IParticle, index: number): void => {
       const path: string = `${root}.skin.particles[${index}]`;
-      AutoMovieEngineSoftBody.validateSoftInteger(
+      validateSoftInteger(
         out,
         `${path}.particle`,
         "skinned particle",
@@ -90,7 +92,7 @@ export function validateSoftSkin(
           entry.weights.length,
         );
       for (const [at, weight] of entry.weights.entries()) {
-        AutoMovieEngineSoftBody.validateSoftNumeric(
+        validateSoftNumeric(
           out,
           `${path}.weights[${at}].weight`,
           "skin weight",
@@ -128,7 +130,7 @@ export function validateSoftSkin(
           Math.abs(sum - 1),
         );
 
-      AutoMovieEngineSoftBody.validateSoftNumeric(
+      validateSoftNumeric(
         out,
         `${path}.maxDistance`,
         "skin max distance",
@@ -140,7 +142,7 @@ export function validateSoftSkin(
       const backStop: IAutoMovieSoftSkin.IBackStop | null =
         entry.backStop ?? null;
       if (backStop === null) return;
-      AutoMovieEngineSoftBody.validateSoftNumeric(
+      validateSoftNumeric(
         out,
         `${path}.backStop.distance`,
         "back-stop distance",
@@ -149,7 +151,7 @@ export function validateSoftSkin(
         false,
         Infinity,
       );
-      AutoMovieEngineSoftBody.validateSoftNumeric(
+      validateSoftNumeric(
         out,
         `${path}.backStop.radius`,
         "back-stop radius",
@@ -158,7 +160,7 @@ export function validateSoftSkin(
         true,
         Infinity,
       );
-      if (!surfaced(domain, skinned, entry.particle))
+      if (!softSkinParticleSurfaced(domain, skinned, entry.particle))
         out.push(
           "type",
           `${path}.backStop`,
@@ -167,44 +169,4 @@ export function validateSoftSkin(
         );
     },
   );
-}
-
-/**
- * Whether some lattice triangle around a particle has all three of its
- * particles skinned, in the triangulation `softBodySkinTargets` reads.
- */
-function surfaced(
-  domain: IAutoMovieSoftBodyDomain,
-  skinned: Uint8Array,
-  particle: number,
-): boolean {
-  if (skinned[particle] !== 1) return false;
-  const columns: number = domain.lattice.columns;
-  const rows: number = domain.lattice.rows;
-  if (
-    !Number.isInteger(columns) ||
-    columns < 1 ||
-    !Number.isInteger(rows) ||
-    rows < 1
-  )
-    return false;
-  const column: number = particle % columns;
-  const row: number = (particle - column) / columns;
-  for (let r: number = row - 1; r <= row; ++r)
-    for (let c: number = column - 1; c <= column; ++c) {
-      if (r < 0 || c < 0 || r + 1 >= rows || c + 1 >= columns) continue;
-      const p: number = r * columns + c;
-      for (const [a, b, d] of [
-        [p, p + 1, p + columns + 1],
-        [p, p + columns + 1, p + columns],
-      ] as const)
-        if (
-          (a === particle || b === particle || d === particle) &&
-          skinned[a] === 1 &&
-          skinned[b] === 1 &&
-          skinned[d] === 1
-        )
-          return true;
-    }
-  return false;
 }

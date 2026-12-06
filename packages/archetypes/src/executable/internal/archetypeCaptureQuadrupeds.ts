@@ -14,7 +14,8 @@ import { createMovingArchetypeCaptureSubject } from "./capture-subjects/createMo
 
 /**
  * The eight canonical coarse quadrupeds and the missing smaller-equid walks.
- * Returns: A named eight-kind panel and pony/donkey/mule walk consumers.
+ *
+ * @returns A named eight-kind panel and pony/donkey/mule walk consumers.
  */
 export function archetypeCaptureQuadrupeds(): Readonly<
   Record<string, IArchetypeCaptureSubject>

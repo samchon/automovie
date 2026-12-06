@@ -18,9 +18,17 @@ Round `08-45-34` is `packages/human/.shots/family-conic-figure/2026-11-17T08-45-
 
 **One side.** Every paired part is measured, designed and fitted once, on +Z, and its twin is the declared reflection in the head's median plane. The reference's own sides differ (its eyeballs' centres stand at `[90.8, 1594.0, 31.5]` and `[92.25, 1594.9, -31.5]`, tool `components.txt`); a difference on -Z that comes from that is no defect.
 
+## Production starting point
+
+The whole-figure checkpoint in [#4637](https://github.com/samchon/automovie/pull/4637) delivers the body joins, nails and nasal clearance checks. Its production eyes use one cut for the lid opening and the orbital pocket. The matched side view shows an upper lid gap. Moving the skin toward the globe shortens the gap and adds an upper groove visible from the front. The globe stays clear of the skin in both builds.
+
+Carry the lid sheet on the canthal frame. Use a closed contour through the two measured margins and round each canthus at its local rim. Let that contour drive the cut separately from the posterior wall around the globe. Carry the sheet through its complement on the head wall and use the same landmarks for the medial junction with the nose. The nose and lips retain their own courses, and the head and neck meet on the declared cervical ring. Realize the updated face together as in [the design](#the-design-decided).
+
+Before fitting, reopen the current face in front, side and oblique views with the same camera and light for both passes. Inspect the lids and canthi, nose and medial hollow, lips and corners, and the jaw and neck junction. The final round adds overlays of the declared curves and checks each realized join, both globe clearances, both nostrils, and the topology of the whole figure. Read the donor comparisons in their own frames and calibrate across people in [#3205](https://github.com/samchon/automovie/issues/3205).
+
 ## The head today
 
-Read in `HUMAN_F1_TRUNK.ts`, `AutoMovieHumanF1Placing.ts` and `AutoMovieHumanF1Frames.ts` (code).
+Read in `AutoMovieHumanF1Trunk.ts`, `AutoMovieHumanF1Placing.ts` and `AutoMovieHumanF1Frames.ts` (code).
 
 The head has no family. It is the top of the trunk family: level sections of a `bilateral(1)` tape hull about the vertical line `x = 0, z = 0`, station `s` at height `780 + s` mm, closed at the crown. Everything inside the hull is a height net moved along one direction of the head's frame:
 
@@ -343,7 +351,7 @@ How many of those sections are admitted chains in the layout is the fit tool's p
 | Dorsum, columella, the nose's breadth | Outlines, no groove | - |
 | Philtrum; cupid's bow | Not lines along the path | The upper lip's radius and the upper edge's phase as functions of the station |
 
-The made case on the lips' own layout is preserved in [the adjacent groove-tip suite](../../src/internal/conic/humanConicLoft/create.test.ts): a groove after the first extreme of `inflected(1, [0])` held to a tip, whose cap scales the whole last section, groove included, about the path (one scale a station round 72 phases within 1e-6 mm, falling toward the tip). It passed on its first run; a cap gathering about a chart point off the path (`ITip.centre`) fails it.
+The made case on the lips' own layout is `test_human_conic_groove_tip`: a groove after the first extreme of `inflected(1, [0])` held to a tip, whose cap scales the whole last section, groove included, about the path (one scale a station round 72 phases within 1e-6 mm, falling toward the tip). It passed on its first run; a cap gathering about a chart point off the path (`ITip.centre`) fails it.
 
 ### Each declaration's premises against today's values
 
@@ -370,7 +378,7 @@ Premises are those of the joints note's operator table, taken there from the int
 | Change | Module |
 | --- | --- |
 | Frames `eye`, `mouth`, `mandible` and the Frankfort axes; points for the globe's centre, canthi, modioli, cervical point | `AutoMovieHumanF1Frames`, `AutoMovieHumanF1Placing`, `AutoMovieHumanF1Landmarks` |
-| Families `head`, `eye`, `lips`, `nose` (new path), cutters `fissure`, `oral`; the globe | New files `AutoMovieHumanF1Head`, `...Eye`, `...Lips`, `...Fissure`, `...Oral`; `HUMAN_F1_NOSE` rewritten |
+| Families `head`, `eye`, `lips`, `nose` (new path), cutters `fissure`, `oral`; the globe | New files `AutoMovieHumanF1Head`, `...Eye`, `...Lips`, `...Fissure`, `...Oral`; `AutoMovieHumanF1Nose` rewritten |
 | The trunk ends at the neck's base | Joints batch |
 | The tree: four shared-loop joins a side or median, three cuts, the continuation | `AutoMovieHumanF1.constructionFrom`, edited by the joints worker's hand or after its batch, by agreement in the logs |
 | Priors, each with its source in its comment: lid thickness, margin radius, rest gap of the lips, nostril rim radius, orbit semi-axes, modiolus offsets | A new `AutoMovieHumanF1FacePriors` |
@@ -391,7 +399,7 @@ One at a time, after the joints queue; costs scaled from the joints note's one t
 
 The fit tool needs each part declared with its clip. `FamilyConicBody.ts` is held by the joints worker; the head's declarations are `FamilyConicHeadParts.build` (paths, domains, layout kinds, complementary clips), adapted to the tool's `IPart` once the joints worker exports it.
 
-The historical queue below was planned to start after the joints queue was idle (`joints-batch-20261117/queue.log`). The plan names each run in the progress log before it starts. Part names and flags came from `FamilyConicHeadParts` and its `IPart`. [Archived research tools](https://github.com/samchon/automovie/tree/7288a717cf92e4125bc1f78421e30a421c7cb13e/test/src/reference-conics).
+The queue, in order, to start when the joints queue is idle (`joints-batch-20261117/queue.log`), each run named in the progress log before it starts. From `test/`, after `pnpm conic:build`; the part names are those of `FamilyConicHeadParts`, and the exact flags of a head part stand on the exported `IPart` and are completed then:
 
 | # | Command | What it answers |
 | --- | --- | --- |
@@ -529,7 +537,7 @@ The auricle's lateral nets, the brow ridge and the zygomatic relief go on the bo
 | A profile with two sides | `sides: [number, number]`, the half widths toward `across` and away from it, in place of `extent[1]` | Half widths 4 and 8: the points at +2 and -4 read the same height |
 | The direction the height stands along | `stands: "frame" or "host"`: along `along x across`, as today, or along the host wall's own normal at each point of the footprint | A ridge of height `h` on a cylinder of radius `R`, half round it: its crest stands `R + h` from the axis at every phase |
 
-The four are built (`AutoMovieHumanFeatureTemplate`, its "Feature templates" unit suite), with what the made cases taught:
+The four are built (`AutoMovieHumanFeatureTemplate`, `test_human_feature_template_widening`), with what the made cases taught:
 
 - A C2 cubic through three landmarks on a circle is not the circle, so a point is read off the line's own normal at its arc length (`read`); a ridge's height is its across profile times a share that is whole except within its half width of each end, so it reads the same across it wherever along it.
 - No C2 maximum is exact where two fields are equal: the cubic smooth maximum of width `k` stands `k / 6` above them, so two equal ridges meet at `h + k / 6`. The branch's share is weighed by the quintic smoothstep of its own height over `k`, so the union is exact wherever the branch has no height.
@@ -588,8 +596,8 @@ What exists in new files, and the edits to shared files this note asks for in th
 | --- | --- | --- |
 | `src/generation/AutoMovieHumanF1FacePriors.ts` | Nine published measures, each with its source and read status | `AutoMovieHumanF1FaceCentres` |
 | `src/generation/AutoMovieHumanF1FaceCentres.ts` | The eye's frame, the mouth's line, the ring's plane, the orbit's cylinder, the lips' wedge and the nose's two planes as functions of landmarks | `FamilyConicHeadParts`; `FamilyConicFace.ts --divides` |
-| [Archived symmetric family scenario](https://github.com/samchon/automovie/blob/7288a717cf92e4125bc1f78421e30a421c7cb13e/test/src/features/recovery/fitting/test_recovery_fitting_even_family.ts) | The half-fitted symmetric family | - |
-| [src/internal/conic/humanConicLoft/create.test.ts](../../src/internal/conic/humanConicLoft/create.test.ts) | A groove on a section closing in a tip | - |
+| `test/src/features/recovery/fitting/test_recovery_fitting_even_family.ts` | The half-fitted symmetric family | - |
+| `test/src/features/human/test_human_conic_groove_tip.ts` | A groove on a section closing in a tip | - |
 
 The paused session also wrote `test_human_f1_face_centres` (the six definitions on made points) and `test_construction_operator_pointed_cut` (the opening on a declared loop); neither file is in the repository.
 
@@ -758,7 +766,7 @@ Next:
 
 | Source | Read |
 | --- | --- |
-| `HUMAN_F1_TRUNK.ts` (declarations, tables elided), `AutoMovieHumanF1Placing.ts` lines 150 to 300, `AutoMovieHumanF1Landmarks.ts`, `IAutoMovieHumanHeadIdentity.ts`, the face, pose and expression interfaces, `IAutoMovieConstructionJoin.ts` | In full |
+| `AutoMovieHumanF1Trunk.ts` (declarations, tables elided), `AutoMovieHumanF1Placing.ts` lines 150 to 300, `AutoMovieHumanF1Landmarks.ts`, `IAutoMovieHumanHeadIdentity.ts`, the face, pose and expression interfaces, `IAutoMovieConstructionJoin.ts` | In full |
 | `docs/techniques/joints-one-shot.md`, `centres-and-paths.md`, `head-pieces.md` | In full; `joint-logic.md` in part (construction table, neck, nose, ear, kinds) |
 | Kirwan 2023, Aesthetic units and zones of adherence; Naini 2017 (mentolabial); Gao 2025 (periocular); Van der Walt 2025 (globe and orbit); Hona and Stephan 2024 (tissue depths); Woelfel 2014 (jaw); Faderani 2023; Chen 2019 (lid crease) | Full text, by a research subagent |
 | Burget and Menick 1985, 1986; Farkas 1985; Migliori and Gladstone 1984; the modiolus and lateral crus studies | Abstract or snippet only |

@@ -5,8 +5,8 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { AutoMovieEnginePhysics } from "../../physics/AutoMovieEnginePhysics";
 import { preparePhysicalContactBindingAdmission } from "../physical-contact-targets/preparePhysicalContactBindingAdmission";
+import { prepareInPhysicalFloorBounds } from "../physical-shape-reads/prepareInPhysicalFloorBounds";
 
 /**
  * Admit every sampled ownership, effort and world pose before target fitting or
@@ -36,7 +36,7 @@ export function admitPhysicalTargets(
   const placement = body.profile.segments.map((segment) => ({
     bone: segment.bone,
     inside: segment.shapes.map((shape) =>
-      AutoMovieEnginePhysics.prepareInPhysicalFloorBounds(
+      prepareInPhysicalFloorBounds(
         shape,
         input.floorBounds,
       ),

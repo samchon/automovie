@@ -91,12 +91,15 @@ export namespace AutoMovieEngineKeyframeSearch {
    * Provide at least two strictly increasing finite keys and a finite time.
    * Out-of-range times select the nearest end segment. An exact interior key
    * uses the preceding or following segment according to exactKey.
+   *
+   * A caller reading nearby times may pass its previous answer as `hint`;
+   * the answer never depends on it, and a read stays logarithmic.
    */
   export function prepareSegment(
     length: number,
     timeAt: (index: number) => number,
     exactKey: Tie,
-  ): (t: number) => number {
+  ): (t: number, hint?: number) => number {
     return prepareSegmentKeyframes(length, timeAt, exactKey);
   }
 }

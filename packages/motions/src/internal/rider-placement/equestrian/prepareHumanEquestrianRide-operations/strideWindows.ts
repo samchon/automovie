@@ -1,5 +1,6 @@
 import type { IAutoMovieMotionHumanRide } from "@automovie/interface";
-import { prepareHumanEquestrianRhythmPhase, prepareHumanEquestrianRhythmStride } from "../humanEquestrianRhythm";
+import { prepareHumanEquestrianRhythmPhase } from "../prepareHumanEquestrianRhythmPhase";
+import { prepareHumanEquestrianRhythmStride } from "../prepareHumanEquestrianRhythmStride";
 import type { Context } from "./Context";
 import { times } from "./times";
 import type { IStrideWindow } from "./IStrideWindow";

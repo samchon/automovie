@@ -6,8 +6,8 @@ import type {
   IAutoMovieRecoveryTrackPair,
 } from "@automovie/interface";
 
-import { createRecoveryMapNumericalFixture } from "../../../../../test/src/support/recovery/createRecoveryMapNumericalFixture";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { createRecoveryMapNumericalFixture } from "../../../../../tooling/test-runner/src/support/recovery/createRecoveryMapNumericalFixture";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { admitRecoveryCameraMap } from "./admitRecoveryCameraMap";
 import { createRecoveryCameraMap } from "./createRecoveryCameraMap";
 

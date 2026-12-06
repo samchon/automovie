@@ -1,6 +1,6 @@
 import type { IAutoMovieAffordance, IAutoMovieModelPart, IAutoMovieVector3 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import type { AutoMovieArchetypeCar } from "../../vehicles/AutoMovieArchetypeCar";
@@ -24,7 +24,7 @@ function shell(kind: AutoMovieArchetypeCar.Kind, d: Readonly<Partial<Record<Auto
     id: "car",
     name: "car",
     material: "steel",
-    draw: new AutoMovieArchetypeDrawSession<AutoMovieArchetypeCar.Dimension>("car", CAR_RECIPE_UNITS, undefined, { kind }),
+    draw: new AutoMovieArchetypeDrawSession<AutoMovieArchetypeCar.Dimension>("car", CAR_RECIPE_UNITS, undefined),
   });
   shellCarBody(builder, layoutCarBody(kind, 1, d));
   return builder.build(1000);

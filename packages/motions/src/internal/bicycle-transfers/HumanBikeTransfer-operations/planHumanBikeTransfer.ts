@@ -5,9 +5,10 @@ import { AutoMovieMotionHumanObject } from "../../../perform/AutoMovieMotionHuma
 import { prepareHumanFootSole } from "../../foot-support/prepareHumanFootSole";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareResolveHumanPosture } from "../../body-kinematics/prepareResolveHumanPosture";
-import { HUMAN_BIKE_TRANSFER_DATA_INTERVALS, HUMAN_BIKE_TRANSFER_DATA_SIDES } from "../HumanBikeTransferData";
-import { humanMountOffPlan } from "../../rider-placement/mount-transfers/HumanMountOff";
-import { prepareStoppedBicycle } from "../humanBikeTransferLine";
+import { HUMAN_BIKE_TRANSFER_INTERVALS } from "../HUMAN_BIKE_TRANSFER_INTERVALS";
+import { SIDES } from "../../reference-frames/SIDES";
+import { humanMountOffPlan } from "../../rider-placement/mount-transfers/humanMountOffPlan";
+import { prepareStoppedBicycle } from "../prepareStoppedBicycle";
 import { prepareHumanBikeTransferLine } from "../prepareHumanBikeTransferLine";
 import { prepareSocket as seatedPrepareSocket } from "../../seated-placement/seated/prepareSocket";
 import { plan as sitPlan } from "../../seated-placement/sit/plan";
@@ -113,11 +114,11 @@ export function planHumanBikeTransfer(
     });
   for (
     let index: number = 1;
-    index <= HUMAN_BIKE_TRANSFER_DATA_INTERVALS;
+    index <= HUMAN_BIKE_TRANSFER_INTERVALS;
     ++index
   ) {
     const t: number =
-      start + (plan.end * index) / HUMAN_BIKE_TRANSFER_DATA_INTERVALS;
+      start + (plan.end * index) / HUMAN_BIKE_TRANSFER_INTERVALS;
     const frame: IAutoMovieRigidTransform = bicycle.frame(t);
     const now: Partial<Record<AutoMovieHumanSide, IAutoMovieVector3>> =
       pedalsAt(t);
@@ -161,7 +162,7 @@ export function planHumanBikeTransfer(
     prepareResolveHumanPosture(body);
   const entryBones: IAutoMovieResolvedBones = posed(entry.pose);
   const plants: number[] = [];
-  for (const side of HUMAN_BIKE_TRANSFER_DATA_SIDES) {
+  for (const side of SIDES) {
     const part: `${typeof side}Foot` = `${side}Foot`;
     if (mount) {
       if (

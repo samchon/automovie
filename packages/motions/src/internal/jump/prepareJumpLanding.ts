@@ -1,11 +1,14 @@
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type { AutoMovieHumanSide, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanFoot, IAutoMovieVector3 } from "@automovie/interface";
-import { HumanFootRotation } from "../foot-support/HumanFootRotation";
-import type { IHumanFramePrepared } from "../stair-contact/IHumanFramePrepared";
 import { prepareHumanFrame } from "../floor-support/crawl/prepareHumanFrame";
+import { HumanFootRotation } from "../foot-support/HumanFootRotation";
 import { STAND_TOE_OUT } from "../foot-support/STAND_TOE_OUT";
 import { prepareStandRoot } from "../locomotion/prepareStandRoot";
+import type { IHumanFramePrepared } from "../stair-contact/IHumanFramePrepared";
 import type { IJumpLandingLanding } from "./IJumpLandingLanding";
+import { JUMP_LANDING_ABSORB_DROP } from "./JUMP_LANDING_ABSORB_DROP";
+import { JUMP_LANDING_ABSORB_LEAN } from "./JUMP_LANDING_ABSORB_LEAN";
+import { JUMP_LANDING_TOUCH_DROP } from "./JUMP_LANDING_TOUCH_DROP";
 
 /**
  * The landing's places at a destination.
@@ -77,35 +80,17 @@ export function prepareJumpLanding(
   }
   const absorbed: IAutoMovieVector3 = offset({
     x: 0,
-    y: -ABSORB_DROP * l,
-    z: turned ? -lean : (ABSORB_LEAN - 1) * lean,
+    y: -JUMP_LANDING_ABSORB_DROP * l,
+    z: turned ? -lean : (JUMP_LANDING_ABSORB_LEAN - 1) * lean,
   });
   return (back: number): IJumpLandingLanding => ({
     feet,
     touched: offset({
       x: 0,
-      y: -TOUCH_DROP * l,
+      y: -JUMP_LANDING_TOUCH_DROP * l,
       z: -back - lean,
     }),
     stood,
     absorbed,
   });
 }
-
-/**
- * How far below the standing root the root touches down, hip heights
- * (provisional).
- */
-const TOUCH_DROP: number = 0.03;
-
-/**
- * How far below the standing root the absorption bottoms out, hip heights
- * (provisional).
- */
-const ABSORB_DROP: number = 0.12;
-
-/**
- * Share of upright lean reached at the ordinary landing's absorption bottom
- * (provisional).
- */
-const ABSORB_LEAN: number = 0.3;

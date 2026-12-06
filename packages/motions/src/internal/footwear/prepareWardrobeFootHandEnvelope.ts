@@ -19,6 +19,7 @@ import type {
 import { HUMAN_ARM_CLEARANCE_DIGITS } from "../arm-clearance/HumanArmClearance";
 import { prepareHumanColliderPlacementPlace } from "../collider-placement/prepareHumanColliderPlacementPlace";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import type { IWardrobeFootHandEnvelope } from "./prepare-wardrobe-foot-hand-envelope/IWardrobeFootHandEnvelope";
 
 /** Bind the displayed hand and digits as fixed geometry on their wrist. */
 export function prepareWardrobeFootHandEnvelope(
@@ -93,11 +94,4 @@ export function prepareWardrobeFootHandEnvelope(
     return bottom;
   }
   return { height, lowest };
-}
-
-interface IWardrobeFootHandEnvelope {
-  /** Height of the fingers in the shoe frame, as entered or on a placed wrist. */
-  height(shoe: IAutoMovieRigidTransform, wrist?: IAutoMovieRigidTransform): number;
-  /** Minimum wrist-relative hand surface projected onto up or a supplied axis. */
-  lowest(rotation: IAutoMovieQuaternion, axis?: IAutoMovieVector3): number;
 }

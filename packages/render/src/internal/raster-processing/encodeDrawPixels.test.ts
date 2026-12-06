@@ -1,5 +1,4 @@
-import { assert, describe, test } from "../../../../../test/src/support/unit";
-import { encodeDrawBase64 } from "./encodeDrawBase64";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { encodeDrawPixels } from "./encodeDrawPixels";
 
 describe("draw pixel encoding", () => {
@@ -56,31 +55,5 @@ describe("draw pixel encoding", () => {
       () => encodeDrawPixels(new Uint8Array(12), 3, 1, 2),
       /factor 2 does not divide/u,
     );
-  });
-
-  test("encodes resolved bytes with one direct call and no fallback chunks", () => {
-    class DirectBytes extends Uint8Array<ArrayBuffer> {
-      public encodes: number = 0;
-      public chunks: number = 0;
-
-      public toBase64(): string {
-        ++this.encodes;
-        assert.deepEqual(Array.from(this), [255, 238, 221, 1]);
-        return "/+7dAQ==";
-      }
-
-      public override subarray(
-        begin?: number,
-        end?: number,
-      ): Uint8Array<ArrayBuffer> {
-        ++this.chunks;
-        return super.subarray(begin, end);
-      }
-    }
-
-    const buffer: ArrayBuffer = new Uint8Array([255, 238, 221, 1]).buffer;
-    const bytes: DirectBytes = new DirectBytes(buffer);
-    assert.equal(encodeDrawBase64(bytes), "/+7dAQ==");
-    assert.deepEqual([bytes.encodes, bytes.chunks], [1, 0]);
   });
 });

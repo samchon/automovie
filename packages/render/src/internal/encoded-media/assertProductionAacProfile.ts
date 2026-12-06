@@ -3,14 +3,14 @@ import type {
   IAutoMovieProductionAudioProbe,
 } from "@automovie/interface";
 
-import { AutoMovieRenderProductionAacProfile } from "../../delivery/AutoMovieRenderProductionAacProfile";
+import { PRODUCTION_AAC_PROFILE } from "./PRODUCTION_AAC_PROFILE";
 
 /**
  * Refuse a probed MP4 audio track that is not the AAC profile the delivery
  * encoder writes.
  *
  * The sample entry must be `mp4a` with an AudioSpecificConfig declaring AAC-LC,
- * 48,000 Hz and two channels, as `AutoMovieRenderProductionAacProfile` holds; the
+ * 48,000 Hz and two channels, as {@link PRODUCTION_AAC_PROFILE} holds; the
  * sample entry's own channel count and rate and the track's media timescale
  * must agree with them; and the track must hold at least one coded sample.
  * Presentation timing is not checked here: the decoded delivery audit measures
@@ -24,35 +24,27 @@ export function assertProductionAacProfile(
 ): void {
   const entry: IAutoMovieProductionAacDescription = actual.sampleEntry;
   const comparisons: Array<[string, unknown, unknown]> = [
-    ["codec", AutoMovieRenderProductionAacProfile.codec, entry.codec],
+    ["codec", PRODUCTION_AAC_PROFILE.codec, entry.codec],
     [
       "audioObjectType",
-      AutoMovieRenderProductionAacProfile.audioObjectType,
+      PRODUCTION_AAC_PROFILE.audioObjectType,
       entry.audioObjectType,
     ],
-    [
-      "sampleRate",
-      AutoMovieRenderProductionAacProfile.sampleRate,
-      entry.sampleRate,
-    ],
-    [
-      "channelCount",
-      AutoMovieRenderProductionAacProfile.channelCount,
-      entry.channelCount,
-    ],
+    ["sampleRate", PRODUCTION_AAC_PROFILE.sampleRate, entry.sampleRate],
+    ["channelCount", PRODUCTION_AAC_PROFILE.channelCount, entry.channelCount],
     [
       "sampleEntry.channels",
-      AutoMovieRenderProductionAacProfile.channelCount,
+      PRODUCTION_AAC_PROFILE.channelCount,
       actual.channels,
     ],
     [
       "sampleEntry.sampleRate",
-      AutoMovieRenderProductionAacProfile.sampleRate,
+      PRODUCTION_AAC_PROFILE.sampleRate,
       actual.sampleRate,
     ],
     [
       "timebase.mediaTimescale",
-      AutoMovieRenderProductionAacProfile.sampleRate,
+      PRODUCTION_AAC_PROFILE.sampleRate,
       actual.timebase.mediaTimescale,
     ],
     ["sampleCount", true, actual.sampleCount > 0],

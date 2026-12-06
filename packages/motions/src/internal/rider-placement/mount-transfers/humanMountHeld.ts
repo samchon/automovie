@@ -7,6 +7,7 @@ import type {
 import { humanFootHeading } from "../../foot-support/humanFootHeading";
 import { prepareHumanFramePoint } from "../../reference-frames/prepareHumanFramePoint";
 import type { IHumanMountFoot } from "./IHumanMountFoot";
+import { FORWARD } from "../../reference-frames/FORWARD";
 
 /**
  * Where an entry foot is, as a placement to hold or to leave from: its
@@ -30,11 +31,7 @@ export function humanMountHeld(
     bend:
       limb !== undefined && limb.on === undefined
         ? limb.bend
-        : prepareHumanFramePoint({ origin: ankle, yaw: entry.posture.yaw })({
-            x: 0,
-            y: 0,
-            z: 1,
-          }),
+        : prepareHumanFramePoint({ origin: ankle, yaw: entry.posture.yaw })(FORWARD),
     yaw: humanFootHeading(entry.feet[side].rotation),
   };
 }

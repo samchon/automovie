@@ -5,8 +5,17 @@ import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder"
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import { AutoMovieArchetypeRowingMachine } from "../../gym/AutoMovieArchetypeRowingMachine";
+import type { AutoMovieArchetypeRowingMachine } from "../../gym/AutoMovieArchetypeRowingMachine";
 import type { IRowingMachineLegs } from "./IRowingMachineLegs";
+import { ROWING_MACHINE_BANDS } from "./ROWING_MACHINE_BANDS";
+import { ROWING_MACHINE_GRIP } from "./ROWING_MACHINE_GRIP";
+import { ROWING_MACHINE_LEGS } from "./ROWING_MACHINE_LEGS";
+import { ROWING_MACHINE_PLATE } from "./ROWING_MACHINE_PLATE";
+import { ROWING_MACHINE_RAIL } from "./ROWING_MACHINE_RAIL";
+import { ROWING_MACHINE_REACH } from "./ROWING_MACHINE_REACH";
+import { ROWING_MACHINE_SEAT } from "./ROWING_MACHINE_SEAT";
+import { ROWING_MACHINE_TILT } from "./ROWING_MACHINE_TILT";
+import { ROWING_MACHINE_UNITS } from "./ROWING_MACHINE_UNITS";
 
 /**
  * A rowing machine (an ergometer): a monorail with a sliding seat, a flywheel
@@ -22,19 +31,14 @@ export function createRowingMachineArchetype(
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeRowingMachine.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeRowingMachine.Dimension>(
       "rowingMachine",
-      AutoMovieArchetypeRowingMachine.UNITS,
+      ROWING_MACHINE_UNITS,
       seed,
       params,
     );
-  const legs: IRowingMachineLegs = draw.model<AutoMovieArchetypeRowingMachine.Legs>(
-    "legs",
-    params.legs,
-    AutoMovieArchetypeRowingMachine.LEGS,
-  );
+  const legs: IRowingMachineLegs = draw.model("legs", params.legs, ROWING_MACHINE_LEGS);
   const d: Record<AutoMovieArchetypeRowingMachine.Dimension, number> = {
-    ...draw.dimensions(AutoMovieArchetypeRowingMachine.BANDS),
-    seatHeight: legs.figures.seatHeight!,
-    mass: legs.figures.mass!,
+    ...draw.dimensions(ROWING_MACHINE_BANDS),
+    ...legs.figures,
   };
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeRowingMachine.Affordance,
@@ -48,18 +52,18 @@ export function createRowingMachineArchetype(
   });
   const front: number = d.length / 2;
   const top: number =
-    d.seatHeight - AutoMovieArchetypeRowingMachine.SEAT.thick;
+    d.seatHeight - ROWING_MACHINE_SEAT.thick;
   // The rail at the seat's underside, on a foot at each end.
   builder.box(
     "rail",
     AutoMovieEngineVector3.create(
-      AutoMovieArchetypeRowingMachine.RAIL,
-      AutoMovieArchetypeRowingMachine.RAIL,
+      ROWING_MACHINE_RAIL,
+      ROWING_MACHINE_RAIL,
       d.length,
     ),
     AutoMovieEngineVector3.create(
       0,
-      top - AutoMovieArchetypeRowingMachine.RAIL / 2,
+      top - ROWING_MACHINE_RAIL / 2,
       0,
     ),
     {
@@ -70,12 +74,12 @@ export function createRowingMachineArchetype(
     "rearFoot",
     AutoMovieEngineVector3.create(
       d.width,
-      top - AutoMovieArchetypeRowingMachine.RAIL,
+      top - ROWING_MACHINE_RAIL,
       0.06,
     ),
     AutoMovieEngineVector3.create(
       0,
-      (top - AutoMovieArchetypeRowingMachine.RAIL) / 2,
+      (top - ROWING_MACHINE_RAIL) / 2,
       -front + 0.03,
     ),
     {
@@ -86,12 +90,12 @@ export function createRowingMachineArchetype(
     "frontFoot",
     AutoMovieEngineVector3.create(
       d.width,
-      top - AutoMovieArchetypeRowingMachine.RAIL,
+      top - ROWING_MACHINE_RAIL,
       0.06,
     ),
     AutoMovieEngineVector3.create(
       0,
-      (top - AutoMovieArchetypeRowingMachine.RAIL) / 2,
+      (top - ROWING_MACHINE_RAIL) / 2,
       front - 0.03,
     ),
     {
@@ -99,18 +103,18 @@ export function createRowingMachineArchetype(
     },
   );
   // The seat at its place nearest the feet.
-  const sit: number = front - AutoMovieArchetypeRowingMachine.REACH;
+  const sit: number = front - ROWING_MACHINE_REACH;
   builder.box(
     "seat",
     AutoMovieEngineVector3.create(
-      AutoMovieArchetypeRowingMachine.SEAT.width,
-      AutoMovieArchetypeRowingMachine.SEAT.thick,
-      AutoMovieArchetypeRowingMachine.SEAT.depth,
+      ROWING_MACHINE_SEAT.width,
+      ROWING_MACHINE_SEAT.thick,
+      ROWING_MACHINE_SEAT.depth,
     ),
     AutoMovieEngineVector3.create(
       0,
-      top + AutoMovieArchetypeRowingMachine.SEAT.thick / 2,
-      sit - AutoMovieArchetypeRowingMachine.SEAT.depth / 2,
+      top + ROWING_MACHINE_SEAT.thick / 2,
+      sit - ROWING_MACHINE_SEAT.depth / 2,
     ),
     {
       color: "#1d1f22",
@@ -123,8 +127,8 @@ export function createRowingMachineArchetype(
       AutoMovieEngineVector3.create(0, d.seatHeight, sit),
     ),
     extent: null,
-    depth: AutoMovieArchetypeRowingMachine.SEAT.depth,
-    width: AutoMovieArchetypeRowingMachine.SEAT.width,
+    depth: ROWING_MACHINE_SEAT.depth,
+    width: ROWING_MACHINE_SEAT.width,
     // The rower's feet rest on the two stretcher plates.
     footrests: { left: "leftFoot", right: "rightFoot" },
   });
@@ -141,10 +145,10 @@ export function createRowingMachineArchetype(
   const normal: IAutoMovieVector3 = AutoMovieEngineVector3.create(
     0,
     Math.sin(
-      AutoMovieArchetypeRowingMachine.TILT * AutoMovieArchetypeUnits.DEGREE,
+      ROWING_MACHINE_TILT * AutoMovieArchetypeUnits.DEGREE,
     ),
     -Math.cos(
-      AutoMovieArchetypeRowingMachine.TILT * AutoMovieArchetypeUnits.DEGREE,
+      ROWING_MACHINE_TILT * AutoMovieArchetypeUnits.DEGREE,
     ),
   );
   for (const [id, sign] of [
@@ -152,25 +156,25 @@ export function createRowingMachineArchetype(
     ["rightFoot", -1],
   ] as const) {
     const centre: IAutoMovieVector3 = AutoMovieEngineVector3.create(
-      (sign * AutoMovieArchetypeRowingMachine.PLATE.width) / 2 + sign * 0.02,
+      (sign * ROWING_MACHINE_PLATE.width) / 2 + sign * 0.02,
       top +
-        (AutoMovieArchetypeRowingMachine.PLATE.height / 2) *
+        (ROWING_MACHINE_PLATE.height / 2) *
           Math.cos(
-            AutoMovieArchetypeRowingMachine.TILT *
+            ROWING_MACHINE_TILT *
               AutoMovieArchetypeUnits.DEGREE,
           ),
       stretch +
-        (AutoMovieArchetypeRowingMachine.PLATE.height / 2) *
+        (ROWING_MACHINE_PLATE.height / 2) *
           Math.sin(
-            AutoMovieArchetypeRowingMachine.TILT *
+            ROWING_MACHINE_TILT *
               AutoMovieArchetypeUnits.DEGREE,
           ),
     );
     builder.box(
       `${id}Plate`,
       AutoMovieEngineVector3.create(
-        AutoMovieArchetypeRowingMachine.PLATE.width,
-        AutoMovieArchetypeRowingMachine.PLATE.height,
+        ROWING_MACHINE_PLATE.width,
+        ROWING_MACHINE_PLATE.height,
         0.02,
       ),
       centre,
@@ -179,7 +183,7 @@ export function createRowingMachineArchetype(
         rotation: AutoMovieEngineQuaternion.prepareAxisAngle(
           AutoMovieEngineVector3.create(1, 0, 0),
 )(
-          AutoMovieArchetypeRowingMachine.TILT,
+          ROWING_MACHINE_TILT,
         ),
       },
     );
@@ -195,14 +199,14 @@ export function createRowingMachineArchetype(
         AutoMovieEngineVector3.create(1, 0, 0),
       ),
       extent: null,
-      width: AutoMovieArchetypeRowingMachine.PLATE.width,
-      depth: AutoMovieArchetypeRowingMachine.PLATE.height,
+      width: ROWING_MACHINE_PLATE.width,
+      depth: ROWING_MACHINE_PLATE.height,
     });
   }
   const held: number = top + 0.35;
   builder.rod(
     "handle",
-    AutoMovieArchetypeRowingMachine.GRIP / 2,
+    ROWING_MACHINE_GRIP / 2,
     AutoMovieEngineVector3.create(-d.handleWidth / 2, held, front - 0.32),
     AutoMovieEngineVector3.create(d.handleWidth / 2, held, front - 0.32),
     {
@@ -220,7 +224,7 @@ export function createRowingMachineArchetype(
     ),
     extent: null,
     grip: "power",
-    aperture: AutoMovieArchetypeRowingMachine.GRIP,
+    aperture: ROWING_MACHINE_GRIP,
     length: d.handleWidth,
   });
   return builder.build(d.mass);

@@ -3,27 +3,27 @@ import { prepareHumanCollidersNearest } from "../../collider-distance/prepareHum
 import { prepareHumanPerformanceBones } from "../../human-performance-reading/prepareHumanPerformanceBones";
 import { readHumanPerformancePerson } from "../../human-performance-reading/readHumanPerformancePerson";
 
-import type { ITargetReaders as IHumanPerformanceHitsTargetReaders } from "./ITargetReaders";
-import type { ITarget as IHumanPerformanceHitsTarget } from "./ITarget";
-import type { IRegions as IHumanPerformanceHitsRegions } from "./IRegions";
-import { regionFrames as humanPerformanceHitsRegionFrames } from "./regionFrames";
+import type { ITargetReaders } from "./ITargetReaders";
+import type { ITarget } from "./ITarget";
+import type { IRegions } from "./IRegions";
+import { regionFrames } from "./regionFrames";
 import { prepareNearestRegion } from "./prepareNearestRegion";
 import type { IPersonResult } from "./IPersonResult";
-import type { IContactTarget as IHumanPerformanceHitsContactTarget } from "./IContactTarget";
+import type { IContactTarget } from "./IContactTarget";
 import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
 
 /** Prepare only the projections the hit sources request in this solve. */
 export function prepareTargets(
   self: IHumanPerformanceState,
-): IHumanPerformanceHitsTargetReaders {
-  const prepared: Map<string, IHumanPerformanceHitsTarget> = new Map();
-  function targetOf(subject: string): IHumanPerformanceHitsTarget {
-    const known: IHumanPerformanceHitsTarget | undefined = prepared.get(subject);
+): ITargetReaders {
+  const prepared: Map<string, ITarget> = new Map();
+  function targetOf(subject: string): ITarget {
+    const known: ITarget | undefined = prepared.get(subject);
     if (known !== undefined) return known;
     const { body }: IAutoMovieMotionHumanSegment.IPerson["performer"] =
       readHumanPerformancePerson(self, subject).performer;
-    const frames: IHumanPerformanceHitsRegions = humanPerformanceHitsRegionFrames(body);
-    const target: IHumanPerformanceHitsTarget = {
+    const frames: IRegions = regionFrames(body);
+    const target: ITarget = {
       body,
       owners: frames.map(([, frame]): AutoMovieHumanoidBone => frame.bone),
       readRegion: prepareNearestRegion(frames),
@@ -38,8 +38,8 @@ export function prepareTargets(
       a: IAutoMovieVector3,
       b: IAutoMovieVector3,
     ): IPersonResult => {
-      const target: IHumanPerformanceHitsTarget = targetOf(subject);
-      const { contact, nearest }: IHumanPerformanceHitsContactTarget = (target.contact ??= {
+      const target: ITarget = targetOf(subject);
+      const { contact, nearest }: IContactTarget = (target.contact ??= {
         contact: prepareHumanPerformanceBones(self, subject, [
           ...target.body.colliders.bones,
           ...target.owners,
@@ -59,8 +59,8 @@ export function prepareTargets(
       t: number,
       point: IAutoMovieVector3,
     ): AutoMovieHumanoidRegion | undefined => {
-      const target: IHumanPerformanceHitsTarget = targetOf(subject);
-      const regions: NonNullable<IHumanPerformanceHitsTarget["regions"]> = (target.regions ??=
+      const target: ITarget = targetOf(subject);
+      const regions: NonNullable<ITarget["regions"]> = (target.regions ??=
         prepareHumanPerformanceBones(self, subject, target.owners));
       return target.readRegion(regions(t), point);
     },

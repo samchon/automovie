@@ -1,5 +1,6 @@
 import {
   AutoMovieEngineFilmTolerance,
+  AutoMovieEngineMath,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
@@ -11,7 +12,6 @@ import type {
 import { prepareHumanRiseLegs } from "../floor-support/recovery/prepareHumanRiseLegs";
 import { prepareHumanRiseLift } from "../floor-support/recovery/prepareHumanRiseLift";
 import { prepareHumanTrunkPoseSunk } from "../trunk-pose/prepareHumanTrunkPoseSunk";
-import { prepareMinimizeHumanBrent } from "../body-fit/prepareMinimizeHumanBrent";
 
 /**
  * Prepare the head goal's optional changes of height, on the feet beneath it.
@@ -81,10 +81,11 @@ export function prepareTrunkHeadRecourse(
       let high: number = limit;
       let admitted: T = end;
       if (endMiss > tolerance) {
-        const best = prepareMinimizeHumanBrent(resolution / 4)(
+        const best = AutoMovieEngineMath.bracketedMinimum(
           (amount: number): number => miss(at(amount)),
           0,
           limit,
+          resolution / 4,
         );
         if (best.value < endMiss) {
           high = best.at;

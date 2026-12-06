@@ -1,21 +1,13 @@
-import type {
-  AutoMovieHumanSide,
-  IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanDrinkingArm,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanTarget,
-  IAutoMovieMotionHumanTouchDrink,
-  IAutoMovieMotionHumanTouchEffector,
-  IAutoMovieVector3,
-} from "@automovie/interface";
-
+import type { AutoMovieHumanSide, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanDrinkingArm, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanTarget, IAutoMovieMotionHumanTouchDrink, IAutoMovieMotionHumanTouchEffector, IAutoMovieVector3 } from "@automovie/interface";
+import type { IVessel as IHandToFaceVesselVessel } from "../face-gestures/hand-to-face-vessel/IVessel";
 import { HUMAN_TOUCH_UPRIGHT_SPAN } from "./HUMAN_TOUCH_UPRIGHT_SPAN";
 import { HUMAN_TOUCH_UPRIGHT_STEP } from "./HUMAN_TOUCH_UPRIGHT_STEP";
-import type { IHumanDrinkingPool } from "./drinking/IHumanDrinkingPool";
 import { chooseHumanTouchStance } from "./chooseHumanTouchStance";
+import type { IHumanDrinkingPool } from "./drinking/IHumanDrinkingPool";
 import { prepareHumanDrinkingPool } from "./drinking/prepareHumanDrinkingPool";
 import { prepareHumanTouchDrinkDrinking } from "./drinking/prepareHumanTouchDrinkDrinking";
-import type { IVessel as IHandToFaceVesselVessel } from "../face-gestures/hand-to-face-vessel/IVessel";
+import type { ICandidate } from "./prepare-hand-to-face-vessel/ICandidate";
+import type { OfPlace } from "./prepare-hand-to-face-vessel/OfPlace";
 
 /**
  * The first side whose drink is admitted.
@@ -85,16 +77,3 @@ export function prepareHandToFaceVessel(
     });
   };
 }
-
-/**
- * One side of the rim: its effector and the search that drinks with it.
- */
-interface ICandidate {
-  effector: IAutoMovieMotionHumanTouchEffector.IEffector;
-  drinking: ReturnType<typeof prepareHumanTouchDrinkDrinking>;
-}
-
-/**
- * The alternatives of `OfPlace`'s site.
- */
-type OfPlace = "point" | "normal";

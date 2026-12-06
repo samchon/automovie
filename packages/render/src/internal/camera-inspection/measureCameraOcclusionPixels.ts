@@ -1,25 +1,25 @@
 import type { IAutoMovieSemanticMaskBinding, IAutoMovieSemanticMaskEntry } from "@automovie/interface";
 import * as THREE from "three";
-import { AutoMovieRenderSemanticMask } from "../../scene/AutoMovieRenderSemanticMask";
+import { readSceneSemanticMask } from "../semantic-mask/readSceneSemanticMask";
 import { isBufferAttribute } from "../three-kinds/isBufferAttribute";
 import { isLine } from "../three-kinds/isLine";
 import { isMaterial } from "../three-kinds/isMaterial";
 import { isMesh } from "../three-kinds/isMesh";
-import { isMeshBasicMaterial } from "../three-kinds/isMeshBasicMaterial";
-import { isMeshLambertMaterial } from "../three-kinds/isMeshLambertMaterial";
-import { isMeshPhongMaterial } from "../three-kinds/isMeshPhongMaterial";
-import { isMeshPhysicalMaterial } from "../three-kinds/isMeshPhysicalMaterial";
-import { isMeshStandardMaterial } from "../three-kinds/isMeshStandardMaterial";
 import { isPoints } from "../three-kinds/isPoints";
 import { isSprite } from "../three-kinds/isSprite";
 import { maskRoots } from "../semantic-mask/maskRoots";
-import { nearest } from "../semantic-mask/nearest";
-import { hasMaterialDisplacement } from "../displayed-geometry/hasMaterialDisplacement";
+import { nearestSemanticMaskRoot } from "../semantic-mask/nearestSemanticMaskRoot";
 import { renderCameraOcclusionMasks } from "./renderCameraOcclusionMasks";
 import type { ICameraOcclusionDrawable } from "./ICameraOcclusionDrawable";
 import type { ICameraOcclusionDrawRange } from "./ICameraOcclusionDrawRange";
+import type { ICameraOcclusionLease } from "./ICameraOcclusionLease";
 import type { ICameraOcclusionRegion } from "./ICameraOcclusionRegion";
 import type { ICameraOcclusionPixelMeasurement } from "./ICameraOcclusionPixelMeasurement";
+import { subjectRegion } from "./subjectRegion";
+import { nativeRenderCallbacks } from "./nativeRenderCallbacks";
+import { nativeOpaqueMaterial } from "./nativeOpaqueMaterial";
+import { projectRange } from "./projectRange";
+import type { IMeasureCameraOcclusionPixelsProps } from "./IMeasureCameraOcclusionPixelsProps";
 
 /**
  * Measure target-only and composited pixel occupancy for an admitted Draw
@@ -32,14 +32,15 @@ import type { ICameraOcclusionPixelMeasurement } from "./ICameraOcclusionPixelMe
  * frame. Pixels outside the rectangle cannot hold the subject. The audit has no
  * budget: it runs only in the capture and delivery hosts, which must complete
  * it, so any refusal is a scene or renderer the binary masks cannot reproduce.
- * Parameter props: Renderer, original scene and camera, required subject and
- * delivered raster.
- * Returns: The isolated and visible pixel counts with the passes rendered, or
- * the reason the frame cannot be audited this way.
+ *
+ * @param props Renderer, original scene and camera, required subject and
+ *   delivered raster.
+ * @returns The isolated and visible pixel counts with the passes rendered, or
+ *   the reason the frame cannot be audited this way.
  */
 export function measureCameraOcclusionPixels(
-  props: IProps,
-  scratch?: Parameters<typeof renderCameraOcclusionMasks>[1],
+  props: IMeasureCameraOcclusionPixelsProps,
+  lease?: ICameraOcclusionLease,
 ): ICameraOcclusionPixelMeasurement {
   const { renderer, scene, camera, target, width, height, factor } = props;
   const sampleWidth: number = width * factor;
@@ -105,7 +106,7 @@ export function measureCameraOcclusionPixels(
   )
     return unsupported("unsupported delivery framebuffer");
 
-  const binding: IAutoMovieSemanticMaskBinding | null = AutoMovieRenderSemanticMask.of(
+  const binding: IAutoMovieSemanticMaskBinding | null = readSceneSemanticMask(
     scene,
   );
   if (binding === null || scene.children.length < binding.design.nodes.length)
@@ -177,7 +178,7 @@ export function measureCameraOcclusionPixels(
       reason = "unsupported clip-space bounds";
       return;
     }
-    const onTarget: boolean = nearest(object, roots)?.id === required.id;
+    const onTarget: boolean = nearestSemanticMaskRoot(object, roots)?.id === required.id;
     if (onTarget) {
       subjects.min.min(range.min);
       subjects.max.max(range.max);
@@ -240,216 +241,6 @@ export function measureCameraOcclusionPixels(
       drawables,
       passes,
     },
-    scratch,
+    lease,
   );
-}
-
-/**
- * Bounds the native samples the subject's projected box can reach, widened by
- * the same two-sample guard as the blocker overlap test and aligned outward to
- * whole delivered pixels. Undefined when the box misses the raster.
- */
-function subjectRegion(
-  subjects: ICameraOcclusionDrawRange,
-  sampleWidth: number,
-  sampleHeight: number,
-  factor: 1 | 2,
-): ICameraOcclusionRegion | undefined {
-  function span(
-    min: number,
-    max: number,
-    size: number,
-  ): [number, number] | undefined {
-    const from: number = Math.max(
-      0,
-      Math.floor((Math.floor(((min + 1) / 2) * size) - 2) / factor) * factor,
-    );
-    const to: number = Math.min(
-      size,
-      Math.ceil((Math.ceil(((max + 1) / 2) * size) + 2) / factor) * factor,
-    );
-    return to > from ? [from, to] : undefined;
-  }
-  const x: [number, number] | undefined = span(
-    subjects.min.x,
-    subjects.max.x,
-    sampleWidth,
-  );
-  const y: [number, number] | undefined = span(
-    subjects.min.y,
-    subjects.max.y,
-    sampleHeight,
-  );
-  return x === undefined || y === undefined
-    ? undefined
-    : { x: x[0], y: y[0], width: x[1] - x[0], height: y[1] - y[0] };
-}
-
-/**
- * Checks the native callbacks that could otherwise change either mask draw.
- */
-function nativeRenderCallbacks(object: THREE.Object3D): boolean {
-  return (
-    object.onBeforeRender === THREE.Object3D.prototype.onBeforeRender &&
-    object.onAfterRender === THREE.Object3D.prototype.onAfterRender
-  );
-}
-
-/**
- * Admits only built-in rigid surface coverage reproduced by the binary mask.
- */
-function nativeOpaqueMaterial(material: THREE.Material): boolean {
-  if (
-    !(
-      isMeshBasicMaterial(material) ||
-      isMeshStandardMaterial(material) ||
-      isMeshPhysicalMaterial(material) ||
-      isMeshLambertMaterial(material) ||
-      isMeshPhongMaterial(material)
-    ) ||
-    ![
-      THREE.MeshBasicMaterial,
-      THREE.MeshStandardMaterial,
-      THREE.MeshPhysicalMaterial,
-      THREE.MeshLambertMaterial,
-      THREE.MeshPhongMaterial,
-    ].some((type: unknown): boolean => material.constructor === type)
-  )
-    return false;
-  return (
-    material.onBeforeCompile === THREE.Material.prototype.onBeforeCompile &&
-    material.onBeforeRender === THREE.Material.prototype.onBeforeRender &&
-    material.precision === null &&
-    material.side === THREE.FrontSide &&
-    (!isMeshPhysicalMaterial(material) ||
-      material.transmission === 0) &&
-    !material.transparent &&
-    material.opacity === 1 &&
-    (material.blending === THREE.NormalBlending ||
-      material.blending === THREE.NoBlending) &&
-    material.alphaTest === 0 &&
-    !material.alphaHash &&
-    !material.alphaToCoverage &&
-    !material.wireframe &&
-    !material.polygonOffset &&
-    !material.stencilWrite &&
-    material.depthTest &&
-    material.depthWrite &&
-    material.depthFunc === THREE.LessEqualDepth &&
-    material.colorWrite &&
-    !material.clippingPlanes?.length &&
-    !hasMaterialDisplacement(material)
-  );
-}
-
-/**
- * Projects the enclosing box only where the homogeneous divide is continuous.
- */
-function projectRange(
-  bounds: THREE.Box3,
-  projection: THREE.Matrix4,
-): ICameraOcclusionDrawRange | undefined {
-  if (bounds.isEmpty()) return undefined;
-  const min: THREE.Vector3 = new THREE.Vector3(Infinity, Infinity, Infinity);
-  const max: THREE.Vector3 = new THREE.Vector3(-Infinity, -Infinity, -Infinity);
-  const clip: THREE.Vector4 = new THREE.Vector4();
-  const point: THREE.Vector3 = new THREE.Vector3();
-  for (const x of [bounds.min.x, bounds.max.x])
-    for (const y of [bounds.min.y, bounds.max.y])
-      for (const z of [bounds.min.z, bounds.max.z]) {
-        clip.set(x, y, z, 1).applyMatrix4(projection);
-        if (clip.w <= 0) return projectNearClippedRange(bounds, projection);
-        point.set(clip.x / clip.w, clip.y / clip.w, clip.z / clip.w);
-        min.min(point);
-        max.max(point);
-      }
-  return { min, max };
-}
-
-/**
- * Clip a box crossing the eye against the WebGL near plane z + w = 0.
- * Each projected coordinate is a ratio with positive denominator on the
- * surviving box. Its extrema are at surviving corners or clipped edge ends.
- */
-function projectNearClippedRange(
-  bounds: THREE.Box3,
-  projection: THREE.Matrix4,
-): ICameraOcclusionDrawRange | undefined {
-  const corners: THREE.Vector4[] = [];
-  const distances: number[] = [];
-  for (const x of [bounds.min.x, bounds.max.x])
-    for (const y of [bounds.min.y, bounds.max.y])
-      for (const z of [bounds.min.z, bounds.max.z]) {
-        const corner: THREE.Vector4 = new THREE.Vector4(
-          x,
-          y,
-          z,
-          1,
-        ).applyMatrix4(projection);
-        corners.push(corner);
-        distances.push(corner.z + corner.w);
-      }
-
-  const vertices: THREE.Vector4[] = [];
-  for (const [index, corner] of corners.entries()) {
-    const a: number = distances[index]!;
-    if (a >= 0) vertices.push(corner);
-    for (const axis of [1, 2, 4]) {
-      const other: number = index ^ axis;
-      const b: number = distances[other]!;
-      if (other <= index || a === 0 || b === 0 || a < 0 === b < 0) continue;
-      // Opposite signs make a - b nonzero, so the crossing is well placed.
-      vertices.push(corner.clone().lerp(corners[other]!, a / (a - b)));
-    }
-  }
-  const min: THREE.Vector3 = new THREE.Vector3(Infinity, Infinity, Infinity);
-  const max: THREE.Vector3 = new THREE.Vector3(-Infinity, -Infinity, -Infinity);
-  const point: THREE.Vector3 = new THREE.Vector3();
-  for (const vertex of vertices) {
-    if (vertex.w <= 0) return undefined;
-    point.set(vertex.x / vertex.w, vertex.y / vertex.w, vertex.z / vertex.w);
-    min.min(point);
-    max.max(point);
-  }
-  return { min, max };
-}
-
-/**
- * One full audit of an original placed Draw frame.
- */
-interface IProps {
-  /**
-   * Native Draw renderer, with the default framebuffer selected.
-   */
-  renderer: THREE.WebGLRenderer;
-
-  /**
-   * Original scene before inspection, with its source semantic binding.
-   */
-  scene: THREE.Scene;
-
-  /**
-   * Original delivery camera with the delivery aspect and crop realized.
-   */
-  camera: THREE.PerspectiveCamera;
-
-  /**
-   * Source-resolved root of the current subject requirement.
-   */
-  target: THREE.Object3D;
-
-  /**
-   * Delivered raster width in pixels.
-   */
-  width: number;
-
-  /**
-   * Delivered raster height in pixels.
-   */
-  height: number;
-
-  /**
-   * Native Draw samples along a side of each delivered pixel.
-   */
-  factor: 1 | 2;
 }

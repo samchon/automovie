@@ -38,6 +38,7 @@ export namespace AutoMovieArchetypeSiegeEngine {
    * @param params The kind and any dimension the author fixes.
    * @param seed The seed that draws every dimension left free inside its band;
    *   absent, the middle of each band.
+   * @returns The engine.
    * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band
    *   or one the kind lacks.
    * @throws {RangeError} If no positive representable moving section or fitting
@@ -178,6 +179,7 @@ export namespace AutoMovieArchetypeSiegeEngine {
    * @param engine A siege engine.
    * @param rate The arm's rate at release, degrees per second, such as the
    *   played swing's at its `launch:arm` instant.
+   * @returns The launch.
    */
   export function launch(
     engine: AutoMovieArchetype<Affordance, Dimension>,

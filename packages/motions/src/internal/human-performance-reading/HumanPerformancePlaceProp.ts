@@ -30,7 +30,8 @@ import {
   prepareHumanPerformancePropSnapshot,
 } from "../performance-state/prepareHumanPerformancePropSnapshot";
 import { prepareHumanPerformanceRest } from "./prepareHumanPerformanceRest";
-import { prepareHumanPropSites } from "../prop-contact/prepareHumanPropSites";
+import { prepareHumanPropSite } from "../object-articulation/prepareHumanPropSite";
+import { prepareHumanPropSites } from "../object-articulation/prepareHumanPropSites";
 import { preparePlaceDemandedHumanPerformer } from "./preparePlaceDemandedHumanPerformer";
 import { refuseHumanMissing } from "./refuseHumanMissing";
 import { prepareActive as humanPropFlightPrepareActive } from "./human-prop-flight/prepareActive";
@@ -151,7 +152,9 @@ export function HumanPerformancePlaceProp(
     }
     const snapshot: (t: number) => IHumanPerformancePropSnapshot =
       prepareHumanPerformancePropSnapshot(prop, frame, (t) => state.travel(t));
-    const prepareSite = prepareHumanPropSites(state, frame);
+    // Each reader prepares a site once, in its own preparation.
+    const prepareSite = (id: string): ReturnType<typeof prepareHumanPropSite> =>
+      prepareHumanPropSite(state, frame, id);
     return {
       prop,
       frame,
@@ -165,6 +168,8 @@ export function HumanPerformancePlaceProp(
         prepareSite,
       },
       prepareSite,
+      prepareSites: (ids: readonly string[]): ReturnType<typeof prepareHumanPropSites> =>
+        prepareHumanPropSites(state, frame, ids),
       restsThrough: prepareHumanPerformanceRest(self, subject),
       launchAt: (t: number): IAutoMovieMotionPropLaunch | undefined =>
         active(t)?.published,

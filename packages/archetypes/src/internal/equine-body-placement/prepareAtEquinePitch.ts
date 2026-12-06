@@ -6,8 +6,8 @@ import { aboutEquinePitch } from "./aboutEquinePitch";
 
 /**
  * The tilt at a film second.
- * Parameter pitch: The plan.
- * Returns: The reader of the film second: the tilt; zero outside the
+ * @param pitch The plan.
+ * @returns The reader of the film second: the tilt; zero outside the
  * push-off, flight and landing stance.
  */
 export function prepareAtEquinePitch(pitch: IEquinePitchPlan): (t: number) => IEquinePitchTilt {

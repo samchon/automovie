@@ -2,6 +2,7 @@ import { AutoMovieEngineCollision } from "@automovie/engine";
 import type { IAutoMovieSceneCollision, IAutoMovieSweptCapsuleCollision } from "@automovie/interface";
 import { createCollisionFinding } from "./createCollisionFinding";
 import type { IObserveSweptCollisionProps } from "./IObserveSweptCollisionProps";
+import { cellAllowance } from "./cellAllowance";
 
 /**
  * Check a layer's source-certified motion cells between placed frames.
@@ -14,8 +15,9 @@ import type { IObserveSweptCollisionProps } from "./IObserveSweptCollisionProps"
  * certified cells, every deformable body and the layer as a whole disclose
  * their motion between frames as unverified, without holding a required layer
  * back.
- * Parameter props: The layer's cells, windows, parts, clocks, budget and report
- * sinks.
+ *
+ * @param props The layer's cells, windows, parts, clocks, budget and report
+ *   sinks.
  */
 export function observeSweptCollision(
   props: IObserveSweptCollisionProps,
@@ -153,36 +155,4 @@ export function observeSweptCollision(
       ),
     );
   }
-}
-
-/**
- * The tightest whole-part named allowance active over a whole closed motion
- * cell, zero when none names the pair, or "split" when a window starts or ends
- * inside it. Joint-scoped windows cannot attribute a capsule cell.
- */
-function cellAllowance(
-  allowances: readonly IAutoMovieSceneCollision.IAllowance[],
-  [first, second]: readonly [string, string],
-  start: number,
-  end: number,
-): number | "split" {
-  let limit: number | null = null;
-  for (const entry of allowances) {
-    if (
-      !(
-        (entry.first === first && entry.second === second) ||
-        (entry.first === second && entry.second === first)
-      ) ||
-      entry.firstJoints !== undefined ||
-      entry.secondJoints !== undefined
-    )
-      continue;
-    if (entry.endSeconds <= start || entry.startSeconds > end) continue;
-    if (entry.startSeconds > start || entry.endSeconds <= end) return "split";
-    limit =
-      limit === null
-        ? entry.maxPenetration
-        : Math.min(limit, entry.maxPenetration);
-  }
-  return limit ?? 0;
 }

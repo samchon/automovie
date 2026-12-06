@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import type { AutoMovieArchetypeShowcase } from "../../furniture/AutoMovieArchetypeShowcase";
 import { createShowcaseArchetype } from "./createShowcaseArchetype";
 
 const INCH: number = 0.0254;
@@ -10,7 +11,7 @@ test("keeps each model's measured case, counter edge and mass together", (): voi
   for (const [model, inches, pounds] of [
     ["PW/SC482", 48, 170],
     ["PW/SC702", 70, 190],
-  ] as const) {
+  ] satisfies [AutoMovieArchetypeShowcase.Model, number, number][]) {
     const item = createShowcaseArchetype({ model });
     const box = item.shapes().find((shape) => shape.id === "case");
     assert.ok(box?.kind === "box", model);

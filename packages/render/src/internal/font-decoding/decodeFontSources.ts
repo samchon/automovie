@@ -1,6 +1,7 @@
 import { AutoMovieIngestFont } from "@automovie/ingest";
 import type { IAutoMovieFont } from "@automovie/interface";
 import type { IAutoMovieRenderTypographyDecodeFontSourcesProps } from "../../typography/IAutoMovieRenderTypographyDecodeFontSourcesProps";
+import { BASE64_PATTERN } from "./BASE64_PATTERN";
 
 /**
  * Decode fonts by source id before drawing the shot.
@@ -19,7 +20,7 @@ export async function decodeFontSources(
 
     let bytes: Uint8Array;
     if (source.kind === "embedded") {
-      if (!BASE64.test(source.data) || source.data.length === 0)
+      if (!BASE64_PATTERN.test(source.data) || source.data.length === 0)
         throw new Error(
           `Embedded font "${source.id}" data is not padded standard base64`,
         );
@@ -66,10 +67,3 @@ export async function decodeFontSources(
   }
   return fonts;
 }
-
-/**
- * RFC 4648 section 4 base64: the standard alphabet in padded four-character
- * groups.
- */
-const BASE64: RegExp =
-  /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/;

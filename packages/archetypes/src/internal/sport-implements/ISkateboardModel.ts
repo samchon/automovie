@@ -1,8 +1,6 @@
 import type { AutoMovieArchetypeSkateboard } from "../../sport/AutoMovieArchetypeSkateboard";
 
 export interface ISkateboardModel {
-  name: AutoMovieArchetypeSkateboard.Model | undefined;
-  figures: Readonly<
-    Partial<Record<AutoMovieArchetypeSkateboard.Dimension, number>>
-  >;
+  name: AutoMovieArchetypeSkateboard.Model;
+  figures: Readonly<Record<"width" | "length" | "wheelbase", number>>;
 }

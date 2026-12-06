@@ -9,7 +9,7 @@ import { fixtureDrawSanitary } from "./fixtureDrawSanitary";
 
 import { toiletSanitaryConstruction } from "../plumbing-fixtures/toiletSanitaryConstruction";
 
-import { AutoMovieArchetypeToilet } from "../../architecture/AutoMovieArchetypeToilet";
+import type { AutoMovieArchetypeToilet } from "../../architecture/AutoMovieArchetypeToilet";
 
 /** A wall-backed toilet with a forward-facing seat and a lowering lid. */
 export function createToiletArchetype(

@@ -1,9 +1,9 @@
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 
-import { BALANCE_BEAM_NORMS_SOURCE } from "../internal/balance-apparatus/BALANCE_BEAM_NORMS_SOURCE";
+import { BALANCE_BEAM_BANDS } from "../internal/balance-apparatus/BALANCE_BEAM_BANDS";
+import { BALANCE_BEAM_UNITS } from "../internal/balance-apparatus/BALANCE_BEAM_UNITS";
 import { createBalanceBeamArchetype } from "../internal/balance-apparatus/createBalanceBeamArchetype";
 
 /** Constructs the balance beam archetype from its recipe. */
@@ -61,48 +61,9 @@ export namespace AutoMovieArchetypeBalanceBeam {
   /** Metres for geometry and kilograms for model mass. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    length: "m",
-    height: "m",
-    width: "m",
-    sectionWidth: "m",
-    sectionDepth: "m",
-    mass: "kg",
-  };
+  > = BALANCE_BEAM_UNITS;
 
   /** Competition tolerances and a provisional mass for the coarse model. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> = {
-    length: AutoMovieArchetypeBand.metres(
-      4.99,
-      5.01,
-      BALANCE_BEAM_NORMS_SOURCE,
-    ),
-    height: AutoMovieArchetypeBand.metres(
-      1.24,
-      1.26,
-      BALANCE_BEAM_NORMS_SOURCE,
-    ),
-    width: AutoMovieArchetypeBand.metres(
-      0.095,
-      0.105,
-      BALANCE_BEAM_NORMS_SOURCE,
-    ),
-    sectionWidth: AutoMovieArchetypeBand.metres(
-      0.125,
-      0.135,
-      BALANCE_BEAM_NORMS_SOURCE,
-    ),
-    sectionDepth: AutoMovieArchetypeBand.metres(
-      0.155,
-      0.165,
-      BALANCE_BEAM_NORMS_SOURCE,
-    ),
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      75,
-      95,
-      "Provisional model mass. SPIETH Soft Touch lists a 96 kg shipping weight (https://www.spieth-gymnastics.com/balance-beam-soft-touch/1414210).",
-      true,
-    ),
-  };
+  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> =
+    BALANCE_BEAM_BANDS;
 }

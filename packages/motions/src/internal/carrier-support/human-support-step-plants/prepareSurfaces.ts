@@ -4,7 +4,7 @@ import type { IAutoMovieAffordance, IAutoMovieRigidTransform } from "@automovie/
 import type { ISurfacesContext as IHumanSupportStepPlantsSurfacesContext } from "./ISurfacesContext";
 import type { ISurface as IHumanSupportStepPlantsSurface } from "./ISurface";
 import type { ISurfaceSite as IHumanSupportStepPlantsSurfaceSite } from "./ISurfaceSite";
-import { UP as HUMAN_SUPPORT_STEP_DATA_UP } from "../human-support-step-data/UP";
+import { UP as HUMAN_SUPPORT_STEP_DATA_UP } from "../../reference-frames/UP";
 
 /**
  * A support's declared surfaces in the world at a second.

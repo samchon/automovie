@@ -14,10 +14,8 @@ import { TestValidator } from "@nestia/e2e";
 import {
   prepareHumanPerformancePropSnapshot,
 } from "./prepareHumanPerformancePropSnapshot";
-import {
-  prepareHumanPropSites,
-} from "../prop-contact/prepareHumanPropSites";
-import { testAffordance } from "../../../../../test/src/features/internal/fixtures/testAffordance";
+import { prepareHumanPropSite } from "../object-articulation/prepareHumanPropSite";
+import { testAffordance } from "../../../../../tooling/test-runner/src/support/motions/testAffordance";
 
 /** The neutral rotation, exact in binary64. */
 const NEUTRAL: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
@@ -166,7 +164,7 @@ export function test_motions_perform_prop_snapshot(): void {
       flights: () => [],
       frame,
     };
-    return prepareHumanPropSites(state, frame)("saddle");
+    return prepareHumanPropSite(state, frame, "saddle");
   }
   const site = siteOf(moving);
   TestValidator.equals(

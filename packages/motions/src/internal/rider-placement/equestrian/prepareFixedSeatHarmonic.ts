@@ -1,4 +1,4 @@
-import type { IFixedSeatHarmonicHarmonic } from "./fixedSeatHarmonic";
+import type { IFixedSeatHarmonicHarmonic } from "./IFixedSeatHarmonicHarmonic";
 
 /**
  * Prepare a squared distance to a fixed target as a joint turns, `A + B cos t +

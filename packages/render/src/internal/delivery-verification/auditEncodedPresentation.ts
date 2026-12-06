@@ -3,6 +3,8 @@ import type {
   IAutoMovieAuditEncodedPresentationProbe,
 } from "@automovie/interface";
 
+import type { IProbedEncodedStream } from "./IProbedEncodedStream";
+
 /**
  * Check an encoded delivery's probe against its commissioned profile: exactly
  * one H.264 video stream of the raster and integer frame rate and one AAC audio
@@ -20,14 +22,14 @@ export function auditEncodedPresentation(
 ): void {
   if (expected.durationSeconds < 1)
     throw new Error("Invalid encoded presentation audit input");
-  const records: readonly IProbedStream[] = probe.streams;
+  const records: readonly IProbedEncodedStream[] = probe.streams;
   if (records.length !== 2)
     throw new Error("Delivery requires exactly a video and an audio stream");
-  const video: IProbedStream | undefined = records.find(
-    (s: IProbedStream): boolean => s.codec_type === "video",
+  const video: IProbedEncodedStream | undefined = records.find(
+    (s: IProbedEncodedStream): boolean => s.codec_type === "video",
   );
-  const audio: IProbedStream | undefined = records.find(
-    (s: IProbedStream): boolean => s.codec_type === "audio",
+  const audio: IProbedEncodedStream | undefined = records.find(
+    (s: IProbedEncodedStream): boolean => s.codec_type === "audio",
   );
   if (
     video === undefined ||
@@ -62,5 +64,3 @@ export function auditEncodedPresentation(
       );
   }
 }
-
-type IProbedStream = IAutoMovieAuditEncodedPresentationProbe["streams"][number];

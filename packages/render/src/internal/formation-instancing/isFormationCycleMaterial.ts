@@ -1,6 +1,6 @@
 import type * as THREE from "three";
 
-import { AutoMovieRenderFormationCyclePatchKey } from "../../scene/AutoMovieRenderFormationCyclePatchKey";
+import { FORMATION_CYCLE_PATCH_KEY } from "./FORMATION_CYCLE_PATCH_KEY";
 import type { IAutoMovieRenderMaterialShaderPatch } from "../../scene/IAutoMovieRenderMaterialShaderPatch";
 import { readMaterialShaderPatches } from "../material-textures/readMaterialShaderPatches";
 
@@ -13,6 +13,6 @@ export function isFormationCycleMaterial(
 ): boolean {
   return readMaterialShaderPatches(material).some(
     (patch: IAutoMovieRenderMaterialShaderPatch): boolean =>
-      patch.key === AutoMovieRenderFormationCyclePatchKey,
+      patch.key === FORMATION_CYCLE_PATCH_KEY,
   );
 }

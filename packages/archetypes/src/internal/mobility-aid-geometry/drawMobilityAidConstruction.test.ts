@@ -1,4 +1,4 @@
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import type { IMobilityAidConstructionDrawn } from "./IMobilityAidConstructionDrawn";
@@ -15,7 +15,7 @@ describe("drawMobilityAidConstruction", (): void => {
       {},
       5,
     );
-    for (const dimension of ["height", "diameter", "mass"] as const) {
+    for (const dimension of ["height", "diameter", "mass"] satisfies ("height" | "diameter" | "mass")[]) {
       const value: number | undefined = d[dimension];
       assert.ok(
         value !== undefined &&
@@ -29,7 +29,7 @@ describe("drawMobilityAidConstruction", (): void => {
   for (const [model, low, high, mass] of [
     ["adult", 32, 39, 7.5],
     ["junior", 25, 32.25, 7],
-  ] as const)
+  ] satisfies ["adult" | "junior", number, number, number][])
     test(`takes the ${model} walker's read mass and draws its handle in that model's range`, (): void => {
       const { d }: IMobilityAidConstructionDrawn<"tip"> = drawMobilityAidConstruction<"tip">(
         "walker",

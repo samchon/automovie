@@ -1,27 +1,16 @@
-import type {
-  IAutoMoviePhysicalJoint,
-  IAutoMoviePhysicalMaterial,
-  IAutoMoviePhysicalProfile,
-  IAutoMoviePhysicalSegment,
-  IAutoMoviePhysicalShape,
-  IAutoMoviePhysicalSimulationInput,
-  IAutoMovieRigidTransform,
-  IAutoMovieSamplePhysicalTarget,
-  IAutoMovieVector3,
-} from "@automovie/interface";
-
-import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
-import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import { AutoMovieEnginePhysicalHullFaces } from "../../physics/AutoMovieEnginePhysicalHullFaces";
-import { AutoMovieEnginePhysics } from "../../physics/AutoMovieEnginePhysics";
+import type { IAutoMoviePhysicalJoint, IAutoMoviePhysicalMaterial, IAutoMoviePhysicalProfile, IAutoMoviePhysicalSegment, IAutoMoviePhysicalShape, IAutoMoviePhysicalSimulationInput, IAutoMovieRigidTransform, IAutoMovieSamplePhysicalTarget } from "@automovie/interface";
 import type { AutoMovieEngineXpbdBody } from "../../physics/AutoMovieEngineXpbdBody";
 import type { AutoMovieEngineXpbdCollider } from "../../physics/AutoMovieEngineXpbdCollider";
 import type { AutoMovieEngineXpbdJoint } from "../../physics/AutoMovieEngineXpbdJoint";
-import type {
-  IAutoMovieEnginePhysicalBinding,
-} from "../../physics/IAutoMovieEnginePhysicalBinding";
+import type { IAutoMovieEnginePhysicalBinding } from "../../physics/IAutoMovieEnginePhysicalBinding";
 import { preparePhysicalTargetSampler } from "../physical-contact-targets/preparePhysicalTargetSampler";
 import type { IXpbdWorldBuilder } from "../xpbd-world/IXpbdWorldBuilder";
+import { add as addVector3 } from "../vectors/vector3/add";
+import { cross as crossVector3 } from "../vectors/vector3/cross";
+import { rotateVector as rotateVectorQuaternion } from "../rotation/quaternion/rotateVector";
+import { readPhysicalShapeHull } from "../convex-hull/physical-hull/readPhysicalShapeHull";
+import { gravityPhysicalWorldOrder } from "./gravityPhysicalWorldOrder";
+import { rigidPhysicalWorldCore } from "./rigidPhysicalWorldCore";
 
 /**
  * Create the world's bodies, colliders and joints for every admitted body, or
@@ -135,11 +124,11 @@ export function bindPhysicalWorld(
             )(0);
 
           rigid.setLinvel(
-            AutoMovieEngineVector3.add(
+            addVector3(
               sampled.velocity,
-              AutoMovieEngineVector3.cross(
+              crossVector3(
                 sampled.angularVelocity,
-                AutoMovieEngineQuaternion.rotateVector(
+                rotateVectorQuaternion(
                   target.rotation,
                   segment.centerOfMass,
                 ),
@@ -163,7 +152,7 @@ export function bindPhysicalWorld(
           : shape.kind === "hull" && shape.hull === undefined
             ? {
                 ...shape,
-                hull: AutoMovieEnginePhysics.physicalShapeHull(shape),
+                hull: readPhysicalShapeHull(shape),
               }
             : shape;
         const collider: AutoMovieEngineXpbdCollider = restored
@@ -196,7 +185,7 @@ export function bindPhysicalWorld(
             ? colliders[ci++]!
             : world.createCollider(
                 rigid,
-                rigidCore(solid, material.maximumCompression!),
+                rigidPhysicalWorldCore(solid, material.maximumCompression!),
                 material.friction,
                 material.restitution,
                 false,
@@ -239,7 +228,7 @@ export function bindPhysicalWorld(
             ),
       );
     bound.joints.push(solved);
-    const order: number[] = gravityOrder(links, carriers, children);
+    const order: number[] = gravityPhysicalWorldOrder(links, carriers, children);
     bound.gravityOrder.push(order);
     bound.order.push([
       carriers.indexOf(-1),
@@ -343,56 +332,4 @@ export function bindPhysicalWorld(
   };
 
   return bound;
-}
-
-/**
- * Preserve the original leaf sweep: visit ready joints in profile order, and
- * defer a parent to the next pass if any child came after it in this pass.
- */
-function gravityOrder(
-  links: readonly IAutoMovieEnginePhysicalBinding.ILink[],
-  carriers: readonly number[],
-  children: readonly (readonly number[])[],
-): number[] {
-  const remaining: number[] = children.map((each): number => each.length);
-  const passes: number[] = links.map((): number => 0);
-  const pending: number[] = [];
-  for (const [index, { child }] of links.entries())
-    if (remaining[child] === 0) pending.push(index);
-  for (const index of pending) {
-    const { parent } = links[index]!;
-    const carrier: number = carriers[parent]!;
-    if (carrier < 0) continue;
-    passes[carrier] = Math.max(passes[carrier]!, passes[index]! + Number(index > carrier));
-    remaining[parent] = remaining[parent]! - 1;
-    if (remaining[parent] === 0) pending.push(carrier);
-  }
-  const ordered: number[][] = [];
-  for (const [index, pass] of passes.entries()) (ordered[pass] ??= []).push(index);
-  return ordered.flat();
-}
-
-/** The solid collider inside a compliant sensor's admitted outer shape. */
-function rigidCore(
-  solid: IAutoMoviePhysicalShape,
-  depth: number,
-): IAutoMoviePhysicalShape {
-  if (solid.kind === "box")
-    return {
-      ...solid,
-      halfExtents: {
-        x: solid.halfExtents.x - depth,
-        y: solid.halfExtents.y - depth,
-        z: solid.halfExtents.z - depth,
-      },
-    };
-  if (solid.kind === "sphere" || solid.kind === "capsule")
-    return { ...solid, radius: solid.radius - depth };
-  const points: IAutoMovieVector3[] =
-    AutoMovieEnginePhysics.physicalHullFacesErode(solid.hull!, depth);
-  return {
-    ...solid,
-    points,
-    hull: AutoMovieEnginePhysicalHullFaces.build(points),
-  };
 }

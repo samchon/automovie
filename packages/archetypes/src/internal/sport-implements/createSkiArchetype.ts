@@ -3,9 +3,12 @@ import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeSki } from "../../sport/AutoMovieArchetypeSki";
+import type { AutoMovieArchetypeSki } from "../../sport/AutoMovieArchetypeSki";
 import type { ISkiLength } from "./ISkiLength";
+import { SKI_BANDS } from "./SKI_BANDS";
+import { SKI_LENGTHS } from "./SKI_LENGTHS";
 import { SKI_STANCE } from "./SKI_STANCE";
+import { SKI_UNITS } from "./SKI_UNITS";
 import { SKI_WIDTH } from "./SKI_WIDTH";
 
 /** An alpine ski lying flat on the snow, its tip toward `-Z`. */
@@ -19,17 +22,13 @@ export function createSkiArchetype(
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeSki.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeSki.Dimension>(
       "ski",
-      AutoMovieArchetypeSki.UNITS,
+      SKI_UNITS,
       seed,
       params,
     );
-  const length: ISkiLength = draw.model<AutoMovieArchetypeSki.Length>(
-    "size",
-    params.size,
-    AutoMovieArchetypeSki.LENGTHS,
-  );
-  const d: Partial<Record<AutoMovieArchetypeSki.Dimension, number>> = {
-    ...draw.dimensions(AutoMovieArchetypeSki.BANDS),
+  const length: ISkiLength = draw.model("size", params.size, SKI_LENGTHS);
+  const d: Record<AutoMovieArchetypeSki.Dimension, number> = {
+    ...draw.dimensions(SKI_BANDS),
     ...length.figures,
   };
   const builder: AutoMovieArchetypeBuilder<
@@ -42,8 +41,8 @@ export function createSkiArchetype(
     name: `ski ${length.name}`,
     draw,
   });
-  const half: number = d.length! / 2;
-  const thick: number = d.thickness!;
+  const half: number = d.length / 2;
+  const thick: number = d.thickness;
   const contactWidth: number = (SKI_WIDTH.waist + SKI_WIDTH.tail) / 2;
   const contactLength: number = 2 * Math.min(SKI_STANCE, half - SKI_STANCE);
   builder.box(
@@ -92,5 +91,5 @@ export function createSkiArchetype(
       extent: null,
       length: contactLength,
     });
-  return builder.build(d.mass!);
+  return builder.build(d.mass);
 }

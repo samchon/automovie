@@ -3,6 +3,7 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 
 import { AutoMovieArchetypeEquine } from "../../animals/AutoMovieArchetypeEquine";
+import { equidEquineArchetype } from "../equine-equipment/equidEquineArchetype";
 
 import { MULE_RECIPE_ARCHETYPE } from "./MULE_RECIPE_ARCHETYPE";
 import { MULE_RECIPE_MEASURES } from "./MULE_RECIPE_MEASURES";
@@ -37,7 +38,7 @@ export function createMuleArchetype(
     params.sex,
     MULE_RECIPE_MEASURES,
   );
-  return AutoMovieArchetypeEquine.equid(
+  return equidEquineArchetype(
     profileMuleRecipe(sex.figures, sex.name!),
     params,
     draw,

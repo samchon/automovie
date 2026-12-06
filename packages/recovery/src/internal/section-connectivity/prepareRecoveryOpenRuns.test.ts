@@ -1,7 +1,7 @@
 import type { IAutoMovieRecoveryOpenContinuation } from "@automovie/interface";
 
-import { recoveryPrismOracle } from "../../../../../test/src/support/recovery/recoveryPrismOracle";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { recoveryPrismOracle } from "../../../../../tooling/test-runner/src/support/recovery/recoveryPrismOracle";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { prepareRecoveryOpenRuns } from "./prepareRecoveryOpenRuns";
 
 describe("prepareRecoveryOpenRuns", (): void => {

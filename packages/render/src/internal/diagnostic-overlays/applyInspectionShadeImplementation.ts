@@ -1,10 +1,12 @@
 import type { AutoMovieInspectionShade } from "@automovie/interface";
 import * as THREE from "three";
-
-import { AutoMovieRenderInspectionPalette } from "../../scene/AutoMovieRenderInspectionPalette";
+import { INSPECTION_PALETTE } from "../inspection-identity/INSPECTION_PALETTE";
 import type { IAutoMovieRenderModeHandle } from "../../scene/IAutoMovieRenderModeHandle";
 import { applyRenderMode } from "../render-modes/applyRenderMode";
 import { overrideRenderModeMaterials } from "../render-modes/overrideRenderModeMaterials";
+import { VERTEX } from "./VERTEX";
+import { FRAGMENT } from "./FRAGMENT";
+import type { IApplyInspectionShadeImplementationResult } from "./IApplyInspectionShadeImplementationResult";
 
 /**
  * Colour every surface of a scene by an inspection shade, and return the call
@@ -33,7 +35,7 @@ export function applyInspectionShadeImplementation(
           "beauty",
           (): THREE.Material =>
             new THREE.MeshLambertMaterial({
-              color: AutoMovieRenderInspectionPalette.clay,
+              color: INSPECTION_PALETTE.clay,
               side: THREE.DoubleSide,
               fog: false,
             }),
@@ -47,12 +49,12 @@ export function applyInspectionShadeImplementation(
                 uniforms: {
                   frontColor: {
                     value: new THREE.Color(
-                      AutoMovieRenderInspectionPalette.front,
+                      INSPECTION_PALETTE.front,
                     ),
                   },
                   backColor: {
                     value: new THREE.Color(
-                      AutoMovieRenderInspectionPalette.back,
+                      INSPECTION_PALETTE.back,
                     ),
                   },
                 },
@@ -67,55 +69,4 @@ export function applyInspectionShadeImplementation(
     update: pass.update ?? ((): void => {}),
     restore: pass.restore,
   };
-}
-
-/**
- * Vertex stage of the faces shade: three.js's own deformation, projection and
- * clipping chunks, with no lighting.
- */
-const VERTEX: string = `
-#include <common>
-#include <batching_pars_vertex>
-#include <morphtarget_pars_vertex>
-#include <skinning_pars_vertex>
-#include <clipping_planes_pars_vertex>
-void main() {
-  #include <morphinstance_vertex>
-  #include <batching_vertex>
-  #include <skinbase_vertex>
-  #include <begin_vertex>
-  #include <morphtarget_vertex>
-  #include <skinning_vertex>
-  #include <project_vertex>
-  #include <clipping_planes_vertex>
-}
-`;
-
-/**
- * Fragment stage of the faces shade: one of two colours by the side of the
- * triangle seen.
- */
-const FRAGMENT: string = `
-uniform vec3 frontColor;
-uniform vec3 backColor;
-#include <common>
-#include <clipping_planes_pars_fragment>
-void main() {
-  #include <clipping_planes_fragment>
-  gl_FragColor = vec4( gl_FrontFacing ? frontColor : backColor, 1.0 );
-  #include <colorspace_fragment>
-}
-`;
-
-interface IApplyInspectionShadeImplementationResult {
-  /**
-   * Bring the shade to the scene as it stands now; call it after every change
-   * of the scene and before drawing.
-   */
-  update: () => void;
-
-  /**
-   * Put the scene's own materials back and release the shade.
-   */
-  restore: () => void;
 }

@@ -1,12 +1,16 @@
-import {
+import type {
+  IAutoMovieQuaternion,
   IAutoMovieTransform,
-  type IAutoMovieQuaternion,
-  type IAutoMovieVector3,
+  IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieEngineQuaternion } from "../../../math/AutoMovieEngineQuaternion";
-import { AutoMovieEngineVector3 } from "../../../math/AutoMovieEngineVector3";
+import { prepareSlerp } from "../../rotation/quaternion/prepareSlerp";
+import { prepareLerp } from "../../vectors/vector3/prepareLerp";
 import { IDENTITY_TRANSFORM } from "./IDENTITY_TRANSFORM";
 
+/**
+ * Prepare the blend of two transforms; `null` is the identity, kept only when
+ * both sides are null.
+ */
 export function prepareLerpTransform(
   a: IAutoMovieTransform | null,
   b: IAutoMovieTransform | null,
@@ -14,12 +18,18 @@ export function prepareLerpTransform(
   if (a === null && b === null) return (): null => null;
   const from: IAutoMovieTransform = a ?? IDENTITY_TRANSFORM;
   const to: IAutoMovieTransform = b ?? IDENTITY_TRANSFORM;
-  const translation: (u: number) => IAutoMovieVector3 =
-    AutoMovieEngineVector3.prepareLerp(from.translation, to.translation);
-  const rotation: (u: number) => IAutoMovieQuaternion =
-    AutoMovieEngineQuaternion.prepareSlerp(from.rotation, to.rotation);
-  const scale: (u: number) => IAutoMovieVector3 =
-    AutoMovieEngineVector3.prepareLerp(from.scale, to.scale);
+  const translation: (u: number) => IAutoMovieVector3 = prepareLerp(
+    from.translation,
+    to.translation,
+  );
+  const rotation: (u: number) => IAutoMovieQuaternion = prepareSlerp(
+    from.rotation,
+    to.rotation,
+  );
+  const scale: (u: number) => IAutoMovieVector3 = prepareLerp(
+    from.scale,
+    to.scale,
+  );
   return (u: number): IAutoMovieTransform => ({
     translation: translation(u),
     rotation: rotation(u),

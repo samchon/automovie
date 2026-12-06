@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { placeOnOvalCourse } from "./placeOnOvalCourse";
 
 test("places both straight joins and wraps signed distances at the turn apex", (): void => {
@@ -17,7 +17,7 @@ test("places both straight joins and wraps signed distances at the turn apex", (
     [apex, 1, 0, 6],
     [apex - lap, 1, 0, 6],
     [lap, 0, -2, -3],
-  ] as const) {
+  ] satisfies [number, number, number, number][]) {
     const point = placeOnOvalCourse(oval, distance, offset);
     assert(Math.hypot(point.x - x, point.y - 1, point.z - z) <= 1e-12);
   }

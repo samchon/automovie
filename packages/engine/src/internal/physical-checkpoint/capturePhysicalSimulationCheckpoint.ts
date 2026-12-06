@@ -1,11 +1,8 @@
-import type {
-  IAutoMovieContactReceipt,
-  IAutoMoviePhysicalHandoff,
-} from "@automovie/interface";
-
+import type { IAutoMovieContactReceipt, IAutoMoviePhysicalHandoff } from "@automovie/interface";
 import type { AutoMovieEngineXpbdBody } from "../../physics/AutoMovieEngineXpbdBody";
 import type { IAutoMovieEnginePhysicalSimulationCheckpointCapture } from "../../physics/IAutoMovieEnginePhysicalSimulationCheckpointCapture";
 import { physicalContactKey } from "../physical-contact-targets/physicalContactKey";
+import { byPhysicalSimulationCheckpointName } from "./byPhysicalSimulationCheckpointName";
 
 /**
  * Keep, after one completed fixed step, everything a later edit resumes from
@@ -18,7 +15,7 @@ import { physicalContactKey } from "../physical-contact-targets/physicalContactK
  * samples so far, so samples the episode gains later never reach a resumed run.
  * Plans, handoffs and recovery state are cloned, so later steps cannot change
  * them; the lists are copied into new arrays.
- * Parameter input: The run's cache, written; its world and binding after the step;
+ * @param input The run's cache, written; its world and binding after the step;
  * the open contact episodes, read; and the completed step.
  */
 export function capturePhysicalSimulationCheckpoint(
@@ -74,18 +71,18 @@ export function capturePhysicalSimulationCheckpoint(
     contactReleased: bound.contactReleaseOrder.map(
       (body): string => typeof body === "number" ? bound.ids[body]! : body,
     ),
-    balanceTargets: structuredClone(byName(bound.ids, bound.planned.map((entry) => entry?.plan))),
-    supportTargets: structuredClone(byName(bound.ids, bound.supportPlanned.map((entry) => entry?.plan))),
-    contactTargets: structuredClone(byName(bound.ids, bound.contactTargets.map((entry) => entry?.plan))),
+    balanceTargets: structuredClone(byPhysicalSimulationCheckpointName(bound.ids, bound.planned.map((entry) => entry?.plan))),
+    supportTargets: structuredClone(byPhysicalSimulationCheckpointName(bound.ids, bound.supportPlanned.map((entry) => entry?.plan))),
+    contactTargets: structuredClone(byPhysicalSimulationCheckpointName(bound.ids, bound.contactTargets.map((entry) => entry?.plan))),
     handoffs: structuredClone(
-      byName(
+      byPhysicalSimulationCheckpointName(
         bound.ids,
         bound.handoffs.map(
           (
             transitions,
             body,
           ): Record<string, IAutoMoviePhysicalHandoff> | undefined =>
-            transitions && byName(bound.bones[body]!, transitions),
+            transitions && byPhysicalSimulationCheckpointName(bound.bones[body]!, transitions),
         ),
       ),
     ),
@@ -98,25 +95,10 @@ export function capturePhysicalSimulationCheckpoint(
       },
     ),
     ownershipCount: cache.ownership.length,
-    settled: structuredClone(byName(bound.ids, bound.settled)),
+    settled: structuredClone(byPhysicalSimulationCheckpointName(bound.ids, bound.settled)),
     still: bound.ids.flatMap((id: string, body: number): [string, number][] =>
       bound.still[body]! > 0 ? [[id, bound.still[body]!]] : [],
     ),
   };
   cache.balanceCheckpoints[step] = structuredClone(cache.recovery);
-}
-
-/**
- * The values that are present, as the checkpoint's record by body id or bone.
- */
-function byName<Value>(
-  ids: readonly string[],
-  values: readonly (Value | undefined)[],
-): Record<string, Value> {
-  return Object.fromEntries(
-    ids.flatMap((id: string, body: number): [string, Value][] => {
-      const value: Value | undefined = values[body];
-      return value === undefined ? [] : [[id, value]];
-    }),
-  );
 }

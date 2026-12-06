@@ -1,6 +1,7 @@
 import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
+import { DEG2RAD } from "../rotation/quaternion/DEG2RAD";
 
 import type { AutoMovieEngineMotionBallistic } from "../../motion/AutoMovieEngineMotionBallistic";
 
@@ -25,7 +26,7 @@ export function prepareFlightAttitude(
   const angularVelocity: IAutoMovieVector3 =
     AutoMovieEngineQuaternion.rotateVector(
       rotation,
-      AutoMovieEngineVector3.scale(axis, rate * (Math.PI / 180)),
+      AutoMovieEngineVector3.scale(axis, rate * DEG2RAD),
     );
   return (t: number): AutoMovieEngineMotionBallistic.IFlightLegState => ({
     ...moved(t),

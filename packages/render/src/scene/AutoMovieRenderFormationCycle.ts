@@ -8,7 +8,6 @@ import type * as THREE from "three";
 import type { IAutoMovieRenderBakeFormationCycleProps } from "./IAutoMovieRenderBakeFormationCycleProps";
 import type { IAutoMovieRenderFormationCadence } from "./IAutoMovieRenderFormationCadence";
 import type { IAutoMovieRenderFormationCycle } from "./IAutoMovieRenderFormationCycle";
-import type { ICreateFormationCycleShadowMaterialsResult } from "../internal/formation-instancing/ICreateFormationCycleShadowMaterialsResult";
 import { createFormationCycleShadowMaterials as createFormationCycleShadowMaterialsImplementation } from "../internal/formation-instancing/createFormationCycleShadowMaterials";
 import { readFormationCycleGait } from "../internal/formation-instancing/readFormationCycleGait";
 import { bakeFormationCycle as bakeFormationCycleImplementation } from "../internal/formation-instancing/bakeFormationCycle";
@@ -43,7 +42,7 @@ export namespace AutoMovieRenderFormationCycle {
   export function createFormationCycleShadowMaterials(
     cycle: IAutoMovieRenderFormationCycle,
     palette: readonly THREE.Material[],
-  ): ICreateFormationCycleShadowMaterialsResult {
+  ): IShadowMaterials {
     return createFormationCycleShadowMaterialsImplementation(cycle, palette);
   }
 
@@ -78,7 +77,7 @@ export namespace AutoMovieRenderFormationCycle {
    *
    * The poses are the given pose takes
    * (`IAutoMovieRenderBakeFormationCycleProps.takes`, a performed member's
-   * cycle) or, without them, come from {@link gaitMotion}, whose keyframe `i` of
+   * cycle) or, without them, come from {@link AutoMovieEngineMotionClip.prepareGaitMotion}, whose keyframe `i` of
    * `samples` sits exactly at cycle position `i / samples`. The loop-closing
    * duplicate is omitted because texture playback wraps the last column to the
    * first. This bake uses the pose writer from {@link prepareApplyPose}, as

@@ -1,12 +1,14 @@
 import { type IAutoMovieMotion, type IAutoMoviePlantedFeet, type IAutoMovieFootLeg, type IAutoMovieSkeletonTopology, type IAutoMovieSkeletonPoseResolution, AutoMovieHumanoidBone, type IAutoMoviePose, type IAutoMovieResolvedBones, type IAutoMovieTimedGround, type IAutoMovieMotionSample, IAutoMovieVector3, type IAutoMoviePinStanceTargets, type IAutoMovieKeyframe } from "@automovie/interface";
 import { AutoMovieEngineBoneIndex } from "../../kinematics/AutoMovieEngineBoneIndex";
-import { AutoMovieEngineKinematics } from "../../kinematics/AutoMovieEngineKinematics";
+import { indexSkeletonTopology } from "../kinematics/forward-kinematics/indexSkeletonTopology";
 import { AutoMovieEngineSpace } from "../../space/AutoMovieEngineSpace";
-import { AutoMovieEngineMotionSampling } from "../../motion/AutoMovieEngineMotionSampling";
+import { prepareSampleMotion } from "../keyframes/motion-sampling/prepareSampleMotion";
 import { prepareBoneMap } from "../motion-retargeting/prepareBoneMap";
 import { sampleStanceTimes } from "../motion-stance/sampleStanceTimes";
 
-import { AutoMovieEngineMotionPlanting } from "../../motion/AutoMovieEngineMotionPlanting";
+import type { AutoMovieEngineMotionPlanting } from "../../motion/AutoMovieEngineMotionPlanting";
+import { plantingAssemblePlantedFeet } from "./plantingAssemblePlantedFeet";
+import { plantingPrepareRekeyPlantedFeet } from "./plantingPrepareRekeyPlantedFeet";
 import { DEFAULT_GROUND_Y } from "./DEFAULT_GROUND_Y";
 import { DEFAULT_STANCE_TOLERANCE } from "./DEFAULT_STANCE_TOLERANCE";
 import { DEFAULT_LEGS } from "./DEFAULT_LEGS";
@@ -36,7 +38,7 @@ export function plantingPreparePlantStanceFeet(
     throw new Error(`sampleRate must be > 0, but was ${props.sampleRate}`);
 
   const topology: IAutoMovieSkeletonTopology =
-    AutoMovieEngineKinematics.indexSkeletonTopology(props.skeleton);
+    indexSkeletonTopology(props.skeleton);
   const demand: IAutoMovieSkeletonPoseResolution.IBoneDemand | undefined =
     props.poseResolution?.prepareBones(
       legs.map((leg: IAutoMovieFootLeg): AutoMovieHumanoidBone => leg.foot),
@@ -50,8 +52,8 @@ export function plantingPreparePlantStanceFeet(
           props.restFrames,
         )
       : (pose: IAutoMoviePose): IAutoMovieResolvedBones => demand.map(pose);
-  const rekey: ReturnType<typeof AutoMovieEngineMotionPlanting.prepareRekeyPlantedFeet> =
-    AutoMovieEngineMotionPlanting.prepareRekeyPlantedFeet({
+  const rekey: ReturnType<typeof plantingPrepareRekeyPlantedFeet> =
+    plantingPrepareRekeyPlantedFeet({
       skeleton: props.skeleton,
       topology,
       legs,
@@ -78,7 +80,7 @@ export function plantingPreparePlantStanceFeet(
     );
     const pinOnClock: AutoMovieEngineMotionPlanting.PinStance = pin(times);
     const sample: (t: number) => IAutoMovieMotionSample =
-      AutoMovieEngineMotionSampling.prepareSampleMotion(motion);
+      prepareSampleMotion(motion);
     const poses: IAutoMovieMotionSample[] = times.map(
       (t: number): IAutoMovieMotionSample => sample(t),
     );
@@ -107,7 +109,7 @@ export function plantingPreparePlantStanceFeet(
 
     const keyframes: IAutoMovieKeyframe[] = rekey({ times, poses, targets });
 
-    return AutoMovieEngineMotionPlanting.assemblePlantedFeet(
+    return plantingAssemblePlantedFeet(
       motion,
       keyframes,
       plants,

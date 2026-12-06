@@ -35,6 +35,7 @@ export namespace AutoMovieArchetypePony {
    * @param seed The seed that draws the breed and every dimension left free
    *   inside its band; absent, the Shetland, and each dimension the middle of
    *   its band.
+   * @returns The pony.
    * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band
    *   (the height and the girth are the breed's own, so fixing either is
    *   refused).
@@ -98,6 +99,7 @@ export namespace AutoMovieArchetypePony {
    *
    * @param breed The breed.
    * @param figures The breed's read figures (`MEASURES`).
+   * @returns The profile.
    */
   export function profile(
     breed: Breed,
@@ -110,7 +112,7 @@ export namespace AutoMovieArchetypePony {
 
   /*
    * A breed's height at the withers and heart girth, metres.
-   * Parameter breed: The breed's measures.
-   * Returns: The figures.
+   * @param breed The breed's measures.
+   * @returns The figures.
    */
 }

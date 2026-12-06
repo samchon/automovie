@@ -1,5 +1,5 @@
-import { archetypeExtent } from "../../../../../test/src/support/archetypes/archetypeExtent";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { archetypeExtent } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeExtent";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import type { AutoMovieArchetypeGoal } from "../../sport/AutoMovieArchetypeGoal";
@@ -8,7 +8,7 @@ import { GOAL_BUILD_UNITS } from "./GOAL_BUILD_UNITS";
 import { buildTennisCourtNet } from "./buildTennisCourtNet";
 
 /** ITF Rules of Tennis, Rule 3: the doubles court 10.97 m wide, the net 0.914 m at the centre and 1.07 m at the posts, the posts' centres 0.914 m outside the court, posts at most 15 cm square. */
-const D = { width: 10.97, height: 0.914, post: 1.07, offset: 0.914, bar: 0.15 } as const;
+const D = { width: 10.97, height: 0.914, post: 1.07, offset: 0.914, bar: 0.15 };
 
 function net() {
   const builder = new AutoMovieArchetypeBuilder<AutoMovieArchetypeTennisNet.Affordance, AutoMovieArchetypeGoal.Dimension>({
@@ -27,7 +27,7 @@ function near(actual: number, expected: number, label: string): void {
 describe("buildTennisCourtNet", (): void => {
   test("stands the posts' centres 0.914 m outside the doubles court, on the floor", (): void => {
     const model = net();
-    for (const [part, sign] of [["post-left", 1], ["post-right", -1]] as const) {
+    for (const [part, sign] of [["post-left", 1], ["post-right", -1]] satisfies [string, number][]) {
       const x = archetypeExtent(model, "x", [part]);
       near((x.low + x.high) / 2, sign * (D.width / 2 + D.offset), `${part} centre`);
       near(x.size, D.bar, `${part} square`);

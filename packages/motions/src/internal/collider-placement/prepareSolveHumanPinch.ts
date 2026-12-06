@@ -9,26 +9,31 @@ import {
 } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanGrip,
   IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanHandPinchBox,
-  IAutoMoviePhysicalShapeBox,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanGripBones } from "../pickup/prepareHumanGripBones";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { HUMAN_PINCH_CONTACT } from "../hand-kinematics/HUMAN_PINCH_CONTACT";
-import type { IHumanColliderPlacementPlaced } from "./IHumanColliderPlacementPlaced";
-import type { IHumanPinchSeed } from "../hand-kinematics/IHumanPinchSeed";
-import { prepareAlignHumanHandSurface } from "../hand-kinematics/prepareAlignHumanHandSurface";
-import { prepareHumanCollidersPlaced } from "./prepareHumanCollidersPlaced";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { preparePoseHumanJoints } from "../body-kinematics/preparePoseHumanJoints";
 import { prepareSolveHumanPinchSeed } from "../body-kinematics/prepareSolveHumanPinchSeed";
+import { HUMAN_PINCH_CONTACT } from "../hand-kinematics/HUMAN_PINCH_CONTACT";
+import type { IHumanPinchSeed } from "../hand-kinematics/IHumanPinchSeed";
+import { prepareAlignHumanHandSurface } from "../hand-kinematics/prepareAlignHumanHandSurface";
+import { prepareHumanGripBones } from "../pickup/prepareHumanGripBones";
+import { LEFT } from "../reference-frames/LEFT";
+import { UP } from "../reference-frames/UP";
+import { HUMAN_PINCH_DIGITS } from "./HUMAN_PINCH_DIGITS";
+import { HUMAN_PINCH_PARALLEL } from "./HUMAN_PINCH_PARALLEL";
+import { HUMAN_PINCH_SCAN } from "./HUMAN_PINCH_SCAN";
+import { humanPinchExtent } from "./humanPinchExtent";
+import type { HumanPinchShapeSpan } from "./HumanPinchShapeSpan";
+import { prepareHumanCollidersPlaced } from "./prepareHumanCollidersPlaced";
+import { prepareHumanPinchLowest } from "./prepareHumanPinchLowest";
 
 /**
  * The precision pinch: the thumb and index pads opposed along one axis, an
@@ -68,8 +73,8 @@ export function prepareSolveHumanPinch(
     prepareHumanGripBones(side);
   const colliders = prepareHumanCollidersPlaced(
     body,
-    [`${side}Hand`, ...DIGITS.flatMap(bonesOf)],
-    (segment): ShapeSpan[] =>
+    [`${side}Hand`, ...HUMAN_PINCH_DIGITS.flatMap(bonesOf)],
+    (segment): HumanPinchShapeSpan[] =>
       segment.shapes.map(AutoMovieEnginePhysics.preparePhysicalShapeSpan),
   );
   return (
@@ -109,12 +114,12 @@ export function prepareSolveHumanPinch(
       rotation: AutoMovieEngineQuaternion.identity(),
     }).position;
 
-    const up: IAutoMovieVector3 = box.support?.normal ?? Y;
-    if (Math.abs(AutoMovieEngineVector3.dot(up, X)) > PARALLEL)
+    const up: IAutoMovieVector3 = box.support?.normal ?? UP;
+    if (Math.abs(AutoMovieEngineVector3.dot(up, LEFT)) > HUMAN_PINCH_PARALLEL)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "support",
-      value: AutoMovieEngineVector3.dot(up, X),
+      value: AutoMovieEngineVector3.dot(up, LEFT),
       reason: "the face the box rests on is not square to the two x faces the pads pinch",
       fix: "rest the box on a face square to the pinched x faces",
     });
@@ -126,7 +131,7 @@ export function prepareSolveHumanPinch(
   // (`bracketedMinimum`) to the engine's angular resolution. The support's
   // outward normal (the box's +Y in the air) is turned onto it, so the hand
   // stays on the free side of what the box rests on.
-    const lowest = prepareLowest(colliders(bones), middle);
+    const lowest = prepareHumanPinchLowest(colliders(bones), middle);
     const toward: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
       wrist.position,
       middle,
@@ -147,17 +152,17 @@ export function prepareSolveHumanPinch(
       );
     }
     let best: number = 0;
-    for (let degrees: number = SCAN; degrees < 360; degrees += SCAN)
+    for (let degrees: number = HUMAN_PINCH_SCAN; degrees < 360; degrees += HUMAN_PINCH_SCAN)
     if (lowest(direction(degrees)) > lowest(direction(best))) best = degrees;
     const turn: number = AutoMovieEngineMath.bracketedMinimum(
       (degrees: number): number => -lowest(direction(degrees)),
-      best - SCAN,
-      best + SCAN,
+      best - HUMAN_PINCH_SCAN,
+      best + HUMAN_PINCH_SCAN,
       AutoMovieEngineRomTolerance,
     ).at;
     const across: IAutoMovieVector3 = direction(turn);
     const rotation: IAutoMovieQuaternion = prepareAlignHumanHandSurface({
-    normal: X,
+    normal: LEFT,
     forward: up,
   })({ normal: axis, forward: across });
 
@@ -171,7 +176,7 @@ export function prepareSolveHumanPinch(
         across,
       );
       lowered = Math.max(0, HUMAN_PINCH_CONTACT - (lowest(across) - plane));
-      const room: number = extent(box.box, up);
+      const room: number = humanPinchExtent(box.box, up);
       if (lowered > room)
       throw new AutoMovieMotionHumanRefusal({
         kind: "affordance",
@@ -196,50 +201,3 @@ export function prepareSolveHumanPinch(
     };
   };
 }
-
-/** How far the hand's lowest collider point stands from the pads' middle along a
- * direction. */
-function prepareLowest(
-  placed: readonly IHumanColliderPlacementPlaced<ShapeSpan[]>[],
-  middle: IAutoMovieVector3,
-): (along: IAutoMovieVector3) => number {
-  return (along: IAutoMovieVector3): number => {
-    let least: number = Infinity;
-    for (const { pose, prepared } of placed)
-      for (const span of prepared)
-        least = Math.min(least, span(pose, along)[0]);
-    return least - AutoMovieEngineVector3.dot(middle, along);
-  };
-}
-
-type ShapeSpan = ReturnType<typeof AutoMovieEnginePhysics.preparePhysicalShapeSpan>;
-
-/** The box's half extent along a direction of its own frame. */
-function extent(
-  box: IAutoMoviePhysicalShapeBox,
-  direction: IAutoMovieVector3,
-): number {
-  return (
-    Math.abs(box.halfExtents.x * direction.x) +
-    Math.abs(box.halfExtents.y * direction.y) +
-    Math.abs(box.halfExtents.z * direction.z)
-  );
-}
-
-/** The digits of a hand. */
-const DIGITS: readonly IAutoMovieMotionHumanGrip.Digit[] = [
-  "Thumb",
-  "Index",
-  "Middle",
-  "Ring",
-  "Little",
-];
-
-/** The box's own x and y axes. */
-const X: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };
-const Y: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
-
-/** The step of the scan about the axis for the hand's clearest side, degrees. */
-const SCAN: number = 10;
-/** How far from square to the pinched axis a support normal may lie. */
-const PARALLEL: number = 1e-6;

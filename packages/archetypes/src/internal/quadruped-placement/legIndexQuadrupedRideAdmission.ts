@@ -2,9 +2,9 @@ import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetype
 
 /**
  * The planned leg that owns a distance along the trajectory.
- * Parameter plan: The admitted plan.
- * Parameter distance: Metres along the path.
- * Returns: The zero-based leg index; the last leg past the end.
+ * @param plan The admitted plan.
+ * @param distance Metres along the path.
+ * @returns The zero-based leg index; the last leg past the end.
  */
 export function legIndexQuadrupedRideAdmission(
   plan: Pick<AutoMovieArchetypeTrajectory.IPlan, "legSpans">,

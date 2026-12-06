@@ -8,18 +8,19 @@ import type {
   IAutoMovieAffordance,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanFrame,
-  IAutoMovieMotionHumanMeasureFailure,
   IAutoMovieMotionHumanPropReader,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { frameHumanSurface } from "./frameHumanSurface";
+import { HUMAN_FRAME_BAR_LENGTH_AXIS } from "./HUMAN_FRAME_BAR_LENGTH_AXIS";
+import { HUMAN_FRAME_BAR_LEVEL } from "./HUMAN_FRAME_BAR_LEVEL";
+import { missingHumanFrameBar } from "./missingHumanFrameBar";
 import { readHumanFrameProp } from "./readHumanFrameProp";
 import { squareHumanFrameVector } from "./squareHumanFrameVector";
+import { UP } from "./UP";
 
-const LENGTH_AXIS: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };
-const FACE_AXIS: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
 /** Intersect a named bar's finite run with a world height. */
 export function readHumanFrameBar(
   context: Pick<IAutoMovieMotionHumanActionContext, "offset" | "prop"> & {
@@ -28,17 +29,17 @@ export function readHumanFrameBar(
   props: IAutoMovieMotionHumanFrame.IBarProps,
 ): IAutoMovieMotionHumanFrame.IPlaceResult {
   const { target, height } = props;
-  if (target.type !== "site" || target.entity === undefined) return missing(props);
+  if (target.type !== "site" || target.entity === undefined) return missingHumanFrameBar(props);
   const reader: IAutoMovieMotionHumanPropReader | undefined = readHumanFrameProp(
     context,
     target.entity,
   );
-  if (reader === undefined) return missing(props);
+  if (reader === undefined) return missingHumanFrameBar(props);
   const bar: IAutoMovieAffordance | undefined = reader.prop.affordances?.find(
     (site: IAutoMovieAffordance): boolean =>
       site.id === target.site && site.kind === "bar",
   );
-  if (bar?.length === undefined || bar.length <= 0) return missing(props);
+  if (bar?.length === undefined || bar.length <= 0) return missingHumanFrameBar(props);
 
   const film: number = context.offset + props.time;
   const site: IAutoMovieRigidTransform =
@@ -49,13 +50,13 @@ export function readHumanFrameBar(
     });
   const direction: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
     site.rotation,
-    LENGTH_AXIS,
+    HUMAN_FRAME_BAR_LENGTH_AXIS,
   );
   const axis: IAutoMovieVector3 =
-    direction.y <= -LEVEL
+    direction.y <= -HUMAN_FRAME_BAR_LEVEL
       ? AutoMovieEngineVector3.scale(direction, -1)
       : direction;
-  const level: boolean = Math.abs(axis.y) < LEVEL;
+  const level: boolean = Math.abs(axis.y) < HUMAN_FRAME_BAR_LEVEL;
   const rise: number = level
     ? 0
     : Math.abs(axis.y * bar.length * bar.frame.scale.x) / 2;
@@ -91,24 +92,8 @@ export function readHumanFrameBar(
     axis,
   );
   const normal: IAutoMovieVector3 =
-    AutoMovieEngineVector3.length(across) > LEVEL
+    AutoMovieEngineVector3.length(across) > HUMAN_FRAME_BAR_LEVEL
       ? AutoMovieEngineVector3.normalize(across)
-      : AutoMovieEngineQuaternion.rotateVector(site.rotation, FACE_AXIS);
+      : AutoMovieEngineQuaternion.rotateVector(site.rotation, UP);
   return { success: true, frame: frameHumanSurface(position, normal, axis) };
-}
-
-// ropeLine.read and prepareAtHeight use this to classify a level line.
-const LEVEL: number = 1e-6;
-
-/** The target does not declare a finite bar. */
-function missing(props: IAutoMovieMotionHumanFrame.IBarProps): IAutoMovieMotionHumanMeasureFailure {
-  return {
-    success: false,
-    kind: "affordance",
-    axis: "target",
-    value: props.target,
-    feasible: null,
-    reason: "the target names no prop bar with a declared length",
-    fix: "name a prop's bar affordance with a positive length",
-  };
 }

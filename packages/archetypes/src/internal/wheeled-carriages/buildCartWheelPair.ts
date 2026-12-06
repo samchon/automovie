@@ -5,6 +5,7 @@ import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBui
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeCart } from "../../vehicles/AutoMovieArchetypeCart";
 import type { ICartWheelPair } from "./ICartWheelPair";
+import { UP } from "../world-axes/UP";
 
 /**
  * Adds a pair of road wheels on one axle, each a spoked disc spinning on a
@@ -79,7 +80,7 @@ export function buildCartWheelPair(
       frame: AutoMovieArchetypeFrame.facing(
         centre,
         AutoMovieEngineVector3.create(1, 0, 0),
-        AutoMovieEngineVector3.create(0, 1, 0),
+        UP,
       ),
       extent: null,
       travel: 360,

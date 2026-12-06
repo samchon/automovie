@@ -1,15 +1,8 @@
-import type {
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanObstacle,
-  IAutoMovieMotionObstacleAperture,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanObstacle, IAutoMovieMotionObstacleAperture, IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import {
-  prepareHumanObstacleBlocking,
-} from "../object-obstacles/prepareHumanObstacleBlocking";
+import { prepareHumanObstacleBlocking } from "../object-obstacles/prepareHumanObstacleBlocking";
+import type { IWalkClearContext } from "./IWalkClearContext";
 
 /**
  * Refuses a walked way that goes through something solid: a wall with no
@@ -85,12 +78,4 @@ export function walkClear(
           : "pass by a higher opening, or duck through it as an action of its own",
     });
   }
-}
-
-/**
- * Companion check of walkClear.
- */
-interface IWalkClearContext {
-  to: IAutoMovieVector3;
-  via?: IAutoMovieVector3[];
 }

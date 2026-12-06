@@ -23,7 +23,7 @@ import type { IRead } from "./IRead";
 import {
   prepareOwn as autoMovieMotionHumanAuditTangleMarginPrepareOwn,
 } from "../../collider-audit/auto-movie-motion-human-audit-tangle-margin/prepareOwn";
-import { angles } from "./angles";
+import { humanJointTriple } from "../humanJointTriple";
 import {
   HUMAN_ARM_TRAJECTORY_STEP,
 } from "../../arm-trajectory/HUMAN_ARM_TRAJECTORY_STEP";
@@ -93,7 +93,7 @@ export function prepareFirstMeets(
           joint.bone === `${side}UpperArm` ||
           joint.bone === `${side}LowerArm`)
       )
-        arms[joint.bone] = angles(joint);
+        arms[joint.bone] = humanJointTriple(joint);
   }
   const step: number = HUMAN_ARM_TRAJECTORY_STEP;
   const resolve: ReturnType<typeof prepareResolveHumanPosture> =

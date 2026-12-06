@@ -1,8 +1,8 @@
-import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { BELL_FRAME_BELL } from "../internal/mounted-fixtures/BELL_FRAME_BELL";
+import { BELL_FRAME_BANDS } from "../internal/mounted-fixtures/BELL_FRAME_BANDS";
+import { BELL_FRAME_UNITS } from "../internal/mounted-fixtures/BELL_FRAME_UNITS";
 
 import { createBellFrameArchetype } from "../internal/mounted-fixtures/createBellFrameArchetype";
 
@@ -46,42 +46,9 @@ export namespace AutoMovieArchetypeBellFrame {
   /** Model lengths are metres and mass is kilograms. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    width: "m",
-    depth: "m",
-    height: "m",
-    mass: "kg",
-  };
+  > = BELL_FRAME_UNITS;
 
   /** Scene blockout bands for fictional freestanding scenery. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> = {
-    width: AutoMovieArchetypeBand.of(
-      "m",
-      1.3,
-      1.8,
-      `Fictional frame width. Bell outline reference: ${BELL_FRAME_BELL}`,
-      true,
-    ),
-    depth: AutoMovieArchetypeBand.of(
-      "m",
-      1.1,
-      1.5,
-      "Fictional frame depth",
-      true,
-    ),
-    height: AutoMovieArchetypeBand.of(
-      "m",
-      2.45,
-      3.1,
-      "Fictional ridge height",
-      true,
-    ),
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      120,
-      190,
-      AutoMovieArchetypeBand.TYPICAL_MASS,
-      true,
-    ),
-  };
+  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> =
+    BELL_FRAME_BANDS;
 }

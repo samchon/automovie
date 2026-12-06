@@ -2,11 +2,11 @@ import type {
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanStep,
 } from "@automovie/interface";
-
 import {
   AutoMovieMotionHumanRefusal,
 } from "../../law/AutoMovieMotionHumanRefusal";
 import { WALK_ROOT_REFERENCE_HIP } from "../locomotion/WALK_ROOT_REFERENCE_HIP";
+import { CLIMB_STAIRS_STEP_CADENCE } from "./climb-stairs-step-timing/CLIMB_STAIRS_STEP_CADENCE";
 
 /*
  * The solver behind `AutoMovieMotionHumanStep.climbing` and `climb`: a flight
@@ -49,8 +49,3 @@ export function climbStairsStepTiming(
       Math.sqrt(body.measure.hipHeight / WALK_ROOT_REFERENCE_HIP),
   };
 }
-
-/**
- * Steps a minute at the reference hip height (Mian et al. 2007).
- */
-const CLIMB_STAIRS_STEP_CADENCE: number = 90;

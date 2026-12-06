@@ -2,7 +2,7 @@ import type { IAutoMovieMotionHumanActionContext } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanEntry } from "../../../authoring/AutoMovieMotionHumanEntry";
 
-import { SIDES as PREPARE_STEP_FOOTWORK_SIDES } from "./SIDES";
+import { SIDES as PREPARE_STEP_FOOTWORK_SIDES } from "../../reference-frames/SIDES";
 
 /** Admit a standing entry whose feet have stationary ground supports. */
 export function admitStepGround(context: IAutoMovieMotionHumanActionContext): void {

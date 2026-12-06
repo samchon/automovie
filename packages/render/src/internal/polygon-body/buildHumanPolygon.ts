@@ -2,12 +2,14 @@ import type {
   IAutoMovieHumanBindBone,
   IAutoMovieHumanBonePlacement,
   IAutoMovieHumanSkeleton,
-  IAutoMoviePhysicalProfile,
 } from "@automovie/interface";
 import * as THREE from "three";
 
-import type { AutoMovieRenderHumanPolygon } from "../../scene/AutoMovieRenderHumanPolygon";
-import { AutoMovieRenderSceneResource } from "../../scene/AutoMovieRenderSceneResource";
+import type { IPrimaryFailure } from "../render-modes/IPrimaryFailure";
+import { reportSceneRetirement } from "../scene-assembly/reportSceneRetirement";
+import type { IBuildHumanPolygonOptions } from "./IBuildHumanPolygonOptions";
+import type { IHumanPolygonActorFrame } from "./IHumanPolygonActorFrame";
+import type { IHumanPolygonDrawing } from "./IHumanPolygonDrawing";
 import { indexHumanPolygonPose } from "./indexHumanPolygonPose";
 import { prepareHumanPolygonPose } from "./prepareHumanPolygonPose";
 import type { IHumanPolygonSection } from "./IHumanPolygonSection";
@@ -55,7 +57,7 @@ import { resolveHumanPolygonFaceAnchors } from "./resolveHumanPolygonFaceAnchors
 export function buildHumanPolygon(
   output: Pick<IAutoMovieHumanSkeleton.IOutput, "bones" | "posed" | "compression">,
   options: IBuildHumanPolygonOptions = {},
-): IBuildHumanPolygonDrawing {
+): IHumanPolygonDrawing {
   validateHumanPolygonColors(options.partColors);
   const bones: Map<string, IAutoMovieHumanBindBone> = new Map();
   for (const bone of output.bones) {
@@ -118,7 +120,7 @@ export function buildHumanPolygon(
   let samplePresentation:
     | ReturnType<typeof prepareHumanPolygonPresentation>
     | undefined;
-  let retirementFailure: IBuildHumanPolygonRetirementFailure | undefined;
+  let retirementFailure: IPrimaryFailure | undefined;
 
   /**
    * Guard the existing palette lifetime before replacing display colours.
@@ -208,14 +210,14 @@ export function buildHumanPolygon(
    * on success; failed retirement preserves the bounded uncertain owners and
    * original cause.
    */
-  function dispose(primary?: IBuildHumanPolygonDisposePrimary): void {
+  function dispose(primary?: IPrimaryFailure): void {
     if (retirementFailure !== undefined) throw retirementFailure.error;
     if (disposed) return;
     disposed = true;
     applyPose = undefined;
     samplePresentation = undefined;
     try {
-      AutoMovieRenderSceneResource.reportRetirement(
+      reportSceneRetirement(
         [
           ...geometries.map(
             (geometry: THREE.BufferGeometry): (() => void) =>
@@ -290,7 +292,7 @@ export function buildHumanPolygon(
     dispose({ error });
     throw error;
   }
-  const drawing: IBuildHumanPolygonDrawing = {
+  const drawing: IHumanPolygonDrawing = {
     object,
     surface,
     sections,
@@ -314,7 +316,7 @@ export function buildHumanPolygon(
   if (samplePresentation !== undefined)
     drawing.drawAt = (
       seconds: number,
-      actorFrame?: IBuildHumanPolygonFrame,
+      actorFrame?: IHumanPolygonActorFrame,
     ): void => {
       if (samplePresentation === undefined)
         throw new Error("Polygon drawing is disposed");
@@ -322,10 +324,14 @@ export function buildHumanPolygon(
     };
   return drawing;
 
-  /** Apply a complete sample before publishing its staged world transforms. */
+  /**
+   * Apply a complete sample and its staging, then publish the world transforms
+   * in one pass, as three.js/src/renderers/WebGLRenderer.js:WebGLRenderer.render
+   * updates the scene's world matrices once per frame after every local write.
+   */
   function setPose(
     pose: Pick<IAutoMovieHumanSkeleton.IOutput, "posed" | "compression">,
-    actorFrame?: IBuildHumanPolygonFrame,
+    actorFrame?: IHumanPolygonActorFrame,
   ): void {
     if (applyPose === undefined) throw new Error("Polygon drawing is disposed");
     applyPose(pose);
@@ -335,39 +341,4 @@ export function buildHumanPolygon(
     }
     object.updateWorldMatrix(true, true);
   }
-}
-
-interface IBuildHumanPolygonDrawing extends AutoMovieRenderHumanPolygon.IDrawing {
-  drawAt?: (seconds: number, actorFrame?: IBuildHumanPolygonFrame) => void;
-}
-
-interface IBuildHumanPolygonFrame {
-  position: THREE.Vector3;
-  rotation: THREE.Quaternion;
-}
-
-interface IBuildHumanPolygonOptions {
-  /**
-   * RGB hex overrides for matching emitted parts; omitted parts retain clay.
-   */
-  partColors?: Readonly<Record<string, number>>;
-  /**
-   * Source pose, actor frame and authored polygon cues for optional
-   * time-based drawing.
-   */
-  presentation?: AutoMovieRenderHumanPolygon.IPresentation;
-  /**
-   * The body's contact profile, whose never-colliding segment pairs the
-   * drawing declares for the placed-scene collision check
-   * (`declareHumanPolygonBody`).
-   */
-  profile?: IAutoMoviePhysicalProfile;
-}
-
-interface IBuildHumanPolygonRetirementFailure {
-  error: unknown;
-}
-
-interface IBuildHumanPolygonDisposePrimary {
-  error: unknown;
 }

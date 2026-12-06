@@ -1,15 +1,17 @@
 import * as THREE from "three";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { createSkinPose } from "./createSkinPose";
 import { encloseSkinPose } from "./encloseSkinPose";
 import { evaluateSkinPose } from "./evaluateSkinPose";
 import type { ISkinPose } from "./ISkinPose";
 
 function rigged(turn: number = 0): ISkinPose {
-  const bones: THREE.Bone[] = [new THREE.Bone(), new THREE.Bone()];
-  bones[1]!.position.set(0, 1, 0);
-  bones[1]!.rotation.z = turn;
+  const root: THREE.Bone = new THREE.Bone();
+  const tip: THREE.Bone = new THREE.Bone();
+  tip.position.set(0, 1, 0);
+  tip.rotation.z = turn;
+  const bones: THREE.Bone[] = [root, tip];
   for (const bone of bones) bone.updateMatrixWorld(true);
   const geometry: THREE.BufferGeometry = new THREE.BufferGeometry();
   geometry.setAttribute("position", new THREE.Float32BufferAttribute([1, 0, 0, -1, 0, 0], 3));

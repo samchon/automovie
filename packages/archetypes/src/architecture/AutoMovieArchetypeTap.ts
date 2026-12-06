@@ -1,9 +1,10 @@
-import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { TAP_GROHE } from "../internal/plumbing-fixtures/TAP_GROHE";
-import { TAP_UNREAD } from "../internal/plumbing-fixtures/TAP_UNREAD";
+import { TAP_BANDS } from "../internal/plumbing-fixtures/TAP_BANDS";
+import { TAP_SPOUT } from "../internal/plumbing-fixtures/TAP_SPOUT";
+import { TAP_TURN } from "../internal/plumbing-fixtures/TAP_TURN";
+import { TAP_UNITS } from "../internal/plumbing-fixtures/TAP_UNITS";
 
 import { createTapArchetype } from "../internal/plumbing-fixtures/createTapArchetype";
 
@@ -33,10 +34,10 @@ export namespace AutoMovieArchetypeTap {
   }
 
   /** The spout's diameter, metres: an estimate. */
-  export const SPOUT: number = 0.02;
+  export const SPOUT: number = TAP_SPOUT;
 
   /** The lever's turn from cold to hot, degrees: an estimate. */
-  export const TURN: number = 90;
+  export const TURN: number = TAP_TURN;
 
   /**
    * The affordance ids:
@@ -60,13 +61,7 @@ export namespace AutoMovieArchetypeTap {
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    height: "m",
-    diameter: "m",
-    reach: "m",
-    outlet: "m",
-    mass: "kg",
-  };
+  > = TAP_UNITS;
 
   /** The parameters: any free dimension fixed to a value inside its band. */
   export interface IParams extends Partial<Record<Dimension, number>> {
@@ -75,34 +70,6 @@ export namespace AutoMovieArchetypeTap {
   }
 
   /** The band of each free dimension. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> = {
-    height: AutoMovieArchetypeBand.metres(
-      0.146,
-      0.169,
-      TAP_GROHE,
-    ),
-    diameter: AutoMovieArchetypeBand.metres(
-      0.035,
-      0.05,
-      `the body's diameter: ${TAP_UNREAD}`,
-      true,
-    ),
-    reach: AutoMovieArchetypeBand.metres(
-      0.106,
-      0.109,
-      TAP_GROHE,
-    ),
-    outlet: AutoMovieArchetypeBand.metres(
-      0.056,
-      0.095,
-      TAP_GROHE,
-    ),
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      0.8,
-      2,
-      `the weight: ${TAP_UNREAD}`,
-      true,
-    ),
-  };
+  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> =
+    TAP_BANDS;
 }

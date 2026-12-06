@@ -46,9 +46,11 @@ export class AutoMovieRenderBudgetPreflight {
   }
 
   /**
-   * Resolve a renderer identity from a graphics probe.
+   * Convert an optional graphics probe into a target renderer identity. A
+   * missing probe returns `null`; blank answered fields become `unknown`.
    *
-   * Return null for a missing probe and use `unknown` for blank fields.
+   * @param graphics The capture host's graphics probe, if available.
+   * @returns The target renderer identity or `null` when no probe ran.
    */
   public static targetRendererOfGraphics(
     graphics: IAutoMovieRenderGraphicsIdentity | null | undefined,
@@ -57,10 +59,13 @@ export class AutoMovieRenderBudgetPreflight {
   }
 
   /**
-   * Use the shot's environment to select renderer settings.
+   * Project a compiled shot's intended renderer settings. Its scene
+   * environment supplies tone mapping, exposure and shadow policy; absent an
+   * environment, delivery tone mapping, exposure one and disabled shadows are
+   * used.
    *
-   * Without an environment, use delivery tone mapping, exposure 1 and
-   * disabled shadows.
+   * @param props The shot and caller-supplied target dimensions and delivery.
+   * @returns The projected render-target settings.
    */
   public static targetSettingsOfShot(
     props: IAutoMovieRenderTargetSettingsOfShotProps,
@@ -68,7 +73,14 @@ export class AutoMovieRenderBudgetPreflight {
     return renderTargetSettingsOfShot(props);
   }
 
-  /** Select the first budget for the tier, or null if none matches. */
+  /**
+   * Select the first declared budget for a tier. Missing declarations return
+   * `null`; duplicate tiers are not validated.
+   *
+   * @param budgets The production's declared render budgets.
+   * @param tier The tier being rendered.
+   * @returns The first matching budget or `null` when none is declared.
+   */
   public static selectBudget(
     budgets: readonly IAutoMovieRenderBudget[] | undefined,
     tier: string,
@@ -77,9 +89,12 @@ export class AutoMovieRenderBudgetPreflight {
   }
 
   /**
-   * Assess a shot against its budget using supplied observations.
+   * Measure one supplied compiled shot against its budget and supplied target
+   * observations. No draw, capture-host acquisition or texture allocation is
+   * performed; a missing renderer returns `not-run`.
    *
-   * Use no draw or texture allocation. A missing renderer yields `not-run`.
+   * @param props The shot, budget, renderer, settings, assets and observations.
+   * @returns The shot's assessment, report, inventory, mask and sealed target.
    */
   public static assessBudget(
     props: IAutoMovieAssessRenderBudgetProps,
@@ -88,9 +103,11 @@ export class AutoMovieRenderBudgetPreflight {
   }
 
   /**
-   * Aggregate assessments for the selected budget tier.
+   * Fold supplied assessments into a deterministic tier evidence value. The
+   * assessments must already target the selected tier's declared budget.
    *
-   * Every assessment must target the selected tier's declared budget.
+   * @param props The tier, declared budgets and one assessment per shot.
+   * @returns The sorted evidence aggregate and its content digest.
    */
   public static budgetEvidence(
     props: IAutoMovieRenderBudgetEvidenceProps,
@@ -99,9 +116,11 @@ export class AutoMovieRenderBudgetPreflight {
   }
 
   /**
-   * Format budget overruns or unknown texture storage as a diagnostic.
+   * Format over-budget or unknown texture-storage findings as a diagnostic.
+   * It raises no job refusal and does not verify report provenance.
    *
-   * Return null if neither is recorded. The caller owns report provenance.
+   * @param evidence The caller-supplied budget evidence.
+   * @returns The diagnostic, or `null` when neither condition is recorded.
    */
   public static budgetRefusal(
     evidence: IAutoMovieRenderBudgetEvidence,

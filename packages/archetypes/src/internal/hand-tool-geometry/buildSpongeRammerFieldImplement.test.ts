@@ -1,8 +1,8 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type { IAutoMovieAffordance, IAutoMovieVector3 } from "@automovie/interface";
 
-import { archetypeExtent } from "../../../../../test/src/support/archetypes/archetypeExtent";
-import { assert, test } from "../../../../../test/src/support/unit";
+import { archetypeExtent } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeExtent";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import type { AutoMovieArchetypeLongTool } from "../../props/AutoMovieArchetypeLongTool";
 import { FIELD_IMPLEMENTS_SPONGE_RAMMER } from "./FIELD_IMPLEMENTS_SPONGE_RAMMER";
 import { buildSpongeRammerFieldImplement } from "./buildSpongeRammerFieldImplement";
@@ -41,7 +41,7 @@ test("stacks the rammer head, the staff and the sponge up the read length", (): 
     ["rammer", 0, R.rammer, R.rammerDiameter],
     ["staff", R.rammer, TOP, R.staff],
     ["sponge", TOP, R.length, R.spongeDiameter + 2 * R.loops],
-  ] as const) {
+  ] satisfies [string, number, number, number][]) {
     const y = archetypeExtent(model, "y", [id]);
     close(y.low, low, `${id} low`);
     close(y.high, high, `${id} high`);
@@ -64,7 +64,7 @@ test("weighs the woods by volume and density, ash for the head and staff and elm
 
 test("faces the rammer head down at the origin and the sponge and tip up at the far end", (): void => {
   const model = rammer();
-  for (const id of ["face", "rammer"] as const) {
+  for (const id of ["face", "rammer"] satisfies ("face" | "rammer")[]) {
     const end: IAutoMovieAffordance = model.affordance(id);
     near(end.frame.translation, { x: 0, y: 0, z: 0 });
     near(AutoMovieEngineQuaternion.rotateVector(end.frame.rotation, { x: 0, y: 1, z: 0 }), { x: 0, y: -1, z: 0 });
@@ -73,7 +73,7 @@ test("faces the rammer head down at the origin and the sponge and tip up at the 
   for (const [id, direction] of [
     ["sponge", "normal"],
     ["tip", "along"],
-  ] as const) {
+  ] satisfies ["sponge" | "tip", "normal" | "along"][]) {
     const end: IAutoMovieAffordance = model.affordance(id);
     near(end.frame.translation, { x: 0, y: R.length, z: 0 });
     near(AutoMovieEngineQuaternion.rotateVector(end.frame.rotation, { x: 0, y: 1, z: 0 }), { x: 0, y: 1, z: 0 });

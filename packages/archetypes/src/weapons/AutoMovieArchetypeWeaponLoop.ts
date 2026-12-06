@@ -27,6 +27,7 @@ export namespace AutoMovieArchetypeWeaponLoop {
    * @param seed The seed that picks the ring left free and draws every
    *   dimension left free inside its band; absent, the first ring and the
    *   middle of each band.
+   * @returns The carrier.
    * @throws {AutoMovieArchetypeRefusal} For a ring not of the kind, a fixed
    *   dimension outside its band, or one the ring gives.
    */

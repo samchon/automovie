@@ -4,7 +4,7 @@ import { joinHumanParts } from "../part-composition/joinHumanParts";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
-import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
+import { prepareOffset } from "../hand-placement/human-hand/prepareOffset";
 
 import { bearingLoad } from "./bearingLoad";
 import { windowPart } from "./windowPart";
@@ -74,7 +74,7 @@ export function bearingBear<Instant extends string>(
           freedom: {
             type: "slab",
             normal: AutoMovieEngineVector3.normalize(
-              humanHandPrepareOffset(
+              prepareOffset(
                 context.body,
                 props.effector.side,
                 "palm",

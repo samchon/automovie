@@ -6,7 +6,7 @@ import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanF
 import type { IGrasp } from "./IGrasp";
 import type { ILaid } from "./ILaid";
 import { defaulted } from "./defaulted";
-import { UP } from "./UP";
+import { UP } from "../reference-frames/UP";
 
 /**
  * The goal that sets a gripped prop down on its destination, as

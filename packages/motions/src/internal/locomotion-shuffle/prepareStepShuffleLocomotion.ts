@@ -2,11 +2,12 @@ import { AutoMovieEngineMath, AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanDefault,
+  IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanStep,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
 import { WALK_FROUDE } from "../gait-admission/WALK_FROUDE";
 import { joinHumanParts } from "../part-composition/joinHumanParts";
 import { prepareHumanShuffle } from "./prepareHumanShuffle";
@@ -16,6 +17,8 @@ import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBa
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { admitStepGround } from "../prepared-tracks/prepare-step-footwork/admitStepGround";
+import type { IStepShuffleLocomotion } from "./prepare-step-shuffle-locomotion/IStepShuffleLocomotion";
+import { refuse } from "./prepare-step-shuffle-locomotion/refuse";
 
 /**
  * Prepare a defensive slide as consecutive non-crossing stance steps. The
@@ -71,13 +74,13 @@ export function prepareStepShuffleLocomotion(
     throw refuse("lead", props.lead, "lead with the foot nearer the lateral destination");
   const width: number = Math.abs(along);
   AutoMovieMotionHumanRefusal.Bound.above("stance", width, 0, "m");
-  const stance = AutoMovieMotionHumanDefaults.number(context, {
+  const stance: IAutoMovieMotionHumanDefault.INumbered = AutoMovieMotionHumanDefaults.number(context, {
     key: "step.stanceShare",
   });
-  const timing = AutoMovieMotionHumanDefaults.number(context, {
+  const timing: IAutoMovieMotionHumanDefault.INumbered = AutoMovieMotionHumanDefaults.number(context, {
     key: "step.period",
   });
-  const clearance = AutoMovieMotionHumanDefaults.number(context, {
+  const clearance: IAutoMovieMotionHumanDefault.INumbered = AutoMovieMotionHumanDefaults.number(context, {
     key: "step.clearance",
   });
   const stride: number = AutoMovieMotionHumanRefusal.Bound.within(
@@ -98,7 +101,9 @@ export function prepareStepShuffleLocomotion(
     : longest / timing.value * Math.sqrt(WALK_FROUDE[requested ?? "normal"] / WALK_FROUDE.normal);
   const period: number = distance / count / speed;
   const end: number = count * period;
-  const localPhases = AutoMovieMotionHumanPhases.sequence(context, {
+  const localPhases: IAutoMovieMotionHumanPhases<
+    "leadSwing" | "followSwing" | "pairLanded" | "start" | "end"
+  > = AutoMovieMotionHumanPhases.sequence(context, {
     phases: [
       { name: "leadSwing", length: period / 2, fixed: true },
       { name: "followSwing", length: period / 2, fixed: true },
@@ -156,20 +161,4 @@ export function prepareStepShuffleLocomotion(
       return { success: true, duration: end, footfalls };
     },
   };
-}
-
-/** A ready lateral stance route and its landing witness. */
-interface IStepShuffleLocomotion extends IAutoMovieMotionHumanStep.IPreparedLocomotion {
-  measure(): IAutoMovieMotionHumanStep.ILocomoteMeasure;
-}
-
-/** Name the option that prevents a lateral shuffle. */
-function refuse(axis: string, value: unknown, fix: string): AutoMovieMotionHumanRefusal {
-  return new AutoMovieMotionHumanRefusal({
-    kind: "parameter",
-    axis,
-    value,
-    reason: `the lateral shuffle cannot use ${axis} as given`,
-    fix,
-  });
 }

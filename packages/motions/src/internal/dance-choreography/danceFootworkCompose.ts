@@ -17,13 +17,14 @@ import { danceFootworkCarry } from "./danceFootworkCarry";
 /**
  * Compose a keyed dance's trajectory into its plan: both feet's rows and
  * contacts, the carriage row, and the clock of its instants.
- * Parameter body: The dancer's body.
- * Parameter entry: The entry posture, the plan's base.
- * Parameter trajectory: The trajectory.
- * Parameter support: What a bearing foot stands on.
- * Parameter feet: The feet the caller already built from the trajectory's keys
+ *
+ * @param body The dancer's body.
+ * @param entry The entry posture, the plan's base.
+ * @param trajectory The trajectory.
+ * @param support What a bearing foot stands on.
+ * @param feet The feet the caller already built from the trajectory's keys
  * and its end under the same support (`foot`); built here when absent.
- * Returns: The plan.
+ * @returns The plan.
  */
 export function danceFootworkCompose(
   body: IAutoMovieMotionHumanBody,

@@ -21,12 +21,13 @@ import type { IResolveFurnishingPiecesPiece } from "./IResolveFurnishingPiecesPi
  * `<role>`, and its model affordances as `<role>/<affordance id>`. Each piece a
  * `wall` relation placed is returned in `mounts` with its wall, so a support
  * check can judge a hung mirror or board against it.
- * Parameter params: The room layout and its pieces by role.
- * Returns: The placed-room module.
- * When a relation or clearance is malformed, names a missing, later or
- * other-wall piece, or leaves a piece or clearance outside the room or
- * overlapping another piece, clearance or `keepClear` area; each refusal
- * names the role.
+ *
+ * @param params The room layout and its pieces by role.
+ * @returns The placed-room module.
+ * @throws {Error} When a relation or clearance is malformed, names a missing,
+ *   later or other-wall piece, or leaves a piece or clearance outside the room
+ *   or overlapping another piece, clearance or `keepClear` area; each refusal
+ *   names the role.
  */
 export function createFurnishedRoom(
   params: AutoMovieArchetypeEnvironmentFurnishing.IFurnishedRoomParams,

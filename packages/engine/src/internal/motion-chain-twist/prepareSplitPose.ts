@@ -1,6 +1,7 @@
 import type { AutoMovieHumanoidBone, IAutoMovieJointAxes, IAutoMoviePreparedChainPlant, IAutoMoviePose, IAutoMovieJointPose, IAutoMovieRestFrame, IAutoMovieBone, IAutoMovieQuaternion, IAutoMoviePrepareJointRotationProjection, IAutoMovieFitChainToTargetProps } from "@automovie/interface";
 import { AutoMovieEngineDefaultJointAxes } from "../../kinematics/AutoMovieEngineDefaultJointAxes";
-import { AutoMovieEngineKinematics } from "../../kinematics/AutoMovieEngineKinematics";
+import { prepareClampJointToSkeletonOf } from "../joint-rom/prepareClampJointToSkeletonOf";
+import { normalizeClinicalJointAxes } from "../kinematics/joint-axes/normalizeClinicalJointAxes";
 import { AutoMovieEngineKinematicsJointRotation } from "../../kinematics/AutoMovieEngineKinematicsJointRotation";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineMotionDistalTwist } from "../../motion/AutoMovieEngineMotionDistalTwist";
@@ -38,13 +39,13 @@ export function prepareSplitPose(
   const records: (pose: IAutoMoviePose) => IRecords = prepareRecords(chain);
   const clamp: (joint: IAutoMovieJointPose) => IAutoMovieJointPose =
     rig?.clamp(chain.lower) ??
-    AutoMovieEngineKinematics.prepareClampJointToSkeletonOf(
+    prepareClampJointToSkeletonOf(
       chain.lower,
       skeleton,
     );
   const lowerBasis: IAutoMovieJointAxes =
     rig?.basis(chain.lower, "splitDistalTwist axes") ??
-    AutoMovieEngineKinematics.normalizeJointAxes(
+    normalizeClinicalJointAxes(
       lowerAxes,
       "splitDistalTwist axes",
     );
@@ -58,7 +59,7 @@ export function prepareSplitPose(
     );
   const effectorBasis: IAutoMovieJointAxes =
     rig?.basis(chain.effector, "splitDistalTwist axes") ??
-    AutoMovieEngineKinematics.normalizeJointAxes(
+    normalizeClinicalJointAxes(
       axes[chain.effector] ?? AutoMovieEngineDefaultJointAxes,
       "splitDistalTwist axes",
     );
@@ -90,7 +91,7 @@ export function prepareSplitPose(
       lower: clamp,
       effector:
         rig?.clamp(chain.effector) ??
-        AutoMovieEngineKinematics.prepareClampJointToSkeletonOf(
+        prepareClampJointToSkeletonOf(
           chain.effector,
           skeleton,
         ),

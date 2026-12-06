@@ -1,6 +1,6 @@
 import type { IAutoMovieAffordance, IAutoMovieModelPart, IAutoMovieVector3 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import type { AutoMovieArchetypeCar } from "../../vehicles/AutoMovieArchetypeCar";
@@ -15,7 +15,7 @@ function cabin(kind: AutoMovieArchetypeCar.Kind, recline: number): Cabin {
     id: "car",
     name: "car",
     material: "steel",
-    draw: new AutoMovieArchetypeDrawSession<AutoMovieArchetypeCar.Dimension>("car", CAR_RECIPE_UNITS, undefined, { kind }),
+    draw: new AutoMovieArchetypeDrawSession<AutoMovieArchetypeCar.Dimension>("car", CAR_RECIPE_UNITS, undefined),
   });
   seatsCarCabin(
     builder,
@@ -104,7 +104,7 @@ describe("seatsCarCabin", (): void => {
       ["driverSeatBack", "driver", 0.381, -0.1716],
       ["passengerSeatBack", "passenger", -0.381, -0.1716],
       ["rearSeatBack", "rear", 0, -1.1346],
-    ] as const) {
+    ] satisfies [AutoMovieArchetypeCar.Affordance, string, number, number][]) {
       const hinge: IAutoMovieAffordance = sedan.affordance(id);
       assert.equal(hinge.kind, "hinge");
       nearVector(hinge.frame.translation, x, 0.4725, z);

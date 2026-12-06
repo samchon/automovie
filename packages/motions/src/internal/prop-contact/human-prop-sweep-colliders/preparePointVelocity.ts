@@ -1,8 +1,7 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import { AutoMovieEngineQuaternion, AutoMovieEngineRigidTransform, AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
 
 import { CONTACT_SECOND as HUMAN_PROP_OUTCOME_CONTACT_SECOND } from "../../prop-flight/human-prop-outcome/CONTACT_SECOND";
-import { placed as humanPropSweepCollidersPlaced } from "./placed";
 
 /**
  * The velocity of a point a moving frame carries, world metres per second:
@@ -21,8 +20,8 @@ export function preparePointVelocity(
     );
     return AutoMovieEngineVector3.scale(
       AutoMovieEngineVector3.subtract(
-        humanPropSweepCollidersPlaced(frame(t + h), local),
-        humanPropSweepCollidersPlaced(frame(t - h), local),
+        AutoMovieEngineRigidTransform.preparePoint(frame(t + h))(local),
+        AutoMovieEngineRigidTransform.preparePoint(frame(t - h))(local),
       ),
       1 / (2 * h),
     );

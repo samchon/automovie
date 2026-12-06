@@ -1,5 +1,5 @@
-import { archetypeExtent } from "../../../../../test/src/support/archetypes/archetypeExtent";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { archetypeExtent } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeExtent";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { GROOMING_PROP_DRAW_UNITS } from "./GROOMING_PROP_DRAW_UNITS";
@@ -23,7 +23,7 @@ describe("addHeadGroomingPropDraw", (): void => {
     for (const [length, width, head, across] of [
       [0.19, 0.012, 0.028, 0.012],
       [0.137, 0.01, 0.015, 0.04],
-    ] as const) {
+    ] satisfies [number, number, number, number][]) {
       const prop = headed(length, width, head, across);
       const handle = archetypeExtent(prop, "z", ["handle"]);
       const top = archetypeExtent(prop, "z", ["head"]);

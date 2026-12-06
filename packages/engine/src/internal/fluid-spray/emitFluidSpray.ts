@@ -5,8 +5,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
-import type { prepareFluidSprayEmitter } from "./prepareFluidSprayEmitter";
+import type { IPreparedFluidSprayEmitter } from "./IPreparedFluidSprayEmitter";
+import { jitterFluidSprayDirection } from "./jitterFluidSprayDirection";
 
 /** Append one emitter's newest stride-selected survivors in spawn order. */
 export function emitFluidSpray(
@@ -44,7 +44,7 @@ export function emitFluidSpray(
     if (collected.length === maxParticles) break;
     // The rounded integer window approximates birth <= time < birth + lifetime.
     const age: number = Math.max(0, time - index / rate);
-    const direction: IAutoMovieVector3 = jitter(
+    const direction: IAutoMovieVector3 = jitterFluidSprayDirection(
       emitter.axis,
       seed,
       spread,
@@ -67,32 +67,4 @@ export function emitFluidSpray(
   }
   for (let at: number = collected.length - 1; at >= 0; --at)
     particles.push(collected[at]!);
-}
-/** Domain salts separate the three seeded components of each launch. */
-const JITTER_X: number = 0x73707278;
-const JITTER_Y: number = 0x73707279;
-
-const JITTER_Z: number = 0x7370727a;
-
-/** Fixed nozzle data produced by the emitter preparer. */
-type IPreparedFluidSprayEmitter = ReturnType<typeof prepareFluidSprayEmitter>;
-
-/** Add seeded jitter to the prepared axis, then normalize the launch direction. */
-function jitter(
-  axis: IAutoMovieVector3,
-  seed: number,
-  spread: number,
-  index: number,
-): IAutoMovieVector3 {
-  const x: number =
-    axis.x +
-    spread * (2 * AutoMovieEngineMath.seededValue(seed, index, JITTER_X) - 1);
-  const y: number =
-    axis.y +
-    spread * (2 * AutoMovieEngineMath.seededValue(seed, index, JITTER_Y) - 1);
-  const z: number =
-    axis.z +
-    spread * (2 * AutoMovieEngineMath.seededValue(seed, index, JITTER_Z) - 1);
-  const length: number = Math.sqrt(x * x + y * y + z * z);
-  return { x: x / length, y: y / length, z: z / length };
 }

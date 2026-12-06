@@ -9,7 +9,7 @@ import { PLANTING_MAX_MEMBERS } from "../planting-limits/PLANTING_MAX_MEMBERS";
 import { validateSoftInteger } from "../soft-body-validation/validateSoftInteger";
 import { validateSoftNumeric } from "../soft-body-validation/validateSoftNumeric";
 import { validateSoftVector } from "../soft-body-validation/validateSoftVector";
-import { ViolationCollector } from "../validation-diagnostics/ViolationCollector";
+import { AutoMovieEngineViolationCollector } from "../validation-diagnostics/AutoMovieEngineViolationCollector";
 
 /**
  * Admit a typed cluster's region, positive scale intervals, safe seed and
@@ -19,7 +19,7 @@ export function validatePlantingCluster(
   props: IAutoMovieValidatePlantingCluster.IProps,
 ): IAutoMovieValidation {
   const { cluster }: typeof props = props;
-  const out: IAutoMovieViolationCollector = new ViolationCollector();
+  const out: IAutoMovieViolationCollector = new AutoMovieEngineViolationCollector();
   const root: string = "$input";
 
   validateSoftInteger(

@@ -6,7 +6,7 @@ import {
 import {
   prepareActorWeightedArmPose,
 } from "../../actor-synthesis/prepareActorWeightedArmPose";
-import { AutoMovieEngineMotionSampling } from "../../../motion/AutoMovieEngineMotionSampling";
+import { prepareEase } from "../motion-sampling/prepareEase";
 import { createDynamicActorPoseClip } from "./createDynamicActorPoseClip";
 
 /**
@@ -19,10 +19,8 @@ export function createDynamicActorJabClip(
 ): IAutoMovieMotion | null {
   const peak: number = props.duration * 0.4;
   const span: number = props.duration - peak;
-  const rise: (ratio: number) => number =
-    AutoMovieEngineMotionSampling.prepareEase("easeIn");
-  const retract: (ratio: number) => number =
-    AutoMovieEngineMotionSampling.prepareEase("easeOut");
+  const rise: (ratio: number) => number = prepareEase("easeIn");
+  const retract: (ratio: number) => number = prepareEase("easeOut");
   return createDynamicActorPoseClip({
     ...props,
     landmarks: [peak],

@@ -8,7 +8,12 @@ import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDraw
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
-import { AutoMovieArchetypeHammerThrow } from "../../sport/AutoMovieArchetypeHammerThrow";
+import type { AutoMovieArchetypeHammerThrow } from "../../sport/AutoMovieArchetypeHammerThrow";
+import { HAMMER_THROW_BANDS } from "./HAMMER_THROW_BANDS";
+import { HAMMER_THROW_HANDLE } from "./HAMMER_THROW_HANDLE";
+import { HAMMER_THROW_HANDLE_WIDTH } from "./HAMMER_THROW_HANDLE_WIDTH";
+import { HAMMER_THROW_UNITS } from "./HAMMER_THROW_UNITS";
+import { HAMMER_THROW_WIRE } from "./HAMMER_THROW_WIRE";
 
 /**
  * A competition hammer of the hammer throw, the men's or the women's: a metal
@@ -24,13 +29,13 @@ export function createHammerThrowArchetype(
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeHammerThrow.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeHammerThrow.Dimension>(
       "hammerThrow",
-      AutoMovieArchetypeHammerThrow.UNITS,
+      HAMMER_THROW_UNITS,
       seed,
       params,
     );
   const kind: AutoMovieArchetypeHammerThrow.Kind = params.kind;
   const d: Record<AutoMovieArchetypeHammerThrow.Dimension, number> =
-    draw.dimensions(AutoMovieArchetypeHammerThrow.BANDS[kind]);
+    draw.dimensions(HAMMER_THROW_BANDS[kind]);
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeHammerThrow.Affordance,
     AutoMovieArchetypeHammerThrow.Dimension
@@ -42,27 +47,27 @@ export function createHammerThrowArchetype(
     draw,
   });
   const radius: number = d.diameter / 2;
-  const top: number = d.length + AutoMovieArchetypeHammerThrow.HANDLE / 2;
+  const top: number = d.length + HAMMER_THROW_HANDLE / 2;
   builder.ball("head", radius, AutoMovieEngineVector3.create(0, radius, 0), {
     color: "#4a4d52",
   });
   builder.rod(
     "wire",
-    AutoMovieArchetypeHammerThrow.WIRE / 2,
+    HAMMER_THROW_WIRE / 2,
     AutoMovieEngineVector3.create(0, d.diameter, 0),
     AutoMovieEngineVector3.create(0, d.length, 0),
     { color: "#8a8d91" },
   );
   builder.rod(
     "handle",
-    AutoMovieArchetypeHammerThrow.HANDLE / 2,
+    HAMMER_THROW_HANDLE / 2,
     AutoMovieEngineVector3.create(
-      -AutoMovieArchetypeHammerThrow.HANDLE_WIDTH / 2,
+      -HAMMER_THROW_HANDLE_WIDTH / 2,
       top,
       0,
     ),
     AutoMovieEngineVector3.create(
-      AutoMovieArchetypeHammerThrow.HANDLE_WIDTH / 2,
+      HAMMER_THROW_HANDLE_WIDTH / 2,
       top,
       0,
     ),
@@ -79,8 +84,8 @@ export function createHammerThrowArchetype(
     ),
     extent: null,
     grip: "two-hand",
-    aperture: AutoMovieArchetypeHammerThrow.HANDLE,
-    length: AutoMovieArchetypeHammerThrow.HANDLE_WIDTH,
+    aperture: HAMMER_THROW_HANDLE,
+    length: HAMMER_THROW_HANDLE_WIDTH,
   });
   builder.affordance({
     id: "head",

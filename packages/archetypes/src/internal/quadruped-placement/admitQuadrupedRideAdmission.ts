@@ -2,25 +2,27 @@ import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal"
 import type { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
 import type { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchetypeQuadruped";
 import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
-import { AutoMovieArchetypeQuadrupedGait } from "../../animals/AutoMovieArchetypeQuadrupedGait";
+import type { AutoMovieArchetypeQuadrupedGait } from "../../animals/AutoMovieArchetypeQuadrupedGait";
 import { calledQuadrupedChange } from "../quadruped-gait/calledQuadrupedChange";
 import type { readQuadrupedJoints } from "../quadruped-anatomy/readQuadrupedJoints";
 import { prepareCollectedQuadrupedSpeed } from "../quadruped-gait/prepareCollectedQuadrupedSpeed";
+import { rangeQuadrupedGaitArchetype } from "../quadruped-gait/rangeQuadrupedGaitArchetype";
+import { timingQuadrupedGaitArchetype } from "../quadruped-gait/timingQuadrupedGaitArchetype";
 
 import type { IQuadrupedRideAdmissionDomain } from "./IQuadrupedRideAdmissionDomain";
 import { legIndexQuadrupedRideAdmission } from "./legIndexQuadrupedRideAdmission";
 
 /**
  * Refuse a requested gait or speed that no declared table row covers.
- * Parameter species: The ride's species and selected table.
- * Parameter trajectory: The authored trajectory.
- * Parameter plan: Its admitted plan.
- * Parameter gait: The ride's fixed gait, if any.
- * Parameter tempo: The animal's timing-spread coordinate.
- * Parameter withers: The animal's withers height, metres.
- * Parameter rig: The limb chains, whose hip height sets the change points.
- * Parameter dimensions: The animal's dimensions, for mass-scaled change points.
- * When a named gait is absent, a
+ * @param species The ride's species and selected table.
+ * @param trajectory The authored trajectory.
+ * @param plan Its admitted plan.
+ * @param gait The ride's fixed gait, if any.
+ * @param tempo The animal's timing-spread coordinate.
+ * @param withers The animal's withers height, metres.
+ * @param rig The limb chains, whose hip height sets the change points.
+ * @param dimensions The animal's dimensions, for mass-scaled change points.
+ * @throws {AutoMovieArchetypeRefusal} When a named gait is absent, a
  * requested speed lies outside every applicable declared domain, or a
  * yielding footing sinks a hoof as deep as its carpus or hock stands.
  */
@@ -63,11 +65,11 @@ export function admitQuadrupedRideAdmission(
   const domains: readonly IQuadrupedRideAdmissionDomain[] = species.table.order.map(
     (which: AutoMovieArchetypeQuadrupedGait.Gait): IQuadrupedRideAdmissionDomain => ({
       gait: which,
-      ...AutoMovieArchetypeQuadrupedGait.range(species, which, withers),
+      ...rangeQuadrupedGaitArchetype(species, which, withers),
     }),
   );
   if (gait !== undefined)
-    AutoMovieArchetypeQuadrupedGait.timing(
+    timingQuadrupedGaitArchetype(
       species,
       gait,
       trajectory.cruise,
@@ -97,7 +99,7 @@ export function admitQuadrupedRideAdmission(
         );
       if (
         fastest >=
-        AutoMovieArchetypeQuadrupedGait.range(species, which, withers).minimum
+        rangeQuadrupedGaitArchetype(species, which, withers).minimum
       )
         speed(leg.gait ?? gait, fastest);
     },
@@ -119,17 +121,19 @@ export function admitQuadrupedRideAdmission(
         rig.limbs[limb][2]!.y - rig.limbs[limb][4]!.y,
     ),
   );
-  for (const plane of trajectory.footing?.planes ?? [])
-    if ((plane.yield?.depth ?? 0) >= clear)
+  for (const plane of trajectory.footing?.planes ?? []) {
+    const depth: number = plane.yield?.depth ?? 0;
+    if (depth >= clear)
       throw new AutoMovieArchetypeRefusal({
         kind: "parameter",
         archetype: species.archetype,
         axis: "footing",
-        value: plane.yield!.depth,
+        value: depth,
         feasible: { kind: "range", minimum: 0, maximum: clear, unit: "m" },
-        reason: `the ${plane.id} footing sinks a hoof ${plane.yield!.depth} m, not below the ${clear} m its carpus or hock stands above it, so the hoof cannot be lifted clear`,
+        reason: `the ${plane.id} footing sinks a hoof ${depth} m, not below the ${clear} m its carpus or hock stands above it, so the hoof cannot be lifted clear`,
         fix: "Declare a shallower yield, or plan the passage as a plunge or a stuck interval.",
       });
+  }
 
   /**
    * Requested named gaits are strict; automatic requests need declared
@@ -147,7 +151,7 @@ export function admitQuadrupedRideAdmission(
     )
       return;
     if (which !== undefined) {
-      AutoMovieArchetypeQuadrupedGait.timing(
+      timingQuadrupedGaitArchetype(
         species,
         which,
         prepareCollectedQuadrupedSpeed(species, which, withers)(value),

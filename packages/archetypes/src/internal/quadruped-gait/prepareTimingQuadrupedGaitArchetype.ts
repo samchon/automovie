@@ -1,7 +1,11 @@
 import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
 import type { IAutoMovieGaitTable } from "@automovie/interface";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
-import { AutoMovieArchetypeQuadrupedGait } from "../../animals/AutoMovieArchetypeQuadrupedGait";
+import type { AutoMovieArchetypeQuadrupedGait } from "../../animals/AutoMovieArchetypeQuadrupedGait";
+import type { IQuadrupedTimingContactRow } from "./IQuadrupedTimingContactRow";
+import { ofQuadrupedGaitArchetype } from "./ofQuadrupedGaitArchetype";
+import { prepareBlendQuadrupedTiming } from "./prepareBlendQuadrupedTiming";
+import { scaleQuadrupedGaitArchetype } from "./scaleQuadrupedGaitArchetype";
 
 /** Bind an admitted gait table and height to read stride timing by speed. */
 export function prepareTimingQuadrupedGaitArchetype(
@@ -42,20 +46,20 @@ export function prepareTimingQuadrupedGaitArchetype(
       "",
       "tempo is a coordinate from -1 to 1 of the declared timing spread",
     );
-  const rows: readonly IAutoMovieGaitTable.IRow[] = AutoMovieArchetypeQuadrupedGait.of(species, gait).rows;
-  const by: number = AutoMovieArchetypeQuadrupedGait.scale(species, withers);
+  const rows: readonly IAutoMovieGaitTable.IRow[] = ofQuadrupedGaitArchetype(species, gait).rows;
+  const by: number = scaleQuadrupedGaitArchetype(species, withers);
   const lowest: number = rows[0]!.speed;
   const highest: number = rows[rows.length - 1]!.speed;
   const minimum: number = lowest * by;
   const maximum: number = highest * by;
-  const bracket = AutoMovieEngineKeyframeSearch.prepareSegment(
+  const bracket: (t: number) => number = AutoMovieEngineKeyframeSearch.prepareSegment(
     rows.length,
-    (index) => rows[index]!.speed,
+    (index: number): number => rows[index]!.speed,
     "previous",
   );
   const single: boolean = rows.length === 1;
-  const contacts: IContactRow[] = rows.map(
-    (row: IAutoMovieGaitTable.IRow): IContactRow => ({
+  const contacts: IQuadrupedTimingContactRow[] = rows.map(
+    (row: IAutoMovieGaitTable.IRow): IQuadrupedTimingContactRow => ({
       speed: row.speed,
       stride: row.stride,
       deviation: row.deviation,
@@ -67,30 +71,43 @@ export function prepareTimingQuadrupedGaitArchetype(
         row.stances?.hind !== undefined,
     }),
   );
-  const segments = (single ? contacts : contacts.slice(0, -1)).map(
-    (low: IContactRow, index: number): ((similar: number) => AutoMovieArchetypeQuadrupedGait.ITiming) => {
-      const high: IContactRow = single ? low : contacts[index + 1]!;
-      const span: number = high.speed - low.speed;
-      const deviationOf = prepareBlend(low.deviation, high.deviation);
-      const strideOf = prepareBlend(low.stride, high.stride);
-      const stanceOf = prepareBlend(low.fore, high.fore);
-      const hindOf =
-        low.separateHind || high.separateHind
-          ? prepareBlend(low.hind, high.hind)
-          : undefined;
-      return (similar: number): AutoMovieArchetypeQuadrupedGait.ITiming => {
-        const share: number = single ? 0 : (similar - low.speed) / span;
-        const deviation: number = deviationOf(share);
-        const stride: number = strideOf(share);
-        return {
-          stride: (stride + tempo * deviation) * by,
-          deviation: deviation * by,
-          duty: stanceOf(share) / stride,
-          ...(hindOf === undefined ? {} : { hindDuty: hindOf(share) / stride }),
+  const segments: ((similar: number) => AutoMovieArchetypeQuadrupedGait.ITiming)[] =
+    (single ? contacts : contacts.slice(0, -1)).map(
+      (
+        low: IQuadrupedTimingContactRow,
+        index: number,
+      ): ((similar: number) => AutoMovieArchetypeQuadrupedGait.ITiming) => {
+        const high: IQuadrupedTimingContactRow = single ? low : contacts[index + 1]!;
+        const span: number = high.speed - low.speed;
+        const deviationOf: (share: number) => number = prepareBlendQuadrupedTiming(
+          low.deviation,
+          high.deviation,
+        );
+        const strideOf: (share: number) => number = prepareBlendQuadrupedTiming(
+          low.stride,
+          high.stride,
+        );
+        const stanceOf: (share: number) => number = prepareBlendQuadrupedTiming(
+          low.fore,
+          high.fore,
+        );
+        const hindOf: ((share: number) => number) | undefined =
+          low.separateHind || high.separateHind
+            ? prepareBlendQuadrupedTiming(low.hind, high.hind)
+            : undefined;
+        return (similar: number): AutoMovieArchetypeQuadrupedGait.ITiming => {
+          const share: number = single ? 0 : (similar - low.speed) / span;
+          const deviation: number = deviationOf(share);
+          const stride: number = strideOf(share);
+          return {
+            stride: (stride + tempo * deviation) * by,
+            deviation: deviation * by,
+            duty: stanceOf(share) / stride,
+            ...(hindOf === undefined ? {} : { hindDuty: hindOf(share) / stride }),
+          };
         };
-      };
-    },
-  );
+      },
+    );
   return (speed: number): AutoMovieArchetypeQuadrupedGait.ITiming => {
     if (speed < minimum || speed > maximum)
       throw new AutoMovieArchetypeRefusal({
@@ -108,18 +125,4 @@ export function prepareTimingQuadrupedGaitArchetype(
     const similar: number = Math.max(lowest, Math.min(highest, speed / by));
     return segments[bracket(similar)]!(similar);
   };
-}
-
-interface IContactRow {
-  speed: number;
-  stride: number;
-  deviation: number;
-  fore: number;
-  hind: number;
-  separateHind: boolean;
-}
-
-function prepareBlend(from: number, to: number): (share: number) => number {
-  const span: number = to - from;
-  return (share) => from + span * share;
 }

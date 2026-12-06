@@ -7,27 +7,32 @@ import type {
   IAutoMovieColor,
   IAutoMovieCompiledFormationLod,
   IAutoMovieCompiledInstancePrototype,
-  IAutoMovieCompiledInstanceSet,
   IAutoMovieDeliveryCrop,
   IAutoMovieInstanceChunk,
   IAutoMovieInstanceSlot,
   IAutoMovieModel,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 import * as THREE from "three";
-import { AutoMovieRenderSceneResource } from "../../scene/AutoMovieRenderSceneResource";
-import { isMeshBasicMaterial } from "../three-kinds/isMeshBasicMaterial";
-import { isMeshLambertMaterial } from "../three-kinds/isMeshLambertMaterial";
-import { isMeshPhongMaterial } from "../three-kinds/isMeshPhongMaterial";
-import { isMeshStandardMaterial } from "../three-kinds/isMeshStandardMaterial";
-import { isMeshToonMaterial } from "../three-kinds/isMeshToonMaterial";
-import type { IAutoMovieInstancedModelRepresentation } from "./IAutoMovieInstancedModelRepresentation";
+import { readSceneDeliveryCrop } from "../camera-inspection/readSceneDeliveryCrop";
+import { constructOwnedSceneResources } from "../scene-assembly/constructOwnedSceneResources";
+import type { IOwnedResource } from "../scene-assembly/IOwnedResource";
+import { reportSceneRetirement } from "../scene-assembly/reportSceneRetirement";
+import { toThreeVector } from "../scene-assembly/toThreeVector";
+import type { IPrimaryFailure } from "../render-modes/IPrimaryFailure";
+import { INSTANCE_SET_PREFIX } from "./INSTANCE_SET_PREFIX";
+import type { IInstanceChunkObject } from "./IInstanceChunkObject";
+import type { IInstancePrototypeChunkObject } from "./IInstancePrototypeChunkObject";
+import type { IInstanceRepresentation } from "./IInstanceRepresentation";
+import type { IInstancedModelRepresentation } from "./IInstancedModelRepresentation";
+import { boundsRadius } from "./boundsRadius";
+import { exactPaletteMaterial } from "./exactPaletteMaterial";
+import { instanceMatrix } from "./instanceMatrix";
+import { maximumInstanceScale } from "./maximumInstanceScale";
 import type { IAutoMovieRenderBuildInstancedInstanceSetProps } from "../../scene/IAutoMovieRenderBuildInstancedInstanceSetProps";
 import type { IAutoMovieRenderFormationCycle } from "../../scene/IAutoMovieRenderFormationCycle";
 import type { IAutoMovieRenderInstanceSetViewerObject } from "../../scene/IAutoMovieRenderInstanceSetViewerObject";
 import type { IAutoMovieRenderInstanceSetViewerStats } from "../../scene/IAutoMovieRenderInstanceSetViewerStats";
 import type { IAutoMovieRenderModelObject } from "../../scene/IAutoMovieRenderModelObject";
-import { AutoMovieRenderSceneDeliveryCrop } from "../../scene/deliveryCrop";
 import { flattenInstancedModel } from "./flattenInstancedModel";
 import { flattenInstancedObject } from "./flattenInstancedObject";
 
@@ -78,9 +83,9 @@ export function buildInstancedInstanceSet(
    * supported meshes before mounting; this source connection establishes neither
    * an observed instanced frame nor compiled-shot capture integration.
    */
-  return AutoMovieRenderSceneResource.constructOwnedResources(
+  return constructOwnedSceneResources(
     (
-      own: <Resource extends { dispose(): void }>(
+      own: <Resource extends IOwnedResource>(
         resource: Resource,
       ) => Resource,
     ): IAutoMovieRenderInstanceSetViewerObject => {
@@ -92,8 +97,8 @@ export function buildInstancedInstanceSet(
         string,
         THREE.Color
       >();
-      root.name = `instance-set:${input.instanceSet.id}`;
-      root.position.copy(vector(input.instanceSet.anchor));
+      root.name = `${INSTANCE_SET_PREFIX}${input.instanceSet.id}`;
+      root.position.copy(toThreeVector(input.instanceSet.anchor));
       const prototypes: IAutoMovieCompiledInstancePrototype[] = input
         .instanceSet.prototypes ?? [
         {
@@ -144,7 +149,7 @@ export function buildInstancedInstanceSet(
                   const owner: string = `Instance set "${input.instanceSet.id}" prototype "${prototype.id}" LOD "${lod.tier}"`;
                   const loaded: IAutoMovieRenderModelObject | undefined =
                     input.prototypeObjects?.get(lod.runtimeModel);
-                  const representation: IAutoMovieInstancedModelRepresentation<IAutoMovieRenderFormationCycle | null> =
+                  const representation: IInstancedModelRepresentation<IAutoMovieRenderFormationCycle | null> =
                     loaded === undefined
                       ? flattenInstancedModel(model, owner)
                       : flattenInstancedObject(loaded, owner);
@@ -343,9 +348,7 @@ export function buildInstancedInstanceSet(
         hidden: input.instanceSet.count - drawn,
       };
       let disposed: boolean = false;
-      let disposalFailure:
-        | IBuildInstancedInstanceSetDisposalFailure
-        | undefined;
+      let disposalFailure: IPrimaryFailure | undefined;
       let retirements: (() => void)[] | undefined;
       return {
         object: root,
@@ -397,7 +400,7 @@ export function buildInstancedInstanceSet(
             },
           ];
           try {
-            AutoMovieRenderSceneResource.reportRetirement(retirements);
+            reportSceneRetirement(retirements);
             chunks.length = 0;
             representations.clear();
             paletteColors.clear();
@@ -430,7 +433,7 @@ export function buildInstancedInstanceSet(
             THREE.MathUtils.degToRad(camera.fov) / 2,
           );
           const deliveryCrop: IAutoMovieDeliveryCrop | undefined =
-            AutoMovieRenderSceneDeliveryCrop.read(camera);
+            readSceneDeliveryCrop(camera);
           const effectiveHalfY: number =
             halfY *
             (deliveryCrop === undefined
@@ -495,194 +498,4 @@ export function buildInstancedInstanceSet(
       };
     },
   );
-}
-
-/**
- * One chunk's prototype tier meshes and the hysteretic tier selected by its
- * last update.
- */
-interface IInstancePrototypeChunkObject {
-  /**
-   * Supplied unscaled prototype radius estimate used by projected-size LOD.
-   */
-  projectionRadius: number;
-
-  /**
-   * Visible authored slots assigned to this prototype in the chunk.
-   */
-  count: number;
-
-  /**
-   * Compiled tier policy read by the existing selector.
-   */
-  lod: IAutoMovieCompiledInstanceSet["lod"];
-
-  /**
-   * Chunk-owned meshes toggled in place when the selected tier changes.
-   */
-  tiers: Map<IAutoMovieCompiledFormationLod["tier"], THREE.InstancedMesh>;
-
-  /**
-   * Previous selected tier for hysteresis; null before the first update.
-   */
-  selected: IAutoMovieCompiledFormationLod["tier"] | null;
-}
-
-/**
- * One flattened prototype tier ready to be cloned into a chunk batch.
- */
-interface IInstanceRepresentation {
-  /**
-   * Flattened rest geometry cloned separately for each chunk batch.
-   */
-  geometry: THREE.BufferGeometry;
-
-  /**
-   * Owned instance-only materials shared by the prototype's chunk meshes.
-   */
-  materials: THREE.Material[];
-}
-
-/**
- * One compiled chunk and its persistent prototype visibility state.
- */
-interface IInstanceChunkObject {
-  /**
-   * Immutable compiled member span, bounds and centroid.
-   */
-  runtime: IAutoMovieCompiledInstanceSet["chunks"][number];
-
-  /**
-   * Metre radius of the chunk's slot-origin bounds before prototype
-   * enlargement.
-   */
-  radius: number;
-
-  /**
-   * Chunk-owned tier meshes and selection state, updated in the existing order.
-   */
-  prototypes: IInstancePrototypeChunkObject[];
-}
-
-function instanceMatrix(
-  slot: IAutoMovieInstanceSlot,
-  anchor: IAutoMovieCompiledInstanceSet["anchor"],
-): THREE.Matrix4 {
-  return new THREE.Matrix4().compose(
-    new THREE.Vector3(
-      slot.position.x - anchor.x,
-      slot.position.y - anchor.y,
-      slot.position.z - anchor.z,
-    ),
-    slot.rotation === undefined
-      ? new THREE.Quaternion().setFromAxisAngle(
-          new THREE.Vector3(0, 1, 0),
-          instanceHeadingRadians(slot.facingDeg),
-        )
-      : new THREE.Quaternion(
-          slot.rotation.x,
-          slot.rotation.y,
-          slot.rotation.z,
-          slot.rotation.w,
-        ),
-    slot.scale3 === undefined
-      ? new THREE.Vector3(slot.scale, slot.scale, slot.scale)
-      : vector(slot.scale3),
-  );
-}
-
-/**
- * The largest axis scale any slot of one set can reach.
- *
- * An explicit block states each slot's scale outright, so its own transforms
- * are the answer and the seeded ranges never apply. The reduction is a loop
- * rather than a spread because a set may declare a hundred thousand explicit
- * transforms, and spreading three hundred thousand arguments into `Math.max`
- * exceeds the engine's argument limit and throws instead of measuring.
- */
-function maximumInstanceScale(
-  instanceSet: IAutoMovieCompiledInstanceSet,
-): number {
-  if (instanceSet.layout.kind === "explicit") {
-    let maximum: number = Number.EPSILON;
-    for (const transform of instanceSet.layout.transforms)
-      maximum = Math.max(
-        maximum,
-        transform.scale.x,
-        transform.scale.y,
-        transform.scale.z,
-      );
-    return maximum;
-  }
-  const range: IMaximumInstanceScaleRange | undefined =
-    instanceSet.variation.scale3;
-  return range === undefined
-    ? instanceSet.variation.scale.max
-    : Math.max(range.max.x, range.max.y, range.max.z);
-}
-
-function boundsRadius(
-  bounds: IAutoMovieCompiledInstanceSet["bounds"],
-  centroid: IAutoMovieCompiledInstanceSet["centroid"],
-): number {
-  return Math.max(
-    0.01,
-    ...[bounds.min.x, bounds.max.x].flatMap((x: number): number[] =>
-      [bounds.min.y, bounds.max.y].flatMap((y: number): number[] =>
-        [bounds.min.z, bounds.max.z].map((z: number): number =>
-          Math.hypot(x - centroid.x, y - centroid.y, z - centroid.z),
-        ),
-      ),
-    ),
-  );
-}
-
-/**
- * One instance set's base heading in radians, to the last bit.
- *
- * Not `THREE.MathUtils.degToRad`. That multiplies by a rounded `PI / 180`,
- * while the engine divides by 180 after multiplying by `Math.PI`, and the two
- * disagree in the final ulp for a great many headings. A member of a set that
- * declares no rotation carries no quaternion, so its batch matrix is turned by
- * this heading, which has to be the one the engine placed the member with
- * rather than a neighbouring double.
- */
-function instanceHeadingRadians(facingDeg: number): number {
-  return (facingDeg * Math.PI) / 180;
-}
-
-function vector(value: IAutoMovieVector3): THREE.Vector3 {
-  return new THREE.Vector3(value.x, value.y, value.z);
-}
-
-/**
- * Instance colors multiply the material's diffuse color in Three.js. General
- * instance palettes are exact overrides, so instance-only materials use white
- * as the neutral multiplier while retaining roughness and other channels.
- */
-function exactPaletteMaterial(
-  material: THREE.Material,
-  borrowed: boolean,
-): THREE.Material {
-  // The mesh materials that carry a diffuse `color` are told by their class
-  // flags; any other material has no diffuse channel to neutralize.
-  const clone: THREE.Material = borrowed ? material.clone() : material;
-  if (
-    isMeshStandardMaterial(clone) ||
-    isMeshBasicMaterial(clone) ||
-    isMeshLambertMaterial(clone) ||
-    isMeshPhongMaterial(clone) ||
-    isMeshToonMaterial(clone)
-  )
-    clone.color.set(0xffffff);
-  return clone;
-}
-
-interface IBuildInstancedInstanceSetDisposalFailure {
-  error: unknown;
-}
-
-interface IMaximumInstanceScaleRange {
-  min: IAutoMovieVector3;
-  max: IAutoMovieVector3;
 }

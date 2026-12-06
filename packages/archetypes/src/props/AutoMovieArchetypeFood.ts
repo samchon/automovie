@@ -36,6 +36,7 @@ export namespace AutoMovieArchetypeFood {
    * @param seed The seed that picks the model when none is given and draws
    *   every dimension left free inside its band; absent, the first model and
    *   the middle of each band.
+   * @returns The food.
    * @throws {AutoMovieArchetypeRefusal} For a model the kind does not have, or
    *   a fixed dimension outside its band.
    */

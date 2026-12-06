@@ -1,11 +1,12 @@
 import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanPerformanceState,
-  IAutoMovieMotionHumanSegment,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import type { Source } from "./prepare-human-driven-prop/Source";
+import type { IWriter } from "./prepare-human-driven-prop/IWriter";
 
 /**
  * Index independent prop paths as their actions place and prepare again.
@@ -102,11 +103,4 @@ export function prepareHumanDrivenProp(
       return read(t);
     },
   };
-}
-
-type Source = Pick<IAutoMovieMotionHumanSegment, "end">;
-
-interface IWriter {
-  source: Source;
-  span: IAutoMovieMotionHumanPerformanceState.IDrivenPropSpan;
 }

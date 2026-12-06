@@ -7,7 +7,12 @@ export namespace AutoMovieCliPhysics {
    * archive.
    *
    * Resolve the paths from the production root. The byte limit defaults to 256
-   * MiB. Return the JSON manifest written beside the archive.
+   * MiB.
+   *
+   * @param root The production directory.
+   * @param args The arguments after `automovie physics`.
+   * @returns The JSON text written beside the completed archive.
+   * @throws If the arguments, authored module, simulation or file writes fail.
    */
   export async function run(
     root: string,

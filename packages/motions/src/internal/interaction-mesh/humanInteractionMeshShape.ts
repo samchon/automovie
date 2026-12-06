@@ -1,4 +1,7 @@
 import type { IAutoMovieMotionHumanInteractionMesh } from "@automovie/interface";
+import { INTERACTION_MESH_AXES } from "./INTERACTION_MESH_AXES";
+import type { IInteractionMeshLink } from "./IInteractionMeshLink";
+import type { IInteractionMeshOffsetEdge } from "./IInteractionMeshOffsetEdge";
 
 /**
  * The mesh's aligned shape (`HumanInteractionMesh.adapt`'s start).
@@ -21,7 +24,7 @@ export function humanInteractionMeshShape(
   const n: number = reference.length / 3;
   if (bones.length + contacts.length < n - 1) return undefined;
   const directions: number[][] = bones.map((bone): number[] =>
-    AXES.map(
+    INTERACTION_MESH_AXES.map(
       (axis: number): number =>
         reference[3 * bone.to + axis]! - reference[3 * bone.from + axis]!,
     ),
@@ -30,9 +33,9 @@ export function humanInteractionMeshShape(
     Math.hypot(...direction),
   );
   if (lengths.some((length): boolean => length === 0)) return undefined;
-  const links: ILink[] = [
+  const links: IInteractionMeshLink[] = [
     ...contacts.map(
-      (contact): ILink => ({
+      (contact): IInteractionMeshLink => ({
         from: contact.b,
         to: contact.a,
         by: [
@@ -43,7 +46,7 @@ export function humanInteractionMeshShape(
       }),
     ),
     ...bones.map(
-      (bone, k): ILink => ({
+      (bone, k): IInteractionMeshLink => ({
         from: bone.from,
         to: bone.to,
         by: directions[k]!.map(
@@ -52,10 +55,10 @@ export function humanInteractionMeshShape(
       }),
     ),
   ];
-  const edges: IOffsetEdge[][] = Array.from(
+  const edges: IInteractionMeshOffsetEdge[][] = Array.from(
     { length: n },
-    (_: unknown, p: number): IOffsetEdge[] =>
-      links.flatMap(({ from, to, by }: ILink): IOffsetEdge[] => [
+    (_: unknown, p: number): IInteractionMeshOffsetEdge[] =>
+      links.flatMap(({ from, to, by }: IInteractionMeshLink): IInteractionMeshOffsetEdge[] => [
         ...(from === p ? [{ index: to, by }] : []),
         ...(to === p
           ? [{ index: from, by: by.map((v: number): number => -v) }]
@@ -70,7 +73,7 @@ export function humanInteractionMeshShape(
     const p: number = visited[q]!;
     for (const edge of edges[p]!) {
       if (found[edge.index] === 1) continue;
-      for (const axis of AXES)
+      for (const axis of INTERACTION_MESH_AXES)
         result[3 * edge.index + axis] =
           result[3 * p + axis]! + edge.by[axis]!;
       found[edge.index] = 1;
@@ -78,7 +81,7 @@ export function humanInteractionMeshShape(
     }
   }
   if (visited.length !== n) return undefined;
-  for (const axis of AXES) {
+  for (const axis of INTERACTION_MESH_AXES) {
     let translate: number = 0;
     for (let i: number = axis; i < result.length; i += 3)
       translate += reference[i]! - result[i]!;
@@ -87,25 +90,3 @@ export function humanInteractionMeshShape(
   }
   return result;
 }
-
-/**
- * A contact or bone between two mesh points, by its offset from the first.
- */
-interface ILink {
-  from: number;
-  to: number;
-  by: readonly number[];
-}
-
-/**
- * A fixed Cartesian edge to a mesh point.
- */
-interface IOffsetEdge {
-  index: number;
-  by: readonly number[];
-}
-
-/**
- * Cartesian coordinates within each mesh point.
- */
-const AXES: readonly number[] = [0, 1, 2];

@@ -6,7 +6,6 @@ import type {
   IAutoMovieMotionHumanWalkSteps,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
 import type { IWalkLocomoteSwingsSwing } from "./IWalkLocomoteSwingsSwing";
 import { type IWalkReachPelvis } from "../locomotion/IWalkReachPelvis";
 import type { IWalkStepsPlanResult } from "../walk-step-schedule/IWalkStepsPlanResult";
@@ -14,6 +13,9 @@ import { WALK_LEG_ROCKER } from "../locomotion/WALK_LEG_ROCKER";
 import { prepareWalkReachGround } from "./prepareWalkReachGround";
 import { prepareWalkReachPelvis } from "./prepareWalkReachPelvis";
 import { walkRootDistalShare } from "../locomotion/walkRootDistalShare";
+import type { IKnot } from "./prepare-walk-support-height/IKnot";
+import type { ILanding } from "./prepare-walk-support-height/ILanding";
+import type { ISupport } from "./prepare-walk-support-height/ISupport";
 
 /**
  * Limit the walking pelvis's rise above the two adjacent double-support
@@ -156,36 +158,4 @@ export function prepareWalkSupportHeight(
     lowering[side][place] = selected?.lowering;
   }
   return { root: rootAt, lowering };
-}
-
-/**
- * A double support's second and the pelvis's height there.
- */
-interface IKnot {
-  time: number;
-  height: number;
-}
-
-/**
- * A footfall's foot, the second it lands at and its residual lowering.
- */
-interface ILanding {
-  side: AutoMovieHumanSide;
-  time: number;
-  lowering: number;
-}
-
-/**
- * Walking pelvis height and the approaching ankle's claim at touchdown.
- */
-interface ISupport {
-  /**
-   * The scheduled horizontal path at its contact-constrained height.
-   */
-  root: IWalkStepsPlanResult["root"];
-
-  /**
-   * Residual lowering at each footfall, metres, in its foot's schedule.
-   */
-  lowering: Readonly<Record<AutoMovieHumanSide, readonly (number | undefined)[]>>;
 }

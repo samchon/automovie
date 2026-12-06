@@ -1,4 +1,4 @@
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { createCricketBatArchetype } from "./createCricketBatArchetype";
 import { createFieldHockeyStickArchetype } from "./createFieldHockeyStickArchetype";
 import { createIceHockeyStickArchetype } from "./createIceHockeyStickArchetype";
@@ -10,7 +10,7 @@ const PRODUCERS = {
   fieldHockey: createFieldHockeyStickArchetype,
   lacrosse: createLacrosseCrosseArchetype,
   cricketBat: createCricketBatArchetype,
-} as const;
+};
 
 describe("createStickArchetype", (): void => {
   test("hands each saved kind to that kind's producer with the same seed", (): void => {

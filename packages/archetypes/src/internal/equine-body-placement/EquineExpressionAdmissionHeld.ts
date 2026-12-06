@@ -1,4 +1,5 @@
 import type { AutoMovieArchetypeEquineExpressionCue } from "../../animals/AutoMovieArchetypeEquineExpressionCue";
+import type { EquineExpressionAdmissionMarked } from "./EquineExpressionAdmissionMarked";
 
 /*
  * The expression layer's cue admission and the readers its channels share: each
@@ -8,11 +9,7 @@ import type { AutoMovieArchetypeEquineExpressionCue } from "../../animals/AutoMo
 /**
  * A held cue with its channel.
  */
-export type EquineExpressionAdmissionHeld = Exclude<AutoMovieArchetypeEquineExpressionCue.Cue, Marked>;
-
-/**
- * A cue that poses nothing and only marks an instant.
- */
-type Marked =
-  | AutoMovieArchetypeEquineExpressionCue.IVocalize
-  | AutoMovieArchetypeEquineExpressionCue.ITwitch;
+export type EquineExpressionAdmissionHeld = Exclude<
+  AutoMovieArchetypeEquineExpressionCue.Cue,
+  EquineExpressionAdmissionMarked
+>;

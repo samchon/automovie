@@ -1,6 +1,6 @@
 import * as THREE from "three";
 
-import { AutoMovieRenderFilmResponseShaders } from "../../scene/AutoMovieRenderFilmResponseShaders";
+import { FILM_RESPONSE_SHADERS } from "./FILM_RESPONSE_SHADERS";
 import { createFilmMediumPass } from "../volumetric-lighting/createFilmMediumPass";
 import type { IFilmMediumPass } from "../volumetric-lighting/IFilmMediumPass";
 import { createFilmSampleSum } from "./createFilmSampleSum";
@@ -40,21 +40,21 @@ export function createFilmResponseStage(): IFilmResponseStage {
   ): THREE.RawShaderMaterial {
     return new THREE.RawShaderMaterial({
       glslVersion: THREE.GLSL3,
-      vertexShader: AutoMovieRenderFilmResponseShaders.vertex,
+      vertexShader: FILM_RESPONSE_SHADERS.vertex,
       fragmentShader: fragment,
       uniforms,
       // The final pass writes the linear frame's depth for the overlays; a disabled depth test would also disable that write, so it tests against nothing instead.
-      depthTest: fragment === AutoMovieRenderFilmResponseShaders.final,
+      depthTest: fragment === FILM_RESPONSE_SHADERS.final,
       depthFunc: THREE.AlwaysDepth,
-      depthWrite: fragment === AutoMovieRenderFilmResponseShaders.final,
+      depthWrite: fragment === FILM_RESPONSE_SHADERS.final,
     });
   }
   const downsample: THREE.RawShaderMaterial = material(
-    AutoMovieRenderFilmResponseShaders.downsample,
+    FILM_RESPONSE_SHADERS.downsample,
     { tSource: { value: null } },
   );
   const blur: THREE.RawShaderMaterial = material(
-    AutoMovieRenderFilmResponseShaders.blur,
+    FILM_RESPONSE_SHADERS.blur,
     {
       tSource: { value: null },
       uStep: { value: step },
@@ -63,7 +63,7 @@ export function createFilmResponseStage(): IFilmResponseStage {
     },
   );
   const final: THREE.RawShaderMaterial = material(
-    AutoMovieRenderFilmResponseShaders.final,
+    FILM_RESPONSE_SHADERS.final,
     {
       tLinear: { value: null },
       tDepth: { value: null },

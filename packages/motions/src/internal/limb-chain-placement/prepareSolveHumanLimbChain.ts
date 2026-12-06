@@ -1,9 +1,4 @@
-import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineMotionKinematics,
-  AutoMovieEngineMotionPlanting,
-  AutoMovieEngineQuaternion,
-} from "@automovie/engine";
+import { AutoMovieEngineMotionKinematics } from "@automovie/engine";
 import type {
   AutoMovieHumanLimb,
   AutoMovieHumanSide,
@@ -13,8 +8,6 @@ import type {
   IAutoMovieMotionHumanColliders,
   IAutoMoviePlantChain,
   IAutoMoviePose,
-  IAutoMoviePreparedChainPlant,
-  IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
   IAutoMovieSeededChainFit,
   IAutoMovieSwivelNear,
@@ -67,14 +60,6 @@ export function prepareSolveHumanLimbChain(
     limb === "leftArm" || limb === "leftLeg" ? "left" : "right";
   const arm: boolean = limb === "leftArm" || limb === "rightArm";
   const chain: IAutoMoviePlantChain = humanLimbChain(limb);
-
-  // The chain as the rig alone fixes it: placed under this pose from the
-  // frame of its root's parent, which the source's one read gives, in
-  // place of a second read of the whole pose with the chain left out.
-  const constants: IAutoMovieMotionHumanBody["chains"][AutoMovieHumanLimb] =
-    body.chains[limb];
-  const plant =
-    constants === undefined ? undefined : preparePlant(constants);
 
   // Every consumer reads the one unchanged source pose: the body's bound
   // demand of the chain's bones (`IHumanBody.reads`) for a goal on no bone, or
@@ -140,16 +125,10 @@ export function prepareSolveHumanLimbChain(
             goal.rests ?? [],
           )(trunk, rival, goal.bend);
     const fitter: AutoMovieEngineMotionKinematics.ISeededChainFitWorkspace =
-      fit(
-        pose,
-        goal,
-        clear,
-        near,
-        readAuthored,
-        plant === undefined
-          ? undefined
-          : (): IAutoMoviePreparedChainPlant | null => plant(pose, authored),
-      );
+      // The chain is placed under this pose from the frame of its root's
+      // parent, which the source's one read gives, in place of a second read
+      // of the whole pose with the chain left out.
+      fit(pose, goal, clear, near, authored);
     const solve = AutoMovieEngineMotionKinematics.prepareSolveSeededChainFit(
       fitter,
     );
@@ -185,33 +164,6 @@ export function prepareSolveHumanLimbChain(
     )
       throw new HumanLimbVanishedRefusal(limb);
     return fitted;
-  };
-}
-
-/**
- * The chain's constants placed under a pose's frame of its root's parent.
- */
-function preparePlant(
-  constants: AutoMovieEngineMotionPlanting.IChainConstants,
-): (
-  pose: IAutoMoviePose,
-  authored: IAutoMovieResolvedBones,
-) => IAutoMoviePreparedChainPlant | null {
-  const place = AutoMovieEngineMotionPlanting.preparePlaceChainPlant(constants);
-  if (constants.parent === null)
-    return (pose: IAutoMoviePose): IAutoMoviePreparedChainPlant | null =>
-      place({
-        worldPosition: pose.root?.translation ?? { x: 0, y: 0, z: 0 },
-        worldRotation:
-          pose.root?.rotation ?? AutoMovieEngineQuaternion.identity(),
-      });
-  const index: number = AutoMovieEngineBoneIndex[constants.parent];
-  return (
-    _pose: IAutoMoviePose,
-    authored: IAutoMovieResolvedBones,
-  ): IAutoMoviePreparedChainPlant | null => {
-    const parent: IAutoMovieResolvedBone | undefined = authored[index];
-    return parent === undefined ? null : place(parent);
   };
 }
 

@@ -1,5 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import type { ILongToolStrokePose } from "./ILongToolStrokePose";
+import type { IMark } from "./i-long-tool-stroke/IMark";
 
 /** A prepared long-tool stroke and its declared events. */
 export interface ILongToolStroke {
@@ -33,17 +34,4 @@ export interface ILongToolStroke {
    * pose.
    */
   pose(ratio: number): ILongToolStrokePose;
-}
-
-/** A named instant at a share of the stroke. */
-interface IMark {
-  /**
-   * The event's name, numbered by the stroke.
-   */
-  name: string;
-
-  /**
-   * Its share of the stroke.
-   */
-  share: number;
 }

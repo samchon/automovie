@@ -9,8 +9,9 @@ import type {
   IAutoMovieSequence,
   IAutoMovieShot,
 } from "@automovie/interface";
+
+import { buildEncodedFrameTimes } from "../encoded-timing/buildEncodedFrameTimes";
 import { shotBeat } from "../production-scheduling/shotBeat";
-import { AutoMovieRenderScrub } from "../../timing/AutoMovieRenderScrub";
 import { buildBeatCaptions } from "./buildBeatCaptions";
 
 /**
@@ -29,10 +30,7 @@ export function planCaptionSidecar(
 
   const timeline: IAutoMoviePlaybackTimeline =
     AutoMovieEngineEditorial.sequenceTimeline(sequence, shots);
-  const times: number[] = AutoMovieRenderScrub.frameTimes(
-    fps,
-    timeline.runtime,
-  );
+  const times: number[] = buildEncodedFrameTimes(fps, timeline.runtime);
   if (times.length === 0)
     throw new Error(
       `planCaptionSidecar requires at least one frame; fps ${fps} and duration ${timeline.runtime} produced zero frames`,

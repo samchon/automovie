@@ -10,7 +10,9 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
 import { HATCH_DATA_HATCH } from "./HATCH_DATA_HATCH";
 
-import { AutoMovieArchetypeHatch } from "../../architecture/AutoMovieArchetypeHatch";
+import type { AutoMovieArchetypeHatch } from "../../architecture/AutoMovieArchetypeHatch";
+import { HATCH_BANDS } from "./HATCH_BANDS";
+import { HATCH_UNITS } from "./HATCH_UNITS";
 
 /** Build a steel roof hatch with its curb at model Y zero. */
 export function createHatchArchetype(
@@ -23,12 +25,12 @@ export function createHatchArchetype(
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeHatch.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeHatch.Dimension>(
       "hatch",
-      AutoMovieArchetypeHatch.UNITS,
+      HATCH_UNITS,
       seed,
       params,
     );
   const d: Record<AutoMovieArchetypeHatch.Dimension, number> =
-    draw.dimensions(AutoMovieArchetypeHatch.BANDS);
+    draw.dimensions(HATCH_BANDS);
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeHatch.Affordance,
     AutoMovieArchetypeHatch.Dimension

@@ -10,8 +10,9 @@ import { AutoMovieEngineMotionSampling } from "@automovie/engine";
  * A periodic stroke signal that starts and ends at rest: `sin(2 pi n u)`
  * under a window easing in over the first and out over the last 15 % of the
  * stroke, so the hand leaves and rejoins its held goal smoothly.
- * Parameter cycles: Cycles.
- * Returns: For a stroke share, the signal in [-1, 1]; 0 at and outside the
+ *
+ * @param cycles Cycles.
+ * @returns For a stroke share, the signal in [-1, 1]; 0 at and outside the
  * stroke's ends.
  */
 export function prepareOscillation(cycles: number): (u: number) => number {

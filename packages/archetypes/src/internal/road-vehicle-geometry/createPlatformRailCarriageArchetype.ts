@@ -4,7 +4,10 @@ import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder"
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import { AutoMovieArchetypeRailCarriage } from "../../vehicles/AutoMovieArchetypeRailCarriage";
+import type { AutoMovieArchetypeRailCarriage } from "../../vehicles/AutoMovieArchetypeRailCarriage";
+import { RAIL_CARRIAGE_REFERENCE } from "./RAIL_CARRIAGE_REFERENCE";
+import { PLATFORM_CONCRETE_DENSITY } from "./PLATFORM_CONCRETE_DENSITY";
+import { UP } from "../world-axes/UP";
 
 /**
  * A one-car segment of a level-boarding station platform, aligned with
@@ -29,9 +32,9 @@ export function createPlatformRailCarriageArchetype(
   });
   const depth: number = 11 * AutoMovieArchetypeUnits.FOOT;
   const length: number = 75 * AutoMovieArchetypeUnits.FOOT;
-  const height: number = AutoMovieArchetypeRailCarriage.REFERENCE.floor;
+  const height: number = RAIL_CARRIAGE_REFERENCE.floor;
   const edge: number =
-    AutoMovieArchetypeRailCarriage.REFERENCE.width / 2 + 0.075;
+    RAIL_CARRIAGE_REFERENCE.width / 2 + 0.075;
   builder.box(
     "platform-edge-strip",
     AutoMovieEngineVector3.create(
@@ -79,16 +82,11 @@ export function createPlatformRailCarriageArchetype(
     kind: "ledge",
     frame: AutoMovieArchetypeFrame.facing(
       AutoMovieEngineVector3.create(edge, height, 0),
-      AutoMovieEngineVector3.create(0, 1, 0),
+      UP,
       AutoMovieEngineVector3.create(0, 0, 1),
     ),
     extent: null,
     length,
   });
-  return builder.build(CONCRETE_DENSITY * depth * length * height);
+  return builder.build(PLATFORM_CONCRETE_DENSITY * depth * length * height);
 }
-
-/**
- * Nominal concrete density for the schematic slab, kilograms per cubic metre.
- */
-const CONCRETE_DENSITY: number = 2_400;

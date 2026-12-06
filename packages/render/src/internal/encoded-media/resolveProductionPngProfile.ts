@@ -4,6 +4,8 @@ import type {
   IAutoMovieResolveProductionPngProfileProps,
 } from "@automovie/interface";
 
+import type { IPngProfileRaster } from "./IPngProfileRaster";
+
 /**
  * Resolve one output role to the exact PNG profile its writer must emit.
  *
@@ -18,7 +20,7 @@ import type {
 export function resolveProductionPngProfile(
   props: IAutoMovieResolveProductionPngProfileProps,
 ): IAutoMovieProductionPngProfile {
-  const raster: IResolveProductionPngProfileRaster =
+  const raster: IPngProfileRaster =
     props.role === "waveform" || props.role === "spectrogram"
       ? AutoMovieEngineProductionSoundEvidenceRasters[props.role]
       : { width: props.width, height: props.height };
@@ -41,9 +43,4 @@ export function resolveProductionPngProfile(
     pixelAspect: "square",
     orientation: "upright",
   };
-}
-
-interface IResolveProductionPngProfileRaster {
-  width: number | undefined;
-  height: number | undefined;
 }

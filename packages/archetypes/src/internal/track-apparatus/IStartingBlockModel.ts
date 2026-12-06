@@ -1,8 +1,6 @@
 import type { AutoMovieArchetypeStartingBlock } from "../../sport/AutoMovieArchetypeStartingBlock";
 
 export interface IStartingBlockModel {
-  name: AutoMovieArchetypeStartingBlock.Model | undefined;
-  figures: Readonly<
-    Partial<Record<AutoMovieArchetypeStartingBlock.Dimension, number>>
-  >;
+  name: AutoMovieArchetypeStartingBlock.Model;
+  figures: Readonly<Record<"rail" | "plateWidth" | "plateHeight" | "mass", number>>;
 }

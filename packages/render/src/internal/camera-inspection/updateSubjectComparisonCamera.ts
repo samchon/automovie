@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import type { IAutoMovieRenderUpdateComparisonCameraProps } from "../../scene/IAutoMovieRenderUpdateComparisonCameraProps";
-import { AUTOMOVIE_MATRIX_ELEMENT_LIMIT } from "../formation-instancing/AUTOMOVIE_MATRIX_ELEMENT_LIMIT";
+import { MATRIX_ELEMENT_LIMIT } from "../scene-assembly/MATRIX_ELEMENT_LIMIT";
 
 /** Update a matched parallel comparison from a standalone perspective view. */
 export function updateSubjectComparisonCamera(
@@ -56,7 +56,7 @@ export function updateSubjectComparisonCamera(
       ...comparison.projectionMatrixInverse.elements,
     ].some(
       (value: number): boolean =>
-        Math.abs(value) > AUTOMOVIE_MATRIX_ELEMENT_LIMIT,
+        Math.abs(value) > MATRIX_ELEMENT_LIMIT,
     ) ||
     comparison.projectionMatrix.determinant() === 0
   )

@@ -1,6 +1,6 @@
-import { archetypeBandSweep } from "../../../../../test/src/support/archetypes/archetypeBandSweep";
-import { archetypeExtent } from "../../../../../test/src/support/archetypes/archetypeExtent";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { archetypeBandSweep } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeBandSweep";
+import { archetypeExtent } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeExtent";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import { createBagArchetype } from "./createBagArchetype";
 
@@ -58,7 +58,7 @@ describe("createBagArchetype", (): void => {
             ["duffel height", 14 * INCH, 14 * INCH, TNF, body("duffel", "y")],
             ["duffel depth", 14 * INCH, 14 * INCH, TNF, body("duffel", "z")],
             ["duffel mass", 1.62, 1.62, TNF, mass("duffel")],
-          ] as const
+          ] satisfies [string, number, number, string, (s: number) => number][]
         ).map(([name, minimum, maximum, source, measure]) => ({ name, minimum, maximum, source, measure })),
       ),
       [],
@@ -68,7 +68,7 @@ describe("createBagArchetype", (): void => {
   test("draws every handle bar inside NIOSH's optimal grip diameter", (): void => {
     assert.deepEqual(
       archetypeBandSweep(
-        (["suitcase", "briefcase", "toolbox", "handbag", "duffel"] as const).map((kind: Kind) => ({
+        (["suitcase", "briefcase", "toolbox", "handbag", "duffel"] satisfies Kind[]).map((kind: Kind) => ({
           name: `${kind} handle bar`,
           minimum: 0.019,
           maximum: 0.038,
@@ -81,7 +81,7 @@ describe("createBagArchetype", (): void => {
   });
 
   test("raises a cased bag's 11.5 cm handle 5 cm over the body, framed at the bar", (): void => {
-    for (const kind of ["suitcase", "briefcase", "toolbox", "duffel"] as const)
+    for (const kind of ["suitcase", "briefcase", "toolbox", "duffel"] satisfies Kind[])
       for (const seed of [0, 1, 2]) {
         const made: Bag = bag(kind, seed);
         const handle = made.affordance("handle");

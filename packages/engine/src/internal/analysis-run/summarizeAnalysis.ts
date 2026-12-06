@@ -1,9 +1,9 @@
 import { AutoMovieAnalysisDomain, IAutoMovieAnalysisDomainRollup, IAutoMovieAnalysisGap, IAutoMovieAnalysisMetric, IAutoMovieAnalysisReport, IAutoMovieConstraintViolation, IAutoMovieValidation, type IAutoMovieSummarizeAnalysis } from "@automovie/interface";
 import { AutoMovieEngineAnalysisDomains } from "../../analysis/AutoMovieEngineAnalysisDomains";
 import { AutoMovieEngineAnalysisReportMaxGaps } from "../../analysis/AutoMovieEngineAnalysisReportMaxGaps";
-import { AutoMovieEngineRenderTarget } from "../../render/AutoMovieEngineRenderTarget";
 import { validateAnalysisRun } from "./validateAnalysisRun";
 import { withArticle } from "../text-phrasing/withArticle";
+import { digestRenderText } from "../render-id-encoding/digestRenderText";
 
 export function summarizeAnalysis(
   props: IAutoMovieSummarizeAnalysis.IProps,
@@ -155,7 +155,7 @@ export function summarizeAnalysis(
   };
   return {
     ...report,
-    digest: AutoMovieEngineRenderTarget.autoMovieRenderDigest(
+    digest: digestRenderText(
       [
         JSON.stringify([
           report.protocol,

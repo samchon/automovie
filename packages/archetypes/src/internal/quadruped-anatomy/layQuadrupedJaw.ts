@@ -7,11 +7,11 @@ import { geometryQuadrupedJaw } from "./geometryQuadrupedJaw";
 
 /**
  * Lay the jaw capsule as the part `jaw`.
- * Parameter builder: The body under construction.
- * Parameter head: The neutral head capsule.
- * Parameter profile: The authored jaw construction.
- * Parameter color: The coat's colour.
- * As `geometry` refuses.
+ * @param builder The body under construction.
+ * @param head The neutral head capsule.
+ * @param profile The authored jaw construction.
+ * @param color The coat's colour.
+ * @throws {RangeError} As `geometry` refuses.
  */
 export function layQuadrupedJaw<Id extends string, Dimension extends string>(
   builder: AutoMovieArchetypeBuilder<Id, Dimension>,

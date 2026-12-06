@@ -1,6 +1,6 @@
 import type { IAutoMovieEnvironmentContribution, IAutoMovieEnvironmentModule, IAutoMovieModel, IAutoMoviePropBox } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { createKitchenKit } from "./createKitchenKit";
 import { measureFurnishRoom } from "./measureFurnishRoom";
 
@@ -16,7 +16,7 @@ const context = (seed: number | undefined): IAutoMovieEnvironmentModule.IContext
     throw new Error(`no anchor ${id}`);
   },
 });
-const RUN = ["refrigerator", "counter-1", "range", "counter-2"] as const;
+const RUN: readonly string[] = ["refrigerator", "counter-1", "range", "counter-2"];
 
 /** Each run role's measured box and its room-frame X and Z span. */
 function spans(result: IAutoMovieEnvironmentContribution) {
@@ -35,9 +35,10 @@ const close = (a: number, b: number): void => assert.ok(Math.abs(a - b) <= 1e-12
 test("runs the refrigerator from the -z wall's corner, each piece abutting the one before", (): void => {
   for (const seed of [undefined, 11]) {
     const run = spans(createKitchenKit({ room: { width: 6, depth: 4 } })(context(seed)));
-    close(run[0]!.minX, -3);
+    close(run[0]?.minX ?? NaN, -3);
     for (const piece of run) close(piece.minZ, -2);
-    for (let i = 1; i < run.length; ++i) close(run[i]!.minX, run[i - 1]!.maxX);
+    // Each piece starts where the one before it ends.
+    run.slice(1).forEach((piece, i: number): void => close(piece.minX, run[i]?.maxX ?? NaN));
   }
 });
 

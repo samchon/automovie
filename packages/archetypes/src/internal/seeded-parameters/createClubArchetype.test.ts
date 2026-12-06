@@ -1,7 +1,8 @@
 import type { IAutoMoviePrimitiveShape } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
+import type { AutoMovieArchetypeClub } from "../../weapons/AutoMovieArchetypeClub";
 import { createClubArchetype } from "./createClubArchetype";
 
 const INCH: number = AutoMovieArchetypeUnits.INCH;
@@ -14,7 +15,7 @@ test("swings each measured maple bat within a tenth of its moment about the 6 in
     ["s155", 13302],
     ["t153", 13117],
     ["t156", 13527],
-  ] as const) {
+  ] satisfies [AutoMovieArchetypeClub.IKindModels["bat"], number][]) {
     const swing: number = createClubArchetype({ kind: "bat", model }).moment(
       { x: 0, y: 6 * INCH, z: 0 },
       { x: 1, y: 0, z: 0 },

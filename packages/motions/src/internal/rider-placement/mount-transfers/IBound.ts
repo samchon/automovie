@@ -4,7 +4,7 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { type IPrepareMountSeatSeat } from "./prepareMountSeat";
+import type { IPrepareMountSeatSeat } from "./IPrepareMountSeatSeat";
 import type { Declarations } from "./Declarations";
 import type { IPrepareMountMaterialSeatSeatSite } from "./IPrepareMountMaterialSeatSeatSite";
 

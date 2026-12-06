@@ -1,13 +1,13 @@
-import { archetypeBandSweep } from "../../../../../test/src/support/archetypes/archetypeBandSweep";
-import { archetypeExtent } from "../../../../../test/src/support/archetypes/archetypeExtent";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { archetypeBandSweep } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeBandSweep";
+import { archetypeExtent } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeExtent";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { createCueArchetype } from "./createCueArchetype";
 
 const INCH: number = 0.0254;
 const OUNCE: number = 0.028349523125;
 /** The makers' 58 in cue; Viking's butt diameters; 18 to 21 oz. */
 const LENGTH: number = 58 * INCH;
-const BUTTS = { standard: 1.25 * INCH, skinny: 1.205 * INCH, average: 1.295 * INCH } as const;
+const BUTTS = { standard: 1.25 * INCH, skinny: 1.205 * INCH, average: 1.295 * INCH };
 
 function near(actual: number | undefined, expected: number, label: string): void {
   assert(actual !== undefined, `${label}: undefined`);

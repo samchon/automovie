@@ -10,8 +10,8 @@ import type { IGripping } from "./bind-human-simulation-grips/IGripping";
 import { prepareGripping } from "./bind-human-simulation-grips/prepareGripping";
 import { steps } from "./bind-human-simulation-grips/steps";
 import type { IArm } from "./bind-human-simulation-grips/IArm";
-import { LEFT } from "./bind-human-simulation-grips/LEFT";
-import { RIGHT } from "./bind-human-simulation-grips/RIGHT";
+import { LEFT_ARM } from "./bind-human-simulation-grips/LEFT_ARM";
+import { RIGHT_ARM } from "./bind-human-simulation-grips/RIGHT_ARM";
 import { nearest } from "./bind-human-simulation-grips/nearest";
 import { colliders } from "./bind-human-simulation-grips/colliders";
 import { rides } from "./bind-human-simulation-grips/rides";
@@ -63,7 +63,7 @@ export function bindHumanSimulationGrips(
         const partner: IGripping = gripping[gripped]!;
         const span: readonly [number, number] = steps(segment, window, clock);
         if (span[0] >= span[1]) continue;
-        const arm: IArm = window.part === "leftHand" ? LEFT : RIGHT;
+        const arm: IArm = window.part === "leftHand" ? LEFT_ARM : RIGHT_ARM;
         for (const bone of arm.chain)
           if (own.places[AutoMovieEngineBoneIndex[bone]] === undefined)
             throw new AutoMovieMotionHumanRefusal({

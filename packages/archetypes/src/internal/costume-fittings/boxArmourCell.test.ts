@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { boxArmourCell } from "./boxArmourCell";
 
 describe("boxArmourCell", (): void => {
@@ -20,7 +20,7 @@ describe("boxArmourCell", (): void => {
         for (const z of [0.5, 0.75]) assert.ok(keys.includes(`${x},${y},${z}`));
   });
 
-  for (const axis of ["x", "y", "z"] as const)
+  for (const axis of ["x", "y", "z"] satisfies ("x" | "y" | "z")[])
     test(`refuses a panel without positive ${axis} extent`, (): void => {
       const low: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
       const high: IAutoMovieVector3 = {

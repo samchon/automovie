@@ -1,26 +1,25 @@
-import type {
-  IAutoMovieMotionHumanActionPlan,
-  IAutoMovieMotionHumanBody,
-} from "@automovie/interface";
-import { AutoMovieEngineMotionSampling } from "@automovie/engine";
+import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanActionPlan } from "@automovie/interface";
 import type { IHandshakeMeetingRead } from "./IHandshakeMeetingRead";
+import type { IHandshakeLeanedPhases } from "./IHandshakeLeanedPhases";
+import { AutoMovieEngineMotionSampling } from "@automovie/engine";
 import { prepareHumanSeatedReachPose } from "../seated-reach/prepareHumanSeatedReachPose";
 
 /**
  * A handshake's base with the trunk leaned over the seat: in over the reach,
  * held through the pump, out over the return.
- * Parameter body: The body.
- * Parameter base: The standing base.
- * Parameter lean: The share of the seated joints' rooms at the clasp, and those
+ *
+ * @param body The body.
+ * @param base The standing base.
+ * @param lean The share of the seated joints' rooms at the clasp, and those
  * joints.
- * Parameter phases: The reach's, the shake's and the return's seconds.
- * Returns: The base, unchanged when the lean is none.
+ * @param phases The reach's, the shake's and the return's seconds.
+ * @returns The base, unchanged when the lean is none.
  */
 export function prepareHandshakeLean(
   body: IAutoMovieMotionHumanBody,
   base: IAutoMovieMotionHumanActionPlan,
   lean: IHandshakeMeetingRead["lean"],
-  phases: ILeanedPhases,
+  phases: IHandshakeLeanedPhases,
 ): IAutoMovieMotionHumanActionPlan {
   if (lean.share === 0) return base;
   const { reach, shake, back } = phases;
@@ -45,8 +44,3 @@ export function prepareHandshakeLean(
     posture: prepareLean(base.posture),
   };
 }
-
-/**
- * The record of `ILeanedPhases`'s site.
- */
-type ILeanedPhases = { reach: number; shake: number; back: number };

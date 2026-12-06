@@ -1,11 +1,11 @@
-import { archetypeExtent } from "../../../../../test/src/support/archetypes/archetypeExtent";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { archetypeExtent } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeExtent";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import { createSkiArchetype } from "./createSkiArchetype";
 
 /** LINE Blend: its listed lengths, metres; the 129, 98 and 120 mm tip, waist and tail; the stance 20 mm behind centre; 1840 g. */
-const LENGTHS = { "163cm": 1.63, "169cm": 1.69, "175cm": 1.75, "180cm": 1.8 } as const;
-const WIDTH = { tip: 0.129, waist: 0.098, tail: 0.12 } as const;
+const LENGTHS = { "163cm": 1.63, "169cm": 1.69, "175cm": 1.75, "180cm": 1.8 };
+const WIDTH = { tip: 0.129, waist: 0.098, tail: 0.12 };
 const STANCE: number = 0.02;
 const MASS: number = 1.84;
 

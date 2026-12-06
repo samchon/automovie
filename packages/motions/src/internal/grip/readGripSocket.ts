@@ -2,8 +2,8 @@ import type { IAutoMovieMotionHumanBody, AutoMovieHumanSide, IAutoMovieVector3, 
 import { prepareAlignHumanHandSurface } from "../hand-kinematics/prepareAlignHumanHandSurface";
 import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
 
-import { UP } from "./UP";
-import { AHEAD } from "./AHEAD";
+import { UP } from "../reference-frames/UP";
+import { FORWARD } from "../reference-frames/FORWARD";
 
 /** The grip socket and its normal-and-forward turn in the hand's rest frame. */
 export function readGripSocket(
@@ -13,7 +13,7 @@ export function readGripSocket(
   const socket = humanHandPrepareOffset(body, side, "grip")();
   return {
     point: socket.point,
-    aligned: prepareAlignHumanHandSurface({ normal: UP, forward: AHEAD })(
+    aligned: prepareAlignHumanHandSurface({ normal: UP, forward: FORWARD })(
       socket,
     ),
   };

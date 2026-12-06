@@ -37,7 +37,7 @@ export function parametrizeHumanPath(
   const stages: readonly IHumanPathParameterizationStage[] =
     solveHumanPathStages(problem);
   const n: number = problem.path.gridpoints.length - 1;
-  const solve = stages.slice(0, n).map(prepareSolveHumanPathStage);
+  const solve: ReturnType<typeof prepareSolveHumanPathStage>[] = stages.slice(0, n).map(prepareSolveHumanPathStage);
   const parametrization: number[] = new Array<number>(n + 1).fill(0);
   const controllable: [number, number][] = problem.path.gridpoints.map(
     (): [number, number] => [0, 0],

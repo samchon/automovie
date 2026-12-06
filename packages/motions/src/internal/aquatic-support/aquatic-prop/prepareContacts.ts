@@ -13,9 +13,10 @@ import type { IContact as IAquaticPropContact } from "./IContact";
  * once for the moment and shared by every contact. A planner that drives its
  * own articulation supplies those same writer values explicitly at a read, so
  * its endpoints also resolve while the plan is being placed.
- * Parameter carrier: The moving prop.
- * Parameter wanted: The contacts, in the order the reader returns them.
- * Returns: The contacts at a moment, in the order of `wanted`.
+ *
+ * @param carrier The moving prop.
+ * @param wanted The contacts, in the order the reader returns them.
+ * @returns The contacts at a moment, in the order of `wanted`.
  */
 export function prepareContacts(
   carrier: IAutoMovieMotionHumanPropReader,

@@ -1,5 +1,6 @@
-import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
+import { BIN_UNITS } from "../internal/mounted-fixtures/BIN_UNITS";
 import { BIN_MODELS } from "../internal/street-fixtures/BIN_MODELS";
 
 import { createBinArchetype } from "../internal/mounted-fixtures/createBinArchetype";
@@ -27,6 +28,7 @@ export namespace AutoMovieArchetypeBin {
    * @param params The kind, and the model if the author fixes it.
    * @param seed The seed that draws the model when it is not given; absent, the
    *   kind's first.
+   * @returns The container.
    * @throws {AutoMovieArchetypeRefusal} For a model the kind's maker does not
    *   list.
    */
@@ -93,16 +95,7 @@ export namespace AutoMovieArchetypeBin {
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    width: "m",
-    depth: "m",
-    height: "m",
-    top: "m",
-    reach: "m",
-    handle: "m",
-    wheel: "m",
-    mass: "kg",
-  };
+  > = BIN_UNITS;
 
   /** Each kind's models with their figures, its default first. */
   export const MODELS: typeof BIN_MODELS =

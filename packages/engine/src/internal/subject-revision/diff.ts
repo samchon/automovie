@@ -1,6 +1,5 @@
 import { IAutoMovieSubjectArtifact, IAutoMovieSubjectChange, IAutoMovieSubjectDescription, type IAutoMovieSubjectDiff } from "@automovie/interface";
 import { AutoMovieEngineSubjectDiffDefaultTolerance } from "../../constants/AutoMovieEngineSubjectDiffDefaultTolerance";
-import { AutoMovieEngineRenderTarget } from "../../render/AutoMovieEngineRenderTarget";
 import { memberSummary } from "../subject-description/memberSummary";
 import { changeOf } from "./changeOf";
 import { indexRevision } from "./indexRevision";
@@ -8,6 +7,7 @@ import type { IRevision } from "./IRevision";
 import { placementOf } from "./placementOf";
 import { shapeOf } from "./shapeOf";
 import { tolerantEqual } from "./tolerantEqual";
+import { compareCodeUnits } from "../text-order/compareCodeUnits";
 
 export function diff(
   beforeArtifact: IAutoMovieSubjectArtifact,
@@ -20,7 +20,7 @@ export function diff(
   const after: IRevision = indexRevision(afterArtifact);
   const ids: string[] = [
     ...new Set([...before.inventory.keys(), ...after.inventory.keys()]),
-  ].sort(AutoMovieEngineRenderTarget.compareAutoMovieRenderIds);
+  ].sort(compareCodeUnits);
   const added: IAutoMovieSubjectChange[] = [];
   const removed: IAutoMovieSubjectChange[] = [];
   const moved: IAutoMovieSubjectChange[] = [];

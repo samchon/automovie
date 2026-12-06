@@ -8,7 +8,15 @@ import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDraw
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
-import { AutoMovieArchetypeBarbell } from "../../gym/AutoMovieArchetypeBarbell";
+import type { AutoMovieArchetypeBarbell } from "../../gym/AutoMovieArchetypeBarbell";
+import { BARBELL_BANDS } from "./BARBELL_BANDS";
+import { BARBELL_BETWEEN } from "./BARBELL_BETWEEN";
+import { BARBELL_DISC } from "./BARBELL_DISC";
+import { BARBELL_HAND } from "./BARBELL_HAND";
+import { BARBELL_SHOULDER } from "./BARBELL_SHOULDER";
+import { BARBELL_SLEEVE } from "./BARBELL_SLEEVE";
+import { BARBELL_THICK } from "./BARBELL_THICK";
+import { BARBELL_UNITS } from "./BARBELL_UNITS";
 
 /**
  * A weightlifting barbell: a steel bar with a sleeve at each end, and the discs
@@ -24,18 +32,18 @@ export function createBarbellArchetype(
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeBarbell.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeBarbell.Dimension>(
       "barbell",
-      AutoMovieArchetypeBarbell.UNITS,
+      BARBELL_UNITS,
       seed,
       params,
     );
   const kind: AutoMovieArchetypeBarbell.Kind = params.kind;
   const d: Partial<Record<AutoMovieArchetypeBarbell.Dimension, number>> =
     draw.dimensions(
-      AutoMovieArchetypeBarbell.BANDS[kind],
-      AutoMovieArchetypeBarbell.BANDS,
+      BARBELL_BANDS[kind],
+      BARBELL_BANDS,
     );
   const half: number = d.length! / 2;
-  const collar: number = AutoMovieArchetypeBarbell.BETWEEN / 2;
+  const collar: number = BARBELL_BETWEEN / 2;
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeBarbell.Affordance,
     AutoMovieArchetypeBarbell.Dimension
@@ -54,10 +62,10 @@ export function createBarbellArchetype(
   // The shaft is laid in pieces, one centred on each hand's place, so the
   // collider nearest a grip is the shaft a hand closes on and never a disc.
   const hand: number = d.grip! / 2;
-  const inner: number = Math.max(0, hand - AutoMovieArchetypeBarbell.HAND);
+  const inner: number = Math.max(0, hand - BARBELL_HAND);
   const outer: number = Math.min(
     collar,
-    hand + AutoMovieArchetypeBarbell.HAND,
+    hand + BARBELL_HAND,
   );
   function shaft(id: string, from: number, to: number): void {
     if (to - from > 1e-6)
@@ -80,7 +88,7 @@ export function createBarbellArchetype(
     );
     builder.rod(
       `sleeve-${name}`,
-      AutoMovieArchetypeBarbell.SLEEVE / 2,
+      BARBELL_SLEEVE / 2,
       along(side * collar),
       along(side * half),
       { color: "#b8bcc2" },
@@ -88,15 +96,15 @@ export function createBarbellArchetype(
     if (d.load! > 0)
       builder.rod(
         `discs-${name}`,
-        AutoMovieArchetypeBarbell.DISC / 2,
-        along(side * (collar + AutoMovieArchetypeBarbell.SHOULDER)),
+        BARBELL_DISC / 2,
+        along(side * (collar + BARBELL_SHOULDER)),
         along(
           side *
             Math.min(
               half,
               collar +
-                AutoMovieArchetypeBarbell.SHOULDER +
-                d.load! * AutoMovieArchetypeBarbell.THICK,
+                BARBELL_SHOULDER +
+                d.load! * BARBELL_THICK,
             ),
         ),
         { color: "#2c2f33" },
@@ -113,7 +121,7 @@ export function createBarbellArchetype(
       extent: null,
       grip: "power",
       aperture: d.diameter!,
-      length: AutoMovieArchetypeBarbell.HAND,
+      length: BARBELL_HAND,
     });
   }
   return builder.build(d.mass! + 2 * d.load!);

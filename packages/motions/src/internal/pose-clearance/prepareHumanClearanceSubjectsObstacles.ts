@@ -1,16 +1,10 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
-import type {
-  IAutoMovieMotionHumanColliders,
-  IAutoMovieMotionHumanObstacle,
-  IAutoMovieRigidTransform,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { IAutoMovieMotionHumanColliders, IAutoMovieMotionHumanObstacle, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
 
 import { HUMAN_CLEARANCE_SUBJECTS_ORIGIN } from "./HUMAN_CLEARANCE_SUBJECTS_ORIGIN";
-import type {
-  IHumanClearanceObstacleReader,
-} from "./IHumanClearanceObstacleReader";
+import type { IHumanClearanceObstacleReader } from "./IHumanClearanceObstacleReader";
 import { prepareHumanClearanceSubjectsYawed } from "./prepareHumanClearanceSubjectsYawed";
+import type { IPrepareHumanClearanceSubjectsObstaclesPrism as IPrism } from "./IPrepareHumanClearanceSubjectsObstaclesPrism";
 
 /**
  * The scene's obstacles as convex prisms in the world at a film second: each
@@ -83,9 +77,4 @@ export function prepareHumanClearanceSubjectsObstacles(
         prism.read(t),
       ),
   };
-}
-
-interface IPrism {
-  shapes: IAutoMovieMotionHumanColliders.IFramed["shapes"];
-  read: (t: number) => IAutoMovieMotionHumanColliders.IExternal;
 }

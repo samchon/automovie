@@ -1,25 +1,20 @@
-import type {
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanFormation,
-  IAutoMovieMotionHumanWalkGait,
-  IAutoMovieMotionHumanWalkPace,
-  IAutoMovieMotionHumanWalkStation,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanFormation, IAutoMovieMotionHumanWalkGait, IAutoMovieMotionHumanWalkPace, IAutoMovieMotionHumanWalkStation, IAutoMovieVector3 } from "@automovie/interface";
 
 import { WALK_STATION_FASTEST } from "./WALK_STATION_FASTEST";
 import { WALK_STATION_TICK } from "./WALK_STATION_TICK";
 import { WALK_STATION_TICKS } from "./WALK_STATION_TICKS";
-import { WalkPath } from "../walk-footprints/WalkPath";
+import { prepareWalkPath } from "../walk-footprints/prepareWalkPath";
+import type { IWalkPath } from "../walk-footprints/IWalkPath";
 import { prepareWalkStationPoint } from "./prepareWalkStationPoint";
 import { walkStationRests } from "./walkStationRests";
+import { walkStationCadencedTravel as prepareTravel } from "./walkStationCadencedTravel";
 
 /**
  * A cadenced walk's way on its station: the share of its way its pelvis has
  * gone at each second of the walk, where the slot then projects onto that way
  * (its nearest point, as path following reads a target), never going back. A
  * gait whose cadence is called keeps its count, so it keeps its place by the
- * length of its steps (`WalkPace`'s way set from outside), as a drilled
+ * length of its steps (`fitWalkPaceTravelled`'s way set from outside), as a drilled
  * soldier lengthens or shortens his pace to keep his dressing: it marks time
  * while the slot stands, steps short while the frame gathers speed and on the
  * inner flank of a wheel, and halts as the slot halts.
@@ -53,7 +48,7 @@ export function walkStationCadenced(
   // The plan's own way, as the stepping plan lays it: from the feet's midpoint through `via` to `to`.
   const feet: IAutoMovieMotionHumanActionContext["entry"]["feet"] =
     context.entry.feet;
-  const way: WalkPath = new WalkPath(
+  const way: IWalkPath = prepareWalkPath(
     [
       {
         x: (feet.left.ankle.x + feet.right.ankle.x) / 2,
@@ -94,17 +89,4 @@ export function walkStationCadenced(
     );
   }
   return { travel: prepareTravel(ratios) };
-}
-
-/**
- * The ratio of its way a walker has gone at a second, from its ratio at each
- * tick.
- */
-function prepareTravel(ratios: readonly number[]): (t: number) => number {
-  return (t: number): number => {
-    const entry: number = Math.max(0, t / WALK_STATION_TICK);
-    const i: number = Math.floor(entry);
-    if (i >= ratios.length - 1) return 1;
-    return ratios[i]! + (ratios[i + 1]! - ratios[i]!) * (entry - i);
-  };
 }

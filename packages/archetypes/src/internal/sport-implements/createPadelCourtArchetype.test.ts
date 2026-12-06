@@ -1,5 +1,5 @@
-import { archetypeExtent } from "../../../../../test/src/support/archetypes/archetypeExtent";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { archetypeExtent } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeExtent";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { createPadelCourtArchetype } from "./createPadelCourtArchetype";
 
 /** The International Padel Federation's court, metres: 20 by 10, the net 0.88 at its centre, walls 3 high and the side step 2 high. */
@@ -35,7 +35,7 @@ describe("createPadelCourtArchetype", (): void => {
     for (const [end, sign] of [
       ["near", -1],
       ["far", 1],
-    ] as const)
+    ] satisfies ["near" | "far", number][])
       for (const side of ["Left", "Right"]) {
         const high = archetypeExtent(court, "z", [`${end}${side}High`]);
         const low = archetypeExtent(court, "z", [`${end}${side}Low`]);

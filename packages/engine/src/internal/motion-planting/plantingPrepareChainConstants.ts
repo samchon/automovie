@@ -1,8 +1,10 @@
 import type { IAutoMovieBone, IAutoMovieJointRotationDomain, IAutoMovieQuaternion } from "@automovie/interface";
 import { AutoMovieEngineDefaultJointAxes } from "../../kinematics/AutoMovieEngineDefaultJointAxes";
-import { AutoMovieEngineKinematics } from "../../kinematics/AutoMovieEngineKinematics";
+import { readJointRomConstraint } from "../joint-rom/readJointRomConstraint";
+import { normalizeClinicalJointAxes } from "../kinematics/joint-axes/normalizeClinicalJointAxes";
 
-import { AutoMovieEngineMotionPlanting } from "../../motion/AutoMovieEngineMotionPlanting";
+import type { AutoMovieEngineMotionPlanting } from "../../motion/AutoMovieEngineMotionPlanting";
+import { plantingPrepareChainRigConstants } from "./plantingPrepareChainRigConstants";
 
 /**
  * What a parent-child two-bone chain's articulation-free frames depend on in
@@ -27,14 +29,14 @@ export function plantingPrepareChainConstants(
     return null;
   const upperDomain: IAutoMovieJointRotationDomain = {
     bone: chain.upper,
-    constraint: AutoMovieEngineKinematics.getConstraint(
+    constraint: readJointRomConstraint(
       chain.upper,
       upper.constraint ?? null,
     ),
   };
   const lowerDomain: IAutoMovieJointRotationDomain = {
     bone: chain.lower,
-    constraint: AutoMovieEngineKinematics.getConstraint(
+    constraint: readJointRomConstraint(
       chain.lower,
       lower.constraint ?? null,
     ),
@@ -51,7 +53,7 @@ export function plantingPrepareChainConstants(
     lowerRotation: { ...lower.rest.rotation },
     effectorOffset: { ...effector.rest.translation },
     effectorBaseRotation,
-    hinge: AutoMovieEngineKinematics.normalizeJointAxes(
+    hinge: normalizeClinicalJointAxes(
       props.jointAxes?.[chain.lower] ?? AutoMovieEngineDefaultJointAxes,
       "prepareChainConstants axes",
     ).flexion,
@@ -59,7 +61,7 @@ export function plantingPrepareChainConstants(
     lowerDomain,
 
     // The fit's rig-only readers over the same rest records and tables.
-    rig: AutoMovieEngineMotionPlanting.prepareChainRigConstants(
+    rig: plantingPrepareChainRigConstants(
       {
         skeleton: props.skeleton,
         chain,

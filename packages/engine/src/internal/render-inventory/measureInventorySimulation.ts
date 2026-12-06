@@ -2,16 +2,16 @@ import { gridAxisQuads } from "./gridAxisQuads";
 import type { IRenderSimulationBatch } from "./IRenderSimulationBatch";
 import { measurePrototypeBytes } from "./measurePrototypeBytes";
 import { readStatedPrototypeCost } from "./readStatedPrototypeCost";
-import { AutoMovieEngineFluid } from "../../fluid/AutoMovieEngineFluid";
 import { AutoMovieEngineFlowBytes } from "../../render/AutoMovieEngineFlowBytes";
 import { AutoMovieEngineIndexBytes } from "../../render/AutoMovieEngineIndexBytes";
 import { AutoMovieEngineNormalBytes } from "../../render/AutoMovieEngineNormalBytes";
 import { AutoMovieEnginePositionBytes } from "../../render/AutoMovieEnginePositionBytes";
-import { AutoMovieEngineRenderTarget } from "../../render/AutoMovieEngineRenderTarget";
 import { AutoMovieEngineUvBytes } from "../../render/AutoMovieEngineUvBytes";
-import { AutoMovieEnginePlanting } from "../../soft/AutoMovieEnginePlanting";
 import { AutoMovieEngineSoftBody } from "../../soft/AutoMovieEngineSoftBody";
 import type { AutoMovieRenderMetric, IAutoMovieFluidBudget, IAutoMovieFluidGrid, IAutoMovieMeasureRenderSimulation, IAutoMoviePlantingBudget, IAutoMovieRenderAnalysisGap, IAutoMovieRenderOwnerCost, IAutoMovieRenderSubject, IAutoMovieRenderWaterBody, IAutoMovieSoftBodyBudget } from "@automovie/interface";
+import { fluidDomainBudget } from "../fluid-budget/fluidDomainBudget";
+import { compareCodeUnits } from "../text-order/compareCodeUnits";
+import { plantingBudget } from "../planting-budget/plantingBudget";
 
 /**
  * Extend prior counts with simulated drawable costs and explicit missing
@@ -161,7 +161,7 @@ export function measureInventorySimulation(
   for (const planting of subject.plantings ?? []) {
     const owner: string = `planting:${planting.cluster.id}`;
     const source: string = `plantings["${planting.cluster.id}"]`;
-    const budget: IAutoMoviePlantingBudget = AutoMovieEnginePlanting.plantingBudget(
+    const budget: IAutoMoviePlantingBudget = plantingBudget(
       {
         domain: planting.domain,
         cluster: planting.cluster,
@@ -244,7 +244,7 @@ export function measureInventorySimulation(
       gaps.push({
         metric,
         status: "not-run",
-        reason: `${unmeasured.length} planting cluster(s) state no drawn prototype cost, starting with "${[...unmeasured].sort(AutoMovieEngineRenderTarget.compareAutoMovieRenderIds)[0]!}"`,
+        reason: `${unmeasured.length} planting cluster(s) state no drawn prototype cost, starting with "${[...unmeasured].sort(compareCodeUnits)[0]!}"`,
         remedy:
           "pass each planting cluster's branch and leaf prototype vertex and triangle counts, as the renderer builds them, in the subject's plantings list",
       });
@@ -279,7 +279,7 @@ export function measureInventorySimulation(
     // A bound domain states its own cost exactly, so nothing is copied by hand
     // and nothing can drift from the record it describes.
     const budget: IAutoMovieFluidBudget =
-      AutoMovieEngineFluid.fluidDomainBudget(body.domain);
+      fluidDomainBudget(body.domain);
     fluidCells += budget.cells;
     fluidParticles += budget.sprayParticleCap;
     add(owner, source, "fluidCells", budget.cells);

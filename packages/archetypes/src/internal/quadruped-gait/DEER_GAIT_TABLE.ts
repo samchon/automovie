@@ -1,34 +1,13 @@
-import { AutoMovieArchetypeEquineGait } from "../../animals/AutoMovieArchetypeEquineGait";
+import { EQUINE_GAIT_FOLLOW } from "../equine-animation-data/EQUINE_GAIT_FOLLOW";
+import { EQUINE_GAIT_TABLE } from "../equine-animation-data/EQUINE_GAIT_TABLE";
 import { AutoMovieArchetypeQuadrupedGait } from "../../animals/AutoMovieArchetypeQuadrupedGait";
 import { DEER_COHORTS_MEASURES } from "../quadruped-anatomy/DEER_COHORTS_MEASURES";
 import { DEER_COHORTS_DEFAULT } from "../quadruped-anatomy/DEER_COHORTS_DEFAULT";
-
-/**
- * Figure 2 supplement 2D, Cervusnippon row: mean stride period, seconds.
- */
-const STRIDE: number = 1.136111111111111;
-
-/**
- * Figure 2 supplement 2C, fore stance percentage divided by 100.
- */
-const FORE_DUTY: number = 0.7704956892177161;
-
-/**
- * Figure 2 supplement 2C, hind stance percentage divided by 100.
- */
-const HIND_DUTY: number = 0.7239413565500523;
-
-/**
- * Figure 2 supplement 2B, camera-facing fore onset relative to ipsilateral
- * hind touchdown.
- */
-const FORE_PHASE: number = 0.2589911698607351;
-
-/**
- * Figure 2 supplement 2B, opposite fore onset on the same hind-referenced
- * clock.
- */
-const OPPOSITE_FORE_PHASE: number = 0.7700624657146398;
+import { DEER_WALK_FORE_DUTY } from "./DEER_WALK_FORE_DUTY";
+import { DEER_WALK_FORE_PHASE } from "./DEER_WALK_FORE_PHASE";
+import { DEER_WALK_HIND_DUTY } from "./DEER_WALK_HIND_DUTY";
+import { DEER_WALK_OPPOSITE_FORE_PHASE } from "./DEER_WALK_OPPOSITE_FORE_PHASE";
+import { DEER_WALK_STRIDE } from "./DEER_WALK_STRIDE";
 
 /*
  * An observed sika walking clock, with explicit construction-only pose data.
@@ -67,21 +46,21 @@ export const DEER_GAIT_TABLE: AutoMovieArchetypeQuadrupedGait.ITable = {
   order: ["walk"],
   gaits: {
     walk: {
-      ...AutoMovieArchetypeEquineGait.TABLE.gaits.walk!,
+      ...EQUINE_GAIT_TABLE.gaits.walk!,
       nod: { range: 0, timing: "support" },
       phases: {
         leftFore: 0,
-        rightFore: OPPOSITE_FORE_PHASE - FORE_PHASE,
-        leftHind: 1 - FORE_PHASE,
-        rightHind: 0.5 - FORE_PHASE,
+        rightFore: DEER_WALK_OPPOSITE_FORE_PHASE - DEER_WALK_FORE_PHASE,
+        leftHind: 1 - DEER_WALK_FORE_PHASE,
+        rightHind: 0.5 - DEER_WALK_FORE_PHASE,
       },
       rows: [
         {
           speed: 0.78,
-          stride: STRIDE,
+          stride: DEER_WALK_STRIDE,
           deviation: 0,
-          stance: STRIDE * FORE_DUTY,
-          hindStance: STRIDE * HIND_DUTY,
+          stance: DEER_WALK_STRIDE * DEER_WALK_FORE_DUTY,
+          hindStance: DEER_WALK_STRIDE * DEER_WALK_HIND_DUTY,
         },
       ],
     },
@@ -89,5 +68,5 @@ export const DEER_GAIT_TABLE: AutoMovieArchetypeQuadrupedGait.ITable = {
   reference: DEER_COHORTS_MEASURES[DEER_COHORTS_DEFAULT].withers,
   scaling: "absolute",
   hysteresis: 0,
-  follow: AutoMovieArchetypeEquineGait.FOLLOW,
+  follow: EQUINE_GAIT_FOLLOW,
 };

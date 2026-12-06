@@ -1,6 +1,6 @@
-import { archetypeBandSweep } from "../../../../../test/src/support/archetypes/archetypeBandSweep";
-import { archetypeExtent } from "../../../../../test/src/support/archetypes/archetypeExtent";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { archetypeBandSweep } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeBandSweep";
+import { archetypeExtent } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeExtent";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { createStillRingsArchetype } from "./createStillRingsArchetype";
 
 /** The repository's FIG norms for still rings, metres. */
@@ -9,7 +9,7 @@ const NORMS = {
   diameter: [0.027, 0.029],
   spacing: [0.495, 0.505],
   strapLength: [0.69, 0.71],
-} as const;
+} satisfies Record<string, [number, number]>;
 const SECTIONS: number = 12;
 
 type Rings = ReturnType<typeof createStillRingsArchetype>;
@@ -41,7 +41,7 @@ describe("createStillRingsArchetype", (): void => {
 
   test("hangs each ring's inner bottom at the inner height, its pivot the suspension above", (): void => {
     const rings: Rings = createStillRingsArchetype({ innerHeight: 2.9, suspension: 3, opening: 0.18, diameter: 0.028 }, 1);
-    for (const side of ["left", "right"] as const) {
+    for (const side of ["left", "right"] satisfies ("left" | "right")[]) {
       const y = archetypeExtent(rings, "y", ringParts(side));
       near(y.low + 0.028, 2.9, `${side} ring's inner bottom`);
       near(y.size, 0.18 + 2 * 0.028, `${side} ring's outer height`);
@@ -52,7 +52,7 @@ describe("createStillRingsArchetype", (): void => {
 
   test("runs strap and cable unbroken from the ring's top to the pivot", (): void => {
     const rings: Rings = createStillRingsArchetype({}, 2);
-    for (const side of ["left", "right"] as const) {
+    for (const side of ["left", "right"] satisfies ("left" | "right")[]) {
       near(archetypeExtent(rings, "y", [`${side}-strap`]).low, archetypeExtent(rings, "y", ringParts(side)).high, `${side} strap on the ring`);
       near(archetypeExtent(rings, "y", [`${side}-cable`]).high, rings.affordance(`${side}Pivot`).frame.translation.y, `${side} cable to the pivot`);
       assert(archetypeExtent(rings, "y", [`${side}-cable`]).low <= archetypeExtent(rings, "y", [`${side}-strap`]).high + 1e-9, `${side} cable meets the strap`);
@@ -61,7 +61,7 @@ describe("createStillRingsArchetype", (): void => {
 
   test("swings each ring with its strap and cable on its pivot, its grip riding it", (): void => {
     const rings: Rings = createStillRingsArchetype({}, 3);
-    for (const side of ["left", "right"] as const) {
+    for (const side of ["left", "right"] satisfies ("left" | "right")[]) {
       const pivot = rings.affordance(`${side}Pivot`);
       assert.equal(pivot.kind, "hinge");
       assert.deepEqual(pivot.parts, [`${side}-cable`, `${side}-strap`, ...ringParts(side)]);

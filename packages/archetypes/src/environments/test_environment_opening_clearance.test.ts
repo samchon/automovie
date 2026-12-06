@@ -27,8 +27,8 @@ import { TestValidator } from "@nestia/e2e";
 
 import { AutoMovieArchetypeEnvironment } from "./AutoMovieArchetypeEnvironment";
 import { AutoMovieArchetypeEnvironmentFurnishing } from "./AutoMovieArchetypeEnvironmentFurnishing";
-import { nclose } from "../../../../test/src/support/numeric/nclose";
-import { environmentLiftSchedule } from "../../../../test/src/support/archetypes/environments/environmentLiftSchedule";
+import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
+import { environmentLiftSchedule } from "../../../../tooling/test-runner/src/support/archetypes/environments/environmentLiftSchedule";
 
 /**
  * Pin where an opening's moving leaf meets the staged set: exactly for a
@@ -270,7 +270,7 @@ export function test_environment_opening_clearance(): void {
     "the corner cup lies in the envelope box beyond the leaf's arc",
     (corner - cupHalf) * Math.SQRT2 > width &&
       corner + cupHalf < width &&
-      (["x", "z"] as const).every(
+      (["x", "z"] satisfies ("x" | "z")[]).every(
         (axis: "x" | "z"): boolean =>
           sweep.min[axis] <= hinge[axis] + corner * (along[axis] + out[axis]) &&
           hinge[axis] + corner * (along[axis] + out[axis]) <= sweep.max[axis],

@@ -1,7 +1,10 @@
-import { AutoMovieArchetypeEquine } from "../../animals/AutoMovieArchetypeEquine";
-import { AutoMovieArchetypeHorse } from "../../animals/AutoMovieArchetypeHorse";
+import type { AutoMovieArchetypeEquine } from "../../animals/AutoMovieArchetypeEquine";
+import type { AutoMovieArchetypeFoal } from "../../animals/AutoMovieArchetypeFoal";
+import { HORSE_BODY } from "../quadruped-anatomy/HORSE_BODY";
+import { HORSE_LENGTHS } from "../quadruped-anatomy/HORSE_LENGTHS";
+import { HORSE_PROFILE } from "../quadruped-anatomy/HORSE_PROFILE";
+import { FOAL_GIRTH_RATIO } from "./FOAL_GIRTH_RATIO";
 import { HORSE_BANDS } from "./HORSE_BANDS";
-import { AutoMovieArchetypeFoal } from "../../animals/AutoMovieArchetypeFoal";
 
 /**
  * A foal's profile at a height and growth: the horse's body with its bone
@@ -17,9 +20,9 @@ export function profileFoalArchetype(
   ): readonly [number, number, number, number] {
     return [bones[0], bones[1], bones[2] * distal, bones[3] * distal];
   }
-  const girth: number = withers * GIRTH;
+  const girth: number = withers * FOAL_GIRTH_RATIO;
   return {
-    archetype: AutoMovieArchetypeHorse.PROFILE.archetype,
+    archetype: HORSE_PROFILE.archetype,
     names: { saddle: "foal", harness: "foal", both: "foal", pack: "foal" },
     bands: {
       stirrupDrop: HORSE_BANDS.stirrupDrop,
@@ -29,22 +32,14 @@ export function profileFoalArchetype(
     },
     figures: { withersHeight: withers, girth },
     girth: (): number => girth,
-    table: AutoMovieArchetypeHorse.PROFILE.table,
+    table: HORSE_PROFILE.table,
     body: {
-      ...AutoMovieArchetypeHorse.BODY,
+      ...HORSE_BODY,
       lengths: {
-        fore: scale(AutoMovieArchetypeHorse.LENGTHS.fore),
-        hind: scale(AutoMovieArchetypeHorse.LENGTHS.hind),
-        trunk:
-          (AutoMovieArchetypeHorse.LENGTHS.trunk * growth.trunk) /
-          growth.withers,
+        fore: scale(HORSE_LENGTHS.fore),
+        hind: scale(HORSE_LENGTHS.hind),
+        trunk: (HORSE_LENGTHS.trunk * growth.trunk) / growth.withers,
       },
     },
   };
 }
-
-/**
- * Heart girth over withers height: the horse producer's default figures' ratio,
- * 2.04 m over 1.72 m.
- */
-const GIRTH: number = 2.04 / 1.72;

@@ -2,8 +2,9 @@ import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanCustody,
   IAutoMovieMotionHumanPutDownPlacement,
-  IAutoMovieRigidTransform,
 } from "@automovie/interface";
+
+import { ORIGIN } from "../reference-frames/ORIGIN";
 
 /**
  * The placement a custody destination names, as the look-ahead reads it: a
@@ -34,7 +35,7 @@ export function humanCustodyPlacement(
             hand: props.side,
             on: {
               bone: target.on.link as AutoMovieHumanoidBone,
-              offset: target.offset ?? IDENTITY,
+              offset: target.offset ?? ORIGIN,
             },
           }
         : undefined;
@@ -51,11 +52,3 @@ export function humanCustodyPlacement(
       };
   }
 }
-
-/**
- * A worn prop's frame on its bone when the destination states none.
- */
-const IDENTITY: IAutoMovieRigidTransform = {
-  position: { x: 0, y: 0, z: 0 },
-  rotation: { x: 0, y: 0, z: 0, w: 1 },
-};

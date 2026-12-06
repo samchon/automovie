@@ -100,10 +100,10 @@ export function prepareTether(
           rate: { ...ZERO, y: state.speed },
         },
       });
-    const read = (t: number): IPrepareHumanFlightTetherState => {
+    function read(t: number): IPrepareHumanFlightTetherState {
       const { value, rate } = advance(t);
       return { extension: equilibrium + value.y, speed: rate.y };
-    };
+    }
     const tension: number = state.extension + drag * state.speed;
     const acceleration: number = AutoMovieEngineGravity.STANDARD - omegaSquared * tension;
     const lowest: number = crossing(state.speed, acceleration, -1);

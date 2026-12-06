@@ -1,10 +1,10 @@
 import { mergeGeometries } from "#three-addon/utils/BufferGeometryUtils";
 import * as THREE from "three";
 
-import { AutoMovieRenderSceneResource } from "../../scene/AutoMovieRenderSceneResource";
+import { reportSceneRetirement } from "../scene-assembly/reportSceneRetirement";
 import { isMaterial } from "../three-kinds/isMaterial";
 import { isSkinnedMesh } from "../three-kinds/isSkinnedMesh";
-import type { IAutoMovieInstancedGeometry } from "./IAutoMovieInstancedGeometry";
+import type { IInstancedGeometry } from "./IInstancedGeometry";
 
 /*
  * Clone rigid parts into world-rest geometry in their shared traversal order.
@@ -12,13 +12,15 @@ import type { IAutoMovieInstancedGeometry } from "./IAutoMovieInstancedGeometry"
  * colour and relief presence on the owned clones while retaining the original
  * material objects. No source buffers or materials are mutated. Intermediate
  * clones retire after the merge or any refusal; a cleanup refusal also retires
- * the untransferred merged geometry and preserves all causes.
+ * the untransferred merged geometry and preserves all causes. Each array made
+ * here goes to a `BufferAttribute`, which owns it without the copy
+ * `Float32BufferAttribute` makes, so the merge copies it once.
  */
 
 export function flattenRigidParts(
   parts: readonly THREE.Mesh[],
   owner: string,
-): IAutoMovieInstancedGeometry {
+): IInstancedGeometry {
   const geometries: THREE.BufferGeometry[] = [];
   const materials: THREE.Material[] = [];
   let merged: THREE.BufferGeometry | undefined;
@@ -57,7 +59,6 @@ export function flattenRigidParts(
         > = mesh.geometry.clone();
         geometries.push(flattened);
         flattened.applyMatrix4(mesh.matrixWorld);
-        // The clone owns the new attribute array until the merge copies it.
         flattened.setAttribute(
           "automoviePart",
           new THREE.BufferAttribute(
@@ -135,7 +136,7 @@ export function flattenRigidParts(
     if (geometry === null || materials.length === 0)
       throw new Error(`${owner} cannot be flattened for instancing.`);
   } catch (error) {
-    AutoMovieRenderSceneResource.reportRetirement(
+    reportSceneRetirement(
       [
         ...geometries.map(
           (geometry: THREE.BufferGeometry): (() => void) =>
@@ -149,7 +150,7 @@ export function flattenRigidParts(
     throw error;
   }
   try {
-    AutoMovieRenderSceneResource.reportRetirement(
+    reportSceneRetirement(
       geometries.map(
         (geometry: THREE.BufferGeometry): (() => void) =>
           (): void =>
@@ -157,7 +158,7 @@ export function flattenRigidParts(
       ),
     );
   } catch (error) {
-    AutoMovieRenderSceneResource.reportRetirement(
+    reportSceneRetirement(
       [(): void => merged!.dispose()],
       {
         error,

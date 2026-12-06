@@ -1,10 +1,16 @@
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 
-import { ROWING_MACHINE_CONCEPT2_SOURCE } from "../internal/training-apparatus/ROWING_MACHINE_CONCEPT2_SOURCE";
+import { ROWING_MACHINE_BANDS } from "../internal/training-apparatus/ROWING_MACHINE_BANDS";
+import { ROWING_MACHINE_GRIP } from "../internal/training-apparatus/ROWING_MACHINE_GRIP";
+import { ROWING_MACHINE_LEGS } from "../internal/training-apparatus/ROWING_MACHINE_LEGS";
+import { ROWING_MACHINE_PLATE } from "../internal/training-apparatus/ROWING_MACHINE_PLATE";
+import { ROWING_MACHINE_RAIL } from "../internal/training-apparatus/ROWING_MACHINE_RAIL";
+import { ROWING_MACHINE_REACH } from "../internal/training-apparatus/ROWING_MACHINE_REACH";
+import { ROWING_MACHINE_SEAT } from "../internal/training-apparatus/ROWING_MACHINE_SEAT";
+import { ROWING_MACHINE_TILT } from "../internal/training-apparatus/ROWING_MACHINE_TILT";
+import { ROWING_MACHINE_UNITS } from "../internal/training-apparatus/ROWING_MACHINE_UNITS";
 import { createRowingMachineArchetype } from "../internal/training-apparatus/createRowingMachineArchetype";
 
 /** Constructs the rowing machine archetype from its recipe. */
@@ -24,6 +30,7 @@ export namespace AutoMovieArchetypeRowingMachine {
    * @param seed The seed that draws the legs when they are not given and every
    *   dimension left free inside its band; absent, the standard legs and the
    *   middle of each band.
+   * @returns The rowing machine.
    * @throws {AutoMovieArchetypeRefusal} For legs Concept2 does not list or a
    *   fixed dimension outside its band.
    */
@@ -38,35 +45,28 @@ export namespace AutoMovieArchetypeRowingMachine {
   }
 
   /** The rail's section, metres: an estimate. */
-  export const RAIL: number = 0.08;
+  export const RAIL: number = ROWING_MACHINE_RAIL;
 
   /** The seat's width, depth and thickness, metres: estimates. */
-  export const SEAT: Readonly<ISeat> = {
-    width: 0.3,
-    depth: 0.25,
-    thick: 0.05,
-  };
+  export const SEAT: Readonly<ISeat> = ROWING_MACHINE_SEAT;
 
   /**
    * The seat's front from the rail's front end at the catch, metres: an
    * estimate.
    */
-  export const REACH: number = 0.9;
+  export const REACH: number = ROWING_MACHINE_REACH;
 
   /** Each stretcher plate's width and height, metres: estimates. */
-  export const PLATE: Readonly<IPlate> = {
-    width: 0.12,
-    height: 0.28,
-  };
+  export const PLATE: Readonly<IPlate> = ROWING_MACHINE_PLATE;
 
   /**
    * The stretchers' tilt back from upright toward the rower, degrees: an
    * estimate.
    */
-  export const TILT: number = 40;
+  export const TILT: number = ROWING_MACHINE_TILT;
 
   /** The handle's diameter, metres: an estimate. */
-  export const GRIP: number = 0.032;
+  export const GRIP: number = ROWING_MACHINE_GRIP;
 
   /**
    * The affordance ids:
@@ -96,13 +96,7 @@ export namespace AutoMovieArchetypeRowingMachine {
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    seatHeight: "m",
-    length: "m",
-    width: "m",
-    handleWidth: "m",
-    mass: "kg",
-  };
+  > = ROWING_MACHINE_UNITS;
 
   /** Concept2's legs. */
   export type Legs = "standard" | "tall";
@@ -115,16 +109,7 @@ export namespace AutoMovieArchetypeRowingMachine {
    */
   export const LEGS: Readonly<
     Record<Legs, Readonly<Partial<Record<Dimension, number>>>>
-  > = {
-    standard: {
-      seatHeight: 14 * AutoMovieArchetypeUnits.INCH,
-      mass: 57 * AutoMovieArchetypeUnits.POUND,
-    },
-    tall: {
-      seatHeight: 20 * AutoMovieArchetypeUnits.INCH,
-      mass: 68 * AutoMovieArchetypeUnits.POUND,
-    },
-  };
+  > = ROWING_MACHINE_LEGS;
 
   /**
    * The parameters: the legs, and any free dimension fixed to a value inside
@@ -143,24 +128,7 @@ export namespace AutoMovieArchetypeRowingMachine {
   /** The band of each free dimension. */
   export const BANDS: Readonly<
     Record<Exclude<Dimension, "seatHeight" | "mass">, IAutoMovieArchetypeBand>
-  > = {
-    length: AutoMovieArchetypeBand.metres(
-      96 * AutoMovieArchetypeUnits.INCH,
-      96 * AutoMovieArchetypeUnits.INCH,
-      `${ROWING_MACHINE_CONCEPT2_SOURCE}: 96 in long`,
-    ),
-    width: AutoMovieArchetypeBand.metres(
-      24 * AutoMovieArchetypeUnits.INCH,
-      24 * AutoMovieArchetypeUnits.INCH,
-      `${ROWING_MACHINE_CONCEPT2_SOURCE}: 2 ft wide`,
-    ),
-    handleWidth: AutoMovieArchetypeBand.metres(
-      0.45,
-      0.55,
-      "Concept2's page read gives no handle width",
-      true,
-    ),
-  };
+  > = ROWING_MACHINE_BANDS;
 
   /** The sliding seat's size, the shape of `SEAT`. */
   export interface ISeat {

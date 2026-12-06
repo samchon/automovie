@@ -1,6 +1,7 @@
 import { AIR_DENSITY } from "../physical-air/AIR_DENSITY";
 import { STANDARD_GRAVITY } from "../physical-gravity/STANDARD_GRAVITY";
 import type { IPhysicalPropFlutterAcceleration } from "./IPhysicalPropFlutterAcceleration";
+import { dragPhysicalPropFlutterRateMoment } from "./dragPhysicalPropFlutterRateMoment";
 
 /** Prepare the quasi-steady air forces and pitching torque of a thin plate. */
 export function preparePhysicalPropFlutterRate(
@@ -48,19 +49,7 @@ export function preparePhysicalPropFlutterRate(
     return {
       x: tangentRate * cosine - faceRate * sine,
       y: tangentRate * sine + faceRate * cosine,
-      pitch: (-anisotropy * across * face - torque * dragMoment(face, omega * halfChord)) / inertia,
+      pitch: (-anisotropy * across * face - torque * dragPhysicalPropFlutterRateMoment(face, omega * halfChord)) / inertia,
     };
   };
-}
-
-
-
-/** Integrate the local pressure torque over a unit half-chord. */
-function dragMoment(normalSpeed: number, tipSpeed: number): number {
-  const magnitude: number = Math.abs(normalSpeed);
-  if (magnitude >= Math.abs(tipSpeed)) return (4 / 3) * magnitude * tipSpeed;
-  // The local normal velocity changes sign inside the chord. Split at
-  // that zero and integrate s |normalSpeed + tipSpeed*s| (normalSpeed + tipSpeed*s).
-  const ratio: number = normalSpeed / tipSpeed;
-  return tipSpeed * Math.abs(tipSpeed) * (0.5 + ratio ** 2 - ratio ** 4 / 6);
 }

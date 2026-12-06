@@ -1,7 +1,7 @@
 import * as THREE from "three";
 
 import { AutoMovieRenderFilmResponseShaders } from "../../scene/AutoMovieRenderFilmResponseShaders";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { createFilmMediumPass } from "./createFilmMediumPass";
 import type { IFilmMediumPass } from "./IFilmMediumPass";
 
@@ -16,7 +16,7 @@ describe("createFilmMediumPass", (): void => {
       [2, 2],
     );
     assert.equal(pass.copy.fragmentShader, AutoMovieRenderFilmResponseShaders.downsample);
-    assert.equal(pass.copy.uniforms.tSource!.value, null);
+    assert.equal(pass.copy.uniforms.tSource?.value, null);
     assert.equal(pass.copy.depthTest, false);
     assert.equal(pass.copy.depthWrite, false);
     assert.ok(pass.camera instanceof THREE.OrthographicCamera);

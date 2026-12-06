@@ -59,7 +59,3 @@ export function humanRideWindows(
   } else if (!input.rising) contacts.unshift(bears("seat", "seat"));
   return contacts;
 }
-
-export type { IHumanRideWindowsResting } from "./IHumanRideWindowsResting";
-
-export type { IHumanRideWindowsInput } from "./IHumanRideWindowsInput";

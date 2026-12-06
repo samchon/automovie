@@ -1,6 +1,8 @@
 import type { IMotionTransferSolution } from "./IMotionTransferSolution";
 import type { MotionTransferControl } from "./MotionTransferControl";
 import type { MotionTransferLimits } from "./MotionTransferLimits";
+import type { IMotionTransferKnot } from "./IMotionTransferKnot";
+import { advanceMotionTransferState } from "./advanceMotionTransferState";
 import type { AutoMovieEngineMotionProfile as Profile } from "../../../motion/AutoMovieEngineMotionProfile";
 
 /** Certify a candidate over each polynomial's complete interval and bind it. */
@@ -33,7 +35,7 @@ export function buildTransferSolution(
   const jerks = control === "UDDU"
     ? [jerk, 0, -jerk, 0, -jerk, 0, jerk]
     : [jerk, 0, -jerk, 0, jerk, 0, -jerk];
-  const knots: Knot[] = [];
+  const knots: IMotionTransferKnot[] = [];
   const minRate = Math.min(vMin, vMax) - 1e-12;
   const maxRate = Math.max(vMin, vMax) + 1e-12;
   const minAcceleration = Math.min(aMin, aMax) - 1e-12;
@@ -44,12 +46,12 @@ export function buildTransferSolution(
   let maximum = Math.max(0, distance);
   for (const [i, seconds] of times.entries()) {
     const phaseJerk = jerks[i];
-    const next = advance(state, phaseJerk, seconds);
+    const next = advanceMotionTransferState(state, phaseJerk, seconds);
     if (seconds > 0) {
       knots.push({ start: end, end: end + seconds, jerk: phaseJerk, state });
       const turning = -state.acceleration / phaseJerk;
       if (turning > 0 && turning < seconds) {
-        const rate = advance(state, phaseJerk, turning).rate;
+        const rate = advanceMotionTransferState(state, phaseJerk, turning).rate;
         if (rate < minRate || rate > maxRate) return undefined;
       }
       const discriminant = state.acceleration ** 2 - 2 * phaseJerk * state.rate;
@@ -62,7 +64,7 @@ export function buildTransferSolution(
           ];
       for (const turning of extrema) {
         if (turning > 0 && turning < seconds) {
-          const value = advance(state, phaseJerk, turning).value;
+          const value = advanceMotionTransferState(state, phaseJerk, turning).value;
           minimum = Math.min(minimum, value);
           maximum = Math.max(maximum, value);
         }
@@ -108,29 +110,9 @@ export function buildTransferSolution(
       if (seconds >= arrival) return { ...to };
       const knot = knots.find((item) => seconds < item.end);
       if (!knot) return { ...to };
-      const result = advance(knot.state, knot.jerk, seconds - knot.start);
+      const result = advanceMotionTransferState(knot.state, knot.jerk, seconds - knot.start);
       result.value += from.value;
       return result;
     },
-  };
-}
-
-interface Knot {
-  start: number;
-  end: number;
-  jerk: number;
-  state: Profile.ITransferState;
-}
-
-function advance(
-  state: Profile.ITransferState,
-  jerk: number,
-  seconds: number,
-): Profile.ITransferState {
-  return {
-    value: state.value + seconds *
-      (state.rate + seconds * (state.acceleration / 2 + seconds * jerk / 6)),
-    rate: state.rate + seconds * (state.acceleration + seconds * jerk / 2),
-    acceleration: state.acceleration + seconds * jerk,
   };
 }

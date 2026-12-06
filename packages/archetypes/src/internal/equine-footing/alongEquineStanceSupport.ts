@@ -7,9 +7,9 @@ import { headingEquineStanceSupport } from "./headingEquineStanceSupport";
 /**
  * A vector authored in the horse's own frame (X to its left, Y up, Z forward)
  * carried into the base model's space by a trunk's heading.
- * Parameter motion: The trunk's motion.
- * Parameter vector: The vector in the horse's frame.
- * Returns: The vector in the base model's space.
+ * @param motion The trunk's motion.
+ * @param vector The vector in the horse's frame.
+ * @returns The vector in the base model's space.
  */
 export function alongEquineStanceSupport(
   motion: AutoMovieArchetypeFrame.IMotion,

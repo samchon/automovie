@@ -1,6 +1,6 @@
 import type { IAutoMovieAffordance, IAutoMovieAffordanceTravelRange, IAutoMovieJoint, IAutoMovieJointCoupling, IAutoMovieJointRevolute } from "@automovie/interface";
-import { AutoMovieEngineAffordanceValidation } from "../../validation/AutoMovieEngineAffordanceValidation";
 import { couplingOf } from "./couplingOf";
+import { affordanceTravelRange } from "../affordance-admission/affordanceTravelRange";
 
 /*
  * An articulation affordance's joint, by the axis its kind moves about or
@@ -15,7 +15,7 @@ export function articulationJoint(affordance: IAutoMovieAffordance): IAutoMovieJ
   const extra: { coupling?: IAutoMovieJointCoupling } =
     coupling === undefined ? {} : { coupling };
   const travel: IAutoMovieAffordanceTravelRange.IResult =
-    AutoMovieEngineAffordanceValidation.affordanceTravelRange(affordance);
+    affordanceTravelRange(affordance);
   const limit: IAutoMovieJointRevolute["limit"] = {
     type: "range",
     min: travel.minimum ?? -Infinity,

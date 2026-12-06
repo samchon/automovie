@@ -10,6 +10,7 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+import { ZERO } from "../reference-frames/ZERO";
 
 /**
  * A carrier's worn frame on its wearer's hips, from the wearer's own body: a
@@ -45,7 +46,7 @@ export function hangProp(
     surface = Math.max(
       surface,
       AutoMovieEnginePhysics.preparePhysicalShapeSpan(shape)(
-        { position: { x: 0, y: 0, z: 0 }, rotation: hips.neutral.rotation },
+        { position: ZERO, rotation: hips.neutral.rotation },
         direction,
       )[1],
     );

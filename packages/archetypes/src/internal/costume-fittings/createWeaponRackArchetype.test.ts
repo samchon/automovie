@@ -1,10 +1,10 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type { IAutoMovieAffordance, IAutoMovieVector3 } from "@automovie/interface";
 
-import { archetypeExtent } from "../../../../../test/src/support/archetypes/archetypeExtent";
-import { nclose } from "../../../../../test/src/support/numeric/nclose";
-import { vclose } from "../../../../../test/src/support/numeric/vclose";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { archetypeExtent } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeExtent";
+import { nclose } from "../../../../../tooling/test-runner/src/support/numeric/nclose";
+import { vclose } from "../../../../../tooling/test-runner/src/support/numeric/vclose";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { UP } from "../world-axes/UP";
 import { WEAPON_RACK_BASE } from "./WEAPON_RACK_BASE";
 import { WEAPON_RACK_POST } from "./WEAPON_RACK_POST";
@@ -28,7 +28,7 @@ describe("createWeaponRackArchetype", (): void => {
       createWeaponRackArchetype({ model: "medievalExtreme" }, 4);
     const inner: number = 0.66 - 2 * WEAPON_RACK_POST;
     const pitch: number = inner / 6;
-    for (const k of [1, 2, 3, 4, 5, 6] as const) {
+    for (const k of [1, 2, 3, 4, 5, 6] satisfies (1 | 2 | 3 | 4 | 5 | 6)[]) {
       const x: number = -inner / 2 + (k - 0.5) * pitch;
       const slot: IAutoMovieAffordance = model.affordance(`slot${k}`);
       assert.equal(slot.kind, "surface");

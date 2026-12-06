@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionHumanMutual } from "@automovie/interface";
+import type { HumanMutualPairRole } from "./HumanMutualPairRole";
 
 /**
  * Thumb wrestling, first pass: the clasp of a handshake held through five
@@ -6,31 +7,16 @@ import type { IAutoMovieMotionHumanMutual } from "@automovie/interface";
  * handshake's 2.43 Hz, about 2.1 s (Tagne et al. 2016; `handshake`), after
  * the clasp; a playful contest between friends or siblings.
  */
-export const humanSocialThumbWrestle: IAutoMovieMotionHumanMutual<object, ThumbWrestle> =
+export const humanSocialThumbWrestle: IAutoMovieMotionHumanMutual<object, HumanMutualPairRole> =
   {
     name: "thumbWrestle",
     roles: ["one", "other"],
     act: (
-      role: ThumbWrestleRole,
+      role: HumanMutualPairRole,
       _params: object,
-      cast: Readonly<Record<CastEntryItem4, string>>,
+      cast: Readonly<Record<HumanMutualPairRole, string>>,
     ): IAutoMovieMotionHumanMutual.IAct => ({
       name: "handshake",
       params: { partner: role === "one" ? cast.other : cast.one, pumps: 5 },
     }),
   };
-
-/**
- * The alternatives of `CastEntryItem4`'s site.
- */
-type CastEntryItem4 = "one" | "other";
-
-/**
- * The alternatives of `ThumbWrestleRole`'s site.
- */
-type ThumbWrestleRole = "one" | "other";
-
-/**
- * The alternatives of `ThumbWrestle`'s site.
- */
-type ThumbWrestle = "one" | "other";

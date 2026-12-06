@@ -15,6 +15,7 @@ import { prepareMixPreparedJoint } from "./prepareMixPreparedJoint";
 import { prepareReadPreparedWeight } from "./prepareReadPreparedWeight";
 import type { IOpenTrack as IPrepareLayPreparedPostureOpenTrack } from "./prepare-lay-prepared-posture/IOpenTrack";
 import type { IPostureWithSample as IPrepareLayPreparedPosturePostureWithSample } from "./prepare-lay-prepared-posture/IPostureWithSample";
+import type { ILaid } from "./prepare-lay-prepared-posture/ILaid";
 
 /**
  * Write a motion's root and joints on the posture read, each joint clamped and
@@ -34,8 +35,9 @@ export function prepareLayPreparedPosture(
     ({ bone }: IAutoMovieBone): boolean =>
       track.channels.includes(motionHumanChannel(bone)),
   );
-  const writers: readonly Mix[] = bones.map(({ bone }: IAutoMovieBone): Mix =>
-    prepareMixPreparedJoint(body, bone, mixes),
+  const writers: readonly ReturnType<typeof prepareMixPreparedJoint>[] = bones.map(
+    ({ bone }: IAutoMovieBone): ReturnType<typeof prepareMixPreparedJoint> =>
+      prepareMixPreparedJoint(body, bone, mixes),
   );
   const assemble: ReturnType<typeof prepareAssembleSelectedHumanPosture> =
     prepareAssembleSelectedHumanPosture(body, bones);
@@ -103,19 +105,3 @@ export function prepareLayPreparedPosture(
     return { posture: written, laid };
   };
 }
-
-/**
- * A posture track laid.
- */
-interface ILaid {
-  /** The posture with its root and joints written. */
-  posture: IAutoMovieMotionHumanPosture;
-
-  /** What its goals close from. */
-  laid: IPreparedPostureLaid;
-}
-
-/**
- * A joint's writer.
- */
-type Mix = ReturnType<typeof prepareMixPreparedJoint>;

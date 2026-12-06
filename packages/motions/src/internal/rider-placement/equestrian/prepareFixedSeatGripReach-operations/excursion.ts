@@ -1,5 +1,5 @@
 import type { IAutoMovieAngleRange } from "@automovie/interface";
-import { RAD } from "./RAD";
+import { RADIANS } from "../../../angle-units/RADIANS";
 
 /**
  * Greatest excursion of one clinical coordinate in radians.
@@ -9,6 +9,6 @@ export function excursion(range: IAutoMovieAngleRange | null): number {
     ? 0
     : Math.min(
         Math.PI,
-        RAD * Math.max(Math.abs(range.min), Math.abs(range.max)),
+        RADIANS * Math.max(Math.abs(range.min), Math.abs(range.max)),
       );
 }

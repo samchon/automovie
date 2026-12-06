@@ -4,7 +4,7 @@ import {
 } from "@automovie/interface";
 
 import type { AutoMovieEngineFilmTypes } from "../../film/AutoMovieEngineFilmTypes";
-import { AutoMovieEngineShot } from "../../film/AutoMovieEngineShot";
+import { readTargetPoint } from "../film-shared/readTargetPoint";
 
 /** Resolve an already-gated target at the shot's opening. */
 export function resolvedPerformShotPoint(
@@ -16,9 +16,10 @@ export function resolvedPerformShotPoint(
     0,
   );
   if (live !== null && live !== undefined) return live;
-  return AutoMovieEngineShot.resolveTargetPoint(
+  return readTargetPoint(
     target,
-    context.nodePositions,
+    (node: string): IAutoMovieVector3 | undefined =>
+      context.nodePositions.get(node),
     context.formationPoints,
   )!;
 }

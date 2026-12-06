@@ -19,15 +19,17 @@ export interface IPassageSearchPair {
 
   /**
    * The pair's clearance at any film second.
-   * Parameter seconds: The film second.
-   * Returns: Metres.
+   *
+   * @param seconds The film second.
+   * @returns Metres.
    */
   at(seconds: number): number;
 
   /**
    * The pair's clearance at a measured instant, from the shared placements.
-   * Parameter k: The instant's index.
-   * Returns: Metres.
+   *
+   * @param k The instant's index.
+   * @returns Metres.
    */
   sampled(k: number): number;
 }

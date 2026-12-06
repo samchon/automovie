@@ -1,7 +1,7 @@
 import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
 
-import { archetypeExtent } from "../../../../../test/src/support/archetypes/archetypeExtent";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { archetypeExtent } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeExtent";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { createRingArchetype } from "./createRingArchetype";
 
 /** The AIBA technical guide, metres: a 6.10 m square inside the ropes, the canvas 1 m up, an 85 cm apron, four 4 cm ropes at 40, 70, 100 and 130 cm. */
@@ -9,8 +9,8 @@ const SIZE: number = 6.1;
 const PLATFORM: number = 1;
 const APRON: number = 0.85;
 const ROPE: number = 0.04;
-const LEVELS = [0.4, 0.7, 1, 1.3] as const;
-const SIDES = ["north", "south", "east", "west"] as const;
+const LEVELS: number[] = [0.4, 0.7, 1, 1.3];
+const SIDES = ["north", "south", "east", "west"] satisfies ("north" | "south" | "east" | "west")[];
 
 function near(actual: number, expected: number, label: string): void {
   assert(Math.abs(actual - expected) <= 1e-9, `${label}: ${actual}, ${expected} expected`);
@@ -36,7 +36,7 @@ describe("createRingArchetype", (): void => {
       ["corner2", -1, 1],
       ["corner3", -1, -1],
       ["corner4", 1, -1],
-    ] as const) {
+    ] satisfies ["corner1" | "corner2" | "corner3" | "corner4", number, number][]) {
       const post = `${id}Post`;
       near((archetypeExtent(ring, "x", [post]).low + archetypeExtent(ring, "x", [post]).high) / 2, (x * SIZE) / 2, `${post} x`);
       near((archetypeExtent(ring, "z", [post]).low + archetypeExtent(ring, "z", [post]).high) / 2, (z * SIZE) / 2, `${post} z`);
@@ -69,7 +69,7 @@ describe("createRingArchetype", (): void => {
       ["southRope", 0, -1],
       ["eastRope", 1, 0],
       ["westRope", -1, 0],
-    ] as const) {
+    ] satisfies ["northRope" | "southRope" | "eastRope" | "westRope", number, number][]) {
       const rope = ring.affordance(id);
       assert.deepEqual(rope.frame.translation, { x: (x * SIZE) / 2, y: PLATFORM + LEVELS[3], z: (z * SIZE) / 2 });
       const out = AutoMovieEngineQuaternion.rotateVector(rope.frame.rotation, AutoMovieEngineVector3.create(0, 1, 0));

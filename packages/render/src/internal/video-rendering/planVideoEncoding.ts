@@ -1,11 +1,8 @@
-import type {
-  IAutoMoviePlanVideoEncodingProps,
-  IAutoMoviePlanVideoEncodingResult,
-  IAutoMovieRenderSpec,
-} from "@automovie/interface";
+import type { IAutoMoviePlanVideoEncodingProps, IAutoMoviePlanVideoEncodingResult, IAutoMovieRenderSpec } from "@automovie/interface";
 import { framePattern } from "../encoded-media/framePattern";
 import { ffmpegArgs } from "../encoded-media/ffmpegArgs";
 import { readVideoFrameRate } from "./readVideoFrameRate";
+import { MAXIMUM_FRAMES } from "./MAXIMUM_FRAMES";
 
 /**
  * Admit a drawn video's exact clock and raster and plan the one FFmpeg run
@@ -119,9 +116,3 @@ export function planVideoEncoding(
     ],
   };
 }
-
-/**
- * Most frames one video may hold: a million, eleven hours at 25 fps, which
- * bounds the frame files a render writes before it starts.
- */
-const MAXIMUM_FRAMES: number = 1_000_000;

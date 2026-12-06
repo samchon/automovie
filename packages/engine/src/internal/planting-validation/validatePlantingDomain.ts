@@ -16,7 +16,7 @@ import { validateSoftIdentity } from "../soft-body-validation/validateSoftIdenti
 import { validateSoftInteger } from "../soft-body-validation/validateSoftInteger";
 import { validateSoftNumeric } from "../soft-body-validation/validateSoftNumeric";
 import { validateSoftVector } from "../soft-body-validation/validateSoftVector";
-import { ViolationCollector } from "../validation-diagnostics/ViolationCollector";
+import { AutoMovieEngineViolationCollector } from "../validation-diagnostics/AutoMovieEngineViolationCollector";
 import { direction } from "./direction";
 
 /**
@@ -27,7 +27,7 @@ export function validatePlantingDomain(
   props: IAutoMovieValidatePlantingDomain.IProps,
 ): IAutoMovieValidation {
   const { domain }: typeof props = props;
-  const out: IAutoMovieViolationCollector = new ViolationCollector();
+  const out: IAutoMovieViolationCollector = new AutoMovieEngineViolationCollector();
   const root: string = "$input";
 
   if (domain.version !== 1)

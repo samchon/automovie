@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { createTableArchetype } from "./createTableArchetype";
 
 const INCH: number = 0.0254;
@@ -12,8 +12,8 @@ describe("createTableArchetype", (): void => {
     const counter = createTableArchetype({ kind: "serviceCounter", size: "length36" });
     const top = counter.affordance("top");
     const stack = counter.affordance("stack");
-    assert.ok(Math.abs(standard.width! - 30 * INCH) <= 1e-12);
-    assert.ok(Math.abs(top.width! - 36 * INCH) <= 1e-12);
+    assert.ok(Math.abs((standard.width ?? NaN) - 30 * INCH) <= 1e-12);
+    assert.ok(Math.abs((top.width ?? NaN) - 36 * INCH) <= 1e-12);
     assert.deepEqual(stack.frame.translation, top.frame.translation);
     assert.ok(stack.extent);
     const reach: number = Math.max(...stack.extent.map((point: IAutoMovieVector3): number => point.x));

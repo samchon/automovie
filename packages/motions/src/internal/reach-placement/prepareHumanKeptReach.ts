@@ -1,26 +1,12 @@
-import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineMotionSampling,
-} from "@automovie/engine";
-import type {
-  AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
-  IAutoMovieHumanLimbGoal,
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanArmPlanned,
-  IAutoMovieMotionHumanArmTrajectory,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanPreparedPosture,
-  IAutoMovieMotionHumanReach,
-} from "@automovie/interface";
-
-import type { HumanReachTrajectoryRead } from "./HumanReachTrajectoryRead";
-import { humanArmPlannedPlanned } from "../arm-pose-planning/humanArmPlannedPlanned";
-import { prepareHumanArmAnglesAngles } from "../arm-placement/prepareHumanArmAnglesAngles";
-import { prepareHumanArmPlayedWritten } from "../arm-contact-playback/prepareHumanArmPlayedWritten";
-import { prepareHumanClearanceSubjectsKeeper } from "../pose-clearance/prepareHumanClearanceSubjectsKeeper";
+import { AutoMovieEngineFilmTolerance, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import type { IAutoMovieHumanLimbGoal, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanArmPlanned, IAutoMovieMotionHumanArmTrajectory, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanPreparedPosture } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { prepareHumanArmPlayedWritten } from "../arm-contact-playback/prepareHumanArmPlayedWritten";
+import { prepareHumanArmAnglesAngles } from "../arm-placement/prepareHumanArmAnglesAngles";
+import { humanArmPlannedPlanned } from "../arm-pose-planning/humanArmPlannedPlanned";
+import { prepareHumanClearanceSubjectsKeeper } from "../pose-clearance/prepareHumanClearanceSubjectsKeeper";
 import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
+import type { IKeptReach } from "./prepare-human-kept-reach/IKeptReach";
 import { prepareHumanKeptReachAdmission } from "./prepareHumanKeptReachAdmission";
 import { prepareHumanReachPartnerClearance } from "./prepareHumanReachPartnerClearance";
 
@@ -122,14 +108,4 @@ export function prepareHumanKeptReach(
       return write(context.entry.posture, arm, arm.digits);
     },
   };
-}
-
-interface IKeptReach {
-  end: number;
-  goal: HumanReachTrajectoryRead;
-  keep: IAutoMovieMotionHumanReach.IKeep;
-  on?: AutoMovieHumanoidBone;
-  rise?: (ratio: number) => number;
-  side: AutoMovieHumanSide;
-  span: IAutoMovieMotionHumanArmPlanned.ISpan;
 }

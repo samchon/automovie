@@ -1,10 +1,9 @@
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 
-import { HEAVY_BAG_EVERLAST_SOURCE } from "../internal/suspended-apparatus/HEAVY_BAG_EVERLAST_SOURCE";
+import { HEAVY_BAG_BANDS } from "../internal/training-apparatus/HEAVY_BAG_BANDS";
+import { HEAVY_BAG_UNITS } from "../internal/training-apparatus/HEAVY_BAG_UNITS";
 import { createHeavyBagArchetype } from "../internal/training-apparatus/createHeavyBagArchetype";
 
 /** Constructs the heavy bag archetype from its recipe. */
@@ -56,11 +55,7 @@ export namespace AutoMovieArchetypeHeavyBag {
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    height: "m",
-    diameter: "m",
-    mass: "kg",
-  };
+  > = HEAVY_BAG_UNITS;
 
   /** The parameters: any free dimension fixed to a value inside its band. */
   export interface IParams extends Partial<Record<Dimension, number>> {
@@ -69,25 +64,6 @@ export namespace AutoMovieArchetypeHeavyBag {
   }
 
   /** The band of each free dimension. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> = {
-    height: AutoMovieArchetypeBand.metres(
-      46 * AutoMovieArchetypeUnits.INCH,
-      59 * AutoMovieArchetypeUnits.INCH,
-      HEAVY_BAG_EVERLAST_SOURCE,
-      true,
-    ),
-    diameter: AutoMovieArchetypeBand.metres(
-      13 * AutoMovieArchetypeUnits.INCH,
-      14.5 * AutoMovieArchetypeUnits.INCH,
-      HEAVY_BAG_EVERLAST_SOURCE,
-      true,
-    ),
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      100 * AutoMovieArchetypeUnits.POUND,
-      100 * AutoMovieArchetypeUnits.POUND,
-      `${HEAVY_BAG_EVERLAST_SOURCE}: 100 lb`,
-      true,
-    ),
-  };
+  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> =
+    HEAVY_BAG_BANDS;
 }

@@ -1,4 +1,7 @@
-import { IAutoMovieSoftSkin } from "@automovie/interface";
+import type { IAutoMovieSoftSkin } from "@automovie/interface";
+
+import type { ISoftBodyPreparedSkinParticle } from "./ISoftBodyPreparedSkinParticle";
+import type { ISoftBodySkinBackStop } from "./ISoftBodySkinBackStop";
 import type { ISoftBodySkinParticleProjection } from "./ISoftBodySkinParticleProjection";
 
 /**
@@ -15,7 +18,7 @@ import type { ISoftBodySkinParticleProjection } from "./ISoftBodySkinParticlePro
 export function prepareProjectSoftBodySkinParticle(
   entry: IAutoMovieSoftSkin.IParticle,
   index: number,
-): IPreparedParticleProjection {
+): ISoftBodyPreparedSkinParticle {
   const x: number = entry.particle * 3;
   const y: number = x + 1;
   const z: number = x + 2;
@@ -25,8 +28,11 @@ export function prepareProjectSoftBodySkinParticle(
   if (entry.maxDistance === 0)
     return {
       backStop: false,
-      open: () => ({
-        project: (predicted, target): void => {
+      open: (): ISoftBodySkinParticleProjection => ({
+        project: (
+          predicted: Float64Array<ArrayBufferLike>,
+          target: Float64Array<ArrayBufferLike>,
+        ): void => {
           predicted[x] = target[sxAt];
           predicted[y] = target[syAt];
           predicted[z] = target[szAt];
@@ -37,7 +43,7 @@ export function prepareProjectSoftBodySkinParticle(
   // so only the back stop acts.
   const limit: number = entry.maxDistance * entry.maxDistance;
   const declared: IAutoMovieSoftSkin.IBackStop | null = entry.backStop ?? null;
-  const backStop =
+  const backStop: ISoftBodySkinBackStop | null =
     declared === null || declared.distance >= entry.maxDistance
       ? null
       : {
@@ -65,8 +71,12 @@ export function prepareProjectSoftBodySkinParticle(
   }
 
   if (backStop === null)
-    return { backStop: false, open: () => ({ project: clamp }) };
-  const { reach, radius, squared: radiusSquared } = backStop;
+    return {
+      backStop: false,
+      open: (): ISoftBodySkinParticleProjection => ({ project: clamp }),
+    };
+  const { reach, radius, squared: radiusSquared }: ISoftBodySkinBackStop =
+    backStop;
   return { backStop: true, open: openBackStop };
 
   function openBackStop(): ISoftBodySkinParticleProjection {
@@ -78,7 +88,10 @@ export function prepareProjectSoftBodySkinParticle(
     let cy: number = 0;
     let cz: number = 0;
     return {
-      placeBackStop: (target, normal): void => {
+      placeBackStop: (
+        target: Float64Array<ArrayBufferLike>,
+        normal: Float64Array<ArrayBufferLike>,
+      ): void => {
         nx = normal[sxAt];
         ny = normal[syAt];
         nz = normal[szAt];
@@ -88,7 +101,10 @@ export function prepareProjectSoftBodySkinParticle(
         cy = target[syAt] - ny * reach;
         cz = target[szAt] - nz * reach;
       },
-      project: (predicted, target): void => {
+      project: (
+        predicted: Float64Array<ArrayBufferLike>,
+        target: Float64Array<ArrayBufferLike>,
+      ): void => {
         clamp(predicted, target);
         if (!active) return;
         const dx: number = predicted[x] - cx;
@@ -104,10 +120,4 @@ export function prepareProjectSoftBodySkinParticle(
       },
     };
   }
-}
-
-/** Static normal demand and an independent particle projection. */
-interface IPreparedParticleProjection {
-  backStop: boolean;
-  open(): ISoftBodySkinParticleProjection;
 }

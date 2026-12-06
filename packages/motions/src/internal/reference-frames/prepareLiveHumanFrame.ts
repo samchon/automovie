@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import type { HumanFrameDelay } from "./HumanFrameDelay";
-import type { HumanPostureAt } from "./HumanPostureAt";
+import type { IHumanLiveFrameReader } from "./IHumanLiveFrameReader";
 import type { IPreparedHumanFrameReader } from "./IPreparedHumanFrameReader";
 import { prepareFirstHumanBinding } from "./prepareFirstHumanBinding";
 import { prepareHumanFrameReader as prepareFrame } from "./prepareHumanFrameReader";
@@ -36,9 +36,4 @@ export function prepareLiveHumanFrame(
     sample: (before, t): IAutoMovieMotionFrameSample =>
       read().sample(t, before),
   };
-}
-
-interface IHumanLiveFrameReader {
-  at: (before: HumanPostureAt, t: number) => IAutoMovieRigidTransform;
-  sample: (before: HumanPostureAt, t: number) => IAutoMovieMotionFrameSample;
 }

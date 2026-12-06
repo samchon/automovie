@@ -1,8 +1,8 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type { IAutoMovieAffordance, IAutoMovieVector3 } from "@automovie/interface";
 
-import { archetypeExtent } from "../../../../../test/src/support/archetypes/archetypeExtent";
-import { assert, test } from "../../../../../test/src/support/unit";
+import { archetypeExtent } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeExtent";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { LONG_IMPLEMENT_DRAW_HEAD_WIDTH } from "./LONG_IMPLEMENT_DRAW_HEAD_WIDTH";
 import { MOP_PAD } from "./MOP_PAD";
 import { createMopArchetype } from "./createMopArchetype";
@@ -44,7 +44,7 @@ test("pushes with the upper hand at 0.73 and the lower at 0.53 of the clear shaf
     for (const [id, share] of [
       ["upperGrip", 0.73],
       ["lowerGrip", 0.53],
-    ] as const) {
+    ] satisfies ["upperGrip" | "lowerGrip", number][]) {
       const grip: IAutoMovieAffordance = mop.affordance(id);
       near(grip.frame.translation, { x: 0, y: MOP_PAD + share * clear, z: 0 });
       near(AutoMovieEngineQuaternion.rotateVector(grip.frame.rotation, { x: 0, y: 1, z: 0 }), { x: 0, y: 0, z: -1 });

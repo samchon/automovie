@@ -7,9 +7,9 @@ import type {
 
 import { AutoMovieEngineDefaultKeypointBones } from "../../film/AutoMovieEngineDefaultKeypointBones";
 import type { AutoMovieEngineProjection } from "../../film/AutoMovieEngineProjection";
-import { AutoMovieEngineMatrix4 } from "../../math/AutoMovieEngineMatrix4";
 import { BONE_INDEX } from "../skeleton-bones/BONE_INDEX";
 import type { IKeypointSlot } from "./IKeypointSlot";
+import { transformPoint } from "../matrix/matrix4";
 
 export function prepareKeypointProjection(
   demand: AutoMovieEngineProjection.IKeypointDemand,
@@ -43,7 +43,7 @@ export function prepareKeypointProjection(
           bone,
           world === undefined
             ? resolved.worldPosition
-            : AutoMovieEngineMatrix4.transformPoint(
+            : transformPoint(
                 world,
                 resolved.worldPosition,
               ),

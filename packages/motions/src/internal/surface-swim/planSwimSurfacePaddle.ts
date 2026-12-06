@@ -1,9 +1,7 @@
 import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionPlan,
-  IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanExerciseKey,
   IAutoMovieMotionHumanPosture,
   IAutoMovieVector3,
@@ -16,6 +14,12 @@ import { exerciseKeyMirror } from "../exercise-keys/exerciseKeyMirror";
 import { prepareExerciseKeyPinnedHeading } from "../exercise-keys/prepareExerciseKeyPinnedHeading";
 import { prepareExerciseKeyBlend } from "../exercise-keys/prepareExerciseKeyBlend";
 import { CYCLE as PLAN_SWIM_SURFACE_PADDLE_CYCLE } from "./plan-swim-surface-paddle/CYCLE";
+import { DIP } from "./plan-swim-surface-paddle/DIP";
+import type { IPaddlePhase } from "./plan-swim-surface-paddle/IPaddlePhase";
+import type { IPaddleProps } from "./plan-swim-surface-paddle/IPaddleProps";
+import type { IPaddleSpan } from "./plan-swim-surface-paddle/IPaddleSpan";
+import { TRAVEL_PER_CYCLE } from "./plan-swim-surface-paddle/TRAVEL_PER_CYCLE";
+import { HIPS } from "./swim-stroke/HIPS";
 
 /**
  * Front paddle travels on the surface with short alternating submerged
@@ -28,7 +32,7 @@ import { CYCLE as PLAN_SWIM_SURFACE_PADDLE_CYCLE } from "./plan-swim-surface-pad
  * followed by a chance to breathe and continue in another surface action.
  */
 export function planSwimSurfacePaddle(
-  props: IProps,
+  props: IPaddleProps,
 ): IAutoMovieMotionHumanActionPlan {
   const { body, entry, water, tempo, turn } = props;
   const makeKey: ReturnType<typeof prepareExerciseKeyFrom> =
@@ -45,7 +49,7 @@ export function planSwimSurfacePaddle(
     { shoulder: 56, elbow: 83, hip: -5, knee: 14 },
     { shoulder: 52, elbow: 47, hip: 14, knee: 32 },
   );
-  const phases: readonly IPhase[] = props.falter
+  const phases: readonly IPaddlePhase[] = props.falter
     ? [
         { ratio: 0, key: reach, air: 0.03 },
         { ratio: 0.31, key: pull, air: 0.022 },
@@ -69,10 +73,10 @@ export function planSwimSurfacePaddle(
         { ratio: 0.75, key: exerciseKeyMirror(pull), air: 0.03 },
         { ratio: 1, key: reach, air: 0.025 },
       ];
-  const spans: ISpan[] = phases
+  const spans: IPaddleSpan[] = phases
     .slice(1)
-    .map((to: IPhase, index: number): ISpan => {
-      const from: IPhase = phases[index]!;
+    .map((to: IPaddlePhase, index: number): IPaddleSpan => {
+      const from: IPaddlePhase = phases[index]!;
       return {
         from,
         to,
@@ -107,7 +111,7 @@ export function planSwimSurfacePaddle(
     const clamped: number = Math.max(0, Math.min(duration, t));
     const cycles: number = clamped / period;
     const cycle: number = props.falter ? cycles : cycles - Math.floor(cycles);
-    const span: ISpan = spans[Math.min(spanAt(cycle), spans.length - 1)]!;
+    const span: IPaddleSpan = spans[Math.min(spanAt(cycle), spans.length - 1)]!;
     const u: number = span.progress(cycle);
     const ratio: number = clamped / duration;
     const headed: number = turn * ratio;
@@ -158,36 +162,3 @@ export function planSwimSurfacePaddle(
     posture,
   };
 }
-
-interface IProps {
-  body: IAutoMovieMotionHumanBody;
-  entry: IAutoMovieMotionHumanPosture;
-  water: number;
-  tempo: number;
-  cycles: number;
-  turn: number;
-  falter: boolean;
-  stationary?: boolean;
-}
-
-interface IPhase {
-  ratio: number;
-  key: IAutoMovieMotionHumanExerciseKey.IKey;
-  air: number;
-}
-
-interface ISpan {
-  from: IPhase;
-  to: IPhase;
-  blend: ReturnType<typeof prepareExerciseKeyBlend>;
-  progress: (ratio: number) => number;
-}
-
-// Provisional neutral-pace advance per dog-paddle cycle, metres.
-const TRAVEL_PER_CYCLE: number = 0.6;
-// The falter's dip, as a share of its single cycle.
-const DIP: number = 0.58;
-const HIPS: readonly AutoMovieHumanoidBone[] = [
-  "leftUpperLeg",
-  "rightUpperLeg",
-];

@@ -7,9 +7,6 @@ import {
   type IAutoMovieCompileCameraMove,
 } from "@automovie/interface";
 
-import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
-import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import { AutoMovieEngineMotionSampling } from "../../motion/AutoMovieEngineMotionSampling";
 import { AutoMovieEngineFramingAimFraction } from "../../film/AutoMovieEngineFramingAimFraction";
 import { AutoMovieEngineFramingHeightFraction } from "../../film/AutoMovieEngineFramingHeightFraction";
 import { canonicalProductionFrameRate } from "../production-clock/canonicalProductionFrameRate";
@@ -27,6 +24,15 @@ import { WHIP_SECONDS } from "./WHIP_SECONDS";
 import { frameKeyTimes } from "./frameKeyTimes";
 import { lookRotation } from "./lookRotation";
 import { samePose } from "./samePose";
+import { prepareAxisAngle } from "../rotation/quaternion";
+import { rotateVector } from "../rotation/quaternion";
+import { subtract } from "../vectors/vector3";
+import { length } from "../vectors/vector3";
+import { normalize } from "../vectors/vector3";
+import { cross } from "../vectors/vector3";
+import { add } from "../vectors/vector3";
+import { scale } from "../vectors/vector3";
+import { prepareEase } from "../keyframes/motionSampling";
 
 export function compileCameraMove(
   props: IAutoMovieCompileCameraMove.IProps,
@@ -125,7 +131,7 @@ export function compileCameraMove(
       push(
         Math.min(t0 + WHIP_SECONDS, t1),
         origin.pos,
-        lookRotation(AutoMovieEngineVector3.subtract(aim0, origin.pos)),
+        lookRotation(subtract(aim0, origin.pos)),
       );
       holdUntil(t1, i);
       return;
@@ -149,9 +155,9 @@ export function compileCameraMove(
     const toReached: IAutoMovieVector3 | null =
       reached === null
         ? null
-        : AutoMovieEngineVector3.subtract(reached.pos, aim0);
+        : subtract(reached.pos, aim0);
     const reach: number =
-      toReached === null ? 0 : AutoMovieEngineVector3.length(toReached);
+      toReached === null ? 0 : length(toReached);
     const continues: boolean = reach >= SAME_INSTANT;
     const holds: boolean =
       action.move === "static" ||
@@ -170,16 +176,16 @@ export function compileCameraMove(
 
     const toCamera: IAutoMovieVector3 = continues
       ? toReached!
-      : AutoMovieEngineVector3.subtract(camera.transform.translation, aim0);
+      : subtract(camera.transform.translation, aim0);
     const bearing: IAutoMovieVector3 =
-      AutoMovieEngineVector3.length(toCamera) < 1e-9
+      length(toCamera) < 1e-9
         ? { x: 0, y: 0, z: 1 }
-        : AutoMovieEngineVector3.normalize(toCamera);
-    const side: IAutoMovieVector3 = AutoMovieEngineVector3.cross(bearing, UP);
+        : normalize(toCamera);
+    const side: IAutoMovieVector3 = cross(bearing, UP);
     const screenLeft: IAutoMovieVector3 =
-      AutoMovieEngineVector3.length(side) < 1e-9
+      length(side) < 1e-9
         ? { x: -1, y: 0, z: 0 }
-        : AutoMovieEngineVector3.normalize(side);
+        : normalize(side);
 
     /*
      * Fit position to the current base and orient toward the selected aim base.
@@ -190,15 +196,15 @@ export function compileCameraMove(
       aimBase: IAutoMovieVector3 = base,
     ): ICameraKey {
       const aim: IAutoMovieVector3 = aimOf(base);
-      const pos: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+      const pos: IAutoMovieVector3 = add(
         aim,
-        AutoMovieEngineVector3.scale(bearing, d),
+        scale(bearing, d),
       );
       const target: IAutoMovieVector3 = aimBase === base ? aim : aimOf(aimBase);
       return {
         t: 0,
         pos,
-        rot: lookRotation(AutoMovieEngineVector3.subtract(target, pos)),
+        rot: lookRotation(subtract(target, pos)),
       };
     }
 
@@ -206,7 +212,7 @@ export function compileCameraMove(
      * Eased progress of a key time through the span; a zero span is complete.
      */
     const easeInOut: (u: number) => number =
-      AutoMovieEngineMotionSampling.prepareEase("easeInOut");
+      prepareEase("easeInOut");
     function eased(t: number): number {
       return easeInOut(t1 > t0 ? (t - t0) / (t1 - t0) : 1);
     }
@@ -245,20 +251,20 @@ export function compileCameraMove(
       }
       case "orbit": {
         const swingBy: (degrees: number) => IAutoMovieQuaternion =
-          AutoMovieEngineQuaternion.prepareAxisAngle(UP);
+          prepareAxisAngle(UP);
         for (const t of frameKeyTimes(t0, t1, rate)) {
           const swing: IAutoMovieQuaternion = swingBy(
             ORBIT_DEGREES * eased(t),
           );
-          const u: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+          const u: IAutoMovieVector3 = rotateVector(
             swing,
             bearing,
           );
-          const pos: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+          const pos: IAutoMovieVector3 = add(
             aim0,
-            AutoMovieEngineVector3.scale(u, distanceAt(t)),
+            scale(u, distanceAt(t)),
           );
-          key(t, pos, lookRotation(AutoMovieEngineVector3.subtract(aim0, pos)));
+          key(t, pos, lookRotation(subtract(aim0, pos)));
         }
         break;
       }
@@ -268,14 +274,14 @@ export function compileCameraMove(
         for (const t of frameKeyTimes(t0, t1, rate)) {
           const base: IAutoMovieVector3 = subject.at?.(t) ?? subject.base;
           const aim: IAutoMovieVector3 = aimOf(base);
-          const pos: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+          const pos: IAutoMovieVector3 = add(
             framedAt(base, distanceAt(t)).pos,
-            AutoMovieEngineVector3.scale(
+            scale(
               screenLeft,
               distance * TRUCK_DISTANCE * eased(t),
             ),
           );
-          key(t, pos, lookRotation(AutoMovieEngineVector3.subtract(aim, pos)));
+          key(t, pos, lookRotation(subtract(aim, pos)));
         }
         break;
       }

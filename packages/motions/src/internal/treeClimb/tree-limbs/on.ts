@@ -1,7 +1,7 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import type { IBranch as ITreeLimbsBranch } from "./IBranch";
+import type { IBranch } from "./IBranch";
 
 /**
  * A branch's axis point a distance out from the trunk face, lifted by a share
@@ -13,7 +13,7 @@ import type { IBranch as ITreeLimbsBranch } from "./IBranch";
  * @returns The point, world metres.
  */
 export function on(
-  branch: ITreeLimbsBranch,
+  branch: IBranch,
   out: number,
   lift: number,
 ): IAutoMovieVector3 {

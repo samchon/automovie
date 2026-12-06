@@ -8,9 +8,7 @@ import type {
   IAutoMovieValidationFailure,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  capsuleExchange as capsuleExchangeImplementation,
-} from "../internal/entity-interaction/cloth";
+import { capsuleExchange as capsuleExchangeImplementation } from "../internal/entity-interaction/cloth-motion/capsuleExchange";
 
 /** Stage a pinned cloth patch in contact with a rigid scene prop. */
 export namespace AutoMovieMotionCloth {

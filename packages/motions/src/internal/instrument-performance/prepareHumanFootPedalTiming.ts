@@ -4,13 +4,16 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import type { IHumanFootPedalStroke } from "./IHumanFootPedalStroke";
+import type { IHumanFootPedalTiming } from "./IHumanFootPedalTiming";
+import { refuseHumanFootPedalPress } from "./refuseHumanFootPedalPress";
 
 /** Resolve each ramp and transfer boundary on the action clock before reading the prop. */
 export function prepareHumanFootPedalTiming(
   presses: readonly IAutoMovieMotionHumanFoot.IPedalPress[],
   end: number,
   staging: IAutoMovieMotionHumanFoot.IPedalStaging | undefined,
-): IPedalTiming {
+): IHumanFootPedalTiming {
   if (presses.length === 0)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
@@ -23,9 +26,9 @@ export function prepareHumanFootPedalTiming(
   let heldUntil: number = 0;
   const shares: number[] = presses.map((press, index): number => {
     const share: number = press.share ?? 1;
-    if (!(heldUntil < press.start && press.start <= press.end && press.end < end &&
-          share >= 0 && share <= 1))
-      throw badPress(index, [press.start, press.end, share]);
+    if (press.start <= heldUntil || press.end < press.start || end <= press.end ||
+        share < 0 || 1 < share)
+      throw refuseHumanFootPedalPress(index, [press.start, press.end, share]);
     heldUntil = press.end;
     return share;
   });
@@ -38,11 +41,11 @@ export function prepareHumanFootPedalTiming(
   });
   const events: IAutoMovieMotionEvent[] = [];
   let previous: number = 0;
-  const strokes: IPedalStroke[] = presses.map((press, index): IPedalStroke => {
+  const strokes: IHumanFootPedalStroke[] = presses.map((press, index): IHumanFootPedalStroke => {
     const start: number = press.attack ?? boundaries[index - 1] ?? 0;
     const release: number = press.released ?? boundaries[index] ?? end;
-    if (!(previous <= start && start < press.start && press.end < release && release <= end))
-      throw badPress(index, [start, press.start, press.end, release]);
+    if (start < previous || press.start <= start || release <= press.end || end < release)
+      throw refuseHumanFootPedalPress(index, [start, press.start, press.end, release]);
     previous = release;
     if (press.attack !== undefined) events.push({ name: `attack${index + 1}`, time: start });
     events.push(
@@ -55,8 +58,8 @@ export function prepareHumanFootPedalTiming(
   const contactStart: number = staging === undefined ? 0 : strokes[0]!.start;
   const contactEnd: number = staging === undefined ? end : strokes.at(-1)!.end;
   if (staging !== undefined) {
-    if (!(staging.start >= 0 && staging.start < contactStart &&
-          contactEnd < staging.end && staging.end <= end && staging.clearance > 0))
+    if (staging.start < 0 || contactStart <= staging.start ||
+        staging.end <= contactEnd || end < staging.end || staging.clearance <= 0)
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
         axis: "staging",
@@ -68,32 +71,4 @@ export function prepareHumanFootPedalTiming(
     events.push({ name: "pedalReturn", time: staging.end });
   }
   return { strokes, contactStart, contactEnd, events };
-}
-
-/** Diagnose the first hold or ramp with an unusable window. */
-function badPress(index: number, value: number[]): AutoMovieMotionHumanRefusal {
-  return new AutoMovieMotionHumanRefusal({
-    kind: "parameter",
-    axis: `presses[${index}]`,
-    value,
-    reason: "pedal holds must leave room to press and release within the action",
-    fix: "order disjoint attack and release ramps and choose a share from zero to one",
-  });
-}
-
-/** The held plate window and exact drive keys, in action seconds. */
-interface IPedalTiming {
-  strokes: readonly IPedalStroke[];
-  contactStart: number;
-  contactEnd: number;
-  events: readonly IAutoMovieMotionEvent[];
-}
-
-/** A ramp down, held travel and ramp up. */
-interface IPedalStroke {
-  start: number;
-  peak: number;
-  release: number;
-  end: number;
-  share: number;
 }

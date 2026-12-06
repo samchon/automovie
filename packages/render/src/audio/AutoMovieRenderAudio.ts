@@ -23,6 +23,9 @@ export class AutoMovieRenderAudio {
    *
    * Read through the supplied host and decode at 48 kHz. Refuse repeated line
    * ids and speech extending past the film.
+   *
+   * @param props The film sound, clock, frame count and file reader.
+   * @returns Admitted lines in list order, with speech spans and samples.
    */
   public static admitDialogue(
     props: Pick<
@@ -38,6 +41,13 @@ export class AutoMovieRenderAudio {
    *
    * Supply nonempty equal-length channels with samples in [-1, 1] and a
    * positive integer sample rate. The stereo byte rate and data must fit RIFF.
+   *
+   * @param left Left channel.
+   * @param right Right channel.
+   * @param sampleRate Samples per second.
+   * @returns Canonical 44-byte-header RIFF/WAVE bytes.
+   * @throws {Error} When channel lengths are empty, unequal or exceed the RIFF
+   *   limit, the rate is nonpositive, or a sample magnitude exceeds one.
    */
   public static encodeWavPcm16(
     left: Float32Array,
@@ -52,6 +62,9 @@ export class AutoMovieRenderAudio {
    *
    * Refuse duplicate ids within the cue or dialogue list, missing files and
    * invalid sound plans.
+   *
+   * @param props The sound list, film clock, reader and optional loudness.
+   * @returns The WAVE bytes and digest, plan, analysis, loudness and lines.
    */
   public static mixFilmSound(
     props: IAutoMovieMixFilmSound.IProps,
@@ -63,6 +76,9 @@ export class AutoMovieRenderAudio {
    * Plan mouth motion for lines bound to exactly one actor.
    *
    * Include the envelope jaw and visemes when phonemes are available.
+   *
+   * @param props The admitted lines, speaker bindings and admission frame rate.
+   * @returns The film's dialogue mouth track.
    */
   public static planDialogueMouths(
     props: AutoMovieRenderAudio.IPlanDialogueMouthsProps,
@@ -77,6 +93,10 @@ export class AutoMovieRenderAudio {
    * `ceil(0.25 * fps)` frames on each side. Report separately
    * when a speaker is unbound, only an envelope jaw is available, or its
    * mouth was not drawn.
+   *
+   * @param props The adopted lines, handed mouth track, film plan and drawn
+   *   frame mouths.
+   * @returns One measurement entry per line in list order.
    */
   public static measureDialogueLipSync(
     props: AutoMovieRenderAudio.IMeasureDialogueLipSyncProps,

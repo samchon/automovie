@@ -22,6 +22,9 @@ export namespace AutoMovieEngineGate {
    * authored keys, interpolation extrema and one-sided key boundaries. The
    * bound covers directly interpolated channels. Nonlinear driver combinations
    * may have additional extrema.
+   *
+   * @param gate The clips, the staged scene and what the shot already drives.
+   * @returns The violations, empty when every clip is admitted.
    */
   export function gateAuthoredObjectMotions(
     gate: IAutoMovieObjectMotionGate,
@@ -42,6 +45,12 @@ export namespace AutoMovieEngineGate {
    * resolved target. Reach, point and strike need a bendable named arm.
    * Attachment needs a distinct rigged parent, a valid bone and an optional
    * finite rigid offset.
+   *
+   * @param context The shot's staged tables and collector.
+   * @param plan The plan being built; passing launches and attachments join it.
+   * @param action The non-`frame` action.
+   * @param actors The actor ids the action names.
+   * @param index Position of the action in the performing action list.
    */
   export function gatePerformShotStageAction(
     context: IAutoMovieEnginePerformShotGateContext,

@@ -16,8 +16,9 @@ import type { IArchetypeCaptureSubject } from "./capture-subjects/IArchetypeCapt
  * equal. The leader's wheels do not carry its pintle, so towing reads its
  * unchanged rest model along the trajectory; each displayed leader receives its
  * wheel pose only at the requested second.
- * Returns: Three supported towing branches: tandem limbers, a reverse field
- * gun and a four-wheel wagon with its drawbar hinge.
+ *
+ * @returns Three supported towing branches: tandem limbers, a reverse field gun
+ *   and a four-wheel wagon with its drawbar hinge.
  */
 export function archetypeCaptureSupportProps(): Readonly<
   Record<string, IArchetypeCaptureSubject>

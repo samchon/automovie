@@ -1,30 +1,25 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type {
-  AutoMovieHumanSide,
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanBase,
-  IAutoMovieMotionHumanClimbLadder,
-  IAutoMovieMotionHumanDefault,
-  IAutoMovieMotionHumanLadder,
-  IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPhasesRanged,
-  IAutoMovieMotionHumanPropReader,
-  IAutoMovieMotionManner,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { AutoMovieHumanSide, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanBase, IAutoMovieMotionHumanLadder, IAutoMovieMotionHumanPhases, IAutoMovieMotionHumanPhasesRanged, IAutoMovieMotionHumanPropReader, IAutoMovieMotionManner, IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanEntry } from "../../authoring/AutoMovieMotionHumanEntry";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanFrame } from "../floor-support/crawl/prepareHumanFrame";
+import type { IAdmitted } from "./admit-ladder-climb/IAdmitted";
 import { admitLadderClimb } from "./admitLadderClimb";
-import type { IPair as ILadderAccessRailsPair } from "./ladder-access-rails/IPair";
-import { prepareRead as ladderAccessRailsPrepareRead } from "./ladder-access-rails/prepareRead";
-import { prepareRung as humanLadderPrepareRung } from "./human-ladder/prepareRung";
-import type { IAdmitted as IAdmitLadderClimbAdmitted } from "./admit-ladder-climb/IAdmitted";
-import { RUNG as HUMAN_LADDER_RUNG } from "./human-ladder/RUNG";
-import type { IRail as ILadderAccessRailsRail } from "./ladder-access-rails/IRail";
+import { prepareRung } from "./human-ladder/prepareRung";
+import { RUNG } from "./human-ladder/RUNG";
+import type { IPair } from "./ladder-access-rails/IPair";
+import type { IRail } from "./ladder-access-rails/IRail";
+import { prepareRead } from "./ladder-access-rails/prepareRead";
+import { FASTEST } from "./prepare-ladder-course/FASTEST";
+import type { ILadderCourse } from "./prepare-ladder-course/ILadderCourse";
+import type { ILadderGrip } from "./prepare-ladder-course/ILadderGrip";
+import type { IMove } from "./prepare-ladder-course/IMove";
+import type { IPart } from "./prepare-ladder-course/IPart";
+import { ORDER } from "./prepare-ladder-course/ORDER";
+import { SLOWEST } from "./prepare-ladder-course/SLOWEST";
 
 /** Bind the existing four-beat ladder schedule to the chosen grip material. */
 export function prepareLadderCourse(
@@ -51,9 +46,9 @@ export function prepareLadderCourse(
       reason: "the ladder route requires stationary grip and foothold sites",
       fix: "stage the ladder as a stationary fixture",
     });
-  const rails: ILadderAccessRailsPair | undefined = grips === "rungs"
+  const rails: IPair | undefined = grips === "rungs"
     ? undefined
-    : ladderAccessRailsPrepareRead(prop, prepareHumanFrame(ladder.frame))(
+    : prepareRead(prop, prepareHumanFrame(ladder.frame))(
         context.offset,
       );
   if (grips === "rails" && rails === undefined)
@@ -64,9 +59,9 @@ export function prepareLadderCourse(
       reason: "one or both upright side rails are missing",
       fix: "stage an upright side rail on either side of the rungs",
     });
-  const at: ReturnType<typeof humanLadderPrepareRung> =
-    humanLadderPrepareRung(ladder);
-  const admitted: IAdmitLadderClimbAdmitted = admitLadderClimb(
+  const at: ReturnType<typeof prepareRung> =
+    prepareRung(ladder);
+  const admitted: IAdmitted = admitLadderClimb(
     context,
     ladder,
     count,
@@ -134,7 +129,7 @@ export function prepareLadderCourse(
       phases: [
         {
           name: "reach",
-          length: { type: "aimed", reach, target: 2 * HUMAN_LADDER_RUNG },
+          length: { type: "aimed", reach, target: 2 * RUNG },
           event: false,
         },
         ...arrivals.slice(0, -1).map(
@@ -226,7 +221,7 @@ export function prepareLadderCourse(
   }
 
   function handGripsFor(side: AutoMovieHumanSide): ILadderGrip[] {
-    const rail: ILadderAccessRailsRail | undefined = rails?.[side];
+    const rail: IRail | undefined = rails?.[side];
     return Array.from({ length: count + 1 }, (_, step): ILadderGrip => {
       const index: number = admitted.hands + step;
       if (rail === undefined) {
@@ -265,53 +260,3 @@ export function prepareLadderCourse(
     ];
   }
 }
-
-interface ILadderCourse {
-  phases: IAutoMovieMotionHumanPhases<string>;
-  stances: readonly IAutoMovieMotionHumanBase.IHangStance<string>[];
-  defaults: readonly IAutoMovieMotionHumanDefault.IUse[];
-}
-
-interface ILadderGrip {
-  point: IAutoMovieVector3;
-  target: IAutoMovieMotionHumanBase.IHoldTarget;
-}
-
-/**
- * The beat order of the four-beat lateral pattern.
- */
-const ORDER: readonly IPart[] = [
-  { limb: "rightHand", side: "right", hand: true },
-  { limb: "rightFoot", side: "right", hand: false },
-  { limb: "leftHand", side: "left", hand: true },
-  { limb: "leftFoot", side: "left", hand: false },
-];
-
-/**
- * A limb, its side, and whether it is a hand.
- */
-interface IPart {
-  limb: IAutoMovieMotionHumanClimbLadder.Limb;
-  side: AutoMovieHumanSide;
-  hand: boolean;
-}
-
-/**
- * One beat's move: a limb up to its `n`-th new rung.
- */
-interface IMove {
-  part: IPart;
-  n: number;
-
-  /**
-   * The limb's place in `ORDER`.
-   */
-  i: number;
-}
-
-/**
- * The slowest and the fastest climbing cadences measured on short fixed
- * ladders, rungs a minute (Barron et al. 2017, the climb-assist study).
- */
-const SLOWEST: number = 17;
-const FASTEST: number = 34.5;

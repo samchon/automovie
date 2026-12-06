@@ -11,6 +11,7 @@ import type {
 import { AutoMovieEngineTypography } from "../../typography/AutoMovieEngineTypography";
 import { appendPracticalSurfacesArtifact } from "../shot-artifacts/appendPracticalSurfacesArtifact";
 import { appendSurfaceGraphicsArtifact } from "../shot-artifacts/appendSurfaceGraphicsArtifact";
+import type { IAdmitPerformShotSurfacesCameras } from "./IAdmitPerformShotSurfacesCameras";
 
 /**
  * Admit a shot's authored prop surfaces against the staged nodes and the
@@ -104,16 +105,4 @@ export function admitPerformShotSurfaces(
           ),
         }),
   };
-}
-
-interface IAdmitPerformShotSurfacesCameras {
-  /**
-   * Ids of the staged cameras.
-   */
-  ids: ReadonlySet<string>;
-
-  /**
-   * The live camera, when the camera gate chose one.
-   */
-  shot?: string;
 }

@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { quotientArchetypeMassArithmetic } from "./quotientArchetypeMassArithmetic";
 
 const ONE = { significand: 1n, exponent: 0 };
@@ -11,7 +11,7 @@ test("rounds an exact rational to the nearest binary64 as IEEE 754 division does
     [22n, 7n],
     [-10n, 4n],
     [7n, -9n],
-  ] as const)
+  ] satisfies [bigint, bigint][])
     assert.equal(quotientArchetypeMassArithmetic(dyadic(n), dyadic(d)), Number(n) / Number(d), `${n}/${d}`);
 });
 

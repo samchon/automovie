@@ -39,8 +39,8 @@ import { humanFixtureBody } from "../../../../test/src/features/internal/fixture
 import { motionActionContext } from "../../../../test/src/features/internal/motionActionContext";
 import { nclose } from "../../../../test/src/features/internal/nclose";
 import { vclose } from "../../../../test/src/features/internal/vclose";
+import { ZERO } from "../internal/reference-frames/ZERO";
 
-const ZERO: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 
 /**
  * The frame owner reads the body-relative hand places from the body's own

@@ -1,20 +1,5 @@
 import { AutoMovieEngineQuaternion, AutoMovieEngineMotionSampling } from "@automovie/engine";
-import type {
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanSurface,
-  IAutoMovieMotionHumanActionPlan,
-  IAutoMovieMotionHumanEntryState,
-  IAutoMovieMotionHumanPropReader,
-  AutoMovieHumanSide,
-  IAutoMovieMotionHumanProp,
-  IAutoMovieAffordance,
-  IAutoMovieQuaternion,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanContactWindow,
-  IAutoMovieMotionHumanMountRider,
-  IAutoMovieMotionHumanArmPlanned,
-  IAutoMovieHumanLimbGoal,
-} from "@automovie/interface";
+import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanSurface, IAutoMovieMotionHumanActionPlan, IAutoMovieMotionHumanEntryState, IAutoMovieMotionHumanPropReader, AutoMovieHumanSide, IAutoMovieMotionHumanProp, IAutoMovieAffordance, IAutoMovieQuaternion, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanContactWindow, IAutoMovieMotionHumanMountRider, IAutoMovieMotionHumanArmPlanned } from "@automovie/interface";
 import { SURFACE_BOARD_HANDLE_AXIS } from "./SURFACE_BOARD_HANDLE_AXIS";
 import { SURFACE_BOARD_GRIP_SECONDS } from "./SURFACE_BOARD_GRIP_SECONDS";
 import type { ITrajectoryArmGoalArm } from "../arm-targeting/ITrajectoryArmGoalArm";
@@ -22,8 +7,11 @@ import { prepareHumanArmAnglesAngles } from "../arm-placement/prepareHumanArmAng
 import { trajectoryArmGoal } from "../arm-placement/trajectoryArmGoal";
 import { prepareStandingLegs } from "../foot-support/prepareStandingLegs";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareHumanMountRiderHold } from "../rider-placement/mount-transfers/HumanMountRider";
+import { prepareHumanMountRiderHold } from "../rider-placement/mount-transfers/prepareHumanMountRiderHold";
 import { on as humanSupportCarryOn } from "../carrier-support/human-support-carry/on";
+import type { IFinger } from "./prepareSurfaceBoardRide-operations/IFinger";
+import type { IHold } from "./prepareSurfaceBoardRide-operations/IHold";
+import type { IRideGrip } from "./prepareSurfaceBoardRide-operations/IRideGrip";
 
 /**
  * Carry a planted two-foot stance on the board's film-clock trajectory.
@@ -244,38 +232,4 @@ export function prepareSurfaceBoardRide(
       }),
     ),
   });
-}
-
-/**
- * One digit of a holding hand: its bone, the angles the posture shows it at and
- * the angles it closes to.
- */
-interface IFinger {
-  bone: string;
-  open: readonly [number, number, number];
-  closed: readonly [number, number, number];
-}
-
-/**
- * One riding hand's hold: the limb it fills, its arm goal and its digits.
- */
-interface IHold {
-  key: `${AutoMovieHumanSide}Arm`;
-  arm: IAutoMovieHumanLimbGoal;
-  fingers: IFinger[];
-}
-
-/**
- * One riding hand and where it holds the support as the ride starts.
- */
-interface IRideGrip {
-  /**
-   * The holding hand.
-   */
-  side: AutoMovieHumanSide;
-
-  /**
-   * The held point, its normal and wrapped axis, world, at the ride's start.
-   */
-  grip: IAutoMovieMotionHumanMountRider.IHoldGrip;
 }

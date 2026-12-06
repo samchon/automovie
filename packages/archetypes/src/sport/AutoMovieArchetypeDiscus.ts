@@ -1,9 +1,9 @@
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 
-import { DISCUS_RULE_SOURCE } from "../internal/sport-implements/DISCUS_RULE_SOURCE";
+import { DISCUS_BANDS } from "../internal/sport-implements/DISCUS_BANDS";
+import { DISCUS_UNITS } from "../internal/sport-implements/DISCUS_UNITS";
 import { createDiscusArchetype } from "../internal/sport-implements/createDiscusArchetype";
 
 /** Canonical producer and authoring contract for Discus. */
@@ -51,27 +51,12 @@ export namespace AutoMovieArchetypeDiscus {
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    diameter: "m",
-    thickness: "m",
-    mass: "kg",
-  };
+  > = DISCUS_UNITS;
 
   /** The band of each free dimension, by category. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Record<Dimension, IAutoMovieArchetypeBand>>>
-  > = {
-    men: {
-      diameter: AutoMovieArchetypeBand.of("m", 0.219, 0.221, `${DISCUS_RULE_SOURCE}: the men's 219 to 221 mm across`),
-      thickness: AutoMovieArchetypeBand.of("m", 0.044, 0.046, `${DISCUS_RULE_SOURCE}: the men's 44 to 46 mm thick at the centre`),
-      mass: AutoMovieArchetypeBand.of("kg", 2, 2, `${DISCUS_RULE_SOURCE}: the men's at least 2 kg for admission, the minimum the model takes`),
-    },
-    women: {
-      diameter: AutoMovieArchetypeBand.of("m", 0.18, 0.182, `${DISCUS_RULE_SOURCE}: the women's 180 to 182 mm across`),
-      thickness: AutoMovieArchetypeBand.of("m", 0.037, 0.039, `${DISCUS_RULE_SOURCE}: the women's 37 to 39 mm thick at the centre`),
-      mass: AutoMovieArchetypeBand.of("kg", 1, 1, `${DISCUS_RULE_SOURCE}: the women's at least 1 kg for admission, the minimum the model takes`),
-    },
-  };
+  > = DISCUS_BANDS;
 
   /**
    * A competition discus, the men's or the women's.

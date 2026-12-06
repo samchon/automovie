@@ -1,18 +1,7 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type {
-  AutoMovieHumanSide,
-  IAutoMovieHumanLimbGoal,
-  IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { AutoMovieHumanSide, IAutoMovieHumanLimbGoal, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPosture, IAutoMovieVector3 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import {
-  prepareHumanHandTargetFrame,
-} from "../hand-kinematics/prepareHumanHandTargetFrame";
-import { prepareHumanArmTargetFromWrist } from "../arm-placement/prepareHumanArmTargetFromWrist";
-import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
+import { prepareHangHand as prepareHand } from "./prepareHangHand";
 
 /**
  * A hand's goal on a bar it grips from in front, such as a ladder's rung or
@@ -48,36 +37,5 @@ export function prepareHangHands(
       AutoMovieEngineVector3.scale(along, -1),
     );
     return (side) => (side === "left" ? leftGoal : rightGoal);
-  };
-}
-
-/**
- * One hand's goal on a bar by its normal and the axis its thumb points along.
- */
-function prepareHand(
-  body: IAutoMovieMotionHumanBody,
-  side: AutoMovieHumanSide,
-): (
-  normal: IAutoMovieVector3,
-  forward: IAutoMovieVector3,
-) => (
-  posture: IAutoMovieMotionHumanPosture,
-  point: IAutoMovieVector3,
-) => IAutoMovieHumanLimbGoal {
-  const goal: ReturnType<typeof prepareHumanArmTargetFromWrist> =
-    prepareHumanArmTargetFromWrist(
-      humanHandPrepareOffset(body, side, "grip", "relaxed")().point,
-    );
-  const pole: ReturnType<typeof AutoMovieMotionHumanBend.prepareArm> =
-    AutoMovieMotionHumanBend.prepareArm(body, side, "hang");
-  return (normal, forward) => {
-    const frame: ReturnType<typeof prepareHumanHandTargetFrame> =
-      prepareHumanHandTargetFrame(body, side, normal, {
-        surface: "grip",
-        shape: "relaxed",
-        forward,
-      });
-    return (posture, point) =>
-      goal(frame(posture).place(point), pole(posture));
   };
 }

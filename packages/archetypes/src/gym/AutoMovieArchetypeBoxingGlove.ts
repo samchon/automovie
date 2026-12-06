@@ -1,10 +1,11 @@
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 
-import { BOXING_GLOVE_IBA_SOURCE } from "../internal/training-apparatus/BOXING_GLOVE_IBA_SOURCE";
+import { BOXING_GLOVE_BANDS } from "../internal/training-apparatus/BOXING_GLOVE_BANDS";
+import { BOXING_GLOVE_CUFF } from "../internal/training-apparatus/BOXING_GLOVE_CUFF";
+import { BOXING_GLOVE_UNITS } from "../internal/training-apparatus/BOXING_GLOVE_UNITS";
+import { BOXING_GLOVE_WEIGHTS } from "../internal/training-apparatus/BOXING_GLOVE_WEIGHTS";
 import { createBoxingGloveArchetype } from "../internal/training-apparatus/createBoxingGloveArchetype";
 
 /** Constructs the boxing glove archetype from its recipe. */
@@ -22,6 +23,7 @@ export namespace AutoMovieArchetypeBoxingGlove {
    * @param seed The seed that draws the weight when it is not given and every
    *   dimension left free inside its band; absent, the first weight and the
    *   middle of each band.
+   * @returns The glove.
    * @throws {AutoMovieArchetypeRefusal} For a weight the rules do not set or a
    *   fixed dimension outside its band.
    */
@@ -40,7 +42,7 @@ export namespace AutoMovieArchetypeBoxingGlove {
    * as IBA Appendix 11's side view draws it: a construction proportion read off
    * the figure, which places no contact.
    */
-  export const CUFF: number = 0.75;
+  export const CUFF: number = BOXING_GLOVE_CUFF;
 
   /**
    * The affordance ids:
@@ -64,13 +66,7 @@ export namespace AutoMovieArchetypeBoxingGlove {
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    length: "m",
-    height: "m",
-    width: "m",
-    cuff: "m",
-    mass: "kg",
-  };
+  > = BOXING_GLOVE_UNITS;
 
   /** The glove weights the rules set. */
   export type Weight = "8oz" | "10oz" | "12oz";
@@ -81,11 +77,7 @@ export namespace AutoMovieArchetypeBoxingGlove {
    */
   export const WEIGHTS: Readonly<
     Record<Weight, Readonly<Partial<Record<Dimension, number>>>>
-  > = {
-    "8oz": { mass: 8 * AutoMovieArchetypeUnits.OUNCE },
-    "10oz": { mass: 10 * AutoMovieArchetypeUnits.OUNCE },
-    "12oz": { mass: 12 * AutoMovieArchetypeUnits.OUNCE },
-  };
+  > = BOXING_GLOVE_WEIGHTS;
 
   /**
    * The parameters: the weight, and any free dimension fixed to a value inside
@@ -104,27 +96,5 @@ export namespace AutoMovieArchetypeBoxingGlove {
   /** The band of each free dimension. */
   export const BANDS: Readonly<
     Record<Exclude<Dimension, "mass">, IAutoMovieArchetypeBand>
-  > = {
-    length: AutoMovieArchetypeBand.metres(
-      0.2,
-      0.2,
-      `${BOXING_GLOVE_IBA_SOURCE}, Appendix 11: the glove 20 cm long`,
-    ),
-    height: AutoMovieArchetypeBand.metres(
-      0.14,
-      0.16,
-      `${BOXING_GLOVE_IBA_SOURCE}, Appendix 11: 14 to 16 cm`,
-    ),
-    width: AutoMovieArchetypeBand.metres(
-      0.125,
-      0.135,
-      "Iron Body Fitness 12 oz training glove, 12.5 cm high and 13.5 cm deep, as a search result gives the retailer's listing; not read",
-      true,
-    ),
-    cuff: AutoMovieArchetypeBand.metres(
-      0.08,
-      0.1,
-      `${BOXING_GLOVE_IBA_SOURCE}, Appendix 11: the cuff 8 to 10 cm`,
-    ),
-  };
+  > = BOXING_GLOVE_BANDS;
 }

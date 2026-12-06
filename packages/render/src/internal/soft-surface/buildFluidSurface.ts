@@ -1,6 +1,6 @@
 import type { IAutoMovieFluidSurface, IAutoMovieFluidSurfaceBounds } from "@automovie/interface";
 import * as THREE from "three";
-import { AutoMovieRenderSceneResource } from "../../scene/AutoMovieRenderSceneResource";
+import { reportSceneRetirement } from "../scene-assembly/reportSceneRetirement";
 import type { IAutoMovieRenderFluidSurfaceObject } from "../../scene/IAutoMovieRenderFluidSurfaceObject";
 import { prepareFluidSurfaceAttribute } from "./prepareFluidSurfaceAttribute";
 import { prepareFluidSurfaceIndex } from "./prepareFluidSurfaceIndex";
@@ -97,7 +97,7 @@ export function buildFluidSurface(
     object: mesh,
     update: upload,
     dispose: (): void => {
-      AutoMovieRenderSceneResource.reportRetirement([
+      reportSceneRetirement([
         (): void => {
           geometry.dispose();
         },

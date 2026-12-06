@@ -8,10 +8,11 @@ import { evaluatePrimitiveMassArchetype } from "./evaluatePrimitiveMassArchetype
  * axes. Local volume must be finite and positive, and local principal moments
  * finite and positive; geometries outside that local representable domain are
  * refused.
- * Parameter shape: The primitive.
- * Returns: Its volume, centroid and central inertia per unit mass, or null for
- * a plane.
- * For invalid dimensions or unrepresentable local properties.
+ *
+ * @param shape The primitive.
+ * @returns Its volume, centroid and central inertia per unit mass, or null for
+ *   a plane.
+ * @throws {Error} For invalid dimensions or unrepresentable local properties.
  */
 export function primitiveMassArchetype(
   shape: IAutoMoviePrimitiveShape,

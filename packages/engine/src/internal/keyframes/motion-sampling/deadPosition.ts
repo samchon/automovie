@@ -1,5 +1,7 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
-import { AutoMovieEngineVector3 } from "../../../math/AutoMovieEngineVector3";
+import { add } from "../../vectors/vector3/add";
+import { prepareLerp } from "../../vectors/vector3/prepareLerp";
+import { scale } from "../../vectors/vector3/scale";
 
 /** Dead-reckon a position by its velocity and blend toward `to` by `fade`. */
 export function deadPosition(
@@ -9,11 +11,5 @@ export function deadPosition(
   to: IAutoMovieVector3,
   fade: number,
 ): IAutoMovieVector3 {
-  return AutoMovieEngineVector3.prepareLerp(
-    AutoMovieEngineVector3.add(
-      from,
-      AutoMovieEngineVector3.scale(velocity, seconds),
-    ),
-    to,
-  )(fade);
+  return prepareLerp(add(from, scale(velocity, seconds)), to)(fade);
 }

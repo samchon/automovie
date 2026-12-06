@@ -1,24 +1,22 @@
-import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
+import { AutoMovieEngineVector3 } from "@automovie/engine";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 
 import type { IEquineHeadReachBars } from "./IEquineHeadReachBars";
 import type { IEquineHeadReachTurn } from "./IEquineHeadReachTurn";
 import { toBodyEquineHeadReach } from "./toBodyEquineHeadReach";
-import { axisEquineHeadReach } from "./axisEquineHeadReach";
-import { toModelEquineHeadReach } from "./toModelEquineHeadReach";
-import { EQUINE_HEAD_REACH_DEGREES } from "./EQUINE_HEAD_REACH_DEGREES";
+import { turnEquineHeadReach } from "./turnEquineHeadReach";
 
 /**
  * Bring the muzzle's surface to a target, short of it by a clearance.
- * Parameter bars: The current bars.
- * Parameter target: The target, model space.
- * Parameter gap: The held clearance, metres, nonnegative.
- * Parameter archetype: The animal's producer name, for a refusal.
- * Parameter under: Whether the poll bends down under the line from the root to
+ * @param bars The current bars.
+ * @param target The target, model space.
+ * @param gap The held clearance, metres, nonnegative.
+ * @param archetype The animal's producer name, for a refusal.
+ * @param under Whether the poll bends down under the line from the root to
  * the target, as a foal reaches up to an udder; it bends up otherwise.
- * Returns: The neck's and head's turns.
- * When the target lies outside the two
+ * @returns The neck's and head's turns.
+ * @throws {AutoMovieArchetypeRefusal} When the target lies outside the two
  * links' band from the neck's root.
  */
 export function reachEquineHeadReach(
@@ -75,48 +73,12 @@ export function reachEquineHeadReach(
     poll,
   );
   return {
-    neck: turn(bars, bars.neck, bearing, elevation),
-    head: turn(
+    neck: turnEquineHeadReach(bars, bars.neck, bearing, elevation),
+    head: turnEquineHeadReach(
       bars,
       bars.head,
       Math.atan2(towards.x, towards.z),
       Math.atan2(towards.y, Math.hypot(towards.x, towards.z)),
     ),
   };
-}
-
-/**
- * The delta taking a bar from its bearing and elevation to new ones: unturn
- * its bearing, pitch in the forward plane, turn to the new bearing.
- */
-function turn(
-  bars: IEquineHeadReachBars,
-  rotation: IAutoMovieQuaternion,
-  bearing: number,
-  elevation: number,
-): IAutoMovieQuaternion {
-  const current: IAutoMovieVector3 = toBodyEquineHeadReach(bars, axisEquineHeadReach(rotation));
-  const from: number = Math.atan2(current.x, current.z);
-  const rise: number = Math.atan2(
-    current.y,
-    Math.hypot(current.x, current.z),
-  );
-
-  // A turn of +theta about +X lowers a forward-pointing bar's elevation by theta.
-  return toModelEquineHeadReach(
-    bars,
-    AutoMovieEngineQuaternion.multiply(
-      AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(
-        bearing * EQUINE_HEAD_REACH_DEGREES,
-      ),
-      AutoMovieEngineQuaternion.multiply(
-        AutoMovieEngineQuaternion.prepareAxisAngle({ x: 1, y: 0, z: 0 })(
-          (rise - elevation) * EQUINE_HEAD_REACH_DEGREES,
-        ),
-        AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(
-          -from * EQUINE_HEAD_REACH_DEGREES,
-        ),
-      ),
-    ),
-  );
 }

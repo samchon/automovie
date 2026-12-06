@@ -1,25 +1,8 @@
-import {
-  AutoMovieEngineMotionWarp,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
-import type {
-  IAutoMovieMotionWarp,
-  IAutoMovieVector3,
-} from "@automovie/interface";
-import type { IHumanWarpMovementReader } from "./IHumanWarpMovementReader";
+import { AutoMovieEngineMotionWarp, AutoMovieEngineVector3 } from "@automovie/engine";
+import type { IAutoMovieMotionWarp, IAutoMovieVector3 } from "@automovie/interface";
 
-/**
- * A warp a point takes: the mode, the path's points at the window's opening
- * and landing, the path share when skewed, and the window's seconds.
- */
-interface IMoved {
-  mode: IAutoMovieMotionWarp.Mode;
-  opening: IAutoMovieVector3;
-  landing: IAutoMovieVector3;
-  skew: ((t: number) => number) | undefined;
-  start: number;
-  end: number;
-}
+import type { IHumanWarpMovementReader } from "./IHumanWarpMovementReader";
+import type { IPrepareHumanWarpMovementMoved as IMoved } from "./IPrepareHumanWarpMovementMoved";
 
 /**
  * A point of the authored path warped by a mode at a second: moved by the

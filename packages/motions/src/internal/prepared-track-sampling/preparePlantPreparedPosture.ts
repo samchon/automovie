@@ -19,6 +19,8 @@ import { prepareRefitHumanPosture } from "../body-kinematics/prepareRefitHumanPo
 import type { IPreparedPostureClosed } from "./IPreparedPostureClosed";
 import { nearPrepared } from "./nearPrepared";
 import { prepareMixPreparedJoint } from "./prepareMixPreparedJoint";
+import type { IPlanted } from "./prepare-plant-prepared-posture/IPlanted";
+import type { IJoint } from "./prepare-plant-prepared-posture/IJoint";
 
 /**
  * Clamp a posture into the body's range and place its planted limbs again at
@@ -33,7 +35,7 @@ import { prepareMixPreparedJoint } from "./prepareMixPreparedJoint";
 export function preparePlantPreparedPosture(
   body: IAutoMovieMotionHumanBody,
   refit: ReturnType<typeof prepareRefitHumanPosture> =
-    prepareRefitHumanPosture(body, { ownedPairJoints: true }),
+    prepareRefitHumanPosture(body),
 ): (
   posture: IAutoMovieMotionHumanPosture,
   closed: readonly IPreparedPostureClosed[],
@@ -141,29 +143,4 @@ export function preparePlantPreparedPosture(
     }
     return { posture: written, seeds: planted };
   };
-}
-
-/**
- * A posture planted.
- */
-interface IPlanted {
-  /** The posture. */
-  posture: IAutoMovieMotionHumanPosture;
-
-  /** The fits its planted limbs show. */
-  seeds: IAutoMovieMotionHumanResolveHumanPosture.ISeeded["seeds"];
-}
-
-/**
- * One joint, by its place in the skeleton.
- */
-interface IJoint {
-  /** The limb it moves, if any. */
-  limb: AutoMovieHumanLimb | undefined;
-
-  /** Whether the clamp gives a record it issued back. */
-  settled: boolean;
-
-  /** Its writer. */
-  write: ReturnType<typeof prepareMixPreparedJoint>;
 }

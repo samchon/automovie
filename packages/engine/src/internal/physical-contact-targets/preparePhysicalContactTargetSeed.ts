@@ -16,7 +16,7 @@ import { prepareProjectPhysicalTargets } from "../physical-simulation/preparePro
  * Prepare one body's fit seeds, each selected at a cached interval from its
  * current plans. A support or balance plan applies only at the same step and
  * revision.
- * Parameter at: The body's position in the input.
+ * @param at The body's position in the input.
  */
 export function preparePhysicalContactTargetSeed(
   body: IAutoMoviePhysicalSimulationInput.IBody,

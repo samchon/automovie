@@ -1,8 +1,9 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import type { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { createArchetypeDrawState } from "./createArchetypeDrawState";
 
 test("starts separate empty records and preserves an explicit fixed zero", (): void => {
-  const units = { offset: "m" } as const;
+  const units: Record<"offset", AutoMovieArchetypeDrawSession.Unit> = { offset: "m" };
   const first = createArchetypeDrawState("beam", units, undefined, { offset: 0 });
   const second = createArchetypeDrawState("beam", units, undefined);
 
@@ -22,7 +23,7 @@ test("starts separate empty records and preserves an explicit fixed zero", (): v
 });
 
 test("keys the root stream by the exact seed and the producer", (): void => {
-  const units = { offset: "m" } as const;
+  const units: Record<"offset", AutoMovieArchetypeDrawSession.Unit> = { offset: "m" };
   const root = createArchetypeDrawState("beam", units, 0).root;
 
   assert.notEqual(root, null);

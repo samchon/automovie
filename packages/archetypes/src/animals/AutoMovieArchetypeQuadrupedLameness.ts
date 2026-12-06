@@ -84,7 +84,7 @@ export namespace AutoMovieArchetypeQuadrupedLameness {
 
   /** A prepared lameness for one animal's ride. */
   export type Offset = (
-    strides: IQuadrupedStridePlanPlan,
+    strides: Pick<IQuadrupedStridePlanPlan, "landing" | "latest">,
     phase: number,
     timing: AutoMovieArchetypeQuadrupedGait.ITiming,
   ) => IOffset;

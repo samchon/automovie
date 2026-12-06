@@ -1,29 +1,16 @@
-import type {
-  IAutoMovieProjectile,
-  IAutoMovieProjectileFirstContact,
-  IAutoMovieHit,
-  IAutoMovieProjectileFlight,
-  IAutoMovieVector3,
-  IAutoMovieResolveContactEvents,
-  IAutoMovieProjectileState,
-} from "@automovie/interface";
-
-import { AutoMovieEngineCompositionContact } from "../../composition/AutoMovieEngineCompositionContact";
-import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
-import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import { AutoMovieEngineAir } from "../../physics/AutoMovieEngineAir";
+import type { IAutoMovieProjectile, IAutoMovieProjectileFirstContact, IAutoMovieHit, IAutoMovieProjectileFlight, IAutoMovieVector3, IAutoMovieResolveContactEvents } from "@automovie/interface";
 import type { IBallisticProjectileKinematics } from "../projectile-flight/IBallisticProjectileKinematics";
 import type { IProjectileDragSearch } from "../projectile-flight/IProjectileDragSearch";
 import { prepareBallisticProjectileKinematics } from "../projectile-flight/prepareBallisticProjectileKinematics";
 import { prepareProjectileDragFlight } from "../projectile-flight/prepareProjectileDragFlight";
 import { prepareProjectileDragSearch } from "../projectile-flight/prepareProjectileDragSearch";
-import type { IFixedRoundCollider } from "./IFixedRoundCollider";
-import type { IPreparedProjectileCollider } from "./IPreparedProjectileCollider";
-import type { IProjectileContactRound } from "./IProjectileContactRound";
 import { prepareProjectileContactSpeed } from "./prepareProjectileContactSpeed";
-import { prepareProjectileRoundContact } from "./prepareProjectileRoundContact";
-import { projectileFixedRound } from "./projectileFixedRound";
 import { readProjectileContactStep } from "./readProjectileContactStep";
+import { prepareResolveContactEvents } from "../continuous-contact/prepareResolveContactEvents";
+import type { IFirstProjectileContactPlaneCollider } from "./IFirstProjectileContactPlaneCollider";
+import { firstFixedRoundContact } from "./firstFixedRoundContact";
+import { preparePlaneFirstContact } from "./preparePlaneFirstContact";
+import { prepareProjectileContactFrame } from "./prepareProjectileContactFrame";
 
 /** Resolve the first contact on the flight and retain its prepared prefix when requested. */
 export function findFirstProjectileContact(
@@ -66,13 +53,13 @@ export function findFirstProjectileContact(
    * continuously bounded finite convex shape for a drag-free ball. Rotating tails
    * and opaque colliders retain initial reporting unless their physical model
    * supplies a certificate.
-   * Parameter projectile: The flight.
-   * Parameter colliders: What it may meet; `projectilePlaneCollider` and
+   * @param projectile The flight.
+   * @param colliders What it may meet; `projectilePlaneCollider` and
    * `projectileShapeCollider` build the common ones.
-   * Parameter span: Seconds since launch the search covers.
-   * Parameter options: The projectile's radius and tail, thinnest collider and
+   * @param span Seconds since launch the search covers.
+   * @param options The projectile's radius and tail, thinnest collider and
    * optional already-resolved initial collider.
-   * Returns: The first contact, or null when the flight meets nothing in the
+   * @returns The first contact, or null when the flight meets nothing in the
    * span.
    * When the span is not forward, thickness is not positive,
    * radius is negative, a tail
@@ -104,10 +91,10 @@ export function findFirstProjectileContact(
     options.tail === undefined &&
     options.departing === undefined
   ) {
-    const planes: IPlaneCollider[] = colliders.flatMap(
+    const planes: IFirstProjectileContactPlaneCollider[] = colliders.flatMap(
       (
         collider: IAutoMovieProjectileFirstContact.ICollider,
-      ): IPlaneCollider[] =>
+      ): IFirstProjectileContactPlaneCollider[] =>
         collider.plane === undefined
           ? []
           : [{ collider, plane: collider.plane }],
@@ -181,7 +168,7 @@ export function findFirstProjectileContact(
         })
       : prepareProjectileContactFrame(flown, offset);
   const events: IAutoMovieResolveContactEvents.IEvent[] =
-    AutoMovieEngineCompositionContact.prepareResolveEvents({
+    prepareResolveContactEvents({
       weapons: [
         {
           id: owner,
@@ -271,271 +258,4 @@ export function findFirstProjectileContact(
     normal: near.normal,
     collider: collider.id,
   });
-}
-
-/**
- * A collider that is a fixed plane.
- */
-interface IPlaneCollider {
-  collider: IAutoMovieProjectileFirstContact.ICollider;
-  plane: IAutoMovieProjectileFirstContact.IPlane;
-}
-
-interface IRoundCollider {
-  readonly collider: IAutoMovieProjectileFirstContact.ICollider;
-  readonly round: IProjectileContactRound;
-}
-
-function firstFixedRoundContact(
-  projectile: IAutoMovieProjectile,
-  colliders: readonly IAutoMovieProjectileFirstContact.ICollider[],
-  span: IAutoMovieProjectileFirstContact.ISpan,
-  options: IAutoMovieProjectileFirstContact.IOptions,
-): IAutoMovieHit | null | undefined {
-  let tail: IAutoMovieVector3 | undefined;
-  if (options.tail !== undefined) {
-    if (projectile.attitude?.kind !== "fixed") return undefined;
-    tail = AutoMovieEngineQuaternion.rotateVector(
-      projectile.attitude.rotation ?? AutoMovieEngineQuaternion.identity(),
-      options.tail,
-    );
-  }
-
-  const fixed: (IPlaneCollider | IRoundCollider)[] = [];
-  for (const collider of colliders) {
-    if (collider.plane !== undefined) {
-      fixed.push({ collider, plane: collider.plane });
-      continue;
-    }
-    const admission: IFixedRoundCollider | undefined =
-      (collider as IPreparedProjectileCollider)[projectileFixedRound];
-    if (
-      admission === undefined ||
-      collider.distance !== admission.distance ||
-      collider.nearest !== admission.nearest
-    ) return undefined;
-    fixed.push({ collider, round: admission.geometry });
-  }
-  const round = prepareProjectileRoundContact(
-    projectile,
-    span,
-    options.radius,
-    tail,
-  );
-  const doubleAbove: (x: number) => number = prepareAdjacent(1);
-  const doubleBelow: (x: number) => number = prepareAdjacent(-1);
-  let time: number = Infinity;
-  let which: IAutoMovieProjectileFirstContact.ICollider | undefined;
-  for (const entry of fixed) {
-    const candidate: number | undefined =
-      "plane" in entry
-        ? preparePlaneCrossing(
-            projectile,
-            entry.plane,
-            options.radius,
-            doubleAbove,
-            doubleBelow,
-            tail,
-          )(span.start, span.end)
-        : round(entry.round);
-    if (candidate === undefined) return undefined;
-    if (candidate < time) {
-      time = candidate;
-      which = entry.collider;
-    }
-  }
-  if (which === undefined) return null;
-
-  const centre: IAutoMovieVector3 =
-    AutoMovieEngineAir.prepareProjectile(projectile)(time).position;
-  const nearest: IAutoMovieProjectileFirstContact.INearest = which.nearest(
-    centre,
-    tail === undefined ? centre : AutoMovieEngineVector3.add(centre, tail),
-    time,
-  );
-  return {
-    time,
-    point: nearest.point,
-    normal: nearest.normal,
-    collider: which.id,
-  };
-}
-
-/** Bind the swept endpoints when the query needs the flight state. */
-function prepareProjectileContactFrame(
-  projectile: IAutoMovieProjectile,
-  offset: IAutoMovieVector3 | undefined,
-): (seconds: number) => IAutoMovieResolveContactEvents.IWeaponFrame {
-  const at: (seconds: number) => IAutoMovieProjectileState =
-    AutoMovieEngineAir.prepareProjectile(projectile);
-  if (offset === undefined)
-    return (seconds: number): IAutoMovieResolveContactEvents.IWeaponFrame => ({
-      position: at(seconds).position,
-      tail: undefined,
-    });
-  return (seconds: number): IAutoMovieResolveContactEvents.IWeaponFrame => {
-    const { position, rotation }: IAutoMovieProjectileState = at(seconds);
-    return {
-      position,
-      tail: AutoMovieEngineVector3.add(
-        position,
-        AutoMovieEngineQuaternion.rotateVector(rotation!, offset),
-      ),
-    };
-  };
-}
-
-/**
- * Prepare a drag-free sphere's first contact with fixed planes, in closed form. Its
- * centre is `origin + v t + g t^2 / 2`, so its height over a plane less its
- * radius is `a t^2 + b t + c` with `a = (g . n) / 2`, `b = v . n` and `c =
- * (origin - point) . n - radius`: the contact is the least second in the span
- * where that falls to zero, or the span's start where it is already at or
- * below zero (an initial touch is reported, as the sweep reports it). Of two
- * planes met at one second, the first listed is kept, the sweep's tie rule.
- * The point and normal are the plane's nearest-point reading there.
- */
-function preparePlaneFirstContact(
-  projectile: IAutoMovieProjectile,
-  planes: readonly IPlaneCollider[],
-  radius: number,
-): (span: IAutoMovieProjectileFirstContact.ISpan) => IAutoMovieHit | null {
-  const doubleAbove: (x: number) => number = prepareAdjacent(1);
-  const doubleBelow: (x: number) => number = prepareAdjacent(-1);
-  const crossings: ((start: number, end: number) => number)[] = planes.map(
-    ({ plane }: IPlaneCollider): ((start: number, end: number) => number) =>
-      preparePlaneCrossing(projectile, plane, radius, doubleAbove, doubleBelow),
-  );
-  const at: (t: number) => IAutoMovieProjectileState =
-    AutoMovieEngineAir.prepareProjectile(projectile);
-  return (
-    span: IAutoMovieProjectileFirstContact.ISpan,
-  ): IAutoMovieHit | null => {
-    let time: number = Infinity;
-    let which: number = -1;
-    for (let k: number = 0; k < crossings.length; ++k) {
-      const crossed: number = crossings[k]!(span.start, span.end);
-      if (crossed < time) {
-        time = crossed;
-        which = k;
-      }
-    }
-    if (which < 0) return null;
-    const collider: IAutoMovieProjectileFirstContact.ICollider =
-      planes[which]!.collider;
-    const centre: IAutoMovieVector3 = at(time).position;
-    const near: IAutoMovieProjectileFirstContact.INearest = collider.nearest(
-      centre,
-      centre,
-      time,
-    );
-    return {
-      time,
-      point: near.point,
-      normal: near.normal,
-      collider: collider.id,
-    };
-  };
-}
-
-function preparePlaneCrossing(
-  projectile: IAutoMovieProjectile,
-  plane: IAutoMovieProjectileFirstContact.IPlane,
-  radius: number,
-  doubleAbove: (x: number) => number,
-  doubleBelow: (x: number) => number,
-  tail?: IAutoMovieVector3,
-): (start: number, end: number) => number {
-  const n: IAutoMovieVector3 = plane.normal;
-  const extent: number = tail === undefined
-    ? radius
-    : radius - Math.min(0, AutoMovieEngineVector3.dot(tail, n));
-  return prepareFirstNonPositive(
-    0.5 * AutoMovieEngineVector3.dot(projectile.gravity, n),
-    AutoMovieEngineVector3.dot(projectile.velocity, n),
-    AutoMovieEngineVector3.dot(
-      AutoMovieEngineVector3.subtract(projectile.origin, plane.point),
-      n,
-    ) - extent,
-    doubleAbove,
-    doubleBelow,
-  );
-}
-
-/**
- * Prepare `a t^2 + b t + c` for the least second from `start` to `end` where it
- * is not positive, or Infinity where there is none: `start` itself where it
- * already holds, else the first root after it, by the cancellation-free
- * quadratic formula (Press et al., Numerical Recipes, 5.6).
- */
-function prepareFirstNonPositive(
-  a: number,
-  b: number,
-  c: number,
-  doubleAbove: (x: number) => number,
-  doubleBelow: (x: number) => number,
-): (start: number, end: number) => number {
-  function value(t: number): number {
-    return (a * t + b) * t + c;
-  }
-  const roots: number[] = [];
-  if (a === 0) {
-    if (b !== 0) roots.push(-c / b);
-  } else {
-    const discriminant: number = b * b - 4 * a * c;
-    if (discriminant >= 0) {
-      const q: number =
-        -(b + (b >= 0 ? 1 : -1) * Math.sqrt(discriminant)) / 2;
-      roots.push(q / a);
-      if (q !== 0) roots.push(c / q);
-    }
-  }
-  return (start: number, end: number): number => {
-    if (value(start) <= 0) return start;
-    let least: number = Infinity;
-    for (const root of roots)
-      if (root > start && root <= end && root < least) least = root;
-    if (least === Infinity) return least;
-
-    // The formula's root can round a few doubles to either side of the
-    // crossing. A contact is the first second at or inside the surface, as
-    // the sweep reports it, so settle on the least double after `start` whose
-    // value is not positive: up while the root reads clear, then down while
-    // the double before it still touches.
-    let t: number = least;
-    for (let k: number = 0; k < 64 && value(t) > 0 && t < end; ++k)
-      t = doubleAbove(t);
-    for (let k: number = 0; k < 64; ++k) {
-      const before: number = doubleBelow(t);
-      if (before <= start || value(before) > 0) break;
-      t = before;
-    }
-    return value(t) <= 0 ? t : Infinity;
-  };
-}
-
-/**
- * Prepare a direction for the double next to a finite `x` toward positive (`1`)
- * or negative (`-1`) infinity, by its bit pattern.
- */
-function prepareAdjacent(direction: 1 | -1): (x: number) => number {
-  const smallest: number =
-    direction > 0 ? Number.MIN_VALUE : -Number.MIN_VALUE;
-  return (x: number): number => {
-    if (x === 0) return smallest;
-    const bits: DataView = new DataView(new ArrayBuffer(8));
-    bits.setFloat64(0, x);
-    const high: number = bits.getUint32(0);
-    const low: number = bits.getUint32(4);
-
-    // The magnitude's bits grow away from zero and shrink toward it.
-    if (x > 0 === direction > 0) {
-      bits.setUint32(4, low + 1);
-      bits.setUint32(0, high + (low === 0xffffffff ? 1 : 0));
-    } else {
-      bits.setUint32(4, low - 1);
-      bits.setUint32(0, high - (low === 0 ? 1 : 0));
-    }
-    return bits.getFloat64(0);
-  };
 }

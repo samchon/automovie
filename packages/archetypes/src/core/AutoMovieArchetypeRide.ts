@@ -246,6 +246,7 @@ export namespace AutoMovieArchetypeRide {
    *   state and film second. Without a poser the source model follows the
    *   trajectory unchanged.
    * @param instants Instants the support adds to the trajectory's.
+   * @returns The ride.
    * @throws {AutoMovieArchetypeRefusal} As {@link AutoMovieArchetypeTrajectory.plan}
    *   does for a malformed trajectory.
    */

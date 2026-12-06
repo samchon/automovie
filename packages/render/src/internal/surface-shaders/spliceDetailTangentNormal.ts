@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { AutoMovieRenderDetailNormalTarget } from "../../scene/AutoMovieRenderDetailNormalTarget";
+import { DETAIL_NORMAL_TARGET } from "./DETAIL_NORMAL_TARGET";
 
 /**
  * Insert code into the tangent-space branch of three's normal-map chunk, just
@@ -19,12 +19,12 @@ export function spliceDetailTangentNormal(
         THREE.ShaderChunk.normal_fragment_maps,
       )
     : fragmentShader;
-  if (!expanded.includes(AutoMovieRenderDetailNormalTarget))
+  if (!expanded.includes(DETAIL_NORMAL_TARGET))
     throw new Error(
       "The normal-map chunk no longer has the tangent-space line normal blends splice into.",
     );
   return expanded.replace(
-    AutoMovieRenderDetailNormalTarget,
-    `${code}\n\t${AutoMovieRenderDetailNormalTarget}`,
+    DETAIL_NORMAL_TARGET,
+    `${code}\n\t${DETAIL_NORMAL_TARGET}`,
   );
 }

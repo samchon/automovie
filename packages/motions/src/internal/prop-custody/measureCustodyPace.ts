@@ -5,6 +5,8 @@ import type {
   IAutoMovieMotionHumanMeasureFailure,
 } from "@automovie/interface";
 
+import { invalid } from "./measure-custody-pace/invalid";
+
 /**
  * Equate Pandolf, Givoni and Goldman's loaded and unloaded metabolic rates.
  *
@@ -38,23 +40,4 @@ export function measureCustodyPace(
   // Rationalizing the positive root avoids cancellation near the load limit.
   const paced: number = (2 * moving) / (slope + Math.sqrt(slope * slope + 6 * moving));
   return { success: true, speed: paced, share: paced / speed };
-}
-
-/** Describe an out-of-range pacing input. */
-function invalid(
-  axis: string,
-  value: number,
-  minimum: number,
-  maximum: number,
-  unit: string,
-): IAutoMovieMotionHumanMeasureFailure {
-  return {
-    success: false,
-    kind: "parameter",
-    axis,
-    value,
-    feasible: { kind: "range", minimum, maximum, unit },
-    reason: `${axis} cannot be ${value} at this walking rate`,
-    fix: `give a ${axis} between ${minimum} and ${maximum} ${unit}`,
-  };
 }

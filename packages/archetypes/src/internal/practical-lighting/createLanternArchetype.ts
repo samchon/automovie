@@ -2,7 +2,7 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
 import { lanternPracticalLightConstruction } from "./lanternPracticalLightConstruction";
 
-import { AutoMovieArchetypeLantern } from "../../props/AutoMovieArchetypeLantern";
+import type { AutoMovieArchetypeLantern } from "../../props/AutoMovieArchetypeLantern";
 
 /** Build a hurricane lantern standing at model Y zero with its bail raised. */
 export function createLanternArchetype(

@@ -1,6 +1,6 @@
 import type { IAutoMoviePhysicalJoint, IAutoMovieQuaternion } from "@automovie/interface";
 
-import { AutoMovieEnginePhysics } from "../../physics/AutoMovieEnginePhysics";
+import { prepareLimitPhysicalSwingTwist } from "../physical-joint-targets/prepareLimitPhysicalSwingTwist";
 
 /** Bind the joint's optional clinical swing-twist limit. */
 export function prepareXpbdJointTwistLimit(
@@ -8,5 +8,5 @@ export function prepareXpbdJointTwistLimit(
 ): ((relative: IAutoMovieQuaternion) => IAutoMovieQuaternion) | undefined {
   return swingTwist === undefined
     ? undefined
-    : AutoMovieEnginePhysics.prepareLimitPhysicalSwingTwist(swingTwist);
+    : prepareLimitPhysicalSwingTwist(swingTwist);
 }

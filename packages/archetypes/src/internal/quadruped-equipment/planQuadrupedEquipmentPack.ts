@@ -1,0 +1,134 @@
+import type { IAutoMovieVector3 } from "@automovie/interface";
+import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
+import type { AutoMovieArchetypeQuadrupedEquipment } from "../../animals/AutoMovieArchetypeQuadrupedEquipment";
+import type { IQuadrupedEquipmentPlan } from "./IQuadrupedEquipmentPlan";
+import { packQuadrupedEquipmentBearing } from "./packQuadrupedEquipmentBearing";
+import { QUADRUPED_EQUIPMENT_METAL } from "./QUADRUPED_EQUIPMENT_METAL";
+import { QUADRUPED_EQUIPMENT_WOOD } from "./QUADRUPED_EQUIPMENT_WOOD";
+
+/**
+ * Fit pads to the side planes; their rails and over-back bridges share those
+ * endpoints.
+ * @param plan The equipment preflight.
+ * @param rig The rest rig's neck, neck radius, back, trunk and barrel.
+ * @param pack The authored pack.
+ */
+export function planQuadrupedEquipmentPack(
+  plan: IQuadrupedEquipmentPlan,
+  rig: Pick<AutoMovieArchetypeQuadrupedBody.IRig, "neck" | "neckRadius" | "back" | "trunk" | "barrel">,
+  pack: AutoMovieArchetypeQuadrupedEquipment.IPack,
+): void {
+  for (const key of ["length", "width", "thickness", "railRadius"] as const)
+    plan.positive(`pack.${key}`, pack[key]);
+  plan.nonnegative("pack.clearance", pack.clearance);
+  plan.admitHook("pack.hook", pack.hook);
+  plan.positive("rig.barrel.halfWidth", rig.barrel.halfWidth);
+  plan.positive("rig.barrel.halfDepth", rig.barrel.halfDepth);
+  plan.positive("rig.trunk", rig.trunk);
+  plan.positive("rig.back", rig.back);
+  plan.positive("rig.neckRadius", rig.neckRadius);
+  const middle: number = rig.back - rig.barrel.halfDepth;
+  plan.atMost(
+    "pack.width",
+    pack.width,
+    Math.min(2 * rig.barrel.halfDepth, 2 * middle),
+  );
+  const span: number = Math.min(rig.trunk, 2 * (rig.neck.z - rig.neckRadius));
+  plan.atMost("pack.length", pack.length, span - 2 * pack.railRadius);
+  plan.atMost("pack.railRadius", pack.railRadius, pack.thickness / 2);
+  plan.atMost("pack.hook.radius", pack.hook.radius, pack.railRadius);
+  plan.atMost(
+    "pack.hook.opening",
+    pack.hook.opening,
+    pack.length - 4 * pack.hook.radius,
+  );
+  // The upright pads centred on the axis pass the oval's widest point, its half-width.
+  const x: number =
+    rig.barrel.halfWidth + pack.clearance + pack.thickness / 2;
+  const rail: number = middle + pack.width / 2 + pack.railRadius;
+  const minimum: number = rig.back + pack.railRadius + pack.clearance;
+  const bridge: number = Math.max(
+    plan.bridgeHeight(
+      minimum,
+      x,
+      -pack.length / 2,
+      pack.railRadius,
+      pack.clearance,
+    ),
+    plan.bridgeHeight(
+      minimum,
+      x,
+      pack.length / 2,
+      pack.railRadius,
+      pack.clearance,
+    ),
+  );
+  for (const [side, sign, id] of [
+    ["left", 1, "leftLoad"],
+    ["right", -1, "rightLoad"],
+  ] as const) {
+    const at: IAutoMovieVector3 = { x: sign * x, y: middle, z: 0 };
+    const size: IAutoMovieVector3 = {
+      x: pack.thickness,
+      y: pack.width,
+      z: pack.length,
+    };
+    plan.box(`pack-${side}-pad`, size, at, QUADRUPED_EQUIPMENT_WOOD, pack.clearance);
+    plan.rod(
+      `pack-${side}-rail`,
+      pack.railRadius,
+      { x: at.x, y: rail, z: -pack.length / 2 },
+      { x: at.x, y: rail, z: pack.length / 2 },
+      QUADRUPED_EQUIPMENT_WOOD,
+      pack.clearance,
+    );
+    packQuadrupedEquipmentBearing(
+      plan,
+      rig,
+      pack,
+      side,
+      { x: at.x, y: rail, z: 0 },
+      QUADRUPED_EQUIPMENT_WOOD,
+    );
+    for (const end of [-1, 1] as const)
+      if (bridge > rail)
+        plan.rod(
+          `pack-${side}-post-${end}`,
+          pack.railRadius,
+          { x: at.x, y: rail, z: (end * pack.length) / 2 },
+          { x: at.x, y: bridge, z: (end * pack.length) / 2 },
+          QUADRUPED_EQUIPMENT_WOOD,
+          pack.clearance,
+        );
+    const hook: IAutoMovieVector3 = {
+      x: sign * (x + pack.thickness / 2 + pack.hook.radius),
+      y: rail,
+      z: 0,
+    };
+    plan.rod(
+      `pack-${side}-hook-link`,
+      pack.hook.radius,
+      { x: at.x, y: rail, z: 0 },
+      hook,
+      QUADRUPED_EQUIPMENT_METAL,
+      pack.clearance,
+    );
+    plan.hook(
+      `pack-${side}-hook`,
+      id,
+      hook,
+      pack.hook,
+      QUADRUPED_EQUIPMENT_METAL,
+      pack.clearance,
+    );
+  }
+  for (const end of [-1, 1] as const)
+    plan.rod(
+      `pack-bridge-${end}`,
+      pack.railRadius,
+      { x: -x, y: bridge, z: (end * pack.length) / 2 },
+      { x, y: bridge, z: (end * pack.length) / 2 },
+      QUADRUPED_EQUIPMENT_WOOD,
+      pack.clearance,
+    );
+}

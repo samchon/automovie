@@ -5,8 +5,9 @@ import type {
   IAutoMovieShot,
 } from "@automovie/interface";
 
-import { AutoMovieEngineResolve } from "../../resolve/AutoMovieEngineResolve";
-import { AutoMovieEngineSequence } from "../../resolve/AutoMovieEngineSequence";
+import { channelKey } from "../scene-graph/resolve/channelKey";
+import { ISampleClip } from "../keyframes/clip-playback/ISampleClip";
+import { prepareSampleClip } from "../keyframes/clip-playback/prepareSampleClip";
 
 export function prepareResolveCameraAt(
   base: IAutoMovieResolveCameraAt.IBase,
@@ -18,17 +19,17 @@ export function prepareResolveCameraAt(
       position: base.translation,
       rotation: base.rotation,
     });
-  const clip: AutoMovieEngineSequence.ISampleClip =
-    AutoMovieEngineSequence.prepareSampleClip(cameraMotion);
+  const clip: ISampleClip =
+    prepareSampleClip(cameraMotion);
   const positionAt: number = clip.keys.indexOf(
-    AutoMovieEngineResolve.channelKey({
+    channelKey({
       kind: "node",
       node: cameraId,
       path: "translation",
     }),
   );
   const rotationAt: number = clip.keys.indexOf(
-    AutoMovieEngineResolve.channelKey({
+    channelKey({
       kind: "node",
       node: cameraId,
       path: "rotation",

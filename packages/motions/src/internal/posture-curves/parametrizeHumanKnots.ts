@@ -1,24 +1,20 @@
-import { HUMAN_KNOT_TIMING_MAX_ITERATION } from "./HUMAN_KNOT_TIMING_MAX_ITERATION";
 import { HUMAN_KNOT_TIMING_MAX_REFINEMENT } from "./HUMAN_KNOT_TIMING_MAX_REFINEMENT";
-import { HUMAN_KNOT_TIMING_MAX_SEG_LENGTH } from "./HUMAN_KNOT_TIMING_MAX_SEG_LENGTH";
-import { HUMAN_KNOT_TIMING_MIN_NB_POINTS } from "./HUMAN_KNOT_TIMING_MIN_NB_POINTS";
 import type { IHumanKnotTimingExcessExcess } from "./IHumanKnotTimingExcessExcess";
 import type { IHumanKnotTimingLimit } from "./IHumanKnotTimingLimit";
 import type { IHumanKnotTimingProblem } from "./IHumanKnotTimingProblem";
 import type { IHumanKnotTimingTimed } from "./IHumanKnotTimingTimed";
 import type { IHumanMinimumJerkSplineDerivatives } from "./IHumanMinimumJerkSplineDerivatives";
-import type { IHumanPathParameterizationResult } from "../path-timing/IHumanPathParameterizationResult";
 import type { IHumanPathParameterizationTimed } from "../path-timing/IHumanPathParameterizationTimed";
 import type { IHumanQuinticSegmentSegment } from "./quintic/IHumanQuinticSegmentSegment";
 import type { IHumanQuinticSegmentState } from "./quintic/IHumanQuinticSegmentState";
 import { floorHumanKnotTiming } from "../floor-support/floorHumanKnotTiming";
 import { humanMinimumJerkSplineDerivatives } from "./humanMinimumJerkSplineDerivatives";
 import { humanQuinticSegmentPrepare } from "./quintic/humanQuinticSegmentPrepare";
-import { parametrizeHumanPath } from "../path-timing/parametrizeHumanPath";
 import { prepareHumanKnotTimingExcess } from "./prepareHumanKnotTimingExcess";
 import { prepareHumanLastAtOrBelow } from "./prepareHumanLastAtOrBelow";
 import { prepareHumanQuinticSegmentState } from "./quintic/prepareHumanQuinticSegmentState";
-import { timeHumanPath } from "../path-timing/timeHumanPath";
+import { parametrizeHumanKnotsPrepareSolve as prepareSolve } from "./parametrizeHumanKnotsPrepareSolve";
+import { parametrizeHumanKnotsPropose as propose } from "./parametrizeHumanKnotsPropose";
 
 /*
  * The time-optimal timing of one rest-to-rest piece of a knot path under
@@ -99,17 +95,17 @@ export function parametrizeHumanKnots(
         stations[j + 1]! - stations[j]!,
       ),
     );
-  const at = prepareHumanLastAtOrBelow(stations, path.length - 1);
-  const states = path.map((segment) =>
+  const at: (x: number) => number = prepareHumanLastAtOrBelow(stations, path.length - 1);
+  const states: ReturnType<typeof prepareHumanQuinticSegmentState>[] = path.map((segment: (typeof path)[number]) =>
     prepareHumanQuinticSegmentState(segment),
   );
-  const excess = path.map(prepareHumanKnotTimingExcess);
+  const excess: ReturnType<typeof prepareHumanKnotTimingExcess>[] = path.map(prepareHumanKnotTimingExcess);
   function curve(s: number): IHumanQuinticSegmentState {
     const j: number = at(s);
     return states[j]!(s - stations[j]!);
   }
   const gridpoints: number[] = propose(stations, curve, problem.precision);
-  const solve = prepareSolve(problem, stations, curve);
+  const solve: ReturnType<typeof prepareSolve> = prepareSolve(problem, stations, curve);
 
   // TOPP-RA holds the limits at the gridpoints; bisect every interval whose
   // excess between them (`humanKnotTimingExcess`) passes the requirement and
@@ -153,124 +149,4 @@ export function parametrizeHumanKnots(
     for (const i of split.reverse())
       gridpoints.splice(i + 1, 0, 0.5 * (gridpoints[i]! + gridpoints[i + 1]!));
   }
-}
-
-/**
- * The constraints at every gridpoint and the TOPP-RA solve over them: each
- * gridpoint's limits its interval's, and at a knot the tighter of its two
- * intervals' and its own.
- */
-function prepareSolve(
-  problem: IHumanKnotTimingProblem,
-  stations: readonly number[],
-  curve: (s: number) => IHumanQuinticSegmentState,
-): (gridpoints: readonly number[]) => IHumanPathParameterizationTimed {
-  const { positions, segments }: IHumanKnotTimingProblem = problem;
-  const knots: IHumanKnotTimingLimit[] = stations.map(
-    (_: number, station: number): IHumanKnotTimingLimit => {
-      const limit: IHumanKnotTimingLimit = tighter(
-        segments[Math.max(0, station - 1)]!,
-        segments[Math.min(segments.length - 1, station)]!,
-      );
-      const own: IHumanKnotTimingLimit | null | undefined =
-        problem.knots?.[station];
-      return own !== undefined && own !== null ? tighter(limit, own) : limit;
-    },
-  );
-  const unit: number[] = positions[0]!.map((): number => 1);
-  const accelerations = [
-    { lower: unit.map((v: number): number => -v), upper: unit },
-  ];
-  return (gridpoints: readonly number[]): IHumanPathParameterizationTimed => {
-    const first: number[][] = [];
-    const second: number[][] = [];
-    const scaledFirst: number[][] = [];
-    const scaledSecond: number[][] = [];
-    const lower: number[][] = [];
-    const upper: number[][] = [];
-    let station: number = 0;
-    for (const s of gridpoints) {
-      const limit: IHumanKnotTimingLimit =
-        station < stations.length && s === stations[station]
-          ? knots[station++]!
-          : segments[station - 1]!;
-      const at: IHumanQuinticSegmentState = curve(s);
-      first.push(at.velocity);
-      second.push(at.acceleration);
-      scaledFirst.push(
-        at.velocity.map((v: number): number => v / limit.acceleration),
-      );
-      scaledSecond.push(
-        at.acceleration.map((v: number): number => v / limit.acceleration),
-      );
-      lower.push(at.velocity.map((): number => -limit.velocity));
-      upper.push(at.velocity.map((): number => limit.velocity));
-    }
-    const solved: IHumanPathParameterizationResult = parametrizeHumanPath({
-      path: { gridpoints, first: scaledFirst, second: scaledSecond },
-      velocities: [{ first, lower, upper }],
-      accelerations,
-      start: 0,
-      end: 0,
-    });
-    if (solved.status !== "ok")
-      throw new Error(`TOPP-RA failed in its ${solved.status} pass`);
-    return timeHumanPath(gridpoints, solved.parametrization);
-  };
-}
-
-/**
- * The tighter of two limits, coordinate by coordinate.
- */
-function tighter(
-  a: IHumanKnotTimingLimit,
-  b: IHumanKnotTimingLimit,
-): IHumanKnotTimingLimit {
-  return {
-    velocity: Math.min(a.velocity, b.velocity),
-    acceleration: Math.min(a.acceleration, b.acceleration),
-  };
-}
-
-/**
- * Toppra's `GeometricPath::proposeGridpoints` from the given initial
- * gridpoints: bisect an interval longer than `HUMAN_KNOT_TIMING_MAX_SEG_LENGTH`,
- * else one whose chord error `max |0.5 q''(mid) Δs²|` exceeds the threshold,
- * each bisection's right half examined next in the same pass, for at most
- * `HUMAN_KNOT_TIMING_MAX_ITERATION` passes; then bisect every interval, pass by
- * pass, until there are `HUMAN_KNOT_TIMING_MIN_NB_POINTS`.
- */
-function propose(
-  initial: readonly number[],
-  curve: (s: number) => IHumanQuinticSegmentState,
-  threshold: number,
-): number[] {
-  const grid: number[] = [...initial];
-  for (let pass: number = 0; pass < HUMAN_KNOT_TIMING_MAX_ITERATION; ++pass) {
-    let added: boolean = false;
-    for (let i: number = 0; i + 1 < grid.length; ++i) {
-      const mid: number = 0.5 * (grid[i]! + grid[i + 1]!);
-      const dist: number = grid[i + 1]! - grid[i]!;
-      if (dist > HUMAN_KNOT_TIMING_MAX_SEG_LENGTH) {
-        grid.splice(i + 1, 0, mid);
-        added = true;
-        continue;
-      }
-      let error: number = 0;
-      for (const v of curve(mid).acceleration)
-        error = Math.max(error, Math.abs(0.5 * v * dist * dist));
-      if (error > threshold) {
-        grid.splice(i + 1, 0, mid);
-        added = true;
-      }
-    }
-    if (!added) break;
-  }
-  while (grid.length < HUMAN_KNOT_TIMING_MIN_NB_POINTS) {
-    const next: number[] = [grid[0]!];
-    for (let i: number = 0; i + 1 < grid.length; ++i)
-      next.push(0.5 * (grid[i]! + grid[i + 1]!), grid[i + 1]!);
-    grid.splice(0, grid.length, ...next);
-  }
-  return grid;
 }

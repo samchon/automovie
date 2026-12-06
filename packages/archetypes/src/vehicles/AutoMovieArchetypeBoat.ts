@@ -18,6 +18,7 @@ import { BOAT_RECIPE_STROKE } from "../internal/watercraft-geometry/BOAT_RECIPE_
 import { BOAT_RECIPE_THWART } from "../internal/watercraft-geometry/BOAT_RECIPE_THWART";
 import { BOAT_RECIPE_TRANSOM } from "../internal/watercraft-geometry/BOAT_RECIPE_TRANSOM";
 import { BOAT_RECIPE_UNITS } from "../internal/watercraft-geometry/BOAT_RECIPE_UNITS";
+import { BOAT_SLIP } from "../internal/watercraft-geometry/BOAT_SLIP";
 import { driveBoatRecipe } from "../internal/watercraft-geometry/driveBoatRecipe";
 import { rateBoatRecipe } from "../internal/watercraft-geometry/rateBoatRecipe";
 
@@ -350,10 +351,7 @@ export namespace AutoMovieArchetypeBoat {
    * `BoatOars.ARC`. Those are sliding-seat boats; a fixed thwart's slips no
    * source read gives, so on a rowboat this is a provisional value.
    */
-  export const SLIP: Readonly<IAutoMovieVehicle.ISlip> = {
-    catch: 7.7,
-    finish: 14.1,
-  };
+  export const SLIP: Readonly<IAutoMovieVehicle.ISlip> = BOAT_SLIP;
 
   /**
    * The distance the boat covers each stroke, metres, a provisional value: no

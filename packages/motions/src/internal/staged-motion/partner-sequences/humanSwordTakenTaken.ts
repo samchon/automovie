@@ -15,10 +15,8 @@ import { motionClockPhrase } from "./motionClockPhrase";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
 import { planStrikingBlade } from "../../striking-blade/planStrikingBlade";
 import { readStrikingHeldInterrupts } from "../../striking-held/readStrikingHeldInterrupts";
-import {
-  humanSwordSetup,
-  humanSwordHeld,
-} from "./HumanSword";
+import { humanSwordSetup } from "./humanSwordSetup";
+import { humanSwordHeld } from "./humanSwordHeld";
 
 /*
  * A taken blade: the attacker's blade, stopped by a parry that takes it

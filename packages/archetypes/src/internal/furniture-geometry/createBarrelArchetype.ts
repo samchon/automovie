@@ -4,7 +4,12 @@ import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeBarrel } from "../../furniture/AutoMovieArchetypeBarrel";
+import type { AutoMovieArchetypeBarrel } from "../../furniture/AutoMovieArchetypeBarrel";
+import { BARREL_BANDS } from "./BARREL_BANDS";
+import { BARREL_DRUMS } from "./BARREL_DRUMS";
+import { BARREL_NAMES as NAMES } from "./BARREL_NAMES";
+import { BARREL_SIDES as SIDES } from "./BARREL_SIDES";
+import { BARREL_UNITS } from "./BARREL_UNITS";
 
 /** Build an upright empty barrel with its axis along model `+Y`. */
 export function createBarrelArchetype(
@@ -17,7 +22,7 @@ export function createBarrelArchetype(
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeBarrel.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeBarrel.Dimension>(
       "barrel",
-      AutoMovieArchetypeBarrel.UNITS,
+      BARREL_UNITS,
       seed,
       params,
     );
@@ -27,12 +32,12 @@ export function createBarrelArchetype(
   > = draw.model<AutoMovieArchetypeBarrel.Drum>(
     "model",
     params.model,
-    AutoMovieArchetypeBarrel.DRUMS[kind],
+    BARREL_DRUMS[kind],
   ).figures;
   const d: Partial<Record<AutoMovieArchetypeBarrel.Dimension, number>> = {
     ...draw.dimensions(
-      AutoMovieArchetypeBarrel.BANDS[kind],
-      AutoMovieArchetypeBarrel.BANDS,
+      BARREL_BANDS[kind],
+      BARREL_BANDS,
     ),
     ...drum,
   };
@@ -91,16 +96,3 @@ export function createBarrelArchetype(
   });
   return builder.build(d.mass!, { rests: "steel" });
 }
-
-/**
- * How many sides the top's outline has.
- */
-const SIDES: number = 16;
-
-/**
- * The readable name of each kind.
- */
-const NAMES: Readonly<Record<AutoMovieArchetypeBarrel.Kind, string>> = {
-  steelDrum: "steel drum",
-  keg: "keg",
-};

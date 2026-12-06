@@ -1,6 +1,6 @@
 import type { IAutoMovieEnvironmentContribution, IAutoMovieEnvironmentModule } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import type { IFurnishingRectRect } from "./IFurnishingRectRect";
 import { createLivingRoomKit } from "./createLivingRoomKit";
 import { measureFurnishRoom } from "./measureFurnishRoom";
@@ -33,7 +33,7 @@ function rect(result: IAutoMovieEnvironmentContribution, role: string, heading: 
 const close = (a: number, b: number): void => assert.ok(Math.abs(a - b) <= 1e-9, `${a} is not ${b}`);
 
 test("spaces the coffee table and both armchairs `tableGap` apart, centred on the sofa", (): void => {
-  for (const [seed, tableGap] of [[undefined, 0.45], [9, 0.6]] as const) {
+  for (const [seed, tableGap] of [[undefined, 0.45], [9, 0.6]] satisfies [number | undefined, number][]) {
     const result = createLivingRoomKit({ room: { width: 6, depth: 6 }, tableGap }, 0.4)(context(seed));
     const sofa = rect(result, "sofa", 0);
     const coffee = rect(result, "coffee", 180);

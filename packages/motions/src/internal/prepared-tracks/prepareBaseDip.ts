@@ -41,7 +41,7 @@ export function prepareBaseDip<Instant extends string>(
   const start: number = phases.time(times.start);
   const deepest: number = phases.time(times.deepest);
   const end: number = phases.time(times.end);
-  if (!(0 <= start && start < deepest && deepest < end && end <= phases.end))
+  if (start < 0 || deepest <= start || end <= deepest || phases.end < end)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "times",

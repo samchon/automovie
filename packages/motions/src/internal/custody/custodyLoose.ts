@@ -14,7 +14,7 @@ export function custodyLoose<Instant extends string>(
   context: IAutoMovieMotionHumanActionContext,
   props: IAutoMovieMotionHumanCustody.ILoose<Instant>,
 ): IAutoMovieMotionHumanPreparedPart {
-  if (!(props.speed >= 0))
+  if (props.speed < 0)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "speed",

@@ -18,6 +18,7 @@ export namespace AutoMovieArchetypeLure {
    *   optional scene id.
    * @param seed The seed that draws every dimension left free inside its band;
    *   absent, the middle of each band.
+   * @returns The lure.
    * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band.
    */
   export function create(

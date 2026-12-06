@@ -1,20 +1,19 @@
-import {
-  AutoMovieEngineKeyframeSearch,
-  AutoMovieEngineMath,
-} from "@automovie/engine";
+import { AutoMovieEngineMath } from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanFoot,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { humanFootHeading } from "../foot-support/humanFootHeading";
 import type { IWalkStepFootReach } from "./IWalkStepFootReach";
 import type { IWalkStepFootStep } from "./IWalkStepFootStep";
 import { STAND_TOE_OUT } from "../foot-support/STAND_TOE_OUT";
 import { WALK_FOOT_STIFF_PUSH } from "../walk-foot-contacts/WALK_FOOT_STIFF_PUSH";
 import { WALK_REACH_TWIST } from "../locomotion/WALK_REACH_TWIST";
 import { WALK_STEP_FOOT_TURNED_SHARE } from "./WALK_STEP_FOOT_TURNED_SHARE";
+import { preparePitch } from "./walk-step-foot-pushed/preparePitch";
+import type { IFootprints } from "./walk-step-foot-pushed/IFootprints";
+import type { ILeaving } from "./walk-step-foot-pushed/ILeaving";
+import { prepareFootprints } from "./walk-step-foot-pushed/prepareFootprints";
 
 /**
  * Set each footfall's push-off: a foot turned from the pelvis at its toe-off
@@ -80,87 +79,4 @@ export function walkStepFootPushed(
         stiff === step.side ? Math.max(pushed, -WALK_FOOT_STIFF_PUSH) : pushed,
     };
   });
-}
-
-/**
- * The push-off pitch at a gap between the feet, degrees toes-down.
- */
-function preparePitch(
-  push: number,
-  reach: IWalkStepFootReach | undefined,
-): (gap: number) => number {
-  if (reach === undefined || reach.full === 0) return (): number => push;
-  const l: number = reach.leg;
-  function lengthening(gap: number): number {
-    return Math.sqrt(l * l + (gap * gap) / 4) - l;
-  }
-  const full: number = lengthening(reach.full);
-  if (full === 0) return (): number => push;
-  const sine: number = Math.sin((push * Math.PI) / 180);
-  return (gap: number): number =>
-    (Math.asin(sine * Math.min(1, lengthening(gap) / full)) * 180) / Math.PI;
-}
-
-/**
- * A foot's footprints over its footfalls.
- */
-interface IFootprints {
-  /**
-   * What it stands on before a footfall of its own.
-   */
-  before: (step: IWalkStepFootStep) => ILeaving;
-
-  /**
-   * Where it stands at a second: the last footprint it landed on by then, or
-   * where it stood at the start.
-   */
-  stood: (t: number) => IAutoMovieVector3;
-}
-
-/**
- * A footprint a foot leaves.
- */
-interface ILeaving {
-  /**
-   * Its heading, degrees.
-   */
-  leaving: number;
-
-  /**
-   * Its ankle, world metres.
-   */
-  from: IAutoMovieVector3;
-}
-
-/**
- * A foot's footprints.
- */
-function prepareFootprints(
-  steps: readonly IWalkStepFootStep[],
-  start: IAutoMovieMotionHumanFoot.IPlacement,
-  side: AutoMovieHumanSide,
-): IFootprints {
-  const own: readonly IWalkStepFootStep[] = steps.filter(
-    (step: IWalkStepFootStep): boolean => step.side === side,
-  );
-  const strike = (index: number): number => own[index]!.heelStrike;
-  const landed: (t: number) => number =
-    AutoMovieEngineKeyframeSearch.prepareFirstAfter(own.length, strike);
-  const reached: (t: number) => number =
-    AutoMovieEngineKeyframeSearch.prepareFirstAtOrAfter(own.length, strike);
-  const opening: ILeaving = {
-    leaving: humanFootHeading(start.rotation),
-    from: start.ankle,
-  };
-  return {
-    before: (step: IWalkStepFootStep): ILeaving => {
-      const previous: IWalkStepFootStep | undefined =
-        own[reached(step.heelStrike) - 1];
-      return previous === undefined
-        ? opening
-        : { leaving: previous.heading, from: previous.flat.ankle };
-    },
-    stood: (t: number): IAutoMovieVector3 =>
-      own[landed(t) - 1]?.flat.ankle ?? start.ankle,
-  };
 }

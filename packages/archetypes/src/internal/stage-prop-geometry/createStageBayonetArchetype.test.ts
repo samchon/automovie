@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import { createLongGunArchetype } from "../stage-mechanisms/createLongGunArchetype";
 import { createStageBayonetArchetype } from "./createStageBayonetArchetype";
@@ -21,7 +21,7 @@ test("stands the four socket slabs' inner faces on the bore round the socket's a
   const bayonet = createStageBayonetArchetype({ gun: MUSKET });
   const bore: number = (bayonet.dimensions.bore ?? Number.NaN) / 2;
   const axis = bayonet.affordance("socket").frame.translation;
-  for (const [side, along] of [["left", "x"], ["right", "x"], ["upper", "z"], ["lower", "z"]] as const) {
+  for (const [side, along] of [["left", "x"], ["right", "x"], ["upper", "z"], ["lower", "z"]] satisfies [string, "x" | "z"][]) {
     const slab = bayonet.parts.find((part): boolean => part.id === `socket-${side}`);
     if (slab?.geometry.type !== "primitive" || slab.geometry.shape.type !== "box" || slab.transform === null) assert.fail(side);
     const thickness: number = along === "x" ? slab.geometry.shape.width : slab.geometry.shape.depth;

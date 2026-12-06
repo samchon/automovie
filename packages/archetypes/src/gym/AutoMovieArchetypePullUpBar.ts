@@ -1,9 +1,10 @@
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 
-import { PULL_UP_BAR_FIG_SOURCE } from "../internal/suspended-apparatus/PULL_UP_BAR_FIG_SOURCE";
+import { PULL_UP_BAR_BANDS } from "../internal/training-apparatus/PULL_UP_BAR_BANDS";
+import { PULL_UP_BAR_UNITS } from "../internal/training-apparatus/PULL_UP_BAR_UNITS";
+import { PULL_UP_BAR_UPRIGHT } from "../internal/training-apparatus/PULL_UP_BAR_UPRIGHT";
 import { createPullUpBarArchetype } from "../internal/training-apparatus/createPullUpBarArchetype";
 
 /** Constructs the pull up bar archetype from its recipe. */
@@ -42,7 +43,7 @@ export namespace AutoMovieArchetypePullUpBar {
   export const KINDS: readonly Kind[] = ["gym", "horizontalBar"];
 
   /** An upright's radius, metres. An estimate, not read at a source. */
-  export const UPRIGHT: number = 0.03;
+  export const UPRIGHT: number = PULL_UP_BAR_UPRIGHT;
 
   /**
    * The affordance ids: `bar`, the bar's middle on its axis, `+Y` up, hung from
@@ -63,12 +64,7 @@ export namespace AutoMovieArchetypePullUpBar {
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    height: "m",
-    length: "m",
-    diameter: "m",
-    mass: "kg",
-  };
+  > = PULL_UP_BAR_UNITS;
 
   /**
    * The parameters: the kind, and any free dimension fixed to a value inside
@@ -85,57 +81,5 @@ export namespace AutoMovieArchetypePullUpBar {
   /** The band of each free dimension, by kind. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
-  > = {
-    gym: {
-      height: AutoMovieArchetypeBand.metres(
-        2.0,
-        2.4,
-        "an estimate: above a standing adult's reach, under a room's ceiling; no maker's sheet was read",
-        true,
-      ),
-      length: AutoMovieArchetypeBand.metres(
-        1.0,
-        1.3,
-        "an estimate: a power rack's width; no maker's sheet was read",
-        true,
-      ),
-      diameter: AutoMovieArchetypeBand.metres(
-        0.028,
-        0.034,
-        "an estimate: from a competition bar's 28 mm to a thick rack bar; no maker's sheet was read",
-        true,
-      ),
-      mass: AutoMovieArchetypeBand.of(
-        "kg",
-        15,
-        40,
-        "an estimate; no maker's sheet was read",
-        true,
-      ),
-    },
-    horizontalBar: {
-      height: AutoMovieArchetypeBand.metres(
-        2.8,
-        2.8,
-        PULL_UP_BAR_FIG_SOURCE,
-      ),
-      length: AutoMovieArchetypeBand.metres(
-        2.4,
-        2.4,
-        PULL_UP_BAR_FIG_SOURCE,
-      ),
-      diameter: AutoMovieArchetypeBand.metres(
-        0.028,
-        0.028,
-        PULL_UP_BAR_FIG_SOURCE,
-      ),
-      mass: AutoMovieArchetypeBand.of(
-        "kg",
-        40,
-        80,
-        "an estimate; the norm states no mass",
-        true,
-      ),
-    },
-  };
+  > = PULL_UP_BAR_BANDS;
 }

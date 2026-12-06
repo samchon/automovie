@@ -1,7 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
-
-import { AutoMovieEnginePhysicalBalance } from "../../physics/AutoMovieEnginePhysicalBalance";
 import { PHYSICAL_BALANCE_SETTLED_DISTANCE } from "./PHYSICAL_BALANCE_SETTLED_DISTANCE";
+import { preparePhysicalBalanceExcess } from "./preparePhysicalBalanceExcess";
 
 /** Bisect the shortest capturing placement, or return the maximum trial when it misses. */
 export function searchPhysicalBalanceStep(
@@ -13,10 +12,10 @@ export function searchPhysicalBalanceStep(
   let near: number = 0;
   let far: number = maximum;
   const longest = step(far);
-  if (AutoMovieEnginePhysicalBalance.prepareExcess(after(longest))(xi) > 0) return longest;
+  if (preparePhysicalBalanceExcess(after(longest))(xi) > 0) return longest;
   while (far - near > PHYSICAL_BALANCE_SETTLED_DISTANCE) {
     const middle: number = (near + far) / 2;
-    if (AutoMovieEnginePhysicalBalance.prepareExcess(after(step(middle)))(xi) <= 0) far = middle;
+    if (preparePhysicalBalanceExcess(after(step(middle)))(xi) <= 0) far = middle;
     else near = middle;
   }
   return step(far);

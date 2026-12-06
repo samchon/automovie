@@ -3,9 +3,10 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 
 /**
  * A rectangle's corners in a stack-top's plane, centred.
- * Parameter width: Along `X`, metres.
- * Parameter depth: Along `Z`, metres.
- * Returns: Four corners.
+ *
+ * @param width Along `X`, metres.
+ * @param depth Along `Z`, metres.
+ * @returns Four corners.
  */
 export function rectangleStorageConstruction(width: number, depth: number): IAutoMovieVector3[] {
   return [

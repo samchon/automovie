@@ -1,13 +1,9 @@
 import { AutoMovieEngineMath } from "@automovie/engine";
-import type {
-  IAutoMovieVector3,
-  IAutoMovieMotionMeetingRole,
-  AutoMovieHumanoidBone,
-  IAutoMovieMotionHumanSeatedReach,
-} from "@automovie/interface";
+import type { AutoMovieHumanoidBone, IAutoMovieMotionHumanSeatedReach, IAutoMovieMotionMeetingRole, IAutoMovieVector3 } from "@automovie/interface";
+import type { IGoal } from "./meet-human-seated-reach-goal/IGoal";
 import { readHumanSeatedReachJointRooms } from "./readHumanSeatedReachJointRooms";
-import { readHumanSeatedReachShoulder } from "./readHumanSeatedReachShoulder";
 import { readHumanSeatedReachResolution } from "./readHumanSeatedReachResolution";
+import { readHumanSeatedReachShoulder } from "./readHumanSeatedReachShoulder";
 
 /**
  * Where two roles' arms meet, with each seated role's trunk leaned by the
@@ -89,8 +85,3 @@ export function meetHumanSeatedReachGoal<Side extends IGoal, Result = IAutoMovie
   );
   return at(ratio);
 }
-
-/**
- * The record of `IGoal`'s site.
- */
-type IGoal = { shoulder: IAutoMovieVector3 };

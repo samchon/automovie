@@ -6,7 +6,7 @@ import type { IObstacleDrawObstacle } from "./IObstacleDrawObstacle";
 import { beginObstacleDraw } from "./beginObstacleDraw";
 import { ledgeObstacleDraw } from "./ledgeObstacleDraw";
 
-import { AutoMovieArchetypeCrosstie } from "../../architecture/AutoMovieArchetypeCrosstie";
+import type { AutoMovieArchetypeCrosstie } from "../../architecture/AutoMovieArchetypeCrosstie";
 
 /**
  * A timber railway crosstie with its upper face and forward edge available to a

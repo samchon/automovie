@@ -7,7 +7,7 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
-import { placeHumanKeys } from "../prepared-tracks/placeHumanKeys";
+import { placeHumanFittedKeys } from "../prepared-tracks/placeHumanFittedKeys";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { type LeggedArticulationGuide } from "./leggedArticulation-operations/LeggedArticulationGuide";
 import { prepareLeggedArticulation } from "./leggedArticulation-operations/prepareLeggedArticulation";
@@ -28,36 +28,36 @@ import { readLeggedAttitudeDegrees } from "./leggedFittedArticulation-operations
 export function prepareLeggedFittedArticulation(
   props: ILeggedFittedArticulationProps,
 ): ILeggedFittedArticulationSuccess | ILeggedFittedArticulationFailure {
-  const fits: Map<number, ILeggedFittedArticulationKey> = new Map();
   const { RIGID, SITE_ATTITUDE } = AutoMovieEngineFilmTolerance;
+  // The guide of the keys the placement last measured, which are the keys it
+  // returns: each placement round builds it once for its error.
   let guide!: LeggedArticulationGuide;
   try {
-    placeHumanKeys({
+    placeHumanFittedKeys<ILeggedFittedArticulationKey>({
       times: props.times,
-      error(times: readonly number[]): (t: number) => number {
-        const keys: ILeggedFittedArticulationKey[] = times.map((time: number): ILeggedFittedArticulationKey => {
-          const previous: ILeggedFittedArticulationKey | undefined = fits.get(time);
-          if (previous !== undefined) return previous;
-          const rotations: readonly IAutoMovieQuaternion[] = props.fit(time);
-          const frame: IAutoMovieRigidTransform = props.sample(time, rotations);
-          const goal: ILeggedFittedArticulationGoal = props.goal(time);
-          const miss: number = AutoMovieEngineVector3.distance(
-            frame.position,
-            goal.target,
+      fit(time: number): ILeggedFittedArticulationKey {
+        const rotations: readonly IAutoMovieQuaternion[] = props.fit(time);
+        const frame: IAutoMovieRigidTransform = props.sample(time, rotations);
+        const goal: ILeggedFittedArticulationGoal = props.goal(time);
+        const miss: number = AutoMovieEngineVector3.distance(
+          frame.position,
+          goal.target,
+        );
+        if (miss > RIGID)
+          throw new RangeError(
+            `The foot misses its goal by ${miss} m at ${time} s, outside ${RIGID} m.`,
           );
-          if (miss > RIGID)
-            throw new RangeError(
-              `The foot misses its goal by ${miss} m at ${time} s, outside ${RIGID} m.`,
-            );
-          const fitted: ILeggedFittedArticulationKey = {
-            time,
-            rate: props.rates.get(time) ?? "both",
-            rotations,
-            flat: readLeggedAttitudeDegrees(frame.rotation, goal.rotation) <= SITE_ATTITUDE,
-          };
-          fits.set(time, fitted);
-          return fitted;
-        });
+        return {
+          time,
+          rate: props.rates.get(time) ?? "both",
+          rotations,
+          flat: readLeggedAttitudeDegrees(frame.rotation, goal.rotation) <= SITE_ATTITUDE,
+        };
+      },
+      error(
+        keys: readonly ILeggedFittedArticulationKey[],
+        times: readonly number[],
+      ): (t: number) => number {
         guide = prepareLeggedArticulation(keys);
         const firstAfter: (t: number) => number =
           AutoMovieEngineKeyframeSearch.prepareFirstAfter(
@@ -94,4 +94,3 @@ export function prepareLeggedFittedArticulation(
     throw error;
   }
 }
-

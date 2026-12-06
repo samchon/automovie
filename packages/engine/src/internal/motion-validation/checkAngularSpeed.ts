@@ -1,11 +1,12 @@
-import {
+import type {
   AutoMovieHumanoidBone,
   IAutoMovieJointPose,
   IAutoMovieKeyframe,
   IAutoMovieMotion,
-  type IAutoMovieViolationCollector,
+  IAutoMovieViolationCollector,
 } from "@automovie/interface";
 
+import { CONSTRAINT_AXES } from "./CONSTRAINT_AXES";
 import { MAX_ANGULAR_SPEED_DEG_PER_S } from "./MAX_ANGULAR_SPEED_DEG_PER_S";
 
 /**
@@ -46,12 +47,7 @@ export function checkAngularSpeed(
   for (const j of cur.pose.joints) {
     const p: IAutoMovieJointPose | undefined = prevByBone.get(j.bone);
     if (p === undefined) continue;
-    const axes: readonly ["flexion", "abduction", "twist"] = [
-      "flexion",
-      "abduction",
-      "twist",
-    ] as const;
-    for (const axis of axes) {
+    for (const axis of CONSTRAINT_AXES) {
       const delta: number = Math.abs((j[axis] ?? 0) - (p[axis] ?? 0));
       const speed: number = delta / dt;
       if (speed > MAX_ANGULAR_SPEED_DEG_PER_S)

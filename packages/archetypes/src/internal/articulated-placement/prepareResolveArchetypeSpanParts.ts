@@ -9,13 +9,15 @@ import type { AutoMovieArchetypeSpan } from "../../core/AutoMovieArchetypeSpan";
 
 /**
  * Resolve flexible line parts in attachment order, including lines on lines.
- * Parameter archetype: Producer identity used in physical dependency refusals.
- * Parameter spans: Complete declarations with unique cylinder ids.
- * Parameter parts: Current model parts before flexible lines are rebuilt.
- * Parameter read: Shared endpoint-state owner, reading the current dependency pose.
- * Returns: Current line geometry and states in declaration order.
- * For missing/non-cylinder line parts,
- * duplicate declarations or cyclic line attachments.
+ *
+ * @param archetype Producer identity used in physical dependency refusals.
+ * @param spans Complete declarations with unique cylinder ids.
+ * @param parts Current model parts before flexible lines are rebuilt.
+ * @param read Shared endpoint-state owner, reading the current dependency
+ *   pose.
+ * @returns Current line geometry and states in declaration order.
+ * @throws {AutoMovieArchetypeRefusal} For missing or non-cylinder line parts,
+ *   duplicate declarations or cyclic line attachments.
  */
 export function prepareResolveArchetypeSpanParts(
   archetype: string,

@@ -6,7 +6,7 @@ import type {
 import { prepareHumanArmSwing } from "../arm-trajectory/swing/prepareHumanArmSwing";
 import type { IHumanStandSettle } from "./IHumanStandSettle";
 import { STAND_NO_SWAY as NO_SWAY } from "../locomotion/STAND_NO_SWAY";
-import { STAND_SIDES as SIDES } from "../locomotion/STAND_SIDES";
+import { SIDES } from "../reference-frames/SIDES";
 import { preparePoseStand } from "./preparePoseStand";
 import { prepareStandCarry } from "../locomotion/prepareStandCarry";
 import { prepareStandClock } from "./prepareStandClock";

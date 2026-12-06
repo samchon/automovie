@@ -6,11 +6,7 @@ import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 export const RACK_BANDS: Readonly<
   Record<
     AutoMovieArchetypeRack.Kind,
-    Readonly<
-      Partial<
-        Record<AutoMovieArchetypeRack.Dimension, IAutoMovieArchetypeBand>
-      >
-    >
+    Readonly<Record<AutoMovieArchetypeRack.Dimension, IAutoMovieArchetypeBand>>
   >
 > = {
   squat: {

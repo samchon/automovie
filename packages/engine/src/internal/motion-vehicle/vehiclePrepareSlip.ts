@@ -4,7 +4,7 @@ import { STANDARD_GRAVITY } from "../physical-gravity/STANDARD_GRAVITY";
 
 import type { AutoMovieEngineMotionVehicle } from "../../motion/AutoMovieEngineMotionVehicle";
 import { shortRadiusReason } from "./shortRadiusReason";
-import { DEGREE } from "./DEGREE";
+import { DEG2RAD as DEGREE } from "../rotation/quaternion/DEG2RAD";
 import { readAckermannSteer } from "./readAckermannSteer";
 
 /**

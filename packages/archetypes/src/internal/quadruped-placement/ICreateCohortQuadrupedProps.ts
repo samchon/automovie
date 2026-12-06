@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
+import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import type { IQuadrupedAnimalProps } from "./IQuadrupedAnimalProps";
 
 import type { ICreateCohortQuadrupedReference } from "./ICreateCohortQuadrupedReference";

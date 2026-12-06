@@ -6,15 +6,9 @@ import type {
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
-import type {
-  IHumanColliderPlacementMinimaSelection,
-} from "./IHumanColliderPlacementMinimaSelection";
-import type {
-  IPreparedHumanColliderSegmentMinimum as IPreparedSegment,
-} from "./IPreparedHumanColliderSegmentMinimum";
-import {
-  prepareHumanColliderSegmentMinimum as prepareSegmentMinimum,
-} from "./prepareHumanColliderSegmentMinimum";
+import type { IHumanColliderMinimaDemanded } from "./IHumanColliderMinimaDemanded";
+import type { IHumanColliderPlacementMinimaSelection } from "./IHumanColliderPlacementMinimaSelection";
+import { prepareHumanColliderSegmentMinimum as prepareSegmentMinimum } from "./prepareHumanColliderSegmentMinimum";
 
 /**
  * Place the demanded segments and reduce their scalar bounds.
@@ -27,7 +21,7 @@ export function prepareHumanColliderPlacementMinima(
   selection?: IHumanColliderPlacementMinimaSelection,
 ): (bones: IAutoMovieResolvedBones) => number[] {
   const count: number = selection?.count ?? 1;
-  const demanded: IDemanded[] = [];
+  const demanded: IHumanColliderMinimaDemanded[] = [];
   for (const segment of segments) {
     const index: number =
       AutoMovieEngineBoneIndex[segment.bone as AutoMovieHumanoidBone];
@@ -50,11 +44,4 @@ export function prepareHumanColliderPlacementMinima(
     }
     return result;
   };
-}
-
-/**
- * A demanded segment, its bone's place in the posed list and its groups.
- */
-interface IDemanded extends IPreparedSegment {
-  groups: readonly number[];
 }

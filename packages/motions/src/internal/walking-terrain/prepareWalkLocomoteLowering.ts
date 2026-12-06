@@ -1,5 +1,4 @@
 import type { AutoMovieHumanSide } from "@automovie/interface";
-
 import {
   prepareHumanSampledTracks,
 } from "../posture-curves/sampling/prepareHumanSampledTracks";
@@ -8,6 +7,8 @@ import type { IWalkLocomoteSwingsSwing } from "./IWalkLocomoteSwingsSwing";
 import { WALK_LOCOMOTE_LOWERING_TOLERANCE } from "./WALK_LOCOMOTE_LOWERING_TOLERANCE";
 import { walkLocomoteLoweringMarks } from "./walkLocomoteLoweringMarks";
 import { walkLocomoteLoweringPitchTolerance } from "./walkLocomoteLoweringPitchTolerance";
+import type { IRockers } from "./prepare-walk-locomote-lowering/IRockers";
+import type { ILowered } from "./prepare-walk-locomote-lowering/ILowered";
 
 /**
  * Prepare a lowering's knot trajectory, every toe-off, heel strike and stance
@@ -32,7 +33,11 @@ export function prepareWalkLocomoteLowering(
   root: (t: number) => number[];
   pitches: (t: number) => Record<AutoMovieHumanSide, number>;
 } {
-  const base = { start: 0, end, step: HUMAN_ARM_TRAJECTORY_STEP };
+  const base: { start: number; end: number; step: number } = {
+    start: 0,
+    end,
+    step: HUMAN_ARM_TRAJECTORY_STEP,
+  };
   const marks: readonly number[] = walkLocomoteLoweringMarks(swings);
   const [root, left, right] = prepareHumanSampledTracks<ILowered>(
     [
@@ -62,14 +67,4 @@ export function prepareWalkLocomoteLowering(
     root: root!,
     pitches: (t) => ({ left: left!(t)[0]!, right: right!(t)[0]! }),
   };
-}
-
-/**
- * Each foot's rocker hand-overs, seconds (`walkStepFoot.rockers`).
- */
-type IRockers = Readonly<Record<AutoMovieHumanSide, readonly number[]>>;
-
-interface ILowered {
-  lowering: number;
-  pitch(side: AutoMovieHumanSide): number;
 }

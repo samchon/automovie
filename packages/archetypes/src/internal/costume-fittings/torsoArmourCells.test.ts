@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import type { IArmourProfileCell } from "./IArmourProfileCell";
 import type { IArmourProfileProfile } from "./IArmourProfileProfile";
 import { torsoArmourCells } from "./torsoArmourCells";
@@ -39,7 +39,7 @@ function most(cells: readonly IArmourProfileCell[], axis: "x" | "y" | "z"): numb
 
 function covered(cells: readonly IArmourProfileCell[], p: IAutoMovieVector3): boolean {
   return cells.some((cell: IArmourProfileCell): boolean =>
-    (["x", "y", "z"] as const).every(
+    (["x", "y", "z"] satisfies ("x" | "y" | "z")[]).every(
       (axis: "x" | "y" | "z"): boolean =>
         low(cell, axis) <= p[axis] && p[axis] <= high(cell, axis),
     ),
@@ -55,7 +55,7 @@ describe("torsoArmourCells", (): void => {
       ["x", 0.15],
       ["y", 0.18],
       ["z", 0.15],
-    ] as const) {
+    ] satisfies ["x" | "y" | "z", number][]) {
       assert.ok(Math.abs(least(cells, axis) + half) < 1e-12);
       assert.ok(Math.abs(most(cells, axis) - half) < 1e-12);
     }

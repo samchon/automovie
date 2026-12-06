@@ -6,13 +6,21 @@ import {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { blendVector } from "../../animation-channels/blendVector";
-import { AutoMovieEngineMath } from "../../../math/AutoMovieEngineMath";
-import { AutoMovieEngineMatrix4 } from "../../../math/AutoMovieEngineMatrix4";
-import { AutoMovieEngineQuaternion } from "../../../math/AutoMovieEngineQuaternion";
-import { AutoMovieEngineVector3 } from "../../../math/AutoMovieEngineVector3";
 import { readWorld } from "./readWorld";
 import { recompose } from "./recompose";
 import { validateInfluence } from "./validateInfluence";
+import { shortestArcBetween } from "../../rotation/shortestArcBetween";
+import { position } from "../../matrix/matrix4";
+import { decompose } from "../../matrix/matrix4";
+import { compose } from "../../matrix/matrix4";
+import { rotateVector } from "../../rotation/quaternion";
+import { prepareSlerp } from "../../rotation/quaternion";
+import { multiply } from "../../rotation/quaternion";
+import { length } from "../../vectors/vector3";
+import { subtract } from "../../vectors/vector3";
+import { normalize } from "../../vectors/vector3";
+import { add } from "../../vectors/vector3";
+import { scale } from "../../vectors/vector3";
 
 /**
  * Apply CCD or FABRIK to a world-space chain and update the caller's
@@ -44,20 +52,20 @@ export function applyIterativeIK(
     readWorld(world, id, "iterative IK chain"),
   );
   const before: IAutoMovieVector3[] = matrices.map(
-    (m: number[]): IAutoMovieVector3 => AutoMovieEngineMatrix4.position(m),
+    (m: number[]): IAutoMovieVector3 => position(m),
   );
   const lengths: number[] = [];
   for (let i: number = 0; i + 1 < before.length; ++i) {
-    const length: number = AutoMovieEngineVector3.length(
-      AutoMovieEngineVector3.subtract(before[i + 1]!, before[i]!),
+    const span: number = length(
+      subtract(before[i + 1]!, before[i]!),
     );
-    if (length <= 0)
+    if (span <= 0)
       throw new Error(
-        `world driver iterative IK segment ${i} length must be > 0, but was ${length}`,
+        `world driver iterative IK segment ${i} length must be > 0, but was ${span}`,
       );
-    lengths.push(length);
+    lengths.push(span);
   }
-  const goal: IAutoMovieVector3 = AutoMovieEngineMatrix4.position(
+  const goal: IAutoMovieVector3 = position(
     readWorld(world, d.goal, "iterative IK goal"),
   );
 
@@ -113,8 +121,8 @@ function solveCcd(
   const tip: number = p.length - 1;
   for (let it: number = 0; it < iterations; ++it) {
     if (
-      AutoMovieEngineVector3.length(
-        AutoMovieEngineVector3.subtract(p[tip]!, goal),
+      length(
+        subtract(p[tip]!, goal),
       ) <= CONVERGENCE_EPSILON
     )
       break;
@@ -122,20 +130,20 @@ function solveCcd(
       // A degenerate direction (tip or goal exactly on the pivot) normalizes to
       // the zero vector, and rotationBetween of a zero vector is the identity.
       // The pivot simply contributes nothing that sweep, no guard needed.
-      const rot: IAutoMovieQuaternion = AutoMovieEngineMath.rotationBetween(
-        AutoMovieEngineVector3.normalize(
-          AutoMovieEngineVector3.subtract(p[tip]!, p[j]!),
+      const rot: IAutoMovieQuaternion = shortestArcBetween(
+        normalize(
+          subtract(p[tip]!, p[j]!),
         ),
-        AutoMovieEngineVector3.normalize(
-          AutoMovieEngineVector3.subtract(goal, p[j]!),
+        normalize(
+          subtract(goal, p[j]!),
         ),
       );
       for (let k: number = j + 1; k <= tip; ++k)
-        p[k] = AutoMovieEngineVector3.add(
+        p[k] = add(
           p[j]!,
-          AutoMovieEngineQuaternion.rotateVector(
+          rotateVector(
             rot,
-            AutoMovieEngineVector3.subtract(p[k]!, p[j]!),
+            subtract(p[k]!, p[j]!),
           ),
         );
     }
@@ -165,25 +173,25 @@ function solveFabrik(
     (sum: number, l: number): number => sum + l,
     0,
   );
-  const toGoal: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+  const toGoal: IAutoMovieVector3 = subtract(
     goal,
     root,
   );
-  const goalDistance: number = AutoMovieEngineVector3.length(toGoal);
+  const goalDistance: number = length(toGoal);
 
   if (goalDistance >= total) {
     // Segment lengths are validated strictly positive, so total > 0 and the
     // division below is always safe here.
-    const dir: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+    const dir: IAutoMovieVector3 = scale(
       toGoal,
       1 / goalDistance,
     );
     let cumulative: number = 0;
     for (let i: number = 1; i <= tip; ++i) {
       cumulative += lengths[i - 1]!;
-      p[i] = AutoMovieEngineVector3.add(
+      p[i] = add(
         root,
-        AutoMovieEngineVector3.scale(dir, cumulative),
+        scale(dir, cumulative),
       );
     }
     return p;
@@ -191,28 +199,28 @@ function solveFabrik(
 
   for (let it: number = 0; it < iterations; ++it) {
     if (
-      AutoMovieEngineVector3.length(
-        AutoMovieEngineVector3.subtract(p[tip]!, goal),
+      length(
+        subtract(p[tip]!, goal),
       ) <= CONVERGENCE_EPSILON
     )
       break;
     // backward: pin the tip on the goal, walk to the root
     p[tip] = { ...goal };
     for (let j: number = tip - 1; j >= 0; --j)
-      p[j] = AutoMovieEngineVector3.add(
+      p[j] = add(
         p[j + 1]!,
-        AutoMovieEngineVector3.scale(
-          unitOr(AutoMovieEngineVector3.subtract(p[j]!, p[j + 1]!)),
+        scale(
+          unitOr(subtract(p[j]!, p[j + 1]!)),
           lengths[j]!,
         ),
       );
     // forward: pin the root home, walk to the tip
     p[0] = { ...root };
     for (let j: number = 1; j <= tip; ++j)
-      p[j] = AutoMovieEngineVector3.add(
+      p[j] = add(
         p[j - 1]!,
-        AutoMovieEngineVector3.scale(
-          unitOr(AutoMovieEngineVector3.subtract(p[j]!, p[j - 1]!)),
+        scale(
+          unitOr(subtract(p[j]!, p[j - 1]!)),
           lengths[j - 1]!,
         ),
       );
@@ -224,9 +232,9 @@ function solveFabrik(
  * Unit vector of `v`, or the deterministic fallback when `v` is degenerate.
  */
 function unitOr(v: IAutoMovieVector3): IAutoMovieVector3 {
-  return AutoMovieEngineVector3.length(v) < 1e-12
+  return length(v) < 1e-12
     ? FALLBACK_DIR
-    : AutoMovieEngineVector3.normalize(v);
+    : normalize(v);
 }
 
 // The exact shortest-arc rotation now lives in worldShared.rotationBetween,
@@ -251,18 +259,18 @@ function writeChain(
   const tip: number = d.chain.length - 1;
   for (let j: number = 0; j <= tip; ++j) {
     const dec: IAutoMovieMatrix4.IDecomposeResult =
-      AutoMovieEngineMatrix4.decompose(matrices[j]!);
+      decompose(matrices[j]!);
     const rotation: IAutoMovieQuaternion =
       j < tip
-        ? AutoMovieEngineQuaternion.prepareSlerp(
+        ? prepareSlerp(
             dec.rotation,
-            AutoMovieEngineQuaternion.multiply(
-              AutoMovieEngineMath.rotationBetween(
+            multiply(
+              shortestArcBetween(
                 unitOr(
-                  AutoMovieEngineVector3.subtract(before[j + 1]!, before[j]!),
+                  subtract(before[j + 1]!, before[j]!),
                 ),
                 unitOr(
-                  AutoMovieEngineVector3.subtract(after[j + 1]!, after[j]!),
+                  subtract(after[j + 1]!, after[j]!),
                 ),
               ),
               dec.rotation,
@@ -271,7 +279,7 @@ function writeChain(
         : dec.rotation;
     world.set(
       d.chain[j]!,
-      AutoMovieEngineMatrix4.compose(
+      compose(
         blendVector(before[j]!, after[j]!, t),
         rotation,
         dec.scale,

@@ -220,7 +220,7 @@ function layTransport(
   previous: IArmTrajectoryPlan,
   decision?: IHumanArmPlannedDecision,
 ): IArmTrajectoryPlan {
-  const { hold, ...span } = later[index]!;
+  const { hold, held, ...span } = later[index]!;
   return lay(
     {
       context: props.context,
@@ -229,6 +229,7 @@ function layTransport(
       base: previous,
       span,
       ...(hold === undefined ? {} : { hold }),
+      ...(held === undefined ? {} : { held }),
       after: index === later.length - 1 ? (props.after ?? "goal") : "angles",
       ...(props.disc === undefined ? {} : { disc: props.disc }),
       ...(props.skinDistance === undefined
@@ -403,6 +404,9 @@ function lay(
         ...(arm.on === undefined ? {} : { on: arm.on }),
         // The law's own fit of the hold's first goal, which the hold continues.
         ...(arm.hold === undefined ? {} : { hold: arm.hold }),
+        // The object the hand holds over this span, kept clear of the body as
+        // one of the hand's colliders (MoveIt `AttachedBody`).
+        ...(arm.held === undefined ? {} : { held: arm.held }),
         ...(props.pace === undefined ? {} : { pace: props.pace }),
         ...(arm.perceived === undefined ? {} : { perceived: arm.perceived }),
         ...(arm.tracked === undefined ? {} : { tracked: arm.tracked }),

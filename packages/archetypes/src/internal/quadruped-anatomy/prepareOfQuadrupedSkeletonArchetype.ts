@@ -12,7 +12,9 @@ import { QUADRUPED_SCAPULA_BONES } from "./QUADRUPED_SCAPULA_BONES";
 
 import { prepareQuadrupedFrames } from "../quadruped-placement/prepareQuadrupedFrames";
 
-import { AutoMovieArchetypeQuadrupedSkeleton } from "../../animals/AutoMovieArchetypeQuadrupedSkeleton";
+import { QUADRUPED_SKELETON_BONES } from "./QUADRUPED_SKELETON_BONES";
+
+import { QUADRUPED_SKELETON_INDEX } from "./QUADRUPED_SKELETON_INDEX";
 
 /** Read the built links into the shared generic rig representation. */
 export function prepareOfQuadrupedSkeletonArchetype(
@@ -21,26 +23,26 @@ export function prepareOfQuadrupedSkeletonArchetype(
   animal: Pick<AutoMovieArchetype, "id" | "archetype" | "record" | "parts">,
 ) => IAutoMovieArticulatedRig<AutoMovieArchetypeQuadrupedBody.Bone> {
   const framesOf: ReturnType<typeof prepareQuadrupedFrames> =
-    prepareQuadrupedFrames(source, AutoMovieArchetypeQuadrupedSkeleton.BONES);
+    prepareQuadrupedFrames(source, QUADRUPED_SKELETON_BONES);
   const axes: IAutoMovieTransform = AutoMovieArchetypeFrame.upright({
     x: 0,
     y: 0,
     z: 0,
   });
-  const parents: (AutoMovieArchetypeQuadrupedBody.Bone | null)[] = AutoMovieArchetypeQuadrupedSkeleton.BONES.map(
+  const parents: (AutoMovieArchetypeQuadrupedBody.Bone | null)[] = QUADRUPED_SKELETON_BONES.map(
     () => null,
   );
-  parents[AutoMovieArchetypeQuadrupedSkeleton.INDEX.hindquarters] = "trunk";
-  parents[AutoMovieArchetypeQuadrupedSkeleton.INDEX.neck] = "trunk";
-  parents[AutoMovieArchetypeQuadrupedSkeleton.INDEX.head] = "neck";
-  parents[AutoMovieArchetypeQuadrupedSkeleton.INDEX.tail] = "hindquarters";
-  parents[AutoMovieArchetypeQuadrupedSkeleton.INDEX.leftForeScapula] = "trunk";
-  parents[AutoMovieArchetypeQuadrupedSkeleton.INDEX.rightForeScapula] = "trunk";
+  parents[QUADRUPED_SKELETON_INDEX.hindquarters] = "trunk";
+  parents[QUADRUPED_SKELETON_INDEX.neck] = "trunk";
+  parents[QUADRUPED_SKELETON_INDEX.head] = "neck";
+  parents[QUADRUPED_SKELETON_INDEX.tail] = "hindquarters";
+  parents[QUADRUPED_SKELETON_INDEX.leftForeScapula] = "trunk";
+  parents[QUADRUPED_SKELETON_INDEX.rightForeScapula] = "trunk";
   for (const limb of AutoMovieArchetypeQuadrupedBody.LIMBS) {
     const chain: readonly AutoMovieArchetypeQuadrupedBody.Bone[] =
       AutoMovieArchetypeQuadrupedBody.BONES[limb];
     for (let index: number = 0; index < chain.length; index++)
-      parents[AutoMovieArchetypeQuadrupedSkeleton.INDEX[chain[index]!]] =
+      parents[QUADRUPED_SKELETON_INDEX[chain[index]!]] =
         index === 0
           ? limb === "leftFore" || limb === "rightFore"
             ? QUADRUPED_SCAPULA_BONES[limb]
@@ -69,10 +71,10 @@ export function prepareOfQuadrupedSkeletonArchetype(
       id: `${animal.id}/quadruped`,
       bones: bones.map(
         (bone: AutoMovieArchetypeQuadrupedBody.Bone): IAutoMovieArticulatedRig<AutoMovieArchetypeQuadrupedBody.Bone>["bones"][number] => {
-          const parent: AutoMovieArchetypeQuadrupedBody.Bone | null = parents[AutoMovieArchetypeQuadrupedSkeleton.INDEX[bone]]!;
-          const frame: IAutoMovieTransform = frames[AutoMovieArchetypeQuadrupedSkeleton.INDEX[bone]]!;
-          const base: IAutoMovieTransform = parent === null ? axes : frames[AutoMovieArchetypeQuadrupedSkeleton.INDEX[parent]]!;
-          const inverse: IAutoMovieTransform["rotation"] = parent === null ? axes.rotation : inverses[AutoMovieArchetypeQuadrupedSkeleton.INDEX[parent]]!;
+          const parent: AutoMovieArchetypeQuadrupedBody.Bone | null = parents[QUADRUPED_SKELETON_INDEX[bone]]!;
+          const frame: IAutoMovieTransform = frames[QUADRUPED_SKELETON_INDEX[bone]]!;
+          const base: IAutoMovieTransform = parent === null ? axes : frames[QUADRUPED_SKELETON_INDEX[parent]]!;
+          const inverse: IAutoMovieTransform["rotation"] = parent === null ? axes.rotation : inverses[QUADRUPED_SKELETON_INDEX[parent]]!;
           return {
             bone,
             parent,

@@ -3,6 +3,8 @@ import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
 import { SCENE_FLIGHT } from "../internal/motion-ballistic/SCENE_FLIGHT";
 import { SCENE_HIT } from "../internal/motion-ballistic/SCENE_HIT";
 import { SCENE_REBOUND } from "../internal/motion-ballistic/SCENE_REBOUND";
+import type { ISceneFlightData } from "../internal/motion-ballistic/ISceneFlightData";
+import type { ISceneHitData } from "../internal/motion-ballistic/ISceneHitData";
 import { ballisticPrepareFlight } from "../internal/motion-ballistic/ballisticPrepareFlight";
 import { ballisticPrepare } from "../internal/motion-ballistic/ballisticPrepare";
 import { ballisticPrepareGate } from "../internal/motion-ballistic/ballisticPrepareGate";
@@ -458,8 +460,8 @@ export namespace AutoMovieEngineMotionBallistic {
 
   /** A launch bound to its placed prop, collider set and film interval. */
   export interface ISceneFlight {
-    /** Brands a flight `prepareSceneFlight` bound. */
-    readonly [SCENE_FLIGHT]: true;
+    /** Brands a flight `prepareSceneFlight` bound, with the data it bound. */
+    readonly [SCENE_FLIGHT]: ISceneFlightData;
 
     /** Film seconds covered by the launch. */
     readonly interval: Readonly<IAutoMovieMotionInterval>;
@@ -467,8 +469,8 @@ export namespace AutoMovieEngineMotionBallistic {
 
   /** World-space contact witnessed on one bound flight's launch clock. */
   export interface ISceneHit extends IAutoMovieHit {
-    /** Brands a hit `touch` witnessed on a bound flight. */
-    readonly [SCENE_HIT]: true;
+    /** Brands a hit `touch` witnessed on a bound flight, with its flight. */
+    readonly [SCENE_HIT]: ISceneHitData;
 
     /** Seconds since launch at first contact. */
     readonly time: number;
@@ -485,8 +487,8 @@ export namespace AutoMovieEngineMotionBallistic {
 
   /** A continuation produced from a bound flight and contact. */
   export interface ISceneRebound {
-    /** Brands a continuation from a bound flight. */
-    readonly [SCENE_REBOUND]: true;
+    /** Brands a continuation from a bound flight, with its film-clock reader. */
+    readonly [SCENE_REBOUND]: (t: number) => IAutoMovieProjectileState;
 
     /** The continuation segment's kind: flight, roll or rest. */
     readonly kind: IAutoMovieProjectileContinue.ISegment["kind"];

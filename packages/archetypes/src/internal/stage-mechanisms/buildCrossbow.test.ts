@@ -1,6 +1,6 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import type { AutoMovieArchetypeBow } from "../../weapons/AutoMovieArchetypeBow";
@@ -22,7 +22,7 @@ test("braces the bow's tips level with the string at rest, its centre a brace he
   const rail = bow.affordance("rail").frame.translation;
   assert.equal(rail.y, nock.y);
   assert.ok(Math.abs(rail.z - nock.z - 0.12) <= 1e-15);
-  for (const [id, sign] of [["upperLimb", 1], ["lowerLimb", -1]] as const) {
+  for (const [id, sign] of [["upperLimb", 1], ["lowerLimb", -1]] satisfies ["upperLimb" | "lowerLimb", number][]) {
     const limb = bow.parts.find((part): boolean => part.id === id);
     if (limb?.geometry.type !== "primitive" || limb.geometry.shape.type === "box" || limb.transform === null) assert.fail(id);
     const axis = AutoMovieEngineQuaternion.rotateVector(limb.transform.rotation, { x: 0, y: 1, z: 0 });

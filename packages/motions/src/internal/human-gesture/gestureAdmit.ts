@@ -1,32 +1,31 @@
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionHumanGesture,
-  IAutoMovieMotionHumanGestureStroke,
 } from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { gestureStrokeTables } from "./gestureStrokeTables";
+import { GESTURE_STROKE_HANDS } from "./GESTURE_STROKE_HANDS";
+import type { GestureHands } from "./GestureHands";
+import type { IGestureStrokeRhythm } from "./IGestureStrokeRhythm";
 import type { IAdmittedGesture } from "./IAdmittedGesture";
-
-/** Ordinary bow depth among the conventional 15, 30 and 45 degree bows. */
-const BOW: number = 30;
-
-/** Two standard deviations past the mean of 33 standing bows (Kawabata et al. 2009, Table 1). */
-const DEEPEST_BOW: number = 60 + 2 * 11.1;
+import { BOW } from "./gesture-admit/BOW";
+import { DEEPEST_BOW } from "./gesture-admit/DEEPEST_BOW";
 
 /**
  * A gesture's admitted counts and the hands it moves: its stroke count (the
  * parameter or the kind's rhythm), its hold, its bow depth within
  * `DEEPEST_BOW`, a point's target and an aimed digit's shape, then the
- * sides its kind moves (`gestureStrokeTables.HANDS`).
- * Parameter p: The gesture's parameters.
- * Parameter rhythm: The kind's rhythm.
- * Returns: The admitted counts and the moving sides.
- * For a bad count, hold or depth, a point without a
+ * sides its kind moves (`GESTURE_STROKE_HANDS`).
+ *
+ * @param p The gesture's parameters.
+ * @param rhythm The kind's rhythm.
+ * @returns The admitted counts and the moving sides.
+ * @throws {AutoMovieMotionHumanRefusal} For a bad count, hold or depth, a point without a
  * target, or an aim without a shape.
  */
 export function gestureAdmit(
   p: IAutoMovieMotionHumanGesture.IParams,
-  rhythm: (typeof gestureStrokeTables.RHYTHM)[IAutoMovieMotionHumanGestureStroke.Kind],
+  rhythm: IGestureStrokeRhythm,
 ): IAdmittedGesture {
   const cycles: number = AutoMovieMotionHumanRefusal.Bound.whole(
     "count",
@@ -62,7 +61,7 @@ export function gestureAdmit(
       fix: "give the gesture a shape whose digit is aimed, or leave out aim",
     });
   const sides: AutoMovieHumanSide[] = ((): AutoMovieHumanSide[] => {
-    const which: PlanSidesWhich = gestureStrokeTables.HANDS[p.kind];
+    const which: GestureHands = GESTURE_STROKE_HANDS[p.kind];
     return which === "both"
       ? ["left", "right"]
       : which === "one"
@@ -71,8 +70,3 @@ export function gestureAdmit(
   })();
   return { cycles, hold, depth, sides };
 }
-
-/**
- * The alternatives of `PlanSidesWhich`'s site.
- */
-type PlanSidesWhich = "one" | "both" | "none";

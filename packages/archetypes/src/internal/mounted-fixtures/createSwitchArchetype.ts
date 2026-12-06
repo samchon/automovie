@@ -8,7 +8,9 @@ import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDraw
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
-import { AutoMovieArchetypeSwitch } from "../../architecture/AutoMovieArchetypeSwitch";
+import type { AutoMovieArchetypeSwitch } from "../../architecture/AutoMovieArchetypeSwitch";
+import { SWITCH_BANDS } from "./SWITCH_BANDS";
+import { SWITCH_UNITS } from "./SWITCH_UNITS";
 
 /**
  * A wall control pressed with a finger: a rocker light switch or a round call
@@ -24,15 +26,15 @@ export function createSwitchArchetype(
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeSwitch.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeSwitch.Dimension>(
       "switch",
-      AutoMovieArchetypeSwitch.UNITS,
+      SWITCH_UNITS,
       seed,
       params,
     );
   const kind: AutoMovieArchetypeSwitch.Kind = params.kind;
   const d: Record<AutoMovieArchetypeSwitch.Dimension, number> =
     draw.dimensions(
-      AutoMovieArchetypeSwitch.BANDS[kind],
-      AutoMovieArchetypeSwitch.BANDS,
+      SWITCH_BANDS[kind],
+      SWITCH_BANDS,
     );
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeSwitch.Affordance,

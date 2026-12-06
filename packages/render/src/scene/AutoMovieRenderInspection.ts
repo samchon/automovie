@@ -255,6 +255,9 @@ export namespace AutoMovieRenderInspection {
    * uses both shot clocks across the preceding output boundary, with retimes
    * and breaks respected. Compare only when both endpoint records are valid.
    * Repeated, reverse and out-of-order reads select the same checks.
+   *
+   * @param props The placed sample, the output rate and the declarations.
+   * @returns The observer's checks for this sample, in declaration order.
    */
   export function selectPlacedChecks(
     props: IAutoMovieRenderSelectPlacedChecksProps,
@@ -265,6 +268,9 @@ export namespace AutoMovieRenderInspection {
    * Read the settled scene and run its source-selected checks.
    *
    * Read current world matrices without seeking or choosing intended contact.
+   *
+   * @param props The original scene, delivery camera, placed clock and checks.
+   * @returns Findings and coverage for this placed observation.
    */
   export function observePlacedScene(
     props: IAutoMovieRenderObservePlacedSceneProps,
@@ -450,6 +456,9 @@ export namespace AutoMovieRenderInspection {
    * Use the settled scene before inspection changes its layers or materials.
    * Report transparent hits and the dominant bone where available. Report
    * unreadable instanced, batched or GPU-displaced meshes as skipped.
+   *
+   * @param props The scene, the camera and the point.
+   * @returns The point, its ordered hits and the meshes it could not read.
    */
   export function pick(props: IPickProps): IAutoMovieInspectionPick {
     return pickRenderInspection(props);

@@ -1,6 +1,6 @@
 import type { IAutoMovieLight } from "@automovie/interface";
 import * as THREE from "three";
-import { AutoMovieRenderSceneMotion } from "../../scene/AutoMovieRenderSceneMotion";
+import { applySceneObjectTransform } from "../skeletal-pose/applySceneObjectTransform";
 import { isPointLight } from "../three-kinds/isPointLight";
 import { isRectAreaLight } from "../three-kinds/isRectAreaLight";
 import { isSpotLight } from "../three-kinds/isSpotLight";
@@ -36,7 +36,7 @@ export function applySceneLightState(
   target: THREE.Light,
   light: IAutoMovieLight,
 ): void {
-  AutoMovieRenderSceneMotion.applyTransform(target, light.transform);
+  applySceneObjectTransform(target, light.transform);
   target.color.setRGB(light.color.r, light.color.g, light.color.b);
   target.intensity = light.intensity;
   if (light.type === "point" && isPointLight(target))

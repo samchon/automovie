@@ -1,5 +1,6 @@
 import type { IAutoMovieRenderViewerCameraDepthPrecisionReport } from "../../scene/IAutoMovieRenderViewerCameraDepthPrecisionReport";
 import type { IEvaluateViewerCameraDepthPrecisionProps } from "./IEvaluateViewerCameraDepthPrecisionProps";
+import type { IEvaluateViewerCameraDepthPrecisionBase } from "./IEvaluateViewerCameraDepthPrecisionBase";
 
 /**
  * Observe the bound draw framebuffer and compare its depth capability with a
@@ -59,15 +60,4 @@ export function evaluateViewerCameraDepthPrecision(
   if (observedDepthBits < props.source.depthPrecision.minimumDepthBits)
     return { ...base, status: "insufficient-capability", passed: false };
   return { ...base, status: "satisfied", passed: true };
-}
-
-interface IEvaluateViewerCameraDepthPrecisionBase {
-  camera: string;
-  sourceNear: number;
-  sourceFar: number;
-  realizedNear: number;
-  realizedFar: number;
-  minimumDepthBits: number;
-  observedDepthBits: number | null;
-  projection: "standard" | "logarithmic" | "reversed" | "logarithmic-reversed";
 }

@@ -8,7 +8,10 @@ import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDraw
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
-import { AutoMovieArchetypeTent } from "../../nature/AutoMovieArchetypeTent";
+import type { AutoMovieArchetypeTent } from "../../nature/AutoMovieArchetypeTent";
+import { TENT_BANDS } from "./TENT_BANDS";
+import { TENT_SLAB } from "./TENT_SLAB";
+import { TENT_UNITS } from "./TENT_UNITS";
 
 /**
  * A relief family tent: UNHCR's eco-design family tent, a ridge tent with a
@@ -24,13 +27,13 @@ export function createTentArchetype(
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeTent.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeTent.Dimension>(
       "tent",
-      AutoMovieArchetypeTent.UNITS,
+      TENT_UNITS,
       seed,
       params,
     );
   const kind: AutoMovieArchetypeTent.Kind = params.kind;
   const d: Record<AutoMovieArchetypeTent.Dimension, number> = draw.dimensions(
-    AutoMovieArchetypeTent.BANDS[kind],
+    TENT_BANDS[kind],
   );
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeTent.Affordance,
@@ -57,7 +60,7 @@ export function createTentArchetype(
   const rise: number = d.centre - d.wall;
   const slope: number = Math.hypot(half, rise);
   const tilt: number = Math.atan2(rise, half);
-  const thick: number = d.width * AutoMovieArchetypeTent.SLAB;
+  const thick: number = d.width * TENT_SLAB;
   for (const [id, sign] of [
     ["roofLeft", 1],
     ["roofRight", -1],

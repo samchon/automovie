@@ -7,10 +7,11 @@ import { count as humanFormationCount } from "./count";
  * A slot in the formation's own frame: its lateral and depth offsets from the
  * frame's origin, its facing relative to the frame, and its block, rank and
  * file.
- * Parameter formation: The formation.
- * Parameter index: The slot, from 0 in member order.
- * Returns: The slot's local place.
- * When the slot lies outside the formation.
+ *
+ * @param formation The formation.
+ * @param index The slot, from 0 in member order.
+ * @returns The slot's local place.
+ * @throws {RangeError} When the slot lies outside the formation.
  */
 export function local(
   formation: IAutoMovieMotionHumanFormation,

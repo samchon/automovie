@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { AutoMovieRenderMaterial } from "../../scene/AutoMovieRenderMaterial";
+import { addRenderShaderPatch } from "../material-textures/addRenderShaderPatch";
 import type { IAutoMovieRenderMaterialShaderSource } from "../../scene/IAutoMovieRenderMaterialShaderSource";
 import { getSubsurfaceTexture } from "./getSubsurfaceTexture";
 import { subsurfaceFragment } from "./subsurfaceFragment";
@@ -16,15 +16,15 @@ export function applySubsurfaceShading(
   material: THREE.MeshPhysicalMaterial,
   radius: IApplySubsurfaceShadingImplementationRadius,
 ): void {
-  const radiusUniform: IApplySubsurfaceShadingImplementationRadiusUniform = {
+  const radiusUniform: THREE.IUniform<THREE.Vector3> = {
     value: new THREE.Vector3(radius.r, radius.g, radius.b),
   };
-  const tableUniform: IApplySubsurfaceShadingImplementationTableUniform = {
+  const tableUniform: THREE.IUniform<THREE.DataTexture> = {
     value: getSubsurfaceTexture(),
   };
   material.userData.autoMovieSubsurfaceTexture = tableUniform.value;
   material.userData.subsurfaceRadius = { ...radius };
-  AutoMovieRenderMaterial.addShaderPatch(material, {
+  addRenderShaderPatch(material, {
     key: "automovie-subsurface",
     apply: (shader: IAutoMovieRenderMaterialShaderSource): void => {
       shader.uniforms.subsurfaceRadius = radiusUniform;
@@ -32,12 +32,4 @@ export function applySubsurfaceShading(
       shader.fragmentShader = subsurfaceFragment(shader.fragmentShader);
     },
   });
-}
-
-interface IApplySubsurfaceShadingImplementationRadiusUniform {
-  value: THREE.Vector3;
-}
-
-interface IApplySubsurfaceShadingImplementationTableUniform {
-  value: THREE.DataTexture;
 }

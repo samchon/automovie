@@ -1,5 +1,5 @@
 import type { IAutoMovieFitChainToTargetProps, AutoMovieHumanoidBone } from "@automovie/interface";
-import { AutoMovieEngineKinematics } from "../../kinematics/AutoMovieEngineKinematics";
+import { readJointRomConstraint } from "../joint-rom/readJointRomConstraint";
 
 import type { AutoMovieEngineMotionKinematics } from "../../motion/AutoMovieEngineMotionKinematics";
 import type { IHingedEnd } from "./IHingedEnd";
@@ -16,7 +16,7 @@ export function prepareHingedEnd(
   return {
     basis: rig.basis(effector, "decomposeJointRotation axes"),
     frame: source.restFrames?.[effector],
-    constraint: AutoMovieEngineKinematics.getConstraint(
+    constraint: readJointRomConstraint(
       effector,
       rig.bone(effector)?.constraint ?? null,
     ),

@@ -18,8 +18,9 @@ import { APPLIANCE_CONSTRUCTION_ZONES } from "./APPLIANCE_CONSTRUCTION_ZONES";
  * The hob and its zones are contacts; the oven door, its handle and the knobs
  * are drawn but are not contacts, since no source read places them or gives
  * their travel.
- * Parameter builder: The builder to fill.
- * Parameter d: The drawn dimensions.
+ *
+ * @param builder The builder to fill.
+ * @param d The drawn dimensions.
  */
 export function cookerApplianceConstruction(builder: ApplianceConstructionBuilder, d: ApplianceConstructionDrawn): void {
   const height: number = d.height!;

@@ -12,11 +12,12 @@ import type { IDesignResult } from "./IDesignResult";
  * design's anchor and facing turned about (the engine lays a layout's depth
  * ahead, the formation behind), and every member that is performed as a hero
  * override, so the population layer draws the others.
- * Parameter ensemble: The ensemble, standing in a formation.
- * Parameter props: The design's id and model group, and the film second its frame
+ *
+ * @param ensemble The ensemble, standing in a formation.
+ * @param props The design's id and model group, and the film second its frame
  * is read at.
- * Returns: The design.
- * When the ensemble has no formation or no population
+ * @returns The design.
+ * @throws {AutoMovieMotionHumanRefusal} When the ensemble has no formation or no population
  * member.
  */
 export function design(

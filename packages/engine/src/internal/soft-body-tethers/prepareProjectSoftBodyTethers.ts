@@ -34,7 +34,7 @@ export function prepareProjectSoftBodyTethers(
   }[] = [];
   for (let particle: number = 0; particle < root.length; ++particle)
     if (root[particle] >= 0) {
-      const limit = length[particle];
+      const limit: number = length[particle];
       tethered.push({
         particle,
         start: particle * 3,

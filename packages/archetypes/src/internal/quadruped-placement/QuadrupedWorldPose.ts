@@ -11,13 +11,17 @@ import type {
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
-import { AutoMovieArchetypeQuadrupedSkeleton } from "../../animals/AutoMovieArchetypeQuadrupedSkeleton";
+import { QUADRUPED_SKELETON_BONES } from "../quadruped-anatomy/QUADRUPED_SKELETON_BONES";
+import { QUADRUPED_SKELETON_INDEX } from "../quadruped-anatomy/QUADRUPED_SKELETON_INDEX";
+import { prepareOfQuadrupedSkeletonArchetype } from "../quadruped-anatomy/prepareOfQuadrupedSkeletonArchetype";
 import { prepareQuadrupedFrames } from "./prepareQuadrupedFrames";
 
 import type { IQuadrupedWorldPoseCarriers } from "./IQuadrupedWorldPoseCarriers";
 import type { IQuadrupedWorldPosePrepared } from "./IQuadrupedWorldPosePrepared";
 import type { IQuadrupedWorldPoseLink } from "./IQuadrupedWorldPoseLink";
 import type { IQuadrupedWorldPosePose } from "./IQuadrupedWorldPosePose";
+import type { IQuadrupedWorldPoseRotationRead } from "./IQuadrupedWorldPoseRotationRead";
+import { emitApplyQuadrupedCarrierPose } from "./emitApplyQuadrupedCarrierPose";
 import { framesQuadrupedWorldPose } from "./framesQuadrupedWorldPose";
 
 /**
@@ -33,11 +37,11 @@ import { framesQuadrupedWorldPose } from "./framesQuadrupedWorldPose";
  * under a chosen placement. `capture` binds the transitions between the two
  * performances using the engine's world-frame and local rotation
  * inertialization. The cuts keep the full bounded follow-through.
- * Parameter animal: The source animal in its neutral pose, never changed.
- * Parameter carriers: The bone carrying each non-bone part and each contact, as
+ * @param animal The source animal in its neutral pose, never changed.
+ * @param carriers The bone carrying each non-bone part and each contact, as
  * `QuadrupedCarriage.of` gives them.
- * Returns: The prepared reader, emitter and blender.
- * When the animal lacks a bar of the shared quadruped
+ * @returns The prepared reader, emitter and blender.
+ * @throws {RangeError} When the animal lacks a bar of the shared quadruped
  * body.
  */
 export function QuadrupedWorldPose<Id extends string, D extends string>(
@@ -45,9 +49,9 @@ export function QuadrupedWorldPose<Id extends string, D extends string>(
   carriers: IQuadrupedWorldPoseCarriers,
 ): IQuadrupedWorldPosePrepared<Id, D> {
   const framesOf: ReturnType<typeof prepareQuadrupedFrames> =
-    prepareQuadrupedFrames(animal, AutoMovieArchetypeQuadrupedSkeleton.BONES);
+    prepareQuadrupedFrames(animal, QUADRUPED_SKELETON_BONES);
   const rig: IAutoMovieArticulatedRig<AutoMovieArchetypeQuadrupedBody.Bone> =
-    AutoMovieArchetypeQuadrupedSkeleton.prepareOf(animal)(animal);
+    prepareOfQuadrupedSkeletonArchetype(animal)(animal);
   const neutral: readonly (IAutoMovieTransform | undefined)[] =
     AutoMovieEngineKinematics.prepareArticulatedRig(rig).demand().read();
   const bones: readonly IQuadrupedWorldPoseLink[] = rig.bones.map(
@@ -59,14 +63,14 @@ export function QuadrupedWorldPose<Id extends string, D extends string>(
       attachment: { ...bone.rest.translation },
     }),
   );
-  const joints: readonly IRotationRead[] = bones.flatMap(
-    ({ bone, parent }: IQuadrupedWorldPoseLink): IRotationRead[] =>
+  const joints: readonly IQuadrupedWorldPoseRotationRead[] = bones.flatMap(
+    ({ bone, parent }: IQuadrupedWorldPoseLink): IQuadrupedWorldPoseRotationRead[] =>
       parent === null
         ? []
         : [
             {
-              index: AutoMovieArchetypeQuadrupedSkeleton.INDEX[bone],
-              parent: AutoMovieArchetypeQuadrupedSkeleton.INDEX[parent],
+              index: QUADRUPED_SKELETON_INDEX[bone],
+              parent: QUADRUPED_SKELETON_INDEX[parent],
             },
           ],
   );
@@ -89,7 +93,7 @@ export function QuadrupedWorldPose<Id extends string, D extends string>(
     return {
       root: AutoMovieArchetypeFrame.compose(
         placement,
-        frames[AutoMovieArchetypeQuadrupedSkeleton.INDEX.trunk]!,
+        frames[QUADRUPED_SKELETON_INDEX.trunk]!,
       ),
       local,
     };
@@ -102,7 +106,7 @@ export function QuadrupedWorldPose<Id extends string, D extends string>(
     pose: IQuadrupedWorldPosePose,
     placement: IAutoMovieTransform,
   ): AutoMovieArchetype<Id, D> {
-    return AutoMovieArchetypeQuadrupedSkeleton.apply(
+    return emitApplyQuadrupedCarrierPose(
       animal,
       neutral,
       framesQuadrupedWorldPose(bones, pose, placement),
@@ -164,9 +168,4 @@ export function QuadrupedWorldPose<Id extends string, D extends string>(
       return { root: root(elapsed, pose.root), local };
     };
   }
-}
-
-interface IRotationRead {
-  index: number;
-  parent: number;
 }

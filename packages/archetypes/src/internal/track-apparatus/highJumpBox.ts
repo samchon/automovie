@@ -14,8 +14,9 @@ import { AutoMovieArchetypeHighJump } from "../../sport/AutoMovieArchetypeHighJu
  *
  * The foot lies behind the zero line by the runway length less the floor's run,
  * the run being the floor's slope length projected over the depth.
- * Parameter builder: The builder.
- * Parameter d: The drawn dimensions.
+ *
+ * @param builder The builder.
+ * @param d The drawn dimensions.
  */
 export function highJumpBox(
   builder: AutoMovieArchetypeBuilder<

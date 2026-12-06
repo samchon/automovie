@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieAngleRange,
   IAutoMovieFitChainToTargetProps,
   IAutoMovieJointAxes,
   IAutoMoviePreparedChainPlant,
@@ -30,8 +31,8 @@ export function readHingeRange(
   prepared: Pick<IAutoMoviePreparedChainPlant, "lowerDomain">,
   axes: IAutoMovieJointAxes,
   basis: IAutoMovieJointAxes,
-): IReadHingeRangeResult | null {
-  const flexion: IReadHingeRangeFlexion | null | undefined =
+): IAutoMovieAngleRange | null {
+  const flexion: IAutoMovieAngleRange | null | undefined =
     prepared.lowerDomain.constraint?.flexion;
   if (flexion === null || flexion === undefined) return null;
   const length: number = AutoMovieEngineVector3.length(axes.flexion);
@@ -60,14 +61,4 @@ export function readHingeRange(
     min: (Math.min(...ends) * Math.PI) / 180,
     max: (Math.max(...ends) * Math.PI) / 180,
   };
-}
-
-interface IReadHingeRangeResult {
-  min: number;
-  max: number;
-}
-
-interface IReadHingeRangeFlexion {
-  min: number;
-  max: number;
 }

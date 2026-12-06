@@ -1,6 +1,6 @@
 import type { IAutoMovieModelPart } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { liftShaftParts } from "./liftShaftParts";
 
 const SHAFT = { thickness: 0.2, width: 2.4, height: 9, openings: [], centerY: 4.5, front: 1.1, back: -1.3, material: "concrete" };
@@ -24,7 +24,7 @@ test("closes the shaft: the side walls run between the plates and hold its full 
   const front = parts[0];
   assert.ok(front?.transform);
   close(front.transform.translation.z + 0.1, 1.1, "front outer face");
-  for (const [id, side] of [["side--1", -1], ["side-1", 1]] as const) {
+  for (const [id, side] of [["side--1", -1], ["side-1", 1]] satisfies [string, number][]) {
     const wall = box(parts, id);
     close(wall.minZ, back.maxZ, `${id} meets the back plate`);
     close(wall.maxZ, 1.1 - 0.2, `${id} meets the front plate`);

@@ -1,6 +1,6 @@
 import type { IAutoMovieTransform } from "@automovie/interface";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
-import { AutoMovieArchetypeEscalator } from "../../architecture/AutoMovieArchetypeEscalator";
+import type { AutoMovieArchetypeEscalator } from "../../architecture/AutoMovieArchetypeEscalator";
 
 /**
  * The moving flight a climb in `heading` reads, refused against the running

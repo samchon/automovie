@@ -1,9 +1,9 @@
-import { assert, describe, it } from "../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 
 import { prepareFormationTrajectoryFrame } from "./prepareFormationTrajectoryFrame";
 
 describe("prepareFormationTrajectoryFrame", () => {
-  it("interpolates between keys and holds the ends on out-of-order reads", () => {
+  test("interpolates between keys and holds the ends on out-of-order reads", () => {
     const read = prepareFormationTrajectoryFrame({
       kind: "trajectory",
       samples: [
@@ -20,7 +20,7 @@ describe("prepareFormationTrajectoryFrame", () => {
     assert.deepEqual(read(3), { at: { x: 3, y: 3, z: 3 }, heading: 90 });
   });
 
-  it("faces the first movement before departure and keeps the previous heading at a stop", () => {
+  test("faces the first movement before departure and keeps the previous heading at a stop", () => {
     const read = prepareFormationTrajectoryFrame({
       kind: "trajectory",
       samples: [
@@ -37,7 +37,7 @@ describe("prepareFormationTrajectoryFrame", () => {
     assert.equal(read(3).heading, 0);
   });
 
-  it("turns through 180 degrees on the short arc between authored headings", () => {
+  test("turns through 180 degrees on the short arc between authored headings", () => {
     const read = prepareFormationTrajectoryFrame({
       kind: "trajectory",
       samples: [
@@ -50,7 +50,7 @@ describe("prepareFormationTrajectoryFrame", () => {
     assert.equal(read(0.5).heading, 177.5);
   });
 
-  it("rejects a trajectory without samples and holds a single authored key", () => {
+  test("rejects a trajectory without samples and holds a single authored key", () => {
     assert.throws(
       () => prepareFormationTrajectoryFrame({ kind: "trajectory", samples: [] }),
       RangeError,

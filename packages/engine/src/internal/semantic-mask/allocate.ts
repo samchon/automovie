@@ -1,8 +1,8 @@
 import { AutoMovieSemanticKind, IAutoMovieSemanticMaskEntry, IAutoMovieSemanticMaskSlot } from "@automovie/interface";
-import { AutoMovieEngineRenderTarget } from "../../render/AutoMovieEngineRenderTarget";
 import { AutoMovieEngineSemanticMaskColors } from "../../render/AutoMovieEngineSemanticMaskColors";
 import { hashRenderId32 } from "../render-id-encoding/hashRenderId32";
 import type { IClaim } from "./IClaim";
+import { compareCodeUnits } from "../text-order/compareCodeUnits";
 
 /*
  * Assign every claim its colour.
@@ -15,7 +15,7 @@ export function allocate(claims: readonly IClaim[]): IAutoMovieSemanticMaskEntry
   const used: Set<number> = new Set<number>();
   return [...claims]
     .sort((left: IClaim, right: IClaim): number =>
-      AutoMovieEngineRenderTarget.compareAutoMovieRenderIds(left.id, right.id),
+      compareCodeUnits(left.id, right.id),
     )
     .map(
       (
@@ -44,7 +44,7 @@ export function allocate(claims: readonly IClaim[]): IAutoMovieSemanticMaskEntry
           label: claim.label,
           color: `#${color.toString(16).toUpperCase().padStart(6, "0")}`,
           owner: claim.owner,
-          nodes: [...claim.nodes].sort(AutoMovieEngineRenderTarget.compareAutoMovieRenderIds),
+          nodes: [...claim.nodes].sort(compareCodeUnits),
           slot: claim.slot,
         };
       },

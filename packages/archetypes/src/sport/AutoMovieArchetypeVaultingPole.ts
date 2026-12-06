@@ -1,11 +1,15 @@
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 
+import { VAULTING_POLE_BANDS } from "../internal/sport-implements/VAULTING_POLE_BANDS";
+import { VAULTING_POLE_BREAK } from "../internal/sport-implements/VAULTING_POLE_BREAK";
+import { VAULTING_POLE_HAND } from "../internal/sport-implements/VAULTING_POLE_HAND";
+import { VAULTING_POLE_SERIES } from "../internal/sport-implements/VAULTING_POLE_SERIES";
+import { VAULTING_POLE_STAGES } from "../internal/sport-implements/VAULTING_POLE_STAGES";
+import { VAULTING_POLE_TOLERANCE } from "../internal/sport-implements/VAULTING_POLE_TOLERANCE";
+import { VAULTING_POLE_UNITS } from "../internal/sport-implements/VAULTING_POLE_UNITS";
 import { createVaultingPoleArchetype } from "../internal/sport-implements/createVaultingPoleArchetype";
-import { VAULTING_POLE_RULE_SOURCE } from "../internal/track-apparatus/VAULTING_POLE_RULE_SOURCE";
 
 /** Constructs the vaulting pole archetype from its recipe. */
 export namespace AutoMovieArchetypeVaultingPole {
@@ -39,6 +43,7 @@ export namespace AutoMovieArchetypeVaultingPole {
    * @param seed The seed that draws the series when it is not given and every
    *   dimension left free inside its band; absent, the first series and the
    *   middle of each band.
+   * @returns The pole.
    * @throws {AutoMovieArchetypeRefusal} For a series UCS Spirit does not list
    *   with a length, or a fixed dimension outside its band; every band fits
    *   both grips on the shortest pole, so no other refusal is needed.
@@ -57,7 +62,7 @@ export namespace AutoMovieArchetypeVaultingPole {
    * A hand's breadth along the pole, metres: the run of one grip band. An
    * estimate, not read at a source.
    */
-  export const HAND: number = 0.1;
+  export const HAND: number = VAULTING_POLE_HAND;
 
   /**
    * The shortest chord a bending pole reaches, a share of its arc from the
@@ -65,7 +70,7 @@ export namespace AutoMovieArchetypeVaultingPole {
    * to about 60 % of its length (Linthorne 2000, Sports Engineering 3:205-218,
    * "Flexible-pole model").
    */
-  export const BREAK: number = 0.6;
+  export const BREAK: number = VAULTING_POLE_BREAK;
 
   /**
    * The longest link of the chain, metres: Godot's even-length tessellation
@@ -75,13 +80,13 @@ export namespace AutoMovieArchetypeVaultingPole {
    * eabb9a63d4bc70cd87e50d6af152f841ea549972, MIT, "Copyright (c) 2014-present
    * Godot Engine contributors").
    */
-  export const TOLERANCE: number = 0.2;
+  export const TOLERANCE: number = VAULTING_POLE_TOLERANCE;
 
   /**
    * The most times the chain's arc is halved: the same tessellation's
    * `max_stages`, 5.
    */
-  export const STAGES: number = 5;
+  export const STAGES: number = VAULTING_POLE_STAGES;
 
   /** A hinge of the chain, by its place from the plant end. */
   export type Bend = `bend${number}`;
@@ -125,14 +130,7 @@ export namespace AutoMovieArchetypeVaultingPole {
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    length: "m",
-    diameter: "m",
-    hold: "m",
-    spacing: "m",
-    mass: "kg",
-    rating: "kg",
-  };
+  > = VAULTING_POLE_UNITS;
 
   /** UCS Spirit's series read with a length. */
   export type Series = "235" | "305" | "520";
@@ -146,19 +144,7 @@ export namespace AutoMovieArchetypeVaultingPole {
    */
   export const SERIES: Readonly<
     Record<Series, Readonly<Partial<Record<Dimension, number>>>>
-  > = {
-    "235": {
-      length:
-        7 * AutoMovieArchetypeUnits.FOOT + 8 * AutoMovieArchetypeUnits.INCH,
-    },
-    "305": {
-      length: 10 * AutoMovieArchetypeUnits.FOOT,
-      rating: 90 * AutoMovieArchetypeUnits.POUND,
-    },
-    "520": {
-      length: 17 * AutoMovieArchetypeUnits.FOOT + AutoMovieArchetypeUnits.INCH,
-    },
-  };
+  > = VAULTING_POLE_SERIES;
 
   /**
    * The parameters: the series, and any free dimension fixed to a value inside
@@ -177,38 +163,5 @@ export namespace AutoMovieArchetypeVaultingPole {
   /** The band of each free dimension. */
   export const BANDS: Readonly<
     Record<Exclude<Dimension, "length">, IAutoMovieArchetypeBand>
-  > = {
-    diameter: AutoMovieArchetypeBand.metres(
-      0.03,
-      0.045,
-      `${VAULTING_POLE_RULE_SOURCE}; an estimate of a fibreglass pole's outer diameter; the UCS Spirit pages read give no diameter`,
-      true,
-    ),
-    hold: AutoMovieArchetypeBand.metres(
-      0.1,
-      0.3,
-      "the upper hand held a little below the top, a vaulter's habit; an estimate, not read at a source",
-      true,
-    ),
-    spacing: AutoMovieArchetypeBand.metres(
-      0.45,
-      0.65,
-      "the hands about shoulder width apart along the pole, a vaulter's habit; an estimate, not read at a source",
-      true,
-    ),
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      1.5,
-      3,
-      "an estimate of a fibreglass pole of these lengths; the UCS Spirit pages read give no mass",
-      true,
-    ),
-    rating: AutoMovieArchetypeBand.of(
-      "kg",
-      55 * AutoMovieArchetypeUnits.POUND,
-      220 * AutoMovieArchetypeUnits.POUND,
-      "UCS Spirit rates its poles from 55 to 220 lb (https://ucsspirit.com/products/ucs-spirit-vaulting-poles)",
-      true,
-    ),
-  };
+  > = VAULTING_POLE_BANDS;
 }

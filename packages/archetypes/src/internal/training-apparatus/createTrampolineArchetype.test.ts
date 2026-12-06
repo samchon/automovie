@@ -1,9 +1,9 @@
-import { archetypeExtent } from "../../../../../test/src/support/archetypes/archetypeExtent";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { archetypeExtent } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeExtent";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { createTrampolineArchetype } from "./createTrampolineArchetype";
 
 /** FIG Apparatus Norms, the trampoline: a frame 5.05 m by 2.91 m, its bed 4.28 m by 2.14 m, 1.155 m above the floor. */
-const FIG = { frame: { length: 5.05, width: 2.91 }, bed: { length: 4.28, width: 2.14 }, height: 1.155 } as const;
+const FIG = { frame: { length: 5.05, width: 2.91 }, bed: { length: 4.28, width: 2.14 }, height: 1.155 };
 const RAIL: number = 0.035;
 
 function near(actual: number, expected: number, label: string): void {

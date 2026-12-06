@@ -1,10 +1,10 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type { IAutoMovieAffordance, IAutoMovieVector3 } from "@automovie/interface";
 
-import { archetypeExtent } from "../../../../../test/src/support/archetypes/archetypeExtent";
-import { nclose } from "../../../../../test/src/support/numeric/nclose";
-import { vclose } from "../../../../../test/src/support/numeric/vclose";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { archetypeExtent } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeExtent";
+import { nclose } from "../../../../../tooling/test-runner/src/support/numeric/nclose";
+import { vclose } from "../../../../../tooling/test-runner/src/support/numeric/vclose";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import { UP } from "../world-axes/UP";
 import { createSurfboardArchetype } from "./createSurfboardArchetype";
@@ -54,7 +54,7 @@ describe("createSurfboardArchetype", (): void => {
     for (const [id, sign] of [
       ["leftRail", 1],
       ["rightRail", -1],
-    ] as const) {
+    ] satisfies ["leftRail" | "rightRail", number][]) {
       const rail: IAutoMovieAffordance = model.affordance(id);
       assert.equal(rail.kind, "ledge");
       assert.ok(vclose(rail.frame.translation, { x: (sign * width) / 2, y: 0, z: 0 }), id);

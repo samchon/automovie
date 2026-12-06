@@ -3,10 +3,11 @@ import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 import { AutoMovieEngineMotionProfile } from "../../motion/AutoMovieEngineMotionProfile";
 import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefusal";
 
-import { AutoMovieEngineMotionSail } from "../../motion/AutoMovieEngineMotionSail";
+import type { AutoMovieEngineMotionSail } from "../../motion/AutoMovieEngineMotionSail";
+import { sailSteady } from "./sailSteady";
 import { refused } from "./refused";
 import { wrap } from "./wrap";
-import { RAD } from "./RAD";
+import { DEG2RAD as RAD } from "../rotation/quaternion/DEG2RAD";
 
 /**
  * Plans a tack or a jibe from one heading to another.
@@ -19,9 +20,9 @@ export function sailTurn(
   const { before, heading, start, rate, acceleration } = props;
   if (rate <= 0) return refused("size", "rate", rate);
   if (acceleration <= 0) return refused("size", "acceleration", acceleration);
-  const first = AutoMovieEngineMotionSail.steady(before);
+  const first = sailSteady(before);
   if (!first.success) return first;
-  const last = AutoMovieEngineMotionSail.steady({ ...before, heading });
+  const last = sailSteady({ ...before, heading });
   if (!last.success) return last;
   const from = before.heading;
   const travel = wrap(heading - from);

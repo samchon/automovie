@@ -9,8 +9,8 @@ import type {
 
 import type { IRunStanceStance } from "../locomotion/IRunStanceStance";
 import { type IWalkStepFootStep } from "./IWalkStepFootStep";
-import type { WalkPace } from "./WalkPace";
-import type { WalkPath } from "../walk-footprints/WalkPath";
+import type { IWalkPace } from "./IWalkPace";
+import type { IWalkPath } from "../walk-footprints/IWalkPath";
 
 /** Footfalls, entry state and timing used to schedule both feet and the pelvis. */
 export interface IWalkStepsPelvisScope {
@@ -37,12 +37,12 @@ export interface IWalkStepsPelvisScope {
   /**
    * The walk's path on the floor.
    */
-  path: WalkPath;
+  path: IWalkPath;
 
   /**
    * The walk's pace.
    */
-  pace: WalkPace;
+  pace: IWalkPace;
 
   /**
    * A flight gait's stance, if the gait has flight.

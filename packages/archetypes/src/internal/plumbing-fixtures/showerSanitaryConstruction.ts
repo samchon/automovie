@@ -16,8 +16,9 @@ import { SANITARY_CONSTRUCTION_VALVE } from "./SANITARY_CONSTRUCTION_VALVE";
  *
  * The valve is a `knob` the hand turns from closed toward hot by the
  * pressure-balance cartridge's `VALVE` degrees.
- * Parameter builder: The builder to fill.
- * Parameter d: The drawn dimensions.
+ *
+ * @param builder The builder to fill.
+ * @param d The drawn dimensions.
  */
 export function showerSanitaryConstruction(builder: SanitaryConstructionBuilder, d: SanitaryConstructionDrawn): void {
   const inside: number = d.interior!;

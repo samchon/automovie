@@ -18,7 +18,6 @@ import type {
   IAutoMovieMotionHumanPreparedContact,
   IAutoMovieMotionHumanPreparedInput,
   IAutoMovieMotionHumanPreparedPart,
-  IAutoMoviePose,
   IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
@@ -34,6 +33,10 @@ import { prepareExternalHumanFrame } from "../reference-frames/prepareExternalHu
 import { TURN as HUMAN_SWING_PUMP_DATA_TURN } from "../carrier-swing/human-swing-pump-data/TURN";
 import { EXTENDED as HUMAN_SWING_PUMP_DATA_EXTENDED } from "../carrier-swing/human-swing-pump-data/EXTENDED";
 import { TUCKED as HUMAN_SWING_PUMP_DATA_TUCKED } from "../carrier-swing/human-swing-pump-data/TUCKED";
+import { SIDES } from "../reference-frames/SIDES";
+import type { PumpBone } from "./prepare-base-pump/PumpBone";
+import type { IPumpKey } from "./prepare-base-pump/IPumpKey";
+import type { IPumpPoseKey } from "./prepare-base-pump/IPumpPoseKey";
 
 /**
  * Key the seated pump from its carrier's published turning instants.
@@ -50,7 +53,7 @@ export function prepareBasePump<Instant extends string>(
   const { phases, seat, hands }: IAutoMovieMotionHumanBase.IPump<Instant> = props;
   const start: number = phases.time(props.start);
   const end: number = phases.time(props.end);
-  if (!(0 <= start && start < end && end <= phases.end))
+  if (start < 0 || end <= start || phases.end < end)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter", axis: "end", value: end,
       reason: "the pump needs an ordered window inside the action",
@@ -303,18 +306,4 @@ export function prepareBasePump<Instant extends string>(
       })),
     });
   }
-}
-
-const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
-
-type PumpBone = "spine" | "leftLowerLeg" | "rightLowerLeg";
-
-interface IPumpKey {
-  time: number;
-  extend?: boolean;
-}
-
-interface IPumpPoseKey {
-  time: number;
-  pose: IAutoMoviePose;
 }

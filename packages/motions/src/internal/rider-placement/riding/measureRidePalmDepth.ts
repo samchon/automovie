@@ -10,7 +10,7 @@ import type {
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { HUMAN_MOUNT_RIDER_CENTRE } from "../mount-transfers/HumanMountRider";
+import { HUMAN_MOUNT_RIDER_CENTRE } from "../mount-transfers/HUMAN_MOUNT_RIDER_CENTRE";
 
 /**
  * How deep a hand's palm skin lies below its palm socket at the station a
@@ -52,5 +52,3 @@ export function measureRidePalmDepth(
     normal,
   );
 }
-
-export { measureRidePalmDepthHandles } from "./measureRidePalmDepthHandles";

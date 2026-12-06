@@ -1,6 +1,8 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
+import { PREPARE_WALK_ROCKER_REACH_BOUNDARY_DEGREES as DEGREES } from "./PREPARE_WALK_ROCKER_REACH_BOUNDARY_DEGREES";
+
 /**
  * Prepare the intersection of a rigid ankle's pitch orbit and the leg's reach
  * sphere.
@@ -70,8 +72,3 @@ export function prepareWalkRockerReachBoundary(
       : undefined;
   };
 }
-
-/**
- * Degrees per radian.
- */
-const DEGREES: number = 180 / Math.PI;

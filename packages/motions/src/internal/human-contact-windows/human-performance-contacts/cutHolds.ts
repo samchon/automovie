@@ -2,9 +2,10 @@ import type { IAutoMovieMotionHumanSegment } from "@automovie/interface";
 
 /**
  * Roll back holds and takeovers in the part of an action removed by a cut.
- * Parameter person: The performer whose action was cut.
- * Parameter entry: The cut action's schedule index.
- * Parameter end: The inclusive film second where that action now ends.
+ *
+ * @param person The performer whose action was cut.
+ * @param entry The cut action's schedule index.
+ * @param end The inclusive film second where that action now ends.
  */
 export function cutHolds(
   person: IAutoMovieMotionHumanSegment.IPerson,

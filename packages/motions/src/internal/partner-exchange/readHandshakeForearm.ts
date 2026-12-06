@@ -13,9 +13,10 @@ import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human
  * elbow one forearm behind the wrist. The socket sits off the forearm's line
  * by the palm's depth, so this is shorter than the forearm plus the socket's
  * distance from the wrist.
- * Parameter body: The body.
- * Parameter side: The arm.
- * Returns: Metres.
+ *
+ * @param body The body.
+ * @param side The arm.
+ * @returns Metres.
  */
 export function readHandshakeForearm(
   body: IAutoMovieMotionHumanBody,

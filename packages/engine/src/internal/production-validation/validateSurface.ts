@@ -46,7 +46,7 @@ export function validateSurface(
   if (surface.availableStart !== undefined && surface.availableStart < 0)
     collector.push(
       "range",
-      `${path}.availableFrom`,
+      `${path}.availableStart`,
       "a scoped surface availability start must be nonnegative",
       surface.availableStart,
     );

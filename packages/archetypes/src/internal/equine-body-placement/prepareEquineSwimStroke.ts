@@ -4,7 +4,8 @@ import type { EquineSwimStrokeEnd } from "./EquineSwimStrokeEnd";
 import type { IEquineSwimStrokeAngles } from "./IEquineSwimStrokeAngles";
 import type { IEquineSwimStrokeEnd } from "./IEquineSwimStrokeEnd";
 import { EQUINE_SWIM_STROKE_EVENTS } from "./EQUINE_SWIM_STROKE_EVENTS";
-import type { IEquineSwimStrokeJoint } from "./IEquineSwimStrokeJoint";
+import { prepareCycleEquineSwimStroke as prepareCycle } from "./prepareCycleEquineSwimStroke";
+import { wrapEquineSwimStroke } from "./wrapEquineSwimStroke";
 
 /** Prepare the horse's fore and hind swimming strokes. */
 /**
@@ -31,10 +32,10 @@ import type { IEquineSwimStrokeJoint } from "./IEquineSwimStrokeJoint";
  * give an order or a phase name but no percentage, the event's phase is
  * authored inside that phase and stated in `EVENTS`. Shoulder and hip were not
  * measured; the humerus and femur swing between authored slopes, `SWING`.
- * Parameter end: The fore or the hind stroke.
- * Parameter phase: The stroke phase in cycles; any finite number, wrapped to [0,
+ * @param end The fore or the hind stroke.
+ * @param phase The stroke phase in cycles; any finite number, wrapped to [0,
  * 1).
- * Returns: The three included angles of that end's measured joints and the
+ * @returns The three included angles of that end's measured joints and the
  * slope of its upper bone, degrees.
  */
 export function prepareEquineSwimStroke(end: EquineSwimStrokeEnd): (phase: number) => IEquineSwimStrokeAngles {
@@ -49,7 +50,7 @@ export function prepareEquineSwimStroke(end: EquineSwimStrokeEnd): (phase: numbe
   );
   const lower: (since: number) => number = prepareCycle(events.lower, share);
   return (phase: number): IEquineSwimStrokeAngles => {
-    const u: number = phase - Math.floor(phase);
+    const u: number = wrapEquineSwimStroke(phase);
     return {
       swing: swing(u),
       upper: upper(u),
@@ -57,31 +58,4 @@ export function prepareEquineSwimStroke(end: EquineSwimStrokeEnd): (phase: numbe
       lower: lower(u),
     };
   };
-}
-
-/**
- * One joint's angle on its two minimum-jerk segments between its extremes.
- */
-function prepareCycle(
-  joint: IEquineSwimStrokeJoint,
-  share: (u: number) => number,
-): (phase: number) => number {
-  const { flexion, extension, flexed, extended } = joint;
-  const toFlexion: number = wrap(flexed - extended);
-  return (phase: number): number => {
-    const since: number = wrap(phase - extended);
-    if (since <= toFlexion)
-      return extension + (flexion - extension) * share(since / toFlexion);
-    return (
-      flexion +
-      (extension - flexion) * share((since - toFlexion) / (1 - toFlexion))
-    );
-  };
-}
-
-/**
- * A phase difference in [0, 1).
- */
-function wrap(value: number): number {
-  return value - Math.floor(value);
 }

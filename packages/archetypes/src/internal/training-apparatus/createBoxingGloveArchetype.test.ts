@@ -1,12 +1,12 @@
-import { archetypeBandSweep } from "../../../../../test/src/support/archetypes/archetypeBandSweep";
-import { archetypeExtent } from "../../../../../test/src/support/archetypes/archetypeExtent";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { archetypeBandSweep } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeBandSweep";
+import { archetypeExtent } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeExtent";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { createBoxingGloveArchetype } from "./createBoxingGloveArchetype";
 
 /** The avoirdupois ounce, kilograms. */
 const OUNCE: number = 0.028349523125;
 /** IBA Technical and Competition Rules, Appendix 11: the glove 20 cm long, 14 to 16 cm high, the cuff 8 to 10 cm. */
-const IBA = { length: 0.2, height: [0.14, 0.16], cuff: [0.08, 0.1] } as const;
+const IBA = { length: 0.2, height: [0.14, 0.16], cuff: [0.08, 0.1] } satisfies Record<string, number | [number, number]>;
 
 function near(actual: number, expected: number, label: string): void {
   assert(Math.abs(actual - expected) <= 1e-12, `${label}: ${actual}, ${expected} expected`);
@@ -25,7 +25,7 @@ describe("createBoxingGloveArchetype", (): void => {
   });
 
   test("weighs the glove at its named ounces", (): void => {
-    for (const [weight, ounces] of [["8oz", 8], ["10oz", 10], ["12oz", 12]] as const) {
+    for (const [weight, ounces] of [["8oz", 8], ["10oz", 10], ["12oz", 12]] satisfies ["8oz" | "10oz" | "12oz", number][]) {
       const glove = createBoxingGloveArchetype({ weight }, 1);
       near(glove.body.mass, ounces * OUNCE, weight);
       assert.equal(glove.name, `boxing glove ${weight}`);

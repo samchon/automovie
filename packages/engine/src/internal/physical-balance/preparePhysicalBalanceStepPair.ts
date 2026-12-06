@@ -1,11 +1,16 @@
 import type { IAutoMoviePhysicalSupportPatch, IAutoMovieVector3 } from "@automovie/interface";
-import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
-import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import { AutoMovieEnginePhysicalBalance } from "../../physics/AutoMovieEnginePhysicalBalance";
+import type { AutoMovieEnginePhysicalBalance } from "../../physics/AutoMovieEnginePhysicalBalance";
 import { PHYSICAL_BALANCE_MAXIMUM_PASSES } from "./PHYSICAL_BALANCE_MAXIMUM_PASSES";
 import { PHYSICAL_BALANCE_SETTLED_DISTANCE } from "./PHYSICAL_BALANCE_SETTLED_DISTANCE";
 import type { IPhysicalBalanceStepPair } from "./IPhysicalBalanceStepPair";
 import { searchPhysicalBalanceStep } from "./searchPhysicalBalanceStep";
+import { prepareConvexHull2D } from "../convex-hull/hullQueries";
+import { preparePhysicalBalanceDiverge } from "./preparePhysicalBalanceDiverge";
+import { preparePhysicalBalanceExcess } from "./preparePhysicalBalanceExcess";
+import { preparePhysicalBalanceHeld } from "./preparePhysicalBalanceHeld";
+import { preparePhysicalBalanceSwing } from "./preparePhysicalBalanceSwing";
+import { preparePhysicalBalanceUntil } from "./preparePhysicalBalanceUntil";
+import { scale } from "../vectors/vector3";
 
 /**
  * Plan one displacement for the two feet of a diagonal pair.
@@ -25,11 +30,11 @@ export function preparePhysicalBalanceStepPair(
     capturePoint,
     omega,
   }: AutoMovieEnginePhysicalBalance.IAssessment = scope;
-  const held = AutoMovieEnginePhysicalBalance.prepareHeld(scope);
-  const swing = AutoMovieEnginePhysicalBalance.prepareSwing(scope);
-  const until = AutoMovieEnginePhysicalBalance.prepareUntil(scope);
+  const held = preparePhysicalBalanceHeld(scope);
+  const swing = preparePhysicalBalanceSwing(scope);
+  const until = preparePhysicalBalanceUntil(scope);
   const hullOf: (points: readonly IAutoMovieVector3[]) => IAutoMovieVector3[] =
-    AutoMovieEngineMath.prepareConvexHull2D();
+    prepareConvexHull2D();
   return (lead, partner) => {
     const rest: IAutoMovieVector3[] = input.supports
       .filter(
@@ -57,10 +62,10 @@ export function preparePhysicalBalanceStepPair(
       return held(hullOf([...rest, ...moved(lead, d), ...moved(partner, d)]));
     }
     const still: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-    const stillExcess = AutoMovieEnginePhysicalBalance.prepareExcess(
+    const stillExcess = preparePhysicalBalanceExcess(
       after(still),
     );
-    const diverge = AutoMovieEnginePhysicalBalance.prepareDiverge(
+    const diverge = preparePhysicalBalanceDiverge(
       capturePoint,
       holding,
     );
@@ -72,13 +77,13 @@ export function preparePhysicalBalanceStepPair(
         z: xi.z - lead.position.z,
       };
       const gap: number = Math.hypot(aim.x, aim.z);
-      if (gap <= input.maximumStep && AutoMovieEnginePhysicalBalance.prepareExcess(after(aim))(xi) <= 0) return aim;
+      if (gap <= input.maximumStep && preparePhysicalBalanceExcess(after(aim))(xi) <= 0) return aim;
       const toward: IAutoMovieVector3 =
         gap > 0
           ? { x: aim.x / gap, y: 0, z: aim.z / gap }
           : { x: 0, y: 0, z: 1 };
       function step(d: number): IAutoMovieVector3 {
-        return AutoMovieEngineVector3.scale(toward, d);
+        return scale(toward, d);
       }
       return searchPhysicalBalanceStep(input.maximumStep, step, after, xi);
     }
@@ -99,7 +104,7 @@ export function preparePhysicalBalanceStepPair(
       if (Math.hypot(travel.x - before.x, travel.z - before.z) <= PHYSICAL_BALANCE_SETTLED_DISTANCE)
         break;
     }
-    const violation: number = AutoMovieEnginePhysicalBalance.prepareExcess(after(travel))(
+    const violation: number = preparePhysicalBalanceExcess(after(travel))(
       landing,
     );
     return {

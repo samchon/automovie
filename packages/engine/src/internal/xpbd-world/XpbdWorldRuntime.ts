@@ -1,11 +1,4 @@
-import type {
-  IAutoMoviePhysicalJoint,
-  IAutoMoviePhysicalShape,
-  IAutoMovieRigidTransform,
-  IAutoMovieVector3,
-} from "@automovie/interface";
-
-import { AutoMovieEnginePhysics } from "../../physics/AutoMovieEnginePhysics";
+import type { IAutoMoviePhysicalJoint, IAutoMoviePhysicalShape, IAutoMoviePhysicalShapeBounds, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
 import type { AutoMovieEngineXpbdArticulation } from "../../physics/AutoMovieEngineXpbdArticulation";
 import { AutoMovieEngineXpbdBody } from "../../physics/AutoMovieEngineXpbdBody";
 import { AutoMovieEngineXpbdCollider } from "../../physics/AutoMovieEngineXpbdCollider";
@@ -16,18 +9,8 @@ import { prepareXpbdJointPositions } from "../xpbd-joint/prepareXpbdJointPositio
 import { prepareXpbdLoopMotors } from "../xpbd-joint/prepareXpbdLoopMotors";
 import type { IXpbdJointTopology } from "./IXpbdJointTopology";
 import { prepareXpbdWorldStep } from "./prepareXpbdWorldStep";
-
-type IXpbdWorldBindings = Pick<
-  AutoMovieEngineXpbdWorld,
-  | "gravity"
-  | "bodies"
-  | "colliders"
-  | "joints"
-  | "timestep"
-  | "allowedError"
-  | "contactFrequency"
-  | "adoptJoint"
->;
+import { readXpbdManifolds } from "../physical-contact-recording/readXpbdManifolds";
+import type { IXpbdWorldBindings } from "./IXpbdWorldBindings";
 
 /** One world's handles, contacts and cached joint topology. */
 export class XpbdWorldRuntime {
@@ -133,7 +116,9 @@ export class XpbdWorldRuntime {
   public prepareStep(
     filter?: AutoMovieEngineXpbdWorld.Filter,
     substeps: number = 1,
-  ): (predicted?: () => void) => void {
+  ): (
+    predicted?: (boxes: readonly IAutoMoviePhysicalShapeBounds.IResult[]) => void,
+  ) => void {
     return prepareXpbdWorldStep({
       timestep: this.owner.timestep,
       gravity: this.owner.gravity,
@@ -158,7 +143,7 @@ export class XpbdWorldRuntime {
   }
 
   public manifolds(): AutoMovieEngineXpbdWorld.IManifold[] {
-    return AutoMovieEnginePhysics.readXpbdManifolds(
+    return readXpbdManifolds(
       this.found,
       this.owner.timestep,
     );

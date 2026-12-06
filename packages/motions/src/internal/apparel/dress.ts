@@ -1,30 +1,16 @@
-import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
-import type {
-  AutoMovieHumanSide,
-  AutoMovieHumanoidRegion,
-  IAutoMovieAffordance,
-  IAutoMovieMotionFrameTarget,
-  IAutoMovieMotionFrameTargetSite,
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanDress,
-  IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPrepared,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import type { AutoMovieHumanSide, AutoMovieHumanoidRegion, IAutoMovieMotionFrameTarget, IAutoMovieMotionFrameTargetSite, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanDress, IAutoMovieMotionHumanPhases, IAutoMovieMotionHumanPrepared } from "@automovie/interface";
 
 import { AutoMovieMotionHumanAuthoring } from "../../authoring/AutoMovieMotionHumanAuthoring";
 import { AutoMovieMotionHumanBase } from "../../authoring/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanCustody } from "../../authoring/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanCut } from "../../authoring/AutoMovieMotionHumanCut";
 import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
-import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanGrip } from "../../authoring/AutoMovieMotionHumanGrip";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
 import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
 import { selectHeldPropHand } from "../prop-custody/selectHeldPropHand";
+import { oppositeSide } from "./dress/oppositeSide";
 
 /**
  * Putting on a hat or a pair of glasses held in one hand, with both hands,
@@ -215,39 +201,4 @@ export function dress(
     ],
     decisive: "stroke",
   });
-}
-
-/**
- * The side wall the free hand takes to put a helmet on in both hands: of the
- * prop's two side holds (`hold` and `brace`), the one the holding hand does not
- * hold, the farther from that hand as the act enters; none for an item
- * without both, which is steadied on the head instead.
- */
-function oppositeSide(
-  context: IAutoMovieMotionHumanActionContext<object>,
-  prop: string,
-  holder: AutoMovieHumanSide,
-): string | undefined {
-  const sites: readonly string[] = ["hold", "brace"];
-  const declared: readonly IAutoMovieAffordance[] =
-    context.prop(prop).prop.affordances ?? [];
-  if (
-    !sites.every((site: string): boolean =>
-      declared.some(
-        (affordance: IAutoMovieAffordance): boolean => affordance.id === site,
-      ),
-    )
-  )
-    return undefined;
-  const hand: IAutoMovieVector3 = AutoMovieMotionHumanFrame.prepareAt(context, {
-    target: { type: "link", link: `${holder}Hand` },
-  })(0).position;
-  const far = (site: string): number =>
-    AutoMovieEngineVector3.distance(
-      hand,
-      AutoMovieMotionHumanFrame.prepareAt(context, {
-        target: { type: "site", entity: prop, site },
-      })(0).position,
-    );
-  return far("hold") >= far("brace") ? "hold" : "brace";
 }

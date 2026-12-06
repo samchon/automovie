@@ -16,13 +16,14 @@ import { floor as humanSupportFrameFloor } from "../../carrier-support/human-sup
  * duration gives the period of the pose take. The take may use a settled
  * event at the end when the performance still displays that stand at the
  * event.
- * Parameter performance: The performance containing the template stand.
- * Parameter template: The template's subject id.
- * Parameter from: Film second used to select the template's active stand.
- * Parameter samples: Positive integral phase count below 2^32, matching other
+ *
+ * @param performance The performance containing the template stand.
+ * @param template The template's subject id.
+ * @param from Film second used to select the template's active stand.
+ * @param samples Positive integral phase count below 2^32, matching other
  * takes baked with this one.
- * Returns: A held `stand` take.
- * When the selected action has no settled stand on
+ * @returns A held `stand` take.
+ * @throws {AutoMovieMotionHumanRefusal} When the selected action has no settled stand on
  * ground within its placed span or the sample count is invalid.
  */
 export function standing(

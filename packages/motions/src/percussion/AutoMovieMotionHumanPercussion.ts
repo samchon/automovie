@@ -16,6 +16,8 @@ export namespace AutoMovieMotionHumanPercussion {
    * available. The arm rests at `ready`, decisive `contact1` and `recover`.
    * The stick rebounds to entry in the same grip.
    *
+   * @param context The cymbal and stick subjects and the holding hand.
+   * @returns The prepared full stroke, decisive at `contact1`.
    * @throws {AutoMovieMotionHumanRefusal} `affordance` on `stick` for missing
    *   custody or stick sites, or on `cymbal` for a missing fixture or level
    *   edge. The arm reach also refuses an infeasible stroke.
@@ -35,6 +37,9 @@ export namespace AutoMovieMotionHumanPercussion {
    * available. The arm rests at decisive `contact1`, revisits `ready` at
    * `recover` and returns to entry in the same grip.
    *
+   * @param context The drum and stick subjects and the holding hand.
+   * @returns The prepared `ready`, `contact1` and `recover` keys, decisive at
+   *   `contact1`.
    * @throws {AutoMovieMotionHumanRefusal} `affordance` on `stick` for missing
    *   custody or stick sites, or on `drum` for a missing fixture or level
    *   head. The arm reach also refuses an infeasible stroke.

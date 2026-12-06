@@ -4,11 +4,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { CONVEYANCE_ESTIMATE_SOURCE } from "../internal/passenger-conveyance/CONVEYANCE_ESTIMATE_SOURCE";
-import { ESCALATOR_KONE_SOURCE } from "../internal/passenger-conveyance/ESCALATOR_KONE_SOURCE";
+import { ESCALATOR_BANDS } from "../internal/passenger-conveyance/ESCALATOR_BANDS";
+import { ESCALATOR_UNITS } from "../internal/passenger-conveyance/ESCALATOR_UNITS";
 import { profileEscalatorArchetype } from "../internal/passenger-conveyance/profileEscalatorArchetype";
 import { stationEscalatorArchetype } from "../internal/passenger-conveyance/stationEscalatorArchetype";
 import { treadEscalatorArchetype } from "../internal/passenger-conveyance/treadEscalatorArchetype";
@@ -133,43 +132,11 @@ export namespace AutoMovieArchetypeEscalator {
   /** Units recorded in the model's draw provenance. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    rise: "m",
-    width: "m",
-    handrail: "m",
-    mass: "kg",
-    incline: "degrees",
-    speed: "m/s",
-    level: "",
-    upperRadius: "m",
-    lowerRadius: "m",
-  };
+  > = ESCALATOR_UNITS;
 
   /** The drawn dimensions' bands. */
-  export const BANDS: Readonly<Record<Drawn, IAutoMovieArchetypeBand>> = {
-    rise: AutoMovieArchetypeBand.metres(
-      2,
-      12,
-      `${ESCALATOR_KONE_SOURCE}, Table 5.2 retail, office and airport rises`,
-    ),
-    width: AutoMovieArchetypeBand.metres(
-      0.58,
-      1.1,
-      `${ESCALATOR_KONE_SOURCE}, 5.3 EN 115-1 step widths`,
-    ),
-    handrail: AutoMovieArchetypeBand.metres(
-      0.9,
-      1.1,
-      `${ESCALATOR_KONE_SOURCE}, 5.12 balustrade heights`,
-    ),
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      4000,
-      12000,
-      CONVEYANCE_ESTIMATE_SOURCE,
-      true,
-    ),
-  };
+  export const BANDS: Readonly<Record<Drawn, IAutoMovieArchetypeBand>> =
+    ESCALATOR_BANDS;
 
   /**
    * The step band in the escalator's frame: metres along the band from the

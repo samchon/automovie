@@ -1,9 +1,12 @@
 import { AutoMovieEnginePopulationFormation } from "@automovie/engine";
 import type {
   IAutoMovieCompiledFormation,
+  IAutoMovieFormationMotionState,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import * as THREE from "three";
+
+import { ROOT_ORIGIN } from "./ROOT_ORIGIN";
 
 /**
  * Where one designed point stands inside the group node, once the unit's own
@@ -22,7 +25,7 @@ import * as THREE from "three";
 export function prepareFormationSpacingOffset(
   anchor: IAutoMovieCompiledFormation["anchor"],
   baseFacingDeg: number,
-): (spacing: IFormationSpacingOffsetSpacing) =>
+): (spacing: IAutoMovieFormationMotionState.ISpacingScale) =>
   (point: IAutoMovieVector3) => THREE.Vector3 {
   const place = AutoMovieEnginePopulationFormation.prepareTransformFormationPoints(
     ROOT_ORIGIN,
@@ -43,18 +46,4 @@ export function prepareFormationSpacingOffset(
       return new THREE.Vector3(placed.x, placed.y, placed.z);
     };
   };
-}
-
-/**
- * The group node's own origin, which every local offset is measured about.
- *
- * Frozen because one object stands in two of the engine's parameter slots at
- * once, and every unit in the scene shares it: a caller that ever wrote through
- * either slot would move the origin of every crowd at the same time.
- */
-const ROOT_ORIGIN: IAutoMovieVector3 = Object.freeze({ x: 0, y: 0, z: 0 });
-
-interface IFormationSpacingOffsetSpacing {
-  lateral: number;
-  depth: number;
 }

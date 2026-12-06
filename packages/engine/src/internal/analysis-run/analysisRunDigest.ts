@@ -1,11 +1,11 @@
 import { IAutoMovieAnalysisRun } from "@automovie/interface";
-import { AutoMovieEngineRenderTarget } from "../../render/AutoMovieEngineRenderTarget";
 import { runDigestText } from "./runDigestText";
+import { digestRenderText } from "../render-id-encoding/digestRenderText";
 
 export function analysisRunDigest(
   run: Omit<IAutoMovieAnalysisRun, "digest">,
 ): IAutoMovieAnalysisRun["digest"] {
-  return AutoMovieEngineRenderTarget.autoMovieRenderDigest(
+  return digestRenderText(
     runDigestText(run),
   );
 }

@@ -1,4 +1,5 @@
 import type { IWalkPoleFramePlant } from "./IWalkPoleFramePlant";
+import { prepareAngle } from "./walk-pole-frame-plant/prepareAngle";
 
 /**
  * Place the straight carrying arm and pole at a plant.
@@ -51,17 +52,4 @@ export function walkPoleFramePlant(
     high: grip,
     pole: (-Math.asin(Math.min(1, grip / length)) * 180) / Math.PI,
   };
-}
-
-/**
- * The angle between a straight carrying arm and the pole, radians, at the
- * arm's elevation, radians.
- */
-function prepareAngle(
-  shoulder: number,
-  reach: number,
-  length: number,
-): (e: number) => number {
-  return (e: number): number =>
-    e + Math.asin(Math.min(1, (shoulder + reach * Math.sin(e)) / length));
 }

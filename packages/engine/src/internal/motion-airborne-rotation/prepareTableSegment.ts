@@ -1,4 +1,4 @@
-import { AirborneShapeInertia } from "../airborne-motion/AirborneShapeInertia";
+import { prepareAirborneOwnedInstant } from "../airborne-motion/prepareAirborneOwnedInstant";
 import type { IAirborneOwnedInstant } from "../airborne-motion/IAirborneOwnedInstant";
 
 import { TABLE_WIDTH } from "./TABLE_WIDTH";
@@ -34,7 +34,7 @@ export function prepareTableSegment(
         h11 * slopes[b + i]!
       );
     }
-    return AirborneShapeInertia(symmetricTensor(y), {
+    return prepareAirborneOwnedInstant(symmetricTensor(y), {
       x: y(6),
       y: y(7),
       z: y(8),

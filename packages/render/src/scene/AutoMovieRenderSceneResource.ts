@@ -1,5 +1,5 @@
 import type * as THREE from "three";
-import type { IPrimaryFailure } from "../internal/render-modes/IPrimaryFailure";
+import type { IPrimaryFailure as IPrimaryFailureInternal } from "../internal/render-modes/IPrimaryFailure";
 import { releaseSceneRenderer } from "../internal/scene-assembly/releaseSceneRenderer";
 import { collectOwnedResources as collectOwnedResourcesInternal } from "../internal/scene-assembly/collectOwnedResources";
 import { createSceneSubtreeRetirement } from "../internal/scene-assembly/createSceneSubtreeRetirement";
@@ -16,10 +16,7 @@ export namespace AutoMovieRenderSceneResource {
   }
 
   /** The failure that started a retirement, reported before cleanup failures. */
-  export interface IPrimaryFailure {
-    /** The original thrown value. */
-    error: unknown;
-  }
+  export type IPrimaryFailure = IPrimaryFailureInternal;
 
   /**
    * Release the renderer and propagate disposal failures.
@@ -45,6 +42,9 @@ export namespace AutoMovieRenderSceneResource {
    *
    * Leave textures and later replacements with their owners. Attempt every
    * collected resource. Later calls rethrow the first retirement's failure.
+   *
+   * @param group The subtree the caller built and owns.
+   * @returns The idempotent retirement.
    */
   export function createSubtreeRetirement(group: THREE.Object3D): () => void {
     return createSceneSubtreeRetirement(group);

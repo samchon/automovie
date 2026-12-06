@@ -8,7 +8,6 @@ import type {
   IAutoMovieMotionContactFreedom,
   IAutoMovieMotionFrameSample,
   IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedLimb,
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
@@ -18,8 +17,9 @@ import type {
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareLayPreparedLimb } from "../prepared-track-sampling/prepareLayPreparedLimb";
 import { AutoMovieMotionHumanContactFreedom } from "../../authoring/AutoMovieMotionHumanContactFreedom";
-import * as humanFrameScope from "../reference-frames/humanFrameScope";
+import { prepareHumanPostureLinkFrame } from "../reference-frames/prepareHumanPostureLinkFrame";
 import { ZERO } from "../reference-frames/ZERO";
+import type { IGripKey } from "./admit-human-driven-grip-keys/IGripKey";
 
 /**
  * Admit a fixed grip on the joint-limited pose the evaluator will display.
@@ -47,8 +47,8 @@ export function admitHumanDrivenGripKeys(props: {
     body,
     { ...track, source: 0 },
   );
-  const wrist: ReturnType<typeof humanFrameScope.prepareLink> =
-    humanFrameScope.prepareLink(body, hand);
+  const wrist: ReturnType<typeof prepareHumanPostureLinkFrame> =
+    prepareHumanPostureLinkFrame(body, hand);
   for (const [index, { time, frame, posture }] of keys.entries()) {
     const input: IAutoMovieMotionFrameSample = {
       transform: frame,
@@ -115,10 +115,3 @@ export function admitHumanDrivenGripKeys(props: {
       });
   }
 }
-
-interface IGripKey {
-  time: number;
-  frame: IAutoMovieRigidTransform;
-  posture: IAutoMovieMotionHumanPosture;
-}
-

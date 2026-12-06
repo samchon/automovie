@@ -1,25 +1,20 @@
-import type {
-  AutoMovieHumanoidBone,
-  IAutoMovieBone,
-  IAutoMovieSkeletonTopology,
-} from "@automovie/interface";
-
-import { assert, describe, test } from "../../../../../../test/src/support/unit";
+import type { IAutoMovieBone, IAutoMovieSkeletonTopology, IAutoMovieTransform, IAutoMovieSkeleton } from "@automovie/interface";
+import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
 import { indexSkeletonTopology } from "./indexSkeletonTopology";
+import { BONE_INDEX } from "../../skeleton-bones/BONE_INDEX";
+
+const REST: IAutoMovieTransform = {
+  translation: { x: 0, y: 0, z: 0 },
+  rotation: { x: 0, y: 0, z: 0, w: 1 },
+  scale: { x: 1, y: 1, z: 1 },
+};
 
 function bone(
-  name: AutoMovieHumanoidBone,
-  parent: AutoMovieHumanoidBone | null,
+  name: IAutoMovieBone["bone"],
+  parent: IAutoMovieBone["parent"],
+  properties: Partial<Pick<IAutoMovieBone, "axes" | "constraint">> = {},
 ): IAutoMovieBone {
-  return {
-    bone: name,
-    parent,
-    rest: {
-      translation: { x: 0, y: 0, z: 0 },
-      rotation: { x: 0, y: 0, z: 0, w: 1 },
-      scale: { x: 1, y: 1, z: 1 },
-    },
-  };
+  return { bone: name, parent, rest: REST, constraint: null, ...properties };
 }
 
 describe("indexSkeletonTopology", () => {
@@ -65,6 +60,53 @@ describe("indexSkeletonTopology", () => {
         indexSkeletonTopology({
           id: "rig",
           bones: [bone("hips", null), bone("hips", null)],
+        }),
+      /duplicate bone "hips"/,
+    );
+  });
+});
+
+
+describe("indexSkeletonTopology", () => {
+  test("traverses root-connected bones in parent-first order", () => {
+    const skeleton: IAutoMovieSkeleton = {
+      id: "addresses",
+      bones: [
+        bone("chest", "spine"),
+        bone("spine", "hips"),
+        bone("hips", null),
+        bone("leftHand", "leftLowerArm"),
+        bone("jaw", "head"),
+        bone("head", "jaw"),
+      ],
+    };
+    const index = indexSkeletonTopology(skeleton);
+    assert.deepEqual(index.reachableBones, ["hips", "spine", "chest"]);
+    assert.equal(
+      index.children[BONE_INDEX.hips]?.[0]?.bone,
+      "spine",
+    );
+    skeleton.bones.push(bone("neck", "chest"));
+    assert.deepEqual(index.reachableBones, ["hips", "spine", "chest"]);
+    assert.deepEqual(
+      indexSkeletonTopology(skeleton).reachableBones,
+      ["hips", "spine", "chest", "neck"],
+    );
+    assert.deepEqual(
+      indexSkeletonTopology({
+        id: skeleton.id,
+        bones: [bone("jaw", "head"), bone("head", "jaw")],
+      }).reachableBones,
+      [],
+    );
+  });
+
+  test("rejects a repeated bone address", () => {
+    assert.throws(
+      () =>
+        indexSkeletonTopology({
+          id: "duplicate",
+          bones: [bone("hips", null), bone("hips", "hips")],
         }),
       /duplicate bone "hips"/,
     );

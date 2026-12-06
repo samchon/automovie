@@ -1,19 +1,19 @@
-import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { TREE_BRANCHES } from "../internal/vegetation-geometry/TREE_BRANCHES";
-import { TREE_CROWN } from "../internal/vegetation-geometry/TREE_CROWN";
-import { TREE_FIR_MOISTURE } from "../internal/vegetation-geometry/TREE_FIR_MOISTURE";
-import { TREE_LIVE_CROWN } from "../internal/vegetation-geometry/TREE_LIVE_CROWN";
-import { TREE_MOISTURE } from "../internal/vegetation-geometry/TREE_MOISTURE";
-import { TREE_SILVICS } from "../internal/vegetation-geometry/TREE_SILVICS";
-import { TREE_WIND_RIVER } from "../internal/vegetation-geometry/TREE_WIND_RIVER";
-
-import { createTreeArchetype } from "../internal/vegetation-geometry/createTreeArchetype";
+import { TREE_BANDS } from "../internal/vegetation-geometry/TREE_BANDS";
+import { TREE_BRANCH_BANDS } from "../internal/vegetation-geometry/TREE_BRANCH_BANDS";
+import { TREE_BREAST_HEIGHT } from "../internal/vegetation-geometry/TREE_BREAST_HEIGHT";
+import { TREE_DIVERGENCE } from "../internal/vegetation-geometry/TREE_DIVERGENCE";
+import { TREE_JENKINS } from "../internal/vegetation-geometry/TREE_JENKINS";
+import { TREE_KINDS } from "../internal/vegetation-geometry/TREE_KINDS";
+import { TREE_MAX_BRANCHES } from "../internal/vegetation-geometry/TREE_MAX_BRANCHES";
+import { TREE_RUPTURE } from "../internal/vegetation-geometry/TREE_RUPTURE";
+import { TREE_SEAT_OUT } from "../internal/vegetation-geometry/TREE_SEAT_OUT";
+import { TREE_UNITS } from "../internal/vegetation-geometry/TREE_UNITS";
 import { branchCountTreeArchetype } from "../internal/vegetation-geometry/branchCountTreeArchetype";
 import { cantileverTreeArchetype } from "../internal/vegetation-geometry/cantileverTreeArchetype";
+import { createTreeArchetype } from "../internal/vegetation-geometry/createTreeArchetype";
 
 /** Constructs the tree archetype from its recipe. */
 export namespace AutoMovieArchetypeTree {
@@ -68,7 +68,7 @@ export namespace AutoMovieArchetypeTree {
   export type Kind = "whiteOak" | "douglasFir";
 
   /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = ["whiteOak", "douglasFir"];
+  export const KINDS: readonly Kind[] = TREE_KINDS;
 
   /** A species group's biomass equation and its class's stem ratios. */
   export interface IEquation {
@@ -94,27 +94,15 @@ export namespace AutoMovieArchetypeTree {
    * 18) gives Pseudotsuga menziesii; Table 6 (p. 24), the hardwood and softwood
    * stem wood and bark ratios.
    */
-  export const JENKINS: Readonly<Record<Kind, IEquation>> = {
-    whiteOak: {
-      b0: -2.0127,
-      b1: 2.4342,
-      stemWood: [-0.3065, -5.424],
-      stemBark: [-2.0129, -1.6805],
-    },
-    douglasFir: {
-      b0: -2.2304,
-      b1: 2.4435,
-      stemWood: [-0.3737, -1.8055],
-      stemBark: [-2.098, -1.1432],
-    },
-  };
+  export const JENKINS: Readonly<Record<Kind, IEquation>> = TREE_JENKINS;
+
   /**
    * Breast height, metres: the 4.5 ft the USDA Forest Service's FIA National
    * Core Field Guide (version 5.0, 2010, 5.9.2, p. 113) measures DBH at,
    * "initially attempt to measure DBH at 4.5 ft"
    * (https://ww2.arb.ca.gov/sites/default/files/cap-and-trade/protocols/usforest/references/fia_nationalcorefieldguide.pdf).
    */
-  export const BREAST_HEIGHT: number = 4.5 * AutoMovieArchetypeUnits.FOOT;
+  export const BREAST_HEIGHT: number = TREE_BREAST_HEIGHT;
 
   /**
    * The affordance ids:
@@ -166,16 +154,7 @@ export namespace AutoMovieArchetypeTree {
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    height: "m",
-    dbh: "m",
-    crownBase: "",
-    moisture: "",
-    branchHeight: "m",
-    branchGap: "m",
-    branchDiameter: "m",
-    branchLength: "m",
-  };
+  > = TREE_UNITS;
 
   /**
    * The parameters: the kind, and any free dimension fixed to a value inside
@@ -197,7 +176,7 @@ export namespace AutoMovieArchetypeTree {
   }
 
   /** The most lower branches a tree draws. */
-  export const MAX_BRANCHES: number = 6;
+  export const MAX_BRANCHES: number = TREE_MAX_BRANCHES;
 
   /**
    * The admitted branch count.
@@ -215,13 +194,13 @@ export namespace AutoMovieArchetypeTree {
    * The turn about the trunk from each branch to the next, degrees: the golden
    * angle of spiral phyllotaxis, provisional for a tree's lower limbs.
    */
-  export const DIVERGENCE: number = 137.5;
+  export const DIVERGENCE: number = TREE_DIVERGENCE;
 
   /**
    * How far out from the trunk face a branch's seat lies, metres (provisional:
    * the sitter's hips clear of the bole).
    */
-  export const SEAT_OUT: number = 0.45;
+  export const SEAT_OUT: number = TREE_SEAT_OUT;
 
   /**
    * Green wood's modulus of rupture in static bending, pascals: Wood Handbook,
@@ -229,10 +208,7 @@ export namespace AutoMovieArchetypeTree {
    * coast, 53 MPa (https://research.fs.usda.gov/download/treesearch/37428.pdf).
    * Stem wood's, applied to branches, so provisional.
    */
-  export const RUPTURE: Readonly<Record<Kind, number>> = {
-    whiteOak: 57e6,
-    douglasFir: 53e6,
-  };
+  export const RUPTURE: Readonly<Record<Kind, number>> = TREE_RUPTURE;
 
   /**
    * The load a round cantilever bears at a distance from its root before its
@@ -259,89 +235,10 @@ export namespace AutoMovieArchetypeTree {
    */
   export const BRANCH_BANDS: Readonly<
     Record<BranchDimension, IAutoMovieArchetypeBand>
-  > = {
-    branchHeight: AutoMovieArchetypeBand.of(
-      "m",
-      1.4,
-      3.2,
-      TREE_BRANCHES,
-      true,
-    ),
-    branchGap: AutoMovieArchetypeBand.of(
-      "m",
-      0.6,
-      0.9,
-      TREE_BRANCHES,
-      true,
-    ),
-    branchDiameter: AutoMovieArchetypeBand.of(
-      "m",
-      0.1,
-      0.18,
-      TREE_BRANCHES,
-      true,
-    ),
-    branchLength: AutoMovieArchetypeBand.of(
-      "m",
-      1.5,
-      2.5,
-      TREE_BRANCHES,
-      true,
-    ),
-  };
+  > = TREE_BRANCH_BANDS;
 
   /** The band of each free dimension, by kind. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Record<TreeDimension, IAutoMovieArchetypeBand>>>
-  > = {
-    whiteOak: {
-      height: AutoMovieArchetypeBand.metres(
-        24,
-        30,
-        TREE_SILVICS,
-      ),
-      dbh: AutoMovieArchetypeBand.metres(
-        0.91,
-        1.22,
-        TREE_SILVICS,
-      ),
-      crownBase: AutoMovieArchetypeBand.of(
-        "",
-        0.5,
-        0.6,
-        TREE_CROWN,
-        true,
-      ),
-      moisture: AutoMovieArchetypeBand.of(
-        "",
-        0.64,
-        0.78,
-        TREE_MOISTURE,
-      ),
-    },
-    douglasFir: {
-      height: AutoMovieArchetypeBand.metres(
-        50.8,
-        61.6,
-        TREE_WIND_RIVER,
-      ),
-      dbh: AutoMovieArchetypeBand.metres(
-        0.871,
-        1.535,
-        TREE_WIND_RIVER,
-      ),
-      crownBase: AutoMovieArchetypeBand.of(
-        "",
-        1 - 0.64,
-        1 - 0.45,
-        TREE_LIVE_CROWN,
-      ),
-      moisture: AutoMovieArchetypeBand.of(
-        "",
-        0.37,
-        1.15,
-        TREE_FIR_MOISTURE,
-      ),
-    },
-  };
+  > = TREE_BANDS;
 }

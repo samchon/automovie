@@ -1,5 +1,7 @@
 import type { IAutoMoviePrepareJointRotationProjection, IAutoMovieJointRotationDomain, IAutoMovieJointPose, AutoMovieClinicalAxis, IAutoMovieAngleRange, IAutoMoviePrepareJointRotationCoefficientDots, IAutoMovieQuaternion, IAutoMovieResolvedJointAngles } from "@automovie/interface";
-import { AutoMovieEngineKinematics } from "../../kinematics/AutoMovieEngineKinematics";
+import { prepareToRigAngle } from "../joint-rom/prepareToRigAngle";
+import { clampJointToSkeletonOwnsConstraint } from "../joint-rom/clampJointToSkeletonOwnsConstraint";
+import { borrowClampJoint } from "../joint-rom/borrowClampJoint";
 import { AutoMovieEngineKinematicsJointRotation } from "../../kinematics/AutoMovieEngineKinematicsJointRotation";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { type IPreparedBilinearAngleBoxCandidates, prepareBilinearAngleBoxCandidates } from "../rotation/bilinearAngleBoxCandidates/index";
@@ -34,7 +36,7 @@ export function jointProjectionPrepare(
       axis: "flexion",
       range: constraint?.flexion ?? null,
       read: (joint: IAutoMovieJointPose): number | null => joint.flexion,
-      toRig: AutoMovieEngineKinematics.prepareToRigAngle(
+      toRig: prepareToRigAngle(
         props.frame?.flexion,
       ),
     },
@@ -42,7 +44,7 @@ export function jointProjectionPrepare(
       axis: "abduction",
       range: constraint?.abduction ?? null,
       read: (joint: IAutoMovieJointPose): number | null => joint.abduction,
-      toRig: AutoMovieEngineKinematics.prepareToRigAngle(
+      toRig: prepareToRigAngle(
         props.frame?.abduction,
       ),
     },
@@ -50,7 +52,7 @@ export function jointProjectionPrepare(
       axis: "twist",
       range: constraint?.twist ?? null,
       read: (joint: IAutoMovieJointPose): number | null => joint.twist,
-      toRig: AutoMovieEngineKinematics.prepareToRigAngle(props.frame?.twist),
+      toRig: prepareToRigAngle(props.frame?.twist),
     },
   ];
   const immobile: AutoMovieClinicalAxis[] = coordinates
@@ -75,7 +77,7 @@ export function jointProjectionPrepare(
     (constraint.swingDeg === undefined || constraint.swingDeg === null) &&
     coordinates.every(
       ({ range }: ICoordinate): boolean =>
-        range === null || !(range.min > range.max),
+        range === null || range.min <= range.max,
     ) &&
     mobile.length <= 2;
   const ranges: IAutoMovieAngleRange[] = box
@@ -136,7 +138,7 @@ export function jointProjectionPrepare(
     mobile[0] === "flexion" &&
     mobile[1] === "abduction" &&
     (props.frame?.twist?.neutral ?? 0) === 0 &&
-    AutoMovieEngineKinematics.clampJointToSkeletonOwnsConstraint(
+    clampJointToSkeletonOwnsConstraint(
       props.clamp,
       constraint,
     )
@@ -225,7 +227,7 @@ export function jointProjectionPrepare(
           cosine: IAutoMovieQuaternion,
           sine: IAutoMovieQuaternion,
         ): IAutoMoviePrepareJointRotationProjection.ISwivelCandidates =>
-          AutoMovieEngineKinematics.borrowClampJoint(props.clamp) ===
+          borrowClampJoint(props.clamp) ===
           undefined
             ? null
             : coefficientDots!.swivels(fixed, cosine, sine)

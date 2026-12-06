@@ -58,6 +58,11 @@ export class AutoMovieRenderDelivery {
    * Require one stream-zero time base and the commissioned frame count.
    * Each frame must cover `[i / fps, (i + 1) / fps)` in native ticks.
    * Report adjacent equal hashes as holds.
+   *
+   * @param text Complete FFmpeg framemd5 output.
+   * @param expectedFrames Commissioned frame count, a positive safe integer.
+   * @param fps Commissioned frames per second, a positive safe integer.
+   * @returns The admitted frames and holds.
    */
   public static auditDecodedFrames(
     text: string,

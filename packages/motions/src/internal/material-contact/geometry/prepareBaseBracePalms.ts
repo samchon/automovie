@@ -1,27 +1,5 @@
-import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEnginePhysics,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
-import type {
-  AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
-  IAutoMovieMotionFrameTarget,
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanBalance,
-  IAutoMovieMotionHumanBase,
-  IAutoMovieMotionHumanContactWindow,
-  IAutoMovieMotionHumanFrame,
-  IAutoMovieMotionHumanHand,
-  IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanPreparedPart,
-  IAutoMovieMotionHumanPropReader,
-  IAutoMovieResolvedBones,
-  IAutoMovieVector3,
-} from "@automovie/interface";
-
+import { AutoMovieEngineFilmTolerance, AutoMovieEnginePhysics, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import type { AutoMovieHumanSide, AutoMovieHumanoidBone, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanBalance, IAutoMovieMotionHumanBase, IAutoMovieMotionHumanContactWindow, IAutoMovieMotionHumanFrame, IAutoMovieMotionHumanHand, IAutoMovieMotionHumanPhases, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionHumanPropReader, IAutoMovieResolvedBones, IAutoMovieVector3 } from "@automovie/interface";
 import { joinHumanParts } from "../../part-composition/joinHumanParts";
 import { prepareHandReach } from "../../body-kinematics/prepareHandReach";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
@@ -40,10 +18,8 @@ import { admitBasePhaseSupport } from "../../phase-clock/admitBasePhaseSupport";
 import { prepareHumanBeneath } from "../../reference-frames/prepareHumanBeneath";
 import { readHumanFrameProp } from "../../reference-frames/readHumanFrameProp";
 import { prepareOffset as humanHandPrepareOffset } from "../../hand-placement/human-hand/prepareOffset";
-
-const OPPOSITION: number = -Math.cos(
-  (AutoMovieEngineFilmTolerance.SITE_ATTITUDE * Math.PI) / 180,
-);
+import { BRACE_PALM_OPPOSITION } from "./BRACE_PALM_OPPOSITION";
+import type { IBracePalm } from "./IBracePalm";
 
 /** Bind the two stationary pads, then fit the palms on the lowered stance. */
 export function prepareBaseBracePalms<Instant extends string>(
@@ -224,7 +200,7 @@ export function prepareBaseBracePalms<Instant extends string>(
         if (
           material === undefined ||
           gap > AutoMovieEngineFilmTolerance.SITE ||
-          opposition > OPPOSITION ||
+          opposition > BRACE_PALM_OPPOSITION ||
           material.clearance > AutoMovieEngineFilmTolerance.SITE ||
           Math.min(material.clearance, digit?.clearance ?? Infinity) <
             -AutoMovieEngineFilmTolerance.RIGID
@@ -240,11 +216,4 @@ export function prepareBaseBracePalms<Instant extends string>(
       },
     };
   }
-}
-
-interface IBracePalm {
-  side: AutoMovieHumanSide;
-  bones: readonly AutoMovieHumanoidBone[];
-  target: IAutoMovieMotionFrameTarget;
-  check(shown: IAutoMovieResolvedBones): IAutoMovieMotionHumanContactWindow.IMaterial;
 }

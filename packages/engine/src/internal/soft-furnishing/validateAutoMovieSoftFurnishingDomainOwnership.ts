@@ -4,8 +4,8 @@ import type {
   IAutoMovieViolationCollector,
 } from "@automovie/interface";
 
-import { AutoMovieEngineText } from "../../text/AutoMovieEngineText";
-import { ViolationCollector } from "../validation-diagnostics/ViolationCollector";
+import { compareCodeUnits } from "../text-order/compareCodeUnits";
+import { AutoMovieEngineViolationCollector } from "../validation-diagnostics/AutoMovieEngineViolationCollector";
 import type { IValidateSoftFurnishingDomainOwnershipOwnerShape } from "./IValidateSoftFurnishingDomainOwnershipOwnerShape";
 import type { IValidateSoftFurnishingDomainOwnershipOwnersOwner } from "./IValidateSoftFurnishingDomainOwnershipOwnersOwner";
 
@@ -17,11 +17,11 @@ import type { IValidateSoftFurnishingDomainOwnershipOwnersOwner } from "./IValid
 export function validateAutoMovieSoftFurnishingDomainOwnership(
   furnishings: readonly IAutoMovieSoftFurnishing[],
 ): IAutoMovieValidation {
-  const out: IAutoMovieViolationCollector = new ViolationCollector();
+  const out: IAutoMovieViolationCollector = new AutoMovieEngineViolationCollector();
   for (const domain of furnishings
     .map((furnishing: IAutoMovieSoftFurnishing): string => furnishing.domain)
     .filter((id, at, ids): boolean => ids.indexOf(id) === at)
-    .sort(AutoMovieEngineText.compareCodeUnits)) {
+    .sort(compareCodeUnits)) {
     const owners: IValidateSoftFurnishingDomainOwnershipOwnersOwner[] = furnishings
       .map((furnishing, index) => ({ furnishing, index }))
       .filter(({ furnishing }): boolean => furnishing.domain === domain)
@@ -30,7 +30,7 @@ export function validateAutoMovieSoftFurnishingDomainOwnership(
           left: { furnishing: IAutoMovieSoftFurnishing; index: number },
           right: { furnishing: IAutoMovieSoftFurnishing; index: number },
         ): number => {
-          const compared: number = AutoMovieEngineText.compareCodeUnits(
+          const compared: number = compareCodeUnits(
             left.furnishing.id,
             right.furnishing.id,
           );

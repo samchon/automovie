@@ -1,6 +1,6 @@
 import type { IAutoMovieEnvironmentModule, IAutoMovieTransform } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { AutoMovieArchetypeElevator } from "../../architecture/AutoMovieArchetypeElevator";
 import type { AutoMovieArchetypeEnvironment } from "../../environments/AutoMovieArchetypeEnvironment";
 import { buildLiftEnvironment } from "./buildLiftEnvironment";
@@ -55,14 +55,15 @@ test("sizes the shaft from the cab's floor, aperture, wall and the gap, and cuts
   const door: number = measure("entrance", "height");
   const shaftWidth: number = 2 * (Math.max(measure("floor", "width") / 2 + wall, aperture) + GAP + wall);
   const [front] = environment.boundaries;
-  assert.ok(front);
+  assert.ok(front?.face);
   const xs = front.face.outline.map(({ x }) => x);
   close(Math.max(...xs) - Math.min(...xs), shaftWidth, "shaft width");
   const bottom: number = 0 - wall;
   for (const [k, { id, height }] of STOPS.entries()) {
     const opening = environment.openings[k];
     assert.equal(opening?.id, `stops/${id}/opening`);
-    const ys = opening?.profile.outline.map(({ y }) => y) ?? [];
+    assert.ok(opening?.profile);
+    const ys = opening.profile.outline.map(({ y }) => y);
     close(Math.min(...ys), height - bottom, `${id} sill row`);
     close(Math.max(...ys) - Math.min(...ys), door, `${id} door height`);
     assert.equal(opening?.operation?.state, id === "lobby" ? "open" : "closed", id);

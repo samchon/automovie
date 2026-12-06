@@ -1,7 +1,7 @@
 import * as THREE from "three";
 
 import type { IAutoMovieRenderFilmResponseRenderer } from "../../scene/IAutoMovieRenderFilmResponseRenderer";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { applyFilmMediumPass } from "./applyFilmMediumPass";
 import { applySceneMedium } from "./applySceneMedium";
 import { createFilmMediumPass } from "./createFilmMediumPass";
@@ -62,14 +62,14 @@ describe("applyFilmMediumPass", (): void => {
     const { renderer, draws } = host(pass, prior);
     const linear: THREE.WebGLRenderTarget = new THREE.WebGLRenderTarget(6, 4);
     applyFilmMediumPass(pass, { renderer, scene: hazy(), camera: new THREE.PerspectiveCamera(), linear, index: 2 });
-    const program: THREE.RawShaderMaterial = pass.programs.get("point:none")!;
+    const program: THREE.RawShaderMaterial | undefined = pass.programs.get("point:none");
     assert.deepEqual(draws, [
       { target: pass.target, autoClear: true, material: program, scene: pass.frame },
       { target: linear, autoClear: false, material: pass.copy, scene: pass.frame },
     ]);
-    assert.deepEqual([pass.target!.width, pass.target!.height], [6, 4]);
-    assert.equal(pass.copy.uniforms.tSource!.value, pass.target!.texture);
-    assert.equal(program.uniforms.tColor!.value, linear.texture);
+    assert.deepEqual([pass.target?.width, pass.target?.height], [6, 4]);
+    assert.equal(pass.copy.uniforms.tSource?.value, pass.target?.texture);
+    assert.equal(program?.uniforms.tColor?.value, linear.texture);
     assert.equal(renderer.getRenderTarget(), prior);
     assert.equal(renderer.autoClear, false);
   });
@@ -92,7 +92,7 @@ describe("applyFilmMediumPass", (): void => {
     renderer.shadowMap.enabled = true;
     applyFilmMediumPass(pass, props);
     assert.deepEqual([...pass.programs.keys()], ["point:none", "point:point"]);
-    assert.equal(pass.programs.get("point:point")!.uniforms.uShadow0!.value, map.depthTexture);
+    assert.equal(pass.programs.get("point:point")?.uniforms.uShadow0?.value, map.depthTexture);
   });
 
   test("restores the renderer's target and autoClear when a draw throws", (): void => {

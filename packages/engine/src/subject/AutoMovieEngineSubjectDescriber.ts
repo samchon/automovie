@@ -48,6 +48,10 @@ export class AutoMovieEngineSubjectDescriber {
    *
    * Environment-owned models are merged over the compiled ones. `memberOffset`
    * is a whole number the entry points check.
+   *
+   * @param artifact Compiled shot artifact and its revision.
+   * @param memberOffset Rank of the first member each summary names; a whole
+   *   number from 0, which the entry points check.
    */
   public constructor(
     private readonly artifact: IAutoMovieSubjectArtifact,
@@ -80,6 +84,9 @@ export class AutoMovieEngineSubjectDescriber {
    * An element part or a single compact instance is regenerated only here.
    * Throws for an address no subject answers, and passes on what `instanceSlot`
    * throws.
+   *
+   * @param subjectId Stable subject address.
+   * @returns The subject's description.
    */
   public describe(subjectId: string): IAutoMovieSubjectDescription {
     for (const model of this.models.values()) {
@@ -155,6 +162,8 @@ export class AutoMovieEngineSubjectDescriber {
    *
    * Element parts and single instances are left out, since they are regenerated
    * only when addressed.
+   *
+   * @returns One description per stored subject.
    */
   public inventory(): IAutoMovieSubjectDescription[] {
     const descriptions: IAutoMovieSubjectDescription[] = [];

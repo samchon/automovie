@@ -1,4 +1,5 @@
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import type { AutoMovieArchetypeLoad } from "../../furniture/AutoMovieArchetypeLoad";
 import { createLoadArchetype } from "./createLoadArchetype";
 
 describe("createLoadArchetype", (): void => {
@@ -15,14 +16,14 @@ describe("createLoadArchetype", (): void => {
     for (const [kind, load] of [
       ["crate", 0],
       ["crate", 22.5],
-    ] as const)
+    ] satisfies [AutoMovieArchetypeLoad.Kind, number][])
       assert.doesNotThrow(() => createLoadArchetype({ kind, mass: 2.5, load }));
     for (const [kind, load, capacity] of [
       ["crate", -1, 22.5],
       ["crate", 22.6, 22.5],
       ["crate", Infinity, 22.5],
       ["sack", 0.1, 0],
-    ] as const)
+    ] satisfies [AutoMovieArchetypeLoad.Kind, number, number][])
       assert.throws(() => createLoadArchetype({ kind, load }), {
         name: "AutoMovieArchetypeRefusal",
         kind: "parameter",

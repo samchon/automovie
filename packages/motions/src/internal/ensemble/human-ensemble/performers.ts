@@ -4,8 +4,9 @@ import type { IAutoMovieMotionHumanEnsemble, IAutoMovieMotionHumanPerformer } fr
  * The performers to spread into `AutoMovieMotionHumanPerformance.IInput.performers`: every
  * member that is performed, with its body, place, proficiency and attributes;
  * population members are left out.
- * Parameter ensemble: The ensemble.
- * Returns: The performers.
+ *
+ * @param ensemble The ensemble.
+ * @returns The performers.
  */
 export function performers(
   ensemble: IAutoMovieMotionHumanEnsemble.IEnsemble,

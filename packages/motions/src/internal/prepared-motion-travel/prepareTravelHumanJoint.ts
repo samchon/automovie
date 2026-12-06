@@ -1,12 +1,8 @@
-import type {
-  AutoMovieHumanoidBone,
-  AutoMovieMotionHumanChannel,
-  IAutoMovieMotionHumanPreparedAim,
-  IAutoMovieMotionHumanPreparedTrack,
-} from "@automovie/interface";
+import type { AutoMovieHumanoidBone, AutoMovieMotionHumanChannel, IAutoMovieMotionHumanPreparedAim, IAutoMovieMotionHumanPreparedTrack } from "@automovie/interface";
 
 import { motionHumanChannel } from "../action-channels/motionHumanChannel";
 import { prepareTravelHumanCurve } from "./prepareTravelHumanCurve";
+import type { IPrepareTravelHumanJointTurning as ITurning } from "./IPrepareTravelHumanJointTurning";
 
 /**
  * How far a joint's own tracks can turn it over a span, radians: three angles
@@ -64,18 +60,4 @@ export function prepareTravelHumanJoint(
     }
     return turn;
   };
-}
-
-/**
- * A track that turns the joint.
- */
-interface ITurning {
-  /** Its window's first second. */
-  start: number;
-
-  /** Its last. */
-  end: number;
-
-  /** How far it can turn the joint over a span, radians; unbounded when absent. */
-  turn: ((start: number, end: number) => number) | undefined;
 }

@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { isBufferAttribute } from "../three-kinds/isBufferAttribute";
 import { isFloat32Array } from "../three-kinds/isFloat32Array";
 import "../skeletal-pose/createDualQuaternionSkinningShaderPatch";
-import { BOX_AXES } from "./BOX_AXES";
+import { INSPECTION_BOX_AXES } from "./INSPECTION_BOX_AXES";
 
 /**
  * Prove the twelve drawn triangles form one closed local box.
@@ -27,7 +27,7 @@ export function readDisplayedBox(
     return null;
   const box: THREE.Box3 = new THREE.Box3().setFromBufferAttribute(points);
   if (
-    BOX_AXES.some(
+    INSPECTION_BOX_AXES.some(
       (axis) => box.min[axis] >= box.max[axis],
     )
   )
@@ -36,7 +36,7 @@ export function readDisplayedBox(
   for (let i: number = 0; i < points.count; ++i) {
     const point: number[] = [points.getX(i), points.getY(i), points.getZ(i)];
     let code: number = 0;
-    for (const [j, axis] of BOX_AXES.entries()) {
+    for (const [j, axis] of INSPECTION_BOX_AXES.entries()) {
       if (point[j] === box.max[axis]) code |= 1 << j;
       else if (point[j] !== box.min[axis]) return null;
     }

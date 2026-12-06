@@ -6,7 +6,7 @@ import { MULE_RECIPE_BANDS } from "../internal/quadruped-anatomy/MULE_RECIPE_BAN
 import { MULE_RECIPE_MEASURES } from "../internal/quadruped-anatomy/MULE_RECIPE_MEASURES";
 
 import { createMuleArchetype } from "../internal/quadruped-anatomy/createMuleArchetype";
-import { profileMuleArchetype } from "../internal/quadruped-anatomy/profileMuleArchetype";
+import { profileMuleRecipe } from "../internal/quadruped-anatomy/profileMuleRecipe";
 
 /** Public operations for Auto Movie Archetype Mule. */
 export namespace AutoMovieArchetypeMule {
@@ -31,6 +31,7 @@ export namespace AutoMovieArchetypeMule {
    * @param seed The seed that draws the sex and every dimension left free
    *   inside its band; absent, the female, and each dimension the middle of its
    *   band.
+   * @returns The mule.
    * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band
    *   (the height is the sex's own, so fixing it is refused).
    */
@@ -89,6 +90,7 @@ export namespace AutoMovieArchetypeMule {
    *
    * @param figures The sex's read figures (`MEASURES`).
    * @param sex The ear donor's sex; female when absent.
+   * @returns The profile.
    */
   export function profile(
     figures: Readonly<
@@ -96,6 +98,6 @@ export namespace AutoMovieArchetypeMule {
     >,
     sex: Sex | undefined = undefined,
   ): AutoMovieArchetypeEquine.IProfile {
-    return profileMuleArchetype(figures, sex);
+    return profileMuleRecipe(figures, sex);
   }
 }

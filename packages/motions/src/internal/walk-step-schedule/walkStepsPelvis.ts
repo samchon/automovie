@@ -4,7 +4,6 @@ import type {
   IAutoMovieMotionHumanWalkSteps,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
 import { prepareHumanTrunkPosePivot } from "../trunk-pose/prepareHumanTrunkPosePivot";
 import { type IWalkStepFootScheduled } from "./IWalkStepFootScheduled";
 import { type IWalkStepFootStep } from "./IWalkStepFootStep";
@@ -17,6 +16,7 @@ import { prepareWalkStrideFlying } from "./prepareWalkStrideFlying";
 import { walkFootStanceLanding } from "../walk-foot-contacts/walkFootStanceLanding";
 import { walkStepFootPushed } from "./walkStepFootPushed";
 import { walkStepFootRockers } from "./walkStepFootRockers";
+import type { IPlanGaitBob } from "./walk-steps-pelvis/IPlanGaitBob";
 
 /**
  * A walk's feet and pelvis (`walkSteps.plan`): each footfall's straight push,
@@ -169,9 +169,4 @@ export function walkStepsPelvis(
     right: walkStepFootRockers(right, typical, raised, inPlace, landing),
   };
   return { firstLeft, own: { left, right }, foot, root, amount, rockers };
-}
-
-interface IPlanGaitBob {
-  mean: number;
-  amplitude: number;
 }

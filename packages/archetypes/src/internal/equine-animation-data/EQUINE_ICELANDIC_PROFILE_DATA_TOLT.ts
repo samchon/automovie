@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeEquineGait } from "../../animals/AutoMovieArchetypeEquineGait";
+import { EQUINE_GAIT_TABLE } from "./EQUINE_GAIT_TABLE";
 import type { AutoMovieArchetypeQuadrupedGait } from "../../animals/AutoMovieArchetypeQuadrupedGait";
 
 import { rowEquineIcelandicProfile } from "./rowEquineIcelandicProfile";
@@ -8,7 +8,7 @@ import { rowEquineIcelandicProfile } from "./rowEquineIcelandicProfile";
  * steps.
  */
 export const EQUINE_ICELANDIC_PROFILE_DATA_TOLT: AutoMovieArchetypeQuadrupedGait.IGait = {
-  ...AutoMovieArchetypeEquineGait.TABLE.gaits.walk!,
+  ...EQUINE_GAIT_TABLE.gaits.walk!,
   phases: { leftFore: 0, rightFore: 0.5, leftHind: 0.75, rightHind: 0.25 },
   rows: [
     rowEquineIcelandicProfile(1.5, 659, 85, 295, 326),

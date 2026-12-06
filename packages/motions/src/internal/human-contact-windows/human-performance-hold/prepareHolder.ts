@@ -11,9 +11,10 @@ import type { IHumanPerformanceState } from "../../performance-state/IHumanPerfo
  * The hand holding a prop at a film second, by the same custody the frame is
  * read by: the latest grip still holding it, when it is a hand's and no
  * flight has taken the prop since.
- * Parameter self: The performance's state.
- * Parameter subject: The prop.
- * Returns: The reader at a film second of the holding performer and hand, or
+ *
+ * @param self The performance's state.
+ * @param subject The prop.
+ * @returns The reader at a film second of the holding performer and hand, or
  * none.
  */
 export function prepareHolder(

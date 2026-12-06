@@ -1,28 +1,36 @@
-import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 import type { AutoMovieEngineXpbdArticulation } from "../../physics/AutoMovieEngineXpbdArticulation";
 import { dotXpbdSupportRows } from "../xpbd-support/dotXpbdSupportRows";
 import { xpbdZeroSpatialVector } from "./xpbdZeroSpatialVector";
+import { prepareDenseSolver } from "../dense-linear-algebra/prepareDenseSolver";
+import type { IXpbdArticulationFactor } from "./IXpbdArticulationFactor";
+import type { IXpbdArticulationFactorAxis } from "./IXpbdArticulationFactorAxis";
+import type { IXpbdArticulationFactorEdge } from "./IXpbdArticulationFactorEdge";
+import type { IXpbdArticulationFactorEdgeFactor } from "./IXpbdArticulationFactorEdgeFactor";
+import type { IXpbdArticulationFactorState } from "./IXpbdArticulationFactorState";
+import type { IXpbdArticulationFactorTree } from "./IXpbdArticulationFactorTree";
+import { XPBD_ARTICULATION_FACTOR_SIX } from "./XPBD_ARTICULATION_FACTOR_SIX";
+import { multiplyXpbdArticulationFactor } from "./multiplyXpbdArticulationFactor";
 
 /** Bind the articulated inertia and axis drive factors of a tree. */
-export function prepareXpbdArticulationFactor(h: number): (tree: ITree) => IFactor | null {
+export function prepareXpbdArticulationFactor(h: number): (tree: IXpbdArticulationFactorTree) => IXpbdArticulationFactor | null {
   return (tree) => {
     const inertia: number[][] = tree.states.map(
-      (state: IState): number[] => state.own,
+      (state: IXpbdArticulationFactorState): number[] => state.own,
     );
-    const edges: IEdgeFactor[] = new Array<IEdgeFactor>(tree.edges.length);
+    const edges: IXpbdArticulationFactorEdgeFactor[] = new Array<IXpbdArticulationFactorEdgeFactor>(tree.edges.length);
     for (let index: number = tree.edges.length - 1; index >= 0; --index) {
-      const edge: IEdge = tree.edges[index]!;
+      const edge: IXpbdArticulationFactorEdge = tree.edges[index]!;
       const child: number[] = inertia[edge.child]!;
       // A locked axis leaves `S`: its column carries no articulated inertia
       // (`U` zero), its row of `D` is the identity, so `D^-1` returns its
       // prescribed rate, and the child's momentum along it is `held`.
-      const u: number[][] = edge.axes.map((axis: IAxis): number[] =>
-        axis.locked === true ? xpbdZeroSpatialVector : multiply(child, axis.column),
+      const u: number[][] = edge.axes.map((axis: IXpbdArticulationFactorAxis): number[] =>
+        axis.locked === true ? xpbdZeroSpatialVector : multiplyXpbdArticulationFactor(child, axis.column),
       );
-      const held: number[][] = edge.axes.map((axis: IAxis): number[] =>
-        axis.locked === true ? multiply(child, axis.column) : xpbdZeroSpatialVector,
+      const held: number[][] = edge.axes.map((axis: IXpbdArticulationFactorAxis): number[] =>
+        axis.locked === true ? multiplyXpbdArticulationFactor(child, axis.column) : xpbdZeroSpatialVector,
       );
-      const damping: number[] = edge.axes.map((axis: IAxis): number =>
+      const damping: number[] = edge.axes.map((axis: IXpbdArticulationFactorAxis): number =>
         axis.motor !== undefined &&
         axis.fixed === undefined &&
         axis.locked !== true
@@ -30,7 +38,7 @@ export function prepareXpbdArticulationFactor(h: number): (tree: ITree) => IFact
           : 0,
       );
       // A locked axis's prescribed rate change brings its rate to zero.
-      const impulse: number[] = edge.axes.map((axis: IAxis, k: number): number =>
+      const impulse: number[] = edge.axes.map((axis: IXpbdArticulationFactorAxis, k: number): number =>
         axis.locked === true
           ? -axis.present
           : (axis.fixed ??
@@ -41,8 +49,8 @@ export function prepareXpbdArticulationFactor(h: number): (tree: ITree) => IFact
       const solve: AutoMovieEngineXpbdArticulation.Solve | null =
         edge.axes.length === 0
           ? (right: readonly number[]): number[] => [...right]
-          : AutoMovieEngineMath.prepareLinearSystem(
-              edge.axes.map((row: IAxis, k: number): number[] =>
+          : prepareDenseSolver(
+              edge.axes.map((row: IXpbdArticulationFactorAxis, k: number): number[] =>
                 row.locked === true
                   ? u.map((_: number[], l: number): number => (k === l ? 1 : 0))
                   : u.map(
@@ -53,11 +61,11 @@ export function prepareXpbdArticulationFactor(h: number): (tree: ITree) => IFact
             );
       if (solve === null) return null;
       // Rows of D^-1 U^T, solved one spatial coordinate at a time.
-      const columns: number[][] = SIX.map((m: number): number[] =>
+      const columns: number[][] = XPBD_ARTICULATION_FACTOR_SIX.map((m: number): number[] =>
         solve(u.map((column: number[]): number => column[m]!)),
       );
       const gain: number[][] = edge.axes.map(
-        (_: IAxis, k: number): number[] =>
+        (_: IXpbdArticulationFactorAxis, k: number): number[] =>
           columns.map((column: number[]): number => column[k]!),
       );
       edges[index] = { u, held, gain, solve, damping, impulse };
@@ -74,32 +82,9 @@ export function prepareXpbdArticulationFactor(h: number): (tree: ITree) => IFact
     }
     if (!tree.free) return { edges };
     const root: AutoMovieEngineXpbdArticulation.Solve | null =
-      AutoMovieEngineMath.prepareLinearSystem(
-        SIX.map((r: number): number[] => inertia[0]!.slice(r * 6, r * 6 + 6)),
+      prepareDenseSolver(
+        XPBD_ARTICULATION_FACTOR_SIX.map((r: number): number[] => inertia[0]!.slice(r * 6, r * 6 + 6)),
       );
     return root === null ? null : { edges, root };
   };
 }
-
-/**
- * A row-major 6x6 matrix times a 6-vector.
- */
-function multiply(matrix: readonly number[], v: readonly number[]): number[] {
-  return SIX.map((r: number): number => {
-    let sum: number = 0;
-    for (let k: number = 0; k < 6; ++k) sum += matrix[r * 6 + k]! * v[k]!;
-    return sum;
-  });
-}
-
-/**
- * The spatial coordinates' indices.
- */
-const SIX: readonly number[] = [0, 1, 2, 3, 4, 5];
-
-type ITree = AutoMovieEngineXpbdArticulation.ITree;
-type IFactor = AutoMovieEngineXpbdArticulation.IFactor;
-type IState = AutoMovieEngineXpbdArticulation.IState;
-type IEdgeFactor = AutoMovieEngineXpbdArticulation.IEdgeFactor;
-type IEdge = AutoMovieEngineXpbdArticulation.IEdge;
-type IAxis = AutoMovieEngineXpbdArticulation.IAxis;

@@ -1,5 +1,4 @@
 import type { IAutoMovieMotionFrameTargetSegment, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
-import { AutoMovieEnginePhysicalShapeRay } from "../../physics/AutoMovieEnginePhysicalShapeRay";
 import { prepareCompose } from "../entity-preparation/prepareCompose";
 import { inverse } from "../rotation/quaternion/inverse";
 import { rotateVector } from "../rotation/quaternion/rotateVector";
@@ -14,6 +13,7 @@ import { subtract } from "../vectors/vector3/subtract";
 import { FACE_DIRECTIONS } from "./FACE_DIRECTIONS";
 import type { ISegmentColliders } from "./ISegmentColliders";
 import type { ISegmentFace } from "./ISegmentFace";
+import { castPhysicalShapeRay } from "../physical-shape/ray/castPhysicalShapeRay";
 
 /*
  * Prepare to trace the station in link coordinates, then place its surface
@@ -46,7 +46,7 @@ export function prepareReadSegmentFace(
       subtract(edge, station),
     );
     if (reach < 0) return undefined;
-    const hit = AutoMovieEnginePhysicalShapeRay.cast(
+    const hit = castPhysicalShapeRay(
       colliders.read,
       addScaled(station, outward, reach),
       scale(outward, -1),

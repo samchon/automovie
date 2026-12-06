@@ -1,6 +1,7 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IHumanCustodyReboundBall } from "./IHumanCustodyReboundBall";
+import { prepareDown } from "./prepare-human-custody-rebound/prepareDown";
 
 /**
  * The push velocity that bounces a prop once on a level surface at height
@@ -34,7 +35,7 @@ export function prepareHumanCustodyRebound(
   ): IAutoMovieVector3 | undefined => {
     const T: number = duration;
     // A surface that returns no speed brings nothing back.
-    if (!(point.y > floor) || !(hand.y > floor) || !(restitution > 0))
+    if (point.y <= floor || hand.y <= floor || restitution <= 0)
       return undefined;
     const down: (t: number) => number = prepareDown(floor - point.y, g);
     let low: number = 0;
@@ -79,11 +80,4 @@ export function prepareHumanCustodyRebound(
       z: gap.z * scale,
     };
   };
-}
-
-/**
- * The vertical velocity that falls a height, negative down, in `t` seconds.
- */
-function prepareDown(height: number, g: number): (t: number) => number {
-  return (t: number): number => (height + 0.5 * g * t * t) / t;
 }

@@ -1,8 +1,6 @@
 import { AutoMovieEngineMotionTrajectory } from "@automovie/engine";
 import type {
-  IAutoMovieAffordance,
   IAutoMovieIntegrateMotionTrajectory,
-  IAutoMovieModelPart,
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -11,6 +9,7 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import { AutoMovieArchetypeSpan } from "../../core/AutoMovieArchetypeSpan";
 import type { IArchetypeTowingFront } from "./IArchetypeTowingFront";
+import type { ITowedRideModel } from "./ITowedRideModel";
 import type { IArchetypeTowingPrepared } from "./IArchetypeTowingPrepared";
 import { checkSteeringArchetypeTowing } from "./checkSteeringArchetypeTowing";
 import { prepareArchetypeTowing } from "./prepareArchetypeTowing";
@@ -115,7 +114,7 @@ export function towedRideArchetype<
    * The span owner resolves the posed endpoint before world placement.
    */
   function world(
-    model: Readonly<ITowedWorldModel>,
+    model: Readonly<ITowedRideModel>,
     where: IAutoMovieTransform,
     end: AutoMovieArchetypeSpan.IEnd,
   ): IAutoMovieVector3 {
@@ -251,14 +250,3 @@ export function towedRideArchetype<
   };
 }
 
-/** The posed model a line end is found on: the leader's or the trailer's. */
-interface ITowedWorldModel {
-  /** The model's archetype name, which a refusal names. */
-  archetype: string;
-
-  /** The model's parts in its current pose. */
-  parts: readonly IAutoMovieModelPart[];
-
-  /** The model's contacts in its current pose. */
-  affordances: readonly IAutoMovieAffordance[];
-}

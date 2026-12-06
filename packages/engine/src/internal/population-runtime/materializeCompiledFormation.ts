@@ -18,6 +18,7 @@ import { mixSeed } from "../numeric-seeds/seedMixing/mixSeed";
 import { prepareFormationSlotPosition } from "../population-formation/prepareFormationSlotPosition";
 import { of } from "../rigid-transforms/transform/of";
 import { prepareAxisAngle } from "../rotation/quaternion/prepareAxisAngle";
+import { admitFormationHeroes } from "./admitFormationHeroes";
 import { compiledPopulationRepresentation } from "./compiledPopulationRepresentation";
 import { groundFormation } from "./groundFormation";
 import type { IGroundedFormation } from "./IGroundedFormation";
@@ -27,16 +28,12 @@ export function materializeCompiledFormation(
   props: IAutoMovieMaterializeCompiledFormation.IProps,
 ): IAutoMovieCompiledFormation {
   const formation: IAutoMovieFormationDesign = props.formation;
+  const heroes: ReadonlySet<number> = admitFormationHeroes(formation);
   const grounded: IGroundedFormation = groundFormation(
     formation,
     props.surfaces ?? [],
   );
   const position = prepareFormationSlotPosition(grounded.formation);
-  const heroes: Set<number> = new Set(
-    formation.heroOverrides.map(
-      (hero: { slot: number; actor: string }): number => hero.slot,
-    ),
-  );
   const measured: IAutoMovieSummarizeCompiledSlotChunks.IResult =
     summarizeCompiledSlotChunks(
       formation.count,

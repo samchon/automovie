@@ -6,13 +6,13 @@ import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDraw
 
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 
-import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
+import { layQuadrupedBodyArchetype } from "../quadruped-anatomy/layQuadrupedBodyArchetype";
 
 import { EquineNodding } from "../equine-body-placement/EquineNodding";
 
 import { EQUINE_PACK_BANDS } from "./EQUINE_PACK_BANDS";
 
-import { EquineTack } from "./EquineTack";
+import { layEquineTack } from "./layEquineTack";
 import type { EquineTackSelection } from "./EquineTackSelection";
 import type { EquineTackDimensions } from "./EquineTackDimensions";
 
@@ -98,11 +98,11 @@ export function equidEquineArchetype(
       nodding: EquineNodding,
       noddingContacts: [],
     },
-    barrel: AutoMovieArchetypeQuadrupedBody.lay(profile.body, builder, h, at),
+    barrel: layQuadrupedBodyArchetype(profile.body, builder, h, at),
   });
 
-  // The tack's read weight is its own, beside the equid's (`EquineTack`).
-  return builder.build(d.mass + EquineTack(selected, builder, d, at), {
+  // The tack's read weight is its own, beside the equid's (`layEquineTack`).
+  return builder.build(d.mass + layEquineTack(selected, builder, d, at), {
     rests: profile.body.foot,
   });
 }

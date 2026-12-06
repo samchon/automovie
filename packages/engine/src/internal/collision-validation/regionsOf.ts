@@ -1,7 +1,7 @@
 import type { IAutoMovieSubjectBox } from "@automovie/interface";
 
 import { AutoMovieEngineFraming } from "../../film/AutoMovieEngineFraming";
-import { AutoMovieEngineText } from "../../text/AutoMovieEngineText";
+import { compareCodeUnits } from "../text-order/compareCodeUnits";
 import type { ICollisionRegion } from "./ICollisionRegion";
 import type { IPreparedPart } from "./IPreparedPart";
 
@@ -27,6 +27,6 @@ export function regionsOf(parts: IPreparedPart[]): ICollisionRegion[] {
       parts: region,
     }),
   ).sort((a: ICollisionRegion, b: ICollisionRegion): number =>
-    AutoMovieEngineText.compareCodeUnits(a.id, b.id),
+    compareCodeUnits(a.id, b.id),
   );
 }

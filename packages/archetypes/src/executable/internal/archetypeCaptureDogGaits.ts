@@ -5,7 +5,8 @@ import { createMovingArchetypeCaptureSubject } from "./capture-subjects/createMo
 
 /**
  * Inspect the coarse dog rides at their faster experimental point speeds.
- * Returns: Trot and transverse-gallop subjects from the canonical pet cohort.
+ *
+ * @returns Trot and transverse-gallop subjects from the canonical pet cohort.
  */
 export function archetypeCaptureDogGaits(): Readonly<
   Record<string, IArchetypeCaptureSubject>

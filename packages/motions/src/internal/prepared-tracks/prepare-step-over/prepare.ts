@@ -18,8 +18,8 @@ export function prepare<Instant extends string>(
   const leadLand: number = phases.time(times.leadContact);
   const trailLift: number = phases.time(times.trailToeOff);
   const end: number = phases.time(times.trailContact);
-  if (!(0 <= start && start < leadLand && leadLand <= trailLift &&
-    trailLift < end && end <= phases.end))
+  if (start < 0 || leadLand <= start || trailLift < leadLand ||
+    end <= trailLift || phases.end < end)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "times",

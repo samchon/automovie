@@ -24,9 +24,9 @@ import { prepareQuadrupedRestFloor } from "../quadruped-footing/prepareQuadruped
  * would reach under the floor, so the body rests on the floor rather than
  * passing through it. It is the transition between a stride or a stance and a
  * lying pose, where the two poses share no common rig path.
- * Parameter from: The first posed model.
- * Parameter to: The second posed model, whose parts and contacts the blend keeps.
- * Returns: The reader of the first model's placement, the second's placement,
+ * @param from The first posed model.
+ * @param to The second posed model, whose parts and contacts the blend keeps.
+ * @returns The reader of the first model's placement, the second's placement,
  * the blend's own, and the share, 0 for the first pose and 1 for the second:
  * the blended model in the second's placement.
  */

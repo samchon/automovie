@@ -1,7 +1,7 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type { IAutoMovieQuaternion } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import type { AutoMovieArchetypeHandgun } from "../../weapons/AutoMovieArchetypeHandgun";
@@ -53,7 +53,7 @@ test("spans a flintlock pistol from its butt to its muzzle over the read overall
   for (const [model, length] of [
     ["seaService", 0.5],
     ["lightDragoon", 0.397],
-  ] as const) {
+  ] satisfies ["seaService" | "lightDragoon", number][]) {
     const gun = flintlock(model);
     const muzzle: number = gun.affordance("muzzle").frame.translation.z;
     assert.ok(Math.abs(muzzle - rearmost(gun) - length) <= 1e-12, `${model}: ${muzzle - rearmost(gun)} m, ${length} m read`);

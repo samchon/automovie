@@ -27,8 +27,11 @@ import { archetypeCaptureKinds } from "./capture-subjects/archetypeCaptureKinds"
  * Armour remains an unworn static model; there is no Human or Motion consumer.
  * The siege's arm/release is shown without substituting a hand-thrown stone for
  * its differently sized projectile. Cannon flight is explicitly drag-free.
- * Returns: Named static armour/siege subjects, each kind's arm throw and a
- * cannon/shot launch.
+ *
+ * @returns Named static armour/siege subjects, each kind's arm throw and a
+ *   cannon/shot launch.
+ * @throws {RangeError} If a siege arm does not swing as a pendulum or the shot
+ *   does not match the gun's calibre.
  */
 export function archetypeCaptureExtendedArmoury(): Readonly<
   Record<string, IArchetypeCaptureSubject>

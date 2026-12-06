@@ -6,7 +6,6 @@ import type {
   AutoMovieHumanSide,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
 import { HumanFootRotation } from "../foot-support/HumanFootRotation";
 import { humanFootHeading } from "../foot-support/humanFootHeading";
 import { humanFootPitch } from "../foot-support/humanFootPitch";
@@ -16,7 +15,6 @@ import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoi
 import { type IWalkHeadingSeparated } from "./IWalkHeadingSeparated";
 import { type IWalkStepFootStep } from "../walk-step-schedule/IWalkStepFootStep";
 import type { IWalkStepsFootprintsFootprints } from "./IWalkStepsFootprintsFootprints";
-import type { IWalkStepsFootprintsHeading } from "./IWalkStepsFootprintsHeading";
 import type { IWalkStepsFootprintsScope } from "./IWalkStepsFootprintsScope";
 import type { IWalkStrideFlight } from "../walk-step-schedule/IWalkStrideFlight";
 import { STAND_TOE_OUT } from "../foot-support/STAND_TOE_OUT";
@@ -26,6 +24,7 @@ import { WALK_STEP_FOOT_PUSH } from "../locomotion/WALK_STEP_FOOT_PUSH";
 import { prepareWalkHeadingAround } from "./prepareWalkHeadingAround";
 import { prepareWalkHeadingLeaned } from "./prepareWalkHeadingLeaned";
 import { prepareWalkHeadingSeparated } from "./prepareWalkHeadingSeparated";
+import type { IHeading } from "./walk-steps-footprints/IHeading";
 
 /**
  * A walk's footprints (`walkSteps.plan`): each footfall's side, heel strike,
@@ -235,8 +234,3 @@ export function walkStepsFootprints(
 
   return { steps, knots, walked };
 }
-
-/**
- * A heading knot of the turn (`walkStepsFootprints.IHeading`).
- */
-type IHeading = IWalkStepsFootprintsHeading;

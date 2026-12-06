@@ -1,5 +1,5 @@
 import { IAutoMovieCastMember, IAutoMovieForgeEntry, IAutoMovieModel, IAutoMovieValidation, type IAutoMovieForgedCast, type IAutoMovieViolationCollector } from "@automovie/interface";
-import { AutoMovieEngineModelValidation } from "../../validation/AutoMovieEngineModelValidation";
+import { validateModel } from "../model-validation/validateModel";
 import { AutoMovieEngineViolationCollector } from "../validation-diagnostics/AutoMovieEngineViolationCollector";
 import type { IDeclaredMember } from "./IDeclaredMember";
 
@@ -96,7 +96,7 @@ export function admitForgedCastEntries(
         entry.model.skeleton,
       );
 
-    const validated: IAutoMovieValidation = AutoMovieEngineModelValidation.validateModel({
+    const validated: IAutoMovieValidation = validateModel({
       model: entry.model,
     });
     if (validated.success === false)

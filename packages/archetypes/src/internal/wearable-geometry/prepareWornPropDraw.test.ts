@@ -1,4 +1,4 @@
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
 import type { IWornPropDrawPrepareResult } from "./IWornPropDrawPrepareResult";
@@ -8,14 +8,14 @@ import type { WornPropDrawKind } from "./WornPropDrawKind";
 import { prepareWornPropDraw } from "./prepareWornPropDraw";
 
 describe("prepareWornPropDraw", (): void => {
-  for (const kind of ["watch", "hat", "spectacles", "helmet"] as const satisfies readonly WornPropDrawKind[])
+  for (const kind of ["watch", "hat", "spectacles", "helmet"] satisfies WornPropDrawKind[])
     test(`draws every ${kind} dimension inside its band`, (): void => {
       const { d }: IWornPropDrawPrepareResult<"wear"> = prepareWornPropDraw<"wear">(
         kind,
         {},
         11,
       );
-      for (const dimension of ["width", "depth", "height", "mass"] as const satisfies readonly WornPropDrawDimension[]) {
+      for (const dimension of ["width", "depth", "height", "mass"] satisfies WornPropDrawDimension[]) {
         const band: IAutoMovieArchetypeBand = WORN_PROP_DRAW_BANDS[kind][dimension];
         assert.ok(
           d[dimension] >= band.minimum && d[dimension] <= band.maximum,

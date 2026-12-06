@@ -17,7 +17,7 @@ import type { IStepFootwork as IPrepareStepFootworkStepFootwork } from "./IStepF
 import type { ReadVector as PrepareStepFootworkReadVector } from "./ReadVector";
 import { goal as prepareStepFootworkGoal } from "./goal";
 import type { IStepKey as IPrepareStepFootworkStepKey } from "./IStepKey";
-import { SIDES as PREPARE_STEP_FOOTWORK_SIDES } from "./SIDES";
+import { SIDES as PREPARE_STEP_FOOTWORK_SIDES } from "../../reference-frames/SIDES";
 import type { ReadTrack as PrepareStepFootworkReadTrack } from "./ReadTrack";
 import { prepareVector as prepareStepFootworkPrepareVector } from "./prepareVector";
 import { vectorKeys as prepareStepFootworkVectorKeys } from "./vectorKeys";

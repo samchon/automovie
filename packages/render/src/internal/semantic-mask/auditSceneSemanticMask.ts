@@ -2,7 +2,7 @@ import type { IAutoMovieSemanticMaskCoverage } from "@automovie/interface";
 import * as THREE from "three";
 import { isMesh } from "../three-kinds/isMesh";
 import { maskRoots } from "./maskRoots";
-import { nearest } from "./nearest";
+import { nearestSemanticMaskRoot } from "./nearestSemanticMaskRoot";
 import { unresolvedOf } from "./unresolvedOf";
 import type { AutoMovieRenderSemanticMask } from "../../scene/AutoMovieRenderSemanticMask";
 
@@ -21,7 +21,7 @@ export function auditSceneSemanticMask(props: AutoMovieRenderSemanticMask.IAudit
   let unaddressed: number = 0;
   props.scene.traverse((object: THREE.Object3D): void => {
     if (!isMesh(object)) return;
-    if (nearest(object, roots) === undefined) ++unaddressed;
+    if (nearestSemanticMaskRoot(object, roots) === undefined) ++unaddressed;
   });
   return { unresolved: unresolvedOf(props.mask, roots), unaddressed };
 }

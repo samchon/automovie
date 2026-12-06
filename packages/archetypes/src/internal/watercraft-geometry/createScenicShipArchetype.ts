@@ -1,12 +1,17 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeScenicShip } from "../../vehicles/AutoMovieArchetypeScenicShip";
+import type { AutoMovieArchetypeScenicShip } from "../../vehicles/AutoMovieArchetypeScenicShip";
+import type { IScenicShipProfile } from "./IScenicShipProfile";
+import { SCENIC_SHIP_BENCH } from "./SCENIC_SHIP_BENCH";
+import { SCENIC_SHIP_PASSAGE } from "./SCENIC_SHIP_PASSAGE";
+import { SCENIC_SHIP_PROFILES } from "./SCENIC_SHIP_PROFILES";
+import { SCENIC_SHIP_UNITS } from "./SCENIC_SHIP_UNITS";
+import { bandsScenicShip } from "./bandsScenicShip";
+import { UP } from "../world-axes/UP";
 
 /** A rigid, fictional ship for people on deck. */
 export function createScenicShipArchetype(
@@ -17,12 +22,11 @@ export function createScenicShipArchetype(
   AutoMovieArchetypeScenicShip.Dimension
 > {
   const kind: AutoMovieArchetypeScenicShip.Kind = params.kind;
-  const profile: (typeof PROFILES)[AutoMovieArchetypeScenicShip.Kind] =
-    PROFILES[kind];
+  const profile: IScenicShipProfile = SCENIC_SHIP_PROFILES[kind];
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeScenicShip.Dimension> =
-    new AutoMovieArchetypeDrawSession("scenic ship", UNITS, seed, params);
+    new AutoMovieArchetypeDrawSession("scenic ship", SCENIC_SHIP_UNITS, seed, params);
   const d: Record<AutoMovieArchetypeScenicShip.Dimension, number> =
-    draw.dimensions(profileBands(profile));
+    draw.dimensions(bandsScenicShip(profile));
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeScenicShip.Affordance,
     AutoMovieArchetypeScenicShip.Dimension
@@ -47,8 +51,8 @@ export function createScenicShipArchetype(
   ];
 
   // All trajectories meet the same waterline section. The upper hull's flat top carries the performers.
-  for (const [index, aft] of sections.slice(0, -1).entries()) {
-    const fore: (typeof sections)[number] = sections[index + 1]!;
+  sections.reduce((aft: (typeof sections)[number], fore: (typeof sections)[number], k: number): (typeof sections)[number] => {
+    const index: number = k - 1;
     for (const [
       trajectory,
       lowerY,
@@ -88,7 +92,7 @@ export function createScenicShipArchetype(
     }
 
     // A rail on the entry side stops at the two edges of the gap.
-    const railY: number = deckY + PASSAGE.rail;
+    const railY: number = deckY + SCENIC_SHIP_PASSAGE.rail;
     for (const side of [-1, 1]) {
       const byGap: boolean = side === 1 && aft[0] < 0 && fore[0] > 0;
       const runs: readonly (readonly [
@@ -101,11 +105,11 @@ export function createScenicShipArchetype(
               AutoMovieEngineVector3.create(
                 halfBeam,
                 railY,
-                -PASSAGE.gap / 2,
+                -SCENIC_SHIP_PASSAGE.gap / 2,
               ),
             ],
             [
-              AutoMovieEngineVector3.create(halfBeam, railY, PASSAGE.gap / 2),
+              AutoMovieEngineVector3.create(halfBeam, railY, SCENIC_SHIP_PASSAGE.gap / 2),
               AutoMovieEngineVector3.create(fore[1], railY, fore[0]),
             ],
           ]
@@ -117,12 +121,12 @@ export function createScenicShipArchetype(
           ];
       for (const [run, [from, to]] of runs.entries()) {
         const key: string = `${index}-${side}-${run}`;
-        builder.rod(`rail-${key}`, PASSAGE.radius, from, to, {
+        builder.rod(`rail-${key}`, SCENIC_SHIP_PASSAGE.radius, from, to, {
           color: "#beac8d",
         });
         builder.rod(
           `post-${key}-aft`,
-          PASSAGE.radius,
+          SCENIC_SHIP_PASSAGE.radius,
           AutoMovieEngineVector3.create(from.x, deckY, from.z),
           from,
           { color: "#beac8d" },
@@ -130,16 +134,17 @@ export function createScenicShipArchetype(
         if ((byGap && to.z < 0) || index === sections.length - 2)
           builder.rod(
             `post-${key}-fore`,
-            PASSAGE.radius,
+            SCENIC_SHIP_PASSAGE.radius,
             AutoMovieEngineVector3.create(to.x, deckY, to.z),
             to,
             { color: "#beac8d" },
           );
       }
     }
-  }
+    return fore;
+  });
 
-  const walkwayX: number = halfBeam - PASSAGE.width / 2;
+  const walkwayX: number = halfBeam - SCENIC_SHIP_PASSAGE.width / 2;
   builder.affordance({
     id: "deck",
     kind: "surface",
@@ -147,7 +152,7 @@ export function createScenicShipArchetype(
       AutoMovieEngineVector3.create(walkwayX, deckY, 0),
     ),
     extent: null,
-    width: PASSAGE.width,
+    width: SCENIC_SHIP_PASSAGE.width,
     depth: (2 * d.length) / 3,
   });
   builder.affordance({
@@ -155,12 +160,12 @@ export function createScenicShipArchetype(
     kind: "surface",
     frame: AutoMovieArchetypeFrame.facing(
       AutoMovieEngineVector3.create(walkwayX, deckY, 0),
-      AutoMovieEngineVector3.create(0, 1, 0),
+      UP,
       AutoMovieEngineVector3.create(0, 0, 1),
     ),
     extent: null,
-    width: PASSAGE.gap - 2 * PASSAGE.radius,
-    depth: PASSAGE.width,
+    width: SCENIC_SHIP_PASSAGE.gap - 2 * SCENIC_SHIP_PASSAGE.radius,
+    depth: SCENIC_SHIP_PASSAGE.width,
   });
 
   const aftZ: number = -d.length * 0.24;
@@ -182,8 +187,8 @@ export function createScenicShipArchetype(
     });
 
   if (kind === "oared") {
-    const seatX: number = halfBeam - PASSAGE.width - BENCH.width / 2;
-    const seatY: number = deckY + BENCH.height;
+    const seatX: number = halfBeam - SCENIC_SHIP_PASSAGE.width - SCENIC_SHIP_BENCH.width / 2;
+    const seatY: number = deckY + SCENIC_SHIP_BENCH.height;
     for (const [index, fraction] of [
       [0, -0.19],
       [1, -0.09],
@@ -200,23 +205,23 @@ export function createScenicShipArchetype(
         builder.box(
           `bench-${id}`,
           AutoMovieEngineVector3.create(
-            BENCH.width,
-            BENCH.thickness,
-            BENCH.depth,
+            SCENIC_SHIP_BENCH.width,
+            SCENIC_SHIP_BENCH.thickness,
+            SCENIC_SHIP_BENCH.depth,
           ),
-          AutoMovieEngineVector3.create(x, seatY - BENCH.thickness / 2, z),
+          AutoMovieEngineVector3.create(x, seatY - SCENIC_SHIP_BENCH.thickness / 2, z),
           { color: "#ad7d4e", surface: "wood" },
         );
         builder.box(
           `bench-support-${id}`,
           AutoMovieEngineVector3.create(
-            BENCH.width * 0.55,
-            BENCH.height - BENCH.thickness,
-            BENCH.depth * 0.5,
+            SCENIC_SHIP_BENCH.width * 0.55,
+            SCENIC_SHIP_BENCH.height - SCENIC_SHIP_BENCH.thickness,
+            SCENIC_SHIP_BENCH.depth * 0.5,
           ),
           AutoMovieEngineVector3.create(
             x,
-            deckY + (BENCH.height - BENCH.thickness) / 2,
+            deckY + (SCENIC_SHIP_BENCH.height - SCENIC_SHIP_BENCH.thickness) / 2,
             z,
           ),
           { color: "#715338" },
@@ -225,13 +230,13 @@ export function createScenicShipArchetype(
           id,
           kind: "seat",
           frame: AutoMovieArchetypeFrame.facing(
-            AutoMovieEngineVector3.create(x, seatY, z - BENCH.depth / 2),
-            AutoMovieEngineVector3.create(0, 1, 0),
+            AutoMovieEngineVector3.create(x, seatY, z - SCENIC_SHIP_BENCH.depth / 2),
+            UP,
             AutoMovieEngineVector3.create(0, 0, -1),
           ),
           extent: null,
-          width: BENCH.width,
-          depth: BENCH.depth,
+          width: SCENIC_SHIP_BENCH.width,
+          depth: SCENIC_SHIP_BENCH.depth,
         });
 
         // Fixed oars begin outside the walking lane and hang clear of the water.
@@ -242,7 +247,7 @@ export function createScenicShipArchetype(
           0.025,
           AutoMovieEngineVector3.create(
             side * halfBeam,
-            deckY + PASSAGE.rail * 0.5,
+            deckY + SCENIC_SHIP_PASSAGE.rail * 0.5,
             z,
           ),
           AutoMovieEngineVector3.create(bladeX, bladeY, z - 0.25),
@@ -256,11 +261,11 @@ export function createScenicShipArchetype(
         );
         builder.rod(
           `oar-stanchion-${id}`,
-          PASSAGE.radius,
+          SCENIC_SHIP_PASSAGE.radius,
           AutoMovieEngineVector3.create(side * halfBeam, deckY, z),
           AutoMovieEngineVector3.create(
             side * halfBeam,
-            deckY + PASSAGE.rail,
+            deckY + SCENIC_SHIP_PASSAGE.rail,
             z,
           ),
           { color: "#beac8d" },
@@ -368,137 +373,4 @@ export function createScenicShipArchetype(
     { color: "#695442" },
   );
   return builder.build(d.mass);
-}
-
-/**
- * Length, beam, draft and freeboard bands for fictional sets. All dimensions
- * and masses are provisional scene estimates.
- */
-const PROFILES: Readonly<
-  Record<AutoMovieArchetypeScenicShip.Kind, IProfilesEntry>
-> = {
-  oared: {
-    dimensions: [20, 4.4, 0.8, 0.65, 8000],
-    stern: 0.14,
-    source:
-      "Single-bank hull and station silhouette from the Viking Ship Museum's Skuldelev 5 reconstruction, https://www.vikingeskibsmuseet.dk/en/professions/the-boat-collection/helge-ask/",
-  },
-  squareSail: {
-    dimensions: [44, 9, 2.4, 2.5, 200000],
-    stern: 0.58,
-    source:
-      "Three-mast silhouette, weather-deck gangway and stern helm from Royal Museums Greenwich's Cutty Sark guide, https://www.rmg.co.uk/sites/default/files/import/Cutty_Sark_Teachers_Guide_2016.pdf",
-  },
-  wheelhouse: {
-    dimensions: [19, 5.4, 1.1, 1.0, 24000],
-    stern: 0.9,
-    source:
-      "Transom, wheelhouse and aft deck from National Historic Ships UK's surviving Arun-class lifeboat, https://www.nationalhistoricships.org.uk/register/3793/sir-william-arnold",
-  },
-};
-
-/**
- * Rail and boarding passage dimensions in metres for the actor set.
- */
-const PASSAGE: Readonly<IPassage> = {
-  gap: 1.4,
-  width: 1,
-  rail: 0.86,
-  radius: 0.035,
-};
-
-/**
- * Upper-deck furnishing dimensions in metres for seated performers.
- */
-const BENCH: Readonly<IBench> = {
-  height: 0.43,
-  depth: 0.34,
-  width: 0.7,
-  thickness: 0.07,
-};
-
-/**
- * SI units for the recorded staging dimensions.
- */
-const UNITS: Readonly<
-  Record<
-    AutoMovieArchetypeScenicShip.Dimension,
-    AutoMovieArchetypeDrawSession.Unit
-  >
-> = {
-  length: "m",
-  beam: "m",
-  draft: "m",
-  freeboard: "m",
-  mass: "kg",
-};
-
-/**
- * Size intervals for scenery staging. The cited vessel establishes the
- * reference silhouette and the interval describes the fictional set.
- */
-function profileBands(
-  profile: (typeof PROFILES)[AutoMovieArchetypeScenicShip.Kind],
-): Record<AutoMovieArchetypeScenicShip.Dimension, IAutoMovieArchetypeBand> {
-  const [length, beam, draft, freeboard, mass]: (typeof profile)["dimensions"] =
-    profile.dimensions;
-  return {
-    length: AutoMovieArchetypeBand.metres(
-      length * 0.9,
-      length * 1.1,
-      profile.source,
-      true,
-    ),
-    beam: AutoMovieArchetypeBand.metres(
-      beam * 0.94,
-      beam * 1.06,
-      profile.source,
-      true,
-    ),
-    draft: AutoMovieArchetypeBand.metres(
-      draft * 0.9,
-      draft * 1.1,
-      profile.source,
-      true,
-    ),
-    freeboard: AutoMovieArchetypeBand.metres(
-      freeboard * 0.9,
-      freeboard * 1.1,
-      profile.source,
-      true,
-    ),
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      mass * 0.75,
-      mass * 1.25,
-      profile.source,
-      true,
-    ),
-  };
-}
-
-interface IProfilesEntry {
-  dimensions: readonly [
-    length: number,
-    beam: number,
-    draft: number,
-    freeboard: number,
-    mass: number,
-  ];
-  stern: number;
-  source: string;
-}
-
-interface IPassage {
-  gap: number;
-  width: number;
-  rail: number;
-  radius: number;
-}
-
-interface IBench {
-  height: number;
-  depth: number;
-  width: number;
-  thickness: number;
 }

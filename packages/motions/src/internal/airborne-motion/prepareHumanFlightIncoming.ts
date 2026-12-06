@@ -1,19 +1,14 @@
-import type {
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanPreparedPart,
-  IAutoMovieMotionHumanPreparedTrack,
-  IAutoMovieVector3,
-} from "@automovie/interface";
-
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionHumanPreparedTrack, IAutoMovieVector3 } from "@automovie/interface";
 import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
+import type { FlightIncomingPoint } from "./FlightIncomingPoint";
+import { flightIncomingUnsupported } from "./flightIncomingUnsupported";
+import type { IFlightIncoming } from "./IFlightIncoming";
 
 /** Resolve a displayed splice from the tracks active on its incoming side. */
 export function prepareHumanFlightIncoming(
   context: IAutoMovieMotionHumanActionContext,
   time: number,
-): IIncoming {
+): IFlightIncoming {
   let latest: number = 0;
   let active: boolean = false;
   const opened: number = time + Number.EPSILON * Math.max(1, Math.abs(time));
@@ -35,16 +30,16 @@ export function prepareHumanFlightIncoming(
   );
   const posture: IAutoMovieMotionHumanPosture = read(time);
   if (!active) {
-    if (time !== context.entry.time - context.offset) throw unsupported(time);
+    if (time !== context.entry.time - context.offset) throw flightIncomingUnsupported(time);
     return { posture, motion: undefined };
   }
   // The quadratic one-sided difference used by readHumanEntry keeps the
   // exact tangent of a ballistic root. Stay inside the incoming display.
   const step: number = Math.min(0.0001, (time - latest) / 3);
-  if (time - step === time || time - 2 * step === time - step) throw unsupported(time);
+  if (time - step === time || time - 2 * step === time - step) throw flightIncomingUnsupported(time);
   return {
     posture,
-    motion: (point: Point): IAutoMovieVector3 => {
+    motion: (point: FlightIncomingPoint): IAutoMovieVector3 => {
       const end: IAutoMovieVector3 = point(posture);
       const prior: IAutoMovieVector3 = point(read(time - step));
       const start: IAutoMovieVector3 = point(read(time - 2 * step));
@@ -55,21 +50,4 @@ export function prepareHumanFlightIncoming(
       return { x: rate("x"), y: rate("y"), z: rate("z") };
     },
   };
-}
-
-type Point = (posture: IAutoMovieMotionHumanPosture) => IAutoMovieVector3;
-
-interface IIncoming {
-  posture: IAutoMovieMotionHumanPosture;
-  motion: ((point: Point) => IAutoMovieVector3) | undefined;
-}
-
-function unsupported(time: number): AutoMovieMotionHumanRefusal {
-  return new AutoMovieMotionHumanRefusal({
-    kind: "base",
-    axis: "time",
-    value: time,
-    reason: "the splice has no displayed incoming interval or occurrence entry",
-    fix: "end an incoming motion at the splice, or use the occurrence entry",
-  });
 }

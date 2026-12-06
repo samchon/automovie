@@ -1,10 +1,14 @@
-import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { BARBELL_GRIP } from "../internal/load-models/BARBELL_GRIP";
-import { BARBELL_IWF } from "../internal/load-models/BARBELL_IWF";
-import { BARBELL_LOAD } from "../internal/load-models/BARBELL_LOAD";
+import { BARBELL_BANDS } from "../internal/load-models/BARBELL_BANDS";
+import { BARBELL_BETWEEN } from "../internal/load-models/BARBELL_BETWEEN";
+import { BARBELL_DISC } from "../internal/load-models/BARBELL_DISC";
+import { BARBELL_HAND } from "../internal/load-models/BARBELL_HAND";
+import { BARBELL_SHOULDER } from "../internal/load-models/BARBELL_SHOULDER";
+import { BARBELL_SLEEVE } from "../internal/load-models/BARBELL_SLEEVE";
+import { BARBELL_THICK } from "../internal/load-models/BARBELL_THICK";
+import { BARBELL_UNITS } from "../internal/load-models/BARBELL_UNITS";
 
 import { createBarbellArchetype } from "../internal/load-models/createBarbellArchetype";
 
@@ -81,87 +85,40 @@ export namespace AutoMovieArchetypeBarbell {
    * The distance between the inner collars, metres (IWF, the rules on the
    * barbell).
    */
-  export const BETWEEN: number = 1.31;
+  export const BETWEEN: number = BARBELL_BETWEEN;
 
   /** A sleeve's diameter, metres (IWF, the rules on the barbell). */
-  export const SLEEVE: number = 0.05;
+  export const SLEEVE: number = BARBELL_SLEEVE;
 
   /** The largest disc's diameter, metres (IWF, the rules on the barbell). */
-  export const DISC: number = 0.45;
+  export const DISC: number = BARBELL_DISC;
 
   /**
    * The inner collar's width, which the first disc sits against, metres (IWF,
    * the rules on the barbell: 30 mm).
    */
-  export const SHOULDER: number = 0.03;
+  export const SHOULDER: number = BARBELL_SHOULDER;
 
   /**
    * A disc stack's thickness per kilogram of load on its side, metres. An
    * estimate, not read at a source: a 25 kg competition disc is about 67 mm
    * thick.
    */
-  export const THICK: number = 0.0027;
+  export const THICK: number = BARBELL_THICK;
 
   /**
    * The run of the shaft one hand takes, metres. An estimate, not read at a
    * source.
    */
-  export const HAND: number = 0.12;
+  export const HAND: number = BARBELL_HAND;
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    length: "m",
-    diameter: "m",
-    mass: "kg",
-    grip: "m",
-    load: "kg",
-  };
+  > = BARBELL_UNITS;
 
   /** The band of each free dimension, by kind. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
-  > = {
-    mens: {
-      length: AutoMovieArchetypeBand.metres(
-        2.2,
-        2.2,
-        BARBELL_IWF,
-      ),
-      diameter: AutoMovieArchetypeBand.metres(
-        0.028,
-        0.028,
-        BARBELL_IWF,
-      ),
-      mass: AutoMovieArchetypeBand.of(
-        "kg",
-        20,
-        20,
-        BARBELL_IWF,
-      ),
-      grip: BARBELL_GRIP,
-      load: BARBELL_LOAD,
-    },
-    womens: {
-      length: AutoMovieArchetypeBand.metres(
-        2.01,
-        2.01,
-        BARBELL_IWF,
-      ),
-      diameter: AutoMovieArchetypeBand.metres(
-        0.025,
-        0.025,
-        BARBELL_IWF,
-      ),
-      mass: AutoMovieArchetypeBand.of(
-        "kg",
-        15,
-        15,
-        BARBELL_IWF,
-      ),
-      grip: BARBELL_GRIP,
-      load: BARBELL_LOAD,
-    },
-  };
+  > = BARBELL_BANDS;
 }

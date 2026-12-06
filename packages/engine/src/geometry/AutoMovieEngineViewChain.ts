@@ -133,6 +133,7 @@ export namespace AutoMovieEngineViewChain {
    * A point of an arc at parameter t in [0, 1].
    *
    * @param t The parameter.
+   * @param arc The arc.
    * @returns The point, chart millimetres.
    */
   export function evaluate(

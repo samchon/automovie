@@ -1,4 +1,5 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import type { AutoMovieArchetypeBar } from "../../architecture/AutoMovieArchetypeBar";
 import { createBarArchetype } from "./createBarArchetype";
 
 test("tops a FIG high bar's upper edge at its authored height", (): void => {
@@ -15,7 +16,7 @@ test("gives each ADA grab bar its wall's least length and stands it 38 mm off th
   for (const [wall, length] of [
     ["rear", 0.915],
     ["side", 1.065],
-  ] as const) {
+  ] satisfies [AutoMovieArchetypeBar.Wall, number][]) {
     const bar = createBarArchetype({ kind: "grab", wall, diameter: 0.04, height: 0.9 });
     assert.equal(bar.affordance("bar").length, length, wall);
     // 609.4: the top of the gripping surface at the authored height.

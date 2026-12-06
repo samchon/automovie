@@ -39,10 +39,11 @@ import type { IEdgeRescueScene } from "./IEdgeRescueScene";
  * end. From the catch to the end of the haul the right hand's goal follows the
  * scene's grip path exactly, so both hands share one grip frame. A missed catch
  * ends prone, the hand empty.
- * Parameter context: The rescuer's context, standing on the top behind the lip.
- * Parameter p: The parameters.
- * Parameter scene: The shared scene.
- * Returns: The rescuer's plan.
+ *
+ * @param context The rescuer's context, standing on the top behind the lip.
+ * @param p The parameters.
+ * @param scene The shared scene.
+ * @returns The rescuer's plan.
  */
 export function edgeRescueRescuer(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanEdgeRescue.IParams>,

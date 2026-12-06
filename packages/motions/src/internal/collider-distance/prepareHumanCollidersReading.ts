@@ -6,6 +6,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { IHumanCollidersReadingResult } from "./IHumanCollidersReadingResult";
 import { prepareHumanColliderDistanceBody } from "./prepareHumanColliderDistanceBody";
 
 /**
@@ -15,11 +16,11 @@ import { prepareHumanColliderDistanceBody } from "./prepareHumanColliderDistance
  */
 export function prepareHumanCollidersReading(
   body: IAutoMovieMotionHumanBody,
-): (bones: IAutoMovieResolvedBones) => IReadingResult {
+): (bones: IAutoMovieResolvedBones) => IHumanCollidersReadingResult {
   const distance: ReturnType<typeof prepareHumanColliderDistanceBody> =
     prepareHumanColliderDistanceBody(body);
-  return (bones: IAutoMovieResolvedBones): IReadingResult => {
-    const segment: IReadingResult["segment"] = distance(bones);
+  return (bones: IAutoMovieResolvedBones): IHumanCollidersReadingResult => {
+    const segment: IHumanCollidersReadingResult["segment"] = distance(bones);
     return {
       segment,
       cast: (
@@ -41,17 +42,4 @@ export function prepareHumanCollidersReading(
       },
     };
   };
-}
-
-interface IReadingResult {
-  segment: (
-    a: IAutoMovieVector3,
-    b: IAutoMovieVector3,
-    taper?: readonly [number, number],
-  ) => IAutoMovieMotionHumanColliders.IDistance;
-  cast: (
-    from: IAutoMovieVector3,
-    direction: IAutoMovieVector3,
-    reach: number,
-  ) => IAutoMovieMotionHumanColliders.IHit | undefined;
 }

@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanPosturePreparationPlaced } from "../jump/IHumanPosturePreparationPlaced";
+import { humanJointTriple } from "./humanJointTriple";
 
 /**
  * A placed posture as the articulation its solve reached: the placed root,
@@ -19,7 +20,7 @@ export function humanPosturePreparationArticulated(placed: IHumanPosturePreparat
   const joints: IAutoMovieMotionHumanPosture["joints"] = Object.fromEntries(
     solved.pose.joints.map((joint) => [
       joint.bone,
-      [joint.flexion ?? 0, joint.abduction ?? 0, joint.twist ?? 0],
+      humanJointTriple(joint),
     ]),
   );
   const posture: IAutoMovieMotionHumanPosture = placed.posture;

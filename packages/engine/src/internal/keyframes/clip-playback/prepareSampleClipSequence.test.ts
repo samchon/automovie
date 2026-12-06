@@ -1,6 +1,7 @@
 import type { IAutoMovieClip, IAutoMovieTrack } from "@automovie/interface";
 
 import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { prepareSampleClip } from "./prepareSampleClip";
 import { prepareSampleClipSequence } from "./prepareSampleClipSequence";
 import { prepareClipSequenceSelections } from "./prepareClipSequenceSelections";
 
@@ -128,6 +129,28 @@ describe("clip sequence authority", () => {
     // schedule needs only the first key and the split key to find its branch.
     for (const schedule of overlaps.slice(2))
       assert.deepEqual(schedule.reads, [1, 0, 0, 0, 0, 0, 1, 0]);
+  });
+
+  test("reads clips on equal key times like their own samplers at equal and different folded times (#4697)", () => {
+    const times: number[] = [0, 1, 2, 3];
+    const clips: IAutoMovieClip[] = [
+      clip("a", 3, "none", [
+        slide("a", times, [0, 0, 0, 10, 0, 0, 20, 0, 0, 30, 0, 0]),
+        slide("b", [0, 0.5, 3], [1, 0, 0, 2, 0, 0, 3, 0, 0]),
+      ]),
+      clip("c", 3, "repeat", [
+        slide("c", times, [100, 0, 0, 110, 0, 0, 120, 0, 0, 130, 0, 0]),
+      ]),
+    ];
+    const read = prepareSampleClipSequence(clips);
+    const own = clips.map(prepareSampleClip);
+    // Both clips fold 1.5, 1 and 0 alike; 4.25 and 7.5 clamp one clip and
+    // wrap the other on the same sequence clock.
+    for (const t of [1.5, 1, 4.25, 1.5, 0, 3, 7.5, -0])
+      assert.deepEqual(
+        read.sample(t).map((channel) => channel?.value),
+        [...own[0]!.sample(t), ...own[1]!.sample(t)].map(({ value }) => value),
+      );
   });
 
   test("uses each channel's winning clip clock and isolates nested samples", () => {

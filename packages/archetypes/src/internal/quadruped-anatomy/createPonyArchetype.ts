@@ -3,6 +3,7 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 
 import { AutoMovieArchetypeEquine } from "../../animals/AutoMovieArchetypeEquine";
+import { equidEquineArchetype } from "../equine-equipment/equidEquineArchetype";
 
 import { PONY_RECIPE_ARCHETYPE } from "./PONY_RECIPE_ARCHETYPE";
 import { PONY_RECIPE_MEASURES } from "./PONY_RECIPE_MEASURES";
@@ -38,7 +39,7 @@ export function createPonyArchetype(
     params.breed,
     PONY_RECIPE_MEASURES,
   );
-  return AutoMovieArchetypeEquine.equid(
+  return equidEquineArchetype(
     profilePonyRecipe(breed.name!, breed.figures),
     params,
     draw,

@@ -13,13 +13,18 @@ import type { IGiven } from "./IGiven";
 import type { IGiveSample } from "./IGiveSample";
 
 /**
- * Prepare the displaced goal in its holding frame. Its position curve can
- * refine the response without fitting the arm again between its landmarks.
+ * Prepare the displaced goal in its holding frame at the response's
+ * landmarks, the meeting first, then the window's end. Each landmark's sample
+ * is read once here; the position curve refines the response between them
+ * without fitting the arm again, sampling the goal only at the points it
+ * tests.
  */
 export function prepareGiven(
   context: IAutoMovieMotionHumanActionContext,
   hand: IHeld,
   shiftAt: (t: number) => IAutoMovieVector3,
+  times: readonly number[],
+  end: number,
 ): IGiven {
   const hanging: IAutoMovieVector3 = AutoMovieMotionHumanBend.prepareHang(
     context.body,
@@ -27,13 +32,10 @@ export function prepareGiven(
   )(context.entry.posture);
   const natural: (wrist: IAutoMovieVector3) => IAutoMovieVector3 | null =
     prepareHumanNaturalBend(context, hand.side);
-  const samples: Map<number, IGiveSample> = new Map();
-  function at(t: number): IGiveSample {
-    const prepared: IGiveSample | undefined = samples.get(t);
-    if (prepared !== undefined) return prepared;
+  function sample(t: number): IGiveSample {
     const held: IHumanLimbBeneathGoal = hand.beneath.goal(t);
     const shift: IAutoMovieVector3 = shiftAt(t);
-    const sample: IGiveSample = {
+    return {
       held,
       shift,
       point: AutoMovieEngineVector3.add(
@@ -45,18 +47,19 @@ export function prepareGiven(
             ),
       ),
     };
-    samples.set(t, sample);
-    return sample;
   }
+  // The response keys' samples, read once: the keys and the refinement
+  // read them from this prepared table.
+  const prepared: readonly IGiveSample[] = times.map(sample);
   return {
-    key(t: number, first: boolean): IHumanLimbKey {
-      const { held, point, shift }: IGiveSample = at(t);
+    keys: times.map((t: number, index: number): IHumanLimbKey => {
+      const { held, point, shift }: IGiveSample = prepared[index]!;
       const frame: IAutoMovieRigidTransform | undefined = held.frame;
       // A catch declares no pole of its own at a singular natural bend.
       const bend: IAutoMovieVector3 =
         natural(AutoMovieEngineVector3.add(held.world, shift)) ?? hanging;
       return {
-        type: first ? "pass" : "stop",
+        type: index === 0 ? "pass" : "stop",
         time: t,
         goal: {
           point,
@@ -69,15 +72,26 @@ export function prepareGiven(
         pose: context.entry.pose,
         ...(frame === undefined ? {} : { frame }),
       };
-    },
-    position(
-      times: readonly number[],
-      end: number,
-    ): IAutoMovieMotionHumanPreparedCurve {
-      const stops: ReadonlySet<number> = new Set([...times.slice(1), end]);
+    }),
+    position(): IAutoMovieMotionHumanPreparedCurve {
+      // The landmarks: every response key, then the window's end when no
+      // key falls on it. Between them the refinement samples the goal only
+      // at the seconds it tests.
+      const closed: boolean = times.at(-1) === end;
+      const landmarks: readonly number[] = closed ? times : [...times, end];
+      const table: ReadonlyMap<number, IGiveSample> = new Map(
+        landmarks.map((t: number, index: number): [number, IGiveSample] => [
+          t,
+          prepared[index] ?? sample(t),
+        ]),
+      );
+      const stops: ReadonlySet<number> = new Set(landmarks.slice(1));
+      function point(t: number): IAutoMovieVector3 {
+        return (table.get(t) ?? sample(t)).point;
+      }
       let curve!: IAutoMovieMotionHumanPreparedCurve;
       placeHumanKeys({
-        times: times.at(-1) === end ? times : [...times, end],
+        times: landmarks,
         error: (keys: readonly number[]): ((t: number) => number) => {
           curve = prepareHumanCurve({
             type: "vector",
@@ -85,14 +99,14 @@ export function prepareGiven(
               (time: number): AutoMovieEngineMotionKeyCurve.IVectorKey => ({
                 type: stops.has(time) ? "stop" : "pass",
                 time,
-                value: at(time).point,
+                value: point(time),
               }),
             ),
           });
           const read: (t: number) => IAutoMovieVector3 =
             prepareReadPreparedVector(curve);
           return (t: number): number =>
-            AutoMovieEngineVector3.distance(read(t), at(t).point) /
+            AutoMovieEngineVector3.distance(read(t), point(t)) /
             AutoMovieEngineFilmTolerance.REFINEMENT;
         },
       });

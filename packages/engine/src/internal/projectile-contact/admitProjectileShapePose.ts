@@ -1,6 +1,6 @@
 import type { IAutoMovieRigidTransform } from "@automovie/interface";
 
-import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
+import { normalize } from "../rotation/quaternion";
 
 /**
  * Admit a sampled rigid frame before the actual shape query uses it. The
@@ -8,8 +8,8 @@ import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion"
  * sampled pose; a materially non-unit rotation throws RangeError,
  * even at a claimed clearance endpoint. Admitting individual poses
  * establishes no bound between them.
- * Parameter frame: A sampled parent pose in world metres.
- * Returns: The same translation with the rotation normalized.
+ * @param frame A sampled parent pose in world metres.
+ * @returns The same translation with the rotation normalized.
  */
 export function admitProjectileShapePose(
   frame: IAutoMovieRigidTransform,
@@ -21,6 +21,6 @@ export function admitProjectileShapePose(
     );
   return {
     position: frame.position,
-    rotation: AutoMovieEngineQuaternion.normalize(q),
+    rotation: normalize(q),
   };
 }

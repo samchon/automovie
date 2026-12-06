@@ -1,24 +1,25 @@
 import * as THREE from "three";
 
-import { AutoMovieRenderMaterial } from "../../scene/AutoMovieRenderMaterial";
+import { addRenderShaderPatch } from "../material-textures/addRenderShaderPatch";
 import type { IAutoMovieRenderMaterialShaderSource } from "../../scene/IAutoMovieRenderMaterialShaderSource";
+import type { IFlameColor } from "./IFlameColor";
 
 /**
  * The beauty material of a flame: unlit, emissive, additive and soft at its
  * silhouette.
  *
- * The colour is the flame's linear chromaticity times its luminance in cd/m吏?
+ * The colour is the flame's linear chromaticity times its luminance in cd/m²,
  * the radiance units the renderer's photometric lights produce, as a surface
  * graphic's emissive white is. It blends additively, writes no depth and is
  * drawn on both faces, so the flame glows over what lies behind it without
- * hiding it. A shader patch scales the outgoing light by `|n 夷?v|^1.5`, the
+ * hiding it. A shader patch scales the outgoing light by `|n · v|^1.5`, the
  * cosine between the surface normal and the view direction, so the edge seen
  * side-on fades and the flame reads as a soft volume rather than a hard shell;
  * the exponent is a provisional look choice. Guide passes replace this material
  * with their own, so the flame's shape, not this glow, is what they draw.
  */
 export function createFlameMaterial(
-  color: ICreateFlameMaterialColor,
+  color: IFlameColor,
   luminance: number,
 ): THREE.MeshBasicMaterial {
   const material: THREE.MeshBasicMaterial = new THREE.MeshBasicMaterial({
@@ -32,7 +33,7 @@ export function createFlameMaterial(
     depthWrite: false,
     side: THREE.DoubleSide,
   });
-  AutoMovieRenderMaterial.addShaderPatch(material, {
+  addRenderShaderPatch(material, {
     key: "automovie-flame-edge",
     apply: (shader: IAutoMovieRenderMaterialShaderSource): void => {
       shader.vertexShader = shader.vertexShader
@@ -56,10 +57,4 @@ export function createFlameMaterial(
     },
   });
   return material;
-}
-
-interface ICreateFlameMaterialColor {
-  r: number;
-  g: number;
-  b: number;
 }

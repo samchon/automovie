@@ -1,19 +1,13 @@
-import type {
-  AutoMovieGuidePass,
-  IAutoMoviePlanChunkedSequenceRenderProps,
-  IAutoMovieRenderChunk,
-  IAutoMovieRenderChunkPlan,
-  IAutoMovieRenderPassManifest,
-  IAutoMovieRenderSpec,
-  IAutoMovieSequenceRenderFrame,
-  IAutoMovieSequenceRenderPlan,
-} from "@automovie/interface";
-import { AutoMovieRenderMedia } from "../../capture/AutoMovieRenderMedia";
+import type { AutoMovieGuidePass, IAutoMoviePlanChunkedSequenceRenderProps, IAutoMovieRenderChunk, IAutoMovieRenderChunkPlan, IAutoMovieRenderPassManifest, IAutoMovieRenderSpec, IAutoMovieSequenceRenderFrame, IAutoMovieSequenceRenderPlan } from "@automovie/interface";
+import { frameName } from "../capture-guides/frameName";
 import { framePattern } from "../encoded-media/framePattern";
 import { ffmpegArgs } from "../encoded-media/ffmpegArgs";
 import { guidePassFramePattern } from "../capture-guides/guidePassFramePattern";
 import { normalizeGuidePasses } from "../capture-guides/normalizeGuidePasses";
 import { planGuidePassOutputs } from "../capture-guides/planGuidePassOutputs";
+import { baseName } from "./baseName";
+import { escapeConcatEntry } from "./escapeConcatEntry";
+import { taggedOutput } from "./taggedOutput";
 
 /**
  * Split a `planSequenceRender` manifest into `chunkFrames`-sized, independently
@@ -78,7 +72,7 @@ export function planChunkedRenderSequence(
         ): IAutoMovieSequenceRenderFrame => ({
           ...frame,
           index: local,
-          path: `${frameDir}/${AutoMovieRenderMedia.frameName(local)}`,
+          path: `${frameDir}/${frameName(local)}`,
         }),
       );
       const inputPattern: string = `${frameDir}/${framePattern()}`;
@@ -92,8 +86,8 @@ export function planChunkedRenderSequence(
         endSeconds: slice[slice.length - 1]!.timeSeconds,
         frames,
         frameDir,
-        firstFrame: `${frameDir}/${AutoMovieRenderMedia.frameName(0)}`,
-        lastFrame: `${frameDir}/${AutoMovieRenderMedia.frameName(frames.length - 1)}`,
+        firstFrame: `${frameDir}/${frameName(0)}`,
+        lastFrame: `${frameDir}/${frameName(frames.length - 1)}`,
         inputPattern,
         outputPath,
         ffmpegArgs: ffmpegArgs(spec, inputPattern, outputPath),
@@ -163,39 +157,4 @@ export function planChunkedRenderSequence(
       ],
     },
   };
-}
-
-/**
- * The path's last segment, after the final `/` or `\`.
- */
-function baseName(path: string): string {
-  return path.slice(
-    Math.max(path.lastIndexOf("/"), path.lastIndexOf("\\")) + 1,
-  );
-}
-
-/**
- * Escape one concat-demuxer entry for its single-quoted file line. A quoted
- * string cannot contain `'`, so each apostrophe closes the quote, emits an
- * escaped quote, and reopens it (`'` becomes `'\''`), the grammar ffmpeg's
- * `av_get_token` parses.
- */
-function escapeConcatEntry(name: string): string {
-  return name.replace(/'/g, "'\\''");
-}
-
-/**
- * Insert a `.<label>` tag before the output's extension, or append it when the
- * basename has none. The extension dot is searched only within the basename, so
- * a dotted directory such as `out.v2/render` tags the file, not the directory.
- */
-function taggedOutput(output: string, label: string): string {
-  const dot: number = output.lastIndexOf(".");
-  const separator: number = Math.max(
-    output.lastIndexOf("/"),
-    output.lastIndexOf("\\"),
-  );
-  return dot <= separator
-    ? `${output}.${label}`
-    : `${output.slice(0, dot)}.${label}${output.slice(dot)}`;
 }

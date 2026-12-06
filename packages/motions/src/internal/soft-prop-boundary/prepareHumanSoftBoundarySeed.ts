@@ -1,9 +1,11 @@
+import { AutoMovieEngineRigidTransform } from "@automovie/engine";
 import type {
   IAutoMovieMotionHumanObject,
   IAutoMovieMotionHumanProp,
   IAutoMovieRigidTransform,
   IAutoMovieSoftAnchorBinding,
   IAutoMovieSoftBodyDomain,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { createHumanCordRestParticles } from "../object-cords/createHumanCordRestParticles";
@@ -12,9 +14,6 @@ import {
   prepareHumanPerformanceProp,
 } from "../human-performance-reading/prepareHumanPerformanceProp";
 import { findHumanProp } from "../action-placement";
-import {
-  placeHumanSoftBoundaryAnchor as place,
-} from "./placeHumanSoftBoundaryAnchor";
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 
 /** Seed the first placed cord and keep its subsequent model spans for replay. */
@@ -99,7 +98,9 @@ function prepareHumanSoftPlacedSpan(
       const ends: IAutoMovieMotionHumanObject.ISpanEnds = posed.span(
         binding.id,
       );
-      return { from: place(frame, ends.from), to: place(frame, ends.to) };
+      const point: (local: IAutoMovieVector3) => IAutoMovieVector3 =
+        AutoMovieEngineRigidTransform.preparePoint(frame);
+      return { from: point(ends.from), to: point(ends.to) };
     }
     if (
       from?.kind !== "node" ||
@@ -110,6 +111,8 @@ function prepareHumanSoftPlacedSpan(
       throw new Error(
         `Cord "${domain.id}" needs both of its model span anchors.`,
       );
-    return { from: place(frame, from.offset), to: place(frame, to.offset) };
+    const point: (local: IAutoMovieVector3) => IAutoMovieVector3 =
+      AutoMovieEngineRigidTransform.preparePoint(frame);
+    return { from: point(from.offset), to: point(to.offset) };
   };
 }

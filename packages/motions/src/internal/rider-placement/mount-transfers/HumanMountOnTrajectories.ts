@@ -6,7 +6,7 @@ import type {
 import { humanArmPlannedTogether } from "../../arm-pose-planning/humanArmPlannedTogether";
 import { trajectoryArmGoal } from "../../arm-placement/trajectoryArmGoal";
 import { prepareSitHandMeet } from "../../body-kinematics/prepareSitHandMeet";
-import { humanSwungLegPlan } from "./HumanSwungLeg";
+import { humanSwungLegPlan } from "./humanSwungLegPlan";
 import type { IHumanMountOnTrajectoriesProps } from "./IHumanMountOnTrajectoriesProps";
 import type { IProps as ISitHandMeetProps } from "../../seated-placement/sit-hand-meet/IProps";
 import { prepareArms as seatedHandsPrepareArms } from "../../body-kinematics/seated-hands/prepareArms";
@@ -113,7 +113,3 @@ export function HumanMountOnTrajectories(
     ],
   });
 }
-
-export type { IHumanMountOnTrajectoriesProps } from "./IHumanMountOnTrajectoriesProps";
-
-export type { IHumanMountOnTrajectoriesPropsCrossing } from "./IHumanMountOnTrajectoriesPropsCrossing";

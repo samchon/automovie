@@ -11,6 +11,8 @@ import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanR
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { AutoMovieMotionHumanWardrobe } from "../../dressing/AutoMovieMotionHumanWardrobe";
 import { WARDROBE_RECOVERY_CUTS } from "./WARDROBE_RECOVERY_CUTS";
+import type { IThreadRow } from "./prepare-wardrobe-thread/IThreadRow";
+import { THREAD_ROWS } from "./prepare-wardrobe-thread/THREAD_ROWS";
 
 /** Retain the authored opening and recovery stops when the limb threads the garment. */
 export function prepareWardrobeThread(
@@ -62,40 +64,3 @@ export function prepareWardrobeThread(
     interrupts: WARDROBE_RECOVERY_CUTS,
   });
 }
-
-interface IThreadRow {
-  limb: "Arm" | "Leg";
-  direction: "on" | "off";
-  openingEvent: "sleeveOpening" | "footwearOpening";
-  clearEvent: "sleeveClear" | "footwearWorn" | "footwearClear";
-}
-
-// Preserve the passage modes and cue names of 7c7029e77's wardrobe.
-const THREAD_ROWS: Readonly<
-  Record<AutoMovieMotionHumanWardrobe.IThread["kind"], IThreadRow>
-> = {
-  sleeveIn: {
-    limb: "Arm",
-    direction: "on",
-    openingEvent: "sleeveOpening",
-    clearEvent: "sleeveClear",
-  },
-  sleeveOut: {
-    limb: "Arm",
-    direction: "off",
-    openingEvent: "sleeveOpening",
-    clearEvent: "sleeveClear",
-  },
-  footwearOn: {
-    limb: "Leg",
-    direction: "on",
-    openingEvent: "footwearOpening",
-    clearEvent: "footwearWorn",
-  },
-  footwearOff: {
-    limb: "Leg",
-    direction: "off",
-    openingEvent: "footwearOpening",
-    clearEvent: "footwearClear",
-  },
-};

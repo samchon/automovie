@@ -1,10 +1,16 @@
-import type { IAutoMovieInspectionTrail, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieInspectionTrail } from "@automovie/interface";
 import * as THREE from "three";
-import { AutoMovieRenderInspectionPath } from "../../scene/AutoMovieRenderInspectionPath";
+import { readRenderInspectionPath } from "../inspection-identity/readRenderInspectionPath";
 import { MAXIMUM_INSPECTION_TRAIL_SAMPLES } from "./MAXIMUM_INSPECTION_TRAIL_SAMPLES";
-import { matchInspectionPath } from "../inspection-identity/matchInspectionPath";
 import type { IInspectionTrailRead } from "./IInspectionTrailRead";
-import type { IInspectionTrailSegmentMotion } from "./IInspectionTrailSegmentMotion";
+import { TRAIL_STILL_DISTANCE } from "./TRAIL_STILL_DISTANCE";
+import { compatibleRemount } from "./compatibleRemount";
+import { selectTracks } from "./selectTracks";
+import type { ITrack } from "./ITrack";
+import { stillPlacedAtPath } from "./stillPlacedAtPath";
+import { ancestors } from "./ancestors";
+import { sameAncestors } from "./sameAncestors";
+import type { ISampleInspectionTrailsProps } from "./ISampleInspectionTrailsProps";
 
 /**
  * Read the selected paths after each awaited placement. The seek may return
@@ -53,7 +59,7 @@ export async function sampleInspectionTrails(
     if (missing !== undefined)
       props.scene.traverse((object: THREE.Object3D): void => {
         if (missing.size === 0) return;
-        const path: string = AutoMovieRenderInspectionPath.pathOf({
+        const path: string = readRenderInspectionPath({
           root: props.scene,
           object,
         });
@@ -128,175 +134,10 @@ export async function sampleInspectionTrails(
             positions[k]! - positions[0]!,
             positions[k + 1]! - positions[1]!,
             positions[k + 2]! - positions[2]!,
-          ) > STILL
+          ) > TRAIL_STILL_DISTANCE
         )
           return { path, times, positions, stationary: false, ...source };
       return { path, times, positions, stationary: true, ...source };
     }),
   );
-}
-
-const MAXIMUM_TRACKS: number = 64;
-
-const STILL: number = 1e-6;
-
-/** Both sampled nodes must occupy the same supported anchor at this handoff. */
-function compatibleRemount(
-  positions: readonly number[],
-  origin: THREE.Vector3,
-  previous: IInspectionTrailRead | undefined,
-  current: IInspectionTrailRead | undefined,
-): boolean {
-  const k: number = positions.length - 3;
-  const before = previous?.sample.support;
-  const after = current?.sample.support;
-  return (
-    previous?.compatibleRemount !== undefined &&
-    previous.compatibleRemount === current?.compatibleRemount &&
-    previous.route === current.route &&
-    previous.supportFrame !== undefined &&
-    previous.supportFrame === current.supportFrame &&
-    before?.success === true &&
-    after?.success === true &&
-    before.path === after.path &&
-    before.gap === 0 &&
-    after.gap === 0 &&
-    before.slip === 0 &&
-    after.slip === 0 &&
-    samePoint(previous.supportAnchor, current.supportAnchor) &&
-    samePoint(before.local, after.local) &&
-    positions[k] === origin.x &&
-    positions[k + 1] === origin.y &&
-    positions[k + 2] === origin.z
-  );
-}
-
-function samePoint(
-  left: IAutoMovieVector3 | undefined,
-  right: IAutoMovieVector3 | undefined,
-): boolean {
-  return (
-    left !== undefined &&
-    right !== undefined &&
-    left.x === right.x &&
-    left.y === right.y &&
-    left.z === right.z
-  );
-}
-
-/** Resolve the shallowest match of each pattern and share overlapping paths. */
-function selectTracks(
-  scene: THREE.Scene,
-  patterns: readonly string[],
-): ITrack[] {
-  const first: Map<string, THREE.Object3D> = new Map();
-  scene.traverse((object: THREE.Object3D): void => {
-    const path: string = AutoMovieRenderInspectionPath.pathOf({
-      root: scene,
-      object,
-    });
-    if (!first.has(path)) first.set(path, object);
-  });
-  const selected: Map<string, ITrack> = new Map();
-  for (const pattern of patterns) {
-    let matches: boolean = false;
-    for (const [path, object] of first) {
-      if (!matchInspectionPath(path, pattern)) continue;
-      matches = true;
-      const names: string[] = path === "" ? [] : path.split("/");
-      if (
-        names.some((_name, depth) =>
-          matchInspectionPath(names.slice(0, depth).join("/"), pattern),
-        )
-      )
-        continue;
-      if (!selected.has(path))
-        selected.set(path, {
-          path,
-          object,
-          active: undefined,
-          parents: [],
-          placed: undefined,
-          previous: undefined,
-          segments: [],
-        });
-      if (selected.size > MAXIMUM_TRACKS)
-        throw new Error(
-          "A trail can select at most " + MAXIMUM_TRACKS + " scene paths",
-        );
-    }
-    if (!matches)
-      throw new Error('Trail pattern "' + pattern + '" matches no object');
-  }
-  return [...selected.values()];
-}
-
-interface ITrack {
-  path: string;
-  object: THREE.Object3D | undefined;
-  active: ISegment | undefined;
-  parents: readonly THREE.Object3D[];
-  placed: THREE.Object3D | undefined;
-  previous: IInspectionTrailRead | undefined;
-  segments: ISegment[];
-}
-
-interface ISegment {
-  times: number[];
-  positions: number[];
-  motion?: IInspectionTrailSegmentMotion;
-}
-
-function stillPlacedAtPath(
-  scene: THREE.Scene,
-  object: THREE.Object3D,
-  path: string,
-): boolean {
-  for (
-    let next: THREE.Object3D | null = object;
-    next !== null;
-    next = next.parent
-  )
-    if (next === scene)
-      return (
-        AutoMovieRenderInspectionPath.pathOf({ root: scene, object }) === path
-      );
-  return false;
-}
-
-function ancestors(object: THREE.Object3D): THREE.Object3D[] {
-  const parents: THREE.Object3D[] = [];
-  for (
-    let parent: THREE.Object3D | null = object.parent;
-    parent !== null;
-    parent = parent.parent
-  )
-    parents.push(parent);
-  return parents;
-}
-
-function sameAncestors(
-  object: THREE.Object3D,
-  parents: readonly THREE.Object3D[],
-): boolean {
-  let parent: THREE.Object3D | null = object.parent;
-  for (const expected of parents) {
-    if (parent !== expected) return false;
-    parent = parent.parent;
-  }
-  return parent === null;
-}
-
-interface ISampleInspectionTrailsProps {
-  scene: THREE.Scene;
-  patterns: readonly string[];
-  times: readonly number[];
-  seek: (seconds: number) => Promise<number | null>;
-  current?: () => boolean;
-  interrupted?: (before: number, after: number) => boolean;
-  inspect?: (
-    path: string,
-    object: THREE.Object3D,
-    origin: THREE.Vector3,
-  ) => IInspectionTrailRead;
 }

@@ -3,8 +3,9 @@
  */
 /**
  * Admit total body mass before allocation or a moment calculation.
- * Parameter value: Total mass, kilograms.
- * Unless mass is positive.
+ *
+ * @param value Total mass, kilograms.
+ * @throws {Error} Unless mass is positive.
  */
 export function massArchetypeMassRecord(value: number): void {
   if (value <= 0)

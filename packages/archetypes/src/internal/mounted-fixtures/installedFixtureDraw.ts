@@ -8,18 +8,19 @@ import type { FixtureDrawInstalledFamily } from "./FixtureDrawInstalledFamily";
 /**
  * Draw the measured bands and build one composite appliance or plumbing
  * fixture.
- * Parameter family: The existing seed namespace.
- * Parameter name: The displayed model name.
- * Parameter units: The original unit record.
- * Parameter bands: The selected producer's bands.
- * Parameter familyBands: The original bands used to refuse fields belonging to a
- * different variant.
- * Parameter params: The fixed dimensions and optional id.
- * Parameter seed: The seed for unfixed dimensions.
- * Parameter construct: The selected producer's construction.
- * Returns: The fixture and its contact frames.
- * For a fixed dimension outside the
- * selected fixture's bands.
+ *
+ * @param family The existing seed namespace.
+ * @param name The displayed model name.
+ * @param units The original unit record.
+ * @param bands The selected producer's bands.
+ * @param familyBands The original bands used to refuse fields belonging to a
+ *   different variant.
+ * @param params The fixed dimensions and optional id.
+ * @param seed The seed for unfixed dimensions.
+ * @param construct The selected producer's construction.
+ * @returns The fixture and its contact frames.
+ * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside the
+ *   selected fixture's bands.
  */
 export function installedFixtureDraw<Id extends string, D extends string>(
   family: FixtureDrawInstalledFamily,

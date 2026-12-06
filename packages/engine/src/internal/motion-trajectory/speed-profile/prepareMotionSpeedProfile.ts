@@ -1,6 +1,10 @@
 import type { IAutoMovieSpeedProfile } from "@automovie/interface";
-
 import { AutoMovieEngineKeyframeSearch } from "../../../math/AutoMovieEngineKeyframeSearch";
+import { prepareMotionSpeedReachingPhases } from "./prepareMotionSpeedReachingPhases";
+import type { IMotionSpeedReaching } from "./IMotionSpeedReaching";
+import type { IMotionSpeedMoving } from "./IMotionSpeedMoving";
+import { prepareMotionSpeedMoving } from "./prepareMotionSpeedMoving";
+import { prepareMotionSpeedArrival } from "./prepareMotionSpeedArrival";
 
 /** Solve the phase layout before exposing the speed profile and its inverse. */
 export function prepareMotionSpeedProfile(
@@ -169,13 +173,13 @@ export function prepareMotionSpeedProfile(
   const length: number = s;
   const first: number = props.start;
   const last: number = t;
-  const moving: readonly IMoving[] = phases.map(prepareMoving);
+  const moving: readonly IMotionSpeedMoving[] = phases.map(prepareMotionSpeedMoving);
   const arrivals: readonly ((distance: number) => number)[] =
-    phases.map(prepareArrival);
-  const inTime: IReaching = reachingPhases(
+    phases.map(prepareMotionSpeedArrival);
+  const inTime: IMotionSpeedReaching = prepareMotionSpeedReachingPhases(
     phases.map(({ end }: IAutoMovieSpeedProfile.IPhase): number => end),
   );
-  const inDistance: IReaching = reachingPhases(
+  const inDistance: IMotionSpeedReaching = prepareMotionSpeedReachingPhases(
     phases.map(({ to }: IAutoMovieSpeedProfile.IPhase): number => to),
   );
   const phaseAfter: (t: number) => number =
@@ -223,107 +227,5 @@ export function prepareMotionSpeedProfile(
     ),
     at,
     when,
-  };
-}
-
-/**
- * The phases that reach a new maximum and their endpoints: a hold repeats an
- * endpoint, and roundoff can make a nominally empty cruise end before its
- * acceleration phase.
- */
-function reachingPhases(all: readonly number[]): IReaching {
-  const ends: number[] = [];
-  const phases: number[] = [];
-  for (const [index, end] of all.entries()) {
-    const previous: number | undefined = ends[ends.length - 1];
-    if (previous !== undefined && end <= previous)
-      continue;
-    ends.push(end);
-    phases.push(index);
-  }
-  return { ends, phases };
-}
-
-/**
- * Increasing endpoints and the phase that reaches each.
- */
-interface IReaching {
-  ends: readonly number[];
-  phases: readonly number[];
-}
-
-/**
- * Distance and speed inside one phase at a second.
- */
-interface IMoving {
-  (t: number): Omit<IAutoMovieSpeedProfile.IState, "acceleration">;
-}
-
-/**
- * A reader of the distance and speed inside a phase. Braking is read back from
- * where the phase ends: its speed there is `speed`, its rate minus
- * `acceleration`.
- */
-function prepareMoving(phase: IAutoMovieSpeedProfile.IPhase): IMoving {
-  if (phase.anchor === "end") {
-    const rate: number = -phase.acceleration;
-    return (t: number): Omit<IAutoMovieSpeedProfile.IState, "acceleration"> => {
-      const left: number = phase.end - t;
-      return {
-        distance: phase.to - (phase.speed * left + (rate * left * left) / 2),
-        speed: phase.speed + rate * left,
-      };
-    };
-  }
-  return (t: number): Omit<IAutoMovieSpeedProfile.IState, "acceleration"> => {
-    const into: number = t - phase.start;
-    return {
-      distance:
-        phase.from +
-        phase.speed * into +
-        (phase.acceleration * into * into) / 2,
-      speed: phase.speed + phase.acceleration * into,
-    };
-  };
-}
-
-/**
- * A reader of the second a distance inside a phase is reached.
- */
-function prepareArrival(
-  phase: IAutoMovieSpeedProfile.IPhase,
-): (distance: number) => number {
-  if (phase.to === phase.from) return (): number => phase.start;
-  if (phase.anchor === "end") {
-    const rate: number = -phase.acceleration;
-    const twice: number = 2 * rate;
-    const square: number = phase.speed * phase.speed;
-    return phase.speed === 0
-      ? (distance: number): number =>
-          phase.end - Math.sqrt((2 * (phase.to - distance)) / rate)
-      : (distance: number): number => {
-          const left: number = phase.to - distance;
-          return (
-            phase.end -
-            (2 * left) / (phase.speed + Math.sqrt(square + twice * left))
-          );
-        };
-  }
-  if (phase.acceleration === 0)
-    return (distance: number): number =>
-      phase.start + (distance - phase.from) / phase.speed;
-  if (phase.speed === 0)
-    return (distance: number): number =>
-      phase.start +
-      Math.sqrt((2 * (distance - phase.from)) / phase.acceleration);
-  const square: number = phase.speed * phase.speed;
-  const twice: number = 2 * phase.acceleration;
-  return (distance: number): number => {
-    const into: number = distance - phase.from;
-    return (
-      phase.start +
-      (2 * into) /
-        (phase.speed + Math.sqrt(Math.max(0, square + twice * into)))
-    );
   };
 }

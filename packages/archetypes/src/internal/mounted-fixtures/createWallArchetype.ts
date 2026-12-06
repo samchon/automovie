@@ -8,7 +8,9 @@ import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDraw
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
-import { AutoMovieArchetypeWall } from "../../architecture/AutoMovieArchetypeWall";
+import type { AutoMovieArchetypeWall } from "../../architecture/AutoMovieArchetypeWall";
+import { WALL_BANDS } from "./WALL_BANDS";
+import { WALL_UNITS } from "./WALL_UNITS";
 
 /**
  * A piece of wall: a full-height wall to lean on, or a low wall to sit on,
@@ -24,14 +26,14 @@ export function createWallArchetype(
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeWall.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeWall.Dimension>(
       "wall",
-      AutoMovieArchetypeWall.UNITS,
+      WALL_UNITS,
       seed,
       params,
     );
   const kind: AutoMovieArchetypeWall.Kind = params.kind;
   const d: Record<AutoMovieArchetypeWall.Dimension, number> = draw.dimensions(
-    AutoMovieArchetypeWall.BANDS[kind],
-    AutoMovieArchetypeWall.BANDS,
+    WALL_BANDS[kind],
+    WALL_BANDS,
   );
   const {
     height,

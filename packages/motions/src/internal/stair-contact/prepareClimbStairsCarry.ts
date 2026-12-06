@@ -1,25 +1,15 @@
-import {
-  AutoMovieEngineKeyframeSearch,
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
-import type {
-  AutoMovieMotionHumanChannel,
-  IAutoMovieHumanLimbGoal,
-  IAutoMovieMotionHumanActionPlan,
-  IAutoMovieMotionHumanContactWindow,
-  IAutoMovieMotionHumanEvaluation,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanPropReader,
-  IAutoMovieMotionHumanSupportCarry,
-  IAutoMovieQuaternion,
-  IAutoMovieRigidTransform,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import type { AutoMovieMotionHumanChannel, IAutoMovieMotionHumanActionPlan, IAutoMovieMotionHumanContactWindow, IAutoMovieMotionHumanEvaluation, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanPropReader, IAutoMovieMotionHumanSupportCarry, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
 import { prepareStillStairsCarry } from "./prepareStillStairsCarry";
 import { prepareOf as humanSupportCarryPrepareOf } from "../carrier-support/human-support-carry/prepareOf";
 import { blend as humanSupportCarryBlend } from "../carrier-support/human-support-carry/blend";
+import { carriedGoal } from "./prepare-climb-stairs-carry/carriedGoal";
+import { preparePassed } from "./prepare-climb-stairs-carry/preparePassed";
+import { prepareTurning } from "./prepare-climb-stairs-carry/prepareTurning";
+import type { FootCarry } from "./prepare-climb-stairs-carry/FootCarry";
+import type { IBorne } from "./prepare-climb-stairs-carry/IBorne";
+import { prepareFootCarry } from "./prepare-climb-stairs-carry/prepareFootCarry";
+import { footPlants } from "./prepare-climb-stairs-carry/footPlants";
 
 /**
  * A flight climbed onto a moving prop, carried footprint by footprint: the
@@ -178,150 +168,4 @@ export function prepareClimbStairsCarry(
     };
   }
   return preparePlan(plan);
-}
-
-/**
- * A limb's goal moved by a carry; one attached to a bone rides it already.
- */
-function carriedGoal(
-  goal: IAutoMovieHumanLimbGoal,
-  carry: IAutoMovieMotionHumanSupportCarry.ICarry,
-): IAutoMovieHumanLimbGoal {
-  if (goal.on !== undefined) return goal;
-  const rotation: IAutoMovieQuaternion | undefined = goal.rotation;
-  return {
-    ...goal,
-    point: carry.point(goal.point),
-    bend: carry.point(goal.bend),
-    ...(rotation === undefined
-      ? {}
-      : {
-          rotation: AutoMovieEngineQuaternion.normalize(
-            AutoMovieEngineQuaternion.multiply(carry.turn, rotation),
-          ),
-        }),
-  };
-}
-
-/**
- * How far the weight has passed onto the prop at a ratio of the climb, from the
- * first tread touchdown to the last floor print's lift.
- */
-function preparePassed(
-  first: number,
-  last: number,
-): (ratio: number) => number {
-  if (last <= first) return (ratio: number): number => (ratio >= first ? 1 : 0);
-  const ease: (u: number) => number =
-    AutoMovieEngineMotionSampling.prepareMinimumJerk().share;
-  const span: number = last - first;
-  return (ratio: number): number =>
-    ease(Math.max(0, Math.min(1, (ratio - first) / span)));
-}
-
-/**
- * How far the trunk turns with the prop at a ratio of the climb, from the last
- * floor print's lift to the end.
- */
-function prepareTurning(last: number): (ratio: number) => number {
-  const ease: (u: number) => number =
-    AutoMovieEngineMotionSampling.prepareMinimumJerk().share;
-  const span: number = Math.max(1e-9, 1 - last);
-  return (ratio: number): number =>
-    ease(Math.max(0, Math.min(1, (ratio - last) / span)));
-}
-
-/**
- * The carry of a foot at a second, of a goal's point there.
- */
-type FootCarry = (
-  ratio: number,
-  anchor: IAutoMovieVector3,
-  now: IAutoMovieMotionHumanSupportCarry.ICarry,
-) => IAutoMovieMotionHumanSupportCarry.ICarry;
-
-/**
- * A foot's plant, its ends ratios of the climb, and what carries it.
- */
-interface IBorne {
-  start: number;
-  end: number;
-  onProp: boolean;
-  carry: (
-    ratio: number,
-    now: IAutoMovieMotionHumanSupportCarry.ICarry,
-  ) => IAutoMovieMotionHumanSupportCarry.ICarry;
-}
-
-/**
- * A foot's carry: its plants', and between two of them from the one to the
- * other.
- */
-function prepareFootCarry(
-  plants: readonly IBorne[],
-  still: IAutoMovieMotionHumanSupportCarry.ICarry,
-): FootCarry {
-  if (plants.length === 0)
-    return (): IAutoMovieMotionHumanSupportCarry.ICarry => still;
-  const ends: number[] = [];
-  for (const { end } of plants)
-    ends.push(Math.max(ends.at(-1) ?? -Infinity, end));
-  const find: (ratio: number) => number =
-    AutoMovieEngineKeyframeSearch.prepareFirstAfter(
-      ends.length,
-      (index: number): number => ends[index]!,
-    );
-  const final: IBorne = plants.at(-1)!;
-  const carries: readonly FootCarry[] = plants.map(
-    (plant: IBorne, index: number): FootCarry => {
-      const before: IBorne | undefined = plants[index - 1];
-      return before === undefined
-        ? (ratio, _anchor, now) => plant.carry(ratio, now)
-        : prepareFootSwing(before, plant);
-    },
-  );
-  return (ratio, anchor, now) => {
-    const index: number = find(ratio);
-    return index === carries.length
-      ? final.carry(ratio, now)
-      : carries[index]!(ratio, anchor, now);
-  };
-}
-
-/**
- * A foot passing from one plant's carry to the next's over its swing.
- */
-function prepareFootSwing(before: IBorne, next: IBorne): FootCarry {
-  const ease: (u: number) => number =
-    AutoMovieEngineMotionSampling.prepareMinimumJerk().share;
-  const span: number = next.start - before.end;
-  return (ratio, anchor, now) =>
-    ratio >= next.start
-      ? next.carry(ratio, now)
-      : humanSupportCarryBlend(
-          before.carry(ratio, now),
-          next.carry(ratio, now),
-          anchor,
-          ease((ratio - before.end) / span),
-        );
-}
-
-/**
- * A foot's plant windows, in order.
- */
-function footPlants(
-  contacts: readonly IAutoMovieMotionHumanContactWindow[],
-  part: IAutoMovieMotionHumanContactWindow["part"],
-): IAutoMovieMotionHumanContactWindow[] {
-  return contacts
-    .filter(
-      (w: IAutoMovieMotionHumanContactWindow): boolean =>
-        w.part === part && w.kind === "plant",
-    )
-    .sort(
-      (
-        a: IAutoMovieMotionHumanContactWindow,
-        b: IAutoMovieMotionHumanContactWindow,
-      ): number => a.start - b.start,
-    );
 }

@@ -6,8 +6,8 @@ import type {
   IAutoMovieProductionSoundPlan,
 } from "@automovie/interface";
 
-import { AutoMovieEngineProduction } from "../../film/AutoMovieEngineProduction";
 import { createLoudnessMeter } from "../loudness-metering/createLoudnessMeter";
+import { resolveProductionFrameRate } from "../production-clock/resolveProductionFrameRate";
 
 /**
  * Analyze the exact limited stereo master and measure mixed peaks near expected
@@ -92,7 +92,7 @@ export function analyzeProductionSound(
           }
         }
         const frameRate: IAutoMovieProductionFrameRate =
-          AutoMovieEngineProduction.resolveProductionFrameRate(plan);
+          resolveProductionFrameRate(plan);
         const errorFrames: number =
           (Math.abs(peakSample - expected) * frameRate.numerator) /
           (plan.sampleRate * frameRate.denominator);

@@ -3,8 +3,8 @@ import type {
   IAutoMovieRecoveryCameraSetObservation,
 } from "@automovie/interface";
 
-import { createRecoveryMapInput } from "../../../../../test/src/support/recovery/createRecoveryMapInput";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { createRecoveryMapInput } from "../../../../../tooling/test-runner/src/support/recovery/createRecoveryMapInput";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { observeRecoveryCameraSet } from "./observeRecoveryCameraSet";
 
 describe("observeRecoveryCameraSet", (): void => {

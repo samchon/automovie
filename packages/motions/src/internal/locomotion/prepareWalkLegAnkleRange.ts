@@ -1,16 +1,9 @@
-import { AutoMovieEngineAnkleDorsiflexion } from "@automovie/engine";
-import type {
-  IAutoMovieMotionHumanBody,
-  IAutoMovieQuaternion,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { IAutoMovieMotionHumanBody, IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
 
-import { HumanFootRotation } from "../foot-support/HumanFootRotation";
 import type { IHumanFootHeadingPitch } from "../foot-support/IHumanFootHeadingPitch";
 import { humanFootHeadingPitch } from "../foot-support/humanFootHeadingPitch";
-import { WALK_LEG_ANKLE } from "./WALK_LEG_ANKLE";
-import { WALK_LEG_PLANTAR } from "./WALK_LEG_PLANTAR";
 import { prepareWalkLegLean } from "./prepareWalkLegLean";
+import { prepareWalkLegAnkleRangeAt as ankleRangeAt } from "./prepareWalkLegAnkleRangeAt";
 
 /**
  * Prepare one exact heading through a foot's repeated ankle-clearance trials:
@@ -53,26 +46,4 @@ export function prepareWalkLegAnkleRange(
       );
     };
   };
-}
-
-/**
- * The unloaded ankle's clamp of a foot's pitch against its shank's lean,
- * under a prepared heading.
- */
-function ankleRangeAt(
-  hip: IAutoMovieVector3,
-  ankle: IAutoMovieVector3,
-  rotation: IAutoMovieQuaternion,
-  direction: IHumanFootHeadingPitch,
-  lean: (hip: IAutoMovieVector3, ankle: IAutoMovieVector3) => number,
-): IAutoMovieQuaternion {
-  const shank: number = lean(hip, ankle);
-  const pitch: number = direction.pitch;
-  const clamped: number = Math.min(
-    -shank + AutoMovieEngineAnkleDorsiflexion.unloaded - WALK_LEG_ANKLE,
-    Math.max(-shank - WALK_LEG_PLANTAR + WALK_LEG_ANKLE, pitch),
-  );
-  return clamped === pitch
-    ? rotation
-    : HumanFootRotation(direction.heading, clamped);
 }

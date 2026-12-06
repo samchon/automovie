@@ -1,18 +1,12 @@
-import type {
-  IAutoMoviePhysicalShape,
-  IAutoMovieRigidTransform,
-  IAutoMovieProjectileFirstContactContinuousPose,
-  IAutoMovieProjectile,
-  IAutoMovieProjectileFirstContact,
-  IAutoMovieResolveContactEvents,
-  IAutoMovieVector3,
-  IAutoMovieProjectileState,
-  IAutoMoviePhysicalShapeNearest,
-} from "@automovie/interface";
-
-import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
-import { AutoMovieEngineAir } from "../../physics/AutoMovieEngineAir";
-import { AutoMovieEnginePhysics } from "../../physics/AutoMovieEnginePhysics";
+import type { IAutoMoviePhysicalShape, IAutoMovieRigidTransform, IAutoMovieProjectileFirstContactContinuousPose, IAutoMovieProjectile, IAutoMovieProjectileFirstContact, IAutoMovieResolveContactEvents, IAutoMovieVector3, IAutoMovieProjectileState, IAutoMoviePhysicalShapeNearest } from "@automovie/interface";
+import type { AutoMovieEnginePhysics } from "../../physics/AutoMovieEnginePhysics";
+import { prepareAirProjectile } from "../physical-air/prepareAirProjectile";
+import type { IRelativeMotionResult } from "./IRelativeMotionResult";
+import { lowerProjectileShapeDeparture } from "./lowerProjectileShapeDeparture";
+import { oneProjectileShapeDepartureNorm } from "./oneProjectileShapeDepartureNorm";
+import { prepareRelativeMotion } from "./prepareRelativeMotion";
+import { shapeProjectileShapeDepartureReach } from "./shapeProjectileShapeDepartureReach";
+import { upperProjectileShapeDeparture } from "./upperProjectileShapeDeparture";
 
 /**
  * Prepare a certified separating prefix for one resolved sphere and finite convex shape.
@@ -52,9 +46,9 @@ export function prepareProjectileShapeDeparture(
     projectile.drag !== undefined
   )
     return (): undefined => undefined;
-  const reach: number = shapeReach(shape);
-  const acceleration: number = oneNorm(projectile.gravity);
-  const at = AutoMovieEngineAir.prepareProjectile(projectile);
+  const reach: number = shapeProjectileShapeDepartureReach(shape);
+  const acceleration: number = oneProjectileShapeDepartureNorm(projectile.gravity);
+  const at = prepareAirProjectile(projectile);
   const relativeMotion: (
     start: number,
     anchor: IAutoMovieVector3,
@@ -83,29 +77,29 @@ export function prepareProjectileShapeDeparture(
     if (nearest.distance <= 0) return undefined;
 
     const rotation: number =
-      bound.angularSpeed === 0 ? 0 : upper(bound.angularSpeed * reach);
-    const uncertainty: number = upper(bound.velocityError + rotation);
+      bound.angularSpeed === 0 ? 0 : upperProjectileShapeDeparture(bound.angularSpeed * reach);
+    const uncertainty: number = upperProjectileShapeDeparture(bound.velocityError + rotation);
     const initial: IRelativeMotionResult = relativeMotion(
       contact.start,
       nearest.point,
       bound.referenceVelocity,
     );
-    const opening: number = lower(
-      lower(initial.projection / initial.offsetNorm) - uncertainty,
+    const opening: number = lowerProjectileShapeDeparture(
+      lowerProjectileShapeDeparture(initial.projection / initial.offsetNorm) - uncertainty,
     );
     if (opening === Infinity || opening <= 0 || initial.speed === Infinity)
       return undefined;
 
     // Allocate half the available speed to direction variation and one quarter
     // to acceleration. The remaining quarter makes all these projections grow.
-    const cone: number = lower(lower(opening / initial.speed) / 2);
-    const accelerationBudget: number = lower(opening / 4);
-    const movement: number = upper(
-      upper(initial.speed + uncertainty) + accelerationBudget,
+    const cone: number = lowerProjectileShapeDeparture(lowerProjectileShapeDeparture(opening / initial.speed) / 2);
+    const accelerationBudget: number = lowerProjectileShapeDeparture(opening / 4);
+    const movement: number = upperProjectileShapeDeparture(
+      upperProjectileShapeDeparture(initial.speed + uncertainty) + accelerationBudget,
     );
-    const room: number = lower(
-      lower(options.radius - initial.offsetNorm) +
-        lower(lower(lower(initial.offsetNorm * cone) * cone) / 2),
+    const room: number = lowerProjectileShapeDeparture(
+      lowerProjectileShapeDeparture(options.radius - initial.offsetNorm) +
+        lowerProjectileShapeDeparture(lowerProjectileShapeDeparture(lowerProjectileShapeDeparture(initial.offsetNorm * cone) * cone) / 2),
     );
     if (movement === Infinity || room <= 0 || cone <= 0) return undefined;
 
@@ -115,11 +109,11 @@ export function prepareProjectileShapeDeparture(
         acceleration > 0 ? accelerationBudget / acceleration : Infinity,
       ) / 2;
     const t: number = Math.min(bound.end, contact.start + duration);
-    const travelled: number = upper(t - contact.start);
+    const travelled: number = upperProjectileShapeDeparture(t - contact.start);
     if (
       t <= contact.start ||
-      upper(travelled * movement) > room ||
-      upper(travelled * acceleration) > accelerationBudget
+      upperProjectileShapeDeparture(travelled * movement) > room ||
+      upperProjectileShapeDeparture(travelled * acceleration) > accelerationBudget
     )
       return undefined;
 
@@ -128,135 +122,4 @@ export function prepareProjectileShapeDeparture(
       ? { kind: "clearance", time: t }
       : undefined;
   };
-}
-
-/**
- * Prepare the enclosure of a launch's relative vectors and their cross
- * projection, read at a second of the launch clock.
- */
-function prepareRelativeMotion(
-  projectile: IAutoMovieProjectile,
-): (
-  start: number,
-  anchor: IAutoMovieVector3,
-  reference: IAutoMovieVector3,
-) => IRelativeMotionResult {
-  return (
-    start: number,
-    anchor: IAutoMovieVector3,
-    reference: IAutoMovieVector3,
-  ): IRelativeMotionResult => {
-    let speed2: number = 0;
-    let offset2: number = 0;
-    let projection: number = 0;
-    const timeSquared: number = start * start;
-    const halfLow: number = Math.max(0, lower(lower(timeSquared) / 2));
-    const halfHigh: number = upper(upper(timeSquared) / 2);
-    for (const axis of AXES) {
-      const gravity: number = projectile.gravity[axis];
-      const initial: number = projectile.velocity[axis];
-      const origin: number = projectile.origin[axis];
-      const gain: number = gravity * start;
-      const vLow: number = lower(
-        lower(initial + lower(gain)) - reference[axis],
-      );
-      const vHigh: number = upper(
-        upper(initial + upper(gain)) - reference[axis],
-      );
-      const drift: number = initial * start;
-      const near: number = Math.min(gravity * halfLow, gravity * halfHigh);
-      const far: number = Math.max(gravity * halfLow, gravity * halfHigh);
-      const uLow: number = lower(
-        lower(lower(origin + lower(drift)) + lower(near)) - anchor[axis],
-      );
-      const uHigh: number = upper(
-        upper(upper(origin + upper(drift)) + upper(far)) - anchor[axis],
-      );
-      const vAbs: number = Math.max(Math.abs(vLow), Math.abs(vHigh));
-      const uAbs: number = Math.max(Math.abs(uLow), Math.abs(uHigh));
-      speed2 = upper(speed2 + upper(vAbs * vAbs));
-      offset2 = upper(offset2 + upper(uAbs * uAbs));
-      projection = lower(
-        projection +
-          lower(
-            Math.min(uLow * vLow, uLow * vHigh, uHigh * vLow, uHigh * vHigh),
-          ),
-      );
-    }
-    return {
-      speed: sqrtUpper(speed2),
-      offsetNorm: sqrtUpper(offset2),
-      projection,
-    };
-  };
-}
-
-/**
- * Raise a candidate norm until its lower squared endpoint encloses the sum.
- */
-function sqrtUpper(square: number): number {
-  let root: number = Math.sqrt(square);
-  while (root > 0 && root !== Infinity) {
-    const squared: number = root * root;
-    if (squared === Infinity || lower(squared) >= square) break;
-    root = upper(root);
-  }
-  return root;
-}
-
-/**
- * Upper Euclidean reach of the whole shape about its parent origin.
- */
-function shapeReach(shape: IAutoMoviePhysicalShape): number {
-  const offset: number = oneNorm(shape.transform.position);
-  switch (shape.kind) {
-    case "sphere":
-      return upper(offset + shape.radius);
-    case "capsule":
-      return upper(offset + upper(shape.halfLength + shape.radius));
-    case "box":
-      return upper(offset + oneNorm(shape.halfExtents));
-    case "hull": {
-      let radius: number = 0;
-      for (const point of shape.points)
-        radius = Math.max(radius, oneNorm(point));
-      return upper(offset + radius);
-    }
-  }
-}
-
-/**
- * The one-norm encloses the Euclidean norm using only directed additions.
- */
-function oneNorm(vector: IAutoMovieVector3): number {
-  return upper(
-    upper(Math.abs(vector.x) + Math.abs(vector.y)) + Math.abs(vector.z),
-  );
-}
-
-/**
- * Round upward, making an unrepresentable enclosure inconclusive.
- */
-function upper(rounded: number): number {
-  return rounded < Number.MAX_VALUE
-    ? AutoMovieEngineMath.adjacentFloat64(rounded, true)
-    : Infinity;
-}
-
-/**
- * Round downward, making an unrepresentable enclosure inconclusive.
- */
-function lower(rounded: number): number {
-  return -upper(-rounded);
-}
-
-/**
- * Fixed coordinate order for the componentwise enclosures.
- */
-const AXES: readonly ("x" | "y" | "z")[] = ["x", "y", "z"];
-
-interface IRelativeMotionResult {
-  speed: number;
-  offsetNorm: number;
-  projection: number;
 }

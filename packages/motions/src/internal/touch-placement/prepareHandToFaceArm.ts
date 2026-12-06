@@ -1,17 +1,10 @@
-import type {
-  IAutoMovieHumanLimbGoal,
-  IAutoMovieMotionHumanHandToFaceArm,
-  IAutoMovieMotionHumanTarget,
-  IAutoMovieMotionHumanTouch,
-  IAutoMovieMotionHumanTouchDrink,
-  IAutoMovieVector3,
-} from "@automovie/interface";
-
+import type { IAutoMovieHumanLimbGoal, IAutoMovieMotionHumanHandToFaceArm, IAutoMovieMotionHumanTarget, IAutoMovieMotionHumanTouch, IAutoMovieMotionHumanTouchDrink, IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
 import { prepareHumanDrinkingPool } from "./drinking/prepareHumanDrinkingPool";
-import { prepareHumanTouchArmReference } from "./prepareHumanTouchArmReference";
 import { prepareHumanTouchDrinkDrinking } from "./drinking/prepareHumanTouchDrinkDrinking";
 import { prepareHumanTouchDrinkHeld } from "./drinking/prepareHumanTouchDrinkHeld";
+import type { OfAt } from "./prepare-hand-to-face-arm/OfAt";
+import { prepareHumanTouchArmReference } from "./prepareHumanTouchArmReference";
 import { prepareHumanTouchLaidBend } from "./prepareHumanTouchLaidBend";
 import { prepareHumanTouchLaidRest } from "./prepareHumanTouchLaidRest";
 
@@ -111,8 +104,3 @@ export function prepareHandToFaceArm(
     ...(facing === undefined ? {} : { facing }),
   };
 }
-
-/**
- * The alternatives of `OfAt`'s site.
- */
-type OfAt = "point" | "normal";

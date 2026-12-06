@@ -1,7 +1,7 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type { IAutoMovieAffordance, IAutoMovieMark, IAutoMovieTransform, IAutoMovieVector3 } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeMarks } from "../../core/AutoMovieArchetypeMarks";
 import { ofMarksArchetype } from "./ofMarksArchetype";
@@ -25,7 +25,7 @@ test("draws an arrow along each contact's +Y and the outline of its extent", ():
     // From the closed drawer to where it stands drawn out by its whole travel.
     [DRAWER, "segments", [{ x: 1, y: 2, z: 3 }, { x: 1, y: 2.25, z: 3 }]],
     [HINGE, null, []],
-  ] as const) {
+  ] satisfies [IAutoMovieAffordance, IAutoMovieMark["shape"]["type"] | null, IAutoMovieVector3[]][]) {
     const marks: IAutoMovieMark[] = ofMarksArchetype("thing", [affordance], undefined, 0.05);
     assert.equal(marks.length, outline === null ? 1 : 2, affordance.id);
     assert.equal(marks[0]!.shape.type, "arrows");

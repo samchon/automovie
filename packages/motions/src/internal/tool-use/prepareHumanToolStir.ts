@@ -1,8 +1,9 @@
 import { AutoMovieEngineRigidTransform, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieAffordance, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanToolWork } from "./IHumanToolWork";
+import type { IStir } from "./prepare-human-tool-stir/IStir";
 
 /** Place the stirring circle between the vessel floor and rim. */
 export function prepareHumanToolStir(stir: IStir): IHumanToolWork {
@@ -36,42 +37,4 @@ export function prepareHumanToolStir(stir: IStir): IHumanToolWork {
     ),
     radius,
   };
-}
-
-/** Vessel geometry and reach needed for the stirring circle. */
-interface IStir {
-  /**
-   * The vessel's name.
-   */
-  subject: string;
-
-  /**
-   * The vessel's declared inside: its floor and width.
-   */
-  inside: Pick<IAutoMovieAffordance, "frame" | "width">;
-
-  /**
-   * The vessel's declared rim.
-   */
-  rim: Pick<IAutoMovieAffordance, "frame">;
-
-  /**
-   * The vessel's world frame.
-   */
-  frame: IAutoMovieRigidTransform;
-
-  /**
-   * The performer's forward.
-   */
-  forward: IAutoMovieVector3;
-
-  /**
-   * The spoon's reach from its grip to its face, metres.
-   */
-  length: number;
-
-  /**
-   * The performer's forearm, metres.
-   */
-  forearm: number;
 }

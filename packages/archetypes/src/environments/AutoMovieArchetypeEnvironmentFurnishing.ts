@@ -4,6 +4,8 @@ import {
   type IAutoMovieFurnishingPiece,
   type IAutoMoviePropSpec,
 } from "@automovie/interface";
+import { BEDROOM_CHEST_GAP } from "../internal/room-furnishing/BEDROOM_CHEST_GAP";
+import { LIVING_ROOM_TABLE_GAP } from "../internal/room-furnishing/LIVING_ROOM_TABLE_GAP";
 import { createCafeKit } from "../internal/room-furnishing/createCafeKit";
 import { createFurnishedRoom } from "../internal/room-furnishing/createFurnishedRoom";
 import { createGymKit } from "../internal/room-furnishing/createGymKit";
@@ -40,7 +42,8 @@ export namespace AutoMovieArchetypeEnvironmentFurnishing {
    * The default gap in metres between the wardrobe and the chest: an authored
    * layout default.
    */
-  export const AUTO_MOVIE_ENVIRONMENT_FURNISHING_BEDROOM_CHEST_GAP: number = 0.1;
+  export const AUTO_MOVIE_ENVIRONMENT_FURNISHING_BEDROOM_CHEST_GAP: number =
+    BEDROOM_CHEST_GAP;
 
   /** The room layout, the bed size and the wardrobe-to-chest gap. */
   export interface IBedroomKitParams extends IAutoMovieFurnishingLayout {
@@ -81,7 +84,8 @@ export namespace AutoMovieArchetypeEnvironmentFurnishing {
    * The default clear floor in metres between the sofa's and the coffee table's
    * front faces: an authored layout default, not a published clearance.
    */
-  export const AUTO_MOVIE_ENVIRONMENT_FURNISHING_LIVING_ROOM_TABLE_GAP: number = 0.45;
+  export const AUTO_MOVIE_ENVIRONMENT_FURNISHING_LIVING_ROOM_TABLE_GAP: number =
+    LIVING_ROOM_TABLE_GAP;
 
   /** The room layout and the sofa-to-table gap. */
   export interface ILivingRoomKitParams extends IAutoMovieFurnishingLayout {

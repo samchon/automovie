@@ -1,9 +1,9 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type { IAutoMovieAffordance, IAutoMovieVector3 } from "@automovie/interface";
 
-import { archetypeBandSweep } from "../../../../../test/src/support/archetypes/archetypeBandSweep";
-import { archetypeExtent } from "../../../../../test/src/support/archetypes/archetypeExtent";
-import { assert, test } from "../../../../../test/src/support/unit";
+import { archetypeBandSweep } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeBandSweep";
+import { archetypeExtent } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeExtent";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { BOX_BANDS } from "./BOX_BANDS";
 import { createBoxArchetype } from "./createBoxArchetype";
 
@@ -42,7 +42,7 @@ test("takes a plain carton two-handed at the middle of each side wall, palms fac
   for (const [id, sign] of [
     ["left", 1],
     ["right", -1],
-  ] as const) {
+  ] satisfies ["left" | "right", number][]) {
     const side: IAutoMovieAffordance = box.affordance(id);
     near(side.frame.translation, { x: sign * 0.22, y: 0.2, z: 0 });
     near(AutoMovieEngineQuaternion.rotateVector(side.frame.rotation, { x: 0, y: 1, z: 0 }), { x: sign, y: 0, z: 0 });
@@ -57,7 +57,7 @@ test("mounts round side handles 6.5 cm off the walls when asked", (): void => {
   for (const [id, sign] of [
     ["left", 1],
     ["right", -1],
-  ] as const) {
+  ] satisfies ["left" | "right", number][]) {
     const side: IAutoMovieAffordance = box.affordance(id);
     near(side.frame.translation, { x: sign * (0.22 + 0.065), y: 0.2, z: 0 });
     assert.equal(side.grip, "power");

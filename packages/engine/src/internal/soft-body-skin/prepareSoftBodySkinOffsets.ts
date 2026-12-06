@@ -1,12 +1,14 @@
-import {
+import type {
   IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
   IAutoMovieSoftSkin,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieEngineBoneIndex } from "../../kinematics/AutoMovieEngineBoneIndex";
-import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
+import { inverse as inverseQuaternion } from "../rotation/quaternion/inverse";
+import { rotateVector as rotateVectorQuaternion } from "../rotation/quaternion/rotateVector";
+import { BONE_INDEX } from "../skeleton-bones/BONE_INDEX";
+import type { ISoftBodySkinBindWeight } from "./ISoftBodySkinBindWeight";
 
 /**
  * Prepare a skin's bind. It carries each skinned particle's rest position
@@ -23,21 +25,22 @@ export function prepareSoftBodySkinOffsets(
   rest: ArrayLike<number>,
   skin: IAutoMovieSoftSkin,
 ): (bind: IAutoMovieResolvedBones) => number[] {
-  const weights: IWeight[] = skin.particles.flatMap((entry): IWeight[] => {
-    const at = entry.particle * 3;
-    const point = { x: rest[at], y: rest[at + 1], z: rest[at + 2] };
+  const weights: ISoftBodySkinBindWeight[] = skin.particles.flatMap(
+    (entry: IAutoMovieSoftSkin.IParticle): ISoftBodySkinBindWeight[] => {
+    const at: number = entry.particle * 3;
+    const point: IAutoMovieVector3 = { x: rest[at], y: rest[at + 1], z: rest[at + 2] };
     return entry.weights.map(
-      (weight): IWeight => ({
-        bone: AutoMovieEngineBoneIndex[weight.bone],
+      (weight: IAutoMovieSoftSkin.IWeight): ISoftBodySkinBindWeight => ({
+        bone: BONE_INDEX[weight.bone],
         rest: point,
       }),
     );
   });
   return (bind: IAutoMovieResolvedBones): number[] =>
-    weights.flatMap((weight: IWeight): number[] => {
+    weights.flatMap((weight: ISoftBodySkinBindWeight): number[] => {
       const bone: IAutoMovieResolvedBone = bind[weight.bone]!;
-      const local: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-        AutoMovieEngineQuaternion.inverse(bone.worldRotation),
+      const local: IAutoMovieVector3 = rotateVectorQuaternion(
+        inverseQuaternion(bone.worldRotation),
         {
           x: weight.rest.x - bone.worldPosition.x,
           y: weight.rest.y - bone.worldPosition.y,
@@ -46,13 +49,4 @@ export function prepareSoftBodySkinOffsets(
       );
       return [local.x, local.y, local.z];
     });
-}
-
-/**
- * One weight of a skinned particle: its bone's index and the particle's rest
- * position.
- */
-interface IWeight {
-  bone: number;
-  rest: IAutoMovieVector3;
 }

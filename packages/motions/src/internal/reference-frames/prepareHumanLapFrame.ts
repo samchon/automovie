@@ -1,25 +1,23 @@
-import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+import { AutoMovieEngineBoneIndex } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieHumanoidSurfaces,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanPerformerReader,
-  IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { humanFrameTurn } from "./humanFrameTurn";
+import { HUMAN_LAP_LEGS } from "./HUMAN_LAP_LEGS";
 import type { HumanFrameBefore } from "./HumanFrameBefore";
 import type { HumanFrameDelay } from "./HumanFrameDelay";
+import { prepareHumanPostureBones } from "./prepareHumanPostureBones";
+import { humanFrameTurn } from "./humanFrameTurn";
+import { humanLapMidpoint } from "./humanLapMidpoint";
+import { humanLapSitePoint } from "./humanLapSitePoint";
 import type { HumanPostureAt } from "./HumanPostureAt";
-import * as humanFrameScope from "./humanFrameScope";
 import { prepareHumanFramePosture } from "./prepareHumanFramePosture";
 
 /** Read the midpoint of the displayed thigh fronts in their horizontal heading. */
@@ -35,7 +33,7 @@ export function prepareHumanLapFrame(
   const left: IAutoMovieHumanoidSurfaces.IFrame = body.surfaces.regions.thighFrontLeft;
   const right: IAutoMovieHumanoidSurfaces.IFrame = body.surfaces.regions.thighFrontRight;
   const requested: readonly AutoMovieHumanoidBone[] = [
-    ...LEGS,
+    ...HUMAN_LAP_LEGS,
     left.bone,
     right.bone,
   ];
@@ -45,7 +43,7 @@ export function prepareHumanLapFrame(
   let bonesAt: (film: number, input?: HumanPostureAt) => IAutoMovieResolvedBones;
   if (partner === undefined) {
     const read = prepareHumanFramePosture(context, props.before);
-    const posed = humanFrameScope.preparePosed(body, requested);
+    const posed = prepareHumanPostureBones(body, requested);
     bonesAt = (film, input) => posed(read(film - offset, input));
   } else {
     const bones = partner.prepareBones(requested);
@@ -55,11 +53,11 @@ export function prepareHumanLapFrame(
   // thigh sites and the heading from the mean hip to the mean knee.
   return (film: number, input?: HumanPostureAt): IAutoMovieRigidTransform => {
     const bones: IAutoMovieResolvedBones = bonesAt(film, input);
-    const hips: IAutoMovieVector3 = midpoint(
+    const hips: IAutoMovieVector3 = humanLapMidpoint(
       bones[AutoMovieEngineBoneIndex.leftUpperLeg]!.worldPosition,
       bones[AutoMovieEngineBoneIndex.rightUpperLeg]!.worldPosition,
     );
-    const knees: IAutoMovieVector3 = midpoint(
+    const knees: IAutoMovieVector3 = humanLapMidpoint(
       bones[AutoMovieEngineBoneIndex.leftLowerLeg]!.worldPosition,
       bones[AutoMovieEngineBoneIndex.rightLowerLeg]!.worldPosition,
     );
@@ -74,31 +72,11 @@ export function prepareHumanLapFrame(
         fix: "seat the performer with their knees ahead of their hips",
       });
     return {
-      position: midpoint(
-        sitePoint(left.point, bones[AutoMovieEngineBoneIndex[left.bone]]!),
-        sitePoint(right.point, bones[AutoMovieEngineBoneIndex[right.bone]]!),
+      position: humanLapMidpoint(
+        humanLapSitePoint(left.point, bones[AutoMovieEngineBoneIndex[left.bone]]!),
+        humanLapSitePoint(right.point, bones[AutoMovieEngineBoneIndex[right.bone]]!),
       ),
       rotation: humanFrameTurn((Math.atan2(dx, dz) * 180) / Math.PI),
     };
   };
 }
-
-/** Place a thigh's local site on its displayed bone. */
-function sitePoint(point: IAutoMovieVector3, bone: IAutoMovieResolvedBone): IAutoMovieVector3 {
-  return AutoMovieEngineVector3.add(
-    bone.worldPosition,
-    AutoMovieEngineQuaternion.rotateVector(bone.worldRotation, point),
-  );
-}
-
-/** The point halfway between two world positions. */
-function midpoint(a: IAutoMovieVector3, b: IAutoMovieVector3): IAutoMovieVector3 {
-  return AutoMovieEngineVector3.prepareLerp(a, b)(0.5);
-}
-
-const LEGS: readonly AutoMovieHumanoidBone[] = [
-  "leftUpperLeg",
-  "rightUpperLeg",
-  "leftLowerLeg",
-  "rightLowerLeg",
-];

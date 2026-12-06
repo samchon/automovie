@@ -1,17 +1,17 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type { IAutoMovieAffordance, IAutoMovieVector3 } from "@automovie/interface";
 
-import { archetypeExtent } from "../../../../../test/src/support/archetypes/archetypeExtent";
-import { nclose } from "../../../../../test/src/support/numeric/nclose";
-import { vclose } from "../../../../../test/src/support/numeric/vclose";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { archetypeExtent } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeExtent";
+import { nclose } from "../../../../../tooling/test-runner/src/support/numeric/nclose";
+import { vclose } from "../../../../../tooling/test-runner/src/support/numeric/vclose";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { UP } from "../world-axes/UP";
 import { HOLSTER_THROAT } from "./HOLSTER_THROAT";
 import { HOLSTER_THROAT_LIP } from "./HOLSTER_THROAT_LIP";
 import { createStageBladeCarrierArchetype } from "./createStageBladeCarrierArchetype";
 
 describe("createStageBladeCarrierArchetype", (): void => {
-  for (const kind of ["scabbard", "sheath"] as const)
+  for (const kind of ["scabbard", "sheath"] satisfies ("scabbard" | "sheath")[])
     test(`closes a ${kind}'s body under a lipped throat at its drawn length`, (): void => {
       const model: ReturnType<typeof createStageBladeCarrierArchetype> =
         createStageBladeCarrierArchetype({ kind }, 7);

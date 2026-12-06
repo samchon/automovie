@@ -7,10 +7,10 @@ import {
   type IAutoMovieSampledChannel,
 } from "@automovie/interface";
 
-import { AutoMovieEngineMotionSampling } from "../../motion/AutoMovieEngineMotionSampling";
 import { foldRoot } from "../beat-snapshot/foldRoot";
-import { AutoMovieEngineResolve } from "../../resolve/AutoMovieEngineResolve";
 import type { IMeasuredObstacle } from "./IMeasuredObstacle";
+import { prepareSampleRoot } from "../keyframes/motionSampling";
+import { channelKey } from "../scene-graph/resolve/channelKey";
 
 /**
  * Prepare the box around a moving node's current root that holds its
@@ -29,16 +29,16 @@ export function prepareMovingBounds(
   const rootAt: ((t: number) => IAutoMovieTransform | null) | undefined =
     actorMotion === undefined
       ? undefined
-      : AutoMovieEngineMotionSampling.prepareSampleRoot(actorMotion);
+      : prepareSampleRoot(actorMotion);
   const translationAt: number = keys.indexOf(
-    AutoMovieEngineResolve.channelKey({
+    channelKey({
       kind: "node",
       node: node.id,
       path: "translation",
     }),
   );
   const scaleAt: number = keys.indexOf(
-    AutoMovieEngineResolve.channelKey({
+    channelKey({
       kind: "node",
       node: node.id,
       path: "scale",

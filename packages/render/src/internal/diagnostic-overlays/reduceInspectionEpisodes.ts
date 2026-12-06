@@ -1,8 +1,12 @@
 import type { IAutoMovieInspectionDiagnostics } from "@automovie/interface";
-import { AutoMovieRenderDelivery } from "../../delivery/AutoMovieRenderDelivery";
-import { compareInspectionFindings } from "../inspection-identity/compareInspectionFindings";
+import { isBlockingInspectionFinding } from "../delivery-verification/isBlockingInspectionFinding";
+import { isUnresolvedRequiredCoverage } from "../delivery-verification/isUnresolvedRequiredCoverage";
 import { sameInspectionShotClock } from "../inspection-identity/sameInspectionShotClock";
-import { createInspectionMarkCoverageKey } from "./createInspectionMarkCoverageKey";
+import type { IMutableEpisode } from "./IMutableEpisode";
+import type { IMutableCoverage } from "./IMutableCoverage";
+import type { IOpenScope } from "./IOpenScope";
+import { appendCoverage } from "./appendCoverage";
+import { appendEpisodes } from "./appendEpisodes";
 
 /**
  * Group ordered scene observations into episodes and coalesce their coverage.
@@ -108,169 +112,13 @@ export function reduceInspectionEpisodes(
     observedOutputFrames,
     ...(expectedOutputFrames === undefined ? {} : { expectedOutputFrames }),
     hasBlockingFinding: episodes.some(({ worst }: IMutableEpisode): boolean =>
-      AutoMovieRenderDelivery.isBlockingInspectionFinding(worst.finding),
+      isBlockingInspectionFinding(worst.finding),
     ),
     unresolvedRequiredCoverage:
       (expectedOutputFrames !== undefined &&
         observedOutputFrames !== expectedOutputFrames) ||
       coverage.some(({ coverage: row }: IMutableCoverage): boolean =>
-        AutoMovieRenderDelivery.isUnresolvedRequiredCoverage(row),
+        isUnresolvedRequiredCoverage(row),
       ),
   };
-}
-
-/**
- * An episode while its end and worst witness can still advance.
- */
-type IMutableEpisode = {
-  -readonly [K in keyof IAutoMovieInspectionDiagnostics.IEpisode]: IAutoMovieInspectionDiagnostics.IEpisode[K];
-};
-
-/**
- * A coverage range while its last observed clock can still advance.
- */
-type IMutableCoverage = {
-  -readonly [K in keyof IAutoMovieInspectionDiagnostics.ICoverageRange]: IAutoMovieInspectionDiagnostics.ICoverageRange[K];
-};
-
-/**
- * The previous observation and open ranges for one continuity occurrence.
- */
-interface IOpenScope {
-  /**
-   * Last distinct sample seen for this occurrence.
-   */
-  packet: IAutoMovieInspectionDiagnostics;
-
-  shotClock: IAutoMovieInspectionDiagnostics.ITime;
-
-  /**
-   * Episodes with checked coverage in that sample.
-   */
-  episodes: Map<string, IMutableEpisode>;
-
-  /**
-   * Coverage ranges with an observation in that sample.
-   */
-  coverage: Map<string, IMutableCoverage>;
-}
-
-/**
- * Extend matching coverage rows or start new ranges at the current sample.
- */
-function appendCoverage(
-  packet: IAutoMovieInspectionDiagnostics,
-  adjacent: IOpenScope | undefined,
-  output: IMutableCoverage[],
-): Map<string, IMutableCoverage> {
-  const current: Map<string, IMutableCoverage> = new Map();
-  for (const row of packet.coverage) {
-    const key: string = createInspectionMarkCoverageKey(row);
-    if (current.has(key))
-      throw new Error(
-        "Inspection sample has duplicate coverage for one obligation.",
-      );
-
-    const previous: IMutableCoverage | undefined = adjacent?.coverage.get(key);
-    if (previous !== undefined && sameCoverage(previous.coverage, row)) {
-      previous.last = packet.time;
-      ++previous.samples;
-      current.set(key, previous);
-      continue;
-    }
-
-    const range: IMutableCoverage = {
-      scope: packet.scope,
-      first: packet.time,
-      last: packet.time,
-      samples: 1,
-      sampledShotClock: true,
-      coverage: row,
-    };
-    output.push(range);
-    current.set(key, range);
-  }
-  return current;
-}
-
-/**
- * Extend witnessed episodes only if this and the preceding sample checked the
- * evidence.
- */
-function appendEpisodes(
-  packet: IAutoMovieInspectionDiagnostics,
-  coverage: ReadonlyMap<string, IMutableCoverage>,
-  adjacent: IOpenScope | undefined,
-  output: IMutableEpisode[],
-): Map<string, IMutableEpisode> {
-  const current: Map<string, IMutableEpisode> = new Map();
-  const found: Set<string> = new Set();
-  for (const finding of packet.findings) {
-    const key: string = JSON.stringify([
-      finding.check,
-      finding.key,
-      finding.code,
-      finding.paths,
-    ]);
-    if (found.has(key))
-      throw new Error(
-        "Inspection sample has duplicate evidence for one finding.",
-      );
-    found.add(key);
-
-    const observation: IAutoMovieInspectionDiagnostics.IObservation = {
-      time: finding.witness.time ?? packet.time,
-      finding,
-    };
-    const sampledShotClock: boolean =
-      observation.time.shot === undefined ||
-      sameInspectionShotClock(observation.time, packet.time);
-    const checked: boolean =
-      coverage.get(createInspectionMarkCoverageKey(finding))?.coverage.success === true;
-    const previous: IMutableEpisode | undefined = checked
-      ? adjacent?.episodes.get(key)
-      : undefined;
-    if (previous !== undefined) {
-      if (compareInspectionFindings(finding, previous.worst.finding) > 0)
-        previous.worst = observation;
-      previous.last = packet.time;
-      ++previous.samples;
-      if (!sampledShotClock) previous.sampledShotClock = false;
-      current.set(key, previous);
-      continue;
-    }
-
-    const episode: IMutableEpisode = {
-      scope: packet.scope,
-      first: observation,
-      worst: observation,
-      last: packet.time,
-      samples: 1,
-      sampledShotClock,
-    };
-    output.push(episode);
-    if (checked) current.set(key, episode);
-  }
-  return current;
-}
-
-/**
- * Test whether one obligation has the same outcome and policy at both samples.
- */
-function sameCoverage(
-  previous: IAutoMovieInspectionDiagnostics.ICoverage,
-  current: IAutoMovieInspectionDiagnostics.ICoverage,
-): boolean {
-  if (
-    previous.required !== current.required ||
-    (previous.success ? "checked" : previous.type) !==
-      (current.success ? "checked" : current.type) ||
-    previous.basis !== current.basis ||
-    previous.paths?.length !== current.paths?.length ||
-    previous.paths?.some((path, index) => path !== current.paths?.[index]) ===
-      true
-  )
-    return false;
-  if (previous.success || current.success) return true;
-  return previous.reason === current.reason;
 }

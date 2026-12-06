@@ -1,8 +1,10 @@
 import type { IAutoMovieRigidTransform } from "@automovie/interface";
 import * as THREE from "three";
-import { PosedSkinnedMesh } from "./PosedSkinnedMesh";
-import { AutoMovieRenderThreeKind } from "../../scene/AutoMovieRenderThreeKind";
 import type { IAutoMovieRenderModelObject } from "../../scene/IAutoMovieRenderModelObject";
+import { isAutoMovieSkinnedMesh } from "../three-kinds/isAutoMovieSkinnedMesh";
+import { isSkinnedMesh } from "../three-kinds/isSkinnedMesh";
+import type { IPhysicalPoseBone } from "./IPhysicalPoseBone";
+import { PosedSkinnedMesh } from "./PosedSkinnedMesh";
 
 /**
  * Apply solved world bone frames to an existing complete skin rig, retaining
@@ -20,12 +22,12 @@ export function createScenePhysicalPoseAdapter(
       ] => [object, name],
     ),
   );
-  const ordered: ICreatePhysicalPoseAdapterOrderedItem[] = [];
+  const ordered: IPhysicalPoseBone[] = [];
   const skins: THREE.SkinnedMesh[] = [];
   const skeletons: Set<THREE.Skeleton> = new Set();
   model.object.traverse((object: THREE.Object3D): void => {
     if (owned.has(object)) ordered.push({ name: owned.get(object)!, object });
-    if (AutoMovieRenderThreeKind.isSkinnedMesh(object)) {
+    if (isSkinnedMesh(object)) {
       skins.push(object);
       skeletons.add(object.skeleton);
     }
@@ -98,14 +100,9 @@ export function createScenePhysicalPoseAdapter(
     model.object.updateWorldMatrix(true, true);
     for (const skeleton of skeletons) skeleton.update();
     for (const skin of skins) {
-      if (AutoMovieRenderThreeKind.isAutoMovieSkinnedMesh(skin))
+      if (isAutoMovieSkinnedMesh(skin))
         skin.invalidatePose();
       else PosedSkinnedMesh.clearBounds(skin);
     }
   };
-}
-
-interface ICreatePhysicalPoseAdapterOrderedItem {
-  name: string;
-  object: THREE.Object3D;
 }

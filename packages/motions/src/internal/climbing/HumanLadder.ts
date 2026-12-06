@@ -1,20 +1,10 @@
-import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
-import type {
-  IAutoMovieAffordance,
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanLadder,
-  IAutoMovieMotionHumanPropReader,
-  IAutoMovieQuaternion,
-  IAutoMovieRigidTransform,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import type { IAutoMovieAffordance, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanLadder, IAutoMovieMotionHumanPropReader, IAutoMovieQuaternion, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { RUNG } from "./human-ladder/RUNG";
 import { UPRIGHT as HUMAN_LADDER_UPRIGHT } from "./human-ladder/UPRIGHT";
-import { RUNG as HUMAN_LADDER_RUNG } from "./human-ladder/RUNG";
+import type { OfContext } from "./human-ladder/OfContext";
 
 /**
  * The ladder a prop declares, where it stands at the action's start.
@@ -123,7 +113,7 @@ export function HumanLadder(
           z: 0,
         },
       );
-      const radius: number = (rung.aperture ?? 2 * HUMAN_LADDER_RUNG) / 2;
+      const radius: number = (rung.aperture ?? 2 * RUNG) / 2;
       const width: number = rung.length ?? Infinity;
       if (
         rung.id !== `rung${index + 1}` ||
@@ -185,8 +175,3 @@ export function HumanLadder(
     rungs: material,
   };
 }
-
-/**
- * The alternatives of `OfContext`'s site.
- */
-type OfContext = "prop" | "offset";

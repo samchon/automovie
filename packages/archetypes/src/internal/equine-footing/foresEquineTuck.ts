@@ -7,9 +7,9 @@ import { hindEquineTuck } from "./hindEquineTuck";
 
 /**
  * The four limbs' prepared tucks.
- * Parameter limbs: The neutral limb chains.
- * Parameter withers: The height at the withers, metres.
- * Returns: The fore and hind tucks.
+ * @param limbs The neutral limb chains.
+ * @param withers The height at the withers, metres.
+ * @returns The fore and hind tucks.
  */
 export function foresEquineTuck(
   limbs: Readonly<

@@ -1,9 +1,8 @@
-import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { ADA_RANGES } from "../internal/building-access/ADA_RANGES";
-import { SWITCH_TRAVEL } from "../internal/mounted-fixtures/SWITCH_TRAVEL";
+import { SWITCH_BANDS } from "../internal/mounted-fixtures/SWITCH_BANDS";
+import { SWITCH_UNITS } from "../internal/mounted-fixtures/SWITCH_UNITS";
 
 import { createSwitchArchetype } from "../internal/mounted-fixtures/createSwitchArchetype";
 
@@ -59,13 +58,7 @@ export namespace AutoMovieArchetypeSwitch {
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    height: "m",
-    size: "m",
-    width: "m",
-    travel: "m",
-    mass: "kg",
-  };
+  > = SWITCH_UNITS;
 
   /**
    * The parameters: the kind, and any free dimension fixed to a value inside
@@ -82,71 +75,5 @@ export namespace AutoMovieArchetypeSwitch {
   /** The band of each free dimension, by kind. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Record<Dimension, IAutoMovieArchetypeBand>>>
-  > = {
-    rocker: {
-      height: AutoMovieArchetypeBand.metres(
-        1.065,
-        ADA_RANGES.reach.high,
-        `${ADA_RANGES.reach.source}; the upper part of the range, where switches are mounted`,
-        true,
-      ),
-      size: AutoMovieArchetypeBand.metres(
-        0.103,
-        0.107,
-        "Leviton Decora rocker face, retailer listings seen only in search results",
-        true,
-      ),
-      width: AutoMovieArchetypeBand.metres(
-        0.036,
-        0.045,
-        "Leviton Decora rocker face, retailer listings seen only in search results",
-        true,
-      ),
-      travel: AutoMovieArchetypeBand.metres(
-        0.002,
-        0.004,
-        SWITCH_TRAVEL,
-        true,
-      ),
-      mass: AutoMovieArchetypeBand.of(
-        "kg",
-        0.05,
-        0.1,
-        AutoMovieArchetypeBand.TYPICAL_MASS,
-        true,
-      ),
-    },
-    button: {
-      height: AutoMovieArchetypeBand.metres(
-        ADA_RANGES.reach.low,
-        ADA_RANGES.reach.high,
-        `2010 ADA Standards 407.2.1.1, call buttons within the reach ranges of 308 (https://www.access-board.gov/ada/chapter/ch04/); ${ADA_RANGES.reach.source}`,
-      ),
-      size: AutoMovieArchetypeBand.metres(
-        0.019,
-        0.03,
-        "2010 ADA Standards 407.2.1.2, call buttons at least 3/4 in (19 mm) across (https://www.access-board.gov/ada/chapter/ch04/); the upper end is an estimate",
-        true,
-      ),
-      width: AutoMovieArchetypeBand.metres(
-        0.019,
-        0.03,
-        "2010 ADA Standards 407.2.1.2, as for the size",
-        true,
-      ),
-      travel: AutoMovieArchetypeBand.metres(
-        0.001,
-        0.003,
-        SWITCH_TRAVEL,
-        true,
-      ),
-      mass: AutoMovieArchetypeBand.of(
-        "kg",
-        0.05,
-        0.1,
-        AutoMovieArchetypeBand.TYPICAL_MASS,
-        true,
-      ),
-    },
-  };
+  > = SWITCH_BANDS;
 }

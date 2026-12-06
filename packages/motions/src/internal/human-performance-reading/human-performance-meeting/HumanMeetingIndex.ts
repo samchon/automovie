@@ -1,9 +1,7 @@
-import type {
-  IAutoMovieMotionHumanPerformanceState,
-  IAutoMovieMotionMeeting,
-} from "@automovie/interface";
+import type { IAutoMovieMotionMeeting } from "@automovie/interface";
 
-type IMeetingRecord = IAutoMovieMotionHumanPerformanceState.IMeetingRecord;
+import type { IMeetingRecord } from "./human-meeting-index/IMeetingRecord";
+import type { INode } from "./human-meeting-index/INode";
 
 /**
  * The performance's meeting records, owned in planning order and indexed by
@@ -84,10 +82,4 @@ export class HumanMeetingIndex {
     }
     return node;
   }
-}
-
-/** A trie node: its children by the next key part and the records keyed here. */
-interface INode {
-  next: Map<string | number | undefined, INode>;
-  records: IMeetingRecord[];
 }

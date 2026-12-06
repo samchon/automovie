@@ -3,10 +3,10 @@ import type { IEquineBodyPoseFolded } from "../equine-body-placement/IEquineBody
 
 /**
  * A limb folded from its release chain by a share of its turns.
- * Parameter chain: The chain at release, the trunk's frame.
- * Parameter turns: The full turns, degrees.
- * Parameter share: 0 at release to 1 fully folded.
- * Returns: The folded limb.
+ * @param chain The chain at release, the trunk's frame.
+ * @param turns The full turns, degrees.
+ * @param share 0 at release to 1 fully folded.
+ * @returns The folded limb.
  */
 export function foldedEquineStanceSupport(
   chain: readonly IAutoMovieVector3[],

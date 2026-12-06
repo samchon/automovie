@@ -1,35 +1,30 @@
-import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineMath,
-  AutoMovieEnginePhysics,
-  AutoMovieEnginePlanarGeometry,
-  AutoMovieEngineProp,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
-import type {
-  AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanPreparedPart,
-  IAutoMovieMotionHumanReach,
-  IAutoMoviePhysicalShapeBounds,
-  IAutoMoviePlanarPoint,
-  IAutoMoviePropBox,
-  IAutoMovieRigidTransform,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import { AutoMovieEngineFilmTolerance, AutoMovieEnginePhysics, AutoMovieEngineQuaternion, AutoMovieEngineRigidTransform, AutoMovieEngineVector3 } from "@automovie/engine";
+import type { AutoMovieHumanSide, AutoMovieHumanoidBone, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionHumanReach, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
 
 import { prepareHumanLimbTrack } from "../prepared-tracks/prepareHumanLimbTrack";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanPerformanceSoftRims } from "../human-performance-reading/prepareHumanPerformanceSoftRims";
 import { prepareLayPreparedLimb } from "../prepared-track-sampling/prepareLayPreparedLimb";
 import { preparePlacePreparedBone } from "../prepared-track-sampling/preparePlacePreparedBone";
+import { preparePlacePreparedBones } from "../prepared-track-sampling/preparePlacePreparedBones";
+import { ORIGIN } from "../reference-frames/ORIGIN";
 import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";
 import { measureHumanThreadOpening } from "./overhead/measureHumanThreadOpening";
+import { clearance } from "./prepare-human-material-trouser/clearance";
+import type { IObservedFace } from "./prepare-human-material-trouser/IObservedFace";
+import type { ITrouserPlacement } from "./prepare-human-material-trouser/ITrouserPlacement";
+import type { ITrouserProbe } from "./prepare-human-material-trouser/ITrouserProbe";
+import type { ITrouserTimes } from "./prepare-human-material-trouser/ITrouserTimes";
+import type { ITrouserTube } from "./prepare-human-material-trouser/ITrouserTube";
+import type { IWallGap } from "./prepare-human-material-trouser/IWallGap";
+import type { IWallMiss } from "./prepare-human-material-trouser/IWallMiss";
+import { placeProbe } from "./prepare-human-material-trouser/placeProbe";
+import { prepareProjection } from "./prepare-human-material-trouser/prepareProjection";
+import { prepareTube } from "./prepare-human-material-trouser/prepareTube";
+import { readFaces } from "./prepare-human-material-trouser/readFaces";
+import { refuse } from "./prepare-human-material-trouser/refuse";
+import type { ShapeContact } from "./prepare-human-material-trouser/ShapeContact";
+import { vertex } from "./prepare-human-material-trouser/vertex";
 
 /**
  * Thread one foot through successively aligned waist and cuff openings.
@@ -212,51 +207,27 @@ export function prepareHumanMaterialTrouser<Instant extends string>(
     })),
   });
   const lay = prepareLayPreparedLimb(body, track);
-  const placeFoot = preparePlacePreparedBone(body, `${side}Foot`);
-  const probes = body.colliders.segments
+  // The shin, foot and toes take slots 0 to 2 of one placement per posture.
+  const place: (posture: IAutoMovieMotionHumanPosture) => IAutoMovieRigidTransform[] =
+    preparePlacePreparedBones(body, [`${side}LowerLeg`, `${side}Foot`, `${side}Toes`]);
+  const probes: ITrouserProbe[] = body.colliders.segments
     .filter(({ bone }): boolean => bone === `${side}LowerLeg` || bone === `${side}Foot` || bone === `${side}Toes`)
-    .flatMap(({ bone, offset, rotation, shapes }) => {
-      const frame = preparePlacePreparedBone(body, bone as AutoMovieHumanoidBone);
+    .flatMap(({ bone, offset, rotation, shapes }): ITrouserProbe[] => {
+      const slot: number = bone === `${side}LowerLeg` ? 0 : bone === `${side}Foot` ? 1 : 2;
       const local: IAutoMovieRigidTransform = { position: offset, rotation };
-      return shapes.map((shape) => {
+      return shapes.map((shape): ITrouserProbe => {
         const prepared: ShapeContact = AutoMovieEnginePhysics.prepareShapeContact(shape);
-        const segment = AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(shape);
-        const { min, max } = prepared.bounds(IDENTITY);
-        const corners: IAutoMovieVector3[] = [min.x, max.x].flatMap((x: number) =>
-          [min.y, max.y].flatMap((y: number) =>
-            [min.z, max.z].map((z: number): IAutoMovieVector3 => ({ x, y, z }))));
+        const { min, max } = prepared.bounds(ORIGIN);
         return {
-          bone, id: shape.id,
-          clearance(posture: IAutoMovieMotionHumanPosture, faceAt: FaceAt): IWallGap {
-            const transform: IAutoMovieRigidTransform =
-              AutoMovieEngineRigidTransform.prepareCompose(frame(posture))(local);
-            const point = AutoMovieEngineRigidTransform.preparePoint(transform);
-            const projected: IAutoMovieVector3[] = corners.map((corner): IAutoMovieVector3 => project(point(corner)));
-            if (withinTube(projected, tube)) return { gap: Infinity };
-            const shapeBox: IAutoMoviePropBox = emptyBox();
-            for (const corner of projected) addToBox(shapeBox, corner);
-            let nearest: IWallGap = { gap: Infinity };
-            let bounds: IAutoMoviePhysicalShapeBounds.IResult | undefined;
-            let readSegment: ReturnType<typeof segment> | undefined;
-            for (const [index, wallBox] of tube.walls.entries()) {
-              if (!AutoMovieEngineProp.propBoundsOverlap(shapeBox, wallBox)) continue;
-              const face: IObservedFace = faceAt(index);
-              let gap: number = Infinity;
-              if (face.geometry === undefined) {
-                readSegment ??= segment(transform);
-                for (const [edge, from] of face.points.entries())
-                  gap = Math.min(gap, readSegment(from, face.points[(edge + 1) % 3]!));
-              } else {
-                bounds ??= prepared.bounds(transform);
-                gap = AutoMovieEnginePhysics.readShapePairContact(
-                  prepared, face.geometry, transform, face.pose,
-                  [bounds, face.bounds],
-                ).distance;
-              }
-              if (gap < nearest.gap) nearest = { gap, face: index };
-            }
-            return nearest;
-          },
+          bone,
+          id: shape.id,
+          slot,
+          local,
+          prepared,
+          segment: AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance(shape),
+          corners: [min.x, max.x].flatMap((x: number) =>
+            [min.y, max.y].flatMap((y: number) =>
+              [min.z, max.z].map((z: number): IAutoMovieVector3 => ({ x, y, z })))),
         };
       });
     });
@@ -270,13 +241,10 @@ export function prepareHumanMaterialTrouser<Instant extends string>(
   const blocked: IWallMiss[] = [];
   for (const time of checks) {
     const posture: IAutoMovieMotionHumanPosture = lay(time, [], entry.posture);
-    const faceAt: FaceAt = prepareFaceRead(
-      tube.triangles,
-      () => clothKeys.get(time) ?? trouser.particles(offset + time),
-    );
+    const frames: IAutoMovieRigidTransform[] = place(posture);
     const point: IAutoMovieVector3 | undefined = keyPoints.get(time);
     if (point !== undefined) {
-      const foot: IAutoMovieRigidTransform = placeFoot(posture);
+      const foot: IAutoMovieRigidTransform = frames[1]!;
       const observed: IAutoMovieVector3 = AutoMovieEngineRigidTransform.preparePoint(foot)(
         localCentre,
       );
@@ -291,8 +259,17 @@ export function prepareHumanMaterialTrouser<Instant extends string>(
       if (distance > AutoMovieEngineFilmTolerance.SITE || heading <= 0)
         footMisses.push({ time, distance, heading });
     }
-    for (const probe of probes) {
-      const contact: IWallGap = probe.clearance(posture, faceAt);
+    // Place every solid, then pose once each wall face some solid's box meets.
+    const placed: ITrouserPlacement[] = probes.map(
+      (probe): ITrouserPlacement => placeProbe(probe, frames[probe.slot]!, project, tube),
+    );
+    const met: boolean[] = tube.walls.map((): boolean => false);
+    for (const { walls } of placed) for (const index of walls) met[index] = true;
+    const faces: (IObservedFace | undefined)[] = met.includes(true)
+      ? readFaces(tube.triangles, met, clothKeys.get(time) ?? trouser.particles(offset + time))
+      : [];
+    for (const [index, probe] of probes.entries()) {
+      const contact: IWallGap = clearance(probe, placed[index]!, faces);
       if (contact.gap < -AutoMovieEngineFilmTolerance.RIGID)
         blocked.push({ time: offset + time, bone: probe.bone, shape: probe.id, ...contact });
     }
@@ -323,248 +300,3 @@ export function prepareHumanMaterialTrouser<Instant extends string>(
     ],
   });
 }
-
-/** Find a cylinder the material walls leave open between its linear steps. */
-function prepareTube(
-  indices: readonly number[],
-  waist: readonly number[],
-  cuff: readonly number[],
-  project: Projection,
-  offset: number,
-  clothKeys: ReadonlyMap<number, readonly number[]>,
-): ITrouserTube {
-  const origin: IAutoMoviePlanarPoint = { x: 0, y: 0 };
-  const polygon: typeof AutoMovieEnginePlanarGeometry = AutoMovieEnginePlanarGeometry;
-  let radius: number = Infinity;
-  let min: number = Infinity;
-  let max: number = -Infinity;
-  const triangles: number[][] = Array.from(
-    { length: indices.length / 3 },
-    (_, i): number[] => indices.slice(i * 3, i * 3 + 3),
-  );
-  const walls: IAutoMoviePropBox[] = triangles.map(emptyBox);
-  let prior: { vertices: readonly IAutoMovieVector3[]; margin: number } | undefined;
-  for (const [time, positions] of clothKeys) {
-    const vertices: IAutoMovieVector3[] = [];
-    let travel: number = 0;
-    for (let i: number = 0; i < positions.length / 3; ++i) {
-      const point: IAutoMovieVector3 = project(vertex(positions, i));
-      const previous: IAutoMovieVector3 | undefined = prior?.vertices[i];
-      if (previous !== undefined)
-        travel = Math.max(travel, Math.hypot(point.x - previous.x, point.y - previous.y));
-      vertices.push(point);
-      min = Math.min(min, point.z);
-      max = Math.max(max, point.z);
-    }
-    if (!polygon.pointInPolygon(origin, waist.map((index) => vertices[index]!)) ||
-      !polygon.pointInPolygon(origin, cuff.map((index) => vertices[index]!)))
-      refuse("affordance", "opening", offset + time, "the selected cuff line must stay inside both openings");
-    let margin: number = Infinity;
-    for (const [i, face] of triangles.entries()) {
-      const wall: IAutoMoviePropBox = walls[i]!;
-      const triangle: IAutoMovieVector3[] = face.map((index: number) => {
-        const point: IAutoMovieVector3 = vertices[index]!;
-        addToBox(wall, point);
-        return { x: point.x, y: point.y, z: 0 };
-      });
-      if (polygon.pointInPolygon(origin, triangle)) margin = 0;
-      for (const [edge, first] of triangle.entries()) {
-        const last: IAutoMovieVector3 = triangle[(edge + 1) % 3]!;
-        margin = Math.min(margin, AutoMovieEngineMath.preparePointSegmentDistance(first, last)({ x: 0, y: 0, z: 0 }));
-      }
-    }
-    // Every projected triangle moves by at most the greatest movement of its
-    // vertices. The nearer linear endpoint is at most half an interval away.
-    radius = Math.min(radius, Math.min(margin, prior?.margin ?? margin) - travel / 2);
-    prior = { vertices, margin };
-  }
-  if (radius <= AutoMovieEngineFilmTolerance.SITE)
-    refuse("affordance", "opening", radius, "the cloth walls leave no clear straight trouser passage");
-  const margin: number = AutoMovieEngineFilmTolerance.REFINEMENT;
-  for (const wall of walls) {
-    addToBox(wall, {
-      x: wall.min.x - margin,
-      y: wall.min.y - margin,
-      z: wall.min.z - margin,
-    });
-    addToBox(wall, {
-      x: wall.max.x + margin,
-      y: wall.max.y + margin,
-      z: wall.max.z + margin,
-    });
-  }
-  return { min, max, radius, walls, triangles };
-}
-
-/**
- * Resolve possible contacts against posed triangles after the swept face
- * broad phase (JoltPhysics 7f019b7, CollideConvexVsTriangles.cpp). A prism
- * thicker by the film's refinement supplies a solid convex support map.
- */
-function prepareFaceRead(
-  indices: readonly (readonly number[])[],
-  read: () => readonly number[],
-): FaceAt {
-  let positions: readonly number[] | undefined;
-  const faces: (IObservedFace | undefined)[] = [];
-  const vector: typeof AutoMovieEngineVector3 = AutoMovieEngineVector3;
-  return (index: number): IObservedFace => {
-    const cached: IObservedFace | undefined = faces[index];
-    if (cached !== undefined) return cached;
-    positions ??= read();
-    const points: IAutoMovieVector3[] = indices[index]!.map((i) =>
-      vertex(positions!, i),
-    );
-    const [a, b, c] = points;
-    const normal: IAutoMovieVector3 = vector.cross(
-      vector.subtract(b!, a!),
-      vector.subtract(c!, a!),
-    );
-    if (vector.length(normal) === 0) return (faces[index] = { points });
-    const depth: IAutoMovieVector3 = vector.scale(
-      vector.normalize(normal),
-      AutoMovieEngineFilmTolerance.REFINEMENT / 2,
-    );
-    const centre: IAutoMovieVector3 = vector.mean(points);
-    const geometry: ShapeContact = AutoMovieEnginePhysics.prepareShapeContact({
-      id: `cloth-face-${index}`,
-      material: "cloth",
-      kind: "hull",
-      transform: IDENTITY,
-      points: points.flatMap((point) => {
-        const local: IAutoMovieVector3 = vector.subtract(point, centre);
-        return [vector.add(local, depth), vector.subtract(local, depth)];
-      }),
-    });
-    const pose: IAutoMovieRigidTransform = {
-      position: centre,
-      rotation: IDENTITY.rotation,
-    };
-    return (faces[index] = { geometry, pose, bounds: geometry.bounds(pose) });
-  };
-}
-
-function emptyBox(): IAutoMoviePropBox {
-  return {
-    min: { x: Infinity, y: Infinity, z: Infinity },
-    max: { x: -Infinity, y: -Infinity, z: -Infinity },
-  };
-}
-
-function addToBox(box: IAutoMoviePropBox, point: IAutoMovieVector3): void {
-  box.min.x = Math.min(box.min.x, point.x);
-  box.min.y = Math.min(box.min.y, point.y);
-  box.min.z = Math.min(box.min.z, point.z);
-  box.max.x = Math.max(box.max.x, point.x);
-  box.max.y = Math.max(box.max.y, point.y);
-  box.max.z = Math.max(box.max.z, point.z);
-}
-
-/** Read one world-space physical particle from the packed cloth sample. */
-function vertex(points: readonly number[], index: number): IAutoMovieVector3 {
-  const position: number = index * 3;
-  return {
-    x: points[position]!,
-    y: points[position + 1]!,
-    z: points[position + 2]!,
-  };
-}
-
-/** Read the cloth corridor's radial and axial coordinates. */
-function prepareProjection(origin: IAutoMovieVector3, axis: IAutoMovieVector3, edge: IAutoMovieVector3): Projection {
-  const vector: typeof AutoMovieEngineVector3 = AutoMovieEngineVector3;
-  const x: IAutoMovieVector3 = vector.normalize(
-    vector.addScaled(edge, axis, -vector.dot(edge, axis)),
-  );
-  const y: IAutoMovieVector3 = vector.cross(axis, x);
-  return (point: IAutoMovieVector3): IAutoMovieVector3 => {
-    const relative: IAutoMovieVector3 = vector.subtract(point, origin);
-    return {
-      x: vector.dot(relative, x),
-      y: vector.dot(relative, y),
-      z: vector.dot(relative, axis),
-    };
-  };
-}
-
-/** Bound the collider box after clipping away the parts outside the cloth's span. */
-function withinTube(corners: readonly IAutoMovieVector3[], tube: ITrouserTube): boolean {
-  let radius: number = 0;
-  for (const [index, start] of corners.entries()) {
-    if (start.z >= tube.min && start.z <= tube.max)
-      radius = Math.max(radius, Math.hypot(start.x, start.y));
-    for (const bit of [1, 2, 4]) {
-      if ((index & bit) !== 0) continue;
-      const end: IAutoMovieVector3 = corners[index | bit]!;
-      for (const plane of [tube.min, tube.max]) {
-        if ((start.z < plane) === (end.z < plane)) continue;
-        const fraction: number = (plane - start.z) / (end.z - start.z);
-        radius = Math.max(radius, Math.hypot(
-          start.x + (end.x - start.x) * fraction,
-          start.y + (end.y - start.y) * fraction,
-        ));
-      }
-    }
-  }
-  return radius + AutoMovieEngineFilmTolerance.SITE <= tube.radius;
-}
-
-function refuse(
-  kind: "parameter" | "base" | "affordance" | "reach",
-  axis: string,
-  value: unknown,
-  reason: string,
-): never {
-  throw new AutoMovieMotionHumanRefusal({
-    kind,
-    axis,
-    value,
-    reason,
-    fix: "stage a reachable seated foot and hold a clear waistband and cuff in sequence",
-  });
-}
-
-type Projection = (point: IAutoMovieVector3) => IAutoMovieVector3;
-type ShapeContact = ReturnType<typeof AutoMovieEnginePhysics.prepareShapeContact>;
-type FaceAt = (index: number) => IObservedFace;
-
-interface IWallGap {
-  gap: number;
-  face?: number;
-}
-
-interface IWallMiss extends IWallGap {
-  time: number;
-  bone: string;
-  shape: string;
-}
-
-type IObservedFace = {
-  geometry?: never;
-  points: readonly IAutoMovieVector3[];
-} | {
-  geometry: ShapeContact;
-  pose: IAutoMovieRigidTransform;
-  bounds: IAutoMoviePhysicalShapeBounds.IResult;
-};
-
-interface ITrouserTimes {
-  ready: number;
-  opening: number;
-  crossing: number;
-  clear: number;
-  end: number;
-}
-
-interface ITrouserTube {
-  min: number;
-  max: number;
-  radius: number;
-  walls: readonly IAutoMoviePropBox[];
-  triangles: readonly (readonly number[])[];
-}
-
-const IDENTITY: IAutoMovieRigidTransform = {
-  position: { x: 0, y: 0, z: 0 },
-  rotation: { x: 0, y: 0, z: 0, w: 1 },
-};

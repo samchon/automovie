@@ -6,6 +6,10 @@
 // ihmc-robotics-toolkit IntegratorGains.java l.7-9; the stuck flag's
 // GlitchFilteredYoBoolean.set l.50-57 (ihmc-yovariables).
 import type { AutoMovieEnginePhysicalPlanarPolygon } from "./AutoMovieEnginePhysicalPlanarPolygon";
+import { ANGULAR_MOMENTUM_INTEGRATOR_ZULU } from "../internal/angular-momentum-integrator/ANGULAR_MOMENTUM_INTEGRATOR_ZULU";
+import { createAngularMomentumIntegrator } from "../internal/angular-momentum-integrator/createAngularMomentumIntegrator";
+import { prepareAdvanceAngularMomentumIntegrator } from "../internal/angular-momentum-integrator/prepareAdvanceAngularMomentumIntegrator";
+import { resetAngularMomentumIntegrator } from "../internal/angular-momentum-integrator/resetAngularMomentumIntegrator";
 
 /**
  * IHMC's smart capture-point integrator.
@@ -31,48 +35,19 @@ export namespace AutoMovieEnginePhysicalAngularMomentumIntegrator {
    *
    * @param prepared The update period, seconds, and the gains, Zulu's by
    *   default.
+   * @param prepared The controller's update period, seconds, and the gains,
+   *   Zulu's by default.
    * @returns The update from the state, plan rate, centre-of-mass velocity
    *   and dead-banded capture-point error to a new state.
+   * @returns The update: from the integrator's state, the planned capture
+   *   point's rate and the centre of mass's velocity, metres per second, and
+   *   the capture point's dead-banded error from its plan, metres, the state
+   *   after the update, a new one.
    */
   export function prepareAdvance(
     prepared: IPrepareInput,
   ): (input: IInput) => AutoMovieEnginePhysicalAngularMomentumIntegrator.IState {
-    const gains: AutoMovieEnginePhysicalAngularMomentumIntegrator.IGains = {
-      ...AutoMovieEnginePhysicalAngularMomentumIntegrator.ZULU,
-      ...prepared.gains,
-    };
-    const scale: number = prepared.dt * gains.ki;
-    const leak: number = Math.pow(gains.leak, prepared.dt);
-    const idle: boolean = Math.abs(gains.ki) < 1e-10;
-    return (
-      input: IInput,
-    ): AutoMovieEnginePhysicalAngularMomentumIntegrator.IState => {
-      if (
-        Math.hypot(input.desiredVelocity.x, input.desiredVelocity.y) >
-        gains.threshold
-      )
-        return { stuck: false, integral: { x: 0, y: 0 } };
-      const stuck: boolean =
-        Math.hypot(input.velocity.x, input.velocity.y) < gains.threshold
-          ? true
-          : input.state.stuck;
-      if (!(gains.smart && stuck)) return { stuck, integral: { x: 0, y: 0 } };
-
-      // integral <- integral leak^dt + K_i dt error, held within the maximum
-      // length (l.71-80).
-      let integral: AutoMovieEnginePhysicalPlanarPolygon.IPoint = {
-        x: input.state.integral.x * leak + input.error.x * scale,
-        y: input.state.integral.y * leak + input.error.y * scale,
-      };
-      const length: number = Math.hypot(integral.x, integral.y);
-      if (length > gains.maximum)
-        integral = {
-          x: integral.x * (gains.maximum / length),
-          y: integral.y * (gains.maximum / length),
-        };
-      if (idle) integral = { x: 0, y: 0 };
-      return { stuck, integral };
-    };
+    return prepareAdvanceAngularMomentumIntegrator(prepared);
   }
 
   /** What every controller update shares. */
@@ -128,13 +103,7 @@ export namespace AutoMovieEnginePhysicalAngularMomentumIntegrator {
    * The smart integrator on, `K_i` 2.0 and a 0.06 m/s stuck threshold; leak
    * ratio 1.0 and an unbounded maximum (`IntegratorGains` l.7-9).
    */
-  export const ZULU: Readonly<IGains> = {
-    smart: true,
-    ki: 2.0,
-    threshold: 0.06,
-    leak: 1.0,
-    maximum: Number.POSITIVE_INFINITY,
-  };
+  export const ZULU: Readonly<IGains> = ANGULAR_MOMENTUM_INTEGRATOR_ZULU;
 
   /**
    * Create an integrator, not stuck and with a zero integral.
@@ -142,7 +111,7 @@ export namespace AutoMovieEnginePhysicalAngularMomentumIntegrator {
    * @returns The new state.
    */
   export function create(): IState {
-    return { stuck: false, integral: { x: 0, y: 0 } };
+    return createAngularMomentumIntegrator();
   }
 
   /**
@@ -154,6 +123,6 @@ export namespace AutoMovieEnginePhysicalAngularMomentumIntegrator {
    * @returns The reset state.
    */
   export function reset(state: Readonly<IState>): IState {
-    return { stuck: false, integral: { ...state.integral } };
+    return resetAngularMomentumIntegrator(state);
   }
 }

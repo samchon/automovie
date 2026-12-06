@@ -4,7 +4,7 @@ import { buildCartConstruction } from "./buildCartConstruction";
 
 import { buildCartRickshaw } from "./buildCartRickshaw";
 
-import { AutoMovieArchetypeRickshaw } from "../../vehicles/AutoMovieArchetypeRickshaw";
+import type { AutoMovieArchetypeRickshaw } from "../../vehicles/AutoMovieArchetypeRickshaw";
 
 /** Pedestrian-drawn rickshaw. */
 export function createRickshawArchetype(

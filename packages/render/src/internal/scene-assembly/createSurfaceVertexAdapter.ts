@@ -2,6 +2,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import * as THREE from "three";
 
 import { isSkinnedMesh } from "../three-kinds/isSkinnedMesh";
+import type { ISurfaceVertexAdapter } from "./ISurfaceVertexAdapter";
 
 /**
  * Share one mesh's posed-point queries and inverse skin differential without
@@ -9,7 +10,7 @@ import { isSkinnedMesh } from "../three-kinds/isSkinnedMesh";
  */
 export function createSurfaceVertexAdapter(
   mesh: THREE.Mesh,
-): ICreateSurfaceVertexAdapterResult {
+): ISurfaceVertexAdapter {
   const point: THREE.Vector3 = new THREE.Vector3();
   const origin: THREE.Vector3 = new THREE.Vector3();
   const x: THREE.Vector3 = new THREE.Vector3();
@@ -52,18 +53,4 @@ export function createSurfaceVertexAdapter(
       return { x: point.x / morph, y: point.y / morph, z: point.z / morph };
     },
   };
-}
-
-interface ICreateSurfaceVertexAdapterResult {
-  /**
-   * Current posed mesh-local position before contact displacement.
-   */
-  point: (index: number) => IAutoMovieVector3;
-  /**
-   * Convert a posed mesh-local delta back to the source position attribute.
-   */
-  displacement: (
-    index: number,
-    value: IAutoMovieVector3,
-  ) => IAutoMovieVector3;
 }

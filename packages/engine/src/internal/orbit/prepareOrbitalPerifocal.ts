@@ -1,6 +1,5 @@
-import type { IAutoMovieVector3 } from "@automovie/interface";
-
 import type { IOrbitalPerifocal } from "./IOrbitalPerifocal";
+import { worldOrbitalAxes } from "./worldOrbitalAxes";
 
 /**
  * Read the perifocal basis in right-handed world axes.
@@ -21,16 +20,12 @@ export function prepareOrbitalPerifocal(
   const cw: number = Math.cos(argp);
   const sw: number = Math.sin(argp);
   return {
-    periapsis: world(co * cw - so * sw * ci, so * cw + co * sw * ci, sw * si),
-    quadrature: world(
+    periapsis: worldOrbitalAxes(co * cw - so * sw * ci, so * cw + co * sw * ci, sw * si),
+    quadrature: worldOrbitalAxes(
       -co * sw - so * cw * ci,
       -so * sw + co * cw * ci,
       cw * si,
     ),
-    normal: world(so * si, -co * si, ci),
+    normal: worldOrbitalAxes(so * si, -co * si, ci),
   };
-}
-
-function world(x: number, y: number, z: number): IAutoMovieVector3 {
-  return { x: y, y: z, z: x };
 }

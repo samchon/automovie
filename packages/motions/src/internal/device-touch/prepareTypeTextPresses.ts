@@ -1,15 +1,12 @@
-import {
-  AutoMovieEngineKeyframeSearch,
-  AutoMovieEngineMotionSampling,
-} from "@automovie/engine";
-import type {
-  AutoMovieHumanSide,
-  IAutoMovieMotionHumanFrame,
-  IAutoMovieVector3,
-} from "@automovie/interface";
-
-import type { IHumanFramePrepared } from "../stair-contact/IHumanFramePrepared";
+import { AutoMovieEngineKeyframeSearch, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import type { AutoMovieHumanSide, IAutoMovieMotionHumanFrame, IAutoMovieVector3 } from "@automovie/interface";
 import { prepareHumanFrame } from "../floor-support/crawl/prepareHumanFrame";
+import type { IHumanFramePrepared } from "../stair-contact/IHumanFramePrepared";
+import type { IPress } from "./prepare-type-text-presses/IPress";
+import type { IStroke } from "./prepare-type-text-presses/IStroke";
+import type { ITypeTextPressesKeysItem } from "./prepare-type-text-presses/ITypeTextPressesKeysItem";
+import { LIFT } from "./prepare-type-text-presses/LIFT";
+import { REACH } from "./prepare-type-text-presses/REACH";
 
 /**
  * Prepare each typing hand's ordered key presses, whose reader evaluates the
@@ -115,72 +112,3 @@ export function prepareTypeTextPresses(
     right: prepareHand("right", home.right),
   };
 }
-
-/**
- * One key of the text, its hand and its press, seconds since typing starts.
- */
-interface IStroke extends ITypeTextPressesKeysItem {
-  press: number;
-}
-
-/**
- * The record of `ITypeTextPressesKeysItem`'s site.
- */
-type ITypeTextPressesKeysItem = {
-  at: IAutoMovieVector3;
-  side: AutoMovieHumanSide;
-};
-
-/**
- * One key's press and the previous key state on the same hand.
- */
-interface IPress {
-  /**
-   * The pressed key's local position.
-   */
-  at: IAutoMovieVector3;
-
-  /**
-   * Press instant, seconds since typing starts.
-   */
-  press: number;
-
-  /**
-   * The previous key or this hand's home key.
-   */
-  from: IAutoMovieVector3;
-
-  /**
-   * When the fingertip leaves the previous key for this one, seconds since
-   * typing starts.
-   */
-  start: number;
-
-  /**
-   * Seconds from `start` to the press, positive since the press times strictly
-   * increase.
-   */
-  span: number;
-
-  /**
-   * Seconds the lift takes after the press, positive.
-   */
-  lift: number;
-
-  /**
-   * This key's completed lift, seconds since typing starts.
-   */
-  end: number;
-}
-
-/**
- * The share of an interval a fingertip takes to reach its key (provisional: the
- * law's 40 %).
- */
-const REACH: number = 0.4;
-
-/**
- * The share of an interval a fingertip takes to lift off its key, the rest of
- * it.
- */
-const LIFT: number = 1 - REACH;

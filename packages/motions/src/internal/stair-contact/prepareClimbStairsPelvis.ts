@@ -4,9 +4,11 @@ import {
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
-
 import { prepareMotionIntervalProgress } from "../phase-clock/prepareMotionIntervalProgress";
 import type { IClimbStairsPrintsMove } from "./IClimbStairsPrintsMove";
+import { prepareHeight } from "./prepare-climb-stairs-pelvis/prepareHeight";
+import { preparePlace } from "./prepare-climb-stairs-pelvis/preparePlace";
+import type { IStep } from "./prepare-climb-stairs-pelvis/IStep";
 
 /**
  * The pelvis's path.
@@ -64,40 +66,4 @@ export function prepareClimbStairsPelvis(
     const y: number = steps[rising(t)]?.height(t) ?? last.y;
     return { ...(steps[travelling(t)]?.place(t) ?? last), y };
   };
-}
-
-/**
- * The pelvis's height over a step.
- */
-function prepareHeight(
-  from: number,
-  rise: number,
-  lift: (t: number) => number,
-): (t: number) => number {
-  return (t: number): number => from + rise * lift(t);
-}
-
-/**
- * The pelvis's place over a step.
- */
-function preparePlace(
-  start: number,
-  end: number,
-  position: (ratio: number) => IAutoMovieVector3,
-  ease: (u: number) => number,
-): (t: number) => IAutoMovieVector3 {
-  const span: number = end - start;
-  return (t: number): IAutoMovieVector3 =>
-    position(ease(Math.min(1, Math.max(0, (t - start) / span))));
-}
-
-/**
- * A step of the pelvis: its height to the tread contact, its place to the
- * middle of this contact and the next.
- */
-interface IStep {
-  contact: number;
-  height: (t: number) => number;
-  end: number;
-  place: (t: number) => IAutoMovieVector3;
 }

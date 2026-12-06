@@ -1,6 +1,6 @@
 import * as THREE from "three";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { prepareFluidSurfaceAttribute } from "./prepareFluidSurfaceAttribute";
 
 describe("prepareFluidSurfaceAttribute", (): void => {
@@ -8,7 +8,9 @@ describe("prepareFluidSurfaceAttribute", (): void => {
     const geometry: THREE.BufferGeometry = new THREE.BufferGeometry();
     const reserve = prepareFluidSurfaceAttribute(geometry, "flow", 2);
     const storage: THREE.TypedArray = reserve([1, 2, 3, 4]);
-    const attribute = geometry.getAttribute("flow") as THREE.BufferAttribute;
+    const attribute: THREE.BufferAttribute | THREE.InterleavedBufferAttribute =
+      geometry.getAttribute("flow");
+    assert.ok(attribute instanceof THREE.Float32BufferAttribute);
     const version: number = attribute.version;
     attribute.addUpdateRange(0, 1);
     assert.equal(reserve([5, 6, 7, 8]), storage);

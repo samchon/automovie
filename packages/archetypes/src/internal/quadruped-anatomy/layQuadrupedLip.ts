@@ -7,11 +7,11 @@ import { geometryQuadrupedLip } from "./geometryQuadrupedLip";
 
 /**
  * Lay the lip capsule as the part `lip`.
- * Parameter builder: The body under construction.
- * Parameter head: The neutral head capsule.
- * Parameter profile: The authored lip construction.
- * Parameter color: The coat's colour.
- * As `geometry` refuses.
+ * @param builder The body under construction.
+ * @param head The neutral head capsule.
+ * @param profile The authored lip construction.
+ * @param color The coat's colour.
+ * @throws {RangeError} As `geometry` refuses.
  */
 export function layQuadrupedLip<Id extends string, Dimension extends string>(
   builder: AutoMovieArchetypeBuilder<Id, Dimension>,

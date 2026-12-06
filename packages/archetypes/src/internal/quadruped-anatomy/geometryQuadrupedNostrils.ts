@@ -1,16 +1,17 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
+import { UP } from "../world-axes/UP";
 
 import type { IQuadrupedNostrilsProfile } from "./IQuadrupedNostrilsProfile";
 import type { IQuadrupedNostrilsGeometry } from "./IQuadrupedNostrilsGeometry";
 
 /**
  * The nostrils inside a head capsule.
- * Parameter head: The neutral head capsule: poll, nose and radius.
- * Parameter profile: The authored construction.
- * Returns: Their neutral geometry.
- * For fractions outside their ranges or a degenerate
+ * @param head The neutral head capsule: poll, nose and radius.
+ * @param profile The authored construction.
+ * @returns Their neutral geometry.
+ * @throws {RangeError} For fractions outside their ranges or a degenerate
  * head.
  */
 export function geometryQuadrupedNostrils(
@@ -41,7 +42,7 @@ export function geometryQuadrupedNostrils(
     1 / length,
   );
   const lateral: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-    AutoMovieEngineVector3.cross({ x: 0, y: 1, z: 0 }, along),
+    AutoMovieEngineVector3.cross(UP, along),
   );
   const radius: number = profile.radius * head.headRadius;
   const reach: number = head.headRadius - radius;

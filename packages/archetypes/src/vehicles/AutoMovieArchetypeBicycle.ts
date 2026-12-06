@@ -1,10 +1,14 @@
 import type { IAutoMovieVehicle, IAutoMovieVehicleTwoWheel } from "@automovie/interface";
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { BICYCLE_DATA_GEOMETRY } from "../internal/road-vehicle-geometry/BICYCLE_DATA_GEOMETRY";
-
+import { BICYCLE_BANDS } from "../internal/vehicle-structures/BICYCLE_BANDS";
+import { BICYCLE_CHAINSTAY } from "../internal/vehicle-structures/BICYCLE_CHAINSTAY";
+import { BICYCLE_LEAN } from "../internal/vehicle-structures/BICYCLE_LEAN";
+import { BICYCLE_PEDAL } from "../internal/vehicle-structures/BICYCLE_PEDAL";
+import { BICYCLE_SADDLE } from "../internal/vehicle-structures/BICYCLE_SADDLE";
+import { BICYCLE_STEM_RISE } from "../internal/vehicle-structures/BICYCLE_STEM_RISE";
+import { BICYCLE_UNITS } from "../internal/vehicle-structures/BICYCLE_UNITS";
 import { createBicycleArchetype } from "../internal/vehicle-structures/createBicycleArchetype";
 import { vehicleBicycleArchetype } from "../internal/vehicle-structures/vehicleBicycleArchetype";
 
@@ -41,25 +45,24 @@ export namespace AutoMovieArchetypeBicycle {
    * The rear axle from the bottom bracket, metres: a typical road chain stay,
    * not read at a source.
    */
-  export const CHAINSTAY: number = 0.42;
+  export const CHAINSTAY: number = BICYCLE_CHAINSTAY;
 
   /**
-   * The head of the fork below and behind the handlebar's middle, metres: the
-   * drawn stem's drop and setback, typical, not read at a source.
+   * The stem's rise from the steering axis's perpendicular, degrees: the
+   * common road stem's -6 degrees, so the stem climbs from the head of the fork
+   * to the handlebar at `90 - headAngle + STEM_RISE` degrees above the
+   * horizontal (BikeRadar, Bike stems explained,
+   * https://www.bikeradar.com/advice/buyers-guides/bike-stems; Syncros RR 2.0
+   * road stem, 70 to 130 mm at -6 degrees,
+   * https://bike-components.de/en/Syncros/RR-2-0-31-8-Stem-p87132).
    */
-  export const HEAD: Readonly<{ drop: number; back: number }> = {
-    drop: 0.08,
-    back: 0.06,
-  };
+  export const STEM_RISE: number = BICYCLE_STEM_RISE;
 
   /** A saddle's length, metres: typical, not read at a source. */
-  export const SADDLE: number = 0.27;
+  export const SADDLE: number = BICYCLE_SADDLE;
 
   /** A pedal's platform, metres: typical, not read at a source. */
-  export const PEDAL: Readonly<IPedal> = {
-    width: 0.09,
-    depth: 0.08,
-  };
+  export const PEDAL: Readonly<IPedal> = BICYCLE_PEDAL;
 
   /**
    * The affordance ids:
@@ -100,7 +103,10 @@ export namespace AutoMovieArchetypeBicycle {
    *   seat tube.
    * - `seatAngle`: the seat tube from the horizontal, degrees.
    * - `saddleWidth`: the saddle's width.
-   * - `reach`: the handlebar ahead of the saddle's middle.
+   * - `reach`: the handlebar's middle ahead of the saddle's front, the fit's
+   *   saddle-to-bar distance.
+   * - `stem`: the stem's length, steering axis to handlebar clamp, rising at
+   *   `STEM_RISE`.
    * - `handlebarWidth`: end to end.
    * - `gripDiameter`: the bar where the hands hold it.
    * - `mass`: kilograms.
@@ -116,6 +122,7 @@ export namespace AutoMovieArchetypeBicycle {
     | "seatAngle"
     | "saddleWidth"
     | "reach"
+    | "stem"
     | "handlebarWidth"
     | "gripDiameter"
     | "mass";
@@ -123,21 +130,7 @@ export namespace AutoMovieArchetypeBicycle {
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    wheelDiameter: "m",
-    headAngle: "degrees",
-    forkOffset: "m",
-    bottomBracket: "m",
-    crank: "m",
-    stance: "m",
-    saddleHeight: "m",
-    seatAngle: "degrees",
-    saddleWidth: "m",
-    reach: "m",
-    handlebarWidth: "m",
-    gripDiameter: "m",
-    mass: "kg",
-  };
+  > = BICYCLE_UNITS;
 
   /** The parameters: any free dimension fixed to a value inside its band. */
   export interface IParams extends Partial<Record<Dimension, number>> {
@@ -149,96 +142,16 @@ export namespace AutoMovieArchetypeBicycle {
    * The band of each free dimension; every one is provisional, read at
    * secondary sources or not at all.
    */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> = {
-    wheelDiameter: AutoMovieArchetypeBand.metres(
-      0.672,
-      0.702,
-      "ISO 5775 622 mm bead seat plus twice a 25 to 40 mm tyre (Wikipedia, ISO 5775, https://en.wikipedia.org/wiki/ISO_5775)",
-      true,
-    ),
-    headAngle: AutoMovieArchetypeBand.of(
-      "degrees",
-      71,
-      74,
-      "road bicycle head tube angles of about 71 to 74 degrees (Wikipedia, Bicycle and motorcycle geometry, https://en.wikipedia.org/wiki/Bicycle_and_motorcycle_geometry; road.cc, Bike geometry 101, https://road.cc/content/feature/bike-geometry-101-learn-why-frame-angles-trail-matter-267512)",
-      true,
-    ),
-    forkOffset: AutoMovieArchetypeBand.metres(
-      0.04,
-      0.055,
-      "road fork offsets (rake) of 40 to 55 mm (Wikipedia, Bicycle and motorcycle geometry, https://en.wikipedia.org/wiki/Bicycle_and_motorcycle_geometry; road.cc, How to read a bike geometry table, https://road.cc/content/feature/how-read-bike-geometry-table-268675)",
-      true,
-    ),
-    bottomBracket: AutoMovieArchetypeBand.metres(
-      0.26,
-      0.29,
-      BICYCLE_DATA_GEOMETRY,
-      true,
-    ),
-    crank: AutoMovieArchetypeBand.metres(
-      0.165,
-      0.18,
-      "crank lengths of 165 to 180 mm (Wikipedia, Crankset, https://en.wikipedia.org/wiki/Crankset)",
-      true,
-    ),
-    stance: AutoMovieArchetypeBand.metres(
-      0.15,
-      0.17,
-      "pedal stance width; no value was found at a source",
-      true,
-    ),
-    saddleHeight: AutoMovieArchetypeBand.metres(
-      0.62,
-      0.8,
-      "0.883 of an inseam of about 0.70 to 0.90 m, LeMond's rule as given by Bini, Hume and Croft 2011, Sports Med 41:463 (https://paulogentil.com/pdf/Effects%20of%20Bicycle%20Saddle%20Height%20on%20Knee%20Injury%20Risk%20and%20Cycling%20Performance.pdf); the inseam range is an estimate",
-      true,
-    ),
-    seatAngle: AutoMovieArchetypeBand.of(
-      "degrees",
-      72,
-      74,
-      BICYCLE_DATA_GEOMETRY,
-      true,
-    ),
-    saddleWidth: AutoMovieArchetypeBand.metres(
-      0.13,
-      0.16,
-      "saddle width, not read at a source",
-      true,
-    ),
-    reach: AutoMovieArchetypeBand.metres(
-      0.48,
-      0.56,
-      BICYCLE_DATA_GEOMETRY,
-      true,
-    ),
-    handlebarWidth: AutoMovieArchetypeBand.metres(
-      0.34,
-      0.5,
-      "drop handlebar widths of 34 to 50 cm (Wikipedia, Bicycle handlebar, https://en.wikipedia.org/wiki/Bicycle_handlebar)",
-      true,
-    ),
-    gripDiameter: AutoMovieArchetypeBand.metres(
-      0.0222,
-      0.0238,
-      "22.2 mm flat bar and 23.8 mm drop bar grip areas (Wikipedia, Bicycle handlebar, https://en.wikipedia.org/wiki/Bicycle_handlebar)",
-      true,
-    ),
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      8,
-      14,
-      AutoMovieArchetypeBand.TYPICAL_MASS,
-      true,
-    ),
-  };
+  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> =
+    BICYCLE_BANDS;
+
   /**
    * The greatest lean, degrees: provisional. No figure for a bicycle was read
    * at a source; the road motorcycle's limit of
    * `AutoMovieArchetypeMotorcycle.LEAN` is taken as the bound a narrower tyre
    * does not exceed.
    */
-  export const LEAN: number = 50;
+  export const LEAN: number = BICYCLE_LEAN;
 
   /**
    * The bicycle's running gear as a vehicle law reads it
@@ -246,8 +159,8 @@ export namespace AutoMovieArchetypeBicycle {
    * vehicle leaning into its turns up to `LEAN`, its root at the bottom bracket
    * ahead of the rear tyre's contact by the chain stay's run, both wheels
    * rolling on their spins, and the crank driving the rear wheel through the
-   * gear. The fork is drawn, not articulated, so its caster is the drawn fork's
-   * rake from vertical and steers nothing.
+   * gear. Its caster is the steering axis's rake from vertical,
+   * `90 - headAngle`; the fork is drawn, not articulated, so it steers nothing.
    *
    * @param bicycle The bicycle.
    * @param gears The gears the rider shifts through; the compact road

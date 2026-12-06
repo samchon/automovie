@@ -1,7 +1,8 @@
 import { AutoMovieEngineResolve } from "@automovie/engine";
 import type { IAutoMovieClip, IAutoMovieLight } from "@automovie/interface";
 import * as THREE from "three";
-import { AutoMovieRenderSceneLighting } from "../../scene/AutoMovieRenderSceneLighting";
+
+import { applySceneLightState } from "../environment-lighting/applySceneLightState";
 
 /**
  * Drive scene lights from a shot's `lightMotions`: evaluate the clips at
@@ -45,6 +46,6 @@ export function applySceneLightMotion(
   })) {
     const target: THREE.Light | undefined = resolve(light.id);
     if (target === undefined) continue;
-    AutoMovieRenderSceneLighting.applyLightState(target, light);
+    applySceneLightState(target, light);
   }
 }

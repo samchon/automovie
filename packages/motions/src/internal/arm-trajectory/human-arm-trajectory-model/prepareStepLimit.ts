@@ -13,8 +13,10 @@ import type { IContext as IHumanArmTrajectoryModelContext } from "./IContext";
  * @returns The reader of the bound, millimetres, at the interval's first
  *   waypoint.
  */
-export function prepareStepLimit(c: IHumanArmTrajectoryModelContext): (k: number) => number {
-  const { times, speed }: IHumanArmTrajectoryModelContext = c;
+export function prepareStepLimit(
+  c: Pick<IHumanArmTrajectoryModelContext, "times" | "speed">,
+): (k: number) => number {
+  const { times, speed }: Pick<IHumanArmTrajectoryModelContext, "times" | "speed"> = c;
   return (k: number): number => {
     const start: number = times[k]!;
     const end: number = times[k + 1]!;

@@ -4,6 +4,7 @@ import { ASSEMBLY } from "./ASSEMBLY";
 import type { IBoundAssemblyPart } from "./IBoundAssemblyPart";
 import { readBoundAssemblyParts } from "./readBoundAssemblyParts";
 import { assemblyPartsByUuid } from "./assemblyPartsByUuid";
+import type { IAssemblyGroup } from "./IAssemblyGroup";
 
 /**
  * Group built parts by root-relative rigid motion in original part order.
@@ -55,13 +56,4 @@ export function readCollisionAssemblyGroups(
   return groups.map(
     (g: IAssemblyGroup): ReadonlySet<THREE.Object3D> => g.parts,
   );
-}
-
-/**
- * The parts of an assembly that made one rigid motion since build, and that
- * motion, column-major.
- */
-interface IAssemblyGroup {
-  readonly motion: readonly number[];
-  readonly parts: Set<THREE.Object3D>;
 }

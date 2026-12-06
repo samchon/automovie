@@ -1,29 +1,16 @@
-import type { AutoMovieHumanoidBone, AutoMovieMotionHumanActionKey, AutoMovieMotionHumanScheduledInstant, IAutoMovieMotionEntityReader, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanComposed, IAutoMovieMotionHumanForce, IAutoMovieMotionHumanObstacle, IAutoMovieMotionHumanPerformanceAim, IAutoMovieMotionHumanPerformanceState, IAutoMovieMotionHumanPlaying, IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionHumanSegment, IAutoMovieMotionJointTiming, IAutoMovieMotionMeeting, IAutoMovieMotionTarget, IAutoMovieResolvedBones } from "@automovie/interface";
-
-import { prepareHumanFrameScope } from "../reference-frames/prepareHumanFrameScope";
-import { retimeHumanPart } from "../prepared-motion-travel/retimeHumanPart";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import type { AutoMovieHumanoidBone, AutoMovieMotionHumanActionKey, AutoMovieMotionHumanScheduledInstant, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanComposed, IAutoMovieMotionHumanForce, IAutoMovieMotionHumanObstacle, IAutoMovieMotionHumanPerformanceAim, IAutoMovieMotionHumanSegment, IAutoMovieMotionTarget, IAutoMovieResolvedBones } from "@automovie/interface";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
-import {
-  prepareHumanAimTarget,
-} from "./prepareHumanAimTarget";
-import {
-  prepareHumanAimPerformer,
-} from "./prepareHumanAimPerformer";
-import {
-  readHumanPerformanceInstant,
-} from "../performance-layers/readHumanPerformanceInstant";
+import { prepareHumanAimTarget } from "./prepareHumanAimTarget";
+import { prepareHumanAimPerformer } from "./prepareHumanAimPerformer";
+import { readHumanPerformanceInstant } from "../performance-layers/readHumanPerformanceInstant";
 import { HumanPerformancePlaceAction } from "../human-performance-reading/HumanPerformancePlaceAction";
 import { prepareHumanPlaceCue } from "../performance-cues/prepareHumanPlaceCue";
 import { HumanPerformancePlacePerformer } from "../human-performance-reading/HumanPerformancePlacePerformer";
-import {
-  countPlacedHumanActionOccurrences,
-} from "../action-placement";
+import { countPlacedHumanActionOccurrences } from "../action-placement";
 import { HumanPerformancePlaceProp } from "../human-performance-reading/HumanPerformancePlaceProp";
 import { composeHumanSegment } from "../part-composition/composeHumanSegment";
 import { prepareHumanAheadDemands } from "../action-placement/prepareHumanAheadDemands";
 import { prepareHumanCarrier } from "../reference-frames/prepareHumanCarrier";
-import { preparePosedHumanFrame } from "../frame-composition/preparePosedHumanFrame";
 import { readHumanAheadCut } from "../action-placement/readHumanAheadCut";
 import type { IProps as IPrepareHumanContextProps } from "./prepare-human-context/IProps";
 import type { IResult as IPrepareHumanContextResult } from "./prepare-human-context/IResult";
@@ -33,10 +20,13 @@ import { stream as humanSkillStream } from "../striking-timing/human-skill/strea
 import { series as humanSkillSeries } from "../striking-timing/human-skill/series";
 import { reader as humanPerformanceMeetingReader } from "../human-performance-reading/human-performance-meeting/reader";
 import { reader as humanPerformanceJointReader } from "../authored-motion-timing/human-performance-joint/reader";
-import { cast as humanPerformanceMeetingCast } from "../human-performance-reading/human-performance-meeting/cast";
-import { plays as humanPerformanceMeetingPlays } from "../human-performance-reading/human-performance-meeting/plays";
-import type { HumanMeetingIndex } from "../human-performance-reading/human-performance-meeting/HumanMeetingIndex";
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
+
+import { beneath } from "./prepare-human-context/beneath";
+import { prepareCarrierBones } from "./prepare-human-context/prepareCarrierBones";
+import { prepareEntity } from "./prepare-human-context/prepareEntity";
+import { settleHumanContext } from "./prepare-human-context/settleHumanContext";
+import { waiting } from "./prepare-human-context/waiting";
 
 /**
  * What one placed intent prepares from: its performer's entry state and the
@@ -237,175 +227,4 @@ export function prepareHumanContext(
     };
     return { ...read, entity: prepareEntity(self, playing, read) };
   }
-}
-
-/** Project a carried prop on the pose the overlay is laid over. */
-function prepareCarrierBones(
-  body: IAutoMovieMotionHumanBody,
-  carrier: IAutoMovieMotionHumanComposed,
-): (
-  requested?: readonly AutoMovieHumanoidBone[],
-) => (t: number) => IAutoMovieResolvedBones {
-  const pose: ReturnType<typeof preparePosedHumanFrame> =
-    preparePosedHumanFrame(body);
-  return (requested) => {
-    const bones: ReturnType<typeof preparePoseBones> = preparePoseBones(
-      body,
-      requested,
-    );
-    return (t: number): IAutoMovieResolvedBones =>
-      bones(pose(carrier.read(t).posture));
-  };
-}
-
-/**
- * A placed action's context, for preparing it again on the placed film: a
- * mutual act reads the meeting and the timing its roles agreed while they were
- * placed, the first recorded that lies ahead of its own start, and records
- * none.
- */
-function settleHumanContext(
-  self: IHumanPerformanceState,
-  meetings: HumanMeetingIndex,
-  context: IAutoMovieMotionHumanActionContext,
-): IAutoMovieMotionHumanActionContext {
-  const { subject, offset: start, timing }: IAutoMovieMotionHumanActionContext =
-    context;
-  function cast(partner: Partner): readonly string[] {
-    return humanPerformanceMeetingCast([
-      subject,
-      ...("subject" in partner ? [partner] : partner).map(
-        (
-          other: IAutoMovieMotionHumanActionContext.IPartner,
-        ): string => other.subject,
-      ),
-    ]);
-  }
-  return {
-    ...context,
-    settled: true,
-    meeting: (
-      ...[kind, role, partner, window]: Parameters<
-        IAutoMovieMotionHumanActionContext["meeting"]
-      >
-    ): IAutoMovieMotionMeeting => {
-      const played: readonly string[] =
-        partner === undefined ? [subject] : cast(partner);
-      const kept: IAutoMovieMotionHumanPerformanceState.IMeetingRecord | undefined =
-        meetings.last(kind.name, played, window);
-      return kept !== undefined && kept.meeting.instants.relax > start
-        ? kept.meeting
-        : context.meeting(kind, role, partner, window);
-    },
-    ...(timing === undefined
-      ? {}
-      : {
-          timing: (
-            ...[act, role, partner, needs]: Parameters<typeof timing>
-          ): IAutoMovieMotionJointTiming => {
-            const played: readonly string[] = cast(partner);
-            return (
-              self.timings.find(
-                (
-                  record: IAutoMovieMotionHumanPerformanceState.IJointTimingRecord,
-                ): boolean =>
-                  record.act === act &&
-                  humanPerformanceMeetingPlays(
-                    record.roles.map(
-                      ({
-                        subject: of,
-                      }: IAutoMovieMotionHumanPerformanceState.IJointRole): string =>
-                        of,
-                    ),
-                    played,
-                  ) &&
-                  (record.agreed?.phases.at(-1)?.end ?? -Infinity) > start,
-              )?.agreed ?? timing(act, role, partner, needs)
-            );
-          },
-        }),
-  };
-}
-
-/**
- * The other performers of a mutual act.
- */
-type Partner = NonNullable<
-  Parameters<IAutoMovieMotionHumanActionContext["meeting"]>[2]
->;
-
-/**
- * For each person, in the performance's order, a partner of an open group whose
- * part still waits: the end of their placed actions, past which their last
- * placed pose is read held; none for any other.
- */
-function waiting(
-  self: IHumanPerformanceState,
-  subject: string,
-): readonly (number | undefined)[] {
-  return self.people.map(
-    ({
-      performer,
-      segments,
-      intended,
-    }: IAutoMovieMotionHumanSegment.IPerson): number | undefined =>
-      performer.subject === subject ||
-      self.meeting?.(performer.subject) === undefined ||
-      intended.length <= segments.length
-        ? undefined
-        : (segments.at(-1)?.end ?? 0),
-  );
-}
-
-/**
- * The carrier's motion on the overlay's own seconds.
- */
-function beneath(
-  carrier: IAutoMovieMotionHumanSegment,
-  start: number,
-): IAutoMovieMotionHumanPreparedPart {
-  return {
-    ...carrier.motion,
-    tracks: retimeHumanPart(
-      { ...carrier.motion, forces: [] },
-      {
-        offset: carrier.offset - start,
-        scale: 1,
-        sourceEnd: carrier.motion.end,
-        targetEnd: carrier.motion.end,
-      },
-    ).tracks,
-  };
-}
-
-/**
- * A planned entity's own reader, which the playing must declare it reads; any
- * other entity as the engine's frame reader takes it.
- */
-function prepareEntity(
-  self: IHumanPerformanceState,
-  playing: IAutoMovieMotionHumanPlaying,
-  context: IAutoMovieMotionHumanActionContext,
-): (id: string) => IAutoMovieMotionEntityReader {
-  const scope: IAutoMovieMotionEntityReader.IScope =
-    prepareHumanFrameScope(context)();
-  return (id: string): IAutoMovieMotionEntityReader => {
-    const planned: IAutoMovieMotionEntityReader | undefined =
-      self.entities.find(
-        (
-          each: IAutoMovieMotionHumanPerformanceState.IPlannedEntity,
-        ): boolean => each.entity.id === id,
-      )?.reader;
-    if (planned === undefined) return scope.reader(id);
-    if (playing.reads !== undefined && !playing.reads.includes(id))
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "participant",
-        axis: "reads",
-        value: id,
-        feasible: { kind: "alternatives", values: [...playing.reads] },
-        reason: `the template reads the entity "${id}" without declaring it`,
-        fix: "name the entity in the playing's reads, so the performance plans it first",
-      });
-    return planned;
-  };
 }

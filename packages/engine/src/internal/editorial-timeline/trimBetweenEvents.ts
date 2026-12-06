@@ -1,6 +1,6 @@
 import type { IAutoMovieTrim } from "@automovie/interface";
+import { adjacentFloat64 } from "../binary64/binary64Operations";
 
-import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
 
 /*
  * Lower ordered, admitted event times without reconstructing an end beyond
@@ -11,6 +11,6 @@ export function trimBetweenEvents(start: number, end: number): IAutoMovieTrim {
   // The rounded difference overshoots. Its binary64 predecessor is the
   // largest smaller duration and brings the reconstructed end in bounds.
   if (start + duration > end)
-    duration = AutoMovieEngineMath.adjacentFloat64(duration, false);
+    duration = adjacentFloat64(duration, false);
   return { start, duration };
 }

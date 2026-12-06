@@ -34,6 +34,7 @@ import assert from "node:assert/strict";
 import { humanFixtureBody } from "../../../../test/src/features/internal/fixtures/humanFixtureBody";
 import { nclose } from "../../../../test/src/features/internal/nclose";
 import { vclose } from "../../../../test/src/features/internal/vclose";
+import { ZERO } from "../internal/reference-frames/ZERO";
 
 /**
  * A seated foot passes the waistband and its own cuff on the held cloth.
@@ -446,5 +447,4 @@ interface ITrouserFixture {
   prop: IAutoMovieMotionHumanProp;
 }
 
-const ZERO: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 const IDENTITY: IAutoMovieRigidTransform["rotation"] = { ...ZERO, w: 1 };

@@ -1,6 +1,8 @@
 import { AutoMovieEnginePlanarGeometry } from "@automovie/engine";
 import type { IAutoMovieProfilePoint } from "@automovie/interface";
-import type { IAutoMovieArchetypeEnvironmentBuildingPoint } from "../../environments/IAutoMovieArchetypeEnvironmentBuildingPoint";
+import { buildingPointKey as pointKey } from "./buildingPointKey";
+import { buildingPointMatches as matches } from "./buildingPointMatches";
+import { compareBuildingPoints as compare } from "./compareBuildingPoints";
 import type { IBuildingPlansLevel } from "./IBuildingPlansLevel";
 
 import type { IBuildingWallsWall } from "./IBuildingWallsWall";
@@ -70,30 +72,4 @@ export function buildingWalls(
     wall.openings.push({ opening, turn: from === wall.left });
   }
   return wallsInOrder;
-}
-
-/**
- * Order a straight segment by X then Z, preserving exact authored point
- * identities.
- */
-function compare(a: IAutoMovieProfilePoint, b: IAutoMovieProfilePoint): number {
-  return a.x - b.x || a.y - b.y;
-}
-
-/**
- * Make the normalized key; JSON numeric spellings collapse negative zero.
- */
-function pointKey(point: IAutoMovieProfilePoint): string {
-  return `${point.x},${point.y}`;
-}
-
-/**
- * Check whether an authored endpoint exactly names the already-admitted wall
- * endpoint.
- */
-function matches(
-  point: IAutoMovieProfilePoint,
-  pair: IAutoMovieArchetypeEnvironmentBuildingPoint,
-): boolean {
-  return point.x === pair.x && point.y === pair.z;
 }

@@ -18,8 +18,6 @@ export function humanFitGoalsBounds(
     case "range":
       degrees = [targetDegrees.minimum, targetDegrees.maximum];
       break;
-    default:
-      throw new Error("An included-angle goal needs exact or ranged degrees");
   }
   if (degrees[0] <= 0 || degrees[0] > degrees[1] || degrees[1] >= 180)
     throw new Error(

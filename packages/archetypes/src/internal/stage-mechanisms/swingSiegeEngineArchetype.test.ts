@@ -1,10 +1,10 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { createSiegeEngineArchetype } from "./createSiegeEngineArchetype";
 import { pendulumSiegeArm } from "./pendulumSiegeArm";
 import { swingSiegeEngineArchetype } from "./swingSiegeEngineArchetype";
 
 test("releases the arm from its cocked travel below rest and launches at the release travel", (): void => {
-  for (const kind of ["trebuchet", "mangonel"] as const) {
+  for (const kind of ["trebuchet", "mangonel"] satisfies ("trebuchet" | "mangonel")[]) {
     const engine = createSiegeEngineArchetype({ kind }, 1);
     const { cocked, release } = engine.dimensions;
     assert.ok(cocked !== undefined && release !== undefined);

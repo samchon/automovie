@@ -1,14 +1,18 @@
 import * as THREE from "three";
 
-import { AutoMovieRenderDualQuaternionSkinning } from "../../scene/AutoMovieRenderDualQuaternionSkinning";
-import { AutoMovieRenderEdgeShellName } from "../../scene/AutoMovieRenderEdgeShellName";
-import { AutoMovieRenderFormationCycle } from "../../scene/AutoMovieRenderFormationCycle";
-import { AutoMovieRenderSceneRenderMode } from "../../scene/AutoMovieRenderSceneRenderMode";
-import { isInstancedMesh } from "../three-kinds/isInstancedMesh";
-import { isSkinnedMesh } from "../three-kinds/isSkinnedMesh";
+import { applyFormationCycleMaterial } from "../formation-instancing/applyFormationCycleMaterial";
+import { readBoundFormationCycle } from "../formation-instancing/readBoundFormationCycle";
+import { applyDualQuaternionSkinning } from "../skeletal-pose/applyDualQuaternionSkinning";
+import { readDualQuaternionSkinning } from "../skeletal-pose/readDualQuaternionSkinning";
+import { EDGE_SHELL_NAME } from "./EDGE_SHELL_NAME";
+import { followEdgeShell } from "./followEdgeShell";
+import { guardRenderModeRetirement } from "./guardRenderModeRetirement";
+import type { IEdgeShell } from "./IEdgeShell";
+import { makeEdgeShellMaterial } from "./makeEdgeShellMaterial";
+import { restoreSceneRenderModeOnce } from "./restoreSceneRenderModeOnce";
 import type { IAutoMovieRenderFormationCycle } from "../../scene/IAutoMovieRenderFormationCycle";
 import type { IAutoMovieRenderModeHandle } from "../../scene/IAutoMovieRenderModeHandle";
-import type { AutoMovieRenderModeMesh } from "./AutoMovieRenderModeMesh";
+import type { RenderModeMesh } from "./RenderModeMesh";
 import { collectSceneMeshes } from "../scene-assembly/collectSceneMeshes";
 import { overrideRenderModeMaterials } from "./overrideRenderModeMaterials";
 import { restoreRenderModeState } from "./restoreRenderModeState";
@@ -40,7 +44,7 @@ export function applyEdgeMode(
   scene: THREE.Scene,
   edgeWidth: number,
 ): IAutoMovieRenderModeHandle {
-  AutoMovieRenderSceneRenderMode.guardRetirement(scene);
+  guardRenderModeRetirement(scene);
   const background:
     | THREE.Color
     | THREE.Texture<unknown, THREE.TextureEventMap>
@@ -66,11 +70,11 @@ export function applyEdgeMode(
   // shares its skeleton, so the shell follows a skinned pose) under the mesh's
   // own parent, grouped by name for a recognizable scene. The local transform
   // and the other values the clone copied are refreshed by `update` below.
-  const shells: IApplyEdgeModeShell[] = [];
+  const shells: IEdgeShell[] = [];
   for (const mesh of collectSceneMeshes(scene)) {
     const cycle: IAutoMovieRenderFormationCycle | null =
-      AutoMovieRenderFormationCycle.formationCycleOf(mesh);
-    const dual: boolean = AutoMovieRenderDualQuaternionSkinning.of(mesh);
+      readBoundFormationCycle(mesh);
+    const dual: boolean = readDualQuaternionSkinning(mesh);
     const cache: Map<
       IAutoMovieRenderFormationCycle | null,
       THREE.ShaderMaterial
@@ -79,15 +83,15 @@ export function applyEdgeMode(
     if (shellMaterial === undefined) {
       shellMaterial = makeEdgeShellMaterial(edgeWidth);
       if (cycle !== null)
-        AutoMovieRenderFormationCycle.applyFormationCycleMaterial(
+        applyFormationCycleMaterial(
           shellMaterial,
           cycle,
         );
-      if (dual) AutoMovieRenderDualQuaternionSkinning.apply(shellMaterial);
+      if (dual) applyDualQuaternionSkinning(shellMaterial);
       cache.set(cycle, shellMaterial);
     }
-    const shell: AutoMovieRenderModeMesh = mesh.clone(false);
-    shell.name = AutoMovieRenderEdgeShellName;
+    const shell: RenderModeMesh = mesh.clone(false);
+    shell.name = EDGE_SHELL_NAME;
     shell.material = shellMaterial;
     mesh.parent!.add(shell);
     shells.push({ mesh, shell });
@@ -98,12 +102,12 @@ export function applyEdgeMode(
     update: (): void => {
       for (const { mesh, shell } of shells) followEdgeShell(mesh, shell);
     },
-    restore: AutoMovieRenderSceneRenderMode.restoreOnce((): void => {
-      AutoMovieRenderSceneRenderMode.guardRetirement(scene, {
+    restore: restoreSceneRenderModeOnce((): void => {
+      guardRenderModeRetirement(scene, {
         run: (): void => {
           restoreRenderModeState([
             ...shells.map(
-              ({ shell }: { shell: AutoMovieRenderModeMesh }): (() => void) =>
+              ({ shell }: IEdgeShell): (() => void) =>
                 (): void => {
                   shell.parent!.remove(shell);
                 },
@@ -124,133 +128,4 @@ export function applyEdgeMode(
       });
     }),
   };
-}
-
-/**
- * Inverted-hull shell material: extrude by edgeWidth along the normalized
- * model-space normal after native morph targets and then skinning, the beauty
- * pass's order, then apply instance/object and camera transforms. White back
- * faces exposed beyond the black fill form contours; subsequent scaling and
- * perspective determine their world and screen thickness. Both stages include
- * three's clipping chunks, so a clipping plane given to the material cuts the
- * shell as it cuts the fill.
- */
-function makeEdgeShellMaterial(edgeWidth: number): THREE.ShaderMaterial {
-  return new THREE.ShaderMaterial({
-    side: THREE.BackSide,
-    clipping: true,
-    uniforms: { edgeWidth: { value: edgeWidth } },
-    vertexShader: `
-      #include <common>
-      #include <morphtarget_pars_vertex>
-      #include <skinning_pars_vertex>
-      #include <clipping_planes_pars_vertex>
-      uniform float edgeWidth;
-      void main() {
-        #include <morphinstance_vertex>
-        #include <beginnormal_vertex>
-        #include <morphnormal_vertex>
-        #include <skinbase_vertex>
-        #include <skinnormal_vertex>
-        #include <begin_vertex>
-        #include <morphtarget_vertex>
-        #include <skinning_vertex>
-        transformed += normalize(objectNormal) * edgeWidth;
-        vec4 worldPosition = vec4(transformed, 1.0);
-        #ifdef USE_INSTANCING
-          worldPosition = instanceMatrix * worldPosition;
-        #endif
-        vec4 mvPosition = modelViewMatrix * worldPosition;
-        gl_Position = projectionMatrix * mvPosition;
-        #include <clipping_planes_vertex>
-      }`,
-    fragmentShader: `
-      #include <clipping_planes_pars_fragment>
-      void main() {
-        #include <clipping_planes_fragment>
-        gl_FragColor = vec4(1.0, 1.0, 1.0, 1.0);
-      }`,
-  });
-}
-
-/**
- * Bring a shell to its mesh as the mesh stands now, by rewriting every value
- * the shallow clone took by value: the local transform, the visibility flag,
- * the morph target influences, an instanced mesh's count and instance matrices,
- * and the culling volumes of a skinned or instanced mesh.
- */
-function followEdgeShell(
-  mesh: AutoMovieRenderModeMesh,
-  shell: AutoMovieRenderModeMesh,
-): void {
-  shell.position.copy(mesh.position);
-  shell.quaternion.copy(mesh.quaternion);
-  shell.scale.copy(mesh.scale);
-  shell.matrix.copy(mesh.matrix);
-  shell.matrixAutoUpdate = mesh.matrixAutoUpdate;
-  shell.matrixWorldNeedsUpdate = true;
-  shell.visible = mesh.visible;
-
-  const influences: number[] | undefined = mesh.morphTargetInfluences;
-  if (influences !== undefined) {
-    const copied: number[] = (shell.morphTargetInfluences ??= []);
-    copied.length = influences.length;
-    for (let i: number = 0; i < influences.length; i++)
-      copied[i] = influences[i]!;
-  }
-
-  if (
-    isInstancedMesh(mesh) &&
-    isInstancedMesh(shell)
-  ) {
-    shell.count = mesh.count;
-    if (shell.instanceMatrix.array.length === mesh.instanceMatrix.array.length)
-      shell.instanceMatrix.array.set(mesh.instanceMatrix.array);
-    else
-      shell.instanceMatrix = new THREE.InstancedBufferAttribute(
-        new Float32Array(0),
-        16,
-      ).copy(mesh.instanceMatrix);
-    shell.instanceMatrix.needsUpdate = true;
-  }
-
-  if (
-    isSkinnedMesh(mesh) &&
-    isSkinnedMesh(shell)
-  )
-    followEdgeVolumes(mesh, shell);
-  if (
-    isInstancedMesh(mesh) &&
-    isInstancedMesh(shell)
-  )
-    followEdgeVolumes(mesh, shell);
-}
-
-/**
- * Copy the culling volumes of one posed mesh onto its shell.
- */
-function followEdgeVolumes(from: IPosedVolumes, to: IPosedVolumes): void {
-  to.boundingSphere = from.boundingSphere?.clone() ?? null;
-  to.boundingBox = from.boundingBox?.clone() ?? null;
-}
-
-/**
- * The culling volumes a skinned or instanced mesh carries on itself, which a
- * plain mesh does not have.
- */
-interface IPosedVolumes {
-  /**
-   * Sphere the renderer culls the mesh by, or null until it is computed.
-   */
-  boundingSphere: THREE.Sphere | null;
-
-  /**
-   * Box of the posed mesh, or null until it is computed.
-   */
-  boundingBox: THREE.Box3 | null;
-}
-
-interface IApplyEdgeModeShell {
-  mesh: AutoMovieRenderModeMesh;
-  shell: AutoMovieRenderModeMesh;
 }

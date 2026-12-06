@@ -4,8 +4,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { nclose } from "../../../../../test/src/features/internal/nclose";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { nclose } from "../../../../../tooling/test-runner/src/support/numeric/nclose";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { multiply } from "../rotation/quaternion/multiply";
 import { rotateVector } from "../rotation/quaternion/rotateVector";
 import type { ILink } from "./ILink";
@@ -68,9 +68,12 @@ describe("prepareFabrik", () => {
 
     transforms = 0;
     assert.deepEqual(solve({ parent, target }, begun), first);
-    // Three initial frames, then only two angle probes and three finished
-    // transforms per pass. Rebuilding previous forward poses adds nine reads.
-    assert.ok(used <= 23, `first constrained request used ${used} child transforms`);
-    assert.ok(transforms <= 23, `repeated request used ${transforms} child transforms`);
+    // Three initial frames, then two provisional placements (the zero-length
+    // root segment takes none) and three finished frames in each of the four
+    // passes. Rebuilding each later pass's origins from its rotations would
+    // add three more per pass, nine in all (#4725).
+    const expected = 3 + 4 * (2 + 3);
+    assert.equal(used, expected);
+    assert.equal(transforms, expected);
   });
 });

@@ -1,8 +1,5 @@
 import type { AutoMovieEasing } from "@automovie/interface";
-
-function clampRatio(ratio: number): number {
-  return Math.min(1, Math.max(0, ratio));
-}
+import { clampUnitInterval } from "../../scalar-arithmetic/scalarArithmetic/clampUnitInterval";
 
 /**
  * Prepare a normalized easing curve: maps a linear ratio in `[0, 1]` between
@@ -20,24 +17,23 @@ export function prepareEase(
     case "linear":
     case "cubicBezier":
       // The control points are evaluated by prepareCubicBezierEasing.
-      return clampRatio;
+      return clampUnitInterval;
     case "easeIn":
       return (ratio: number): number => {
-        const x: number = clampRatio(ratio);
+        const x: number = clampUnitInterval(ratio);
         return x * x;
       };
     case "easeOut":
       return (ratio: number): number => {
-        const x: number = clampRatio(ratio);
+        const x: number = clampUnitInterval(ratio);
         return 1 - (1 - x) * (1 - x);
       };
     case "easeInOut":
       return (ratio: number): number => {
-        const x: number = clampRatio(ratio);
+        const x: number = clampUnitInterval(ratio);
         return x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
       };
     case "step":
-      return (ratio: number): number => (clampRatio(ratio) < 1 ? 0 : 1);
+      return (ratio: number): number => (clampUnitInterval(ratio) < 1 ? 0 : 1);
   }
-  throw new Error(`unknown easing curve "${String(curve)}"`);
 }

@@ -85,6 +85,11 @@ export function sprintStartSetChain(
   for (let e: number = 2 * STEP; e < Math.PI / 2; e += STEP) {
     const next: ISprintSetChainMiss = placed(e);
     if (Math.sign(next.miss) !== Math.sign(last.miss)) {
+      // Kept local (#4780, recorded, not included): the engine's
+      // `bracketedBisection` returns one end of its final bracket while this
+      // chain is placed at the bracket's midpoint, and `bracketedCrossing`
+      // narrows by Illinois steps first, so neither reproduces these sets bit
+      // for bit, and either at the film tolerance moves them.
       let low: number = e - STEP;
       let high: number = e;
       const sign: number = Math.sign(last.miss);

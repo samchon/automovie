@@ -1,6 +1,6 @@
 import * as THREE from "three";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { ASSEMBLY } from "./ASSEMBLY";
 import { ASSEMBLY_CONTACTS } from "./ASSEMBLY_CONTACTS";
 import { bindCollisionAssembly } from "./bindCollisionAssembly";
@@ -37,7 +37,9 @@ describe("readCollisionAssemblyContacts", (): void => {
     assert.equal(readCollisionAssemblyContacts(new THREE.Group()), undefined);
     const root: THREE.Group = built();
     root.userData[ASSEMBLY] = JSON.parse(JSON.stringify(root.userData[ASSEMBLY]));
-    root.children[0]!.removeFromParent();
+    const [first] = root.children;
+    assert.ok(first !== undefined);
+    first.removeFromParent();
     assert.equal(readCollisionAssemblyContacts(root), undefined);
   });
 });

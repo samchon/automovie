@@ -1,0 +1,93 @@
+import type {
+  IAutoMovieFormationMotion,
+  IAutoMovieFormationPlacement,
+  IAutoMovieFormationReform,
+  IAutoMovieSampledFormationMotion,
+} from "@automovie/interface";
+
+import { compareCodeUnits } from "../text-order/compareCodeUnits";
+import { prepareLerp } from "../keyframes/envelopes/prepareLerp";
+import type { AutoMovieEnginePopulationFormation } from "../../populationRuntime/AutoMovieEnginePopulationFormation";
+import { prepareFormationCueRatio } from "./prepareFormationCueRatio";
+import { prepareFormationVectorBlend } from "./prepareFormationVectorBlend";
+import { prepareHeldFormationSegments } from "./prepareHeldFormationSegments";
+import { prepareReformSlots } from "./prepareReformSlots";
+
+export function prepareSampleFormationMotion(
+  motions: readonly IAutoMovieFormationMotion[],
+  formation: string,
+): AutoMovieEnginePopulationFormation.IFormationMotionReader {
+  const cues = motions
+    .filter((cue): boolean => cue.formation === formation)
+    .sort((left, right): number =>
+      left.start - right.start ||
+      compareCodeUnits(left.id, right.id),
+    );
+  const identity: IAutoMovieSampledFormationMotion = {
+    translation: { x: 0, y: 0, z: 0 },
+    facingOffsetDeg: 0,
+    spacingScale: { lateral: 1, depth: 1 },
+    reform: null,
+  };
+  let retained: AutoMovieEnginePopulationFormation.IFormationMotionSample = {
+    motion: identity,
+    arrangement: null,
+  };
+  const layouts: Pick<IAutoMovieFormationReform, "fromLayout" | "layout">[] = [];
+  const segments = cues.map((cue) => {
+    const ratio = prepareFormationCueRatio(cue);
+    const translation = prepareFormationVectorBlend(cue.from.translation, cue.to.translation);
+    const facing = prepareLerp(cue.from.facingOffsetDeg, cue.to.facingOffsetDeg);
+    const lateral = prepareLerp(cue.from.spacingScale.lateral, cue.to.spacingScale.lateral);
+    const depth = prepareLerp(cue.from.spacingScale.depth, cue.to.spacingScale.depth);
+    const previous: IAutoMovieFormationReform | null = retained.motion.reform;
+    const reform = cue.layout === undefined
+      ? previous
+      : {
+          ...(previous === null ? {} : { fromLayout: previous.layout }),
+          layout: cue.layout,
+          progress: 1,
+        };
+    const fixedArrangement: AutoMovieEnginePopulationFormation.IFormationArrangementSample | null = cue.layout === undefined
+      ? retained.arrangement
+      : {
+          index: layouts.push({
+            ...(previous === null ? {} : { fromLayout: previous.layout }),
+            layout: cue.layout,
+          }) - 1,
+          progress: 1,
+        };
+    retained = { motion: { ...cue.to, reform }, arrangement: fixedArrangement };
+    return {
+      start: cue.start,
+      end: cue.end,
+      retained,
+      read: (t: number): AutoMovieEnginePopulationFormation.IFormationMotionSample => {
+        const progress = ratio(t);
+        return {
+          motion: {
+            translation: translation(progress),
+            facingOffsetDeg: facing(progress),
+            spacingScale: { lateral: lateral(progress), depth: depth(progress) },
+            reform: cue.layout === undefined ? reform : { ...reform!, progress },
+          },
+          arrangement: cue.layout === undefined
+            ? fixedArrangement
+            : { index: fixedArrangement!.index, progress },
+        };
+      },
+    };
+  });
+  const sample = prepareHeldFormationSegments<AutoMovieEnginePopulationFormation.IFormationMotionSample>(
+    segments,
+    { motion: identity, arrangement: null },
+  );
+  return Object.assign(
+    (t: number): IAutoMovieSampledFormationMotion => sample(t).motion,
+    {
+      sample,
+      prepareSlots: (design: IAutoMovieFormationPlacement): AutoMovieEnginePopulationFormation.IFormationSlots =>
+        prepareReformSlots(design, layouts),
+    },
+  );
+}

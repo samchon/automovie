@@ -1,6 +1,7 @@
 import { AutoMovieEngineQuaternion, AutoMovieEngineKinematics, AutoMovieEngineHumanoidJointAxes, AutoMovieEngineHumanoidRestFrame, AutoMovieEngineSwingTwistRange } from "@automovie/engine";
 import type { IAutoMovieMotionHumanBody, AutoMovieHumanoidBone, IAutoMovieQuaternion, IAutoMovieBone, IAutoMovieJointAxes, IAutoMovieJointRotationDomain, IAutoMovieJointPose, IAutoMovieJointRotationFrame } from "@automovie/interface";
 import { readHumanBone } from "../readHumanBone";
+import { humanJointTriple } from "../humanJointTriple";
 
 /**
  * The wrist solve. The rest, axes, domain, decomposition and clamp are the
@@ -69,6 +70,6 @@ export function prepareWrist(
       abduction: angles.abduction,
       twist: angles.twist,
     });
-    return [joint.flexion ?? 0, joint.abduction ?? 0, joint.twist ?? 0];
+    return humanJointTriple(joint);
   };
 }

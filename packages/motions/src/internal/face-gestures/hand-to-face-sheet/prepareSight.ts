@@ -7,9 +7,10 @@ import { SIGHT as HAND_TO_FACE_SHEET_DATA_SIGHT } from "../hand-to-face-sheet-da
 
 /**
  * The bones a sheet's place reads on a posture, and the point between the eyes.
- * Parameter context: The body.
- * Parameter side: The hand.
- * Returns: For the posture so far, whose trunk carries the eyes and the
+ *
+ * @param context The body.
+ * @param side The hand.
+ * @returns For the posture so far, whose trunk carries the eyes and the
  * shoulder, the bones and the eyes' midpoint.
  */
 export function prepareSight(

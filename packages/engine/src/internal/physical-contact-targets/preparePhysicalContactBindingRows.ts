@@ -1,25 +1,18 @@
-import type {
-  IAutoMovieLinearizePhysicalTargetRows,
-  IAutoMoviePhysicalContactBinding,
-  IAutoMoviePhysicalContactBindingRows,
-  IAutoMoviePhysicalProfile,
-  IAutoMoviePhysicalSegment,
-  IAutoMoviePhysicalShape,
-  IAutoMoviePhysicalShapeSurfaceAnchor,
-  IAutoMoviePoses,
-  IAutoMoviePreparePhysicalGeometry,
-  IAutoMovieRigidTransform,
-  IAutoMovieVector3,
-} from "@automovie/interface";
-
-import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
-import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import { AutoMovieEnginePhysics } from "../../physics/AutoMovieEnginePhysics";
+import type { IAutoMovieLinearizePhysicalTargetRows, IAutoMoviePhysicalContactBinding, IAutoMoviePhysicalContactBindingRows, IAutoMoviePhysicalShape, IAutoMoviePhysicalShapeSurfaceAnchor, IAutoMoviePoses, IAutoMoviePreparePhysicalGeometry, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
 import type { IPhysicalContactPoseReference } from "./IPhysicalContactPoseReference";
 import type { ResolvePhysicalContactPose } from "./ResolvePhysicalContactPose";
 import { preparePhysicalGeometryContact } from "../physical-geometry/preparePhysicalGeometryContact";
 import { preparePhysicalGeometryProjection } from "../physical-geometry/preparePhysicalGeometryProjection";
 import { preparePhysicalGeometryShape } from "../physical-geometry/preparePhysicalGeometryShape";
+import { add } from "../vectors/vector3";
+import { inverse } from "../rotation/quaternion";
+import { prepareLinearizePhysicalSeparation } from "../compliant-contact/prepareLinearizePhysicalSeparation";
+import { preparePhysicalShapeSurfaceAnchor } from "../physical-shape-reads/preparePhysicalShapeSurfaceAnchor";
+import { preparePhysicalSupportPoint } from "../physical-shape-reads/preparePhysicalSupportPoint";
+import { rotateVector } from "../rotation/quaternion";
+import { scale } from "../vectors/vector3";
+import { subtract } from "../vectors/vector3";
+import { shapePhysicalContactBindingRows } from "./shapePhysicalContactBindingRows";
 
 /**
  * Compile contact and separation rows against resolved source and receiver
@@ -33,11 +26,11 @@ export function preparePhysicalContactBindingRows(
     (
       binding: IAutoMoviePhysicalContactBinding,
     ): { id: string; rows: IAutoMovieLinearizePhysicalTargetRows.IRows } => {
-      const source: IAutoMoviePhysicalShape = shape(
+      const source: IAutoMoviePhysicalShape = shapePhysicalContactBindingRows(
         input.profiles[input.body]!,
         binding.source,
       );
-      const receiverShape: IAutoMoviePhysicalShape = shape(
+      const receiverShape: IAutoMoviePhysicalShape = shapePhysicalContactBindingRows(
         input.profiles[binding.target.body]!,
         binding.target,
       );
@@ -76,7 +69,7 @@ export function preparePhysicalContactBindingRows(
           : [receiver.key]),
       ];
       if (binding.kind === "separate") {
-        const linearize = AutoMovieEnginePhysics.prepareLinearizePhysicalSeparation(
+        const linearize = prepareLinearizePhysicalSeparation(
           input.geometry,
           sourceCollider,
           receiverCollider,
@@ -121,23 +114,23 @@ export function preparePhysicalContactBindingRows(
         throw new Error("Contact binding exceeds query domain: " + binding.id);
       const anchor: IAutoMoviePhysicalShapeSurfaceAnchor.IResult = binding
         .target.normal
-        ? AutoMovieEnginePhysics.preparePhysicalShapeSurfaceAnchor(receiverShape)(pose, binding.target.normal)
+        ? preparePhysicalShapeSurfaceAnchor(receiverShape)(pose, binding.target.normal)
         : {
-            point: AutoMovieEngineVector3.add(
+            point: add(
               measured.point,
-              AutoMovieEngineVector3.scale(
+              scale(
                 measured.normal,
                 measured.separation / 2,
               ),
             ),
-            normal: AutoMovieEngineVector3.scale(measured.normal, -1),
+            normal: scale(measured.normal, -1),
           };
-      const point: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-        AutoMovieEngineQuaternion.inverse(pose.rotation),
-        AutoMovieEngineVector3.subtract(anchor.point, pose.position),
+      const point: IAutoMovieVector3 = rotateVector(
+        inverse(pose.rotation),
+        subtract(anchor.point, pose.position),
       );
-      const normal: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-        AutoMovieEngineQuaternion.inverse(pose.rotation),
+      const normal: IAutoMovieVector3 = rotateVector(
+        inverse(pose.rotation),
         anchor.normal,
       );
       const project = preparePhysicalGeometryProjection(
@@ -148,24 +141,24 @@ export function preparePhysicalContactBindingRows(
         sourcePose.read(input.initial),
         anchor.point,
       );
-      const endpointOf = AutoMovieEnginePhysics.preparePhysicalSupportPoint(point);
+      const endpointOf = preparePhysicalSupportPoint(point);
       function measure(poses: IAutoMoviePoses): number[] {
         const target: IAutoMovieRigidTransform = receiver.read(poses);
-        const endpoint: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        const endpoint: IAutoMovieVector3 = subtract(
           endpointOf(target),
-          AutoMovieEngineVector3.scale(
-            AutoMovieEngineQuaternion.rotateVector(target.rotation, normal),
+          scale(
+            rotateVector(target.rotation, normal),
             binding.compression,
           ),
         );
-        const goal: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+        const goal: IAutoMovieVector3 = add(
           start,
-          AutoMovieEngineVector3.scale(
-            AutoMovieEngineVector3.subtract(endpoint, start),
+          scale(
+            subtract(endpoint, start),
             binding.weight,
           ),
         );
-        const difference: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        const difference: IAutoMovieVector3 = subtract(
           project(sourcePose.read(poses), goal),
           goal,
         );
@@ -177,28 +170,4 @@ export function preparePhysicalContactBindingRows(
       };
     },
   );
-}
-
-/**
- * Admission owns selector validity; the call-local fitter borrows declared
- * geometry.
- */
-function shape(
-  profile: IAutoMoviePhysicalProfile,
-  selector: IShapeSelector,
-): IAutoMoviePhysicalShape {
-  return profile.segments
-    .find(
-      (segment: IAutoMoviePhysicalSegment): boolean =>
-        segment.bone === selector.bone,
-    )!
-    .shapes.find(
-      (candidate: IAutoMoviePhysicalShape): boolean =>
-        candidate.id === selector.shape,
-    )!;
-}
-
-interface IShapeSelector {
-  bone: string;
-  shape: string;
 }

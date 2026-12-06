@@ -1,14 +1,12 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type {
-  IAutoMovieMotionHumanPreparedTrack,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { IAutoMovieMotionHumanPreparedTrack, IAutoMovieVector3 } from "@automovie/interface";
 
 import { prepareReadPreparedVector } from "../prepared-track-sampling/prepareReadPreparedVector";
 import type { IHumanInputSpeed } from "../action-preparation/IHumanInputSpeed";
 import type { IHumanTravel } from "./IHumanTravel";
 import { prepareTravelHumanCurve } from "./prepareTravelHumanCurve";
 import { prepareTravelHumanInput } from "./prepareTravelHumanInput";
+import type { IPrepareTravelHumanRootMoving as IMoving } from "./IPrepareTravelHumanRootMoving";
 
 /**
  * How far the root can move over a span: the sum of what each root track moves
@@ -60,35 +58,4 @@ export function prepareTravelHumanRoot(
     }
     return { place, turn };
   };
-}
-
-/**
- * A track that moves the root.
- */
-interface IMoving {
-  /** Its window's first second. */
-  start: number;
-
-  /** Its last. */
-  end: number;
-
-  /** What bounds its travel over a span; unbounded when absent. */
-  bound: IBound | undefined;
-}
-
-/**
- * What bounds a track's travel.
- */
-interface IBound {
-  /** Its input's travel. */
-  input: (start: number, end: number) => IHumanTravel;
-
-  /** Its place's travel, metres. */
-  position: (start: number, end: number) => number;
-
-  /** Its rotation's, radians. */
-  rotation: (start: number, end: number) => number;
-
-  /** How far from its input it holds the root at a second, metres. */
-  held: (t: number) => number;
 }

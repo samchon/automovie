@@ -9,8 +9,6 @@ import type { ISoftCordBuffers } from "./ISoftCordBuffers";
 import {
   prepareSeparateSoftCordSegments,
 } from "./prepareSeparateSoftCordSegments";
-import { reuseCordGridBucket } from "./reuseCordGridBucket";
-import { reuseCordGridMap } from "./reuseCordGridMap";
 import { softCordCellIndex } from "./softCordCellIndex";
 import { softCordParticleDistance } from "./softCordParticleDistance";
 
@@ -70,16 +68,6 @@ export function prepareProjectSoftCordSelfContact(
   const reach: number = 2 * props.radius;
   const separate: (moment: ISoftCordBuffers, a: number, b: number) => boolean =
     prepareSeparateSoftCordSegments(reach, props.friction);
-  // The projector owns its grid and scratch; each pass refills them before
-  // any read, so interleaved runs of one projector cannot see stale cells.
-  const grid: Map<number, Map<number, Map<number, number[]>>> = new Map();
-  const rowPool: Map<number, Map<number, number[]>>[] = [];
-  const slicePool: Map<number, number[]>[] = [];
-  const bucketPool: number[][] = [];
-  const xs: number[] = [];
-  const ys: number[] = [];
-  const zs: number[] = [];
-  const candidates: number[] = [];
   return (
     moment: Pick<
       IAutoMovieProjectSoftCordSelfContact.IProps,
@@ -100,36 +88,33 @@ export function prepareProjectSoftCordSelfContact(
     const originY: number = cordGridOrigin(predicted[1]!, cell, segments);
     const originZ: number = cordGridOrigin(predicted[2]!, cell, segments);
     // Every candidate's coordinates are read before any pair is separated.
-    grid.clear();
-    let rowsUsed: number = 0;
-    let slicesUsed: number = 0;
-    let bucketsUsed: number = 0;
+    const grid: Map<number, Map<number, Map<number, number[]>>> = new Map();
     for (let b: number = 2; b < segments; ++b) {
       const x: number = softCordCellIndex(predicted, cell, b, 0, originX);
       const y: number = softCordCellIndex(predicted, cell, b, 1, originY);
       const z: number = softCordCellIndex(predicted, cell, b, 2, originZ);
       let rows: Map<number, Map<number, number[]>> | undefined = grid.get(x);
       if (rows === undefined) {
-        rows = reuseCordGridMap(rowPool, rowsUsed++);
+        rows = new Map();
         grid.set(x, rows);
       }
       let slices: Map<number, number[]> | undefined = rows.get(y);
       if (slices === undefined) {
-        slices = reuseCordGridMap(slicePool, slicesUsed++);
+        slices = new Map();
         rows.set(y, slices);
       }
       let bucket: number[] | undefined = slices.get(z);
       if (bucket === undefined) {
-        bucket = reuseCordGridBucket(bucketPool, bucketsUsed++);
+        bucket = [];
         slices.set(z, bucket);
       }
       bucket.push(b);
     }
-    // Keep only as many pooled containers as this pass used.
-    rowPool.length = rowsUsed;
-    slicePool.length = slicesUsed;
-    bucketPool.length = bucketsUsed;
 
+    const xs: number[] = [];
+    const ys: number[] = [];
+    const zs: number[] = [];
+    const candidates: number[] = [];
     let contacts: number = 0;
     for (let a: number = 0; a + 2 < segments; ++a) {
       const minimum: number = a + 2;

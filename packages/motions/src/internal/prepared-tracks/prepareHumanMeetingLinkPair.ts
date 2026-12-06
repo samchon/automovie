@@ -1,5 +1,4 @@
 import {
-  AutoMovieEngineBoneIndex,
   AutoMovieEngineFilmTolerance,
   AutoMovieEngineMotionOscillator,
   AutoMovieEngineQuaternion,
@@ -7,49 +6,38 @@ import {
   type AutoMovieEngineMotionKeyCurve,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
-  AutoMovieMotionHumanChannel,
   IAutoMovieMotionEvent,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanMeeting,
   IAutoMovieMotionHumanPerformerReader,
-  IAutoMovieMotionHumanPlacedAction,
-  IAutoMovieMotionHumanPosture,
   IAutoMovieMotionHumanPreparedContact,
-  IAutoMovieMotionHumanPreparedCurve,
-  IAutoMovieMotionHumanPreparedLimb,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanPreparedRoot,
   IAutoMovieMotionHumanPreparedTrack,
   IAutoMovieMotionOscillator,
-  IAutoMovieResolvedBones,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { motionHumanChannel } from "../action-channels/motionHumanChannel";
 import { HUMAN_KEY_FINEST } from "../action-preparation/HUMAN_KEY_FINEST";
 import { joinHumanParts } from "../part-composition/joinHumanParts";
 import { placeHumanKeys } from "./placeHumanKeys";
-import { polynomialThroughReads } from "./polynomialThroughReads";
-import {
-  prepareBernsteinHumanSegment,
-} from "./prepareBernsteinHumanSegment";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 import { prepareHumanRootTrack } from "./prepareHumanRootTrack";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareReadPreparedVector } from "../prepared-track-sampling/prepareReadPreparedVector";
-import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
-import {
-  prepareAssembleHumanPosture,
-} from "../body-kinematics/prepareAssembleHumanPosture";
-import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { AutoMovieMotionHumanEntry } from "../../authoring/AutoMovieMotionHumanEntry";
-import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
 import { prepareHumanMeetingLink } from "../meeting-contacts/prepareHumanMeetingLink";
-import { prepareNativeStepFollow } from "../secondary-follow/prepareNativeStepFollow";
 import { prepareStepFollowWindow } from "../secondary-follow/prepareStepFollowWindow";
 import { admitStepGround } from "./prepare-step-footwork/admitStepGround";
 import { ZERO } from "../reference-frames/ZERO";
+import { prepareIndependentWalk } from "./prepare-human-meeting-link-pair/prepareIndependentWalk";
+import type { IPlacedWalk } from "./prepare-human-meeting-link-pair/IPlacedWalk";
+import { writesBearing } from "./prepare-human-meeting-link-pair/writesBearing";
+import { prepareReader } from "./prepare-human-meeting-link-pair/prepareReader";
+import { withReader } from "./prepare-human-meeting-link-pair/withReader";
+import { certifyLegs } from "./prepare-human-meeting-link-pair/certifyLegs";
+import { unsupported } from "./prepare-human-meeting-link-pair/unsupported";
+import type { IRootCorrection } from "./prepare-human-meeting-link-pair/IRootCorrection";
+import { SIDES } from "../reference-frames/SIDES";
 
 /** Prepare both gait roots, retaining their world-space foot tracks. */
 export function prepareHumanMeetingLinkPair<Instant extends string>(
@@ -323,234 +311,3 @@ export function prepareHumanMeetingLinkPair<Instant extends string>(
     },
   };
 }
-
-/** Admit each native gait on its own rig and align their footfalls. */
-function prepareIndependentWalk(props: {
-  leader: IAutoMovieMotionHumanActionContext;
-  follower: IAutoMovieMotionHumanActionContext;
-  placed: IPlacedWalk;
-  walk: IAutoMovieMotionHumanPreparedPart;
-  opening: number;
-  release: number;
-  start: number;
-  end: number;
-  delay: number;
-  followerEnd: number;
-}): IAutoMovieMotionHumanPreparedPart {
-  const { leader, follower, placed, walk, opening, release, start, end, delay, followerEnd } = props;
-  const headingGap: number = AutoMovieEngineQuaternion.angle(
-    humanPostureHeading(leader.entry.posture),
-    humanPostureHeading(follower.entry.posture),
-  );
-  if (headingGap > AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE * AutoMovieEngineQuaternion.DEG2RAD)
-    unsupported(follower, "the two native walks must advance in the same direction");
-  const leading = prepareNativeStepFollow(leader, {
-    anchor: "meeting.link.leader.walk",
-    source: placed,
-    start: opening,
-    delay: 0,
-    holdEnd: release,
-    actionEnd: placed.motion.end,
-  });
-  const following = prepareNativeStepFollow(follower, {
-    anchor: "meeting.link.follower.walk",
-    start,
-    delay,
-    holdEnd: end,
-    actionEnd: followerEnd,
-    source: {
-      subject: follower.subject,
-      motion: { ...walk, end: followerEnd, interrupts: {} },
-      offset: follower.offset,
-      entryTime: follower.offset,
-      end: follower.offset + followerEnd,
-    },
-  });
-  const first = leading.events;
-  const second = following.events;
-  if (first.length !== second.length || first.some(({ name, time }, i): boolean => {
-    const event = second[i]!;
-    const expected: number = time - opening + start;
-    // The native keys use different additions around their two clock origins.
-    const roundoff: number = 4 * Number.EPSILON * Math.max(1, Math.abs(expected), Math.abs(opening));
-    return name !== event.name || Math.abs(expected - event.time) > roundoff;
-  }))
-    throw new AutoMovieMotionHumanRefusal({
-      kind: "parameter", axis: "follower.walk", value: follower.subject,
-      reason: "the two native walks have different toe-off or heel-strike schedules",
-      fix: "give the follower a complete native walk with the leader's step order and times relative to gait opening",
-    });
-  return following.place();
-}
-
-type IPlacedWalk = Pick<IAutoMovieMotionHumanPlacedAction, "subject" | "motion" | "offset" | "entryTime" | "end">;
-
-/** Identify underlying parts that would supersede the admitted gait. */
-function writesBearing(track: IAutoMovieMotionHumanPreparedTrack): boolean {
-  function bearing(channel: AutoMovieMotionHumanChannel): boolean {
-    return channel === "root" || channel === "trunk" || channel === "leftLeg" || channel === "rightLeg";
-  }
-  if (track.type === "root") return true;
-  if (track.type === "limb") return track.limb === "leftLeg" || track.limb === "rightLeg";
-  if (track.type === "posture") return track.channels.some(bearing);
-  if (track.type === "joint" || track.type === "level") return bearing(motionHumanChannel(track.bone));
-  return track.type === "aim" && track.chain.some(({ bone }): boolean => bearing(motionHumanChannel(bone)));
-}
-
-/** Read the paired leader's actual authored tracks while fitting the follower. */
-function prepareReader(
-  context: IAutoMovieMotionHumanActionContext,
-  part: IAutoMovieMotionHumanPreparedPart,
-  end: number,
-): IAutoMovieMotionHumanPerformerReader {
-  const read = prepareHumanBeneath({ ...context, beneath: [part] }, end);
-  const assemble = prepareAssembleHumanPosture(context.body);
-  function posture(film: number): IAutoMovieMotionHumanPosture {
-    return read(film - context.offset);
-  }
-  return {
-    body: context.body,
-    posture,
-    root(film: number): IAutoMovieMotionHumanActionContext.IRoot {
-      const { root, yaw } = posture(film);
-      return { position: root, yaw };
-    },
-    prepareBones(requested?: readonly AutoMovieHumanoidBone[]): (film: number) => IAutoMovieResolvedBones {
-      const bones = preparePoseBones(context.body, requested);
-      return (film: number): IAutoMovieResolvedBones =>
-        bones(assemble(posture(film)).pose);
-    },
-  };
-}
-
-/** Bind the real paired leader in the follower's admission context. */
-function withReader(
-  context: IAutoMovieMotionHumanActionContext,
-  subject: string,
-  reader: IAutoMovieMotionHumanPerformerReader,
-): IAutoMovieMotionHumanActionContext {
-  return {
-    ...context,
-    performer: (name): IAutoMovieMotionHumanPerformerReader =>
-      name === subject ? reader : context.performer(name),
-  };
-}
-
-/** Bound hip-to-ankle distance on each world leg path after moving its root. */
-function certifyLegs(
-  context: IAutoMovieMotionHumanActionContext,
-  base: IAutoMovieMotionHumanPreparedPart,
-  offset: IAutoMovieMotionHumanPreparedRoot,
-  end: number,
-): void {
-  let root: IAutoMovieMotionHumanPreparedRoot | undefined;
-  const legs: Partial<Record<"leftLeg" | "rightLeg", IAutoMovieMotionHumanPreparedLimb>> = {};
-  for (let i: number = base.tracks.length - 1; i >= 0; --i) {
-    const track: IAutoMovieMotionHumanPreparedTrack = base.tracks[i]!;
-    if (track.start !== offset.start) continue;
-    if (track.type === "root") root ??= track;
-    else if (track.type === "limb" && (track.limb === "leftLeg" || track.limb === "rightLeg"))
-      legs[track.limb] ??= track;
-    if (root !== undefined && legs.leftLeg !== undefined && legs.rightLeg !== undefined)
-      break;
-  }
-  if (root === undefined)
-    return unsupported(context, "the gait has no native root over the complete link");
-  const rootAt = prepareReadPreparedVector(root.position);
-  const offsetAt = prepareReadPreparedVector(offset.position);
-  const poseAt = prepareHumanBeneath({ ...context, beneath: [base] }, end);
-  const opening = poseAt(offset.start);
-  const pose = prepareAssembleHumanPosture(context.body)(opening).pose;
-  for (const side of SIDES) {
-    const limb = `${side}Leg` as const;
-    const joint = `${side}UpperLeg` as const;
-    const track: IAutoMovieMotionHumanPreparedLimb | undefined = legs[limb];
-    const chain = context.body.chains[limb];
-    if (track === undefined || chain === undefined || track.pivot !== undefined)
-      return unsupported(context, `the ${side} leg has no grounded native ankle path`);
-    const hip = AutoMovieEngineVector3.subtract(
-      preparePoseBones(context.body, [joint])(pose)[AutoMovieEngineBoneIndex[joint]]!.worldPosition,
-      opening.root,
-    );
-    const ankleAt = prepareReadPreparedVector(track.position);
-    const reach = AutoMovieEngineVector3.length(chain.lowerOffset) + AutoMovieEngineVector3.length(chain.effectorOffset);
-    const admitted = reach + AutoMovieEngineFilmTolerance.SITE;
-    const times = [...new Set([offset.start, end, ...root.position.times, ...track.position.times, ...offset.position.times])]
-      .filter((t): boolean => t >= offset.start && t <= end).sort((a, b): number => a - b);
-    const degree = Math.max(
-      root.position.degree,
-      offset.position.degree,
-      track.position.degree,
-    ) as IAutoMovieMotionHumanPreparedCurve["degree"];
-    function relative(t: number): IAutoMovieVector3 {
-      return AutoMovieEngineVector3.subtract(
-        AutoMovieEngineVector3.add(
-          AutoMovieEngineVector3.add(rootAt(t), offsetAt(t)),
-          hip,
-        ),
-        ankleAt(t),
-      );
-    }
-    for (let i = 1; i < times.length; ++i) {
-      const start: number = times[i - 1]!;
-      const until: number = times[i]!;
-      // This is one polynomial span for all three curves. In its normalized
-      // time, the relative vector lies in the convex hull of its controls.
-      const samples: readonly IAutoMovieVector3[] = Array.from(
-        { length: degree + 1 },
-        (_unused, key): IAutoMovieVector3 =>
-          relative(start + (until - start) * key / Math.max(1, degree)),
-      );
-      const curve: IAutoMovieMotionHumanPreparedCurve = {
-        times: [0, 1],
-        width: 3,
-        degree,
-        coefficients: (["x", "y", "z"] as const).flatMap((axis): number[] =>
-          polynomialThroughReads(
-            samples.map((point): number => point[axis]),
-            1,
-          ),
-        ),
-      };
-      const controls = [0, 1, 2].map((axis) =>
-        prepareBernsteinHumanSegment(curve, 0, axis),
-      );
-      function bound(from: number, to: number): number {
-        const [x, y, z] = controls.map((read) => read(from, to));
-        return Math.max(
-          ...x!.map((value, key): number => Math.hypot(value, y![key]!, z![key]!)),
-        );
-      }
-      const excursion: number = bound(0, 1);
-      if (excursion <= admitted || Math.max(bound(0, 0.5), bound(0.5, 1)) <= admitted)
-        continue;
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "reach",
-        axis: "restOffset",
-        value: excursion,
-        feasible: { kind: "range", minimum: 0, maximum: admitted, unit: "m" },
-        reason: `the link cannot keep ${context.subject}'s ${side} ankle in reach from ${start} to ${until} action s`,
-        fix: "reduce the spring's opening extension or shorten the walk's stride",
-      });
-    }
-  }
-}
-
-/** Report why a performer cannot share this level-ground gait. */
-function unsupported(context: IAutoMovieMotionHumanActionContext, reason: string): never {
-  throw new AutoMovieMotionHumanRefusal({
-    kind: "base",
-    axis: "pair",
-    value: context.subject,
-    reason,
-    fix: "use a complete native straight walk on an open level world floor",
-  });
-}
-
-/** The reciprocal horizontal displacement of both gait roots at one time. */
-interface IRootCorrection {
-  first: IAutoMovieVector3;
-  second: IAutoMovieVector3;
-}
-
-const SIDES: readonly ["left", "right"] = ["left", "right"];

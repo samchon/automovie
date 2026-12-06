@@ -5,8 +5,8 @@ import type {
 
 import type { IHumanPlan } from "../action-preparation/IHumanPlan";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareBaseClimbCourse as prepareCourse } from "../action-preparation/prepareBaseClimbCourse";
-import { readBaseClimbArrivals as arrivals } from "./readBaseClimbArrivals";
+import { prepareBaseClimbCourse } from "../action-preparation/prepareBaseClimbCourse";
+import { readBaseClimbArrivals } from "./readBaseClimbArrivals";
 
 /** Read the duration and limb contacts from the same course used by climb. */
 export function measureBaseClimb(
@@ -14,8 +14,8 @@ export function measureBaseClimb(
   props: IAutoMovieMotionHumanBase.IMeasureClimb,
 ): IAutoMovieMotionHumanBase.IClimbMeasure {
   try {
-    const plan: IHumanPlan = prepareCourse(context, props, 0);
-    return { success: true, duration: plan.end, moves: arrivals(plan).length };
+    const plan: IHumanPlan = prepareBaseClimbCourse(context, props, 0);
+    return { success: true, duration: plan.end, moves: readBaseClimbArrivals(plan).length };
   } catch (error) {
     if (!(error instanceof AutoMovieMotionHumanRefusal)) throw error;
     const { kind, axis, value, feasible, reason, fix } = error;

@@ -1,9 +1,11 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { ratioArchetypeMassArithmetic } from "../physical-properties/ratioArchetypeMassArithmetic";
-import { ArchetypeMassPrimitive } from "../physical-properties/ArchetypeMassPrimitive";
+import type { IPrimitiveMassArchetype } from "../physical-properties/IPrimitiveMassArchetype";
+import { primitiveMassArchetype } from "../physical-properties/primitiveMassArchetype";
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
-import { AutoMovieArchetypeQuadrupedEars } from "../../animals/AutoMovieArchetypeQuadrupedEars";
+import type { AutoMovieArchetypeQuadrupedEars } from "../../animals/AutoMovieArchetypeQuadrupedEars";
+import { prepareQuadrupedEarsArchetype } from "../physical-properties/prepareQuadrupedEarsArchetype";
 import { layQuadrupedJaw as quadrupedJawLay } from "./layQuadrupedJaw";
 import { layQuadrupedLip as quadrupedLipLay } from "./layQuadrupedLip";
 import { layQuadrupedNostrils as quadrupedNostrilsLay } from "./layQuadrupedNostrils";
@@ -42,7 +44,7 @@ export function layQuadrupedHead<Id extends string, Dimension extends string>(
   const ears: AutoMovieArchetypeQuadrupedEars.IPrepared | undefined =
     profile.ears === undefined
       ? undefined
-      : AutoMovieArchetypeQuadrupedEars.prepare(head, withers, profile.ears);
+      : prepareQuadrupedEarsArchetype(head, withers, profile.ears);
   let capsuleShare: number | undefined = share;
   let earShare: number | undefined = undefined;
   if (ears !== undefined && share !== undefined) {
@@ -50,8 +52,8 @@ export function layQuadrupedHead<Id extends string, Dimension extends string>(
       throw new RangeError(
         "A physical head with pinnae requires a positive source budget or volume allocation",
       );
-    const solid: ReturnType<typeof ArchetypeMassPrimitive> =
-      ArchetypeMassPrimitive({
+    const solid: IPrimitiveMassArchetype | null =
+      primitiveMassArchetype({
         type: "capsule",
         radius: head.headRadius,
         height: AutoMovieEngineVector3.length(

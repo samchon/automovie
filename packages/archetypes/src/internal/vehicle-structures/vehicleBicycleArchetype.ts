@@ -5,15 +5,22 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
-import { AutoMovieArchetypeBicycle } from "../../vehicles/AutoMovieArchetypeBicycle";
+import type { AutoMovieArchetypeBicycle } from "../../vehicles/AutoMovieArchetypeBicycle";
+import { BICYCLE_LEAN } from "./BICYCLE_LEAN";
 
 /**
  * The bicycle's running gear as a vehicle law reads it
  * (`AutoMovieMotionVehicle.drive` over the bicycle's entity): a single-track
- * vehicle leaning into its turns up to `LEAN`, its root at the bottom bracket
- * ahead of the rear tyre's contact by the chain stay's run, both wheels rolling
- * on their spins, and the crank driving the rear wheel through the gear.
+ * vehicle leaning into its turns up to `BICYCLE_LEAN`, its root at the bottom
+ * bracket ahead of the rear tyre's contact by the chain stay's run, both wheels
+ * rolling on their spins, and the crank driving the rear wheel through the
+ * gear.
+ *
+ * @param bicycle The bicycle.
+ * @param gears The gears the rider shifts through; the compact road chainset's
+ *   34 teeth on the cassette's 17 when absent.
+ * @returns The bicycle's vehicle sheet.
+ * @throws {RangeError} For a bicycle with no drawn head angle.
  */
 export function vehicleBicycleArchetype(
   bicycle: AutoMovieArchetype<AutoMovieArchetypeBicycle.Affordance, AutoMovieArchetypeBicycle.Dimension>,
@@ -33,7 +40,7 @@ export function vehicleBicycleArchetype(
     rear: -rear,
     // The steering axis's rake from vertical.
     caster: 90 - headAngle,
-    lean: AutoMovieArchetypeBicycle.LEAN,
+    lean: BICYCLE_LEAN,
     wheels: [
       { spin: "frontSpin", radius },
       { spin: "rearSpin", radius },

@@ -1,6 +1,6 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { createStageHandBowPropArchetype } from "./createStageHandBowPropArchetype";
 
 const INCH: number = 0.0254;
@@ -14,7 +14,7 @@ function figures(bow: Bow): { length: number; r: number; string: number } {
 }
 
 test("braces the string a brace height in front of the belly at the stave's middle and draws it to the kind's draw length", (): void => {
-  for (const [kind, draw] of [["longbow", 30], ["recurve", 28], ["horseBow", 31]] as const) {
+  for (const [kind, draw] of [["longbow", 30], ["recurve", 28], ["horseBow", 31]] satisfies ["longbow" | "recurve" | "horseBow", number][]) {
     const bow: Bow = createStageHandBowPropArchetype({ kind }, 2);
     const { string } = figures(bow);
     const slider = bow.affordance("string");
@@ -27,7 +27,7 @@ test("braces the string a brace height in front of the belly at the stave's midd
 });
 
 test("rests the lower limb's tilted capsule on the floor", (): void => {
-  for (const kind of ["longbow", "recurve", "horseBow"] as const) {
+  for (const kind of ["longbow", "recurve", "horseBow"] satisfies ("longbow" | "recurve" | "horseBow")[]) {
     const bow: Bow = createStageHandBowPropArchetype({ kind }, 5);
     const { length, r, string } = figures(bow);
     const limb = bow.parts.find((part): boolean => part.id === "lowerLimb");

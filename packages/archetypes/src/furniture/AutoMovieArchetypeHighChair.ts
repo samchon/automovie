@@ -1,8 +1,8 @@
-import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { HIGH_CHAIR_ANTILOP } from "../internal/seat-geometry/HIGH_CHAIR_ANTILOP";
+import { HIGH_CHAIR_BANDS } from "../internal/seat-geometry/HIGH_CHAIR_BANDS";
+import { HIGH_CHAIR_UNITS } from "../internal/seat-geometry/HIGH_CHAIR_UNITS";
 
 import { createHighChairArchetype } from "../internal/seat-geometry/createHighChairArchetype";
 
@@ -53,15 +53,7 @@ export namespace AutoMovieArchetypeHighChair {
   /** Uses metres for the chair and seat geometry and kilograms for body mass. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    width: "m",
-    depth: "m",
-    height: "m",
-    seatHeight: "m",
-    seatWidth: "m",
-    seatDepth: "m",
-    mass: "kg",
-  };
+  > = HIGH_CHAIR_UNITS;
 
   /**
    * Optional object ID and fixed values in the ANTILOP bands. Equal geometric
@@ -76,43 +68,6 @@ export namespace AutoMovieArchetypeHighChair {
    * Recorded ANTILOP footprint and seat geometry with a provisional empty mass
    * interval.
    */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> = {
-    width: AutoMovieArchetypeBand.metres(
-      0.56,
-      0.56,
-      HIGH_CHAIR_ANTILOP,
-    ),
-    depth: AutoMovieArchetypeBand.metres(
-      0.59,
-      0.59,
-      HIGH_CHAIR_ANTILOP,
-    ),
-    height: AutoMovieArchetypeBand.metres(
-      0.9,
-      0.9,
-      HIGH_CHAIR_ANTILOP,
-    ),
-    seatHeight: AutoMovieArchetypeBand.metres(
-      0.54,
-      0.54,
-      HIGH_CHAIR_ANTILOP,
-    ),
-    seatWidth: AutoMovieArchetypeBand.metres(
-      0.25,
-      0.25,
-      HIGH_CHAIR_ANTILOP,
-    ),
-    seatDepth: AutoMovieArchetypeBand.metres(
-      0.22,
-      0.22,
-      HIGH_CHAIR_ANTILOP,
-    ),
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      2.5,
-      4,
-      AutoMovieArchetypeBand.TYPICAL_MASS,
-      true,
-    ),
-  };
+  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> =
+    HIGH_CHAIR_BANDS;
 }

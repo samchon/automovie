@@ -5,7 +5,7 @@ import { UMBRELLA_POWER_SOURCE } from "../stage-prop-geometry/UMBRELLA_POWER_SOU
 
 /** The band of each free dimension the models do not read. */
 export const UMBRELLA_BANDS: Readonly<
-  Partial<Record<AutoMovieArchetypeUmbrella.Dimension, IAutoMovieArchetypeBand>>
+  Record<Extract<AutoMovieArchetypeUmbrella.Dimension, "gripDiameter">, IAutoMovieArchetypeBand>
 > = {
   gripDiameter: AutoMovieArchetypeBand.metres(
     0.03,

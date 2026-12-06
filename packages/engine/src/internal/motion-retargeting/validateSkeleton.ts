@@ -1,5 +1,5 @@
 import { IAutoMovieSkeleton, AutoMovieHumanoidBone, type IAutoMovieViolationCollector, IAutoMovieBone } from "@automovie/interface";
-import { AutoMovieEngineKinematics } from "../../kinematics/AutoMovieEngineKinematics";
+import { validateClinicalJointAxesBasis } from "../kinematics/joint-axes/validateClinicalJointAxesBasis";
 import { AutoMovieEngineValidation } from "../../validation/AutoMovieEngineValidation";
 
 export function validateSkeleton(
@@ -32,7 +32,7 @@ export function validateSkeleton(
       );
 
     if (bone.axes !== undefined)
-      for (const issue of AutoMovieEngineKinematics.validateJointAxesBasis(
+      for (const issue of validateClinicalJointAxesBasis(
         bone.axes,
         `${bonePath}.axes`,
       ))

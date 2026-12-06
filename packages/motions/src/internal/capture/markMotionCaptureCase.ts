@@ -1,8 +1,5 @@
-import type {
-  IAutoMovieMark,
-  IAutoMovieMotionHumanMotionCaptureOverlays,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import { DRIFT } from "./DRIFT";
+import type { IAutoMovieMark, IAutoMovieMotionHumanMotionCaptureOverlays, IAutoMovieVector3 } from "@automovie/interface";
 
 /**
  * Turn a motion case's overlays into inspection marks: trails as polylines,
@@ -94,8 +91,3 @@ export function markMotionCaptureCase(
   }
   return marks;
 }
-/**
- * Colour of the drift kind: a violet no case overlay uses and the inspection
- * reserves for nothing.
- */
-const DRIFT: number = 0x7b4fa8;

@@ -9,8 +9,9 @@ import { BOAT_OARS_CLEAR } from "./BOAT_OARS_CLEAR";
 
 /**
  * An oar's measures and its lift's angles for a rowboat's dimensions.
- * Parameter d: The rowboat's drawn dimensions.
- * Returns: The geometry.
+ *
+ * @param d The rowboat's drawn dimensions.
+ * @returns The geometry.
  */
 export function geometryBoatOars(
   d: Readonly<Partial<Record<AutoMovieArchetypeBoat.Dimension, number>>>,

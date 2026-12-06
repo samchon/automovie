@@ -1,5 +1,5 @@
 import { IAutoMovieRenderTarget, IAutoMovieRenderTargetAsset, IAutoMovieRenderTargetRenderer, IAutoMovieRenderTargetSettings, type IAutoMovieSealRenderTarget } from "@automovie/interface";
-import { AutoMovieEngineSha256DigestPattern } from "../../validation/AutoMovieEngineSha256DigestPattern";
+import { SHA256_DIGEST_PATTERN } from "../model-validation/SHA256_DIGEST_PATTERN";
 import { digestRenderText } from "../render-id-encoding/digestRenderText";
 import { normalizeShadowFilter } from "../shadow-admission/normalizeShadowFilter";
 import { compareCodeUnits } from "../text-order/compareCodeUnits";
@@ -65,14 +65,14 @@ export function sealRenderTarget(
         `render target asset "${asset.path}" is declared more than once`,
       );
     paths.add(asset.path);
-    if (AutoMovieEngineSha256DigestPattern.test(asset.digest) === false)
+    if (SHA256_DIGEST_PATTERN.test(asset.digest) === false)
       throw new Error(
         `render target asset "${asset.path}" must carry one exact lowercase SHA-256 digest, but carried "${asset.digest}"`,
       );
   }
   if (
     props.textureDigest !== undefined &&
-    AutoMovieEngineSha256DigestPattern.test(props.textureDigest) === false
+    SHA256_DIGEST_PATTERN.test(props.textureDigest) === false
   )
     throw new Error(
       "render target textureDigest must carry one exact lowercase SHA-256 digest",

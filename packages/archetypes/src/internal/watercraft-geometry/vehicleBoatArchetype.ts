@@ -1,21 +1,23 @@
 import type { IAutoMovieVehicleHull } from "@automovie/interface";
 
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
+import type { AutoMovieArchetypeBoat } from "../../vehicles/AutoMovieArchetypeBoat";
 import { BOAT_OARS_ARC } from "./BOAT_OARS_ARC";
-import type { IBoatOarsGeometry } from "./IBoatOarsGeometry";
-import { geometryBoatOars } from "./geometryBoatOars";
-
 import { BOAT_RECIPE_RATES } from "./BOAT_RECIPE_RATES";
 import { BOAT_RECIPE_RHYTHM } from "./BOAT_RECIPE_RHYTHM";
 import { BOAT_RECIPE_STROKE } from "./BOAT_RECIPE_STROKE";
-
-import { AutoMovieArchetypeBoat } from "../../vehicles/AutoMovieArchetypeBoat";
+import { BOAT_SLIP } from "./BOAT_SLIP";
+import type { IBoatOarsGeometry } from "./IBoatOarsGeometry";
+import { geometryBoatOars } from "./geometryBoatOars";
 
 /**
  * The boat's hull and oars as a vehicle law reads them
  * (`AutoMovieMotionVehicle.drive` over the boat's entity, floated on a surface
  * such as `AutoMovieArchetypeSea.surface`).
+ *
+ * @param boat The boat.
+ * @returns The boat's vehicle sheet: its hull's support points, and a rowboat's
+ *   oars.
  */
 export function vehicleBoatArchetype(
   boat: AutoMovieArchetype<AutoMovieArchetypeBoat.Affordance, AutoMovieArchetypeBoat.Dimension>,
@@ -49,7 +51,7 @@ export function vehicleBoatArchetype(
       finish: BOAT_OARS_ARC.finish,
       touch: g.touch,
       clear: g.clear,
-      slip: { ...AutoMovieArchetypeBoat.SLIP },
+      slip: { ...BOAT_SLIP },
       rhythm: {
         slope: BOAT_RECIPE_RHYTHM.slope,
         intercept: BOAT_RECIPE_RHYTHM.intercept,

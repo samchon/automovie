@@ -1,6 +1,6 @@
 import type { IAutoMovieViolationCollector } from "@automovie/interface";
 
-import { AutoMovieEngineValidation } from "../../validation/AutoMovieEngineValidation";
+import { validateRange } from "../validation-diagnostics/validateRange";
 
 /**
  * Append the shared open-lower-bound range finding; scalar work has the
@@ -13,7 +13,7 @@ export function positive(
   label: string,
   value: number,
 ): void {
-  return AutoMovieEngineValidation.validateRange(
+  return validateRange(
     value,
     path,
     0,

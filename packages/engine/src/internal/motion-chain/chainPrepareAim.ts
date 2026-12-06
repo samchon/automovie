@@ -1,7 +1,8 @@
 import type { IAutoMovieMotionChain, IAutoMovieQuaternion, IAutoMovieRigidTransform } from "@automovie/interface";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 
-import { AutoMovieEngineMotionChain } from "../../motion/AutoMovieEngineMotionChain";
+import type { AutoMovieEngineMotionChain } from "../../motion/AutoMovieEngineMotionChain";
+import { AIM_READ } from "./AIM_READ";
 import { admitChain } from "./admitChain";
 import type { ILink } from "./ILink";
 import { prepareLink } from "./prepareLink";
@@ -25,7 +26,7 @@ export function chainPrepareAim(
   const { ray, read }: IAimed = prepareAimed(links, props.axis, props.offset);
   if (props.weights !== undefined)
     return prepareWeightedAim(links, read, props.weights, 0);
-  const solver: IAutoMovieMotionChain.ISolver = props.solver ?? AutoMovieEngineMotionChain.AIM_READ;
+  const solver: IAutoMovieMotionChain.ISolver = props.solver ?? AIM_READ;
   admitBudget(solver);
   const { iterations, tolerance }: IAutoMovieMotionChain.ISolver = solver;
   if (iterations === 1)

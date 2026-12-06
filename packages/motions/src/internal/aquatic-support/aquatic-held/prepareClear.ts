@@ -14,10 +14,11 @@ import type { IReading as IAquaticHeldReading } from "./IReading";
  * admitted at these instants reads clear there in the verdict. A failing
  * instant refuses rather than hands its stretch to the arm planner, whose
  * optimised end would not meet the seeded hold.
- * Parameter body: The body.
- * Parameter sides: The held arms.
- * Parameter readings: The poses read.
- * Parameter fix: What the author changes when an arm does not clear.
+ *
+ * @param body The body.
+ * @param sides The held arms.
+ * @param readings The poses read.
+ * @param fix What the author changes when an arm does not clear.
  */
 export function prepareClear(
   tangled: ReturnType<typeof prepareDeepest>,

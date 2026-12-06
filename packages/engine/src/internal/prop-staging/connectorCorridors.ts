@@ -5,8 +5,8 @@ import {
   IAutoMovieVector3,
   type IAutoMovieConnectorSectionAt,
 } from "@automovie/interface";
+import { connectorSection } from "../built-connector/connectorSection";
 
-import { AutoMovieEngineBuiltEnvironment } from "../../architecture/AutoMovieEngineBuiltEnvironment";
 
 /**
  * Axis-aligned volumes a connector's route sweeps at its usable size.
@@ -27,7 +27,7 @@ export function connectorCorridors(
   const total: number = cumulative[cumulative.length - 1]!;
   // Whether a section is stated is a property of the record alone, so one probe
   // settles it for every station read below.
-  if (total <= 0 || AutoMovieEngineBuiltEnvironment.connectorSection(connector, 0) === null) return [];
+  if (total <= 0 || connectorSection(connector, 0) === null) return [];
   const stations: readonly IAutoMovieConnectorSection[] =
     connector.sections ?? [];
   const boxes: IAutoMoviePropBox[] = [];
@@ -48,7 +48,7 @@ export function connectorCorridors(
         )
         .map((station: IAutoMovieConnectorSection): number => station.at),
     ]) {
-      const section: IAutoMovieConnectorSectionAt = AutoMovieEngineBuiltEnvironment.connectorSection(
+      const section: IAutoMovieConnectorSectionAt = connectorSection(
         connector,
         at,
       )!;

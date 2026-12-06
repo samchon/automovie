@@ -35,6 +35,11 @@ export namespace AutoMovieEngineSkeletonPose {
    *
    * A copied rig or a replaced map reader returns false, so the consumer can
    * use its ordinary reader.
+   *
+   * @param rig A rig prepared here.
+   * @returns The reader of a complete source, with ordinary clinical degrees and
+   * root placement: whether the admission ran; false requires the consumer's
+   * ordinary reader fallback.
    */
   export function prepareAdmitPreparedSkeletonPoseSource(
     rig: IAutoMovieSkeletonPoseResolution.IRig,
@@ -80,7 +85,14 @@ export namespace AutoMovieEngineSkeletonPose {
    * Use the renderer's clinical mappings. A supplied demand must cover the
    * attachment bone on the same rig with the same mappings.
    *
+   * @param parentSkeleton Rig the pose articulates.
+   * @param attachment Bone to ride and the child's offset in that bone's frame.
+   * @param jointAxes Per-bone clinical axes for forward kinematics.
+   * @param restFrames Per-bone rest frames for reading the pose as clinical.
+   * @param prepared Optional genuine fixed demand for this exact parent
+   * rig/mappings and attachment bone; omission retains raw FK.
    * @throws If the parent bone cannot be resolved.
+   * @returns The reader of the parent skeleton's pose.
    */
   export function prepareResolveAttachment(
     parentSkeleton: IAutoMovieSkeleton,

@@ -1,57 +1,31 @@
-import type {
-  AutoMovieHumanLimb,
-  AutoMovieHumanSide,
-  IAutoMovieHumanLimbGoal,
-  IAutoMovieHumanLimbReference,
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionPlan,
-  IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanContactWindow,
-  IAutoMovieMotionHumanEntryState,
-  IAutoMovieMotionHumanHandover,
-  IAutoMovieMotionHumanHandoverAction,
-  IAutoMovieMotionHumanPerformerReader,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanPrehension,
-  IAutoMovieMotionHumanProp,
-  IAutoMovieMotionHumanSeatedReach,
-  IAutoMovieMotionMeeting,
-  IAutoMovieQuaternion,
-  IAutoMovieResolvedBones,
-  IAutoMovieRigidTransform,
-  IAutoMovieVector3,
-} from "@automovie/interface";
-import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineKeyframeSearch,
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineQuaternion,
-} from "@automovie/engine";
-import type { IHandoverUprightFrame } from "./IHandoverUprightFrame";
-import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
-import { prepareHumanGripAperture } from "../grasp/prepareHumanGripAperture";
-import { prepareHumanGripFingers } from "./prepareHumanGripFingers";
-import { trajectoryArmAtPace } from "../arm-trajectory/trajectoryArmAtPace";
-import { prepareOpenHandPreshape } from "../grasp/prepareOpenHandPreshape";
-import { preparePrehensionShape } from "../prehension/preparePrehensionShape";
-import { preparePrehensionTransport } from "../prehension/preparePrehensionTransport";
-import { HumanHandShape } from "../hand-kinematics/presets/HumanHandShape";
-import { prepareBlendHumanJointBetween } from "../joint-interpolation/prepareBlendHumanJointBetween";
-import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
-import { prepareHumanLimbReference } from "../mobility-aids/crutches/prepareHumanLimbReference";
-import { preparePoseBones } from "../body-kinematics/preparePoseBones";
-import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
-import { measureHumanSeatedReachNeed } from "../seated-reach/measureHumanSeatedReachNeed";
-import { prepareHumanSeatedReachPose } from "../seated-reach/prepareHumanSeatedReachPose";
+import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanHandoverAction, IAutoMovieMotionHumanActionPlan, AutoMovieHumanSide, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanPerformerReader, IAutoMovieMotionHumanProp, IAutoMovieRigidTransform, IAutoMovieMotionMeeting, IAutoMovieMotionHumanHandover, IAutoMovieResolvedBones, IAutoMovieVector3, IAutoMovieMotionHumanEntryState, IAutoMovieMotionHumanPrehension, AutoMovieHumanLimb, IAutoMovieHumanLimbReference, IAutoMovieHumanLimbGoal, IAutoMovieQuaternion, IAutoMovieMotionHumanContactWindow } from "@automovie/interface";
 import { createHandoverMeetingKind } from "./createHandoverMeetingKind";
 import { HANDOVER_EXCHANGE_HEIGHT_RATIO } from "./HANDOVER_EXCHANGE_HEIGHT_RATIO";
 import { HANDOVER_GIVER_ROLE } from "./HANDOVER_GIVER_ROLE";
-import { HANDOVER_OPEN_TIME } from "./HANDOVER_OPEN_TIME";
 import { HANDOVER_RECEIVER_ROLE } from "./HANDOVER_RECEIVER_ROLE";
 import { planHumanHandover } from "./planHumanHandover";
-import { prepareHandoverPosedYaw } from "./prepareHandoverPosedYaw";
-import { prepareHandoverUpright } from "./prepareHandoverUpright";
+import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import { AutoMovieEngineBoneIndex, AutoMovieEngineQuaternion, AutoMovieEngineKeyframeSearch, AutoMovieEngineMotionSampling } from "@automovie/engine";
+import type { IExchangePlanLean } from "./IExchangePlanLean";
+import { measureHumanSeatedReachNeed } from "../seated-reach/measureHumanSeatedReachNeed";
 import { prepareHandshakeArm } from "./prepareHandshakeArm";
+import { prepareHumanSeatedReachPose } from "../seated-reach/prepareHumanSeatedReachPose";
+import { preparePrehensionTransport } from "../prehension/preparePrehensionTransport";
+import { HANDOVER_OPEN_TIME } from "./HANDOVER_OPEN_TIME";
+import { prepareHumanGripFingers } from "./prepareHumanGripFingers";
+import { prepareOpenHandPreshape } from "../grasp/prepareOpenHandPreshape";
+import { prepareHumanGripAperture } from "../grasp/prepareHumanGripAperture";
+import { HumanHandShape } from "../hand-kinematics/presets/HumanHandShape";
+import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
+import { prepareHumanLimbReference } from "../mobility-aids/crutches/prepareHumanLimbReference";
+import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
+import { prepareBlendHumanJointBetween } from "../joint-interpolation/prepareBlendHumanJointBetween";
+import { preparePrehensionShape } from "../prehension/preparePrehensionShape";
+import type { IHandoverUprightFrame } from "./IHandoverUprightFrame";
+import { prepareHandoverUpright } from "./prepareHandoverUpright";
+import { prepareHandoverPosedYaw } from "./prepareHandoverPosedYaw";
+import { trajectoryArmAtPace } from "../arm-trajectory/trajectoryArmAtPace";
 
 /*
  * Handing a held prop to a receiver: the giver's half of a handover.
@@ -88,8 +62,9 @@ import { prepareHandshakeArm } from "./prepareHandshakeArm";
  */
 /**
  * Plan the giver's half.
- * Parameter context: The action's context.
- * Returns: The plan.
+ *
+ * @param context The action's context.
+ * @returns The plan.
  */
 export function planHandOver(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanHandoverAction.IParams>,
@@ -159,7 +134,7 @@ export function planHandOver(
   );
   const shoulder: IAutoMovieVector3 =
     entered[AutoMovieEngineBoneIndex[`${side}UpperArm`]]!.worldPosition;
-  const lean: IPlanLean = measureHumanSeatedReachNeed(
+  const lean: IExchangePlanLean = measureHumanSeatedReachNeed(
     {
       name: HANDOVER_GIVER_ROLE,
       subject: context.subject,
@@ -433,11 +408,3 @@ export function planHandOver(
       })
     : plan;
 }
-
-/**
- * The record of `IPlanLean`'s site.
- */
-type IPlanLean = {
-  share: number;
-  joints: IAutoMovieMotionHumanSeatedReach.IJoint[];
-};

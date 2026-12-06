@@ -1,6 +1,6 @@
 import * as THREE from "three";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { readRenderInspectionEntityPath } from "./readRenderInspectionEntityPath";
 
 describe("readRenderInspectionEntityPath", (): void => {
@@ -38,14 +38,15 @@ describe("readRenderInspectionEntityPath", (): void => {
   });
 
   test("scans each ancestor's frontier once across calls sharing a memo", (): void => {
-    const legs: THREE.Object3D[] = [named("leg"), named("leg")];
-    const hero: THREE.Object3D = named("hero", ...legs);
+    const first: THREE.Object3D = named("leg");
+    const second: THREE.Object3D = named("leg");
+    const hero: THREE.Object3D = named("hero", first, second);
     const root: THREE.Object3D = named("stage", hero);
     const frontiers: Map<THREE.Object3D, ReadonlyMap<string, readonly THREE.Object3D[]>> = new Map();
-    readRenderInspectionEntityPath({ root, object: legs[0]!, frontiers });
+    readRenderInspectionEntityPath({ root, object: first, frontiers });
     assert.deepEqual([...frontiers.keys()], [root, hero]);
     const scanned = frontiers.get(hero);
-    assert.equal(readRenderInspectionEntityPath({ root, object: legs[1]!, frontiers }), "hero/leg#1");
+    assert.equal(readRenderInspectionEntityPath({ root, object: second, frontiers }), "hero/leg#1");
     assert.equal(frontiers.size, 2);
     assert.equal(frontiers.get(hero), scanned);
   });

@@ -7,10 +7,10 @@ import type { EquineExpressionAdmissionChannel } from "./EquineExpressionAdmissi
 /**
  * Admit the cues: ordered windows, one cue at a time per channel, and
  * clearances that agree with their acts.
- * Parameter archetype: The animal's producer name, for a refusal.
- * Parameter cues: The cues.
- * Returns: The held cues.
- * For a malformed window, overlapping
+ * @param archetype The animal's producer name, for a refusal.
+ * @param cues The cues.
+ * @returns The held cues.
+ * @throws {AutoMovieArchetypeRefusal} For a malformed window, overlapping
  * cues on a channel or a clearance its act contradicts.
  */
 export function admitEquineExpressionAdmission(

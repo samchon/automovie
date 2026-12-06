@@ -1,20 +1,5 @@
-import {
-  AutoMovieEngineGravity,
-  AutoMovieEnginePhysicalSimulation,
-  AutoMovieEnginePhysicsCache,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineHumanoidJointAxes,
-  AutoMovieEngineHumanoidRestFrame,
-} from "@automovie/engine";
-import type {
-  IAutoMovieMotionHumanPerformance,
-  IAutoMovieMotionHumanSimulationWindow,
-  IAutoMoviePerformanceMode,
-  IAutoMovieMotionHumanPerformer,
-  IAutoMoviePhysicalSimulationInput,
-  IAutoMoviePhysicalSimulation,
-  IAutoMovieMotionHumanSegment,
-} from "@automovie/interface";
+import { AutoMovieEngineGravity, AutoMovieEnginePhysicalSimulation, AutoMovieEnginePhysicsCache, AutoMovieEngineKinematics, AutoMovieEngineHumanoidJointAxes, AutoMovieEngineHumanoidRestFrame } from "@automovie/engine";
+import type { IAutoMovieMotionHumanPerformance, IAutoMovieMotionHumanSimulationWindow, IAutoMoviePerformanceMode, IAutoMovieMotionHumanPerformer, IAutoMoviePhysicalSimulationInput, IAutoMoviePhysicalSimulation } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { bindHumanSimulationGrips } from "./bindHumanSimulationGrips";
 import { readHumanPerformanceInstant } from "../performance-layers/readHumanPerformanceInstant";
@@ -36,17 +21,11 @@ import type { IBox as IReachHumanSimulationBox } from "./reach-human-simulation/
 import type { IResult as IPlaceHumanSimulationCollidersResult } from "./place-human-simulation-colliders/IResult";
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 
-/**
-   * Cached intervals per second: the 120 Hz the window issue fixes, five per 24
-   * Hz film frame.
-   */
-const RATE: number = 120;
-
-/**
-   * The canonical frame's floor height, metres: every canonical body stands
-   * with its lowest point at y = 0.
-   */
-const FLOOR: number = 0;
+import type { IBoundPerformer } from "./bake-human-simulation-window/IBoundPerformer";
+import { FLOOR } from "./bake-human-simulation-window/FLOOR";
+import { RATE } from "./bake-human-simulation-window/RATE";
+import { falls } from "./bake-human-simulation-window/falls";
+import { refusal } from "./bake-human-simulation-window/refusal";
 
 /** Admit a film window before sampling targets and preparing its physical solve. */
 export async function bakeHumanSimulationWindow(
@@ -299,56 +278,4 @@ export async function bakeHumanSimulationWindow(
       },
     ),
   };
-}
-
-/** A simulation subject and its bound displayed bone reader. */
-interface IBoundPerformer {
-  subject: string;
-  displayed: IAutoMovieMotionHumanPerformance.IDisplayedPerformer;
-}
-
-/**
-   * A refusal of a window's term.
-   */
-function refusal(
-  axis: string,
-  value: unknown,
-  reason: string,
-): AutoMovieMotionHumanRefusal {
-  return new AutoMovieMotionHumanRefusal({
-    kind: "parameter",
-    axis,
-    value,
-    feasible: null,
-    reason,
-    fix: "give a window inside the film over the performance's own performers",
-  });
-}
-
-/**
-   * Whether a placed action lays the body down inside the span: a lying contact
-   * opens there.
-   */
-function falls(
-  segments: readonly IAutoMovieMotionHumanSegment[],
-  start: number,
-  end: number,
-): boolean {
-  return segments.some((segment: IAutoMovieMotionHumanSegment): boolean =>
-    segment.motion.contacts.some(
-      (
-        contact: IAutoMovieMotionHumanSegment["motion"]["contacts"][number],
-      ): boolean => {
-        const opens: number =
-          segment.offset + contact.start * segment.motion.end;
-        return (
-          contact.kind === "lie" &&
-          segment.entryTime <= opens &&
-          opens <= segment.end &&
-          start <= opens &&
-          opens < end
-        );
-      },
-    ),
-  );
 }

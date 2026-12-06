@@ -25,7 +25,8 @@ export function aquaticCrewPrepareScull<Link extends string>(
     catchAt === undefined ||
     extraction === undefined ||
     nextCatch === undefined ||
-    !(catchAt < extraction && extraction < nextCatch)
+    catchAt >= extraction ||
+    extraction >= nextCatch
   )
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
@@ -52,7 +53,7 @@ export function aquaticCrewPrepareScull<Link extends string>(
   const from: number = offset + scale * catchAt;
   const release: number = offset + scale * extraction;
   const to: number = offset + scale * nextCatch;
-  if (!(from < release && release < to))
+  if (from >= release || release >= to)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "placement",

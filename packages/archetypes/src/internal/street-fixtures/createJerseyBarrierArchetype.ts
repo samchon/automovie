@@ -10,7 +10,7 @@ import type { IObstacleDrawObstacle } from "../mounted-fixtures/IObstacleDrawObs
 import { beginObstacleDraw } from "../mounted-fixtures/beginObstacleDraw";
 import { ledgeObstacleDraw } from "../mounted-fixtures/ledgeObstacleDraw";
 
-import { AutoMovieArchetypeJerseyBarrier } from "../../architecture/AutoMovieArchetypeJerseyBarrier";
+import type { AutoMovieArchetypeJerseyBarrier } from "../../architecture/AutoMovieArchetypeJerseyBarrier";
 
 /**
  * A concrete road barrier with its base, upper face and front edge retained for

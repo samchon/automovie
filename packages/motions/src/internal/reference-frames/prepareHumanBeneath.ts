@@ -5,14 +5,13 @@ import type {
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanPreparedInput,
   IAutoMovieMotionHumanPreparedPart,
-  IAutoMoviePose,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanEvaluator } from "../../perform/AutoMovieMotionHumanEvaluator";
 import { joinHumanParts } from "../part-composition/joinHumanParts";
 import { orderHumanTracks } from "../part-composition/orderHumanTracks";
-import { AutoMovieMotionHumanEvaluator } from "../../perform/AutoMovieMotionHumanEvaluator";
-import { humanPostureHeadingAngles } from "../body-kinematics/humanPostureHeadingAngles";
-import type { IHumanFrameReader } from "./IHumanFrameReader";
+import { humanBeneathPosed } from "./humanBeneathPosed";
+import type { IHumanBeneathInput } from "./IHumanBeneathInput";
 import { prepareHumanFrame } from "./prepareHumanFrame";
 
 /**
@@ -28,7 +27,7 @@ export function prepareHumanBeneath(
   context: IAutoMovieMotionHumanActionContext,
   end: number = Infinity,
 ): (t: number) => IAutoMovieMotionHumanPosture {
-  const under: IAutoMovieMotionHumanPosture = posed(
+  const under: IAutoMovieMotionHumanPosture = humanBeneathPosed(
     context.entry.pose,
     context.entry.posture,
   );
@@ -42,8 +41,8 @@ export function prepareHumanBeneath(
     end,
     interrupts: {},
   };
-  const frames: readonly IBeneathInput[] = joined.inputs.map(
-    (input: IAutoMovieMotionHumanPreparedInput): IBeneathInput => ({
+  const frames: readonly IHumanBeneathInput[] = joined.inputs.map(
+    (input: IAutoMovieMotionHumanPreparedInput): IHumanBeneathInput => ({
       sample: prepareHumanFrame(context, input.target)().sample,
       delay: input.delay ?? 0,
     }),
@@ -53,48 +52,10 @@ export function prepareHumanBeneath(
   return (t: number): IAutoMovieMotionHumanPosture =>
     read(
       t,
-      frames.map((frame: IBeneathInput): IAutoMovieMotionFrameSample =>
+      frames.map((frame: IHumanBeneathInput): IAutoMovieMotionFrameSample =>
         frame.sample(t - frame.delay),
       ),
       undefined,
       under,
     );
-}
-
-/** An input's frame and how many seconds behind it is read. */
-interface IBeneathInput {
-  sample: IHumanFrameReader["sample"];
-  delay: number;
-}
-
-/**
- * A displayed pose as a posture of its joints alone; a pose with no root keeps
- * the posture's place and heading.
- */
-function posed(
-  pose: IAutoMoviePose,
-  posture: IAutoMovieMotionHumanPosture,
-): IAutoMovieMotionHumanPosture {
-  const joints: IAutoMovieMotionHumanPosture["joints"] = {};
-  for (const joint of pose.joints)
-    joints[joint.bone] = [
-      joint.flexion ?? 0,
-      joint.abduction ?? 0,
-      joint.twist ?? 0,
-    ];
-  return {
-    ...(pose.root === null
-      ? {
-          root: posture.root,
-          yaw: posture.yaw,
-          pitch: posture.pitch,
-          roll: posture.roll,
-        }
-      : {
-          root: pose.root.translation,
-          ...humanPostureHeadingAngles(pose.root.rotation),
-        }),
-    joints,
-    limbs: {},
-  };
 }

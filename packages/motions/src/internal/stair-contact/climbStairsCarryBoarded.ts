@@ -1,8 +1,5 @@
-import type {
-  AutoMovieHumanSide,
-  IAutoMovieBodyMeasure,
-  IAutoMovieMotionHumanEntryState,
-} from "@automovie/interface";
+import type { IClimbStairsCarryBoarding } from "./climb-stairs-carry-boarded/IClimbStairsCarryBoarding";
+import { CLIMB_STAIRS_CARRY_FLOOR } from "./climb-stairs-carry-boarded/CLIMB_STAIRS_CARRY_FLOOR";
 
 /*
  * Companions of prepareClimbStairsCarry.
@@ -23,40 +20,3 @@ export function climbStairsCarryBoarded({
   const floor: number = body.measure.ankleHeight + CLIMB_STAIRS_CARRY_FLOOR;
   return feet.left.ankle.y > floor && feet.right.ankle.y > floor;
 }
-
-/**
- * What `boarded` reads: the entry ankles and the ankle's own height.
- */
-interface IClimbStairsCarryBoarding {
-  /**
-   * The entry's feet.
-   */
-  entry: IClimbStairsCarryBoardingEntry;
-
-  /**
-   * The body's ankle height.
-   */
-  body: IClimbStairsCarryBoardingBody;
-}
-
-/** The `entry` of `IBoarding`. */
-interface IClimbStairsCarryBoardingEntry {
-  /**
-   * Each foot's ankle.
-   */
-  feet: Record<
-    AutoMovieHumanSide,
-    Pick<IAutoMovieMotionHumanEntryState.IFoot, "ankle">
-  >;
-}
-
-/** The `body` of `IBoarding`. */
-interface IClimbStairsCarryBoardingBody {
-  measure: Pick<IAutoMovieBodyMeasure, "ankleHeight">;
-}
-
-/**
- * How far above the world floor a standing ankle's own height may lie and
- * still stand on it, metres (provisional: a sole's give).
- */
-const CLIMB_STAIRS_CARRY_FLOOR: number = 0.02;

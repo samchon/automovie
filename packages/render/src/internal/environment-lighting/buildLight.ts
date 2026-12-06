@@ -1,11 +1,10 @@
-import { RectAreaLightUniformsLib } from "#three-addon/lights/RectAreaLightUniformsLib";
 import type { IAutoMovieLight } from "@automovie/interface";
 import * as THREE from "three";
 
-import { AutoMovieRenderSceneLighting } from "../../scene/AutoMovieRenderSceneLighting";
-import { isDirectionalLight } from "../three-kinds/isDirectionalLight";
-import { isPointLight } from "../three-kinds/isPointLight";
-import { isSpotLight } from "../three-kinds/isSpotLight";
+import { aimLight } from "./aimLight";
+import { applyLightShadow } from "./applyLightShadow";
+import { applySceneLightState } from "./applySceneLightState";
+import { initRectAreaLightUniforms } from "./initRectAreaLightUniforms";
 
 /**
  * Build the `three.js` light one staged light plays on, aimed the way the
@@ -30,8 +29,8 @@ import { isSpotLight } from "../three-kinds/isSpotLight";
 export function buildLight(light: IAutoMovieLight): THREE.Light {
   if (light.type === "point") {
     const built: THREE.PointLight = new THREE.PointLight();
-    AutoMovieRenderSceneLighting.applyLightState(built, light);
-    applyShadow(built, light);
+    applySceneLightState(built, light);
+    applyLightShadow(built, light);
     return built;
   }
   if (light.type === "area") {
@@ -47,7 +46,7 @@ export function buildLight(light: IAutoMovieLight): THREE.Light {
       light.width,
       light.height,
     );
-    AutoMovieRenderSceneLighting.applyLightState(built, light);
+    applySceneLightState(built, light);
     // No `aimLight`: a `RectAreaLight` has no target object and emits from the
     // face its own local −Z points at, which is already the forward axis
     // `stageScene` rotated onto the authored direction.
@@ -57,69 +56,7 @@ export function buildLight(light: IAutoMovieLight): THREE.Light {
     light.type === "directional"
       ? new THREE.DirectionalLight()
       : new THREE.SpotLight();
-  AutoMovieRenderSceneLighting.applyLightState(built, light);
-  applyShadow(built, light);
+  applySceneLightState(built, light);
+  applyLightShadow(built, light);
   return aimLight(built);
-}
-
-let rectAreaLightUniformsInstalled: boolean = false;
-
-/**
- * Install the `RectAreaLight` BRDF lookup tables exactly once per process.
- */
-function initRectAreaLightUniforms(): void {
-  if (rectAreaLightUniformsInstalled) return;
-  rectAreaLightUniformsInstalled = true;
-  RectAreaLightUniformsLib.init();
-}
-
-function applyShadow(built: THREE.Light, light: IAutoMovieLight): void {
-  built.castShadow = light.castShadow ?? false;
-  if (
-    light.shadow === undefined ||
-    !(
-      isDirectionalLight(built) ||
-      isPointLight(built) ||
-      isSpotLight(built)
-    )
-  )
-    return;
-  const shadow:
-    | THREE.SpotLightShadow
-    | THREE.DirectionalLightShadow
-    | THREE.PointLightShadow = built.shadow;
-  shadow.mapSize.set(light.shadow.mapSize, light.shadow.mapSize);
-  shadow.bias = light.shadow.bias;
-  shadow.normalBias = light.shadow.normalBias;
-  shadow.camera.near = light.shadow.near;
-  shadow.camera.far = light.shadow.far;
-  shadow.camera.updateProjectionMatrix();
-}
-
-/**
- * Point an aimed light along the direction its transform carries.
- *
- * `stage` requires a `direction` for the aimed kinds and lowers it into the
- * scene light's `transform.rotation` (IAutoMovieLight: "for directional
- * light only the orientation matters"), but `three.js` does not shine a
- * `DirectionalLight`/`SpotLight` along its quaternion: it shines from its
- * position toward its `target`, which defaults to a fresh object at the world
- * origin. Writing the transform alone therefore threw the whole authored
- * direction away, and a staged directional light (whose lowering puts it at the
- * origin, since only its orientation means anything) came out shining along the
- * ZERO vector while a spot silently aimed at the origin from wherever it stood
- * (#1356).
- *
- * Parenting the target to the light is what keeps one source of truth: the
- * target sits one meter down the light's local −Z, the same forward axis
- * `stageScene` aimed, so the rendered direction IS the artifact's rotation and
- * no second field can drift from it. `three.js` only reads a target that is in
- * the scene graph, and a child of the light always is.
- */
-function aimLight<Light extends THREE.DirectionalLight | THREE.SpotLight>(
-  light: Light,
-): Light {
-  light.target.position.set(0, 0, -1);
-  light.add(light.target);
-  return light;
 }

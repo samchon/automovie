@@ -1,7 +1,6 @@
 import {
   IAutoMovieCompiledFormation,
   IAutoMovieModel,
-  IAutoMovieMotion,
   IAutoMovieSceneNode,
   IAutoMovieShotPerformance,
   IAutoMovieShotPredicateJointAngle,
@@ -12,7 +11,6 @@ import {
   IAutoMovieVector3,
   IAutoMovieWorldLandmark,
   type IAutoMovieRealizeShotContractProps,
-  type IAutoMovieSampledChannel,
   type IAutoMovieSampledFormationMotion,
   type IAutoMovieShotContractSubjectReader,
 } from "@automovie/interface";
@@ -20,10 +18,16 @@ import {
 import { AutoMovieEngineMotionSampling } from "../../motion/AutoMovieEngineMotionSampling";
 import { AutoMovieEnginePopulationFormation } from "../../populationRuntime/AutoMovieEnginePopulationFormation";
 import { AutoMovieEngineResolve } from "../../resolve/AutoMovieEngineResolve";
-import { AutoMovieEngineSequence } from "../../resolve/AutoMovieEngineSequence";
 import { AutoMovieEngineBeat } from "../../film/AutoMovieEngineBeat";
 import { AutoMovieEngineFraming } from "../../film/AutoMovieEngineFraming";
+import type { IPreparedClipSequence } from "../keyframes/clip-playback/IPreparedClipSequence";
+import { prepareClipSequence } from "../keyframes/clip-playback/prepareClipSequence";
+import { prepareProjectClipSequence } from "../keyframes/clip-playback/prepareProjectClipSequence";
+import type { ICameraSubjectReading } from "./ICameraSubjectReading";
 import { IDENTITY_SCALE } from "./IDENTITY_SCALE";
+import type { IMotionReading } from "./IMotionReading";
+import type { INodeReading } from "./INodeReading";
+import type { SampleObjects } from "./SampleObjects";
 
 /**
  * Build the subject reader one {@link realizeShotContract} call grades
@@ -51,17 +55,26 @@ export function createShotContractSubjectReader(
   const performances: readonly IAutoMovieShotPerformance[] = compiled.shot.performances;
   const landmarks: readonly IAutoMovieWorldLandmark[] = props.world?.landmarks ?? [];
 
-  const objects: AutoMovieEngineSequence.ISampleClipSequence = prepareObjects();
+  const objects: {
+    keys: readonly string[];
+    project: (places: readonly number[]) => (t: number) => (number[] | undefined)[];
+  } = prepareObjects();
 
-  function prepareObjects(): AutoMovieEngineSequence.ISampleClipSequence {
+  // Every object track is admitted here, whichever channels the subjects
+  // later request, so the first refusal does not depend on the subject.
+  function prepareObjects(): typeof objects {
     try {
-      return AutoMovieEngineSequence.prepareSampleClipSequence(
+      const sequence: IPreparedClipSequence = prepareClipSequence(
         compiled.shot.objectMotions,
       );
+      return {
+        keys: sequence.keys,
+        project: (places) => prepareProjectClipSequence(sequence, places),
+      };
     } catch (error) {
       return {
         keys: [],
-        sample: (): never => {
+        project: () => (): never => {
           // A malformed object track is reported by the subject that needs it.
           throw error;
         },
@@ -183,14 +196,13 @@ export function createShotContractSubjectReader(
     const rootAt: (t: number) => IAutoMovieTransform | null = rig === null
       ? (): null => null
       : prepareNodeRoot(entry);
-    return (t: number, sampleObjects: SampleObjects = objects.sample): IAutoMovieTransform => {
+    const own: SampleObjects = prepareSampleObjects([entry]);
+    return (t: number, sampleObjects: SampleObjects = own): IAutoMovieTransform => {
       const root: IAutoMovieTransform | null = rootAt(t);
-      const sampled: readonly (IAutoMovieSampledChannel | undefined)[] = sampleObjects(
-        t,
-      );
-      const translation: number[] | undefined = sampled[entry.translation]?.value;
-      const rotation: number[] | undefined = sampled[entry.rotation]?.value;
-      const scale: number[] | undefined = sampled[entry.scale]?.value;
+      const channels: (place: number) => number[] | undefined = sampleObjects(t);
+      const translation: number[] | undefined = channels(entry.translation);
+      const rotation: number[] | undefined = channels(entry.rotation);
+      const scale: number[] | undefined = channels(entry.scale);
       const placed: IAutoMovieTransform = {
       translation:
         translation === undefined
@@ -261,9 +273,16 @@ export function createShotContractSubjectReader(
     const readFrom = prepareOrRefuse(() => prepareSpatial(from));
     const readTo = prepareOrRefuse(() => prepareSpatial(to));
     const needsObjects: boolean = from.kind === "node" || to.kind === "node";
+    const read: SampleObjects = prepareSampleObjects(
+      sceneNodes.filter(
+        (item) =>
+          (from.kind === "node" && item.node.id === from.id) ||
+          (to.kind === "node" && item.node.id === to.id),
+      ),
+    );
     return (t: number): [IAutoMovieVector3, IAutoMovieVector3] => {
       const channels: SampleObjects | undefined = needsObjects
-        ? readSceneChannels(t)
+        ? readSceneChannels(read, t)
         : undefined;
       return [readFrom(t, channels), readTo(t, channels)];
     };
@@ -277,10 +296,32 @@ export function createShotContractSubjectReader(
     );
   }
 
-  function readSceneChannels(t: number): SampleObjects {
+  // Project only the channel places of `entries`, each place once, so a
+  // subject group evaluates the tracks it reads and no others (#4699).
+  function prepareSampleObjects(entries: readonly INodeReading[]): SampleObjects {
+    const places: number[] = [];
+    const slots: Map<number, number> = new Map();
+    for (const entry of entries)
+      for (const place of [entry.translation, entry.rotation, entry.scale])
+        if (place !== -1 && !slots.has(place))
+          slots.set(place, places.push(place) - 1);
+    const project: (t: number) => (number[] | undefined)[] =
+      objects.project(places);
+    return (t: number): ((place: number) => number[] | undefined) => {
+      const values: (number[] | undefined)[] = project(t);
+      return (place: number): number[] | undefined => {
+        const slot: number | undefined = slots.get(place);
+        return slot === undefined ? undefined : values[slot];
+      };
+    };
+  }
+
+  // One frame of a group reads its projection at most once, and only when a
+  // subject of that frame is placed.
+  function readSceneChannels(read: SampleObjects, t: number): SampleObjects {
     let channels: ReturnType<SampleObjects> | undefined;
     return (): ReturnType<SampleObjects> => {
-      channels ??= objects.sample(t);
+      channels ??= read(t);
       return channels;
     };
   }
@@ -311,12 +352,12 @@ export function createShotContractSubjectReader(
       readingsById.push({ id, reading: subject });
       return subject;
     });
-    const needsObjects: boolean = prepared.some(
-      (subject) => subject.needsObjects,
-    );
+    const nodes: INodeReading[] = prepared.flatMap((subject) => subject.nodes);
+    const read: SampleObjects = prepareSampleObjects(nodes);
+    const needsObjects: boolean = nodes.length !== 0;
     return (t: number): IAutoMovieShotContractSubjectReader.ICameraSubject[] => {
       const frameChannels: SampleObjects | undefined = needsObjects
-        ? readSceneChannels(t)
+        ? readSceneChannels(read, t)
         : undefined;
       return prepared.map(
         (subject) => () => subject.placement(t, frameChannels),
@@ -330,7 +371,7 @@ export function createShotContractSubjectReader(
         (item) => item.id === id,
       );
       if (formation === undefined)
-        return { needsObjects: false, placement: () => { throw new Error(`formation "${id}" has no slots`); } };
+        return { nodes: [], placement: () => { throw new Error(`formation "${id}" has no slots`); } };
       const motion = prepareOrRefuse(() =>
         AutoMovieEnginePopulationFormation.prepareSampleFormationMotion(
           compiled.formationMotions ?? [],
@@ -348,7 +389,7 @@ export function createShotContractSubjectReader(
       );
       const point = prepareOrRefuse(() => prepareFormationPoint(formation));
       return {
-        needsObjects: false,
+        nodes: [],
         placement: (t) => {
           const placed: IAutoMovieSampledFormationMotion = motion(t);
           point(placed);
@@ -361,7 +402,7 @@ export function createShotContractSubjectReader(
       (item) => item.node.id === id,
     );
     if (entry === undefined)
-      return { needsObjects: false, placement: () => { throw new Error(`node "${id}" is absent`); } };
+      return { nodes: [], placement: () => { throw new Error(`node "${id}" is absent`); } };
     const readIdentity = prepareOrRefuse(() => {
       const model = models.find((item) => item.id === entry.node.model);
       const rig = skeletonOf(entry.node, model);
@@ -376,7 +417,7 @@ export function createShotContractSubjectReader(
       return () => value;
     });
     return {
-      needsObjects: true,
+      nodes: [entry],
       placement: (t, channels) => {
         const transform: IAutoMovieTransform = placement(t, channels);
         return () => AutoMovieEngineFraming.nodeSubjectBox(transform, extent());
@@ -397,27 +438,6 @@ export function createShotContractSubjectReader(
     prepareCameraSubjects,
   };
 }
-
-interface INodeReading {
-  node: IAutoMovieSceneNode;
-  motion: string | null;
-  startOffset: number | undefined;
-  translation: number;
-  rotation: number;
-  scale: number;
-}
-
-interface IMotionReading {
-  motion: IAutoMovieMotion;
-  rootAt: (t: number) => IAutoMovieTransform | null;
-}
-
-interface ICameraSubjectReading {
-  needsObjects: boolean;
-  placement: (t: number, sampleObjects?: SampleObjects) => () => IAutoMovieSubjectBox;
-}
-
-type SampleObjects = (t: number) => readonly (IAutoMovieSampledChannel | undefined)[];
 
 function prepareOrRefuse<Args extends unknown[], Result>(
   prepare: () => (...args: Args) => Result,

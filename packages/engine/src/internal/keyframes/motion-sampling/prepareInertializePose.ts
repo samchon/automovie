@@ -1,78 +1,29 @@
-import {
+import type {
   AutoMovieHumanoidBone,
   IAutoMovieJointPose,
   IAutoMoviePose,
-  type IAutoMoviePoseJointCodec,
-  type IAutoMoviePoseState,
-  type IAutoMovieQuaternion,
-  type IAutoMovieVector3,
+  IAutoMoviePoseJointCodec,
+  IAutoMoviePoseState,
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieEngineBoneIndex } from "../../../kinematics/AutoMovieEngineBoneIndex";
-import { AutoMovieEngineBoneNames } from "../../../kinematics/AutoMovieEngineBoneNames";
-import { AutoMovieEngineQuaternion } from "../../../math/AutoMovieEngineQuaternion";
-import { AutoMovieEngineVector3 } from "../../../math/AutoMovieEngineVector3";
-import { readRotationVectorExponential } from "../../rotation/readRotationVectorExponential";
+import { identity } from "../../rotation/quaternion/identity";
+import { inverse } from "../../rotation/quaternion/inverse";
+import { multiply } from "../../rotation/quaternion/multiply";
+import { normalize } from "../../rotation/quaternion/normalize";
+import { BONE_INDEX } from "../../skeleton-bones/BONE_INDEX";
+import { BONE_NAMES } from "../../skeleton-bones/BONE_NAMES";
+import { add } from "../../vectors/vector3/add";
+import { subtract } from "../../vectors/vector3/subtract";
 import { ZERO } from "../../vectors/vector3/ZERO";
 import type { Angles } from "./Angles";
 import type { IPosed } from "./IPosed";
 import { NEUTRAL } from "./NEUTRAL";
 import { posed } from "./posed";
 import { prepareDecay } from "./prepareDecay";
-import { prepareInertialValue } from "./prepareInertialValue";
+import { prepareDecayedOffset } from "./prepareDecayedOffset";
+import { prepareHingedDecay } from "./prepareHingedDecay";
 import { samplePoseVelocityRotationVector } from "./samplePoseVelocityRotationVector";
-
-/**
- * Prepare the decay of a hinge's angle offsets, per angle.
- */
-function prepareHinged(
-  x: Angles,
-  v: Angles,
-  duration: number,
-  through: boolean,
-): (t: number) => Angles {
-  const flexion: (t: number) => number = prepareInertialValue(
-    x[0],
-    v[0],
-    duration,
-    through,
-  );
-  const abduction: (t: number) => number = prepareInertialValue(
-    x[1],
-    v[1],
-    duration,
-    through,
-  );
-  const twist: (t: number) => number = prepareInertialValue(
-    x[2],
-    v[2],
-    duration,
-    through,
-  );
-  return (t: number): Angles => [flexion(t), abduction(t), twist(t)];
-}
-
-/**
- * Prepare the decayed rotation-vector exponential, including the original
- * near-zero branch.
- */
-function prepareDecayedOffset(
-  x: IAutoMovieVector3,
-  v: IAutoMovieVector3,
-  duration: number,
-  through: boolean,
-): (t: number) => IAutoMovieQuaternion | null {
-  const decay: (t: number) => IAutoMovieVector3 = prepareDecay(
-    x,
-    v,
-    duration,
-    through,
-  );
-  return (t: number): IAutoMovieQuaternion | null => {
-    const turn: IAutoMovieVector3 = decay(t);
-    const angle: number = Math.hypot(turn.x, turn.y, turn.z);
-    return angle < 1e-12 ? null : readRotationVectorExponential(turn, angle);
-  };
-}
 
 /**
  * Prepare the inertialized transition between two poses: the target motion
@@ -141,7 +92,7 @@ export function prepareInertializePose(
   const turned: AutoMovieHumanoidBone[] = [];
   const bent: AutoMovieHumanoidBone[] = [];
   for (const joint of [...source.pose.joints, ...target.pose.joints]) {
-    const index: number = AutoMovieEngineBoneIndex[joint.bone];
+    const index: number = BONE_INDEX[joint.bone];
     if (offsets[index] !== undefined || hinged[index] !== undefined) continue;
     const s: Angles = left.angles[index] ?? NEUTRAL;
     const e: Angles = entered.angles[index] ?? NEUTRAL;
@@ -158,7 +109,7 @@ export function prepareInertializePose(
         v[1] !== 0 ||
         v[2] !== 0
       ) {
-        hinged[index] = prepareHinged(x, v, duration, through);
+        hinged[index] = prepareHingedDecay(x, v, duration, through);
         bent.push(joint.bone);
       }
       continue;
@@ -169,9 +120,9 @@ export function prepareInertializePose(
     const x: IAutoMovieVector3 = same
       ? ZERO
       : samplePoseVelocityRotationVector(
-          AutoMovieEngineQuaternion.multiply(
+          multiply(
             codec.rotation(index, s),
-            AutoMovieEngineQuaternion.inverse(codec.rotation(index, e)),
+            inverse(codec.rotation(index, e)),
           ),
         );
     const v: IAutoMovieVector3 = {
@@ -185,11 +136,11 @@ export function prepareInertializePose(
   }
   const eased: AutoMovieHumanoidBone[] = [...turned, ...bent];
   const rootTranslation: (t: number) => IAutoMovieVector3 = prepareDecay(
-    AutoMovieEngineVector3.subtract(
+    subtract(
       source.pose.root?.translation ?? ZERO,
       target.pose.root?.translation ?? ZERO,
     ),
-    AutoMovieEngineVector3.subtract(
+    subtract(
       source.velocity.linear,
       target.velocity.linear,
     ),
@@ -199,11 +150,11 @@ export function prepareInertializePose(
   const rootOffset: (t: number) => IAutoMovieQuaternion | null =
     prepareDecayedOffset(
       samplePoseVelocityRotationVector(
-        AutoMovieEngineQuaternion.multiply(
-          source.pose.root?.rotation ?? AutoMovieEngineQuaternion.identity(),
-          AutoMovieEngineQuaternion.inverse(
+        multiply(
+          source.pose.root?.rotation ?? identity(),
+          inverse(
             target.pose.root?.rotation ??
-              AutoMovieEngineQuaternion.identity(),
+              identity(),
           ),
         ),
       ),
@@ -217,7 +168,7 @@ export function prepareInertializePose(
     );
   // One joint shown: its target angles and what is left of its offset.
   const shown: ((base: Angles, t: number) => Angles)[] =
-    AutoMovieEngineBoneNames.map(
+    BONE_NAMES.map(
       (
         _: AutoMovieHumanoidBone,
         index: number,
@@ -241,8 +192,8 @@ export function prepareInertializePose(
             ? base
             : codec.angles(
                 index,
-                AutoMovieEngineQuaternion.normalize(
-                  AutoMovieEngineQuaternion.multiply(
+                normalize(
+                  multiply(
                     offset,
                     codec.rotation(index, base),
                   ),
@@ -256,14 +207,14 @@ export function prepareInertializePose(
     const joints: IAutoMovieJointPose[] = [
       ...order.map(
         (index: number): AutoMovieHumanoidBone =>
-          AutoMovieEngineBoneNames[index]!,
+          BONE_NAMES[index]!,
       ),
       ...eased.filter(
         (bone: AutoMovieHumanoidBone): boolean =>
-          angles[AutoMovieEngineBoneIndex[bone]] === undefined,
+          angles[BONE_INDEX[bone]] === undefined,
       ),
     ].map((bone: AutoMovieHumanoidBone): IAutoMovieJointPose => {
-      const index: number = AutoMovieEngineBoneIndex[bone];
+      const index: number = BONE_INDEX[bone];
       const joint: Angles = shown[index]!(angles[index] ?? NEUTRAL, t);
       return {
         bone,
@@ -275,14 +226,14 @@ export function prepareInertializePose(
     return {
       skeleton: pose.skeleton,
       root: {
-        translation: AutoMovieEngineVector3.add(
+        translation: add(
           pose.root?.translation ?? ZERO,
           rootTranslation(t),
         ),
-        rotation: AutoMovieEngineQuaternion.normalize(
-          AutoMovieEngineQuaternion.multiply(
-            rootOffset(t) ?? AutoMovieEngineQuaternion.identity(),
-            pose.root?.rotation ?? AutoMovieEngineQuaternion.identity(),
+        rotation: normalize(
+          multiply(
+            rootOffset(t) ?? identity(),
+            pose.root?.rotation ?? identity(),
           ),
         ),
         scale: pose.root?.scale ?? { x: 1, y: 1, z: 1 },

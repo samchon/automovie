@@ -4,11 +4,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import type { IAutoMovieEngineMotionChainWave } from "../../motion/IAutoMovieEngineMotionChainWave";
 import type { IAutoMovieEngineMotionChainWavePeristaltic } from "../../motion/IAutoMovieEngineMotionChainWavePeristaltic";
 import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefusal";
 import { refuseKernel } from "../motion-validation/refuseKernel";
+import { axialFrame } from "./axialFrame";
+import type { IAnchoredLink } from "./IAnchoredLink";
+import { wrapTurns } from "./wrapTurns";
 
 /**
  * Bind an ideal, straight no-slip wave with fixed shortened anchors.
@@ -41,7 +43,7 @@ export function prepareAnchoredPeristalticWave(
   const links: IAnchoredLink[] = [];
   for (const [i, length] of wave.links.entries()) {
     const start: number = distances[i]!;
-    if (!(start + length * minimum > start))
+    if (start + length * minimum <= start)
       return refuseKernel(
         "amplitude",
         "strain",
@@ -66,10 +68,10 @@ export function prepareAnchoredPeristalticWave(
         const phase: number = phaseAt(t);
         let z: number =
           drift * t + extensionDistance * (centeredPrimitive(phase) - origin);
-        const frames: IAutoMovieRigidTransform[] = [frame(z)];
+        const frames: IAutoMovieRigidTransform[] = [axialFrame(z)];
         for (const link of starts) {
           z -= link.length * stretch(link, phase);
-          frames.push(frame(z));
+          frames.push(axialFrame(z));
         }
         return frames;
       },
@@ -82,7 +84,7 @@ export function prepareAnchoredPeristalticWave(
         return links.map((link): IAutoMovieVector3 => ({
           x: 0,
           y: 0,
-          z: extensionRate * extension(wrap(phase - link.phaseLag)),
+          z: extensionRate * extension(wrapTurns(phase - link.phaseLag)),
         }));
       },
     },
@@ -98,7 +100,7 @@ export function prepareAnchoredPeristalticWave(
   }
 
   function centeredPrimitive(phase: number): number {
-    const p: number = wrap(phase);
+    const p: number = wrapTurns(phase);
     if (p >= moving) return mean * (1 - p);
     return (
       p * (0.5 - mean) -
@@ -107,7 +109,7 @@ export function prepareAnchoredPeristalticWave(
   }
 
   function stretch(link: IAnchoredLink, phase: number): number {
-    const end: number = wrap(phase - link.phaseLag);
+    const end: number = wrapTurns(phase - link.phaseLag);
     const width: number = link.partialTurns;
     let part: number;
     if (width > 0) {
@@ -130,22 +132,4 @@ export function prepareAnchoredPeristalticWave(
     const sinc: number = halfAngle === 0 ? 1 : Math.sin(halfAngle) / halfAngle;
     return ((width / whole) * (1 - Math.cos(center) * sinc)) / 2;
   }
-}
-
-interface IAnchoredLink {
-  length: number;
-  phaseLag: number;
-  partialTurns: number;
-  partialShare: number;
-}
-
-function wrap(turns: number): number {
-  return turns - Math.floor(turns);
-}
-
-function frame(z: number): IAutoMovieRigidTransform {
-  return {
-    position: { x: 0, y: 0, z },
-    rotation: AutoMovieEngineQuaternion.identity(),
-  };
 }

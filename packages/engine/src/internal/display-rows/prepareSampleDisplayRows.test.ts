@@ -1,10 +1,10 @@
-import { assert, describe, test } from "../../../../../test/src/support/unit";
-import type { IDisplayRows } from "./IDisplayRows";
+import type { IAutoMovieDisplayRows } from "@automovie/interface";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { prepareSampleDisplayRows } from "./prepareSampleDisplayRows";
 
 // A root-only performer, two sub-samples a frame at 10 fps from second 1:
 // instants 1, 1.05, 1.1, 1.15.
-function rows(values: readonly number[]): IDisplayRows {
+function rows(values: readonly number[]): IAutoMovieDisplayRows {
   return {
     rate: 10,
     start: 1,
@@ -17,14 +17,14 @@ function rows(values: readonly number[]): IDisplayRows {
 
 const HALF: number = Math.SQRT1_2;
 // Row lanes: [tx, ty, tz, a, qx, qy, qz, qw].
-const ROWS: IDisplayRows = rows([
+const ROWS: IAutoMovieDisplayRows = rows([
   ...[0, 0, 0, 0, 0, 0, 0, 2],
   ...[1, 2, 3, 0.5, 0, 0, 0, 1],
   ...[2, 2, 3, 0.5, 0, 0, HALF, HALF],
   ...[4, 0, 0, 0, 0, 0, -HALF, -HALF],
 ]);
 
-function read(t: number, source: IDisplayRows = ROWS): number[] {
+function read(t: number, source: IAutoMovieDisplayRows = ROWS): number[] {
   const output: Float64Array = new Float64Array(8);
   prepareSampleDisplayRows(source)(t, output);
   return [...output];
@@ -66,7 +66,7 @@ describe("prepareSampleDisplayRows", () => {
   test("reads no clock field after preparation", () => {
     let reads: number = 0;
     const clock = ROWS;
-    const counted: IDisplayRows = {
+    const counted: IAutoMovieDisplayRows = {
       get rate(): number {
         ++reads;
         return clock.rate;
@@ -94,7 +94,7 @@ describe("prepareSampleDisplayRows", () => {
   });
 
   test("reads a single instant at every second", () => {
-    const single: IDisplayRows = { ...rows([5, 6, 7, 0, 0, 0, 0, 1]), frames: 1, offsets: Float64Array.of(0) };
+    const single: IAutoMovieDisplayRows = { ...rows([5, 6, 7, 0, 0, 0, 0, 1]), frames: 1, offsets: Float64Array.of(0) };
     assert.deepStrictEqual(read(-3, single), [5, 6, 7, 0, 0, 0, 0, 1]);
     assert.deepStrictEqual(read(1e9, single), [5, 6, 7, 0, 0, 0, 0, 1]);
   });

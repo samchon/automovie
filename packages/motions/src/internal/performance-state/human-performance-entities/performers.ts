@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionEntityReader, IAutoMovieMotionHumanPerformerReader, IAutoMovieMotionHumanSegment } from "@automovie/interface";
-import * as humanFrameScope from "../../reference-frames/humanFrameScope";
 import { HumanPerformancePlacePerformer } from "../../human-performance-reading/HumanPerformancePlacePerformer";
+import { prepareHumanPerformerReferenceReader } from "../../reference-frames/prepareHumanPerformerReferenceReader";
 import type { IHumanPerformanceState } from "../IHumanPerformanceState";
 
 /**
@@ -23,6 +23,6 @@ export function performers(
     ({
       performer: { subject },
     }: IAutoMovieMotionHumanSegment.IPerson): IAutoMovieMotionEntityReader =>
-      humanFrameScope.performer(subject, read(subject)),
+      prepareHumanPerformerReferenceReader(subject, read(subject)),
   );
 }

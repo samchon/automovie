@@ -1,4 +1,5 @@
-import type { IAutoMovieInspectionView, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieInspectionView } from "@automovie/interface";
+import { formatInspectionTriple } from "./formatInspectionTriple";
 
 /**
  * Write an inspection view as the text `parseInspectionView` reads, so a view
@@ -18,9 +19,9 @@ export function formatInspectionView(
   if (view.type === "film") return "film";
   if (view.type === "fixed")
     return (
-      `${triple(view.position)}:${triple(view.target)}` +
+      `${formatInspectionTriple(view.position)}:${formatInspectionTriple(view.target)}` +
       (view.metresPerPixel === null ? "" : `@ortho=${view.metresPerPixel}`) +
-      (view.up === null ? "" : `@up=${triple(view.up)}`)
+      (view.up === null ? "" : `@up=${formatInspectionTriple(view.up)}`)
     );
   return (
     view.name +
@@ -32,11 +33,4 @@ export function formatInspectionView(
         ? "@flagged"
         : `@focus=${view.focus.pattern}`)
   );
-}
-
-/**
- * A vector as `x,y,z`.
- */
-function triple(vector: IAutoMovieVector3): string {
-  return `${vector.x},${vector.y},${vector.z}`;
 }

@@ -1,7 +1,9 @@
 import { AutoMovieEnginePhysics, AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMoviePhysicalShape, IAutoMovieSceneCollision } from "@automovie/interface";
+import type { IAutoMovieSceneCollision } from "@automovie/interface";
 import * as THREE from "three";
 import type { ICollisionMotionPose } from "./ICollisionMotionPose";
+import { features } from "./features";
+import type { IFeaturesResult } from "./IFeaturesResult";
 
 /**
  * Read the feature points, world box and thickness of one collision part at one
@@ -11,8 +13,9 @@ import type { ICollisionMotionPose } from "./ICollisionMotionPose";
  * axis ends, a box's corners or a hull's points, placed by the collider pose
  * and the shape transform. An envelope's features are its eight corners.
  * Thickness is the part's smallest full extent.
- * Parameter part: A collected part.
- * Returns: Its pose, or null when the part has no geometry.
+ *
+ * @param part A collected part.
+ * @returns Its pose, or null when the part has no geometry.
  */
 export function readCollisionMotion(
   part: IAutoMovieSceneCollision.IPart,
@@ -66,47 +69,4 @@ export function readCollisionMotion(
     box: AutoMovieEnginePhysics.preparePhysicalShapeBounds(shape)(pose),
     thickness: local.thickness,
   };
-}
-
-/**
- * The defining points and full thickness of a shape in its own frame.
- */
-function features(shape: IAutoMoviePhysicalShape): IFeaturesResult {
-  switch (shape.kind) {
-    case "sphere":
-      return { points: [new THREE.Vector3()], thickness: 2 * shape.radius };
-    case "capsule":
-      return {
-        points: [
-          new THREE.Vector3(0, -shape.halfLength, 0),
-          new THREE.Vector3(0, shape.halfLength, 0),
-        ],
-        thickness: 2 * shape.radius,
-      };
-    case "box": {
-      const h = shape.halfExtents;
-      return {
-        points: AutoMovieEngineVector3.boxCorners(
-          { x: -h.x, y: -h.y, z: -h.z },
-          { x: h.x, y: h.y, z: h.z },
-        ).map((p) => new THREE.Vector3(p.x, p.y, p.z)),
-        thickness: 2 * Math.min(h.x, h.y, h.z),
-      };
-    }
-    case "hull": {
-      const box: THREE.Box3 = new THREE.Box3().setFromPoints(
-        shape.points.map((p) => new THREE.Vector3(p.x, p.y, p.z)),
-      );
-      const size: THREE.Vector3 = box.getSize(new THREE.Vector3());
-      return {
-        points: shape.points.map((p) => new THREE.Vector3(p.x, p.y, p.z)),
-        thickness: Math.min(size.x, size.y, size.z),
-      };
-    }
-  }
-}
-
-interface IFeaturesResult {
-  points: THREE.Vector3[];
-  thickness: number;
 }

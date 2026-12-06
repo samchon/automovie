@@ -9,7 +9,7 @@ import { cookerApplianceConstruction } from "./cookerApplianceConstruction";
 import { installedFixtureDraw } from "../mounted-fixtures/installedFixtureDraw";
 import { fixtureDrawAppliance } from "../mounted-fixtures/fixtureDrawAppliance";
 
-import { AutoMovieArchetypeRange } from "../../architecture/AutoMovieArchetypeRange";
+import type { AutoMovieArchetypeRange } from "../../architecture/AutoMovieArchetypeRange";
 
 /** A freestanding range with a cooktop and four pan landing surfaces. */
 export function createRangeArchetype(

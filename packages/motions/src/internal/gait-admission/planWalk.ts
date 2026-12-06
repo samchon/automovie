@@ -19,7 +19,7 @@ import { walkWalking } from "../locomotion/walkWalking";
  * speed (Grieve and Gear 1966): `1.2 l sqrt(sqrt(Fr))`, 0.8 hip heights at the
  * normal pace (about 0.4 stature, Perry and Burnfield); the step count is
  * rounded up so every step is at most that long, at the pace's own cadence
- * (`WalkPace`).
+ * (`prepareWalkPace`).
  *
  * Each foot follows the three rockers of stance with its contact point fixed on
  * the floor, and swings between footprints on a minimum-jerk path lifted clear

@@ -1,6 +1,11 @@
-import { IAutoMovieSoftSkin } from "@automovie/interface";
+import type { IAutoMovieSoftSkin } from "@automovie/interface";
 
 import { prepareProjectSoftBodySkinParticle } from "./prepareProjectSoftBodySkinParticle";
+import type { ISoftBodyPreparedSkin } from "./ISoftBodyPreparedSkin";
+import type { ISoftBodyPreparedSkinParticle } from "./ISoftBodyPreparedSkinParticle";
+import type { ISoftBodySkinOpenParticle } from "./ISoftBodySkinOpenParticle";
+import type { ISoftBodySkinParticleOpener } from "./ISoftBodySkinParticleOpener";
+import type { ISoftBodySkinPlacedBackStop } from "./ISoftBodySkinPlacedBackStop";
 import type { ISoftBodySkinProjection } from "./ISoftBodySkinProjection";
 
 /**
@@ -25,43 +30,49 @@ import type { ISoftBodySkinProjection } from "./ISoftBodySkinProjection";
  * normal (no skinned triangle, or one that collapsed) leaves the back stop
  * out, where Jolt would centre the sphere on the skinned position itself. A
  * held particle keeps its anchor's target.
- * Returns: An independent integration's per-particle and whole-skin projections.
+ * @returns An independent integration's per-particle and whole-skin projections.
  */
 export function prepareProjectSoftBodySkin(
   skin: IAutoMovieSoftSkin,
-): IPreparedSkinProjection {
+): ISoftBodyPreparedSkin {
   const normalSlots: number[] = [];
-  const prepareParticles = skin.particles.map((entry, index) => {
-    const { backStop, open } = prepareProjectSoftBodySkinParticle(entry, index);
+  const prepareParticles: ISoftBodySkinParticleOpener[] = skin.particles.map(
+    (entry: IAutoMovieSoftSkin.IParticle, index: number): ISoftBodySkinParticleOpener => {
+    const { backStop, open }: ISoftBodyPreparedSkinParticle =
+      prepareProjectSoftBodySkinParticle(entry, index);
     if (backStop) normalSlots.push(index);
     return { particle: entry.particle, open };
   });
   return { normalSlots, open };
 
   function open(): ISoftBodySkinProjection {
-    const particles = prepareParticles.map(({ particle, open }) => ({
+    const particles: ISoftBodySkinOpenParticle[] = prepareParticles.map(
+      ({ particle, open }: ISoftBodySkinParticleOpener): ISoftBodySkinOpenParticle => ({
       particle,
       ...open(),
     }));
-    const backStops = particles.flatMap(({ particle, placeBackStop }) =>
+    const backStops: ISoftBodySkinPlacedBackStop[] = particles.flatMap(
+      ({ particle, placeBackStop }: ISoftBodySkinOpenParticle): ISoftBodySkinPlacedBackStop[] =>
       placeBackStop === undefined ? [] : [{ particle, placeBackStop }],
     );
     return {
       particles,
-      placeBackStops: (inverseMass, target, normal): void => {
+      placeBackStops: (
+        inverseMass: Float64Array<ArrayBufferLike>,
+        target: Float64Array<ArrayBufferLike>,
+        normal: Float64Array<ArrayBufferLike>,
+      ): void => {
         for (const { particle, placeBackStop } of backStops)
           if (inverseMass[particle] !== 0) placeBackStop(target, normal);
       },
-      project: (predicted, inverseMass, target): void => {
+      project: (
+        predicted: Float64Array<ArrayBufferLike>,
+        inverseMass: Float64Array<ArrayBufferLike>,
+        target: Float64Array<ArrayBufferLike>,
+      ): void => {
         for (const { particle, project } of particles)
           if (inverseMass[particle] !== 0) project(predicted, target);
       },
     };
   }
-}
-
-/** Skin indices needing normals and an independent integration's projections. */
-interface IPreparedSkinProjection {
-  normalSlots: readonly number[];
-  open(): ISoftBodySkinProjection;
 }

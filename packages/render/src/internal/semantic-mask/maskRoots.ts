@@ -1,10 +1,8 @@
 import { AutoMovieEngineRenderSemanticMask } from "@automovie/engine";
-import type {
-  IAutoMovieScene,
-  IAutoMovieSemanticMask,
-  IAutoMovieSemanticMaskEntry,
-} from "@automovie/interface";
+import type { IAutoMovieScene, IAutoMovieSemanticMaskEntry } from "@automovie/interface";
 import type * as THREE from "three";
+
+import type { AutoMovieRenderSemanticMask } from "../../scene/AutoMovieRenderSemanticMask";
 
 /**
  * Objects whose whole subtree belongs to one entry.
@@ -16,9 +14,10 @@ import type * as THREE from "three";
  * the scene a test found convenient to assemble.
  */
 export function maskRoots(
-  props: IMaskRootsProps,
+  props: AutoMovieRenderSemanticMask.IApplyProps,
 ): Map<THREE.Object3D, IAutoMovieSemanticMaskEntry> {
-  const { scene, design, mask }: Parameters<typeof maskRoots>[0] = props;
+  const { scene, design, mask }: AutoMovieRenderSemanticMask.IApplyProps =
+    props;
   if (scene.children.length < design.nodes.length)
     throw new Error(
       `semantic mask cannot resolve staged nodes: the scene holds ${scene.children.length} top-level children for ${design.nodes.length} designed nodes`,
@@ -45,21 +44,4 @@ export function maskRoots(
     if (entry !== undefined) roots.set(object, entry);
   });
   return roots;
-}
-
-interface IMaskRootsProps {
-  /**
-   * Built scene whose initial children follow the design node order.
-   */
-  scene: THREE.Scene;
-
-  /**
-   * Staged node identities used to resolve anonymous top-level groups.
-   */
-  design: IAutoMovieScene;
-
-  /**
-   * Palette from the same production, also indexed by named descendants.
-   */
-  mask: IAutoMovieSemanticMask;
 }

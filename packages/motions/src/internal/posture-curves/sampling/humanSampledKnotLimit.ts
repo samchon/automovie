@@ -1,3 +1,5 @@
+import { HUMAN_SAMPLED_KNOT_LIMIT_INITIAL_SPANS as INITIAL_SPANS } from "./HUMAN_SAMPLED_KNOT_LIMIT_INITIAL_SPANS";
+
 /**
  * The most knots a stretch may take for its spacing to come down to a step
  * and no further: AutoKnots starts from six uniform knots and halves a
@@ -15,8 +17,3 @@ export function humanSampledKnotLimit(width: number, step: number): number {
   );
   return INITIAL_SPANS * 2 ** halvings + 1;
 }
-
-/**
- * The sub-intervals of AutoKnots' six uniform starting knots.
- */
-const INITIAL_SPANS: number = 5;

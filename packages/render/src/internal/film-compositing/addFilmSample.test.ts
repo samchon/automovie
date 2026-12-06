@@ -1,7 +1,7 @@
 import * as THREE from "three";
 
 import type { IAutoMovieRenderFilmResponseRenderer } from "../../scene/IAutoMovieRenderFilmResponseRenderer";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { addFilmSample } from "./addFilmSample";
 import { createFilmSampleSum } from "./createFilmSampleSum";
 import type { IFilmSampleSum } from "./IFilmSampleSum";
@@ -37,10 +37,10 @@ function stage(sum: IFilmSampleSum, overlay: THREE.Mesh, fail: boolean = false):
         toneMapping: renderer.toneMapping,
         exposure: renderer.toneMappingExposure,
         overlayMask: overlay.layers.mask,
-        tSum: uniforms.tSum!.value,
-        tSample: uniforms.tSample!.value,
-        uFirst: uniforms.uFirst!.value,
-        uScale: uniforms.uScale!.value,
+        tSum: uniforms.tSum?.value,
+        tSample: uniforms.tSample?.value,
+        uFirst: uniforms.uFirst?.value,
+        uScale: uniforms.uScale?.value,
       });
       if (fail) throw new Error("lost context");
     },
@@ -73,19 +73,22 @@ describe("addFilmSample", (): void => {
     const camera: THREE.PerspectiveCamera = new THREE.PerspectiveCamera();
     const marched: number[] = [];
     addFilmSample(sum, { renderer, scene: root, camera, linear, index: 0, count: 3, march: (): void => void marched.push(draws.length) });
-    const [first, second] = sum.sums!;
+    const sums: IFilmSampleSum["sums"] = sum.sums;
+    assert.ok(sums !== null);
+    const [first, second] = sums;
     assert.deepEqual(marched, [1]);
     assert.equal(draws.length, 2);
-    const light: IDraw = draws[0]!;
+    const light: IDraw | undefined = draws[0];
+    assert.ok(light !== undefined);
     assert.deepEqual(
       [light.scene, light.target, light.autoClear, light.toneMapping, light.exposure, light.overlayMask],
       [root, linear, true, THREE.NoToneMapping, 1, 0],
     );
-    assert.equal(draws[1]!.scene, sum.frame);
-    assert.equal(draws[1]!.target, second);
-    assert.equal(draws[1]!.tSum, first!.texture);
-    assert.equal(draws[1]!.tSample, linear.texture);
-    assert.deepEqual([draws[1]!.uFirst, draws[1]!.uScale], [1, 1]);
+    assert.equal(draws[1]?.scene, sum.frame);
+    assert.equal(draws[1]?.target, second);
+    assert.equal(draws[1]?.tSum, first.texture);
+    assert.equal(draws[1]?.tSample, linear.texture);
+    assert.deepEqual([draws[1]?.uFirst, draws[1]?.uScale], [1, 1]);
     assert.equal(renderer.getRenderTarget(), prior);
     assert.deepEqual([renderer.toneMapping, renderer.toneMappingExposure, renderer.autoClear], [THREE.ACESFilmicToneMapping, 1.5, false]);
     assert.equal(overlay.layers.mask, 5);
@@ -98,17 +101,19 @@ describe("addFilmSample", (): void => {
     const linear: THREE.WebGLRenderTarget = new THREE.WebGLRenderTarget(4, 2);
     const camera: THREE.PerspectiveCamera = new THREE.PerspectiveCamera();
     addFilmSample(sum, { renderer, scene: root, camera, linear, index: 0, count: 4 });
-    const [even, odd] = sum.sums!;
+    const sums: IFilmSampleSum["sums"] = sum.sums;
+    assert.ok(sums !== null);
+    const [even, odd] = sums;
     draws.length = 0;
     addFilmSample(sum, { renderer, scene: root, camera, linear, index: 3, count: 4 });
-    assert.equal(sum.sums![0], even);
+    assert.equal(sum.sums?.[0], even);
     assert.equal(draws.length, 3);
-    assert.equal(draws[1]!.target, even);
-    assert.equal(draws[1]!.tSum, odd!.texture);
-    assert.equal(draws[1]!.uFirst, 0);
+    assert.equal(draws[1]?.target, even);
+    assert.equal(draws[1]?.tSum, odd.texture);
+    assert.equal(draws[1]?.uFirst, 0);
     assert.deepEqual(
-      [draws[2]!.scene, draws[2]!.target, draws[2]!.autoClear, draws[2]!.tSample, draws[2]!.uFirst, draws[2]!.uScale],
-      [sum.frame, linear, false, even!.texture, 1, 0.25],
+      [draws[2]?.scene, draws[2]?.target, draws[2]?.autoClear, draws[2]?.tSample, draws[2]?.uFirst, draws[2]?.uScale],
+      [sum.frame, linear, false, even.texture, 1, 0.25],
     );
   });
 

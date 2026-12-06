@@ -1,6 +1,6 @@
-import { archetypeBandSweep } from "../../../../../test/src/support/archetypes/archetypeBandSweep";
-import { archetypeExtent } from "../../../../../test/src/support/archetypes/archetypeExtent";
-import { assert, test } from "../../../../../test/src/support/unit";
+import { archetypeBandSweep } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeBandSweep";
+import { archetypeExtent } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeExtent";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { VESSEL_BANDS } from "./VESSEL_BANDS";
 import { VESSEL_MODELS } from "./VESSEL_MODELS";
 import { VESSEL_WALL } from "./VESSEL_WALL";
@@ -19,8 +19,8 @@ const WALLS: readonly string[] = ["wallFront", "wallBack", "wallLeft", "wallRigh
 
 test("draws a pot or a vase from its bands, and a bowl or an ashtray whole from one read model", (): void => {
   const rows: archetypeBandSweep.IRow[] = [];
-  for (const kind of ["saucepan", "stockpot", "vase"] as const)
-    for (const dimension of ["diameter", "height", "mass"] as const) {
+  for (const kind of ["saucepan", "stockpot", "vase"] satisfies ("saucepan" | "stockpot" | "vase")[])
+    for (const dimension of ["diameter", "height", "mass"] satisfies ("diameter" | "height" | "mass")[]) {
       const band = VESSEL_BANDS[kind][dimension];
       assert(band !== undefined, `${kind} ${dimension}`);
       rows.push({ name: `${kind} ${dimension}`, minimum: band.minimum, maximum: band.maximum, source: band.source, measure: (seed: number): number => drawVesselConstruction(kind, {}, seed).d[dimension] });
@@ -69,6 +69,6 @@ test("makes a bowl of ceramic, an ashtray and a vase of glass, and a pot of stee
     ["vase", "glass"],
     ["saucepan", "steel"],
     ["stockpot", "steel"],
-  ] as const)
+  ] satisfies ["bowl" | "ashtray" | "saucepan" | "stockpot" | "vase", string][])
     assert.equal(vessel(kind, 1).model.physicalMaterial, material, kind);
 });

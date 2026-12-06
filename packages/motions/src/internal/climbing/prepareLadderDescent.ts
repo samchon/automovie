@@ -1,42 +1,27 @@
-import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
-import type {
-  AutoMovieHumanSide,
-  IAutoMovieHumanLimbGoal,
-  IAutoMovieMotionEvent,
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionPlan,
-  IAutoMovieMotionHumanContactWindow,
-  IAutoMovieMotionHumanEntryState,
-  IAutoMovieMotionHumanLadder,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieRigidTransform,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import { AutoMovieEngineBoneIndex, AutoMovieEngineFilmTolerance, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import type { AutoMovieHumanSide, IAutoMovieHumanLimbGoal, IAutoMovieMotionEvent, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanActionPlan, IAutoMovieMotionHumanContactWindow, IAutoMovieMotionHumanEntryState, IAutoMovieMotionHumanLadder, IAutoMovieMotionHumanPosture, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanEntry } from "../../authoring/AutoMovieMotionHumanEntry";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
+import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
+import { prepareHumanFootPoint } from "../dance-choreography/prepareHumanFootPoint";
+import { prepareHumanFrame } from "../floor-support/crawl/prepareHumanFrame";
+import { prepareOffset } from "../hand-placement/human-hand/prepareOffset";
 import type { HangBracedLimb } from "../locomotion/HangBracedLimb";
 import type { IHangBracedHold } from "../locomotion/IHangBracedHold";
 import type { IHangBracedStance } from "../locomotion/IHangBracedStance";
 import { planHangBraced } from "../locomotion/planHangBraced";
 import { prepareStandPosture } from "../locomotion/prepareStandPosture";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareHumanFootPoint } from "../dance-choreography/prepareHumanFootPoint";
-import { prepareHumanFrame } from "../floor-support/crawl/prepareHumanFrame";
-import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
-import type { IPair as ILadderAccessRailsPair } from "./ladder-access-rails/IPair";
-import { prepareRead as ladderAccessRailsPrepareRead } from "./ladder-access-rails/prepareRead";
-import { FLOOR_STANCE as PLAN_LADDER_ACCESS_BOUNDS_FLOOR_STANCE } from "./plan-ladder-access-bounds/FLOOR_STANCE";
-import { RELEASE as PLAN_LADDER_ACCESS_BOUNDS_RELEASE } from "./plan-ladder-access-bounds/RELEASE";
-import { BEAT as PLAN_LADDER_ACCESS_BOUNDS_BEAT } from "./plan-ladder-access-bounds/BEAT";
-import type { IRail as ILadderAccessRailsRail } from "./ladder-access-rails/IRail";
-import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
+import type { IPair } from "./ladder-access-rails/IPair";
+import type { IRail } from "./ladder-access-rails/IRail";
+import { prepareRead } from "./ladder-access-rails/prepareRead";
+import { BEAT } from "./plan-ladder-access-bounds/BEAT";
+import { FLOOR_STANCE } from "./plan-ladder-access-bounds/FLOOR_STANCE";
+import { RELEASE } from "./plan-ladder-access-bounds/RELEASE";
+import type { IEnteredHold } from "./prepare-ladder-descent/IEnteredHold";
+import { ORDER } from "./prepare-ladder-descent/ORDER";
+import { refuse } from "./prepare-ladder-descent/refuse";
 
 /** Reverse a fixed ladder course. */
 export function prepareLadderDescent(
@@ -59,8 +44,8 @@ export function prepareLadderDescent(
   const frame: ReturnType<typeof prepareHumanFrame> = prepareHumanFrame(
     ladder.frame,
   );
-  const rails: ILadderAccessRailsPair | undefined = grips === "rails"
-    ? ladderAccessRailsPrepareRead(prop, frame)(context.offset)
+  const rails: IPair | undefined = grips === "rails"
+    ? prepareRead(prop, frame)(context.offset)
     : undefined;
   if (grips === "rails" && rails === undefined)
     refuse("route.grips", grips, "both side rails must be present on the ladder");
@@ -83,7 +68,7 @@ export function prepareLadderDescent(
   const floorPoint: IAutoMovieVector3 = AutoMovieMotionHumanFrame.prepareAt(context, {
     target: {
       type: "surface",
-      under: frame.point({ x: 0, y: 0, z: -PLAN_LADDER_ACCESS_BOUNDS_FLOOR_STANCE }),
+      under: frame.point({ x: 0, y: 0, z: -FLOOR_STANCE }),
     },
   })(0).position;
   const floor: IAutoMovieMotionHumanPosture = prepareStandPosture(body)(
@@ -100,8 +85,8 @@ export function prepareLadderDescent(
     pose: floorPose,
     feet: { left: groundFoot("left"), right: groundFoot("right") },
   };
-  const setup: number = PLAN_LADDER_ACCESS_BOUNDS_RELEASE;
-  const beat: number = PLAN_LADDER_ACCESS_BOUNDS_BEAT;
+  const setup: number = RELEASE;
+  const beat: number = BEAT;
   const phases = AutoMovieMotionHumanPhases.sequence(context, {
     phases: [
       {
@@ -180,7 +165,7 @@ export function prepareLadderDescent(
   function read(
     side: AutoMovieHumanSide,
     limb: HangBracedLimb,
-    rail?: ILadderAccessRailsRail,
+    rail?: IRail,
   ): IEnteredHold {
     const hand: boolean = limb.endsWith("Hand");
     const from: IAutoMovieMotionHumanEntryState.IFrom | undefined = entry.from;
@@ -200,7 +185,7 @@ export function prepareLadderDescent(
           shown[AutoMovieEngineBoneIndex[limb]]!.worldPosition,
           AutoMovieEngineQuaternion.rotateVector(
             shown[AutoMovieEngineBoneIndex[limb]]!.worldRotation,
-            humanHandPrepareOffset(body, side, "grip", "relaxed")().point,
+            prepareOffset(body, side, "grip", "relaxed")().point,
           ),
         )
       : prepareHumanFootPoint(body, side, "ball")()(entry.feet[side]);
@@ -249,7 +234,7 @@ export function prepareLadderDescent(
         floor: true, kind: "bear", step: false, support: { kind: "ground" },
       };
     const rung: IAutoMovieMotionHumanLadder.IRung = rungs[level - 1]!;
-    const rail: ILadderAccessRailsRail | undefined = hand
+    const rail: IRail | undefined = hand
       ? rails?.[side]
       : undefined;
     const site: string = rail?.id ?? rung.id;
@@ -297,29 +282,4 @@ export function prepareLadderDescent(
         : { kind: "prop", subject, point: site, carries: false },
     };
   }
-}
-
-interface IEnteredHold {
-  level: number;
-  point: IAutoMovieVector3;
-  support: IAutoMovieMotionHumanContactWindow.ISupport;
-}
-
-/** Match the four-beat lateral pattern used by ladder ascent. */
-const ORDER: readonly HangBracedLimb[] = [
-  "rightHand",
-  "rightFoot",
-  "leftHand",
-  "leftFoot",
-];
-
-/** Describe a missing material course or an incompatible entered stance. */
-function refuse(axis: string, value: unknown, reason: string): never {
-  throw new AutoMovieMotionHumanRefusal({
-    kind: axis === "base" ? "base" : "affordance",
-    axis,
-    value,
-    reason,
-    fix: "enter on both grips and both footholds of a fixed ladder with enough material below",
-  });
 }

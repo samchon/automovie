@@ -18,10 +18,11 @@ import { GESTURE_STRAIGHT_TRUNK as STRAIGHT } from "./GESTURE_STRAIGHT_TRUNK";
 /**
  * The bend of a posture's spine from a reference trunk, in the posture's
  * heading frame about its root. Read once on the gesture's entry.
- * Parameter body: The body.
- * Parameter reference: Trunk joints defining the gesture's neutral placement.
+ *
+ * @param body The body.
+ * @param reference Trunk joints defining the gesture's neutral placement.
  * Each omitted joint is straight.
- * Returns: For the posture, the bend, or none for a straight trunk.
+ * @returns For the posture, the bend, or none for a straight trunk.
  */
 export function prepareGestureBend(
   body: IAutoMovieMotionHumanBody,

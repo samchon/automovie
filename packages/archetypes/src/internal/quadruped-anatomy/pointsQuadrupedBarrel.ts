@@ -1,9 +1,9 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IQuadrupedBarrelSection } from "./IQuadrupedBarrelSection";
+import { QUADRUPED_BARREL_LATITUDES } from "./QUADRUPED_BARREL_LATITUDES";
 import { QUADRUPED_BARREL_SIDES } from "./QUADRUPED_BARREL_SIDES";
-import type { IQuadrupedBarrelWrap } from "./IQuadrupedBarrelWrap";
-import { vertexQuadrupedBarrel } from "./vertexQuadrupedBarrel";
+import { ringQuadrupedBarrel } from "./ringQuadrupedBarrel";
 
 /**
  * The hull's generating points in the part's frame.
@@ -19,37 +19,14 @@ export function pointsQuadrupedBarrel(
   const half: number = length / 2;
   const result: IAutoMovieVector3[] = [];
   for (const sign of [-1, 1])
-    for (let k: number = 0; k < LATITUDES; k++) {
-      const angle: number = (k * Math.PI) / (2 * LATITUDES);
+    for (let k: number = 0; k < QUADRUPED_BARREL_LATITUDES; k++) {
+      const angle: number = (k * Math.PI) / (2 * QUADRUPED_BARREL_LATITUDES);
       const shrink: number = Math.cos(angle);
       const y: number = sign * (half + section.halfDepth * Math.sin(angle));
       for (let j: number = 0; j < QUADRUPED_BARREL_SIDES; j++)
-        result.push(ring(section, shrink, j, y));
+        result.push(ringQuadrupedBarrel(section, shrink, j, y));
     }
   result.push({ x: 0, y: -(half + section.halfDepth), z: 0 });
   result.push({ x: 0, y: half + section.halfDepth, z: 0 });
   return result;
 }
-
-/**
- * One point of a ring.
- */
-function ring(
-  section: IQuadrupedBarrelSection,
-  shrink: number,
-  j: number,
-  y: number,
-): IAutoMovieVector3 {
-  const unit: IQuadrupedBarrelWrap = vertexQuadrupedBarrel(j);
-  return {
-    x: section.halfWidth * shrink * unit.across,
-    y,
-    z: section.halfDepth * shrink * unit.along,
-  };
-}
-
-/**
- * Rings on each half-ellipsoid end, the cylinder's rim included; the pole
- * closes it.
- */
-const LATITUDES: number = 4;

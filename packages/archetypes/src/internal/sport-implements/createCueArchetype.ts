@@ -3,7 +3,11 @@ import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeCue } from "../../sport/AutoMovieArchetypeCue";
+import type { AutoMovieArchetypeCue } from "../../sport/AutoMovieArchetypeCue";
+import { CUE_BANDS } from "./CUE_BANDS";
+import { CUE_BUTTS } from "./CUE_BUTTS";
+import { CUE_SHAFTS } from "./CUE_SHAFTS";
+import { CUE_UNITS } from "./CUE_UNITS";
 import type { ICueButtModel } from "./ICueButtModel";
 import type { ICueShaft } from "./ICueShaft";
 
@@ -18,24 +22,16 @@ export function createCueArchetype(
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeCue.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeCue.Dimension>(
       "cue",
-      AutoMovieArchetypeCue.UNITS,
+      CUE_UNITS,
       seed,
       params,
     );
-  const buttModel: ICueButtModel = draw.model<AutoMovieArchetypeCue.Butt>(
-    "buttSize",
-    params.buttSize,
-    AutoMovieArchetypeCue.BUTTS,
-  );
-  const shaft: ICueShaft = draw.model<AutoMovieArchetypeCue.Shaft>(
-    "shaft",
-    params.shaft,
-    AutoMovieArchetypeCue.SHAFTS,
-  );
+  const buttModel: ICueButtModel = draw.model("buttSize", params.buttSize, CUE_BUTTS);
+  const shaft: ICueShaft = draw.model("shaft", params.shaft, CUE_SHAFTS);
   const d: Record<AutoMovieArchetypeCue.Dimension, number> = {
-    ...draw.dimensions(AutoMovieArchetypeCue.BANDS),
-    butt: buttModel.figures.butt!,
-    tip: shaft.figures.tip!,
+    ...draw.dimensions(CUE_BANDS),
+    butt: buttModel.figures.butt,
+    tip: shaft.figures.tip,
   };
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeCue.Affordance,

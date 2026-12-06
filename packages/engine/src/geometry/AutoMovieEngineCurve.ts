@@ -112,6 +112,18 @@ export namespace AutoMovieEngineCurve {
    *
    * Validate policy, boundary data and registry IDs. Cell and chunk minima are
    * one and three. The first vertex index defaults to zero.
+   *
+   * @param input Canonical atlas and finite positive tolerance. Cell and chunk
+   *   limits are safe integers with minima of one and three, respectively. The
+   *   first vertex index is a nonnegative safe integer and defaults to zero.
+   *   Patch and authority coefficient IDs are safe in-range registry indices.
+   *   Supply Boolean retention flags when requesting optional output buffers.
+   * @param SIDES Control slots for each oriented patch side.
+   * @param CORNERS Unit chart coordinates and control slot for each corner.
+   * @returns Prepared boundary data and retained plans with diagnostics.
+   * @throws Error for malformed global policy, registry addresses or boundary
+   *   declarations. A nonfinite arithmetic estimate leaves an empty local plan
+   *   with its diagnostic.
    */
   export function bicubicAtlasPlan64(
     input: IAutoMovieBicubicAtlasTessellation64.IInput,
@@ -350,6 +362,12 @@ export namespace AutoMovieEngineCurve {
    * charts. Panels range from 1 to 1024, defaulting to 1. The caller sets
    * convergence criteria. Invalid arithmetic throws and derivative exceptions
    * propagate.
+   *
+   * @param pieces Original derivative readers with finite closed domains.
+   * @param subdivisions Panels per piece in the coarse estimate.
+   * @returns Finite finer length and observed difference, in millimetres.
+   * @throws Error for invalid charts or unresolved arithmetic. A derivative
+   *   callback's exception propagates unchanged.
    */
   export function measureCurveLength64(
     pieces: IAutoMovieMeasureCurveLength64.IPieces,
@@ -584,6 +602,9 @@ export namespace AutoMovieEngineCurve {
    *
    * Retain finite positive-area faces with incidence diagnostics. Unresolved
    * normals are zero. Invalid rings or walks and overflowing area sums throw.
+   *
+   * @throws Error for invalid rings or walks, or if a pair's retained areas
+   *   overflow when summed.
    */
   export function tessellateContourPath64(
     input: IAutoMovieTessellateContourPath64.IInput,

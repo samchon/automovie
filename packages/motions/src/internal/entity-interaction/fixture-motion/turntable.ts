@@ -5,7 +5,8 @@ import type {
   IAutoMovieMotionProfile,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
-import { admitFixtureRange, admitFixtureJoint } from "../fixtureAdmission";
+import { admitFixtureRange } from "../fixtureAdmission-operations/admitFixtureRange";
+import { admitFixtureJoint } from "../fixtureAdmission-operations/admitFixtureJoint";
 
 /**
  * Push a turntable through an angle profile and let it coast at release.

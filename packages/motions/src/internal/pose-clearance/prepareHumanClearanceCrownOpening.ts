@@ -30,12 +30,12 @@ export function prepareHumanClearanceCrownOpening({
     AutoMovieEngineMotionSampling.prepareMinimumJerk();
   const crownAt: ReturnType<typeof prepareHumanTrunkRegion> =
     prepareHumanTrunkRegion({ body, region: "crown" });
-  const over = (posture: IAutoMovieMotionHumanPosture): number => {
+  function over(posture: IAutoMovieMotionHumanPosture): number {
     const crown: IAutoMovieVector3 = crownAt(posture).point;
     const beyond: number =
       (crown.x - position.x) * out.x + (crown.z - position.z) * out.z;
     return beyond > outside ? -Infinity : crown.y - top;
-  };
+  }
   const needs: IHumanClearanceCrownDuckNeed[] = [];
   for (let k: number = 0; k <= samples; ++k) {
     const t: number = (k / samples) * end;
@@ -43,8 +43,10 @@ export function prepareHumanClearanceCrownOpening({
     if (over(posture) <= 0) continue;
 
     // This sample's trials change only the bowing joints' flexion.
-    const trial = bow(posture);
-    const overAt = (ratio: number): number => over(trial(ratio));
+    const trial: ReturnType<IPrepareHumanClearanceCrownOpeningProps["bow"]> = bow(posture);
+    function overAt(ratio: number): number {
+      return over(trial(ratio));
+    }
     const excess: number = overAt(1);
     if (excess > 0) refuse(t, excess);
     // The least share that clears, to the sixteen halvings of the share

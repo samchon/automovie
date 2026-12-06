@@ -1,3 +1,4 @@
+import type { IHumanFitFloorVector } from "./IHumanFitFloorVector";
 import type {
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
@@ -7,9 +8,7 @@ import type { IHumanFitBalanceBaseThrough } from "./IHumanFitBalanceBaseThrough"
 import type { IHumanFitBalanceReading } from "./IHumanFitBalanceReading";
 import type { IHumanFitBalanceRider } from "./IHumanFitBalanceRider";
 import { prepareHumanFitBalanceDistance } from "./prepareHumanFitBalanceDistance";
-import type { IAtN } from "./prepare-human-fit-balance-at/IAtN";
 import { preparePlaced } from "./prepare-human-fit-balance-at/preparePlaced";
-import type { IAtT } from "./prepare-human-fit-balance-at/IAtT";
 import { direction } from "./prepare-human-fit-balance-at/direction";
 
 /**
@@ -27,7 +26,7 @@ export function prepareHumanFitBalanceAt(
   reading: IHumanFitBalanceReading,
   k: number,
 ): (bones: IAutoMovieResolvedBones, com: IAutoMovieVector3) => number {
-  const n: IAtN = reading.normals[k]!;
+  const n: IHumanFitFloorVector = reading.normals[k]!;
   const through: IHumanFitBalanceBaseThrough | undefined =
     reading.through?.[k];
   if (reading.riders === undefined || through === undefined) {
@@ -48,16 +47,16 @@ export function prepareHumanFitBalanceAt(
   if (through.kind === "cap")
     return (bones: IAutoMovieResolvedBones, com: IAutoMovieVector3): number => {
     const p: IAutoMovieVector3 = placedP(bones);
-    const t: IAtT = direction(p, placedQ(bones));
+    const t: IHumanFitFloorVector = direction(p, placedQ(bones));
     return t.x * (com.x - p.x) + t.z * (com.z - p.z);
   };
 
   // A side keeps the reading's inward orientation of its line.
-  const was: IAtT = direction(first.world, second.world);
+  const was: IHumanFitFloorVector = direction(first.world, second.world);
   const sign: number = n.x * -was.z + n.z * was.x >= 0 ? 1 : -1;
   return (bones: IAutoMovieResolvedBones, com: IAutoMovieVector3): number => {
     const p: IAutoMovieVector3 = placedP(bones);
-    const t: IAtT = direction(p, placedQ(bones));
+    const t: IHumanFitFloorVector = direction(p, placedQ(bones));
     return sign * (-t.z * (com.x - p.x) + t.x * (com.z - p.z));
   };
 }

@@ -8,7 +8,7 @@ import type {
   IAutoMoviePlanarPoint,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { PREPARE_MOUNT_SEAT_DATA_DOWN } from "./PrepareMountSeatData";
+import { DOWN } from "../../reference-frames/DOWN";
 import type { IPrepareMountSeatSolid } from "./IPrepareMountSeatSolid";
 
 /**
@@ -35,7 +35,7 @@ export function prepareBearsPatch(
       for (const witness of manifold(
         { ...pose, position: AutoMovieEngineVector3.add(pose.position, point) },
         deck.pose,
-        PREPARE_MOUNT_SEAT_DATA_DOWN,
+        DOWN,
       ))
         if (
           Math.abs(witness.pointA.y - height) <= tolerance &&

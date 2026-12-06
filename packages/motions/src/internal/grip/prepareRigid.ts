@@ -4,7 +4,7 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
 
 import type { IGrasp } from "./IGrasp";
-import { IDENTITY } from "./IDENTITY";
+import { ORIGIN } from "../reference-frames/ORIGIN";
 import { OPPOSED } from "./OPPOSED";
 
 /**
@@ -46,12 +46,12 @@ export function prepareRigid(
   const contact: boolean =
     (goal.align ?? (goal.target.type === "site" ? "contact" : "frame")) ===
     "contact";
-  const offset: IAutoMovieRigidTransform = goal.offset ?? IDENTITY;
+  const offset: IAutoMovieRigidTransform = goal.offset ?? ORIGIN;
   const approach: IAutoMovieVector3 = goal.approach ?? { x: 0, y: -1, z: 0 };
   const opposed: (
     local: IAutoMovieRigidTransform,
   ) => IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.prepareCompose(
-    contact ? OPPOSED : IDENTITY,
+    contact ? OPPOSED : ORIGIN,
   );
   const offsetBy: (
     local: IAutoMovieRigidTransform,

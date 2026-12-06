@@ -1,6 +1,13 @@
 import type { IHumanGroupContactLink } from "./IHumanGroupContactLink";
 
-/** Index declared links by unordered cast slots and retain declaration order. */
+/**
+ * Index declared links by unordered cast slots and retain declaration order.
+ *
+ * The pair key is canonicalized before lookup, lower slot first, as in
+ * bullet3 d3afe76, src/BulletCollision/BroadphaseCollision/btOverlappingPairCache.cpp,
+ * `btHashedOverlappingPairCache::findPair`. Only the pair indexing is borrowed:
+ * each pair keeps its links in authored order for the phase sweep.
+ */
 export function indexGroupContactPairs<Link extends IHumanGroupContactLink>(
   subjects: readonly string[],
   edges: readonly Link[],

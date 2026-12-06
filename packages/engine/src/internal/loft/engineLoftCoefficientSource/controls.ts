@@ -6,7 +6,7 @@ import { AutoMovieEngineStationHermite } from "../../../geometry/AutoMovieEngine
 import { forward } from "./forward";
 import { endpoint } from "./endpoint";
 import { poleStation } from "./poleStation";
-import { same } from "./same";
+import { sameParameter } from "../../curve/engineViewParameter/sameParameter";
 import { validate } from "./validate";
 
 /**
@@ -59,7 +59,7 @@ export function controls(
   } else {
     if (
       b.coefficientSource === undefined ||
-      !same(source.parameter, b.coefficientSource.parameter)
+      !sameParameter(source.parameter, b.coefficientSource.parameter)
     )
       return null;
     left = endpoint(a);

@@ -8,12 +8,12 @@ import { courbetteEquineAirs } from "./courbetteEquineAirs";
 /**
  * A held air or a courbette, from the rear the stance rows plan at the air's
  * pitch.
- * Parameter body: The prepared solver.
- * Parameter cue: The air or the courbette.
- * Parameter rear: The stance rows' rear planner from the same start.
- * Returns: The air's plan: the rear at its pitch for a held air, the leaps
+ * @param body The prepared solver.
+ * @param cue The air or the courbette.
+ * @param rear The stance rows' rear planner from the same start.
+ * @returns The air's plan: the rear at its pitch for a held air, the leaps
  * from a levade for a courbette.
- * As `courbette` refuses.
+ * @throws {RangeError} As `courbette` refuses.
  */
 export function heldEquineAirs<Id extends string, D extends string>(
   body: IEquineBodyPosePrepared<Id, D>,

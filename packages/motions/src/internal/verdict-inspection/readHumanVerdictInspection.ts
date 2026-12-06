@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanVerdicts } from "../../audit/AutoMovieMotionHumanVerdicts";
+import { humanVerdictPathOf } from "./humanVerdictPathOf";
 import type { IHumanVerdictInspectionPacket as Packet } from "./IHumanVerdictInspectionPacket";
 import { inspectHumanVerdictReport } from "./inspectHumanVerdictReport";
 
@@ -26,7 +27,7 @@ export function readHumanVerdictInspection(source: IAutoMovieMotionHumanVerdicts
         person: IAutoMovieMotionHumanPerformer,
       ): IAutoMovieMotionHumanVerdicts.IPerformer => ({
         subject: person.subject,
-        path: pathOf(source.paths, person.subject),
+        path: humanVerdictPathOf(source.paths, person.subject),
         airborne: AutoMovieMotionHumanVerdicts.airborne(
           source.performance,
           person.subject,
@@ -35,17 +36,4 @@ export function readHumanVerdictInspection(source: IAutoMovieMotionHumanVerdicts
     ),
     start,
   );
-}
-
-/**
- * The entity path of one performer.
- */
-function pathOf(
-  paths: Readonly<Record<string, string>>,
-  subject: string,
-): string {
-  const path: string | undefined = paths[subject];
-  if (path === undefined)
-    throw new Error(`The film gives no entity path for performer ${subject}.`);
-  return path;
 }

@@ -16,12 +16,15 @@ import {
 } from "@automovie/interface";
 
 import { AutoMovieEngineProp } from "../../film/AutoMovieEngineProp";
-import { AutoMovieEngineResolve } from "../../resolve/AutoMovieEngineResolve";
 import { AutoMovieEngineMotionValidation } from "../../validation/AutoMovieEngineMotionValidation";
 import { AutoMovieEngineViolationCollector } from "../validation-diagnostics/AutoMovieEngineViolationCollector";
 import { validateHonorableChannel } from "../motion-validation/validateHonorableChannel";
 import { authoredRotationCriticalTimes } from "../performance-gates/authoredRotationCriticalTimes";
 import { pushViolation } from "../validation-shared/pushViolation";
+import { sceneToNodes } from "../scene-graph/resolve/sceneToNodes";
+import { channelKey } from "../scene-graph/resolve/channelKey";
+import { placementNodePrefix } from "../scene-graph/resolve/placementNodePrefix";
+import { prepareResolveFrame } from "../scene-graph/resolve/prepareResolveFrame";
 
 export function gateAuthoredObjectMotions(
   gate: IAutoMovieObjectMotionGate,
@@ -42,7 +45,7 @@ export function gateAuthoredObjectMotions(
     ...gate.scene.cameras.map((camera: IAutoMovieCamera): string => camera.id),
     ...gate.scene.lights.map((light: IAutoMovieLight): string => light.id),
   ];
-  const lowered: IAutoMovieNode[] = AutoMovieEngineResolve.sceneToNodes({
+  const lowered: IAutoMovieNode[] = sceneToNodes({
     scene: gate.scene,
     props: registry,
     allowPartialModels: true,
@@ -71,7 +74,7 @@ export function gateAuthoredObjectMotions(
   const bakedChannels: string[] = gate.baked.flatMap(
     (clip: IAutoMovieClip): string[] =>
       clip.tracks.map((track: IAutoMovieTrack): string =>
-        AutoMovieEngineResolve.channelKey(track.channel),
+        channelKey(track.channel),
       ),
   );
   const bakedIds: string[] = gate.baked.map(
@@ -98,7 +101,7 @@ export function gateAuthoredObjectMotions(
       );
       return;
     }
-    const key: string = AutoMovieEngineResolve.channelKey(channel);
+    const key: string = channelKey(channel);
     if (bakedChannels.includes(key))
       pushViolation(
         violations,
@@ -164,7 +167,7 @@ export function gateAuthoredObjectMotions(
         {
           profile: spec.articulation.profile,
           binding: spec.articulation.binding,
-          nodePrefix: AutoMovieEngineResolve.placementNodePrefix(placement.id),
+          nodePrefix: placementNodePrefix(placement.id),
         },
       ];
     },
@@ -178,11 +181,11 @@ export function gateAuthoredObjectMotions(
   const driven: string[] = gate.clips.flatMap(
     (clip: IAutoMovieClip): string[] =>
       clip.tracks.map((track: IAutoMovieTrack): string =>
-        AutoMovieEngineResolve.channelKey(track.channel),
+        channelKey(track.channel),
       ),
   );
   const reported: string[] = [];
-  const resolve = AutoMovieEngineResolve.prepareResolveFrame({
+  const resolve = prepareResolveFrame({
     nodes: lowered,
     clip: gate.clips,
     limits: [],

@@ -10,13 +10,14 @@ import { GESTURE_TRUNK_POSED_KINDS as TRUNK_POSED } from "./GESTURE_TRUNK_POSED_
 
 /**
  * A hand's goal at a share of the stroke.
- * Parameter kind: The gesture.
- * Parameter body: The body.
- * Parameter side: The hand.
- * Parameter cycles: Stroke cycles.
- * Returns: For the stroke share in [0, 1], 0 being the goal the preparation
+ *
+ * @param kind The gesture.
+ * @param body The body.
+ * @param side The hand.
+ * @param cycles Stroke cycles.
+ * @returns For the stroke share in [0, 1], 0 being the goal the preparation
  * reaches, and the instant's inputs, the goal.
- * For a gesture that moves no hand, or `point` without a
+ * @throws {Error} For a gesture that moves no hand, or `point` without a
  * target.
  */
 export function prepareGestureHand(

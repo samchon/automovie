@@ -1,6 +1,7 @@
 import type { IAutoMovieConstraintViolation } from "@automovie/interface";
 
-import { AutoMovieEngineValidation } from "../../validation/AutoMovieEngineValidation";
+import { validateUniqueBy } from "../validation-diagnostics/validateUniqueBy";
+import type { IValidateUniqueIdsItem } from "./IValidateUniqueIdsItem";
 
 /**
  * Map record ids to element paths before validateUniqueBy checks duplicates.
@@ -11,9 +12,12 @@ export function validateUniqueIds(
   label: string,
   violations: IAutoMovieConstraintViolation[],
 ): void {
-  AutoMovieEngineValidation.validateUniqueBy(
+  validateUniqueBy(
     items.map(
-      (item: { id: string }, index: number): { id: string; path: string } => ({
+      (
+        item: IValidateUniqueIdsItem,
+        index: number,
+      ): { id: string; path: string } => ({
         id: item.id,
         path: `${path}[${index}].id`,
       }),
@@ -21,8 +25,4 @@ export function validateUniqueIds(
     label,
     violations,
   );
-}
-
-interface IValidateUniqueIdsItem {
-  id: string;
 }

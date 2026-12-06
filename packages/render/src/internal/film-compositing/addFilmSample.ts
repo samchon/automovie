@@ -1,9 +1,9 @@
 import * as THREE from "three";
-
 import { collectFilmOverlays } from "./collectFilmOverlays";
 import type { IFilmSampleSum } from "./IFilmSampleSum";
 import type { IFilmSampleSumProps } from "./IFilmSampleSumProps";
 import { prepareFilmSampleSumTargets } from "./prepareFilmSampleSumTargets";
+import type { IFilmSampleSumPrior } from "./IFilmSampleSumPrior";
 
 /**
  * Render sample `index` of `count` into `linear` and add it to the sum; after
@@ -74,12 +74,4 @@ export function addFilmSample(
     renderer.toneMappingExposure = prior.exposure;
     renderer.autoClear = prior.autoClear;
   }
-}
-
-/** The renderer state `addFilmSample` restores. */
-interface IFilmSampleSumPrior {
-  target: THREE.WebGLRenderTarget | null;
-  toneMapping: THREE.ToneMapping;
-  exposure: number;
-  autoClear: boolean;
 }

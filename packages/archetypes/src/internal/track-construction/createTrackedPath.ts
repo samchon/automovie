@@ -19,10 +19,11 @@ import { UP } from "../world-axes/UP";
 
 /**
  * Prepare a reusable banked path through XYZ waypoints.
- * Parameter input: Local waypoints, closure and optional bank and lateral input.
- * Returns: Approximate arc stations and their shared rigid frame sampler.
- * On malformed points or orientation, degenerate travel or distances
- * the sampled frame cannot represent.
+ *
+ * @param input Local waypoints, closure and optional bank and lateral input.
+ * @returns Approximate arc stations and their shared rigid frame sampler.
+ * @throws {Error} On malformed points or orientation, degenerate travel or
+ *   distances the sampled frame cannot represent.
  */
 export function createTrackedPath(
   input: IAutoMovieTrackPath.IInput,

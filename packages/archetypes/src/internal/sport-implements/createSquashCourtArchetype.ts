@@ -10,7 +10,13 @@ import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDraw
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
-import { AutoMovieArchetypeSquashCourt } from "../../sport/AutoMovieArchetypeSquashCourt";
+import type { AutoMovieArchetypeSquashCourt } from "../../sport/AutoMovieArchetypeSquashCourt";
+import { SQUASH_COURT_BACK } from "./SQUASH_COURT_BACK";
+import { SQUASH_COURT_FRONT } from "./SQUASH_COURT_FRONT";
+import { SQUASH_COURT_LENGTH } from "./SQUASH_COURT_LENGTH";
+import { SQUASH_COURT_SHORT } from "./SQUASH_COURT_SHORT";
+import { SQUASH_COURT_TIN } from "./SQUASH_COURT_TIN";
+import { SQUASH_COURT_WIDTH } from "./SQUASH_COURT_WIDTH";
 
 /**
  * A singles squash court at the World Squash Federation's dimensions: the floor
@@ -34,17 +40,17 @@ export function createSquashCourtArchetype(
     draw,
   });
   const wall: number = 0.1;
-  const front: number = AutoMovieArchetypeSquashCourt.LENGTH / 2;
+  const front: number = SQUASH_COURT_LENGTH / 2;
   builder.box(
     "frontWall",
     AutoMovieEngineVector3.create(
-      AutoMovieArchetypeSquashCourt.WIDTH + 2 * wall,
-      AutoMovieArchetypeSquashCourt.FRONT,
+      SQUASH_COURT_WIDTH + 2 * wall,
+      SQUASH_COURT_FRONT,
       wall,
     ),
     AutoMovieEngineVector3.create(
       0,
-      AutoMovieArchetypeSquashCourt.FRONT / 2,
+      SQUASH_COURT_FRONT / 2,
       front + wall / 2,
     ),
     { color: "#f4f4f0" },
@@ -52,34 +58,34 @@ export function createSquashCourtArchetype(
   builder.box(
     "backWall",
     AutoMovieEngineVector3.create(
-      AutoMovieArchetypeSquashCourt.WIDTH + 2 * wall,
-      AutoMovieArchetypeSquashCourt.BACK,
+      SQUASH_COURT_WIDTH + 2 * wall,
+      SQUASH_COURT_BACK,
       wall,
     ),
     AutoMovieEngineVector3.create(
       0,
-      AutoMovieArchetypeSquashCourt.BACK / 2,
+      SQUASH_COURT_BACK / 2,
       -front - wall / 2,
     ),
     { color: "#f4f4f0" },
   );
   for (const side of [-1, 1]) {
-    const inner: number = (side * AutoMovieArchetypeSquashCourt.WIDTH) / 2;
+    const inner: number = (side * SQUASH_COURT_WIDTH) / 2;
     const outer: number =
-      side * (AutoMovieArchetypeSquashCourt.WIDTH / 2 + wall);
+      side * (SQUASH_COURT_WIDTH / 2 + wall);
     builder.convex(
       side < 0 ? "leftWall" : "rightWall",
       [inner, outer].flatMap((x: number): IAutoMovieVector3[] => [
         AutoMovieEngineVector3.create(x, 0, -front),
         AutoMovieEngineVector3.create(
           x,
-          AutoMovieArchetypeSquashCourt.BACK,
+          SQUASH_COURT_BACK,
           -front,
         ),
         AutoMovieEngineVector3.create(x, 0, front),
         AutoMovieEngineVector3.create(
           x,
-          AutoMovieArchetypeSquashCourt.FRONT,
+          SQUASH_COURT_FRONT,
           front,
         ),
       ]),
@@ -90,22 +96,22 @@ export function createSquashCourtArchetype(
   builder.box(
     "tin",
     AutoMovieEngineVector3.create(
-      AutoMovieArchetypeSquashCourt.WIDTH,
-      AutoMovieArchetypeSquashCourt.TIN,
+      SQUASH_COURT_WIDTH,
+      SQUASH_COURT_TIN,
       0.02,
     ),
     AutoMovieEngineVector3.create(
       0,
-      AutoMovieArchetypeSquashCourt.TIN / 2,
+      SQUASH_COURT_TIN / 2,
       front - 0.01,
     ),
     { color: "#c0392b" },
   );
   for (const [id, y, z] of [
-    ["front", AutoMovieArchetypeSquashCourt.FRONT / 2, front],
-    ["back", AutoMovieArchetypeSquashCourt.BACK / 2, -front],
-    ["tin", AutoMovieArchetypeSquashCourt.TIN, front],
-    ["t", 0, front - AutoMovieArchetypeSquashCourt.SHORT],
+    ["front", SQUASH_COURT_FRONT / 2, front],
+    ["back", SQUASH_COURT_BACK / 2, -front],
+    ["tin", SQUASH_COURT_TIN, front],
+    ["t", 0, front - SQUASH_COURT_SHORT],
   ] as const)
     builder.affordance({
       id,

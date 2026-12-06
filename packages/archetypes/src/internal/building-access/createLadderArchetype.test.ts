@@ -1,10 +1,11 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import type { AutoMovieArchetypeLadder } from "../../architecture/AutoMovieArchetypeLadder";
 import { createLadderArchetype } from "./createLadderArchetype";
 
-const LEANING = { kind: "leaning", rungs: 8, spacing: 0.3, width: 0.35, rungDiameter: 0.03, mass: 1 } as const;
+const LEANING: AutoMovieArchetypeLadder.IParams = { kind: "leaning", rungs: 8, spacing: 0.3, width: 0.35, rungDiameter: 0.03, mass: 1 };
 
 const dot = (a: IAutoMovieVector3, b: IAutoMovieVector3): number => a.x * b.x + a.y * b.y + a.z * b.z;
 
@@ -36,7 +37,7 @@ test("spaces the rungs one spacing apart up the rails, the first one spacing off
 
 test("sets the rails outside the rung's clear width", (): void => {
   const ladder = createLadderArchetype(LEANING);
-  for (const [side, sign] of [["leftRail", 1], ["rightRail", -1]] as const)
+  for (const [side, sign] of [["leftRail", 1], ["rightRail", -1]] satisfies ["leftRail" | "rightRail", number][])
     assert.ok(Math.abs(ladder.affordance(side).frame.translation.x - sign * (0.35 / 2 + 0.015)) <= 1e-12, side);
 });
 

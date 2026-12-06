@@ -1,21 +1,15 @@
-import {
-  AutoMovieEngineMath,
-  AutoMovieEngineQuaternion,
-} from "@automovie/engine";
-import type {
-  AutoMovieHumanLimb,
-  AutoMovieHumanoidBone,
-  IAutoMovieHumanLimbGoal,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieQuaternion,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import { AutoMovieEngineMath, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import type { AutoMovieHumanLimb, AutoMovieHumanoidBone, IAutoMovieHumanLimbGoal, IAutoMovieMotionHumanPosture, IAutoMovieQuaternion } from "@automovie/interface";
 
 import type { IHumanKnot } from "./IHumanKnot";
+import type { IHumanPostureTrajectoryHeld } from "./IHumanPostureTrajectoryHeld";
+import type { IHumanPostureTrajectoryTraced } from "./IHumanPostureTrajectoryTraced";
 import type { IPrepareHumanKnotTrajectoryTrajectory } from "./IPrepareHumanKnotTrajectoryTrajectory";
 import type { IPrepareHumanPostureTrajectoryKnot } from "./IPrepareHumanPostureTrajectoryKnot";
 import { prepareHumanKnotTrajectory } from "./prepareHumanKnotTrajectory";
 import { prepareHumanLastAtOrBelow } from "./prepareHumanLastAtOrBelow";
+import { ZERO_TUPLE } from "../reference-frames/ZERO_TUPLE";
+import { prepareHumanPostureTrajectoryPointAt as pointAt } from "./prepareHumanPostureTrajectoryPointAt";
 
 /**
  * Prepare a posture trajectory through key postures solved in preparation and
@@ -42,8 +36,15 @@ export function prepareHumanPostureTrajectory(
   knots: readonly IPrepareHumanPostureTrajectoryKnot[],
 ): (t: number) => IAutoMovieMotionHumanPosture {
   const first: IAutoMovieMotionHumanPosture = knots[0]!.posture;
-  const bones = Object.keys(
-    Object.assign({}, ...knots.map((knot) => knot.posture.joints)),
+  const bones: AutoMovieHumanoidBone[] = Object.keys(
+    Object.assign(
+      {},
+      ...knots.map(
+        (
+          knot: IPrepareHumanPostureTrajectoryKnot,
+        ): IAutoMovieMotionHumanPosture["joints"] => knot.posture.joints,
+      ),
+    ),
   ) as AutoMovieHumanoidBone[];
   const limbs: AutoMovieHumanLimb[] = (
     Object.keys(first.limbs) as AutoMovieHumanLimb[]
@@ -85,7 +86,7 @@ export function prepareHumanPostureTrajectory(
         rows: readonly (readonly number[])[],
         { posture },
       ): readonly (readonly number[])[] => {
-        const raw: readonly number[] = posture.joints[bone] ?? ZERO;
+        const raw: readonly number[] = posture.joints[bone] ?? ZERO_TUPLE;
         const before: readonly number[] | undefined = rows.at(-1);
         return [
           ...rows,
@@ -133,10 +134,13 @@ export function prepareHumanPostureTrajectory(
       ...angles.flatMap((rows): readonly number[] => rows[k]!),
       ...limbs.flatMap((limb): number[] => {
         const goal: IAutoMovieHumanLimbGoal = p.limbs[limb]!;
-        return [...vector(goal.point), ...vector(goal.bend)];
+        return [
+          ...AutoMovieEngineVector3.toTuple(goal.point),
+          ...AutoMovieEngineVector3.toTuple(goal.bend),
+        ];
       }),
       ...contacted.flatMap((limb): number[] =>
-        vector(p.limbs[limb]!.contact!),
+        AutoMovieEngineVector3.toTuple(p.limbs[limb]!.contact!),
       ),
       ...turns.flatMap((rows): number[] => {
         const q: IAutoMovieQuaternion = rows[k]!;
@@ -156,10 +160,19 @@ export function prepareHumanPostureTrajectory(
   const limbStart: number = 6 + 3 * bones.length;
   const contactStart: number = limbStart + 6 * limbs.length;
   const turnStart: number = contactStart + 3 * contacted.length;
-  const joint = bones.map((bone, b) => ({ bone, at: 6 + 3 * b }));
-  const traced = limbs.map((limb, l) => {
-    const contact: number = contacted.findIndex((own) => own === limb);
-    const turn: number = rotated.findIndex((own) => own === limb);
+  const joint: readonly { bone: AutoMovieHumanoidBone; at: number }[] = bones.map(
+    (
+      bone: AutoMovieHumanoidBone,
+      b: number,
+    ): { bone: AutoMovieHumanoidBone; at: number } => ({ bone, at: 6 + 3 * b }),
+  );
+  const traced: readonly IHumanPostureTrajectoryTraced[] = limbs.map((limb: AutoMovieHumanLimb, l: number): IHumanPostureTrajectoryTraced => {
+    const contact: number = contacted.findIndex(
+      (own: AutoMovieHumanLimb): boolean => own === limb,
+    );
+    const turn: number = rotated.findIndex(
+      (own: AutoMovieHumanLimb): boolean => own === limb,
+    );
     return {
       limb,
       point: limbStart + 6 * l,
@@ -171,7 +184,7 @@ export function prepareHumanPostureTrajectory(
 
   // What each knot holds until the next: the limbs only some knots set, the
   // traced limbs' other fields and the posture's own rotation and digits.
-  const held = knots.map(({ posture }) => ({
+  const held: readonly IHumanPostureTrajectoryHeld[] = knots.map(({ posture }: IPrepareHumanPostureTrajectoryKnot): IHumanPostureTrajectoryHeld => ({
     limbs: Object.fromEntries(
       Object.entries(posture.limbs).filter(([name]): boolean =>
         limbs.every((limb): boolean => limb !== name),
@@ -185,7 +198,7 @@ export function prepareHumanPostureTrajectory(
       ...(posture.digits === undefined ? {} : { digits: posture.digits }),
     },
   }));
-  const find = prepareHumanLastAtOrBelow(times, knots.length - 1);
+  const find: ReturnType<typeof prepareHumanLastAtOrBelow> = prepareHumanLastAtOrBelow(times, knots.length - 1);
   return (t: number): IAutoMovieMotionHumanPosture => {
     const c: number[] = trajectory.position(t);
     const { limbs: kept, goals, rest } = held[find(t)]!;
@@ -221,23 +234,4 @@ export function prepareHumanPostureTrajectory(
       ...rest,
     };
   };
-}
-
-/**
- * A vector among the coordinates.
- */
-function pointAt(c: readonly number[], at: number): IAutoMovieVector3 {
-  return { x: c[at]!, y: c[at + 1]!, z: c[at + 2]! };
-}
-
-/**
- * The angles of a joint a knot leaves out.
- */
-const ZERO: readonly [number, number, number] = [0, 0, 0];
-
-/**
- * A vector's coordinates in order.
- */
-function vector(v: IAutoMovieVector3): [number, number, number] {
-  return [v.x, v.y, v.z];
 }

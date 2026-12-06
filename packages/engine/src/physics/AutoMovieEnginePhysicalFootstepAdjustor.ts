@@ -3,9 +3,12 @@
 // commonWalkingControlModules/captureRegion/FootstepAdjustor.java,
 // adjustFootstep l.68-110, projectFootstepInCaptureRegion l.120-147 and
 // calculateTouchdownFootPolygon l.156-166.
-import {
+import type {
   AutoMovieEnginePhysicalPlanarPolygon,
 } from "./AutoMovieEnginePhysicalPlanarPolygon";
+import { PHYSICAL_FOOTSTEP_ADJUSTOR_PROJECTION_DISTANCE } from "../internal/physical-push-recovery/PHYSICAL_FOOTSTEP_ADJUSTOR_PROJECTION_DISTANCE";
+import { PHYSICAL_FOOTSTEP_ADJUSTOR_SHRINK_TOUCHDOWN_POLYGON_FACTOR } from "../internal/physical-push-recovery/PHYSICAL_FOOTSTEP_ADJUSTOR_SHRINK_TOUCHDOWN_POLYGON_FACTOR";
+import { preparePhysicalFootstepAdjustorAdjust } from "../internal/physical-push-recovery/preparePhysicalFootstepAdjustorAdjust";
 
 /**
  * IHMC's footstep adjustment into a capture region.
@@ -22,54 +25,18 @@ export namespace AutoMovieEnginePhysicalFootstepAdjustor {
    * lands as far out as it can. All points share one floor frame.
    *
    * @param prepared The support foot's centroid and the clockwise region.
+   * @param prepared The support foot's centroid and the capture region,
+   *   clockwise.
    * @returns The reader of the footstep and its placed outline, giving the
    *   footstep and whether it moved; an empty region moves nothing.
+   * @returns From the footstep's position and the swing foot's contact outline
+   *   placed at it, the footstep's position, moved or not, and whether it
+   *   moved; an empty region moves nothing.
    */
   export function prepareAdjust(
     prepared: IPrepareInput,
   ): (input: IInput) => IResult {
-    const { support, region }: IPrepareInput = prepared;
-    if (region.length === 0)
-      return (input: IInput): IResult => ({
-        position: { ...input.position },
-        adjusted: false,
-      });
-
-    // The region's boundary beyond its centroid, away from the support
-    // (l.120-147).
-    const centroid: AutoMovieEnginePhysicalPlanarPolygon.IPoint = AutoMovieEnginePhysicalPlanarPolygon.centroid(
-      region,
-    );
-    const dx: number = centroid.x - support.x;
-    const dy: number = centroid.y - support.y;
-    const length: number = Math.hypot(dx, dy);
-    const far: AutoMovieEnginePhysicalPlanarPolygon.IPoint = {
-      x:
-        centroid.x +
-        (dx / length) *
-          AutoMovieEnginePhysicalFootstepAdjustor.PROJECTION_DISTANCE,
-      y:
-        centroid.y +
-        (dy / length) *
-          AutoMovieEnginePhysicalFootstepAdjustor.PROJECTION_DISTANCE,
-    };
-    const moved: AutoMovieEnginePhysicalPlanarPolygon.IPoint =
-      AutoMovieEnginePhysicalPlanarPolygon.prepareProject(region)(far);
-    return (input: IInput): IResult => {
-      // The touchdown outline shrunk to half about the footstep (l.156-166)
-      // meets the region: the footstep stays (l.89-100).
-      const touchdown: AutoMovieEnginePhysicalPlanarPolygon.IPoint[] = AutoMovieEnginePhysicalPlanarPolygon.hull(
-        AutoMovieEnginePhysicalPlanarPolygon.scale(
-          input.outline,
-          input.position,
-          AutoMovieEnginePhysicalFootstepAdjustor.SHRINK_TOUCHDOWN_POLYGON_FACTOR,
-        ),
-      );
-      return AutoMovieEnginePhysicalPlanarPolygon.intersect(region, touchdown)
-        .length > 0
-        ? { position: { ...input.position }, adjusted: false }
-        : { position: { ...moved }, adjusted: true };
-    };
+    return preparePhysicalFootstepAdjustorAdjust(prepared);
   }
 
   /** The support and region footsteps are adjusted against. */
@@ -100,8 +67,8 @@ export namespace AutoMovieEnginePhysicalFootstepAdjustor {
   }
 
   /** The touchdown outline's scale about the footstep (l.33). */
-  export const SHRINK_TOUCHDOWN_POLYGON_FACTOR: number = 0.5;
+  export const SHRINK_TOUCHDOWN_POLYGON_FACTOR: number = PHYSICAL_FOOTSTEP_ADJUSTOR_SHRINK_TOUCHDOWN_POLYGON_FACTOR;
 
   /** How far beyond the region's centroid the projected point lies (l.137). */
-  export const PROJECTION_DISTANCE: number = 10.0;
+  export const PROJECTION_DISTANCE: number = PHYSICAL_FOOTSTEP_ADJUSTOR_PROJECTION_DISTANCE;
 }

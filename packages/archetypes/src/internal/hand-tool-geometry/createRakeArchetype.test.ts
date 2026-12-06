@@ -1,9 +1,9 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type { IAutoMovieAffordance, IAutoMovieVector3 } from "@automovie/interface";
 
-import { archetypeBandSweep } from "../../../../../test/src/support/archetypes/archetypeBandSweep";
-import { archetypeExtent } from "../../../../../test/src/support/archetypes/archetypeExtent";
-import { assert, test } from "../../../../../test/src/support/unit";
+import { archetypeBandSweep } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeBandSweep";
+import { archetypeExtent } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeExtent";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { RAKE_BANDS } from "./RAKE_BANDS";
 import { createRakeArchetype } from "./createRakeArchetype";
 
@@ -37,7 +37,7 @@ test("shares the weight 35 % head, 15 % tines and 50 % handle", (): void => {
     ["head", 0.35],
     ["tines", 0.15],
     ["handle", 0.5],
-  ] as const)
+  ] satisfies ["head" | "tines" | "handle", number][])
     close(masses[id] ?? NaN, share * rake.body.mass, id);
 });
 

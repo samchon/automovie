@@ -1,8 +1,8 @@
-import { archetypeBandSweep } from "../../../../../test/src/support/archetypes/archetypeBandSweep";
-import { archetypeExtent } from "../../../../../test/src/support/archetypes/archetypeExtent";
-import { archetypeModelSweep } from "../../../../../test/src/support/archetypes/archetypeModelSweep";
-import { nclose } from "../../../../../test/src/support/numeric/nclose";
-import { assert, test } from "../../../../../test/src/support/unit";
+import { archetypeBandSweep } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeBandSweep";
+import { archetypeExtent } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeExtent";
+import { archetypeModelSweep } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeModelSweep";
+import { nclose } from "../../../../../tooling/test-runner/src/support/numeric/nclose";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import { createSaloonDoorArchetype } from "./createSaloonDoorArchetype";
 
@@ -17,7 +17,7 @@ test("draws every maker's opening and the provisional 18 to 24 in floor gap", ()
       ...archetypeModelSweep([
         {
           name: "saloon door opening",
-          measure: (seed: number): readonly number[] => [createSaloonDoorArchetype({}, seed).affordance("passage").width!],
+          measure: (seed: number): readonly number[] => [createSaloonDoorArchetype({}, seed).affordance("passage").width ?? NaN],
           models: [[30 * INCH], [32 * INCH], [36 * INCH]],
           source: "Swinging Cafe Doors",
         },
@@ -38,10 +38,10 @@ test("draws every maker's opening and the provisional 18 to 24 in floor gap", ()
 
 test("hangs each 40 in, 3/4 in leaf at half the opening on a 125 degree hinge each way", (): void => {
   const doors = createSaloonDoorArchetype({}, 4);
-  near(archetypeExtent(doors, "x", ["leaf-left"]).size, doors.affordance("passage").width! / 2);
+  near(archetypeExtent(doors, "x", ["leaf-left"]).size, (doors.affordance("passage").width ?? NaN) / 2);
   near(archetypeExtent(doors, "y", ["leaf-left"]).size, 40 * INCH);
   near(archetypeExtent(doors, "z", ["leaf-left"]).size, THICK);
-  for (const id of ["leftLeaf", "rightLeaf"] as const) {
+  for (const id of ["leftLeaf", "rightLeaf"] satisfies ("leftLeaf" | "rightLeaf")[]) {
     assert.equal(doors.affordance(id).travel, 125, id);
     assert.equal(doors.affordance(id).reverse, 125, id);
   }
@@ -49,7 +49,7 @@ test("hangs each 40 in, 3/4 in leaf at half the opening on a 125 degree hinge ea
 
 test("swings each leaf a quarter turn out by its width from the mid-thickness axis, and back as far less its thickness", (): void => {
   const doors = createSaloonDoorArchetype({}, 4);
-  const opening: number = doors.affordance("passage").width!;
+  const opening: number = doors.affordance("passage").width ?? NaN;
   const open = doors.articulate({ leftLeaf: 90, rightLeaf: 90 });
   const back = doors.articulate({ leftLeaf: -90, rightLeaf: -90 });
   for (const part of ["leaf-left", "leaf-right"]) {

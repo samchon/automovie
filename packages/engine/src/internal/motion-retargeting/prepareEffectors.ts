@@ -1,6 +1,6 @@
 import { IAutoMovieSkeleton, type IAutoMovieSkeletonTopology, AutoMovieHumanoidBone, IAutoMovieJointAxes, type IAutoMovieRestFrame, type IAutoMoviePose, type IAutoMovieResolvedBone } from "@automovie/interface";
 import { AutoMovieEngineBoneIndex } from "../../kinematics/AutoMovieEngineBoneIndex";
-import { AutoMovieEngineKinematics } from "../../kinematics/AutoMovieEngineKinematics";
+import { prepareResolvePose } from "../pose-resolution/prepareResolvePose";
 
 import type { IContactPoint } from "./IContactPoint";
 
@@ -17,7 +17,7 @@ export function prepareEffectors(
   requested: readonly AutoMovieHumanoidBone[],
 ): (pose: IAutoMoviePose) => (IContactPoint | undefined)[] {
   const resolvePose: (pose: IAutoMoviePose) => IAutoMovieResolvedBone[] =
-    AutoMovieEngineKinematics.prepareResolvePose(
+    prepareResolvePose(
       skeleton,
       axes,
       frames,

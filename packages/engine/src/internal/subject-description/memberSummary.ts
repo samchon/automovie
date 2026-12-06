@@ -1,13 +1,13 @@
 import type { IAutoMovieSubjectMemberSummary } from "@automovie/interface";
 import { AutoMovieEngineSubjectMemberSampleLimit } from "../../constants/AutoMovieEngineSubjectMemberSampleLimit";
-import { AutoMovieEngineRenderTarget } from "../../render/AutoMovieEngineRenderTarget";
+import { compareCodeUnits } from "../text-order/compareCodeUnits";
 
 export function memberSummary(
   ids: readonly string[],
   offset: number,
 ): IAutoMovieSubjectMemberSummary {
   const sorted: string[] = [...ids].sort(
-    AutoMovieEngineRenderTarget.compareAutoMovieRenderIds,
+    compareCodeUnits,
   );
   const start: number = Math.min(offset, sorted.length);
   const items: string[] = sorted.slice(

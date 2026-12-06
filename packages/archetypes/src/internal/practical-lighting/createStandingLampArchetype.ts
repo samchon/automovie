@@ -2,7 +2,7 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
 import { standingPracticalLightConstruction } from "./standingPracticalLightConstruction";
 
-import { AutoMovieArchetypeStandingLamp } from "../../props/AutoMovieArchetypeStandingLamp";
+import type { AutoMovieArchetypeStandingLamp } from "../../props/AutoMovieArchetypeStandingLamp";
 
 /** Build a round base at Y zero, an upright stem and a shade. */
 export function createStandingLampArchetype(

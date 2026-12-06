@@ -12,7 +12,7 @@ import { measureInspectionDefects } from "./measureInspectionDefects";
 export function measureInspectionMeshes(
   props: AutoMovieRenderInspectionGeometry.IMeasureMeshesProps,
 ): AutoMovieRenderInspectionGeometry.IMeasureMeshesResult {
-  const meshes: IMeasureInspectionMeshesImplementationMesh[] = [];
+  const meshes: AutoMovieRenderInspectionGeometry.IMeasuredMesh[] = [];
   for (const { path, object } of props.drawn)
     if (
       isMesh(object) &&
@@ -23,8 +23,8 @@ export function measureInspectionMeshes(
       meshes.push({ path, mesh: object });
 
   const measured: IAutoMovieRenderInspectionMeasured[] = [];
-  const kept: IMeasureInspectionMeshesImplementationKeptItem[] = meshes.filter(
-    ({ path, mesh }: { path: string; mesh: THREE.Mesh }): boolean =>
+  const kept: AutoMovieRenderInspectionGeometry.IMeasuredMesh[] = meshes.filter(
+    ({ path, mesh }: AutoMovieRenderInspectionGeometry.IMeasuredMesh): boolean =>
       !props.hidden(path, mesh),
   );
   if (props.asks("edge"))
@@ -55,14 +55,4 @@ export function measureInspectionMeshes(
       );
   }
   return { meshes, measured };
-}
-
-interface IMeasureInspectionMeshesImplementationMesh {
-  path: string;
-  mesh: THREE.Mesh;
-}
-
-interface IMeasureInspectionMeshesImplementationKeptItem {
-  path: string;
-  mesh: THREE.Mesh;
 }

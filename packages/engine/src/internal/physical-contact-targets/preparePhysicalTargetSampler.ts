@@ -4,9 +4,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
-import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import { readPhysicalTargetVelocity } from "./readPhysicalTargetVelocity";
+import { add } from "../vectors/vector3";
+import { prepareSlerp } from "../rotation/quaternion";
+import { scale } from "../vectors/vector3";
+import { subtract } from "../vectors/vector3";
 
 /**
  * Prepare one interval's sampler from copies of its two poses.
@@ -27,7 +29,7 @@ export function preparePhysicalTargetSampler(
     position: { ...after.position },
     rotation: { ...after.rotation },
   };
-  const displacement: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+  const displacement: IAutoMovieVector3 = subtract(
     last.position,
     first.position,
   );
@@ -41,15 +43,15 @@ export function preparePhysicalTargetSampler(
       last.rotation,
       rate,
     );
-  const rotate = AutoMovieEngineQuaternion.prepareSlerp(
+  const rotate = prepareSlerp(
     first.rotation,
     last.rotation,
   );
   return (ratio: number): IAutoMovieSamplePhysicalTarget.IResult => ({
     pose: {
-      position: AutoMovieEngineVector3.add(
+      position: add(
         first.position,
-        AutoMovieEngineVector3.scale(displacement, ratio),
+        scale(displacement, ratio),
       ),
       rotation: rotate(ratio),
     },

@@ -1,8 +1,8 @@
 import { AutoMovieEngineText } from "@automovie/engine";
 import type { IAutoMovieInteractionEvent } from "@automovie/interface";
 
-import type { ITargetReaders as IHumanPerformanceHitsTargetReaders } from "./ITargetReaders";
-import { prepareTargets as humanPerformanceHitsPrepareTargets } from "./prepareTargets";
+import type { ITargetReaders } from "./ITargetReaders";
+import { prepareTargets } from "./prepareTargets";
 import { melee as humanPerformanceHitsMelee } from "./melee";
 import { blasts as humanPerformanceHitsBlasts } from "./blasts";
 import { flights as humanPerformanceHitsFlights } from "./flights";
@@ -18,7 +18,7 @@ import type { IHumanPerformanceState } from "../../performance-state/IHumanPerfo
 export function solve(
   self: IHumanPerformanceState,
 ): IAutoMovieInteractionEvent[] {
-  const targets: IHumanPerformanceHitsTargetReaders = humanPerformanceHitsPrepareTargets(self);
+  const targets: ITargetReaders = prepareTargets(self);
   return [
     ...humanPerformanceHitsMelee(self, targets),
     ...humanPerformanceHitsBlasts(self, targets),

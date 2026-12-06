@@ -1,17 +1,17 @@
 import { AutoMovieEngineVector3, AutoMovieEngineMath, AutoMovieEngineFilmTolerance, AutoMovieEngineGravity } from "@automovie/engine";
 
-import type { IState as IPrepareHumanFallState } from "./IState";
-import type { IDescent as IPrepareHumanFallDescent } from "./IDescent";
+import type { IState } from "./IState";
+import type { IDescent } from "./IDescent";
 import { prepareVertical } from "./prepareVertical";
-import { crossingLimit as prepareHumanFallCrossingLimit } from "./crossingLimit";
+import { crossingLimit } from "./crossingLimit";
 import { prepareDragInterval } from "./prepareDragInterval";
 
 /** A constant drag leg to a plane the given drop below its origin. */
-export function prepareDescent(launch: IPrepareHumanFallState, k: number, drop: number): IPrepareHumanFallDescent {
+export function prepareDescent(launch: IState, k: number, drop: number): IDescent {
   if (launch.velocity.x === 0 && launch.velocity.z === 0)
     return prepareVertical(launch, k, drop);
-  const upper: number = prepareHumanFallCrossingLimit(launch, k, k, drop);
-  const at: IPrepareHumanFallDescent["at"] = prepareDragInterval(
+  const upper: number = crossingLimit(launch, k, k, drop);
+  const at: IDescent["at"] = prepareDragInterval(
     launch,
     upper,
     (): number => k,

@@ -1,7 +1,8 @@
 import { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
 
-import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import type { ICameraKey } from "./ICameraKey";
+import { length } from "../vectors/vector3";
+import { subtract } from "../vectors/vector3";
 
 /**
  * Whether a key already holds a pose: positions within 1e-9 m and rotations
@@ -18,8 +19,8 @@ export function samePose(
     key.rot.z * rot.z +
     key.rot.w * rot.w;
   return (
-    AutoMovieEngineVector3.length(
-      AutoMovieEngineVector3.subtract(key.pos, pos),
+    length(
+      subtract(key.pos, pos),
     ) < 1e-9 && Math.abs(dot) > 1 - 1e-12
   );
 }

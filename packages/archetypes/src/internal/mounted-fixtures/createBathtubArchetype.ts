@@ -9,7 +9,7 @@ import { fixtureDrawSanitary } from "./fixtureDrawSanitary";
 
 import { bathtubSanitaryConstruction } from "../plumbing-fixtures/bathtubSanitaryConstruction";
 
-import { AutoMovieArchetypeBathtub } from "../../architecture/AutoMovieArchetypeBathtub";
+import type { AutoMovieArchetypeBathtub } from "../../architecture/AutoMovieArchetypeBathtub";
 
 /** A wall-backed bathtub with a front rim and a well floor. */
 export function createBathtubArchetype(

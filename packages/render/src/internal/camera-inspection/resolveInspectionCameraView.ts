@@ -1,5 +1,5 @@
 import type { AutoMovieRenderInspectionCamera } from "../../scene/AutoMovieRenderInspectionCamera";
-import { resolve } from "./resolve";
+import { resolveInspectionView } from "./resolveInspectionView";
 
 /**
  * Turn an inspection view into the camera that draws it and the record that
@@ -53,5 +53,5 @@ import { resolve } from "./resolve";
 export function resolveInspectionCameraView(
   props: AutoMovieRenderInspectionCamera.IResolveViewProps,
 ): AutoMovieRenderInspectionCamera.IResolveViewResult {
-  return resolve(props, {});
+  return resolveInspectionView(props, {});
 }

@@ -10,14 +10,11 @@ import type {
   IAutoMovieMotionHumanWalkFoot,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
 import { HUMAN_FOOT_BEARING } from "../foot-support/HUMAN_FOOT_BEARING";
 import { HumanFootRotation } from "../foot-support/HumanFootRotation";
 import type { IHumanFootHeadingPitch } from "../foot-support/IHumanFootHeadingPitch";
 import { humanFootHeadingPitch } from "../foot-support/humanFootHeadingPitch";
 import { humanFootRoll } from "../foot-support/humanFootRoll";
-import { prepareHumanArticulatedFootHeight } from "../foot-support/prepareHumanArticulatedFootHeight";
-import { prepareHumanFootHeight } from "../foot-support/prepareHumanFootHeight";
 import { prepareHumanFootPoint } from "../dance-choreography/prepareHumanFootPoint";
 import type { IWalkFootEnd } from "./IWalkFootEnd";
 import type { IWalkFootSwing } from "./IWalkFootSwing";
@@ -26,6 +23,7 @@ import { WALK_FOOT_CLEARANCE } from "./WALK_FOOT_CLEARANCE";
 import { WALK_FOOT_LEVEL } from "./WALK_FOOT_LEVEL";
 import { WALK_FOOT_STIFF } from "./WALK_FOOT_STIFF";
 import { prepareWalkFootTakeoff } from "./prepareWalkFootTakeoff";
+import { prepareLevelClearance } from "./prepare-walk-foot-swing/prepareLevelClearance";
 
 /**
  * Prepare a swing whose body, endpoint stances and initial rates are fixed.
@@ -181,15 +179,4 @@ export function prepareWalkFootSwing(
     }
     return { placement, toes };
   };
-}
-
-function prepareLevelClearance(
-  body: IAutoMovieMotionHumanBody,
-  side: AutoMovieHumanSide,
-): NonNullable<IWalkFootSwing["clearanceAt"]> {
-  const heel: ReturnType<typeof prepareHumanFootHeight> =
-    prepareHumanFootHeight(body, side, "heel");
-  const toe: ReturnType<typeof prepareHumanArticulatedFootHeight> =
-    prepareHumanArticulatedFootHeight(body, side, "toe");
-  return (foot, toes): number => Math.min(toe(toes)(foot), heel(foot));
 }

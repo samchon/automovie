@@ -1,16 +1,16 @@
-import { archetypeBandSweep } from "../../../../../test/src/support/archetypes/archetypeBandSweep";
-import { archetypeExtent } from "../../../../../test/src/support/archetypes/archetypeExtent";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { archetypeBandSweep } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeBandSweep";
+import { archetypeExtent } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeExtent";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import { createGolfClubArchetype } from "./createGolfClubArchetype";
 
 const INCH: number = 0.0254;
 /** The read lengths, metres: PING G440 MAX driver 45.5 to 46 in, G440 7-iron 37 in, PING putters 33 to 35 in. */
-const LENGTH = { driver: [45.5 * INCH, 46 * INCH], iron: [37 * INCH, 37 * INCH], putter: [33 * INCH, 35 * INCH] } as const;
+const LENGTH = { driver: [45.5 * INCH, 46 * INCH], iron: [37 * INCH, 37 * INCH], putter: [33 * INCH, 35 * INCH] } satisfies Record<string, [number, number]>;
 /** The R&A Equipment Rules' greatest club length (2.1c) and wood head heel to toe (2.4b(i)), metres. */
 const RULE_LENGTH: number = 48 * INCH;
 const WOOD_HEAD: number = 5 * INCH;
-const KINDS = ["driver", "iron", "putter"] as const;
+const KINDS = ["driver", "iron", "putter"] satisfies ("driver" | "iron" | "putter")[];
 
 describe("createGolfClubArchetype", (): void => {
   test("draws each club's length across its maker's band, from the sole to the grip's top", (): void => {

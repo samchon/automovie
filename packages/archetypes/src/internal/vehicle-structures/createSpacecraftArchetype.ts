@@ -5,11 +5,24 @@ import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder"
 import { AutoMovieArchetypeConvexCell } from "../../core/AutoMovieArchetypeConvexCell";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeSpacecraft } from "../../vehicles/AutoMovieArchetypeSpacecraft";
+import type { AutoMovieArchetypeSpacecraft } from "../../vehicles/AutoMovieArchetypeSpacecraft";
+import { UP } from "../world-axes/UP";
+import { SPACECRAFT_ALUMINIUM_DENSITY } from "./SPACECRAFT_ALUMINIUM_DENSITY";
+import { SPACECRAFT_BANDS } from "./SPACECRAFT_BANDS";
+import { SPACECRAFT_PANEL } from "./SPACECRAFT_PANEL";
+import { SPACECRAFT_UNITS } from "./SPACECRAFT_UNITS";
 
 /**
  * A fictional civilian spacecraft set with an occupiable cabin, rear boarding
  * hatch and forward crew station.
+ *
+ * @param params The model id and any fixed dimensions in metres.
+ * @param seed A number that draws the remaining dimensions. With no seed,
+ *   dimensions take the middle of their bands.
+ * @returns The set and its local boarding, handrail, seated crew and console
+ *   contacts.
+ * @throws {AutoMovieArchetypeRefusal} For a dimension outside its authored
+ *   band.
  */
 export function createSpacecraftArchetype(
   params: AutoMovieArchetypeSpacecraft.IParams = {},
@@ -21,12 +34,12 @@ export function createSpacecraftArchetype(
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeSpacecraft.Dimension> =
     new AutoMovieArchetypeDrawSession(
       "spacecraft",
-      AutoMovieArchetypeSpacecraft.UNITS,
+      SPACECRAFT_UNITS,
       seed,
       params,
     );
   const d: Record<AutoMovieArchetypeSpacecraft.DrawnDimension, number> =
-    draw.dimensions(AutoMovieArchetypeSpacecraft.BANDS);
+    draw.dimensions(SPACECRAFT_BANDS);
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeSpacecraft.Affordance,
     AutoMovieArchetypeSpacecraft.Dimension
@@ -98,21 +111,21 @@ export function createSpacecraftArchetype(
       [-fromHalf, fromHalf],
       [-toHalf, toHalf],
     ];
-    panel(`${id}-deck`, stations, full, -PANEL, 0, deck);
+    panel(`${id}-deck`, stations, full, -SPACECRAFT_PANEL, 0, deck);
     panel(
       `${id}-roof`,
       stations,
       full,
       d.cabinHeight,
-      d.cabinHeight + PANEL,
+      d.cabinHeight + SPACECRAFT_PANEL,
       hull,
     );
     panel(
       `${id}-port`,
       stations,
       [
-        [fromHalf - PANEL, fromHalf],
-        [toHalf - PANEL, toHalf],
+        [fromHalf - SPACECRAFT_PANEL, fromHalf],
+        [toHalf - SPACECRAFT_PANEL, toHalf],
       ],
       0,
       d.cabinHeight,
@@ -122,8 +135,8 @@ export function createSpacecraftArchetype(
       `${id}-starboard`,
       stations,
       [
-        [-fromHalf, PANEL - fromHalf],
-        [-toHalf, PANEL - toHalf],
+        [-fromHalf, SPACECRAFT_PANEL - fromHalf],
+        [-toHalf, SPACECRAFT_PANEL - toHalf],
       ],
       0,
       d.cabinHeight,
@@ -136,28 +149,28 @@ export function createSpacecraftArchetype(
   const windscreenHeight: number = d.cabinHeight * 0.36;
   box(
     "nose-sill",
-    AutoMovieEngineVector3.create(2 * noseHalf, sill, PANEL),
-    AutoMovieEngineVector3.create(0, sill / 2, nose - PANEL / 2),
+    AutoMovieEngineVector3.create(2 * noseHalf, sill, SPACECRAFT_PANEL),
+    AutoMovieEngineVector3.create(0, sill / 2, nose - SPACECRAFT_PANEL / 2),
     hull,
   );
   box(
     "windscreen",
-    AutoMovieEngineVector3.create(2 * noseHalf, windscreenHeight, PANEL),
+    AutoMovieEngineVector3.create(2 * noseHalf, windscreenHeight, SPACECRAFT_PANEL),
     AutoMovieEngineVector3.create(
       0,
       sill + windscreenHeight / 2,
-      nose - PANEL / 2,
+      nose - SPACECRAFT_PANEL / 2,
     ),
     glazing,
   );
   const brow: number = d.cabinHeight - sill - windscreenHeight;
   box(
     "nose-brow",
-    AutoMovieEngineVector3.create(2 * noseHalf, brow, PANEL),
+    AutoMovieEngineVector3.create(2 * noseHalf, brow, SPACECRAFT_PANEL),
     AutoMovieEngineVector3.create(
       0,
       d.cabinHeight - brow / 2,
-      nose - PANEL / 2,
+      nose - SPACECRAFT_PANEL / 2,
     ),
     hull,
   );
@@ -165,33 +178,33 @@ export function createSpacecraftArchetype(
   // The rear wall is solid around the aperture. The leaf closes on its
   // exterior face so a quarter turn leaves the passage between the jambs clear.
   const openingHalf: number = d.hatchWidth / 2;
-  const jamb: number = half - openingHalf - PANEL;
+  const jamb: number = half - openingHalf - SPACECRAFT_PANEL;
   for (const side of [-1, 1] as const)
     box(
       side < 0 ? "rear-starboard" : "rear-port",
-      AutoMovieEngineVector3.create(jamb, d.cabinHeight, PANEL),
+      AutoMovieEngineVector3.create(jamb, d.cabinHeight, SPACECRAFT_PANEL),
       AutoMovieEngineVector3.create(
         side * (openingHalf + jamb / 2),
         d.cabinHeight / 2,
-        rear + PANEL / 2,
+        rear + SPACECRAFT_PANEL / 2,
       ),
       hull,
     );
   const lintel: number = d.cabinHeight - d.hatchHeight;
   box(
     "rear-lintel",
-    AutoMovieEngineVector3.create(d.hatchWidth, lintel, PANEL),
+    AutoMovieEngineVector3.create(d.hatchWidth, lintel, SPACECRAFT_PANEL),
     AutoMovieEngineVector3.create(
       0,
       d.hatchHeight + lintel / 2,
-      rear + PANEL / 2,
+      rear + SPACECRAFT_PANEL / 2,
     ),
     hull,
   );
   box(
     "hatch-leaf",
-    AutoMovieEngineVector3.create(d.hatchWidth, d.hatchHeight, PANEL),
-    AutoMovieEngineVector3.create(0, d.hatchHeight / 2, rear - PANEL / 2),
+    AutoMovieEngineVector3.create(d.hatchWidth, d.hatchHeight, SPACECRAFT_PANEL),
+    AutoMovieEngineVector3.create(0, d.hatchHeight / 2, rear - SPACECRAFT_PANEL / 2),
     hatch,
   );
   const gripRadius: number = 0.016;
@@ -199,7 +212,7 @@ export function createSpacecraftArchetype(
   const grip: IAutoMovieVector3 = AutoMovieEngineVector3.create(
     openingHalf - 0.15,
     1.03,
-    rear - PANEL - 2 * gripRadius,
+    rear - SPACECRAFT_PANEL - 2 * gripRadius,
   );
   builder.rod(
     "hatch-grip",
@@ -209,7 +222,7 @@ export function createSpacecraftArchetype(
     { color: glazing },
   );
   volume += Math.PI * gripRadius ** 2 * gripLength;
-  const bracketDepth: number = rear - PANEL - grip.z;
+  const bracketDepth: number = rear - SPACECRAFT_PANEL - grip.z;
   for (const end of [-1, 1] as const)
     box(
       end < 0 ? "hatch-grip-bottom" : "hatch-grip-top",
@@ -228,8 +241,8 @@ export function createSpacecraftArchetype(
   const walkwayZ: number = rear - d.walkwayLength / 2;
   box(
     "walkway",
-    AutoMovieEngineVector3.create(d.hatchWidth, PANEL, d.walkwayLength),
-    AutoMovieEngineVector3.create(0, -PANEL / 2, walkwayZ),
+    AutoMovieEngineVector3.create(d.hatchWidth, SPACECRAFT_PANEL, d.walkwayLength),
+    AutoMovieEngineVector3.create(0, -SPACECRAFT_PANEL / 2, walkwayZ),
     deck,
   );
 
@@ -246,57 +259,57 @@ export function createSpacecraftArchetype(
   const consoleDepth: number = 0.44;
   box(
     "seat-base",
-    AutoMovieEngineVector3.create(0.24, seatHeight - PANEL, 0.24),
+    AutoMovieEngineVector3.create(0.24, seatHeight - SPACECRAFT_PANEL, 0.24),
     AutoMovieEngineVector3.create(
       stationX,
-      (seatHeight - PANEL) / 2,
+      (seatHeight - SPACECRAFT_PANEL) / 2,
       seatEdge - seatDepth / 2,
     ),
     deck,
   );
   box(
     "seat-pan",
-    AutoMovieEngineVector3.create(seatWidth, PANEL, seatDepth),
+    AutoMovieEngineVector3.create(seatWidth, SPACECRAFT_PANEL, seatDepth),
     AutoMovieEngineVector3.create(
       stationX,
-      seatHeight - PANEL / 2,
+      seatHeight - SPACECRAFT_PANEL / 2,
       seatEdge - seatDepth / 2,
     ),
     glazing,
   );
   box(
     "seat-back",
-    AutoMovieEngineVector3.create(seatWidth, seatBack, PANEL),
+    AutoMovieEngineVector3.create(seatWidth, seatBack, SPACECRAFT_PANEL),
     AutoMovieEngineVector3.create(
       stationX,
       seatHeight + seatBack / 2,
-      seatEdge - seatDepth + PANEL / 2,
+      seatEdge - seatDepth + SPACECRAFT_PANEL / 2,
     ),
     glazing,
   );
   box(
     "console-base",
-    AutoMovieEngineVector3.create(0.24, consoleHeight - PANEL, 0.24),
+    AutoMovieEngineVector3.create(0.24, consoleHeight - SPACECRAFT_PANEL, 0.24),
     AutoMovieEngineVector3.create(
       stationX,
-      (consoleHeight - PANEL) / 2,
+      (consoleHeight - SPACECRAFT_PANEL) / 2,
       consoleZ,
     ),
     deck,
   );
   box(
     "console-top",
-    AutoMovieEngineVector3.create(consoleWidth, PANEL, consoleDepth),
+    AutoMovieEngineVector3.create(consoleWidth, SPACECRAFT_PANEL, consoleDepth),
     AutoMovieEngineVector3.create(
       stationX,
-      consoleHeight - PANEL / 2,
+      consoleHeight - SPACECRAFT_PANEL / 2,
       consoleZ,
     ),
     glazing,
   );
 
   // Bracket both grips off the starboard wall on the side clear of furniture.
-  const wallX: number = -half + PANEL;
+  const wallX: number = -half + SPACECRAFT_PANEL;
   const railStandOff: number = 0.1;
   const railHeight: number = 1.63;
   const railLength: number = 0.32;
@@ -393,7 +406,7 @@ export function createSpacecraftArchetype(
     frame: AutoMovieArchetypeFrame.facing(
       grip,
       AutoMovieEngineVector3.create(0, 0, -1),
-      AutoMovieEngineVector3.create(0, 1, 0),
+      UP,
     ),
     extent: null,
     grip: "power",
@@ -432,15 +445,5 @@ export function createSpacecraftArchetype(
     width: consoleWidth,
     depth: consoleDepth,
   });
-  return builder.build(draw.derive("mass", volume * ALUMINIUM_DENSITY));
+  return builder.build(draw.derive("mass", volume * SPACECRAFT_ALUMINIUM_DENSITY));
 }
-
-/**
- * Panel thickness in metres for this scenic construction.
- */
-const PANEL: number = 0.08;
-
-/**
- * Nominal aluminium density, kilograms per cubic metre, for the scenic solids.
- */
-const ALUMINIUM_DENSITY: number = 2700;

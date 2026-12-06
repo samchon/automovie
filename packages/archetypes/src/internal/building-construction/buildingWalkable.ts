@@ -7,7 +7,8 @@ import type {
   IAutoMovieRegionTriangulation,
 } from "@automovie/interface";
 
-import { offsetPlanarMiter } from "../path-clearance/offsetPlanarMiter";
+import type { IBuildingWalkableResult } from "./IBuildingWalkableResult";
+import { insetBuildingRing } from "./insetBuildingRing";
 
 /**
  * Keep walking support inside the inner faces of the plan's walls.
@@ -25,7 +26,7 @@ export function buildingWalkable(
 ): IBuildingWalkableResult {
   const physical: IAutoMovieProfilePoint[][] = walls.map(
     (ring: IAutoMovieProfilePoint[]): IAutoMovieProfilePoint[] =>
-      insetRing(ring, setback, path),
+      insetBuildingRing(ring, setback, path),
   );
   const outer: IAutoMovieProfilePoint[] = physical[0]!;
   const holes: IAutoMovieProfilePoint[][] = [
@@ -70,51 +71,4 @@ export function buildingWalkable(
       y: a.y + (b.y + c.y - 2 * a.y) / 3,
     },
   };
-}
-
-/**
- * Intersect inward parallel edge lines at each miter, refusing a reversed
- * offset edge.
- */
-function insetRing(
-  ring: readonly IAutoMovieProfilePoint[],
-  distance: number,
-  path: string,
-): IAutoMovieProfilePoint[] {
-  const normals: IAutoMovieProfilePoint[] = ring.map(
-    (a: IAutoMovieProfilePoint, i: number): IAutoMovieProfilePoint => {
-      const b: IAutoMovieProfilePoint = ring[(i + 1) % ring.length]!;
-      const dx: number = b.x - a.x;
-      const dy: number = b.y - a.y;
-      const length: number = Math.hypot(dx, dy);
-      return { x: -dy / length, y: dx / length };
-    },
-  );
-  const inner: IAutoMovieProfilePoint[] = ring.map(
-    (p: IAutoMovieProfilePoint, i: number): IAutoMovieProfilePoint => {
-      return offsetPlanarMiter(
-        p,
-        normals[(i + ring.length - 1) % ring.length]!,
-        normals[i]!,
-        distance,
-      );
-    },
-  );
-  for (let i: number = 0; i < ring.length; ++i) {
-    const from: IAutoMovieProfilePoint = inner[i]!;
-    const to: IAutoMovieProfilePoint = inner[(i + 1) % ring.length]!;
-    const normal: IAutoMovieProfilePoint = normals[i]!;
-    const advance: number =
-      (to.x - from.x) * normal.y - (to.y - from.y) * normal.x;
-    if (advance <= 0)
-      throw new Error(
-        `${path} has a collapsed wall setback; widen the room or use thinner walls`,
-      );
-  }
-  return inner;
-}
-
-interface IBuildingWalkableResult {
-  rings: IAutoMovieProfilePoint[][];
-  anchor: IAutoMovieProfilePoint;
 }

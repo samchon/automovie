@@ -182,6 +182,12 @@ export class HumanPerformanceState implements IHumanPerformanceState {
   public readonly clipped: (number | undefined)[] = [];
 
   /**
+   * By a schedule entry's walk-order index, the entry with the plan and clock
+   * of the segment it placed, for a person with layers.
+   */
+  public readonly placements: IHumanPerformanceState["placements"] = [];
+
+  /**
    * Each declared performer's layers.
    */
   public readonly layered: readonly IAutoMovieMotionHumanPerformanceState.ILayersOf[];

@@ -1,17 +1,23 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
-
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
-
+import type { AutoMovieArchetypeKayakPaddle } from "../../vehicles/AutoMovieArchetypeKayakPaddle";
+import { KAYAK_PADDLE_BANDS } from "./KAYAK_PADDLE_BANDS";
+import { KAYAK_PADDLE_UNITS } from "./KAYAK_PADDLE_UNITS";
 import { drawPaddleBlade } from "./drawPaddleBlade";
 import { gripPaddleBlade } from "./gripPaddleBlade";
 import { tipPaddleBlade } from "./tipPaddleBlade";
 
-import { AutoMovieArchetypeKayakPaddle } from "../../vehicles/AutoMovieArchetypeKayakPaddle";
-
-/** Build a straight kayak paddle with two non-feathered blades. */
+/**
+ * Build a straight kayak paddle with two non-feathered blades.
+ *
+ * @param params Optional scene ID and fixed values within each dimension's
+ *   band.
+ * @param seed Draws within each free dimension's band. Omit for midpoints.
+ * @returns The paddle.
+ * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band.
+ */
 export function createKayakPaddleArchetype(
   params: AutoMovieArchetypeKayakPaddle.IParams = {},
   seed?: number,
@@ -22,12 +28,12 @@ export function createKayakPaddleArchetype(
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeKayakPaddle.Dimension> =
     new AutoMovieArchetypeDrawSession(
       "kayakPaddle",
-      AutoMovieArchetypeKayakPaddle.UNITS,
+      KAYAK_PADDLE_UNITS,
       seed,
       params,
     );
   const d: Record<AutoMovieArchetypeKayakPaddle.Dimension, number> =
-    draw.dimensions(AutoMovieArchetypeKayakPaddle.BANDS);
+    draw.dimensions(KAYAK_PADDLE_BANDS);
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeKayakPaddle.Affordance,
     AutoMovieArchetypeKayakPaddle.Dimension

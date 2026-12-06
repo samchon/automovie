@@ -1,6 +1,6 @@
 import type { IAutoMovieHeightRule, IAutoMovieSpace, IAutoMovieTransform, IAutoMovieVector3 } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { placeEnvironmentSpace } from "./placeEnvironmentSpace";
 
@@ -46,11 +46,12 @@ test("carries the polygon flat on the floor and the anchor in full, under scoped
   assert.ok(top);
   assert.equal(top.id, "set/deck/top");
   assert.deepEqual(top.height, { kind: "constant", value: 0.8 });
-  for (const [vertex, local] of top.polygon.map((v, i) => [v, SQUARE[i]] as const)) {
+  top.polygon.forEach((vertex, i): void => {
+    const local = SQUARE[i];
     assert.ok(local);
     const at = AutoMovieArchetypeFrame.point(FRAME, local);
     assert.deepEqual(vertex, { x: at.x, y: 0, z: at.z });
-  }
+  });
 });
 
 test("carries a ramp's anchor and far end in full", (): void => {

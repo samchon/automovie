@@ -7,9 +7,9 @@ import type {
   IAutoMovieMotionHumanVariation,
 } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
-import { admitHumanInputs } from "./admitHumanInputs";
+import { prepareAdmitHumanInputs } from "./prepareAdmitHumanInputs";
 import { admitHumanParts } from "./admitHumanParts";
 import { joinHumanParts } from "./joinHumanParts";
 import { orderHumanTracks } from "./orderHumanTracks";
@@ -77,7 +77,7 @@ test("keeps the first record when separately authored parts share one of 32 inpu
   const added = prepareHumanPart({
     inputs: [repeated, repeated, ...first.slice(28)],
   });
-  assert.doesNotThrow(() => admitHumanInputs("parts[0]", added, [base]));
+  assert.doesNotThrow(() => prepareAdmitHumanInputs([base])("parts[0]", added));
 
   const joined = joinHumanParts([base, added]);
   assert.deepEqual(joined.inputs, first);
@@ -318,10 +318,9 @@ test("retains input, weapon, force and decisive-event refusal order", () => {
   );
   assert.throws(
     () =>
-      admitHumanInputs(
+      prepareAdmitHumanInputs([])(
         "base",
         prepareHumanPart({ inputs: [equivalent, input("partner", "other")] }),
-        [],
       ),
     {
       name: "HumanRefusal",

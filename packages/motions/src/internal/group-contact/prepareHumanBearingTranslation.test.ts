@@ -6,7 +6,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { assert, describe, it } from "../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 
 import { prepareHumanBearingTranslation } from "./prepareHumanBearingTranslation";
 
@@ -31,7 +31,7 @@ describe("prepareHumanBearingTranslation", () => {
     },
   };
 
-  it("reads a quadratic root cell with its origin on the film clock", () => {
+  test("reads a quadratic root cell with its origin on the film clock", () => {
     const window = { start: 1.5, end: 2.5 };
     assert.deepEqual(prepareHumanBearingTranslation([root], window, 10), {
       cells: [{
@@ -50,7 +50,7 @@ describe("prepareHumanBearingTranslation", () => {
     );
   });
 
-  it("refuses layered roots, changing attitude and active cells with cubic motion", () => {
+  test("refuses layered roots, changing attitude and active cells with cubic motion", () => {
     const window = { start: 1.5, end: 2.5 };
     const turning: IAutoMovieMotionHumanPreparedCurve = {
       times: [0, 5],
@@ -69,7 +69,7 @@ describe("prepareHumanBearingTranslation", () => {
     assert.equal(prepareHumanBearingTranslation([{ ...root, position: cubic }], window, 10), undefined);
   });
 
-  it("requires a fixed direct replacement for each joint already present in the pose", () => {
+  test("requires a fixed direct replacement for each joint already present in the pose", () => {
     const pose: IAutoMoviePose = {
       skeleton: "test-rig",
       root: null,
@@ -92,7 +92,7 @@ describe("prepareHumanBearingTranslation", () => {
     });
   });
 
-  it("preserves the opening positions and moving coefficients of consecutive minimum-jerk cells", () => {
+  test("preserves the opening positions and moving coefficients of consecutive minimum-jerk cells", () => {
     const position: IAutoMovieMotionHumanPreparedCurve = {
       times: [1, 2, 3],
       width: 3,

@@ -24,6 +24,8 @@ export namespace AutoMovieMotionHumanMusic {
    * `strokeEnd` names the last. Ictuses emit `beat.1` onward.
    * Recovery returns the tip to entry. Cuts from `strokeEnd` keep the grip.
    *
+   * @param context The held baton with its `tip` site, meter and music cues.
+   * @returns A prepared figure with the first ictus decisive.
    * @throws {AutoMovieMotionHumanRefusal} For an unavailable grip or tip,
    *   a nonpositive opening, an invalid clock, or an unreachable trace key.
    * @mechanics delegated
@@ -46,6 +48,9 @@ export namespace AutoMovieMotionHumanMusic {
    * The score fixes the interval from the decisive `contact` cue to `lift`.
    * Skill varies lift clearance time. The right hand keeps the bow.
    *
+   * @param context The entered grip, fixed violin, selected outer string
+   *   and stroke direction and duration.
+   * @returns A prepared reach, stroke and lift over the entered base.
    * @throws {AutoMovieMotionHumanRefusal} For the wrong grip, a missing
    *   fixture, string or hair site, degenerate lengths, a nonpositive
    *   stroke or arm goals the performer cannot reach.

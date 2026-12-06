@@ -8,7 +8,9 @@ import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDraw
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
-import { AutoMovieArchetypeUnevenBars } from "../../gym/AutoMovieArchetypeUnevenBars";
+import type { AutoMovieArchetypeUnevenBars } from "../../gym/AutoMovieArchetypeUnevenBars";
+import { UNEVEN_BARS_BANDS } from "./UNEVEN_BARS_BANDS";
+import { UNEVEN_BARS_UNITS } from "./UNEVEN_BARS_UNITS";
 
 /** Competition uneven bars at the chosen inner diagonal distance. */
 export function createUnevenBarsArchetype(
@@ -21,12 +23,12 @@ export function createUnevenBarsArchetype(
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeUnevenBars.Dimension> =
     new AutoMovieArchetypeDrawSession(
       "unevenBars",
-      AutoMovieArchetypeUnevenBars.UNITS,
+      UNEVEN_BARS_UNITS,
       seed,
       params,
     );
   const values: Record<AutoMovieArchetypeUnevenBars.Dimension, number> =
-    draw.dimensions(AutoMovieArchetypeUnevenBars.BANDS);
+    draw.dimensions(UNEVEN_BARS_BANDS);
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeUnevenBars.Affordance,
     AutoMovieArchetypeUnevenBars.Dimension

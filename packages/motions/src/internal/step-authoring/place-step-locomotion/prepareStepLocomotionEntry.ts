@@ -1,6 +1,7 @@
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
-import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanEntryState, IAutoMovieMotionHumanActionPlan, IAutoMovieVector3, IAutoMovieMotionHumanPosture, IAutoMoviePose, IAutoMovieResolvedBones, AutoMovieHumanSide, IAutoMovieResolvedBone } from "@automovie/interface";
+import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanEntryState, IAutoMovieMotionHumanActionPlan, IAutoMovieMotionHumanPosture, IAutoMoviePose, IAutoMovieResolvedBones, AutoMovieHumanSide, IAutoMovieResolvedBone } from "@automovie/interface";
 import { AutoMovieMotionHumanPosture } from "../../../posture/AutoMovieMotionHumanPosture";
+import { ZERO } from "../../reference-frames/ZERO";
 
 /** Carry the displayed standing pose and support points through a gait join. */
 export function prepareStepLocomotionEntry(
@@ -14,7 +15,6 @@ export function prepareStepLocomotionEntry(
     AutoMovieMotionHumanPosture.prepareDisplay(body);
   const feetAt: ReturnType<typeof body.poseResolution.prepareBones> =
     body.poseResolution.prepareBones(["leftFoot", "rightFoot"]);
-  const still: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
   return (entry, plan, time): IAutoMovieMotionHumanEntryState => {
     const posture: IAutoMovieMotionHumanPosture = plan.posture(plan.end);
     const pose: IAutoMoviePose = display(posture);
@@ -28,9 +28,9 @@ export function prepareStepLocomotionEntry(
         ankle: bone.worldPosition,
         rotation: bone.worldRotation,
         planted: true,
-        velocity: still,
-        acceleration: still,
-        spin: still,
+        velocity: ZERO,
+        acceleration: ZERO,
+        spin: ZERO,
       };
     }
     return {
@@ -40,8 +40,8 @@ export function prepareStepLocomotionEntry(
       posture,
       pose,
       feet: { left: foot("left"), right: foot("right") },
-      velocity: { joints: [], spins: [], linear: still, angular: still },
-      acceleration: still,
+      velocity: { joints: [], spins: [], linear: ZERO, angular: ZERO },
+      acceleration: ZERO,
       supports: plan.contacts.flatMap(
         ({
           start: _start,

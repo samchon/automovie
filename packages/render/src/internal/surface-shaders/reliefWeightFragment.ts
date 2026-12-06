@@ -1,6 +1,6 @@
 import * as THREE from "three";
 
-import { AutoMovieRenderReliefWeightTarget } from "../../scene/AutoMovieRenderReliefWeightTarget";
+import { RELIEF_WEIGHT_TARGET } from "./RELIEF_WEIGHT_TARGET";
 
 /**
  * Multiply base normal-map slopes by interpolated relief after their native
@@ -16,7 +16,7 @@ export function reliefWeightFragment(fragmentShader: string): string {
         THREE.ShaderChunk.normal_fragment_maps,
       )
     : fragmentShader;
-  if (!expanded.includes(AutoMovieRenderReliefWeightTarget))
+  if (!expanded.includes(RELIEF_WEIGHT_TARGET))
     throw new Error(
       "The normal-map chunk no longer scales its slopes where the relief weight applies.",
     );
@@ -26,7 +26,7 @@ export function reliefWeightFragment(fragmentShader: string): string {
       "#include <common>\nvarying float vReliefWeight;",
     )
     .replace(
-      AutoMovieRenderReliefWeightTarget,
-      `${AutoMovieRenderReliefWeightTarget}\n\tmapN.xy *= vReliefWeight;`,
+      RELIEF_WEIGHT_TARGET,
+      `${RELIEF_WEIGHT_TARGET}\n\tmapN.xy *= vReliefWeight;`,
     );
 }

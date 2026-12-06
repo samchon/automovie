@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionHumanMutual } from "@automovie/interface";
+import type { HumanMutualPairRole } from "./HumanMutualPairRole";
 
 /**
  * Rock, paper, scissors: both players pump a fist three times on one start
@@ -9,7 +10,7 @@ import type { IAutoMovieMotionHumanMutual } from "@automovie/interface";
  */
 export const humanSocialRockPaperScissors: IAutoMovieMotionHumanMutual<
   object,
-  RockPaperScissors
+  HumanMutualPairRole
 > = {
   name: "rockPaperScissors",
   roles: ["one", "other"],
@@ -18,8 +19,3 @@ export const humanSocialRockPaperScissors: IAutoMovieMotionHumanMutual<
     params: { count: 3 },
   }),
 };
-
-/**
- * The alternatives of `RockPaperScissors`'s site.
- */
-type RockPaperScissors = "one" | "other";

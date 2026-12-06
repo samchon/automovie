@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 import { TestValidator } from "@nestia/e2e";
 
-import { admitHumanInputs } from "./admitHumanInputs";
+import { prepareAdmitHumanInputs } from "./prepareAdmitHumanInputs";
 import { joinHumanParts } from "./joinHumanParts";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
 
@@ -73,12 +73,11 @@ export function test_motions_compose_prepared_join(): void {
 
   // 4. One name, two delays. Authoring admits inputs before joining parts.
   TestValidator.error("conflict", (): void =>
-    admitHumanInputs(
+    prepareAdmitHumanInputs([first])(
       "parts[0]",
       prepareHumanPart({
         inputs: [{ ...partner("partner"), delay: 0.1 }],
       }),
-      [first],
     ),
   );
 }

@@ -15,14 +15,14 @@ export function prepareClothCapsuleRotation(
   const { axis, momentOfInertia, initialAngularVelocity = 0 }: typeof option =
     option;
   const axisMagnitude: number = largestComponent(axis);
-  if (!(0 < axisMagnitude && axisMagnitude < Infinity))
+  if (!Number.isFinite(axisMagnitude) || axisMagnitude === 0)
     findings.push(
       "range",
       "$input.rotation.axis",
       "a finite nonzero world direction",
       axis,
     );
-  if (!(0 < momentOfInertia && momentOfInertia < Infinity))
+  if (!Number.isFinite(momentOfInertia) || momentOfInertia <= 0)
     findings.push(
       "range",
       "$input.rotation.momentOfInertia",
@@ -30,7 +30,7 @@ export function prepareClothCapsuleRotation(
       momentOfInertia,
     );
   const initialDelta: number = initialAngularVelocity * dt;
-  if (!(Math.abs(initialDelta) < Infinity))
+  if (!Number.isFinite(initialDelta))
     findings.push(
       "physics",
       "$input.rotation.initialAngularVelocity",
@@ -41,8 +41,8 @@ export function prepareClothCapsuleRotation(
   const initialLever: IAutoMovieVector3 | null =
     center === null ? null : AutoMovieEngineVector3.subtract(midpoint, center);
   if (
-    !(largestComponent(pivot) < Infinity) ||
-    (initialLever !== null && !(largestComponent(initialLever) < Infinity))
+    !Number.isFinite(largestComponent(pivot)) ||
+    (initialLever !== null && !Number.isFinite(largestComponent(initialLever)))
   )
     findings.push(
       "physics",
@@ -134,7 +134,7 @@ export function prepareClothCapsuleRotation(
       // https://github.com/erincatto/box2d/blob/8c661469c9507d3ad6fbd2fea3f1aa71669c2fe3/src/body.c#L932-L954
       const next: number = rate + moment / momentOfInertia;
       const delta: number = next * dt;
-      if (!(Math.abs(delta) < Infinity)) {
+      if (!Number.isFinite(delta)) {
         findings.push(
           "physics",
           "$input.rotation.momentOfInertia",

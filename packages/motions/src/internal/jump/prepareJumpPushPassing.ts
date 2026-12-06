@@ -2,6 +2,7 @@ import { AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
 import type { IJumpPushPassingScope } from "./IJumpPushPassingScope";
+import { JUMP_PASS_GAP } from "./JUMP_PASS_GAP";
 import type { JumpPushPassingPassing } from "./JumpPushPassingPassing";
 
 /**
@@ -44,9 +45,9 @@ export function prepareJumpPushPassing(
       AutoMovieEngineVector3.subtract(into, ankle),
       forward,
     );
-    // A pass is a sign change of two real gaps (`PASS_GAP`), strictly
+    // A pass is a sign change of two real gaps (`JUMP_PASS_GAP`), strictly
     // inside the path.
-    if (g0 * g1 >= 0 || Math.min(Math.abs(g0), Math.abs(g1)) <= PASS_GAP)
+    if (g0 * g1 >= 0 || Math.min(Math.abs(g0), Math.abs(g1)) <= JUMP_PASS_GAP)
       return { x: 0, y: 0, z: 0 };
     const passed: number = g0 / (g0 - g1);
     const gap: number = AutoMovieEngineVector3.dot(
@@ -65,10 +66,3 @@ export function prepareJumpPushPassing(
     );
   };
 }
-
-/**
- * The least forward gap that reads as one foot ahead of the other, metres: a
- * nanometre, the walk's root-solve width (`walkReach`), under which the gap is
- * a rounding of side by side.
- */
-const PASS_GAP: number = 1e-9;

@@ -9,6 +9,7 @@ import type { IFractureSupport } from "./IFractureSupport";
 import { checkFractureFloor } from "./checkFractureFloor";
 import { prepareFractureLeg } from "./prepareFractureLeg";
 import { prepareFractureSupport } from "./prepareFractureSupport";
+import { ZERO } from "../../reference-frames/ZERO";
 
 /**
  * Drop the staged pieces vertically from the fracture cue.
@@ -44,7 +45,7 @@ export function fractureFall(
   const { start, end }: typeof scope = scope;
   const flight: ReturnType<typeof prepareFractureLeg> = prepareFractureLeg(
     prepared.value,
-    { x: 0, y: 0, z: 0 },
+    ZERO,
   );
   if (!flight.success) return flight;
   const clear: ReturnType<typeof checkFractureFloor> = checkFractureFloor(

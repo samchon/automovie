@@ -1,16 +1,13 @@
-import type {
-  IAutoMovieMotionPreparationSuccess,
-  IAutoMovieVector3,
-} from "@automovie/interface";
-
+import type { IAutoMovieMotionPreparationSuccess, IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieEngineVector3 as Vector } from "../../math/AutoMovieEngineVector3";
 import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefusal";
 import { refuseKernel } from "../motion-validation/refuseKernel";
-import { AutoMovieEngineAir } from "../../physics/AutoMovieEngineAir";
 import type { AutoMovieEngineWind } from "../../physics/AutoMovieEngineWind";
 import type { IPreparedWindField } from "./IPreparedWindField";
 import type { IWindSpectrum } from "./IWindSpectrum";
 import { windSpectrum } from "./windSpectrum";
+import { AIR_DENSITY } from "../physical-air/AIR_DENSITY";
+import { taperedTipCompliance } from "./taperedTipCompliance";
 
 /**
  * Bind the beam geometry and the wind response before sampling.
@@ -66,7 +63,7 @@ export function prepareBranchSway(
   const tipShape: number = taperedTipCompliance(taper);
   // Use unit-coefficient transverse drag across the mean projected bark area
   // and distribute the declared leaf area over the same span.
-  const drag: number = 0.5 * AutoMovieEngineAir.DENSITY * (radius + tip + leaves / length);
+  const drag: number = 0.5 * AIR_DENSITY * (radius + tip + leaves / length);
   const loadToSlope: number = drag * length ** 3 / (6 * rigidity);
   const loadToTip: number = drag * length ** 4 * tipShape / (2 * rigidity);
 
@@ -164,18 +161,4 @@ export function prepareBranchSway(
       return bend(lateral, pressure, axis);
     },
   };
-}
-
-/** Integrate the free-tip displacement factor for a uniformly loaded cone. */
-function taperedTipCompliance(taper: number): number {
-  // With q = 1 - taper and the change of variable in the slope integral,
-  // compliance is the integral of u³ / (1 - q u) from 0 to 1.
-  const q: number = 1 - taper;
-  if (Math.abs(q) <= 0.25) {
-    // Evaluate the logarithm's tail directly near the cylindrical limit.
-    let sum: number = 0;
-    for (let n: number = 27; n >= 4; --n) sum = 1 / n + q * sum;
-    return sum;
-  }
-  return (-Math.log(taper) - q * (1 + q * (0.5 + q / 3))) / q ** 4;
 }

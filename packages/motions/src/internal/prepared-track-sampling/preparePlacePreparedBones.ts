@@ -4,6 +4,7 @@ import {
 } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
+  IAutoMovieBone,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanPosture,
   IAutoMovieQuaternion,
@@ -29,9 +30,24 @@ export function preparePlacePreparedBones(
   body: IAutoMovieMotionHumanBody,
   bones: readonly AutoMovieHumanoidBone[],
 ): (posture: IAutoMovieMotionHumanPosture) => IAutoMovieRigidTransform[] {
-  // Every bone any chain reaches, once, and its slot by skeleton index.
+  // Mark every bone any chain reaches, then give each marked bone the next
+  // slot in skeleton order.
+  const reached: boolean[] = body.bones.map((): boolean => false);
+  for (const bone of bones)
+    for (
+      let next: AutoMovieHumanoidBone | null = bone;
+      next !== null;
+      next = body.bones[AutoMovieEngineBoneIndex[next]]!.parent
+    )
+      reached[AutoMovieEngineBoneIndex[next]] = true;
   const owns: IPlacedBoneOwn[] = [];
   const slots: number[] = [];
+  body.bones.forEach(
+    (entry: IAutoMovieBone | undefined, index: number): void => {
+      if (reached[index] === true)
+        slots[index] = owns.push({ bone: entry!.bone, rest: entry!.rest }) - 1;
+    },
+  );
   const chains: readonly (readonly number[])[] = bones.map(
     (bone: AutoMovieHumanoidBone): number[] => {
       const chain: number[] = [];
@@ -39,14 +55,8 @@ export function preparePlacePreparedBones(
         let next: AutoMovieHumanoidBone | null = bone;
         next !== null;
         next = body.bones[AutoMovieEngineBoneIndex[next]]!.parent
-      ) {
-        const index: number = AutoMovieEngineBoneIndex[next];
-        slots[index] ??= owns.push({
-          bone: next,
-          rest: body.bones[index]!.rest,
-        }) - 1;
-        chain.push(slots[index]!);
-      }
+      )
+        chain.push(slots[AutoMovieEngineBoneIndex[next]]!);
       return chain;
     },
   );

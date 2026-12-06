@@ -1,6 +1,6 @@
 import type { IAutoMovieAffordance, IAutoMovieModelPart, IAutoMovieVector3 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import type { AutoMovieArchetypeCar } from "../../vehicles/AutoMovieArchetypeCar";
@@ -16,9 +16,7 @@ function controls(side: number): { car: Cabin; layout: ICarBodyLayout } {
     id: "car",
     name: "car",
     material: "steel",
-    draw: new AutoMovieArchetypeDrawSession<AutoMovieArchetypeCar.Dimension>("car", CAR_RECIPE_UNITS, undefined, {
-      kind: "sedan",
-    }),
+    draw: new AutoMovieArchetypeDrawSession<AutoMovieArchetypeCar.Dimension>("car", CAR_RECIPE_UNITS, undefined),
   });
   const layout: ICarBodyLayout = layoutCarBody("sedan", side, {
     wheelbase: 2.8,
@@ -74,7 +72,7 @@ describe("controlsCarCabin", (): void => {
       ["driverLeftRest", 0.508],
       ["passengerLeftRest", -0.254],
       ["passengerRightRest", -0.508],
-    ] as const) {
+    ] satisfies [AutoMovieArchetypeCar.Affordance, number][]) {
       const rest: IAutoMovieAffordance = car.affordance(id);
       assert.equal(rest.kind, "surface");
       nearVector(rest.frame.translation, x, 0.3, layout.heel.z);

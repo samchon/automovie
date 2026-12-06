@@ -1,4 +1,4 @@
-import { AutoMovieEngineMath } from "../../../math/AutoMovieEngineMath";
+import { clampUnitInterval } from "../../scalar-arithmetic/scalarArithmetic/clampUnitInterval";
 
 /**
  * Prepare quintic smootherstep with its input clamped to [0, 1].
@@ -8,7 +8,7 @@ import { AutoMovieEngineMath } from "../../../math/AutoMovieEngineMath";
  */
 export function prepareSmoother(): (ratio: number) => number {
   return (ratio: number): number => {
-    const u: number = AutoMovieEngineMath.clampUnitInterval(ratio);
+    const u: number = clampUnitInterval(ratio);
     return u * u * u * (u * (6 * u - 15) + 10);
   };
 }

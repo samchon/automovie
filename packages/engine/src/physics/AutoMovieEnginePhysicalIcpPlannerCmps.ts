@@ -1,20 +1,10 @@
-// Ported from IHMC Open Robotics Software (Apache-2.0), 201903_Stable:
-// ihmc-common-walking-control-modules/src/main/java/us/ihmc/
-// commonWalkingControlModules/capturePoint/
-// ReferenceCentroidalMomentumPivotLocationsCalculator.java
-// setSymmetricEntryCMPConstantOffsets l.262-280,
-// computeSupportFootReferenceCMPsDuringSingleSupport l.404-439,
-// computeFootstepCentroid l.505-511, addPredictedContactPointsToPolygon
-// l.522-544, computeEntryCMPForSupportFoot l.546-554, computeEntryCMP
-// l.578-610, computeExitCMPForSupportFoot l.612-627, computeExitCMP
-// l.658-718, constrainCMPAccordingToSupportPolygonAndUserOffsets l.735-760
-// and computeFinalCMPBetweenSupportFeet l.766-797.
-import {
-  AutoMovieEnginePhysicalIcpPlannerTools,
-} from "./AutoMovieEnginePhysicalIcpPlannerTools";
-import {
-  AutoMovieEnginePhysicalPlanarPolygon,
-} from "./AutoMovieEnginePhysicalPlanarPolygon";
+import { centroidPhysicalIcpPlannerCmps } from "../internal/icp-planner/centroidPhysicalIcpPlannerCmps";
+import { entryPhysicalIcpPlannerCmps } from "../internal/icp-planner/entryPhysicalIcpPlannerCmps";
+import { preparePhysicalIcpPlannerCmpsBetween } from "../internal/icp-planner/preparePhysicalIcpPlannerCmpsBetween";
+import { preparePhysicalIcpPlannerCmpsExit } from "../internal/icp-planner/preparePhysicalIcpPlannerCmpsExit";
+import { preparePhysicalIcpPlannerCmpsStep } from "../internal/icp-planner/preparePhysicalIcpPlannerCmpsStep";
+import type { AutoMovieEnginePhysicalIcpPlannerTools } from "./AutoMovieEnginePhysicalIcpPlannerTools";
+import type { AutoMovieEnginePhysicalPlanarPolygon } from "./AutoMovieEnginePhysicalPlanarPolygon";
 
 /**
  * IHMC 201903's reference pivots, two per support: entry, exit and final.
@@ -86,7 +76,7 @@ export namespace AutoMovieEnginePhysicalIcpPlannerCmps {
    * @returns The entry pivot.
    */
   export function entry(foot: IFoot, parameters: IParameters): AutoMovieEnginePhysicalIcpPlannerTools.IFloor {
-    return preparePivots(foot, parameters).entry();
+    return entryPhysicalIcpPlannerCmps(foot, parameters);
   }
 
   /**
@@ -99,6 +89,8 @@ export namespace AutoMovieEnginePhysicalIcpPlannerCmps {
    * @param foot The support foot.
    * @param parameters The parameters.
    * @returns The reader of the exit pivot toward the upcoming foot's centroid.
+   * @returns The reader of the exit pivot toward the upcoming foot's centroid on
+   *   the floor.
    */
   export function prepareExit(
     foot: IFoot,
@@ -106,13 +98,12 @@ export namespace AutoMovieEnginePhysicalIcpPlannerCmps {
   ): (
     upcoming: AutoMovieEnginePhysicalIcpPlannerTools.IFloor,
   ) => AutoMovieEnginePhysicalIcpPlannerTools.IFloor {
-    return preparePivots(foot, parameters).exit();
+    return preparePhysicalIcpPlannerCmpsExit(foot, parameters);
   }
 
   /** Share the sole geometry of a single-support step's two pivots. */
   export function prepareStep(foot: IFoot, parameters: IParameters): IPreparedStep {
-    const pivots = preparePivots(foot, parameters);
-    return { entry: pivots.entry(), exit: pivots.exit() };
+    return preparePhysicalIcpPlannerCmpsStep(foot, parameters);
   }
 
   /** Prepared entry pivot and the exit pivot toward a particular landing. */
@@ -132,11 +123,7 @@ export namespace AutoMovieEnginePhysicalIcpPlannerCmps {
    * @returns Its centroid.
    */
   export function centroid(foot: IFoot): AutoMovieEnginePhysicalIcpPlannerTools.IFloor {
-    return AutoMovieEnginePhysicalPlanarPolygon.prepareWorld(foot.frame)(
-      AutoMovieEnginePhysicalPlanarPolygon.centroid(
-        AutoMovieEnginePhysicalPlanarPolygon.hull(foot.polygon),
-      ),
-    );
+    return centroidPhysicalIcpPlannerCmps(foot);
   }
 
   /**
@@ -153,143 +140,6 @@ export namespace AutoMovieEnginePhysicalIcpPlannerCmps {
     first: IFoot,
     parameters: IParameters,
   ): (second: IFoot) => AutoMovieEnginePhysicalIcpPlannerTools.IFloor {
-    const a: AutoMovieEnginePhysicalIcpPlannerTools.IFloor = centroid(first);
-    const local: (
-      point: AutoMovieEnginePhysicalPlanarPolygon.ILocalPoint,
-    ) => AutoMovieEnginePhysicalPlanarPolygon.IPoint =
-      AutoMovieEnginePhysicalPlanarPolygon.prepareLocal(first.frame);
-    const world: (
-      point: AutoMovieEnginePhysicalPlanarPolygon.IPoint,
-    ) => AutoMovieEnginePhysicalIcpPlannerTools.IFloor =
-      AutoMovieEnginePhysicalPlanarPolygon.prepareWorld(first.frame);
-    const chicken: number = Math.min(Math.max(parameters.chicken, 0.0), 1.0);
-    const early: boolean = chicken <= 0.5;
-    const toMiddle: number = chicken * 2.0;
-    const toSecond: number = (chicken - 0.5) * 2.0;
-    return (second: IFoot): AutoMovieEnginePhysicalIcpPlannerTools.IFloor => {
-      const b: AutoMovieEnginePhysicalIcpPlannerTools.IFloor = centroid(second);
-      const fromSecond: (
-        point: AutoMovieEnginePhysicalPlanarPolygon.IPoint,
-      ) => AutoMovieEnginePhysicalIcpPlannerTools.IFloor =
-        AutoMovieEnginePhysicalPlanarPolygon.prepareWorld(second.frame);
-
-      // The joint hull in the first sole's frame, a rigid copy of the
-      // reference's world hull.
-      const joint: AutoMovieEnginePhysicalPlanarPolygon.IPoint[] = AutoMovieEnginePhysicalPlanarPolygon.hull([
-        ...first.polygon,
-        ...second.polygon.map(
-          (p: AutoMovieEnginePhysicalPlanarPolygon.IPoint): AutoMovieEnginePhysicalPlanarPolygon.IPoint =>
-            local(fromSecond(p)),
-        ),
-      ]);
-      const middle: AutoMovieEnginePhysicalIcpPlannerTools.IFloor = world(
-        AutoMovieEnginePhysicalPlanarPolygon.centroid(joint),
-      );
-      return early
-        ? AutoMovieEnginePhysicalIcpPlannerTools.interpolate(
-            a,
-            middle,
-            toMiddle,
-          )
-        : AutoMovieEnginePhysicalIcpPlannerTools.interpolate(
-            middle,
-            b,
-            toSecond,
-          );
-    };
+    return preparePhysicalIcpPlannerCmpsBetween(first, parameters);
   }
-
-  function preparePivots(foot: IFoot, parameters: IParameters): {
-    entry(): AutoMovieEnginePhysicalIcpPlannerTools.IFloor;
-    exit(): IPreparedStep["exit"];
-  } {
-    const hull: AutoMovieEnginePhysicalPlanarPolygon.IPoint[] = AutoMovieEnginePhysicalPlanarPolygon.hull(
-      foot.polygon,
-    );
-    const world: (
-      point: AutoMovieEnginePhysicalPlanarPolygon.IPoint,
-    ) => AutoMovieEnginePhysicalIcpPlannerTools.IFloor =
-      AutoMovieEnginePhysicalPlanarPolygon.prepareWorld(foot.frame);
-    const constrain = prepareConstrain(hull, parameters);
-    function entry(): AutoMovieEnginePhysicalIcpPlannerTools.IFloor {
-      return world(
-        constrain(
-          { x: 0, y: 0 },
-          inside(foot.side, parameters.entryOffset),
-          parameters.entryBounds,
-        ),
-      );
-    }
-    function exit(): IPreparedStep["exit"] {
-      if (AutoMovieEnginePhysicalPlanarPolygon.area(hull) === 0.0) {
-        const vertex = world(hull[0]!);
-        return () => ({ ...vertex });
-      }
-      const local = AutoMovieEnginePhysicalPlanarPolygon.prepareLocal(
-        foot.frame,
-      );
-      const offset = inside(foot.side, parameters.exitOffset);
-      const bounds = parameters.exitBounds;
-      return (upcoming) => world(constrain(local(upcoming), offset, bounds));
-    }
-    return { entry, exit };
-  }
-}
-
-/**
- * Sign a user offset's inside part for the side.
- *
- * As `setSymmetricEntryCMPConstantOffsets` l.262-280 (`negateIfLeftSide`).
- */
-function inside(
-  side: "left" | "right",
-  offset: AutoMovieEnginePhysicalPlanarPolygon.IPoint,
-): AutoMovieEnginePhysicalPlanarPolygon.IPoint {
-  return { x: offset.x, y: side === "left" ? -offset.y : offset.y };
-}
-
-/**
- * Prepare a pivot constrained to the foot, in the sole frame.
- *
- * The foot's centroid plus the step-length share toward the considered point
- * and the offset, clamped forward, is projected onto the foot shrunk by the
- * safe distance (`constrainCMPAccordingToSupportPolygonAndUserOffsets`
- * l.743-760).
- */
-function prepareConstrain(
-  hull: readonly AutoMovieEnginePhysicalPlanarPolygon.IPoint[],
-  parameters: AutoMovieEnginePhysicalIcpPlannerCmps.IParameters,
-): (
-  consider: AutoMovieEnginePhysicalPlanarPolygon.IPoint,
-  offset: AutoMovieEnginePhysicalPlanarPolygon.IPoint,
-  bounds: IConstrainBounds,
-) => AutoMovieEnginePhysicalPlanarPolygon.IPoint {
-  const center: AutoMovieEnginePhysicalPlanarPolygon.IPoint = AutoMovieEnginePhysicalPlanarPolygon.centroid(
-    hull,
-  );
-  const project: (
-    point: AutoMovieEnginePhysicalPlanarPolygon.IPoint,
-  ) => AutoMovieEnginePhysicalPlanarPolygon.IPoint =
-    AutoMovieEnginePhysicalPlanarPolygon.prepareProject(
-      AutoMovieEnginePhysicalPlanarPolygon.shrink(hull, parameters.safeDistance),
-    );
-  return (
-    consider: AutoMovieEnginePhysicalPlanarPolygon.IPoint,
-    offset: AutoMovieEnginePhysicalPlanarPolygon.IPoint,
-    bounds: IConstrainBounds,
-  ): AutoMovieEnginePhysicalPlanarPolygon.IPoint => {
-    const forward: number = Math.min(
-      Math.max(
-        parameters.stepLengthFactor * (consider.x - center.x) + offset.x,
-        bounds.min,
-      ),
-      bounds.max,
-    );
-    return project({ x: center.x + forward, y: center.y + offset.y });
-  };
-}
-
-interface IConstrainBounds {
-  min: number;
-  max: number;
 }

@@ -1,10 +1,11 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeCricketBat } from "./AutoMovieArchetypeCricketBat";
-import { AutoMovieArchetypeFieldHockeyStick } from "./AutoMovieArchetypeFieldHockeyStick";
-import { AutoMovieArchetypeIceHockeyStick } from "./AutoMovieArchetypeIceHockeyStick";
-import { AutoMovieArchetypeLacrosseCrosse } from "./AutoMovieArchetypeLacrosseCrosse";
+import type { AutoMovieArchetypeCricketBat } from "./AutoMovieArchetypeCricketBat";
+import type { AutoMovieArchetypeFieldHockeyStick } from "./AutoMovieArchetypeFieldHockeyStick";
+import type { AutoMovieArchetypeIceHockeyStick } from "./AutoMovieArchetypeIceHockeyStick";
+import type { AutoMovieArchetypeLacrosseCrosse } from "./AutoMovieArchetypeLacrosseCrosse";
 import { STICK_BUILD_UNITS } from "../internal/sport-implements/STICK_BUILD_UNITS";
 import { STICK_BUILD_BANDS } from "../internal/sport-implements/STICK_BUILD_BANDS";
+import { STICK_PRODUCERS } from "../internal/sport-implements/STICK_PRODUCERS";
 
 import { createStickArchetype } from "../internal/sport-implements/createStickArchetype";
 
@@ -111,10 +112,5 @@ export namespace AutoMovieArchetypeStick {
   }
 
   /** The canonical producer for each saved kind. */
-  export const PRODUCERS: Readonly<IProducers> = {
-    iceHockey: AutoMovieArchetypeIceHockeyStick.create,
-    fieldHockey: AutoMovieArchetypeFieldHockeyStick.create,
-    lacrosse: AutoMovieArchetypeLacrosseCrosse.create,
-    cricketBat: AutoMovieArchetypeCricketBat.create,
-  };
+  export const PRODUCERS: Readonly<IProducers> = STICK_PRODUCERS;
 }

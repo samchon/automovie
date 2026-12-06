@@ -4,7 +4,7 @@ import type {
   IAutoMoviePlanGuidePassOutputsProps,
 } from "@automovie/interface";
 
-import { AutoMovieRenderMedia } from "../../capture/AutoMovieRenderMedia";
+import { guidePassFrameName } from "./guidePassFrameName";
 import { guidePassFramePattern } from "./guidePassFramePattern";
 import { normalizeGuidePasses } from "./normalizeGuidePasses";
 
@@ -27,8 +27,8 @@ export function planGuidePassOutputs(
   return normalizeGuidePasses(props.passes).map(
     (pass: AutoMovieGuidePass): IAutoMovieGuidePassOutput => ({
       pass,
-      firstFrame: `${props.frameDir}/${AutoMovieRenderMedia.guidePassFrameName(0, pass)}`,
-      lastFrame: `${props.frameDir}/${AutoMovieRenderMedia.guidePassFrameName(props.frameCount - 1, pass)}`,
+      firstFrame: `${props.frameDir}/${guidePassFrameName(0, pass)}`,
+      lastFrame: `${props.frameDir}/${guidePassFrameName(props.frameCount - 1, pass)}`,
       inputPattern: `${props.frameDir}/${guidePassFramePattern(pass)}`,
     }),
   );

@@ -1,9 +1,9 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { assertArchetypeSurface } from "../../../../../test/src/support/archetypes/assertArchetypeSurface";
-import { nclose } from "../../../../../test/src/support/numeric/nclose";
-import { vclose } from "../../../../../test/src/support/numeric/vclose";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { assertArchetypeSurface } from "../../../../../tooling/test-runner/src/support/archetypes/assertArchetypeSurface";
+import { nclose } from "../../../../../tooling/test-runner/src/support/numeric/nclose";
+import { vclose } from "../../../../../tooling/test-runner/src/support/numeric/vclose";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { createPhoneArchetype } from "./createPhoneArchetype";
 
 describe("createPhoneArchetype", (): void => {
@@ -16,7 +16,7 @@ describe("createPhoneArchetype", (): void => {
     for (const [width, height, thickness] of [
       [0.0642, 0.1315, 0.00564],
       [0.078, 0.1634, 0.00875],
-    ] as const) {
+    ] satisfies [number, number, number][]) {
       const phone = createPhoneArchetype({ width, height, thickness });
       const body = phone.shapes().find((shape): boolean => shape.id === "body");
       assert.ok(body?.kind === "box", "the phone has a box case");

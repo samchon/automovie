@@ -15,7 +15,7 @@ import { prepareSitLowering } from "../../trunk-pose/prepareSitLowering";
 import { prepareSitWorkingFeet } from "../../foot-support/prepareSitWorkingFeet";
 import { sitCarried } from "../../action-preparation/sitCarried";
 import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
-import { planMountOn } from "../../rider-placement/mount-transfers/HumanMountOn";
+import { HumanMountOnPlan as planMountOn } from "../../rider-placement/mount-transfers/HumanMountOnPlan";
 import { HUMAN_FOOT_BEARING } from "../../foot-support/HUMAN_FOOT_BEARING";
 import { prepareHumanArmSwing } from "../../arm-trajectory/swing/prepareHumanArmSwing";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";

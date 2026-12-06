@@ -1,7 +1,8 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import type { AutoMovieEngineXpbdBody } from "../../physics/AutoMovieEngineXpbdBody";
+import { add as addVector3 } from "../vectors/vector3/add";
+import { scale as scaleVector3 } from "../vectors/vector3/scale";
 
 /** Apply an angular velocity impulse with opposite gains to the two bodies. */
 export function applyXpbdAngularVelocityPair(
@@ -14,8 +15,8 @@ export function applyXpbdAngularVelocityPair(
     [second, -1],
   ] as const)
     if (body !== null && body.dynamic)
-      body.angularVelocity = AutoMovieEngineVector3.add(
+      body.angularVelocity = addVector3(
         body.angularVelocity,
-        AutoMovieEngineVector3.scale(body.frozenInverseInertia(p), sign),
+        scaleVector3(body.frozenInverseInertia(p), sign),
       );
 }

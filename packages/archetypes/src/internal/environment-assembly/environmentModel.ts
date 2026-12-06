@@ -12,10 +12,11 @@ import { requireEnvironmentFrame } from "./requireEnvironmentFrame";
 
 /**
  * Offer a supplied model as a reusable environment module.
- * Parameter input: Model and optional locally authored anchors, support and prop
- * facts.
- * Returns: A definition that places those records in the scope and frame
- * assigned by the composer.
+ *
+ * @param input Model and optional locally authored anchors, support and prop
+ *   facts.
+ * @returns A definition that places those records in the scope and frame
+ *   assigned by the composer.
  */
 export function environmentModel(
   input: IAutoMovieEnvironmentModel,

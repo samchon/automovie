@@ -1,27 +1,11 @@
-import {
+import type {
+  IAutoMovieCreateDynamicActorPoseClip,
   IAutoMovieKeyframe,
   IAutoMovieMotion,
   IAutoMoviePose,
-  type IAutoMovieCreateDynamicActorPoseClip,
 } from "@automovie/interface";
-import { ascending } from "./ascending";
+import { boneTargetTimes } from "./boneTargetTimes";
 import { prepareKey } from "./prepareKey";
-
-const BONE_TARGET_HZ: number = 24 as const;
-
-function boneTargetTimes(
-  duration: number,
-  landmarks: readonly number[] = [],
-): number[] {
-  const count: number = Math.max(2, Math.ceil(duration * BONE_TARGET_HZ) + 1);
-  return ascending([
-    ...Array.from(
-      { length: count },
-      (_: unknown, index: number): number => (duration * index) / (count - 1),
-    ),
-    ...landmarks,
-  ]);
-}
 
 /**
  * Bake a live pose callback at 24 Hz plus exact caller landmarks over a

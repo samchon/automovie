@@ -1,6 +1,6 @@
 import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import type { AutoMovieArchetypeGoal } from "../../sport/AutoMovieArchetypeGoal";
@@ -21,7 +21,7 @@ function posts(x: number, height: number, aperture?: number) {
 describe("postsGoalBuild", (): void => {
   test("grips each post at half its height, mirrored across X, its bar running up", (): void => {
     const model = posts(1.5, 2);
-    for (const [id, sign] of [["leftPost", 1], ["rightPost", -1]] as const) {
+    for (const [id, sign] of [["leftPost", 1], ["rightPost", -1]] satisfies ["leftPost" | "rightPost", number][]) {
       const post = model.affordance(id);
       assert.deepEqual(post.frame.translation, { x: sign * 1.5, y: 1, z: 0 });
       assert.equal(post.length, 2);

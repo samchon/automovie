@@ -1,39 +1,27 @@
-import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineMath,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-  type AutoMovieEngineMotionKeyCurve,
-} from "@automovie/engine";
-import type {
-  AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
-  IAutoMovieMotionEvent,
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanBase,
-  IAutoMovieMotionHumanBodyFitTypes,
-  IAutoMovieMotionHumanContactWindow,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanPreparedPart,
-  IAutoMovieMotionHumanPreparedTrack,
-  IAutoMovieMotionHumanTurnHumanPosture,
-  IAutoMovieResolvedBones,
-  IAutoMovieRigidTransform,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import { AutoMovieEngineFilmTolerance, AutoMovieEngineKinematics, AutoMovieEngineMath, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import type { AutoMovieHumanSide, IAutoMovieMotionEvent, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanBase, IAutoMovieMotionHumanBodyFitTypes, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanPreparedPart, IAutoMovieResolvedBones, IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareHumanBodyFitFit } from "../body-fit/prepareHumanBodyFitFit";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
 import { prepareReadHumanFoot } from "../foot-support/prepareReadHumanFoot";
 import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
-import { turnHumanPosture } from "../body-kinematics/turnHumanPosture";
-import { prepareHumanJointTrack } from "../prepared-tracks/prepareHumanJointTrack";
 import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
-import { prepareHumanRootTrack } from "../prepared-tracks/prepareHumanRootTrack";
-import { type IHumanKeyedSupportContact } from "./IHumanKeyedSupportContact";
+import type { IHumanKeyedSupportContact } from "./IHumanKeyedSupportContact";
 import { prepareHumanKeyedSupportContact } from "./prepareHumanKeyedSupportContact";
+import { DOWN as INWARD } from "../reference-frames/DOWN";
+import { UP } from "../reference-frames/UP";
+import { ZERO } from "../reference-frames/ZERO";
+import { prepareHumanKeyedSupportOpeningGripCentre as openingGripCentre } from "./prepareHumanKeyedSupportOpeningGripCentre";
+import { prepareHumanKeyedSupportGripCentre as gripCentre } from "./prepareHumanKeyedSupportGripCentre";
+import { prepareHumanKeyedSupportSwings as prepareSwings } from "./prepareHumanKeyedSupportSwings";
+import { prepareHumanKeyedSupportPostureAt as postureAt } from "./prepareHumanKeyedSupportPostureAt";
+import { prepareHumanKeyedSupportTracks as tracks } from "./prepareHumanKeyedSupportTracks";
+import type { IPrepareHumanKeyedSupportGoal as IGoal } from "./IPrepareHumanKeyedSupportGoal";
+import type { IPrepareHumanKeyedSupportSwing as ISwing } from "./IPrepareHumanKeyedSupportSwing";
+import type { IPrepareHumanKeyedSupportPreferred as IPreferred } from "./IPrepareHumanKeyedSupportPreferred";
+import type { IPrepareHumanKeyedSupportKey as IKey } from "./IPrepareHumanKeyedSupportKey";
+import { PREPARE_HUMAN_KEYED_SUPPORT_SITE_MM as SITE_MM } from "./PREPARE_HUMAN_KEYED_SUPPORT_SITE_MM";
 
 /**
  * Fit the active contacts at authored keys and stance boundaries.
@@ -254,152 +242,3 @@ export function prepareHumanKeyedSupport<Instant extends string>(
     ];
   }
 }
-
-/** Use the opening grip pair as the root-placement reference for a transfer. */
-function openingGripCentre(
-  contacts: readonly IHumanKeyedSupportContact[],
-): IAutoMovieVector3 | undefined {
-  if (
-    !contacts.some(
-      (contact: IHumanKeyedSupportContact): boolean => contact.start > 0,
-    ) ||
-    !contacts.every(
-      (contact: IHumanKeyedSupportContact): boolean =>
-        contact.fixed && contact.window.kind === "grip",
-    )
-  )
-    return undefined;
-  return gripCentre(
-    contacts
-      .filter((contact: IHumanKeyedSupportContact): boolean => contact.start === 0)
-      .map((contact: IHumanKeyedSupportContact): IGoal => ({
-        contact,
-        frame: contact.at(0),
-      })),
-  );
-}
-
-/** Balance the starting placement between one target for each hand. */
-function gripCentre(goals: readonly IGoal[]): IAutoMovieVector3 | undefined {
-  if (goals.length !== 2) return undefined;
-  const first: IGoal = goals[0]!;
-  const second: IGoal = goals[1]!;
-  const a: IAutoMovieMotionHumanContactWindow["part"] =
-    first.contact.window.part;
-  const b: IAutoMovieMotionHumanContactWindow["part"] =
-    second.contact.window.part;
-  if (
-    (a !== "leftHand" || b !== "rightHand") &&
-    (a !== "rightHand" || b !== "leftHand")
-  )
-    return undefined;
-  return AutoMovieEngineVector3.mean([
-    first.frame.position,
-    second.frame.position,
-  ]);
-}
-
-/** A static support between two key poses moves through one cleared swing key. */
-function prepareSwings(contacts: readonly IHumanKeyedSupportContact[]): ISwing[] {
-  const ordered: readonly IHumanKeyedSupportContact[] = [...contacts].sort(
-    (a, b): number => a.start - b.start,
-  );
-  const previous: Partial<Record<IHumanKeyedSupportContact["window"]["part"], IHumanKeyedSupportContact>> = {};
-  const swings: ISwing[] = [];
-  for (const contact of ordered) {
-    const part: IHumanKeyedSupportContact["window"]["part"] = contact.window.part;
-    const before: IHumanKeyedSupportContact | undefined = previous[part];
-    previous[part] = contact;
-    if (before === undefined || before.end >= contact.start || before.frame !== contact.frame) continue;
-    const from: IAutoMovieRigidTransform = before.at(before.end);
-    const to: IAutoMovieRigidTransform = contact.at(contact.start);
-    const middle: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(from.position, to.position)(
-      0.5,
-    );
-    swings.push({
-      contact,
-      time: before.end + (contact.start - before.end) / 2,
-      frame: {
-        position: {
-          ...middle,
-          y: Math.max(from.position.y, to.position.y) + contact.lift,
-        },
-        rotation: from.rotation,
-      },
-    });
-  }
-  return swings;
-}
-
-function postureAt(
-  preferred: IAutoMovieMotionHumanPosture,
-  key: IPreferred["posture"],
-  stature: number,
-): IAutoMovieMotionHumanPosture {
-  const { rotation: _rotation, ...entry }: IAutoMovieMotionHumanPosture = preferred;
-  return {
-    ...entry,
-    root: { ...entry.root, y: entry.root.y + key.lift * stature },
-    yaw: entry.yaw + key.yaw,
-    pitch: key.pitch,
-    roll: key.roll,
-    joints: { ...entry.joints, ...key.joints },
-  };
-}
-
-function tracks(keys: readonly IKey[], end: number): IAutoMovieMotionHumanPreparedTrack[] {
-  const roots: readonly IAutoMovieMotionHumanTurnHumanPosture.ITurned[] =
-    keys.map(({ posture }: IKey) => turnHumanPosture(posture));
-  const bones: Set<AutoMovieHumanoidBone> = new Set<AutoMovieHumanoidBone>();
-  for (const { posture } of keys)
-    for (const bone of Object.keys(posture.joints) as AutoMovieHumanoidBone[]) bones.add(bone);
-  return [
-    prepareHumanRootTrack({
-      start: 0, end,
-      position: keys.map(
-        ({ time, type }: IKey, index: number): AutoMovieEngineMotionKeyCurve.IVectorKey =>
-          ({ time, type, value: roots[index]!.position }),
-      ),
-      rotation: keys.map(
-        ({ time, type }: IKey, index: number): AutoMovieEngineMotionKeyCurve.IRotationKey =>
-          ({ time, type, value: roots[index]!.rotation }),
-      ),
-    }),
-    ...[...bones].map((bone: AutoMovieHumanoidBone) =>
-      prepareHumanJointTrack({
-        bone, start: 0, end, blend: "replace",
-        angles: keys.map(({ time, type, posture }: IKey): AutoMovieEngineMotionKeyCurve.IVectorKey => {
-          const [x, y, z] = posture.joints[bone] ?? [0, 0, 0];
-          return { time, type, value: { x, y, z } };
-        }),
-      }),
-    ),
-  ];
-}
-
-interface IGoal {
-  contact: IHumanKeyedSupportContact;
-  frame: IAutoMovieRigidTransform;
-}
-
-interface ISwing extends IGoal {
-  time: number;
-}
-
-interface IPreferred {
-  name: string;
-  time: number;
-  posture: IAutoMovieMotionHumanBase.ISupportKey["posture"];
-  stop?: boolean;
-}
-
-interface IKey {
-  time: number;
-  type: "stop" | "pass";
-  posture: IAutoMovieMotionHumanPosture;
-}
-
-const ZERO: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
-const INWARD: IAutoMovieVector3 = { x: 0, y: -1, z: 0 };
-const SITE_MM: number = 1000 * AutoMovieEngineFilmTolerance.SITE;

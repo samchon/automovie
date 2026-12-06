@@ -1,10 +1,10 @@
-import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { ADA_RANGES } from "../internal/building-access/ADA_RANGES";
-import { ELEVATOR_ADA_SOURCE } from "../internal/passenger-conveyance/ELEVATOR_ADA_SOURCE";
-import { ELEVATOR_CALL_SOURCE } from "../internal/passenger-conveyance/ELEVATOR_CALL_SOURCE";
+import { ELEVATOR_BANDS } from "../internal/passenger-conveyance/ELEVATOR_BANDS";
+import { ELEVATOR_CARS } from "../internal/passenger-conveyance/ELEVATOR_CARS";
+import { ELEVATOR_DOORS } from "../internal/passenger-conveyance/ELEVATOR_DOORS";
+import { ELEVATOR_UNITS } from "../internal/passenger-conveyance/ELEVATOR_UNITS";
 
 import { createElevatorArchetype } from "../internal/passenger-conveyance/createElevatorArchetype";
 
@@ -90,16 +90,7 @@ export namespace AutoMovieArchetypeElevator {
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    width: "m",
-    depth: "m",
-    returnDepth: "m",
-    door: "m",
-    height: "m",
-    doorHeight: "m",
-    callHeight: "m",
-    mass: "kg",
-  };
+  > = ELEVATOR_UNITS;
 
   /**
    * The car and door heights the KONE guide lists, millimetres: KONE MonoSpace
@@ -116,22 +107,12 @@ export namespace AutoMovieArchetypeElevator {
    */
   export const CARS: Readonly<
     Partial<Record<Height, Readonly<Partial<Record<Dimension, number>>>>>
-  > = {
-    "2100": { height: 2.1 },
-    "2200": { height: 2.2 },
-    "2300": { height: 2.3 },
-    "2400": { height: 2.4 },
-  };
+  > = ELEVATOR_CARS;
 
   /** The door's clear heights, metres, the least first. */
   export const DOORS: Readonly<
     Partial<Record<Height, Readonly<Partial<Record<Dimension, number>>>>>
-  > = {
-    "2000": { doorHeight: 2.0 },
-    "2100": { doorHeight: 2.1 },
-    "2200": { doorHeight: 2.2 },
-    "2300": { doorHeight: 2.3 },
-  };
+  > = ELEVATOR_DOORS;
 
   /**
    * The parameters: the heights, and any free dimension fixed to a value inside
@@ -156,38 +137,5 @@ export namespace AutoMovieArchetypeElevator {
   /** The band of each free dimension. */
   export const BANDS: Readonly<
     Record<Exclude<Dimension, "height" | "doorHeight">, IAutoMovieArchetypeBand>
-  > = {
-    width: AutoMovieArchetypeBand.metres(
-      2.03,
-      2.03,
-      ELEVATOR_ADA_SOURCE,
-    ),
-    depth: AutoMovieArchetypeBand.metres(
-      1.37,
-      1.37,
-      ELEVATOR_ADA_SOURCE,
-    ),
-    returnDepth: AutoMovieArchetypeBand.metres(
-      1.295,
-      1.295,
-      ELEVATOR_ADA_SOURCE,
-    ),
-    door: AutoMovieArchetypeBand.metres(
-      1.049,
-      1.065,
-      ELEVATOR_ADA_SOURCE,
-    ),
-    callHeight: AutoMovieArchetypeBand.metres(
-      ADA_RANGES.reach.low,
-      ADA_RANGES.reach.high,
-      ELEVATOR_CALL_SOURCE,
-    ),
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      500,
-      1000,
-      AutoMovieArchetypeBand.TYPICAL_MASS,
-      true,
-    ),
-  };
+  > = ELEVATOR_BANDS;
 }

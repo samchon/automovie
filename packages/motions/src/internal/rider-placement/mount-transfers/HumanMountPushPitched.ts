@@ -8,7 +8,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IHumanMountPushPitch } from "./HumanMountPush";
+import type { IHumanMountPushPitch } from "./IHumanMountPushPitch";
 
 /**
  * A goal's foot turned about a point of its own (`pitch`).

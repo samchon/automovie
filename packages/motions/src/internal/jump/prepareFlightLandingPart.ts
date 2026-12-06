@@ -78,7 +78,7 @@ export function prepareFlightLandingPart(
       humanPostureHeading(posture),
       humanPostureHeading({ yaw: posture.yaw, pitch: 0, roll: 0 }),
     );
-  const read = (t: number): IAutoMovieMotionHumanPosture => {
+  function read(t: number): IAutoMovieMotionHumanPosture {
     const ascending: boolean = t >= lowest;
     const up: number = ascending ? share((t - lowest) * ascentRate) : 0;
     const u: number = ascending ? 1 : (t - start) * compressionRate;
@@ -94,7 +94,7 @@ export function prepareFlightLandingPart(
       ...posed,
       limbs: { leftLeg: left(posed), rightLeg: right(posed) },
     };
-  };
+  }
   admitFlightLegKeys(context, read, [start, lowest, end]);
   const name: string = `flightLanding:${start}:${end}`;
   const channels: IAutoMovieMotionHumanPreparedPosture["channels"] = [

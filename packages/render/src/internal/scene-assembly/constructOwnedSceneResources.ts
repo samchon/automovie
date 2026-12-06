@@ -1,4 +1,5 @@
 import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";
+import type { IOwnedResource } from "./IOwnedResource";
 
 /**
  * Own resources from their first successful allocation until a synchronous
@@ -17,15 +18,13 @@ import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";
  */
 export function constructOwnedSceneResources<Value>(
   construct: (
-    own: <Resource extends { dispose(): void }>(resource: Resource) => Resource,
+    own: <Resource extends IOwnedResource>(resource: Resource) => Resource,
   ) => Value,
 ): Value {
-  const owned: Set<IConstructOwnedResourcesOwnedItem> = new Set<{
-    dispose(): void;
-  }>();
+  const owned: Set<IOwnedResource> = new Set<IOwnedResource>();
   try {
     return construct(
-      <Resource extends { dispose(): void }>(resource: Resource): Resource => {
+      <Resource extends IOwnedResource>(resource: Resource): Resource => {
         owned.add(resource);
         return resource;
       },
@@ -33,15 +32,11 @@ export function constructOwnedSceneResources<Value>(
   } catch (error) {
     return restoreRenderModeState(
       [...owned].map(
-        (resource: { dispose(): void }): (() => void) =>
+        (resource: IOwnedResource): (() => void) =>
           (): void =>
             resource.dispose(),
       ),
       { error },
     );
   }
-}
-
-interface IConstructOwnedResourcesOwnedItem {
-  dispose(): void;
 }

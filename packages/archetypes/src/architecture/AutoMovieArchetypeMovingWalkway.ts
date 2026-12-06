@@ -1,10 +1,10 @@
 import type { AutoMovieHumanSide, IAutoMovieTransform } from "@automovie/interface";
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { CONVEYANCE_ESTIMATE_SOURCE } from "../internal/passenger-conveyance/CONVEYANCE_ESTIMATE_SOURCE";
-import { MOVING_WALKWAY_KONE_SOURCE } from "../internal/passenger-conveyance/MOVING_WALKWAY_KONE_SOURCE";
+import { MOVING_WALKWAY_BANDS } from "../internal/passenger-conveyance/MOVING_WALKWAY_BANDS";
+import { MOVING_WALKWAY_RAIL_OFFSET } from "../internal/passenger-conveyance/MOVING_WALKWAY_RAIL_OFFSET";
+import { MOVING_WALKWAY_UNITS } from "../internal/passenger-conveyance/MOVING_WALKWAY_UNITS";
 
 import { createMovingWalkwayArchetype } from "../internal/passenger-conveyance/createMovingWalkwayArchetype";
 import { beltMovingWalkwayArchetype } from "../internal/passenger-conveyance/beltMovingWalkwayArchetype";
@@ -85,43 +85,16 @@ export namespace AutoMovieArchetypeMovingWalkway {
    * Lateral distance from the pallet edge to each handrail centre, metres
    * (provisional construction estimate).
    */
-  export const RAIL_OFFSET: number = 0.1;
+  export const RAIL_OFFSET: number = MOVING_WALKWAY_RAIL_OFFSET;
 
   /** Units recorded in the model's draw provenance. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    length: "m",
-    width: "m",
-    handrail: "m",
-    mass: "kg",
-  };
+  > = MOVING_WALKWAY_UNITS;
 
   /** The dimensions' bands. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> = {
-    length: AutoMovieArchetypeBand.metres(
-      10,
-      250,
-      `${MOVING_WALKWAY_KONE_SOURCE}, 5.8 horizontal autowalk lengths`,
-    ),
-    width: AutoMovieArchetypeBand.metres(
-      1,
-      1.4,
-      `${MOVING_WALKWAY_KONE_SOURCE}, 5.3 horizontal autowalk pallet widths`,
-    ),
-    handrail: AutoMovieArchetypeBand.metres(
-      0.9,
-      1.1,
-      `${MOVING_WALKWAY_KONE_SOURCE}, 5.12 balustrade heights`,
-    ),
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      3000,
-      30000,
-      CONVEYANCE_ESTIMATE_SOURCE,
-      true,
-    ),
-  };
+  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> =
+    MOVING_WALKWAY_BANDS;
 
   /**
    * The moving pallet band as its own rigid model, the size of the walkway's
@@ -179,6 +152,7 @@ export namespace AutoMovieArchetypeMovingWalkway {
      * The band model's world frame at a ride second.
      *
      * @param t Ride second.
+     * @returns The frame.
      */
     belt(t: number): IAutoMovieTransform;
     /**

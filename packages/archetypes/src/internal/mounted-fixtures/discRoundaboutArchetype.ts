@@ -4,6 +4,8 @@ import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder"
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeRoundabout } from "../../architecture/AutoMovieArchetypeRoundabout";
+import { ROUNDABOUT_BAR as BAR } from "./ROUNDABOUT_BAR";
+import { ROUNDABOUT_INBOARD as INBOARD } from "./ROUNDABOUT_INBOARD";
 
 /**
  * The disc with its four grab bars as one rigid model whose origin is on the
@@ -79,15 +81,3 @@ export function discRoundaboutArchetype(
   }
   return builder.build(mass);
 }
-
-/**
- * Grab bar height above the platform and its distance inboard of the rim,
- * metres (provisional construction estimate).
- */
-const BAR: number = 0.7;
-
-/**
- * The grab bar's distance inboard of the rim, metres (provisional construction
- * estimate).
- */
-const INBOARD: number = 0.1;

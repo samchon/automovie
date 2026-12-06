@@ -1,33 +1,17 @@
-import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineQuaternion,
-} from "@automovie/engine";
-import type {
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanContactWindow,
-  IAutoMovieMotionHumanFlight,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanPreparedCurve,
-  IAutoMovieMotionHumanPreparedPart,
-  IAutoMovieMotionHumanPropReader,
-  IAutoMovieResolvedBones,
-  IAutoMovieRigidTransform,
-  IAutoMovieVector3,
-} from "@automovie/interface";
-
-import { prepareHumanCurve } from "../prepared-tracks/prepareHumanCurve";
-import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
-import {
-  prepareAssembleHumanPosture,
-} from "../body-kinematics/prepareAssembleHumanPosture";
-import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import { AutoMovieEngineBoneIndex, AutoMovieEngineFilmTolerance, AutoMovieEngineQuaternion } from "@automovie/engine";
+import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanContactWindow, IAutoMovieMotionHumanFlight, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanPreparedCurve, IAutoMovieMotionHumanPreparedPart, IAutoMovieMotionHumanPropReader, IAutoMovieResolvedBones, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
+import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
+import { prepareAssembleHumanPosture } from "../body-kinematics/prepareAssembleHumanPosture";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import { prepareHumanCurve } from "../prepared-tracks/prepareHumanCurve";
 import { prepareHumanBeneath } from "../reference-frames/prepareHumanBeneath";
+import { flightBounceBedRefusal } from "./flightBounceBedRefusal";
 import type { IHumanFlightBounceSpan as IPrepareHumanFlightBounceHumanFlightBounceSpan } from "./prepare-human-flight-bounce/IHumanFlightBounceSpan";
 import { prepare as prepareHumanFlightBouncePrepare } from "./prepare-human-flight-bounce/prepare";
+import { writeFlightBounceJoint } from "./writeFlightBounceJoint";
 
 /** Prepare the root and its independently movable animation bed together. */
 export function prepareHumanFlightBouncePart<Instant extends string>(
@@ -38,7 +22,7 @@ export function prepareHumanFlightBouncePart<Instant extends string>(
   const start: number = phases.time(props.start);
   const end: number = phases.time(props.end);
   if ((bed.type !== "root" && bed.type !== "site") || bed.entity === undefined)
-    throw bedRefusal("the bed must name an independent prop root or site");
+    throw flightBounceBedRefusal("the bed must name an independent prop root or site");
   const reader: IAutoMovieMotionHumanPropReader = context.prop(bed.entity);
   if (
     reader.prop.fixed === true ||
@@ -47,7 +31,7 @@ export function prepareHumanFlightBouncePart<Instant extends string>(
     reader.prop.held !== undefined ||
     reader.prop.mounted !== undefined ||
     reader.prop.worn !== undefined
-  ) throw bedRefusal("the bed must have a movable rigid frame");
+  ) throw flightBounceBedRefusal("the bed must have a movable rigid frame");
   const frame: IAutoMovieRigidTransform = reader.frame(context.offset + start);
   const surface: IAutoMovieRigidTransform = bed.type === "root"
     ? frame
@@ -57,12 +41,12 @@ export function prepareHumanFlightBouncePart<Instant extends string>(
     { x: 0, y: 1, z: 0 },
   );
   if (up.y < Math.cos((AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE * Math.PI) / 180))
-    throw bedRefusal("the bed must face upward and be level at rest");
+    throw flightBounceBedRefusal("the bed must face upward and be level at rest");
   const entry: IAutoMovieMotionHumanPosture = prepareHumanBeneath(context)(
     start,
   );
   const { body }: IAutoMovieMotionHumanActionContext = context;
-  const feet = ["leftFoot", "rightFoot"] as const;
+  const feet: readonly ["leftFoot", "rightFoot"] = ["leftFoot", "rightFoot"];
   const bones: IAutoMovieResolvedBones = preparePoseBones(body, feet)(
     prepareAssembleHumanPosture(body)(entry).pose,
   );
@@ -120,10 +104,10 @@ export function prepareHumanFlightBouncePart<Instant extends string>(
       const slope: number = (next - value) / width;
       const quadratic: number = (3 * slope - 2 * rate - speed) / width;
       const cubic: number = (rate + speed - 2 * slope) / width ** 2;
-      write(root, entry.root, value, rate, quadratic, cubic);
+      writeFlightBounceJoint(root, entry.root, value, rate, quadratic, cubic);
       if (span.contact)
-        write(prop, frame.position, value, rate, quadratic, cubic);
-      else write(prop, frame.position);
+        writeFlightBounceJoint(prop, frame.position, value, rate, quadratic, cubic);
+      else writeFlightBounceJoint(prop, frame.position);
       times.push(time);
       value = next;
       rate = speed;
@@ -131,11 +115,12 @@ export function prepareHumanFlightBouncePart<Instant extends string>(
   }
   if (times[times.length - 1]! < end) {
     times.push(end);
-    write(root, entry.root);
-    write(prop, frame.position);
+    writeFlightBounceJoint(root, entry.root);
+    writeFlightBounceJoint(prop, frame.position);
   }
-  const position = (coefficients: readonly number[]): IAutoMovieMotionHumanPreparedCurve =>
-    ({ times, width: 3, degree: 3, coefficients });
+  function position(coefficients: readonly number[]): IAutoMovieMotionHumanPreparedCurve {
+    return { times, width: 3, degree: 3, coefficients };
+  }
   const contacts: IAutoMovieMotionHumanContactWindow[] = [];
   const support: IAutoMovieMotionHumanContactWindow.ISupport = {
     kind: "prop",
@@ -184,39 +169,5 @@ export function prepareHumanFlightBouncePart<Instant extends string>(
     contacts,
     ends: { kind: "standing" },
     flights: timing.heights.length,
-  });
-}
-
-function write(
-  coefficients: number[],
-  origin: IAutoMovieVector3,
-  value: number = 0,
-  rate: number = 0,
-  quadratic: number = 0,
-  cubic: number = 0,
-): void {
-  coefficients.push(
-    origin.x,
-    0,
-    0,
-    0,
-    origin.y + value,
-    rate,
-    quadratic,
-    cubic,
-    origin.z,
-    0,
-    0,
-    0,
-  );
-}
-
-function bedRefusal(reason: string): AutoMovieMotionHumanRefusal {
-  return new AutoMovieMotionHumanRefusal({
-    kind: "affordance",
-    axis: "bed",
-    value: null,
-    reason,
-    fix: "name a separately placed movable rigid bed",
   });
 }

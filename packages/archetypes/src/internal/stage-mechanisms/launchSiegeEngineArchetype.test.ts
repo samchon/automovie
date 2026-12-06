@@ -1,9 +1,9 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { createSiegeEngineArchetype } from "./createSiegeEngineArchetype";
 import { launchSiegeEngineArchetype } from "./launchSiegeEngineArchetype";
 
 test("throws from the pouch at release with the long end's tangential speed ω·L", (): void => {
-  for (const kind of ["trebuchet", "mangonel"] as const) {
+  for (const kind of ["trebuchet", "mangonel"] satisfies ("trebuchet" | "mangonel")[]) {
     const engine = createSiegeEngineArchetype({ kind }, 5);
     const rate: number = 180;
     const launch = launchSiegeEngineArchetype(engine, rate);

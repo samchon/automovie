@@ -9,7 +9,6 @@ import {
 import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBase,
-  IAutoMovieMotionHumanBaseSwung,
   IAutoMovieMotionHumanEntryState,
   IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,

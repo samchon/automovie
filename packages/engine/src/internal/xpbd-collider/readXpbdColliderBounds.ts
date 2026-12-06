@@ -4,10 +4,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
-import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
 import type { AutoMovieEngineXpbdCollider } from "../../physics/AutoMovieEngineXpbdCollider";
 import { boundRotatedPhysicalBox } from "../physical-bounds/boundRotatedPhysicalBox";
+import { add as addVector3 } from "../vectors/vector3/add";
+import { rotateVector as rotateVectorQuaternion } from "../rotation/quaternion/rotateVector";
 
 /** Bound the collider's local box at its current shape frame. */
 export function readXpbdColliderBounds(
@@ -15,9 +15,9 @@ export function readXpbdColliderBounds(
   translation: IAutoMovieVector3,
   box: AutoMovieEngineXpbdCollider.IBox,
 ): IAutoMoviePhysicalShapeBounds.IResult {
-  const centre: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+  const centre: IAutoMovieVector3 = addVector3(
     translation,
-    AutoMovieEngineQuaternion.rotateVector(rotation, box.centre),
+    rotateVectorQuaternion(rotation, box.centre),
   );
   return boundRotatedPhysicalBox(centre, rotation, box.half);
 }

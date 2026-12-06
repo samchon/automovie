@@ -2,6 +2,7 @@ import * as THREE from "three";
 
 import type { IAutoMovieRenderFramebufferContext } from "../../scene/IAutoMovieRenderFramebufferContext";
 import type { IAutoMovieRenderFramebufferRenderer } from "../../scene/IAutoMovieRenderFramebufferRenderer";
+import type { IPrimaryFailure } from "../render-modes/IPrimaryFailure";
 import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";
 
 /**
@@ -54,7 +55,7 @@ export function captureFramebufferRestore(
         target.viewport.copy(effectiveViewport);
         target.scissor.copy(effectiveScissor);
         target.scissorTest = effectiveTest;
-        let failure: ICaptureFramebufferRestoreFailure | undefined;
+        let failure: IPrimaryFailure | undefined;
         try {
           renderer.setRenderTarget(target, face, mip);
         } catch (error) {
@@ -75,8 +76,4 @@ export function captureFramebufferRestore(
         else restoreRenderModeState(restore, failure);
       },
     ]);
-}
-
-interface ICaptureFramebufferRestoreFailure {
-  error: unknown;
 }

@@ -10,10 +10,11 @@ import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoi
 
 /**
  * Bind the shoulder of a fixed carry posture before trying forearm pitches.
- * Parameter body: The body.
- * Parameter posture: The posture the shoulder is read on.
- * Parameter side: The hand.
- * Returns: The wrist's world place by forearm pitch in degrees, level when
+ *
+ * @param body The body.
+ * @param posture The posture the shoulder is read on.
+ * @param side The hand.
+ * @returns The wrist's world place by forearm pitch in degrees, level when
  * no pitch is supplied.
  */
 export function prepareHandoverCarried(

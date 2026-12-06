@@ -1,24 +1,16 @@
-import type {
-  IAutoMovieProjectile,
-  IAutoMovieProjectileContinue,
-  IAutoMovieHit,
-  IAutoMovieProjectileState,
-  IAutoMovieVector3,
-  IAutoMovieQuaternion,
-} from "@automovie/interface";
-
-import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import { AutoMovieEngineAir } from "../../physics/AutoMovieEngineAir";
-import { prepareProjectileDragFlight } from "./prepareProjectileDragFlight";
+import type { IAutoMovieProjectile, IAutoMovieProjectileContinue, IAutoMovieHit, IAutoMovieProjectileState, IAutoMovieVector3 } from "@automovie/interface";
 import { resolveProjectileTangent } from "./resolveProjectileTangent";
-
-/*
- * Private implementation of the projectile operation and its related readers.
- */
-
-const WIND_CLOCK: unique symbol = Symbol(
-  "projectile continuation wind clock",
-);
+import { add } from "../vectors/vector3";
+import { dot } from "../vectors/vector3";
+import { length } from "../vectors/vector3";
+import { normalize } from "../vectors/vector3";
+import { scale } from "../vectors/vector3";
+import { subtract } from "../vectors/vector3";
+import type { IProjectileContinueHeld } from "./IProjectileContinueHeld";
+import { PROJECTILE_CONTINUE_STILL } from "./PROJECTILE_CONTINUE_STILL";
+import { admitProjectileContinue } from "./admitProjectileContinue";
+import { prepareProjectileContinueState } from "./prepareProjectileContinueState";
+import { relaunchedProjectileContinue } from "./relaunchedProjectileContinue";
 
 /**
  * What a projectile does after a contact, by the outcome the caller decided:
@@ -53,10 +45,10 @@ const WIND_CLOCK: unique symbol = Symbol(
  * explicit roll with outward normal gravity is rejected: an unbound surface
  * cannot hold that body against gravity. Neutral normal gravity permits a
  * zero-resistance roll; it does not turn a bounce into one.
- * Parameter projectile: The flight that made contact.
- * Parameter hit: Its contact, with the surface's normal.
- * Parameter outcome: What happens.
- * Returns: The segment that follows, timed from the original flight's launch.
+ * @param projectile The flight that made contact.
+ * @param hit Its contact, with the surface's normal.
+ * @param outcome What happens.
+ * @returns The segment that follows, timed from the original flight's launch.
  * When the hit has no normal, a coefficient is negative,
  * restitution or speed loss exceeds one, or an explicit roll
  * would need a surface to pull against outward gravity.
@@ -67,14 +59,14 @@ export function prepareProjectileContinue(
 ): (hit: IAutoMovieHit) => IAutoMovieProjectileContinue.ISegment {
   // A contact without a normal is refused before an invalid projectile.
   const stateAt: (t: number) => IAutoMovieProjectileState =
-    prepareState(projectile);
+    prepareProjectileContinueState(projectile);
   return (hit) => {
     if (hit.normal === undefined)
       throw new RangeError(
         "a projectile continues only from a contact with a normal",
       );
     const state: IAutoMovieProjectileState = stateAt(hit.time);
-    const n: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(hit.normal);
+    const n: IAutoMovieVector3 = normalize(hit.normal);
     const held: IProjectileContinueHeld =
       state.rotation === undefined ? {} : { rotation: state.rotation };
     function roll(
@@ -82,13 +74,13 @@ export function prepareProjectileContinue(
       resistance: number,
       normalGravity: number,
     ): IAutoMovieProjectileContinue.ISegment {
-      admit("rolling resistance", resistance);
+      admitProjectileContinue("rolling resistance", resistance);
       if (normalGravity > 0)
         throw new RangeError(
           "a projectile cannot roll against outward normal gravity",
         );
       const deceleration: number = resistance * Math.max(0, -normalGravity);
-      const speed: number = AutoMovieEngineVector3.length(velocity);
+      const speed: number = length(velocity);
       const lasting: number =
         deceleration > 0 ? speed / deceleration : speed > 0 ? Infinity : 0;
       return {
@@ -103,16 +95,16 @@ export function prepareProjectileContinue(
     }
     switch (outcome.kind) {
       case "stick": {
-        admit("embedding depth", outcome.depth);
-        const speed: number = AutoMovieEngineVector3.length(state.velocity);
+        admitProjectileContinue("embedding depth", outcome.depth);
+        const speed: number = length(state.velocity);
         return {
           kind: "rest",
           start: hit.time,
           position:
             speed > 0
-              ? AutoMovieEngineVector3.add(
+              ? add(
                   state.position,
-                  AutoMovieEngineVector3.scale(
+                  scale(
                     state.velocity,
                     outcome.depth / speed,
                   ),
@@ -122,13 +114,13 @@ export function prepareProjectileContinue(
         };
       }
       case "bounce": {
-        admit("restitution", outcome.restitution, 1);
-        admit("friction", outcome.friction);
+        admitProjectileContinue("restitution", outcome.restitution, 1);
+        admitProjectileContinue("friction", outcome.friction);
         if (outcome.roll !== undefined) {
-          admit("rolling radius", outcome.roll.radius);
-          admit("rolling resistance", outcome.roll.resistance);
+          admitProjectileContinue("rolling radius", outcome.roll.radius);
+          admitProjectileContinue("rolling resistance", outcome.roll.resistance);
         }
-        const surface: IAutoMovieVector3 = outcome.surface ?? STILL;
+        const surface: IAutoMovieVector3 = outcome.surface ?? PROJECTILE_CONTINUE_STILL;
         const ball: IAutoMovieProjectileContinue.IBall | undefined =
           outcome.ball;
         if (ball !== undefined) {
@@ -144,14 +136,14 @@ export function prepareProjectileContinue(
 
         // Newton's restitution and Coulomb's friction act on the velocity
         // relative to the struck surface.
-        const relative: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        const relative: IAutoMovieVector3 = subtract(
           state.velocity,
           surface,
         );
-        const approach: number = AutoMovieEngineVector3.dot(relative, n);
-        const across: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        const approach: number = dot(relative, n);
+        const across: IAutoMovieVector3 = subtract(
           relative,
-          AutoMovieEngineVector3.scale(n, approach),
+          scale(n, approach),
         );
         const rebound: number = -outcome.restitution * approach;
         const tangent: ReturnType<typeof resolveProjectileTangent> =
@@ -161,20 +153,20 @@ export function prepareProjectileContinue(
             outcome.friction * (1 + outcome.restitution) * Math.abs(approach),
             ball,
           );
-        const kept: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        const kept: IAutoMovieVector3 = subtract(
           across,
           tangent.loss,
         );
-        const velocity: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+        const velocity: IAutoMovieVector3 = add(
           surface,
-          AutoMovieEngineVector3.add(
-            AutoMovieEngineVector3.scale(n, rebound),
+          add(
+            scale(n, rebound),
             kept,
           ),
         );
 
         // Only inward gravity can return the rebound to this surface.
-        const normalGravity: number = AutoMovieEngineVector3.dot(
+        const normalGravity: number = dot(
           projectile.gravity,
           n,
         );
@@ -185,11 +177,11 @@ export function prepareProjectileContinue(
             outcome.roll.radius
         )
           return roll(
-            AutoMovieEngineVector3.subtract(
+            subtract(
               velocity,
-              AutoMovieEngineVector3.scale(
+              scale(
                 n,
-                AutoMovieEngineVector3.dot(velocity, n),
+                dot(velocity, n),
               ),
             ),
             outcome.roll.resistance,
@@ -199,7 +191,7 @@ export function prepareProjectileContinue(
           kind: "flight",
           start: hit.time,
           ...(tangent.spin === undefined ? {} : { spin: tangent.spin }),
-          projectile: relaunched(projectile, hit.time, {
+          projectile: relaunchedProjectileContinue(projectile, hit.time, {
             origin: state.position,
             velocity,
             ...(projectile.attitude === undefined ||
@@ -217,24 +209,24 @@ export function prepareProjectileContinue(
         };
       }
       case "roll": {
-        const normal = AutoMovieEngineVector3.scale(
+        const normal = scale(
           n,
-          AutoMovieEngineVector3.dot(state.velocity, n),
+          dot(state.velocity, n),
         );
         return roll(
-          AutoMovieEngineVector3.subtract(state.velocity, normal),
+          subtract(state.velocity, normal),
           outcome.resistance,
-          AutoMovieEngineVector3.dot(projectile.gravity, n),
+          dot(projectile.gravity, n),
         );
       }
       case "pass": {
-        admit("speed loss", outcome.loss, 1);
+        admitProjectileContinue("speed loss", outcome.loss, 1);
         return {
           kind: "flight",
           start: hit.time,
-          projectile: relaunched(projectile, hit.time, {
+          projectile: relaunchedProjectileContinue(projectile, hit.time, {
             origin: state.position,
-            velocity: AutoMovieEngineVector3.scale(
+            velocity: scale(
               state.velocity,
               1 - outcome.loss,
             ),
@@ -254,89 +246,4 @@ export function prepareProjectileContinue(
       }
     }
   };
-}
-
-type Wind = NonNullable<IAutoMovieProjectile.IDrag["wind"]>;
-
-interface IWindClock {
-  readonly field: Wind;
-  readonly start: number;
-}
-
-type IPlacedWind = Wind & { readonly [WIND_CLOCK]?: IWindClock };
-
-/**
- * A projectile's state; an invalid projectile's refusal comes where its state
- * is first read.
- */
-function prepareState(
-  projectile: IAutoMovieProjectile,
-): (t: number) => IAutoMovieProjectileState {
-  try {
-    return AutoMovieEngineAir.prepareProjectile(projectile);
-  } catch (refusal) {
-    return () => {
-      throw refusal;
-    };
-  }
-}
-
-/**
- * Refuse a declared number outside its range.
- */
-function admit(name: string, value: number, maximum?: number): void {
-  if (value < 0 || (maximum !== undefined && value > maximum)) {
-    const range: string =
-      maximum === undefined ? "non-negative" : `between 0 and ${maximum}`;
-    throw new RangeError(
-      `projectile ${name} must be ${range}, but was ${value}`,
-    );
-  }
-}
-
-/**
- * A surface at rest and a ball that does not turn.
- */
-const STILL: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-
-/**
- * The projectile launched on again from a new state: its launch fields replaced
- * and, when it has drag, its flight built afresh from them, so no reader finds
- * the flight of the earlier launch.
- */
-function relaunched(
-  projectile: IAutoMovieProjectile,
-  start: number,
-  changes: Partial<IAutoMovieProjectile>,
-): IAutoMovieProjectile {
-  const { flight: _earlier, ...rest }: IAutoMovieProjectile = projectile;
-  const drag: IAutoMovieProjectile.IDrag | undefined = projectile.drag;
-  const next: IAutoMovieProjectile = {
-    ...rest,
-    ...changes,
-    ...(drag?.wind === undefined
-      ? {}
-      : { drag: { ...drag, wind: placeWind(drag.wind, start) } }),
-  };
-  return next.drag === undefined
-    ? next
-    : {
-        ...next,
-        flight:
-          prepareProjectileDragFlight(next),
-      };
-}
-
-/** Bind a successor leg to the same field, flattening repeated restarts. */
-function placeWind(wind: IPlacedWind, offset: number): Wind {
-  const clock: IWindClock | undefined = wind[WIND_CLOCK];
-  const field: Wind = clock?.field ?? wind;
-  const start: number = (clock?.start ?? 0) + offset;
-  const read: Wind = (point: IAutoMovieVector3, t: number): IAutoMovieVector3 =>
-    field(point, start + t);
-  return Object.assign(read, { [WIND_CLOCK]: { field, start } });
-}
-
-interface IProjectileContinueHeld {
-  rotation?: IAutoMovieQuaternion;
 }

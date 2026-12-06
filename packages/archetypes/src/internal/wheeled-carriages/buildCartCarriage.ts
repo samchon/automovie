@@ -4,6 +4,7 @@ import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBui
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeCart } from "../../vehicles/AutoMovieArchetypeCart";
 import { buildCartGear } from "./buildCartGear";
+import { UP } from "../world-axes/UP";
 
 /**
  * Builds a brougham: a closed body behind a driver's box, on the running gear
@@ -139,7 +140,7 @@ export function buildCartCarriage(
           AutoMovieArchetypeCart.CARRIAGE.floor,
           middle,
         ),
-        AutoMovieEngineVector3.create(0, 1, 0),
+        UP,
         AutoMovieEngineVector3.create(0, 0, sign),
       ),
       extent: null,
@@ -220,7 +221,7 @@ export function buildCartCarriage(
             AutoMovieArchetypeCart.REST.elbow,
           wheelbase + 0.225 + AutoMovieArchetypeCart.BOX_HANDS.ahead,
         ),
-        AutoMovieEngineVector3.create(0, 1, 0),
+        UP,
         AutoMovieEngineVector3.create(0, 0, 1),
       ),
       extent: null,

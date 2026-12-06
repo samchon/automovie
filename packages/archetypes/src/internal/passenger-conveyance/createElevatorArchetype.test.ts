@@ -1,16 +1,24 @@
-import { archetypeBandSweep } from "../../../../../test/src/support/archetypes/archetypeBandSweep";
-import { archetypeExtent } from "../../../../../test/src/support/archetypes/archetypeExtent";
-import { archetypeModelSweep } from "../../../../../test/src/support/archetypes/archetypeModelSweep";
-import { nclose } from "../../../../../test/src/support/numeric/nclose";
-import { assert, test } from "../../../../../test/src/support/unit";
+import { archetypeBandSweep } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeBandSweep";
+import { archetypeExtent } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeExtent";
+import { archetypeModelSweep } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeModelSweep";
+import { nclose } from "../../../../../tooling/test-runner/src/support/numeric/nclose";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { createElevatorArchetype } from "./createElevatorArchetype";
 
 // A millimetre, the tolerance of #3368 for a placed contact.
 const MM: number = 1e-3;
 // ADA Table 407.4.1, centred door: a 42 in door less its 5/8 in tolerance, 80 in wide, 51 in to the front return, 54 in to the door.
-const ADA = { door: [1.049, 1.065], width: 2.03, returns: 1.295, depth: 1.37 } as const;
+const ADA: { door: [number, number]; width: number; returns: number; depth: number } = {
+  door: [1.049, 1.065],
+  width: 2.03,
+  returns: 1.295,
+  depth: 1.37,
+};
 // KONE MonoSpace car heights and door heights, metres; a door stands below its car.
-const KONE = { car: [2.1, 2.2, 2.3, 2.4], door: [2.0, 2.1, 2.2, 2.3] } as const;
+const KONE: { car: [number, number, number, number]; door: [number, number, number, number] } = {
+  car: [2.1, 2.2, 2.3, 2.4],
+  door: [2.0, 2.1, 2.2, 2.3],
+};
 
 test("draws ADA's clear door width and every KONE car and lower door height pair", (): void => {
   assert.deepEqual(

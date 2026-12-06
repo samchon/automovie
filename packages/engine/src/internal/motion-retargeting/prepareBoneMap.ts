@@ -11,7 +11,8 @@ import type {
 
 import { AutoMovieEngineBoneIndex } from "../../kinematics/AutoMovieEngineBoneIndex";
 import { AutoMovieEngineBoneNames } from "../../kinematics/AutoMovieEngineBoneNames";
-import { AutoMovieEngineKinematics } from "../../kinematics/AutoMovieEngineKinematics";
+import { indexSkeletonTopology } from "../kinematics/forward-kinematics/indexSkeletonTopology";
+import { prepareResolvePose } from "../pose-resolution/prepareResolvePose";
 
 /**
  * List root-reachable FK results by humanoid bone index using the same clinical
@@ -24,7 +25,7 @@ import { AutoMovieEngineKinematics } from "../../kinematics/AutoMovieEngineKinem
  */
 export function prepareBoneMap(
   skeleton: IAutoMovieSkeleton,
-  topology: IAutoMovieSkeletonTopology = AutoMovieEngineKinematics.indexSkeletonTopology(
+  topology: IAutoMovieSkeletonTopology = indexSkeletonTopology(
     skeleton,
   ),
   jointAxes?: Partial<Record<AutoMovieHumanoidBone, IAutoMovieJointAxes>>,
@@ -32,7 +33,7 @@ export function prepareBoneMap(
   requested?: readonly AutoMovieHumanoidBone[],
 ): (pose: IAutoMoviePose) => IAutoMovieResolvedBones {
   const resolve: (pose: IAutoMoviePose) => readonly IAutoMovieResolvedBone[] =
-    AutoMovieEngineKinematics.prepareResolvePose(
+    prepareResolvePose(
       skeleton,
       jointAxes,
       restFrames,

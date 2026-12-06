@@ -15,11 +15,12 @@ import { REST } from "./REST";
  * spreads turned the spread medial halfway: a keeper raising both arms to
  * block met its hands before its face, and a passer's throw dipped the ball
  * at mid-swing.
- * Parameter body: The performer's body, whose joints' axes and ranges the
+ *
+ * @param body The performer's body, whose joints' axes and ranges the
  * blend reads.
- * Parameter from: The posture at share 0.
- * Parameter to: The posture at share 1.
- * Returns: The posture at a share.
+ * @param from The posture at share 0.
+ * @param to The posture at share 1.
+ * @returns The posture at a share.
  */
 export function blend(
   body: AquaticPostureContext["body"],

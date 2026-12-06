@@ -8,7 +8,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieRecoveryFeasibleCapacityError } from "../../observation/AutoMovieRecoveryFeasibleCapacityError";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { prepareRecoveryFeasibleMapReporting } from "./prepareRecoveryFeasibleMapReporting";
 
 describe("prepareRecoveryFeasibleMapReporting", (): void => {

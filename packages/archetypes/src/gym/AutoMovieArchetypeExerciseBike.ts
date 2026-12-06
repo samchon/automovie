@@ -1,10 +1,18 @@
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 
-import { EXERCISE_BIKE_PELOTON_SOURCE } from "../internal/training-apparatus/EXERCISE_BIKE_PELOTON_SOURCE";
-import { EXERCISE_BIKE_UNREAD_SOURCE } from "../internal/training-apparatus/EXERCISE_BIKE_UNREAD_SOURCE";
+import { EXERCISE_BIKE_BANDS } from "../internal/training-apparatus/EXERCISE_BIKE_BANDS";
+import { EXERCISE_BIKE_BRACKET } from "../internal/training-apparatus/EXERCISE_BIKE_BRACKET";
+import { EXERCISE_BIKE_FOOTPRINT } from "../internal/training-apparatus/EXERCISE_BIKE_FOOTPRINT";
+import { EXERCISE_BIKE_GRIP } from "../internal/training-apparatus/EXERCISE_BIKE_GRIP";
+import { EXERCISE_BIKE_PEDAL } from "../internal/training-apparatus/EXERCISE_BIKE_PEDAL";
+import { EXERCISE_BIKE_REACH } from "../internal/training-apparatus/EXERCISE_BIKE_REACH";
+import { EXERCISE_BIKE_SADDLE } from "../internal/training-apparatus/EXERCISE_BIKE_SADDLE";
+import { EXERCISE_BIKE_SETBACK } from "../internal/training-apparatus/EXERCISE_BIKE_SETBACK";
+import { EXERCISE_BIKE_STANCE } from "../internal/training-apparatus/EXERCISE_BIKE_STANCE";
+import { EXERCISE_BIKE_TUBE } from "../internal/training-apparatus/EXERCISE_BIKE_TUBE";
+import { EXERCISE_BIKE_UNITS } from "../internal/training-apparatus/EXERCISE_BIKE_UNITS";
 import { createExerciseBikeArchetype } from "../internal/training-apparatus/createExerciseBikeArchetype";
 
 /** Constructs the exercise bike archetype from its recipe. */
@@ -37,37 +45,31 @@ export namespace AutoMovieArchetypeExerciseBike {
    * The floor footprint, metres: the Peloton Bike's 120 x 60 cm (see the
    * source).
    */
-  export const FOOTPRINT: Readonly<IFootprint> = {
-    length: 1.2,
-    width: 0.6,
-  };
+  export const FOOTPRINT: Readonly<IFootprint> = EXERCISE_BIKE_FOOTPRINT;
 
   /** The bottom bracket's height above the floor, metres: an estimate. */
-  export const BRACKET: number = 0.3;
+  export const BRACKET: number = EXERCISE_BIKE_BRACKET;
 
   /** The posts' radius, metres: an estimate. */
-  export const TUBE: number = 0.025;
+  export const TUBE: number = EXERCISE_BIKE_TUBE;
 
   /** The saddle behind the bracket, metres: an estimate. */
-  export const SETBACK: number = 0.2;
+  export const SETBACK: number = EXERCISE_BIKE_SETBACK;
 
   /** The handlebar ahead of the bracket, metres: an estimate. */
-  export const REACH: number = 0.45;
+  export const REACH: number = EXERCISE_BIKE_REACH;
 
   /** The saddle's length, metres: an estimate. */
-  export const SADDLE: number = 0.26;
+  export const SADDLE: number = EXERCISE_BIKE_SADDLE;
 
   /** The handlebar's diameter, metres: an estimate. */
-  export const GRIP: number = 0.03;
+  export const GRIP: number = EXERCISE_BIKE_GRIP;
 
   /** The pedals' stance, metres: an estimate. */
-  export const STANCE: number = 0.16;
+  export const STANCE: number = EXERCISE_BIKE_STANCE;
 
   /** Each pedal's plate, metres: as `AutoMovieArchetypeBicycle`'s. */
-  export const PEDAL: Readonly<IPedal> = {
-    width: 0.09,
-    depth: 0.08,
-  };
+  export const PEDAL: Readonly<IPedal> = EXERCISE_BIKE_PEDAL;
 
   /**
    * The affordance ids:
@@ -106,14 +108,7 @@ export namespace AutoMovieArchetypeExerciseBike {
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    saddleHeight: "m",
-    handlebarHeight: "m",
-    handlebarWidth: "m",
-    saddleWidth: "m",
-    crank: "m",
-    mass: "kg",
-  };
+  > = EXERCISE_BIKE_UNITS;
 
   /** The parameters: any free dimension fixed to a value inside its band. */
   export interface IParams extends Partial<Record<Dimension, number>> {
@@ -122,44 +117,8 @@ export namespace AutoMovieArchetypeExerciseBike {
   }
 
   /** The band of each free dimension. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> = {
-    saddleHeight: AutoMovieArchetypeBand.metres(
-      0.8,
-      1.05,
-      EXERCISE_BIKE_UNREAD_SOURCE,
-      true,
-    ),
-    handlebarHeight: AutoMovieArchetypeBand.metres(
-      0.95,
-      1.2,
-      EXERCISE_BIKE_UNREAD_SOURCE,
-      true,
-    ),
-    handlebarWidth: AutoMovieArchetypeBand.metres(
-      0.45,
-      0.55,
-      EXERCISE_BIKE_UNREAD_SOURCE,
-      true,
-    ),
-    saddleWidth: AutoMovieArchetypeBand.metres(
-      0.14,
-      0.18,
-      EXERCISE_BIKE_UNREAD_SOURCE,
-      true,
-    ),
-    crank: AutoMovieArchetypeBand.metres(
-      0.165,
-      0.175,
-      "the common 165 to 175 mm crank arms; the Peloton manual read gives no crank length",
-      true,
-    ),
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      61,
-      61,
-      EXERCISE_BIKE_PELOTON_SOURCE,
-    ),
-  };
+  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> =
+    EXERCISE_BIKE_BANDS;
 
   /** The bike's floor footprint, the shape of `FOOTPRINT`. */
   export interface IFootprint {

@@ -1,6 +1,6 @@
-import { archetypeBandSweep } from "../../../../../test/src/support/archetypes/archetypeBandSweep";
-import { archetypeExtent } from "../../../../../test/src/support/archetypes/archetypeExtent";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { archetypeBandSweep } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeBandSweep";
+import { archetypeExtent } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeExtent";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { createLariatArchetype } from "./createLariatArchetype";
 
 const INCH: number = 0.0254;
@@ -73,7 +73,7 @@ describe("createLariatArchetype", (): void => {
       [9.2, 1.2, 0.9],
       [10, 1.6, 1.2],
       [10.6, 2.2, 1.5],
-    ] as const) {
+    ] satisfies [number, number, number][]) {
       const lariat: Lariat = createLariatArchetype({ length, loop, spoke, diameter: 0.009 }, 3);
       const turns: number = ids(lariat, /^coil\d+-\d+$/).length / SEGMENTS;
       assert(Number.isInteger(turns) && turns >= 1, `${length}: ${turns} turns`);

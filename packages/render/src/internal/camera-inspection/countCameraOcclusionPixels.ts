@@ -1,8 +1,11 @@
+import type { ICount } from "./ICount";
+import type { ICountCameraOcclusionPixelsProps } from "./ICountCameraOcclusionPixelsProps";
+
 /**
  * Count membership after the same box reduction as the Draw picture.
  */
 export function countCameraOcclusionPixels(
-  props: IProps,
+  props: ICountCameraOcclusionPixelsProps,
 ): ICount | undefined {
   const { bytes, sampleWidth, sampleHeight, factor, isolated, pack } = props;
   const byteCount: number = 4 * sampleWidth * sampleHeight;
@@ -53,54 +56,4 @@ export function countCameraOcclusionPixels(
       ++count;
     }
   return { count, occupancy };
-}
-
-/**
- * One native black-and-white coverage read from the delivery mask.
- */
-interface IProps {
-  /**
-   * Full RGBA8 framebuffer, with opaque binary RGB entries.
-   */
-  bytes: Uint8Array;
-
-  /**
-   * Width of the native framebuffer before delivery reduction.
-   */
-  sampleWidth: number;
-
-  /**
-   * Height of the native framebuffer before delivery reduction.
-   */
-  sampleHeight: number;
-
-  /**
-   * Whole native samples along a side of a delivered pixel.
-   */
-  factor: 1 | 2;
-
-  /**
-   * Whether a later composite pass needs the packed occupancy of this read.
-   */
-  pack: boolean;
-
-  /**
-   * Previously read isolated occupancy, when grading the composite.
-   */
-  isolated?: Uint8Array;
-}
-
-/**
- * A delivered pixel count and its packed occupancy in native row order.
- */
-interface ICount {
-  /**
-   * Number of delivered pixels with at least one subject sample.
-   */
-  count: number;
-
-  /**
-   * One bit per delivered pixel, low bit first, when requested.
-   */
-  occupancy: Uint8Array | undefined;
 }

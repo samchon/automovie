@@ -1,36 +1,22 @@
-import {
-  AutoMovieEngineGravity,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineMotionAirborneRotation,
-  AutoMovieEngineMotionTrajectory,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
-import type {
-  IAutoMovieIntegrateAirborneRotation,
-  IAutoMovieJointPose,
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanForce,
-  IAutoMovieMotionHumanPerformerReader,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieQuaternion,
-  IAutoMovieResolveCenterOfMass,
-  IAutoMovieResolvedBone,
-  IAutoMovieResolvedBones,
-  IAutoMovieVector3,
-} from "@automovie/interface";
-
-import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
-import { preparePoseBones } from "../body-kinematics/preparePoseBones";
-import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
+import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanForce, IAutoMovieMotionHumanBody, IAutoMovieResolveCenterOfMass, IAutoMovieVector3, IAutoMovieMotionHumanPerformerReader, IAutoMovieMotionHumanPosture, IAutoMovieResolvedBones, IAutoMovieQuaternion, IAutoMovieIntegrateAirborneRotation, IAutoMovieResolvedBone } from "@automovie/interface";
 import type { IHumanForceExchangeAnswer } from "./IHumanForceExchangeAnswer";
-import type { IHumanForceExchangeSwing } from "./IHumanForceExchangeSwing";
-import type { IHumanForceExchangeSwingState } from "./IHumanForceExchangeSwingState";
 import type { IHumanForceExchangeThrow } from "./IHumanForceExchangeThrow";
+import { prepareHumanForceExchangeFrozen } from "./prepareHumanForceExchangeFrozen";
 import { prepareHumanForceExchangeSite } from "./prepareHumanForceExchangeSite";
+import { AutoMovieEngineVector3, AutoMovieEngineKinematics, AutoMovieEngineQuaternion, AutoMovieEngineGravity, AutoMovieEngineMotionTrajectory, AutoMovieEngineMotionAirborneRotation } from "@automovie/engine";
+import { prepareResolveHumanPosture } from "../body-kinematics/prepareResolveHumanPosture";
+import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import { forceExchangeComponent } from "./forceExchangeComponent";
+import type { IHumanForceExchangeSwing } from "./IHumanForceExchangeSwing";
 import { prepareHumanForceExchangeSwing } from "./prepareHumanForceExchangeSwing";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { prepareForceExchangeTurnAt } from "./prepareForceExchangeTurnAt";
+import type { IHumanForceExchangeSwingState } from "./IHumanForceExchangeSwingState";
+import { prepareForceExchangePath } from "./prepareForceExchangePath";
+import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
+import { applyForceExchange } from "./applyForceExchange";
+import { prepareForceExchangeTurnIn } from "./prepareForceExchangeTurnIn";
+import { prepareForceExchangeLowest } from "./prepareForceExchangeLowest";
 
 /**
  * A drawn body's throw over a thrower's fulcrum from its break.
@@ -93,7 +79,7 @@ export function prepareHumanForceExchangeThrown(
       s +
       [0, 1, 2].reduce(
         (row: number, j: number): number =>
-          row + component(axis, i) * tensor[i]![j]! * component(axis, j),
+          row + forceExchangeComponent(axis, i) * tensor[i]![j]! * forceExchangeComponent(axis, j),
         0,
       ),
     0,
@@ -120,7 +106,7 @@ export function prepareHumanForceExchangeThrown(
       reason: `the momentum the pull left does not carry the body over ${props.by}'s ${props.fulcrum}: at the break the centre stands ${(centre.y - point.y).toFixed(3)} m above the fulcrum and ${AutoMovieEngineVector3.dot(r, direction).toFixed(3)} m along the pull, ${((start * 180) / Math.PI).toFixed(1)} degrees from its vertical, turning at ${rate0.toFixed(3)} rad/s`,
       fix: "pull harder, or bring the fulcrum under the body's centre",
     });
-  const turnAt: (angle: number) => IAutoMovieQuaternion = prepareTurnAt(
+  const turnAt: (angle: number) => IAutoMovieQuaternion = prepareForceExchangeTurnAt(
     axis,
     start,
   );
@@ -142,7 +128,7 @@ export function prepareHumanForceExchangeThrown(
   // The flight lasts at most until the centre itself reaches the floor.
   const fall: number =
     (velocity.y + Math.sqrt(velocity.y * velocity.y + 2 * g * from.y)) / g;
-  const path: (flown: number) => IAutoMovieVector3 = preparePath(
+  const path: (flown: number) => IAutoMovieVector3 = prepareForceExchangePath(
     from,
     velocity,
     g,
@@ -160,7 +146,7 @@ export function prepareHumanForceExchangeThrown(
     }).pose,
   );
   const momentum: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-    AutoMovieEngineQuaternion.rotateVector(turned, apply(tensor, axis)),
+    AutoMovieEngineQuaternion.rotateVector(turned, applyForceExchange(tensor, axis)),
     state.rate,
   );
 
@@ -197,7 +183,7 @@ export function prepareHumanForceExchangeThrown(
       ),
       momentum,
     });
-  const turnIn: (flown: number) => IAutoMovieQuaternion = prepareTurnIn(
+  const turnIn: (flown: number) => IAutoMovieQuaternion = prepareForceExchangeTurnIn(
     flight,
     inverse,
   );
@@ -209,7 +195,7 @@ export function prepareHumanForceExchangeThrown(
         ? []
         : [AutoMovieEngineVector3.subtract(bone.worldPosition, centre)],
   );
-  const lowest: (flown: number) => number = prepareLowest(
+  const lowest: (flown: number) => number = prepareForceExchangeLowest(
     offsets,
     path,
     turnIn,
@@ -248,112 +234,5 @@ export function prepareHumanForceExchangeThrown(
         rotation: { about: c, turn: turnIn(flown) },
       };
     },
-  };
-}
-
-/**
- * A posture written by its achieved clinical angles with its limb goals
- * cleared, so it turns as a rigid body.
- */
-function prepareHumanForceExchangeFrozen(
-  body: IAutoMovieMotionHumanBody,
-): (posture: IAutoMovieMotionHumanPosture) => IAutoMovieMotionHumanPosture {
-  const resolve: ReturnType<typeof prepareResolveHumanPosture> =
-    prepareResolveHumanPosture(body);
-  return (
-    posture: IAutoMovieMotionHumanPosture,
-  ): IAutoMovieMotionHumanPosture => {
-    const pose = resolve(posture).pose;
-    const joints: IAutoMovieMotionHumanPosture["joints"] = {};
-    for (const joint of pose.joints as readonly IAutoMovieJointPose[])
-      // A joint the pose leaves unset stands at clinical zero, as the
-      // resolver itself reads it.
-      joints[joint.bone] = [
-        joint.flexion ?? 0,
-        joint.abduction ?? 0,
-        joint.twist ?? 0,
-      ];
-    return { ...posture, joints, limbs: {} };
-  };
-}
-
-/**
- * The turn of the swing about its axis at an angle from the vertical, radians,
- * from the angle it starts at.
- */
-function prepareTurnAt(
-  axis: IAutoMovieVector3,
-  start: number,
-): (angle: number) => IAutoMovieQuaternion {
-  const about: (angle: number) => IAutoMovieQuaternion =
-    AutoMovieEngineQuaternion.prepareAxisAngle(axis);
-  return (angle: number): IAutoMovieQuaternion =>
-    about(((angle - start) * 180) / Math.PI);
-}
-
-/**
- * The centre's parabola by the seconds flown.
- */
-function preparePath(
-  from: IAutoMovieVector3,
-  velocity: IAutoMovieVector3,
-  g: number,
-): (flown: number) => IAutoMovieVector3 {
-  return (flown: number): IAutoMovieVector3 => ({
-    x: from.x + velocity.x * flown,
-    y: from.y + velocity.y * flown - (g * flown * flown) / 2,
-    z: from.z + velocity.z * flown,
-  });
-}
-
-/**
- * The flight's turn from the frozen body's heading by the seconds flown.
- */
-function prepareTurnIn(
-  flight: IAutoMovieIntegrateAirborneRotation.IFlight,
-  inverse: IAutoMovieQuaternion,
-): (flown: number) => IAutoMovieQuaternion {
-  return (flown: number): IAutoMovieQuaternion =>
-    AutoMovieEngineQuaternion.normalize(
-      AutoMovieEngineQuaternion.multiply(flight.orientation(flown), inverse),
-    );
-}
-
-/**
- * The lowest joint's height by the seconds flown.
- */
-function prepareLowest(
-  offsets: readonly IAutoMovieVector3[],
-  path: (flown: number) => IAutoMovieVector3,
-  turnIn: (flown: number) => IAutoMovieQuaternion,
-): (flown: number) => number {
-  return (flown: number): number => {
-    const c: IAutoMovieVector3 = path(flown);
-    const q: IAutoMovieQuaternion = turnIn(flown);
-    let low: number = Number.POSITIVE_INFINITY;
-    for (const offset of offsets)
-      low = Math.min(
-        low,
-        c.y + AutoMovieEngineQuaternion.rotateVectorY(q, offset),
-      );
-    return low;
-  };
-}
-
-/**
- * A vector's component by index.
- */
-function component(v: IAutoMovieVector3, i: number): number {
-  return i === 0 ? v.x : i === 1 ? v.y : v.z;
-}
-
-/**
- * A 3x3 tensor applied to a vector.
- */
-function apply(tensor: number[][], v: IAutoMovieVector3): IAutoMovieVector3 {
-  return {
-    x: tensor[0]![0]! * v.x + tensor[0]![1]! * v.y + tensor[0]![2]! * v.z,
-    y: tensor[1]![0]! * v.x + tensor[1]![1]! * v.y + tensor[1]![2]! * v.z,
-    z: tensor[2]![0]! * v.x + tensor[2]![1]! * v.y + tensor[2]![2]! * v.z,
   };
 }

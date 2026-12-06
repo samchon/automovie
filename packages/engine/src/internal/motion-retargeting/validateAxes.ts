@@ -1,5 +1,5 @@
 import { AutoMovieHumanoidBone, IAutoMovieJointAxes, type IAutoMovieViolationCollector } from "@automovie/interface";
-import { AutoMovieEngineKinematics } from "../../kinematics/AutoMovieEngineKinematics";
+import { validateClinicalJointAxesBasis } from "../kinematics/joint-axes/validateClinicalJointAxesBasis";
 
 export function validateAxes(
   label: "sourceJointAxes" | "targetJointAxes",
@@ -10,7 +10,7 @@ export function validateAxes(
     AutoMovieHumanoidBone,
     IAutoMovieJointAxes,
   ][])
-    for (const issue of AutoMovieEngineKinematics.validateJointAxesBasis(
+    for (const issue of validateClinicalJointAxesBasis(
       table,
       `$input.${label}.${bone}`,
     ))

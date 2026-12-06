@@ -31,8 +31,9 @@ import { declared as humanPhysicsDeclared } from "../law/human-physics/declared"
  * moving hand's request, the arms planned over the whole gesture as one
  * trajectory. Read from the prepared stroke's
  * context, Effort, phases, base and moving hands.
- * Parameter scope: What the gesture's plan is built from.
- * Returns: The plan.
+ *
+ * @param scope What the gesture's plan is built from.
+ * @returns The plan.
  */
 export function gesturePlanned(
   scope: IGesturePlanningScope,

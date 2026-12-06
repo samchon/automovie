@@ -4,7 +4,7 @@ import type {
 import type { IHumanPerformanceState } from "../performance-state/IHumanPerformanceState";
 
 /** The first writer, with fixed prop tracks selected before a live read. */
-function prepareBegin(
+export function prepareBeginHumanTether(
   self: IHumanPerformanceState,
   owner: IAutoMovieMotionHumanProp,
   articulation: string,
@@ -29,5 +29,3 @@ function prepareBegin(
     return first;
   };
 }
-
-export { prepareBegin as prepareBeginHumanTether };

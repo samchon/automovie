@@ -1,28 +1,28 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBand } from "../../core/AutoMovieArchetypeBand";
 import type { AutoMovieArchetypeBandUnit } from "../../core/AutoMovieArchetypeBandUnit";
 import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
-import type { IAutoMovieArchetypeBand } from "../../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
+import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
+import { rigQuadrupedBodyArchetype } from "../quadruped-anatomy/rigQuadrupedBodyArchetype";
 import { QuadrupedAnimal } from "./QuadrupedAnimal";
 import type { IQuadrupedLeadPlan } from "./IQuadrupedLeadPlan";
 import { emitQuadrupedLeadPlan } from "./emitQuadrupedLeadPlan";
 import { prepareQuadrupedLeadPlan } from "./prepareQuadrupedLeadPlan";
 
+import { CREATE_COHORT_QUADRUPED_TEMPO } from "./CREATE_COHORT_QUADRUPED_TEMPO";
+import type { ICreateCohortQuadrupedPrepared } from "./ICreateCohortQuadrupedPrepared";
 import type { ICreateCohortQuadrupedProps } from "./ICreateCohortQuadrupedProps";
 import type { CreateCohortQuadrupedAffordance } from "./CreateCohortQuadrupedAffordance";
 import type { ICreateCohortQuadrupedReference } from "./ICreateCohortQuadrupedReference";
-import type { CreateCohortQuadrupedAddition } from "./CreateCohortQuadrupedAddition";
 
 /**
  * Select and build one whole non-equid reference without an equine mass law.
- * Parameter props: Closed whole-reference data, authored selection palette, body
+ * @param props Closed whole-reference data, authored selection palette, body
  * constructor and additions.
- * Returns: The independent model with authored mass or its selected bare
+ * @returns The independent model with authored mass or its selected bare
  * reference mass.
- * For invalid reference dimensions, mass,
+ * @throws {AutoMovieArchetypeRefusal} For invalid reference dimensions, mass,
  * tempo or authored lead lengths.
  */
 export function createCohortQuadruped<Cohort extends string>(
@@ -57,7 +57,7 @@ export function createCohortQuadruped<Cohort extends string>(
       >
     >
   > = {};
-  const prepared: Map<Cohort, PreparedReference> = new Map();
+  const prepared: Map<Cohort, ICreateCohortQuadrupedPrepared> = new Map();
   for (const key of candidates) {
     const reference: ICreateCohortQuadrupedReference | undefined =
       props.references[key];
@@ -88,7 +88,7 @@ export function createCohortQuadruped<Cohort extends string>(
     };
     const body: AutoMovieArchetypeQuadrupedBody.IBody = props.body(key);
     const rig: AutoMovieArchetypeQuadrupedBody.IRig =
-      AutoMovieArchetypeQuadrupedBody.rig(body, {
+      rigQuadrupedBodyArchetype(body, {
         withersHeight: reference.withers,
         girth: reference.girth,
       });
@@ -146,11 +146,11 @@ export function createCohortQuadruped<Cohort extends string>(
       reason: "a whole-reference catalogue must have an eligible choice",
       fix: "supply a supported reference or a nonempty authored catalogue palette",
     });
-  const actual: PreparedReference | undefined = prepared.get(selected);
+  const actual: ICreateCohortQuadrupedPrepared | undefined = prepared.get(selected);
   if (actual === undefined)
     throw new RangeError(`The selected reference ${selected} was not prepared`);
 
-  draw.dimensions({ tempo: TEMPO });
+  draw.dimensions({ tempo: CREATE_COHORT_QUADRUPED_TEMPO });
   if (props.params.mass !== undefined) draw.derive("mass", props.params.mass);
   return QuadrupedAnimal<CreateCohortQuadrupedAffordance>({
     kind: props.kind,
@@ -191,34 +191,4 @@ export function createCohortQuadruped<Cohort extends string>(
         fix: "supply a positive physical value; an unknown source mass requires authored complete kilograms",
       });
   }
-}
-
-/**
- * Coordinate of the table's declared spread; no unreported animal SD is
- * inferred.
- */
-const TEMPO: IAutoMovieArchetypeBand = AutoMovieArchetypeBand.of(
-  "",
-  -1,
-  1,
-  "authored coordinate of the species table's declared timing spread; deterministic point rows have zero authored spread without claiming a measured standard deviation",
-);
-
-/**
- * One admitted profile and its fixed-size physical addition plans.
- */
-interface PreparedReference {
-  /**
-   * The same profile is reused by selected model construction.
-   */
-  body: AutoMovieArchetypeQuadrupedBody.IBody;
-  /**
-   * Non-emitting collar/lead plan, absent when none was requested.
-   */
-  lead: IQuadrupedLeadPlan | undefined;
-  /**
-   * Non-emitting species/equipment preparation, absent when no extra parts
-   * exist.
-   */
-  addition: CreateCohortQuadrupedAddition | undefined;
 }

@@ -1,4 +1,4 @@
-import { HUMAN_SWORD_THIRDS } from "./HumanSword";
+import { HUMAN_SWORD_THIRDS } from "./HUMAN_SWORD_THIRDS";
 
 /**
  * The shares of the attacking blade back from its point a parry slides its

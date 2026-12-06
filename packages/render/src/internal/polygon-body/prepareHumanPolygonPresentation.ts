@@ -1,13 +1,17 @@
 import type {
   IAutoMovieHumanBindBone,
   IAutoMovieHumanBonePlacement,
-  IAutoMovieHumanSkeleton,
   IAutoMoviePolygonBodyCue,
-  IAutoMovieRigidTransform,
 } from "@automovie/interface";
 import { Quaternion, Vector3 } from "three";
 
 import type { AutoMovieRenderHumanPolygon } from "../../scene/AutoMovieRenderHumanPolygon";
+import type { IHumanPolygonActorFrame } from "./IHumanPolygonActorFrame";
+import type { IHumanPolygonCueTiming } from "./IHumanPolygonCueTiming";
+import type { IHumanPolygonPosed } from "./IHumanPolygonPosed";
+import type { IHumanPolygonPreparedCue } from "./IHumanPolygonPreparedCue";
+import { readPolygonActorFrame } from "./readPolygonActorFrame";
+import { readPolygonBoneFrame } from "./readPolygonBoneFrame";
 
 /**
  * Prepare rigid visual cues for one polygon drawing on its source clock.
@@ -16,7 +20,7 @@ export function prepareHumanPolygonPresentation(
   presentation: AutoMovieRenderHumanPolygon.IPresentation,
   bones: ReadonlyMap<string, IAutoMovieHumanBindBone>,
   emitted: ReadonlySet<string>,
-): (seconds: number) => AutoMoviePolygonPose {
+): (seconds: number) => IHumanPolygonPosed {
   const {
     subject,
     poseAt,
@@ -30,7 +34,7 @@ export function prepareHumanPolygonPresentation(
     else siblings.push(bone);
   }
 
-  const cuesByBone: Map<string, AutoMoviePreparedPolygonCue> = new Map();
+  const cuesByBone: Map<string, IHumanPolygonPreparedCue> = new Map();
   const occupied: Set<string> = new Set();
   let firstCue: number = Infinity;
   for (const cue of presentation.cues) {
@@ -60,12 +64,12 @@ export function prepareHumanPolygonPresentation(
     const norm: number = Math.hypot(x, y, z, w);
     if (Math.abs(norm - 1) > 1e-6)
       throw new Error(`Invalid polygon rotation: ${cue.bone}`);
-    const timing: IAutoMoviePolygonCueTiming = {
+    const timing: IHumanPolygonCueTiming = {
       at: cue.at,
       duration: cue.duration,
       rotation: new Quaternion(x / norm, y / norm, z / norm, w / norm),
     };
-    let prepared: AutoMoviePreparedPolygonCue;
+    let prepared: IHumanPolygonPreparedCue;
     if (cue.kind === "bend") {
       prepared = { ...timing, kind: cue.kind, bone: cue.bone };
     } else if (cue.kind === "detach") {
@@ -74,9 +78,9 @@ export function prepareHumanPolygonPresentation(
         cue.translation.y,
         cue.translation.z,
       );
-      const released: Map<string, IAutoMoviePolygonFrame> = new Map();
+      const released: Map<string, IHumanPolygonActorFrame> = new Map();
       const selected: Set<string> = new Set(subtree);
-      const actor: IAutoMoviePolygonFrame = actorFrame(actorFrameAt, cue.at);
+      const actor: IHumanPolygonActorFrame = readPolygonActorFrame(actorFrameAt, cue.at);
 
       // Capture the branch's world placement once so later poses and actor
       // staging cannot drive the released parts.
@@ -86,12 +90,12 @@ export function prepareHumanPolygonPresentation(
           throw new Error(
             `Duplicate polygon release placement: ${placement.bone}`,
           );
-        const frame: IAutoMoviePolygonFrame = boneFrame(placement);
+        const frame: IHumanPolygonActorFrame = readPolygonBoneFrame(placement);
         frame.position.applyQuaternion(actor.rotation).add(actor.position);
         frame.rotation.premultiply(actor.rotation);
         released.set(placement.bone, frame);
       }
-      const origin: IAutoMoviePolygonFrame | undefined = released.get(cue.bone);
+      const origin: IHumanPolygonActorFrame | undefined = released.get(cue.bone);
       if (origin === undefined || released.size !== subtree.length)
         throw new Error(`Incomplete polygon release pose: ${cue.bone}`);
       prepared = {
@@ -107,8 +111,8 @@ export function prepareHumanPolygonPresentation(
     for (const bone of subtree) cuesByBone.set(bone, prepared);
   }
 
-  return (seconds: number): AutoMoviePolygonPose => {
-    const pose: AutoMoviePolygonPose = poseAt(seconds);
+  return (seconds: number): IHumanPolygonPosed => {
+    const pose: IHumanPolygonPosed = poseAt(seconds);
     if (seconds < firstCue) return pose;
     const live: Map<string, IAutoMovieHumanBonePlacement> = new Map(
       pose.posed.map(
@@ -120,16 +124,16 @@ export function prepareHumanPolygonPresentation(
         ],
       ),
     );
-    const deltas: Map<AutoMoviePreparedPolygonCue, IAutoMoviePolygonFrame> =
+    const deltas: Map<IHumanPolygonPreparedCue, IHumanPolygonActorFrame> =
       new Map();
-    let actor: IAutoMoviePolygonFrame | undefined;
+    let actor: IHumanPolygonActorFrame | undefined;
     let inverseActorRotation: Quaternion | undefined;
     return {
       posed: pose.posed.map(
         (
           placement: IAutoMovieHumanBonePlacement,
         ): IAutoMovieHumanBonePlacement => {
-          const cue: AutoMoviePreparedPolygonCue | undefined = cuesByBone.get(
+          const cue: IHumanPolygonPreparedCue | undefined = cuesByBone.get(
             placement.bone,
           );
           if (cue === undefined || seconds < cue.at) return placement;
@@ -139,7 +143,7 @@ export function prepareHumanPolygonPresentation(
               : Math.min(1, (seconds - cue.at) / cue.duration);
           if (amount === 0) return placement;
 
-          let delta: IAutoMoviePolygonFrame | undefined = deltas.get(cue);
+          let delta: IHumanPolygonActorFrame | undefined = deltas.get(cue);
           if (delta === undefined) {
             const rotation: Quaternion = new Quaternion().slerp(
               cue.rotation,
@@ -151,7 +155,7 @@ export function prepareHumanPolygonPresentation(
               );
               if (joint === undefined)
                 throw new Error(`Missing polygon bend pivot: ${cue.bone}`);
-              const frame: IAutoMoviePolygonFrame = boneFrame(joint);
+              const frame: IHumanPolygonActorFrame = readPolygonBoneFrame(joint);
 
               // Conjugating the local rotation gives the same turn in body
               // coordinates, which the flat descendant placements share.
@@ -160,7 +164,7 @@ export function prepareHumanPolygonPresentation(
                 .multiply(frame.rotation.invert());
               delta = { position: frame.position, rotation };
             } else {
-              actor ??= actorFrame(actorFrameAt, seconds);
+              actor ??= readPolygonActorFrame(actorFrameAt, seconds);
               inverseActorRotation ??= actor.rotation.clone().invert();
               delta = {
                 position: cue.pivot
@@ -173,7 +177,7 @@ export function prepareHumanPolygonPresentation(
           }
 
           // Admit the raw placement before a release can replace it.
-          let frame: IAutoMoviePolygonFrame = boneFrame(placement);
+          let frame: IHumanPolygonActorFrame = readPolygonBoneFrame(placement);
           if (cue.kind === "bend") {
             frame.position
               .sub(delta.position)
@@ -181,7 +185,7 @@ export function prepareHumanPolygonPresentation(
               .add(delta.position);
             frame.rotation.premultiply(delta.rotation);
           } else {
-            const release: IAutoMoviePolygonFrame | undefined =
+            const release: IHumanPolygonActorFrame | undefined =
               cue.released.get(placement.bone);
             if (
               release === undefined ||
@@ -221,106 +225,5 @@ export function prepareHumanPolygonPresentation(
         },
       ),
     };
-  };
-}
-
-/**
- * A complete evaluated pose in registered Human body coordinates.
- */
-type AutoMoviePolygonPose = Pick<IAutoMovieHumanSkeleton.IOutput, "posed">;
-
-/**
- * One evaluated frame retained or used for rigid placement arithmetic.
- */
-interface IAutoMoviePolygonFrame {
-  position: Vector3;
-  rotation: Quaternion;
-}
-
-/**
- * Shared timing and authored rotation of a prepared visual cue.
- */
-interface IAutoMoviePolygonCueTiming {
-  at: number;
-  duration: number;
-  rotation: Quaternion;
-}
-
-/**
- * A live bend or a frozen shot-world release with its authored displacement.
- */
-type AutoMoviePreparedPolygonCue =
-  | IAutoMoviePreparedPolygonBend
-  | IAutoMoviePreparedPolygonDetach;
-
-/**
- * A live bend about the current bone.
- */
-interface IAutoMoviePreparedPolygonBend extends IAutoMoviePolygonCueTiming {
-  kind: "bend";
-  bone: string;
-}
-
-/**
- * A frozen shot-world release with its authored displacement.
- */
-interface IAutoMoviePreparedPolygonDetach extends IAutoMoviePolygonCueTiming {
-  kind: "detach";
-  pivot: Vector3;
-  released: ReadonlyMap<string, IAutoMoviePolygonFrame>;
-  translation: Vector3;
-}
-
-/**
- * Admit a quaternion with the same squared-norm tolerance as a polygon
- * pose.
- */
-function unitRotation(
-  x: number,
-  y: number,
-  z: number,
-  w: number,
-  label: string,
-): Quaternion {
-  if (Math.abs(x ** 2 + y ** 2 + z ** 2 + w ** 2 - 1) > 1e-6)
-    throw new Error(`Invalid polygon rotation: ${label}`);
-  return new Quaternion(x, y, z, w).normalize();
-}
-
-/**
- * Copy one source joint frame for arithmetic without mutating the evaluated
- * pose.
- */
-function boneFrame(
-  placement: IAutoMovieHumanBonePlacement,
-): IAutoMoviePolygonFrame {
-  if (placement.position.length !== 3 || placement.rotation.length !== 4)
-    throw new Error(`Invalid polygon placement: ${placement.bone}`);
-  return {
-    position: new Vector3(...placement.position),
-    rotation: unitRotation(...placement.rotation, placement.bone),
-  };
-}
-
-/**
- * Read the actor parent frame in shot world or use the fixed identity frame.
- */
-function actorFrame(
-  actorFrameAt: AutoMovieRenderHumanPolygon.IPresentation["actorFrameAt"],
-  seconds: number,
-): IAutoMoviePolygonFrame {
-  if (actorFrameAt === undefined)
-    return { position: new Vector3(), rotation: new Quaternion() };
-  const { position, rotation }: IAutoMovieRigidTransform =
-    actorFrameAt(seconds);
-  return {
-    position: new Vector3(position.x, position.y, position.z),
-    rotation: unitRotation(
-      rotation.x,
-      rotation.y,
-      rotation.z,
-      rotation.w,
-      "actor frame",
-    ),
   };
 }

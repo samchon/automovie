@@ -1,9 +1,9 @@
-import { assert, test } from "../../../../../test/src/support/unit";
-import { ViolationCollector } from "../validation-diagnostics/ViolationCollector";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { AutoMovieEngineViolationCollector } from "../validation-diagnostics/AutoMovieEngineViolationCollector";
 import { identity } from "./identity";
 
 test("records each new id and reports a repeat at its own path", () => {
-  const out: ViolationCollector = new ViolationCollector();
+  const out: AutoMovieEngineViolationCollector = new AutoMovieEngineViolationCollector();
   const seen: Set<string> = new Set<string>();
   identity(out, "$input.sources[0]", "source", "tap", seen);
   identity(out, "$input.sources[1]", "source", "hose", seen);
@@ -21,7 +21,7 @@ test("records each new id and reports a repeat at its own path", () => {
 });
 
 test("compares ids exactly, blanks included", () => {
-  const out: ViolationCollector = new ViolationCollector();
+  const out: AutoMovieEngineViolationCollector = new AutoMovieEngineViolationCollector();
   const seen: Set<string> = new Set<string>();
   for (const id of ["a", "A", " a", ""]) identity(out, "$p", "drain", id, seen);
   assert.deepEqual(out.items, []);

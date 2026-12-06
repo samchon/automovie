@@ -1,40 +1,25 @@
-import {
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
-import type {
-  AutoMovieHumanSide,
-  IAutoMovieAffordance,
-  IAutoMovieMotionEvent,
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionPlan,
-  IAutoMovieMotionHumanAidWalk,
-  IAutoMovieMotionHumanContactWindow,
-  IAutoMovieMotionHumanMountRider,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanSupport,
-  IAutoMovieQuaternion,
-  IAutoMovieRigidTransform,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import { AutoMovieEngineMotionSampling, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import type { AutoMovieHumanSide, IAutoMovieAffordance, IAutoMovieMotionEvent, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanActionPlan, IAutoMovieMotionHumanAidWalk, IAutoMovieMotionHumanContactWindow, IAutoMovieMotionHumanMountRider, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanSupport, IAutoMovieQuaternion, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
 import { planSupport } from "../../support-contacts/planSupport";
 import { prepareSupportContactOnFloors } from "../../support-contacts/prepareSupportContactOnFloors";
 import { standQuietKey } from "../../locomotion/standQuietKey";
-import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
-import { prepareHumanMountRiderHold } from "../../rider-placement/mount-transfers/HumanMountRider";
-import {
-  type IHumanAidWalkGripStation,
-  type IHumanAidWalkGripHand,
-  humanAidWalkGripFit,
-  prepareHumanAidWalkGripTarget,
-} from "./humanAidWalkGrip";
-import {
-  prepareHumanAidWalkStepsLand,
-  type IHumanAidWalkStepsSteps,
-} from "./humanAidWalkSteps";
+import { prepareHumanMountRiderHold } from "../../rider-placement/mount-transfers/prepareHumanMountRiderHold";
+import type { IHumanAidWalkGripStation } from "./IHumanAidWalkGripStation";
+import type { IHumanAidWalkGripHand } from "./IHumanAidWalkGripHand";
+import { humanAidWalkGripFit } from "./humanAidWalkGripFit";
+import { prepareHumanAidWalkGripTarget } from "./prepareHumanAidWalkGripTarget";
+import { prepareHumanAidWalkStepsLand } from "./prepareHumanAidWalkStepsLand";
+import type { IHumanAidWalkStepsSteps } from "./IHumanAidWalkStepsSteps";
 import { prepareHumanAidWalkSteps } from "./prepareHumanAidWalkSteps";
 import type { IAdvancePause } from "./IAdvancePause";
+import { FLOOR } from "./HumanAidWalk-operations/FLOOR";
+import { UP } from "../../reference-frames/UP";
+import { refuse } from "./HumanAidWalk-operations/refuse";
+import { foot } from "./HumanAidWalk-operations/foot";
+import { trajectory } from "./HumanAidWalk-operations/trajectory";
+import { prepareFrameAt } from "./HumanAidWalk-operations/prepareFrameAt";
+import type { IAdvance } from "./HumanAidWalk-operations/IAdvance";
+import type { ITrajectory } from "./HumanAidWalk-operations/ITrajectory";
 
 /**
  * A floor-aid gait with an explicit prop curve and body fitting on the same
@@ -377,201 +362,3 @@ export const HumanAidWalk: IAutoMovieMotionHumanAidWalk.ILaw = {
   },
 };
 
-/**
- * The prop's visible lift for authored film clearance, metres.
- */
-const LIFT: number = 0.04;
-
-/**
- * Support alignment of the aid to the floor, in metres.
- */
-const FLOOR: number = 0.01;
-
-/**
- * Fixed world vertical for floor, pivot and grip reads.
- */
-const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
-
-/**
- * Name the aid or route setting that prevents motion.
- */
-function refuse(axis: string, value: unknown, reason: string): never {
-  throw new AutoMovieMotionHumanRefusal({
-    kind: "affordance",
-    axis,
-    value,
-    reason,
-    fix: "place the declared aid on the floor, with reachable grips and stations",
-  });
-}
-
-/**
- * Keep the named planted foot when its other foot makes the next step.
- */
-function foot(
-  side: AutoMovieHumanSide,
-  at: IAutoMovieVector3,
-): IAutoMovieMotionHumanSupport.IContact {
-  return {
-    part: `${side}Foot`,
-    kind: "bear",
-    target: { kind: "point", frame: "world", at, normal: UP },
-  };
-}
-
-/**
- * Resolve the same lift, touchdown and stationary windows for prop and body.
- */
-function trajectory(
-  start: IAutoMovieRigidTransform,
-  props: IAutoMovieMotionHumanAidWalk,
-): ITrajectory {
-  const first: IAutoMovieMotionHumanAidWalk.IStation | undefined =
-    props.stations[0];
-  if (first === undefined)
-    return refuse("stations", 0, "an aided route needs at least one station");
-  const ready: number = first.duration / 4;
-  const walker: boolean = props.kind === "walker";
-  let t: number = ready;
-  let old: IAutoMovieRigidTransform = start;
-  const moves: IAdvance[] = [];
-  const about: (angleDeg: number) => IAutoMovieQuaternion =
-    AutoMovieEngineQuaternion.prepareAxisAngle(UP);
-  for (const [index, station] of props.stations.entries()) {
-    const heading: number = station.turn ?? 0;
-    if (station.duration <= 0)
-      return refuse("stations", index, "the station time must be positive");
-    const duration: number = station.duration / (walker ? 3 : 2);
-    // The aid moves rigidly with the walker: displaced by the station and
-    // turned about the entry station (`origin`), or about its own staged
-    // frame when none is given: p' = p + d + (R - I)(p - origin).
-    const turn: IAutoMovieQuaternion = about(heading);
-    const pivot: IAutoMovieVector3 = props.origin ?? start.position;
-    const pose: IAutoMovieRigidTransform = {
-      position: AutoMovieEngineVector3.add(
-        AutoMovieEngineVector3.add(pivot, {
-          x: station.x,
-          y: 0,
-          z: station.z,
-        }),
-        AutoMovieEngineQuaternion.rotateVector(
-          turn,
-          AutoMovieEngineVector3.subtract(start.position, pivot),
-        ),
-      ),
-      rotation: AutoMovieEngineQuaternion.multiply(turn, start.rotation),
-    };
-    const parked: number = t + station.duration;
-    const pause: number = AutoMovieMotionHumanRefusal.Bound.within(
-      "pause",
-      station.pause ?? 0,
-      0,
-      Number.MAX_VALUE,
-      "s",
-    );
-    const next: number = parked + pause;
-    if (pause > 0 && next <= parked)
-      return refuse("pause", pause, "the hold must advance the route clock");
-    moves.push({
-      start: t,
-      end: t + duration * (walker ? 1 : 2 / 3),
-      floor: [old, pose],
-      pause: pause === 0 ? undefined : { start: parked, end: next },
-    });
-    old = pose;
-    t = next;
-  }
-  return { ready, moves };
-}
-
-/**
- * Read the supported prop pose or its single minimum-jerk swing between
- * placements.
- */
-function prepareFrameAt(
-  moves: readonly IAdvance[],
-  start: IAutoMovieRigidTransform,
-): (t: number) => IAutoMovieRigidTransform {
-  const { share } = AutoMovieEngineMotionSampling.prepareMinimumJerk();
-  const first: IAutoMovieRigidTransform = structuredClone(start);
-  const swings: readonly {
-    move: IAdvance;
-    duration: number;
-    position: (ratio: number) => IAutoMovieVector3;
-    rotation: (ratio: number) => IAutoMovieQuaternion;
-  }[] = moves.map((move: IAdvance) => ({
-    move,
-    duration: move.end - move.start,
-    position: AutoMovieEngineVector3.prepareLerp(
-      move.floor[0].position,
-      move.floor[1].position,
-    ),
-    rotation: AutoMovieEngineQuaternion.prepareSlerp(
-      move.floor[0].rotation,
-      move.floor[1].rotation,
-    ),
-  }));
-  return (t: number): IAutoMovieRigidTransform => {
-    let stable: IAutoMovieRigidTransform = first;
-    for (const { move, duration, position, rotation } of swings) {
-      if (t < move.start) return structuredClone(stable);
-      if (t < move.end) {
-        const u: number = (t - move.start) / duration;
-        const blend: number = share(u);
-        const swung: IAutoMovieVector3 = position(blend);
-        const height: number = share(2 * Math.min(u, 1 - u));
-        return {
-          position: { ...swung, y: swung.y + LIFT * height },
-          rotation: rotation(blend),
-        };
-      }
-      stable = move.floor[1];
-    }
-    return structuredClone(stable);
-  };
-}
-
-/**
- * One prop advance and the floor poses it joins, in film seconds and world
- * metres.
- */
-interface IAdvance {
-  /**
-   * Lift begins.
-   */
-  start: number;
-
-  /**
-   * The next tip becomes planted.
-   */
-  end: number;
-
-  /**
-   * Start and finish floor poses.
-   */
-  floor: readonly [IAutoMovieRigidTransform, IAutoMovieRigidTransform];
-
-  /**
-   * The optional hold after both feet reach this station.
-   */
-  pause: IAdvancePause | undefined;
-}
-
-/**
- * The aid's trajectory: when the body is ready and each advance after it.
- */
-interface ITrajectory {
-  /**
-   * Seconds from the action's start of the opening stance that settles the
-   * grip, a quarter of the first station's time; the first advance begins
-   * then.
-   */
-  ready: number;
-
-  /**
-   * Each aid advance in order.
-   */
-  moves: readonly IAdvance[];
-}
-
-export type { IAdvancePause } from "./IAdvancePause";

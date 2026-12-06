@@ -166,9 +166,10 @@ function localShape(
 
 /**
  * The points of a circle about the local Y axis.
- * Parameter radius: The circle's radius, metres.
- * Parameter y: Its height on the local Y axis, metres.
- * Returns: `ArchetypeShapes.SIDES` points, the first on `+X`.
+ *
+ * @param radius The circle's radius, metres.
+ * @param y Its height on the local Y axis, metres.
+ * @returns `ArchetypeShapes.SIDES` points, the first on `+X`.
  */
 function ring(radius: number, y: number): IAutoMovieVector3[] {
   return Array.from(

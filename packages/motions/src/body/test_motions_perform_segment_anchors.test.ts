@@ -24,10 +24,11 @@ import { settleHumanSegments } from "../internal/limb-swivel/settleHumanSegments
 import { prepareHumanLimbAt } from "../internal/limb-chain-placement/prepareHumanLimbAt";
 import { prepareHumanLimbReference } from "../internal/mobility-aids/crutches/prepareHumanLimbReference";
 import { prepareReadHumanLimbSeed } from "../internal/body-kinematics/prepareReadHumanLimbSeed";
-import { humanFixture } from "../../../../test/src/support/human/fixtures/humanFixture";
-import { standingPerformanceState } from "../../../../test/src/features/internal/fixtures/standingPerformanceState";
-import { nclose } from "../../../../test/src/features/internal/nclose";
-import { preparedMotion } from "../../../../test/src/features/internal/prepared/preparedMotion";
+import { humanFixture } from "../../../../tooling/test-runner/src/support/human/fixtures/humanFixture";
+import { standingPerformanceState } from "../../../../tooling/test-runner/src/support/motions/standingPerformanceState";
+import { indexHumanPerformanceView } from "../../../../tooling/test-runner/src/support/motions/indexHumanPerformanceView";
+import { nclose } from "../../../../tooling/test-runner/src/support/numeric/nclose";
+import { preparedMotion } from "../../../../tooling/test-runner/src/support/motions/preparedMotion";
 import { FADE as HUMAN_SEGMENT_CLOCK_FADE } from "../internal/action-placement/human-segment-clock/FADE";
 
 /** Film seconds of the two anchors and the switch between the two holds. */
@@ -184,7 +185,9 @@ export async function test_motions_perform_segment_anchors(): Promise<void> {
   function prepare(
     person: IAutoMovieMotionHumanSegment.IPerson,
   ): IAutoMovieMotionHumanSegment {
-    settleHumanSegments({ people: [person], props: [], strikes: [] });
+    settleHumanSegments(
+      indexHumanPerformanceView({ ...state, people: [person], props: [], strikes: [] }),
+    );
     return person.segments[0]!;
   }
 

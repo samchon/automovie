@@ -1,11 +1,14 @@
 import * as THREE from "three";
 
-import { AutoMovieRenderPoseOverlayName } from "../../scene/AutoMovieRenderPoseOverlayName";
-import { AutoMovieRenderSceneRenderMode } from "../../scene/AutoMovieRenderSceneRenderMode";
+import { POSE_OVERLAY_NAME } from "./POSE_OVERLAY_NAME";
+import { guardRenderModeRetirement } from "./guardRenderModeRetirement";
+import { restoreSceneRenderModeOnce } from "./restoreSceneRenderModeOnce";
 import { isBone } from "../three-kinds/isBone";
 import { isLine } from "../three-kinds/isLine";
 import type { IAutoMovieRenderModeHandle } from "../../scene/IAutoMovieRenderModeHandle";
-import type { AutoMovieRenderModeMesh } from "./AutoMovieRenderModeMesh";
+import type { IBoneLink } from "./IBoneLink";
+import type { IHiddenMesh } from "./IHiddenMesh";
+import type { RenderModeMesh } from "./RenderModeMesh";
 import { collectSceneMeshes } from "../scene-assembly/collectSceneMeshes";
 import { restoreRenderModeState } from "./restoreRenderModeState";
 
@@ -23,16 +26,14 @@ import { restoreRenderModeState } from "./restoreRenderModeState";
  * reachable.
  */
 export function applyPoseMode(scene: THREE.Scene): IAutoMovieRenderModeHandle {
-  AutoMovieRenderSceneRenderMode.guardRetirement(scene);
+  guardRenderModeRetirement(scene);
   const background:
     | THREE.Color
     | THREE.Texture<unknown, THREE.TextureEventMap>
     | null = scene.background;
   scene.background = new THREE.Color(0x000000);
-  const hidden: IApplyPoseModeHiddenItem[] = collectSceneMeshes(scene).map(
-    (
-      mesh: AutoMovieRenderModeMesh,
-    ): { mesh: AutoMovieRenderModeMesh; visible: boolean } => {
+  const hidden: IHiddenMesh[] = collectSceneMeshes(scene).map(
+    (mesh: RenderModeMesh): IHiddenMesh => {
       const visible: boolean = mesh.visible;
       mesh.visible = false;
       return { mesh, visible };
@@ -40,12 +41,12 @@ export function applyPoseMode(scene: THREE.Scene): IAutoMovieRenderModeHandle {
   );
 
   const overlay: THREE.Group<THREE.Object3DEventMap> = new THREE.Group();
-  overlay.name = AutoMovieRenderPoseOverlayName;
+  overlay.name = POSE_OVERLAY_NAME;
   const material: THREE.LineBasicMaterial = new THREE.LineBasicMaterial({
     color: 0xffffff,
   });
   // One two-point segment per bone that has a bone parent, remembered with its two ends.
-  const links: IApplyPoseModeLink[] = [];
+  const links: IBoneLink[] = [];
   scene.traverse((object: THREE.Object3D<THREE.Object3DEventMap>): void => {
     if (!isBone(object)) return;
     const bone: THREE.Bone = object;
@@ -82,8 +83,8 @@ export function applyPoseMode(scene: THREE.Scene): IAutoMovieRenderModeHandle {
     mode: "pose",
     semantic: null,
     update: place,
-    restore: AutoMovieRenderSceneRenderMode.restoreOnce((): void => {
-      AutoMovieRenderSceneRenderMode.guardRetirement(scene, {
+    restore: restoreSceneRenderModeOnce((): void => {
+      guardRenderModeRetirement(scene, {
         run: (): void => {
           restoreRenderModeState([
             (): void => {
@@ -100,13 +101,7 @@ export function applyPoseMode(scene: THREE.Scene): IAutoMovieRenderModeHandle {
               material.dispose();
             },
             ...hidden.map(
-              ({
-                mesh,
-                visible,
-              }: {
-                mesh: AutoMovieRenderModeMesh;
-                visible: boolean;
-              }): (() => void) =>
+              ({ mesh, visible }: IHiddenMesh): (() => void) =>
                 (): void => {
                   mesh.visible = visible;
                 },
@@ -119,16 +114,4 @@ export function applyPoseMode(scene: THREE.Scene): IAutoMovieRenderModeHandle {
       });
     }),
   };
-}
-
-interface IApplyPoseModeHiddenItem {
-  mesh: AutoMovieRenderModeMesh;
-  visible: boolean;
-}
-
-interface IApplyPoseModeLink {
-  parent: THREE.Bone;
-  bone: THREE.Bone;
-  geometry: THREE.BufferGeometry;
-  position: THREE.BufferAttribute;
 }

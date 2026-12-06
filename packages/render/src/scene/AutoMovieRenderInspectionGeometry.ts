@@ -12,7 +12,6 @@ import type { ICollisionPartLayer } from "../internal/collision-inspection/IColl
 import type { ICollisionPartSurface } from "../internal/collision-inspection/ICollisionPartSurface";
 import type { ICollisionSurface } from "../internal/collision-inspection/ICollisionSurface";
 import type { IMeasureInspectionEdgesProps } from "../internal/displayed-geometry/IMeasureInspectionEdgesProps";
-import type { IMeasureInspectionPathsProps } from "../internal/displayed-geometry/IMeasureInspectionPathsProps";
 import { measureInspectionBounds } from "../internal/displayed-geometry/measureInspectionBounds";
 import { measureInspectionEdges } from "../internal/displayed-geometry/measureInspectionEdges";
 import { collectPlacedCollisionParts } from "../internal/displayed-geometry/collectPlacedCollisionParts";
@@ -45,6 +44,10 @@ export namespace AutoMovieRenderInspectionGeometry {
    *
    * Update world matrices and use posed geometry or inspection line endpoints.
    * Exclude sprites and batched meshes. Return null when nothing is measurable.
+   *
+   * @param root The scene object whose drawn descendants are measured.
+   * @returns The finite world-space bounds, or null when nothing measured
+   *   draws.
    */
   export function measureBounds(
     root: THREE.Object3D,
@@ -64,6 +67,10 @@ export namespace AutoMovieRenderInspectionGeometry {
    * Build a mesh-anchored mark for unique nondegenerate triangle edges.
    *
    * Weld corners by stored position. The refresh reads current posed vertices.
+   *
+   * @param props The drawn mesh and its inspection path.
+   * @returns The mesh anchor, its edge mark when nonempty, and its pose
+   *   refresh.
    */
   export function measureEdges(
     props: IMeasureInspectionEdgesProps,
@@ -74,6 +81,11 @@ export namespace AutoMovieRenderInspectionGeometry {
    * Collect visible collision parts in layer traversal order.
    *
    * Keep surfaces lazy. Charge the optional allowance once per part.
+   *
+   * @param layer The placed layer and its source-owned identities.
+   * @param budget Posed vertices for exact skin bounds and surfaces, and an
+   *   optional part allowance charged per collected part.
+   * @returns Parts in traversal order, lazy surfaces and collection coverage.
    */
   export function collectCollisionParts(
     layer: ILayer,
@@ -81,9 +93,15 @@ export namespace AutoMovieRenderInspectionGeometry {
   ): IResult {
     return collectPlacedCollisionParts(layer, budget);
   }
-  /** Measure nonempty path bounds in first-seen object-then-mark order. */
+  /**
+   * Measure nonempty path bounds in first-seen object-then-mark order.
+   *
+   * @param props Drawn objects and marks with their paths and anchors, plus the
+   *   path predicate.
+   * @returns Nonempty measured bounds in first-seen object-then-mark order.
+   */
   export function measurePaths(
-    props: IMeasureInspectionPathsProps,
+    props: IMeasurePathsProps,
   ): IAutoMovieInspectionDrawable[] {
     return measureInspectionPaths(props);
   }

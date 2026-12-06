@@ -10,7 +10,7 @@ import {
 } from "@automovie/engine";
 import { UP } from "../../../reference-frames/UP";
 import {
-  STEP as HUMAN_SEGMENT_CLOCK_STEP,
+  STEP,
 } from "../../../action-placement/human-segment-clock/STEP";
 import { entryRefusal } from "./entryRefusal";
 import { planeRefusal } from "./planeRefusal";
@@ -27,7 +27,7 @@ export function continuedPlane(
   if (from === undefined)
     throw entryRefusal("a sliding entry needs a preceding placed action");
   if (from.offset + from.motion.end !== entry.time ||
-    Math.min(from.motion.end, duration) < 2 * HUMAN_SEGMENT_CLOCK_STEP)
+    Math.min(from.motion.end, duration) < 2 * STEP)
     throw clockRefusal("the sliding actions must meet at the preceding action's end with a pose-rate window on each side", duration);
 
   const left: IAutoMovieMotionHumanEntryState.ISupport | undefined =

@@ -8,7 +8,13 @@ import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDraw
 
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
-import { AutoMovieArchetypeBench } from "../../gym/AutoMovieArchetypeBench";
+import type { AutoMovieArchetypeBench } from "../../gym/AutoMovieArchetypeBench";
+import { BENCH_BANDS } from "./BENCH_BANDS";
+import { BENCH_INSET } from "./BENCH_INSET";
+import { BENCH_LEG } from "./BENCH_LEG";
+import { BENCH_PAD } from "./BENCH_PAD";
+import { BENCH_SEAT } from "./BENCH_SEAT";
+import { BENCH_UNITS } from "./BENCH_UNITS";
 
 /**
  * A flat weight bench: a padded top on four legs, lain on for a press or sat
@@ -24,15 +30,15 @@ export function createBenchArchetype(
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeBench.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeBench.Dimension>(
       "bench",
-      AutoMovieArchetypeBench.UNITS,
+      BENCH_UNITS,
       seed,
       params,
     );
   const kind: AutoMovieArchetypeBench.Kind = params.kind ?? "flat";
   const d: Partial<Record<AutoMovieArchetypeBench.Dimension, number>> =
     draw.dimensions(
-      AutoMovieArchetypeBench.BANDS[kind],
-      AutoMovieArchetypeBench.BANDS,
+      BENCH_BANDS[kind],
+      BENCH_BANDS,
     );
   const length: number = d.length!;
   const width: number = d.width!;
@@ -49,10 +55,10 @@ export function createBenchArchetype(
   });
   builder.box(
     "pad",
-    AutoMovieEngineVector3.create(width, AutoMovieArchetypeBench.PAD, length),
+    AutoMovieEngineVector3.create(width, BENCH_PAD, length),
     AutoMovieEngineVector3.create(
       0,
-      height - AutoMovieArchetypeBench.PAD / 2,
+      height - BENCH_PAD / 2,
       0,
     ),
     { color: "#2c2f33" },
@@ -61,16 +67,16 @@ export function createBenchArchetype(
     for (const z of [1, -1] as const)
       builder.rod(
         `leg-${x === 1 ? "left" : "right"}-${z === 1 ? "front" : "back"}`,
-        AutoMovieArchetypeBench.LEG,
+        BENCH_LEG,
         AutoMovieEngineVector3.create(
-          x * (width / 2 - AutoMovieArchetypeBench.LEG),
+          x * (width / 2 - BENCH_LEG),
           0,
-          z * (length / 2 - AutoMovieArchetypeBench.INSET),
+          z * (length / 2 - BENCH_INSET),
         ),
         AutoMovieEngineVector3.create(
-          x * (width / 2 - AutoMovieArchetypeBench.LEG),
-          height - AutoMovieArchetypeBench.PAD,
-          z * (length / 2 - AutoMovieArchetypeBench.INSET),
+          x * (width / 2 - BENCH_LEG),
+          height - BENCH_PAD,
+          z * (length / 2 - BENCH_INSET),
         ),
         { color: "#b8bcc2" },
       );
@@ -91,11 +97,11 @@ export function createBenchArchetype(
       AutoMovieEngineVector3.create(
         0,
         height,
-        length / 2 - AutoMovieArchetypeBench.SEAT / 2,
+        length / 2 - BENCH_SEAT / 2,
       ),
     ),
     extent: null,
-    depth: AutoMovieArchetypeBench.SEAT,
+    depth: BENCH_SEAT,
     width,
   });
   builder.affordance({

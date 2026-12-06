@@ -1,8 +1,8 @@
 import type { IAutoMovieEnvironmentModule, IAutoMovieTerrainRecipe } from "@automovie/interface";
 
 import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
-import { AutoMovieArchetypeTree } from "../../nature/AutoMovieArchetypeTree";
 import { deriveArchetypeSeed } from "../seeded-parameters/deriveArchetypeSeed";
+import { createTreeArchetype } from "../vegetation-geometry/createTreeArchetype";
 import { bakeTerrainHeight } from "./bakeTerrainHeight";
 import { terrainTrees } from "./terrainTrees";
 
@@ -38,7 +38,7 @@ test("checks protected features out to the grove's radius plus half a scaled tru
     return null;
   });
   // The grove's oak is drawn from the scene seed under "trees" and its name.
-  const { dbh } = AutoMovieArchetypeTree.create({ kind: "whiteOak" }, deriveArchetypeSeed(5, "trees", "grove")).dimensions;
+  const { dbh } = createTreeArchetype({ kind: "whiteOak" }, deriveArchetypeSeed(5, "trees", "grove")).dimensions;
   assert.ok(dbh !== undefined);
   assert.ok(Math.abs(reach - (8 + (dbh * 2) / 2)) <= 1e-12, `${reach}`);
   assert.throws(() => terrainTrees(CONTEXT, recipe({ center: { x: 30, z: 20 }, radius: 8, count: 1 }), GROUND, () => "pond"), /can reach protected feature "pond"/);

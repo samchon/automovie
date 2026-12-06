@@ -8,7 +8,7 @@ import type {
 } from "@automovie/interface";
 import type * as THREE from "three";
 
-import { AutoMovieRenderCollisionSource } from "../../scene/AutoMovieRenderCollisionSource";
+import { bindCollisionJointedBody } from "../collision-inspection/bindCollisionJointedBody";
 
 /**
  * Declare the polygon man as one jointed body for the placed-scene collision
@@ -78,7 +78,7 @@ export function declareHumanPolygonBody(
     for (let j: number = i + 1; j < owned.length; ++j)
       if (excluded(owned[i]![1], owned[j]![1]))
         exclusions.push([owned[i]![0], owned[j]![0]]);
-  AutoMovieRenderCollisionSource.bindJointedBody(root, {
+  bindCollisionJointedBody(root, {
     parts: [...parts.values()],
     exclusions,
     give: AutoMovieEngineKinematics.HUMANOID_SKIN_GIVE,

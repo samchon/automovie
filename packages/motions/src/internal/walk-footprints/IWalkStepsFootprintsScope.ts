@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IWalkStrideFlight } from "../walk-step-schedule/IWalkStrideFlight";
-import type { WalkPath } from "./WalkPath";
+import type { IWalkPath } from "./IWalkPath";
 
 /** Entry pose, path, timing and heading inputs for placing footprints. */
 export interface IWalkStepsFootprintsScope {
@@ -23,7 +23,7 @@ export interface IWalkStepsFootprintsScope {
   /**
    * The walk's path on the floor.
    */
-  path: WalkPath;
+  path: IWalkPath;
 
   /**
    * What the walk faces; its way when absent.

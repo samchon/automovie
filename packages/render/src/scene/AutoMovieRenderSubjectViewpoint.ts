@@ -12,12 +12,12 @@ import type { IViewerPoseFromHeadingImplementationHeadingDeg } from "../internal
 import type { IViewerPoseFromHeadingImplementationClip } from "../internal/camera-inspection/IViewerPoseFromHeadingImplementationClip";
 import { captureSnapshot as captureSnapshotInternal } from "../internal/camera-inspection/captureSnapshot";
 import { updateSubjectComparisonCamera } from "../internal/camera-inspection/updateSubjectComparisonCamera";
-import { autoMovieViewerSubjectKey as autoMovieViewerSubjectKeyInternal } from "../internal/camera-inspection/autoMovieViewerSubjectKey";
-import { parseAutoMovieViewerSubjectKey as parseAutoMovieViewerSubjectKeyInternal } from "../internal/camera-inspection/parseAutoMovieViewerSubjectKey";
-import { autoMovieViewerNamedViewpoints as autoMovieViewerNamedViewpointsInternal } from "../internal/camera-inspection/autoMovieViewerNamedViewpoints";
-import { autoMovieViewerTurntableViewpoints as autoMovieViewerTurntableViewpointsInternal } from "../internal/camera-inspection/autoMovieViewerTurntableViewpoints";
-import { applyAutoMovieViewerSubjectPose as applyAutoMovieViewerSubjectPoseInternal } from "../internal/camera-inspection/applyAutoMovieViewerSubjectPose";
-import { captureAutoMovieViewerSubjectView as captureAutoMovieViewerSubjectViewInternal } from "../internal/camera-inspection/captureAutoMovieViewerSubjectView";
+import { formatViewerSubjectKey } from "../internal/camera-inspection/formatViewerSubjectKey";
+import { parseViewerSubjectKey } from "../internal/camera-inspection/parseViewerSubjectKey";
+import { viewerNamedViewpoints } from "../internal/camera-inspection/viewerNamedViewpoints";
+import { viewerTurntableViewpoints } from "../internal/camera-inspection/viewerTurntableViewpoints";
+import { applyViewerSubjectPose } from "../internal/camera-inspection/applyViewerSubjectPose";
+import { captureViewerSubjectView } from "../internal/camera-inspection/captureViewerSubjectView";
 import { readSubjectPoseFromHeading } from "../internal/camera-inspection/readSubjectPoseFromHeading";
 
 /** Public operations for Auto Movie Render Subject Viewpoint. */
@@ -40,7 +40,7 @@ export namespace AutoMovieRenderSubjectViewpoint {
   export function autoMovieViewerSubjectKey(
     subject: IAutoMovieRenderViewerSubject,
   ): string {
-    return autoMovieViewerSubjectKeyInternal(subject);
+    return formatViewerSubjectKey(subject);
   }
 
   /**
@@ -52,7 +52,7 @@ export namespace AutoMovieRenderSubjectViewpoint {
   export function parseAutoMovieViewerSubjectKey(
     key: string,
   ): IAutoMovieRenderViewerSubject {
-    return parseAutoMovieViewerSubjectKeyInternal(key);
+    return parseViewerSubjectKey(key);
   }
 
   /**
@@ -78,7 +78,7 @@ export namespace AutoMovieRenderSubjectViewpoint {
    * frame, 1.25 when omitted as in the turntable plan. It throws when the
    * factor is not positive.
    */
-  export const autoMovieViewerNamedViewpoints: typeof autoMovieViewerNamedViewpointsInternal = autoMovieViewerNamedViewpointsInternal;
+  export const autoMovieViewerNamedViewpoints: typeof viewerNamedViewpoints = viewerNamedViewpoints;
 
   /**
    * Generate fresh viewpoints in elevation-ring then azimuth order, with
@@ -89,7 +89,7 @@ export namespace AutoMovieRenderSubjectViewpoint {
   export function autoMovieViewerTurntableViewpoints(
     options: IAutoMovieRenderViewerTurntableOptions,
   ): IAutoMovieRenderViewerViewpoint[] {
-    return autoMovieViewerTurntableViewpointsInternal(options);
+    return viewerTurntableViewpoints(options);
   }
 
   /**
@@ -102,7 +102,7 @@ export namespace AutoMovieRenderSubjectViewpoint {
     camera: THREE.PerspectiveCamera,
     pose: IAutoMovieRenderViewerSubjectPose,
   ): void {
-    applyAutoMovieViewerSubjectPoseInternal(camera, pose);
+    applyViewerSubjectPose(camera, pose);
   }
 
   /**
@@ -114,7 +114,7 @@ export namespace AutoMovieRenderSubjectViewpoint {
   export function captureAutoMovieViewerSubjectView(
     request: IAutoMovieRenderViewerSubjectViewRequest,
   ): IAutoMovieRenderViewerSubjectView {
-    return captureAutoMovieViewerSubjectViewInternal(request);
+    return captureViewerSubjectView(request);
   }
 
   /**

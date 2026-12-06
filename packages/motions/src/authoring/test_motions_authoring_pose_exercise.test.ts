@@ -44,6 +44,7 @@ import { motionActionContext } from "../../../../test/src/features/internal/moti
 import { nclose } from "../../../../test/src/features/internal/nclose";
 import { qclose } from "../../../../test/src/features/internal/qclose";
 import { vclose } from "../../../../test/src/features/internal/vclose";
+import { ZERO } from "../internal/reference-frames/ZERO";
 
 /**
  * Check keyed exercise playback with fixed support or a held load.
@@ -368,7 +369,6 @@ function curlPhases(context: IAutoMovieMotionHumanActionContext): IAutoMovieMoti
 }
 
 const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
-const ZERO: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 const UPRIGHT: IAutoMovieMotionHumanExerciseKey.IKey = {
   pitch: 0,
   roll: 0,

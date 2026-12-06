@@ -22,7 +22,6 @@ import { prepareHumanTrunkPosePelvisLimit } from "../trunk-pose/prepareHumanTrun
 import { listed } from "./listed";
 import { prepareRaised } from "./prepareRaised";
 import { prepareStoop } from "./prepareStoop";
-import { sunk } from "./sunk";
 
 /**
  * Lower a standing posture while keeping the planted feet's goals.
@@ -144,10 +143,10 @@ export function prepareBendLowerLower(
       ),
     };
     if (sink === undefined || ratio <= 0) return lowerPlanted(placed);
-    const sunk: number = sink(posture, placed, leftAnkle, rightAnkle, ratio);
+    const depth: number = sink(posture, placed, leftAnkle, rightAnkle, ratio);
     return lowerPlanted(
-      sunk > -Infinity
-        ? { ...placed, root: { ...placed.root, y: placed.root.y - sunk } }
+      depth > -Infinity
+        ? { ...placed, root: { ...placed.root, y: placed.root.y - depth } }
         : placed,
     );
   };

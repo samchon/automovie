@@ -32,7 +32,7 @@ export function aimTurn(
       AutoMovieEngineVector3.dot(up, pointing),
     ),
   );
-  if (!(AutoMovieEngineVector3.length(across) > ALIGNED))
+  if (AutoMovieEngineVector3.length(across) <= ALIGNED)
     throw new RangeError(
       "A chain aim's up axis lies along the aimed axis, so it cannot choose the turn's side",
     );

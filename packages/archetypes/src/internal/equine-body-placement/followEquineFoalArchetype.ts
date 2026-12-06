@@ -3,9 +3,11 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import type { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
 import { AutoMovieArchetypeTrajectory } from "../../core/AutoMovieArchetypeTrajectory";
-import { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchetypeQuadruped";
+import type { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchetypeQuadruped";
+import { rideQuadruped } from "../quadruped-placement/rideQuadruped";
 import type { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
-import { AutoMovieArchetypeEquineFoal } from "../../animals/AutoMovieArchetypeEquineFoal";
+import type { AutoMovieArchetypeEquineFoal } from "../../animals/AutoMovieArchetypeEquineFoal";
+import { EQUINE_FOAL_FOLLOW_STEP } from "./EQUINE_FOAL_FOLLOW_STEP";
 
 /** A foal's ride following a mare. */
 export function followEquineFoalArchetype<Id extends string, D extends string>(
@@ -21,8 +23,12 @@ export function followEquineFoalArchetype<Id extends string, D extends string>(
 > {
   const sign: number = keep.side === "left" ? 1 : -1;
   const samples: AutoMovieArchetypeTrajectory.ISample[] = [];
-  for (let k: number = 0; k * STEP <= mare.duration + 1e-9; k++) {
-    const time: number = Math.min(mare.duration, k * STEP);
+  for (
+    let k: number = 0;
+    k * EQUINE_FOAL_FOLLOW_STEP <= mare.duration + 1e-9;
+    k++
+  ) {
+    const time: number = Math.min(mare.duration, k * EQUINE_FOAL_FOLLOW_STEP);
     const at: IAutoMovieTransform = mare.at(time).placement;
     const point: IAutoMovieVector3 = AutoMovieArchetypeFrame.point(at, {
       x: sign * keep.out,
@@ -31,14 +37,8 @@ export function followEquineFoalArchetype<Id extends string, D extends string>(
     });
     samples.push({ time, x: point.x, z: point.z });
   }
-  return AutoMovieArchetypeQuadruped.ride(
+  return rideQuadruped(
     foal,
     AutoMovieArchetypeTrajectory.timed(foal.archetype, samples),
   );
 }
-
-/**
- * How often the mare's path is read for a following foal's trajectory, seconds:
- * authored.
- */
-const STEP: number = 0.25;

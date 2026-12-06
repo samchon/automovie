@@ -1,6 +1,8 @@
-import { AutoMovieEngineKinematics } from "../../kinematics/AutoMovieEngineKinematics";
-import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
+import type { IPosedBody } from "../body-momentum/IPosedBody";
 import type { IKnots as ITabulateAirborneShapeKnotsKnots } from "./tabulate-airborne-shape-knots/IKnots";
+import type { IAirborneShapeKnotGrid } from "./IAirborneShapeKnotGrid";
+import type { IAirborneShapeKnot } from "./IAirborneShapeKnot";
+import { maximumAirborneShapeTurn } from "./maximumAirborneShapeTurn";
 
 /**
  * Sample increasing knot seconds and their posed mass parts over a flight.
@@ -15,18 +17,18 @@ import type { IKnots as ITabulateAirborneShapeKnotsKnots } from "./tabulate-airb
  * hold the required knots.
  */
 export function tabulateAirborneShapeKnots(
-  grid: IGrid,
+  grid: IAirborneShapeKnotGrid,
   maxKnots: number,
   read: (
     t: number,
     uniformIndex?: number,
-  ) => AutoMovieEngineKinematics.IPosedBody,
+  ) => IPosedBody,
 ): ITabulateAirborneShapeKnotsKnots {
   const times: number[] = [grid.start];
-  const knots: AutoMovieEngineKinematics.IPosedBody[] = [read(grid.start, 0)];
+  const knots: IPosedBody[] = [read(grid.start, 0)];
   const spacing: number = (grid.end - grid.start) / grid.intervals;
   const refine: boolean = grid.intervals >= 4;
-  const pending: IKnot[] = [];
+  const pending: IAirborneShapeKnot[] = [];
   for (let k: number = 1; k <= grid.intervals; ++k) {
     const end: number =
       k === grid.intervals ? grid.end : grid.start + k * spacing;
@@ -36,10 +38,10 @@ export function tabulateAirborneShapeKnots(
       );
     pending.push({ time: end, pose: read(end, k) });
     while (pending.length !== 0) {
-      const right: IKnot = pending.pop()!;
+      const right: IAirborneShapeKnot = pending.pop()!;
       const left: number = times[times.length - 1]!;
       const angle: number = refine
-        ? maximumTurn(knots[knots.length - 1]!, right.pose)
+        ? maximumAirborneShapeTurn(knots[knots.length - 1]!, right.pose)
         : 0;
       if (angle <= grid.turn) {
         times.push(right.time);
@@ -66,40 +68,4 @@ export function tabulateAirborneShapeKnots(
     }
   }
   return { times, knots };
-}
-
-/**
- * Uniform starting grid and the measured endpoint angle bound in radians.
- */
-interface IGrid {
-  readonly start: number;
-  readonly end: number;
-  readonly intervals: number;
-  readonly turn: number;
-}
-
-/**
- * A posed shape at one representable second.
- */
-interface IKnot {
-  readonly time: number;
-  readonly pose: AutoMovieEngineKinematics.IPosedBody;
-}
-
-/**
- * Greatest shortest-arc angle in radians among matching principal frames.
- */
-function maximumTurn(
-  a: AutoMovieEngineKinematics.IPosedBody,
-  b: AutoMovieEngineKinematics.IPosedBody,
-): number {
-  let largest: number = 0;
-  for (let i: number = 0; i < a.parts.length; ++i) {
-    const angle: number = AutoMovieEngineQuaternion.angle(
-      a.parts[i]!.inertiaRotation,
-      b.parts[i]!.inertiaRotation,
-    );
-    largest = Math.max(largest, angle);
-  }
-  return largest;
 }

@@ -5,8 +5,8 @@ import {
   type IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
 
-import { AutoMovieEngineArkitChannels } from "../../validation/AutoMovieEngineArkitChannels";
-import { AutoMovieEngineExpressionPresets } from "../../validation/AutoMovieEngineExpressionPresets";
+import { ARKIT_CHANNELS } from "./ARKIT_CHANNELS";
+import { EXPRESSION_PRESETS } from "./EXPRESSION_PRESETS";
 import { validateBufferLength } from "./validateBufferLength";
 import { validateTupleBuffer } from "./validateTupleBuffer";
 
@@ -34,7 +34,7 @@ export function validateMeshTargets(
 ): void {
   const names: Set<string> = new Set<string>();
   const expressionNames: Set<string> = new Set<string>(
-    [...AutoMovieEngineExpressionPresets, ...AutoMovieEngineArkitChannels].map(
+    [...EXPRESSION_PRESETS, ...ARKIT_CHANNELS].map(
       (name: string): string => name.toLowerCase(),
     ),
   );

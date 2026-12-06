@@ -1,9 +1,9 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import { createSiegeEngineArchetype } from "./createSiegeEngineArchetype";
 
 test("lets the arm rise past level as far as it was cocked beyond its quarter-turn rest, energy kept", (): void => {
-  for (const kind of ["trebuchet", "mangonel"] as const)
+  for (const kind of ["trebuchet", "mangonel"] satisfies ("trebuchet" | "mangonel")[])
     for (const seed of [0, 6]) {
       const engine = createSiegeEngineArchetype({ kind }, seed);
       const { reach, cocked } = engine.dimensions;
@@ -13,7 +13,7 @@ test("lets the arm rise past level as far as it was cocked beyond its quarter-tu
 });
 
 test("weighs the engine at its drawn mass", (): void => {
-  for (const kind of ["trebuchet", "mangonel"] as const) {
+  for (const kind of ["trebuchet", "mangonel"] satisfies ("trebuchet" | "mangonel")[]) {
     const engine = createSiegeEngineArchetype({ kind }, 2);
     const mass: number | undefined = engine.dimensions.mass;
     assert.ok(mass !== undefined, kind);

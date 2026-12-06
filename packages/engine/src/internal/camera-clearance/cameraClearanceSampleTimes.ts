@@ -4,11 +4,11 @@ import {
   type IAutoMovieCameraClearanceSampleTimes,
 } from "@automovie/interface";
 
-import { AutoMovieEngineMotionSampling } from "../../motion/AutoMovieEngineMotionSampling";
 import { actorLoopIsClosed } from "./actorLoopIsClosed";
 import { addSequenceBoundaries } from "./addSequenceBoundaries";
 import { assertClipBoundable } from "./assertClipBoundable";
 import { clipSequence } from "./clipSequence";
+import { prepareWindowSampleTimes } from "../keyframes/motionSampling";
 
 /**
  * Build the clearance sample clock of one shot: a function from a take's
@@ -60,7 +60,7 @@ export function cameraClearanceSampleTimes(
   if (props.duration < 0 || props.duration === Infinity)
     throw new Error("$input.duration must be non-negative and bounded");
 
-  const shared: number[] = AutoMovieEngineMotionSampling.prepareWindowSampleTimes(
+  const shared: number[] = prepareWindowSampleTimes(
     0,
     props.duration,
     props.sampleRate,

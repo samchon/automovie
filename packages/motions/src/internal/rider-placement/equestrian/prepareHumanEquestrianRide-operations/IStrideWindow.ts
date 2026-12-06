@@ -1,5 +1,5 @@
 import type { IAutoMovieMotionHumanRide } from "@automovie/interface";
-import { type IHumanEquestrianRhythmStride } from "../humanEquestrianRhythm";
+import type { IHumanEquestrianRhythmStride } from "../IHumanEquestrianRhythmStride";
 
 /**
  * One response and its independently sampled actual hoof clock.

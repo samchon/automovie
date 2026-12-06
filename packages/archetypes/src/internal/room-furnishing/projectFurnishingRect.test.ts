@@ -1,13 +1,13 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { projectFurnishingRect } from "./projectFurnishingRect";
 
 const BOX = { minX: -1, maxX: 1, minZ: -0.5, maxZ: 0.5 };
 const yaw = (degrees: number) => AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(degrees);
 
 function near(actual: typeof BOX, expected: typeof BOX): void {
-  for (const key of ["minX", "maxX", "minZ", "maxZ"] as const)
+  for (const key of ["minX", "maxX", "minZ", "maxZ"] satisfies (keyof typeof BOX)[])
     assert.ok(Math.abs(actual[key] - expected[key]) <= 1e-12, `${key}: ${actual[key]} is not ${expected[key]}`);
 }
 

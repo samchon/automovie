@@ -2,23 +2,23 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
 import { admitVariantOption } from "./admitVariantOption";
 
-import { AutoMovieArchetypeCarriage } from "../../vehicles/AutoMovieArchetypeCarriage";
+import { createCarriageArchetype } from "../wheeled-carriages/createCarriageArchetype";
 
-import { AutoMovieArchetypeChariot } from "../../vehicles/AutoMovieArchetypeChariot";
+import { createChariotArchetype } from "../wheeled-carriages/createChariotArchetype";
 
-import { AutoMovieArchetypeHorseCart } from "../../vehicles/AutoMovieArchetypeHorseCart";
+import { createHorseCartArchetype } from "../wheeled-carriages/createHorseCartArchetype";
 
-import { AutoMovieArchetypeLimber } from "../../vehicles/AutoMovieArchetypeLimber";
+import { createLimberArchetype } from "../wheeled-carriages/createLimberArchetype";
 
-import { AutoMovieArchetypeRickshaw } from "../../vehicles/AutoMovieArchetypeRickshaw";
+import { createRickshawArchetype } from "../wheeled-carriages/createRickshawArchetype";
 
-import { AutoMovieArchetypeShoppingTrolley } from "../../vehicles/AutoMovieArchetypeShoppingTrolley";
+import { createShoppingTrolleyArchetype } from "../wheeled-carriages/createShoppingTrolleyArchetype";
 
-import { AutoMovieArchetypeWagon } from "../../vehicles/AutoMovieArchetypeWagon";
+import { createWagonArchetype } from "../wheeled-carriages/createWagonArchetype";
 
-import { AutoMovieArchetypeWheelbarrow } from "../../vehicles/AutoMovieArchetypeWheelbarrow";
+import { createWheelbarrowArchetype } from "../wheeled-carriages/createWheelbarrowArchetype";
 
-import { AutoMovieArchetypeCart } from "../../vehicles/AutoMovieArchetypeCart";
+import type { AutoMovieArchetypeCart } from "../../vehicles/AutoMovieArchetypeCart";
 
 /**
  * A wheeled load carrier, pushed by hand or drawn: a shopping trolley, a
@@ -38,34 +38,34 @@ export function createCartArchetype(
   // and model against the lists it makes before it draws.
   switch (kind) {
     case "trolley":
-      return AutoMovieArchetypeShoppingTrolley.create(params, seed);
+      return createShoppingTrolleyArchetype(params, seed);
     case "wheelbarrow":
-      return AutoMovieArchetypeWheelbarrow.create(params, seed);
+      return createWheelbarrowArchetype(params, seed);
     case "cart":
-      return AutoMovieArchetypeHorseCart.create(
+      return createHorseCartArchetype(
         {
           ...params,
           model: admitVariantOption("cart", "model", params.model, [
             "multiUse",
             "dennettGig",
-          ] as const),
+          ]),
         },
         seed,
       );
     case "rickshaw":
-      return AutoMovieArchetypeRickshaw.create(
+      return createRickshawArchetype(
         {
           ...params,
           model: admitVariantOption("cart", "model", params.model, [
             "edo89210382",
             "edo90360001",
             "powerhouse245268",
-          ] as const),
+          ]),
         },
         seed,
       );
     case "chariot":
-      return AutoMovieArchetypeChariot.create(
+      return createChariotArchetype(
         {
           ...params,
           model: admitVariantOption("cart", "model", params.model, [
@@ -80,18 +80,18 @@ export function createCartArchetype(
         seed,
       );
     case "limber":
-      return AutoMovieArchetypeLimber.create(params, seed);
+      return createLimberArchetype(params, seed);
     case "wagon":
-      return AutoMovieArchetypeWagon.create(params, seed);
+      return createWagonArchetype(params, seed);
     case "carriage":
-      return AutoMovieArchetypeCarriage.create(
+      return createCarriageArchetype(
         {
           ...params,
           model: admitVariantOption("cart", "model", params.model, [
             "brewster",
             "minerStevens",
             "peters",
-          ] as const),
+          ]),
         },
         seed,
       );

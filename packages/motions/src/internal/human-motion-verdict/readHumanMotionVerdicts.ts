@@ -1,49 +1,44 @@
-import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineKeyframeSearch,
-  AutoMovieEngineRigidTransform,
-} from "@automovie/engine";
+import { AutoMovieEngineFilmTolerance } from "@automovie/engine";
 import type {
-  AutoMovieHumanoidBone,
   IAutoMovieMotionHumanAudit,
   IAutoMovieMotionHumanAuditContact,
   IAutoMovieMotionHumanAuditMeasure,
   IAutoMovieMotionHumanAuditMotion,
   IAutoMovieMotionHumanAuditRange,
-  IAutoMovieMotionHumanAuditTiming,
-  IAutoMovieMotionHumanContactWindow,
   IAutoMovieMotionHumanPropOutcome,
   IAutoMovieMotionHumanSimulation,
   IAutoMovieMotionHumanVerdicts,
-  IAutoMovieMotionHumanWater,
   IAutoMoviePose,
-  IAutoMovieResolvedBones,
-  IAutoMovieRigidTransform,
 } from "@automovie/interface";
+
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { personContactSupport } from "../law/personContactSupport";
-import { prepareHumanGroundFrame } from "../floor-contact-audit/prepareHumanGroundFrame";
-import { HUMAN_FOOT_BEARING } from "../foot-support/HUMAN_FOOT_BEARING";
-import { runHumanMotionAudit } from "./runHumanMotionAudit";
-import { HUMAN_AUDIT_PLANT_SPEED } from "../floor-contact-audit/HUMAN_AUDIT_PLANT_SPEED";
-import { measureHumanAuditFootContact } from "../floor-contact-audit/measureHumanAuditFootContact";
 import type { IHumanAuditPartners } from "../collider-audit/IHumanAuditPartners";
 import { measureHumanAuditPartnerPair } from "../collider-audit/measureHumanAuditPartnerPair";
 import { placeHumanAuditPartners } from "../collider-audit/placeHumanAuditPartners";
-import { readHumanAuditSampleTimes } from "../motion-audit-timing/readHumanAuditSampleTimes";
+import { HUMAN_AUDIT_PLANT_SPEED } from "../floor-contact-audit/HUMAN_AUDIT_PLANT_SPEED";
+import { measureHumanAuditFootContact } from "../floor-contact-audit/measureHumanAuditFootContact";
+import { HUMAN_FOOT_BEARING } from "../foot-support/HUMAN_FOOT_BEARING";
 import { measureHumanAuditJointRange } from "../joint-range-audit/measureHumanAuditJointRange";
 import { measureHumanAuditUnloadedRange } from "../joint-range-audit/measureHumanAuditUnloadedRange";
+import { prepareHumanAuditFilmTime } from "../motion-audit-timing/prepareHumanAuditFilmTime";
+import { prepareHumanVerdictsSpan } from "../motion-audit-timing/prepareHumanVerdictsSpan";
+import { readHumanAuditSampleTimes } from "../motion-audit-timing/readHumanAuditSampleTimes";
+import { readHumanAuditTimingFaults } from "../motion-audit-timing/readHumanAuditTimingFaults";
+import { readHumanAuditUnsolvedIntervals } from "../motion-audit-timing/readHumanAuditUnsolvedIntervals";
+import { solvedHumanAuditSpans } from "../motion-audit-timing/solvedHumanAuditSpans";
 import { HUMAN_AUDIT_TURN_SNAP } from "../motion-continuity-audit/HUMAN_AUDIT_TURN_SNAP";
 import { measureHumanAuditBoneSpin } from "../motion-continuity-audit/measureHumanAuditBoneSpin";
 import { HUMAN_AUDIT_STATIC_SUPPORT_SHARE } from "../support-balance-audit/HUMAN_AUDIT_STATIC_SUPPORT_SHARE";
 import { measureHumanAuditStatics } from "../support-balance-audit/measureHumanAuditStatics";
-import { readHumanAuditTimingFaults } from "../motion-audit-timing/readHumanAuditTimingFaults";
-import { prepareHumanAuditFilmTime } from "../motion-audit-timing/prepareHumanAuditFilmTime";
-import { prepareHumanVerdictsSpan } from "../motion-audit-timing/prepareHumanVerdictsSpan";
-import { readHumanAuditUnsolvedIntervals } from "../motion-audit-timing/readHumanAuditUnsolvedIntervals";
-import { solvedHumanAuditSpans } from "../motion-audit-timing/solvedHumanAuditSpans";
+import { humanVerdictAuditAction } from "./humanVerdictAuditAction";
+import type { HumanVerdictPlace } from "./HumanVerdictPlace";
+import type { IHumanVerdictAuditAction } from "./IHumanVerdictAuditAction";
+import type { IHumanVerdictPlayed } from "./IHumanVerdictPlayed";
 import { isHumanVerdictAirborne } from "./isHumanVerdictAirborne";
+import { prepareHumanVerdictInWater } from "./prepareHumanVerdictInWater";
+import { prepareHumanVerdictMotion } from "./prepareHumanVerdictMotion";
+import { prepareHumanVerdictPlace } from "./prepareHumanVerdictPlace";
+import { runHumanMotionAudit } from "./runHumanMotionAudit";
 
 /** Read each physical bound over the requested film span. */
 export function readHumanMotionVerdicts(
@@ -71,11 +66,11 @@ export function readHumanMotionVerdicts(
     performance.simulations?.() ?? [];
   const people: IAutoMovieMotionHumanVerdicts.IPerformance["performers"] =
     performance.performers;
-  const played: readonly IPlayed[] = people.map((person): IPlayed => {
+  const played: readonly IHumanVerdictPlayed[] = people.map((person): IHumanVerdictPlayed => {
     const { subject, body } = person;
     const segments: readonly IAutoMovieMotionHumanVerdicts.ISegment[] =
       performance.segments(subject);
-    const spans: readonly IAuditAction[] = segments.map(auditAction);
+    const spans: readonly IHumanVerdictAuditAction[] = segments.map(humanVerdictAuditAction);
     return {
       subject,
       segments,
@@ -83,10 +78,10 @@ export function readHumanMotionVerdicts(
       audit: simulations.length === 0
         ? spans
         : solvedHumanAuditSpans(spans, subject, body, simulations),
-      water: prepareInWater(segments),
+      water: prepareHumanVerdictInWater(segments),
     };
   });
-  const film: IAutoMovieMotionHumanAuditMotion = prepareMotion(
+  const film: IAutoMovieMotionHumanAuditMotion = prepareHumanVerdictMotion(
     performance,
     played,
   );
@@ -108,7 +103,7 @@ export function readHumanMotionVerdicts(
   const findings: IAutoMovieMotionHumanVerdicts.IFinding[] = [];
   function measured(
     subject: string,
-    place: (t: number) => Place,
+    place: (t: number) => HumanVerdictPlace,
     check: string,
     measure: IAutoMovieMotionHumanAuditMeasure,
     limit: number,
@@ -129,14 +124,14 @@ export function readHumanMotionVerdicts(
   }
 
   // Each person's actions, and the reader of the one a second lies in.
-  const places: readonly ((t: number) => Place)[] = played.map(
-    ({ segments }) => preparePlace(segments),
+  const places: readonly ((t: number) => HumanVerdictPlace)[] = played.map(
+    ({ segments }) => prepareHumanVerdictPlace(segments),
   );
   for (let p: number = 0; p < people.length; ++p) {
     const person = people[p]!;
     const who: string = person.subject;
-    const { segments, spans }: IPlayed = played[p]!;
-    const place: (t: number) => Place = places[p]!;
+    const { segments, spans }: IHumanVerdictPlayed = played[p]!;
+    const place: (t: number) => HumanVerdictPlace = places[p]!;
     const airborne: boolean = isHumanVerdictAirborne(segments);
     for (const fault of readHumanAuditTimingFaults(spans))
       findings.push({
@@ -290,192 +285,4 @@ export function readHumanMotionVerdicts(
         unended.push(`${prop}@${f.launch.toFixed(3)}`);
     }
   return { clean: findings.length === 0, findings, unended };
-}
-
-/**
- * The action a finding lies in.
- */
-type Place = Pick<IAutoMovieMotionHumanVerdicts.IFinding, "act" | "instance">;
-
-/**
- * The action that has taken a person over at a film second, and which of its
- * name it is.
- */
-function preparePlace(
-  spans: readonly IAutoMovieMotionHumanVerdicts.ISegment[],
-): (t: number) => Place {
-  const places: readonly Place[] = spans.map(
-    (span): Place => ({
-      act: span.name,
-      instance: spans.filter(
-        (s): boolean => s.id === span.id && s.index <= span.index,
-      ).length,
-    }),
-  );
-  const after: (t: number) => number =
-    AutoMovieEngineKeyframeSearch.prepareFirstAfter(
-      spans.length,
-      (index: number): number => spans[index]!.entryTime,
-    );
-  return (t: number): Place => {
-    return places[after(t) - 1] ?? { act: "", instance: 0 };
-  };
-}
-
-/**
- * Whether an action carries a person in water at a film second: the action that
- * has taken the body over names its water in its params, as the surface's world
- * height (`IAutoMovieMotionHumanAquatic.IParams.water`) or as the water itself
- * (`IAutoMovieMotionHumanSwimImmersed.IParams.water`), so the water, not a
- * floor, bears the body.
- */
-function prepareInWater(
-  spans: readonly IAutoMovieMotionHumanVerdicts.ISegment[],
-): (t: number) => boolean {
-  const entered: readonly IWateredSpan[] = spans.map(
-    ({ entryTime, params }): IWateredSpan => ({
-      time: entryTime,
-      present: surface((params as IWatered).water),
-    }),
-  );
-  const after: (t: number) => number =
-    AutoMovieEngineKeyframeSearch.prepareFirstAfter(
-      entered.length,
-      (index: number): number => entered[index]!.time,
-    );
-  return (t: number): boolean => entered[after(t) - 1]?.present ?? false;
-}
-
-interface IWateredSpan {
-  time: number;
-  present: boolean;
-}
-
-/**
- * Whether a params' water names a surface: a height, or a water with one.
- */
-function surface(water: IWatered["water"]): boolean {
-  return (
-    typeof water === "number" ||
-    (water !== undefined && water.surface !== undefined)
-  );
-}
-
-/**
- * An action's params as the water reading sees them.
- */
-interface IWatered {
-  /**
-   * The water, by its surface's world height or as the water itself.
-   */
-  water?: WaterParam;
-}
-
-/**
- * The two shipped ways an action names its water.
- */
-type WaterParam = number | Partial<IAutoMovieMotionHumanWater>;
-
-/**
- * The performance as the motion the audits read.
- */
-function prepareMotion(
-  performance: IAutoMovieMotionHumanVerdicts.IPerformance,
-  played: readonly IPlayed[],
-): IAutoMovieMotionHumanAuditMotion {
-  function person(subject: string): IPlayed {
-    return played.find((entry): boolean => entry.subject === subject)!;
-  }
-  return {
-    end: performance.end,
-    segments: (
-      subject: string,
-    ): readonly IAutoMovieMotionHumanAuditMotion.ISpan[] => person(subject).audit,
-    support: (
-      support: IAutoMovieMotionHumanContactWindow.ISupport,
-    ): ((t: number) => IAutoMovieRigidTransform) => {
-      if (support.kind === "ground") {
-        const frame: IAutoMovieRigidTransform = prepareHumanGroundFrame(support);
-        return (): IAutoMovieRigidTransform => ({
-          position: { ...frame.position },
-          rotation: { ...frame.rotation },
-        });
-      }
-      // A contact on a moving part rides the part's frame, not the prop's.
-      if (support.kind === "prop") {
-        const { subject, point }: typeof support = support;
-        return point !== undefined && performance.site !== undefined
-          ? performance.site(subject, point)
-          : performance.prop(subject);
-      }
-      const destination: ReturnType<typeof personContactSupport> =
-        personContactSupport(support);
-      const bone: AutoMovieHumanoidBone =
-        destination.type === "bone"
-          ? destination.bone
-          : performance.performers.find(
-              (
-                p: IAutoMovieMotionHumanVerdicts.IPerformance["performers"][number],
-              ): boolean => p.subject === support.subject,
-            )!.body.surfaces.regions[destination.region].bone;
-      const place: number = AutoMovieEngineBoneIndex[bone];
-      const carried: (t: number) => IAutoMovieResolvedBones =
-        performance.bones(support.subject);
-      return (t: number): IAutoMovieRigidTransform =>
-        AutoMovieEngineRigidTransform.bone(carried(t)[place]!);
-    },
-    water: (subject: string): ((t: number) => boolean) => person(subject).water,
-    bones: performance.bones.bind(performance),
-  };
-}
-
-/**
- * A performer's prepared declarations and the spans their audits read.
- */
-interface IPlayed {
-  subject: string;
-  segments: readonly IAutoMovieMotionHumanVerdicts.ISegment[];
-  spans: readonly IAuditAction[];
-  audit: readonly IAutoMovieMotionHumanAuditMotion.ISpan[];
-  water: (t: number) => boolean;
-}
-
-interface IAuditAction extends Omit<
-  IAutoMovieMotionHumanAuditMotion.ISpan,
-  "plan"
-> {
-  plan: IAutoMovieMotionHumanAuditMotion.ISpanPlan &
-    IAutoMovieMotionHumanAuditTiming.ISpanPlan;
-}
-
-/**
- * Adapt the prepared motion's declarations once, keeping windows on the
- * action clock for clipping, simulation overrides and balance.
- */
-function auditAction({
-  name,
-  offset,
-  entryTime,
-  end,
-  motion,
-}: IAutoMovieMotionHumanVerdicts.ISegment): IAuditAction {
-  return {
-    name,
-    offset,
-    entryTime,
-    end,
-    plan: {
-      end: motion.end,
-      events: motion.events,
-      contacts: motion.contacts,
-      ...(motion.decisive === undefined ? {} : { contact: motion.decisive }),
-      ...(motion.physical === undefined ? {} : { physical: motion.physical }),
-      ...(motion.physicalWindow === undefined
-        ? {}
-        : { physicalWindow: motion.physicalWindow }),
-      ...(motion.balanceWindow === undefined
-        ? {}
-        : { balanceWindow: motion.balanceWindow }),
-    },
-  };
 }

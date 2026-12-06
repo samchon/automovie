@@ -1,6 +1,6 @@
 import type { IAutoMoviePhysicalShapeBounds, IAutoMovieVector3 } from "@automovie/interface";
 
-import { assert, describe, it } from "../../../../../test/src/support/unit";
+import { assert, describe, it } from "../../../../../tooling/test-runner/src/support/unit";
 import type { IXpbdFrameBody } from "./IXpbdFrameBody";
 import type { IXpbdFrameCollider } from "./IXpbdFrameCollider";
 import { prepareXpbdFramePairs } from "./prepareXpbdFramePairs";
@@ -10,6 +10,16 @@ type Bounds = IAutoMoviePhysicalShapeBounds.IResult;
 
 /** 1/16 of a 1/60 s frame. */
 const H: number = 1 / 960;
+
+/** A frame collider that reads its own bounds. */
+interface IBounded extends IXpbdFrameCollider {
+  bounds(): Bounds;
+}
+
+/** Each collider's bounds read once, by creation index, as a substep reads them. */
+function boxesOf(colliders: readonly IBounded[]): Bounds[] {
+  return colliders.map((collider: IBounded): Bounds => collider.bounds());
+}
 
 /** A body moving at constant velocity whose reads of velocity are counted. */
 class Body implements IXpbdFrameBody {
@@ -33,7 +43,7 @@ class Body implements IXpbdFrameBody {
 }
 
 /** A ball about its body's centre whose bounds' corner reads are counted. */
-class Ball implements IXpbdFrameCollider {
+class Ball implements IBounded {
   public static reads: number = 0;
   public constructor(
     public readonly body: Body,
@@ -82,8 +92,9 @@ describe("prepareXpbdFramePairs", () => {
       if (substep === 9) bodies[3]!.dynamic = false;
       if (substep === 20) bodies[10]!.center = { x: bodies[10]!.center.x + 30 * H, y: 0, z: 0 };
       if (substep === 33) colliders.push(new Ball(bodies[7]!, 0.2));
-      const pairs: number[] = read(colliders);
-      assert.deepEqual(pairs, readXpbdContactCandidates(colliders), `substep ${substep}`);
+      const boxes: Bounds[] = boxesOf(colliders);
+      const pairs: number[] = read(colliders, boxes);
+      assert.deepEqual(pairs, readXpbdContactCandidates(colliders, boxes), `substep ${substep}`);
       if (pairs.length > 0) ++nonempty;
       for (const body of bodies) if (body.dynamic) body.advance(H);
     }
@@ -94,7 +105,7 @@ describe("prepareXpbdFramePairs", () => {
     // 256 balls 0.3 m apart: even widened by 2 × 1 m/s × 1/60 s no two meet.
     const bodies: Body[] = Array.from({ length: 256 }, (_, k) => new Body({ x: 0.3 * (k % 16), y: 0, z: 0.3 * Math.floor(k / 16) }, { x: ((k * 7) % 11) / 10 - 0.5, y: 0, z: 0 }, true));
     let classes: number = 0;
-    const colliders: IXpbdFrameCollider[] = bodies.map((body) => {
+    const colliders: IBounded[] = bodies.map((body) => {
       const ball: Ball = new Ball(body, 0.1);
       // A collection reads each velocity once; count every response-class read.
       const counted = new Proxy(body, { get: (target, key, receiver) => (key === "dynamic" && ++classes, Reflect.get(target, key, receiver)) });
@@ -104,12 +115,13 @@ describe("prepareXpbdFramePairs", () => {
     const read = prepareXpbdFramePairs(16 * H);
     Body.reads = 0;
     for (let substep: number = 0; substep < 16; ++substep) {
+      const boxes: Bounds[] = boxesOf(colliders);
       Ball.reads = 0;
       classes = 0;
-      assert.deepEqual(read(colliders), []);
+      assert.deepEqual(read(colliders, boxes), []);
       // Containment reads each corner pair once and no response class.
       assert.deepEqual([Ball.reads, classes], [2 * n, 0]);
-      assert.deepEqual(readXpbdContactCandidates(colliders), []);
+      assert.deepEqual(readXpbdContactCandidates(colliders, boxes), []);
       for (const body of bodies) body.advance(H);
     }
     assert.equal(Body.reads, n);
@@ -121,13 +133,15 @@ describe("prepareXpbdFramePairs", () => {
     const colliders: Ball[] = bodies.map((body) => new Ball(body, 0.1));
     const read = prepareXpbdFramePairs(16 * H);
     Body.reads = 0;
-    assert.deepEqual(read(colliders), readXpbdContactCandidates(colliders));
+    const first: Bounds[] = boxesOf(colliders);
+    assert.deepEqual(read(colliders, first), readXpbdContactCandidates(colliders, first));
     assert.equal(Body.reads, 64);
     // One ball is carried 30 m/s for a substep onto the far end of the row.
     Body.reads = 0;
     bodies[5]!.center = { x: 0.15 * 63 + 0.1, y: 0, z: 0 };
-    const pairs: number[] = read(colliders);
-    assert.deepEqual(pairs, readXpbdContactCandidates(colliders));
+    const boxes: Bounds[] = boxesOf(colliders);
+    const pairs: number[] = read(colliders, boxes);
+    assert.deepEqual(pairs, readXpbdContactCandidates(colliders, boxes));
     assert.ok(pairs.includes(5 * 64 + 63) && !pairs.includes(4 * 64 + 5));
     assert.equal(Body.reads, 1);
   });

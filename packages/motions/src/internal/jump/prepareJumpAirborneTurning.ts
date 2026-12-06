@@ -1,28 +1,11 @@
-import {
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineQuaternion,
-} from "@automovie/engine";
-import type {
-  IAutoMovieHumanPostureRotation,
-  IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanFlight,
-  IAutoMovieMotionHumanJumpAirborne,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieQuaternion,
-  IAutoMovieVector3,
-} from "@automovie/interface";
-
-import type {
-  IHumanPosturePreparationPlaced,
-} from "./IHumanPosturePreparationPlaced";
-import {
-  createHumanPostureRotation,
-} from "../body-kinematics/createHumanPostureRotation";
-import {
-  prepareHumanPosturePreparationTurned,
-} from "../body-kinematics/prepareHumanPosturePreparationTurned";
+import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import type { IAutoMovieHumanPostureRotation, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanFlight, IAutoMovieMotionHumanJumpAirborne, IAutoMovieMotionHumanPosture } from "@automovie/interface";
+import { prepareHumanPosturePreparationTurned } from "../body-kinematics/prepareHumanPosturePreparationTurned";
+import type { IHumanPosturePreparationPlaced } from "./IHumanPosturePreparationPlaced";
 import type { IJumpAirborneTurningReaders } from "./IJumpAirborneTurningReaders";
 import type { IJumpAirborneTurningTurning } from "./IJumpAirborneTurningTurning";
+import { jumpAirborneTouchdownOf } from "./jumpAirborneTouchdownOf";
+import { prepareJumpAirborneLanded } from "./prepareJumpAirborneLanded";
 
 /**
  * A flight's turns as plan members: the somersault signed by its way, a side
@@ -115,107 +98,11 @@ export function prepareJumpAirborneTurning(
             ? turnedAt(placed)(turn(t))
             : placed,
         landed: settles
-          ? prepareLanded(touchdownOf(turn(end)), end, settled)
+          ? prepareJumpAirborneLanded(jumpAirborneTouchdownOf(turn(end)), end, settled)
           : (
               posture: IAutoMovieMotionHumanPosture,
             ): IAutoMovieMotionHumanPosture => posture,
       };
     },
   };
-}
-
-/**
- * The actual touchdown attitude: the planted ground phase absorbs the
- * landing and settles this pose offset after contact.
- */
-function touchdownOf(touch: IAutoMovieHumanPostureRotation): ITouchdown {
-  const turn: IAutoMovieQuaternion =
-    touch.turn.w < 0
-      ? {
-          x: -touch.turn.x,
-          y: -touch.turn.y,
-          z: -touch.turn.z,
-          w: -touch.turn.w,
-        }
-      : touch.turn;
-  const sine: number = Math.hypot(turn.x, turn.y, turn.z);
-  if (sine <= 0) return STILL;
-  const axis: IAutoMovieVector3 = {
-    x: turn.x / sine,
-    y: turn.y / sine,
-    z: turn.z / sine,
-  };
-  const angle: number = (2 * Math.atan2(sine, turn.w) * 180) / Math.PI;
-  return { about: touch.about, axis, angle };
-}
-
-/**
- * A landing posture's reader carrying the touchdown attitude away between
- * touchdown and settled.
- */
-function prepareLanded(
-  touch: ITouchdown,
-  start: number,
-  end: number,
-): (
-  posture: IAutoMovieMotionHumanPosture,
-  t: number,
-) => IAutoMovieMotionHumanPosture {
-  const decay: (t: number) => { value: number } =
-    AutoMovieEngineMotionSampling.prepareInertializeOffset(
-      touch.angle,
-      0,
-      end - start,
-    );
-  const rotate: (angle: number) => IAutoMovieQuaternion =
-    AutoMovieEngineQuaternion.prepareAxisAngle(touch.axis);
-  return (
-    posture: IAutoMovieMotionHumanPosture,
-    t: number,
-  ): IAutoMovieMotionHumanPosture => {
-    if (t < start || t >= end) return posture;
-    const decayed: number = decay(t - start).value;
-    return decayed === 0
-      ? posture
-      : {
-          ...posture,
-          rotation: {
-            ...createHumanPostureRotation(
-              touch.about,
-              rotate(decayed),
-            ),
-            planted: true,
-          },
-        };
-  };
-}
-
-/**
- * An upright touchdown has no attitude offset.
- */
-const STILL: ITouchdown = {
-  about: { x: 0, y: 0, z: 0 },
-  axis: { x: 0, y: 1, z: 0 },
-  angle: 0,
-};
-
-/**
- * The flight's actual touchdown attitude: centre, world axis and angle in
- * degrees.
- */
-interface ITouchdown {
-  /**
-   * The touchdown centre the turn is about, world metres.
-   */
-  about: IAutoMovieVector3;
-
-  /**
-   * The turn's unit axis, world.
-   */
-  axis: IAutoMovieVector3;
-
-  /**
-   * The turn's angle, degrees.
-   */
-  angle: number;
 }

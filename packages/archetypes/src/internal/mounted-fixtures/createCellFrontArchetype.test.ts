@@ -1,6 +1,6 @@
-import { archetypeExtent } from "../../../../../test/src/support/archetypes/archetypeExtent";
-import { nclose } from "../../../../../test/src/support/numeric/nclose";
-import { assert, test } from "../../../../../test/src/support/unit";
+import { archetypeExtent } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeExtent";
+import { nclose } from "../../../../../tooling/test-runner/src/support/numeric/nclose";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { AutoMovieArchetypeCellFront } from "../../architecture/AutoMovieArchetypeCellFront";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import { createCellFrontArchetype } from "./createCellFrontArchetype";
@@ -15,7 +15,7 @@ test("centres as many 7/8 in bars at 4 in centres as fit the cell's width", (): 
   for (const [width, count] of [
     [28 * INCH, 7],
     [8 * FOOT, 24],
-  ] as const) {
+  ] satisfies [number, number][]) {
     assert.equal(Math.floor((width - (7 / 8) * INCH) / (4 * INCH)) + 1, count);
     const front = createCellFrontArchetype({ width }, 3);
     assert.equal(front.affordances.length, count);
@@ -28,7 +28,7 @@ test("stands the reference grille's bars 8 ft tall at 4 in centres", (): void =>
   near(archetypeExtent(front, "y").high, 8 * FOOT);
   near(archetypeExtent(front, "x", ["bar-1"]).size, (7 / 8) * INCH);
   near(front.affordance("bar2").frame.translation.x - front.affordance("bar1").frame.translation.x, 4 * INCH);
-  near(front.affordance("bar7").length!, 8 * FOOT);
+  near(front.affordance("bar7").length ?? NaN, 8 * FOOT);
 });
 
 test("refuses a width too narrow for two bars on width", (): void => {

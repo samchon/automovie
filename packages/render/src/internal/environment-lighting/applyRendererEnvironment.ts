@@ -1,4 +1,3 @@
-import { AutoMovieEngineRenderShadow } from "@automovie/engine";
 import type {
   AutoMovieGuidePass,
   IAutoMovieSceneEnvironment,
@@ -6,6 +5,9 @@ import type {
 import * as THREE from "three";
 
 import type { IAutoMovieRendererEnvironmentHandle } from "../../scene/IAutoMovieRendererEnvironmentHandle";
+import type { IRendererEnvironmentPrior } from "./IRendererEnvironmentPrior";
+import { rendererShadowType } from "./rendererShadowType";
+import { rendererToneMapping } from "./rendererToneMapping";
 
 /**
  * Configure exposure, tone mapping and shadow policy for one pass. Structural
@@ -35,7 +37,7 @@ export function applyRendererEnvironment(
   pass: AutoMovieGuidePass,
   delivery?: IAutoMovieSceneEnvironment["toneMapping"],
 ): IAutoMovieRendererEnvironmentHandle {
-  const prior: IApplyRendererEnvironmentPrior = {
+  const prior: IRendererEnvironmentPrior = {
     toneMapping: renderer.toneMapping,
     exposure: renderer.toneMappingExposure,
     shadows: renderer.shadowMap.enabled,
@@ -45,11 +47,11 @@ export function applyRendererEnvironment(
   // Resolve every potentially refusing policy before mutating renderer state.
   const curve: THREE.ToneMapping | undefined =
     beauty && environment !== null && environment !== undefined
-      ? toneMapping(environment.toneMapping)
+      ? rendererToneMapping(environment.toneMapping)
       : undefined;
   const filter: THREE.ShadowMapType | undefined =
     beauty && environment !== null && environment !== undefined
-      ? shadowType(environment.shadows.type)
+      ? rendererShadowType(environment.shadows.type)
       : undefined;
   let restored: boolean = false;
   function restore(): void {
@@ -94,7 +96,7 @@ export function applyRendererEnvironment(
       renderer.shadowMap.enabled = environment.shadows.enabled;
       renderer.shadowMap.type = filter!;
     } else if (delivery !== undefined)
-      renderer.toneMapping = toneMapping(delivery);
+      renderer.toneMapping = rendererToneMapping(delivery);
   } catch (error) {
     try {
       restore();
@@ -113,35 +115,4 @@ export function applyRendererEnvironment(
     throw error;
   }
   return { restore };
-}
-
-function toneMapping(
-  curve: IAutoMovieSceneEnvironment["toneMapping"],
-): THREE.ToneMapping {
-  switch (curve) {
-    case "none":
-      return THREE.NoToneMapping;
-    case "acesFilmic":
-      return THREE.ACESFilmicToneMapping;
-    case "agx":
-      return THREE.AgXToneMapping;
-    case "neutral":
-      return THREE.NeutralToneMapping;
-  }
-}
-
-function shadowType(
-  type: IAutoMovieSceneEnvironment["shadows"]["type"],
-): THREE.ShadowMapType {
-  return AutoMovieEngineRenderShadow.normalizeAutoMovieShadowFilter(type) ===
-    "pcf"
-    ? THREE.PCFShadowMap
-    : THREE.VSMShadowMap;
-}
-
-interface IApplyRendererEnvironmentPrior {
-  toneMapping: THREE.ToneMapping;
-  exposure: number;
-  shadows: boolean;
-  shadowType: THREE.ShadowMapType;
 }

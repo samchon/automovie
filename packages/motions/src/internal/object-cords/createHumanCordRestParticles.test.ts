@@ -1,5 +1,6 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { createHumanCordRestParticles } from "./createHumanCordRestParticles";
 
 test("projects gravity sideways off the span before placing the sag", () => {
@@ -35,4 +36,38 @@ test("places the unevenly split links on a repeatable perpendicular to vertical 
   expected.forEach((value, index) =>
     assert.ok(Math.abs(rest[index]! - value) <= 1e-12),
   );
+});
+
+test("hangs a vee whose arms halve the cord, sagging straight down under vertical gravity", () => {
+  const rest = createHumanCordRestParticles(
+    "cord",
+    { from: { x: 0, y: 1, z: 0 }, to: { x: 0.6, y: 1, z: 0 } },
+    1,
+    4,
+    { x: 0, y: -9.81, z: 0 },
+  );
+
+  // A 1 m cord over a 0.6 m chord: arms of 0.5 m with a 0.3 m run sag 0.4 m
+  // (3-4-5), and four links put one point at each arm's middle.
+  const expected = [0, 1, 0, 0.15, 0.8, 0, 0.3, 0.6, 0, 0.45, 0.8, 0, 0.6, 1, 0];
+  assert.equal(rest.length, expected.length);
+  expected.forEach((value, index) =>
+    assert.ok(Math.abs(rest[index]! - value) <= 1e-12),
+  );
+});
+
+test("refuses ends farther apart than the cord and one end on the other", () => {
+  for (const to of [{ x: 2, y: 1, z: 0 }, { x: 0, y: 1, z: 0 }])
+    assert.throws(
+      () =>
+        createHumanCordRestParticles(
+          "cord",
+          { from: { x: 0, y: 1, z: 0 }, to },
+          1,
+          4,
+          { x: 0, y: -9.81, z: 0 },
+        ),
+      (error: unknown): boolean =>
+        error instanceof AutoMovieMotionHumanRefusal && error.axis === "span",
+    );
 });

@@ -1,5 +1,7 @@
 import type { IAutoMovieProductionRenderTier } from "@automovie/interface";
 
+import { FINAL_RENDER_TIER } from "./FINAL_RENDER_TIER";
+
 /**
  * Return a copy of the declared render tier, or the final tier when none is
  * declared, refusing any other shape.
@@ -12,7 +14,8 @@ import type { IAutoMovieProductionRenderTier } from "@automovie/interface";
 export function normalizeRenderTier(
   tier: IAutoMovieProductionRenderTier | undefined,
 ): IAutoMovieProductionRenderTier {
-  const value: Readonly<IAutoMovieProductionRenderTier> = tier ?? FINAL_TIER;
+  const value: Readonly<IAutoMovieProductionRenderTier> =
+    tier ?? FINAL_RENDER_TIER;
   if (
     value.resolutionScale <= 0 ||
     value.resolutionScale > 1 ||
@@ -30,12 +33,3 @@ export function normalizeRenderTier(
     );
   return structuredClone(value);
 }
-
-/**
- * The tier an omitted declaration means: exact final output.
- */
-const FINAL_TIER: Readonly<IAutoMovieProductionRenderTier> = {
-  kind: "final",
-  resolutionScale: 1,
-  frameStep: 1,
-};

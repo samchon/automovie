@@ -2,7 +2,7 @@ import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 
 import { wickPracticalLightConstruction } from "./wickPracticalLightConstruction";
 
-import { AutoMovieArchetypeFireTorch } from "../../props/AutoMovieArchetypeFireTorch";
+import type { AutoMovieArchetypeFireTorch } from "../../props/AutoMovieArchetypeFireTorch";
 
 /** Build a decorative period torch upright along model `+Y`. */
 export function createFireTorchArchetype(

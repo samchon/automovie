@@ -7,7 +7,8 @@ import { pressed as humanArmMirrorPressed } from "./pressed";
 import { framed as humanArmMirrorFramed } from "./framed";
 
 /**
- * The others reflected, and the rests among them as those same reflections.
+ * The others reflected, the rests among them as those same reflections, and
+ * the external colliders reflected with their pressed bones on the other side.
  */
 export function mirroredOthers(
   base: IHumanArmBase,

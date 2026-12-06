@@ -1,6 +1,6 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeTap } from "../../architecture/AutoMovieArchetypeTap";
+import { TAP_SPOUT } from "./TAP_SPOUT";
 
 import type { SanitaryConstructionBuilder } from "./SanitaryConstructionBuilder";
 import type { SanitaryConstructionDrawn } from "./SanitaryConstructionDrawn";
@@ -18,8 +18,9 @@ import { SANITARY_CONSTRUCTION_MIXER } from "./SANITARY_CONSTRUCTION_MIXER";
  * lifts about a level axis across it as a `hinge`, `lift`, by the maker's 39
  * degrees, the lever's part bound to the lift, which rides the turn, so a
  * turned lever turns with it and a lifted one lifts in its turned plane.
- * Parameter builder: The builder to fill.
- * Parameter d: The drawn dimensions.
+ *
+ * @param builder The builder to fill.
+ * @param d The drawn dimensions.
  */
 export function washbasinSanitaryConstruction(builder: SanitaryConstructionBuilder, d: SanitaryConstructionDrawn): void {
   const rim: number = d.rim!;
@@ -55,15 +56,15 @@ export function washbasinSanitaryConstruction(builder: SanitaryConstructionBuild
   );
   builder.rod(
     "tap-spout",
-    AutoMovieArchetypeTap.SPOUT / 2,
+    TAP_SPOUT / 2,
     AutoMovieEngineVector3.create(
       0,
-      outlet + AutoMovieArchetypeTap.SPOUT / 2,
+      outlet + TAP_SPOUT / 2,
       deck,
     ),
     AutoMovieEngineVector3.create(
       0,
-      outlet + AutoMovieArchetypeTap.SPOUT / 2,
+      outlet + TAP_SPOUT / 2,
       deck + d.tapReach!,
     ),
     { color: SANITARY_CONSTRUCTION_CHROME },

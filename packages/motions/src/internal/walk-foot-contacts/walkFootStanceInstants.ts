@@ -52,9 +52,7 @@ export function walkFootStanceInstants(
     if (leaves) out.push(Math.max(begun, toeOff - WALK_FOOT_STANCE_PUSH_SHARE * length));
   }
   return out
-    .filter(
-      (time: number): boolean =>
-        time > begun && (!leaves || time < toeOff) && Number.isFinite(time),
-    )
+    // An open toe-off is Infinity, so every instant falls before it.
+    .filter((time: number): boolean => time > begun && time < toeOff)
     .sort((a: number, b: number): number => a - b);
 }

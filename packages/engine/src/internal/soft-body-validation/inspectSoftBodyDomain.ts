@@ -4,12 +4,13 @@ import type {
   IAutoMovieSoftCollider,
   IAutoMovieValidateSoftBodyDomain,
   IAutoMovieValidation,
+  IAutoMovieVector3,
   IAutoMovieViolationCollector,
 } from "@automovie/interface";
 
 import {
   AutoMovieEngineViolationCollector,
-} from "../../validation/AutoMovieEngineViolationCollector";
+} from "../validation-diagnostics/AutoMovieEngineViolationCollector";
 import { isSoftBodyEndRow } from "../soft-body-lattice/isSoftBodyEndRow";
 import { shortestRestLength } from "../soft-body-lattice/shortestRestLength";
 import {
@@ -329,7 +330,8 @@ export function inspectSoftBodyDomain(
   if (domain.rest.length === count * 3)
     domain.colliders.forEach(
       (collider: IAutoMovieSoftCollider, index: number): void => {
-        const embedded = prepareSoftBodyEmbedded(collider);
+        const embedded: (point: IAutoMovieVector3) => boolean =
+          prepareSoftBodyEmbedded(collider);
         for (let particle: number = 0; particle < count; ++particle)
           if (
             embedded({

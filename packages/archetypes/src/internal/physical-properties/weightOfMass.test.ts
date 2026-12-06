@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { weightOfMass } from "./weightOfMass";
 
 test("weighs a part by its volume times its relative density, one when undeclared", (): void => {
@@ -17,6 +17,6 @@ test("refuses a nonpositive density, a negative share and a product binary64 can
     [0.5, {}, { leg: -1 }],
     [2 ** 600, { leg: 2 ** 600 }, {}],
     [1.5, { leg: Number.MIN_VALUE }, {}],
-  ] as const)
+  ] satisfies [number, Record<string, number>, Record<string, number>][])
     assert.throws(() => weightOfMass("leg", volume, density, shares), Error);
 });

@@ -1,5 +1,7 @@
 import { HUMAN_DRINKING_LEAN_MOST } from "./HUMAN_DRINKING_LEAN_MOST";
 import { HUMAN_DRINKING_LEAN_STEP } from "./HUMAN_DRINKING_LEAN_STEP";
+import { HUMAN_DRINKING_LEAN_COARSE } from "./prepare-human-drinking-lean-least/HUMAN_DRINKING_LEAN_COARSE";
+import type { IAttempt } from "./prepare-human-drinking-lean-least/IAttempt";
 
 /**
  * The least lean an attempt admits, in STEP degrees up to MOST:
@@ -110,20 +112,4 @@ export function prepareHumanDrinkingLeanLeast<T, K>(
     }
     return { found: undefined, kept };
   };
-}
-
-/**
- * The step between the leans the walk tries first, degrees, inside whose
- * first admitting bracket it tries every STEP (provisional).
- */
-const HUMAN_DRINKING_LEAN_COARSE: number = 15;
-
-/**
- * One lean's admission: its answer, the least miss of the arms it tried and
- * what it keeps for the next.
- */
-interface IAttempt<T, K> {
-  found: T | undefined;
-  miss: number | undefined;
-  kept: K;
 }

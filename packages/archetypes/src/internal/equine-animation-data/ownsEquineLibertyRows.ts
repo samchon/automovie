@@ -21,8 +21,8 @@ import { EQUINE_LIBERTY_CONSTANTS_KINDS } from "./EQUINE_LIBERTY_CONSTANTS_KINDS
  */
 /**
  * Whether a stance cue is a liberty row.
- * Parameter cue: The cue.
- * Returns: Whether `plan` owns it.
+ * @param cue The cue.
+ * @returns Whether `plan` owns it.
  */
 export function ownsEquineLibertyRows(
   cue: AutoMovieArchetypeEquineStanceCue.Cue,

@@ -4,7 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
-import { prepareBaseHangingSwingPlan as prepareSwing } from "./prepareBaseHangingSwingPlan";
+import { prepareBaseHangingSwingPlan } from "./prepareBaseHangingSwingPlan";
 
 /** Measure a rigid body's pendulum about a fixed line through its entry grips. */
 export function measureBaseHangingSwing(
@@ -12,7 +12,7 @@ export function measureBaseHangingSwing(
   props: IAutoMovieMotionHumanBase.IMeasureSwing,
 ): IAutoMovieMotionHumanBase.ISwingMeasure {
   try {
-    return prepareSwing(context, props, 0).measure;
+    return prepareBaseHangingSwingPlan(context, props, 0).measure;
   } catch (error) {
     if (!(error instanceof AutoMovieMotionHumanRefusal)) throw error;
     const { kind, axis, value, feasible, reason, fix } = error;

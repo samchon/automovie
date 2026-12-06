@@ -4,11 +4,12 @@ import type {
   IAutoMoviePhysicalRecoveryState,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import { AutoMovieEnginePhysicalBalance } from "../../physics/AutoMovieEnginePhysicalBalance";
+import type { AutoMovieEnginePhysicalBalance } from "../../physics/AutoMovieEnginePhysicalBalance";
 import type { AutoMovieEnginePhysicalBalanceTypes } from "../../physics/AutoMovieEnginePhysicalBalanceTypes";
-import { AutoMovieEnginePhysics } from "../../physics/AutoMovieEnginePhysics";
+import { add } from "../vectors/vector3";
+import { physicalBalanceExhaustion } from "./physicalBalanceExhaustion";
+import { preparePhysicalBalanceBracing } from "./preparePhysicalBalanceBracing";
+import { physicalRecoverySwing } from "../physical-recovery-steps/physicalRecoverySwing";
 
 export function preparePhysicalBalanceSettleImplementation(
   fixed: Pick<AutoMovieEnginePhysicalBalanceTypes.ISense, "policy">,
@@ -17,7 +18,7 @@ export function preparePhysicalBalanceSettleImplementation(
 ) => AutoMovieEnginePhysicalBalance.ISettleResult {
   const { duration, bracing } = fixed.policy;
   const brace = bracing
-    ? AutoMovieEnginePhysicalBalance.prepareBracing(bracing)
+    ? preparePhysicalBalanceBracing(bracing)
     : undefined;
   const limbs = fixed.policy.pattern.limbs;
   const places: Record<string, number | undefined> = Object.create(null);
@@ -29,16 +30,16 @@ export function preparePhysicalBalanceSettleImplementation(
   ): AutoMovieEnginePhysicalBalance.ISettleResult => {
     const { sense } = input;
     const goals: Record<string, IAutoMovieVector3> = { ...input.goals };
-    const swinging = AutoMovieEnginePhysics.physicalRecoverySwing(input.state);
+    const swinging = physicalRecoverySwing(input.state);
     for (const [bone, offset] of Object.entries(input.state.offsets)) {
       if (swinging.some((step) => step.bone === bone)) continue;
       const place: number | undefined = places[bone];
       if (place === undefined)
         throw new TypeError("Cannot read properties of undefined (reading 'localPoint')");
-      goals[bone] = AutoMovieEngineVector3.add(sense.authored(place), offset);
+      goals[bone] = add(sense.authored(place), offset);
     }
     const exhaustion: IAutoMoviePhysicalBalanceExhaustion.IResult =
-      AutoMovieEnginePhysicalBalance.exhaustion({
+      physicalBalanceExhaustion({
         unrecoverable: input.state.last === "unrecoverable",
         lostSince: input.state.lostSince,
         failedLanding: input.state.failedLanding,
@@ -52,7 +53,7 @@ export function preparePhysicalBalanceSettleImplementation(
     if (state.rootOffset)
       for (const [place, limb] of limbs.entries())
         if (goals[limb.bone] === undefined)
-          goals[limb.bone] = AutoMovieEngineVector3.add(
+          goals[limb.bone] = add(
             sense.authored(place),
             state.offsets[limb.bone] ?? { x: 0, y: 0, z: 0 },
           );

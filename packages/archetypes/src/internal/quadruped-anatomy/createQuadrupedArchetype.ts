@@ -1,18 +1,14 @@
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
-
-import { AutoMovieArchetypeCamel } from "../../animals/AutoMovieArchetypeCamel";
-
-import { AutoMovieArchetypeCat } from "../../animals/AutoMovieArchetypeCat";
-
-import { AutoMovieArchetypeDeer } from "../../animals/AutoMovieArchetypeDeer";
-
-import { AutoMovieArchetypeDog } from "../../animals/AutoMovieArchetypeDog";
-
-import { AutoMovieArchetypeHorse } from "../../animals/AutoMovieArchetypeHorse";
-
-import { AutoMovieArchetypeOx } from "../../animals/AutoMovieArchetypeOx";
-
-import { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchetypeQuadruped";
+import type { AutoMovieArchetypeQuadruped } from "../../animals/AutoMovieArchetypeQuadruped";
+import { createHorseArchetype } from "../equine-animation-data/createHorseArchetype";
+import { createCamel } from "./createCamel";
+import { createCatArchetype } from "./createCatArchetype";
+import { createDeerArchetype } from "./createDeerArchetype";
+import { createDogArchetype } from "./createDogArchetype";
+import { createDonkeyArchetype } from "./createDonkeyArchetype";
+import { createMuleArchetype } from "./createMuleArchetype";
+import { createOxArchetype } from "./createOxArchetype";
+import { createPonyArchetype } from "./createPonyArchetype";
 
 /**
  * A four-legged animal of a kind, with its kind's tack: every kind shares one
@@ -27,16 +23,24 @@ export function createQuadrupedArchetype(
   AutoMovieArchetypeQuadruped.Affordance,
   AutoMovieArchetypeQuadruped.Dimension
 > {
-  if (params.kind === "dog")
-    return AutoMovieArchetypeDog.create(params, seed);
-  if (params.kind === "cat")
-    return AutoMovieArchetypeCat.create(params, seed);
-  if (params.kind === "ox") return AutoMovieArchetypeOx.create(params, seed);
-  if (params.kind === "camel")
-    return AutoMovieArchetypeCamel.create(params, seed);
-  if (params.kind === "deer")
-    return AutoMovieArchetypeDeer.create(params, seed);
-  if (params.kind === "horse")
-    return AutoMovieArchetypeHorse.create(params, seed);
-  return AutoMovieArchetypeQuadruped.PRODUCERS[params.kind](params, seed);
+  switch (params.kind) {
+    case "horse":
+      return createHorseArchetype(params, seed);
+    case "pony":
+      return createPonyArchetype(params, seed);
+    case "donkey":
+      return createDonkeyArchetype(params, seed);
+    case "mule":
+      return createMuleArchetype(params, seed);
+    case "dog":
+      return createDogArchetype(params, seed);
+    case "cat":
+      return createCatArchetype(params, seed);
+    case "ox":
+      return createOxArchetype(params, seed);
+    case "camel":
+      return createCamel(params, seed);
+    case "deer":
+      return createDeerArchetype(params, seed);
+  }
 }

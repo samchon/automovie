@@ -1,7 +1,7 @@
 import type { IAutoMovieTransform, IAutoMovieVector3 } from "@automovie/interface";
 
-import { vclose } from "../../../../../test/src/support/numeric/vclose";
-import { assert, test } from "../../../../../test/src/support/unit";
+import { vclose } from "../../../../../tooling/test-runner/src/support/numeric/vclose";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
@@ -13,7 +13,7 @@ import { layCartridgeBox } from "./layCartridgeBox";
 type Box = AutoMovieArchetype<AutoMovieArchetypeHolster.Affordance, AutoMovieArchetypeHolster.Dimension>;
 
 const INCH: number = 0.0254;
-const D = { length: 0.22, depth: 0.15, thickness: 0.05, width: 0.06 } as const;
+const D = { length: 0.22, depth: 0.15, thickness: 0.05, width: 0.06 };
 
 function lay(slots: number, hung: IAutoMovieVector3[]): Box {
   const builder: AutoMovieArchetypeBuilder<AutoMovieArchetypeHolster.Affordance, AutoMovieArchetypeHolster.Dimension> =

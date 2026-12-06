@@ -16,11 +16,12 @@ import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal"
 
 import type { AutoMovieArchetypeRide } from "../../core/AutoMovieArchetypeRide";
 
-import { layerEquineLine as equineLineLayer } from "./layerEquineLine";
+import { layerEquineLine } from "./layerEquineLine";
 
 import type { AutoMovieArchetypeEquineTie } from "../../animals/AutoMovieArchetypeEquineTie";
 
 import { endEquineTieArchetype } from "../equine-body-placement/endEquineTieArchetype";
+import { UP } from "../world-axes/UP";
 
 /** Tie an equid's lead to a ring and untie it. */
 export function layerEquineTieArchetype<Id extends string, D extends string>(
@@ -47,7 +48,7 @@ export function layerEquineTieArchetype<Id extends string, D extends string>(
   const axis: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(tie.axis);
   const top: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
     tie.ring,
-    { x: 0, y: 1, z: 0 },
+    UP,
     tie.radius,
   );
   const knotted: number = endEquineTieArchetype(tie.tie);
@@ -117,7 +118,7 @@ export function layerEquineTieArchetype<Id extends string, D extends string>(
         )
       : carried(1 - (local - winding) / phase.carry);
   }
-  const laid: AutoMovieArchetypeRide.IRide<Id, D> = equineLineLayer(
+  const laid: AutoMovieArchetypeRide.IRide<Id, D> = layerEquineLine(
     ride,
     lead,
     held,

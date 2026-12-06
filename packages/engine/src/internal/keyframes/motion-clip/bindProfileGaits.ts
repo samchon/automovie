@@ -1,12 +1,10 @@
-import { IAutoMovieGait, IAutoMovieMotion, type IAutoMovieProfile } from "@automovie/interface";
+import type {
+  IAutoMovieGait,
+  IAutoMovieMotion,
+  IAutoMovieProfile,
+} from "@automovie/interface";
+import { assertUniqueProfileGaitNames } from "./assertUniqueProfileGaitNames";
 import { prepareGaitMotion } from "./prepareGaitMotion";
-
-function assertUniqueProfileGaitNames(gaits: readonly IAutoMovieGait[]): void {
-  for (let i: number = 0; i < gaits.length; ++i)
-    for (let k: number = 0; k < i; ++k)
-      if (gaits[k]!.name === gaits[i]!.name)
-        throw new Error(`duplicate profile gait name ${gaits[i]!.name}`);
-}
 
 /**
  * Synthesize each uniquely named profile gait into a clip targeting the

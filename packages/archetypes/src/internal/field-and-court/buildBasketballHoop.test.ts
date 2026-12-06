@@ -1,8 +1,8 @@
 import { AutoMovieEnginePhysics, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
 import type { IAutoMoviePhysicalShape, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
 
-import { archetypeExtent } from "../../../../../test/src/support/archetypes/archetypeExtent";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { archetypeExtent } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeExtent";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import type { AutoMovieArchetypeGoal } from "../../sport/AutoMovieArchetypeGoal";
@@ -10,7 +10,7 @@ import { GOAL_BUILD_UNITS } from "./GOAL_BUILD_UNITS";
 import { buildBasketballHoop } from "./buildBasketballHoop";
 
 /** FIBA Official Basketball Rules, Basketball Equipment: the ring 3.05 m up, 450 to 459 mm inside, 151 mm off the board; the board 1.80 by 1.05 m, its bottom 2.90 m up. */
-const D = { height: 3.05, ring: 0.45, bar: 0.016, offset: 0.151, width: 1.8, board: 1.05, thickness: 0.03 } as const;
+const D = { height: 3.05, ring: 0.45, bar: 0.016, offset: 0.151, width: 1.8, board: 1.05, thickness: 0.03 };
 const AT_REST: IAutoMovieRigidTransform = { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
 
 function hoop(d: Partial<Record<AutoMovieArchetypeGoal.Dimension, number>> = D) {
@@ -81,7 +81,7 @@ describe("buildBasketballHoop", (): void => {
     const model = hoop();
     const radius: number = D.ring / 2 + D.bar / 2;
     const step: number = (2 * Math.PI) / 16;
-    for (const [id, k] of [["rim", 0], ["rimLeft", 2], ["rimRight", -2]] as const) {
+    for (const [id, k] of [["rim", 0], ["rimLeft", 2], ["rimRight", -2]] satisfies ["rim" | "rimLeft" | "rimRight", number][]) {
       const grip = model.affordance(id);
       assert.equal(grip.kind, "bar");
       assert.equal(grip.grip, "hook");

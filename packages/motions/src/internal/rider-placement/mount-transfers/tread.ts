@@ -9,11 +9,12 @@ import type {
   IAutoMoviePose,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
-import type { IPrepareMountMaterialSeatContext } from "./prepareMountMaterialSeat";
+import type { IPrepareMountMaterialSeatContext } from "./IPrepareMountMaterialSeatContext";
 import type { IPrepareMountTreadCandidate } from "./IPrepareMountTreadCandidate";
 import type { IPrepareMountTreadPlate } from "./IPrepareMountTreadPlate";
 import type { ITread } from "./ITread";
 import { footprint } from "./footprint";
+import { MOUNT_FRAME_ROUNDOFF } from "./MOUNT_FRAME_ROUNDOFF";
 
 export function tread(
   body: IAutoMovieMotionHumanBody,
@@ -29,7 +30,7 @@ export function tread(
   const width: number = affordance.width;
   const depth: number = affordance.depth;
   // Named dimensions and placed solid differ only by rigid-frame roundoff.
-  const precision: number = 64 * Number.EPSILON * Math.max(1, width, depth);
+  const precision: number = MOUNT_FRAME_ROUNDOFF * Math.max(1, width, depth);
   let plate: IPrepareMountTreadPlate | undefined;
   for (const shape of support.shapes) {
     if (shape.kind !== "box") continue;

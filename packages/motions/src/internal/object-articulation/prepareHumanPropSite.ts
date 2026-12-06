@@ -1,13 +1,9 @@
-import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type {
   IAutoMovieAffordance,
   IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanPropReader,
-  IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -16,6 +12,8 @@ import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefus
 import {
   prepareHumanObjectAffordance,
 } from "./prepareHumanObjectAffordance";
+import { composeHumanPropSite } from "./composeHumanPropSite";
+import { IDENTITY } from "../reference-frames/IDENTITY";
 import type { IHumanPerformancePropSnapshot } from "../material-contact/site/IHumanPerformancePropSnapshot";
 
 /** One named site, with each sample sharing a single articulation state. */
@@ -84,20 +82,6 @@ export function prepareHumanPropSite(
         fix: "name one of the prop's own points",
       });
     }
-    const turn: IAutoMovieQuaternion = site?.frame.rotation ?? {
-      x: 0,
-      y: 0,
-      z: 0,
-      w: 1,
-    };
-    return {
-      position: AutoMovieEngineVector3.add(
-        world.position,
-        AutoMovieEngineQuaternion.rotateVector(world.rotation, translation),
-      ),
-      rotation: AutoMovieEngineQuaternion.normalize(
-        AutoMovieEngineQuaternion.multiply(world.rotation, turn),
-      ),
-    };
+    return composeHumanPropSite(world, translation, site?.frame.rotation ?? IDENTITY);
   };
 }

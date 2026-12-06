@@ -3,11 +3,11 @@ import type { IAutoMovieGaitTable, IAutoMovieVector3 } from "@automovie/interfac
 /**
  * The swing height of a landmark gait: the toe raised to its coordinate along
  * the neutral cannon, measured above the neutral hoof endpoint.
- * Parameter chain: The limb's neutral joint points, model metres, from the top
+ * @param chain The limb's neutral joint points, model metres, from the top
  * joint to the hoof endpoint.
- * Parameter landmark: The gait's landmark elevation.
- * Parameter fore: Whether the limb is a fore.
- * Returns: Metres of swing clearance.
+ * @param landmark The gait's landmark elevation.
+ * @param fore Whether the limb is a fore.
+ * @returns Metres of swing clearance.
  */
 export function elevationQuadrupedHoofTrack(
   chain: readonly IAutoMovieVector3[],

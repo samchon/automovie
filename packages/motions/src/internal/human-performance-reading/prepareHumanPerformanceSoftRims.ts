@@ -1,6 +1,5 @@
-import { AutoMovieEngineGeometry } from "@automovie/engine";
+import { AutoMovieEngineSoftBody } from "@automovie/engine";
 import type {
-  IAutoMovieMeshPhysicalSource,
   IAutoMovieMeshPiece,
   IAutoMovieMotionHumanProp,
 } from "@automovie/interface";
@@ -17,26 +16,7 @@ export function prepareHumanPerformanceSoftRims(
   const markers: ReadonlySet<number> = new Set(
     named.map(([, particle]): number => particle),
   );
-  const vertices: number[] = domain.mass.map((_, particle): number => particle);
-  const pieces: IAutoMovieMeshPiece[] = AutoMovieEngineGeometry.measureMeshPieces(
-    {
-      positions: domain.rest,
-      indices: domain.indices,
-      normals: null,
-      uvs: null,
-      skin: null,
-      physicalVertices: {
-        sources: vertices.map(
-          (id): IAutoMovieMeshPhysicalSource => ({
-            domain: domain.id,
-            id,
-          }),
-        ),
-        vertices,
-      },
-    },
-    true,
-  );
+  const pieces: IAutoMovieMeshPiece[] = AutoMovieEngineSoftBody.measureDomainPieces(domain);
   const selected: Map<number, readonly number[] | null> = new Map();
   for (const piece of pieces)
     for (const cycle of piece.boundaryCycles ?? [])

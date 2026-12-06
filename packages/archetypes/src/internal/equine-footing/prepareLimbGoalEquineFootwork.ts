@@ -1,8 +1,9 @@
 import type { IAutoMovieTransform, IAutoMovieVector3 } from "@automovie/interface";
-import { AutoMovieArchetypeEquineBank } from "../../animals/AutoMovieArchetypeEquineBank";
-import { AutoMovieArchetypeEquineScramble } from "../../animals/AutoMovieArchetypeEquineScramble";
 import type { AutoMovieArchetypeQuadrupedFooting } from "../../animals/AutoMovieArchetypeQuadrupedFooting";
 import type { IQuadrupedRidePoseGoal } from "../quadruped-placement/IQuadrupedRidePoseGoal";
+import { prepareGoalEquineBankArchetype } from "../quadruped-placement/prepareGoalEquineBankArchetype";
+import { prepareGoalEquineScrambleArchetype } from "../quadruped-placement/prepareGoalEquineScrambleArchetype";
+import { prepareStepEquineBankArchetype } from "../quadruped-placement/prepareStepEquineBankArchetype";
 
 import type { IEquineFootworkPlan } from "./IEquineFootworkPlan";
 import type { EquineFootworkLimbGoal } from "./EquineFootworkLimbGoal";
@@ -12,12 +13,12 @@ import { prepareSlideGoalEquineFootwork } from "./prepareSlideGoalEquineFootwork
  * A hoof's goal under the admitted techniques: a scramble's bounds for either
  * pair, then, for a hind, an arena slide's moving contact and a bank slide's
  * sliding seat.
- * Parameter plan: The admitted technique plan.
- * Parameter fore: Whether the hoof is a fore.
- * Parameter neutral: The hoof's neutral point, model metres.
- * Parameter attachment: The limb's attachment, model metres.
- * Parameter footing: The trajectory's prepared footing.
- * Returns: Reader of the film second, the gait's goal and the body's world
+ * @param plan The admitted technique plan.
+ * @param fore Whether the hoof is a fore.
+ * @param neutral The hoof's neutral point, model metres.
+ * @param attachment The limb's attachment, model metres.
+ * @param footing The trajectory's prepared footing.
+ * @returns Reader of the film second, the gait's goal and the body's world
  * placement: the goal.
  */
 export function prepareLimbGoalEquineFootwork(
@@ -28,7 +29,7 @@ export function prepareLimbGoalEquineFootwork(
   footing: AutoMovieArchetypeQuadrupedFooting.IPlan | undefined,
   fixedFooting: boolean = false,
 ): EquineFootworkLimbGoal {
-  const scramble: EquineFootworkLimbGoal = AutoMovieArchetypeEquineScramble.prepareGoal(
+  const scramble: EquineFootworkLimbGoal = prepareGoalEquineScrambleArchetype(
     plan.scramble,
     fore,
     neutral,
@@ -38,7 +39,7 @@ export function prepareLimbGoalEquineFootwork(
   );
   if (fore) {
     const step: (t: number, goal: IQuadrupedRidePoseGoal) => IQuadrupedRidePoseGoal =
-       AutoMovieArchetypeEquineBank.prepareStep(plan.bank);
+       prepareStepEquineBankArchetype(plan.bank);
     return (
       t: number,
       goal: IQuadrupedRidePoseGoal,
@@ -47,7 +48,7 @@ export function prepareLimbGoalEquineFootwork(
   }
   const slide: (t: number, goal: IQuadrupedRidePoseGoal) => IQuadrupedRidePoseGoal =
      prepareSlideGoalEquineFootwork(plan.slide, neutral);
-  const bank: EquineFootworkLimbGoal = AutoMovieArchetypeEquineBank.prepareGoal(
+  const bank: EquineFootworkLimbGoal = prepareGoalEquineBankArchetype(
     plan.bank,
     neutral,
     attachment,

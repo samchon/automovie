@@ -1,13 +1,19 @@
-import {
+import type {
   IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
   IAutoMovieSoftSkin,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieEngineBoneIndex } from "../../kinematics/AutoMovieEngineBoneIndex";
-import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
+import { rotateVector as rotateVectorQuaternion } from "../rotation/quaternion/rotateVector";
+import { BONE_INDEX } from "../skeleton-bones/BONE_INDEX";
+import type { ISoftBodySkinBlendWeight } from "./ISoftBodySkinBlendWeight";
+import type { ISoftBodySkinBoundParticle } from "./ISoftBodySkinBoundParticle";
+import type { ISoftBodySkinFace } from "./ISoftBodySkinFace";
+import type { ISoftBodySkinParticleSlots } from "./ISoftBodySkinParticleSlots";
 import type { ISoftBodySkinTargets } from "./ISoftBodySkinTargets";
+import type { ISoftBodySkinWeightSlot } from "./ISoftBodySkinWeightSlot";
+import { prepareDemandedSoftBodySkinFaces } from "./prepareDemandedSoftBodySkinFaces";
 
 /**
  * Prepare a skin's positions: every skinned particle skinned to one step's
@@ -36,19 +42,23 @@ export function prepareSoftBodySkinTargets(
 ): (
   offsets: readonly number[],
 ) => (bones: IAutoMovieResolvedBones) => ISoftBodySkinTargets {
-  const faces: readonly IFace[] | undefined =
+  const faces: readonly ISoftBodySkinFace[] | undefined =
     normalSlots.length === 0
       ? undefined
-      : prepareDemandedSkinFaces(columns, rows, skin, slot, normalSlots);
-  let weightAt = 0;
-  const particles = skin.particles.map(
-    (entry, index) => {
-      const weights = entry.weights.map((weight) => {
-        const at = weightAt * 3;
+      : prepareDemandedSoftBodySkinFaces(columns, rows, skin, slot, normalSlots);
+  let weightAt: number = 0;
+  const particles: ISoftBodySkinParticleSlots[] = skin.particles.map(
+    (
+      entry: IAutoMovieSoftSkin.IParticle,
+      index: number,
+    ): ISoftBodySkinParticleSlots => {
+      const weights: ISoftBodySkinWeightSlot[] = entry.weights.map(
+        (weight: IAutoMovieSoftSkin.IWeight): ISoftBodySkinWeightSlot => {
+        const at: number = weightAt * 3;
         ++weightAt;
         return {
           at,
-          bone: AutoMovieEngineBoneIndex[weight.bone],
+          bone: BONE_INDEX[weight.bone],
           weight: weight.weight,
         };
       });
@@ -60,10 +70,11 @@ export function prepareSoftBodySkinTargets(
   ): ((
     bones: IAutoMovieResolvedBones,
   ) => ISoftBodySkinTargets) => {
-    const bound = particles.map(({ at, weights }) => ({
+    const bound: ISoftBodySkinBoundParticle[] = particles.map(
+      ({ at, weights }: ISoftBodySkinParticleSlots): ISoftBodySkinBoundParticle => ({
       at,
       blend: weights.map(
-        ({ at, bone, weight }): IWeight => ({
+        ({ at, bone, weight }: ISoftBodySkinWeightSlot): ISoftBodySkinBlendWeight => ({
           bone,
           weight,
           offset: {
@@ -74,7 +85,7 @@ export function prepareSoftBodySkinTargets(
         }),
       ),
     }));
-    const components = bound.length * 3;
+    const components: number = bound.length * 3;
     return (
       bones: IAutoMovieResolvedBones,
     ): ISoftBodySkinTargets => {
@@ -86,7 +97,7 @@ export function prepareSoftBodySkinTargets(
         for (const weight of blend) {
           const bone: IAutoMovieResolvedBone = bones[weight.bone]!;
           const moved: IAutoMovieVector3 =
-            AutoMovieEngineQuaternion.rotateVector(
+            rotateVectorQuaternion(
               bone.worldRotation,
               weight.offset,
             );
@@ -135,68 +146,4 @@ export function prepareSoftBodySkinTargets(
       return { target, normal };
     };
   };
-}
-
-/** Gather fully skinned faces incident to a demanded normal. */
-function prepareDemandedSkinFaces(
-  columns: number,
-  rows: number,
-  skin: IAutoMovieSoftSkin,
-  slot: Int32Array<ArrayBufferLike>,
-  normalSlots: readonly number[],
-): IFace[] {
-  const facesByOrder: Map<number, IFace> = new Map();
-  for (const index of normalSlots) {
-    const particle: number = skin.particles[index]!.particle;
-    const column: number = particle % columns;
-    const row: number = (particle - column) / columns;
-    for (let r: number = row - 1; r <= row; ++r)
-      for (let c: number = column - 1; c <= column; ++c) {
-        if (r < 0 || c < 0 || r + 1 >= rows || c + 1 >= columns) continue;
-        const p: number = r * columns + c;
-        const triangles: readonly (readonly [number, number, number])[] = [
-          [p, p + 1, p + columns + 1],
-          [p, p + columns + 1, p + columns],
-        ];
-        for (const [side, [a, b, d]] of triangles.entries()) {
-          if (a !== particle && b !== particle && d !== particle) continue;
-          const sa: number = slot[a];
-          const sb: number = slot[b];
-          const sd: number = slot[d];
-          if (sa < 0 || sb < 0 || sd < 0) continue;
-          const order: number = p * 2 + side;
-          let face: IFace | undefined = facesByOrder.get(order);
-          if (face === undefined) {
-            face = {
-              order,
-              corners: [sa * 3, sb * 3, sd * 3],
-              normalPlaces: [],
-            };
-            facesByOrder.set(order, face);
-          }
-          face.normalPlaces.push(index * 3);
-        }
-      }
-  }
-  return [...facesByOrder.values()].sort(
-    (left: IFace, right: IFace): number => left.order - right.order,
-  );
-}
-
-
-/**
- * One weight of a skinned particle: its bone's index, its share of the blend
- * and the particle's offset in the bone's frame at the bind, metres.
- */
-interface IWeight {
-  bone: number;
-  weight: number;
-  offset: IAutoMovieVector3;
-}
-
-/** One lattice face in winding order and the normals it contributes to. */
-interface IFace {
-  order: number;
-  corners: readonly [number, number, number];
-  normalPlaces: number[];
 }

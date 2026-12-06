@@ -13,12 +13,14 @@ import { passesEquineHarness } from "./passesEquineHarness";
 import { EQUINE_HARNESS_SIDES } from "./EQUINE_HARNESS_SIDES";
 import { EQUINE_HARNESS_ENDS } from "./EQUINE_HARNESS_ENDS";
 import { chestEquineHarness } from "./chestEquineHarness";
+import { EQUINE_HARNESS_LEATHER } from "./EQUINE_HARNESS_LEATHER";
+import { EQUINE_TACK_METAL } from "./EQUINE_TACK_METAL";
 
 /**
  * Lay the harness on a horse under construction.
- * Parameter builder: The horse under construction, its body laid.
- * Parameter d: The horse's drawn dimensions.
- * Parameter rig: The horse's rest rig.
+ * @param builder The horse under construction, its body laid.
+ * @param d The horse's drawn dimensions.
+ * @param rig The horse's rest rig.
  */
 export function layEquineHarness(
   builder: AutoMovieArchetypeBuilder<
@@ -32,8 +34,8 @@ export function layEquineHarness(
   const barrel: IQuadrupedBarrelSection = rig.barrel;
   const half: number = rig.trunk / 2;
   const axis: number = rig.back - barrel.halfDepth;
-  const strap = { color: LEATHER, share: 0 };
-  const metal = { color: METAL, share: 0 };
+  const strap = { color: EQUINE_HARNESS_LEATHER, share: 0 };
+  const metal = { color: EQUINE_TACK_METAL, share: 0 };
   const pass: ReturnType<typeof passesEquineHarness> = passesEquineHarness(rig);
   function mirror(p: IAutoMovieVector3, sign: number): IAutoMovieVector3 {
     return AutoMovieEngineVector3.create(sign * p.x, p.y, p.z);
@@ -111,7 +113,7 @@ export function layEquineHarness(
       rig.back + EQUINE_HARNESS_ESTIMATES.pad.thickness / 2,
       saddle,
     ),
-    { color: LEATHER, share: 0 },
+    { color: EQUINE_HARNESS_LEATHER, share: 0 },
   );
   for (const [side, sign] of EQUINE_HARNESS_SIDES) {
     builder.ball(
@@ -129,7 +131,7 @@ export function layEquineHarness(
         saddle,
       ),
       {
-        color: LEATHER,
+        color: EQUINE_HARNESS_LEATHER,
         share: 0,
       },
     );
@@ -260,7 +262,7 @@ export function layEquineHarness(
         ),
         AutoMovieEngineVector3.create(sign * r, 0, 0),
       ),
-      { color: LEATHER, share: 0 },
+      { color: EQUINE_HARNESS_LEATHER, share: 0 },
     );
   }
   builder.rod(
@@ -279,13 +281,3 @@ export function layEquineHarness(
     extent: null,
   });
 }
-
-/**
- * Harness leather.
- */
-const LEATHER: string = "#1f1a17";
-
-/**
- * Buckles, rings and the bit.
- */
-const METAL: string = "#b9bcc0";

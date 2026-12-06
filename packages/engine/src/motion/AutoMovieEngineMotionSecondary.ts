@@ -1,10 +1,11 @@
 import type { IAutoMovieSecondaryChain } from "@automovie/interface";
 import { secondaryPrepare } from "../internal/motion-secondary/secondaryPrepare";
+import { SECONDARY_STEP } from "../internal/secondary-motion/SECONDARY_STEP";
 
 /** Passive chains that follow a moving anchor. */
 export namespace AutoMovieEngineMotionSecondary {
   /** The longest default knot spacing, in seconds. */
-  export const STEP: number = 1 / 240;
+  export const STEP: number = SECONDARY_STEP;
 
   /**
    * Prepare a dangling chain to lag and settle behind its anchor.

@@ -4,6 +4,7 @@ import type { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBui
 import { AutoMovieArchetypeConvexCell } from "../../core/AutoMovieArchetypeConvexCell";
 
 import { idsAnnularFitting } from "./idsAnnularFitting";
+import { UP } from "../world-axes/UP";
 
 /**
  * Place prepared cells along the fitted body's axis. All parts share the same
@@ -23,7 +24,7 @@ export function emitAnnularFitting<I extends string, D extends string>(
   );
   const rotation: AutoMovieArchetypeBuilder.IOptions["rotation"] =
     AutoMovieEngineMath.rotationBetween(
-      { x: 0, y: 1, z: 0 },
+      UP,
       AutoMovieEngineVector3.subtract(to, from),
     );
   idsAnnularFitting(id).forEach((part: string, index: number): void => {

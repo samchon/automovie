@@ -1,10 +1,10 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 
-import { archetypeBandSweep } from "../../../../../test/src/support/archetypes/archetypeBandSweep";
-import { archetypeExtent } from "../../../../../test/src/support/archetypes/archetypeExtent";
-import { archetypeModelSweep } from "../../../../../test/src/support/archetypes/archetypeModelSweep";
-import { nclose } from "../../../../../test/src/support/numeric/nclose";
-import { assert, test } from "../../../../../test/src/support/unit";
+import { archetypeBandSweep } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeBandSweep";
+import { archetypeExtent } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeExtent";
+import { archetypeModelSweep } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeModelSweep";
+import { nclose } from "../../../../../tooling/test-runner/src/support/numeric/nclose";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import { AutoMovieArchetypeBarrel } from "../../furniture/AutoMovieArchetypeBarrel";
 import { createBarrelArchetype } from "./createBarrelArchetype";
@@ -56,13 +56,14 @@ test("takes each barrel by two hands at its top rim's ends and stacks on its top
       for (const [id, rim, out] of [
         ["left", x.high, 1],
         ["right", x.low, -1],
-      ] as const) {
+      ] satisfies ["left" | "right", number, number][]) {
         const frame = barrel.affordance(id).frame;
         assert.ok(nclose(frame.translation.x, rim, MM) && nclose(frame.translation.y, top, MM) && nclose(frame.translation.z, 0, MM), `${kind} ${seed} ${id}`);
         assert.ok(AutoMovieEngineQuaternion.rotateVector(frame.rotation, { x: 0, y: 1, z: 0 }).x * out > 1 - 1e-6, `${kind} ${seed} ${id} faces out`);
       }
       const stack = barrel.affordance("top");
       assert.ok(nclose(stack.frame.translation.y, top, MM));
-      for (const corner of stack.extent!) assert.ok(Math.hypot(corner.x, corner.z) <= (x.high - x.low) / 2 + 1e-9);
+      assert.ok(stack.extent, `${kind} ${seed} top extent`);
+      for (const corner of stack.extent) assert.ok(Math.hypot(corner.x, corner.z) <= (x.high - x.low) / 2 + 1e-9);
     }
 });

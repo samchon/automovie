@@ -26,7 +26,7 @@ export function prepareStrikeSpeed(
       return AutoMovieEngineVector3.length(launch.velocity);
     };
   }
-  if (!(drive.speed > 0))
+  if (drive.speed <= 0)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "drive.speed",

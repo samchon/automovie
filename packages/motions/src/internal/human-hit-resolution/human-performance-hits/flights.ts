@@ -1,7 +1,7 @@
 import type { IAutoMovieInteractionEvent, IAutoMovieMotionHumanPropFlight, IAutoMovieMotionHumanPropOutcome, AutoMovieHumanoidRegion } from "@automovie/interface";
 
-import type { ITargetReaders as IHumanPerformanceHitsTargetReaders } from "./ITargetReaders";
-import { prepareFlights as humanPropFlightPrepareFlights } from "../../human-performance-reading/human-prop-flight/prepareFlights";
+import type { ITargetReaders } from "./ITargetReaders";
+import { prepareFlights } from "../../human-performance-reading/human-prop-flight/prepareFlights";
 import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
 
 /**
@@ -10,12 +10,12 @@ import type { IHumanPerformanceState } from "../../performance-state/IHumanPerfo
  */
 export function flights(
   self: IHumanPerformanceState,
-  targets: IHumanPerformanceHitsTargetReaders,
+  targets: ITargetReaders,
 ): IAutoMovieInteractionEvent[] {
   const out: IAutoMovieInteractionEvent[] = [];
   for (const { prop } of self.props) {
     const flown: readonly IAutoMovieMotionHumanPropFlight.IFlight[] =
-      humanPropFlightPrepareFlights(self, prop.subject)();
+      prepareFlights(self, prop.subject)();
     const occurrences: Map<string, number> = new Map();
     for (const f of flown) {
       let contact: IAutoMovieMotionHumanPropFlight.IContact | undefined =

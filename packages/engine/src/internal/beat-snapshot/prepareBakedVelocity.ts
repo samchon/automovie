@@ -3,11 +3,12 @@ import {
   type IAutoMovieSampledChannel,
 } from "@automovie/interface";
 
-import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import { AutoMovieEngineResolve } from "../../resolve/AutoMovieEngineResolve";
 import { AutoMovieEngineVelocityDt } from "../../film/AutoMovieEngineVelocityDt";
 import { ZERO } from "../vectors/vector3/ZERO";
 import { vectorOf } from "./vectorOf";
+import { scale } from "../vectors/vector3";
+import { subtract } from "../vectors/vector3";
+import { channelKey } from "../scene-graph/resolve/channelKey";
 
 /**
  * Prepare the trailing world velocity of the baked object-authority sequence,
@@ -27,7 +28,7 @@ export function prepareBakedVelocity(
   start: number,
 ) => IAutoMovieVector3 {
   const place: number = keys.indexOf(
-    AutoMovieEngineResolve.channelKey({
+    channelKey({
       kind: "node",
       node,
       path: "translation",
@@ -44,8 +45,8 @@ export function prepareBakedVelocity(
     const p1: IAutoMovieSampledChannel | undefined = now[place];
     const p0: IAutoMovieSampledChannel | undefined = before(t0)[place];
     if (p1 === undefined || p0 === undefined) return ZERO;
-    return AutoMovieEngineVector3.scale(
-      AutoMovieEngineVector3.subtract(vectorOf(p1.value), vectorOf(p0.value)),
+    return scale(
+      subtract(vectorOf(p1.value), vectorOf(p0.value)),
       1 / (t - t0),
     );
   };

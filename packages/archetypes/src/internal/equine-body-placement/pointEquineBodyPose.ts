@@ -4,16 +4,16 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
 /**
  * A rigid motion applied to a point.
- * Parameter motion: The motion.
- * Parameter point: The point.
- * Returns: The moved point.
+ * @param motion The motion.
+ * @param point The point.
+ * @returns The moved point.
  */
 export function pointEquineBodyPose(
   motion: AutoMovieArchetypeFrame.IMotion,
-  pointEquineBodyPose: IAutoMovieVector3,
+  point: IAutoMovieVector3,
 ): IAutoMovieVector3 {
   return AutoMovieEngineVector3.add(
-    AutoMovieEngineQuaternion.rotateVector(motion.rotation, pointEquineBodyPose),
+    AutoMovieEngineQuaternion.rotateVector(motion.rotation, point),
     motion.translation,
   );
 }

@@ -1,15 +1,8 @@
-import { AutoMovieEngineKinematics } from "@automovie/engine";
-import type {
-  AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
-  IAutoMovieJointConstraint,
-  IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanPosture,
-} from "@automovie/interface";
-
-import { readHumanBone } from "../body-kinematics/readHumanBone";
+import type { AutoMovieHumanSide, IAutoMovieJointConstraint, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPosture } from "@automovie/interface";
 import { HUMAN_TRUNK_POSE_ZERO } from "./HUMAN_TRUNK_POSE_ZERO";
-import type { HumanTrunkPoseLimits } from "./HumanTrunkPoseLimits";
+import { humanTrunkPoseConstraint } from "./humanTrunkPoseConstraint";
+import { prepareHumanTrunkPoseToward } from "./prepareHumanTrunkPoseToward";
+import { prepareHumanTrunkPoseWithin } from "./prepareHumanTrunkPoseWithin";
 
 /**
  * A trunk turned toward one side by a share of its own range, with the head
@@ -70,10 +63,10 @@ export function prepareHumanTrunkPoseTurned(
   ) => readonly [number, number, number] {
     const limits: IAutoMovieJointConstraint | null =
       humanTrunkPoseConstraint(body, bone);
-    const abduction: (value: number, was: number) => number = prepareWithin(
+    const abduction: (value: number, was: number) => number = prepareHumanTrunkPoseWithin(
       limits?.abduction,
     );
-    const twist: (value: number, was: number) => number = prepareWithin(
+    const twist: (value: number, was: number) => number = prepareHumanTrunkPoseWithin(
       limits?.twist,
     );
     return (
@@ -114,44 +107,4 @@ export function prepareHumanTrunkPoseTurned(
       },
     };
   };
-}
-
-/**
- * A joint's range on this body's rig.
- */
-function humanTrunkPoseConstraint(
-  body: IAutoMovieMotionHumanBody,
-  bone: AutoMovieHumanoidBone,
-): IAutoMovieJointConstraint | null {
-  return AutoMovieEngineKinematics.getConstraint(
-    bone,
-    readHumanBone(body, bone)?.constraint ?? null,
-  );
-}
-
-/**
- * An angle moved a ratio of the way to its range's end on the side `sign *
- * ratio` points to.
- */
-function prepareHumanTrunkPoseToward(
-  limits: HumanTrunkPoseLimits | undefined,
-  sign: number,
-): (was: number, ratio: number) => number {
-  if (limits === null || limits === undefined)
-    return (was: number): number => was;
-  const { min, max }: NonNullable<HumanTrunkPoseLimits> = limits;
-  return (was: number, ratio: number): number =>
-    was + Math.abs(ratio) * ((sign * ratio > 0 ? max : min) - was);
-}
-
-/**
- * An angle clamped to its range; the present angle where there is none.
- */
-function prepareWithin(
-  limits: HumanTrunkPoseLimits | undefined,
-): (value: number, was: number) => number {
-  if (limits === null || limits === undefined)
-    return (_value: number, was: number): number => was;
-  const { min, max }: NonNullable<HumanTrunkPoseLimits> = limits;
-  return (value: number): number => Math.min(max, Math.max(min, value));
 }

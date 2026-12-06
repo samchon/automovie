@@ -4,9 +4,10 @@ import { local as humanFormationLocal } from "./local";
 
 /**
  * A block's rear rank: the greatest rank its slots stand in.
- * Parameter formation: The formation.
- * Parameter block: The block, from 0.
- * Returns: The rank, 0 for a block of one rank.
+ *
+ * @param formation The formation.
+ * @param block The block, from 0.
+ * @returns The rank, 0 for a block of one rank.
  */
 export function rear(
   formation: IAutoMovieMotionHumanFormation,

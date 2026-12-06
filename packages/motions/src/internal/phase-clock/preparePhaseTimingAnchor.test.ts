@@ -6,10 +6,10 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { before, test } from "node:test";
 
-import { humanFixtureBody } from "../../../../../test/src/features/internal/fixtures/humanFixtureBody";
-import { motionActionContext } from "../../../../../test/src/features/internal/motionActionContext";
+import { humanFixtureBody } from "../../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
+import { motionActionContext } from "../../../../../tooling/test-runner/src/support/motions/motionActionContext";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { ORIGIN } from "../reference-frames/ORIGIN";
 import type { IPhaseTimingAnchor } from "./IPhaseTimingAnchor";
@@ -31,10 +31,13 @@ const WHEEL: IAutoMovieMotionEntityReader = {
 };
 
 /** The action starts 0.25 s into the film, beside the wheel. */
-const context: IAutoMovieMotionHumanActionContext = {
-  ...motionActionContext(await humanFixtureBody("m-average"), {}, { offset: 0.25 }),
-  entity: (): IAutoMovieMotionEntityReader => WHEEL,
-};
+let context: IAutoMovieMotionHumanActionContext;
+before(async (): Promise<void> => {
+  context = {
+    ...motionActionContext(await humanFixtureBody("m-average"), {}, { offset: 0.25 }),
+    entity: (): IAutoMovieMotionEntityReader => WHEEL,
+  };
+});
 
 test("gives a length of its own no anchor", () => {
   assert.equal(preparePhaseTimingAnchor(context, { opening: "a", axis: "a", length: 0.5 }), undefined);

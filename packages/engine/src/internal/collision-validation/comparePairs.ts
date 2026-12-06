@@ -1,4 +1,4 @@
-import { AutoMovieEngineText } from "../../text/AutoMovieEngineText";
+import { compareCodeUnits } from "../text-order/compareCodeUnits";
 
 /**
  * Order pairs by their stable first and second paths.
@@ -8,7 +8,7 @@ export function comparePairs(
   b: { first: string; second: string },
 ): number {
   return (
-    AutoMovieEngineText.compareCodeUnits(a.first, b.first) ||
-    AutoMovieEngineText.compareCodeUnits(a.second, b.second)
+    compareCodeUnits(a.first, b.first) ||
+    compareCodeUnits(a.second, b.second)
   );
 }

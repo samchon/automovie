@@ -20,9 +20,10 @@ import { READING as HAND_TO_FACE_SHEET_READING } from "./READING";
  * doi:10.1007/s00221-021-06267-6), provided it lies forward and within the
  * arm's reach. The line from the eyes to that place is the whole line of sight;
  * how it splits between the head and the eyes is `head`'s.
- * Parameter context: The body.
- * Parameter side: The hand.
- * Returns: For the posture so far, and the bones and eyes it gives
+ *
+ * @param context The body.
+ * @param side The hand.
+ * @returns For the posture so far, and the bones and eyes it gives
  * (`prepareSight`), the place.
  */
 export function prepareLay(

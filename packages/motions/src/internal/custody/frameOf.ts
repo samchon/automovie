@@ -1,12 +1,14 @@
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanCustody, IAutoMovieRigidTransform } from "@automovie/interface";
+import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanMeeting, IAutoMovieMotionMeeting, IAutoMovieRigidTransform } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 
 /**
  * This performer's contact frame of a shared meeting.
  */
 export function frameOf(
-  context: IAutoMovieMotionHumanActionContext,
-  meeting: IAutoMovieMotionHumanCustody.IGive["meeting"],
+  context: Pick<IAutoMovieMotionHumanActionContext, "subject">,
+  meeting: Pick<IAutoMovieMotionHumanMeeting.IShared, "frames"> & {
+    meeting: Pick<IAutoMovieMotionMeeting, "roles">;
+  },
 ): IAutoMovieRigidTransform {
   const role: { name: string } | undefined = meeting.meeting.roles.find(
     (r: { subject: string }): boolean => r.subject === context.subject,

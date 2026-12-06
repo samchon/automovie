@@ -1,11 +1,8 @@
 import { AutoMovieEngineSound } from "@automovie/engine";
 import { AutoMovieIngestAudio } from "@automovie/ingest";
-import type {
-  IAutoMovieAdmitProductionTtsReceipt,
-  IAutoMovieFilmSound,
-  IAutoMovieMixFilmSound,
-  IAutoMovieProductionSoundPlan,
-} from "@automovie/interface";
+import type { IAutoMovieAdmitProductionTtsReceipt, IAutoMovieMixFilmSound, IAutoMovieProductionSoundPlan } from "@automovie/interface";
+import { SAMPLE_RATE } from "./SAMPLE_RATE";
+import { spokenLineSpan } from "./spokenLineSpan";
 
 /**
  * Decode admitted dialogue at 48 kHz and place each line on the film clock.
@@ -64,32 +61,10 @@ export async function admitFilmDialogue(
         `Film sound line "${line.id}" speaks until frame ${endFrame}, past the film's last frame ${props.totalFrames}.`,
       );
     lines.push({
-      line: span(line, endFrame),
+      line: spokenLineSpan(line, endFrame),
       receipt: admitted.receipt,
       samples: admitted.audio.samples,
     });
   }
   return lines;
-}
-
-/**
- * The mixer's fixed rate; every adopted line is decoded to it.
- */
-const SAMPLE_RATE: IAutoMovieProductionSoundPlan["sampleRate"] = 48_000;
-
-/**
- * The line as the sound plan places it, over its speech span.
- */
-function span(
-  line: IAutoMovieFilmSound.ILine,
-  endFrame: number,
-): IAutoMovieMixFilmSound.ILine["line"] {
-  return {
-    id: line.id,
-    text: line.text,
-    language: line.language,
-    ...(line.speaker === undefined ? {} : { speaker: line.speaker }),
-    startFrame: line.startFrame,
-    endFrame,
-  };
 }

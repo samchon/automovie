@@ -1,9 +1,14 @@
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 
-import { RING_AIBA_SOURCE } from "../internal/suspended-apparatus/RING_AIBA_SOURCE";
+import { RING_APRON } from "../internal/suspended-apparatus/RING_APRON";
+import { RING_BANDS } from "../internal/suspended-apparatus/RING_BANDS";
+import { RING_LEVELS } from "../internal/suspended-apparatus/RING_LEVELS";
+import { RING_POST } from "../internal/suspended-apparatus/RING_POST";
+import { RING_ROPE } from "../internal/suspended-apparatus/RING_ROPE";
+import { RING_ROPES } from "../internal/suspended-apparatus/RING_ROPES";
+import { RING_UNITS } from "../internal/suspended-apparatus/RING_UNITS";
 import { createRingArchetype } from "../internal/suspended-apparatus/createRingArchetype";
 
 /** A roped training ring with a canvas and named corner contacts. */
@@ -33,22 +38,22 @@ export namespace AutoMovieArchetypeRing {
   }
 
   /** The apron beyond the ropes on each side, metres: the AIBA guide's 85 cm. */
-  export const APRON: number = 0.85;
+  export const APRON: number = RING_APRON;
 
   /** The posts' diameter, metres: an estimate. */
-  export const POST: number = 0.1;
+  export const POST: number = RING_POST;
 
   /** The ropes' thickness, metres: the AIBA guide's 4 cm, without the cover. */
-  export const ROPE: number = 0.04;
+  export const ROPE: number = RING_ROPE;
 
   /** The ropes on each side: the AIBA guide's four. */
-  export const ROPES: number = 4;
+  export const ROPES: number = RING_ROPES;
 
   /**
    * The ropes' heights above the canvas, metres: the AIBA guide's 40, 70, 100
    * and 130 cm, scaled with the drawn top rope.
    */
-  export const LEVELS: readonly number[] = [0.4, 0.7, 1, 1.3];
+  export const LEVELS: readonly number[] = RING_LEVELS;
 
   /**
    * The affordance ids:
@@ -82,12 +87,7 @@ export namespace AutoMovieArchetypeRing {
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    size: "m",
-    platform: "m",
-    topRope: "m",
-    mass: "kg",
-  };
+  > = RING_UNITS;
 
   /** The parameters: any free dimension fixed to a value inside its band. */
   export interface IParams extends Partial<Record<Dimension, number>> {
@@ -96,28 +96,6 @@ export namespace AutoMovieArchetypeRing {
   }
 
   /** The band of each free dimension. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> = {
-    size: AutoMovieArchetypeBand.metres(
-      6.1,
-      6.1,
-      `${RING_AIBA_SOURCE}, canvas: 6.10 m square inside the line of the ropes`,
-    ),
-    platform: AutoMovieArchetypeBand.metres(
-      1,
-      1,
-      `${RING_AIBA_SOURCE}, poles: 230 cm in all and 130 cm above the canvas, so the canvas stands 100 cm high`,
-    ),
-    topRope: AutoMovieArchetypeBand.metres(
-      1.3,
-      1.3,
-      `${RING_AIBA_SOURCE}, ropes: the four at 40, 70, 100 and 130 cm from the canvas`,
-    ),
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      800,
-      2000,
-      "the AIBA guide states no mass; an estimate",
-      true,
-    ),
-  };
+  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> =
+    RING_BANDS;
 }

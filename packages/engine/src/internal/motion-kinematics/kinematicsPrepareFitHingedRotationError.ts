@@ -1,5 +1,7 @@
 import type { IAutoMovieFitChainToTargetProps, IAutoMoviePreparedChainPlant, IAutoMovieJointAxes, IAutoMovieQuaternion, IAutoMovieBone, IAutoMovieRestFrame, IAutoMovieJointPose, IAutoMoviePrepareJointRotationProjection, IAutoMovieResolvedJointAngles, IAutoMovieSwivelNear } from "@automovie/interface";
-import { AutoMovieEngineKinematics } from "../../kinematics/AutoMovieEngineKinematics";
+import { prepareClampJointToSkeletonOf } from "../joint-rom/prepareClampJointToSkeletonOf";
+import { readJointRomConstraint } from "../joint-rom/readJointRomConstraint";
+import { prepareToClinicalAngle } from "../joint-rom/prepareToClinicalAngle";
 import { AutoMovieEngineKinematicsJointRotation } from "../../kinematics/AutoMovieEngineKinematicsJointRotation";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineMotionDistalTwist } from "../../motion/AutoMovieEngineMotionDistalTwist";
@@ -55,13 +57,13 @@ export function kinematicsPrepareFitHingedRotationError(
   const effectorHeld: IAutoMovieJointPose = held;
   const clampLower: (joint: IAutoMovieJointPose) => IAutoMovieJointPose =
     rig?.clamp(lowerBone) ??
-    AutoMovieEngineKinematics.prepareClampJointToSkeletonOf(
+    prepareClampJointToSkeletonOf(
       lowerBone,
       source.skeleton,
     );
   const clampEffector: (joint: IAutoMovieJointPose) => IAutoMovieJointPose =
     rig?.clamp(effector) ??
-    AutoMovieEngineKinematics.prepareClampJointToSkeletonOf(
+    prepareClampJointToSkeletonOf(
       effector,
       source.skeleton,
     );
@@ -70,7 +72,7 @@ export function kinematicsPrepareFitHingedRotationError(
     AutoMovieEngineMotionJointProjection.prepare({
       domain: {
         bone: effector,
-        constraint: AutoMovieEngineKinematics.getConstraint(
+        constraint: readJointRomConstraint(
           effector,
           effectorRecord?.constraint ?? null,
         ),
@@ -116,7 +118,7 @@ export function kinematicsPrepareFitHingedRotationError(
     rig?.heldRotationInverse() ??
     AutoMovieEngineQuaternion.inverse(heldRotation);
   const untwisted: number | null =
-    AutoMovieEngineKinematics.prepareToClinicalAngle(lowerFrame?.twist)(0);
+    prepareToClinicalAngle(lowerFrame?.twist)(0);
 
   // A mid bone that twists distally takes its share of the rotation first.
   const twist:

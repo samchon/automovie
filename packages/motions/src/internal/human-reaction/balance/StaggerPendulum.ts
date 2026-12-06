@@ -8,7 +8,7 @@ import type { IStaggerRecoveryState } from "./stagger-recover/IStaggerRecoverySt
 import type {
   IStaggerRecoveryTrajectories,
 } from "./stagger-recover/IStaggerRecoveryTrajectories";
-import type { OfEntryItem } from "./stagger-pendulum/OfEntryItem";
+import type { StaggerDirection } from "./StaggerDirection";
 
 /**
  * A pushed body's centre of mass over the floor as Hof's inverted pendulum.
@@ -168,6 +168,6 @@ export interface StaggerPendulum extends IStaggerPendulumEntry {
    */
   readonly bound: (
     direction: IAutoMovieVector3,
-    of: Readonly<Record<OfEntryItem, number>>,
+    of: Readonly<Record<StaggerDirection, number>>,
   ) => number;
 }

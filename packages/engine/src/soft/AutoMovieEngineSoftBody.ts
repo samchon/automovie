@@ -2,6 +2,7 @@ import {
   type IAutoMovieApplySoftBodyFriction,
   type IAutoMovieGatherSoftBodyCorrections,
   type IAutoMovieIndexedSoftCloth,
+  type IAutoMovieMeshPiece,
   type IAutoMovieProjectSoftClothSelfContact,
   type IAutoMovieProjectSoftCordSelfContact,
   type IAutoMovieSimulateWearableSoftBody,
@@ -59,6 +60,7 @@ import { prepareSimulateAutoMovieWearableSoftBody as prepareSimulateAutoMovieWea
 import { productionSoftBodyUsesMovingBoundary as productionSoftBodyUsesMovingBoundaryInternal } from "../internal/soft-body-wearable/productionSoftBodyUsesMovingBoundary";
 import { readProductionLiveWearableSoftBodies as readProductionLiveWearableSoftBodiesInternal } from "../internal/soft-body-wearable/readProductionLiveWearableSoftBodies";
 import { selectProductionLiveWearableSoftBodies as selectProductionLiveWearableSoftBodiesInternal } from "../internal/soft-body-wearable/selectProductionLiveWearableSoftBodies";
+import { measureSoftDomainPieces as measureSoftDomainPiecesInternal } from "../internal/soft-body-topology/measureSoftDomainPieces";
 
 /** Public operations for Auto Movie Engine Soft Body. */
 export namespace AutoMovieEngineSoftBody {
@@ -246,6 +248,27 @@ export namespace AutoMovieEngineSoftBody {
    */
   export function shortestRestLength(domain: ISoftBodyDomainOrCloth): number {
     return shortestRestLengthInternal(domain);
+  }
+
+  /**
+   * Measure an indexed soft domain's rest connectivity, each particle its own
+   * physical vertex, so every boundary cycle names particles in the faces'
+   * winding.
+   *
+   * The domain's owner measures once and keeps the pieces for as long as it
+   * keeps the same rest positions, indices and particle identity; a changed
+   * domain is measured again. PositionBasedDynamics `TriangleModel::initMesh`
+   * builds a triangle model's connectivity once the same way.
+   *
+   * @param domain The indexed cloth's identity, rest positions, particles and
+   *   triangles.
+   * @returns One record per piece, in first-triangle order, with its boundary
+   *   cycles.
+   */
+  export function measureDomainPieces(
+    domain: Pick<IAutoMovieIndexedSoftCloth, "id" | "rest" | "mass" | "indices">,
+  ): IAutoMovieMeshPiece[] {
+    return measureSoftDomainPiecesInternal(domain);
   }
 
   /**

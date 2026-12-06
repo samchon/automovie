@@ -1,7 +1,4 @@
-import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineQuaternion,
-} from "@automovie/engine";
+import { AutoMovieEngineBoneIndex, AutoMovieEngineQuaternion } from "@automovie/engine";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieMotionHumanColliders,
@@ -10,6 +7,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { IHumanColliderPlacementIndexed } from "./IHumanColliderPlacementIndexed";
 import type { IHumanColliderPlacementPlaced } from "./IHumanColliderPlacementPlaced";
 
 /**
@@ -27,11 +25,11 @@ export function prepareHumanColliderPlacementPlace<Prepared = undefined>(
 ): (
   bones: IAutoMovieResolvedBones,
 ) => IHumanColliderPlacementPlaced<Prepared>[] {
-  const indexed: readonly IIndexed<Prepared>[] = segments.map(
+  const indexed: readonly IHumanColliderPlacementIndexed<Prepared>[] = segments.map(
     (
       segment: IAutoMovieMotionHumanColliders.ISegment,
       place: number,
-    ): IIndexed<Prepared> => ({
+    ): IHumanColliderPlacementIndexed<Prepared> => ({
       segment,
       index: AutoMovieEngineBoneIndex[segment.bone as AutoMovieHumanoidBone],
       prepared: prepare?.(segment, place) as Prepared,
@@ -72,13 +70,4 @@ export function prepareHumanColliderPlacementPlace<Prepared = undefined>(
     }
     return out;
   };
-}
-
-/**
- * A neutral segment and its bone's place in the posed list.
- */
-interface IIndexed<Prepared> {
-  segment: IAutoMovieMotionHumanColliders.ISegment;
-  index: number;
-  prepared: Prepared;
 }

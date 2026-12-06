@@ -3,7 +3,7 @@ import type {
   IAutoMovieBodyMeasure,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import type { IGuardSite as IMartialArtStanceFormsGuardSite } from "./martial-art-stance-forms/IGuardSite";
+import type { IGuardSite } from "./martial-art-stance-forms/IGuardSite";
 
 /**
  * A held guard fist's site from its shoulder joint, in the trunk's heading
@@ -17,7 +17,7 @@ import type { IGuardSite as IMartialArtStanceFormsGuardSite } from "./martial-ar
  * Returns: The offset from the shoulder joint, metres.
  */
 export function martialArtGuardSite(
-  held: IMartialArtStanceFormsGuardSite,
+  held: IGuardSite,
   side: AutoMovieHumanSide,
   measure: Pick<
     IAutoMovieBodyMeasure,

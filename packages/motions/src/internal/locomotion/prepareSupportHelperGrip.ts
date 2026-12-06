@@ -1,26 +1,9 @@
-import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineKinematics,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
-import type {
-  AutoMovieHumanoidBone,
-  AutoMovieHumanoidRegion,
-  AutoMovieMotionHumanChannel,
-  IAutoMovieHumanLimbGoal,
-  IAutoMovieHumanoidSurfaces,
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanContactWindow,
-  IAutoMovieMotionHumanPerformerReader,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanSupport,
-  IAutoMovieResolvedBone,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import { AutoMovieEngineBoneIndex, AutoMovieEngineKinematics, AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
+import type { AutoMovieHumanoidBone, AutoMovieHumanoidRegion, AutoMovieMotionHumanChannel, IAutoMovieHumanLimbGoal, IAutoMovieHumanoidSurfaces, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanContactWindow, IAutoMovieMotionHumanPerformerReader, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanSupport, IAutoMovieResolvedBone, IAutoMovieVector3 } from "@automovie/interface";
 
 import type { SupportHelperFollow } from "./SupportHelperFollow";
 import type { SupportHelperRead } from "./SupportHelperRead";
+import type { IPrepareSupportHelperGripArm as IArm } from "./IPrepareSupportHelperGripArm";
 
 /**
  * Keep a helper's palm on the rising person's displayed palm throughout a
@@ -105,17 +88,4 @@ export function prepareSupportHelperGrip(
     channels === undefined || channels.includes(limb)
       ? read
       : (posture) => posture;
-}
-
-/**
- * The gripping arm's goal in a posture and its writing.
- */
-interface IArm {
-  goalOf: (
-    posture: IAutoMovieMotionHumanPosture,
-  ) => IAutoMovieHumanLimbGoal | undefined;
-  written: (
-    posture: IAutoMovieMotionHumanPosture,
-    goal: IAutoMovieHumanLimbGoal,
-  ) => IAutoMovieMotionHumanPosture;
 }

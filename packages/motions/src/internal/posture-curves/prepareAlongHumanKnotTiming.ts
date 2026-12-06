@@ -1,5 +1,6 @@
 import type { IHumanKnotTimingTimed } from "./IHumanKnotTimingTimed";
 import { prepareHumanLastAtOrBelow } from "./prepareHumanLastAtOrBelow";
+import type { IPrepareAlongHumanKnotTimingInterval as IInterval } from "./IPrepareAlongHumanKnotTimingInterval";
 
 /**
  * The path parameter, its rate and its acceleration at `t` of a timed piece
@@ -34,16 +35,4 @@ export function prepareAlongHumanKnotTiming(
       u,
     ];
   };
-}
-
-/**
- * A grid interval: the time it starts at, its path parameters, the velocity
- * there and the acceleration over it.
- */
-interface IInterval {
-  start: number;
-  s: number;
-  end: number;
-  velocity: number;
-  u: number;
 }

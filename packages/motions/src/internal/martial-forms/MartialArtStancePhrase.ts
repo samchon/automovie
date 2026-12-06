@@ -42,11 +42,11 @@ import {
 import { martialArtGuardSite } from "./martialArtGuardSite";
 import { martialArtStanceClock } from "./martialArtStanceClock";
 import { prepareMartialArtStanceTurn } from "./prepareMartialArtStanceTurn";
-import type { Kind as MartialArtStanceFormsKind } from "./martial-art-stance-forms/Kind";
-import type { IForm as IMartialArtStanceFormsForm } from "./martial-art-stance-forms/IForm";
-import { FORM as MARTIAL_ART_STANCE_FORMS_FORM } from "./martial-art-stance-forms/FORM";
-import type { IGuard as IMartialArtStanceFormsGuard } from "./martial-art-stance-forms/IGuard";
-import { GUARDS as MARTIAL_ART_STANCE_FORMS_GUARDS } from "./martial-art-stance-forms/GUARDS";
+import type { Kind } from "./martial-art-stance-forms/Kind";
+import type { IForm } from "./martial-art-stance-forms/IForm";
+import { FORM } from "./martial-art-stance-forms/FORM";
+import type { IGuard } from "./martial-art-stance-forms/IGuard";
+import { GUARDS } from "./martial-art-stance-forms/GUARDS";
 
 /**
  * A lead step into two linked planted weight shifts and a return to entry. The
@@ -74,13 +74,13 @@ import { GUARDS as MARTIAL_ART_STANCE_FORMS_GUARDS } from "./martial-art-stance-
  */
 export function MartialArtStancePhrase(
   context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanMartialArt.IParams>,
-  kind: MartialArtStanceFormsKind,
+  kind: Kind,
   hold: number,
   manner: IAutoMovieMotionManner.IModifiers,
 ): IAutoMovieMotionHumanActionPlan {
   const { body, entry, params } = context;
   const m: typeof body.measure = body.measure;
-  const form: IMartialArtStanceFormsForm = MARTIAL_ART_STANCE_FORMS_FORM[kind];
+  const form: IForm = FORM[kind];
   const karate: boolean = form.arms === "karate";
   const lead: AutoMovieHumanSide = params.lead ?? "left";
   const rear: AutoMovieHumanSide = oppositeHumanSide(lead);
@@ -238,11 +238,11 @@ export function MartialArtStancePhrase(
     },
   };
   const primitives: IAutoMovieMotionHumanPrimitive[] = [legs];
-  const guard: IMartialArtStanceFormsGuard | undefined =
+  const guard: IGuard | undefined =
     form.arms === "highGuard" ||
     form.arms === "lowGuard" ||
     form.arms === "centreline"
-      ? MARTIAL_ART_STANCE_FORMS_GUARDS[form.arms]
+      ? GUARDS[form.arms]
       : undefined;
   const fist: boolean = karate || guard !== undefined;
   const sides: readonly AutoMovieHumanSide[] = ["left", "right"];

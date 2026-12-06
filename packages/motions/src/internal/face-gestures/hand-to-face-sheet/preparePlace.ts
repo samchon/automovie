@@ -7,9 +7,10 @@ import { prepareLay } from "./prepareLay";
 
 /**
  * Where the held sheet is read (`prepareLay`).
- * Parameter context: The body.
- * Parameter side: The hand.
- * Returns: For the posture so far, whose trunk carries the eyes and the
+ *
+ * @param context The body.
+ * @param side The hand.
+ * @returns For the posture so far, whose trunk carries the eyes and the
  * shoulder, the place.
  */
 export function preparePlace(

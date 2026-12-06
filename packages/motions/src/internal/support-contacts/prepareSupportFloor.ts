@@ -1,19 +1,18 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
-import type {
-  IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanContactWindow,
-  IAutoMovieMotionHumanEntryState,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieVector3,
-} from "@automovie/interface";
-
+import type { IAutoMovieMotionHumanBody, IAutoMovieMotionHumanEntryState, IAutoMovieMotionHumanPosture, IAutoMovieVector3 } from "@automovie/interface";
 import { humanPostureHeading } from "../body-kinematics/humanPostureHeading";
-import { type ISupportContactPlaced } from "./ISupportContactPlaced";
-import type { SupportFloorLaid } from "./SupportFloorLaid";
+import type { Entered } from "./Entered";
+import type { IFloor } from "./IFloor";
+import type { INamed } from "./INamed";
+import type { ISupportContactPlaced } from "./ISupportContactPlaced";
+import type { Point } from "./Point";
 import { prepareSupportContactOnFloors } from "./prepareSupportContactOnFloors";
 import { prepareSupportContactPoints } from "./prepareSupportContactPoints";
 import { prepareSupportWindowsBearing } from "./prepareSupportWindowsBearing";
+import { SAME_PLACE } from "./SAME_PLACE";
+import { sameFrame } from "./sameFrame";
 import { supportContactOnFloor } from "./supportContactOnFloor";
+import type { SupportFloorLaid } from "./SupportFloorLaid";
 
 /**
  * Identify inherited support at entry and record unnamed floor placements.
@@ -137,75 +136,4 @@ export function prepareSupportFloor(
     if (holds) inherited.push(contacts[i]!);
   });
   return { inherited, laid: record([], entry, inherited), record };
-}
-
-/**
- * A support point in world metres, or an unnamed floor place.
- */
-type Point = IAutoMovieVector3 | null;
-
-/**
- * A contact the entry may hold: held outright, named and still to be compared,
- * or not held.
- */
-type Entered = true | INamed | undefined;
-
-/**
- * A placed contact compares the entry's achieved point to micrometre precision.
- */
-const SAME_PLACE: number = 1e-6;
-
-/**
- * Test the structural support frame identity, independent of point offsets and
- * event labels.
- */
-function sameFrame(
-  a: IAutoMovieMotionHumanContactWindow.ISupport,
-  b: IAutoMovieMotionHumanContactWindow.ISupport,
-): boolean {
-  if (a.kind === "ground") return b.kind === "ground";
-  if (a.kind === "prop")
-    return (
-      b.kind === "prop" &&
-      a.subject === b.subject &&
-      (a.point === undefined || b.point === undefined || a.point === b.point)
-    );
-  return (
-    b.kind === "person" &&
-    a.subject === b.subject &&
-    // Each destination declares the other as `never`, so equal fields mean
-    // the same region or the same bone.
-    a.region === b.region &&
-    a.bone === b.bone
-  );
-}
-
-/**
- * A support sequence's own instantaneous floor targets.
- */
-interface IFloor {
-  /**
-   * The contacts the entry already holds.
-   */
-  inherited: readonly ISupportContactPlaced[];
-
-  /**
-   * Where the entry lays them.
-   */
-  laid: SupportFloorLaid;
-
-  /**
-   * The floor places with a key's newly held contacts laid on it.
-   */
-  record(
-    laid: SupportFloorLaid,
-    posture: IAutoMovieMotionHumanPosture,
-    contacts: readonly ISupportContactPlaced[],
-  ): SupportFloorLaid;
-}
-
-interface INamed {
-  contact: ISupportContactPlaced;
-  at: IAutoMovieVector3;
-  ground: boolean;
 }

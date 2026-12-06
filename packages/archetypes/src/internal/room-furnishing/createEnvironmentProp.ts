@@ -17,9 +17,10 @@ import { environmentModel } from "../environment-assembly/environmentModel";
  * `placement` to declare any support or containment relation that needs
  * validation. An imported appearance keeps the model's own proxy geometry and
  * contacts.
- * Parameter props: The model and any existing prop claims, articulation or asset
- * reference.
- * Returns: The environment module that emits the staged prop.
+ *
+ * @param props The model and any existing prop claims, articulation or asset
+ *   reference.
+ * @returns The environment module that emits the staged prop.
  */
 export function createEnvironmentProp(
   props: Readonly<

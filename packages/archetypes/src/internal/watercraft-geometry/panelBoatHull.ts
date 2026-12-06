@@ -10,12 +10,13 @@ import { BOAT_HULL_PAINT } from "./BOAT_HULL_PAINT";
 /**
  * Add one flat side panel from one end's foot to another's, the gunwale's
  * height above the bottom.
- * Parameter builder: The boat under construction.
- * Parameter id: The panel's part id.
- * Parameter from: One end of its foot, `Y` ignored.
- * Parameter to: The other end.
- * Parameter bottom: The bottom's height.
- * Parameter gunwale: The gunwale's height.
+ *
+ * @param builder The boat under construction.
+ * @param id The panel's part id.
+ * @param from One end of its foot, `Y` ignored.
+ * @param to The other end.
+ * @param bottom The bottom's height.
+ * @param gunwale The gunwale's height.
  */
 export function panelBoatHull(
   builder: AutoMovieArchetypeBuilder<

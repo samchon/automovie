@@ -1,23 +1,5 @@
-import {
-  AutoMovieEngineFilmTolerance,
-  AutoMovieEngineGeometry,
-  AutoMovieEngineMotionBound,
-  AutoMovieEngineRigidTransform,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
-import type {
-  AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
-  IAutoMovieMesh,
-  IAutoMovieMeshQueryBudget,
-  IAutoMovieMeshSeparationQuery,
-  IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanPreparedJoint,
-  IAutoMovieMotionHumanReach,
-  IAutoMoviePropBox,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import { AutoMovieEngineGeometry, AutoMovieEngineMotionBound, AutoMovieEngineRigidTransform } from "@automovie/engine";
+import type { AutoMovieHumanoidBone, IAutoMovieMesh, IAutoMovieMeshQueryBudget, IAutoMovieMeshSeparationQuery, IAutoMovieMotionHumanPosture, IAutoMoviePropBox, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
 
 import { HUMAN_KEY_FINEST } from "../action-preparation/HUMAN_KEY_FINEST";
 import type { IHumanTravel } from "../prepared-motion-travel/IHumanTravel";
@@ -28,10 +10,14 @@ import type { IHumanGloveProbe } from "./IHumanGloveProbe";
 import { prepareHumanGloveJointBounds } from "./prepareHumanGloveJointBounds";
 import { capGloveStallEntrance } from "./capGloveStallEntrance";
 import { prepareBone as humanHandPrepareBone } from "../hand-placement/human-hand/prepareBone";
-
-const vector: typeof AutoMovieEngineVector3 = AutoMovieEngineVector3;
-const gap: number = AutoMovieEngineFilmTolerance.REFINEMENT;
-const DIGITS: readonly Digit[] = ["thumb", "index", "middle", "ring", "little"];
+import { DIGITS } from "./prepare-human-glove-stalls/DIGITS";
+import { gap } from "./prepare-human-glove-stalls/gap";
+import type { IProps } from "./prepare-human-glove-stalls/IProps";
+import type { IStall } from "./prepare-human-glove-stalls/IStall";
+import type { IStallPassage } from "./prepare-human-glove-stalls/IStallPassage";
+import { mesh } from "./prepare-human-glove-stalls/mesh";
+import { refuse } from "./prepare-human-glove-stalls/refuse";
+import { AutoMovieEngineVector3 as vector } from "@automovie/engine";
 
 /**
  * Bind the closed ends of five named glove stalls and certify their passage.
@@ -44,7 +30,7 @@ const DIGITS: readonly Digit[] = ["thumb", "index", "middle", "ring", "little"];
  * @see https://github.com/flexible-collision-library/fcl/blob/ae86ecde788086110f8a4cea54ae1949df8a21d3/include/fcl/narrowphase/detail/traversal/distance/shape_conservative_advancement_traversal_node-inl.h#L75-L95
  */
 export function prepareHumanGloveStalls({
-  stalls, side, body, indices, clearance, samples, probes, palm, axis,
+  stalls, side, body, indices, clearance, samples, probes, place, palm, axis,
 }: IProps): IStallPassage {
   const selected: Set<number> = new Set();
   const bone = humanHandPrepareBone(side);
@@ -100,6 +86,8 @@ export function prepareHumanGloveStalls({
     admitClear(final): void {
       const clearPositions: number[] = clearance.flatMap(vector.toTuple);
       const budget: IAutoMovieMeshQueryBudget = { remaining: Number.MAX_SAFE_INTEGER };
+      // Every probe's bone frame comes from one placement of the final posture.
+      const frames: IAutoMovieRigidTransform[] = place(final);
       for (const stall of pockets) {
         const cavity: IAutoMovieMesh = mesh(clearPositions, [...stall.surface, ...stall.cap]);
         const winding = AutoMovieEngineGeometry.createMeshWindingQuery(
@@ -107,7 +95,9 @@ export function prepareHumanGloveStalls({
         );
         const separates = AutoMovieEngineGeometry.createMeshSeparationQuery(cavity);
         for (const probe of stall.solids) {
-          const placed = AutoMovieEngineRigidTransform.preparePoint(probe.place(final));
+          const placed = AutoMovieEngineRigidTransform.preparePoint(
+            AutoMovieEngineRigidTransform.prepareCompose(frames[probe.slot]!)(probe.local),
+          );
           const centre = placed(vector.mean(probe.corners));
           if (!winding(vector.toTuple(centre)).inside ||
               !separates.separated(probe.corners.map(placed), { clearance: gap, budget }).certified)
@@ -153,9 +143,17 @@ export function prepareHumanGloveStalls({
             ));
           }
           const posture: IAutoMovieMotionHumanPosture = read(start);
+          // One placement gives every probe's bone frame at this second.
+          const frames: IAutoMovieRigidTransform[] = place(posture);
           const vertices: readonly IAutoMovieVector3[][] = probes.map(
             (probe): IAutoMovieVector3[] =>
-              probe.corners.map(AutoMovieEngineRigidTransform.preparePoint(probe.place(posture))),
+              probe.corners.map(
+                AutoMovieEngineRigidTransform.preparePoint(
+                  AutoMovieEngineRigidTransform.prepareCompose(frames[probe.slot]!)(
+                    probe.local,
+                  ),
+                ),
+              ),
           );
           let end: number = last.time;
           for (;;) {
@@ -226,61 +224,4 @@ export function prepareHumanGloveStalls({
       }
     },
   };
-}
-
-type Digit = keyof IAutoMovieMotionHumanReach.IThreadGloveStalls;
-
-interface IStall {
-  digit: Digit;
-  bone: AutoMovieHumanoidBone;
-  surface: readonly number[];
-  cap: readonly number[];
-  solids: readonly IHumanGloveProbe[];
-  near: number;
-  far: number;
-}
-
-interface IProps {
-  stalls: IAutoMovieMotionHumanReach.IThreadGloveStalls;
-  side: AutoMovieHumanSide;
-  body: IAutoMovieMotionHumanBody;
-  indices: readonly number[];
-  clearance: readonly IAutoMovieVector3[];
-  samples: readonly IHumanGloveMaterialKey[];
-  probes: readonly IHumanGloveProbe[];
-  palm: IAutoMovieVector3;
-  axis: IAutoMovieVector3;
-}
-
-interface IStallPassage {
-  depth(
-    place: (probe: IHumanGloveProbe) => ReturnType<IHumanGloveProbe["place"]>,
-    minimum: number,
-  ): number | undefined;
-  admitClear(final: IAutoMovieMotionHumanPosture): void;
-  certifyPassage(
-    tracks: readonly IAutoMovieMotionHumanPreparedJoint[],
-    read: (t: number) => IAutoMovieMotionHumanPosture,
-    clear: number,
-  ): void;
-}
-
-function mesh(positions: number[], indices: readonly number[]): IAutoMovieMesh {
-  return {
-    positions,
-    indices: [...indices],
-    normals: null,
-    uvs: null,
-    skin: null,
-  };
-}
-
-function refuse(value: string | number, reason: string): never {
-  throw new AutoMovieMotionHumanRefusal({
-    kind: "affordance",
-    axis: "opening",
-    value,
-    reason,
-    fix: "stage five unobstructed stalls on the displayed digits' passage",
-  });
 }

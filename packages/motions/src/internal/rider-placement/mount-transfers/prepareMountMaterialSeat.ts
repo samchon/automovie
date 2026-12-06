@@ -2,7 +2,7 @@ import type {
   IAutoMovieMotionHumanSeated,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import type { IHumanMountOnFrameFrame } from "./HumanMountOnFrame";
+import type { IHumanMountOnFrameFrame } from "./IHumanMountOnFrameFrame";
 import type { MountContext } from "./MountContext";
 import { bind } from "./bind";
 
@@ -29,11 +29,3 @@ export function prepareMountMaterialSeat(
 ): IAutoMovieVector3 | undefined {
   return bind(context, seat, final)?.goal;
 }
-
-export type { IPrepareMountMaterialSeatSite } from "./IPrepareMountMaterialSeatSite";
-
-export type { IPrepareMountMaterialSeatSeatSite } from "./IPrepareMountMaterialSeatSeatSite";
-
-export type { IPrepareMountMaterialSeatContext } from "./IPrepareMountMaterialSeatContext";
-
-export { prepareMountMaterialSeatContext } from "./prepareMountMaterialSeatContext";

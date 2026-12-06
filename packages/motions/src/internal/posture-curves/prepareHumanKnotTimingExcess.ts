@@ -2,6 +2,9 @@ import type { IHumanKnotTimingExcessExcess } from "./IHumanKnotTimingExcessExces
 import type { IHumanQuinticSegmentSegment } from "./quintic/IHumanQuinticSegmentSegment";
 import type { IHumanQuinticSegmentState } from "./quintic/IHumanQuinticSegmentState";
 import { prepareHumanQuinticSegmentState } from "./quintic/prepareHumanQuinticSegmentState";
+import { prepareHumanKnotTimingExcessSnap as prepareSnap } from "./prepareHumanKnotTimingExcessSnap";
+import type { IPrepareHumanKnotTimingExcessCoordinate as ICoordinate } from "./IPrepareHumanKnotTimingExcessCoordinate";
+import type { IPrepareHumanKnotTimingExcessBound as IBound } from "./IPrepareHumanKnotTimingExcessBound";
 
 /**
  * The method's own bound on how far a TOPP-RA grid interval's acceleration and
@@ -87,37 +90,4 @@ export function prepareHumanKnotTimingExcess(
       return { acceleration, speed };
     };
   };
-}
-
-/**
- * A coordinate's fourth derivative's magnitude.
- * Parameter c: Its coefficients.
- * Parameter T: The quintic's duration.
- * Returns: The reader at the quintic's own s.
- */
-function prepareSnap(c: readonly number[], T: number): (s: number) => number {
-  const constant: number = 24 * c[4]!;
-  const linear: number = 120 * c[5]!;
-  const fourth: number = T ** 4;
-  return (s: number): number =>
-    Math.abs((constant + linear * (s / T)) / fourth);
-}
-
-/**
- * A coordinate's fourth derivative and its constant fifth's magnitude.
- */
-interface ICoordinate {
-  snap: (s: number) => number;
-  fifth: number;
-}
-
-/**
- * A coordinate's bounds over an interval: the factors of the path's
- * acceleration and squared velocity.
- */
-interface IBound {
-  snap: number;
-  jerk: number;
-  speed: number;
-  cross: number;
 }

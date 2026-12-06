@@ -1,9 +1,9 @@
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 
-import { RELAY_BATON_RULE_SOURCE } from "../internal/sport-implements/RELAY_BATON_RULE_SOURCE";
+import { RELAY_BATON_BANDS } from "../internal/sport-implements/RELAY_BATON_BANDS";
+import { RELAY_BATON_UNITS } from "../internal/sport-implements/RELAY_BATON_UNITS";
 import { createRelayBatonArchetype } from "../internal/sport-implements/createRelayBatonArchetype";
 
 /** Constructs the relay baton archetype from its recipe. */
@@ -50,11 +50,7 @@ export namespace AutoMovieArchetypeRelayBaton {
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    length: "m",
-    diameter: "m",
-    mass: "kg",
-  };
+  > = RELAY_BATON_UNITS;
 
   /** The parameters: any free dimension fixed to a value inside its band. */
   export interface IParams extends Partial<Record<Dimension, number>> {
@@ -63,23 +59,6 @@ export namespace AutoMovieArchetypeRelayBaton {
   }
 
   /** The band of each free dimension. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> = {
-    length: AutoMovieArchetypeBand.metres(
-      0.28,
-      0.3,
-      `${RELAY_BATON_RULE_SOURCE}: 0.28 to 0.30 m long`,
-    ),
-    diameter: AutoMovieArchetypeBand.metres(
-      0.038,
-      0.042,
-      `${RELAY_BATON_RULE_SOURCE}: an outside diameter of 40 mm +/- 2 mm`,
-    ),
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      0.05,
-      0.07,
-      `${RELAY_BATON_RULE_SOURCE}: not less than 50 g; the rule sets no upper end, and no maker's weight was read`,
-      true,
-    ),
-  };
+  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> =
+    RELAY_BATON_BANDS;
 }

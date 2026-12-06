@@ -1,5 +1,6 @@
 import type {
   IAutoMovieIndexedSoftCloth,
+  IAutoMovieValidation,
   IAutoMovieValidationFailure,
 } from "@automovie/interface";
 
@@ -36,7 +37,9 @@ export function prepareIndexedSoftClothDomain(
   ): ReturnType<typeof AutoMovieEngineSoftBody.prepareStepSoftBodyWithBoundaries>;
 } {
   let indexed: IIndexedSoftClothTopology | undefined;
-  const validation = inspectSoftBodyDomain({ domain }, (cloth) => {
+  const validation: IAutoMovieValidation = inspectSoftBodyDomain(
+    { domain },
+    (cloth: IAutoMovieIndexedSoftCloth): number => {
     indexed = prepareIndexedSoftCloth(cloth);
     return indexed.shortest;
   });
@@ -44,7 +47,10 @@ export function prepareIndexedSoftClothDomain(
   if (indexed === undefined) throw new TypeError("Expected an indexed cloth domain");
   return {
     success: true,
-    prepareStepWithBoundaries: (state = null, externalCapsules = []) =>
+    prepareStepWithBoundaries: (
+      state: string | null = null,
+      externalCapsules: readonly string[] = [],
+    ): ReturnType<typeof prepareSoftBodyBoundaryIntegration> =>
       prepareSoftBodyBoundaryIntegration(domain, state, externalCapsules, indexed),
   };
 }

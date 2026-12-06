@@ -1,19 +1,16 @@
 import { AutoMovieEngineSound } from "@automovie/engine";
-import type {
-  IAutoMovieDialogueMouthTrack,
-  IAutoMovieDialogueSpeakerBinding,
-  IAutoMovieDialogueVisemeCompilation,
-  IAutoMovieMixFilmSound,
-  IAutoMovieProductionFrameRate,
-  IAutoMovieProductionPhonemeChunk,
-  IAutoMovieProductionSoundPlan,
-} from "@automovie/interface";
+import type { IAutoMovieDialogueMouthTrack, IAutoMovieDialogueSpeakerBinding, IAutoMovieDialogueVisemeCompilation, IAutoMovieProductionPhonemeChunk, IAutoMovieProductionSoundPlan } from "@automovie/interface";
+import type { IPlanDialogueMouthsProps } from "./IPlanDialogueMouthsProps";
+import { SAMPLE_RATE } from "./SAMPLE_RATE";
 
 /**
  * Plan mouth motion for dialogue lines bound to one actor.
  *
  * Use one envelope jaw per speech frame. Split each phoneme chunk evenly
  * among its phonemes and place the corresponding visemes on the film clock.
+ *
+ * @param props The admitted lines, speaker bindings and admission frame rate.
+ * @returns The film's dialogue mouth track.
  */
 export function planDialogueMouths(
   props: IPlanDialogueMouthsProps,
@@ -68,26 +65,4 @@ export function planDialogueMouths(
     });
   }
   return { fps, lines };
-}
-
-/**
- * The rate `admitFilmDialogue` decodes every line at.
- */
-const SAMPLE_RATE: IAutoMovieProductionSoundPlan["sampleRate"] = 48_000;
-
-interface IPlanDialogueMouthsProps {
-  /**
-   * The admitted lines, from `admitFilmDialogue`.
-   */
-  lines: readonly IAutoMovieMixFilmSound.ILine[];
-
-  /**
-   * The film's speaker-to-actor bindings.
-   */
-  speakers: readonly IAutoMovieDialogueSpeakerBinding[];
-
-  /**
-   * The film's exact frame rate the lines were admitted on.
-   */
-  frameRate: IAutoMovieProductionFrameRate;
 }

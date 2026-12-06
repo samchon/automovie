@@ -9,7 +9,21 @@ import type {
  * Returns: The reader of the share of the stature from the height's name.
  */
 export function prepareHumanTargetGridHeight(
-  body: Pick<IAutoMovieMotionHumanBody, "measure">,
+  body: {
+    measure: Pick<
+      IAutoMovieMotionHumanBody["measure"],
+      | "stature"
+      | "hipHeight"
+      | "thigh"
+      | "waistHeight"
+      | "chestHeight"
+      | "shoulderHeight"
+      | "neckHeight"
+      | "eyeHeight"
+      | "upperArm"
+      | "forearm"
+    >;
+  },
 ): (name: IAutoMovieMotionHumanTargetGrid.Height) => number {
   const m = body.measure;
   return (name: IAutoMovieMotionHumanTargetGrid.Height): number => {

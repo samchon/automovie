@@ -1,7 +1,7 @@
 import type { IAutoMovieSampledChannel } from "@automovie/interface";
 import * as THREE from "three";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { applySampledObjectMotion } from "./applySampledObjectMotion";
 
 describe("applySampledObjectMotion", (): void => {
@@ -76,7 +76,7 @@ describe("applySampledObjectMotion", (): void => {
     const mesh: THREE.Mesh = new THREE.Mesh(morphGeometry(1));
     const line: THREE.Line = new THREE.Line(morphGeometry(2));
     const points: THREE.Points = new THREE.Points(morphGeometry(3));
-    points.morphTargetInfluences![2] = 0.75;
+    points.morphTargetInfluences = [0, 0, 0.75];
     // Neither a plain object nor a mesh without targets takes weights.
     const plain: THREE.Mesh = new THREE.Mesh();
     node.add(mesh, line, points, new THREE.Object3D(), plain);

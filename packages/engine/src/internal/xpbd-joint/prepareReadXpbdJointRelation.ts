@@ -9,8 +9,8 @@ import { normalize as normalizeQuaternion } from "../rotation/quaternion/normali
  * A joint's relation at the present poses: the child's anchor frame relative to
  * the parent's, normalised, the rotation its admission and its coordinates
  * read.
- * Parameter joint: The joint.
- * Returns: The child's anchor frame in the parent's, unit.
+ * @param joint The joint.
+ * @returns The child's anchor frame in the parent's, unit.
  */
 export function prepareReadXpbdJointRelation(
   joint: Pick<

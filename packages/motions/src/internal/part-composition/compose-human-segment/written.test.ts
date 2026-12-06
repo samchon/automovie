@@ -1,7 +1,6 @@
 import type { IAutoMovieMotionHumanPosture } from "@automovie/interface";
 
-import { assert, test } from "../../../../../../test/src/support/unit";
-import { humanPostureHeadingAngles } from "../../body-kinematics/humanPostureHeadingAngles";
+import { assert, test } from "../../../../../../tooling/test-runner/src/support/unit";
 import { written } from "./written";
 
 test("written", async (t) => {
@@ -16,6 +15,7 @@ test("written", async (t) => {
 
   await t.test("writes the pose's joints over the posture's, a missing axis at zero", () => {
     const shown = written(posture, {
+      skeleton: "human",
       root: null,
       joints: [
         { bone: "leftLowerArm", flexion: 40, abduction: null, twist: -3 },
@@ -28,20 +28,20 @@ test("written", async (t) => {
   });
 
   await t.test("writes the pose's root and its heading", () => {
-    const rotation = { x: 0, y: Math.SQRT1_2, z: 0, w: Math.SQRT1_2 };
+    // A quarter turn about +Y carries forward +Z onto +X: yaw 90°, level.
     const shown = written(posture, {
+      skeleton: "human",
       root: {
         translation: { x: 3, y: 1, z: -1 },
-        rotation,
+        rotation: { x: 0, y: Math.SQRT1_2, z: 0, w: Math.SQRT1_2 },
         scale: { x: 1, y: 1, z: 1 },
       },
       joints: [],
     });
     assert.deepEqual(shown.root, { x: 3, y: 1, z: -1 });
-    const heading = humanPostureHeadingAngles(rotation);
-    assert.equal(shown.yaw, heading.yaw);
-    assert.equal(shown.pitch, heading.pitch);
-    assert.equal(shown.roll, heading.roll);
+    assert.ok(Math.abs(shown.yaw - 90) < 1e-9);
+    assert.ok(Math.abs(shown.pitch) < 1e-9);
+    assert.ok(Math.abs(shown.roll) < 1e-9);
     assert.deepEqual(shown.joints, posture.joints);
   });
 });

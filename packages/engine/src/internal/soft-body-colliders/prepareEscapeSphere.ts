@@ -9,7 +9,7 @@ import type { SoftBodyEscape } from "./SoftBodyEscape";
 export function prepareEscapeSphere(
   collider: IAutoMovieSoftColliderSphere,
 ): SoftBodyEscape {
-  const { center, radius } = collider;
+  const { center, radius }: IAutoMovieSoftColliderSphere = collider;
   return (predicted: Float64Array<ArrayBufferLike>, base: number): void => {
     const dx: number = predicted[base] - center.x;
     const dy: number = predicted[base + 1] - center.y;

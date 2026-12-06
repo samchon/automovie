@@ -32,7 +32,7 @@ export function custodyLaunch<Instant extends string>(
     props.sides.forEach((side: AutoMovieHumanSide): void => {
       motionHumanHeld(context, side, props.prop);
     });
-  else if (!(taken < release))
+  else if (taken >= release)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "from",
@@ -51,7 +51,7 @@ export function custodyLaunch<Instant extends string>(
   admitTargetFlight(aim);
   const back: number | undefined =
     aim.type === "rebound" ? props.phases.time(aim.time) : undefined;
-  if (back !== undefined && !(back > release))
+  if (back !== undefined && back <= release)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "aim.at",

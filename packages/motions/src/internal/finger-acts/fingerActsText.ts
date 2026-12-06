@@ -6,7 +6,7 @@ import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHuman
 
 import type { AutoMovieMotionHumanFingerActs } from "../../handling/AutoMovieMotionHumanFingerActs";
 import type { IStroke } from "./IStroke";
-import { SIDES } from "./SIDES";
+import { SIDES } from "../reference-frames/SIDES";
 import { thumbKeys } from "./thumbKeys";
 import { recoveredCuts } from "./recoveredCuts";
 

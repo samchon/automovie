@@ -1,11 +1,10 @@
+import { AutoMovieEngineRigidTransform } from "@automovie/engine";
 import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanPosture, IAutoMovieRigidTransform, IAutoMovieMotionHumanEffectorHeld, IAutoMovieMotionHumanPropReader } from "@automovie/interface";
 import type { IHumanChainPrepared } from "../limb-chain-placement/IHumanChainPrepared";
 import { prepareHumanChainPlace } from "../body-kinematics/prepareHumanChainPlace";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanFrameReader } from "../reference-frames/IHumanFrameReader";
 import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
-import { relative } from "./relative";
-import { compose } from "./compose";
 
 /**
  * A held prop's site (its origin when none is named) in the carrying hand's
@@ -22,6 +21,9 @@ export function prepareHeldSite(
     context.body,
     chain,
   )(posture).frames.at(-1)!;
+  // The hand is fixed over the reader, so its inverse is bound once.
+  const inHand: (world: IAutoMovieRigidTransform) => IAutoMovieRigidTransform =
+    AutoMovieEngineRigidTransform.prepareRelative(hand);
   const reader: IAutoMovieMotionHumanPropReader = context.prop(effector.prop);
   const siteAt: ((t: number) => IAutoMovieRigidTransform) | undefined =
     effector.site === undefined
@@ -34,7 +36,7 @@ export function prepareHeldSite(
   return (t: number): IAutoMovieRigidTransform => {
     const film: number = context.offset + t;
     const held: IAutoMovieRigidTransform = prop.at(t);
-    if (effector.site === undefined) return relative(hand, held);
+    if (effector.site === undefined) return inHand(held);
     const site: IAutoMovieRigidTransform | undefined = siteAt?.(film);
     if (site === undefined)
       throw new AutoMovieMotionHumanRefusal({
@@ -44,6 +46,10 @@ export function prepareHeldSite(
         reason: `${effector.prop} has no site ${effector.site}`,
         fix: "name a site the prop has, or aim its origin",
       });
-    return relative(hand, compose(held, relative(reader.frame(film), site)));
+    return inHand(
+      AutoMovieEngineRigidTransform.prepareCompose(held)(
+        AutoMovieEngineRigidTransform.prepareRelative(reader.frame(film))(site),
+      ),
+    );
   };
 }

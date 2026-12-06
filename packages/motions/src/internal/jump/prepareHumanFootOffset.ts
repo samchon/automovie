@@ -1,15 +1,8 @@
-import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
-import type {
-  AutoMovieHumanSide,
-  IAutoMovieHumanoidSurfaces,
-  IAutoMovieVector3,
-} from "@automovie/interface";
-
+import { AutoMovieEngineBoneIndex, AutoMovieEngineVector3 } from "@automovie/engine";
+import type { AutoMovieHumanSide, IAutoMovieHumanoidSurfaces, IAutoMovieVector3 } from "@automovie/interface";
 import type { IHumanFootOffsetBody } from "../foot-support/IHumanFootOffsetBody";
 import { prepareHumanFootOffsetArticulated } from "../foot-support/prepareHumanFootOffsetArticulated";
+import type { HumanFootOffsetPreparePoint } from "./HumanFootOffsetPreparePoint";
 
 /**
  * Read a sole point in ankle-local metres with its actual toe articulation.
@@ -39,11 +32,9 @@ export function prepareHumanFootOffset(
   const owner: number = AutoMovieEngineBoneIndex[socket.bone];
   const local: IAutoMovieVector3 = socket.point;
   if (owner === index) return (): IAutoMovieVector3 => local;
-  const read = prepareHumanFootOffsetArticulated(
+  const read: ReturnType<typeof prepareHumanFootOffsetArticulated> = prepareHumanFootOffsetArticulated(
     AutoMovieEngineVector3.subtract(body.rest[owner]!, foot),
     local,
   );
   return (toes: number = 0): IAutoMovieVector3 => read(toes);
 }
-
-type HumanFootOffsetPreparePoint = "heel" | "ball" | "toe" | "sole" | "mtp";

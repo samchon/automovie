@@ -1,16 +1,18 @@
 import { AutoMovieEngineCollision } from "@automovie/engine";
-import type {
-  IAutoMovieConstraintViolation,
-  IAutoMovieInspectionDiagnostics,
-  IAutoMoviePlacedContinuity,
-} from "@automovie/interface";
+import type { IAutoMovieInspectionDiagnostics, IAutoMoviePlacedContinuity } from "@automovie/interface";
 import type { Matrix4, Object3D } from "three";
-import type { IAutoMovieRenderObservePlacedSceneCheck } from "../../scene/IAutoMovieRenderObservePlacedSceneCheck";
 import type { IAutoMovieRenderObservePlacedSceneProps } from "../../scene/IAutoMovieRenderObservePlacedSceneProps";
 import type { IAutoMovieRenderObservePlacedSceneResult } from "../../scene/IAutoMovieRenderObservePlacedSceneResult";
-import type { IAutoMoviePlacedObligation } from "../collision-inspection/IAutoMoviePlacedObligation";
+import type { IPlacedObligation } from "../collision-inspection/IPlacedObligation";
 import { inspectNativePlacement } from "../collision-inspection/inspectNativePlacement";
 import { measurePlacedObligation } from "../collision-inspection/measurePlacedObligation";
+import { NATIVE_CHECK } from "../collision-inspection/NATIVE_CHECK";
+import { CHECK_NAMES } from "./CHECK_NAMES";
+import { SOURCE_CHECKS } from "./SOURCE_CHECKS";
+import type { IPlacedCheckIdentity } from "./IPlacedCheckIdentity";
+import { receivedCoverage } from "./receivedCoverage";
+import { withReceivedContact } from "./withReceivedContact";
+import { appendViolations } from "./appendViolations";
 
 /**
  * Observe displayed native placement and the source checks selected for a
@@ -72,7 +74,7 @@ export function observePlacedScene(
   for (const rule of checks ?? []) {
     const check: string = CHECK_NAMES[rule.input.kind];
     provided.add(check);
-    const identity: IIdentity = {
+    const identity: IPlacedCheckIdentity = {
       check,
       key: rule.key,
       required: rule.required,
@@ -84,7 +86,7 @@ export function observePlacedScene(
       time,
     );
     if (evidence !== undefined) coverage.push(evidence);
-    const observed: IAutoMoviePlacedObligation = measurePlacedObligation(
+    const observed: IPlacedObligation = measurePlacedObligation(
       scene,
       matrices,
       rule.input,
@@ -126,164 +128,4 @@ export function observePlacedScene(
           "This placed occurrence supplies no authored observation or expectation for this check.",
       });
   return { findings, coverage };
-}
-
-/**
- * Check name of the native placement and physical frame findings.
- */
-const NATIVE_CHECK: string = "placed-transform";
-
-/**
- * Check name of a rule's received contact evidence.
- */
-const RECEIVED_CHECK: string = "received-contact";
-
-/**
- * Check name of each obligation kind.
- */
-const CHECK_NAMES: Readonly<Record<IInput["kind"], string>> = {
-  support: "support",
-  "scene-support": "support",
-  grip: "grip",
-  "scene-grip": "grip",
-  step: "transform-continuity",
-  custody: "custody",
-  transform: "authored-transform",
-  track: "authored-track",
-};
-
-/**
- * Source checks reported as optional and unsupported when no rule supplies
- * them.
- */
-const SOURCE_CHECKS: readonly string[] = [
-  "support",
-  "grip",
-  "transform-continuity",
-  "custody",
-  "authored-track",
-];
-
-type IInput = IAutoMovieRenderObservePlacedSceneCheck["input"];
-
-type IIdentity = {
-  readonly check: string;
-  readonly key: string;
-  readonly required: boolean;
-  readonly paths?: readonly string[];
-};
-
-/**
- * The optional coverage row of a rule's received contact evidence at this
- * clock: checked when measured or confirmed absent under complete observation,
- * unsupported with the producer's reason when the pair was unobservable.
- */
-function receivedCoverage(
-  rule: IAutoMovieRenderObservePlacedSceneCheck,
-  check: string,
-  time: IAutoMovieInspectionDiagnostics.ITime | undefined,
-): IAutoMovieInspectionDiagnostics.ICoverage | undefined {
-  const touch: IAutoMovieRenderObservePlacedSceneCheck["observedContact"] =
-    rule.observedContact;
-  if (touch === undefined || touch.seconds !== time?.filmTime) return undefined;
-  const identity: IIdentity = {
-    check: RECEIVED_CHECK,
-    key: `${check}:${rule.key}`,
-    required: false,
-    ...(rule.paths === undefined ? {} : { paths: rule.paths }),
-  };
-  return !touch.success
-    ? { ...identity, success: false, type: "unsupported", reason: touch.reason }
-    : { ...identity, success: true };
-}
-
-/**
- * The witness with the rule's received evidence at this clock: a zero contact
- * count when confirmed absent, the received separation when measured, and the
- * normal impulse when the measured pair touched with solver evidence.
- */
-function withReceivedContact(
-  witness: IAutoMovieInspectionDiagnostics.IWitness,
-  rule: IAutoMovieRenderObservePlacedSceneCheck,
-  time: IAutoMovieInspectionDiagnostics.ITime | undefined,
-): IAutoMovieInspectionDiagnostics.IWitness {
-  const touch: IAutoMovieRenderObservePlacedSceneCheck["observedContact"] =
-    rule.observedContact;
-  if (touch === undefined || touch.seconds !== time?.filmTime) return witness;
-  if (touch.success && touch.type === "absent")
-    return {
-      ...witness,
-      measurements: [
-        ...(witness.measurements ?? []),
-        { name: "received-contacts", value: 0, unit: "count" },
-      ],
-    };
-  if (!touch.success || touch.type !== "measured") return witness;
-  const received: IAutoMovieInspectionDiagnostics.IMeasurement[] = [
-    { name: "received-separation", value: touch.separation, unit: "m" },
-  ];
-  if (touch.separation <= 0 && touch.impulse !== null && touch.impulse >= 0)
-    received.push({
-      name: "received-normal-impulse",
-      value: touch.impulse,
-      unit: "N s",
-    });
-  return {
-    ...witness,
-    measurements: [...(witness.measurements ?? []), ...received],
-  };
-}
-
-/**
- * Append one confirmed finding per distinct violation of a rule, merging the
- * expectations of violations that share kind, path and severity, and ranking
- * each by the magnitude of the measure its path names.
- */
-function appendViolations(
-  findings: IAutoMovieInspectionDiagnostics.IFinding[],
-  check: string,
-  key: string,
-  paths: readonly string[],
-  violations: readonly IAutoMovieConstraintViolation[],
-  witness: IAutoMovieInspectionDiagnostics.IWitness,
-): void {
-  if (violations.length === 0) return;
-  const unique: Map<string, IAutoMovieConstraintViolation> = new Map();
-  for (const violation of violations) {
-    const identity: string = JSON.stringify([
-      violation.kind,
-      violation.path,
-      violation.severity,
-    ]);
-    const prior: IAutoMovieConstraintViolation | undefined =
-      unique.get(identity);
-    unique.set(
-      identity,
-      prior === undefined || prior.expected === violation.expected
-        ? violation
-        : {
-            ...violation,
-            expected: `${prior.expected}. ${violation.expected}`,
-          },
-    );
-  }
-  for (const violation of unique.values()) {
-    const measure: IAutoMovieInspectionDiagnostics.IMeasurement | undefined = witness.measurements?.find(
-      ({ name }: IAutoMovieInspectionDiagnostics.IMeasurement): boolean =>
-        violation.path.endsWith(`.${name}`),
-    );
-    findings.push({
-      check,
-      key,
-      code: `${check}-${violation.kind}-${violation.severity}`,
-      paths: [...new Set([...paths, violation.path])],
-      category: violation.severity,
-      confidence: "confirmed",
-      message: violation.expected,
-      witness:
-        measure === undefined || typeof measure.value !== "number"
-          ? witness
-          : { ...witness, rank: Math.abs(measure.value) },
-    });
-  }
 }

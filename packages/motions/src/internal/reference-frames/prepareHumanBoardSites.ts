@@ -19,6 +19,14 @@ export function prepareHumanBoardSites(
     (site) => site.id === second,
   );
   if (a === undefined || b === undefined) return undefined;
+  if (board.prepareSites !== undefined) {
+    // One call reads a rigid board's frame once for both sites.
+    const read = board.prepareSites([first, second]);
+    return (film) => {
+      const [siteA, siteB] = read(film);
+      return [siteA!, siteB!];
+    };
+  }
   if (board.prepareSite !== undefined) {
     const readA = board.prepareSite(first);
     const readB = board.prepareSite(second);

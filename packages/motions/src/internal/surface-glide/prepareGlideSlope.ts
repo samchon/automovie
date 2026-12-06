@@ -1,16 +1,5 @@
-import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-  AutoMovieEngineMath,
-  AutoMovieEngineFilmTolerance,
-} from "@automovie/engine";
-import type {
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieQuaternion,
-  IAutoMovieMotionHumanPropReader,
-  IAutoMovieAffordance,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import { AutoMovieEngineQuaternion, AutoMovieEngineVector3, AutoMovieEngineMath, AutoMovieEngineFilmTolerance } from "@automovie/engine";
+import type { IAutoMovieMotionHumanActionContext, IAutoMovieQuaternion, IAutoMovieMotionHumanPropReader, IAutoMovieAffordance, IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import type { IHumanMaterialContactFace } from "../material-contact/geometry/IHumanMaterialContactFace";
 import { humanMaterialContactPerimeter } from "../material-contact/geometry/humanMaterialContactPerimeter";
@@ -18,6 +7,8 @@ import { prepareHumanMaterialContact } from "../material-contact/site/prepareHum
 import { prepareHumanMaterialContactWorld } from "../material-contact/geometry/prepareHumanMaterialContactWorld";
 import type { IGlideSlope } from "./IGlideSlope";
 import type { IGlideSlopeEdge } from "./IGlideSlopeEdge";
+import { UP } from "../reference-frames/UP";
+import { NORMAL } from "./prepareGlideSlope-operations/NORMAL";
 
 /**
  * Resolve a finite, fixed ski deck at the start of the glide.
@@ -181,18 +172,3 @@ export function prepareGlideSlope(
     },
   };
 }
-
-/**
- * World up for the heading and reference slope.
- */
-const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
-
-/**
- * How far the entering boots' material may lie off the slope's plane, metres:
- * a contact site's placement bound (`AutoMovieEngineFilmTolerance.SITE`).
- */
-
-/**
- * Angular agreement required between the material and authored plane.
- */
-const NORMAL: number = Math.cos(0.25 * AutoMovieEngineQuaternion.DEG2RAD);

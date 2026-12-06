@@ -1,15 +1,14 @@
 import {
   AutoMovieEngineBoneIndex,
   AutoMovieEngineKinematics,
-  AutoMovieEnginePhysics,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
 } from "@automovie/engine";
 import type {
-  AutoMovieHumanSide,
   AutoMovieHumanoidBone,
   AutoMovieHumanoidRegion,
   AutoMovieHumanoidSocket,
+  AutoMovieHumanSide,
   IAutoMovieHumanoidSurfaces,
   IAutoMovieMotionHumanBody,
   IAutoMovieMotionHumanHand,
@@ -19,13 +18,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { HumanHandShape } from "../hand-kinematics/presets/HumanHandShape";
-import type { HumanSideLabel } from "../hand-kinematics/HumanSideLabel";
-import type {
-  IHumanColliderPlacementPlaced,
-} from "./IHumanColliderPlacementPlaced";
-import { prepareHumanColliderPlacement } from "./prepareHumanColliderPlacement";
 import { preparePoseBones } from "../body-kinematics/preparePoseBones";
+import type { HumanSideLabel } from "../hand-kinematics/HumanSideLabel";
+import { HumanHandShape } from "../hand-kinematics/presets/HumanHandShape";
+import type { IHumanHandTipShaped } from "./IHumanHandTipShaped";
+import { prepareHumanHandTipPad } from "./prepareHumanHandTipPad";
 
 /**
  * A digit's tip or pad frame from the wrist under a hand shape with its
@@ -51,8 +48,8 @@ export function prepareHumanHandTip(
   const thumbs: Partial<
     Record<AutoMovieHumanoidBone, readonly [number, number, number]>
   > = HumanHandShape(side, form);
-  const shaped: readonly IShaped[] = Object.entries(thumbs).map(
-    ([bone, a]): IShaped => ({
+  const shaped: readonly IHumanHandTipShaped[] = Object.entries(thumbs).map(
+    ([bone, a]): IHumanHandTipShaped => ({
       bone: bone as AutoMovieHumanoidBone,
       flexion: a![0],
       abduction: a![1],
@@ -77,10 +74,10 @@ export function prepareHumanHandTip(
     AutoMovieEngineKinematics.prepareResolveAutoMovieHumanoidSurfacePlace(
       region,
     );
-  const padOf: ReturnType<typeof preparePadOf> | undefined = surface.endsWith(
+  const padOf: ReturnType<typeof prepareHumanHandTipPad> | undefined = surface.endsWith(
     "Pad",
   )
-    ? preparePadOf(body, region.bone)
+    ? prepareHumanHandTipPad(body, region.bone)
     : undefined;
   const posing: ReturnType<typeof preparePoseBones> = preparePoseBones(body);
   return (curl: number): IAutoMovieMotionHumanHand.IFrame => {
@@ -88,7 +85,7 @@ export function prepareHumanHandTip(
       skeleton,
       root: null,
       joints: shaped.map(
-        ({ bone, flexion, abduction, twist, curls }: IShaped) => ({
+        ({ bone, flexion, abduction, twist, curls }: IHumanHandTipShaped) => ({
           bone,
           flexion: flexion + (curls ? curl : 0),
           abduction,
@@ -118,81 +115,5 @@ export function prepareHumanHandTip(
       normal: AutoMovieEngineQuaternion.rotateVector(inverse, placed.normal),
       forward,
     };
-  };
-}
-
-/**
- * A shape's joint, clinical degrees, and whether a curl flexes it.
- */
-interface IShaped {
-  bone: AutoMovieHumanoidBone;
-  flexion: number;
-  abduction: number;
-  twist: number;
-  curls: boolean;
-}
-
-/**
- * A digit pad's point: the support of the digit's collider along the pad's
- * outward normal (`physicalShapeSurfaceAnchor`), the shape that reaches
- * farthest along it where the bone carries more than one; the surface table's
- * point where the bone carries no collider.
- * @param body The body.
- * @param bone The digit bone the pad rides.
- * @returns The reader of the pad's point, world metres, at the posed hand's
- * bones and the pad's surface frame on the posed bone, world metres.
- */
-function preparePadOf(
-  body: IAutoMovieMotionHumanBody,
-  bone: AutoMovieHumanoidBone,
-): (
-  bones: IAutoMovieResolvedBones,
-  placed: Pick<IAutoMovieHumanoidSurfaces.IPlaceResult, "point" | "normal">,
-) => IAutoMovieVector3 {
-  const rides: number = AutoMovieEngineBoneIndex[bone];
-  const place: (
-    bones: IAutoMovieResolvedBones,
-  ) => IHumanColliderPlacementPlaced[] = prepareHumanColliderPlacement(body);
-  // The support readers of the shapes of the bone's segments, in their order.
-  const anchors: readonly ReturnType<
-    typeof AutoMovieEnginePhysics.preparePhysicalShapeSurfaceAnchor
-  >[] = body.colliders.segments.flatMap(
-    (segment): ReturnType<
-      typeof AutoMovieEnginePhysics.preparePhysicalShapeSurfaceAnchor
-    >[] =>
-      segment.bone !== bone
-        ? []
-        : segment.shapes.map((shape) =>
-            AutoMovieEnginePhysics.preparePhysicalShapeSurfaceAnchor(shape),
-          ),
-  );
-  return (
-    bones: IAutoMovieResolvedBones,
-    placed: Pick<IAutoMovieHumanoidSurfaces.IPlaceResult, "point" | "normal">,
-  ): IAutoMovieVector3 => {
-    let best: IAutoMovieVector3 = placed.point;
-    let reach: number = -Infinity;
-    const only: (IAutoMovieResolvedBone | undefined)[] = [];
-    only[rides] = bones[rides];
-    let next: number = 0;
-    for (const collider of place(only)) {
-      if (collider.bone !== bone) continue;
-      const outward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-        AutoMovieEngineQuaternion.inverse(collider.pose.rotation),
-        placed.normal,
-      );
-      for (let i: number = 0; i < collider.shapes.length; ++i) {
-        const anchor: IAutoMovieVector3 = anchors[next++]!(
-          collider.pose,
-          outward,
-        ).point;
-        const along: number = AutoMovieEngineVector3.dot(anchor, placed.normal);
-        if (along > reach) {
-          reach = along;
-          best = anchor;
-        }
-      }
-    }
-    return best;
   };
 }

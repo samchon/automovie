@@ -1,9 +1,6 @@
-import type {
-  IAutoMovieMotionHumanLayer,
-  IAutoMovieMotionHumanLayerSource,
-  IAutoMovieMotionHumanPerformance,
-  IAutoMovieMotionHumanPerformanceState,
-} from "@automovie/interface";
+import type { IAutoMovieMotionHumanLayer, IAutoMovieMotionHumanPerformance, IAutoMovieMotionHumanPerformanceState } from "@automovie/interface";
+
+import { sourced } from "./source-human-layers/sourced";
 
 /** Tag authored whole-film, value, and factory layers in declaration order. */
 export function sourceHumanLayers(
@@ -24,16 +21,4 @@ export function sourceHumanLayers(
       ),
     }),
   );
-}
-
-/** Tag one layer without changing an already tagged source. */
-function sourced(
-  input: IAutoMovieMotionHumanLayer.IInput,
-): IAutoMovieMotionHumanLayerSource {
-  if (input.type !== undefined) return input;
-  if (input.layer === undefined) return { type: "wholeFilm", layer: input };
-  const { layer, start, end, fade, anchor } = input;
-  return typeof layer === "function"
-    ? { type: "factory", factory: layer, start, end, fade, anchor }
-    : { type: "value", layer, start, end, fade, anchor };
 }

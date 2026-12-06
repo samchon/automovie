@@ -1,6 +1,5 @@
 import type { IAutoMovieMotionChain, IAutoMovieMotionPreparationSuccess, IAutoMovieQuaternion } from "@automovie/interface";
 
-import { AutoMovieEngineFilmTolerance } from "../constants/AutoMovieEngineFilmTolerance";
 import type { IAutoMovieEngineMotionChainAlong } from "./IAutoMovieEngineMotionChainAlong";
 import type { IAutoMovieEngineMotionChainCrack } from "./IAutoMovieEngineMotionChainCrack";
 import type { IAutoMovieEngineMotionChainWave } from "./IAutoMovieEngineMotionChainWave";
@@ -11,6 +10,10 @@ import { chainPrepareReach } from "../internal/motion-chain/chainPrepareReach";
 import { chainPrepareReachAttitude } from "../internal/motion-chain/chainPrepareReachAttitude";
 import { chainAlongCurve } from "../internal/motion-chain/chainAlongCurve";
 import { chainWave } from "../internal/motion-chain/chainWave";
+import { AIM_ITERATIONS as INTERNAL_AIM_ITERATIONS } from "../internal/motion-chain/AIM_ITERATIONS";
+import { AIM_READ as INTERNAL_AIM_READ } from "../internal/motion-chain/AIM_READ";
+import { AIM_TOLERANCE as INTERNAL_AIM_TOLERANCE } from "../internal/motion-chain/AIM_TOLERANCE";
+import { REACH_TOLERANCE as INTERNAL_REACH_TOLERANCE } from "../internal/motion-chain/REACH_TOLERANCE";
 
 /**
  * Solves an articulated chain of any rig against a goal: aiming it, so an axis
@@ -28,26 +31,23 @@ import { chainWave } from "../internal/motion-chain/chainWave";
  */
 export namespace AutoMovieEngineMotionChain {
   /** The pass budget for a joint-limited aim fitted at a key. */
-  export const AIM_ITERATIONS: number = 32;
+  export const AIM_ITERATIONS: number = INTERNAL_AIM_ITERATIONS;
 
   /** The residual, degrees, at which a key fit stops. */
-  export const AIM_TOLERANCE: number = 1e-3;
+  export const AIM_TOLERANCE: number = INTERNAL_AIM_TOLERANCE;
 
   /**
    * The default aim budget for a moving target: one weighted pass, skipped
    * when the chain already points within the film's angular refinement.
    */
-  export const AIM_READ: IAutoMovieMotionChain.ISolver = {
-    iterations: 1,
-    tolerance: AutoMovieEngineFilmTolerance.REFINEMENT_ANGLE,
-  };
+  export const AIM_READ: IAutoMovieMotionChain.ISolver = INTERNAL_AIM_READ;
 
   /**
    * The residual of a two-link or one-link reach, metres, at or below which an
    * asked attitude is kept: a tenth of a millimetre, far under any contact a
    * caller tests.
    */
-  export const REACH_TOLERANCE: number = 1e-4;
+  export const REACH_TOLERANCE: number = INTERNAL_REACH_TOLERANCE;
 
   /** Fixed aim geometry, with one optional weight in [0, 1] per link. */
   export type IAimSource = Pick<

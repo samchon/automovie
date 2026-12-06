@@ -11,15 +11,16 @@ import { prepareHipJoints } from "../rider-placement/equestrian/prepareHipJoints
 import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";
 import { prepareExternalHumanFrame } from "../reference-frames/prepareExternalHumanFrame";
 import { contact as humanSupportFrameContact } from "../carrier-support/human-support-frame/contact";
-import { UP } from "./prepareBaseGlide-operations/UP";
-import { FORWARD } from "./prepareBaseGlide-operations/FORWARD";
-import { SIDES } from "./prepareBaseGlide-operations/SIDES";
+import { UP } from "../reference-frames/UP";
+import { FORWARD } from "../reference-frames/FORWARD";
+import { SIDES } from "../reference-frames/SIDES";
 import { ACROSS } from "./prepareBaseGlide-operations/ACROSS";
 import { midpoint } from "./prepareBaseGlide-operations/midpoint";
 import { placed } from "./prepareBaseGlide-operations/placed";
 import { firstFrame } from "./prepareBaseGlide-operations/firstFrame";
 import { parameter } from "./prepareBaseGlide-operations/parameter";
 import type { IStroke } from "./prepareBaseGlide-operations/IStroke";
+import { ORIGIN } from "../reference-frames/ORIGIN";
 
 /**
  * Prepare the board or bilateral runner stance from the declared contacts.
@@ -169,7 +170,7 @@ export function prepareBaseGlide<Instant extends string>(
   function runners(route: Exclude<typeof on, { type: "deck" }>): IAutoMovieMotionHumanPreparedPart {
     const from: number = phases.time(route.start);
     const to: number = phases.time(route.end);
-    if (!(0 <= from && from < to && to <= phases.end))
+    if (from < 0 || to <= from || to > phases.end)
       throw parameter("on.end", to, "give the glide an ordered window within the phases");
     const speed: number = AutoMovieMotionHumanRefusal.Bound.above(
       "on.speed",
@@ -243,12 +244,8 @@ export function prepareBaseGlide<Instant extends string>(
       AutoMovieEngineRigidTransform.prepareRelative(leftSite);
     const fromRight: ReturnType<typeof AutoMovieEngineRigidTransform.prepareRelative> =
       AutoMovieEngineRigidTransform.prepareRelative(rightSite);
-    const identity: IAutoMovieRigidTransform = {
-      position: { x: 0, y: 0, z: 0 },
-      rotation: { x: 0, y: 0, z: 0, w: 1 },
-    };
-    const leftAnkle: IAutoMovieRigidTransform = fromLeft(identity);
-    const rightAnkle: IAutoMovieRigidTransform = fromRight(identity);
+    const leftAnkle: IAutoMovieRigidTransform = fromLeft(ORIGIN);
+    const rightAnkle: IAutoMovieRigidTransform = fromRight(ORIGIN);
     const offsets: Record<AutoMovieHumanSide, IAutoMovieRigidTransform> = {
       left: leftAnkle,
       right: rightAnkle,
@@ -366,7 +363,7 @@ export function prepareBaseGlide<Instant extends string>(
     return (route.strokes ?? []).map((stroke, i): IStroke => {
       const start: number = phases.time(stroke.start);
       const end: number = phases.time(stroke.end);
-      if (!(previous <= start && start < end && end <= to) || single !== undefined)
+      if (previous > start || start >= end || end > to || single !== undefined)
         throw parameter(`on.strokes[${i}]`, start, "order the strokes inside the glide and leave both sides available");
       previous = end;
       const middle: number = (start + end) / 2;

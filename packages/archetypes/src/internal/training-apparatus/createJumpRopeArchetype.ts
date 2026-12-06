@@ -3,11 +3,14 @@ import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeJumpRope } from "../../gym/AutoMovieArchetypeJumpRope";
+import type { AutoMovieArchetypeJumpRope } from "../../gym/AutoMovieArchetypeJumpRope";
 import type { IJumpRopeCable } from "./IJumpRopeCable";
 import type { IJumpRopeHandle } from "./IJumpRopeHandle";
-import type { IJumpRopePickResult } from "./IJumpRopePickResult";
-import type { JumpRopeFigures } from "./JumpRopeFigures";
+import { JUMP_ROPE_BANDS } from "./JUMP_ROPE_BANDS";
+import { JUMP_ROPE_CABLES } from "./JUMP_ROPE_CABLES";
+import { JUMP_ROPE_CORD } from "./JUMP_ROPE_CORD";
+import { JUMP_ROPE_HANDLES } from "./JUMP_ROPE_HANDLES";
+import { JUMP_ROPE_UNITS } from "./JUMP_ROPE_UNITS";
 
 /** A skipping rope:two handles joined by a cord, laid straight on the floor. */
 export function createJumpRopeArchetype(
@@ -20,34 +23,17 @@ export function createJumpRopeArchetype(
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeJumpRope.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeJumpRope.Dimension>(
       "jumpRope",
-      AutoMovieArchetypeJumpRope.UNITS,
+      JUMP_ROPE_UNITS,
       seed,
       params,
     );
-  /**
-   * One of Rogue's lists, given or picked whole.
-   */
-  function pick<Name extends string>(
-    axis: string,
-    given: Name | undefined,
-    models: Readonly<Record<Name, JumpRopeFigures>>,
-  ): IJumpRopePickResult<Name> {
-    return draw.model<Name>(axis, given, models);
-  }
-  const cable: IJumpRopeCable = pick(
-    "cable",
-    params.cable,
-    AutoMovieArchetypeJumpRope.CABLES,
-  );
-  const handle: IJumpRopeHandle = pick(
-    "handle",
-    params.handle,
-    AutoMovieArchetypeJumpRope.HANDLES,
-  );
+  // Each of Rogue's lists, given or picked whole.
+  const cable: IJumpRopeCable = draw.model("cable", params.cable, JUMP_ROPE_CABLES);
+  const handle: IJumpRopeHandle = draw.model("handle", params.handle, JUMP_ROPE_HANDLES);
   const d: Record<AutoMovieArchetypeJumpRope.Dimension, number> = {
-    ...draw.dimensions(AutoMovieArchetypeJumpRope.BANDS),
-    length: cable.figures.length!,
-    handleLength: handle.figures.handleLength!,
+    ...draw.dimensions(JUMP_ROPE_BANDS),
+    length: cable.figures.length,
+    handleLength: handle.figures.handleLength,
   };
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeJumpRope.Affordance,
@@ -64,7 +50,7 @@ export function createJumpRopeArchetype(
   const end: number = inner + d.handleLength;
   builder.rod(
     "cord",
-    AutoMovieArchetypeJumpRope.CORD / 2,
+    JUMP_ROPE_CORD / 2,
     AutoMovieEngineVector3.create(-inner, r, 0),
     AutoMovieEngineVector3.create(inner, r, 0),
     {

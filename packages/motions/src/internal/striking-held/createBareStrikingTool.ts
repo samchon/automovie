@@ -7,7 +7,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import { readStrikingHeldEdgeDirection } from "./readStrikingHeldEdgeDirection";
-import { prepareOffset as humanHandPrepareOffset } from "../hand-placement/human-hand/prepareOffset";
+import { prepareOffset } from "../hand-placement/human-hand/prepareOffset";
 
 /**
  * Use the hand's grip socket, wrist-to-knuckle axis and little-finger side as
@@ -17,7 +17,7 @@ export function createBareStrikingTool(
   body: IAutoMovieMotionHumanBody,
   side: AutoMovieHumanSide,
 ): IAutoMovieMotionHumanStrikingHeld.ITool {
-  const grip: IAutoMovieMotionHumanHand.IFrame = humanHandPrepareOffset(
+  const grip: IAutoMovieMotionHumanHand.IFrame = prepareOffset(
     body,
     side,
     "grip",

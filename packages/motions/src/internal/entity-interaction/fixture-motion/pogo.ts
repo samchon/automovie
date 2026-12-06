@@ -1,6 +1,6 @@
 import { AutoMovieEngineMotionHop, type IAutoMovieEngineRefusal } from "@automovie/engine";
 import type { IAutoMovieMotionFixture, IAutoMovieMotionPose } from "@automovie/interface";
-import { admitFixtureRange } from "../fixtureAdmission";
+import { admitFixtureRange } from "../fixtureAdmission-operations/admitFixtureRange";
 import type { AutoMovieMotionFixture } from "../../../entity/AutoMovieMotionFixture";
 
 /**

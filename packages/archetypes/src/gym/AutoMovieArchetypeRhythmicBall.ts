@@ -1,9 +1,9 @@
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
 
-import { RHYTHMIC_BALL_NORMS_SOURCE } from "../internal/training-apparatus/RHYTHMIC_BALL_NORMS_SOURCE";
+import { RHYTHMIC_BALL_BANDS } from "../internal/training-apparatus/RHYTHMIC_BALL_BANDS";
+import { RHYTHMIC_BALL_UNITS } from "../internal/training-apparatus/RHYTHMIC_BALL_UNITS";
 import { createRhythmicBallArchetype } from "../internal/training-apparatus/createRhythmicBallArchetype";
 
 /** Constructs the rhythmic ball archetype from its recipe. */
@@ -55,24 +55,9 @@ export namespace AutoMovieArchetypeRhythmicBall {
   /** Units shared by all admitted dimensions and bands. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    diameter: "m",
-    mass: "kg",
-  };
+  > = RHYTHMIC_BALL_UNITS;
 
   /** Official diameter band and a provisional range just above the minimum mass. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> = {
-    diameter: AutoMovieArchetypeBand.metres(
-      0.18,
-      0.2,
-      RHYTHMIC_BALL_NORMS_SOURCE,
-    ),
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      0.4,
-      0.42,
-      "Provisional upper mass. World Gymnastics RG 4 and SASAKI Gym Star both give a 400 g minimum (https://www.sasakisports-onlineshop.jp/products/m20af).",
-      true,
-    ),
-  };
+  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> =
+    RHYTHMIC_BALL_BANDS;
 }

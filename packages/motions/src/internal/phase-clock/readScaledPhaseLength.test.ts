@@ -3,25 +3,25 @@ import type {
   IAutoMovieMotionHumanPhasesScaled,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { before, test } from "node:test";
 
-import { humanFixtureBody } from "../../../../../test/src/features/internal/fixtures/humanFixtureBody";
-import { motionActionContext } from "../../../../../test/src/features/internal/motionActionContext";
+import { humanFixtureBody } from "../../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
+import { motionActionContext } from "../../../../../tooling/test-runner/src/support/motions/motionActionContext";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { readScaledPhaseLength } from "./readScaledPhaseLength";
 
 /** A body 1.75 m tall, its hips 3 m up, its leg 0.375 + 0.5 = 0.875 m long. */
-const base: IAutoMovieMotionHumanActionContext = motionActionContext(
-  await humanFixtureBody("m-average"),
-  {},
-);
-const context: IAutoMovieMotionHumanActionContext = {
-  ...base,
-  body: {
-    ...base.body,
-    measure: { ...base.body.measure, hipHeight: 3, thigh: 0.375, shank: 0.5, stature: 1.75 },
-  },
-};
+let context: IAutoMovieMotionHumanActionContext;
+before(async (): Promise<void> => {
+  const base: IAutoMovieMotionHumanActionContext = motionActionContext(await humanFixtureBody("m-average"), {});
+  context = {
+    ...base,
+    body: {
+      ...base.body,
+      measure: { ...base.body.measure, hipHeight: 3, thigh: 0.375, shank: 0.5, stature: 1.75 },
+    },
+  };
+});
 
 function scaled(
   by: IAutoMovieMotionHumanPhasesScaled["by"],

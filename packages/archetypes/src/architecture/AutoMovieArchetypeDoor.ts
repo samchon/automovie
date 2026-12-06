@@ -1,6 +1,7 @@
-import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import { DOOR_BANDS } from "../internal/building-openings/DOOR_BANDS";
+import { DOOR_UNITS } from "../internal/building-openings/DOOR_UNITS";
 import { CREATE_DOOR_MEASURES_BREAKING } from "../internal/building-openings/CREATE_DOOR_MEASURES_BREAKING";
 import { CREATE_DOOR_MEASURES_HARDWARE } from "../internal/building-openings/CREATE_DOOR_MEASURES_HARDWARE";
 import { CREATE_DOOR_MEASURES_KINDS } from "../internal/building-openings/CREATE_DOOR_MEASURES_KINDS";
@@ -40,6 +41,7 @@ export namespace AutoMovieArchetypeDoor {
    * @param seed The seed that draws each size and style not given and every
    *   dimension left free inside its band; absent, the first of each list and
    *   the middle of each band.
+   * @returns The door.
    * @throws {AutoMovieArchetypeRefusal} For a size or style the standard or the
    *   maker does not list, a backset or lever named for hardware without one, a
    *   fixed dimension outside its band or one the door's hardware lacks.
@@ -127,19 +129,7 @@ export namespace AutoMovieArchetypeDoor {
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    width: "m",
-    height: "m",
-    thickness: "m",
-    hardwareHeight: "m",
-    backset: "m",
-    grip: "m",
-    projection: "m",
-    latchTurn: "degrees",
-    swing: "degrees",
-    force: "N",
-    mass: "kg",
-  };
+  > = DOOR_UNITS;
 
   /** The leaf's nominal widths, ANSI/SDI A250.8's. */
   export type Width = "2ft10in" | "3ft0in";

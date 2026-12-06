@@ -1,16 +1,29 @@
 import { AutoMovieEngineVector3 } from "@automovie/engine";
-import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDensity } from "../../core/AutoMovieArchetypeDensity";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
-import { AutoMovieArchetypeDeck } from "../../vehicles/AutoMovieArchetypeDeck";
+import type { AutoMovieArchetypeDeck } from "../../vehicles/AutoMovieArchetypeDeck";
+import { UP } from "../world-axes/UP";
+import { ZERO } from "../world-axes/ZERO";
+import { DECK_BANDS } from "./DECK_BANDS";
+import { DECK_PAINT } from "./DECK_PAINT";
+import { DECK_PLATE } from "./DECK_PLATE";
+import { DECK_RAIL_PAINT } from "./DECK_RAIL_PAINT";
+import { DECK_UNITS } from "./DECK_UNITS";
 
 /**
  * A stretch of a ship's flush weather deck between its two sides, with a
  * guardrail along each side: a steel tube toprail and round-bar lower rails on
  * flat-bar stanchions.
+ *
+ * @param params The deck's length and beam and any dimension the author fixes.
+ * @param seed Draws within each free dimension's band. Omit for midpoints.
+ * @returns The deck.
+ * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band, a
+ *   length that is not positive, or a beam no wider than the two stanchions.
  */
 export function createDeckArchetype(
   params: AutoMovieArchetypeDeck.IParams,
@@ -22,14 +35,14 @@ export function createDeckArchetype(
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeDeck.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeDeck.Dimension>(
       "deck",
-      AutoMovieArchetypeDeck.UNITS,
+      DECK_UNITS,
       seed,
       params,
     );
   const d: Record<
     Exclude<AutoMovieArchetypeDeck.Dimension, "mass">,
     number
-  > = draw.dimensions(AutoMovieArchetypeDeck.BANDS);
+  > = draw.dimensions(DECK_BANDS);
   const { length, beam }: AutoMovieArchetypeDeck.IParams = params;
   if (length <= 0)
     throw new AutoMovieArchetypeRefusal({
@@ -76,9 +89,9 @@ export function createDeckArchetype(
   });
   builder.box(
     "plate",
-    AutoMovieEngineVector3.create(beam, ESTIMATES.plate, length),
-    AutoMovieEngineVector3.create(0, -ESTIMATES.plate / 2, 0),
-    { color: DECK, surface: "steel" },
+    AutoMovieEngineVector3.create(beam, DECK_PLATE, length),
+    AutoMovieEngineVector3.create(0, -DECK_PLATE / 2, 0),
+    { color: DECK_PAINT, surface: "steel" },
   );
   const inside: number = beam / 2 - d.breadth / 2;
   const post: number = d.height - d.toprail / 2;
@@ -92,14 +105,14 @@ export function createDeckArchetype(
         `stanchion-${side}-${k}`,
         AutoMovieEngineVector3.create(d.breadth, post, d.thickness),
         AutoMovieEngineVector3.create(x, post / 2, -length / 2 + k * bay),
-        { color: RAIL, surface: "steel" },
+        { color: DECK_RAIL_PAINT, surface: "steel" },
       );
     builder.rod(
       `toprail-${side}`,
       d.toprail / 2,
       AutoMovieEngineVector3.create(x, post, -length / 2),
       AutoMovieEngineVector3.create(x, post, length / 2),
-      { color: RAIL, surface: "steel" },
+      { color: DECK_RAIL_PAINT, surface: "steel" },
     );
     for (let k: number = 0; k < rails; k++) {
       const y: number = d.lowest + d.rail / 2 + k * pitch;
@@ -108,7 +121,7 @@ export function createDeckArchetype(
         d.rail / 2,
         AutoMovieEngineVector3.create(x, y, -length / 2),
         AutoMovieEngineVector3.create(x, y, length / 2),
-        { color: RAIL, surface: "steel" },
+        { color: DECK_RAIL_PAINT, surface: "steel" },
       );
     }
     builder.affordance({
@@ -117,7 +130,7 @@ export function createDeckArchetype(
       symmetry: "round",
       frame: AutoMovieArchetypeFrame.facing(
         AutoMovieEngineVector3.create(x, post, 0),
-        AutoMovieEngineVector3.create(0, 1, 0),
+        UP,
         AutoMovieEngineVector3.create(0, 0, 1),
       ),
       extent: null,
@@ -129,9 +142,7 @@ export function createDeckArchetype(
   builder.affordance({
     id: "deck",
     kind: "surface",
-    frame: AutoMovieArchetypeFrame.upright(
-      AutoMovieEngineVector3.create(0, 0, 0),
-    ),
+    frame: AutoMovieArchetypeFrame.upright(ZERO),
     extent: null,
     width: beam - 2 * d.breadth,
     depth: length,
@@ -141,35 +152,11 @@ export function createDeckArchetype(
   const tube: number =
     Math.PI * ((d.toprail / 2) ** 2 - (d.toprail / 2 - d.wall) ** 2);
   const volume: number =
-    beam * ESTIMATES.plate * length +
+    beam * DECK_PLATE * length +
     2 *
       ((bays + 1) * d.breadth * d.thickness * post +
         (rails * Math.PI * (d.rail / 2) ** 2 + tube) * length);
   return builder.build(
     draw.derive("mass", AutoMovieArchetypeDensity.STEEL * volume),
   );
-}
-
-/**
- * The construction sizes no source read gives, metres, each an estimate no act
- * reads and no band declares: `plate`, the deck plating's thickness under the
- * walking surface. Searched for #3497's deck without a figure: the Liberty ship
- * EC2-S-C1's deck plating and scantlings; the 1984 ASME landmark brochure, the
- * NPS and MARAD pages and the Liberty ship design pages give the hull's
- * dimensions only. The source to read is the ship's midship section drawing.
- */
-const ESTIMATES: Readonly<IEstimates> = { plate: 0.02 };
-
-/**
- * Deck paint.
- */
-const DECK: string = "#7a6f62";
-
-/**
- * Guardrail paint.
- */
-const RAIL: string = "#d9d4c7";
-
-interface IEstimates {
-  plate: number;
 }

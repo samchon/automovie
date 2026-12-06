@@ -5,7 +5,6 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 as V } from "../../math/AutoMovieEngineVector3";
 import { GRAVITY_DOWN } from "../physical-gravity/GRAVITY_DOWN";
@@ -14,6 +13,14 @@ import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefus
 import { prepareRotorcraftArcAttitude } from "./prepareRotorcraftArcAttitude";
 import { prepareRotorcraftArcPhase } from "./prepareRotorcraftArcPhase";
 import { refuseKernel } from "../motion-validation/refuseKernel";
+import type { IRotorcraftAllocationRow } from "./IRotorcraftAllocationRow";
+import type { IRotorcraftBlade } from "./IRotorcraftBlade";
+import { ROTORCRAFT_ALLOCATION_MAX_DEPTH } from "./ROTORCRAFT_ALLOCATION_MAX_DEPTH";
+import { allocateRotorcraftMoments } from "./allocateRotorcraftMoments";
+import { matchesRotorcraftVector } from "./matchesRotorcraftVector";
+import { rotorcraftThrustTilt } from "./rotorcraftThrustTilt";
+import { refuseRotorcraftSpeed } from "./refuseRotorcraftSpeed";
+import { holdRotorcraftFrame } from "./holdRotorcraftFrame";
 
 /**
  * Prepare a cubic flat-output arc between its authored endpoint states.
@@ -78,7 +85,7 @@ export function prepareRotorcraftVariableArc(
   for (const [i, point] of waypoints.entries()) {
     const position: IAutoMovieVector3 = positionAt(point.time);
     const gap: number = V.distance(position, point.position);
-    if (!matches(position, point.position, gap))
+    if (!matchesRotorcraftVector(position, point.position, gap))
       return refuseKernel(
         "waypoints",
         `waypoints[${i}].position`,
@@ -88,7 +95,7 @@ export function prepareRotorcraftVariableArc(
     if (point.velocity !== undefined) {
       const velocity: IAutoMovieVector3 = velocityAt(point.time);
       const gap: number = V.distance(velocity, point.velocity);
-      if (!matches(velocity, point.velocity, gap))
+      if (!matchesRotorcraftVector(velocity, point.velocity, gap))
         return refuseKernel(
           "waypoints",
           `waypoints[${i}].velocity`,
@@ -103,7 +110,7 @@ export function prepareRotorcraftVariableArc(
     GRAVITY_DOWN,
   );
   const finalLift: IAutoMovieVector3 = V.addScaled(lift, jerk, end);
-  const tilt: number = Math.max(tiltOf(lift), tiltOf(finalLift));
+  const tilt: number = Math.max(rotorcraftThrustTilt(lift), rotorcraftThrustTilt(finalLift));
   // The allowable thrust directions form a convex cone. On an affine
   // segment the maximum tilt is therefore attained at an endpoint.
   if (lift.y <= 0 || finalLift.y <= 0 || tilt > props.tilt)
@@ -119,9 +126,9 @@ export function prepareRotorcraftVariableArc(
     prepareRotorcraftArcAttitude(lift, jerk, heading);
   const collectiveScale: number = (mass / 4) / thrust;
   const fixedAxis: boolean = V.length(V.cross(lift, jerk)) === 0;
-  const rows: readonly IAllocationRow[] = fixedAxis ? [] : allocate(rotors);
-  const blades: readonly IBlade[] = rotors.map(
-    ({ spin, speed }: Rotorcraft.IRotor): IBlade => ({
+  const rows: readonly IRotorcraftAllocationRow[] = fixedAxis ? [] : allocateRotorcraftMoments(rotors);
+  const blades: readonly IRotorcraftBlade[] = rotors.map(
+    ({ spin, speed }: Rotorcraft.IRotor): IRotorcraftBlade => ({
       sign: spin === "clockwise" ? -1 : 1,
       limit: speed,
       limitSquared: speed * speed,
@@ -148,7 +155,7 @@ export function prepareRotorcraftVariableArc(
   if (fixedAxis) {
     const peak: number = Math.sqrt(Math.max(startSquared, endSquared));
     for (const [i, { limit }] of blades.entries())
-      if (!(peak <= limit)) return refuseSpeed(i, limit, peak);
+      if (!(peak <= limit)) return refuseRotorcraftSpeed(i, limit, peak);
   } else {
     const start: number[] = squaredAt(0);
     const finish: number[] = squaredAt(end);
@@ -188,8 +195,8 @@ export function prepareRotorcraftVariableArc(
       instants,
       tilt,
       at: (t: number): IAutoMovieMotionFrameSample => {
-        if (t < 0) return hold(firstFrame);
-        if (t > end) return hold(lastFrame);
+        if (t < 0) return holdRotorcraftFrame(firstFrame);
+        if (t > end) return holdRotorcraftFrame(lastFrame);
         return frameAt(t);
       },
       rotors: (t: number): number[] =>
@@ -264,9 +271,9 @@ export function prepareRotorcraftVariableArc(
           "Reduce angular acceleration so this rotor needs only upward thrust.",
           { minimum: 0, unit: "N" },
         );
-      const { limit }: IBlade = blades[i]!;
+      const { limit }: IRotorcraftBlade = blades[i]!;
       const speed: number = Math.sqrt(value);
-      if (!(speed <= limit)) return refuseSpeed(i, limit, speed);
+      if (!(speed <= limit)) return refuseRotorcraftSpeed(i, limit, speed);
     }
     return undefined;
   }
@@ -289,7 +296,7 @@ export function prepareRotorcraftVariableArc(
       const margin: number =
         half * (collectiveSlope + rows[i]!.scale * momentSlope);
       if (centre >= margin && centre + margin <= limitSquared) continue;
-      if (depth >= MAX_DEPTH || mid <= from || mid >= to)
+      if (depth >= ROTORCRAFT_ALLOCATION_MAX_DEPTH || mid <= from || mid >= to)
         return refuseKernel(
           "thrust",
           `rotors[${i}].speed`,
@@ -300,87 +307,4 @@ export function prepareRotorcraftVariableArc(
     }
     return undefined;
   }
-}
-
-/** A rotor's inverse moment allocation row and its norm. */
-interface IAllocationRow {
-  row: IAutoMovieVector3;
-  scale: number;
-}
-
-/** A rotor's blade direction and speed limit. */
-interface IBlade {
-  sign: number;
-  limit: number;
-  limitSquared: number;
-}
-
-/** Limit of the continuous allocation proof's interval tree depth. */
-const MAX_DEPTH: number = 12;
-
-/** Invert Drake's force and moment allocation for two centred arms. */
-function allocate(rotors: readonly Rotorcraft.IRotor[]): IAllocationRow[] {
-  const cw: Rotorcraft.IRotor = rotors.find(
-    (rotor: Rotorcraft.IRotor): boolean => rotor.spin === "clockwise",
-  )!;
-  const ccw: Rotorcraft.IRotor = rotors.find(
-    (rotor: Rotorcraft.IRotor): boolean => rotor.spin === "counterclockwise",
-  )!;
-  const a: IAutoMovieVector3 = cw.position;
-  const b: IAutoMovieVector3 = ccw.position;
-  const across: number = 1 / (2 * cw.thrust * (a.x * b.z - a.z * b.x));
-  const yaw: number = 1 / (4 * cw.moment);
-  return rotors.map((rotor: Rotorcraft.IRotor): IAllocationRow => {
-    const clockwise: boolean = rotor.spin === "clockwise";
-    const along: number = (rotor === cw || rotor === ccw ? 1 : -1) * across;
-    const row: IAutoMovieVector3 = clockwise
-      ? V.create(along * b.x, yaw, along * b.z)
-      : V.create(-along * a.x, -yaw, -along * a.z);
-    return { row, scale: V.length(row) };
-  });
-}
-
-/** Compare cubic states within binary64 evaluation error. */
-function matches(
-  a: IAutoMovieVector3,
-  b: IAutoMovieVector3,
-  gap: number,
-): boolean {
-  return gap <= 32 * Number.EPSILON * Math.max(1, V.length(a), V.length(b));
-}
-
-/** Tilt of the required thrust from world +Y, in degrees. */
-function tiltOf(lift: IAutoMovieVector3): number {
-  return (
-    Math.atan2(Math.hypot(lift.x, lift.z), lift.y) /
-    AutoMovieEngineQuaternion.DEG2RAD
-  );
-}
-
-/** Refuse a rotor whose speed limit falls below the required speed. */
-function refuseSpeed(
-  i: number,
-  limit: number,
-  required: number,
-): IAutoMovieEngineRefusal<"thrust"> {
-  return refuseKernel(
-    "thrust",
-    `rotors[${i}].speed`,
-    limit,
-    "Raise this rotor's speed limit or reduce acceleration.",
-    { minimum: required, unit: "rad/s" },
-  );
-}
-
-/** Copy a held endpoint with fresh zero rates. */
-function hold(frame: IAutoMovieMotionFrameSample): IAutoMovieMotionFrameSample {
-  return {
-    transform: {
-      position: V.copy(frame.transform.position),
-      rotation: AutoMovieEngineQuaternion.copy(frame.transform.rotation),
-    },
-    velocity: V.create(),
-    angularVelocity: V.create(),
-    acceleration: V.create(),
-  };
 }

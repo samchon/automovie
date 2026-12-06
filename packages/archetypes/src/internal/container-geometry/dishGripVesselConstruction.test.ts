@@ -1,7 +1,7 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type { IAutoMovieAffordance, IAutoMovieVector3 } from "@automovie/interface";
 
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { VESSEL_WALL } from "./VESSEL_WALL";
 import { dishGripVesselConstruction } from "./dishGripVesselConstruction";
 import { drawVesselConstruction } from "./drawVesselConstruction";
@@ -14,7 +14,7 @@ function near(actual: IAutoMovieVector3, expected: IAutoMovieVector3): void {
 }
 
 test("holds a dish by its floor from below, its fingers spanning the wall", (): void => {
-  for (const grip of ["two-hand", "precision"] as const) {
+  for (const grip of ["two-hand", "precision"] satisfies ("two-hand" | "precision")[]) {
     const { builder, d } = drawVesselConstruction<"body">("bowl", {}, 1);
     dishGripVesselConstruction(builder, grip);
     const body: IAutoMovieAffordance = builder.build(d.mass).affordance("body");

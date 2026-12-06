@@ -12,11 +12,12 @@ import { HUMAN_QUEUE_LINE_TOLERANCE as LINE_TOLERANCE } from "./HUMAN_QUEUE_LINE
  * clears their summed shoulder radii (`HumanCrowd.half`) both where they stand
  * and where they stand after the release, each follower on the mark vacated
  * ahead of it and the head on the exit.
- * Parameter members: The queue's members, head first.
- * Parameter request: The release's exit and wait.
- * Returns: Each member's distance along the queue line from the head toward the
+ *
+ * @param members The queue's members, head first.
+ * @param request The release's exit and wait.
+ * @returns Each member's distance along the queue line from the head toward the
  * exit, metres.
- * If the queue is empty, the wait is negative or not a
+ * @throws {AutoMovieMotionHumanRefusal} If the queue is empty, the wait is negative or not a
  * number, the exit is not a distinct mark at the head's level, a rank is off
  * the line or not fully performed, or two neighbours are out of order or too
  * close at either layout.

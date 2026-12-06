@@ -1,7 +1,5 @@
-import type {
-  IAutoMovieMotionHumanBase,
-  IAutoMovieMotionHumanEntryState,
-} from "@automovie/interface";
+import type { IAutoMovieMotionHumanBase } from "@automovie/interface";
+import { shownKind } from "./shownKind";
 
 /**
  * The base a body is on as it leaves an action at a share of it.
@@ -35,23 +33,4 @@ export function prepareHumanBaseAfter(
       return at.entered;
     return { kind: shown };
   };
-}
-
-/**
- * The base the open supports show: a seat before a lie before a knee, each
- * read off the supports in one pass.
- */
-function shownKind(
-  supports: readonly IAutoMovieMotionHumanEntryState.ISupport[],
-): IAutoMovieMotionHumanBase.Kind {
-  let lying: boolean = false;
-  let kneeling: boolean = false;
-  for (const support of supports) {
-    if (support.kind === "seat") return "seated";
-    lying ||= support.kind === "lie";
-    kneeling ||=
-      support.kind === "bear" &&
-      (support.part === "leftLowerLeg" || support.part === "rightLowerLeg");
-  }
-  return lying ? "lying" : kneeling ? "kneeling" : "standing";
 }

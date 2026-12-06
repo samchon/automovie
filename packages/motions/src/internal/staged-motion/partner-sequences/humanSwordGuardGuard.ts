@@ -17,11 +17,9 @@ import { planTracedStrikingBlade } from "../../striking-blade/planTracedStriking
 import { prepareStrikingHeldHand } from "../../striking-held/prepareStrikingHeldHand";
 import { readStrikingHeldInterrupts } from "../../striking-held/readStrikingHeldInterrupts";
 import { readStrikingRecoveryFactor } from "../../striking-timing/readStrikingRecoveryFactor";
-import {
-  humanSwordSetup,
-  humanSwordHeld,
-} from "./HumanSword";
-import { humanSwordTimingSetting } from "./HumanSwordTiming";
+import { humanSwordSetup } from "./humanSwordSetup";
+import { humanSwordHeld } from "./humanSwordHeld";
+import { humanSwordTimingSetting } from "./humanSwordTimingSetting";
 import { HUMAN_SWORD_GUARD_GUARDS } from "./HUMAN_SWORD_GUARD_GUARDS";
 
 /**

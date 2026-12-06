@@ -61,9 +61,7 @@ import {
 import { staggerSwingBow } from "../staggerSwingBow";
 import { prepareSwungAt } from "./prepare-stagger-feet/prepareSwungAt";
 import type { IStaggerFeetStep } from "./prepare-stagger-feet/IStaggerFeetStep";
-import type {
-  StaggerFeetBendEntry,
-} from "./prepare-stagger-feet/StaggerFeetBendEntry";
+import type { StaggerBendAxis } from "../StaggerBendAxis";
 
 /**
  * Prepare one plan's feet on its body, entry posture and recovery.
@@ -85,7 +83,7 @@ export function prepareStaggerFeet(
   body: IAutoMovieMotionHumanActionContext["body"],
   entry: IAutoMovieMotionHumanActionContext["entry"],
   recovery: IStaggerRecovery,
-  bend: Record<StaggerFeetBendEntry, IAutoMovieVector3>,
+  bend: Record<StaggerBendAxis, IAutoMovieVector3>,
 ): (shift?: (t: number) => IAutoMovieVector3) => StaggerFeet {
   const posture: IAutoMovieMotionHumanPosture = entry.posture;
   const lean: ReturnType<typeof staggerLean> = staggerLean(

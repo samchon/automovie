@@ -6,7 +6,7 @@ import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanF
 import { prepare as prepareInstrumentDigitFitsPrepare } from "../instrument-performance/prepare-instrument-digit-fits/prepare";
 
 import type { IChordAudit } from "./IChordAudit";
-import { defaulted } from "./defaulted";
+import { defaulted } from "../grip/defaulted";
 import type { IPressStop } from "./IPressStop";
 import { entryHand } from "./entryHand";
 import { prepareWristAt } from "./prepareWristAt";

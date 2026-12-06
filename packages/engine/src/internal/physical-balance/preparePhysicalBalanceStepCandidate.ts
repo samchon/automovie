@@ -1,11 +1,17 @@
 import type { IAutoMovieFootfallPattern, IAutoMoviePhysicalSupportPatch, IAutoMovieVector3 } from "@automovie/interface";
-import { AutoMovieEngineMath } from "../../math/AutoMovieEngineMath";
-import { AutoMovieEngineVector3 } from "../../math/AutoMovieEngineVector3";
-import { AutoMovieEnginePhysicalBalance } from "../../physics/AutoMovieEnginePhysicalBalance";
+import type { AutoMovieEnginePhysicalBalance } from "../../physics/AutoMovieEnginePhysicalBalance";
 import { PHYSICAL_BALANCE_MAXIMUM_PASSES } from "./PHYSICAL_BALANCE_MAXIMUM_PASSES";
 import { PHYSICAL_BALANCE_SETTLED_DISTANCE } from "./PHYSICAL_BALANCE_SETTLED_DISTANCE";
 import type { IPhysicalBalanceStepCandidate } from "./IPhysicalBalanceStepCandidate";
 import { searchPhysicalBalanceStep } from "./searchPhysicalBalanceStep";
+import { add, dot } from "../vectors/vector3";
+import { prepareConvexHull2D } from "../convex-hull/hullQueries";
+import { preparePhysicalBalanceDiverge } from "./preparePhysicalBalanceDiverge";
+import { preparePhysicalBalanceExcess } from "./preparePhysicalBalanceExcess";
+import { preparePhysicalBalanceHeld } from "./preparePhysicalBalanceHeld";
+import { preparePhysicalBalanceSwing } from "./preparePhysicalBalanceSwing";
+import { preparePhysicalBalanceUntil } from "./preparePhysicalBalanceUntil";
+import { scale as scaleVector3 } from "../vectors/vector3";
 
 /** Prepare a limb's constrained landing and check whether the new support can capture. */
 
@@ -22,9 +28,9 @@ export function preparePhysicalBalanceStepCandidate(
     direction,
     denominator,
   }: AutoMovieEnginePhysicalBalance.IAssessment = scope;
-  const held = AutoMovieEnginePhysicalBalance.prepareHeld(scope);
-  const swing = AutoMovieEnginePhysicalBalance.prepareSwing(scope);
-  const until = AutoMovieEnginePhysicalBalance.prepareUntil(scope);
+  const held = preparePhysicalBalanceHeld(scope);
+  const swing = preparePhysicalBalanceSwing(scope);
+  const until = preparePhysicalBalanceUntil(scope);
   // The body's own axes: its heading and its side (the root's yaw), so a
   // diagonal step does not turn the side the limb must keep.
   const facing: IAutoMovieVector3 = input.heading ?? direction;
@@ -35,7 +41,7 @@ export function preparePhysicalBalanceStepCandidate(
       : { x: 0, y: 0, z: 1 };
   const side: IAutoMovieVector3 = { x: -forward.z, y: 0, z: forward.x };
   const hullOf: (points: readonly IAutoMovieVector3[]) => IAutoMovieVector3[] =
-    AutoMovieEngineMath.prepareConvexHull2D();
+    prepareConvexHull2D();
   return (support) => {
     const limb: IAutoMovieFootfallPattern.ILimb | undefined =
       limbOf(support.bone);
@@ -47,7 +53,7 @@ export function preparePhysicalBalanceStepCandidate(
     };
     const along: number =
       denominator > 0
-        ? AutoMovieEngineVector3.dot(offset, direction) / denominator
+        ? dot(offset, direction) / denominator
         : 0;
     // The remaining supports hold the centre of pressure on their
     // shrunken outline, at its point nearest the capture point, while this
@@ -70,11 +76,11 @@ export function preparePhysicalBalanceStepCandidate(
           other.points,
       );
     const holding: IAutoMovieVector3[] = held(hullOf(rest));
-    const stance: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+    const stance: IAutoMovieVector3 = scaleVector3(
       otherSupports
         .reduce(
           (sum: IAutoMovieVector3, other: (typeof input.supports)[number]) =>
-            AutoMovieEngineVector3.add(sum, other.position),
+            add(sum, other.position),
           { x: 0, y: 0, z: 0 },
         ),
       1 / Math.max(1, input.supports.length - 1),
@@ -99,10 +105,10 @@ export function preparePhysicalBalanceStepCandidate(
         ]),
       );
     }
-    const stillExcess = AutoMovieEnginePhysicalBalance.prepareExcess(
+    const stillExcess = preparePhysicalBalanceExcess(
       after(support.position),
     );
-    const diverge = AutoMovieEnginePhysicalBalance.prepareDiverge(
+    const diverge = preparePhysicalBalanceDiverge(
       capturePoint,
       holding,
     );
@@ -133,7 +139,7 @@ export function preparePhysicalBalanceStepCandidate(
         aim.z - support.position.z,
       );
       const aimed: IAutoMovieVector3 = { ...aim, y: support.position.y };
-      if (gap <= input.maximumStep && AutoMovieEnginePhysicalBalance.prepareExcess(after(aimed))(xi) <= 0)
+      if (gap <= input.maximumStep && preparePhysicalBalanceExcess(after(aimed))(xi) <= 0)
         return aimed;
       const toward: IAutoMovieVector3 =
         gap > 0
@@ -188,7 +194,7 @@ export function preparePhysicalBalanceStepCandidate(
     // the body steps again or falls by its physics (Khadiv et al. 2017,
     // Section III-B: viability is soft). Without a step time only a step
     // within reach captures.
-    const violation: number = AutoMovieEnginePhysicalBalance.prepareExcess(after(target))(
+    const violation: number = preparePhysicalBalanceExcess(after(target))(
       landing,
     );
     const viable: boolean = violation <= PHYSICAL_BALANCE_SETTLED_DISTANCE;
@@ -200,7 +206,7 @@ export function preparePhysicalBalanceStepCandidate(
     const unloadable: boolean =
       input.pressure !== undefined &&
       holding.length >= 3 &&
-      AutoMovieEnginePhysicalBalance.prepareExcess(holding)(input.pressure) <= 0;
+      preparePhysicalBalanceExcess(holding)(input.pressure) <= 0;
     return [
       {
         support,

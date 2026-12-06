@@ -1,7 +1,7 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { archetypeExtent } from "../../../../../test/src/support/archetypes/archetypeExtent";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { archetypeExtent } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeExtent";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import { createBeerTap } from "./createBeerTap";
 
@@ -33,7 +33,7 @@ describe("createBeerTap", (): void => {
     for (const [side, spout, tap] of [
       ["left", left, tower.affordance("leftTap").frame.translation],
       ["right", right, tower.affordance("rightTap").frame.translation],
-    ] as const) {
+    ] satisfies [string, IAutoMovieVector3, IAutoMovieVector3][]) {
       near(middle - spout.y, 42.15 * MM, `${side} spout drop`);
       near(spout.z - face, 44.03 * MM, `${side} spout reach`);
       near(tap.y - spout.y, 97.64 * MM, `${side} lever stud top`);

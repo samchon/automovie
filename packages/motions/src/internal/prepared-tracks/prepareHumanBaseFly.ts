@@ -1,6 +1,5 @@
 import {
   AutoMovieEngineBoneIndex,
-  AutoMovieEngineMotionSampling,
   AutoMovieEngineVector3,
   type AutoMovieEngineMotionKeyCurve,
 } from "@automovie/engine";
@@ -21,7 +20,6 @@ import type {
 import { STAND_DROP } from "../locomotion/STAND_DROP";
 import { prepareStandPosture } from "../locomotion/prepareStandPosture";
 import type { IHumanLimbKey } from "./IHumanLimbKey";
-import { polynomialThroughReads } from "./polynomialThroughReads";
 import { prepareHumanCurve } from "./prepareHumanCurve";
 import { prepareHumanJointTrack } from "./prepareHumanJointTrack";
 import { prepareHumanLimbTrack } from "./prepareHumanLimbTrack";
@@ -38,15 +36,14 @@ import {
   prepareReactionHeldFeet,
 } from "../human-reaction/wire-flight/reaction-feet/prepareReactionHeldFeet";
 import {
-  prepareWireFlightRoute,
-} from "../human-reaction/wire-flight/prepareWireFlightRoute";
-import {
   WIRE_FLIGHT_LIFT,
 } from "../human-reaction/wire-flight/wire-flight/WIRE_FLIGHT_LIFT";
 import {
   wrapReactionDegrees,
 } from "../human-reaction/wire-flight/wrapReactionDegrees";
 import { contact as humanSupportFrameContact } from "../carrier-support/human-support-frame/contact";
+import { prepareRoute } from "./prepare-human-base-fly/prepareRoute";
+import { SIDES } from "../reference-frames/SIDES";
 
 /**
  * The legacy wire flight's distance clock and foot rocker, prepared as a root
@@ -63,7 +60,7 @@ export function prepareHumanBaseFly<Instant extends string>(
   const start: number = phases.time(props.start);
   const end: number = phases.time(props.end);
   const duration: number = end - start;
-  if (!(0 <= start && start < end && end <= phases.end))
+  if (start < 0 || end <= start || phases.end < end)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "end",
@@ -322,41 +319,3 @@ export function prepareHumanBaseFly<Instant extends string>(
   });
 }
 
-/**
- * On each straight segment the point is an affine function of arc length.
- * Composing it with the one minimum-jerk clock keeps a quintic on each piece,
- * with boundaries at the inverse clock of each waypoint's distance.
- */
-function prepareRoute(
-  points: readonly IAutoMovieVector3[],
-  start: number,
-  end: number,
-): IAutoMovieMotionHumanPreparedCurve {
-  const route = prepareWireFlightRoute(points, "polyline");
-  if (route.total === 0)
-    return prepareHumanCurve({
-      type: "vector",
-      keys: [{ type: "stop", time: start, value: points[0]! }],
-    });
-  const share = AutoMovieEngineMotionSampling.prepareMinimumJerk().share;
-  const inverse = AutoMovieEngineMotionSampling.prepareMinimumJerkTime();
-  const duration: number = end - start;
-  const times: number[] = [...new Set(
-    route.lengths.map((distance: number): number =>
-      distance === route.total ? end : start + duration * inverse(distance / route.total),
-    ),
-  )];
-  const coefficients: number[] = [];
-  for (let i = 1; i < times.length; ++i) {
-    const time: number = times[i - 1]!;
-    const span: number = times[i]! - time;
-    const reads: IAutoMovieVector3[] = [];
-    for (let k = 0; k <= 5; ++k)
-      reads.push(route.at(route.total * share((time - start + (k * span) / 5) / duration)));
-    for (const component of ["x", "y", "z"] as const)
-      coefficients.push(...polynomialThroughReads(reads.map((read) => read[component]), span));
-  }
-  return { times, width: 3, degree: 5, coefficients };
-}
-
-const SIDES = ["left", "right"] as const;

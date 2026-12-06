@@ -6,7 +6,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareAnkleRidePedalFootTurn, type IAnkleRidePedalFootTurn } from "./ankleRidePedalFoot";
+import { prepareAnkleRidePedalFootTurn } from "./prepareAnkleRidePedalFootTurn";
+import type { IAnkleRidePedalFootTurn } from "./IAnkleRidePedalFootTurn";
 
 /**
  * A foot goal turned toes-down about its contact until its ankle is within the

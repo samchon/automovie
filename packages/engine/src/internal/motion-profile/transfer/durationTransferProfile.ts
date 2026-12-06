@@ -9,6 +9,7 @@ import { MOTION_TRANSFER_ROOT_TOLERANCE } from "./roots/MOTION_TRANSFER_ROOT_TOL
 import { refineBracketedMotionTransferRoot } from "./roots/refineBracketedMotionTransferRoot";
 import { solveMotionTransferCubic } from "./roots/solveMotionTransferCubic";
 import { solveMotionTransferQuartic } from "./roots/solveMotionTransferQuartic";
+import { squareMotionTransferValue } from "./squareMotionTransferValue";
 import type { AutoMovieEngineMotionProfile as Profile } from "../../../motion/AutoMovieEngineMotionProfile";
 
 /** Solve the seven section durations at the selected common end time. */
@@ -679,7 +680,7 @@ export function durationTransferProfile(
 
     // UDDU
     {
-      const h1: number = Math.sqrt(144 * square((aMax - aMin) * (-aMin * vd + aMax * (aMin * tf - vd)) - af_af * (aMax *
+      const h1: number = Math.sqrt(144 * squareMotionTransferValue((aMax - aMin) * (-aMin * vd + aMax * (aMin * tf - vd)) - af_af * (aMax *
         tf - vd) + 2 * af * aMin * (aMax * tf - vd) + a0_a0 * (aMin * tf + v0 - vf) - 2 * a0 * aMax * (aMin * tf - vd)) +
         48 * ad * (3 * a0_p3 - 3 * af_p3 + 12 * aMax * aMin * (-aMax + aMin) + 4 * af_af * (aMax + 2 * aMin) + a0 * (-3 *
         af_af + 8 * af * (aMin - aMax) + 6 * (aMax * aMax + 2 * aMax * aMin - aMin * aMin)) + 6 * af * (aMax * aMax - 2 *
@@ -897,7 +898,7 @@ export function durationTransferProfile(
     jMax: number,
   ): boolean {
     if (Math.abs(v0) < Number.EPSILON && Math.abs(a0) < Number.EPSILON && Math.abs(af) < Number.EPSILON) {
-      const h1: number = Math.sqrt(tf_tf * vf_vf + square(4 * pd - tf * vf));
+      const h1: number = Math.sqrt(tf_tf * vf_vf + squareMotionTransferValue(4 * pd - tf * vf));
       const jf: number = 4 * (4 * pd - 2 * tf * vf + h1) / tf_p3;
 
       times[0] = tf / 4;
@@ -967,11 +968,11 @@ export function durationTransferProfile(
 
     // UDUD T 0246
     {
-      const h0: number = Math.sqrt(2 * jMax_jMax * (2 * square(a0_p3 - af_p3 - 3 * af_af * jMax * tf + 9 * af * jMax_jMax *
-        tf_tf - 3 * a0_a0 * (af + jMax * tf) + 3 * a0 * square(af + jMax * tf) + 3 * jMax_jMax * (8 * pd + jMax * tf_tf *
+      const h0: number = Math.sqrt(2 * jMax_jMax * (2 * squareMotionTransferValue(a0_p3 - af_p3 - 3 * af_af * jMax * tf + 9 * af * jMax_jMax *
+        tf_tf - 3 * a0_a0 * (af + jMax * tf) + 3 * a0 * squareMotionTransferValue(af + jMax * tf) + 3 * jMax_jMax * (8 * pd + jMax * tf_tf *
         tf - 8 * tf * vf)) - 3 * (a0_a0 + af_af - 2 * af * jMax * tf - 2 * a0 * (af + jMax * tf) - jMax * (jMax * tf_tf +
         4 * v0 - 4 * vf)) * (a0_p4 + af_p4 + 4 * af_p3 * jMax * tf + 6 * af_af * jMax_jMax * tf_tf - 3 * jMax_jMax *
-        jMax_jMax * tf_tf * tf_tf - 4 * a0_p3 * (af + jMax * tf) + 6 * a0_a0 * square(af + jMax * tf) - 12 * af *
+        jMax_jMax * tf_tf * tf_tf - 4 * a0_p3 * (af + jMax * tf) + 6 * a0_a0 * squareMotionTransferValue(af + jMax * tf) - 12 * af *
         jMax_jMax * (8 * pd + jMax * tf_tf * tf - 8 * tf * v0) + 48 * jMax_jMax * vd_vd + 48 * jMax_jMax * jMax * tf * g2 -
         4 * a0 * (af_p3 + 3 * af_af * jMax * tf - 9 * af * jMax_jMax * tf_tf - 3 * jMax_jMax * (8 * pd + jMax * tf_tf * tf -
         8 * tf * vf))))) / jMax;
@@ -1063,7 +1064,7 @@ export function durationTransferProfile(
       {
         const h1: number = 3 * jMax * (ad_ad + 2 * jMax * (a0 * tf - vd));
         const h2: number = ad_ad + 2 * jMax * (a0 * tf - vd);
-        const h0: number = Math.sqrt(4 * square(2 * (a0_p3 - af_p3) - 6 * a0_a0 * (af - jMax * tf) + 6 * jMax_jMax * g1 +
+        const h0: number = Math.sqrt(4 * squareMotionTransferValue(2 * (a0_p3 - af_p3) - 6 * a0_a0 * (af - jMax * tf) + 6 * jMax_jMax * g1 +
           3 * a0 * (2 * af_af - 2 * jMax * af * tf + jMax_jMax * tf_tf) + 6 * ad * jMax * vd) - 18 * h2 * h2 * h2) / h1 *
           Math.abs(jMax) / jMax;
 
@@ -1319,8 +1320,4 @@ export function durationTransferProfile(
     }
   }
   return undefined;
-}
-
-function square(value: number): number {
-  return value * value;
 }

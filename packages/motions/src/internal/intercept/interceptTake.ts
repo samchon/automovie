@@ -35,7 +35,7 @@ export function interceptTake<Instant extends string>(
       fix: "lay the closure phase on the solved meeting second",
     });
   const start: number = phases.time(props.start);
-  if (!(start < time))
+  if (start >= time)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "start",
@@ -45,7 +45,7 @@ export function interceptTake<Instant extends string>(
     });
   const end: number =
     props.end === undefined ? phases.end : phases.time(props.end);
-  if (!(end > time))
+  if (end <= time)
     throw new AutoMovieMotionHumanRefusal({
       kind: "parameter",
       axis: "until",
@@ -81,7 +81,7 @@ export function interceptTake<Instant extends string>(
   const stages: readonly IAutoMovieMotionHumanReach.IStage<Instant>[] =
     props.stages ?? [];
   for (const [i, stage] of stages.entries())
-    if (!(phases.time(stage.start) > time))
+    if (phases.time(stage.start) <= time)
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
         axis: `stages[${i}].start`,

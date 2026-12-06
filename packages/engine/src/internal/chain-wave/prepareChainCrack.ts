@@ -6,6 +6,8 @@ import type {
 import type { IAutoMovieEngineMotionChainCrack } from "../../motion/IAutoMovieEngineMotionChainCrack";
 import type { IAutoMovieEngineRefusal } from "../../motion/IAutoMovieEngineRefusal";
 import { refuseKernel } from "../motion-validation/refuseKernel";
+import type { ILoopSection } from "./ILoopSection";
+import { loopSection } from "./loopSection";
 
 /** Bind a finite section of the Goriely and McMillen travelling loop. */
 export function prepareChainCrack(
@@ -117,7 +119,7 @@ export function prepareChainCrack(
               ? terminalSpeed
               : initialSpeed / relativeRadius
             : 0;
-        const root: ILoopSection = section(-arc / loopScale);
+        const root: ILoopSection = loopSection(-arc / loopScale);
         const factor: number = 2 * speed;
         const rootVerticalRate: number = root.sech * root.tanh;
         const rootAxialRate: number = root.sech * root.sech;
@@ -127,7 +129,7 @@ export function prepareChainCrack(
           speed,
           position(distance: number): IAutoMovieVector3 {
             const station: number = clamp(distance);
-            const sample: ILoopSection = section((station - arc) / loopScale);
+            const sample: ILoopSection = loopSection((station - arc) / loopScale);
             return {
               x: 0,
               y: height * (sample.sech - root.sech),
@@ -136,7 +138,7 @@ export function prepareChainCrack(
           },
           velocity(distance: number): IAutoMovieVector3 {
             if (factor === 0) return { x: 0, y: 0, z: 0 };
-            const sample: ILoopSection = section(
+            const sample: ILoopSection = loopSection(
               (clamp(distance) - arc) / loopScale,
             );
             return {
@@ -149,19 +151,4 @@ export function prepareChainCrack(
       },
     },
   };
-}
-
-/** Read the hyperbolic functions of the planar loop profile. */
-function section(phase: number): ILoopSection {
-  const exponential: number = Math.exp(-Math.abs(phase));
-  return {
-    tanh: Math.tanh(phase),
-    sech: (2 * exponential) / (1 + exponential * exponential),
-  };
-}
-
-/** Tanh and sech at one material point's loop phase. */
-interface ILoopSection {
-  tanh: number;
-  sech: number;
 }

@@ -1,6 +1,8 @@
 import type { IAutoMovieRenderTextureTarget } from "@automovie/interface";
 import * as THREE from "three";
 
+import type { AutoMovieRenderSceneTexture } from "../../scene/AutoMovieRenderSceneTexture";
+
 /**
  * Bound the r186 scene/camera transmission target from the current host state.
  * The native factory uses the physical viewport times transmission scale, a
@@ -14,7 +16,7 @@ import * as THREE from "three";
 export function readTransmissionTextureTarget(
   owner: string,
   transmissionScope: string,
-  renderer: IReadTransmissionTextureTargetRenderer,
+  renderer: AutoMovieRenderSceneTexture.ITransmissionTargetPropsRenderer,
   camera: THREE.Camera,
 ): IAutoMovieRenderTextureTarget {
   // An array camera's member carries its own viewport; any other camera
@@ -37,11 +39,4 @@ export function readTransmissionTextureTarget(
     depthBytesPerTexel: 4,
     depthTexture: false,
   };
-}
-
-interface IReadTransmissionTextureTargetRenderer {
-  getCurrentViewport: THREE.WebGLRenderer["getCurrentViewport"];
-  transmissionResolutionScale: number;
-  capabilities: Pick<THREE.WebGLRenderer["capabilities"], "samples">;
-  extensions: Pick<THREE.WebGLRenderer["extensions"], "has">;
 }

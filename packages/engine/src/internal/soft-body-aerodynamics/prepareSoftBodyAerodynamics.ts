@@ -4,7 +4,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieEngineWind } from "../../physics/AutoMovieEngineWind";
+import type { AutoMovieEngineWind } from "../../physics/AutoMovieEngineWind";
+import { prepareWindField } from "../wind/prepareWindField";
+import { readWindElementForce } from "../wind/readWindElementForce";
 
 /**
  * Prepare the wind and lattice faces shared by all seeks.
@@ -28,8 +30,8 @@ export function prepareSoftBodyAerodynamics(
   anchors: readonly (IAutoMovieSoftBodyResolvedAnchor | undefined)[] | null,
   carried: Float64Array<ArrayBufferLike>,
 ) => void {
-  const prepared: ReturnType<typeof AutoMovieEngineWind.prepare> =
-    AutoMovieEngineWind.prepare(wind);
+  const prepared: ReturnType<typeof prepareWindField> =
+    prepareWindField(wind);
   if (!prepared.success)
     throw new Error(`aerodynamics.wind.${prepared.axis}: ${prepared.fix}`);
   const field: AutoMovieEngineWind.IField = prepared.value;
@@ -39,7 +41,14 @@ export function prepareSoftBodyAerodynamics(
   const share: number = dt / 3;
   return () => {
     const loads: Float64Array<ArrayBuffer> = new Float64Array(3 * particles);
-    return (t, position, velocity, inverseMass, anchors, carried): void => {
+    return (
+      t: number,
+      position: Float64Array<ArrayBufferLike>,
+      velocity: Float64Array<ArrayBufferLike>,
+      inverseMass: Float64Array<ArrayBufferLike>,
+      anchors: readonly (IAutoMovieSoftBodyResolvedAnchor | undefined)[] | null,
+      carried: Float64Array<ArrayBufferLike>,
+    ): void => {
       loads.fill(0);
       function velocityBuffer(particle: number): Float64Array<ArrayBufferLike> {
         return inverseMass[particle] === 0 && anchors?.[particle] !== undefined
@@ -47,7 +56,7 @@ export function prepareSoftBodyAerodynamics(
           : velocity;
       }
       for (const triangle of triangles) {
-        const [a, b, c] = triangle;
+        const [a, b, c]: [number, number, number] = triangle;
         if (inverseMass[a] === 0 && inverseMass[b] === 0 && inverseMass[c] === 0)
           continue;
         const i: number = a * 3;
@@ -76,7 +85,7 @@ export function prepareSoftBodyAerodynamics(
         const va: Float64Array<ArrayBufferLike> = velocityBuffer(a);
         const vb: Float64Array<ArrayBufferLike> = velocityBuffer(b);
         const vc: Float64Array<ArrayBufferLike> = velocityBuffer(c);
-        const force: IAutoMovieVector3 = AutoMovieEngineWind.force({
+        const force: IAutoMovieVector3 = readWindElementForce({
           area: twiceArea / 2,
           normal: { x: nx / twiceArea, y: ny / twiceArea, z: nz / twiceArea },
           velocity: {

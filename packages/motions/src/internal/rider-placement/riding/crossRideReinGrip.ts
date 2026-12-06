@@ -20,7 +20,7 @@ import {
   preparePlaceHumanHandSurface,
 } from "../../hand-placement/preparePlaceHumanHandSurface";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
-import { prepareHumanMountRiderWrist } from "../mount-transfers/HumanMountRider";
+import { prepareHumanMountRiderWrist } from "../mount-transfers/prepareHumanMountRiderWrist";
 import type { IHumanRideHandsShown } from "./IHumanRideHandsShown";
 
 /**

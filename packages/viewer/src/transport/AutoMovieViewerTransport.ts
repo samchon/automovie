@@ -38,7 +38,11 @@ export class AutoMovieViewerTransport {
 
   private readonly state: IViewerTransportState;
 
-  /** Start paused at the beginning of the available interval. */
+  /**
+   * Start paused at the beginning of the available interval.
+   *
+   * @param options Producer, range, frame rate, speeds, sound and clock.
+   */
   public constructor(options: AutoMovieViewerTransport.IOptions) {
     const initial: IViewerTransportInitial = initializeViewerTransport(options);
     this.state = initial.state;
@@ -61,6 +65,8 @@ export class AutoMovieViewerTransport {
    * Start playback from the committed second.
    *
    * Resolve after the clock is anchored or a later action supersedes the start.
+   *
+   * @returns When the clock is anchored, or the start was superseded.
    */
   public play(): Promise<void> {
     return playViewerTransport(this.state, this);
@@ -71,7 +77,11 @@ export class AutoMovieViewerTransport {
     return pauseViewerTransport(this.state, this);
   }
 
-  /** Place an exact second inside the available range. */
+  /**
+   * Place an exact second inside the available range.
+   *
+   * @param seconds The second.
+   */
   public seek(seconds: number): void {
     return seekViewerTransport(this.state, this, seconds);
   }
@@ -80,12 +90,19 @@ export class AutoMovieViewerTransport {
    * Place the frame due now. Call once per display frame.
    *
    * Return true only when a new frame was placed.
+   *
+   * @returns Whether a new frame was placed.
    */
   public tick(): boolean {
     return tickViewerTransport(this.state, this);
   }
 
-  /** Place the start before selecting an interval whose end follows it. */
+  /**
+   * Place the start before selecting an interval whose end follows it.
+   *
+   * @param start Start second.
+   * @param end End second, after the start.
+   */
   public setInterval(start: number, end: number): void {
     return setViewerTransportInterval(this.state, this, start, end);
   }
@@ -94,6 +111,8 @@ export class AutoMovieViewerTransport {
    * Pause for capture and return a once-only release.
    *
    * Pass true to the release to resume a formerly playing clock.
+   *
+   * @returns The release; `true` resumes a formerly playing clock.
    */
   public freeze(): (resume: boolean) => void {
     return freezeViewerTransport(this.state, this);
@@ -126,6 +145,11 @@ export namespace AutoMovieViewerTransport {
    * Omitted bounds use the available range and omitted speed uses 1.
    * Supported speeds default to 0.25, 0.5 and 1. Refuse empty, non-decimal or
    * out-of-range values.
+   *
+   * @param params URL search parameters `start`, `end` and `speed`.
+   * @param available Available source range, seconds.
+   * @param speeds Supported speeds; 0.25, 0.5 and 1 by default.
+   * @returns The selected interval and speed.
    */
   export function readInterval(
     params: URLSearchParams,

@@ -5,6 +5,7 @@ import type {
 
 import type { AutoMovieEngineHingedArmSwivel } from "../../kinematics/AutoMovieEngineHingedArmSwivel";
 import { AutoMovieEngineQuaternion } from "../../math/AutoMovieEngineQuaternion";
+import { prepareThroughRoot } from "./prepareThroughRoot";
 
 /**
  * The swivel at which a hinged chain's end joint needs the least articulation
@@ -68,28 +69,11 @@ export function prepareHingedRotationStart(
         ),
       );
       const local: (upper: IAutoMovieQuaternion) => IAutoMovieQuaternion =
-        prepareLocal(out, into);
+        prepareThroughRoot(out, into);
       const a: number = local(zero.upper).w;
       const b: number = local(posed(180).upper).w;
       if (Math.hypot(a, b) <= 1e-12) return null;
       return ((((2 * Math.atan2(b, a) * 180) / Math.PI) % 360) + 360) % 360;
     };
   };
-}
-
-/**
- * A reader of the end joint's articulation by the root's rotation.
- */
-function prepareLocal(
-  out: IAutoMovieQuaternion,
-  into: IAutoMovieQuaternion,
-): (upper: IAutoMovieQuaternion) => IAutoMovieQuaternion {
-  return (upper: IAutoMovieQuaternion): IAutoMovieQuaternion =>
-    AutoMovieEngineQuaternion.multiply(
-      out,
-      AutoMovieEngineQuaternion.multiply(
-        AutoMovieEngineQuaternion.inverse(upper),
-        into,
-      ),
-    );
 }

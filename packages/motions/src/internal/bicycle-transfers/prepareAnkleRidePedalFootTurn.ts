@@ -11,6 +11,7 @@ import type {
 } from "@automovie/interface";
 import { prepareHumanFootOffset } from "../jump/prepareHumanFootOffset";
 import type { IAnkleRidePedalFootTurn } from "./IAnkleRidePedalFootTurn";
+import { LEFT } from "../reference-frames/LEFT";
 
 /**
  * The turn `ankleRidePedalFoot` gives a foot goal, with the shortfall of the
@@ -59,7 +60,7 @@ export function prepareAnkleRidePedalFootTurn(
     );
     const ball: IAutoMovieVector3 = AutoMovieEngineVector3.add(goal.point, w);
     const across: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
-      AutoMovieEngineQuaternion.rotateVector(rotation, { x: 1, y: 0, z: 0 }),
+      AutoMovieEngineQuaternion.rotateVector(rotation, LEFT),
     );
     const d: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(ball, hip);
     const aw: number = AutoMovieEngineVector3.dot(across, w);

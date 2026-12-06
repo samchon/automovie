@@ -12,11 +12,11 @@ import type { AutoMovieArchetypeConvexCell } from "../../core/AutoMovieArchetype
 
 /**
  * Prepare the exact lowest world Y of one rigid solid used by a rest cycle.
- * Parameter part: The part, whose geometry and identity are fixed.
- * Parameter cells: The producer-owned convex cells, when the model supplies them.
- * Returns: The reader of the part's finite unit-scale transform: the lowest
+ * @param part The part, whose geometry and identity are fixed.
+ * @param cells The producer-owned convex cells, when the model supplies them.
+ * @returns The reader of the part's finite unit-scale transform: the lowest
  * surface height, metres; a drawing plane has no solid and gives Infinity.
- * For an unregistered solid or malformed
+ * @throws {RangeError} For an unregistered solid or malformed
  * dimensions/transforms.
  */
 export function prepareQuadrupedRestFloor(

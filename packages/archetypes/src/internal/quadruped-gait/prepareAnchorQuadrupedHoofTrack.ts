@@ -1,6 +1,7 @@
 import type { IAutoMovieTransform, IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import type { AutoMovieArchetypeQuadrupedFooting } from "../../animals/AutoMovieArchetypeQuadrupedFooting";
+import { centreQuadrupedHoofTrack } from "./centreQuadrupedHoofTrack";
 import { releaseQuadrupedSwingChord } from "./releaseQuadrupedSwingChord";
 
 import type { IQuadrupedHoofTrackStance } from "./IQuadrupedHoofTrackStance";
@@ -16,17 +17,13 @@ export function prepareAnchorQuadrupedHoofTrack(
   footing: AutoMovieArchetypeQuadrupedFooting.IPlan | undefined,
   clear: (point: IAutoMovieVector3) => IAutoMovieVector3,
 ): QuadrupedHoofTrackAnchor {
-  if (!worldAnchors && footing === undefined) {
-    const reach: number = Math.abs(stance.travel) / 2;
-    const local: number =
-      rest.z + Math.max(-reach, Math.min(reach, under - rest.z));
+  if (!worldAnchors && footing === undefined)
     return {
       kind: "straight",
-      local,
+      local: centreQuadrupedHoofTrack(rest.z, stance.travel, under),
       progress: stance.landed.progress,
       travel: stance.travel,
     };
-  }
   const landed: IAutoMovieTransform = stance.landed.placement;
   const foot: IAutoMovieVector3 = clear(footprintQuadrupedHoofTrack(rest, stance, under));
   let ground: AutoMovieArchetypeQuadrupedFooting.ILanding | undefined;

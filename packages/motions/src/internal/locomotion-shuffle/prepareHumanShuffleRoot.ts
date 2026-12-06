@@ -8,16 +8,7 @@ import {
   AutoMovieEngineVector3,
   type AutoMovieEngineMotionKeyCurve,
 } from "@automovie/engine";
-import type {
-  AutoMovieHumanSide,
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanPreparedCurve,
-  IAutoMovieMotionHumanPreparedLimb,
-  IAutoMovieMotionHumanPreparedRoot,
-  IAutoMovieQuaternion,
-  IAutoMovieVector3,
-} from "@automovie/interface";
-
+import type { AutoMovieHumanSide, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanPreparedCurve, IAutoMovieMotionHumanPreparedLimb, IAutoMovieMotionHumanPreparedRoot, IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { prepareReadPreparedRotation } from "../prepared-track-sampling/prepareReadPreparedRotation";
 import { prepareReadPreparedVector } from "../prepared-track-sampling/prepareReadPreparedVector";
@@ -32,6 +23,7 @@ import { prepareHumanCurve } from "../prepared-tracks/prepareHumanCurve";
 import type { IHumanShuffle } from "./IHumanShuffle";
 import type { IHumanShuffleFootWindows } from "./IHumanShuffleFootWindows";
 import type { IHumanShuffleSpan } from "./IHumanShuffleSpan";
+import type { IFoot } from "./prepare-human-shuffle-root/IFoot";
 
 /**
  * Prepare the shuffle root over both ankles.
@@ -178,8 +170,9 @@ export function prepareHumanShuffleRoot(
           y -= Math.max(0, drop);
           const highest: number = root.y - drop;
           if (highest > y && ranged.some((test): boolean => test(y) > dorsal)) {
-            const excess = (height: number): number =>
-              Math.max(...ranged.map((test): number => test(height))) - dorsal;
+            function excess(height: number): number {
+              return Math.max(...ranged.map((test): number => test(height))) - dorsal;
+            }
             y = excess(highest) >= 0
               ? highest
               : AutoMovieEngineMath.bracketedRoot(excess, y, highest, AutoMovieEngineFilmTolerance.REFINEMENT);
@@ -200,22 +193,4 @@ export function prepareHumanShuffleRoot(
     position,
     rotation,
   };
-}
-
-/**
- * An ankle track that the root has to reach.
- */
-interface IFoot {
-  side: AutoMovieHumanSide;
-
-  /** The nominal ankle drives horizontal travel and the ranged ankle sets height. */
-  nominal: (t: number) => IAutoMovieVector3;
-  ankle: (t: number) => IAutoMovieVector3;
-
-  /** The foot's nominal rotation, and the swing window that frees it. */
-  rotation: (t: number) => IAutoMovieQuaternion;
-  unloaded: (t: number) => boolean;
-
-  /** Its ankle as the action is entered. */
-  entered: IAutoMovieVector3;
 }

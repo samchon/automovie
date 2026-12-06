@@ -43,6 +43,7 @@ import type { IHumanPoseBones } from "../IHumanPoseBones";
 import { preparePoseBones } from "../preparePoseBones";
 import { prepareOpposed } from "./prepareOpposed";
 import { HUMAN_PINCH_CONTACT } from "../../hand-kinematics/HUMAN_PINCH_CONTACT";
+import { humanJointTriple } from "../humanJointTriple";
 
 /**
  * The hand's descent, its own refusals thrown at once.
@@ -274,7 +275,7 @@ export function prepareSeed(
       ...Object.fromEntries(
         result.joints.map((joint) => [
           joint.bone,
-          [joint.flexion ?? 0, joint.abduction ?? 0, joint.twist ?? 0],
+          humanJointTriple(joint),
         ]),
       ),
     },

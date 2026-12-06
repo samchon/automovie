@@ -1,8 +1,7 @@
-import type { AutoMovieHumanoidBone } from "@automovie/interface";
-import * as THREE from "three";
 import type { IAutoMovieRenderImportedModelOptions } from "../../scene/IAutoMovieRenderImportedModelOptions";
 import type { IAutoMovieRenderModelObject } from "../../scene/IAutoMovieRenderModelObject";
-import { AUTOMOVIE_HUMANOID_BONE_SLOTS } from "./AUTOMOVIE_HUMANOID_BONE_SLOTS";
+import { normalizeImportedBones } from "./normalizeImportedBones";
+import { wrapImportedObject } from "./wrapImportedObject";
 
 /**
  * Wrap an imported runtime object as an {@link IAutoMovieRenderModelObject}. The
@@ -25,8 +24,8 @@ export function buildImportedModel(
     // local transform, and adopting a caller's Group directly (GLTFLoader's
     // `gltf.scene`, three-vrm's π-yawed VRM0 root) would stomp caller-owned
     // state, the same asset composed differently on an incidental instanceof.
-    object: wrapObject(options.object),
-    bones: normalizeBones(options.bones),
+    object: wrapImportedObject(options.object),
+    bones: normalizeImportedBones(options.bones),
     // An imported appearance is one runtime object rather than the authored
     // parts a generated model is built from, so there is nothing here to address
     // by part id. A prop drawing imported bytes therefore cannot hang a joint on
@@ -36,29 +35,4 @@ export function buildImportedModel(
     expressionTargets: options.expressionTargets,
     afterAutoMovieFrame: options.afterAutoMovieFrame,
   };
-}
-
-function wrapObject(object: THREE.Object3D): THREE.Group {
-  const group: THREE.Group<THREE.Object3DEventMap> = new THREE.Group();
-  group.name = object.name === "" ? "imported" : `${object.name}:runtime`;
-  group.add(object);
-  return group;
-}
-
-function isHumanoidBone(text: string): text is AutoMovieHumanoidBone {
-  return AUTOMOVIE_HUMANOID_BONE_SLOTS.has(text);
-}
-
-function normalizeBones(
-  input: IAutoMovieRenderImportedModelOptions["bones"],
-): Map<AutoMovieHumanoidBone, THREE.Object3D> {
-  const bones: Map<
-    AutoMovieHumanoidBone,
-    THREE.Object3D<THREE.Object3DEventMap>
-  > = new Map<AutoMovieHumanoidBone, THREE.Object3D>();
-  if (input === undefined) return bones;
-  for (const [bone, node] of Object.entries(input))
-    if (isHumanoidBone(bone) && node !== null && node !== undefined)
-      bones.set(bone, node);
-  return bones;
 }

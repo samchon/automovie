@@ -6,10 +6,11 @@ import type { CareBedConstructionBuilder } from "./CareBedConstructionBuilder";
 /**
  * Lay the two long edges of a lying surface as seats facing out, as a plain bed
  * has them.
- * Parameter builder: The builder to fill.
- * Parameter width: The surface's width along `X`, metres.
- * Parameter length: Its length along `Z`, metres.
- * Parameter height: Its height, metres.
+ *
+ * @param builder The builder to fill.
+ * @param width The surface's width along `X`, metres.
+ * @param length Its length along `Z`, metres.
+ * @param height Its height, metres.
  */
 export function sidesCareBedConstruction(
   builder: CareBedConstructionBuilder,

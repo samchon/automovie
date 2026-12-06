@@ -1,12 +1,11 @@
-import {
-  AutoMovieEnginePhysics,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
+import { AutoMovieEnginePhysics, AutoMovieEngineVector3 } from "@automovie/engine";
 import type {
   IAutoMoviePhysicalHullFaces,
   IAutoMoviePhysicalShape,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
+import type { IHumanColliderBoundResult } from "./IHumanColliderBoundResult";
 
 /**
  * A containing sphere for one admitted profile collider in its own frame. The
@@ -35,15 +34,4 @@ export function HumanColliderBound(
   }
   shape satisfies never;
   throw new Error("Unknown physical shape kind");
-}
-
-interface IHumanColliderBoundResult {
-  /**
-   * Shape-local sphere centre, metres; borrowed for a hull and otherwise fresh.
-   */
-  centre: IAutoMovieVector3;
-  /**
-   * Containing radius, metres.
-   */
-  radius: number;
 }

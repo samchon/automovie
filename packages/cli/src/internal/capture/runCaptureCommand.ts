@@ -38,7 +38,12 @@ export async function runCaptureCommand(
     });
   const observe: AutoMovieCliCaptureHost.Observer | undefined =
     props.env.AUTOMOVIE_CAPTURE_TIMING === "1"
-      ? createCaptureTimingObserver()
+      ? createCaptureTimingObserver(
+          (text: string): void => {
+            process.stderr.write(text);
+          },
+          (): number => performance.now(),
+        )
       : undefined;
   const render: typeof Render = loadProductionDependency<
     typeof Render

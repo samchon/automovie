@@ -1,6 +1,6 @@
 import type { IAutoMovieIntegrateAirborneRotation } from "@automovie/interface";
 
-import type { IPreparedPhysicalInertiaFactor } from "../physical-inertia/IPreparedPhysicalInertiaFactor";
+import type { IConstantFactor } from "./constant-airborne-factor/IConstantFactor";
 import type { IAirborneOwnedInstant } from "./IAirborneOwnedInstant";
 
 /**
@@ -16,9 +16,9 @@ export interface IAirborneNativeHistory
   readonly native?: true;
 
   /**
-   * A fixed shape's positive-definite tensor factor.
+   * A fixed shape's positive-definite tensor factor, bound to this history.
    */
-  readonly constant?: IPreparedPhysicalInertiaFactor | undefined;
+  readonly constant?: IConstantFactor | undefined;
 
   /**
    * The seconds a fixed shape covers; absent, every second.

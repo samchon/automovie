@@ -12,7 +12,7 @@ import type {
 
 import { builtSpaceStatesVolume } from "../built-space-volume/builtSpaceStatesVolume";
 import { validateFluidDomain } from "../fluid-validation/validateFluidDomain";
-import { ViolationCollector } from "../validation-diagnostics/ViolationCollector";
+import { AutoMovieEngineViolationCollector } from "../validation-diagnostics/AutoMovieEngineViolationCollector";
 import { strayCell } from "./strayCell";
 
 /**
@@ -24,7 +24,7 @@ export function validateWaterFeatures(
   props: IAutoMovieValidateWaterFeatures.IProps,
 ): IAutoMovieValidation {
   const environment: IAutoMovieBuiltEnvironment = props.environment;
-  const out: IAutoMovieViolationCollector = new ViolationCollector();
+  const out: IAutoMovieViolationCollector = new AutoMovieEngineViolationCollector();
   const root: string = "$input";
 
   const spaces: Map<string, IAutoMovieBuiltSpace> = new Map(

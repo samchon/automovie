@@ -1,4 +1,4 @@
-import { assert, test } from "../../../../../test/src/support/unit";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { createTrackedPath } from "./createTrackedPath";
 import { createTrackedRails } from "./createTrackedRails";
 
@@ -22,7 +22,9 @@ const LOOP = createTrackedPath({
 function mesh(rails: ReturnType<typeof createTrackedRails>, id: string): { positions: number[]; indices: number[] } {
   const part = rails.parts.find((candidate) => candidate.id === id);
   assert.ok(part?.geometry.type === "mesh", id);
-  return { positions: [...part.geometry.mesh.positions], indices: [...part.geometry.mesh.indices] };
+  const { positions, indices } = part.geometry.mesh;
+  assert.ok(indices !== null, id);
+  return { positions: [...positions], indices: [...indices] };
 }
 
 test("sweeps a four-corner rail along every station, closing an open run with end caps", (): void => {

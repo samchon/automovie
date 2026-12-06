@@ -8,7 +8,7 @@ import type {
   IAutoMovieRecoverySourceLineage,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { prepareRecoveryMeshIncidence } from "../chart-topology/prepareRecoveryMeshIncidence";
 import { prepareCutExact } from "../mesh-observations/prepareCutExact";
 import { bindRecoverySavedSectionCuts } from "./bindRecoverySavedSectionCuts";

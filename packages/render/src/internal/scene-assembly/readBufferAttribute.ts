@@ -5,11 +5,12 @@ import { isBufferAttribute } from "../three-kinds/isBufferAttribute";
 /**
  * Read a geometry attribute that owns its own array, as positions, normals,
  * colours and skin channels this package builds or updates do.
- * Parameter geometry: The geometry holding the attribute.
- * Parameter name: The attribute's name.
- * Returns: The attribute.
- * When the geometry has no such attribute, or it reads an
- * interleaved buffer it does not own.
+ *
+ * @param geometry The geometry holding the attribute.
+ * @param name The attribute's name.
+ * @returns The attribute.
+ *   When the geometry has no such attribute, or it reads an
+ *   interleaved buffer it does not own.
  */
 export function readBufferAttribute(
   geometry: THREE.BufferGeometry,

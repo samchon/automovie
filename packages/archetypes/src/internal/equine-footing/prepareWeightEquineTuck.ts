@@ -6,7 +6,7 @@ import { AutoMovieEngineMotionSampling } from "@automovie/engine";
  * its landing. A hind's rises from final hind liftoff to first fore landing
  * and falls to its own landing: St George et al. 2021 put the hinds' greatest
  * shortening at 68.5 to 87 % of the jump stride, late in the flight.
- * Returns: The reader of the film second, the swing's liftoff second, final
+ * @returns The reader of the film second, the swing's liftoff second, final
  * hind liftoff, first fore landing, the swing's landing second and whether
  * the swing is a fore's: the weight, zero to one.
  */

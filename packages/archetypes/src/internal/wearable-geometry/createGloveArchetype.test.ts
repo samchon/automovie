@@ -1,16 +1,16 @@
 import { AutoMovieEngineQuaternion } from "@automovie/engine";
 import type { IAutoMovieAffordance } from "@automovie/interface";
 
-import { archetypeExtent } from "../../../../../test/src/support/archetypes/archetypeExtent";
-import { nclose } from "../../../../../test/src/support/numeric/nclose";
-import { vclose } from "../../../../../test/src/support/numeric/vclose";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { archetypeExtent } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeExtent";
+import { nclose } from "../../../../../tooling/test-runner/src/support/numeric/nclose";
+import { vclose } from "../../../../../tooling/test-runner/src/support/numeric/vclose";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { UP } from "../world-axes/UP";
 import { GLOVE_THICKNESS } from "./GLOVE_THICKNESS";
 import { createGloveArchetype } from "./createGloveArchetype";
 
 describe("createGloveArchetype", (): void => {
-  for (const kind of ["fielder", "catcher"] as const)
+  for (const kind of ["fielder", "catcher"] satisfies ("fielder" | "catcher")[])
     test(`lays the ${kind}'s glove flat with the hand in at its heel and the pocket on top`, (): void => {
       const model: ReturnType<typeof createGloveArchetype> = createGloveArchetype({ kind }, 21);
       const { width, length, mass }: typeof model.dimensions = model.dimensions;

@@ -6,6 +6,7 @@ import { isLineSegments2 } from "../three-kinds/isLineSegments2";
 import { isMesh } from "../three-kinds/isMesh";
 import { isPoints } from "../three-kinds/isPoints";
 import type { IAutoMovieRenderViewerSubjectBounds } from "../../scene/IAutoMovieRenderViewerSubjectBounds";
+import { readInstancePlacement } from "../formation-instancing/readInstancePlacement";
 
 /**
  * Measure the posed world bounds of drawn geometry.
@@ -62,7 +63,7 @@ export function measureInspectionBounds(
       if (local.isEmpty()) return;
       const placement: THREE.Matrix4 = new THREE.Matrix4();
       for (let n: number = 0; n < object.count; n++) {
-        object.getMatrixAt(n, placement);
+        readInstancePlacement(object, n, placement);
         placement.premultiply(object.matrixWorld);
         for (let corner: number = 0; corner < 8; corner++) {
           point.set(

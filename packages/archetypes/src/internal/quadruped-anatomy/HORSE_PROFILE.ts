@@ -1,5 +1,5 @@
 import type { AutoMovieArchetypeEquine } from "../../animals/AutoMovieArchetypeEquine";
-import { AutoMovieArchetypeEquineGait } from "../../animals/AutoMovieArchetypeEquineGait";
+import { EQUINE_GAIT_TABLE } from "../equine-animation-data/EQUINE_GAIT_TABLE";
 import { HORSE_BANDS } from "../equine-animation-data/HORSE_BANDS";
 import { HORSE_BODY } from "./HORSE_BODY";
 import { HORSE_JENSEN_MEANS } from "./HORSE_JENSEN_MEANS";
@@ -21,5 +21,5 @@ export const HORSE_PROFILE: AutoMovieArchetypeEquine.IProfile = {
   girth: (withers: number): number =>
     (withers * HORSE_JENSEN_MEANS.girth) / HORSE_JENSEN_MEANS.withers,
   body: HORSE_BODY,
-  table: AutoMovieArchetypeEquineGait.TABLE,
+  table: EQUINE_GAIT_TABLE,
 };

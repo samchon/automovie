@@ -1,20 +1,12 @@
-import {
-  AutoMovieEngineBoneIndex,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
-import type {
-  AutoMovieHumanSide,
-  IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanFrame,
-  IAutoMovieVector3,
-} from "@automovie/interface";
-
+import { AutoMovieEngineBoneIndex, AutoMovieEngineVector3 } from "@automovie/engine";
+import type { AutoMovieHumanSide, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanFrame, IAutoMovieVector3 } from "@automovie/interface";
 import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
+import type { ISprintFrameFeetEntry } from "./ISprintFrameFeetEntry";
 
 /** Read the world frame that aligns the hands and both blocks with the starting line. */
 export function prepareSprintSetFrame(
   body: IAutoMovieMotionHumanBody,
-  feet: Record<AutoMovieHumanSide, IFrameFeetEntry>,
+  feet: Record<AutoMovieHumanSide, ISprintFrameFeetEntry>,
   yaw: number,
 ): IAutoMovieMotionHumanFrame {
   const rest: IAutoMovieVector3 = AutoMovieEngineVector3.prepareLerp(
@@ -34,8 +26,3 @@ export function prepareSprintSetFrame(
     yaw,
   };
 }
-
-/**
- * The record of `IFrameFeetEntry`'s site.
- */
-type IFrameFeetEntry = { ankle: IAutoMovieVector3 };

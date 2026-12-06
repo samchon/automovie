@@ -6,17 +6,36 @@ import { humanPostureHeadingAngles } from "../../../body-kinematics/humanPosture
 import { prepareCarryHumanPosture } from "../../../body-kinematics/prepareCarryHumanPosture";
 import { prepareHipJoints } from "../../equestrian/prepareHipJoints";
 import { prepareHumanFootOffset } from "../../../jump/prepareHumanFootOffset";
-import { HeldRideArms, type IHeldRideArmsKept } from "../HeldRideArms";
-import { prepareHumanMountRiderAnkled, prepareHumanMountRiderTaking, prepareHumanMountRiderHold, HUMAN_MOUNT_RIDER_KNEE, HUMAN_MOUNT_RIDER_ANKLING } from "../../mount-transfers/HumanMountRider";
+import { HeldRideArms } from "../HeldRideArms";
+import type { IHeldRideArmsKept } from "../IHeldRideArmsKept";
+import { prepareHumanMountRiderAnkled } from "../../mount-transfers/prepareHumanMountRiderAnkled";
+import { prepareHumanMountRiderTaking } from "../../mount-transfers/prepareHumanMountRiderTaking";
+import { prepareHumanMountRiderHold } from "../../mount-transfers/prepareHumanMountRiderHold";
+import { HUMAN_MOUNT_RIDER_KNEE } from "../../mount-transfers/HUMAN_MOUNT_RIDER_KNEE";
+import { HUMAN_MOUNT_RIDER_ANKLING } from "../../mount-transfers/HUMAN_MOUNT_RIDER_ANKLING";
 import { HumanRideHands } from "../HumanRideHands";
 import type { IHumanRideHandsHands } from "../IHumanRideHandsHands";
-import { RideRestingHands, type IRideRestingHandsRests, prepareRideRestingHandsPlace } from "../RideRestingHands";
-import { WorkingSeatRidePlan, type IWorkingSeatRidePlanPlan, workingSeatRidePlanPostureOnly, workingSeatRidePlanWithFrame } from "../../equestrian/WorkingSeatRidePlan";
-import { prepareAnkleRidePedalFootTurn, type IAnkleRidePedalFootTurn } from "../../../bicycle-transfers/ankleRidePedalFoot";
-import { type IHumanRidePostingPosting } from "../humanRidePosting";
-import { type IHumanRideReachReach } from "../humanRideReach";
-import { humanRideWindows, type IHumanRideWindowsResting } from "../humanRideWindows";
-import { type IPlaceRideFeetSupports, placeRideFeetSupports, type IPlaceRideFeetRetained, type IPlaceRideFeetRidePedal, type IPlaceRideFeetRideFoot, preparePlaceRideFeetAcquire, placeRideFeetReach, placeRideFeetAdmit } from "../placeRideFeet";
+import { RideRestingHands } from "../RideRestingHands";
+import type { IRideRestingHandsRests } from "../IRideRestingHandsRests";
+import { prepareRideRestingHandsPlace } from "../prepareRideRestingHandsPlace";
+import { prepareWorkingSeatRidePlan } from "../../equestrian/prepareWorkingSeatRidePlan";
+import type { IWorkingSeatRidePlanPlan } from "../../equestrian/IWorkingSeatRidePlanPlan";
+import { workingSeatRidePlanPostureOnly } from "../../equestrian/workingSeatRidePlanPostureOnly";
+import { workingSeatRidePlanWithFrame } from "../../equestrian/workingSeatRidePlanWithFrame";
+import { prepareAnkleRidePedalFootTurn } from "../../../bicycle-transfers/prepareAnkleRidePedalFootTurn";
+import type { IAnkleRidePedalFootTurn } from "../../../bicycle-transfers/IAnkleRidePedalFootTurn";
+import type { IHumanRidePostingPosting } from "../IHumanRidePostingPosting";
+import type { IHumanRideReachReach } from "../IHumanRideReachReach";
+import { humanRideWindows } from "../humanRideWindows";
+import type { IHumanRideWindowsResting } from "../IHumanRideWindowsResting";
+import type { IPlaceRideFeetSupports } from "../IPlaceRideFeetSupports";
+import { placeRideFeetSupports } from "../placeRideFeetSupports";
+import type { IPlaceRideFeetRetained } from "../IPlaceRideFeetRetained";
+import type { IPlaceRideFeetRidePedal } from "../IPlaceRideFeetRidePedal";
+import type { IPlaceRideFeetRideFoot } from "../IPlaceRideFeetRideFoot";
+import { preparePlaceRideFeetAcquire } from "../preparePlaceRideFeetAcquire";
+import { placeRideFeetReach } from "../placeRideFeetReach";
+import { placeRideFeetAdmit } from "../placeRideFeetAdmit";
 import { prepareHumanEquestrianRide } from "../../equestrian/prepareHumanEquestrianRide";
 import { prepareHumanRidePosting } from "../prepareHumanRidePosting";
 import { prepareHumanRideReach } from "../prepareHumanRideReach";
@@ -541,7 +560,7 @@ export function prepareHumanRideSeatedRide(
       support.restsThrough?.(context.offset + duration) === true
         ? HUMAN_RIDE_TAKE
         : undefined;
-  return new WorkingSeatRidePlan(
+  return prepareWorkingSeatRidePlan(
     plan,
     context.body,
     alternatives,

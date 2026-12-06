@@ -2,6 +2,7 @@ import type {
   IAutoMovieMotionHumanCoupled,
   IAutoMovieMotionHumanMutual,
 } from "@automovie/interface";
+import type { HumanCoupledCarryRole } from "./HumanCoupledCarryRole";
 
 /**
  * One person carries another: the bearer `bearing`, the borne `borne`,
@@ -11,14 +12,14 @@ import type {
  */
 export const humanCoupledCarry: IAutoMovieMotionHumanMutual<
   IAutoMovieMotionHumanCoupled.ICarry,
-  Carry
+  HumanCoupledCarryRole
 > = {
   name: "carry",
   roles: ["bearer", "borne"],
   act: (
-    role: CarryRole,
+    role: HumanCoupledCarryRole,
     params: IAutoMovieMotionHumanCoupled.ICarry,
-    cast: Readonly<Record<CastEntryItem, string>>,
+    cast: Readonly<Record<HumanCoupledCarryRole, string>>,
   ): IAutoMovieMotionHumanMutual.IAct => {
     const shared: object = {
       ...(params?.carry === undefined ? {} : { carry: params.carry }),
@@ -39,18 +40,3 @@ export const humanCoupledCarry: IAutoMovieMotionHumanMutual<
         };
   },
 };
-
-/**
- * The alternatives of `CastEntryItem`'s site.
- */
-type CastEntryItem = "bearer" | "borne";
-
-/**
- * The alternatives of `CarryRole`'s site.
- */
-type CarryRole = "bearer" | "borne";
-
-/**
- * The alternatives of `Carry`'s site.
- */
-type Carry = "bearer" | "borne";

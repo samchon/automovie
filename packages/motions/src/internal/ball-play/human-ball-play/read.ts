@@ -1,20 +1,10 @@
 import type { IAutoMovieMotionHumanPerformanceState, IAutoMovieMotionHumanBallPlay, IAutoMovieMotionHumanPropFlight, IAutoMovieMotionHumanBallPlayHold, AutoMovieHumanSide } from "@automovie/interface";
 import { prepareReadHumanGrips } from "../../human-contact-windows/prepareReadHumanGrips";
 
-import { prepareFlights as humanPropFlightPrepareFlights } from "../../human-performance-reading/human-prop-flight/prepareFlights";
+import { prepareFlights } from "../../human-performance-reading/human-prop-flight/prepareFlights";
 import { contact as humanBallPlayContact } from "./contact";
 import { start as humanBallPlayStart } from "./start";
 import type { IHumanPerformanceState } from "../../performance-state/IHumanPerformanceState";
-
-/*
- * Read one ball's play from a placed performance and test it against the gates
- * a sport credits (a hoop, a goal mouth, a cup).
- *
- * `read` joins the ball's hand grips into possessions and merges them with its
- * engine flights, so the same prop's custody and travel are one film-ordered
- * log. `crossing` scans the displayed ball, the frame every consumer renders,
- * for the first passage through a gate toward its credited side.
- */
 
 /**
  * The ball's holds, launches and contacts in film order.
@@ -47,7 +37,7 @@ export function read(
   // hand begins a new one, however the hands' windows overlap (a dribbler
   // releasing and gathering the bounce).
   const flights: readonly IAutoMovieMotionHumanPropFlight.IFlight[] =
-    humanPropFlightPrepareFlights(self, ball)();
+    prepareFlights(self, ball)();
   let flight: number = 0;
   let latestLaunch: number = -Infinity;
   let open: IAutoMovieMotionHumanBallPlayHold | undefined;

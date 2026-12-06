@@ -10,7 +10,7 @@ import type { SkinPoseAttribute } from "./SkinPoseAttribute";
  * rest sphere's centre, or return false when no useful bound follows.
  *
  * A dual blend whose least pairwise rotation alignment |q_k . q_l|, the
- * diagonal included, is at or below {@link MINIMUM_ALIGNMENT} is refused
+ * diagonal included, is at or below {@link SKIN_ENVELOPE_MINIMUM_ALIGNMENT} is refused
  * before the anchor is solved, as is a skin without weighted joints. The rest
  * sphere is recomputed only when the position attribute or its version
  * changed. The anchor is the joint image whose farthest other image is
@@ -41,7 +41,7 @@ export function computeSkinPoseEnvelope(
         if (dot < least) least = dot;
       }
     }
-    if (least <= MINIMUM_ALIGNMENT) return false;
+    if (least <= SKIN_ENVELOPE_MINIMUM_ALIGNMENT) return false;
   }
   if (
     pose.restPosition?.attribute !== position ||
@@ -92,12 +92,6 @@ export function computeSkinPoseEnvelope(
     radius + (pose.envelope.center.length() + radius) * SKIN_GPU_RELATIVE_ERROR;
   return true;
 }
-
-/**
- * Least pairwise |q_k . q_l| the joint-only sphere accepts; below it the bound
- * is too loose and the vertices decide.
- */
-const MINIMUM_ALIGNMENT: number = 0.25;
 
 const _matrix: THREE.Matrix4 = new THREE.Matrix4();
 

@@ -12,7 +12,8 @@ import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 
-import { AutoMovieArchetypeBowlingLane } from "../../sport/AutoMovieArchetypeBowlingLane";
+import type { AutoMovieArchetypeBowlingLane } from "../../sport/AutoMovieArchetypeBowlingLane";
+import { BOWLING_LANE_PINS } from "./BOWLING_LANE_PINS";
 
 /**
  * A ten-pin lane with the foul line at Z=0, the approach along −Z and the first
@@ -128,7 +129,7 @@ export function createBowlingLaneArchetype(
     for (let column: number = 0; column <= row; ++column) {
       const index: number = (row * (row + 1)) / 2 + column;
       const id: AutoMovieArchetypeBowlingLane.Pin =
-        AutoMovieArchetypeBowlingLane.PINS[index]!;
+        BOWLING_LANE_PINS[index]!;
       const point: ReturnType<typeof AutoMovieEngineVector3.create> =
         AutoMovieEngineVector3.create(
           (row / 2 - column) * spacing,

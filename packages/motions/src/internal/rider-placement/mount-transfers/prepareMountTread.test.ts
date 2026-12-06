@@ -14,7 +14,8 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
-import { humanFixtureBody } from "../../../../../../test/src/features/internal/fixtures/humanFixtureBody";
+import { humanFixtureBody } from "../../../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
+import { humanFixture } from "../../../../../../tooling/test-runner/src/support/human/fixtures/humanFixture";
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareHumanColliderPlacement } from "../../collider-placement/prepareHumanColliderPlacement";
 import type { IPrepareMountTreadCandidate } from "./IPrepareMountTreadCandidate";
@@ -76,38 +77,62 @@ function yaw(rotation: IAutoMovieRigidTransform["rotation"]): number {
 }
 
 describe("prepareMountTread", async () => {
-  const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
-  const rest: IAutoMoviePose = { skeleton: body.skeleton.id, root: null, joints: [] };
+  for (const name of humanFixture.NAMES) {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody(name);
+    const rest: IAutoMoviePose = { skeleton: body.skeleton.id, root: null, joints: [] };
 
-  test("lays the foot's own axis along the tread's depth, so the foot's breadth spans the tread", () => {
-    for (const side of ["left", "right"] as const) {
-      const candidates = prepareMountTread({
-        body,
-        side,
-        pose: rest,
-        plate: plate(0.12),
-        iron: [],
-        rotation: IDENTITY,
-        depth: 0,
-      });
-      assert.ok(candidates.length > 0, side);
-      for (const candidate of candidates) {
-        // The rest foot is toed out 0.171 rad; laid on the tread, its bone
-        // turns that much back in, so the foot points along the depth.
-        assert.ok(
-          Math.abs(yaw(candidate.ankle.rotation) - (side === "left" ? -0.171 : 0.171)) <= 1e-3,
-          `${side} yaw ${yaw(candidate.ankle.rotation)}`,
-        );
-        // Across the tread the foot spans its own breadth, 0.101 m, which a
-        // 0.12 m tread holds; the toed-out bone axes span 0.131 m.
-        const across: number = span(body, rest, side, candidate);
-        assert.ok(Math.abs(across - 0.1011) <= 5e-4 && across < 0.12, `${side} span ${across}`);
+    test(`${name}: lays the foot's heel-to-ball line along the tread's depth`, () => {
+      for (const side of ["left", "right"] as const) {
+        const heel = body.surfaces.sockets[side === "left" ? "heelLeft" : "heelRight"].point;
+        const ball = body.surfaces.sockets[side === "left" ? "ballLeft" : "ballRight"].point;
+        const candidates = prepareMountTread({
+          body,
+          side,
+          pose: rest,
+          plate: plate(0.3),
+          iron: [],
+          rotation: IDENTITY,
+          depth: 0,
+        });
+        assert.ok(candidates.length > 0, side);
+        for (const candidate of candidates) {
+          // The foot's long axis, heel to metatarsal heads, in the bone's
+          // frame, carried by the ankle onto the tread's axes.
+          const along = AutoMovieEngineQuaternion.rotateVector(candidate.ankle.rotation, {
+            x: ball.x - heel.x,
+            y: 0,
+            z: ball.z - heel.z,
+          });
+          assert.ok(Math.abs(along.x) <= 1e-12 && along.z > 0, `${side} ${along.x}`);
+        }
       }
-    }
-  });
+    });
 
-  test("keeps the requested turn of the foot's own axes on the tread", () => {
-    const quarter = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(30);
+    test(`${name}: seats the foot across a 0.12 m stirrup tread`, () => {
+      // The horse's stirrup tread widths run 0.11-0.13 m (HORSE_BANDS
+      // stirrupWidth); the default 0.12 m tread must hold the foot's breadth
+      // across it, with the foot bearing on it.
+      for (const side of ["left", "right"] as const) {
+        const candidates = prepareMountTread({
+          body,
+          side,
+          pose: rest,
+          plate: plate(0.12),
+          iron: [],
+          rotation: IDENTITY,
+          depth: 0,
+        });
+        assert.ok(candidates.length > 0, side);
+        for (const candidate of candidates)
+          assert.ok(span(body, rest, side, candidate) < 0.12, `${side} ${span(body, rest, side, candidate)}`);
+      }
+    });
+  }
+
+  test("keeps the requested turn of the foot's own axes on the tread", async () => {
+    const body: IAutoMovieMotionHumanBody = await humanFixtureBody("m-average");
+    const rest: IAutoMoviePose = { skeleton: body.skeleton.id, root: null, joints: [] };
+    const turnBy = AutoMovieEngineQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(30);
     const [straight] = prepareMountTread({
       body,
       side: "left",
@@ -123,7 +148,7 @@ describe("prepareMountTread", async () => {
       pose: rest,
       plate: plate(0.3),
       iron: [],
-      rotation: quarter,
+      rotation: turnBy,
       depth: 0,
     });
     assert.ok(straight !== undefined && turned !== undefined);

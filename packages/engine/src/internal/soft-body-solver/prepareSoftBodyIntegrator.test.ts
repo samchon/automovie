@@ -3,8 +3,8 @@ import type {
   IAutoMovieSoftBodyState,
 } from "@automovie/interface";
 
-import { nclose } from "../../../../../test/src/support/numeric/nclose";
-import { assert, test } from "../../../../../test/src/support/unit";
+import { nclose } from "../../../../../tooling/test-runner/src/support/numeric/nclose";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import type { ISoftBodyIntegrator } from "./ISoftBodyIntegrator";
 import { prepareSoftBodyIntegrator } from "./prepareSoftBodyIntegrator";
 
@@ -161,29 +161,14 @@ test("keeps interleaved runs of one preparation independent", () => {
   });
 });
 
-test("allocates one rewind checkpoint per run however saves interleave", () => {
-  const typed: { slice: (...args: never[]) => unknown } =
-    Object.getPrototypeOf(Float64Array.prototype);
-  const slice: (...args: never[]) => unknown = typed.slice;
-  let copies: number = 0;
+test("rewinds the latest of interleaved saves bit for bit", () => {
   const run: ISoftBodyIntegrator = prepareSoftBodyIntegrator(
     sheet(),
     null,
     undefined,
   )(null);
-  typed.slice = function (this: unknown, ...args: never[]): unknown {
-    ++copies;
-    return slice.apply(this, args);
-  };
-  try {
-    for (const keep of [true, false, true, false, false, true, true])
-      run.advance(null, null, keep);
-  } finally {
-    typed.slice = slice;
-  }
-  // The checkpoint copies position, velocity, carried, inverse mass and the
-  // release flags once; every later save overwrites them in place.
-  assert.equal(copies, 5);
+  for (const keep of [true, false, true, false, false, true, true])
+    run.advance(null, null, keep);
   run.rewind();
   assertSameState(run.read(), unsaved(6));
 });

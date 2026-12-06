@@ -12,8 +12,9 @@ import { SANITARY_CONSTRUCTION_CHINA } from "./SANITARY_CONSTRUCTION_CHINA";
  *
  * The well's floor stands the sheet's water depth below the rim: the depth to
  * the overflow, so the true floor lies a little lower.
- * Parameter builder: The builder to fill.
- * Parameter d: The drawn dimensions.
+ *
+ * @param builder The builder to fill.
+ * @param d The drawn dimensions.
  */
 export function bathtubSanitaryConstruction(builder: SanitaryConstructionBuilder, d: SanitaryConstructionDrawn): void {
   const rim: number = d.rim!;

@@ -1,13 +1,10 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeEquine } from "./AutoMovieArchetypeEquine";
-import { AutoMovieArchetypeHorse } from "./AutoMovieArchetypeHorse";
-import { donkeyEquineEarProfiles } from "../internal/equine-animation-data/donkeyEquineEarProfiles";
-import { lengthsEquineSegments as equineSegmentsLengths } from "../internal/equine-body-placement/lengthsEquineSegments";
-import { EQUINE_SEGMENTS_BREEDS } from "../internal/equine-body-placement/EQUINE_SEGMENTS_BREEDS";
-import { HORSE_BANDS } from "../internal/equine-animation-data/HORSE_BANDS";
-import { DONKEY_VERACRUZ_SOURCE } from "../internal/quadruped-anatomy/DONKEY_VERACRUZ_SOURCE";
+import type { AutoMovieArchetypeEquine } from "./AutoMovieArchetypeEquine";
+import { DONKEY_ARCHETYPE } from "../internal/quadruped-anatomy/DONKEY_ARCHETYPE";
+import { DONKEY_BANDS } from "../internal/quadruped-anatomy/DONKEY_BANDS";
+import { DONKEY_GIRTH } from "../internal/quadruped-anatomy/DONKEY_GIRTH";
+import { DONKEY_PROFILE } from "../internal/quadruped-anatomy/DONKEY_PROFILE";
 
 import { createDonkeyArchetype } from "../internal/quadruped-anatomy/createDonkeyArchetype";
 
@@ -50,14 +47,14 @@ export namespace AutoMovieArchetypeDonkey {
     return createDonkeyArchetype(params, seed);
   }
   /** The producer's name. */
-  export const ARCHETYPE: string = "donkey";
+  export const ARCHETYPE: string = DONKEY_ARCHETYPE;
 
   /**
    * A donkey's heart girth over its height at the withers: the Veracruz
    * sample's mean thoracic perimeter over its mean height, 121.2 over 112.62
    * cm.
    */
-  export const GIRTH: number = 121.2 / 112.62;
+  export const GIRTH: number = DONKEY_GIRTH;
 
   /**
    * The band of each dimension a donkey draws: its height over the weighed
@@ -66,40 +63,11 @@ export namespace AutoMovieArchetypeDonkey {
    */
   export const BANDS: Readonly<
     Partial<Record<AutoMovieArchetypeEquine.Free, IAutoMovieArchetypeBand>>
-  > = {
-    withersHeight: AutoMovieArchetypeBand.metres(
-      0.93,
-      1.27,
-      DONKEY_VERACRUZ_SOURCE,
-    ),
-    stirrupDrop: HORSE_BANDS.stirrupDrop,
-    stirrupWidth: HORSE_BANDS.stirrupWidth,
-    tempo: HORSE_BANDS.tempo,
-    breechingDrop: HORSE_BANDS.breechingDrop,
-  };
+  > = DONKEY_BANDS;
 
   /**
    * The donkey's profile: its girth in the sample's proportion to its height,
    * and the jackstock's bone fractions.
    */
-  export const PROFILE: AutoMovieArchetypeEquine.IProfile = {
-    archetype: ARCHETYPE,
-    names: {
-      saddle: "saddle donkey",
-      harness: "driving donkey",
-      both: "postilion donkey",
-      pack: "pack donkey",
-    },
-    bands: BANDS,
-    girth: (withers: number): number => withers * GIRTH,
-    table: AutoMovieArchetypeHorse.PROFILE.table,
-    body: {
-      ...AutoMovieArchetypeHorse.BODY,
-      lengths: equineSegmentsLengths(EQUINE_SEGMENTS_BREEDS.mammothJackstock),
-      head: {
-        ...AutoMovieArchetypeHorse.BODY.head,
-        ears: donkeyEquineEarProfiles(),
-      },
-    },
-  };
+  export const PROFILE: AutoMovieArchetypeEquine.IProfile = DONKEY_PROFILE;
 }

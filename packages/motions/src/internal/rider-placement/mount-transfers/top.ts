@@ -6,8 +6,9 @@ import type {
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { PREPARE_MOUNT_MATERIAL_SEAT_DATA_UP } from "./PREPARE_MOUNT_MATERIAL_SEAT_DATA_UP";
+import { UP } from "../../reference-frames/UP";
 import type { SeatBox } from "./SeatBox";
+import { MOUNT_FRAME_ROUNDOFF } from "./MOUNT_FRAME_ROUNDOFF";
 
 /**
  * Match the actual upper face in the named front-edge frame.
@@ -21,16 +22,15 @@ export function top(
   // Only bound rounding in the composed rigid transform and the corner
   // projections. The named plane gains no clearance or physical thickness.
   const roundoff: number =
-    64 *
-    Number.EPSILON *
+    MOUNT_FRAME_ROUNDOFF *
     Math.max(1, depth, halfWidth, AutoMovieEngineVector3.length(pose.position));
   if (
     AutoMovieEngineVector3.distance(
       AutoMovieEngineQuaternion.rotateVector(
         pose.rotation,
-        PREPARE_MOUNT_MATERIAL_SEAT_DATA_UP,
+        UP,
       ),
-      PREPARE_MOUNT_MATERIAL_SEAT_DATA_UP,
+      UP,
     ) > roundoff
   )
     return false;

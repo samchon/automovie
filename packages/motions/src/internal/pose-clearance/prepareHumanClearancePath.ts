@@ -2,6 +2,11 @@ import { AutoMovieEngineKeyframeSearch } from "@automovie/engine";
 import type { IAutoMovieMotionHumanClearance } from "@automovie/interface";
 
 import type { IHumanClearancePath } from "./IHumanClearancePath";
+import { PREPARE_HUMAN_CLEARANCE_PATH_RADIUS as HUMAN_CLEARANCE_RADIUS } from "./PREPARE_HUMAN_CLEARANCE_PATH_RADIUS";
+import { PREPARE_HUMAN_CLEARANCE_PATH_SPACING as HUMAN_CLEARANCE_SPACING } from "./PREPARE_HUMAN_CLEARANCE_PATH_SPACING";
+import type { IPrepareHumanClearancePathPiece as IPiece } from "./IPrepareHumanClearancePathPiece";
+import { PREPARE_HUMAN_CLEARANCE_PATH_ARC as ARC } from "./PREPARE_HUMAN_CLEARANCE_PATH_ARC";
+import { prepareHumanClearancePathToward as prepareToward } from "./prepareHumanClearancePathToward";
 
 /*
  * The path of a swinging foot over a profile it must clear: the shortest path
@@ -137,47 +142,4 @@ export function prepareHumanClearancePath(
       },
     },
   );
-}
-
-/**
- * The most a corner of the path is cut back along each of its sides, metres
- * (provisional).
- */
-const HUMAN_CLEARANCE_RADIUS: number = 0.04;
-
-/**
- * The spacing at which the required height is sampled along the step, metres.
- */
-const HUMAN_CLEARANCE_SPACING: number = 0.001;
-
-/**
- * A piece of the rounded polyline: the arc length it starts at and runs, the
- * heights of its two ends above the path's start, and its point.
- */
-interface IPiece {
-  start: number;
-  length: number;
-  before: number;
-  rise: number;
-  point: (u: number) => IAutoMovieMotionHumanClearance.IPoint;
-}
-
-/**
- * Segments of a corner's arc.
- */
-const ARC: number = 8;
-
-/**
- * A point a ratio of the way from one point to another.
- */
-function prepareToward(
-  a: IAutoMovieMotionHumanClearance.IPoint,
-  b: IAutoMovieMotionHumanClearance.IPoint,
-): (u: number) => IAutoMovieMotionHumanClearance.IPoint {
-  const z: number = b.z - a.z;
-  const y: number = b.y - a.y;
-  return (u: number): IAutoMovieMotionHumanClearance.IPoint => ({
-    z: a.z + z * u,
-    y: a.y + y * u,
-  });
 }

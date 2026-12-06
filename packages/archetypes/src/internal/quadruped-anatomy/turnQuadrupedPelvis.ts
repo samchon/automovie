@@ -6,11 +6,11 @@ import { QUADRUPED_PELVIS_STEPS } from "./QUADRUPED_PELVIS_STEPS";
 /**
  * The turn nearest rest at which every hind reaches its goal at a root
  * translation.
- * Parameter hips: Each hind's hip and constraint.
- * Parameter height: The chosen root translation, metres.
- * Parameter margin: The coordinate roundoff budget, metres: each hip is aimed
+ * @param hips Each hind's hip and constraint.
+ * @param height The chosen root translation, metres.
+ * @param margin The coordinate roundoff budget, metres: each hip is aimed
  * this far inside its reach so the exact limb solve admits it.
- * Returns: The turn, radians, right-handed about +X; zero when the rest hips
+ * @returns The turn, radians, right-handed about +X; zero when the rest hips
  * reach; the best turn when none lets all reach, which the limb solve then
  * refuses.
  */

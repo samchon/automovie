@@ -4,8 +4,15 @@ import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder"
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
-import { AutoMovieArchetypeVaultingPole } from "../../sport/AutoMovieArchetypeVaultingPole";
+import type { AutoMovieArchetypeVaultingPole } from "../../sport/AutoMovieArchetypeVaultingPole";
 import type { IVaultingPoleSeries } from "./IVaultingPoleSeries";
+import { VAULTING_POLE_BANDS } from "./VAULTING_POLE_BANDS";
+import { VAULTING_POLE_BREAK } from "./VAULTING_POLE_BREAK";
+import { VAULTING_POLE_HAND } from "./VAULTING_POLE_HAND";
+import { VAULTING_POLE_SERIES } from "./VAULTING_POLE_SERIES";
+import { VAULTING_POLE_STAGES } from "./VAULTING_POLE_STAGES";
+import { VAULTING_POLE_TOLERANCE } from "./VAULTING_POLE_TOLERANCE";
+import { VAULTING_POLE_UNITS } from "./VAULTING_POLE_UNITS";
 
 /**
  * A vaulting pole: a long, smooth tube a vaulter runs with, plants in the box
@@ -21,19 +28,14 @@ export function createVaultingPoleArchetype(
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeVaultingPole.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeVaultingPole.Dimension>(
       "vaultingPole",
-      AutoMovieArchetypeVaultingPole.UNITS,
+      VAULTING_POLE_UNITS,
       seed,
       params,
     );
-  const series: IVaultingPoleSeries =
-    draw.model<AutoMovieArchetypeVaultingPole.Series>(
-      "series",
-      params.series,
-      AutoMovieArchetypeVaultingPole.SERIES,
-    );
+  const series: IVaultingPoleSeries = draw.model("series", params.series, VAULTING_POLE_SERIES);
   const d: Record<AutoMovieArchetypeVaultingPole.Dimension, number> = {
-    ...draw.dimensions(AutoMovieArchetypeVaultingPole.BANDS),
-    length: series.figures.length!,
+    ...draw.dimensions(VAULTING_POLE_BANDS),
+    length: series.figures.length,
   };
   const builder: AutoMovieArchetypeBuilder<
     AutoMovieArchetypeVaultingPole.Affordance,
@@ -55,15 +57,15 @@ export function createVaultingPoleArchetype(
   let n: number = 1;
   for (
     let stage: number = 0;
-    top / n > AutoMovieArchetypeVaultingPole.TOLERANCE &&
-    stage < AutoMovieArchetypeVaultingPole.STAGES;
+    top / n > VAULTING_POLE_TOLERANCE &&
+    stage < VAULTING_POLE_STAGES;
     stage++
   )
     n *= 2;
   const link: number = top / n;
   const deepest: number = AutoMovieEngineMath.pinnedElasticaCurvature(
     AutoMovieEngineMath.preparePinnedElasticaParameter()(
-      AutoMovieArchetypeVaultingPole.BREAK,
+      VAULTING_POLE_BREAK,
     ),
     top,
   );
@@ -153,13 +155,13 @@ export function createVaultingPoleArchetype(
   }
   band(
     "topGrip",
-    top - AutoMovieArchetypeVaultingPole.HAND / 2,
-    AutoMovieArchetypeVaultingPole.HAND,
+    top - VAULTING_POLE_HAND / 2,
+    VAULTING_POLE_HAND,
   );
   band(
     "lowerGrip",
-    top - d.spacing - AutoMovieArchetypeVaultingPole.HAND / 2,
-    AutoMovieArchetypeVaultingPole.HAND,
+    top - d.spacing - VAULTING_POLE_HAND / 2,
+    VAULTING_POLE_HAND,
   );
   band("shaft", length / 2, length);
   return builder.build(d.mass);

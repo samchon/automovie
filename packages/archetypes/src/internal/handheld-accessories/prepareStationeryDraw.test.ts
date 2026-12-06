@@ -1,4 +1,4 @@
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
 import { prepareStationeryDraw } from "./prepareStationeryDraw";
 
@@ -31,7 +31,7 @@ describe("prepareStationeryDraw", (): void => {
       ["paper", "sheet of paper"],
       ["map", "folded map"],
       ["pen", "pen"],
-    ] as const) {
+    ] satisfies ["paper" | "map" | "pen", string][]) {
       const { builder } = prepareStationeryDraw(kind, {}, 0);
       builder.box("body", { x: 0.1, y: 0.01, z: 0.1 }, { x: 0, y: 0.005, z: 0 });
       assert.equal(builder.build(0.01).name, name);

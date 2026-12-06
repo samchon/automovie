@@ -1,7 +1,7 @@
 import { AutoMovieEngineQuaternion, AutoMovieEngineVector3 } from "@automovie/engine";
 
-import { archetypeExtent } from "../../../../../test/src/support/archetypes/archetypeExtent";
-import { assert, describe, test } from "../../../../../test/src/support/unit";
+import { archetypeExtent } from "../../../../../tooling/test-runner/src/support/archetypes/archetypeExtent";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { createRowingMachineArchetype } from "./createRowingMachineArchetype";
 
 const INCH: number = 0.0254;
@@ -14,7 +14,7 @@ function near(actual: number, expected: number, tolerance: number, label: string
 describe("createRowingMachineArchetype", (): void => {
   test("builds the Concept2 RowErg 96 in long and 2 ft wide on either legs, seat and mass per legs", (): void => {
     // Concept2 RowErg: a 14 in seat at 57 lb on standard legs, 20 in at 68 lb on tall legs.
-    for (const [legs, seat, pounds] of [["standard", 14, 57], ["tall", 20, 68]] as const) {
+    for (const [legs, seat, pounds] of [["standard", 14, 57], ["tall", 20, 68]] satisfies ["standard" | "tall", number, number][]) {
       const erg = createRowingMachineArchetype({ legs }, 1);
       near(archetypeExtent(erg, "z", ["rail"]).size, 96 * INCH, 1e-12, `${legs} length`);
       near(archetypeExtent(erg, "x", ["rearFoot"]).size, 24 * INCH, 1e-12, `${legs} width`);
@@ -38,7 +38,7 @@ describe("createRowingMachineArchetype", (): void => {
   test("tilts both stretcher plates back toward the seat by 40 degrees, the feet resting on them", (): void => {
     const erg = createRowingMachineArchetype({ legs: "tall" }, 3);
     assert.deepEqual(erg.affordance("seat").footrests, { left: "leftFoot", right: "rightFoot" });
-    for (const id of ["leftFoot", "rightFoot"] as const) {
+    for (const id of ["leftFoot", "rightFoot"] satisfies ("leftFoot" | "rightFoot")[]) {
       const normal = AutoMovieEngineQuaternion.rotateVector(erg.affordance(id).frame.rotation, AutoMovieEngineVector3.create(0, 1, 0));
       near(normal.y, Math.sin((40 * Math.PI) / 180), 1e-12, `${id} up`);
       near(normal.z, -Math.cos((40 * Math.PI) / 180), 1e-12, `${id} toward the seat`);

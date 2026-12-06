@@ -14,8 +14,8 @@ import type {
  * Returns: The turn.
  */
 export function readHumanArmTravelBack(
-  from: IAutoMovieMotionHumanArmGeometry.IFrame,
-  to: IAutoMovieMotionHumanArmGeometry.IFrame,
+  from: Pick<IAutoMovieMotionHumanArmGeometry.IFrame, "parent">,
+  to: Pick<IAutoMovieMotionHumanArmGeometry.IFrame, "parent">,
 ): IAutoMovieQuaternion {
   return AutoMovieEngineQuaternion.multiply(
     from.parent.rotation,

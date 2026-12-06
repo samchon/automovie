@@ -4,9 +4,9 @@ import type { IQuadrupedScapulaJoint } from "./IQuadrupedScapulaJoint";
 
 /**
  * The shoulder joint after turning the blade by an angle about model X.
- * Parameter joint: The blade at rest.
- * Parameter angle: The turn, radians, right-handed about +X.
- * Returns: The moved shoulder joint.
+ * @param joint The blade at rest.
+ * @param angle The turn, radians, right-handed about +X.
+ * @returns The moved shoulder joint.
  */
 export function glenoidQuadrupedScapula(joint: IQuadrupedScapulaJoint, angle: number): IAutoMovieVector3 {
   const y: number = joint.glenoid.y - joint.pivot.y;

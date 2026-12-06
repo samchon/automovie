@@ -1,16 +1,9 @@
-import type {
-  IAutoMovieChainBone,
-  IAutoMoviePose,
-  IAutoMovieQuaternion,
-} from "@automovie/interface";
-
-import { AutoMovieEngineBoneIndex } from "../../kinematics/AutoMovieEngineBoneIndex";
 import type { AutoMovieEngineMotionKinematics } from "../../motion/AutoMovieEngineMotionKinematics";
 import type { IRig as IHingedChainRig } from "../hinged-arm-fit/prepare-hinged-chain-source/IRig";
 import { prepareHingedChainRig } from "../hinged-arm-fit/prepareHingedChainRig";
 import { kinematicsPrepareHingedChainAt } from "../motion-kinematics/kinematicsPrepareHingedChainAt";
 import type { IWorkspace as IPrepareChainFitWorkspace } from "./prepare-chain-fit/IWorkspace";
-import { prepareResolvePreparedChainFrames } from "./prepareResolvePreparedChainFrames";
+import { prepareChainFitFrames } from "./prepare-chain-fit/prepareChainFitFrames";
 
 /**
  * Complete a prepared chain with what every target of it shares: the placer of
@@ -45,42 +38,6 @@ export function prepareChainFitReaders(
             chain.stage.swivel ?? undefined,
           ),
     ),
-    ...prepareFrames(chain),
-  };
-}
-
-/**
- * The effector frame readers of a chain's fitted poses.
- */
-function prepareFrames({
-  props,
-  prepared,
-  rig,
-  stage,
-}: IPrepareChainFitWorkspace): Pick<
-  AutoMovieEngineMotionKinematics.ISeededChainFitWorkspace,
-  "effector" | "rotation"
-> {
-  if (prepared !== null) {
-    const { frames, rotation } = prepareResolvePreparedChainFrames({
-      prepared,
-      jointAxes: props.jointAxes,
-      restFrames: props.restFrames,
-      rig,
-    });
-    return {
-      effector: (pose: IAutoMoviePose): IAutoMovieChainBone =>
-        frames(pose.joints).effector,
-      rotation: (pose: IAutoMoviePose): IAutoMovieQuaternion =>
-        rotation(pose.joints),
-    };
-  }
-  const index: number = AutoMovieEngineBoneIndex[props.chain.effector];
-  const effector = (pose: IAutoMoviePose): IAutoMovieChainBone =>
-    stage.readSource(pose)[index]!;
-  return {
-    effector,
-    rotation: (pose: IAutoMoviePose): IAutoMovieQuaternion =>
-      effector(pose).worldRotation,
+    ...prepareChainFitFrames(chain),
   };
 }

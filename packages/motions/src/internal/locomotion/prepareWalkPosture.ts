@@ -1,34 +1,22 @@
 import { AutoMovieEngineBoneIndex } from "@automovie/engine";
-import type {
-  AutoMovieHumanSide,
-  AutoMovieMotionHumanChannel,
-  IAutoMovieHumanLimbGoal,
-  IAutoMovieMotionHumanBody,
-  IAutoMovieMotionHumanLean,
-  IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanStandUpright,
-  IAutoMovieMotionHumanTrunk,
-  IAutoMovieMotionHumanWalkGait,
-  IAutoMovieMotionHumanWalkSteps,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { AutoMovieHumanSide, AutoMovieMotionHumanChannel, IAutoMovieHumanLimbGoal, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanLean, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanStandUpright, IAutoMovieMotionHumanTrunk, IAutoMovieMotionHumanWalkGait, IAutoMovieMotionHumanWalkSteps, IAutoMovieVector3 } from "@automovie/interface";
 
 import { HumanHandShape } from "../hand-kinematics/presets/HumanHandShape";
-import { humanFootHeading } from "../foot-support/humanFootHeading";
-import { prepareHumanFramePoint } from "../reference-frames/prepareHumanFramePoint";
 import { prepareHumanTrunkPoseIncline } from "../trunk-pose/prepareHumanTrunkPoseIncline";
 import { prepareHumanTrunkPosePivot } from "../trunk-pose/prepareHumanTrunkPosePivot";
 import type { IWalkLocomoteSwingPlaces } from "./IWalkLocomoteSwingPlaces";
 import type { IWalkLocomoteSwingsSwing } from "../walking-terrain/IWalkLocomoteSwingsSwing";
-import type { IWalkPostureReached } from "./IWalkPostureReached";
 import type { IWalkPostureSettled } from "./IWalkPostureSettled";
-import { type IWalkReachGround } from "../walking-terrain/IWalkReachGround";
 import type { IWalkStepFootFlight } from "../walk-step-schedule/IWalkStepFootFlight";
 import { WALK_POSTURE_PELVIS } from "./WALK_POSTURE_PELVIS";
-import { WALK_REACH_SIDES } from "./WALK_REACH_SIDES";
+import { SIDES } from "../reference-frames/SIDES";
 import type { prepareWalkLocomoteSolve } from "../walking-terrain/prepareWalkLocomoteSolve";
 import { prepareWalkSwingSeams } from "../body-kinematics/prepareWalkSwingSeams";
 import { standAbduction } from "./standAbduction";
+import type { PrepareWalkPosturePrepare as PreparePosture } from "./PrepareWalkPosturePrepare";
+import type { PrepareWalkPostureRead as ReadPosture } from "./PrepareWalkPostureRead";
+import type { PrepareWalkPostureLegGoal as ILeg } from "./PrepareWalkPostureLegGoal";
+import { prepareWalkPostureLeg as prepareLeg } from "./prepareWalkPostureLeg";
 
 /**
  * Prepare one stepping take's standing alignment and assemble its posture
@@ -84,7 +72,7 @@ export function prepareWalkPosture(
     adjust?: ReturnType<typeof prepareWalkSwingSeams>,
   ): PreparePosture {
     return (
-      legs: readonly AutoMovieHumanSide[] = WALK_REACH_SIDES,
+      legs: readonly AutoMovieHumanSide[] = SIDES,
       channels?: readonly AutoMovieMotionHumanChannel[],
     ): ReadPosture => {
       const swinging: boolean =
@@ -187,44 +175,4 @@ export function prepareWalkPosture(
             (side === "left" ? left : right)(t),
         ),
       );
-}
-
-/**
- * A stepping take's posture at a second, for the legs and the channels asked.
- */
-type PreparePosture = (
-  legs?: readonly AutoMovieHumanSide[],
-  channels?: readonly AutoMovieMotionHumanChannel[],
-) => ReadPosture;
-
-type ReadPosture = (t: number, film?: number) => IAutoMovieMotionHumanPosture;
-
-/**
- * A leg's goal at its foot as reached.
- */
-type ILeg = (
-  settled: Pick<IWalkReachGround, "root" | "yaw">,
-  foot: IWalkPostureReached,
-) => IAutoMovieHumanLimbGoal;
-
-/**
- * A leg's goals, its knee's rest given in the body's frame.
- */
-function prepareLeg(rest: IAutoMovieVector3): ILeg {
-  return (
-    { root, yaw }: Pick<IWalkReachGround, "root" | "yaw">,
-    foot: IWalkPostureReached,
-  ): IAutoMovieHumanLimbGoal => ({
-    point: foot.ankle,
-    // The foot has no axial joint: its own heading carries the knee's
-    // bend hint even when a folded shank pitches it past vertical.
-    bend: prepareHumanFramePoint({
-      origin: prepareHumanFramePoint({ origin: root, yaw })(rest),
-      yaw: humanFootHeading(foot.rotation),
-    })({ x: 0, y: 0, z: 1 }),
-    rotation: foot.rotation,
-    ...(foot.contact === undefined
-      ? {}
-      : { planted: true, contact: { ...foot.contact } }),
-  });
 }

@@ -4,10 +4,11 @@ import type { IFixtureDrawContactWriter } from "../mounted-fixtures/IFixtureDraw
 
 /**
  * Place a round bar contact on the centreline of its vertical shaft.
- * Parameter builder: The street builder with the shaft geometry.
- * Parameter low: The lower end of the shaft from the ground, metres.
- * Parameter high: The upper end of the shaft from the ground, metres.
- * Parameter diameter: The exposed shaft diameter, metres.
+ *
+ * @param builder The street builder with the shaft geometry.
+ * @param low The lower end of the shaft from the ground, metres.
+ * @param high The upper end of the shaft from the ground, metres.
+ * @param diameter The exposed shaft diameter, metres.
  */
 export function shaftStreetFixtureDraw(
   builder: IFixtureDrawContactWriter<"post">,

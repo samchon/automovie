@@ -7,7 +7,7 @@ import type {
 } from "@automovie/interface";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { frameHumanSurface } from "./frameHumanSurface";
-import * as humanFrameScope from "./humanFrameScope";
+import { prepareReferenceBodyCast } from "./prepareReferenceBodyCast";
 import { squareHumanFrameVector } from "./squareHumanFrameVector";
 
 /** Prepare a displayed body ray hit while preserving the refusal order. */
@@ -27,11 +27,11 @@ export function prepareHumanReferenceBodyHit(
   const subject: string = props.entity ?? context.subject;
   // What its preparation refuses is refused at the ray's read, after the
   // ray's own refusals.
-  const cast: ReturnType<typeof humanFrameScope.prepareCast> = ((): ReturnType<
-    typeof humanFrameScope.prepareCast
+  const cast: ReturnType<typeof prepareReferenceBodyCast> = ((): ReturnType<
+    typeof prepareReferenceBodyCast
   > => {
     try {
-      return humanFrameScope.prepareCast(context, {
+      return prepareReferenceBodyCast(context, {
         ...props,
         reach: distance,
       });
@@ -55,7 +55,7 @@ export function prepareHumanReferenceBodyHit(
         reason: "a ray needs a direction to run in",
         fix: "give a non-zero direction",
       });
-    if (!(distance > 0))
+    if (distance <= 0)
       throw new AutoMovieMotionHumanRefusal({
         kind: "parameter",
         axis: "distance",

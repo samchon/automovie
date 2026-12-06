@@ -1,8 +1,5 @@
-
-
 import type { IPreparedPhysicalInertiaFactor } from "../physical-inertia/IPreparedPhysicalInertiaFactor";
 import type { IAirborneNativeHistory } from "./IAirborneNativeHistory";
-import type { IConstantFactor } from "./constant-airborne-factor/IConstantFactor";
 
 /**
  * Borrow a fixed-shape history's physical operator only over its
@@ -13,8 +10,7 @@ export function constantAirborneFactor(
   start: number,
   end: number,
 ): IPreparedPhysicalInertiaFactor | undefined {
-  const constant: IConstantFactor | undefined =
-    Object.getOwnPropertyDescriptor(history, "constant")?.value;
+  const constant: IAirborneNativeHistory["constant"] = history.constant;
   if (
     constant?.producer !== history ||
     end <= start ||

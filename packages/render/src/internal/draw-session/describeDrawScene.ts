@@ -6,9 +6,9 @@ import type {
 } from "@automovie/interface";
 import * as THREE from "three";
 
-import { AutoMovieRenderInspectionPalette } from "../../scene/AutoMovieRenderInspectionPalette";
-import { AutoMovieRenderInspectionPath } from "../../scene/AutoMovieRenderInspectionPath";
-import { AutoMovieRenderSubjectViewpoint } from "../../scene/AutoMovieRenderSubjectViewpoint";
+import { INSPECTION_PALETTE } from "../inspection-identity/INSPECTION_PALETTE";
+import { listRenderInspectionPaths } from "../inspection-identity/listRenderInspectionPaths";
+import { viewerNamedViewpoints } from "../camera-inspection/viewerNamedViewpoints";
 import type { IAutoMovieRenderInspectionPath } from "../../scene/IAutoMovieRenderInspectionPath";
 import type { IAutoMovieRenderViewerViewpoint } from "../../scene/IAutoMovieRenderViewerViewpoint";
 import { readInspectionIdentities } from "../inspection-identity/readInspectionIdentities";
@@ -43,7 +43,7 @@ export function describeDrawScene(
   scene.scene.updateMatrixWorld(true);
   const boxes: Map<string, THREE.Box3> = new Map();
   const identified: Map<string, Set<string>> = new Map();
-  const entries: IAutoMovieRenderInspectionPath[] = AutoMovieRenderInspectionPath.list(
+  const entries: IAutoMovieRenderInspectionPath[] = listRenderInspectionPaths(
     scene.scene,
   );
   const identities: IInspectionIdentities =
@@ -70,7 +70,7 @@ export function describeDrawScene(
     "trail/now",
     ...(scene.inspectMotionTrail === undefined ? [] : ["trail/route"]),
     "edge",
-    ...Object.keys(AutoMovieRenderInspectionPalette.defect).map(
+    ...Object.keys(INSPECTION_PALETTE.defect).map(
       (kind: string): string => `defect/${kind}`,
     ),
     "grid",
@@ -89,7 +89,7 @@ export function describeDrawScene(
     ...(scene.cut === undefined ? {} : { cut: scene.cut }),
     views: [
       ...Object.keys(scene.views ?? {}),
-      ...AutoMovieRenderSubjectViewpoint.autoMovieViewerNamedViewpoints().map(
+      ...viewerNamedViewpoints().map(
         (viewpoint: IAutoMovieRenderViewerViewpoint): string => viewpoint.id,
       ),
     ],

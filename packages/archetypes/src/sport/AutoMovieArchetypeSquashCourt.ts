@@ -1,5 +1,11 @@
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 
+import { SQUASH_COURT_BACK } from "../internal/sport-implements/SQUASH_COURT_BACK";
+import { SQUASH_COURT_FRONT } from "../internal/sport-implements/SQUASH_COURT_FRONT";
+import { SQUASH_COURT_LENGTH } from "../internal/sport-implements/SQUASH_COURT_LENGTH";
+import { SQUASH_COURT_SHORT } from "../internal/sport-implements/SQUASH_COURT_SHORT";
+import { SQUASH_COURT_TIN } from "../internal/sport-implements/SQUASH_COURT_TIN";
+import { SQUASH_COURT_WIDTH } from "../internal/sport-implements/SQUASH_COURT_WIDTH";
 import { createSquashCourtArchetype } from "../internal/sport-implements/createSquashCourtArchetype";
 
 /** Constructs the squash court archetype from its recipe. */
@@ -40,20 +46,20 @@ export namespace AutoMovieArchetypeSquashCourt {
   }
 
   /** The floor's length, metres: WSF singles court, 9750 mm. */
-  export const LENGTH: number = 9.75;
+  export const LENGTH: number = SQUASH_COURT_LENGTH;
 
   /** The floor's width, metres: WSF singles court, 6400 mm. */
-  export const WIDTH: number = 6.4;
+  export const WIDTH: number = SQUASH_COURT_WIDTH;
 
   /** The front wall's out line, metres: WSF, 4570 mm. */
-  export const FRONT: number = 4.57;
+  export const FRONT: number = SQUASH_COURT_FRONT;
 
   /** The back wall's out line, metres: WSF, 2130 mm. */
-  export const BACK: number = 2.13;
+  export const BACK: number = SQUASH_COURT_BACK;
 
   /** The tin's top, metres: WSF, 480 mm. */
-  export const TIN: number = 0.48;
+  export const TIN: number = SQUASH_COURT_TIN;
 
   /** The short line's distance from the front wall, metres: WSF, 5440 mm. */
-  export const SHORT: number = 5.44;
+  export const SHORT: number = SQUASH_COURT_SHORT;
 }

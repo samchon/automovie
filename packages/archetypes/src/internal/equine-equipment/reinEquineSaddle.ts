@@ -11,10 +11,10 @@ import { EQUINE_SADDLE_HELD } from "./EQUINE_SADDLE_HELD";
  * Lay one rein from the corner of the mouth back to where the hand holds it
  * above the withers, with its `leftRein` or `rightRein` contact. Every
  * bridled tack lays the same reins.
- * Parameter builder: The equid under construction, its body laid.
- * Parameter d: The equid's dimensions.
- * Parameter rig: The equid's rest rig.
- * Parameter side: The rein's side: `left` on `+X`, `right` on `-X`.
+ * @param builder The equid under construction, its body laid.
+ * @param d The equid's dimensions.
+ * @param rig The equid's rest rig.
+ * @param side The rein's side: `left` on `+X`, `right` on `-X`.
  */
 export function reinEquineSaddle(
   builder: AutoMovieArchetypeBuilder<

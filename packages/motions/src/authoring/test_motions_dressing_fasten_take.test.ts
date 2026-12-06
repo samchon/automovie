@@ -40,8 +40,8 @@ import { assertTakeClean } from "../../../../test/src/support/motions/assertTake
 import { humanFixtureBody } from "../../../../test/src/features/internal/fixtures/humanFixtureBody";
 import { testAffordance } from "../../../../test/src/features/internal/fixtures/testAffordance";
 import { nclose } from "../../../../test/src/features/internal/nclose";
+import { ZERO } from "../internal/reference-frames/ZERO";
 
-const ZERO: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 const X: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };
 const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
 /**

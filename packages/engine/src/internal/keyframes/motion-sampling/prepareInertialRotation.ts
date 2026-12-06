@@ -1,21 +1,13 @@
 import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
-import { AutoMovieEngineQuaternion } from "../../../math/AutoMovieEngineQuaternion";
-import { AutoMovieEngineVector3 } from "../../../math/AutoMovieEngineVector3";
 import { readRotationVectorExponential } from "../../rotation/readRotationVectorExponential";
+import { identity } from "../../rotation/quaternion/identity";
+import { multiply } from "../../rotation/quaternion/multiply";
+import { normalize } from "../../rotation/quaternion/normalize";
+import { length } from "../../vectors/vector3/length";
+import { scale } from "../../vectors/vector3/scale";
+import { subtract } from "../../vectors/vector3/subtract";
 import { prepareDecay } from "./prepareDecay";
-import { samplePoseVelocityRotationVector } from "./samplePoseVelocityRotationVector";
-
-function relativeRotationVector(
-  from: IAutoMovieQuaternion,
-  to: IAutoMovieQuaternion,
-): IAutoMovieVector3 {
-  return samplePoseVelocityRotationVector(
-    AutoMovieEngineQuaternion.multiply(
-      to,
-      AutoMovieEngineQuaternion.inverse(from),
-    ),
-  );
-}
+import { relativeRotationVector } from "./relativeRotationVector";
 
 /**
  * Prepare the angular carry into a new rotation without moving its origin.
@@ -49,8 +41,8 @@ export function prepareInertialRotation(
   const [earlier, from] = source;
   const [to, later] = target;
   const x: IAutoMovieVector3 = relativeRotationVector(to, from);
-  const v: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
-    AutoMovieEngineVector3.subtract(
+  const v: IAutoMovieVector3 = scale(
+    subtract(
       relativeRotationVector(earlier, from),
       relativeRotationVector(to, later),
     ),
@@ -67,13 +59,9 @@ export function prepareInertialRotation(
     rotation: IAutoMovieQuaternion,
   ): IAutoMovieQuaternion => {
     const turn: IAutoMovieVector3 = decay(t);
-    const angle: number = AutoMovieEngineVector3.length(turn);
+    const angle: number = length(turn);
     const offset: IAutoMovieQuaternion =
-      angle < 1e-12
-        ? AutoMovieEngineQuaternion.identity()
-        : readRotationVectorExponential(turn, angle);
-    return AutoMovieEngineQuaternion.normalize(
-      AutoMovieEngineQuaternion.multiply(offset, rotation),
-    );
+      angle < 1e-12 ? identity() : readRotationVectorExponential(turn, angle);
+    return normalize(multiply(offset, rotation));
   };
 }

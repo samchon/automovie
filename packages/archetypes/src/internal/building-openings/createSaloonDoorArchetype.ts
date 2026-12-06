@@ -3,7 +3,12 @@ import { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
 import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
 import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeSaloonDoor } from "../../architecture/AutoMovieArchetypeSaloonDoor";
+import type { AutoMovieArchetypeSaloonDoor } from "../../architecture/AutoMovieArchetypeSaloonDoor";
+import type { ISaloonDoorOpening } from "./ISaloonDoorOpening";
+import { SALOON_DOOR_BANDS } from "./SALOON_DOOR_BANDS";
+import { SALOON_DOOR_OPENINGS } from "./SALOON_DOOR_OPENINGS";
+import { SALOON_DOOR_SWING as SWING } from "./SALOON_DOOR_SWING";
+import { SALOON_DOOR_UNITS } from "./SALOON_DOOR_UNITS";
 
 /** Build two independently hinged leaves across a selected opening. */
 export function createSaloonDoorArchetype(
@@ -16,18 +21,18 @@ export function createSaloonDoorArchetype(
   const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeSaloonDoor.Dimension> =
     new AutoMovieArchetypeDrawSession<AutoMovieArchetypeSaloonDoor.Dimension>(
       "saloonDoor",
-      AutoMovieArchetypeSaloonDoor.UNITS,
+      SALOON_DOOR_UNITS,
       seed,
       params,
     );
-  const opening: ICreateOpening =
+  const opening: ISaloonDoorOpening =
     draw.model<AutoMovieArchetypeSaloonDoor.Opening>(
       "size",
       params.size,
-      AutoMovieArchetypeSaloonDoor.OPENINGS,
+      SALOON_DOOR_OPENINGS,
     );
   const d: Record<AutoMovieArchetypeSaloonDoor.Dimension, number> = {
-    ...draw.dimensions(AutoMovieArchetypeSaloonDoor.BANDS),
+    ...draw.dimensions(SALOON_DOOR_BANDS),
     opening: opening.figures.opening!,
   };
   const builder: AutoMovieArchetypeBuilder<
@@ -97,17 +102,3 @@ export function createSaloonDoorArchetype(
   });
   return builder.build(d.mass);
 }
-
-interface ICreateOpening {
-  name: AutoMovieArchetypeSaloonDoor.Opening | undefined;
-  figures: Readonly<
-    Partial<Record<AutoMovieArchetypeSaloonDoor.Dimension, number>>
-  >;
-}
-
-/**
- * A leaf's opening on its gravity hinge, degrees: Swinging Cafe Doors' standard
- * gravity hinge, which "can be locked open in either direction" at 125 degrees
- * (https://swingingcafedoors.com/hardware-info).
- */
-const SWING: number = 125;

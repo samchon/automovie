@@ -62,6 +62,7 @@ export namespace AutoMovieEngineConstructionSplitBand {
    * its one station.
    *
    * @param psi The side's phase, radians.
+   * @param side The side.
    * @returns The station, mm.
    */
   export function railAt(

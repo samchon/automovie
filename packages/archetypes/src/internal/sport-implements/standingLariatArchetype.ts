@@ -6,7 +6,8 @@ import {
 import { type IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
-import { AutoMovieArchetypeLariat } from "../../sport/AutoMovieArchetypeLariat";
+import type { AutoMovieArchetypeLariat } from "../../sport/AutoMovieArchetypeLariat";
+import { LARIAT_SEGMENTS } from "./LARIAT_SEGMENTS";
 
 /**
  * Lay the standing part of a caught lariat between its two held ends, the horn
@@ -21,7 +22,7 @@ export function standingLariatArchetype(
   from: IAutoMovieVector3,
   to: IAutoMovieVector3,
   length: number,
-  segments: number = AutoMovieArchetypeLariat.SEGMENTS,
+  segments: number = LARIAT_SEGMENTS,
 ): AutoMovieArchetypeLariat.IStanding {
   const chord: number = AutoMovieEngineVector3.distance(from, to);
   if (chord >= length) {

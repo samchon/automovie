@@ -12,11 +12,12 @@ import type {
 
 import { motionHumanChannel } from "../action-channels/motionHumanChannel";
 import { HUMAN_POSTURE_LIMBS } from "../body-kinematics/HUMAN_POSTURE_LIMBS";
-import type { IPreparedPostureClosed } from "./IPreparedPostureClosed";
 import type { IPreparedPostureLaid } from "./IPreparedPostureLaid";
 import { prepareMixPreparedJoint } from "./prepareMixPreparedJoint";
 import { prepareSolveHumanGoals } from "../action-preparation/prepareSolveHumanGoals";
 import type { ISolved as IPrepareSolveHumanGoalsSolved } from "../action-preparation/prepare-solve-human-goals/ISolved";
+import type { IClosed } from "./prepare-close-prepared-posture/IClosed";
+import type { Mix } from "./prepare-close-prepared-posture/Mix";
 
 /**
  * Solve a laid motion's limb and digit goals on the body as the trunk's tracks
@@ -62,15 +63,8 @@ export function prepareClosePreparedPosture(
   const kept: IAutoMovieMotionHumanPreparedFits.ILegs | undefined = still
     ? seeds?.legs
     : undefined;
-  // A kept leg fit can lend caller-supplied records. Without it the solver
-  // builds the records itself, using only the rig's names and live angles.
   const solve: ReturnType<typeof prepareSolveHumanGoals> =
-    prepareSolveHumanGoals(
-      body,
-      kept === undefined &&
-        limbs.includes("leftArm") &&
-        limbs.includes("rightArm"),
-    );
+    prepareSolveHumanGoals(body);
   return (
     t: number,
     posture: IAutoMovieMotionHumanPosture,
@@ -139,20 +133,3 @@ export function prepareClosePreparedPosture(
     };
   };
 }
-
-/**
- * The goals closed on a posture; nothing closed where the track leaves none
- * open.
- */
-interface IClosed {
-  /** The posture with the goals' joints written. */
-  posture: IAutoMovieMotionHumanPosture;
-
-  /** What the planted limbs are placed again from. */
-  closed: IPreparedPostureClosed | undefined;
-}
-
-/**
- * A joint's writer.
- */
-type Mix = ReturnType<typeof prepareMixPreparedJoint>;

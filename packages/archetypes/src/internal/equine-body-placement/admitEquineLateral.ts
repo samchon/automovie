@@ -6,21 +6,21 @@ import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetyp
 
 import type { EquineLateralTechnique } from "./EquineLateralTechnique";
 import type { IEquineLateralWindow } from "./IEquineLateralWindow";
-import { EQUINE_LATERAL_DEGREE } from "./EQUINE_LATERAL_DEGREE";
+import { DEGREES_PER_RADIAN } from "./DEGREES_PER_RADIAN";
 import { EQUINE_LATERAL_MAXIMUM } from "./EQUINE_LATERAL_MAXIMUM";
 
 /**
  * Admit one figure on its leg and fix its heading offset.
- * Parameter archetype: The source archetype name.
- * Parameter index: The leg's zero-based index.
- * Parameter leg: The leg.
- * Parameter technique: The figure.
- * Parameter plan: The admitted trajectory plan.
- * Parameter hooves: The neutral hoof endpoints in model metres.
- * Parameter centred: The stance centres of a moving limb: each neutral hoof
+ * @param archetype The source archetype name.
+ * @param index The leg's zero-based index.
+ * @param leg The leg.
+ * @param technique The figure.
+ * @param plan The admitted trajectory plan.
+ * @param hooves The neutral hoof endpoints in model metres.
+ * @param centred The stance centres of a moving limb: each neutral hoof
  * brought fore and aft under its attachment, in model metres.
- * Returns: The admitted window.
- * For a leg of the wrong shape, a
+ * @returns The admitted window.
+ * @throws {AutoMovieArchetypeRefusal} For a leg of the wrong shape, a
  * reversed or graded leg, an angle outside (0, `MAXIMUM`], a blend that
  * does not fit twice in the leg, or a pirouette radius the pivot cannot
  * hold.
@@ -59,20 +59,18 @@ export function admitEquineLateral(
       refuse(
         `A pirouette radius must lie between the pivot hoof's ${reach} m and that plus the ${width} m hind track width`,
       );
-    const bearing: number = Math.atan2(pivot.x, pivot.z) * EQUINE_LATERAL_DEGREE;
+    const bearing: number = Math.atan2(pivot.x, pivot.z) * DEGREES_PER_RADIAN;
     yaw = (left ? 90 : -90) - bearing;
   } else {
     if (leg.kind !== "straight")
       refuse("Shoulder-in, leg-yielding and half-pass need a straight leg");
-    if (technique.toward !== "left" && technique.toward !== "right")
-      refuse("Name the side the horse moves toward");
     const sign: number = technique.toward === "left" ? -1 : 1;
     if (technique.kind === "shoulder-in") {
       const fore: IAutoMovieVector3 =
         technique.toward === "left" ? centred.leftFore : centred.rightFore;
       const hind: IAutoMovieVector3 =
         technique.toward === "left" ? centred.rightHind : centred.leftHind;
-      yaw = -Math.atan2(fore.x - hind.x, fore.z - hind.z) * EQUINE_LATERAL_DEGREE;
+      yaw = -Math.atan2(fore.x - hind.x, fore.z - hind.z) * DEGREES_PER_RADIAN;
     } else {
       if (technique.angle <= 0 || technique.angle > EQUINE_LATERAL_MAXIMUM)
         refuse(`The angle must lie above 0 and at most ${EQUINE_LATERAL_MAXIMUM} degrees`);

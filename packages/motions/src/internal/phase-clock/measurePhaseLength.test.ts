@@ -1,17 +1,18 @@
 import type { IAutoMovieMotionHumanActionContext } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { before, test } from "node:test";
 
-import { humanFixtureBody } from "../../../../../test/src/features/internal/fixtures/humanFixtureBody";
-import { motionActionContext } from "../../../../../test/src/features/internal/motionActionContext";
+import { humanFixtureBody } from "../../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
+import { motionActionContext } from "../../../../../tooling/test-runner/src/support/motions/motionActionContext";
 import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
 import { measurePhaseLength } from "./measurePhaseLength";
 
-const plain: IAutoMovieMotionHumanActionContext = motionActionContext(
-  await humanFixtureBody("m-average"),
-  {},
-);
-const slowed: IAutoMovieMotionHumanActionContext = { ...plain, tempo: 1.5 };
+let plain: IAutoMovieMotionHumanActionContext;
+let slowed: IAutoMovieMotionHumanActionContext;
+before(async (): Promise<void> => {
+  plain = motionActionContext(await humanFixtureBody("m-average"), {});
+  slowed = { ...plain, tempo: 1.5 };
+});
 
 function refuses(axis: string): (error: unknown) => boolean {
   return (error: unknown): boolean =>
