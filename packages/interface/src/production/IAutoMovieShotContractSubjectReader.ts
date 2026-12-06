@@ -82,6 +82,7 @@ export interface IAutoMovieShotContractSubjectReader {
   ): (t: number) => readonly IAutoMovieShotContractSubjectReader.ICameraSubject[];
 }
 
+/** The camera subject a shot contract reads. */
 export namespace IAutoMovieShotContractSubjectReader {
   /** Resolve one subject's placement and return the reader for its world box. */
   export type ICameraSubject = () => () => IAutoMovieSubjectBox;

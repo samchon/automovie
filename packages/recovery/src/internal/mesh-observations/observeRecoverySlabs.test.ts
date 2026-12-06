@@ -1,0 +1,89 @@
+import type {
+  IAutoMoviePlaneFrame,
+  IAutoMovieRecoverySavedSection,
+  IAutoMovieRecoverySlabsInput,
+  IAutoMovieRecoverySourceLineage,
+} from "@automovie/interface";
+
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { createRecoveryPlaneFrame } from "../mesh-measurement/createRecoveryPlaneFrame";
+import { observeRecoverySlabs } from "./observeRecoverySlabs";
+
+describe("observeRecoverySlabs", (): void => {
+  /** A closed right tetrahedron; the plane z = 1 cuts one closed triangle through faces 1, 2 and 3. */
+  const plane: IAutoMoviePlaneFrame = createRecoveryPlaneFrame([0, 0, 0], [0, 0, 1], [0, 1, 0]);
+  const closed: IAutoMovieRecoverySourceLineage = {
+    coordinateMm: 1,
+    contourIndex: 0,
+    sourceTriangleIds: [1, 2, 3],
+    exactSourceTriangleIds: [1, 2, 3],
+    publication: { success: true, type: "closed", loopIndex: 0, curveName: "tet" },
+  };
+  const saved: IAutoMovieRecoverySavedSection = {
+    coordinateMm: 1,
+    sourceIdentity: "source",
+    sourceSelectionIdentity: "selection",
+    observationIdentity: "observation",
+    frame: { originMm: plane.origin, n: plane.n, u: plane.u, v: plane.v },
+    exactCoordinateAliases: false,
+    sourceLineage: [closed],
+  };
+  const input: IAutoMovieRecoverySlabsInput = {
+    name: "tet",
+    verticesMm: [[0, 0, 0], [3, 0, 0], [0, 3, 0], [0, 0, 3]],
+    triangles: [[0, 2, 1], [0, 1, 3], [0, 3, 2], [1, 2, 3]],
+    axis: [0, 0, 1],
+    reference: [0, 1, 0],
+    exactCoordinateAliases: false,
+    sourceIdentity: "source",
+    sourceSelectionIdentity: "selection",
+    savedSections: [saved],
+    slabPairs: [],
+  };
+
+  test("binds every saved section to its fresh cut and reports each phase", (): void => {
+    const phases: string[] = [];
+    const result = observeRecoverySlabs(input, {
+      onProgress: (phase: string, done: number, total: number): void => {
+        phases.push(`${phase} ${done}/${total}`);
+      },
+    });
+    assert.ok(result.success);
+    assert.deepEqual([result.operator, result.type], ["source-slabs-v1", "complete"]);
+    assert.deepEqual(phases, ["source-slab-cuts 0/1", "source-slab-cuts 1/1", "source-slabs 0/0"]);
+    assert.deepEqual(result.value.frame, saved.frame);
+    assert.deepEqual(
+      [result.value.bindingAuthority, result.value.callerBindingRequired, result.value.curveCoefficientsRead, result.value.slabs],
+      ["raw-cut-addresses-and-closure-only", true, false, []],
+    );
+    assert.deepEqual(result.value.sections[0]?.rawContours, [
+      { contourIndex: 0, closed: true, observationCount: 3, savedClosureCompared: true },
+    ]);
+  });
+
+  test("reports a saved section without a published loop as partial", (): void => {
+    const failed: IAutoMovieRecoverySavedSection = {
+      ...saved,
+      sourceLineage: [{ ...closed, publication: { success: false, type: "failed", diagnostic: "fit refused" } }],
+    };
+    const result = observeRecoverySlabs({ ...input, savedSections: [failed] });
+    assert.deepEqual([result.success, result.type], [true, "partial"]);
+  });
+
+  test("refuses a foreign saved section and an unbound raw population", (): void => {
+    const foreign = observeRecoverySlabs({ ...input, savedSections: [{ ...saved, sourceIdentity: "other" }] });
+    assert.deepEqual(
+      [foreign.type, foreign.diagnostics],
+      ["refused", ["Saved section 1 has a different caller source, selection, exact-alias policy or physical frame"]],
+    );
+    const unbound = observeRecoverySlabs({ ...input, savedSections: [{ ...saved, sourceLineage: [] }] });
+    assert.deepEqual([unbound.type, unbound.diagnostics], ["refused", ["Saved section 1: saved and raw contour counts differ"]]);
+  });
+
+  test("stops before work when cancelled and fails on an unresolved plane", (): void => {
+    const cancelled = observeRecoverySlabs(input, { cancelled: (): boolean => true });
+    assert.deepEqual([cancelled.type, cancelled.diagnostics], ["cancelled", ["Cancelled before source slab observation"]]);
+    const parallel = observeRecoverySlabs({ ...input, reference: [0, 0, 2] });
+    assert.deepEqual([parallel.type, parallel.diagnostics], ["failed", ["Plane reference is parallel to its normal"]]);
+  });
+});

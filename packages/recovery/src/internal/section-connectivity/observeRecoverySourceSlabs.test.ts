@@ -1,0 +1,99 @@
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieRecoverySlabObservation,
+  IAutoMovieRecoverySlabPair,
+  IAutoMovieRecoverySourceLineage,
+} from "@automovie/interface";
+
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { prepareRecoveryMeshIncidence } from "../chart-topology/prepareRecoveryMeshIncidence";
+import { createRecoveryScalarIndex } from "../scalar-intervals/createRecoveryScalarIndex";
+import { observeRecoverySourceSlabs } from "./observeRecoverySourceSlabs";
+
+describe("observeRecoverySourceSlabs", (): void => {
+  /** A closed right tetrahedron with heights along z; its apex (0, 0, 3) is the only interior-free maximum. */
+  const vertices: AutoMovieVector3Tuple[] = [[0, 0, 0], [3, 0, 0], [0, 3, 0], [0, 0, 3]];
+  const triangles: [number, number, number][] = [[0, 2, 1], [0, 1, 3], [0, 3, 2], [1, 2, 3]];
+  const heights: number[] = vertices.map((p: AutoMovieVector3Tuple): number => p[2]);
+  function lineage(coordinateMm: number): IAutoMovieRecoverySourceLineage {
+    return {
+      coordinateMm,
+      contourIndex: 0,
+      sourceTriangleIds: [1, 2, 3],
+      exactSourceTriangleIds: [1, 2, 3],
+      publication: { success: true, type: "closed", loopIndex: 0, curveName: `z${coordinateMm}` },
+    };
+  }
+  function observe(
+    pairs: IAutoMovieRecoverySlabPair[],
+    publications: IAutoMovieRecoverySourceLineage[] = [lineage(1), lineage(2)],
+    seen: IAutoMovieRecoverySlabObservation[] = [],
+  ): IAutoMovieRecoverySlabObservation[] {
+    return observeRecoverySourceSlabs({
+      prepared: prepareRecoveryMeshIncidence({ triangles, exactCoordinateAliases: false }, vertices),
+      heights,
+      axis: [0, 0, 1],
+      exactCoordinateAliases: false,
+      index: createRecoveryScalarIndex(triangles, heights),
+      pairs,
+      sectionCoordinatesMm: [1, 2, 3],
+      publications,
+      observe: (record: IAutoMovieRecoverySlabObservation): void => {
+        seen.push(record);
+      },
+    });
+  }
+
+  test("attaches both bounding loops of an event-free slab to its one band", (): void => {
+    const seen: IAutoMovieRecoverySlabObservation[] = [];
+    const [slab] = observe([{ beforeMm: 1, afterMm: 2 }], undefined, seen);
+    assert.ok(slab !== undefined);
+    assert.equal(seen[0], slab);
+    assert.deepEqual([slab.boundsMm, slab.events, slab.issues], [[1, 2], [], []]);
+    assert.deepEqual(
+      slab.ports.map((port) => [port.id, port.side, port.coordinateMm, port.components]),
+      [
+        ["before.section.0.contour.0", "before", 1, [0]],
+        ["after.section.1.contour.0", "after", 2, [0]],
+      ],
+    );
+    assert.equal(slab.components.length, 1);
+    const [band] = slab.components;
+    assert.deepEqual([band.sourceTriangleIds, band.topology.manifold, band.topology.boundaryCycles], [[1, 2, 3], true, 2]);
+    assert.deepEqual(
+      band.cycles.map((cycle) => [cycle.side, cycle.portIds]).sort(),
+      [
+        ["after", ["after.section.1.contour.0"]],
+        ["before", ["before.section.0.contour.0"]],
+      ],
+    );
+  });
+
+  test("brackets the apex inside the slab that reaches it", (): void => {
+    const [slab] = observe([{ beforeMm: 2, afterMm: 3 }]);
+    assert.ok(slab !== undefined);
+    assert.equal(slab.events.length, 1);
+    const [apex] = slab.events;
+    assert.deepEqual(
+      [apex.id, apex.coordinateMm, apex.pointMm, apex.lowerComponents, apex.upperComponents],
+      ["source-critical.3", 3, [0, 0, 3], 1, 0],
+    );
+    // The bracket half-width is min(span / 100, gaps / 4) for the unit span.
+    assert.deepEqual([apex.beforeMm, apex.afterMm], [3 - 1 / 100, 3 + 1 / 100]);
+  });
+
+  test("returns nothing without pairs and refuses unobserved bounds and missing cut faces", (): void => {
+    const seen: IAutoMovieRecoverySlabObservation[] = [];
+    assert.deepEqual(observe([], undefined, seen), []);
+    assert.deepEqual(seen, []);
+    assert.throws(() => observe([{ beforeMm: 1, afterMm: 2.5 }]), /has no observed section/u);
+    const exact: IAutoMovieRecoverySourceLineage = lineage(1);
+    const broad: IAutoMovieRecoverySourceLineage = {
+      coordinateMm: exact.coordinateMm,
+      contourIndex: exact.contourIndex,
+      sourceTriangleIds: exact.sourceTriangleIds,
+      publication: exact.publication,
+    };
+    assert.throws(() => observe([{ beforeMm: 1, afterMm: 2 }], [broad, lineage(2)]), /actual cut-emitting faces/u);
+  });
+});

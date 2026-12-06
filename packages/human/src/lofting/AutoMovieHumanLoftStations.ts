@@ -1,3 +1,5 @@
+import { HUMAN_LOFT_STATIONS_BODY_PITCH_MM } from "../internal/loft-sampling/loft-stations/HUMAN_LOFT_STATIONS_BODY_PITCH_MM";
+
 /**
  * Tessellation stations of a chain: where its rings are generated.
  *
@@ -17,5 +19,5 @@ export namespace AutoMovieHumanLoftStations {
    * square cells on gently turning surfaces. The chord and turn rules refine
    * tighter features by geometric deflection.
    */
-  export const BODY_PITCH_MM: number = 4;
+  export const BODY_PITCH_MM = HUMAN_LOFT_STATIONS_BODY_PITCH_MM;
 }

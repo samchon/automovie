@@ -243,58 +243,90 @@ export namespace IAutoMovieMotionHumanPerformance {
 
   /** Fixed projections for one film instant, in caller order. */
   export interface IDisplayDemand {
+    /** The performers to project; none when absent. */
     readonly people?: readonly IDisplayedDemand[];
+    /** The props to project; none when absent. */
     readonly props?: readonly IDisplayedPropDemand[];
+    /**
+     * The film seconds the consumer will read, such as every frame of its span
+     * and its shutter offsets. Each is read once while the reader is prepared
+     * and played back from the prepared rows; every other second reads live.
+     * None when absent.
+     */
+    readonly instants?: readonly number[];
   }
 
   /** One performer's selected display fields. */
   export interface IDisplayedDemand {
+    /** The performer's subject id. */
     readonly subject: string;
+    /** Requests the displayed pose. */
     readonly pose?: true;
+    /** Requests the displayed posture. */
     readonly posture?: true;
+    /** Requests every resolved bone, or only the listed ones. */
     readonly bones?: "all" | readonly AutoMovieHumanoidBone[];
+    /** Requests these hand surfaces' frames. */
     readonly handSurfaces?: readonly IHandSurfaceDemand[];
+    /** Requests the performer's displayed contacts. */
     readonly contacts?: true;
   }
 
   /** A surface on one of the performer's hands. */
   export interface IHandSurfaceDemand {
+    /** The hand. */
     readonly side: AutoMovieHumanSide;
+    /** The surface on that hand. */
     readonly surface: IAutoMovieMotionHumanHand.Surface;
   }
 
   /** One prop's world frame, named sites and independent travel. */
   export interface IDisplayedPropDemand {
+    /** The prop's subject id. */
     readonly subject: string;
+    /** Requests the prop's world frame. */
     readonly frame?: true;
+    /** Requests these named sites' world frames. */
     readonly sites?: readonly string[];
+    /** Requests the prop's independent travel. */
     readonly state?: true;
   }
 
   /** A sample owned by the caller for all consumers of that instant. */
   export interface IDisplayBatch {
+    /** The film second the caller asked for, unclamped. */
     readonly requestedTime: number;
     /** Film second clamped to the display span. */
     readonly time: number;
+    /** The requested performers, in demand order. */
     readonly people: readonly IDisplayedFrame[];
+    /** The requested props, in demand order. */
     readonly props: readonly IDisplayedProp[];
   }
 
   /** One performer's requested fields, using their effective pose second. */
   export interface IDisplayedFrame {
+    /** The performer's subject id. */
     readonly subject: string;
+    /** The film second the fields were read at. */
     readonly time: number;
+    /** The displayed pose, when requested. */
     readonly pose?: IAutoMoviePose;
+    /** The displayed posture, when requested. */
     readonly posture?: IAutoMovieMotionHumanPosture;
+    /** The requested resolved bones. */
     readonly bones?: IAutoMovieResolvedBones;
     /** Unique surfaces in first-request order. */
     readonly handSurfaces?: readonly IAutoMovieMotionHumanHand.IFrame[];
+    /** The displayed contacts, when requested. */
     readonly contacts?: IDisplayedContacts;
   }
 
   /** A prop's requested world projections. */
   export interface IDisplayedProp {
+    /** The prop's subject id. */
     readonly subject: string;
+    /** The prop's world frame, when requested. */
     readonly frame?: IAutoMovieRigidTransform;
     /** Unique sites in first-request order. */
     readonly sites?: readonly IAutoMovieRigidTransform[];
@@ -304,62 +336,90 @@ export namespace IAutoMovieMotionHumanPerformance {
 
   /** A prepared request and its declared placed contact windows. */
   export interface IDisplayReader {
+    /** Read the demanded projections at a film second. */
     (requestedTime: number): IDisplayBatch;
+    /** Every placed contact window, in `id` order. */
     readonly contacts: readonly IPlacedContact[];
   }
 
   /** One realized contact declaration on the film clock. */
   export interface IPlacedContact extends IAutoMovieMotionInterval {
+    /** The window's position in the reader's `contacts`. */
     readonly id: number;
+    /** The subject id of the performer that makes the contact. */
     readonly subject: string;
+    /** The declaring action's place among all actions in film entry order. */
     readonly occurrence: number;
+    /** The contact's place among its action's contacts. */
     readonly index: number;
+    /** The prepared contact declaration. */
     readonly contact: IAutoMovieMotionHumanPreparedContact;
   }
 
   /** Half-open active windows and exact boundary events on the requested clock. */
   export interface IDisplayedContacts {
+    /** The contacts whose windows hold the requested second. */
     readonly active: readonly IDisplayedContact[];
+    /** The boundaries that fall exactly on the requested second. */
     readonly events: readonly IContactEvent[];
   }
 
   /** A declaration and the independently available endpoints as displayed. */
   export interface IDisplayedContact {
+    /** The placed window. */
     readonly window: IPlacedContact;
+    /** The performer's contacting endpoint. */
     readonly effector: IContactPoint;
+    /** The supporting endpoint. */
     readonly support: IContactPoint;
+    /** The support's world frame, when its source has one. */
     readonly supportFrame?: IAutoMovieRigidTransform;
   }
 
   /** One endpoint, with the geometry supplied by its declared source. */
   export interface IContactPoint {
+    /** The endpoint's geometry, or why it is unavailable. */
     readonly geometry: IPoint | INormal | IContactFrame | IUnavailable;
   }
 
   /** A point in world metres. */
   export interface IPoint {
+    /** Discriminates a bare point. */
     readonly type: "point";
+    /** The world point. */
     readonly point: IAutoMovieVector3;
   }
 
   /** A world point and an outward unit normal. */
   export interface INormal {
+    /** Discriminates a point with a normal. */
     readonly type: "normal";
+    /** The world point. */
     readonly point: IAutoMovieVector3;
+    /** The outward unit normal. */
     readonly normal: IAutoMovieVector3;
   }
 
   /** A world contact basis with its outward normal along +Y. */
   export interface IContactFrame {
+    /** Discriminates a contact basis. */
     readonly type: "frame";
+    /** The world point. */
     readonly point: IAutoMovieVector3;
+    /** The outward unit normal, the basis's +Y. */
     readonly normal: IAutoMovieVector3;
+    /** The basis's world rotation. */
     readonly rotation: IAutoMovieQuaternion;
   }
 
   /** A declared endpoint whose point is unavailable. */
   export interface IUnavailable {
+    /** Discriminates an unavailable endpoint. */
     readonly type: "unavailable";
+    /**
+     * Why the point is unavailable: a missing subject or site, a geometry the
+     * source cannot supply, or an anchor that did not resolve.
+     */
     readonly reason:
       | "missingSubject"
       | "missingSite"
@@ -369,14 +429,19 @@ export namespace IAutoMovieMotionHumanPerformance {
 
   /** A displayed boundary event in the placed event order. */
   export interface IContactEvent {
+    /** The boundary's film second. */
     readonly time: number;
+    /** The boundary's place among all boundaries, ties included. */
     readonly order: number;
+    /** The boundary itself. */
     readonly event: IContactBoundary;
   }
 
   /** A start or end observing the displayed pair at the boundary. */
   export interface IContactBoundary {
+    /** Whether the window starts or ends here. */
     readonly type: "start" | "end";
+    /** The displayed pair at the boundary. */
     readonly contact: IDisplayedContact;
   }
 
@@ -488,7 +553,7 @@ export namespace IAutoMovieMotionHumanPerformance {
 
     /**
      * One input per coupled degree of freedom a prop's acts or tracks have moved
-     * by a film second (`HumanPerformanceObject.state`), in the latest begun
+     * by a film second, in the latest begun
      * writer's coordinate. A later writer of another coordinate of the same
      * degree replaces the old one; after its end its last travel holds. A degree
      * absent from the record starts at its leader's zero.
@@ -548,8 +613,8 @@ export namespace IAutoMovieMotionHumanPerformance {
     soft(subject: string): (t: number) => number[];
 
     /**
-     * The force a soft prop pulls a gripping hand with at a film second
-     * (`HumanPerformanceSoft.load`): the compliant solver's force on the particle
+     * The force a soft prop pulls a gripping hand with at a film second:
+     * the compliant solver's force on the particle
      * the hand holds, held over its step.
      *
      * @param subject The soft prop.

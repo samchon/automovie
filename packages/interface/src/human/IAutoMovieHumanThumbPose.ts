@@ -5,34 +5,38 @@
 export interface IAutoMovieHumanThumbPose {
   /**
    * Carpometacarpal flexion across the palm 15, extension 20 (recalled, Greene
-   * and Heckman 1994). Schema constraints: Minimum: -20; Maximum: 15; retained
-   * by Human's schema refinement.
+   * and Heckman 1994).
+   *
+   * Accepted range [-20, 15].
    */
   cmcFlexion?: number;
 
   /**
-   * Carpometacarpal palmar abduction away from the palm, 0 to 60 (AAOS). Schema
-   * constraints: Minimum: 0; Maximum: 60; retained by Human's schema
-   * refinement.
+   * Carpometacarpal palmar abduction away from the palm, 0 to 60 (AAOS).
+   *
+   * Accepted range [0, 60].
    */
   cmcAbduction?: number;
 
   /**
    * Carpometacarpal opposition, axial rotation turning the pad toward the
-   * fingers, 0 to 45 (convention). Schema constraints: Minimum: 0; Maximum: 45;
-   * retained by Human's schema refinement.
+   * fingers, 0 to 45 (convention).
+   *
+   * Accepted range [0, 45].
    */
   cmcOpposition?: number;
 
   /**
-   * Metacarpophalangeal flexion, 0 to 50 (AAOS). Schema constraints: Minimum:
-   * 0; Maximum: 50; retained by Human's schema refinement.
+   * Metacarpophalangeal flexion, 0 to 50 (AAOS).
+   *
+   * Accepted range [0, 50].
    */
   mcpFlexion?: number;
 
   /**
-   * Interphalangeal flexion, 0 to 80 (AAOS). Schema constraints: Minimum: 0;
-   * Maximum: 80; retained by Human's schema refinement.
+   * Interphalangeal flexion, 0 to 80 (AAOS).
+   *
+   * Accepted range [0, 80].
    */
   ipFlexion?: number;
 }

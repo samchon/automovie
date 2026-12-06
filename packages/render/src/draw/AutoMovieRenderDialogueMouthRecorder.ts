@@ -1,10 +1,13 @@
-import { AutoMovieEngineSound } from "@automovie/engine";
 import type {
   IAutoMovieDialogueMouthTrack,
   IAutoMovieDialogueMouths,
   IAutoMovieDrawnMouth,
-  IAutoMovieHumanVisemeWeights,
 } from "@automovie/interface";
+
+import { clearDialogueMouthRecord } from "../internal/dialogue-audio/clearDialogueMouthRecord";
+import { createDialogueMouthRecord } from "../internal/dialogue-audio/createDialogueMouthRecord";
+import type { IDialogueMouthRecord } from "../internal/dialogue-audio/IDialogueMouthRecord";
+import { readDrawnDialogueMouths } from "../internal/dialogue-audio/readDrawnDialogueMouths";
 
 /**
  * The dialogue mouths a draw page hands its subject, recording what each read
@@ -30,62 +33,22 @@ export class AutoMovieRenderDialogueMouthRecorder {
   /** The mouths handed to the subject, which record every read. */
   public readonly mouths: IAutoMovieDialogueMouths;
 
-  /*
-   * What the subject read since the last `clear`, by actor in first-read order.
-   */
-  private readonly read: Map<string, IAutoMovieDrawnMouth> = new Map();
+  /** The mouths and what the subject read since the last `clear`. */
+  private readonly record_: IDialogueMouthRecord;
 
   /** Sample `track` for every read of `mouths`. */
   public constructor(track: IAutoMovieDialogueMouthTrack) {
-    const read: Map<string, IAutoMovieDrawnMouth> = this.read;
-    function entry(actor: string): IAutoMovieDrawnMouth {
-      const known: IAutoMovieDrawnMouth | undefined = read.get(actor);
-      if (known !== undefined) return known;
-      const created: IAutoMovieDrawnMouth = { actor };
-      read.set(actor, created);
-      return created;
-    }
-    this.mouths = {
-      jaw: (actor: string, seconds: number): number => {
-        const jaw: number = AutoMovieEngineSound.sampleDialogueMouth({
-          track,
-          actor,
-          seconds,
-        }).jaw;
-        entry(actor).jaw = jaw;
-        return jaw;
-      },
-      visemes: (
-        actor: string,
-        seconds: number,
-      ): IAutoMovieHumanVisemeWeights => {
-        const visemes: IAutoMovieHumanVisemeWeights =
-          AutoMovieEngineSound.sampleDialogueMouth({
-            track,
-            actor,
-            seconds,
-          }).visemes;
-        entry(actor).visemes = { ...visemes };
-        return visemes;
-      },
-    };
+    this.record_ = createDialogueMouthRecord(track);
+    this.mouths = this.record_.mouths;
   }
 
   /** Forget every recorded read, before a picture's second is placed. */
   public clear(): void {
-    this.read.clear();
+    clearDialogueMouthRecord(this.record_);
   }
 
   /** Copies of what the subject read since the last `clear`, one per actor. */
   public drawn(): IAutoMovieDrawnMouth[] {
-    return [...this.read.values()].map(
-      (mouth: IAutoMovieDrawnMouth): IAutoMovieDrawnMouth => ({
-        actor: mouth.actor,
-        ...(mouth.jaw === undefined ? {} : { jaw: mouth.jaw }),
-        ...(mouth.visemes === undefined
-          ? {}
-          : { visemes: { ...mouth.visemes } }),
-      }),
-    );
+    return readDrawnDialogueMouths(this.record_);
   }
 }

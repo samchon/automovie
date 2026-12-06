@@ -5,20 +5,23 @@
  */
 export interface IAutoMovieHumanNose {
   /**
-   * Alare to alare. Schema constraints: Minimum: 10; Maximum: 70; retained by
-   * Human's schema refinement.
+   * Alare to alare.
+   *
+   * Accepted range [10, 70].
    */
   width: number;
 
   /**
-   * Nasion to subnasale. Schema constraints: Minimum: 15; Maximum: 90; retained
-   * by Human's schema refinement.
+   * Nasion to subnasale.
+   *
+   * Accepted range [15, 90].
    */
   height: number;
 
   /**
-   * Subnasale to pronasale. Schema constraints: Minimum: 4; Maximum: 45;
-   * retained by Human's schema refinement.
+   * Subnasale to pronasale.
+   *
+   * Accepted range [4, 45].
    */
   protrusion: number;
 }

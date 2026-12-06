@@ -1,11 +1,10 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
-
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { PellRecipe } from "./internal/PellRecipe";
+
+import { PELL_BANDS } from "../internal/stage-prop-geometry/PELL_BANDS";
+import { PELL_UNITS } from "../internal/stage-prop-geometry/PELL_UNITS";
+import { createPellArchetype } from "../internal/stage-prop-geometry/createPellArchetype";
 
 /** Public operations for Auto Movie Archetype Pell. */
 export namespace AutoMovieArchetypePell {
@@ -17,68 +16,17 @@ export namespace AutoMovieArchetypePell {
    * high; a site on it names a height, so a cut to the head and a cut to the
    * leg are two sites of one contact. `top` is the post's upper end.
    *
-   * @param params Any dimension the author fixes.
-   * @param seed The seed that draws every dimension left free inside its band;
-   *   absent, each takes the middle of its band.
-   * @returns The pell.
+   * @param seed Draws within each free dimension's band. Omit for midpoints.
    * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band.
    */
   export function create(
-    params: AutoMovieArchetypePell.IParams = {},
+    params: AutoMovieArchetypePell.IParams | undefined = undefined,
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypePell.Affordance,
     AutoMovieArchetypePell.Dimension
   > {
-    const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypePell.Dimension> =
-      new AutoMovieArchetypeDrawSession<AutoMovieArchetypePell.Dimension>(
-        "pell",
-        PellRecipe.UNITS,
-        seed,
-        params,
-      );
-    const d: Record<AutoMovieArchetypePell.Dimension, number> = draw.dimensions(
-      PellRecipe.BANDS,
-    );
-    const builder: AutoMovieArchetypeBuilder<
-      AutoMovieArchetypePell.Affordance,
-      AutoMovieArchetypePell.Dimension
-    > = new AutoMovieArchetypeBuilder({
-      material: "wood",
-      id: params.id,
-      name: "pell",
-      draw,
-    });
-    builder.rod(
-      "post",
-      d.diameter / 2,
-      AutoMovieEngineVector3.create(0, 0, 0),
-      AutoMovieEngineVector3.create(0, d.height, 0),
-      {
-        color: "#a9825a",
-      },
-    );
-    builder.affordance({
-      id: "target",
-      kind: "surface",
-      frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(0, d.height / 2, d.diameter / 2),
-        AutoMovieEngineVector3.create(0, 0, 1),
-        AutoMovieEngineVector3.create(1, 0, 0),
-      ),
-      extent: null,
-      width: d.diameter,
-      depth: d.height,
-    });
-    builder.affordance({
-      id: "top",
-      kind: "surface",
-      frame: AutoMovieArchetypeFrame.upright(
-        AutoMovieEngineVector3.create(0, d.height, 0),
-      ),
-      extent: null,
-    });
-    return builder.build(d.mass);
+    return createPellArchetype(params, seed);
   }
 
   /**
@@ -102,7 +50,7 @@ export namespace AutoMovieArchetypePell {
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = PellRecipe.UNITS;
+  > = PELL_UNITS;
 
   /** The parameters: any free dimension fixed to a value inside its band. */
   export interface IParams extends Partial<Record<Dimension, number>> {
@@ -112,5 +60,5 @@ export namespace AutoMovieArchetypePell {
 
   /** The band of each free dimension. */
   export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> =
-    PellRecipe.BANDS;
+    PELL_BANDS;
 }

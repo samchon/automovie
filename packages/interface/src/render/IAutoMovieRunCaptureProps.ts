@@ -5,22 +5,23 @@ import type { IAutoMovieCapturePlan } from "./IAutoMovieCapturePlan";
 import type { IAutoMovieCaptureVideoSource } from "./IAutoMovieCaptureVideoSource";
 
 /**
- * An admitted capture plan and effectful host ports. `runCapture` checks the
- * folder's round identities and awaits one draw per cell. It records draw and
- * raster failures as failed rows. It publishes the complete record after the
- * still, sheet and comparison writes. Storage and publication failures reject
- * the run; optional video/section values become null in the record when absent.
+ * An admitted capture plan and effectful host ports.
+ * `AutoMovieRenderCapture.run` checks the folder's round identities and awaits
+ * one draw per cell. It records draw and raster failures as failed rows. It
+ * publishes the complete record after the still, sheet and comparison writes.
+ * Storage and publication failures reject the run; optional video/section
+ * values become null in the record when absent.
  */
 export interface IAutoMovieRunCaptureProps {
-  /** The capture, planned by `planCapture`. */
+  /** The capture, planned by `AutoMovieRenderCapture.plan`. */
   plan: IAutoMovieCapturePlan;
 
   /**
    * Draw one planned cell at the subject's exact raster. The returned picture
    * must be writable because capture stamps labels into its pixels; the host
    * owns drawing-resource cleanup. The capture host implements drawing;
-   * runCapture awaits cells sequentially and records a rejected draw or wrong
-   * raster as a failed cell.
+   * AutoMovieRenderCapture.run awaits cells sequentially and records a rejected
+   * draw or wrong raster as a failed cell.
    */
   draw: (cell: IAutoMovieCaptureCell) => Promise<IAutoMovieCaptureDrawing>;
 

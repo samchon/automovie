@@ -1,7 +1,19 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { STATIONERY_PRODUCERS } from "../internal/handheld-accessories/STATIONERY_PRODUCERS";
+import { STATIONERY_PRODUCER_VARIANTS } from "../internal/handheld-accessories/STATIONERY_PRODUCER_VARIANTS";
 import { AutoMovieArchetypePaper } from "./AutoMovieArchetypePaper";
-import { StationeryDraw } from "./internal/StationeryDraw";
-import { StationeryRecipe } from "./internal/StationeryRecipe";
+import type { IStationeryDrawParams } from "../internal/handheld-accessories/IStationeryDrawParams";
+import { STATIONERY_DRAW_BANDS } from "../internal/handheld-accessories/STATIONERY_DRAW_BANDS";
+import { STATIONERY_DRAW_KINDS } from "../internal/handheld-accessories/STATIONERY_DRAW_KINDS";
+import { STATIONERY_DRAW_MODELS } from "../internal/handheld-accessories/STATIONERY_DRAW_MODELS";
+import { STATIONERY_DRAW_UNITS } from "../internal/handheld-accessories/STATIONERY_DRAW_UNITS";
+import type { StationeryDrawAffordance } from "../internal/handheld-accessories/StationeryDrawAffordance";
+import type { StationeryDrawDimension } from "../internal/handheld-accessories/StationeryDrawDimension";
+import type { StationeryDrawFigures } from "../internal/handheld-accessories/StationeryDrawFigures";
+import type { StationeryDrawKind } from "../internal/handheld-accessories/StationeryDrawKind";
+import type { StationeryDrawModel } from "../internal/handheld-accessories/StationeryDrawModel";
+
+import { createStationeryArchetype } from "../internal/handheld-accessories/createStationeryArchetype";
 
 /** Replays saved stationery recipes through their named producers. */
 export namespace AutoMovieArchetypeStationery {
@@ -24,15 +36,7 @@ export namespace AutoMovieArchetypeStationery {
     AutoMovieArchetypeStationery.Affordance,
     AutoMovieArchetypeStationery.Dimension
   > {
-    const kind: AutoMovieArchetypeStationery.Kind = params.kind;
-    if (kind === "paper" || kind === "map")
-      return AutoMovieArchetypePaper.create(
-        { ...params, format: StationeryRecipe.PRODUCER_VARIANTS[kind] },
-        seed,
-      );
-
-    // The saved input spans every variant. The selected producer checks its original recipe.
-    return StationeryRecipe.PRODUCERS[kind](params, seed);
+    return createStationeryArchetype(params, seed);
   }
 
   /**
@@ -41,10 +45,10 @@ export namespace AutoMovieArchetypeStationery {
    * (both `AutoMovieArchetypePaper`), `pen` (`AutoMovieArchetypePen`) and
    * `clipboard` (`AutoMovieArchetypeClipboard`).
    */
-  export type Kind = StationeryDraw.Kind;
+  export type Kind = StationeryDrawKind;
 
   /** Saved stationery selectors in gallery order. */
-  export const KINDS: typeof StationeryDraw.KINDS = StationeryRecipe.KINDS;
+  export const KINDS: typeof STATIONERY_DRAW_KINDS = STATIONERY_DRAW_KINDS;
 
   /**
    * The affordance ids across the kinds; each kind builds the subset its own
@@ -69,46 +73,46 @@ export namespace AutoMovieArchetypeStationery {
    * - `support-grip`: the map's fixed layer's `+Z` edge, pinched by the other
    *   hand.
    */
-  export type Affordance = StationeryDraw.Affordance;
+  export type Affordance = StationeryDrawAffordance;
 
   /**
    * Panel width along X, length along Z and thickness along Y in metres. A pen
    * uses length and barrel diameter as `thickness`. Mass is in kilograms.
    */
-  export type Dimension = StationeryDraw.Dimension;
+  export type Dimension = StationeryDrawDimension;
 
   /** Units shared by the stationery bands and clipboard catalogue. */
-  export const UNITS: typeof StationeryDraw.UNITS = StationeryDraw.UNITS;
+  export const UNITS: typeof STATIONERY_DRAW_UNITS = STATIONERY_DRAW_UNITS;
 
   /**
    * Saved kind, optional scene ID, applicable finite dimensions and an optional
    * clipboard catalogue model.
    */
-  export type IParams = StationeryDraw.IParams;
+  export type IParams = IStationeryDrawParams;
 
   /** Geometry and mass of one admitted clipboard catalogue entry. */
-  export type Figures = StationeryDraw.Figures;
+  export type Figures = StationeryDrawFigures;
 
   /** Esselte clipboard catalogue numbers `56055` and `604037`. */
-  export type Model = StationeryDraw.Model;
+  export type Model = StationeryDrawModel;
 
   /**
    * Clipboard model rows with the shared A4 board dimensions and distinct
    * masses.
    */
-  export const MODELS: typeof StationeryDraw.MODELS = StationeryDraw.MODELS;
+  export const MODELS: typeof STATIONERY_DRAW_MODELS = STATIONERY_DRAW_MODELS;
 
   /**
    * Free dimensions by saved kind. The clipboard obtains its dimensions from
    * its selected model.
    */
-  export const BANDS: typeof StationeryDraw.BANDS = StationeryDraw.BANDS;
+  export const BANDS: typeof STATIONERY_DRAW_BANDS = STATIONERY_DRAW_BANDS;
 
   /**
    * Named factories keyed by saved kind. Paper and map share the paper factory
    * and use distinct formats.
    */
-  export const PRODUCERS = StationeryRecipe.PRODUCERS;
+  export const PRODUCERS = STATIONERY_PRODUCERS;
 
   /** Named paper formats corresponding to the two saved paper selectors. */
   export interface IProducerVariants {
@@ -121,5 +125,5 @@ export namespace AutoMovieArchetypeStationery {
 
   /** Mapping from saved `paper` to `sheet` and saved `map` to `foldedMap`. */
   export const PRODUCER_VARIANTS: Readonly<IProducerVariants> =
-    StationeryRecipe.PRODUCER_VARIANTS;
+    STATIONERY_PRODUCER_VARIANTS;
 }

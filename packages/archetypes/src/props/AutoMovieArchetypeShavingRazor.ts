@@ -1,5 +1,7 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { GroomingPropDraw } from "./internal/GroomingPropDraw";
+import type { GroomingPropDrawModel } from "../internal/handheld-accessories/GroomingPropDrawModel";
+
+import { createShavingRazorArchetype } from "../internal/handheld-accessories/createShavingRazorArchetype";
 
 /** Constructs either Mach3-format razor with a handle grip and upward cartridge. */
 export namespace AutoMovieArchetypeShavingRazor {
@@ -17,36 +19,13 @@ export namespace AutoMovieArchetypeShavingRazor {
    * @throws {AutoMovieArchetypeRefusal} If the model or diameter is inadmissible.
    */
   export function create(
-    params: AutoMovieArchetypeShavingRazor.IParams = {},
+    params: AutoMovieArchetypeShavingRazor.IParams | undefined = undefined,
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeShavingRazor.Affordance,
     AutoMovieArchetypeShavingRazor.Dimension
   > {
-    const {
-      builder,
-      d,
-    }: ReturnType<
-      typeof GroomingPropDraw.prepare<AutoMovieArchetypeShavingRazor.Affordance>
-    > = GroomingPropDraw.prepare<AutoMovieArchetypeShavingRazor.Affordance>(
-      "razor",
-      params,
-      seed,
-    );
-    const length: number = d.length!;
-    const width: number = d.width!;
-
-    GroomingPropDraw.addHead(
-      builder,
-      {
-        length,
-        width,
-        head: GroomingPropDraw.CARTRIDGE.depth,
-        across: GroomingPropDraw.CARTRIDGE.width,
-      },
-      { handle: "#2c2f33", head: "#b9bcc0" },
-    );
-    return builder.build(d.mass!);
+    return createShavingRazorArchetype(params, seed);
   }
 
   /* The contacts and dimensions of {@link AutoMovieArchetypeShavingRazor}. */
@@ -63,7 +42,7 @@ export namespace AutoMovieArchetypeShavingRazor {
      * Selects `edwinJagger` or `gilletteMach3`. The first is the seedless
      * default.
      */
-    model?: Extract<GroomingPropDraw.Model, "edwinJagger" | "gilletteMach3">;
+    model?: Extract<GroomingPropDrawModel, "edwinJagger" | "gilletteMach3">;
   }
 
   /** Power `grip` at the handle midpoint and upward cartridge `face`. */

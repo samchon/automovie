@@ -1,54 +1,17 @@
-import type {
-  AutoMovieHumanSide,
-  IAutoMovieMotionFrameTarget,
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanActionLaw,
-  IAutoMovieMotionHumanBalance,
-  IAutoMovieMotionHumanBase,
-  IAutoMovieMotionHumanBrace,
-  IAutoMovieMotionHumanCrouch,
-  IAutoMovieMotionHumanEffectorBack,
-  IAutoMovieMotionHumanEffectorForearm,
-  IAutoMovieMotionHumanExerciseKey,
-  IAutoMovieMotionHumanGaze,
-  IAutoMovieMotionHumanGesture,
-  IAutoMovieMotionHumanHand,
-  IAutoMovieMotionHumanHeadTilt,
-  IAutoMovieMotionHumanKneel,
-  IAutoMovieMotionHumanLook,
-  IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPrepared,
-  IAutoMovieMotionHumanPreparedPart,
-  IAutoMovieMotionHumanShiftStandingWeight,
-  IAutoMovieMotionHumanSit,
-  IAutoMovieMotionHumanStand,
-  IAutoMovieMotionHumanSwipeTouchscreen,
-  IAutoMovieMotionHumanTypeText,
-  IAutoMovieMotionHumanVariation,
-  IAutoMovieRigidTransform,
-} from "@automovie/interface";
-
-import { AutoMovieMotionHumanAuthoring } from "../authoring/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBalance } from "../authoring/AutoMovieMotionHumanBalance";
-import { AutoMovieMotionHumanBase } from "../authoring/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanBearing } from "../authoring/AutoMovieMotionHumanBearing";
-import { AutoMovieMotionHumanCut } from "../authoring/AutoMovieMotionHumanCut";
-import { AutoMovieMotionHumanEntry } from "../authoring/AutoMovieMotionHumanEntry";
-import { AutoMovieMotionHumanFoot } from "../authoring/AutoMovieMotionHumanFoot";
-import { AutoMovieMotionHumanFrame } from "../authoring/AutoMovieMotionHumanFrame";
-import { AutoMovieMotionHumanGesture } from "../authoring/AutoMovieMotionHumanGesture";
-import { AutoMovieMotionHumanHand } from "../authoring/AutoMovieMotionHumanHand";
-import { AutoMovieMotionHumanLook } from "../authoring/AutoMovieMotionHumanLook";
-import { AutoMovieMotionHumanPhases } from "../authoring/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanPose } from "../authoring/AutoMovieMotionHumanPose";
-import { AutoMovieMotionHumanReach } from "../authoring/AutoMovieMotionHumanReach";
-import { AutoMovieMotionHumanTrace } from "../authoring/AutoMovieMotionHumanTrace";
-import { AutoMovieMotionHumanTrunk } from "../authoring/AutoMovieMotionHumanTrunk";
-import { STAND_SECONDS } from "../compose/locomotion/STAND_SECONDS";
-import { STAND_SETTLE } from "../compose/locomotion/STAND_SETTLE";
-import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
-import { gesture as gesturing } from "./internal/gesture";
-import { sit as sitting } from "./internal/sit";
+import type { IAutoMovieMotionHumanEffectorBack, IAutoMovieMotionHumanEffectorForearm, IAutoMovieMotionFrameTarget, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanPrepared, IAutoMovieMotionHumanBrace, IAutoMovieMotionHumanKneel, AutoMovieHumanSide, IAutoMovieMotionHumanGesture, IAutoMovieMotionHumanSit, IAutoMovieMotionHumanTypeText, IAutoMovieMotionHumanSwipeTouchscreen, IAutoMovieMotionHumanStand, IAutoMovieMotionHumanHeadTilt, IAutoMovieMotionHumanLook, IAutoMovieMotionHumanShiftStandingWeight, IAutoMovieMotionHumanCrouch } from "@automovie/interface";
+import { everydayLeanOn } from "../internal/everyday/everydayLeanOn";
+import { everydayBrace } from "../internal/everyday/everydayBrace";
+import { everydayKneel } from "../internal/everyday/everydayKneel";
+import { everydayPointAt } from "../internal/everyday/everydayPointAt";
+import { everydayGesture } from "../internal/everyday/everydayGesture";
+import { everydaySit } from "../internal/everyday/everydaySit";
+import { everydayTypeText } from "../internal/everyday/everydayTypeText";
+import { everydaySwipeTouchscreen } from "../internal/everyday/everydaySwipeTouchscreen";
+import { everydayStand } from "../internal/everyday/everydayStand";
+import { everydayHeadTilt } from "../internal/everyday/everydayHeadTilt";
+import { everydayLook } from "../internal/everyday/everydayLook";
+import { everydayShiftStandingWeight } from "../internal/everyday/everydayShiftStandingWeight";
+import { everydayCrouch } from "../internal/everyday/everydayCrouch";
 
 /**
  * Everyday action templates for stance, seated posture, gestures and tasks.
@@ -99,93 +62,7 @@ export namespace AutoMovieMotionHumanEveryday {
   export function leanOn(
     context: IAutoMovieMotionHumanActionContext<ILeanOn>,
   ): IAutoMovieMotionHumanPrepared {
-    const { effector, target, angle, approach, hold, recovery }: ILeanOn =
-      context.params;
-    AutoMovieMotionHumanEntry.base(context, ["standing"]);
-    AutoMovieMotionHumanEntry.planted(context);
-    if (effector.type === "forearm")
-      AutoMovieMotionHumanEntry.free(context, {
-        side: effector.side,
-        axis: "effector.side",
-      });
-    AutoMovieMotionHumanRefusal.Bound.above("angle", angle, 0, "degrees");
-    const phases: IAutoMovieMotionHumanPhases<LeanOnInstant> =
-      AutoMovieMotionHumanPhases.sequence(context, {
-        phases: [
-          {
-            name: "approach",
-            length: AutoMovieMotionHumanRefusal.Bound.above(
-              "approach",
-              approach,
-              0,
-              "s",
-            ),
-            fixed: true,
-            event: false,
-          },
-          {
-            name: "contact",
-            length: AutoMovieMotionHumanRefusal.Bound.above(
-              "hold",
-              hold,
-              0,
-              "s",
-            ),
-            fixed: true,
-            still: true,
-          },
-          {
-            name: "release",
-            length: AutoMovieMotionHumanRefusal.Bound.above(
-              "recovery",
-              recovery,
-              0,
-              "s",
-            ),
-            fixed: true,
-          },
-        ],
-      });
-    const stood: IAutoMovieMotionHumanExerciseKey.IKey =
-      AutoMovieMotionHumanTrunk.pitchKey(context);
-    const leaned: IAutoMovieMotionHumanExerciseKey.IKey =
-      AutoMovieMotionHumanTrunk.pitchKey(context, {
-        direction: effector.type === "back" ? "backward" : "forward",
-        degrees: angle,
-      });
-    const base: IAutoMovieMotionHumanPreparedPart =
-      AutoMovieMotionHumanBase.support(context, {
-        phases,
-        contacts: [
-          leanOnSole(context, "left"),
-          leanOnSole(context, "right"),
-          { effector, target, start: "contact", end: "release" },
-        ],
-        keys: [
-          { time: "start", posture: stood, stop: true },
-          { time: "contact", posture: leaned, stop: true },
-          { time: "release", posture: leaned, stop: true },
-          { time: "end", posture: stood, stop: true },
-        ],
-        balance: "static",
-        ends: "standing",
-      });
-    return AutoMovieMotionHumanAuthoring.prepare(context, {
-      phases,
-      base,
-      parts: [],
-      decisive: "contact",
-      interrupts: AutoMovieMotionHumanCut.table({
-        rows: [
-          {
-            target: "stand",
-            window: { start: 1, end: 1 },
-            keep: ["stanceFoot"],
-            blend: "deliberate",
-          },
-        ],
-      }),
-    });
+    return everydayLeanOn(context);
   }
 
   /**
@@ -203,40 +80,7 @@ export namespace AutoMovieMotionHumanEveryday {
   export function brace(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanBrace.IParams>,
   ): IAutoMovieMotionHumanPrepared {
-    const { hold = BRACE_SECONDS, kind }: IAutoMovieMotionHumanBrace.IParams =
-      context.params;
-    const phases: IAutoMovieMotionHumanPhases<
-      "start" | "prepare" | "set" | "end"
-    > = AutoMovieMotionHumanPhases.sequence(context, {
-      phases: [
-        { name: "prepare", length: BRACE_SET, fixed: true, event: false },
-        {
-          name: "set",
-          length: AutoMovieMotionHumanPhases.fit(hold, BRACE_SET, BRACE_HELD)
-            .remaining,
-          fixed: true,
-        },
-      ],
-    });
-    return AutoMovieMotionHumanAuthoring.prepare(context, {
-      phases,
-      base: AutoMovieMotionHumanBase.brace(
-        context,
-        { phases, time: "set", ...(kind === undefined ? {} : { kind }) },
-        context.params,
-      ),
-      parts: [],
-      interrupts: {
-        stand: [
-          {
-            window: { start: 0, end: 1 },
-            kind: "inertialize",
-            entry: 0,
-            blend: AutoMovieMotionHumanCut.blend("deliberate"),
-          },
-        ],
-      },
-    });
+    return everydayBrace(context);
   }
 
   /**
@@ -250,12 +94,7 @@ export namespace AutoMovieMotionHumanEveryday {
   export function kneel(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanKneel.IParams>,
   ): IAutoMovieMotionHumanPrepared {
-    return AutoMovieMotionHumanAuthoring.prepare(context, {
-      ...AutoMovieMotionHumanBase.prepareKneelTransition(context, context.params),
-      parts: [],
-      interrupts: KNEEL_INTERRUPTS,
-      balance: KNEEL_BALANCE,
-    });
+    return everydayKneel(context);
   }
 
   /** A timed pointing phrase with a free hand and a live target frame. */
@@ -289,52 +128,7 @@ export namespace AutoMovieMotionHumanEveryday {
   export function pointAt(
     context: IAutoMovieMotionHumanActionContext<IPointAt>,
   ): IAutoMovieMotionHumanPrepared {
-    const { side, target, approach, recovery }: IPointAt = context.params;
-    AutoMovieMotionHumanEntry.free(context, { side, axis: "side" });
-    const phases: IAutoMovieMotionHumanPhases<
-      "start" | "approach" | "point" | "end"
-    > = AutoMovieMotionHumanPhases.sequence(context, {
-      phases: [
-        {
-          name: "approach",
-          length: AutoMovieMotionHumanRefusal.Bound.above(
-            "approach",
-            approach,
-            0,
-            "s",
-          ),
-          fixed: true,
-          event: false,
-        },
-        {
-          name: "point",
-          length: AutoMovieMotionHumanRefusal.Bound.above(
-            "recovery",
-            recovery,
-            0,
-            "s",
-          ),
-          fixed: true,
-          event: false,
-        },
-      ],
-    });
-    return AutoMovieMotionHumanAuthoring.prepare(context, {
-      phases,
-      base: AutoMovieMotionHumanBase.entered(context, { phases }),
-      parts: [
-        AutoMovieMotionHumanReach.point(context, {
-          phases,
-          side,
-          target,
-          times: { point: "point", relax: "end" },
-        }),
-      ],
-      decisive: "point",
-      interrupts: AutoMovieMotionHumanCut.table({
-        rows: [{ target: "any", window: { start: "relax", end: 1 } }],
-      }),
-    });
+    return everydayPointAt(context);
   }
 
   /**
@@ -353,22 +147,7 @@ export namespace AutoMovieMotionHumanEveryday {
   export function gesture(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanGesture.IParams>,
   ): IAutoMovieMotionHumanPrepared {
-    const stroke: IAutoMovieMotionHumanGesture.IPreparedStroke =
-      AutoMovieMotionHumanGesture.prepareStroke(context, context.params);
-    const motion: IAutoMovieMotionHumanGesture.IBoundStroke = stroke.bind(
-      stroke.phases,
-    );
-    return AutoMovieMotionHumanAuthoring.prepare(context, {
-      // The prepared posture part supplies the gesture's event list.
-      phases: { ...stroke.phases, events: () => [] },
-      base: motion.part,
-      parts: [],
-      interrupts: gesturing.interrupts,
-      overlay: gesturing.overlay,
-      ...(motion.balanceWindow === undefined
-        ? {}
-        : { balanceWindow: motion.balanceWindow }),
-    });
+    return everydayGesture(context);
   }
 
   /**
@@ -386,21 +165,7 @@ export namespace AutoMovieMotionHumanEveryday {
   export function sit(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSit.IParams>,
   ): IAutoMovieMotionHumanPrepared {
-    const seating: IAutoMovieMotionHumanBase.IPreparedSeating =
-      AutoMovieMotionHumanBase.prepareSeating(context, context.params);
-    const phases: IAutoMovieMotionHumanPhases<string> =
-      AutoMovieMotionHumanPhases.sequence(context, {
-        phases: [
-          { name: "sit", length: seating.end, fixed: true, event: false },
-        ],
-      });
-    return AutoMovieMotionHumanAuthoring.prepare(context, {
-      phases: { ...phases, events: () => [] },
-      base: seating.part,
-      parts: [],
-      interrupts: sitting.interrupts,
-      ...(seating.decisive === undefined ? {} : { decisive: seating.decisive }),
-    });
+    return everydaySit(context);
   }
 
   /**
@@ -419,19 +184,7 @@ export namespace AutoMovieMotionHumanEveryday {
   export function typeText(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanTypeText.IParams>,
   ): IAutoMovieMotionHumanPrepared {
-    const typing: IAutoMovieMotionHumanHand.IPreparedTyping =
-      AutoMovieMotionHumanHand.prepareTyping(context, context.params);
-    const phases: IAutoMovieMotionHumanPhases<string> =
-      AutoMovieMotionHumanPhases.sequence(context, {
-        phases: [
-          { name: "typing", length: typing.end, fixed: true, event: false },
-        ],
-      });
-    return AutoMovieMotionHumanAuthoring.prepare(context, {
-      phases: { ...phases, events: () => [] },
-      base: typing.part,
-      parts: [],
-    });
+    return everydayTypeText(context);
   }
 
   /** A fixed screen swipe with explicitly staged approach and withdrawal. */
@@ -461,35 +214,7 @@ export namespace AutoMovieMotionHumanEveryday {
   export function swipeTouchscreen(
     context: IAutoMovieMotionHumanActionContext<ISwipeTouchscreen>,
   ): IAutoMovieMotionHumanPrepared {
-    const { prop, screen, from, to, hand = "right", duration = 0.2851, approach, withdraw }: ISwipeTouchscreen =
-      context.params;
-    const phases = AutoMovieMotionHumanPhases.sequence(context, {
-      phases: [
-        { name: "approach", length: approach, fixed: true, event: false },
-        { name: "touchIn", length: duration, fixed: true },
-        { name: "touchOut", length: withdraw, fixed: true },
-        { name: "withdrawn", length: 0 },
-      ],
-    });
-    return AutoMovieMotionHumanAuthoring.prepare(context, {
-      phases,
-      base: AutoMovieMotionHumanBase.entered(context, { phases }),
-      parts: [
-        AutoMovieMotionHumanTrace.swipe(context, {
-          phases,
-          at: ["touchIn", "touchOut"],
-          travel: ["approach", "withdrawn"],
-          side: hand,
-          screen: { type: "site", entity: prop, site: screen },
-          from,
-          to,
-        }),
-      ],
-      decisive: "touchOut",
-      interrupts: AutoMovieMotionHumanCut.table({
-        rows: [{ target: "any", window: { start: "withdrawn", end: 1 } }],
-      }),
-    });
+    return everydaySwipeTouchscreen(context);
   }
 
   /**
@@ -529,41 +254,7 @@ export namespace AutoMovieMotionHumanEveryday {
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanStand.IParams>,
     side: AutoMovieHumanSide = "right",
   ): IAutoMovieMotionHumanPrepared {
-    const { hold = STAND_SECONDS, sway, on } = context.params;
-    AutoMovieMotionHumanRefusal.Bound.above("hold", hold, 0, "s");
-    const settle: IAutoMovieMotionHumanPhases.IFittedDuration =
-      AutoMovieMotionHumanPhases.fit(hold, STAND_SETTLE);
-    const phases: IAutoMovieMotionHumanPhases<
-      "start" | "settling" | "settled" | "end"
-    > = AutoMovieMotionHumanPhases.sequence<"settling" | "settled">(context, {
-      phases: [
-        { name: "settling", length: settle.opening, fixed: true, event: false },
-        { name: "settled", length: settle.remaining, fixed: true },
-      ],
-    });
-    return AutoMovieMotionHumanAuthoring.prepare(context, {
-      // Every action can cut into the stand at any point in its duration.
-      interrupts: {
-        any: [{ window: { start: 0, end: 1 }, kind: "inertialize", entry: 0 }],
-      },
-      // Parts a simultaneous action can move while the stance holds.
-      yields: [
-        "head",
-        "leftHand",
-        "rightHand",
-        "leftArm",
-        "rightArm",
-        "trunkTurn",
-      ],
-      phases,
-      base: AutoMovieMotionHumanBase.stand(context, {
-        phases,
-        side,
-        ...(sway === undefined ? {} : { sway }),
-        ...(on === undefined ? {} : { on: on.prop }),
-      }),
-      parts: [],
-    });
+    return everydayStand(context, side);
   }
 
   /**
@@ -591,56 +282,7 @@ export namespace AutoMovieMotionHumanEveryday {
   export function headTilt(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanHeadTilt>,
   ): IAutoMovieMotionHumanPrepared {
-    const { duration, manner } = context.params;
-    const degrees: number = AutoMovieMotionHumanRefusal.Bound.within(
-      "degrees",
-      context.params.degrees,
-      -20,
-      20,
-      "degrees",
-    );
-    const [third]: [number] = AutoMovieMotionHumanPhases.partition(
-      AutoMovieMotionHumanRefusal.Bound.least(
-        "seconds",
-        duration ?? 0.9,
-        0.6,
-        "s",
-      ),
-      [1 / 3],
-    );
-    const phases: IAutoMovieMotionHumanPhases<
-      "start" | "strokeStart" | "stroke" | "strokeEnd" | "end" | "ready" | "relax"
-    > = AutoMovieMotionHumanPhases.sequence(context, {
-      ...(duration === undefined && manner !== undefined ? { manner } : {}),
-      phases: [
-        { name: "strokeStart", length: third, fixed: true },
-        { name: "stroke", length: third, still: true },
-        { name: "strokeEnd", length: third, fixed: true },
-      ],
-      names: { start: "ready", strokeEnd: "relax" },
-    });
-    return AutoMovieMotionHumanAuthoring.prepare(context, {
-      overlay: true,
-      interrupts: AutoMovieMotionHumanCut.table({
-        rows: [{ target: "any", window: "anytime", blend: "smooth" }],
-      }),
-      accepts: AutoMovieMotionHumanCut.table({
-        rows: [{ target: "any", window: "anytime", blend: "smooth" }],
-      }),
-      phases,
-      base: AutoMovieMotionHumanBase.entered(context, { phases }),
-      parts: [
-        AutoMovieMotionHumanLook.tilt(context, {
-          phases,
-          start: "start",
-          end: "end",
-          rise: third,
-          fall: third,
-          roll: degrees,
-          toward: "right",
-        }),
-      ],
-    });
+    return everydayHeadTilt(context);
   }
 
   /**
@@ -679,67 +321,7 @@ export namespace AutoMovieMotionHumanEveryday {
   export function look(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanLook.IParams>,
   ): IAutoMovieMotionHumanPrepared {
-    const cue: IAutoMovieMotionHumanLook.IParams["cue"] = context.params.cue;
-    const recruit: IAutoMovieMotionHumanGaze.Recruit =
-      context.params.recruit ?? "auto";
-    const target: IAutoMovieMotionFrameTarget = AutoMovieMotionHumanFrame.of(
-      context,
-      { target: context.params.target },
-    );
-    const { phases, timing }: AutoMovieMotionHumanLook.IOriented =
-      AutoMovieMotionHumanLook.orienting(context, {
-        target,
-        recruit,
-        field: 60,
-        hold: LOOK_HOLD,
-        ...(cue === undefined ? {} : { cue }),
-        ...(context.params.duration === undefined
-          ? {}
-          : { duration: context.params.duration }),
-      });
-    return AutoMovieMotionHumanAuthoring.prepare(context, {
-      // A look holds no contact beyond the stand, so it can be cut anywhere.
-      interrupts: {
-        stand: [{ window: { start: 0, end: 1 }, kind: "inertialize", entry: 0 }],
-        walk: [
-          {
-            window: { start: 0, end: 1 },
-            kind: "inertialize",
-            entry: 0,
-            blend: AutoMovieMotionHumanCut.blend("deliberate"),
-          },
-        ],
-        look: [{ window: { start: 0, end: 1 }, kind: "inertialize", entry: 0 }],
-      },
-      // Over a carrier a look claims the head, and the trunk when the shift
-      // recruits it.
-      overlay: true,
-      phases,
-      base:
-        context.carrier === undefined
-          ? AutoMovieMotionHumanBase.stand(context, { phases })
-          : AutoMovieMotionHumanBase.entered(context, { phases }),
-      parts: [
-        AutoMovieMotionHumanLook.at(context, {
-          phases,
-          target,
-          recruit,
-          track: "live",
-          start: "turn",
-          end: "end",
-          fall: 0,
-          // A cued shift leads with the eyes; a willed one starts every part
-          // together.
-          ...(cue === undefined ? {} : { cue }),
-          // A trunk turned on the look's own stand lets the hanging arms out
-          // as a swinging arm is.
-          ...(context.carrier === undefined
-            ? { hanging: ["left", "right"] as const }
-            : {}),
-        }),
-        timing,
-      ],
-    });
+    return everydayLook(context);
   }
 
   /**
@@ -771,76 +353,7 @@ export namespace AutoMovieMotionHumanEveryday {
   export function shiftStandingWeight(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanShiftStandingWeight>,
   ): IAutoMovieMotionHumanPrepared {
-    const { by, duration, hold = 0, returnDuration: returnSeconds } = context.params;
-    AutoMovieMotionHumanRefusal.Bound.above("by", Math.abs(by), 0, "m");
-    if (duration !== undefined)
-      AutoMovieMotionHumanRefusal.Bound.above("duration", duration, 0, "s");
-    AutoMovieMotionHumanRefusal.Bound.least("hold", hold, 0, "s");
-    if (returnSeconds !== undefined)
-      AutoMovieMotionHumanRefusal.Bound.above(
-        "returnSeconds",
-        returnSeconds,
-        0,
-        "s",
-      );
-    const shift: ReturnType<typeof AutoMovieMotionHumanBalance.lateralShift> =
-      AutoMovieMotionHumanBalance.lateralShift(context, by);
-    const transfer: IAutoMovieMotionHumanPhases.Length = duration ?? {
-      type: "range",
-      range: SHIFT_TRANSFER,
-    };
-    const phases: IAutoMovieMotionHumanPhases<
-      "start" | "transfer" | "shifted" | "release" | "end" | "returned"
-    > = AutoMovieMotionHumanPhases.sequence<
-      "transfer" | "shifted" | "release",
-      "returned"
-    >(context, {
-      ...(returnSeconds === undefined ? {} : { names: { end: "returned" } }),
-      phases: [
-        { name: "transfer", length: transfer, fixed: true, event: false },
-        { name: "shifted", length: hold, still: true },
-        ...(returnSeconds === undefined
-          ? []
-          : [{ name: "release" as const, length: returnSeconds, fixed: true }]),
-      ],
-    });
-    return AutoMovieMotionHumanAuthoring.prepare(context, {
-      interrupts: {
-        any: [
-          {
-            window: { start: "shifted", end: 1 },
-            kind: "inertialize",
-            entry: 0,
-          },
-        ],
-      },
-      // The planted legs carry the shift, leaving the arms, hands and head to
-      // overlays.
-      yields: [
-        "head",
-        "leftHand",
-        "rightHand",
-        "leftArm",
-        "rightArm",
-        "trunkTurn",
-      ],
-      phases,
-      base: AutoMovieMotionHumanBase.stand(context, { phases }),
-      decisive: "shifted",
-      parts: [
-        AutoMovieMotionHumanTrunk.lean(context, {
-          phases,
-          start: "start",
-          end: "end",
-          rise: AutoMovieMotionHumanPhases.span(phases, "start", "shifted"),
-          fall:
-            returnSeconds === undefined
-              ? 0
-              : AutoMovieMotionHumanPhases.span(phases, "release", "end"),
-          ...shift,
-        }),
-      ],
-    });
+    return everydayShiftStandingWeight(context);
   }
 
   /**
@@ -885,274 +398,6 @@ export namespace AutoMovieMotionHumanEveryday {
   export function crouch(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanCrouch.IParams>,
   ): IAutoMovieMotionHumanPrepared {
-    const depth: IAutoMovieMotionHumanCrouch.Depth =
-      context.params.depth ?? "partial";
-    const down: IAutoMovieMotionHumanPhases.Length = {
-      type: "scaled",
-      duration: CROUCH_DESCENT[depth],
-      by: "hipHeight",
-      reference: 0.53 * 1.753,
-    };
-    const phases: IAutoMovieMotionHumanPhases<
-      "start" | "descend" | "lowest" | "ascend" | "end"
-    > = AutoMovieMotionHumanPhases.sequence(context, {
-      ...(context.params.manner === undefined
-        ? {}
-        : { manner: context.params.manner }),
-      phases: [
-        { name: "descend", length: down },
-        {
-          name: "lowest",
-          length: AutoMovieMotionHumanRefusal.Bound.least(
-            "hold",
-            context.params.hold ?? 1,
-            0,
-            "s",
-          ),
-          still: true,
-        },
-        { name: "ascend", length: down },
-      ],
-    });
-    const base: IAutoMovieMotionHumanPreparedPart =
-      AutoMovieMotionHumanBase.stand(context, { phases });
-    const crouched: IAutoMovieMotionHumanPreparedPart =
-      AutoMovieMotionHumanTrunk.crouch(context, {
-        phases,
-        start: "descend",
-        end: "end",
-        rise: AutoMovieMotionHumanPhases.span(phases, "descend", "lowest"),
-        fall: AutoMovieMotionHumanPhases.span(phases, "ascend", "end"),
-        depth: {
-          type: "knee",
-          degrees: CROUCH_KNEE[depth],
-          heels: context.params.heels ?? (depth === "full" ? "up" : "flat"),
-        },
-        pitch: CROUCH_INCLINE[depth],
-      });
-    const lowered: IAutoMovieMotionHumanActionContext =
-      AutoMovieMotionHumanAuthoring.over(context, [base, crouched]);
-    return AutoMovieMotionHumanAuthoring.prepare(context, {
-      // A crouch stands up at any time, and kneels or handles a low thing
-      // from its lowest pose.
-      interrupts: {
-        stand: [
-          {
-            window: { start: 0, end: 1 },
-            kind: "inertialize",
-            entry: 0,
-            blend: AutoMovieMotionHumanCut.blend("deliberate"),
-          },
-        ],
-        crouch: [
-          {
-            window: { start: "ascend", end: 1 },
-            kind: "inertialize",
-            entry: 0,
-          },
-        ],
-        kneel: [
-          {
-            window: { start: "lowest", end: "ascend" },
-            kind: "inertialize",
-            entry: 0,
-            blend: AutoMovieMotionHumanCut.blend("deliberate"),
-          },
-        ],
-        pickUp: [
-          {
-            window: { start: "lowest", end: "ascend" },
-            kind: "inertialize",
-            entry: 0,
-            blend: AutoMovieMotionHumanCut.blend("deliberate"),
-          },
-        ],
-        putDown: [
-          {
-            window: { start: "lowest", end: "ascend" },
-            kind: "inertialize",
-            entry: 0,
-            blend: AutoMovieMotionHumanCut.blend("deliberate"),
-          },
-        ],
-      },
-      // The feet carry the body, leaving the resting arms and head to
-      // overlays.
-      yields: ["head", "leftHand", "rightHand", "leftArm", "rightArm"],
-      // The trunk's inclination peaks near the deepest posture (Kasahara et
-      // al. 2024), so a balance turns the trunk while the low pose holds.
-      balance: {
-        by: "trunk",
-        from: { event: "lowest" },
-        to: { event: "ascend" },
-      },
-      phases,
-      base,
-      decisive: "lowest",
-      parts: [
-        crouched,
-        AutoMovieMotionHumanBearing.bear(lowered, {
-          phases,
-          effector: { type: "hand", side: "left", surface: "palm" },
-          target: { type: "place", name: "aboveKnee", side: "left" },
-          start: "lowest",
-          end: "ascend",
-        }),
-        AutoMovieMotionHumanBearing.bear(lowered, {
-          phases,
-          effector: { type: "hand", side: "right", surface: "palm" },
-          target: { type: "place", name: "aboveKnee", side: "right" },
-          start: "lowest",
-          end: "ascend",
-        }),
-      ],
-    });
+    return everydayCrouch(context);
   }
 }
-
-type LeanOnInstant = "start" | "approach" | "contact" | "release" | "end";
-
-const KNEEL_BALANCE: IAutoMovieMotionHumanBalance = { by: "hips" };
-
-/** Kneeling releases into a standing, low or handling action once settled. */
-const KNEEL_INTERRUPTS: IAutoMovieMotionHumanActionLaw["interrupts"] = {
-  stand: [
-    {
-      window: { start: "settled", end: 1 },
-      kind: "inertialize",
-      entry: 0,
-      blend: AutoMovieMotionHumanCut.blend("deliberate"),
-    },
-  ],
-  crouch: [
-    {
-      window: { start: "settled", end: 1 },
-      kind: "inertialize",
-      entry: 0,
-      blend: AutoMovieMotionHumanCut.blend("deliberate"),
-    },
-  ],
-  pickUp: [
-    {
-      window: { start: "settled", end: 1 },
-      kind: "inertialize",
-      entry: 0,
-      blend: AutoMovieMotionHumanCut.blend("deliberate"),
-    },
-  ],
-  putDown: [
-    {
-      window: { start: "settled", end: 1 },
-      kind: "inertialize",
-      entry: 0,
-      blend: AutoMovieMotionHumanCut.blend("deliberate"),
-    },
-  ],
-};
-
-/** The sole's entry point and heading on the fixed floor. */
-function leanOnSole(
-  context: IAutoMovieMotionHumanActionContext,
-  side: AutoMovieHumanSide,
-): IAutoMovieMotionHumanBase.ISupportContact<LeanOnInstant> {
-  const sole: IAutoMovieRigidTransform = AutoMovieMotionHumanFrame.prepareAt(
-    context,
-    {
-      target: { type: "site", site: side === "left" ? "soleLeft" : "soleRight" },
-    },
-  )(0);
-  const heading: number = AutoMovieMotionHumanFoot.attitude(
-    context.entry.feet[side].rotation,
-  ).heading;
-  return {
-    effector: { type: "foot", side, point: "sole" },
-    target: {
-      type: "world",
-      transform: {
-        position: sole.position,
-        rotation: AutoMovieMotionHumanPose.heading({
-          yaw: heading,
-          pitch: 0,
-          roll: 0,
-        }),
-      },
-    },
-    start: "start",
-    end: "end",
-  };
-}
-
-/*
- * The time before the expected force at which the stance is set. Early
- * postural adjustments begin 400 to 500 ms before a predictable impact
- * (Krishnan, Latash and Aruin 2012, Clin Neurophysiol 123:1016).
- */
-const BRACE_SET: number = 0.5;
-
-/* The minimum visible hold and the default total duration, seconds. */
-const BRACE_HELD: number = 0.2;
-const BRACE_SECONDS: number = 1.5;
-
-/*
- * A crouch's knee flexion at the lowest pose by depth, degrees (Escamilla
- * 2001; the range table's end for `full`).
- */
-const CROUCH_KNEE: Readonly<Record<IAutoMovieMotionHumanCrouch.Depth, number>> =
-  { partial: 100, full: 150 };
-
-/*
- * A crouch's forward inclination at the lowest pose, degrees: the measured
- * 34.7 degree mean at 107.2 degrees of knee flexion (Kasahara et al. 2024) and
- * the mean of the 33.2 and 32.6 degree C7-L5 means of the deep squat (Endo,
- * Miura and Sakamoto 2020, Table 1).
- */
-const CROUCH_INCLINE: Readonly<
-  Record<IAutoMovieMotionHumanCrouch.Depth, number>
-> = { partial: 34.7, full: 32.9 };
-
-/*
- * A crouch's descent seconds by depth at the reference hip height: half of a
- * self-paced squat's 1.92 s repetition (Hannan and King 2022), and that times
- * the square root of 150 / 100 for the full squat's greater knee travel.
- */
-const CROUCH_DESCENT: Readonly<
-  Record<IAutoMovieMotionHumanCrouch.Depth, number>
-> = { partial: 1.0, full: 1.2247 };
-
-/*
- * How long a look holds after it settles when the author states no duration,
- * seconds: about two fixations of scene viewing, whose mean is near 0.3 s
- * (Henderson 2003, Trends Cogn Sci 7:498), scattered as fixation durations
- * are.
- */
-const LOOK_HOLD: IAutoMovieMotionHumanVariation.IRange = {
-  key: "look.hold",
-  novice: 0.6,
-  elite: 0.6,
-  unit: "s",
-  axis: "timing",
-  scatter: [0.3, 0.3],
-  source: {
-    type: "provisional",
-    missing:
-      "how long a bystander's orienting gaze dwells on what drew it, from eye tracking",
-  },
-};
-
-/*
- * A weight shift's transfer seconds when none is given, varied by the
- * performer's draw.
- */
-const SHIFT_TRANSFER: IAutoMovieMotionHumanVariation.IRange = {
-  key: "shiftStandingWeight.transfer",
-  novice: 0.8,
-  elite: 0.8,
-  unit: "s",
-  axis: "timing",
-  scatter: [0.15, 0.1],
-  source: {
-    type: "provisional",
-    missing:
-      "the duration of a deliberate lateral weight transfer in quiet standing, from force-plate studies",
-  },
-};

@@ -1,11 +1,11 @@
-import type { IAutoMovieFfmpegSources } from "./IAutoMovieFfmpegSources";
-import { resolveFfmpeg } from "./internal/resolveFfmpeg";
-import { runFfmpeg } from "./internal/runFfmpeg";
+import type { IFfmpegSources } from "../internal/ffmpeg/IFfmpegSources";
+import { resolveFfmpeg } from "../internal/ffmpeg/resolveFfmpeg";
+import { runFfmpeg } from "../internal/ffmpeg/runFfmpeg";
 
 /** Operations for finding and running a production's FFmpeg binary. */
 export class AutoMovieCliFfmpeg {
   /** Resolve FFmpeg from the environment or the production's ffmpeg-static. */
-  public static resolve(props: IAutoMovieFfmpegSources): string {
+  public static resolve(props: IFfmpegSources): string {
     return resolveFfmpeg(props);
   }
 
@@ -13,8 +13,7 @@ export class AutoMovieCliFfmpeg {
   public static run(
     binary: string,
     args: readonly string[],
-    accept: (code: number | null) => boolean = (code: number | null): boolean =>
-      code === 0,
+    accept: ((code: number | null) => boolean) | undefined = undefined,
     output?: AutoMovieCliFfmpeg.IOutput,
   ): Promise<string> {
     return runFfmpeg(binary, args, accept, output);

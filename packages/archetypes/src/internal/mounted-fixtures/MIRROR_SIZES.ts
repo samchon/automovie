@@ -1,0 +1,47 @@
+import type { AutoMovieArchetypeMirror } from "../../architecture/AutoMovieArchetypeMirror";
+import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
+
+/**
+ * Each kind's standard sizes with the reflecting surface's width and height
+ * each gives, metres, the default first: Bobrick B-290's for a wall mirror; a
+ * standing mirror has one read model.
+ */
+export const MIRROR_SIZES: Readonly<{
+  [K in AutoMovieArchetypeMirror.Kind]?: Readonly<
+    Record<
+      AutoMovieArchetypeMirror.IKindSizes[K],
+      Readonly<Partial<Record<AutoMovieArchetypeMirror.Dimension, number>>>
+    >
+  >;
+}> = {
+  wall: {
+    "18x30": {
+      width: 18 * AutoMovieArchetypeUnits.INCH,
+      height: 30 * AutoMovieArchetypeUnits.INCH,
+    },
+    "18x36": {
+      width: 18 * AutoMovieArchetypeUnits.INCH,
+      height: 36 * AutoMovieArchetypeUnits.INCH,
+    },
+    "24x30": {
+      width: 24 * AutoMovieArchetypeUnits.INCH,
+      height: 30 * AutoMovieArchetypeUnits.INCH,
+    },
+    "24x36": {
+      width: 24 * AutoMovieArchetypeUnits.INCH,
+      height: 36 * AutoMovieArchetypeUnits.INCH,
+    },
+    "24x48": {
+      width: 24 * AutoMovieArchetypeUnits.INCH,
+      height: 48 * AutoMovieArchetypeUnits.INCH,
+    },
+    "24x60": {
+      width: 24 * AutoMovieArchetypeUnits.INCH,
+      height: 60 * AutoMovieArchetypeUnits.INCH,
+    },
+    "24x72": {
+      width: 24 * AutoMovieArchetypeUnits.INCH,
+      height: 72 * AutoMovieArchetypeUnits.INCH,
+    },
+  },
+};

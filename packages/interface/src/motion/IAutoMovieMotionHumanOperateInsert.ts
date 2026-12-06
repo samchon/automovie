@@ -50,7 +50,7 @@ export namespace IAutoMovieMotionHumanOperateInsert {
   /**
    * The arm's goal at a progress of the stroke: the grip that puts the held
    * prop's working point on the socket's axis at its depth, the prop's line
-   * along the axis. Input socket of operateInsert.target. The socket's mouth
+   * along the axis. The socket's mouth
    * and outward normal, world.
    */
   export interface ITargetSocket {

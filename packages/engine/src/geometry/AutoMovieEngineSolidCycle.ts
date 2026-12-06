@@ -1,5 +1,16 @@
 import type { IAutoMovieSolidCycle } from "@automovie/interface";
 
+import { solidCycleCentre } from "../internal/solid-cycle/solidCycleCentre";
+import { solidCycleCopy } from "../internal/solid-cycle/solidCycleCopy";
+import { solidCycleDivide } from "../internal/solid-cycle/solidCycleDivide";
+import { solidCycleFoot } from "../internal/solid-cycle/solidCycleFoot";
+import { solidCycleHeld } from "../internal/solid-cycle/solidCycleHeld";
+import { solidCycleRead } from "../internal/solid-cycle/solidCycleRead";
+import { solidCyclePiece } from "../internal/solid-cycle/solidCyclePiece";
+import { solidCyclePrepare } from "../internal/solid-cycle/solidCyclePrepare";
+import { solidCycleShift } from "../internal/solid-cycle/solidCycleShift";
+import { solidCycleStation } from "../internal/solid-cycle/solidCycleStation";
+
 /**
  * A trim cycle of a face in its own chart: the closed boundary of the face's
  * kept region, a sequence of shared vertices with their charts on this face
@@ -23,10 +34,10 @@ export namespace AutoMovieEngineSolidCycle {
    * every segment of a cycle as built, the segment's record on a cycle a clip
    * has edited.
    *
-   * @param cycle The cycle.
    * @param k The segment, vertex `k` to `k + 1`.
    * @param reversed Whether the caller walks the segment from `k + 1` to `k`,
    *   as a clip does that joins two trims.
+   * @param cycle The cycle.
    * @returns The owner's readers with the removed side of the directed chord,
    *   or null where the segment is a chord.
    */
@@ -38,15 +49,7 @@ export namespace AutoMovieEngineSolidCycle {
     k: number,
     reversed: boolean = false,
   ): IAutoMovieSolidCycle.IExactSegment | null {
-    const found: IAutoMovieSolidCycle.IExactSegment | null =
-      cycle.segments !== undefined
-        ? (cycle.segments[k] ?? null)
-        : cycle.exact !== undefined && cycle.exact.count === cycle.chart.length
-          ? { exact: cycle.exact, sense: removed(cycle) }
-          : null;
-    return found === null || !reversed
-      ? found
-      : { exact: found.exact, sense: -found.sense };
+    return solidCyclePiece(cycle, k, reversed);
   }
 
   /**
@@ -61,17 +64,7 @@ export namespace AutoMovieEngineSolidCycle {
     cycle: IAutoMovieSolidCycle.ICycle,
     segment: number,
   ): void {
-    if (cycle.segments === undefined) {
-      const whole: IAutoMovieSolidCycle.IExactSegment | null = piece(
-        cycle,
-        segment,
-      );
-      if (whole === null) return;
-      cycle.segments = cycle.chart.map(
-        (): IAutoMovieSolidCycle.IExactSegment => whole,
-      );
-    }
-    cycle.segments.splice(segment, 1, null, null);
+    return solidCycleDivide(cycle, segment);
   }
 
   /**
@@ -88,11 +81,11 @@ export namespace AutoMovieEngineSolidCycle {
    * at its foot; the point is in it when the owner's curve and that chord
    * disagree about its side.
    *
-   * @param cycle The cycle.
    * @param u The point's `u`.
    * @param v The point's `v`.
    * @param period The face's phase period; absent for a face that is not
    *   periodic.
+   * @param cycle The cycle.
    * @returns True on the kept side or on the boundary.
    */
   export function held(
@@ -104,29 +97,7 @@ export namespace AutoMovieEngineSolidCycle {
     v: number,
     period: number | undefined,
   ): boolean {
-    if (cycle.segments === undefined) {
-      const whole: IAutoMovieSolidCycle.IExact | undefined =
-        cycle.exact?.count === cycle.chart.length ? cycle.exact : undefined;
-      return whole?.kept !== undefined
-        ? whole.kept(u, v)
-        : kept(cycle, u, v, period);
-    }
-    const chords: boolean = kept(cycle, u, v, period);
-    const at: IAutoMovieSolidCycle.IFoot = foot(cycle, u, v, period);
-    const beside: IAutoMovieSolidCycle.IExactSegment | null =
-      cycle.segments[at.segment] ?? null;
-    if (beside === null || beside.exact.kept === undefined) return chords;
-
-    // The point's side of the chord at its foot against its side of the owner's curve.
-    const a: [number, number] = cycle.chart[at.segment]!;
-    const b: [number, number] =
-      cycle.chart[(at.segment + 1) % cycle.chart.length]!;
-    const w: number = shift(v, a[1], period);
-    const side: number =
-      beside.sense *
-      ((b[0] - a[0]) * (w - a[1]) -
-        (shift(b[1], a[1], period) - a[1]) * (u - a[0]));
-    return side > 0 === beside.exact.kept(u, v) ? !chords : chords;
+    return solidCycleHeld(cycle, u, v, period);
   }
 
   /**
@@ -140,36 +111,17 @@ export namespace AutoMovieEngineSolidCycle {
   export function copy(
     c: IAutoMovieSolidCycle.ICycle,
   ): IAutoMovieSolidCycle.ICycle {
-    return {
-      kind: c.kind,
-      vertices: c.vertices.slice(),
-      chart: c.chart.map((p: [number, number]): [number, number] => [
-        p[0],
-        p[1],
-      ]),
-      neighbours: c.neighbours.map(
-        (
-          n: IAutoMovieSolidCycle.INeighbour,
-        ): IAutoMovieSolidCycle.INeighbour => ({
-          face: n.face,
-          from: [n.from[0], n.from[1]],
-          to: [n.to[0], n.to[1]],
-        }),
-      ),
-      ...(c.along === undefined ? {} : { along: c.along }),
-      ...(c.exact === undefined ? {} : { exact: c.exact }),
-      ...(c.segments === undefined ? {} : { segments: c.segments.slice() }),
-    };
+    return solidCycleCopy(c);
   }
 
   /**
    * Whether a chart point lies on a cycle's kept side or on the cycle.
    *
-   * @param cycle The cycle.
    * @param u The point's `u`.
    * @param v The point's `v`.
    * @param period The face's phase period; absent for a face that is not
    *   periodic.
+   * @param cycle The cycle.
    * @returns True on the kept side.
    */
   export function kept(
@@ -178,7 +130,7 @@ export namespace AutoMovieEngineSolidCycle {
     v: number,
     period: number | undefined,
   ): boolean {
-    return read(cycle, u, v, period);
+    return solidCycleRead(cycle, u, v, period);
   }
 
   /**
@@ -190,29 +142,7 @@ export namespace AutoMovieEngineSolidCycle {
     cycle: Pick<IAutoMovieSolidCycle.ICycle, "kind" | "chart" | "along">,
     period: number | undefined,
   ): (u: number, v: number) => boolean {
-    const curve: ((v: number) => number) | undefined = cycle.along;
-    const prepared: IPrepared =
-      cycle.kind === "hole" || cycle.kind === "island"
-        ? { span: span(cycle) }
-        : {
-            ends: cycle.chart.map(
-              (a: [number, number], k: number): [number, number, number] => {
-                const raw: [number, number] =
-                  cycle.chart[(k + 1) % cycle.chart.length]!;
-                return windingEnd(a, raw, period ?? 2 * Math.PI);
-              },
-            ),
-            ...(curve === undefined
-              ? {}
-              : {
-                  on: cycle.chart.map(
-                    (a: [number, number], k: number): boolean =>
-                      on(curve, a, cycle.chart[(k + 1) % cycle.chart.length]!),
-                  ),
-                }),
-          };
-    return (u: number, v: number): boolean =>
-      read(cycle, u, v, period, prepared);
+    return solidCyclePrepare(cycle, period);
   }
 
   /**
@@ -232,31 +162,17 @@ export namespace AutoMovieEngineSolidCycle {
     v: number,
     period: number,
   ): number {
-    const n: number = cycle.chart.length;
-    const v0: number = cycle.chart[0]![1];
-    const span: number = cycle.chart[n - 1]![1] - v0;
-    const sense: number = span >= 0 ? 1 : -1;
-    const local: number = v0 + sense * reduce(sense * (v - v0), period);
-    for (let k: number = 0; k < n; k++) {
-      const a: [number, number] = cycle.chart[k]!;
-      const b: [number, number] =
-        k + 1 < n
-          ? cycle.chart[k + 1]!
-          : [cycle.chart[0]![0], cycle.chart[0]![1] + sense * period];
-      if ((local - a[1]) * (local - b[1]) <= 0 && a[1] !== b[1])
-        return a[0] + ((local - a[1]) * (b[0] - a[0])) / (b[1] - a[1]);
-    }
-    return cycle.chart[0]![0];
+    return solidCycleStation(cycle, v, period);
   }
 
   /**
    * A point's nearest segment of a cycle in the chart.
    *
-   * @param cycle The cycle.
    * @param u The point's `u`.
    * @param v The point's `v`.
    * @param period The face's phase period; absent for a face that is not
    *   periodic.
+   * @param cycle The cycle.
    * @returns The foot. Representable chart arithmetic is required for a
    *   meaningful nearest foot. Equal distances keep the earlier segment; a
    *   degenerate segment uses share zero, and an empty chart leaves distance
@@ -268,28 +184,7 @@ export namespace AutoMovieEngineSolidCycle {
     v: number,
     period: number | undefined,
   ): IAutoMovieSolidCycle.IFoot {
-    const n: number = cycle.chart.length;
-    let best: IAutoMovieSolidCycle.IFoot = {
-      segment: 0,
-      share: 0,
-      distance: Infinity,
-    };
-    for (let k: number = 0; k < n; k++) {
-      const a: [number, number] = cycle.chart[k]!;
-      const b: [number, number] = cycle.chart[(k + 1) % n]!;
-      const bv: number = k + 1 < n ? b[1] : shift(b[1], a[1], period);
-      const w: number = shift(v, a[1], period);
-      const dx: number = b[0] - a[0];
-      const dy: number = bv - a[1];
-      const dd: number = dx * dx + dy * dy;
-      const s: number =
-        dd > 0
-          ? Math.min(1, Math.max(0, ((u - a[0]) * dx + (w - a[1]) * dy) / dd))
-          : 0;
-      const d: number = Math.hypot(u - a[0] - s * dx, w - a[1] - s * dy);
-      if (d < best.distance) best = { segment: k, share: s, distance: d };
-    }
-    return best;
+    return solidCycleFoot(cycle, u, v, period);
   }
 
   /**
@@ -299,13 +194,7 @@ export namespace AutoMovieEngineSolidCycle {
   export function centre(
     cycle: Pick<IAutoMovieSolidCycle.ICycle, "chart">,
   ): [number, number] {
-    let u: number = 0;
-    let v: number = 0;
-    for (const p of cycle.chart) {
-      u += p[0];
-      v += p[1];
-    }
-    return [u / cycle.chart.length, v / cycle.chart.length];
+    return solidCycleCentre(cycle);
   }
 
   /**
@@ -323,216 +212,6 @@ export namespace AutoMovieEngineSolidCycle {
     reference: number,
     period: number | undefined,
   ): number {
-    return period === undefined
-      ? v
-      : v + period * Math.round((reference - v) / period);
+    return solidCycleShift(v, reference, period);
   }
-
-  /*
-   * The removed side of a cycle's directed chords as its owner built it
-   * (`IAutoMovieSolidCycle.IExactSegment.sense`): a hole removes its polygon's
-   * inside, the left of its chords when its signed chart area is positive, and
-   * an island the outside; a start cycle removes the stations below it, the
-   * left of chords of rising phase, and an end cycle those above.
-   */
-  function removed(
-    cycle: Pick<IAutoMovieSolidCycle.ICycle, "kind" | "chart">,
-  ): number {
-    const n: number = cycle.chart.length;
-    if (cycle.kind === "start" || cycle.kind === "end")
-      return (
-        Math.sign(cycle.chart[n - 1]![1] - cycle.chart[0]![1]) *
-        (cycle.kind === "start" ? 1 : -1)
-      );
-    let area: number = 0;
-    for (let k: number = 0; k < n; k++) {
-      const a: [number, number] = cycle.chart[k]!;
-      const b: [number, number] = cycle.chart[(k + 1) % n]!;
-      area += a[0] * b[1] - b[0] * a[1];
-    }
-    return Math.sign(area) * (cycle.kind === "hole" ? 1 : -1);
-  }
-
-  /*
-   * Cycle-invariant values; coordinates and kind are owned unchanged by the
-   * caller.
-   */
-  interface IPrepared {
-    /*
-     * Lowest and highest unwrapped v of a hole or an island (`span`).
-     */
-    span?: [number, number];
-    /*
-     * Original winding endpoint and its integer turn relative to the segment
-     * start.
-     */
-    ends?: [number, number, number][];
-    /*
-     * Per winding segment, whether both its vertices lie on the cycle's exact
-     * curve (`IAutoMovieSolidCycle.ICycle.along`).
-     */
-    on?: boolean[];
-  }
-
-  /*
-   * Whether a segment's two stored vertices lie on the exact curve, as its
-   * builder evaluated them.
-   */
-  function on(
-    curve: (v: number) => number,
-    a: readonly [number, number],
-    b: readonly [number, number],
-  ): boolean {
-    return curve(a[1]) === a[0] && curve(b[1]) === b[0];
-  }
-
-  /*
-   * Preserve the original raw endpoint's x/y-before-start-phase access and
-   * exception order.
-   */
-  function windingEnd(
-    a: [number, number],
-    raw: [number, number],
-    period: number,
-  ): [number, number, number] {
-    const u: number = raw[0];
-    const v: number = raw[1];
-    return [u, v, Math.round((a[1] - v) / period)];
-  }
-
-  /*
-   * The lowest and highest phase of a hole or an island along its own unwrapped
-   * chart; `[Infinity, -Infinity]` on an empty chart.
-   *
-   * A hole or an island does not wind round the period, so on the face it
-   * bounds one disc, and that disc's images in the unwrapped chart, one per
-   * whole period, do not overlap: a point of the face lies inside the cycle
-   * when one of its own images lies inside the cycle's polygon. Only an image
-   * within the span can. A cycle narrower than half a period on either side of
-   * its middle has one such image, the one nearest the middle; a band cut
-   * through from rim to rim leaves an island almost a whole period wide, and a
-   * cut whose two runs across the band stand apart in phase leaves one wider
-   * than a period, where a point near either end has two images within the span
-   * and only one of them lies inside (f1's ear: an island 6.6 rad wide about
-   * 5.6, a triangle at 8.9 read at its image 2.6 and found outside).
-   */
-  function span(
-    cycle: Pick<IAutoMovieSolidCycle.ICycle, "chart">,
-  ): [number, number] {
-    let low: number = Infinity;
-    let high: number = -Infinity;
-    // Each point's coordinates are read once, `u` then `v`, as `centre` reads them.
-    for (const p of cycle.chart) {
-      void p[0];
-      const v: number = p[1];
-      low = Math.min(low, v);
-      high = Math.max(high, v);
-    }
-    return [low, high];
-  }
-
-  /*
-   * Crossing parity of the ray from `(u, w)` toward lower `u` against a hole's
-   * or an island's polygon, `w` already on the polygon's branch.
-   */
-  function crossed(
-    cycle: Pick<IAutoMovieSolidCycle.ICycle, "chart">,
-    u: number,
-    w: number,
-  ): boolean {
-    const n: number = cycle.chart.length;
-    let inside: boolean = false;
-    for (let k: number = 0; k < n; k++) {
-      const a: [number, number] = cycle.chart[k]!;
-      const b: [number, number] = cycle.chart[(k + 1) % n]!;
-      if (
-        a[1] > w !== b[1] > w &&
-        u < a[0] + ((w - a[1]) * (b[0] - a[0])) / (b[1] - a[1])
-      )
-        inside = !inside;
-    }
-    return inside;
-  }
-
-  /*
-   * The original parity and tie arithmetic, with optional invariant values.
-   */
-  function read(
-    cycle: Pick<IAutoMovieSolidCycle.ICycle, "kind" | "chart" | "along">,
-    u: number,
-    v: number,
-    period: number | undefined,
-    prepared?: IPrepared,
-  ): boolean {
-    const n: number = cycle.chart.length;
-    if (cycle.kind === "hole" || cycle.kind === "island") {
-      // The image nearest the span's middle first, then any other image of the point within the span (`span`).
-      const [low, high]: [number, number] =
-        prepared === undefined ? span(cycle) : prepared.span!;
-      const w: number = shift(v, (low + high) / 2, period);
-      let inside: boolean = crossed(cycle, u, w);
-      if (period !== undefined && period > 0)
-        for (
-          let k: number = 1;
-          !inside && (w - k * period >= low || w + k * period <= high);
-          k++
-        )
-          inside =
-            (w - k * period >= low && crossed(cycle, u, w - k * period)) ||
-            (w + k * period <= high && crossed(cycle, u, w + k * period));
-      return cycle.kind === "island" ? inside : !inside;
-    }
-
-    // A winding cycle: the parity of its crossings with the ray from the
-    // point along the phase line toward the side the face keeps it from
-    // (down the stations for a start cycle). Move each original segment to
-    // the query's cover: shifting the query instead can round a negative
-    // sub-ULP phase to the closing endpoint and lose both adjacent crossings.
-    const p: number = period ?? 2 * Math.PI;
-    let count: number = 0;
-    for (let k: number = 0; k < n; k++) {
-      const a: [number, number] = cycle.chart[k]!;
-      const raw: [number, number] = cycle.chart[(k + 1) % n]!;
-      const b: [number, number, number] =
-        prepared === undefined ? windingEnd(a, raw, p) : prepared.ends![k]!;
-      const turn: number = b[2];
-      const end: number = b[1] + turn * p;
-      const reference: number = (a[1] + end) / 2;
-      let translation: number = 0;
-      let bv: number = end;
-      let w: number = v;
-      if (p > 0) {
-        const image: number = -Math.round((reference - v) / p);
-        translation = image * p;
-        bv = b[1] + (turn + image) * p;
-      } else {
-        // Preserve the legacy invalid-period result; this branch admits no new source.
-        w = shift(v, reference, p);
-      }
-      const av: number = a[1] + translation;
-      if (av > w === bv > w) continue;
-
-      // The crossing's station: on the exact curve when the segment samples it, since a face beside this one may end on that curve
-      // itself (a port's band ends on the part's curved rail), and the chord between two vertices then stands off it by its sagitta,
-      // a strip that belonged to neither face (0.03 mm on f1's arm under its armpit band). Otherwise the chord, the source start
-      // coordinates keeping the original reached getter sequence.
-      const curve: ((v: number) => number) | undefined = cycle.along;
-      const x: number =
-        curve !== undefined && (prepared?.on?.[k] ?? on(curve, a, raw))
-          ? curve(w - translation)
-          : a[0] +
-            ((w - (a[1] + translation)) * (b[0] - a[0])) /
-              (bv - (a[1] + translation));
-      if (cycle.kind === "start" ? x <= u : x >= u) count++;
-    }
-    return count % 2 === 1;
-  }
-}
-
-/*
- * A value reduced to `[0, period)`.
- */
-function reduce(x: number, period: number): number {
-  const r: number = x % period;
-  return r < 0 ? r + period : r;
 }

@@ -1,8 +1,9 @@
-import { AutoMovieEnginePlanarHull } from "@automovie/engine";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanKnuckleSection,
 } from "@automovie/interface";
+
+import { humanKnuckleSectionMeasure } from "../internal/hand/knuckle-section/humanKnuckleSectionMeasure";
 
 /**
  * The hand's section through knuckles II and V on a meshed skin, as ANSUR II
@@ -32,78 +33,6 @@ export namespace AutoMovieHumanKnuckleSection {
     mcps: IAutoMovieHumanKnuckleSection.MeasureMcps,
     centre: AutoMovieVector3Tuple,
   ): IAutoMovieHumanKnuckleSection.IMeasure {
-    const [two, three, five] = mcps;
-    const middle: AutoMovieVector3Tuple = scale(plus(two, five), 0.5);
-    const axis: AutoMovieVector3Tuple = unit(sub(three, centre));
-    const line: AutoMovieVector3Tuple = unit(sub(five, two));
-    const normal: AutoMovieVector3Tuple = unit(
-      sub(axis, scale(line, dot(axis, line))),
-    );
-    const other: AutoMovieVector3Tuple = cross(normal, line);
-    function point(v: number): AutoMovieVector3Tuple {
-      return [positions[3 * v]!, positions[3 * v + 1]!, positions[3 * v + 2]!];
-    }
-    const points: [number, number][] = [];
-    // Every triangle edge the plane crosses gives one section point; the
-    // plane through the knuckles meets only the palm and its webs here, so no
-    // component needs choosing.
-    for (let t: number = 0; t < indices.length / 3; t++)
-      for (let e: number = 0; e < 3; e++) {
-        const p: AutoMovieVector3Tuple = point(indices[3 * t + e]!);
-        const q: AutoMovieVector3Tuple = point(indices[3 * t + ((e + 1) % 3)]!);
-        const fp: number = dot(sub(p, middle), normal);
-        const fq: number = dot(sub(q, middle), normal);
-        if (fp === fq || fp * fq > 0) continue;
-        const x: AutoMovieVector3Tuple = sub(
-          plus(p, scale(sub(q, p), fp / (fp - fq))),
-          middle,
-        );
-        points.push([dot(x, line), dot(x, other)]);
-      }
-    if (points.length < 3)
-      throw new Error("The knuckles' plane misses the hand's skin");
-    const along: number[] = points.map((p: [number, number]): number => p[0]);
-    return {
-      breadth: Math.max(...along) - Math.min(...along),
-      girth: AutoMovieEnginePlanarHull.preparePerimeter(0, 1)(points),
-    };
+    return humanKnuckleSectionMeasure(positions, indices, mcps, centre);
   }
-}
-
-function sub(
-  a: AutoMovieVector3Tuple,
-  b: AutoMovieVector3Tuple,
-): AutoMovieVector3Tuple {
-  return [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
-}
-
-function plus(
-  a: AutoMovieVector3Tuple,
-  b: AutoMovieVector3Tuple,
-): AutoMovieVector3Tuple {
-  return [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
-}
-
-function scale(a: AutoMovieVector3Tuple, s: number): AutoMovieVector3Tuple {
-  return [a[0] * s, a[1] * s, a[2] * s];
-}
-
-function dot(a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple): number {
-  return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-}
-
-function cross(
-  a: AutoMovieVector3Tuple,
-  b: AutoMovieVector3Tuple,
-): AutoMovieVector3Tuple {
-  return [
-    a[1] * b[2] - a[2] * b[1],
-    a[2] * b[0] - a[0] * b[2],
-    a[0] * b[1] - a[1] * b[0],
-  ];
-}
-
-function unit(a: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
-  const l: number = Math.hypot(a[0], a[1], a[2]) || 1;
-  return [a[0] / l, a[1] / l, a[2] / l];
 }

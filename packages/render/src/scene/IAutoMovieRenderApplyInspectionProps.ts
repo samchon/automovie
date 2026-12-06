@@ -8,7 +8,7 @@ import type { IAutoMovieRenderSectionRenderer } from "./IAutoMovieRenderSectionR
 
 /**
  * The built scene, request, and inputs supplied by the subject and renderer for
- * `applyInspection`.
+ * the inspection.
  */
 export interface IAutoMovieRenderApplyInspectionProps {
   /**

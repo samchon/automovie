@@ -18,14 +18,15 @@ Keep deliverables and the checkout clean.
 
 - Write code, comments, documents, commits, issues and pull requests in English.
 - Ship one pull request per topic.
-- Write no scratch, log or temporary file; read check output from the console.
+- Write no scratch, log or temporary file.
+- Type-check only with the [test ttsc watch](.agents/skills/development/testing/SKILL.md#type-checking).
 
 Carry the work to completion.
 
 - Fix a broken viewer at its owner first. Reconnect and verify the consumer.
 - Give progress updates with the next tool call.
-- Finish unless a user decision, protected target or approval blocks progress.
-- Get approval for destructive or outward-facing actions.
+- Finish unless a protected target or a pending user decision blocks progress.
+- Get the user's approval for destructive or outward-facing actions.
 
 ## Attitude
 
@@ -41,7 +42,7 @@ Directors, writers, reviewers and Evidence answerers pursue perfection. Each ins
 
 ## Skills
 
-Open the applicable skill and only the pages it routes you to for this task. Before changing files under a folder with its own `AGENTS.md`, such as a package, `test/` or `website/`, read that file.
+Open the applicable skill and only the pages it routes you to for this task. Before changing files under a folder with its own `AGENTS.md`, such as a package, `tooling/test-runner/` or `website/`, read that file.
 
 | Skill | Use when |
 | --- | --- |
@@ -52,7 +53,7 @@ Open the applicable skill and only the pages it routes you to for this task. Bef
 | [human](.agents/skills/human/SKILL.md) | Model or verify human anatomy, the polygon man or its viewer |
 | [issue-campaign](.agents/skills/issue-campaign/SKILL.md) | Run a broad audit or repeated issue-to-PR rounds |
 | [motion](.agents/skills/motion/SKILL.md) | Author or verify motion, its vocabulary, laws or retargeting |
-| [multi-agent](.agents/skills/multi-agent/SKILL.md) | Start, brief or supervise authorized subagents |
+| [multi-agent](.agents/skills/multi-agent/SKILL.md) | Start, brief or audit authorized subagents, or work as one |
 | [project](.agents/skills/project/SKILL.md) | Decide scope, package ownership or commands |
 | [prompting](.agents/skills/prompting/SKILL.md) | Write a document, issue or PR, or change `AGENTS.md` or a skill |
 | [pull-request](.agents/skills/pull-request/SKILL.md) | Push, open, update or merge an authorized PR |

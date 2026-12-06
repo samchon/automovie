@@ -1,11 +1,10 @@
-import type {
-  IAutoMovieSolidBody,
-  IAutoMovieSolidCycle,
-  IAutoMovieSolidMesh,
-} from "@automovie/interface";
+import type { IAutoMovieSolidBody, IAutoMovieSolidMesh } from "@automovie/interface";
 
-import { AutoMovieEngineSolidBodyMerge } from "./AutoMovieEngineSolidBodyMerge";
-import { AutoMovieEngineSolidMesh } from "./AutoMovieEngineSolidMesh";
+import { solidBodyMergeAtlas } from "../internal/solid-body/solidBodyMergeAtlas";
+import { solidBodyCreate } from "../internal/solid-body/solidBodyCreate";
+import { solidBodyDraw } from "../internal/solid-body/solidBodyDraw";
+import { solidBodyEnded } from "../internal/solid-body/solidBodyEnded";
+import { solidBodyPublish } from "../internal/solid-body/solidBodyPublish";
 
 /**
  * A solid built by merges and diffs, as trimmed faces that share their
@@ -41,24 +40,13 @@ export namespace AutoMovieEngineSolidBody {
     name: string,
     faces: IAutoMovieSolidBody.IFaceInput[],
   ): IAutoMovieSolidBody.IBody {
-    return {
-      name,
-      faces: faces.map(
-        (f: IAutoMovieSolidBody.IFaceInput): IAutoMovieSolidBody.IFace => ({
-          ...f,
-          cycles: [],
-        }),
-      ),
-      mesh: AutoMovieEngineSolidMesh.create(),
-      blends: [],
-    };
+    return solidBodyCreate(name, faces);
   }
 
   /**
    * The body as an atlas of its faces, leaving one out (the part of a merge
    * that is already a face).
    *
-   * @param body The body.
    * @param without A face index to leave out, or -1.
    * @returns The atlas and the body index of each atlas face.
    */
@@ -66,7 +54,7 @@ export namespace AutoMovieEngineSolidBody {
     body: IAutoMovieSolidBody.IBody,
     without: number = -1,
   ): IAutoMovieSolidBody.IAtlasResult {
-    return AutoMovieEngineSolidBodyMerge.atlas(body, without);
+    return solidBodyMergeAtlas(body, without);
   }
 
   /**
@@ -82,27 +70,7 @@ export namespace AutoMovieEngineSolidBody {
     body: IAutoMovieSolidBody.IBody,
     onFailure?: (face: string, detail: string) => void,
   ): IAutoMovieSolidMesh.IOpen[][] {
-    return body.faces.map(
-      (f: IAutoMovieSolidBody.IFace): IAutoMovieSolidMesh.IOpen[] =>
-        AutoMovieEngineSolidMesh.face(body.mesh, {
-          surface: f.surface,
-          stations: f.stations,
-          phases: f.phases,
-          domainLoops: f.meshLoops,
-          loops: f.cycles.map(
-            (c: IAutoMovieSolidCycle.ICycle): IAutoMovieSolidMesh.ILoop => ({
-              kind: c.kind,
-              vertices: c.vertices,
-              chart: c.chart,
-            }),
-          ),
-          inverted: f.inverted,
-          onFailure:
-            onFailure === undefined
-              ? undefined
-              : (detail: string): void => onFailure(f.surface.name, detail),
-        }),
-    );
+    return solidBodyDraw(body, onFailure);
   }
 
   /**
@@ -114,91 +82,12 @@ export namespace AutoMovieEngineSolidBody {
   export function publish(
     body: IAutoMovieSolidBody.IBody,
   ): IAutoMovieSolidBody.IPublished {
-    /*
-     * Renumber each first-seen boundary vertex once.
-     */
-    const index: Map<number, number> = new Map();
-
-    /*
-     * Detached shared-boundary point records for this publication.
-     */
-    const points: IAutoMovieSolidBody.IPublished["points"] = [];
-
-    /*
-     * Read the original owner/chart coordinates when a boundary index first
-     * appears.
-     */
-    function point(v: number): number {
-      /*
-       * Previously published identity for this same mesh vertex.
-       */
-      const known: number | undefined = index.get(v);
-      if (known !== undefined) return known;
-
-      /*
-       * Original owner and chart entries for this referenced boundary vertex.
-       */
-      const c: number[] = body.mesh.coordinates.slice(3 * v, 3 * v + 3);
-      points.push({
-        chain: body.mesh.owners[c[0]!]!.name,
-        chart: [c[1]!, c[2]!],
-      });
-      index.set(v, points.length - 1);
-      return points.length - 1;
-    }
-    /*
-     * Copy one boundary record while retaining the one shared point identity
-     * across either role.
-     */
-    function cycle(
-      c: IAutoMovieSolidMesh.ILoop,
-    ): IAutoMovieSolidBody.IPublished["faces"][number]["cycles"][number] {
-      return {
-        kind: c.kind,
-        points: c.vertices.map(point),
-        chart: c.chart.map((p: [number, number]): [number, number] => [
-          p[0],
-          p[1],
-        ]),
-      };
-    }
-    return {
-      name: body.name,
-      points,
-      faces: body.faces.map(
-        (
-          f: IAutoMovieSolidBody.IFace,
-        ): IAutoMovieSolidBody.IPublished["faces"][number] => {
-          const domains:
-            | IAutoMovieSolidBody.IPublished["faces"][number]["cycles"]
-            | undefined = f.meshLoops?.map(cycle);
-          const grid: IAutoMovieSolidBody.IPublished["faces"][number]["grid"] =
-            domains === undefined
-              ? undefined
-              : {
-                  stations: [
-                    f.stations[0]!,
-                    f.stations[f.stations.length - 1]!,
-                  ],
-                  phases: [f.phases[0]!, f.phases[f.phases.length - 1]!],
-                };
-          return {
-            chain: f.surface.name,
-            cycles: f.cycles.map(cycle),
-            ...(domains === undefined
-              ? {}
-              : { domainLoops: domains, grid: grid! }),
-            ...(f.inverted === true ? { inverted: true } : {}),
-          };
-        },
-      ),
-    };
+    return solidBodyPublish(body);
   }
 
   /**
    * Whether a face's end is already trimmed or shared.
    *
-   * @param body The body.
    * @param index The face's index.
    * @param kind The end.
    * @returns Whether one of the face's cycles bounds that end.
@@ -208,8 +97,6 @@ export namespace AutoMovieEngineSolidBody {
     index: number,
     kind: "start" | "end",
   ): boolean {
-    return body.faces[index]!.cycles.some(
-      (cycle: IAutoMovieSolidCycle.ICycle): boolean => cycle.kind === kind,
-    );
+    return solidBodyEnded(body, index, kind);
   }
 }

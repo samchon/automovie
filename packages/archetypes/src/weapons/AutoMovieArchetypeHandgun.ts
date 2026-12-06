@@ -1,12 +1,16 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
-
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { HandgunActions } from "./internal/HandgunActions";
-import { HandgunRecipe } from "./internal/HandgunRecipe";
+import { HANDGUN_BANDS } from "../internal/firearm-geometry/HANDGUN_BANDS";
+import { HANDGUN_MODELS } from "../internal/firearm-geometry/HANDGUN_MODELS";
+import { HANDGUN_AMMUNITION } from "../internal/stage-mechanisms/HANDGUN_AMMUNITION";
+import { HANDGUN_FRAMES } from "../internal/stage-mechanisms/HANDGUN_FRAMES";
+import { HANDGUN_NAMES } from "../internal/stage-mechanisms/HANDGUN_NAMES";
+import { HANDGUN_RACK } from "../internal/stage-mechanisms/HANDGUN_RACK";
+import { HANDGUN_SIGHTS } from "../internal/stage-mechanisms/HANDGUN_SIGHTS";
+import { HANDGUN_UNITS } from "../internal/stage-mechanisms/HANDGUN_UNITS";
+
+import { createHandgunArchetype } from "../internal/stage-mechanisms/createHandgunArchetype";
 
 /** Public operations for Auto Movie Archetype Handgun. */
 export namespace AutoMovieArchetypeHandgun {
@@ -40,151 +44,7 @@ export namespace AutoMovieArchetypeHandgun {
     AutoMovieArchetypeHandgun.Affordance,
     AutoMovieArchetypeHandgun.Dimension
   > {
-    const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeHandgun.Dimension> =
-      new AutoMovieArchetypeDrawSession<AutoMovieArchetypeHandgun.Dimension>(
-        "handgun",
-        HandgunRecipe.UNITS,
-        seed,
-        params,
-      );
-    const frame: AutoMovieArchetypeHandgun.Frame = params.frame;
-    // One of the frame's two read pistols whole, and a GLOCK's sights, which set its sight radius.
-    const model: ICreateHandgunModel =
-      draw.model<AutoMovieArchetypeHandgun.Model>(
-        "model",
-        params.model,
-        HandgunRecipe.MODELS[frame],
-      );
-    draw.model<AutoMovieArchetypeHandgun.Sights>(
-      "sights",
-      params.sights,
-      model.name === undefined ? undefined : HandgunRecipe.SIGHTS[model.name],
-    );
-    draw.dimensions(HandgunRecipe.BANDS[frame], HandgunRecipe.BANDS);
-    // A revolver's or a flintlock pistol's sight line, where no maker gives its radius: a revolver's from the top strap's groove to the muzzle, a flintlock's along its barrel, which carries no sights.
-    if (frame === "revolver" && draw.values.sightRadius === undefined)
-      draw.derive("sightRadius", HandgunActions.radius(draw.values));
-    if (frame === "flintlock") draw.derive("sightRadius", draw.values.barrel!);
-    const d: Partial<Record<AutoMovieArchetypeHandgun.Dimension, number>> = {
-      ...draw.values,
-    };
-    const builder: AutoMovieArchetypeBuilder<
-      AutoMovieArchetypeHandgun.Affordance,
-      AutoMovieArchetypeHandgun.Dimension
-    > = new AutoMovieArchetypeBuilder({
-      material: "composite",
-      acoustic: "metal",
-      id: params.id,
-      name: HandgunRecipe.NAMES[frame],
-      draw,
-    });
-    const loaded: number =
-      params.loaded === true ? HandgunRecipe.AMMUNITION[frame] : 0;
-    if (frame === "revolver" || frame === "flintlock") {
-      if (frame === "revolver") HandgunActions.revolver(builder, d);
-      else HandgunActions.flintlock(builder, d);
-      return builder.build(d.mass! + loaded);
-    }
-    const slide: number = 0.028;
-    const top: number = d.height!;
-    const under: number = top - slide;
-    const rear: number = -0.02;
-    const muzzle: number = rear + d.length!;
-    const steel: string = "#2c2f33";
-    builder.box(
-      "grip",
-      AutoMovieEngineVector3.create(0.03, under, d.gripDepth!),
-      AutoMovieEngineVector3.create(0, under / 2, d.gripDepth! / 2),
-      { color: steel, density: 0.5 },
-    );
-    builder.box(
-      "slide",
-      AutoMovieEngineVector3.create(d.width!, slide, d.length!),
-      AutoMovieEngineVector3.create(0, top - slide / 2, (rear + muzzle) / 2),
-      { color: steel },
-    );
-    builder.box(
-      "trigger",
-      AutoMovieEngineVector3.create(0.008, 0.02, 0.006),
-      AutoMovieEngineVector3.create(0, under - 0.02, d.triggerReach! - 0.003),
-      { color: "#55595f" },
-    );
-
-    builder.affordance({
-      id: "grip",
-      kind: "handle",
-      symmetry: "none",
-      frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(0, under / 2, d.gripDepth! / 2),
-        AutoMovieEngineVector3.create(0, 0, -1),
-        AutoMovieEngineVector3.create(0, 1, 0),
-      ),
-      extent: null,
-      grip: "power",
-      aperture: d.gripDepth!,
-      length: under,
-    });
-    builder.affordance({
-      id: "trigger",
-      kind: "trigger",
-      frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(0, under - 0.02, d.triggerReach!),
-        AutoMovieEngineVector3.create(0, 0, 1),
-        AutoMovieEngineVector3.create(1, 0, 0),
-      ),
-      extent: null,
-      travel: d.triggerTravel!,
-      parts: ["trigger"],
-    });
-    builder.affordance({
-      id: "slide",
-      kind: "slider",
-      frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(0, top - slide / 2, 0.01),
-        AutoMovieEngineVector3.create(0, 1, 0),
-        AutoMovieEngineVector3.create(0, 0, -1),
-      ),
-      extent: null,
-      grip: "power",
-      aperture: d.width!,
-      travel: HandgunRecipe.RACK,
-      parts: ["slide"],
-    });
-    for (const [id, z] of [
-      ["sight", rear + 0.01],
-      ["frontSight", rear + 0.01 + d.sightRadius!],
-    ] as const)
-      builder.affordance({
-        id,
-        kind: "surface",
-        frame: AutoMovieArchetypeFrame.upright(
-          AutoMovieEngineVector3.create(0, top, z),
-        ),
-        extent: null,
-        rides: "slide",
-      });
-    builder.affordance({
-      id: "muzzle",
-      kind: "surface",
-      direction: "along",
-      frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(0, top - slide / 2, muzzle),
-        AutoMovieEngineVector3.create(0, 0, 1),
-        AutoMovieEngineVector3.create(1, 0, 0),
-      ),
-      extent: null,
-    });
-    builder.affordance({
-      id: "magazine",
-      kind: "socket",
-      frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(0, 0, d.gripDepth! / 2),
-        AutoMovieEngineVector3.create(0, -1, 0),
-        AutoMovieEngineVector3.create(1, 0, 0),
-      ),
-      extent: null,
-    });
-    return builder.build(d.mass! + loaded);
+    return createHandgunArchetype(params, seed);
   }
 
   /**
@@ -194,10 +54,10 @@ export namespace AutoMovieArchetypeHandgun {
   export type Frame = "fullSize" | "compact" | "revolver" | "flintlock";
 
   /** Every frame, for a caller that reads one at run time. */
-  export const FRAMES: readonly Frame[] = HandgunRecipe.FRAMES;
+  export const FRAMES: readonly Frame[] = HANDGUN_FRAMES;
 
   /** Each frame's model name. */
-  export const NAMES: Readonly<Record<Frame, string>> = HandgunRecipe.NAMES;
+  export const NAMES: Readonly<Record<Frame, string>> = HANDGUN_NAMES;
 
   /**
    * What a load adds, kilograms: a full magazine, the loaded mass less the mass
@@ -207,10 +67,10 @@ export namespace AutoMovieArchetypeHandgun {
    * pistol's 14.45 g and 5.00 g, borrowed.
    */
   export const AMMUNITION: Readonly<Record<Frame, number>> =
-    HandgunRecipe.AMMUNITION;
+    HANDGUN_AMMUNITION;
 
   /** How far the slide is drawn back, metres: an estimate, not published. */
-  export const RACK: number = HandgunRecipe.RACK;
+  export const RACK: number = HANDGUN_RACK;
 
   /**
    * The affordance ids:
@@ -296,7 +156,7 @@ export namespace AutoMovieArchetypeHandgun {
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = HandgunRecipe.UNITS;
+  > = HANDGUN_UNITS;
 
   /**
    * The read model names each frame selects from in `MODELS`, `never` for a
@@ -361,7 +221,7 @@ export namespace AutoMovieArchetypeHandgun {
     [K in Frame]: Readonly<
       Record<IKindModels[K], Readonly<Partial<Record<Dimension, number>>>>
     >;
-  }> = HandgunRecipe.MODELS;
+  }> = HANDGUN_MODELS;
 
   /**
    * A GLOCK's sight radius by its sights, the maker's tables: G17 Gen5 165, 164
@@ -375,7 +235,7 @@ export namespace AutoMovieArchetypeHandgun {
         Readonly<Record<Sights, Readonly<Partial<Record<Dimension, number>>>>>
       >
     >
-  > = HandgunRecipe.SIGHTS;
+  > = HANDGUN_SIGHTS;
 
   /**
    * The parameters: the frame, the model and its sights, whether it is loaded,
@@ -414,12 +274,5 @@ export namespace AutoMovieArchetypeHandgun {
   /** The band of each free dimension a model leaves, by frame. */
   export const BANDS: Readonly<
     Record<Frame, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
-  > = HandgunRecipe.BANDS;
-}
-
-interface ICreateHandgunModel {
-  name: AutoMovieArchetypeHandgun.Model | undefined;
-  figures: Readonly<
-    Partial<Record<AutoMovieArchetypeHandgun.Dimension, number>>
-  >;
+  > = HANDGUN_BANDS;
 }

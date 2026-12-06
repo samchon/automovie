@@ -1,0 +1,28 @@
+import { canonicalDrawingEnvironment } from "../../../../../tooling/test-runner/src/support/engine/canonicalDrawingEnvironment";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+
+import type { IOccurrence } from "./IOccurrence";
+import { spaceOccurrences } from "./spaceOccurrences";
+
+void test("sizes each boxed space by its wider plan side and its height", (): void => {
+  const occurrences: IOccurrence[] = spaceOccurrences(canonicalDrawingEnvironment());
+  assert.deepEqual(
+    occurrences.map(({ id, width, height, basis }: IOccurrence) => ({ id, width, height, basis })),
+    [
+      { id: "site", width: null, height: null, basis: "unmeasured" },
+      { id: "hall", width: 10, height: 3, basis: "profile" },
+      { id: "roof-deck", width: 10, height: 0.5, basis: "profile" },
+    ],
+  );
+});
+
+void test("places a space in its building with its parent, box and connectors", (): void => {
+  const hall: IOccurrence = spaceOccurrences(canonicalDrawingEnvironment())[1]!;
+  const place = hall.place as Extract<IOccurrence["place"], { kind: "space" }>;
+  assert.equal(place.kind, "space");
+  assert.equal(place.building, "unit-a");
+  assert.equal(place.parent, "site");
+  assert.deepEqual(place.declared, { min: { x: 0, y: 0, z: 0 }, max: { x: 10, y: 3, z: 6 } });
+  assert.deepEqual(place.connectors, ["roof-stair", "service-ramp"]);
+  assert.equal(place.omittedContents, 0);
+});

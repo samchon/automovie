@@ -1,3 +1,5 @@
+import { DRAW_GLOBALS } from "../internal/draw-session/DRAW_GLOBALS";
+
 /**
  * The two names a draw page and its host share on the page's global object:
  * `props`, where the host's init script puts the `IAutoMovieRenderDrawProps`
@@ -8,10 +10,8 @@
  * Both start with `__automovie` so they cannot collide with a page's own
  * globals.
  */
-export const AutoMovieRenderDrawGlobals: AutoMovieRenderDrawGlobals.INames = {
-  props: "__automovieDrawProps",
-  draw: "__automovieDraw",
-};
+export const AutoMovieRenderDrawGlobals: AutoMovieRenderDrawGlobals.INames =
+  DRAW_GLOBALS;
 
 /** Named shapes and data of `AutoMovieRenderDrawGlobals`. */
 export namespace AutoMovieRenderDrawGlobals {

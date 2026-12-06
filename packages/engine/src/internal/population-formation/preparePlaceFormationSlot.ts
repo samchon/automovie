@@ -1,0 +1,36 @@
+import type {
+  IAutoMovieFormationMotionState,
+  IAutoMovieFormationSlotPlacement,
+  IAutoMoviePlaceFormationSlot,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { prepareFormationFrame } from "./prepareFormationFrame";
+
+export function preparePlaceFormationSlot(
+  anchor: IAutoMovieVector3,
+  baseFacingDeg: number,
+): (
+  unit: IAutoMovieFormationMotionState,
+) => (
+  props: Omit<IAutoMoviePlaceFormationSlot.IProps, "anchor" | "baseFacingDeg" | "unit">,
+) => IAutoMovieFormationSlotPlacement {
+  const place = prepareFormationFrame(anchor, baseFacingDeg);
+  return (unit) => {
+    const frame = place.at(unit);
+    return (props): IAutoMovieFormationSlotPlacement => {
+      const placed = frame.point(place.local(props.position));
+      const offset = frame.offset(props.member.offset);
+      return {
+        present: props.member.present,
+        position: {
+          x: placed.x + offset.x,
+          y: placed.y + offset.y,
+          z: placed.z + offset.z,
+        },
+        facingDeg:
+          props.facingDeg + unit.facingOffsetDeg + props.member.facingOffsetDeg,
+      };
+    };
+  };
+}

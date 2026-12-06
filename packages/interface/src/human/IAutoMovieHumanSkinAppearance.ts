@@ -7,16 +7,16 @@ export interface IAutoMovieHumanSkinAppearance {
   /**
    * Surface oil, from dry (0) to oily (1), dimensionless, after the oiliness
    * parameter of Donner and Jensen (2006, Eurographics Symposium on Rendering).
-   * Schema constraints: Minimum: 0; Maximum: 1; retained by Human's schema
-   * refinement.
+   *
+   * Accepted range [0, 1].
    */
   oiliness: number;
 
   /**
    * Requested depth of fine surface wrinkles, from the faint lines of young
    * skin (0) to the deep furrows of old, sun-exposed skin (1), dimensionless.
-   * Schema constraints: Minimum: 0; Maximum: 1; retained by Human's schema
-   * refinement.
+   *
+   * Accepted range [0, 1].
    */
   wrinkles: number;
 

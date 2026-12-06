@@ -1,0 +1,161 @@
+import type {
+  IAutoMovieWaterSurfaceGerstner,
+  IAutoMovieWaterSurfaceSea,
+} from "@automovie/interface";
+
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { prepareWaterSurface } from "./prepareWaterSurface";
+
+/** One wave with k = 1, bearing (0.6, 0.8), reach 0.5 and phase 30°. */
+const WAVE: IAutoMovieWaterSurfaceGerstner.IWave = {
+  direction: { x: 3, y: 20, z: 4 },
+  amplitude: 0.75,
+  length: 2 * Math.PI,
+  steepness: 0.5,
+  phase: 30,
+};
+
+function gerstner(waves: IAutoMovieWaterSurfaceGerstner.IWave[]): IAutoMovieWaterSurfaceGerstner {
+  return { type: "gerstner", level: 2, waves };
+}
+
+function sea(partial: Partial<IAutoMovieWaterSurfaceSea> = {}): IAutoMovieWaterSurfaceSea {
+  return { type: "sea", seed: "wind", shortest: 2, level: 0, wind: { x: 4, y: 0, z: 0 }, ...partial };
+}
+
+function close(actual: number, expected: number, tolerance: number): void {
+  assert.ok(Math.abs(actual - expected) <= tolerance, `${actual} vs ${expected}`);
+}
+
+test("moves the particle on its trochoid at the deep-water frequency", () => {
+  const prepared = prepareWaterSurface(gerstner([WAVE]));
+  assert.ok(prepared.success);
+  assert.equal(prepared.value.crest, 0.75);
+  // Rest origin: X = -0.5 (0.6, 0.8) sin 30°, y = 2 + 0.75 cos 30°.
+  const start = prepared.value.particle(0, 0, 0);
+  close(start.x, -0.15, 1e-15);
+  close(start.y, 2 + 0.375 * Math.sqrt(3), 1e-15);
+  close(start.z, -0.2, 1e-15);
+  // ω = sqrt(g k) carries phase 30° to the crest at t = (π/6) / ω.
+  const crest = prepared.value.particle(0, 0, Math.PI / 6 / Math.sqrt(9.80665));
+  close(crest.x, 0, 1e-15);
+  close(crest.y, 2.75, 1e-15);
+  close(crest.z, 0, 1e-15);
+});
+
+test("refuses the first inadmissible authored wave", () => {
+  const cases: [IAutoMovieWaterSurfaceGerstner.IWave[], string, string, number, string][] = [
+    [[], "waves", "waves", 0, "Give at least one authored wave."],
+    [[{ ...WAVE, amplitude: 0 }], "waves", "waves[0].amplitude", 0, "Give a positive amplitude in metres."],
+    [
+      [{ ...WAVE, length: 0 }],
+      "waves",
+      "waves[0].length",
+      0,
+      "Give a positive wavelength with a finite positive wavenumber.",
+    ],
+    [[{ ...WAVE, direction: { x: 0, y: 5, z: 0 } }], "waves", "waves[0].direction", 0, "Give a nonzero horizontal direction."],
+    [
+      [{ ...WAVE, steepness: -0.1 }],
+      "steepness",
+      "waves[0].steepness",
+      -0.1,
+      "Use nonnegative steepnesses whose sum is below one.",
+    ],
+    [
+      [WAVE, WAVE],
+      "steepness",
+      "waves[1].steepness",
+      0.5,
+      "Use nonnegative steepnesses whose sum is below one.",
+    ],
+    // a ω = 1e308 · sqrt(9.80665) overflows the rise-rate bound.
+    [
+      [{ ...WAVE, amplitude: 1e308 }],
+      "waves",
+      "waves[0]",
+      0,
+      "Reduce the combined bound on height, displacement, slope or velocity.",
+    ],
+    // k = 4 rounds the reach 5e-324 / 4 to zero.
+    [
+      [{ ...WAVE, direction: { x: 1, y: 0, z: 0 }, length: Math.PI / 2, steepness: 5e-324 }],
+      "waves",
+      "waves[0]",
+      0,
+      "Use zero steepness or give the wave a representable horizontal displacement.",
+    ],
+  ];
+  for (const [waves, type, axis, value, fix] of cases)
+    assert.deepEqual(prepareWaterSurface(gerstner(waves)), {
+      success: false,
+      type,
+      axis,
+      value,
+      feasible: null,
+      fix,
+    });
+});
+
+test("refuses a wind sea without wind, band, count or choppiness", () => {
+  assert.deepEqual(prepareWaterSurface(sea({ wind: { x: 0, y: 3, z: 0 } })), {
+    success: false,
+    type: "spectrum",
+    axis: "wind",
+    value: 0,
+    feasible: null,
+    fix: "Give a nonzero horizontal wind in metres per second.",
+  });
+  assert.deepEqual(prepareWaterSurface(sea({ shortest: 0 })), {
+    success: false,
+    type: "spectrum",
+    axis: "shortest",
+    value: 0,
+    feasible: null,
+    fix: "Give a positive wavelength in metres.",
+  });
+  assert.deepEqual(prepareWaterSurface(sea({ count: 1.5 })), {
+    success: false,
+    type: "spectrum",
+    axis: "count",
+    value: 1.5,
+    feasible: { type: "range", minimum: 1, maximum: 0xffffffff, unit: "waves" },
+    fix: "Give a positive integer wave count.",
+  });
+  assert.deepEqual(prepareWaterSurface(sea({ choppiness: 2 })), {
+    success: false,
+    type: "steepness",
+    axis: "choppiness",
+    value: 2,
+    feasible: { type: "range", minimum: 0, maximum: 1, unit: "ratio" },
+    fix: "Give a choppiness from zero to one.",
+  });
+  // At 4 m/s the band starts at (g / 16) / sqrt(746) ≈ 0.0224 rad/m,
+  // above 2π / 1000.
+  assert.deepEqual(prepareWaterSurface(sea({ shortest: 1000 })), {
+    success: false,
+    type: "spectrum",
+    axis: "shortest",
+    value: 1000,
+    feasible: null,
+    fix: "Give a representable band containing wind-wave energy.",
+  });
+});
+
+test("lowers a wind sea to waves bounded by their crest", () => {
+  const prepared = prepareWaterSurface(sea({ count: 8 }));
+  assert.ok(prepared.success);
+  assert.ok(prepared.value.crest > 0);
+  for (const [x, z, t] of [[0, 0, 0], [3, -1, 0.5], [-7, 2, 4]] as const) {
+    const height: number = prepared.value.at(x, z, t).height;
+    assert.ok(Math.abs(height) <= prepared.value.crest, `${height}`);
+  }
+});
+
+test("keeps zero-choppiness sea particles over their rest coordinates", () => {
+  const prepared = prepareWaterSurface(sea({ count: 8, choppiness: 0 }));
+  assert.ok(prepared.success);
+  const point = prepared.value.particle(1.25, -3.5, 2);
+  assert.equal(point.x, 1.25);
+  assert.equal(point.z, -3.5);
+});

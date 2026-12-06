@@ -1,27 +1,12 @@
 import type {
-  AutoMovieVector3Tuple,
   IAutoMovieHumanBodyCalibration,
-  IAutoMovieHumanBranchEvent,
-  IAutoMovieHumanHandDigit,
-  IAutoMovieHumanHandFinger,
   IAutoMovieHumanHandForm,
   IAutoMovieHumanHandMeasures,
   IAutoMovieHumanHandSkinTargets,
-  IAutoMovieHumanKnuckleSection,
-  IAutoMovieHumanSurfacePole,
-  IAutoMovieLoftChain,
 } from "@automovie/interface";
 
-import { AutoMovieHumanArmPrior } from "./AutoMovieHumanArmPrior";
-import { AutoMovieHumanBodySurface } from "./AutoMovieHumanBodySurface";
-import "./AutoMovieHumanHandDigitChain";
-import "./AutoMovieHumanHandEvents";
-import "./AutoMovieHumanHandFingers";
-import "./AutoMovieHumanHandMap";
-import "./AutoMovieHumanHandPalm";
-import "./AutoMovieHumanHandSolve";
-import { AutoMovieHumanKnuckleSection } from "./AutoMovieHumanKnuckleSection";
-import { AutoMovieHumanHandSkinTargetsData } from "./internal/AutoMovieHumanHandSkinTargetsData";
+import { humanHandSkinTargets } from "../internal/hand/hand-skin-targets/humanHandSkinTargets";
+
 /**
  * What the solve's knuckle section, read on the chains, must measure for the
  * meshed skin to measure the hand's breadth and circumference: the hand is
@@ -54,86 +39,13 @@ export namespace AutoMovieHumanHandSkinTargets {
     wristTape: number,
     makeArm: IAutoMovieHumanHandSkinTargets.SkinTargetsMakeArm,
   ): IAutoMovieHumanHandSkinTargets.ISkinTargetsResult {
-    const targets: IAutoMovieHumanHandSkinTargets.ISkinTargetsResult = {
-      breadth: given.breadth,
-      girth: circumference,
-    };
-    const events: IAutoMovieHumanBranchEvent[] =
-      AutoMovieHumanHandSkinTargetsData.events(hand).filter(
-        (event): boolean => event.parent === "hand.left.1",
-      );
-    for (let round: number = 0; round < SKIN_ROUNDS; round++) {
-      const { measures, law, joints } = AutoMovieHumanHandSkinTargetsData.solve(
-        hand,
-        given,
-        circumference,
-        wristTape,
-        makeArm,
-        targets,
-        calibration.diagnostics,
-      );
-      function map(q: readonly [number, number, number]): Vec3 {
-        return AutoMovieHumanHandSkinTargetsData.handPoint(
-          q,
-          measures,
-          law.wrist,
-        );
-      }
-      const fingers: IAutoMovieHumanHandFinger[] = AutoMovieHumanHandSkinTargetsData.digitsOf(
-        hand,
-        measures,
-        law,
-        joints,
-      );
-      const chains: IAutoMovieLoftChain[] = [
-        AutoMovieHumanHandSkinTargetsData.palmOf(hand, map, "left", 1),
-        ...hand.digits
-          .slice(1)
-          .map(
-            (d: IAutoMovieHumanHandDigit, i: number): IAutoMovieLoftChain =>
-              AutoMovieHumanHandSkinTargetsData.fingerOf(d, i + 1, fingers[i + 1]!, "left", 1),
-          ),
-      ];
-      const mesh = AutoMovieHumanBodySurface.generate({
-        ...calibration,
-        chains,
-        events,
-        poles: hand.digits.slice(1).map(
-          (
-            _: IAutoMovieHumanHandDigit,
-            i: number,
-          ): IAutoMovieHumanSurfacePole => ({
-            chain: AutoMovieHumanArmPrior.PRIOR.hand.digits[
-              i + 1
-            ]!.name.replace("{side}", "left"),
-            end: "bottom",
-            critical: true,
-            point: fingers[i + 1]!.pole,
-          }),
-        ),
-        apertures: [],
-        appendages: undefined,
-      }).mesh;
-      const skin: IAutoMovieHumanKnuckleSection.IMeasure =
-        AutoMovieHumanKnuckleSection.measure(
-          mesh.positions,
-          mesh.indices,
-          [joints.mcps[1]!, joints.mcps[2]!, joints.mcps[4]!],
-          law.crease,
-        );
-      targets.breadth *= given.breadth / skin.breadth;
-      targets.girth *= circumference / skin.girth;
-    }
-    return targets;
+    return humanHandSkinTargets(
+      calibration,
+      hand,
+      given,
+      circumference,
+      wristTape,
+      makeArm,
+    );
   }
-
-  /*
-   * Rounds in which the solve's knuckle targets follow the meshed skin's
-   * section: the skin's ratio to the chains' reading barely moves with the
-   * scales, so two rounds leave a small fraction of the first miss.
-   */
-  const SKIN_ROUNDS: number = 2;
-
 }
-
-type Vec3 = AutoMovieVector3Tuple;

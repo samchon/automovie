@@ -13,10 +13,10 @@ import type { IAutoMovieMotionHumanWalkFacing } from "./IAutoMovieMotionHumanWal
  * by the pelvis and the spine (at least `lean`, if asked), coming in over
  * `SETTLE` seconds with the arms; lower handles are pushed with the trunk
  * nearer the horizontal, as far as measured pushers incline at the handles'
- * height (`pushSledStance`), and from bent knees, the body sinking as far as
+ * height, and from bent knees, the body sinking as far as
  * keeps each wrist within the arm's reach as the walk rises; the hands reach
  * the handles in that time and grip them from its end, each fist's grip socket
- * on its handle as a grasp lays it (`HumanHand.reach`: the palm into the bar
+ * on its handle as a grasp lays it (the palm into the bar
  * along the handle's `-Y`, the thumb's side along its `+X`), turned about the
  * handle as far as its symmetry makes the same grasp and slid along its grip
  * band to whichever grasp the arm, its wrist within range, keeps nearest the
@@ -52,15 +52,15 @@ export namespace IAutoMovieMotionHumanPushSled {
 
     /**
      * How far the trunk leans into the load at least, degrees from the vertical
-     * in [0, `pushSledStance.RANGE`]; absent, the trunk leans as measured
-     * pushers do at the handles' height (`pushSledStance.INCLINES`), which a
+     * in [0, the stance's range]; absent, the trunk leans as measured
+     * pushers do at the handles' height, which a
      * lean beyond it overrides.
      */
     lean?: number;
 
     /**
      * The trunk's incline from the vertical asked outright, degrees in
-     * [-`pushSledStance.RANGE`, `pushSledStance.RANGE`], negative leaning back
+     * within the stance's range either way, negative leaning back
      * away from the load; it replaces the measured incline and `lean` (a haul
      * at a declared load, `pushPull`); absent, the measured one.
      */

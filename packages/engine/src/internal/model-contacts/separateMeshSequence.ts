@@ -1,0 +1,60 @@
+import type { IAutoMovieMesh } from "@automovie/interface";
+import { overflowsBinary64 } from "../binary64/overflowsBinary64";
+import { measureMeshClearance } from "../mesh-clearance/measureMeshClearance";
+import { triangleIndicesOf } from "../mesh-topology/triangleIndicesOf";
+import type { ISeparateMeshSequenceInterval } from "./ISeparateMeshSequenceInterval";
+
+export function separateMeshSequence(
+  meshes: readonly IAutoMovieMesh[],
+  axis: "x" | "y" | "z",
+  clearance: number = 0,
+): IAutoMovieMesh[] {
+  const depth: number = { x: 0, y: 1, z: 2 }[axis];
+  if (clearance < 0)
+    throw new Error("Mesh separation clearance must be nonnegative.");
+  const intervals: ISeparateMeshSequenceInterval[] = meshes.map(
+    (mesh: IAutoMovieMesh): { minimum: number; maximum: number } => {
+      triangleIndicesOf(mesh, "Mesh clearance (complete triangle buffers)");
+      let minimum: number = Infinity;
+      let maximum: number = -Infinity;
+      for (let i: number = depth; i < mesh.positions.length; i += 3) {
+        minimum = Math.min(minimum, mesh.positions[i]!);
+        maximum = Math.max(maximum, mesh.positions[i]!);
+      }
+      return { minimum, maximum };
+    },
+  );
+  const travel: number[] = new Array<number>(meshes.length).fill(0);
+  for (let later: number = 1; later < meshes.length; later++) {
+    travel[later] = travel[later - 1]!;
+    for (let earlier: number = 0; earlier < later; earlier++) {
+      // Nondecreasing translations only enlarge an already-clear depth gap.
+      // This conservative interval proof avoids clipping distant pairs while
+      // retaining all close and overlapping pairs, including non-neighbours.
+      if (intervals[later]!.minimum - intervals[earlier]!.maximum >= clearance)
+        continue;
+      for (const { minimum } of measureMeshClearance(
+        meshes[later]!,
+        meshes[earlier]!,
+        axis,
+      ))
+        travel[later] = Math.max(
+          travel[later]!,
+          travel[earlier]! + (clearance - minimum),
+        );
+    }
+    // Accumulated finite translations can overflow binary64.
+    if (overflowsBinary64(travel[later]!))
+      throw new Error("Mesh separation translation overflows.");
+  }
+  const centre: number = (travel.at(-1) ?? 0) / 2;
+  return meshes.map((mesh: IAutoMovieMesh, index: number): IAutoMovieMesh => {
+    const result: IAutoMovieMesh = structuredClone(mesh);
+    for (let i: number = depth; i < result.positions.length; i += 3) {
+      result.positions[i] += travel[index]! - centre;
+      if (overflowsBinary64(result.positions[i]!))
+        throw new Error("Mesh separation positions overflow.");
+    }
+    return result;
+  });
+}

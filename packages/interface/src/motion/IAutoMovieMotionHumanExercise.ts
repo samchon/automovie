@@ -12,15 +12,15 @@ import type { IAutoMovieMotionManner } from "./IAutoMovieMotionManner";
  * the tempo is the declared eccentric, pause and concentric seconds (2, 0, 1
  * when absent, the common 2-0-1 tempo; provisional).
  *
- * - Squat lowers and moves the hips back over planted feet. The quarter, half and
- *   parallel depths place the thighs 60, 45 and 0 degrees above horizontal. The
- *   shanks lean forward up to 35 degrees and the trunk pitches 15, 25 or 40
+ * - Squat lowers and moves the hips back over planted feet. The quarter, half
+ *   and parallel depths place the thighs 60, 45 and 0 degrees above horizontal.
+ *   The shanks lean forward up to 35 degrees and the trunk pitches 15, 25 or 40
  *   degrees. An optional balance correction acts on this path.
- * - Lunge: the hips come down until the lead thigh is level over an upright shank
- *   and travel forward until the trailing thigh hangs under its hip, that leg's
- *   shank level behind it on a foot stood on its toes with the ankle at its
- *   dorsiflexion range; the lead foot steps out to stand a thigh ahead of the
- *   hips there, and steps back.
+ * - Lunge: the hips come down until the lead thigh is level over an upright
+ *   shank and travel forward until the trailing thigh hangs under its hip, that
+ *   leg's shank level behind it on a foot stood on its toes with the ankle at
+ *   its dorsiflexion range; the lead foot steps out to stand a thigh ahead of
+ *   the hips there, and steps back.
  * - High knees: one knee rises per repetition, alternating, the ankle under a
  *   thigh raised to the horizontal ahead of the hip, the hips carried over the
  *   standing foot.
@@ -78,7 +78,7 @@ export namespace IAutoMovieMotionHumanExercise {
 
     /**
      * The eccentric lowering, bottom pause and concentric rise in seconds;
-     * `{ eccentricSeconds: 2, bottomPauseSeconds: 0, concentricSeconds: 1 }`
+     * `{ eccentricDuration: 2, bottomPauseDuration: 0, concentricDuration: 1 }`
      * when absent. `manner.pace` scales the three; the 0.3 s at the top is
      * fixed.
      */

@@ -11,11 +11,14 @@ import {
   type IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
 
-import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
-import { HEX_COLOR_PATTERN } from "./internal/HEX_COLOR_PATTERN";
-import { pushViolation } from "./internal/pushViolation";
-import { validateExpression } from "./internal/validateExpression";
-import { validatePose } from "./internal/validatePose";
+import { validateDeclaredReferences as validateDeclaredReferencesImplementation } from "../internal/model-validation/validateDeclaredReferences";
+import { validateTransformScalars as validateTransformScalarsImplementation } from "../internal/model-validation/validateTransformScalars";
+import { validateUniqueValues as validateUniqueValuesImplementation } from "../internal/model-validation/validateUniqueValues";
+import { validateColor as internalValidateColor } from "../internal/validation-diagnostics/validateColor";
+import { validateRange as internalValidateRange } from "../internal/validation-diagnostics/validateRange";
+import { validateUniqueBy as internalValidateUniqueBy } from "../internal/validation-diagnostics/validateUniqueBy";
+import { validateExpression } from "../internal/validation-shared/validateExpression";
+import { validatePose } from "../internal/pose-admission/validatePose";
 
 /** Validate scalar ranges, unique values, colours, declared references and transform scalars. */
 export namespace AutoMovieEngineValidation {
@@ -36,19 +39,16 @@ export namespace AutoMovieEngineValidation {
     inclusiveMin: boolean = true,
     inclusiveMax: boolean = true,
   ): void {
-    const aboveMin: boolean = inclusiveMin ? value >= min : value > min;
-    const belowMax: boolean =
-      max === Infinity ? true : inclusiveMax ? value <= max : value < max;
-    if (!aboveMin || !belowMax)
-      pushViolation(
-        violations,
-        "range",
-        path,
-        max === Infinity
-          ? `${label} must be ${inclusiveMin ? ">=" : ">"} ${min}, but was ${value}`
-          : `${label} must be within ${inclusiveMin ? "[" : "("}${min}, ${max}${inclusiveMax ? "]" : ")"}, but was ${value}`,
-        value,
-      );
+    internalValidateRange(
+      value,
+      path,
+      min,
+      max,
+      label,
+      violations,
+      inclusiveMin,
+      inclusiveMax,
+    );
   }
 
   /** Scan ids with a seen set, reporting later occurrences at supplied paths. */
@@ -57,18 +57,7 @@ export namespace AutoMovieEngineValidation {
     label: string,
     violations: IAutoMovieConstraintViolation[],
   ): void {
-    const seen: Set<string> = new Set<string>();
-    for (const entry of entries) {
-      if (seen.has(entry.id))
-        pushViolation(
-          violations,
-          "type",
-          entry.path,
-          `${label} "${entry.id}" must be unique`,
-          entry.id,
-        );
-      seen.add(entry.id);
-    }
+    internalValidateUniqueBy(entries, label, violations);
   }
 
   /**
@@ -80,17 +69,7 @@ export namespace AutoMovieEngineValidation {
     label: string,
     collector: IAutoMovieViolationAppendSink,
   ): void {
-    const seen: Set<string> = new Set<string>();
-    for (const [value, entryPath] of entries) {
-      if (seen.has(value))
-        collector.push(
-          "type",
-          entryPath,
-          `${label} "${value}" must be unique within the model`,
-          value,
-        );
-      seen.add(value);
-    }
+    validateUniqueValuesImplementation(entries, label, collector);
   }
 
   /**
@@ -113,35 +92,7 @@ export namespace AutoMovieEngineValidation {
     path: string,
     collector: IAutoMovieViolationAppendRangeItemsSink,
   ): void {
-    const beforeRgb: number = collector.items.length;
-    for (const channel of ["r", "g", "b"] as const)
-      collector.range(`${path}.${channel}`, color[channel], 0, 1, channel);
-    const validRgb: boolean = collector.items.length === beforeRgb;
-    if (color.a !== null) collector.range(`${path}.a`, color.a, 0, 1, "a");
-    if (color.hex === null) return;
-    if (!HEX_COLOR_PATTERN.test(color.hex)) {
-      collector.push(
-        "type",
-        `${path}.hex`,
-        "hex must be null or a #RRGGBB color label",
-        color.hex,
-      );
-      return;
-    }
-    if (validRgb) {
-      const expected: string = AutoMovieEngineMath.linearColorToSrgbHex({
-        r: color.r,
-        g: color.g,
-        b: color.b,
-      });
-      if (color.hex.toLowerCase() !== expected)
-        collector.push(
-          "type",
-          `${path}.hex`,
-          `hex must match the linear RGB channels encoded as ${expected}, but was "${color.hex}"`,
-          color.hex,
-        );
-    }
+    internalValidateColor(color, path, collector);
   }
 
   /**
@@ -167,30 +118,19 @@ export namespace AutoMovieEngineValidation {
     label: string,
     collector: IAutoMovieViolationAppendSink,
   ): void {
-    const seen: Set<string> = new Set();
-    references.forEach((reference: string, index: number): void => {
-      if (!targets.has(reference))
-        collector.push(
-          "type",
-          `${path}[${index}]`,
-          `${label} "${reference}" does not resolve`,
-          reference,
-        );
-      if (seen.has(reference))
-        collector.push(
-          "type",
-          `${path}[${index}]`,
-          `${label} "${reference}" is duplicated`,
-          reference,
-        );
-      seen.add(reference);
-    });
+    validateDeclaredReferencesImplementation(
+      references,
+      targets,
+      path,
+      label,
+      collector,
+    );
   }
 
   /**
-   * Append scalar findings for a translation/rotation/scale record. Every
-   * component must be each scale axis strictly positive, and rotation's
-   * quaternion norm within 1e-6 of one. No value is normalized.
+   * Append scalar findings for a translation/rotation/scale record: each
+   * scale axis must be strictly positive and the rotation quaternion's norm
+   * within 1e-6 of one. No value is normalized.
    *
    * @param props.transform The TRS record.
    * @param props.path Prefix of every scalar finding.
@@ -200,22 +140,7 @@ export namespace AutoMovieEngineValidation {
   export function validateTransformScalars(
     props: IAutoMovieValidateTransformScalars.IProps,
   ): void {
-    const { transform, path, label, collector }: typeof props = props;
-    collector.unitQuaternion(
-      `${path}.rotation`,
-      transform.rotation,
-      `${label} rotation`,
-    );
-    for (const axis of ["x", "y", "z"] as const) {
-      const value: number = transform.scale[axis];
-      if (value <= 0)
-        collector.push(
-          "range",
-          `${path}.scale.${axis}`,
-          `${label} scale component must be > 0, but was ${value}`,
-          value,
-        );
-    }
+    validateTransformScalarsImplementation(props);
   }
 
   /**

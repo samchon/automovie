@@ -1,3 +1,4 @@
+import { AutoMovieEngineSolidVector } from "@automovie/engine";
 import type {
   AutoMovieQuaternionTuple,
   AutoMovieVector3Tuple,
@@ -5,7 +6,13 @@ import type {
   IAutoMovieHumanNeutralBody,
 } from "@automovie/interface";
 
-import { AutoMovieHumanSkeletonMath } from "./AutoMovieHumanSkeletonMath";
+import { HUMAN_NEUTRAL_TURN_DOWN } from "../internal/rest-pose/neutral-turn/HUMAN_NEUTRAL_TURN_DOWN";
+import { HUMAN_NEUTRAL_TURN_FORWARD } from "../internal/rest-pose/neutral-turn/HUMAN_NEUTRAL_TURN_FORWARD";
+import { humanNeutralTurnArc } from "../internal/rest-pose/neutral-turn/humanNeutralTurnArc";
+import { humanNeutralTurnBody } from "../internal/rest-pose/neutral-turn/humanNeutralTurnBody";
+import { humanNeutralTurnFrame } from "../internal/rest-pose/neutral-turn/humanNeutralTurnFrame";
+import { humanNeutralTurnPerpendicular } from "../internal/rest-pose/neutral-turn/humanNeutralTurnPerpendicular";
+import { humanNeutralTurnStraighten } from "../internal/rest-pose/neutral-turn/humanNeutralTurnStraighten";
 
 /**
  * The turns every piece of the neutral posture is made of: the shortest turn
@@ -19,10 +26,10 @@ import { AutoMovieHumanSkeletonMath } from "./AutoMovieHumanSkeletonMath";
  */
 export namespace AutoMovieHumanNeutralTurn {
   /** Forward in the registered frame. */
-  export const FORWARD: AutoMovieVector3Tuple = [1, 0, 0];
+  export const FORWARD = HUMAN_NEUTRAL_TURN_FORWARD;
 
   /** Down in the registered frame. */
-  export const DOWN: AutoMovieVector3Tuple = [0, -1, 0];
+  export const DOWN = HUMAN_NEUTRAL_TURN_DOWN;
 
   /**
    * A body's bind skeleton as the neutral pieces read it.
@@ -33,27 +40,7 @@ export namespace AutoMovieHumanNeutralTurn {
   export function body(
     joints: readonly IAutoMovieHumanJointCentres.IJoint[],
   ): IAutoMovieHumanNeutralBody {
-    const byBone: Map<string, IAutoMovieHumanJointCentres.IJoint> = new Map(
-      joints.map(
-        (
-          j: IAutoMovieHumanJointCentres.IJoint,
-        ): [string, IAutoMovieHumanJointCentres.IJoint] => [j.bone, j],
-      ),
-    );
-    return {
-      byBone,
-      direction: (bone: string): AutoMovieVector3Tuple => {
-        const j: IAutoMovieHumanJointCentres.IJoint = byBone.get(bone)!;
-        return AutoMovieHumanSkeletonMath.unit(
-          AutoMovieHumanSkeletonMath.sub(j.toward, j.position),
-        );
-      },
-      between: (from: string, to: string): AutoMovieVector3Tuple =>
-        AutoMovieHumanSkeletonMath.sub(
-          byBone.get(to)!.position,
-          byBone.get(from)!.position,
-        ),
-    };
+    return humanNeutralTurnBody(joints);
   }
 
   /** Dot product. */
@@ -61,7 +48,7 @@ export namespace AutoMovieHumanNeutralTurn {
     a: AutoMovieVector3Tuple,
     b: AutoMovieVector3Tuple,
   ): number {
-    return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+    return AutoMovieEngineSolidVector.dot(a, b);
   }
 
   /** Cross product a x b. */
@@ -69,11 +56,7 @@ export namespace AutoMovieHumanNeutralTurn {
     a: AutoMovieVector3Tuple,
     b: AutoMovieVector3Tuple,
   ): AutoMovieVector3Tuple {
-    return [
-      a[1] * b[2] - a[2] * b[1],
-      a[2] * b[0] - a[0] * b[2],
-      a[0] * b[1] - a[1] * b[0],
-    ];
+    return AutoMovieEngineSolidVector.cross(a, b);
   }
 
   /** Distance between two points. */
@@ -81,7 +64,7 @@ export namespace AutoMovieHumanNeutralTurn {
     a: AutoMovieVector3Tuple,
     b: AutoMovieVector3Tuple,
   ): number {
-    return Math.hypot(...AutoMovieHumanSkeletonMath.sub(a, b));
+    return AutoMovieEngineSolidVector.distance(a, b);
   }
 
   /** The part of v square to unit n. */
@@ -89,10 +72,7 @@ export namespace AutoMovieHumanNeutralTurn {
     v: AutoMovieVector3Tuple,
     n: AutoMovieVector3Tuple,
   ): AutoMovieVector3Tuple {
-    return AutoMovieHumanSkeletonMath.sub(
-      v,
-      AutoMovieHumanSkeletonMath.times(n, dot(v, n)),
-    );
+    return humanNeutralTurnPerpendicular(v, n);
   }
 
   /**
@@ -106,12 +86,7 @@ export namespace AutoMovieHumanNeutralTurn {
     from: AutoMovieVector3Tuple,
     to: AutoMovieVector3Tuple,
   ): AutoMovieQuaternionTuple {
-    const a: AutoMovieVector3Tuple = AutoMovieHumanSkeletonMath.unit(from);
-    const b: AutoMovieVector3Tuple = AutoMovieHumanSkeletonMath.unit(to);
-    const c: AutoMovieVector3Tuple = cross(a, b);
-    const q: AutoMovieQuaternionTuple = [c[0], c[1], c[2], 1 + dot(a, b)];
-    const n: number = Math.hypot(...q);
-    return [q[0] / n, q[1] / n, q[2] / n, q[3] / n];
+    return humanNeutralTurnArc(from, to);
   }
 
   /**
@@ -129,13 +104,7 @@ export namespace AutoMovieHumanNeutralTurn {
     previous: AutoMovieQuaternionTuple,
     line: AutoMovieVector3Tuple,
   ): AutoMovieQuaternionTuple {
-    return AutoMovieHumanSkeletonMath.multiply(
-      arc(
-        AutoMovieHumanSkeletonMath.rotate(previous, body.direction(bone)),
-        line,
-      ),
-      previous,
-    );
+    return humanNeutralTurnStraighten(body, bone, previous, line);
   }
 
   /**
@@ -153,20 +122,6 @@ export namespace AutoMovieHumanNeutralTurn {
     to: AutoMovieVector3Tuple,
     toSide: AutoMovieVector3Tuple,
   ): AutoMovieQuaternionTuple {
-    const first: AutoMovieQuaternionTuple = arc(from, to);
-    const carried: AutoMovieVector3Tuple = AutoMovieHumanSkeletonMath.unit(
-      perpendicular(AutoMovieHumanSkeletonMath.rotate(first, side), to),
-    );
-    const wanted: AutoMovieVector3Tuple = AutoMovieHumanSkeletonMath.unit(
-      perpendicular(toSide, to),
-    );
-    const angle: number = Math.atan2(
-      dot(cross(carried, wanted), to),
-      dot(carried, wanted),
-    );
-    return AutoMovieHumanSkeletonMath.multiply(
-      AutoMovieHumanSkeletonMath.fromAxisAngle(to, (angle * 180) / Math.PI),
-      first,
-    );
+    return humanNeutralTurnFrame(from, side, to, toSide);
   }
 }

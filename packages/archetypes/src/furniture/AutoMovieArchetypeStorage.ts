@@ -1,11 +1,13 @@
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import type { IArchetypeDispatch } from "../core/internal/IArchetypeDispatch";
 import { AutoMovieArchetypeBookcase } from "./AutoMovieArchetypeBookcase";
 import { AutoMovieArchetypeDrawerUnit } from "./AutoMovieArchetypeDrawerUnit";
 import { AutoMovieArchetypeHingedCabinet } from "./AutoMovieArchetypeHingedCabinet";
-import { StorageRecipe } from "./internal/StorageRecipe";
+import { STORAGE_BANDS } from "../internal/storage-mechanisms/STORAGE_BANDS";
+import { STORAGE_UNITS } from "../internal/storage-mechanisms/STORAGE_UNITS";
+
+import { createStorageArchetype } from "../internal/seeded-parameters/createStorageArchetype";
 
 /** Replays saved storage selectors through the named furniture producers. */
 export namespace AutoMovieArchetypeStorage {
@@ -35,30 +37,7 @@ export namespace AutoMovieArchetypeStorage {
     AutoMovieArchetypeStorage.Affordance,
     AutoMovieArchetypeStorage.Dimension
   > {
-    const kind: AutoMovieArchetypeStorage.Kind = params.kind;
-
-    // Saved inputs are a wider record. The selected producer checks them with its own draw.
-    // Each variant admits the saved parameters with its own draw, so the table
-    // holds its producers as dispatch methods.
-    const variants: Readonly<
-      Record<
-        AutoMovieArchetypeStorage.Kind,
-        IArchetypeDispatch<
-          Omit<AutoMovieArchetypeStorage.IParams, "kind">,
-          AutoMovieArchetype<
-            AutoMovieArchetypeStorage.Affordance,
-            AutoMovieArchetypeStorage.Dimension
-          >
-        >
-      >
-    > = {
-      wardrobe: { build: AutoMovieArchetypeHingedCabinet.create },
-      chest: { build: AutoMovieArchetypeDrawerUnit.create },
-      filingCabinet: { build: AutoMovieArchetypeDrawerUnit.create },
-      locker: { build: AutoMovieArchetypeHingedCabinet.create },
-      bookcase: { build: AutoMovieArchetypeBookcase.create },
-    };
-    return variants[kind].build(params, seed);
+    return createStorageArchetype(params, seed);
   }
 
   /** Maps each saved kind to its current authoring factory. */
@@ -175,7 +154,7 @@ export namespace AutoMovieArchetypeStorage {
    */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = StorageRecipe.UNITS;
+  > = STORAGE_UNITS;
 
   /**
    * Catalogue choices by saved storage kind.
@@ -242,5 +221,5 @@ export namespace AutoMovieArchetypeStorage {
    */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
-  > = StorageRecipe.BANDS;
+  > = STORAGE_BANDS;
 }

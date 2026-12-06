@@ -31,14 +31,9 @@ import type { IAutoMovieMotionWeaponPath } from "./IAutoMovieMotionWeaponPath";
 import type { IAutoMovieMotionWieldedTool } from "./IAutoMovieMotionWieldedTool";
 
 /**
- * One action occurrence's timing, contact windows and posture reader.
+ * An action occurrence prepared for sampling on its own clock.
  *
- * The plan names its events in seconds from the action's start and its
- * contact windows as shares of its length. Readers sample `posture` on that
- * clock, independently of the frame grid.
- *
- * A plan may bind a fixed channel demand with `preparePosture` and finish
- * dependencies on other performers with `prepare` after placement.
+ * Posture sampling is independent of the frame grid.
  */
 export interface IAutoMovieMotionHumanActionPlan {
   /** Admitted goal movements retained when this plan becomes another plan's base. */
@@ -66,22 +61,28 @@ export interface IAutoMovieMotionHumanActionPlan {
   physicalWindow?: IAutoMovieMotionHumanActionPlan.IPhysicalWindow | null;
 
   /**
-   * Seconds since the action's start, `start` in and `end` out, over which
-   * `posture` returns one and the same posture, for a plan that holds still
-   * there (a stand without sway once it has settled). A reader may treat the
-   * body as not moving there; absent, no such window is declared.
+   * Constant posture over `[start, end)` in action seconds.
    */
-  still?: { start: number; end: number };
+  still?: {
+    /** First action second, inclusive. */
+    start: number;
+
+    /** Last action second, exclusive. */
+    end: number;
+  };
 
   /**
-   * Seconds since the action's start, `start` in and `end` out, over which `posture` keeps
-   * its root, its heading, its trunk and both legs' goals and joints one and
-   * the same while only the head, the arms or the hands move (a composed action
-   * whose primitives write only those, over a base that holds still): every
-   * record a leg fit reads is the same there, so a reader may keep the legs'
-   * fit of one second for another. Absent, no such window is declared.
+   * Reusable leg fit over `[start, end)` in action seconds.
+   *
+   * The root, heading, trunk, and both legs' goals and joints stay constant.
    */
-  legsStill?: { start: number; end: number };
+  legsStill?: {
+    /** First action second, inclusive. */
+    start: number;
+
+    /** Last action second, exclusive. */
+    end: number;
+  };
 
   /**
    * The channels the plan's own movements write, when it is composed of part
@@ -91,12 +92,9 @@ export interface IAutoMovieMotionHumanActionPlan {
   channels?: readonly AutoMovieMotionHumanChannelClaim[];
 
   /**
-   * The channels whose writer follows another performer live, each over its
-   * window (an arm trajectory that tracks a partner's region a feedback delay
-   * earlier), so a plan-level reading that needs no such arm there (the
-   * display's swivel trajectory of the plan's own limb goals) reads the plan
-   * without it inside the window and never reads that partner. Absent, no
-   * channel follows anyone.
+   * Windows in which a channel reads another performer live.
+   *
+   * An independent read omits that channel so it need not read the partner.
    */
   follows?: readonly IAutoMovieMotionHumanFollow[];
 
@@ -116,11 +114,7 @@ export interface IAutoMovieMotionHumanActionPlan {
   yields?: readonly AutoMovieMotionHumanChannelClaim[];
 
   /**
-   * The base the action leaves the body on at its end, declared by an action
-   * that changes what carries the body: sitting down declares the seat,
-   * kneeling the kneel, rising the stand. Absent for an action that keeps the
-   * base it is entered on, which the performance then passes on to the next
-   * action unchanged (`IAutoMovieMotionHumanEntryState.base`).
+   * New support base at action end. Omit to carry the entry base forward.
    */
   base?: IAutoMovieMotionHumanBase;
 
@@ -154,8 +148,9 @@ export interface IAutoMovieMotionHumanActionPlan {
   posture: IAutoMovieMotionHumanActionPlan.Read;
 
   /**
-   * Prepare a reader for a fixed channel demand. Only those channels are
-   * guaranteed current in the result. When absent, use `posture`.
+   * Prepare a reusable reader for one channel demand.
+   *
+   * Only requested channels are current. Use `posture` if this hook is absent.
    *
    * @param channels The channels the reader's consumer inspects.
    * @returns The reader to reuse for every second of that demand.
@@ -179,14 +174,11 @@ export interface IAutoMovieMotionHumanActionPlan {
   root?(t: number): IAutoMovieMotionFrameSample;
 
   /**
-   * Solve what the posture reads of other performers, props and committed
-   * stops. While the schedule is resolved the posture reads them as the placed
-   * performance shows them; once every action is placed, every stop committed
-   * and every flight resolved, the performance calls this once on every plan in
-   * dependency order (a plan reading another performer is prepared after that
-   * performer's plan there). The returned plan carries the solved posture and
-   * any contacts determined along with it. The original plan describes the
-   * provisional action and can be prepared again after a stop.
+   * Settle the plan against placed performers, props, and stops.
+   *
+   * Call in dependency order after placement, stop commitment, and flight
+   * resolution. The new plan carries the solved posture and contacts. The
+   * original stays provisional and can be prepared again after a stop.
    */
   prepare?(): IAutoMovieMotionHumanActionPlan;
 
@@ -324,7 +316,7 @@ export interface IAutoMovieMotionHumanActionPlan {
    * simultaneous-contact resolution: every active weapon of every person is
    * stopped at its first contact with another person's colliders, in time
    * order, each later weapon seeing the earlier stops
-   * (`resolveContactEvents`).
+   * (`AutoMovieEngineCompositionContact.prepareResolveContactEvents`).
    */
   weapons?: readonly IAutoMovieMotionWeaponPath[];
 

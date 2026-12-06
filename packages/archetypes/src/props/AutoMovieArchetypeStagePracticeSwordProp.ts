@@ -1,9 +1,9 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
-
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import { STAGE_PRACTICE_SWORD_PROP_EDGE } from "../internal/stage-prop-geometry/STAGE_PRACTICE_SWORD_PROP_EDGE";
 import { type AutoMovieArchetypeStageBladeProp } from "./AutoMovieArchetypeStageBladeProp";
-import { StageBladeConstruction } from "./internal/StageBladeConstruction";
-import { StagePracticeSwordPropRecipe } from "./internal/StagePracticeSwordPropRecipe";
+import type { StageBladeConstructionSpan } from "../internal/stage-prop-geometry/StageBladeConstructionSpan";
+
+import { createStagePracticeSwordPropArchetype } from "../internal/stage-prop-geometry/createStagePracticeSwordPropArchetype";
 
 /** Public operations for Auto Movie Archetype Stage Practice Sword Prop. */
 export namespace AutoMovieArchetypeStagePracticeSwordProp {
@@ -15,38 +15,19 @@ export namespace AutoMovieArchetypeStagePracticeSwordProp {
    * monouchi, the striking part.
    *
    * @param params The scene identity and optional display length in metres.
-   * @param seed Uses the original named draw session to resolve omitted
-   *   settings.
+   * @param seed Resolves omitted settings.
    * @returns The digital model and its authored contact frames.
    * @throws {AutoMovieArchetypeRefusal} For inputs the selected catalogue
    *   profile cannot use.
    */
   export function create(
-    params: AutoMovieArchetypeStagePracticeSwordProp.IParams = {},
+    params: AutoMovieArchetypeStagePracticeSwordProp.IParams | undefined = undefined,
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeStagePracticeSwordProp.Affordance,
     AutoMovieArchetypeStagePracticeSwordProp.Dimension
   > {
-    return StageBladeConstruction(
-      "shinai",
-      params,
-      seed,
-      true,
-      (builder, profile) => {
-        StageBladeConstruction.roundGuard(builder, profile);
-        const { length, shaftRadius }: StageBladeConstruction.IProfile =
-          profile;
-        builder.rod(
-          "binding",
-          shaftRadius + 0.003,
-          AutoMovieEngineVector3.create(0, 0.74 * length, 0),
-          AutoMovieEngineVector3.create(0, 0.77 * length, 0),
-          { color: "#fff0b2" },
-        );
-      },
-      StagePracticeSwordPropRecipe.EDGE,
-    );
+    return createStagePracticeSwordPropArchetype(params, seed);
   }
 
   /**
@@ -76,8 +57,8 @@ export namespace AutoMovieArchetypeStagePracticeSwordProp {
    * of Kendo Shiai and Shinpan, 2023 revision, Article 13: the datotsu-bu is
    * the jin-bu of the monouchi).
    */
-  export const EDGE: StageBladeConstruction.Span =
-    StagePracticeSwordPropRecipe.EDGE;
+  export const EDGE: StageBladeConstructionSpan =
+    STAGE_PRACTICE_SWORD_PROP_EDGE;
 
   /** The model's scene id and an override of the prop's length, metres. */
   export type IParams = Pick<

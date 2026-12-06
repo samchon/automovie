@@ -6,9 +6,6 @@ import type { IAutoMovieMotionTarget } from "./IAutoMovieMotionTarget";
 
 /**
  * A body support: a hand or foot taking the body's weight on a place.
- *
- * @template Chain The chain every method returns; the chain implements this
- *   interface.
  */
 
 /** The parameter types of the Support methods. */
@@ -27,11 +24,10 @@ import type { IAutoMovieMotionTarget } from "./IAutoMovieMotionTarget";
  * of both stances' contacts, so the new contacts bear before the old ones
  * release (Escande et al.'s transition configurations, in both stances at
  * once), and the body moves between keys on a minimum-jerk trajectory in joint
- * space (Flash and Hogan 1985), each joint on its own range
- * (`blendHumanJoint`). A part that bears in two stances in a row on different
+ * space (Flash and Hogan 1985), each joint on its own range. A part that bears in two stances in a row on different
  * targets steps: the planner first solves a key without its old contact, the
- * part over the middle of its step lifted a stepping limb's rise (`crawl.LIFT`)
- * clear of the higher end and bearing on nothing, then the transition key with
+ * part over the middle of its step lifted a stepping limb's rise clear of the
+ * higher end and bearing on nothing, then the transition key with
  * it set down, so a contact is broken before it is made again. The joint-space
  * trajectory currently pins one common contact; it does not yet enforce all of the
  * other held contacts between keys. A contact no key posture reaches is refused
@@ -44,7 +40,7 @@ import type { IAutoMovieMotionTarget } from "./IAutoMovieMotionTarget";
  * points, and on a raised surface each lays its own skin flat on it (the knee,
  * the seat, the upper back or the abdomen); a contact held across stances
  * without a place stays where it was first laid; a gripping hand closes on its
- * target at its grip. Each move takes `SECONDS` (provisional: no study of the
+ * target at its grip. Each move takes 1 second (provisional: no study of the
  * timing of a general support sequence was located) or its stance's own, a
  * step's third of it each to lift, to set down and to settle. Events: `lift<i>`
  * when the move into stance `i` has its stepping parts at the top of their
@@ -55,7 +51,8 @@ export namespace IAutoMovieMotionHumanSupport {
   /**
    * A support preset: the stances a row of `support` fixes, so a movement over
    * one surface is data over the one planner.
-   * `AutoMovieMotionHumanSupport.SCRAMBLE` and `SLIDE_OFF` are its data.
+   * The scramble and slide-off presets are its data, and
+   * `AutoMovieMotionHumanTerrain.scramble` and `slideOff` read them.
    */
   export interface IPreset {
     /** The stances in order, as `IAutoMovieMotionHumanSupport.IParams.stances`. */

@@ -4,12 +4,8 @@ import type {
   IAutoMovieHumanArmPiece,
 } from "@automovie/interface";
 
-import { AutoMovieHumanArmBones } from "./AutoMovieHumanArmBones";
-import { AutoMovieHumanDeltoidSpan } from "./AutoMovieHumanDeltoidSpan";
-import { AutoMovieHumanElbowSpan } from "./AutoMovieHumanElbowSpan";
-import { AutoMovieHumanForearmBelly } from "./AutoMovieHumanForearmBelly";
-import { AutoMovieHumanUpperArmCompartments } from "./AutoMovieHumanUpperArmCompartments";
-import { AutoMovieHumanWristSpan } from "./AutoMovieHumanWristSpan";
+import { humanArmPiecesBuild } from "../internal/arm/arm-pieces/humanArmPiecesBuild";
+import { humanArmPiecesInputs } from "../internal/arm/arm-pieces/humanArmPiecesInputs";
 
 /**
  * The arm's spans as one list, proximal to distal, and the fixed inputs they
@@ -33,12 +29,7 @@ export namespace AutoMovieHumanArmPieces {
     axis: IAutoMovieHumanArmAxis.IAxis,
     tapes: IAutoMovieHumanArmPiece.ITapes,
   ): IAutoMovieHumanArmPiece.IInputs {
-    return {
-      bones,
-      axis,
-      tapes,
-      stylion: bones.forearm - AutoMovieHumanArmBones.STYLION_WRIST,
-    };
+    return humanArmPiecesInputs(bones, axis, tapes);
   }
 
   /**
@@ -49,12 +40,6 @@ export namespace AutoMovieHumanArmPieces {
   export function build(
     input: IAutoMovieHumanArmPiece.IInputs,
   ): IAutoMovieHumanArmPiece[] {
-    return [
-      AutoMovieHumanDeltoidSpan.piece(input),
-      AutoMovieHumanUpperArmCompartments.piece(input),
-      AutoMovieHumanElbowSpan.piece(input),
-      AutoMovieHumanForearmBelly.piece(input),
-      AutoMovieHumanWristSpan.piece(input),
-    ];
+    return humanArmPiecesBuild(input);
   }
 }

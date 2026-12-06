@@ -8,9 +8,9 @@ import {
   type IAutoMovieStorySyncOutcome,
 } from "@automovie/interface";
 
-import type { IStorySyncEntry } from "./internal/IStorySyncEntry";
-import { lastScriptNode } from "./internal/lastScriptNode";
-import { pinned } from "./internal/pinned";
+import type { IStorySyncEntry } from "../internal/story-sync/IStorySyncEntry";
+import { lastScriptNode } from "../internal/story-sync/lastScriptNode";
+import { pinned } from "../internal/story-sync/pinned";
 
 /** Read story time, beats and script ancestry. */
 export namespace AutoMovieEngineStory {
@@ -26,12 +26,9 @@ export namespace AutoMovieEngineStory {
    */
 
   /**
-   * Map one shot-local time in seconds onto the production story clock,
-   * originSeconds + localSeconds * rate, with an omitted rate meaning 1.
+   * Map shot-local seconds to the pinned story clock.
    *
-   * The map is affine, so a shot that stretches or compresses time still lands
-   * on the same clock as one that does not. Nothing is validated here: a
-   * non-finite input, or an overflow, yields a non-finite story time.
+   * The default rate is `1`. A nonfinite input or overflow remains nonfinite.
    *
    * @param pin The shot's story-clock origin and optional playback rate.
    * @param localSeconds Shot-local time in seconds.
@@ -45,20 +42,9 @@ export namespace AutoMovieEngineStory {
   }
 
   /**
-   * Map a shot-local window onto the story-clock interval it occupies, in
-   * seconds.
+   * Map both shot-local bounds to the pinned story clock.
    *
-   * The edit places a shot in the presentation; this places a stretch of the
-   * same shot in the story, either the whole shot ({ from: 0, to: duration })
-   * or an event window inside it. Two windows may overlap here while their
-   * shots sit far apart in the cut, which is a relationship a cut list cannot
-   * express.
-   *
-   * Both ends go through {@link AutoMovieEngineStory.autoMovieStoryTime}, so the
-   * interval keeps the window's order exactly when the pin's rate is positive.
-   * Nothing is validated here: a non-finite bound or pin yields a non-finite
-   * end, and an inverted window yields an inverted interval, for the caller to
-   * refuse.
+   * A positive rate preserves bound order. The caller validates the bounds and pin.
    *
    * @param pin The shot's story-clock origin and optional playback rate.
    * @param window Shot-local seconds to map onto the story clock.
@@ -75,23 +61,9 @@ export namespace AutoMovieEngineStory {
   }
 
   /**
-   * Measure one cross-shot simultaneity claim on the production story clock.
+   * Measure event simultaneity on the pinned story clock.
    *
-   * Each addressed event is taken at its realized shot-local time, mapped
-   * through its own shot's pin by
-   * {@link AutoMovieEngineStory.autoMovieStoryTime}, and the widest gap between
-   * any two resulting story times is compared against the tolerance, inclusive.
-   * Nothing here consults the edit: two shots cut minutes apart pass when their
-   * pins put the events together, and two adjacent shots fail when their pins
-   * do not.
-   *
-   * The verdict is refusable. An unpinned shot or a missing realization leaves
-   * an operand unresolved, and the claim then fails with a summary naming the
-   * first such operand and why, because a claim nobody can measure is not a
-   * claim that holds. An empty event list fails too. Otherwise the summary
-   * names the earliest and latest events, where a tie for latest names the
-   * later-listed event so a simultaneous claim quotes two distinct events.
-   * Every point is reported in declared order either way.
+   * The tolerance includes equality. Missing events or pins and an empty event list fail. Points follow declaration order. A latest-time tie selects the later declaration.
    */
   export function evaluateAutoMovieStorySync(
     props: IAutoMovieEvaluateStorySync.IProps,
@@ -168,14 +140,9 @@ export namespace AutoMovieEngineStory {
   }
 
   /**
-   * Stamp beat-scoped feedback onto the screenplay graph: every violation
-   * produced while working `beatId` gains `node`, the id of the beat node that
-   * claims it, so `scriptAncestors` can cascade it up the refinement chain.
+   * Stamp feedback with the screenplay node that claims the beat.
    *
-   * When the tree is absent or no beat node claims `beatId`, the result is a
-   * shallow copy of the input list with no stamp. Otherwise each violation is
-   * copied with `node` set, replacing any `node` it already carried. The input
-   * list and its violations are never mutated.
+   * An unclaimed beat returns a shallow copy of the list. A claimed beat copies each violation and replaces its previous node stamp.
    *
    * @param violations Feedback produced while working the beat.
    * @param tree The script's refinement tree, or nothing when it has none.
@@ -197,14 +164,9 @@ export namespace AutoMovieEngineStory {
   }
 
   /**
-   * The id of the beat-kind node that claims one flat
-   * {@link IAutoMovieScript.beats} entry, or null when there is no tree or no
-   * node claims it.
+   * Find the first screenplay node claiming a flat beat.
    *
-   * This is the join `validateScriptTree` enforces one-to-one on a committed
-   * tree, and the lookup a beat-scoped consumer such as `locateOnBeat` uses to
-   * place its feedback on the screenplay graph. On a tree that has not passed
-   * that validation, the first claiming node in tree order is returned.
+   * Returns `null` for an absent tree or unclaimed beat. Committed trees enforce unique claims.
    */
   export function beatNodeOf(
     tree: readonly IAutoMovieScriptNode[] | null | undefined,
@@ -217,17 +179,9 @@ export namespace AutoMovieEngineStory {
   }
 
   /**
-   * The refinement chain above one screenplay node, nearest first and excluding
-   * the node itself: `["scene-1", "act-1", "intent"]` for a beat under that
-   * scene.
+   * Read the screenplay ancestor chain, nearest first.
    *
-   * Feedback located on a leaf walks this chain so a correction can target the
-   * beat, the scene, the act or the intent; which level to fix is the agent's
-   * call. The walker serves trees `validateScriptTree` has accepted, but throws
-   * on an unknown `nodeId`, a parent reference that does not resolve, or a
-   * parent cycle, naming the id at fault, because a chain that silently stopped
-   * short would misdirect the correction round. When ids repeat, the last node
-   * with an id is the one walked.
+   * An unknown node, missing parent, or cycle throws. If IDs repeat, the last declaration wins.
    *
    * @param tree Every node of the screenplay tree.
    * @param nodeId The node whose ancestors are wanted.

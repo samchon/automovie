@@ -8,38 +8,34 @@ import type {
 } from "@automovie/interface";
 import type { IAutoMovieRenderApplyInspectionProps } from "@automovie/render";
 
-/**
- * A subject mounted on the inspector's canvas by
- * `AutoMovieViewerInspector.mountScene`: the calls the component makes while it
- * lives.
- */
+/** Control a subject mounted on the inspector canvas. */
 export interface IAutoMovieViewerInspectorScene {
   /**
-   * Draw a new request from the next frame. Before the instance is ready the
-   * request is held and applied when it is.
+   * Schedule the new request for the next frame once the instance is ready.
    *
-   * The inspection is re-applied when the request's inspection differs, the
-   * playhead moves to the request's first second when that differs, and the
-   * picture redraws. When the inspection refuses the request, such as a mark
-   * pattern that matches no kind, the previous request stays drawn and is
-   * reported through `IReport.refused` with the reason. The same request object
-   * again does nothing.
+   * Reapply changed inspection settings and seek when the first second
+   * changes. Keep the previous drawing on refusal and report its reason.
+   * Applying the same request object again has no effect.
    */
   apply(request: IAutoMovieCapturePlanRequest): void;
 
   /**
-   * Show or hide the diagnostic witness cubes from the next frame. Checks,
-   * their reports and console incidents continue either way.
+   * Show or hide witness cubes on the next frame.
+   *
+   * Checks, reports and console incidents continue in either state.
    */
   overlay(show: boolean): void;
 
   /**
-   * End the mount: cancel the pending frame, restore the inspection, dispose
-   * the renderer and the instance, or dispose the instance when it arrives if
-   * it has not yet. Calling it again does nothing.
+   * End the mount once.
+   *
+   * Cancel the pending frame, restore inspection and dispose the renderer.
+   * Dispose the instance on arrival if it is still loading.
    */
   dispose(): void;
 }
+
+/** The console incidents a scene reports. */
 export namespace IAutoMovieViewerInspectorScene {
   /**
    * What joined the samples of a reported span: `frames` for checks at
@@ -56,7 +52,7 @@ export namespace IAutoMovieViewerInspectorScene {
 
   /** A confirmed error's first visit in the mount's recent history. */
   export interface IFirstIncident {
-    /** Discriminator of a first visit. */
+    /** Discriminates a first visit. */
     kind: "first";
 
     /** The finding and the time it was observed at. */
@@ -68,7 +64,7 @@ export namespace IAutoMovieViewerInspectorScene {
    * more than one sample and includes a new observation.
    */
   export interface IEpisodeIncident {
-    /** Discriminator of a closed span. */
+    /** Discriminates a closed span. */
     kind: "episode";
 
     /** What joined the span's samples. */
@@ -84,33 +80,18 @@ export namespace IAutoMovieViewerInspectorScene {
     firstSample: IAutoMovieInspectionDiagnostics.ITime;
   }
 
-  /**
-   * What a mount learns about its subject once the instance is ready, for the
-   * panels.
-   */
+  /** Subject facts after its first draw. */
   export interface IFacts {
-    /**
-     * Identity paths of every drawn object in scene order, then of every
-     * supplied mark, at the first second drawn.
-     */
+    /** Drawn objects in scene order, followed by the supplied marks. */
     paths: string[];
 
-    /**
-     * Marks supplied at the first second drawn, which provide their kinds and
-     * styles to the marks panel.
-     */
+    /** Marks and their styles on the first draw. */
     marks: NonNullable<IAutoMovieRenderApplyInspectionProps["marks"]>;
 
-    /**
-     * Subject-declared kinds available throughout the mount, including kinds
-     * with no mark at the first second.
-     */
+    /** Declared kinds, including those absent from the first draw. */
     markKinds?: IAutoMovieRenderApplyInspectionProps["markKinds"];
 
-    /**
-     * The subject's own view names, then the named viewpoints a fitted view
-     * takes.
-     */
+    /** Subject view names followed by named viewpoints for fitted views. */
     views: string[];
 
     /** Width in pixels of a still of the subject. */
@@ -122,10 +103,7 @@ export namespace IAutoMovieViewerInspectorScene {
     /** The subject's duration in seconds. */
     durationSeconds: number;
 
-    /**
-     * Frames per second of the subject's own grid, the step the time slider
-     * moves by.
-     */
+    /** Frame rate of the time slider's grid. */
     fps: number;
   }
 
@@ -171,30 +149,18 @@ export namespace IAutoMovieViewerInspectorScene {
     width: number;
   }
 
-  /**
-   * Where a mount reports what it learns; the component turns each report into
-   * state.
-   */
+  /** Reports from the mounted inspector scene. */
   export interface IReport {
     /** The instance is ready and drawn once. */
     ready(facts: IFacts): void;
 
-    /**
-     * The legend of the picture, after an apply and after every draw while
-     * paused.
-     */
+    /** Report after applying a request and after each paused draw. */
     legend(entries: IAutoMovieInspectionLegendEntry[]): void;
 
-    /**
-     * The labels the request's `label` patterns place on the picture, after
-     * every draw while paused, and none once playing starts.
-     */
+    /** Report labels after each paused draw and clear them on playback. */
     labels(placed: ILabels): void;
 
-    /**
-     * Why the last frame or the instance could not be drawn, or null once a
-     * frame draws again.
-     */
+    /** Report a draw failure and clear it on the next successful draw. */
     error(message: string | null): void;
 
     /**
@@ -203,20 +169,16 @@ export namespace IAutoMovieViewerInspectorScene {
      */
     diagnostics?(packet: IAutoMovieInspectionDiagnostics): void;
 
-    /**
-     * Source-backed trails for the latest painted selection and its exact film
-     * second. An empty list clears a prior report.
-     */
+    /** Report trails for the drawn selection. An empty list clears them. */
     motionTrails?(
       trails: readonly IAutoMovieInspectionTrail[],
       seconds: number,
     ): void;
 
     /**
-     * What lies under each point the drawn request picks, in the request's
-     * order, after every draw while paused, with the placed film second. An
-     * empty list clears a prior report once playing starts or the request picks
-     * no point.
+     * Report picks in request order after each paused draw.
+     *
+     * An empty list clears the picks on playback or when no point is requested.
      */
     picks?(picks: readonly IAutoMovieInspectionPick[], seconds: number): void;
 

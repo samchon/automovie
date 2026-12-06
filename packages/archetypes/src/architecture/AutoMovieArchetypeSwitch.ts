@@ -1,13 +1,10 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
-
-import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
-import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { ADA_RANGES } from "./constants/ADA_RANGES";
-import { AutoMovieArchetypeSwitchData } from "./internal/AutoMovieArchetypeSwitchData";
+import { SWITCH_BANDS } from "../internal/mounted-fixtures/SWITCH_BANDS";
+import { SWITCH_UNITS } from "../internal/mounted-fixtures/SWITCH_UNITS";
+
+import { createSwitchArchetype } from "../internal/mounted-fixtures/createSwitchArchetype";
 
 /** Constructs the switch archetype from its recipe. */
 export namespace AutoMovieArchetypeSwitch {
@@ -20,9 +17,7 @@ export namespace AutoMovieArchetypeSwitch {
    * the `press` button, so pressing it sinks it into the plate.
    *
    * @param params The kind and any dimension the author fixes.
-   * @param seed The seed that draws every dimension left free inside its band;
-   *   absent, each takes the middle of its band.
-   * @returns The control.
+   * @param seed Draws within each free dimension's band. Omit for midpoints.
    * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band.
    */
   export function create(
@@ -32,63 +27,7 @@ export namespace AutoMovieArchetypeSwitch {
     AutoMovieArchetypeSwitch.Affordance,
     AutoMovieArchetypeSwitch.Dimension
   > {
-    const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeSwitch.Dimension> =
-      new AutoMovieArchetypeDrawSession<AutoMovieArchetypeSwitch.Dimension>(
-        "switch",
-        AutoMovieArchetypeSwitch.UNITS,
-        seed,
-        params,
-      );
-    const kind: AutoMovieArchetypeSwitch.Kind = params.kind;
-    const d: Record<AutoMovieArchetypeSwitch.Dimension, number> =
-      draw.dimensions(
-        AutoMovieArchetypeSwitch.BANDS[kind],
-        AutoMovieArchetypeSwitch.BANDS,
-      );
-    const builder: AutoMovieArchetypeBuilder<
-      AutoMovieArchetypeSwitch.Affordance,
-      AutoMovieArchetypeSwitch.Dimension
-    > = new AutoMovieArchetypeBuilder({
-      material: "composite",
-      acoustic: "plastic",
-      id: params.id,
-      name: kind === "rocker" ? "light switch" : "call button",
-      draw,
-    });
-    builder.box(
-      "plate",
-      AutoMovieEngineVector3.create(d.width + 0.03, d.size + 0.03, 0.004),
-      AutoMovieEngineVector3.create(0, d.height, 0.002),
-      { color: "#e9e6df" },
-    );
-    if (kind === "rocker")
-      builder.box(
-        "face",
-        AutoMovieEngineVector3.create(d.width, d.size, 0.006),
-        AutoMovieEngineVector3.create(0, d.height, 0.007),
-        { color: "#f7f5f0" },
-      );
-    else
-      builder.rod(
-        "face",
-        d.size / 2,
-        AutoMovieEngineVector3.create(0, d.height, 0.004),
-        AutoMovieEngineVector3.create(0, d.height, 0.01),
-        { color: "#c9ccd1" },
-      );
-    builder.affordance({
-      id: "press",
-      kind: "button",
-      frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(0, d.height, 0.01),
-        AutoMovieEngineVector3.create(0, 0, 1),
-        AutoMovieEngineVector3.create(1, 0, 0),
-      ),
-      extent: null,
-      travel: d.travel,
-      parts: ["face"],
-    });
-    return builder.build(d.mass);
+    return createSwitchArchetype(params, seed);
   }
 
   /**
@@ -119,13 +58,7 @@ export namespace AutoMovieArchetypeSwitch {
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    height: "m",
-    size: "m",
-    width: "m",
-    travel: "m",
-    mass: "kg",
-  };
+  > = SWITCH_UNITS;
 
   /**
    * The parameters: the kind, and any free dimension fixed to a value inside
@@ -142,71 +75,5 @@ export namespace AutoMovieArchetypeSwitch {
   /** The band of each free dimension, by kind. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Record<Dimension, IAutoMovieArchetypeBand>>>
-  > = {
-    rocker: {
-      height: AutoMovieArchetypeBand.metres(
-        1.065,
-        ADA_RANGES.reach.high,
-        `${ADA_RANGES.reach.source}; the upper part of the range, where switches are mounted`,
-        true,
-      ),
-      size: AutoMovieArchetypeBand.metres(
-        0.103,
-        0.107,
-        "Leviton Decora rocker face, retailer listings seen only in search results",
-        true,
-      ),
-      width: AutoMovieArchetypeBand.metres(
-        0.036,
-        0.045,
-        "Leviton Decora rocker face, retailer listings seen only in search results",
-        true,
-      ),
-      travel: AutoMovieArchetypeBand.metres(
-        0.002,
-        0.004,
-        AutoMovieArchetypeSwitchData.TRAVEL,
-        true,
-      ),
-      mass: AutoMovieArchetypeBand.of(
-        "kg",
-        0.05,
-        0.1,
-        AutoMovieArchetypeBand.TYPICAL_MASS,
-        true,
-      ),
-    },
-    button: {
-      height: AutoMovieArchetypeBand.metres(
-        ADA_RANGES.reach.low,
-        ADA_RANGES.reach.high,
-        `2010 ADA Standards 407.2.1.1, call buttons within the reach ranges of 308 (https://www.access-board.gov/ada/chapter/ch04/); ${ADA_RANGES.reach.source}`,
-      ),
-      size: AutoMovieArchetypeBand.metres(
-        0.019,
-        0.03,
-        "2010 ADA Standards 407.2.1.2, call buttons at least 3/4 in (19 mm) across (https://www.access-board.gov/ada/chapter/ch04/); the upper end is an estimate",
-        true,
-      ),
-      width: AutoMovieArchetypeBand.metres(
-        0.019,
-        0.03,
-        "2010 ADA Standards 407.2.1.2, as for the size",
-        true,
-      ),
-      travel: AutoMovieArchetypeBand.metres(
-        0.001,
-        0.003,
-        AutoMovieArchetypeSwitchData.TRAVEL,
-        true,
-      ),
-      mass: AutoMovieArchetypeBand.of(
-        "kg",
-        0.05,
-        0.1,
-        AutoMovieArchetypeBand.TYPICAL_MASS,
-        true,
-      ),
-    },
-  };
+  > = SWITCH_BANDS;
 }

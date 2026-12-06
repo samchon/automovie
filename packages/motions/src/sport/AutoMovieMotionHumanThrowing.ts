@@ -1,42 +1,11 @@
-import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
-import type {
-  AutoMovieHumanSide,
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPrepared,
-  IAutoMovieMotionHumanPreparedCuts,
-  IAutoMovieMotionHumanPreparedPart,
-  IAutoMovieRigidTransform,
-  IAutoMovieVector3,
-} from "@automovie/interface";
 
-import {
-  AutoMovieMotionHumanAuthoring,
-  AutoMovieMotionHumanBase,
-  AutoMovieMotionHumanCustody,
-  AutoMovieMotionHumanCut,
-  AutoMovieMotionHumanEntry,
-  AutoMovieMotionHumanHand,
-  AutoMovieMotionHumanPhases,
-  AutoMovieMotionHumanReach,
-} from "../authoring";
-import { AutoMovieMotionHumanRefusal } from "../law";
-import { AutoMovieMotionHumanCourt } from "./AutoMovieMotionHumanCourt";
-import type { IStrideSportBallThrow } from "./internal/IStrideSportBallThrow";
-import type { IStyledSportBallThrow } from "./internal/IStyledSportBallThrow";
-import { prepareStrideSportBallThrow } from "./internal/prepareStrideSportBallThrow";
-import { prepareStyledSportBallThrow } from "./internal/prepareStyledSportBallThrow";
-
-/** Standing can take over the delivery once the ball leaves. */
-const THROW_CUTS: IAutoMovieMotionHumanPreparedCuts =
-  AutoMovieMotionHumanCut.table({
-    rows: [
-      { target: "stand", window: { start: "release", end: 1 }, blend: "smooth" },
-    ],
-  });
+import type { AutoMovieHumanSide, IAutoMovieRigidTransform, IAutoMovieVector3, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanPrepared } from "@automovie/interface";
+import type { IStrideSportBallThrow } from "../internal/ball-delivery/IStrideSportBallThrow";
+import type { IStyledSportBallThrow } from "../internal/ball-delivery/IStyledSportBallThrow";
+import { prepareStrideSportBallThrow } from "../internal/ball-delivery/prepareStrideSportBallThrow";
+import { prepareStyledSportBallThrow } from "../internal/ball-delivery/prepareStyledSportBallThrow";
+import { throwingThrowObject } from "../internal/throwing/throwingThrowObject";
+import { throwingCatchObject } from "../internal/throwing/throwingCatchObject";
 
 /** Sports-ball deliveries and receptions. */
 export namespace AutoMovieMotionHumanThrowing {
@@ -86,104 +55,7 @@ export namespace AutoMovieMotionHumanThrowing {
   export function throwObject(
     context: IAutoMovieMotionHumanActionContext<IThrow>,
   ): IAutoMovieMotionHumanPrepared {
-    const { side, ball, release, velocity, deliver, recover, follow } =
-      context.params;
-    if (context.carrier !== undefined)
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "base",
-        axis: "over",
-        value: context.carrier.name,
-        reason: "the delivery needs a planted standing base through recovery",
-        fix: "place the delivery after a planted stand",
-      });
-    AutoMovieMotionHumanEntry.base(context, ["standing"]);
-    AutoMovieMotionHumanEntry.planted(context);
-    if (ball === undefined)
-      AutoMovieMotionHumanEntry.free(context, { side, axis: "side" });
-    else {
-      AutoMovieMotionHumanEntry.held(context, {
-        prop: ball,
-        side,
-        axis: "ball",
-      });
-      if (AutoMovieMotionHumanEntry.holding(context, ball).length > 1)
-        throw new AutoMovieMotionHumanRefusal({
-          kind: "affordance",
-          axis: "ball",
-          value: ball,
-          reason: `${ball} enters in both hands; this delivery uses one`,
-          fix: `enter with ${ball} held solely in the ${side} hand`,
-        });
-    }
-    const phases: IAutoMovieMotionHumanPhases<
-      "start" | "deliver" | "release" | "end"
-    > = AutoMovieMotionHumanPhases.sequence(context, {
-      phases: [
-        { name: "deliver", length: deliver, fixed: true, event: false },
-        { name: "release", length: recover, fixed: true },
-      ],
-    });
-    const base: IAutoMovieMotionHumanPreparedPart =
-      AutoMovieMotionHumanBase.entered(context, { phases });
-    const arm: IAutoMovieMotionHumanPreparedPart =
-      AutoMovieMotionHumanReach.strike(
-        AutoMovieMotionHumanAuthoring.over(context, [base]),
-        {
-          phases,
-          side,
-          limb: `${side}Arm`,
-          goal: {
-            effector:
-              ball === undefined
-                ? { type: "hand", side }
-                : { type: "held", prop: ball },
-            target: { type: "world", transform: release },
-          },
-          drive: {
-            type: "speed",
-            speed: AutoMovieEngineVector3.length(velocity),
-          },
-          impact: 1,
-          through: AutoMovieEngineQuaternion.rotateVector(
-            AutoMovieEngineQuaternion.inverse(release.rotation),
-            AutoMovieEngineVector3.normalize(velocity),
-          ),
-          follow,
-          start: "start",
-          time: "release",
-          end: "end",
-        },
-      );
-    const launch: IAutoMovieMotionHumanPreparedPart | undefined =
-      ball === undefined
-        ? undefined
-        : AutoMovieMotionHumanCustody.launch(
-            AutoMovieMotionHumanAuthoring.over(context, [base, arm]),
-            {
-              phases,
-              prop: ball,
-              sides: [side],
-              time: "release",
-              aim: { type: "velocity", velocity },
-              followDisplayedHand: true,
-            },
-          );
-    return AutoMovieMotionHumanAuthoring.prepare(context, {
-      phases,
-      base,
-      parts: [
-        arm,
-        ...(launch === undefined ? [] : [launch]),
-        AutoMovieMotionHumanHand.shape(context, {
-          phases,
-          side,
-          shape: "flat",
-          start: "release",
-        }),
-      ],
-      decisive: "release",
-      interrupts: THROW_CUTS,
-    });
+    return throwingThrowObject(context);
   }
 
   /**
@@ -254,9 +126,6 @@ export namespace AutoMovieMotionHumanThrowing {
   export function catchObject(
     context: IAutoMovieMotionHumanActionContext<ICatch>,
   ): IAutoMovieMotionHumanPrepared {
-    return AutoMovieMotionHumanCourt.stageCatch({
-      ...context,
-      params: { ...context.params, hands: ["left", "right"] },
-    });
+    return throwingCatchObject(context);
   }
 }

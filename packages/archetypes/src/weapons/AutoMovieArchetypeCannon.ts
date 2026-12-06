@@ -1,24 +1,16 @@
-import type {
-  IAutoMovieMotionProp,
-  IAutoMovieTransform,
-  IAutoMovieVector3,
-} from "@automovie/interface";
-
+import type { IAutoMovieMotionProp, IAutoMovieVector3 } from "@automovie/interface";
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeRefusal } from "../core/AutoMovieArchetypeRefusal";
-import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import type { ArchetypeTowing } from "../core/internal/ArchetypeTowing";
-import { FIELD_GUN } from "./constants/FIELD_GUN";
-import { AutoMovieArchetypeCannonData } from "./internal/AutoMovieArchetypeCannonData";
-import { CannonPieces } from "./internal/CannonPieces";
-import { buildFieldGun } from "./internal/buildFieldGun";
-import { cannonRecoil } from "./internal/cannonRecoil";
-import { cannonTowing } from "./internal/cannonTowing";
+import type { ArchetypeTowingSupport } from "../internal/towing-geometry/ArchetypeTowingSupport";
+import { cannonRecoil } from "../internal/stage-mechanisms/cannonRecoil";
+import { cannonTowing } from "../internal/stage-mechanisms/cannonTowing";
+
+import { createCannonArchetype } from "../internal/stage-mechanisms/createCannonArchetype";
+import { launchCannonArchetype } from "../internal/stage-mechanisms/launchCannonArchetype";
+import { CANNON_BANDS } from "../internal/stage-mechanisms/CANNON_BANDS";
+import { CANNON_UNITS } from "../internal/stage-mechanisms/CANNON_UNITS";
+import { CANNON_MODELS } from "../internal/stage-mechanisms/CANNON_MODELS";
 
 /** Constructs the cannon archetype from its recipe. */
 export namespace AutoMovieArchetypeCannon {
@@ -37,7 +29,7 @@ export namespace AutoMovieArchetypeCannon {
    * the pitch times its turns; `screwRise` translates it in its brass box, and
    * `elevation` follows the base ring's reference height through a table at
    * every whole degree. The pitch is borrowed from the mountain howitzer's
-   * screw, provisional (`FIELD_GUN.SCREW`). The table models vertical coupling;
+   * screw, provisional (`FIELD_GUN_SCREW`). The table models vertical coupling;
    * the ring's breadth and the screw head's full contact geometry remain
    * unread. The elevation coupling is reversible, so an author may name either
    * the screw or the desired elevation in a state, but never both; existing
@@ -56,9 +48,7 @@ export namespace AutoMovieArchetypeCannon {
    * friction.
    *
    * @param params The kind and any dimension the author fixes.
-   * @param seed The seed that draws every dimension left free inside its band;
-   *   absent, each takes the middle of its band.
-   * @returns The cannon.
+   * @param seed Draws within each free dimension's band. Omit for midpoints.
    * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band.
    */
   export function create(
@@ -68,42 +58,7 @@ export namespace AutoMovieArchetypeCannon {
     AutoMovieArchetypeCannon.Affordance,
     AutoMovieArchetypeCannon.Dimension
   > {
-    const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeCannon.Dimension> =
-      new AutoMovieArchetypeDrawSession<AutoMovieArchetypeCannon.Dimension>(
-        "cannon",
-        AutoMovieArchetypeCannon.UNITS,
-        seed,
-        params,
-      );
-    const kind: AutoMovieArchetypeCannon.Kind = params.kind;
-    // A mortar is one of the manual's two whole; the guns have one read gun each, their bands.
-    draw.model<AutoMovieArchetypeCannon.Model>(
-      "model",
-      params.model,
-      AutoMovieArchetypeCannon.MODELS[kind],
-    );
-    draw.dimensions(
-      AutoMovieArchetypeCannon.BANDS[kind],
-      AutoMovieArchetypeCannon.BANDS,
-    );
-    const d: Partial<Record<AutoMovieArchetypeCannon.Dimension, number>> = {
-      ...draw.values,
-    };
-    const builder: AutoMovieArchetypeBuilder<
-      AutoMovieArchetypeCannon.Affordance,
-      AutoMovieArchetypeCannon.Dimension
-    > = new AutoMovieArchetypeBuilder({
-      material: "composite",
-      acoustic: "metal",
-      id: params.id,
-      name: kind,
-      draw,
-    });
-    if (kind === "fieldGun") buildFieldGun(builder, d.recoil!);
-    else if (kind === "navalGun") CannonPieces.naval(builder, d);
-    else if (kind === "mortar") CannonPieces.mortar(builder, d);
-    else CannonPieces.swivel(builder, d);
-    return builder.build(d.mass!);
+    return createCannonArchetype(params, seed);
   }
 
   /**
@@ -161,24 +116,7 @@ export namespace AutoMovieArchetypeCannon {
     [K in Kind]?: Readonly<
       Record<IKindModels[K], Readonly<Partial<Record<Dimension, number>>>>
     >;
-  }> = {
-    mortar: {
-      siege10: {
-        bore: 10 * AutoMovieArchetypeUnits.INCH,
-        length: 28 * AutoMovieArchetypeUnits.INCH,
-        bedLength: 51.8 * AutoMovieArchetypeUnits.INCH,
-        bedWidth: 40 * AutoMovieArchetypeUnits.INCH,
-        mass: (1852 + 1830) * AutoMovieArchetypeUnits.POUND,
-      },
-      coehorn24: {
-        bore: 5.82 * AutoMovieArchetypeUnits.INCH,
-        length: 16.32 * AutoMovieArchetypeUnits.INCH,
-        bedLength: 31 * AutoMovieArchetypeUnits.INCH,
-        bedWidth: 15 * AutoMovieArchetypeUnits.INCH,
-        mass: (164 + 132) * AutoMovieArchetypeUnits.POUND,
-      },
-    },
-  };
+  }> = CANNON_MODELS;
 
   /**
    * The affordance ids:
@@ -270,20 +208,7 @@ export namespace AutoMovieArchetypeCannon {
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    length: "m",
-    trunnionHeight: "m",
-    wheelDiameter: "m",
-    track: "m",
-    muzzleVelocity: "m/s",
-    recoil: "m",
-    ball: "m",
-    bore: "m",
-    frontWheelDiameter: "m",
-    bedLength: "m",
-    bedWidth: "m",
-    mass: "kg",
-  };
+  > = CANNON_UNITS;
 
   /** The parameters: the kind, and any dimension fixed to its value. */
   export type IParams = {
@@ -310,130 +235,7 @@ export namespace AutoMovieArchetypeCannon {
    */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
-  > = {
-    fieldGun: {
-      length: AutoMovieArchetypeBand.metres(
-        FIELD_GUN.TUBE.whole,
-        FIELD_GUN.TUBE.whole,
-        FIELD_GUN.SOURCE,
-      ),
-      trunnionHeight: AutoMovieArchetypeBand.metres(
-        FIELD_GUN.CARRIAGE.trunnionHeight,
-        FIELD_GUN.CARRIAGE.trunnionHeight,
-        FIELD_GUN.SOURCE,
-      ),
-      wheelDiameter: AutoMovieArchetypeBand.metres(
-        FIELD_GUN.CARRIAGE.wheel,
-        FIELD_GUN.CARRIAGE.wheel,
-        FIELD_GUN.SOURCE,
-      ),
-      track: AutoMovieArchetypeBand.metres(
-        FIELD_GUN.CARRIAGE.track,
-        FIELD_GUN.CARRIAGE.track,
-        FIELD_GUN.SOURCE,
-      ),
-      mass: AutoMovieArchetypeBand.of(
-        "kg",
-        FIELD_GUN.TUBE.mass +
-          FIELD_GUN.CARRIAGE.mass +
-          2 * FIELD_GUN.CARRIAGE.wheelMass,
-        FIELD_GUN.TUBE.mass +
-          FIELD_GUN.CARRIAGE.mass +
-          2 * FIELD_GUN.CARRIAGE.wheelMass,
-        `${FIELD_GUN.SOURCE}: the piece's 884 lb and the gun-carriage complete without implements, 900 lb`,
-      ),
-      muzzleVelocity: AutoMovieArchetypeBand.of(
-        "m/s",
-        FIELD_GUN.SERVICE.velocity,
-        FIELD_GUN.SERVICE.velocity,
-        "the 1861 Ordnance Manual, p. 393, Initial Velocities of Cannon-Balls, ballistic pendulum at Washington Arsenal: the 6-pdr. field-gun's shot at 1.25 lb, 1439 ft/s (https://archive.org/details/ordnancemanualfo00unitrich)",
-      ),
-      recoil: AutoMovieArchetypeBand.metres(
-        FIELD_GUN.SERVICE.recoil.least,
-        FIELD_GUN.SERVICE.recoil.most,
-        'Gibbon, The Artillerist\'s Manual (1860), p. 272: "under some circumstances the 6-pdr. gun will recoil but 1 1/2 or 2 yards"; the run depends on the ground, the elevation and the charge (Roberts, p. 77), so the band is provisional',
-        true,
-      ),
-      ball: AutoMovieArchetypeBand.metres(
-        FIELD_GUN.SERVICE.shot,
-        FIELD_GUN.SERVICE.shot,
-        "the 1861 Ordnance Manual, p. 34, shot table: the 6-pdr. shot's diameter, 3.58 in",
-      ),
-      bore: AutoMovieArchetypeBand.metres(
-        FIELD_GUN.TUBE.bore,
-        FIELD_GUN.TUBE.bore,
-        FIELD_GUN.SOURCE,
-      ),
-    },
-    navalGun: {
-      length: AutoMovieArchetypeBand.metres(
-        114 * AutoMovieArchetypeUnits.INCH,
-        114 * AutoMovieArchetypeUnits.INCH,
-        AutoMovieArchetypeCannonData.GRIFFITHS,
-      ),
-      bore: AutoMovieArchetypeBand.metres(
-        6.41 * AutoMovieArchetypeUnits.INCH,
-        6.41 * AutoMovieArchetypeUnits.INCH,
-        AutoMovieArchetypeCannonData.GRIFFITHS,
-      ),
-      ball: AutoMovieArchetypeBand.metres(
-        6.14 * AutoMovieArchetypeUnits.INCH,
-        6.2 * AutoMovieArchetypeUnits.INCH,
-        `${AutoMovieArchetypeCannonData.GRIFFITHS}, p. 59: the 32-pounder's shot low and high gauges, 6.14 and 6.20 in, distinct from its 6.41 in bore`,
-      ),
-      frontWheelDiameter: AutoMovieArchetypeBand.metres(
-        19 * AutoMovieArchetypeUnits.INCH,
-        19 * AutoMovieArchetypeUnits.INCH,
-        `${AutoMovieArchetypeCannonData.GRIFFITHS}: the land service's fore truck, borrowed for the sea carriage because no sea-service truck size was found (searched: the 1852 and 1866 US Navy instructions, Douglas 1860; records-cannon.md)`,
-        true,
-      ),
-      wheelDiameter: AutoMovieArchetypeBand.metres(
-        16 * AutoMovieArchetypeUnits.INCH,
-        16 * AutoMovieArchetypeUnits.INCH,
-        `${AutoMovieArchetypeCannonData.GRIFFITHS}: the land service's hind truck, borrowed for the sea carriage because no sea-service truck size was found`,
-        true,
-      ),
-      mass: AutoMovieArchetypeBand.of(
-        "kg",
-        (56 + 13.75) * AutoMovieArchetypeCannonData.CWT,
-        (56 + 13.75) * AutoMovieArchetypeCannonData.CWT,
-        `${AutoMovieArchetypeCannonData.GRIFFITHS}: the gun's 56 cwt and the carriage's 13 cwt 3 qr at 112 lb the hundredweight`,
-      ),
-      muzzleVelocity: AutoMovieArchetypeBand.of(
-        "m/s",
-        1600 * AutoMovieArchetypeUnits.FOOT,
-        1600 * AutoMovieArchetypeUnits.FOOT,
-        AutoMovieArchetypeCannonData.DOUGLAS,
-      ),
-      recoil: AutoMovieArchetypeBand.metres(
-        9 * AutoMovieArchetypeUnits.FOOT,
-        9 * AutoMovieArchetypeUnits.FOOT,
-        `${AutoMovieArchetypeCannonData.DOUGLAS}; the run depends on the deck's slope and the charge, so the band is provisional`,
-        true,
-      ),
-    },
-    mortar: {},
-    swivelGun: {
-      length: AutoMovieArchetypeBand.metres(
-        1,
-        1,
-        `${AutoMovieArchetypeCannonData.SWIVEL}: its overall 1000 mm taken as the tube's length, provisional because the record does not say what the overall includes`,
-        true,
-      ),
-      bore: AutoMovieArchetypeBand.metres(
-        2.25 * AutoMovieArchetypeUnits.INCH,
-        2.25 * AutoMovieArchetypeUnits.INCH,
-        `${AutoMovieArchetypeCannonData.SWIVEL}: calibre 2.25 in`,
-      ),
-      mass: AutoMovieArchetypeBand.of(
-        "kg",
-        30,
-        60,
-        `${AutoMovieArchetypeBand.TYPICAL_MASS}: an estimate, no swivel gun's weight being found (searched: Royal Museums Greenwich, the Industry wreck's exhibit, the National Park Service's manual, Griffiths; records-cannon.md)`,
-        true,
-      ),
-    },
-  };
+  > = CANNON_BANDS;
 
   /**
    * Where and how a shot leaves the muzzle: the muzzle's place, the bore's
@@ -463,63 +265,9 @@ export namespace AutoMovieArchetypeCannon {
    */
   export function launch(
     gun: AutoMovieArchetype<Affordance, Dimension>,
-    state: Readonly<Partial<Record<Affordance, number>>> = {},
+    state: Readonly<Partial<Record<Affordance, number>>> | undefined = undefined,
   ): ILaunch {
-    const speed: number | undefined = gun.dimensions.muzzleVelocity;
-    if (speed === undefined)
-      throw new AutoMovieArchetypeRefusal({
-        kind: "parameter",
-        archetype: "cannon",
-        axis: "kind",
-        value: gun.name,
-        feasible: { kind: "alternatives", values: ["fieldGun", "navalGun"] },
-        reason: `the ${gun.name} publishes no muzzle velocity`,
-        fix: "launch from a field gun or a naval gun",
-      });
-    if (speed <= 0)
-      throw new AutoMovieArchetypeRefusal({
-        kind: "parameter",
-        archetype: "cannon",
-        axis: "muzzleVelocity",
-        value: speed,
-        feasible: null,
-        reason: "launch velocity must be positive",
-        fix: "supply a recorded positive muzzle velocity in metres per second",
-      });
-    const calibre: number | undefined = gun.dimensions.ball;
-    const bore: number | undefined = gun.dimensions.bore;
-    if (calibre === undefined || calibre <= 0)
-      throw new AutoMovieArchetypeRefusal({
-        kind: "parameter",
-        archetype: "cannon",
-        axis: "ball",
-        value: calibre,
-        feasible: null,
-        reason:
-          "launch needs a known positive shot diameter, not a bore diameter",
-        fix: "supply the recorded shot diameter in metres",
-      });
-    if (bore !== undefined && bore <= calibre)
-      throw new AutoMovieArchetypeRefusal({
-        kind: "parameter",
-        archetype: "cannon",
-        axis: "bore",
-        value: bore,
-        feasible: null,
-        reason: "the declared bore must be wider than the shot",
-        fix: "use a shot and bore with their recorded positive windage",
-      });
-    const posed: AutoMovieArchetype<
-      AutoMovieArchetypeCannon.Affordance,
-      AutoMovieArchetypeCannon.Dimension
-    > = Object.keys(state).length === 0 ? gun : gun.articulate(state);
-    const muzzle: IAutoMovieTransform = posed.affordance("muzzle").frame;
-    return {
-      origin: { ...muzzle.translation },
-      direction: AutoMovieArchetypeFrame.axis(muzzle, "y"),
-      speed,
-      calibre,
-    };
+    return launchCannonArchetype(gun, state);
   }
 
   /**
@@ -550,7 +298,7 @@ export namespace AutoMovieArchetypeCannon {
    */
   export function towing(
     gun: AutoMovieArchetype<Affordance, Dimension>,
-  ): ArchetypeTowing.Support<Affordance> {
+  ): ArchetypeTowingSupport<Affordance> {
     return cannonTowing(gun);
   }
 }

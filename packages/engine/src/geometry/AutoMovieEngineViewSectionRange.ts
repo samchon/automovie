@@ -4,8 +4,7 @@ import type {
   IAutoMovieViewSectionRange,
 } from "@automovie/interface";
 
-import { AutoMovieEngineViewSectionConic } from "./AutoMovieEngineViewSectionConic";
-import { viewSectionEllipse } from "./curve/internal/viewSectionEllipse";
+import * as implementation from "../internal/conic/engineViewSectionRange";
 
 /**
  * Existing finite native shoulder reach and its numerical source preparation.
@@ -16,7 +15,7 @@ export namespace AutoMovieEngineViewSectionRange {
    * Original accepted native girth residual and reach search scale, in source
    * length units.
    */
-  export const TOLERANCE: number = 1e-6;
+  export const TOLERANCE = implementation.TOLERANCE;
 
   /**
    * Accept the existing ellipse when its measured residual passes; otherwise
@@ -27,117 +26,15 @@ export namespace AutoMovieEngineViewSectionRange {
     departures: IAutoMovieViewSection.ISection["shoulders"],
     girth: number,
   ): IAutoMovieViewSectionRange.IFamily {
-    const trials: Map<number, IAutoMovieViewSectionRange.ITrial> = new Map();
-
-    /*
-     * Public generic algebra callbacks never enter this numeric preparation.
-     */
-    const at: IAutoMovieViewSectionRange.IFamily["at"] = (
-      shoulder: number,
-    ): IAutoMovieViewSectionRange.ITrial => {
-      const previous: IAutoMovieViewSectionRange.ITrial | undefined =
-        trials.get(shoulder);
-      if (previous !== undefined) return previous;
-      const source: IAutoMovieSource = measure(
-        box,
-        departures.map(
-          (d: number): number => shoulder + d,
-        ) as IAutoMovieViewSection.ISection["shoulders"],
-      );
-      const result: IAutoMovieViewSectionRange.ITrial = {
-        source,
-        fault: AutoMovieEngineViewSectionConic.fault(source),
-      };
-      trials.set(shoulder, result);
-      return result;
-    };
-    function allowed(shoulder: number): boolean {
-      return departures.every(
-        (d: number): boolean => shoulder + d > 0 && shoulder + d < 1,
-      );
-    }
-    let range: IAutoMovieViewSectionRange.IFamily["range"] = null;
-    if (allowed(viewSectionEllipse)) {
-      const anchor: IAutoMovieViewSectionRange.ITrial = at(viewSectionEllipse);
-      if (anchor.fault === null) {
-        if (Math.abs(anchor.source.girth - girth) <= TOLERANCE)
-          return { range: null, accepted: anchor, at };
-        const probe: number =
-          girth < anchor.source.girth
-            ? viewSectionEllipse / 2
-            : (viewSectionEllipse + 1) / 2;
-        if (allowed(probe)) {
-          const other: IAutoMovieViewSectionRange.ITrial = at(probe);
-          const low: IAutoMovieViewSectionRange.ITrial =
-            probe < viewSectionEllipse ? other : anchor;
-          const high: IAutoMovieViewSectionRange.ITrial =
-            probe < viewSectionEllipse ? anchor : other;
-          if (
-            other.fault === null &&
-            low.source.girth <= girth &&
-            girth <= high.source.girth
-          )
-            range = {
-              shoulder: probe < viewSectionEllipse ? [probe, viewSectionEllipse] : [viewSectionEllipse, probe],
-              girth: [low.source.girth, high.source.girth],
-            };
-        }
-      }
-    }
-    return { range, at };
+    return implementation.nearby(box, departures, girth);
   }
 
   /** Admitted common-shoulder reach with original quarter departures. */
   export function create(
     box: IAutoMovieViewSection.IBox,
-    departures: IAutoMovieViewSection.ISection["shoulders"] = [0, 0, 0, 0],
+    departures: IAutoMovieViewSection.ISection["shoulders"] | undefined = undefined,
   ): IAutoMovieViewSection.IRange | null {
-    function at(r: number): IAutoMovieSource | null {
-      const s: IAutoMovieViewSection.ISection["shoulders"] = departures.map(
-        (d: number): number => r + d,
-      ) as IAutoMovieViewSection.ISection["shoulders"];
-      if (!s.every((x: number): boolean => x > 0 && x < 1)) return null;
-      const section: IAutoMovieSource = measure(box, s);
-      return AutoMovieEngineViewSectionConic.fault(section) === null
-        ? section
-        : null;
-    }
-    if (at(viewSectionEllipse) === null) return null;
-
-    // Scale the finite shoulder bracket's bisection count by the box's
-    // perimeter. This is a numerical reach search, not a derivative or
-    // girth-error certificate; solve checks its actual final residual.
-    const e: IAutoMovieViewSection.ISection["shoulders"] = box.extents;
-    const steps: number = Math.min(
-      64,
-      Math.max(
-        0,
-        Math.ceil(Math.log2((2 * (e[0] + e[1] + e[2] + e[3])) / TOLERANCE)),
-      ),
-    );
-    function edge(inside: number, outside: number): number {
-      let a: number = inside;
-      let b: number = outside;
-      for (let i: number = 0; i < steps; i++) {
-        const m: number = (a + b) / 2;
-        if (m === a || m === b) break;
-        if (at(m) !== null) a = m;
-        else b = m;
-      }
-      return a;
-    }
-    const lo: number = edge(viewSectionEllipse, 0);
-    const hi: number = edge(viewSectionEllipse, 1);
-    function shaped(r: number): IAutoMovieSource {
-      return measure(
-        box,
-        departures.map(
-          (d: number): number => r + d,
-        ) as IAutoMovieViewSection.ISection["shoulders"],
-      );
-    }
-    const girths: [number, number] = [shaped(lo).girth, shaped(hi).girth];
-    return girths[0] < girths[1] ? { shoulder: [lo, hi], girth: girths } : null;
+    return implementation.create(box, departures);
   }
 
   /** Prepare and measure the identical numeric candidate before admission. */
@@ -145,13 +42,6 @@ export namespace AutoMovieEngineViewSectionRange {
     box: IAutoMovieViewSection.IBox,
     shoulders: IAutoMovieViewSection.ISection["shoulders"],
   ): IAutoMovieSource {
-    const value: IAutoMovieSource = AutoMovieEngineViewSectionConic.prepare(
-      box,
-      shoulders,
-    );
-    // A quadrature that admits no finite length measures Infinity, which
-    // orders after every admitted girth and which `fault` reports.
-    value.girth = AutoMovieEngineViewSectionConic.length(value) ?? Infinity;
-    return value;
+    return implementation.measure(box, shoulders);
   }
 }

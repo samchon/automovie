@@ -44,17 +44,17 @@ function main(): void {
 }
 
 /*
- * Copy the repository's SDK cases (`test/src/features/sdk`) and the stored
- * person they read into the production's `test/features`, at the same
- * relative paths, so their imports resolve there as in the repository.
+ * Copy the SDK cases and their shared person fixture into the production test
+ * tree with their relative paths intact.
  */
 function copySdkCases(workspace: string, production: string): void {
-  const source: string = path.join(workspace, "test", "src", "features");
-  const target: string = path.join(production, "test", "features");
-  fs.cpSync(path.join(source, "sdk"), path.join(target, "sdk"), {
+  const source: string = path.join(workspace, "tooling", "test-runner", "src");
+  const target: string = path.join(production, "test");
+  const sdk: string = path.join("features", "sdk");
+  fs.cpSync(path.join(source, "integration", "sdk"), path.join(target, sdk), {
     recursive: true,
   });
-  const people: string = path.join("internal", "people");
+  const people: string = path.join("support", "people");
   fs.mkdirSync(path.join(target, people), { recursive: true });
   for (const file of ["M_AVERAGE.ts", "IMotionHumanPerson.ts"])
     fs.copyFileSync(

@@ -8,16 +8,6 @@ import type { IAutoMovieMotionHumanRidePostingPeriod } from "./IAutoMovieMotionH
  * a wheelchair and a spacecraft's handrails. The moving prop owns the trajectory
  * and the contacts, and every method here reads them at the film second it
  * acts.
- *
- * A method here is a method of `AutoMovieMotionHumanChain` when its name is in
- * `AutoMovieMotionHumanActionName`. Any other member is a registered law or
- * row: pass it in `laws: [...]` to the performance, taking it from
- * `AutoMovieMotionHumanRide` or from the row namespace of the family, and
- * append it with `chain.registered("<name>", params)`. A member that is a
- * function, a reader or a layer says so in its own comment.
- *
- * @template Chain The chain every method returns; the chain implements this
- *   interface.
  */
 
 /**
@@ -26,13 +16,13 @@ import type { IAutoMovieMotionHumanRidePostingPeriod } from "./IAutoMovieMotionH
  * (`AutoMovieMotionHumanObject.prop` with a motion).
  *
  * The rider sits down on the support first (`sit` on its seat where it stands
- * at that second; `AutoMovieMotionHumanObject.seat` reads a saddle with its
+ * at that second; `AutoMovieMotionHumanObject.prepareSeat` reads a saddle with its
  * pedals or stirrups) and then rides it: the seated posture is carried rigidly
  * with the support, turning, leaning and pitching as it does, the seat and each
  * foot that rested on it bearing on it, so nothing slides in the support's
  * frame. The arms, the hands, the head and the trunk's turn are yielded, so
  * steering, holding on, waving, looking and aiming from the saddle are actions
- * performed over the ride. Register `HumanRide.ride` to use it.
+ * performed over the ride.
  *
  * With `rising` the rider posts to a trot, by a stride time or on the strides
  * of a cue track; with `feet` each foot stays on a part that moves within the
@@ -60,8 +50,8 @@ export namespace IAutoMovieMotionHumanRide {
      * track of the performance that holds its strides (the footfalls of one
      * diagonal, as the mount's own ride publishes them; a trot's stride time is
      * on `IAutoMovieMotionHumanMounted.stride`). The rider stands in the
-     * stirrups and sits again once a stride, the seat rising `POST` thigh
-     * lengths (0.25, provisional) off the saddle, so both
+     * stirrups and sits again once a stride, the seat rising 0.25 thigh
+     * lengths (provisional) off the saddle, so both
      * feet must rest on the support. On a cue track the seat is down at each of
      * its instants and seated before the first and after the last. Seated
      * throughout when absent.
@@ -94,7 +84,7 @@ export namespace IAutoMovieMotionHumanRide {
 
     /**
      * The support's point each hand holds, by its id: a handlebar grip, a rein,
-     * a wheel's rim. Both hands hold by `TAKE` seconds (0.6) from the ride's
+     * a wheel's rim. Both hands hold by 0.6 seconds from the ride's
      * start and stay on their points, following a part that moves within the
      * support. Within that window each hand reaches on its own trajectory: a
      * skilled rider's are quicker and set off together, a novice's take the

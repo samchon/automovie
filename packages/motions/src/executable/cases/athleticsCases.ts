@@ -11,10 +11,12 @@ import type {
 
 import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
-import { prepareHumanTouchEffectorPad } from "../../compose/internal/prepareHumanTouchEffectorPad";
-import { prepareHumanTouchEffectorPoint } from "../../compose/internal/prepareHumanTouchEffectorPoint";
+import { prepareHumanTouchEffectorPad } from "../../internal/touch-placement/prepareHumanTouchEffectorPad";
+import { prepareHumanTouchEffectorPoint } from "../../internal/touch-placement/prepareHumanTouchEffectorPoint";
 import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
-import { athletics } from "../../sport/internal/athletics";
+import { prepareSprintStart } from "../../internal/sprint-start/prepareSprintStart";
+import { SPRINT_FRONT_KNEE } from "../../internal/sprint-start/SPRINT_FRONT_KNEE";
+import { SPRINT_START_CENTRE_OF_MASS_OFFSET } from "../../internal/sprint-start/SPRINT_START_CENTRE_OF_MASS_OFFSET";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { MotionBodies } from "../internal/MotionBodies";
 import type { humanPolygonMan } from "../internal/humanPolygonMan";
@@ -67,7 +69,7 @@ export function athleticsCases(
         ],
         composition: AutoMovieMotionHumanChain.subject("a").play({
           name: "athletics",
-          template: athletics.template,
+          template: prepareSprintStart,
           params: {},
         }).node,
       });
@@ -112,7 +114,7 @@ export function athleticsCases(
       performance.bones("a");
     const verdicts: IMotionCaptureCase.IVerdict[] = [
       ...everydayVerdicts.standard(performance, "a", body),
-      knee("left", athletics.FRONT, 10),
+      knee("left", SPRINT_FRONT_KNEE, 10),
       knee("right", 117, 11),
     ];
     for (const side of ["left", "right"] as const) {
@@ -139,7 +141,7 @@ export function athleticsCases(
           const bones: IAutoMovieResolvedBones = bonesOf(t);
           const centre: IAutoMovieVector3 = place(bones);
           return Math.abs(
-            body.measure.footLength - centre.z - athletics.CENTRE.male,
+            body.measure.footLength - centre.z - SPRINT_START_CENTRE_OF_MASS_OFFSET.male,
           );
         },
         window,

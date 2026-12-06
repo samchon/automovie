@@ -1,7 +1,7 @@
 /**
  * The carries in which the carried body trails on the floor: the armpit drag,
- * the collar drag and the ankle drag. Each is a row of `HumanCarried.CARRIES`,
- * read by `borne` and `bearing` like any carry; the dragger walks backward
+ * the collar drag and the ankle drag. Each is read by `borne` and `bearing`
+ * like any carry; the dragger walks backward
  * under `bearing`.
  *
  * Every angle and offset is provisional, set from the drags' common

@@ -1,30 +1,18 @@
 import type {
-  AutoMovieHumanSide,
-  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanEffectorGoal,
   IAutoMovieMotionHumanHighFive,
   IAutoMovieMotionHumanKiss,
-  IAutoMovieMotionHumanMeeting,
-  IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
   IAutoMovieMotionHumanTouch,
-  IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanAuthoring } from "../authoring/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBase } from "../authoring/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanCut } from "../authoring/AutoMovieMotionHumanCut";
-import { AutoMovieMotionHumanFrame } from "../authoring/AutoMovieMotionHumanFrame";
-import { AutoMovieMotionHumanMeeting } from "../authoring/AutoMovieMotionHumanMeeting";
-import { AutoMovieMotionHumanPhases } from "../authoring/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanReach } from "../authoring/AutoMovieMotionHumanReach";
-import { kiss as kissing } from "./internal/kiss";
-import { touch as contactTouch } from "./internal/touch";
+import { prepareHumanTouch } from "../internal/touch-contact/prepareHumanTouch";
+import { prepareHumanKiss } from "../internal/kiss/prepareHumanKiss";
+import { prepareHumanHighFive } from "../internal/partner-contact/prepareHumanHighFive";
 
 /**
  * Touch action templates between partners. Each prepares its motion once as
- * data; its descriptor is its row in `AutoMovieMotionHumanTouchTable`.
+ * data.
  */
 export namespace AutoMovieMotionHumanTouch {
   /**
@@ -44,10 +32,7 @@ export namespace AutoMovieMotionHumanTouch {
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanTouch.IParams>,
     repetition?: number,
   ): IAutoMovieMotionHumanPrepared {
-    return AutoMovieMotionHumanAuthoring.prepare(context, {
-      ...contactTouch.prepareAct(context, repetition),
-      family: "touch",
-    });
+    return prepareHumanTouch(context, repetition);
   }
 
   /**
@@ -60,10 +45,7 @@ export namespace AutoMovieMotionHumanTouch {
   export function kiss(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanKiss.IParams>,
   ): IAutoMovieMotionHumanPrepared {
-    return AutoMovieMotionHumanAuthoring.prepare(context, {
-      ...kissing.prepareAct(context),
-      family: "kiss",
-    });
+    return prepareHumanKiss(context);
   }
 
   /**
@@ -105,116 +87,6 @@ export namespace AutoMovieMotionHumanTouch {
   export function highFive(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanHighFive.IParams>,
   ): IAutoMovieMotionHumanPrepared {
-    const params: IAutoMovieMotionHumanHighFive.IParams = context.params;
-    const side: AutoMovieHumanSide = params.hand ?? "right";
-    const kind: IAutoMovieMotionHumanHighFive.Kind = params.kind ?? "high";
-    // Both roles name the same list: the earlier subject initiates.
-    const leads: boolean = context.subject < params.partner;
-    const role: "initiator" | "responder" = leads ? "initiator" : "responder";
-    const shared: IAutoMovieMotionHumanMeeting.IShared =
-      AutoMovieMotionHumanMeeting.share(context, {
-        kind: params.prop === undefined ? HIGH_FIVE_KINDS[kind] : "toast",
-        roles: [
-          {
-            name: "initiator",
-            subject: leads ? context.subject : params.partner,
-            side,
-          },
-          {
-            name: "responder",
-            subject: leads ? params.partner : context.subject,
-            side,
-          },
-        ],
-        ...(params.prop === undefined ? {} : { prop: params.prop }),
-        ...(params.window === undefined ? {} : { window: params.window }),
-      });
-    const frame: IAutoMovieRigidTransform = shared.frames[role]!;
-    const target: IAutoMovieMotionFrameTarget = {
-      type: "world",
-      transform:
-        params.at === undefined
-          ? frame
-          : { position: params.at, rotation: frame.rotation },
-    };
-    // Only a hand that strikes takes the stretch along the normal: a low
-    // five's initiator raises its held palm onto the contact from below.
-    const strikes: boolean =
-      params.prop !== undefined || kind !== "low" || role === "responder";
-    const clearance: number | undefined = strikes
-      ? AutoMovieMotionHumanFrame.distance(context, "hand", 0.5)
-      : undefined;
-    const goal: IAutoMovieMotionHumanEffectorGoal = {
-      effector:
-        params.prop === undefined
-          ? { type: "hand", side, surface: kind === "fist" ? "fist" : "palm" }
-          : { type: "held", prop: params.prop, site: params.point ?? "lip" },
-      target,
-      align: "frame",
-      approach: { x: 0, y: 1, z: 0 },
-      track: "frozen",
-      ...(clearance === undefined ? {} : { setback: clearance, retreat: clearance }),
-    };
-    const phases: IAutoMovieMotionHumanPhases<
-      "start" | "approach" | "meet" | "rebound" | "end"
-    > = AutoMovieMotionHumanPhases.sequence(context, {
-      phases: [
-        { name: "approach", length: shared.time, fixed: true, event: false },
-        {
-          name: "meet",
-          length: AutoMovieMotionHumanMeeting.dwell(shared),
-          still: true,
-          fixed: true,
-        },
-        {
-          name: "rebound",
-          length: {
-            type: "transport",
-            reach: AutoMovieMotionHumanReach.prepareMeasure(context, {
-              limb: `${side}Arm`,
-              side,
-              target,
-              effector: goal.effector,
-            })(0).travel,
-          },
-        },
-      ],
-    });
-    return AutoMovieMotionHumanAuthoring.prepare(context, {
-      family: "highFive",
-      interrupts: AutoMovieMotionHumanCut.table({
-        rows: [
-          { target: "stand", window: "fromRelax", blend: "smooth" },
-          { target: "touch", window: "fromRelax", blend: "smooth" },
-          { target: "walk", window: "fromRelax", blend: "smooth" },
-        ],
-      }),
-      phases,
-      base: AutoMovieMotionHumanBase.entered(context, { phases }),
-      decisive: "meet",
-      parts: [
-        AutoMovieMotionHumanReach.arm(context, {
-          phases,
-          side,
-          // Both hands meet at one shared contact, so each meets it exactly.
-          stages: [
-            { type: "goal", goal, start: "meet", end: "rebound", touch: true },
-          ],
-          back: "end",
-          // A bare hand opens flat for a five and closes for a fist bump; a
-          // hand holding a glass keeps its grip.
-          ...(params.prop === undefined
-            ? { shape: kind === "fist" ? ("fist" as const) : ("flat" as const) }
-            : {}),
-        }),
-      ],
-    });
+    return prepareHumanHighFive(context);
   }
 }
-
-/*
- * Each high five variant's meeting kind.
- */
-const HIGH_FIVE_KINDS: Readonly<
-  Record<IAutoMovieMotionHumanHighFive.Kind, IAutoMovieMotionHumanMeeting.IShareOrdinary["kind"]>
-> = { high: "highFive", low: "lowFive", fist: "fistBump" };

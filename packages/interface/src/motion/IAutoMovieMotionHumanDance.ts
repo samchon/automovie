@@ -37,7 +37,7 @@ import type { IAutoMovieMotionManner } from "./IAutoMovieMotionManner";
  * dancer beginning backward. This action owns foot contacts.
  */
 export namespace IAutoMovieMotionHumanDance {
-  /** The parameters of `slowDanceSway`: a sway's size, beat and repetitions. */
+  /** The parameters of a slow-dance sway: its size, beat and repetitions. */
   export interface ISlowDanceSway {
     /** How far the pelvis goes over each foot, metres; positive. */
     by: number;

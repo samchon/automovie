@@ -1,29 +1,23 @@
 import type {
-  IAutoMovieHumanBodyCalibration,
   IAutoMovieHumanBodyLane,
   IAutoMovieHumanBodyLaw,
-  IAutoMovieHumanBodyMeasures,
   IAutoMovieHumanBodyPreparation,
   IAutoMovieHumanBodySources,
-  IAutoMovieHumanHeadLane,
-  IAutoMovieHumanNamedSource,
   IAutoMovieHumanParameters,
-  IAutoMovieHumanSkeletonLaw,
   IAutoMovieHumanSourceDefinition,
   IAutoMovieHumanSourceRealization,
   IAutoMovieHumanTrunkBuild,
   IAutoMovieHumanTrunkInputs,
-  IAutoMovieHumanTrunkSolution,
-  IAutoMovieLoftContract,
 } from "@automovie/interface";
 
-import { AutoMovieHumanSex } from "../typings/AutoMovieHumanSex";
-import { AutoMovieHumanBodyAnatomy } from "./AutoMovieHumanBodyAnatomy";
-import { AutoMovieHumanBodyLaneInterim } from "./AutoMovieHumanBodyLaneInterim";
-import { AutoMovieHumanBodySources } from "./AutoMovieHumanBodySources";
-import { AutoMovieHumanSiteViewPart } from "./AutoMovieHumanSiteViewPart";
-import { AutoMovieHumanSkeletonLaw } from "./AutoMovieHumanSkeletonLaw";
-import { AutoMovieHumanTrunkBuild } from "./AutoMovieHumanTrunkBuild";
+import { humanBodyPreparationBodyInput } from "../internal/body-anatomy/body-preparation/humanBodyPreparationBodyInput";
+import { humanBodyPreparationComplete } from "../internal/body-anatomy/body-preparation/humanBodyPreparationComplete";
+import { humanBodyPreparationLoft } from "../internal/body-anatomy/body-preparation/humanBodyPreparationLoft";
+import { humanBodyPreparationOf } from "../internal/body-anatomy/body-preparation/humanBodyPreparationOf";
+import { humanBodyPreparationOriginal } from "../internal/body-anatomy/body-preparation/humanBodyPreparationOriginal";
+import { humanBodyPreparationPrepareSources } from "../internal/body-anatomy/body-preparation/humanBodyPreparationPrepareSources";
+import { humanBodyPreparationTrunkInputs } from "../internal/body-anatomy/body-preparation/humanBodyPreparationTrunkInputs";
+import { humanBodyPreparationTrunkSource } from "../internal/body-anatomy/body-preparation/humanBodyPreparationTrunkSource";
 
 /**
  * Requested original factories and explicit production completion.
@@ -36,87 +30,28 @@ export namespace AutoMovieHumanBodyPreparation {
   export function prepareSources(
     input: IAutoMovieHumanBodySources.IInput,
   ): IAutoMovieHumanBodySources.IOriginal {
-    let completingLeg: boolean = false;
-    const original: IAutoMovieHumanBodySources.IOriginal =
-      AutoMovieHumanBodySources.create({
-        ...input,
-        completeLeg: (): void => {
-          if (completingLeg)
-            throw new Error(
-              "The actual trunk parent preparation was reentered before publication",
-            );
-          completingLeg = true;
-          try {
-            completeLeg(original);
-          } finally {
-            completingLeg = false;
-          }
-        },
-      });
-    return original;
+    return humanBodyPreparationPrepareSources(input);
   }
 
   /** Explicit production preparation adds actual head/eye and whole bind records, before tree assembly. */
   export function of(
     input: IAutoMovieHumanBodySources.IInput,
   ): IAutoMovieHumanBodyPreparation.IOutput {
-    return complete(prepareSources(input));
+    return humanBodyPreparationOf(input);
   }
 
   /** Explicitly add actual head/eye and full skeleton metadata to the same originals; no raw request is made. */
   export function complete(
     original: IAutoMovieHumanBodySources.IOriginal,
   ): IAutoMovieHumanBodyPreparation.IOutput {
-    const head: IAutoMovieHumanHeadLane.IPrepared = original.headSource();
-    const solution: IAutoMovieHumanTrunkSolution = original.trunkSolution();
-    const standing: IAutoMovieHumanBodyCalibration = {
-      stature: original.stature,
-      chains: [],
-      events: [],
-      poles: [],
-      apertures: [],
-      eyes: head.eyes,
-      head: head.landmarks,
-      trunk: solution.landmarks,
-      diagnostics: original.diagnostics,
-    };
-    const anatomy: IAutoMovieHumanSkeletonLaw.IOutput =
-      AutoMovieHumanSkeletonLaw.complete(
-        original.bodyAnatomy(),
-        head,
-        original.stature,
-      );
-    const boundary: ReturnType<
-      IAutoMovieHumanBodySources.IOriginal["neckBoundary"]
-    > = original.neckBoundary();
-    return {
-      ...original,
-      ...original.common(),
-      neckConnection: boundary.connection,
-      seat: boundary.seat,
-      head,
-      standing,
-      anatomy,
-      trunkPlacement: { solution, calibration: standing },
-    };
+    return humanBodyPreparationComplete(original);
   }
 
   /** Prepare the same lazy original factories, without evaluating unrelated siblings. */
   export function bodyInput(
     context: IAutoMovieHumanBodySources.IOriginal,
   ): IAutoMovieHumanBodyLane.IInput {
-    if (context.body !== undefined) return context.body;
-    return AutoMovieHumanBodyLaneInterim.of({
-      params: context.params,
-      solution: context.trunkSolution(),
-      scale: context.limbs.legs.scale,
-      stature: context.stature,
-      crotch: context.limbs.crotch,
-      trunk: context.trunkInputs,
-      neckConnection: context.neckBoundary().connection,
-      sources: context.limbSources(),
-      frame: context.frame,
-    });
+    return humanBodyPreparationBodyInput(context);
   }
 
   /** The production's two original tape passes, without raw lofts or face composition. */
@@ -124,17 +59,7 @@ export namespace AutoMovieHumanBodyPreparation {
     context: IAutoMovieHumanBodySources.IOriginal,
     input?: IAutoMovieHumanBodyLane.IInput,
   ): IAutoMovieHumanTrunkBuild.IOutput {
-    if (context.trunk !== undefined) return context.trunk;
-    const diagnostics: IAutoMovieLoftContract.IDiagnostic[] = [];
-    const original: IAutoMovieHumanTrunkBuild.IInput =
-      AutoMovieHumanTrunkBuild.withHead(
-        (input ?? bodyInput(context)).trunk,
-        context.common().upperSupport,
-        diagnostics,
-      );
-    const result: IAutoMovieHumanTrunkBuild.IOutput =
-      AutoMovieHumanTrunkBuild.define(original);
-    return { ...result, diagnostics: [...diagnostics, ...result.diagnostics] };
+    return humanBodyPreparationTrunkSource(context, input);
   }
 
   /** Read one production original; null means an unrecognized request, not a successful missing part. */
@@ -142,40 +67,7 @@ export namespace AutoMovieHumanBodyPreparation {
     context: IAutoMovieHumanBodySources.IOriginal,
     name: string,
   ): IAutoMovieHumanSourceDefinition | null {
-    if (
-      name === "trunk" ||
-      name.startsWith("breast.") ||
-      name.startsWith("gluteal.")
-    )
-      return (
-        trunkSource(context)
-          .sources.filter(
-            (source: IAutoMovieHumanNamedSource): boolean =>
-              source.name === name,
-          )
-          .at(-1)?.result ?? null
-      );
-    const sources: ReturnType<
-      IAutoMovieHumanBodySources.IOriginal["limbSources"]
-    > = context.limbSources();
-    for (const side of ["left", "right"] as const) {
-      if (name === "arm." + side) return sources.arm(side).definition();
-      if (name === "thumb." + side || name.startsWith("finger." + side + "."))
-        return sources.arm(side).digit(name)?.definition ?? null;
-      if (name === "leg." + side) return sources.leg(side).leg.current();
-      if (name === "foot." + side) return sources.leg(side).definition();
-      if (name.startsWith("toe." + side + "."))
-        return (
-          sources
-            .leg(side)
-            .toes()
-            .find(
-              (toe: IAutoMovieHumanBodyLane.IToe): boolean =>
-                toe.toe.name === name,
-            )?.definition ?? null
-        );
-    }
-    return null;
+    return humanBodyPreparationOriginal(context, name);
   }
 
   /** Loft exactly the requested original once; failures keep their actual diagnostics, without a fallback or unrelated generation. */
@@ -183,15 +75,7 @@ export namespace AutoMovieHumanBodyPreparation {
     context: IAutoMovieHumanBodySources.IOriginal,
     name: string,
   ): IAutoMovieHumanSourceRealization | null {
-    const retained: IAutoMovieHumanSourceRealization | undefined =
-      context.rawSources?.get(name);
-    if (retained !== undefined) return retained;
-    const definition: IAutoMovieHumanSourceDefinition | null = original(
-      context,
-      name,
-    );
-    if (definition === null) return null;
-    return AutoMovieHumanSiteViewPart.loft(definition);
+    return humanBodyPreparationLoft(context, name);
   }
 
   /** Resolve the same trunk input identities once at the canonical preparation boundary, in calibration mm. */
@@ -199,41 +83,6 @@ export namespace AutoMovieHumanBodyPreparation {
     params: IAutoMovieHumanParameters,
     inputs: IAutoMovieHumanBodyLaw.ILimbInputs["legs"],
   ): IAutoMovieHumanTrunkInputs {
-    const anatomy: IAutoMovieHumanBodyMeasures =
-      AutoMovieHumanBodyAnatomy.resolve(params);
-    return {
-      hip: inputs.hip,
-      highHip: anatomy.highHipCircumference * inputs.scale,
-      waist: anatomy.waistCircumference * inputs.scale,
-      underbust: anatomy.underbustCircumference * inputs.scale,
-      chest: anatomy.chestCircumference * inputs.scale,
-      bustSpan: anatomy.bustPointWidth * inputs.scale,
-      neckBase: anatomy.neckBaseCircumference * inputs.scale,
-      acrossShoulder: anatomy.acrossBackShoulderWidth * inputs.scale,
-      bicep: anatomy.upperArmCircumference * inputs.scale,
-      neckToWaist: anatomy.backNeckToWaist * inputs.scale,
-      shoulderToApex: anatomy.sideNeckToBustPoint * inputs.scale,
-      upperArm: anatomy.upperArmLength * inputs.scale,
-      biacromial: anatomy.biacromialBreadth * inputs.scale,
-      acromion: anatomy.acromialHeight * inputs.scale,
-      cervicale: anatomy.cervicaleHeight * inputs.scale,
-      axilla: anatomy.axillaHeight * inputs.scale,
-      female: anatomy.sex === AutoMovieHumanSex.Female,
-      sex: inputs.sex,
-      fat: inputs.fat,
-      muscularity: inputs.muscularity,
-      scale: inputs.scale,
-    };
-  }
-
-  /*
-   * A completed trial is not a final parent when the actual trunk source failed publication.
-   */
-  function completeLeg(context: IAutoMovieHumanBodySources.IOriginal): void {
-    const actual: IAutoMovieHumanTrunkBuild.IOutput = trunkSource(context);
-    if (actual.trunk === null)
-      throw new Error(
-        `The actual coupled trunk parent is unavailable: ${JSON.stringify(actual.diagnostics)}`,
-      );
+    return humanBodyPreparationTrunkInputs(params, inputs);
   }
 }

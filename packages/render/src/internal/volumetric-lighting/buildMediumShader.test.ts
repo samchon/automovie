@@ -1,0 +1,94 @@
+import type { IAutoMovieMedium } from "@automovie/interface";
+import * as THREE from "three";
+
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { buildFilmMediumUniforms } from "./buildFilmMediumUniforms";
+import { buildMediumShader } from "./buildMediumShader";
+import type { IMediumLight } from "./IMediumLight";
+import type { IMediumLightShadow } from "./IMediumLightShadow";
+
+const medium: IAutoMovieMedium = { scattering: 0.1, absorption: 0.2, anisotropy: 0 };
+
+function light(kind: IMediumLight["kind"], shadow: IMediumLightShadow["kind"] | null): IMediumLight {
+  return {
+    kind,
+    color: new THREE.Vector3(1, 1, 1),
+    position: new THREE.Vector3(),
+    direction: new THREE.Vector3(0, 0, -1),
+    range: 0,
+    cone: -1,
+    across: new THREE.Vector3(),
+    up: new THREE.Vector3(),
+    shadow:
+      shadow === null
+        ? null
+        : { kind: shadow, map: new THREE.Texture(), matrix: new THREE.Matrix4(), bias: 0, near: 0.1, far: 10 },
+  };
+}
+
+function declared(shader: string): Map<string, string> {
+  const names: Map<string, string> = new Map();
+  for (const [, type = "", name = ""] of shader.matchAll(/^uniform (\w+) (\w+);$/gmu)) names.set(name, type);
+  return names;
+}
+
+function bound(lights: readonly IMediumLight[]): string[] {
+  const linear: THREE.WebGLRenderTarget = new THREE.WebGLRenderTarget(2, 2);
+  linear.depthTexture = new THREE.DepthTexture(2, 2);
+  return Object.keys(
+    buildFilmMediumUniforms({ camera: new THREE.PerspectiveCamera(), linear, index: 0 }, medium, lights),
+  ).sort();
+}
+
+describe("buildMediumShader", (): void => {
+  test("declares exactly the uniforms one march draw binds, for every light and shadow kind", (): void => {
+    const lights: IMediumLight[] = [
+      light("directional", "pcf"),
+      light("spot", "vsm"),
+      light("spot", "basic"),
+      light("point", "point"),
+      light("point", null),
+      light("area", null),
+    ];
+    const shader: string = buildMediumShader(lights);
+    assert.deepEqual([...declared(shader).keys()].sort(), bound(lights));
+    assert.deepEqual([...declared(buildMediumShader([])).keys()].sort(), bound([]));
+  });
+
+  test("samples each shadow through the sampler its kind compares with", (): void => {
+    const shader: string = buildMediumShader([
+      light("directional", "pcf"),
+      light("spot", "vsm"),
+      light("spot", "basic"),
+      light("point", "point"),
+    ]);
+    const types: Map<string, string> = declared(shader);
+    assert.equal(types.get("uShadow0"), "sampler2DShadow");
+    assert.equal(types.get("uShadow1"), "sampler2D");
+    assert.equal(types.get("uShadow2"), "sampler2D");
+    assert.equal(types.get("uShadow3"), "samplerCubeShadow");
+    assert.match(shader, /float flatShadow0\(vec3 x\)/u);
+    assert.match(shader, /float pointShadow3\(vec3 x\)/u);
+  });
+
+  test("unrolls one term per light, with a cone test only for a spot and a shadow call only for a shadowed light", (): void => {
+    const shader: string = buildMediumShader([light("spot", null), light("point", "point"), light("directional", null)]);
+    const terms: string[] = shader.split("\n").filter((line: string): boolean => line.includes("light += visible"));
+    assert.equal(terms.length, 3);
+    const [spot = "", point = "", sun = ""] = terms;
+    assert.match(spot, /uCone0/u);
+    assert.doesNotMatch(point, /uCone1/u);
+    assert.match(spot, /float visible = 1\.0;/u);
+    assert.match(point, /float visible = pointShadow1\(x\);/u);
+    assert.match(sun, /vec3 toward = -uDirection2;/u);
+  });
+
+  test("never indexes a sampler array, which GLSL ES 3.00 allows only with constant expressions", (): void => {
+    const shader: string = buildMediumShader([light("spot", "pcf"), light("spot", "pcf")]);
+    assert.doesNotMatch(shader, /uniform sampler\w* \w+\[/u);
+    assert.deepEqual(
+      [...declared(shader)].filter(([, type]: [string, string]): boolean => type.startsWith("sampler")).map(([name]: [string, string]): string => name),
+      ["tColor", "tDepth", "uShadow0", "uShadow1"],
+    );
+  });
+});

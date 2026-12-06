@@ -8,6 +8,7 @@ export type AutoMovieEvidenceNarrativeScope =
   | AutoMovieEvidenceNarrativeScope.ICompleteWork
   | AutoMovieEvidenceNarrativeScope.IFirstPartPilot;
 
+/** The narrative scope variants. */
 export namespace AutoMovieEvidenceNarrativeScope {
   /** Selects every authored scene or episode on either narrative route. */
   export interface ICompleteWork {

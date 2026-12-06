@@ -3,8 +3,7 @@ import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPosture";
 
 /**
- * Contracts used by turnHumanPosture, HumanTrunk.resolve,
- * motionHumanBearingCouple, resolveHumanPosture.seeded.
+ * The contracts of a posture's turn.
  */
 export namespace IAutoMovieMotionHumanTurnHumanPosture {
   /** A posture's root and goals after its whole-body rotation. */

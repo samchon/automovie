@@ -1,40 +1,14 @@
 import {
-  AutoMovieGrammarStyleIntent,
-  IAutoMovieCamera,
-  IAutoMovieMotion,
   IAutoMovieReviewNote,
-  IAutoMovieSceneNode,
-  IAutoMovieShotPerformance,
-  type IAutoMovieGrammarDiagnostic,
   type IAutoMovieGrammarDiagnosticsToReviewNotes,
   type IAutoMovieGrammarInput,
   type IAutoMovieGrammarReading,
-  type IAutoMovieGrammarStyleClaim,
-  type IAutoMovieNormalizedGrammarShot,
   type IAutoMovieReviewVisualRead,
 } from "@automovie/interface";
 
-import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
-import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
-import { AutoMovieEngineMotionSampling } from "../motion/AutoMovieEngineMotionSampling";
-import { AutoMovieEngineGrammarStyleSuppression } from "./AutoMovieEngineGrammarStyleSuppression";
-import { DEFAULT_ASPECT } from "./internal/DEFAULT_ASPECT";
-import { DEFAULT_CONTACT_RADIUS } from "./internal/DEFAULT_CONTACT_RADIUS";
-import { DEFAULT_MINIMUM_CUT_ANGLE_DEGREES } from "./internal/DEFAULT_MINIMUM_CUT_ANGLE_DEGREES";
-import { DEFAULT_REESTABLISH_DISTANCE } from "./internal/DEFAULT_REESTABLISH_DISTANCE";
-import { DEFAULT_SAMPLE_RATE } from "./internal/DEFAULT_SAMPLE_RATE";
-import { DEFAULT_SILHOUETTE_RADIUS } from "./internal/DEFAULT_SILHOUETTE_RADIUS";
-import type { IPerformer } from "./internal/IPerformer";
-import type { ShotSizeOf } from "./internal/ShotSizeOf";
-import { assertGrammarPositive } from "./internal/assertGrammarPositive";
-import { cameraNotes } from "./internal/cameraNotes";
-import { claimKey } from "./internal/claimKey";
-import { inspectGrammarCut } from "./internal/inspectGrammarCut";
-import { inspectShotSize } from "./internal/inspectShotSize";
-import { memoizedShotSize } from "./internal/memoizedShotSize";
-import { missNote } from "./internal/missNote";
-import { normalizeGrammarShot } from "./internal/normalizeGrammarShot";
-import { prepareWorldRootAt } from "./internal/prepareWorldRootAt";
+import { grammarDiagnosticsToReviewNotes as grammarDiagnosticsToReviewNotesImplementation } from "../internal/film-grammar/grammarDiagnosticsToReviewNotes";
+import { readFilmGrammar as readFilmGrammarImplementation } from "../internal/film-grammar/readFilmGrammar";
+import { reviewVisualRead as reviewVisualReadImplementation } from "../internal/film-grammar/reviewVisualRead";
 
 /** Read film grammar and review a shot's visual read. */
 export namespace AutoMovieEngineGrammar {
@@ -66,112 +40,7 @@ export namespace AutoMovieEngineGrammar {
   export function readFilmGrammar(
     props: IAutoMovieGrammarInput,
   ): IAutoMovieGrammarReading {
-    const minimumCutAngleDegrees: number =
-      props.minimumCutAngleDegrees ?? DEFAULT_MINIMUM_CUT_ANGLE_DEGREES;
-    const reestablishDistance: number =
-      props.reestablishDistance ?? DEFAULT_REESTABLISH_DISTANCE;
-    assertGrammarPositive(minimumCutAngleDegrees, "minimumCutAngleDegrees");
-    assertGrammarPositive(reestablishDistance, "reestablishDistance");
-    const shots: IAutoMovieNormalizedGrammarShot[] = props.shots.map(
-      (
-        shot: IAutoMovieGrammarInput["shots"][number],
-      ): IAutoMovieNormalizedGrammarShot => normalizeGrammarShot(shot),
-    );
-    shots.forEach(
-      (shot: IAutoMovieNormalizedGrammarShot, index: number): void => {
-        if (
-          shots.findIndex(
-            (other: IAutoMovieNormalizedGrammarShot): boolean =>
-              other.id === shot.id,
-          ) < index
-        )
-          throw new Error(`Film grammar shot id "${shot.id}" is duplicated.`);
-      },
-    );
-    const sizeOf: ShotSizeOf = memoizedShotSize();
-
-    const diagnostics: IAutoMovieGrammarDiagnostic[] = [];
-    for (const shot of shots) inspectShotSize(diagnostics, shot, sizeOf);
-    for (let i: number = 1; i < shots.length; ++i)
-      inspectGrammarCut(diagnostics, shots[i - 1]!, shots[i]!, sizeOf, {
-        minimumCutAngleDegrees,
-        reestablishDistance,
-      });
-    if (shots.length !== 0) {
-      const sum: number = shots.reduce(
-        (sum: number, shot: IAutoMovieNormalizedGrammarShot): number =>
-          sum + shot.duration,
-        0,
-      );
-      const average: number = sum / shots.length;
-      diagnostics.push({
-        code: "grammar-pacing",
-        severity: "advisory",
-        shot: shots[shots.length - 1]!.id,
-        previousShot: null,
-        fact: `edited durations are [${shots
-          .map(
-            (shot: IAutoMovieNormalizedGrammarShot): string =>
-              `${AutoMovieEngineMath.roundToThousandths(shot.duration)}s`,
-          )
-          .join(
-            ", ",
-          )}], average shot length ${AutoMovieEngineMath.roundToThousandths(average)}s`,
-        impact:
-          "the duration series is the measurable basis for judging whether the cut rhythm serves the beat",
-        recovery:
-          "compare the duration series with the intended dramatic cadence, then trim, extend, or explicitly mark rhythmic-pacing",
-      });
-    }
-    // Which declaration excepted which finding is decided exactly once, here,
-    // while the decision is being made. Recomputing it downstream from the same
-    // table is how a suppression and a report of that suppression come to
-    // disagree about the same edit.
-    const exercised: string[] = [];
-    const reported: IAutoMovieGrammarDiagnostic[] = diagnostics.filter(
-      (diagnostic: IAutoMovieGrammarDiagnostic): boolean => {
-        if (diagnostic.code === "grammar-pacing") {
-          // Pacing is the one film-wide finding, so any participating shot's
-          // marker excepts it and every such marker is exercised by it.
-          const marked: IAutoMovieNormalizedGrammarShot[] = shots.filter(
-            (shot: IAutoMovieNormalizedGrammarShot): boolean =>
-              shot.styleIntent.includes("rhythmic-pacing"),
-          );
-          for (const shot of marked)
-            exercised.push(claimKey(shot.id, "rhythmic-pacing"));
-          return marked.length === 0;
-        }
-        const shot: IAutoMovieNormalizedGrammarShot = shots.find(
-          (candidate: IAutoMovieNormalizedGrammarShot): boolean =>
-            candidate.id === diagnostic.shot,
-        )!;
-        const intent: AutoMovieGrammarStyleIntent | undefined =
-          shot.styleIntent.find(
-            (candidate: AutoMovieGrammarStyleIntent): boolean =>
-              AutoMovieEngineGrammarStyleSuppression[candidate] ===
-              diagnostic.code,
-          );
-        if (intent === undefined) return true;
-        exercised.push(claimKey(shot.id, intent));
-        return false;
-      },
-    );
-    const claims: IAutoMovieGrammarStyleClaim[] = shots.flatMap(
-      (shot: IAutoMovieNormalizedGrammarShot): IAutoMovieGrammarStyleClaim[] =>
-        shot.styleIntent.map(
-          (intent: AutoMovieGrammarStyleIntent): IAutoMovieGrammarStyleClaim => ({
-            shot: shot.id,
-            intent,
-          }),
-        ),
-    );
-    return {
-      reported,
-      unmatched: claims.filter(
-        (claim: IAutoMovieGrammarStyleClaim): boolean =>
-          exercised.includes(claimKey(claim.shot, claim.intent)) === false,
-      ),
-    };
+    return readFilmGrammarImplementation(props);
   }
 
   /**
@@ -191,14 +60,7 @@ export namespace AutoMovieEngineGrammar {
   export function grammarDiagnosticsToReviewNotes(
     props: IAutoMovieGrammarDiagnosticsToReviewNotes.IProps,
   ): IAutoMovieReviewNote[] {
-    return props.diagnostics.map(
-      (diagnostic: IAutoMovieGrammarDiagnostic): IAutoMovieReviewNote => ({
-        beat: props.beat,
-        tier: "visual",
-        issue: `${diagnostic.code}: ${diagnostic.fact}; ${diagnostic.impact}`,
-        suggestion: diagnostic.recovery,
-      }),
-    );
+    return grammarDiagnosticsToReviewNotesImplementation(props);
   }
 
   /**
@@ -237,90 +99,6 @@ export namespace AutoMovieEngineGrammar {
   export function reviewVisualRead(
     props: IAutoMovieReviewVisualRead.IProps,
   ): IAutoMovieReviewNote[] {
-    function performerOf(
-      performance: IAutoMovieShotPerformance,
-    ): IPerformer | null {
-      const node: IAutoMovieSceneNode | undefined = props.scene.nodes.find(
-        (candidate: IAutoMovieSceneNode): boolean =>
-          candidate.id === performance.node,
-      );
-      const motion: IAutoMovieMotion | undefined =
-        performance.motion === null
-          ? undefined
-          : props.motions.find(
-              (candidate: IAutoMovieMotion): boolean =>
-                candidate.id === performance.motion,
-            );
-      return node === undefined || motion === undefined
-        ? null
-        : {
-            name: performance.node,
-            node,
-            motion,
-            offset: performance.startOffset,
-          };
-    }
-    const notes: IAutoMovieReviewNote[] = grammarDiagnosticsToReviewNotes({
-      beat: props.beat,
-      diagnostics: props.grammarDiagnostics ?? [],
-    });
-
-    const camera: IAutoMovieCamera | undefined = props.scene.cameras.find(
-      (candidate: IAutoMovieCamera): boolean =>
-        candidate.id === props.shot.camera,
-    );
-    if (
-      camera !== undefined &&
-      camera.fovY > 0 &&
-      camera.fovY < 180 &&
-      camera.far > camera.near
-    )
-      notes.push(
-        ...cameraNotes({
-          beat: props.beat,
-          shot: props.shot,
-          camera,
-          performers: props.shot.performances.flatMap(
-            (performance: IAutoMovieShotPerformance): IPerformer[] => {
-              const performer: IPerformer | null = performerOf(performance);
-              return performer === null ? [] : [performer];
-            },
-          ),
-          times: AutoMovieEngineMotionSampling.prepareWindowSampleTimes(
-            0,
-            props.shot.duration,
-            props.sampleRate ?? DEFAULT_SAMPLE_RATE,
-          ),
-          aspect: props.aspect ?? DEFAULT_ASPECT,
-          silhouetteRadius: props.silhouetteRadius ?? DEFAULT_SILHOUETTE_RADIUS,
-        }),
-      );
-
-    const contactRadius: number = props.contactRadius ?? DEFAULT_CONTACT_RADIUS;
-    for (const event of props.shot.events ?? []) {
-      if (
-        (event.kind !== "hit" && event.kind !== "contact") ||
-        event.point === null ||
-        event.target === null
-      )
-        continue;
-      const performance: IAutoMovieShotPerformance | undefined =
-        props.shot.performances.find(
-          (candidate: IAutoMovieShotPerformance): boolean =>
-            candidate.node === event.target,
-        );
-      const performer: IPerformer | null =
-        performance === undefined ? null : performerOf(performance);
-      if (performer === null) continue;
-      const distance: number = AutoMovieEngineVector3.length(
-        AutoMovieEngineVector3.subtract(
-          prepareWorldRootAt(performer)(event.time),
-          event.point,
-        ),
-      );
-      if (distance > contactRadius)
-        notes.push(missNote(props.beat, event, distance, contactRadius));
-    }
-    return notes;
+    return reviewVisualReadImplementation(props);
   }
 }

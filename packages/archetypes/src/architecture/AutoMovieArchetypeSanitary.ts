@@ -1,12 +1,12 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeBathtub } from "./AutoMovieArchetypeBathtub";
-import { AutoMovieArchetypeShower } from "./AutoMovieArchetypeShower";
-import { AutoMovieArchetypeToilet } from "./AutoMovieArchetypeToilet";
-import { AutoMovieArchetypeWashbasin } from "./AutoMovieArchetypeWashbasin";
-import { SANITARY_BANDS } from "./constants/SANITARY_BANDS";
-import { FixtureDraw } from "./internal/FixtureDraw";
-import { SanitaryConstruction } from "./internal/SanitaryConstruction";
+import { SANITARY_PRODUCERS } from "../internal/mounted-fixtures/SANITARY_PRODUCERS";
+import { SANITARY_BANDS } from "../internal/plumbing-fixtures/SANITARY_BANDS";
+import { fixtureDrawSanitary } from "../internal/mounted-fixtures/fixtureDrawSanitary";
+import { SANITARY_CONSTRUCTION_LIFT } from "../internal/plumbing-fixtures/SANITARY_CONSTRUCTION_LIFT";
+import { SANITARY_CONSTRUCTION_ESTIMATES } from "../internal/plumbing-fixtures/SANITARY_CONSTRUCTION_ESTIMATES";
+
+import { createSanitaryArchetype } from "../internal/mounted-fixtures/createSanitaryArchetype";
 
 /** Constructs the sanitary archetype from its recipe. */
 export namespace AutoMovieArchetypeSanitary {
@@ -27,8 +27,7 @@ export namespace AutoMovieArchetypeSanitary {
     AutoMovieArchetypeSanitary.Affordance,
     AutoMovieArchetypeSanitary.Dimension
   > {
-    const kind: AutoMovieArchetypeSanitary.Kind = params.kind;
-    return AutoMovieArchetypeSanitary.PRODUCERS[kind](params, seed);
+    return createSanitaryArchetype(params, seed);
   }
 
   /**
@@ -132,7 +131,7 @@ export namespace AutoMovieArchetypeSanitary {
     | "mass";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
-  export const UNITS: typeof FixtureDraw.sanitary = FixtureDraw.sanitary;
+  export const UNITS: typeof fixtureDrawSanitary = fixtureDrawSanitary;
 
   /**
    * The parameters: the kind, and any free dimension fixed to a value inside
@@ -150,7 +149,7 @@ export namespace AutoMovieArchetypeSanitary {
    * A toilet lid's travel, degrees: the quarter turn about its level hinge that
    * lays the lid, upright at rest, flat on the ring.
    */
-  export const LIFT: number = SanitaryConstruction.LIFT;
+  export const LIFT: number = SANITARY_CONSTRUCTION_LIFT;
 
   /**
    * The construction sizes no source gives, metres, each an estimate that no
@@ -158,8 +157,8 @@ export namespace AutoMovieArchetypeSanitary {
    * `wall`, a shower stall's wall thickness; `seatThickness`, a shower's
    * folding seat's thickness.
    */
-  export const ESTIMATES: typeof SanitaryConstruction.ESTIMATES =
-    SanitaryConstruction.ESTIMATES;
+  export const ESTIMATES: typeof SANITARY_CONSTRUCTION_ESTIMATES =
+    SANITARY_CONSTRUCTION_ESTIMATES;
 
   /** The band of each free dimension, by kind. */
   export const BANDS: Readonly<
@@ -167,12 +166,5 @@ export namespace AutoMovieArchetypeSanitary {
   > = SANITARY_BANDS;
 
   /** The fixed producer of each saved kind. */
-  export const PRODUCERS = {
-    washbasin: AutoMovieArchetypeWashbasin.create,
-    toilet: AutoMovieArchetypeToilet.create,
-    bathtub: AutoMovieArchetypeBathtub.create,
-    shower: AutoMovieArchetypeShower.create,
-  } as const satisfies Readonly<
-    Record<Kind, (...args: never[]) => AutoMovieArchetype>
-  >;
+  export const PRODUCERS: typeof SANITARY_PRODUCERS = SANITARY_PRODUCERS;
 }

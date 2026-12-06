@@ -7,13 +7,13 @@ import type { IAutoMovieEnvironmentContext } from "./IAutoMovieEnvironmentContex
 /**
  * Everything one daylight or artificial-light study is configured with.
  *
- * `analyzeDaylight` throws on a blank id, subject, revision or sky name, an
- * invalid environment context, an undeclared instant, a malformed workplane,
- * luminaire or shading solid, a sky sample count that is not a positive safe
- * integer, or a malformed target. A null instant makes an `artificial-light`
- * run, otherwise `daylight`. The settings digest covers the context, the
- * resolved instant and every other field except `id`, `subject` and
- * `inputRevision`.
+ * `AutoMovieEngineAnalysis.daylight` throws on a blank id, subject, revision or
+ * sky name, an invalid environment context, an undeclared instant, a malformed
+ * workplane, luminaire or shading solid, a sky sample count that is not a
+ * positive safe integer, or a malformed target. A null instant makes an
+ * `artificial-light` run, otherwise `daylight`. The settings digest covers the
+ * context, the resolved instant and every other field except `id`, `subject`
+ * and `inputRevision`.
  */
 export interface IAutoMovieDaylightRequest {
   /** Stable run identity; non-blank. */

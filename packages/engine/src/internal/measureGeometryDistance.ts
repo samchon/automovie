@@ -9,7 +9,7 @@ import {
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
 import { createGeometryActorReader } from "./createGeometryActorReader";
 
-/*
+/**
  * Measure Euclidean distance in world metres between point, landmark or
  * actor/bone selectors; invalid time or unresolved selectors throw.
  */

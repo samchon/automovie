@@ -1,18 +1,14 @@
 import type {
   AutoMovieHumanSide,
-  AutoMovieHumanoidBone,
   AutoMovieMotionHumanScheduledInstant,
   IAutoMovieInteractionEvent,
   IAutoMovieMotionHumanBallPlay,
-  IAutoMovieMotionHumanForce,
   IAutoMovieMotionHumanMeasureFailure,
   IAutoMovieMotionHumanObject,
   IAutoMovieMotionHumanPerformance,
   IAutoMovieMotionHumanPerformanceAim,
-  IAutoMovieMotionHumanPerformanceState,
   IAutoMovieMotionHumanPerformer,
   IAutoMovieMotionHumanPosture,
-  IAutoMovieMotionHumanProp,
   IAutoMovieMotionHumanPropFlight,
   IAutoMovieMotionHumanPropFracture,
   IAutoMovieMotionHumanSegment,
@@ -29,26 +25,45 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { preparePoseBones } from "../posture/internal/preparePoseBones";
-import { HumanBallPlay } from "../sport/internal/HumanBallPlay";
-import { HumanPerformanceAim } from "./internal/HumanPerformanceAim";
-import { HumanPerformanceEntities } from "./internal/HumanPerformanceEntities";
-import { HumanPerformanceForces } from "./internal/HumanPerformanceForces";
-import { HumanPerformanceHits } from "./internal/HumanPerformanceHits";
-import { HumanPerformanceLayers } from "./internal/HumanPerformanceLayers";
-import { HumanPerformanceObject } from "./internal/HumanPerformanceObject";
-import { HumanPerformanceRead } from "./internal/HumanPerformanceRead";
-import { HumanPerformanceSimulation } from "./internal/HumanPerformanceSimulation";
-import { HumanPerformanceSoft } from "./internal/HumanPerformanceSoft";
-import { HumanPerformanceState } from "./internal/HumanPerformanceState";
-import { HumanPerformanceTether } from "./internal/HumanPerformanceTether";
-import { HumanPropFlight } from "./internal/HumanPropFlight";
-import { HumanSegmentClock } from "./internal/HumanSegmentClock";
-import { findHumanPerson } from "./internal/findHumanPerson";
-import { findHumanProp } from "./internal/findHumanProp";
-import { fractureHumanPerformanceProp } from "./internal/fractureHumanPerformanceProp";
-import { prepareHumanPerformanceSite } from "./internal/prepareHumanPerformanceSite";
-import { refuseHumanMissing } from "./internal/refuseHumanMissing";
+import { bakeHumanPlayback } from "../internal/performance-playback/bakeHumanPlayback";
+import { fractureHumanPerformanceProp } from "../internal/performance-playback/fractureHumanPerformanceProp";
+import { prepareHumanDisplayedPerformer } from "../internal/performance-playback/prepareHumanDisplayedPerformer";
+import { prepareHumanPlaybackBones } from "../internal/performance-playback/prepareHumanPlaybackBones";
+import { prepareHumanPlaybackFrame } from "../internal/performance-playback/prepareHumanPlaybackFrame";
+import { prepareHumanPlaybackPose } from "../internal/performance-playback/prepareHumanPlaybackPose";
+import { prepareHumanPlaybackPropState } from "../internal/performance-playback/prepareHumanPlaybackPropState";
+import { prepareHumanPlaybackState } from "../internal/performance-playback/prepareHumanPlaybackState";
+import { readHumanPlaybackFlights } from "../internal/performance-playback/readHumanPlaybackFlights";
+import { readHumanPlaybackSimulations } from "../internal/performance-playback/readHumanPlaybackSimulations";
+import { prepareHumanAimTarget } from "../internal/human-performance-aim/prepareHumanAimTarget";
+import {
+  readHumanPerformanceInstant,
+} from "../internal/performance-layers/readHumanPerformanceInstant";
+import {
+  prepareHumanPerformancePosture,
+} from "../internal/human-performance-reading/prepareHumanPerformancePosture";
+import {
+  prepareHumanPerformanceProp,
+} from "../internal/human-performance-reading/prepareHumanPerformanceProp";
+import {
+  readHumanPerformanceSegments,
+} from "../internal/human-performance-reading/readHumanPerformanceSegments";
+import {
+  readHumanPerformanceOverlays,
+} from "../internal/human-performance-reading/readHumanPerformanceOverlays";
+import type { IHumanSimulationReading } from "../internal/simulation-playback/IHumanSimulationReading";
+import {
+  prepareHumanSoftParticlePositions,
+} from "../internal/soft-prop-display/prepareHumanSoftParticlePositions";
+import { prepareHumanSoftRim } from "../internal/soft-prop-display/prepareHumanSoftRim";
+import { prepareHumanSoftGripLoad } from "../internal/soft-prop-display/prepareHumanSoftGripLoad";
+import { prepareHumanTetherSpan } from "../internal/tethered-props/prepareHumanTetherSpan";
+import { prepareHumanPerformanceSite } from "../internal/human-performance-reading/prepareHumanPerformanceSite";
+import { read as humanBallPlayRead } from "../internal/ball-play/human-ball-play/read";
+import { hits as humanPerformanceHitsHits } from "../internal/human-hit-resolution/human-performance-hits/hits";
+import { FADE as HUMAN_SEGMENT_CLOCK_FADE } from "../internal/action-placement/human-segment-clock/FADE";
+import { STEP as HUMAN_SEGMENT_CLOCK_STEP } from "../internal/action-placement/human-segment-clock/STEP";
+import type { IHumanPerformanceState } from "../internal/performance-state/IHumanPerformanceState";
 
 /**
  * Resolves an authored performance and reads its people and props at film
@@ -80,22 +95,14 @@ export class AutoMovieMotionHumanPerformance
   /** The people, as the performance was given them. */
   public readonly performers: readonly IAutoMovieMotionHumanPerformer[];
 
-  /*
-   * Everything the performance resolved, which its readers share.
-   */
-  private readonly resolved: IAutoMovieMotionHumanPerformanceState;
+  /** The placed actions and state shared by the playback readers. */
+  private readonly resolved: IHumanPerformanceState;
 
-  /*
-   * The input it was resolved from, which a baked copy resolves again: the
-   * resolution is a pure function of it.
-   */
+  /** The original authored input, which a simulated copy keeps. */
   private readonly input: IAutoMovieMotionHumanPerformance.IInput;
 
-  /*
-   * Windows baked through the solver, in bake order; the latest one covering an
-   * instant shows there. Given only to the copy `simulate` returns.
-   */
-  private readonly windows: readonly HumanPerformanceSimulation.IReading[];
+  /** The simulated windows in bake order. */
+  private readonly windows: readonly IHumanSimulationReading[];
 
   /**
    * Resolve the film schedule and prepare its playback.
@@ -103,6 +110,8 @@ export class AutoMovieMotionHumanPerformance
    * @param input The chain seed, the performers, the props and the composition.
    * @param windows The baked windows of the copy `simulate` returns; none when
    *   absent.
+   * @param resolved The placed performance a simulated copy shares with its
+   *   source; resolved from `input` when absent.
    * @throws {AutoMovieMotionHumanRefusal} When placement, cuts, contacts,
    *   constraints or a requested physical flight refuse the performance; or
    *   when its entities cannot be planned beside the people: a repeated or
@@ -119,29 +128,11 @@ export class AutoMovieMotionHumanPerformance
    */
   public constructor(
     input: IAutoMovieMotionHumanPerformance.IInput,
-    windows: readonly HumanPerformanceSimulation.IReading[] = [],
+    windows: readonly IHumanSimulationReading[] | undefined = undefined,
+    resolved: IHumanPerformanceState | undefined = undefined,
   ) {
-    this.windows = windows;
-    // Resolved afresh on every construction: a resolution is a pure function
-    // of its input, so it owns its plans, schedule and contacts and shares
-    // nothing with another performance's. A refusal is thrown each time.
-    // Entities are planned first, the people placed against them, and a cued
-    // entity planned again on the cues the people give it
-    // (`HumanPerformanceEntities`); the people are placed again on the forces
-    // their actions exert on one another (`HumanPerformanceForces`).
-    this.resolved = HumanPerformanceEntities.resolve(
-      input,
-      (
-        entities: readonly IAutoMovieMotionHumanPerformanceState.IPlannedEntity[],
-      ): IAutoMovieMotionHumanPerformanceState =>
-        HumanPerformanceForces.resolve(
-          input,
-          (
-            exerted: readonly IAutoMovieMotionHumanForce[],
-          ): IAutoMovieMotionHumanPerformanceState =>
-            new HumanPerformanceState(input, entities, exerted),
-        ),
-    );
+    this.windows = windows ?? [];
+    this.resolved = resolved ?? prepareHumanPlaybackState(input);
     this.input = input;
     this.schedule = this.resolved.schedule;
     this.end = this.resolved.end;
@@ -155,9 +146,7 @@ export class AutoMovieMotionHumanPerformance
    * @returns The reader of the pose from film seconds.
    */
   public pose(subject: string): (t: number) => IAutoMoviePose {
-    const base = HumanPerformanceRead.preparePose(this.resolved, subject);
-    const shown = this.prepareShown(subject);
-    return (t: number): IAutoMoviePose => shown(t, base(t));
+    return prepareHumanPlaybackPose(this.resolved, this.windows, subject);
   }
 
   /**
@@ -171,17 +160,12 @@ export class AutoMovieMotionHumanPerformance
   ):
     | IAutoMovieMotionPreparationSuccess<IAutoMovieMotionHumanPerformance.IDisplayReader>
     | IAutoMovieMotionHumanMeasureFailure {
-    return HumanPerformanceRead.prepareDisplay(
-      this.resolved,
-      this.end,
-      demand,
-      (subject) => this.prepareShown(subject),
-    );
+    return prepareHumanPlaybackFrame(this.resolved, this.windows, this.end, demand);
   }
 
   /**
    * Bake a window of the performance through the engine's solver
-   * (`HumanPerformanceSimulation`): once, at the solver's fixed step, from this
+   * once, at the solver's fixed step, from this
    * performance's displayed bones, forces, grips and solids.
    *
    * The returned performance is this one with the window laid over it: its
@@ -203,12 +187,15 @@ export class AutoMovieMotionHumanPerformance
     window: IAutoMovieMotionHumanSimulationWindow,
     mode: IAutoMoviePerformanceMode,
   ): Promise<AutoMovieMotionHumanPerformance> {
-    const reading: HumanPerformanceSimulation.IReading =
-      await HumanPerformanceSimulation.bake(this, this.resolved, window, mode);
-    return new AutoMovieMotionHumanPerformance(this.input, [
-      ...this.windows,
-      reading,
-    ]);
+    return bakeHumanPlayback(
+      this,
+      this.resolved,
+      this.input,
+      this.windows,
+      window,
+      mode,
+      AutoMovieMotionHumanPerformance,
+    );
   }
 
   /**
@@ -217,43 +204,7 @@ export class AutoMovieMotionHumanPerformance
    * @returns Each window, its mode and the engine's simulation of it.
    */
   public simulations(): readonly IAutoMovieMotionHumanSimulation[] {
-    return this.windows.map(
-      (
-        reading: HumanPerformanceSimulation.IReading,
-      ): IAutoMovieMotionHumanSimulation => reading.record,
-    );
-  }
-
-  /** Layer baked windows over the base pose in bake order. */
-  private prepareShown(
-    subject: string,
-  ): (t: number, base: IAutoMoviePose) => IAutoMoviePose {
-    const layers = this.windows.flatMap(
-      (reading: HumanPerformanceSimulation.IReading) => {
-        const performer: HumanPerformanceSimulation.IPerformer | undefined =
-          HumanPerformanceSimulation.performer(reading, subject);
-        return performer === undefined
-          ? []
-          : [
-              {
-                covers: HumanPerformanceSimulation.prepareCovers(
-                  reading,
-                  performer,
-                ),
-                pose: HumanPerformanceSimulation.preparePose(
-                  reading,
-                  performer,
-                ),
-              },
-            ];
-      },
-    );
-    return (t: number, base: IAutoMoviePose): IAutoMoviePose => {
-      let pose: IAutoMoviePose = base;
-      for (const layer of layers)
-        if (layer.covers(t)) pose = layer.pose(t, pose);
-      return pose;
-    };
+    return readHumanPlaybackSimulations(this.windows);
   }
 
   /**
@@ -264,7 +215,7 @@ export class AutoMovieMotionHumanPerformance
    * @returns The reader of the posture from film seconds.
    */
   public posture(subject: string): (t: number) => IAutoMovieMotionHumanPosture {
-    return HumanPerformanceRead.preparePosture(this.resolved, subject);
+    return prepareHumanPerformancePosture(this.resolved, subject);
   }
 
   /**
@@ -274,11 +225,7 @@ export class AutoMovieMotionHumanPerformance
    * @returns The reader of the resolved bones by rig bone from film seconds.
    */
   public bones(subject: string): (t: number) => IAutoMovieResolvedBones {
-    const person: IAutoMovieMotionHumanSegment.IPerson | undefined =
-      findHumanPerson(this.resolved, subject);
-    return person === undefined
-      ? HumanPerformanceRead.prepareMissing(this.resolved, subject)
-      : this.prepareDisplayedBones(person)();
+    return prepareHumanPlaybackBones(this.resolved, this.windows, subject);
   }
 
   /**
@@ -292,28 +239,7 @@ export class AutoMovieMotionHumanPerformance
   public preparePerformer(
     subject: string,
   ): IAutoMovieMotionHumanPerformance.IDisplayedPerformer {
-    const person: IAutoMovieMotionHumanSegment.IPerson =
-      HumanPerformanceRead.person(this.resolved, subject);
-    return {
-      body: person.performer.body,
-      prepareBones: this.prepareDisplayedBones(person),
-    };
-  }
-
-  /** Prepare the displayed bone demands of an already resolved performer. */
-  private prepareDisplayedBones(
-    person: IAutoMovieMotionHumanSegment.IPerson,
-  ): IAutoMovieMotionHumanPerformance.IDisplayedPerformer["prepareBones"] {
-    const { body, subject }: IAutoMovieMotionHumanPerformer = person.performer;
-    const base = HumanPerformanceRead.preparePoseOf(person);
-    const shown = this.prepareShown(subject);
-    return (requested?: readonly AutoMovieHumanoidBone[]) => {
-      const bones: ReturnType<typeof preparePoseBones> = preparePoseBones(
-        body,
-        requested,
-      );
-      return (t: number): IAutoMovieResolvedBones => bones(shown(t, base(t)));
-    };
+    return prepareHumanDisplayedPerformer(this.resolved, this.windows, subject);
   }
 
   /**
@@ -344,7 +270,7 @@ export class AutoMovieMotionHumanPerformance
    * @returns The reader of its frame from film seconds.
    */
   public prop(subject: string): (t: number) => IAutoMovieRigidTransform {
-    return HumanPerformanceRead.prepareProp(this.resolved, subject);
+    return prepareHumanPerformanceProp(this.resolved, subject);
   }
 
   /**
@@ -378,7 +304,7 @@ export class AutoMovieMotionHumanPerformance
     subject: string,
     id: string,
   ): (t: number) => IAutoMovieMotionHumanTether.ISpan {
-    return HumanPerformanceTether.prepareSpan(this.resolved, subject, id);
+    return prepareHumanTetherSpan(this.resolved, subject, id);
   }
 
   /**
@@ -393,15 +319,7 @@ export class AutoMovieMotionHumanPerformance
    *   own unit, from film seconds.
    */
   public state(subject: string): (t: number) => Record<string, number> {
-    const prop: IAutoMovieMotionHumanProp | undefined = findHumanProp(
-      this.resolved,
-      subject,
-    )?.prop;
-    if (prop === undefined)
-      throw refuseHumanMissing("prop", subject, [
-        ...this.resolved.props.map(({ prop }): string => prop.subject),
-      ]);
-    return HumanPerformanceObject.prepareState(this.resolved, prop);
+    return prepareHumanPlaybackPropState(this.resolved, subject);
   }
 
   /**
@@ -415,11 +333,11 @@ export class AutoMovieMotionHumanPerformance
   public flights(
     subject: string,
   ): readonly IAutoMovieMotionHumanPropFlight.IFlight[] {
-    return HumanPropFlight.prepareFlights(this.resolved, subject)();
+    return readHumanPlaybackFlights(this.resolved, subject);
   }
 
   /**
-   * One ball's play (`AutoMovieMotionHumanThrowCatch.BallPlay.read`): its hand
+   * One ball's play (`IAutoMovieMotionHumanBallPlay`): its hand
    * holds, launches and flight contacts in film order, for a sport to credit
    * its result.
    *
@@ -427,7 +345,7 @@ export class AutoMovieMotionHumanPerformance
    * @returns The play; no events for a ball never held or launched.
    */
   public play(subject: string): IAutoMovieMotionHumanBallPlay {
-    return HumanBallPlay.read(this.resolved, subject);
+    return humanBallPlayRead(this.resolved, subject);
   }
 
   /**
@@ -439,7 +357,7 @@ export class AutoMovieMotionHumanPerformance
    * @returns The hits.
    */
   public hits(subject?: string): readonly IAutoMovieInteractionEvent[] {
-    return HumanPerformanceHits.hits(this.resolved, subject);
+    return humanPerformanceHitsHits(this.resolved, subject);
   }
 
   /**
@@ -453,11 +371,7 @@ export class AutoMovieMotionHumanPerformance
   public fracture<Piece extends IAutoMovieMotionHumanObject.IModel>(
     request: IAutoMovieMotionHumanPropFracture.IRequest<Piece>,
   ): IAutoMovieMotionHumanPropFracture.IPlan<Piece> | null {
-    return fractureHumanPerformanceProp(
-      this,
-      findHumanProp(this.resolved, request.subject) !== undefined,
-      request,
-    );
+    return fractureHumanPerformanceProp(this, this.resolved, request);
   }
 
   /**
@@ -473,7 +387,7 @@ export class AutoMovieMotionHumanPerformance
    *   performance outlasts its domain's step budget.
    */
   public soft(subject: string): (t: number) => number[] {
-    return HumanPerformanceSoft.prepareAt(this.resolved, subject);
+    return prepareHumanSoftParticlePositions(this.resolved, subject);
   }
 
   /**
@@ -490,12 +404,12 @@ export class AutoMovieMotionHumanPerformance
     subject: string,
     name: string,
   ): (t: number) => IAutoMovieVector3[] {
-    return HumanPerformanceSoft.prepareRim(this.resolved, subject, name);
+    return prepareHumanSoftRim(this.resolved, subject, name);
   }
 
   /**
    * The force a soft prop pulls a gripping hand with at a film second
-   * (`HumanPerformanceSoft.prepareLoad`): the compliant solver's force on the particle
+   * (`prepareHumanSoftGripLoad`): the compliant solver's force on the particle
    * the hand holds, held over its step.
    *
    * @param subject The soft prop.
@@ -510,7 +424,7 @@ export class AutoMovieMotionHumanPerformance
     person: string,
     side: AutoMovieHumanSide,
   ): (t: number) => IAutoMovieVector3 {
-    return HumanPerformanceSoft.prepareLoad(
+    return prepareHumanSoftGripLoad(
       this.resolved,
       subject,
       person,
@@ -535,7 +449,7 @@ export class AutoMovieMotionHumanPerformance
    *   or an absent event occurrence.
    */
   public time(at: AutoMovieMotionHumanScheduledInstant): number {
-    return HumanPerformanceLayers.instant(this.resolved, at);
+    return readHumanPerformanceInstant(this.resolved, at);
   }
 
   /**
@@ -545,7 +459,7 @@ export class AutoMovieMotionHumanPerformance
    * @returns The segments.
    */
   public segments(subject: string): readonly IAutoMovieMotionHumanSegment[] {
-    return HumanPerformanceRead.segments(this.resolved, subject);
+    return readHumanPerformanceSegments(this.resolved, subject);
   }
 
   /**
@@ -558,7 +472,7 @@ export class AutoMovieMotionHumanPerformance
   public overlays(
     subject: string,
   ): readonly IAutoMovieMotionHumanSegment.IOverlay[] {
-    return HumanPerformanceRead.overlays(this.resolved, subject);
+    return readHumanPerformanceOverlays(this.resolved, subject);
   }
 
   /**
@@ -578,7 +492,7 @@ export class AutoMovieMotionHumanPerformance
     t: number,
     posture: IAutoMovieMotionHumanPosture,
   ) => IAutoMovieMotionHumanPerformanceAim.IResult {
-    return HumanPerformanceAim.prepareAim(this.resolved, target, own);
+    return prepareHumanAimTarget(this.resolved, target, own);
   }
 }
 
@@ -590,12 +504,12 @@ export namespace AutoMovieMotionHumanPerformance {
    * that times its own strokes inside an overlay starts them no earlier and
    * ends them no later than this from its ends.
    */
-  export const FADE: number = HumanSegmentClock.FADE;
+  export const FADE: number = HUMAN_SEGMENT_CLOCK_FADE;
 
   /**
    * The step a displayed pose's rates are read over, seconds: 1 ms, the
    * central difference the performance takes of a shown pose (a transition's
    * entering velocity, a carrier's root velocity at a contact).
    */
-  export const STEP: number = HumanSegmentClock.STEP;
+  export const STEP: number = HUMAN_SEGMENT_CLOCK_STEP;
 }

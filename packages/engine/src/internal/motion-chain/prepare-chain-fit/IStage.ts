@@ -1,0 +1,38 @@
+import type {
+  IAutoMovieHingedArmSwivel,
+  IAutoMovieHingedChainGeometry,
+  IAutoMoviePose,
+  IAutoMoviePrepareChainRigConstants,
+  IAutoMovieResolvedBones,
+} from "@automovie/interface";
+
+/**
+ * What a chain fit reads of its rig and rest geometry alone, prepared before
+ * any source pose: one limb prepares it once, a one-shot fit for itself.
+ */
+export interface IStage {
+  /** The fit's rig-only readers (`prepareChainRigConstants`). */
+  constants: IAutoMoviePrepareChainRigConstants.IRig;
+
+  /**
+   * The chain's swivel geometry before a root frame; null for a chain without
+   * rest geometry.
+   */
+  swivel:
+    | ((
+        upper: IAutoMovieHingedChainGeometry["upper"],
+      ) => IAutoMovieHingedArmSwivel.IPrepared)
+    | null;
+
+  /** The effector's frame and its ancestors' under a complete pose. */
+  readSource(pose: IAutoMoviePose): IAutoMovieResolvedBones;
+
+  /** The mid bone's frame and its ancestors' under a complete pose. */
+  readReference(pose: IAutoMoviePose): IAutoMovieResolvedBones;
+
+  /**
+   * Admit a complete source pose through the rig's own reader; false where the
+   * reader is not the rig's own. Absent without a prepared pose resolution.
+   */
+  admits: ((pose: IAutoMoviePose) => boolean) | undefined;
+}

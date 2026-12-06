@@ -3,7 +3,7 @@
   "compilerOptions": {
     "rootDir": "src",
     "outDir": "lib",
-    "types": ["node"],
+    "types": ["*"],
     "module": "NodeNext",
     "moduleResolution": "NodeNext",
     "jsx": "react-jsx"

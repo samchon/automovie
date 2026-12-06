@@ -11,6 +11,7 @@ export type IAutoMovieHumanForceSite =
   | IAutoMovieHumanForceSiteRegion
   | IAutoMovieHumanForceSiteBonePoint;
 
+/** The authored forms of a force site. */
 export namespace IAutoMovieHumanForceSite {
   /**
    * A force site as authored: tagged, a bare region name, or an earlier

@@ -1,5 +1,7 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { HandheldDevice } from "./internal/HandheldDevice";
+import type { IHandheldDeviceParams } from "../internal/handheld-electronics/IHandheldDeviceParams";
+
+import { createTabletArchetype } from "../internal/handheld-electronics/createTabletArchetype";
 
 /**
  * Constructs an upright iPad-sized case with a front screen and full-height
@@ -19,13 +21,13 @@ export namespace AutoMovieArchetypeTablet {
    * @throws {AutoMovieArchetypeRefusal} If the catalogue model is unavailable.
    */
   export function create(
-    params: AutoMovieArchetypeTablet.IParams = {},
+    params: AutoMovieArchetypeTablet.IParams | undefined = undefined,
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeTablet.Affordance,
     AutoMovieArchetypeTablet.Dimension
   > {
-    return HandheldDevice.fullFace("tablet", "tablet", params, seed, "screen");
+    return createTabletArchetype(params, seed);
   }
 
   /* The parameters and affordance identifiers of {@link AutoMovieArchetypeTablet}. */
@@ -50,7 +52,7 @@ export namespace AutoMovieArchetypeTablet {
   export type Affordance = "grip" | "screen";
 
   /** Optional scene ID and Wi-Fi or cellular configuration. */
-  export interface IParams extends Pick<HandheldDevice.IParams, "id"> {
+  export interface IParams extends Pick<IHandheldDeviceParams, "id"> {
     /** Selects the dimension and mass record. Defaults to `wifi` without a seed. */
     model?: Model;
   }

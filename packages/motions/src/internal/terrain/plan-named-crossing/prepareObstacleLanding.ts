@@ -1,0 +1,78 @@
+import {
+  AutoMovieEnginePhysics,
+  AutoMovieEngineQuaternion,
+} from "@automovie/engine";
+import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanPropReader, IAutoMoviePhysicalShape, IAutoMoviePhysicalShapeBounds, IAutoMovieRigidTransform } from "@automovie/interface";
+import type { IHumanFramePrepared } from "../../stair-contact/IHumanFramePrepared";
+import { humanFrameTurn } from "../../reference-frames/humanFrameTurn";
+import { refusal as crossingSurfaceRefusal } from "../crossing-surface/refusal";
+import { BEYOND } from "./BEYOND";
+import type { ILanding } from "./ILanding";
+
+/**
+ * Land on the floor beyond an obstacle that spans the path ahead.
+ */
+export function prepareObstacleLanding(
+  context: IAutoMovieMotionHumanActionContext,
+  frame: IHumanFramePrepared,
+): (obstacle: string) => ILanding {
+  const beyond: number = BEYOND * context.body.measure.footLength;
+  return (obstacle: string): ILanding => {
+    const reader: IAutoMovieMotionHumanPropReader = context.prop(obstacle);
+    const shapes: readonly IAutoMoviePhysicalShape[] = reader.prop.shapes ?? [];
+    if (shapes.length === 0)
+    throw crossingSurfaceRefusal(
+      "obstacle",
+      obstacle,
+      "the object has no collision shapes to cross",
+    );
+    const world: IAutoMovieRigidTransform = reader.frame(context.offset);
+    const placed: IAutoMovieRigidTransform = {
+      position: frame.local(world.position),
+      rotation: AutoMovieEngineQuaternion.multiply(
+        humanFrameTurn(-context.entry.posture.yaw),
+        world.rotation,
+      ),
+    };
+    const extents: IAutoMoviePhysicalShapeBounds.IResult[] = shapes.map(
+      (shape: IAutoMoviePhysicalShape): IAutoMoviePhysicalShapeBounds.IResult =>
+        AutoMovieEnginePhysics.preparePhysicalShapeBounds(shape)(placed),
+    );
+    const far: number = Math.max(
+    ...extents.map(
+      (e: IAutoMoviePhysicalShapeBounds.IResult): number => e.max.z,
+    ),
+  );
+    const near: number = Math.min(
+    ...extents.map(
+      (e: IAutoMoviePhysicalShapeBounds.IResult): number => e.min.z,
+    ),
+  );
+    const left: number = Math.min(
+    ...extents.map(
+      (e: IAutoMoviePhysicalShapeBounds.IResult): number => e.min.x,
+    ),
+  );
+    const right: number = Math.max(
+    ...extents.map(
+      (e: IAutoMoviePhysicalShapeBounds.IResult): number => e.max.x,
+    ),
+  );
+    if (near <= 0 || far <= near || left >= 0 || right <= 0)
+    throw crossingSurfaceRefusal(
+      "obstacle",
+      obstacle,
+      "the named shape must span the path ahead",
+    );
+    return {
+      params: {
+        to: frame.point({
+          x: 0,
+          y: 0,
+          z: far + beyond,
+        }),
+      },
+      subjects: [obstacle],
+    };
+  };
+}

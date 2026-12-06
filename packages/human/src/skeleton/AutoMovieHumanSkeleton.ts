@@ -1,33 +1,25 @@
 import type {
-  AutoMovieHumanPoseProjectionEvaluator,
-  IAutoMovieHumanBindBone,
-  IAutoMovieHumanBodyCalibration,
-  IAutoMovieHumanFootSurface,
-  IAutoMovieHumanJointCentres,
-  IAutoMovieHumanNeckSurface,
-  IAutoMovieHumanNeutral,
   IAutoMovieHumanParameters,
   IAutoMovieHumanPoseEvaluator,
-  IAutoMovieHumanPoseProjection,
-  IAutoMovieHumanPreparedKinematics,
   IAutoMovieHumanSkeleton,
 } from "@automovie/interface";
 
-import { AutoMovieHumanBodyAnatomy } from "../generation/AutoMovieHumanBodyAnatomy";
-import { AutoMovieHumanBodyLaw } from "../generation/AutoMovieHumanBodyLaw";
-import { AutoMovieHumanFootSurface } from "../generation/AutoMovieHumanFootSurface";
-import { AutoMovieHumanNeckSurface } from "../generation/AutoMovieHumanNeckSurface";
-import { AutoMovieHumanBindingInputs } from "./AutoMovieHumanBindingInputs";
-import { AutoMovieHumanJointCentres } from "./AutoMovieHumanJointCentres";
-import { AutoMovieHumanNeutral } from "./AutoMovieHumanNeutral";
-import { AutoMovieHumanPreparedKinematics } from "./AutoMovieHumanPreparedKinematics";
-import { AutoMovieHumanSkeletonMath } from "./AutoMovieHumanSkeletonMath";
+import { humanSkeletonGenerate } from "../internal/kinematics/skeleton/humanSkeletonGenerate";
+import { humanSkeletonPrepare } from "../internal/kinematics/skeleton/humanSkeletonPrepare";
 
 /**
  * Lightweight Human forward kinematics in a +X forward, +Y up and +Z
  * anatomical-left frame. The bind supplies the rest bones a skin follows.
  * Clinical values start at anatomical neutral, and exported placement rotations
  * are relative to the bind.
+ *
+ * Both operations read their joint radii and neutral from the realized
+ * continuous skin. That realization does not yet finish for a person's
+ * parameters, so both currently refuse with "Stickman skeleton needs the
+ * trunk chain", as 0.5.0 did; motion and display read
+ * `AutoMovieHumanCanonicalBody` instead. Reopens when the skin realization
+ * completes, or when the radii and neutral rings derive from the parameters
+ * without it.
  */
 export namespace AutoMovieHumanSkeleton {
   /**
@@ -38,9 +30,9 @@ export namespace AutoMovieHumanSkeleton {
    */
   export function generate(
     params: IAutoMovieHumanParameters,
-    clamp: boolean = true,
+    clamp: boolean | undefined = undefined,
   ): IAutoMovieHumanSkeleton.IOutput {
-    return prepare(params)(params.pose ?? {}, clamp);
+    return humanSkeletonGenerate(params, clamp);
   }
 
   /**
@@ -52,92 +44,8 @@ export namespace AutoMovieHumanSkeleton {
    */
   export function prepare(
     params: IAutoMovieHumanParameters,
-    options: IAutoMovieHumanSkeleton.IPrepareOptions = {},
+    options: IAutoMovieHumanSkeleton.IPrepareOptions | undefined = undefined,
   ): IAutoMovieHumanPoseEvaluator {
-    const height: number = AutoMovieHumanBodyAnatomy.resolve(params).stature;
-    if (height <= 0)
-      throw new Error("Human stickman requires a positive stature");
-
-    // The skeleton is derived from the same calibration the skin is lofted
-    // from, the shape law's output for these parameters.
-    const calibration: IAutoMovieHumanBodyCalibration =
-      options.calibration ?? AutoMovieHumanBodyLaw.calibrate(params).body;
-    const mmScale: number = height / calibration.stature;
-    const scale: number = mmScale / 1000;
-    const footSurface: IAutoMovieHumanFootSurface.IOutput | undefined =
-      options.footSurface
-        ? AutoMovieHumanFootSurface.derive(calibration, scale)
-        : undefined;
-    const neckSurface: IAutoMovieHumanNeckSurface.IOutput | undefined =
-      options.neckSurface
-        ? AutoMovieHumanNeckSurface.derive(
-            calibration,
-            scale,
-            AutoMovieHumanBodyAnatomy.resolve(params).neckCircumference,
-            AutoMovieHumanBodyLaw.headInputs(params).neckLength,
-          )
-        : undefined;
-
-    const bind: IAutoMovieHumanJointCentres.IJoint[] =
-      AutoMovieHumanJointCentres.derive(calibration);
-    const neutral: IAutoMovieHumanNeutral.IOutput =
-      AutoMovieHumanNeutral.derive(
-        AutoMovieHumanBindingInputs.rings(
-          calibration,
-          AutoMovieHumanNeutral.LEVEL,
-        ),
-        bind,
-      );
-    const joints: IAutoMovieHumanJointCentres.IJoint[] = neutral.joints;
-    const kinematics: IAutoMovieHumanPreparedKinematics.IPrepared =
-      AutoMovieHumanPreparedKinematics.prepare(joints, neutral, scale, mmScale);
-    const rest: IAutoMovieHumanBindBone[] = bind.map(
-      (joint: IAutoMovieHumanJointCentres.IJoint): IAutoMovieHumanBindBone => ({
-        bone: joint.bone,
-        parent: joint.parent,
-        position: AutoMovieHumanSkeletonMath.times(joint.position, scale),
-        tip: joint.tip === null
-          ? null
-          : AutoMovieHumanSkeletonMath.times(joint.tip, scale),
-        radius: joint.radius * scale,
-      }),
-    );
-
-    const evaluate: IAutoMovieHumanPoseEvaluator = (
-      input: NonNullable<IAutoMovieHumanParameters["pose"]> = {},
-      clamp: boolean = true,
-    ): IAutoMovieHumanSkeleton.IOutput => {
-      const output: IAutoMovieHumanPoseProjection = kinematics.evaluate(
-        input,
-        clamp,
-      );
-      return {
-        bones: rest.map(
-          (bone: IAutoMovieHumanBindBone): IAutoMovieHumanBindBone => ({
-            ...bone,
-            position: [...bone.position],
-            tip: bone.tip === null ? null : [...bone.tip],
-          }),
-        ),
-        posed: output.posed,
-        clamped: output.clamped,
-        ...(neckSurface === undefined
-          ? {}
-          : { neckSurface: structuredClone(neckSurface) }),
-        ...(footSurface === undefined ? {} : { footSurface }),
-      };
-    };
-    evaluate.project = (
-      names: readonly string[],
-    ): AutoMovieHumanPoseProjectionEvaluator => {
-      const selection: IAutoMovieHumanPreparedKinematics.ISelection =
-        kinematics.select(names);
-      return (
-        input: NonNullable<IAutoMovieHumanParameters["pose"]> = {},
-        clamp: boolean = true,
-      ): IAutoMovieHumanPoseProjection =>
-        kinematics.evaluate(input, clamp, selection);
-    };
-    return evaluate;
+    return humanSkeletonPrepare(params, options);
   }
 }

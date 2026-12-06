@@ -10,12 +10,12 @@ import type {
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import {
   prepareClimbStairsFlightFlight,
-} from "../../compose/stairs/prepareClimbStairsFlightFlight";
+} from "../../internal/stair-contact/prepareClimbStairsFlightFlight";
 import {
   prepareClimbStairsFlightSurface,
-} from "../../compose/stairs/prepareClimbStairsFlightSurface";
-import { prepareHumanFootSockets } from "../../posture/internal/prepareHumanFootSockets";
-import { prepareHumanFrameLocal } from "../../posture/internal/prepareHumanFrameLocal";
+} from "../../internal/stair-contact/prepareClimbStairsFlightSurface";
+import { prepareHumanFootSockets } from "../../internal/foot-support/prepareHumanFootSockets";
+import { prepareHumanFrameLocal } from "../../internal/reference-frames/prepareHumanFrameLocal";
 import { AutoMovieMotionHumanTerrain } from "../../terrain/AutoMovieMotionHumanTerrain";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { FamilyCaseKit } from "./FamilyCaseKit";

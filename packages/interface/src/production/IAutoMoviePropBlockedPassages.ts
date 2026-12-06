@@ -14,9 +14,9 @@ export namespace IAutoMoviePropBlockedPassages {
    * reported by neither this query nor the validator, because a passage nothing
    * measures cannot be proven blocked and guessing where the hole is would be
    * worse than saying nothing. A model present in the record but without
-   * measurable vertices instead receives builtPlacedPartBoxes' degenerate box
-   * at the staged fill element's world origin; this query preserves that
-   * fallback.
+   * measurable vertices instead receives
+   * AutoMovieEngineBuiltEnvironment.placedPartBoxes' degenerate box at the
+   * staged fill element's world origin; this query preserves that fallback.
    *
    * A connector is swept from its own route: each segment's box widens by half
    * the usable width horizontally and rises by the clear height, which is the

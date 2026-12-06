@@ -1,5 +1,11 @@
 import type { IAutoMovieHumanDigitProfile } from "@automovie/interface";
 
+import { HUMAN_DIGIT_STATIONS_JOINT_STEP } from "../internal/digit/digit-stations/HUMAN_DIGIT_STATIONS_JOINT_STEP";
+import { HUMAN_DIGIT_STATIONS_JOINT_WINDOW } from "../internal/digit/digit-stations/HUMAN_DIGIT_STATIONS_JOINT_WINDOW";
+import { HUMAN_DIGIT_STATIONS_RESOLVE } from "../internal/digit/digit-stations/HUMAN_DIGIT_STATIONS_RESOLVE";
+import { HUMAN_DIGIT_STATIONS_STEP } from "../internal/digit/digit-stations/HUMAN_DIGIT_STATIONS_STEP";
+import { humanDigitStationsOf } from "../internal/digit/digit-stations/humanDigitStationsOf";
+
 /**
  * Where along a digit's centre line its sections stand.
  *
@@ -25,17 +31,17 @@ import type { IAutoMovieHumanDigitProfile } from "@automovie/interface";
  */
 export namespace AutoMovieHumanDigitStations {
   /** Spacing of a digit's sections along its line, mm: the reference's own spacing of 1.9 mm, rounded. */
-  export const STEP: number = 2;
+  export const STEP = HUMAN_DIGIT_STATIONS_STEP;
 
   /** Spacing within a joint's window, mm: half the base spacing. */
-  export const JOINT_STEP: number = 1;
+  export const JOINT_STEP = HUMAN_DIGIT_STATIONS_JOINT_STEP;
 
   /**
    * Half width of a joint's window, mm: about half of the half-length over
    * which the line turns (the elbow's rule scaled to the joint, 0.9 of its
    * radius, near 8 mm for a finger's PIP), a convention of the hand's joints.
    */
-  export const JOINT_WINDOW: number = 4;
+  export const JOINT_WINDOW = HUMAN_DIGIT_STATIONS_JOINT_WINDOW;
 
   /**
    * Stations per half width inside a relief window: a C2 window read by the
@@ -43,7 +49,7 @@ export namespace AutoMovieHumanDigitStations {
    * keeps its height to about one percent; one or two samples across a
    * window narrower than the base step turn its bump into a step.
    */
-  export const RESOLVE: number = 4;
+  export const RESOLVE = HUMAN_DIGIT_STATIONS_RESOLVE;
 
   /**
    * The stations of one digit, increasing, from its first section to its cap.
@@ -60,48 +66,6 @@ export namespace AutoMovieHumanDigitStations {
     joints: readonly number[],
     windows: readonly IAutoMovieHumanDigitProfile.IWindow[],
   ): number[] {
-    for (const w of windows)
-      if (w.half <= 0)
-        throw new RangeError(
-          `A digit's relief window at ${w.at} mm needs a positive half width, not ${w.half} mm`,
-        );
-    const out: number[] = [first];
-    const last: number = cap - 2.5;
-
-    // Walk from the first section, closing the step inside a joint's window
-    // and inside every relief window to a share of its half width. Every
-    // step is positive, so the walk reaches the cap after at most
-    // (last - first) over the least step; a step under half an ulp of the
-    // arc length would leave it standing, and is refused.
-    let s: number = first;
-    while (s < last) {
-      const near: boolean = joints.some(
-        (j: number): boolean => Math.abs(s - j) <= JOINT_WINDOW,
-      );
-      const fine: number = windows.reduce(
-        (step: number, w: IAutoMovieHumanDigitProfile.IWindow): number =>
-          Math.abs(s - w.at) <= w.half + step
-            ? Math.min(step, w.half / RESOLVE)
-            : step,
-        near ? JOINT_STEP : STEP,
-      );
-      if (s + fine <= s)
-        throw new RangeError(
-          `A digit's station step of ${fine} mm does not advance its arc length past ${s} mm`,
-        );
-      s += fine;
-      if (s < last) out.push(s);
-    }
-    for (const back of TIP_RINGS) out.push(cap - back);
-
-    // A ring closer than a tenth of a millimetre to its neighbour adds nothing.
-    return out.filter(
-      (x: number, i: number): boolean => i === 0 || x > out[i - 1]! + 0.1,
-    );
+    return humanDigitStationsOf(first, cap, joints, windows);
   }
-
-  /*
-   * Where the first tip rings stand before the cap, mm: the cap's last 1.2, 0.3 and 0.
-   */
-  const TIP_RINGS: readonly number[] = [1.2, 0.3, 0];
 }

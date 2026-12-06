@@ -1,0 +1,271 @@
+import { AutoMovieEngineGravity } from "@automovie/engine";
+import type { AutoMovieHumanSide, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanActionPlan, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanDefault, IAutoMovieMotionHumanPosture, IAutoMovieMotionHumanWalkFacing, IAutoMovieMotionHumanWalkGait, IAutoMovieMotionHumanWalkParams, IAutoMovieMotionManner, IAutoMovieVector3 } from "@automovie/interface";
+import { AutoMovieMotionHumanDefaults } from "../../authoring/AutoMovieMotionHumanDefaults";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import {
+  prepareCarryHumanArmSwing,
+} from "../arm-trajectory/swing/prepareCarryHumanArmSwing";
+import { motionManner } from "../phase-clock/motionManner";
+import type { IWalkFootEnd } from "../walk-foot-contacts/IWalkFootEnd";
+import { type IWalkLocomoteGroundGround } from "./IWalkLocomoteGroundGround";
+import { type IWalkLocomoteSwingPlaces } from "../locomotion/IWalkLocomoteSwingPlaces";
+import { type IWalkLocomoteSwingsSwing } from "./IWalkLocomoteSwingsSwing";
+import { type IWalkPoleCarriageHold } from "../locomotion/IWalkPoleCarriageHold";
+import type { IWalkTempoPlan } from "../walk-tempo/IWalkTempoPlan";
+import { WALK_ARM_SWING_RANGE } from "../locomotion/WALK_ARM_SWING_RANGE";
+import { WALK_ELBOWS_RANGE } from "../locomotion/WALK_ELBOWS_RANGE";
+import { WALK_STRIDE_RANGE } from "../gait-admission/WALK_STRIDE_RANGE";
+import { prepareWalkFacingShare } from "../locomotion/prepareWalkFacingShare";
+import { prepareWalkHorizontalRoot } from "../locomotion/prepareWalkHorizontalRoot";
+import { prepareWalkLocomoteGround } from "./prepareWalkLocomoteGround";
+import { prepareWalkLocomoteSolve } from "./prepareWalkLocomoteSolve";
+import { prepareWalkPoleCarriage } from "../locomotion/prepareWalkPoleCarriage";
+import { prepareWalkPoleCarriageWrite } from "../locomotion/prepareWalkPoleCarriageWrite";
+import { prepareWalkPosture } from "../locomotion/prepareWalkPosture";
+import { prepareWalkReachShort } from "../locomotion/prepareWalkReachShort";
+import { prepareWalkSupportHeight } from "./prepareWalkSupportHeight";
+import { walkCarriage } from "../locomotion/walkCarriage";
+import { walkClear } from "../locomotion/walkClear";
+import { walkClock } from "../walk-tempo/walkClock";
+import { walkClockSteps } from "../walk-tempo/walkClockSteps";
+import { walkClockWeary } from "../walk-tempo/walkClockWeary";
+import { walkLocomoteGroundScheduled } from "./walkLocomoteGroundScheduled";
+import { walkLocomoteSwingPlaces } from "../locomotion/walkLocomoteSwingPlaces";
+import { walkLocomoteSwings } from "../locomotion/walkLocomoteSwings";
+import { walkPoleCarriageGrips } from "../locomotion/walkPoleCarriageGrips";
+import { walkPoleCarriageKept } from "../locomotion/walkPoleCarriageKept";
+import { walkStationCadenced } from "../locomotion/walkStationCadenced";
+import { walkStationResolve } from "../locomotion/walkStationResolve";
+import { walkSwing } from "../walk-foot-contacts/walkSwing";
+import { walkWindows } from "../locomotion/walkWindows";
+import { prepareEntryTilt } from "./walk-locomote/prepareEntryTilt";
+import { preparePeriod } from "./walk-locomote/preparePeriod";
+import { preparePelvis } from "./walk-locomote/preparePelvis";
+import { prepareClosing } from "./walk-locomote/prepareClosing";
+import { prepareStepped } from "./walk-locomote/prepareStepped";
+import { preparePosture } from "./walk-locomote/preparePosture";
+
+/**
+ * Plan stepping locomotion in a gait: footprints, their timing, the pelvis and
+ * the arms, shared by walking and running.
+ * @param given The action's context; `pace` is read by the caller only.
+ * @param gait The gait.
+ * @param lead The requested first swing foot at a standing entry.
+ * @returns The plan.
+ */
+export function walkLocomote(
+  given: IAutoMovieMotionHumanActionContext<
+    Omit<IAutoMovieMotionHumanWalkParams, "pace">
+  >,
+  gait: IAutoMovieMotionHumanWalkGait,
+  lead?: AutoMovieHumanSide,
+): IAutoMovieMotionHumanActionPlan {
+  // A station is a way read from its slot; without one the context is as given.
+  const context: IAutoMovieMotionHumanActionContext<
+    Omit<IAutoMovieMotionHumanWalkParams, "pace">
+  > = walkStationResolve(given);
+  const body: IAutoMovieMotionHumanBody = context.body;
+  const m: IAutoMovieMotionHumanBody["measure"] = body.measure;
+  const l: number = m.hipHeight;
+  const froude: number = gait.froude;
+  const p: Omit<IAutoMovieMotionHumanWalkParams, "pace"> = context.params;
+  const facing: IAutoMovieMotionHumanWalkFacing.IFacing | undefined = p.facing;
+  // The manner's gait factors: its step and swing scale the authored step
+  // and arm swing, and its tempo divides the speed at that step, so a weary
+  // walk is slower in cadence as well as shorter in step.
+  const manner: IAutoMovieMotionManner.IModifiers = motionManner(
+    context,
+    p.manner,
+  );
+  const speed: number =
+    Math.sqrt(froude * AutoMovieEngineGravity.STANDARD * l) / manner.tempo;
+  const authored: Record<"stride" | "arms", number> = {
+    stride: p.stride ?? 1,
+    arms: p.armSwing ?? 1,
+  };
+  const elbows: number = p.elbows ?? 0;
+  AutoMovieMotionHumanRefusal.Bound.within(
+    "stride",
+    authored.stride,
+    WALK_STRIDE_RANGE.minimum,
+    WALK_STRIDE_RANGE.maximum,
+  );
+  AutoMovieMotionHumanRefusal.Bound.within(
+    "armSwing",
+    authored.arms,
+    WALK_ARM_SWING_RANGE.minimum,
+    WALK_ARM_SWING_RANGE.maximum,
+  );
+  AutoMovieMotionHumanRefusal.Bound.within(
+    "elbows",
+    elbows,
+    WALK_ELBOWS_RANGE.minimum,
+    WALK_ELBOWS_RANGE.maximum,
+    "degrees",
+  );
+  const stride: number = authored.stride * manner.step;
+  const arms: number = authored.arms * manner.swing;
+  walkClear(context);
+  // Step length follows the speed actually requested by the manner.
+  const effectiveFroude: number = froude / (manner.tempo * manner.tempo);
+  const forward: number = stride * l * gait.step(effectiveFroude);
+  // A walk that does not face its way keeps the share of its speed and
+  // step its direction allows, at the same cadence.
+  const share: number =
+    facing === undefined
+      ? 1
+      : prepareWalkFacingShare(body)(context.entry, p, facing, forward);
+  const longest: number = forward * share;
+  // A tired member walks slower; a cadenced gait keeps its count (`walkClock.weary`).
+  const weary: number = walkClockWeary(context, gait);
+  const { plan: steps, clock }: ReturnType<typeof walkClockSteps> =
+    walkClockSteps(
+      context,
+      {
+        body,
+        entry: context.entry,
+        to: p.to,
+        ...(p.via === undefined ? {} : { via: p.via }),
+        ...(p.face === undefined ? {} : { face: p.face }),
+        ...(facing === undefined ? {} : { facing }),
+        speed: speed * share * weary,
+        longest,
+        period: preparePeriod(context, gait),
+        swing: gait.swing,
+        gait,
+        ...walkStationCadenced(context, gait, speed * share * weary),
+      },
+      lead,
+    );
+  const duration: number = steps.end;
+  const claim: (hip: IAutoMovieVector3, ankle: IAutoMovieVector3) => number =
+    prepareWalkReachShort(body);
+
+  const pelvis: ReturnType<typeof preparePelvis> = preparePelvis(steps);
+  const { events, contacts }: ReturnType<typeof walkWindows> =
+    walkWindows(steps);
+  const tilt: ReturnType<typeof prepareEntryTilt> = prepareEntryTilt(
+    context.entry.posture,
+    steps,
+  );
+  // Every swing of the schedule, so each swing's constants are prepared as
+  // the walk is planned rather than on the first second that reads them.
+  const swings: IWalkLocomoteSwingsSwing[] = walkLocomoteSwings(steps);
+  const places: IWalkLocomoteSwingPlaces = walkLocomoteSwingPlaces(swings);
+
+  // The foot schedule and the swing both carry the original heel-strike time.
+  const closing: NonNullable<Parameters<typeof walkSwing>[5]> = prepareClosing(
+    steps.lastLanding,
+  );
+  // A flight gait's steps in place are a walk's (`walkStepsFootprints`).
+  const stepped: NonNullable<Parameters<typeof walkSwing>[6]> = prepareStepped(
+    steps.walked,
+  );
+  const scheduledAt: ReturnType<typeof walkSwing> = walkSwing(
+    body,
+    gait,
+    (side: AutoMovieHumanSide, t: number): IWalkFootEnd =>
+      walkLocomoteGroundScheduled(steps.foot(side, t)),
+    swings,
+    places,
+    closing,
+    stepped,
+  );
+
+  const walking: boolean =
+    gait.swing < 1 && gait.bob === undefined && steps.inPlace !== true;
+  const support: ReturnType<typeof prepareWalkSupportHeight> | undefined =
+    walking
+      ? prepareWalkSupportHeight(steps, body, gait.lift, pelvis, claim, swings)
+      : undefined;
+  const ground: IWalkLocomoteGroundGround = prepareWalkLocomoteGround(
+    {
+      body,
+      gait,
+      steps,
+      root: support?.root ?? steps.root,
+      pelvis,
+      claim,
+      support,
+      scheduled: scheduledAt,
+      rockers: steps.rockers,
+    },
+    swings,
+    places,
+  );
+  // A swing joins the stance it left and the stance it lands in, each
+  // settled at the swing's own two ends: constants of the step, settled once
+  // for the plan, as its descent and its flight are.
+  const unswung: ReturnType<typeof prepareWalkPosture> = prepareWalkPosture(
+    body,
+    gait,
+    arms,
+    elbows,
+    steps,
+    tilt,
+    prepareWalkLocomoteSolve(
+      {
+        body,
+        gait,
+        steps,
+        pelvis,
+        ground,
+        reached: walkSwing(
+          body,
+          gait,
+          ground.end,
+          swings,
+          places,
+          closing,
+          stepped,
+        ),
+      },
+      swings,
+      places,
+    ),
+    swings,
+    places,
+  );
+
+  // The swinging arms are carried clear of the body, the hands passing the
+  // thighs no nearer than they hang beside them, by one abduction read
+  // over one of its strides (`walkCarriage`), once for the plan.
+  const full: ReturnType<typeof unswung> = unswung();
+  const clearance: IAutoMovieMotionHumanDefault.INumbered =
+    AutoMovieMotionHumanDefaults.number(context, { key: "clearance.armSwing" });
+  const carried: Record<AutoMovieHumanSide, number> = walkCarriage(
+    body,
+    steps.events,
+    duration,
+    (t: number): IAutoMovieMotionHumanPosture => full(t, clock?.toFilm(t)),
+    clearance,
+  );
+
+  // A hand carrying a long prop is driven by the walk, which takes the prop
+  // over with a grip window, so the performance lets the walk's carriage
+  // reach it (`walkPoleCarriage`).
+  const poles: IWalkPoleCarriageHold[] = prepareWalkPoleCarriage(
+    context,
+    events,
+    duration,
+  );
+  const planned: IWalkTempoPlan = {
+    end: duration,
+    events,
+    contacts: [...contacts, ...walkPoleCarriageGrips(poles)],
+    defaults: [clearance.use],
+    ...(poles.length === 0
+      ? {}
+      : { holds: walkPoleCarriageKept(context, poles) }),
+    horizontalRoot: prepareWalkHorizontalRoot(body, gait, steps, tilt),
+    ...preparePosture(
+      unswung,
+      full,
+      prepareCarryHumanArmSwing(carried),
+      prepareWalkPoleCarriageWrite(body, poles),
+    ),
+  };
+
+  // The steps' timing: uneven, entrained to a beat, or kept on a station (`walkClock`).
+  return walkClock(context, planned, gait, clock);
+}

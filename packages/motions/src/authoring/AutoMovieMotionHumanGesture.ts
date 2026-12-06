@@ -1,11 +1,5 @@
-import type {
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanGesture,
-  IAutoMovieMotionHumanPhases,
-} from "@automovie/interface";
-
-import { HumanGestureStroke } from "../compose/internal/HumanGestureStroke";
-import { prepareHumanPlan } from "../compose/prepared/prepareHumanPlan";
+import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanGesture } from "@automovie/interface";
+import { gesturePrepareStroke } from "../internal/gesture/gesturePrepareStroke";
 
 /** Commands for timing and fitting communicative strokes. */
 export namespace AutoMovieMotionHumanGesture {
@@ -24,36 +18,6 @@ export namespace AutoMovieMotionHumanGesture {
     context: IAutoMovieMotionHumanActionContext,
     props: IAutoMovieMotionHumanGesture.IParams,
   ): IAutoMovieMotionHumanGesture.IPreparedStroke {
-    const stroke: HumanGestureStroke.IStroke = HumanGestureStroke.prepareStroke(
-      {
-        ...context,
-        params: props,
-      },
-    );
-    return {
-      phases: stroke.natural,
-      bind(
-        phases: IAutoMovieMotionHumanPhases<IAutoMovieMotionHumanGesture.Instant>,
-      ): IAutoMovieMotionHumanGesture.IBoundStroke {
-        const plan: ReturnType<typeof stroke.bind> = stroke.bind(phases);
-        if ("part" in plan) return plan;
-        return {
-          part: prepareHumanPlan(
-            plan,
-            plan.channels === undefined
-              ? undefined
-              : {
-                  name: "gesture",
-                  channels: plan.channels,
-                  start: 0,
-                  end: plan.end,
-                },
-          ),
-          ...(plan.balanceWindow === undefined
-            ? {}
-            : { balanceWindow: plan.balanceWindow }),
-        };
-      },
-    };
+    return gesturePrepareStroke(context, props);
   }
 }

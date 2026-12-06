@@ -18,7 +18,7 @@ import type {
 import { AutoMovieMotionHumanHandFrame, AutoMovieMotionHumanRefusal } from "@automovie/motions";
 import { strict as assert } from "node:assert";
 
-import { AutoMovieMotionHumanAuditPartner } from "../../packages/motions/src/audit/internal/AutoMovieMotionHumanAuditPartner";
+import { measureHumanAuditPartnerContact } from "../../packages/motions/src/internal/collider-audit/measureHumanAuditPartnerContact";
 import { PlaygroundPerformance } from "../src/playground/package/PlaygroundPerformance";
 import type { IPlaygroundComposition } from "../src/playground/structures/IPlaygroundComposition";
 import { SCENES_DAILY } from "../src/scenes/data/SCENES_DAILY";
@@ -158,7 +158,7 @@ function checkTake(
   }
   for (const [a, b] of PAIRS) {
     const audit: IAutoMovieMotionHumanAuditMeasure =
-      AutoMovieMotionHumanAuditPartner.measure(
+      measureHumanAuditPartnerContact(
         {
           end: film.end,
           bones: (subject) => film.bones(subject),

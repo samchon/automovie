@@ -1,0 +1,20 @@
+import type { AutoMovieHumanSide, IAutoMovieMotionHumanBody, IAutoMovieMotionHumanPosture } from "@automovie/interface";
+
+import { AutoMovieMotionHumanBend } from "../../authoring/AutoMovieMotionHumanBend";
+import { prepareWardrobeFootSupport } from "./prepareWardrobeFootSupport";
+import type { IWristBend } from "./prepare-wardrobe-foot-placed-bend/IWristBend";
+
+/** Solve the leg goals before binding the obstacle profile for the wrist. */
+export function prepareWardrobeFootPlacedBend(
+  body: IAutoMovieMotionHumanBody,
+  hand: AutoMovieHumanSide,
+): (posture: IAutoMovieMotionHumanPosture) => IWristBend {
+  const support = prepareWardrobeFootSupport(body);
+  const bend = AutoMovieMotionHumanBend.prepareSolveAt({
+    body,
+    side: hand,
+    fallback: "hang",
+  });
+  return (posture): IWristBend =>
+    bend({ posture, trunk: support(posture) });
+}

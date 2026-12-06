@@ -1,5 +1,6 @@
 import {
   AutoMovieEngineBoneIndex,
+  AutoMovieEngineFilmTolerance,
   AutoMovieEngineKinematics,
   AutoMovieEngineQuaternion,
   AutoMovieEngineVector3,
@@ -8,6 +9,7 @@ import type {
   AutoMovieHumanoidBone,
   AutoMovieHumanoidSocket,
   IAutoMovieHumanoidSurfaces,
+  IAutoMovieMotionHumanAuditTangle,
   IAutoMovieMotionHumanPreparedContact,
   IAutoMovieMotionHumanFoot,
   IAutoMovieMotionHumanPerformance,
@@ -25,8 +27,8 @@ import {
 } from "@automovie/motions";
 import { strict as assert } from "node:assert";
 
-import { HUMAN_FOOT_BEARING } from "../../packages/motions/src/posture/internal/HUMAN_FOOT_BEARING";
-import { seated } from "../../packages/motions/src/everyday/internal/seated";
+import { preparePose as prepareTangle } from "../../packages/motions/src/internal/collider-audit/auto-movie-motion-human-audit-tangle/preparePose";
+import { HUMAN_FOOT_BEARING } from "../../packages/motions/src/internal/foot-support/HUMAN_FOOT_BEARING";
 import { PlaygroundPerformance } from "../src/playground/package/PlaygroundPerformance";
 import type { IPlaygroundComposition } from "../src/playground/structures/IPlaygroundComposition";
 import { SceneTake } from "../src/scenes/SceneTake";
@@ -35,6 +37,7 @@ import { SceneArchetype } from "../src/scenes/package/SceneArchetype";
 import type { IScene } from "../src/scenes/structures/IScene";
 import type { checkSceneTakes } from "./checkSceneTakes";
 import { sceneAffordanceFrame } from "./sceneAffordanceFrame";
+import { point as seatedPoint } from "../../packages/motions/src/internal/seated-placement/seated/point";
 
 /** The ride's sampled shares, through its start, cruise and stop. */
 const RIDE_SHARES: readonly number[] = [0.2, 0.43, 0.67, 0.88];
@@ -70,7 +73,8 @@ const PUSH_HANDLES: readonly (readonly [string, AutoMovieHumanoidSocket])[] = [
  * 2. Through the trolley push both wrists stay on their handle rods.
  * 3. The vehicle travels and stands still for its last 0.3 s. The car's driver
  *    door is open at 4.6 s and shut at the end; the bicycle ride begins and
- *    ends with a stopped transfer.
+ *    ends with a stopped transfer. The rider's arms clear the legs through grip
+ *    acquisition, pedalling and the stopped handover.
  * 4. A bicycle trajectory that starts during the transfer refuses.
  *
  * Scenarios 1 to 3 read each take as `scenes` already plays it, or as the
@@ -124,12 +128,57 @@ function read(played: checkSceneTakes.IPlayed): void {
       ({ name }: IAutoMovieMotionHumanSegment): boolean => name === "pushPull",
     );
     assert(ride !== undefined || push !== undefined, id);
-    if (ride !== undefined)
+    if (ride !== undefined) {
       checkRide(performance, model, object.subject, actor, ride, id);
+      if (id === "a-bicycle-ride") {
+        const dismount = motion.at(-1);
+        assert(dismount?.name === "bikeTransfer", id + " stopped dismount");
+        checkBicycleClearance(performance, actor, ride, dismount);
+      }
+    }
     if (push !== undefined)
       checkPush(performance, model, object.subject, actor, push);
   }
   checkTravel(performance, object.subject, id);
+}
+
+/** Observe both arm-to-leg directions as the rider takes and leaves the grips. */
+function checkBicycleClearance(
+  performance: IAutoMovieMotionHumanPerformance.IView,
+  actor: IAutoMovieMotionHumanPerformer,
+  ride: IAutoMovieMotionHumanSegment,
+  dismount: IAutoMovieMotionHumanSegment,
+): void {
+  // The ride contract gives both hands 0.6 s to close on their grips.
+  const acquisition = 0.6;
+  const times: number[] = [
+    ride.offset,
+    ride.offset + acquisition / 2,
+    ride.offset + acquisition,
+    ...RIDE_SHARES.map((share) => ride.offset + share * ride.motion.end),
+    dismount.entryTime,
+  ];
+  const arm = /UpperArm$|LowerArm$|Hand$/;
+  const leg = /UpperLeg$|LowerLeg$|Foot$/;
+  const bonesAt = performance.bones(actor.subject);
+  const tangle = prepareTangle(actor.body);
+  const read = (at: number): IAutoMovieMotionHumanAuditTangle.IPair[] =>
+    tangle(bonesAt(at)).filter(
+      ({ a, b }) =>
+        (arm.test(a) && leg.test(b)) || (arm.test(b) && leg.test(a)),
+    );
+  const samples = times.map(read);
+  for (const [index, pairs] of samples.entries()) {
+    const overlap = pairs.find(({ depth }) => depth > AutoMovieEngineFilmTolerance.SELF);
+    assert.equal(
+      overlap,
+      undefined,
+      `${actor.subject} ${overlap?.a}/${overlap?.b} at ${times[index]} s`,
+    );
+  }
+  for (let index = times.length - 1; index >= 0; index--)
+    assert.deepEqual(read(times[index]!), samples[index]);
+  assert.deepEqual(read(times[0]!), samples[0]);
 }
 
 /** Seat, foot rests and grips of one rider on the displayed vehicle. */
@@ -184,7 +233,7 @@ function checkRide(
       AutoMovieEngineQuaternion.inverse(support.pose.rotation),
       AutoMovieEngineVector3.subtract(seatPoint, support.pose.translation),
     );
-    const lift: number = seated.point(actor.body, {
+    const lift: number = seatedPoint(actor.body, {
       at: { x: 0, y: 0, z: 0 },
       yaw: 0,
       depth: support.site.depth,

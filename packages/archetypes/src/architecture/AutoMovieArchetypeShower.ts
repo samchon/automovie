@@ -1,8 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeSanitary } from "./AutoMovieArchetypeSanitary";
-import { SANITARY_BANDS } from "./constants/SANITARY_BANDS";
-import { FixtureDraw } from "./internal/FixtureDraw";
-import { SanitaryConstruction } from "./internal/SanitaryConstruction";
+
+import { createShowerArchetype } from "../internal/mounted-fixtures/createShowerArchetype";
 
 /** Public operations for Auto Movie Archetype Shower. */
 export namespace AutoMovieArchetypeShower {
@@ -16,31 +14,19 @@ export namespace AutoMovieArchetypeShower {
    *
    * @param params The scene identifier and any dimensions to fix inside their
    *   bands.
-   * @param seed The seed for the draws the author leaves open.
+   * @param seed Resolves unspecified values.
    * @returns The fixed model with its typed contacts.
    * @throws {AutoMovieArchetypeRefusal} If a supplied override lies outside the
    *   selected profile.
    */
   export function create(
-    params: AutoMovieArchetypeShower.IParams = {},
+    params: AutoMovieArchetypeShower.IParams | undefined = undefined,
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeShower.Affordance,
     AutoMovieArchetypeShower.Dimension
   > {
-    return FixtureDraw.installed<
-      AutoMovieArchetypeShower.Affordance,
-      AutoMovieArchetypeSanitary.Dimension
-    >(
-      "sanitary",
-      "transfer shower",
-      FixtureDraw.sanitary,
-      SANITARY_BANDS.shower,
-      SANITARY_BANDS,
-      params,
-      seed,
-      SanitaryConstruction.shower,
-    );
+    return createShowerArchetype(params, seed);
   }
 
   /**

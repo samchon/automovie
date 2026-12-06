@@ -2,7 +2,7 @@
 export namespace AutoMovieCliProductionPageTypes {
   /** Inputs for writing the generated page files. */
   export interface WriteProps {
-    /** The production's root folder. */
+    /** Production directory used to resolve the page's files. */
     root: string;
 
     /** Path of the subject module, relative to `root` or absolute. */
@@ -11,7 +11,7 @@ export namespace AutoMovieCliProductionPageTypes {
     /** Short page name used at the start of the scratch folder name. */
     kind: string;
 
-    /** The page's title. */
+    /** The page's `<title>` text. */
     title: string;
 
     /** The body's markup before the script. */

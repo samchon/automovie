@@ -1,10 +1,8 @@
-import {
-  AutoMovieEngineMotionSampling,
-  AutoMovieEngineMotionStride,
-} from "@automovie/engine";
-
 import type { AutoMovieArchetypeQuadruped } from "./AutoMovieArchetypeQuadruped";
 import { AutoMovieArchetypeQuadrupedGait } from "./AutoMovieArchetypeQuadrupedGait";
+
+import { prepareSwingQuadrupedMotionArchetype } from "../internal/quadruped-anatomy/prepareSwingQuadrupedMotionArchetype";
+import { prepareNodQuadrupedMotionArchetype } from "../internal/quadruped-anatomy/prepareNodQuadrupedMotionArchetype";
 
 /** Evaluates normalized foot swing and the stride's authored head pitch. */
 export namespace AutoMovieArchetypeQuadrupedMotion {
@@ -17,20 +15,7 @@ export namespace AutoMovieArchetypeQuadrupedMotion {
    *   `u` falls outside the closed interval.
    */
   export function prepareSwing(): (u: number) => ISwingResult {
-    const { share }: AutoMovieEngineMotionSampling.IMinimumJerk =
-      AutoMovieEngineMotionSampling.prepareMinimumJerk();
-    // Sample the existing quintic by its first-half value and exact time symmetry.
-    function progress(u: number): number {
-      return u <= 0.5 ? share(u) : 1 - share(1 - u);
-    }
-    return (u: number): ISwingResult => {
-      if (u < 0 || u > 1)
-        throw new RangeError("A quadruped swing share must be within [0, 1]");
-      return {
-        along: progress(u),
-        rise: progress(2 * Math.min(u, 1 - u)),
-      };
-    };
+    return prepareSwingQuadrupedMotionArchetype();
   }
 
   /**
@@ -52,22 +37,7 @@ export namespace AutoMovieArchetypeQuadrupedMotion {
     stride: AutoMovieArchetypeQuadrupedGait.IStride,
     duty: number,
   ): (phase: number) => number {
-    const head: AutoMovieArchetypeQuadrupedGait.IGait["nod"] =
-      AutoMovieArchetypeQuadrupedGait.of(species, stride.gait).nod;
-    const half: number = head.range / 2;
-    const reference: number =
-      head.timing === "support" || head.timing === "bob"
-        ? duty
-        : AutoMovieArchetypeQuadrupedGait.phase(
-            species,
-            stride,
-            stride.lead === "left" ? "leftFore" : "rightFore",
-          );
-    return AutoMovieEngineMotionStride.prepareHeadPitch(
-      head.timing,
-      half,
-      reference,
-    );
+    return prepareNodQuadrupedMotionArchetype(species, stride, duty);
   }
 
   /** The result of `swing`. */

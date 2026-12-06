@@ -8,7 +8,7 @@ import type { IAutoMovieMotionHumanStyleInactive } from "./IAutoMovieMotionHuman
  * body, load, props and the authored task.
  *
  * A preference fills a free control that its action family supports when the
- * action leaves that control unset. Values fixed by a registered row and values
+ * action leaves that control unset. Values fixed by a row and values
  * explicitly set on an action take precedence. Cues, contacts, holds, targets
  * and outcomes remain authoritative.
  *
@@ -26,7 +26,7 @@ import type { IAutoMovieMotionHumanStyleInactive } from "./IAutoMovieMotionHuman
  * @example
  *   Reuse this value as `performer.style` in each shot.
  *   ```ts
- *   const rheaStyle: IAutoMovieMotionHumanStyle = {
+ *   const style: IAutoMovieMotionHumanStyle = {
  *   seed: "rhea",
  *   armSwing: 0.7,
  *   effort: { flow: -0.3 },

@@ -6,8 +6,8 @@
  * Johnels and Willén 2006, J NeuroEng Rehabil 3:18, Table 2, twenty healthy
  * controls; the table of Murphy, Willén and Sunnerhagen 2011, Neurorehabil
  * Neural Repair 25:71, was not read), and the hand's attitude on the way there.
- * `AutoMovieMotionHumanTouchUpright` searches a vessel's facing and
- * `AutoMovieMotionHumanTouchDrink` its lean by it, and the touch stroke carries
+ * The touch law searches a vessel's facing (`IAutoMovieMotionHumanTouchUpright`)
+ * and its lean by it, and the touch stroke carries
  * a held vessel by its attitude.
  */
 export namespace IAutoMovieMotionHumanDrinkingArm {
@@ -19,12 +19,11 @@ export namespace IAutoMovieMotionHumanDrinkingArm {
      */
     tilt: number;
 
-    /** The shoulder's flexion, degrees, as the source measures it (`measured`). */
+    /** The shoulder's flexion, degrees, as the source measures it. */
     flexion: number;
 
     /**
-     * The shoulder's abduction, degrees, as the source measures it
-     * (`measured`).
+     * The shoulder's abduction, degrees, as the source measures it.
      */
     abduction: number;
 
@@ -56,8 +55,9 @@ export namespace IAutoMovieMotionHumanDrinkingArm {
 
   /**
    * The shoulder's flexion and abduction as Alt Murphy et al. 2006 measure them
-   * for the drinking task, in whose definition `FLEXION` and `ABDUCTION` are
-   * bounds: "for shoulder flexion/extension in sagittal plane and
+   * for the drinking task, in whose definition the drinking range's bounds
+   * (67.5 degrees of flexion and 65.3 of abduction, each the healthy
+   * drinkers' greatest plus two standard deviations) are stated: "for shoulder flexion/extension in sagittal plane and
    * abduction/adduction in frontal plane", the angle "between the vectors
    * joining the shoulder and elbow markers and the vertical vector from the
    * shoulder marker toward the hip". Each is the unsigned angle between the
@@ -67,8 +67,7 @@ export namespace IAutoMovieMotionHumanDrinkingArm {
    * still differs from the source: the planes are the body's heading's, where
    * the source's are the laboratory's; the points are the joints' centres,
    * where the source's are skin markers; and the source's own caution holds,
-   * that these "are not the true joint angles". Result returned by
-   * measureDrinkingShoulder. The flexion and the abduction,
+   * that these "are not the true joint angles". The flexion and the abduction,
    * degrees, unsigned.
    */
   export interface IMeasuredResult {

@@ -7,7 +7,7 @@ import type { IAutoMovieMotionHumanRopeTraverseRope } from "./IAutoMovieMotionHu
  * Crossing on an anchored rope: climbing it hand over hand with a foot lock,
  * descending it in alternating steps, a final rappel transfer or a bounded
  * slide, traversing a horizontal rope hanging or in a monkey crawl, and
- * swinging on it to a named landing. Register `HumanRope.rope` to use it.
+ * swinging on it to a named landing.
  *
  * The rope is a fixed prop's `bar` affordance, a taut line between its two
  * ends: upright for a climb, a descent or a swing, whose upper end is the

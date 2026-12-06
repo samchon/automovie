@@ -44,9 +44,13 @@ Tag the public namespace function that returns or registers the action. A privat
 
 Review computed inputs and dynamic paths before asserting delegation.
 
-A template only combines commands, and its primitives' unit tests verify every computation it calls. Verify the template by unit tests on its plan. Build no whole take or rendered figure to verify it.
+A template only combines primitives and commands, and its primitives' unit tests verify every computation it calls. Verify the template by unit tests on its plan. For representative inputs, assert the primitives and commands it composes, their order, parameters and timing, and its refusals.
 
-Own your templates' tests, legacy tests included, under [legacy tests](primitives/testing.md#legacy-tests). A template test imports only the packages' public entries and the helpers in `test/src/features/internal/`. It asserts no solver property, such as IK accuracy, swivel, curve shape, collision math, release physics or convergence; that test belongs to the primitive.
+A template test asserts no solver property, such as IK accuracy, swivel, curve shape, collision math, release physics or convergence; that test belongs to the primitive. Move any computation the template owns to its own owner, with its own unit test.
+
+Build no whole take or rendered figure in a template test. Scenarios cover the rendered result.
+
+Own your templates' tests under [test ownership](primitives/testing.md#test-ownership).
 
 Check each template on these points under [motion verification](laws/verification.md):
 
@@ -60,6 +64,6 @@ Check each template on these points under [motion verification](laws/verificatio
 | Seeds | [Draws that replay](laws/variation.md#independent-draws), with fixed cues kept |
 | Pose by time | The [structural checks](laws/verification.md#checks-that-can-fail) |
 
-Check data and timing on the plan alone, with every row's data in one table-driven case per family. Cover a family's rows with a pairwise covering array of the decisions they select, `test/src/features/internal/motionCoveringArray.ts`, rather than one take per row.
+Check data and timing on the plan alone, with every row's data in one table-driven case per family. Cover a family's rows with a pairwise covering array of the decisions they select, `tooling/test-runner/src/support/motions/motionCoveringArray.ts`, rather than one take per row.
 
 Keep a feature test that exposes a defect. Fix the defect at its owner in the same pull request, never by a workaround in the template. Record failed measurements and remaining failures in the family's sub-issue.

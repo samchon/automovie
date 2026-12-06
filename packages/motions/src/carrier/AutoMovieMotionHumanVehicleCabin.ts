@@ -1,23 +1,6 @@
-import type {
-  AutoMovieHumanSide,
-  IAutoMovieMotionFrameTarget,
-  IAutoMovieMotionFrameTargetSite,
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanBase,
-  IAutoMovieMotionHumanPrepared,
-  IAutoMovieMotionHumanPreparedPart,
-} from "@automovie/interface";
-
-import {
-  AutoMovieMotionHumanAuthoring,
-  AutoMovieMotionHumanBase,
-  AutoMovieMotionHumanEntry,
-  AutoMovieMotionHumanFoot,
-  AutoMovieMotionHumanGrip,
-  AutoMovieMotionHumanLook,
-  AutoMovieMotionHumanPhases,
-} from "../authoring";
-import { AutoMovieMotionHumanRefusal } from "../law";
+import type { IAutoMovieMotionHumanBase, AutoMovieHumanSide, IAutoMovieMotionFrameTargetSite, IAutoMovieMotionFrameTarget, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanPrepared } from "@automovie/interface";
+import { vehicleCabinDrive } from "../internal/vehicle-cabin/vehicleCabinDrive";
+import { vehicleCabinPilot } from "../internal/vehicle-cabin/vehicleCabinPilot";
 
 /** Seated performances that combine a live primary control and one lever stroke. */
 export namespace AutoMovieMotionHumanVehicleCabin {
@@ -98,11 +81,7 @@ export namespace AutoMovieMotionHumanVehicleCabin {
   export function drive(
     context: IAutoMovieMotionHumanActionContext<IDrive>,
   ): IAutoMovieMotionHumanPrepared {
-    const { wheel, mirror, selector }: IDrive = context.params;
-    return prepare(context, wheel, mirror, selector, {
-      scan: "mirrorCheck",
-      stroke: "shiftGear",
-    });
+    return vehicleCabinDrive(context);
   }
 
   /**
@@ -121,133 +100,6 @@ export namespace AutoMovieMotionHumanVehicleCabin {
   export function pilot(
     context: IAutoMovieMotionHumanActionContext<IPilot>,
   ): IAutoMovieMotionHumanPrepared {
-    const { yoke, instrument, throttle }: IPilot = context.params;
-    return prepare(context, yoke, instrument, throttle, {
-      scan: "instrumentScan",
-      stroke: "adjustThrottle",
-    });
-  }
-
-  interface ICues {
-    scan: "mirrorCheck" | "instrumentScan";
-    stroke: "shiftGear" | "adjustThrottle";
-  }
-
-  /** Put the same seated contacts and two-hand division on either cabin clock. */
-  function prepare(
-    context: IAutoMovieMotionHumanActionContext<ICabin>,
-    control: IAutoMovieMotionFrameTargetSite,
-    glance: IAutoMovieMotionFrameTarget,
-    lever: ILever,
-    cues: ICues,
-  ): IAutoMovieMotionHumanPrepared {
-    const { seat, feet, primaryHand, approach, scan, stroke, recover }: ICabin =
-      context.params;
-    const operatingHand: AutoMovieHumanSide =
-      primaryHand === "left" ? "right" : "left";
-    AutoMovieMotionHumanEntry.base(context, ["seated"]);
-    AutoMovieMotionHumanEntry.free(context, {
-      side: primaryHand,
-      axis: "primaryHand",
-    });
-    AutoMovieMotionHumanEntry.free(context, {
-      side: operatingHand,
-      axis: "lever",
-    });
-    const phases = AutoMovieMotionHumanPhases.sequence(context, {
-      phases: [
-        {
-          name: "approach",
-          length: AutoMovieMotionHumanRefusal.Bound.above(
-            "approach",
-            approach,
-            0,
-            "s",
-          ),
-          fixed: true,
-        },
-        {
-          name: cues.scan,
-          length: AutoMovieMotionHumanRefusal.Bound.above("scan", scan, 0, "s"),
-          fixed: true,
-        },
-        {
-          name: cues.stroke,
-          length: AutoMovieMotionHumanRefusal.Bound.above(
-            "stroke",
-            stroke,
-            0,
-            "s",
-          ),
-          fixed: true,
-        },
-        {
-          name: "recover",
-          length: AutoMovieMotionHumanRefusal.Bound.above(
-            "recover",
-            recover,
-            0,
-            "s",
-          ),
-          fixed: true,
-        },
-      ],
-    });
-    const base: IAutoMovieMotionHumanPreparedPart =
-      AutoMovieMotionHumanBase.ride(context, {
-        ...seat,
-        phases,
-        posture: "seat",
-      });
-    const riding: IAutoMovieMotionHumanActionContext =
-      AutoMovieMotionHumanAuthoring.over(context, [base]);
-    return AutoMovieMotionHumanAuthoring.prepare(context, {
-      phases,
-      base,
-      parts: [
-        AutoMovieMotionHumanFoot.plant(riding, {
-          phases,
-          side: "left",
-          target: feet.left,
-          start: "start",
-          end: "end",
-          track: "live",
-        }),
-        AutoMovieMotionHumanFoot.plant(riding, {
-          phases,
-          side: "right",
-          target: feet.right,
-          start: "start",
-          end: "end",
-          track: "live",
-        }),
-        AutoMovieMotionHumanGrip.on(riding, {
-          phases,
-          side: primaryHand,
-          target: control,
-          time: cues.scan,
-          take: false,
-          beneath: base,
-        }),
-        AutoMovieMotionHumanLook.at(riding, {
-          phases,
-          target: glance,
-          start: cues.scan,
-          end: cues.stroke,
-          recruit: "head",
-        }),
-        AutoMovieMotionHumanGrip.drive(riding, {
-          phases,
-          target: lever.target,
-          effector: { type: "hand", side: operatingHand, surface: "grip" },
-          mechanism: { type: "swing", angle: lever.angle },
-          start: cues.scan,
-          time: cues.stroke,
-          holdEnd: "recover",
-          end: "end",
-        }),
-      ],
-      decisive: cues.stroke,
-    });
+    return vehicleCabinPilot(context);
   }
 }

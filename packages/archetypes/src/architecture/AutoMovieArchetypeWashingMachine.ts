@@ -1,8 +1,6 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import type { AutoMovieArchetypeAppliance } from "./AutoMovieArchetypeAppliance";
-import { APPLIANCE_BANDS } from "./constants/APPLIANCE_BANDS";
-import { ApplianceConstruction } from "./internal/ApplianceConstruction";
-import { FixtureDraw } from "./internal/FixtureDraw";
+
+import { createWashingMachineArchetype } from "../internal/cabinet-and-appliance/createWashingMachineArchetype";
 
 /** Public operations for Auto Movie Archetype Washing Machine. */
 export namespace AutoMovieArchetypeWashingMachine {
@@ -18,31 +16,19 @@ export namespace AutoMovieArchetypeWashingMachine {
    *
    * @param params The scene identifier and any dimensions to fix inside their
    *   bands.
-   * @param seed The seed for the draws the author leaves open.
+   * @param seed Resolves unspecified values.
    * @returns The fixed model with its typed contacts.
    * @throws {AutoMovieArchetypeRefusal} If a supplied override lies outside the
    *   selected profile.
    */
   export function create(
-    params: AutoMovieArchetypeWashingMachine.IParams = {},
+    params: AutoMovieArchetypeWashingMachine.IParams | undefined = undefined,
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeWashingMachine.Affordance,
     AutoMovieArchetypeWashingMachine.Dimension
   > {
-    return FixtureDraw.installed<
-      AutoMovieArchetypeWashingMachine.Affordance,
-      AutoMovieArchetypeAppliance.Dimension
-    >(
-      "appliance",
-      "washing machine",
-      FixtureDraw.appliance,
-      APPLIANCE_BANDS.washingMachine,
-      APPLIANCE_BANDS,
-      params,
-      seed,
-      ApplianceConstruction.washingMachine,
-    );
+    return createWashingMachineArchetype(params, seed);
   }
 
   /**

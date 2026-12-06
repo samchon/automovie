@@ -1,16 +1,11 @@
-import {
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
-
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypePoolEdgeData } from "./internal/AutoMovieArchetypePoolEdgeData";
+
+import { POOL_EDGE_BANDS } from "../internal/field-and-court/POOL_EDGE_BANDS";
+import { POOL_EDGE_ESTIMATES } from "../internal/field-and-court/POOL_EDGE_ESTIMATES";
+import { POOL_EDGE_UNITS } from "../internal/field-and-court/POOL_EDGE_UNITS";
+import { createPoolEdgeArchetype } from "../internal/field-and-court/createPoolEdgeArchetype";
 
 /** Constructs the pool edge archetype from its recipe. */
 export namespace AutoMovieArchetypePoolEdge {
@@ -110,244 +105,7 @@ export namespace AutoMovieArchetypePoolEdge {
     AutoMovieArchetypePoolEdge.Affordance,
     AutoMovieArchetypePoolEdge.Dimension
   > {
-    const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypePoolEdge.Dimension> =
-      new AutoMovieArchetypeDrawSession<AutoMovieArchetypePoolEdge.Dimension>(
-        "poolEdge",
-        AutoMovieArchetypePoolEdge.UNITS,
-        seed,
-        params,
-      );
-    const kind: AutoMovieArchetypePoolEdge.Kind = params.kind;
-    const d: Partial<Record<AutoMovieArchetypePoolEdge.Dimension, number>> =
-      draw.dimensions(
-        AutoMovieArchetypePoolEdge.BANDS[kind],
-        AutoMovieArchetypePoolEdge.BANDS,
-      );
-    const builder: AutoMovieArchetypeBuilder<
-      AutoMovieArchetypePoolEdge.Affordance,
-      AutoMovieArchetypePoolEdge.Dimension
-    > = new AutoMovieArchetypeBuilder({
-      material: "composite",
-      acoustic: "stone",
-      id: params.id,
-      name: kind === "deckEdge" ? "pool edge" : "starting platform",
-      draw,
-    });
-    const width: number = d.width!;
-    const water: number = -d.freeboard!;
-    const floor: number = water - d.poolDepth!;
-
-    // The wall from the deck down to the pool's floor, the deck running back from its edge.
-    builder.box(
-      "wall",
-      AutoMovieEngineVector3.create(
-        width,
-        -floor,
-        AutoMovieArchetypePoolEdge.ESTIMATES.deck,
-      ),
-      AutoMovieEngineVector3.create(
-        0,
-        floor / 2,
-        -AutoMovieArchetypePoolEdge.ESTIMATES.deck / 2,
-      ),
-      {
-        color: "#d9dcd6",
-      },
-    );
-    const ledge: number = water - d.ledgeDepth!;
-    builder.box(
-      "rest-ledge",
-      AutoMovieEngineVector3.create(
-        width,
-        AutoMovieArchetypePoolEdge.ESTIMATES.ledge,
-        d.ledgeWidth!,
-      ),
-      AutoMovieEngineVector3.create(
-        0,
-        ledge - AutoMovieArchetypePoolEdge.ESTIMATES.ledge / 2,
-        d.ledgeWidth! / 2,
-      ),
-      { color: "#d9dcd6" },
-    );
-    builder.affordance({
-      id: "deck",
-      kind: "surface",
-      frame: AutoMovieArchetypeFrame.upright(
-        AutoMovieEngineVector3.create(0, 0, 0),
-      ),
-      extent: null,
-      width,
-    });
-    builder.affordance({
-      id: "deckFace",
-      kind: "surface",
-      materialPart: "wall",
-      frame: AutoMovieArchetypeFrame.upright(
-        AutoMovieEngineVector3.create(
-          0,
-          0,
-          -AutoMovieArchetypePoolEdge.ESTIMATES.deck / 2,
-        ),
-      ),
-      extent: null,
-      width,
-      depth: AutoMovieArchetypePoolEdge.ESTIMATES.deck,
-    });
-    builder.affordance({
-      id: "wall",
-      kind: "surface",
-      materialPart: "wall",
-      frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(0, floor / 2, 0),
-        AutoMovieEngineVector3.create(0, 0, 1),
-        AutoMovieEngineVector3.create(1, 0, 0),
-      ),
-      extent: null,
-      width,
-      depth: -floor,
-    });
-    builder.affordance({
-      id: "edge",
-      kind: "ledge",
-      frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(0, 0, 0),
-        AutoMovieEngineVector3.create(0, 1, 0),
-        AutoMovieEngineVector3.create(1, 0, 0),
-      ),
-      extent: null,
-      length: width,
-    });
-    builder.affordance({
-      id: "water",
-      kind: "surface",
-      frame: AutoMovieArchetypeFrame.upright(
-        AutoMovieEngineVector3.create(0, water, 0),
-      ),
-      extent: null,
-      width,
-    });
-    builder.affordance({
-      id: "restLedge",
-      kind: "ledge",
-      frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(0, ledge, d.ledgeWidth!),
-        AutoMovieEngineVector3.create(0, 1, 0),
-        AutoMovieEngineVector3.create(1, 0, 0),
-      ),
-      extent: null,
-      length: width,
-    });
-    if (kind === "deckEdge") return builder.build(d.mass!);
-
-    // The platform: a pedestal set back from the wall's line, the top slab over it sloping down toward the water, its front on the wall's line. The pedestal's level top meets the slab's underside at its own middle, so the slab neither floats over it nor is pierced by it: the slope moves the underside by less than the slab's thickness across the pedestal.
-    const size: number = d.platformSize!;
-    const top: number = water + d.platformHeight!;
-    const slope: number = d.slope! * AutoMovieArchetypeUnits.DEGREE;
-    const pedestal: number =
-      top +
-      (Math.tan(slope) * AutoMovieArchetypePoolEdge.ESTIMATES.recess) / 2 -
-      AutoMovieArchetypePoolEdge.ESTIMATES.slab / Math.cos(slope);
-    builder.box(
-      "pedestal",
-      AutoMovieEngineVector3.create(
-        size,
-        pedestal,
-        size - AutoMovieArchetypePoolEdge.ESTIMATES.recess,
-      ),
-      AutoMovieEngineVector3.create(
-        0,
-        pedestal / 2,
-        -(size + AutoMovieArchetypePoolEdge.ESTIMATES.recess) / 2,
-      ),
-      { color: "#e7e9ec" },
-    );
-    const centre: ICreateCentre = {
-      y:
-        top - (AutoMovieArchetypePoolEdge.ESTIMATES.slab / 2) * Math.cos(slope),
-      z:
-        -size / 2 -
-        (AutoMovieArchetypePoolEdge.ESTIMATES.slab / 2) * Math.sin(slope),
-    };
-    builder.box(
-      "top",
-      AutoMovieEngineVector3.create(
-        size,
-        AutoMovieArchetypePoolEdge.ESTIMATES.slab,
-        size,
-      ),
-      AutoMovieEngineVector3.create(0, centre.y, centre.z),
-      {
-        color: "#3a6ea5",
-        rotation: AutoMovieEngineQuaternion.prepareAxisAngle(
-          AutoMovieEngineVector3.create(1, 0, 0),
-)(
-          d.slope!,
-        ),
-      },
-    );
-    const normal: ReturnType<typeof AutoMovieEngineVector3.create> =
-      AutoMovieEngineVector3.create(0, Math.cos(slope), Math.sin(slope));
-    builder.affordance({
-      id: "platform",
-      kind: "surface",
-      frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(0, top, -size / 2),
-        normal,
-        AutoMovieEngineVector3.create(1, 0, 0),
-      ),
-      extent: null,
-      width: size,
-      depth: size,
-    });
-    const grip: number = water + d.gripHeight!;
-    builder.rod(
-      "backstroke-grip",
-      AutoMovieArchetypePoolEdge.ESTIMATES.grip / 2,
-      AutoMovieEngineVector3.create(
-        -size / 2,
-        grip,
-        -AutoMovieArchetypePoolEdge.ESTIMATES.grip / 2,
-      ),
-      AutoMovieEngineVector3.create(
-        size / 2,
-        grip,
-        -AutoMovieArchetypePoolEdge.ESTIMATES.grip / 2,
-      ),
-      { color: "#b9bec4" },
-    );
-    builder.affordance({
-      id: "backstrokeGrip",
-      kind: "bar",
-      symmetry: "round",
-      frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(
-          0,
-          grip,
-          -AutoMovieArchetypePoolEdge.ESTIMATES.grip / 2,
-        ),
-        AutoMovieEngineVector3.create(0, 0, 1),
-        AutoMovieEngineVector3.create(1, 0, 0),
-      ),
-      extent: null,
-      grip: "power",
-      length: size,
-    });
-    builder.affordance({
-      id: "front",
-      kind: "ledge",
-      frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(
-          0,
-          top - (size / 2) * Math.sin(slope),
-          -(size / 2) * (1 - Math.cos(slope)),
-        ),
-        normal,
-        AutoMovieEngineVector3.create(1, 0, 0),
-      ),
-      extent: null,
-      length: size,
-    });
-    return builder.build(d.mass!);
+    return createPoolEdgeArchetype(params, seed);
   }
 
   /** Every kind, for a caller that reads one at run time. */
@@ -356,18 +114,7 @@ export namespace AutoMovieArchetypePoolEdge {
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    width: "m",
-    freeboard: "m",
-    poolDepth: "m",
-    ledgeDepth: "m",
-    ledgeWidth: "m",
-    platformHeight: "m",
-    platformSize: "m",
-    gripHeight: "m",
-    slope: "degrees",
-    mass: "kg",
-  };
+  > = POOL_EDGE_UNITS;
 
   /**
    * Construction sizes in metres.
@@ -378,60 +125,12 @@ export namespace AutoMovieArchetypePoolEdge {
    * the wall, and `grip` is the bar's drawn diameter. The other sizes are
    * staging estimates.
    */
-  export const ESTIMATES: Readonly<IEstimates> = {
-    deck: 1,
-    ledge: 0.1,
-    slab: 0.04,
-    recess: 0.1,
-    grip: 0.03,
-  };
+  export const ESTIMATES: Readonly<IEstimates> = POOL_EDGE_ESTIMATES;
 
   /** The band of each free dimension, by kind. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
-  > = {
-    deckEdge: {
-      ...AutoMovieArchetypePoolEdgeData.WALL,
-      mass: AutoMovieArchetypeBand.of(
-        "kg",
-        3000,
-        6000,
-        `${AutoMovieArchetypeBand.TYPICAL_MASS}: a concrete wall segment of this size`,
-        true,
-      ),
-    },
-    startingPlatform: {
-      ...AutoMovieArchetypePoolEdgeData.WALL,
-      platformHeight: AutoMovieArchetypeBand.metres(
-        0.5,
-        0.75,
-        `${AutoMovieArchetypePoolEdgeData.FR} FR 2.7: the platform 0.5 to 0.75 m above the water`,
-      ),
-      platformSize: AutoMovieArchetypeBand.metres(
-        0.5,
-        0.5,
-        `${AutoMovieArchetypePoolEdgeData.FR} FR 2.7: the top at least 0.5 x 0.5 m; the model takes the least`,
-      ),
-      slope: AutoMovieArchetypeBand.of(
-        "degrees",
-        0,
-        10,
-        `${AutoMovieArchetypePoolEdgeData.FR} FR 2.7: the slope not more than 10 degrees`,
-      ),
-      gripHeight: AutoMovieArchetypeBand.metres(
-        0.3,
-        0.41,
-        `${AutoMovieArchetypePoolEdgeData.FR} FR 2.7: backstroke grips 0.3 to 0.6 m above the water, parallel to the end wall and not protruding beyond it; the model keeps them under the least platform's front, 0.5 m less half its 0.5 m top's fall at 10 degrees and the 0.04 m slab`,
-      ),
-      mass: AutoMovieArchetypeBand.of(
-        "kg",
-        3050,
-        6100,
-        `${AutoMovieArchetypeBand.TYPICAL_MASS}: a concrete wall segment with a platform of some 50 to 100 kg`,
-        true,
-      ),
-    },
-  };
+  > = POOL_EDGE_BANDS;
 
   /** The pool edge's construction sizes, the shape of `ESTIMATES`. */
   export interface IEstimates {
@@ -449,10 +148,5 @@ export namespace AutoMovieArchetypePoolEdge {
 
     /** The grab bar's drawn diameter, metres. */
     grip: number;
-  }
-
-  interface ICreateCentre {
-    y: number;
-    z: number;
   }
 }

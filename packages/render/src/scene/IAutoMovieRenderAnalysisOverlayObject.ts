@@ -15,6 +15,7 @@ export interface IAutoMovieRenderAnalysisOverlayObject {
   range: () => IAutoMovieRenderAnalysisOverlayObject.IValueRange;
 }
 
+/** The value range of an analysis overlay's colour ramp. */
 export namespace IAutoMovieRenderAnalysisOverlayObject {
   /** The metric values the colour ramp spans. */
   export interface IValueRange {

@@ -1,6 +1,8 @@
+import type { IPlaygroundComposition } from "../playground/structures/IPlaygroundComposition";
 import { TakeClient } from "../takes/TakeClient";
 import { SCENE_FPS } from "./SCENE_FPS";
 import { SceneTake } from "./SceneTake";
+import { digestSceneComposition } from "./internal/scene-take-key/digestSceneComposition";
 import type { IScene } from "./structures/IScene";
 
 /**
@@ -24,8 +26,19 @@ export function computeSceneTake(
     return Promise.reject(
       new Error(`The scene ${scene.id} has no composed take ${take}`),
     );
+  // The key is the content of the composition the take performs, never the
+  // scene's id: a saved address builds a new composition under one id, a
+  // reloaded scene module rebuilds a record under its id, and a motion's trial
+  // names its record after the motion. The key names the composition at the
+  // scenes' rate, SCENE_FPS, only: a caller that takes another rate folds the
+  // rate into its key.
+  const composition: IPlaygroundComposition = SceneTake.apply(
+    scene.composition,
+    chosen,
+  );
   return TakeClient.take(
-    SceneTake.apply(scene.composition, chosen),
+    digestSceneComposition(composition),
+    composition,
     SCENE_FPS,
     signal,
   );

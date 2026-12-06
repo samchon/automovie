@@ -6,15 +6,19 @@ import type {
 } from "@automovie/interface";
 import type * as THREE from "three";
 
+import { accumulateFilmSamples } from "../internal/film-compositing/accumulateFilmSamples";
+import type { IDrawBeautyLayer } from "../internal/film-compositing/IDrawBeautyLayer";
+import type { IDrawBeautyPlateProps } from "../internal/film-compositing/IDrawBeautyPlateProps";
+import type { IDrawBeautyProps } from "../internal/film-compositing/IDrawBeautyProps";
+import { createDrawFilm } from "../internal/draw-session/createDrawFilm";
+import type { IDrawFilm } from "../internal/draw-session/IDrawFilm";
+import { prepareDrawFilm } from "../internal/draw-session/prepareDrawFilm";
 import type { AutoMovieRenderFilmAlpha } from "../scene/AutoMovieRenderFilmAlpha";
+import type { AutoMovieRenderTransitionDisplays } from "../scene/AutoMovieRenderTransitionDisplays";
 import type { IAutoMovieRenderFilmResponseRenderer } from "../scene/IAutoMovieRenderFilmResponseRenderer";
-import type { IAutoMovieRenderModeHandle } from "../scene/IAutoMovieRenderModeHandle";
-import { applyRenderMode } from "../scene/internal/applyRenderMode";
-import { AutoMovieRenderDraw } from "./AutoMovieRenderDraw";
+import type { AutoMovieRenderDraw } from "./AutoMovieRenderDraw";
 import type { IAutoMovieRenderAccumulateFilmSamplesProps } from "./IAutoMovieRenderAccumulateFilmSamplesProps";
 import type { IAutoMovieRenderDrawScene } from "./IAutoMovieRenderDrawScene";
-import type { AutoMovieDrawBeauty } from "./internal/AutoMovieDrawBeauty";
-import { accumulateFilmSamples } from "./internal/accumulateFilmSamples";
 
 /**
  * One draw call's picture of a subject: which shot it shows, and for a film
@@ -35,7 +39,7 @@ import { accumulateFilmSamples } from "./internal/accumulateFilmSamples";
  * matches the film through a dissolve or a fade. `prepare`, before the host
  * places the shown layer, places, draws and holds every other layer of positive
  * weight, the outgoing shot in slot 0 and the live entry in slot 1: a beauty
- * layer through `AutoMovieDrawBeauty.sample` and `draw`, a plate through
+ * layer through the beauty port's `sample` and `draw`, a plate through
  * `plate` under the `graphics` render mode. A `beauty` film picture of a
  * subject with optics then accumulates the shown layer's shutter and lens
  * samples, each placed on that layer's own entry clock, so a frame at a hard
@@ -65,27 +69,18 @@ export class AutoMovieRenderDrawFilm<
    */
   public readonly byShot: boolean;
 
-  /*
-   * The drawable layers of this transition.
-   */
-  private readonly composition_: AutoMovieRenderDraw.ILayerComposition | null;
-
   /** The picture's placed entry and shot, or null without a cut. */
   public readonly placed: AutoMovieRenderDraw.IPlanPicture["placed"];
 
+  /** The planned picture this class draws. */
+  private readonly film_: IDrawFilm<TRenderer>;
+
   /** Plan the picture at the drawn second; a refused plan throws. */
-  public constructor(
-    private readonly props: AutoMovieRenderDrawFilm.IProps<TRenderer>,
-  ) {
-    const plan: ReturnType<typeof AutoMovieRenderDraw.planPicture> =
-      AutoMovieRenderDraw.planPicture(props.name, props.scene, props.seconds);
-    this.layers = props.film ? plan.layers : null;
-    this.composition_ = AutoMovieRenderDraw.composeLayers(
-      this.layers,
-      plan.shown,
-    );
-    this.placed = plan.placed;
-    this.byShot = plan.shown !== null && !plan.shown.live;
+  public constructor(props: AutoMovieRenderDrawFilm.IProps<TRenderer>) {
+    this.film_ = createDrawFilm(props);
+    this.layers = this.film_.layers;
+    this.placed = this.film_.placed;
+    this.byShot = this.film_.byShot;
   }
 
   /**
@@ -97,6 +92,7 @@ export class AutoMovieRenderDrawFilm<
   ): Promise<IAutoMoviePlanFilmSamples.ISample[]> {
     return accumulateFilmSamples(props);
   }
+
   /** Whether the picture composites a transition's layers. */
   public get composites(): boolean {
     return this.layers !== null;
@@ -109,149 +105,11 @@ export class AutoMovieRenderDrawFilm<
    *
    * @returns The draw operation for the placed layer and its held samples.
    */
-  public async prepare(): Promise<(camera: THREE.Camera) => void> {
-    for (const drawing of this.composition_?.beforeShown ?? [])
-      await this.hold(drawing);
-    let sampled: IAutoMovieFilmOptics | undefined;
-    if (
-      (this.composition_ === null || this.composition_.shown !== null) &&
-      this.props.film &&
-      this.props.shade === "beauty" &&
-      this.props.scene.optics !== undefined
-    ) {
-      this.props.restore();
-      this.props.configureRaster();
-      sampled = await this.sample(this.placed);
-    }
-    return (camera: THREE.Camera): void => this.draw(camera, sampled);
-  }
-
-  /**
-   * Draw the placed shown layer through `camera` and, for a transition, hold it
-   * and composite the held layers onto the canvas.
-   */
-  private draw(
-    camera: THREE.Camera,
-    sampled: IAutoMovieFilmOptics | undefined,
-  ): void {
-    const composition: AutoMovieRenderDraw.ILayerComposition | null =
-      this.composition_;
-    if (composition === null) {
-      this.render(camera, sampled);
-      return;
-    }
-    if (composition.shown !== null) {
-      this.render(camera, sampled);
-      this.props.beauty.hold(composition.shown.slot);
-    }
-    if (composition.layers.length === 0) {
-      this.props.renderer.setRenderTarget(null);
-      this.props.renderer.clear();
-      return;
-    }
-    this.props.beauty.composite(composition.layers, this.props.transparent);
-  }
-
-  /*
-   * Place, draw and hold one layer drawn before the shown one.
-   */
-  private async hold(
-    drawing: AutoMovieRenderDraw.ICompositeLayer,
-  ): Promise<void> {
-    const props: AutoMovieRenderDrawFilm.IProps<TRenderer> = this.props;
-    props.restore();
-    props.configureRaster();
-    if (props.shade === "graphics") {
-      await this.place(drawing.layer)(props.seconds);
-
-      // The plate's holdouts apply after the layer's feeds were drawn.
-      const mode: IAutoMovieRenderModeHandle = applyRenderMode(
-        props.scene.scene,
-        "graphics",
-      );
-      try {
-        this.render(props.camera(props.seconds), undefined);
-      } finally {
-        mode.restore();
-      }
-    } else {
-      const sampled: IAutoMovieFilmOptics | undefined = await this.sample(
-        drawing.layer,
-      );
-      props.configureRaster();
-      this.render(props.camera(props.seconds), sampled);
-    }
-    props.beauty.hold(drawing.slot);
-  }
-
-  /*
-   * Place a layer at the drawn second through `AutoMovieDrawBeauty.sample`,
-   * which accumulates its samples when its optics there have them.
-   */
-  private sample(
-    layer: Pick<IAutoMoviePlaybackLayer, "entry" | "shot"> | null,
-  ): Promise<IAutoMovieFilmOptics | undefined> {
-    const props: AutoMovieRenderDrawFilm.IProps<TRenderer> = this.props;
-    return props.beauty.sample({
-      scene: props.scene,
-      seconds: props.seconds,
-      width: props.width,
-      height: props.height,
-      seek: this.place(layer),
-      camera: props.camera,
-      ...(props.alpha === undefined ? {} : { alpha: props.alpha }),
-    });
-  }
-
-  /*
-   * A layer's placement at an output second on its own entry clock, followed by
-   * the subject's render-target work at that second.
-   */
-  private place(
-    layer: Pick<IAutoMoviePlaybackLayer, "entry" | "shot"> | null,
-  ): (seconds: number) => Promise<void> {
-    const props: AutoMovieRenderDrawFilm.IProps<TRenderer> = this.props;
-    return async (at: number): Promise<void> => {
-      await AutoMovieRenderDraw.placeAutoMovieDrawLayer(
-        props.name,
-        props.scene,
-        layer,
-        at,
-      );
-      props.scene.beforeDraw?.(props.renderer, at);
-    };
-  }
-
-  /*
-   * Draw the placed layer: the beauty picture or the graphics plate.
-   */
-  private render(
-    camera: THREE.Camera,
-    sampled: IAutoMovieFilmOptics | undefined,
-  ): void {
-    const props: AutoMovieRenderDrawFilm.IProps<TRenderer> = this.props;
-    if (props.shade === "graphics")
-      props.beauty.plate({
-        scene: props.scene,
-        camera,
-        seconds: props.seconds,
-        width: props.width,
-        height: props.height,
-      });
-    else
-      props.beauty.draw({
-        scene: props.scene,
-        camera,
-        seconds: props.seconds,
-        width: props.width,
-        height: props.height,
-        sampled,
-        ...(props.alpha === undefined ? {} : { alpha: props.alpha }),
-      });
+  public prepare(): Promise<(camera: THREE.Camera) => void> {
+    return prepareDrawFilm(this.film_);
   }
 }
 
-/** Types of `AutoMovieRenderDrawFilm`. */
 export namespace AutoMovieRenderDrawFilm {
   /**
    * What a picture needs of its renderer: the film response's drawing, a render
@@ -259,6 +117,34 @@ export namespace AutoMovieRenderDrawFilm {
    */
   export type IRenderer = IAutoMovieRenderFilmResponseRenderer &
     Pick<THREE.WebGLRenderer, "clear">;
+
+  /**
+   * The beauty stages, the graphics plate and the held layers a picture draws
+   * through.
+   */
+  export interface IBeauty {
+    /**
+     * Place a layer at its drawn second and accumulate its shutter and lens
+     * samples when its optics there have `samples`; resolves to those optics,
+     * or undefined for a layer drawn as one sample.
+     */
+    sample(props: IDrawBeautyLayer): Promise<IAutoMovieFilmOptics | undefined>;
+
+    /** Draw the placed layer onto the canvas through its camera. */
+    draw(props: IDrawBeautyProps): void;
+
+    /** Draw the `graphics` plate of the placed scene onto the canvas. */
+    plate(props: IDrawBeautyPlateProps): void;
+
+    /** Copy the canvas picture of one transition layer into `slot`. */
+    hold(slot: number): void;
+
+    /** Composite the held layers of a transition onto the canvas. */
+    composite(
+      layers: readonly AutoMovieRenderTransitionDisplays.IHeldLayer[],
+      transparent: boolean,
+    ): void;
+  }
 
   /** What one draw call's picture is drawn with. */
   export interface IProps<TRenderer extends IRenderer = THREE.WebGLRenderer> {
@@ -272,10 +158,7 @@ export namespace AutoMovieRenderDrawFilm {
     renderer: TRenderer;
 
     /** The beauty stages, the graphics plate and the held layers. */
-    beauty: Pick<
-      AutoMovieDrawBeauty,
-      "sample" | "draw" | "plate" | "hold" | "composite"
-    >;
+    beauty: IBeauty;
 
     /**
      * The call's shade; `beauty` and `graphics` are drawn by `draw`, every

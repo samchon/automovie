@@ -1,0 +1,1 @@
+export const PHYSICAL_STANCE_BALANCE_RELEASE: number = 0.025;

@@ -50,6 +50,7 @@ export interface IAutoMovieRenderModeHandle {
   restore: () => void;
 }
 
+/** The coverage a semantic mask pass reports. */
 export namespace IAutoMovieRenderModeHandle {
   /** What a semantic mask pass painted and what it left out. */
   export interface ISemanticCoverage {

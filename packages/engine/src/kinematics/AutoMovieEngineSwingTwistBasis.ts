@@ -1,11 +1,17 @@
-import type {
-  IAutoMovieJointAxes,
-  IAutoMovieSwingTwistBasis,
-  IAutoMovieVector3,
+import {
+  type IAutoMovieJointAxes,
+  type IAutoMovieSwingTwistBasis,
+  type IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
-import { jointAxes } from "./internal/jointAxes";
+import { RAD2DEG } from "../internal/rotation/quaternion/RAD2DEG";
+import { clamp as clampOwner } from "../internal/scalar-arithmetic/scalarArithmetic/clamp";
+import { SWING_TWIST_RAYS } from "../internal/kinematics/swing-twist/SWING_TWIST_RAYS";
+import { swingTwistBasisOf } from "../internal/kinematics/swing-twist/swingTwistBasisOf";
+import { swingTwistBasisFromNormalized } from "../internal/kinematics/swing-twist/swingTwistBasisFromNormalized";
+import { prepareSwingTwistAzimuth } from "../internal/kinematics/swing-twist/prepareSwingTwistAzimuth";
+import { prepareSwingTwistDirection } from "../internal/kinematics/swing-twist/prepareSwingTwistDirection";
+import { prepareSwingTwistRay } from "../internal/kinematics/swing-twist/prepareSwingTwistRay";
 
 /**
  * The frame a ball joint's swing and twist are read in: its unit axes, the
@@ -14,18 +20,18 @@ import { jointAxes } from "./internal/jointAxes";
  * the engine's `wrapDegrees` and `nearestAngleAlias`.
  *
  * `swingTwistRange` reads and bounds a rotation, and the region's radius table
- * is built in the same frame (`swingTwistRegion`); both take it from here so
+ * is built in the same frame; both take it from here so
  * the frame is written once.
  */
 export namespace AutoMovieEngineSwingTwistBasis {
   /** Degrees per radian. */
-  export const DEG: number = 180 / Math.PI;
+  export const DEG: number = RAD2DEG;
 
   /**
    * The great circles from the rest direction the swing region's radius is read
    * on.
    */
-  export const RAYS: number = 360;
+  export const RAYS: number = SWING_TWIST_RAYS;
 
   /**
    * The frame of a joint's axes, admitted and normalized
@@ -38,9 +44,7 @@ export namespace AutoMovieEngineSwingTwistBasis {
   export function of(
     axes: IAutoMovieJointAxes,
   ): IAutoMovieSwingTwistBasis.IBasis {
-    return fromNormalized(
-      jointAxes.normalizeJointAxes(axes, "swingTwistRange axes"),
-    );
+    return swingTwistBasisOf(axes);
   }
 
   /**
@@ -54,15 +58,7 @@ export namespace AutoMovieEngineSwingTwistBasis {
   export function fromNormalized(
     basis: IAutoMovieJointAxes,
   ): IAutoMovieSwingTwistBasis.IBasis {
-    const u: IAutoMovieVector3 = basis.twist;
-    const e1: IAutoMovieVector3 = basis.flexion;
-    return {
-      u,
-      f: basis.flexion,
-      a: basis.abduction,
-      e1,
-      e2: AutoMovieEngineVector3.cross(u, e1),
-    };
+    return swingTwistBasisFromNormalized(basis);
   }
 
   /**
@@ -75,11 +71,7 @@ export namespace AutoMovieEngineSwingTwistBasis {
   export function prepareAzimuth(
     basis: IAutoMovieSwingTwistBasis.IBasis,
   ): (direction: IAutoMovieVector3) => number {
-    return (direction: IAutoMovieVector3): number =>
-      Math.atan2(
-        AutoMovieEngineVector3.dot(direction, basis.e2),
-        AutoMovieEngineVector3.dot(direction, basis.e1),
-      ) * DEG;
+    return prepareSwingTwistAzimuth(basis);
   }
 
   /**
@@ -92,11 +84,7 @@ export namespace AutoMovieEngineSwingTwistBasis {
   export function prepareDirection(
     basis: IAutoMovieSwingTwistBasis.IBasis,
   ): (swing: number, azimuthDegrees: number) => IAutoMovieVector3 {
-    const onRay: IOnRay = prepareDirectionOnRay(basis);
-    return (swing: number, azimuthDegrees: number): IAutoMovieVector3 => {
-      const turn: number = azimuthDegrees / DEG;
-      return onRay(swing / DEG, Math.cos(turn), Math.sin(turn));
-    };
+    return prepareSwingTwistDirection(basis);
   }
 
   /**
@@ -110,16 +98,7 @@ export namespace AutoMovieEngineSwingTwistBasis {
   export function prepareRay(
     basis: IAutoMovieSwingTwistBasis.IBasis,
   ): (azimuthDegrees: number) => (swing: number) => IAutoMovieVector3 {
-    const onRay: IOnRay = prepareDirectionOnRay(basis);
-    return (
-      azimuthDegrees: number,
-    ): ((swing: number) => IAutoMovieVector3) => {
-      const angle: number = azimuthDegrees / DEG;
-      const cosine: number = Math.cos(angle);
-      const sine: number = Math.sin(angle);
-      return (swing: number): IAutoMovieVector3 =>
-        onRay(swing / DEG, cosine, sine);
-    };
+    return prepareSwingTwistRay(basis);
   }
 
   /**
@@ -130,40 +109,11 @@ export namespace AutoMovieEngineSwingTwistBasis {
    * @param max The greatest.
    * @returns The value, or the end it passes.
    */
-  export function clamp(value: number, min: number, max: number): number {
-    return Math.min(max, Math.max(min, value));
+  export function clamp(
+    value: number,
+    min: number,
+    max: number,
+  ): number {
+    return clampOwner(value, min, max);
   }
 }
-
-/*
- * The shared swing weights and original per-component direction grouping.
- */
-function prepareDirectionOnRay(
-  basis: IAutoMovieSwingTwistBasis.IBasis,
-): IOnRay {
-  return (
-    swingRadians: number,
-    azimuthCosine: number,
-    azimuthSine: number,
-  ): IAutoMovieVector3 => {
-    const c: number = Math.cos(swingRadians);
-    const sine: number = Math.sin(swingRadians);
-    const f: number = sine * azimuthCosine;
-    const a: number = sine * azimuthSine;
-    return {
-      x: basis.u.x * c + (basis.e1.x * f + basis.e2.x * a),
-      y: basis.u.y * c + (basis.e1.y * f + basis.e2.y * a),
-      z: basis.u.z * c + (basis.e1.z * f + basis.e2.z * a),
-    };
-  };
-}
-
-/*
- * The direction at a swing, radians, on the circle of an azimuth's cosine and
- * sine.
- */
-type IOnRay = (
-  swingRadians: number,
-  azimuthCosine: number,
-  azimuthSine: number,
-) => IAutoMovieVector3;

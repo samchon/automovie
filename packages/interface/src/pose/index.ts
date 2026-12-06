@@ -7,6 +7,7 @@ export type * from "./IAutoMovieBoxExcludedSwivels";
 export type * from "./IAutoMovieChainBone";
 export type * from "./IAutoMovieClampPose";
 export type * from "./IAutoMovieCurlChainUntilContact";
+export type * from "./IAutoMovieDisplayRows";
 export type * from "./IAutoMovieFitDigitDescent";
 export type * from "./IAutoMovieFitDigitToTarget";
 export type * from "./IAutoMovieGazeChainJoints";

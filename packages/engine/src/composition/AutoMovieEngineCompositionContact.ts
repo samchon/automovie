@@ -17,16 +17,16 @@ import type {
 } from "@automovie/interface";
 
 import type { IAutoMovieEngineRefusal } from "../motion/IAutoMovieEngineRefusal";
-import { AutoMovieEngineText } from "../text/AutoMovieEngineText";
-import { firstContactImpact } from "./internal/firstContactImpact";
-import { prepareContinuousContact } from "./internal/prepareContinuousContact";
-import { prepareSampleContactWeapon } from "./internal/prepareSampleContactWeapon";
+import { prepareContinuousContact } from "../internal/continuous-contact/prepareContinuousContact";
+import { prepareResolveContactEvents } from "../internal/continuous-contact/prepareResolveContactEvents";
 
 /** Public operations for Auto Movie Engine Composition Contact. */
 export namespace AutoMovieEngineCompositionContact {
   /** One oriented pair of collider slots and its half-open active windows. */
   export interface IContinuousPair {
+    /** The first collider's slot in the props' `shapes`. */
     readonly a: number;
+    /** The second collider's slot in the props' `shapes`. */
     readonly b: number;
     /** Nonempty, ascending, disjoint windows of positive width in seconds. */
     readonly windows: readonly IAutoMovieMotionInterval[];
@@ -34,7 +34,9 @@ export namespace AutoMovieEngineCompositionContact {
 
   /** Collider and pair slots fixed before binding the displayed paths. */
   export interface IContinuousProps {
+    /** The colliders, one per slot. */
     readonly shapes: readonly IAutoMoviePhysicalShape[];
+    /** The oriented slot pairs to resolve, each with its active windows. */
     readonly pairs: readonly IContinuousPair[];
   }
 
@@ -172,7 +174,7 @@ export namespace AutoMovieEngineCompositionContact {
    * and re-evaluate every other weapon against the poses that stop produces,
    * until no weapon meets anything. Each first impact is found by a fixed-step
    * scan of the signed gap and a bracketed root search of the first crossing to
-   * a nanosecond (`firstContactImpact`), so the result is deterministic; a
+   * a nanosecond, so the result is deterministic; a
    * contact shorter than one step (a weapon and a body passing through each
    * other within it) is the scan's stated blind spot, so the step must stay
    * below the time either needs to cross the other's thickness. A weapon that
@@ -222,6 +224,12 @@ export namespace AutoMovieEngineCompositionContact {
    * other's arms, two shins meeting, a block that arrives first. It is a
    * kinematic resolution of contact times, not a force simulation.
    *
+   * The weapons' scans advance in lockstep on one grid. A body that composes
+   * itself at a second (`at`) is composed once at each grid second, by the
+   * first scan that reads it there, and that frame serves every weapon read at
+   * the same second; the frame is dropped with the step. Off-grid reads, such
+   * as a contact's bracket, still ask `distance` and `axis`.
+   *
    * @param input The weapons, the bodies and the grid's step.
    * @returns The reader of the span's start and end: the stops, in time order.
    * @throws {Error} When the span or the step is not positive, the scan grid's
@@ -238,171 +246,7 @@ export namespace AutoMovieEngineCompositionContact {
     start: number,
     end: number,
   ) => IAutoMovieResolveContactEvents.IEvent[] {
-    if (input.step <= 0) throw new Error("A contact scan step is positive");
-    for (const [index, w] of input.weapons.entries()) {
-      if (input.weapons.slice(0, index).some((other) => other.id === w.id))
-        throw new Error(`Repeated contact weapon ${w.id}`);
-      if (w.start !== undefined && w.end !== undefined && w.end < w.start)
-        throw new Error(
-          `Contact weapon ${w.id} has a live span that ends before it begins`,
-        );
-      if (
-        w.tailRadius !== undefined &&
-        (w.tail === undefined || w.tailRadius < 0)
-      )
-        throw new Error(
-          `Contact weapon ${w.id} has a tail radius without a tail, or a negative one`,
-        );
-    }
-    // In the order the weapons become live, so the earliest impact is found
-    // early and bounds the scans after it; ties in time go to the lesser id.
-    const groups: string[] = [];
-    const weapons: readonly IStriking[] = [...input.weapons]
-      .sort(
-        (
-          a: IAutoMovieResolveContactEvents.IWeapon,
-          b: IAutoMovieResolveContactEvents.IWeapon,
-        ): number =>
-          (a.start ?? -Infinity) - (b.start ?? -Infinity) ||
-          AutoMovieEngineText.compareCodeUnits(a.id, b.id),
-      )
-      .map(
-        (
-          weapon: IAutoMovieResolveContactEvents.IWeapon,
-          place: number,
-        ): IStriking => {
-          if (weapon.group !== undefined && !groups.includes(weapon.group))
-            groups.push(weapon.group);
-          return {
-            weapon,
-            place,
-            group:
-              weapon.group === undefined ? -1 : groups.indexOf(weapon.group),
-            start: weapon.start ?? -Infinity,
-            sample:
-              weapon.sample === undefined
-                ? undefined
-                : prepareSampleContactWeapon(weapon),
-            scan: firstContactImpact.prepareScan(weapon, input),
-          };
-        },
-      );
-
-    // The weapons each body carries, by the body's place: the body names the
-    // one it carries at a stop, among its own.
-    const carrying: readonly (readonly IStriking[])[] = input.bodies.map(
-      (body: IAutoMovieResolveContactEvents.IBody): readonly IStriking[] =>
-        weapons.filter(
-          ({ weapon }: IStriking): boolean => weapon.owner === body.id,
-        ),
-    );
-    return (
-      start: number,
-      end: number,
-    ): IAutoMovieResolveContactEvents.IEvent[] => {
-      if (end <= start) throw new Error("A contact span ends after it begins");
-      const events: IAutoMovieResolveContactEvents.IEvent[] = [];
-
-    // The weapons that have met something, and the groups whose part has
-    // stopped, by place: their remaining weapons meet nothing more, and they
-    // are not added to the stops, which name only weapons that met.
-      const met: boolean[] = [];
-      const halted: boolean[] = [];
-      function resting({ place, group }: IStriking): boolean {
-        return met[place] === true || halted[group] === true;
-      }
-      function stop(
-      { weapon, place, group }: IStriking,
-      against: string,
-      time: number,
-    ): void {
-        events.push({ weapon: weapon.id, against, time: time });
-        met[place] = true;
-        if (group >= 0) halted[group] = true;
-      }
-      for (;;) {
-        let best: IFound | undefined;
-        const after: number = events.at(-1)?.time ?? start;
-
-      // The bodies as the stops so far leave them, prepared once here: this
-      // search's scans read them, and so does `carried` after it.
-        const bodies: readonly IAutoMovieResolveContactEvents.IBody[] =
-        firstContactImpact.stopBodies(input.bodies, events);
-
-      // The moving weapons' scans of this search, read together a grid step at
-      // a time: every scan reads the same seconds, a contact found at a step
-      // lies in the bracket that step closes, and a scan still clear there can
-      // only meet something later. So the step at which the first scan finds a
-      // contact ends the search for all, and no weapon is read past the
-      // earliest contact. A weapon that becomes live after the earliest contact
-      // found so far cannot be earlier, and is not read.
-        const scans: firstContactImpact.IScan[] = [];
-        const scanned: IStriking[] = [];
-        const states: firstContactImpact.IScanState[] = [];
-        for (const striking of weapons) {
-          if (resting(striking)) continue;
-          if (striking.start > (best?.time ?? end)) break;
-          const scan: firstContactImpact.IScan = striking.scan(
-            bodies,
-            events,
-            Math.max(start, after),
-            best?.time ?? end,
-          );
-          const opened: firstContactImpact.IScanStep = scan.start();
-          scans.push(scan);
-          scanned.push(striking);
-          states.push(opened.state);
-          best = earlier(best, striking, opened.hit);
-        }
-        while (best === undefined) {
-          let step: number = Infinity;
-          for (const state of states) step = Math.min(step, state.next);
-          if (step === Infinity) break;
-          for (let i: number = 0; i < scans.length; ++i) {
-            const striking: IStriking = scanned[i]!;
-            if (best !== undefined && striking.start > best.time) break;
-            if (states[i]!.next !== step) continue;
-            const read: firstContactImpact.IScanStep = scans[i]!.advance(
-              states[i]!,
-              best?.time,
-            );
-            states[i] = read.state;
-            best = earlier(best, striking, read.hit);
-          }
-        }
-        if (best === undefined) return events;
-
-      // The contact is mutual: when the part met carries a weapon of its own
-      // that is still moving, that weapon has met the striker in the same
-      // touch and stops at the same second.
-        const { weapon: striker, sample }: IStriking = best.striking;
-        const body: IAutoMovieResolveContactEvents.IBody =
-        bodies[best.against]!;
-        const frame: IAutoMovieResolveContactEvents.IWeaponFrame | undefined =
-        sample?.(best.time, events);
-        const p: IAutoMovieVector3 =
-        frame === undefined
-          ? striker.position(best.time, events)
-          : frame.position;
-        const own: string | undefined = body.carried?.(
-          p,
-          frame === undefined
-            ? (striker.tail?.(best.time, events) ?? p)
-            : (frame.tail ?? p),
-          best.time,
-          events,
-          striker.owner,
-        );
-        stop(best.striking, body.id, best.time);
-        if (own === undefined) continue;
-        const carried: IStriking | undefined = carrying[best.against]!.find(
-          ({ weapon }: IStriking): boolean => weapon.id === own,
-        );
-        if (carried === undefined)
-        throw new Error(`Body ${body.id} carries no contact weapon ${own}`);
-        if (!resting(carried)) stop(carried, striker.owner, best.time);
-      }
-    };
+    return prepareResolveContactEvents(input);
   }
 
   /**
@@ -678,45 +522,6 @@ export namespace AutoMovieEngineCompositionContact {
           );
         },
       );
-  }
-
-  /*
-   * One weapon in the order the weapons become live, with its place there, its
-   * group's place (-1 without a group), when it becomes live, its combined
-   * geometry where it has one, and its scans.
-   */
-  interface IStriking {
-    weapon: IAutoMovieResolveContactEvents.IWeapon;
-    place: number;
-    group: number;
-    start: number;
-    sample: prepareSampleContactWeapon.IContactWeaponReader | undefined;
-    scan: firstContactImpact.IScanReader;
-  }
-
-  /*
-   * The contact found so far: its weapon, the place of the body met and when.
-   */
-  interface IFound extends firstContactImpact.IScanHit {
-    striking: IStriking;
-  }
-
-  /*
-   * The earlier of the contact found so far and a weapon's own, when it has one:
-   * the lesser time, then the lesser weapon id.
-   */
-  function earlier(
-    best: IFound | undefined,
-    striking: IStriking,
-    hit: firstContactImpact.IScanHit | undefined,
-  ): IFound | undefined {
-    return hit !== undefined &&
-      (best === undefined ||
-        hit.time < best.time ||
-        (hit.time === best.time &&
-          striking.weapon.id < best.striking.weapon.id))
-      ? { striking, ...hit }
-      : best;
   }
 
   /*

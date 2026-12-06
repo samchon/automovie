@@ -1,0 +1,26 @@
+import * as THREE from "three";
+
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { readUsedSkinJoints } from "./readUsedSkinJoints";
+
+describe("readUsedSkinJoints", (): void => {
+  test("lists each joint some vertex weights, ascending and once", (): void => {
+    const indices: THREE.BufferAttribute = new THREE.BufferAttribute(Uint16Array.of(7, 2, 9, 0, 2, 5, 7, 1), 4);
+    const weights: THREE.BufferAttribute = new THREE.BufferAttribute(Float32Array.of(0.5, 0.5, 0, 0, 0.25, 0.25, 0.25, 0.25), 4);
+    assert.deepEqual([...readUsedSkinJoints(indices, weights)], [1, 2, 5, 7]);
+  });
+
+  test("ignores the slot of a zero weight, even joint 0, and lists nothing for no vertices", (): void => {
+    const indices: THREE.BufferAttribute = new THREE.BufferAttribute(Uint16Array.of(0, 3, 0, 0), 4);
+    const weights: THREE.BufferAttribute = new THREE.BufferAttribute(Float32Array.of(0, 1, 0, 0), 4);
+    assert.deepEqual([...readUsedSkinJoints(indices, weights)], [3]);
+    const empty: THREE.BufferAttribute = new THREE.BufferAttribute(new Uint16Array(0), 4);
+    assert.deepEqual([...readUsedSkinJoints(empty, new THREE.BufferAttribute(new Float32Array(0), 4))], []);
+  });
+
+  test("reads normalized weights through three's accessors", (): void => {
+    const indices: THREE.BufferAttribute = new THREE.BufferAttribute(Uint8Array.of(4, 6, 8, 10), 4);
+    const weights: THREE.BufferAttribute = new THREE.BufferAttribute(Uint8Array.of(255, 0, 1, 0), 4, true);
+    assert.deepEqual([...readUsedSkinJoints(indices, weights)], [4, 8]);
+  });
+});

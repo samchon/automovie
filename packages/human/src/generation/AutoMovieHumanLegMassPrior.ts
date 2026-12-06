@@ -1,4 +1,6 @@
-import type { IAutoMovieHumanLegMassPrior } from "@automovie/interface";
+import { HUMAN_LEG_MASS_PRIOR_SHANK } from "../internal/leg/leg-mass-prior/HUMAN_LEG_MASS_PRIOR_SHANK";
+import { HUMAN_LEG_MASS_PRIOR_THIGH } from "../internal/leg/leg-mass-prior/HUMAN_LEG_MASS_PRIOR_THIGH";
+import { humanLegMassPriorOffset } from "../internal/leg/leg-mass-prior/humanLegMassPriorOffset";
 
 /**
  * Where the leg's mass stands about its bone: at each station share of a
@@ -33,27 +35,10 @@ import type { IAutoMovieHumanLegMassPrior } from "@automovie/interface";
  */
 export namespace AutoMovieHumanLegMassPrior {
   /** The thigh's rows, hip to knee. */
-  export const THIGH: readonly IAutoMovieHumanLegMassPrior.IRow[] = [
-    { share: 0.25, front: 0.534 },
-    { share: 0.35, front: 0.578 },
-    { share: 0.45, front: 0.586 },
-    { share: 0.55, front: 0.577 },
-    { share: 0.65, front: 0.567 },
-    { share: 0.75, front: 0.566 },
-    { share: 0.85, front: 0.556 },
-  ];
+  export const THIGH = HUMAN_LEG_MASS_PRIOR_THIGH;
 
   /** The shank's rows, knee to ankle. */
-  export const SHANK: readonly IAutoMovieHumanLegMassPrior.IRow[] = [
-    { share: 0.15, front: 0.353 },
-    { share: 0.25, front: 0.322 },
-    { share: 0.35, front: 0.321 },
-    { share: 0.45, front: 0.326 },
-    { share: 0.55, front: 0.334 },
-    { share: 0.65, front: 0.341 },
-    { share: 0.75, front: 0.363 },
-    { share: 0.85, front: 0.419 },
-  ];
+  export const SHANK = HUMAN_LEG_MASS_PRIOR_SHANK;
 
   /**
    * The section's centre's offset ahead of the bone: with the section reaching
@@ -66,6 +51,6 @@ export namespace AutoMovieHumanLegMassPrior {
    * @returns The centre's offset ahead of the bone, mm.
    */
   export function offset(front: number, ahead: number, behind: number): number {
-    return front * (ahead + behind) - ahead;
+    return humanLegMassPriorOffset(front, ahead, behind);
   }
 }

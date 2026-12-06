@@ -34,16 +34,19 @@ export namespace SceneTrack {
   /** Compact values, or wide values when a track spans a larger world. */
   export type Values = Int16Array | Int32Array;
 
-  /** One entry's placement, the shape `buildHumanPolygon`'s `setPose` takes. */
-  export interface IPlacement {
-    /** Bone id, or `frame` for a prop. */
-    bone: string;
-
+  /** The decoded transform of one packed entry. */
+  export interface ITransform {
     /** World position, metres. */
     position: [number, number, number];
 
     /** Rotation, unit quaternion `[x, y, z, w]`. */
     rotation: [number, number, number, number];
+  }
+
+  /** One entry's placement, the shape `buildHumanPolygon`'s `setPose` takes. */
+  export interface IPlacement extends ITransform {
+    /** Bone id, or `frame` for a prop. */
+    bone: string;
   }
 
   /** A track ready to be read. */
@@ -133,36 +136,84 @@ export namespace SceneTrack {
   }
 
   /**
-   * The placements of every group at a second.
+   * A track's packed layout and a cursor on its frames, bound once.
+   *
+   * After `seek`, every `read` decodes at that second into caller-owned
+   * tuples, so a seek allocates nothing and reads no field of the track.
+   */
+  export interface IReader {
+    /** The number of packed values in one frame. */
+    width: number;
+
+    /** The first packed value of each group within a frame. */
+    offsets: readonly number[];
+
+    /** Choose the frame interval every later `read` decodes; frame 0 first. */
+    seek(seconds: number): void;
+
+    /** Decode the entry at a packed offset within a frame, at the last seek. */
+    read(offset: number, into: ITransform): void;
+  }
+
+  /**
+   * Bind the group offsets and the track's fields without unpacking it.
+   *
+   * After ozz-animation `src/animation/runtime/sampling_job.cc`:
+   * `SamplingJob::Context::Resize` binds the workspace once, and
+   * `SamplingJob::Run` writes each sample into caller-owned output.
+   */
+  export function prepare(track: ITrack): IReader {
+    const fps: number = track.fps;
+    const frames: number = track.frames;
+    const duration: number | undefined = track.duration;
+    const values: Values = track.values;
+    const offsets: number[] = [];
+    let width: number = 0;
+    for (const order of track.orders) {
+      offsets.push(width);
+      width += order.length * STRIDE;
+    }
+
+    let a: number = 0;
+    let b: number = 0;
+    let t: number = 0;
+    function seek(seconds: number): void {
+      const frame: number = frameAt(fps, frames, duration, seconds);
+      const lower: number = Math.floor(frame);
+      const upper: number = Math.min(frames - 1, lower + 1);
+      t = frame - lower;
+      a = lower * width;
+      b = upper * width;
+    }
+    function read(offset: number, into: ITransform): void {
+      for (let axis: number = 0; axis < 3; axis++) {
+        const first: number = values[a + offset + axis]!;
+        const last: number = values[b + offset + axis]!;
+        into.position[axis] = (first + (last - first) * t) / POSITION_SCALE;
+      }
+      slerp(values, a + offset + 3, b + offset + 3, t, into.rotation);
+    }
+    return { width, offsets, seek, read };
+  }
+
+  /**
+   * The placements of every group at a second, with tuples owned by the caller.
    *
    * @param track The track.
    * @param seconds The film second; held at the ends outside the film.
    * @returns For each group, its placements in its order.
    */
   export function sample(track: ITrack, seconds: number): IPlacement[][] {
-    const at: number = frameAt(track, seconds);
-    const lower: number = Math.floor(at);
-    const upper: number = Math.min(track.frames - 1, lower + 1);
-    const t: number = at - lower;
-    const width: number = track.orders.reduce(
-      (sum: number, order: string[]): number => sum + order.length,
-      0,
-    );
-    const v: Values = track.values;
-    let a: number = lower * width * STRIDE;
-    let b: number = upper * width * STRIDE;
-    function lerp(i: number): number {
-      return (v[a + i]! + (v[b + i]! - v[a + i]!) * t) / POSITION_SCALE;
-    }
-    return track.orders.map((order: string[]): IPlacement[] =>
-      order.map((bone: string): IPlacement => {
+    const { offsets, seek, read }: IReader = prepare(track);
+    seek(seconds);
+    return track.orders.map((order: string[], group: number): IPlacement[] =>
+      order.map((bone: string, entry: number): IPlacement => {
         const placement: IPlacement = {
           bone,
-          position: [lerp(0), lerp(1), lerp(2)],
-          rotation: slerp(v, a + 3, b + 3, t),
+          position: [0, 0, 0],
+          rotation: [0, 0, 0, 1],
         };
-        a += STRIDE;
-        b += STRIDE;
+        read(offsets[group]! + entry * STRIDE, placement);
         return placement;
       }),
     );
@@ -172,16 +223,21 @@ export namespace SceneTrack {
    * Fractional frame number at a film second, accounting for the final
    * interval.
    */
-  function frameAt(track: ITrack, seconds: number): number {
-    const last: number = track.frames - 1;
-    if (track.duration === undefined)
-      return Math.min(last, Math.max(0, seconds * track.fps));
-    if (seconds >= track.duration) return last;
+  function frameAt(
+    fps: number,
+    frames: number,
+    duration: number | undefined,
+    seconds: number,
+  ): number {
+    const last: number = frames - 1;
+    if (duration === undefined)
+      return Math.min(last, Math.max(0, seconds * fps));
+    if (seconds >= duration) return last;
     if (seconds <= 0 || last === 0) return 0;
 
-    const tail: number = (last - 1) / track.fps;
-    if (seconds < tail) return Math.min(last - 1, seconds * track.fps);
-    return last - 1 + (seconds - tail) / (track.duration - tail);
+    const tail: number = (last - 1) / fps;
+    if (seconds < tail) return Math.min(last - 1, seconds * fps);
+    return last - 1 + (seconds - tail) / (duration - tail);
   }
 
   /**
@@ -193,7 +249,8 @@ export namespace SceneTrack {
     a: number,
     b: number,
     t: number,
-  ): [number, number, number, number] {
+    into: ITransform["rotation"],
+  ): void {
     const s: number = ROTATION_SCALE;
     const ax: number = v[a]! / s;
     const ay: number = v[a + 1]! / s;
@@ -227,6 +284,9 @@ export namespace SceneTrack {
     const z: number = p * az + q * bz;
     const w: number = p * aw + q * bw;
     const length: number = Math.hypot(x, y, z, w) || 1;
-    return [x / length, y / length, z / length, w / length];
+    into[0] = x / length;
+    into[1] = y / length;
+    into[2] = z / length;
+    into[3] = w / length;
   }
 }

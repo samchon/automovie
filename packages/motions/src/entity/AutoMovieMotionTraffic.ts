@@ -1,8 +1,6 @@
-import {
-  AutoMovieEngineMotionPath,
-  AutoMovieEngineMotionTraffic,
-} from "@automovie/engine";
+import { AutoMovieEngineMotionTraffic } from "@automovie/engine";
 import type { IAutoMovieMotionTrajectory } from "@automovie/interface";
+import { street as streetImplementation } from "../internal/nonhuman-transport/traffic";
 
 /** Group drives on authored streets. */
 export namespace AutoMovieMotionTraffic {
@@ -40,12 +38,6 @@ export namespace AutoMovieMotionTraffic {
    * @see {@link https://dev.epicgames.com/documentation/en-us/unreal-engine/city-sample-project-unreal-engine-demonstration | Unreal City Sample, traffic on a lane network}
    */
   export function street(props: IStreet): IResult {
-    const lanes: AutoMovieEngineMotionTraffic.ILane[] = props.lanes.map(
-      ({ trajectory, ...lane }: ILane): AutoMovieEngineMotionTraffic.ILane => ({
-        ...lane,
-        path: AutoMovieEngineMotionPath.fromPlan(trajectory),
-      }),
-    );
-    return AutoMovieEngineMotionTraffic.prepare({ ...props, lanes });
+    return streetImplementation(props);
   }
 }

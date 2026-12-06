@@ -12,14 +12,8 @@ import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
  * right knee to the floor beside the left heel and rises at once (General
  * Instruction of the Roman Missal, no. 274), optionally signing the cross
  * first. A kneeling prayer kneels on both knees with the palms together before
- * the chest for the authored hold, then rises. The timings are the namespace
- * constants `TOUCH_HOLD`, `SITE` and `GENUFLECT_HOLD` of
- * `AutoMovieMotionHumanRitual` (provisional).
- *
- * Each method is a helper over a chain: it takes the chain first and returns it
- * with the actions appended, as the runtime namespace takes it.
- *
- * @template Chain The chain every method takes and returns.
+ * the chest for the authored hold, then rises. The ritual law owns the
+ * timings: the touch hold, the site and the genuflection hold (provisional).
  */
 
 /** The parameter types of the Ritual methods. */
@@ -37,7 +31,7 @@ export namespace IAutoMovieMotionHumanRitual {
     | "shoulderLeft"
     | "shoulderRight";
 
-  /** The parameters of `signOfCross`. */
+  /** The parameters of making the sign of the cross. */
   export interface ISignOfCross {
     /** The signing hand; the right when absent. */
     hand?: AutoMovieHumanSide;
@@ -52,7 +46,7 @@ export namespace IAutoMovieMotionHumanRitual {
     cross?: boolean;
   }
 
-  /** The parameters of `kneelingPrayer`. */
+  /** The parameters of a kneeling prayer. */
   export interface IKneelingPrayer {
     /** Seconds kneeling in prayer. */
     hold: number;

@@ -1,0 +1,24 @@
+import type { AutoMovieHumanoidRegion, IAutoMovieHumanoidSurfaceRegions, IAutoMoviePhysicalProfile, IAutoMovieVector3 } from "@automovie/interface";
+import { rotateVector } from "../rotation/quaternion";
+import { add } from "../vectors/vector3";
+import type { IHumanoidSurfaceRayTools } from "./IHumanoidSurfaceRayTools";
+
+/*
+ * A ray begins at the provider's neutral anatomical station when present.
+ * Full surfaces and tangent offsets use the same origin and collider normal.
+ */
+export function regionRayOrigin(
+  profile: IAutoMoviePhysicalProfile,
+  rays: IHumanoidSurfaceRayTools,
+  region: AutoMovieHumanoidRegion,
+  station: IAutoMovieHumanoidSurfaceRegions.IDefinition["station"],
+): IAutoMovieVector3 {
+  const ear: IAutoMovieVector3 | undefined = profile.earRayOrigin;
+  if (ear === undefined || (region !== "earLeft" && region !== "earRight"))
+    return rays.station(station);
+  const head = rays.at("head");
+  return add(
+    head.worldPosition,
+    rotateVector(head.worldRotation, ear),
+  );
+}

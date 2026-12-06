@@ -5,20 +5,19 @@ import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
  *
  * The goal is a launch: the object, held at the hand's grip, leaves the hand at
  * the release point with the velocity whose drag-free ballistic path passes
- * through the target. The release angle is the style's
- * (`throwObjectForm.ANGLE`, provisional; underarm precision throws regulate
- * speed and angle by distance, Dupuy, Mottet and Ripoll 2000, J Sports Sci
- * 18:375), and the speed follows from the range equation `v^2 = g d^2 / (2
- * cos^2 a (d tan a - h))` for the horizontal distance `d` and the rise `h` to
- * the target; a target the angle cannot reach is refused. The chamber and the
- * finish are places around the standing shoulder in arm lengths
- * (`throwObjectForm.PLACES`, provisional); the release is read from the
- * shoulder of the trunk's release pose, at the arm's reach for the elbow's
- * flexion where a study gives it ({@link throwObjectRelease}). The hand is drawn
- * back to the chamber on minimum-jerk progress (the windup), then driven on a
- * cubic Hermite curve from rest at the chamber to the launch velocity, taking
- * twice the path's length over the launch speed (the time of constant
- * acceleration from rest), carries that velocity unchanged for
+ * through the target. The release angle is the style's (provisional; underarm
+ * precision throws regulate speed and angle by distance, Dupuy, Mottet and
+ * Ripoll 2000, J Sports Sci 18:375), and the speed follows from the range
+ * equation `v^2 = g d^2 / (2 cos^2 a (d tan a - h))` for the horizontal
+ * distance `d` and the rise `h` to the target; a target the angle cannot reach
+ * is refused. The chamber and the finish are places around the standing
+ * shoulder in arm lengths (provisional); the release
+ * is read from the shoulder of the trunk's release pose, at the arm's reach for
+ * the elbow's flexion where a study gives it ({@link throwObjectRelease}). The
+ * hand is drawn back to the chamber on minimum-jerk progress (the windup), then
+ * driven on a cubic Hermite curve from rest at the chamber to the launch
+ * velocity, taking twice the path's length over the launch speed (the time of
+ * constant acceleration from rest), carries that velocity unchanged for
  * `throwObjectForm.CARRY` seconds on each side of the release point, so the
  * launch does not depend on the instant the hand opens within it, and goes on
  * to rest at the finish over the same time; it holds, then returns to where it

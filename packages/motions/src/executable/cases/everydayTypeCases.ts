@@ -12,14 +12,15 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
-import { HumanTypingPassage } from "../../compose/internal/HumanTypingPassage";
 import { AutoMovieMotionHumanEveryday } from "../../everyday/AutoMovieMotionHumanEveryday";
-import { seated } from "../../everyday/internal/seated";
-import { HumanHand } from "../../posture/internal/HumanHand";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { everydayCaseKit } from "./internal/everydayCaseKit";
 import { everydayTypeCaseBoard } from "./internal/everydayTypeCaseBoard";
 import { everydayVerdicts } from "./internal/everydayVerdicts";
+import { popliteal as seatedPopliteal } from "../../internal/seated-placement/seated/popliteal";
+import { prepareFrame as humanHandPrepareFrame } from "../../internal/hand-placement/human-hand/prepareFrame";
+import { key as humanTypingPassageKey } from "../../internal/device-touch/human-typing-passage/key";
+import { TRAVEL as HUMAN_TYPING_PASSAGE_TRAVEL } from "../../internal/device-touch/human-typing-passage/TRAVEL";
 
 /*
  * The typing cases of `everydayCases` (`everyday-type-seated` and
@@ -46,7 +47,7 @@ export function everydayTypeCases(
   const seat: IAutoMovieMotionHumanSeated.ISeat = {
     at: {
       x: 0,
-      y: seated.popliteal(body),
+      y: seatedPopliteal(body),
       z: body.rest[AutoMovieEngineBoneIndex.leftFoot]!.z - 0.1,
     },
     yaw: 0,
@@ -107,19 +108,19 @@ export function everydayTypeCases(
       performance.bones("a");
     const tips: Record<
       AutoMovieHumanSide,
-      ReturnType<typeof HumanHand.prepareFrame>
+      ReturnType<typeof humanHandPrepareFrame>
     > = {
-      left: HumanHand.prepareFrame(body, "left", "indexTip", "point"),
-      right: HumanHand.prepareFrame(body, "right", "indexTip", "point"),
+      left: humanHandPrepareFrame(body, "left", "indexTip", "point"),
+      right: humanHandPrepareFrame(body, "right", "indexTip", "point"),
     };
     [...text].forEach((letter: string, i: number): void => {
       const t: number =
         segment.offset + segment.motion.events[i]!.time;
-      const k = HumanTypingPassage.key(letter);
+      const k = humanTypingPassageKey(letter);
       const tip: IAutoMovieVector3 = tips[k.side](bonesOf(t)).point;
       const target: IAutoMovieVector3 = {
         x: keyboard.at.x + k.at.x,
-        y: keyboard.at.y - HumanTypingPassage.TRAVEL,
+        y: keyboard.at.y - HUMAN_TYPING_PASSAGE_TRAVEL,
         z: keyboard.at.z + k.at.z,
       };
       const miss: number = AutoMovieEngineVector3.length(

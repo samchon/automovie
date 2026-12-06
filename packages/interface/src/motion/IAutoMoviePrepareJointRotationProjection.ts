@@ -2,7 +2,7 @@ import type { IAutoMovieQuaternion } from "../geometry/IAutoMovieQuaternion";
 import type { IAutoMovieJointPose } from "../pose/IAutoMovieJointPose";
 
 /**
- * Contracts of `prepareJointRotationProjection`: a joint's prepared
+ * Contracts of the joint rotation projection: a joint's prepared
  * rotation-to-clinical projector.
  */
 export namespace IAutoMoviePrepareJointRotationProjection {
@@ -56,8 +56,9 @@ export namespace IAutoMoviePrepareJointRotationProjection {
     joint: IAutoMovieJointPose;
 
     /**
-     * Raw jointToQuaternionOnBasis result, before any caller
-     * normalization/world composition.
+     * Raw
+     * AutoMovieEngineKinematicsJointRotation.prepareJointToQuaternionOnBasis
+     * result, before any caller normalization/world composition.
      */
     quaternion: IAutoMovieQuaternion;
   }

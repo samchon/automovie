@@ -1,9 +1,7 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
-
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
-import { JerseyBarrierRecipe } from "./internal/JerseyBarrierRecipe";
-import { ObstacleDraw } from "./internal/ObstacleDraw";
+import { JERSEY_BARRIER_LOWER_FACE } from "../internal/street-fixtures/JERSEY_BARRIER_LOWER_FACE";
+
+import { createJerseyBarrierArchetype } from "../internal/street-fixtures/createJerseyBarrierArchetype";
 
 /** Public operations for Auto Movie Archetype Jersey Barrier. */
 export namespace AutoMovieArchetypeJerseyBarrier {
@@ -17,68 +15,19 @@ export namespace AutoMovieArchetypeJerseyBarrier {
    *
    * @param params The scene identifier and any dimensions to fix inside their
    *   bands.
-   * @param seed The seed for the draws the author leaves open.
+   * @param seed Resolves unspecified values.
    * @returns The fixed model with its typed contacts.
    * @throws {AutoMovieArchetypeRefusal} If a supplied override lies outside the
    *   selected profile.
    */
   export function create(
-    params: AutoMovieArchetypeJerseyBarrier.IParams = {},
+    params: AutoMovieArchetypeJerseyBarrier.IParams | undefined = undefined,
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeJerseyBarrier.Affordance,
     AutoMovieArchetypeJerseyBarrier.Dimension
   > {
-    const {
-      builder,
-      d,
-    }: ObstacleDraw.IObstacle<AutoMovieArchetypeJerseyBarrier.Affordance> =
-      ObstacleDraw.begin(
-        "jerseyBarrier",
-        "concrete barrier",
-        "concrete",
-        params,
-        seed,
-      );
-    const length: number = d.length!;
-    const base: number = d.width!;
-    const curb: number = d.curb!;
-    const lower: number = d.lowerFace!;
-    const upper: number = d.height! - curb - lower;
-    const top: number = d.top!;
-    const middle: number =
-      base -
-      (2 * lower) /
-        Math.tan(
-          JerseyBarrierRecipe.LOWER_FACE * AutoMovieArchetypeUnits.DEGREE,
-        );
-    const centre: number = base / 2;
-    builder.box(
-      "curb",
-      AutoMovieEngineVector3.create(length, curb, base),
-      AutoMovieEngineVector3.create(0, curb / 2, centre),
-      {
-        color: "#b5b2aa",
-      },
-    );
-    builder.box(
-      "lower",
-      AutoMovieEngineVector3.create(length, lower, (base + middle) / 2),
-      AutoMovieEngineVector3.create(0, curb + lower / 2, centre),
-      {
-        color: "#b5b2aa",
-      },
-    );
-    builder.box(
-      "upper",
-      AutoMovieEngineVector3.create(length, upper, top),
-      AutoMovieEngineVector3.create(0, curb + lower + upper / 2, centre),
-      {
-        color: "#b5b2aa",
-      },
-    );
-    ObstacleDraw.ledge(builder, d.height!, length, top, centre);
-    return builder.build(d.massPerMetre! * d.length!);
+    return createJerseyBarrierArchetype(params, seed);
   }
 
   /**
@@ -110,5 +59,5 @@ export namespace AutoMovieArchetypeJerseyBarrier {
   }
 
   /** Lower-face slope above the ground, degrees, per FHWA-RD-89-036 Figure 1. */
-  export const LOWER_FACE: number = JerseyBarrierRecipe.LOWER_FACE;
+  export const LOWER_FACE: number = JERSEY_BARRIER_LOWER_FACE;
 }

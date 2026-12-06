@@ -5,13 +5,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareHumanContactFreedom } from "../compose/internal/prepareHumanContactFreedom";
-import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
-import { humanContactFreedomAxis } from "../posture/internal/humanContactFreedomAxis";
-import { humanContactFreedomResidual } from "../posture/internal/humanContactFreedomResidual";
-import { prepareHumanContactFreedomHeld } from "../posture/internal/prepareHumanContactFreedomHeld";
-import { prepareHumanContactFreedomMirrored } from "../posture/internal/prepareHumanContactFreedomMirrored";
-import { prepareHumanContactFreedomPoint } from "../posture/internal/prepareHumanContactFreedomPoint";
+import { prepareHumanContactFreedom } from "../internal/contact-freedom/prepareHumanContactFreedom";
+import { prepareResolvedContactFreedomMirror } from "../internal/contact-freedom/prepareResolvedContactFreedomMirror";
+import { prepareResolvedContactFreedomPoint } from "../internal/contact-freedom/prepareResolvedContactFreedomPoint";
+import { prepareResolvedContactFreedomRotation } from "../internal/contact-freedom/prepareResolvedContactFreedomRotation";
+import { readResolvedContactFreedomResidualAxes } from "../internal/contact-freedom/readResolvedContactFreedomResidualAxes";
+import { readResolvedContactFreedomTurnAxis } from "../internal/contact-freedom/readResolvedContactFreedomTurnAxis";
 
 /** Resolve and project the turns and slides of a limb's held contact. */
 export namespace AutoMovieMotionHumanContactFreedom {
@@ -68,8 +67,7 @@ export namespace AutoMovieMotionHumanContactFreedom {
     asked: IAutoMovieQuaternion,
     hand: IAutoMovieQuaternion,
   ) => IAutoMovieQuaternion {
-    requireResolved(freedom);
-    return prepareHumanContactFreedomHeld(freedom);
+    return prepareResolvedContactFreedomRotation(freedom);
   }
 
   /**
@@ -89,8 +87,7 @@ export namespace AutoMovieMotionHumanContactFreedom {
     contact: IAutoMovieVector3,
     hand: IAutoMovieQuaternion,
   ) => IAutoMovieVector3 {
-    requireResolved(freedom);
-    return prepareHumanContactFreedomPoint(site, asked, freedom);
+    return prepareResolvedContactFreedomPoint(site, asked, freedom);
   }
 
   /**
@@ -105,8 +102,7 @@ export namespace AutoMovieMotionHumanContactFreedom {
   export function turnAxis(
     freedom?: IAutoMovieMotionContactFreedom,
   ): ITurnAxis | undefined {
-    requireResolved(freedom);
-    return humanContactFreedomAxis(freedom);
+    return readResolvedContactFreedomTurnAxis(freedom);
   }
 
   /**
@@ -120,8 +116,7 @@ export namespace AutoMovieMotionHumanContactFreedom {
   export function residualAxes(
     freedom?: IAutoMovieMotionContactFreedom,
   ): readonly IAutoMovieVector3[] | undefined {
-    requireResolved(freedom);
-    return humanContactFreedomResidual(freedom);
+    return readResolvedContactFreedomResidualAxes(freedom);
   }
 
   /**
@@ -137,30 +132,6 @@ export namespace AutoMovieMotionHumanContactFreedom {
   ): (
     freedom: IAutoMovieMotionContactFreedom,
   ) => IAutoMovieMotionContactFreedom {
-    const mirror: ReturnType<typeof prepareHumanContactFreedomMirrored> =
-      prepareHumanContactFreedomMirrored(flip);
-    return (
-      freedom: IAutoMovieMotionContactFreedom,
-    ): IAutoMovieMotionContactFreedom => {
-      requireResolved(freedom);
-      return mirror(freedom);
-    };
+    return prepareResolvedContactFreedomMirror(flip);
   }
-}
-
-/** Require directions and slide limits in the limb's rest frame. */
-function requireResolved(
-  freedom: IAutoMovieMotionContactFreedom | undefined,
-): void {
-  if (
-    freedom?.type === "path" ||
-    (freedom?.type === "slab" && freedom.of !== undefined)
-  )
-    throw new AutoMovieMotionHumanRefusal({
-      kind: "parameter",
-      axis: freedom.type === "path" ? "freedom.along" : "freedom.of",
-      value: freedom.type === "path" ? freedom.along : freedom.of,
-      reason: "this contact freedom needs its frame resolved in the limb",
-      fix: "resolve the freedom with AutoMovieMotionHumanContactFreedom.prepareAt",
-    });
 }

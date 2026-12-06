@@ -1,21 +1,15 @@
-import {
-  type IAutoMovieAssemblyBreak,
-  type IAutoMovieAssemblyContinuity,
-  type IAutoMovieAssemblyJunction,
-  type IAutoMovieAssemblyOpeningReveal,
-  type IAutoMovieAssemblyReveal,
-  type IAutoMovieConstraintViolation,
-  type IAutoMovieMatchAssemblyJunction,
-  type IAutoMovieMaterialAssembly,
-  type IAutoMovieMaterialLayer,
-  type IAutoMovieResolvedAssembly,
-  type IAutoMovieResolvedLayer,
-  type IAutoMovieValidateMaterialAssembly,
-  type IAutoMovieValidation,
+import type {
+  IAutoMovieAssemblyJunction,
+  IAutoMovieAssemblyOpeningReveal,
+  IAutoMovieAssemblyReveal,
+  IAutoMovieMatchAssemblyJunction,
+  IAutoMovieResolvedAssembly,
+  IAutoMovieValidateMaterialAssembly,
 } from "@automovie/interface";
 
-import { positive } from "../geometry/internal/positive";
-import { AutoMovieEngineArchitecture } from "./AutoMovieEngineArchitecture";
+import { assemblyOpeningReveal } from "../internal/material-assembly/assemblyOpeningReveal";
+import { matchAssemblyJunction } from "../internal/material-assembly/matchAssemblyJunction";
+import { resolveMaterialAssembly } from "../internal/material-assembly/resolveMaterialAssembly";
 
 /** Public operations for Auto Movie Engine Architecture Assembly. */
 export namespace AutoMovieEngineArchitectureAssembly {
@@ -48,43 +42,7 @@ export namespace AutoMovieEngineArchitectureAssembly {
   export function AssemblyOpeningReveal(
     props: IAutoMovieAssemblyOpeningReveal.IProps,
   ): IAutoMovieAssemblyReveal {
-    positive(props.width, "opening width");
-    positive(props.height, "opening height");
-    const layers: readonly IAutoMovieResolvedLayer[] = props.resolved.layers;
-    let lead: number = 0;
-    let first: number = 0;
-    while (lead < layers.length && layers[lead]!.wrapsOpening) {
-      first += layers[lead]!.thickness;
-      lead += 1;
-    }
-    let tail: number = 0;
-    while (
-      tail < layers.length - lead &&
-      layers[layers.length - 1 - tail]!.wrapsOpening
-    )
-      tail += 1;
-    let last: number = 0;
-    for (let index: number = layers.length - tail; index < layers.length; ++index)
-      last += layers[index]!.thickness;
-    const inset: number = first + last;
-    const width: number = props.width - 2 * inset;
-    const height: number = props.height - 2 * inset;
-    if (width <= 0 || height <= 0)
-      throw new Error(
-        `material assembly "${props.resolved.id}" lines ${inset} m on each side, which leaves no usable opening in ${props.width} x ${props.height} m`,
-      );
-    return {
-      width,
-      height,
-      inset,
-      first,
-      last,
-      bare: props.resolved.total - first - last,
-      layers: [
-        ...layers.slice(0, lead),
-        ...layers.slice(layers.length - tail),
-      ].map((layer: IAutoMovieResolvedLayer): string => layer.id),
-    };
+    return assemblyOpeningReveal(props);
   }
 
   /**
@@ -123,31 +81,7 @@ export namespace AutoMovieEngineArchitectureAssembly {
   export function matchAutoMovieAssemblyJunction(
     props: IAutoMovieMatchAssemblyJunction.IProps,
   ): IAutoMovieAssemblyJunction {
-    if (props.tolerance < 0) throw new Error("junction tolerance must be >= 0");
-    const left: Map<string, IRoleSpan> = rolesOf(props.left);
-    const right: Map<string, IRoleSpan> = rolesOf(props.right);
-    const continuous: IAutoMovieAssemblyContinuity[] = [];
-    const broken: IAutoMovieAssemblyBreak[] = [];
-    for (const [role, span] of left) {
-      const other: IRoleSpan | undefined = right.get(role);
-      if (other === undefined) {
-        broken.push({ role, side: "left", thickness: span.thickness });
-        continue;
-      }
-      const overlap: number =
-        Math.min(span.max, other.max) - Math.max(span.min, other.min);
-      continuous.push({
-        role,
-        left: { min: span.min, max: span.max },
-        right: { min: other.min, max: other.max },
-        overlap,
-        aligned: overlap >= -props.tolerance,
-      });
-    }
-    for (const [role, span] of right)
-      if (!left.has(role))
-        broken.push({ role, side: "right", thickness: span.thickness });
-    return { continuous, broken };
+    return matchAssemblyJunction(props);
   }
 
   /**
@@ -179,91 +113,6 @@ export namespace AutoMovieEngineArchitectureAssembly {
   export function resolveAutoMovieMaterialAssembly(
     props: IAutoMovieValidateMaterialAssembly.IProps,
   ): IAutoMovieResolvedAssembly {
-    const validated: IAutoMovieValidation =
-      AutoMovieEngineArchitecture.validateMaterialAssembly(props);
-    if (validated.success === false) {
-      const first: IAutoMovieConstraintViolation = validated.violations[0]!;
-      throw new Error(
-        `material assembly "${props.assembly.id}" is invalid at ${first.path}: ${first.expected}`,
-      );
-    }
-    const assembly: IAutoMovieMaterialAssembly = props.assembly;
-    const direction: number = assembly.sense === "positive" ? 1 : -1;
-    let cursor: number = assembly.offset;
-    let total: number = 0;
-    const resolved: IAutoMovieResolvedLayer[] = assembly.layers.map(
-      (layer: IAutoMovieMaterialLayer): IAutoMovieResolvedLayer => {
-        const start: number = cursor;
-        const end: number = cursor + direction * layer.thickness;
-        cursor = end;
-        total += layer.thickness;
-        return {
-          id: layer.id,
-          role: layer.role,
-          substance: layer.substance,
-          material: layer.material,
-          thickness: layer.thickness,
-          start,
-          end,
-          center: start / 2 + end / 2,
-          finish: layer.finish,
-          wrapsOpening: layer.wrapsOpening,
-        };
-      },
-    );
-    const end: number = assembly.offset + direction * total;
-    return {
-      id: assembly.id,
-      axis: assembly.axis,
-      total,
-      start: assembly.offset,
-      end,
-      extent: {
-        min: Math.min(assembly.offset, end),
-        max: Math.max(assembly.offset, end),
-      },
-      layers: resolved,
-    };
+    return resolveMaterialAssembly(props);
   }
-}
-
-/*
- * The hull and summed thickness of layers sharing one role.
- */
-interface IRoleSpan {
-  /*
-   * Least signed layer endpoint.
-   */
-  min: number;
-
-  /*
-   * Greatest signed layer endpoint.
-   */
-  max: number;
-
-  /*
-   * Sum of matching layer thicknesses.
-   */
-  thickness: number;
-}
-
-/*
- * Fold one build-up's layers into one span per role, in first-seen order.
- */
-function rolesOf(assembly: IAutoMovieResolvedAssembly): Map<string, IRoleSpan> {
-  const roles: Map<string, IRoleSpan> = new Map();
-  for (const layer of assembly.layers) {
-    const min: number = Math.min(layer.start, layer.end);
-    const max: number = Math.max(layer.start, layer.end);
-    const previous: IRoleSpan | undefined = roles.get(layer.role);
-    if (previous === undefined)
-      roles.set(layer.role, { min, max, thickness: layer.thickness });
-    else
-      roles.set(layer.role, {
-        min: Math.min(previous.min, min),
-        max: Math.max(previous.max, max),
-        thickness: previous.thickness + layer.thickness,
-      });
-  }
-  return roles;
 }

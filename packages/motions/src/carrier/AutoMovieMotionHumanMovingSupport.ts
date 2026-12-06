@@ -1,23 +1,6 @@
-import type {
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanEntryState,
-  IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPrepared,
-  IAutoMovieMotionHumanPreparedContact,
-  IAutoMovieMotionHumanPreparedCuts,
-  IAutoMovieMotionHumanPreparedPart,
-  IAutoMovieMotionHumanStep,
-} from "@automovie/interface";
-
-import {
-  AutoMovieMotionHumanAuthoring,
-  AutoMovieMotionHumanBase,
-  AutoMovieMotionHumanCut,
-  AutoMovieMotionHumanEntry,
-  AutoMovieMotionHumanPhases,
-  AutoMovieMotionHumanStep,
-} from "../authoring";
-import { AutoMovieMotionHumanRefusal } from "../law";
+import type { IAutoMovieMotionHumanStep, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanPrepared } from "@automovie/interface";
+import { movingSupportSupportTransfer } from "../internal/moving-support/movingSupportSupportTransfer";
+import { movingSupportRide } from "../internal/moving-support/movingSupportRide";
 
 /** Actions for a performer borne by a moving prop. */
 export namespace AutoMovieMotionHumanMovingSupport {
@@ -66,53 +49,7 @@ export namespace AutoMovieMotionHumanMovingSupport {
   export function supportTransfer(
     context: IAutoMovieMotionHumanActionContext<ITransfer>,
   ): IAutoMovieMotionHumanPrepared {
-    const { approach, transfer, settle, ...destinations }: ITransfer =
-      context.params;
-    const phases = AutoMovieMotionHumanPhases.sequence(context, {
-      phases: [
-        { name: "lift", length: approach, fixed: true, event: false },
-        { name: "lead", length: transfer, fixed: true, event: false },
-        {
-          name: "boarded",
-          length: AutoMovieMotionHumanRefusal.Bound.above(
-            "settle",
-            settle,
-            0,
-            "s",
-          ),
-          fixed: true,
-          event: false,
-        },
-      ],
-    });
-    const base: IAutoMovieMotionHumanPreparedPart =
-      AutoMovieMotionHumanStep.board(context, {
-        ...destinations,
-        phases,
-        start: "lift",
-        time: "lead",
-        end: "boarded",
-      });
-    const landed: readonly IAutoMovieMotionHumanPreparedContact[] =
-      base.contacts.filter(({ kind, end }) => kind === "plant" && end === 1);
-    const left: IAutoMovieMotionHumanPreparedContact["support"] | undefined =
-      landed.find(({ part }) => part === "leftFoot")?.support;
-    const right: IAutoMovieMotionHumanPreparedContact["support"] | undefined =
-      landed.find(({ part }) => part === "rightFoot")?.support;
-    const riding: boolean =
-      left?.kind === "prop" &&
-      right?.kind === "prop" &&
-      left.subject === right.subject &&
-      context.entry.holds.left === undefined &&
-      context.entry.holds.right === undefined;
-    return AutoMovieMotionHumanAuthoring.prepare(context, {
-      phases,
-      base,
-      parts: [],
-      decisive: "boarded",
-      family: "supportTransfer",
-      interrupts: riding ? TRANSFER_CUTS : {},
-    });
+    return movingSupportSupportTransfer(context);
   }
 
   /**
@@ -138,81 +75,6 @@ export namespace AutoMovieMotionHumanMovingSupport {
   export function ride(
     context: IAutoMovieMotionHumanActionContext<IRide>,
   ): IAutoMovieMotionHumanPrepared {
-    const { carrier, duration, sway }: IRide = context.params;
-    AutoMovieMotionHumanEntry.base(context, ["standing"]);
-    AutoMovieMotionHumanEntry.planted(context);
-    const left: IAutoMovieMotionHumanEntryState.ISupport | null =
-      AutoMovieMotionHumanEntry.support(context, "leftFoot");
-    const right: IAutoMovieMotionHumanEntryState.ISupport | null =
-      AutoMovieMotionHumanEntry.support(context, "rightFoot");
-    if (
-      left?.support.kind !== "prop" ||
-      right?.support.kind !== "prop" ||
-      left.kind !== "plant" ||
-      right.kind !== "plant" ||
-      left.support.subject !== carrier ||
-      right.support.subject !== carrier
-    )
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "base",
-        axis: "carrier",
-        value: carrier,
-        reason: "both feet must enter planted on the named carrier",
-        fix: "stage both feet on that carrier before the ride",
-      });
-    AutoMovieMotionHumanEntry.free(context, { side: "left", axis: "hands" });
-    AutoMovieMotionHumanEntry.free(context, { side: "right", axis: "hands" });
-    const phases: IAutoMovieMotionHumanPhases<
-      "start" | "riding" | "rideEnd" | "end"
-    > = AutoMovieMotionHumanPhases.sequence(context, {
-      phases: [
-        {
-          name: "riding",
-          length: AutoMovieMotionHumanRefusal.Bound.above(
-            "duration",
-            duration,
-            0,
-            "s",
-          ),
-          fixed: true,
-        },
-      ],
-      names: { end: "rideEnd" },
-    });
-    return AutoMovieMotionHumanAuthoring.prepare(context, {
-      phases,
-      base: AutoMovieMotionHumanBase.stand(context, {
-        phases,
-        on: carrier,
-        ...(sway === undefined ? {} : { sway }),
-      }),
-      parts: [],
-      decisive: "riding",
-      family: "rideMovingSupport",
-      interrupts: INTERRUPTS,
-    });
+    return movingSupportRide(context);
   }
 }
-
-const TRANSFER_CUTS: IAutoMovieMotionHumanPreparedCuts =
-  AutoMovieMotionHumanCut.table({
-    rows: [
-      {
-        target: "rideMovingSupport",
-        window: { start: "boarded", end: 1 },
-        keep: ["stanceFoot"],
-      },
-    ],
-  });
-
-/** Continue the same support at the authored endpoint. */
-const INTERRUPTS: IAutoMovieMotionHumanPreparedCuts =
-  AutoMovieMotionHumanCut.table({
-    rows: [
-      {
-        target: "rideMovingSupport",
-        window: { start: "rideEnd", end: 1 },
-        keep: ["stanceFoot"],
-      },
-    ],
-  });

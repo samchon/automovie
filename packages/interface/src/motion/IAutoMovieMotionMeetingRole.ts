@@ -42,7 +42,7 @@ export interface IAutoMovieMotionMeetingRole {
 
   /**
    * The performer's posture and pose there, which a role's timing reads its
-   * arm's own reach on (`touchReach.place`); a timing that needs no arm reads
+   * arm's own reach on; a timing that needs no arm reads
    * none.
    */
   entry?: IAutoMovieMotionMeetingRole.IEntry;

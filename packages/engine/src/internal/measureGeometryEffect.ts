@@ -13,10 +13,10 @@ import { AutoMovieEngineEffect } from "../effectRuntime/AutoMovieEngineEffect";
 import { AutoMovieEngineCamera } from "../film/AutoMovieEngineCamera";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
-import { clipAxisAlignedInterval } from "../math/internal/clipAxisAlignedInterval";
+import { clipAxisAlignedInterval } from "./segment-geometry/clipAxisAlignedInterval";
 import { createGeometryActorReader } from "./createGeometryActorReader";
 
-/*
+/**
  * Sample one compiled effect cue at shot-local seconds and report analytic
  * density, camera-ray intersection and subject-root inclusion; visibilityRisk
  * is a capped proxy rather than rendered occlusion.

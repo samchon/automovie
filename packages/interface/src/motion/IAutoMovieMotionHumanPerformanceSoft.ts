@@ -11,7 +11,7 @@ import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
  * point of every moving anchor (an `actor-bone` binding on its person's bone, a
  * `node` binding on a rigid prop of that subject) and the world segment of
  * every body capsule. A hand's grip on the prop (any grip window or hold on it,
- * as `HumanPerformanceRead.grips` lists them) binds the particle nearest the
+ * as the performance's grips list them) binds the particle nearest the
  * hand's grip socket when the grip closes, read from the solve as it stands
  * then, to that socket for the window, and releases it after, so the particle
  * falls with the velocity the hand gave it. An authored material grip names a

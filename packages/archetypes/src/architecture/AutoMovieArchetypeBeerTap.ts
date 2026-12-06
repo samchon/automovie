@@ -1,8 +1,10 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { BeerTapRecipe } from "./internal/BeerTapRecipe";
-import { createBeerTap } from "./internal/createBeerTap";
+import { BEER_TAP_BANDS } from "../internal/plumbing-fixtures/BEER_TAP_BANDS";
+import { BEER_TAP_UNITS } from "../internal/plumbing-fixtures/BEER_TAP_UNITS";
+
+import { createBeerTap } from "../internal/plumbing-fixtures/createBeerTap";
 
 /** Public operations for Auto Movie Archetype Beer Tap. */
 export namespace AutoMovieArchetypeBeerTap {
@@ -20,14 +22,11 @@ export namespace AutoMovieArchetypeBeerTap {
    * itself is not built, and the levers state no travel: no source read gives a
    * handle's length or throw.
    *
-   * @param params Any dimension the author fixes.
-   * @param seed The seed that draws every dimension left free inside its band;
-   *   absent, each takes the middle of its band.
-   * @returns The tower.
+   * @param seed Draws within each free dimension's band. Omit for midpoints.
    * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band.
    */
   export function create(
-    params: AutoMovieArchetypeBeerTap.IParams = {},
+    params: AutoMovieArchetypeBeerTap.IParams | undefined = undefined,
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeBeerTap.Affordance,
@@ -50,7 +49,7 @@ export namespace AutoMovieArchetypeBeerTap {
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = BeerTapRecipe.UNITS;
+  > = BEER_TAP_UNITS;
 
   /** The parameters: any free dimension fixed to a value inside its band. */
   export interface IParams extends Partial<Record<Dimension, number>> {
@@ -60,5 +59,5 @@ export namespace AutoMovieArchetypeBeerTap {
 
   /** The band of each free dimension. */
   export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> =
-    BeerTapRecipe.BANDS;
+    BEER_TAP_BANDS;
 }

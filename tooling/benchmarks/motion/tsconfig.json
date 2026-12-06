@@ -1,0 +1,14 @@
+{
+  // The motion benchmark's runner and staged crowd read the website's takes
+  // and playground, so the website workflow checks them; the test program
+  // checks the rest of the benchmark.
+  "extends": "../../../config/tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "resolveJsonModule": false,
+    "jsx": "react-jsx",
+    "types": ["*"]
+  },
+  "include": ["run.cts", "StagedCrowdBrowser.ts", "StagedCrowdScenario.ts"]
+}

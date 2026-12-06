@@ -6,43 +6,46 @@
  *
  * The tip and the dorsum travel toward the anatomical contact each motion
  * makes: elevation to the alveolar ridge behind the upper incisors, protrusion
- * past the incisors, the dorsum to the palate
- * (`AutoMovieHumanMouthDeformation`), with the jaw's opening taken out so a
+ * past the incisors, the dorsum to the palate, with the jaw's opening taken
+ * out so a
  * contact stays one when the mouth opens.
  */
 export interface IAutoMovieHumanTongueExpression {
   /**
    * Tip elevation toward the alveolar ridge and palate (1), or depression to
-   * the floor of the mouth (-1). Schema constraints: Minimum: -1; Maximum: 1;
-   * retained by Human's schema refinement.
+   * the floor of the mouth (-1).
+   *
+   * Accepted range [-1, 1].
    */
   tipElevation?: number;
 
   /**
    * Tip protrusion past the incisors (1), or retraction into the mouth (-1).
-   * Schema constraints: Minimum: -1; Maximum: 1; retained by Human's schema
-   * refinement.
+   *
+   * Accepted range [-1, 1].
    */
   tipProtrusion?: number;
 
   /**
    * Tip deviation toward the person's left mouth corner (1) or right (-1).
-   * Schema constraints: Minimum: -1; Maximum: 1; retained by Human's schema
-   * refinement.
+   *
+   * Accepted range [-1, 1].
    */
   tipLateral?: number;
 
   /**
    * Dorsum height: raised against the palate (1), as for /k/, or lowered (-1),
-   * as for an open vowel. Schema constraints: Minimum: -1; Maximum: 1; retained
-   * by Human's schema refinement.
+   * as for an open vowel.
+   *
+   * Accepted range [-1, 1].
    */
   dorsumHeight?: number;
 
   /**
    * Dorsum backing toward the pharyngeal wall, from rest (0) to maximum (1), as
-   * for back vowels. Schema constraints: Minimum: 0; Maximum: 1; retained by
-   * Human's schema refinement.
+   * for back vowels.
+   *
+   * Accepted range [0, 1].
    */
   dorsumBacking?: number;
 }

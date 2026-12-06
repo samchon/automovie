@@ -1,6 +1,6 @@
 /**
  * The striking family's measured timing, speed, reaction and guard numbers,
- * from novice to elite, as `HumanSkill.quantity` reads them. They belong to
+ * from novice to elite. They belong to
  * striking alone: no other action family reads them, and striking reads no
  * other family's numbers (only the cross-task variability laws of
  * `HumanSkill`).

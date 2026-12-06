@@ -1,13 +1,11 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
-
-import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
-import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeMirrorData } from "./internal/AutoMovieArchetypeMirrorData";
+import { MIRROR_BANDS } from "../internal/mounted-fixtures/MIRROR_BANDS";
+import { MIRROR_SIZES } from "../internal/mounted-fixtures/MIRROR_SIZES";
+import { MIRROR_UNITS } from "../internal/mounted-fixtures/MIRROR_UNITS";
+
+import { createMirrorArchetype } from "../internal/mounted-fixtures/createMirrorArchetype";
 
 /** Constructs the mirror archetype from its recipe. */
 export namespace AutoMovieArchetypeMirror {
@@ -40,106 +38,7 @@ export namespace AutoMovieArchetypeMirror {
     AutoMovieArchetypeMirror.Affordance,
     AutoMovieArchetypeMirror.Dimension
   > {
-    const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeMirror.Dimension> =
-      new AutoMovieArchetypeDrawSession<AutoMovieArchetypeMirror.Dimension>(
-        "mirror",
-        AutoMovieArchetypeMirror.UNITS,
-        seed,
-        params,
-      );
-    const kind: AutoMovieArchetypeMirror.Kind = params.kind;
-    const size: ICreateSize = draw.model<AutoMovieArchetypeMirror.Size>(
-      "size",
-      params.size,
-      AutoMovieArchetypeMirror.SIZES[kind],
-    );
-    const d: Partial<Record<AutoMovieArchetypeMirror.Dimension, number>> = {
-      ...draw.dimensions(
-        AutoMovieArchetypeMirror.BANDS[kind],
-        AutoMovieArchetypeMirror.BANDS,
-      ),
-      ...size.figures,
-    };
-    const builder: AutoMovieArchetypeBuilder<
-      AutoMovieArchetypeMirror.Affordance,
-      AutoMovieArchetypeMirror.Dimension
-    > = new AutoMovieArchetypeBuilder({
-      material: "composite",
-      acoustic: "glass",
-      id: params.id,
-      name:
-        size.name === undefined
-          ? "standing mirror"
-          : `wall mirror ${size.name}`,
-      draw,
-    });
-    const width: number = d.width!;
-    const height: number = d.height!;
-    let centre: ReturnType<typeof AutoMovieEngineVector3.create>;
-    if (kind === "wall") {
-      const frame: number = d.frame!;
-      const offset: number = d.offset!;
-      const bottom: number = d.bottom!;
-      centre = AutoMovieEngineVector3.create(0, bottom + height / 2, offset);
-      builder.box(
-        "frame",
-        AutoMovieEngineVector3.create(
-          width + 2 * frame,
-          height + 2 * frame,
-          offset,
-        ),
-        AutoMovieEngineVector3.create(0, bottom + height / 2, offset / 2),
-        { color: "#b9bec4" },
-      );
-    } else {
-      const panel: number = height - ESTIMATES.foot;
-      centre = AutoMovieEngineVector3.create(
-        0,
-        ESTIMATES.foot + panel / 2,
-        ESTIMATES.panel / 2,
-      );
-      builder.box(
-        "panel",
-        AutoMovieEngineVector3.create(width, panel, ESTIMATES.panel),
-        AutoMovieEngineVector3.create(0, ESTIMATES.foot + panel / 2, 0),
-        {
-          color: "#a9825a",
-        },
-      );
-      for (const [id, sign] of [
-        ["foot-left", 1],
-        ["foot-right", -1],
-      ] as const)
-        builder.box(
-          id,
-          AutoMovieEngineVector3.create(
-            ESTIMATES.panel,
-            ESTIMATES.foot,
-            d.depth!,
-          ),
-          AutoMovieEngineVector3.create(
-            (sign * (width - ESTIMATES.panel)) / 2,
-            ESTIMATES.foot / 2,
-            0,
-          ),
-          {
-            color: "#a9825a",
-          },
-        );
-    }
-    builder.affordance({
-      id: "face",
-      kind: "surface",
-      frame: AutoMovieArchetypeFrame.facing(
-        centre,
-        AutoMovieEngineVector3.create(0, 0, 1),
-        AutoMovieEngineVector3.create(1, 0, 0),
-      ),
-      extent: null,
-      width,
-      depth: kind === "wall" ? height : height - ESTIMATES.foot,
-    });
-    return builder.build(d.mass!);
+    return createMirrorArchetype(params, seed);
   }
 
   /**
@@ -177,38 +76,7 @@ export namespace AutoMovieArchetypeMirror {
     [K in Kind]?: Readonly<
       Record<IKindSizes[K], Readonly<Partial<Record<Dimension, number>>>>
     >;
-  }> = {
-    wall: {
-      "18x30": {
-        width: 18 * AutoMovieArchetypeUnits.INCH,
-        height: 30 * AutoMovieArchetypeUnits.INCH,
-      },
-      "18x36": {
-        width: 18 * AutoMovieArchetypeUnits.INCH,
-        height: 36 * AutoMovieArchetypeUnits.INCH,
-      },
-      "24x30": {
-        width: 24 * AutoMovieArchetypeUnits.INCH,
-        height: 30 * AutoMovieArchetypeUnits.INCH,
-      },
-      "24x36": {
-        width: 24 * AutoMovieArchetypeUnits.INCH,
-        height: 36 * AutoMovieArchetypeUnits.INCH,
-      },
-      "24x48": {
-        width: 24 * AutoMovieArchetypeUnits.INCH,
-        height: 48 * AutoMovieArchetypeUnits.INCH,
-      },
-      "24x60": {
-        width: 24 * AutoMovieArchetypeUnits.INCH,
-        height: 60 * AutoMovieArchetypeUnits.INCH,
-      },
-      "24x72": {
-        width: 24 * AutoMovieArchetypeUnits.INCH,
-        height: 72 * AutoMovieArchetypeUnits.INCH,
-      },
-    },
-  };
+  }> = MIRROR_SIZES;
 
   /**
    * The affordance id: `face`, the reflecting surface, its `+Y` out of the
@@ -239,15 +107,7 @@ export namespace AutoMovieArchetypeMirror {
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    width: "m",
-    height: "m",
-    bottom: "m",
-    frame: "m",
-    offset: "m",
-    depth: "m",
-    mass: "kg",
-  };
+  > = MIRROR_UNITS;
 
   /**
    * The parameters: the kind, and any free dimension fixed to a value inside
@@ -277,76 +137,5 @@ export namespace AutoMovieArchetypeMirror {
   /** The band of each free dimension, by kind. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
-  > = {
-    wall: {
-      bottom: AutoMovieArchetypeBand.metres(
-        40 * AutoMovieArchetypeUnits.INCH,
-        40 * AutoMovieArchetypeUnits.INCH,
-        AutoMovieArchetypeMirrorData.ADA,
-      ),
-      frame: AutoMovieArchetypeBand.metres(
-        0.75 * AutoMovieArchetypeUnits.INCH,
-        0.75 * AutoMovieArchetypeUnits.INCH,
-        AutoMovieArchetypeMirrorData.BOBRICK,
-      ),
-      offset: AutoMovieArchetypeBand.metres(
-        0.75 * AutoMovieArchetypeUnits.INCH,
-        0.75 * AutoMovieArchetypeUnits.INCH,
-        AutoMovieArchetypeMirrorData.BOBRICK,
-      ),
-      mass: AutoMovieArchetypeBand.of(
-        "kg",
-        4,
-        15,
-        AutoMovieArchetypeBand.TYPICAL_MASS,
-        true,
-      ),
-    },
-    cheval: {
-      width: AutoMovieArchetypeBand.metres(
-        52 * AutoMovieArchetypeUnits.CENTIMETRE,
-        52 * AutoMovieArchetypeUnits.CENTIMETRE,
-        AutoMovieArchetypeMirrorData.IKORNNES,
-      ),
-      height: AutoMovieArchetypeBand.metres(
-        167 * AutoMovieArchetypeUnits.CENTIMETRE,
-        167 * AutoMovieArchetypeUnits.CENTIMETRE,
-        AutoMovieArchetypeMirrorData.IKORNNES,
-      ),
-      depth: AutoMovieArchetypeBand.metres(
-        52 * AutoMovieArchetypeUnits.CENTIMETRE,
-        52 * AutoMovieArchetypeUnits.CENTIMETRE,
-        AutoMovieArchetypeMirrorData.IKORNNES,
-      ),
-      mass: AutoMovieArchetypeBand.of(
-        "kg",
-        8,
-        12,
-        AutoMovieArchetypeBand.TYPICAL_MASS,
-        true,
-      ),
-    },
-  };
-
-  interface ICreateSize {
-    name: AutoMovieArchetypeMirror.Size | undefined;
-    figures: Readonly<
-      Partial<Record<AutoMovieArchetypeMirror.Dimension, number>>
-    >;
-  }
-}
-
-/*
- * The construction sizes no source read gives, metres, each an estimate no act
- * reads and no band declares: `panel`, a standing mirror's frame thickness;
- * `foot`, its feet's height.
- */
-const ESTIMATES: Readonly<IEstimates> = {
-  panel: 0.03,
-  foot: 0.04,
-};
-
-interface IEstimates {
-  panel: number;
-  foot: number;
+  > = MIRROR_BANDS;
 }

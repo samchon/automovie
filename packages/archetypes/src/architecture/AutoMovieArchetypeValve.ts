@@ -1,8 +1,11 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { ValveRecipe } from "./internal/ValveRecipe";
-import { createValve } from "./internal/createValve";
+import { VALVE_BANDS } from "../internal/plumbing-fixtures/VALVE_BANDS";
+import { VALVE_MODELS } from "../internal/plumbing-fixtures/VALVE_MODELS";
+import { VALVE_UNITS } from "../internal/plumbing-fixtures/VALVE_UNITS";
+
+import { createValve } from "../internal/plumbing-fixtures/createValve";
 
 /** Public operations for Auto Movie Archetype Valve. */
 export namespace AutoMovieArchetypeValve {
@@ -29,7 +32,7 @@ export namespace AutoMovieArchetypeValve {
    *   a fixed dimension outside its band.
    */
   export function create(
-    params: AutoMovieArchetypeValve.IParams = {},
+    params: AutoMovieArchetypeValve.IParams | undefined = undefined,
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeValve.Affordance,
@@ -55,7 +58,7 @@ export namespace AutoMovieArchetypeValve {
    */
   export const MODELS: Readonly<
     Record<Model, Readonly<Partial<Record<Dimension, number>>>>
-  > = ValveRecipe.MODELS;
+  > = VALVE_MODELS;
 
   /** The affordance id: `wheel`, the handwheel turned about `+Y`. */
   export type Affordance = "wheel";
@@ -73,7 +76,7 @@ export namespace AutoMovieArchetypeValve {
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = ValveRecipe.UNITS;
+  > = VALVE_UNITS;
 
   /**
    * The parameters: the model, and any free dimension fixed to a value inside
@@ -89,5 +92,5 @@ export namespace AutoMovieArchetypeValve {
 
   /** The band of the free dimension. */
   export const BANDS: Readonly<Record<"mass", IAutoMovieArchetypeBand>> =
-    ValveRecipe.BANDS;
+    VALVE_BANDS;
 }

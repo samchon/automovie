@@ -22,7 +22,7 @@ import type { IAutoMovieMotionHumanTarget } from "./IAutoMovieMotionHumanTarget"
  * {@link IAutoMovieMotionHumanTargetGrid.Place} (a height, a lateral and a
  * distance, with a nudge in arm lengths where the stroke moves about it), a
  * hand's turn in the axes of {@link IAutoMovieMotionHumanHand.Direction}, and a
- * joint angle as a level of {@link AutoMovieMotionHumanRange}:
+ * joint angle as a level (`AutoMovieMotionHumanRangeLevel`):
  *
  * - `wave`: the open palm faces forward beside the head, at eye height, outside
  *   the shoulder and near; the hand swings side to side `0.06` arm lengths,
@@ -32,23 +32,23 @@ import type { IAutoMovieMotionHumanTarget } from "./IAutoMovieMotionHumanTarget"
  *   the extent; `cheer` raises both fists and pumps them `0.08` arm lengths.
  * - `stopPalm`: the open palm faces forward at shoulder height, inside the
  *   shoulder and far, pushed `0.05` arm lengths further in the stroke.
- * - `point`: the index fingertip on the line from the eye on the pointing side to
- *   the target, as people point (Henriques and Crawford 2002, J Neurophysiol
+ * - `point`: the index fingertip on the line from the eye on the pointing side
+ *   to the target, as people point (Henriques and Crawford 2002, J Neurophysiol
  *   87:1677, found the fingertip placed on the line from the dominant eye; the
  *   side's eye is the provisional choice), at the distance where the arm
  *   reaches with `0.95` of its length, the fingers along the line and the palm
  *   down.
  * - `palmsUp`: both open palms up, forearms forward at the waist, the offering
  *   and not-knowing gesture; `shrug` adds it under raised shoulders.
- * - `beckon`: the palm up at chest height while the fingers curl and open, about
- *   1.7 cycles a second (provisional).
+ * - `beckon`: the palm up at chest height while the fingers curl and open,
+ *   about 1.7 cycles a second (provisional).
  * - `clap`: both palms face each other ahead of the chest and meet at the
  *   midpoint on each beat, three beats a second (provisional; free applause is
  *   faster than the near-2 Hz synchronised rhythm, Neda et al. 2000, Nature
  *   403:849).
- * - `thumbsDown`: the fist ahead of the chest, the palm outward and the knuckles
- *   ahead and 45 degrees down, so a straight thumb, which leans toward the
- *   knuckles, points down; the elbow is asked out at the shoulder's height,
+ * - `thumbsDown`: the fist ahead of the chest, the palm outward and the
+ *   knuckles ahead and 45 degrees down, so a straight thumb, which leans toward
+ *   the knuckles, points down; the elbow is asked out at the shoulder's height,
  *   which leaves the forearm a quarter turn instead of a half (provisional
  *   place, tip and elbow).
  * - `rubHands`: the palms together, sliding opposite ways along the fingers.
@@ -61,8 +61,8 @@ import type { IAutoMovieMotionHumanTarget } from "./IAutoMovieMotionHumanTarget"
  *   a second (provisional).
  *
  * Gestures of the head, shoulders and trunk are joint angles, stated by
- * {@link gestureJoints}; pointing and self-touch read the posed trunk in
- * {@link gestureTouch}; the strokes ride the signals of {@link gestureSignal}.
+ * the gesture joints; pointing and self-touch read the posed trunk in
+ * the gesture touch; the strokes ride the gesture signals.
  * Amplitudes and distances that express the gesture's size scale with the
  * Effort extent; contact points and the pointing line do not.
  */

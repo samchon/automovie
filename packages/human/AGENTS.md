@@ -8,7 +8,7 @@ Author anatomical nodes and frames here, under the [Human skill](../../.agents/s
 
 ## Verify
 
-Run the affected `test_human_` cases. Verify canonical body changes in the affected `test_motions_` cases. [Verification](../../.agents/skills/human/verification.md) · [Inspection commands](docs/inspection.md#commands) · [Selectors](docs/inspection.md) · [Testing](../../.agents/skills/development/testing.md)
+Run the affected `test_human_` cases. Verify canonical body changes in the affected `test_motions_` cases. [Verification](../../.agents/skills/human/verification.md) · [Inspection commands](docs/inspection.md#commands) · [Selectors](docs/inspection.md) · [Testing](../../.agents/skills/development/testing/SKILL.md)
 
 ## Joint campaign
 

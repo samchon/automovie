@@ -1,6 +1,6 @@
 import type { IAutoMovieRenderDrawFunction } from "./IAutoMovieRenderDrawFunction";
 import type { IAutoMovieRenderDrawProps } from "./IAutoMovieRenderDrawProps";
-import "./internal/declareDrawGlobals";
+import "../internal/draw-session/declareDrawGlobals";
 
 /**
  * The global object a draw page and its host share, under the names
@@ -25,6 +25,7 @@ export interface IAutoMovieRenderDrawGlobal<Props = unknown> {
   ) => void;
 }
 
+/** The options of the page-hide release listener. */
 export namespace IAutoMovieRenderDrawGlobal {
   /** The options the page-hide release is registered with. */
   export interface IListenerOptions {

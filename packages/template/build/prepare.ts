@@ -12,12 +12,16 @@ import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { dirname, resolve } from "node:path";
 import { parse } from "yaml";
 
-import { listFiles } from "../src/scaffold/internal/listFiles";
-import { sharedSkillPath } from "../src/scaffold/internal/sharedSkillPath";
+import { listFiles } from "../src/internal/scaffold/listFiles.ts";
+import { sharedSkillPath } from "../src/internal/scaffold/sharedSkillPath.ts";
 
-const ROOT: string = resolve(__dirname, "../../..");
-const SCAFFOLD: string = resolve(__dirname, "../scaffold");
-const GENERATED: string = resolve(__dirname, "../generated");
+// Node runs this file directly (`node build/prepare.ts`), so the process's
+// script path locates the package. `import.meta` would keep it out of the
+// test program, whose CommonJS settings type-check it.
+const BUILD: string = dirname(resolve(process.argv[1]!));
+const ROOT: string = resolve(BUILD, "../../..");
+const SCAFFOLD: string = resolve(BUILD, "../scaffold");
+const GENERATED: string = resolve(BUILD, "../generated");
 
 // Rebuilt whole, so an item a placeholder no longer names cannot ship.
 rmSync(GENERATED, { force: true, recursive: true });

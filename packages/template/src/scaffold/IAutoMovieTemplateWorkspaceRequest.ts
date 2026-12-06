@@ -7,6 +7,7 @@ export interface IAutoMovieTemplateWorkspaceRequest {
   source: string;
 }
 
+/** The workspace settings operations. */
 export namespace IAutoMovieTemplateWorkspaceRequest {
   /** Render the settings of a new installation. */
   export interface ICreate {
@@ -27,8 +28,10 @@ export namespace IAutoMovieTemplateWorkspaceRequest {
   }
 
   /**
-   * Catalog completion without a mode, as callers passed it before modes were
-   * named. It renders exactly as {@link IComplete}.
+   * Catalog completion without a mode, accepted as legacy input.
+   *
+   * Callers passed it before modes were named. It renders exactly as
+   * {@link IComplete}, the current form.
    */
   export interface ILegacy extends IAutoMovieTemplateWorkspaceRequest {
     /** Absent, so the request completes catalogs. */
@@ -41,6 +44,8 @@ export namespace IAutoMovieTemplateWorkspaceRequest {
   /**
    * A named mode, an untagged completion, or the older bare `kind` string for
    * new settings.
+   *
+   * The bare `kind` string is legacy input for {@link ICreate}.
    */
   export type Input = Mode | ILegacy | ICreate["kind"];
 }

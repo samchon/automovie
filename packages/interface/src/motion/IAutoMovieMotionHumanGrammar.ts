@@ -15,7 +15,7 @@ export interface IAutoMovieMotionHumanGrammar {
   readonly operators: readonly IAutoMovieMotionHumanGrammar.IEntry<IAutoMovieMotionHumanGrammar.Operator>[];
 }
 
-/** Contracts used by AutoMovieMotionHumanGrammar. */
+/** The contracts of the action grammar. */
 export namespace IAutoMovieMotionHumanGrammar {
   /**
    * A decision about one action: support, travel, performed act, participating

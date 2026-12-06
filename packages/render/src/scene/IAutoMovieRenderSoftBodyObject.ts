@@ -27,6 +27,7 @@ export interface IAutoMovieRenderSoftBodyObject {
   dispose: () => void;
 }
 
+/** The surface update a soft-body object receives. */
 export namespace IAutoMovieRenderSoftBodyObject {
   /** The panel and analysis status at a newly analysed shot second. */
   export interface ISurfaceUpdate {

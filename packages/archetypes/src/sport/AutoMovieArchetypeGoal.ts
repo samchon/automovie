@@ -1,10 +1,14 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import type { IArchetypeDispatch } from "../core/internal/IArchetypeDispatch";
 import { AutoMovieArchetypeBasketballHoop } from "./AutoMovieArchetypeBasketballHoop";
 import { AutoMovieArchetypeFieldGoal } from "./AutoMovieArchetypeFieldGoal";
 import { AutoMovieArchetypeTennisNet } from "./AutoMovieArchetypeTennisNet";
 import { AutoMovieArchetypeVolleyballNet } from "./AutoMovieArchetypeVolleyballNet";
-import { GoalBuild } from "./internal/GoalBuild";
+import { GOAL_BANDS } from "../internal/sport-implements/GOAL_BANDS";
+import { GOAL_BUILD_NAMES } from "../internal/field-and-court/GOAL_BUILD_NAMES";
+import { GOAL_BUILD_NETS } from "../internal/field-and-court/GOAL_BUILD_NETS";
+import { GOAL_BUILD_UNITS } from "../internal/field-and-court/GOAL_BUILD_UNITS";
+
+import { createGoalArchetype } from "../internal/seeded-parameters/createGoalArchetype";
 
 /** Constructs the goal archetype from its recipe. */
 export namespace AutoMovieArchetypeGoal {
@@ -25,33 +29,7 @@ export namespace AutoMovieArchetypeGoal {
     AutoMovieArchetypeGoal.Affordance,
     AutoMovieArchetypeGoal.Dimension
   > {
-    const kind: AutoMovieArchetypeGoal.Kind = params.kind;
-
-    // The stored input can carry any former choice. The selected draw admits only its own profile.
-    // Each variant admits the saved parameters with its own draw, so the table
-    // holds its producers as dispatch methods.
-    const variants: Readonly<
-      Record<
-        AutoMovieArchetypeGoal.Kind,
-        IArchetypeDispatch<
-          Omit<AutoMovieArchetypeGoal.IParams, "kind">,
-          AutoMovieArchetype<
-            AutoMovieArchetypeGoal.Affordance,
-            AutoMovieArchetypeGoal.Dimension
-          >
-        >
-      >
-    > = {
-      footballGoal: { build: AutoMovieArchetypeFieldGoal.create },
-      fieldHockeyGoal: { build: AutoMovieArchetypeFieldGoal.create },
-      iceHockeyGoal: { build: AutoMovieArchetypeFieldGoal.create },
-      lacrosseGoal: { build: AutoMovieArchetypeFieldGoal.create },
-      handballGoal: { build: AutoMovieArchetypeFieldGoal.create },
-      basketballHoop: { build: AutoMovieArchetypeBasketballHoop.create },
-      volleyballNet: { build: AutoMovieArchetypeVolleyballNet.create },
-      tennisNet: { build: AutoMovieArchetypeTennisNet.create },
-    };
-    return variants[kind].build(params, seed);
+    return createGoalArchetype(params, seed);
   }
 
   /* The goal's companion types, names and bands. */
@@ -86,7 +64,7 @@ export namespace AutoMovieArchetypeGoal {
   ];
 
   /** The readable name of each kind. */
-  export const NAMES: typeof GoalBuild.NAMES = GoalBuild.NAMES;
+  export const NAMES: typeof GOAL_BUILD_NAMES = GOAL_BUILD_NAMES;
 
   /**
    * The affordance ids:
@@ -144,7 +122,7 @@ export namespace AutoMovieArchetypeGoal {
     | "mass";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
-  export const UNITS: typeof GoalBuild.UNITS = GoalBuild.UNITS;
+  export const UNITS: typeof GOAL_BUILD_UNITS = GOAL_BUILD_UNITS;
 
   /**
    * The read net names each kind selects from in `NETS`, `never` for a kind
@@ -192,7 +170,7 @@ export namespace AutoMovieArchetypeGoal {
         Readonly<Partial<Record<AutoMovieArchetypeGoal.Dimension, number>>>
       >
     >;
-  }> = GoalBuild.NETS;
+  }> = GOAL_BUILD_NETS;
 
   /**
    * The parameters: the kind, a volleyball net's class, and any free dimension
@@ -220,7 +198,7 @@ export namespace AutoMovieArchetypeGoal {
   }
 
   /** The band of each free dimension, by kind. */
-  export const BANDS: typeof GoalBuild.BANDS = GoalBuild.BANDS;
+  export const BANDS: typeof GOAL_BANDS = GOAL_BANDS;
 
   /** Each saved selector's named producer. */
   export interface IProducers {

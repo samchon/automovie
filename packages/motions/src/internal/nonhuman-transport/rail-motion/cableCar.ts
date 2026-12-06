@@ -1,0 +1,53 @@
+import {
+  AutoMovieEngineMotionMechanism,
+  AutoMovieEngineMotionProfile,
+  type IAutoMovieEngineRefusal,
+} from "@automovie/engine";
+import type {
+  IAutoMovieMotionEntityPlan,
+  IAutoMovieMotionPose,
+  IAutoMovieMotionPreparationSuccess,
+  IAutoMovieMotionProfile,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
+import type { AutoMovieMotionRail } from "../../../entity/AutoMovieMotionRail";
+import { preparePose } from "./preparePose";
+import { tripInstants } from "./tripInstants";
+import { tripRange } from "./tripRange";
+
+/**
+ * Drive a cable carriage along its authored cable centreline.
+ *
+ * The path constraint follows Jolt `7f019b7`,
+ * `Jolt/Physics/Constraints/PathConstraint.cpp`.
+ *
+ * @throws {Error} When the profile refuses the travel limits.
+ */
+export function cableCar<Link extends string>(
+  props: AutoMovieMotionRail.ICableCar<Link>,
+):
+  | IAutoMovieMotionPreparationSuccess<IAutoMovieMotionEntityPlan<Link>>
+  | IAutoMovieEngineRefusal<"head"> {
+  const refused: IAutoMovieEngineRefusal<"head"> | null = tripRange(props, 0);
+  if (refused !== null) return refused;
+  const { entity, mount, path, run } = props;
+  const motion: IAutoMovieMotionProfile.IPlan =
+    AutoMovieEngineMotionProfile.prepare({ ...run, type: "jerk-limited" });
+  const place = preparePose<Link>(mount);
+  const along: (distance: number) => IAutoMovieRigidTransform =
+    AutoMovieEngineMotionMechanism.prepareAlong({ path, ratio: 1 });
+  const { start, end, at } = motion;
+  return {
+    success: true,
+    value: {
+      entity,
+      start,
+      end,
+      instants: tripInstants(start, end),
+      cycles: [],
+      rate: (): null => null,
+      pose: (t: number): IAutoMovieMotionPose<Link> =>
+        place(along(at(t).value)),
+    },
+  };
+}

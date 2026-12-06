@@ -1,10 +1,11 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeQuadrupedBody } from "./AutoMovieArchetypeQuadrupedBody";
 import { AutoMovieArchetypeQuadrupedEquipment } from "./AutoMovieArchetypeQuadrupedEquipment";
-import { CamelCohorts } from "./camel/CamelCohorts";
-import { createCamel } from "./camel/createCamel";
-import { CamelRecipe } from "./internal/CamelRecipe";
-import { createCohortQuadruped } from "./quadruped/createCohortQuadruped";
+import type { CamelCohortsName } from "../internal/quadruped-anatomy/CamelCohortsName";
+import { createCamel } from "../internal/quadruped-anatomy/createCamel";
+import { CAMEL_CONSTRUCTION } from "../internal/quadruped-anatomy/CAMEL_CONSTRUCTION";
+import type { CreateCohortQuadrupedAffordance } from "../internal/quadruped-placement/CreateCohortQuadrupedAffordance";
+import type { ICreateCohortQuadrupedParams as IcreateCohortQuadrupedParams } from "../internal/quadruped-placement/ICreateCohortQuadrupedParams";
 
 /** Public operations for Auto Movie Archetype Camel. */
 export namespace AutoMovieArchetypeCamel {
@@ -24,7 +25,7 @@ export namespace AutoMovieArchetypeCamel {
     params: AutoMovieArchetypeCamel.IParams,
     seed?: number,
   ): AutoMovieArchetype<
-    createCohortQuadruped.Affordance,
+    CreateCohortQuadrupedAffordance,
     AutoMovieArchetypeQuadrupedBody.Dimension
   > {
     return createCamel(params, seed);
@@ -44,7 +45,7 @@ export namespace AutoMovieArchetypeCamel {
    * The source gives no body weight, so complete model kilograms remain
    * required.
    */
-  export interface IParams extends createCohortQuadruped.IParams {
+  export interface IParams extends IcreateCohortQuadrupedParams {
     /** Required authored complete kilograms; no reference row supplies mass. */
     mass: number;
 
@@ -52,7 +53,7 @@ export namespace AutoMovieArchetypeCamel {
      * Fix one whole source vector; seeded omission draws five groups and
      * equipment must fit the whole unfixed palette.
      */
-    cohort?: CamelCohorts.Name;
+    cohort?: CamelCohortsName;
 
     /** Authored side pack; its fit is checked against the body. */
     equipment?: Pick<AutoMovieArchetypeQuadrupedEquipment.IParams, "pack">;
@@ -62,7 +63,7 @@ export namespace AutoMovieArchetypeCamel {
    * Named normalized hump estimates: radius/withers and distance behind trunk
    * midpoint/trunk length.
    */
-  export const CONSTRUCTION: Readonly<IConstruction> = CamelRecipe.CONSTRUCTION;
+  export const CONSTRUCTION: Readonly<IConstruction> = CAMEL_CONSTRUCTION;
 
   /** The hump's estimated size and place, the shape of `CONSTRUCTION`. */
   export interface IConstruction {

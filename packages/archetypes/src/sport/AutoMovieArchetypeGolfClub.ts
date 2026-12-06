@@ -1,11 +1,14 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
-
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { GolfClubRecipe } from "./internal/GolfClubRecipe";
+
+import { GOLF_CLUB_BANDS } from "../internal/sport-implements/GOLF_CLUB_BANDS";
+import { GOLF_CLUB_GRIP_LENGTH } from "../internal/sport-implements/GOLF_CLUB_GRIP_LENGTH";
+import { GOLF_CLUB_HEAD_HEIGHT } from "../internal/sport-implements/GOLF_CLUB_HEAD_HEIGHT";
+import { GOLF_CLUB_KINDS } from "../internal/sport-implements/GOLF_CLUB_KINDS";
+import { GOLF_CLUB_SHAFT } from "../internal/sport-implements/GOLF_CLUB_SHAFT";
+import { GOLF_CLUB_UNITS } from "../internal/sport-implements/GOLF_CLUB_UNITS";
+import { createGolfClubArchetype } from "../internal/sport-implements/createGolfClubArchetype";
 
 /** Public operations for Auto Movie Archetype Golf Club. */
 export namespace AutoMovieArchetypeGolfClub {
@@ -66,9 +69,7 @@ export namespace AutoMovieArchetypeGolfClub {
    * working point (`tip`) with `face` leading as its edge (`edge`).
    *
    * @param params The kind and any dimension the author fixes.
-   * @param seed The seed that draws every dimension left free inside its band;
-   *   absent, each takes the middle of its band.
-   * @returns The club.
+   * @param seed Draws within each free dimension's band. Omit for midpoints.
    * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band.
    */
   export function create(
@@ -78,118 +79,32 @@ export namespace AutoMovieArchetypeGolfClub {
     AutoMovieArchetypeGolfClub.Affordance,
     AutoMovieArchetypeGolfClub.Dimension
   > {
-    const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeGolfClub.Dimension> =
-    new AutoMovieArchetypeDrawSession<AutoMovieArchetypeGolfClub.Dimension>(
-      "golfClub",
-      GolfClubRecipe.UNITS,
-      seed,
-      params,
-    );
-    const kind: AutoMovieArchetypeGolfClub.Kind = params.kind;
-    const d: Record<AutoMovieArchetypeGolfClub.Dimension, number> =
-    draw.dimensions(GolfClubRecipe.BANDS[kind]);
-    const builder: AutoMovieArchetypeBuilder<
-    AutoMovieArchetypeGolfClub.Affordance,
-    AutoMovieArchetypeGolfClub.Dimension
-  > = new AutoMovieArchetypeBuilder({
-    material: "composite",
-    acoustic: "metal",
-    id: params.id,
-    name: kind,
-    draw,
-  });
-    const high: number = GolfClubRecipe.HEAD_HEIGHT[kind];
-    builder.box(
-      "head",
-      AutoMovieEngineVector3.create(d.headWidth, high, d.headDepth),
-      AutoMovieEngineVector3.create(d.headWidth / 2, high / 2, 0),
-      { color: kind === "driver" ? "#2c2f33" : "#b8bcc2", density: 2 },
-    );
-    builder.rod(
-    "shaft",
-    GolfClubRecipe.SHAFT / 2,
-    AutoMovieEngineVector3.create(0, high, 0),
-    AutoMovieEngineVector3.create(0, d.length - GolfClubRecipe.GRIP_LENGTH, 0),
-    { color: "#8a8d91" },
-  );
-    builder.rod(
-    "grip",
-    d.gripDiameter / 2,
-    AutoMovieEngineVector3.create(0, d.length - GolfClubRecipe.GRIP_LENGTH, 0),
-    AutoMovieEngineVector3.create(0, d.length, 0),
-    { color: "#1d1f22" },
-  );
-    builder.affordance({
-      id: "grip",
-      kind: "handle",
-      symmetry: "round",
-      frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(
-          0,
-          d.length - GolfClubRecipe.GRIP_LENGTH / 2,
-          0,
-        ),
-        AutoMovieEngineVector3.create(0, 0, -1),
-        AutoMovieEngineVector3.create(0, 1, 0),
-      ),
-      extent: null,
-      grip: "two-hand",
-      aperture: d.gripDiameter,
-      length: GolfClubRecipe.GRIP_LENGTH,
-    });
-    builder.affordance({
-      id: "face",
-      kind: "surface",
-      direction: "normal",
-      frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(
-          d.headWidth / 2,
-          high / 2,
-          d.headDepth / 2,
-        ),
-        AutoMovieEngineVector3.create(0, 0, 1),
-        AutoMovieEngineVector3.create(1, 0, 0),
-      ),
-      extent: null,
-      width: d.headWidth,
-    });
-    builder.affordance({
-      id: "head",
-      kind: "surface",
-      direction: "along",
-      frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(d.headWidth / 2, high / 2, 0),
-        AutoMovieEngineVector3.create(0, -1, 0),
-        AutoMovieEngineVector3.create(1, 0, 0),
-      ),
-      extent: null,
-    });
-    return builder.build(d.mass);
+    return createGolfClubArchetype(params, seed);
   }
 
   /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = GolfClubRecipe.KINDS;
+  export const KINDS: readonly Kind[] = GOLF_CLUB_KINDS;
 
   /**
    * The head's height from the sole to the crown, metres, by kind: estimates
    * under the rules' 2.8 in for a wood.
    */
   export const HEAD_HEIGHT: Readonly<Record<Kind, number>> =
-    GolfClubRecipe.HEAD_HEIGHT;
+    GOLF_CLUB_HEAD_HEIGHT;
 
   /** The shaft's diameter, metres: an estimate. */
-  export const SHAFT: number = GolfClubRecipe.SHAFT;
+  export const SHAFT: number = GOLF_CLUB_SHAFT;
 
   /** The grip's length, metres: a common 10.5 in grip, an estimate. */
-  export const GRIP_LENGTH: number = GolfClubRecipe.GRIP_LENGTH;
+  export const GRIP_LENGTH: number = GOLF_CLUB_GRIP_LENGTH;
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = GolfClubRecipe.UNITS;
+  > = GOLF_CLUB_UNITS;
 
   /** The band of each free dimension, by kind. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Record<Dimension, IAutoMovieArchetypeBand>>>
-  > = GolfClubRecipe.BANDS;
+  > = GOLF_CLUB_BANDS;
 }

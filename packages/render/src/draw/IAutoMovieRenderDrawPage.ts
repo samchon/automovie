@@ -66,6 +66,7 @@ export interface IAutoMovieRenderDrawPage {
   close(): Promise<unknown>;
 }
 
+/** The script and option arguments of the page methods. */
 export namespace IAutoMovieRenderDrawPage {
   /** An init script given as text. */
   export interface IInitScript {

@@ -20,8 +20,8 @@ import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
 import { AutoMovieMotionHumanEveryday } from "../../everyday/AutoMovieMotionHumanEveryday";
 import { AutoMovieMotionHumanHandling } from "../../handling/AutoMovieMotionHumanHandling";
-import { handshake } from "../../handling/internal/handshake";
-import { handshakeStance } from "../../handling/internal/handshakeStance";
+import { handshakeStance } from "../../internal/partner-exchange/handshakeStance";
+import { readHandshakeGap } from "../../internal/partner-exchange/readHandshakeGap";
 import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { MotionBodies } from "../internal/MotionBodies";
@@ -78,7 +78,7 @@ export function handoverCases(): IMotionCaptureCase[] {
       affordances: [grip("low", 0.06, -1), grip("high", 0.15, 1)],
     };
     const D: number =
-      handshake.gap(a, b) +
+      readHandshakeGap(a, b) +
       handshakeStance(a, "right").sternum +
       handshakeStance(b, "right").sternum;
     const name = `handling-handover-${first}-${second}`;

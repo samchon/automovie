@@ -3,7 +3,9 @@ import type { IAutoMoviePatternPlacement } from "./IAutoMoviePatternPlacement";
 import type { IAutoMoviePatternQuantities } from "./IAutoMoviePatternQuantities";
 
 /**
- * Everything one run of {@link generateSurfacePattern} produces.
+ * Everything one run of
+ * {@link AutoMovieEngineSurfaceMaterial.generateAutoMovieSurfacePattern}
+ * produces.
  *
  * Stable inputs and a pure generator repeat within the same numerical runtime.
  * Mesh/instance/texture consumers cite the placements by occurrence id;

@@ -1,10 +1,10 @@
 # Testing
 
-Primitives carry every responsibility for motion's computation, and unit tests on their public behavior verify it. Test every public behavior of a primitive: its results, its physical limits and each refusal. Run its [structural checks](../laws/verification.md#checks-that-can-fail).
+Primitives carry every responsibility for motion's computation, and the unit suites of their internal functions verify it. Test each function's results, physical limits and refusals. Run its [structural checks](../laws/verification.md#checks-that-can-fail).
 
 ## Unit tests
 
-Give each function a minimal unit test on typed synthetic or stored inputs. Compute its expected values by hand from closed forms or references.
+Write the suites under [unit tests](../../development/testing/unit.md), on typed synthetic or stored inputs. Compute expected values by hand from closed forms or the open-source reference.
 
 Test motion on stored prepared bodies, such as polygon men at Human parameters, across the bodies [motion verification](../laws/verification.md#checks-that-can-fail) requires.
 
@@ -12,15 +12,17 @@ Run no simulation in a test or a diagnosis. Build no figure or whole take in a u
 
 Keys fitted apart can take swivels on different admissible arcs. Cover that case: the displayed joint stays within its limits and clear of the body at every frame between the keys.
 
-## Legacy tests
+## Test ownership
 
-Each motion worker owns the tests of its scope, legacy tests included. Revise them entirely to the current rules. Remove a fragile legacy test and write it anew rather than patching it.
+Each motion worker owns every test in its scope. Rewrite a test that breaks the current rules instead of patching it.
 
 ## Consumers
 
 A primitive change moves the plan of every template that composes it. Run those templates' plan tests, and accept the change under [changes that move a plan](../laws/verification.md#changes-that-move-a-plan).
 
 Give each reader a template test needs, such as displayed bones, hand surfaces and colliders, a public entry and its own test.
+
+For a reader with a channel demand, verify the requested values against independent expectations. Count reads outside those channels and their dependencies during sampling and require zero.
 
 ## Cost
 

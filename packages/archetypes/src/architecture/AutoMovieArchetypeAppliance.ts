@@ -1,11 +1,10 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeMicrowave } from "./AutoMovieArchetypeMicrowave";
-import { AutoMovieArchetypeRange } from "./AutoMovieArchetypeRange";
-import { AutoMovieArchetypeRefrigerator } from "./AutoMovieArchetypeRefrigerator";
-import { AutoMovieArchetypeWashingMachine } from "./AutoMovieArchetypeWashingMachine";
-import { APPLIANCE_BANDS } from "./constants/APPLIANCE_BANDS";
-import { FixtureDraw } from "./internal/FixtureDraw";
+import { APPLIANCE_BANDS } from "../internal/cabinet-and-appliance/APPLIANCE_BANDS";
+import { APPLIANCE_PRODUCERS } from "../internal/mounted-fixtures/APPLIANCE_PRODUCERS";
+import { fixtureDrawAppliance } from "../internal/mounted-fixtures/fixtureDrawAppliance";
+
+import { createApplianceArchetype } from "../internal/mounted-fixtures/createApplianceArchetype";
 
 /** Constructs the appliance archetype from its recipe. */
 export namespace AutoMovieArchetypeAppliance {
@@ -26,8 +25,7 @@ export namespace AutoMovieArchetypeAppliance {
     AutoMovieArchetypeAppliance.Affordance,
     AutoMovieArchetypeAppliance.Dimension
   > {
-    const kind: AutoMovieArchetypeAppliance.Kind = params.kind;
-    return AutoMovieArchetypeAppliance.PRODUCERS[kind](params, seed);
+    return createApplianceArchetype(params, seed);
   }
 
   /**
@@ -99,7 +97,7 @@ export namespace AutoMovieArchetypeAppliance {
     | "mass";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
-  export const UNITS: typeof FixtureDraw.appliance = FixtureDraw.appliance;
+  export const UNITS: typeof fixtureDrawAppliance = fixtureDrawAppliance;
 
   /**
    * The parameters: the kind, and any free dimension fixed to a value inside
@@ -119,12 +117,5 @@ export namespace AutoMovieArchetypeAppliance {
   > = APPLIANCE_BANDS;
 
   /** The fixed producer of each saved kind. */
-  export const PRODUCERS = {
-    refrigerator: AutoMovieArchetypeRefrigerator.create,
-    cooker: AutoMovieArchetypeRange.create,
-    microwave: AutoMovieArchetypeMicrowave.create,
-    washingMachine: AutoMovieArchetypeWashingMachine.create,
-  } as const satisfies Readonly<
-    Record<Kind, (...args: never[]) => AutoMovieArchetype>
-  >;
+  export const PRODUCERS: typeof APPLIANCE_PRODUCERS = APPLIANCE_PRODUCERS;
 }

@@ -4,7 +4,7 @@ import type { IAutoMovieSwivelSeed } from "./IAutoMovieSwivelSeed";
  * A hinged chain's fit continued from a nearby one: the seed's branch, and its
  * swivel refined within `steps` sweep steps either way (one where absent) to
  * `tolerance`, in place of the sweep over every swivel
- * (`hingedArmArticulation`).
+ * (`AutoMovieEngineKinematics.prepareHingedArmArticulation`).
  *
  * This is an explicit local-basin policy, not evidence that the current target
  * is nearby, its score is unimodal, or the cold global winner stays within a

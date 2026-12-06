@@ -1,0 +1,41 @@
+import type { IAutoMovieMotionHumanPreparedCurve } from "@automovie/interface";
+
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+
+import { HUMAN_GROUP_FIXED_TRANSLATION_CELL } from "./HUMAN_GROUP_FIXED_TRANSLATION_CELL";
+import { prepareHumanGroupCurveCells } from "./prepareHumanGroupCurveCells";
+
+/**
+ * Two linear cells on keys 0, 1 and 2: each axis's coefficients are the
+ * constant term then the slope, axis after axis, cell after cell.
+ */
+const CURVE: IAutoMovieMotionHumanPreparedCurve = {
+  times: [0, 1, 2],
+  width: 3,
+  degree: 1,
+  coefficients: [
+    0, 1, 0, 0, 2, -1,
+    1, 0.5, 0, 2, 1, 0,
+  ],
+};
+
+describe("prepareHumanGroupCurveCells", () => {
+  test("hands out each cell's origin and per-axis coefficients", () => {
+    const { keys, cell } = prepareHumanGroupCurveCells(CURVE);
+    assert.equal(keys, CURVE.times);
+    assert.deepEqual(cell(0.5), { origin: 0, axes: [[0, 1], [0, 0], [2, -1]] });
+    assert.deepEqual(cell(1.5), { origin: 1, axes: [[1, 0.5], [0, 2], [1, 0]] });
+  });
+
+  test("gives a shared key to the later cell", () => {
+    assert.equal(prepareHumanGroupCurveCells(CURVE).cell(1).origin, 1);
+    assert.equal(prepareHumanGroupCurveCells(CURVE).cell(0).origin, 0);
+  });
+
+  test("reads no translation before the first key or from the last key on", () => {
+    const { cell } = prepareHumanGroupCurveCells(CURVE);
+    assert.equal(cell(-0.25), HUMAN_GROUP_FIXED_TRANSLATION_CELL);
+    assert.equal(cell(2), HUMAN_GROUP_FIXED_TRANSLATION_CELL);
+    assert.equal(cell(3), HUMAN_GROUP_FIXED_TRANSLATION_CELL);
+  });
+});

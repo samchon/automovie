@@ -1,13 +1,15 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
-
-import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
-import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypePramData } from "./internal/AutoMovieArchetypePramData";
+import { PRAM_BANDS } from "../internal/vehicle-structures/PRAM_BANDS";
+import { PRAM_CLEARANCE } from "../internal/vehicle-structures/PRAM_CLEARANCE";
+import { PRAM_DEPTH } from "../internal/vehicle-structures/PRAM_DEPTH";
+import { PRAM_FLOOR } from "../internal/vehicle-structures/PRAM_FLOOR";
+import { PRAM_GRIP } from "../internal/vehicle-structures/PRAM_GRIP";
+import { PRAM_REACH } from "../internal/vehicle-structures/PRAM_REACH";
+import { PRAM_UNITS } from "../internal/vehicle-structures/PRAM_UNITS";
+import { PRAM_WHEEL } from "../internal/vehicle-structures/PRAM_WHEEL";
+import { createPramArchetype } from "../internal/vehicle-structures/createPramArchetype";
 
 /** Constructs the pram archetype from its recipe. */
 export namespace AutoMovieArchetypePram {
@@ -20,154 +22,39 @@ export namespace AutoMovieArchetypePram {
    * push bar across its back, taken from above along `+X`; `bassinet` the
    * bassinet's floor, where a baby lies.
    *
-   * @param params Any dimension the author fixes.
-   * @param seed The seed that draws every dimension left free inside its band;
-   *   absent, each takes the middle of its band.
-   * @returns The pram.
+   * @param seed Draws within each free dimension's band. Omit for midpoints.
    * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band.
    */
   export function create(
-    params: AutoMovieArchetypePram.IParams = {},
+    params: AutoMovieArchetypePram.IParams | undefined = undefined,
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypePram.Affordance,
     AutoMovieArchetypePram.Dimension
   > {
-    const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypePram.Dimension> =
-      new AutoMovieArchetypeDrawSession<AutoMovieArchetypePram.Dimension>(
-        "pram",
-        AutoMovieArchetypePram.UNITS,
-        seed,
-        params,
-      );
-    const d: Record<AutoMovieArchetypePram.Dimension, number> = draw.dimensions(
-      AutoMovieArchetypePram.BANDS,
-    );
-    const builder: AutoMovieArchetypeBuilder<
-      AutoMovieArchetypePram.Affordance,
-      AutoMovieArchetypePram.Dimension
-    > = new AutoMovieArchetypeBuilder({
-      material: "composite",
-      acoustic: "metal",
-      id: params.id,
-      name: "pram",
-      draw,
-    });
-    const wheel: number = AutoMovieArchetypePram.WHEEL.rear;
-    const hx: number = d.width / 2;
-    const hz: number = (d.length - AutoMovieArchetypePram.REACH) / 2;
-    for (const [id, x, z, radius] of [
-      ["frontLeftWheel", hx, hz, AutoMovieArchetypePram.WHEEL.front],
-      ["frontRightWheel", -hx, hz, AutoMovieArchetypePram.WHEEL.front],
-      ["backLeftWheel", hx, -hz, AutoMovieArchetypePram.WHEEL.rear],
-      ["backRightWheel", -hx, -hz, AutoMovieArchetypePram.WHEEL.rear],
-    ] as const)
-      builder.rod(
-        id,
-        radius,
-        AutoMovieEngineVector3.create(x - 0.015, radius, z),
-        AutoMovieEngineVector3.create(x + 0.015, radius, z),
-        {
-          color: "#1d1f22",
-        },
-      );
-    const floor: number = 2 * wheel + AutoMovieArchetypePram.CLEARANCE;
-    builder.box(
-      "bassinet",
-      AutoMovieEngineVector3.create(
-        d.width - 0.06,
-        AutoMovieArchetypePram.DEPTH,
-        2 * hz,
-      ),
-      AutoMovieEngineVector3.create(
-        0,
-        floor + AutoMovieArchetypePram.DEPTH / 2,
-        0,
-      ),
-      {
-        color: "#3a4a6b",
-      },
-    );
-    // The push rods from the bassinet's back up and back to the bar.
-    const back: number = -hz - AutoMovieArchetypePram.REACH;
-    for (const [id, x] of [
-      ["leftPushRod", hx - 0.05],
-      ["rightPushRod", -hx + 0.05],
-    ] as const)
-      builder.rod(
-        id,
-        AutoMovieArchetypePram.GRIP / 2,
-        AutoMovieEngineVector3.create(
-          x,
-          floor + AutoMovieArchetypePram.DEPTH,
-          -hz,
-        ),
-        AutoMovieEngineVector3.create(x, d.handleHeight, back),
-        {
-          color: "#8a8d91",
-        },
-      );
-    builder.rod(
-      "bar",
-      AutoMovieArchetypePram.GRIP / 2,
-      AutoMovieEngineVector3.create(-hx + 0.05, d.handleHeight, back),
-      AutoMovieEngineVector3.create(hx - 0.05, d.handleHeight, back),
-      {
-        color: "#2c2f33",
-      },
-    );
-    builder.affordance({
-      id: "handle",
-      kind: "bar",
-      symmetry: "round",
-      frame: AutoMovieArchetypeFrame.upright(
-        AutoMovieEngineVector3.create(0, d.handleHeight, back),
-      ),
-      extent: null,
-      grip: "power",
-      aperture: AutoMovieArchetypePram.GRIP,
-      length: d.width - 0.1,
-    });
-    builder.affordance({
-      id: "bassinet",
-      kind: "surface",
-      frame: AutoMovieArchetypeFrame.upright(
-        AutoMovieEngineVector3.create(
-          0,
-          floor + AutoMovieArchetypePram.FLOOR,
-          0,
-        ),
-      ),
-      extent: null,
-      width: d.width - 0.1,
-      depth: 2 * hz - 0.04,
-    });
-    return builder.build(d.mass);
+    return createPramArchetype(params, seed);
   }
 
   /**
    * The wheels' radii, metres: the Bugaboo Fox 5's 8.5 in front and 12 in rear
    * wheels.
    */
-  export const WHEEL: Readonly<IWheel> = {
-    front: (8.5 * AutoMovieArchetypeUnits.INCH) / 2,
-    rear: (12 * AutoMovieArchetypeUnits.INCH) / 2,
-  };
+  export const WHEEL: Readonly<IWheel> = PRAM_WHEEL;
 
   /** The bassinet's underside above the wheels' tops, metres: an estimate. */
-  export const CLEARANCE: number = 0.15;
+  export const CLEARANCE: number = PRAM_CLEARANCE;
 
   /** The bassinet's depth, metres: an estimate. */
-  export const DEPTH: number = 0.25;
+  export const DEPTH: number = PRAM_DEPTH;
 
   /** The bassinet's floor above its underside, metres: an estimate. */
-  export const FLOOR: number = 0.03;
+  export const FLOOR: number = PRAM_FLOOR;
 
   /** The push bar behind the bassinet's back, metres: an estimate. */
-  export const REACH: number = 0.3;
+  export const REACH: number = PRAM_REACH;
 
   /** The push bar's and rods' diameter, metres: an estimate. */
-  export const GRIP: number = 0.03;
+  export const GRIP: number = PRAM_GRIP;
 
   /**
    * The affordance ids:
@@ -190,12 +77,7 @@ export namespace AutoMovieArchetypePram {
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    length: "m",
-    width: "m",
-    handleHeight: "m",
-    mass: "kg",
-  };
+  > = PRAM_UNITS;
 
   /** The parameters: any free dimension fixed to a value inside its band. */
   export interface IParams extends Partial<Record<Dimension, number>> {
@@ -204,29 +86,8 @@ export namespace AutoMovieArchetypePram {
   }
 
   /** The band of each free dimension. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> = {
-    length: AutoMovieArchetypeBand.metres(
-      36.6 * AutoMovieArchetypeUnits.INCH,
-      36.6 * AutoMovieArchetypeUnits.INCH,
-      AutoMovieArchetypePramData.BUGABOO,
-    ),
-    width: AutoMovieArchetypeBand.metres(
-      23.6 * AutoMovieArchetypeUnits.INCH,
-      23.6 * AutoMovieArchetypeUnits.INCH,
-      AutoMovieArchetypePramData.BUGABOO,
-    ),
-    handleHeight: AutoMovieArchetypeBand.metres(
-      41.3 * AutoMovieArchetypeUnits.INCH,
-      41.3 * AutoMovieArchetypeUnits.INCH,
-      `${AutoMovieArchetypePramData.BUGABOO}: its height open, the push bar's`,
-    ),
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      22.9 * AutoMovieArchetypeUnits.POUND,
-      27.8 * AutoMovieArchetypeUnits.POUND,
-      AutoMovieArchetypePramData.BUGABOO,
-    ),
-  };
+  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> =
+    PRAM_BANDS;
 
   /** The front and rear wheel radii, the shape of `WHEEL`. */
   export interface IWheel {

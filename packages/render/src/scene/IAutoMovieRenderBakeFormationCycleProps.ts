@@ -22,7 +22,7 @@ export interface IAutoMovieRenderBakeFormationCycleProps {
   built: IAutoMovieRenderModelObject;
 
   /**
-   * Rigid meshes in instancedModelParts traversal order, matching the flattened
+   * Rigid meshes in collectSceneMeshes traversal order, matching the flattened
    * geometry's part attribute. Their world-rest matrices are read before
    * poses.
    */

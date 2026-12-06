@@ -1,9 +1,10 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeAtm } from "./AutoMovieArchetypeAtm";
-import { AutoMovieArchetypePayStation } from "./AutoMovieArchetypePayStation";
-import { AutoMovieArchetypeVendingMachine } from "./AutoMovieArchetypeVendingMachine";
-import { FixtureDraw } from "./internal/FixtureDraw";
-import { ServiceCabinet } from "./internal/ServiceCabinet";
+import { fixtureDrawMachine } from "../internal/mounted-fixtures/fixtureDrawMachine";
+import { MACHINE_PRODUCERS } from "../internal/mounted-fixtures/MACHINE_PRODUCERS";
+import { SERVICE_CABINET_MODELS } from "../internal/cabinet-and-appliance/SERVICE_CABINET_MODELS";
+import { SERVICE_CABINET_BANDS } from "../internal/cabinet-and-appliance/SERVICE_CABINET_BANDS";
+
+import { createMachineArchetype } from "../internal/mounted-fixtures/createMachineArchetype";
 
 /** Constructs the machine archetype from its recipe. */
 export namespace AutoMovieArchetypeMachine {
@@ -24,10 +25,7 @@ export namespace AutoMovieArchetypeMachine {
     AutoMovieArchetypeMachine.Affordance,
     AutoMovieArchetypeMachine.Dimension
   > {
-    const kind: AutoMovieArchetypeMachine.Kind = params.kind;
-
-    // Saved recipes may state any model. The canonical draw checks it against this kind's table.
-    return AutoMovieArchetypeMachine.PRODUCERS[kind](params, seed);
+    return createMachineArchetype(params, seed);
   }
 
   /**
@@ -72,7 +70,7 @@ export namespace AutoMovieArchetypeMachine {
   export type Dimension = "width" | "height" | "depth" | "mass";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
-  export const UNITS: typeof FixtureDraw.machine = FixtureDraw.machine;
+  export const UNITS: typeof fixtureDrawMachine = fixtureDrawMachine;
 
   /**
    * The parameters: the kind, and any free dimension fixed to a value inside
@@ -132,17 +130,11 @@ export namespace AutoMovieArchetypeMachine {
         Readonly<Partial<Record<AutoMovieArchetypeMachine.Dimension, number>>>
       >
     >;
-  }> = ServiceCabinet.MODELS;
+  }> = SERVICE_CABINET_MODELS;
 
   /** The band of each free dimension, by kind. */
-  export const BANDS: typeof ServiceCabinet.BANDS = ServiceCabinet.BANDS;
+  export const BANDS: typeof SERVICE_CABINET_BANDS = SERVICE_CABINET_BANDS;
 
   /** The fixed producer of each saved kind. */
-  export const PRODUCERS = {
-    vendingMachine: AutoMovieArchetypeVendingMachine.create,
-    payStation: AutoMovieArchetypePayStation.create,
-    atm: AutoMovieArchetypeAtm.create,
-  } as const satisfies Readonly<
-    Record<Kind, (...args: never[]) => AutoMovieArchetype>
-  >;
+  export const PRODUCERS: typeof MACHINE_PRODUCERS = MACHINE_PRODUCERS;
 }

@@ -1,13 +1,19 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieVector3 } from "@automovie/interface";
-
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeExerciseBikeData } from "./internal/AutoMovieArchetypeExerciseBikeData";
+
+import { EXERCISE_BIKE_BANDS } from "../internal/training-apparatus/EXERCISE_BIKE_BANDS";
+import { EXERCISE_BIKE_BRACKET } from "../internal/training-apparatus/EXERCISE_BIKE_BRACKET";
+import { EXERCISE_BIKE_FOOTPRINT } from "../internal/training-apparatus/EXERCISE_BIKE_FOOTPRINT";
+import { EXERCISE_BIKE_GRIP } from "../internal/training-apparatus/EXERCISE_BIKE_GRIP";
+import { EXERCISE_BIKE_PEDAL } from "../internal/training-apparatus/EXERCISE_BIKE_PEDAL";
+import { EXERCISE_BIKE_REACH } from "../internal/training-apparatus/EXERCISE_BIKE_REACH";
+import { EXERCISE_BIKE_SADDLE } from "../internal/training-apparatus/EXERCISE_BIKE_SADDLE";
+import { EXERCISE_BIKE_SETBACK } from "../internal/training-apparatus/EXERCISE_BIKE_SETBACK";
+import { EXERCISE_BIKE_STANCE } from "../internal/training-apparatus/EXERCISE_BIKE_STANCE";
+import { EXERCISE_BIKE_TUBE } from "../internal/training-apparatus/EXERCISE_BIKE_TUBE";
+import { EXERCISE_BIKE_UNITS } from "../internal/training-apparatus/EXERCISE_BIKE_UNITS";
+import { createExerciseBikeArchetype } from "../internal/training-apparatus/createExerciseBikeArchetype";
 
 /** Constructs the exercise bike archetype from its recipe. */
 export namespace AutoMovieArchetypeExerciseBike {
@@ -22,267 +28,48 @@ export namespace AutoMovieArchetypeExerciseBike {
    * and above the bracket, and holds `leftGrip` and `rightGrip` at the
    * handlebar's ends.
    *
-   * @param params Any dimension the author fixes.
-   * @param seed The seed that draws every dimension left free inside its band;
-   *   absent, each takes the middle of its band.
-   * @returns The bike.
+   * @param seed Draws within each free dimension's band. Omit for midpoints.
    * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band.
    */
   export function create(
-    params: AutoMovieArchetypeExerciseBike.IParams = {},
+    params: AutoMovieArchetypeExerciseBike.IParams | undefined = undefined,
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeExerciseBike.Affordance,
     AutoMovieArchetypeExerciseBike.Dimension
   > {
-    const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeExerciseBike.Dimension> =
-      new AutoMovieArchetypeDrawSession<AutoMovieArchetypeExerciseBike.Dimension>(
-        "exerciseBike",
-        AutoMovieArchetypeExerciseBike.UNITS,
-        seed,
-        params,
-      );
-    const d: Record<AutoMovieArchetypeExerciseBike.Dimension, number> =
-      draw.dimensions(AutoMovieArchetypeExerciseBike.BANDS);
-    const builder: AutoMovieArchetypeBuilder<
-      AutoMovieArchetypeExerciseBike.Affordance,
-      AutoMovieArchetypeExerciseBike.Dimension
-    > = new AutoMovieArchetypeBuilder({
-      material: "composite",
-      acoustic: "metal",
-      id: params.id,
-      name: "exercise bike",
-      draw,
-    });
-    const steel: string = "#55595f";
-    const saddle: IAutoMovieVector3 = AutoMovieEngineVector3.create(
-      0,
-      d.saddleHeight,
-      -AutoMovieArchetypeExerciseBike.SETBACK,
-    );
-    const bars: IAutoMovieVector3 = AutoMovieEngineVector3.create(
-      0,
-      d.handlebarHeight,
-      AutoMovieArchetypeExerciseBike.REACH,
-    );
-    builder.box(
-      "base",
-      AutoMovieEngineVector3.create(
-        AutoMovieArchetypeExerciseBike.FOOTPRINT.width,
-        0.06,
-        AutoMovieArchetypeExerciseBike.FOOTPRINT.length,
-      ),
-      AutoMovieEngineVector3.create(0, 0.03, 0),
-      { color: "#2c2f33" },
-    );
-    builder.rod(
-      "seatPost",
-      AutoMovieArchetypeExerciseBike.TUBE,
-      AutoMovieEngineVector3.create(0, 0.06, saddle.z),
-      AutoMovieEngineVector3.create(0, saddle.y - 0.03, saddle.z),
-      { color: steel },
-    );
-    builder.rod(
-      "stem",
-      AutoMovieArchetypeExerciseBike.TUBE,
-      AutoMovieEngineVector3.create(0, 0.06, bars.z),
-      AutoMovieEngineVector3.create(0, bars.y, bars.z),
-      {
-        color: steel,
-      },
-    );
-    builder.rod(
-      "downTube",
-      AutoMovieArchetypeExerciseBike.TUBE,
-      AutoMovieEngineVector3.create(
-        0,
-        AutoMovieArchetypeExerciseBike.BRACKET,
-        0,
-      ),
-      AutoMovieEngineVector3.create(
-        0,
-        AutoMovieArchetypeExerciseBike.BRACKET,
-        bars.z,
-      ),
-      {
-        color: steel,
-      },
-    );
-    builder.box(
-      "saddle",
-      AutoMovieEngineVector3.create(
-        d.saddleWidth,
-        0.03,
-        AutoMovieArchetypeExerciseBike.SADDLE,
-      ),
-      AutoMovieEngineVector3.create(0, saddle.y - 0.015, saddle.z),
-      {
-        color: "#22262b",
-      },
-    );
-    builder.affordance({
-      id: "saddle",
-      kind: "seat",
-      frame: AutoMovieArchetypeFrame.upright(
-        AutoMovieEngineVector3.create(
-          0,
-          saddle.y,
-          saddle.z + AutoMovieArchetypeExerciseBike.SADDLE / 2,
-        ),
-      ),
-      extent: null,
-      depth: AutoMovieArchetypeExerciseBike.SADDLE,
-      width: d.saddleWidth,
-      astride: true,
-      // The rider's feet rest on the two pedals the crank carries.
-      footrests: { left: "leftPedal", right: "rightPedal" },
-    });
-    builder.rod(
-      "handlebar",
-      AutoMovieArchetypeExerciseBike.GRIP / 2,
-      AutoMovieEngineVector3.create(-d.handlebarWidth / 2, bars.y, bars.z),
-      AutoMovieEngineVector3.create(d.handlebarWidth / 2, bars.y, bars.z),
-      {
-        color: "#1d1f22",
-      },
-    );
-    for (const [id, sign] of [
-      ["leftGrip", 1],
-      ["rightGrip", -1],
-    ] as const)
-      builder.affordance({
-        id,
-        kind: "handle",
-        symmetry: "round",
-        frame: AutoMovieArchetypeFrame.upright(
-          AutoMovieEngineVector3.create(
-            sign * (d.handlebarWidth / 2 - 0.06),
-            bars.y,
-            bars.z,
-          ),
-        ),
-        extent: null,
-        grip: "power",
-        aperture: AutoMovieArchetypeExerciseBike.GRIP,
-        length: 0.12,
-      });
-    const half: number = AutoMovieArchetypeExerciseBike.STANCE / 2;
-    builder.rod(
-      "crank-left",
-      0.01,
-      AutoMovieEngineVector3.create(
-        half,
-        AutoMovieArchetypeExerciseBike.BRACKET,
-        0,
-      ),
-      AutoMovieEngineVector3.create(
-        half,
-        AutoMovieArchetypeExerciseBike.BRACKET + d.crank,
-        0,
-      ),
-      { color: "#8a8d91" },
-    );
-    builder.rod(
-      "crank-right",
-      0.01,
-      AutoMovieEngineVector3.create(
-        -half,
-        AutoMovieArchetypeExerciseBike.BRACKET,
-        0,
-      ),
-      AutoMovieEngineVector3.create(
-        -half,
-        AutoMovieArchetypeExerciseBike.BRACKET - d.crank,
-        0,
-      ),
-      { color: "#8a8d91" },
-    );
-    builder.affordance({
-      id: "crank",
-      kind: "crank",
-      frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(
-          half,
-          AutoMovieArchetypeExerciseBike.BRACKET,
-          0,
-        ),
-        AutoMovieEngineVector3.create(1, 0, 0),
-        AutoMovieEngineVector3.create(0, 1, 0),
-      ),
-      extent: null,
-      radius: d.crank,
-      parts: ["crank-left", "crank-right"],
-    });
-    for (const [id, sign] of [
-      ["leftPedal", 1],
-      ["rightPedal", -1],
-    ] as const) {
-      const at: IAutoMovieVector3 = AutoMovieEngineVector3.create(
-        sign * (half + AutoMovieArchetypeExerciseBike.PEDAL.width / 2),
-        AutoMovieArchetypeExerciseBike.BRACKET + sign * d.crank,
-        0,
-      );
-      builder.box(
-        `pedal-${sign === 1 ? "left" : "right"}`,
-        AutoMovieEngineVector3.create(
-          AutoMovieArchetypeExerciseBike.PEDAL.width,
-          0.02,
-          AutoMovieArchetypeExerciseBike.PEDAL.depth,
-        ),
-        AutoMovieEngineVector3.create(at.x, at.y - 0.01, at.z),
-        {
-          color: "#22262b",
-        },
-      );
-      builder.affordance({
-        id,
-        kind: "pedal",
-        frame: AutoMovieArchetypeFrame.upright(at),
-        extent: null,
-        width: AutoMovieArchetypeExerciseBike.PEDAL.width,
-        depth: AutoMovieArchetypeExerciseBike.PEDAL.depth,
-        parts: [`pedal-${sign === 1 ? "left" : "right"}`],
-        rides: "crank",
-      });
-    }
-    return builder.build(d.mass);
+    return createExerciseBikeArchetype(params, seed);
   }
 
   /**
    * The floor footprint, metres: the Peloton Bike's 120 x 60 cm (see the
    * source).
    */
-  export const FOOTPRINT: Readonly<IFootprint> = {
-    length: 1.2,
-    width: 0.6,
-  };
+  export const FOOTPRINT: Readonly<IFootprint> = EXERCISE_BIKE_FOOTPRINT;
 
   /** The bottom bracket's height above the floor, metres: an estimate. */
-  export const BRACKET: number = 0.3;
+  export const BRACKET: number = EXERCISE_BIKE_BRACKET;
 
   /** The posts' radius, metres: an estimate. */
-  export const TUBE: number = 0.025;
+  export const TUBE: number = EXERCISE_BIKE_TUBE;
 
   /** The saddle behind the bracket, metres: an estimate. */
-  export const SETBACK: number = 0.2;
+  export const SETBACK: number = EXERCISE_BIKE_SETBACK;
 
   /** The handlebar ahead of the bracket, metres: an estimate. */
-  export const REACH: number = 0.45;
+  export const REACH: number = EXERCISE_BIKE_REACH;
 
   /** The saddle's length, metres: an estimate. */
-  export const SADDLE: number = 0.26;
+  export const SADDLE: number = EXERCISE_BIKE_SADDLE;
 
   /** The handlebar's diameter, metres: an estimate. */
-  export const GRIP: number = 0.03;
+  export const GRIP: number = EXERCISE_BIKE_GRIP;
 
   /** The pedals' stance, metres: an estimate. */
-  export const STANCE: number = 0.16;
+  export const STANCE: number = EXERCISE_BIKE_STANCE;
 
   /** Each pedal's plate, metres: as `AutoMovieArchetypeBicycle`'s. */
-  export const PEDAL: Readonly<IPedal> = {
-    width: 0.09,
-    depth: 0.08,
-  };
+  export const PEDAL: Readonly<IPedal> = EXERCISE_BIKE_PEDAL;
 
   /**
    * The affordance ids:
@@ -321,14 +108,7 @@ export namespace AutoMovieArchetypeExerciseBike {
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    saddleHeight: "m",
-    handlebarHeight: "m",
-    handlebarWidth: "m",
-    saddleWidth: "m",
-    crank: "m",
-    mass: "kg",
-  };
+  > = EXERCISE_BIKE_UNITS;
 
   /** The parameters: any free dimension fixed to a value inside its band. */
   export interface IParams extends Partial<Record<Dimension, number>> {
@@ -337,44 +117,8 @@ export namespace AutoMovieArchetypeExerciseBike {
   }
 
   /** The band of each free dimension. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> = {
-    saddleHeight: AutoMovieArchetypeBand.metres(
-      0.8,
-      1.05,
-      AutoMovieArchetypeExerciseBikeData.UNREAD,
-      true,
-    ),
-    handlebarHeight: AutoMovieArchetypeBand.metres(
-      0.95,
-      1.2,
-      AutoMovieArchetypeExerciseBikeData.UNREAD,
-      true,
-    ),
-    handlebarWidth: AutoMovieArchetypeBand.metres(
-      0.45,
-      0.55,
-      AutoMovieArchetypeExerciseBikeData.UNREAD,
-      true,
-    ),
-    saddleWidth: AutoMovieArchetypeBand.metres(
-      0.14,
-      0.18,
-      AutoMovieArchetypeExerciseBikeData.UNREAD,
-      true,
-    ),
-    crank: AutoMovieArchetypeBand.metres(
-      0.165,
-      0.175,
-      "the common 165 to 175 mm crank arms; the Peloton manual read gives no crank length",
-      true,
-    ),
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      61,
-      61,
-      AutoMovieArchetypeExerciseBikeData.PELOTON,
-    ),
-  };
+  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> =
+    EXERCISE_BIKE_BANDS;
 
   /** The bike's floor footprint, the shape of `FOOTPRINT`. */
   export interface IFootprint {

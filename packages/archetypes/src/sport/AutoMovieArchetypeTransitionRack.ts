@@ -1,12 +1,11 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
-
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeTransitionRackData } from "./internal/AutoMovieArchetypeTransitionRackData";
+
+import { TRANSITION_RACK_BANDS } from "../internal/sport-implements/TRANSITION_RACK_BANDS";
+import { TRANSITION_RACK_BAR } from "../internal/sport-implements/TRANSITION_RACK_BAR";
+import { TRANSITION_RACK_UNITS } from "../internal/sport-implements/TRANSITION_RACK_UNITS";
+import { createTransitionRackArchetype } from "../internal/sport-implements/createTransitionRackArchetype";
 
 /** Constructs the transition rack archetype from its recipe. */
 export namespace AutoMovieArchetypeTransitionRack {
@@ -23,67 +22,13 @@ export namespace AutoMovieArchetypeTransitionRack {
    * @returns The bay with its bar-top surface.
    */
   export function create(
-    params: AutoMovieArchetypeTransitionRack.IParams = {},
+    params: AutoMovieArchetypeTransitionRack.IParams | undefined = undefined,
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeTransitionRack.Affordance,
     AutoMovieArchetypeTransitionRack.Dimension
   > {
-    const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeTransitionRack.Dimension> =
-      new AutoMovieArchetypeDrawSession(
-        "transitionRack",
-        AutoMovieArchetypeTransitionRack.UNITS,
-        seed,
-        params,
-      );
-    const d: Record<AutoMovieArchetypeTransitionRack.Dimension, number> =
-      draw.dimensions(AutoMovieArchetypeTransitionRack.BANDS);
-    const builder: AutoMovieArchetypeBuilder<
-      AutoMovieArchetypeTransitionRack.Affordance,
-      AutoMovieArchetypeTransitionRack.Dimension
-    > = new AutoMovieArchetypeBuilder({
-      id: params.id,
-      name: "transition rack",
-      material: "steel",
-      draw,
-    });
-    const radius: number = AutoMovieArchetypeTransitionRack.BAR / 2;
-    const axis: number = d.height - radius;
-    builder.rod(
-      "bar",
-      radius,
-      AutoMovieEngineVector3.create(-d.length / 2, axis, 0),
-      AutoMovieEngineVector3.create(d.length / 2, axis, 0),
-      { color: STEEL },
-    );
-    for (const [end, x] of [
-      ["left", -d.length / 2],
-      ["right", d.length / 2],
-    ] as const)
-      for (const [leg, z] of [
-        ["front", 0.4],
-        ["back", -0.4],
-      ] as const)
-        builder.rod(
-          `${end}-${leg}`,
-          radius,
-          AutoMovieEngineVector3.create(x, 0, z),
-          AutoMovieEngineVector3.create(x, axis, 0),
-          {
-            color: STEEL,
-          },
-        );
-    builder.affordance({
-      id: "bar",
-      kind: "surface",
-      frame: AutoMovieArchetypeFrame.upright(
-        AutoMovieEngineVector3.create(0, d.height, 0),
-      ),
-      extent: null,
-      width: d.length,
-      depth: AutoMovieArchetypeTransitionRack.BAR,
-    });
-    return builder.build(d.mass);
+    return createTransitionRackArchetype(params, seed);
   }
 
   /* The transition rack's dimensions and bar contact. */
@@ -99,7 +44,7 @@ export namespace AutoMovieArchetypeTransitionRack {
   export type Dimension = "length" | "height" | "mass";
 
   /** The bar's diameter, metres: an estimate. */
-  export const BAR: number = 0.05;
+  export const BAR: number = TRANSITION_RACK_BAR;
 
   /** Scene identity and dimensions fixed within their bands. */
   export interface IParams extends Partial<Record<Dimension, number>> {
@@ -110,37 +55,9 @@ export namespace AutoMovieArchetypeTransitionRack {
   /** Units of each dimension. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    length: "m",
-    height: "m",
-    mass: "kg",
-  };
+  > = TRANSITION_RACK_UNITS;
 
   /** Staged bands. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> = {
-    length: AutoMovieArchetypeBand.metres(
-      1.5,
-      3,
-      AutoMovieArchetypeTransitionRackData.STAGED,
-      true,
-    ),
-    height: AutoMovieArchetypeBand.metres(
-      0.8,
-      1.3,
-      AutoMovieArchetypeTransitionRackData.STAGED,
-      true,
-    ),
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      15,
-      30,
-      AutoMovieArchetypeTransitionRackData.STAGED,
-      true,
-    ),
-  };
+  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> =
+    TRANSITION_RACK_BANDS;
 }
-
-/*
- * Frame colour.
- */
-const STEEL: string = "#9aa1a6";

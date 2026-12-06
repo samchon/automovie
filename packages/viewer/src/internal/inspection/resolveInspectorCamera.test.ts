@@ -1,0 +1,127 @@
+import type {
+  IAutoMovieInspectionFocus,
+  IAutoMovieInspectionView,
+} from "@automovie/interface";
+import {
+  AutoMovieRenderInspectionRequest,
+  type AutoMovieRenderInspectionCamera,
+  type IAutoMovieRenderDrawView,
+  type IAutoMovieRenderViewerSubjectBounds,
+} from "@automovie/render";
+import * as THREE from "three";
+
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { resolveInspectorCamera } from "./resolveInspectorCamera";
+
+describe("resolveInspectorCamera", (): void => {
+  const BOUNDS: IAutoMovieRenderViewerSubjectBounds = {
+    min: { x: -1, y: 0, z: -1 },
+    max: { x: 1, y: 2, z: 1 },
+  };
+
+  /** What the resolver and the inspection's bounds were asked, and the cameras. */
+  interface IResolved {
+    camera: THREE.Camera;
+    resolved: THREE.PerspectiveCamera;
+    asked: AutoMovieRenderInspectionCamera.IResolveViewProps[];
+    focuses: (IAutoMovieInspectionFocus | null | undefined)[];
+    delivery: THREE.PerspectiveCamera;
+  }
+
+  /**
+   * Resolve `text` for a 640 by 320 subject whose delivery camera has aspect
+   * `aspect`, with the subject's own `views` when given.
+   */
+  function resolve(
+    text: string,
+    aspect: number,
+    views?: Readonly<Record<string, (seconds: number) => IAutoMovieRenderDrawView>>,
+  ): IResolved {
+    const delivery: THREE.PerspectiveCamera = new THREE.PerspectiveCamera(50, aspect);
+    const resolved: THREE.PerspectiveCamera = new THREE.PerspectiveCamera();
+    const asked: AutoMovieRenderInspectionCamera.IResolveViewProps[] = [];
+    const focuses: (IAutoMovieInspectionFocus | null | undefined)[] = [];
+    const camera: THREE.Camera = resolveInspectorCamera({
+      resolveView: (
+        props: AutoMovieRenderInspectionCamera.IResolveViewProps,
+      ): AutoMovieRenderInspectionCamera.IResolveViewResult => {
+        asked.push(props);
+        return {
+          camera: resolved,
+          record: {
+            view: props.text,
+            projection: "perspective",
+            position: { x: 0, y: 0, z: 5 },
+            target: { x: 0, y: 0, z: 0 },
+            up: { x: 0, y: 1, z: 0 },
+            fovDeg: 50,
+            metresPerPixel: null,
+            near: 0.1,
+            far: 100,
+          },
+        };
+      },
+      instance: {
+        camera: delivery,
+        width: 640,
+        height: 320,
+        ...(views === undefined ? {} : { views }),
+      },
+      text,
+      inspection: {
+        bounds: (
+          focus?: IAutoMovieInspectionFocus | null,
+        ): IAutoMovieRenderViewerSubjectBounds | null => {
+          focuses.push(focus);
+          return BOUNDS;
+        },
+      },
+      seconds: 1.5,
+    });
+    return { camera, resolved, asked, focuses, delivery };
+  }
+
+  test("gives the delivery camera the raster's aspect and its projection", (): void => {
+    // The 640 by 320 raster has aspect 2.
+    const expected: THREE.PerspectiveCamera = new THREE.PerspectiveCamera(50, 2);
+    for (const aspect of [1, 2]) {
+      const { delivery } = resolve("front", aspect);
+      assert.equal(delivery.aspect, 2);
+      assert.deepEqual(
+        delivery.projectionMatrix.elements,
+        expected.projectionMatrix.elements,
+      );
+    }
+  });
+
+  test("frames a named view on the inspection's bounds of its focus", (): void => {
+    const named: IResolved = resolve("front", 2);
+    const view: IAutoMovieInspectionView =
+      AutoMovieRenderInspectionRequest.parseView("front");
+    assert.equal(view.type, "named");
+    assert.deepEqual(named.focuses, [view.type === "named" ? view.focus : undefined]);
+    assert.equal(named.camera, named.resolved);
+    assert.deepEqual(named.asked, [
+      {
+        view,
+        text: "front",
+        bounds: BOUNDS,
+        camera: named.delivery,
+        seconds: 1.5,
+        width: 640,
+        height: 320,
+      },
+    ]);
+  });
+
+  test("asks no bounds for a placed view and passes the subject's own views", (): void => {
+    const text: string = "0,0,5:0,0,0";
+    const views: Readonly<Record<string, (seconds: number) => IAutoMovieRenderDrawView>> = {};
+    const placed: IResolved = resolve(text, 2, views);
+    assert.deepEqual(placed.focuses, []);
+    assert.equal(placed.asked.length, 1);
+    assert.equal(placed.asked[0]?.bounds, null);
+    assert.equal(placed.asked[0]?.views, views);
+    assert.deepEqual(placed.asked[0]?.view, AutoMovieRenderInspectionRequest.parseView(text));
+  });
+});

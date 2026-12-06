@@ -1,9 +1,6 @@
-import type {
-  IAutoMovieBlendCrossJet,
-  IAutoMovieSolidSurface,
-} from "@automovie/interface";
+import type { IAutoMovieBlendCrossJet, IAutoMovieSolidSurface } from "@automovie/interface";
 
-import { AutoMovieEngineSolidVector } from "./AutoMovieEngineSolidVector";
+import { solidRibbonOf } from "../internal/solid-join/solidRibbonOf";
 
 /**
  * A surface's 2-jet across a rail: what a blend copies at its edge (rule J4 of
@@ -31,12 +28,12 @@ export namespace AutoMovieEngineSolidRibbon {
   /**
    * The ribbon at one rail point.
    *
-   * @param surface The surface.
    * @param u The rail's first chart parameter.
    * @param v The rail's second chart parameter.
    * @param du The cross direction's first chart component.
    * @param dv The cross direction's second chart component.
    * @param a The scale of the cross parameter: chart units of `d` per unit `w`.
+   * @param surface The surface.
    * @returns The ribbon.
    */
   export function of(
@@ -47,18 +44,6 @@ export namespace AutoMovieEngineSolidRibbon {
     dv: number,
     a: number,
   ): IAutoMovieBlendCrossJet {
-    const j: IAutoMovieSolidSurface.IJet = surface.jet(u, v);
-    return {
-      point: j.p,
-      first: AutoMovieEngineSolidVector.combine([
-        [a * du, j.u],
-        [a * dv, j.v],
-      ]),
-      second: AutoMovieEngineSolidVector.combine([
-        [a * a * du * du, j.uu],
-        [2 * a * a * du * dv, j.uv],
-        [a * a * dv * dv, j.vv],
-      ]),
-    };
+    return solidRibbonOf(surface, u, v, du, dv, a);
   }
 }

@@ -1,11 +1,12 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
-
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { GloveRecipe } from "./internal/GloveRecipe";
+
+import { GLOVE_BANDS } from "../internal/wearable-geometry/GLOVE_BANDS";
+import { GLOVE_KINDS } from "../internal/wearable-geometry/GLOVE_KINDS";
+import { GLOVE_THICKNESS } from "../internal/wearable-geometry/GLOVE_THICKNESS";
+import { GLOVE_UNITS } from "../internal/wearable-geometry/GLOVE_UNITS";
+import { createGloveArchetype } from "../internal/wearable-geometry/createGloveArchetype";
 
 /** Public operations for Auto Movie Archetype Glove. */
 export namespace AutoMovieArchetypeGlove {
@@ -58,9 +59,7 @@ export namespace AutoMovieArchetypeGlove {
    * carries it.
    *
    * @param params The kind and any dimension the author fixes.
-   * @param seed The seed that draws every dimension left free inside its band;
-   *   absent, each takes the middle of its band.
-   * @returns The glove.
+   * @param seed Draws within each free dimension's band. Omit for midpoints.
    * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band.
    */
   export function create(
@@ -70,70 +69,23 @@ export namespace AutoMovieArchetypeGlove {
     AutoMovieArchetypeGlove.Affordance,
     AutoMovieArchetypeGlove.Dimension
   > {
-    const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeGlove.Dimension> =
-      new AutoMovieArchetypeDrawSession<AutoMovieArchetypeGlove.Dimension>(
-        "glove",
-        GloveRecipe.UNITS,
-        seed,
-        params,
-      );
-    const kind: AutoMovieArchetypeGlove.Kind = params.kind;
-    const d: Record<AutoMovieArchetypeGlove.Dimension, number> =
-      draw.dimensions(GloveRecipe.BANDS[kind]);
-    const builder: AutoMovieArchetypeBuilder<
-      AutoMovieArchetypeGlove.Affordance,
-      AutoMovieArchetypeGlove.Dimension
-    > = new AutoMovieArchetypeBuilder({
-      material: "leather",
-      id: params.id,
-      name: kind === "fielder" ? "fielder's glove" : "catcher's mitt",
-      draw,
-    });
-    const thick: number = GloveRecipe.THICKNESS[kind];
-    builder.box(
-      "glove",
-      AutoMovieEngineVector3.create(d.width, thick, d.length),
-      AutoMovieEngineVector3.create(0, thick / 2, 0),
-      { color: "#8b4513" },
-    );
-    builder.affordance({
-      id: "hand",
-      kind: "socket",
-      frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(0, thick / 2, -d.length / 2),
-        AutoMovieEngineVector3.create(0, 0, -1),
-        AutoMovieEngineVector3.create(1, 0, 0),
-      ),
-      extent: null,
-    });
-    builder.affordance({
-      id: "pocket",
-      kind: "surface",
-      direction: "normal",
-      frame: AutoMovieArchetypeFrame.upright(
-        AutoMovieEngineVector3.create(0, thick, 0),
-      ),
-      extent: null,
-      width: d.width / 2,
-      depth: d.length / 3,
-    });
-    return builder.build(d.mass);
+    return createGloveArchetype(params, seed);
   }
 
   /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = GloveRecipe.KINDS;
+  export const KINDS: readonly Kind[] = GLOVE_KINDS;
 
   /** The glove's thickness lying on its back, metres, by kind: estimates. */
   export const THICKNESS: Readonly<Record<Kind, number>> =
-    GloveRecipe.THICKNESS;
+    GLOVE_THICKNESS;
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = GloveRecipe.UNITS;
+  > = GLOVE_UNITS;
 
   /** The band of each free dimension, by kind. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Record<Dimension, IAutoMovieArchetypeBand>>>
-  > = GloveRecipe.BANDS;
+  > = GLOVE_BANDS;
 }

@@ -1,11 +1,13 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
-
 import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeHammerThrowData } from "./internal/AutoMovieArchetypeHammerThrowData";
+
+import { HAMMER_THROW_BANDS } from "../internal/sport-implements/HAMMER_THROW_BANDS";
+import { HAMMER_THROW_HANDLE } from "../internal/sport-implements/HAMMER_THROW_HANDLE";
+import { HAMMER_THROW_HANDLE_WIDTH } from "../internal/sport-implements/HAMMER_THROW_HANDLE_WIDTH";
+import { HAMMER_THROW_UNITS } from "../internal/sport-implements/HAMMER_THROW_UNITS";
+import { HAMMER_THROW_WIRE } from "../internal/sport-implements/HAMMER_THROW_WIRE";
+import { createHammerThrowArchetype } from "../internal/sport-implements/createHammerThrowArchetype";
 
 /** Canonical producer and authoring contract for Hammer Throw. */
 export namespace AutoMovieArchetypeHammerThrow {
@@ -50,68 +52,23 @@ export namespace AutoMovieArchetypeHammerThrow {
   export const KINDS: readonly Kind[] = ["men", "women"];
 
   /** The wire's diameter, metres: the rule's at least 3 mm, an estimate. */
-  export const WIRE: number = 0.003;
+  export const WIRE: number = HAMMER_THROW_WIRE;
 
   /** The handle's diameter, metres: an estimate. */
-  export const HANDLE: number = 0.012;
+  export const HANDLE: number = HAMMER_THROW_HANDLE;
 
   /** The handle's width across the hands, metres: an estimate. */
-  export const HANDLE_WIDTH: number = 0.11;
+  export const HANDLE_WIDTH: number = HAMMER_THROW_HANDLE_WIDTH;
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    length: "m",
-    diameter: "m",
-    mass: "kg",
-  };
+  > = HAMMER_THROW_UNITS;
 
   /** The band of each free dimension, by category. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Record<Dimension, IAutoMovieArchetypeBand>>>
-  > = {
-    men: {
-      length: AutoMovieArchetypeHammerThrowData.band(
-        "m",
-        1.215,
-        1.215,
-        "the men's at most 1215 mm measured from the inside of the handle, the limit the model takes",
-      ),
-      diameter: AutoMovieArchetypeHammerThrowData.band(
-        "m",
-        0.11,
-        0.13,
-        "the men's head 110 to 130 mm across",
-      ),
-      mass: AutoMovieArchetypeHammerThrowData.band(
-        "kg",
-        7.26,
-        7.26,
-        "the men's at least 7.26 kg for admission, the minimum the model takes",
-      ),
-    },
-    women: {
-      length: AutoMovieArchetypeHammerThrowData.band(
-        "m",
-        1.195,
-        1.195,
-        "the women's at most 1195 mm measured from the inside of the handle, the limit the model takes",
-      ),
-      diameter: AutoMovieArchetypeHammerThrowData.band(
-        "m",
-        0.095,
-        0.11,
-        "the women's head 95 to 110 mm across",
-      ),
-      mass: AutoMovieArchetypeHammerThrowData.band(
-        "kg",
-        4,
-        4,
-        "the women's at least 4 kg for admission, the minimum the model takes",
-      ),
-    },
-  };
+  > = HAMMER_THROW_BANDS;
 
   /**
    * A competition hammer of the hammer throw, the men's or the women's: a metal
@@ -123,9 +80,7 @@ export namespace AutoMovieArchetypeHammerThrow {
    * handle, the end a swing whirls.
    *
    * @param params The category and any dimension the author fixes.
-   * @param seed The seed that draws every dimension left free inside its band;
-   *   absent, each takes the middle of its band.
-   * @returns The hammer.
+   * @param seed Draws within each free dimension's band. Omit for midpoints.
    * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band.
    */
   export function create(
@@ -135,78 +90,6 @@ export namespace AutoMovieArchetypeHammerThrow {
     AutoMovieArchetypeHammerThrow.Affordance,
     AutoMovieArchetypeHammerThrow.Dimension
   > {
-    const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeHammerThrow.Dimension> =
-      new AutoMovieArchetypeDrawSession<AutoMovieArchetypeHammerThrow.Dimension>(
-        "hammerThrow",
-        AutoMovieArchetypeHammerThrow.UNITS,
-        seed,
-        params,
-      );
-    const kind: AutoMovieArchetypeHammerThrow.Kind = params.kind;
-    const d: Record<AutoMovieArchetypeHammerThrow.Dimension, number> =
-      draw.dimensions(AutoMovieArchetypeHammerThrow.BANDS[kind]);
-    const builder: AutoMovieArchetypeBuilder<
-      AutoMovieArchetypeHammerThrow.Affordance,
-      AutoMovieArchetypeHammerThrow.Dimension
-    > = new AutoMovieArchetypeBuilder({
-      material: "composite",
-      acoustic: "metal",
-      id: params.id,
-      name: `${kind}'s hammer`,
-      draw,
-    });
-    const radius: number = d.diameter / 2;
-    const top: number = d.length + AutoMovieArchetypeHammerThrow.HANDLE / 2;
-    builder.ball("head", radius, AutoMovieEngineVector3.create(0, radius, 0), {
-      color: "#4a4d52",
-    });
-    builder.rod(
-      "wire",
-      AutoMovieArchetypeHammerThrow.WIRE / 2,
-      AutoMovieEngineVector3.create(0, d.diameter, 0),
-      AutoMovieEngineVector3.create(0, d.length, 0),
-      { color: "#8a8d91" },
-    );
-    builder.rod(
-      "handle",
-      AutoMovieArchetypeHammerThrow.HANDLE / 2,
-      AutoMovieEngineVector3.create(
-        -AutoMovieArchetypeHammerThrow.HANDLE_WIDTH / 2,
-        top,
-        0,
-      ),
-      AutoMovieEngineVector3.create(
-        AutoMovieArchetypeHammerThrow.HANDLE_WIDTH / 2,
-        top,
-        0,
-      ),
-      { color: "#2c2f33" },
-    );
-    builder.affordance({
-      id: "handle",
-      kind: "bar",
-      symmetry: "round",
-      frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(0, top, 0),
-        AutoMovieEngineVector3.create(0, 1, 0),
-        AutoMovieEngineVector3.create(1, 0, 0),
-      ),
-      extent: null,
-      grip: "two-hand",
-      aperture: AutoMovieArchetypeHammerThrow.HANDLE,
-      length: AutoMovieArchetypeHammerThrow.HANDLE_WIDTH,
-    });
-    builder.affordance({
-      id: "head",
-      kind: "surface",
-      direction: "along",
-      frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(0, radius, 0),
-        AutoMovieEngineVector3.create(0, -1, 0),
-        AutoMovieEngineVector3.create(1, 0, 0),
-      ),
-      extent: null,
-    });
-    return builder.build(d.mass);
+    return createHammerThrowArchetype(params, seed);
   }
 }

@@ -170,6 +170,7 @@ export interface IAutoMovieMotionHumanPerformanceState {
 export namespace IAutoMovieMotionHumanPerformanceState {
   /** The whole certified interval, including gaps between its contact windows. */
   export interface IGroupContactSpan extends IAutoMovieMotionInterval {
+    /** The contact windows the span covers. */
     readonly contacts: readonly IGroupContact[];
   }
 

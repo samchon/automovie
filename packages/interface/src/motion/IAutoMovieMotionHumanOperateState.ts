@@ -1,10 +1,10 @@
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 
-/** Contracts used by operateState.at. */
+/** The contracts of an operated part's place. */
 export namespace IAutoMovieMotionHumanOperateState {
   /**
-   * The moving part's place at a progress of its movement. Input place of
-   * operateState.at. The part's place at rest: its point and outward normal.
+   * The moving part's place at a progress of its movement.
+   * The part's place at rest: its point and outward normal.
    */
   export interface IAtPlace {
     /** Unoperated contact point in world metres. */
@@ -14,8 +14,8 @@ export namespace IAutoMovieMotionHumanOperateState {
   }
 
   /**
-   * The moving part's place at a progress of its movement. Result returned by
-   * operateState.at. The point and the normal, and the roll about the normal in
+   * The moving part's place at a progress of its movement.
+   * The point and the normal, and the roll about the normal in
    * degrees.
    */
   export interface IAtResult {

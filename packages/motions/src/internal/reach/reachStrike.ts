@@ -1,0 +1,294 @@
+import { AutoMovieEngineVector3, AutoMovieEngineQuaternion } from "@automovie/engine";
+import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanReach, IAutoMovieMotionHumanPreparedPart, IAutoMovieSuperposeMinimumJerk, IAutoMovieMotionHumanDefault, IAutoMovieMotionHumanVariation, IAutoMovieRigidTransform, IAutoMovieVector3, IAutoMovieQuaternion, IAutoMovieMotionHumanPosture, IAutoMovieHumanLimbGoal, IAutoMovieMotionHumanPreparedCurve } from "@automovie/interface";
+import type { HumanReachTrajectoryRead } from "../reach-placement/HumanReachTrajectoryRead";
+import type { IHumanLimbKey } from "../prepared-tracks/IHumanLimbKey";
+import { prepareHumanPart } from "../action-preparation/prepareHumanPart";
+import { prepareHumanReachTrajectoryArm } from "../reach-placement/prepareHumanReachTrajectoryArm";
+import { prepareHumanReachTrajectoryLeg } from "../reach-placement/prepareHumanReachTrajectoryLeg";
+import { readHumanReachMiddleBone as middleBone } from "../reach-placement/readHumanReachMiddleBone";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { AutoMovieMotionHumanVariation } from "../../authoring/AutoMovieMotionHumanVariation";
+import { prepareHumanFrame } from "../reference-frames/prepareHumanFrame";
+import { prepareHumanStrikeCorrection } from "../striking-target/prepareHumanStrikeCorrection";
+
+import { prepareStrikeSpeed } from "./prepareStrikeSpeed";
+import { AutoMovieMotionHumanReach } from "../../authoring/AutoMovieMotionHumanReach";
+import { CHANNELS } from "./CHANNELS";
+import { prepareStaged } from "./prepareStaged";
+import type { IStrikeProfile } from "./IStrikeProfile";
+import { peaked } from "./peaked";
+import { landed } from "./landed";
+import type { ITrajectory } from "./ITrajectory";
+import { ZERO } from "../reference-frames/ZERO";
+import { keyedLimb } from "./keyedLimb";
+import { prepareStrikePosition } from "./prepareStrikePosition";
+
+/**
+ * A strike: a goal met at a speed along `through` (a boundary velocity at
+ * contact, Putnam 1993), followed through past the contact, the contact event
+ * at the decisive instant.
+ */
+export function reachStrike<Instant extends string>(
+  context: IAutoMovieMotionHumanActionContext,
+  props: IAutoMovieMotionHumanReach.IStrike<Instant>,
+): IAutoMovieMotionHumanPreparedPart {
+  const start: number = props.phases.time(props.start);
+  const time: number = props.phases.time(props.time);
+  const end: number = props.phases.time(props.end);
+  if (time <= start || end <= time)
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "parameter",
+      axis: "start",
+      value: `${props.start} ${props.time} ${props.end}`,
+      reason: `a strike needs its start, contact and return in that order (${start}, ${time}, ${end} s)`,
+      fix: "name instants with from before at and at before to",
+    });
+  const units: readonly IAutoMovieSuperposeMinimumJerk.IUnit[] =
+    props.corrections ?? [];
+  const invalid: IAutoMovieSuperposeMinimumJerk.IUnit | undefined = units.find(
+    (unit, i): boolean =>
+      unit.start < start || unit.end !== time || unit.start >= time ||
+      (i > 0 && unit.start <= units[i - 1]!.start),
+  );
+  if (invalid !== undefined)
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "parameter",
+      axis: "corrections",
+      value: `${invalid.start} to ${invalid.end}`,
+      reason: `a correction starts in ascending order between ${start} s and the contact at ${time} s, where it ends`,
+      fix: "order the correction starts within the delivery and end them at the contact",
+    });
+  const speed: number = prepareStrikeSpeed(context, props)(time);
+  const arm: boolean = props.limb === "leftArm" || props.limb === "rightArm";
+  const left: boolean = props.side === "left";
+  const uses: IAutoMovieMotionHumanDefault.IUse[] = [];
+  const variations: IAutoMovieMotionHumanVariation.IUse[] = [];
+  const read: HumanReachTrajectoryRead = (
+    arm ? prepareHumanReachTrajectoryArm : prepareHumanReachTrajectoryLeg
+  )(context, {
+    side: props.side,
+    goal: props.goal,
+    shape: "relaxed",
+    opening: time,
+    contact: time,
+    back: 0,
+    uses,
+    variations,
+    // With no bend named, the middle joint bends toward where the posture
+    // so far holds it: the bend the limb has at `start`.
+    bend: props.bend ?? {
+      type: "pole",
+      target: {
+        type: "link",
+        link: middleBone(arm, left),
+      },
+    },
+  });
+  const frame: IAutoMovieRigidTransform = prepareHumanFrame(
+    context,
+    props.goal.target,
+  )().at(time);
+  const direction: IAutoMovieVector3 = AutoMovieEngineVector3.normalize(
+    AutoMovieEngineQuaternion.rotateVector(frame.rotation, props.through),
+  );
+  const travel: number = AutoMovieMotionHumanReach.prepareMeasure(context, {
+    limb: props.limb,
+    side: props.side,
+    target: props.goal.target,
+    effector: props.goal.effector,
+  })(time).travel;
+  // The limb's three channels recruited proximal to distal as the
+  // performer's skill recruits them (Putnam 1993): the effector's path, the
+  // middle joint's swivel and the end's attitude, each with its own onset
+  // and share of its excursion; the contact's instant and speed unchanged.
+  const coordinated: IAutoMovieMotionHumanVariation.ICoordinated =
+    AutoMovieMotionHumanVariation.coordination(context, {
+      segments: CHANNELS,
+      duration: time - start,
+    });
+  variations.push(...coordinated.uses);
+  const windupRead: HumanReachTrajectoryRead | undefined =
+    props.windup?.bend === undefined
+      ? undefined
+      : (arm
+          ? prepareHumanReachTrajectoryArm
+          : prepareHumanReachTrajectoryLeg)(
+          context,
+          {
+            side: props.side,
+            goal: props.goal,
+            shape: "relaxed",
+            opening: time,
+            contact: time,
+            back: 0,
+            uses,
+            variations,
+            bend: props.windup.bend,
+          },
+        );
+  const swivelled: (t: number) => number = prepareStaged(
+    start + (coordinated.delays[1] ?? 0),
+    time,
+    coordinated.gains[1] ?? 1,
+  );
+  const turned: (t: number) => number = prepareStaged(
+    start + (coordinated.delays[2] ?? 0),
+    time,
+    coordinated.gains[2] ?? 1,
+  );
+  const attitude: IAutoMovieQuaternion | undefined = props.windup?.rotation;
+  const profile: IStrikeProfile =
+    props.impact === undefined
+      ? peaked(
+          speed,
+          Math.min((time - start) / 2, travel / speed) *
+            (coordinated.gains[0] ?? 1),
+          props.follow,
+        )
+      : landed(speed, props.impact, props.follow);
+  const windup: number = time - profile.before;
+  const through: number = time + profile.after;
+  if (through >= end)
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "parameter",
+      axis: "follow",
+      value: props.follow,
+      feasible: {
+        kind: "range",
+        minimum: 0,
+        maximum: (props.follow * (end - time)) / profile.after,
+        unit: "m",
+      },
+      reason: `the follow-through of ${props.follow} m ends ${profile.after} s after the contact, past the return at ${end} s`,
+      fix: "shorten the follow-through, or move the return later",
+    });
+  if (windup <= start)
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "parameter",
+      axis: "start",
+      value: props.start,
+      feasible: {
+        kind: "range",
+        minimum: -Infinity,
+        maximum: windup,
+        unit: "s",
+      },
+      reason: `the strike's run toward the contact starts ${profile.before} s before it, at ${windup} s, not after the strike opens at ${start} s`,
+      fix: "open the strike earlier, or shorten the follow-through",
+    });
+  const correction: ReturnType<typeof prepareHumanStrikeCorrection> | undefined =
+    units.length === 0
+      ? undefined
+      : prepareHumanStrikeCorrection(units, through, end);
+  const shifts: readonly IAutoMovieVector3[] = correction === undefined
+    ? []
+    : [correction.at(windup), correction.at(time), correction.at(through)];
+  function adjustment(t: number): IAutoMovieVector3 | undefined {
+    return t === windup
+      ? shifts[0]
+      : t === time
+        ? shifts[1]
+        : t === through
+          ? shifts[2]
+          : undefined;
+  }
+  const trajectory: ITrajectory = {
+    read: (
+      posture: IAutoMovieMotionHumanPosture,
+      t: number,
+    ): IAutoMovieHumanLimbGoal => {
+      const goal: IAutoMovieHumanLimbGoal = read(posture, t);
+      const drive: IAutoMovieVector3 = AutoMovieEngineVector3.scale(
+        direction,
+        profile.along(t - time),
+      );
+      const offset: IAutoMovieVector3 | undefined = adjustment(t);
+      const shift: IAutoMovieVector3 = offset === undefined
+        ? drive
+        : AutoMovieEngineVector3.add(drive, offset);
+      // The middle joint swivels from its wind-up bend toward the
+      // contact's by its channel's share, a hint the fit bends toward.
+      const bend: IAutoMovieVector3 =
+        windupRead === undefined
+          ? goal.bend
+          : AutoMovieEngineVector3.prepareLerp(
+              windupRead(posture, t).bend,
+              goal.bend,
+            )(swivelled(t));
+      // The end turns from its wind-up attitude toward the contact's by its
+      // channel's share, the effector point kept on the path, so the
+      // contact's place and speed hold.
+      const rotation: IAutoMovieQuaternion | undefined =
+        attitude === undefined || goal.rotation === undefined
+          ? goal.rotation
+          : AutoMovieEngineQuaternion.prepareSlerp(
+              attitude,
+              goal.rotation,
+            )(turned(t));
+      const contact: IAutoMovieVector3 = goal.contact ?? ZERO;
+      const surface: IAutoMovieVector3 =
+        goal.rotation === undefined
+          ? goal.point
+          : AutoMovieEngineVector3.add(
+              goal.point,
+              AutoMovieEngineQuaternion.rotateVector(goal.rotation, contact),
+            );
+      const wrist: IAutoMovieVector3 =
+        rotation === undefined
+          ? goal.point
+          : AutoMovieEngineVector3.subtract(
+              surface,
+              AutoMovieEngineQuaternion.rotateVector(rotation, contact),
+            );
+      const { elbow: _rule, ...hinted } = goal;
+      return {
+        ...(windupRead === undefined ? goal : hinted),
+        point: AutoMovieEngineVector3.add(wrist, shift),
+        bend: AutoMovieEngineVector3.add(bend, shift),
+        ...(rotation === undefined ? {} : { rotation }),
+      };
+    },
+    // The path's onset in the chain, within the first half of its way to
+    // the wind-up so it still leaves rest before it.
+    start: Math.min(
+      start + Math.min(coordinated.delays[0] ?? 0, (windup - start) / 2),
+      units[0]?.start ?? Infinity,
+    ),
+    ready: windup,
+    relax: through,
+    end,
+    keys: [
+      { time: windup, type: "stop" },
+      { time, type: "pass" },
+      { time: through, type: "stop" },
+    ],
+  };
+  return prepareHumanPart({
+    tracks: [
+      keyedLimb(context, {
+        limb: props.limb,
+        side: props.side,
+        trajectory,
+        end: props.phases.end,
+        command: "AutoMovieMotionHumanReach.strike",
+        position: (
+          keys: readonly IHumanLimbKey[],
+        ): IAutoMovieMotionHumanPreparedCurve => {
+          if (correction === undefined)
+            return prepareStrikePosition(keys, { windup, time, through, direction, profile });
+          const committed: readonly IHumanLimbKey[] = keys.map((key): IHumanLimbKey => {
+            const offset: IAutoMovieVector3 | undefined = adjustment(key.time);
+            return offset === undefined ? key : {
+              ...key,
+              goal: { ...key.goal, point: AutoMovieEngineVector3.subtract(key.goal.point, offset) },
+            };
+          });
+          return correction.add(prepareStrikePosition(committed, { windup, time, through, direction, profile }));
+        },
+      }).track,
+    ],
+    events: [{ name: "contact", time }],
+    defaults: uses,
+    variations,
+  });
+}

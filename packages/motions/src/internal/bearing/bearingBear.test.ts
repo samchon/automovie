@@ -1,0 +1,90 @@
+import type { IAutoMovieMotionHumanPhases } from "@automovie/interface";
+
+import { bearingBear } from "./bearingBear";
+
+import { AutoMovieMotionHumanPhases } from "../../authoring/AutoMovieMotionHumanPhases";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { humanFixtureBody } from "../../../../../tooling/test-runner/src/support/motions/humanFixtureBody";
+import { motionActionContext } from "../../../../../tooling/test-runner/src/support/motions/motionActionContext";
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+
+const SEAT = { type: "site", entity: "chair", site: "seat" } as const;
+
+async function scene() {
+  const context = motionActionContext(await humanFixtureBody("m-average"), {});
+  const phases: IAutoMovieMotionHumanPhases = AutoMovieMotionHumanPhases.of(context, {
+    approach: 0.5,
+    hold: 0.5,
+    release: 0.5,
+  });
+  return { context, phases };
+}
+
+test("holds an open-ended seat window from its start to the action's end", async () => {
+  const { context, phases } = await scene();
+  const part = bearingBear(context, { effector: { type: "pelvis" }, target: SEAT, phases, start: "contact" });
+  // The bearing writes no channel of its own.
+  assert.deepEqual(part.tracks, []);
+  const start: number = phases.time("contact");
+  assert.deepEqual(part.contacts, [
+    {
+      part: "seat",
+      kind: "seat",
+      start: start / phases.end,
+      end: 1,
+      support: { kind: "prop", subject: "chair", point: "seat", carries: false },
+    },
+  ]);
+  assert.deepEqual(part.claims, [
+    {
+      entity: "chair",
+      site: "seat",
+      role: "seat",
+      holder: { entity: "a", effector: "pelvis" },
+      start,
+      end: Infinity,
+    },
+  ]);
+});
+
+test("closes a bounded window and its claim at the end instant, with a load", async () => {
+  const { context, phases } = await scene();
+  const part = bearingBear(context, {
+    effector: { type: "back" },
+    target: { type: "site", entity: "wall", site: "face" },
+    phases,
+    start: "contact",
+    end: "release",
+    load: { type: "segments", segments: ["spine"], share: 0 },
+  });
+  const [contact] = part.contacts;
+  assert.equal(contact!.end, phases.time("release") / phases.end);
+  assert.equal(contact!.load, 0);
+  assert.equal(part.claims[0]!.end, phases.time("release"));
+  assert.equal(part.claims[0]!.holder.effector, "back");
+});
+
+test("claims nothing on a target without a site", async () => {
+  const { context, phases } = await scene();
+  const part = bearingBear(context, { effector: { type: "back" }, target: { type: "root", entity: "wall" }, phases, start: "contact" });
+  assert.deepEqual(part.claims, []);
+  assert.deepEqual(part.contacts[0]!.support, { kind: "prop", subject: "wall", carries: false });
+});
+
+test("refuses a bounded bearing that replaces every support", async () => {
+  const { context, phases } = await scene();
+  const feet = [
+    { type: "foot", side: "left" },
+    { type: "foot", side: "right" },
+  ] as const;
+  assert.throws(
+    () => bearingBear(context, { effector: { type: "pelvis" }, target: SEAT, phases, start: "contact", end: "release", replaces: feet }),
+    (error: unknown): boolean => error instanceof AutoMovieMotionHumanRefusal && error.kind === "base" && error.axis === "replaces",
+  );
+  // Kept past the action, the bearing becomes the base.
+  assert.doesNotThrow(() => bearingBear(context, { effector: { type: "pelvis" }, target: SEAT, phases, start: "contact", replaces: feet }));
+  // A support it does not replace still holds the body.
+  assert.doesNotThrow(() =>
+    bearingBear(context, { effector: { type: "pelvis" }, target: SEAT, phases, start: "contact", end: "release", replaces: [feet[0]] }),
+  );
+});

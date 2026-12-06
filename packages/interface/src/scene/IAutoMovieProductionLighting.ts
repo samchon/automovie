@@ -9,7 +9,7 @@ import type { IAutoMovieLight } from "./IAutoMovieLight";
  * same pointer-channel sampler.
  *
  * InheritProductionLighting can evaluate a pin's origin and rate at a supplied
- * shot second, but the current Production assembleShotSource caller supplies
+ * shot second, but the current Production caller supplies
  * seconds:0. It inherits opening state only; it does not carry production
  * tracks through the shot. Continued animation requires shot-local
  * lightMotions.

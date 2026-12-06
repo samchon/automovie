@@ -7,10 +7,11 @@ import type { IAutoMovieAnalysisTarget } from "./IAutoMovieAnalysisTarget";
 /**
  * Everything one room-acoustic study is configured with.
  *
- * `analyzeAcoustics` throws on a blank id, subject or revision, a non-positive
- * volume, an empty surface list, a malformed or repeated member, more receivers
- * than `AutoMovieEngineAnalysisMaxSamples`, or a malformed target. Every field
- * except `id`, `subject` and `inputRevision` enters the settings digest.
+ * `AutoMovieEngineAnalysis.acoustics` throws on a blank id, subject or
+ * revision, a non-positive volume, an empty surface list, a malformed or
+ * repeated member, more receivers than `AutoMovieEngineAnalysisMaxSamples`, or
+ * a malformed target. Every field except `id`, `subject` and `inputRevision`
+ * enters the settings digest.
  */
 export interface IAutoMovieAcousticRequest {
   /** Stable run identity; non-blank. */

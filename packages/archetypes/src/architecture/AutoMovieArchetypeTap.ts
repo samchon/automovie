@@ -1,12 +1,12 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
-
-import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
-import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeTapData } from "./internal/AutoMovieArchetypeTapData";
+import { TAP_BANDS } from "../internal/plumbing-fixtures/TAP_BANDS";
+import { TAP_SPOUT } from "../internal/plumbing-fixtures/TAP_SPOUT";
+import { TAP_TURN } from "../internal/plumbing-fixtures/TAP_TURN";
+import { TAP_UNITS } from "../internal/plumbing-fixtures/TAP_UNITS";
+
+import { createTapArchetype } from "../internal/plumbing-fixtures/createTapArchetype";
 
 /** Constructs the tap archetype from its recipe. */
 export namespace AutoMovieArchetypeTap {
@@ -20,101 +20,24 @@ export namespace AutoMovieArchetypeTap {
    * spout's mouth, facing down, where the water comes out and a hand or a glass
    * is held under.
    *
-   * @param params Any dimension the author fixes.
-   * @param seed The seed that draws every dimension left free inside its band;
-   *   absent, each takes the middle of its band.
-   * @returns The tap.
+   * @param seed Draws within each free dimension's band. Omit for midpoints.
    * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band.
    */
   export function create(
-    params: AutoMovieArchetypeTap.IParams = {},
+    params: AutoMovieArchetypeTap.IParams | undefined = undefined,
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeTap.Affordance,
     AutoMovieArchetypeTap.Dimension
   > {
-    const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeTap.Dimension> =
-      new AutoMovieArchetypeDrawSession<AutoMovieArchetypeTap.Dimension>(
-        "tap",
-        AutoMovieArchetypeTap.UNITS,
-        seed,
-        params,
-      );
-    const d: Record<AutoMovieArchetypeTap.Dimension, number> = draw.dimensions(
-      AutoMovieArchetypeTap.BANDS,
-    );
-    const builder: AutoMovieArchetypeBuilder<
-      AutoMovieArchetypeTap.Affordance,
-      AutoMovieArchetypeTap.Dimension
-    > = new AutoMovieArchetypeBuilder({
-      material: "composite",
-      acoustic: "metal",
-      id: params.id,
-      name: "mixer tap",
-      draw,
-    });
-    const r: number = d.diameter / 2;
-    const at: number = d.outlet + AutoMovieArchetypeTap.SPOUT / 2;
-    builder.rod(
-      "body",
-      r,
-      AutoMovieEngineVector3.create(0, 0, 0),
-      AutoMovieEngineVector3.create(0, d.height, 0),
-      { color: "#c9ccd1" },
-    );
-    builder.rod(
-      "spout",
-      AutoMovieArchetypeTap.SPOUT / 2,
-      AutoMovieEngineVector3.create(0, at, 0),
-      AutoMovieEngineVector3.create(0, at, d.reach),
-      {
-        color: "#c9ccd1",
-      },
-    );
-    builder.box(
-      "lever",
-      AutoMovieEngineVector3.create(0.015, 0.012, 0.09),
-      AutoMovieEngineVector3.create(0, d.height + 0.006, -0.02),
-      {
-        color: "#b9bcc0",
-      },
-    );
-    builder.affordance({
-      id: "lever",
-      kind: "knob",
-      frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(0, d.height + 0.012, 0),
-        AutoMovieEngineVector3.create(0, 1, 0),
-        AutoMovieEngineVector3.create(1, 0, 0),
-      ),
-      extent: null,
-      grip: "precision",
-      aperture: 0.015,
-      travel: AutoMovieArchetypeTap.TURN,
-      parts: ["lever"],
-    });
-    builder.affordance({
-      id: "spout",
-      kind: "socket",
-      frame: AutoMovieArchetypeFrame.facing(
-        AutoMovieEngineVector3.create(
-          0,
-          at - AutoMovieArchetypeTap.SPOUT / 2,
-          d.reach - AutoMovieArchetypeTap.SPOUT / 2,
-        ),
-        AutoMovieEngineVector3.create(0, -1, 0),
-        AutoMovieEngineVector3.create(1, 0, 0),
-      ),
-      extent: null,
-    });
-    return builder.build(d.mass);
+    return createTapArchetype(params, seed);
   }
 
   /** The spout's diameter, metres: an estimate. */
-  export const SPOUT: number = 0.02;
+  export const SPOUT: number = TAP_SPOUT;
 
   /** The lever's turn from cold to hot, degrees: an estimate. */
-  export const TURN: number = 90;
+  export const TURN: number = TAP_TURN;
 
   /**
    * The affordance ids:
@@ -138,13 +61,7 @@ export namespace AutoMovieArchetypeTap {
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    height: "m",
-    diameter: "m",
-    reach: "m",
-    outlet: "m",
-    mass: "kg",
-  };
+  > = TAP_UNITS;
 
   /** The parameters: any free dimension fixed to a value inside its band. */
   export interface IParams extends Partial<Record<Dimension, number>> {
@@ -153,34 +70,6 @@ export namespace AutoMovieArchetypeTap {
   }
 
   /** The band of each free dimension. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> = {
-    height: AutoMovieArchetypeBand.metres(
-      0.146,
-      0.169,
-      AutoMovieArchetypeTapData.GROHE,
-    ),
-    diameter: AutoMovieArchetypeBand.metres(
-      0.035,
-      0.05,
-      `the body's diameter: ${AutoMovieArchetypeTapData.UNREAD}`,
-      true,
-    ),
-    reach: AutoMovieArchetypeBand.metres(
-      0.106,
-      0.109,
-      AutoMovieArchetypeTapData.GROHE,
-    ),
-    outlet: AutoMovieArchetypeBand.metres(
-      0.056,
-      0.095,
-      AutoMovieArchetypeTapData.GROHE,
-    ),
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      0.8,
-      2,
-      `the weight: ${AutoMovieArchetypeTapData.UNREAD}`,
-      true,
-    ),
-  };
+  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> =
+    TAP_BANDS;
 }

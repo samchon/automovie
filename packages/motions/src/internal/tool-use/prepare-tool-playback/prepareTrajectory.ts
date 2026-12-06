@@ -1,0 +1,234 @@
+import { AutoMovieEngineFilmTolerance } from "@automovie/engine";
+import type {
+  AutoMovieHumanLimb,
+  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+  IAutoMovieHumanLimbGoal,
+  IAutoMovieMotionHumanActionPlan,
+  IAutoMovieMotionHumanArmClearance,
+  IAutoMovieMotionHumanPosture,
+  IAutoMovieMotionHumanPreparedPosture,
+  IAutoMovieMotionHumanSegment,
+  IAutoMoviePose,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { AutoMovieMotionHumanRefusal } from "../../../law/AutoMovieMotionHumanRefusal";
+import { preparePosedHumanFrame } from "../../frame-composition/preparePosedHumanFrame";
+import { HUMAN_ARM_TRAJECTORY_TOLERANCE } from "../../body-kinematics/HUMAN_ARM_TRAJECTORY_TOLERANCE";
+import { preparePosedHumanArmClearance } from "../../arm-clearance/HumanArmClearance";
+import type {
+  IAdmittedHumanArmTrajectory,
+} from "../../arm-trajectory/solver/IAdmittedHumanArmTrajectory";
+import {
+  prepareAdmittedHumanArmTrajectory,
+} from "../../arm-trajectory/solver/prepareAdmittedHumanArmTrajectory";
+import { inspectHumanArmFaceTrajectory } from "../../arm-trajectory/kinematics/inspectHumanArmFaceTrajectory";
+import { mirrorHumanArmRefusal } from "../../bone-symmetry/mirrorHumanArmRefusal";
+import { humanArmTrajectoryGrid } from "../../arm-trajectory/humanArmTrajectoryGrid";
+import { motionHumanArmBase } from "../../arm-motion-phrases/motionHumanArmBase";
+import { prepareHumanArmAnglesAngles } from "../../arm-placement/prepareHumanArmAnglesAngles";
+import { prepareHumanArmObservationSite } from "../../arm-observation/prepareHumanArmObservationSite";
+import { FADE as HUMAN_SEGMENT_CLOCK_FADE } from "../../action-placement/human-segment-clock/FADE";
+import type { IProblem as IHumanArmTrajectoryProblem } from "../../arm-trajectory/human-arm-trajectory/IProblem";
+import { flip as humanArmMirrorFlip } from "../../arm-trajectory/human-arm-mirror/flip";
+import { prepareArmGoal } from "./prepareArmGoal";
+import type { IPrepareToolPlaybackProps } from "./IPrepareToolPlaybackProps";
+import type { IWaypoint } from "./IWaypoint";
+
+/**
+ * Lay the native trajectory and refine only intervals with a measured face miss.
+ */
+export function prepareTrajectory(
+  props: IPrepareToolPlaybackProps,
+  person: IAutoMovieMotionHumanSegment.IPerson,
+  segment: IAutoMovieMotionHumanSegment,
+): IAutoMovieMotionHumanPreparedPosture.IPlacement["placed"] | undefined {
+  const { body, side, ready, recover, clock, plan, work } = props;
+  const tool = plan.wields;
+  const hand = side === "left" ? "leftHand" : "rightHand";
+  if (
+    work === undefined ||
+    tool?.side !== side ||
+    (!plan.contacts.some((contact) => contact.part === hand) &&
+      !plan.hands?.includes(side)) ||
+    segment.context.carrier !== undefined ||
+    segment.entryTime !== segment.offset ||
+    segment.end !== segment.offset + plan.end ||
+    person.layers.length !== 0 ||
+    person.overlays.length !== 0 ||
+    person.segments.some((one) => one.stops.length !== 0) ||
+    (segment.transition !== undefined &&
+      segment.transition.kind !== "redirect" &&
+      segment.transition.cut + segment.transition.duration >
+        segment.offset + ready) ||
+    person.holds.some(
+      (hold) =>
+        hold.source !== segment &&
+        hold.start <= segment.end &&
+        segment.entryTime <= hold.end + HUMAN_SEGMENT_CLOCK_FADE &&
+        (hold.side !== side || hold.prop !== tool.prop),
+    )
+  )
+    return undefined;
+  const posedAt = preparePosedHumanFrame(body);
+  const channels: readonly AutoMovieHumanLimb[] = [
+    side === "left" ? "leftArm" : "rightArm",
+  ];
+  const postureAt: IAutoMovieMotionHumanActionPlan.Read =
+    plan.preparePosture?.(channels) ?? plan.posture;
+  const shownAt = segment.composed.read;
+  const goalOf: (
+    limbs: IAutoMovieMotionHumanPosture["limbs"],
+  ) => IAutoMovieHumanLimbGoal | undefined = prepareArmGoal(side);
+  const carry: { side: AutoMovieHumanSide; disc: number } = { side, disc: 0 };
+  const observe: ReturnType<typeof prepareHumanArmObservationSite> =
+    prepareHumanArmObservationSite(body, carry);
+  const anglesOf: ReturnType<typeof prepareHumanArmAnglesAngles> =
+    prepareHumanArmAnglesAngles(side);
+  const times = humanArmTrajectoryGrid({
+    start: 0,
+    ready,
+    relax: recover,
+    end: plan.end,
+    knots: clock.instants.map((event) => event.time),
+  });
+  function at(time: number): IWaypoint {
+    const goal = goalOf(postureAt(time, body.projection).limbs);
+    if (goal === undefined || goal.on !== undefined)
+      throw new AutoMovieMotionHumanRefusal({
+        kind: "reach",
+        axis: "on",
+        value: time,
+        reason: "the tool's working face has no fixed world goal",
+        fix: "place the work on a stationary support",
+      });
+    const pose = posedAt(shownAt(segment.offset + time).posture);
+    // The knots at both joins of the work carry its site: the trajectory
+    // passes each of them once, and the pieces on both sides share it.
+    const target =
+      time < ready || recover < time ? undefined : observe(pose, goal);
+    const site =
+      target === undefined
+        ? undefined
+        : {
+            ...target,
+            limits: [
+              ...(target.limits ?? []),
+              // The tool face stays on its work within how far a held contact
+              // site may lie from it on film
+              // (`AutoMovieEngineFilmTolerance.SITE`, 5 mm).
+              {
+                contact: target.contact,
+                bound: AutoMovieEngineFilmTolerance.SITE,
+              },
+            ],
+          };
+    return { time, pose, goal, site };
+  }
+  const opening: IWaypoint = at(0);
+  const rest = anglesOf(opening.pose);
+  const closing: IWaypoint = at(plan.end);
+  const back = anglesOf(closing.pose);
+  const reaching: (t: number) => number = clock.ratio("reaching", "ready");
+  const recovering: (t: number) => number = clock.ratio("recover", "end");
+  function lay(
+    knots: readonly IWaypoint[],
+  ): IAdmittedHumanArmTrajectory {
+    const problem: IHumanArmTrajectoryProblem = {
+      body,
+      times: knots.map(({ time }) => time),
+      arms: [{ side, rest, back, sites: knots.map(({ site }) => site) }],
+      bases: knots.map(({ pose, goal, site }) =>
+        motionHumanArmBase(pose, [{ goal, holding: site !== undefined }]),
+      ),
+      ratio: (t) => reaching(t) - recovering(t),
+    };
+    const laid = prepareAdmittedHumanArmTrajectory(problem, [
+      knots.map(({ pose, site }) =>
+        site === undefined ? undefined : anglesOf(pose),
+      ),
+    ]);
+    if (!laid.admitted) {
+      const worst = laid.read.evaluation!.worst;
+      const refusal = new AutoMovieMotionHumanRefusal({
+        kind: "reach",
+        axis: worst.axis,
+        value: worst.value,
+        reason: worst.what,
+        fix: "put the work where the tool can reach and leave it with the arm clear",
+      });
+      throw side === "left" ? mirrorHumanArmRefusal(refusal) : refusal;
+    }
+    return laid;
+  }
+  const mirrored = side === "left";
+  const contact = mirrored ? humanArmMirrorFlip(work.contact) : work.contact;
+  const face = mirrored
+    ? (t: number): IAutoMovieVector3 => humanArmMirrorFlip(work.face(t))
+    : work.face;
+  // Bound after narrowing: the hoisted `inspect` below reads it.
+  const targetSpeed: number = work.speed;
+  function inspect(
+    laid: IAdmittedHumanArmTrajectory,
+  ): ReturnType<typeof inspectHumanArmFaceTrajectory> {
+    return inspectHumanArmFaceTrajectory({
+      trajectory: laid,
+      rates: laid.read.rates!,
+      ready,
+      recover,
+      contact,
+      target: face,
+      targetSpeed,
+    });
+  }
+  let knots: readonly IWaypoint[] = times.map((t, index): IWaypoint =>
+    index === times.length - 1 ? closing : t === 0 ? opening : at(t),
+  );
+  let laid = lay(knots);
+  let checked = inspect(laid);
+  while (checked.misses.length !== 0) {
+    knots = [...knots, ...checked.misses.map(at)].sort(
+      (a, b) => a.time - b.time,
+    );
+    // Inserting a position changes the shared derivatives, so reread every
+    // contact and swept constraint on the rebuilt trajectory.
+    laid = lay(knots);
+    checked = inspect(laid);
+  }
+  if (checked.unsupported === true) return undefined;
+  const unresolved = checked.uncertain;
+  if (unresolved !== undefined)
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "reach",
+      axis: "on",
+      value: unresolved.time,
+      reason:
+        unresolved.metres === undefined
+          ? `the prepared tool face could not be certified within ${HUMAN_ARM_TRAJECTORY_TOLERANCE} mm of its work throughout the stroke`
+          : `the prepared tool face misses its work by ${(unresolved.metres * 1000).toFixed(2)} mm at ${unresolved.time.toFixed(3)} s`,
+      fix: "put the work within the arm's continuous reach",
+    });
+  const read = laid.trajectories[0]!;
+  const fingers: IAutoMovieMotionHumanPosture["joints"] = props.fingers;
+  const [upper, lower, wrist]: readonly AutoMovieHumanoidBone[] =
+    side === "left"
+      ? ["leftUpperArm", "leftLowerArm", "leftHand"]
+      : ["rightUpperArm", "rightLowerArm", "rightHand"];
+  const writes = (bone: AutoMovieHumanoidBone): boolean =>
+    bone === upper ||
+    bone === lower ||
+    bone === wrist ||
+    fingers[bone] !== undefined;
+  const posed: ReturnType<typeof preparePosedHumanArmClearance> =
+    preparePosedHumanArmClearance(side);
+  return (
+    t: number,
+    pose: IAutoMoviePose,
+    demanded?: readonly AutoMovieHumanoidBone[],
+  ): IAutoMoviePose => {
+    if (demanded !== undefined && !demanded.some(writes)) return pose;
+    const arm: IAutoMovieMotionHumanArmClearance.IArm = read(t);
+    return posed(pose, arm);
+  };
+}

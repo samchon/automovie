@@ -49,7 +49,7 @@ export namespace IAutoMovieMotionHumanCarriedCouplingPose {
   /**
    * Where each hand of a bearer holds, in that bearer's anchor frame: the borne
    * region it holds on the coupling's key pose, left then right; null for a
-   * hand that does not hold. Result returned by HumanCarriedCouplingPose.holds.
+   * hand that does not hold.
    * The two holds, each the held region's point and outward normal in that
    * bearer's anchor frame, and the anchor bone.
    */
@@ -69,7 +69,7 @@ export namespace IAutoMovieMotionHumanCarriedCouplingPose {
   /**
    * A bearer at the origin in the performer's actual standing posture
    * (`stand.posture`), lowered as a squat by the stance's depth with the trunk
-   * inclined by its angle (`bendLower.lower`). The standing alignment, planted
+   * inclined by its angle. The standing alignment, planted
    * feet and minimum knee bend are the same at zero and at every nonzero
    * inclination or depth, so the stance has no finite jump at zero. Input bent
    * of HumanCarriedCouplingPose.stance. The stance: the trunk's forward

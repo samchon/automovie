@@ -55,8 +55,9 @@ export namespace IAutoMoviePlantPerformShotStanceFeet {
     skeleton: (node: string) => IAutoMovieSkeleton | null;
     /**
      * Synchronous per-actor clinical axis lookup, or undefined. Missing
-     * callback/answer delegates to plantStanceFeet defaults; records are not
-     * retained and exceptions propagate.
+     * callback/answer delegates to
+     * AutoMovieEngineMotionPlanting.preparePlantStanceFeet defaults; records
+     * are not retained and exceptions propagate.
      */
     jointAxes:
       | ((

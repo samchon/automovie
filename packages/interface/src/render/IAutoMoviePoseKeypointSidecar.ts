@@ -7,8 +7,8 @@ import type { IAutoMoviePoseKeypointFrame } from "./IAutoMoviePoseKeypointFrame"
  *
  * A diffusion host can read it frame for frame to drive pose-conditioned
  * (ControlNet) generation. `planPoseKeypointSidecar` builds it and
- * `renderPoseKeypointSidecar` serializes it for the host to write; this
- * declaration does not implement that external host.
+ * `AutoMovieRenderPoseKeypointSidecar.render` serializes it for the host to
+ * write; this declaration does not implement that external host.
  */
 export interface IAutoMoviePoseKeypointSidecar {
   /** Id of the sequence the sidecar tracks. */

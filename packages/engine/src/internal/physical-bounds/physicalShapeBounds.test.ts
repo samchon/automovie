@@ -1,0 +1,92 @@
+import type {
+  IAutoMoviePhysicalShape,
+  IAutoMoviePhysicalShapeHull,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { assert, describe, it } from "../../../../../tooling/test-runner/src/support/unit";
+import { preparePhysicalShapeBounds } from "./preparePhysicalShapeBounds";
+import { preparePhysicalShapeBoundsFromFrame } from "./preparePhysicalShapeBoundsFromFrame";
+import { preparePhysicalShapeBoundsLowest } from "./preparePhysicalShapeBoundsLowest";
+import { preparePhysicalShapeBoundsLowestFromParent } from "./preparePhysicalShapeBoundsLowestFromParent";
+
+describe("physical shape bounds", () => {
+  it("keeps the analytically known minimum Y for each kind across the three readers", () => {
+    const own: IAutoMovieRigidTransform = {
+      position: { x: 2, y: 3, z: 4 },
+      rotation: { x: 0, y: 0, z: 0, w: 1 },
+    };
+    const pose: IAutoMovieRigidTransform = {
+      position: { x: 10, y: 20, z: 30 },
+      rotation: { x: 0.5, y: 0.5, z: 0.5, w: 0.5 },
+    };
+    const basic = { id: "shape", material: "solid", transform: own };
+    const cases: readonly [IAutoMoviePhysicalShape, number][] = [
+      [{ ...basic, kind: "sphere", radius: 0.5 }, 21.5],
+      [{ ...basic, kind: "capsule", radius: 0.5, halfLength: 1 }, 21.5],
+      [{ ...basic, kind: "box", halfExtents: { x: 2, y: 4, z: 8 } }, 20],
+      [
+        {
+          ...basic,
+          kind: "hull",
+          points: [
+            { x: -3, y: 0, z: 0 },
+            { x: 0, y: 2, z: 0 },
+            { x: 0, y: 0, z: 1 },
+            { x: 1, y: 0, z: 0 },
+          ],
+        },
+        19,
+      ],
+    ];
+    for (const [shape, minimum] of cases) {
+      assert.equal(preparePhysicalShapeBounds(shape)(pose).min.y, minimum);
+      assert.equal(preparePhysicalShapeBoundsLowest(shape)(pose), minimum);
+      assert.equal(
+        preparePhysicalShapeBoundsLowestFromParent(shape)(
+          pose.position.y,
+          pose.rotation,
+        ),
+        minimum,
+      );
+    }
+  });
+
+  it("reads each rotated hull point before handing the callback its owned offset", () => {
+    const hull: IAutoMoviePhysicalShapeHull = {
+      id: "hull",
+      kind: "hull",
+      material: "solid",
+      transform: {
+        position: { x: 0, y: 0, z: 0 },
+        rotation: { x: 0, y: 0, z: 0, w: 1 },
+      },
+      points: [
+        { x: 0, y: 0, z: 0 },
+        { x: 2, y: 0, z: 0 },
+        { x: 0, y: 1, z: 0 },
+        { x: 0, y: 0, z: 3 },
+      ],
+    };
+    const offsets: IAutoMovieVector3[] = [];
+    const bound = preparePhysicalShapeBoundsFromFrame(hull)(
+      { x: 4, y: 5, z: 6 },
+      { x: 0.5, y: 0.5, z: 0.5, w: 0.5 },
+      (offset) => {
+        offsets.push({ ...offset });
+        offset.x = 100;
+      },
+    );
+    assert.deepEqual(bound, {
+      min: { x: 4, y: 5, z: 6 },
+      max: { x: 7, y: 7, z: 7 },
+    });
+    assert.deepEqual(offsets, [
+      { x: 0, y: 0, z: 0 },
+      { x: 0, y: 2, z: 0 },
+      { x: 0, y: 0, z: 1 },
+      { x: 3, y: 0, z: 0 },
+    ]);
+  });
+});

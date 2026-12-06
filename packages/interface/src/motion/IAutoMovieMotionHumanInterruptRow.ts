@@ -39,6 +39,7 @@ export interface IAutoMovieMotionHumanInterruptRow {
   marker?: string;
 }
 
+/** The cut window of an interrupt row. */
 export namespace IAutoMovieMotionHumanInterruptRow {
   /** The source interval in which a cut may fall. */
   export interface IWindow {

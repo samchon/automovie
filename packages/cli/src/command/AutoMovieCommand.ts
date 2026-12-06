@@ -14,12 +14,7 @@ import type { IAutoMovieTestCommand } from "./IAutoMovieTestCommand";
 import type { IAutoMovieVersionCommand } from "./IAutoMovieVersionCommand";
 
 /**
- * Result of parsing the command name and its outer arguments. Narrow it by
- * `command` before reading variant-specific fields.
- *
- * Help and version carry only their command. Create and add carry an admitted
- * target and scaffold options. Production commands carry their remaining tokens
- * for their own option readers.
+ * A parsed CLI request. Production commands retain their unparsed arguments.
  */
 export type AutoMovieCommand =
   | IAutoMovieHelpCommand

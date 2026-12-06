@@ -77,10 +77,14 @@ export interface IAutoMovieMotionHumanWrite {
   release?: readonly string[];
 }
 
+/** The stroke vertices of writing. */
 export namespace IAutoMovieMotionHumanWrite {
   /** One authored stroke vertex, metres in the writing affordance's X/Z plane. */
   export interface IVertex {
+    /** The affordance's X coordinate, metres. */
     readonly x: number;
+
+    /** The affordance's Z coordinate, metres. */
     readonly z: number;
   }
 }

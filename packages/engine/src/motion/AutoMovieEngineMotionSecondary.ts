@@ -1,11 +1,11 @@
 import type { IAutoMovieSecondaryChain } from "@automovie/interface";
-
-import { prepareSecondaryChain } from "./internal/secondary/prepareSecondaryChain";
+import { secondaryPrepare } from "../internal/motion-secondary/secondaryPrepare";
+import { SECONDARY_STEP } from "../internal/secondary-motion/SECONDARY_STEP";
 
 /** Passive chains that follow a moving anchor. */
 export namespace AutoMovieEngineMotionSecondary {
   /** The longest default knot spacing, in seconds. */
-  export const STEP: number = 1 / 240;
+  export const STEP: number = SECONDARY_STEP;
 
   /**
    * Prepare a dangling chain to lag and settle behind its anchor.
@@ -29,6 +29,6 @@ export namespace AutoMovieEngineMotionSecondary {
   export function prepare(
     props: IAutoMovieSecondaryChain.IProps,
   ): IAutoMovieSecondaryChain.ISuccess | IAutoMovieSecondaryChain.IFailure {
-    return prepareSecondaryChain(props, props.step ?? STEP);
+    return secondaryPrepare(props);
   }
 }

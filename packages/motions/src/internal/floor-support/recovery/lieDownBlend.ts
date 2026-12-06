@@ -1,0 +1,32 @@
+import type {
+  IAutoMovieMotionHumanLieDown,
+  IAutoMovieMotionHumanPosture,
+} from "@automovie/interface";
+
+import { prepareHumanShapeBlend } from "../../pose-shape-blend/prepareHumanShapeBlend";
+import type {
+  ILieDownBlendPrepared,
+} from "./lie-down-blend/ILieDownBlendPrepared";
+
+/**
+ * Each key-to-key joint blend of the route (`prepareHumanShapeBlend`), from
+ * each key to the next.
+ *
+ * Part of `lieDown.plan`, which prepares it once per plan.
+ * Parameter prepared: What the plan prepared for it.
+ * Returns: The plan's `blend`.
+ */
+export function lieDownBlend(
+  prepared: ILieDownBlendPrepared,
+): ((weight: number) => IAutoMovieMotionHumanPosture["joints"])[] {
+  const { keys }: ILieDownBlendPrepared = prepared;
+  return keys
+    .slice(1)
+    .map(
+      (
+        key: IAutoMovieMotionHumanLieDown.IPose,
+        i: number,
+      ): ((weight: number) => IAutoMovieMotionHumanPosture["joints"]) =>
+        prepareHumanShapeBlend(keys[i]!.joints, key.joints),
+    );
+}

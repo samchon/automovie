@@ -6,8 +6,7 @@ import type { IAutoMovieMotionHumanEnvironmentRecoveryTrip } from "./IAutoMovieM
  * An authored environmental interruption of a walk: a swinging toe meets a
  * named fixed object, or a bearing sole exceeds the friction of its staged
  * surface. The walk is cut at that instant and continues into a capture step, a
- * braced rail catch or the ordinary fall, on the same clock. Register
- * `HumanEnvironmentRecovery.environmentalRecovery` to use it.
+ * braced rail catch or the ordinary fall, on the same clock.
  */
 export namespace IAutoMovieMotionHumanEnvironmentRecovery {
   /** A fixed bar that receives the actor's hand as support. */

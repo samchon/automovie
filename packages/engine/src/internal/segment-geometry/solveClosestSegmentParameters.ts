@@ -1,0 +1,143 @@
+import type { IAutoMovieVector3 } from "@automovie/interface";
+
+import { clampUnitInterval } from "../scalar-arithmetic/scalarArithmetic/clampUnitInterval";
+import type { IClosestSegmentOffer } from "./IClosestSegmentOffer";
+import type { IClosestSegmentParameters } from "./IClosestSegmentParameters";
+import type { IPreparedClosestSegment } from "./IPreparedClosestSegment";
+
+/**
+ * Solve the closest pair's parameters along two segments.
+ *
+ * Null when every difference is zero, so both segments are one point. Throws
+ * when a coordinate or difference overflows, or a nonzero span vanishes after
+ * scaling. Ties go to the lower first, then second, parameter.
+ */
+export function solveClosestSegmentParameters(
+  first: IPreparedClosestSegment,
+  second: IPreparedClosestSegment,
+): IClosestSegmentParameters | null {
+  const { start: a, span: u }: IPreparedClosestSegment = first;
+  const { start: c, span: v }: IPreparedClosestSegment = second;
+  const { x: rawUx, y: rawUy, z: rawUz }: IAutoMovieVector3 = u;
+  const { x: rawVx, y: rawVy, z: rawVz }: IAutoMovieVector3 = v;
+  const rawRx: number = a.x - c.x;
+  const rawRy: number = a.y - c.y;
+  const rawRz: number = a.z - c.z;
+  const scale: number = Math.max(
+    Math.abs(rawUx),
+    Math.abs(rawUy),
+    Math.abs(rawUz),
+    Math.abs(rawVx),
+    Math.abs(rawVy),
+    Math.abs(rawVz),
+    Math.abs(rawRx),
+    Math.abs(rawRy),
+    Math.abs(rawRz),
+  );
+  // The differences also determine the scale, so one test covers both.
+  if (scale === Infinity)
+    throw new Error("Segment proximity coordinates or differences overflow.");
+  if (scale === 0) return null;
+  const ux: number = rawUx / scale;
+  const uy: number = rawUy / scale;
+  const uz: number = rawUz / scale;
+  const vx: number = rawVx / scale;
+  const vy: number = rawVy / scale;
+  const vz: number = rawVz / scale;
+  const rx: number = rawRx / scale;
+  const ry: number = rawRy / scale;
+  const rz: number = rawRz / scale;
+  const A: number = ux * ux + uy * uy + uz * uz,
+    B: number = ux * vx + uy * vy + uz * vz,
+    E: number = vx * vx + vy * vy + vz * vz;
+  const C: number = ux * rx + uy * ry + uz * rz,
+    F: number = vx * rx + vy * ry + vz * rz;
+  if (
+    (A === 0 && Math.hypot(rawUx, rawUy, rawUz) > 0) ||
+    (E === 0 && Math.hypot(rawVx, rawVy, rawVz) > 0)
+  )
+    throw new Error(
+      "Segment proximity cannot represent a nonzero scaled span.",
+    );
+  // Parameter pairs in the order they compete, the start pair first.
+  const offers: IClosestSegmentParameters[] = [{ s: 0, t: 0 }];
+  if (A > 0 || E > 0) {
+    if (E > 0) {
+      offers.push({ s: 0, t: clampUnitInterval(F / E) });
+      offers.push({
+        s: 1,
+        t: clampUnitInterval((F + B) / E),
+      });
+    }
+    if (A > 0) {
+      offers.push({ s: clampUnitInterval(-C / A), t: 0 });
+      offers.push({
+        s: clampUnitInterval((B - C) / A),
+        t: 1,
+      });
+    }
+    if (A > 0 && E > 0) {
+      if (B === 0)
+        offers.push({
+          s: clampUnitInterval(-C / A),
+          t: clampUnitInterval(F / E),
+        });
+      else {
+        const first: number = C / B,
+          last: number = (C + A) / B;
+        const low: number = Math.max(0, Math.min(first, last));
+        const high: number = Math.min(1, Math.max(first, last));
+        if (low <= high) {
+          const s0: number = clampUnitInterval(
+            (B * low - C) / A,
+          );
+          const s1: number = clampUnitInterval(
+            (B * high - C) / A,
+          );
+          const qx: number = rx + ux * s0 - vx * low;
+          const qy: number = ry + uy * s0 - vy * low;
+          const qz: number = rz + uz * s0 - vz * low;
+          const ds: number = s1 - s0;
+          const dt: number = high - low;
+          const dx: number = ux * ds - vx * dt;
+          const dy: number = uy * ds - vy * dt;
+          const dz: number = uz * ds - vz * dt;
+          const length: number = Math.hypot(dx, dy, dz);
+          if (length > 0) {
+            const ex: number = dx / length;
+            const ey: number = dy / length;
+            const ez: number = dz / length;
+            const fraction: number = clampUnitInterval(
+              -(qx * ex + qy * ey + qz * ez) / length,
+            );
+            offers.push({
+              s: s0 + fraction * (s1 - s0),
+              t: low + fraction * (high - low),
+            });
+          }
+        }
+      }
+    }
+  }
+  // The shortest residual wins, then the lower first and second parameter.
+  return offers.reduce(
+    (
+      best: IClosestSegmentOffer,
+      { s, t }: IClosestSegmentParameters,
+      index: number,
+    ): IClosestSegmentOffer => {
+      const distance: number = Math.hypot(
+        rx + ux * s - vx * t,
+        ry + uy * s - vy * t,
+        rz + uz * s - vz * t,
+      );
+      return index === 0 ||
+        distance < best.distance ||
+        (distance === best.distance &&
+          (s < best.s || (s === best.s && t < best.t)))
+        ? { s, t, distance }
+        : best;
+    },
+    { s: 0, t: 0, distance: 0 },
+  );
+}

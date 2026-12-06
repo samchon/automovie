@@ -39,6 +39,23 @@ export interface IAutoMovieMotionHumanPropReader {
   prepareSite?(id: string): (t: number) => IAutoMovieRigidTransform;
 
   /**
+   * Prepare several named contacts' displayed world frames read together, as
+   * MuJoCo's `mj_kinematics` composes every body's frame in one pass over its
+   * tree and Drake's `RigidTransform` composes fixed frames.
+   *
+   * Element `i` of the read equals `prepareSite(ids[i])(t)` bit for bit. A
+   * rigid prop reads {@link frame} once per call and composes each site's
+   * fixed local transform (`AutoMovieEngineRigidTransform.prepareCompose`); an
+   * articulated site, a ring for one, reads its own chain.
+   *
+   * @param ids The props' point or affordance names, in the order of the read.
+   * @returns The named frames' reader at a film second, one frame per id.
+   */
+  prepareSites?(
+    ids: readonly string[],
+  ): (t: number) => readonly IAutoMovieRigidTransform[];
+
+  /**
    * Whether the prop provably stays as placed until a film second: its
    * {@link frame} and every {@link prepareSite} reader give the same values at every second up
    * to and including it.

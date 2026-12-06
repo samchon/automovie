@@ -1,6 +1,7 @@
-import { AutoMovieChannelValueType } from "@automovie/interface";
+import type { AutoMovieChannelValueType } from "@automovie/interface";
+
+import { CHANNEL_VALUE_TYPES } from "../internal/model-validation/CHANNEL_VALUE_TYPES";
 
 /** The pointer value types a channel may declare. */
-export const AutoMovieEngineChannelValueTypes: Set<AutoMovieChannelValueType> = new Set<AutoMovieChannelValueType>(
-  ["scalar", "vec2", "vec3", "vec4", "quaternion", "weights"],
-);
+export const AutoMovieEngineChannelValueTypes: Set<AutoMovieChannelValueType> =
+  CHANNEL_VALUE_TYPES;

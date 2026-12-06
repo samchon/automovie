@@ -6,6 +6,8 @@
   "files": [
     "lib",
     "src",
+    "!src/**/*.test.ts",
+    "!src/**/*.test.tsx",
     "package.json",
     "LICENSE",
     "README.md"
@@ -25,6 +27,7 @@
     }
   },
   "scripts": {
+    "test": "node --enable-source-maps ../../tooling/test-runner/unit.config.mts --package",
     "build": "rimraf lib && ttsc && rolldown -c ../../config/rolldown.config.ts",
     "prepack": "node ../../scripts/copy-package-files.ts",
     "evidence": "evidence"

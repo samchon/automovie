@@ -75,7 +75,7 @@ export namespace IAutoMovieMotionHumanGraspUse {
    * The pose a tool is presented in for its use, as a key the grasp must also
    * hold: the grip at the place a law presents it (`place`), and the hand
    * turned so that the tool's line lies on the line the use names, in the plane
-   * the body faces. Input props of HumanGraspUse.presented. The action's
+   * the body faces. The action's
    * context, the prop and its handle, the hand, the hand the arm shows for the
    * candidate grasp, the use, and how far the closed hand at a wrist keeps out
    * of the body's other parts, metres, negative inside (every roll alike when

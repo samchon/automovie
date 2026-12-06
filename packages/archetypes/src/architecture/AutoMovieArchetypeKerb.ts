@@ -1,8 +1,10 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { KerbRecipe } from "./internal/KerbRecipe";
-import { createKerb } from "./internal/createKerb";
+import { KERB_BANDS } from "../internal/street-fixtures/KERB_BANDS";
+import { KERB_KINDS } from "../internal/street-fixtures/KERB_KINDS";
+import { KERB_UNITS } from "../internal/street-fixtures/KERB_UNITS";
+import { createKerb } from "../internal/street-fixtures/createKerb";
 
 /** Public operations for Auto Movie Archetype Kerb. */
 export namespace AutoMovieArchetypeKerb {
@@ -56,8 +58,7 @@ export namespace AutoMovieArchetypeKerb {
    * going across.
    *
    * @param params The kind and any dimension the author fixes.
-   * @param seed The seed that draws every dimension left free inside its band;
-   *   absent, each takes the middle of its band.
+   * @param seed Draws within each free dimension's band. Omit for midpoints.
    * @returns The kerb or step.
    * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band.
    */
@@ -72,15 +73,15 @@ export namespace AutoMovieArchetypeKerb {
   }
 
   /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = KerbRecipe.KINDS;
+  export const KINDS: readonly Kind[] = KERB_KINDS;
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = KerbRecipe.UNITS;
+  > = KERB_UNITS;
 
   /** The band of each free dimension, by kind. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Record<Dimension, IAutoMovieArchetypeBand>>>
-  > = KerbRecipe.BANDS;
+  > = KERB_BANDS;
 }

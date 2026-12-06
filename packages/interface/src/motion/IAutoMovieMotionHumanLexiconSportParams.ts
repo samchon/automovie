@@ -115,7 +115,7 @@ export interface IAutoMovieMotionHumanLexiconSportParams extends IAutoMovieMotio
   /**
    * A two-step shuffle to the left in the fighting stance: the `step` law
    * carrying a boxing or kickboxing guard, a boxer's footwork and not a low
-   * basketball stance. It is a row of the lexicon (`HUMAN_LEXICON.sport`) and
+   * basketball stance. It is a row of the lexicon's sport rows and
    * belongs to no family namespace.
    */
   defensiveSlide: Omit<

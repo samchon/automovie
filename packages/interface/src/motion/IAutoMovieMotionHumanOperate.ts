@@ -16,20 +16,20 @@ import type { IAutoMovieMotionManner } from "./IAutoMovieMotionManner";
  * mechanism's own: a button's face goes in along its axis, a knob turns about
  * its axis, a slider's handle travels along its axis, a leaf's handle turns
  * about its hinge line: a door's vertical line through the point it names, or
- * the prop's own hinge axis (a cock's cross pin, `operateDrive.hinge`). The
+ * the prop's own hinge axis (a cock's cross pin). The
  * hand is shaped to the part (the index fingertip on a button, a closed grip on
- * a knob, a drawer handle or a door handle) and laid on it by
- * `AutoMovieMotionHumanTarget.hand`. A part on an upright face is grasped with
+ * a knob, a drawer handle or a door handle) and laid on it by the hand
+ * target. A part on an upright face is grasped with
  * the hand along the face's normal: a handle overhand, the palm on its top; a
  * knob with that grasp rolled about the axis, and the hand rolls with the knob
  * as it turns, the forearm's pronation and supination (Magermans et al. 2005,
  * Clin Biomech 20:591, give the ranges daily tasks use), the grip starting half
  * the turn before the forearm's neutral so the turn is centred in that range. A
- * lid's knob, its axis nearer the vertical than `UPRIGHT`, takes the palm from
+ * lid's knob, its axis within 45 degrees of the vertical, takes the palm from
  * above. Each part's place is a target, so it can be a prop's point; the part's
  * outward normal is its axis. A part beyond the standing arm is leaned into:
  * the trunk tips about the hips by the least pitch that keeps the wrist within
- * `REACH` of the arm's length and straightens as the part comes nearer (a
+ * 0.97 of the arm's length and straightens as the part comes nearer (a
  * drawer pulled out); a part still out of reach at the lean's limit is refused,
  * since it is walked up to first.
  *

@@ -1,23 +1,32 @@
 # Worker
 
-## Autonomy
+## Role
 
-Within its scope, a worker chooses sources, design and method, then edits, verifies and commits. It never asks the supervisor to approve or confirm anything within its scope.
+A worker is a subagent. It does its work itself and starts no subagent unless its brief says to.
 
-A worker sends its assigned supervisor only results and these needs:
+Within its scope, a worker decides everything: sources, design, method and each gap in its brief, such as a missing rule, goal or routing fact. It then edits, verifies, commits and pushes without asking any agent to approve or confirm.
 
-- A change to a source another worker owns
-- A decision the project's instructions reserve for the user
-- A blocker whose cause lies outside its scope
+## Reports
 
-Message only live workers. A message to a stopped or replaced worker's thread revives it, and a revived replaced worker overwrites live work.
+A worker sends its supervisor only these reports:
 
-A worker follows the [workflow](../development/workflow.md) and never stops before its mission is complete, as [no waiting](../development/workflow.md#no-waiting) states. An open need never pauses it either.
+- its completion, with every decision it made, gaps in its brief included;
+- a decision the project's instructions reserve for the user.
+
+State each report as a result or a needed user decision. A report phrased as a question to the supervisor, such as "proceed?", is a violation.
+
+A worker waits for no reply. A missing reply means continue.
+
+## Commits and pushes
+
+Commit your own paths without waiting for other workers. Commit with `git commit --only -- <paths>`. Otherwise changes another worker staged in the shared index enter your commit. When another git process holds `.git/index.lock`, retry the commit.
+
+The user authorizes each worker to push its own commits at its own discretion.
 
 ## Shared checkout
 
 When workers share a checkout, each keeps its source code and packages only in committed files, and writes no scratch, log or overlay anywhere.
 
-Commit only your own paths, with `git commit --only -- <paths>`. Otherwise changes another worker staged in the shared index enter your commit.
+On a shared machine, limit each search to your own paths and exclude dependency folders. Run at most one build or test run at a time.
 
-Report a change that moves results or cost at once if it sat in the tree during another worker's measurement.
+When a change of yours that moves results or cost sat in the tree during another worker's measurement, tell that worker at once.

@@ -1,8 +1,10 @@
-import { AutoMovieEngineNaturalSpline } from "@automovie/engine";
-import type {
-  AutoMovieVector2Tuple,
-  IAutoMovieNaturalCubicSpline,
-} from "@automovie/interface";
+import type { AutoMovieVector2Tuple } from "@automovie/interface";
+
+import { humanNativeScaleProfileCentre } from "../internal/shape-curves/native-scale-profile/humanNativeScaleProfileCentre";
+import { humanNativeScaleProfileConstant } from "../internal/shape-curves/native-scale-profile/humanNativeScaleProfileConstant";
+import { humanNativeScaleProfileCreate } from "../internal/shape-curves/native-scale-profile/humanNativeScaleProfileCreate";
+import { humanNativeScaleProfileHandoff } from "../internal/shape-curves/native-scale-profile/humanNativeScaleProfileHandoff";
+import { humanNativeScaleProfileOf } from "../internal/shape-curves/native-scale-profile/humanNativeScaleProfileOf";
 
 /**
  * A directional tissue scale along a family's path, as a function of material station with its own 2-jet.
@@ -77,90 +79,7 @@ export namespace AutoMovieHumanNativeScaleProfile {
    * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Retains only its copied anchors for the caller's lifetime.
    */
   export function create(anchors: readonly (readonly [number, AutoMovieVector2Tuple])[]): IScale {
-    const sites: [number, AutoMovieVector2Tuple][] = anchors.map(
-      ([station, value]: readonly [number, AutoMovieVector2Tuple]): [number, AutoMovieVector2Tuple] => [
-        station,
-        [value[0], value[1]],
-      ],
-    );
-    if (
-      sites.length === 0 ||
-      !sites.every(
-        ([station, value]: [number, AutoMovieVector2Tuple], k: number): boolean =>
-          value.every((x: number): boolean => x > 0) &&
-          (k === 0 || station > sites[k - 1]![0]),
-      )
-    )
-      throw new Error(
-        "scale profile needs increasing sites with positive ratios",
-      );
-
-    // The span holding a station: -1 at or before the first site, n past the last, otherwise the index of its right site. A station on
-    // a site reads the span ending there, as the calibration profile does.
-    function span(station: number): number {
-      if (station <= sites[0]![0]) return -1;
-      for (let k: number = 1; k < sites.length; k++)
-        if (station <= sites[k]![0]) return k;
-      return sites.length;
-    }
-    function held(value: AutoMovieVector2Tuple): IJet {
-      return ({
-        value: [value[0], value[1]],
-        first: [0, 0],
-        second: [0, 0],
-      });
-    }
-    function read(station: number): AutoMovieVector2Tuple {
-      const k: number = span(station);
-      if (k < 0) return [sites[0]![1][0], sites[0]![1][1]];
-      if (k >= sites.length) return [sites.at(-1)![1][0], sites.at(-1)![1][1]];
-      const [a, b]: [[number, AutoMovieVector2Tuple], [number, AutoMovieVector2Tuple]] = [
-        sites[k - 1]!,
-        sites[k]!,
-      ];
-      const h: number = smooth((station - a[0]) / (b[0] - a[0]));
-      return [
-        a[1][0] + h * (b[1][0] - a[1][0]),
-        a[1][1] + h * (b[1][1] - a[1][1]),
-      ];
-    }
-    function jet(station: number): IJet {
-      const k: number = span(station);
-      if (k < 0) return held(sites[0]![1]);
-      if (k >= sites.length) return held(sites.at(-1)![1]);
-      const [a, b]: [[number, AutoMovieVector2Tuple], [number, AutoMovieVector2Tuple]] = [
-        sites[k - 1]!,
-        sites[k]!,
-      ];
-      const length: number = b[0] - a[0];
-      const [h, h1, h2]: [number, number, number] = weight(
-        (station - a[0]) / length,
-        length,
-      );
-      const rise: AutoMovieVector2Tuple = [
-        b[1][0] - a[1][0],
-        b[1][1] - a[1][1],
-      ];
-      return {
-        value: [a[1][0] + h * rise[0], a[1][1] + h * rise[1]],
-        first: [h1 * rise[0], h1 * rise[1]],
-        second: [h2 * rise[0], h2 * rise[1]],
-      };
-    }
-    const first: AutoMovieVector2Tuple = sites[0]![1];
-    const constant: AutoMovieVector2Tuple | null = sites.every(
-      ([, value]: [number, AutoMovieVector2Tuple]): boolean =>
-        value[0] === first[0] && value[1] === first[1],
-    )
-      ? [first[0], first[1]]
-      : null;
-    return Object.assign(read, {
-      jet,
-      breaks: sites.map(
-        ([station]: [number, AutoMovieVector2Tuple]): number => station,
-      ),
-      constant,
-    });
+    return humanNativeScaleProfileCreate(anchors);
   }
 
   /**
@@ -177,19 +96,7 @@ export namespace AutoMovieHumanNativeScaleProfile {
    * @evidence contracts/development/implementation.md#bound-retention-and-release-resources Retains one copied pair.
    */
   export function constant(value: AutoMovieVector2Tuple): IScale {
-    if (!value.every((x: number): boolean => x > 0))
-      throw new Error("constant scale needs positive ratios");
-    const fixed: AutoMovieVector2Tuple = [value[0], value[1]];
-    const breaks: number[] = [];
-    return Object.assign((): AutoMovieVector2Tuple => [fixed[0], fixed[1]], {
-      jet: (): IJet => ({
-        value: [fixed[0], fixed[1]],
-        first: [0, 0],
-        second: [0, 0],
-      }),
-      breaks,
-      constant: fixed,
-    });
+    return humanNativeScaleProfileConstant(value);
   }
 
   /**
@@ -215,55 +122,7 @@ export namespace AutoMovieHumanNativeScaleProfile {
     start: number,
     end: number,
   ): IScale {
-    if (end <= start)
-      throw new Error("scale handoff needs an increasing interval");
-    const length: number = end - start;
-    function read(station: number): AutoMovieVector2Tuple {
-      const b: AutoMovieVector2Tuple = before(station);
-      const a: AutoMovieVector2Tuple = after(station);
-      const h: number = smooth((station - start) / length);
-      return [b[0] + h * (a[0] - b[0]), b[1] + h * (a[1] - b[1])];
-    }
-    function jet(station: number): IJet {
-      const b: IJet = before.jet(station);
-      const a: IJet = after.jet(station);
-      const [w, w1, w2]: [number, number, number] = weight(
-        (station - start) / length,
-        length,
-      );
-      function order(k: 0 | 1): [number, number, number] {
-        const d: number = a.value[k] - b.value[k];
-        const d1: number = a.first[k] - b.first[k];
-        const d2: number = a.second[k] - b.second[k];
-        return [
-          b.value[k] + w * d,
-          b.first[k] + w1 * d + w * d1,
-          b.second[k] + w2 * d + 2 * w1 * d1 + w * d2,
-        ];
-      }
-      const [u, v]: [number, number, number][] = [order(0), order(1)];
-      return {
-        value: [u![0], v![0]],
-        first: [u![1], v![1]],
-        second: [u![2], v![2]],
-      };
-    }
-    const held: AutoMovieVector2Tuple | null = before.constant;
-    const reached: AutoMovieVector2Tuple | null = after.constant;
-    const constant: AutoMovieVector2Tuple | null =
-      held !== null &&
-      reached !== null &&
-      held[0] === reached[0] &&
-      held[1] === reached[1]
-        ? [held[0], held[1]]
-        : null;
-    return Object.assign(read, {
-      jet,
-      breaks: [...new Set([...before.breaks, ...after.breaks, start, end])].sort(
-        (x: number, y: number): number => x - y,
-      ),
-      constant,
-    });
+    return humanNativeScaleProfileHandoff(before, after, start, end);
   }
 
   /**
@@ -305,40 +164,7 @@ export namespace AutoMovieHumanNativeScaleProfile {
     u: readonly number[],
     v: readonly number[],
   ): ICentre {
-    if (
-      knots.length < 2 ||
-      u.length !== knots.length ||
-      v.length !== knots.length ||
-      !knots.every((s: number, k: number): boolean => k === 0 || s > knots[k - 1]!)
-    )
-      throw new Error(
-        "scaling centre line needs at least two increasing knots with one u and v each",
-      );
-    const splines: IAutoMovieNaturalCubicSpline[] = [u, v].map(
-      (values: readonly number[]): IAutoMovieNaturalCubicSpline =>
-        AutoMovieEngineNaturalSpline.create(knots, values),
-    );
-    const [first, last]: [number, number] = [knots[0]!, knots.at(-1)!];
-    function read(k: 0 | 1, station: number): [number, number, number] {
-      const end: number | null =
-        station < first ? first : station > last ? last : null;
-      if (end === null) return AutoMovieEngineNaturalSpline.read(splines[k]!, station);
-      const [value, slope]: [number, number, number] =
-        AutoMovieEngineNaturalSpline.read(splines[k]!, end);
-      return [value + slope * (station - end), slope, 0];
-    }
-    return {
-      jet: (station: number): IJet => {
-        const a: [number, number, number] = read(0, station);
-        const b: [number, number, number] = read(1, station);
-        return {
-          value: [a[0], b[0]],
-          first: [a[1], b[1]],
-          second: [a[2], b[2]],
-        };
-      },
-      breaks: [...knots],
-    };
+    return humanNativeScaleProfileCentre(knots, u, v);
   }
 
   /**
@@ -355,31 +181,6 @@ export namespace AutoMovieHumanNativeScaleProfile {
    * @evidenceExclude contracts/development/implementation.md#bound-retention-and-release-resources Retains nothing.
    */
   export function of(scale: (station: number) => AutoMovieVector2Tuple): IScale | null {
-    const carried: Partial<IScale> = scale as Partial<IScale>;
-    return typeof carried.jet === "function" &&
-      Array.isArray(carried.breaks) &&
-      carried.constant !== undefined
-      ? (scale as IScale)
-      : null;
+    return humanNativeScaleProfileOf(scale);
   }
-}
-
-/*
- * The calibration's endpoint-flat quintic share, held at 0 and 1 outside its interval; the same expression term for term.
- */
-function smooth(t: number): number {
-  return t <= 0 ? 0 : t >= 1 ? 1 : t * t * t * (10 + t * (-15 + 6 * t));
-}
-
-/*
- * The quintic share and its first and second station derivatives over a span of `length` mm; both derivatives vanish outside (0, 1).
- */
-function weight(t: number, length: number): [number, number, number] {
-  if (t <= 0) return [0, 0, 0];
-  if (t >= 1) return [1, 0, 0];
-  return [
-    smooth(t),
-    (30 * t * t * (1 - t) ** 2) / length,
-    (60 * t * (1 - t) * (1 - 2 * t)) / length ** 2,
-  ];
 }

@@ -1,3 +1,5 @@
+import { PLANAR_EPSILON } from "../internal/planar-region/PLANAR_EPSILON";
+
 /**
  * Largest cross product or distance a free-form ring may call zero.
  *
@@ -6,4 +8,4 @@
  * turns through one at every corner: at 1e-9 a finely tessellated arch would
  * read as a straight line and lose every ear the triangulator needs.
  */
-export const AutoMovieEnginePlanarEpsilon: number = 1e-12;
+export const AutoMovieEnginePlanarEpsilon: number = PLANAR_EPSILON;

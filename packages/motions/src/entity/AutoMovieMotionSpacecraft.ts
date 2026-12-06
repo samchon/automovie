@@ -6,12 +6,17 @@ import {
 import type {
   IAutoMovieEntity,
   IAutoMovieMotionEntityPlan,
-  IAutoMovieMotionFrameSample,
   IAutoMovieMotionPreparationSuccess,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { bindEntityRootMotion } from "./internal/bindEntityRootMotion";
+import {
+  orbit as orbitImplementation,
+  orbitFromState as orbitFromStateImplementation,
+  launch as launchImplementation,
+  land as landImplementation,
+  slew as slewImplementation,
+  dock as dockImplementation,
+} from "../internal/nonhuman-transport/spacecraft";
 
 /** Spacecraft action templates for launches, orbital shots, landings and docking. */
 export namespace AutoMovieMotionSpacecraft {
@@ -95,11 +100,7 @@ export namespace AutoMovieMotionSpacecraft {
    * @see AutoMovieEngineMotionOrbit.prepare
    */
   export function orbit<Link extends string>(props: IOrbit<Link>): IResult<Link> {
-    const course: ReturnType<typeof AutoMovieEngineMotionOrbit.prepare> =
-      AutoMovieEngineMotionOrbit.prepare(props.course);
-    return course.success
-      ? bindEntityRootMotion(props.entity, course.value)
-      : course;
+    return orbitImplementation<Link>(props);
   }
 
   /**
@@ -115,13 +116,7 @@ export namespace AutoMovieMotionSpacecraft {
   export function orbitFromState<Link extends string>(
     props: IStateOrbit<Link>,
   ): IResult<Link> {
-    const { entity, epoch, mu, state }: IStateOrbit<Link> = props;
-    const readElements: ReturnType<typeof AutoMovieEngineMotionOrbit.prepareElements> =
-      AutoMovieEngineMotionOrbit.prepareElements(mu);
-    const elements: ReturnType<typeof readElements> = readElements(state);
-    return elements.success
-      ? orbit({ entity, course: { epoch, mu, elements: elements.value } })
-      : elements;
+    return orbitFromStateImplementation<Link>(props);
   }
 
   /**
@@ -138,11 +133,7 @@ export namespace AutoMovieMotionSpacecraft {
   export function launch<Link extends string>(
     props: ILaunch<Link>,
   ): IResult<Link> {
-    const course: ReturnType<typeof AutoMovieEngineMotionOrbit.ascend> =
-      AutoMovieEngineMotionOrbit.ascend(props.course);
-    return course.success
-      ? bindEntityRootMotion(props.entity, course.value)
-      : course;
+    return launchImplementation<Link>(props);
   }
 
   /**
@@ -157,11 +148,7 @@ export namespace AutoMovieMotionSpacecraft {
    * @see AutoMovieEngineMotionOrbit.land
    */
   export function land<Link extends string>(props: ILanding<Link>): IResult<Link> {
-    const course: ReturnType<typeof AutoMovieEngineMotionOrbit.land> =
-      AutoMovieEngineMotionOrbit.land(props.course);
-    return course.success
-      ? bindEntityRootMotion(props.entity, course.value)
-      : course;
+    return landImplementation<Link>(props);
   }
 
   /**
@@ -178,27 +165,7 @@ export namespace AutoMovieMotionSpacecraft {
   export function slew<Link extends string>(
     props: ISlew<Link>,
   ): IAutoMovieMotionPreparationSuccess<IAutoMovieMotionEntityPlan<Link>> {
-    const position: IAutoMovieVector3 = { ...props.position };
-    const { start, end, at }: AutoMovieEngineMotionAttitude.ISlewPlan =
-      AutoMovieEngineMotionAttitude.prepareSlew(props.turn);
-    return bindEntityRootMotion(props.entity, {
-      start,
-      end,
-      instants: [
-        { label: "slewStart", time: start },
-        { label: "slewEnd", time: end },
-      ],
-      at: (time: number): IAutoMovieMotionFrameSample => {
-        const { rotation, angularVelocity }: AutoMovieEngineMotionAttitude.IState =
-          at(time);
-        return {
-          transform: { position: { ...position }, rotation },
-          angularVelocity,
-          velocity: { x: 0, y: 0, z: 0 },
-          acceleration: { x: 0, y: 0, z: 0 },
-        };
-      },
-    });
+    return slewImplementation<Link>(props);
   }
 
   /**
@@ -214,10 +181,6 @@ export namespace AutoMovieMotionSpacecraft {
    * @see AutoMovieEngineMotionOrbit.dock
    */
   export function dock<Link extends string>(props: IDock<Link>): IResult<Link> {
-    const course: ReturnType<typeof AutoMovieEngineMotionOrbit.dock> =
-      AutoMovieEngineMotionOrbit.dock(props.course);
-    return course.success
-      ? bindEntityRootMotion(props.entity, course.value)
-      : course;
+    return dockImplementation<Link>(props);
   }
 }

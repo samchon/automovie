@@ -1,0 +1,45 @@
+import { AutoMovieEngineGeometry } from "@automovie/engine";
+import type { IAutoMovieVector3 } from "@automovie/interface";
+
+import { vclose } from "../../../../../tooling/test-runner/src/support/numeric/vclose";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+import { createNecklaceArchetype } from "./createNecklaceArchetype";
+
+const INCH: number = 0.0254;
+
+/** The loop's half-axes, read back from the opening and the thread its holds pinch. */
+function loop(necklace: AutoMovieArchetype<string, string>): { a: number; b: number; thread: number } {
+  const thread: number = (necklace.affordance("holdLeft").aperture ?? 0) / 2;
+  const opening = necklace.affordance("opening");
+  return { a: (opening.height ?? 0) / 2 + thread, b: (opening.width ?? 0) / 2 + thread, thread };
+}
+
+describe("createNecklaceArchetype", (): void => {
+  test("lays an ellipse whose breadth is the drawn breadth and whose Ramanujan perimeter is the drawn length", (): void => {
+    for (const length of [26 * INCH, 28 * INCH, 30 * INCH]) {
+      const necklace = createNecklaceArchetype({ kind: "chain", length }, 1);
+      const { a, b } = loop(necklace);
+      assert.equal(a > b, length > 2 * Math.PI * b, "deeper than wide exactly when longer than the breadth's circle");
+      assert.ok(Math.abs(AutoMovieEngineGeometry.ellipsePerimeterRamanujan1(a, b) - length) <= 1e-9);
+    }
+    for (const seed of [0, 1, 2]) {
+      const { a, b } = loop(createNecklaceArchetype({ kind: "ribbon" }, seed));
+      assert.ok(a > 0 && b > 0);
+    }
+  });
+
+  test("wears the back at the origin and holds the chain at its clasp, 35 degrees round from the back", (): void => {
+    const necklace = createNecklaceArchetype({ kind: "chain" }, 2);
+    const { a, b } = loop(necklace);
+    near(necklace.affordance("wear").frame.translation, { x: 0, y: 0, z: 0 });
+    const angle: number = (35 * Math.PI) / 180;
+    near(necklace.affordance("holdLeft").frame.translation, { x: b * Math.sin(angle), y: 0, z: a * (1 - Math.cos(angle)) });
+    near(necklace.affordance("holdRight").frame.translation, { x: -b * Math.sin(angle), y: 0, z: a * (1 - Math.cos(angle)) });
+    assert.ok(necklace.affordance("front").frame.translation.z > 2 * a, "the pendant hangs past the loop's front");
+  });
+});
+
+function near(actual: IAutoMovieVector3, expected: IAutoMovieVector3): void {
+  assert.ok(vclose(actual, expected, 1e-9), `${JSON.stringify(actual)} is not ${JSON.stringify(expected)}`);
+}

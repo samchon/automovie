@@ -25,11 +25,12 @@ export namespace IAutoMovieResolvePhysicalSupportRedundancy {
    * task within the same tolerance.
    *
    * Coordinates are the native independent twist coordinates θ = 2 atan(q_axis
-   * / w) owned by {@link projectPhysicalJointRotation}. The Jacobian uses
-   * central differences with the error-optimal step ε^(1/3); its truncation and
-   * rounding noise is of relative order ε^(2/3), far below the tolerance
-   * budget, so numerically null directions always return. ROM projection
-   * follows the update.
+   * / w) owned by
+   * {@link AutoMovieEnginePhysics.prepareProjectPhysicalJointRotation}. The
+   * Jacobian uses central differences with the error-optimal step ε^(1/3); its
+   * truncation and rounding noise is of relative order ε^(2/3), far below the
+   * tolerance budget, so numerically null directions always return. ROM
+   * projection follows the update.
    */
   export interface IInput {
 

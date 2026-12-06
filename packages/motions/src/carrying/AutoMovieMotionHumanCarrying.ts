@@ -1,23 +1,7 @@
-import type {
-  IAutoMovieMotionFrameTarget,
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPrepared,
-  IAutoMovieMotionHumanPreparedCuts,
-  IAutoMovieMotionHumanPreparedPart,
-  IAutoMovieMotionHumanStep,
-  IAutoMovieRigidTransform,
-  IAutoMovieVector3,
-} from "@automovie/interface";
-
-import {
-  AutoMovieMotionHumanAuthoring,
-  AutoMovieMotionHumanCustody,
-  AutoMovieMotionHumanCut,
-  AutoMovieMotionHumanEntry,
-  AutoMovieMotionHumanPhases,
-  AutoMovieMotionHumanStep,
-} from "../authoring";
+import type { IAutoMovieVector3, IAutoMovieRigidTransform, IAutoMovieMotionHumanStep, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanPrepared } from "@automovie/interface";
+import { carryingCarryBox } from "../internal/carrying/carryingCarryBox";
+import { carryingCarryTray } from "../internal/carrying/carryingCarryTray";
+import { carryingCarry } from "../internal/carrying/carryingCarry";
 
 /** Travel with a rigid prop already held in both hands. */
 export namespace AutoMovieMotionHumanCarrying {
@@ -59,7 +43,7 @@ export namespace AutoMovieMotionHumanCarrying {
   export function carryBox(
     context: IAutoMovieMotionHumanActionContext<IRigidRow>,
   ): IAutoMovieMotionHumanPrepared {
-    return carry({ ...context, params: { ...context.params, type: "box" } });
+    return carryingCarryBox(context);
   }
 
   /**
@@ -73,7 +57,7 @@ export namespace AutoMovieMotionHumanCarrying {
   export function carryTray(
     context: IAutoMovieMotionHumanActionContext<IRigidRow>,
   ): IAutoMovieMotionHumanPrepared {
-    return carry({ ...context, params: { ...context.params, type: "tray" } });
+    return carryingCarryTray(context);
   }
 
   /**
@@ -108,76 +92,6 @@ export namespace AutoMovieMotionHumanCarrying {
   export function carry(
     context: IAutoMovieMotionHumanActionContext<IParams>,
   ): IAutoMovieMotionHumanPrepared {
-    const { type, prop, leftSite, rightSite, to, arrival, speed }: IParams =
-      context.params;
-    AutoMovieMotionHumanEntry.base(context, ["standing"]);
-    AutoMovieMotionHumanEntry.planted(context);
-    const walk: IAutoMovieMotionHumanStep.IPreparedLocomotion =
-      AutoMovieMotionHumanStep.prepareLocomote(context, {
-        mode: "walk",
-        path: [to],
-        ...(speed === undefined ? {} : { speed }),
-      });
-    const phases: IAutoMovieMotionHumanPhases<Instant> =
-      AutoMovieMotionHumanPhases.sequence(context, {
-        phases: [
-          { name: "travel", length: walk.end, fixed: true, event: false },
-        ],
-        names: { end: "arrive" },
-      });
-    const base: IAutoMovieMotionHumanPreparedPart = walk.place({
-      phases,
-      start: "start",
-      end: "end",
-    });
-    const carried: IAutoMovieMotionHumanPreparedPart =
-      AutoMovieMotionHumanCustody.share<Instant>(
-        AutoMovieMotionHumanAuthoring.over(context, [base]),
-        {
-          phases,
-          prop,
-          frame: WORLD,
-          holders: [
-            { side: "left", site: leftSite },
-            { side: "right", site: rightSite },
-          ],
-          path: [
-            {
-              time: "start",
-              pose: context.prop(prop).frame(context.entry.time),
-            },
-            { time: "end", pose: arrival },
-          ],
-          orientation: type === "tray" ? "upright" : "hand",
-          recourse: [],
-        },
-      );
-    return AutoMovieMotionHumanAuthoring.prepare(context, {
-      phases,
-      base,
-      parts: [carried],
-      interrupts: INTERRUPTS,
-    });
+    return carryingCarry(context);
   }
 }
-
-type Instant = "start" | "travel" | "arrive" | "end";
-
-const WORLD: IAutoMovieMotionFrameTarget = {
-  type: "world",
-  transform: {
-    position: { x: 0, y: 0, z: 0 },
-    rotation: { x: 0, y: 0, z: 0, w: 1 },
-  },
-};
-
-const INTERRUPTS: IAutoMovieMotionHumanPreparedCuts =
-  AutoMovieMotionHumanCut.table({
-    rows: [
-      {
-        target: "stand",
-        window: { start: "arrive", end: 1 },
-        keep: ["grip"],
-      },
-    ],
-  });

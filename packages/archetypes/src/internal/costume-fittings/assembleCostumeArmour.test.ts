@@ -1,0 +1,194 @@
+import {
+  AutoMovieEngineBoneIndex,
+  AutoMovieEngineQuaternion,
+  AutoMovieEngineVector3,
+} from "@automovie/engine";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieAffordance,
+  IAutoMovieBodyMeasure,
+  IAutoMovieBone,
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { vclose } from "../../../../../tooling/test-runner/src/support/numeric/vclose";
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { AutoMovieArchetypeRefusal } from "../../core/AutoMovieArchetypeRefusal";
+import type { IAssembleCostumeArmourParams } from "./IAssembleCostumeArmourParams";
+import type { IAssembleCostumeArmourPiece } from "./IAssembleCostumeArmourPiece";
+import type { IAssembleCostumeArmourWearer } from "./IAssembleCostumeArmourWearer";
+import { assembleCostumeArmour } from "./assembleCostumeArmour";
+import { createCostumeCuirassArchetype } from "./createCostumeCuirassArchetype";
+import { createCostumeHelmetArchetype } from "./createCostumeHelmetArchetype";
+
+const MEASURE: IAutoMovieBodyMeasure = {
+  stature: 1.75,
+  mass: 75,
+  hipHeight: 0.92,
+  hipHalfWidth: 0.09,
+  waistHeight: 1.05,
+  chestHeight: 1.3,
+  neckHeight: 1.5,
+  headHeight: 1.55,
+  eyeHeight: 1.63,
+  headRadius: 0.1,
+  shoulderHeight: 1.45,
+  shoulderHalfWidth: 0.2,
+  upperArm: 0.3,
+  forearm: 0.27,
+  hand: 0.19,
+  thigh: 0.45,
+  shank: 0.42,
+  ankleHeight: 0.08,
+  footLength: 0.26,
+  heel: 0.05,
+  footBreadth: 0.1,
+  handBreadth: 0.085,
+  chestDepth: 0.24,
+  chestBreadth: 0.34,
+  upperArmRadius: 0.05,
+  forearmRadius: 0.04,
+  thighRadius: 0.08,
+  shankRadius: 0.05,
+};
+
+const TILT: IAutoMovieQuaternion = AutoMovieEngineQuaternion.normalize({
+  x: 0.15,
+  y: 0.1,
+  z: 0,
+  w: 1,
+});
+
+function record(
+  bone: AutoMovieHumanoidBone,
+  parent: AutoMovieHumanoidBone | null,
+  rotation: IAutoMovieQuaternion,
+): IAutoMovieBone {
+  return {
+    bone,
+    parent,
+    rest: {
+      translation: { x: 0, y: 0.1, z: 0 },
+      rotation,
+      scale: { x: 1, y: 1, z: 1 },
+    },
+    constraint: null,
+  };
+}
+
+const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
+
+function wearer(): IAssembleCostumeArmourWearer {
+  const rest: (IAutoMovieVector3 | undefined)[] = [];
+  const bones: (IAutoMovieBone | undefined)[] = [];
+  rest[AutoMovieEngineBoneIndex.head] = { x: 0, y: 1.55, z: 0.01 };
+  rest[AutoMovieEngineBoneIndex.chest] = { x: 0.01, y: 1.3, z: 0.02 };
+  bones[AutoMovieEngineBoneIndex.hips] = record("hips", null, IDENTITY);
+  bones[AutoMovieEngineBoneIndex.spine] = record("spine", "hips", TILT);
+  bones[AutoMovieEngineBoneIndex.chest] = record("chest", "spine", IDENTITY);
+  bones[AutoMovieEngineBoneIndex.neck] = record("neck", "chest", TILT);
+  bones[AutoMovieEngineBoneIndex.head] = record("head", "neck", IDENTITY);
+  return { rest, bones, measure: MEASURE };
+}
+
+function refusedAxis(params: IAssembleCostumeArmourParams): string | null {
+  try {
+    assembleCostumeArmour(params);
+    return null;
+  } catch (error) {
+    assert.ok(error instanceof AutoMovieArchetypeRefusal);
+    return error.axis;
+  }
+}
+
+describe("assembleCostumeArmour", (): void => {
+  const helmet: ReturnType<typeof createCostumeHelmetArchetype> =
+    createCostumeHelmetArchetype({ kind: "openHelmet", id: "helmet" });
+  const cuirass: ReturnType<typeof createCostumeCuirassArchetype> =
+    createCostumeCuirassArchetype({ id: "cuirass" });
+
+  test("binds each piece so its wear socket rides onto the covered segment's centre", (): void => {
+    const pieces: readonly IAssembleCostumeArmourPiece[] = assembleCostumeArmour({
+      subject: "knight",
+      body: wearer(),
+      pieces: { head: helmet, chest: cuirass },
+    });
+    const height: number | undefined = cuirass.dimensions.height;
+    assert.ok(height !== undefined);
+    const centres: Readonly<Record<string, IAutoMovieVector3>> = {
+      head: { x: 0, y: (1.55 + 1.75) / 2, z: 0.01 },
+      chest: { x: 0.01, y: 1.45 - height / 2, z: 0.02 },
+    };
+    // The slot bones' world rest rotations, chained from the root.
+    const slots: Readonly<Record<string, IAutoMovieQuaternion>> = {
+      head: AutoMovieEngineQuaternion.multiply(TILT, TILT),
+      chest: TILT,
+    };
+    const joints: Readonly<Record<string, IAutoMovieVector3>> = {
+      head: { x: 0, y: 1.55, z: 0.01 },
+      chest: { x: 0.01, y: 1.3, z: 0.02 },
+    };
+    assert.equal(pieces.length, 2);
+    for (const piece of pieces) {
+      const bone: string = piece.worn.bone;
+      assert.equal(piece.worn.subject, "knight");
+      const slot: IAutoMovieQuaternion | undefined = slots[bone];
+      const joint: IAutoMovieVector3 | undefined = joints[bone];
+      const centre: IAutoMovieVector3 | undefined = centres[bone];
+      assert.ok(slot !== undefined && joint !== undefined && centre !== undefined);
+      const wear: IAutoMovieAffordance = piece.model.affordance("wear");
+      const rotation: IAutoMovieQuaternion = AutoMovieEngineQuaternion.multiply(
+        slot,
+        piece.worn.offset.rotation,
+      );
+      const socket: IAutoMovieVector3 = AutoMovieEngineVector3.add(
+        joint,
+        AutoMovieEngineQuaternion.rotateVector(
+          slot,
+          AutoMovieEngineVector3.add(
+            piece.worn.offset.position,
+            AutoMovieEngineQuaternion.rotateVector(
+              piece.worn.offset.rotation,
+              wear.frame.translation,
+            ),
+          ),
+        ),
+      );
+      assert.ok(vclose(socket, centre), bone);
+      const up: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
+        AutoMovieEngineQuaternion.multiply(rotation, wear.frame.rotation),
+        { x: 0, y: 1, z: 0 },
+      );
+      assert.ok(vclose(up, { x: 0, y: 1, z: 0 }), `${bone} stands upright`);
+    }
+  });
+
+  test("refuses a nameless subject, no pieces, a misplaced piece and a reused id", (): void => {
+    const body: IAssembleCostumeArmourWearer = wearer();
+    assert.equal(
+      refusedAxis({ subject: "  ", body, pieces: { head: helmet } }),
+      "subject",
+    );
+    assert.equal(refusedAxis({ subject: "knight", body, pieces: {} }), "pieces");
+    assert.equal(
+      refusedAxis({ subject: "knight", body, pieces: { head: cuirass } }),
+      "slot",
+    );
+    assert.equal(
+      refusedAxis({ subject: "helmet", body, pieces: { head: helmet } }),
+      "id",
+    );
+    assert.equal(
+      refusedAxis({
+        subject: "knight",
+        body,
+        pieces: {
+          head: helmet,
+          chest: createCostumeCuirassArchetype({ id: "helmet" }),
+        },
+      }),
+      "id",
+    );
+  });
+});

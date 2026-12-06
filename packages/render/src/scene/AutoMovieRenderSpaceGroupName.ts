@@ -1,3 +1,5 @@
+import { SPACE_GROUP_NAME } from "../internal/scene-assembly/SPACE_GROUP_NAME";
+
 /**
  * Reserved scene-group name used by AutoMovieRenderSceneSpace.buildObject and buildScene's lookup.
  *
@@ -15,4 +17,4 @@
  * module retains one fixed string for its lifetime and owns no scene object,
  * GPU resource or task.
  */
-export const AutoMovieRenderSpaceGroupName: string = "__automovie_space";
+export const AutoMovieRenderSpaceGroupName: string = SPACE_GROUP_NAME;

@@ -3,7 +3,7 @@ import type { IAutoMovieSequenceRenderPlan } from "./IAutoMovieSequenceRenderPla
 
 /**
  * Whole-sequence manifest and independent chunk encoding controls.
- * planChunkedSequenceRender validates a positive integer chunkFrames; matching
+ * The planner validates a positive integer chunkFrames; matching
  * target and output frame format are caller premises, not independently
  * revalidated. Frame intervals are half-open; output timestamps remain global
  * while file indices restart within each chunk. Missing passes omits pass

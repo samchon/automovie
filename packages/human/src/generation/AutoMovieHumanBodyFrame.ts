@@ -1,11 +1,10 @@
 import type {
   IAutoMovieHumanBodyFrame,
   IAutoMovieHumanBodyMeasures,
-  IAutoMovieHumanLegPrior,
 } from "@automovie/interface";
 
-import { AutoMovieHumanBodyPlaces } from "./AutoMovieHumanBodyPlaces";
-import { AutoMovieHumanLegPrior } from "./AutoMovieHumanLegPrior";
+import { humanBodyFrameCreate } from "../internal/kinematics/body-frame/humanBodyFrameCreate";
+import { humanBodyFrameSkeletalAnkleForward } from "../internal/kinematics/body-frame/humanBodyFrameSkeletalAnkleForward";
 
 /**
  * Shared ankle-relative anatomical placement, before local curves or constraints.
@@ -27,11 +26,7 @@ export namespace AutoMovieHumanBodyFrame {
     muscularity: number,
     scale: number,
   ): number {
-    const prior: IAutoMovieHumanLegPrior.IAnkle =
-      AutoMovieHumanLegPrior.PRIOR.ankle;
-    return (
-      (prior.offset + prior.fat * fat + prior.muscularity * muscularity) * scale
-    );
+    return humanBodyFrameSkeletalAnkleForward(fat, muscularity, scale);
   }
 
   /** Apply the original aggregate priors in world mm, then the publication scale. */
@@ -39,9 +34,6 @@ export namespace AutoMovieHumanBodyFrame {
     measures: IAutoMovieHumanBodyMeasures,
     scale: number,
   ): IAutoMovieHumanBodyFrame.IOutput {
-    return {
-      cervicale: AutoMovieHumanBodyPlaces.cervicale(measures) * scale,
-      perineum: AutoMovieHumanBodyPlaces.perineum(measures) * scale,
-    };
+    return humanBodyFrameCreate(measures, scale);
   }
 }

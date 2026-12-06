@@ -1,0 +1,5 @@
+/**
+ * Finney's measured Bolivian sling.
+ */
+export const THROWERS_FINNEY_SOURCE: string =
+  "Finney, An Archaeological and Experimental Study of the Sling (PhD thesis, Bournemouth University, 2005), p. 167, fig. 4.6: a Bolivian camelid-wool sling 1780 mm long in total, its main cords about 6 mm across, its pouch 155 mm long and 40 mm wide at most (https://eprints.bournemouth.ac.uk/396/1/Jon_Bryant_Finney.pdf)";

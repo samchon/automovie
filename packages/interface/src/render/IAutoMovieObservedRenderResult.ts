@@ -2,7 +2,7 @@ import type { IAutoMovieRenderObservation } from "./IAutoMovieRenderObservation"
 
 /**
  * A synchronous drawing operation's unchanged result paired with measured
- * submission counters. observeAutoMovieRendererFrame aggregates calls/triangles
+ * submission counters. The observer aggregates calls/triangles
  * across all draws within one reset epoch; other dimensions remain null. Output
  * preserves the caller's exact return type without representing or abstracting
  * a renderer dependency.

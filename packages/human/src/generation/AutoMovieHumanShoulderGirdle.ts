@@ -3,6 +3,8 @@ import type {
   IAutoMovieHumanTrunkSection,
 } from "@automovie/interface";
 
+import { humanShoulderGirdleSection } from "../internal/arm/shoulder-girdle/humanShoulderGirdleSection";
+
 /**
  * The shoulder girdle: the clavicle, the acromion and the scapular spine's
  * ring about the acromioclavicular centre, wider than the rib cage by the
@@ -30,10 +32,6 @@ export namespace AutoMovieHumanShoulderGirdle {
     input: IAutoMovieHumanShoulderGirdle.IInput,
     y: number,
   ): IAutoMovieHumanTrunkSection {
-    const s: IAutoMovieHumanTrunkSection = input.column.at(y);
-
-    return y >= input.line.from
-      ? { ...s, width: input.line.at(Math.min(y, input.line.to)).value }
-      : s;
+    return humanShoulderGirdleSection(input, y);
   }
 }

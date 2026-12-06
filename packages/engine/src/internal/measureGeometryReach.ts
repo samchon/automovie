@@ -11,14 +11,15 @@ import {
 } from "@automovie/interface";
 
 import { AutoMovieEngineHumanoidJointAxes } from "../kinematics/AutoMovieEngineHumanoidJointAxes";
-import { AutoMovieEngineKinematics } from "../kinematics/AutoMovieEngineKinematics";
+import { prepareResolvePose } from "./pose-resolution/prepareResolvePose";
+import { prepareReachPose } from "./two-bone-reach/prepareReachPose";
 import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
 import { AutoMovieEngineTransform } from "../math/AutoMovieEngineTransform";
 import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
-import { validatePose } from "../validation/internal/validatePose";
+import { prepareValidatePose } from "./pose-admission/prepareValidatePose";
 import { createGeometryActorReader } from "./createGeometryActorReader";
 
-/*
+/**
  * Measure each available arm's rest-chain reach gap in model metres at
  * shot-local seconds; report solved-pose ROM separately and refuse degenerate
  * node scale or absent arm chains.
@@ -73,13 +74,13 @@ export function measureGeometryReach(
     );
 
   const skeleton: IAutoMovieSkeleton = actor.model.skeleton;
-  const rest: IAutoMovieResolvedBone[] = AutoMovieEngineKinematics.prepareResolvePose(
+  const rest: IAutoMovieResolvedBone[] = prepareResolvePose(
     skeleton,
     AutoMovieEngineHumanoidJointAxes,
   )({ skeleton: skeleton.id, root: null, joints: [] });
-  let validate: ReturnType<typeof validatePose.prepareValidatePose> | undefined;
+  let validate: ReturnType<typeof prepareValidatePose> | undefined;
   const withinRom = (pose: IAutoMoviePose): boolean => {
-    validate ??= validatePose.prepareValidatePose(skeleton);
+    validate ??= prepareValidatePose(skeleton);
     return validate({ pose }).items.length === 0;
   };
   const left: IArmReachMeasurement | null = prepareArmReach(
@@ -116,17 +117,17 @@ export function measureGeometryReach(
   };
 }
 interface IArmReachMeasurement {
-  /*
+  /**
    * Positive rest-chain deficit in model metres, or zero within radial reach.
    */
   gap: number;
 
-  /*
+  /**
    * Whether the radial deficit is at most 1e-6 model metres.
    */
   reachable: boolean;
 
-  /*
+  /**
    * Whether the independently solved pose passes the current rig's ROM gate.
    */
   poseWithinRom: boolean;
@@ -162,8 +163,8 @@ function prepareArmReach(
     AutoMovieEngineVector3.subtract(hand.worldPosition, lower.worldPosition),
   );
   if (upperLength < 1e-6 || lowerLength < 1e-6) return (): null => null;
-  const reachPose: ReturnType<typeof AutoMovieEngineKinematics.prepareReachPose> =
-    AutoMovieEngineKinematics.prepareReachPose(skeleton, side);
+  const reachPose: ReturnType<typeof prepareReachPose> =
+    prepareReachPose(skeleton, side);
   return (target: IAutoMovieVector3): IArmReachMeasurement => {
     const targetDistance: number = AutoMovieEngineVector3.length(
       AutoMovieEngineVector3.subtract(target, upper.worldPosition),

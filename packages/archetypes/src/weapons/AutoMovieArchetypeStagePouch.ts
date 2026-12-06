@@ -1,7 +1,7 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { type AutoMovieArchetypeHolster } from "./AutoMovieArchetypeHolster";
-import { CartridgeBox } from "./internal/CartridgeBox";
-import { StageCarrierConstruction } from "./internal/StageCarrierConstruction";
+
+import { createStagePouchArchetype } from "../internal/stage-mechanisms/createStagePouchArchetype";
 
 /** Public operations for Auto Movie Archetype Stage Pouch. */
 export namespace AutoMovieArchetypeStagePouch {
@@ -13,32 +13,19 @@ export namespace AutoMovieArchetypeStagePouch {
    *
    * @param params The scene id, optional display dimensions and this carrier's
    *   own fit options.
-   * @param seed Uses the original named draw session to resolve omitted
-   *   settings.
+   * @param seed Resolves omitted settings.
    * @returns The digital model and its authored contact frames.
    * @throws {AutoMovieArchetypeRefusal} For inputs the selected catalogue
    *   profile cannot use.
    */
   export function create(
-    params: AutoMovieArchetypeStagePouch.IParams = {},
+    params: AutoMovieArchetypeStagePouch.IParams | undefined = undefined,
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeStagePouch.Affordance,
     AutoMovieArchetypeStagePouch.Dimension
   > {
-    return StageCarrierConstruction(
-      "pouch",
-      params,
-      seed,
-      (builder, d, slots) => {
-        CartridgeBox.lay(
-          builder,
-          d,
-          slots,
-          StageCarrierConstruction.facingWearer,
-        );
-      },
-    );
+    return createStagePouchArchetype(params, seed);
   }
 
   /**
@@ -55,11 +42,12 @@ export namespace AutoMovieArchetypeStagePouch {
   export type Affordance = AutoMovieArchetypeHolster.Affordance;
 
   /**
-   * The model's scene id and overrides of the pouch's length, thickness, depth,
-   * width and mass.
+   * The model's scene id, its cartridge count from 1 to the box's `SLOTS`
+   * capacity, and overrides of the pouch's length, thickness, depth, width and
+   * mass.
    */
   export type IParams = Pick<
-    AutoMovieArchetypeHolster.IParams,
-    "id" | "length" | "thickness" | "depth" | "width" | "mass"
+    AutoMovieArchetypeHolster.IPouchParams,
+    "id" | "slots" | "length" | "thickness" | "depth" | "width" | "mass"
   >;
 }

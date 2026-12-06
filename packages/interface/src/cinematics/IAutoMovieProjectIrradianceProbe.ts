@@ -1,8 +1,8 @@
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 
 /**
- * Input of `projectIrradianceProbe`: the six faces of one probe's cube
- * as the renderer drew and read them back.
+ * Input of `AutoMovieEngineFilmShading.projectAutoMovieIrradianceProbe`: the
+ * six faces of one probe's cube as the renderer drew and read them back.
  */
 export namespace IAutoMovieProjectIrradianceProbe {
   /** A probe's cube. */

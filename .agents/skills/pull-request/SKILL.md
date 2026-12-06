@@ -9,7 +9,7 @@ Use this workflow when the user or a delivery mandate authorizes the action. A r
 
 ## Opening a pull request
 
-Create a `<type>/<scope>` branch from `master` in the current checkout and stage only paths you own. Commit as `<type>(<scope>): <imperative lowercase subject>` once [type checking](../development/testing.md#type-checking) clears the staged files. Push the branch and open the pull request against `master`.
+Create a `<type>/<scope>` branch from `master` in the current checkout and stage only paths you own. Commit as `<type>(<scope>): <imperative lowercase subject>`. Push the branch and open the pull request against `master`.
 
 ### Body
 
@@ -21,7 +21,7 @@ Write pull requests, issues and comments under the [writing rules](../prompting/
 
 Record later fixes and each [self-review](../review/SKILL.md) round in a `COMMENT` review, with findings attached to the lines they concern.
 
-While the current head's `test.yml` runs, prepare and commit the next batch locally. Push only after that run finishes and its full log is available for review.
+While the current head's `test-run.yml` runs, prepare and commit the next batch locally. Push only after that run finishes and its full log is available for review.
 
 ## Merging
 

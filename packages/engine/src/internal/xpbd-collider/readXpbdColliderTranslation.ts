@@ -1,0 +1,22 @@
+import type {
+  IAutoMoviePhysicalShape,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
+import type { AutoMovieEngineXpbdBody } from "../../physics/AutoMovieEngineXpbdBody";
+import { add as addVector3 } from "../vectors/vector3/add";
+import { rotateVector as rotateVectorQuaternion } from "../rotation/quaternion/rotateVector";
+
+/** Carry the shape's local origin through the body's current pose. */
+export function readXpbdColliderTranslation(
+  body: AutoMovieEngineXpbdBody,
+  shape: IAutoMoviePhysicalShape,
+): IAutoMovieVector3 {
+  return addVector3(
+    body.translation(),
+    rotateVectorQuaternion(
+      body.orientation,
+      shape.transform.position,
+    ),
+  );
+}

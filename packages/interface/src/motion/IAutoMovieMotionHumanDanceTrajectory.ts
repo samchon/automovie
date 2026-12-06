@@ -60,6 +60,7 @@ export interface IAutoMovieMotionHumanDanceTrajectory {
   /** The hands' contacts with partners, shares of the duration. */
   holds?: IAutoMovieMotionHumanDanceTrajectory.IHold[];
 }
+/** The hand holds of a dance trajectory. */
 export namespace IAutoMovieMotionHumanDanceTrajectory {
   /** The placed hands; a hand absent keeps the joints' arm. */
   export interface IHands {

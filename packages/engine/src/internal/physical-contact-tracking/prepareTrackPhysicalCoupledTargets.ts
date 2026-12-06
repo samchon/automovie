@@ -1,0 +1,159 @@
+import type { IAutoMoviePhysicalSimulationInput, IAutoMoviePoses } from "@automovie/interface";
+import { AutoMovieEnginePhysicalCoupledTargetError } from "../../physics/AutoMovieEnginePhysicalCoupledTargetError";
+import type { AutoMovieEnginePhysicalTracking } from "../../physics/AutoMovieEnginePhysicalTracking";
+import type { IAutoMovieEnginePhysicalBinding } from "../../physics/IAutoMovieEnginePhysicalBinding";
+import { prepareFitPhysicalCoupledTargetGroup } from "./prepareFitPhysicalCoupledTargetGroup";
+import { preparePhysicalContactBindingAdmission } from "../physical-contact-targets/preparePhysicalContactBindingAdmission";
+import type { IPhysicalContactTrackingBody } from "./IPhysicalContactTrackingBody";
+import { planPhysicalTargetInterval } from "../physical-target-interval/planPhysicalTargetInterval";
+import { preparePhysicalTargetInterval } from "../physical-target-interval/preparePhysicalTargetInterval";
+import type { ICoupledTargetSlot } from "./ICoupledTargetSlot";
+import type { ICoupledTargetStepMember } from "./ICoupledTargetStepMember";
+import type { ITrackPhysicalCoupledTargetsMember } from "./ITrackPhysicalCoupledTargetsMember";
+import type { ITrackPhysicalCoupledTargetsMoment } from "./ITrackPhysicalCoupledTargetsMoment";
+import type { TrackPhysicalCoupledTargetsBody } from "./TrackPhysicalCoupledTargetsBody";
+import type { TrackPhysicalCoupledTargetsTarget } from "./TrackPhysicalCoupledTargetsTarget";
+
+/**
+ * Fit coupled targets against one scene snapshot per substep.
+ *
+ * Publish the interval plans after the shared fit converges.
+ */
+export function prepareTrackPhysicalCoupledTargets(
+  input: IAutoMoviePhysicalSimulationInput.IInput,
+  bound: IAutoMovieEnginePhysicalBinding,
+  preparedBodies: readonly IPhysicalContactTrackingBody[],
+): (bodyIndex: number, moment: ITrackPhysicalCoupledTargetsMoment) => void {
+  const nativeRate: number = input.rate * input.substeps!;
+  const floor: number = input.floor - input.contactTolerance!;
+  const schedule: IAutoMovieEnginePhysicalBinding.ICoupledTargetSchedule =
+    bound.coupling?.schedule ?? [];
+  const admission: ReturnType<typeof preparePhysicalContactBindingAdmission> =
+    preparePhysicalContactBindingAdmission(input.bodies);
+  const slots = schedule.map((groups, step) => {
+    const byBody: (ICoupledTargetSlot | undefined)[] = [];
+    for (const [position, group] of (groups ?? []).entries()) {
+      const members = group.bodies.map((member): ICoupledTargetStepMember => ({
+        ...preparedBodies[bound.ids.indexOf(member.id)]!,
+        target: member.targets[step]!,
+      }));
+      const slot: ICoupledTargetSlot = {
+        group,
+        position,
+        time: step / input.rate,
+        members,
+        fit: prepareFitPhysicalCoupledTargetGroup(
+          group,
+          { scene: input, geometry: bound.geometry!, floor },
+          admission,
+        ),
+      };
+      for (const member of members)
+        if (byBody[member.index] === undefined) byBody[member.index] = slot;
+    }
+    return byBody;
+  });
+  return (bodyIndex, moment): void => {
+    const { step, t } = moment;
+    const body = input.bodies[bodyIndex]!;
+    const label: string = moment.target.coupledGroup!;
+    const slot: ICoupledTargetSlot | undefined = slots[step]?.[bodyIndex];
+    if (slot === undefined || slot.group.group !== label)
+      throw new AutoMovieEnginePhysicalCoupledTargetError({
+        step,
+        group: label,
+        members: [body.id],
+        kind: "refused",
+        reason: "declaration",
+        detail: "The frame requires an admitted coupled target group.",
+      });
+
+    // Every member reads the caller's snapshot, with authored roots in place.
+    const actual: Record<string, IAutoMoviePoses> = { ...moment.scene };
+    const members: ITrackPhysicalCoupledTargetsMember[] =
+      slot.members.map(
+        (prepared: ICoupledTargetStepMember): ITrackPhysicalCoupledTargetsMember => {
+          const member: TrackPhysicalCoupledTargetsBody = prepared.body;
+          let target: TrackPhysicalCoupledTargetsTarget = moment.target;
+          if (member !== body) {
+            const before: boolean = bound.contactReleased[prepared.index] === true;
+            const sampled: ReturnType<
+              ReturnType<
+                typeof AutoMovieEnginePhysicalTracking.prepareSampleTarget
+              >
+            > = prepared.sample(
+              prepared.target,
+              moment.contacts,
+              t,
+              before,
+            );
+            if (sampled.released && !before) {
+              bound.contactReleased[prepared.index] = true;
+              bound.contactReleaseOrder.push(prepared.index);
+            }
+            target = sampled.target;
+          }
+          const revision: number =
+            member === body
+              ? moment.revision
+              : (moment.recovery[member.id]?.revision ?? 0);
+          return {
+            body: member,
+            prepared,
+            target,
+            revision,
+            seed: prepared.seed(
+              target,
+              step,
+              revision,
+              moment.scene,
+            ),
+          };
+        },
+      );
+    for (const member of members) actual[member.body.id] = member.seed.actual;
+    const fit: ReturnType<ReturnType<typeof prepareFitPhysicalCoupledTargetGroup>> =
+      slot.fit({
+        actual,
+        members: members.map(
+          (
+            member: (typeof members)[number],
+          ): Parameters<
+            ReturnType<typeof prepareFitPhysicalCoupledTargetGroup>
+          >[0]["members"][number] => ({
+            body: member.body.id,
+            target: { ...member.target, segments: member.seed.targets },
+            supports: member.prepared.supports(
+              member.target,
+              slot.time,
+              step,
+              moment.recovery[member.body.id],
+            ),
+          }),
+        ),
+      });
+
+    // Publish only after the whole group converged.
+    for (const member of members) {
+      const at: number = member.prepared.index;
+      const previous = bound.contactTargets[at];
+      const next = planPhysicalTargetInterval(
+        {
+          step,
+          revision: member.revision,
+          time: t,
+          rate: input.rate,
+          nativeRate,
+          previous: previous?.plan,
+          initial: member.seed.initial,
+          targets: fit.targets[member.body.id]!,
+        },
+        previous?.sample,
+      );
+      bound.contactTargets[at] = preparePhysicalTargetInterval(next, input.rate);
+    }
+    const { fits } = bound.coupling!;
+    if (fits[step] === undefined) fits[step] = [];
+    fits[step][slot.position] = fit.report;
+  };
+}

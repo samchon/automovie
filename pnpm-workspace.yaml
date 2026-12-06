@@ -1,7 +1,7 @@
 packages:
   - config
   - packages/*
-  - test
+  - tooling/test-runner
   - website
 
 catalogs:

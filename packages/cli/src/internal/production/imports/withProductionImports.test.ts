@@ -1,0 +1,69 @@
+import assert from "node:assert/strict";
+import * as fs from "node:fs";
+import * as os from "node:os";
+import * as path from "node:path";
+import { describe, test } from "node:test";
+import { pathToFileURL } from "node:url";
+
+import { withProductionImports } from "./withProductionImports";
+
+describe("withProductionImports", () => {
+  test("resolves an admitted specifier of its importing file to the admitted path during the load only", async () => {
+    await withProduction(async (root: string): Promise<void> => {
+      const entry: string = path.join(root, "entry.mjs");
+      const target: string = path.join(root, "target.mjs");
+      fs.writeFileSync(entry, 'export { value } from "automovie-admitted-peer";\n');
+      fs.writeFileSync(target, "export const value = 42;\n");
+      const imports: ReadonlyMap<string, ReadonlyMap<string, string>> = new Map([
+        [entry, new Map([["automovie-admitted-peer", target]])],
+      ]);
+      const loaded: { value: number } = await withProductionImports(
+        root,
+        async (): Promise<{ value: number }> => import(pathToFileURL(entry).href + "?admitted"),
+        imports,
+      );
+      assert.equal(loaded.value, 42);
+      // Once the load ends, the hook is gone and the bare name fails again.
+      const second: string = path.join(root, "second.mjs");
+      fs.writeFileSync(second, 'export { value } from "automovie-admitted-peer";\n');
+      await assert.rejects(import(pathToFileURL(second).href), { code: "ERR_MODULE_NOT_FOUND" });
+    });
+  });
+
+  test("resolves an extensionless relative TypeScript import inside the production", async () => {
+    await withProduction(async (root: string): Promise<void> => {
+      const entry: string = path.join(root, "entry.mjs");
+      fs.writeFileSync(entry, 'export { value } from "./value";\n');
+      fs.writeFileSync(path.join(root, "value.ts"), "export const value: number = 7;\n");
+      const loaded: { value: number } = await withProductionImports(
+        root,
+        async (): Promise<{ value: number }> => import(pathToFileURL(entry).href),
+      );
+      assert.equal(loaded.value, 7);
+    });
+  });
+
+  test("removes its hook when the load rejects", async () => {
+    await withProduction(async (root: string): Promise<void> => {
+      await assert.rejects(
+        withProductionImports(root, async (): Promise<never> => {
+          throw new Error("load failed");
+        }),
+        /load failed/u,
+      );
+      const entry: string = path.join(root, "after.mjs");
+      fs.writeFileSync(entry, 'export { value } from "./value";\n');
+      fs.writeFileSync(path.join(root, "value.ts"), "export const value = 1;\n");
+      await assert.rejects(import(pathToFileURL(entry).href), { code: "ERR_MODULE_NOT_FOUND" });
+    });
+  });
+});
+
+async function withProduction(run: (root: string) => Promise<void>): Promise<void> {
+  const root: string = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "automovie-hooks-")));
+  try {
+    await run(root);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+}

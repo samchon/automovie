@@ -1,34 +1,21 @@
-import {
-  AutoMovieEngineMath,
-  AutoMovieEngineQuaternion,
-  AutoMovieEngineVector3,
-} from "@automovie/engine";
 import type {
   AutoMovieHumanSide,
-  IAutoMovieAffordance,
   IAutoMovieMotionFrameTargetOffset,
-  IAutoMovieMotionFrameTargetRoot,
   IAutoMovieMotionFrameTargetSite,
-  IAutoMovieMotionFrameTargetWorld,
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanDance,
-  IAutoMovieMotionHumanEffectorHeld,
   IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPhasesBeats,
   IAutoMovieMotionHumanPreparedPart,
   IAutoMovieMotionHumanTracePolyline,
   IAutoMovieMotionHumanVariation,
-  IAutoMovieQuaternion,
-  IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { AutoMovieMotionHumanRefusal } from "../law";
-import { AutoMovieMotionHumanObject } from "../perform";
-import { AutoMovieMotionHumanEntry } from "./AutoMovieMotionHumanEntry";
-import { AutoMovieMotionHumanFrame } from "./AutoMovieMotionHumanFrame";
-import { AutoMovieMotionHumanPhases } from "./AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanReach } from "./AutoMovieMotionHumanReach";
-import { AutoMovieMotionHumanVariation } from "./AutoMovieMotionHumanVariation";
+import { prepareHumanBeatFigure } from "../internal/conducting/prepareHumanBeatFigure";
+import {
+  prepareHumanBowHair,
+} from "../internal/bowed-string-motion/prepareHumanBowHair";
+import {
+  prepareHumanStickStroke,
+} from "../internal/percussion-strokes/prepareHumanStickStroke";
 
 /** Prepares geometry and clocks for metered, bowed and struck instrument strokes. */
 export namespace AutoMovieMotionHumanInstrumentStroke {
@@ -92,111 +79,9 @@ export namespace AutoMovieMotionHumanInstrumentStroke {
    */
   export function beatFigure(
     context: IAutoMovieMotionHumanActionContext,
-    { baton, ictuses, hand, bars = 2, bpm = 120, lock }: IBeatFigure,
+    props: IBeatFigure,
   ): IBeatFigurePlan {
-    const side: AutoMovieHumanSide = AutoMovieMotionHumanEntry.held(context, {
-      prop: baton,
-      axis: "baton",
-      ...(hand === undefined ? {} : { side: hand }),
-    });
-    AutoMovieMotionHumanRefusal.Bound.within(
-      "baton holders",
-      AutoMovieMotionHumanEntry.holding(context, baton).length,
-      1,
-      1,
-      "hands",
-    );
-    AutoMovieMotionHumanRefusal.unwrap(
-      AutoMovieMotionHumanObject.check(context, { prop: baton, sites: ["tip"] }),
-      "baton",
-    );
-    const meter: number = ictuses.length;
-    const count: number =
-      AutoMovieMotionHumanRefusal.Bound.integer("bars", bars) * meter;
-    const { beats, spans }: IAutoMovieMotionHumanPhasesBeats =
-      AutoMovieMotionHumanPhases.beats(context, {
-        source:
-          lock === undefined
-            ? { type: "tempo", bpm, offset: 60 / bpm }
-            : {
-                type: "cues",
-                entity: lock.of,
-                mode: lock.mode ?? "regularized",
-                ...(lock.event === undefined ? {} : { event: lock.event }),
-              },
-        count,
-        meter,
-      });
-    const first: number = AutoMovieMotionHumanRefusal.Bound.above(
-      "first beat",
-      beats[0]!,
-      0,
-      "s",
-    );
-    const period: number = spans.at(-1)!;
-    const phases: IAutoMovieMotionHumanPhases<string> =
-      AutoMovieMotionHumanPhases.sequence(context, {
-        phases: [
-          { name: "prepare", length: first, event: false, fixed: true },
-          ...beats.map(
-            (_: number, i: number): IAutoMovieMotionHumanPhases.IPhase => ({
-              name: `beat.${i + 1}`,
-              length: spans[i] ?? period,
-              fixed: true,
-            }),
-          ),
-        ],
-        names: {
-          "beat.1": "strokeStart",
-          [`beat.${beats.length}`]: "strokeEnd",
-        },
-      });
-    const frame: IAutoMovieMotionFrameTargetRoot = { type: "root" };
-    const tip: IAutoMovieVector3 = AutoMovieMotionHumanFrame.prepareRelative(
-      context,
-      { target: { type: "site", entity: baton, site: "tip" }, in: frame },
-    )(0).position;
-    const { shoulderHalfWidth, shoulderHeight, forearm, upperArm } =
-      context.body.measure;
-    const inward: number = side === "right" ? 1 : -1;
-    const center: IAutoMovieVector3 = {
-      x: (-inward * shoulderHalfWidth) / 2,
-      y: shoulderHeight - 0.1,
-      z: forearm + 0.6 * upperArm,
-    };
-    const positions: readonly IAutoMovieVector3[] = ictuses.map(
-      (key: IIctus): IAutoMovieVector3 =>
-        AutoMovieEngineVector3.add(center, {
-          x: inward * key.inward * FIGURE_HALF,
-          y: key.up * FIGURE_HALF,
-          z: 0,
-        }),
-    );
-    const points: IAutoMovieVector3[] = [
-      tip,
-      AutoMovieEngineVector3.add(center, { x: 0, y: FIGURE_HALF, z: 0 }),
-    ];
-    const ratios: number[] = [0, first / 4 / phases.end];
-    for (const [i, time] of beats.entries()) {
-      const position: IAutoMovieVector3 = positions[i % meter]!;
-      points.push(position);
-      ratios.push(time / phases.end);
-      const next: number | undefined = beats[i + 1];
-      if (next === undefined) continue;
-      points.push(
-        AutoMovieEngineVector3.add(
-          AutoMovieEngineVector3.prepareLerp(
-            position,
-            positions[(i + 1) % meter]!,
-          )(0.5),
-          REBOUND,
-        ),
-      );
-      ratios.push(AutoMovieEngineMath.midpoint(time, next) / phases.end);
-    }
-    points.push(tip);
-    ratios.push(1);
-    return { phases, side, path: { type: "polyline", points }, ratios };
+    return prepareHumanBeatFigure(context, props);
   }
 
   /** A stroke in the string's frame with the length of bow hair measured at entry. */
@@ -249,114 +134,9 @@ export namespace AutoMovieMotionHumanInstrumentStroke {
    */
   export function bowHair(
     context: IAutoMovieMotionHumanActionContext,
-    { bow, string, tilt, sounding, travel, clearance }: IBowHair,
+    props: IBowHair,
   ): IBowHairPlan {
-    AutoMovieMotionHumanRefusal.unwrap(
-      AutoMovieMotionHumanObject.check(context, {
-        prop: bow,
-        sites: ["hairFrog", "hairTip"],
-      }),
-      "bow",
-    );
-    const bar: IAutoMovieAffordance = AutoMovieMotionHumanObject.site(context, {
-      prop: string.entity,
-      site: string.site,
-      kinds: ["bar"],
-      axis: "string",
-    });
-    const length: number = AutoMovieMotionHumanRefusal.Bound.above(
-      "string.length",
-      bar.length ?? 0,
-      0,
-      "m",
-    );
-    const frog: IAutoMovieVector3 = AutoMovieMotionHumanFrame.prepareAt(context, {
-      target: { type: "site", entity: bow, site: "hairFrog" },
-    })(0).position;
-    const tip: IAutoMovieVector3 = AutoMovieMotionHumanFrame.prepareAt(context, {
-      target: { type: "site", entity: bow, site: "hairTip" },
-    })(0).position;
-    const hair: number = AutoMovieMotionHumanRefusal.Bound.above(
-      "bow.hairLength",
-      AutoMovieEngineVector3.distance(frog, tip),
-      0,
-      "m",
-    );
-    const at: number = AutoMovieMotionHumanRefusal.Bound.within(
-      "sounding",
-      sounding,
-      -0.5,
-      0.5,
-      "",
-    );
-    const from: number = AutoMovieMotionHumanRefusal.Bound.within(
-      "travel.from",
-      travel[0],
-      0,
-      1,
-      "",
-    );
-    const to: number = AutoMovieMotionHumanRefusal.Bound.within(
-      "travel.to",
-      travel[1],
-      0,
-      1,
-      "",
-    );
-    AutoMovieMotionHumanRefusal.Bound.above(
-      "travel",
-      Math.abs(to - from),
-      0,
-      "",
-    );
-    const lift: IAutoMovieVector3 = {
-      x: 0,
-      y: AutoMovieMotionHumanRefusal.Bound.above("clearance", clearance, 0, "m"),
-      z: 0,
-    };
-    const turn: IAutoMovieQuaternion = AutoMovieEngineQuaternion.prepareAxisAngle(
-      { x: 1, y: 0, z: 0 },
-    )(tilt);
-    const hairAxis: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
-      turn,
-      { x: 0, y: 0, z: 1 },
-    );
-    const point: IAutoMovieVector3 = { x: at * length, y: 0, z: 0 };
-    const opening: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
-      point,
-      hairAxis,
-      -from * hair,
-    );
-    const finish: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
-      point,
-      hairAxis,
-      -to * hair,
-    );
-    const ready: IAutoMovieMotionFrameTargetOffset<IAutoMovieMotionFrameTargetSite> =
-      {
-        type: "offset",
-        of: string,
-        transform: {
-          position: AutoMovieEngineVector3.add(opening, lift),
-          rotation: turn,
-        },
-      };
-    const raised: IAutoMovieVector3 = AutoMovieMotionHumanFrame.prepareAt(context, {
-      target: ready,
-    })(0).position;
-    return {
-      ready,
-      contact: {
-        type: "offset",
-        of: string,
-        transform: { position: opening, rotation: turn },
-      },
-      approach: AutoMovieEngineVector3.distance(frog, raised),
-      path: {
-        type: "polyline",
-        points: [opening, finish, AutoMovieEngineVector3.add(finish, lift)],
-      },
-    };
+    return prepareHumanBowHair(context, props);
   }
 
   /** A stick with an entered grip and a fixed surface to strike. */
@@ -405,115 +185,8 @@ export namespace AutoMovieMotionHumanInstrumentStroke {
    */
   export function stickStroke(
     context: IAutoMovieMotionHumanActionContext,
-    { hand, stick, prop, site, axis, height: range }: IStickStroke,
+    props: IStickStroke,
   ): IStickStrokePlan {
-    AutoMovieMotionHumanEntry.held(context, {
-      prop: stick,
-      side: hand,
-      axis: "stick",
-    });
-    AutoMovieMotionHumanRefusal.unwrap(
-      AutoMovieMotionHumanObject.check(context, {
-        prop: stick,
-        sites: ["grip", "face"],
-      }),
-      "stick",
-    );
-    AutoMovieMotionHumanRefusal.unwrap(
-      AutoMovieMotionHumanObject.check(context, { prop, kind: "fixture" }),
-      axis,
-    );
-    AutoMovieMotionHumanObject.site(context, {
-      prop,
-      site,
-      axis,
-      kinds: ["surface"],
-    });
-    const surface: IAutoMovieMotionFrameTargetWorld = {
-      type: "world",
-      transform: AutoMovieMotionHumanFrame.prepareAt(context, {
-        target: { type: "site", entity: prop, site },
-      })(0),
-    };
-    if (!AutoMovieMotionHumanFrame.prepareLevel(context, { target: surface })(0))
-      throw new AutoMovieMotionHumanRefusal({
-        kind: "affordance",
-        axis,
-        value: prop,
-        reason: `the ${site} must face up at the start of the stroke`,
-        fix: `stage the ${axis} with its ${site} level`,
-      });
-    const height: IAutoMovieMotionHumanVariation.IQuantified =
-      AutoMovieMotionHumanVariation.quantity(context, { range });
-    const clearance: number = AutoMovieMotionHumanRefusal.Bound.above(
-      "height",
-      height.value,
-      0,
-      "m",
-    );
-    const raised: IAutoMovieMotionFrameTargetOffset = {
-      type: "offset",
-      of: surface,
-      transform: {
-        position: { x: 0, y: clearance, z: 0 },
-        rotation: AutoMovieEngineQuaternion.identity(),
-      },
-    };
-    const face: IAutoMovieMotionHumanEffectorHeld = {
-      type: "held",
-      prop: stick,
-      site: "face",
-    };
-    const travel: number = AutoMovieMotionHumanReach.prepareMeasure(context, {
-      limb: hand === "left" ? "leftArm" : "rightArm",
-      side: hand,
-      target: raised,
-      effector: face,
-    })(0).travel;
-    const phases: IStickStrokePlan["phases"] =
-      AutoMovieMotionHumanPhases.sequence(context, {
-        phases: [
-          {
-            name: "raise",
-            length: { type: "transport", reach: travel },
-            event: false,
-          },
-          { name: "ready", length: { type: "transport", reach: clearance } },
-          { name: "contact1", length: { type: "transport", reach: clearance } },
-          { name: "recover", length: { type: "transport", reach: travel } },
-        ],
-      });
-    return {
-      phases: { ...phases, uses: [height.use, ...(phases.uses ?? [])] },
-      arm: AutoMovieMotionHumanReach.arm(context, {
-        phases,
-        side: hand,
-        stages: [
-          {
-            type: "goal",
-            start: "ready",
-            goal: { effector: face, target: raised, align: "contact" },
-          },
-          {
-            type: "goal",
-            start: "contact1",
-            touch: true,
-            goal: { effector: face, target: surface, align: "contact" },
-          },
-          {
-            type: "goal",
-            start: "recover",
-            goal: { effector: face, target: raised, align: "contact" },
-          },
-        ],
-        back: "end",
-      }),
-    };
+    return prepareHumanStickStroke(context, props);
   }
 }
-
-/** Provisional half height and width of the conductor's figure, metres. */
-const FIGURE_HALF: number = 0.18;
-
-/** Provisional tip rebound above a chord between ictuses, metres. */
-const REBOUND: IAutoMovieVector3 = { x: 0, y: 0.6 * FIGURE_HALF, z: 0 };

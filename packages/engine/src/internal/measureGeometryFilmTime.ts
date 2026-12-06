@@ -5,7 +5,7 @@ import {
   type IAutoMovieGeometryQueryFilmTime,
 } from "@automovie/interface";
 
-/*
+/**
  * Resolve an exact film-global frame or frame-grid second to its latest owning
  * canonical segment and source-shot frame. A missing timeline, an off-grid
  * second, a frame outside the timeline or a gap throws.

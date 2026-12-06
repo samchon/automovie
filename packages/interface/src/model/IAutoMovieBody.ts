@@ -7,7 +7,7 @@ import type { IAutoMovieBodyDrag } from "./IAutoMovieBodyDrag";
  *
  * `null` means no authored body, not a universal exemption: `detectFreeFall`
  * skips it; `detectBodyCollision` still observes proxy contacts but refuses a
- * requested physical response without mass and restitution; `bodyCenterOfMass`
+ * requested physical response without mass and restitution; the centre of mass
  * still derives a primitive estimate. Units and ranges are enforced at runtime
  * by `@automovie/engine`, not by the type.
  */

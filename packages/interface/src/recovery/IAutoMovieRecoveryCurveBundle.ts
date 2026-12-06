@@ -12,7 +12,7 @@ import type { IAutoMovieCubicBezierCurve64 } from "../geometry/IAutoMovieCubicBe
  * tensor-family bundle or an analytic publication each conforms. Every other
  * field of the record passes through a conversion unchanged.
  *
- * The runtime admission owner is `convertRecoveryCurves` in
+ * The runtime admission owner is the curve conversion in
  * `@automovie/recovery`, which refuses a cubic without one positive phase width
  * per span.
  */

@@ -134,9 +134,16 @@ export namespace IAutoMovieMotionHumanBase {
 
   /** A kneeling transition's clock, base, and optional cues for composition. */
   export interface IPreparedKneelTransition {
+    /** The transition's clock. */
     phases: IAutoMovieMotionHumanPhases<string>;
+
+    /** The base part that carries the transition. */
     base: IAutoMovieMotionHumanPreparedPart;
+
+    /** The event at the decisive instant; none when absent. */
     decisive?: string;
+
+    /** The channels an overlay may take during the transition. */
     yields?: IAutoMovieMotionHumanActionLaw["yields"];
   }
 
@@ -869,7 +876,10 @@ export namespace IAutoMovieMotionHumanBase {
 
   /** The phases and base of a chest-up crawl on its own clock. */
   export interface IPreparedCrabWalk {
+    /** The crawl's clock, through settling, arrival and its end. */
     phases: IAutoMovieMotionHumanPhases<"start" | "settled" | "arrived" | "end">;
+
+    /** The base part that carries the body on its hands and feet. */
     base: IAutoMovieMotionHumanPreparedPart;
   }
 
@@ -890,7 +900,10 @@ export namespace IAutoMovieMotionHumanBase {
 
   /** One already evaluated support-height trial. */
   export interface ISeatHeightSample {
+    /** The trial height correction, metres. */
     height: number;
+
+    /** The seat's signed clearance at that height, metres. */
     clearance: number;
   }
 
@@ -914,9 +927,16 @@ export namespace IAutoMovieMotionHumanBase {
 
   /** The fitted seat transition's instants, in seconds. */
   export interface ISeatTimes {
+    /** The second the body commits to sitting. */
     commit: number;
+
+    /** The second the seat first bears the body. */
     contact: number;
+
+    /** The second the body finishes settling onto the seat. */
     seated: number;
+
+    /** The second the seated hold ends. */
     end: number;
   }
 
@@ -1432,7 +1452,10 @@ export namespace IAutoMovieMotionHumanBase {
 
   /** Event positions of a stance's final key and its optional set-down key. */
   export interface ISupportStanceEvents {
+    /** The index of the stance's final key among the solved events. */
     stance: number;
+
+    /** The index of its set-down key; `undefined` when it sets nothing down. */
     bear: number | undefined;
   }
 

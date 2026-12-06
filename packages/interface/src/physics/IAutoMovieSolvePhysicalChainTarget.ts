@@ -12,11 +12,12 @@ export namespace IAutoMovieSolvePhysicalChainTarget {
    *
    * Goal and optional terminal localPoint are metres; iterations is an integer
    * in [1,64] and tolerance a positive finite metre residual.
-   * solvePhysicalChainTarget borrows the admitted profile and pose record, then
-   * detaches only pose shells it writes; omitted localPoint targets the
-   * terminal bone origin. The producer validates the budget and a chain length
-   * of at least two; caller admission owns coherent chain topology and complete
-   * poses. The original endpoint goal remains unchanged when unreachable.
+   * AutoMovieEnginePhysics.prepareSolvePhysicalChainTarget borrows the admitted
+   * profile and pose record, then detaches only pose shells it writes; omitted
+   * localPoint targets the terminal bone origin. The producer validates the
+   * budget and a chain length of at least two; caller admission owns coherent
+   * chain topology and complete poses. The original endpoint goal remains
+   * unchanged when unreachable.
    */
   export interface IInput {
     /** Admitted physical tree and angular coordinates. */
@@ -56,11 +57,12 @@ export namespace IAutoMovieSolvePhysicalChainTarget {
    *
    * Residual is the Euclidean world distance in metres between the fitted
    * terminal support point and the unchanged requested goal.
-   * solvePhysicalChainTarget creates a new target record and detaches changed
-   * pose shells; unchanged branches still borrow the input poses and must not
-   * be mutated through this result. The solve projects all declared joint
-   * coordinates while updating descendants; budget exhaustion may leave nonzero
-   * error. Results do not change solved bodies or certify achieved contact.
+   * AutoMovieEnginePhysics.prepareSolvePhysicalChainTarget creates a new target
+   * record and detaches changed pose shells; unchanged branches still borrow
+   * the input poses and must not be mutated through this result. The solve
+   * projects all declared joint coordinates while updating descendants; budget
+   * exhaustion may leave nonzero error. Results do not change solved bodies or
+   * certify achieved contact.
    */
   export interface IResult {
     /**

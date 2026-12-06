@@ -4,6 +4,8 @@ import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 export interface IAutoMovieMotionHumanContactWindowSavedSocketPoint extends IAutoMovieVector3 {
   /** Absent from a record saved before the tag. */
   type?: never;
+  /** Absent from a bare point. */
   name?: never;
+  /** Absent from a bare point. */
   point?: never;
 }

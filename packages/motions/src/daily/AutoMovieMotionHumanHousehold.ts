@@ -4,22 +4,27 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanHandSequenceContact,
   IAutoMovieMotionHumanHandSequencePose,
-  IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
-  IAutoMovieMotionHumanPreparedCuts,
-  IAutoMovieMotionHumanPreparedPart,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
-
 import {
-  AutoMovieMotionHumanAuthoring,
-  AutoMovieMotionHumanBase,
-  AutoMovieMotionHumanCustody,
-  AutoMovieMotionHumanCut,
-  AutoMovieMotionHumanFrame,
-  AutoMovieMotionHumanHand,
-  AutoMovieMotionHumanPhases,
-} from "../authoring";
+  prepareHumanLaundryLoad,
+} from "../internal/household-placement/prepareHumanLaundryLoad";
+import {
+  prepareHumanDishWash,
+} from "../internal/held-surface-actions/prepareHumanDishWash";
+import {
+  prepareHumanBoardChop,
+} from "../internal/held-surface-actions/prepareHumanBoardChop";
+import {
+  prepareHumanMedicineAction,
+} from "../internal/physical-care/prepareHumanMedicineAction";
+import {
+  prepareHumanInhalerAction,
+} from "../internal/physical-care/prepareHumanInhalerAction";
+import {
+  prepareHumanDroppedObject,
+} from "../internal/prop-custody/prepareHumanDroppedObject";
 
 /** Household action templates staged on the performer's entry supports. */
 export namespace AutoMovieMotionHumanHousehold {
@@ -42,39 +47,7 @@ export namespace AutoMovieMotionHumanHousehold {
   export function loadLaundry(
     context: IAutoMovieMotionHumanActionContext<ILoadLaundry>,
   ): IAutoMovieMotionHumanPrepared {
-    const {
-      bundle, side, baseSite, receiving, approachSeconds, dwellSeconds,
-      retractSeconds,
-    }: ILoadLaundry = context.params;
-    const phases: IAutoMovieMotionHumanPhases<
-      "start" | "approach" | "loaded" | "released" | "end"
-    > = AutoMovieMotionHumanPhases.sequence(context, {
-      phases: [
-        { name: "approach", length: approachSeconds, fixed: true, event: false },
-        { name: "loaded", length: dwellSeconds, fixed: true },
-        { name: "released", length: retractSeconds, fixed: true },
-      ],
-    });
-    return AutoMovieMotionHumanAuthoring.prepare(context, {
-      phases,
-      base: AutoMovieMotionHumanBase.entered(context, { phases }),
-      parts: [
-        AutoMovieMotionHumanCustody.place(context, {
-          phases,
-          prop: bundle,
-          side,
-          via: baseSite,
-          target: { type: "rest", on: receiving },
-          freedom: { type: "fixed" },
-          start: "start",
-          time: "loaded",
-          holdEnd: "released",
-          end: "end",
-        }),
-      ],
-      decisive: "loaded",
-      interrupts: END_CUT,
-    });
+    return prepareHumanLaundryLoad(context);
   }
 
   /**
@@ -96,40 +69,7 @@ export namespace AutoMovieMotionHumanHousehold {
   export function washDish(
     context: IAutoMovieMotionHumanActionContext<IWashDish>,
   ): IAutoMovieMotionHumanPrepared {
-    const {
-      sponge, side, dish, contact, far, clear, approachSeconds, outSeconds,
-      backSeconds, liftSeconds,
-    }: IWashDish = context.params;
-    const phases: IAutoMovieMotionHumanPhases<
-      "start" | "approach" | "scrubStart" | "scrubTurn" | "scrubEnd" | "end"
-    > = AutoMovieMotionHumanPhases.sequence(context, {
-      phases: [
-        { name: "approach", length: approachSeconds, fixed: true, event: false },
-        { name: "scrubStart", length: outSeconds, fixed: true },
-        { name: "scrubTurn", length: backSeconds, fixed: true },
-        { name: "scrubEnd", length: liftSeconds, fixed: true },
-      ],
-    });
-    return AutoMovieMotionHumanAuthoring.prepare(context, {
-      phases,
-      base: AutoMovieMotionHumanBase.entered(context, { phases }),
-      parts: [
-        AutoMovieMotionHumanCustody.move(context, {
-          phases,
-          prop: sponge,
-          lead: side,
-          frame: dish,
-          path: [
-            { time: "scrubStart", pose: contact },
-            { time: "scrubTurn", pose: far },
-            { time: "scrubEnd", pose: contact },
-            { time: "end", pose: clear },
-          ],
-        }),
-      ],
-      decisive: "scrubStart",
-      interrupts: END_CUT,
-    });
+    return prepareHumanDishWash(context);
   }
 
   /**
@@ -151,38 +91,7 @@ export namespace AutoMovieMotionHumanHousehold {
   export function chopOnBoard(
     context: IAutoMovieMotionHumanActionContext<IChopOnBoard>,
   ): IAutoMovieMotionHumanPrepared {
-    const {
-      knife, side, board, raised, cut, clear, raiseSeconds, cutSeconds,
-      liftSeconds,
-    }: IChopOnBoard = context.params;
-    const phases: IAutoMovieMotionHumanPhases<
-      "start" | "raise" | "raised" | "cut" | "end"
-    > = AutoMovieMotionHumanPhases.sequence(context, {
-      phases: [
-        { name: "raise", length: raiseSeconds, fixed: true, event: false },
-        { name: "raised", length: cutSeconds, fixed: true },
-        { name: "cut", length: liftSeconds, fixed: true },
-      ],
-    });
-    return AutoMovieMotionHumanAuthoring.prepare(context, {
-      phases,
-      base: AutoMovieMotionHumanBase.entered(context, { phases }),
-      parts: [
-        AutoMovieMotionHumanCustody.move(context, {
-          phases,
-          prop: knife,
-          lead: side,
-          frame: board,
-          path: [
-            { time: "raised", pose: raised },
-            { time: "cut", pose: cut },
-            { time: "end", pose: clear },
-          ],
-        }),
-      ],
-      decisive: "cut",
-      interrupts: END_CUT,
-    });
+    return prepareHumanBoardChop(context);
   }
 
   /**
@@ -203,40 +112,7 @@ export namespace AutoMovieMotionHumanHousehold {
   export function takeMedicine(
     context: IAutoMovieMotionHumanActionContext<ITakeMedicine>,
   ): IAutoMovieMotionHumanPrepared {
-    const {
-      cup, side, mouth, atLips, tipped, lowered, raiseSeconds, tipSeconds,
-      dwellSeconds, lowerSeconds,
-    }: ITakeMedicine = context.params;
-    const phases: IAutoMovieMotionHumanPhases<
-      "start" | "raise" | "atLips" | "tipped" | "lower" | "end"
-    > = AutoMovieMotionHumanPhases.sequence(context, {
-      phases: [
-        { name: "raise", length: raiseSeconds, fixed: true, event: false },
-        { name: "atLips", length: tipSeconds, fixed: true },
-        { name: "tipped", length: dwellSeconds, fixed: true },
-        { name: "lower", length: lowerSeconds, fixed: true },
-      ],
-    });
-    return AutoMovieMotionHumanAuthoring.prepare(context, {
-      phases,
-      base: AutoMovieMotionHumanBase.entered(context, { phases }),
-      parts: [
-        AutoMovieMotionHumanCustody.move(context, {
-          phases,
-          prop: cup,
-          lead: side,
-          frame: mouth,
-          path: [
-            { time: "atLips", pose: atLips },
-            { time: "tipped", pose: tipped },
-            { time: "lower", pose: tipped },
-            { time: "end", pose: lowered },
-          ],
-        }),
-      ],
-      decisive: "tipped",
-      interrupts: END_CUT,
-    });
+    return prepareHumanMedicineAction(context);
   }
 
   /**
@@ -258,52 +134,7 @@ export namespace AutoMovieMotionHumanHousehold {
   export function useInhaler(
     context: IAutoMovieMotionHumanActionContext<IUseInhaler>,
   ): IAutoMovieMotionHumanPrepared {
-    const {
-      inhaler, side, mouth, sealed, lowered, press, raiseSeconds, pressSeconds,
-      releaseSeconds, lowerSeconds,
-    }: IUseInhaler = context.params;
-    const phases: IAutoMovieMotionHumanPhases<
-      "start" | "raise" | "sealed" | "actuated" | "lower" | "end"
-    > = AutoMovieMotionHumanPhases.sequence(context, {
-      phases: [
-        { name: "raise", length: raiseSeconds, fixed: true, event: false },
-        { name: "sealed", length: pressSeconds, fixed: true },
-        { name: "actuated", length: releaseSeconds, fixed: true },
-        { name: "lower", length: lowerSeconds, fixed: true },
-      ],
-    });
-    const moved: IAutoMovieMotionHumanPreparedPart =
-      AutoMovieMotionHumanCustody.move(context, {
-        phases,
-        prop: inhaler,
-        lead: side,
-        frame: mouth,
-        path: [
-          { time: "sealed", pose: sealed },
-          { time: "lower", pose: sealed },
-          { time: "end", pose: lowered },
-        ],
-      });
-    return AutoMovieMotionHumanAuthoring.prepare(context, {
-      phases,
-      base: AutoMovieMotionHumanBase.entered(context, { phases }),
-      parts: [
-        moved,
-        AutoMovieMotionHumanHand.sequence(
-          AutoMovieMotionHumanAuthoring.over(context, [moved]),
-          {
-            phases,
-            side,
-            prop: inhaler,
-            start: "sealed",
-            back: "lower",
-            keys: [{ time: "actuated", digits: [press], stop: true }],
-          },
-        ),
-      ],
-      decisive: "actuated",
-      interrupts: END_CUT,
-    });
+    return prepareHumanInhalerAction(context);
   }
 
   /**
@@ -323,40 +154,7 @@ export namespace AutoMovieMotionHumanHousehold {
   export function dropObject(
     context: IAutoMovieMotionHumanActionContext<IDropObject>,
   ): IAutoMovieMotionHumanPrepared {
-    const { prop, side, holdSeconds, openSeconds }: IDropObject = context.params;
-    const phases: IAutoMovieMotionHumanPhases<"start" | "hold" | "dropped" | "end"> =
-      AutoMovieMotionHumanPhases.sequence(context, {
-        phases: [
-          { name: "hold", length: holdSeconds, fixed: true, event: false },
-          { name: "dropped", length: openSeconds, fixed: true },
-        ],
-      });
-    return AutoMovieMotionHumanAuthoring.prepare(context, {
-      phases,
-      base: AutoMovieMotionHumanBase.entered(context, { phases }),
-      parts: [
-        AutoMovieMotionHumanCustody.launch(context, {
-          phases,
-          prop,
-          sides: [side],
-          time: "dropped",
-          aim: {
-            type: "velocity",
-            velocity: AutoMovieMotionHumanFrame.prepareSample(context, {
-              target: { type: "held", prop },
-            })(phases.time("dropped")).velocity,
-          },
-        }),
-        AutoMovieMotionHumanHand.shape(context, {
-          phases,
-          side,
-          shape: "relaxed",
-          start: "dropped",
-        }),
-      ],
-      decisive: "dropped",
-      interrupts: END_CUT,
-    });
+    return prepareHumanDroppedObject(context);
   }
 
   /** One laundry placement into an open receptacle. */
@@ -489,16 +287,3 @@ export namespace AutoMovieMotionHumanHousehold {
     openSeconds: number;
   }
 }
-
-/** A completed chore can lead into another act with the entry supports and any grip. */
-const END_CUT: IAutoMovieMotionHumanPreparedCuts = AutoMovieMotionHumanCut.table(
-  {
-    rows: [
-      {
-        target: "any",
-        window: { start: 1, end: 1 },
-        keep: ["stanceFoot", "grip"],
-      },
-    ],
-  },
-);

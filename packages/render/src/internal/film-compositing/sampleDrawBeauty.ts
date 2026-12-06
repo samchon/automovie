@@ -1,0 +1,61 @@
+import type { IAutoMovieFilmOptics } from "@automovie/interface";
+import type * as THREE from "three";
+
+import { accumulateFilmSamples } from "./accumulateFilmSamples";
+import { drawFilmIndirectStage } from "./drawFilmIndirectStage";
+import type { IDrawBeauty } from "./IDrawBeauty";
+import type { IDrawBeautyAroundSample } from "./IDrawBeautyAroundSample";
+import type { IDrawBeautyLayer } from "./IDrawBeautyLayer";
+import { renderWithoutBackdrop } from "./renderWithoutBackdrop";
+
+/**
+ * Place a layer at `seconds` and accumulate its shutter and lens samples when
+ * its optics there have `samples`, each inside the indirect stage for that
+ * sample's camera; returns those optics, or undefined for a layer
+ * {@link drawBeautyLayer} draws as one sample. The scene is placed at
+ * `seconds` again after the last sample.
+ */
+export async function sampleDrawBeauty(
+  beauty: IDrawBeauty,
+  props: IDrawBeautyLayer,
+): Promise<IAutoMovieFilmOptics | undefined> {
+  const { scene, seconds }: IDrawBeautyLayer = props;
+  await props.seek(seconds);
+  const optics: IAutoMovieFilmOptics | undefined = scene.optics?.(seconds);
+  if (optics?.samples === undefined) return undefined;
+  const renderer: THREE.WebGLRenderer = beauty.renderer;
+  await accumulateFilmSamples({
+    stage: beauty.accumulation,
+    renderer,
+    scene: scene.scene,
+    optics,
+    seconds,
+    fps: scene.fps,
+    fovY: scene.camera.fov,
+    width: props.width,
+    height: props.height,
+    seek: props.seek,
+    camera: props.camera,
+    scratch: beauty.lens,
+    ...(props.alpha === undefined ? {} : { alpha: props.alpha }),
+    around: (sample: IDrawBeautyAroundSample, draw: () => void): void =>
+      renderWithoutBackdrop(scene.scene, props.alpha, (): void =>
+        drawFilmIndirectStage(
+          beauty.indirect,
+          {
+            renderer,
+            scene: scene.scene,
+            camera: sample.camera,
+            shading: scene.shading?.(sample.seconds),
+            optics: true,
+            seconds: sample.seconds,
+            width: props.width,
+            height: props.height,
+            sample: sample.index,
+          },
+          draw,
+        ),
+      ),
+  });
+  return optics;
+}

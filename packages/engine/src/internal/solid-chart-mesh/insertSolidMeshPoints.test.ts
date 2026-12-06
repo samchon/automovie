@@ -1,0 +1,114 @@
+import type {
+  AutoMovieVector2Tuple,
+  IAutoMovieResult,
+  IAutoMovieSolidMeshPlan,
+} from "@automovie/interface";
+
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+
+import { insertSolidMeshPoints } from "./insertSolidMeshPoints";
+
+type Triangle = IAutoMovieSolidMeshPlan.ITriangle;
+
+describe("insertSolidMeshPoints", () => {
+  // A square split along its diagonal 0-2, counterclockwise, and one candidate vertex 4.
+  function chart(point: AutoMovieVector2Tuple): ReadonlyMap<number, AutoMovieVector2Tuple> {
+    return new Map<number, AutoMovieVector2Tuple>([
+      [0, [0, 0]],
+      [1, [4, 0]],
+      [2, [4, 4]],
+      [3, [0, 4]],
+      [4, point],
+    ]);
+  }
+  const halves: Triangle[] = [
+    { vertices: [0, 1, 2], lifts: [0, 0, 0] },
+    { vertices: [0, 2, 3], lifts: [0, 0, 0] },
+  ];
+  const around: Triangle[] = [
+    { vertices: [4, 0, 1], lifts: [0, 0, 0] },
+    { vertices: [4, 1, 2], lifts: [0, 0, 0] },
+    { vertices: [4, 2, 3], lifts: [0, 0, 0] },
+    { vertices: [4, 3, 0], lifts: [0, 0, 0] },
+  ];
+  const keepAll = (): boolean => true;
+
+  function reasonOf(result: IAutoMovieResult<unknown>): string {
+    assert.ok(result.success === false);
+    return result.reason;
+  }
+
+  test("refuses a period that is not positive", () => {
+    for (const period of [0, -2])
+      assert.deepEqual(insertSolidMeshPoints(chart([3, 1]), [], halves, keepAll, period), {
+        success: false,
+        reason: "interior insertion needs a positive period",
+      });
+  });
+
+  test("returns a copy of the triangles when no vertex is to be inserted", () => {
+    const result = insertSolidMeshPoints(chart([3, 1]), [], halves, (): boolean => false);
+    assert.deepEqual(result, { success: true, value: halves });
+    assert.ok(result.success && result.value[0] !== halves[0] && result.value[0]!.vertices !== halves[0]!.vertices);
+  });
+
+  test("skips a vertex a constraint names", () => {
+    const result = insertSolidMeshPoints(chart([3, 1]), [{ a: 4, b: 0, turn: 0 }], halves, keepAll);
+    assert.deepEqual(result, { success: true, value: halves });
+  });
+
+  test("splits the triangle holding a strict interior point and widens to its cavity", () => {
+    assert.deepEqual(insertSolidMeshPoints(chart([3, 1]), [], halves, keepAll), {
+      success: true,
+      value: around,
+    });
+  });
+
+  test("joins a point on an unconstrained diagonal to the four corners", () => {
+    assert.deepEqual(insertSolidMeshPoints(chart([2, 2]), [], halves, keepAll), {
+      success: true,
+      value: around,
+    });
+  });
+
+  test("passes the point to keeps by its chart coordinates", () => {
+    const seen: [number, number][] = [];
+    insertSolidMeshPoints(chart([3, 1]), [], halves, (u: number, v: number): boolean => {
+      seen.push([u, v]);
+      return false;
+    });
+    assert.deepEqual(seen, [[3, 1]]);
+  });
+
+  test("refuses a point outside every triangle", () => {
+    assert.ok(
+      reasonOf(insertSolidMeshPoints(chart([10, 10]), [], halves, keepAll)).startsWith(
+        "kept interior point has no unique manifold containing population; diagnostic=",
+      ),
+    );
+  });
+
+  test("refuses a point on an unshared boundary", () => {
+    assert.ok(
+      reasonOf(insertSolidMeshPoints(chart([2, 0]), [], halves, keepAll)).startsWith(
+        "interior point hits an unshared boundary without an authoritative subdivision; diagnostic=",
+      ),
+    );
+  });
+
+  test("refuses a point on a source-edge diagonal", () => {
+    assert.ok(
+      reasonOf(insertSolidMeshPoints(chart([2, 2]), [{ a: 0, b: 2, turn: 0 }], halves, keepAll)).startsWith(
+        "interior point needs an authoritative source-edge subdivision; diagnostic=",
+      ),
+    );
+  });
+
+  test("refuses a point coinciding with an existing vertex", () => {
+    assert.ok(
+      reasonOf(insertSolidMeshPoints(chart([4, 0]), [], halves, keepAll)).startsWith(
+        "interior point coincides with another authoritative vertex; diagnostic=",
+      ),
+    );
+  });
+});

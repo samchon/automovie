@@ -1,0 +1,148 @@
+import type { IAutoMovieSoftBodySurface } from "@automovie/interface";
+import * as THREE from "three";
+
+import { restoreSceneRenderModeOnce } from "../render-modes/restoreSceneRenderModeOnce";
+import { isBufferAttribute } from "../three-kinds/isBufferAttribute";
+import { isFloat32Array } from "../three-kinds/isFloat32Array";
+import type { IAutoMovieRenderSoftBodyObject } from "../../scene/IAutoMovieRenderSoftBodyObject";
+import type { IBuildSoftBodyObjectProps } from "./IBuildSoftBodyObjectProps";
+import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";
+import type { IPrimaryFailure } from "../render-modes/IPrimaryFailure";
+import { fillSoftBodyGeometry } from "./fillSoftBodyGeometry";
+import { softBodyBoundingSphere } from "./softBodyBoundingSphere";
+import { softBodyGeometryRetirement } from "./softBodyGeometryRetirement";
+
+/**
+ * Project one canonical Engine cloth surface into an owned Three mesh.
+ * Positions, normals and UVs become Float32 attributes; installed SDK setIndex
+ * chooses index representation. Engine drawn-panel bounds define the sphere and
+ * null bounds hide a cord, while required userData.status preserves
+ * solved/rest/derived/not-run/unsupported meaning. Default material and
+ * DoubleSide values are unchanged and supplied material is borrowed. Compatible
+ * buffers update in place; changed dimensions/index width transfer geometry
+ * ownership and retire the prior geometry once. Failed retirement blocks
+ * further updates and keeps its cause/owner for independent final close.
+ * Current maintained consumers are the existing viewer units; no production
+ * rendering route or native appearance is certified here.
+ */
+export function buildSoftBodyObject(
+  props: IBuildSoftBodyObjectProps,
+): IAutoMovieRenderSoftBodyObject {
+  let geometry: THREE.BufferGeometry = new THREE.BufferGeometry();
+  let retire: () => void = softBodyGeometryRetirement(geometry);
+  let failedRetirement: (() => void) | undefined;
+  let failure: IPrimaryFailure | undefined;
+  let material: THREE.Material | undefined;
+  const owned: boolean = props.material === undefined;
+  let closed: boolean = false;
+  const dispose: () => void = restoreSceneRenderModeOnce(
+    (): void => {
+      closed = true;
+      restoreRenderModeState([
+        ...(failedRetirement === undefined ? [] : [failedRetirement]),
+        retire,
+        (): void => {
+          if (owned && material !== undefined) material.dispose();
+        },
+      ]);
+    },
+  );
+  try {
+    fillSoftBodyGeometry(geometry, props.surface);
+    material =
+      props.material ??
+      new THREE.MeshStandardMaterial({
+        color: 0xd8cfc0,
+        roughness: 0.85,
+        metalness: 0,
+        side: THREE.DoubleSide,
+      });
+    const mesh: THREE.Mesh = new THREE.Mesh(geometry, material);
+    mesh.name = `soft:${props.surface.domain}`;
+    function metadata(
+      frame: Parameters<IAutoMovieRenderSoftBodyObject["update"]>[0],
+    ): void {
+      mesh.visible = frame.surface.bounds !== null;
+      mesh.userData.domain = frame.surface.domain;
+      mesh.userData.step = frame.surface.step;
+      mesh.userData.status = frame.status;
+    }
+    metadata({ surface: props.surface, status: props.status });
+    const upload: IAutoMovieRenderSoftBodyObject["update"] = (
+      frame: Parameters<IAutoMovieRenderSoftBodyObject["update"]>[0],
+    ): void => {
+      if (closed) throw new Error("The cloth projection is closed.");
+      if (failure !== undefined) throw failure.error;
+      const surface: IAutoMovieSoftBodySurface = frame.surface;
+      // Let the installed SDK choose index width rather than duplicating its primitive-restart boundary; this staging geometry has never been drawn.
+      const candidate: THREE.BufferGeometry = new THREE.BufferGeometry();
+      const candidateRetire: () => void =
+        softBodyGeometryRetirement(candidate);
+      let transferred: boolean = false;
+      try {
+        candidate.setIndex(surface.mesh.indices ?? []);
+        const index: THREE.BufferAttribute = candidate.getIndex()!;
+        const previousIndex: THREE.BufferAttribute | null = geometry.getIndex();
+        const position:
+          | THREE.BufferAttribute
+          | THREE.InterleavedBufferAttribute
+          | undefined = geometry.getAttribute("position");
+        const normal:
+          | THREE.BufferAttribute
+          | THREE.InterleavedBufferAttribute
+          | undefined = geometry.getAttribute("normal");
+        const uv:
+          | THREE.BufferAttribute
+          | THREE.InterleavedBufferAttribute
+          | undefined = geometry.getAttribute("uv");
+        if (
+          isBufferAttribute(position) &&
+          isFloat32Array(position.array) &&
+          position.array.length === surface.mesh.positions.length &&
+          isBufferAttribute(normal) &&
+          isFloat32Array(normal.array) &&
+          normal.array.length === (surface.mesh.normals ?? []).length &&
+          isBufferAttribute(uv) &&
+          isFloat32Array(uv.array) &&
+          uv.array.length === (surface.mesh.uvs ?? []).length &&
+          previousIndex !== null &&
+          previousIndex.array.length === index.array.length &&
+          previousIndex.array.constructor === index.array.constructor
+        ) {
+          position.array.set(surface.mesh.positions);
+          position.needsUpdate = true;
+          normal.array.set(surface.mesh.normals ?? []);
+          normal.needsUpdate = true;
+          uv.array.set(surface.mesh.uvs ?? []);
+          uv.needsUpdate = true;
+          previousIndex.array.set(index.array);
+          previousIndex.needsUpdate = true;
+          geometry.boundingSphere = softBodyBoundingSphere(surface);
+          candidateRetire();
+        } else {
+          fillSoftBodyGeometry(candidate, surface, index);
+          const previousRetire: () => void = retire;
+          geometry = candidate;
+          mesh.geometry = candidate;
+          retire = candidateRetire;
+          transferred = true;
+          try {
+            previousRetire();
+          } catch (error) {
+            failedRetirement = previousRetire;
+            failure = { error };
+            throw error;
+          }
+        }
+        metadata(frame);
+      } catch (error) {
+        if (failure === undefined) failure = { error };
+        if (!transferred) restoreRenderModeState([candidateRetire], { error });
+        throw error;
+      }
+    };
+    return { object: mesh, update: upload, dispose };
+  } catch (error) {
+    restoreRenderModeState([dispose], { error });
+  }
+}

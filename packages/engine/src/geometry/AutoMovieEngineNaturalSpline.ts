@@ -1,5 +1,10 @@
 import type { IAutoMovieNaturalCubicSpline } from "@automovie/interface";
 
+import { createNaturalSpline } from "../internal/curve-interpolation/createNaturalSpline";
+import { deriveNaturalSpline } from "../internal/curve-interpolation/deriveNaturalSpline";
+import { evaluateNaturalSpline } from "../internal/curve-interpolation/evaluateNaturalSpline";
+import { readNaturalSpline } from "../internal/curve-interpolation/readNaturalSpline";
+import { readNaturalSplineJerk } from "../internal/curve-interpolation/readNaturalSplineJerk";
 import { AutoMovieEnginePeriodicCubic } from "./AutoMovieEnginePeriodicCubic";
 
 /**
@@ -21,25 +26,7 @@ export namespace AutoMovieEngineNaturalSpline {
     xs: readonly number[],
     ys: readonly number[],
   ): IAutoMovieNaturalCubicSpline {
-    const n: number = xs.length;
-    const diagonal: number[] = new Array<number>(n).fill(1);
-    const upper: number[] = new Array<number>(n).fill(0);
-    const right: number[] = new Array<number>(n).fill(0);
-    for (let i: number = 1; i + 1 < n; i++) {
-      const h0: number = xs[i]! - xs[i - 1]!;
-      const h1: number = xs[i + 1]! - xs[i]!;
-      const m: number = h0 / diagonal[i - 1]!;
-      diagonal[i] = 2 * (h0 + h1) - m * upper[i - 1]!;
-      upper[i] = h1;
-      right[i] =
-        6 * ((ys[i + 1]! - ys[i]!) / h1 - (ys[i]! - ys[i - 1]!) / h0) -
-        m * right[i - 1]!;
-    }
-    const curvatures: number[] = new Array<number>(n).fill(0);
-    for (let i: number = n - 2; i >= 1; i--)
-      curvatures[i] =
-        (right[i]! - upper[i]! * curvatures[i + 1]!) / diagonal[i]!;
-    return { xs, ys, curvatures };
+    return createNaturalSpline(xs, ys);
   }
 
   /**
@@ -50,8 +37,7 @@ export namespace AutoMovieEngineNaturalSpline {
     spline: IAutoMovieNaturalCubicSpline,
     x: number,
   ): number {
-    const k: number = interval(spline.xs, x);
-    return valueAt(spline, x, k);
+    return evaluateNaturalSpline(spline, x);
   }
 
   /**
@@ -60,16 +46,15 @@ export namespace AutoMovieEngineNaturalSpline {
    * (2 h)` and `S'' = M_k + (M_{k+1} - M_k) t / h`; beyond the end knots the
    * straight end tangent, with no curvature.
    *
-   * @param spline The spline.
    * @param x Abscissa.
+   * @param spline The spline.
    * @returns `[S'(x), S''(x)]`.
    */
   export function derivative(
     spline: IAutoMovieNaturalCubicSpline,
     x: number,
   ): [number, number] {
-    const k: number = interval(spline.xs, x);
-    return derivativeAt(spline, x, k);
+    return deriveNaturalSpline(spline, x);
   }
 
   /** Value and first/second derivatives with one shared interval lookup. */
@@ -77,10 +62,7 @@ export namespace AutoMovieEngineNaturalSpline {
     spline: IAutoMovieNaturalCubicSpline,
     x: number,
   ): [number, number, number] {
-    const k: number = interval(spline.xs, x);
-    const value: number = valueAt(spline, x, k);
-    const jet: [number, number] = derivativeAt(spline, x, k);
-    return [value, jet[0], jet[1]];
+    return readNaturalSpline(spline, x);
   }
 
   /**
@@ -88,19 +70,15 @@ export namespace AutoMovieEngineNaturalSpline {
    * constant `(M_{k+1} - M_k) / h` on the interval {@link derivative} reads,
    * zero beyond the end knots.
    *
-   * @param spline The spline.
    * @param x Abscissa.
+   * @param spline The spline.
    * @returns `S^(3)(x)`.
    */
   export function jerk(
     spline: IAutoMovieNaturalCubicSpline,
     x: number,
   ): number {
-    const { xs, curvatures }: IAutoMovieNaturalCubicSpline = spline;
-    const n: number = xs.length;
-    if (x < xs[0]! || x > xs[n - 1]!) return 0;
-    const k: number = interval(xs, x);
-    return (curvatures[k + 1]! - curvatures[k]!) / (xs[k + 1]! - xs[k]!);
+    return readNaturalSplineJerk(spline, x);
   }
 
   /**
@@ -119,78 +97,5 @@ export namespace AutoMovieEngineNaturalSpline {
    */
   export function periodic(values: readonly number[]): (psi: number) => number {
     return AutoMovieEnginePeriodicCubic.create(values).at;
-  }
-
-  /*
-   * Same polynomial and tangent arithmetic at an already selected span.
-   */
-  function valueAt(
-    spline: IAutoMovieNaturalCubicSpline,
-    x: number,
-    k: number,
-  ): number {
-    const { xs, ys, curvatures }: IAutoMovieNaturalCubicSpline = spline;
-    const h: number = xs[k + 1]! - xs[k]!;
-    const t: number = x - xs[k]!;
-    const slope: number =
-      (ys[k + 1]! - ys[k]!) / h -
-      (h * (2 * curvatures[k]! + curvatures[k + 1]!)) / 6;
-    if (t < 0) return ys[k]! + t * slope;
-    if (t > h) {
-      const end: number =
-        slope +
-        h * curvatures[k]! +
-        (h * (curvatures[k + 1]! - curvatures[k]!)) / 2;
-      return ys[k + 1]! + (t - h) * end;
-    }
-    return (
-      ys[k]! +
-      t *
-        (slope +
-          t *
-            (curvatures[k]! / 2 +
-              (t * (curvatures[k + 1]! - curvatures[k]!)) / (6 * h)))
-    );
-  }
-
-  /*
-   * Same derivative and exterior arithmetic at an already selected span.
-   */
-  function derivativeAt(
-    spline: IAutoMovieNaturalCubicSpline,
-    x: number,
-    k: number,
-  ): [number, number] {
-    const { xs, ys, curvatures }: IAutoMovieNaturalCubicSpline = spline;
-    const n: number = xs.length;
-    const h: number = xs[k + 1]! - xs[k]!;
-    const t: number = Math.min(h, Math.max(0, x - xs[k]!));
-    const slope: number =
-      (ys[k + 1]! - ys[k]!) / h -
-      (h * (2 * curvatures[k]! + curvatures[k + 1]!)) / 6;
-    const inside: boolean = x >= xs[0]! && x <= xs[n - 1]!;
-    return [
-      slope +
-        curvatures[k]! * t +
-        ((curvatures[k + 1]! - curvatures[k]!) * t * t) / (2 * h),
-      inside
-        ? curvatures[k]! + ((curvatures[k + 1]! - curvatures[k]!) * t) / h
-        : 0,
-    ];
-  }
-
-  /*
-   * First span whose right knot is >=x; an x beyond the last knot takes the
-   * last span.
-   */
-  function interval(xs: readonly number[], x: number): number {
-    let lo: number = 0;
-    let hi: number = xs.length - 2;
-    while (lo < hi) {
-      const middle: number = lo + Math.floor((hi - lo) / 2);
-      if (x <= xs[middle + 1]!) hi = middle;
-      else lo = middle + 1;
-    }
-    return lo;
   }
 }

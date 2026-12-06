@@ -1,3 +1,5 @@
+import { OPENING_BULGE_EPSILON } from "../internal/opening-profile/OPENING_BULGE_EPSILON";
+
 /**
  * Largest bulge magnitude an opening edge may carry and still be straight.
  *
@@ -5,4 +7,4 @@
  * trillionth of its chord: no drafted chord and no measured area can show it,
  * and treating it as an arc would only divide by a vanishing number.
  */
-export const AutoMovieEngineOpeningBulgeEpsilon: number = 1e-12;
+export const AutoMovieEngineOpeningBulgeEpsilon: number = OPENING_BULGE_EPSILON;

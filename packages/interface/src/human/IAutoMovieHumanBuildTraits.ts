@@ -7,30 +7,33 @@
  */
 export interface IAutoMovieHumanBuildTraits {
   /**
-   * Body fat: positive is fatter, negative leaner. Schema constraints: Minimum:
-   * -1; Maximum: 1; retained by Human's schema refinement.
+   * Body fat: positive is fatter, negative leaner.
+   *
+   * Accepted range [-1, 1].
    */
   adiposity: number;
 
   /**
-   * Lean mass: positive is more muscular, negative less. Schema constraints:
-   * Minimum: -1; Maximum: 1; retained by Human's schema refinement.
+   * Lean mass: positive is more muscular, negative less.
+   *
+   * Accepted range [-1, 1].
    */
   muscularity: number;
 
   /**
    * Skeletal frame: positive is a narrower frame with longer limbs for the
-   * stature, negative a broader, shorter-limbed frame. Schema constraints:
-   * Minimum: -1; Maximum: 1; retained by Human's schema refinement.
+   * stature, negative a broader, shorter-limbed frame.
+   *
+   * Accepted range [-1, 1].
    */
   slimness: number;
 
   /**
    * Facial neoteny: positive moves the face toward child-like proportions (a
    * vault large relative to the face, larger eyes relative to the face, a
-   * shorter nose, a smaller mouth), negative toward a more mature face. Schema
-   * constraints: Minimum: -1; Maximum: 1; retained by Human's schema
-   * refinement.
+   * shorter nose, a smaller mouth), negative toward a more mature face.
+   *
+   * Accepted range [-1, 1].
    */
   cuteness: number;
 }

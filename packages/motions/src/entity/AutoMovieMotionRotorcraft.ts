@@ -1,15 +1,14 @@
-import {
-  AutoMovieEngineMotionRotorcraft,
-  type IAutoMovieEngineRefusal,
-} from "@automovie/engine";
+import { AutoMovieEngineMotionRotorcraft, type IAutoMovieEngineRefusal } from "@automovie/engine";
 import type {
   IAutoMovieEntity,
   IAutoMovieMotionEntityPlan,
-  IAutoMovieMotionFrameSample,
-  IAutoMovieMotionPose,
   IAutoMovieMotionPreparationSuccess,
   IAutoMovieMotionTrajectoryFailure,
 } from "@automovie/interface";
+import {
+  flight as flightImplementation,
+  autorotate as autorotateImplementation,
+} from "../internal/nonhuman-transport/rotorcraft";
 
 /** Rotorcraft actions with articulated blades. */
 export namespace AutoMovieMotionRotorcraft {
@@ -82,16 +81,7 @@ export namespace AutoMovieMotionRotorcraft {
   export function flight<Link extends string>(
     props: IFlight<Link>,
   ): IResult<Link> {
-    const { entity, start, course }: IFlight<Link> = props;
-    const flight: ReturnType<typeof AutoMovieEngineMotionRotorcraft.prepare> =
-      AutoMovieEngineMotionRotorcraft.prepare(course);
-    if (!flight.success) return flight;
-    return bind(
-      entity,
-      start,
-      flight.value,
-      course.rotors.map(({ link }) => link),
-    );
+    return flightImplementation<Link>(props);
   }
 
   /**
@@ -109,62 +99,6 @@ export namespace AutoMovieMotionRotorcraft {
   export function autorotate<Link extends string>(
     props: IAutorotation<Link>,
   ): IResult<Link> | IBindingRefusal {
-    const { entity, rotor, descent }: IAutorotation<Link> = props;
-    const joint = entity.rig.bones.find(({ bone }) => bone === rotor)?.joint;
-    if (
-      joint?.type !== "continuous" ||
-      joint.coupling !== undefined ||
-      joint.interlock !== undefined
-    )
-      return {
-        success: false,
-        type: "rotorBinding",
-        axis: "rotor",
-        value: rotor,
-        feasible: null,
-        reason: "The blade channel requires an independent continuous joint.",
-        fix: "Name a free continuous rotor joint with its axis along body +Y.",
-      };
-    const prepared = AutoMovieEngineMotionRotorcraft.autorotate(descent);
-    return prepared.success
-      ? bind(entity, 0, prepared.value, [rotor])
-      : prepared;
+    return autorotateImplementation<Link>(props);
   }
-}
-
-/** Place the kernel's body and ordered blade channels together on the film clock. */
-function bind<Link extends string>(
-  entity: IAutoMovieEntity<Link>,
-  offset: number,
-  plan: AutoMovieEngineMotionRotorcraft.IPlan,
-  links: readonly Link[],
-): IAutoMovieMotionPreparationSuccess<IAutoMovieMotionEntityPlan<Link>> {
-  const { start, end, at, turns, instants } = plan;
-  return {
-    success: true,
-    value: {
-      entity,
-      start: start + offset,
-      end: end + offset,
-      cycles: [],
-      instants: instants.map(
-        ({ label, time }): IAutoMovieMotionEntityPlan.IInstant => ({
-          name: label,
-          time: time + offset,
-        }),
-      ),
-      pose: (t: number): IAutoMovieMotionPose<Link> => {
-        const local: number = t - offset;
-        const angles: number[] = turns(local);
-        return {
-          root: at(local).transform,
-          links: {},
-          travels: Object.fromEntries(
-            links.map((link, index): [Link, number] => [link, angles[index]!]),
-          ) as IAutoMovieMotionPose<Link>["travels"],
-        };
-      },
-      rate: (t: number): IAutoMovieMotionFrameSample => at(t - offset),
-    },
-  };
 }

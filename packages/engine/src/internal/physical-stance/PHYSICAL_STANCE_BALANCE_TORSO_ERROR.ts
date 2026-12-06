@@ -1,0 +1,1 @@
+export const PHYSICAL_STANCE_BALANCE_TORSO_ERROR: number = 0.2;

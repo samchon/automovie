@@ -1,0 +1,223 @@
+import type { IAutoMovieInspectionDiagnostics } from "@automovie/interface";
+import type { AutoMovieRenderInspectionGeometry } from "../../scene/AutoMovieRenderInspectionGeometry";
+import { collectCollisionParts } from "../collision-inspection/collectCollisionParts";
+import { createCollisionFinding } from "../collision-inspection/createCollisionFinding";
+import type { AutoMovieRenderInspection } from "../../scene/AutoMovieRenderInspection";
+import { OBSERVE_COLLISION_MOTION_IMPLEMENTATION_LIMIT_KINDS } from "./OBSERVE_COLLISION_MOTION_IMPLEMENTATION_LIMIT_KINDS";
+import type { ICollisionMotionInstant } from "./ICollisionMotionInstant";
+import type { ILayerState } from "./ILayerState";
+import type { IOutcome } from "./IOutcome";
+import { readInstant } from "./readInstant";
+import { candidates } from "./candidates";
+import { bisectCollisionMotion } from "./bisectCollisionMotion";
+import type { IAtOutcome } from "./IAtOutcome";
+import { witnessAt } from "./witnessAt";
+
+/**
+ * Check the motion between the preceding output instant and the placed one
+ * for crossings that neither placed frame shows, by bounded subdivision.
+ *
+ * Both endpoints are placed through the subject's own synchronous placement.
+ * A pair is examined when it is external, neither endpoint confirms it, its
+ * motion exceeds half the thinner part's thickness, and its conservative
+ * swept bounds overlap: each endpoint box enlarged by half of the part's
+ * largest feature displacement, which covers a rotation of up to half a turn.
+ * The interval is bisected at placed instants until a midpoint confirms the
+ * pair, every remaining span moves less than that half-thickness or leaves
+ * the swept bounds apart, or a work limit is reached. The comparison budget
+ * covers broad pair visits as well as their contact and witness queries.
+ * No interval crossing a cut or a declared break is examined. The drawn
+ * instant is placed again before returning, so every host keeps drawing it.
+ *
+ * @param props The span, its continuity, the placement and layer readers, the
+ *   contact query and the work limits.
+ * @returns Sub-frame findings with their bracketing span, and one coverage
+ *   row per layer and per unresolved pair.
+ */
+export function observePlacedSceneCollisionMotion(
+  props: AutoMovieRenderInspection.IPlacedSceneCollisionMotionProps,
+  collectEnd: typeof AutoMovieRenderInspectionGeometry.collectCollisionParts =
+    collectCollisionParts,
+): AutoMovieRenderInspection.IPlacedSceneCollisionResult {
+  const findings: IAutoMovieInspectionDiagnostics.IFinding[] = [];
+  const coverage: IAutoMovieInspectionDiagnostics.ICoverage[] = [];
+  const to: number = props.time.filmTime;
+  const from: number = props.fromSeconds;
+  const endLayers: readonly AutoMovieRenderInspection.IPlacedSceneCollisionMotionLayer[] =
+    props.layers(to);
+  const required: Map<string, boolean> = new Map();
+  for (const layer of endLayers) required.set(layer.id, layer.required ?? false);
+  function row(
+    key: string,
+    layer: string,
+    status: "checked" | IAutoMovieInspectionDiagnostics.IUnperformedCoverage["type"],
+    reason: string,
+    paths?: readonly string[],
+  ): void {
+    const obligation: boolean = required.get(layer) ?? false;
+    const location = {
+      basis: "swept" as const,
+      ...(paths === undefined ? {} : { paths }),
+    };
+    coverage.push(
+      status === "checked"
+        ? {
+            check: "collision",
+            key,
+            required: obligation,
+            success: true,
+            ...location,
+          }
+        : {
+            check: "collision",
+            key,
+            required: obligation,
+            success: false,
+            type: status,
+            reason,
+          },
+    );
+  }
+  function layerRow(
+    status: "checked" | IAutoMovieInspectionDiagnostics.IUnperformedCoverage["type"],
+    reason: string,
+  ): void {
+    for (const id of required.keys())
+      row(JSON.stringify([id, "motion"]), id, status, reason);
+  }
+  if (from >= to) {
+    layerRow("excluded", "no-preceding-motion");
+    return { findings, coverage };
+  }
+  if (!props.continuous) {
+    layerRow("excluded", "cut");
+    return { findings, coverage };
+  }
+  const budget: AutoMovieRenderInspection.IPlacedSceneCollisionMotionLimits = {
+    ...props.limits,
+  };
+  const instants: Map<number, ICollisionMotionInstant> = new Map();
+  let placed: ICollisionMotionInstant;
+  function place(seconds: number, readMotion: boolean): ICollisionMotionInstant | "budget" {
+    if (budget.placements === 0) return "budget";
+    --budget.placements;
+    props.place(seconds);
+    return (placed = readInstant(
+      seconds,
+      props.layers(seconds),
+      budget,
+      props.geometry,
+      readMotion,
+    ));
+  }
+  function exact(state: ILayerState): ILayerState | "budget" | undefined {
+    // A witness replay rebinds displayed parts and surfaces. The original
+    // instant already holds the feature poses read by the swept search.
+    if (
+      placed.seconds !== state.seconds &&
+      place(state.seconds, false) === "budget"
+    )
+      return "budget";
+    const current: ILayerState | undefined = placed.layers.get(state.layerId);
+    return current?.localSeconds === state.localSeconds ? current : undefined;
+  }
+  function at(seconds: number): ICollisionMotionInstant | "budget" {
+    const known: ICollisionMotionInstant | undefined = instants.get(seconds);
+    if (known !== undefined) return known;
+    const instant: ICollisionMotionInstant | "budget" = place(seconds, true);
+    if (instant === "budget") return instant;
+    instants.set(seconds, instant);
+    return instant;
+  }
+  const limited: Map<string, string> = new Map();
+  try {
+    const end: ICollisionMotionInstant = (placed = readInstant(
+      to,
+      endLayers,
+      budget,
+      props.geometry,
+      true,
+      collectEnd,
+    ));
+    instants.set(to, end);
+    const start: ICollisionMotionInstant | "budget" = at(from);
+    if (start === "budget") {
+      layerRow("deferred", "motion-placement-limit");
+      return { findings, coverage };
+    }
+    for (const [id, last] of end.layers) {
+      const first: ILayerState | undefined = start.layers.get(id);
+      if (first === undefined) continue;
+      if (first.collected.truncated || last.collected.truncated) {
+        limited.set(id, "motion-subdivision-limit");
+        continue;
+      }
+      if (first.collected.boundsDeferred || last.collected.boundsDeferred)
+        limited.set(id, "motion-posed-vertex-limit");
+      for (const candidate of candidates(first, last, budget)) {
+        if (candidate === "budget") {
+          limited.set(id, "motion-comparison-limit");
+          break;
+        }
+        const [a, b] = candidate;
+        const paths: readonly string[] = [a, b];
+        const key: string = JSON.stringify([id, "motion", ...paths]);
+        const begin: IAtOutcome = witnessAt(first, a, b, budget, exact);
+        if (begin.kind === "witness") continue;
+        const finish: IAtOutcome = witnessAt(last, a, b, budget, exact);
+        if (finish.kind === "witness") continue;
+        const outcome: IOutcome =
+          begin.kind === "limit"
+            ? begin
+            : finish.kind === "limit"
+              ? finish
+              : bisectCollisionMotion(
+                  { id, a, b, at, exact, budget, depth: props.limits.depth },
+                  from,
+                  to,
+                );
+        if (outcome.kind === "clear") continue;
+        if (outcome.kind === "limit") {
+          if (!limited.has(id)) limited.set(id, outcome.reason);
+          row(key, id, "deferred", outcome.reason, paths);
+          continue;
+        }
+        row(key, id, "checked", "", paths);
+        findings.push(
+          createCollisionFinding(
+            key,
+            paths,
+            "sweep",
+            true,
+            outcome.separation,
+            0,
+            outcome.point,
+            {
+              time: { filmTime: outcome.seconds },
+              interval: { start: outcome.from, end: outcome.to },
+            },
+          ),
+        );
+      }
+    }
+  } finally {
+    props.place(to);
+    if (props.spent !== undefined)
+      for (const kind of OBSERVE_COLLISION_MOTION_IMPLEMENTATION_LIMIT_KINDS) {
+        const limit: number | undefined = props.limits[kind];
+        const left: number | undefined = budget[kind];
+        if (limit !== undefined && left !== undefined)
+          props.spent[kind] = limit - left;
+      }
+  }
+  for (const id of required.keys()) {
+    const reason: string | undefined = limited.get(id);
+    row(
+      JSON.stringify([id, "motion"]),
+      id,
+      reason === undefined ? "checked" : "deferred",
+      reason ?? "",
+    );
+  }
+  return { findings, coverage };
+}

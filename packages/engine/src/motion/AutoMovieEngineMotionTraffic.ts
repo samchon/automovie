@@ -3,7 +3,7 @@ import type { IAutoMovieMotionPreparationSuccess } from "@automovie/interface";
 import type { AutoMovieEngineMotionPath } from "./AutoMovieEngineMotionPath";
 import type { IAutoMovieEngineMotionPlan } from "./IAutoMovieEngineMotionPlan";
 import type { IAutoMovieEngineRefusal } from "./IAutoMovieEngineRefusal";
-import { prepareMotionTraffic } from "./internal/prepareMotionTraffic";
+import { prepareMotionTraffic } from "../internal/traffic-motion/prepareMotionTraffic";
 
 /**
  * Vehicles on a street that follow the one ahead, change lanes and obey

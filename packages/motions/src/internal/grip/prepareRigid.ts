@@ -1,0 +1,76 @@
+import { AutoMovieEngineRigidTransform, AutoMovieEngineQuaternion } from "@automovie/engine";
+import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanEffectorGoal, IAutoMovieRigidTransform, IAutoMovieVector3, IAutoMovieQuaternion } from "@automovie/interface";
+import { AutoMovieMotionHumanRefusal } from "../../law/AutoMovieMotionHumanRefusal";
+import { AutoMovieMotionHumanFrame } from "../../authoring/AutoMovieMotionHumanFrame";
+
+import type { IGrasp } from "./IGrasp";
+import { ORIGIN } from "../reference-frames/ORIGIN";
+import { OPPOSED } from "./OPPOSED";
+
+/**
+ * A later stage's goal on the prop just gripped, as a goal of the gripping
+ * hand: the prop's point laid on the stage's frame carries the grip socket
+ * where the grip holds it on the prop, so the hand follows the prop rigidly.
+ * The approach is carried into the socket's frame, so a setback or retreat runs
+ * along the same line.
+ */
+export function prepareRigid(
+  context: IAutoMovieMotionHumanActionContext,
+  grasp: IGrasp,
+  goal: IAutoMovieMotionHumanEffectorGoal,
+  i: number,
+): (t: number) => IAutoMovieMotionHumanEffectorGoal {
+  const effector: IAutoMovieMotionHumanEffectorGoal["effector"] = goal.effector;
+  const socket: IAutoMovieRigidTransform | undefined = grasp.socket;
+  const gripped: IAutoMovieRigidTransform | undefined = grasp.prop;
+  if (
+    effector.type !== "held" ||
+    effector.axis !== undefined ||
+    socket === undefined ||
+    gripped === undefined
+  )
+    throw new AutoMovieMotionHumanRefusal({
+      kind: "parameter",
+      axis: `stages[${i}].goal.effector`,
+      value: effector.type,
+      reason:
+        "a prop gripped in this act is moved by laying its point, not by a held line",
+      fix: "lay the prop's point on the stage's frame, or grip the prop in an earlier action",
+    });
+  const point: (t: number) => IAutoMovieRigidTransform =
+    effector.site === undefined
+      ? (): IAutoMovieRigidTransform => gripped
+      : AutoMovieMotionHumanFrame.prepareAt(context, {
+          target: { type: "site", entity: effector.prop, site: effector.site },
+        });
+  const contact: boolean =
+    (goal.align ?? (goal.target.type === "site" ? "contact" : "frame")) ===
+    "contact";
+  const offset: IAutoMovieRigidTransform = goal.offset ?? ORIGIN;
+  const approach: IAutoMovieVector3 = goal.approach ?? { x: 0, y: -1, z: 0 };
+  const opposed: (
+    local: IAutoMovieRigidTransform,
+  ) => IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.prepareCompose(
+    contact ? OPPOSED : ORIGIN,
+  );
+  const offsetBy: (
+    local: IAutoMovieRigidTransform,
+  ) => IAutoMovieRigidTransform =
+    AutoMovieEngineRigidTransform.prepareCompose(offset);
+  return (t: number): IAutoMovieMotionHumanEffectorGoal => {
+    // The socket in the point's frame, behind the opposition a contact takes.
+    const carried: IAutoMovieRigidTransform = opposed(
+      AutoMovieEngineRigidTransform.prepareRelative(point(t))(socket),
+    );
+    const inverse: IAutoMovieQuaternion = AutoMovieEngineQuaternion.inverse(
+      carried.rotation,
+    );
+    return {
+      ...goal,
+      effector: { type: "hand", side: grasp.side, surface: "grip" },
+      offset: offsetBy(carried),
+      align: "frame",
+      approach: AutoMovieEngineQuaternion.rotateVector(inverse, approach),
+    };
+  };
+}

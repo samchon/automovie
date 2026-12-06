@@ -27,8 +27,9 @@ export interface IAutoMovieHumanTraits {
 
   /**
    * Stature in millimetres, or null for the reference population's median at
-   * the given sex and age. Schema constraints: Minimum: 400; Maximum: 2500;
-   * retained by Human's schema refinement.
+   * the given sex and age.
+   *
+   * Accepted range [400, 2500].
    */
   stature: number | null;
 
@@ -40,8 +41,9 @@ export interface IAutoMovieHumanTraits {
    * 0.013), 1 is dark (0.43), interpolated logarithmically. Omitted, no
    * pigmentation override is requested; detailed identities can additionally
    * set eumelanin share and haemoglobin. This is a conventional authoring
-   * scale, not a clinical phototype. Schema constraints: Minimum: 0; Maximum:
-   * 1; retained by Human's schema refinement.
+   * scale, not a clinical phototype.
+   *
+   * Accepted range [0, 1].
    */
   skinTone?: number;
 

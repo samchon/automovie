@@ -12,7 +12,8 @@ import type { AutoMovieHumanoidBone } from "../skeleton/AutoMovieHumanoidBone";
  * frame is its rest frame, and the canonical rig rests unrotated, so a
  * segment's posed frame is the bone's world transform applied to the segment's
  * neutral offset from the bone's rest joint. Every shape distance is the
- * engine's single owner, `physicalShapeSegmentDistance`, and the body's
+ * engine's single owner,
+ * `AutoMovieEnginePhysics.preparePhysicalShapeSegmentDistance`, and the body's
  * distance is the least over its shapes, the distance to their union. A shape
  * whose bounding sphere already lies farther than the least distance found is
  * passed over without the exact query, which cannot change the least, so the
@@ -162,10 +163,9 @@ export namespace IAutoMovieMotionHumanColliders {
    * Where a segment comes nearest a posed body: the signed distance and the
    * bone of `distanceToSegment`, with the point of that bone's colliders
    * nearest the segment and their outward normal there, read by the engine's
-   * one proximity owner (`physicalShapeNearest`). A flight's contact reads
-   * where it struck and which way the surface faced. Result returned by
-   * HumanColliders.nearest. The distance, the bone, the surface point and its
-   * outward normal.
+   * one proximity owner (`AutoMovieEnginePhysics.preparePhysicalShapeNearest`).
+   * A flight's contact reads where it struck and which way the surface faced.
+   * The distance, the bone, the surface point and its outward normal.
    */
   export type INearestResult = IAutoMovieMotionHumanColliders.IDistance & {
     /** Nearest collider surface point in world metres. */

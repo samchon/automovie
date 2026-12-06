@@ -1,0 +1,44 @@
+import type { IAutoMovieMotionHumanGestureStroke } from "@automovie/interface";
+
+import type { IGestureStrokeRhythm } from "./IGestureStrokeRhythm";
+
+/** Each gesture kind's stroke count and period. */
+export const GESTURE_STROKE_RHYTHM: Readonly<
+  Record<IAutoMovieMotionHumanGestureStroke.Kind, IGestureStrokeRhythm>
+> = {
+  wave: { cycles: 3, period: "beat" },
+  raiseHand: { cycles: 1, period: { pause: "beat", scale: 1.25 } },
+  cheer: { cycles: 2, period: { pause: "beat", scale: 1.25 } },
+  stopPalm: { cycles: 1, period: { pause: "beat", scale: 0.875 } },
+  point: { cycles: 1, period: { pause: "beat", scale: 1.25 } },
+  palmsUp: { cycles: 1, period: { pause: "beat", scale: 1.5 } },
+  beckon: { cycles: 2, period: { pause: "beat", scale: 1.5 } },
+  clap: {
+    cycles: 4,
+    period: {
+      seconds: 1 / 4,
+      source:
+        "Neda et al. 2000, Nature 403:849, Fig. 1: free applause near 4 Hz",
+    },
+  },
+  rubHands: { cycles: 3, period: { pause: "beat", scale: 0.875 } },
+  palmsTogether: { cycles: 1, period: "long" },
+  thumbsDown: { cycles: 1, period: "long" },
+  touchFace: { cycles: 1, period: "long" },
+  pushGlasses: { cycles: 1, period: { pause: "beat", scale: 0.75 } },
+  scratchHead: { cycles: 4, period: { pause: "beat", scale: 0.625 } },
+  shrug: { cycles: 1, period: { pause: "long", scale: 0.875 } },
+  nod: { cycles: 2, period: { pause: "beat", scale: 1.25 } },
+  shakeHead: { cycles: 3, period: { pause: "beat", scale: 1.125 } },
+  bow: {
+    cycles: 1,
+    period: {
+      seconds: 0.95,
+      source:
+        "Kawabata et al. 2009, ISBS 27, Table 2: the standing bow held 0.95 +- 0.35 s at its deepest",
+    },
+  },
+  chinLift: { cycles: 1, period: "long" },
+  squareShoulders: { cycles: 1, period: "long" },
+  slump: { cycles: 1, period: "long" },
+};

@@ -11,10 +11,10 @@ export namespace IAutoMovieBuiltEnvironmentSupportSweep {
    *
    * The requirement this answers asks for two capabilities in one sentence:
    * express what supports what, and find the floating or disconnected elements.
-   * {@link builtEnvironmentSupportStatus} is the first and cannot be the second,
-   * because it judges a relation the author already named, and an oriel window
-   * nobody suspected is a query nobody wrote. This sweeps the record instead
-   * and needs no declaration at all.
+   * {@link AutoMovieEngineBuiltEnvironment.environmentSupportStatus} is the
+   * first and cannot be the second, because it judges a relation the author
+   * already named, and an oriel window nobody suspected is a query nobody
+   * wrote. This sweeps the record instead and needs no declaration at all.
    *
    * Reports a measurement rather than an authored support relation. For each
    * non-grounded body it chooses the highest candidate part-box top no higher

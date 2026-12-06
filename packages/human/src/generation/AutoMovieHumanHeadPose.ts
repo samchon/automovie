@@ -1,18 +1,11 @@
 import type {
   AutoMovieHumanSex,
-  IAutoMovieHumanEar,
   IAutoMovieHumanHeadInputs,
-  IAutoMovieHumanHeadNeckLayout,
   IAutoMovieHumanHeadPlacement,
   IAutoMovieHumanNeckSource,
 } from "@automovie/interface";
 
-import { AutoMovieHumanEarPlace } from "./AutoMovieHumanEarPlace";
-import { AutoMovieHumanFacePlan } from "./AutoMovieHumanFacePlan";
-import { AutoMovieHumanHeadArcs } from "./AutoMovieHumanHeadArcs";
-import { AutoMovieHumanHeadLayout } from "./AutoMovieHumanHeadLayout";
-import { AutoMovieHumanHeadMassPart } from "./AutoMovieHumanHeadMassPart";
-import { AutoMovieHumanHeadNeckLayout } from "./AutoMovieHumanHeadNeckLayout";
+import { humanHeadPoseCreate } from "../internal/head/head-pose/humanHeadPoseCreate";
 
 /**
  * Shared anatomical placement and original neck controls, before either
@@ -20,6 +13,8 @@ import { AutoMovieHumanHeadNeckLayout } from "./AutoMovieHumanHeadNeckLayout";
  */
 export namespace AutoMovieHumanHeadPose {
   /**
+   * Prepare shared head placement and neck controls from the registered neck source.
+   *
    * @evidence contracts/common.md#principled-implementation Applies the existing public layout/tragion/ear/exponent laws and explicit neck constraints directly to anatomical inputs and the registered neck prior, before constructing head or trunk parts.
    * @evidence contracts/common.md#clear-and-simple-design One shared placement/neck descriptor supplies both actual producers without acquiring an endpoint from a completed parent.
    * @evidence contracts/common.md#prohibited-implementation-shortcuts Calls no HeadLane.prepare, HeadCanonical, NeckPart, lower loft or body calibration and supplies no alternate person/coordinate/pose.
@@ -33,34 +28,6 @@ export namespace AutoMovieHumanHeadPose {
     sex: AutoMovieHumanSex,
     source: IAutoMovieHumanNeckSource.IOutput,
   ): IAutoMovieHumanHeadPlacement.IOutput {
-    const layout: ReturnType<typeof AutoMovieHumanHeadLayout.create> =
-      AutoMovieHumanHeadLayout.create(source, inputs);
-    const tragion: number =
-      layout.vertex -
-      AutoMovieHumanHeadArcs.tragionDrop(inputs.head, sex) * layout.scale;
-    const neck: IAutoMovieHumanHeadNeckLayout.IOutput =
-      AutoMovieHumanHeadNeckLayout.create(
-        layout,
-        source.bottom[1],
-        AutoMovieHumanHeadMassPart.SPACING,
-        tragion,
-      );
-    function top(ear: IAutoMovieHumanEar): number {
-      return (
-        tragion + AutoMovieHumanEarPlace.aboveTragion(ear, sex) * layout.scale
-      );
-    }
-    return {
-      neck,
-      places: {
-        tragion,
-        ears: {
-          left: top(inputs.head.earPair.left),
-          right: top(inputs.head.earPair.right),
-        },
-        faceExponent: AutoMovieHumanFacePlan.exponent(inputs.head, sex),
-        neckOriginal: neck,
-      },
-    };
+    return humanHeadPoseCreate(inputs, sex, source);
   }
 }

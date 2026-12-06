@@ -1,0 +1,140 @@
+import type { IAutoMovieCameraInspection } from "@automovie/interface";
+import { Box3, Matrix4, Mesh, Object3D, Raycaster, Vector3, WebGLCoordinateSystem, type Intersection } from "three";
+import { isLine } from "../three-kinds/isLine";
+import { isMesh } from "../three-kinds/isMesh";
+import { isPoints } from "../three-kinds/isPoints";
+import { isSprite } from "../three-kinds/isSprite";
+import { SAMPLE_OFFSETS } from "./SAMPLE_OFFSETS";
+import { supportsRay } from "./supportsRay";
+import type { ICameraPixelRectangle } from "./ICameraPixelRectangle";
+import { projectedRectangle } from "./projectedRectangle";
+import type { ISampleCameraOcclusionProps } from "./ISampleCameraOcclusionProps";
+
+/**
+ * Finds bounded depth-order witnesses on ordinary rigid, opaque mesh surfaces.
+ */
+export function sampleCameraOcclusion(
+  props: ISampleCameraOcclusionProps,
+): IAutoMovieCameraInspection.IWitnesses | undefined {
+  const { scene, camera, target, bounds, projection, frustum, triangleBudget } =
+    props;
+  if (scene.overrideMaterial !== null) return undefined;
+
+  const rectangle: ICameraPixelRectangle = projectedRectangle(bounds, projection);
+  const candidates: Mesh[] = [];
+  const targetMeshes: Set<Object3D> = new Set();
+  target.traverse((object: Object3D): void => {
+    targetMeshes.add(object);
+  });
+
+  scene.updateMatrixWorld();
+  const world: Box3 = new Box3();
+  let triangles: number = 0;
+  let supportedTarget: boolean = true;
+  let unsupportedBlocker: boolean = false;
+  scene.traverseVisible((object: Object3D): void => {
+    if (triangles > triangleBudget || !object.layers.test(camera.layers))
+      return;
+    if (
+      !isMesh(object) &&
+      !isLine(object) &&
+      !isPoints(object) &&
+      !isSprite(object)
+    )
+      return;
+    const onTarget: boolean = targetMeshes.has(object);
+    if (!isMesh(object) || !supportsRay(object)) {
+      if (onTarget) supportedTarget = false;
+      else unsupportedBlocker = true;
+      return;
+    }
+    const entries: number =
+      object.geometry.index?.count ??
+      object.geometry.getAttribute("position").count;
+    const cost: number = Math.ceil(entries / 3);
+    if (object.geometry.boundingBox === null) {
+      if (triangles + cost > triangleBudget) {
+        triangles += cost;
+        return;
+      }
+      object.geometry.computeBoundingBox();
+    }
+    const local: Box3 | null = object.geometry.boundingBox;
+    if (local === null || local.isEmpty()) return;
+    world.copy(local).applyMatrix4(object.matrixWorld);
+    if (!frustum.intersectsBox(world)) return;
+    const region: ICameraPixelRectangle = projectedRectangle(world, projection);
+    if (
+      region.maxX < rectangle.minX ||
+      region.minX > rectangle.maxX ||
+      region.maxY < rectangle.minY ||
+      region.minY > rectangle.maxY
+    )
+      return;
+    triangles += cost;
+    candidates.push(object);
+  });
+  if (!supportedTarget || triangles > triangleBudget || candidates.length === 0)
+    return undefined;
+
+  const raycaster: Raycaster = new Raycaster();
+  raycaster.layers.mask = camera.layers.mask;
+  const inverse: Matrix4 = new Matrix4().copy(projection).invert();
+  const nearDepth: number = camera.reversedDepth
+    ? 1
+    : camera.coordinateSystem === WebGLCoordinateSystem
+      ? -1
+      : 0;
+  const innerDepth: number = nearDepth === 1 ? 0.5 : (1 + nearDepth) / 2;
+  const interior: Vector3 = new Vector3();
+  const witnesses: IAutoMovieCameraInspection.IWitnesses = {
+    blocked: 0,
+    clear: 0,
+  };
+  for (const u of SAMPLE_OFFSETS)
+    for (const v of SAMPLE_OFFSETS) {
+      const x: number = rectangle.minX + u * (rectangle.maxX - rectangle.minX);
+      const y: number = rectangle.minY + v * (rectangle.maxY - rectangle.minY);
+      raycaster.ray.origin.set(x, y, nearDepth).applyMatrix4(inverse);
+      interior.set(x, y, innerDepth).applyMatrix4(inverse);
+      raycaster.ray.direction
+        .subVectors(interior, raycaster.ray.origin)
+        .normalize();
+      if (raycaster.ray.direction.lengthSq() === 0) continue;
+      const intersections: Intersection[] = [];
+      // Match Three's nonrecursive raycast order so ties keep the first hit.
+      for (const mesh of candidates)
+        if (mesh.layers.test(raycaster.layers))
+          mesh.raycast(raycaster, intersections);
+      let subject: Intersection | undefined;
+      let blocker: Intersection | undefined;
+      for (const hit of intersections) {
+        if (!frustum.containsPoint(hit.point)) continue;
+        if (targetMeshes.has(hit.object)) {
+          if (subject === undefined || hit.distance < subject.distance)
+            subject = hit;
+        } else if (blocker === undefined || hit.distance < blocker.distance)
+          blocker = hit;
+      }
+      if (subject === undefined) continue;
+      const epsilon: number =
+        32 * Number.EPSILON * Math.max(1, subject.distance);
+      if (
+        blocker !== undefined &&
+        blocker.distance < subject.distance - epsilon
+      ) {
+        ++witnesses.blocked;
+        witnesses.blocker ??= {
+          x: blocker.point.x,
+          y: blocker.point.y,
+          z: blocker.point.z,
+        };
+      } else if (
+        !unsupportedBlocker &&
+        (blocker === undefined || blocker.distance > subject.distance + epsilon)
+      ) {
+        ++witnesses.clear;
+      }
+    }
+  return witnesses;
+}

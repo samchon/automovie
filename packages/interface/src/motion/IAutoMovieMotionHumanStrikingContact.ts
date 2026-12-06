@@ -37,8 +37,8 @@ export namespace IAutoMovieMotionHumanStrikingContact {
   }
 
   /**
-   * The nearest shape to a point and its signed distance. Result returned by
-   * StrikingContact.nearest. The nearest shape's name and distance, or
+   * The nearest shape to a point and its signed distance.
+   * The nearest shape's name and distance, or
    * undefined without shapes.
    */
   export type INearestResult =

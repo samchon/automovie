@@ -1,5 +1,4 @@
-import { createHash } from "node:crypto";
-import { createReadStream } from "node:fs";
+import { hashFile } from "../internal/file/hashFile";
 
 /** Public file operations for the CLI. */
 export namespace AutoMovieCliFile {
@@ -8,8 +7,6 @@ export namespace AutoMovieCliFile {
    * the file fails.
    */
   export async function hash(file: string): Promise<string> {
-    const hash = createHash("sha256");
-    for await (const chunk of createReadStream(file)) hash.update(chunk);
-    return hash.digest("hex");
+    return hashFile(file);
   }
 }

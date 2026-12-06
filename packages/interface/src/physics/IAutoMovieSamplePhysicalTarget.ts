@@ -12,7 +12,7 @@ export namespace IAutoMovieSamplePhysicalTarget {
    *
    * Pose uses world metres and a unit quaternion; velocity is m/s and
    * angularVelocity rad/s from the same shortest-arc rotation over the supplied
-   * interval rate. samplePhysicalTarget allocates the pose and velocity vectors
+   * interval rate. The sampler allocates the pose and velocity vectors
    * without changing either endpoint or advancing a physical solver. The caller
    * supplies admitted poses, interpolation fraction and rate; this helper does
    * not validate the clock. These are target velocities, not solved-body

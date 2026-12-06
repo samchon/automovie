@@ -1,14 +1,12 @@
 import type {
   IAutoMovieHumanBodyCalibration,
-  IAutoMovieHumanBranchEvent,
   IAutoMovieHumanTrunkConstruction,
   IAutoMovieHumanTrunkInputs,
-  IAutoMovieHumanTrunkSolution,
-  IAutoMovieLoftChain,
 } from "@automovie/interface";
 
-import { AutoMovieHumanTrunkChains } from "./AutoMovieHumanTrunkChains";
-import { AutoMovieHumanTrunkSolver } from "./AutoMovieHumanTrunkSolver";
+import { humanTrunkConstructionApply } from "../internal/trunk/trunk-construction/humanTrunkConstructionApply";
+import { humanTrunkConstructionLoft } from "../internal/trunk/trunk-construction/humanTrunkConstructionLoft";
+import { humanTrunkConstructionPrepare } from "../internal/trunk/trunk-construction/humanTrunkConstructionPrepare";
 
 /**
  * The trunk and shoulders composed from their pieces: the solve closes the
@@ -36,7 +34,7 @@ export namespace AutoMovieHumanTrunkConstruction {
     inputs: IAutoMovieHumanTrunkInputs,
     floor: number,
   ): IAutoMovieHumanBodyCalibration {
-    return loft(prepare(calibration, inputs, floor));
+    return humanTrunkConstructionApply(calibration, inputs, floor);
   }
 
   /**
@@ -55,48 +53,7 @@ export namespace AutoMovieHumanTrunkConstruction {
     floor: number,
     original?: IAutoMovieHumanTrunkConstruction.IPrepareOriginal,
   ): IAutoMovieHumanTrunkConstruction.IPlacement {
-    const neck: IAutoMovieLoftChain | undefined =
-      original === undefined
-        ? calibration.chains.find(
-            (c: IAutoMovieLoftChain): boolean => c.name === "head",
-          )
-        : undefined;
-    if (neck === undefined && original === undefined)
-      throw new Error("A trunk stands under the neck chain `head`");
-
-    const solution: IAutoMovieHumanTrunkSolution =
-      AutoMovieHumanTrunkSolver.solve({
-        inputs,
-        stature: calibration.stature,
-        crotch: floor,
-        ...(original === undefined
-          ? { neck }
-          : { neckBoundary: original.seat, rawNeck: original.raw }),
-      });
-    return {
-      solution,
-      calibration: {
-        ...calibration,
-        trunk: solution.landmarks,
-        diagnostics: [
-          ...(calibration.diagnostics ?? []),
-          ...solution.diagnostics,
-        ],
-        events: calibration.events.map(
-          (e: IAutoMovieHumanBranchEvent): IAutoMovieHumanBranchEvent =>
-            e.parent === "trunk" && e.direction === "down"
-              ? {
-                  ...e,
-                  shared: true,
-                  splits: [
-                    { child: "leg.right", arcs: [[Math.PI, 2 * Math.PI]] },
-                    { child: "leg.left", arcs: [[0, Math.PI]] },
-                  ],
-                }
-              : e,
-        ),
-      },
-    };
+    return humanTrunkConstructionPrepare(calibration, inputs, floor, original);
   }
 
   /**
@@ -112,24 +69,6 @@ export namespace AutoMovieHumanTrunkConstruction {
   export function loft(
     prepared: IAutoMovieHumanTrunkConstruction.IPlacement,
   ): IAutoMovieHumanBodyCalibration {
-    const made: IAutoMovieLoftChain[] = AutoMovieHumanTrunkChains.build(
-      prepared.solution,
-      { samples: SAMPLES, rule: "sagittal" },
-    );
-    return {
-      ...prepared.calibration,
-      chains: [
-        ...made,
-        ...prepared.calibration.chains.filter(
-          (chain: IAutoMovieLoftChain): boolean =>
-            chain.name !== "trunk" && chain.name !== "upper",
-        ),
-      ],
-    };
+    return humanTrunkConstructionLoft(prepared);
   }
-
-  /*
-   * Uniform phases of the chains' rings: two per control point of the 256-control section.
-   */
-  const SAMPLES: number = 512;
 }

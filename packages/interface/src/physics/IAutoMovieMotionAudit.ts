@@ -16,7 +16,7 @@ export namespace IAutoMovieMotionAudit {
    * The union requires either a physical profile or geometry-only description
    * and excludes supplying both. AutoMovieEngineMotionAudit reads the selected
    * description through motionAuditGeometry; frame body identity comes from the
-   * inherited policy id. admitPhysicalMotionAudit validates the selected
+   * inherited policy id. The admission validates the selected
    * representation before sampling; neither branch makes the audited poses a
    * simulation result. An omitted `type` is read from the supplied member.
    */
@@ -151,7 +151,9 @@ export namespace IAutoMovieMotionAudit {
     /**
      * Return true to exempt an inter-body bone pair from overlap checking at
      * this film second. Body ids and bone ids identify shape owners; same-body
-     * pairs are skipped without this callback. Exceptions reject the run.
+     * pairs are skipped without this callback. Answer from the arguments
+     * alone: the audit asks only about the pairs whose shapes' bounding boxes
+     * meet at that second, in piece order. Exceptions reject the run.
      */
     allowed: (
       a: string,

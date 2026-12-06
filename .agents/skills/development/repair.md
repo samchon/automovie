@@ -2,7 +2,11 @@
 
 ## Before editing
 
-Read the implementation, callers, contracts and tests to identify the invariants it owns. Group findings by cause. Trace each cause and fix through consumers, failure and recovery paths, caches, determinism and supported platforms.
+Read the implementation, callers, contracts and tests to identify the invariants it owns. Reproduce failures at their owning entry points. Keep the inputs and acceptance criteria fixed when comparing causes.
+
+Locate the first stage that violates the contract. Check an observation that could disprove the suspected cause. If it does, revisit the stage's inputs, outputs and algorithm assumptions before changing parameters or adding fallbacks. If a reference implementation informs the repair, cite its revision and symbol and identify which of its assumptions apply.
+
+Group findings by cause. Trace each cause and fix through consumers, failure and recovery paths, caches, determinism and supported platforms.
 
 ## The fix
 

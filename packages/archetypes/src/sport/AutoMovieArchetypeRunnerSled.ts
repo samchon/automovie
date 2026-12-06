@@ -1,10 +1,17 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
-
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
+
+import { RUNNER_SLED_BAR } from "../internal/sport-implements/RUNNER_SLED_BAR";
+import { RUNNER_SLED_DECK } from "../internal/sport-implements/RUNNER_SLED_DECK";
+import { RUNNER_SLED_INSET } from "../internal/sport-implements/RUNNER_SLED_INSET";
+import { RUNNER_SLED_KNEE } from "../internal/sport-implements/RUNNER_SLED_KNEE";
+import { RUNNER_SLED_MODELS } from "../internal/sport-implements/RUNNER_SLED_MODELS";
+import { RUNNER_SLED_NOSE } from "../internal/sport-implements/RUNNER_SLED_NOSE";
+import { RUNNER_SLED_RUNNER } from "../internal/sport-implements/RUNNER_SLED_RUNNER";
+import { RUNNER_SLED_RUNNER_HEIGHT } from "../internal/sport-implements/RUNNER_SLED_RUNNER_HEIGHT";
+import { RUNNER_SLED_SEAT } from "../internal/sport-implements/RUNNER_SLED_SEAT";
+import { RUNNER_SLED_UNITS } from "../internal/sport-implements/RUNNER_SLED_UNITS";
+import { createRunnerSledArchetype } from "../internal/sport-implements/createRunnerSledArchetype";
 
 /** Constructs the recreational runner sled a seated rider rides downhill. */
 export namespace AutoMovieArchetypeRunnerSled {
@@ -25,136 +32,38 @@ export namespace AutoMovieArchetypeRunnerSled {
    * @throws {AutoMovieArchetypeRefusal} For a model Paricon does not list.
    */
   export function create(
-    params: IParams = {},
+    params: IParams | undefined = undefined,
     seed?: number,
   ): AutoMovieArchetype<Affordance, Dimension> {
-    const draw: AutoMovieArchetypeDrawSession<Dimension> =
-      new AutoMovieArchetypeDrawSession<Dimension>("runnerSled", UNITS, seed);
-    const model: AutoMovieArchetypeDrawSession.IModel<Model, Dimension> =
-      draw.model<Model>("model", params.model, MODELS);
-    const length: number = model.figures.length!;
-    const width: number = model.figures.width!;
-    const height: number = model.figures.height!;
-    const builder: AutoMovieArchetypeBuilder<Affordance, Dimension> =
-      new AutoMovieArchetypeBuilder({
-        material: "wood",
-        id: params.id,
-        name: `runner sled ${model.name}`,
-        draw,
-      });
-    const rear: number = -length / 2;
-    const front: number = length / 2 - NOSE;
-    const gauge: number = width / 2 - INSET;
-    const underside: number = height - DECK;
-    for (const [side, sign] of [
-      ["left", 1],
-      ["right", -1],
-    ] as const) {
-      const x: number = sign * gauge;
-      builder.box(
-        `${side}Runner`,
-        AutoMovieEngineVector3.create(RUNNER, RUNNER_HEIGHT, front - rear),
-        AutoMovieEngineVector3.create(x, RUNNER_HEIGHT / 2, (front + rear) / 2),
-        { color: "#b3261e", surface: "steel" },
-      );
-      builder.rod(
-        `${side}Curl`,
-        RUNNER / 2,
-        AutoMovieEngineVector3.create(x, RUNNER_HEIGHT / 2, front),
-        AutoMovieEngineVector3.create(x, underside, length / 2),
-        { color: "#b3261e" },
-      );
-      for (const share of [0.15, 0.5, 0.85])
-        builder.box(
-          `${side}Knee${Math.round(share * 100)}`,
-          AutoMovieEngineVector3.create(
-            RUNNER,
-            underside - RUNNER_HEIGHT,
-            KNEE,
-          ),
-          AutoMovieEngineVector3.create(
-            x,
-            (RUNNER_HEIGHT + underside) / 2,
-            rear + share * (front - rear),
-          ),
-          { color: "#b3261e" },
-        );
-    }
-    builder.box(
-      "deck",
-      AutoMovieEngineVector3.create(width, DECK, front - rear),
-      AutoMovieEngineVector3.create(
-        0,
-        underside + DECK / 2,
-        (front + rear) / 2,
-      ),
-      { color: "#d8b98a", surface: "wood" },
-    );
-    builder.box(
-      "steeringBar",
-      AutoMovieEngineVector3.create(width, DECK, BAR),
-      AutoMovieEngineVector3.create(
-        0,
-        underside + DECK / 2,
-        length / 2 - BAR / 2,
-      ),
-      { color: "#d8b98a", surface: "wood" },
-    );
-    builder.affordance({
-      id: "deck",
-      kind: "surface",
-      frame: AutoMovieArchetypeFrame.upright(
-        AutoMovieEngineVector3.create(0, height, (front + rear) / 2),
-      ),
-      extent: null,
-      width,
-      depth: front - rear,
-    });
-    for (const [id, sign] of [
-      ["leftRail", 1],
-      ["rightRail", -1],
-    ] as const)
-      builder.affordance({
-        id,
-        kind: "socket",
-        frame: AutoMovieArchetypeFrame.upright(
-          AutoMovieEngineVector3.create(
-            (sign * width) / 2,
-            height,
-            rear + SEAT,
-          ),
-        ),
-        extent: null,
-      });
-    return builder.build(model.figures.mass!);
+    return createRunnerSledArchetype(params, seed);
   }
 
   /**
    * How far ahead of the deck's rear edge a seated rider's hips sit, metres: an
    * estimate that leaves the shortest model's deck ahead for the legs.
    */
-  export const SEAT: number = 0.2;
+  export const SEAT: number = RUNNER_SLED_SEAT;
 
   /** The runners' curled nose beyond the deck's front edge, metres: an estimate. */
-  export const NOSE: number = 0.18;
+  export const NOSE: number = RUNNER_SLED_NOSE;
 
   /** The deck's thickness, metres: an estimate. */
-  export const DECK: number = 0.02;
+  export const DECK: number = RUNNER_SLED_DECK;
 
   /** A runner's width, metres: an estimate. */
-  export const RUNNER: number = 0.012;
+  export const RUNNER: number = RUNNER_SLED_RUNNER;
 
   /** A runner's height above the snow, metres: an estimate. */
-  export const RUNNER_HEIGHT: number = 0.025;
+  export const RUNNER_HEIGHT: number = RUNNER_SLED_RUNNER_HEIGHT;
 
   /** Each runner's inset from the deck's side edge, metres: an estimate. */
-  export const INSET: number = 0.05;
+  export const INSET: number = RUNNER_SLED_INSET;
 
   /** A knee brace's length along the runner, metres: an estimate. */
-  export const KNEE: number = 0.03;
+  export const KNEE: number = RUNNER_SLED_KNEE;
 
   /** The steering bar's depth along the sled, metres: an estimate. */
-  export const BAR: number = 0.05;
+  export const BAR: number = RUNNER_SLED_BAR;
 
   /**
    * The affordance ids:
@@ -174,12 +83,7 @@ export namespace AutoMovieArchetypeRunnerSled {
   /** Each dimension's unit, which any model's figure for it shares. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    length: "m",
-    width: "m",
-    height: "m",
-    mass: "kg",
-  };
+  > = RUNNER_SLED_UNITS;
 
   /**
    * Paricon's Flexible Flyer steel-runner sleds by their length, each 20.5 in
@@ -198,26 +102,7 @@ export namespace AutoMovieArchetypeRunnerSled {
    */
   export const MODELS: Readonly<
     Record<Model, Readonly<Record<Dimension, number>>>
-  > = {
-    flexibleFlyer54: {
-      length: 54 * AutoMovieArchetypeUnits.INCH,
-      width: 20.5 * AutoMovieArchetypeUnits.INCH,
-      height: 6.5 * AutoMovieArchetypeUnits.INCH,
-      mass: 13 * AutoMovieArchetypeUnits.POUND,
-    },
-    flexibleFlyer48: {
-      length: 48 * AutoMovieArchetypeUnits.INCH,
-      width: 20.5 * AutoMovieArchetypeUnits.INCH,
-      height: 6.5 * AutoMovieArchetypeUnits.INCH,
-      mass: 12 * AutoMovieArchetypeUnits.POUND,
-    },
-    flexibleFlyer60: {
-      length: 60 * AutoMovieArchetypeUnits.INCH,
-      width: 20.5 * AutoMovieArchetypeUnits.INCH,
-      height: 6.5 * AutoMovieArchetypeUnits.INCH,
-      mass: 14 * AutoMovieArchetypeUnits.POUND,
-    },
-  };
+  > = RUNNER_SLED_MODELS;
 
   /** The parameters: the sled model and the scene id. */
   export interface IParams {

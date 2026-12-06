@@ -1,0 +1,17 @@
+import type { IAutoMovieRestFrame } from "@automovie/interface";
+import type { IJointComposer } from "../kinematics/joint-rotation/IJointComposer";
+
+/*
+ * What every query of one projector shares.
+ */
+export interface ICoordinateSweepFixed {
+  /**
+   * The authored joint rest frame, when available.
+   */
+  frame: IAutoMovieRestFrame | undefined;
+
+  /**
+   * The projector's composer on the joint's basis and that frame.
+   */
+  compose: IJointComposer;
+}

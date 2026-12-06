@@ -15,15 +15,15 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { humanContactSeconds } from "../../compose/internal/humanContactSeconds";
+import { humanContactSeconds } from "../../internal/human-contact-windows/humanContactSeconds";
 import {
   prepareAuthoredLimbPoint,
-} from "../../perform/internal/prepareAuthoredLimbPoint";
+} from "../../internal/prepared-track-sampling/prepareAuthoredLimbPoint";
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { StrikingLimb } from "./StrikingLimb";
 import { prepareStrikingVerdictsGap } from "./prepareStrikingVerdictsGap";
 
-/*
+/**
  * Every verdict of one strike.
  * Parameter strike: The strike.
  * Returns: The contact (or extension), penetration, support slip, range of
@@ -41,7 +41,7 @@ export function StrikingVerdicts(
   ];
 }
 
-/*
+/**
  * The verdicts of a displayed strike, each measured on the shown bones against
  * the action's own goal, each able to fail and each printing its bound.
  *

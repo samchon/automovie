@@ -1,0 +1,67 @@
+import {
+  AutoMovieEngineMotionChain,
+  AutoMovieEngineMotionProfile,
+  type IAutoMovieEngineMotionChainAlong,
+  type IAutoMovieEngineRefusal,
+} from "@automovie/engine";
+import type {
+  IAutoMovieEntity,
+  IAutoMovieMotionPose,
+  IAutoMovieMotionPreparationSuccess,
+  IAutoMovieMotionProfile,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
+import type { AutoMovieMotionRail } from "../../../entity/AutoMovieMotionRail";
+import { preparePose } from "./preparePose";
+import { tripInstants } from "./tripInstants";
+import { tripRange } from "./tripRange";
+
+/**
+ * Run a train or an articulated tram along a prepared track.
+ *
+ * The path and chain follow Godot `7c97c29`, `scene/3d/path_3d.cpp` and
+ * `scene/3d/spline_ik_3d.cpp`.
+ *
+ * @throws {Error} When the profile refuses the travel limits.
+ */
+export function train<Link extends string>(
+  props: AutoMovieMotionRail.ITrain<Link>,
+): IAutoMovieMotionPreparationSuccess<AutoMovieMotionRail.IConsist<Link>> | AutoMovieMotionRail.IRailRefusal {
+  const { path, run, cars } = props;
+  const motion: IAutoMovieMotionProfile.IPlan =
+    AutoMovieEngineMotionProfile.prepare({ ...run, type: "jerk-limited" });
+  const laid: ReturnType<typeof AutoMovieEngineMotionChain.alongCurve> =
+    AutoMovieEngineMotionChain.alongCurve({
+      path,
+      links: cars.map(
+        ({ entity, length, gap }): IAutoMovieEngineMotionChainAlong.ILink => ({
+          link: entity.id,
+          length,
+          gap,
+        }),
+      ),
+      head: (t: number): number => motion.at(t).value,
+    });
+  if (!laid.success) return laid;
+  const refused: IAutoMovieEngineRefusal<"head"> | null =
+    tripRange(props, laid.value.length);
+  if (refused !== null) return refused;
+  const entities: IAutoMovieEntity<Link>[] = cars.map(
+    ({ entity }): IAutoMovieEntity<Link> => entity,
+  );
+  const places: ((frame: IAutoMovieRigidTransform) => IAutoMovieMotionPose<Link>)[] =
+    cars.map(({ mount }) => preparePose<Link>(mount));
+  const { start, end } = motion;
+  const { at } = laid.value;
+  return {
+    success: true,
+    value: {
+      entities,
+      start,
+      end,
+      instants: tripInstants(start, end),
+      at: (t: number): IAutoMovieMotionPose<Link>[] =>
+        at(t).map((frame, index) => places[index]!(frame)),
+    },
+  };
+}

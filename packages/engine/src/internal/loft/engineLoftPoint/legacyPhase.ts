@@ -1,0 +1,18 @@
+import type { IAutoMovieLoftChain } from "@automovie/interface";
+
+import { readLoftChainSection } from "../loftChainSampling/readLoftChainSection";
+import type { ILegacyPhaseResult } from "./ILegacyPhaseResult";
+
+/** Read the coefficient basis value and its first phase derivative. */
+export function legacyPhase(
+  chain: IAutoMovieLoftChain,
+  coefficients: number[],
+  phase: number,
+): ILegacyPhaseResult {
+  const q: [number, number, number, number] = readLoftChainSection(
+    chain,
+    coefficients,
+    phase,
+  );
+  return { p: [q[0], q[1]], t: [q[2], q[3]] };
+}

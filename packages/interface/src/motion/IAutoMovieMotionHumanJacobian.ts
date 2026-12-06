@@ -20,7 +20,7 @@ import type { IAutoMovieMotionHumanJacobianVariablePlace } from "./IAutoMovieMot
  *   columns directly (`velocity`). The root's place moves every bone along its
  *   axis; its heading turns every bone about the root, yaw about the world's
  *   up, pitch about the yawed left axis and roll about the yawed and pitched
- *   forward axis (`resolveHumanPosture.heading`). A joint's three angles
+ *   forward axis. A joint's three angles
  *   compose its rotation in the engine's order (`jointToQuaternion`): twist,
  *   abduction, flexion for a proximal twist, so the flexion axis is the basis
  *   axis turned by the twist and the abduction before it, and abduction,

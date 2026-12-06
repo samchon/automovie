@@ -19,6 +19,7 @@ export type IAutoMovieMotionHumanClasp =
   | IAutoMovieMotionHumanClaspSavedStanding
   | IAutoMovieMotionHumanClaspSavedMounted;
 
+/** The holds a clasp takes. */
 export namespace IAutoMovieMotionHumanClasp {
   /** What a hand holds: a partner's bone, or another prop's contact. */
   export type IHold =

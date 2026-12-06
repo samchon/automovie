@@ -1,0 +1,83 @@
+import type { IAutoMovieHeightRule, IAutoMovieSpace, IAutoMovieTransform, IAutoMovieVector3 } from "@automovie/interface";
+
+import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+import { placeEnvironmentSpace } from "./placeEnvironmentSpace";
+
+const SQUARE: IAutoMovieVector3[] = [
+  { x: 0, y: 0, z: 0 },
+  { x: 2, y: 0, z: 0 },
+  { x: 2, y: 0, z: 2 },
+  { x: 0, y: 0, z: 2 },
+];
+const space = (height: IAutoMovieHeightRule): IAutoMovieSpace => ({
+  id: "deck",
+  surfaces: [{ id: "top", kind: "platform", polygon: SQUARE, height }],
+  walkable: ["top"],
+});
+/** Raised 0.3 m at (5, 0.3, -2), turned 30 degrees about +Y. */
+const FRAME: IAutoMovieTransform = {
+  translation: { x: 5, y: 0.3, z: -2 },
+  rotation: { x: 0, y: Math.sin(Math.PI / 12), z: 0, w: Math.cos(Math.PI / 12) },
+  scale: { x: 1, y: 1, z: 1 },
+};
+
+const plane = (rule: IAutoMovieHeightRule, x: number, z: number): number => {
+  assert.equal(rule.kind, "plane");
+  return rule.kind === "plane" ? rule.originHeight + rule.slopeX * x + rule.slopeZ * z : NaN;
+};
+
+test("keeps a plane's height at every point it carries, raised by the frame", (): void => {
+  const local: IAutoMovieHeightRule = { kind: "plane", originHeight: 0.1, slopeX: 0.05, slopeZ: -0.02 };
+  const [placed] = placeEnvironmentSpace("set", space(local), FRAME).surfaces;
+  assert.ok(placed?.height);
+  for (const p of [...SQUARE, { x: 0.7, y: 0, z: 1.3 }]) {
+    const at: IAutoMovieVector3 = AutoMovieArchetypeFrame.point(FRAME, p);
+    const expected: number = plane(local, p.x, p.z) + 0.3;
+    assert.ok(Math.abs(plane(placed.height, at.x, at.z) - expected) <= 1e-12, `${JSON.stringify(p)}`);
+  }
+});
+
+test("carries the polygon flat on the floor and the anchor in full, under scoped ids", (): void => {
+  const placed = placeEnvironmentSpace("set", space({ kind: "constant", value: 0.5 }), FRAME);
+  assert.equal(placed.id, "set/deck");
+  assert.deepEqual(placed.walkable, ["set/deck/top"]);
+  const [top] = placed.surfaces;
+  assert.ok(top);
+  assert.equal(top.id, "set/deck/top");
+  assert.deepEqual(top.height, { kind: "constant", value: 0.8 });
+  top.polygon.forEach((vertex, i): void => {
+    const local = SQUARE[i];
+    assert.ok(local);
+    const at = AutoMovieArchetypeFrame.point(FRAME, local);
+    assert.deepEqual(vertex, { x: at.x, y: 0, z: at.z });
+  });
+});
+
+test("carries a ramp's anchor and far end in full", (): void => {
+  const ramp: IAutoMovieSpace = {
+    id: "ramp",
+    surfaces: [{ id: "slope", kind: "ramp", polygon: SQUARE, anchor: { x: 0, y: 0, z: 1 }, rampTo: { x: 2, y: 0.4, z: 1 } }],
+    walkable: ["slope"],
+  };
+  const [slope] = placeEnvironmentSpace("set", ramp, FRAME).surfaces;
+  assert.deepEqual(slope?.anchor, AutoMovieArchetypeFrame.point(FRAME, { x: 0, y: 0, z: 1 }));
+  assert.deepEqual(slope?.rampTo, AutoMovieArchetypeFrame.point(FRAME, { x: 2, y: 0.4, z: 1 }));
+  assert.equal(slope && "height" in slope, false);
+});
+
+test("shifts an unturned heightfield's origin and samples by the frame", (): void => {
+  const field: IAutoMovieHeightRule = { kind: "heightfield", originX: 0, originZ: 0, spacingX: 2, spacingZ: 2, columns: 2, rows: 2, samples: [0, 0.1, 0.2, 0.3] };
+  const shifted: IAutoMovieTransform = { ...FRAME, rotation: { x: 0, y: 0, z: 0, w: 1 } };
+  const [top] = placeEnvironmentSpace("set", space(field), shifted).surfaces;
+  assert.deepEqual(top?.height, { ...field, originX: 5, originZ: -2, samples: [0.3, 0.1 + 0.3, 0.2 + 0.3, 0.3 + 0.3] });
+});
+
+test("refuses a turned heightfield, a tilted frame and an invalid space", (): void => {
+  const field: IAutoMovieHeightRule = { kind: "heightfield", originX: 0, originZ: 0, spacingX: 2, spacingZ: 2, columns: 2, rows: 2, samples: [0, 0, 0, 0] };
+  assert.throws(() => placeEnvironmentSpace("set", space(field), FRAME), /^Error: set\/deck\/top\.height: place a turned lattice in world coordinates$/);
+  const tilted: IAutoMovieTransform = { ...FRAME, rotation: { x: Math.sin(0.1), y: 0, z: 0, w: Math.cos(0.1) } };
+  assert.throws(() => placeEnvironmentSpace("set", space({ kind: "constant", value: 0 }), tilted), /^Error: set\.space: local support requires an upright frame$/);
+  const broken: IAutoMovieSpace = { ...space({ kind: "constant", value: 0 }), walkable: ["missing"] };
+  assert.throws(() => placeEnvironmentSpace("set", broken, FRAME), /^Error: set\.space /);
+});

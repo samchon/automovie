@@ -20,9 +20,9 @@ export interface IAutoMovieHumanScalpHair {
    * Length of the longest scalp hair from the scalp to the tip, straightened,
    * millimetres; zero is a shaved scalp. The style shapes how lengths vary over
    * the scalp: a crop is even, a short cut tapers to a third of this at the
-   * nape and sides, and a bob ends at a level this far below the vertex. Schema
-   * constraints: Minimum: 0; Maximum: 1500; retained by Human's schema
-   * refinement.
+   * nape and sides, and a bob ends at a level this far below the vertex.
+   *
+   * Accepted range [0, 1500].
    */
   length: number;
 

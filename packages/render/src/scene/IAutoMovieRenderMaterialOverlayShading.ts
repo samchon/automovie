@@ -24,6 +24,7 @@ export interface IAutoMovieRenderMaterialOverlayShading {
   strength: number;
 }
 
+/** The colour factors of an overlay's shading. */
 export namespace IAutoMovieRenderMaterialOverlayShading {
   /** Linear factors on the overlay image's colour channels. */
   export interface IColorFactor {

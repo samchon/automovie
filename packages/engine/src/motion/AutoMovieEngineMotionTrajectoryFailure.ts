@@ -3,6 +3,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { formatMotionTrajectoryFailure } from "../internal/motion-trajectory/integration/formatMotionTrajectoryFailure";
+
 /**
  * A trajectory reached its existing time-resolution guard, with its last
  * rejection. The airborne wrapper consumes this numeric context to explain its
@@ -36,12 +38,7 @@ export class AutoMovieEngineMotionTrajectoryFailure extends Error {
      */
     public readonly scope?: symbol,
   ) {
-    super(
-      `integrateMotionTrajectory: the step shrank below the resolution of ${time} s` +
-        (rejection === undefined
-          ? ""
-          : `; last rejection ${rejection.kind}, h ${rejection.step} s, RMS ${rejection.rms}, physical ${rejection.physical}, probe ${rejection.probe?.time} s`),
-    );
+    super(formatMotionTrajectoryFailure(time, rejection));
     this.name = "MotionTrajectoryFailure";
   }
 }

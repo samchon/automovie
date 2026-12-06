@@ -18,9 +18,9 @@ import type {
 
 import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
-import { prepareHumanGripAperture } from "../../compose/internal/prepareHumanGripAperture";
-import { prepareHumanGripBones } from "../../compose/internal/prepareHumanGripBones";
-import { prepareHumanGripFingers } from "../../compose/internal/prepareHumanGripFingers";
+import { prepareHumanGripAperture } from "../../internal/grasp/prepareHumanGripAperture";
+import { prepareHumanGripBones } from "../../internal/pickup/prepareHumanGripBones";
+import { prepareHumanGripFingers } from "../../internal/partner-exchange/prepareHumanGripFingers";
 import { AutoMovieMotionHumanEveryday } from "../../everyday/AutoMovieMotionHumanEveryday";
 import { AutoMovieMotionHumanHandling } from "../../handling/AutoMovieMotionHumanHandling";
 import { AutoMovieMotionHumanGait } from "../../locomotion/AutoMovieMotionHumanGait";

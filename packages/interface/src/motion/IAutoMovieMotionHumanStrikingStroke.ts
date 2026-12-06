@@ -10,7 +10,7 @@ import type { IAutoMovieSuperposeMinimumJerk } from "./IAutoMovieSuperposeMinimu
  *
  * A strike aims through its target: its delivery unit would end beyond the
  * contact point, at the share where its speed has fallen to the measured share
- * of its peak at impact ({@link impactShare}), so it lands moving fast instead
+ * of its peak at impact (the impact share), so it lands moving fast instead
  * of arriving at rest. The unit's end is placed along the strike's declared
  * impact direction (straight on, across for a hook or a round kick, up for an
  * uppercut), and a correcting unit over the same span puts the joint exactly on
@@ -105,7 +105,7 @@ export namespace IAutoMovieMotionHumanStrikingStroke {
 
     /**
      * The contact second the performance resolved jointly with every other
-     * weapon (`resolveContactEvents`), or null when it resolved that
+     * weapon, or null when it resolved that
      * the weapon meets nothing; absent, as for a weapon the performance does
      * not resolve, the stroke meets nothing.
      */

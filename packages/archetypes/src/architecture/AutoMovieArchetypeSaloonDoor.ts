@@ -1,13 +1,11 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
-
-import { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
-import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
-import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
+import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
+import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeSaloonDoorData } from "./internal/AutoMovieArchetypeSaloonDoorData";
+import { SALOON_DOOR_BANDS } from "../internal/building-openings/SALOON_DOOR_BANDS";
+import { SALOON_DOOR_OPENINGS } from "../internal/building-openings/SALOON_DOOR_OPENINGS";
+import { SALOON_DOOR_UNITS } from "../internal/building-openings/SALOON_DOOR_UNITS";
+
+import { createSaloonDoorArchetype } from "../internal/building-openings/createSaloonDoorArchetype";
 
 /** Constructs paired swinging saloon door leaves in a fixed passage. */
 export namespace AutoMovieArchetypeSaloonDoor {
@@ -27,95 +25,13 @@ export namespace AutoMovieArchetypeSaloonDoor {
    *   inadmissible.
    */
   export function create(
-    params: AutoMovieArchetypeSaloonDoor.IParams = {},
+    params: AutoMovieArchetypeSaloonDoor.IParams | undefined = undefined,
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeSaloonDoor.Affordance,
     AutoMovieArchetypeSaloonDoor.Dimension
   > {
-    const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeSaloonDoor.Dimension> =
-      new AutoMovieArchetypeDrawSession<AutoMovieArchetypeSaloonDoor.Dimension>(
-        "saloonDoor",
-        AutoMovieArchetypeSaloonDoor.UNITS,
-        seed,
-        params,
-      );
-    const opening: ICreateOpening =
-      draw.model<AutoMovieArchetypeSaloonDoor.Opening>(
-        "size",
-        params.size,
-        AutoMovieArchetypeSaloonDoor.OPENINGS,
-      );
-    const d: Record<AutoMovieArchetypeSaloonDoor.Dimension, number> = {
-      ...draw.dimensions(AutoMovieArchetypeSaloonDoor.BANDS),
-      opening: opening.figures.opening!,
-    };
-    const builder: AutoMovieArchetypeBuilder<
-      AutoMovieArchetypeSaloonDoor.Affordance,
-      AutoMovieArchetypeSaloonDoor.Dimension
-    > = new AutoMovieArchetypeBuilder({
-      material: "composite",
-      acoustic: "wood",
-      id: params.id,
-      name: `saloon doors for a ${opening.name} opening`,
-      draw,
-    });
-    const half: number = d.opening / 2;
-    const middle: number = d.gap + d.height / 2;
-    for (const [hinge, push, part, sign] of [
-      ["leftLeaf", "leftPush", "leaf-left", 1],
-      ["rightLeaf", "rightPush", "leaf-right", -1],
-    ] as const) {
-      builder.box(
-        part,
-        AutoMovieEngineVector3.create(half, d.height, d.thickness),
-        AutoMovieEngineVector3.create((sign * half) / 2, middle, 0),
-        {
-          color: "#8a5a2b",
-        },
-      );
-      builder.affordance({
-        id: hinge,
-        kind: "hinge",
-        frame: AutoMovieArchetypeFrame.facing(
-          AutoMovieEngineVector3.create(sign * half, middle, d.thickness / 2),
-          AutoMovieEngineVector3.create(0, sign, 0),
-          AutoMovieEngineVector3.create(-sign, 0, 0),
-        ),
-        extent: null,
-        travel: SWING,
-        reverse: SWING,
-        parts: [part],
-      });
-      builder.affordance({
-        id: push,
-        kind: "surface",
-        frame: AutoMovieArchetypeFrame.facing(
-          AutoMovieEngineVector3.create(
-            (sign * half) / 2,
-            middle,
-            d.thickness / 2,
-          ),
-          AutoMovieEngineVector3.create(0, 0, 1),
-          AutoMovieEngineVector3.create(1, 0, 0),
-        ),
-        extent: null,
-        width: half,
-        depth: d.height,
-        rides: hinge,
-      });
-    }
-    builder.affordance({
-      id: "passage",
-      kind: "aperture",
-      frame: AutoMovieArchetypeFrame.upright(
-        AutoMovieEngineVector3.create(0, 0, 0),
-      ),
-      extent: null,
-      width: d.opening,
-      height: d.gap + d.height,
-    });
-    return builder.build(d.mass);
+    return createSaloonDoorArchetype(params, seed);
   }
 
   /**
@@ -154,13 +70,7 @@ export namespace AutoMovieArchetypeSaloonDoor {
    */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    opening: "m",
-    height: "m",
-    thickness: "m",
-    gap: "m",
-    mass: "kg",
-  };
+  > = SALOON_DOOR_UNITS;
 
   /** Catalogue clear-width labels `30in`, `32in` and `36in`. */
   export type Opening = "30in" | "32in" | "36in";
@@ -171,11 +81,7 @@ export namespace AutoMovieArchetypeSaloonDoor {
    */
   export const OPENINGS: Readonly<
     Record<Opening, Readonly<Partial<Record<Dimension, number>>>>
-  > = {
-    "30in": { opening: 30 * AutoMovieArchetypeUnits.INCH },
-    "32in": { opening: 32 * AutoMovieArchetypeUnits.INCH },
-    "36in": { opening: 36 * AutoMovieArchetypeUnits.INCH },
-  };
+  > = SALOON_DOOR_OPENINGS;
 
   /** Optional opening size, scene ID and applicable finite leaf measurements. */
   export interface IParams extends Partial<
@@ -194,43 +100,5 @@ export namespace AutoMovieArchetypeSaloonDoor {
    */
   export const BANDS: Readonly<
     Record<Exclude<Dimension, "opening">, IAutoMovieArchetypeBand>
-  > = {
-    height: AutoMovieArchetypeBand.metres(
-      40 * AutoMovieArchetypeUnits.INCH,
-      40 * AutoMovieArchetypeUnits.INCH,
-      AutoMovieArchetypeSaloonDoorData.DOORS,
-    ),
-    thickness: AutoMovieArchetypeBand.metres(
-      0.75 * AutoMovieArchetypeUnits.INCH,
-      0.75 * AutoMovieArchetypeUnits.INCH,
-      AutoMovieArchetypeSaloonDoorData.DOORS,
-    ),
-    gap: AutoMovieArchetypeBand.metres(
-      18 * AutoMovieArchetypeUnits.INCH,
-      24 * AutoMovieArchetypeUnits.INCH,
-      AutoMovieArchetypeSaloonDoorData.GAP,
-      true,
-    ),
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      8,
-      16,
-      AutoMovieArchetypeBand.TYPICAL_MASS,
-      true,
-    ),
-  };
-
-  interface ICreateOpening {
-    name: AutoMovieArchetypeSaloonDoor.Opening | undefined;
-    figures: Readonly<
-      Partial<Record<AutoMovieArchetypeSaloonDoor.Dimension, number>>
-    >;
-  }
+  > = SALOON_DOOR_BANDS;
 }
-
-/*
- * A leaf's opening on its gravity hinge, degrees: Swinging Cafe Doors' standard
- * gravity hinge, which "can be locked open in either direction" at 125 degrees
- * (https://swingingcafedoors.com/hardware-info).
- */
-const SWING: number = 125;

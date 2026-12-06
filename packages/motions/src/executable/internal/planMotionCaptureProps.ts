@@ -1,7 +1,7 @@
 import type { IAutoMoviePose, IAutoMovieVector3 } from "@automovie/interface";
 
-import { markMotionCaptureCase } from "../../capture/internal/markMotionCaptureCase";
-import { planMotionCaptureInstants } from "../../capture/internal/planMotionCaptureInstants";
+import { markMotionCaptureCase } from "../../internal/capture/markMotionCaptureCase";
+import { planMotionCaptureInstants } from "../../internal/capture/planMotionCaptureInstants";
 import type { IMotionCaptureCase } from "./IMotionCaptureCase";
 import type { IMotionCaptureProps } from "./IMotionCaptureProps";
 

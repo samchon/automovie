@@ -6,7 +6,7 @@ export interface IAutoMovieResolveZoneWhereValue {
    */
   bearing: number;
   /**
-   * Radial fraction in [0, 1], checked by resolveZone; zero selects the
+   * Radial fraction in [0, 1], checked by the zone resolution; zero selects the
    * centre and one the boundary. Height remains zone.center.y.
    */
   share: number;

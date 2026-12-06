@@ -1,4 +1,4 @@
-import { AutoMovieRenderInspectionKeys } from "../scene/AutoMovieRenderInspectionKeys";
+import { CAPTURE_PLAN_KEYS } from "../internal/capture-host/CAPTURE_PLAN_KEYS";
 
 /**
  * Every key `parseCapturePlanRequest` reads, in the order
@@ -10,27 +10,5 @@ import { AutoMovieRenderInspectionKeys } from "../scene/AutoMovieRenderInspectio
  * options under the same names, and a test enumerates them against each host's
  * mapping.
  */
-export const AutoMovieRenderCapturePlanKeys: readonly string[] = [
-  "subject",
-  "from",
-  "to",
-  "rate",
-  "at",
-  "events",
-  "cue",
-  "entry",
-  "window",
-  "threshold",
-  "views",
-  "passes",
-  "sweep",
-  "margin",
-  "stages",
-  "longest",
-  "smallest",
-  "reduction",
-  "round",
-  "compare",
-  "tolerance",
-  ...AutoMovieRenderInspectionKeys,
-];
+export const AutoMovieRenderCapturePlanKeys: readonly string[] =
+  CAPTURE_PLAN_KEYS;

@@ -1,9 +1,7 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type { IAutoMovieVector3 } from "@automovie/interface";
-
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { AutoMovieArchetypeStick } from "./AutoMovieArchetypeStick";
-import { StickBuild } from "./internal/StickBuild";
+
+import { createCricketBatArchetype } from "../internal/sport-implements/createCricketBatArchetype";
 
 /** Canonical producer and authoring contract for CricketBat. */
 export namespace AutoMovieArchetypeCricketBat {
@@ -22,48 +20,13 @@ export namespace AutoMovieArchetypeCricketBat {
    *   cannot be realized.
    */
   export function create(
-    params: AutoMovieArchetypeCricketBat.IParams = {},
+    params: AutoMovieArchetypeCricketBat.IParams | undefined = undefined,
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeCricketBat.Affordance,
     AutoMovieArchetypeCricketBat.Dimension
   > {
-    const {
-      builder,
-      d,
-    }: ReturnType<
-      typeof StickBuild.draw<AutoMovieArchetypeCricketBat.Affordance>
-    > = StickBuild.draw("cricketBat", params, seed);
-    const length: number = d.length!;
-    const head: number = d.head!;
-    const width: number = d.width!;
-    const depth: number = d.depth!;
-
-    builder.box(
-      "blade",
-      AutoMovieEngineVector3.create(width, head, depth),
-      AutoMovieEngineVector3.create(0, head / 2, 0),
-      {
-        color: "#e8d3a1",
-      },
-    );
-    builder.rod(
-      "handle",
-      HANDLE / 2,
-      AutoMovieEngineVector3.create(0, head, 0),
-      AutoMovieEngineVector3.create(0, length, 0),
-      {
-        color: "#1d1d1d",
-      },
-    );
-    const face: IAutoMovieVector3 = AutoMovieEngineVector3.create(
-      0,
-      head / 2,
-      depth / 2,
-    );
-    const faceWidth: number = width;
-    StickBuild.contacts(builder, length, head, face, faceWidth, "round");
-    return builder.build(d.mass!);
+    return createCricketBatArchetype(params, seed);
   }
   /**
    * The dimensions this producer draws or derives, in metres unless the draw
@@ -91,8 +54,3 @@ export namespace AutoMovieArchetypeCricketBat {
     "id" | "length" | "head" | "width" | "depth" | "mass"
   >;
 }
-
-/*
- * The retained cricket handle diameter, metres. A shape estimate.
- */
-const HANDLE: number = 0.035;

@@ -1,0 +1,52 @@
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPrepared,
+} from "@automovie/interface";
+import type {
+  AutoMovieMotionHumanUtensilTasks,
+} from "../../tasks/AutoMovieMotionHumanUtensilTasks";
+import {
+  AutoMovieMotionHumanAuthoring,
+  AutoMovieMotionHumanBase,
+  AutoMovieMotionHumanCustody,
+  AutoMovieMotionHumanPhases,
+} from "../../authoring";
+
+/**
+ * Guide the held wrench through the authored turn keys.
+ *
+ * @see https://www.ccohs.ca/oshanswers/safety_haz/hand_tools/wrenches.html
+ */
+export function prepareHumanWrenchTurn(
+  context: IAutoMovieMotionHumanActionContext<AutoMovieMotionHumanUtensilTasks.IWrenchTurn>,
+): IAutoMovieMotionHumanPrepared {
+  const { wrench, side, frame, via, turned, firstSeconds, finishSeconds }: AutoMovieMotionHumanUtensilTasks.IWrenchTurn =
+    context.params;
+  const phases: IAutoMovieMotionHumanPhases<"start" | "turning" | "via" | "turned" | "end"> =
+    AutoMovieMotionHumanPhases.sequence(context, {
+      phases: [
+        { name: "turning", length: firstSeconds, fixed: true, event: false },
+        { name: "via", length: finishSeconds, fixed: true, event: false },
+        { name: "turned", length: 0, fixed: true },
+      ],
+    });
+  return AutoMovieMotionHumanAuthoring.prepare(context, {
+    phases,
+    base: AutoMovieMotionHumanBase.entered(context, { phases }),
+    parts: [
+      AutoMovieMotionHumanCustody.move(context, {
+        phases,
+        prop: wrench,
+        lead: side,
+        frame,
+        path: [
+          { time: "via", pose: via },
+          { time: "turned", pose: turned },
+        ],
+      }),
+    ],
+    decisive: "turned",
+    family: "wrenchTurn",
+  });
+}

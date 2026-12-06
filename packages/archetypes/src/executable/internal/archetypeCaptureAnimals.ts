@@ -6,18 +6,20 @@ import type {
 import { AutoMovieArchetypeHorse } from "../../animals/AutoMovieArchetypeHorse";
 import { AutoMovieArchetypeQuadrupedBody } from "../../animals/AutoMovieArchetypeQuadrupedBody";
 import { AutoMovieArchetypeQuadrupedSkeleton } from "../../animals/AutoMovieArchetypeQuadrupedSkeleton";
-import { EquineHarness } from "../../animals/equine/EquineHarness";
-import { EquineSaddle } from "../../animals/equine/EquineSaddle";
-import type { archetypeCaptureCatalog } from "./archetypeCaptureCatalog";
-import { archetypeCaptureSubject } from "./archetypeCaptureSubject";
+import { EQUINE_HARNESS_HEAD } from "../../internal/equine-equipment/EQUINE_HARNESS_HEAD";
+import { EQUINE_SADDLE_HEAD } from "../../internal/equine-equipment/EQUINE_SADDLE_HEAD";
+import type { IArchetypeCaptureMember } from "./capture-subjects/IArchetypeCaptureMember";
+import type { IArchetypeCaptureSubject } from "./capture-subjects/IArchetypeCaptureSubject";
+import { createStillArchetypeCaptureSubject } from "./capture-subjects/createStillArchetypeCaptureSubject";
 
-/*
+/**
  * Canonical coarse rig poses with their carried tack and contact marks.
- * Returns: Rest, neck-turn and head-turn views of the same seeded horse with
- * riding and harness tack.
+ *
+ * @returns Rest, neck-turn and head-turn views of the same seeded horse with
+ *   riding and harness tack.
  */
 export function archetypeCaptureAnimals(): Readonly<
-  Record<string, archetypeCaptureCatalog.ISubject>
+  Record<string, IArchetypeCaptureSubject>
 > {
   const horse: ReturnType<typeof AutoMovieArchetypeHorse.create> =
     AutoMovieArchetypeHorse.create({ tack: "both" }, 12);
@@ -30,7 +32,7 @@ export function archetypeCaptureAnimals(): Readonly<
       ): string => bone.bone,
     ),
   );
-  const head: readonly string[] = [...EquineHarness.HEAD, ...EquineSaddle.HEAD];
+  const head: readonly string[] = [...EQUINE_HARNESS_HEAD, ...EQUINE_SADDLE_HEAD];
   // The carrier of each part and contact at its place; a bone part has none.
   const parts: (AutoMovieArchetypeQuadrupedBody.Bone | undefined)[] =
     horse.parts.map(
@@ -65,8 +67,8 @@ export function archetypeCaptureAnimals(): Readonly<
       contacts,
     );
   }
-  const subject: archetypeCaptureCatalog.ISubject =
-    archetypeCaptureSubject.still({
+  const subject: IArchetypeCaptureSubject =
+    createStillArchetypeCaptureSubject({
       "horse-rest": horse,
       "horse-neck": turn("neck"),
       "horse-head": turn("head"),
@@ -76,8 +78,8 @@ export function archetypeCaptureAnimals(): Readonly<
       ...subject,
       members: subject.members.map(
         (
-          member: archetypeCaptureCatalog.IMember,
-        ): archetypeCaptureCatalog.IMember => ({ ...member, reference: horse }),
+          member: IArchetypeCaptureMember,
+        ): IArchetypeCaptureMember => ({ ...member, reference: horse }),
       ),
     },
   };

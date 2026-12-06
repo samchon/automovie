@@ -1,0 +1,68 @@
+import type {
+  IAutoMovieDrawCall,
+  IAutoMovieInspectionViewNamed,
+} from "@automovie/interface";
+
+import type { IAutoMovieRenderInspectionHandle } from "../../scene/IAutoMovieRenderInspectionHandle";
+import type { IAutoMovieRenderViewerSubjectBounds } from "../../scene/IAutoMovieRenderViewerSubjectBounds";
+import type { IDrawFraming } from "./IDrawFraming";
+import type { IDrawPlacement } from "./IDrawPlacement";
+import { inspectDrawPlacement } from "./inspectDrawPlacement";
+import { uniteSubjectBounds } from "./uniteSubjectBounds";
+
+/**
+ * The framing box of a fitted view over the call's seconds: each framing
+ * second placed and inspected, and the union of what the inspection leaves
+ * drawn, or its focus, measured once per view text, selection and span of
+ * seconds.
+ */
+export async function frameDrawPlacement(
+  placement: IDrawPlacement,
+  call: IAutoMovieDrawCall,
+  view: IAutoMovieInspectionViewNamed,
+): Promise<IAutoMovieRenderViewerSubjectBounds | null> {
+  function same<T>(left: readonly T[], right: readonly T[]): boolean {
+    return (
+      left.length === right.length &&
+      left.every((value: T, i: number): boolean => value === right[i])
+    );
+  }
+  const request: IAutoMovieDrawCall["request"] = call.request;
+  const framings: IDrawFraming[] = placement.framings.get(call.view) ?? [];
+  const known: IDrawFraming | undefined = framings.find(
+    (framing: IDrawFraming): boolean =>
+      framing.request.surface === request.surface &&
+      framing.request.reach === request.reach &&
+      framing.request.ticks === request.ticks &&
+      same(framing.request.parts, request.parts) &&
+      same(framing.request.hide, request.hide) &&
+      same(framing.request.marks, request.marks) &&
+      same(framing.request.trail, request.trail) &&
+      same(framing.frame, call.frame),
+  );
+  if (known !== undefined) return known.bounds;
+  let union: IAutoMovieRenderViewerSubjectBounds | null = null;
+  for (const seconds of call.frame) {
+    const handle: IAutoMovieRenderInspectionHandle = await inspectDrawPlacement(
+      placement,
+      call.request,
+      seconds,
+    );
+    union = uniteSubjectBounds(union, handle.bounds(view.focus));
+  }
+  framings.push({
+    request: {
+      parts: [...request.parts],
+      hide: [...request.hide],
+      surface: request.surface,
+      marks: [...request.marks],
+      trail: [...request.trail],
+      reach: request.reach,
+      ticks: request.ticks,
+    },
+    frame: [...call.frame],
+    bounds: union,
+  });
+  placement.framings.set(call.view, framings);
+  return union;
+}

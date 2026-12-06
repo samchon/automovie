@@ -94,13 +94,13 @@ export namespace IAutoMovieMotionHumanClinch {
   /**
    * The partner's region each hand grips and the sideways offset across it, a
    * share of the partner's half shoulder width toward the partner's left.
-   * Result returned by clinch.regions. The region and offset by hand.
+   * The region and offset by hand.
    */
   export type IRegionsResult = Record<AutoMovieHumanSide, IRegionsResultEntry>;
 
   /**
    * A partner's region on displayed bones, moved across by a share of the half
-   * shoulder width toward the partner's left. Result returned by clinch.place.
+   * shoulder width toward the partner's left.
    * The point and outward normal, world.
    */
   export interface IPlaceResult {

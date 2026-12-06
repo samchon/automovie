@@ -1,25 +1,10 @@
-import type {
-  AutoMovieMotionHumanChannelClaim,
-  IAutoMovieMotionHumanActionContext,
-  IAutoMovieMotionHumanBase,
-  IAutoMovieMotionHumanClimbStairs,
-  IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPrepared,
-  IAutoMovieMotionHumanPreparedCuts,
-  IAutoMovieMotionHumanPreparedPart,
-  IAutoMovieMotionHumanStep,
-  IAutoMovieMotionHumanSupport,
-  IAutoMovieVector3,
-} from "@automovie/interface";
-
-import { AutoMovieMotionHumanAuthoring } from "../authoring/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBase } from "../authoring/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanCut } from "../authoring/AutoMovieMotionHumanCut";
-import { AutoMovieMotionHumanPhases } from "../authoring/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanStep } from "../authoring/AutoMovieMotionHumanStep";
-import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
-import { HUMAN_SUPPORT_SCRAMBLE } from "../lexicon/presets/HUMAN_SUPPORT_SCRAMBLE";
-import { HUMAN_SUPPORT_SLIDE_OFF } from "../lexicon/presets/HUMAN_SUPPORT_SLIDE_OFF";
+import type { IAutoMovieVector3, IAutoMovieMotionHumanStep, IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanPrepared, IAutoMovieMotionHumanSupport, IAutoMovieMotionHumanBase, IAutoMovieMotionHumanClimbStairs } from "@automovie/interface";
+import { terrainMediumWalk } from "../internal/terrain/terrainMediumWalk";
+import { terrainSupport } from "../internal/terrain/terrainSupport";
+import { terrainScramble } from "../internal/terrain/terrainScramble";
+import { terrainSlideOff } from "../internal/terrain/terrainSlideOff";
+import { terrainTraverse } from "../internal/terrain/terrainTraverse";
+import { terrainClimbStairs } from "../internal/terrain/terrainClimbStairs";
 
 /**
  * Action templates that move a person across terrain.
@@ -65,29 +50,7 @@ export namespace AutoMovieMotionHumanTerrain {
   export function mediumWalk(
     context: IAutoMovieMotionHumanActionContext<IMediumWalk>,
   ): IAutoMovieMotionHumanPrepared {
-    const { to, via, medium }: IMediumWalk = context.params;
-    const walk: IAutoMovieMotionHumanStep.IPreparedLocomotion =
-      AutoMovieMotionHumanStep.prepareLocomote(context, {
-        mode: "walk",
-        path: [...(via ?? []), to],
-        turn: "step",
-        ...(medium === undefined ? {} : { medium }),
-      });
-    const phases: IAutoMovieMotionHumanPhases<
-      "start" | "travel" | "arrived" | "end"
-    > = AutoMovieMotionHumanPhases.sequence(context, {
-      phases: [{ name: "travel", length: walk.end, fixed: true, event: false }],
-      names: { end: "arrived" },
-    });
-    return AutoMovieMotionHumanAuthoring.prepare(context, {
-      phases,
-      base: walk.place({ phases, start: "travel", end: "end" }),
-      parts: [],
-      family: "mediumWalk",
-      decisive: "arrived",
-      interrupts: MEDIUM_WALK_CUTS,
-      yields: ["head", "leftArm", "rightArm", "leftHand", "rightHand"],
-    });
+    return terrainMediumWalk(context);
   }
 
   /**
@@ -107,26 +70,7 @@ export namespace AutoMovieMotionHumanTerrain {
   export function support(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSupport.IParams>,
   ): IAutoMovieMotionHumanPrepared {
-    const base: IAutoMovieMotionHumanPreparedPart & {
-      end: number;
-    } = AutoMovieMotionHumanBase.support(context, context.params);
-    const yields: AutoMovieMotionHumanChannelClaim[] = ["head"];
-    if (!base.contacts.some(({ part }): boolean => part === "leftHand"))
-      yields.push("leftArm", "leftHand");
-    if (!base.contacts.some(({ part }): boolean => part === "rightHand"))
-      yields.push("rightArm", "rightHand");
-    return AutoMovieMotionHumanAuthoring.prepare(context, {
-      phases: AutoMovieMotionHumanPhases.sequence(context, {
-        phases: [
-          { name: "support", length: base.end, fixed: true, event: false },
-        ],
-      }),
-      base,
-      parts: [],
-      family: "support",
-      interrupts: SUPPORT_CUTS,
-      yields,
-    });
+    return terrainSupport(context);
   }
 
   /**
@@ -143,10 +87,7 @@ export namespace AutoMovieMotionHumanTerrain {
   export function scramble(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSupport.IRow>,
   ): IAutoMovieMotionHumanPrepared {
-    return support({
-      ...context,
-      params: { ...context.params, ...HUMAN_SUPPORT_SCRAMBLE },
-    });
+    return terrainScramble(context);
   }
 
   /**
@@ -165,19 +106,7 @@ export namespace AutoMovieMotionHumanTerrain {
   export function slideOff(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanSupport.IRow>,
   ): IAutoMovieMotionHumanPrepared {
-    const params: IAutoMovieMotionHumanBase.ISupportStances = {
-      ...context.params,
-      stances: HUMAN_SUPPORT_SLIDE_OFF.stances.map(
-        (stance: IAutoMovieMotionHumanSupport.IStance, index: number):
-          IAutoMovieMotionHumanSupport.IStance => {
-          if (index === 2) return stance;
-          const { prefer: _prefer, ...supported } = stance;
-          return supported;
-        },
-      ),
-      ends: { kind: "standing" },
-    };
-    return support({ ...context, params });
+    return terrainSlideOff(context);
   }
 
   /** One authored footfall or bearing slide on the terrain. */
@@ -240,67 +169,7 @@ export namespace AutoMovieMotionHumanTerrain {
   export function traverse(
     context: IAutoMovieMotionHumanActionContext<ITraverse>,
   ): IAutoMovieMotionHumanPrepared {
-    const { steps, settle, lift, on }: ITraverse = context.params;
-    const movement: readonly IAutoMovieMotionHumanPhases.IPhase[] = steps.map(
-      (
-        step: ITraverseStep,
-        index: number,
-      ): IAutoMovieMotionHumanPhases.IPhase => ({
-        name: `step${index + 1}`,
-        length: step.seconds,
-        event: false,
-        fixed: true,
-      }),
-    );
-    const phases: IAutoMovieMotionHumanPhases<string> =
-      AutoMovieMotionHumanPhases.sequence(context, {
-        phases: [
-          ...movement,
-          {
-            name: "arrived",
-            length: AutoMovieMotionHumanRefusal.Bound.above(
-              "settle",
-              settle,
-              0,
-              "s",
-            ),
-            fixed: true,
-          },
-        ],
-      });
-    return AutoMovieMotionHumanAuthoring.prepare(context, {
-      phases,
-      base: AutoMovieMotionHumanBase.footwork(context, {
-        phases,
-        start: "start",
-        end: "arrived",
-        steps: steps.map(
-          (
-            { seconds: _seconds, ...step }: ITraverseStep,
-            index: number,
-          ): IAutoMovieMotionHumanBase.IFootfall<string> => ({
-            ...step,
-            time: movement[index + 1]?.name ?? "arrived",
-          }),
-        ),
-        ...(lift === undefined ? {} : { lift }),
-        ...(on === undefined ? {} : { on }),
-      }),
-      parts: [],
-      decisive: "arrived",
-      family: "traverseTerrain",
-      interrupts: AutoMovieMotionHumanCut.table({
-        rows: [
-          {
-            target: "traverseTerrain",
-            window: { start: "arrived", end: 1 },
-            blend: "deliberate",
-            keep: ["stanceFoot"],
-          },
-        ],
-      }),
-      yields: ["head", "leftArm", "rightArm", "leftHand", "rightHand"],
-    });
+    return terrainTraverse(context);
   }
 
   /**
@@ -348,69 +217,6 @@ export namespace AutoMovieMotionHumanTerrain {
   export function climbStairs(
     context: IAutoMovieMotionHumanActionContext<IAutoMovieMotionHumanClimbStairs.IParams>,
   ): IAutoMovieMotionHumanPrepared {
-    const { manner, ...flight }: IAutoMovieMotionHumanClimbStairs.IParams =
-      context.params;
-    const climbed: IAutoMovieMotionHumanStep.IClimbed =
-      AutoMovieMotionHumanStep.climbing(context, flight);
-    const phases: IAutoMovieMotionHumanPhases<string> =
-      AutoMovieMotionHumanPhases.sequence(context, {
-        ...(manner === undefined ? {} : { manner }),
-        phases: [
-          { name: "climb", length: climbed.duration, event: false },
-          { name: "arrived", length: climbed.settle },
-        ],
-      });
-    return AutoMovieMotionHumanAuthoring.prepare(context, {
-      phases,
-      base: AutoMovieMotionHumanBase.entered(context, { phases }),
-      parts: [
-        AutoMovieMotionHumanStep.climb(context, {
-          ...flight,
-          phases,
-          end: "arrived",
-        }),
-      ],
-      decisive: "arrived",
-      // The climb ends into standing or walking once both feet are on the last
-      // tread.
-      interrupts: AutoMovieMotionHumanCut.table({
-        rows: [
-          {
-            target: "stand",
-            window: { start: "arrived", end: 1 },
-            blend: "deliberate",
-          },
-          {
-            target: "walk",
-            window: { start: "arrived", end: 1 },
-            blend: "deliberate",
-          },
-        ],
-      }),
-      // A hand on the rail is the rail's; the other arm stays free.
-      ...(flight.rail === undefined
-        ? { yields: ["head", "leftHand", "rightHand", "leftArm", "rightArm"] }
-        : flight.rail.hand === "left"
-          ? { yields: ["head", "rightArm", "rightHand"] }
-          : { yields: ["head", "leftArm", "leftHand"] }),
-    });
+    return terrainClimbStairs(context);
   }
 }
-
-/** Keep the final stance across a cut to the next action on foot. */
-const MEDIUM_WALK_CUTS: IAutoMovieMotionHumanPreparedCuts =
-  AutoMovieMotionHumanCut.table({
-    rows: ["stand", "walk", "mediumWalk"].map(
-      (target) => ({
-        target,
-        window: { start: "arrived", end: 1 },
-        keep: ["stanceFoot"],
-      }) as const,
-    ),
-  });
-
-/** The historical support sequence can yield to a stand throughout the act. */
-const SUPPORT_CUTS: IAutoMovieMotionHumanPreparedCuts =
-  AutoMovieMotionHumanCut.table({
-    rows: [{ target: "stand", window: "anytime", blend: "deliberate" }],
-  });

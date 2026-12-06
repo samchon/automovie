@@ -7,6 +7,7 @@
   },
   "main": "src/index.ts",
   "scripts": {
+    "test": "node --enable-source-maps ../../tooling/test-runner/unit.config.mts --package",
     "build": "rimraf lib && ttsc",
     "prepack": "node ../../scripts/copy-package-files.ts",
     "evidence": "evidence",
@@ -23,6 +24,8 @@
   "files": [
     "lib",
     "src",
+    "!src/**/*.test.ts",
+    "!src/**/*.test.tsx",
     "!lib/capture",
     "!lib/executable",
     "!src/capture",

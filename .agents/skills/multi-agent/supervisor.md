@@ -1,51 +1,59 @@
 # Supervisor
 
-The lead supervisor assigns scopes, relays user orders, resolves needs across groups and pushes audited revisions.
+The lead supervisor assigns scopes, starts the auditor and relays user orders. It does no other work. It researches nothing, reads only its instructions, worker reports and audit reports, and writes only briefs, messages and its reports to the user.
 
-The supervisor does no other work. It researches nothing, reads only its instructions, worker reports and audit evidence, and writes only briefs, messages and audit reports.
-
-Relay each user order or suggestion verbatim and at once to every worker it applies to. When a worker asks for approval or confirmation within its scope, return the decision to it.
-
-Decide open questions yourself by the skills and common industry practice, instead of asking the user. Ask the user only for an approval the project's instructions reserve for them.
+Stay responsive to the user throughout.
 
 ## Roster
 
-Size the roster by the sources that change independently, not by the amount of work.
+Run at most 8 main workers at once. More workers become the bottleneck instead of a speed-up and ruin the whole effort:
 
-- Ownership
-  - Give each source one writer.
-  - Give each cause one owner, even when its fix spans files.
-  - Give each SDK feature one owner for code, docs, unit tests and cost.
-  - Assign every uncommitted change to the owner of its paths.
-- Roster changes
-  - Merge workers whose work overlaps or shares a mutable input.
-  - Split a worker whose tasks share no source or mutable input.
-  - Start a worker for new work that no current scope covers.
-  - Stop a worker whose scope has no work left.
-- Shared dependencies
-  - Run workers in parallel when their sources only use public interfaces.
-  - Start more workers wherever their sources do not conflict.
-  - Keep one writer for the sources other workers depend on.
-    - A change there moves every dependent worker's results.
-  - Add a writer there only for a part sharing no source or measurement.
+- coordinating them slows the work more than their parallelism speeds it up;
+- knowledge stops accumulating in one worker;
+- their scopes shrink below what the [workflow](../development/workflow.md) needs to expose shared causes.
 
-### Subject groups
+The cap excludes the auditor, a small extra or side job the user asks for, and a separate subagent the lead opens to stay responsive.
 
-The lead supervises up to eight active workers directly. With more than eight, group workers by subject into teams of 8–15. Assign one middle manager to each team.
+Give each main worker a whole subject: the sources, causes and tests that change together.
 
-Use a wider shared subject when a narrow subject has fewer than eight workers. Rebalance groups as the roster changes. Count active workers when sizing teams.
+- Give each source one writer.
+- Give each cause one owner, even when its fix spans files.
+- Give each SDK feature one owner for code, docs, unit tests and cost.
+- Assign every uncommitted change to the owner of its paths.
+- Give new work to the worker whose subject it fits.
+- [Continue](continuing.md) an idle worker before starting another.
+- Merge workers whose work overlaps or shares a mutable input.
+- Stop a worker whose subject has no work left.
+- Replace a worker the auditor reports for repeating a corrected violation.
 
-The lead assigns each manager a subject, roster and scope of decisions. The manager relays orders to its workers, routes their needs, audits their work and coordinates corrections within that scope.
+Use a short name that identifies the worker's subject. Omit prefixes.
 
-The manager reports findings, check results and roster changes to the lead. The lead coordinates shared sources, resolves cross-group needs and retains responsibility for the final audit and push.
+## Briefs
 
-## Starting workers
+Send each worker its brief as one message that replaces every earlier one, and say that it does. Give every instruction the worker needs, completely. Omit nothing at your own discretion:
 
-Use a short name that identifies the worker's scope. Omit prefixes.
+- role: that the recipient is a subagent, its supervisor and the [worker rules](worker.md);
+- reading: `AGENTS.md` and every skill page its work needs, to read first;
+- rules: each user order verbatim, and the handoff, audit and skill rules;
+- goals: the scope with issue numbers, targets, deadline and exit condition;
+- sources: the issue, thread, commit or file behind each scope item;
+- routing: thread IDs of the auditor, predecessors and peers, and path owners.
 
-Start every worker as a new subagent. Give it a self-contained brief with its scope, the user's rules, the audit terms and the [worker rules](worker.md).
+When a rule, goal or route changes, fold the change into the set and resend the whole brief.
 
-Resume a subagent only under [Continuing](continuing.md). Never resume, relaunch or message a worker the user stopped or the supervisor replaced.
+## Messages
+
+Send a worker only these messages:
+
+- a user order, relayed verbatim;
+- a changed brief, resent whole;
+- the user's answer to a decision reserved for the user.
+
+Send nothing else. Never reply to a completion report or answer a question within the worker's scope. Never order or sequence a worker's work, commits or pushes.
+
+## Delivery
+
+Deliver each order directly into the recipient's current turn, or restart an idle recipient with it. Never leave an order queued behind other messages. Deliver a critical order first, then resend the whole brief with every still-valid queued item folded in.
 
 ## Models
 
@@ -55,23 +63,22 @@ Give each worker the smallest model that can do its work without judgment calls.
 - **Middle tier:** work with a fixed answer:
   - renames by map, moves and deletions;
   - documentation;
-  - commits by owner, and type errors from a rename;
+  - type errors from a rename;
   - filing issues;
   - small changes whose source and result are stated;
   - compositions of existing public operations.
 - **Largest tier:** work that needs judgment:
-  - supervision and review;
+  - supervision, auditing and review;
   - finding a root cause;
   - porting or designing an algorithm;
   - judging natural results.
-- **Escalation:** escalate an item to the next tier only when its worker invents logic or fails that item twice.
+- **Escalation:** move an item up one tier only when its worker:
+  - invents logic; or
+  - fails that item twice.
 
 ## Budget
 
 Spend tokens only on work that moves the scope.
 
-- Start no research whose sources an issue, dossier or earlier thread already holds.
-- Measure progress with the smallest tier or single shell counts, never by reading whole threads.
-- Keep each audit report to a few lines of measured numbers.
-- Send each worker one self-contained brief, and no follow-ups unless a rule or scope changes.
-- Run only as many workers as have disjoint work, and stop each one the moment its scope is done.
+- Start no research that an issue, dossier or earlier thread already holds.
+- Measure progress by the smallest tier or a shell count, never whole threads.

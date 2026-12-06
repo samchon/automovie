@@ -55,8 +55,8 @@ import type { IAutoMovieMotionTarget } from "./IAutoMovieMotionTarget";
  * both intervals by 1.06 at novice, 1.04 at amateur, 1.02 at trained and 1.0 at
  * elite, so a lone rear straight takes 0.33, 0.32, 0.315 and 0.31 s and the
  * intervals are 0.37 and 0.48 s at novice (the novice
- * ratio from Vagner et al. 2023, the levels between on a smoothstep,
- * `HumanSkill.LEVELS`; the intervals' scaling is derived and provisional, as
+ * ratio from Vagner et al. 2023, the levels between on a smoothstep;
+ * the intervals' scaling is derived and provisional, as
  * their study split no skill levels), and its
  * `recovery` skill the return by 1.4, 1.3, 1.1 and 1.0. A seeded timing
  * variability, 7 % of the time and 25 ms at novice to 2.5 % and 10 ms at elite,

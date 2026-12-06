@@ -1,0 +1,52 @@
+import type { IAutoMovieHumanLegBones } from "@automovie/interface";
+
+import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { humanLegBonesOf } from "./humanLegBonesOf";
+
+const TOLERANCE: number = 1e-9;
+const INPUT: IAutoMovieHumanLegBones.IInput = {
+  stature: 1700,
+  scale: 1,
+  ankleHeight: 70,
+  medial: 1.2,
+  hipForward: 10,
+  ankleForward: -20,
+};
+
+describe("humanLegBonesOf", () => {
+  test("sets the hip and knee heights from stature and the ankle at its own height", () => {
+    // ANSUR II shares: hip 0.518 and knee 0.2865 of stature.
+    const bones: IAutoMovieHumanLegBones.IBones = humanLegBonesOf(INPUT);
+    assert.ok(Math.abs(bones.hip[1] - 880.6) <= TOLERANCE);
+    assert.ok(Math.abs(bones.knee[1] - 487.05) <= TOLERANCE);
+    assert.equal(bones.ankle[1], 70);
+    assert.equal(bones.hip[0], 10);
+    assert.equal(bones.ankle[0], -20);
+  });
+
+  test("places the hip laterally by Hara's regression on the spine-to-malleolus length", () => {
+    // LL = (880.6 + 9 - 1.2 x 70) / (1 - 0.078); Y = 8 + 0.086 LL.
+    const length: number = (880.6 + 9 - 84) / 0.922;
+    const bones: IAutoMovieHumanLegBones.IBones = humanLegBonesOf(INPUT);
+    assert.ok(Math.abs(bones.hip[2] - (8 + 0.086 * length)) <= TOLERANCE);
+  });
+
+  test("puts the knee on the straight hip-to-ankle line, the femur and tibia summing to it", () => {
+    const bones: IAutoMovieHumanLegBones.IBones = humanLegBonesOf(INPUT);
+    const whole: number = Math.hypot(
+      bones.hip[0] - bones.ankle[0],
+      bones.hip[1] - bones.ankle[1],
+      bones.hip[2] - bones.ankle[2],
+    );
+    assert.ok(Math.abs(bones.femur + bones.tibia - whole) <= TOLERANCE);
+  });
+
+  test("refuses non-positive inputs and joints that do not stand one above the other", () => {
+    assert.throws(() => humanLegBonesOf({ ...INPUT, stature: 0 }));
+    assert.throws(() => humanLegBonesOf({ ...INPUT, scale: -1 }));
+    assert.throws(() => humanLegBonesOf({ ...INPUT, ankleHeight: 0 }));
+    assert.throws(() => humanLegBonesOf({ ...INPUT, medial: 0 }));
+    // An ankle above the knee (0.2865 x 1700 = 487.05 mm).
+    assert.throws(() => humanLegBonesOf({ ...INPUT, ankleHeight: 500 }));
+  });
+});

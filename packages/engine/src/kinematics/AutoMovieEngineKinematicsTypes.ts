@@ -22,7 +22,7 @@ export namespace AutoMovieEngineKinematicsTypes {
     /**
      * A seed the caller holds for a cold fit, a branch and swivel it chose for
      * a nearby target: never the answer by itself, only a legal candidate whose
-     * exact deviation starts the bounded sweep's stop (`hingedSwivelBounded`),
+     * exact deviation starts the bounded sweep's stop,
      * which keeps it only where the sweep's choice is legal and no worse than
      * it; read only with `bound`, never with `near`.
      */
@@ -89,7 +89,7 @@ export namespace AutoMovieEngineKinematicsTypes {
     /**
      * Given a branch's poser, the closed-form start swivel, degrees: the pole
      * (mid joint toward the hint) or a term's own minimiser; null when none. A
-     * cold fit with no `tie` or `minimum` searches from it (`hingedSwivelPole`)
+     * cold fit with no `tie` or `minimum` searches from it
      * and returns a legal result that `met` accepts; otherwise the sweep
      * decides.
      */
@@ -114,7 +114,7 @@ export namespace AutoMovieEngineKinematicsTypes {
      * requested term met over intervals of swivels continues the interval the
      * seed was admitted in, in closed form: the given swivel itself where it is
      * admissible; null where the analysis does not apply or that interval
-     * vanished. A continued fit centres its search there (`hingedSwivelNear`).
+     * vanished. A continued fit centres its search there.
      */
     nearest?: (
       posed: (swivel: number) => AutoMovieEngineHingedArmSwivel.IPoseResult,

@@ -4,22 +4,32 @@ import type {
   IAutoMovieMotionHumanActionContext,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanGait,
-  IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPrepared,
-  IAutoMovieMotionHumanPreparedCuts,
   IAutoMovieMotionHumanStep,
   IAutoMovieMotionHumanWalkFacingYaw,
   IAutoMovieVector3,
 } from "@automovie/interface";
-
-import { AutoMovieMotionHumanAuthoring } from "../authoring/AutoMovieMotionHumanAuthoring";
-import { AutoMovieMotionHumanBase } from "../authoring/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanCut } from "../authoring/AutoMovieMotionHumanCut";
-import { AutoMovieMotionHumanEntry } from "../authoring/AutoMovieMotionHumanEntry";
-import { AutoMovieMotionHumanNavigation } from "../authoring/AutoMovieMotionHumanNavigation";
-import { AutoMovieMotionHumanPhases } from "../authoring/AutoMovieMotionHumanPhases";
-import { AutoMovieMotionHumanStep } from "../authoring/AutoMovieMotionHumanStep";
-import { AutoMovieMotionHumanRefusal } from "../law/AutoMovieMotionHumanRefusal";
+import {
+  AutoMovieMotionHumanNavigation,
+} from "../authoring/AutoMovieMotionHumanNavigation";
+import {
+  prepareHumanTravelAction,
+} from "../internal/travel-actions/prepareHumanTravelAction";
+import {
+  prepareHumanNavigatedTravel,
+} from "../internal/travel-actions/prepareHumanNavigatedTravel";
+import {
+  prepareHumanTurnInPlace,
+} from "../internal/travel-actions/prepareHumanTurnInPlace";
+import {
+  prepareHumanSideShuffle,
+} from "../internal/travel-actions/prepareHumanSideShuffle";
+import {
+  prepareHumanCrouchedTravel,
+} from "../internal/travel-actions/prepareHumanCrouchedTravel";
+import {
+  prepareHumanRouteWithStop,
+} from "../internal/travel-actions/prepareHumanRouteWithStop";
 
 /**
  * Level-floor starts, stops, turns and changes of travel direction.
@@ -152,20 +162,7 @@ export namespace AutoMovieMotionHumanLocomotion {
   export function travel(
     context: IAutoMovieMotionHumanActionContext<ITravel>,
   ): IAutoMovieMotionHumanPrepared {
-    const phases: TravelClock = travelClock(context, context.params);
-    const { seconds: _seconds, wait: _wait, hold: _hold, ...request }: ITravel =
-      context.params;
-    return AutoMovieMotionHumanAuthoring.prepare(context, {
-      interrupts: STAND_AT_END,
-      phases,
-      base: AutoMovieMotionHumanStep.locomote(context, {
-        ...request,
-        phases,
-        start: "move",
-        end: "hold",
-      }),
-      parts: [],
-    });
+    return prepareHumanTravelAction(context);
   }
 
   /**
@@ -187,16 +184,7 @@ export namespace AutoMovieMotionHumanLocomotion {
   export function navigate(
     context: IAutoMovieMotionHumanActionContext<INavigate>,
   ): IAutoMovieMotionHumanPrepared {
-    const { mesh, from, to, ...window }: INavigate = context.params;
-    const path: ITravel["path"] = AutoMovieMotionHumanNavigation.walkPath({
-      mesh,
-      from,
-      to,
-    });
-    return travel({
-      ...context,
-      params: { ...window, mode: "walk", path },
-    });
+    return prepareHumanNavigatedTravel(context);
   }
 
   /**
@@ -216,20 +204,7 @@ export namespace AutoMovieMotionHumanLocomotion {
   export function turnInPlace(
     context: IAutoMovieMotionHumanActionContext<ITurnInPlace>,
   ): IAutoMovieMotionHumanPrepared {
-    const phases: TravelClock = travelClock(context, context.params);
-    return AutoMovieMotionHumanAuthoring.prepare(context, {
-      interrupts: STAND_AT_END,
-      phases,
-      base: AutoMovieMotionHumanStep.locomote(context, {
-        phases,
-        start: "move",
-        end: "hold",
-        mode: "walk",
-        facing: context.params.facing,
-        turn: "step",
-      }),
-      parts: [],
-    });
+    return prepareHumanTurnInPlace(context);
   }
 
   /**
@@ -249,34 +224,7 @@ export namespace AutoMovieMotionHumanLocomotion {
   export function sideShuffle(
     context: IAutoMovieMotionHumanActionContext<ISideShuffle>,
   ): IAutoMovieMotionHumanPrepared {
-    AutoMovieMotionHumanEntry.base(context, ["standing"]);
-    AutoMovieMotionHumanEntry.planted(context);
-    const { travel, leadSeconds, followSeconds, hold }: ISideShuffle =
-      context.params;
-    const phases: IAutoMovieMotionHumanPhases<
-      "start" | "lead" | "follow" | "hold" | "end"
-    > = AutoMovieMotionHumanPhases.sequence(context, {
-      phases: [
-        { name: "lead", length: leadSeconds, fixed: true, event: false },
-        { name: "follow", length: followSeconds, fixed: true },
-        { name: "hold", length: hold ?? 0, fixed: true, event: false },
-      ],
-    });
-    return AutoMovieMotionHumanAuthoring.prepare(context, {
-      interrupts: STAND_AT_END,
-      decisive: "step1",
-      phases,
-      base: AutoMovieMotionHumanBase.entered(context, { phases }),
-      parts: [
-        AutoMovieMotionHumanStep.shuffle(context, {
-          phases,
-          travel,
-          start: "start",
-          end: "follow",
-          follow: { type: "step", start: "follow", end: "hold" },
-        }),
-      ],
-    });
+    return prepareHumanSideShuffle(context);
   }
 
   /**
@@ -298,37 +246,7 @@ export namespace AutoMovieMotionHumanLocomotion {
   export function crouchWalk(
     context: IAutoMovieMotionHumanActionContext<ICrouchWalk>,
   ): IAutoMovieMotionHumanPrepared {
-    const {
-      seconds: _seconds,
-      wait: _wait,
-      hold: _hold,
-      pelvis,
-      pace,
-      ...route
-    }: ICrouchWalk = context.params;
-    AutoMovieMotionHumanRefusal.Bound.within(
-      "pelvis",
-      pelvis,
-      -Infinity,
-      0,
-      "hip heights",
-      "maximum",
-    );
-    const phases: TravelClock = travelClock(context, context.params);
-    return AutoMovieMotionHumanAuthoring.prepare(context, {
-      interrupts: STAND_AT_END,
-      decisive: "arrive",
-      phases,
-      base: AutoMovieMotionHumanBase.travel(context, {
-        ...route,
-        pace: pace ?? "slow",
-        gait: { bob: { mean: pelvis, amplitude: 0 } },
-        phases,
-        start: "move",
-        end: "hold",
-      }),
-      parts: [],
-    });
+    return prepareHumanCrouchedTravel(context);
   }
 
   /**
@@ -351,68 +269,6 @@ export namespace AutoMovieMotionHumanLocomotion {
   export function routeWithStop(
     context: IAutoMovieMotionHumanActionContext<IRouteWithStop>,
   ): IAutoMovieMotionHumanPrepared {
-    const { stop, firstSeconds, secondSeconds, ...route }: IRouteWithStop =
-      context.params;
-    AutoMovieMotionHumanRefusal.Bound.above(
-      "firstSeconds",
-      firstSeconds,
-      0,
-      "s",
-    );
-    AutoMovieMotionHumanRefusal.Bound.above(
-      "secondSeconds",
-      secondSeconds,
-      0,
-      "s",
-    );
-    const phases: IAutoMovieMotionHumanPhases<
-      "start" | "first" | "resume" | "end"
-    > = AutoMovieMotionHumanPhases.sequence(context, {
-      phases: [
-        { name: "first", length: firstSeconds, fixed: true, event: false },
-        { name: "resume", length: secondSeconds, fixed: true },
-      ],
-    });
-    return AutoMovieMotionHumanAuthoring.prepare(context, {
-      interrupts: STAND_AT_END,
-      decisive: "arrive",
-      phases,
-      base: AutoMovieMotionHumanBase.travel(context, {
-        ...route,
-        phases,
-        start: "start",
-        end: "end",
-        pass: { target: stop, time: "resume" },
-      }),
-      parts: [],
-    });
+    return prepareHumanRouteWithStop(context);
   }
-}
-
-/** Shared end cut after the feet have come to rest. */
-const STAND_AT_END: IAutoMovieMotionHumanPreparedCuts =
-  AutoMovieMotionHumanCut.table({
-    rows: [{ target: "stand", window: { start: 1, end: 1 }, blend: 0 }],
-  });
-
-/** The departure and deadline on a fixed action clock. */
-type TravelClock = IAutoMovieMotionHumanPhases<
-  "start" | "wait" | "move" | "hold" | "end"
->;
-
-/** Lay out a rest-to-rest window without retiming the gait. */
-function travelClock(
-  context: IAutoMovieMotionHumanActionContext,
-  window: AutoMovieMotionHumanLocomotion.IWindow,
-): TravelClock {
-  AutoMovieMotionHumanEntry.base(context, ["standing"]);
-  AutoMovieMotionHumanEntry.planted(context);
-  AutoMovieMotionHumanRefusal.Bound.above("seconds", window.seconds, 0, "s");
-  return AutoMovieMotionHumanPhases.sequence(context, {
-    phases: [
-      { name: "wait", length: window.wait ?? 0, fixed: true, event: false },
-      { name: "move", length: window.seconds, fixed: true },
-      { name: "hold", length: window.hold ?? 0, fixed: true },
-    ],
-  });
 }

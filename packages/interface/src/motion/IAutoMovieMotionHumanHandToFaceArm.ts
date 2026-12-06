@@ -80,7 +80,7 @@ export namespace IAutoMovieMotionHumanHandToFaceArm {
 
     /**
      * The drink a held vessel's rim side was admitted with
-     * (`handToFaceVessel`), whose effector is `effector`; searched here for an
+     * whose effector is `effector`; searched here for an
      * upright effector without one.
      */
     drink?: IAutoMovieMotionHumanTouchDrink.IDrink;

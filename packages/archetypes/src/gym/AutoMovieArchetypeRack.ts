@@ -1,8 +1,14 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { RackRecipe } from "./internal/RackRecipe";
-import { createRack } from "./internal/createRack";
+import { RACK_BANDS } from "../internal/load-models/RACK_BANDS";
+import { RACK_HOOK } from "../internal/load-models/RACK_HOOK";
+import { RACK_KINDS } from "../internal/load-models/RACK_KINDS";
+import { RACK_LIP } from "../internal/load-models/RACK_LIP";
+import { RACK_POST } from "../internal/load-models/RACK_POST";
+import { RACK_SEAT } from "../internal/load-models/RACK_SEAT";
+import { RACK_UNITS } from "../internal/load-models/RACK_UNITS";
+import { createRack } from "../internal/load-models/createRack";
 
 /** Public operations for Auto Movie Archetype Rack. */
 export namespace AutoMovieArchetypeRack {
@@ -15,9 +21,7 @@ export namespace AutoMovieArchetypeRack {
    * middle lies, on the bar's axis, with `+Y` up.
    *
    * @param params The kind and any dimension the author fixes.
-   * @param seed The seed that draws every dimension left free inside its band;
-   *   absent, each takes the middle of its band.
-   * @returns The rack.
+   * @param seed Draws within each free dimension's band. Omit for midpoints.
    * @throws {AutoMovieArchetypeRefusal} For a fixed dimension outside its band.
    */
   export function create(
@@ -34,25 +38,25 @@ export namespace AutoMovieArchetypeRack {
   export type Kind = "squat";
 
   /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = RackRecipe.KINDS;
+  export const KINDS: readonly Kind[] = RACK_KINDS;
 
   /** An upright's square section, metres. An estimate, not read at a source. */
-  export const POST: number = RackRecipe.POST;
+  export const POST: number = RACK_POST;
 
   /**
    * A hook's reach before its upright, metres. An estimate, not read at a
    * source.
    */
-  export const HOOK: number = RackRecipe.HOOK;
+  export const HOOK: number = RACK_HOOK;
 
   /** A hook's thickness, metres. An estimate, not read at a source. */
-  export const LIP: number = RackRecipe.LIP;
+  export const LIP: number = RACK_LIP;
 
   /**
    * How far a resting bar's axis lies above the hook's top, metres: half a 28
    * mm bar.
    */
-  export const SEAT: number = RackRecipe.SEAT;
+  export const SEAT: number = RACK_SEAT;
 
   /**
    * The affordance ids: `rest`, where a bar laid on both hooks has its middle,
@@ -73,7 +77,7 @@ export namespace AutoMovieArchetypeRack {
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = RackRecipe.UNITS;
+  > = RACK_UNITS;
 
   /** The parameters: any free dimension fixed to a value inside its band. */
   export interface IParams extends Partial<Record<Dimension, number>> {
@@ -87,5 +91,5 @@ export namespace AutoMovieArchetypeRack {
   /** The band of each free dimension, by kind. */
   export const BANDS: Readonly<
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
-  > = RackRecipe.BANDS;
+  > = RACK_BANDS;
 }

@@ -1,12 +1,13 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeCrosstie } from "./AutoMovieArchetypeCrosstie";
 import { AutoMovieArchetypeCrowdBarrier } from "./AutoMovieArchetypeCrowdBarrier";
 import { AutoMovieArchetypeJerseyBarrier } from "./AutoMovieArchetypeJerseyBarrier";
 import { AutoMovieArchetypeRopeStanchions } from "./AutoMovieArchetypeRopeStanchions";
-import { AutoMovieArchetypeSandbag } from "./AutoMovieArchetypeSandbag";
-import { OBSTACLE_BANDS } from "./constants/OBSTACLE_BANDS";
-import { FixtureDraw } from "./internal/FixtureDraw";
+import { OBSTACLE_BANDS } from "../internal/outdoor-structures/OBSTACLE_BANDS";
+import { OBSTACLE_PRODUCERS } from "../internal/mounted-fixtures/OBSTACLE_PRODUCERS";
+import { fixtureDrawObstacle } from "../internal/mounted-fixtures/fixtureDrawObstacle";
+
+import { createObstacleArchetype } from "../internal/mounted-fixtures/createObstacleArchetype";
 
 /**
  * Creates a deterministic obstacle fixture and exposes its construction
@@ -30,8 +31,7 @@ export namespace AutoMovieArchetypeObstacle {
     AutoMovieArchetypeObstacle.Affordance,
     AutoMovieArchetypeObstacle.Dimension
   > {
-    const kind: AutoMovieArchetypeObstacle.Kind = params.kind;
-    return AutoMovieArchetypeObstacle.PRODUCERS[kind](params, seed);
+    return createObstacleArchetype(params, seed);
   }
 
   /**
@@ -109,7 +109,7 @@ export namespace AutoMovieArchetypeObstacle {
     | "mass"
     | "massPerMetre";
   /** Each dimension's unit, which its band and any model's figure for it share. */
-  export const UNITS: typeof FixtureDraw.obstacle = FixtureDraw.obstacle;
+  export const UNITS: typeof fixtureDrawObstacle = fixtureDrawObstacle;
   /**
    * The parameters: the kind, and any free dimension fixed to a value inside
    * its band.
@@ -166,15 +166,7 @@ export namespace AutoMovieArchetypeObstacle {
     Record<Kind, Readonly<Partial<Record<Dimension, IAutoMovieArchetypeBand>>>>
   > = OBSTACLE_BANDS;
   /** The fixed producer of each saved kind. */
-  export const PRODUCERS = {
-    crosstie: AutoMovieArchetypeCrosstie.create,
-    sandbag: AutoMovieArchetypeSandbag.create,
-    jerseyBarrier: AutoMovieArchetypeJerseyBarrier.create,
-    crowdBarrier: AutoMovieArchetypeCrowdBarrier.create,
-    ropeAndPosts: AutoMovieArchetypeRopeStanchions.create,
-  } as const satisfies Readonly<
-    Record<Kind, (...args: never[]) => AutoMovieArchetype>
-  >;
+  export const PRODUCERS: typeof OBSTACLE_PRODUCERS = OBSTACLE_PRODUCERS;
 
   /** The obstacles' estimated construction sizes, the shape of `ESTIMATES`. */
   export interface IEstimates {

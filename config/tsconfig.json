@@ -2,7 +2,7 @@
   "compilerOptions": {
     "target": "es2022",
     "lib": ["DOM", "ES2022"],
-    "types": ["node"],
+    "types": ["*"],
     "module": "commonjs",
     "resolveJsonModule": true,
     "declaration": true,
@@ -15,5 +15,9 @@
     "noUnusedParameters": true,
     "skipLibCheck": true
   },
-  "include": ["src"]
+  "include": ["src"],
+  "exclude": [
+    "../packages/*/src/**/*.test.ts",
+    "../packages/*/src/**/*.test.tsx"
+  ]
 }

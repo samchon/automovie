@@ -49,7 +49,7 @@ import type { IAutoMovieHumanSpinePose } from "./IAutoMovieHumanSpinePose";
  * - Convention: no source read; a stated modelling choice.
  *
  * The generator emits the skin at its bind with a rig; `AutoMovieHumanSkeleton`
- * evaluates a pose and `AutoMovieHumanRig` carries it to that skin.
+ * evaluates a pose and the rig carries it to that skin.
  */
 export interface IAutoMovieHumanPose {
   /** Eyes and jaw. */

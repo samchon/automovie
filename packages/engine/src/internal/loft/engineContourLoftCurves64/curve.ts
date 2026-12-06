@@ -1,0 +1,18 @@
+import type { AutoMovieVector3Tuple, IAutoMovieContourLoftCurves64 } from "@automovie/interface";
+import { AutoMovieEngineSolidVector } from "../../../geometry/AutoMovieEngineSolidVector";
+
+/** Index a closed polyline by cumulative arc length. */
+export function curve(
+  points: AutoMovieVector3Tuple[],
+): IAutoMovieContourLoftCurves64.ICurve {
+  const cumulative: number[] = [0];
+  for (let i: number = 0; i < points.length; i++)
+    cumulative.push(
+      cumulative[i] +
+        AutoMovieEngineSolidVector.distance(
+          points[i],
+          points[(i + 1) % points.length],
+        ),
+    );
+  return { points, cumulative, length: cumulative[cumulative.length - 1] };
+}

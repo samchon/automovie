@@ -1,0 +1,35 @@
+import type { IAutoMovieAffordance, IAutoMovieAffordanceTravelRange, IAutoMovieJoint, IAutoMovieJointCoupling, IAutoMovieJointRevolute } from "@automovie/interface";
+import { couplingOf } from "./couplingOf";
+import { affordanceTravelRange } from "../affordance-admission/affordanceTravelRange";
+
+/*
+ * An articulation affordance's joint, by the axis its kind moves about or
+ * along in its own frame (`AutoMovieAffordanceKind`), with the engine's travel
+ * range and its `follows` coupling.
+ */
+export function articulationJoint(affordance: IAutoMovieAffordance): IAutoMovieJoint {
+  const coupling: IAutoMovieJointCoupling | undefined =
+    affordance.follows === undefined
+      ? undefined
+      : couplingOf(affordance.follows);
+  const extra: { coupling?: IAutoMovieJointCoupling } =
+    coupling === undefined ? {} : { coupling };
+  const travel: IAutoMovieAffordanceTravelRange.IResult =
+    affordanceTravelRange(affordance);
+  const limit: IAutoMovieJointRevolute["limit"] = {
+    type: "range",
+    min: travel.minimum ?? -Infinity,
+    max: travel.maximum ?? Infinity,
+  };
+  if (affordance.kind === "slider")
+    return { type: "prismatic", axis: { x: 1, y: 0, z: 0 }, limit, ...extra };
+  if (
+    affordance.kind === "button" ||
+    affordance.kind === "pedal" ||
+    affordance.kind === "trigger"
+  )
+    return { type: "prismatic", axis: { x: 0, y: -1, z: 0 }, limit, ...extra };
+  if (travel.minimum === null && travel.maximum === null)
+    return { type: "continuous", axis: { x: 0, y: 1, z: 0 }, ...extra };
+  return { type: "revolute", axis: { x: 0, y: 1, z: 0 }, limit, ...extra };
+}

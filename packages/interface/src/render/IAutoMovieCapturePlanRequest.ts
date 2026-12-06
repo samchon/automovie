@@ -10,9 +10,9 @@ import type { IAutoMovieInspectionRequest } from "./IAutoMovieInspectionRequest"
  * `parseCapturePlanRequest` reads it from named text values, and
  * `formatCapturePlanRequest` writes it back.
  *
- * It names no subject's content. `planCapture` checks the views, times and mark
- * kinds against an `IAutoMovieCaptureSubject`. Only the host learns what the
- * subject offers, from the page.
+ * It names no subject's content. `AutoMovieRenderCapture.plan` checks the
+ * views, times and mark kinds against an `IAutoMovieCaptureSubject`. Only the
+ * host learns what the subject offers, from the page.
  */
 export interface IAutoMovieCapturePlanRequest {
   /** Name of the subject the host loads, or null for the host's only subject. */

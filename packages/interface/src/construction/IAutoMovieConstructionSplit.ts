@@ -1,38 +1,17 @@
 import type { IAutoMovieConstructionNode } from "./IAutoMovieConstructionNode";
 
 /**
- * Two or more parts continued from one open end of a host face (`outer` for
- * more than two), the end split into the children's loops along shared seam
- * chords: the pants topology, a trunk's crotch end into both thighs, where a
- * closing pole has no room for two ports of the children's girth.
+ * Continue an open host end into at least two child loops.
  *
- * The seam's two ends are host phases `a < b` on that end's ring. Child 0's
- * loop is the ring arc from `a` to `b`, then the straight chord back from the
- * ring point at `b` to the one at `a`. Child 1 takes the remaining arc `[b, a +
- * 2 pi]` and the same chord in reverse. The loop clock `c` runs from 0 to pi on
- * the arc, linear in host phase, then to 2 pi on the chord, linear in its
- * length. Each child's band spans from its loop to the child face's ring at
- * `rail`. The child keeps its stations beyond that ring.
+ * For two children, divide the host ring at `seam`. Each loop follows its arc
+ * over half a turn and the shared chord in opposite directions over the other
+ * half. Each child's band runs from that loop to its own `rail`, beyond which
+ * the child's stations remain.
  *
- * Each band is the engine's join strip between two ribbons (each side's own
- * 2-jet across its rail, spanned by the quintic Hermite blend): on the arc the
- * host face's own surface leaving its end, on the chord the end section's
- * normal line out of the host (a declared ruling, so the two bands meet back to
- * back along the chord, the seam's declared crease), and on the child its own
- * surface leaving the rail toward its kept side, both ribbons scaled by one
- * factor at which no column turns back along its chord. A band is G2 to the
- * host along the arc and G2 to the child along its rail, except where `crease`
- * declares the child-side meeting C0. With the straight chord the loop corners
- * at the seam's ends are declared creases; a `profile` curves the seam so that
- * it leaves both ends along the host's surface (`IProfile`). A failed premise
- * leaves both children, both bands and the host's end as they were, with one
- * diagnostic naming the split.
- *
- * Engine admission: `hostFace` a view part of the host's subtree; each
- * `partFace` a view part of its child's subtree; the two `band` names unique in
- * the tree; `a < b < a + 2 pi`, both finite; `count` a multiple of 4 of at
- * least 8; `rows` a positive integer; `rail` positive and finite; a crease's
- * bounds finite, `start <= end < start + 2 pi`, and its transition positive.
+ * Bands meet the host arc and child rail with G2 continuity. The seam and any
+ * declared corner or child-side creases are exceptions. Use `profile` for a
+ * seam that leaves the forks tangent to the host. A failed admission leaves
+ * the original host and children intact and emits one diagnostic.
  */
 export interface IAutoMovieConstructionSplit {
   /** Discriminator. */

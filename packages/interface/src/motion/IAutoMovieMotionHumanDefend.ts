@@ -30,16 +30,16 @@ import type { IAutoMovieMotionHumanDefenceOutcome } from "./IAutoMovieMotionHuma
  *   glove above the temple.
  * - `slip`: the head moved off the line by its own radius, the fist's and a
  *   margin, through the knees and a trunk lean, outside the punching arm.
- * - `roll`: the head dropped under the line by two head radii through bent knees
- *   and a forward lean, then up.
+ * - `roll`: the head dropped under the line by two head radii through bent
+ *   knees and a forward lean, then up.
  * - `sway`: the upper body leaned back over the rear foot until the head clears
  *   the line.
  * - `check`: the leg on the attacked side lifted, knee up and out, shin turned
  *   into the kick, the foot dorsiflexed (the toes-up variant).
  *
  * The defence holds until just after the strike's contact and returns to the
- * guard over one hand recovery. The geometry itself is built by
- * `defendGeometry` on the first posture after the read.
+ * guard over one hand recovery. The geometry itself is built on the first
+ * posture after the read.
  */
 export namespace IAutoMovieMotionHumanDefend {
   /** Parameters. */

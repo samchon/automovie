@@ -2,7 +2,7 @@
  * Opening a door by its handle and holding it while the leaf swings: the hand
  * reaches the handle, closes on it and goes with it, the person standing while
  * the arm alone keeps the handle and walking round with the leaf when it would
- * not. Register `HumanTravelLeaf.openDoor` to use it.
+ * not.
  *
  * The leaf's swing is the scene's: the door is a prop whose handle moves within
  * it (`IAutoMovieMotionHumanProp.point`, as an articulated door gives its

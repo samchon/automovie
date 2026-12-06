@@ -1,0 +1,14 @@
+import type { IAutoMovieHumanLegTube } from "@automovie/interface";
+import { HUMAN_LEG_SAMPLING_PHASES } from "../leg-sampling/HUMAN_LEG_SAMPLING_PHASES";
+import { humanPolarSectionRadius } from "../../loft-curves/polar-section/humanPolarSectionRadius";
+
+/**
+ * The tube's radius about its chart origin at every leg phase.
+ *
+ * @param section The tube's section at a station.
+ */
+export function humanLegSectionLawRadii(section: IAutoMovieHumanLegTube.ISection): number[] {
+  return HUMAN_LEG_SAMPLING_PHASES.map((t: number): number =>
+    humanPolarSectionRadius(section.points, [0, 0], t),
+  );
+}

@@ -34,7 +34,7 @@ export namespace IAutoMovieMotionHumanBallet {
 
     /**
      * Each foot's turn out, the hip's external rotation, degrees, at least 0;
-     * `balletStep.TURNOUT` when absent. Refused beyond the hip's range.
+     * the law's own turn-out when absent. Refused beyond the hip's range.
      */
     turnout?: number;
 

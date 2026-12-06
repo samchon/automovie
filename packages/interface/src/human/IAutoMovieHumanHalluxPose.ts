@@ -4,22 +4,24 @@
  */
 export interface IAutoMovieHumanHalluxPose {
   /**
-   * Metatarsophalangeal flexion 45, extension 70 (AAOS). Schema constraints:
-   * Minimum: -70; Maximum: 45; retained by Human's schema refinement.
+   * Metatarsophalangeal flexion 45, extension 70 (AAOS).
+   *
+   * Accepted range [-70, 45].
    */
   mtpFlexion?: number;
 
   /**
    * Metatarsophalangeal abduction away from the second toe, 15 each way
-   * (convention). Schema constraints: Minimum: -15; Maximum: 15; retained by
-   * Human's schema refinement.
+   * (convention).
+   *
+   * Accepted range [-15, 15].
    */
   mtpAbduction?: number;
 
   /**
    * Interphalangeal flexion, 0 to 90 (recalled, Greene and Heckman 1994).
-   * Schema constraints: Minimum: 0; Maximum: 90; retained by Human's schema
-   * refinement.
+   *
+   * Accepted range [0, 90].
    */
   ipFlexion?: number;
 }

@@ -7,7 +7,7 @@ import type { IAutoMovieMotionMeetingTiming } from "./IAutoMovieMotionMeetingTim
 
 /**
  * A reusable meeting law declaring roles, contact targets and timing, with
- * optional placement and coupling capabilities. motionMeeting resolves
+ * optional placement and coupling capabilities. The engine resolves
  * it against the participating performers.
  */
 export interface IAutoMovieMotionMeetingKind {
@@ -72,6 +72,7 @@ export interface IAutoMovieMotionMeetingKind {
   ): IAutoMovieMotionCoupling;
 }
 
+/** The contact surface a meeting reads. */
 export namespace IAutoMovieMotionMeetingKind {
   /**
    * A contact's world point and outward normal before the meeting grants solid

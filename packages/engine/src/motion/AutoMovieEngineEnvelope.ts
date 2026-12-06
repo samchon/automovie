@@ -1,4 +1,13 @@
-import { AutoMovieEngineMath } from "../math/AutoMovieEngineMath";
+import {
+  prepareLerp as prepareLerpImplementation,
+  prepareSmooth as prepareSmoothImplementation,
+  prepareSmoother as prepareSmootherImplementation,
+  prepareOut as prepareOutImplementation,
+  prepareRamp as prepareRampImplementation,
+  preparePlateau as preparePlateauImplementation,
+  preparePulse as preparePulseImplementation,
+  prepareAngle as prepareAngleImplementation,
+} from "../internal/keyframes/motionEnvelopes";
 
 /** Scalar envelopes with local-second windows and dimensionless weights. */
 export namespace AutoMovieEngineEnvelope {
@@ -11,7 +20,7 @@ export namespace AutoMovieEngineEnvelope {
     from: number,
     to: number,
   ): (ratio: number) => number {
-    return (ratio: number): number => from * (1 - ratio) + to * ratio;
+    return prepareLerpImplementation(from, to);
   }
   /**
    * Prepare cubic smoothstep with its input clamped to [0, 1].
@@ -19,10 +28,7 @@ export namespace AutoMovieEngineEnvelope {
    * Godot 7c97c297793c, `core/math/math_funcs.h`, `Math::smoothstep`.
    */
   export function prepareSmooth(): (ratio: number) => number {
-    return (ratio: number): number => {
-      const u: number = AutoMovieEngineMath.clampUnitInterval(ratio);
-      return u * u * (3 - 2 * u);
-    };
+    return prepareSmoothImplementation();
   }
   /**
    * Prepare quintic smootherstep with its input clamped to [0, 1].
@@ -31,10 +37,7 @@ export namespace AutoMovieEngineEnvelope {
    * Uses the normalized minimum-jerk polynomial of Flash and Hogan (1985).
    */
   export function prepareSmoother(): (ratio: number) => number {
-    return (ratio: number): number => {
-      const u: number = AutoMovieEngineMath.clampUnitInterval(ratio);
-      return u * u * u * (u * (6 * u - 15) + 10);
-    };
+    return prepareSmootherImplementation();
   }
   /**
    * Prepare cubic ease-out with its input clamped to [0, 1].
@@ -42,10 +45,7 @@ export namespace AutoMovieEngineEnvelope {
    * Godot 7c97c297793c, `scene/animation/easing_equations.h`, `Cubic::out`.
    */
   export function prepareOut(): (ratio: number) => number {
-    return (ratio: number): number => {
-      const u: number = AutoMovieEngineMath.clampUnitInterval(ratio);
-      return 1 - (1 - u) ** 3;
-    };
+    return prepareOutImplementation();
   }
   /**
    * Prepare a smooth rise over local seconds.
@@ -56,10 +56,7 @@ export namespace AutoMovieEngineEnvelope {
     start: number,
     end: number,
   ): (t: number) => number {
-    if (end <= start) return (t: number): number => (t >= end ? 1 : 0);
-    const smooth: (ratio: number) => number = prepareSmooth();
-    const duration: number = end - start;
-    return (t: number): number => smooth((t - start) / duration);
+    return prepareRampImplementation(start, end);
   }
   /**
    * Prepare a rise, hold and release through four ordered local seconds.
@@ -72,14 +69,7 @@ export namespace AutoMovieEngineEnvelope {
     releaseStart: number,
     end: number,
   ): (t: number) => number {
-    const rise: (t: number) => number = prepareRamp(start, riseEnd);
-    const release: (t: number) => number = prepareRamp(releaseStart, end);
-    return (t: number): number => {
-      if (t < start || t >= end) return 0;
-      if (t < riseEnd) return rise(t);
-      if (t < releaseStart) return 1;
-      return 1 - release(t);
-    };
+    return preparePlateauImplementation(start, riseEnd, releaseStart, end);
   }
   /** Prepare one smooth rise and release with no hold. */
   export function preparePulse(
@@ -87,7 +77,7 @@ export namespace AutoMovieEngineEnvelope {
     peak: number,
     end: number,
   ): (t: number) => number {
-    return preparePlateau(start, peak, peak, end);
+    return preparePulseImplementation(start, peak, end);
   }
   /**
    * Prepare shortest-arc interpolation in radians.
@@ -99,10 +89,6 @@ export namespace AutoMovieEngineEnvelope {
     from: number,
     to: number,
   ): (ratio: number) => number {
-    let delta: number = (to - from) % (2 * Math.PI);
-    if (delta > Math.PI) delta -= 2 * Math.PI;
-    if (delta < -Math.PI) delta += 2 * Math.PI;
-    const turn: number = delta;
-    return (ratio: number): number => from + turn * ratio;
+    return prepareAngleImplementation(from, to);
   }
 }

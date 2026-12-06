@@ -1,4 +1,4 @@
-import { AutoMovieEngineEnvelope } from "@automovie/engine";
+import { humanFootToeRootFlarePrepareFactor } from "../internal/digit/foot-toe-root-flare/humanFootToeRootFlarePrepareFactor";
 
 /**
  * A toe's root flare: the proximal phalanx's base is broader than its shaft and
@@ -15,19 +15,6 @@ export namespace AutoMovieHumanFootToeRootFlare {
    * @returns The factor at a length from the metatarsal head, in millimetres.
    */
   export function prepareFactor(length: number): (s: number) => number {
-    const fade: number = FADE * length;
-    const smooth: (ratio: number) => number =
-      AutoMovieEngineEnvelope.prepareSmooth();
-    return (s: number): number => 1 + FLARE * (1 - smooth(s / fade));
+    return humanFootToeRootFlarePrepareFactor(length);
   }
 }
-
-/*
- * The root's flare over the shaft's breadth. Convention, awaiting a published value.
- */
-const FLARE: number = 0.3;
-
-/*
- * The share of the toe's line, from its metatarsal head, the flare fades over. Convention.
- */
-const FADE: number = 0.45;

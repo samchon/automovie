@@ -1,3 +1,5 @@
+import { DRAWING_SCHEDULE_MAX_MEMBERS } from "../internal/drawing-schedule/DRAWING_SCHEDULE_MAX_MEMBERS";
+
 /**
  * How many occurrence ids one schedule row may list.
  *
@@ -7,4 +9,4 @@
  * over five, and the omitted count is stated so the bound is never mistaken for
  * the total.
  */
-export const AutoMovieEngineDrawingScheduleMaxMembers: number = 8;
+export const AutoMovieEngineDrawingScheduleMaxMembers: number = DRAWING_SCHEDULE_MAX_MEMBERS;

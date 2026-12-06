@@ -1,45 +1,29 @@
 import type {
   IAutoMoviePhysicalJoint,
   IAutoMoviePhysicalShape,
+  IAutoMoviePhysicalShapeBounds,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieEngineQuaternion } from "../math/AutoMovieEngineQuaternion";
-import { AutoMovieEngineVector3 } from "../math/AutoMovieEngineVector3";
-import { AutoMovieEnginePhysics } from "./AutoMovieEnginePhysics";
+import { groupXpbdContactManifolds } from "../internal/xpbd-contact/groupXpbdContactManifolds";
+import { XpbdWorldRuntime } from "../internal/xpbd-world/XpbdWorldRuntime";
+import { readXpbdWorldArm } from "../internal/xpbd-world/readXpbdWorldArm";
+import { restoreXpbdWorldSnapshotBytes } from "../internal/xpbd-world/restoreXpbdWorldSnapshotBytes";
+import { writeXpbdWorldSnapshotBytes } from "../internal/xpbd-world/writeXpbdWorldSnapshotBytes";
 import type { AutoMovieEngineXpbdArticulation } from "./AutoMovieEngineXpbdArticulation";
-import { AutoMovieEngineXpbdBody } from "./AutoMovieEngineXpbdBody";
-import { AutoMovieEngineXpbdCollider } from "./AutoMovieEngineXpbdCollider";
-import { AutoMovieEngineXpbdIntegration } from "./AutoMovieEngineXpbdIntegration";
-import { AutoMovieEngineXpbdJoint } from "./AutoMovieEngineXpbdJoint";
-import { AutoMovieEngineXpbdSnapshot } from "./AutoMovieEngineXpbdSnapshot";
-import { prepareSolveXpbdContactVelocities } from "./internal/prepareSolveXpbdContactVelocities";
-import { respondXpbdArticulation } from "./internal/respondXpbdArticulation";
-import { solveXpbdArticulation } from "./internal/solveXpbdArticulation";
-import { solveXpbdContacts } from "./internal/solveXpbdContacts";
-import { solveXpbdJoints } from "./internal/solveXpbdJoints";
+import type { AutoMovieEngineXpbdBody } from "./AutoMovieEngineXpbdBody";
+import type { AutoMovieEngineXpbdCollider } from "./AutoMovieEngineXpbdCollider";
+import type { AutoMovieEngineXpbdJoint } from "./AutoMovieEngineXpbdJoint";
 
 /**
- * The engine's rigid-body world: extended position-based dynamics in plain
- * TypeScript (Mueller, Macklin, Chentanez, Jeschke and Kim 2020, "Detailed
- * Rigid Body Simulation with Extended Position Based Dynamics", SCA, Algorithm
- * 2; compliance from Macklin, Mueller and Chentanez 2016).
+ * The engine's rigid-body world, XPBD in plain TypeScript.
  *
- * The reader returned by `prepareStep` advances one substep `timestep`:
- * dynamic bodies integrate their velocities under gravity and their
- * accumulated wrench (with the gyroscopic
- * term `w x I w`) and predict their poses; kinematic bodies move to the pose
- * set for the step's end; contacts are detected at the predicted poses; one
- * position pass corrects the joints and the contacts; velocities are re-derived
- * from the pose change, `v = dx / h`, `w = 2 vec(dq q^-1) / h`; and one
- * velocity pass applies dynamic friction and restitution before the joints'
- * motors, which act over each articulation. Accuracy comes from substeps, not
- * passes (Macklin, Storey, Lu, Terdiman, Chentanez, Jeschke and Mueller 2019,
- * "Small Steps in Physics Simulation"; Mueller et al. 2020 use one iteration
- * per substep). Every loop runs in creation order over plain float64 state, so
- * a world given the same inputs repeats every bit; `takeSnapshot` copies that
- * state and `restoreSnapshot` rebuilds it in the same order.
+ * After Müller et al. 2020, Algorithm 2, with compliance from Macklin et al.
+ * 2016. Accuracy comes from substeps, one pass each (Macklin et al. 2019,
+ * "Small Steps in Physics Simulation"). Every loop runs in creation order
+ * over plain float64 state, so equal inputs repeat every bit, snapshots
+ * included.
  */
 export class AutoMovieEngineXpbdWorld {
   /** World gravitational acceleration, metres per second squared. */
@@ -52,8 +36,10 @@ export class AutoMovieEngineXpbdWorld {
   public readonly colliders: AutoMovieEngineXpbdCollider[] = [];
 
   /**
-   * Joints in creation order. Add them through `createJoint` or `adoptJoint`,
-   * which also record the joined pair the contact pass skips.
+   * Joints in creation order.
+   *
+   * Add them through `createJoint` or `adoptJoint`, which also record the
+   * joined pair the contact pass skips.
    */
   public readonly joints: AutoMovieEngineXpbdJoint[] = [];
 
@@ -66,38 +52,11 @@ export class AutoMovieEngineXpbdWorld {
   /** Natural frequency of the contact spring, hertz. */
   public contactFrequency: number = 30;
 
-  /*
-   * The last step's contacts, sensors included.
-   */
-  private found: AutoMovieEngineXpbdWorld.IContact[] = [];
-
-  /*
-   * The next handle.
-   */
-  private counter: number = 0;
-
-  private jointTopology: IJointTopology | undefined;
-  private readonly joined: boolean[][] = [];
+  readonly #runtime: XpbdWorldRuntime;
 
   /** The current joint topology, in creation order. */
   public forest(): AutoMovieEngineXpbdArticulation.IForest {
-    return this.topology().forest;
-  }
-
-  private readonly invalidateTopology = (): void => {
-    this.jointTopology = undefined;
-  };
-
-  private topology(): IJointTopology {
-    if (this.jointTopology === undefined) {
-      const forest = solveXpbdArticulation.forest(this.joints);
-      this.jointTopology = {
-        forest,
-        positions: solveXpbdJoints.preparePositions(forest),
-        loopMotors: forest.loops.map(solveXpbdJoints.prepareLoopMotors),
-      };
-    }
-    return this.jointTopology;
+    return this.#runtime.forest();
   }
 
   /**
@@ -106,12 +65,14 @@ export class AutoMovieEngineXpbdWorld {
    * @param gravity World gravitational acceleration, metres per second squared.
    */
   public constructor(gravity: IAutoMovieVector3) {
-    this.gravity = { ...gravity };
+    this.#runtime = new XpbdWorldRuntime(this, gravity);
+    this.gravity = this.#runtime.gravity;
   }
 
   /**
-   * Add a body with the next handle, at the end of the creation order. Its mass
-   * properties are zero until `setMass`.
+   * Add a body with the next handle, last in creation order.
+   *
+   * Its mass properties are zero until `setMass`.
    *
    * @param dynamic Whether forces and corrections move it.
    * @param pose Its body frame's world pose, metres.
@@ -123,20 +84,11 @@ export class AutoMovieEngineXpbdWorld {
     pose: IAutoMovieRigidTransform,
     gravityScale: number = 1,
   ): AutoMovieEngineXpbdBody {
-    const body: AutoMovieEngineXpbdBody = new AutoMovieEngineXpbdBody(
-      this.counter++,
-      dynamic,
-      pose.position,
-      pose.rotation,
-    );
-    body.gravityScale = gravityScale;
-    this.bodies.push(body);
-    return body;
+    return this.#runtime.createBody(dynamic, pose, gravityScale);
   }
 
   /**
-   * Add a collider to a body with the next handle, at the end of the creation
-   * order.
+   * Add a collider to a body with the next handle, last in creation order.
    *
    * @param body The body, one of this world's.
    * @param shape The shape, its transform in the body frame; held, not copied.
@@ -152,22 +104,19 @@ export class AutoMovieEngineXpbdWorld {
     restitution: number,
     sensor: boolean,
   ): AutoMovieEngineXpbdCollider {
-    const collider: AutoMovieEngineXpbdCollider =
-      new AutoMovieEngineXpbdCollider(
-        this.counter++,
-        body,
-        shape,
-        friction,
-        restitution,
-        sensor,
-      );
-    this.colliders.push(collider);
-    return collider;
+    return this.#runtime.createCollider(
+      body,
+      shape,
+      friction,
+      restitution,
+      sensor,
+    );
   }
 
   /**
-   * Join two bodies with the next handle, at the end of the creation order; the
-   * joined pair never collides.
+   * Join two bodies with the next handle, last in creation order.
+   *
+   * The joined pair never collides.
    *
    * @param joint The profile's joint; held, not copied.
    * @param parent The parent body, one of this world's.
@@ -179,154 +128,67 @@ export class AutoMovieEngineXpbdWorld {
     parent: AutoMovieEngineXpbdBody,
     child: AutoMovieEngineXpbdBody,
   ): AutoMovieEngineXpbdJoint {
-    const created: AutoMovieEngineXpbdJoint = new AutoMovieEngineXpbdJoint(
-      this.counter++,
-      parent,
-      child,
-      joint,
-    );
-    this.adoptJoint(created);
-    return created;
+    return this.#runtime.createJoint(joint, parent, child);
   }
 
   /**
-   * Append a joint already built with its handle, at the end of the creation
-   * order, as a snapshot restore rebuilds one; the joined pair never collides.
+   * Append a joint already built with its handle, as a restore does.
+   *
+   * The joined pair never collides.
    *
    * @param joint The joint, its bodies this world's; held, not copied.
    */
   public adoptJoint(joint: AutoMovieEngineXpbdJoint): void {
-    this.joints.push(joint);
-    const { parent, child } = joint;
-    const first: number = Math.min(parent.handle, child.handle);
-    const second: number = Math.max(parent.handle, child.handle);
-    (this.joined[first] ??= [])[second] = true;
-    parent.onDynamicChange(this.invalidateTopology);
-    child.onDynamicChange(this.invalidateTopology);
-    this.invalidateTopology();
+    this.#runtime.adoptJoint(joint);
   }
 
   /**
-   * Advance one substep of `timestep` seconds: integrate every body and freeze
-   * each dynamic body's inverse inertia, detect contacts at the predicted poses
-   * among pairs neither joined nor filtered out, run one joint and contact
-   * position pass, re-derive the dynamic bodies' velocities, run one contact
-   * velocity pass and finally the joint motors over each articulation. The step
-   * keeps the contacts it found for the readers until the next step.
+   * Prepare a step advancing one substep of `timestep` seconds.
    *
-   * A step with no dynamic body after the prediction only moves the kinematic
-   * bodies to their set poses and finds no contacts: a pair responds only with
-   * a dynamic body in it, and every later pass moves only dynamic bodies, so
-   * the step skips them.
-   *
-   * Prepare it once the world's colliders, joints and settings stand.
+   * It integrates and predicts every body, detects contacts at the predicted
+   * poses among pairs neither joined nor filtered, runs one position pass,
+   * re-derives velocities, runs one velocity pass, then the joint motors.
+   * Contacts stay readable until the next step. Without a dynamic body it
+   * only moves kinematic bodies. Prepare it once colliders, joints and
+   * settings stand.
    *
    * @param filter Whether two colliders may touch; every pair when absent.
+   * @param substeps Steps one broad-phase sweep is widened to cover, such as
+   *   the substeps of a frame. Contacts are the same for any value; a larger
+   *   one sorts less often and tests more collected pairs per step.
    * @returns One step. Its argument is called once every body stands at its
-   *   predicted pose and before contacts are detected there, so a caller may
-   *   make a kinematic body dynamic that a predicted pose reaches; such a body
-   *   must freeze its own inverse inertia.
+   *   predicted pose and before contacts are detected there, with every
+   *   collider's bounds at that pose by creation index, which detection
+   *   reads too, so a caller may make a kinematic body dynamic that a
+   *   predicted pose reaches; such a body must freeze its own inverse
+   *   inertia, and its colliders' bounds are read again before detection.
    */
   public prepareStep(
     filter?: AutoMovieEngineXpbdWorld.Filter,
-  ): (predicted?: () => void) => void {
-    const h: number = this.timestep;
-    const derive: (body: AutoMovieEngineXpbdBody) => void =
-      AutoMovieEngineXpbdIntegration.prepareDerive(h);
-    const predict: (body: AutoMovieEngineXpbdBody) => void =
-      AutoMovieEngineXpbdIntegration.preparePredict(this.gravity, h, derive);
-    const detect: () => AutoMovieEngineXpbdWorld.IContact[] =
-      solveXpbdContacts.prepareDetect(
-        (a, b): boolean => {
-          const first: number = Math.min(a.body.handle, b.body.handle);
-          const second: number = Math.max(a.body.handle, b.body.handle);
-          return (
-            this.joined[first]?.[second] !== true &&
-            (filter === undefined || filter(a, b))
-          );
-        },
-        this.allowedError,
-      )(this.colliders);
-    const contactPositions: ReturnType<
-      typeof solveXpbdContacts.preparePositions
-    > = solveXpbdContacts.preparePositions(
-      h,
-      this.allowedError,
-      this.contactFrequency,
-    );
-    const contactVelocities: ReturnType<
-      typeof prepareSolveXpbdContactVelocities
-    > = prepareSolveXpbdContactVelocities(
-      h,
-      AutoMovieEngineVector3.length(this.gravity),
-    );
-    const acceleration: number = h ** 4;
-    const respond = respondXpbdArticulation.prepareRespondXpbdArticulation();
-    const motors = solveXpbdJoints.prepareMotors(h);
-    return (predicted) => {
-      for (const body of this.bodies) {
-        predict(body);
-        if (body.dynamic) body.freezeInverseInertia();
-      }
-      predicted?.();
-      if (
-        !this.bodies.some(
-          (body: AutoMovieEngineXpbdBody): boolean => body.dynamic,
-        )
-      ) {
-        this.found = [];
-        for (const body of this.bodies) body.rootTask = undefined;
-        return;
-      }
-      this.found = detect();
-      const dynamic: AutoMovieEngineXpbdBody[] = this.bodies.filter(
-        (body: AutoMovieEngineXpbdBody): boolean => body.dynamic,
-      );
-      const patches: AutoMovieEngineXpbdWorld.IPatches =
-        AutoMovieEngineXpbdWorld.manifolds(this.found);
-      const joints: IJointTopology = this.topology();
-      joints.positions(acceleration);
-      // The contacts' corrections move each jointed body's whole tree along
-      // its joints' free axes (`respondXpbdArticulation`), so a contact
-      // no longer pulls a body off its joints after the joints' pass.
-      contactPositions(patches, respond(joints.forest, this.found));
-      for (const body of dynamic) derive(body);
-      contactVelocities(patches);
-      motors(joints.forest.roots, joints.loopMotors, patches);
-      for (const body of this.bodies) body.rootTask = undefined;
-    };
+    substeps?: number,
+  ): (
+    predicted?: (boxes: readonly IAutoMoviePhysicalShapeBounds.IResult[]) => void,
+  ) => void {
+    return this.#runtime.prepareStep(filter, substeps);
   }
 
   /**
-   * The last step's touching pairs that responded, one manifold each, as
-   * `readXpbdManifolds` reads them.
+   * Read the last step's responding pairs, one manifold each.
    *
    * @returns Fresh manifolds, in pair order; their colliders are the world's.
    */
   public manifolds(): AutoMovieEngineXpbdWorld.IManifold[] {
-    return AutoMovieEnginePhysics.readXpbdManifolds(this.found, this.timestep);
+    return this.#runtime.manifolds();
   }
 
   /**
-   * The last step's overlaps involving a sensor collider.
+   * Read the last step's overlaps involving a sensor collider.
    *
    * @returns Each overlapping pair, in pair order, as fresh records of the
    *   world's colliders.
    */
   public intersections(): AutoMovieEngineXpbdWorld.IIntersection[] {
-    return this.found
-      .filter(
-        (contact: AutoMovieEngineXpbdWorld.IContact): boolean =>
-          contact.a.sensor || contact.b.sensor,
-      )
-      .map(
-        (
-          contact: AutoMovieEngineXpbdWorld.IContact,
-        ): AutoMovieEngineXpbdWorld.IIntersection => ({
-          a: contact.a,
-          b: contact.b,
-        }),
-      );
+    return this.#runtime.intersections();
   }
 
   /**
@@ -336,51 +198,40 @@ export class AutoMovieEngineXpbdWorld {
    *   setting in creation order, negative zeros marked so they survive.
    */
   public takeSnapshot(): Uint8Array {
-    return new TextEncoder().encode(
-      JSON.stringify(
-        AutoMovieEngineXpbdSnapshot.write(this),
-        AutoMovieEngineXpbdSnapshot.replace,
-      ),
-    );
+    return writeXpbdWorldSnapshotBytes(this);
   }
 
   /**
-   * Rebuild a world from its snapshot, with the same handles in the same order,
-   * the same last-step contacts and the next handle continued.
+   * Rebuild a world from its snapshot, handles, order and contacts kept.
    *
    * @param bytes A snapshot's bytes, as `takeSnapshot` wrote them.
    * @returns A new world.
    */
   public static restoreSnapshot(bytes: Uint8Array): AutoMovieEngineXpbdWorld {
-    const state: AutoMovieEngineXpbdSnapshot.IState = JSON.parse(
-      new TextDecoder().decode(bytes),
-      AutoMovieEngineXpbdSnapshot.revive,
+    return restoreXpbdWorldSnapshotBytes(
+      bytes,
+      (gravity: IAutoMovieVector3): AutoMovieEngineXpbdWorld =>
+        new AutoMovieEngineXpbdWorld(gravity),
     );
-    const world: AutoMovieEngineXpbdWorld = new AutoMovieEngineXpbdWorld(
-      state.gravity,
-    );
-    AutoMovieEngineXpbdSnapshot.read(state, world);
-    return world;
   }
 
   /**
-   * The last step's contacts, sensors included, as the step left them.
+   * Read the last step's contacts, sensors included.
    *
    * @returns The world's own records, read-only; a snapshot copies them.
    */
   public lastContacts(): readonly AutoMovieEngineXpbdWorld.IContact[] {
-    return this.found;
+    return this.#runtime.lastContacts();
   }
 
   /**
-   * Adopt a restored step's contacts as the last step's, which the readers then
-   * report until the next step.
+   * Adopt a restored step's contacts as the last step's.
    *
    * @param contacts The contacts, their colliders this world's; held, not
    *   copied.
    */
   public adoptContacts(contacts: AutoMovieEngineXpbdWorld.IContact[]): void {
-    this.found = contacts;
+    this.#runtime.adoptContacts(contacts);
   }
 
   /**
@@ -389,71 +240,59 @@ export class AutoMovieEngineXpbdWorld {
    * @param next The next handle to give: one past the largest restored handle.
    */
   public resume(next: number): void {
-    this.counter = next;
+    this.#runtime.resume(next);
   }
-}
-
-interface IJointTopology {
-  forest: AutoMovieEngineXpbdArticulation.IForest;
-  positions: ReturnType<typeof solveXpbdJoints.preparePositions>;
-  loopMotors: readonly ReturnType<typeof solveXpbdJoints.prepareLoopMotors>[];
 }
 
 /** Companion types of {@link AutoMovieEngineXpbdWorld}. */
 export namespace AutoMovieEngineXpbdWorld {
   /** Responding contacts by collider pair, in creation order. */
   export type IPatches = readonly (readonly IContact[])[];
-  /**
-   * A unit positional impulse at a point of a body.
-   */
+  /** A unit positional impulse at a point of a body. */
   export interface IPointImpulse {
-    /**
-     * The body.
-     */
+    /** The body. */
     body: AutoMovieEngineXpbdBody;
 
-    /**
-     * The world point it acts at, metres.
-     */
+    /** The world point it acts at, metres. */
     point: IAutoMovieVector3;
 
-    /**
-     * Its unit world direction.
-     */
+    /** Its unit world direction. */
     direction: IAutoMovieVector3;
   }
 
-  /**
-   * The articulated response to a set of unit impulses acting together.
-   */
+  /** The articulated response to unit impulses acting together. */
   export interface IPointResponse {
     /**
-     * The generalised inverse mass of the row: each impulse's direction against
-     * its point's displacement under all of them.
+     * The row's generalised inverse mass.
+     *
+     * Each impulse's direction against its point's displacement under all.
      */
     weight: number;
 
     /**
-     * Hold every free axis the response scaled by a multiplier would carry onto
-     * or past one of its bounds, and factor its tree again; the response is then
-     * stale and is read again.
+     * Hold every free axis the scaled response would carry past a bound.
+     *
+     * The tree is factored again, so the response must be read again.
+     *
      * @param scale The multiplier, newton seconds squared.
      * @returns Whether any axis was newly held.
      */
     limit(scale: number): boolean;
 
     /**
-     * Move the trees by the response scaled by a multiplier: the root by its
-     * change, every other body by its joint's model at the moved coordinates.
+     * Move the trees by the scaled response.
+     *
+     * The root moves by its change, other bodies by their joints' model.
+     *
      * @param scale The multiplier, newton seconds squared.
      */
     apply(scale: number): void;
   }
   /**
-   * A root task: the wrench an articulation's supports should give its root
-   * this step, the floating base's momentum task of whole-body control (Herzog,
-   * Rotella, Mason, Grimminger, Schaal and Righetti 2016; Wensing and Orin
-   * 2013), produced through the joints and the ground.
+   * The wrench an articulation's supports should give its root this step.
+   *
+   * The floating base's momentum task of whole-body control (Herzog et al.
+   * 2016; Wensing and Orin 2013), produced through joints and ground.
    */
   export interface IRootTask {
     /** The point the moment is taken about, world metres. */
@@ -466,72 +305,55 @@ export namespace AutoMovieEngineXpbdWorld {
     torque: IAutoMovieVector3;
 
     /**
-     * Supports the controller is taking out of the stance: each group's largest
-     * total normal force from the floor this step, newtons, its contacts still
-     * held. A foot ramps its bound to zero before it lifts, so its load leaves
-     * it continuously (Herzog et al. 2016, Section 5.3).
+     * Largest floor normal force of each support leaving the stance, newtons.
+     *
+     * A foot ramps its bound to zero before it lifts (Herzog et al. 2016, 5.3).
      */
     bounds?: readonly AutoMovieEngineXpbdWorld.IBound[];
 
     /**
-     * Tree bodies whose floor contacts the task neither holds nor counts, as a
-     * lifted swing foot: the contact passes alone act on them, so the motors
-     * move them off the floor.
+     * Tree bodies whose floor contacts the task ignores, as a swing foot.
+     *
+     * Only the contact passes act on them, so the motors lift them.
      */
     released?: readonly AutoMovieEngineXpbdBody[];
 
     /**
-     * Tree bodies the task keeps as stance supports whether or not they press
-     * the floor this step: the joints from each to the root stay among the
-     * task's unknowns with their motion rows, so a planted foot at zero load
-     * keeps its leg's posture rather than dropping to its motors' own damping.
+     * Tree bodies kept as stance supports, pressing the floor or not.
+     *
+     * Their joints to the root stay unknowns with motion rows, so a planted
+     * foot at zero load keeps its leg's posture.
      */
     stance?: readonly AutoMovieEngineXpbdBody[];
 
     /**
-     * The root body's world angular velocity the task asks after the step,
-     * radians per second: a motion row beside the posture's, so the trunk's
-     * servo also acts through whatever joint motion the wrench leaves free.
-     * None when absent.
+     * The root's world angular velocity asked after the step, radians/second.
+     *
+     * A motion row beside the posture's, so the trunk's servo acts through the
+     * joint motion the wrench leaves free.
      */
     spin?: IAutoMovieVector3;
 
-    /**
-     * The weighted objective the supports' wrench is solved against, IHMC's
-     * whole-body controller's, in place of the force and moment rows' unit
-     * weights; absent, those rows (`AutoMovieEngineXpbdWorld.IObjective`).
-     */
+    /** IHMC's weighted objective, replacing the unit force and moment rows. */
     objective?: AutoMovieEngineXpbdWorld.IObjective;
   }
 
   /**
-   * IHMC's whole-body objective over the contact wrench: the linear momentum
-   * rate command with its per-axis weights and its yaw angular momentum rate
-   * when selected (develop `LinearMomentumRateControlModule
-   * .computeMomentumRateCommand` l.417-424; 201903
-   * `QuadrupedMomentumRateOfChangeModule` l.36, l.68, l.119-120), and the
-   * centre of pressure command, the ground reaction's moment about the desired
-   * centre of pressure at zero over the contacting body's rows, weighted
-   * (`WrenchMatrixCalculator.getNextCenterOfPressureInput` l.251-299,
-   * `CoPObjectiveCalculator.computeTask` l.15-48). The force rows read the
-   * task's force; the moment rows are not asked.
+   * IHMC's whole-body objective over the contact wrench.
+   *
+   * The weighted linear momentum rate, the yaw rate when selected
+   * (`LinearMomentumRateControlModule` l.417-424), and the centre-of-pressure
+   * command (`CoPObjectiveCalculator.computeTask` l.15-48). The moment rows
+   * are not asked.
    */
   export interface IObjective {
     /** Each axis's weight on the force's residual, world x, y and z. */
     force: IAutoMovieVector3;
 
-    /**
-     * The yaw angular momentum rate command, the ground reaction's moment about
-     * the vertical through the centre of mass at zero, and its weight; absent
-     * when not selected.
-     */
+    /** The yaw momentum rate command, zero yaw moment, when selected. */
     yaw?: IObjectiveYaw;
 
-    /**
-     * The centre of pressure command: the desired centre of pressure on the
-     * floor, world metres, its weight on both horizontal rows, and the bodies
-     * whose contacts count, all the supports' when absent.
-     */
+    /** The centre-of-pressure command, when given. */
     pressure?: IObjectivePressure;
   }
 
@@ -579,7 +401,7 @@ export namespace AutoMovieEngineXpbdWorld {
     /** Unit world normal from the first collider toward the second. */
     normal: IAutoMovieVector3;
 
-    /** Combined Coulomb friction coefficient the pair's contacts used this step. */
+    /** Combined Coulomb friction coefficient the pair used this step. */
     friction: number;
 
     /** The patch points. */
@@ -591,15 +413,14 @@ export namespace AutoMovieEngineXpbdWorld {
     /** World midpoint of the two witnesses, metres. */
     point: IAutoMovieVector3;
 
-    /**
-     * Signed distance where the step found the contact, metres; negative
-     * pressing.
-     */
+    /** Signed distance where the step found the contact; negative pressing. */
     separation: number;
 
     /**
-     * Normal impulse the step transferred, newton seconds: the position passes'
-     * multiplier over the substep plus the velocity passes' impulse.
+     * Normal impulse the step transferred, newton seconds.
+     *
+     * The position passes' multiplier over the substep plus the velocity
+     * passes' impulse.
      */
     impulse: number;
   }
@@ -613,177 +434,108 @@ export namespace AutoMovieEngineXpbdWorld {
     b: AutoMovieEngineXpbdCollider;
   }
 
-  /**
-   * One contact of a step: the pair, its normal and witnesses, and its
-   * multipliers.
-   */
+  /** One contact of a step with its witnesses and multipliers. */
   export interface IContact {
-    /**
-     * The first collider.
-     */
+    /** The first collider. */
     a: AutoMovieEngineXpbdCollider;
 
-    /**
-     * The second collider.
-     */
+    /** The second collider. */
     b: AutoMovieEngineXpbdCollider;
 
-    /**
-     * Index of the collider pair among the step's touching pairs; the points of
-     * one manifold share it.
-     */
+    /** The pair's index among the touching pairs, shared per manifold. */
     pair: number;
 
-    /**
-     * Unit world normal from the first collider toward the second, fixed for
-     * the step.
-     */
+    /** Unit world normal from the first collider to the second, fixed. */
     normal: IAutoMovieVector3;
 
-    /**
-     * The first witness in the first body's frame, from its centre, metres.
-     */
+    /** The first witness in the first body's frame, from its centre, metres. */
     localA: IAutoMovieVector3;
 
-    /**
-     * The second witness in the second body's frame, from its centre, metres.
-     */
+    /** The second witness in the second body's frame, from its centre. */
     localB: IAutoMovieVector3;
 
-    /**
-     * Combined Coulomb friction coefficient.
-     */
+    /** Combined Coulomb friction coefficient. */
     friction: number;
 
-    /**
-     * Combined restitution coefficient.
-     */
+    /** Combined restitution coefficient. */
     restitution: number;
 
-    /**
-     * Normal multiplier accumulated this step, newton seconds squared.
-     */
+    /** Normal multiplier accumulated this step, newton seconds squared. */
     normalLambda: number;
 
-    /**
-     * Tangential multiplier vector accumulated this step, newton seconds
-     * squared.
-     */
+    /** Tangential multiplier accumulated this step, newton seconds squared. */
     tangentLambda: IAutoMovieVector3;
-    /**
-     * Dynamic friction impulse accumulated over this step's velocity passes,
-     * newton seconds.
-     */
+    /** Dynamic friction impulse of this step's velocity passes, N·s. */
     tangentImpulse: number;
 
-    /**
-     * The same dynamic friction as a vector, the impulse the first body
-     * received, newton seconds.
-     */
+    /** That friction as the first body's vector impulse, newton seconds. */
     frictionImpulse: IAutoMovieVector3;
 
-    /**
-     * The patch's torsional friction radius, metres; every point of one patch carries the same, zero for a patch of
-     * one point.
-     */
+    /** The patch's torsional friction radius, metres; zero for one point. */
     twistRadius: number;
 
-    /**
-     * Torsional multiplier accumulated this step about the normal, the moment
-     * on the first body, newton metre seconds squared.
-     */
+    /** Torsional multiplier on the first body this step, N·m·s². */
     twistLambda: number;
 
-    /**
-     * Dynamic torsional friction impulse accumulated over this step's velocity
-     * passes, newton metre seconds.
-     */
+    /** Dynamic torsional friction impulse of the velocity passes, N·m·s. */
     twistImpulse: number;
 
-    /**
-     * Normal approach speed at detection, metres per second; positive closing.
-     */
+    /** Normal approach speed at detection, m/s; positive closing. */
     approach: number;
 
-    /**
-     * Signed distance at the end of the step, metres.
-     */
+    /** Signed distance at the end of the step, metres. */
     separation: number;
 
-    /**
-     * Signed distance where the step found the contact, before any correction,
-     * metres.
-     */
+    /** Signed distance at detection, before any correction, metres. */
     detected: number;
 
-    /**
-     * Normal impulse of the velocity passes, newton seconds; positive pushing
-     * the pair apart.
-     */
+    /** The velocity passes' normal impulse, N·s; positive separating. */
     velocityImpulse: number;
   }
 
-  /**
-   * Whether two colliders may touch; false excludes the pair from response and
-   * overlap reports.
-   */
+  /** Test whether two colliders may respond and report overlaps. */
   export type Filter = (
     a: AutoMovieEngineXpbdCollider,
     b: AutoMovieEngineXpbdCollider,
   ) => boolean;
 
-  /**
-   * A position pass's articulated response: how a jointed body's correction
-   * moves its whole tree along its joints' free axes.
-   */
+  /** A position pass's articulated response along joints' free axes. */
   export interface IArticulationResponder {
     /**
-     * Whether a body moves through a prepared tree: dynamic, attached by a joint,
-     * and in a tree a contact of the pass touches.
+     * Test whether a body's corrections go through a prepared tree.
+     *
+     * It must be dynamic, jointed and in a tree a contact of the pass touches.
+     *
      * @param body The body.
      * @returns Whether its corrections go through its tree.
      */
     has(body: AutoMovieEngineXpbdBody): boolean;
 
     /**
-     * The response of the impulses' trees to the impulses acting together; none
-     * when an impulse's body is in no prepared tree or a tree is singular.
+     * Read the trees' response to unit impulses acting together.
+     *
      * @param impulses Unit impulses on bodies the responder has.
-     * @returns The row's response, or none.
+     * @returns The row's response; null outside a prepared tree or when a tree
+     *   is singular.
      */
     respond(impulses: readonly IPointImpulse[]): IPointResponse | null;
   }
 
   /**
-   * The responding contacts grouped by collider pair, in pair order; sensors
-   * are left out.
+   * Group the responding contacts by collider pair, sensors left out.
    *
    * @param contacts The step's contacts, the points of one pair adjacent.
    * @returns One array per pair; the contacts are the given records.
+   * @returns The row's response, or none.
    */
   export function manifolds(
     contacts: readonly AutoMovieEngineXpbdWorld.IContact[],
   ): AutoMovieEngineXpbdWorld.IContact[][] {
-    /*
-     * The responding contacts grouped by collider pair, in pair order; sensors
-     * are left out.
-     * Parameter contacts: The step's contacts, the points of one pair adjacent.
-     * Returns: One array per pair; the contacts are the given records.
-     */
-    const result: AutoMovieEngineXpbdWorld.IContact[][] = [];
-    for (const contact of contacts) {
-      if (contact.a.sensor || contact.b.sensor) continue;
-      const last: AutoMovieEngineXpbdWorld.IContact[] | undefined =
-        result[result.length - 1];
-      if (last !== undefined && last[0]!.pair === contact.pair)
-        last.push(contact);
-      else result.push([contact]);
-    }
-    return result;
+    return groupXpbdContactManifolds(contacts);
   }
 
   /**
-   * A body-frame offset from the centre as a world arm.
+   * Turn a body-frame offset from the centre into a world arm.
    *
    * @param body The body.
    * @param offset The offset in its frame, metres.
@@ -793,12 +545,6 @@ export namespace AutoMovieEngineXpbdWorld {
     body: AutoMovieEngineXpbdBody,
     offset: IAutoMovieVector3,
   ): IAutoMovieVector3 {
-    /*
-     * A body-frame offset from the centre as a world arm.
-     * Parameter body: The body.
-     * Parameter offset: The offset in its frame, metres.
-     * Returns: The world arm, metres.
-     */
-    return AutoMovieEngineQuaternion.rotateVector(body.orientation, offset);
+    return readXpbdWorldArm(body, offset);
   }
 }

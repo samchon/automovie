@@ -1,9 +1,13 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeCricketBat } from "./AutoMovieArchetypeCricketBat";
-import { AutoMovieArchetypeFieldHockeyStick } from "./AutoMovieArchetypeFieldHockeyStick";
-import { AutoMovieArchetypeIceHockeyStick } from "./AutoMovieArchetypeIceHockeyStick";
-import { AutoMovieArchetypeLacrosseCrosse } from "./AutoMovieArchetypeLacrosseCrosse";
-import { StickBuild } from "./internal/StickBuild";
+import type { AutoMovieArchetypeCricketBat } from "./AutoMovieArchetypeCricketBat";
+import type { AutoMovieArchetypeFieldHockeyStick } from "./AutoMovieArchetypeFieldHockeyStick";
+import type { AutoMovieArchetypeIceHockeyStick } from "./AutoMovieArchetypeIceHockeyStick";
+import type { AutoMovieArchetypeLacrosseCrosse } from "./AutoMovieArchetypeLacrosseCrosse";
+import { STICK_BUILD_UNITS } from "../internal/sport-implements/STICK_BUILD_UNITS";
+import { STICK_BUILD_BANDS } from "../internal/sport-implements/STICK_BUILD_BANDS";
+import { STICK_PRODUCERS } from "../internal/sport-implements/STICK_PRODUCERS";
+
+import { createStickArchetype } from "../internal/sport-implements/createStickArchetype";
 
 /** Constructs the stick archetype from its recipe. */
 export namespace AutoMovieArchetypeStick {
@@ -24,8 +28,7 @@ export namespace AutoMovieArchetypeStick {
     AutoMovieArchetypeStick.Affordance,
     AutoMovieArchetypeStick.Dimension
   > {
-    const kind: AutoMovieArchetypeStick.Kind = params.kind;
-    return AutoMovieArchetypeStick.PRODUCERS[kind](params, seed);
+    return createStickArchetype(params, seed);
   }
 
   /**
@@ -76,7 +79,7 @@ export namespace AutoMovieArchetypeStick {
     | "mass";
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
-  export const UNITS: typeof StickBuild.UNITS = StickBuild.UNITS;
+  export const UNITS: typeof STICK_BUILD_UNITS = STICK_BUILD_UNITS;
 
   /**
    * The parameters: the kind, and any free dimension fixed to a value inside
@@ -91,7 +94,7 @@ export namespace AutoMovieArchetypeStick {
   }
 
   /** The band of each free dimension, by kind. */
-  export const BANDS: typeof StickBuild.BANDS = StickBuild.BANDS;
+  export const BANDS: typeof STICK_BUILD_BANDS = STICK_BUILD_BANDS;
 
   /** Each saved selector's named producer. */
   export interface IProducers {
@@ -109,10 +112,5 @@ export namespace AutoMovieArchetypeStick {
   }
 
   /** The canonical producer for each saved kind. */
-  export const PRODUCERS: Readonly<IProducers> = {
-    iceHockey: AutoMovieArchetypeIceHockeyStick.create,
-    fieldHockey: AutoMovieArchetypeFieldHockeyStick.create,
-    lacrosse: AutoMovieArchetypeLacrosseCrosse.create,
-    cricketBat: AutoMovieArchetypeCricketBat.create,
-  };
+  export const PRODUCERS: Readonly<IProducers> = STICK_PRODUCERS;
 }

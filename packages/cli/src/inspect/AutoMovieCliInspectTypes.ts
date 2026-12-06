@@ -29,7 +29,7 @@ export namespace AutoMovieCliInspectTypes {
 
   /** Inputs to start a Vite Inspector page. */
   export interface ServePageProps {
-    /** The production's root folder. */
+    /** Production directory used to resolve the subject module. */
     root: string;
 
     /** Path of the subject module, relative to `root` or absolute. */

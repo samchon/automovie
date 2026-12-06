@@ -1,0 +1,78 @@
+import { AutoMovieEngineVector3 } from "@automovie/engine";
+
+import type { AutoMovieArchetype } from "../../core/AutoMovieArchetype";
+
+import { AutoMovieArchetypeBuilder } from "../../core/AutoMovieArchetypeBuilder";
+
+import { AutoMovieArchetypeDrawSession } from "../../core/AutoMovieArchetypeDrawSession";
+
+import { AutoMovieArchetypeFrame } from "../../core/AutoMovieArchetypeFrame";
+
+import type { AutoMovieArchetypeSnorkel } from "../../props/AutoMovieArchetypeSnorkel";
+import { SNORKEL_BANDS } from "./SNORKEL_BANDS";
+import { SNORKEL_UNITS } from "./SNORKEL_UNITS";
+
+/** Build a snorkel with a mouthpiece and a vertical tube beside the head. */
+export function createSnorkelArchetype(
+  params: AutoMovieArchetypeSnorkel.IParams = {},
+  seed?: number,
+): AutoMovieArchetype<
+  AutoMovieArchetypeSnorkel.Affordance,
+  AutoMovieArchetypeSnorkel.Dimension
+> {
+  const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeSnorkel.Dimension> =
+    new AutoMovieArchetypeDrawSession(
+      "snorkel",
+      SNORKEL_UNITS,
+      seed,
+      params,
+    );
+  const d: Record<AutoMovieArchetypeSnorkel.Dimension, number> =
+    draw.dimensions(SNORKEL_BANDS);
+  const builder: AutoMovieArchetypeBuilder<
+    AutoMovieArchetypeSnorkel.Affordance,
+    AutoMovieArchetypeSnorkel.Dimension
+  > = new AutoMovieArchetypeBuilder({
+    id: params.id,
+    name: "a snorkel",
+    material: "rubber",
+    draw,
+  });
+  builder.rod(
+    "barrel",
+    0.011,
+    AutoMovieEngineVector3.create(0.04, 0, -0.03),
+    AutoMovieEngineVector3.create(0.04, d.length, -0.03),
+    {
+      color: "#f2c230",
+    },
+  );
+  builder.rod(
+    "mouthpiece",
+    0.011,
+    AutoMovieEngineVector3.create(0, 0, 0),
+    AutoMovieEngineVector3.create(0.04, 0, -0.03),
+    {
+      color: "#1f2a36",
+    },
+  );
+  builder.affordance({
+    id: "wear",
+    kind: "socket",
+    frame: AutoMovieArchetypeFrame.facing(
+      AutoMovieEngineVector3.create(0, 0, 0),
+      AutoMovieEngineVector3.create(0, 0, 1),
+      AutoMovieEngineVector3.create(1, 0, 0),
+    ),
+    extent: null,
+  });
+  builder.affordance({
+    id: "top",
+    kind: "socket",
+    frame: AutoMovieArchetypeFrame.upright(
+      AutoMovieEngineVector3.create(0.04, d.length, -0.03),
+    ),
+    extent: null,
+  });
+  return builder.build(d.mass);
+}

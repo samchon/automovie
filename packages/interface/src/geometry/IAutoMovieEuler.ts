@@ -7,10 +7,11 @@
  * finite values compose with floating-point rounding.
  *
  * No authored record field carries this type. Instance-set paths use it for
- * seeded per-slot offsets in prepareInstanceSlot and fixed rotation-range offsets in
- * builtInstanceSetPlacementBounds, both in XYZ order. Character articulation
- * uses semantic joint angles through {@link IAutoMovieJointPose}; Euler angles
- * depend on order and have gimbal singularities.
+ * seeded per-slot offsets in prepareInstanceSlot and fixed rotation-range
+ * offsets in AutoMovieEngineBuiltEnvironment.instanceSetPlacementBounds, both
+ * in XYZ order. Character articulation uses semantic joint angles through
+ * {@link IAutoMovieJointPose}; Euler angles depend on order and have gimbal
+ * singularities.
  */
 export interface IAutoMovieEuler {
   /** Rotation about the local X axis, degrees. */

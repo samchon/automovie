@@ -1,3 +1,4 @@
+import { HUMAN_TOUCH_EFFECTORS } from "../../internal/touch-contact/HUMAN_TOUCH_EFFECTORS";
 import {
   AutoMovieEngineChain,
 } from "@automovie/engine";
@@ -15,11 +16,11 @@ import type {
 
 import { AutoMovieMotionHumanBody } from "../../body/AutoMovieMotionHumanBody";
 import { AutoMovieMotionHumanChain } from "../../chain/AutoMovieMotionHumanChain";
-import { HUMAN_TOUCH_FORM_FORMS } from "../../compose/internal/HUMAN_TOUCH_FORM_FORMS";
-import { prepareHumanTouchEffectorPad } from "../../compose/internal/prepareHumanTouchEffectorPad";
+import { HUMAN_TOUCH_FORM_FORMS } from "../../internal/touch-placement/HUMAN_TOUCH_FORM_FORMS";
+import { prepareHumanTouchEffectorPad } from "../../internal/touch-placement/prepareHumanTouchEffectorPad";
 import { AutoMovieMotionHumanPerformance } from "../../perform/AutoMovieMotionHumanPerformance";
 import { AutoMovieMotionHumanTouch } from "../../touch/AutoMovieMotionHumanTouch";
-import { touch } from "../../touch/internal/touch";
+
 import type { IMotionCaptureCase } from "../internal/IMotionCaptureCase";
 import { MotionBodies } from "../internal/MotionBodies";
 import type { humanPolygonMan } from "../internal/humanPolygonMan";
@@ -128,7 +129,7 @@ export function selfCases(
       const form: IAutoMovieMotionHumanTouchForm.IForm =
         HUMAN_TOUCH_FORM_FORMS[kind];
       const effector: IAutoMovieMotionHumanTouchEffector.IEffector =
-        touch.EFFECTORS[params.effector ?? "palm"];
+        HUMAN_TOUCH_EFFECTORS[params.effector ?? "palm"];
       const ready: number = TouchVerdicts.event(performance, "a", "ready");
       const strokeStart: number = TouchVerdicts.event(
         performance,

@@ -1,17 +1,14 @@
-import { AutoMovieEngineVector3 } from "@automovie/engine";
-import type {
-  AutoMovieHumanSide,
-  IAutoMovieTransform,
-} from "@automovie/interface";
-
+import type { AutoMovieHumanSide, IAutoMovieTransform } from "@automovie/interface";
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
-import { AutoMovieArchetypeBuilder } from "../core/AutoMovieArchetypeBuilder";
-import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeFrame } from "../core/AutoMovieArchetypeFrame";
+import type { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
 import type { IAutoMovieArchetypeBand } from "../core/IAutoMovieArchetypeBand";
-import { AutoMovieArchetypeMovingWalkwayData } from "./internal/AutoMovieArchetypeMovingWalkwayData";
-import { rideMovingWalkway } from "./internal/rideMovingWalkway";
+import { MOVING_WALKWAY_BANDS } from "../internal/passenger-conveyance/MOVING_WALKWAY_BANDS";
+import { MOVING_WALKWAY_RAIL_OFFSET } from "../internal/passenger-conveyance/MOVING_WALKWAY_RAIL_OFFSET";
+import { MOVING_WALKWAY_UNITS } from "../internal/passenger-conveyance/MOVING_WALKWAY_UNITS";
+
+import { createMovingWalkwayArchetype } from "../internal/passenger-conveyance/createMovingWalkwayArchetype";
+import { beltMovingWalkwayArchetype } from "../internal/passenger-conveyance/beltMovingWalkwayArchetype";
+import { rideMovingWalkwayArchetype } from "../internal/passenger-conveyance/rideMovingWalkwayArchetype";
 
 /**
  * Creates a deterministic moving walkway fixture and exposes its construction
@@ -35,110 +32,13 @@ export namespace AutoMovieArchetypeMovingWalkway {
    * @throws {AutoMovieArchetypeRefusal} For a dimension outside its band.
    */
   export function create(
-    params: AutoMovieArchetypeMovingWalkway.IParams = {},
+    params: AutoMovieArchetypeMovingWalkway.IParams | undefined = undefined,
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeMovingWalkway.Affordance,
     AutoMovieArchetypeMovingWalkway.Dimension
   > {
-    const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeMovingWalkway.Dimension> =
-      new AutoMovieArchetypeDrawSession(
-        "movingWalkway",
-        AutoMovieArchetypeMovingWalkway.UNITS,
-        seed,
-        params,
-      );
-    const {
-      length,
-      width,
-      handrail,
-      mass,
-    }: Record<AutoMovieArchetypeMovingWalkway.Dimension, number> =
-      draw.dimensions(AutoMovieArchetypeMovingWalkway.BANDS);
-    const builder: AutoMovieArchetypeBuilder<
-      AutoMovieArchetypeMovingWalkway.Affordance,
-      AutoMovieArchetypeMovingWalkway.Dimension
-    > = new AutoMovieArchetypeBuilder({
-      id: params.id,
-      name: "moving walkway",
-      material: "steel",
-      draw,
-    });
-    const rail: number =
-      width / 2 + AutoMovieArchetypeMovingWalkway.RAIL_OFFSET;
-    builder.box(
-      "entryLanding",
-      AutoMovieEngineVector3.create(2 * rail, PLATE, LANDING),
-      AutoMovieEngineVector3.create(0, -PLATE / 2, -LANDING / 2),
-      { color: "#8a8f96" },
-    );
-    builder.box(
-      "exitLanding",
-      AutoMovieEngineVector3.create(2 * rail, PLATE, LANDING),
-      AutoMovieEngineVector3.create(0, -PLATE / 2, length + LANDING / 2),
-      { color: "#8a8f96" },
-    );
-    builder.box(
-      "band",
-      AutoMovieEngineVector3.create(width, PLATE, length),
-      AutoMovieEngineVector3.create(0, -PLATE / 2, length / 2),
-      { color: "#4b5058" },
-    );
-    for (const side of [-1, 1] as const)
-      builder.rod(
-        side < 0 ? "rightRail" : "leftRail",
-        0.04,
-        AutoMovieEngineVector3.create(side * rail, handrail, 0),
-        AutoMovieEngineVector3.create(side * rail, handrail, length),
-        { color: "#111111" },
-      );
-
-    builder.affordance({
-      id: "entryLanding",
-      kind: "surface",
-      frame: AutoMovieArchetypeFrame.upright(
-        AutoMovieEngineVector3.create(0, 0, -LANDING / 2),
-      ),
-      extent: null,
-      width,
-      depth: LANDING,
-    });
-    builder.affordance({
-      id: "exitLanding",
-      kind: "surface",
-      frame: AutoMovieArchetypeFrame.upright(
-        AutoMovieEngineVector3.create(0, 0, length + LANDING / 2),
-      ),
-      extent: null,
-      width,
-      depth: LANDING,
-    });
-    builder.affordance({
-      id: "band",
-      kind: "surface",
-      frame: AutoMovieArchetypeFrame.upright(
-        AutoMovieEngineVector3.create(0, 0, length / 2),
-      ),
-      extent: null,
-      width,
-      depth: length,
-    });
-    for (const side of [-1, 1] as const)
-      builder.affordance({
-        id: side < 0 ? "rightHandrail" : "leftHandrail",
-        kind: "handle",
-        symmetry: "round",
-        grip: "power",
-        frame: AutoMovieArchetypeFrame.facing(
-          AutoMovieEngineVector3.create(side * rail, handrail, length / 2),
-          AutoMovieEngineVector3.create(0, 1, 0),
-          AutoMovieEngineVector3.create(0, 0, 1),
-        ),
-        extent: null,
-        length,
-        aperture: 0.08,
-      });
-    return builder.build(mass);
+    return createMovingWalkwayArchetype(params, seed);
   }
 
   /* The walkway's dimensions and its moving pallet band. */
@@ -185,43 +85,16 @@ export namespace AutoMovieArchetypeMovingWalkway {
    * Lateral distance from the pallet edge to each handrail centre, metres
    * (provisional construction estimate).
    */
-  export const RAIL_OFFSET: number = 0.1;
+  export const RAIL_OFFSET: number = MOVING_WALKWAY_RAIL_OFFSET;
 
   /** Units recorded in the model's draw provenance. */
   export const UNITS: Readonly<
     Record<Dimension, AutoMovieArchetypeDrawSession.Unit>
-  > = {
-    length: "m",
-    width: "m",
-    handrail: "m",
-    mass: "kg",
-  };
+  > = MOVING_WALKWAY_UNITS;
 
   /** The dimensions' bands. */
-  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> = {
-    length: AutoMovieArchetypeBand.metres(
-      10,
-      250,
-      `${AutoMovieArchetypeMovingWalkwayData.KONE}, 5.8 horizontal autowalk lengths`,
-    ),
-    width: AutoMovieArchetypeBand.metres(
-      1,
-      1.4,
-      `${AutoMovieArchetypeMovingWalkwayData.KONE}, 5.3 horizontal autowalk pallet widths`,
-    ),
-    handrail: AutoMovieArchetypeBand.metres(
-      0.9,
-      1.1,
-      `${AutoMovieArchetypeMovingWalkwayData.KONE}, 5.12 balustrade heights`,
-    ),
-    mass: AutoMovieArchetypeBand.of(
-      "kg",
-      3000,
-      30000,
-      AutoMovieArchetypeMovingWalkwayData.ESTIMATE,
-      true,
-    ),
-  };
+  export const BANDS: Readonly<Record<Dimension, IAutoMovieArchetypeBand>> =
+    MOVING_WALKWAY_BANDS;
 
   /**
    * The moving pallet band as its own rigid model, the size of the walkway's
@@ -234,42 +107,7 @@ export namespace AutoMovieArchetypeMovingWalkway {
   export function belt(
     walkway: Pick<AutoMovieArchetype<Affordance, Dimension>, "dimensions">,
   ): AutoMovieArchetype<"band", BeltDimension> {
-    const length: number = walkway.dimensions.length!;
-    const width: number = walkway.dimensions.width!;
-    const draw: AutoMovieArchetypeDrawSession<BeltDimension> =
-      new AutoMovieArchetypeDrawSession(
-        "walkwayBelt",
-        { width: "m", length: "m", mass: "kg" },
-        undefined,
-        {},
-      );
-    draw.derive("width", width);
-    draw.derive("length", length);
-    // 40 kg a metre of band: a provisional construction estimate.
-    const mass: number = draw.derive("mass", 40 * length);
-    const builder: AutoMovieArchetypeBuilder<"band", BeltDimension> =
-      new AutoMovieArchetypeBuilder({
-        name: "walkway belt",
-        material: "aluminium",
-        draw,
-      });
-    builder.box(
-      "band",
-      AutoMovieEngineVector3.create(width, PLATE, length),
-      AutoMovieEngineVector3.create(0, -PLATE / 2, length / 2),
-      { color: "#3a3f46" },
-    );
-    builder.affordance({
-      id: "band",
-      kind: "surface",
-      frame: AutoMovieArchetypeFrame.upright(
-        AutoMovieEngineVector3.create(0, 0, length / 2),
-      ),
-      extent: null,
-      width,
-      depth: length,
-    });
-    return builder.build(mass);
+    return beltMovingWalkwayArchetype(walkway);
   }
 
   /* The moving walkway's ride and its contract. */
@@ -294,12 +132,7 @@ export namespace AutoMovieArchetypeMovingWalkway {
     placement: IAutoMovieTransform,
     ride: AutoMovieArchetypeMovingWalkway.IRideParams,
   ): AutoMovieArchetypeMovingWalkway.IRideResult {
-    return rideMovingWalkway(
-      walkway,
-      placement,
-      ride,
-      AutoMovieArchetypeMovingWalkway.RAIL_OFFSET,
-    );
+    return rideMovingWalkwayArchetype(walkway, placement, ride);
   }
 
   /** The band's running direction along the walkway's axis. */
@@ -337,15 +170,3 @@ export namespace AutoMovieArchetypeMovingWalkway {
     ): IAutoMovieTransform;
   }
 }
-
-/*
- * Thickness drawn for landing plates and the pallet band, metres (provisional
- * construction estimate).
- */
-const PLATE: number = 0.05;
-
-/*
- * Depth of each fixed landing plate drawn beyond a comb, metres (provisional
- * construction estimate).
- */
-const LANDING: number = 1;

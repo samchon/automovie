@@ -46,8 +46,6 @@ export namespace AutoMovieEngineMeshExtract {
    * "bridged", chains still open flagged "unclosed", and drop the pieces
    * enclosed by another (see {@link IAutoMovieMeshSectionCut.outer}).
    *
-   * @param mesh The mesh.
-   * @param frame The frame.
    * @param stations Stations along the frame axis, millimetres, in order.
    * @param axis Index of the station axis in `frame.axes`.
    * @param tolerance Admitted departure of an extreme from its neighbours'
@@ -55,6 +53,8 @@ export namespace AutoMovieEngineMeshExtract {
    * @param bridge Longest gap between chain ends the outer boundaries close,
    *   millimetres (25 by default: wider than a mouth slit or a nostril,
    *   narrower than a limb).
+   * @param mesh The mesh.
+   * @param frame The frame.
    * @returns One section per station, in the given order.
    */
   export function outline(
@@ -195,8 +195,11 @@ export namespace AutoMovieEngineMeshExtract {
         : (v[i + 1]! - v[i]!) / (s[i + 1]! - s[i]!) -
           (v[i]! - v[i - 1]!) / (s[i]! - s[i - 1]!),
     );
-    // A run's signed sagitta: how far its samples stand off the chord between
-    // its outer neighbours, positive on the side its bend sign curves away to.
+    /**
+     * Measure a run's signed sagitta off the chord between outer neighbours.
+     *
+     * Positive on the side its bend sign curves away to.
+     */
     function sagitta(first: number, last: number, sign: number): number {
       const a: number = first - 1;
       const b: number = last + 1;
@@ -289,9 +292,11 @@ export namespace AutoMovieEngineMeshExtract {
         points[0]![0] - points[n - 1]![0],
         points[0]![1] - points[n - 1]![1],
       );
+    /** Wrap a sample index into the loop. */
     function wrap(i: number): number {
       return ((i % n) + n) % n;
     }
+    /** Read the point at a wrapped sample index. */
     function pt(i: number): readonly [number, number] {
       return points[wrap(i)]!;
     }
@@ -326,15 +331,18 @@ export namespace AutoMovieEngineMeshExtract {
         slopes[c][i] = 0;
       }
     }
+    /** Read the signed turn at sample `i`, as a cross product. */
     function turn(i: number): number {
       const a: readonly [number, number] = pt(i - 1);
       const b: readonly [number, number] = pt(i);
       const c: readonly [number, number] = pt(i + 1);
       return (b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]);
     }
-    // A run's signed sagitta: the farthest standoff of its samples from the
-    // chord between its outer neighbours, positive on the side its turn sign
-    // bulges to (right of the chord for left turns).
+    /**
+     * Measure a run's signed sagitta off the chord between outer neighbours.
+     *
+     * Positive on the side its turn sign bulges to (right for left turns).
+     */
     function sagitta(first: number, last: number, sign: number): number {
       const a: readonly [number, number] = pt(first - 1);
       const b: readonly [number, number] = pt(last + 1);
@@ -430,6 +438,7 @@ export namespace AutoMovieEngineMeshExtract {
     const loops: IClockLoop[] = stations.map(
       (s: IAutoMovieStationHermiteLoop): IClockLoop => clockLoop(s.loop),
     );
+    /** Blend the station loops by cardinal weights into a 2-jet. */
     function sum(
       station: number,
       clock: number,
@@ -545,7 +554,7 @@ export namespace AutoMovieEngineMeshExtract {
         // Crossing points by the edge they lie on, and each triangle's segment between two edges.
         const point: Map<string, AutoMovieVector3Tuple> = new Map();
         const segments: [string, string][] = [];
-        // A vertex on the plane counts as above it (simulation of simplicity).
+        /** Whether a vertex is above the plane; on it counts as above. */
         function above(v: number): boolean {
           return height[v]! - station >= 0;
         }
@@ -687,11 +696,11 @@ export namespace AutoMovieEngineMeshExtract {
     return sections;
   }
 
-  /*
-   * Chains a section's segments through their shared crossings: chains start
-   * first at crossings of other than two segments (the ends of open chains),
-   * then anywhere on what remains (closed loops). Consecutive coincident points
-   * (two edges meeting at a vertex just above the plane) are merged.
+  /**
+   * Chain a section's segments through their shared crossings.
+   *
+   * Chains start first at crossings of other than two segments (open ends),
+   * then anywhere left (closed loops). Consecutive coincident points merge.
    */
   function chain(
     segments: readonly [string, string][],
@@ -708,6 +717,7 @@ export namespace AutoMovieEngineMeshExtract {
     for (const list of incident.values()) if (list.length !== 2) dangling += 1;
     const used: Uint8Array = new Uint8Array(segments.length);
     const loops: IAutoMovieMeshSectionChain[] = [];
+    /** Walk one chain from a crossing, marking its segments used. */
     function walk(start: string): void {
       const keys: string[] = [start];
       let node: string = start;
@@ -758,14 +768,13 @@ export namespace AutoMovieEngineMeshExtract {
     return { loops, dangling };
   }
 
-  /*
-   * A cut's outer boundaries. Open chains are joined end to end, always the
-   * nearest pair of ends first while that gap stays within the bridge: first
-   * only a chain's tail to a chain's head (the winding agrees, so the join
-   * continues the same contour), then any two ends with a chain reversed (an
-   * inconsistently wound reference). A chain whose own tail meets its head
-   * closes. The closed pieces enclosed by another (tested at their first point,
-   * even-odd) are dropped; the rest return, largest area first.
+  /**
+   * Read a cut's outer boundaries, largest area first.
+   *
+   * Open chains join end to end, nearest ends first while the gap stays within
+   * `bridge`: tail to head first, then with a chain reversed. A chain whose
+   * tail meets its head closes. Pieces enclosed by another (even-odd at their
+   * first point) are dropped.
    */
   function enclose(
     pieces: readonly IAutoMovieMeshSectionChain[],
@@ -783,6 +792,7 @@ export namespace AutoMovieEngineMeshExtract {
         l.points.slice(),
       );
     const gaps: string[] = [];
+    /** Measure the distance between two section points. */
     function distance(
       p: readonly [number, number],
       q: readonly [number, number],
@@ -868,9 +878,7 @@ export namespace AutoMovieEngineMeshExtract {
     return { outer, gaps, unclosed: open.length };
   }
 
-  /*
-   * The signed shoelace area of a closed polygon, positive counter-clockwise.
-   */
+  /** Measure a closed polygon's signed area, positive counter-clockwise. */
   function shoelace(points: readonly (readonly [number, number])[]): number {
     let out: number = 0;
     for (let i: number = 0; i < points.length; ++i) {
@@ -881,9 +889,7 @@ export namespace AutoMovieEngineMeshExtract {
     return out;
   }
 
-  /*
-   * Even-odd point-in-polygon by a ray along +x.
-   */
+  /** Test even-odd point-in-polygon by a ray along +x. */
   function contains(
     polygon: readonly (readonly [number, number])[],
     p: readonly [number, number],
@@ -905,19 +911,17 @@ export namespace AutoMovieEngineMeshExtract {
     return inside;
   }
 
-  /*
-   * A loop normalised to the unit clock: knot clocks from 0, points, and
-   * tangents per clock unit.
-   */
+  /** A loop on the unit clock: knot clocks from 0, points, unit tangents. */
   interface IClockLoop {
     clocks: number[];
     points: [number, number][];
     tangents: [number, number][];
   }
 
-  /*
-   * Turns a reduced loop counter-clockwise, starts it at its +a extreme knot
-   * and rescales it to the unit clock.
+  /**
+   * Normalise a reduced loop to the unit clock.
+   *
+   * The loop turns counter-clockwise and starts at its +a extreme knot.
    */
   function clockLoop(loop: IClockLoopShape): IClockLoop {
     const k: number = loop.knots.length;
@@ -978,10 +982,7 @@ export namespace AutoMovieEngineMeshExtract {
     return { clocks, points, tangents };
   }
 
-  /*
-   * A normalised loop's point and its first and second clock derivatives at a
-   * clock, wrapped into [0, 1).
-   */
+  /** Read a unit-clock loop's point and two derivatives, wrapped to [0, 1). */
   function readClock(
     loop: IClockLoop,
     clock: number,
@@ -1019,6 +1020,7 @@ export namespace AutoMovieEngineMeshExtract {
     const p1: [number, number] = loop.points[j]!;
     const m0: [number, number] = loop.tangents[lo]!;
     const m1: [number, number] = loop.tangents[j]!;
+    /** Combine the span's Hermite data by weights `w` in coordinate `d`. */
     function mix(w: number[], d: 0 | 1): number {
       return (
         w[0]! * p0[d] + w[1]! * h * m0[d] + w[2]! * p1[d] + w[3]! * h * m1[d]
@@ -1031,20 +1033,14 @@ export namespace AutoMovieEngineMeshExtract {
     ];
   }
 
-  /*
-   * The cubic Hermite basis at normalised u: value at 0, slope at 0, value at
-   * 1, slope at 1.
-   */
+  /** Read the cubic Hermite basis at `u`: value and slope at 0, then at 1. */
   function basis(u: number): [number, number, number, number] {
     const u2: number = u * u;
     const u3: number = u2 * u;
     return [2 * u3 - 3 * u2 + 1, u3 - 2 * u2 + u, -2 * u3 + 3 * u2, u3 - u2];
   }
 
-  /*
-   * The parameter distance from sample i forward to sample j, one period added
-   * when j does not follow i.
-   */
+  /** Measure the parameter from sample i forward to j, wrapping one period. */
   function forward(
     t: readonly number[],
     period: number | null,
@@ -1054,61 +1050,37 @@ export namespace AutoMovieEngineMeshExtract {
     return period !== null && j <= i ? t[j]! + period - t[i]! : t[j]! - t[i]!;
   }
 
-  /*
-   * The dense samples of a run or loop with its knot data per coordinate.
-   */
+  /** The dense samples of a run or loop with its knot data per coordinate. */
   interface ISpans {
-    /*
-     * Parameter per sample, increasing.
-     */
+    /** Parameter per sample, increasing. */
     t: readonly number[];
 
-    /*
-     * Period of a loop's parameter; null for an open run.
-     */
+    /** Period of a loop's parameter; null for an open run. */
     period: number | null;
 
-    /*
-     * Sample values per coordinate.
-     */
+    /** Sample values per coordinate. */
     values: readonly (readonly number[])[];
 
-    /*
-     * Knot slopes per coordinate, per sample (read at alive knots only).
-     */
+    /** Knot slopes per coordinate, per sample; read at alive knots only. */
     slopes: number[][];
   }
 
-  /*
-   * The removal problem: spans plus the pins, the held slope components and the
-   * stop rule.
-   */
+  /** The removal problem: spans, pins, held slope components and stop rule. */
   interface IRemoval extends ISpans {
-    /*
-     * Slope components held at their value (zero), per coordinate per sample.
-     */
+    /** Slope components held at zero, per coordinate per sample. */
     fixed: readonly (readonly boolean[])[];
 
-    /*
-     * Samples never removed.
-     */
+    /** Samples never removed. */
     keep: readonly boolean[];
 
-    /*
-     * Largest admitted deviation.
-     */
+    /** Largest admitted deviation. */
     tolerance: number;
 
-    /*
-     * Fewest knots left.
-     */
+    /** Fewest knots left. */
     minimum: number;
   }
 
-  /*
-   * The samples strictly inside the span from i to j, with their span parameter
-   * u in (0, 1) and the span length h.
-   */
+  /** Read samples strictly inside span i..j, their `u` and span length `h`. */
   function inside(spans: ISpans, i: number, j: number): IInsideResult {
     const n: number = spans.t.length;
     const h: number = forward(spans.t, spans.period, i, j);
@@ -1122,10 +1094,7 @@ export namespace AutoMovieEngineMeshExtract {
     return { k, u, h };
   }
 
-  /*
-   * The largest distance of a span's inner samples from the span, with the
-   * given slopes at its ends.
-   */
+  /** Measure a span's largest inner-sample distance with given end slopes. */
   function spanError(
     spans: ISpans,
     i: number,
@@ -1150,10 +1119,9 @@ export namespace AutoMovieEngineMeshExtract {
     return worst;
   }
 
-  /*
-   * The largest deviation over all spans between consecutive alive knots.
-   */
+  /** Measure the largest deviation over spans between alive knots. */
   function worstSpan(spans: ISpans, alive: readonly number[]): number {
+    /** Read knot `i`'s slope in every coordinate. */
     function at(i: number): number[] {
       return spans.slopes.map((s: number[]): number => s[i]!);
     }
@@ -1168,14 +1136,13 @@ export namespace AutoMovieEngineMeshExtract {
     return worst;
   }
 
-  /*
-   * The cost of removing a knot between alive neighbours a and b, with a0
-   * before a and b1 after b (null past an open run's ends): the slopes of a and
-   * b are refitted by least squares to the inner samples of the spans (a0, a),
-   * (a, b) and (b, b1), the slopes of a0 and b1 staying, a held component
-   * staying at its value; the cost is the largest deviation over those spans
-   * with the refitted slopes. Each coordinate is an independent two-unknown
-   * linear least squares, since the basis is shared.
+  /**
+   * Price removing the knot between alive neighbours `a` and `b`.
+   *
+   * `a0` and `b1` are the outer neighbours, null past an open run's ends. The
+   * slopes of `a` and `b` are refitted by per-coordinate least squares over
+   * spans (a0, a), (a, b), (b, b1), held components staying; the cost is the
+   * largest deviation over those spans.
    */
   function refit(
     problem: IRemoval,
@@ -1244,6 +1211,7 @@ export namespace AutoMovieEngineMeshExtract {
       ma.push(xa);
       mb.push(xb);
     }
+    /** Read knot `i`'s slopes, refitted ones for `a` and `b`. */
     function slope(i: number): number[] {
       return i === a
         ? ma
@@ -1257,16 +1225,17 @@ export namespace AutoMovieEngineMeshExtract {
     return { cost, ma, mb };
   }
 
-  /*
-   * Greedy knot removal: the alive knot whose refitted removal deviates least
-   * goes, while that deviation stays within the tolerance; the refitted slopes
-   * of its neighbours are written back. Returns the alive sample indices in
-   * order.
+  /**
+   * Remove knots greedily, returning the alive sample indices in order.
+   *
+   * The knot whose refitted removal deviates least goes while that stays
+   * within tolerance; its neighbours' refitted slopes are written back.
    */
   function remove(problem: IRemoval): number[] {
     const cyclic: boolean = problem.period !== null;
     const alive: number[] = problem.t.map((_: number, i: number): number => i);
     const cache: Map<number, IRemoveCacheEntry> = new Map();
+    /** Cache the removal cost of the alive knot at position `p`. */
     function evaluate(p: number): void {
       const m: number = alive.length;
       const i: number = alive[p]!;
@@ -1278,6 +1247,7 @@ export namespace AutoMovieEngineMeshExtract {
         cache.delete(i);
         return;
       }
+      /** Read the alive knot at position `q`; null past an open run. */
       function pick(q: number): number | null {
         return cyclic
           ? alive[(q + m) % m]!
@@ -1323,9 +1293,7 @@ export namespace AutoMovieEngineMeshExtract {
     return alive;
   }
 
-  /*
-   * The indices `0 .. count - 1` not excluded, in order.
-   */
+  /** List the indices `0 .. count - 1` not excluded, in order. */
   function keptIndices(count: number, excluded: readonly number[]): number[] {
     const out: Set<number> = new Set(excluded);
     const kept: number[] = [];
@@ -1333,10 +1301,11 @@ export namespace AutoMovieEngineMeshExtract {
     return kept;
   }
 
-  /*
-   * Topographic prominence of the local extremum at `i`: on each side, how far
-   * the run falls from it (rises, for a minimum) before it passes the
-   * extremum's value or ends; the smaller side.
+  /**
+   * Measure the topographic prominence of the local extremum at `i`.
+   *
+   * Each side reads how far the run falls (rises, for a minimum) before
+   * passing the extremum's value or ending; the smaller side wins.
    */
   function prominence(v: readonly number[], i: number): number {
     const sign: number = v[i]! > v[i - 1]! ? 1 : -1;
@@ -1352,9 +1321,7 @@ export namespace AutoMovieEngineMeshExtract {
     return out;
   }
 
-  /*
-   * A run of samples bending one way, by unwrapped indices.
-   */
+  /** A run of samples bending one way, by unwrapped indices. */
   interface IRun {
     first: number;
     last: number;
@@ -1362,20 +1329,14 @@ export namespace AutoMovieEngineMeshExtract {
     strength: number;
   }
 
-  /*
-   * The prominent inflections of a sequence of bends. Nonzero bends are grouped
-   * into runs of one sign; while the weakest run's sagitta stays within the
-   * noise threshold it is merged with its neighbours into their sign
-   * (topographic prominence applied to curvature), so facet-level wiggles
-   * dissolve into the bend they ride on. Each boundary between two surviving
-   * runs is an inflection: the middle of the zero bends between them, else the
-   * side whose bend is nearer zero.
-   * Parameter bend: Signed bend per sample; zero bends belong to no run.
-   * Parameter cyclic: Whether the samples close into a loop; runs then wrap and use
-   * unwrapped indices.
-   * Parameter sagitta: Signed sagitta of the run `first .. last` of bend sign
-   * `sign` against the chord between its outer neighbours.
-   * Parameter noise: Largest sagitta still treated as noise.
+  /**
+   * Find the prominent inflections of a sequence of signed bends.
+   *
+   * Nonzero bends group into runs of one sign; while the weakest run's
+   * `sagitta` stays within `noise` it merges into its neighbours, so
+   * facet-level wiggles dissolve. Each boundary between surviving runs is an
+   * inflection: the middle of the zero bends between them, else the side whose
+   * bend is nearer zero. `cyclic` runs wrap and use unwrapped indices.
    */
   function inflections(
     bend: readonly number[],
@@ -1468,6 +1429,7 @@ export namespace AutoMovieEngineMeshExtract {
     const out: number[] = [];
     const m: number = runs.length;
     if (m <= 1) return out;
+    /** Wrap an unwrapped sample index into the samples. */
     function wrap(i: number): number {
       return ((i % n) + n) % n;
     }
@@ -1487,6 +1449,7 @@ export namespace AutoMovieEngineMeshExtract {
     return out;
   }
 
+  /** Read a mesh vertex's position. */
   function at(
     mesh: IAutoMovieMillimeterMesh,
     v: number,
@@ -1498,27 +1461,32 @@ export namespace AutoMovieEngineMeshExtract {
     ];
   }
 
+  /** Scale a vector by a number. */
   function scale(a: AutoMovieVector3Tuple, k: number): AutoMovieVector3Tuple {
     return [a[0] * k, a[1] * k, a[2] * k];
   }
 
+  /** A cut's outer boundaries with its gaps and unclosed chain count. */
   interface IOutlineEnvelope {
     outer: IAutoMovieMeshSectionChain[];
     gaps: string[];
     unclosed: number;
   }
 
+  /** Chained segments with the count of crossings left dangling. */
   interface IChainResult {
     loops: IAutoMovieMeshSectionChain[];
     dangling: number;
   }
 
+  /** The outer boundaries `enclose` returns. */
   interface IEncloseResult {
     outer: IAutoMovieMeshSectionChain[];
     gaps: string[];
     unclosed: number;
   }
 
+  /** The nearest joinable chain ends, with any reversal and their gap. */
   interface IEncloseBest {
     i: number;
     j: number;
@@ -1527,46 +1495,54 @@ export namespace AutoMovieEngineMeshExtract {
     gap: number;
   }
 
+  /** A closed piece with its signed area. */
   interface IEncloseLoop {
     points: [number, number][];
     area: number;
   }
 
+  /** A loop knot's clock, point and tangent. */
   interface IClockLoopKnot {
     t: number;
     point: [number, number];
     tangent: [number, number];
   }
 
+  /** A span's inner samples, their span parameters and the span length. */
   interface IInsideResult {
     k: number[];
     u: number[];
     h: number;
   }
 
+  /** A removal's cost with the refitted slopes of `a` and `b`. */
   interface IRefitResult {
     cost: number;
     ma: number[];
     mb: number[];
   }
 
+  /** One refitted span's inner samples, parameters and length. */
   interface IRefitInside {
     k: number[];
     u: number[];
     h: number;
   }
 
+  /** A cached removal cost with its refitted neighbour slopes. */
   interface IRemoveCacheEntry {
     cost: number;
     ma: number[];
     mb: number[];
   }
 
+  /** The chosen removal's refitted neighbour slopes. */
   interface IRemoveChosen {
     ma: number[];
     mb: number[];
   }
 
+  /** A reduced loop's Hermite knots and length. */
   interface IClockLoopShape {
     knots: readonly IAutoMoviePlanarHermiteKnot[];
     length: number;

@@ -7,7 +7,7 @@ export interface IAutoMovieMotionHumanBowViolinParams {
   bow: string;
 
   /**
-   * Subject of the violin staged as a fixed prop, with the createInstrument
+   * Subject of the violin staged as a fixed prop, with the instrument's
    * string convention.
    */
   violin: string;

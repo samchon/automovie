@@ -29,6 +29,7 @@ export interface IAutoMovieMotionHumanEvaluation {
    */
   loan?: IAutoMovieMotionHumanEvaluation.ILoan;
 }
+/** The loans an evaluation carries for its writers. */
 export namespace IAutoMovieMotionHumanEvaluation {
   /**
    * A plan's loan to its own writers: identified by the plan that made it, its

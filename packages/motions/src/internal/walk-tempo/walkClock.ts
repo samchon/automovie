@@ -1,0 +1,66 @@
+import type {
+  IAutoMovieMotionHumanActionContext,
+  IAutoMovieMotionHumanFormation,
+  IAutoMovieMotionHumanWalkGait,
+  IAutoMovieMotionHumanWalkParams,
+} from "@automovie/interface";
+import { type IWalkStationPlan } from "./IWalkStationPlan";
+import { type IWalkTempoClock } from "./IWalkTempoClock";
+import { type IWalkTempoPlan } from "./IWalkTempoPlan";
+import { prepareWalkStation } from "../locomotion/prepareWalkStation";
+import { prepareWalkStationPoint } from "../locomotion/prepareWalkStationPoint";
+import { retimeWalk } from "./retimeWalk";
+import { walkClockEntrainment } from "./walkClockEntrainment";
+import { walkStationRests } from "../locomotion/walkStationRests";
+import { walkTempo } from "./walkTempo";
+import { prepareUnevenness } from "./walk-clock/prepareUnevenness";
+
+/**
+ * A stepping plan's timing, the last step of `walk.locomote`: the steps taken a
+ * little unevenly in time, called externally, or entrained to a beat track
+ * when the walker locks to one. A gait that draws its own tempo keeps a
+ * moving station by speed matching.
+ *
+ * A stride time varies by 3 % in a novice down to 1 % in an expert (the 1 to 3
+ * % of healthy adults, Hausdorff; the mapping onto skill is provisional), which
+ * each step's own draw carries as the square root of two times that, two
+ * independent steps making a stride (`walkTempo`). On a beat track a locked
+ * walker lands each strike by its phase correction toward its beat
+ * (`walkCadence`, `walkTempo.entrainment`). A cadenced gait keeps its count,
+ * its station kept by the length of its steps when it was planned
+ * (`walkStation.cadenced`); any other keeps its station by matching the slot's
+ * speed (`walkStation`).
+ * @param context The walk's context, its station resolved.
+ * @param planned The stepping plan on its own clock.
+ * @param gait The gait.
+ * @param clock The entrained clock already used to plan a timed station, when
+ * present.
+ * @returns The plan on its film clock.
+ */
+export function walkClock(
+  context: IAutoMovieMotionHumanActionContext<
+    Omit<IAutoMovieMotionHumanWalkParams, "pace">
+  >,
+  planned: IWalkTempoPlan,
+  gait: IAutoMovieMotionHumanWalkGait,
+  clock: IWalkTempoClock | null = walkClockEntrainment(context, planned),
+): IWalkStationPlan {
+  const tempo: IWalkStationPlan =
+    clock !== null
+      ? retimeWalk(planned, clock)
+      : gait.called === true
+        ? planned
+        : walkTempo(planned, prepareUnevenness(context, gait), gait.limp);
+
+  // A gait that draws its own tempo keeps its station by matching the slot's speed; a cadenced one keeps its count.
+  const station: IAutoMovieMotionHumanFormation.IStation | undefined =
+    context.params.station;
+  return station === undefined || gait.called === true
+    ? tempo
+    : prepareWalkStation(
+        tempo,
+        prepareWalkStationPoint(context, station),
+        context.offset,
+        walkStationRests(context, station),
+      );
+}

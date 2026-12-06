@@ -1,0 +1,46 @@
+name: test-build
+on:
+  pull_request:
+  push:
+    branches:
+      - master
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  # The test program holds every unit suite, scenario and benchmark workload,
+  # which the package builds exclude. Its packages resolve to their source, so
+  # no package is built first.
+  test-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 22.x
+      - uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6.0.9
+      - run: pnpm install
+      - id: ttsc-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: node_modules/.cache/ttsc
+          key: ttsc-test-build-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: ttsc-build-${{ hashFiles('pnpm-lock.yaml') }}
+      - name: Type-check the test program
+        run: pnpm --filter @automovie/test-runner build
+        env:
+          NODE_OPTIONS: --max-old-space-size=8192
+      # ttsc builds its plugins before it checks a type, so a run that fails
+      # still saves them; the next push then skips the minutes a plugin build
+      # costs.
+      - if: ${{ !cancelled() && steps.ttsc-cache.outputs.cache-hit != 'true' }}
+        continue-on-error: true
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: node_modules/.cache/ttsc
+          key: ${{ steps.ttsc-cache.outputs.cache-primary-key }}

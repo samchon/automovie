@@ -4,7 +4,6 @@ import type { IAutoMovieMotionHumanStuntFallStairs } from "./IAutoMovieMotionHum
 /**
  * Staged stunt falls: tumbling down a staircase over its treads, or the
  * controlled seat slide, and a high fall from a ledge onto a pad or the ground.
- * Register `HumanStuntFall.stuntFall` to use it.
  *
  * A tumble reads the named stair prop's steps and slides down them on the back
  * and sides with Coulomb friction, each contact on a tread's nosing, ending

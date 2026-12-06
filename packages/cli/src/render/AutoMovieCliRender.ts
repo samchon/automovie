@@ -1,42 +1,12 @@
-import type {
-  AutoMovieGuidePass,
-  AutoMovieInspectionShade,
-  IAutoMovieAssertProductionVideoProfileProps,
-  IAutoMovieCapturePlanRequest,
-  IAutoMovieCaptureRequestSource,
-  IAutoMovieCaptureSubject,
-  IAutoMovieDeliveryContentAudit,
-  IAutoMovieDialogueMouthTrack,
-  IAutoMovieDrawCall,
-  IAutoMovieDrawnPass,
-  IAutoMovieDrawnVideoResult,
-  IAutoMovieInspectionDiagnostics,
-  IAutoMovieLoudnessMeter,
-  IAutoMovieProductionAudioProbe,
-  IAutoMovieProductionVideoProfile,
-  IAutoMovieResolveProductionVideoProfileProps,
-} from "@automovie/interface";
-import type {
-  IAutoMovieRenderDrawActivity,
-  IAutoMovieRenderDrawnVideoProps,
-} from "@automovie/render";
-import { createHash } from "node:crypto";
-import * as fs from "node:fs/promises";
-import { createRequire } from "node:module";
-import * as path from "node:path";
-
-import { AutoMovieCliCaptureHost } from "../capture/AutoMovieCliCaptureHost";
+import type { IAutoMovieCaptureSubject, AutoMovieInspectionShade, IAutoMovieDrawCall, IAutoMovieDrawnPass, IAutoMovieDialogueMouthTrack, IAutoMovieLoudnessMeter, IAutoMovieDrawnVideoResult, IAutoMovieProductionVideoProfile, IAutoMovieProductionAudioProbe, IAutoMovieAssertProductionVideoProfileProps, IAutoMovieResolveProductionVideoProfileProps, IAutoMovieDeliveryContentAudit, IAutoMovieInspectionDiagnostics } from "@automovie/interface";
+import type { IAutoMovieRenderDrawActivity, IAutoMovieRenderDrawnVideoProps } from "@automovie/render";
 import type { IAutoMovieCliCaptureSessionInput } from "../capture/IAutoMovieCliCaptureSessionInput";
 import type { AutoMovieCliFfmpeg } from "../ffmpeg/AutoMovieCliFfmpeg";
-import type { AutoMovieFfmpegStaticPath } from "../ffmpeg/internal/AutoMovieFfmpegStaticPath";
-import { resolveFfmpeg } from "../ffmpeg/internal/resolveFfmpeg";
-import { runFfmpeg } from "../ffmpeg/internal/runFfmpeg";
-import { readPageBackend } from "../page/internal/readPageBackend";
-import { readPageTimeout } from "../page/internal/readPageTimeout";
-import { splitPageHostOptions } from "../page/internal/splitPageHostOptions";
-import { AutoMovieCliProduction } from "../production/AutoMovieCliProduction";
 import type { AutoMovieCliRenderTypes } from "./AutoMovieCliRenderTypes";
-import { renderVideoImplementation } from "./internal/renderVideoImplementation";
+import { renderVideoImplementation } from "../internal/render/renderVideoImplementation";
+import { RENDER_OPTIONS } from "../internal/render/RENDER_OPTIONS";
+import { readRenderOptions } from "../internal/render/readRenderOptions";
+import { runRenderCommand } from "../internal/render/runRenderCommand";
 
 /** Public operations for the `automovie render` command. */
 export namespace AutoMovieCliRender {
@@ -44,7 +14,7 @@ export namespace AutoMovieCliRender {
   export interface IRenderVideoInput {
     /** The opened draw host. */
     host: IRenderVideoInputHost;
-    /** The production's root folder. */
+    /** Production directory used to resolve render paths. */
     root: string;
     /** The subject's name, or null for the page's only subject. */
     subject: string | null;
@@ -83,7 +53,10 @@ export namespace AutoMovieCliRender {
 
   /** The host object of {@link IRenderVideoInput}. */
   export type IRenderVideoInputHost = {
+    /** The render package's operations the render reads. */
     render: IRenderVideoRenderer;
+
+    /** Open the draw page for one subject. */
     session(
       props: IAutoMovieCliCaptureSessionInput,
     ): Promise<IRenderVideoSession>;
@@ -104,15 +77,14 @@ export namespace AutoMovieCliRender {
     readonly subject: IAutoMovieCaptureSubject;
 
     /**
-     * Close the page.
+     * Close the draw page.
      *
      * @returns When the page is closed.
      */
     close(): Promise<void>;
 
     /**
-     * Draw one delivered frame in every given pass through the subject's own
-     * camera, one draw call per pass in the order given.
+     * Draw one frame through the subject's camera, once per pass in order.
      *
      * @param seconds The film second drawn.
      * @param passes The passes, in draw order.
@@ -133,8 +105,7 @@ export namespace AutoMovieCliRender {
     ): Promise<IAutoMovieDrawnPass[]>;
 
     /**
-     * Hand the subject the film's dialogue mouths before the first picture;
-     * every later picture carries the mouths the subject read.
+     * Provide the dialogue mouths before the first draw.
      *
      * @param track The dialogue mouth track.
      * @returns When the subject has taken the track.
@@ -189,15 +160,14 @@ export namespace AutoMovieCliRender {
   /** The delivery profile operations of `AutoMovieRenderDelivery`. */
   export interface IRenderVideoProfilePolicy {
     /**
-     * Refuse a probed audio track that differs from the production AAC profile.
+     * Refuse an audio track outside the production AAC profile.
      *
      * @param actual The probed audio track.
      */
     assertAacProfile(actual: IAutoMovieProductionAudioProbe): void;
 
     /**
-     * Refuse a probed video track that differs from its expected delivery
-     * profile.
+     * Refuse a track that differs from its expected delivery profile.
      *
      * @param props The probed track and its expected profile.
      */
@@ -206,7 +176,7 @@ export namespace AutoMovieCliRender {
     ): void;
 
     /**
-     * Resolve the fixed H.264-in-MP4 profile for an authored raster and rate.
+     * Resolve the fixed H.264-in-MP4 delivery profile.
      *
      * @param props The authored raster and rate.
      * @returns The delivery profile.
@@ -220,7 +190,7 @@ export namespace AutoMovieCliRender {
   export interface IRenderVideoDelivery
     extends IRenderVideoProfilePolicy, IRenderVideoReleasePolicy {
     /**
-     * Audit decoded delivery evidence against its commissioned content rules.
+     * Audit decoded evidence against commissioned content rules.
      *
      * @param props The decoded evidence and the commissioned presentation.
      * @returns The audit's decision and findings.
@@ -233,8 +203,7 @@ export namespace AutoMovieCliRender {
   /** The release decisions of `AutoMovieRenderDelivery`. */
   export interface IRenderVideoReleasePolicy {
     /**
-     * Decide whether a scene inspection finding blocks delivery: only a
-     * confirmed error does.
+     * Only confirmed errors block delivery.
      *
      * @param finding The inspection finding.
      * @returns Whether it blocks delivery.
@@ -244,8 +213,7 @@ export namespace AutoMovieCliRender {
     ): boolean;
 
     /**
-     * Decide whether an inspection coverage row leaves required coverage
-     * unresolved: a required row that was deferred or unsupported.
+     * Required coverage is unresolved when deferred or unsupported.
      *
      * @param coverage The coverage row.
      * @returns Whether it leaves required coverage unresolved.
@@ -270,11 +238,13 @@ export namespace AutoMovieCliRender {
 
   /** Result paths and frame count for one rendered subject. */
   export interface IRenderVideoResult {
-    /** The path of the rendered video. */
+    /** Path of the published video file. */
     video: string;
-    /** The path of the render report. */
+
+    /** Path of the published `render-report.json`. */
     report: string;
-    /** The number of frames written. */
+
+    /** Number of frames encoded. */
     frames: number;
     /** The path of the installed controls directory, or null when absent. */
     controls: string | null;
@@ -288,80 +258,29 @@ export namespace AutoMovieCliRender {
    * rendered, and `passes`, the control channels drawn beside the film at
    * every frame.
    */
-  export const OPTIONS: readonly string[] = [
-    "module",
-    "props",
-    "out",
-    "backend",
-    "timeout-ms",
-    "background",
-    "checkpoint-dir",
-    "checkpoint-identity",
-  ];
+  export const OPTIONS: readonly string[] = RENDER_OPTIONS;
 
   /** Separate render-owned options from the remaining capture request. */
   export function readOptions(
     values: ReadonlyMap<string, string>,
   ): AutoMovieCliRenderTypes.Options {
-    const { taken, request }: ReturnType<typeof splitPageHostOptions> =
-      splitPageHostOptions(values, AutoMovieCliRender.OPTIONS, "Render");
-    const module: string | undefined = taken.get("module");
-    if (module === undefined)
-      throw new Error(
-        "Render needs --module <subject module>, the module whose subjects the draw page offers",
-      );
-    const backend: ReturnType<typeof readPageBackend> = readPageBackend(
-      taken.get("backend"),
-      "Render",
-    );
-    const background: string = taken.get("background") ?? "scene";
-    if (background !== "scene" && background !== "transparent")
-      throw new Error(
-        `Render --background "${background}" is not scene or transparent`,
-      );
-    const checkpointDir: string | undefined = taken.get("checkpoint-dir");
-    const checkpointIdentity: string | undefined = taken.get(
-      "checkpoint-identity",
-    );
-    let checkpoint: AutoMovieCliRenderTypes.ICheckpointRequest | null = null;
-    if (checkpointDir !== undefined && checkpointIdentity !== undefined) {
-      if (!/^[a-f0-9]{64}$/u.test(checkpointIdentity))
-        throw new Error(
-          "Render --checkpoint-identity needs 64 lowercase SHA-256 digits",
-        );
-      checkpoint = { directory: checkpointDir, identity: checkpointIdentity };
-    } else if (checkpointDir !== undefined || checkpointIdentity !== undefined)
-      throw new Error(
-        "Render needs --checkpoint-dir and --checkpoint-identity together",
-      );
-    return {
-      module,
-      props: taken.get("props") ?? null,
-      out: taken.get("out") ?? null,
-      backend,
-      timeout: readPageTimeout(taken.get("timeout-ms")),
-      request,
-      background,
-      checkpoint,
-    };
+    return readRenderOptions(values);
   }
 
   /**
-   * Render one subject and publish its video after the delivery checks pass.
+   * Publish one subject's video after delivery checks pass.
    *
-   * An interrupted attempt preserves the last approved video. When its output
-   * folder is known, the report includes the latest requested and acknowledged
-   * operations, written frame receipts and available scene audit. The render
-   * releases its temporary output pictures after reporting what it wrote. A
-   * checkpoint retains the verified source frames in its own directory.
+   * A failed attempt preserves the last approved video. Its report includes
+   * available progress, frame receipts and scene audit. A checkpoint retains
+   * verified source frames.
    *
-   * The default output is `film.mp4`. When requested, guide passes are
-   * installed beside it in `controls/`. A transparent render instead publishes
-   * a silent straight-alpha `film.mov` in its own layer folder.
+   * The default is `film.mp4`, with optional guide passes in `controls/`. A
+   * transparent render writes a silent straight-alpha `film.mov` in its layer
+   * folder.
    */
   export function renderVideo(
     props: AutoMovieCliRender.IRenderVideoInput,
-    run: RunFfmpeg = runFfmpeg,
+    run: RunFfmpeg | undefined = undefined,
   ): Promise<AutoMovieCliRender.IRenderVideoResult> {
     return renderVideoImplementation(props, run);
   }
@@ -370,146 +289,6 @@ export namespace AutoMovieCliRender {
   export async function render(
     props: AutoMovieCliRenderTypes.RenderProps,
   ): Promise<number> {
-    const { root } = props;
-    const render: IProductionRender = AutoMovieCliProduction.loadModule<IProductionRender>(
-      root,
-      "@automovie/render",
-    );
-    const options: AutoMovieCliRenderTypes.Options = AutoMovieCliRender.readOptions(
-      render.AutoMovieRenderCapture.readArguments(props.args),
-    );
-
-    // The request names the subject and the control passes; a render draws its whole clock through its own camera, so no other key applies.
-    const request: IAutoMovieCapturePlanRequest =
-      render.AutoMovieRenderCapture.parsePlanRequest(options.request);
-    for (const key of options.request.keys())
-      if (key !== "subject" && key !== "passes")
-        throw new Error(
-          `Render draws a subject's whole clock through its own camera; the request key --${key} does not apply, only --subject and --passes`,
-        );
-    const passes: string[] = options.request.has("passes")
-      ? render.AutoMovieRenderDraw.admitControlPasses(request.passes)
-      : [];
-    if (options.background === "transparent" && passes.length !== 0)
-      throw new Error(
-        "Render --background transparent draws the beauty layer alone; guide passes keep their own black background, so --passes does not apply",
-      );
-    const data: unknown =
-      options.props === null
-        ? null
-        : JSON.parse(
-            await fs.readFile(path.resolve(root, options.props), "utf8"),
-          );
-    const ffmpeg: string = resolveFfmpeg({
-      env: props.env,
-      load: (id: "ffmpeg-static"): AutoMovieFfmpegStaticPath =>
-        AutoMovieCliProduction.loadModule<AutoMovieFfmpegStaticPath>(root, id),
-    });
-    const checkpoint: AutoMovieCliRender.ICheckpoint | undefined =
-      options.checkpoint === null
-        ? undefined
-        : {
-            ...options.checkpoint,
-            rendererIdentity: createHash("sha256")
-              .update(
-                JSON.stringify([
-                  options.module,
-                  options.backend,
-                  props.env.CHROME_PATH ?? null,
-                ]),
-              )
-              .update(
-                await fs.readFile(
-                  createRequire(path.join(root, "package.json")).resolve(
-                    "@automovie/render",
-                  ),
-                ),
-              )
-              .digest("hex"),
-          };
-
-    // Open the host within the attempt so build and launch failures can leave a
-    // report when the output folder is known.
-    const owner: IProductionRenderOwner = {};
-    let nextFrameMessage: number = 0;
-    // Live progress goes to stderr at most once a second per drawn frame, apart
-    // from the machine-readable report the attempt writes.
-    function observe(activity: IAutoMovieRenderDrawActivity): void {
-      if (activity.type !== "requested") return;
-      if (activity.stage === "draw-frame" && activity.frame !== undefined) {
-        const now: number = performance.now();
-        if (now < nextFrameMessage) return;
-        nextFrameMessage = now + 1_000;
-        process.stderr.write(
-          `render: drawing frame ${activity.frame + 1}/${activity.frameCount} at ${activity.seconds} s\n`,
-        );
-      } else if (
-        activity.stage === "mount" ||
-        activity.stage === "encode" ||
-        activity.stage === "audit" ||
-        activity.stage === "publish"
-      )
-        process.stderr.write(`render: ${activity.stage}\n`);
-    }
-    try {
-      const written: Awaited<ReturnType<typeof renderVideoImplementation>> =
-        await renderVideoImplementation({
-          host: {
-            render,
-            async session(
-              sessionProps: IAutoMovieCliCaptureSessionInput,
-            ): Promise<AutoMovieCliRender.IRenderVideoSession> {
-              owner.host = await AutoMovieCliCaptureHost.open({
-                root,
-                module: options.module,
-                backend: options.backend,
-                timeout: options.timeout,
-                env: props.env,
-              });
-              return owner.host.session(sessionProps);
-            },
-          },
-          root,
-          subject: request.subject,
-          props: data,
-          ...(options.out === null ? {} : { out: options.out }),
-          ffmpeg,
-          passes,
-          background: options.background,
-          ...(checkpoint === undefined ? {} : { checkpoint }),
-          observe,
-        });
-      process.stdout.write(
-        `render: ${written.frames} frames into ${written.video}\nbackend ${written.backend}\n${written.report}\n` +
-          (written.controls === null
-            ? ""
-            : `controls ${passes.join(",")} in ${written.controls}\n`),
-      );
-      return 0;
-    } finally {
-      await owner.host?.close();
-    }
+    return runRenderCommand(props);
   }
-}
-
-interface IProductionRender extends AutoMovieCliRender.IRenderVideoRenderer {
-  readonly AutoMovieRenderCapture: IProductionRenderCapture;
-  readonly AutoMovieRenderDraw: IProductionRenderDraw;
-}
-
-interface IProductionRenderCapture {
-  readArguments(argv: readonly string[]): Map<string, string>;
-  parsePlanRequest(
-    source: IAutoMovieCaptureRequestSource,
-  ): IAutoMovieCapturePlanRequest;
-}
-
-interface IProductionRenderDraw {
-  admitControlPasses(
-    passes: readonly string[],
-  ): Exclude<AutoMovieGuidePass, "beauty">[];
-}
-
-interface IProductionRenderOwner {
-  host?: AutoMovieCliCaptureHost;
 }

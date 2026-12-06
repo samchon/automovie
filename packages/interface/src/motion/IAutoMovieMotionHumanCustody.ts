@@ -84,6 +84,7 @@ export namespace IAutoMovieMotionHumanCustody {
   export interface IWristRelease {
     /** The prop and carrying hand. */
     prop: string;
+    /** The side of the hand that carries the prop. */
     side: AutoMovieHumanSide;
     /** Wrist offset in arm lengths, with X pointing out. */
     landmark: IAutoMovieVector3;
@@ -101,8 +102,11 @@ export namespace IAutoMovieMotionHumanCustody {
    * @evidence contracts/development/design.md#minimal-and-owned-surface The fitted reach uses the release, the flight uses its material point and the staged strike reads the forward direction for admission.
    */
   export interface IWristReleaseFrame {
+    /** The prop's rigid world frame at release. */
     release: IAutoMovieRigidTransform;
+    /** The world position of the chosen local point on the prop. */
     centre: IAutoMovieVector3;
+    /** The forward heading in world space. */
     forward: IAutoMovieVector3;
   }
 

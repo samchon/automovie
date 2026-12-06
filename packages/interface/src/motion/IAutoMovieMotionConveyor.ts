@@ -53,6 +53,26 @@ export namespace IAutoMovieMotionConveyor {
      *   function of time.
      */
     frame: (station: number) => (t: number) => IAutoMovieTransform;
+
+    /**
+     * Prepare the frames of many band points at once, such as the shoes of a
+     * track or the treads of an escalator. Each frame equals the one `frame`
+     * gives for the same station, bit for bit.
+     *
+     * Each read takes the travel once and searches for the first point's
+     * segment once. It then walks forward to the other points' segments,
+     * wrapping once at the loop's end. A read costs one search plus a walk of
+     * at most the point and segment counts, against one travel read and one
+     * search for every point when each point has its own `frame`.
+     *
+     * @param stations The points' loop stations at zero travel, metres along
+     *   the path from its first vertex: ascending, in `[0, length)`.
+     * @returns The reader of a film second: each point's frame, in the
+     *   stations' order.
+     */
+    prepareStations: (
+      stations: readonly number[],
+    ) => (t: number) => readonly IAutoMovieTransform[];
   }
 
   /** A prepared conveyor. */

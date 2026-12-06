@@ -1,9 +1,9 @@
 import type { AutoMovieArchetype } from "../core/AutoMovieArchetype";
-import { AutoMovieArchetypeDrawSession } from "../core/AutoMovieArchetypeDrawSession";
-import { AutoMovieArchetypeRefusal } from "../core/AutoMovieArchetypeRefusal";
 import { AutoMovieArchetypeEquine } from "./AutoMovieArchetypeEquine";
-import { AutoMovieArchetypeHorse } from "./AutoMovieArchetypeHorse";
-import { HORSE_BANDS } from "./equine/HORSE_BANDS";
+
+import { createFoalArchetype } from "../internal/equine-animation-data/createFoalArchetype";
+import { growthFoalArchetype } from "../internal/equine-animation-data/growthFoalArchetype";
+import { profileFoalArchetype } from "../internal/equine-animation-data/profileFoalArchetype";
 
 /**
  * Constructs the foal archetype from its recipe, with its types, growth and
@@ -39,45 +39,13 @@ export namespace AutoMovieArchetypeFoal {
    * @throws {AutoMovieArchetypeRefusal} For an age below 0 or above 183 days.
    */
   export function create(
-    params: AutoMovieArchetypeFoal.IParams = {},
+    params: AutoMovieArchetypeFoal.IParams | undefined = undefined,
     seed?: number,
   ): AutoMovieArchetype<
     AutoMovieArchetypeEquine.Affordance,
     AutoMovieArchetypeEquine.Dimension
   > {
-    const age: number = params.age ?? 0;
-    if (age < 0 || age > AutoMovieArchetypeFoal.WEANING)
-      throw new AutoMovieArchetypeRefusal({
-        kind: "parameter",
-        archetype: AutoMovieArchetypeFoal.ARCHETYPE,
-        axis: "age",
-        value: age,
-        feasible: {
-          kind: "range",
-          minimum: 0,
-          maximum: AutoMovieArchetypeFoal.WEANING,
-          unit: "days",
-        },
-        reason: `a foal's age is measured from birth to weaning at ${AutoMovieArchetypeFoal.WEANING} days`,
-        fix: "Give an age in days from 0 to weaning.",
-      });
-    const mature: number = params.mature ?? AutoMovieArchetypeFoal.MATURE;
-    const growth: AutoMovieArchetypeFoal.IGrowth =
-      AutoMovieArchetypeFoal.growth(age);
-    const withers: number = mature * growth.withers;
-    const draw: AutoMovieArchetypeDrawSession<AutoMovieArchetypeEquine.Dimension> =
-      new AutoMovieArchetypeDrawSession<AutoMovieArchetypeEquine.Dimension>(
-        AutoMovieArchetypeHorse.PROFILE.archetype,
-        AutoMovieArchetypeEquine.UNITS,
-        seed,
-        {},
-      );
-    draw.derive("withersHeight", withers);
-    return AutoMovieArchetypeEquine.equid(
-      AutoMovieArchetypeFoal.profile(withers, growth),
-      { tack: params.tack ?? "bare", id: params.id },
-      draw,
-    );
+    return createFoalArchetype(params, seed);
   }
   /** The producer's name. */
   export const ARCHETYPE: string = "foal";
@@ -122,16 +90,9 @@ export namespace AutoMovieArchetypeFoal {
    * The growth fractions at an age, linear between birth and weaning.
    *
    * @param age Days from birth, 0 to `WEANING`.
-   * @returns The fractions.
    */
   export function growth(age: number): IGrowth {
-    const u: number = age / WEANING;
-    const withers: number = HEIGHT.birth + (HEIGHT.weaning - HEIGHT.birth) * u;
-    return {
-      withers,
-      distal: DISTAL.birth + (DISTAL.weaning - DISTAL.birth) * u,
-      trunk: TRUNK * withers,
-    };
+    return growthFoalArchetype(age);
   }
 
   /**
@@ -146,75 +107,6 @@ export namespace AutoMovieArchetypeFoal {
     withers: number,
     growth: IGrowth,
   ): AutoMovieArchetypeEquine.IProfile {
-    const distal: number = growth.distal / growth.withers;
-    function scale(
-      bones: readonly [number, number, number, number],
-    ): readonly [number, number, number, number] {
-      return [bones[0], bones[1], bones[2] * distal, bones[3] * distal];
-    }
-    const girth: number = withers * GIRTH;
-    return {
-      archetype: AutoMovieArchetypeHorse.PROFILE.archetype,
-      names: { saddle: "foal", harness: "foal", both: "foal", pack: "foal" },
-      bands: {
-        stirrupDrop: HORSE_BANDS.stirrupDrop,
-        stirrupWidth: HORSE_BANDS.stirrupWidth,
-        tempo: HORSE_BANDS.tempo,
-        breechingDrop: HORSE_BANDS.breechingDrop,
-      },
-      figures: { withersHeight: withers, girth },
-      girth: (): number => girth,
-      table: AutoMovieArchetypeHorse.PROFILE.table,
-      body: {
-        ...AutoMovieArchetypeHorse.BODY,
-        lengths: {
-          fore: scale(AutoMovieArchetypeHorse.LENGTHS.fore),
-          hind: scale(AutoMovieArchetypeHorse.LENGTHS.hind),
-          trunk:
-            (AutoMovieArchetypeHorse.LENGTHS.trunk * growth.trunk) /
-            growth.withers,
-        },
-      },
-    };
+    return profileFoalArchetype(withers, growth);
   }
-}
-
-/*
- * Withers height over mature height at birth, about 60% (Horse & Hound, a
- * secondary estimate), and at weaning, 84% at six months (Lawrence 2003, as
- * Kentucky Equine Research reports it).
- */
-const HEIGHT: Readonly<IEnds> = { birth: 0.6, weaning: 0.84 };
-
-/*
- * Distal limb length over mature length: an authored, provisional 0.85 at
- * birth, and 1 / 1.06 at weaning (Anderson and McIlwraith 2004: 5 to 7% more
- * growth from weaning to three years, the middle taken).
- */
-const DISTAL: Readonly<IEnds> = { birth: 0.85, weaning: 1 / 1.06 };
-
-/*
- * The trunk's growth over the height's: authored and provisional.
- */
-const TRUNK: number = 0.9;
-
-/*
- * Heart girth over withers height: the horse producer's default figures' ratio,
- * 2.04 m over 1.72 m.
- */
-const GIRTH: number = 2.04 / 1.72;
-
-/*
- * A growth fraction at birth and at weaning.
- */
-interface IEnds {
-  /*
-   * At birth.
-   */
-  birth: number;
-
-  /*
-   * At weaning.
-   */
-  weaning: number;
 }

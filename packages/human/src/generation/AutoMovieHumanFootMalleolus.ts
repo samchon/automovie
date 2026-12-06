@@ -1,16 +1,10 @@
 import type {
-  AutoMovieVector3Tuple,
   IAutoMovieHumanFootBody,
   IAutoMovieHumanFootFrame,
-  IAutoMovieHumanFootMalleolusBump,
-  IAutoMovieHumanFootMalleolusWindow,
   IAutoMovieLoftRelief,
 } from "@automovie/interface";
 
-import { AutoMovieHumanFootGeometry } from "./AutoMovieHumanFootGeometry";
-import { AutoMovieHumanFootMalleolusBump } from "./AutoMovieHumanFootMalleolusBump";
-import { AutoMovieHumanFootMalleolusWindow } from "./AutoMovieHumanFootMalleolusWindow";
-import { AutoMovieHumanFootPrior } from "./AutoMovieHumanFootPrior";
+import { humanFootMalleolusOf } from "../internal/foot/foot-malleolus/humanFootMalleolusOf";
 
 /**
  * A malleolus: a relief window on the body's chain, centred where its border's
@@ -44,31 +38,6 @@ export namespace AutoMovieHumanFootMalleolus {
     sign: 1 | -1,
     side: "left" | "right",
   ): IAutoMovieLoftRelief {
-    const m: { height: number; prominence: number; radius: number } =
-      AutoMovieHumanFootPrior.PRIOR.malleoli[which];
-    const place: IAutoMovieHumanFootMalleolusWindow.IPlace =
-      AutoMovieHumanFootMalleolusWindow.of({
-        frame,
-        body,
-        which,
-        height: m.height,
-        radius: m.radius,
-        sign,
-      });
-    const bump: IAutoMovieHumanFootMalleolusBump.IBump =
-      AutoMovieHumanFootMalleolusBump.of(m.prominence);
-    const outward: AutoMovieVector3Tuple =
-      which === "lateral"
-        ? frame.lateral
-        : AutoMovieHumanFootGeometry.scale(frame.lateral, -1);
-    return {
-      name: `foot.${side}.malleolus.${which}`,
-      stations: { start: place.stations[0], end: place.stations[1] },
-      phases: { start: place.phases[0], end: place.phases[1] },
-      axis: AutoMovieHumanFootGeometry.sided(outward, sign),
-      rows: bump.rows,
-      columns: bump.columns,
-      heights: bump.heights,
-    };
+    return humanFootMalleolusOf(which, frame, body, sign, side);
   }
 }

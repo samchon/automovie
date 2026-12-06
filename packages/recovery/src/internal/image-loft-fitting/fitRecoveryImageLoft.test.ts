@@ -1,0 +1,105 @@
+import type {
+  IAutoMovieRecoveryImageFitPolicy,
+  IAutoMovieRecoveryImageObservation,
+  IAutoMovieRecoveryResult,
+} from "@automovie/interface";
+
+import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { fitRecoveryImageLoft } from "./fitRecoveryImageLoft";
+
+describe("fitRecoveryImageLoft", (): void => {
+  const ellipse: IAutoMovieRecoveryImageFitPolicy = {
+    family: "aligned-elliptical-sections",
+    maxViews: 3,
+    maxRows: 12,
+    maxSpans: 1,
+    maximumResidualPx: 1,
+    minimumDirectionRatio: 0.01,
+    minimumSplineRatio: 0.01,
+  };
+
+  test("refuses invalid shared counts, residual and rank limits", (): void => {
+    for (const key of ["maxViews", "maxRows", "maxSpans", "maximumResidualPx", "minimumSplineRatio"] as const)
+      assertRefusal(fitRecoveryImageLoft(measuredSections(), { ...ellipse, [key]: 0 }), /invalid-image-fit:/u, key);
+  });
+
+  test("refuses an elliptic fit with a zero or unit direction threshold", (): void => {
+    for (const minimumDirectionRatio of [0, 1])
+      assertRefusal(
+        fitRecoveryImageLoft(measuredSections(), { ...ellipse, minimumDirectionRatio }),
+        /invalid-image-fit:/u,
+        String(minimumDirectionRatio),
+      );
+  });
+
+  test("refuses fewer than three views and more views than the budget", (): void => {
+    const observation: IAutoMovieRecoveryImageObservation = measuredSections();
+    assertRefusal(
+      fitRecoveryImageLoft({ ...observation, views: observation.views.slice(0, 2) }, ellipse),
+      /invalid-image-fit:/u,
+      "two views",
+    );
+    assertRefusal(fitRecoveryImageLoft(observation, { ...ellipse, maxViews: 2 }), /invalid-image-fit:/u, "budget of two");
+  });
+
+  test("refuses an unnamed object or frame", (): void => {
+    assertRefusal(fitRecoveryImageLoft({ ...measuredSections(), objectId: " " }, ellipse), /invalid-image-fit:/u, "object");
+    assertRefusal(fitRecoveryImageLoft({ ...measuredSections(), frame: "" }, ellipse), /invalid-image-fit:/u, "frame");
+  });
+
+  test("returns cancelled before fitting and failed when the probe throws", (): void => {
+    const cancelled = fitRecoveryImageLoft(measuredSections(), ellipse, { cancelled: (): boolean => true });
+    assert.deepEqual(cancelled, {
+      operator: "image-elliptic-loft-v1",
+      success: false,
+      type: "cancelled",
+      diagnostics: ["Cancelled before image fitting"],
+    });
+    const failed = fitRecoveryImageLoft(measuredSections(), ellipse, {
+      cancelled: (): boolean => {
+        throw new Error("probe broke");
+      },
+    });
+    assert.deepEqual(failed, {
+      operator: "image-elliptic-loft-v1",
+      success: false,
+      type: "failed",
+      diagnostics: ["probe broke"],
+    });
+  });
+
+  function assertRefusal(result: IAutoMovieRecoveryResult<unknown>, diagnostic: RegExp, label: string): void {
+    assert.equal(result.type, "refused", label);
+    assert.equal(result.success, false, label);
+    assert.equal("value" in result, false, label);
+    assert.match(result.diagnostics.join(" "), diagnostic, label);
+  }
+
+  /** Three supplied orthographic views of four constant-width support rows. */
+  function measuredSections(): IAutoMovieRecoveryImageObservation {
+    return {
+      objectId: "four-constant-support-rows",
+      frame: "registered-millimetres",
+      cohort: "analytic",
+      method: "fixed-background-channel-distance-v1",
+      views: [0, Math.PI / 4, Math.PI / 2].map(
+        (azimuthRadians: number, index: number): IAutoMovieRecoveryImageObservation["views"][number] => ({
+          id: "section-view-" + index,
+          sourceSha256: String(index).repeat(64),
+          pixelProvenance: "authored dense orthographic support rows",
+          width: 10,
+          height: 6,
+          camera: {
+            type: "horizontal-orthographic",
+            calibration: "supplied",
+            azimuthRadians,
+            pixelPitchMm: 10,
+            principalPointPx: [5, 6],
+          },
+          quantizationMm: 5,
+          rows: [15, 25, 35, 45].map((yMm: number) => ({ yMm, lowerMm: -20, upperMm: 20 })),
+        }),
+      ),
+    };
+  }
+});

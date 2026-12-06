@@ -1,7 +1,7 @@
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 
 /**
- * Contracts of `hingedArmSpan`: a hinged chain's reach span and its fixed
+ * Contracts of the hinged arm span: a hinged chain's reach span and its fixed
  * geometry.
  */
 export namespace IAutoMovieHingedArmSpan {

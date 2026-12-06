@@ -283,8 +283,8 @@ export namespace IAutoMovieHumanF1 {
    * seam's heading points toward the middle of the gap between the two digits'
    * facing skins (`IAutoMovieConstructionSplit.IProfile.heading`). The result
    * also gives the end's station, outward normal and palm or sole normal. The
-   * split of a fanned limb's end (`FANS`) and `FamilyConicScan.ts webs` read
-   * it. The joints are the datums at the pose. The palm's normal is the vector
+   * split of a fanned limb's end (`FANS`) and the reference conic family's web
+   * scan read it. The joints are the datums at the pose. The palm's normal is the vector
    * product of the wrist's lines to the index and the pinky finger's first
    * joints. The sole's is the foot's stored direction `leg.fan.up`, the floor's
    * normal reversed in the reference pose.

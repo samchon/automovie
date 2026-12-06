@@ -1,0 +1,174 @@
+import type {
+  IAutoMovieProjectSoftClothSelfContact as Cloth,
+  IAutoMovieVector3 as Vector,
+} from "@automovie/interface";
+
+import { FILM_REFINEMENT } from "../film-tolerance/FILM_REFINEMENT";
+import { addScaled as addScaledVector3 } from "../vectors/vector3/addScaled";
+import { dot as dotVector3 } from "../vectors/vector3/dot";
+import { length as lengthVector3 } from "../vectors/vector3/length";
+import { scale as scaleVector3 } from "../vectors/vector3/scale";
+import { subtract as subtractVector3 } from "../vectors/vector3/subtract";
+import type { IIndexedClothContact } from "./IIndexedClothContact";
+import type { IndexedClothFeature } from "./IndexedClothFeature";
+import type { IndexedClothMoment } from "./IndexedClothMoment";
+import type { IndexedClothStencil } from "./IndexedClothStencil";
+import type { IndexedClothSweptQuery } from "./IndexedClothSweptQuery";
+import { indexedClothCoincidentNormal } from "./indexedClothCoincidentNormal";
+import { indexedClothEdgeWeights } from "./indexedClothEdgeWeights";
+import { indexedClothFaceWeights } from "./indexedClothFaceWeights";
+import { prepareIndexedClothSweptTree } from "./prepareIndexedClothSweptTree";
+import type { ProjectIndexedClothContact } from "./ProjectIndexedClothContact";
+import { readIndexedClothPoint } from "./readIndexedClothPoint";
+import type { RefitIndexedClothSweptTree } from "./RefitIndexedClothSweptTree";
+import { weightIndexedClothStencil } from "./weightIndexedClothStencil";
+
+/**
+ * Prepare swept face and edge bounds and mass-weightIndexedClothStencil contact stencils over
+ * admitted indexed features.
+ *
+ * Bridson, Fedkiw and Anderson (2002), sections 6 and 7.1, describes the
+ * refitted hierarchy and contact weights. A separating plane bounds the next
+ * advance, as in FCL ae86ecde, conservative advancement (BSD-3-Clause).
+ */
+export function prepareIndexedClothSelfContact({
+  count,
+  triangles,
+  edges,
+  thickness,
+  friction,
+}: IIndexedClothContact): () => ProjectIndexedClothContact {
+  const points: IndexedClothFeature[] = Array.from(
+    { length: count },
+    (_: unknown, index: number): IndexedClothFeature => [index],
+  );
+  const gap: number = 2 * thickness;
+  const tolerance: number = FILM_REFINEMENT;
+  const prepareFaces: ReturnType<typeof prepareIndexedClothSweptTree> =
+    prepareIndexedClothSweptTree(triangles, gap);
+  const prepareEdges: ReturnType<typeof prepareIndexedClothSweptTree> =
+    prepareIndexedClothSweptTree(edges, gap);
+
+  function preparePass(): ProjectIndexedClothContact {
+    const refitFaces: RefitIndexedClothSweptTree = prepareFaces();
+    const refitEdges: RefitIndexedClothSweptTree = prepareEdges();
+    return (moment: IndexedClothMoment): Cloth.IResult =>
+      projectPass(moment, refitFaces, refitEdges);
+  }
+
+  function projectPass(
+    moment: IndexedClothMoment,
+    refitFaces: RefitIndexedClothSweptTree,
+    refitEdges: RefitIndexedClothSweptTree,
+  ): Cloth.IResult {
+    const queryFaces: IndexedClothSweptQuery = refitFaces(moment);
+    const queryEdges: IndexedClothSweptQuery = refitEdges(moment);
+    const result: Cloth.IResult = { faces: 0, edges: 0, swept: 0 };
+
+    function project(ids: IndexedClothStencil, split: 1 | 2): void {
+      const { position, predicted, inverseMass }: IndexedClothMoment = moment;
+      if (ids.every((id: number): boolean => inverseMass[id] === 0)) return;
+      const start: Vector[] = ids.map((id: number): Vector =>
+        readIndexedClothPoint(position, id),
+      );
+      const delta: Vector[] = ids.map((id: number, at: number): Vector =>
+        subtractVector3(readIndexedClothPoint(predicted, id), start[at]!),
+      );
+      let time: number = 0;
+      for (;;) {
+        const a: Vector = addScaledVector3(start[0]!, delta[0]!, time);
+        const b: Vector = addScaledVector3(start[1]!, delta[1]!, time);
+        const c: Vector = addScaledVector3(start[2]!, delta[2]!, time);
+        const d: Vector = addScaledVector3(start[3]!, delta[3]!, time);
+        const weights: IndexedClothStencil =
+          split === 1 ? indexedClothFaceWeights(a, b, c, d) : indexedClothEdgeWeights(a, b, c, d);
+        const separation: Vector = weightIndexedClothStencil([a, b, c, d], weights);
+        const distance: number = lengthVector3(separation);
+        const relative: Vector = weightIndexedClothStencil(delta, weights);
+        const normal: Vector =
+          distance > 0
+            ? scaleVector3(separation, 1 / distance)
+            : indexedClothCoincidentNormal(a, b, c, d, split, relative);
+        if (distance - gap > tolerance) {
+          let closing: number = 0;
+          for (let i: number = 0; i < split; ++i)
+            for (let j: number = split; j < 4; ++j)
+              closing = Math.max(
+                closing,
+                dotVector3(normal, subtractVector3(delta[j]!, delta[i]!)),
+              );
+          if (closing === 0) return;
+          const next: number = time + (distance - gap) / closing;
+          if (next > 1) return;
+          if (next > time) {
+            time = next;
+            continue;
+          }
+        }
+        const approach: number = dotVector3(relative, normal);
+        const remaining: number = 1 - time;
+        const push: number = gap - distance - remaining * approach;
+        if (push <= 0) return;
+        const mass: number = ids.reduce(
+          (sum: number, id: number, at: number): number =>
+            sum + inverseMass[id]! * weights[at]! ** 2,
+          0,
+        );
+        if (mass === 0) return;
+
+        const slide: Vector = scaleVector3(
+          addScaledVector3(relative, normal, -approach),
+          remaining,
+        );
+        const length: number = lengthVector3(slide);
+        const correction: Vector = addScaledVector3(
+          scaleVector3(normal, push),
+          slide,
+          length > 0 ? -Math.min(1, (friction * push) / length) : 0,
+        );
+        ids.forEach((id: number, at: number): void => {
+          const scale: number = (inverseMass[id]! * weights[at]!) / mass;
+          const base: number = 3 * id;
+          predicted[base] += scale * correction.x;
+          predicted[base + 1] += scale * correction.y;
+          predicted[base + 2] += scale * correction.z;
+        });
+        if (split === 1) ++result.faces;
+        else ++result.edges;
+        if (time > 0 && time < 1) ++result.swept;
+        return;
+      }
+    }
+
+    for (let point: number = 0; point < count; ++point)
+      queryFaces(points[point]!, 0, (slot: number): void => {
+        const face: [number, number, number] = triangles[slot]!;
+        if (!face.includes(point)) project([point, ...face], 1);
+      });
+    for (let at: number = 0; at + 1 < edges.length; ++at) {
+      const edge: [number, number] = edges[at]!;
+      queryEdges(edge, at + 1, (slot: number): void => {
+        const other: [number, number] = edges[slot]!;
+        if (!edge.includes(other[0]) && !edge.includes(other[1]))
+          project([...edge, ...other], 2);
+      });
+    }
+    return result;
+  }
+
+  return (): ProjectIndexedClothContact => {
+    let project: ProjectIndexedClothContact | undefined;
+    let active: boolean = false;
+    return (moment: IndexedClothMoment): Cloth.IResult => {
+      // Each run owns its buffers. A nested readIndexedClothPoint needs its own live bounds.
+      if (active) return preparePass()(moment);
+      project ??= preparePass();
+      active = true;
+      try {
+        return project(moment);
+      } finally {
+        active = false;
+      }
+    };
+  };
+}

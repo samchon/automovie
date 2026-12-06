@@ -1,0 +1,60 @@
+import type { IAutoMovieIrradianceProbe, IAutoMovieProjectIrradianceProbe } from "@automovie/interface";
+import { LOBE } from "./LOBE";
+import { sphericalBasis } from "./sphericalBasis";
+
+export function projectIrradianceProbe(
+  props: IAutoMovieProjectIrradianceProbe.IProps,
+): IAutoMovieIrradianceProbe {
+  const { size, faces }: IAutoMovieProjectIrradianceProbe.IProps = props;
+  if (size < 1)
+    throw new Error("irradiance probe size must be a positive safe integer");
+  if (faces.length !== 6)
+    throw new Error("an irradiance probe needs six cube faces");
+  const coefficients: number[] = new Array<number>(27).fill(0);
+  let back: number = 0;
+  function area(x: number, y: number): number {
+    return Math.atan2(x * y, Math.sqrt(x * x + y * y + 1));
+  }
+  for (const face of faces) {
+    if (
+      face.radiance.length < 4 * size * size ||
+      face.backFaces.length < size * size
+    )
+      throw new Error("an irradiance probe face is shorter than its size");
+    for (let j: number = 0; j < size; ++j)
+      for (let i: number = 0; i < size; ++i) {
+        const texel: number = j * size + i;
+        if (face.backFaces[texel] !== 0) ++back;
+        const x0: number = (i / size) * 2 - 1;
+        const x1: number = ((i + 1) / size) * 2 - 1;
+        const y0: number = (j / size) * 2 - 1;
+        const y1: number = ((j + 1) / size) * 2 - 1;
+        const solid: number =
+          area(x0, y0) - area(x0, y1) - area(x1, y0) + area(x1, y1);
+        const s: number = (x0 + x1) / 2;
+        const t: number = (y0 + y1) / 2;
+        const dx: number = face.forward.x + s * face.right.x + t * face.up.x;
+        const dy: number = face.forward.y + s * face.right.y + t * face.up.y;
+        const dz: number = face.forward.z + s * face.right.z + t * face.up.z;
+        const length: number = Math.hypot(dx, dy, dz);
+        const basis: number[] = sphericalBasis(
+          dx / length,
+          dy / length,
+          dz / length,
+        );
+        for (let k: number = 0; k < 9; ++k) {
+          const weight: number = basis[k]! * solid;
+          coefficients[3 * k] += face.radiance[4 * texel]! * weight;
+          coefficients[3 * k + 1] += face.radiance[4 * texel + 1]! * weight;
+          coefficients[3 * k + 2] += face.radiance[4 * texel + 2]! * weight;
+        }
+      }
+  }
+  return {
+    coefficients: coefficients.map(
+      (value: number, index: number): number =>
+        value * LOBE[Math.floor(index / 3)]!,
+    ),
+    valid: back <= 0.25 * 6 * size * size,
+  };
+}

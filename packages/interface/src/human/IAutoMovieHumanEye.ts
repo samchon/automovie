@@ -6,15 +6,15 @@
 export interface IAutoMovieHumanEye {
   /**
    * Euclidean three-dimensional distance from endocanthion to exocanthion.
-   * Schema constraints: Minimum: 10; Maximum: 50; retained by Human's schema
-   * refinement.
+   *
+   * Accepted range [10, 50].
    */
   palpebralFissureLength: number;
 
   /**
-   * Upper to lower lid margin at the pupil, eye open at rest. Schema
-   * constraints: Minimum: 3; Maximum: 20; retained by Human's schema
-   * refinement.
+   * Upper to lower lid margin at the pupil, eye open at rest.
+   *
+   * Accepted range [3, 20].
    */
   palpebralFissureHeight: number;
 }

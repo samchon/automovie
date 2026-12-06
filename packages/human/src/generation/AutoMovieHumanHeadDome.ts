@@ -1,12 +1,16 @@
-import { AutoMovieEngineViewAxis } from "@automovie/engine";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieHumanHeadDome,
-  IAutoMovieHumanHeadDomeHost,
   IAutoMovieViewPart,
 } from "@automovie/interface";
 
-import { AutoMovieHumanHeadDomeHost } from "./AutoMovieHumanHeadDomeHost";
+import { HUMAN_HEAD_DOME_LAYERS } from "../internal/head/head-dome/HUMAN_HEAD_DOME_LAYERS";
+import { HUMAN_HEAD_DOME_ORDER } from "../internal/head/head-dome/HUMAN_HEAD_DOME_ORDER";
+import { HUMAN_HEAD_DOME_SAMPLES } from "../internal/head/head-dome/HUMAN_HEAD_DOME_SAMPLES";
+import { HUMAN_HEAD_DOME_STEM } from "../internal/head/head-dome/HUMAN_HEAD_DOME_STEM";
+import { humanHeadDomeAttempt } from "../internal/head/head-dome/humanHeadDomeAttempt";
+import { humanHeadDomeOf } from "../internal/head/head-dome/humanHeadDomeOf";
+import { humanHeadDomeSagitta } from "../internal/head/head-dome/humanHeadDomeSagitta";
 
 /**
  * A small part rising from its base to an apex along its own axis, drawn from
@@ -58,38 +62,7 @@ export namespace AutoMovieHumanHeadDome {
     point: AutoMovieVector3Tuple,
     attempts?: IAutoMovieHumanHeadDome.IAttempt[],
   ): IAutoMovieHumanHeadDome.IPart | null {
-    let host: IAutoMovieHumanHeadDomeHost.IHost | null = null;
-    function record(error: string | null): void {
-      attempts?.push({
-        name: dome.name,
-        definition: dome,
-        parent: parent?.name ?? null,
-        parentSource: parent ?? null,
-        domain:
-          parent === undefined
-            ? null
-            : [parent.stations[0]!, parent.stations.at(-1)!],
-        base: [...dome.origin],
-        point: [...point],
-        attachment: host,
-        error,
-      });
-    }
-    try {
-      host = parent === undefined ? null : AutoMovieHumanHeadDomeHost.contact(parent, dome);
-      const part: IAutoMovieHumanHeadDome.IPart = {
-        ...of({ ...dome, ...(host === null ? {} : { host }) }),
-        attachment: host,
-      };
-      record(null);
-      return part;
-    } catch (error: unknown) {
-      if (attempts === undefined) throw error;
-      record(
-        error instanceof Error ? (error.stack ?? error.message) : String(error),
-      );
-      return null;
-    }
+    return humanHeadDomeAttempt(dome, parent, point, attempts);
   }
 
   /**
@@ -103,7 +76,7 @@ export namespace AutoMovieHumanHeadDome {
    * @evidenceExclude contracts/performance.md#reuse-equivalent-work A scalar count coordinates no work.
    * @evidenceExclude contracts/performance.md#bound-retention-and-release-resources A scalar count retains no resources.
    */
-  export const STEM: number = 4;
+  export const STEM = HUMAN_HEAD_DOME_STEM;
 
   /**
    * Layers from the base to the apex.
@@ -116,7 +89,7 @@ export namespace AutoMovieHumanHeadDome {
    * @evidenceExclude contracts/performance.md#reuse-equivalent-work A scalar count coordinates no work.
    * @evidenceExclude contracts/performance.md#bound-retention-and-release-resources A scalar count retains no resources.
    */
-  export const LAYERS: number = 16;
+  export const LAYERS = HUMAN_HEAD_DOME_LAYERS;
 
   /**
    * Control points per section, a multiple of 4.
@@ -129,7 +102,7 @@ export namespace AutoMovieHumanHeadDome {
    * @evidenceExclude contracts/performance.md#reuse-equivalent-work A scalar order coordinates no work.
    * @evidenceExclude contracts/performance.md#bound-retention-and-release-resources A scalar order retains no resources.
    */
-  export const ORDER: number = 16;
+  export const ORDER = HUMAN_HEAD_DOME_ORDER;
 
   /**
    * Ring samples of the emitted chain.
@@ -142,7 +115,7 @@ export namespace AutoMovieHumanHeadDome {
    * @evidenceExclude contracts/performance.md#reuse-equivalent-work A scalar hint coordinates no work.
    * @evidenceExclude contracts/performance.md#bound-retention-and-release-resources A scalar hint retains no resources.
    */
-  export const SAMPLES: number = 64;
+  export const SAMPLES = HUMAN_HEAD_DOME_SAMPLES;
 
   /**
    * The dome as a view part.
@@ -158,90 +131,7 @@ export namespace AutoMovieHumanHeadDome {
    * @evidence contracts/performance.md#bound-retention-and-release-resources The returned part owns its bounded knot arrays and small closures; call-local intermediates and no global references survive separately.
    */
   export function of(dome: IAutoMovieHumanHeadDome.IDome): IAutoMovieViewPart {
-    const w: [number, number, number] = dome.outward;
-    const u: [number, number, number] = dome.along;
-    const v: [number, number, number] = [
-      u[1] * w[2] - u[2] * w[1],
-      u[2] * w[0] - u[0] * w[2],
-      u[0] * w[1] - u[1] * w[0],
-    ];
-
-    // A sunk stem under the base, as wide as the base, twice as deep as the
-    // estimated host sagitta. This allowance does not certify containment
-    // when the host radius varies; the actual join must report that case.
-    const sink: number = 2 * sagitta(dome);
-
-    // The source belongs to its author; a shallow crossing is the join
-    // owner's responsibility and cannot change this declared profile.
-    const profile: number = dome.profile;
-    const origin: [number, number, number] = [
-      dome.origin[0] - sink * w[0],
-      dome.origin[1] - sink * w[1],
-      dome.origin[2] - sink * w[2],
-    ];
-    const rise: number = Math.max(1e-3, dome.height);
-    const h: number = sink + rise;
-    const stem: number[] =
-      sink > 0
-        ? Array.from(
-            { length: STEM },
-            (_: unknown, k: number): number => (sink * k) / STEM,
-          )
-        : [];
-    const stations: number[] = [
-      ...stem,
-      ...Array.from(
-        { length: LAYERS + 1 },
-        (_: unknown, k: number): number => sink + (rise * k) / LAYERS,
-      ),
-    ];
-
-    /*
-     * Signed profile ordinates on the one shared station list.
-     */
-    function outline(e0: number, sign: number): IAutoMovieViewPart.IOutline {
-      return {
-        knots: stations.map(
-          (s: number, k: number): IAutoMovieViewPart.IKnot => ({
-            site: `${dome.name}.${k}`,
-            station: s,
-            value:
-              k === stations.length - 1
-                ? 0
-                : s <= sink
-                  ? sign * e0
-                  : sign *
-                    e0 *
-                    (1 - ((s - sink) / rise) ** profile) ** (1 / profile),
-          }),
-        ),
-      };
-    }
-    return {
-      name: dome.name,
-      axis: AutoMovieEngineViewAxis.straight(origin, u, v),
-      stations,
-      front: {
-        positive: outline(dome.extents[0], 1),
-        negative: outline(dome.extents[2], -1),
-      },
-      side: {
-        positive: outline(dome.extents[1], 1),
-        negative: outline(dome.extents[3], -1),
-      },
-      fullness: {
-        kind: "shoulder",
-        shoulder: {
-          knots: [
-            { site: `${dome.name}.base`, station: 0, value: dome.shoulder },
-            { site: `${dome.name}.apex`, station: h, value: dome.shoulder },
-          ],
-        },
-      },
-      pole: "top",
-      order: ORDER,
-      samples: SAMPLES,
-    };
+    return humanHeadDomeOf(dome);
   }
 
   /**
@@ -259,11 +149,6 @@ export namespace AutoMovieHumanHeadDome {
    * @evidence contracts/performance.md#bound-retention-and-release-resources Returns one scalar and retains no temporary native geometry or borrowed source.
    */
   export function sagitta(dome: IAutoMovieHumanHeadDome.IDome): number {
-    const e: number = Math.max(...dome.extents);
-    const R: number =
-      typeof dome.host === "object"
-        ? AutoMovieHumanHeadDomeHost.radius(dome.host)
-        : (dome.host ?? e);
-    return R > 0 ? (e * e) / (2 * R) : 0;
+    return humanHeadDomeSagitta(dome);
   }
 }
