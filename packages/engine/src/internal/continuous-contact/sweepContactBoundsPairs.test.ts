@@ -1,6 +1,6 @@
 import type { IAutoMovieResolveContactEvents } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { sweepContactBoundsPairs } from "./sweepContactBoundsPairs";
 
 function box(x0: number, x1: number, z0: number = 0, z1: number = 1): IAutoMovieResolveContactEvents.IBounds {

@@ -1,6 +1,6 @@
 import type { IAutoMovieFormationMotionState, IAutoMovieTransform } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { prepareComposeFormationHeroTransform } from "./prepareComposeFormationHeroTransform";
 
 const close = (a: number, b: number): boolean => Math.abs(a - b) < 1e-14;

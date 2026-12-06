@@ -1,6 +1,6 @@
 import type { IAutoMovieKeyframe, IAutoMovieMotion, IAutoMovieTransform } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { prepareSampleRoot } from "./prepareSampleRoot";
 
 function key(time: number, root: IAutoMovieTransform | null): IAutoMovieKeyframe {

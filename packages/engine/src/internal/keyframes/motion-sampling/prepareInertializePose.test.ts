@@ -5,7 +5,7 @@ import type {
   IAutoMovieQuaternion,
 } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { prepareInertializePose } from "./prepareInertializePose";
 
 const ZERO = { x: 0, y: 0, z: 0 } as const;

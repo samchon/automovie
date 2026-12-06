@@ -1,6 +1,6 @@
 import type { IAutoMovieResolveContactEvents } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import type { IContactStriking } from "./IContactStriking";
 import { partitionContactIslands } from "./partitionContactIslands";
 import { prepareContactImpactScan } from "./prepareContactImpactScan";

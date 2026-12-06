@@ -1,6 +1,6 @@
 import type { IAutoMovieJointPose, IAutoMovieTransform } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { prepareMergePoses } from "./prepareMergePoses";
 
 function joint(bone: IAutoMovieJointPose["bone"], flexion: number): IAutoMovieJointPose {

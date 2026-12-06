@@ -1,6 +1,6 @@
 import type { IAutoMovieFormationCadenceSegment, IAutoMovieFormationMotion } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { prepareFormationCadenceSegments } from "./prepareFormationCadenceSegments";
 
 const REST = { translation: { x: 0, y: 0, z: 0 }, facingOffsetDeg: 0, spacingScale: { lateral: 1, depth: 1 } };

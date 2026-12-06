@@ -1,6 +1,6 @@
 import type { IAutoMovieKeyframe } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { prepareInterpolatePose } from "./prepareInterpolatePose";
 
 function key(time: number, flexion: number): IAutoMovieKeyframe {

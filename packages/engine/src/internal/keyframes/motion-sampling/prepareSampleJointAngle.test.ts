@@ -1,6 +1,6 @@
 import type { IAutoMovieJointPose, IAutoMovieKeyframe, IAutoMovieMotion } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { prepareSampleJointAngle } from "./prepareSampleJointAngle";
 
 function key(time: number, joints: IAutoMovieJointPose[]): IAutoMovieKeyframe {

@@ -1,6 +1,6 @@
 import type { IAutoMovieFormationMotionState } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { preparePlaceFormationSlot } from "./preparePlaceFormationSlot";
 
 const close = (a: number, b: number): boolean => Math.abs(a - b) < 1e-14;

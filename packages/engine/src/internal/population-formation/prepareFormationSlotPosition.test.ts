@@ -1,6 +1,6 @@
 import type { IAutoMovieFormationLayout, IAutoMovieFormationPlacement } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { prepareFormationSlotPosition } from "./prepareFormationSlotPosition";
 
 // Two files 2 m apart about the anchor; the column puts slot 1 3 m ahead.

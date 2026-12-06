@@ -1,6 +1,6 @@
 import type { IAutoMoviePose, IAutoMoviePoseState } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { prepareDeadBlend } from "./prepareDeadBlend";
 
 function pose(flexion: number, x: number, compression?: number): IAutoMoviePose {

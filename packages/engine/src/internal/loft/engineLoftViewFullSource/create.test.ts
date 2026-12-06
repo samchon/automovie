@@ -1,7 +1,7 @@
 import type { AutoMovieVector3Tuple, IAutoMovieLoftSurfaceJet, IAutoMovieLoftViewFullSource, IAutoMovieSolidSurface, IAutoMovieViewPart } from "@automovie/interface";
 
-import { ConstructionNativeContinuation as Made } from "../../../../../../tooling/test-runner/src/support/engine/construction/ConstructionNativeContinuation";
-import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { ConstructionNativeContinuation as Made } from "../../../../../../test/src/support/engine/construction/ConstructionNativeContinuation";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { create } from "./create";
 
 // r(y) = 3 + y + y^2 about the y axis over stations 0..1, with ellipse shoulders.

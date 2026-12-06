@@ -1,6 +1,6 @@
 import type { IAutoMovieWorldSurface } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../test/src/support/unit";
 import { formationGroundRelief } from "./formationGroundRelief";
 
 // A 20 m square rising half a metre per metre along +X.

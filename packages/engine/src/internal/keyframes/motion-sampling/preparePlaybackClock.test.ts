@@ -1,6 +1,6 @@
 import type { AutoMovieMotionLoop, AutoMovieMotionSampleSide } from "@automovie/interface";
 
-import { assert, describe, test } from "../../../../../../tooling/test-runner/src/support/unit";
+import { assert, describe, test } from "../../../../../../test/src/support/unit";
 import { preparePlaybackClock } from "./preparePlaybackClock";
 
 const project = (time: number, side: AutoMovieMotionSampleSide, rate: number | undefined): string =>
