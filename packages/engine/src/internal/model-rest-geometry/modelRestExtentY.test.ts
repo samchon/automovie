@@ -1,4 +1,4 @@
-import type { IAutoMovieMesh, IAutoMovieModel, IAutoMovieModelPart, IAutoMovieSkeleton, IAutoMovieTransform, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieMesh, IAutoMovieModel, IAutoMovieModelPart, IAutoMovieSkeleton, IAutoMovieTransform } from "@automovie/interface";
 
 import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { modelRestExtentY } from "./modelRestExtentY";
@@ -41,11 +41,6 @@ const PARTS: IAutoMovieModelPart[] = [
   part("worn", [1, 0, 0], "spine", null),
   part("mirrored", [1, 1, 1], null, { translation: { x: 0, y: 0, z: 0 }, rotation: IDENTITY, scale: { x: -1, y: 1, z: 1 } }, [0, 0, 0]),
 ];
-
-function close(actual: IAutoMovieVector3, expected: IAutoMovieVector3): void {
-  for (const axis of ["x", "y", "z"] as const)
-    assert.ok(Math.abs(actual[axis] - expected[axis]) <= 1e-12, `${axis}: received ${actual[axis]}, expected ${expected[axis]}`);
-}
 
 describe("modelRestExtentY", () => {
   test("bounds the placed vertices' heights", () => {

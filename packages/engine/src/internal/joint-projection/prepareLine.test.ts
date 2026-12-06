@@ -7,7 +7,6 @@ import type { IJointClamp } from "./IJointClamp";
 import type { IJointProjectionClamp } from "./IJointProjectionClamp";
 import { prepareLine } from "./prepareLine";
 
-const IDENTITY: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
 const HELD: IAutoMovieJointPose = { bone: "leftLowerArm", flexion: null, abduction: null, twist: 0 };
 const TWIST: IClinicalAxis = {
   read: (joint: IAutoMovieJointPose): number | null => joint.twist,

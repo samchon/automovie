@@ -46,11 +46,6 @@ function shifted({ skeleton, profile }: Pick<IHumanFixture, "skeleton" | "profil
   };
 }
 
-function close(actual: IAutoMovieVector3, expected: IAutoMovieVector3, label: string): void {
-  for (const axis of ["x", "y", "z"] as const)
-    assert.ok(Math.abs(actual[axis] - expected[axis]) <= 1e-9, `${label}.${axis}: received ${actual[axis]}, expected ${expected[axis]}`);
-}
-
 describe("measureHumanoidBody", () => {
   const rig = humanFixture.rig("m-average");
   const measure: IAutoMovieBodyMeasure = measureHumanoidBody(rig.skeleton, rig.profile);

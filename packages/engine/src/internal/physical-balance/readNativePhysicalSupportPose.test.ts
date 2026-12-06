@@ -8,7 +8,7 @@ import { readNativePhysicalSupportPose } from "./readNativePhysicalSupportPose";
 describe("readNativePhysicalSupportPose", () => {
   const profile: IAutoMoviePhysicalProfile = PhysicalModelFixtures.quadrupod();
   const bodies: AutoMovieEngineXpbdBody[] = profile.segments.map(
-    (segment, index: number): AutoMovieEngineXpbdBody =>
+    (_segment, index: number): AutoMovieEngineXpbdBody =>
       new AutoMovieEngineXpbdBody(
         index,
         true,

@@ -27,8 +27,6 @@ const SKELETON: IAutoMovieSkeleton = {
     { bone: "spine", parent: "hips", rest: { translation: { x: 0, y: 0.5, z: 0 }, rotation: IDENTITY, scale: UNIT }, constraint: null },
   ],
 };
-const SHIFT: IAutoMovieTransform = { translation: { x: 1, y: 0, z: 0 }, rotation: IDENTITY, scale: { x: 2, y: 2, z: 2 } };
-
 function model(parts: IAutoMovieModelPart[], skeleton: IAutoMovieSkeleton | null = SKELETON): IAutoMovieModel {
   return { id: "model", name: null, origin: "generated", parts, skeleton, body: null, materials: [], asset: null };
 }

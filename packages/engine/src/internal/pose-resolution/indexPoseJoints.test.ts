@@ -1,6 +1,6 @@
 import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { indexPoseJoints } from "./indexPoseJoints";
-import type { IAutoMovieBone, IAutoMovieJointPose, IAutoMovieTransform } from "@automovie/interface";
+import type { IAutoMovieJointPose } from "@automovie/interface";
 import { BONE_INDEX } from "../skeleton-bones/BONE_INDEX";
 
 describe("indexPoseJoints", (): void => {
@@ -31,12 +31,6 @@ describe("indexPoseJoints", (): void => {
     assert.deepEqual(table[0], [2, 2, 2]);
   });
 });
-
-const REST: IAutoMovieTransform = {
-  translation: { x: 0, y: 0, z: 0 },
-  rotation: { x: 0, y: 0, z: 0, w: 1 },
-  scale: { x: 1, y: 1, z: 1 },
-};
 
 describe("pose joint channels", () => {
   test("indexes the last joint at a bone and gives null channels zero", () => {

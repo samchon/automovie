@@ -1,16 +1,10 @@
-import type { IAutoMovieBone, IAutoMovieHumanoidSurfaces, IAutoMovieQuaternion, IAutoMovieTransform, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieHumanoidSurfaces, IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
 import { vclose } from "../../../../../tooling/test-runner/src/support/numeric/vclose";
 import { assert, test } from "../../../../../tooling/test-runner/src/support/unit";
 import { prepareResolveHumanoidSurfaceNormal } from "./prepareResolveHumanoidSurfaceNormal";
 import { prepareResolveHumanoidSurfacePlace } from "./prepareResolveHumanoidSurfacePlace";
 import { prepareResolveHumanoidSurfacePoint } from "./prepareResolveHumanoidSurfacePoint";
 import { prepareResolveHumanoidSurfacePointNormal } from "./prepareResolveHumanoidSurfacePointNormal";
-
-const REST: IAutoMovieTransform = {
-  translation: { x: 0, y: 0, z: 0 },
-  rotation: { x: 0, y: 0, z: 0, w: 1 },
-  scale: { x: 1, y: 1, z: 1 },
-};
 
 test("actual surface field demands retain the same rigid bone-local placement", (): void => {
   const half: number = Math.SQRT1_2;

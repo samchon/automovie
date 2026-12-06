@@ -6,12 +6,6 @@ import { assert, test } from "../../../../../tooling/test-runner/src/support/uni
 import { prepareClampJointToSkeletonOf } from "./prepareClampJointToSkeletonOf";
 import { prepareJointToQuaternion } from "../pose-resolution/prepareJointToQuaternion";
 
-const REST: IAutoMovieTransform = {
-  translation: { x: 0, y: 0, z: 0 },
-  rotation: { x: 0, y: 0, z: 0, w: 1 },
-  scale: { x: 1, y: 1, z: 1 },
-};
-
 test("clamps joints using the effective skeleton constraint and axes", (): void => {
   /** A transform at rest. */
   const REST: IAutoMovieTransform = {
