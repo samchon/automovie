@@ -1,5 +1,4 @@
 import type { IAutoMovieCapturePlanRequest, IAutoMovieCaptureRequestSource, AutoMovieGuidePass } from "@automovie/interface";
-import type { IAutoMovieRenderDrawActivity } from "@automovie/render";
 import { createHash } from "node:crypto";
 import * as fs from "node:fs/promises";
 import { createRequire } from "node:module";
@@ -11,6 +10,9 @@ import { resolveFfmpeg } from "../ffmpeg/resolveFfmpeg";
 import { loadProductionDependency } from "../production/imports/loadProductionDependency";
 import type { AutoMovieCliRender } from "../../render/AutoMovieCliRender";
 import type { AutoMovieCliRenderTypes } from "../../render/AutoMovieCliRenderTypes";
+import { assertRenderBackgroundPasses } from "./assertRenderBackgroundPasses";
+import { assertRenderRequestKeys } from "./assertRenderRequestKeys";
+import { createRenderProgressObserver } from "./createRenderProgressObserver";
 import { readRenderOptions } from "./readRenderOptions";
 import { renderVideoImplementation } from "./renderVideoImplementation";
 
@@ -30,18 +32,11 @@ export async function runRenderCommand(
   // The request names the subject and the control passes; a render draws its whole clock through its own camera, so no other key applies.
   const request: IAutoMovieCapturePlanRequest =
     render.AutoMovieRenderCapture.parsePlanRequest(options.request);
-  for (const key of options.request.keys())
-    if (key !== "subject" && key !== "passes")
-      throw new Error(
-        `Render draws a subject's whole clock through its own camera; the request key --${key} does not apply, only --subject and --passes`,
-      );
+  assertRenderRequestKeys(options.request.keys());
   const passes: string[] = options.request.has("passes")
     ? render.AutoMovieRenderDraw.admitControlPasses(request.passes)
     : [];
-  if (options.background === "transparent" && passes.length !== 0)
-    throw new Error(
-      "Render --background transparent draws the beauty layer alone; guide passes keep their own black background, so --passes does not apply",
-    );
+  assertRenderBackgroundPasses(options.background, passes);
   const data: unknown =
     options.props === null
       ? null
@@ -79,26 +74,15 @@ export async function runRenderCommand(
   // Open the host within the attempt so build and launch failures can leave a
   // report when the output folder is known.
   const owner: IProductionRenderOwner = {};
-  let nextFrameMessage: number = 0;
-  // Live progress goes to stderr at most once a second per drawn frame, apart
-  // from the machine-readable report the attempt writes.
-  function observe(activity: IAutoMovieRenderDrawActivity): void {
-    if (activity.type !== "requested") return;
-    if (activity.stage === "draw-frame" && activity.frame !== undefined) {
-      const now: number = performance.now();
-      if (now < nextFrameMessage) return;
-      nextFrameMessage = now + 1_000;
-      process.stderr.write(
-        `render: drawing frame ${activity.frame + 1}/${activity.frameCount} at ${activity.seconds} s\n`,
-      );
-    } else if (
-      activity.stage === "mount" ||
-      activity.stage === "encode" ||
-      activity.stage === "audit" ||
-      activity.stage === "publish"
-    )
-      process.stderr.write(`render: ${activity.stage}\n`);
-  }
+  // Live progress goes to stderr, apart from the machine-readable report the
+  // attempt writes.
+  const observe: ReturnType<typeof createRenderProgressObserver> =
+    createRenderProgressObserver(
+      (text: string): void => {
+        process.stderr.write(text);
+      },
+      (): number => performance.now(),
+    );
   try {
     const written: Awaited<ReturnType<typeof renderVideoImplementation>> =
       await renderVideoImplementation({
