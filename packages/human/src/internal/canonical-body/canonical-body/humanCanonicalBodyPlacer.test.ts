@@ -9,7 +9,7 @@ import { humanCanonicalBodyVector } from "./humanCanonicalBodyVector";
 
 describe("humanCanonicalBodyPlacer", () => {
   const body: IAutoMovieHumanCanonicalBody.IBody = humanCanonicalBodyPrepare(M_AVERAGE.params, { id: "m-average", mass: M_AVERAGE.mass });
-  const rest: IAutoMoviePose = { skeleton: body.skeleton.name, root: null, joints: [] };
+  const rest: IAutoMoviePose = { skeleton: body.skeleton.id, root: null, joints: [] };
   const near = (a: IAutoMovieVector3, b: IAutoMovieVector3, tolerance: number): boolean => AutoMovieEngineVector3.distance(a, b) < tolerance;
 
   test("places every joint at its own rest position under the rest pose, in the body's joint order", () => {

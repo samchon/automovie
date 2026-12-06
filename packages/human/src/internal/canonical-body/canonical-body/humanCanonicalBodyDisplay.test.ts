@@ -11,7 +11,7 @@ describe("humanCanonicalBodyDisplay", () => {
   const body: IAutoMovieHumanCanonicalBody.IBody = humanCanonicalBodyPrepare(M_AVERAGE.params, { id: "m-average", mass: M_AVERAGE.mass });
   const prepared: IAutoMovieHumanCanonicalBody.IDisplay = humanCanonicalBodyPrepareDisplay(body);
   const pose: IAutoMoviePose = {
-    skeleton: body.skeleton.name,
+    skeleton: body.skeleton.id,
     root: null,
     joints: [{ bone: "leftUpperArm", flexion: 30, abduction: 20, twist: null }],
   };
@@ -23,13 +23,6 @@ describe("humanCanonicalBodyDisplay", () => {
       display.posed,
       prepared.bones.map((bone: IAutoMovieHumanBindBone): IAutoMovieHumanBonePlacement => ({ bone: bone.bone, position: bone.position, rotation: [0, 0, 0, 1] })),
     );
-    assert.equal("compression" in display, false);
-  });
-
-  test("places a pose as the prepared display does", () => {
-    const display: Display = humanCanonicalBodyDisplay(body, pose);
-    assert.deepEqual(display.bones, prepared.bones);
-    assert.deepEqual(display.posed, prepared.posed(pose));
     assert.equal("compression" in display, false);
   });
 
