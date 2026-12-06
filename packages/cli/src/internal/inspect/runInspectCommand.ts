@@ -1,11 +1,11 @@
 import type { IAutoMovieCapturePlanRequest } from "@automovie/interface";
 import type * as Render from "@automovie/render";
-import * as fs from "node:fs";
-import * as path from "node:path";
 import type { AutoMovieCliInspectTypes } from "../../inspect/AutoMovieCliInspectTypes";
 import { loadProductionDependency } from "../production/imports/loadProductionDependency";
 import { formatInspectorUrl } from "./formatInspectorUrl";
+import { planInspectCaptureCommand } from "./planInspectCaptureCommand";
 import { readInspectHostOptions } from "./readInspectHostOptions";
+import { readInspectProps } from "./readInspectProps";
 import { serveInspectorPage } from "./serveInspectorPage";
 
 /** Serve an Inspector session until the process is interrupted. */
@@ -23,22 +23,7 @@ export async function runInspectCommand(
     render.AutoMovieRenderCapture.parsePlanRequest(options.request);
 
   // The module's props, read before anything is served.
-  let data: unknown = null;
-  if (options.props !== null) {
-    const file: string = path.resolve(root, options.props);
-    try {
-      data = JSON.parse(fs.readFileSync(file, "utf8")) as unknown;
-    } catch (error) {
-      throw new Error(`Inspect --props ${file} is not a readable JSON file`, {
-        cause: error,
-      });
-    }
-  }
-
-  const executable: string = path.resolve(inspectDirectory, "../../lib/bin.js");
-  const launcher: readonly [string, ...string[]] = fs.existsSync(executable)
-    ? [process.execPath, executable]
-    : ["automovie"];
+  const data: unknown = readInspectProps(root, options.props);
 
   // Vite's CommonJS entry warns once per load; the command loads it on purpose.
   process.env.VITE_CJS_IGNORE_WARNING = "true";
@@ -49,16 +34,15 @@ export async function runInspectCommand(
       vite: loadProductionDependency(root, "vite"),
       port: options.port,
       props: data,
-      captureCommand: [
-        ...launcher,
-        "capture",
-        `--module=${options.module}`,
-        ...(options.props === null ? [] : [`--props=${options.props}`]),
-      ],
+      captureCommand: planInspectCaptureCommand({
+        inspectDirectory,
+        module: options.module,
+        props: options.props,
+      }),
     },
   );
   process.stdout.write(
-    `inspect ${options.module}: ${formatInspectorUrl(page.url,render.AutoMovieRenderCapture.formatPlanRequest(request))}\nPress Ctrl+C to stop.\n`,
+    `inspect ${options.module}: ${formatInspectorUrl(page.url, render.AutoMovieRenderCapture.formatPlanRequest(request))}\nPress Ctrl+C to stop.\n`,
   );
 
   // Serve until interrupted.
