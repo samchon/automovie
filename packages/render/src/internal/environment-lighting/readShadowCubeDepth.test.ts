@@ -12,6 +12,13 @@ interface IHost {
   binds: [THREE.WebGLRenderTarget | null, number | undefined, number | undefined][];
 }
 
+/** Whether a bound target draws one texture, the only kind the host reports back. */
+function single(
+  target: THREE.WebGLRenderTarget | THREE.WebGLRenderTarget<THREE.Texture[]>,
+): target is THREE.WebGLRenderTarget {
+  return !Array.isArray(target.texture);
+}
+
 /** An in-memory framebuffer host whose depth attachment is `type` naming `name`. */
 function host(prior: THREE.WebGLRenderTarget | null, type: number, name: WebGLTexture | null, failOn?: THREE.RenderTarget): IHost {
   const binds: IHost["binds"] = [];
@@ -35,8 +42,8 @@ function host(prior: THREE.WebGLRenderTarget | null, type: number, name: WebGLTe
     getRenderTarget: (): THREE.WebGLRenderTarget | null => current,
     setRenderTarget: (target: THREE.WebGLRenderTarget | THREE.WebGLRenderTarget<THREE.Texture[]> | null, face?: number, mip?: number): void => {
       if (target !== null && target === failOn) throw new Error("bind lost");
-      binds.push([target === null || target instanceof THREE.WebGLRenderTarget ? target : null, face, mip]);
-      current = target instanceof THREE.WebGLRenderTarget ? target : null;
+      current = target !== null && single(target) ? target : null;
+      binds.push([current, face, mip]);
     },
     getActiveCubeFace: (): number => 0,
     getActiveMipmapLevel: (): number => 0,

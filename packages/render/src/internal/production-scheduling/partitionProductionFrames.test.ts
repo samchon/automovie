@@ -50,7 +50,8 @@ describe("partitionProductionFrames", (): void => {
   });
 
   test("refuses a shown shot whose fingerprint is missing or malformed", (): void => {
-    for (const fingerprints of [{ a: digest("a") }, { a: digest("a"), d: "sha256:XYZ" }])
+    const cases: readonly Readonly<Record<string, string>>[] = [{ a: digest("a") }, { a: digest("a"), d: "sha256:XYZ" }];
+    for (const fingerprints of cases)
       assert.throws((): unknown => partitionProductionFrames([frame(0, "a"), frame(1, "d")], { chunkFrames: 2, sourceFingerprints: fingerprints }), {
         message: 'Render range references shot "d" without one current builder-owned source fingerprint.',
       });

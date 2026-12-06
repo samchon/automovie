@@ -15,7 +15,7 @@ describe("getSubsurfaceTexture", (): void => {
     assert.deepEqual([texture.format, texture.type], [THREE.RedFormat, THREE.HalfFloatType]);
     assert.deepEqual([texture.minFilter, texture.magFilter], [THREE.LinearFilter, THREE.LinearFilter]);
     assert.deepEqual([texture.wrapS, texture.wrapT], [THREE.ClampToEdgeWrapping, THREE.ClampToEdgeWrapping]);
-    const data: Uint16Array = texture.image.data;
+    const data: THREE.TypedArray | null = texture.image.data;
     assert.ok(data instanceof Uint16Array);
     const table: number[][] = subsurfaceTable();
     const cells: [j: number, i: number][] = [[0, 0], [0, 63], [7, 20], [31, 0], [31, 63]];

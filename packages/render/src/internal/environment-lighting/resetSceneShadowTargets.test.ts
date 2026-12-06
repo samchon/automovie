@@ -8,6 +8,13 @@ import { resetSceneShadowTargets } from "./resetSceneShadowTargets";
 
 type Host = IAutoMovieRenderFramebufferRenderer & IAutoMovieRenderShadowRetirementHost;
 
+/** Whether a bound target draws one texture, the only kind the host reports back. */
+function single(
+  target: THREE.WebGLRenderTarget | THREE.WebGLRenderTarget<THREE.Texture[]>,
+): target is THREE.WebGLRenderTarget {
+  return !Array.isArray(target.texture);
+}
+
 /** An in-memory host whose cube depth attachment is the texture `handle`. */
 function host(current: THREE.WebGLRenderTarget | null, handle: WebGLTexture, deleted: WebGLTexture[]): Host {
   let bound: THREE.WebGLRenderTarget | null = current;
@@ -32,7 +39,7 @@ function host(current: THREE.WebGLRenderTarget | null, handle: WebGLTexture, del
     shadowMap: { enabled: true },
     getRenderTarget: (): THREE.WebGLRenderTarget | null => bound,
     setRenderTarget: (target: THREE.WebGLRenderTarget | THREE.WebGLRenderTarget<THREE.Texture[]> | null): void => {
-      bound = target instanceof THREE.WebGLRenderTarget ? target : null;
+      bound = target !== null && single(target) ? target : null;
     },
     getActiveCubeFace: (): number => 0,
     getActiveMipmapLevel: (): number => 0,

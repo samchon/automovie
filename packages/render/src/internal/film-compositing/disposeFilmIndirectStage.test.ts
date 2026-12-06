@@ -6,6 +6,7 @@ import { createFilmProbeTexture } from "./createFilmProbeTexture";
 import { disposeFilmIndirectStage } from "./disposeFilmIndirectStage";
 import type { IFilmIndirectStage } from "./IFilmIndirectStage";
 import type { IFilmIndirectTargets } from "./IFilmIndirectTargets";
+import type { IFilmProbeBake } from "./IFilmProbeBake";
 import { prepareFilmIndirectTargets } from "./prepareFilmIndirectTargets";
 
 describe("disposeFilmIndirectStage", (): void => {
@@ -18,10 +19,15 @@ describe("disposeFilmIndirectStage", (): void => {
       counts: { x: 1, y: 1, z: 1 },
       probes: [],
     };
-    stage.probes = { key: "bake", volume, texture: createFilmProbeTexture(volume) };
+    const probes: IFilmProbeBake = {
+      request: { min: volume.min, max: volume.min, spacing: volume.spacing, layer: 1, revision: "bake" },
+      volume,
+      texture: createFilmProbeTexture(volume),
+    };
+    stage.probes = probes;
     const released: string[] = [];
     targets.visibility.addEventListener("dispose", (): void => void released.push("visibility"));
-    stage.probes.texture.addEventListener("dispose", (): void => void released.push("probes"));
+    probes.texture.addEventListener("dispose", (): void => void released.push("probes"));
     stage.normal.addEventListener("dispose", (): void => void released.push("normal"));
     stage.occlusion.addEventListener("dispose", (): void => void released.push("occlusion"));
     stage.blur.addEventListener("dispose", (): void => void released.push("blur"));

@@ -145,8 +145,9 @@ describe("renderDrawnVideo", (): void => {
     assert.equal("controls" in result, false);
     // The opaque film drops alpha: an 8-bit RGB PNG, colour type 2.
     const png: Uint8Array | undefined = files.get("frames/frame_00000.png");
-    assert.deepEqual([...(png ?? []).subarray(0, 8)], PNG_SIGNATURE);
-    assert.equal(png?.[COLOUR_TYPE_OFFSET], 2);
+    assert.ok(png !== undefined, "the first frame is written");
+    assert.deepEqual([...png.subarray(0, 8)], PNG_SIGNATURE);
+    assert.equal(png[COLOUR_TYPE_OFFSET], 2);
   });
 
   test("wraps a transparent layer's straight-alpha frames as they are", async (): Promise<void> => {

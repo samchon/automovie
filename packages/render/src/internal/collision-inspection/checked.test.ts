@@ -7,7 +7,9 @@ describe("checked", (): void => {
   });
 
   test("keeps the violation list it was given", (): void => {
-    const violations = [] as Parameters<typeof checked>[0];
-    assert.equal(checked(violations).violations, violations);
+    const violations: Parameters<typeof checked>[0] = [];
+    const result = checked(violations);
+    assert.ok(result.success);
+    assert.equal(result.violations, violations);
   });
 });

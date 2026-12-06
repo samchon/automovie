@@ -3,6 +3,7 @@ import * as THREE from "three";
 
 import type { IAutoMovieRenderSoftBodyObject } from "../../scene/IAutoMovieRenderSoftBodyObject";
 import { assert, describe, test } from "../../../../../tooling/test-runner/src/support/unit";
+import { isInterleavedBufferAttribute } from "../three-kinds/isInterleavedBufferAttribute";
 import { buildSoftBodyObject } from "./buildSoftBodyObject";
 
 function triangle(step: number, offset: number): IAutoMovieSoftBodySurface {
@@ -62,6 +63,7 @@ describe("buildSoftBodyObject", (): void => {
     const body: IAutoMovieRenderSoftBodyObject = buildSoftBodyObject({ surface: triangle(1, 0), status: "solved" });
     const geometry: THREE.BufferGeometry = body.object.geometry;
     const position: THREE.BufferAttribute | THREE.InterleavedBufferAttribute = geometry.getAttribute("position");
+    assert.ok(!isInterleavedBufferAttribute(position), "a plain position buffer");
     const version: number = position.version;
     body.update({ surface: triangle(2, 5), status: "rest" });
     assert.equal(body.object.geometry, geometry);

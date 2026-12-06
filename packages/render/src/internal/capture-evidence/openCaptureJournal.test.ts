@@ -135,7 +135,7 @@ describe("openCaptureJournal", (): void => {
     const back: ICaptureJournalReuse | null = await journal.reuse(first);
     assert.ok(back !== null);
     assert.deepEqual([back.row, back.diagnostics], [row, DIAGNOSTICS]);
-    assert.ok(Object.is(back.diagnostics?.findings[0]?.witness?.measurements[0]?.value, -0));
+    assert.ok(Object.is(back.diagnostics?.findings[0]?.witness?.measurements?.[0]?.value, -0));
     assert.deepEqual([back.picture.width, back.picture.height, [...back.picture.pixels]], [2, 1, [1, 2, 3, 255, 4, 5, 6, 255]]);
     assert.deepEqual(reused, [first]);
     // A row without diagnostics reads back without them.

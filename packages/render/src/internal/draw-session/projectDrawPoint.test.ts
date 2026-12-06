@@ -11,7 +11,6 @@ camera.updateMatrixWorld();
 test("projects a point in the frustum into the frame", () => {
   const projection: IAutoMovieInspectionTrail.IProjection = projectDrawPoint(camera, new THREE.Vector3(1, -1, -2));
   assert.equal(projection.status, "in-frame");
-  assert.ok(projection.status !== "behind" && projection.status !== "unprojectable");
   assert.ok(Math.abs(projection.ndc.x - 0.5) < 1e-12);
   assert.ok(Math.abs(projection.ndc.y + 0.5) < 1e-12);
 });

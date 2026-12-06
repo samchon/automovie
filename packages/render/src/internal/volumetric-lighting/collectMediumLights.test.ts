@@ -94,7 +94,7 @@ describe("collectMediumLights", (): void => {
     const reads: IMediumLight[] = collectMediumLights(scene, true);
     assert.deepEqual(reads.map((read: IMediumLight): string | undefined => read.shadow?.kind), ["pcf", "vsm", "basic", undefined, undefined]);
     const [pcf, vsm, basic] = reads.map((read: IMediumLight): IMediumLight["shadow"] => read.shadow);
-    const [pcfMap, vsmMap, basicMap] = lights.map((light: THREE.SpotLight): THREE.WebGLRenderTarget | null => light.shadow.map);
+    const [pcfMap, vsmMap, basicMap] = lights.map((light: THREE.SpotLight): THREE.RenderTarget | null => light.shadow.map);
     assert.ok(pcf !== null && vsm !== null && basic !== null && pcfMap !== null && vsmMap !== null && basicMap !== null);
     assert.equal(pcf.map, pcfMap.depthTexture);
     assert.equal(vsm.map, vsmMap.texture);
