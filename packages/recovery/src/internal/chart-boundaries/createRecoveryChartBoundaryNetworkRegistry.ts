@@ -10,8 +10,10 @@ import type {
 export function createRecoveryChartBoundaryNetworkRegistry(
   input: IAutoMovieRecoveryChartBoundaryNetwork.IInput,
 ): IAutoMovieRecoveryChartBoundaryNetworkRegistry.IResult {
+  /** An unordered name pair; the low name's length prefix keeps the key injective. */
   function pair(a: string, b: string): string {
-    return JSON.stringify(a < b ? [a, b] : [b, a]);
+    const [low, high]: [string, string] = a < b ? [a, b] : [b, a];
+    return `${low.length}:${low}${high}`;
   }
   function indexed(a: number, b: number): string {
     return a < b ? `${a}:${b}` : `${b}:${a}`;
@@ -55,8 +57,6 @@ export function createRecoveryChartBoundaryNetworkRegistry(
       );
     for (const cut of chart.insertions) {
       if (
-        !cut ||
-        cut.edgeKeys.length !== 2 ||
         !cut.edgeKeys.every((key: string): boolean => key.length > 0) ||
         cut.edgeKeys[0] === cut.edgeKeys[1] ||
         !cut.key ||

@@ -16,7 +16,8 @@ export function prepareRecoveryMeshIncidence(
   const canon: Int32Array = Int32Array.from(
     vertices.map((p: Readonly<AutoMovieVector3Tuple>, i: number): number => {
       if (!input.exactCoordinateAliases) return i;
-      const key: string = JSON.stringify(p);
+      // Finite coordinates print as JSON would, -0 as 0, so exact aliases are unchanged.
+      const key: string = `${p[0]},${p[1]},${p[2]}`;
       if (!aliases.has(key)) aliases.set(key, i);
       return aliases.get(key)!;
     }),

@@ -70,10 +70,7 @@ export function bindRecoverySavedFits(
         | Omit<IAutoMoviePolylineFit, "curve">
         | undefined;
       try {
-        const key: string = JSON.stringify([
-          target.coordinateMm,
-          target.contourIndex,
-        ]);
+        const key: string = `${target.coordinateMm}:${target.contourIndex}`;
         if (seen.has(key)) throw new Error("Repeated saved-fit target");
         seen.add(key);
         const section:
