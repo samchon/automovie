@@ -1,26 +1,33 @@
-import { AutoMovieEngineVector3, AutoMovieEngineQuaternion } from "@automovie/engine";
-import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanPropReader, AutoMovieHumanSide, IAutoMovieVector3, IAutoMovieRigidTransform, AutoMovieGripKind, IAutoMovieAffordance, IAutoMovieMotionHumanHand } from "@automovie/interface";
+import { AutoMovieEngineVector3, AutoMovieEngineQuaternion, AutoMovieEngineRigidTransform } from "@automovie/engine";
+import type { IAutoMovieMotionHumanActionContext, IAutoMovieMotionHumanPropReader, AutoMovieHumanSide, IAutoMovieVector3, IAutoMovieRigidTransform, IAutoMovieAffordance, IAutoMovieMotionHumanGrasp, IAutoMovieMotionHumanHand } from "@automovie/interface";
 import { HumanGraspTarget } from "../../grasp-target/HumanGraspTarget";
 import { prepareHumanGraspHand } from "../../grasp-target/prepareHumanGraspHand";
+import { prepareHumanGripPalmClear } from "../../grasp/prepareHumanGripPalmClear";
 import { preparePickUpPostureShoulder } from "../../prop-handling/preparePickUpPostureShoulder";
+import { ORIGIN } from "../../reference-frames/ORIGIN";
 import type { IWardrobePropParams } from "../../apparel/hands/IWardrobePropParams";
 import { readWardrobeAffordance } from "../../apparel/hands/readWardrobeAffordance";
+import type { IPreparedHeelGrip } from "./IPreparedHeelGrip";
+import type { IWardrobeFootGripFrame } from "./IWardrobeFootGripFrame";
 
 /**
  * At removal, take the heel counter's side as a pick up takes a handle
- * (`humanGraspHand`): the hand from the grip's outer side, wrapped about its
- * line, so taking off and putting on hold the footwear alike.
+ * (`prepareHumanGraspHand` + `prepareHumanGripPalmClear`): the hand from the
+ * grip's outer side, wrapped about its line with the palm cleared off the
+ * upper wall, so taking off and putting on hold the footwear alike.
+ *
+ * Each heel handle is prepared once in the prop's own frame and composed onto
+ * the queried shoe frame per read (RAI `0c7b94c`,
+ * `src/KOMO/manipTools.cpp:ManipulationHelper::grasp_box`, MIT; mink v1.4.0,
+ * `src/mink/limits/collision_avoidance_limit.py:CollisionAvoidanceLimit`,
+ * Apache-2.0).
  */
 export function prepareGripFrame(
   context: IAutoMovieMotionHumanActionContext<IWardrobePropParams>,
   prop: IAutoMovieMotionHumanPropReader["prop"],
   hand: AutoMovieHumanSide,
   site: IAutoMovieVector3,
-): (shoe: IAutoMovieRigidTransform) => {
-  frame: IAutoMovieRigidTransform;
-  site: string;
-  grip: AutoMovieGripKind;
-} {
+): (shoe: IAutoMovieRigidTransform) => IWardrobeFootGripFrame {
   const { body, entry }: typeof context = context;
   // Choose the heel counter side that faces the working shoulder.
   const toward: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
@@ -34,8 +41,36 @@ export function prepareGripFrame(
     body,
     hand,
   );
-  const targets: Map<string, ReturnType<typeof HumanGraspTarget>> = new Map();
-  return (shoe) => {
+  function bindSide(id: "heelLeft" | "heelRight"): IPreparedHeelGrip {
+    try {
+      const hold: IAutoMovieAffordance = readWardrobeAffordance(prop, id, "handle");
+      const target: IAutoMovieMotionHumanGrasp.ITarget = HumanGraspTarget(
+        prop,
+        hold.id,
+      ).at(ORIGIN);
+      const nominal: IAutoMovieMotionHumanHand.IWrist = grasp(target);
+      const wrist: IAutoMovieMotionHumanHand.IWrist =
+        target.grip === "precision"
+          ? prepareHumanGripPalmClear(body, hand, target)(nominal)
+          : nominal;
+      return {
+        success: true,
+        localFrame: {
+          position: AutoMovieEngineVector3.add(
+            wrist.point,
+            AutoMovieEngineQuaternion.rotateVector(wrist.rotation, site),
+          ),
+          rotation: wrist.rotation,
+        },
+        grip: target.grip,
+      };
+    } catch (error: unknown) {
+      return { success: false, error };
+    }
+  }
+  const heelLeft: IPreparedHeelGrip = bindSide("heelLeft");
+  const heelRight: IPreparedHeelGrip = bindSide("heelRight");
+  return (shoe: IAutoMovieRigidTransform): IWardrobeFootGripFrame => {
     const left: number = AutoMovieEngineVector3.dot(
       AutoMovieEngineQuaternion.rotateVector(shoe.rotation, {
         x: 1,
@@ -44,27 +79,13 @@ export function prepareGripFrame(
       }),
       toward,
     );
-    const id: string = left >= 0 ? "heelLeft" : "heelRight";
-    let target: ReturnType<typeof HumanGraspTarget> | undefined = targets.get(
-      id,
-    );
-    if (target === undefined) {
-      const hold: IAutoMovieAffordance = readWardrobeAffordance(prop, id, "handle");
-      target = HumanGraspTarget(prop, hold.id);
-      targets.set(id, target);
-    }
-    const held = target.at(shoe);
-    const wrist: IAutoMovieMotionHumanHand.IWrist = grasp(held);
+    const id: "heelLeft" | "heelRight" = left >= 0 ? "heelLeft" : "heelRight";
+    const bound: IPreparedHeelGrip = id === "heelLeft" ? heelLeft : heelRight;
+    if (!bound.success) throw bound.error;
     return {
-      frame: {
-        position: AutoMovieEngineVector3.add(
-          wrist.point,
-          AutoMovieEngineQuaternion.rotateVector(wrist.rotation, site),
-        ),
-        rotation: wrist.rotation,
-      },
+      frame: AutoMovieEngineRigidTransform.prepareCompose(shoe)(bound.localFrame),
       site: id,
-      grip: held.grip,
+      grip: bound.grip,
     };
   };
 }

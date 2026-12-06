@@ -30,6 +30,7 @@ import {
   prepareWardrobeFootHandEnvelope,
 } from "./prepareWardrobeFootHandEnvelope";
 import { prepareWardrobeFootHeldArm } from "./prepareWardrobeFootHeldArm";
+import { prepareWardrobeFootPinchRoll } from "./prepareWardrobeFootPinchRoll";
 import { prepareWardrobeFootPullRoll } from "./prepareWardrobeFootPullRoll";
 import { retainWardrobeFootGrip } from "./retainWardrobeFootGrip";
 import type { IWardrobeFootMaterialWitness } from "./IWardrobeFootMaterialWitness";
@@ -160,7 +161,19 @@ export function prepareWardrobeFoot(
       (picked?.grip ?? heldSite.grip ?? "power") === "power")
       ? heldSite
       : undefined;
-  const fixed: boolean = picked !== undefined && round === undefined;
+  // A two-finger precision pinch on a thin wall keeps both pads on its faces
+  // while permitting rotation about the wall normal (Salisbury 1982; Cutkosky
+  // 1989; RAI `0c7b94c`, `src/KOMO/manipTools.cpp:ManipulationHelper::grasp_box`,
+  // MIT). Material clearance still checks every hand, digit, arm, leg and shell
+  // solid at every key and displayed frame.
+  const pinch: IAutoMovieAffordance | undefined =
+    heldSite !== undefined &&
+    round === undefined &&
+    (picked?.grip ?? heldSite.grip) === "precision"
+      ? heldSite
+      : undefined;
+  const fixed: boolean =
+    picked !== undefined && round === undefined && pinch === undefined;
   // Where the hand grips the footwear: putting on, where it holds it;
   // taking off, the heel counter's side it takes.
   const pickedParent: ReturnType<
@@ -224,6 +237,41 @@ export function prepareWardrobeFoot(
       pickedParent === undefined ? frameOf!(shoe).frame : pickedParent(shoe);
     return wristAt(grip.position, grip.rotation);
   }
+  const removalPinchRoll:
+    | ((
+        shoe: IAutoMovieRigidTransform,
+        support: IAutoMovieMotionHumanPosture,
+        wrist: IAutoMovieMotionHumanHand.IWrist,
+      ) => IAutoMovieMotionHumanHand.IWrist)
+    | undefined = remove
+    ? (() => {
+        const rolls: Partial<
+          Record<string, ReturnType<typeof prepareWardrobeFootPinchRoll>>
+        > = {};
+        for (const id of ["heelLeft", "heelRight"] as const) {
+          const affordance: IAutoMovieAffordance | undefined =
+            reader.prop.affordances?.find(
+              (a: IAutoMovieAffordance): boolean =>
+                a.id === id && a.kind === "handle" && a.grip === "precision",
+            );
+          if (affordance !== undefined)
+            rolls[id] = prepareWardrobeFootPinchRoll(
+              context,
+              hand,
+              affordance,
+              handEnvelope,
+            );
+        }
+        return Object.keys(rolls).length === 0
+          ? undefined
+          : (
+              shoe: IAutoMovieRigidTransform,
+              support: IAutoMovieMotionHumanPosture,
+              wrist: IAutoMovieMotionHumanHand.IWrist,
+            ): IAutoMovieMotionHumanHand.IWrist =>
+              rolls[frameOf!(shoe).site]?.(shoe, support, wrist) ?? wrist;
+      })()
+    : undefined;
   const setup: IWardrobeFootPassageSetup = wardrobeFootPassage(
     context,
     side,
@@ -243,9 +291,22 @@ export function prepareWardrobeFoot(
       wrist: atWrist,
       ...(round !== undefined
         ? { clearWrist: prepareWardrobeFootPullRoll(body, side, round) }
-        : {}),
+        : pinch !== undefined
+          ? {
+              clearWrist: prepareWardrobeFootPinchRoll(
+                context,
+                hand,
+                pinch,
+                handEnvelope,
+              ),
+            }
+          : removalPinchRoll !== undefined
+            ? { clearWrist: removalPinchRoll }
+            : {}),
     },
-    fixed ? retainWardrobeFootGrip(entry.posture, entry.pose, hand) : entry.posture,
+    fixed || pinch !== undefined
+      ? retainWardrobeFootGrip(entry.posture, entry.pose, hand)
+      : entry.posture,
   );
   const passage: IWardrobeFootPassageSetup["at"] = setup.at;
   // A worn foot determines the approach frame without asking the hand that
@@ -266,7 +327,10 @@ export function prepareWardrobeFoot(
   // fixes every key, a same-side removal fixes its raised keys, and a round
   // grip refits its keys when its heel yaw is corrected.
   const heldArm: ReturnType<typeof prepareWardrobeFootHeldArm> | undefined =
-    fixed || (hand === side && remove) || round !== undefined
+    fixed ||
+    pinch !== undefined ||
+    (hand === side && remove) ||
+    round !== undefined
       ? prepareWardrobeFootHeldArm(body, hand)
       : undefined;
   const crossBodyBounds =
@@ -438,9 +502,6 @@ export function prepareWardrobeFoot(
     passage: IWardrobeFootPassage,
     corrected: boolean = false,
   ): IWardrobeFootPreparation {
-    const fixedAttachment: boolean = fixed || (passage.raised && remove);
-    const fixedFrame: Pick<IAutoMovieHumanLimbGoal, "freedom"> | undefined =
-      fixedAttachment ? { freedom: { type: "fixed" } } : undefined;
     const crossingBounds = crossBodyBounds ??
       (passage.raised ? prepareWardrobeFootCrossing(context, hand) : undefined);
     const bodyFront = crossBodyFront ??
@@ -480,8 +541,6 @@ export function prepareWardrobeFoot(
     // attached. The seating attitude is exact while the foot uses the opening.
     const firstLocked: number = passage.raised && !remove ? passTime : gripTime;
     const lastLocked: number = passage.raised && remove ? passTime : finish;
-    const fixedAt = (time: number) =>
-      firstLocked <= time && time <= lastLocked ? fixedFrame : undefined;
     const atWork: IAutoMovieMotionHumanPosture = passage.worn;
     const seated: IAutoMovieRigidTransform = passage.placed;
     // The hand where the entry shows it, clear of the body: the seat holds the
@@ -508,15 +567,33 @@ export function prepareWardrobeFoot(
       );
     const removal = frameOf?.(worn);
     const removalGrip: IAutoMovieRigidTransform | undefined = removal?.frame;
-    const closed = passage.raised && removal !== undefined
-      ? prepareCloseHumanGrip(body, hand, removal.grip)(
-          wristAt(removal.frame.position, removal.frame.rotation),
-          (reader.prop.shapes ?? []).map((shape) => ({ shape, frame: worn })),
-          Object.fromEntries(Object.entries(entry.posture.joints).filter(
-            ([bone]) => bone.startsWith(hand) && HUMAN_ARM_CLEARANCE_DIGITS.test(bone),
-          )),
-        ).joints
-      : undefined;
+    const removalPinch: IAutoMovieAffordance | undefined =
+      remove && removal !== undefined && removal.grip === "precision"
+        ? readWardrobeAffordance(reader.prop, removal.site, "handle")
+        : undefined;
+    const fixedAttachment: boolean =
+      fixed || (passage.raised && remove && removalPinch === undefined);
+    const fixedFrame: Pick<IAutoMovieHumanLimbGoal, "freedom"> | undefined =
+      fixedAttachment ? { freedom: { type: "fixed" } } : undefined;
+    function fixedAt(
+      time: number,
+    ): Pick<IAutoMovieHumanLimbGoal, "freedom"> | undefined {
+      return firstLocked <= time && time <= lastLocked ? fixedFrame : undefined;
+    }
+    const closed =
+      (passage.raised || removalPinch !== undefined) && removal !== undefined
+        ? prepareCloseHumanGrip(body, hand, removal.grip)(
+            passage.rolledWrist ??
+              wristAt(removal.frame.position, removal.frame.rotation),
+            (reader.prop.shapes ?? []).map((shape) => ({ shape, frame: worn })),
+            Object.fromEntries(
+              Object.entries(entry.posture.joints).filter(
+                ([bone]) =>
+                  bone.startsWith(hand) && HUMAN_ARM_CLEARANCE_DIGITS.test(bone),
+              ),
+            ),
+          ).joints
+        : undefined;
     const digitRows = Object.entries(closed ?? {}).map(
       ([bone, [flexion, abduction, twist]]) => ({
         bone: bone as AutoMovieHumanoidBone, flexion, abduction, twist,
@@ -573,21 +650,24 @@ export function prepareWardrobeFoot(
             ),
             rotation: rolledWrist.rotation,
           })(seated);
+    const pivotSite: IAutoMovieAffordance | undefined =
+      round ?? pinch ?? removalPinch;
+    const pivotAxisLocal: IAutoMovieVector3 =
+      round !== undefined ? { x: 1, y: 0, z: 0 } : { x: 0, y: 1, z: 0 };
     const pullContact = (() => {
-      if (round === undefined) return undefined;
+      if (pivotSite === undefined) return undefined;
       const inGrip: IAutoMovieRigidTransform =
         AutoMovieEngineRigidTransform.prepareCompose(rolledOffset ?? offset)(
-          wardrobeAffordanceFrame(round),
+          wardrobeAffordanceFrame(pivotSite),
         );
       return {
         contact: AutoMovieEngineVector3.add(gripSite, inGrip.position),
         freedom: {
           type: "cylinder" as const,
-          axis: AutoMovieEngineQuaternion.rotateVector(inGrip.rotation, {
-            x: 1,
-            y: 0,
-            z: 0,
-          }),
+          axis: AutoMovieEngineQuaternion.rotateVector(
+            inGrip.rotation,
+            pivotAxisLocal,
+          ),
         },
       };
     })();
@@ -606,8 +686,14 @@ export function prepareWardrobeFoot(
     // and then the toes come out, and slides the footwear out beside the
     // foot.
     const beside: IAutoMovieRigidTransform = fit(passage.beside);
-    const taking: IAutoMovieRigidTransform = removalGrip ?? beside;
-    const crossing: IAutoMovieRigidTransform = removalGrip ?? fit(seated);
+    const removalTarget: IAutoMovieRigidTransform | undefined =
+      removalGrip === undefined
+        ? undefined
+        : rolledOffset === undefined
+          ? removalGrip
+          : fit(worn);
+    const taking: IAutoMovieRigidTransform = removalTarget ?? beside;
+    const crossing: IAutoMovieRigidTransform = removalTarget ?? fit(seated);
     const terminal: IAutoMovieRigidTransform = remove ? beside : crossing;
     const forward: IAutoMovieVector3 = AutoMovieEngineQuaternion.rotateVector(
       seated.rotation,
@@ -737,25 +823,60 @@ export function prepareWardrobeFoot(
         ...grip.position,
         y: grip.position.y + rise,
       };
-      if (!outboard) return { position: upright, rotation };
-      const outwardRoom: number = Math.max(
-        body.measure.forearmRadius,
-        -handEnvelope.lowest(rotation, clearance.axis),
+      const placed: IAutoMovieRigidTransform = !outboard
+        ? { position: upright, rotation }
+        : (() => {
+            const outwardRoom: number = Math.max(
+              body.measure.forearmRadius,
+              -handEnvelope.lowest(rotation, clearance.axis),
+            );
+            const outward: number = Math.max(
+              0,
+              clearance.outside +
+                outwardRoom -
+                AutoMovieEngineVector3.dot(wrist.point, clearance.axis),
+            );
+            return {
+              position: AutoMovieEngineVector3.addScaled(
+                upright,
+                clearance.axis,
+                outward,
+              ),
+              rotation,
+            };
+          })();
+      // Keep lifted via waypoints inside the arm's reach from the posed
+      // shoulder so a raised recovery never asks for an unreachable wrist.
+      const shoulder: IAutoMovieVector3 = preparePickUpPostureShoulder(
+        context,
+        hand,
+      )(support(t));
+      const placedWrist: IAutoMovieVector3 = wristAt(
+        placed.position,
+        placed.rotation,
+      ).point;
+      const fromShoulder: IAutoMovieVector3 = AutoMovieEngineVector3.subtract(
+        placedWrist,
+        shoulder,
       );
-      const outward: number = Math.max(
-        0,
-        clearance.outside +
-          outwardRoom -
-          AutoMovieEngineVector3.dot(wrist.point, clearance.axis),
-      );
-      return {
-        position: AutoMovieEngineVector3.addScaled(
-          upright,
-          clearance.axis,
-          outward,
-        ),
-        rotation,
-      };
+      const distance: number = AutoMovieEngineVector3.length(fromShoulder);
+      const maxReach: number =
+        0.95 * (body.measure.upperArm + body.measure.forearm);
+      if (distance > maxReach) {
+        const clampedWrist: IAutoMovieVector3 = AutoMovieEngineVector3.addScaled(
+          shoulder,
+          fromShoulder,
+          maxReach / distance,
+        );
+        return {
+          position: AutoMovieEngineVector3.add(
+            clampedWrist,
+            AutoMovieEngineQuaternion.rotateVector(placed.rotation, gripSite),
+          ),
+          rotation: placed.rotation,
+        };
+      }
+      return placed;
     }
     function prepareWithdrawal(
       from: IAutoMovieRigidTransform,
@@ -946,9 +1067,28 @@ export function prepareWardrobeFoot(
       rolledOffset === undefined
         ? undefined
         : AutoMovieEngineVector3.scale(forward, -body.measure.upperArm);
-    const fitHeld = corrected || passage.raised || fixedAttachment
-      ? heldArm
-      : undefined;
+    const fitHeld: ReturnType<typeof prepareWardrobeFootHeldArm> | undefined =
+      corrected ||
+      passage.raised ||
+      fixedAttachment ||
+      pinch !== undefined ||
+      removalPinch !== undefined
+        ? heldArm
+        : undefined;
+    const donningSlide: ReturnType<typeof prepareWardrobeHandPath> | undefined =
+      remove ? undefined : prepareWardrobeHandPath(passage.beside, seated);
+    const removalSlide: ReturnType<typeof prepareWardrobeHandPath> | undefined =
+      remove ? prepareWardrobeHandPath(worn, passage.beside) : undefined;
+    function shoeAt(time: number): IAutoMovieRigidTransform {
+      if (remove) {
+        if (time <= passTime) return worn;
+        if (time >= finish) return passage.beside;
+        return removalSlide!((time - passTime) / (finish - passTime));
+      }
+      if (time <= gripTime) return passage.beside;
+      if (time >= passTime) return seated;
+      return donningSlide!((time - gripTime) / (passTime - gripTime));
+    }
     let previousHeld: IAutoMovieMotionHumanArmClearance.IArm | undefined;
     let holdSeed: IAutoMovieSwivelSeed | undefined;
     // The slide's keys read their elbow on the hovered posture, except where
@@ -990,16 +1130,18 @@ export function prepareWardrobeFoot(
           gripping(resolve(aimed).pose),
           aimed.limbs[limb]!,
           previousHeld,
-          (pose) => {
-            const bones = readBones(pose);
-            return checkMaterial(bones, attached(bones, offset)) === undefined;
+          (pose: IAutoMoviePose): boolean => {
+            const bones: IAutoMovieResolvedBones = readBones(pose);
+            const shoePose: IAutoMovieRigidTransform =
+              pullContact === undefined ? attached(bones, offset) : shoeAt(time);
+            return checkMaterial(bones, shoePose) === undefined;
           },
         );
         if (held === undefined && !passage.raised)
           throw new AutoMovieMotionHumanRefusal({
             kind: "reach",
             axis: "hand",
-            value: time,
+            value: undefined,
             feasible: null,
             reason: `the held shoe has no clear ${hand} arm pose at ${time.toFixed(3)} s`,
             fix: "present the foot nearer the reaching arm",
@@ -1046,7 +1188,10 @@ export function prepareWardrobeFoot(
       : prepareTurnWrist(pullContact.contact, pullContact.freedom.axis, [
           { time: arrival?.time ?? holdStart, turn: 0 },
           ...turns,
-          { time: withdrawal?.time ?? lowerTime, turn: 0 },
+          {
+            time: withdrawal?.time ?? lowerTime,
+            turn: remove ? turns[turns.length - 1]!.turn : 0,
+          },
         ]);
     const elbow = prepareWardrobeFootBend(fittedKeys, resting.elbow);
     // Keep the fitted key goals for admission. Between them the arm follows
@@ -1141,9 +1286,6 @@ export function prepareWardrobeFoot(
     const start: number = remove ? gripTime : 0;
     const end: number = remove ? base.end : finish;
 
-    const removalSlide = remove
-      ? prepareWardrobeHandPath(worn, passage.beside)
-      : undefined;
     const shell: ((time: number) => IAutoMovieRigidTransform) | undefined =
       removalSlide !== undefined
         ? (time) => removalSlide((time - passTime) / (finish - passTime))
@@ -1233,20 +1375,21 @@ export function prepareWardrobeFoot(
     const closing: IAutoMovieResolvedBones = readBones(
       posedKeys.find(({ time }) => time === gripTime)!.pose,
     );
+    const carriedShoeAtGrip: IAutoMovieRigidTransform = remove
+      ? AutoMovieEngineRigidTransform.prepareCompose(
+          AutoMovieEngineRigidTransform.bone(
+            closing[AutoMovieEngineBoneIndex[foot]]!,
+          ),
+        )(wornOffset!)
+      : fixedAttachment
+        ? attached(closing, offset)
+        : passage.beside;
     const heldShoe: IAutoMovieMotionHumanColliders.IFramed = {
       pose: AutoMovieEngineRigidTransform.prepareRelative(
         AutoMovieEngineRigidTransform.bone(
           closing[AutoMovieEngineBoneIndex[handBone]]!,
         ),
-      )(
-        remove
-          ? AutoMovieEngineRigidTransform.prepareCompose(
-              AutoMovieEngineRigidTransform.bone(
-                closing[AutoMovieEngineBoneIndex[foot]]!,
-              ),
-            )(wornOffset!)
-          : attached(closing, offset),
-      ),
+      )(carriedShoeAtGrip),
       shapes: reader.prop.shapes ?? [],
     };
     // Each transport is admitted with the displayed supports and its own
@@ -1416,7 +1559,10 @@ export function prepareWardrobeFoot(
     ): IAutoMovieRigidTransform {
       return AutoMovieEngineRigidTransform.prepareCompose(gripFrame(bones))(local);
     }
-    function checkShown(source: IAutoMovieMotionHumanActionPlan): void {
+    function checkShown(
+      source: IAutoMovieMotionHumanActionPlan,
+      activeContact: IAutoMovieMotionHumanContactWindow,
+    ): void {
       const index: number = AutoMovieEngineBoneIndex[foot];
       const transfer: number = remove ? gripTime : finish;
       const events: number[] = [...new Set([0, ...keys, lowerTime, base.end])]
@@ -1433,9 +1579,26 @@ export function prepareWardrobeFoot(
       };
       const footFrame = (bones: IAutoMovieResolvedBones): IAutoMovieRigidTransform =>
         AutoMovieEngineRigidTransform.bone(bones[index]!);
+      function carriedAt(
+        bones: IAutoMovieResolvedBones,
+        time: number,
+        local: IAutoMovieRigidTransform,
+      ): IAutoMovieRigidTransform {
+        const handFrame: IAutoMovieRigidTransform = gripFrame(bones);
+        if (activeContact.inHand === undefined)
+          return AutoMovieEngineRigidTransform.prepareCompose(handFrame)(local);
+        const span: number = end - start;
+        const ratio: number =
+          span > 0 ? Math.min(1, Math.max(0, (time - start) / span)) : 1;
+        return AutoMovieEngineRigidTransform.prepareCompose(
+          AutoMovieEngineRigidTransform.prepareCompose(handFrame)(
+            activeContact.inHand(ratio, handFrame),
+          ),
+        )(local);
+      }
       const handover: IAutoMovieResolvedBones = bonesAt(transfer);
       const shoeAtTransfer: IAutoMovieRigidTransform = wornOffset === undefined
-        ? attached(handover, offset)
+        ? carriedAt(handover, transfer, offset)
         : AutoMovieEngineRigidTransform.prepareCompose(footFrame(handover))(wornOffset);
       const received: IAutoMovieRigidTransform = AutoMovieEngineRigidTransform.prepareRelative(
         remove ? gripFrame(handover) : footFrame(handover),
@@ -1444,7 +1607,7 @@ export function prepareWardrobeFoot(
         const bones: IAutoMovieResolvedBones = time === transfer ? handover : bonesAt(time);
         const carries: boolean = remove ? time >= transfer : time < transfer;
         const shoe: IAutoMovieRigidTransform = carries
-          ? attached(bones, remove ? received : offset)
+          ? carriedAt(bones, time, remove ? received : offset)
           : AutoMovieEngineRigidTransform.prepareCompose(footFrame(bones))(
               remove ? wornOffset! : received,
             );
@@ -1463,7 +1626,14 @@ export function prepareWardrobeFoot(
         samples = undefined;
         supports = undefined;
         const prepared = prepareShown(shown.prepare?.() ?? shown, contact);
-        checkShown(prepared);
+        const activeContact: IAutoMovieMotionHumanContactWindow =
+          prepared.contacts.find(
+            (window: IAutoMovieMotionHumanContactWindow): boolean =>
+              window.kind === "grip" &&
+              window.support.kind === "prop" &&
+              window.support.subject === params.prop,
+          ) ?? contact;
+        checkShown(prepared, activeContact);
         return () => prepared;
       },
     };

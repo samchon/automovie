@@ -635,7 +635,7 @@ export function wardrobeFootPassage(
       presentation.lean === "preferred" ||
       (presentation.lean === "auto" && geometricReach <= preferred);
     const reach: number = shallow ? preferred : span;
-    const commonReach: boolean = !(common.nearest.value > reach);
+    const commonReach: boolean = common.nearest.value <= reach;
     const closest: number =
       commonReach || separate === undefined
         ? common.nearest.value
