@@ -3,7 +3,7 @@ import type {
   IAutoMovieShotPhysicsAdvice,
 } from "@automovie/interface";
 
-import { canonicalAdviceValue } from "./canonicalAdviceValue";
+import { adviceValuesEqual } from "./adviceValuesEqual";
 
 /**
  * Check a shot runtime's D010 physics advice before `compileDefinedShot`
@@ -41,8 +41,7 @@ export function validateShotPhysicsAdvice(
       item.rationale !== null && item.rationale.trim().length !== 0;
     const proposalEqualsSelected: boolean =
       item.selected !== null &&
-      JSON.stringify(canonicalAdviceValue(item.proposal)) ===
-        JSON.stringify(canonicalAdviceValue(item.selected));
+      adviceValuesEqual(item.proposal, item.selected);
     const valid: boolean =
       item.decision === null
         ? item.selected === null && item.rationale === null
