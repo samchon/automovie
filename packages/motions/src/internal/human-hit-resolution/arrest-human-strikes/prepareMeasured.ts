@@ -4,8 +4,10 @@ import type { AutoMovieHumanLimb, IAutoMovieMotionHumanSegment, IAutoMovieResolv
 import { preparePoseBones } from "../../body-kinematics/preparePoseBones";
 import { prepareHumanColliderDistanceBody } from "../../collider-distance/prepareHumanColliderDistanceBody";
 import { prepareReadHumanFrame } from "../../frame-composition/prepareReadHumanFrame";
+import { computeBodyReach } from "./computeBodyReach";
 import type { IStriking } from "./IStriking";
 import { limbOf } from "./limbOf";
+import { prepareBodyBounds } from "./prepareBodyBounds";
 import { stopped } from "./stopped";
 import type { Measured } from "./Measured";
 import type { INearest } from "./INearest";
@@ -31,6 +33,7 @@ export function prepareMeasured(
   const posed: ReturnType<typeof preparePoseBones> = preparePoseBones(body);
   const segmentOf: ReturnType<typeof prepareHumanColliderDistanceBody> =
     prepareHumanColliderDistanceBody(body);
+  const bodyReach: number = computeBodyReach(body);
   return (stops: IAutoMovieResolveContactEvents.IStops): Measured => {
     const segments: readonly IAutoMovieMotionHumanSegment[] = stopped(
       person,
@@ -49,6 +52,15 @@ export function prepareMeasured(
       person,
       segments,
     );
+    const bounds: (
+      from: number,
+      to: number,
+    ) => IAutoMovieResolveContactEvents.IBounds | undefined = prepareBodyBounds(
+      person,
+      segments,
+      still,
+      bodyReach,
+    );
     const free: readonly IStriking[] = own.filter(
       ({ swept }: IStriking): boolean =>
         !stops.some(
@@ -60,6 +72,7 @@ export function prepareMeasured(
       return posed(frame(t).pose);
     }
     return {
+      bounds,
       at: (t: number): IAutoMovieResolveContactEvents.IBodyFrame => {
         const read: ReturnType<typeof segmentOf> = segmentOf(bones(t));
         return {
