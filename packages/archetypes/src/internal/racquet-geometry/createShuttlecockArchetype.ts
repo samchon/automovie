@@ -45,6 +45,11 @@ export function createShuttlecockArchetype(
   const tip: number = dimensions.skirtDiameter / 2;
   const height: number =
     2 * r + Math.sqrt(dimensions.featherLength ** 2 - (tip - mount) ** 2);
+  // The quill seats below the base's top; its root continues the feather's
+  // line, so the feather keeps BWF's length from the base's top to its tip.
+  const seat: number = r * 1.55;
+  const root: number =
+    mount - ((tip - mount) * (2 * r - seat)) / (height - 2 * r);
   builder.ball("cork", r, centre, { color: "#ead9b8" });
 
   // Taper each vane in its own radial sector. The feather thickness and
@@ -64,7 +69,7 @@ export function createShuttlecockArchetype(
     );
     const corners: IAutoMovieVector3[] = [];
     for (const [radius, y, width] of [
-      [mount, r * 1.55, 0.0012],
+      [root, seat, 0.0012],
       [
         tip,
         height,

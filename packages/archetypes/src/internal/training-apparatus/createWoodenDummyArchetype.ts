@@ -87,11 +87,26 @@ export function createWoodenDummyArchetype(
       color,
     },
   );
+  // The lower leg runs from the bend toward the floor point and stops short
+  // along that line by r dz / dy, so its flat end's rim, not its axis, meets
+  // the floor.
+  const bend: ReturnType<typeof AutoMovieEngineVector3.create> =
+    AutoMovieEngineVector3.create(0, knee, 0.55 * legEnd);
+  const floor: ReturnType<typeof AutoMovieEngineVector3.create> =
+    AutoMovieEngineVector3.create(0, 0, legEnd);
+  const shin: ReturnType<typeof AutoMovieEngineVector3.create> =
+    AutoMovieEngineVector3.subtract(floor, bend);
   builder.rod(
     "legLower",
     arm * 1.4,
-    AutoMovieEngineVector3.create(0, knee, 0.55 * legEnd),
-    AutoMovieEngineVector3.create(0, 0, legEnd),
+    bend,
+    AutoMovieEngineVector3.subtract(
+      floor,
+      AutoMovieEngineVector3.scale(
+        shin,
+        (arm * 1.4 * shin.z) / knee / AutoMovieEngineVector3.length(shin),
+      ),
+    ),
     {
       color,
     },

@@ -58,7 +58,8 @@ export function basketTrayConstruction(
     extent: null,
     grip: "power",
     aperture: TRAY_GRIP,
-    length: d.depth - 2 * TRAY_WALL,
+    // The clear bar between the posts, which stand on the walls' mid-planes.
+    length: d.depth - TRAY_WALL - TRAY_GRIP,
   });
   return builder.build(d.mass);
 }

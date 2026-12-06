@@ -14,14 +14,15 @@ import { SMOKING_PROP_DRAW_MODELS } from "./SMOKING_PROP_DRAW_MODELS";
 
 /**
  * Prepare an empty builder and the previously recorded smoking dimensions.
- * Parameter params: Fixed dimensions in metres or kilograms, an optional scene
- * ID, and a model where the saved recipe has one.
- * Parameter seed: The seed that draws the saved dimensions and model, or
- * undefined for the original defaults.
- * Parameter kind: The saved kind whose recipe is used.
- * Returns: The builder and dimensions the named producer reads.
- * When the model or a fixed parameter
- * lies outside its admitted recipe.
+ *
+ * @param params Fixed dimensions in metres or kilograms, an optional scene ID,
+ *   and a model where the saved recipe has one.
+ * @param seed The seed that draws the saved dimensions and model, or undefined
+ *   for the original defaults.
+ * @param kind The saved kind whose recipe is used.
+ * @returns The builder and dimensions the named producer reads.
+ * @throws {AutoMovieArchetypeRefusal} When the model or a fixed parameter lies
+ *   outside its admitted recipe.
  */
 export function prepareSmokingPropDraw<Id extends SmokingPropDrawAffordance>(
   kind: SmokingPropDrawKind,
@@ -54,7 +55,7 @@ export function prepareSmokingPropDraw<Id extends SmokingPropDrawAffordance>(
       material: "composite",
       acoustic: "soft",
       id: params.id,
-      name: model.name === undefined ? kind : ` ${model.name}`,
+      name: model.name === undefined ? kind : `${kind} ${model.name}`,
       draw,
     });
   return { builder, d };
