@@ -58,4 +58,42 @@ describe("humanMaterialPathCreate", () => {
     });
     assert.throws(() => humanMaterialPathCreate(AXIS, flat).jet!(1), /does not rise at station 1/);
   });
+
+  test("composes rotating section-axis derivatives to second order", () => {
+    const rotatingAt = (t: number): IAutoMovieLoftSectionFrame => ({
+      origin: [t, t * t, 0],
+      u: [Math.cos(t), Math.sin(t), 0],
+      v: [-Math.sin(t), Math.cos(t), 0],
+    });
+    const rotatingAxis: IAutoMovieViewAxis.IAxis = {
+      at: rotatingAt,
+      jet: (t: number): IAutoMovieViewAxisJet.IJet => {
+        const c: number = Math.cos(t);
+        const s: number = Math.sin(t);
+        return {
+          value: rotatingAt(t),
+          first: { origin: [1, 2 * t, 0], u: [-s, c, 0], v: [-c, -s, 0] },
+          second: { origin: [0, 2, 0], u: [-c, -s, 0], v: [s, -c, 0] },
+        };
+      },
+    };
+    // m(s) = s^2 + 2s - 8 => at s = 2: m = 0, m' = 6, m'' = 2.
+    const quadratic: AutoMovieHumanPathRuns.IMap = Object.assign(
+      (s: number): number => s * s + 2 * s - 8,
+      { jet: (s: number): [number, number, number] => [s * s + 2 * s - 8, 2 * s + 2, 2] },
+    );
+    const actual: IAutoMovieViewAxisJet.IJet | null = humanMaterialPathCreate(rotatingAxis, quadratic).jet!(2);
+    assert.ok(actual !== null);
+    assert.deepEqual(actual.value.origin, [0, 0, 0]);
+    assert.deepEqual(actual.first.origin, [6, 0, 0]);
+    assert.deepEqual(actual.second.origin, [2, 72, 0]);
+    const expectNear = (got: readonly number[], want: readonly number[]): void => {
+      for (const [index, value] of want.entries())
+        assert.ok(Math.abs(got[index]! - value) <= 1e-12, `${got} differs from ${want}`);
+    };
+    expectNear(actual.first.u, [0, 6, 0]);
+    expectNear(actual.first.v, [-6, 0, 0]);
+    expectNear(actual.second.u, [-36, 2, 0]);
+    expectNear(actual.second.v, [-2, -36, 0]);
+  });
 });
