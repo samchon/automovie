@@ -25,8 +25,8 @@ Carry the work to completion.
 
 - Fix a broken viewer at its owner first. Reconnect and verify the consumer.
 - Give progress updates with the next tool call.
-- Finish unless a user decision, protected target or approval blocks progress.
-- Get approval for destructive or outward-facing actions.
+- Finish unless a protected target or a pending user decision blocks progress.
+- Get the user's approval for destructive or outward-facing actions.
 
 ## Attitude
 

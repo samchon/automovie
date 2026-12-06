@@ -1,11 +1,11 @@
 # Human supervision
 
-Apply this policy with the multi-agent [supervisor](../multi-agent/supervisor.md) and [audit](../multi-agent/audits.md) rules whenever supervising Human work, and read it again after a resume or handoff. The owner of each Human change does the work it names. The supervisor checks that work in the owner's diff, records and captures, and sends each violation to the owner as a finding.
+Apply this policy with the multi-agent [supervisor](../multi-agent/supervisor.md) and [audit](../multi-agent/audits.md) rules whenever supervising Human work, and read it again after a resume or handoff. The owner of each Human change does the work it names. The auditor checks that work in the owner's diff, records and captures, and sends each violation to the owner as a finding.
 
 ## Audit checks
 
 1. Confirm the checkout, branch, worktree state, published revision, active writers and next pending acceptance step. Read the issue, PR, handoff, last audit, applicable construction rule and evidence for the last accepted result. Record user corrections as requirements.
-2. Start the audit clock immediately. Set the next deadline ten minutes after the start and maintain that schedule during code edits, fits, verification, worker waits and CI waits. Bound waits by the next deadline. Use actual local time with its offset. When an audit runs late, record the scheduled and actual time and the reason. Continue on the established cadence.
+2. Start the audit clock immediately. Set the next deadline ten minutes after the start and keep that schedule through all other work. Use actual local time with its offset. When an audit runs late, record the scheduled and actual time and the reason. Continue on the established cadence.
 3. Assign one writer per coupled source. Give each worker the actual owners, scope, governing user rules, expected evidence and output locations. Use fewer workers when their work overlaps or shares a mutable input. Use PowerShell for shell commands and include that rule in every worker brief. For Campaign #3151, stay in the designated checkout and use tracked inspection tools. If those tools cannot read a reference format or expose the needed evidence, use a bounded temporary probe. Record the inputs and method, put reusable inspection at the owning tool and remove the scratch files. Keep private references and captures in Human's local ignored evidence directory.
 
 At each audit, record each check below as verified, violated or pending, with its evidence.
@@ -48,6 +48,7 @@ At each audit, record each check below as verified, violated or pending, with it
   - No failed trial remains in the emitted geometry or the delivery diff.
 - Delivery status
   - Read each gate from the revision actually checked.
+  - Each pushed code checkpoint meets [before delivery](#before-delivery).
   - Name each result's scope, such as a section proof or the assembled figure.
   - List unverified requirements and the next action by owner.
 
@@ -89,6 +90,6 @@ Report design, implementation, verification and publication separately when thei
 
 ## Before delivery
 
-Before a code checkpoint is pushed, check that its owner ran the affected packages' repository build. The owner's record gives the command, the checked revision and any difference between the built checkout and the staged files. Check that the owner captured the built geometry with the tracked visual debugging tools, with each capture's exact revision.
+Before pushing a code checkpoint, its owner runs the affected packages' repository build. The owner's record gives the command, the checked revision and any difference between the built checkout and the staged files. The owner captures the built geometry with the tracked visual debugging tools and records each capture's exact revision.
 
-Inspect the affected assembly and neighbours on the delivery revision under the issue's whole-figure and CI gates. Use matched images for realistic skin acceptance, and record the capture's topology and clearance observations when required. Check exact-head CI before changing [pull request](../pull-request/SKILL.md) readiness.
+The owner inspects the affected assembly and neighbours on the delivery revision under the issue's whole-figure and CI gates. Use matched images for realistic skin acceptance, and record the capture's topology and clearance observations when required. Check exact-head CI before changing [pull request](../pull-request/SKILL.md) readiness.
