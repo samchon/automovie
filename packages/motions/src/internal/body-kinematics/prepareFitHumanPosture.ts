@@ -27,7 +27,7 @@ import { prepareSelectHumanPostureGoals } from "./prepareSelectHumanPostureGoals
 export function prepareFitHumanPosture(
   body: IAutoMovieMotionHumanBody,
   requested?: readonly AutoMovieHumanoidBone[],
-  route: Pick<IHumanPostureRoute, "assembled" | "ownedPairJoints" | "policy"> = {
+  route: Pick<IHumanPostureRoute, "assembled" | "policy"> = {
     assembled: true,
   },
 ): (

@@ -15,10 +15,10 @@ import type { IHumanArmTrajectoryContextProblem } from "../kinematics/IHumanArmT
  * order), is told by its leading side alone, and its image is not built: a
  * left arm alone, and a pair listed left first, are solved as their mirrors.
  * The pair fit gives its image listed right first, as it lists its own
- * problem, so the two are told by their bases and arms (Blender's X-mirror
- * pairs each side's element with its mirror by position: blender
- * `2cf106e232`, `source/blender/editors/mesh/editmesh_utils.cc`,
- * `EDBM_verts_mirror_cache_begin_ex`).
+ * problem, so the two are told by their bases and arms under the typed
+ * IEEE 754-2019 §5.10 total order and lexicographic sequence comparison
+ * (LLVM `llvmorg-20.1.0`,
+ * `libcxx/include/__algorithm/lexicographical_compare.h`, Apache-2.0).
  *
  * Parameter problem: The problem.
  * Parameter image: The problem's mirror image as its solver lists it; the

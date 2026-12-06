@@ -40,7 +40,7 @@ import type { IFitted as IHumanLimbPairFitted } from "./human-limb-pair/IFitted"
  */
 export function prepareRefitHumanPosture(
   body: IAutoMovieMotionHumanBody,
-  route: Pick<IHumanPostureRoute, "assembled" | "ownedPairJoints" | "policy"> = {},
+  route: Pick<IHumanPostureRoute, "assembled" | "policy"> = {},
 ): IHumanPostureRefit {
   const assembled: boolean = route.assembled ?? false;
   const policy: NonNullable<IHumanPostureRoute["policy"]> =
