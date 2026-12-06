@@ -45,9 +45,6 @@ export function prepareRecoveryDiskChart(
     !input.triangles.length ||
     input.vertexKeys.length !== count ||
     input.vertexKeys.some((key: string): boolean => !key.length) ||
-    input.verticesMm.some(
-      (p: Readonly<AutoMovieVector3Tuple>): boolean => p.length !== 3,
-    ) ||
     input.cornerDegrees <= 0 ||
     input.cornerDegrees >= 180
   )

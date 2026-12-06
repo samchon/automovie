@@ -29,7 +29,6 @@ export function fitRecoveryImageProfiles(
         span: (typeof fitted.spans)[number],
       ): IAutoMovieEllipticLoft["spans"][number] => {
         if (
-          span.profiles.length !== 4 ||
           span.profiles
             .slice(0, 2)
             .some((profile: number[]): boolean =>

@@ -7,14 +7,7 @@ import type { IAutoMovieRecoveryChartPhysicalJet } from "@automovie/interface";
 export function createRecoveryChartPhysicalJet(
   input: IAutoMovieRecoveryChartPhysicalJet.IInput,
 ): IAutoMovieRecoveryChartPhysicalJet.IResult {
-  if (
-    input.pointsMm.length !== 3 ||
-    input.parameters.length !== 3 ||
-    input.bounds.length !== 4 ||
-    input.pointsMm.some((p: readonly number[]): boolean => p.length !== 3) ||
-    input.parameters.some((p: readonly number[]): boolean => p.length !== 2) ||
-    input.lengthMm <= 0
-  )
+  if (input.lengthMm <= 0)
     throw new Error(
       "Source triangle, UV addresses, leaf bounds and positive physical length are required",
     );

@@ -54,8 +54,6 @@ export function observeRecoveryAtlas(
   const pending: IAutoMovieRecoveryPendingChartObservation[] = [],
     failedSelectedComponents: Set<string> = new Set();
   const inventory: IObserveRecoveryAtlasInventoryItem[] = [];
-  if (input.cornerDegrees <= 0 || input.cornerDegrees >= 180)
-    throw new Error("A source crease/corner threshold in degrees is required");
   const sourceNormals: number[][] = computeRecoveryAtlasObservationNormals(
     input,
   );

@@ -1,5 +1,4 @@
 import type {
-  AutoMovieCubicBezierControls3,
   AutoMovieVector3Tuple,
   IAutoMovieCubicBezierCurve64,
   IAutoMovieRecoveryAnalyticPublication,
@@ -52,15 +51,7 @@ export function applyRecoveryAnalyticPublication(
       !curve.spans.length ||
       curve.phaseIntervals.length !== curve.spans.length ||
       !curve.phaseIntervals.every((width: number): boolean => width > 0) ||
-      row.dataUpperEstimateMm < 0 ||
-      curve.spans.some(
-        (net: AutoMovieCubicBezierControls3): boolean =>
-          net.length !== 4 ||
-          net.some(
-            (point: Readonly<AutoMovieVector3Tuple>): boolean =>
-              point.length !== 3,
-          ),
-      )
+      row.dataUpperEstimateMm < 0
     )
       throw new Error(
         "A named override requires unique millimetre cubics and its separate numerical data estimate",

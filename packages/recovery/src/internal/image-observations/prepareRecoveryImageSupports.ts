@@ -29,18 +29,15 @@ export function prepareRecoveryImageSupports(
     const view: IAutoMovieRecoveryImageObservation["views"][number] =
       observation.views[index];
     if (
-      !view ||
       !view.id ||
       names.has(view.id) ||
       !/^[a-f0-9]{64}$/i.test(view.sourceSha256) ||
       !view.pixelProvenance ||
       view.width < 1 ||
       view.height < 1 ||
-      !view.camera ||
       view.camera.type !== "horizontal-orthographic" ||
       view.camera.calibration !== "supplied" ||
       view.camera.pixelPitchMm <= 0 ||
-      view.camera.principalPointPx.length !== 2 ||
       view.quantizationMm !== view.camera.pixelPitchMm / 2 ||
       view.rows.length < 4
     )
@@ -56,7 +53,6 @@ export function prepareRecoveryImageSupports(
     for (let row: number = 0; row < view.rows.length; row++) {
       const current: (typeof view.rows)[number] = view.rows[row];
       if (
-        !current ||
         current.lowerMm >= current.upperMm ||
         (row > 0 && view.rows[row - 1].yMm >= current.yMm)
       )

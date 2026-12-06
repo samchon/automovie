@@ -48,8 +48,7 @@ export function extractRecoveryMeshSections(
     input.stepMm <= 0 ||
     input.cornerDegrees <= 0 ||
     input.cornerDegrees >= 180 ||
-    input.maxSections < 2 ||
-    (input.sourceOrientationSign !== 1 && input.sourceOrientationSign !== -1)
+    input.maxSections < 2
   )
     throw new Error("Invalid automatic section policy");
   const frame: IAutoMoviePlaneFrame = createRecoveryPlaneFrame(
@@ -58,19 +57,11 @@ export function extractRecoveryMeshSections(
     input.reference,
   );
   const vertices: typeof input.verticesMm = input.verticesMm;
-  if (
-    !vertices.length ||
-    vertices.some(
-      (p: Readonly<AutoMovieVector3Tuple>): boolean => p.length !== 3,
-    )
-  )
-    throw new Error("Physical mesh positions required");
+  if (!vertices.length) throw new Error("Physical mesh positions required");
   if (
     !input.triangles.length ||
-    input.triangles.some(
-      (t: number[]): boolean =>
-        t.length !== 3 ||
-        t.some((i: number): boolean => i < 0 || i >= vertices.length),
+    input.triangles.some((t: number[]): boolean =>
+      t.some((i: number): boolean => i < 0 || i >= vertices.length),
     )
   )
     throw new Error("Valid source triangle addresses required");

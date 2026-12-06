@@ -52,11 +52,7 @@ export function createRecoveryEventRegionPorts(
       });
   const portIds: Set<string> = new Set();
   for (const port of query.ports) {
-    if (
-      !port.id ||
-      portIds.has(port.id) ||
-      !["before", "after", "physical"].includes(port.side)
-    )
+    if (!port.id || portIds.has(port.id))
       throw new Error(
         "Distinct named ports and explicit boundary sides are required",
       );
@@ -81,10 +77,7 @@ export function createRecoveryEventRegionPorts(
       throw new Error("Port support requires original source face addresses");
     const portEdges: Set<string> = new Set(
       (port.edges ?? []).map((edge: readonly [number, number]): string => {
-        if (
-          edge.length !== 2 ||
-          edge.some((v: number): boolean => v < 0 || v >= size)
-        )
+        if (edge.some((v: number): boolean => v < 0 || v >= size))
           throw new Error(
             "Port edges require original source vertex addresses",
           );

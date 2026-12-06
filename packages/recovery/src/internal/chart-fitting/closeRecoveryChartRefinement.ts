@@ -28,12 +28,10 @@ export function closeRecoveryChartRefinement(
     splits: Split[] = [];
   for (const leaf of input.leaves) {
     if (
-      !leaf ||
       !leaf.id.trim() ||
       names.has(leaf.id) ||
       !leaf.root.trim() ||
       leaf.level < 0 ||
-      leaf.bounds.length !== 4 ||
       !leaf.bounds.every((x: number): boolean => x >= 0 && x <= 1) ||
       leaf.bounds[0] >= leaf.bounds[1] ||
       leaf.bounds[2] >= leaf.bounds[3]

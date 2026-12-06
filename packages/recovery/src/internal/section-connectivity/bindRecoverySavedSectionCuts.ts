@@ -25,7 +25,6 @@ export function bindRecoverySavedSectionCuts(
   const open: Set<number> = new Set();
   for (const record of input.saved.sourceLineage) {
     if (
-      !record ||
       record.coordinateMm !== input.saved.coordinateMm ||
       record.contourIndex < 0 ||
       record.contourIndex >= input.contours.length ||
@@ -46,13 +45,6 @@ export function bindRecoverySavedSectionCuts(
       return refuse("invalid original face-address population");
     const publication: IAutoMovieRecoverySourceLineage["publication"] =
       record.publication;
-    if (
-      !publication ||
-      !["closed", "open", "failed", "degenerate"].includes(
-        publication.success ? publication.type : publication.type,
-      )
-    )
-      return refuse("unsupported saved publication kind");
     if (publication.success) {
       const ordinal: number =
         publication.type === "closed"

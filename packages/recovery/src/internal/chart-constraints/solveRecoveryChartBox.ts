@@ -42,8 +42,6 @@ export function solveRecoveryChartBox(
     width: number = 3 * count;
   if (
     input.rhs.length !== width ||
-    input.lower.length !== 3 ||
-    input.upper.length !== 3 ||
     input.maxIterations < 1 ||
     input.gradientTolerance < 0
   )

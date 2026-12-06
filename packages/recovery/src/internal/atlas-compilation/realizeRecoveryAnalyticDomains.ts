@@ -75,11 +75,7 @@ export function realizeRecoveryAnalyticDomains(
       names.set(domain.id, named);
       const ports: Set<string> = new Set(
         domain.ports.map((port: (typeof domain.ports)[number]): string => {
-          if (
-            !curves.has(port.curveName) ||
-            ambiguous.has(port.curveName) ||
-            (port.side !== "lower" && port.side !== "upper")
-          )
+          if (!curves.has(port.curveName) || ambiguous.has(port.curveName))
             throw new Error("A port must name a saved lower or upper curve");
           return `${port.side}:${port.curveName}`;
         }),
@@ -172,7 +168,6 @@ export function realizeRecoveryAnalyticDomains(
         const key: string = `${binding.curveName}:${binding.span}`;
         if (
           !curve ||
-          curve.unit !== "mm" ||
           binding.span < 0 ||
           bound.has(key) ||
           !domain.ports.some(
@@ -190,7 +185,7 @@ export function realizeRecoveryAnalyticDomains(
           owner:
             | NonNullable<typeof domain.geometry.boundaryAuthorities>[number]
             | undefined = authorities.get(binding.authority);
-        if (!saved || !owner || owner.controlIds.length !== 4)
+        if (!saved || !owner)
           throw new Error("A native named curve binding is absent");
         for (let k: number = 0; k < 4; k++) {
           const point: (typeof domain.geometry.controls)[number] | undefined =
@@ -233,11 +228,11 @@ export function realizeRecoveryAnalyticDomains(
     const diagnostics: string[] = invalid.get(index) ?? [];
     if (diagnostics.length) {
       result.reports.push({
-        id: domain?.id ?? `invalid-analytic-${index}`,
+        id: domain.id,
         admitted: false,
         complete: false,
         approximationQualified: false,
-        observationComplete: domain?.observationComplete === true,
+        observationComplete: domain.observationComplete,
         unrepresentedDomains: domain.unrepresentedDomains,
         diagnostics,
         primitiveRanges: [],
@@ -273,7 +268,7 @@ export function realizeRecoveryAnalyticDomains(
         admitted: true,
         complete: generated.complete,
         approximationQualified: generated.approximationQualified,
-        observationComplete: domain?.observationComplete === true,
+        observationComplete: domain.observationComplete,
         unrepresentedDomains: domain.unrepresentedDomains,
         diagnostics: generated.diagnostics,
         primitiveRanges: generated.primitiveRanges,
@@ -300,11 +295,11 @@ export function realizeRecoveryAnalyticDomains(
       }
     } catch (error: unknown) {
       result.reports.push({
-        id: domain?.id ?? `invalid-analytic-${index}`,
+        id: domain.id,
         admitted: false,
         complete: false,
         approximationQualified: false,
-        observationComplete: domain?.observationComplete === true,
+        observationComplete: domain.observationComplete,
         unrepresentedDomains: domain.unrepresentedDomains,
         diagnostics: [error instanceof Error ? error.message : String(error)],
         primitiveRanges: [],

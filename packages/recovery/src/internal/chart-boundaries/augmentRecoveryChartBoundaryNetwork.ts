@@ -65,7 +65,6 @@ export function augmentRecoveryChartBoundaryNetwork(
     for (let face: number = 0; face < chart.triangles.length; face++) {
       const t: [number, number, number] = chart.triangles[face]!;
       if (
-        t.length !== 3 ||
         new Set(t).size !== 3 ||
         t.some((id: number): boolean => id < 0 || id >= chart.verticesMm.length)
       )

@@ -28,10 +28,7 @@ export function analyzeRecoveryMultiBoundaryChart(
     !input.triangles.length ||
     input.vertexKeys.length !== count ||
     new Set(input.vertexKeys).size !== count ||
-    input.vertexKeys.some((key: string): boolean => !key.length) ||
-    input.verticesMm.some(
-      (p: Readonly<AutoMovieVector3Tuple>): boolean => p.length !== 3,
-    )
+    input.vertexKeys.some((key: string): boolean => !key.length)
   )
     fail("positions and unique nonempty source keys are required");
   function byKey(a: number, b: number): number {

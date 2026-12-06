@@ -38,19 +38,12 @@ export function prepareCutExact(
       "Section scalar chart does not align with source positions",
     );
   for (let i: number = 0; i < skin.vertices.length; i++)
-    if (
-      skin.vertices[i]!.length !== 3 ||
-      skin.canon[i]! < 0 ||
-      skin.canon[i]! >= skin.vertices.length
-    )
+    if (skin.canon[i]! < 0 || skin.canon[i]! >= skin.vertices.length)
       throw new Error(
         "Positions and valid canonical source addresses are required",
       );
   for (const triangle of skin.triangles)
-    if (
-      triangle.length !== 3 ||
-      triangle.some((i: number): boolean => i < 0 || i >= skin.vertices.length)
-    )
+    if (triangle.some((i: number): boolean => i < 0 || i >= skin.vertices.length))
       throw new Error(
         "Section face addresses do not align with source positions",
       );

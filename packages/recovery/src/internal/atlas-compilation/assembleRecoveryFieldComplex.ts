@@ -101,13 +101,7 @@ export function assembleRecoveryFieldComplex(
             ],
           ];
           for (const [map, id, net] of declarations) {
-            if (
-              !id.trim() ||
-              net.some(
-                (point: Readonly<AutoMovieVector3Tuple>): boolean =>
-                  point.length !== 3,
-              )
-            )
+            if (!id.trim())
               throw new Error("An explicit coefficient owner is required");
             const prior: Owner | undefined = map.get(id);
             const occurrence: Owner["occurrences"][number] = {

@@ -28,11 +28,6 @@ export function findRecoveryCriticalVertices(
    * half-disk chart condition, not an embedding certificate. Turner, Robins and
    * Morgan 2024, Definition 4.6: https://doi.org/10.1007/s41468-024-00175-8
    */
-  if (
-    policy !== "legacy-link-cycle-v1" &&
-    policy !== "boundary-regular-path-v1"
-  )
-    throw new Error("Unknown PL critical classification policy");
   const direction: AutoMovieVector3Tuple = AutoMovieEngineVector3.normalizeTuple(
     axis,
   );
@@ -60,11 +55,7 @@ export function findRecoveryCriticalVertices(
       );
     for (let i: number = 0; i < skin.vertices.length; i++) {
       const canonical: number = skin.canon[i]!;
-      if (
-        skin.vertices[i]!.length !== 3 ||
-        canonical < 0 ||
-        canonical >= skin.vertices.length
-      )
+      if (canonical < 0 || canonical >= skin.vertices.length)
         throw new Error(
           "Boundary classification needs positions and scalar heights",
         );
@@ -90,10 +81,9 @@ export function findRecoveryCriticalVertices(
   for (const triangle of skin.triangles) {
     if (
       boundaryPolicy &&
-      (triangle.length !== 3 ||
-        triangle.some(
-          (i: number): boolean => i < 0 || i >= skin.vertices.length,
-        ))
+      triangle.some(
+        (i: number): boolean => i < 0 || i >= skin.vertices.length,
+      )
     )
       throw new Error(
         "Boundary classification needs valid source face addresses",

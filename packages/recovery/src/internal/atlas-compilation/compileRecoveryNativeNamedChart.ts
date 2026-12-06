@@ -107,14 +107,7 @@ export function compileRecoveryNativeNamedChart(
   ): IAutoMovieRecoveryNativeCurveOwner {
     const nativeNet: AutoMovieCubicBezierControls3 =
       readRecoveryFullParentControls(source);
-    if (
-      !source.authority.trim() ||
-      nativeNet.length !== 4 ||
-      nativeNet.some(
-        (point: Readonly<AutoMovieVector3Tuple>): boolean => point.length !== 3,
-      ) ||
-      source.endpointAuthorities.length !== 2
-    )
+    if (!source.authority.trim())
       throw new Error(
         "A native cubic needs a name, four controls and two endpoint names",
       );

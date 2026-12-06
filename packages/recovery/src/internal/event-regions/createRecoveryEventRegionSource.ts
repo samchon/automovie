@@ -31,7 +31,6 @@ export function createRecoveryEventRegionSource(
     const p: V = source.verticesMm[i],
       canonical: number = source.canon[i];
     if (
-      p.length !== 3 ||
       canonical < 0 ||
       canonical >= size ||
       source.canon[canonical] !== canonical
@@ -65,7 +64,7 @@ export function createRecoveryEventRegionSource(
   }
   for (let i: number = 0; i < source.triangles.length; i++) {
     const t: IRecoveryEventRegionTriangle = source.triangles[i];
-    if (t.length !== 3 || t.some((v: number): boolean => v < 0 || v >= size))
+    if (t.some((v: number): boolean => v < 0 || v >= size))
       throw new Error(
         "Private source faces require valid original vertex addresses",
       );
