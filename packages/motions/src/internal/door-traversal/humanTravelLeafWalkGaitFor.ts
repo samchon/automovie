@@ -8,7 +8,7 @@ import { HUMAN_TRAVEL_LEAF_WALK_HURRY } from "./HUMAN_TRAVEL_LEAF_WALK_HURRY";
 import { HUMAN_TRAVEL_LEAF_WALK_STEP_POWER } from "./HUMAN_TRAVEL_LEAF_WALK_STEP_POWER";
 import { HUMAN_TRAVEL_LEAF_WALK_RUN } from "./HUMAN_TRAVEL_LEAF_WALK_RUN";
 import { HUMAN_TRAVEL_LEAF_WALK_STRETCH } from "./HUMAN_TRAVEL_LEAF_WALK_STRETCH";
-import type { IHumanTravelLeafWalkPaced as IHumanTravelLeafWalkPaced } from "./IHumanTravelLeafWalkPaced";
+import type { IHumanTravelLeafWalkPaced } from "./IHumanTravelLeafWalkPaced";
 
 /**
  * The gait a person walks at a leaf's speed. At or above the normal pace,

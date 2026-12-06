@@ -8,7 +8,7 @@ export function prepareProjectedHumanFrameInclude(
 ): void {
   for (
     let at: AutoMovieHumanoidBone | null | undefined = bone;
-    at != null && !set.has(at);
+    at !== null && at !== undefined && !set.has(at);
     at = body.bones[AutoMovieEngineBoneIndex[at]]?.parent
   )
     set.add(at);

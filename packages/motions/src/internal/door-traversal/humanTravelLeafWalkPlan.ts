@@ -17,12 +17,12 @@ import { HUMAN_TRAVEL_LEAF_WALK_SPACING } from "./HUMAN_TRAVEL_LEAF_WALK_SPACING
 import { HUMAN_TRAVEL_LEAF_WALK_GAP } from "./HUMAN_TRAVEL_LEAF_WALK_GAP";
 import { floor as humanSupportFrameFloor } from "../carrier-support/human-support-frame/floor";
 import { UP } from "../reference-frames/UP";
-import type { IHumanTravelLeafWalkPaced as IHumanTravelLeafWalkPaced } from "./IHumanTravelLeafWalkPaced";
-import { humanTravelLeafWalkGaitFor as humanTravelLeafWalkGaitFor } from "./humanTravelLeafWalkGaitFor";
-import type { IHumanTravelLeafWalkSwing as IHumanTravelLeafWalkSwing } from "./IHumanTravelLeafWalkSwing";
-import { humanTravelLeafWalkSwingsOf as humanTravelLeafWalkSwingsOf } from "./humanTravelLeafWalkSwingsOf";
-import type { IHumanTravelLeafWalkStance as IHumanTravelLeafWalkStance } from "./IHumanTravelLeafWalkStance";
-import type { IHumanTravelLeafWalkReading as IHumanTravelLeafWalkReading } from "./IHumanTravelLeafWalkReading";
+import type { IHumanTravelLeafWalkPaced } from "./IHumanTravelLeafWalkPaced";
+import { humanTravelLeafWalkGaitFor } from "./humanTravelLeafWalkGaitFor";
+import type { IHumanTravelLeafWalkSwing } from "./IHumanTravelLeafWalkSwing";
+import { humanTravelLeafWalkSwingsOf } from "./humanTravelLeafWalkSwingsOf";
+import type { IHumanTravelLeafWalkStance } from "./IHumanTravelLeafWalkStance";
+import type { IHumanTravelLeafWalkReading } from "./IHumanTravelLeafWalkReading";
 import { HUMAN_TRAVEL_LEAF_WALK_PLAN_HIPS as HIPS } from "./HUMAN_TRAVEL_LEAF_WALK_PLAN_HIPS";
 import { humanTravelLeafWalkPlanOver as over } from "./humanTravelLeafWalkPlanOver";
 import { humanTravelLeafWalkPlanTwist as twist } from "./humanTravelLeafWalkPlanTwist";

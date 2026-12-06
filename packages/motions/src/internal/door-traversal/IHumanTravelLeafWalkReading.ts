@@ -1,4 +1,4 @@
-import type { IHumanTravelLeafWalkStance as IHumanTravelLeafWalkStance } from "./IHumanTravelLeafWalkStance";
+import type { IHumanTravelLeafWalkStance } from "./IHumanTravelLeafWalkStance";
 
 /**
  * A stance read at a tick, with the way the stance has gone by it, metres

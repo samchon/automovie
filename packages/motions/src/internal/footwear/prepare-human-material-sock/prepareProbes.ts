@@ -1,9 +1,8 @@
-import { AutoMovieEnginePhysics, AutoMovieEngineRigidTransform } from "@automovie/engine";
+import { AutoMovieEnginePhysics, AutoMovieEngineRigidTransform, AutoMovieEngineVector3 as vector } from "@automovie/engine";
 import type { IAutoMovieMotionHumanBody, AutoMovieHumanSide, IAutoMovieRigidTransform, AutoMovieHumanoidBone } from "@automovie/interface";
 
 import type { ISockProbe } from "./ISockProbe";
 import { ORIGIN } from "../../reference-frames/ORIGIN";
-import { AutoMovieEngineVector3 as vector } from "@automovie/engine";
 
 /** Bind each of the body's native shin, foot and toe solids to its bone's slot. */
 export function prepareProbes(

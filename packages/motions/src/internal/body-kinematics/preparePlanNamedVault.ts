@@ -235,5 +235,4 @@ export function preparePlanNamedVault(
     prepareCrossingClearance(context, [ref.prop])(plan);
     return plan;
   };
-}  };
 }

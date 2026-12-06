@@ -861,7 +861,7 @@ export function planCatchObject(
           owner,
           prepare,
           atPrepared: (candidate) =>
-            candidate(posture, t, read, projection, evaluation).limbs?.[arm]!,
+            candidate(posture, t, read, projection, evaluation).limbs[arm]!,
         };
         return {
           ...written,

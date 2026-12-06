@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionHumanActionPlan } from "@automovie/interface";
 
-import type { IHumanTravelLeafWalkSwing as IHumanTravelLeafWalkSwing } from "./IHumanTravelLeafWalkSwing";
+import type { IHumanTravelLeafWalkSwing } from "./IHumanTravelLeafWalkSwing";
 import { HUMAN_TRAVEL_LEAF_WALK_PLAN_GAP_SECONDS as GAP_SECONDS } from "./HUMAN_TRAVEL_LEAF_WALK_PLAN_GAP_SECONDS";
 
 /**

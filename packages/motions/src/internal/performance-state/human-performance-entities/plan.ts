@@ -46,7 +46,9 @@ export function plan(
               reason: `the entity "${entity.id}" reads "${id}" without declaring it`,
               fix: "declare every entity the plan reads in its reads",
             });
-          return readers.get(id) ?? byId.get(id)!.reader!;
+          const read: IAutoMovieMotionEntityReader | undefined = readers.get(id);
+          if (read !== undefined) return read;
+          return byId.get(id)!.reader!;
         },
       }),
     );

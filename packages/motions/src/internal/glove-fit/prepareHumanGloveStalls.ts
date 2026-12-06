@@ -1,4 +1,4 @@
-import { AutoMovieEngineGeometry, AutoMovieEngineMotionBound, AutoMovieEngineRigidTransform } from "@automovie/engine";
+import { AutoMovieEngineGeometry, AutoMovieEngineMotionBound, AutoMovieEngineRigidTransform, AutoMovieEngineVector3 as vector } from "@automovie/engine";
 import type { AutoMovieHumanoidBone, IAutoMovieMesh, IAutoMovieMeshQueryBudget, IAutoMovieMeshSeparationQuery, IAutoMovieMotionHumanPosture, IAutoMoviePropBox, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
 
 import { HUMAN_KEY_FINEST } from "../action-preparation/HUMAN_KEY_FINEST";
@@ -17,7 +17,6 @@ import type { IStall } from "./prepare-human-glove-stalls/IStall";
 import type { IStallPassage } from "./prepare-human-glove-stalls/IStallPassage";
 import { mesh } from "./prepare-human-glove-stalls/mesh";
 import { refuse } from "./prepare-human-glove-stalls/refuse";
-import { AutoMovieEngineVector3 as vector } from "@automovie/engine";
 
 /**
  * Bind the closed ends of five named glove stalls and certify their passage.

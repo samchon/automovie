@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
-import type { AutoMovieEnginePhysics } from "@automovie/engine";
 import {
+  type AutoMovieEnginePhysics,
   AutoMovieEngineVector3,
   AutoMovieEngineQuaternion,
 } from "@automovie/engine";

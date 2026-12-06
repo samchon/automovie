@@ -1,5 +1,4 @@
-import type { AutoMovieEnginePhysics } from "@automovie/engine";
-import { AutoMovieEngineQuaternion } from "@automovie/engine";
+import { type AutoMovieEnginePhysics, AutoMovieEngineQuaternion } from "@automovie/engine";
 import type { ISweepPlane } from "./ISweepPlane";
 import type { ISeatedAnkleCrossShape } from "../ISeatedAnkleCrossShape";
 import { projectionScale } from "./projectionScale";
