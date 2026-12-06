@@ -21,7 +21,7 @@ import type { IAutoMovieProficiency } from "./IAutoMovieProficiency";
  * which members it falls on. Every draw is keyed by the chain seed, the
  * ensemble, the member's index and the quantity, so adding a member leaves the
  * others' bodies, attributes and roles bit-identical; discipline replaces the
- * drawn proficiency on the axes `HUMAN_ATTRIBUTE_EFFECTS` names.
+ * drawn proficiency on the axes the attribute effects name.
  */
 export namespace IAutoMovieMotionHumanEnsemble {
   /**
@@ -33,7 +33,7 @@ export namespace IAutoMovieMotionHumanEnsemble {
    * The draws are keyed by the chain seed, the id, the member's index and the
    * quantity, so adding a member or an attribute
    * leaves every other member's values bit-identical. A preset names a set of
-   * distributions (`HUMAN_ENSEMBLE_PRESETS`); `attributes` and `proficiency`
+   * distributions; `attributes` and `proficiency`
    * override its rows. A member's place is its formation slot at second 0, or
    * the place given.
    */
@@ -71,7 +71,7 @@ export namespace IAutoMovieMotionHumanEnsemble {
 
     /**
      * The distribution of the members' proficiency `p`, overriding the
-     * preset's; the preset's when absent (`HUMAN_ENSEMBLE_PRESETS`: mean 0.9
+     * preset's; the preset's when absent (mean 0.9
      * for `elite` to 0.25 for `rabble`). `p` is the skill of every member's
      * actions ({@link IAutoMovieProficiency}).
      */

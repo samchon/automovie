@@ -151,7 +151,9 @@ export namespace IAutoMovieMotionAudit {
     /**
      * Return true to exempt an inter-body bone pair from overlap checking at
      * this film second. Body ids and bone ids identify shape owners; same-body
-     * pairs are skipped without this callback. Exceptions reject the run.
+     * pairs are skipped without this callback. Answer from the arguments
+     * alone: the audit asks only about the pairs whose shapes' bounding boxes
+     * meet at that second, in piece order. Exceptions reject the run.
      */
     allowed: (
       a: string,

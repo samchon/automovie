@@ -24,26 +24,12 @@ import type { IAutoMovieMotionTarget } from "./IAutoMovieMotionTarget";
 /**
  * Touching a partner: a touch, a high five, a kiss and a leg touch.
  *
- * The family carries its fixed-parameter touches as presets, data on
- * `AutoMovieMotionHumanTouch`: the touch kinds `TAP`, `PAT`, `STROKE`, `RUB`,
- * `PRESS`, `SQUEEZE`, `HOLD` and `SCRATCH`, read by the rows of
- * `HumanTouchRows`; the emblems `EMBLEM_SALUTE`, `EMBLEM_HAND_ON_HEART`,
- * `EMBLEM_BLOWN_KISS_SEND`, `EMBLEM_COVER_MOUTH` and `EMBLEM_COVER_EARS`, read
- * by the rows of `HumanEmblem`; the social touches `SOCIAL_SHOULDER_PAT`,
- * `SOCIAL_COMFORT` and `SOCIAL_FIRM_PRESS`, read by the rows of `HumanSocial`;
- * and `PARTNER_DANCE_HOLD`, read by the row of `HumanPartner`. A preset adds no
- * method and is spread into the parameters of `touch`; each row and its preset
- * share one value.
- *
- * A method here is a method of `AutoMovieMotionHumanChain` when its name is in
- * `AutoMovieMotionHumanActionName`. Any other member is a registered law or
- * row: pass it in `laws: [...]` to the performance, taking it from
- * `AutoMovieMotionHumanTouch` or from the row namespace of the family, and
- * append it with `chain.registered("<name>", params)`. A member that is a
- * function, a reader or a layer says so in its own comment.
- *
- * @template Chain The chain every method returns; the chain implements this
- *   interface.
+ * The family's fixed-parameter touches are presets, data spread into the
+ * parameters of `touch`: the touch kinds (tap, pat, stroke, rub, press,
+ * squeeze, hold and scratch), the emblems (a salute, a hand on the heart, a
+ * blown kiss, a hand over the mouth or over the ears), the social touches (a
+ * shoulder pat, comfort and a firm press) and the partner dance hold. A preset
+ * adds no method.
  */
 
 /** The parameter types of the Touch methods. */
@@ -56,16 +42,15 @@ import type { IAutoMovieMotionTarget } from "./IAutoMovieMotionTarget";
  * self-directed family (a belly pat, a nape rub, a forearm scratch, a self hug,
  * hands over the ears), each item a row of `(effector, region, kind, timing)`.
  *
- * The hand reaches the region in the free-space transport time of the distance
- * (`motionHumanTiming.transport`), repeats the kind's stroke `count` times,
- * dwells for the hold and goes back in the reach's time; the manner's tempo
- * scales every span and its extent the lift and the travel. The feet stay
+ * The hand reaches the region in the free-space transport time of the distance,
+ * repeats the kind's stroke `count` times, dwells for the hold and goes back
+ * in the reach's time; the manner's tempo scales every span and its extent the lift and the travel. The feet stay
  * planted and the body keeps the entry posture. A region of the performer's
  * limbs is read on the entry pose, so it must ride a limb the touch does not
  * move, except a region on the other arm: a person scratching or patting their
  * own forearm first brings it up, so that arm is carried on the same envelope
  * to its forearm held across the front of the waist, palm down, and the region
- * is read on the arm held there (`present`). A region above the shoulder that
+ * is read on the arm held there. A region above the shoulder that
  * the standing arm does not reach (a taller person's cheek) is risen to on the
  * toes, and a region beyond the standing arm (a thigh slapped while standing)
  * is leaned into, each as far as the hand needs, a leg's region then read
@@ -89,7 +74,7 @@ export namespace IAutoMovieMotionHumanTouch {
 
   /**
    * A touch's turn of the laid effector about the region's normal, chosen by
-   * the arm planner (`ITouch.turn`).
+   * the arm planner.
    */
   export interface ITurn {
     /**
@@ -267,9 +252,8 @@ export namespace IAutoMovieMotionHumanTouch {
 
     /**
      * How the arms hold while the hands are on their regions: `relaxed`, the
-     * elbow never locked, the wrist kept within a share of the arm's length
-     * (`touch.REACH`), or `straight`, the elbow locked and the whole arm's
-     * length reached, as chest compressions are given with the arms straight
+     * elbow never locked, the wrist kept within a share of the arm's length,
+     * or `straight`, the elbow locked and the whole arm's length reached, as chest compressions are given with the arms straight
      * and the shoulders over the hands (American Heart Association 2020).
      * `relaxed` when absent.
      */
@@ -303,7 +287,7 @@ export namespace IAutoMovieMotionHumanTouch {
     /**
      * The travel's direction on the region; when absent, `up`, or `across` for
      * a hand on the performer's own region whose travel up and down would sink
-     * it into another part of the body (`touchHold.lay`).
+     * it into another part of the body.
      */
     tangent?: IAutoMovieMotionHumanTouchForm.Tangent;
 
@@ -423,8 +407,9 @@ export namespace IAutoMovieMotionHumanTouch {
      * the face, degrees: the goal
      * holds it so leaned, so the arm is carried toward the arm that holds it at
      * the lips, while the hand's attitude on the way carries it as it is laid
-     * or held, tipped over the last `TIP` of the carry's progress and righted
-     * over the first `TIP` of the way back; no lean when absent.
+     * or held, tipped over the last quarter of the carry's progress and righted
+     * over the first quarter of the way back (provisional); no lean when
+     * absent.
      */
     lean?: number;
 

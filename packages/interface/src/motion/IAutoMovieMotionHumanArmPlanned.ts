@@ -1,6 +1,7 @@
 import type { IAutoMovieMotionHumanArmAngles } from "./IAutoMovieMotionHumanArmAngles";
 import type { IAutoMovieMotionHumanArmCarry } from "./IAutoMovieMotionHumanArmCarry";
 import type { IAutoMovieMotionHumanArmTrajectory } from "./IAutoMovieMotionHumanArmTrajectory";
+import type { IAutoMovieMotionHumanColliders } from "./IAutoMovieMotionHumanColliders";
 
 /**
  * An arm's whole action planned as one trajectory: its
@@ -115,6 +116,17 @@ export namespace IAutoMovieMotionHumanArmPlanned {
      * left; `rest` when absent.
      */
     back?: IAutoMovieMotionHumanArmAngles.IAngles;
+
+    /**
+     * The object the hand holds over the span, carried as one of the hand's
+     * own colliders, as MoveIt attaches a body to a link (`AttachedBody`): its
+     * pose is the object's frame in the hand's, `inv(hand) · object`, fixed
+     * when the grip closed, and its shapes are the object's, in that frame.
+     * Every segment but the holding hand and its digits is kept clear of it,
+     * at the keys and along the swept transport between them; nothing is held
+     * when absent.
+     */
+    held?: IAutoMovieMotionHumanColliders.IFramed;
   }
 
   /**

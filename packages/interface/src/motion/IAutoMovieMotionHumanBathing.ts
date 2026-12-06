@@ -14,8 +14,8 @@ import type { IAutoMovieMotionTarget } from "./IAutoMovieMotionTarget";
  * - Towel: take the towel and rub it over the scalp with both hands.
  *
  * Each region is rubbed in 4 strokes, the tap knob turns a quarter turn (90
- * degrees) and the bather soaks 3 s in the tub (all provisional); the owning
- * constants are `AutoMovieMotionHumanBathing.SCRUBS`, `TAP_TURN` and `SOAK`.
+ * degrees) and the bather soaks 3 s in the tub (all provisional); the bathing
+ * law owns these constants.
  */
 /** The authorable input types for bathing operations. */
 export namespace IAutoMovieMotionHumanBathing {

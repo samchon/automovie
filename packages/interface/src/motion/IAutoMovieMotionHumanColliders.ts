@@ -163,8 +163,8 @@ export namespace IAutoMovieMotionHumanColliders {
    * bone of `distanceToSegment`, with the point of that bone's colliders
    * nearest the segment and their outward normal there, read by the engine's
    * one proximity owner (`physicalShapeNearest`). A flight's contact reads
-   * where it struck and which way the surface faced. Result returned by
-   * HumanColliders.nearest. The distance, the bone, the surface point and its
+   * where it struck and which way the surface faced.
+   * The distance, the bone, the surface point and its
    * outward normal.
    */
   export type INearestResult = IAutoMovieMotionHumanColliders.IDistance & {

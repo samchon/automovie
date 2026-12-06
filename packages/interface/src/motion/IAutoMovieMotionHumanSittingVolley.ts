@@ -3,16 +3,6 @@ import type { AutoMovieHumanSide } from "../human/AutoMovieHumanSide";
 
 /**
  * Sitting volleyball, a rally played from the floor.
- *
- * A method here is a method of `AutoMovieMotionHumanChain` when its name is in
- * `AutoMovieMotionHumanActionName`. Any other member is a registered law or
- * row: pass it in `laws: [...]` to the performance, taking it from
- * `AutoMovieMotionHumanSittingVolley` or from the row namespace of the family,
- * and append it with `chain.registered("<name>", params)`. A member that is a
- * function, a reader or a layer says so in its own comment.
- *
- * @template Chain The chain every method returns; the chain implements this
- *   interface.
  */
 
 export namespace IAutoMovieMotionHumanSittingVolley {

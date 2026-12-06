@@ -13,7 +13,7 @@ export namespace IAutoMovieMotionHumanThrowObjectForm {
   export type Style =
     /**
      * Release 20 degrees above the horizontal after a 0.5 s windup; a ball or
-     * stone thrown far (`throwObjectForm.ANGLE`, `throwObjectForm.WINDUP`).
+     * stone thrown far.
      */
     | "overarm"
     /** 40 degrees, 0.45 s; a lob or a precision throw from below. */

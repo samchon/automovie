@@ -6,12 +6,12 @@ import type { IAutoMovieMotionHumanResponseLatencyValue } from "./IAutoMovieMoti
  * (`IAutoMovieMotionHumanChainCore.ISync.latency`), drawn per performer.
  *
  * `reaction` is a simple reaction to a heard signal: the generic `heard`
- * reaction band, drawn by the same draw `AutoMovieMotionHumanVariation.reaction`
- * uses inside an action. When the command was
- * announced by its preparatory word, a person who anticipates is already
- * moving: the `anticipation` axis buys a lead of up to `LEAD`. Morale scales
- * the mean by `HUMAN_ATTRIBUTE_EFFECTS.morale.latency` (hesitation). The result
- * is floored at `FLOOR`. A `{ mean, spread }` draws a normal delay for an act
+ * reaction band, drawn by the same draw `AutoMovieMotionHumanVariation`'s
+ * `reaction` mechanism uses inside an action. When the command was announced by
+ * its preparatory word, a person who anticipates is already moving: the
+ * `anticipation` axis buys a lead of up to 0.05 s. Morale scales the time
+ * (hesitation). The result is floored at 0.1 s, the shortest reaction an
+ * athletics start counts as valid. A `{ mean, spread }` draws a normal delay for an act
  * that is not a reaction, floored at 0.
  *
  * A latency varies when a person answers, never whether: an outcome such as a

@@ -49,7 +49,7 @@ export namespace IAutoMovieMotionHumanCarriedCouplingPose {
   /**
    * Where each hand of a bearer holds, in that bearer's anchor frame: the borne
    * region it holds on the coupling's key pose, left then right; null for a
-   * hand that does not hold. Result returned by HumanCarriedCouplingPose.holds.
+   * hand that does not hold.
    * The two holds, each the held region's point and outward normal in that
    * bearer's anchor frame, and the anchor bone.
    */

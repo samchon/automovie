@@ -1,9 +1,9 @@
-/** Contracts used by planMotionCaptureInstants. */
+/** The contracts of a motion case's capture instants. */
 export namespace IAutoMovieMotionHumanPlanMotionCaptureInstants {
   /**
    * The instants a motion case's capture draws, each named by the case's own
    * label: one per second written to the millisecond, the resolution a capture
-   * names its cells at. Input times of planMotionCaptureInstants. The case's
+   * names its cells at. The case's
    * instants, each with its label.
    */
   export type ITimes = readonly ITimesItem[];
@@ -11,7 +11,7 @@ export namespace IAutoMovieMotionHumanPlanMotionCaptureInstants {
   /**
    * The instants a motion case's capture draws, each named by the case's own
    * label: one per second written to the millisecond, the resolution a capture
-   * names its cells at. Result returned by planMotionCaptureInstants. The
+   * names its cells at. The
    * instants drawn, with their labels.
    */
   export type IResult = IResultItem[];

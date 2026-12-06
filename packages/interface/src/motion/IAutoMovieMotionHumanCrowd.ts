@@ -18,8 +18,8 @@ import type { IAutoMovieSteerCrowd } from "./IAutoMovieSteerCrowd";
  * gait's speed at its leg length by dynamic similarity (the walk's normal
  * Froude number, or the run's), scaled by a normal draw with the coefficient of
  * variation of pedestrians' desired speeds, 0.26 over 1.34 m/s (Helbing and
- * Molnar 1995), by fatigue, and in flight by morale
- * (`HUMAN_ATTRIBUTE_EFFECTS`). Its start is the cue plus its latency, and in
+ * Molnar 1995), by fatigue, and in flight by morale.
+ * Its start is the cue plus its latency, and in
  * flight its herding share is morale's. Every draw is keyed by the member;
  * adding a member changes the others' trajectories (they avoid it) but never their
  * draws.
@@ -29,7 +29,7 @@ export namespace IAutoMovieMotionHumanCrowd {
    * A member's desired speed and delay as the pass draws them: its gait's speed
    * at its leg length scaled by its keyed normal draw (floored at `SLOWEST`,
    * its spread widened in flight by low morale's fluctuation,
-   * `HUMAN_ATTRIBUTE_EFFECTS.morale.fluctuation`), by fatigue and in flight by
+   * the morale attribute's effect), by fatigue and in flight by
    * morale, and its response latency when the request names one. What a crowd
    * is steered by.
    */
@@ -62,7 +62,7 @@ export namespace IAutoMovieMotionHumanCrowd {
      * Whether they flee: morale then raises the desired speed and the herding
      * share. Steady morale (1) leaves the speed; broken morale (0) multiplies
      * it by 1.5 and the herding share to 0.4, and widens the draw's spread to
-     * twice (`HUMAN_ATTRIBUTE_EFFECTS`: Helbing, Farkas and Vicsek 2000; the
+     * twice (Helbing, Farkas and Vicsek 2000; the
      * herding and fluctuation values provisional). A panic is `run` with
      * `flight` on a crowd of low morale. Not when absent.
      */

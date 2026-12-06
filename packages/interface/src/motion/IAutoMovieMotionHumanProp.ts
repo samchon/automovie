@@ -217,7 +217,7 @@ export interface IAutoMovieMotionHumanProp {
   tethers?: readonly IAutoMovieMotionHumanTether[];
 }
 
-/** Contracts used by HumanWorn.frame, ball, ladderProp, wearable. */
+/** The contracts of a staged prop. */
 export namespace IAutoMovieMotionHumanProp {
   /**
    * A self-moving prop's world frame by film second.

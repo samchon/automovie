@@ -7,9 +7,9 @@
  * A locked walker's k-th heel strike answers beat `b0 + k`. Its asynchrony,
  * strike minus beat, follows `A(k+1) = (1 - alpha) A(k) + T(k) - C`, with `C`
  * the beat's period, `T(k)` the walker's timer interval (the period drawn with
- * Wing and Kristofferson's timing variability, `HumanSkill.jitter`, which
+ * Wing and Kristofferson's timing variability, which
  * carries the motor part too) and `alpha` the correction gain, discipline's
- * (`HUMAN_ATTRIBUTE_EFFECTS.discipline .correction`). The first strike keeps
+ * correction effect. The first strike keeps
  * the plan's own second, so its asynchrony is where the walker set off, and the
  * correction draws the strikes onto the beats from there. Whether a walker
  * locks at all is drawn against discipline's share (`discipline.lock`: 62 % of

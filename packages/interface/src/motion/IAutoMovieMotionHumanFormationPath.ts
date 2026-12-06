@@ -31,7 +31,7 @@ export interface IAutoMovieMotionHumanFormationPath {
 
   /**
    * Its acceleration and braking, metres per second squared;
-   * `HumanFormation.ACCELERATION` when absent (2.68, a pedestrian's 1.34 m/s
+   * 2.68 when absent (a pedestrian's 1.34 m/s
    * over 0.5 s, Helbing and Molnar 1995), so a walk's speed is reached in
    * half a second.
    */
@@ -39,7 +39,7 @@ export interface IAutoMovieMotionHumanFormationPath {
 
   /**
    * Metres of path over which its heading turns at each corner, half before
-   * and half after; `HumanFormation.TURN` when absent (1.5 m, about two
+   * and half after; 1.5 when absent (about two
    * marching steps, provisional).
    */
   turn?: number;

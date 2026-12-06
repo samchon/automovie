@@ -4,10 +4,10 @@ import type { IAutoMovieMotionHumanExerciseKey } from "./IAutoMovieMotionHumanEx
 import type { IAutoMovieMotionHumanPosture } from "./IAutoMovieMotionHumanPosture";
 import type { IAutoMovieMotionHumanWorkoutKind } from "./IAutoMovieMotionHumanWorkoutKind";
 
-/** Contracts used by WorkoutPlace.of. */
+/** The contracts of a workout's place. */
 export namespace IAutoMovieMotionHumanWorkoutPlace {
   /**
-   * The place the bearing bones keep. Input props of WorkoutPlace.of. The
+   * The place the bearing bones keep. The
    * action's context, the kind, the standing posture the exercise is entered
    * from, the first key, and the prop's place when one bears the body.
    */

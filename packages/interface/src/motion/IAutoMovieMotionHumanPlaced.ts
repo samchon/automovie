@@ -46,7 +46,7 @@ export namespace IAutoMovieMotionHumanPlaced {
     /**
      * The action's instants the arm's whole action is planned over, the reach
      * to the place, the hold on it and the return
-     * (`AutoMovieMotionHumanArmCarry.carried`'s `span`), in the law's clock instants
+     * (the carried arm's `span`), in the law's clock instants
      * or as the weight states them; the
      * deprecated joint-space carry when absent.
      */
@@ -167,8 +167,8 @@ export namespace IAutoMovieMotionHumanPlaced {
   }
 
   /**
-   * Where the wrist stands when a hand surface lies on a place. Input place of
-   * AutoMovieMotionHumanPlaced.wrist. The point, the direction the surface
+   * Where the wrist stands when a hand surface lies on a place. The input place
+   * is the point, the direction the surface
    * faces and where the fingers point.
    */
   export interface IWristPlace extends IPlace {

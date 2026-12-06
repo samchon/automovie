@@ -10,8 +10,7 @@ import type { IAutoMovieMotionHumanHand } from "./IAutoMovieMotionHumanHand";
  * The carried person keeps the posture they are in and goes rigidly with one
  * bone of the carrier (the upper chest when none is named), so whatever the
  * carrier does (walk, turn, stoop) takes them along. The carrier performs their
- * own action, such as a carry of the load in both hands. Register
- * `HumanCarried.carried` to use it.
+ * own action, such as a carry of the load in both hands.
  *
  * The named carries (`CARRIES`: piggyback, cradle, over the shoulder,
  * supported) are two laws for the two people: `borne` puts the carried body in
@@ -160,8 +159,7 @@ export namespace IAutoMovieMotionHumanCarried {
 
     /**
      * A second helper's subject id, on the carry's other side
-     * (`HumanCarriedCoupling.PAIRED`: a supported walk between two helpers);
-     * none when absent.
+     * (a supported walk between two helpers); none when absent.
      */
     with?: string;
   }

@@ -22,7 +22,7 @@ import type { IAutoMovieMotionHumanTarget } from "./IAutoMovieMotionHumanTarget"
  * {@link IAutoMovieMotionHumanTargetGrid.Place} (a height, a lateral and a
  * distance, with a nudge in arm lengths where the stroke moves about it), a
  * hand's turn in the axes of {@link IAutoMovieMotionHumanHand.Direction}, and a
- * joint angle as a level of {@link AutoMovieMotionHumanRange}:
+ * joint angle as a level (`AutoMovieMotionHumanRangeLevel`):
  *
  * - `wave`: the open palm faces forward beside the head, at eye height, outside
  *   the shoulder and near; the hand swings side to side `0.06` arm lengths,

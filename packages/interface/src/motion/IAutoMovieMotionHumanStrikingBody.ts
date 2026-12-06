@@ -1,10 +1,10 @@
 import type { IAutoMovieVector3 } from "../geometry/IAutoMovieVector3";
 
-/** Contracts used by StrikingBody.region. */
+/** The contracts of a region of a striking body. */
 export namespace IAutoMovieMotionHumanStrikingBody {
   /**
-   * A region of a body at its resolved bones. Result returned by
-   * StrikingBody.region. World point and outward normal.
+   * A region of a body at its resolved bones.
+   * World point and outward normal.
    */
   export interface IRegionResult {
     /** Struck body-region contact point in world metres. */

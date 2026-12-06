@@ -546,7 +546,7 @@ export namespace IAutoMovieMotionHumanPerformance {
 
     /**
      * One input per coupled degree of freedom a prop's acts or tracks have moved
-     * by a film second (`HumanPerformanceObject.state`), in the latest begun
+     * by a film second, in the latest begun
      * writer's coordinate. A later writer of another coordinate of the same
      * degree replaces the old one; after its end its last travel holds. A degree
      * absent from the record starts at its leader's zero.
@@ -606,8 +606,8 @@ export namespace IAutoMovieMotionHumanPerformance {
     soft(subject: string): (t: number) => number[];
 
     /**
-     * The force a soft prop pulls a gripping hand with at a film second
-     * (`HumanPerformanceSoft.load`): the compliant solver's force on the particle
+     * The force a soft prop pulls a gripping hand with at a film second:
+     * the compliant solver's force on the particle
      * the hand holds, held over its step.
      *
      * @param subject The soft prop.

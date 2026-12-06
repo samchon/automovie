@@ -9,8 +9,8 @@ import type { IAutoMovieMotionTarget } from "./IAutoMovieMotionTarget";
  * Compressions follow the American Heart Association 2020 adult guideline: 100
  * to 120 a minute, 30 compressions to 2 breaths, both palms on the partner's
  * lower sternum, one hand over the other, the arms straight. A pulse is felt
- * for 10 s, the check of AHA 2020 basic life support. The owning constants are
- * `AutoMovieMotionHumanCare.COMPRESSION_CYCLE` and `PULSE_HOLD`.
+ * for 10 s, the check of AHA 2020 basic life support. The care law owns the
+ * compression cycle and the pulse hold.
  */
 /** The authorable input types for care operations. */
 export namespace IAutoMovieMotionHumanCare {

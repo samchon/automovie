@@ -82,7 +82,7 @@ export namespace IAutoMovieMotionMeeting {
   }
 
   /**
-   * The meeting of a mutual action. Input context of motionMeeting.of.
+   * The meeting of a mutual action.
    * The film second the meeting starts at.
    */
   export type IOfContext = {

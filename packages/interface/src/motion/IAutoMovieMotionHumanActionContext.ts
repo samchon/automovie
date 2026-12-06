@@ -220,8 +220,8 @@ export interface IAutoMovieMotionHumanActionContext<P = object> {
   /**
    * What stands in the way in this performance
    * (`IAutoMovieMotionHumanPerformance.IInput.obstacles`): the scene's solids
-   * with their openings, which a law that moves the body across the floor asks
-   * `HumanObstacle.blocking` about before it plans a stretch of its path.
+   * with their openings, which a law that moves the body across the floor consults
+   * them before it plans a stretch of its path.
    *
    * @returns The obstacles; none when the performance was given none.
    */

@@ -46,7 +46,7 @@ export namespace IAutoMovieMotionHumanLegChain {
    * given `near`, continuing a nearby fit of the same leg
    * (`applyHumanLimbFit`'s `near`): every pass refines that seed instead of
    * sweeping the swivel, so a fit of inputs a small step from a fitted leg's
-   * costs a refinement, not a sweep. Result returned by HumanLegChain.seeded.
+   * costs a refinement, not a sweep.
    * The fit's branch and swivel, and its seed (null when the fit's answer is
    * not a hinged candidate).
    */

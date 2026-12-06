@@ -2,8 +2,7 @@
  * A parachute jump from a named edge: the exit, the belly-to-earth freefall in
  * the arch with an optional track and turn, the deployment at an authored
  * altitude, the canopy flight steered by the toggles with a flare before the
- * ground, and the landing in a parachute landing fall or on the feet. Register
- * `HumanSkydive.skydive` to use it.
+ * ground, and the landing in a parachute landing fall or on the feet.
  *
  * Altitudes are metres above the ground the jump lands on. A deployment too low
  * for the canopy to open and slow the body before the flare is refused with the

@@ -41,11 +41,11 @@ export namespace IAutoMovieMotionHumanDress {
    * The parameters of `drawFromCarrier`: the staged pair, the drawing hand and
    * the other hand's pull.
    *
-   * The pair is `HumanSheath.of`'s staged record, which names the blade, the
+   * The pair is the sheath's staged record, which names the blade, the
    * carrier and the sockets the draw runs between.
    */
   export interface IDrawFromCarrier {
-    /** The staged blade and carrier, as `HumanSheath.of` returns them. */
+    /** The staged blade and carrier. */
     sheath: IAutoMovieMotionHumanSheath.IStaged;
 
     /** The drawing hand; `right` when absent. */
@@ -60,7 +60,7 @@ export namespace IAutoMovieMotionHumanDress {
 
   /** The parameters of `putDownAperture`: the staged pair and the holding hand. */
   export interface IPutDownAperture {
-    /** The staged blade and carrier, as `HumanSheath.of` returns them. */
+    /** The staged blade and carrier. */
     sheath: IAutoMovieMotionHumanSheath.IStaged;
 
     /** The holding hand; `right` when absent. */

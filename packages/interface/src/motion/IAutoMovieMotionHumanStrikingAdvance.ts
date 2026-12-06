@@ -28,7 +28,7 @@ export namespace IAutoMovieMotionHumanStrikingAdvance {
    * The base of a stroke on a phrase clock: the entry's posture, or the advance
    * of the leading foot from `strokeStart` to `stroke` (its `travel`, metres,
    * the advance's full travel when absent) and, unless the stroke stays, its
-   * recovery from `relax` to the end. Input stroke of StrikingAdvance.prepareBase.
+   * recovery from `relax` to the end.
    */
   export interface IBaseStroke {
     /** Strike action's relative event clock. */

@@ -16,7 +16,7 @@ import type { IAutoMovieMotionHumanWalkFacing } from "./IAutoMovieMotionHumanWal
  * height (`pushSledStance`), and from bent knees, the body sinking as far as
  * keeps each wrist within the arm's reach as the walk rises; the hands reach
  * the handles in that time and grip them from its end, each fist's grip socket
- * on its handle as a grasp lays it (`HumanHand.reach`: the palm into the bar
+ * on its handle as a grasp lays it (the palm into the bar
  * along the handle's `-Y`, the thumb's side along its `+X`), turned about the
  * handle as far as its symmetry makes the same grasp and slid along its grip
  * band to whichever grasp the arm, its wrist within range, keeps nearest the

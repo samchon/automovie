@@ -94,7 +94,7 @@ export interface IAutoMovieMotionHumanEntryState {
   from?: IAutoMovieMotionHumanEntryState.IFrom;
 }
 
-/** Contracts used by jumpTakeoff, stand.feet, standFeet, walkFacing.share. */
+/** The contracts of an action's entry state. */
 export namespace IAutoMovieMotionHumanEntryState {
   /** The observed registration of a prop on its holding hand. */
   export interface IHoldSite {

@@ -30,7 +30,7 @@ export interface IAutoMovieMotionHumanObstacle {
 
   /**
    * Where a moving obstacle is at a film second; `footprint` is then in its own
-   * frame, placed by `HumanObstacleMotion.at`. Still when absent.
+   * frame, placed by the motion at that second. Still when absent.
    */
   motion?: (t: number) => IAutoMovieMotionHumanObstacle.IMotionResult;
 }

@@ -47,279 +47,233 @@ import type { IAutoMovieMotionHumanLexiconWeaponMeleeParams } from "./IAutoMovie
 /**
  * The open parameters of every installed Human lexicon row, by family and then
  * by the row's export key: what a row leaves to the author after the parameters
- * it fixes, each with its law's own default, unit and required status. A row's
- * export key may differ from its registered name; `HUMAN_LEXICON_FAMILIES`
- * pairs them.
+ * it fixes, each with its law's own default, unit and required status.
  */
 export interface IAutoMovieMotionHumanLexiconParams {
   /**
-   * Export-name to open parameters for the emblem family; registered law names
-   * are read from the runtime law records.
+   * Export-name to open parameters for the emblem family.
    */
   emblem: IAutoMovieMotionHumanLexiconEmblemParams;
 
   /**
-   * Export-name to open parameters for the habit family; registered law names
-   * are read from the runtime law records.
+   * Export-name to open parameters for the habit family.
    */
   habit: IAutoMovieMotionHumanLexiconHabitParams;
 
   /**
-   * Export-name to open parameters for the stance family; registered law names
-   * are read from the runtime law records.
+   * Export-name to open parameters for the stance family.
    */
   stance: IAutoMovieMotionHumanLexiconStanceParams;
 
   /**
-   * Export-name to open parameters for the pose family; registered law names
-   * are read from the runtime law records.
+   * Export-name to open parameters for the pose family.
    */
   pose: IAutoMovieMotionHumanLexiconPoseParams;
 
   /**
-   * Export-name to open parameters for the gait family; registered law names
-   * are read from the runtime law records.
+   * Export-name to open parameters for the gait family.
    */
   gait: IAutoMovieMotionHumanLexiconGaitParams;
 
   /**
-   * Export-name to open parameters for the pursuit family; registered law names
-   * are read from the runtime law records.
+   * Export-name to open parameters for the pursuit family.
    */
   pursuit: IAutoMovieMotionHumanLexiconPursuitParams;
 
   /**
-   * Export-name to open parameters for the social family; registered law names
-   * are read from the runtime law records.
+   * Export-name to open parameters for the social family.
    */
   social: IAutoMovieMotionHumanLexiconSocialParams;
 
   /**
-   * Export-name to open parameters for the stageFight family; registered law
-   * names are read from the runtime law records.
+   * Export-name to open parameters for the stageFight family.
    */
   stageFight: IAutoMovieMotionHumanLexiconStageFightParams;
 
   /**
-   * Export-name to open parameters for the drill family; registered law names
-   * are read from the runtime law records.
+   * Export-name to open parameters for the drill family.
    */
   drill: IAutoMovieMotionHumanLexiconDrillParams;
 
   /**
-   * Export-name to open parameters for the blade family; registered law names
-   * are read from the runtime law records.
+   * Export-name to open parameters for the blade family.
    */
   blade: IAutoMovieMotionHumanLexiconBladeParams;
 
   /**
-   * Export-name to open parameters for the firearm family; registered law names
-   * are read from the runtime law records.
+   * Export-name to open parameters for the firearm family.
    */
   firearm: IAutoMovieMotionHumanLexiconFirearmParams;
 
   /**
-   * Export-name to open parameters for the labour family; registered law names
-   * are read from the runtime law records.
+   * Export-name to open parameters for the labour family.
    */
   labour: IAutoMovieMotionHumanLexiconLabourParams;
 
   /**
-   * Export-name to open parameters for the ride family; registered law names
-   * are read from the runtime law records.
+   * Export-name to open parameters for the ride family.
    */
   ride: IAutoMovieMotionHumanLexiconRideParams;
 
   /**
-   * Export-name to open parameters for the carried family; registered law names
-   * are read from the runtime law records.
+   * Export-name to open parameters for the carried family.
    */
   carried: IAutoMovieMotionHumanLexiconCarriedParams;
 
   /**
-   * Export-name to open parameters for the sport family; registered law names
-   * are read from the runtime law records.
+   * Export-name to open parameters for the sport family.
    */
   sport: IAutoMovieMotionHumanLexiconSportParams;
 
   /**
-   * Export-name to open parameters for the sportGym family; registered law
-   * names are read from the runtime law records.
+   * Export-name to open parameters for the sportGym family.
    */
   sportGym: IAutoMovieMotionHumanLexiconSportGymParams;
 
   /**
-   * Export-name to open parameters for the sportCarry family; registered law
-   * names are read from the runtime law records.
+   * Export-name to open parameters for the sportCarry family.
    */
   sportCarry: IAutoMovieMotionHumanLexiconSportCarryParams;
 
   /**
-   * Export-name to open parameters for the floorRoll family; registered law
-   * names are read from the runtime law records.
+   * Export-name to open parameters for the floorRoll family.
    */
   floorRoll: IAutoMovieMotionHumanLexiconFloorRollParams;
 
   /**
-   * Export-name to open parameters for the floorFall family; registered law
-   * names are read from the runtime law records.
+   * Export-name to open parameters for the floorFall family.
    */
   floorFall: IAutoMovieMotionHumanLexiconFloorFallParams;
 
   /**
-   * Export-name to open parameters for the support family; registered law names
-   * are read from the runtime law records.
+   * Export-name to open parameters for the support family.
    */
   support: IAutoMovieMotionHumanLexiconSupportParams;
 
   /**
    * Export-name to open parameters for the sportSwing family: the precision
    * strokes that meet a real ball with a held bat, racket, club, stick or cue,
-   * or the bare hand. Registered law names are read from the runtime law
-   * records.
+   * or the bare hand.
    */
   sportSwing: IAutoMovieMotionHumanLexiconPrecisionSportParams;
 
   /**
-   * Export-name to open parameters for the sportThrow family; registered law
-   * names are read from the runtime law records.
+   * Export-name to open parameters for the sportThrow family.
    */
   sportThrow: IAutoMovieMotionHumanLexiconSportThrowParams;
 
   /**
-   * Export-name to open parameters for the sportWorkout family; registered law
-   * names are read from the runtime law records.
+   * Export-name to open parameters for the sportWorkout family.
    */
   sportWorkout: IAutoMovieMotionHumanLexiconSportWorkoutParams;
 
   /**
-   * Export-name to open parameters for the gymnastics family; registered law
-   * names are read from the runtime law records.
+   * Export-name to open parameters for the gymnastics family.
    */
   gymnastics: IAutoMovieMotionHumanLexiconGymnasticsParams;
 
   /**
-   * Export-name to open parameters for the sword family; registered law names
-   * are read from the runtime law records.
+   * Export-name to open parameters for the sword family.
    */
   sword: IAutoMovieMotionHumanLexiconSwordParams;
 
   /**
-   * Export-name to open parameters for the weaponFirearm family; registered law
-   * names are read from the runtime law records.
+   * Export-name to open parameters for the weaponFirearm family.
    */
   weaponFirearm: IAutoMovieMotionHumanLexiconWeaponFirearmParams;
 
   /**
-   * Export-name to open parameters for the weaponMelee family; registered law
-   * names are read from the runtime law records.
+   * Export-name to open parameters for the weaponMelee family.
    */
   weaponMelee: IAutoMovieMotionHumanLexiconWeaponMeleeParams;
 
   /**
-   * Export-name to open parameters for the manipulate family; registered law
-   * names are read from the runtime law records.
+   * Export-name to open parameters for the manipulate family.
    */
   manipulate: IAutoMovieMotionHumanLexiconManipulateParams;
 
   /**
-   * Export-name to open parameters for the regrasp family; registered law names
-   * are read from the runtime law records.
+   * Export-name to open parameters for the regrasp family.
    */
   regrasp: IAutoMovieMotionHumanLexiconRegraspParams;
 
   /**
-   * Export-name to open parameters for the upperPhrase family; registered law
-   * names are read from the runtime law records.
+   * Export-name to open parameters for the upperPhrase family.
    */
   upperPhrase: IAutoMovieMotionHumanLexiconUpperPhraseParams;
 
   /**
-   * Export-name to open parameters for the upperGesture family; registered law
-   * names are read from the runtime law records.
+   * Export-name to open parameters for the upperGesture family.
    */
   upperGesture: IAutoMovieMotionHumanLexiconUpperGestureParams;
 
   /**
-   * Export-name to open parameters for the upperRest family; registered law
-   * names are read from the runtime law records.
+   * Export-name to open parameters for the upperRest family.
    */
   upperRest: IAutoMovieMotionHumanLexiconUpperRestParams;
 
   /**
-   * Export-name to open parameters for the upperTouch family; registered law
-   * names are read from the runtime law records.
+   * Export-name to open parameters for the upperTouch family.
    */
   upperTouch: IAutoMovieMotionHumanLexiconUpperTouchParams;
 
   /**
-   * Export-name to open parameters for the upperFace family; registered law
-   * names are read from the runtime law records.
+   * Export-name to open parameters for the upperFace family.
    */
   upperFace: IAutoMovieMotionHumanLexiconUpperFaceParams;
 
   /**
-   * Export-name to open parameters for the upperDress family; registered law
-   * names are read from the runtime law records.
+   * Export-name to open parameters for the upperDress family.
    */
   upperDress: IAutoMovieMotionHumanLexiconUpperDressParams;
 
   /**
-   * Export-name to open parameters for the upperTool family; registered law
-   * names are read from the runtime law records.
+   * Export-name to open parameters for the upperTool family.
    */
   upperTool: IAutoMovieMotionHumanLexiconUpperToolParams;
 
   /**
-   * Export-name to open parameters for the strike family; registered law names
-   * are read from the runtime law records.
+   * Export-name to open parameters for the strike family.
    */
   strike: IAutoMovieMotionHumanLexiconStrikeParams;
 
   /**
-   * Export-name to open parameters for the defence family; registered law names
-   * are read from the runtime law records.
+   * Export-name to open parameters for the defence family.
    */
   defence: IAutoMovieMotionHumanLexiconDefenceParams;
 
   /**
-   * Export-name to open parameters for the thrownWeapon family; registered law
-   * names are read from the runtime law records.
+   * Export-name to open parameters for the thrownWeapon family.
    */
   thrownWeapon: IAutoMovieMotionHumanLexiconThrownWeaponParams;
 
   /**
-   * Export-name to open parameters for the gunDrill family; registered law
-   * names are read from the runtime law records.
+   * Export-name to open parameters for the gunDrill family.
    */
   gunDrill: IAutoMovieMotionHumanLexiconGunDrillParams;
 
   /**
-   * Export-name to open parameters for the musketDrill family; registered law
-   * names are read from the runtime law records.
+   * Export-name to open parameters for the musketDrill family.
    */
   musketDrill: IAutoMovieMotionHumanLexiconMusketDrillParams;
 
   /**
-   * Export-name to open parameters for the boltAction family; registered law
-   * names are read from the runtime law records.
+   * Export-name to open parameters for the boltAction family.
    */
   boltAction: IAutoMovieMotionHumanLexiconBoltActionParams;
 
   /**
-   * Export-name to open parameters for the revolver family; registered law
-   * names are read from the runtime law records.
+   * Export-name to open parameters for the revolver family.
    */
   revolver: IAutoMovieMotionHumanLexiconRevolverParams;
 
   /**
-   * Export-name to open parameters for the archery family; registered law names
-   * are read from the runtime law records.
+   * Export-name to open parameters for the archery family.
    */
   archery: IAutoMovieMotionHumanLexiconArcheryParams;
 }
 
-/** Contracts used by HumanBlade.enGarde, HumanBlade.vomTag, HumanBlade.ochs. */
+/** The contracts of the lexicon's open parameters. */
 export namespace IAutoMovieMotionHumanLexiconParams {
   /**
    * Parameters accepted by a named law's plan; never when the member is not a

@@ -87,7 +87,7 @@ export namespace IAutoMovieMotionHumanPropOutcome {
 
   /**
    * The legs after a first contact, each swept again until the prop sticks,
-   * rests, rolls or the film ends. Input props of HumanPropOutcome.legs. The
+   * rests, rolls or the film ends. The
    * prop, the flight that struck, its meeting, the film's seconds left after
    * the launch, the sweep (flight, original-launch-relative base, optional
    * passed collider and separately the resolved bounce collider) and the
