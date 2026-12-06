@@ -7,7 +7,7 @@ import { prepareLandingsEquineSpanishWalk } from "./prepareLandingsEquineSpanish
 
 describe("prepareLandingsEquineSpanishWalk", (): void => {
   const horse = AutoMovieArchetypeHorse.create({ tack: "bare" }, 53);
-  const trajectory = {
+  const ride = rideQuadruped(horse, {
     start: { x: 0, z: 0, heading: 0 },
     startSpeed: 0,
     cruise: 1.5,
@@ -15,8 +15,8 @@ describe("prepareLandingsEquineSpanishWalk", (): void => {
     acceleration: 1,
     deceleration: 1,
     startFromStanding: true,
-  };
-  const ride = rideQuadruped(horse, { ...trajectory, legs: [{ kind: "straight", length: 6 }] });
+    legs: [{ kind: "straight", length: 6 }],
+  });
   const limbs = prepareLandingsEquineSpanishWalk(ride);
 
   test("reads both fores, each with its bones", (): void => {
