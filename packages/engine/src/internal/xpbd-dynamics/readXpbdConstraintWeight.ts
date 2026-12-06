@@ -1,8 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieEngineXpbdBody } from "../../physics/AutoMovieEngineXpbdBody";
-import { cross as crossVector3 } from "../vectors/vector3/cross";
-import { dot as dotVector3 } from "../vectors/vector3/dot";
 
 /** Read a body's generalized inverse mass along a constraint direction. */
 export function readXpbdConstraintWeight(
@@ -11,11 +9,17 @@ export function readXpbdConstraintWeight(
   arm?: IAutoMovieVector3,
 ): number {
   if (body === null || !body.dynamic) return 0;
-  if (arm === undefined)
-    return dotVector3(n, body.frozenInverseInertia(n));
-  const rn: IAutoMovieVector3 = crossVector3(arm, n);
-  return (
-    body.inverseMass() +
-    dotVector3(rn, body.frozenInverseInertia(rn))
-  );
+  if (arm === undefined) {
+    const inv: IAutoMovieVector3 = body.frozenInverseInertia(n);
+    return n.x * inv.x + n.y * inv.y + n.z * inv.z;
+  }
+  const rx: number = arm.y * n.z - arm.z * n.y;
+  const ry: number = arm.z * n.x - arm.x * n.z;
+  const rz: number = arm.x * n.y - arm.y * n.x;
+  const inv: IAutoMovieVector3 = body.frozenInverseInertia({
+    x: rx,
+    y: ry,
+    z: rz,
+  });
+  return body.inverseMass() + (rx * inv.x + ry * inv.y + rz * inv.z);
 }

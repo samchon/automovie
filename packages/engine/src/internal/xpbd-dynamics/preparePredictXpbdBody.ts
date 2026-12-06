@@ -3,10 +3,6 @@ import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interfa
 import type { AutoMovieEngineXpbdBody } from "../../physics/AutoMovieEngineXpbdBody";
 import { prepareDeriveXpbdVelocity } from "./prepareDeriveXpbdVelocity";
 import { advanceXpbdOrientation } from "./advanceXpbdOrientation";
-import { add as addVector3 } from "../vectors/vector3/add";
-import { cross as crossVector3 } from "../vectors/vector3/cross";
-import { scale as scaleVector3 } from "../vectors/vector3/scale";
-import { subtract as subtractVector3 } from "../vectors/vector3/subtract";
 
 /** Prepare prediction before the substep's position passes. */
 export function preparePredictXpbdBody(
@@ -15,9 +11,14 @@ export function preparePredictXpbdBody(
   derive: (body: AutoMovieEngineXpbdBody) => void = prepareDeriveXpbdVelocity(h),
 ): (body: AutoMovieEngineXpbdBody) => void {
   const half: number = 0.5 * h;
+  const gx: number = gravity.x;
+  const gy: number = gravity.y;
+  const gz: number = gravity.z;
   return (body) => {
-    body.previousCenter = { ...body.center };
-    body.previousOrientation = { ...body.orientation };
+    const c: IAutoMovieVector3 = body.center;
+    const o: IAutoMovieQuaternion = body.orientation;
+    body.previousCenter = { x: c.x, y: c.y, z: c.z };
+    body.previousOrientation = { x: o.x, y: o.y, z: o.z, w: o.w };
     if (!body.dynamic) {
       if (body.next !== undefined) {
         body.place(body.next.position, body.next.rotation);
@@ -27,35 +28,45 @@ export function preparePredictXpbdBody(
       return;
     }
     const m: number = body.mass();
-    body.velocity = addVector3(
-      body.velocity,
-      scaleVector3(
-        addVector3(
-          scaleVector3(gravity, body.gravityScale),
-          m > 0 ? scaleVector3(body.force, 1 / m) : { x: 0, y: 0, z: 0 },
-        ),
-        h,
-      ),
-    );
+    const gs: number = body.gravityScale;
+    let ax: number = gx * gs;
+    let ay: number = gy * gs;
+    let az: number = gz * gs;
+    if (m > 0) {
+      const invM: number = 1 / m;
+      ax += body.force.x * invM;
+      ay += body.force.y * invM;
+      az += body.force.z * invM;
+    }
+    const vx: number = body.velocity.x + ax * h;
+    const vy: number = body.velocity.y + ay * h;
+    const vz: number = body.velocity.z + az * h;
+    body.velocity = { x: vx, y: vy, z: vz };
+
     const spin: IAutoMovieVector3 = body.angularVelocity;
-    body.angularVelocity = addVector3(
-      spin,
-      scaleVector3(
-        body.inverseInertia(
-          subtractVector3(
-            body.torque,
-            crossVector3(spin, body.worldInertia(spin)),
-          ),
-        ),
-        h,
-      ),
-    );
-    body.center = addVector3(body.center, scaleVector3(body.velocity, h));
-    const w: IAutoMovieVector3 = scaleVector3(
-      body.angularVelocity,
-      half,
-    );
-    const q: IAutoMovieQuaternion = body.orientation;
-    body.orientation = advanceXpbdOrientation(q, w);
+    const sx: number = spin.x;
+    const sy: number = spin.y;
+    const sz: number = spin.z;
+    const wi: IAutoMovieVector3 = body.worldInertia(spin);
+    const dw: IAutoMovieVector3 = body.inverseInertia({
+      x: body.torque.x - (sy * wi.z - sz * wi.y),
+      y: body.torque.y - (sz * wi.x - sx * wi.z),
+      z: body.torque.z - (sx * wi.y - sy * wi.x),
+    });
+    const awx: number = sx + dw.x * h;
+    const awy: number = sy + dw.y * h;
+    const awz: number = sz + dw.z * h;
+    body.angularVelocity = { x: awx, y: awy, z: awz };
+
+    body.center = {
+      x: c.x + vx * h,
+      y: c.y + vy * h,
+      z: c.z + vz * h,
+    };
+    body.orientation = advanceXpbdOrientation(o, {
+      x: awx * half,
+      y: awy * half,
+      z: awz * half,
+    });
   };
 }

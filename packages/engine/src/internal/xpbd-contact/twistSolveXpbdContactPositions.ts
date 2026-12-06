@@ -1,9 +1,10 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import type { AutoMovieEngineXpbdBody } from "../../physics/AutoMovieEngineXpbdBody";
 import type { AutoMovieEngineXpbdWorld } from "../../physics/AutoMovieEngineXpbdWorld";
+import { ZERO } from "../vectors/vector3/ZERO";
+import { displaceXpbdBody } from "../xpbd-dynamics/displaceXpbdBody";
+import { readXpbdConstraintWeight } from "../xpbd-dynamics/readXpbdConstraintWeight";
 import type { IAutoMovieXpbdContactRow } from "./IAutoMovieXpbdContactRow";
-import { dot as dotVector3 } from "../vectors/vector3/dot";
-import { subtract as subtractVector3 } from "../vectors/vector3/subtract";
 import { prepareTwistRow } from "./prepareTwistRow";
 import { turnSolveXpbdContactPositions } from "./turnSolveXpbdContactPositions";
 
@@ -25,16 +26,46 @@ export function twistSolveXpbdContactPositions(
 ): void {
   const first: AutoMovieEngineXpbdBody = head.a.body;
   const second: AutoMovieEngineXpbdBody = head.b.body;
-  const turned: number = dotVector3(
-    head.normal,
-    subtractVector3(turnSolveXpbdContactPositions(first), turnSolveXpbdContactPositions(second)),
-  );
+  const turnA: IAutoMovieVector3 = turnSolveXpbdContactPositions(first);
+  const turnB: IAutoMovieVector3 = turnSolveXpbdContactPositions(second);
+  const n: IAutoMovieVector3 = head.normal;
+  const turned: number =
+    n.x * (turnA.x - turnB.x) +
+    n.y * (turnA.y - turnB.y) +
+    n.z * (turnA.z - turnB.z);
   if (turned === 0) return;
+  if (trees === undefined || (!trees.has(first) && !trees.has(second))) {
+    const weight: number =
+      readXpbdConstraintWeight(first, n) + readXpbdConstraintWeight(second, n);
+    if (weight <= 0) return;
+    const next: number = Math.min(
+      bound,
+      Math.max(-bound, head.twistLambda - turned / weight),
+    );
+    const amount: number = next - head.twistLambda;
+    head.twistLambda = next;
+    const mx: number = n.x * amount;
+    const my: number = n.y * amount;
+    const mz: number = n.z * amount;
+    if (first.dynamic)
+      displaceXpbdBody(
+        first,
+        ZERO,
+        first.frozenInverseInertia({ x: mx, y: my, z: mz }),
+      );
+    if (second.dynamic)
+      displaceXpbdBody(
+        second,
+        ZERO,
+        second.frozenInverseInertia({ x: mx * -1, y: my * -1, z: mz * -1 }),
+      );
+    return;
+  }
   const read: () => IAutoMovieXpbdContactRow = prepareTwistRow(
     trees,
     first,
     second,
-    head.normal,
+    n,
     armA,
     armB,
   );

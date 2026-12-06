@@ -60,50 +60,85 @@ export function prepareXpbdWorldStep(
   const acceleration: number = h ** 4;
   const respond = prepareRespondXpbdArticulation();
   const motors = prepareXpbdJointMotors(h);
-  const read = (): XpbdWorldStepBounds[] =>
-    world.colliders.map(
-      (collider: AutoMovieEngineXpbdCollider): XpbdWorldStepBounds => collider.bounds(),
-    );
-  const anyDynamic = (): boolean =>
-    world.bodies.some((body: AutoMovieEngineXpbdBody): boolean => body.dynamic);
+  let reusedBoxes: XpbdWorldStepBounds[] = [];
+  const fillBoxes = (
+    target: XpbdWorldStepBounds[],
+  ): XpbdWorldStepBounds[] => {
+    const colliders: readonly AutoMovieEngineXpbdCollider[] = world.colliders;
+    const count: number = colliders.length;
+    target.length = count;
+    for (let i: number = 0; i < count; i++) target[i] = colliders[i]!.bounds();
+    return target;
+  };
   return (predicted) => {
-    for (const body of world.bodies) {
+    const bodies: readonly AutoMovieEngineXpbdBody[] = world.bodies;
+    let hasDynamic: boolean = false;
+    for (let i: number = 0; i < bodies.length; i++) {
+      const body: AutoMovieEngineXpbdBody = bodies[i]!;
       predict(body);
-      if (body.dynamic) body.freezeInverseInertia();
+      if (body.dynamic) {
+        hasDynamic = true;
+        body.freezeInverseInertia();
+      }
     }
     let boxes: XpbdWorldStepBounds[] | undefined;
     if (predicted !== undefined) {
-      boxes = read();
-      const resting: AutoMovieEngineXpbdBody[] = world.bodies.filter(
-        (body: AutoMovieEngineXpbdBody): boolean => !body.dynamic,
+      boxes = fillBoxes(
+        new Array<XpbdWorldStepBounds>(world.colliders.length),
       );
+      const resting: AutoMovieEngineXpbdBody[] = [];
+      for (let i: number = 0; i < bodies.length; i++) {
+        const body: AutoMovieEngineXpbdBody = bodies[i]!;
+        if (!body.dynamic) resting.push(body);
+      }
       predicted(boxes);
-      const woken: Set<AutoMovieEngineXpbdBody> = new Set(
-        resting.filter((body: AutoMovieEngineXpbdBody): boolean => body.dynamic),
-      );
-      if (woken.size !== 0)
-        for (const [index, collider] of world.colliders.entries())
-          if (woken.has(collider.body)) boxes[index] = collider.bounds();
+      let woken: Set<AutoMovieEngineXpbdBody> | undefined;
+      for (let i: number = 0; i < resting.length; i++) {
+        const body: AutoMovieEngineXpbdBody = resting[i]!;
+        if (body.dynamic) {
+          hasDynamic = true;
+          (woken ??= new Set()).add(body);
+        }
+      }
+      if (woken !== undefined) {
+        const colliders: readonly AutoMovieEngineXpbdCollider[] =
+          world.colliders;
+        for (let i: number = 0; i < colliders.length; i++) {
+          const collider: AutoMovieEngineXpbdCollider = colliders[i]!;
+          if (woken.has(collider.body)) boxes[i] = collider.bounds();
+        }
+      }
     }
-    if (!anyDynamic()) {
+    if (!hasDynamic) {
       world.writeContacts([]);
-      for (const body of world.bodies) body.rootTask = undefined;
+      for (let i: number = 0; i < bodies.length; i++)
+        bodies[i]!.rootTask = undefined;
       return;
     }
-    world.writeContacts(detect(boxes ?? read()));
-    const dynamic: AutoMovieEngineXpbdBody[] = world.bodies.filter(
-      (body: AutoMovieEngineXpbdBody): boolean => body.dynamic,
+    const detected: AutoMovieEngineXpbdWorld.IContact[] = detect(
+      boxes ?? fillBoxes(reusedBoxes),
     );
+    world.writeContacts(detected);
     const patches: AutoMovieEngineXpbdWorld.IPatches =
-      groupXpbdContactManifolds(world.readContacts());
+      groupXpbdContactManifolds(detected);
     const joints: IXpbdJointTopology = world.topology();
     joints.positions(acceleration);
     // Contact corrections move each jointed body's whole tree along the free
     // axes, so they cannot pull a body off its joints after the joint pass.
-    contactPositions(patches, respond(joints.forest, world.readContacts()));
-    for (const body of dynamic) derive(body);
+    contactPositions(
+      patches,
+      joints.forest.roots.length === 0
+        ? undefined
+        : respond(joints.forest, detected),
+    );
+    for (let i: number = 0; i < bodies.length; i++) {
+      const body: AutoMovieEngineXpbdBody = bodies[i]!;
+      if (body.dynamic) derive(body);
+    }
     contactVelocities(patches);
-    motors(joints.forest.roots, joints.loopMotors, patches);
-    for (const body of world.bodies) body.rootTask = undefined;
+    if (joints.forest.roots.length !== 0 || joints.loopMotors.length !== 0)
+      motors(joints.forest.roots, joints.loopMotors, patches);
+    for (let i: number = 0; i < bodies.length; i++)
+      bodies[i]!.rootTask = undefined;
   };
 }

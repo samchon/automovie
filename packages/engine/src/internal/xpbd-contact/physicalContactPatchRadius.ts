@@ -1,5 +1,4 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
-import { dot as dotVector3 } from "../vectors/vector3/dot";
 import type { IContactPatchRadiusFlat } from "./IContactPatchRadiusFlat";
 import { convexContactPatchRadiusHull } from "./convexContactPatchRadiusHull";
 import { fanContactPatchRadius } from "./fanContactPatchRadius";
@@ -31,18 +30,30 @@ export function physicalContactPatchRadius(
   points: readonly IAutoMovieVector3[],
   normal: IAutoMovieVector3,
 ): number {
+  const count: number = points.length;
+  if (count < 2) return 0;
   const [first, second]: [IAutoMovieVector3, IAutoMovieVector3] =
     tangentsContactPatchRadius(normal);
-  const hull: IContactPatchRadiusFlat[] = convexContactPatchRadiusHull(
-    points.map(
-      (point: IAutoMovieVector3): IContactPatchRadiusFlat => ({
-        u: dotVector3(point, first),
-        v: dotVector3(point, second),
-      }),
-    ),
-  );
-  if (hull.length < 2) return 0;
-  if (hull.length === 2)
+  const fx: number = first.x;
+  const fy: number = first.y;
+  const fz: number = first.z;
+  const sx: number = second.x;
+  const sy: number = second.y;
+  const sz: number = second.z;
+  const projected: IContactPatchRadiusFlat[] =
+    new Array<IContactPatchRadiusFlat>(count);
+  for (let i: number = 0; i < count; i++) {
+    const p: IAutoMovieVector3 = points[i]!;
+    projected[i] = {
+      u: p.x * fx + p.y * fy + p.z * fz,
+      v: p.x * sx + p.y * sy + p.z * sz,
+    };
+  }
+  const hull: IContactPatchRadiusFlat[] =
+    convexContactPatchRadiusHull(projected);
+  const hullLen: number = hull.length;
+  if (hullLen < 2) return 0;
+  if (hullLen === 2)
     return Math.hypot(hull[1]!.u - hull[0]!.u, hull[1]!.v - hull[0]!.v) / 4;
 
   // The hull's area and area centroid (the shoelace formula), its corners
@@ -50,9 +61,9 @@ export function physicalContactPatchRadius(
   let area: number = 0;
   let cu: number = 0;
   let cv: number = 0;
-  for (let i: number = 0; i < hull.length; i++) {
+  for (let i: number = 0; i < hullLen; i++) {
     const p: IContactPatchRadiusFlat = hull[i]!;
-    const q: IContactPatchRadiusFlat = hull[(i + 1) % hull.length]!;
+    const q: IContactPatchRadiusFlat = hull[i + 1 < hullLen ? i + 1 : 0]!;
     const cross: number = p.u * q.v - q.u * p.v;
     area += cross / 2;
     cu += ((p.u + q.u) * cross) / 6;
@@ -62,18 +73,22 @@ export function physicalContactPatchRadius(
   cv /= area;
 
   let moment: number = 0;
-  for (let i: number = 0; i < hull.length; i++) {
-    const pu: number = hull[i]!.u - cu;
-    const pv: number = hull[i]!.v - cv;
-    const qu: number = hull[(i + 1) % hull.length]!.u - cu;
-    const qv: number = hull[(i + 1) % hull.length]!.v - cv;
+  for (let i: number = 0; i < hullLen; i++) {
+    const pPt: IContactPatchRadiusFlat = hull[i]!;
+    const qPt: IContactPatchRadiusFlat = hull[i + 1 < hullLen ? i + 1 : 0]!;
+    const pu: number = pPt.u - cu;
+    const pv: number = pPt.v - cv;
+    const qu: number = qPt.u - cu;
+    const qv: number = qPt.v - cv;
     const length: number = Math.hypot(qu - pu, qv - pv);
     const eu: number = (qu - pu) / length;
     const ev: number = (qv - pv) / length;
     // The centroid lies strictly inside a hull of positive area, so every
     // edge's line keeps a positive distance from it.
     const p: number = pu * ev - pv * eu;
-    moment += fanContactPatchRadius(p, qu * eu + qv * ev) - fanContactPatchRadius(p, pu * eu + pv * ev);
+    moment +=
+      fanContactPatchRadius(p, qu * eu + qv * ev) -
+      fanContactPatchRadius(p, pu * eu + pv * ev);
   }
   return moment / area;
 }

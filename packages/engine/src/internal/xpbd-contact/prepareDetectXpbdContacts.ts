@@ -5,14 +5,14 @@ import type { AutoMovieEngineXpbdCollider } from "../../physics/AutoMovieEngineX
 import type { AutoMovieEngineXpbdWorld } from "../../physics/AutoMovieEngineXpbdWorld";
 import { physicalContactPatchRadius } from "./physicalContactPatchRadius";
 import { readXpbdContactCandidates } from "./readXpbdContactCandidates";
-import { dot as dotVector3 } from "../vectors/vector3/dot";
-import { scale as scaleVector3 } from "../vectors/vector3/scale";
-import { subtract as subtractVector3 } from "../vectors/vector3/subtract";
+import { physicalShapePenetration } from "../physical-shape/penetration/physicalShapePenetration";
+import type { IPhysicalShapePenetration } from "../physical-shape/penetration/IPhysicalShapePenetration";
+import { preparePlaceShapeSupport } from "../physical-shape/support/preparePlaceShapeSupport";
+import { prepareReadShapeSupport } from "../physical-shape/support/prepareReadShapeSupport";
 import { preparePhysicalShapeContactFeature } from "../physical-shape-manifold/preparePhysicalShapeContactFeature";
 import { readPhysicalShapeContactManifold } from "../physical-shape-manifold/readPhysicalShapeContactManifold";
 import { readShapePairContact } from "../physical-pair-contact/readShapePairContact";
 import { localDetectXpbdContacts } from "./localDetectXpbdContacts";
-import { measurePolytopePair } from "./measurePolytopePair";
 import { prepareDetectXpbdContactsContact } from "./prepareDetectXpbdContactsContact";
 
 /**
@@ -42,94 +42,157 @@ export function prepareDetectXpbdContacts(
   boxes: readonly IAutoMoviePhysicalShapeBounds.IResult[],
 ) => AutoMovieEngineXpbdWorld.IContact[] {
   return (colliders) => {
+    const n: number = colliders.length;
     const hasRound: boolean = colliders.some(
       ({ shape }): boolean =>
         shape.kind === "sphere" || shape.kind === "capsule",
     );
-    const prepared = colliders.map(({ shape, sensor }) => ({
-      round: shape.kind === "sphere" || shape.kind === "capsule",
-      contact: hasRound ? prepareDetectXpbdContactsContact(shape) : null,
-      feature: sensor
-        ? null
-        : preparePhysicalShapeContactFeature(
-            shape,
-            band,
-          ),
-    }));
+    const prepared = colliders.map(({ shape, sensor }) => {
+      const round: boolean =
+        shape.kind === "sphere" || shape.kind === "capsule";
+      const place = preparePlaceShapeSupport(shape);
+      const read = prepareReadShapeSupport(shape);
+      return {
+        round,
+        contact: hasRound ? prepareDetectXpbdContactsContact(shape) : null,
+        support: (
+          pose: IAutoMovieRigidTransform,
+        ): ((direction: IAutoMovieVector3) => IAutoMovieVector3) =>
+          read(place(pose)),
+        feature: sensor
+          ? null
+          : preparePhysicalShapeContactFeature(shape, band),
+      };
+    });
+    const poseStamp: Int32Array = new Int32Array(n);
+    const supportStamp: Int32Array = new Int32Array(n);
+    const poses: (IAutoMovieRigidTransform | undefined)[] = new Array(n);
+    const supports: (
+      | ((direction: IAutoMovieVector3) => IAutoMovieVector3)
+      | undefined
+    )[] = new Array(n);
+    let stamp: number = 0;
+
     return (boxes: readonly IAutoMoviePhysicalShapeBounds.IResult[]) => {
+      stamp++;
       const found: AutoMovieEngineXpbdWorld.IContact[] = [];
       let pair: number = 0;
-      for (const candidate of candidates(colliders, boxes)) {
-        const i: number = Math.floor(candidate / colliders.length);
-        const j: number = candidate - i * colliders.length;
+      const list: readonly number[] = candidates(colliders, boxes);
+      for (let c: number = 0; c < list.length; c++) {
+        const candidate: number = list[c]!;
+        const i: number = Math.floor(candidate / n);
+        const j: number = candidate - i * n;
         const a: AutoMovieEngineXpbdCollider = colliders[i]!;
         const b: AutoMovieEngineXpbdCollider = colliders[j]!;
         if (!filter(a, b)) continue;
         const first = prepared[i]!;
         const second = prepared[j]!;
-        let poseA: IAutoMovieRigidTransform | undefined;
-        let poseB: IAutoMovieRigidTransform | undefined;
+        let poseA: IAutoMovieRigidTransform;
+        if (poseStamp[i] === stamp) poseA = poses[i]!;
+        else {
+          poseA = a.bodyPose();
+          poses[i] = poseA;
+          poseStamp[i] = stamp;
+        }
+        let poseB: IAutoMovieRigidTransform;
+        if (poseStamp[j] === stamp) poseB = poses[j]!;
+        else {
+          poseB = b.bodyPose();
+          poses[j] = poseB;
+          poseStamp[j] = stamp;
+        }
         let measured: IAutoMoviePhysicalShapePairContact | null;
         if (
           first.contact !== null &&
           second.contact !== null &&
           (first.round || second.round)
         ) {
-          const shapeA: ReturnType<typeof AutoMovieEnginePhysics.prepareShapeContact> =
-            first.contact();
-          const shapeB: ReturnType<typeof AutoMovieEnginePhysics.prepareShapeContact> =
-            second.contact();
-          poseA = a.bodyPose();
-          poseB = b.bodyPose();
-          measured = readShapePairContact(
-            shapeA,
-            shapeB,
-            poseA,
-            poseB,
-          );
-        } else measured = measurePolytopePair(a, b);
+          const shapeA: ReturnType<
+            typeof AutoMovieEnginePhysics.prepareShapeContact
+          > = first.contact();
+          const shapeB: ReturnType<
+            typeof AutoMovieEnginePhysics.prepareShapeContact
+          > = second.contact();
+          measured = readShapePairContact(shapeA, shapeB, poseA, poseB);
+        } else {
+          let supportA: (direction: IAutoMovieVector3) => IAutoMovieVector3;
+          if (supportStamp[i] === stamp) supportA = supports[i]!;
+          else {
+            supportA = first.support(poseA);
+            supports[i] = supportA;
+            supportStamp[i] = stamp;
+          }
+          let supportB: (direction: IAutoMovieVector3) => IAutoMovieVector3;
+          if (supportStamp[j] === stamp) supportB = supports[j]!;
+          else {
+            supportB = second.support(poseB);
+            supports[j] = supportB;
+            supportStamp[j] = stamp;
+          }
+          const deep: IPhysicalShapePenetration | null =
+            physicalShapePenetration(supportA, supportB);
+          measured =
+            deep === null
+              ? null
+              : {
+                  distance: -deep.depth,
+                  normal: deep.normal,
+                  pointA: deep.pointA,
+                  pointB: deep.pointB,
+                };
+        }
         if (measured === null || measured.distance > 0) continue;
+        const normal: IAutoMovieVector3 = measured.normal;
+        const nx: number = normal.x;
+        const ny: number = normal.y;
+        const nz: number = normal.z;
         const patch: AutoMovieEnginePhysicsContactTypes.IPoint[] =
           first.feature === null || second.feature === null
             ? []
             : readPhysicalShapeContactManifold(
                 band,
-                first.feature(poseA ?? a.bodyPose(), measured.normal),
-                second.feature(
-                  poseB ?? b.bodyPose(),
-                  scaleVector3(measured.normal, -1),
-                ),
-                measured.normal,
+                first.feature(poseA, normal),
+                second.feature(poseB, {
+                  x: nx * -1,
+                  y: ny * -1,
+                  z: nz * -1,
+                }),
+                normal,
               );
         const points: AutoMovieEnginePhysicsContactTypes.IPoint[] = patch.length
           ? patch
           : [{ pointA: measured.pointA, pointB: measured.pointB }];
-        const twistRadius: number = physicalContactPatchRadius(
-          points.map(
-            (
-              point: AutoMovieEnginePhysicsContactTypes.IPoint,
-            ): IAutoMovieVector3 => point.pointA,
-          ),
-          measured.normal,
-        );
-        for (const point of points) {
-          const gap: number = dotVector3(
-            subtractVector3(point.pointB, point.pointA),
-            measured.normal,
+        let twistRadius: number = 0;
+        const pointCount: number = points.length;
+        if (pointCount >= 2) {
+          const patchA: IAutoMovieVector3[] = new Array<IAutoMovieVector3>(
+            pointCount,
           );
-          const relative: IAutoMovieVector3 = subtractVector3(
-            a.body.velocityAtPoint(point.pointA),
-            b.body.velocityAtPoint(point.pointB),
-          );
+          for (let p: number = 0; p < pointCount; p++)
+            patchA[p] = points[p]!.pointA;
+          twistRadius = physicalContactPatchRadius(patchA, normal);
+        }
+        const friction: number = (a.friction + b.friction) / 2;
+        const restitution: number = (a.restitution + b.restitution) / 2;
+        for (let p: number = 0; p < pointCount; p++) {
+          const point: AutoMovieEnginePhysicsContactTypes.IPoint = points[p]!;
+          const pA: IAutoMovieVector3 = point.pointA;
+          const pB: IAutoMovieVector3 = point.pointB;
+          const gap: number =
+            (pB.x - pA.x) * nx + (pB.y - pA.y) * ny + (pB.z - pA.z) * nz;
+          const vA: IAutoMovieVector3 = a.body.velocityAtPoint(pA);
+          const vB: IAutoMovieVector3 = b.body.velocityAtPoint(pB);
+          const approach: number =
+            (vA.x - vB.x) * nx + (vA.y - vB.y) * ny + (vA.z - vB.z) * nz;
           found.push({
             a,
             b,
             pair,
-            normal: measured.normal,
-            localA: localDetectXpbdContacts(a.body, point.pointA),
-            localB: localDetectXpbdContacts(b.body, point.pointB),
-            friction: (a.friction + b.friction) / 2,
-            restitution: (a.restitution + b.restitution) / 2,
+            normal,
+            localA: localDetectXpbdContacts(a.body, pA),
+            localB: localDetectXpbdContacts(b.body, pB),
+            friction,
+            restitution,
             normalLambda: 0,
             tangentLambda: { x: 0, y: 0, z: 0 },
             tangentImpulse: 0,
@@ -137,7 +200,7 @@ export function prepareDetectXpbdContacts(
             twistRadius,
             twistLambda: 0,
             twistImpulse: 0,
-            approach: dotVector3(relative, measured.normal),
+            approach,
             separation: gap,
             detected: gap,
             velocityImpulse: 0,

@@ -12,11 +12,11 @@ export function readXpbdColliderTranslation(
   body: AutoMovieEngineXpbdBody,
   shape: IAutoMoviePhysicalShape,
 ): IAutoMovieVector3 {
+  const local: IAutoMovieVector3 = shape.transform.position;
+  if (local.x === 0 && local.y === 0 && local.z === 0)
+    return body.translation();
   return addVector3(
     body.translation(),
-    rotateVectorQuaternion(
-      body.orientation,
-      shape.transform.position,
-    ),
+    rotateVectorQuaternion(body.orientation, local),
   );
 }

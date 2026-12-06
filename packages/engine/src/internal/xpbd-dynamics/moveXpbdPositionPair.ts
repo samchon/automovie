@@ -1,9 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 import type { AutoMovieEngineXpbdBody } from "../../physics/AutoMovieEngineXpbdBody";
 import { turnXpbdBody } from "./turnXpbdBody";
-import { add as addVector3 } from "../vectors/vector3/add";
-import { cross as crossVector3 } from "../vectors/vector3/cross";
-import { scale as scaleVector3 } from "../vectors/vector3/scale";
 
 export function moveXpbdPositionPair(
   body: AutoMovieEngineXpbdBody,
@@ -12,13 +9,19 @@ export function moveXpbdPositionPair(
   sign: number,
 ): void {
   if (!body.dynamic) return;
-  body.center = addVector3(
-    body.center,
-    scaleVector3(p, sign * body.inverseMass()),
-  );
+  const factor: number = sign * body.inverseMass();
+  body.center = {
+    x: body.center.x + p.x * factor,
+    y: body.center.y + p.y * factor,
+    z: body.center.z + p.z * factor,
+  };
   turnXpbdBody(
     body,
-    body.frozenInverseInertia(crossVector3(arm, p)),
+    body.frozenInverseInertia({
+      x: arm.y * p.z - arm.z * p.y,
+      y: arm.z * p.x - arm.x * p.z,
+      z: arm.x * p.y - arm.y * p.x,
+    }),
     sign,
   );
 }

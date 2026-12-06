@@ -5,16 +5,20 @@ import { readXpbdWorldArm } from "../xpbd-world/readXpbdWorldArm";
 import type { IAutoMovieXpbdContactRow } from "./IAutoMovieXpbdContactRow";
 import { prepareCorrectXpbdContactRow } from "./prepareCorrectXpbdContactRow";
 import { preparePairXpbdContactRow } from "./preparePairXpbdContactRow";
-import { add as addVector3 } from "../vectors/vector3/add";
-import { addScaled as addScaledVector3 } from "../vectors/vector3/addScaled";
-import { dot as dotVector3 } from "../vectors/vector3/dot";
-import { length as lengthVector3 } from "../vectors/vector3/length";
-import { mean as meanVector3 } from "../vectors/vector3/mean";
-import { scale as scaleVector3 } from "../vectors/vector3/scale";
-import { subtract as subtractVector3 } from "../vectors/vector3/subtract";
 import { applyXpbdPositionPair } from "../xpbd-dynamics/applyXpbdPositionPair";
+import { readXpbdConstraintWeight } from "../xpbd-dynamics/readXpbdConstraintWeight";
 import { previousSolveXpbdContactPositions } from "./previousSolveXpbdContactPositions";
 import { twistSolveXpbdContactPositions } from "./twistSolveXpbdContactPositions";
+
+const EXTREME_LOW: number = 2 ** -511;
+const EXTREME_HIGH: number = 2 ** 511;
+
+function vecLen(x: number, y: number, z: number): number {
+  const largest: number = Math.max(Math.abs(x), Math.abs(y), Math.abs(z));
+  return largest === 0 || (largest >= EXTREME_LOW && largest <= EXTREME_HIGH)
+    ? Math.sqrt(x * x + y * y + z * z)
+    : Math.hypot(x, y, z);
+}
 
 /**
  * One position pass over the contacts.
@@ -37,141 +41,216 @@ export function prepareSolveXpbdContactPositions(
   const correct: ReturnType<typeof prepareCorrectXpbdContactRow> =
     prepareCorrectXpbdContactRow(2 * Math.PI * frequency, h);
   return (patches, trees) => {
-    for (const patch of patches) {
-      for (const contact of patch) {
+    for (let pi: number = 0; pi < patches.length; pi++) {
+      const patch: readonly AutoMovieEngineXpbdWorld.IContact[] = patches[pi]!;
+      const count: number = patch.length;
+      let pressed: number = 0;
+      let sumAx: number = 0;
+      let sumAy: number = 0;
+      let sumAz: number = 0;
+      let sumBx: number = 0;
+      let sumBy: number = 0;
+      let sumBz: number = 0;
+      for (let ci: number = 0; ci < count; ci++) {
+        const contact: AutoMovieEngineXpbdWorld.IContact = patch[ci]!;
         const first: AutoMovieEngineXpbdBody = contact.a.body;
         const second: AutoMovieEngineXpbdBody = contact.b.body;
-        const armA: IAutoMovieVector3 = readXpbdWorldArm(
-          first,
-          contact.localA,
-        );
+        const armA: IAutoMovieVector3 = readXpbdWorldArm(first, contact.localA);
         const armB: IAutoMovieVector3 = readXpbdWorldArm(
           second,
           contact.localB,
         );
-        const depth: number = -dotVector3(
-          subtractVector3(
-            addVector3(second.center, armB),
-            addVector3(first.center, armA),
-          ),
-          contact.normal,
-        );
+        const n: IAutoMovieVector3 = contact.normal;
+        const dx: number =
+          second.center.x + armB.x - (first.center.x + armA.x);
+        const dy: number =
+          second.center.y + armB.y - (first.center.y + armA.y);
+        const dz: number =
+          second.center.z + armB.z - (first.center.z + armA.z);
+        const depth: number = -(dx * n.x + dy * n.y + dz * n.z);
         contact.separation = -depth;
-        if (depth <= allowed && contact.normalLambda <= 0) continue;
-        const away: IAutoMovieVector3 = scaleVector3(
-          contact.normal,
-          -1,
-        );
-        contact.normalLambda += correct(
-          trees,
-          first,
-          second,
-          away,
-          depth - allowed,
-          armA,
-          armB,
-          contact.normalLambda,
-        );
+        if (depth > allowed || contact.normalLambda > 0) {
+          const away: IAutoMovieVector3 = {
+            x: n.x * -1,
+            y: n.y * -1,
+            z: n.z * -1,
+          };
+          contact.normalLambda += correct(
+            trees,
+            first,
+            second,
+            away,
+            depth - allowed,
+            armA,
+            armB,
+            contact.normalLambda,
+          );
+        }
+        pressed += contact.normalLambda;
+        sumAx += contact.localA.x;
+        sumAy += contact.localA.y;
+        sumAz += contact.localA.z;
+        sumBx += contact.localB.x;
+        sumBy += contact.localB.y;
+        sumBz += contact.localB.z;
       }
 
       // Static friction acts on the patch as a whole, at its centroid with
       // the patch's normal multiplier (patch friction): it undoes the
       // centroid's tangential slip of the substep while the accumulated
       // tangential multiplier stays inside the cone mu * sum(lambda_n).
-      const head: AutoMovieEngineXpbdWorld.IContact = patch[0]!;
-      const pressed: number = patch.reduce(
-        (sum: number, contact: AutoMovieEngineXpbdWorld.IContact): number =>
-          sum + contact.normalLambda,
-        0,
-      );
       if (pressed <= 0) continue;
+      const head: AutoMovieEngineXpbdWorld.IContact = patch[0]!;
       const first: AutoMovieEngineXpbdBody = head.a.body;
       const second: AutoMovieEngineXpbdBody = head.b.body;
-      const localA: IAutoMovieVector3 = meanVector3(
-        patch.map(
-          (contact: AutoMovieEngineXpbdWorld.IContact): IAutoMovieVector3 =>
-            contact.localA,
-        ),
-      );
-      const localB: IAutoMovieVector3 = meanVector3(
-        patch.map(
-          (contact: AutoMovieEngineXpbdWorld.IContact): IAutoMovieVector3 =>
-            contact.localB,
-        ),
-      );
-      const armA: IAutoMovieVector3 = readXpbdWorldArm(
+      const invCount: number = 1 / count;
+      const localA: IAutoMovieVector3 = {
+        x: sumAx * invCount,
+        y: sumAy * invCount,
+        z: sumAz * invCount,
+      };
+      const localB: IAutoMovieVector3 = {
+        x: sumBx * invCount,
+        y: sumBy * invCount,
+        z: sumBz * invCount,
+      };
+      const armA: IAutoMovieVector3 = readXpbdWorldArm(first, localA);
+      const armB: IAutoMovieVector3 = readXpbdWorldArm(second, localB);
+      const prevA: IAutoMovieVector3 = previousSolveXpbdContactPositions(
         first,
         localA,
       );
-      const armB: IAutoMovieVector3 = readXpbdWorldArm(
+      const prevB: IAutoMovieVector3 = previousSolveXpbdContactPositions(
         second,
         localB,
       );
-
-      const slip: IAutoMovieVector3 = subtractVector3(
-        subtractVector3(
-          addVector3(first.center, armA),
-          previousSolveXpbdContactPositions(first, localA),
-        ),
-        subtractVector3(
-          addVector3(second.center, armB),
-          previousSolveXpbdContactPositions(second, localB),
-        ),
-      );
-      const tangent: IAutoMovieVector3 = subtractVector3(
-        slip,
-        scaleVector3(
-          head.normal,
-          dotVector3(slip, head.normal),
-        ),
-      );
-      const length: number = lengthVector3(tangent);
+      const slipX: number =
+        first.center.x + armA.x - prevA.x - (second.center.x + armB.x - prevB.x);
+      const slipY: number =
+        first.center.y + armA.y - prevA.y - (second.center.y + armB.y - prevB.y);
+      const slipZ: number =
+        first.center.z + armA.z - prevA.z - (second.center.z + armB.z - prevB.z);
+      const hn: IAutoMovieVector3 = head.normal;
+      const slipNormal: number = slipX * hn.x + slipY * hn.y + slipZ * hn.z;
+      const tanX: number = slipX - hn.x * slipNormal;
+      const tanY: number = slipY - hn.y * slipNormal;
+      const tanZ: number = slipZ - hn.z * slipNormal;
+      const length: number = vecLen(tanX, tanY, tanZ);
       if (length > 0) {
-        const back: IAutoMovieVector3 = {
-          x: -tangent.x / length,
-          y: -tangent.y / length,
-          z: -tangent.z / length,
-        };
+        const backX: number = -tanX / length;
+        const backY: number = -tanY / length;
+        const backZ: number = -tanZ / length;
+        const back: IAutoMovieVector3 = { x: backX, y: backY, z: backZ };
         const bound: number = head.friction * pressed;
-        const read: () => IAutoMovieXpbdContactRow = preparePairXpbdContactRow(
-          trees,
-          first,
-          second,
-          back,
-          armA,
-          armB,
-        );
-        for (;;) {
-          const along: IAutoMovieXpbdContactRow = read();
-          if (along.weight <= 0) break;
-          const wanted: IAutoMovieVector3 = addVector3(
-            head.tangentLambda,
-            scaleVector3(back, length / along.weight),
-          );
-          const size: number = lengthVector3(wanted);
-          const next: IAutoMovieVector3 =
-            size > bound
-              ? scaleVector3(wanted, bound / size)
-              : wanted;
-          const step: IAutoMovieVector3 = subtractVector3(
-            next,
-            head.tangentLambda,
-          );
-          // The step along the slip moves the pair as the slip's own row; a
-          // part of it off the slip (the cone's projection keeps it along
-          // `back` here) moves them rigidly, as before.
-          const amount: number = dotVector3(step, back);
-          if (along.limit(amount)) continue;
-          head.tangentLambda = next;
-          along.apply(amount);
-          const rest: IAutoMovieVector3 = addScaledVector3(
-            step,
-            back,
-            -amount,
-          );
-          if (lengthVector3(rest) > 0)
-            applyXpbdPositionPair(first, second, rest, armA, armB);
-          break;
+        const rigidOnly: boolean =
+          trees === undefined || (!trees.has(first) && !trees.has(second));
+        if (rigidOnly) {
+          const weight: number =
+            readXpbdConstraintWeight(first, back, armA) +
+            readXpbdConstraintWeight(second, back, armB);
+          if (weight > 0) {
+            const stepLen: number = length / weight;
+            const wx: number = head.tangentLambda.x + backX * stepLen;
+            const wy: number = head.tangentLambda.y + backY * stepLen;
+            const wz: number = head.tangentLambda.z + backZ * stepLen;
+            const size: number = vecLen(wx, wy, wz);
+            let nextX: number = wx;
+            let nextY: number = wy;
+            let nextZ: number = wz;
+            if (size > bound) {
+              const s: number = bound / size;
+              nextX = wx * s;
+              nextY = wy * s;
+              nextZ = wz * s;
+            }
+            const stepX: number = nextX - head.tangentLambda.x;
+            const stepY: number = nextY - head.tangentLambda.y;
+            const stepZ: number = nextZ - head.tangentLambda.z;
+            const amount: number =
+              stepX * backX + stepY * backY + stepZ * backZ;
+            head.tangentLambda = { x: nextX, y: nextY, z: nextZ };
+            const px: number = backX * amount;
+            const py: number = backY * amount;
+            const pz: number = backZ * amount;
+            if (first.dynamic)
+              applyXpbdPositionPair(
+                first,
+                null,
+                { x: px, y: py, z: pz },
+                armA,
+                armA,
+              );
+            if (second.dynamic)
+              applyXpbdPositionPair(
+                second,
+                null,
+                { x: px * -1, y: py * -1, z: pz * -1 },
+                armB,
+                armB,
+              );
+            const restX: number = stepX + backX * -amount;
+            const restY: number = stepY + backY * -amount;
+            const restZ: number = stepZ + backZ * -amount;
+            if (vecLen(restX, restY, restZ) > 0)
+              applyXpbdPositionPair(
+                first,
+                second,
+                { x: restX, y: restY, z: restZ },
+                armA,
+                armB,
+              );
+          }
+        } else {
+          const read: () => IAutoMovieXpbdContactRow =
+            preparePairXpbdContactRow(
+              trees,
+              first,
+              second,
+              back,
+              armA,
+              armB,
+            );
+          for (;;) {
+            const along: IAutoMovieXpbdContactRow = read();
+            if (along.weight <= 0) break;
+            const stepLen: number = length / along.weight;
+            const wx: number = head.tangentLambda.x + backX * stepLen;
+            const wy: number = head.tangentLambda.y + backY * stepLen;
+            const wz: number = head.tangentLambda.z + backZ * stepLen;
+            const size: number = vecLen(wx, wy, wz);
+            let nextX: number = wx;
+            let nextY: number = wy;
+            let nextZ: number = wz;
+            if (size > bound) {
+              const s: number = bound / size;
+              nextX = wx * s;
+              nextY = wy * s;
+              nextZ = wz * s;
+            }
+            const stepX: number = nextX - head.tangentLambda.x;
+            const stepY: number = nextY - head.tangentLambda.y;
+            const stepZ: number = nextZ - head.tangentLambda.z;
+            // The step along the slip moves the pair as the slip's own row; a
+            // part of it off the slip (the cone's projection keeps it along
+            // `back` here) moves them rigidly, as before.
+            const amount: number =
+              stepX * backX + stepY * backY + stepZ * backZ;
+            if (along.limit(amount)) continue;
+            head.tangentLambda = { x: nextX, y: nextY, z: nextZ };
+            along.apply(amount);
+            const restX: number = stepX + backX * -amount;
+            const restY: number = stepY + backY * -amount;
+            const restZ: number = stepZ + backZ * -amount;
+            if (vecLen(restX, restY, restZ) > 0)
+              applyXpbdPositionPair(
+                first,
+                second,
+                { x: restX, y: restY, z: restZ },
+                armA,
+                armB,
+              );
+            break;
+          }
         }
       }
 

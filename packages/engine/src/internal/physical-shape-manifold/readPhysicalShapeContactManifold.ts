@@ -8,7 +8,6 @@ import { hull } from "./hull";
 import { intersect } from "./intersect";
 import { perpendicular } from "./perpendicular";
 import { prepareHeight } from "./prepareHeight";
-import { add, cross, dot, scale } from "../vectors/vector3";
 
 export function readPhysicalShapeContactManifold(
   band: number,
@@ -49,30 +48,60 @@ export function readPhysicalShapeContactManifold(
     normal,
   );
   const u: IAutoMovieVector3 = perpendicular(normal);
-  const w: IAutoMovieVector3 = cross(normal, u);
-  function flat(p: IAutoMovieVector3): IFlat {
-    return {
-      x: dot(p, u),
-      y: dot(p, w),
+  const nx: number = normal.x;
+  const ny: number = normal.y;
+  const nz: number = normal.z;
+  const ux: number = u.x;
+  const uy: number = u.y;
+  const uz: number = u.z;
+  const wx: number = ny * uz - nz * uy;
+  const wy: number = nz * ux - nx * uz;
+  const wz: number = nx * uy - ny * ux;
+
+  const firstLen: number = first.length;
+  const firstFlat: IFlat[] = new Array<IFlat>(firstLen);
+  for (let i: number = 0; i < firstLen; i++) {
+    const p: IAutoMovieVector3 = first[i]!;
+    firstFlat[i] = {
+      x: p.x * ux + p.y * uy + p.z * uz,
+      y: p.x * wx + p.y * wy + p.z * wz,
     };
   }
-  const a: IFlat[] = hull(first.map(flat), band);
-  const b: IFlat[] = hull(second.map(flat), band);
-  const patch: IFlat[] = intersect(a, b, band);
-  return patch.map((v: IFlat): AutoMovieEnginePhysicsContactTypes.IPoint => {
-    const p: IAutoMovieVector3 = add(
-      scale(u, v.x),
-      scale(w, v.y),
-    );
-    return {
-      pointA: add(
-        p,
-        scale(normal, firstHeight(p)),
-      ),
-      pointB: add(
-        p,
-        scale(normal, secondHeight(p)),
-      ),
+  const secondLen: number = second.length;
+  const secondFlat: IFlat[] = new Array<IFlat>(secondLen);
+  for (let i: number = 0; i < secondLen; i++) {
+    const p: IAutoMovieVector3 = second[i]!;
+    secondFlat[i] = {
+      x: p.x * ux + p.y * uy + p.z * uz,
+      y: p.x * wx + p.y * wy + p.z * wz,
     };
-  });
+  }
+  const a: IFlat[] = hull(firstFlat, band);
+  const b: IFlat[] = hull(secondFlat, band);
+  const patch: IFlat[] = intersect(a, b, band);
+  const patchLen: number = patch.length;
+  const result: AutoMovieEnginePhysicsContactTypes.IPoint[] =
+    new Array<AutoMovieEnginePhysicsContactTypes.IPoint>(patchLen);
+  for (let i: number = 0; i < patchLen; i++) {
+    const v: IFlat = patch[i]!;
+    const px: number = ux * v.x + wx * v.y;
+    const py: number = uy * v.x + wy * v.y;
+    const pz: number = uz * v.x + wz * v.y;
+    const p: IAutoMovieVector3 = { x: px, y: py, z: pz };
+    const hA: number = firstHeight(p);
+    const hB: number = secondHeight(p);
+    result[i] = {
+      pointA: {
+        x: px + nx * hA,
+        y: py + ny * hA,
+        z: pz + nz * hA,
+      },
+      pointB: {
+        x: px + nx * hB,
+        y: py + ny * hB,
+        z: pz + nz * hB,
+      },
+    };
+  }
+  return result;
 }

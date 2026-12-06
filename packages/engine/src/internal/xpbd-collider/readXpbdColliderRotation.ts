@@ -11,8 +11,10 @@ export function readXpbdColliderRotation(
   body: AutoMovieEngineXpbdBody,
   shape: IAutoMoviePhysicalShape,
 ): IAutoMovieQuaternion {
-  return multiplyQuaternion(
-    body.orientation,
-    shape.transform.rotation,
-  );
+  const local: IAutoMovieQuaternion = shape.transform.rotation;
+  if (local.x === 0 && local.y === 0 && local.z === 0 && local.w === 1) {
+    const o: IAutoMovieQuaternion = body.orientation;
+    return { x: o.x, y: o.y, z: o.z, w: o.w };
+  }
+  return multiplyQuaternion(body.orientation, local);
 }

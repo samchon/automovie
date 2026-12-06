@@ -2,6 +2,8 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMovieEngineXpbdBody } from "../../physics/AutoMovieEngineXpbdBody";
 import type { AutoMovieEngineXpbdWorld } from "../../physics/AutoMovieEngineXpbdWorld";
+import { applyXpbdPositionPair } from "../xpbd-dynamics/applyXpbdPositionPair";
+import { readXpbdConstraintWeight } from "../xpbd-dynamics/readXpbdConstraintWeight";
 import type { IAutoMovieXpbdContactRow } from "./IAutoMovieXpbdContactRow";
 import { preparePairXpbdContactRow } from "./preparePairXpbdContactRow";
 
@@ -37,6 +39,29 @@ export function prepareCorrectXpbdContactRow(
   const stiffness: number = omega * omega;
   const square: number = h * h;
   return (trees, first, second, away, c, armA, armB, lambda) => {
+    if (trees === undefined || (!trees.has(first) && !trees.has(second))) {
+      const weight: number =
+        readXpbdConstraintWeight(first, away, armA) +
+        readXpbdConstraintWeight(second, away, armB);
+      const tilde: number = weight / stiffness / square;
+      const total: number = weight + tilde;
+      if (total <= 0) return 0;
+      const delta: number = Math.max(-lambda, (c - tilde * lambda) / total);
+      const px: number = away.x * delta;
+      const py: number = away.y * delta;
+      const pz: number = away.z * delta;
+      if (first.dynamic)
+        applyXpbdPositionPair(first, null, { x: px, y: py, z: pz }, armA, armA);
+      if (second.dynamic)
+        applyXpbdPositionPair(
+          second,
+          null,
+          { x: px * -1, y: py * -1, z: pz * -1 },
+          armB,
+          armB,
+        );
+      return delta;
+    }
     const read: () => IAutoMovieXpbdContactRow = preparePairXpbdContactRow(
       trees,
       first,

@@ -2,7 +2,6 @@ import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interfa
 
 import type { AutoMovieEngineXpbdBody } from "../../physics/AutoMovieEngineXpbdBody";
 import { advanceXpbdOrientation } from "./advanceXpbdOrientation";
-import { scale as scaleVector3 } from "../vectors/vector3/scale";
 
 /** Turn a dynamic body by a small world rotation vector. */
 export function turnXpbdBody(
@@ -11,10 +10,11 @@ export function turnXpbdBody(
   sign: number,
 ): void {
   if (!body.dynamic) return;
-  const w: IAutoMovieVector3 = scaleVector3(
-    omega,
-    0.5 * sign,
-  );
+  const s: number = 0.5 * sign;
   const q: IAutoMovieQuaternion = body.orientation;
-  body.orientation = advanceXpbdOrientation(q, w);
+  body.orientation = advanceXpbdOrientation(q, {
+    x: omega.x * s,
+    y: omega.y * s,
+    z: omega.z * s,
+  });
 }
